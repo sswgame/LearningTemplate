@@ -6,6 +6,7 @@
  *          장치 모듈(`RHI_*`)도 이 헤더를 읽으므로 테이블은 `inline constexpr` 다(엔진 DLL 함수를 부르지 않는다).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -233,11 +234,6 @@ namespace sw
             return ProfilerGraphicsAPI::Vulkan;
         }
     };
-    // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다.
-    static_assert( RHIStaticCapabilities::makeDirectX11Capabilities()._limits.findBelowFloor() == nullptr && RHIStaticCapabilities::makeDirectX12Capabilities()._limits.findBelowFloor() == nullptr &&
-                       RHIStaticCapabilities::makeVulkanCapabilities()._limits.findBelowFloor() == nullptr && RHIStaticCapabilities::makeWebGPUCapabilities()._limits.findBelowFloor() == nullptr &&
-                       RHIStaticCapabilities::makeOpenGLCapabilities()._limits.findBelowFloor() == nullptr,
-                   "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
 } // namespace sw
 
 namespace sw
@@ -302,8 +298,21 @@ namespace sw
 
         /** @brief 항목이 열거자마다 하나씩 열거값 순서로 있는지 확인합니다(`find` 가 열거값을 인덱스로 쓴다). */
         static constexpr bool isOrderedByBackend() { return SW_COUNT_OF( kArrInfo ) == kEnumCount<RHIBackend> && isEnumKeyedTableOrdered( kArrInfo, &RHIBackendInfo::_backend ); }
+
+        /** @brief 모든 항목의 정적 한도가 장치 한도 하한(`RHIDeviceLimits::kMin*`) 이상인지 확인합니다. */
+        static constexpr bool isEveryLimitAboveFloor()
+        {
+            for ( const RHIBackendInfo& info : kArrInfo )
+            {
+                if ( info._capabilities._limits.findBelowFloor() != nullptr )
+                    return false;
+            }
+            return true;
+        }
     };
     static_assert( RHIBackendInfoTable::isOrderedByBackend(), "Config/Engine/CookContract.json rhi_backends needs one row per RHIBackend, in enumerator order" );
+    // 하한(쿠커가 허락한 groupshared 등)을 지킨 요청은 어느 백엔드의 팩터리 입구도 거절하지 않아야 한다. 표를 돌아 새 백엔드도 자동으로 검사한다.
+    static_assert( RHIBackendInfoTable::isEveryLimitAboveFloor(), "a static capability table is below the device limit floor (RHIDeviceLimits::kMin*)" );
 } // namespace sw
 
 namespace sw
@@ -374,12 +383,7 @@ namespace sw
         /** @brief 이 OS/빌드에서 해당 백엔드를 만들 수 있으면 true 입니다. */
         static bool isAvailable( RHIBackend backend ) noexcept
         {
-            for ( const RHIBackend candidate : getPlatformBackendOrder() )
-            {
-                if ( candidate == backend )
-                    return true;
-            }
-            return false;
+            return VectorUtil::contains( getPlatformBackendOrder(), backend );
         }
 
         /** @brief 이 OS/빌드에서 @p current 말고 건너갈 백엔드입니다(플랫폼 순서에서 처음 되는 것). 없으면 false 입니다. */

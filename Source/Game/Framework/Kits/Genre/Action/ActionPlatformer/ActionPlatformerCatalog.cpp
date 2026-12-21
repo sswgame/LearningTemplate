@@ -145,15 +145,10 @@ namespace sw
             bValid = false;
         }
         // 같은 id 의 상태는 뒤의 것에 영영 가지 못한다.
-        vector<hashed_string> listStateID;
-        for ( const ActionPatternStateDef& state : pattern._listState )
-        {
-            listStateID.push_back( state._id );
-        }
-        const hashed_string* pDuplicateState = VectorUtil::findDuplicate( listStateID );
+        const ActionPatternStateDef* pDuplicateState = VectorUtil::findDuplicateBy<&ActionPatternStateDef::_id>( pattern._listState );
         if ( pDuplicateState != nullptr )
         {
-            context.addError( "ActionPlatformerCatalog.PatternDuplicateState", "<Pattern id=\"%#\"> has two states named '%#'", pattern._id.c_str(), pDuplicateState->c_str() );
+            context.addError( "ActionPlatformerCatalog.PatternDuplicateState", "<Pattern id=\"%#\"> has two states named '%#'", pattern._id.c_str(), pDuplicateState->_id.c_str() );
             bValid = false;
         }
         // 시작 · 이어지는 상태 이름은 참조 표(`datacatalogreferences.xml` 의 `ActionPlatformer` — 같은 패턴 안, inEntry)가 본다. 틀리면 카탈로그 읽기와 쿠킹이 실패한다.

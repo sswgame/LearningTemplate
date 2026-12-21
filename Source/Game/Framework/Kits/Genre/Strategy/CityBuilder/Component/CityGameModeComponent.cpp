@@ -17,7 +17,6 @@ namespace sw
         : _bLaidOut{ SW_FALSE }
         , _bFastForward{ SW_FALSE }
         , _reserved{ 0 }
-        , _minigameResultPort{}
     {
     }
 
@@ -105,9 +104,8 @@ namespace sw
         return true;
     }
 
-    bool CityGameModeComponent::submitTimeInput( GameSpeedCommand command )
+    bool CityGameModeComponent::submitTimeInput( GameSpeedCommand /*command*/ )
     {
-        (void)command;
         return false;
     }
 
@@ -131,11 +129,6 @@ namespace sw
         if ( roadCount == 0 )
             SW_LOG_ERROR_ID( "City.RoadLaidNoTile", "[City] the road (%#, %#) -> (%#, %#) laid no tile - check the scene layout", _roadFromX, _roadFromY, _roadToX, _roadToY );
         markLayoutChanged();
-    }
-
-    void CityGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const CityGameModeComponent>( *this, offsetof( CityGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
     }
 
     void CityGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

@@ -307,12 +307,10 @@ namespace sw
 namespace sw
 {
     SW_ENGINE_SUBSYSTEM_SLOT( UINotificationSubsystem );
-    SW_ENGINE_SUBSYSTEM( UINotificationSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( UINotificationSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
-        UINotificationSubsystem& service  = scope.emplaceSubsystem<UINotificationSubsystem>();
-        const bool               bExposed = scope.exposeMember<IPlayerNotificationSink>( service, service.getPlayerNotificationSink() );
+        UINotificationSubsystem&    service  = scope.emplaceSubsystem<UINotificationSubsystem>();
+        [[maybe_unused]] const bool bExposed = scope.exposeMember<IPlayerNotificationSink>( service, service.getPlayerNotificationSink() );
         SW_ASSERT( bExposed );
-        (void)bExposed;
     } );
 } // namespace sw

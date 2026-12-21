@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Hash/Hash.h"
@@ -345,18 +346,16 @@ namespace sw
             static constexpr size_t kDefaultLitIndex = 1;
             static_assert( kArrShadingModel[kDefaultLitIndex]._id == ShadingModelID::DefaultLit, "설정 ShadingModel 의 기본값은 DefaultLit 이다" );
 
-            [[nodiscard]] static uint32 makeModelBit( ShadingModelID id ) { return 1u << static_cast<uint32>( id ); }
-            // 클래스 안의 constexpr 함수는 클래스가 끝나기 전 상수식에 못 쓴다 — 비트를 시프트로 적는다.
-            static constexpr uint32 kSubsurfaceBit      = 1u << static_cast<uint32>( ShadingModelID::Subsurface );
-            static constexpr uint32 kClothBit           = 1u << static_cast<uint32>( ShadingModelID::Cloth );
-            static constexpr uint32 kEyeBit             = 1u << static_cast<uint32>( ShadingModelID::Eye );
-            static constexpr uint32 kThinTranslucentBit = 1u << static_cast<uint32>( ShadingModelID::ThinTranslucent );
-            static constexpr uint32 kAnisotropicBit     = 1u << static_cast<uint32>( ShadingModelID::Anisotropic );
-            static constexpr uint32 kLayeredModelBits   = kSubsurfaceBit | kClothBit | kEyeBit | kThinTranslucentBit | kAnisotropicBit | ( 1u << static_cast<uint32>( ShadingModelID::ClearCoat ) );
-            static constexpr uint32 kLitModelBits       = kLayeredModelBits | ( 1u << static_cast<uint32>( ShadingModelID::DefaultLit ) );
+            static constexpr uint32 kSubsurfaceBit      = EnumUtil::bit<uint32>( ShadingModelID::Subsurface );
+            static constexpr uint32 kClothBit           = EnumUtil::bit<uint32>( ShadingModelID::Cloth );
+            static constexpr uint32 kEyeBit             = EnumUtil::bit<uint32>( ShadingModelID::Eye );
+            static constexpr uint32 kThinTranslucentBit = EnumUtil::bit<uint32>( ShadingModelID::ThinTranslucent );
+            static constexpr uint32 kAnisotropicBit     = EnumUtil::bit<uint32>( ShadingModelID::Anisotropic );
+            static constexpr uint32 kLayeredModelBits   = kSubsurfaceBit | kClothBit | kEyeBit | kThinTranslucentBit | kAnisotropicBit | EnumUtil::bit<uint32>( ShadingModelID::ClearCoat );
+            static constexpr uint32 kLitModelBits       = kLayeredModelBits | EnumUtil::bit<uint32>( ShadingModelID::DefaultLit );
 
             /** @brief 겹 모델인지 봅니다(표 줄 `ShadingModelEntry` 와 생성한 머티리얼 글이 같은 판정을 쓴다). */
-            [[nodiscard]] static bool isLayeredModel( ShadingModelID id ) { return ( kLayeredModelBits & makeModelBit( id ) ) != 0; }
+            [[nodiscard]] static bool isLayeredModel( ShadingModelID id ) { return ( kLayeredModelBits & EnumUtil::bit<uint32>( id ) ) != 0; }
 
             /**
              * @brief 출력 노드의 덧붙임 핀 하나를 읽는 셰이딩 모델입니다(언리얼은 모델이 쓰지 않는 핀을 흐리게 그린다). 표에 없는 여섯 핀(BaseColor … Alpha)은 모든 모델이 받는다.
@@ -975,7 +974,7 @@ namespace sw
                             report( scope, node._name, "BadValue", std::move( message ) );
                         }
                     }
-                    const uint32 modelBit = makeModelBit( _pShadingModel->_id );
+                    const uint32 modelBit = EnumUtil::bit<uint32>( _pShadingModel->_id );
                     for ( uint32 index = 0; index < kind.getInputCount(); ++index )
                     {
                         const MaterialGraphInputInfo& pin  = kind.getInput( index );
@@ -1247,7 +1246,7 @@ namespace sw
                     const expected<MaterialGraphLayerLimits> limits = ConfigSubsystem::readConfig( MaterialGraphLayerLimits::kConfigFile );
                     if ( limits.has_value() == false )
                     {
-                        reportFormat( scope, "(graph)", "LayerLimitsUnreadable", "%#", limits.error() );
+                        report( scope, "(graph)", "LayerLimitsUnreadable", toString( limits.error() ) );
                         return false;
                     }
                     _layerLimits = *limits;
@@ -1450,9 +1449,8 @@ namespace sw
                 if ( lobe.empty() == false )
                     hlsl.append( "#define " ).append( lobe ).append( "\n" );
             }
-            StringBuilder<constant::buffer::kMax128> ids;
-            ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ), static_cast<uint32>( shadingModel._coatID ) );
-            hlsl.append( ids.view() );
+            StringBuilder<>::appendFormatTo( hlsl, "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ),
+                                             static_cast<uint32>( shadingModel._coatID ) );
         }
         hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompileResultInternal::Session::makeFieldLines( outResult._listField ) ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
@@ -1473,10 +1471,10 @@ namespace sw
             varyingFill.append( "MaterialVaryings computeMaterialVaryings( VertexContext context )\n{\n    MaterialVaryings varyings;\n" );
             for ( size_t index = 0; index < listVarying.size(); ++index )
             {
-                const MaterialGraphVaryingInfo&         varying = *listVarying[index];
-                StringBuilder<constant::buffer::kMax32> semantic;
-                semantic.appendFormat( "TEXCOORD%#", static_cast<uint32>( MaterialGraphNodeRegistry::kFirstVaryingSemantic + index ) );
-                hlsl.append( "    " ).append( varying._hlslType ).append( " " ).append( varying._name ).append( " : " ).append( semantic.view() ).append( ";\n" );
+                const MaterialGraphVaryingInfo& varying = *listVarying[index];
+                hlsl.append( "    " ).append( varying._hlslType ).append( " " ).append( varying._name ).append( " : " );
+                StringBuilder<>::appendFormatTo( hlsl, "TEXCOORD%#", static_cast<uint32>( MaterialGraphNodeRegistry::kFirstVaryingSemantic + index ) );
+                hlsl.append( ";\n" );
                 varyingFill.append( "    varyings." ).append( varying._name ).append( " = " ).append( varying._vertexExpression ).append( ";\n" );
             }
             hlsl.append( "};\n" );

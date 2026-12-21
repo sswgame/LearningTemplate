@@ -144,6 +144,14 @@ namespace sw::editor
                 return string( parts._kind == AssetDomainKind::None ? assetID : parts._domain );
             }
 
+            /** @brief 계획이 지는 이유를 서식 글로 덮어 씁니다(`_failure` 에 이어 붙이지 않는다). */
+            template <typename... Args>
+            static void setFailure( EditorAssetMovePlan& outPlan, string_view format, Args&&... args )
+            {
+                outPlan._failure.clear();
+                StringBuilder<>::appendFormatTo( outPlan._failure, format, args... );
+            }
+
             /**
              * @brief 참조 파일마다 옮긴 뒤 쓸 글을 만듭니다. 경로 칸 밖에서 옮기는 에셋을 적은 곳(고칠 수 없는 참조)은 @p inoutPlan 의 목록에 남긴다.
              * @return 읽지 못한 참조 파일이 있으면 false 입니다(`_failure` 에 이유).
@@ -189,9 +197,7 @@ namespace sw::editor
                     PreparedRewrite rewrite{};
                     if ( referrerFile.has_value() == false || FileUtil::readTextFile( *referrerFile, rewrite._originalText ).has_value() == false )
                     {
-                        StringBuilder<constant::buffer::kMax256> failureBuilder;
-                        failureBuilder.appendFormat( "could not read the referencing file '%#'", referrerID );
-                        inoutPlan._failure = failureBuilder.toString();
+                        setFailure( inoutPlan, "could not read the referencing file '%#'", referrerID );
                         return false;
                     }
                     rewrite._rewrittenText = rewrite._originalText;
@@ -244,9 +250,7 @@ namespace sw::editor
                     rewrite._bConfig     = true;
                     if ( FileUtil::readTextFile( rewrite._referrerAbs, rewrite._originalText ).has_value() == false )
                     {
-                        StringBuilder<constant::buffer::kMax256> failureBuilder;
-                        failureBuilder.appendFormat( "could not read the config file '%#'", projectFile );
-                        inoutPlan._failure = failureBuilder.toString();
+                        setFailure( inoutPlan, "could not read the config file '%#'", projectFile );
                         return false;
                     }
                     rewrite._rewrittenText = rewrite._originalText;
@@ -311,9 +315,6 @@ namespace sw::editor
                 return listID;
             }
 
-            /** @brief @p path 가 원본 곁의 정체성 서술(`<파일>.meta`)이면 true 입니다. */
-            static bool isSidecar( string_view path ) { return StringUtil::endsWith( path, AssetMeta::kExtension, TextCase::IgnoreCase ); }
-
             /**
              * @brief 옮기기 목록에 원본 곁 `.meta` 의 옮기기를 더한 목록입니다 — 정체성은 원본과 함께 간다(유니티가 .meta 를 함께 옮기는 것과 같다).
              * @details 폴더 옮기기(`collectFolderMoves`)는 안의 `.meta` 를 이미 들고 있으므로 겹치지 않게 더하지 않는다.
@@ -330,7 +331,7 @@ namespace sw::editor
                 for ( const EditorAssetMove& move : listMove )
                 {
                     const AbsolutePath sidecar = AssetMeta::makePath( move._sourceAbs );
-                    if ( isSidecar( move._sourceAbs.str() ) || FileUtil::isRegularFile( sidecar ) == false )
+                    if ( AssetMeta::isSidecarPath( move._sourceAbs.str() ) || FileUtil::isRegularFile( sidecar ) == false )
                         continue;
                     if ( uniqueSource.count( sidecar.str() ) == 0 )
                         listResult.push_back( EditorAssetMove{ sidecar, AssetMeta::makePath( move._destinationAbs ) } );
@@ -347,7 +348,7 @@ namespace sw::editor
                 for ( size_t moveIndex = 0; moveIndex < inoutPlan._listMove.size(); ++moveIndex )
                 {
                     const EditorAssetMove& move = inoutPlan._listMove[moveIndex];
-                    if ( isSidecar( move._sourceAbs.str() ) == false )
+                    if ( AssetMeta::isSidecarPath( move._sourceAbs.str() ) == false )
                         continue;
                     PreparedRewrite     rewrite{};
                     AssetMeta           meta;
@@ -356,12 +357,10 @@ namespace sw::editor
                         guid = meta.parseXML( rewrite._originalText, move._oldID );
                     if ( guid.has_value() == false )
                     {
-                        StringBuilder<constant::buffer::kMax512> failureBuilder;
-                        failureBuilder.appendFormat( "could not read the asset identity '%#' - nothing was moved", move._oldID );
-                        inoutPlan._failure = failureBuilder.toString();
+                        setFailure( inoutPlan, "could not read the asset identity '%#' - nothing was moved", move._oldID );
                         return false;
                     }
-                    const string_view newSourceAbs = string_view{ move._destinationAbs.str() }.substr( 0, move._destinationAbs.str().size() - AssetMeta::kExtension.size() );
+                    const string_view newSourceAbs = AssetMeta::getSourcePath( move._destinationAbs.str() );
                     meta.renameSource( newSourceAbs );
                     rewrite._rewrittenText = meta.toXML();
                     if ( rewrite._rewrittenText == rewrite._originalText )
@@ -412,9 +411,7 @@ namespace sw::editor
                 const optional<string> readOnlyPath = AssetWriter::findReadOnlyAtOrUnder( absolutePath );
                 if ( readOnlyPath.has_value() == false )
                     return false;
-                StringBuilder<constant::buffer::kMax256> failureBuilder;
-                failureBuilder.appendFormat( "'%#' is read-only (not checked out) - lock it first, nothing was moved", *readOnlyPath );
-                inoutPlan._failure = failureBuilder.toString();
+                setFailure( inoutPlan, "'%#' is read-only (not checked out) - lock it first, nothing was moved", *readOnlyPath );
                 return true;
             }
 
@@ -645,30 +642,22 @@ namespace sw::editor
             const bool      bBothInContent = oldID.empty() == false && newID.empty() == false;
             if ( bBothInContent == false || oldID == newID )
             {
-                StringBuilder<constant::buffer::kMax256> failureBuilder;
-                failureBuilder.appendFormat( "'%#' cannot move to '%#' (outside the content tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
-                outPlan._failure = failureBuilder.toString();
+                EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' cannot move to '%#' (outside the content tree or the same place)", normalized._sourceAbs.str(), normalized._destinationAbs.str() );
                 return false;
             }
             if ( isValidAssetName( PathText::getFileNamePart( normalized._destinationAbs.str() ) ) == false )
             {
-                StringBuilder<constant::buffer::kMax256> failureBuilder;
-                failureBuilder.appendFormat( "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathText::getFileNamePart( normalized._destinationAbs.str() ) );
-                outPlan._failure = failureBuilder.toString();
+                EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' is not a resource name - use lowercase letters, digits, '_', '-' and '.'", PathText::getFileNamePart( normalized._destinationAbs.str() ) );
                 return false;
             }
             if ( FileUtil::exists( normalized._destinationAbs ) || uniqueOldID.insert( oldID ).second == false )
             {
-                StringBuilder<constant::buffer::kMax256> failureBuilder;
-                failureBuilder.appendFormat( "'%#' already exists or is moved twice - nothing was moved", newID );
-                outPlan._failure = failureBuilder.toString();
+                EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' already exists or is moved twice - nothing was moved", newID );
                 return false;
             }
             if ( uniqueNewID.insert( newID ).second == false )
             {
-                StringBuilder<constant::buffer::kMax256> failureBuilder;
-                failureBuilder.appendFormat( "two assets would move to '%#' - nothing was moved", newID );
-                outPlan._failure = failureBuilder.toString();
+                EditorAssetFileCommandsInternal::setFailure( outPlan, "two assets would move to '%#' - nothing was moved", newID );
                 return false;
             }
             normalized._oldID = oldID;
@@ -679,9 +668,7 @@ namespace sw::editor
         AssetReferenceFields params;
         if ( params.load( ProcessRoots::get()._project ) == false )
         {
-            StringBuilder<constant::buffer::kMax256> failureBuilder;
-            failureBuilder.appendFormat( "could not read %#", AssetReferenceFields::kConfigFile );
-            outPlan._failure = failureBuilder.toString();
+            EditorAssetFileCommandsInternal::setFailure( outPlan, "could not read %#", AssetReferenceFields::kConfigFile );
             return false;
         }
         vector<EditorAssetFileCommandsInternal::PreparedRewrite> listRewrite;
@@ -689,10 +676,8 @@ namespace sw::editor
             return false;
         if ( outPlan._listUnfixedReferrer.empty() == false )
         {
-            StringBuilder<constant::buffer::kMax256> failureBuilder;
-            failureBuilder.appendFormat( "%# file(s) name a moved asset outside a path field of %# (first: '%#') - fix them or declare the field as an AssetPath PROPERTY, nothing was moved",
-                                         outPlan._listUnfixedReferrer.size(), AssetReferenceFields::kGeneratedFile, outPlan._listUnfixedReferrer.front() );
-            outPlan._failure = failureBuilder.toString();
+            EditorAssetFileCommandsInternal::setFailure( outPlan, "%# file(s) name a moved asset outside a path field of %# (first: '%#') - fix them or declare the field as an AssetPath PROPERTY, nothing was moved",
+                                                         outPlan._listUnfixedReferrer.size(), AssetReferenceFields::kGeneratedFile, outPlan._listUnfixedReferrer.front() );
             return false;
         }
         // 옮기는 파일과 고칠 참조 파일이 읽기 전용(잠그지 않음)이면 옮기지 않는다 — 저장 · 삭제와 같은 확인이다. 옮기는 참조자의 새 자리는 아직 없고 그 원본을 옮기는 쪽에서 본다.
@@ -712,9 +697,7 @@ namespace sw::editor
         const optional<string> dirtyReferrer = findDirtyReferrerDocument( outPlan, listOpen );
         if ( dirtyReferrer.has_value() )
         {
-            StringBuilder<constant::buffer::kMax256> failureBuilder;
-            failureBuilder.appendFormat( "'%#' has unsaved edits and names a moved asset - save it first, nothing was moved", *dirtyReferrer );
-            outPlan._failure = failureBuilder.toString();
+            EditorAssetFileCommandsInternal::setFailure( outPlan, "'%#' has unsaved edits and names a moved asset - save it first, nothing was moved", *dirtyReferrer );
             return false;
         }
         return true;
@@ -803,9 +786,7 @@ namespace sw::editor
             if ( transaction.move( move._sourceAbs, move._destinationAbs ) )
                 continue;
             bFailed = true;
-            StringBuilder<constant::buffer::kMax256> failureBuilder2;
-            failureBuilder2.appendFormat( "could not move '%#' (locked or read-only?)", move._oldID );
-            outPlan._failure = failureBuilder2.toString();
+            EditorAssetFileCommandsInternal::setFailure( outPlan, "could not move '%#' (locked or read-only?)", move._oldID );
         }
 
         // ② 참조 파일을 쓴다.
@@ -816,9 +797,7 @@ namespace sw::editor
             { return writer.writeText( rewrite._referrerAbs, rewrite._rewrittenText ); } ) )
                 continue;
             bFailed = true;
-            StringBuilder<constant::buffer::kMax256> failureBuilder;
-            failureBuilder.appendFormat( "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
-            outPlan._failure = failureBuilder.toString();
+            EditorAssetFileCommandsInternal::setFailure( outPlan, "could not write the referencing file '%#' (locked or read-only?)", rewrite._referrerID );
         }
         // 저널을 열지 못했으면 디스크는 그대로다. 되돌리지 못한 경로는 `finish` 가 오류로 남긴다(저널이 남아 다음 기동이 다시 되돌린다).
         using Finish          = EditorFileTransaction::Finish;

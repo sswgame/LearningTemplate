@@ -16,7 +16,7 @@ namespace sw
     {
     }
 
-    void SequencePlaybackHistory::record( SequenceHistoryKind kind, int32 frame, uint32 bindingID, string_view name, uint8 detail )
+    void SequencePlaybackHistory::record( [[maybe_unused]] SequenceHistoryKind kind, [[maybe_unused]] int32 frame, [[maybe_unused]] uint32 bindingID, [[maybe_unused]] string_view name, [[maybe_unused]] uint8 detail )
     {
         if constexpr ( build::kShipping == false )
         {
@@ -28,14 +28,6 @@ namespace sw
             entry._detail  = detail;
             _listEntry.push( entry );
             ++_recordedCount;
-        }
-        else
-        {
-            (void)kind;
-            (void)frame;
-            (void)bindingID;
-            (void)name;
-            (void)detail;
         }
     }
 

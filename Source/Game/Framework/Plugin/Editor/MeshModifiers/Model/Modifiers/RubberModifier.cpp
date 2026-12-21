@@ -33,11 +33,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32  axis   = context._axisIndex;
-            const float32 weight = evaluateCurve( _falloffParam, MathUtil::saturate( MeshModifier::getAxisFraction( point._position, context ) ) );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRubber( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amountParam ), weight,
-                                                                                           MeshModifier::getAxisLength( context ) ),
-                                                axis );
+            const float32 weight = evaluateCurve( _falloffParam, MathUtil::saturate( context.getAxisFraction( point._position ) ) );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyRubber( context.toAxisPoint( point._position ), getFloat( _amountParam ), weight, context.getAxisLength() ) );
         }
 
     private:
@@ -45,5 +42,5 @@ namespace sw::editor
         uint32 _falloffParam;
     };
 
-    SW_MESH_MODIFIER( RubberModifier, "rubber", "Rubber", "Deform" );
+    SW_MESH_MODIFIER( RubberModifier, "rubber", "Rubber", "Deform", SW_MODIFIER_RUBBER );
 } // namespace sw::editor

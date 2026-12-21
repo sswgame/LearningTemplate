@@ -992,9 +992,8 @@ namespace sw
         return kArrDependency;
     }
 
-    void ScenePhysicsEventsSubsystem::update( GameSeconds deltaTime )
+    void ScenePhysicsEventsSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         _manager.getSubsystem<ScenePhysicsSubsystem>().deliverFrameEvents();
     }
 

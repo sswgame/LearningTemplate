@@ -111,9 +111,9 @@ namespace sw::editor
             static AbsolutePath makeMetaPath( const AbsolutePath& slotFolder, uint32 generation ) { return makeGenerationPath( slotFolder, generation, kMetaSuffix ); }
             static AbsolutePath makeGenerationPath( const AbsolutePath& slotFolder, uint32 generation, string_view suffix )
             {
-                StringBuilder<constant::buffer::kMax64> fileName; // 파일 경로라 잘리면 다른 세대 파일을 덮는다. 꼬리는 글 인자라 힙으로 늘린다
-                fileName.appendFormat( "%#%#", generation, suffix );
-                return slotFolder.join( fileName.view() );
+                string generationText;
+                StringUtil::appendNumber( generationText, generation );
+                return slotFolder.join( generationText ).appendSuffix( suffix );
             }
 
             /**

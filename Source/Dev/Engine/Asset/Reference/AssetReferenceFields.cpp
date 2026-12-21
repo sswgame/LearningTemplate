@@ -241,8 +241,7 @@ namespace sw
 
     bool AssetIDSet::contains( string_view assetID ) const
     {
-        const string key( assetID );
-        return _setFile.find( key ) != _setFile.end() || _setFolder.find( key ) != _setFolder.end();
+        return ContainerUtil::contains( _setFile, assetID ) || ContainerUtil::contains( _setFolder, assetID );
     }
 
     void AssetReferenceFieldsConfig::validate( ValidationContext& context ) const
@@ -435,7 +434,8 @@ namespace sw
 
     bool AssetReferenceFields::isWriteTarget( string_view field ) const
     {
-        return VectorUtil::contains( _listWriteTargetField, string( field ) );
+        return VectorUtil::containsIf( _listWriteTargetField, [field]( const string& target )
+        { return field == target; } );
     }
 
     optional<vector<AssetPatternMiss>> AssetReferenceFields::findUnmatchedPatterns( string_view projectRelativePath, string_view text, const AssetIDSet& assets ) const

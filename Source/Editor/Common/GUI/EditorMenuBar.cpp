@@ -34,6 +34,8 @@
 
 namespace sw::editor
 {
+    constexpr float32 kBuiltDurationUnitsPerSec = 10.0f; ///< 빌드 시간 글은 소수 1 자리라 0.1 초 단위가 같으면 글도 같다(캐시 키)
+
     void EditorMenuBar::draw( EditorDockLayout& dockLayout )
     {
         const EditorMenuScope menuBar = EditorWidgets::beginMainMenuBar();
@@ -192,7 +194,10 @@ namespace sw::editor
                     const EditorStyleScope textColor{
                         { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Success" ) }
                     };
-                    ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EdFormat", "BuiltS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Success" ) ).addDecimal( "lastDurationSec", static_cast<float64>( pCompiler->getLastDurationSec() ), 1 ) ).c_str() );
+                    const int64 durationUnits = MathUtil::roundToInt<int64>( pCompiler->getLastDurationSec() * kBuiltDurationUnitsPerSec );
+                    ImGui::TextUnformatted( EditorMenuBarViewModel::editUIState()._builtText.acquire( durationUnits, [durationUnits]
+                    { return SW_LOCKEYFORMAT( "EdFormat", "BuiltS", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Success" ) ).addDecimal( "lastDurationSec", static_cast<float64>( durationUnits ) / kBuiltDurationUnitsPerSec, 1 ) ); } )
+                                                .c_str() );
                 }
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "BuildSucceeded" ) );
             }
@@ -203,7 +208,9 @@ namespace sw::editor
             }
             else
             {
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "Ready", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Check" ) ) ).c_str() );
+                ImGui::TextDisabled( "%s", EditorMenuBarViewModel::editUIState()._readyText.acquire( 0, []
+                { return SW_LOCKEYFORMAT( "EdFormat", "Ready", TextArgumentList().addText( "sW_EDITORICON", SW_EDITOR_ICON( "Check" ) ) ); } )
+                                               .c_str() );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdCommon", "BuildReady" ) );
             }
 
@@ -218,11 +225,15 @@ namespace sw::editor
             ImGui::SameLine();
         }
 
-        const utf8* pBackend = EditorMenuBarViewModel::getRHIBackendName();
-        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "RHI", TextArgumentList().addText( "backend", pBackend ).addDecimal( "framerate", static_cast<float64>( ImGui::GetIO().Framerate ), 0 ) ).c_str() );
+        const utf8*                            pBackend = EditorMenuBarViewModel::getRHIBackendName();
+        const int64                            fps      = MathUtil::roundToInt<int64>( ImGui::GetIO().Framerate ); // 소수 0 자리로 보이는 값이라 반올림한 FPS 가 같으면 글도 같다
+        fixed_string<constant::buffer::kMax64> backendName;
+        backendName.assignTruncated( pBackend );
+        ImGui::TextDisabled( "%s", EditorMenuBarViewModel::editUIState()._rhiText.acquire( { backendName, fps }, [pBackend, fps]
+        { return SW_LOCKEYFORMAT( "EdFormat", "RHI", TextArgumentList().addText( "backend", pBackend ).addDecimal( "framerate", static_cast<float64>( fps ), 0 ) ); } )
+                                       .c_str() );
         if ( ImGui::IsItemHovered() )
         {
-            const int64  fps     = MathUtil::roundToInt<int64>( ImGui::GetIO().Framerate );
             const string backend = SW_LOCKEYFORMAT( "EdCommon", "RHIBackend", TextArgumentList().addText( "backend", pBackend ).addInteger( "fps", fps ) );
             if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
             {
@@ -264,11 +275,12 @@ namespace sw::editor
                 continue;
             }
             pPanel->setOpen( true );
-            ImGui::SetWindowFocus( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() ); // 창 이름은 인스턴스의 제목이다(`EditorPanel::draw`)
+            const string windowID = EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ); // 창 이름은 인스턴스의 제목이다(`EditorPanel::draw`)
+            ImGui::SetWindowFocus( windowID.c_str() );
             if ( request._bFloat == false )
                 continue;
             // 메인 뷰포트 밖의 창은 ImGui 가 제 OS 창으로 띄운다(렌더러가 RHI 스왑체인을 단다). 패널은 앞 프레임에 그려져 있어야 한다.
-            ImGuiWindow* const pWindow = ImGui::FindWindowByName( EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ).c_str() );
+            ImGuiWindow* const pWindow = ImGui::FindWindowByName( windowID.c_str() );
             if ( pWindow == nullptr )
             {
                 SW_LOG_ERROR_ID( "Editor.FloatPanelNotDrawn", "Float panel request: panel '%#' has not been drawn yet - open it a frame earlier", request._panelID.c_str() );
@@ -317,10 +329,11 @@ namespace sw::editor
             }
         }
 
-        if ( ImGui::IsPopupOpen( "##UnsavedSceneAction" ) == false )
-            EditorInputGUI::openPopup( "##UnsavedSceneAction" );
+        constexpr const utf8* kPopupID = "##UnsavedSceneAction";
+        if ( ImGui::IsPopupOpen( kPopupID ) == false )
+            EditorInputGUI::openPopup( kPopupID );
 
-        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##UnsavedSceneAction", pMessage );
+        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( kPopupID, pMessage );
         if ( choice != EditorUnsavedChoice::None )
             EditorMenuBarViewModel::requestUnsavedSceneChoice( choice );
     }

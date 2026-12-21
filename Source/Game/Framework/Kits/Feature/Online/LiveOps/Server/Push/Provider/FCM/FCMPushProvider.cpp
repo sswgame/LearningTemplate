@@ -131,9 +131,9 @@ namespace sw
         return PushPayloadUtil::computeRetryAfter( response, now, HTTPResponseKind::RateLimited, FCMPushProviderInternal::kQuotaMinimumRetry );
     }
 
-    void FCMPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now )
+    void FCMPushProvider::send( uint64 deliveryID, const string& deviceToken, const string& /*locale*/, const PushNotificationMessage& message, UnixMilliseconds now )
     {
-        (void)locale; // 문구는 현지화 키라 기기가 푼다
+        // 문구는 현지화 키라 기기가 푼다
         queueSend( deliveryID, makeMessageJSON( deviceToken, {}, message ), now );
     }
 

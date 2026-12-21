@@ -13,7 +13,6 @@
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
-#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -30,7 +29,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort );
 
         static constexpr const utf8* kWinResult  = "win";
         static constexpr const utf8* kLoseResult = "lose";
@@ -56,14 +54,14 @@ namespace sw
          * @brief 결과에 실을 값을 모읍니다(`IMinigameResultSource` 포트의 몸체). 이긴 판이면 결과 값 `money`(`_winReward`)를 먼저 내고, 파생이 더 내는 값(`collectExtraResult`)을 잇습니다.
          * @details 승리 보상을 베이스가 먼저 내므로 파생이 베이스를 먼저 부르는 약속을 지키지 않아도 보상이 빠지지 않는다.
          */
-        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         /** @brief 결과를 보이지 않고 바로 끝내는 디렉터면 @p resultHoldSeconds 를 0 으로 엽니다. */
         explicit MatchGameModeComponent( Duration resultHoldSeconds );
 
         /** @brief 승리 보상 `money` 밖에 결과에 더 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outListValue 에 더합니다. 기본은 없음입니다. 한 판 임시 상태를 쥔 디렉터가 덮는다. */
-        virtual void collectExtraResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }
+        virtual void collectExtraResult( vector<MinigameResultValue>& /*outListValue*/ ) const {}
 
         /** @brief 도는 판의 걸음입니다. 시간이 흐른 프레임에만(@p deltaTime 0 초과), 판이 끝날 때까지 불립니다(`updateGame` 계약). */
         virtual void updateMatch( GameSeconds frameTime ) = 0;
@@ -99,12 +97,5 @@ namespace sw
         MatchResult _matchResult{ MatchResult::Ongoing }; ///< 판의 결과(도는 판은 `Ongoing`)
         PROPERTY( RuntimeState )
         Countdown _resultHoldLeft{}; ///< 끝난 뒤 미니게임을 끝내기까지 남은 시간(다 된 걸음에 한 번 끝낸다)
-
-        /** @brief 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct MinigameResultPort final : IMinigameResultSource
-        {
-            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        };
-        MinigameResultPort _minigameResultPort;
     };
 } // namespace sw

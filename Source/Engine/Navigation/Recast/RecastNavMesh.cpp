@@ -42,15 +42,13 @@ namespace sw
             /** @brief 쿠킹본 백엔드 판에서 Detour 판을 올려 놓는 자리 값입니다(판 = Detour 판 × 이 값 + 참조 비트 수). */
             static constexpr uint32 kBackendVersionDetourScale = 1000;
 
-            static void* allocate( size_t size, rcAllocHint hint )
+            static void* allocate( size_t size, rcAllocHint /*hint*/ )
             {
-                (void)hint;
                 return Memory::allocate( size, MemoryTag::Navigation );
             }
 
-            static void* allocateDetour( size_t size, dtAllocHint hint )
+            static void* allocateDetour( size_t size, dtAllocHint /*hint*/ )
             {
-                (void)hint;
                 return Memory::allocate( size, MemoryTag::Navigation );
             }
 
@@ -87,13 +85,12 @@ namespace sw
             /** @brief Recast 와 Detour 의 할당을 엔진 할당기(태그 Navigation)로 돌립니다. 처음 만들 때 한 번 호출합니다. */
             static void routeAllocatorsOnce()
             {
-                static const bool s_bRouted = []()
+                [[maybe_unused]] static const bool s_bRouted = []()
                 {
                     rcAllocSetCustom( &RecastNavMeshInternal::allocate, &RecastNavMeshInternal::free );
                     dtAllocSetCustom( &RecastNavMeshInternal::allocateDetour, &RecastNavMeshInternal::free );
                     return true;
                 }();
-                (void)s_bRouted;
             }
 
             /** @brief 링크 그림의 활 높이(두 끝 거리에 대한 비율)와 마디 수입니다. */

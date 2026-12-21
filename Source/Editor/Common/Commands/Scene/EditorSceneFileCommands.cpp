@@ -5,7 +5,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 

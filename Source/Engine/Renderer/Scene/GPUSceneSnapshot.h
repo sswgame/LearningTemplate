@@ -699,12 +699,8 @@ namespace sw
         /** @brief LOD 그룹(`GPUMeshBatch::_lodLevelCount`)이 하나라도 있으면 true 입니다. 불투명 배치만 훑는다. */
         bool hasLODGroups() const
         {
-            for ( const GPUMeshBatch& batch : getOpaqueBatches() )
-            {
-                if ( batch._lodLevelCount > 1 )
-                    return true;
-            }
-            return false;
+            return VectorUtil::containsIf( getOpaqueBatches(), []( const GPUMeshBatch& batch )
+            { return batch._lodLevelCount > 1; } );
         }
         /** @brief 배치를 모두 지웁니다. */
         void clearBatches()

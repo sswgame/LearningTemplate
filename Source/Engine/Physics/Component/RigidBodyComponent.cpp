@@ -36,10 +36,9 @@ namespace sw
     {
     }
 
-    void RigidBodySocketPhysics::beginPhysics( const float4x4& worldTransform, const float3& linearVelocity )
+    void RigidBodySocketPhysics::beginPhysics( const float4x4& /*worldTransform*/, const float3& linearVelocity )
     {
         // 부착이 이미 그 자리에 놓았다(월드 자리를 지켜 뗐다) — 바디는 순간이동 없이 동적으로 바뀌고 시작 속도를 받는다.
-        (void)worldTransform;
         _owner.setBodyType( PhysicsBodyType::Dynamic );
         _owner.setLinearVelocity( linearVelocity );
         _owner.wake();

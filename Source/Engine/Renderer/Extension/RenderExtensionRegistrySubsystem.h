@@ -1,7 +1,7 @@
 /**
  * @file RenderExtensionRegistrySubsystem.h
  * @brief 모듈(게임 · 키트)이 렌더 스레드 확장(`IRenderExtension`)과 씬 프록시(`IExtensionSceneProxy`)를 등록하는 창구입니다.
- * @details 계약은 `RenderExtension.h` 에 있습니다. 이 레지스트리는 다음을 맡습니다.
+ * @details 계약은 `IRenderExtension.h` 에 있습니다. 이 레지스트리는 다음을 맡습니다.
  *          - 등록 목록: 확장 객체(소유하지 않음), 프록시(소유함), 프록시 갱신 대기열.
  *          - flush: 등록을 푸는 길(`subscribeExtension` 구독 해제 · `removeProxy`)은 렌더 스레드의 모듈 구간(`RenderScope`)이 끝나기를 기다린 뒤에야 목록을 바꾼다. 그래서 풀린 뒤에는 렌더 스레드가
  *            그 모듈 코드를 다시 부르지 않고, 모듈이 내려가기 전(등록 객체의 소멸자)에 프록시가 모듈 안에서 소멸한다(언리얼 Live Coding 이 모듈을 내리기 전에 렌더링을 flush 하는 것과 같다).

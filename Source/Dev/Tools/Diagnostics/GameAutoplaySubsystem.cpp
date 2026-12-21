@@ -69,12 +69,10 @@ namespace sw
         GameAutoplayQuery _query;
     };
 
-    SW_ENGINE_SUBSYSTEM( GameAutoplaySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( GameAutoplaySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
-        GameAutoplaySubsystem& subsystem = scope.emplaceSubsystem<GameAutoplaySubsystem>();
-        const bool             bExposed  = scope.exposeMember<IGameAutoplayQuery>( subsystem, subsystem.getQuery() );
+        GameAutoplaySubsystem&      subsystem = scope.emplaceSubsystem<GameAutoplaySubsystem>();
+        [[maybe_unused]] const bool bExposed  = scope.exposeMember<IGameAutoplayQuery>( subsystem, subsystem.getQuery() );
         SW_ASSERT( bExposed );
-        (void)bExposed;
     } );
 } // namespace sw

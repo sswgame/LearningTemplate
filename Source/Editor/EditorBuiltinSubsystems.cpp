@@ -63,9 +63,8 @@ namespace sw::editor
         scope.emplaceSubsystem<EditorCommandSubsystem>();
         // 메인 되돌리기 기록(씬 문서의 스택)과 복사 버퍼 — 인스턴스가 내려갈 때 호스트의 맡김 칸에 맡기고 새 인스턴스가 되찾는다(리로드 · 백엔드 교체).
         scope.emplaceSubsystem<EditorUndoHistorySubsystem>( workspace.getSceneDocument().getStack() );
-        const bool bStackBound = scope.exposeMember( workspace, workspace.getSceneDocument().getStack() ); // `findSubsystem<CommandStack>()` 이 찾는다 — 주인과 함께 지워진다
+        [[maybe_unused]] const bool bStackBound = scope.exposeMember( workspace, workspace.getSceneDocument().getStack() ); // `findSubsystem<CommandStack>()` 이 찾는다 — 주인과 함께 지워진다
         SW_ASSERT( bStackBound );
-        (void)bStackBound;
         scope.emplaceSubsystem<ObjectClipboardSubsystem>();
         scope.emplaceSubsystem<EditorSelectionSyncSubsystem>();     // 선택 동기화 채널 — 문맥마다 고른 애셋 한 칸(선택은 옮기지 않는다)
         scope.emplaceSubsystem<EditorObjectEditBindingSubsystem>(); // 커맨드 스택 알림 칸의 주인 — 범위와 함께 놓는다

@@ -77,7 +77,7 @@ namespace sw::editor
 
     InspectorImportEditModel::SourceKind InspectorImportEditModel::findSourceKind( string_view assetID )
     {
-        if ( StringUtil::endsWith( assetID, AssetMeta::kExtension ) )
+        if ( AssetMeta::isSidecarPath( assetID ) )
             return SourceKind::None;
         // 원본 id(`raw/<x>/models/…`, 작업 도메인 사본은 `scratch/raw/…`)만 서술에 임포트 설정이 있다. 같은 이름의 결과 폴더(`<x>/models/`)는 원본이 아니다.
         if ( AssetImportDigestUtil::isUnderSourceFolder( assetID, ModelImporter::kImportFolder ) )
@@ -89,6 +89,13 @@ namespace sw::editor
 
     bool InspectorImportEditModel::refresh( string_view assetID )
     {
+        // 인스펙터가 프레임마다 부른다 — 감시가 `Content/` 변경을 알리지 않았으면(번호가 같으면) 서술을 디스크에서 다시 읽지 않는다. 자기 쓰기는 `_metaText` 를 비워 다시 읽게 한다.
+        const AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        const uint64                   serial     = pHotReload != nullptr ? pHotReload->getContentChangeSerial() : 0;
+        const bool                     bSameFile  = _metaText.empty() == false && _assetID == assetID;
+        const bool                     bSameRead  = pHotReload != nullptr && _seenContentSerial == serial;
+        if ( bSameFile && bSameRead )
+            return true;
         const SourceKind kind = findSourceKind( assetID );
         string           metaText;
         if ( kind == SourceKind::None || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
@@ -100,6 +107,7 @@ namespace sw::editor
             _kind = SourceKind::None;
             return false;
         }
+        _seenContentSerial = serial;
         if ( _assetID == assetID && _metaText == metaText )
             return true;
         _assetID  = string{ assetID };

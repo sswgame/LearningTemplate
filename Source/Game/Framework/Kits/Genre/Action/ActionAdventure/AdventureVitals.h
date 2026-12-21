@@ -130,17 +130,10 @@ namespace sw
         /** @brief 쌓인 체력 알림(맞음, 찬 양, 죽음)을 @p outListEvent 뒤에 붙이고 비웁니다. 부르지 않으면 알림이 끝없이 쌓입니다. */
         void pollHealthEvents( vector<HealthEvent>& outListEvent ) { _health.pollEvents( outListEvent ); }
 
-        const AdventureVitalsRules& getSettings() const { return _settings; }
-        int32                       getHeartCount() const { return _heartCount; }
-        int32                       getHeartPieceCount() const { return _heartPieceCount; }
+        int32 getHeartCount() const { return _heartCount; }
         /** @brief 남은 체력(4분의 1 하트 단위)입니다. */
-        int32                     computeHealthQuarters() const;
-        int32                     getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
-        bool                      isDead() const { return _health.isDead(); }
-        const HealthStateMachine& getHealth() const { return _health; }
-        const RegenGauge&         getMagic() const { return _magic; }
-        const RegenGauge&         getStamina() const { return _stamina; }
-        bool                      isMagicUpgraded() const { return _bMagicUpgraded == SW_TRUE; }
+        int32 computeHealthQuarters() const;
+        int32 getMaxHealthQuarters() const { return _heartCount * kQuartersPerHeart; }
 
         /**
          * @brief 하트 수, 조각 수, 두 배 마법, 체력(`HealthStateMachine`), 마력과 지구력(`RegenGauge`)을 씁니다. 설정은 `initialize` 에서 받은 것이라 싣지 않습니다. 체력 최대값은 하트 수로 다시 계산합니다.

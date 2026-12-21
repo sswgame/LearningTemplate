@@ -30,9 +30,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRadius( MeshModifier::toAxisPoint( point._position, 0 ), point._position.getLength(), getFloat( _percentParam ),
-                                                                                           getFloat( _radiusParam ), false ),
-                                                0 );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyRadius( MeshModifier::toFreePoint( point._position ), point._position.getLength(), getFloat( _percentParam ),
+                                                                                           getFloat( _radiusParam ), false ) );
         }
 
     private:
@@ -40,5 +39,5 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( GlobeModifier, "globe", "Globe", "Deform" );
+    SW_MESH_MODIFIER( GlobeModifier, "globe", "Globe", "Deform", SW_MODIFIER_GLOBE );
 } // namespace sw::editor

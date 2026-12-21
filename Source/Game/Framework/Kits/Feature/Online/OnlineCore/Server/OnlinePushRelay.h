@@ -138,8 +138,6 @@ namespace sw
         OnlinePushRelayEntry( const OnlinePushRelayEntry& )            = delete;
         OnlinePushRelayEntry& operator=( const OnlinePushRelayEntry& ) = delete;
 
-        /** @brief 이 빌드의 알림 번호입니다. */
-        uint16 getKind() const { return _kind; }
         /** @brief @p relay 가 이 알림(열거형 FQN, 열거자 이름)이면 true 입니다. */
         bool matches( const OnlinePushRelay& relay ) const;
 

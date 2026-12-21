@@ -134,9 +134,8 @@ namespace sw
         notifyLifecycleEvent( WindowLifecycleEvent::SurfaceLost );
     }
 
-    void GenericWindow::waitForNextFrame( MonotonicNanoseconds frameStart, MonotonicNanoseconds deadline )
+    void GenericWindow::waitForNextFrame( MonotonicNanoseconds /*frameStart*/, MonotonicNanoseconds deadline )
     {
-        (void)frameStart;
         MonotonicClock::sleepUntil( deadline ); // 지난 마감이면 바로 돌아온다
     }
 

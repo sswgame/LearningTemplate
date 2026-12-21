@@ -86,6 +86,7 @@ namespace sw
         , _bRuleOnSubTick{ SW_FALSE }
         , _bAutoPlay{ SW_FALSE }
         , _reserved{ 0 }
+        , _minigameResultPort{}
     {
     }
 

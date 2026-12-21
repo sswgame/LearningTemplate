@@ -68,6 +68,21 @@ namespace sw
         [[nodiscard]] constexpr Iterator end() const noexcept { return Iterator{ kEnumCount<E> }; }
     };
 
+    /** @brief 열거자를 차례로 돌며 @p isMatch( 열거자 ) 가 처음 참인 열거자를 @p outKey 에 담습니다. 없으면 false 이고 @p outKey 는 그대로입니다(이름 표에서 열거자를 거꾸로 찾는 손 반복을 대신한다). */
+    template <typename E, typename TPredicate>
+    [[nodiscard]] constexpr bool tryFindEnumIf( TPredicate isMatch, E& outKey )
+    {
+        for ( const E key : EnumRange<E>{} )
+        {
+            if ( isMatch( key ) )
+            {
+                outKey = key;
+                return true;
+            }
+        }
+        return false;
+    }
+
     template <typename E, typename T>
     class EnumArray;
 

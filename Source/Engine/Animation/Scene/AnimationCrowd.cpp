@@ -2,6 +2,7 @@
 
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -350,8 +351,7 @@ namespace sw
                 continue;
             }
             _mapBucket.erase( bucket._key );
-            _listBucket[bucketIndex] = std::move( _listBucket.back() );
-            _listBucket.pop_back();
+            VectorUtil::removeAtSwap( _listBucket, bucketIndex );
         }
     }
 

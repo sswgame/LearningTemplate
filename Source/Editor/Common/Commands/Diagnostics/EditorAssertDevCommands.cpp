@@ -7,7 +7,6 @@
 #include "pch.h"
 
 #include "Core/Base/Macros.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"

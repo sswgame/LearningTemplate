@@ -74,8 +74,7 @@ namespace sw
 
     private:
         /** @brief 보이는 줄 수 + 1 개까지 줄 위젯을 만듭니다(레이아웃 중에 만들며, 새 줄은 곧바로 배치됩니다). */
-        void    ensureRowCount( uint32 rowCount );
-        float32 getMaxScrollOffset() const;
+        void ensureRowCount( uint32 rowCount );
         /** @brief 목록의 스크롤 축(항목 수 × 줄 높이, 보이는 높이)입니다. */
         UIScrollRange getScrollRange() const;
 

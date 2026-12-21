@@ -261,7 +261,7 @@ namespace sw
         _flowLocalRole = localRole;
     }
 
-    void NetConnection::recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, NetFlowDirection direction ) const
+    void NetConnection::recordFlow( [[maybe_unused]] NetChannelKind channel, [[maybe_unused]] uint64 wireIndex, [[maybe_unused]] const uint8* pData, [[maybe_unused]] size_t size, [[maybe_unused]] NetFlowDirection direction ) const
     {
 #if !defined( SW_SHIPPING )
         if ( _bFlowIdentity == SW_FALSE )
@@ -271,11 +271,6 @@ namespace sw
         const uint8       kind   = ( pData != nullptr && size > 0 ) ? pData[0] : static_cast<uint8>( 0 );
         NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, sender, channel, wireIndex ), kind, direction );
 #else
-        (void)channel;
-        (void)wireIndex;
-        (void)pData;
-        (void)size;
-        (void)direction;
 #endif
     }
 

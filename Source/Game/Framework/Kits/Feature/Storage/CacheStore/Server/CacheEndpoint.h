@@ -37,7 +37,7 @@ namespace sw
         static constexpr const utf8* kRESPDriverName  = "resp";
         static constexpr uint16      kDefaultRESPPort = 6379;
 
-        /** @brief 엔드포인트 문자열을 해석합니다. 호스트 이름이면 DNS 를 묻는 막는 호출입니다. 모르는 인자이거나 값이 깨졌거나 풀리지 않거나 밖 host 에 TLS 가 없으면 실패 이유를 반환합니다. */
+        /** @brief 엔드포인트 문자열을 해석합니다. 호스트 이름이면 DNS 를 묻는 막는 호출입니다. 모르는 인자이거나 같은 인자를 두 번 적었거나 값이 깨졌거나 풀리지 않거나 밖 host 에 TLS 가 없으면 실패 이유를 반환합니다. */
         [[nodiscard]] static expected<void> parseEndpoint( string_view endpoint, CacheEndpoint& outEndpoint );
     };
 } // namespace sw

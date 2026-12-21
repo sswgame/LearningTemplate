@@ -30,24 +30,20 @@ namespace sw
         _processID.store( 0 );
     }
 
-    bool Process::launch( const ProcessCommand& command, const ProcessParams& params )
+    bool Process::launch( const ProcessCommand& command, const ProcessParams& /*params*/ )
     {
-        (void)params;
         SW_LOG_ERROR_ID( "WebProcess.LaunchUnsupported", "A browser tab cannot launch a process: %#", command._executable );
         return false;
     }
 
-    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& params )
+    optional<DetachedProcessID> Process::launchDetached( const ProcessCommand& command, const ProcessParams& /*params*/ )
     {
-        (void)params;
         SW_LOG_ERROR_ID( "WebProcess.LaunchUnsupported", "A browser tab cannot launch a process: %#", command._executable );
         return nullopt;
     }
 
-    bool Process::waitForDetachedExit( DetachedProcessID id, uint32 timeoutMilliseconds )
+    bool Process::waitForDetachedExit( DetachedProcessID /*id*/, uint32 /*timeoutMilliseconds*/ )
     {
-        (void)id;
-        (void)timeoutMilliseconds;
         return true; // 띄운 프로세스가 없다
     }
 
@@ -57,16 +53,13 @@ namespace sw
         return swWebOpenURL( text.c_str() ) != 0; // 팝업 차단이면 null — 실패로 알린다
     }
 
-    bool Process::showInFileManager( string_view filePath )
+    bool Process::showInFileManager( string_view /*filePath*/ )
     {
-        (void)filePath;
         return false; // 브라우저 파일 시스템(MEMFS · IDBFS)은 OS 파일 관리자에 보이지 않는다
     }
 
-    size_t Process::readOutputBytes( utf8* pBuffer, size_t capacity )
+    size_t Process::readOutputBytes( utf8* /*pBuffer*/, size_t /*capacity*/ )
     {
-        (void)pBuffer;
-        (void)capacity;
         return 0; // 브라우저에는 자식 프로세스가 없다 — 읽을 출력도 없다
     }
 
@@ -75,15 +68,13 @@ namespace sw
         return unexpected( Error{ ErrorKind::Unsupported, "the browser has no child processes to wait for" } );
     }
 
-    bool Process::terminate( int32 exitCode )
+    bool Process::terminate( int32 /*exitCode*/ )
     {
-        (void)exitCode;
         return false;
     }
 
-    bool Process::writeInput( string_view text )
+    bool Process::writeInput( string_view /*text*/ )
     {
-        (void)text;
         return false;
     }
 
@@ -101,10 +92,8 @@ namespace sw
         return false;
     }
 
-    bool Process::waitForAnyExit( const vector<const Process*>& listProcess, Duration timeout )
+    bool Process::waitForAnyExit( const vector<const Process*>& /*listProcess*/, Duration /*timeout*/ )
     {
-        (void)listProcess;
-        (void)timeout;
         return true; // 띄운 프로세스가 없다
     }
 

@@ -1080,7 +1080,7 @@ namespace sw
         }
         const expected<ProfilerTraceMerged> merged = mergeTraceJSON( listInput );
         if ( merged.has_value() == false )
-            return DevCommandFailure::makeFormat( "%#", merged.error() );
+            return DevCommandFailure::make( merged.error() );
         if ( FileUtil::writeFile( outputPath, merged->_json ).has_value() == false )
             return DevCommandFailure::makeFormat( "cannot write %#", outputPath.str() );
         return DevCommandReply::okFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );

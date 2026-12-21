@@ -27,11 +27,11 @@ namespace sw
             const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
             if ( found.has_value() == false )
                 return DevCommandFailure::make( found.error() );
-            return ExecFunctionCommand::run( **found, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ) );
+            return ExecFunctionCommand::run( **found, listArgument[1], listArgument, 2 );
         }
     } // namespace
 
-    DevCommandResult ExecFunctionCommand::run( GameObject& object, string_view functionName, const vector<string>& listArgument )
+    DevCommandResult ExecFunctionCommand::run( GameObject& object, string_view functionName, const vector<string>& listArgument, size_t firstArgument )
     {
         const hashed_string                      name( functionName );
         StringBuilder<constant::buffer::kMax256> reply;
@@ -44,7 +44,7 @@ namespace sw
             if ( pFunction == nullptr || pFunction->_metadata->getEditor()._bExec == SW_FALSE )
                 continue;
             ReflectedValue          returned;
-            const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned );
+            const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned, firstArgument );
             if ( result != ReflectCallResult::Ok )
                 return DevCommandFailure::makeFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
             reply.appendFormat( "%#.%#", pType->_name.c_str(), functionName );

@@ -84,7 +84,6 @@ namespace sw
         const ScopedOpenGLContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return false;
-        outBudget._scope = RHIMemoryScope::Device;
         if ( _bNvxMemoryInfo == SW_TRUE )
         {
             GLint totalKb{ 0 };
@@ -93,14 +92,11 @@ namespace sw
             glGetIntegerv( OpenGLRHIUtil::kGPUMemoryInfoCurrentAvailableNvx, &currentKb );
             if ( totalKb <= 0 )
                 return false;
-            const uint64 totalBytes    = static_cast<uint64>( totalKb ) * constant::memory::kBytesPerKilobyte;
-            const uint64 currentBytes  = currentKb > 0 ? static_cast<uint64>( currentKb ) * constant::memory::kBytesPerKilobyte : 0;
-            outBudget._budgetBytes     = totalBytes;
-            outBudget._availableBytes  = currentBytes;
-            outBudget._usageBytes      = totalBytes > currentBytes ? totalBytes - currentBytes : 0;
-            outBudget._bUsageKnown     = SW_TRUE;
-            outBudget._bBudgetKnown    = SW_TRUE;
-            outBudget._bAvailableKnown = SW_TRUE;
+            // 사용량은 총량에서 남은 양을 뺀 값이라 makeKnown 의 "예산 - 사용량" 이 드라이버가 답한 남은 양과 같다(총량을 넘는 남은 양은 총량으로 자른다).
+            const uint64 totalBytes   = static_cast<uint64>( totalKb ) * constant::memory::kBytesPerKilobyte;
+            const uint64 currentBytes = currentKb > 0 ? MathUtil::min( static_cast<uint64>( currentKb ) * constant::memory::kBytesPerKilobyte, totalBytes ) : 0;
+            const uint64 usedBytes    = totalBytes - currentBytes;
+            outBudget                 = RHIMemoryBudget::makeKnown( RHIMemoryScope::Device, usedBytes, usedBytes, totalBytes );
             return true;
         }
 
@@ -109,6 +105,7 @@ namespace sw
         glGetIntegerv( OpenGLRHIUtil::kTextureFreeMemoryAti, arrTextureFreeKb );
         if ( arrTextureFreeKb[0] <= 0 )
             return false;
+        outBudget._scope           = RHIMemoryScope::Device;
         outBudget._availableBytes  = static_cast<uint64>( arrTextureFreeKb[0] ) * constant::memory::kBytesPerKilobyte;
         outBudget._bAvailableKnown = SW_TRUE;
         return true;
@@ -347,12 +344,9 @@ namespace sw
          *          나가고 화면만 비는 결함이 스모크의 `[Error]` 수로 드러납니다.
          *          알림(NOTIFICATION)은 드라이버 잡담("Buffer detailed info")이라 glDebugMessageControl 로 아예 끕니다.
          */
-        void APIENTRY onOpenGLDebugMessage( GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* pMessage,
-                                            const void* pUserParam )
+        void APIENTRY onOpenGLDebugMessage( GLenum /*source*/, GLenum type, GLuint id, GLenum severity, GLsizei /*length*/, const GLchar* pMessage,
+                                            const void* /*pUserParam*/ )
         {
-            (void)source;
-            (void)length;
-            (void)pUserParam;
             if ( pMessage == nullptr || severity == GL_DEBUG_SEVERITY_NOTIFICATION )
                 return;
             // 성능 안내(상태에 따른 셰이더 재컴파일 · 픽셀 전송 동기화, NVIDIA 가 낸다)는 정보다. 언리얼도 GL 성능 메시지는 상세 로그로 둔다. 따로 id 로 남긴다.
@@ -812,18 +806,14 @@ namespace sw
                 glBindSampler( unit, 0 );
                 glBindTextureUnit( unit, 0 );
             }
-            glDeleteSamplers( 1, &_defaultSampler );
-            _defaultSampler = 0;
         }
-        if ( _materialSampler != 0 )
+        for ( uint32* pSampler : { &_defaultSampler, &_materialSampler, &_engineSampler } )
         {
-            glDeleteSamplers( 1, &_materialSampler );
-            _materialSampler = 0;
-        }
-        if ( _engineSampler != 0 )
-        {
-            glDeleteSamplers( 1, &_engineSampler );
-            _engineSampler = 0;
+            if ( *pSampler != 0 )
+            {
+                glDeleteSamplers( 1, pSampler );
+                *pSampler = 0;
+            }
         }
         if ( _defaultTexture )
         {
@@ -1095,7 +1085,7 @@ namespace sw
 
     uint32 OpenGLRHIDevice::getTimestampSlotCount() const
     {
-        return ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _bTimestampReady.load( std::memory_order_acquire ) != SW_FALSE ) ? constant::render::kMaxGPUTimestampSlot : 0u;
+        return isTimestampActive() ? constant::render::kMaxGPUTimestampSlot : 0u;
     }
 
     bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos )
@@ -1114,12 +1104,11 @@ namespace sw
 
     void OpenGLRHIDevice::writeTimestampSlot( uint32 slotIndex )
     {
-        const bool bCannotWriteTimestamp = _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE || _bTimestampReady.load( std::memory_order_acquire ) == SW_FALSE || slotIndex >= constant::render::kMaxGPUTimestampSlot;
-        if ( bCannotWriteTimestamp )
+        if ( isTimestampActive() == false || slotIndex >= constant::render::kMaxGPUTimestampSlot )
             return;
 
         // glQueryCounter 는 Begin/End 쌍이 아니다. 한 번 부르면 "여기까지 GPU 가 끝낸 시각" 이 찍힌다.
-        glQueryCounter( _arrTimestampQuery[_frameFenceRing.getRecordingSlot() * constant::render::kMaxGPUTimestampSlot + slotIndex], GL_TIMESTAMP );
+        glQueryCounter( _arrTimestampQuery[_frameFenceRing.getTimestampBase() + slotIndex], GL_TIMESTAMP );
         _timestampRing.markWritten( slotIndex );
     }
 
@@ -1143,13 +1132,12 @@ namespace sw
     void OpenGLRHIDevice::collectTimestampsForSlot()
     {
         _timestampFrame._listMicro.clear();
-        const uint32               ringSlot            = _frameFenceRing.getRecordingSlot();
-        const GPUTimestampSlotMask writtenMask         = _timestampRing.getSlotMask( ringSlot );
-        const bool                 bNoTimestampsToRead = _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE || _bTimestampReady.load( std::memory_order_acquire ) == SW_FALSE || writtenMask.any() == false;
-        if ( bNoTimestampsToRead )
+        const uint32               ringSlot    = _frameFenceRing.getRecordingSlot();
+        const GPUTimestampSlotMask writtenMask = _timestampRing.getSlotMask( ringSlot );
+        if ( isTimestampActive() == false || writtenMask.any() == false )
             return;
 
-        const uint32         base = ringSlot * constant::render::kMaxGPUTimestampSlot;
+        const uint32         base = _frameFenceRing.getTimestampBase();
         uint64               arrTick[constant::render::kMaxGPUTimestampSlot]{};
         GPUTimestampSlotMask readyMask{};
         for ( uint32 slotIndex = 0; slotIndex < constant::render::kMaxGPUTimestampSlot; ++slotIndex )
@@ -1457,9 +1445,8 @@ namespace sw
             return;
         }
         // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 칸을 다시 쓴다.
-        (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
+        (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 /*busySerial*/ )
         {
-            (void)busySerial;
             void*& rpSlotSync = _arrFrameDoneSync[slot];
             (void)waitForSync( rpSlotSync, "endFrame: frame ring slot" );
             glDeleteSync( static_cast<GLsync>( rpSlotSync ) );
@@ -1470,9 +1457,8 @@ namespace sw
         (void)_frameFenceRing.markSubmitted();
 
         // 이미 끝난 프레임을 오래된 순서로 모은다(기다리지 않고 묻기만 한다).
-        (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 serial )
+        (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 /*serial*/ )
         {
-            (void)serial;
             void*&       rpSync     = _arrFrameDoneSync[slot];
             const GLenum pollResult = glClientWaitSync( static_cast<GLsync>( rpSync ), 0, 0 );
             if ( pollResult == GL_TIMEOUT_EXPIRED )
@@ -1491,12 +1477,11 @@ namespace sw
         return make_unique<OpenGLRHICommandContext>( this, true );
     }
 
-    void OpenGLRHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
+    void OpenGLRHIDevice::executeCommandListInternal( IRHICommandList* /*pCmdList*/ )
     {
         // 기록이 이미 GL 호출로 즉시 나갔으므로(beginCommandList 에서 컨텍스트 재바인딩까지 마침)
         // 순서를 맞출 일은 없다. 다만 GL 도 커맨드를 모아 뒀다가 보내므로, 즉시 모드에서는
         // 리스트 경계마다 밀어내 오류가 어느 리스트에서 났는지 드러나게 한다.
-        (void)pCmdList;
         if ( _bImmediateSubmit )
             glFlush();
     }

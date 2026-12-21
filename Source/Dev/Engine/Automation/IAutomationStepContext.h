@@ -38,7 +38,8 @@ namespace sw
     /**
      * @class IAutomationStepState
      * @brief 시계를 붙잡는 단계 하나가 프레임을 넘어 드는 상태입니다(요청한 씬 로드의 답 …). 단계가 제 타입으로 상속해 문맥에 맡긴다.
-     * @details 실행기가 이번 실행의 것으로 소유하고, 그 단계가 놓이면(`holdUntilReady` 가 Run) · 실행이 끝나면 지운다 — 단계 함수의 정적 목록이 실행을 넘어 남지 않는다.
+     * @details 실행기가 이번 실행의 것으로 소유하고, 그 단계가 놓이면(`holdUntilReady` 가 Run) · 포기하면(`giveUpWait`) · 실행이 끝나면 지운다 — 단계 함수의 정적 목록이 실행을 넘어 남지 않는다.
+     *          놓이거나 포기해도 그 대기 함수가 돌아올 때까지는 살아 있다(실행기가 함수가 돌아온 뒤에 지운다) — 함수 안에서는 `findHeldStepState` 가 돌려준 상태 · 그 안의 참조를 끝까지 쓴다.
      *          언리얼 latent 명령이 제 상태를 명령 객체에 들고 대기열이 그 수명을 쥐는 것과 같은 자리다.
      */
     class IAutomationStepState

@@ -20,41 +20,36 @@ namespace sw
     namespace
     {
         /** @brief 감시 값 `Render.StillFrames` 입니다. 주 시점에서 TAA 기록을 버리지 않고 카메라 · 물체가 서 있던 이어진 프레임 수입니다. */
-        [[nodiscard]] bool tryGetStillFrames( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetStillFrames( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            (void)pManager;
             outValue = static_cast<float64>( RenderConvergenceSample::readPublished()._stillFrameCount );
             return true;
         }
 
         /** @brief 감시 값 `Render.ExposureErrorEv` 입니다. 주 시점의 노출 적응 남은 오차 상한(EV)입니다. 자동 노출을 쓰지 않으면 0 입니다. */
-        [[nodiscard]] bool tryGetExposureErrorEv( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetExposureErrorEv( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            (void)pManager;
             outValue = static_cast<float64>( RenderConvergenceSample::readPublished()._exposureErrorEv );
             return true;
         }
 
         /** @brief 감시 값 `Render.PresentedFrames` 입니다. 렌더 스레드가 장치의 프레임 끝(Present 길)에 넘긴 프레임 수입니다(`RenderPresentCounter`). 활동 수도 이 값이다. */
-        [[nodiscard]] bool tryGetPresentedFrames( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetPresentedFrames( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            (void)pManager;
             outValue = static_cast<float64>( RenderPresentCounter::read() );
             return true;
         }
 
         /** @brief 감시 값 `Render.ExposureAdaptation` 입니다. 되읽은 노출의 지금 EV 와 목표 EV 의 차(절댓값, EV)입니다 — 장면 밝기가 바뀐 뒤 적응이 남은 정도. 몇 프레임 늦다. */
-        [[nodiscard]] bool tryGetExposureAdaptation( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetExposureAdaptation( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            (void)pManager;
             outValue = static_cast<float64>( RenderConvergenceSample::readPublished()._exposureAdaptationEv );
             return true;
         }
 
         /** @brief 감시 값 `Render.GIError` 입니다. 실시간 프로브 GI 기록에 남은 옛 값의 몫입니다(1 이면 막 시작했다). 실시간 볼륨을 갱신하지 않는 프레임은 값이 없습니다. */
-        [[nodiscard]] bool tryGetGIError( const GameObjectManager* pManager, float64& outValue )
+        [[nodiscard]] bool tryGetGIError( const GameObjectManager* /*pManager*/, float64& outValue )
         {
-            (void)pManager;
             const RenderConvergenceSample sample = RenderConvergenceSample::readPublished();
             outValue                             = static_cast<float64>( sample._giError );
             return sample._bRealtimeGI != SW_FALSE;

@@ -182,30 +182,30 @@ namespace sw
                 *ppOutProvider = nullptr;
                 if ( _bRoot )
                     return S_OK;
-                AccessibleInfo info{};
-                if ( copyInfo( info ) == false )
+                const AccessibleInfo* pInfo = findInfo();
+                if ( pInfo == nullptr )
                     return makeElementNotAvailable();
                 bool bSupported = false;
                 switch ( patternID )
                 {
                     case UIA_InvokePatternId:
                     {
-                        bSupported = info._role == AccessibleRole::Button;
+                        bSupported = pInfo->_role == AccessibleRole::Button;
                         break;
                     }
                     case UIA_TogglePatternId:
                     {
-                        bSupported = info._role == AccessibleRole::CheckBox;
+                        bSupported = pInfo->_role == AccessibleRole::CheckBox;
                         break;
                     }
                     case UIA_ValuePatternId:
                     {
-                        bSupported = info._role == AccessibleRole::TextInput || info._role == AccessibleRole::ComboBox || info._role == AccessibleRole::SpinButton;
+                        bSupported = pInfo->_role == AccessibleRole::TextInput || pInfo->_role == AccessibleRole::ComboBox || pInfo->_role == AccessibleRole::SpinButton;
                         break;
                     }
                     case UIA_RangeValuePatternId:
                     {
-                        bSupported = info._bHasRange;
+                        bSupported = pInfo->_bHasRange;
                         break;
                     }
                     default:
@@ -230,34 +230,34 @@ namespace sw
                         setBstr( *pRetValue, "SW" );
                     return S_OK;
                 }
-                AccessibleInfo info{};
-                if ( copyInfo( info ) == false )
+                const AccessibleInfo* pInfo = findInfo();
+                if ( pInfo == nullptr )
                     return makeElementNotAvailable();
                 switch ( propertyID )
                 {
                     case UIA_ControlTypePropertyId:
                     {
-                        setInt( *pRetValue, UIAAccessibility::getControlType( info._role ) );
+                        setInt( *pRetValue, UIAAccessibility::getControlType( pInfo->_role ) );
                         break;
                     }
                     case UIA_NamePropertyId:
                     {
-                        setBstr( *pRetValue, info._name );
+                        setBstr( *pRetValue, pInfo->_name );
                         break;
                     }
                     case UIA_IsEnabledPropertyId:
                     {
-                        setBool( *pRetValue, ( info._states & AccessibleState::kDisabled ) == 0 );
+                        setBool( *pRetValue, ( pInfo->_states & AccessibleState::kDisabled ) == 0 );
                         break;
                     }
                     case UIA_HasKeyboardFocusPropertyId:
                     {
-                        setBool( *pRetValue, ( info._states & AccessibleState::kFocused ) != 0 );
+                        setBool( *pRetValue, ( pInfo->_states & AccessibleState::kFocused ) != 0 );
                         break;
                     }
                     case UIA_IsKeyboardFocusablePropertyId:
                     {
-                        setBool( *pRetValue, ( info._states & AccessibleState::kFocusable ) != 0 );
+                        setBool( *pRetValue, ( pInfo->_states & AccessibleState::kFocusable ) != 0 );
                         break;
                     }
                     case UIA_IsControlElementPropertyId:
@@ -455,10 +455,10 @@ namespace sw
             HRESULT STDMETHODCALLTYPE Toggle() override { return runAction(); }
             HRESULT STDMETHODCALLTYPE get_ToggleState( ToggleState* pRetValue ) override
             {
-                AccessibleInfo info{};
-                if ( copyInfo( info ) == false )
+                const AccessibleInfo* pInfo = findInfo();
+                if ( pInfo == nullptr )
                     return makeElementNotAvailable();
-                *pRetValue = ( info._states & AccessibleState::kChecked ) != 0 ? ToggleState_On : ToggleState_Off;
+                *pRetValue = ( pInfo->_states & AccessibleState::kChecked ) != 0 ? ToggleState_On : ToggleState_Off;
                 return S_OK;
             }
 
@@ -466,20 +466,20 @@ namespace sw
             HRESULT STDMETHODCALLTYPE SetValue( LPCWSTR /*rangeValue*/ ) override { return makeNotSupported(); }
             HRESULT STDMETHODCALLTYPE get_Value( BSTR* pRetValue ) override
             {
-                *pRetValue = nullptr;
-                AccessibleInfo info{};
-                if ( copyInfo( info ) == false )
+                *pRetValue                  = nullptr;
+                const AccessibleInfo* pInfo = findInfo();
+                if ( pInfo == nullptr )
                     return makeElementNotAvailable();
-                *pRetValue = makeBstr( info._value );
+                *pRetValue = makeBstr( pInfo->_value );
                 return S_OK;
             }
             HRESULT STDMETHODCALLTYPE get_IsReadOnly( BOOL* pRetValue ) override
             {
                 // IValueProvider 와 IRangeValueProvider 가 같은 이름이라 한 구현이 둘 다 맡는다. 값 패턴은 늘 읽기 전용, 범위 패턴은 진행 막대만 읽기 전용이다.
-                AccessibleInfo info{};
-                if ( copyInfo( info ) == false )
+                const AccessibleInfo* pInfo = findInfo();
+                if ( pInfo == nullptr )
                     return makeElementNotAvailable();
-                *pRetValue = ( info._bHasRange == false || ( info._states & AccessibleState::kReadOnly ) != 0 ) ? TRUE : FALSE;
+                *pRetValue = ( pInfo->_bHasRange == false || ( pInfo->_states & AccessibleState::kReadOnly ) != 0 ) ? TRUE : FALSE;
                 return S_OK;
             }
 
@@ -496,31 +496,31 @@ namespace sw
             HRESULT STDMETHODCALLTYPE get_SmallChange( float64* pRetValue ) override { return readRange( pRetValue, &AccessibleInfo::_rangeStep ); }
             HRESULT STDMETHODCALLTYPE get_LargeChange( float64* pRetValue ) override
             {
-                AccessibleInfo info{};
-                if ( copyInfo( info ) == false )
+                const AccessibleInfo* pInfo = findInfo();
+                if ( pInfo == nullptr )
                     return makeElementNotAvailable();
-                *pRetValue = static_cast<float64>( info._rangeMax - info._rangeMin ) * kLargeChangeFraction;
+                *pRetValue = static_cast<float64>( pInfo->_rangeMax - pInfo->_rangeMin ) * kLargeChangeFraction;
                 return S_OK;
             }
 
         private:
-            /** @brief 이 요소가 가리키는 위젯의 지금 접근성 정보입니다. 위젯이 없으면 false 입니다. */
-            [[nodiscard]] bool copyInfo( AccessibleInfo& outInfo )
+            /**
+             * @brief 이 요소가 가리키는 위젯의 지금 접근성 정보입니다(서비스 캐시 스냅샷 안을 가리킨다 — 속성 하나를 읽을 때마다 이름 · 값 글을 복사하지 않는다). 위젯이 없으면 nullptr 입니다.
+             * @details 포인터는 이 호출 안에서만 쓴다. UIA 호출은 메인 스레드에서 한 번에 하나씩 돌고, 스냅샷은 UI 갱신 · 시킨 일 뒤에만 바뀐다.
+             */
+            [[nodiscard]] const AccessibleInfo* findInfo() const
             {
                 const UIAccessibilitySnapshot* pSnapshot = _pCore->findSnapshot();
                 const optional<uint32>         node      = pSnapshot != nullptr ? pSnapshot->findNode( _screen, _widget ) : nullopt;
-                if ( node.has_value() == false )
-                    return false;
-                outInfo = pSnapshot->_listNode[*node]._info;
-                return true;
+                return node.has_value() ? &pSnapshot->_listNode[*node]._info : nullptr;
             }
 
             HRESULT readRange( float64* pRetValue, float32 AccessibleInfo::* pMember )
             {
-                AccessibleInfo info{};
-                if ( copyInfo( info ) == false )
+                const AccessibleInfo* pInfo = findInfo();
+                if ( pInfo == nullptr )
                     return makeElementNotAvailable();
-                *pRetValue = static_cast<float64>( info.*pMember );
+                *pRetValue = static_cast<float64>( pInfo->*pMember );
                 return S_OK;
             }
 

@@ -51,9 +51,8 @@ namespace sw
         manager.removeFrameSystem<MeleeSweepHistory>();
     }
 
-    void MeleeSweepHistory::runOnAnyThread( SceneJobContext& context )
+    void MeleeSweepHistory::runOnAnyThread( SceneJobContext& /*context*/ )
     {
-        (void)context;
         ++_frame;
         // 보관 프레임 밖의 기록을 앞에서부터 버린다(기록은 프레임 순으로 쌓인다).
         size_t dropCount = 0;

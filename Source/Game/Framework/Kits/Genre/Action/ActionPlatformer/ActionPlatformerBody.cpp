@@ -156,10 +156,15 @@ namespace sw
         _events = 0;
     }
 
-    void ActionPlatformerBody::setPosition( const float2& position )
+    void ActionPlatformerBody::leaveGlide()
     {
         if ( _mode == ActionMoveMode::Glide )
             setGlide( false );
+    }
+
+    void ActionPlatformerBody::setPosition( const float2& position )
+    {
+        leaveGlide();
         _mode     = ActionMoveMode::Normal;
         _position = position;
         _velocity = float2{ 0.0f, 0.0f };
@@ -208,8 +213,8 @@ namespace sw
         if ( bWantGlide != ( _mode == ActionMoveMode::Glide ) )
             setGlide( bWantGlide );
         _motor.update( map, input._motor, frameTime );
-        if ( _mode == ActionMoveMode::Glide && _motor.isGrounded() )
-            setGlide( false );
+        if ( _motor.isGrounded() )
+            leaveGlide();
     }
 
     PlatformerSettings ActionPlatformerBody::makeMotorSettings( bool bGlide ) const
@@ -249,8 +254,7 @@ namespace sw
         const optional<int32> index    = terrain.findGrapplePoint( position, _settings._grappleMinLength, _settings._grappleRange );
         if ( index.has_value() == false )
             return false;
-        if ( _mode == ActionMoveMode::Glide )
-            setGlide( false );
+        leaveGlide();
         _anchor     = terrain.getGrapplePoints()[static_cast<size_t>( *index )];
         _ropeLength = float2::getDistance( position, _anchor );
         _position   = position;
@@ -269,8 +273,7 @@ namespace sw
         const float32 reach     = MathUtil::max( half._x, half._y ) + ActionPlatformerBodyInternal::kProbeExtra;
         if ( terrain.isDirtAt( position + direction * reach ) == false )
             return false;
-        if ( _mode == ActionMoveMode::Glide )
-            setGlide( false );
+        leaveGlide();
         _position = position;
         _velocity = direction * _settings._drillSpeed;
         _drillSearchTimer.start( _settings._drillEntryTime );

@@ -271,7 +271,7 @@ namespace sw
         }
 
         /** @brief 이름을 값으로 바꿉니다. 철자는 열거자 이름 그대로여야 하고(대소문자가 다르면 모르는 이름), 비트플래그는 `A|B` 도 허용합니다. */
-        [[nodiscard]] bool tryParse( string_view name, int64& outValue ) const
+        [[nodiscard]] bool tryParse( [[maybe_unused]] string_view name, int64& outValue ) const
         {
             if ( name.empty() )
                 return false;
@@ -337,9 +337,8 @@ namespace sw
         [[nodiscard]] string_view findCaseVariantName( string_view text ) const
         {
             const string_view trimmed = StringUtil::trim( text );
-            for ( const auto& [nameKey, enumValue] : _mapNameToValue )
+            for ( [[maybe_unused]] const auto& [nameKey, enumValue] : _mapNameToValue )
             {
-                (void)enumValue;
                 if ( StringUtil::equals( trimmed, nameKey.toString(), TextCase::IgnoreCase ) )
                     return nameKey.toString();
             }
@@ -353,7 +352,6 @@ namespace sw
             int64 declaredBits = 0;
             for ( const auto& [bitValue, name] : _mapValueToName )
             {
-                (void)name;
                 declaredBits |= bitValue;
             }
             return declaredBits;

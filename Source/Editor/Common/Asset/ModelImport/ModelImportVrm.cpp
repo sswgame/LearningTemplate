@@ -169,7 +169,6 @@ namespace sw::editor
             return true;
         if ( result._listIgnoredAvatarKey.empty() == false )
             SW_LOG_WARNING_ID( "ModelImporter.VRMAvatarValuesNot", "VRM '%#': avatar values that are not imported (ignored): %#", sourcePath, StringUtil::join( result._listIgnoredAvatarKey, ", " ) );
-        StringBuilder<constant::buffer::kMax256> fileNameBuilder;
         SW_LOG_INFO_ID( "ModelImporter.VRMAvatarHumanBones", "VRM '%#': avatar with %# human bones, %# expressions, %# springs", sourcePath, result._avatar._listHumanBone.size(),
                         result._avatar._listExpression.size(), result._avatar._listSpring.size() );
 
@@ -177,9 +176,7 @@ namespace sw::editor
         vector<string> listNotConverted;
         if ( writesFacialRig( result ) )
         {
-            fileNameBuilder.clear();
-            fileNameBuilder.appendFormat( "%#%#", stem, FacialRig::kExtension );
-            const AbsolutePath facialPath = sideFolder.join( fileNameBuilder.view() );
+            const AbsolutePath facialPath = ModelImportUtil::makeSidePath( sideFolder, stem, FacialRig::kExtension );
             // 얼굴 리그는 칸 이름을 손으로 적어 쓴다(FacialRig 칸은 private 이라 리플렉션 쓰기에 넘길 객체가 없다) — 쓰기 전에 런타임 읽기로 다시 읽어 이름이 어긋나면 임포트를 멈춘다.
             const string facialText = result._avatar.makeFacialRigXML( &listNotConverted );
             FacialRig    facialCheck;
@@ -194,9 +191,7 @@ namespace sw::editor
         }
         if ( writesSpringRig( result ) )
         {
-            fileNameBuilder.clear();
-            fileNameBuilder.appendFormat( "%#%#", stem, RigAsset::kExtension );
-            const AbsolutePath rigPath    = sideFolder.join( fileNameBuilder.view() );
+            const AbsolutePath rigPath    = ModelImportUtil::makeSidePath( sideFolder, stem, RigAsset::kExtension );
             const string       springText = result._avatar.makeSpringRigXML( result._skeleton, &listNotConverted );
             RigAsset           springCheck;
             if ( springCheck.loadFromDetachedText( springText, rigPath.str() ) == false )
@@ -232,11 +227,7 @@ namespace sw::editor
             return true;
         const bool bSkinned       = result._bSkinned != SW_FALSE;
         auto       getAssetPathOf = [&]( string_view extension )
-        {
-            StringBuilder<constant::buffer::kMax256> nameBuilder;
-            nameBuilder.appendFormat( "%#%#", stem, extension );
-            return assetPaths.toAssetID( sideFolder.join( nameBuilder.view() ) );
-        };
+        { return assetPaths.toAssetID( ModelImportUtil::makeSidePath( sideFolder, stem, extension ) ); };
         // 임포트가 쓰는 프리팹은 공유 머티리얼을 바로 가리킨다 — 같은 값의 구간이 머티리얼 객체 하나를 나눠 쓴다(인스턴스 값은 `MaterialInstance` 사본에 있어 섞이지 않는다).
         bool bMissingMaterial = false;
         auto getMaterialOf    = [&]( const ModelImportSection& section )
@@ -290,9 +281,7 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ModelImporter.SectionMaterialMissing", "Section prefab of '%#': a section material was not written", meshPath.str() );
             return false;
         }
-        StringBuilder<constant::buffer::kMax256> prefabNameBuilder;
-        prefabNameBuilder.appendFormat( "%#.prefab.xml", stem );
-        const AbsolutePath prefabPath = sideFolder.join( prefabNameBuilder.view() );
+        const AbsolutePath prefabPath = ModelImportUtil::makeSidePath( sideFolder, stem, ".prefab.xml" );
         const bool         bWritten   = ImportedAssetStore::writeResultText( prefabPath, prefabDocument.saveToString() );
         if ( bWritten == false )
         {

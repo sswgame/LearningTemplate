@@ -10,6 +10,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Scene/Model/DataLayersViewModel.h"
 
@@ -71,25 +72,30 @@ namespace sw::editor
                                                                                  kTableFlags, EditorSize::fill() );
         if ( table.isOpen() == false )
             return;
-        for ( const DataLayerRow& row : _viewState._listRow )
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listRow.size() ) ); // 레이어 수는 씬 저작이 정한다 — 보이는 줄만 그린다
+        while ( virtualList.step() )
         {
-            const EditorIDScope idScope( row._name.c_str() );
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex( 0 );
-            ImGui::TextUnformatted( row._name.c_str() );
-            ImGui::TableSetColumnIndex( 1 );
-            bool bShown = row._bShown != SW_FALSE;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##shown", &bShown } ) )
-                _viewModel.setLayerShown( row._name, bShown );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "ShownTip" ) );
-            EditorAutomationMarks::recordFormat( "dataLayers.shown.%#", row._name );
-            ImGui::TableSetColumnIndex( 2 );
-            bool bInitiallyActive = row._bInitiallyActive != SW_FALSE;
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##initial", &bInitiallyActive } ) )
-                _viewModel.setLayerInitiallyActive( row._name, bInitiallyActive );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "InitialTip" ) );
-            ImGui::TableSetColumnIndex( 3 );
-            ImGui::Text( "%u", row._objectCount );
+            for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+            {
+                const DataLayerRow& row = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const EditorIDScope idScope( row._name.c_str() );
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex( 0 );
+                ImGui::TextUnformatted( row._name.c_str() );
+                ImGui::TableSetColumnIndex( 1 );
+                bool bShown = row._bShown != SW_FALSE;
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##shown", &bShown } ) )
+                    _viewModel.setLayerShown( row._name, bShown );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "ShownTip" ) );
+                EditorAutomationMarks::recordFormat( "dataLayers.shown.%#", row._name );
+                ImGui::TableSetColumnIndex( 2 );
+                bool bInitiallyActive = row._bInitiallyActive != SW_FALSE;
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##initial", &bInitiallyActive } ) )
+                    _viewModel.setLayerInitiallyActive( row._name, bInitiallyActive );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataLayers", "InitialTip" ) );
+                ImGui::TableSetColumnIndex( 3 );
+                ImGui::Text( "%u", row._objectCount );
+            }
         }
     }
 } // namespace sw::editor

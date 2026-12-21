@@ -82,6 +82,7 @@ namespace sw
         , _field{}
         , _shipment{}
         , _listSeed{}
+        , _arrButtonName{}
         , _playerPosition{ _playerStart }
         , _shippingBinPosition{}
         , _shopPosition{}
@@ -96,8 +97,11 @@ namespace sw
         , _bFarmerWalking{ SW_FALSE }
         , _reserved{ 0 }
         , _hourOfDayPort{}
-        , _minigameResultPort{}
     {
+        for ( const FarmButton button : EnumRange<FarmButton>{} )
+        {
+            _arrButtonName[static_cast<size_t>( button )] = hashed_string( FarmGameModeComponentInternal::kArrButtonName[button] );
+        }
     }
 
     FarmGameModeComponent::~FarmGameModeComponent() = default;
@@ -106,16 +110,6 @@ namespace sw
     {
         SW_LOG_INFO_ID( "FarmGameMode.FarmReadyWASDMove", "[Farm] farm is ready - WASD move, Space use tool, 1-4 tool (hoe/can/seeds/hand), Q/E seed, B buy, F ship, Z sleep" );
         logFarmStatus( true );
-    }
-
-    bool FarmGameModeComponent::HourOfDayPort::readHourOfDay( float32& outHourOfDay ) const
-    {
-        return getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _hourOfDayPort ) ).readHourOfDay( outHourOfDay );
-    }
-
-    void FarmGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
     }
 
     void FarmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
@@ -176,9 +170,8 @@ namespace sw
         _selectedSeedIndex = _listSeed.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 );
     }
 
-    void FarmGameModeComponent::onStateRestored( bool bRestored )
+    void FarmGameModeComponent::onStateRestored( bool /*bRestored*/ )
     {
-        (void)bRestored;
         _lastLoggedHour = -1; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
     }
 
@@ -281,9 +274,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 스폰(틱이 끝난 뒤, 게임 스레드)
     // ------------------------------------------------------------------------------
-    void FarmGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void FarmGameModeComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
-        (void)bRespawnViews; // 모습은 클라이언트 모듈이 세운다 — 디렉터가 세우는 것은 자동 농부뿐이다
+        // 모습은 클라이언트 모듈이 세운다 — 디렉터가 세우는 것은 자동 농부뿐이다
         PawnComponent* const pPawn = findOn<PawnComponent>( _farmer );
         if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
             return;
@@ -319,11 +312,6 @@ namespace sw
         return ControlSystem::findControllerKind( findFarmerPawn() );
     }
 
-    const utf8* FarmGameModeComponent::getButtonName( FarmButton button )
-    {
-        return button < FarmButton::Count ? FarmGameModeComponentInternal::kArrButtonName[button] : "";
-    }
-
     // ------------------------------------------------------------------------------
     // 농부 폰의 의도(PrePhysics, 워커). 의도는 조종 시스템이 틱 전에 채웠다.
     // ------------------------------------------------------------------------------
@@ -338,7 +326,7 @@ namespace sw
         EnumArray<FarmButton, optional<int32>> arrButtonIndex;
         for ( const FarmButton button : EnumRange<FarmButton>{} )
         {
-            arrButtonIndex[button] = pawn.findButton( hashed_string( getButtonName( button ) ) );
+            arrButtonIndex[button] = pawn.findButton( _arrButtonName[static_cast<size_t>( button )] );
         }
         const auto wasTriggered = [&intent, &arrButtonIndex]( FarmButton button )
         { return intent.wasTriggered( arrButtonIndex[button] ); };

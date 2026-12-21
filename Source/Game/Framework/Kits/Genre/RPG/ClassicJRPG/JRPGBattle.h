@@ -31,9 +31,12 @@ namespace sw
      * @class JRPGEncounterWalker
      * @brief 걸음을 세어 조우를 정합니다. 시드와 걸음이 같으면 같은 걸음에서 같은 무리를 만납니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API JRPGEncounterWalker
     {
     public:
+        REFLECT_DEV_BODY();
+
         static constexpr int32 kNoEncounterYet = StepEncounterCounter::kNoEncounterYet;
 
         /** @brief 카탈로그를 빌려(걷는 쪽보다 오래 살아야 합니다) 시드로 시작합니다. 카탈로그 없는 걸음이 형식으로 없으므로 기본 생성자가 없다. */
@@ -49,13 +52,11 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        int32 getStepsSinceEncounter() const { return _counter.getStepsSinceEncounter(); }
-        int32 getTotalSteps() const { return _counter.getTotalSteps(); }
-
     private:
-        GameRandom           _random;
-        const JRPGCatalog*   _pCatalog;
-        StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(확률 + 유예 판정은 `StepEncounterRule::Chance`)
+        GameRandom         _random;
+        const JRPGCatalog* _pCatalog;
+        PROPERTY( Transient )
+        StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(확률 + 유예 판정은 `StepEncounterRule::Chance`). 테스트가 반사 칸으로 읽는다
     };
 } // namespace sw
 
@@ -296,7 +297,6 @@ namespace sw
         const vector<JRPGEnemyState>& getEnemies() const { return _listEnemy; }
         /** @brief 멤버 인덱스마다의 이번 라운드 명령입니다. */
         const vector<JRPGCommand>& getCommands() const { return _listCommand; }
-        int32                      getComboPoints() const { return _comboPoints; }
         int32                      getRound() const { return _round; }
         int64                      getRewardXP() const { return _rewardExp; }
         int64                      getRewardGold() const { return _rewardGold; }

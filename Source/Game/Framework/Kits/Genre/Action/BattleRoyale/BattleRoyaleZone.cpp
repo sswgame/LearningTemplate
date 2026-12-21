@@ -138,10 +138,15 @@ namespace sw
 
     bool BattleRoyaleZone::pickPointInside( GameRandom& random, float2& outPosition ) const
     {
+        return pickAllowedCenter( random, _radius, 0.0f, outPosition );
+    }
+
+    bool BattleRoyaleZone::pickAllowedCenter( GameRandom& random, float32 diskRadius, float32 zoneRadius, float2& outPosition ) const
+    {
         for ( int32 attempt = 0; attempt < _settings._centerAttempts; ++attempt )
         {
-            const float2 candidate = BattleRoyaleZoneInternal::pickInDisk( random, _center, _radius );
-            if ( isCenterAllowed( candidate, 0.0f ) )
+            const float2 candidate = BattleRoyaleZoneInternal::pickInDisk( random, _center, diskRadius );
+            if ( isCenterAllowed( candidate, zoneRadius ) )
             {
                 outPosition = candidate;
                 return true;
@@ -194,16 +199,7 @@ namespace sw
         }
         const BattleRoyaleZonePhaseDef& phase = _settings._listPhase[static_cast<size_t>( phaseIndex )];
         _nextRadius                           = _radius * phase._radiusRatio;
-        _nextCenter                           = _center;
-        for ( int32 attempt = 0; attempt < _settings._centerAttempts; ++attempt )
-        {
-            const float2 candidate = BattleRoyaleZoneInternal::pickInDisk( _random, _center, _radius - _nextRadius );
-            if ( isCenterAllowed( candidate, _nextRadius ) )
-            {
-                _nextCenter = candidate;
-                break;
-            }
-        }
+        (void)pickAllowedCenter( _random, _radius - _nextRadius, _nextRadius, _nextCenter ); // 못 찾으면 지금 중심에 머문다
         _stage = BattleRoyaleZoneStage::Waiting;
         _stageRemaining.start( phase._waitTime );
         pushEvent( BattleRoyaleZoneEvent::Kind::NextZoneRevealed );

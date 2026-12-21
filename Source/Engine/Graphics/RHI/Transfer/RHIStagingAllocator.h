@@ -12,6 +12,7 @@
 #include "Core/Container/SpanAllocator.h"
 #include "Core/Time/TimePoint.h"
 
+#include "Engine/Graphics/RHI/Transfer/RHIStagingBudget.h"
 #include "Engine/GraphicsCore/RHIFormat.h"
 
 namespace sw
@@ -92,9 +93,8 @@ namespace sw
     class SW_API RHIStagingAllocator
     {
     public:
-        /// @brief 단독 요청의 예약 시간 기본값입니다. 측정값이 아니라 추정이다: 프레임마다 다시 내는 호출자(10 fps 이상)가 끊김 없이 예약을 이어 가고,
-        /// 포기한 요청이 링 요청을 막는 시간은 짧게 둔다.
-        static constexpr Duration kSoloReservation = Duration::fromMilliseconds( 250 );
+        /// @brief 단독 요청의 예약 시간 기본값입니다. 예산판(`RHIStagingBudget`)과 같은 규칙이라 값도 그쪽 하나를 쓴다.
+        static constexpr Duration kSoloReservation = RHIStagingBudget::kWholeReservation;
 
         RHIStagingAllocator();
 

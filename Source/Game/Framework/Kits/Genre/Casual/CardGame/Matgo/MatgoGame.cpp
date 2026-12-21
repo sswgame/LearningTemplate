@@ -23,9 +23,9 @@ namespace sw
             static constexpr int32 kRibbonCount      = 4;
 
             /** @brief 같은 월 바닥 패 중 먼저 먹을 우선순위 값을 반환합니다(광 > 열끗 > 띠 > 쌍피 > 피). */
-            static int32 computeCapturePriority( const Card& card )
+            static int32 computeCapturePriority( uint16 cardID )
             {
-                const HwatuCardInfo& info = HwatuDeck::getInfo( card._id );
+                const HwatuCardInfo& info = HwatuDeck::getInfo( cardID );
                 return ( 3 - static_cast<int32>( info._kind ) ) * 4 + info._piValue;
             }
 
@@ -59,6 +59,21 @@ namespace sw
                 (void)deck.deal( outLayout._listHand, settings._handSize );
                 (void)deck.drawInto( outLayout._floor, settings._floorSize );
                 outLayout._drawPile = std::move( deck );
+            }
+
+            /** @brief 덱을 @p shuffle( 덱, 시도 번호 ) 로 섞어 나누고, 바닥에 같은 월 넷이 나오면 다시 섞습니다. */
+            template <typename ShuffleFn>
+            static void dealUntilValid( const MatgoRules& settings, ShuffleFn&& shuffle, MatgoLayout& outLayout )
+            {
+                for ( int32 attempt = 0; attempt < kDealAttemptCount; ++attempt )
+                {
+                    CardPile deck;
+                    HwatuDeck::makeDeck( deck );
+                    shuffle( deck, attempt );
+                    dealLayout( settings, std::move( deck ), outLayout );
+                    if ( hasFourOfMonth( outLayout._floor ) == false )
+                        break;
+                }
             }
 
             static int32 computeCountScore( int32 count, int32 threshold ) { return count >= threshold ? count - threshold + 1 : 0; }
@@ -98,15 +113,8 @@ namespace sw
             return false;
         GameRandom  random( seed );
         MatgoLayout layout;
-        for ( int32 attempt = 0; attempt < MatgoGameInternal::kDealAttemptCount; ++attempt )
-        {
-            CardPile deck;
-            HwatuDeck::makeDeck( deck );
-            deck.shuffle( random );
-            MatgoGameInternal::dealLayout( settings, std::move( deck ), layout );
-            if ( MatgoGameInternal::hasFourOfMonth( layout._floor ) == false )
-                break; // 바닥에 같은 월 넷이 나오면 다시 섞는다
-        }
+        MatgoGameInternal::dealUntilValid( settings, [&random]( CardPile& deck, int32 )
+        { deck.shuffle( random ); }, layout );
         return initializeFromLayout( settings, layout );
     }
 
@@ -115,15 +123,8 @@ namespace sw
         if ( MatgoGameInternal::acceptSettings( settings ) == false )
             return false;
         MatgoLayout layout;
-        for ( int32 attempt = 0; attempt < MatgoGameInternal::kDealAttemptCount; ++attempt )
-        {
-            CardPile deck;
-            HwatuDeck::makeDeck( deck );
-            deck.shuffleSecret( shuffleKey, dealID, static_cast<uint32>( attempt ) );
-            MatgoGameInternal::dealLayout( settings, std::move( deck ), layout );
-            if ( MatgoGameInternal::hasFourOfMonth( layout._floor ) == false )
-                break;
-        }
+        MatgoGameInternal::dealUntilValid( settings, [&shuffleKey, dealID]( CardPile& deck, int32 attempt )
+        { deck.shuffleSecret( shuffleKey, dealID, static_cast<uint32>( attempt ) ); }, layout );
         return initializeFromLayout( settings, layout );
     }
 
@@ -234,7 +235,7 @@ namespace sw
             int32  bestPriority = -1;
             for ( const uint16 floorCardID : listSameMonth )
             {
-                const int32 priority = MatgoGameInternal::computeCapturePriority( _floor.getAt( _floor.findIndexByID( floorCardID ).value() ) ); // 같은 달 목록은 바닥에서 모았다
+                const int32 priority = MatgoGameInternal::computeCapturePriority( floorCardID );
                 if ( floorCardID == targetID )
                 {
                     chosenID = floorCardID;

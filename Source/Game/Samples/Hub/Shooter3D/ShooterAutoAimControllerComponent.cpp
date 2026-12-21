@@ -87,10 +87,9 @@ namespace sw
                                  Internal::kMeleeKey, Internal::kMeleeOnlyKey, Internal::kWeaponIndexKey, Internal::kRifleAmmoKey, Internal::kShotgunAmmoKey );
     }
 
-    void ShooterAutoAimControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
+    void ShooterAutoAimControllerComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
-        using Internal = ShooterAutoAimControllerComponentInternal;
-        (void)context;
+        using Internal                             = ShooterAutoAimControllerComponentInternal;
         Blackboard&                     blackboard = getBlackboard();
         const GameObjectManager*        pManager   = pawn.findManager();
         const ShooterPlayerComponent*   pPlayer    = pawn.findSiblingComponent<ShooterPlayerComponent>();

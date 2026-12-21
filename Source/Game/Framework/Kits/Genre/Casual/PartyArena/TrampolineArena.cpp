@@ -284,6 +284,18 @@ namespace sw
         return input;
     }
 
+    TrampolineInput TrampolineArena::quantizeInput( const TrampolineInput& input )
+    {
+        using Internal = TrampolineArenaInternal;
+        TrampolineInput quantized;
+        quantized._bJumpPressed   = input._bJumpPressed == SW_TRUE ? SW_TRUE : SW_FALSE;
+        quantized._bAttackPressed = input._bAttackPressed == SW_TRUE ? SW_TRUE : SW_FALSE;
+        quantized._bPoundPressed  = input._bPoundPressed == SW_TRUE ? SW_TRUE : SW_FALSE;
+        quantized._moveX          = Internal::decodeAxis( Internal::encodeAxis( input._moveX ) );
+        quantized._moveZ          = Internal::decodeAxis( Internal::encodeAxis( input._moveZ ) );
+        return quantized;
+    }
+
     float32 TrampolineArena::computeBounceHeight( int32 combo ) const
     {
         const int32 clamped = MathUtil::clamp( combo, 0, _settings._maxCombo );

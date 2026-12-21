@@ -73,14 +73,12 @@ namespace sw::editor
                 const bool         bNoButton = pOpen == nullptr || pWindow->Collapsed || ( bDocked && pWindow->DockTabIsVisible == false );
                 if ( bNoButton || EditorAutomationMarks::isEnabled() == false )
                     return;
-                const ImVec2                             padding = ImGui::GetStyle().FramePadding;
-                const float32                            size    = ImGui::GetFontSize();
-                const ImRect                             strip   = bDocked ? pWindow->DC.DockTabItemRect : pWindow->TitleBarRect();
-                const float32                            left    = bDocked ? ImMax( strip.Min.x, strip.Max.x - padding.x * 2.0f - size ) : strip.Max.x - padding.x - size;
-                const float32                            top     = strip.Min.y + padding.y;
-                StringBuilder<constant::buffer::kMax256> closeMark;
-                closeMark.appendFormat( "panel.close.%#", pTitle );
-                EditorAutomationMarks::recordRect( closeMark.c_str(), float2{ left, top }, float2{ left + size, top + size } );
+                const ImVec2  padding = ImGui::GetStyle().FramePadding;
+                const float32 size    = ImGui::GetFontSize();
+                const ImRect  strip   = bDocked ? pWindow->DC.DockTabItemRect : pWindow->TitleBarRect();
+                const float32 left    = bDocked ? ImMax( strip.Min.x, strip.Max.x - padding.x * 2.0f - size ) : strip.Max.x - padding.x - size;
+                const float32 top     = strip.Min.y + padding.y;
+                EditorAutomationMarks::recordRectFormat( float2{ left, top }, float2{ left + size, top + size }, "panel.close.%#", pTitle );
             }
         };
     } // namespace

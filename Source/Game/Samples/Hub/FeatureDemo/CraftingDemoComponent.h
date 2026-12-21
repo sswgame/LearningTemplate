@@ -40,6 +40,8 @@ namespace sw
         CraftingDemoComponent();
         ~CraftingDemoComponent() override;
 
+        /** @brief `IGameCommandReceiver` 포트의 몸통입니다 — 재생이 기록된 대기열 명령을 다시 냅니다. 읽지 못하거나 적용이 지면 알리고 건너뛴다. */
+        void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 레시피를 @p count 번 대기열에 넣습니다. 재료는 지금 가방에서 나갑니다. 캐릭터가 없거나 입구가 거절하면(재생 중) 비어 있습니다. */
         optional<CraftResult> enqueue( const hashed_string& recipeID, int32 count );
         /** @brief 대기열 @p index 를 빼고 재료를 돌려받습니다. 돌려줄 자리가 없거나 없는 자리면 false 입니다. */
@@ -92,12 +94,7 @@ namespace sw
 
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다
         PROPERTY( CustomState )
-        optional<Crafter> _crafter; ///< 비어 있으면 시작 전이다(레시피 카탈로그를 받아야 만들 수 있다)
-        /** @brief 재생이 기록된 대기열 명령을 다시 내는 포트입니다(`REFLECT_INTERFACE`). */
-        struct CommandReceiverPort final : IGameCommandReceiver
-        {
-            void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted ) override;
-        };
-        CommandReceiverPort _commandReceiverPort;
+        optional<Crafter>                              _crafter;             ///< 비어 있으면 시작 전이다(레시피 카탈로그를 받아야 만들 수 있다)
+        GameCommandReceiverPort<CraftingDemoComponent> _commandReceiverPort; ///< `REFLECT_INTERFACE` 포트
     };
 } // namespace sw

@@ -136,9 +136,9 @@ namespace sw
         return _listView.size() < static_cast<size_t>( _director.getTotalAliveCount() );
     }
 
-    void SpawnDirectorDemoComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void SpawnDirectorDemoComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
-        (void)bRespawnViews; // 처음이든 걷은 뒤든 살아 있는 것 가운데 세우지 않은 것을 세운다
+        // 처음이든 걷은 뒤든 살아 있는 것 가운데 세우지 않은 것을 세운다
         vector<uint32> listAlive;
         _director.collectAliveSpawnIDs( listAlive );
         for ( const uint32 spawnID : listAlive )

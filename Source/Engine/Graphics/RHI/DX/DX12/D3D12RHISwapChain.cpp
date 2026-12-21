@@ -2,11 +2,10 @@
 
 #include "Engine/Graphics/RHI/DX/DX12/D3D12RHISwapChain.h"
 
-#include "Core/Log/ScopedDeferredLog.h"
-
 #include "Engine/Graphics/RHI/DX/RHIDxResultCheck.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
+    #include "Engine/Graphics/RHI/DX/DX12/D3D12RHIResourcePreset.h"
     #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
     #include "Engine/Graphics/RHI/DX/DXGITearing.h"
 
@@ -21,8 +20,7 @@ namespace sw
         , _pHWnd{ nullptr }
         , _bufferCount{ 2 }
         , _backBufferIndex{ 0 }
-        , _stateMutex{}
-        , _state{ D3D12_RESOURCE_STATE_PRESENT }
+        , _state{}
     {
     }
 
@@ -37,7 +35,7 @@ namespace sw
         }
         _pHWnd       = static_cast<HWND>( pWindowHandle );
         _bufferCount = desc._bufferCount;
-        _state       = D3D12_RESOURCE_STATE_PRESENT;
+        markPresented();
         describe( desc._extent, desc._sdrFormat, desc._colorSpace );
 
         // 창이 없으면 네이티브 스왑체인도 없다. 크기만 기억해 두면 오프스크린 경로는 그대로 동작한다.
@@ -95,7 +93,7 @@ namespace sw
         _ownedRTVHeap.Reset();
         _pHWnd           = nullptr;
         _backBufferIndex = 0;
-        _state           = D3D12_RESOURCE_STATE_PRESENT;
+        markPresented();
     }
 
     void D3D12RHISwapChain::createBackBuffers( ID3D12Device* pDevice, ID3D12DescriptorHeap* pRTVHeap, uint32 rtvDescriptorSize )
@@ -169,36 +167,26 @@ namespace sw
         if ( pCmdList == nullptr || isBackBufferReady() == false )
             return;
 
-        // 상태 확인과 배리어 기록이 한 덩어리여야 한다. 병렬 패스 기록에서 이 둘이 갈라지면 두
-        // 스레드가 같은 "이전 상태"를 보고 각자 배리어를 기록하고, 두 번째가 before==after 가 된다.
-        const ScopedDeferredLog deferredLog;
-        ScopedLock<mutex>       lock{ _stateMutex };
-        if ( _state == stateAfter )
+        // 병렬 패스 기록에서 두 스레드가 같은 "이전 상태" 를 보고 각자 배리어를 기록하면 두 번째가 before==after 가 된다 — 비교 교환이 하나에게만 맡긴다.
+        D3D12_RESOURCE_STATES stateBefore{};
+        if ( _state.transitionTo( stateAfter, stateBefore ) == false )
             return;
 
         if ( _pBarrierWatcher != nullptr )
             _pBarrierWatcher->reportBarrierDuringRecording( "swapChain.transitionTo" );
 
-        D3D12_RESOURCE_BARRIER barrier{};
-        barrier.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-        barrier.Transition.pResource   = _listBackBuffer[_backBufferIndex].Get();
-        barrier.Transition.StateBefore = _state;
-        barrier.Transition.StateAfter  = stateAfter;
-        barrier.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+        const D3D12_RESOURCE_BARRIER barrier = D3D12RHIResourcePreset::transitionBarrier( _listBackBuffer[_backBufferIndex].Get(), stateBefore, stateAfter );
         pCmdList->ResourceBarrier( 1, &barrier );
-        _state = stateAfter;
     }
 
     void D3D12RHISwapChain::markPresented()
     {
-        ScopedLock<mutex> lock{ _stateMutex };
-        _state = D3D12_RESOURCE_STATE_PRESENT;
+        _state.store( D3D12_RESOURCE_STATE_PRESENT );
     }
 
     D3D12_RESOURCE_STATES D3D12RHISwapChain::getState() const
     {
-        ScopedLock<mutex> lock{ _stateMutex };
-        return _state;
+        return _state.load();
     }
 
     ID3D12Resource* D3D12RHISwapChain::getCurrentBackBuffer() const

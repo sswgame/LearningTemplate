@@ -194,7 +194,6 @@ namespace sw
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, const CoasterLayoutCatalog& layouts, ValidationContext& context );
         [[nodiscard]] bool   loadFlatRide( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool   loadCoaster( const XMLNode& node, const CoasterLayoutCatalog& layouts, ValidationContext& context );
-        [[nodiscard]] bool   loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         ThemeParkRules                       _rules;

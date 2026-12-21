@@ -163,14 +163,18 @@ namespace sw
         /** @brief 씬을 도는 감시 값 항목입니다(`SW_AUTOMATION_SCENE_WATCH`). */
         static constexpr AutomationWatchRegistration makeSceneWatch( const utf8* pName, const utf8* pTooltip, AutomationSceneWatchFunction pSceneFunction, AutomationReadSource source )
         {
-            AutomationWatchRegistration registration{ pName, pTooltip, nullptr, nullptr, false, false, false, pSceneFunction, nullptr, false, source };
+            AutomationWatchRegistration registration = makeWatch( pName, pTooltip, nullptr, source );
+            registration._pSceneFunction             = pSceneFunction;
             return registration;
         }
         /** @brief 질의 감시 값 항목입니다(`SW_AUTOMATION_QUERY_WATCH`). */
         static constexpr AutomationWatchRegistration makeQueryWatch( const utf8* pName, const utf8* pTooltip, AutomationQueryWatchFunction pQueryFunction, bool bNeedsTarget, bool bNeedsKey,
                                                                      AutomationReadSource source )
         {
-            AutomationWatchRegistration registration{ pName, pTooltip, nullptr, pQueryFunction, bNeedsTarget, bNeedsKey, false, nullptr, nullptr, false, source };
+            AutomationWatchRegistration registration = makeWatch( pName, pTooltip, nullptr, source );
+            registration._pQueryFunction             = pQueryFunction;
+            registration._bNeedsTarget               = bNeedsTarget;
+            registration._bNeedsKey                  = bNeedsKey;
             return registration;
         }
 

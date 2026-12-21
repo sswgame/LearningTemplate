@@ -21,6 +21,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorCommandGUI.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -164,14 +165,18 @@ namespace sw::editor
     {
         ImGui::TextDisabled( "%s", SW_LOCKEY( "EdSchedule", "NPCListTitle" ) );
         ImGui::Separator();
-        for ( size_t npcIndex = 0; npcIndex < _state._listNPC.size(); ++npcIndex )
+        EditorVirtualList virtualList( static_cast<int32>( _state._listNPC.size() ) ); // 일정 시스템의 NPC 수만큼 긴 납작 목록이다 — 보이는 줄만 그린다
+        while ( virtualList.step() )
         {
-            const string&       npcID     = _state._listNPC[npcIndex];
-            const bool          bSelected = _state._selectedNPC.has_value() && *_state._selectedNPC == static_cast<int32>( npcIndex );
-            const EditorIDScope idScope( static_cast<int32>( npcIndex ) );
-            if ( EditorWidgets::drawSelectable( { npcID.c_str(), bSelected } ) )
-                _model.selectNPC( npcID );
-            EditorAutomationMarks::recordFormat( "schedule.npc.%#", npcID ); // 자동화가 NPC 를 고를 자리
+            for ( int32 npcIndex = virtualList.getBegin(); npcIndex < virtualList.getEnd(); ++npcIndex )
+            {
+                const string&       npcID     = _state._listNPC[static_cast<size_t>( npcIndex )];
+                const bool          bSelected = _state._selectedNPC.has_value() && *_state._selectedNPC == npcIndex;
+                const EditorIDScope idScope( npcIndex );
+                if ( EditorWidgets::drawSelectable( { npcID.c_str(), bSelected } ) )
+                    _model.selectNPC( npcID );
+                EditorAutomationMarks::recordFormat( "schedule.npc.%#", npcID ); // 자동화가 NPC 를 고를 자리(보이는 줄만 남는다)
+            }
         }
     }
 

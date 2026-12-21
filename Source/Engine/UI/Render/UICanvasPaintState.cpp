@@ -39,6 +39,16 @@ namespace sw
         ++_revision;
     }
 
+    void UICanvasOutput::paintTree( WidgetTree& tree, uint32 measuredCount, const UIPaintContext& context, const float2& targetSize )
+    {
+        if ( measuredCount == 0 && UIPaintContext::canReuseOutput( tree, context, targetSize ) )
+            return;
+        CanvasDrawList& canvas = beginPaint( targetSize );
+        CanvasPainter   painter( canvas, context._uiScale );
+        (void)UIPaintContext::paint( tree, context, painter, canvas );
+        endPaint();
+    }
+
     UICanvasPaintState::UICanvasPaintState()
         : _canvas{}
         , _paintScratch{}

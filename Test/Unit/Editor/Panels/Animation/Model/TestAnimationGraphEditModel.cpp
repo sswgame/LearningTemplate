@@ -161,6 +161,9 @@ SW_TEST_CASE( AnimationGraphEditModelTest, ParameterEditsKeepUsesDeclared )
     layer._weightParameter = hashed_string( "Speed" );
     graph._listLayer.push_back( layer );
     SW_EXPECT_EQUAL( AnimationGraphEditModel::countParameterUses( graph, hashed_string( "Speed" ) ), 2u );
+    unordered_map<hashed_string, uint32> useCount;
+    AnimationGraphEditModel::collectParameterUseCounts( graph, useCount );
+    SW_EXPECT_EQUAL( useCount[hashed_string( "Speed" )], 2u ); // 한 번 훑은 개수가 `countParameterUses` 와 같다
 
     AnimationGraphEditModel::renameParameter( graph, recorder, hashed_string( "Speed" ), hashed_string( "Pace" ) );
     SW_EXPECT_TRUE( lastLabel == "Rename Animation Parameter" );

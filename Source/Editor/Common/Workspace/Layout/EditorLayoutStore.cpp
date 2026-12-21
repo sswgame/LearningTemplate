@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
@@ -48,16 +47,12 @@ namespace sw::editor
 
     AbsolutePath EditorLayoutStore::makeImguiINIPath( const AbsolutePath& folder, string_view name )
     {
-        StringBuilder<constant::buffer::kMax256> fileName; // 이름 길이는 부르는 쪽이 지킨다(`sanitizeName`) — 지키지 않은 이름도 잘린 파일에 쓰지 않게 힙으로 늘린다
-        fileName.appendFormat( "%#%#", name, kImguiSuffix );
-        return folder.join( fileName.view() );
+        return folder.join( name ).appendSuffix( kImguiSuffix );
     }
 
     AbsolutePath EditorLayoutStore::makeVisibilityPath( const AbsolutePath& folder, string_view name )
     {
-        StringBuilder<constant::buffer::kMax256> fileName;
-        fileName.appendFormat( "%#%#", name, kVisibilitySuffix );
-        return folder.join( fileName.view() );
+        return folder.join( name ).appendSuffix( kVisibilitySuffix );
     }
 
     void EditorLayoutStore::collectNames( const AbsolutePath& folder, vector<string>& outListName )

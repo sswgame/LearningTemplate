@@ -44,11 +44,10 @@ namespace sw
         using ClientOnlyTypeNames = EngineStartupSettings<unordered_set<string>, &ClientOnlyTypeTableInternal::load, &ClientOnlyTypeTableInternal::isTableNeeded>;
     } // namespace
 
-    bool ClientOnlyTypeTable::isClientOnlyTypeSkipped( const string_view typeName )
+    bool ClientOnlyTypeTable::isClientOnlyTypeSkipped( [[maybe_unused]] const string_view typeName )
     {
         if constexpr ( build::kWithServerCode == false )
         {
-            (void)typeName;
             return false; // 클라이언트는 그 형식을 지었다 — 모르면 진짜 모르는 형식이다
         }
         else

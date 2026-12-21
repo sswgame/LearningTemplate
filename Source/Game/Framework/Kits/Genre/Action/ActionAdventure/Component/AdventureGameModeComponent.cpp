@@ -568,11 +568,6 @@ namespace sw
                         _campaign.getVitals().getHeartCount() );
     }
 
-    bool AdventureGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const AdventureGameModeComponent>( *this, offsetof( AdventureGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool AdventureGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( float3::fromHorizontal( _playerPosition ), outFocusObject, outFocusPosition ); // 지역 표 · 자리는 절대 자리다
@@ -603,11 +598,9 @@ namespace sw
         return _pendingArea.empty() == false || _pendingBoss.empty() == false || _pendingCheckpoint.empty() == false;
     }
 
-    void AdventureGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void AdventureGameModeComponent::onFlush( GameObjectManager& /*manager*/, bool /*bRespawnViews*/ )
     {
         // 모습은 디버그 그리기뿐이라 세울 오브젝트가 없다. 자동 저장 관리자는 게임 스레드 전용이라 틱에서 쌓은 요청을 여기서 낸다.
-        (void)manager;
-        (void)bRespawnViews;
         if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
         {
             if ( _pendingArea.empty() == false )
@@ -640,20 +633,13 @@ namespace sw
         if ( bWorldRead == false || io.valueMade( _dungeonState, [this]()
         { return makeDungeonState(); } ) == false )
             return;
-        vector<hashed_string> listVisited;
-        vector<hashed_string> listDiscovered;
-        if ( io.isWriting() )
-        {
-            _graph.fillVisitedAreas( listVisited );
-            _graph.fillDiscoveredAreas( listDiscovered );
-        }
-        io.list( listVisited );
-        io.list( listDiscovered );
+        AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
+        progress.serializeLists( io );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
         _graph = *_pAreas; // 다시 읽힌 방 정의가 이긴다
-        _graph.restoreState( listVisited, listDiscovered );
+        _graph.restoreProgress( progress );
         // 앞 판이 이번 프레임에 쌓은 자동 저장 알림은 되돌린 판의 것이 아니다.
         _pendingArea       = hashed_string{};
         _pendingBoss       = hashed_string{};

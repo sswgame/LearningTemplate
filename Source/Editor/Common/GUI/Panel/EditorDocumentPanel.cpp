@@ -12,6 +12,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -52,6 +53,7 @@ namespace sw::editor
             // 열 때 한 번 모은다 — 에디터의 에셋 색인에서 읽는다(디스크를 걷지 않는다).
             collectOpenCandidates();
             _openFilter.clear();
+            _openShownFilter.reset();
             EditorInputGUI::openPopup( "##DocumentOpen" );
         }
         EditorAutomationMarks::recordFormat( "%#.open", pMarkPrefix );
@@ -118,18 +120,30 @@ namespace sw::editor
         EditorWidgets::drawSearchField( "##DocumentOpenSearch", _openFilter, SW_LOCKEY( "EdCommon", "SearchAssetsHint" ), EditorWidth::columns( kSearchFieldColumns ), false, searchMark.c_str() );
 
         const EditorListFilter filter{ _openFilter.c_str() };
-        string                 openPath;
-        uint32                 shownCount{ 0 };
-        for ( const string& path : _listOpenCandidate )
+        // 후보는 에셋 수천이 될 수 있다 — 필터가 바뀔 때만 거르고 보이는 줄만 그린다.
+        if ( _openShownFilter.has_value() == false || *_openShownFilter != filter.getText() )
         {
-            if ( filter.matchesAny( { string_view{ path } } ) == false )
-                continue;
-            ++shownCount;
-            if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
-                openPath = path;
-            EditorAutomationMarks::recordFormat( "%#%#", markPrefix.view(), PathText::getFileNamePart( path ) );
+            _openShownFilter = string{ filter.getText() };
+            _listOpenShown.clear();
+            for ( size_t candidateIndex = 0; candidateIndex < _listOpenCandidate.size(); ++candidateIndex )
+            {
+                if ( filter.matchesAny( { string_view{ _listOpenCandidate[candidateIndex] } } ) )
+                    _listOpenShown.push_back( static_cast<uint32>( candidateIndex ) );
+            }
         }
-        if ( shownCount == 0 )
+        string            openPath;
+        EditorVirtualList virtualList( static_cast<int32>( _listOpenShown.size() ) );
+        while ( virtualList.step() )
+        {
+            for ( int32 shownIndex = virtualList.getBegin(); shownIndex < virtualList.getEnd(); ++shownIndex )
+            {
+                const string& path = _listOpenCandidate[_listOpenShown[static_cast<size_t>( shownIndex )]];
+                if ( EditorWidgets::drawSelectable( { path.c_str(), path == _loadedAssetPath } ) )
+                    openPath = path;
+                EditorAutomationMarks::recordFormat( "%#%#", markPrefix.view(), PathText::getFileNamePart( path ) );
+            }
+        }
+        if ( _listOpenShown.empty() )
         {
             if ( filter.isActive() )
                 EditorWidgets::drawNoSearchResultHint( filter.getText() );

@@ -19,6 +19,8 @@
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /** @brief 놓여 있는 아이템 하나입니다. */
@@ -48,9 +50,12 @@ namespace sw
      * @class PartyItemSpawnProgress
      * @brief 빌린 카탈로그로 연 아이템 진행 한 판입니다. 아이템 없는 판은 이 진행을 만들지 않는다(무대가 `optional` 로 든다).
      */
+    REFLECT( DevOnly )
     class SW_KIT_API PartyItemSpawnProgress
     {
     public:
+        REFLECT_DEV_BODY();
+
         /**
          * @brief @p catalog 를 빌려 놓인 아이템이 없는 채로 엽니다. 첫 아이템은 최소 간격 뒤에 나옵니다.
          * @details 놓는 원판(@p center · @p spawnRadius)은 무대가 정한다. 감독은 시드를, 위치 난수는 시드에서 가른 씨앗(`deriveSeed`)을 쓴다.
@@ -71,14 +76,14 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         const vector<PartyItemInstance>& getInstances() const { return _listInstance; }
-        float32                          getSpawnTimer() const { return _director.getIntervalRemaining(); }
 
     private:
         bool hasItem( const hashed_string& itemID ) const { return _pCatalog->hasItem( itemID ); }
         void place( const SpawnEvent& spawned );
 
     private:
-        const PartyItemSpawner*            _pCatalog; ///< 만들 때 빌린 정의
+        const PartyItemSpawner* _pCatalog; ///< 만들 때 빌린 정의
+        PROPERTY( Transient )
         SpawnDirector                      _director; ///< 카탈로그의 표를 빌려 읽는다
         vector<PartyItemInstance>          _listInstance;
         NotificationBuffer<PartyItemEvent> _eventBuffer;

@@ -27,26 +27,19 @@ namespace sw
             class ClosedConnection final : public IServiceStoreConnection
             {
             public:
-                ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override
+                ServiceStoreResult readRecord( const hashed_string& /*table*/, string_view /*key*/, ServiceRecord& outRecord ) override
                 {
-                    (void)table;
-                    (void)key;
                     outRecord = ServiceRecord{};
                     return ServiceStoreResult::Unavailable;
                 }
 
             protected:
-                ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
+                ServiceStoreResult listRecords( const hashed_string& /*table*/, const ServiceListQuery& /*query*/, vector<ServiceRecord>& /*outListRecord*/ ) override
                 {
-                    (void)table;
-                    (void)query;
-                    (void)outListRecord;
                     return ServiceStoreResult::Unavailable;
                 }
-                ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+                ServiceStoreResult commit( const ServiceTransaction& /*transaction*/, ServiceCommitResponse* /*pOutInfo*/ ) override
                 {
-                    (void)transaction;
-                    (void)pOutInfo;
                     return ServiceStoreResult::Unavailable;
                 }
             };
@@ -86,7 +79,7 @@ namespace sw
 
     ServiceStoreResult MemoryServiceDatabase::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
     {
-        if ( table.empty() || query._maxCount <= 0 )
+        if ( table.empty() || query.isWellFormed() == false )
             return ServiceStoreResult::Invalid;
         ScopedLock<mutex> lock{ _mutex };
         if ( consumeFault( ServiceStoreFault::RejectRead ) )
@@ -116,7 +109,9 @@ namespace sw
         };
         if ( query._order == SortOrder::Ascending )
         {
-            auto it = cursorKey.empty() ? entries.lower_bound( keyPrefix ) : entries.upper_bound( cursorKey );
+            // 커서가 접두어 범위 아래면 커서 없음과 같다(SQL 의 `rkey >= 접두어 AND rkey > 커서` 와 같은 뜻). 범위 위면 빈 결과다
+            const bool bFromPrefix = cursorKey.empty() || cursorKey < keyPrefix;
+            auto       it          = bFromPrefix ? entries.lower_bound( keyPrefix ) : entries.upper_bound( cursorKey );
             for ( ; it != entries.end() && addedCount < maxCount; ++it )
             {
                 if ( StringUtil::startsWith( it->first, keyPrefix ) == false )
@@ -125,9 +120,9 @@ namespace sw
             }
             return;
         }
-        // 내림차순 — 커서 바로 앞(커서가 없으면 접두어 범위 끝)에서 거꾸로 순회한다.
-        const string upperKey = ServiceKeyUtil::makePrefixUpperBound( keyPrefix );
-        auto         it       = cursorKey.empty() ? entries.upper_bound( string_view{ upperKey } ) : entries.lower_bound( cursorKey );
+        // 내림차순 — 커서 바로 앞(커서가 없거나 범위 끝 위면 접두어 범위 끝)에서 거꾸로 순회한다. SQL 구현과 같은 상한이다(키는 ASCII 라 범위 끝과 같은 키는 없다).
+        const string upperKey = ServiceKeyUtil::makeDescendingUpperBound( keyPrefix, cursorKey );
+        auto         it       = entries.lower_bound( string_view{ upperKey } );
         while ( it != entries.begin() && addedCount < maxCount )
         {
             --it;
@@ -312,10 +307,8 @@ namespace sw
         return _copy.listRecords( table, query, outListRecord );
     }
 
-    ServiceStoreResult MemoryServiceSnapshot::commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo )
+    ServiceStoreResult MemoryServiceSnapshot::commit( const ServiceTransaction& /*transaction*/, ServiceCommitResponse* /*pOutInfo*/ )
     {
-        (void)transaction;
-        (void)pOutInfo;
         return ServiceStoreResult::Invalid;
     }
 

@@ -96,9 +96,8 @@ namespace sw
         _pickEdge.reset();
     }
 
-    void KlondikeViewComponent::destroyViews( GameObjectManager& manager )
+    void KlondikeViewComponent::destroyViews( GameObjectManager& /*manager*/ )
     {
-        (void)manager;
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
         _bBoardShown = SW_FALSE;
     }

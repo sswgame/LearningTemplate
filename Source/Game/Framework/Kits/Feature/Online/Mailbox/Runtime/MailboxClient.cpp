@@ -13,7 +13,6 @@ namespace sw
     MailboxClient::MailboxClient()
         : _listMail{}
         , _newMailBuffer{}
-        , _revision{ 0 }
     {
     }
 
@@ -37,24 +36,20 @@ namespace sw
         if ( request._cursor.empty() == false )
             return;
         _listMail = reply._listMail;
-        ++_revision;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& reply )
+    void MailboxClient::onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
     {
-        (void)reply;
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
         MailView& mail = _listMail[static_cast<size_t>( *mailIndex )];
         if ( mail._state == ServiceMailState::Unread )
             mail._state = ServiceMailState::Read;
-        ++_revision;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::Claim, const MailboxMailRequest& request, const MailboxClaimReply& reply )
+    void MailboxClient::onCallSucceeded( MailboxMethod::Claim, const MailboxMailRequest& request, const MailboxClaimReply& /*reply*/ )
     {
-        (void)reply;
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
@@ -63,17 +58,14 @@ namespace sw
             VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) ); // 받은 캠페인은 목록에서 뺀다
         else
             mail._state = ServiceMailState::Claimed;
-        ++_revision;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& reply )
+    void MailboxClient::onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
     {
-        (void)reply;
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
         VectorUtil::removeAt( _listMail, static_cast<size_t>( *mailIndex ) );
-        ++_revision;
     }
 } // namespace sw
 

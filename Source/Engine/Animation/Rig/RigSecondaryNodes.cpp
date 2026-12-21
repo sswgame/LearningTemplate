@@ -142,9 +142,8 @@ namespace sw
                 recordMotion();
             }
 
-            void prepare( const RigPrepareContext& context ) override
+            void prepare( const RigPrepareContext& /*context*/ ) override
             {
-                (void)context;
                 // 출력 사본은 게임 스레드에서만 쓴다 — 지난 평가의 입자 속도 · 흔들림.
                 _outputSpeed  = _speed;
                 _outputOffset = _offset;

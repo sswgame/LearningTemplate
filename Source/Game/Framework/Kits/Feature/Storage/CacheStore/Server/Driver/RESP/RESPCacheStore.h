@@ -105,7 +105,7 @@ namespace sw
         // 전송 콜백(I/O 스레드) — `_streamEvents` 가 넘긴다
         void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
-        void handleWritable( StreamConnectionHandle handle ) { (void)handle; }
+        void handleWritable( StreamConnectionHandle /*handle*/ ) {}
         void handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
 
         void       pollTransport();
@@ -142,7 +142,8 @@ namespace sw
         string makeKey( string_view key ) const;
         /** @brief `SET 키 값 [PX 만료]` 입니다(조건 `NX` · `XX` 는 부르는 쪽이 붙인다). */
         static RESPCommand makeSetCommand( const CacheRequest& request, string_view key );
-        RESPCommand        makeAuthCommand() const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 연결 뒤 먼저 보낼 `AUTH` 입니다. 비밀번호가 없으면 없음이다(빈 `AUTH` 를 만들지 않는다). */
+        optional<RESPCommand> makeAuthCommand() const SW_REQUIRES_LOCK( _mutex );
 
     private:
         const IClock&                               _clock;

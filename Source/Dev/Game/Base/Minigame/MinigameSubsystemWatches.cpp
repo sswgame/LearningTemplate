@@ -35,9 +35,8 @@ namespace sw
              * @brief 감시 값 `Minigame.LeaveAssetCacheBytes` 입니다 — 나온 뒤 지금 에셋 캐시가 쥔 바이트 추정 합(CPU + GPU, `AssetCacheBase::collectMemoryEntries`). 미니게임 안이면 값이 없다.
              * @details 읽을 때 잰다 — 흐름은 칸 · 접근자를 들지 않아 배포에 재는 일도 읽는 API 도 없다. 들어가기 → 나오기를 되풀이하며 회차마다 느는지 본다.
              */
-            [[nodiscard]] static bool tryGetLeaveAssetCacheBytes( const GameObjectManager* pObjects, float64& outValue )
+            [[nodiscard]] static bool tryGetLeaveAssetCacheBytes( const GameObjectManager* /*pObjects*/, float64& outValue )
             {
-                (void)pObjects;
                 const AssetManager* pAssetManager = game::findSubsystem<AssetManager>();
                 if ( findLeftFlow() == nullptr || pAssetManager == nullptr )
                     return false;
@@ -56,9 +55,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Minigame.LeaveHeapBytes` 입니다 — 나온 뒤 지금 힙 바이트(메모리 프로파일러가 있으면 sw 할당자의 살아 있는 바이트, 없으면 플랫폼 힙). 미니게임 안이면 값이 없다. */
-            [[nodiscard]] static bool tryGetLeaveHeapBytes( const GameObjectManager* pObjects, float64& outValue )
+            [[nodiscard]] static bool tryGetLeaveHeapBytes( const GameObjectManager* /*pObjects*/, float64& outValue )
             {
-                (void)pObjects;
                 if ( findLeftFlow() == nullptr )
                     return false;
                 const MemoryProfiler* pProfiler = MemoryProfiler::getActive();

@@ -67,10 +67,6 @@ namespace sw
         /** @brief 월드가 생성된 뒤 첫 땅에 몸을 놓았으면 true 입니다. 그 전의 몸 위치는 뜻이 없습니다(상주 범위의 가운데로 쓰지 않는다). */
         bool               isBodyPlaced() const { return _bBodyPlaced != SW_FALSE; }
         const VoxelHotbar& getHotbar() const { return _hotbar; }
-        /** @brief 폰 의도의 버튼 이름입니다. 씬 데이터에서 읽으며, 자동 플레이 AI 도 같은 이름의 버튼을 누릅니다. */
-        const hashed_string& getJumpButton() const { return _jumpButton; }
-        const hashed_string& getBreakButton() const { return _breakButton; }
-        const hashed_string& getPlaceButton() const { return _placeButton; }
         /** @brief 바라보는 블록입니다. 없으면 false 입니다. */
         [[nodiscard]] bool findTarget( VoxelCoord& outBlock ) const;
         /** @brief 몸의 위치와 핫바를 기록합니다. `ComponentStateCodec::captureObject` 가 부릅니다. 부순 · 놓은 블록 수는 상태 칸이라 씬 스냅숏이 옮긴다(`onBeginPlay` 가 덮지 않는다). */

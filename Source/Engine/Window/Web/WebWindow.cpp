@@ -68,10 +68,9 @@ namespace sw
         destroy();
     }
 
-    bool WebWindow::initializeWindow( const utf8* pTitle, uint32 width, uint32 height )
+    bool WebWindow::initializeWindow( const utf8* pTitle, uint32 /*width*/, uint32 /*height*/ )
     {
-        (void)width;
-        (void)height; // 캔버스 크기는 페이지가 정한다(CSS) — 설정의 창 크기를 따르지 않는다
+        // 캔버스 크기는 페이지가 정한다(CSS) — 설정의 창 크기를 따르지 않는다
         if ( storeTitle( pTitle ) == false )
             return false;
         applyTitle();
@@ -229,9 +228,8 @@ namespace sw
         return result == EMSCRIPTEN_RESULT_SUCCESS || result == EMSCRIPTEN_RESULT_DEFERRED;
     }
 
-    EM_BOOL WebWindow::onPointerLockChange( int eventType, const EmscriptenPointerlockChangeEvent* pEvent, void* pUserData )
+    EM_BOOL WebWindow::onPointerLockChange( int /*eventType*/, const EmscriptenPointerlockChangeEvent* pEvent, void* pUserData )
     {
-        (void)eventType;
         static_cast<WebWindow*>( pUserData )->_bPointerLocked = pEvent->isActive ? SW_TRUE : SW_FALSE;
         return EM_FALSE;
     }
@@ -259,9 +257,8 @@ namespace sw
         return EM_TRUE;
     }
 
-    EM_BOOL WebWindow::onWheel( int eventType, const EmscriptenWheelEvent* pEvent, void* pUserData )
+    EM_BOOL WebWindow::onWheel( int /*eventType*/, const EmscriptenWheelEvent* pEvent, void* pUserData )
     {
-        (void)eventType;
         PlatformInputEvent input{};
         input._kind = PlatformInputKind::Wheel;
         // DOM 은 아래가 + 이고 줄 · 픽셀 단위가 섞인다 — 한 칸(줄 3 · 100 픽셀 남짓)을 1 로 접는다(브라우저마다 다르다, 기억).
@@ -326,18 +323,15 @@ namespace sw
         return EM_TRUE; // 브라우저의 스크롤 · 확대 · 마우스 흉내를 막는다
     }
 
-    EM_BOOL WebWindow::onResize( int eventType, const EmscriptenUiEvent* pEvent, void* pUserData )
+    EM_BOOL WebWindow::onResize( int /*eventType*/, const EmscriptenUiEvent* /*pEvent*/, void* pUserData )
     {
-        (void)eventType;
-        (void)pEvent;
         // 창 크기 · 회전 · 확대(배율)가 모두 여기로 온다. 캔버스 크기는 프레임 사이에서만 바꾼다 — 프레임이 GPU 를 기다리며 멈춘(JSPI) 동안에도 이 콜백은 온다.
         static_cast<WebWindow*>( pUserData )->_bCanvasSizeChanged = SW_TRUE;
         return EM_FALSE;
     }
 
-    EM_BOOL WebWindow::onVisibility( int eventType, const EmscriptenVisibilityChangeEvent* pEvent, void* pUserData )
+    EM_BOOL WebWindow::onVisibility( int /*eventType*/, const EmscriptenVisibilityChangeEvent* pEvent, void* pUserData )
     {
-        (void)eventType;
         WebWindow* const pWindow         = static_cast<WebWindow*>( pUserData );
         pWindow->_bPageHidden            = pEvent->hidden ? SW_TRUE : SW_FALSE;
         pWindow->_bPageVisibilityChanged = SW_TRUE;
@@ -346,9 +340,8 @@ namespace sw
         return EM_FALSE;
     }
 
-    EM_BOOL WebWindow::onFocus( int eventType, const EmscriptenFocusEvent* pEvent, void* pUserData )
+    EM_BOOL WebWindow::onFocus( int eventType, const EmscriptenFocusEvent* /*pEvent*/, void* pUserData )
     {
-        (void)pEvent;
         static_cast<WebWindow*>( pUserData )->applyPlatformFocus( eventType == EMSCRIPTEN_EVENT_FOCUS );
         return EM_FALSE;
     }

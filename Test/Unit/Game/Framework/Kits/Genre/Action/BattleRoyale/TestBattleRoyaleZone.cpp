@@ -10,6 +10,7 @@
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/BattleRoyale/AllowAllTerrain.h"
 
 #include <limits>
@@ -24,6 +25,9 @@ namespace
 {
     constexpr float32 kZoneTolerance = 1.0e-2f;
     constexpr float32 kMapSize       = 1000.0f;
+
+    /** @brief 지금 단계 번호입니다(`_phaseIndex` 는 `PROPERTY( RuntimeState )` 칸). */
+    int32 getPhaseIndex( const sw::BattleRoyaleZone& zone ) { return sw::test::ReflectedFieldRead::read<int32>( zone, "_phaseIndex" ); }
 
     const sw::AllowAllTerrain kOpenTerrain{};
 
@@ -130,7 +134,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, StagesFlowAndInterpolate )
     SW_EXPECT_TRUE( zone.getStage() == sw::BattleRoyaleZoneStage::Final );
     SW_EXPECT_NEAR( 200.0f, zone.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( nextCenter._x, zone.getCenter()._x, kZoneTolerance );
-    SW_EXPECT_EQUAL( 1, zone.getPhaseIndex() );
+    SW_EXPECT_EQUAL( 1, getPhaseIndex( zone ) );
 
     sw::vector<sw::BattleRoyaleZoneEvent> listEvent;
     zone.pollEvents( listEvent );
@@ -309,7 +313,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, CodecRejectsOutOfRangeValues )
     SW_EXPECT_FALSE( read( 0, Stage::Waiting, 1.0f, huge, 100.0f, 100.0f, 50.0f ) );
     SW_EXPECT_FALSE( read( 2000, Stage::Final, 0.0f, 500.0f, 100.0f, 100.0f, 50.0f ) ); // 코덱 범위 밖
     SW_EXPECT_NEAR( 400.0f, zone.getRadius(), kZoneTolerance );
-    SW_EXPECT_EQUAL( 0, zone.getPhaseIndex() );
+    SW_EXPECT_EQUAL( 0, getPhaseIndex( zone ) );
 
     SW_EXPECT_TRUE( read( 1, Stage::Final, 0.0f, 450.0f, 100.0f, 100.0f, 100.0f ) ); // 다 줄어든 마지막 단계
     SW_EXPECT_NEAR( 100.0f, zone.getRadius(), kZoneTolerance );
@@ -323,7 +327,7 @@ SW_TEST_CASE( BattleRoyaleZoneTest, CodecRejectsOutOfRangeValues )
     const sw::vector<uint8>& bytes = writer.getBytes();
     sw::BitReader            reader( bytes.data(), static_cast<int32>( bytes.size() ) );
     SW_REQUIRE_TRUE( remote.readState( reader ) );
-    SW_EXPECT_EQUAL( zone.getPhaseIndex(), remote.getPhaseIndex() );
+    SW_EXPECT_EQUAL( getPhaseIndex( zone ), getPhaseIndex( remote ) );
     SW_EXPECT_TRUE( remote.getStage() == Stage::Final );
     SW_EXPECT_NEAR( zone.getRadius(), remote.getRadius(), kZoneTolerance );
     SW_EXPECT_NEAR( zone.getNextRadius(), remote.getNextRadius(), kZoneTolerance );

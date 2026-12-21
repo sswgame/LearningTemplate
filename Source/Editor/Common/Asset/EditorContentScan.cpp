@@ -32,8 +32,7 @@ namespace sw::editor
             /** @brief 폴더 하나를 @p depth 만큼 훑어 목록의 파일을 @p outListFile 에 더합니다. 폴더가 없으면 false 입니다. */
             [[nodiscard]] static bool collectFolderFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
             {
-                const AbsolutePath folderPath = folder;
-                if ( FileUtil::isFolder( folderPath ) == false )
+                if ( FileUtil::isFolder( folder ) == false )
                     return false;
                 const size_t                    firstFile = outListFile.size();
                 unordered_map<string, FileStat> mapSidecarStat; // 키: 원본의 디스크 경로
@@ -46,10 +45,10 @@ namespace sw::editor
                     if ( EditorContentScan::isListedFile( entry._path ) )
                         outListFile.push_back( EditorContentFile{ string( entry._path ), entry._fileStat, {}, entry._bReadOnly } );
                     else
-                        mapSidecarStat.emplace( string( entry._path.substr( 0, entry._path.size() - AssetMeta::kExtension.size() ) ), entry._fileStat );
+                        mapSidecarStat.emplace( string( AssetMeta::getSourcePath( entry._path ) ), entry._fileStat );
                     return true;
                 };
-                const bool bListed = FileUtil::forEachFolderEntry( folderPath, depth, collectEntry );
+                const bool bListed = FileUtil::forEachFolderEntry( folder, depth, collectEntry );
                 if ( bListed == false )
                     SW_LOG_WARNING_ID( "EditorContentScan.FolderUnreadable", "Content folder '%#' could not be walked - the list is incomplete", folder.str() );
                 for ( size_t index = firstFile; index < outListFile.size(); ++index )
@@ -75,7 +74,7 @@ namespace sw::editor
     bool EditorContentScan::isListedFile( string_view assetID )
     {
         // 원본 곁의 정체성 서술(`<파일>.meta`)은 에셋이 아니다 — 브라우저 · 빠른 열기 · 에셋 색인 · 임포트 훑기가 모두 이 규칙을 지난다(유니티도 .meta 를 보이지 않는다).
-        return StringUtil::endsWith( assetID, AssetMeta::kExtension, TextCase::IgnoreCase ) == false;
+        return AssetMeta::isSidecarPath( assetID ) == false;
     }
 
     bool EditorContentScan::collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )

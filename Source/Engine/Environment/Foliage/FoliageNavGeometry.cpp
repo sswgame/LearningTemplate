@@ -18,9 +18,9 @@ namespace sw
 {
     namespace
     {
-        void contributeFoliage( const Component& component, uint8 area, NavMeshGeometry& outGeometry )
+        void contributeFoliage( const Component& component, uint8 /*area*/, NavMeshGeometry& outGeometry )
         {
-            (void)area; // 막는 식생은 늘 걷지 않는 영역이다 — 표면(지형)의 영역을 따르지 않는다
+            // 막는 식생은 늘 걷지 않는 영역이다 — 표면(지형)의 영역을 따르지 않는다
             const FoliageComponent&   foliage = static_cast<const FoliageComponent&>( component );
             vector<PlacementInstance> listInstance;
             for ( uint32 layerIndex = 0; layerIndex < foliage.getLayerCount(); ++layerIndex )

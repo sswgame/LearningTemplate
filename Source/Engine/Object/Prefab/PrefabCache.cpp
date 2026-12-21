@@ -654,9 +654,8 @@ namespace sw
             const bool       bLinkOutside = bUseTemplate == false && pOwnerBatch != nullptr;
             if ( bLinkOutside )
             {
-                partBatch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [pOwnerBatch]( uint64 savedID, hashed_string savedName ) -> GameObject*
+                partBatch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [pOwnerBatch]( uint64 savedID, hashed_string /*savedName*/ ) -> GameObject*
                 {
-                    (void)savedName;
                     return savedID != 0 ? pOwnerBatch->findBySavedID( savedID ) : nullptr;
                 } ) );
                 context._pBatch       = &partBatch;

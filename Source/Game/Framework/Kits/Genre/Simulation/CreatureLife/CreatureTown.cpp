@@ -119,19 +119,42 @@ namespace sw
 
     bool CreatureTown::setObject( int32 x, int32 y, const hashed_string& object )
     {
+        const PlaceResult result = placeObject( x, y, object );
+        if ( result == PlaceResult::Changed )
+            refreshHabitats();
+        return result != PlaceResult::Refused;
+    }
+
+    void CreatureTown::setObjects( const vector<CreatureObjectCell>& listCell, vector<size_t>& outListRefused )
+    {
+        outListRefused.clear();
+        bool bChanged = false;
+        for ( size_t cellIndex = 0; cellIndex < listCell.size(); ++cellIndex )
+        {
+            const CreatureObjectCell& cell   = listCell[cellIndex];
+            const PlaceResult         result = placeObject( cell._x, cell._y, cell._object );
+            if ( result == PlaceResult::Refused )
+                outListRefused.push_back( cellIndex );
+            bChanged = bChanged || result == PlaceResult::Changed;
+        }
+        if ( bChanged )
+            refreshHabitats();
+    }
+
+    CreatureTown::PlaceResult CreatureTown::placeObject( int32 x, int32 y, const hashed_string& object )
+    {
         const optional<size_t> tileIndex = _topology.findOffset( x, y );
         if ( tileIndex.has_value() == false || canSetObject( x, y, object ) == false )
-            return false;
+            return PlaceResult::Refused;
         hashed_string& tileObject = _listObject[*tileIndex];
         if ( tileObject == object )
-            return true;
+            return PlaceResult::Unchanged;
         if ( object.empty() )
             _land.releaseRect( x, y, x, y );
         else if ( _land.claimRect( x, y, x, y, isBlockingObject( object ) ? LandClaim::Blocking : LandClaim::Walkable ) == false )
-            return false;
+            return PlaceResult::Refused;
         tileObject = object;
-        refreshHabitats();
-        return true;
+        return PlaceResult::Changed;
     }
 
     bool CreatureTown::canSetObject( int32 x, int32 y, const hashed_string& object ) const

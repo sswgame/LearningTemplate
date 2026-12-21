@@ -3,6 +3,7 @@
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -95,22 +96,20 @@ namespace sw
     // ------------------------------------------------------------------------------
     bool UserSettingsSubsystem::loadSchema( const AssetID& assetID )
     {
-        const UserSettingsSchema backup  = _schema;
-        const bool               bLoaded = _schema.loadFromAsset( assetID );
-        if ( appendSchema( bLoaded ) )
-            return true;
-        _schema = backup;
-        return false;
+        ScopedRollback<UserSettingsSchema> rollback{ _schema };
+        if ( appendSchema( _schema.loadFromAsset( assetID ) ) == false )
+            return false;
+        rollback.commit();
+        return true;
     }
 
     bool UserSettingsSubsystem::loadSchemaFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        const UserSettingsSchema backup  = _schema;
-        const bool               bLoaded = _schema.loadFromDetachedText( xmlText, sourceName );
-        if ( appendSchema( bLoaded ) )
-            return true;
-        _schema = backup;
-        return false;
+        ScopedRollback<UserSettingsSchema> rollback{ _schema };
+        if ( appendSchema( _schema.loadFromDetachedText( xmlText, sourceName ) ) == false )
+            return false;
+        rollback.commit();
+        return true;
     }
 
     bool UserSettingsSubsystem::appendSchema( bool bLoaded )

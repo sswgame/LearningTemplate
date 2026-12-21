@@ -49,30 +49,13 @@ namespace sw
                 string _value;
             };
 
-            /** @brief 파싱 한 번의 문맥입니다. */
-            struct ParseContext
-            {
-                static constexpr const utf8* kLogID = "UIStyleSheet.Invalid";
+            static constexpr const utf8* kLogID = "UIStyleSheet.Invalid";
 
-                XMLSourceText      _source; ///< 부모를 합친 글을 읽었으면 원문이 비어 줄 번호를 적지 않는다
+            /** @brief 파싱 한 번의 문맥입니다. */
+            struct ParseContext : XMLSourceReporter
+            {
                 vector<Variable>   _listVariable;
                 UIStyleSheetAsset* _pSheet;
-
-                uint32 findLine( const XMLNode& node ) const { return _source.findLine( node ); }
-
-                /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 `parse` 끝에서 한 번 돌려준다. */
-                bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
-                {
-                    _source.addError( context, kLogID, node, message );
-                    return false;
-                }
-
-                /** @brief `fail` 의 형식 판입니다. 까닭을 @p format(`%#` 자리)과 @p args 로 만든다(`XMLSourceText::addErrorFormat`, 256 바이트에서 자른다). */
-                template <typename... Args>
-                bool failFormat( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
-                {
-                    return _source.addErrorFormat( context, kLogID, node, format, std::forward<Args>( args )... );
-                }
 
                 /**
                  * @brief 형식 변형 하나를 규칙으로 풉니다. @p baseClass 를 쓰는 모든 규칙(`:hover` 같은 상태와 자손 선택자 포함)을 @p variationClass 로 바꿔 복제해 시트 맨 앞에 둡니다.
@@ -280,7 +263,7 @@ namespace sw
             static bool hasStyleClass( const string& styleClass, const hashed_string& className )
             {
                 // 고르기마다 불려 할당하지 않는 토큰 순회를 쓴다.
-                const string_view wanted( className.c_str() );
+                const string_view wanted = className.view(); // c_str 로 만들면 선택자 비교마다 길이를 다시 센다
                 bool              bFound = false;
                 StringUtil::forEachToken( styleClass, " ", [&wanted, &bFound]( string_view token )
                 {
@@ -363,7 +346,7 @@ namespace sw
         if ( document.parseComposed( text, path, composeContext ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI style sheet is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
-            XMLSourceText{ path, document.getSourceText() }, // 부모를 합친 글이면 원문이 비어 줄을 적지 않는다
+            { XMLSourceText{ path, document.getSourceText() }, Internal::kLogID }, // 부모를 합친 글이면 원문이 비어 줄을 적지 않는다
             {},
             &sheet
         };

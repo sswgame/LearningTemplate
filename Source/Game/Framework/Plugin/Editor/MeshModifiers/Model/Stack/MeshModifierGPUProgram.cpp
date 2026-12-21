@@ -1,6 +1,6 @@
 /**
  * @file MeshModifierGPUProgram.cpp
- * @brief 모디파이어 스택을 GPU 변형 프로그램으로 바꿉니다 — 종류 표, 기록(종류 · 상자 · 공간 행렬 · 매개변수) 쓰기.
+ * @brief 모디파이어 스택을 GPU 변형 프로그램으로 바꿉니다 — 기록(종류 · 상자 · 공간 행렬 · 매개변수) 쓰기.
  */
 #include "pch.h"
 
@@ -18,84 +18,6 @@ namespace sw::editor
     {
         struct MeshModifierGPUProgramInternal
         {
-            /** @brief 셰이더 종류 번호와 모디파이어 id 의 짝입니다. 번호 = 배열 위치이고, 아래 static_assert 가 공유 헤더의 번호와 견준다. */
-            struct KindEntry
-            {
-                uint32      _kind;
-                const utf8* _pTypeID;
-            };
-
-            static constexpr KindEntry kArrKind[] = {
-                {                SW_MODIFIER_BEND,                 "bend"},
-                {               SW_MODIFIER_TWIST,                "twist"},
-                {               SW_MODIFIER_TAPER,                "taper"},
-                {             SW_MODIFIER_STRETCH,              "stretch"},
-                {                SW_MODIFIER_WAVE,                 "wave"},
-                {              SW_MODIFIER_RIPPLE,               "ripple"},
-                {               SW_MODIFIER_NOISE,                "noise"},
-                {                SW_MODIFIER_MELT,                 "melt"},
-                {                SW_MODIFIER_PUSH,                 "push"},
-                {                SW_MODIFIER_POKE,                 "poke"},
-                {            SW_MODIFIER_DISPLACE,             "displace"},
-                {              SW_MODIFIER_BUBBLE,               "bubble"},
-                {               SW_MODIFIER_BULGE,                "bulge"},
-                {          SW_MODIFIER_CYLINDRIFY,           "cylindrify"},
-                {               SW_MODIFIER_GLOBE,                "globe"},
-                {                SW_MODIFIER_HUMP,                 "hump"},
-                {          SW_MODIFIER_RADIALSKEW,           "radialskew"},
-                {                SW_MODIFIER_SKEW,                 "skew"},
-                {            SW_MODIFIER_SPHERIFY,             "spherify"},
-                {             SW_MODIFIER_SQUEEZE,              "squeeze"},
-                {               SW_MODIFIER_SCALE,                "scale"},
-                {          SW_MODIFIER_SINUSCURVE,           "sinuscurve"},
-                {              SW_MODIFIER_ROLLED,               "rolled"},
-                {           SW_MODIFIER_SIMPLEMOD,            "simplemod"},
-                {             SW_MODIFIER_CRUMPLE,              "crumple"},
-                {       SW_MODIFIER_DYNAMICRIPPLE,        "dynamicripple"},
-                {            SW_MODIFIER_PAGEFLIP,             "pageflip"},
-                {            SW_MODIFIER_TREEBEND,             "treebend"},
-                {           SW_MODIFIER_VERTNOISE,            "vertnoise"},
-                {       SW_MODIFIER_ZSTRETCHNOISE,        "zstretchnoise"},
-                {              SW_MODIFIER_WAVING,               "waving"},
-                {         SW_MODIFIER_PIVOTADJUST,          "pivotadjust"},
-                {      SW_MODIFIER_DISPLACELIMITS,       "displacelimits"},
-                {     SW_MODIFIER_BEZIERATTRACTOR,      "bezierattractor"},
-                {              SW_MODIFIER_RUBBER,               "rubber"},
-                {         SW_MODIFIER_CURVEDEFORM,          "curvedeform"},
-                {         SW_MODIFIER_CURVESCULPT,          "curvesculpt"},
-                {  SW_MODIFIER_CURVESCULPTLAYERED,   "curvesculptlayered"},
-                {          SW_MODIFIER_ROPEDEFORM,           "ropedeform"},
-                {          SW_MODIFIER_PATHDEFORM,           "pathdeform"},
-                {     SW_MODIFIER_WORLDPATHDEFORM,      "worldpathdeform"},
-                {SW_MODIFIER_DISPLACERENDERTARGET, "displacerendertarget"},
-                {      SW_MODIFIER_DISPLACEWEBCAM,       "displacewebcam"},
-                {             SW_MODIFIER_LATTICE,              "lattice"},
-                {                SW_MODIFIER_FFD2,                 "ffd2"},
-                {                SW_MODIFIER_FFD3,                 "ffd3"},
-                {                SW_MODIFIER_FFD4,                 "ffd4"},
-                {               SW_MODIFIER_FFD2D,                "ffd2d"},
-                {     SW_MODIFIER_COLLISIONDEFORM,      "collisiondeform"},
-                {           SW_MODIFIER_HITDEFORM,            "hitdeform"},
-                {             SW_MODIFIER_CONFORM,              "conform"},
-                {        SW_MODIFIER_CONFORMMULTI,         "conformmulti"},
-                {          SW_MODIFIER_POINTCACHE,           "pointcache"},
-                {          SW_MODIFIER_VERTEXANIM,           "vertexanim"},
-                {               SW_MODIFIER_PAINT,                "paint"},
-            };
-
-            static constexpr uint32 kKindCount = static_cast<uint32>( sizeof( kArrKind ) / sizeof( kArrKind[0] ) );
-
-            /** @brief 짝마다 번호가 제 배열 위치와 같으면 true 입니다(`findKind` 가 위치를 번호로 돌려준다). */
-            static constexpr bool isKindOrdered()
-            {
-                bool bOrdered = kKindCount == SW_MODIFIER_PAINT + 1u;
-                for ( uint32 index = 0; index < kKindCount; ++index )
-                {
-                    bOrdered = bOrdered && kArrKind[index]._kind == index;
-                }
-                return bOrdered;
-            }
-
             /** @brief 행렬의 행 0..@p rowCount-1 을 xyz 로 붙입니다(행 벡터 규약 v·M, 행 3 은 평행 이동). */
             static void pushRows( const float4x4& matrix, uint32 rowCount, vector<float4>& outListProgram )
             {
@@ -143,7 +65,7 @@ namespace sw::editor
                     if ( pChild != nullptr )
                         bSupported = bSupported && canMakeStack( *pChild, nullptr, depth + 1 ); // 묶음은 기록을 싣지 않는다 - 하위가 모두 옮겨지면 된다
                     else
-                        bSupported = bSupported && MeshModifierGPUProgram::findKind( pModifier->getTypeID() ).has_value();
+                        bSupported = bSupported && pModifier->getGPUKind().has_value();
                     if ( bSupported == false )
                     {
                         if ( pOutBlockingIndex != nullptr )
@@ -191,7 +113,7 @@ namespace sw::editor
                     const float4x4 modifierToLocalNormal = localToModifier.transpose();
 
                     const size_t recordStart = program.size();
-                    program.push_back( float4{ static_cast<float32>( MeshModifierGPUProgram::findKind( pModifier->getTypeID() ).value() ), 0.0f,
+                    program.push_back( float4{ static_cast<float32>( pModifier->getGPUKind().value() ), 0.0f,
                                                static_cast<float32>( MathUtil::min( pModifier->getGizmo()._axisIndex, 2u ) ), MeshModifier::computeJacobianStep( bounds ) } );
                     program.push_back( float4{ bounds._min._x, bounds._min._y, bounds._min._z, bounds.isValid() ? 1.0f : 0.0f } );
                     program.push_back( float4{ bounds._max._x, bounds._max._y, bounds._max._z, 0.0f } );
@@ -225,31 +147,14 @@ namespace sw::editor
                 return true;
             }
         };
-
-        static_assert( MeshModifierGPUProgramInternal::isKindOrdered(), "MeshModifierGPUProgram: 종류 표 순서가 mesh_modifier_math.hlsli 의 SW_MODIFIER_* 번호와 다르다" );
     } // namespace
 } // namespace sw::editor
 
 namespace sw::editor
 {
-    optional<uint32> MeshModifierGPUProgram::findKind( string_view typeID )
-    {
-        for ( uint32 kind = 0; kind < getKindCount(); ++kind )
-        {
-            if ( typeID == string_view( MeshModifierGPUProgramInternal::kArrKind[kind]._pTypeID ) )
-                return kind;
-        }
-        return nullopt;
-    }
-
     uint32 MeshModifierGPUProgram::getKindCount()
     {
-        return MeshModifierGPUProgramInternal::kKindCount;
-    }
-
-    string_view MeshModifierGPUProgram::getKindTypeID( uint32 kind )
-    {
-        return kind < getKindCount() ? string_view( MeshModifierGPUProgramInternal::kArrKind[kind]._pTypeID ) : string_view{};
+        return SW_MODIFIER_PAINT + 1u; // 번호는 0 부터 이어지고 Paint 가 마지막이다(셰이더 switch 와 등록 인자가 같은 번호를 쓴다)
     }
 
     bool MeshModifierGPUProgram::canMake( const MeshModifierStack& stack, int32* pOutBlockingIndex )

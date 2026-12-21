@@ -247,12 +247,11 @@ namespace sw
         pRoot->setLocalRotation( rotation );
     }
 
-    bool KinematicVehicleComponent::BoostReceiverPort::receiveBoost( Duration duration )
+    bool KinematicVehicleComponent::receiveBoost( Duration duration )
     {
-        KinematicVehicleComponent& owner = getPortOwner<KinematicVehicleComponent>( *this, offsetof( KinematicVehicleComponent, _boostReceiverPort ) );
-        if ( duration <= Duration::zero() || owner._motor.getSettings()._boost._bEnabled == false )
+        if ( duration <= Duration::zero() || _motor.getSettings()._boost._bEnabled == false )
             return false;
-        owner._motor.startBoost( duration );
+        _motor.startBoost( duration );
         return true;
     }
 } // namespace sw

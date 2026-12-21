@@ -35,6 +35,7 @@ namespace sw::editor
         , _watchedCoasterPath{}
         , _bFolderChanged{ SW_FALSE }
         , _bWarned{ SW_FALSE }
+        , _bPathsFresh{ SW_FALSE }
     {
     }
 
@@ -63,6 +64,7 @@ namespace sw::editor
         const bool bSame = bForce == false && _bFolderChanged == false && findSubsystem<IContentFolderWatch>() != nullptr && _ownerCache._bValid != 0 && _ownerCache._packRoot == packRoot && _ownerCache._sceneID == sceneID;
         if ( bSame )
             return _ownerCache._owner;
+        _bPathsFresh          = SW_FALSE; // 소유자가 달라질 수 있어 경로를 다시 만든다
         _ownerCache._bValid   = 1;
         _ownerCache._packRoot = packRoot;
         _ownerCache._sceneID  = string( sceneID );
@@ -74,8 +76,15 @@ namespace sw::editor
     {
         const string& packRoot = editor::getSubsystem<const GameConfig>()._packRoot.get();
         // 미니게임 하나만 쓰는 배치는 그 미니게임 전용 줄이다 — 열린 씬을 맵으로 적은 미니게임이 소유다(런타임 미니게임 범위와 같은 규칙).
-        const Scene* const   pScene = editor::getActiveScene();
-        const string&        owner  = refreshOwnerOfActiveScene( packRoot, pScene != nullptr ? string_view{ pScene->getSourcePath() } : string_view{}, bForce );
+        const Scene* const pScene = editor::getActiveScene();
+        const string&      owner  = refreshOwnerOfActiveScene( packRoot, pScene != nullptr ? string_view{ pScene->getSourcePath() } : string_view{}, bForce );
+        // 패널과 시각화가 프레임마다 부른다 — 소유자 열쇠 · 폴더가 그대로이고 이미 읽었으면 경로 만들기와 파일 확인(디스크 조회)을 건너뛴다.
+        const bool bAlreadyRead = _model.getState() != ParkLayoutState::Unread && _model.getState() != ParkLayoutState::Missing;
+        const bool bWatchClean  = _layoutWatch.isActive() && _bFolderChanged == SW_FALSE;
+        const bool bPathsKept   = _bPathsFresh != SW_FALSE && bAlreadyRead;
+        const bool bCanReuse    = bWatchClean && bPathsKept;
+        if ( bForce == false && bCanReuse )
+            return false;
         string               coasterPath;
         const expected<void> paths = GamePackDataUtil::tryMakeOwnedKindPath( packRoot, owner, ParkLayout::kDataKind, _layoutPath ).and_then( [&]
         { return GamePackDataUtil::tryMakeOwnedKindPath( packRoot, owner, CoasterLayoutCatalog::kDataKind, coasterPath ); } );
@@ -86,12 +95,10 @@ namespace sw::editor
         }
         if ( paths.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> error;
-            error.appendFormat( "%#", paths.error() );
+            _layoutPath = toString( paths.error() );
             if ( _bWarned == false )
-                SW_LOG_ERROR_ID( "ParkLayoutPreviewSubsystem.ParkLayoutPreviewNo", "The park layout preview has no path in pack '%#': %#", packRoot.c_str(), error.c_str() );
-            _bWarned    = SW_TRUE;
-            _layoutPath = error.toString();
+                SW_LOG_ERROR_ID( "ParkLayoutPreviewSubsystem.ParkLayoutPreviewNo", "The park layout preview has no path in pack '%#': %#", packRoot.c_str(), _layoutPath.c_str() );
+            _bWarned = SW_TRUE;
             _model.setFailed();
             return false;
         }
@@ -101,8 +108,9 @@ namespace sw::editor
             return false;
         }
         syncWatch( coasterPath );
+        _bPathsFresh           = SW_TRUE;
         const bool bWatching   = _layoutWatch.isActive();
-        const bool bNothingNew = bForce == false && bWatching && _bFolderChanged == false && _model.getState() != ParkLayoutState::Unread && _model.getState() != ParkLayoutState::Missing;
+        const bool bNothingNew = bForce == false && bWatching && _bFolderChanged == false && bAlreadyRead;
         if ( bNothingNew )
             return false;
         _bFolderChanged = SW_FALSE;

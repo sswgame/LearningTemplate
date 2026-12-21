@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
+#include "Unit/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitalsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAdventureCampaign )
 
@@ -206,7 +207,7 @@ SW_TEST_CASE( AdventureCampaignTest, CampFallAndStateRoundTrip )
     SW_EXPECT_TRUE( campaign.getRespawnRegion() == hashed_string( "hearth" ) );
 
     SW_EXPECT_TRUE( campaign.getVitals().applyDamage( fullQuarters ) );
-    SW_EXPECT_TRUE( campaign.getVitals().isDead() );
+    SW_EXPECT_TRUE( AdventureVitalsTestAccess::isDead( campaign.getVitals() ) );
     SW_REQUIRE_TRUE( campaign.getVitals().revive() );
     SW_EXPECT_EQUAL( fullQuarters, campaign.getVitals().computeHealthQuarters() );
     SW_EXPECT_FALSE( campaign.getVitals().applyDamage( 3 ) );

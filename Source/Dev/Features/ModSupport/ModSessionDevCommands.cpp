@@ -65,9 +65,8 @@ namespace sw
                 return DevCommandReply::okFormat( "mod.pack %#: %#", listArgument[0], folder.str() );
             }
 
-            [[nodiscard]] static bool readActiveCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readActiveCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const ModSession* const pSession = game::findSubsystem<ModSession>();
                 if ( pSession == nullptr )
                     return false;

@@ -138,7 +138,7 @@ namespace sw::editor
         // 정렬은 표를 연 뒤에야 알 수 있어 건수는 거르기로 먼저 센다(정렬은 건수를 바꾸지 않는다).
         const uint32           rideCount = static_cast<uint32>( model.getRides().size() );
         const EditorListFilter filter{ _filter.c_str() };
-        vector<uint32>         listRow;
+        vector<uint32>&        listRow = _listRow;
         model.collectRows( filter, ParkRideSortColumn::FileOrder, SortOrder::Ascending, listRow );
         (void)EditorWidgets::drawFilterBar( "##ParkRideFilter", _filter, nullptr, static_cast<uint32>( listRow.size() ), rideCount, nullptr, "themepark.layout.filter" );
         if ( listRow.empty() )
@@ -183,9 +183,7 @@ namespace sw::editor
                     if ( EditorInputGUI::wasItemDoubleClicked() )
                         (void)SceneViewModel::requestFocus( ride.computeFocusCenter(), ride.computeFocusRadius() ); // 씬 뷰가 닫혀 있으면 할 일이 없다
                 }
-                fixed_string<constant::buffer::kMax64> mark;
-                mark.assignFormat( "themepark.layout.ride.%#", rideIndex );
-                EditorAutomationMarks::record( mark.c_str() ); // 시나리오가 줄을 두 번 눌러 카메라를 옮긴다 — 번호는 파일 순서라 정렬해도 그대로다
+                EditorAutomationMarks::recordFormat( "themepark.layout.ride.%#", rideIndex ); // 시나리오가 줄을 두 번 눌러 카메라를 옮긴다 — 번호는 파일 순서라 정렬해도 그대로다
                 ImGui::TableSetColumnIndex( 1 );
                 ParkLayoutPanelInternal::drawNumberCell( ride._buildCost );
                 ImGui::TableSetColumnIndex( 2 );

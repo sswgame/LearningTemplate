@@ -202,7 +202,6 @@ namespace sw::editor
         text += "\ncaptured ";
         text += to_string( _capturedFrameCount );
         text += "\n";
-        StringBuilder<constant::buffer::kMax32> number; // 캡처 파일의 값이라 자르지 않는다(잘린 수는 다시 읽을 때 틀린 값이다)
         for ( const ScopeTrack& track : _listTrack )
         {
             if ( track._listValue.empty() )
@@ -214,9 +213,7 @@ namespace sw::editor
             // 오래된 것부터 — 다음에 쓸 항목이 가장 오래된 항목이다.
             for ( uint32 offset = 0; offset < _windowFrame; ++offset )
             {
-                number.clear();
-                number.appendFormat( "%#%.3f", offset == 0 ? "" : ",", static_cast<float64>( track._listValue[( _writeIndex + offset ) % _windowFrame] ) );
-                text += number.c_str();
+                StringBuilder<>::appendFormatTo( text, "%#%.3f", offset == 0 ? "" : ",", static_cast<float64>( track._listValue[( _writeIndex + offset ) % _windowFrame] ) );
             }
             text += "\n";
         }

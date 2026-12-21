@@ -53,9 +53,7 @@ namespace sw::editor
             /** @brief 화면 밖 행의 자체 테스트 표식을 그 자리 사각형으로 남깁니다 — 시나리오가 요청하면 그 창이 스크롤해 행이 보이게 되고, 다음 프레임에 값이 채워진다. */
             static void recordSkippedMark( const utf8* pHead, const string& tail, float32 minX, float32 minY, float32 maxX, float32 maxY )
             {
-                StringBuilder<constant::buffer::kMax128> mark;
-                mark.appendFormat( "%#.%#", pHead, tail.c_str() );
-                EditorAutomationMarks::recordRect( mark.c_str(), float2{ minX, minY }, float2{ maxX, maxY } );
+                EditorAutomationMarks::recordRectFormat( float2{ minX, minY }, float2{ maxX, maxY }, "%#.%#", pHead, tail );
             }
 
             /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
@@ -118,11 +116,15 @@ namespace sw::editor
     EditorPropertyGrid::EditorPropertyGrid()
         : _propertyFilter{}
         , _mapMethodArgumentSlot{}
+        , _mapRunLabel{}
         , _containerAddDraft{}
         , _listMethodArgumentChoice{}
         , _methodArgumentTagCombo{}
         , _model{}
         , _viewState{}
+        , _invokeResultText{}
+        , _inheritsText{}
+        , _listItemHidden{}
         , _listOpenScope{}
         , _listOpenNode{}
         , _listRowIDScope{}
@@ -211,7 +213,11 @@ namespace sw::editor
         }
         if ( desc._pBaseID[0] != '\0' )
         {
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "InheritsFrom", TextArgumentList().addText( "base", desc._pBaseID ) ).c_str() );
+            const string_view baseID = desc._pBaseID;
+            ImGui::TextDisabled( "%s", _inheritsText.acquireByText( baseID, [baseID]
+            {
+                return SW_LOCKEYFORMAT( "EdFormat", "InheritsFrom", TextArgumentList().addText( "base", baseID ) );
+            } ).c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdText", "InheritsFromTip" ) );
         }
         if ( desc._target._pInstance == nullptr )
@@ -231,7 +237,10 @@ namespace sw::editor
         }
         EditorAutomationMarks::record( desc._pRemoveMark );
         drawSearchBar( desc._pSearchMark );
-        drawProperties( desc._target, nullptr, desc._listHidden );
+        _listItemHidden.clear();
+        if ( desc._hiddenProperty.empty() == false )
+            _listItemHidden.push_back( desc._hiddenProperty );
+        drawProperties( desc._target, nullptr, _listItemHidden );
         if ( bDuplicate )
             return EditorItemEdit::Duplicate;
         return bRemove ? EditorItemEdit::Remove : EditorItemEdit::None;
@@ -947,19 +956,18 @@ namespace sw::editor
         if ( result.hasFailure() == false )
         {
             // 반환값이 없으면(void) 빈 값 표시는 회색 대시다(앱 화면 규칙: 없는 값은 대시).
-            const string_view returnText = result._returnText.empty() ? string_view( "-" ) : string_view( result._returnText );
-            if ( result._targetCount > 1 )
+            ImGui::TextDisabled( "%s", _invokeResultText.acquire( result._version, [&result]
             {
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastResultTargets",
-                                                            TextArgumentList()
-                                                                .addText( "lastInvokeResult", returnText )
-                                                                .addInteger( "targetCount", static_cast<int64>( result._targetCount ) ) )
-                                               .c_str() );
-            }
-            else
-            {
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastResult", TextArgumentList().addText( "lastInvokeResult", returnText ) ).c_str() );
-            }
+                const string_view returnText = result._returnText.empty() ? string_view( "-" ) : string_view( result._returnText );
+                if ( result._targetCount > 1 )
+                {
+                    return SW_LOCKEYFORMAT( "EdFormat", "LastResultTargets",
+                                            TextArgumentList()
+                                                .addText( "lastInvokeResult", returnText )
+                                                .addInteger( "targetCount", static_cast<int64>( result._targetCount ) ) );
+                }
+                return SW_LOCKEYFORMAT( "EdFormat", "LastResult", TextArgumentList().addText( "lastInvokeResult", returnText ) );
+            } ).c_str() );
             return;
         }
         // 실패는 그 블록 안의 한 문장이고 신호색은 작은 아이콘에만 둔다(앱 화면 규칙: 오류 상태). 글은 본문 색 — 흐린 글이면 지나친다.
@@ -984,8 +992,10 @@ namespace sw::editor
         }
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_EDITOR_ICON( "Error" ) );
         ImGui::SameLine();
-        ImGui::TextWrapped( "%s", SW_LOCKEYFORMAT( "EdFormat", "CallFailed", TextArgumentList().addText( "method", result._methodName ).addInteger( "failureCount", static_cast<int64>( result._failureCount ) ).addInteger( "targetCount", static_cast<int64>( result._targetCount ) ).addText( "reason", pReason ) )
-                                      .c_str() );
+        ImGui::TextWrapped( "%s", _invokeResultText.acquire( result._version, [&result, pReason]
+        {
+            return SW_LOCKEYFORMAT( "EdFormat", "CallFailed", TextArgumentList().addText( "method", result._methodName ).addInteger( "failureCount", static_cast<int64>( result._failureCount ) ).addInteger( "targetCount", static_cast<int64>( result._targetCount ) ).addText( "reason", pReason ) );
+        } ).c_str() );
         EditorAutomationMarks::record( "inspector.method.callFailed" );
     }
 
@@ -1013,7 +1023,11 @@ namespace sw::editor
             {
                 const EditorIDScope idScope( method._hashName.c_str() );
                 drawMethodFavoriteToggle( pTypeInfo, method );
-                const string buttonLabel = SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", pLabelName ) );
+                const string_view labelView   = pLabelName;
+                const string&     buttonLabel = _mapRunLabel[Hash::compute( labelView, TextCase::Exact )].acquireByText( labelView, [labelView]
+                    {
+                    return SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", labelView ) );
+                } );
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
                     _model.invokeMethod( method, {} );
                 EditorAutomationMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );

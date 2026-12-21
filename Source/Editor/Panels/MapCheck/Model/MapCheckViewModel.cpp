@@ -209,10 +209,12 @@ namespace sw::editor
         }
         outState._counts = _counts;
 
-        const GameObject* pPrimary = editor::getMainSceneSelection().getPrimaryObject();
+        // 활성 씬의 관리자는 한 번만 찾는다(줄마다 `findActiveObject` 는 서비스 조회를 줄 수만큼 되풀이한다). id 조회는 잠금 없는 칸 조회라 맵을 따로 짓지 않는다.
+        const GameObjectManager* pManager = editor::getActiveObjectManager();
+        const GameObject*        pPrimary = editor::getMainSceneSelection().getPrimaryObject();
         for ( MapCheckRow& row : outState._listRow )
         {
-            const GameObject* pObject = editor::findActiveObject( row._issue._sourceID );
+            const GameObject* pObject = pManager != nullptr && row._issue._sourceID != 0 ? pManager->findGameObjectByID( row._issue._sourceID ) : nullptr;
             row._bInActiveScene       = pObject != nullptr ? SW_TRUE : SW_FALSE;
             row._bSelected            = pObject != nullptr && pObject == pPrimary ? SW_TRUE : SW_FALSE;
         }

@@ -106,9 +106,9 @@ namespace sw
         ServerKitResolvedInterfaces() = default;
 
         /** @brief @p scope 에서 두 목록을 찾아 채웁니다. 범위에 걸리지 않은 첫 필수 인터페이스의 제공 키트 이름을 돌려주고, 모두 있으면 nullptr 입니다. */
-        [[nodiscard]] const utf8* fill( const ISubsystemLocator& scope )
+        [[nodiscard]] const utf8* fill( [[maybe_unused]] const ISubsystemLocator& scope )
         {
-            (void)scope; // 두 목록이 비면 팩 확장이 범위를 쓰지 않는다
+            // 두 목록이 비면 팩 확장이 범위를 쓰지 않는다
             _required               = std::tuple<TRequired*...>{ findInLocator<TRequired>( scope )... };
             _optional               = std::tuple<TOptional*...>{ findInLocator<TOptional>( scope )... };
             const utf8* pMissingKit = nullptr;

@@ -109,11 +109,8 @@ namespace sw
         return false;
     }
 
-    bool CallbackInputWindow::setDisplayMode( WindowDisplayMode mode, uint32 width, uint32 height )
+    bool CallbackInputWindow::setDisplayMode( WindowDisplayMode /*mode*/, uint32 /*width*/, uint32 /*height*/ )
     {
-        (void)mode;
-        (void)width;
-        (void)height;
         return false;
     }
 
@@ -123,10 +120,8 @@ namespace sw
         return true;
     }
 
-    bool CallbackInputWindow::setFramePosition( int32 x, int32 y )
+    bool CallbackInputWindow::setFramePosition( int32 /*x*/, int32 /*y*/ )
     {
-        (void)x;
-        (void)y;
         return false;
     }
 

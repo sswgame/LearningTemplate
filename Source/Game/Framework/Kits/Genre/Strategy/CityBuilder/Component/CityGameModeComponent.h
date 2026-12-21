@@ -15,7 +15,6 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityBuilderGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -36,7 +35,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort );
 
         static constexpr FormatDesc kStateFormat{ "FTCT" };
 
@@ -51,7 +49,7 @@ namespace sw
 
         /** @brief 도시 금고는 플레이어 지갑입니다. 없으면 nullptr 입니다. */
         const Wallet* findCityWallet() const override;
-        void          collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        void          collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -94,13 +92,5 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bFastForward : 1; ///< 지금 빨리 감기 명령(`submitFastForward`)
         [[maybe_unused]] uint8 _reserved     : 6;
-
-    private:
-        /** @brief 판 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct MinigameResultPort final : IMinigameResultSource
-        {
-            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        };
-        MinigameResultPort _minigameResultPort;
     };
 } // namespace sw

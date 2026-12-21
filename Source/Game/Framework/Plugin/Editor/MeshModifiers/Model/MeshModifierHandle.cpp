@@ -275,8 +275,8 @@ namespace sw::editor
                 , _startVector{ 0.0f, 0.0f, 0.0f }
                 , _appliedDelta{ 0.0f, 0.0f, 0.0f }
                 , _startParameter{ 0.0f }
-                , _modifierIndex{ MeshModifierHandleViewState::kNoIndex }
-                , _pointIndex{ MeshModifierHandleViewState::kNoIndex }
+                , _modifierIndex{ constant::invalid_index::kInt32 }
+                , _pointIndex{ constant::invalid_index::kInt32 }
                 , _bDragging{ SW_FALSE }
             {
             }
@@ -299,7 +299,6 @@ namespace sw::editor
             /** @brief 끄는 중인 손잡이를 지금 레이로 옮깁니다. */
             void update( MeshModifierEditorSubsystem& session, const ModifierViewFrame& frame, ModifierPointSet& set, const Ray& ray )
             {
-                using Internal                   = MeshModifierHandleEditInternal;
                 MeshModifierGizmo&        gizmo  = frame._pModifier->getGizmo();
                 const MeshModifierHandle& handle = _handle;
                 switch ( handle._kind )
@@ -307,10 +306,9 @@ namespace sw::editor
                     case MeshModifierHandleKind::GizmoMove:
                     {
                         // 손잡이 방향은 기준 공간 길이 1 의 월드 벡터라 매개변수 차이가 곧 기준 공간 이동량이다
-                        const float3  axisWorld = handle._direction / MathUtil::max( frame._worldSize * Internal::kGizmoSizeRatio, MathUtil::kEpsilon );
                         const float3  baseAxis  = frame.computeBaseAxisWorld( handle._axis );
                         const float32 baseScale = MathUtil::max( baseAxis.getLength(), MathUtil::kEpsilon );
-                        const float32 parameter = ModifierGizmoLogic::computeClosestLineParameter( ray._origin, ray._direction, handle._origin, axisWorld );
+                        const float32 parameter = computeAxisParameter( handle, frame, ray );
                         float3        center    = _startCenter;
                         MeshModifier::setComponent( center, handle._axis, MeshModifier::getComponent( center, handle._axis ) + ( parameter - _startParameter ) / baseScale );
                         if ( ( center - gizmo._center ).getLengthSquared() <= MathUtil::kEpsilonSquared )
@@ -340,16 +338,10 @@ namespace sw::editor
                             return;
                         float3 worldDelta{ 0.0f, 0.0f, 0.0f };
                         if ( handle._kind == MeshModifierHandleKind::PointAxis )
-                        {
-                            const float3  unit      = handle._direction.normalize();
-                            const float32 parameter = ModifierGizmoLogic::computeClosestLineParameter( ray._origin, ray._direction, handle._origin, unit );
-                            worldDelta              = unit * ( parameter - _startParameter );
-                        }
+                            worldDelta = handle._direction.normalize() * ( computeAxisParameter( handle, frame, ray ) - _startParameter );
                         else if ( ModifierGizmoLogic::tryComputePlaneDragDelta( _startRay._origin, _startRay._direction, ray._origin, ray._direction, handle._origin,
                                                                                 _startRay._direction, worldDelta ) == false )
-                        {
                             return;
-                        }
                         const float3 total     = set.toNormalizedDelta( frame, worldDelta );
                         const float3 increment = total - _appliedDelta;
                         if ( increment.getLengthSquared() <= MathUtil::kEpsilonSquared )
@@ -379,14 +371,9 @@ namespace sw::editor
                 _pointIndex    = pointIndex;
                 _startCenter   = frame._pModifier->getGizmo()._center;
                 _startRotation = frame._pModifier->getGizmo()._rotationDegree;
-                if ( handle._kind == MeshModifierHandleKind::GizmoMove )
+                if ( handle._kind == MeshModifierHandleKind::GizmoMove || handle._kind == MeshModifierHandleKind::PointAxis )
                 {
-                    const float3 axisWorld = handle._direction / MathUtil::max( frame._worldSize * MeshModifierHandleEditInternal::kGizmoSizeRatio, MathUtil::kEpsilon );
-                    _startParameter        = ModifierGizmoLogic::computeClosestLineParameter( ray._origin, ray._direction, handle._origin, axisWorld );
-                }
-                else if ( handle._kind == MeshModifierHandleKind::PointAxis )
-                {
-                    _startParameter = ModifierGizmoLogic::computeClosestLineParameter( ray._origin, ray._direction, handle._origin, handle._direction.normalize() );
+                    _startParameter = computeAxisParameter( handle, frame, ray );
                 }
                 else if ( handle._kind == MeshModifierHandleKind::GizmoRotate )
                 {
@@ -394,6 +381,19 @@ namespace sw::editor
                     if ( ModifierGizmoLogic::tryIntersectRayPlane( ray._origin, ray._direction, handle._origin, handle._direction, hit ) )
                         _startVector = hit - handle._origin;
                 }
+            }
+
+        private:
+            /**
+             * @brief 축 손잡이(기즈모 이동 · 제어점 축)를 따라 레이가 가리키는 매개변수입니다. 끌기 시작과 끌기 중이 같은 식을 쓴다.
+             * @details 기즈모 이동 손잡이의 방향은 길이가 손잡이 길이라 그 길이로 나눠 단위 축으로 만든다(제어점 축은 정규화).
+             */
+            static float32 computeAxisParameter( const MeshModifierHandle& handle, const ModifierViewFrame& frame, const Ray& ray )
+            {
+                const float3 axisWorld = handle._kind == MeshModifierHandleKind::GizmoMove
+                                           ? handle._direction / MathUtil::max( frame._worldSize * MeshModifierHandleEditInternal::kGizmoSizeRatio, MathUtil::kEpsilon )
+                                           : handle._direction.normalize();
+                return ModifierGizmoLogic::computeClosestLineParameter( ray._origin, ray._direction, handle._origin, axisWorld );
             }
 
         private:

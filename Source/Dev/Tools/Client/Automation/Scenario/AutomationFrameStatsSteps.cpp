@@ -17,9 +17,8 @@ namespace sw
     {
         struct AutomationFrameStatsSteps
         {
-            static bool runBegin( IAutomationStepContext& context, const AutomationStep& step )
+            static bool runBegin( IAutomationStepContext& context, const AutomationStep& /*step*/ )
             {
-                (void)step;
                 context.getFrameStats().begin();
                 return true;
             }

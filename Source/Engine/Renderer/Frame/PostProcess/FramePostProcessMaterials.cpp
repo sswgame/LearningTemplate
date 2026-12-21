@@ -179,9 +179,8 @@ namespace sw
 
     void FramePostProcessMaterials::release()
     {
-        for ( auto& [path, element] : _mapElementBuffer )
+        for ( [[maybe_unused]] auto& [path, element] : _mapElementBuffer )
         {
-            (void)path;
             element._buffer.release( _pDevice );
         }
         _mapElementBuffer.clear();

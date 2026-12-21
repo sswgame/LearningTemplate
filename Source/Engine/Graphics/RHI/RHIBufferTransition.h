@@ -34,6 +34,16 @@ namespace sw
 
         /** @brief 밉 하나 · 면 하나입니다. */
         static constexpr RHISubresourceRange makeSingle( uint16 mip, uint16 slice ) { return RHISubresourceRange{ mip, 1u, slice, 1u }; }
+
+        // (밉, 면) 마다 하나인 뷰 · 프레임버퍼 표의 칸이다. 밉이 바깥, 면이 안쪽이다. 백엔드 넷이 같은 식을 따로 적던 것을 이 넷으로 모았다.
+        /** @brief 표의 칸 수입니다(밉 수 × 면 수). */
+        static constexpr uint32 getViewCount( uint32 mipCount, uint32 sliceCount ) { return mipCount * sliceCount; }
+        /** @brief (@p mip, @p slice) 의 칸 번호입니다. 부르는 쪽이 `slice < sliceCount` 를 먼저 본다(아니면 다음 밉의 칸으로 샌다). */
+        static constexpr uint32 getViewIndex( uint32 mip, uint32 slice, uint32 sliceCount ) { return mip * sliceCount + slice; }
+        /** @brief 칸 번호 @p viewIndex 의 밉입니다. */
+        static constexpr uint32 getViewMip( uint32 viewIndex, uint32 sliceCount ) { return viewIndex / sliceCount; }
+        /** @brief 칸 번호 @p viewIndex 의 면입니다. */
+        static constexpr uint32 getViewSlice( uint32 viewIndex, uint32 sliceCount ) { return viewIndex % sliceCount; }
     };
 
     /**

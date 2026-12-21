@@ -50,6 +50,8 @@ namespace sw
 
         /// @brief 끝 표지의 비트입니다 — 패스 끝에서 `id | kEndMarkerBit` 을 쓴다. 이름 표의 id 는 `kMaxName` 이하라 겹치지 않는다.
         static constexpr uint32 kEndMarkerBit = 0x80000000u;
+        /// @brief 표지 값이 끝 표지인지입니다. 백엔드가 시작 칸 · 끝 칸을 고를 때 쓴다.
+        [[nodiscard]] static constexpr bool isEndMarker( uint32 marker ) { return ( marker & kEndMarkerBit ) != 0; }
 
         /**
          * @brief 패스의 시작 표지를 남깁니다 — 이름을 표에 올리고 CPU 가 마지막으로 기록한 패스로 적은 뒤 GPU 표지(`IRHICommandList::writeBreadcrumb`)를 기록합니다.

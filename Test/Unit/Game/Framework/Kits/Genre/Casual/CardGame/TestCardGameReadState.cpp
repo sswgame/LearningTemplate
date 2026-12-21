@@ -13,6 +13,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCardGameReadState )
 
@@ -22,6 +23,9 @@ SW_TEST_FILE_BEGIN( TestCardGameReadState )
 
 namespace
 {
+    // MatgoGame 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const char* kFieldSettlement = "_listSettlement";
+
     struct CardGameReadStateTestUtil
     {
         static sw::CardPile makeStandardPile( const sw::vector<uint16>& listID )
@@ -499,7 +503,7 @@ SW_TEST_CASE( CardGameReadStateTest, MatgoRefusesImpossibleTables )
 
     SW_EXPECT_EQUAL( 1, restored.getPlayer( 0 )._hand.getCount() );
     SW_EXPECT_EQUAL( -1, restored.getWinner() );
-    SW_EXPECT_EQUAL( 0, restored.getSettlement()[0] );
+    SW_EXPECT_EQUAL( 0, sw::test::ReflectedFieldRead::readReference<sw::vector<int32>>( restored, kFieldSettlement )[0] );
 }
 
 /**

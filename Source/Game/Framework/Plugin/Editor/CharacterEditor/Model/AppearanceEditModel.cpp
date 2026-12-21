@@ -18,63 +18,26 @@ namespace sw::editor
     {
         struct AppearanceEditModelInternal
         {
-            static bool isSameSlot( const AppearanceSlotRequest& lhs, const AppearanceSlotRequest& rhs )
-            {
-                const bool bSameName = lhs._slot == rhs._slot && lhs._itemID == rhs._itemID && lhs._visibleVisual == rhs._visibleVisual && lhs._state == rhs._state;
-                if ( bSameName == false )
-                    return false;
-                const bool bSameState = lhs._damage == rhs._damage && lhs._bSuppressed == rhs._bSuppressed && lhs._bHiddenByPlayer == rhs._bHiddenByPlayer;
-                if ( bSameState == false || lhs._customization.isEquivalent( rhs._customization ) == false )
-                    return false;
-                return isSameNameList( lhs._listDetachedPart, rhs._listDetachedPart );
-            }
-
-            static bool isSameNameList( const vector<hashed_string>& listLeft, const vector<hashed_string>& listRight )
-            {
-                if ( listLeft.size() != listRight.size() )
-                    return false;
-                for ( size_t index = 0; index < listLeft.size(); ++index )
-                {
-                    if ( ( listLeft[index] == listRight[index] ) == false )
-                        return false;
-                }
-                return true;
-            }
-
-            static bool isSameSelection( const AppearanceSelection& lhs, const AppearanceSelection& rhs )
-            {
-                const bool bSameHeader = lhs._basePresetID == rhs._basePresetID && lhs._schema == rhs._schema && lhs._bodyType == rhs._bodyType &&
-                                         lhs._bodyShape == rhs._bodyShape && lhs._face == rhs._face && lhs._seed == rhs._seed;
-                const bool bSameBody  = bSameHeader && lhs._customization.isEquivalent( rhs._customization );
-                const bool bSameLists = isSameNameList( lhs._listCategory, rhs._listCategory ) && lhs._listSlot.size() == rhs._listSlot.size() && lhs._listSkinLayer == rhs._listSkinLayer;
-                if ( bSameBody == false || bSameLists == false )
-                    return false;
-                for ( size_t index = 0; index < lhs._listSlot.size(); ++index )
-                {
-                    if ( isSameSlot( lhs._listSlot[index], rhs._listSlot[index] ) == false )
-                        return false;
-                }
-                return true;
-            }
-
             static AppearanceSlotRequest* findSlot( AppearanceSelection& selection, const hashed_string& slot )
             {
                 return VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, slot );
             }
 
-            /** @brief 슬롯 @p slot 에 @p itemID 를 넣는다. 요청이 없으면 맨 뒤에 더한다. */
-            static void assignSlotItem( AppearanceSelection& selection, const hashed_string& slot, const hashed_string& itemID )
+            /** @brief 슬롯 @p slot 에 @p itemID 를 넣는다. 요청이 없으면 맨 뒤에 더한다. 선택이 달라졌으면 true 이다. */
+            static bool assignSlotItem( AppearanceSelection& selection, const hashed_string& slot, const hashed_string& itemID )
             {
                 AppearanceSlotRequest* pExisting = findSlot( selection, slot );
                 if ( pExisting != nullptr )
                 {
-                    pExisting->_itemID = itemID;
-                    return;
+                    const bool bChanged = ( pExisting->_itemID == itemID ) == false;
+                    pExisting->_itemID  = itemID;
+                    return bChanged;
                 }
                 AppearanceSlotRequest request;
                 request._slot   = slot;
                 request._itemID = itemID;
                 selection._listSlot.push_back( request );
+                return true;
             }
         };
     } // namespace
@@ -371,13 +334,13 @@ namespace sw::editor
 
         return commitEdit( "Equip Set", [this, &listPiece]()
         {
-            const AppearanceSelection before = _selection;
+            bool bChanged = false;
             for ( const EquipmentSetPieceDef& piece : listPiece )
             {
                 if ( piece._listItem.empty() == false )
-                    AppearanceEditModelInternal::assignSlotItem( _selection, piece._slot, piece._listItem.front() );
+                    bChanged = AppearanceEditModelInternal::assignSlotItem( _selection, piece._slot, piece._listItem.front() ) || bChanged;
             }
-            return AppearanceEditModelInternal::isSameSelection( before, _selection ) == false;
+            return bChanged;
         } );
     }
 

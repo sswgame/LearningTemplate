@@ -276,9 +276,12 @@ namespace sw
      *
      *          카탈로그는 빌려 쓴다. 월드보다 오래 살아야 하고, 다시 읽힌 판으로는 `relinkCatalog` 뒤에 상태를 다시 읽어 옮긴다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API RTSSimulation
     {
     public:
+        REFLECT_DEV_BODY();
+
         static constexpr int32 kNoOwner = constant::invalid_index::kInt32;
 
         /**
@@ -419,8 +422,6 @@ namespace sw
         const NavGrid&    getGrid() const { return _grid; }
         const RTSCatalog& getCatalog() const { return *_pCatalog; }
         const RTSRules&   getSettings() const { return _settings; }
-        /** @brief 판을 연 뒤 돈 고정 걸음 수입니다. */
-        RTSStep getStepCount() const { return _stepCount; }
         /** @brief 판을 연 뒤 지난 게임 시간입니다(걸음 수 × 걸음). 로그 · 화면용입니다. */
         GameSeconds getElapsed() const { return _stepCount.getElapsed( _stepTimer.getStep() ); }
         /** @brief 그 셀을 왼쪽 아래로 하는 건물의 가운데 위치를 반환합니다. */
@@ -509,10 +510,11 @@ namespace sw
         const RTSCatalog*                       _pCatalog;
         RTSRules                                _settings;
         FixedStepTimer                          _stepTimer;
-        RTSStep                                 _stepCount;
-        LandBinding                             _land;         ///< 빌린 공유 땅(없으면 단독 동작)
-        int32                                   _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
-        uint32                                  _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
-        uint8                                   _bMatchOver;   ///< 판이 끝났다. 이긴 팀이 없으면 무승부다
+        PROPERTY( Transient )
+        RTSStep     _stepCount;    ///< 판을 연 뒤 돈 고정 걸음 수(테스트가 반사 칸으로 읽는다)
+        LandBinding _land;         ///< 빌린 공유 땅(없으면 단독 동작)
+        int32       _winningTeam;  ///< 판이 이어지거나 무승부면 팀 정본의 `kNoTeam`(`TeamAttitude.h`)
+        uint32      _landRevision; ///< 마지막으로 땅 격자를 칠한 땅 리비전
+        uint8       _bMatchOver;   ///< 판이 끝났다. 이긴 팀이 없으면 무승부다
     };
 } // namespace sw

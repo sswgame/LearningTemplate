@@ -47,9 +47,8 @@ namespace sw
          *          서브틱은 주기를 인스턴스로 받으므로 이 수 대신 `getDeltaTime` 을 쓴다.
          */
         template <typename TComponent>
-        int32 getIntervalCount( const TComponent& self ) const
+        int32 getIntervalCount( const TComponent& /*self*/ ) const
         {
-            (void)self;
             static_assert( TComponent::kTickInterval.toNanoseconds() > 0, "counting tick intervals needs the type's own kTickInterval (e.g. kFixedStepTickInterval)" );
             return static_cast<int32>( _intervalCount );
         }

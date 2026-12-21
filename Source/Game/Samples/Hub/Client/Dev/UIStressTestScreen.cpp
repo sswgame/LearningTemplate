@@ -154,9 +154,8 @@ namespace sw
     {
     }
 
-    void UIStressTestScreen::onTick( float32 deltaSeconds )
+    void UIStressTestScreen::onTick( float32 /*deltaSeconds*/ )
     {
-        (void)deltaSeconds;
         ++_frameIndex;
         if ( gv_stressTestUiOpacityPulse )
         {

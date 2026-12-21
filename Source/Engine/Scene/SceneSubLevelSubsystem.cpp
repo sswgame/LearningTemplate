@@ -149,9 +149,9 @@ namespace sw
         _objectSubLevels.clear();
     }
 
-    void SceneSubLevelSubsystem::onModuleUnloading( string_view moduleName )
+    void SceneSubLevelSubsystem::onModuleUnloading( string_view /*moduleName*/ )
     {
-        (void)moduleName; // 셀과 같다 — 형식을 가리지 않고 짓던 것을 모두 버린다
+        // 셀과 같다 — 형식을 가리지 않고 짓던 것을 모두 버린다
         bool bAbandoned = false;
         for ( const unique_ptr<SubLevel>& pSubLevel : _listSubLevel )
         {
@@ -250,9 +250,8 @@ namespace sw
         subLevel._pRead.reset();
     }
 
-    void SceneSubLevelSubsystem::update( GameSeconds deltaTime )
+    void SceneSubLevelSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         if ( _pScene == nullptr )
             return;
 

@@ -27,10 +27,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis = context._axisIndex;
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyTaper( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amountParam ), getFloat( _curveParam ),
-                                                                                          MeshModifier::getAxisLowerBound( context ), MeshModifier::getAxisLength( context ) ),
-                                                axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyTaper( context.toAxisPoint( point._position ), getFloat( _amountParam ), getFloat( _curveParam ), context.getAxisLowerBound(),
+                                                                                    context.getAxisLength() ) );
         }
 
     private:
@@ -38,5 +36,5 @@ namespace sw::editor
         uint32 _curveParam;
     };
 
-    SW_MESH_MODIFIER( TaperModifier, "taper", "Taper", "Deform" );
+    SW_MESH_MODIFIER( TaperModifier, "taper", "Taper", "Deform", SW_MODIFIER_TAPER );
 } // namespace sw::editor

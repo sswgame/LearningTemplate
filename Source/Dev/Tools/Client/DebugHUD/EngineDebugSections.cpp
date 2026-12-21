@@ -311,8 +311,10 @@ namespace sw
                     writer.addLine( "failures", FormatString::truncateWithEllipsis( failure, kFailureLineBytes ), DebugHUDLineStyle::Warning );
                 }
                 // 진행 중에는 모은 Warning · Error 수(허용 판정 전 — 중립), 끝나면 로그 게이트가 처리하지 않은 줄 수(있으면 경고색).
-                const bool bUnhandledLog = bRunning == false && status._warningErrorCount > 0;
-                writer.addLine( bRunning ? "warn/error" : "unhandled log", to_string( status._warningErrorCount ), bUnhandledLog ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
+                const bool                             bUnhandledLog = bRunning == false && status._warningErrorCount > 0;
+                fixed_string<constant::buffer::kMax32> warningErrorText;
+                warningErrorText.assignFormat( "%#", status._warningErrorCount );
+                writer.addLine( bRunning ? "warn/error" : "unhandled log", warningErrorText.view(), bUnhandledLog ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
                 writer.addLineFormat( "frame", "%#", status._frame );
                 if ( status._previousStageName.empty() == false )
                 {
@@ -400,7 +402,7 @@ namespace sw
                 if ( pAgent == nullptr )
                     return;
                 const utf8* pMode = pAgent->isInVirtualMove() ? "virtual (coarse graph)" : ( pAgent->isFollowingCoarseRoute() ? "intermediate target" : "fine path" );
-                writer.addLine( "agent", string( pTarget->getName().c_str() ) );
+                writer.addLine( "agent", pTarget->getName().view() );
                 writer.addLine( "agent route", pMode );
                 // 다시 계획한 수는 런타임이 읽지 않아 접근자 없이 개발 구성 반사 칸으로 읽는다.
                 const uint32 replanCount = NavMeshAgentComponent::StaticType()->requireProperty( hashed_string( "_routeReplanCount" ) ).getValue<uint32>( pAgent );

@@ -2,6 +2,8 @@
 
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
@@ -120,9 +122,11 @@ namespace sw::editor
         const uint32 kindCount = EditorAssetTypeRegistry::getKindCount();
         outCounts._listKindCount.clear();
         outCounts._listKindCount.reserve( kindCount );
+        unordered_map<string, uint32> mapKindRow; // 종류 id → 줄 번호. 에셋마다 종류 열을 훑으면 에셋 수 × 종류 수다(같은 id 는 앞 줄)
         for ( uint32 index = 0; index < kindCount; ++index )
         {
             const EditorAssetTypeRegistration& registration = EditorAssetTypeRegistry::getKindAt( index );
+            mapKindRow.emplace( string{ registration.getType().getID() }, index );
             outCounts._listKindCount.push_back( EditorAssetKindCount{ registration.getType(), registration._pBrowserLabel, 0 } );
         }
 
@@ -130,14 +134,10 @@ namespace sw::editor
         {
             if ( AssetPaths::findRootKind( assetID ) == ContentRootKind::Source )
                 continue; // 원본과 그 산출물을 두 번 세지 않는다(`classifyAsset` 과 같은 규칙)
-            const EditorAssetType kind = EditorAssetTypeRegistry::findKind( assetID );
-            for ( EditorAssetKindCount& row : outCounts._listKindCount )
-            {
-                if ( row._kind != kind )
-                    continue;
-                ++row._count;
-                break;
-            }
+            const EditorAssetType kind   = EditorAssetTypeRegistry::findKind( assetID );
+            const auto            itKind = ContainerUtil::find( mapKindRow, kind.getID() );
+            if ( itKind != mapKindRow.end() )
+                ++outCounts._listKindCount[itKind->second]._count;
         }
     }
 

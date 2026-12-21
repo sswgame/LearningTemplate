@@ -148,12 +148,16 @@ namespace sw
         /** @brief 끝 줄에 붙이는 한 줄입니다 — 진 판정은 `<종류> - <까닭>`, 건너뜀은 까닭, 통과는 빈 글. 줄바꿈은 공백으로 바꾼다(끝 줄이 한 줄이게). */
         string describe() const
         {
-            string text = _reason;
+            string text;
             if ( isFailure() )
             {
                 StringBuilder<constant::buffer::kMax256> failureText;
                 failureText.appendFormat( "%# - %#", getEnumName( _kind ), _reason );
                 text = failureText.toString();
+            }
+            else
+            {
+                text = _reason;
             }
             for ( utf8& character : text )
             {

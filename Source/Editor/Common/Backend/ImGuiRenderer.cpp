@@ -217,16 +217,9 @@ namespace sw::editor
             return pRenderer != nullptr ? pRenderer->_impl.get() : nullptr;
         }
 
-        [[nodiscard]] bool initialize( ImGuiRenderer& owner, IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff );
+        // 공개 함수의 몸통은 바깥 클래스(`ImGuiRenderer`)에 있고, 여기에는 여럿이 쓰는 도움 함수만 둔다.
         /** @brief 지금 UI 대상 포맷(`IRHIDevice::getUITargetFormat`)으로 PSO 를 만듭니다. 그 포맷의 PSO 가 이미 있으면 할 일이 없다. 만들지 못하면 이유를 남기고 false 입니다. */
         [[nodiscard]] bool ensurePSO( IRHIDevice& device );
-        void               shutdown();
-        void               queueTextureUpdates();
-        void               prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData );
-        void               render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture = {} );
-        void               renderPlatformWindows( IRHIDevice& device, EditorDrawDataSnapshot& snapshot );
-        void*              registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace );
-        void               unregisterTexture( void* pTextureID );
 
         /** @brief 빈 칸을 잡습니다(`_textureMutex` 안). */
         uint32 acquireSlot( RHITextureHandle texture, bool bOwned ) SW_REQUIRES_LOCK( _textureMutex );
@@ -245,20 +238,21 @@ namespace sw::editor
         static void resizeWindowSwapChain( ImGuiViewport* pViewport, ImVec2 size );
     };
 
-    bool ImGuiRenderer::Impl::initialize( ImGuiRenderer& owner, IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff )
+    bool ImGuiRenderer::initialize( IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff )
     {
+        Impl& impl = *_impl;
         if ( pRHIDevice == nullptr )
             return false;
-        _pDevice      = pRHIDevice;
-        _pDrawHandoff = &drawHandoff;
-        if ( ensurePSO( *pRHIDevice ) == false )
+        impl._pDevice      = pRHIDevice;
+        impl._pDrawHandoff = &drawHandoff;
+        if ( impl.ensurePSO( *pRHIDevice ) == false )
         {
-            _pDevice = nullptr;
+            impl._pDevice = nullptr;
             return false;
         }
 
         ImGuiIO& io                = ImGui::GetIO();
-        io.BackendRendererUserData = &owner; // 감시 값은 공개 접근자로, 창 훅은 `findImpl` 로 읽는다
+        io.BackendRendererUserData = this; // 감시 값은 공개 접근자로, 창 훅은 `findImpl` 로 읽는다
         io.BackendRendererName     = "sw_rhi";
         io.BackendFlags |= ImGuiBackendFlags_RendererHasVtxOffset | ImGuiBackendFlags_RendererHasTextures | ImGuiBackendFlags_RendererHasViewports;
 
@@ -293,17 +287,18 @@ namespace sw::editor
         return true;
     }
 
-    void ImGuiRenderer::Impl::shutdown()
+    void ImGuiRenderer::shutdown()
     {
-        if ( _pDevice == nullptr )
+        Impl& impl = *_impl;
+        if ( impl._pDevice == nullptr )
             return;
         // 보조 창의 스왑체인을 먼저 부순다(창보다 표면이 먼저 사라져야 한다) — ImGui 가 창마다 Renderer_DestroyWindow 를 부른다.
         if ( ImGui::GetCurrentContext() != nullptr )
             ImGui::DestroyPlatformWindows();
 
         // 렌더 스레드 · GPU 를 기다려 디바이스로 넘긴 해제를 모두 실행하고, 넘기지 않은 해제도 지금 실행한다(콜백이 이 렌더러를 가리킨다).
-        _pDevice->waitIdle( RHIWaitIdleReason::Shutdown );
-        _drawReleaseQueue.flushAll();
+        impl._pDevice->waitIdle( RHIWaitIdleReason::Shutdown );
+        impl._drawReleaseQueue.flushAll();
 
         if ( ImGui::GetCurrentContext() != nullptr )
         {
@@ -318,24 +313,24 @@ namespace sw::editor
         }
         uint32 slotCount{ 0 };
         {
-            ScopedLock<mutex> lock{ _textureMutex };
-            _listTextureOp.clear(); // 적용하지 않은 연산 — 만들 칸은 아래에서 모두 비운다
-            slotCount = static_cast<uint32>( _listTextureSlot.size() );
+            ScopedLock<mutex> lock{ impl._textureMutex };
+            impl._listTextureOp.clear(); // 적용하지 않은 연산 — 만들 칸은 아래에서 모두 비운다
+            slotCount = static_cast<uint32>( impl._listTextureSlot.size() );
         }
-        _listApplyingOp.clear();
+        impl._listApplyingOp.clear();
         for ( uint32 slotIndex = 0; slotIndex < slotCount; ++slotIndex )
         {
-            releaseSlot( *_pDevice, slotIndex ); // GPU 가 비었다 — 바로 놓는다
+            impl.releaseSlot( *impl._pDevice, slotIndex ); // GPU 가 비었다 — 바로 놓는다
         }
         {
-            ScopedLock<mutex> lock{ _textureMutex };
-            _listTextureSlot.clear();
-            _freeSlot.clear();
+            ScopedLock<mutex> lock{ impl._textureMutex };
+            impl._listTextureSlot.clear();
+            impl._freeSlot.clear();
         }
-        _mapForeignSRV.clear();
-        _wordBuffer.release( _pDevice );
-        _pso.release( _pDevice );
-        _psoFormat = RHIFormat::Unknown;
+        impl._mapForeignSRV.clear();
+        impl._wordBuffer.release( impl._pDevice );
+        impl._pso.release( impl._pDevice );
+        impl._psoFormat = RHIFormat::Unknown;
 
         if ( ImGui::GetCurrentContext() != nullptr )
         {
@@ -348,59 +343,60 @@ namespace sw::editor
             platformIO.Renderer_DestroyWindow = nullptr;
             platformIO.Renderer_SetWindowSize = nullptr;
         }
-        _pDevice = nullptr;
+        impl._pDevice = nullptr;
     }
 
-    void ImGuiRenderer::Impl::prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData )
+    void ImGuiRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData )
     {
+        Impl& impl         = *_impl;
         using Internal     = ImGuiRendererInternal;
         IRHIDevice& device = phase.getDevice();
         // 0) PSO 를 지금 UI 대상 포맷에 맞춘다. 그리기(`render`)는 열린 패스 안이라 여기서 한다. 만들지 못하면 `render` 가 PSO 없이 건너뛴다.
-        (void)ensurePSO( device );
+        (void)impl.ensurePSO( device );
         // 1) UI 스레드가 낸 ImGui 동적 텍스처 연산(글꼴 아틀라스) — 낸 순서로, 그리기 전에 적용한다. 그 ID 를 그리는 스냅샷은 연산보다 늦게 나왔다.
         {
-            ScopedLock<mutex> lock{ _textureMutex };
-            _listApplyingOp.swap( _listTextureOp );
+            ScopedLock<mutex> lock{ impl._textureMutex };
+            impl._listApplyingOp.swap( impl._listTextureOp );
         }
-        for ( size_t index = 0; index < _listApplyingOp.size(); ++index )
+        for ( size_t index = 0; index < impl._listApplyingOp.size(); ++index )
         {
-            if ( applyTextureOp( device, _listApplyingOp[index] ) )
+            if ( impl.applyTextureOp( device, impl._listApplyingOp[index] ) )
                 continue;
             // 스테이징이 찼다 — 남은 연산은 낸 순서를 지켜 다음 프레임에 다시 낸다(같은 칸의 갱신 · 파괴가 앞지르지 않게). 그사이 UI 스레드가 낸 것은 그 뒤다.
-            ScopedLock<mutex> lock{ _textureMutex };
-            _listTextureOp.insert( _listTextureOp.begin(), std::make_move_iterator( _listApplyingOp.begin() + static_cast<ptrdiff_t>( index ) ),
-                                   std::make_move_iterator( _listApplyingOp.end() ) );
+            ScopedLock<mutex> lock{ impl._textureMutex };
+            impl._listTextureOp.insert( impl._listTextureOp.begin(), std::make_move_iterator( impl._listApplyingOp.begin() + static_cast<ptrdiff_t>( index ) ),
+                                        std::make_move_iterator( impl._listApplyingOp.end() ) );
             break;
         }
-        _listApplyingOp.clear();
+        impl._listApplyingOp.clear();
 
         // 2) 칸의 bindless 번호 — 패스 기록 밖(present 훅)이라 등록할 수 있다. 패널이 넘긴 텍스처는 내력을 모르므로 첫 업로드가 끝났는지 묻고, 끝나지 않았으면 이번 프레임은
         //    그 텍스처를 그리지 않고 다음 프레임에 다시 묻는다(뒤의 구간 갱신은 막지 않는다 — `RHITextureTransferSerials`). 이 렌더러가 만든 텍스처는 연산을 적용할 때 등록했다.
         {
             const ScopedDeferredLog deferredLog;
-            ScopedLock<mutex>       lock{ _textureMutex };
-            _listFrameTexture.resize( _listTextureSlot.size() );
-            for ( size_t slotIndex = 0; slotIndex < _listTextureSlot.size(); ++slotIndex )
+            ScopedLock<mutex>       lock{ impl._textureMutex };
+            impl._listFrameTexture.resize( impl._listTextureSlot.size() );
+            for ( size_t slotIndex = 0; slotIndex < impl._listTextureSlot.size(); ++slotIndex )
             {
-                TextureSlot& slot = _listTextureSlot[slotIndex];
+                Impl::TextureSlot& slot = impl._listTextureSlot[slotIndex];
                 // 패널 텍스처는 그 텍스처의 파괴가 번호를 놓는다 — 렌더 타깃을 다시 만들면(창 크기 변경) 칸이 놓인 번호를 들고 있다가 그 번호를 걸었다(GL "index N is not a registered
                 // texture"). 매 프레임 살아 있는지 묻고, 파괴됐으면 번호 · 캐시를 버리고 이번 프레임은 그리지 않는다(다음 UI 프레임이 새 텍스처로 칸을 받는다).
                 const bool bForeignGone = slot._bInUse && slot._bOwned == false && slot._srv != kInvalidDescriptorIndex && slot._texture != nullptr &&
                                           device.isTextureReadyToSample( slot._texture ) == false;
                 if ( bForeignGone )
                 {
-                    _mapForeignSRV.erase( slot._texture );
-                    _listFrameTexture[slotIndex] = FrameTexture{};
-                    slot._srv                    = kInvalidDescriptorIndex;
-                    slot._texture                = nullptr;
+                    impl._mapForeignSRV.erase( slot._texture );
+                    impl._listFrameTexture[slotIndex] = Impl::FrameTexture{};
+                    slot._srv                         = kInvalidDescriptorIndex;
+                    slot._texture                     = nullptr;
                     continue;
                 }
                 const bool bNeedsSRV = slot._bInUse && slot._srv == kInvalidDescriptorIndex;
                 if ( bNeedsSRV && slot._texture != nullptr )
                 {
                     // 패널 텍스처는 텍스처마다 한 번만 등록한다 — 번호는 텍스처의 파괴가 놓으므로, 다시 열 때마다 등록하면 텍스처가 사는 동안 번호가 쌓인다.
-                    const auto it = _mapForeignSRV.find( slot._texture );
-                    if ( it != _mapForeignSRV.end() )
+                    const auto it = impl._mapForeignSRV.find( slot._texture );
+                    if ( it != impl._mapForeignSRV.end() )
                     {
                         slot._srv = it->second;
                     }
@@ -408,62 +404,63 @@ namespace sw::editor
                     {
                         slot._srv = device.registerBindlessTexture( slot._texture );
                         if ( slot._srv != kInvalidDescriptorIndex )
-                            _mapForeignSRV[slot._texture] = slot._srv;
+                            impl._mapForeignSRV[slot._texture] = slot._srv;
                     }
                     RHITextureInfo info{};
                     slot._bLinearTexel = slot._srv != kInvalidDescriptorIndex && device.describeTexture( slot._texture, info ) &&
                                          Texture2D::isSampledLinear( info._format, slot._renderTargetSpace );
                 }
-                _listFrameTexture[slotIndex] = slot._bInUse ? FrameTexture{ slot._srv, slot._bLinearTexel } : FrameTexture{};
+                impl._listFrameTexture[slotIndex] = slot._bInUse ? Impl::FrameTexture{ slot._srv, slot._bLinearTexel } : Impl::FrameTexture{};
             }
         }
 
         // 3) 그리기 목록 — 정점(uint 다섯) 다음에 16비트 인덱스를 그대로(uint 하나에 둘, 홀수면 반 칸을 비운다) 목록마다 잇는다.
-        _listWord.clear();
-        _mapListBase.clear();
+        impl._listWord.clear();
+        impl._mapListBase.clear();
         for ( const ImDrawData* pDrawData : listDrawData )
         {
             if ( pDrawData == nullptr )
                 continue;
             for ( const ImDrawList* pList : pDrawData->CmdLists )
             {
-                ListBase base{};
-                base._vertexWord             = static_cast<uint32>( _listWord.size() );
+                Impl::ListBase base{};
+                base._vertexWord             = static_cast<uint32>( impl._listWord.size() );
                 const size_t vertexWordCount = static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords;
                 const size_t indexWordCount  = ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
-                base._indexHalf              = static_cast<uint32>( ( _listWord.size() + vertexWordCount ) * 2u );
-                _listWord.resize( _listWord.size() + vertexWordCount + indexWordCount );
-                Memory::copy( _listWord.data() + base._vertexWord, pList->VtxBuffer.Data, vertexWordCount * sizeof( uint32 ) );
-                Memory::copy( _listWord.data() + base._vertexWord + vertexWordCount, pList->IdxBuffer.Data, static_cast<size_t>( pList->IdxBuffer.Size ) * sizeof( ImDrawIdx ) );
-                _mapListBase[pList] = base;
+                base._indexHalf              = static_cast<uint32>( ( impl._listWord.size() + vertexWordCount ) * 2u );
+                impl._listWord.resize( impl._listWord.size() + vertexWordCount + indexWordCount );
+                Memory::copy( impl._listWord.data() + base._vertexWord, pList->VtxBuffer.Data, vertexWordCount * sizeof( uint32 ) );
+                Memory::copy( impl._listWord.data() + base._vertexWord + vertexWordCount, pList->IdxBuffer.Data, static_cast<size_t>( pList->IdxBuffer.Size ) * sizeof( ImDrawIdx ) );
+                impl._mapListBase[pList] = base;
             }
         }
-        if ( _listWord.empty() )
+        if ( impl._listWord.empty() )
             return;
-        const uint32 wordCount = static_cast<uint32>( _listWord.size() );
+        const uint32 wordCount = static_cast<uint32>( impl._listWord.size() );
         // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다).
-        if ( _wordBuffer.ensureCapacity( &device, sizeof( uint32 ), wordCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
+        if ( impl._wordBuffer.ensureCapacity( &device, sizeof( uint32 ), wordCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "ImGuiRenderer.BufferFailed", "Failed to create the editor UI buffer (%# words) - the editor UI is not drawn", wordCount );
-            _mapListBase.clear();
+            impl._mapListBase.clear();
             return;
         }
-        (void)_wordBuffer.upload( phase, _listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
+        (void)impl._wordBuffer.upload( phase, impl._listWord.data(), wordCount * static_cast<uint32>( sizeof( uint32 ) ) ); // 프레임마다 통째로 올린다
     }
 
-    void ImGuiRenderer::Impl::render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture )
+    void ImGuiRenderer::render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture )
     {
+        Impl& impl                               = *_impl;
         using Internal                           = ImGuiRendererInternal;
         IRHICommandContext* const pCmd           = device.getFrameStreamContext();
         const float32             framebufferW   = drawData.DisplaySize.x * drawData.FramebufferScale.x;
         const float32             framebufferH   = drawData.DisplaySize.y * drawData.FramebufferScale.y;
-        const bool                bNothingToDraw = pCmd == nullptr || _pso.isValid() == false || _wordBuffer.isValid() == false || framebufferW <= 0.0f || framebufferH <= 0.0f;
+        const bool                bNothingToDraw = pCmd == nullptr || impl._pso.isValid() == false || impl._wordBuffer.isValid() == false || framebufferW <= 0.0f || framebufferH <= 0.0f;
         if ( bNothingToDraw )
             return;
 
         // 정점은 셰이더가 구조 버퍼에서 꺼낸다 — 셰이더가 정점 입력을 받지 않아 PSO 의 입력 레이아웃이 비어 있다(정점 버퍼를 걸지 않는다).
-        pCmd->setPipelineState( _pso._handle );
-        pCmd->bindStructuredBuffer( _wordBuffer._srv, shaderslot::kPassBuffer ); // setPipelineState 가 슬롯 상태를 비운다 — PSO 뒤에 건다
+        pCmd->setPipelineState( impl._pso._handle );
+        pCmd->bindStructuredBuffer( impl._wordBuffer._srv, shaderslot::kPassBuffer ); // setPipelineState 가 슬롯 상태를 비운다 — PSO 뒤에 건다
 
         // 화면 좌표(DisplayPos 기준) → NDC. y 는 아래가 + 다(ImGui 와 RHI 의 화면 규약이 같다 — GL 은 클립 원점으로 맞춘다).
         Internal::RootConstants root{};
@@ -480,8 +477,8 @@ namespace sw::editor
         uint32             textureIndex{ constant::invalid_index::kUint32 }; // 건 텍스처의 셰이더 번호(`bindTextureParameter`)
         for ( const ImDrawList* pList : drawData.CmdLists )
         {
-            const auto it = _mapListBase.find( pList );
-            if ( it == _mapListBase.end() )
+            const auto it = impl._mapListBase.find( pList );
+            if ( it == impl._mapListBase.end() )
             {
                 SW_LOG_ERROR_ONCE_ID( "ImGuiRenderer.ListNotPrepared", "An editor UI draw list was not prepared this frame (prepareFrame) - it is not drawn" );
                 continue;
@@ -511,7 +508,7 @@ namespace sw::editor
                 }
                 if ( bExcluded )
                     continue; // 캡처에서 뺀 개발 겹치기 — 화면 그리기는 빈 목록을 넘겨 그대로 그린다
-                const FrameTexture       texture = resolveTexture( textureID );
+                const Impl::FrameTexture texture = impl.resolveTexture( textureID );
                 const RHITextureSRVIndex srv     = texture._srv;
                 if ( srv == kInvalidDescriptorIndex )
                     continue; // 아직 등록되지 않았거나(업로드 중) 해제한 텍스처 — 흰색으로 대신 그리지 않는다
@@ -536,8 +533,9 @@ namespace sw::editor
         pCmd->setScissorRect( RHIScissorRect{ 0, 0, physical._width, physical._height } );
     }
 
-    void ImGuiRenderer::Impl::renderPlatformWindows( IRHIDevice& device, EditorDrawDataSnapshot& snapshot )
+    void ImGuiRenderer::renderPlatformWindows( IRHIDevice& device, EditorDrawDataSnapshot& snapshot )
     {
+        Impl&                     impl = *_impl;
         IRHICommandContext* const pCmd = device.getFrameStreamContext();
         if ( pCmd == nullptr )
             return;
@@ -552,30 +550,32 @@ namespace sw::editor
             pCmd->beginRenderPass( RHIRenderPassBeginInfo::backBuffer( pSwapChain, RHIRenderPassLoadOp::Clear, float4{ 0.0f, 0.0f, 0.0f, 1.0f } ) ); // 이 창의 백버퍼
             render( device, *snapshot.getPlatformWindowDrawData( index ) );
             pCmd->endRenderPass();
-            _platformWindowFrames.fetch_add( 1, std::memory_order_relaxed );
+            impl._platformWindowFrames.fetch_add( 1, std::memory_order_relaxed );
         }
     }
 
-    void* ImGuiRenderer::Impl::registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace )
+    void* ImGuiRenderer::registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace )
     {
+        Impl& impl = *_impl;
         if ( texture == nullptr )
             return nullptr;
-        ScopedLock<mutex> lock{ _textureMutex };
-        const uint32      slotIndex                    = acquireSlot( texture, false );
-        _listTextureSlot[slotIndex]._renderTargetSpace = renderTargetSpace;
+        ScopedLock<mutex> lock{ impl._textureMutex };
+        const uint32      slotIndex                         = impl.acquireSlot( texture, false );
+        impl._listTextureSlot[slotIndex]._renderTargetSpace = renderTargetSpace;
         return reinterpret_cast<void*>( static_cast<uintptr_t>( ImGuiRendererInternal::makeTextureID( slotIndex ) ) );
     }
 
-    void ImGuiRenderer::Impl::unregisterTexture( void* pTextureID )
+    void ImGuiRenderer::unregisterTexture( void* pTextureID )
     {
+        Impl&  impl = *_impl;
         uint32 slotIndex{ 0 };
         if ( ImGuiRendererInternal::tryGetSlotIndex( static_cast<uint64>( reinterpret_cast<uintptr_t>( pTextureID ) ), slotIndex ) == false )
             return;
         // 칸은 이미 낸 스냅샷이 다 그려진 뒤에 비운다 — 렌더 스레드가 그 스냅샷을 이 UI 프레임과 겹쳐 그린다. 패널 텍스처의 칸이라 RHI 자원은 놓지 않는다.
-        _drawReleaseQueue.enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, slotIndex]()
+        impl._drawReleaseQueue.enqueue( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pImpl = &impl, slotIndex]()
         {
-            if ( _pDevice != nullptr )
-                releaseSlot( *_pDevice, slotIndex );
+            if ( pImpl->_pDevice != nullptr )
+                pImpl->releaseSlot( *pImpl->_pDevice, slotIndex );
         } ) );
     }
 
@@ -615,8 +615,9 @@ namespace sw::editor
         slot._ownedTexture.release( &device );
     }
 
-    void ImGuiRenderer::Impl::queueTextureUpdates()
+    void ImGuiRenderer::queueTextureUpdates()
     {
+        Impl& impl     = *_impl;
         using Internal = ImGuiRendererInternal;
         if ( ImGui::GetCurrentContext() == nullptr )
             return;
@@ -626,9 +627,9 @@ namespace sw::editor
                 continue;
             if ( pTexture->Status == ImTextureStatus_OK || pTexture->Status == ImTextureStatus_Destroyed )
                 continue;
-            ImTextureData& texture = *pTexture;
-            TextureOp      op{};
-            uint32         slotIndex{ 0 };
+            ImTextureData&  texture = *pTexture;
+            Impl::TextureOp op{};
+            uint32          slotIndex{ 0 };
             if ( texture.Status == ImTextureStatus_WantDestroy )
             {
                 // 그 텍스처를 그렸을 수 있는 스냅샷이 다 지나간 뒤에(ImGui 가 세는 미사용 프레임) 낸다.
@@ -636,10 +637,10 @@ namespace sw::editor
                     continue;
                 if ( Internal::tryGetSlotIndex( static_cast<uint64>( texture.TexID ), slotIndex ) )
                 {
-                    op._kind = TextureOp::Kind::Destroy;
+                    op._kind = Impl::TextureOp::Kind::Destroy;
                     op._slot = slotIndex;
-                    ScopedLock<mutex> lock{ _textureMutex };
-                    _listTextureOp.push_back( std::move( op ) );
+                    ScopedLock<mutex> lock{ impl._textureMutex };
+                    impl._listTextureOp.push_back( std::move( op ) );
                 }
                 texture.SetTexID( ImTextureID_Invalid );
                 texture.SetStatus( ImTextureStatus_Destroyed );
@@ -648,28 +649,28 @@ namespace sw::editor
             const bool bUpdateHasArea = texture.UpdateRect.w > 0 && texture.UpdateRect.h > 0;
             if ( texture.Status == ImTextureStatus_WantCreate )
             {
-                op._kind   = TextureOp::Kind::Create;
+                op._kind   = Impl::TextureOp::Kind::Create;
                 op._width  = static_cast<uint32>( texture.Width );
                 op._height = static_cast<uint32>( texture.Height );
                 Internal::copyRegion( texture, 0, 0, op._width, op._height, op._listByte );
-                ScopedLock<mutex> lock{ _textureMutex };
-                op._slot = acquireSlot( nullptr, true ); // 텍스처는 렌더 스레드가 만들어 칸에 넣는다 — 그때까지 이 ID 의 그리기는 건너뛴다
+                ScopedLock<mutex> lock{ impl._textureMutex };
+                op._slot = impl.acquireSlot( nullptr, true ); // 텍스처는 렌더 스레드가 만들어 칸에 넣는다 — 그때까지 이 ID 의 그리기는 건너뛴다
                 texture.SetTexID( Internal::makeTextureID( op._slot ) );
-                _listTextureOp.push_back( std::move( op ) );
+                impl._listTextureOp.push_back( std::move( op ) );
             }
             else if ( Internal::tryGetSlotIndex( static_cast<uint64>( texture.TexID ), slotIndex ) && bUpdateHasArea )
             {
                 // ImTextureStatus_WantUpdates — 바뀐 구간을 감싼 사각형(UpdateRect) 하나를 올린다. 구간마다 올리면 구간마다 GPU 를 기다린다(새 글리프가 한 프레임에 여럿 붙는다).
                 const ImTextureRect& rect = texture.UpdateRect;
-                op._kind                  = TextureOp::Kind::Update;
+                op._kind                  = Impl::TextureOp::Kind::Update;
                 op._slot                  = slotIndex;
                 op._x                     = rect.x;
                 op._y                     = rect.y;
                 op._width                 = rect.w;
                 op._height                = rect.h;
                 Internal::copyRegion( texture, op._x, op._y, op._width, op._height, op._listByte );
-                ScopedLock<mutex> lock{ _textureMutex };
-                _listTextureOp.push_back( std::move( op ) );
+                ScopedLock<mutex> lock{ impl._textureMutex };
+                impl._listTextureOp.push_back( std::move( op ) );
             }
             texture.SetStatus( ImTextureStatus_OK );
         }
@@ -810,41 +811,9 @@ namespace sw::editor
 
     ImGuiRenderer::~ImGuiRenderer() = default;
 
-    bool ImGuiRenderer::initialize( IRHIDevice* pRHIDevice, const DrawSnapshotHandoff& drawHandoff )
-    {
-        return _impl->initialize( *this, pRHIDevice, drawHandoff );
-    }
-    void ImGuiRenderer::shutdown()
-    {
-        _impl->shutdown();
-    }
-    void ImGuiRenderer::queueTextureUpdates()
-    {
-        _impl->queueTextureUpdates();
-    }
-    void ImGuiRenderer::prepareFrame( const RHIUploadPhase& phase, const vector<ImDrawData*>& listDrawData )
-    {
-        _impl->prepareFrame( phase, listDrawData );
-    }
-    void ImGuiRenderer::render( IRHIDevice& device, const ImDrawData& drawData, span<const uint64> listExcludedTexture )
-    {
-        _impl->render( device, drawData, listExcludedTexture );
-    }
-    void ImGuiRenderer::renderPlatformWindows( IRHIDevice& device, EditorDrawDataSnapshot& snapshot )
-    {
-        _impl->renderPlatformWindows( device, snapshot );
-    }
     uint32 ImGuiRenderer::getPlatformWindowFrames() const
     {
         return _impl->_platformWindowFrames.load( std::memory_order_relaxed );
-    }
-    void* ImGuiRenderer::registerTexture( RHITextureHandle texture, RenderTargetColorSpace renderTargetSpace )
-    {
-        return _impl->registerTexture( texture, renderTargetSpace );
-    }
-    void ImGuiRenderer::unregisterTexture( void* pTextureID )
-    {
-        _impl->unregisterTexture( pTextureID );
     }
     EditorDrawReleaseQueue& ImGuiRenderer::getDrawReleaseQueue()
     {

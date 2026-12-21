@@ -204,5 +204,5 @@ namespace sw::editor
         uint32                 _loopParam;
     };
 
-    SW_MESH_MODIFIER( PointCacheModifier, "pointcache", "Point Cache", "Data" );
+    SW_MESH_MODIFIER( PointCacheModifier, "pointcache", "Point Cache", "Data", SW_MODIFIER_POINTCACHE );
 } // namespace sw::editor

@@ -76,6 +76,7 @@ namespace sw
         optional<uint64>                 _historyRestartPresentedFrames;
         unique_ptr<IAutomationStepState> _pHeldStepState;       ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
         const AutomationStep*            _pHeldStateStep;       ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
+        unique_ptr<IAutomationStepState> _pRetiredStepState;    ///< 걷은 상태(`clearHeldStepState`)가 대기 함수가 돌아올 때까지 사는 칸. `AutomationRunner::onFrameEnd` 가 대기 함수 뒤에 비운다
         uint32                           _holdFrameCount;       ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
         MonotonicNanoseconds             _holdStart;            ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시각(`readNowWithoutCompile`, `<WaitUntil timeoutWall>` 의 시한 기준)
         AutomationWallStallClock         _wallStallClock;       ///< `<WaitUntil timeoutWall>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다)
@@ -99,10 +100,15 @@ namespace sw
         }
         /** @brief 스크린샷을 대기열에 더합니다(`<Screenshot>`). 렌더 패킷이 한 장씩 꺼내 간다. */
         void requestScreenshot( PacketScreenshotRequest request );
-        /** @brief 붙잡은 단계가 맡긴 상태를 지웁니다(그 단계가 놓였거나 실행이 끝났다). */
+        /**
+         * @brief 붙잡은 단계가 맡긴 상태를 걷습니다(그 단계가 놓였거나 포기했거나 실행이 끝났다).
+         * @details 상태는 바로 지우지 않고 `_pRetiredStepState` 로 옮겨 대기 함수가 돌아올 때(`AutomationRunner::onFrameEnd`)까지 둔다 — 대기 함수가 `holdUntilReady` · `giveUpWait`
+         *          뒤에도 `readHeldProperties` 가 돌려준 참조를 쓸 수 있다.
+         */
         void clearHeldStepState()
         {
-            _pHeldStepState.reset();
+            if ( _pHeldStepState != nullptr ) // 한 대기 함수 안에서 두 번 걷어도(놓기 뒤 포기) 먼저 걷은 상태를 지우지 않는다
+                _pRetiredStepState = std::move( _pHeldStepState );
             _pHeldStateStep = nullptr;
             _waitingFor.clear();
             _wallStallClock.reset();

@@ -36,6 +36,15 @@ namespace sw::editor
         string           _loadError{};  ///< 읽기 · 해석이 실패한 까닭. 성공이면 비어 있다
     };
 
+    /** @brief 표 한 줄에 그릴 값입니다. 카탈로그를 받을 때 한 번 만든다(켜짐 · 꺼진 까닭 · 버전 글을 프레임마다 선형 탐색 · 문자열 조립으로 다시 얻지 않는다). */
+    struct ModuleRow
+    {
+        const ModuleManifest* _pManifest{ nullptr }; ///< `_catalog` 의 매니페스트(다음 `applySnapshot` 까지 유효)
+        string                _version{};            ///< `ModuleVersion::toString`
+        string                _inactiveReason{};     ///< 켜져 있으면 비어 있다
+        bool                  _bActive{ false };
+    };
+
     /**
      * @class ModulesViewModel
      * @brief 모듈 창의 상태와 명령입니다. 파일 머리말 참고.
@@ -64,6 +73,8 @@ namespace sw::editor
         const ModuleResolution& getResolution() const { return _resolution; }
         /** @brief 해석에서 꺼진 까닭입니다. 켜져 있으면 비어 있습니다. */
         string findInactiveReason( const string& name ) const;
+        /** @brief 카탈로그의 모듈마다 한 줄입니다(매니페스트 순서). */
+        const vector<ModuleRow>& getRows() const { return _listRow; }
 
         // ------------------------------------------------------------------------------
         // 2) 필터 · 고름
@@ -76,7 +87,9 @@ namespace sw::editor
         /** @brief 종류 필터에 맞으면 true 입니다. */
         bool isKindVisible( ModuleKind kind ) const { return _kindFilter < 0 || static_cast<int32>( kind ) == _kindFilter; }
         /** @brief 켜짐 필터에 맞으면 true 입니다. */
-        bool isStateVisible( const string& name ) const;
+        bool isStateVisible( const string& name ) const { return matchesStateFilter( _resolution.isActive( name ) ); }
+        /** @brief 켜짐 필터에 맞으면 true 입니다(켜짐을 이미 아는 줄 — 이름 꼴과 겹쳐 `"이름"` 이 bool 로 읽히지 않게 이름을 달리한다). */
+        bool matchesStateFilter( bool bActive ) const;
 
         const string& getSelectedModule() const { return _selectedModule; }
         void          selectModule( const string& name ) { _selectedModule = name; }
@@ -117,6 +130,7 @@ namespace sw::editor
         EditorBackgroundJob<AbsolutePath, ModuleCatalogSnapshot> _loadJob;
         ModuleCatalog                                            _catalog;
         ModuleResolution                                         _resolution;
+        vector<ModuleRow>                                        _listRow; ///< `applySnapshot` 가 `_catalog` · `_resolution` 에서 만든다
         string                                                   _loadError;
         string                                                   _selectedModule; ///< 상세 영역에 보이는 모듈(비면 상세를 그리지 않는다)
         string                                                   _pendingModule;  ///< 미리보기 중인 모듈(비면 묻지 않는다)

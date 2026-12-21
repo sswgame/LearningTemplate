@@ -119,9 +119,9 @@ namespace sw
             _settingsSubscription = _pSettings->registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &UIBindingManager::onSettingEvent, this ) );
     }
 
-    void UIBindingManager::onSettingEvent( const UserSettingEvent& event )
+    void UIBindingManager::onSettingEvent( const UserSettingEvent& /*event*/ )
     {
-        (void)event; // 어느 설정이든 상관없이 처리한다. 사용 가능 여부(`enabledWhen`)는 다른 설정에 의존하므로 설정 바인딩을 모두 다시 읽는다
+        // 어느 설정이든 상관없이 처리한다. 사용 가능 여부(`enabledWhen`)는 다른 설정에 의존하므로 설정 바인딩을 모두 다시 읽는다
         _bSettingsChanged = SW_TRUE;
     }
 
@@ -215,11 +215,9 @@ namespace sw
             const expected<void> bound = bindOne( desc, context );
             if ( bound.has_value() )
                 continue;
-            const string&                            documentPath = _pScreen->getDocumentPath();
-            string                                   message      = documentPath.empty() ? string( "(code)" ) : documentPath;
-            StringBuilder<constant::buffer::kMax256> messagePart;
-            messagePart.appendFormat( ":%#: binding '%#' on %#: %#", desc._sourceLine, desc._expression, desc._propertyPath, bound.error() );
-            message += messagePart.c_str();
+            const string& documentPath = _pScreen->getDocumentPath();
+            string        message      = documentPath.empty() ? string( "(code)" ) : documentPath;
+            StringBuilder<>::appendFormatTo( message, ":%#: binding '%#' on %#: %#", desc._sourceLine, desc._expression, desc._propertyPath, bound.error() );
             SW_LOG_ERROR_ID( "UIBindingManager.BindingInvalid", "[UI] %#", message.c_str() );
             _listError.push_back( std::move( message ) );
         }

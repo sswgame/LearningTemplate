@@ -99,9 +99,8 @@ namespace sw
                 return true;
             }
 
-            void onTickBegin( NetSimWorld& world, float32 deltaTime ) override
+            void onTickBegin( NetSimWorld& world, float32 /*deltaTime*/ ) override
             {
-                (void)deltaTime;
                 // 서버 월드의 몸은 클라이언트 입력으로 움직인다. 클라이언트 월드는 입력 초점이 있는 하나만 입력(의도)을 읽는다.
                 if ( world.isServer() )
                     return;

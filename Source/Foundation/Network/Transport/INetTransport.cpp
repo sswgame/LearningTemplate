@@ -32,9 +32,9 @@ namespace sw
         Futex::wakeAll( _wakeWord );
     }
 
-    void INetTransport::update( MonotonicNanoseconds now )
+    void INetTransport::update( MonotonicNanoseconds /*now*/ )
     {
-        (void)now; // UDP 처럼 시간이 흘러도 할 일이 없는 전송의 기본
+        // UDP 처럼 시간이 흘러도 할 일이 없는 전송의 기본
     }
 
     int32 INetTransport::sendBatch( const NetDatagramView* pViews, int32 count )
@@ -213,9 +213,9 @@ namespace sw
         return true;
     }
 
-    void LoopbackTransport::update( MonotonicNanoseconds now )
+    void LoopbackTransport::update( MonotonicNanoseconds /*now*/ )
     {
-        (void)now; // 루프백은 시각을 쓰지 않는다 — 날아가는 것을 모두 배달한다
+        // 루프백은 시각을 쓰지 않는다 — 날아가는 것을 모두 배달한다
         _pNetwork->deliverInFlight();
     }
 

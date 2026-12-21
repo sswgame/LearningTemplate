@@ -167,15 +167,11 @@ namespace sw::editor
                 reply = makeStatsReply( *pSession, answeredCount, askedCount );
                 if ( bReached )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyPart2;
-                    replyPart2.appendFormat( " (resent reached %#)", wantedCount );
-                    reply += replyPart2.c_str();
+                    StringBuilder<>::appendFormatTo( reply, " (resent reached %#)", wantedCount );
                 }
                 else
                 {
-                    StringBuilder<constant::buffer::kMax256> replyPart;
-                    replyPart.appendFormat( " (resent stayed below %# for %# s)", wantedCount, seconds );
-                    reply += replyPart.c_str();
+                    StringBuilder<>::appendFormatTo( reply, " (resent stayed below %# for %# s)", wantedCount, seconds );
                     return DevCommandFailure::make( reply );
                 }
                 return DevCommandReply::ok( reply );

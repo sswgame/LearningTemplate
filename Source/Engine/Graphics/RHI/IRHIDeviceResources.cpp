@@ -166,11 +166,9 @@ namespace sw
         , _domain{}
         , _compute{}
         , _desc{}
+        , _numRenderTargets{ 1 }
         , _consumedAttributeMask{ 0 }
         , _vertexSlotMask{ 0 }
-        , _bHasVertexShader{ SW_FALSE }
-        , _bHasComputeShader{ SW_FALSE }
-        , _reserved{ 0 }
     {
     }
 
@@ -824,7 +822,7 @@ namespace sw
         BusyScope                    busy{ engine::getSubsystem<ShaderCacheSubsystem>().getCompileBusyTimeAccumulator() }; // 드라이버 링크 · 특수화도 컴파일 시간이다
         const RHIPipelineStateHandle pso = createPipelineStateNative( stages._desc, stages );
         RHIPipelineShaderInfo        info{};
-        if ( stages._bHasComputeShader != SW_FALSE )
+        if ( stages._compute.isPresent() )
             info._groupSize = stages._compute._groupSize;
         for ( const RHICompiledShaderStage* pStage : { &stages._vertex, &stages._pixel, &stages._geometry, &stages._hull, &stages._domain } )
         {

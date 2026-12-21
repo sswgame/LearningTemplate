@@ -53,10 +53,8 @@ namespace sw
         /** @brief xdg-shell 은 클라이언트가 창 자리를 정하지 못한다 — 컴포지터가 놓는다. */
         [[nodiscard]] bool canPlaceWindow() const override { return false; }
         /** @brief 자리를 정하지 못하니 늘 false 입니다(`canPlaceWindow`). */
-        [[nodiscard]] bool setFramePosition( int32 x, int32 y ) override
+        [[nodiscard]] bool setFramePosition( int32 /*x*/, int32 /*y*/ ) override
         {
-            (void)x;
-            (void)y;
             return false;
         }
         /**
@@ -73,15 +71,13 @@ namespace sw
         [[nodiscard]] bool requestInputFocus() override { return false; }
         /** @brief 못 한다 — 최소화 상태가 프로토콜에 오지 않아(xdg-shell 판 1) 되돌리기를 확인할 수 없다. */
         [[nodiscard]] bool canMinimize() const override { return false; }
-        bool               setMinimized( bool bMinimized ) override
+        bool               setMinimized( bool /*bMinimized*/ ) override
         {
-            (void)bMinimized;
             return false;
         }
         /** @brief 못 한다 — 클라이언트가 자기 키보드 enter · leave 를 보낼 길이 없다(컴포지터가 낸다). */
-        [[nodiscard]] bool sendFocusEvent( bool bFocused ) override
+        [[nodiscard]] bool sendFocusEvent( bool /*bFocused*/ ) override
         {
-            (void)bFocused;
             return false;
         }
         /** @brief 컴포지터가 `wp_fractional_scale_manager_v1` 을 내놓았으면 true 입니다(없으면 `getContentScale` 은 정수 배율이다). */

@@ -49,12 +49,8 @@ namespace sw
     {
         if ( _state != RagdollState::Animated || _flinchLayer.has_value() )
             return true;
-        for ( const float32 reactionTime : _listReactionTime )
-        {
-            if ( reactionTime > 0.0f )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listReactionTime, []( const float32 reactionTime )
+        { return reactionTime > 0.0f; } );
     }
 
     void RagdollComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )

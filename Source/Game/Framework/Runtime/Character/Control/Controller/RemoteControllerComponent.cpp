@@ -65,10 +65,8 @@ namespace sw
         _bHasLastIntent = false;
     }
 
-    void RemoteControllerComponent::produceIntent( const ControlFrameContext& context, const PawnComponent& pawn, ControlIntent& outIntent )
+    void RemoteControllerComponent::produceIntent( const ControlFrameContext& /*context*/, const PawnComponent& /*pawn*/, ControlIntent& outIntent )
     {
-        (void)context;
-        (void)pawn;
         if ( _received.hasNewest() && _received.getNewest() >= _nextInputTick )
         {
             const uint32 newestTick = _received.getNewest();

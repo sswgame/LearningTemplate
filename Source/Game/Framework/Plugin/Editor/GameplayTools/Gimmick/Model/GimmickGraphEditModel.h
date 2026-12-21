@@ -1,6 +1,6 @@
 /**
  * @file GimmickGraphEditModel.h
- * @brief 기믹를 노드 그래프로 편집하는 모델입니다 — 노드 · 배선 · 매개변수 · 대상 오브젝트와 검증 문제. ImGui 와 컴포넌트를 모릅니다.
+ * @brief 기믹을 노드 그래프로 편집하는 모델입니다 — 노드 · 배선 · 매개변수 · 대상 오브젝트와 검증 문제. ImGui 와 컴포넌트를 모릅니다.
  * @details 회로는 `GimmickComponent` 가 노드 목록(`GimmickNodeDesc`), 대상 목록(`GameObjectHandle`), 배선 목록(`GimmickWireDesc`)으로 저장한다. 배선은 "node.Port" 글이라
  *          노드 이름을 바꾸면 끊긴다 — 이 모델은 노드에 안정된 그래프 번호를 주고 배선이 그 번호를 가리키게 해 두었다가 내보낼 때 글로 되돌린다(노드 이름 바꾸기가 배선을 따라간다).
  *          불러올 때 가리키는 노드가 없는 배선은 지우지 않고 따로 보관해 그대로 내보내며 문제로 보인다(데이터를 조용히 잃지 않는다). 검증은 컴포넌트가 로드할 때 쓰는 것과 같은
@@ -151,6 +151,8 @@ namespace sw::editor
         void   exportDef( GimmickDef& outDef, ValidationContext& context ) const;
         string makeUniqueID( const hashed_string& kind ) const;
         string makePortReference( const GimmickGraphNode& node, string_view port ) const;
+        /** @brief 배선 @p wire 양 끝 노드의 목록 자리를 채웁니다. 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다. */
+        void findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
 
     private:
         const GimmickNodeRegistry* _pRegistry;

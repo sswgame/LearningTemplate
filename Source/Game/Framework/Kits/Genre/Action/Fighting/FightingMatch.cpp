@@ -44,6 +44,12 @@ namespace sw
                        timeline.restoreState( pMove->_frame, timeline.getFrame(), timeline.getHitstopRemaining(), timeline.hasContact(), timeline.wasBlocked() );
             }
 
+            /** @brief 콤보에 맞은 공중 타수(@p airHits)에 따른 피해 · 띄움 배율입니다. 타마다 줄고 바닥(`_juggleMinScale`)에서 멈춘다. */
+            static float32 computeJuggleScale( const FightingRules& settings, int32 airHits )
+            {
+                return MathUtil::max( settings._juggleMinScale, 1.0f - settings._juggleDecayPerHit * static_cast<float32>( airHits ) );
+            }
+
             /** @brief 격투의 라운드 규칙입니다. 라운드 승은 1위가 1점이고(순위 점수 목록은 없다), 둘이 함께 선승 조건에 닿으면 무승부입니다. 시간과 대기가 최소 1프레임인 것은 `FightingRules` 의 범위가 지킨다. */
             static RoundSeriesRules makeSeriesSettings( const FightingRules& settings )
             {
@@ -819,7 +825,7 @@ namespace sw
         const FighterInstance& defender = _arrFighter[1 - attacker];
         float32                scale    = 1.0f;
         if ( bComboScaled )
-            scale = MathUtil::max( _settings._juggleMinScale, 1.0f - _settings._juggleDecayPerHit * static_cast<float32>( defender._airHits ) );
+            scale = FightingMatchInternal::computeJuggleScale( _settings, defender._airHits );
         if ( fighter._bRage == SW_TRUE )
             scale *= _settings._rageDamageScale;
         if ( fighter._heatFrames > 0 )
@@ -990,10 +996,9 @@ namespace sw
         }
         else
         {
-            const float32 lift = MathUtil::max( _settings._juggleMinScale, 1.0f - _settings._juggleDecayPerHit * static_cast<float32>( other._airHits ) );
-            other._velocityY   = _settings._juggleHitVelocity * lift;
-            other._carryX      = fighter._dirX * _settings._juggleCarrySpeed;
-            other._carryZ      = fighter._dirZ * _settings._juggleCarrySpeed;
+            other._velocityY = _settings._juggleHitVelocity * FightingMatchInternal::computeJuggleScale( _settings, other._airHits );
+            other._carryX    = fighter._dirX * _settings._juggleCarrySpeed;
+            other._carryZ    = fighter._dirZ * _settings._juggleCarrySpeed;
         }
         ++other._airHits;
     }
@@ -1181,9 +1186,8 @@ namespace sw
     {
         for ( FighterInstance& fighter : _arrFighter )
         {
-            const bool bRelinked = FightingMatchInternal::relinkTimeline( fighter );
+            [[maybe_unused]] const bool bRelinked = FightingMatchInternal::relinkTimeline( fighter );
             SW_ASSERT( bRelinked ); // validateState 가 같은 함수로 미리 봤다
-            (void)bRelinked;
         }
         _eventBuffer.clear();
     }

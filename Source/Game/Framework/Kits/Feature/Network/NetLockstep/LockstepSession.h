@@ -66,9 +66,19 @@ namespace sw
      *     session.reportChecksum( tick, hashOfState );
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API LockstepSession : public NetTableHandler<LockstepSession, NetLockstepMessage::Table, NetLockstepMessage::Input, NetLockstepMessage::Checksum, NetLockstepMessage::Leave>
     {
     public:
+        REFLECT_DEV_BODY();
+
+        /** @brief 틱 하나에 받은 입력입니다. 플레이어 순서로 보관합니다(테스트가 `_listTickInput` 칸의 형식으로 쓴다). */
+        struct TickInput
+        {
+            vector<vector<uint8>> _listInput{};
+            vector<uint8>         _listHas{};
+        };
+
         static constexpr uint32 kNoLeaveTick   = constant::invalid_index::kUint32;
         static constexpr int32  kMaxInputDelay = 64;
         /** @brief 받는 입력 틱 창 [지금, 지금 + 창)의 크기입니다. */
@@ -118,26 +128,12 @@ namespace sw
         bool   isStarted() const { return _playerCount > 0; }
         uint32 getCurrentTick() const { return _currentTick; }
         uint32 getMatchID() const { return _matchID; }
-        /** @brief 입력을 기다리며 멈춘 틱 수입니다. 누가 느린지 알려 주므로 화면의 "기다리는 중" 표시에 씁니다. */
-        int32  getStallCount() const { return _stallCount; }
         bool   isDesynced() const { return _bDesynced != SW_FALSE; }
         uint32 getDesyncTick() const { return _desyncTick; }
-        int32  getLocalPlayer() const { return _localPlayer; }
         /** @brief @p player 가 빈 입력이 되는 틱입니다. 이탈하지 않았으면 `kNoLeaveTick` 입니다. */
         uint32 getLeaveTick( int32 player ) const;
-        /** @brief 받아 두고 아직 진행하지 않은 틱 수입니다. */
-        int32 getQueuedTickCount() const { return _listTickInput.getCount(); }
-        /** @brief 모두의 체크섬을 기다리는 틱 수입니다. */
-        int32 getPendingChecksumCount() const { return _listTickChecksum.getCount(); }
 
     private:
-        /** @brief 틱 하나에 받은 입력입니다. 플레이어 순서로 보관합니다. */
-        struct TickInput
-        {
-            vector<vector<uint8>> _listInput{};
-            vector<uint8>         _listHas{};
-        };
-
         [[nodiscard]] bool storeInput( int32 player, uint32 tick, const vector<uint8>& listInput );
         /** @brief 남의 입력을 하나도 받지 않았으면 true 입니다(처음 지연 틱의 빈 입력만 있다). */
         bool isWaitingForFirstInput() const;
@@ -151,21 +147,23 @@ namespace sw
         bool hasLeft( int32 player ) const { return _listLeaveTick[static_cast<size_t>( player )] != kNoLeaveTick; }
 
     private:
-        KeyedRingBuffer<TickInput>     _listTickInput;     ///< 받아 두고 아직 진행하지 않은 틱. 받는 창 [지금, 지금 + `kInputWindow`) 이 링 버퍼 한 바퀴이다
+        PROPERTY( Transient )
+        KeyedRingBuffer<TickInput> _listTickInput; ///< 받아 두고 아직 진행하지 않은 틱. 받는 창 [지금, 지금 + `kInputWindow`) 이 링 버퍼 한 바퀴이다
+        PROPERTY( Transient )
         KeyedRingBuffer<vector<int64>> _listTickChecksum;  ///< 틱별로 플레이어마다 체크섬을 보관한다(-1이면 아직 못 받음). 창 [지금 − `kChecksumWindow`, 지금 + `kChecksumWindow`) 이 링 버퍼 한 바퀴이다
         vector<uint32>                 _listNextInputTick; ///< 플레이어마다 다음에 올 입력 틱
         vector<uint32>                 _listLeaveTick;     ///< 플레이어마다 빈 입력이 되는 틱. `kNoLeaveTick` 이면 이탈하지 않았다
         INetPeers*                     _pHost;
         int32                          _playerCount;
-        int32                          _localPlayer;
-        int32                          _inputDelay;
-        uint32                         _matchID; ///< 이 판의 번호. 다른 번호의 메시지는 버린다
-        int32                          _stallCount;
-        uint32                         _currentTick;
-        uint32                         _desyncTick;
-        uint8                          _bDesynced          : 1;
-        uint8                          _bMatchFollowsWorld : 1; ///< 판 번호가 서버 월드의 세대다
-        [[maybe_unused]] uint8         _reserved           : 6;
-        NetMessageWriter               _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
+        PROPERTY( Transient )
+        int32                  _localPlayer;
+        int32                  _inputDelay;
+        uint32                 _matchID; ///< 이 판의 번호. 다른 번호의 메시지는 버린다
+        uint32                 _currentTick;
+        uint32                 _desyncTick;
+        uint8                  _bDesynced          : 1;
+        uint8                  _bMatchFollowsWorld : 1; ///< 판 번호가 서버 월드의 세대다
+        [[maybe_unused]] uint8 _reserved           : 6;
+        NetMessageWriter       _messageWriter; ///< 보낼 메시지. 버퍼를 재사용한다
     };
 } // namespace sw

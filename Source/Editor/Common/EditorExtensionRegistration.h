@@ -31,9 +31,9 @@ namespace sw::editor
         /** @brief 모듈을 내릴 때 떼는 차례(`ModuleObjectRegistrar::getDetachPass`)입니다. 다른 등록의 인스턴스가 쓰는 종류만 키운다. */
         static constexpr uint32 kDetachPass = 0;
         /** @brief 떼기 직전에 불립니다(`EditorExtensionRegistrar::detach`). 기본은 할 일이 없다 — 종류가 같은 이름으로 가린다(환경설정은 저장한다). */
-        static void onDetaching( const EditorExtensionRegistration& registration ) { (void)registration; }
+        static void onDetaching( const EditorExtensionRegistration& /*registration*/ ) {}
         /** @brief 목록에 붙은 직후(`attach`) 부릅니다. 종류가 같은 이름의 정적 함수로 덮는다(붙는 순간 할 일 — 예: 결속기는 이미 있는 UI 컨텍스트를 건다). */
-        static void onAttached( const EditorExtensionRegistration& registration ) { (void)registration; }
+        static void onAttached( const EditorExtensionRegistration& /*registration*/ ) {}
 
         const utf8* _pID;   ///< 종류 안에서 유일한 id. 같은 id 의 두 번째 등록은 거절된다
         int32       _order; ///< 표시 순서. 작을수록 앞이고, 같으면 id 사전순이다

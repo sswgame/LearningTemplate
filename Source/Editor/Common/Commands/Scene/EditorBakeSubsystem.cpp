@@ -166,18 +166,18 @@ namespace sw::editor
             reportFailure( "the scene has never been saved - save it before baking" );
             return {};
         }
-        const string                             assetPath = pOwner != nullptr ? makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
-        StringBuilder<constant::buffer::kMax512> failureBuilder;
+        const string assetPath = pOwner != nullptr ? makeSceneBakeAssetPath( sceneAssetID, pOwner->getName().view(), extension ) : string{};
+        string       failure; // 갈래마다 한 번만 쓰고 바로 돌아온다
         if ( assetPath.empty() )
         {
-            failureBuilder.appendFormat( "no bake output for scene '%#' - it must be a .scene.xml resource and the target needs a named owner", sceneAssetID );
-            reportFailure( failureBuilder.toString() );
+            StringBuilder<>::appendFormatTo( failure, "no bake output for scene '%#' - it must be a .scene.xml resource and the target needs a named owner", sceneAssetID );
+            reportFailure( failure );
             return {};
         }
         if ( editor::getSubsystem<AssetPaths>().toDiskPath( assetPath ).has_value() == false )
         {
-            failureBuilder.appendFormat( "could not write %#", assetPath );
-            reportFailure( failureBuilder.toString() ); // 쓸 자리가 없으면 굽지 않는다
+            StringBuilder<>::appendFormatTo( failure, "could not write %#", assetPath );
+            reportFailure( failure ); // 쓸 자리가 없으면 굽지 않는다
             return {};
         }
         return assetPath;
@@ -191,12 +191,12 @@ namespace sw::editor
         const AssetWriteResult   written = diskPath.has_value() ? writer.saveAsset( *diskPath, data ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Written )
             return true;
-        StringBuilder<constant::buffer::kMax512> failureBuilder;
-        failureBuilder.appendFormat( "could not write %#", assetPath );
+        string failure;
+        StringBuilder<>::appendFormatTo( failure, "could not write %#", assetPath );
         if ( written == AssetWriteResult::Refused )
-            _lastError = failureBuilder.toString(); // 문이 이미 경고로 알렸다 — 끝 알림에만 싣는다
+            _lastError = std::move( failure ); // 문이 이미 경고로 알렸다 — 끝 알림에만 싣는다
         else
-            reportFailure( failureBuilder.toString() );
+            reportFailure( failure );
         return false;
     }
 

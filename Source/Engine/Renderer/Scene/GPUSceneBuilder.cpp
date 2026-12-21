@@ -180,21 +180,12 @@ namespace sw
              */
             static void copyPayload( const GPUInstance& raw, GPUInstance& outInstance )
             {
-                outInstance._world        = raw._world;
-                outInstance._boundsCenter = raw._boundsCenter;
-                outInstance._boundsRadius = raw._boundsRadius;
-                outInstance._cameraFade   = raw._cameraFade;
-                outInstance._spinSeed     = raw._spinSeed;
-                outInstance._sprite       = raw._sprite;
-                outInstance._customData0  = raw._customData0;
-                outInstance._customData1  = raw._customData1;
-                outInstance._highlight    = raw._highlight;
-                outInstance._skinSlot     = raw._skinSlot;
-                outInstance.setMotionKey( raw.getMotionKey() );
-                outInstance._vertexAnimationPhase = raw._vertexAnimationPhase;
-                outInstance._appearance           = raw._appearance;
-                outInstance._slotSerial           = raw._slotSerial;
-                outInstance._instanceFlags        = raw._instanceFlags;
+                // 칸 목록을 따로 적지 않는다(셰이더 구조체 `InstanceData` 에 칸이 늘면 같이 옮겨진다). 배치가 정하는 두 칸만 되돌린다.
+                const uint32 meshBatchIndex = outInstance._meshBatchIndex;
+                const uint32 materialIndex  = outInstance._materialIndex;
+                outInstance                 = raw;
+                outInstance._meshBatchIndex = meshBatchIndex;
+                outInstance._materialIndex  = materialIndex;
             }
 
             /**

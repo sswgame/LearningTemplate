@@ -381,6 +381,7 @@ namespace sw
         {
             static ServiceStoreRead<vector<SocialLink>> readLinks( IServiceStoreConnection& connection, AccountID accountID )
             {
+                static_assert( SocialLimit::kMaxLinkPage <= OnlineLimit::kMaxListPage, "all social links of an account are read as one store page" );
                 ServiceStoreRead<vector<SocialLink>> read;
                 vector<ServiceRecord>                listRecord;
                 const string                         prefix = SocialLinkKey::makePrefix( accountID );

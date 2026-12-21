@@ -48,7 +48,14 @@ namespace sw::editor
             /** @brief 스플랫 원본 옆의 레이어 4..7 파일 경로(`x_splat.png` → `x_splat1.png`)입니다. */
             static AbsolutePath makeHighSplatPath( const AbsolutePath& sourcePath )
             {
-                return sourcePath.removeExtension().appendSuffix( "1.png" );
+                return sourcePath.getParent().join( getSplatBaseName( sourcePath ) ).appendSuffix( kSplatHighSuffix ).appendSuffix( HeightfieldImporter::kImageSourceExtension );
+            }
+
+            /** @brief 스플랫 원본 `x_splat.png` 의 이름 `x` 입니다(`isSourceLayerWeights` 인 경로만 받는다). 결과 `x.layerweights` 와 곁 파일 `x_splat1.png` 가 이 이름을 쓴다. */
+            static string_view getSplatBaseName( const AbsolutePath& splatSource )
+            {
+                const string_view stem = PathText::removeExtension( PathText::getFileNamePart( splatSource.str() ) );
+                return stem.substr( 0, stem.size() - kSplatSuffix.size() );
             }
 
             [[nodiscard]] static bool readRaw16( const vector<uint8>& bytes, string_view sourcePath, HeightfieldAsset& outData )
@@ -169,14 +176,12 @@ namespace sw::editor
                     return HeightfieldImporter::makeImportedLayerWeightsPath( contentRoot, sourcePath );
                 return HeightfieldImporter::makeImportedHeightfieldPath( contentRoot, sourcePath );
             }
-            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
+            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
             {
-                (void)assetPath;
                 return HeightfieldImporter::computeSourceHash( sourcePath, outInput._listFile );
             }
-            [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
+            [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view /*assetPath*/ ) const override
             {
-                (void)assetPath;
                 if ( HeightfieldImporter::isSourceLayerWeights( sourcePath.str() ) )
                 {
                     LayerWeightsAsset data;
@@ -214,10 +219,8 @@ namespace sw::editor
         if ( isSourceLayerWeights( rawPath.str() ) == false )
             return {};
         // `x_splat.png` 의 결과는 높이장과 같은 이름 `x.layerweights` 다. 접미사를 제거하고 같은 경로로 바꾼다.
-        const string                             stem{ PathText::removeExtension( PathText::getFileNamePart( rawPath.str() ) ) };
-        StringBuilder<constant::buffer::kMax256> nameBuilder;
-        nameBuilder.appendFormat( "%#.png", string_view( stem ).substr( 0, stem.size() - Internal::kSplatSuffix.size() ) );
-        return AssetImportDigestUtil::makeImportedPath( contentRoot, rawPath.getParent().join( nameBuilder.view() ), kImportFolder, LayerWeightsAsset::kExtension );
+        return AssetImportDigestUtil::makeImportedPath( contentRoot, rawPath.getParent().join( Internal::getSplatBaseName( rawPath ) ).appendSuffix( kImageSourceExtension ), kImportFolder,
+                                                        LayerWeightsAsset::kExtension );
     }
 
     bool HeightfieldImporter::readLayerWeights( const AbsolutePath& sourcePath, LayerWeightsAsset& outData )

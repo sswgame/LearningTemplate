@@ -48,29 +48,12 @@ namespace sw
              */
             static constexpr ReadLimits kDocumentLimits{ 16384, uint64{ 4 } << 20, Widget::kTreeLimits._maxDepth };
 
+            static constexpr const utf8* kLogID = "UIDocument.Invalid";
+
             /** @brief 파싱 한 번의 컨텍스트입니다. 원문(줄 번호)과 경로, 결과를 가집니다. */
-            struct ParseContext
+            struct ParseContext : XMLSourceReporter
             {
-                static constexpr const utf8* kLogID = "UIDocument.Invalid";
-
-                XMLSourceText    _source; ///< 조건 · 층을 펼친 글을 읽었으면 원문이 비어 줄 번호를 적지 않는다
                 UIDocumentAsset* _pAsset;
-
-                uint32 findLine( const XMLNode& node ) const { return _source.findLine( node ); }
-
-                /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 `parse` 끝에서 한 번 돌려준다. */
-                bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
-                {
-                    _source.addError( context, kLogID, node, message );
-                    return false;
-                }
-
-                /** @brief `fail` 의 형식 판입니다. 까닭을 @p format(`%#` 자리)과 @p args 로 만든다(`XMLSourceText::addErrorFormat`, 256 바이트에서 자른다). */
-                template <typename... Args>
-                bool failFormat( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
-                {
-                    return _source.addErrorFormat( context, kLogID, node, format, std::forward<Args>( args )... );
-                }
 
                 /** @brief 요소 @p element 가 깊이 @p depth 로 상한을 넘으면 오류를 적고 true 입니다. */
                 bool failIfTooDeep( const XMLNode& element, const uint32 depth, ValidationContext& context ) const
@@ -302,9 +285,8 @@ namespace sw
                         widget = failInstantiateFormat( document, node, "widgets nest deeper than %# levels (fragments and the panel it goes under included)", Widget::kTreeLimits._maxDepth );
                         return widget;
                     }
-                    const TypeInfo* pType              = engine::getSubsystem<TypeRegistry>().findType( node._typeName );
-                    const bool      bNotWidgetTypeName = pType == nullptr || pType->isAlive() == false || pType->isDerivedFrom( Widget::StaticType() ) == false;
-                    if ( bNotWidgetTypeName )
+                    const TypeInfo* pType = findRegisteredWidgetType( node._typeName );
+                    if ( pType == nullptr )
                     {
                         widget = failInstantiateFormat( document, node, "'%#' is not a widget type", node._typeName.c_str() );
                         return widget;
@@ -337,11 +319,7 @@ namespace sw
                     widget->synchronizeProperties(); // 세터를 거치지 않았다 — 값의 제한과 보이는 글을 여기서 맞춘다
 
                     if ( namePrefix.empty() == false && widget->getName().empty() == false )
-                    {
-                        StringBuilder<constant::buffer::kMax256> name;
-                        name.appendFormat( "%#.%#", namePrefix, widget->getName().c_str() );
-                        widget->setName( hashed_string( name.c_str() ) );
-                    }
+                        widget->setName( hashed_string( UIDocumentCacheSubsystem::makePrefixedName( namePrefix, widget->getName().c_str() ) ) );
                     for ( const UIBindingDef& binding : node._listBinding )
                     {
                         UIBindingDef instanceBinding = binding;
@@ -412,6 +390,14 @@ namespace sw
             /** @brief 속성 값이 바인딩 식(`{` 로 시작)인지 판정합니다. 식은 값으로 읽지 않고 분리합니다. */
             static bool isBindingValue( const utf8* pValue ) { return pValue != nullptr && pValue[0] == '{'; }
 
+            /** @brief 이름 @p name 의 살아 있는 위젯 타입을 반환합니다. 없거나 `Widget` 의 파생이 아니면 nullptr 입니다. */
+            static const TypeInfo* findRegisteredWidgetType( const hashed_string& name )
+            {
+                const TypeInfo* pType          = engine::getSubsystem<TypeRegistry>().findType( name );
+                const bool      bNotWidgetType = pType == nullptr || pType->isAlive() == false || pType->isDerivedFrom( Widget::StaticType() ) == false;
+                return bNotWidgetType ? nullptr : pType;
+            }
+
             /** @brief 요소 이름 @p pName 으로 만들 수 있는 위젯 타입이면 그 타입을 반환합니다. 파일의 이름을 전역 이름 테이블에 넣지 않고 찾기만 합니다. */
             static const TypeInfo* findWidgetType( const utf8* pName )
             {
@@ -420,11 +406,7 @@ namespace sw
                 const hashed_string name = hashed_string::findInterned( string_view( pName ) );
                 if ( name.empty() )
                     return nullptr;
-                const TypeInfo* pType          = engine::getSubsystem<TypeRegistry>().findType( name );
-                const bool      bNotWidgetType = pType == nullptr || pType->isAlive() == false || pType->isDerivedFrom( Widget::StaticType() ) == false;
-                if ( bNotWidgetType )
-                    return nullptr;
-                return pType;
+                return findRegisteredWidgetType( name );
             }
             /** @brief 원소 이름 @p pName 이 위젯 형식이면 true 입니다(루트 표의 받는 함수 줄). */
             static bool isWidgetName( const utf8* pName ) { return findWidgetType( pName ) != nullptr; }
@@ -506,7 +488,7 @@ namespace sw
         if ( document.parse( text, path ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the UI document is not well-formed XML", document.getLastError() } );
         Internal::ParseContext context{
-            XMLSourceText{ path, bComposed ? string_view{} : sourceText },
+            { XMLSourceText{ path, bComposed ? string_view{} : sourceText }, Internal::kLogID },
             &asset
         };
         const XMLNode root = document.getRoot();

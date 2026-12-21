@@ -26,7 +26,6 @@ namespace sw
         /** @brief 경과 시간을 갱신하고 밀리초 단위로 Info 로그를 남깁니다. */
         ~ScopedTimer() noexcept
         {
-            (void)_pTag;
             SW_LOG_INFO_ID( "ScopedTimer.Ms", "'%#': %# ms", _pTag, getElapsed().toSeconds() * constant::time::kMillisecondsPerSecond );
         }
 

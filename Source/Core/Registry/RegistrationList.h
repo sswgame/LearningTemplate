@@ -394,17 +394,13 @@ namespace sw
         }
 
         /** @brief 목록이 소유한 항목이면 지웁니다. 목록에서 뺀 뒤에 부른다. 객체가 아닌 항목(함수 형식)은 소유할 수 없어 볼 것이 없다. */
-        void destroyOwned( const T* pItem )
+        void destroyOwned( [[maybe_unused]] const T* pItem )
         {
             if constexpr ( std::is_object_v<T> )
             {
                 const bool bRemoved = VectorUtil::removeSingleBy<&internal::RegistrationOwnedItem::get>( _listOwned, static_cast<const void*>( pItem ) ) != 0;
                 if ( bRemoved && _listOwned.empty() )
                     _listOwned.shrink_to_fit();
-            }
-            else
-            {
-                (void)pItem;
             }
         }
 

@@ -141,9 +141,7 @@ namespace sw
 
     WesternDeedComponent* WesternDeedComponent::findNearest( GameObjectManager& manager, const float3& position, bool bHuntOnly, const vector<uint64>& listSkipID )
     {
-        // 같은 거리의 자리는 `selectBest` 가 오브젝트 id 로 가르므로 모으는 순서를 따로 정하지 않는다.
-        vector<WesternDeedComponent*> listDeed;
-        vector<InteractionCandidate>  listCandidate;
+        NearestReachPicker<WesternDeedComponent> picker;
         for ( WesternDeedComponent* pDeed : manager.getComponentRegistry().getAll<WesternDeedComponent>() )
         {
             const GameObject*     pOwner = pDeed->getOwner();
@@ -153,17 +151,8 @@ namespace sw
             const bool bSkipped = bHuntOnly && ( pDeed->_kind != WesternDeedKind::Hunt || VectorUtil::contains( listSkipID, pOwner->getObjectID() ) );
             if ( bSkipped )
                 continue;
-            InteractionCandidate candidate;
-            candidate._position             = pScene->getWorldPosition();
-            candidate._objectID             = pOwner->getObjectID();
-            candidate._maxDistance          = pDeed->_reach;
-            candidate._bRequiresLineOfSight = SW_FALSE;
-            listDeed.push_back( pDeed );
-            listCandidate.push_back( candidate );
+            picker.add( *pDeed, pScene->getWorldPosition(), pOwner->getObjectID(), pDeed->_reach );
         }
-        InteractionView viewer;
-        viewer._position           = position;
-        const optional<int32> pick = InteractionView::selectBest( viewer, listCandidate, nullptr );
-        return pick.has_value() ? listDeed[static_cast<size_t>( *pick )] : nullptr;
+        return picker.pick( position );
     }
 } // namespace sw

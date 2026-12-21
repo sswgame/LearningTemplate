@@ -1,6 +1,8 @@
 // LoadBotMetricsTest — 부하 봇 지표의 조회: 동작마다의 오류 수, 종류마다의 푸시 수, 연결 열림 · 실패 · 끊김 수가 기록한 대로 나온다(nogpu).
 #include "pch.h"
 
+#include "Core/String/StringUtil.h"
+
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
@@ -21,11 +23,15 @@ SW_TEST_CASE( LoadBotMetricsTest, ErrorsAreCountedPerAction )
     metrics.recordLatency( LoadBotAction::ChatSend, Duration::fromMicroseconds( 300 ), "timeout" );
     metrics.recordLatency( LoadBotAction::ChatSend, Duration::fromMicroseconds( 400 ), "refused" );
 
-    SW_EXPECT_EQUAL( int64( 1 ), metrics.getErrorCount( LoadBotAction::Login ) );
-    SW_EXPECT_EQUAL( int64( 2 ), metrics.getErrorCount( LoadBotAction::ChatSend ) );
-    SW_EXPECT_EQUAL( int64( 0 ), metrics.getErrorCount( LoadBotAction::Logout ) );
+    vector<LoadBotActionSummary> listSummary;
+    metrics.summarize( listSummary );
+    SW_REQUIRE_EQUAL( size_t( 2 ), listSummary.size() ); // 끝난 동작이 없는 Logout 은 요약에 없다
+    SW_EXPECT_EQUAL( string( "login" ), listSummary[0]._actionName );
+    SW_EXPECT_EQUAL( int64( 1 ), listSummary[0]._errorCount );
+    SW_EXPECT_EQUAL( int64( 2 ), listSummary[0]._count ); // 오류로 끝난 동작도 끝난 동작이다
+    SW_EXPECT_EQUAL( string( "chat_send" ), listSummary[1]._actionName );
+    SW_EXPECT_EQUAL( int64( 2 ), listSummary[1]._errorCount );
     SW_EXPECT_EQUAL( int64( 3 ), metrics.getTotalErrorCount() );
-    SW_EXPECT_EQUAL( int64( 2 ), metrics.getCompletedCount( LoadBotAction::Login ) ); // 오류로 끝난 동작도 끝난 동작이다
 }
 
 /**
@@ -34,21 +40,18 @@ SW_TEST_CASE( LoadBotMetricsTest, ErrorsAreCountedPerAction )
 SW_TEST_CASE( LoadBotMetricsTest, PushesAndConnectionsAreCountedSeparately )
 {
     LoadBotMetrics metrics;
-    SW_EXPECT_EQUAL( int64( 0 ), metrics.getPushCount( 7 ) );
     metrics.recordPush( 7 );
     metrics.recordPush( 7 );
     metrics.recordPush( 9 );
-    SW_EXPECT_EQUAL( int64( 2 ), metrics.getPushCount( 7 ) );
-    SW_EXPECT_EQUAL( int64( 1 ), metrics.getPushCount( 9 ) );
-    SW_EXPECT_EQUAL( int64( 0 ), metrics.getPushCount( 8 ) );
-
     metrics.recordConnection( true );
     metrics.recordConnection( true );
     metrics.recordConnection( false );
     metrics.recordDisconnect();
-    SW_EXPECT_EQUAL( int64( 2 ), metrics.getOpenedConnectionCount() );
-    SW_EXPECT_EQUAL( int64( 1 ), metrics.getFailedConnectionCount() );
-    SW_EXPECT_EQUAL( int64( 1 ), metrics.getDisconnectCount() );
+    const string table = metrics.formatTable( Duration::zero() ); // 값은 보고서 표로만 읽는다(운영 코드가 부르는 길)
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( table, "push 7 x2\n" ), table );
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( table, "push 9 x1\n" ), table );
+    SW_EXPECT_FALSE_MSG( StringUtil::contains( table, "push 8 " ), table ); // 받은 적 없는 푸시 종류는 줄이 없다
+    SW_EXPECT_TRUE_MSG( StringUtil::contains( table, "connections opened 2 failed 1 closed 1" ), table );
 }
 
 SW_TEST_FILE_END()

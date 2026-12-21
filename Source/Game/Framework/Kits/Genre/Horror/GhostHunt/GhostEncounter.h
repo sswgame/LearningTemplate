@@ -151,9 +151,7 @@ namespace sw
         const vector<GhostInstance>& getGhosts() const { return _listGhost; }
         int32                        countRemaining() const;
         uint32                       getSuctionTarget() const { return _suctionTarget; }
-        float32                      getStrobeCharge() const { return _strobeCharge; }
         float32                      getSurgeGauge() const { return _surgeGauge; }
-        int32                        getVacuumStage() const { return _vacuumStage; }
         float32                      computeVacuumPower() const;
 
     private:

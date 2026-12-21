@@ -51,11 +51,6 @@ namespace sw
         invalidate( WidgetDirty::kLayout );
     }
 
-    float32 ListViewWidget::getMaxScrollOffset() const
-    {
-        return getScrollRange().getMaxOffset();
-    }
-
     UIScrollRange ListViewWidget::getScrollRange() const
     {
         return UIScrollRange{ static_cast<float32>( _itemCount ) * _rowHeight, _viewportHeight };
@@ -114,10 +109,8 @@ namespace sw
         return before != _scrollOffset ? UIReply::makeHandled() : UIReply::makeUnhandled();
     }
 
-    float2 ListViewWidget::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
+    float2 ListViewWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        (void)context;
-        (void)availableSize;
         return float2{ 0.0f, static_cast<float32>( _itemCount ) * _rowHeight };
     }
 

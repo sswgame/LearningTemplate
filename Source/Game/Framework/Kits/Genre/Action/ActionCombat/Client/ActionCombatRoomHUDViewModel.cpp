@@ -6,16 +6,16 @@ namespace sw
 {
     void ActionCombatRoomHUDViewModel::setGateLockedShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _gateLockedVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _gateLockedVisibility, bShown );
     }
 
     void ActionCombatRoomHUDViewModel::setClearedShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _clearedVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _clearedVisibility, bShown );
     }
 
     void ActionCombatRoomHUDViewModel::setDefeatedShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _defeatedVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _defeatedVisibility, bShown );
     }
 } // namespace sw

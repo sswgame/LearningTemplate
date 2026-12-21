@@ -740,10 +740,10 @@ SW_TEST_CASE( BlackboardTest, KeysAndTextForTheDebugger )
     SW_REQUIRE_EQUAL( size_t( 3 ), listKey.size() );
     SW_EXPECT_TRUE( listKey[0] == hashed_string( "alpha" ) );
     SW_EXPECT_TRUE( listKey[2] == hashed_string( "zone" ) );
-    SW_EXPECT_EQUAL( string( "true" ), blackboard.findValue( "alpha" )->formatText() );
-    SW_EXPECT_EQUAL( string( "3" ), blackboard.findValue( "zone" )->formatText() );
-    SW_EXPECT_EQUAL( string( "#42" ), blackboard.findValue( "mid" )->formatText() );
-    SW_EXPECT_EQUAL( string( "-" ), blackboard.findValue( "unset" )->formatText() ); // 선언했지만 두지 않은 값
+    SW_EXPECT_TRUE( blackboard.findValue( "alpha" )->formatText().view() == "true" );
+    SW_EXPECT_TRUE( blackboard.findValue( "zone" )->formatText().view() == "3" );
+    SW_EXPECT_TRUE( blackboard.findValue( "mid" )->formatText().view() == "#42" );
+    SW_EXPECT_TRUE( blackboard.findValue( "unset" )->formatText().view() == "-" ); // 선언했지만 두지 않은 값
     SW_EXPECT_TRUE( blackboard.findValue( "undeclared" ) == nullptr );
 }
 

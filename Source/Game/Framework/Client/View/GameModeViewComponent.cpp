@@ -140,6 +140,16 @@ namespace sw
         return pMesh;
     }
 
+    void GameModeViewComponent::placeRoot( GameObjectManager& manager, const GameObjectHandle& object, const AbsolutePosition& center, const float3& scale )
+    {
+        GameObject* const     pObject = object.isValid() ? manager.resolveGameObject( object ) : nullptr;
+        SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
+        if ( pRoot == nullptr )
+            return;
+        pRoot->setLocalScale( scale );
+        pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( center ) );
+    }
+
     void GameModeViewComponent::hideBody( GameObjectManager& manager, const GameObjectHandle& body )
     {
         MeshComponent* const pMesh = findBodyMesh( manager, body );

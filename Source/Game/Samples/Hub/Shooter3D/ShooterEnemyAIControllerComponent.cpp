@@ -56,9 +56,8 @@ namespace sw
                                  kChasingKey, kAttackingKey, kStaggeredKey, kDyingKey );
     }
 
-    void ShooterEnemyAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
+    void ShooterEnemyAIControllerComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
-        (void)context;
         Blackboard&                     blackboard = getBlackboard();
         const GameObjectManager*        pManager   = pawn.findManager();
         const ShooterEnemyComponent*    pEnemy     = pawn.findSiblingComponent<ShooterEnemyComponent>();

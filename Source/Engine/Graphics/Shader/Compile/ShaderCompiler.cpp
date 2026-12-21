@@ -372,9 +372,7 @@ namespace sw
             /** @brief 오류 글로 실패 결과를 채웁니다. */
             static void setError( const Error& error, ShaderCompileResult& outResult )
             {
-                StringBuilder<constant::buffer::kMax256> errorBuilder;
-                errorBuilder.appendFormat( "%#", error );
-                outResult._errorMessage = errorBuilder.toString();
+                outResult._errorMessage = toString( error );
             }
 
             /** @brief 컴파일러가 바이트코드를 내지 못한 호출 @p runResult 의 오류를 남깁니다. */

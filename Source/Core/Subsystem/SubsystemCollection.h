@@ -74,22 +74,20 @@ namespace sw
          * @details 호스트 모듈 창구(`ModuleRegistrationHostSubsystem::getHostModuleLocator`)가 엔진 범위부터 상위로 올라가며 묻는다. 칸을 갖지 않는 창구는 없다(nullptr).
          *          매단 자식 범위(모듈 서브시스템, `SW_MODULE_SUBSYSTEM`)의 선언한 칸도 본다. 서브시스템이 어느 모듈 이미지에 섰든 선언 하나로 에디터에 보인다(`AutomationSessionSubsystem`).
          */
-        virtual void* findHostModuleVisibleInScope( uint64 typeHash ) const
+        virtual void* findHostModuleVisibleInScope( uint64 /*typeHash*/ ) const
         {
-            (void)typeHash;
             return nullptr;
         }
         /**
          * @brief 이 범위 자신의 칸 @p typeHash 를 가진, 이 범위의 컬렉션이 소유한 서브시스템입니다. 빌려 건 칸 · 없는 칸 · 매단 자식의 칸이면 nullptr 입니다.
          * @details 엔진 서브시스템 칸(`SubsystemSlot::_pOwner`)이 바인딩 때 한 번 묻는다. 칸 길 조회도 범위 조회와 같은 초기화 의존 검사를 지나게 한다.
          */
-        virtual const Subsystem* findOwnerInScope( uint64 typeHash ) const
+        virtual const Subsystem* findOwnerInScope( uint64 /*typeHash*/ ) const
         {
-            (void)typeHash;
             return nullptr;
         }
         /** @brief 이 범위(와 매단 자식)가 소유한 서브시스템 가운데 지금 초기화돼 있는 것을 초기화 순서로 @p outListSubsystem 뒤에 덧붙입니다. 상위는 보지 않습니다. 소유하지 않는 창구는 없다. */
-        virtual void collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem ) const { (void)outListSubsystem; }
+        virtual void collectInitializedSubsystems( vector<Subsystem*>& /*outListSubsystem*/ ) const {}
     };
 
     /**
@@ -253,10 +251,10 @@ namespace sw
          * @return 같은 타입이 다른 객체로 이미 걸려 있으면 false 입니다.
          */
         template <class TInterface, class TOwner, class TPart>
-        [[nodiscard]] bool publishPart( TOwner& owner, TPart& part )
+        [[nodiscard]] bool publishPart( TOwner& /*owner*/, TPart& part )
         {
             static_assert( std::is_base_of_v<TInterface, TPart>, "SubsystemCollection::publishPart needs a base interface of the part" );
-            (void)owner; // 소유 여부를 정하는 타입만 쓴다
+            // 소유 여부를 정하는 타입만 쓴다
             return publishEntry( Hash::computeTypeKey<TInterface>(), static_cast<TInterface*>( &part ), findOwner( Hash::computeTypeKey<TOwner>() ) );
         }
 

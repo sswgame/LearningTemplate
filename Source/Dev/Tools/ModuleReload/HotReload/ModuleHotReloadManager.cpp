@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
@@ -105,16 +106,14 @@ namespace sw
              * @details 리눅스는 import 표에서 결속을 읽을 수 없어서, 의존 모듈마다 박힌 다이제스트 상수를 모듈의 검색 범위(자기 + 자기 의존)에서
              *          찾습니다. `dlsym( module, ... )` 이 돌려주는 주소는 그 모듈이 실제로 묶인 의존의 것입니다.
              */
-            static bool isBoundTo( DynamicLibraryView module, string_view dependencyName, string_view dependencyFileName, DynamicLibraryView expected, const void*& pOutActual,
+            static bool isBoundTo( [[maybe_unused]] DynamicLibraryView module, [[maybe_unused]] string_view dependencyName, [[maybe_unused]] string_view dependencyFileName, [[maybe_unused]] DynamicLibraryView expected, const void*& pOutActual,
                                    const void*& pOutExpected )
             {
 #if defined( SW_PLATFORM_WINDOWS )
-                (void)dependencyName;
                 pOutExpected = expected.getOSHandle();
                 pOutActual   = findBoundImportLibrary( module, dependencyFileName );
                 return pOutActual == nullptr || pOutActual == pOutExpected;
 #elif defined( SW_PLATFORM_LINUX )
-                (void)dependencyFileName;
                 fixed_string<constant::buffer::kMax256> digestSymbolName;
                 pOutExpected = nullptr;
                 pOutActual   = nullptr;
@@ -131,10 +130,6 @@ namespace sw
                 pOutActual = module.findSymbol( digestSymbolName.view() );
                 return pOutActual == nullptr || pOutActual == pOutExpected;
 #else
-                (void)module;
-                (void)dependencyName;
-                (void)dependencyFileName;
-                (void)expected;
                 pOutActual   = nullptr;
                 pOutExpected = nullptr;
                 return true;
@@ -243,9 +238,8 @@ namespace sw
 
     bool ModuleHotReloadManager::loadSharedModule( string_view moduleName )
     {
-        for ( const auto& [registeredName, pRegisteredRecord] : _mapModule )
+        for ( [[maybe_unused]] const auto& [registeredName, pRegisteredRecord] : _mapModule )
         {
-            (void)pRegisteredRecord;
             if ( ModuleHotReloadManagerInternal::isSameModuleName( registeredName, moduleName ) )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleAlreadyRegisteredReload", "Module %# is already registered for reload - it cannot also be a shared module that never unloads", moduleName );
@@ -323,7 +317,9 @@ namespace sw
             unloadModule( moduleRecord, nullptr ); // 등록 실패의 정리라 시간을 남기지 않는다
             ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
         }
-        _mapModule.erase( string( moduleName ) );
+        const auto recordIt = ContainerUtil::find( _mapModule, moduleName );
+        if ( recordIt != _mapModule.end() )
+            _mapModule.erase( recordIt );
         return false;
     }
 
@@ -544,7 +540,7 @@ namespace sw
 
     ModuleHotReloadManager::ModuleRecord* ModuleHotReloadManager::findRecord( string_view moduleName ) const
     {
-        const auto it = _mapModule.find( string( moduleName ) );
+        const auto it = ContainerUtil::find( _mapModule, moduleName );
         return it != _mapModule.end() ? it->second.get() : nullptr;
     }
 

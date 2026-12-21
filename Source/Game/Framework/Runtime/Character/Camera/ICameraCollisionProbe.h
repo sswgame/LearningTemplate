@@ -42,13 +42,8 @@ namespace sw
          * @details 레이어 · 대상 빼기 규칙은 `sweepSphere` 와 같다. 물체를 모르는 질의는 아무것도 더하지 않는다.
          *          목록은 부르는 쪽이 쥐고 프레임마다 다시 쓴다(할당이 늘지 않는다).
          */
-        virtual void collectOccluders( const float3& from, const float3& to, float32 radius, const vector<hashed_string>& listLayer, vector<uint64>& inoutListObjectID ) const
+        virtual void collectOccluders( const float3& /*from*/, const float3& /*to*/, float32 /*radius*/, const vector<hashed_string>& /*listLayer*/, vector<uint64>& /*inoutListObjectID*/ ) const
         {
-            (void)from;
-            (void)to;
-            (void)radius;
-            (void)listLayer;
-            (void)inoutListObjectID;
         }
     };
 } // namespace sw

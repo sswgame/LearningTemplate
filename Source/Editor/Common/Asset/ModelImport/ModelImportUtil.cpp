@@ -29,15 +29,13 @@ namespace sw::editor
         return AssetIdentityRules::getProjectRules().isImportSource( ModelImporter::kImportFolder, path );
     }
 
-    void* ModelImportUtil::allocate( void* pUser, cgltf_size size )
+    void* ModelImportUtil::allocate( void* /*pUser*/, cgltf_size size )
     {
-        (void)pUser;
         return Memory::allocate( size );
     }
 
-    void ModelImportUtil::free( void* pUser, void* pAddress )
+    void ModelImportUtil::free( void* /*pUser*/, void* pAddress )
     {
-        (void)pUser;
         if ( pAddress != nullptr )
             Memory::free( pAddress );
     }
@@ -212,22 +210,23 @@ namespace sw::editor
         return true;
     }
 
+    string ModelImportUtil::makeNameOrNumbered( const utf8* pName, string_view prefix, uint64 index )
+    {
+        if ( pName != nullptr && pName[0] != '\0' )
+            return string( pName );
+        StringBuilder<constant::buffer::kMax256> resultBuilder;
+        resultBuilder.appendFormat( "%#%#", prefix, index );
+        return resultBuilder.toString();
+    }
+
     string ModelImportUtil::makeNodeName( const cgltf_data& data, const cgltf_node& node )
     {
-        if ( node.name != nullptr && node.name[0] != '\0' )
-            return string( node.name );
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "node%#", static_cast<uint64>( &node - data.nodes ) );
-        return resultBuilder.toString();
+        return ModelImportUtil::makeNameOrNumbered( node.name, "node", static_cast<uint64>( &node - data.nodes ) );
     }
 
     string ModelImportUtil::makeMeshName( const cgltf_data& data, const cgltf_mesh& mesh )
     {
-        if ( mesh.name != nullptr && mesh.name[0] != '\0' )
-            return string( mesh.name );
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( "mesh%#", static_cast<uint64>( &mesh - data.meshes ) );
-        return resultBuilder.toString();
+        return ModelImportUtil::makeNameOrNumbered( mesh.name, "mesh", static_cast<uint64>( &mesh - data.meshes ) );
     }
 
     string ModelImportUtil::makeFileStem( string_view name )
@@ -241,6 +240,13 @@ namespace sw::editor
             stem += bAllowed ? lower : '_';
         }
         return stem.empty() ? string( "unnamed" ) : stem;
+    }
+
+    AbsolutePath ModelImportUtil::makeSidePath( const AbsolutePath& sideFolder, string_view stem, string_view extension )
+    {
+        string fileName( stem );
+        fileName.append( extension );
+        return sideFolder.join( fileName );
     }
 
     string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem )

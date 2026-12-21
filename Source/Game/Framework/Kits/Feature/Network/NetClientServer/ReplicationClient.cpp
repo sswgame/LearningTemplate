@@ -65,9 +65,8 @@ namespace sw
         _bracket = computeBracket();
     }
 
-    void ReplicationClient::onWorldOpened( uint32 generation )
+    void ReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        (void)generation;
         resetHistory();
     }
 
@@ -82,9 +81,9 @@ namespace sw
         return pLatest != nullptr && pLatest->_ownerState._bPresent == SW_TRUE ? &pLatest->_ownerState : nullptr;
     }
 
-    NetHandleResult ReplicationClient::receive( NetClientServerMessage::Snapshot, const NetMessageContext& context, BitReader& body )
+    NetHandleResult ReplicationClient::receive( NetClientServerMessage::Snapshot, const NetMessageContext& /*context*/, BitReader& body )
     {
-        (void)context; // 클라이언트가 받는 쪽이므로 상대는 서버 하나뿐이다
+        // 클라이언트가 받는 쪽이므로 상대는 서버 하나뿐이다
         // 기준 틱을 먼저 읽어 보고 그 스냅샷을 찾는다.
         BitReader    peek         = body;
         const uint32 tick         = peek.readVarUint<uint32>();

@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -182,15 +183,13 @@ namespace sw
 
     bool Inventory::addStacks( const vector<InventorySlot>& listStack )
     {
-        const Inventory before = *this;
+        ScopedRollback<Inventory> rollback{ *this };
         for ( const InventorySlot& stack : listStack )
         {
             if ( addStack( stack ) == false )
-            {
-                *this = before;
                 return false;
-            }
         }
+        rollback.commit();
         return true;
     }
 

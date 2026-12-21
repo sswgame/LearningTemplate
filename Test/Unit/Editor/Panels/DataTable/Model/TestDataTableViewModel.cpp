@@ -331,6 +331,41 @@ SW_TEST_CASE( DataTableViewModelTest, FilterLooksAtKeySourceAndTranslations )
     SW_EXPECT_EQUAL( size_t{ 3 }, listIndex.size() );
 }
 
+// 패널은 표 판 번호가 같으면 진행도 · 보이는 줄을 다시 세지 않는다 — 표를 바꾸는 길마다 번호가 올라야 하고 읽기만 하는 길은 올리지 않는다.
+SW_TEST_CASE( DataTableViewModelTest, SheetRevisionRisesOnEveryEdit )
+{
+    const DocumentEditRecorder recorder{ SW_DELEGATE_LAMBDA( DocumentEditRecorder::RecordDelegate, []( string_view ) {} ) };
+    CommandStack               stack{ EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) };
+    DataTableViewModel         model{ recorder, stack, SheetUtil::readFrom( kCommit ) };
+    uint32                     revision = model.getSheetRevision();
+    SW_EXPECT_TRUE( revision != 0u ); // 0 은 패널 캐시의 "아직 안 셌다"
+    (void)SheetUtil::addRecord( model, "a", "에이", TranslationState::Current );
+    SW_EXPECT_TRUE( model.getSheetRevision() > revision );
+
+    revision = model.getSheetRevision();
+    model.markTranslationEdited( model.editSheet()._listRecord[0], 0 );
+    SW_EXPECT_TRUE( model.getSheetRevision() > revision );
+    revision = model.getSheetRevision();
+    model.markSourceEdited( model.editSheet()._listRecord[0] );
+    SW_EXPECT_TRUE( model.getSheetRevision() > revision );
+    revision = model.getSheetRevision();
+    model.deleteRecord( 0 );
+    SW_EXPECT_TRUE( model.getSheetRevision() > revision );
+    revision = model.getSheetRevision();
+    SW_EXPECT_TRUE( stack.undo() ); // 되돌리기도 표를 바꾼다
+    SW_EXPECT_TRUE( model.getSheetRevision() > revision );
+    revision = model.getSheetRevision();
+
+    vector<LocalizationCultureProgress> listProgress;
+    vector<size_t>                      listIndex;
+    model.collectCultureProgress( listProgress );
+    model.collectVisibleRecords( EditorListFilter{ string_view( "" ) }, listIndex );
+    SW_EXPECT_EQUAL( revision, model.getSheetRevision() );
+
+    model.reloadLocalization();
+    SW_EXPECT_TRUE( model.getSheetRevision() > revision );
+}
+
 // ---------------------------------------------------------------------- 게임 데이터 원문
 
 // 결함: 깨진 XML 도 그대로 저장되어 게임이 다음에 그 파일을 읽지 못했다.
