@@ -224,6 +224,7 @@ namespace sw::editor
         , _runningImport{}
         , _deferredFile{}
         , _listOverwriteQuestion{}
+        , _overwriteQuestionGeneration{ 0 }
         , _bImportInFlight{ SW_FALSE }
         , _bChangedPathsUnknown{ SW_FALSE }
         , _bFenceWaiting{ SW_FALSE }
@@ -771,7 +772,10 @@ namespace sw::editor
                                        VectorUtil::containsIf( _listOverwriteQuestion, [&itemResult]( const OverwriteQuestion& question )
             { return question._item._relativePath == itemResult._relativePath; } ) == false;
             if ( bAskOverwrite )
+            {
                 _listOverwriteQuestion.push_back( OverwriteQuestion{ _runningImport[index], itemResult._listOverwriteTarget } );
+                ++_overwriteQuestionGeneration;
+            }
             if ( itemResult._bHandled == false )
             {
                 // 임포터가 원본으로 보지 않은 파일 — 옛 길처럼 캐시가 다시 읽는다. 표가 임포터를 달아 둔 파일에서만 일어난다.
@@ -795,6 +799,7 @@ namespace sw::editor
     {
         vector<OverwriteQuestion> listQuestion = std::move( _listOverwriteQuestion );
         _listOverwriteQuestion.clear();
+        ++_overwriteQuestionGeneration;
         for ( const OverwriteQuestion& question : listQuestion )
         {
             if ( bOverwrite == false )

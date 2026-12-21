@@ -30,6 +30,13 @@ namespace sw::editor
                 vector<string> _listShownPath;
             };
 
+            /** @brief 덮어쓰기 확인 창의 줄과 그 줄을 지은 질문 목록의 세대입니다. 에디터 범위의 상태 저장소가 소유한다. */
+            struct OverwriteRowCache
+            {
+                uint64                          _generation{ 0 };
+                vector<EditorAssetOverwriteRow> _listRow;
+            };
+
             static ShaderRecompiler* findShaderRecompiler()
             {
                 const ShaderHotReloadSubsystem* const pShaderHotReload = findSubsystem<ShaderHotReloadSubsystem>();
@@ -68,17 +75,23 @@ namespace sw::editor
         return true;
     }
 
-    bool EditorStatusViewModel::gatherAssetOverwrite( vector<EditorAssetOverwriteRow>& outListRow )
+    const vector<EditorAssetOverwriteRow>& EditorStatusViewModel::gatherAssetOverwrite()
     {
-        outListRow.clear();
-        for ( const AssetHotReloadSubsystem::OverwriteQuestion& question : getSubsystem<AssetHotReloadSubsystem>().getOverwriteQuestionList() )
+        // 확인 창이 떠 있는 동안 프레임마다 불린다 — 질문 목록이 바뀐 때(더하기 · 답)만 줄의 글을 다시 짓는다.
+        const AssetHotReloadSubsystem&                    hotReload = getSubsystem<AssetHotReloadSubsystem>();
+        EditorStatusViewModelInternal::OverwriteRowCache& cache     = getEditorState<EditorStatusViewModelInternal::OverwriteRowCache>();
+        if ( cache._generation == hotReload.getOverwriteQuestionGeneration() )
+            return cache._listRow;
+        cache._generation = hotReload.getOverwriteQuestionGeneration();
+        cache._listRow.clear();
+        for ( const AssetHotReloadSubsystem::OverwriteQuestion& question : hotReload.getOverwriteQuestionList() )
         {
             for ( const AbsolutePath& target : question._listTarget )
             {
-                outListRow.push_back( EditorAssetOverwriteRow{ question._item._relativePath, target.str() } );
+                cache._listRow.push_back( EditorAssetOverwriteRow{ question._item._relativePath, target.str() } );
             }
         }
-        return outListRow.empty() == false;
+        return cache._listRow;
     }
 
     void EditorStatusViewModel::answerAssetOverwrite( bool bOverwrite )
