@@ -42,11 +42,12 @@ namespace sw
     /** @brief 기록 하나의 상태입니다(프레임 스트림 · 리스트마다 하나). */
     struct WebGPURecordingState
     {
-        WebGPURootSlice        _arrRootSlice[RHIRecordingBindings::kBindPointCount]{};
-        WebGPUBindGroupMemo    _arrGroupMemo[RHIRecordingBindings::kBindPointCount]{};
-        RHIPipelineStateHandle _boundRenderPSO{ 0 }; ///< 열린 패스에 실제로 건 파이프라인(바뀔 때만 다시 건다)
-        WGPURenderPassEncoder  _renderPass{ nullptr };
-        WGPUComputePassEncoder _computePass{ nullptr };
+        WebGPURootSlice            _arrRootSlice[RHIRecordingBindings::kBindPointCount]{};
+        WebGPUBindGroupMemo        _arrGroupMemo[RHIRecordingBindings::kBindPointCount]{};
+        vector<WGPUBindGroupEntry> _listScratchEntry{};  ///< `findBindGroup` 이 항목을 모으는 임시 목록(그리기마다 새로 잡지 않는다). 메모와 맞바꿔 용량이 돌아다닌다
+        RHIPipelineStateHandle     _boundRenderPSO{ 0 }; ///< 열린 패스에 실제로 건 파이프라인(바뀔 때만 다시 건다)
+        WGPURenderPassEncoder      _renderPass{ nullptr };
+        WGPUComputePassEncoder     _computePass{ nullptr };
     };
 
     /**
