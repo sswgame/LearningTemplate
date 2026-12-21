@@ -35,9 +35,8 @@ namespace sw
     {
         struct SplineRoadBuilderInternal
         {
-            static constexpr float32 kMinLength = 1.0e-4f;
-            /** @brief 단면 꺾은선의 점 수입니다(선분 아홉). 정점은 선분마다 두 개다(`SplineRoadBuilder::kProfileVertexCount`). */
-            static constexpr uint32 kProfilePointCount = 10;
+            static constexpr float32 kMinLength         = 1.0e-4f;
+            static constexpr uint32  kProfilePointCount = SplineRoadBuilder::kProfilePointCount;
             /** @brief 머티리얼 슬롯의 메시 구간 이름입니다. */
             static constexpr const utf8* kArrSlotName[SplineRoadShape::kMaxMaterialSlotCount] = { "slot0", "slot1", "slot2", "slot3", "slot4", "slot5", "slot6", "slot7" };
             /** @brief 쿠킹이 더하는 충돌 컴포넌트의 이름입니다(오브젝트 안의 컴포넌트 키). */
@@ -297,6 +296,14 @@ namespace sw
         {
             arrU[index] = arrU[index - 1] + float2::getDistance( arrPoint[index - 1], arrPoint[index] ) / shape._uvTileLength;
         }
+        // 선분 (dx, dy) 의 바깥 노멀은 (-dy, dx) 이다. 위 면은 up, 경계석 옆면은 ±right 가 된다. 단면은 고리마다 같아 한 번만 구한다(길이 0 인 선분은 위를 본다).
+        float2 arrSegmentNormal[Internal::kProfilePointCount - 1];
+        for ( uint32 segment = 0; segment + 1 < Internal::kProfilePointCount; ++segment )
+        {
+            const float2  delta         = arrPoint[segment + 1] - arrPoint[segment];
+            const float32 segmentLength = delta.getLength();
+            arrSegmentNormal[segment]   = segmentLength > Internal::kMinLength ? float2{ -delta._y / segmentLength, delta._x / segmentLength } : float2{ 0.0f, 1.0f };
+        }
 
         // 고리를 같은 간격으로 놓는다. 닫힌 곡선의 마지막 고리는 거리 = 길이(첫 고리와 같은 자리)라 v 가 끊기지 않는다.
         const float32 length    = path.getLength();
@@ -316,10 +323,7 @@ namespace sw
             const float32      v         = distance / shape._uvTileLength;
             for ( uint32 segment = 0; segment + 1 < Internal::kProfilePointCount; ++segment )
             {
-                // 선분 (dx, dy) 의 바깥 노멀은 (-dy, dx) 이다. 위 면은 up, 경계석 옆면은 ±right 가 된다.
-                const float2  delta         = arrPoint[segment + 1] - arrPoint[segment];
-                const float32 segmentLength = delta.getLength();
-                const float3  normal        = segmentLength > Internal::kMinLength ? ( right * ( -delta._y / segmentLength ) + up * ( delta._x / segmentLength ) ) : up;
+                const float3 normal = right * arrSegmentNormal[segment]._x + up * arrSegmentNormal[segment]._y;
                 for ( uint32 end = 0; end < 2; ++end )
                 {
                     const float2& point = arrPoint[segment + end];
