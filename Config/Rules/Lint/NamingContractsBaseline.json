@@ -141,7 +141,6 @@
     "Source/Engine/Character/Socket/ResolvedSocketTable.h": {"try-out": 4},
     "Source/Engine/Character/Socket/SocketBindingComponent.h": {"try-out": 1},
     "Source/Engine/Character/Socket/SocketSet.h": {"try-out": 3},
-    "Source/Engine/Character/Socket/SocketSetComponent.cpp": {"try-out": 1},
     "Source/Engine/Character/Socket/SocketSetComponent.h": {"try-out": 3},
     "Source/Engine/Cloth/ClothComponent.h": {"try-out": 4},
     "Source/Engine/Config/PlatformConfigOverride.h": {"try-out": 1},

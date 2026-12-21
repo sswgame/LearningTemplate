@@ -86,6 +86,8 @@ namespace sw
     private:
         /** @brief 읽은 진행(`_resumeSnapshotBytes`)으로 세션을 다시 세웁니다. 참가자의 클립을 아직 읽는 중이면(`ParticipantNotReady`) 바이트를 둔 채 그 결과를 돌려준다(틱이 다시 시도한다). */
         PairedAnimationStartResult resumeHeldSession();
+        /** @brief 첫 시작을 기다리는지 정하고, 기다리는 동안만 틱을 켭니다(시작 뒤 세션은 프레임 시스템이 갱신해 이 컴포넌트의 틱은 쉰다). */
+        void setStartPending( bool bPending );
         /** @brief 마지막으로 시작한 세션입니다. 없거나 목록에서 빠졌으면 nullptr 입니다. */
         const PairedAnimationSession* findSession() const;
         /** @brief 경로의 에셋을 캐시(`SharedAssetCache<PairedAnimationDef>`)에서 받습니다. 경로가 비면 코드가 넣은 에셋을 그대로 둡니다. */

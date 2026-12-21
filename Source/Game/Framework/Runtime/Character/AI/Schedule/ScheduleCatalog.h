@@ -303,10 +303,13 @@ namespace sw
         const vector<NPCScheduleDef>&         getNPCs() const { return _npcCatalog.getAll(); }
         const vector<ScheduleEventDef>&       getEvents() const { return _eventCatalog.getAll(); }
         const vector<ScheduleAppointmentDef>& getAppointments() const { return _appointmentCatalog.getAll(); }
+        /** @brief NPC @p npc 가 행사 @p event 의 참가자면 true 입니다(NPC · 아키타입이 둘 다 비면 모두 참가). 계획의 후보 모으기와 개발 설명 글이 같은 판정을 읽는다. */
+        [[nodiscard]] bool isEventAttendee( const NPCScheduleDef& npc, const ScheduleEventDef& event ) const;
+
+    private:
         /** @brief 아키타입 체인(자기부터 부모 쪽으로)에 @p archetypeID 가 있으면 true 입니다. */
         bool isNPCOfArchetype( const NPCScheduleDef& npc, const hashed_string& archetypeID ) const;
 
-    private:
         static constexpr const utf8* kXMLRootName = "Schedules"; ///< 루트 원소(`XMLCatalog`)
 
         XMLElementReadResult loadRoot( const XMLCatalogRoot& root, ValidationContext& context );

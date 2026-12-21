@@ -69,34 +69,20 @@ namespace sw
         }
 
         /** @brief 선언된 이름 @p name 입니다. 없으면 비었습니다. */
-        [[nodiscard]] static optional<TName> find( string_view name )
-        {
-            const Table* pTable = findTable();
-            if ( name.empty() || pTable == nullptr )
-                return nullopt;
-            const uint64                   id = hashName( name );
-            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
-            const Entry*                   pEntry = findLocked( *pTable, id );
-            if ( pEntry == nullptr || StringUtil::equals( string_view( pEntry->_pName ), name, TextCase::IgnoreCase ) == false )
-                return nullopt;
-            return DeclaredNameAccess::make<TName>( id, pEntry->_pName );
-        }
+        [[nodiscard]] static optional<TName> find( string_view name ) { return acquireDeclared( name, nullptr ); }
 
         /**
-         * @brief 코드가 아는 이름 @p name(리터럴 상수)입니다. 선언돼 있으면 풀이 쥔 값을 돌려주고(잠금 없이 읽는다), 처음 · 풀이 비거나 선언이 빠진 뒤에는 `find` 로 풀어 쥔다.
+         * @brief 코드가 아는 이름 @p name(리터럴 상수)입니다. 풀이 쥔 값이 이 이름의 것이면 잠금 없이 돌려주고, 아니면(처음 · 풀이 비거나 선언이 빠진 뒤 · 칸을 다른 이름이 쥠) 표에서 찾아 칸에 쥔다.
          * @details 값을 함수 정적으로 쥐지 않고 풀 안에 쥐는 까닭: 풀을 다시 세우면 표와 글자가 새로 서므로 값의 수명이 표와 같아야 한다(`HashedStringPool::cacheNativeName`).
-         *          shortcut: 칸이 32 비트 이름 해시로 맞는지만 본다(글자는 대조하지 않는다) — 코드가 아는 이름은 수십 개라 겹침은 생기지 않는 규모이고, 수백 개로 늘면 칸에 글자 포인터를 두고 대조한다.
+         *          칸은 해시 % 칸 수로 고르므로 다른 이름이 같은 칸(해시가 같아도)을 쥘 수 있어, 읽은 글자를 이름과 대조한다(해시 · 표 잠금이 없는 길이라 글자 대조 하나가 비용이다).
          */
         [[nodiscard]] static optional<TName> findNative( const HashedNameLiteral& name )
         {
             uint64      id    = 0;
             const utf8* pName = nullptr;
-            if ( HashedStringPool::tryReadNativeName( kDomainKey, name._hash, id, pName ) )
+            if ( HashedStringPool::tryReadNativeName( kDomainKey, name._hash, id, pName ) && StringUtil::equals( string_view( pName ), string_view( name._pName ), TextCase::IgnoreCase ) )
                 return DeclaredNameAccess::make<TName>( id, pName );
-            const optional<TName> found = find( name._pName );
-            if ( found.has_value() )
-                HashedStringPool::cacheNativeName( kDomainKey, name._hash, found->getID(), found->getString() );
-            return found;
+            return acquireDeclared( name._pName, &name._hash );
         }
 
         /** @brief id @p id 의 부모 사슬에 @p ancestorID 가 있으면 true 입니다(자신은 보지 않는다). 판정은 표의 부모 링크로 한다. */
@@ -201,6 +187,25 @@ namespace sw
         }
 
     private:
+        /**
+         * @brief 선언된 이름 @p name 입니다. @p pCacheHash 가 있으면 찾은 값을 그 해시의 칸에 쥔다(`findNative`).
+         * @details 칸 쓰기를 표 공유 잠금 안에서 한다: `remove` 가 독점 잠금 안에서 칸을 비우므로, 뺀 이름을 든 칸이 비운 뒤에 쓰이는 길이 없다.
+         */
+        [[nodiscard]] static optional<TName> acquireDeclared( string_view name, const NameHash* pCacheHash )
+        {
+            const Table* pTable = findTable();
+            if ( name.empty() || pTable == nullptr )
+                return nullopt;
+            const uint64                   id = hashName( name );
+            ScopedSharedLock<shared_mutex> lock{ pTable->_mutex };
+            const Entry*                   pEntry = findLocked( *pTable, id );
+            if ( pEntry == nullptr || StringUtil::equals( string_view( pEntry->_pName ), name, TextCase::IgnoreCase ) == false )
+                return nullopt;
+            if ( pCacheHash != nullptr )
+                HashedStringPool::cacheNativeName( kDomainKey, *pCacheHash, id, pEntry->_pName );
+            return DeclaredNameAccess::make<TName>( id, pEntry->_pName );
+        }
+
         /** @brief 이 종류의 표입니다. 이름 풀이 들고, 풀이 서지 않았으면 nullptr 이다. */
         static Table* findTable() { return HashedStringPool::findDeclaredNameTable( kDomainKey ); }
 

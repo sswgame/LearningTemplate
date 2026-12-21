@@ -355,8 +355,14 @@ namespace sw
             SW_ASSERT( domainKey != 0 );
             for ( size_t slot = 0; slot < HashedStringPool::kMaxDeclaredNameTableCount; ++slot )
             {
-                uint32 heldKey = 0;
-                if ( storage._arrDeclaredNameDomainKey[slot].compare_exchange_strong( heldKey, domainKey, std::memory_order_acq_rel ) || heldKey == domainKey )
+                // 먼저 읽는다: 잡힌 자리를 매번 CAS 로 두드리면 읽기마다 캐시 줄을 독점한다(잠금 없는 읽기 길도 이 함수를 지난다).
+                uint32 heldKey = storage._arrDeclaredNameDomainKey[slot].load( std::memory_order_acquire );
+                if ( heldKey == domainKey )
+                    return slot;
+                if ( heldKey != 0 )
+                    continue;
+                const bool bClaimed = storage._arrDeclaredNameDomainKey[slot].compare_exchange_strong( heldKey, domainKey, std::memory_order_acq_rel ); // 지면 heldKey 에 그 사이 잡은 키가 든다
+                if ( bClaimed || heldKey == domainKey )
                     return slot;
             }
             reportFatalError( "HashedStringPool: more declared-name table kinds than kMaxDeclaredNameTableCount (%#)", HashedStringPool::kMaxDeclaredNameTableCount );
@@ -376,7 +382,7 @@ namespace sw
             return false;
         const HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
         HashedStringPoolStorage::NativeNameSlot        slot;
-        if ( cell.readRetrying( slot ) == false || slot._hash != hash )
+        if ( cell.readRetrying( slot ) == false || slot._pName == nullptr ) // 빈 글자는 비운 칸(`clearNativeNames`)이다
             return false;
         outID    = slot._id;
         outpName = slot._pName;
@@ -388,7 +394,7 @@ namespace sw
         if ( s_pInstance == nullptr )
             return;
         HashedStringPoolStorage::NativeNameCell& cell = s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )][hash % kNativeNameSlotCount];
-        (void)cell.tryWriteWithoutWaiting( HashedStringPoolStorage::NativeNameSlot{ hash, id, pName } ); // 캐시라 다른 스레드가 쓰는 중이면 버린다(다음 읽기가 다시 푼다)
+        (void)cell.tryWriteWithoutWaiting( HashedStringPoolStorage::NativeNameSlot{ id, pName } ); // 캐시라 다른 스레드가 쓰는 중이면 버린다(다음 읽기가 다시 푼다)
     }
 
     void HashedStringPool::clearNativeNames( const uint32 domainKey ) noexcept
@@ -397,7 +403,7 @@ namespace sw
             return;
         for ( HashedStringPoolStorage::NativeNameCell& cell : s_pInstance->_arrNativeName[claimDeclaredNameSlot( *s_pInstance, domainKey )] )
         {
-            cell.reset();
+            cell.writeRetrying( HashedStringPoolStorage::NativeNameSlot{} ); // reset 은 순번을 0 으로 되돌려 읽는 쪽이 옛 순번과 같은 순번을 다시 만날 수 있다. 빈 값을 쓰면 순번이 늘기만 한다
         }
     }
 

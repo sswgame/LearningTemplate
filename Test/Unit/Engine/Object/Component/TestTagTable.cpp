@@ -113,6 +113,23 @@ SW_TEST_CASE( TagTableTest, NativeTagIsCachedAndDroppedWithItsDeclaration )
     SW_EXPECT_TRUE( TagRegistry::requireNative( kName ) == second );
 }
 
+/** @brief [TagTableTest] 이름 해시가 같은(같은 칸을 쥐는) 두 태그는 서로의 값을 받지 않고, 한쪽을 빼 다른 id 의 태그가 남아도 낡은 값이 나오지 않는다 */
+SW_TEST_CASE( TagTableTest, NativeTagsWithTheSameNameHashKeepTheirOwnValues )
+{
+    static constexpr HashedNameLiteral kFirstName{ "TagClashzhpyqmx" };
+    static constexpr HashedNameLiteral kSecondName{ "TagClashwbcisns" };
+    static_assert( kFirstName._hash == kSecondName._hash, "the pair must collide on the 32-bit name hash (FNV-1a, case-insensitive)" );
+    const TagID first  = test::declareTestTag( kFirstName._pName );
+    const TagID second = test::declareTestTag( kSecondName._pName );
+    SW_REQUIRE_FALSE( first == second );
+    SW_EXPECT_TRUE( TagRegistry::requireNative( kFirstName ) == first );
+    SW_EXPECT_TRUE( TagRegistry::requireNative( kSecondName ) == second ); // 칸에 든 것은 첫 이름의 값이다
+    SW_EXPECT_TRUE( TagRegistry::requireNative( kFirstName ) == first );
+    SW_REQUIRE_TRUE( TagRegistry::remove( first ).has_value() );
+    SW_EXPECT_TRUE( TagRegistry::requireNative( kSecondName ) == second );
+    SW_REQUIRE_TRUE( TagRegistry::remove( second ).has_value() );
+}
+
 /** @brief [TagTableTest] 기동은 팩마다 표를 읽는다 — 공용 팩의 프레임워크 태그 · 게임 팩의 콘텐츠 태그 · 엔진 팩의 엔진 콘텐츠 태그가 모두 찾아진다 */
 SW_TEST_CASE( TagTableTest, PackTablesAreDeclaredAtStartup )
 {

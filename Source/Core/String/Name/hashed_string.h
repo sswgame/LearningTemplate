@@ -329,9 +329,11 @@ namespace sw
 
         /**
          * @brief 코드가 아는 이름(`TagRegistry::requireNative`)을 풀어 둔 값을 풀 안에 쥡니다. 종류 @p domainKey 의 표마다 칸 `kNativeNameSlotCount` 개(이름 해시 % 칸 수)이고, 풀이 비면 함께 비어 수명이 표와 같다.
-         * @details 읽기는 잠금도 표 찾기도 없다(seqlock). 쓰기는 캐시라 겹치면 버린다. 해시가 같은 두 이름은 한 칸을 다투며 서로 밀어낼 뿐 틀린 값을 내지 않는다(칸이 해시를 든다).
+         * @details 읽기는 잠금이 없다(seqlock). 칸은 이름을 가리지 않으므로 읽는 쪽이 돌려받은 글자를 자기 이름과 대조해야 한다(`DeclaredNameRegistry::findNative`).
+         *          칸이 같은 두 이름은 서로 밀어내며 느려질 뿐 틀린 값을 내지 않는다. 쓰기는 캐시라 겹치면 버리고, 표 잠금(공유)을 쥔 채 부른다 — `clearNativeNames` 는 표 잠금(독점) 안에서 불러
+         *          비운 뒤 낡은 값이 늦게 써지는 길이 없다.
          */
-        static constexpr size_t kNativeNameSlotCount = 32;
+        static constexpr size_t kNativeNameSlotCount = 128;
         /** @brief 종류 @p domainKey 의 칸 @p hash 에 든 값이 있으면 true 이고 @p outID · @p outpName 을 채웁니다. 풀이 서지 않았으면 false 입니다. */
         [[nodiscard]] static bool tryReadNativeName( uint32 domainKey, uint32 hash, uint64& outID, const utf8*& outpName ) noexcept;
         /** @brief 종류 @p domainKey 의 칸 @p hash 에 풀어 낸 값을 둡니다(다른 스레드가 쓰는 중이면 버린다). */

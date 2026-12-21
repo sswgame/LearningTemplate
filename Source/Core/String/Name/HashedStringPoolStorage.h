@@ -99,10 +99,9 @@ namespace sw
         atomic<uint32>                      _arrDeclaredNameDomainKey[HashedStringPool::kMaxDeclaredNameTableCount]{}; ///< 자리마다 잡은 종류 키(0 은 빈 자리). 풀을 비워도 남아 다시 세운 풀에서 같은 자리다
         atomic<uint32>                      _numberedNameCount{ 0 };                                                   ///< `HashedStringPool::tryClaimNumberedName`
 
-        /** @brief 코드가 아는 이름을 풀어 둔 칸의 값입니다(`HashedStringPool::cacheNativeName`). 칸이 해시를 들어 다른 이름의 값을 내지 않는다. */
+        /** @brief 코드가 아는 이름을 풀어 둔 칸의 값입니다(`HashedStringPool::cacheNativeName`). 칸 번호는 해시 % 칸 수라 칸이 어느 이름의 것인지는 읽는 쪽이 글자로 대조한다. */
         struct NativeNameSlot
         {
-            uint32      _hash{ 0 };
             uint64      _id{ 0 };
             const utf8* _pName{ nullptr };
         };

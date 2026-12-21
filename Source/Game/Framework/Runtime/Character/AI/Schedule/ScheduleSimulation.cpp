@@ -650,16 +650,8 @@ namespace sw
         const vector<ScheduleEventDef>& listEvent = _pCatalog->getEvents();
         for ( int32 eventIndex = 0; eventIndex < static_cast<int32>( listEvent.size() ); ++eventIndex )
         {
-            const ScheduleEventDef& event      = listEvent[static_cast<size_t>( eventIndex )];
-            const bool              bOpenToAll = event._listNPC.empty() && event._listArchetype.empty();
-            const bool              bNamed     = VectorUtil::contains( event._listNPC, def._id );
-            bool                    bArchetype = false;
-            for ( const hashed_string& archetypeID : event._listArchetype )
-            {
-                bArchetype = bArchetype || _pCatalog->isNPCOfArchetype( def, archetypeID );
-            }
-            const bool bAttendee = bOpenToAll || bNamed || bArchetype;
-            if ( bAttendee == false )
+            const ScheduleEventDef& event = listEvent[static_cast<size_t>( eventIndex )];
+            if ( _pCatalog->isEventAttendee( def, event ) == false )
                 continue;
             // 행사의 확률도 참가자 모두에게 같다(축제는 모두에게 열리거나 아무에게도 열리지 않는다).
             const uint32 eventKey = ScheduleHash::computeNameKey( event._id );
