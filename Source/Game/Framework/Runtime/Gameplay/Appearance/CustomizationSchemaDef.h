@@ -275,8 +275,8 @@ namespace sw
         float32 dequantizeSlider( uint32 step ) const;
         /** @brief 8 비트 격자 번호(`unorm8::fromFloat( 채널 ).getRaw()` 로 쓴 값)를 색 채널로 바꿉니다. 바깥 값이라 격자 끝으로 자른다. */
         static float32 dequantizeColorChannel( uint32 step );
-        /** @brief 색 @p color 를 견본 묶음에서 가장 가까운 색으로 맞춥니다(rgba 거리). 견본이 없으면 그대로입니다 — 염색 · 홍채 · 머리 색이 팔레트만 고르게 한다. */
-        float4 snapToSwatch( const float4& color ) const;
+        /** @brief 색 @p color 를 견본 목록 @p listSwatch 에서 가장 가까운 색으로 맞춥니다(rgba 거리). 견본이 없으면 그대로입니다 — 염색 · 홍채 · 머리 색이 팔레트만 고르게 한다. 매개변수의 견본과 피부 층의 견본 묶음이 함께 쓴다. */
+        static float4 snapToSwatch( const vector<float4>& listSwatch, const float4& color );
         /** @brief 이 매개변수가 켜져 있는지, 즉 조건이 모두 맞는지 판정합니다. @p normalizedValues 는 `CustomizationSchemaDef::normalize` 의 결과입니다. */
         bool isActive( const CustomizationSchemaDef& schema, const CustomizationValueSet& normalizedValues ) const;
         /** @brief 슬라이더 값을 대상에 보내는 출력값입니다. 범위 [min,max] 를 [from,to] 로 옮긴 값입니다. */

@@ -136,8 +136,8 @@ namespace sw
             {
                 if ( resolved._listHiddenRegion.empty() )
                     return true;
-                vector<uint16> listHiddenIndex;
-                bool           bValid = true;
+                vector<uint8> listRegionHidden; ///< 영역 번호 → 숨김. 삼각형 모서리마다 숨긴 영역 목록을 훑지 않는다(몸 삼각형 수만 × 모서리 3 × 숨긴 영역 수)
+                bool          bValid = true;
                 for ( const hashed_string& region : resolved._listHiddenRegion )
                 {
                     const optional<uint32> regionIndex = tables.findRegionIndex( region );
@@ -147,7 +147,9 @@ namespace sw
                         bValid = false;
                         continue;
                     }
-                    listHiddenIndex.push_back( static_cast<uint16>( *regionIndex ) );
+                    if ( *regionIndex >= listRegionHidden.size() )
+                        listRegionHidden.resize( *regionIndex + 1, SW_FALSE );
+                    listRegionHidden[*regionIndex] = SW_TRUE;
                 }
                 const vector<uint16>& listVertexRegion = inoutResult._listVertexRegion;
                 if ( listVertexRegion.size() != body.getVertexCount() )
@@ -161,7 +163,8 @@ namespace sw
                     bool bAllHidden = true;
                     for ( uint32 corner = 0; corner < 3 && bAllHidden; ++corner )
                     {
-                        bAllHidden = VectorUtil::contains( listHiddenIndex, listVertexRegion[body._listIndex[triangle * 3 + corner]] );
+                        const uint16 region = listVertexRegion[body._listIndex[triangle * 3 + corner]];
+                        bAllHidden          = region < listRegionHidden.size() && listRegionHidden[region] == SW_TRUE;
                     }
                     listTriangleHidden[triangle] = bAllHidden ? SW_TRUE : SW_FALSE;
                 }

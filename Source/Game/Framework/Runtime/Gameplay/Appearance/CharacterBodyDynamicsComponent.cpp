@@ -45,6 +45,8 @@ namespace sw
             static constexpr uint16     kSmearResolution = 64;    ///< 번짐 격자(굽기 텍스처보다 성기다 — 번짐은 부드럽다)
             static constexpr float32    kSmearDilution   = 0.5f;  ///< 흐름 한 번이 세기 대비 묽히는 비율
             static constexpr float32    kWipeRadius      = 0.08f; ///< 닦기가 끄는 UV 반지름
+            /** 눈 밝기를 다시 재는 간격. 동공은 시간 상수 초 단위로 따라가므로 틱마다 해 방향 광선을 쏘지 않는다(캐릭터 수 × 해 수만큼 프레임마다 쏘던 것). */
+            static constexpr Duration kLuminanceInterval = Duration::fromMilliseconds( 100 );
         };
 
         /** @brief 피부 번짐(`_listSmear`)을 모든 게임의 상태 스냅샷(세이브 · 리플레이 키)에 싣습니다. */
@@ -60,6 +62,7 @@ namespace sw
         , _listSmear{}
         , _restore{}
         , _listSmearResistance{}
+        , _luminanceHold{}
         , _pendingImpulse{}
         , _appliedHash{ 0 }
         , _appliedRevision{ 0 }
@@ -290,16 +293,21 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::updatePupil( GameObjectManager& manager, CharacterAppearanceComponent& appearance, const CharacterBodyProfileDef& profile, float32 seconds )
     {
-        float4x4 eyeWorld{};
-        if ( appearance.findSocketWorldTransform( _eyeSocket, eyeWorld ) == false )
+        (void)_luminanceHold.update( GameSeconds{ seconds } );
+        if ( _luminanceHold.isActive() == false )
         {
-            SW_LOG_ERROR_ONCE_ID( "BodyDynamics.EyeSocketMissing", "'%#': eye socket '%#' is not in the appearance - pupil adaptation stops", getOwner()->getName().c_str(), _eyeSocket.c_str() );
-            return;
+            float4x4 eyeWorld{};
+            if ( appearance.findSocketWorldTransform( _eyeSocket, eyeWorld ) == false )
+            {
+                SW_LOG_ERROR_ONCE_ID( "BodyDynamics.EyeSocketMissing", "'%#': eye socket '%#' is not in the appearance - pupil adaptation stops", getOwner()->getName().c_str(), _eyeSocket.c_str() );
+                return;
+            }
+            _eyeLuminance = measureEyeLuminance( manager, eyeWorld.getTranslation() );
+            _luminanceHold.start( CharacterBodyDynamicsInternal::kLuminanceInterval );
         }
         const BodyPupilDef& pupil        = profile._pupil;
-        _eyeLuminance                    = measureEyeLuminance( manager, eyeWorld.getTranslation() );
-        const float32 emotion            = pupil._emotionCurve.empty() ? 0.0f : computeTriggerStrength( pupil._emotionCurve );
-        const float32 target             = MathUtil::saturate( pupil.computeTargetSize( _eyeLuminance ) + emotion * pupil._emotionScale );
+        const float32       emotion      = pupil._emotionCurve.empty() ? 0.0f : computeTriggerStrength( pupil._emotionCurve );
+        const float32       target       = MathUtil::saturate( pupil.computeTargetSize( _eyeLuminance ) + emotion * pupil._emotionScale );
         _pupilSize                       = pupil.advance( _pupilSize, target, seconds );
         SkeletalMeshComponent* pBody     = findSiblingComponent<SkeletalMeshComponent>();
         MaterialInstance*      pInstance = pBody != nullptr ? CharacterSurfaceBinding::getOrCreateMaterialInstance( *pBody ) : nullptr;

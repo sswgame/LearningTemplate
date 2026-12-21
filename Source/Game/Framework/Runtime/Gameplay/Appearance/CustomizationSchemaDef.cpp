@@ -627,13 +627,13 @@ namespace sw
         return context.getIssues().size() == errorCountBefore;
     }
 
-    float4 CustomizationParamDef::snapToSwatch( const float4& color ) const
+    float4 CustomizationParamDef::snapToSwatch( const vector<float4>& listSwatch, const float4& color )
     {
-        if ( _listSwatch.empty() )
+        if ( listSwatch.empty() )
             return color;
-        const float4* pBest    = &_listSwatch.front();
+        const float4* pBest    = &listSwatch.front();
         float32       bestDist = MathUtil::kMaxFloat;
-        for ( const float4& swatch : _listSwatch )
+        for ( const float4& swatch : listSwatch )
         {
             const float4  delta = swatch - color;
             const float32 dist  = delta._x * delta._x + delta._y * delta._y + delta._z * delta._z + delta._w * delta._w;
@@ -693,8 +693,8 @@ namespace sw
             }
             else if ( param._kind == CustomizationKind::Color )
             {
-                value._number = param.snapToSwatch( value._number );              // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
-                value._number = unorm8x4::fromFloat4( value._number ).toFloat4(); // 공유 코드의 색 격자(`unorm8::fromFloat`)와 같다
+                value._number = CustomizationParamDef::snapToSwatch( param._listSwatch, value._number ); // 견본 묶음이 있으면 가장 가까운 견본(공유 코드로 온 임의 색도 팔레트로 돌아온다)
+                value._number = unorm8x4::fromFloat4( value._number ).toFloat4();                        // 공유 코드의 색 격자(`unorm8::fromFloat`)와 같다
             }
             outValues.setValue( value );
         }

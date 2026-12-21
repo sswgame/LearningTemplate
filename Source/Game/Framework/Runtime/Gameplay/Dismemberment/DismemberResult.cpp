@@ -8,15 +8,23 @@ namespace sw
 {
     namespace
     {
-        /** @brief 자른 위치와 같은 위치의 정점을 표시합니다(UV 이음매로 갈라진 같은 위치 정점도 표시합니다). */
-        void flagSeamVertices( const AppearanceGeometry& piece, const vector<float3>& listSeamPosition, vector<uint8>& outListFlag )
+        constexpr float32 kSeamDistance = 1.0e-6f; ///< 같은 위치로 보는 거리(m)
+
+        /**
+         * @brief 자른 위치와 같은 위치의 정점을 표시합니다(UV 이음매로 갈라진 같은 위치 정점도 표시합니다).
+         * @param listSeamPositionByX x 오름차순으로 정렬한 자른 위치입니다 — 정점마다 x 가 가까운 구간만 훑는다(정점 수 × 이음매 수의 이중 반복을 피한다).
+         */
+        void flagSeamVertices( const AppearanceGeometry& piece, const vector<float3>& listSeamPositionByX, vector<uint8>& outListFlag )
         {
             outListFlag.assign( piece.getVertexCount(), SW_FALSE );
             for ( uint32 vertex = 0; vertex < piece.getVertexCount(); ++vertex )
             {
-                for ( const float3& seamPosition : listSeamPosition )
+                const float3& position = piece._listPosition[vertex];
+                const auto    first    = std::lower_bound( listSeamPositionByX.begin(), listSeamPositionByX.end(), position._x - kSeamDistance, []( const float3& seam, float32 x )
+                      { return seam._x < x; } );
+                for ( auto seam = first; seam != listSeamPositionByX.end() && seam->_x <= position._x + kSeamDistance; ++seam )
                 {
-                    if ( float3::getDistanceSquared( piece._listPosition[vertex], seamPosition ) <= 1.0e-12f )
+                    if ( float3::getDistanceSquared( position, *seam ) <= kSeamDistance * kSeamDistance )
                     {
                         outListFlag[vertex] = SW_TRUE;
                         break;
@@ -79,6 +87,8 @@ namespace sw
             if ( listUsedByKept[vertex] == SW_TRUE && listUsedBySevered[vertex] == SW_TRUE )
                 listSeamPosition.push_back( body._listPosition[vertex] );
         }
+        std::sort( listSeamPosition.begin(), listSeamPosition.end(), []( const float3& lhs, const float3& rhs )
+        { return lhs._x < rhs._x; } );
         vector<uint8> listSeamFlag;
         flagSeamVertices( outResult._remaining, listSeamPosition, listSeamFlag );
         (void)AppearanceGeometry::createCaps( outResult._remaining, outResult._remainingCap, &listSeamFlag ); // 막은 고리 수일 뿐이다. 0 이면 막을 구멍이 없다.
