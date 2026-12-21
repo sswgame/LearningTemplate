@@ -1206,6 +1206,7 @@ namespace sw
         }
         LoginCallInput input = call._input;
         input._credential._password.secureZero(); // 커밋은 해시만 쓴다 — 비밀번호는 저장소 일로 가지 않는다
+        input._ticketBytes.secureZero();          // 외부 연동의 제공자 티켓도 가지 않는다(커밋은 토큰 · 시각만 본다). 티켓은 서비스가 든 사본(`call`)으로 제공자 확인에 넘긴다
         if ( LoginLogicInternal::isVerifyOperation( call._input._operation ) == false )
         {
             Memory::copy( call._prepared._arrHash, completion._arrHash[0], LoginConstant::kPasswordHashSize );

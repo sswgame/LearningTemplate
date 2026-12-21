@@ -320,7 +320,7 @@ namespace sw
         void submitTokenCall( LoginOperation operation, const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /**
          * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동 · 탈퇴 재인증)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
-         * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`). 탈퇴 재인증: 읽기(`readDeletionChallenge`) → 해시 → 커밋(`requestDeletion`).
+         * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`). 탈퇴 · 외부 연동 재인증: 읽기(`readSessionChallenge`) → 해시 → 커밋(`requestDeletion` · `confirmPassword`).
          */
         bool submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input );
         /**

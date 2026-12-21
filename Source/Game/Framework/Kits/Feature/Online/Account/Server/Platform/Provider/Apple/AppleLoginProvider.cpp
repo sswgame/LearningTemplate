@@ -72,6 +72,12 @@ namespace sw
         return settings._revokeURL.empty() ? SecureURL::parse( kDefaultRevokeURL ).value() : settings._revokeURL;
     }
 
+    const string& AppleLoginProvider::getClientID() const
+    {
+        SW_ASSERT( _settings._listClientID.empty() == false && "the apple provider settings need a client id (PlatformLoginProviderConfig::isValidSettings)" );
+        return _settings._listClientID.front();
+    }
+
     SecretText AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
     {
         using Internal = AppleLoginProviderInternal;
@@ -79,7 +85,6 @@ namespace sw
             return _clientSecret;
         const int64            issuedAtSec = now.toSeconds();
         const UnixMilliseconds expiresAt   = now + Internal::kSecretLifetime;
-        const string           clientID    = _settings._listClientID.empty() ? string() : _settings._listClientID.front();
         JSONWriter             writer;
         writer.beginObject();
         writer.key( "iss" );
@@ -91,7 +96,7 @@ namespace sw
         writer.key( "aud" );
         writer.valueString( kAudience );
         writer.key( "sub" );
-        writer.valueString( clientID );
+        writer.valueString( getClientID() );
         writer.endObject();
         const auto payload = writer.finish();
         string     secret;
@@ -157,7 +162,7 @@ namespace sw
             return;
         }
         vector<HTTPHeader> listForm;
-        listForm.push_back( HTTPHeader{ "client_id", _settings._listClientID.front() } );
+        listForm.push_back( HTTPHeader{ "client_id", getClientID() } );
         listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } ); // 폼 칸은 사라질 때 지운다(`HTTPHeader`)
         listForm.push_back( HTTPHeader{ "code", string( code.reveal() ) } );
         listForm.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
@@ -220,7 +225,7 @@ namespace sw
             return revocationID;
         }
         vector<HTTPHeader> listForm;
-        listForm.push_back( HTTPHeader{ "client_id", _settings._listClientID.front() } );
+        listForm.push_back( HTTPHeader{ "client_id", getClientID() } );
         listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } );
         listForm.push_back( HTTPHeader{ "token", string( linkSecret ) } );
         listForm.push_back( HTTPHeader{ "token_type_hint", "refresh_token" } );

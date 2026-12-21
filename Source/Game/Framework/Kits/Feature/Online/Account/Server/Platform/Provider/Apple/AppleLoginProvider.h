@@ -81,6 +81,8 @@ namespace sw
         void   finishExchange( PlatformLoginVerification verified, const HTTPClientResponse& response );
         void   finishRevocation( uint64 revocationID, const HTTPClientResponse& response );
         uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm );
+        /** @brief 교환 · 철회 · client secret 이 쓰는 client id 입니다(`clientIDs` 의 첫 값). 설정 검사(`isValidSettings`)가 빈 목록을 막는다. */
+        const string& getClientID() const;
 
     private:
         PlatformLoginProviderConfig                            _settings;
