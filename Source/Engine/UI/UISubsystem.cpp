@@ -129,12 +129,8 @@ namespace sw
                     return true;
                 vector<Widget*> listWidget;
                 screen.getTree().collectWidgetsInDocumentOrder( listWidget );
-                for ( const Widget* pWidget : listWidget )
-                {
-                    if ( isTypeOfModule( pWidget->getTypeInfo(), moduleName ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( listWidget, [moduleName]( const Widget* pWidget )
+                { return isTypeOfModule( pWidget->getTypeInfo(), moduleName ); } );
             }
         };
     } // namespace
@@ -487,22 +483,14 @@ namespace sw
 
     bool UISubsystem::isGameInputBlocked() const
     {
-        for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-        {
-            if ( screen->isClosing() == false && screen->shouldBlockLowerInput() )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _screens->getScreens(), []( const unique_ptr<UIScreen>& screen )
+        { return screen->isClosing() == false && screen->shouldBlockLowerInput(); } );
     }
 
     bool UISubsystem::isLoadingScreenShown() const
     {
-        for ( const unique_ptr<UIScreen>& screen : _screens->getScreens() )
-        {
-            if ( screen->isClosing() == false && screen->getDesc()._layer == UILayer::Loading )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _screens->getScreens(), []( const unique_ptr<UIScreen>& screen )
+        { return screen->isClosing() == false && screen->getDesc()._layer == UILayer::Loading; } );
     }
 
     bool UISubsystem::needsCursor() const

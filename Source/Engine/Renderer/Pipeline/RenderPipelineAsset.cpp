@@ -576,12 +576,8 @@ namespace sw
             /** @brief @p pass 가 @p listAttachment 중 하나를 텍스처로 읽으면 true 입니다(자기가 첨부로 여는 이름의 입력 선언은 읽기 · 쓰기 순서일 뿐이다 — 그래프가 쓰기 하나로 합친다). */
             static bool usesAnyAttachmentAsTexture( const RenderGraphPassDesc& pass, const vector<hashed_string>& listAttachment )
             {
-                for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
-                {
-                    if ( isOpenedAttachment( pass, input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( pass._listResolvedInput, [&pass, &listAttachment]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                { return isOpenedAttachment( pass, input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ); } );
             }
 
             /** @brief @p name 을 쓰는(출력으로 선언한) 패스 수입니다. */

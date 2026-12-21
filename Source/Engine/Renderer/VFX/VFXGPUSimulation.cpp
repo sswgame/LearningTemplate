@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -284,17 +285,10 @@ namespace sw
     {
         const auto reads = []( const VFXGPUEmitterRequest* pRequest )
         { return pRequest != nullptr && pRequest->_pDef != nullptr && VFXGPUSimulationInternal::usesRainOcclusionDepth( pRequest->_pDef->_collision ); };
-        for ( const GPUParticleBatch& batch : listBatch )
-        {
-            if ( reads( batch.findGPURequest() ) )
-                return true;
-        }
-        for ( const GPUVFXMeshEmitter& emitter : listMeshEmitter )
-        {
-            if ( reads( &emitter._request ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( listBatch, [&reads]( const GPUParticleBatch& batch )
+        { return reads( batch.findGPURequest() ); } ) ||
+               VectorUtil::containsIf( listMeshEmitter, [&reads]( const GPUVFXMeshEmitter& emitter )
+        { return reads( &emitter._request ); } );
     }
 
     const VFXDepthHistoryInput& VFXGPUSimulation::getCollisionDepth( const VFXCollisionDef& collision ) const

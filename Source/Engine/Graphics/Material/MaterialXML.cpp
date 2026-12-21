@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Material/MaterialXML.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -255,12 +256,8 @@ namespace sw
 
     bool MaterialXML::isRenderStateAttribute( const utf8* pName )
     {
-        for ( const PropertyInfo& prop : FixedRenderState::StaticType()->getPropertiesWithBase() )
-        {
-            if ( XMLNode::isSameName( pName, XMLFields::getAttributeName( prop ).c_str() ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( FixedRenderState::StaticType()->getPropertiesWithBase(), [pName]( const PropertyInfo& prop )
+        { return XMLNode::isSameName( pName, XMLFields::getAttributeName( prop ).c_str() ); } );
     }
 
     bool MaterialXML::parseRenderProperties( XMLNode root, const MaterialRootParams& rootParams, string_view sourceName, MaterialDef& inoutDesc )
