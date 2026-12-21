@@ -128,8 +128,7 @@ namespace sw
         // ---- 뷰 · 감시 값이 읽는 것 ----
         bool isSelected( RTSUnitID unitID ) const { return _selection.isSelected( unitID ); }
         /** @brief 끌어서 선택하는 중이면 true 를 반환하고, 땅 위 상자의 중심과 크기를 채웁니다. */
-        [[nodiscard]] bool  findDragBox( float3& outCenter, float3& outScale ) const;
-        const RTSSelection& getSelection() const { return _selection; }
+        [[nodiscard]] bool findDragBox( float3& outCenter, float3& outScale ) const;
         FUNCTION( Watch = "Skirmish.SelectedCount", Tooltip = "Units in the human selection" )
         uint32 getSelectedCount() const { return static_cast<uint32>( _selection.getSelected().size() ); }
         /** @brief 같은 오브젝트의 디렉터입니다(감시 값). 없으면 nullptr 입니다. 틱 밖에서만 부릅니다. */

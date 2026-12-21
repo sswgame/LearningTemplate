@@ -28,6 +28,12 @@ namespace
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kPlayerField = "_player";
     constexpr const utf8* kAttackWaveCountField = "_attackWaveCount";
+    constexpr const utf8* kBlackboardField      = "_blackboard";
+
+    const Blackboard& getBlackboard( const RTSCommanderAI& ai )
+    {
+        return test::ReflectedFieldRead::readReference<Blackboard>( ai, kBlackboardField );
+    }
 
     constexpr const utf8* kCommanderUnitXML = R"(<RTSCatalog supplyMax="200">
   <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
@@ -220,25 +226,25 @@ SW_TEST_CASE( RTSCommanderAITest, NotifyFiltersAttackEvents )
     rig.start( &Rig::taskCountThink );
 
     rig._ai.notify( rig.makeAttackEvent( float3{ 40.0f, 0.0f, 40.0f } ) );
-    SW_EXPECT_TRUE( rig._ai.getBlackboard().isSet( Rig::kThreat ) ); // 본진 없음
+    SW_EXPECT_TRUE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) ); // 본진 없음
     rig.start( &Rig::taskCountThink );                               // 블랙보드를 비운다
-    SW_EXPECT_FALSE( rig._ai.getBlackboard().isSet( Rig::kThreat ) );
+    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
 
     const RTSUnitID depotID = rig.spawnDepot();
     SW_REQUIRE_TRUE( depotID.isValid() );
     const float3 depot = rig._world->findUnit( depotID )->_position;
 
     rig._ai.notify( rig.makeAttackEvent( depot + float3{ 30.0f, 0.0f, 0.0f } ) ); // 반경 밖
-    SW_EXPECT_FALSE( rig._ai.getBlackboard().isSet( Rig::kThreat ) );
+    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
     rig._ai.notify( rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f }, 1 ) ); // 다른 플레이어
-    SW_EXPECT_FALSE( rig._ai.getBlackboard().isSet( Rig::kThreat ) );
+    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
     RTSEvent otherKind = rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } );
     otherKind._kind    = RTSEvent::Kind::UnitDied;
     rig._ai.notify( otherKind );
-    SW_EXPECT_FALSE( rig._ai.getBlackboard().isSet( Rig::kThreat ) );
+    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
 
     rig._ai.notify( rig.makeAttackEvent( depot + float3{ 2.0f, 0.0f, 0.0f } ) );
-    const sw::optional<float3> threat = rig._ai.getBlackboard().get( Rig::kThreat );
+    const sw::optional<float3> threat = getBlackboard( rig._ai ).get( Rig::kThreat );
     SW_REQUIRE_TRUE( threat.has_value() );
     SW_EXPECT_NEAR( depot._x + 2.0f, threat->_x, 1.0e-4f );
 }
@@ -264,7 +270,7 @@ SW_TEST_CASE( RTSCommanderAITest, DefendSendsArmyAndClearsThreat )
     SW_EXPECT_TRUE( pOrder->_type == RTSOrderKind::AttackMove );
     SW_EXPECT_NEAR( threat._x, pOrder->_target._x, 1.0e-4f );
     SW_EXPECT_NULL( rig.findOrder( workerID ) );
-    SW_EXPECT_FALSE( rig._ai.getBlackboard().isSet( Rig::kThreat ) );
+    SW_EXPECT_FALSE( getBlackboard( rig._ai ).isSet( Rig::kThreat ) );
 }
 
 /**

@@ -33,7 +33,15 @@ SW_TEST_FILE_BEGIN( TestWesternRules )
 
 namespace
 {
-    constexpr const utf8* kWesternXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다).
+    constexpr const utf8* kDisguisedField = "_bDisguised";
+
+    bool isDisguised( const sw::WesternLawState& law )
+    {
+        return sw::test::ReflectedFieldRead::read<uint8>( law, kDisguisedField ) != SW_FALSE;
+    }
+
+    constexpr const utf8* kWesternXML =R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
   <Crime id="theft" reportTime="10" bounty="5" wanted="1" honor="-5"/>
   <Crime id="murder" reportTime="20" bounty="51" wanted="2" honor="-40"/>
   <Crime id="littering" reportTime="0" bounty="1" wanted="0"/>
@@ -350,7 +358,7 @@ SW_TEST_CASE_F( WesternLawTest, LawmanReportsImmediatelyAndClearsCitizens )
     SW_EXPECT_EQUAL( 51, _law.getBounty( _region ) );
     SW_EXPECT_EQUAL( 2, _law.getWantedLevel( _region ) );
     SW_EXPECT_EQUAL( 0, _law.countPendingReports() );
-    SW_EXPECT_FALSE( _law.isDisguised() ); // 새로 신고된 모습이다
+    SW_EXPECT_FALSE( isDisguised( _law ) ); // 새로 신고된 모습이다
 
     _law.update( sw::GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( 51, _law.getBounty( _region ) );

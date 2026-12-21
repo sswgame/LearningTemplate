@@ -81,7 +81,6 @@ namespace sw
 
         bool          isClueFound( const hashed_string& clueID ) const;
         bool          isSolved() const;
-        int32         getStepIndex() const { return _stepIndex; }
         hashed_string getStepID() const;
         void          pollEvents( vector<MonsterHuntInvestigationEvent>& outListEvent );
         /**

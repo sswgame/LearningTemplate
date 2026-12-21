@@ -338,13 +338,12 @@ namespace sw
 
         SRPGCatalog();
 
-        const SRPGTerrainDef*      findTerrain( const hashed_string& id ) const { return _terrainCatalog.find( id ); }
-        const SRPGWeaponDef*       findWeapon( const hashed_string& id ) const { return _weaponCatalog.find( id ); }
-        const SRPGUnitDef*         findUnit( const hashed_string& id ) const { return _unitCatalog.find( id ); }
-        const SRPGPilotDef*        findPilot( const hashed_string& id ) const { return _pilotCatalog.find( id ); }
-        const vector<SRPGUnitDef>& getUnits() const { return _unitCatalog.getAll(); }
-        const ExperienceCurve&     getPilotCurve() const { return _pilotCurve; }
-        const ExperienceCurve&     getUnitCurve() const { return _unitCurve; }
+        const SRPGTerrainDef*  findTerrain( const hashed_string& id ) const { return _terrainCatalog.find( id ); }
+        const SRPGWeaponDef*   findWeapon( const hashed_string& id ) const { return _weaponCatalog.find( id ); }
+        const SRPGUnitDef*     findUnit( const hashed_string& id ) const { return _unitCatalog.find( id ); }
+        const SRPGPilotDef*    findPilot( const hashed_string& id ) const { return _pilotCatalog.find( id ); }
+        const ExperienceCurve& getPilotCurve() const { return _pilotCurve; }
+        const ExperienceCurve& getUnitCurve() const { return _unitCurve; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const SRPGRules& getRules() const { return _rules; }
 

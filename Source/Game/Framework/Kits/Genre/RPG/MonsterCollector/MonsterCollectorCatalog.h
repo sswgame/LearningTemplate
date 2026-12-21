@@ -424,9 +424,8 @@ namespace sw
         const MonsterNatureDef*  findNature( const hashed_string& id ) const { return _natureCatalog.find( id ); }
         const MonsterWeatherDef* findWeather( const hashed_string& id ) const { return _weatherCatalog.find( id ); }
         /** @brief 전투 규칙의 수치입니다(`<Rules>` 가 없으면 초기값). */
-        const MonsterBattleRules&        getBattleRules() const { return _battleRules; }
-        const vector<MonsterNatureDef>&  getNatures() const { return _natureCatalog.getAll(); }
-        const vector<MonsterSpeciesDef>& getSpecies() const { return _speciesCatalog.getAll(); }
+        const MonsterBattleRules&       getBattleRules() const { return _battleRules; }
+        const vector<MonsterNatureDef>& getNatures() const { return _natureCatalog.getAll(); }
 
         /** @brief 이름("Attack", "SpecialDefense" 등)을 능력치로 읽습니다. 모르는 이름이면 false 를 반환합니다. */
         [[nodiscard]] static bool parseStat( string_view text, MonsterStat& outStat );

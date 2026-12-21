@@ -29,6 +29,24 @@ namespace
 {
     // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kBoxCapacityField = "_boxCapacity";
+    constexpr const utf8* kTurnOrderField   = "_turnOrder";
+    constexpr const utf8* kWeatherIDField   = "_weatherID";
+    constexpr const utf8* kWeatherTurnField = "_weatherTurns";
+
+    int32 getRound( const sw::MonsterBattle& battle )
+    {
+        return sw::test::ReflectedFieldRead::readReference<sw::TurnOrder>( battle, kTurnOrderField ).getRound();
+    }
+
+    const sw::hashed_string& getWeather( const sw::MonsterBattle& battle )
+    {
+        return sw::test::ReflectedFieldRead::readReference<sw::hashed_string>( battle, kWeatherIDField );
+    }
+
+    int32 getWeatherTurns( const sw::MonsterBattle& battle )
+    {
+        return sw::test::ReflectedFieldRead::read<int32>( battle, kWeatherTurnField );
+    }
 
     constexpr const utf8* kMonsterXML = R"(<MonsterCollectorCatalog>
   <Move id="tackle" name="Tackle" type="Normal" power="40" accuracy="0" pp="2"/>
@@ -853,7 +871,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, ActionRefusals )
 SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleBeforeStartDoesNothing )
 {
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( 0, _battle.getRound() );
+    SW_EXPECT_EQUAL( 0, getRound( _battle ) );
     SW_EXPECT_FALSE( _battle.setAction( sw::MonsterBattle::kPlayerTeam, sw::MonsterAction{} ) );
 
     // 시작해 보니 한쪽이 비었으면 곧바로 끝이다.
@@ -1094,10 +1112,10 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, FaintWaitsForSwitch )
     SW_EXPECT_EQUAL( 2, _battle.getActive( player )._arrEv[static_cast<size_t>( sw::MonsterStat::Attack )] );
     SW_EXPECT_TRUE( _battle.needsSwitch( foe ) );
 
-    const int32 roundBefore = _battle.getRound();
+    const int32 roundBefore = getRound( _battle );
     SW_EXPECT_FALSE( _battle.setAction( foe, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( roundBefore, _battle.getRound() );
+    SW_EXPECT_EQUAL( roundBefore, getRound( _battle ) );
 
     SW_EXPECT_FALSE( _battle.switchFainted( player, 0 ) ); // 기다리는 쪽이 아니다
     SW_EXPECT_FALSE( _battle.switchFainted( 2, 0 ) );
@@ -1174,31 +1192,31 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, Weather )
 
     SW_EXPECT_TRUE( _battle.setAction( player, sw::MonsterAction::makeMove( 0 ) ) );
     _battle.resolveRound();
-    SW_EXPECT_TRUE( _battle.getWeather() == sw::hashed_string( "Rain" ) );
-    SW_EXPECT_EQUAL( 1, _battle.getWeatherTurns() ); // 데이터의 2 턴에서 라운드 끝에 하나
+    SW_EXPECT_TRUE( getWeather( _battle ) == sw::hashed_string( "Rain" ) );
+    SW_EXPECT_EQUAL( 1, getWeatherTurns( _battle ) ); // 데이터의 2 턴에서 라운드 끝에 하나
     SW_EXPECT_TRUE( findFirstValue( sw::MonsterBattleEvent::Kind::WeatherStarted ) == 2 );
     _battle.resolveRound();
-    SW_EXPECT_TRUE( _battle.getWeather().empty() );
-    SW_EXPECT_EQUAL( 0, _battle.getWeatherTurns() );
+    SW_EXPECT_TRUE( getWeather( _battle ).empty() );
+    SW_EXPECT_EQUAL( 0, getWeatherTurns( _battle ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::WeatherEnded ) );
 
     _battle.setWeather( "Sand", 0 );
-    SW_EXPECT_EQUAL( -1, _battle.getWeatherTurns() );
+    SW_EXPECT_EQUAL( -1, getWeatherTurns( _battle ) );
     _battle.resolveRound();
     _battle.resolveRound();
-    SW_EXPECT_EQUAL( -1, _battle.getWeatherTurns() );
+    SW_EXPECT_EQUAL( -1, getWeatherTurns( _battle ) );
     SW_EXPECT_EQUAL( 110 - 12, _battle.getActive( player )._hp ); // 110 / 16 = 6 씩 두 번
     SW_EXPECT_EQUAL( 110, _battle.getActive( foe )._hp );         // 바위는 면역
 
     SW_EXPECT_LOG( "MonsterBattle.UnknownWeather" );
     _battle.setWeather( "nope", 3 );
-    SW_EXPECT_TRUE( _battle.getWeather() == sw::hashed_string( "Sand" ) );
-    SW_EXPECT_EQUAL( -1, _battle.getWeatherTurns() );
+    SW_EXPECT_TRUE( getWeather( _battle ) == sw::hashed_string( "Sand" ) );
+    SW_EXPECT_EQUAL( -1, getWeatherTurns( _battle ) );
 
     _listEvent.clear();
     _battle.setWeather( sw::hashed_string{}, 3 );
-    SW_EXPECT_TRUE( _battle.getWeather().empty() );
-    SW_EXPECT_EQUAL( 0, _battle.getWeatherTurns() );
+    SW_EXPECT_TRUE( getWeather( _battle ).empty() );
+    SW_EXPECT_EQUAL( 0, getWeatherTurns( _battle ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::MonsterBattleEvent::Kind::WeatherEnded ) );
 }
 
@@ -1367,7 +1385,7 @@ SW_TEST_CASE_F( MonsterCollectorRulesTest, BattleStateRefusals )
     valid._weatherTurns        = -1;
     SW_REQUIRE_TRUE( readFixture( valid ) );
     SW_EXPECT_EQUAL( 110, _battle.getActive( player )._hp );
-    SW_EXPECT_EQUAL( -1, _battle.getWeatherTurns() );
+    SW_EXPECT_EQUAL( -1, getWeatherTurns( _battle ) );
     SW_EXPECT_TRUE( _battle.isWild() );
 }
 
@@ -1495,7 +1513,11 @@ SW_TEST_CASE( MonsterCollectorTest, CatalogRefusesBrokenElements )
 </MonsterCollectorCatalog>)",
                                                    "MonsterTest" ) );
     SW_EXPECT_TRUE( catalog.findMove( "good" ) == nullptr );
-    SW_EXPECT_TRUE( catalog.getSpecies().empty() );
+    const sw::hashed_string listSpeciesID[] = { "typeless", "triple", "statless", "five", "seven", "zero", "negyield", "child" };
+    for ( const sw::hashed_string& speciesID : listSpeciesID )
+    {
+        SW_EXPECT_TRUE( catalog.findSpecies( speciesID ) == nullptr ); // 실패한 읽기는 어느 종도 남기지 않는다
+    }
     SW_EXPECT_TRUE( catalog.findMove( "nochance" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMove( "hpstage" ) == nullptr );
     SW_EXPECT_TRUE( catalog.findMove( "wide" ) == nullptr );

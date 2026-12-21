@@ -991,8 +991,7 @@ SW_TEST_CASE( ConquestTest, CatalogReadsDefinitions )
     SW_EXPECT_EQUAL( sw::ConquestSiegeRole::Ram, catalog.findUnit( "ram" )->_siegeRole );
     SW_EXPECT_NEAR( 10.0, catalog.findBuilding( "mill" )->_cost.getValue( "gold" ), 1.0e-5 );
     SW_EXPECT_EQUAL( 2u, catalog.findBuilding( "mill" )->_listTrainable.size() );
-    SW_EXPECT_EQUAL( 2u, catalog.getUnits().size() );
-    SW_EXPECT_EQUAL( 1u, catalog.getBuildings().size() );
+    SW_EXPECT_TRUE( catalog.findUnit( "spear" ) != nullptr && catalog.findUnit( "ram" ) != nullptr );
     SW_EXPECT_EQUAL( 1u, catalog.getSites().size() );
 }
 
@@ -1044,7 +1043,13 @@ SW_TEST_CASE( ConquestTest, CatalogRefusesBrokenElements )
   <Rules commanderRange="0.2"/>
 </ConquestCatalog>)",
                                                    "ConquestTest" ) );
-    SW_EXPECT_TRUE( catalog.getUnits().empty() ); // 실패한 읽기는 앞 값(빈 카탈로그)을 그대로 둔다
+    // 실패한 읽기는 앞 값(빈 카탈로그)을 그대로 둔다
+    const sw::hashed_string listUnitID[] = { "good", "typo", "refund", "unknownAttribute", "short" };
+    for ( const sw::hashed_string& unitID : listUnitID )
+    {
+        SW_EXPECT_TRUE( catalog.findUnit( unitID ) == nullptr );
+    }
+    SW_EXPECT_TRUE( catalog.findBuilding( "freeBuilding" ) == nullptr );
     SW_EXPECT_TRUE( catalog.getSites().empty() );
 }
 

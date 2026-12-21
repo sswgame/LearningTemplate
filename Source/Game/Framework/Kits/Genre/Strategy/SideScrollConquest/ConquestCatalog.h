@@ -237,13 +237,11 @@ namespace sw
 
         ConquestCatalog();
 
-        const ConquestBuildingDef*         findBuilding( const hashed_string& id ) const { return _buildingCatalog.find( id ); }
-        const ConquestUnitDef*             findUnit( const hashed_string& id ) const { return _unitCatalog.find( id ); }
-        const ConquestSiteDef*             findSite( const hashed_string& id ) const { return _siteCatalog.find( id ); }
-        const vector<ConquestSiteDef>&     getSites() const { return _siteCatalog.getAll(); }
-        const vector<ConquestBuildingDef>& getBuildings() const { return _buildingCatalog.getAll(); }
-        const vector<ConquestUnitDef>&     getUnits() const { return _unitCatalog.getAll(); }
-        const ConquestRules&               getRules() const { return _rules; }
+        const ConquestBuildingDef*     findBuilding( const hashed_string& id ) const { return _buildingCatalog.find( id ); }
+        const ConquestUnitDef*         findUnit( const hashed_string& id ) const { return _unitCatalog.find( id ); }
+        const ConquestSiteDef*         findSite( const hashed_string& id ) const { return _siteCatalog.find( id ); }
+        const vector<ConquestSiteDef>& getSites() const { return _siteCatalog.getAll(); }
+        const ConquestRules&           getRules() const { return _rules; }
 
     private:
         static constexpr const utf8* kXMLRootName = "ConquestCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)

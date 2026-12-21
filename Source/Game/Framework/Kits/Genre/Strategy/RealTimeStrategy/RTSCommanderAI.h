@@ -115,8 +115,7 @@ namespace sw
         /** @brief 월드의 알림(공격받음)을 받습니다. */
         void notify( const RTSEvent& event );
 
-        const utf8*       getActiveTaskName() const { return _runner.getActiveLeafName(); }
-        const Blackboard& getBlackboard() const { return _blackboard; }
+        const utf8* getActiveTaskName() const { return _runner.getActiveLeafName(); }
         /** @brief 행동 트리 실행기입니다(행동 트리 창의 활성 노드 표시가 읽는다). */
         const BehaviorTreeRunner& getRunner() const { return _runner; }
 
