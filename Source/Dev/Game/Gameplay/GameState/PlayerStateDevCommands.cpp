@@ -48,7 +48,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<InventoryComponent*, DevCommandFailure> bag = findInActiveScene<InventoryComponent>();
                 if ( bag.has_value() == false )
-                    return unexpected<DevCommandFailure>( bag.error() );
+                    return DevCommandFailure::make( bag.error() );
                 const int32 addedCount = ( *bag )->requireInventory().addItem( hashed_string( listArgument[0] ), count );
                 return DevCommandReply::okFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
             }
@@ -62,7 +62,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<WalletComponent*, DevCommandFailure> walletComponent = findInActiveScene<WalletComponent>();
                 if ( walletComponent.has_value() == false )
-                    return unexpected<DevCommandFailure>( walletComponent.error() );
+                    return DevCommandFailure::make( walletComponent.error() );
                 const hashed_string currency = listArgument.size() == 2 ? hashed_string( listArgument[1] ) : Wallet::getDefaultCurrency();
                 Wallet&             wallet   = ( *walletComponent )->getWallet();
                 wallet.add( currency, amount );

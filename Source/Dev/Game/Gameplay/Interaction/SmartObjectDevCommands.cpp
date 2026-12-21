@@ -49,7 +49,7 @@ namespace sw
             {
                 const expected<ClaimTarget, DevCommandFailure> target = findClaimTarget( listArgument );
                 if ( target.has_value() == false )
-                    return unexpected<DevCommandFailure>( target.error() );
+                    return DevCommandFailure::make( target.error() );
                 const optional<TagID> tag = TagRegistry::find( listArgument[2] );
                 if ( tag.has_value() == false )
                     return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", listArgument[2] );
@@ -66,7 +66,7 @@ namespace sw
             {
                 const expected<ClaimTarget, DevCommandFailure> target = findClaimTarget( listArgument );
                 if ( target.has_value() == false )
-                    return unexpected<DevCommandFailure>( target.error() );
+                    return DevCommandFailure::make( target.error() );
                 return DevCommandReply::ok( target->_pSmart->releaseSlot( *target->_pClaimant ) ? "released" : "held no slot" );
             }
         };

@@ -46,7 +46,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<GameStateComponent*, DevCommandFailure> state = findGameState();
                 if ( state.has_value() == false )
-                    return unexpected<DevCommandFailure>( state.error() );
+                    return DevCommandFailure::make( state.error() );
                 WeatherState&       weather   = ( *state )->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
                 weather.forceWeather( weatherID, Duration::fromSeconds( duration ), true );
