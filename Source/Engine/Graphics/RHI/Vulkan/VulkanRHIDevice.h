@@ -669,10 +669,9 @@ namespace sw
         /** @brief 텍스처 배열 세트(set 1: 무제한 텍스처 배열과 immutable sampler)를 확보합니다. */
         [[nodiscard]] bool ensureTextureSet();
         /** @brief 정적 샘플러, 세트 레이아웃 2개, 파이프라인 레이아웃, 풀(텍스처용 1개와 프레임별 슬롯용), 더미 UBO 를 만듭니다. */
-        [[nodiscard]] /** @brief 파이프라인 레이아웃의 푸시 상수 · 슬롯 세트가 보이는 스테이지입니다. 레이아웃과 `vkCmdPushConstants` 가 같은 값을 써야 합니다. */
-        uint32
-             getAllShaderStages() const;
-        bool createDescriptorResources();
+        [[nodiscard]] bool createDescriptorResources();
+        /** @brief 파이프라인 레이아웃의 푸시 상수 · 슬롯 세트가 보이는 스테이지입니다. 레이아웃과 `vkCmdPushConstants` 가 같은 값을 써야 합니다. */
+        [[nodiscard]] uint32 getAllShaderStages() const;
         /** @brief 텍스처 배열(set 1 binding 0)의 원소 하나를 갱신합니다. */
         void writeBindlessTextureSlot( RHIDescriptorIndex index, VkImageView view, uint32 imageLayout );
         /** @brief 링 슬롯 @p slot 의 텍스처 세트 원소 @p index 하나에 씁니다(산 번호 다시 쓰기 — 링이 그 슬롯에 들어온 직후에만, `flushBindlessRingSlot`). */

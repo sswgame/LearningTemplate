@@ -809,18 +809,14 @@ namespace sw
                 glBindSampler( unit, 0 );
                 glBindTextureUnit( unit, 0 );
             }
-            glDeleteSamplers( 1, &_defaultSampler );
-            _defaultSampler = 0;
         }
-        if ( _materialSampler != 0 )
+        for ( uint32* pSampler : { &_defaultSampler, &_materialSampler, &_engineSampler } )
         {
-            glDeleteSamplers( 1, &_materialSampler );
-            _materialSampler = 0;
-        }
-        if ( _engineSampler != 0 )
-        {
-            glDeleteSamplers( 1, &_engineSampler );
-            _engineSampler = 0;
+            if ( *pSampler != 0 )
+            {
+                glDeleteSamplers( 1, pSampler );
+                *pSampler = 0;
+            }
         }
         if ( _defaultTexture )
         {
@@ -1092,7 +1088,7 @@ namespace sw
 
     uint32 OpenGLRHIDevice::getTimestampSlotCount() const
     {
-        return ( _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _bTimestampReady.load( std::memory_order_acquire ) != SW_FALSE ) ? constant::render::kMaxGPUTimestampSlot : 0u;
+        return isTimestampActive() ? constant::render::kMaxGPUTimestampSlot : 0u;
     }
 
     bool OpenGLRHIDevice::readGPUClockNanos( int64& outGPUNanos )
@@ -1111,8 +1107,7 @@ namespace sw
 
     void OpenGLRHIDevice::writeTimestampSlot( uint32 slotIndex )
     {
-        const bool bCannotWriteTimestamp = _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE || _bTimestampReady.load( std::memory_order_acquire ) == SW_FALSE || slotIndex >= constant::render::kMaxGPUTimestampSlot;
-        if ( bCannotWriteTimestamp )
+        if ( isTimestampActive() == false || slotIndex >= constant::render::kMaxGPUTimestampSlot )
             return;
 
         // glQueryCounter 는 Begin/End 쌍이 아니다. 한 번 부르면 "여기까지 GPU 가 끝낸 시각" 이 찍힌다.
@@ -1140,10 +1135,9 @@ namespace sw
     void OpenGLRHIDevice::collectTimestampsForSlot()
     {
         _timestampFrame._listMicro.clear();
-        const uint32               ringSlot            = _frameFenceRing.getRecordingSlot();
-        const GPUTimestampSlotMask writtenMask         = _timestampRing.getSlotMask( ringSlot );
-        const bool                 bNoTimestampsToRead = _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE || _bTimestampReady.load( std::memory_order_acquire ) == SW_FALSE || writtenMask.any() == false;
-        if ( bNoTimestampsToRead )
+        const uint32               ringSlot    = _frameFenceRing.getRecordingSlot();
+        const GPUTimestampSlotMask writtenMask = _timestampRing.getSlotMask( ringSlot );
+        if ( isTimestampActive() == false || writtenMask.any() == false )
             return;
 
         const uint32         base = _frameFenceRing.getTimestampBase();

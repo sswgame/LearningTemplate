@@ -362,6 +362,8 @@ namespace sw
         };
         /** @brief 주인 칸을 잡고 makeCurrent 를 한 번 시도합니다. 다른 스레드가 쥐고 있으면 네이티브를 부르지 않습니다. */
         [[nodiscard]] ContextAcquireResult tryMakeCurrentAndRecordOwner();
+        /** @brief 계측이 켜졌고 쿼리 묶음이 다 만들어졌으면 true 입니다(어느 스레드에서나 읽는다). */
+        [[nodiscard]] bool isTimestampActive() const { return _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _bTimestampReady.load( std::memory_order_acquire ) != SW_FALSE; }
         /** @brief 타임스탬프 쿼리 객체를 한 번만 만듭니다. */
         void ensureTimestampQueries();
         /** @brief 다시 쓰기 직전의 묶음에서 결과를 마이크로초로 변환합니다(기다리지 않습니다). */
