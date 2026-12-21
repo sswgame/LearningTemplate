@@ -25,6 +25,7 @@
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
 #include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/GizmoOperation.h"
+#include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -39,6 +40,12 @@ namespace sw::editor
 {
     namespace
     {
+        /** @brief 결과 없음 안내 글의 칸입니다(`drawNoSearchResultHint`). 에디터 범위의 상태라 에디터 범위와 함께 처음으로 돌아간다. */
+        struct EditorNoSearchResultHintState
+        {
+            LocalizedFormatCache<string> _text{};
+        };
+
         struct EditorWidgetsInternal
         {
             /** @brief 64 비트 id 를 바이트째 id 스택에 넣습니다 — `PushID( int )` 는 위 32 비트를 버려 위 비트만 다른 오브젝트 · 컴포넌트 id 가 같은 위젯 id 가 된다. */
@@ -619,7 +626,9 @@ namespace sw::editor
         recordNoSearchResultHint( static_cast<uint32>( ImGui::GetFrameCount() ) );
 
         // 필터를 서식 인자로 넘긴다. 그래서 검색어에 '{' · '%' 가 들어와도 서식으로 해석되지 않는다.
-        const string text = SW_LOCKEYFORMAT( "EdCommon", "NoMatchesForFilter", TextArgumentList().addText( "filter", filter ) );
+        // 검색어가 그대로인 동안(결과가 없는 프레임마다) 다시 포맷하지 않는다.
+        const string& text = getEditorState<EditorNoSearchResultHintState>()._text.acquireByText( filter, [filter]
+        { return SW_LOCKEYFORMAT( "EdCommon", "NoMatchesForFilter", TextArgumentList().addText( "filter", filter ) ); } );
         ImGui::TextDisabled( "%s", text.c_str() );
     }
 

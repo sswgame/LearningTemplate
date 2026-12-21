@@ -871,6 +871,7 @@ namespace sw
             rebuildLookupChainLocked();
         }
         syncCookedTables();
+        _textRevision.fetch_add( 1, std::memory_order_relaxed ); // 조회 사슬이 바뀌어 같은 키가 다른 글이 될 수 있다
     }
 
     string LocalizationSubsystem::getFallbackLanguage() const

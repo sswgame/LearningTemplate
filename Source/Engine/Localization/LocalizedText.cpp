@@ -180,6 +180,12 @@ namespace sw
         return resolve( engine::findSubsystem<const LocalizationSubsystem>(), text );
     }
 
+    uint32 LocalizedText::getRevision()
+    {
+        const LocalizationSubsystem* const pLocalization = engine::findSubsystem<const LocalizationSubsystem>();
+        return pLocalization != nullptr ? pLocalization->getTextRevision() : 0u;
+    }
+
     string LocalizedText::makeEnumKey( string_view enumName, string_view enumeratorName )
     {
         StringBuilder<constant::buffer::kMax256> key;

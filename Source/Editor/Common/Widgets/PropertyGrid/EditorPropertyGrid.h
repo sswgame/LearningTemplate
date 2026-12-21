@@ -22,6 +22,8 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 
+#include "Engine/Localization/LocalizedText.h"
+
 namespace sw
 {
     struct FunctionInfo;
@@ -271,6 +273,8 @@ namespace sw::editor
         DeclaredNameCombo<TagID>                   _methodArgumentTagCombo;   ///< 메서드 인자 태그 선택기(속성 칸과 같은 콤보)
         PropertyGridViewModel                      _model;                    ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령
         PropertyGridViewState                      _viewState;                ///< 그리는 대상의 값 행(저장 공간을 다시 쓴다)
+        LocalizedFormatCache<uint64>               _invokeResultText;         ///< 마지막 호출 결과 글(키는 `PropertyGridInvokeResult::_version`)
+        LocalizedFormatCache<string>               _inheritsText;             ///< 목록 원소 편집 칸의 "부모에서 물려받음" 글(키는 부모 에셋 id)
         vector<OpenRowScope>                       _listOpenScope;            ///< 지금 열린 행 범위(바깥에서 안쪽 순서)
         vector<EditorTreeNodeScope>                _listOpenNode;             ///< 펴진 노드의 트리 범위(`_listOpenScope` 의 `_bTreeOpen` 행마다 하나, 프레임 사이에 저장 공간을 다시 쓴다)
         vector<EditorIDScope>                      _listRowIDScope;           ///< 열린 행마다 넣은 ImGui id(`_listOpenScope` 와 같은 순서)

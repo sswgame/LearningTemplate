@@ -123,6 +123,8 @@ namespace sw::editor
         , _methodArgumentTagCombo{}
         , _model{}
         , _viewState{}
+        , _invokeResultText{}
+        , _inheritsText{}
         , _listOpenScope{}
         , _listOpenNode{}
         , _listRowIDScope{}
@@ -211,7 +213,11 @@ namespace sw::editor
         }
         if ( desc._pBaseID[0] != '\0' )
         {
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "InheritsFrom", TextArgumentList().addText( "base", desc._pBaseID ) ).c_str() );
+            const string_view baseID = desc._pBaseID;
+            ImGui::TextDisabled( "%s", _inheritsText.acquireByText( baseID, [baseID]
+            {
+                return SW_LOCKEYFORMAT( "EdFormat", "InheritsFrom", TextArgumentList().addText( "base", baseID ) );
+            } ).c_str() );
             EditorWidgets::drawTooltip( SW_LOCKEY( "EdText", "InheritsFromTip" ) );
         }
         if ( desc._target._pInstance == nullptr )
@@ -947,19 +953,18 @@ namespace sw::editor
         if ( result.hasFailure() == false )
         {
             // 반환값이 없으면(void) 빈 값 표시는 회색 대시다(앱 화면 규칙: 없는 값은 대시).
-            const string_view returnText = result._returnText.empty() ? string_view( "-" ) : string_view( result._returnText );
-            if ( result._targetCount > 1 )
+            ImGui::TextDisabled( "%s", _invokeResultText.acquire( result._version, [&result]
             {
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastResultTargets",
-                                                            TextArgumentList()
-                                                                .addText( "lastInvokeResult", returnText )
-                                                                .addInteger( "targetCount", static_cast<int64>( result._targetCount ) ) )
-                                               .c_str() );
-            }
-            else
-            {
-                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "LastResult", TextArgumentList().addText( "lastInvokeResult", returnText ) ).c_str() );
-            }
+                const string_view returnText = result._returnText.empty() ? string_view( "-" ) : string_view( result._returnText );
+                if ( result._targetCount > 1 )
+                {
+                    return SW_LOCKEYFORMAT( "EdFormat", "LastResultTargets",
+                                            TextArgumentList()
+                                                .addText( "lastInvokeResult", returnText )
+                                                .addInteger( "targetCount", static_cast<int64>( result._targetCount ) ) );
+                }
+                return SW_LOCKEYFORMAT( "EdFormat", "LastResult", TextArgumentList().addText( "lastInvokeResult", returnText ) );
+            } ).c_str() );
             return;
         }
         // 실패는 그 블록 안의 한 문장이고 신호색은 작은 아이콘에만 둔다(앱 화면 규칙: 오류 상태). 글은 본문 색 — 흐린 글이면 지나친다.
@@ -984,8 +989,10 @@ namespace sw::editor
         }
         ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_EDITOR_ICON( "Error" ) );
         ImGui::SameLine();
-        ImGui::TextWrapped( "%s", SW_LOCKEYFORMAT( "EdFormat", "CallFailed", TextArgumentList().addText( "method", result._methodName ).addInteger( "failureCount", static_cast<int64>( result._failureCount ) ).addInteger( "targetCount", static_cast<int64>( result._targetCount ) ).addText( "reason", pReason ) )
-                                      .c_str() );
+        ImGui::TextWrapped( "%s", _invokeResultText.acquire( result._version, [&result, pReason]
+        {
+            return SW_LOCKEYFORMAT( "EdFormat", "CallFailed", TextArgumentList().addText( "method", result._methodName ).addInteger( "failureCount", static_cast<int64>( result._failureCount ) ).addInteger( "targetCount", static_cast<int64>( result._targetCount ) ).addText( "reason", pReason ) );
+        } ).c_str() );
         EditorAutomationMarks::record( "inspector.method.callFailed" );
     }
 

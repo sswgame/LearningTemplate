@@ -14,6 +14,7 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Content/AssetID.h"
+#include "Engine/Localization/LocalizedText.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor
@@ -46,7 +47,7 @@ namespace sw::editor
     const vector<ContentBrowserFavorite>& ContentBrowserFavorite::getFavorites()
     {
         ContentBrowserFavoriteState& state    = getEditorState<ContentBrowserFavoriteState>();
-        const uint32                 revision = EditorDataLocalization::getRevision();
+        const uint32                 revision = LocalizedText::getRevision();
         if ( state._bLoaded == SW_TRUE && state._revision == revision )
             return state._listFavorite;
         ContentBrowserFavoriteTable table;

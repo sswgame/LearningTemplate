@@ -16,10 +16,4 @@ namespace sw::editor
         const utf8* const                  pFound        = pLocalization != nullptr ? pLocalization->findStringByText( source ) : nullptr;
         return pFound != nullptr ? string( pFound ) : string( source );
     }
-
-    uint32 EditorDataLocalization::getRevision()
-    {
-        const LocalizationSubsystem* const pLocalization = editor::findSubsystem<LocalizationSubsystem>();
-        return pLocalization != nullptr ? pLocalization->getTextRevision() : 0u;
-    }
 } // namespace sw::editor

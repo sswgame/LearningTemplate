@@ -47,6 +47,8 @@ namespace sw
         static string resolve( const LocalizationSubsystem* pLocalization, string_view text );
         /** @brief 지금 문화권(엔진 서비스)으로 풉니다. 서비스가 없으면 키 그대로입니다. 진단 · 시나리오 감시처럼 글을 그 자리에서 쓰고 버리는 곳이 씁니다. */
         static string resolveNow( string_view text );
+        /** @brief 글이 바뀔 때(언어 · 표 다시 읽기 · 표 병합) 오르는 판 번호입니다(`LocalizationSubsystem::getTextRevision`). 엔진 서비스가 없으면 늘 0 입니다. */
+        static uint32 getRevision();
 
         // ------------------------------------------------------------------------------
         // 열거값의 보일 글(`ENUMERATOR( DisplayName = "…" )`). 키는 실행 중에 열거자 이름으로 만들므로 메타가 없는 배포도 쿠킹된 표에서 글을 얻는다.
@@ -82,6 +84,55 @@ namespace sw
         {
             return findEnumTooltip( findEnumInfo<E>(), static_cast<int64>( value ) );
         }
+    };
+
+    /**
+     * @class LocalizedFormatCache
+     * @brief 포맷한 글 하나를 입력 @p Key 와 글 판(`LocalizedText::getRevision`)이 같은 동안 다시 짓지 않고 돌려주는 칸입니다.
+     * @details 프레임마다 같은 입력으로 `SW_LOCKEYFORMAT` 을 부르는 자리(상태줄 · 툴바)가 쓴다. `Key` 는 `==` 로 견주는 값 형식이고, 글에 들어가는 입력 전부를 담는다.
+     */
+    template <typename Key>
+    class LocalizedFormatCache
+    {
+    public:
+        /** @brief 입력 @p key 와 글 판이 지난번과 같으면 지난 글을, 아니면 @p build() 가 만든 글을 돌려줍니다. 돌려준 참조는 다음 `get` 까지 유효합니다. */
+        template <typename Build>
+        const string& acquire( const Key& key, Build&& build )
+        {
+            const uint32 revision = LocalizedText::getRevision();
+            const bool   bStale   = _bFilled == false || revision != _revision;
+            if ( bStale || ( key == _key ) == false )
+            {
+                _text     = build();
+                _key      = key;
+                _revision = revision;
+                _bFilled  = true;
+            }
+            return _text;
+        }
+
+        /** @brief 입력이 글(`Key` 가 `string`)일 때의 `get` 입니다. 글 사본은 바뀔 때만 만든다(검색어처럼 프레임마다 보는 글을 임시 `string` 으로 만들지 않는다). */
+        template <typename Build>
+        const string& acquireByText( string_view key, Build&& build )
+        {
+            static_assert( std::is_same_v<Key, string>, "acquireByText needs a string key" );
+            const uint32 revision = LocalizedText::getRevision();
+            const bool   bStale   = _bFilled == false || revision != _revision;
+            if ( bStale || string_view( _key ) != key )
+            {
+                _text = build();
+                _key.assign( key.data(), key.size() );
+                _revision = revision;
+                _bFilled  = true;
+            }
+            return _text;
+        }
+
+    private:
+        string _text{};
+        Key    _key{};
+        uint32 _revision{ 0 };
+        bool   _bFilled{ false };
     };
 
     /**
