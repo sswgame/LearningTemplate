@@ -68,9 +68,12 @@ namespace sw
      * @brief 받은 스냅샷을 틱 순서로 보관하고, `sampleState` 로 화면 시각의 복제 객체 표본을 돌려줍니다.
      * @details 위치와 회전을 섞는 일은 게임이 한다(`NetSampleRatio` 의 규칙으로).
      */
+    REFLECT( DevOnly )
     class SW_KIT_API ReplicationClient : public NetTableHandler<ReplicationClient, NetClientServerMessage::Table, NetClientServerMessage::Snapshot>
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 스냅샷에서 받을 타입 번호 @p acceptedTypes 를 받습니다. 모음에 없는 번호가 오면 그 스냅샷은 깨진 메시지다(`NetSnapshot::readDelta`). */
         explicit ReplicationClient( const NetObjectTypeSet& acceptedTypes );
 
@@ -136,7 +139,6 @@ namespace sw
         float64 getRenderTick() const { return _renderClock.hasSample() ? _renderClock.getRenderTick() : 0.0; }
         /** @brief 그리는 서버 틱을 보는 시각으로 냅니다 — 그린 뒤 `ControlSystem::publishViewTick` 에 넘긴다. */
         ControlViewTick getViewTick() const { return ControlViewTick::makeSeen( getRenderTick() ); }
-        bool            hasSnapshot() const { return _listSnapshot.hasNewest(); }
 
     private:
         /** @brief 화면 시각을 사이에 둔 두 스냅샷과 그 사이 비율입니다. 스냅샷 · 화면 시각이 바뀔 때까지 같다. */
@@ -156,6 +158,7 @@ namespace sw
         [[nodiscard]] bool findSample( uint32 netObjectID, NetObjectTypeID typeID, const NetObjectState*& pOutFrom, const NetObjectState*& pOutTo, NetSampleRatio& outRatio ) const;
 
     private:
+        PROPERTY( Transient )
         KeyedRingBuffer<NetSnapshot> _listSnapshot;  ///< 받은 스냅샷. 델타의 기준과 보간 구간을 틱으로 찾는다. 가장 새 틱이 마지막으로 받은 것이다
         NetSnapshot                  _decodeScratch; ///< 받은 델타를 복원하는 버퍼. 링 버퍼 슬롯과 맞바꿔 밀려난 스냅샷의 버퍼를 다음 복원이 재사용하므로 기준 슬롯을 덮어쓰지 않는다
         NetInputSendWindow           _inputWindow;   ///< 내 입력. 서버가 스냅샷에 실어 돌려준 확인 틱의 다음 틱부터 싣는다

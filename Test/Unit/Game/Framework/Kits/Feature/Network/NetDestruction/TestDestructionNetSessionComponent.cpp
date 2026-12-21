@@ -26,11 +26,20 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
 namespace sw
 {
+    /** @brief 파괴 세션의 `PROPERTY( Transient )` 칸을 읽는 도우미입니다. */
+    struct DestructionNetSessionTestAccess
+    {
+        static constexpr const utf8* kServerTickField = "_serverTick";
+
+        static uint32 readServerTick( const DestructionNetSession& session ) { return test::ReflectedFieldRead::read<uint32>( session, kServerTickField ); }
+    };
+
     /**
      * @brief 같은 틱 그룹(`PostUpdate`)에서 파괴 세션 컴포넌트의 주 틱 뒤에 도는 서브틱으로 세션의 서버 틱 번호를 읽어 둡니다.
      * @details 세션이 틱 안에서 복제를 돌리면 이 서브틱은 이번 프레임에 오른 번호를 보고, 틱 뒤 큐에서 돌리면 아직 오르기 전 번호를 본다 — 둘을 가르는 관측점이다.
@@ -63,7 +72,7 @@ namespace sw
                 _bBound = SW_TRUE;
                 (void)addTickPrerequisite( kReadSubTickID, _pSession->getTickHandle(), TickPrerequisiteKind::OrderOnly );
             }
-            _seenServerTick = _pSession->getSession().getServerTick();
+            _seenServerTick = DestructionNetSessionTestAccess::readServerTick( _pSession->getSession() );
         }
     };
 } // namespace sw
@@ -98,21 +107,21 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
     const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds }; // 컴포넌트의 기본 틱 간격과 같다 — 첫 틱 빈도 검사를 지난다
     manager.update( deltaTime );                                             // 첫 프레임은 틱 그룹 바꿈 · 읽는 쪽의 선행 조건 걸기가 든다
     manager.update( deltaTime );
-    const uint32 startTick = pComponent->getSession().getServerTick();
+    const uint32 startTick = DestructionNetSessionTestAccess::readServerTick( pComponent->getSession() );
     for ( uint32 frame = 1; frame <= 3; ++frame )
     {
         manager.update( deltaTime );
-        SW_EXPECT_EQUAL( startTick + frame, pComponent->getSession().getServerTick() );
+        SW_EXPECT_EQUAL( startTick + frame, DestructionNetSessionTestAccess::readServerTick( pComponent->getSession() ) );
         // 틱 동안(세션 주 틱 뒤의 서브틱)은 이번 프레임의 복제 전 번호 — 복제는 그룹이 끝난 뒤 틱 뒤 큐에서 돈다.
         SW_EXPECT_EQUAL( startTick + frame - 1, pReader->_seenServerTick );
     }
     SW_EXPECT_TRUE( pComponent->getSession().isActive() );
     // 플레이 중에 세션이 닫히면 복제가 멈춘다 — 같은 라우터로 새 세션이 열려도 닫힌 창구로 이어 가지 않는다.
-    const uint32 lastTick = pComponent->getSession().getServerTick();
+    const uint32 lastTick = DestructionNetSessionTestAccess::readServerTick( pComponent->getSession() );
     router.closeSession();
     manager.update( deltaTime );
     SW_EXPECT_FALSE( pComponent->getSession().isActive() );
-    SW_EXPECT_EQUAL( lastTick, pComponent->getSession().getServerTick() );
+    SW_EXPECT_EQUAL( lastTick, DestructionNetSessionTestAccess::readServerTick( pComponent->getSession() ) );
     manager.endPlay();
 }
 

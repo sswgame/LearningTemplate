@@ -240,7 +240,14 @@ using namespace sw;
 
 namespace
 {
-    constexpr uint32 kAvatarID = 11;
+    constexpr uint32          kAvatarID           = 11;
+    constexpr const sw::utf8* kServerTargetsField = "_targets"; ///< `RemoteCallServer` 의 `PROPERTY( Transient )` 칸
+
+    /** @brief 서버에 그 번호의 대상이 등록돼 있으면 true 입니다. */
+    bool hasServerTarget( const RemoteCallServer& server, uint32 targetID )
+    {
+        return test::ReflectedFieldRead::readReference<RemoteCallTargets>( server, kServerTargetsField ).findTarget( targetID ) != nullptr;
+    }
 
     /** @brief 테스트가 넘기지 않는 한 상한에 닿지 않는 호출률이다(한 테스트의 호출이 수십 개 안이다). */
     constexpr RemoteCallServerDesc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
@@ -525,9 +532,9 @@ SW_TEST_CASE( RemoteCallTest, RegistrationChecksTheContract )
     RemoteCallTestServerWithoutValidate withoutValidate;
     SW_EXPECT_LOG( "RemoteCall.ServerFunctionNotValidated" );
     SW_EXPECT_FALSE( server.registerTarget( 4, *RemoteCallTestServerWithoutValidate::StaticType(), &withoutValidate, 0 ).isActive() );
-    SW_EXPECT_FALSE( server.hasTarget( 1 ) );
-    SW_EXPECT_FALSE( server.hasTarget( 2 ) );
-    SW_EXPECT_FALSE( server.hasTarget( 4 ) );
+    SW_EXPECT_FALSE( hasServerTarget( server, 1 ) );
+    SW_EXPECT_FALSE( hasServerTarget( server, 2 ) );
+    SW_EXPECT_FALSE( hasServerTarget( server, 4 ) );
 
     RemoteCallTestAvatar avatar;
     const Subscription   registered = server.registerTarget( 3, *RemoteCallTestAvatar::StaticType(), &avatar, 0 );
@@ -589,16 +596,16 @@ SW_TEST_CASE( RemoteCallTest, ClosedConnectionDropsItsTargets )
     Subscription         open   = server.registerTarget( 6, *RemoteCallTestAvatar::StaticType(), &avatar, 4 );
     SW_REQUIRE_TRUE( closed.isActive() && open.isActive() );
     server.onConnectionClosed( 3, NetDisconnectReason::Timeout );
-    SW_EXPECT_FALSE( server.hasTarget( 5 ) );
-    SW_EXPECT_TRUE( server.hasTarget( 6 ) );
+    SW_EXPECT_FALSE( hasServerTarget( server, 5 ) );
+    SW_EXPECT_TRUE( hasServerTarget( server, 6 ) );
 
     // 같은 번호의 다음 대상을 닫힌 연결의 옛 구독이 내리지 않는다.
     const Subscription next = server.registerTarget( 5, *RemoteCallTestAvatar::StaticType(), &avatar, 4 );
     SW_REQUIRE_TRUE( next.isActive() );
     closed.reset();
-    SW_EXPECT_TRUE( server.hasTarget( 5 ) );
+    SW_EXPECT_TRUE( hasServerTarget( server, 5 ) );
     open.reset();
-    SW_EXPECT_FALSE( server.hasTarget( 6 ) );
+    SW_EXPECT_FALSE( hasServerTarget( server, 6 ) );
 }
 
 /** @brief [RemoteCallTest] 연결이 버킷보다 많이 부르면 넘친 호출은 몸까지 가지 않고 `RateLimited` 로 거절된다 — 끊지는 않는다(감사 N-13, 언리얼 RPC DoS Detection). */

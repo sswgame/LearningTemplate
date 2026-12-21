@@ -59,9 +59,12 @@ namespace sw
      *     session.shutdown();
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API DestructionNetSession : public IStateHashProvider
     {
     public:
+        REFLECT_DEV_BODY();
+
         static constexpr size_t kMaxHashRecordCount = 4096; ///< 해시 기록 상한. 넘으면 오래된 절반을 버린다 — 서버가 오래 돌아도 사건마다 쌓이기만 하지 않는다
 
         DestructionNetSession();
@@ -84,9 +87,7 @@ namespace sw
          */
         void update();
 
-        bool isActive() const { return _routerSubscription.isActive(); }
-        /** @brief 서버가 마지막으로 보낸 서버 틱입니다. 클라이언트는 0 입니다. */
-        uint32      getServerTick() const { return _serverTick; }
+        bool        isActive() const { return _routerSubscription.isActive(); }
         NetPeerRole getSide() const { return _side; }
         /** @brief 등록한 오브젝트의 번호입니다(등록 순서). */
         void collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
@@ -127,9 +128,10 @@ namespace sw
         GameObjectManager*                 _pManager;           ///< 번호표가 있는 씬(빌린 것)
         Subscription                       _routerSubscription; ///< 라우터에 단 처리기(`_server` 또는 `_client`)의 등록. 처리기보다 뒤에 선언한다 — 먼저 풀린다
         const NetClock*                    _pWorldClock;        ///< 월드의 서버 시계(라우터가 든다)
-        uint32                             _serverTick;
-        uint32                             _seenSpawnedRevision; ///< 마지막으로 훑은 번호표의 생성 번호 판
-        NetPeerRole                        _side;
+        PROPERTY( Transient )
+        uint32      _serverTick;          ///< 서버가 마지막으로 보낸 서버 틱이다. 클라이언트는 0 이다
+        uint32      _seenSpawnedRevision; ///< 마지막으로 훑은 번호표의 생성 번호 판
+        NetPeerRole _side;
     };
 } // namespace sw
 

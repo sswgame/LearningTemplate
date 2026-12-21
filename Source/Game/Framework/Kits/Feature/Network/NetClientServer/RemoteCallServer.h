@@ -191,9 +191,12 @@ namespace sw
      *     (void)server.callSession( connectionID, "receiveProfile", { ReflectedValue::make( level ) } );
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API RemoteCallServer : public NetTableHandler<RemoteCallServer, NetRemoteCallMessage::Table, NetRemoteCallMessage::Call>
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 호출률 버킷이 읽는 단조 시계입니다. */
         using ClockFunction = MonotonicNanoseconds ( * )();
 
@@ -234,7 +237,6 @@ namespace sw
         void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) override;
 
         const RemoteCallStats& getStats() const { return _stats; }
-        bool                   hasTarget( uint32 targetID ) const { return _targets.findTarget( targetID ) != nullptr; }
         bool                   hasSessionTarget( int32 connectionID ) const { return _mapSession.find( connectionID ) != _mapSession.end(); }
 
     private:
@@ -255,6 +257,7 @@ namespace sw
         void releaseSessionTarget( uint64 registrationID );
 
     private:
+        PROPERTY( Transient )
         RemoteCallTargets                               _targets;
         unordered_map<int32, RemoteCallTargets::Target> _mapSession;            ///< 연결마다 세션 대상(id 0)
         unordered_map<int32, CallBucket>                _mapCallBucket;         ///< 연결마다 호출률 버킷. 연결이 닫히면 지운다
