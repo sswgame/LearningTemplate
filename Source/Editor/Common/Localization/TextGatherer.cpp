@@ -836,7 +836,7 @@ namespace sw
 
     GatheredText& TextGatherer::getOrAddText( string_view key, GatheredTextKind kind, string_view origin, bool& outAdded )
     {
-        const auto it = _mapTextIndex.find( string( key ) );
+        const auto it = _mapTextIndex.find( key );
         outAdded      = it == _mapTextIndex.end();
         if ( outAdded == false )
         {

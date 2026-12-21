@@ -45,6 +45,11 @@ namespace sw::editor
         SW_EDITOR_API static uint64 registerAssetID( string_view assetID );
         /** @brief 에셋 페이로드 id 의 에셋 id 입니다. 디스크 자리가 필요한 쪽은 받은 에셋 id 를 `AssetPaths::findLooseFile` 로 푼다. */
         [[nodiscard]] SW_EDITOR_API static bool findAssetID( uint64 id, string& outAssetID );
+        /**
+         * @brief `findAssetID` 와 같되 글을 복사하지 않고 표 안의 글을 가리킵니다(놓을 자리가 끌기 중 프레임마다 거르는 길). 모르는 id 면 빈 값입니다.
+         * @details 돌려준 글은 다음 `registerName` 까지만 유효하다(한도를 넘으면 표를 비운다). 받은 자리에서 바로 쓰고 담아 두지 않는다.
+         */
+        [[nodiscard]] SW_EDITOR_API static optional<string_view> findAssetIDView( uint64 id );
     };
 } // namespace sw::editor
 

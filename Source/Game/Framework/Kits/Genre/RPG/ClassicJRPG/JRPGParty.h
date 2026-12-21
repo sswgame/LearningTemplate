@@ -74,21 +74,11 @@ namespace sw
         int32 _inner{ 0 }; ///< 내공 게이지(무협 옵션)
 
         /** @brief 장비입니다. 파티 밖에서 만든 멤버처럼 아직 만들지 않았으면 오류를 남기고 멈춥니다. */
-        const Equipment& requireEquipment() const
-        {
-            if ( _equipment.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_equipment;
-        }
-        Equipment& requireEquipment()
-        {
-            if ( _equipment.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_equipment;
-        }
-        bool  isAlive() const { return _hp > 0; }
-        int32 getStat( JRPGStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
-        bool  hasLearnedSpell( const hashed_string& spellID ) const;
+        const Equipment& requireEquipment() const { return _equipment.value( SW_FUNCTION_SIGNATURE ); }
+        Equipment&       requireEquipment() { return _equipment.value( SW_FUNCTION_SIGNATURE ); }
+        bool             isAlive() const { return _hp > 0; }
+        int32            getStat( JRPGStat stat ) const { return _arrStat[static_cast<size_t>( stat )]; }
+        bool             hasLearnedSpell( const hashed_string& spellID ) const;
         /** @brief 비급 숙련을 반환합니다. 배우지 않았으면 비어 있습니다. */
         optional<int32> findProficiency( const hashed_string& manualID ) const;
         /** @brief 읽은 멤버가 카탈로그의 id 만 가리키고 칸 사이 값이 맞는지입니다(최대 초과, 겹친 주문 · 비급, 곡선을 넘는 레벨을 거절합니다). 칸마다의 하한은 읽을 때 `PROPERTY( Min )` 이 본다. */

@@ -23,6 +23,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -134,13 +135,6 @@ namespace sw
          */
         [[nodiscard]] bool restoreState( const GimmickState& state, const GimmickState& checkpoint );
 
-        /**
-         * @brief 저장 목록(노드 · 대상 · 배선 · 주석)이 마지막으로 바뀐 때의 번호입니다. 0 은 아직 없다.
-         * @details 번호는 모든 기믹 컴포넌트가 하나의 계수기에서 받으므로 다른 컴포넌트 · 다시 만든 컴포넌트와 겹치지 않는다. 인스펙터 · 되돌리기 · 복제 · 에디터 쓰기는 모두 `rebuild` 를 지나 올린다.
-         *          기믹 그래프 창이 프레임마다 저장 내용을 직렬화해 비교하던 것을 이 번호 비교로 대신한다.
-         */
-        uint64 getEditGeneration() const { return _editGeneration; }
-
         const Gimmick& getCircuit() const { return _circuit; }
         Gimmick&       getCircuit() { return _circuit; }
         /** @brief 지난 `rebuild` · 노드 연결 · 저장 상태 적용의 문제입니다. 노드의 문제는 출처 id 가 그 노드 id 의 해시입니다(`Gimmick::populate`). */
@@ -148,6 +142,12 @@ namespace sw
         const GimmickState&            getState() const { return _state; }
         const GimmickState&            getCheckpoint() const { return _checkpoint; }
         optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
+        /**
+         * @brief 저장 목록(노드 · 대상 · 배선 · 주석)의 판입니다. 만들 때와 목록을 바꿀 수 있는 자리(`rebuild` — 읽기 · 속성 알림이 지난다, `addNode` · `addWire` · `clearCircuit`)마다 새 토큰을 받는다.
+         * @details 판은 번호가 아니라 `IdentityToken` 이다 — 비교하는 쪽이 토큰을 들고 있으니 되돌리기 · 다시 하기(`ObjectStateSerializer::restore`)가 새로 만든 컴포넌트의 판이 옛 판과 같아 보이지 않고,
+         *          프로세스 번호 발급기(가변 정적)도 없다. 기믹 그래프 창이 프레임마다 목록을 직렬화해 대조하는 대신 이 판을 본다.
+         */
+        const IdentityToken& getContentRevision() const { return _contentRevision; }
 
     private:
         /** @brief 노드가 트리거로서 무엇을 읽고, 액추에이터로서 무엇을 적용하는지 나타냅니다. 종류 이름으로 정하며, 게임이 추가한 종류는 None 입니다. */
@@ -200,8 +200,6 @@ namespace sw
             Binding                                   _binding{ Binding::None };
         };
 
-        /** @brief 저장 목록이 바뀌었다고 `_editGeneration` 을 새 번호로 올립니다. */
-        void markEdited();
         void resolveNodeBindings();
         /** @brief 트리거 노드에 대상 트리거 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_listTriggerRead` 에 적는다. */
         void pullTriggers( const GameObjectManager& manager, bool bFirstStep );
@@ -267,8 +265,6 @@ namespace sw
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
         PROPERTY( Transient )
-        uint64 _editGeneration{ 0 }; ///< `getEditGeneration`. 저장 목록을 바꾸는 `rebuild` · `addNode` · `addWire` · `clearCircuit` 만 올린다
-        PROPERTY( Transient )
         Gimmick _circuit;
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
@@ -292,6 +288,8 @@ namespace sw
         vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
         PROPERTY( Transient )
         ValidationContext _issues;
+        PROPERTY( Transient )
+        IdentityToken _contentRevision; ///< `getContentRevision`
         PROPERTY( Transient )
         uint8 _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };

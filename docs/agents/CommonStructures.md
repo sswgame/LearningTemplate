@@ -52,6 +52,7 @@
 | UTF-8 글자 경계에서 자르기 | `StringUtil::floorToUTF8Boundary` | Core/String/StringUtil.h | 이어지는 바이트(10xxxxxx)를 세는 손 루프 |
 | 길이를 모르는 글 · 정체성 글(키 · 이름 · 경로를 만드는 API 의 인자 · 결과) | `StringBuilder`(힙으로 자람, 늘리기 실패는 멈춤) · `string` | Core/String/StringBuilder.h | 고정 크기 버퍼에 이어 붙이기, 키 · 이름을 `fixed_string` 으로 받거나 돌려주는 API |
 | 글 나누기 · 잇기 | `StringUtil`(몸통 `takeToken`. 할당 없이 돌 때 `forEachToken` · `forEachLine`, 목록이 필요할 때만 `split`, 한 번 나누기 `trySplitOnce` · 키=값 `trySplitKeyValue`, 잇기 `join` · `appendJoined`), 경로 구간은 `PathRules::forEachComponent` · 조상 폴더는 `PathRules::forEachAncestorFolder` | Core/String/StringUtil.h · Core/Path/PathRules.h | 파일마다 손 파서 · 나누기를 감싼 도우미, 손 `find` · `if ( index > 0 )` 루프 |
+| 프레임마다 같은 입력으로 현지화 글을 포맷하는 자리(`SW_LOCKEYFORMAT`) · 현지화 글 판 | `LocalizedFormatCache<Key>`(입력 키와 `EditorDataLocalization::getRevision` 이 같으면 지난 글, 언어 · 표가 바뀌면 오른 판으로 다시 짓는다). 글 판은 `EditorDataLocalization::getRevision` 하나(엔진 `LocalizationSubsystem::getTextRevision` 을 읽는다) | Editor/Common/Localization/EditorDataLocalization.h | 프레임마다 입력이 같은데 `SW_LOCKEYFORMAT` 부르기, 에디터만 쓰는 함수를 Engine 에 두기 |
 | 글자 종류(영문자 · 숫자 · 허용 문장 부호) | `CharUtil`(`isAlphaNumeric` · `isAnyOf`) | Core/Base/CharUtil.h | `'a' <= ch && ch <= 'z'` 손 비교 |
 | 코드가 상수로 두는 이름 키(글자 리터럴 + 컴파일 때 해시, 형식이 붙은 블랙보드 키 · 애니메이션 파라미터) | `HashedNameLiteral` 을 상속하고 `using HashedNameLiteral::HashedNameLiteral;` 로 생성자를 받는다. 해시 형식은 `NameHash` | Core/String/Name/hashed_string.h | 키 형식마다 둔 `_pName` · `_hash` 칸과 `const utf8 ( &name )[N]` 생성자 사본, 형식마다 둔 해시 별칭(옛 `BlackboardKeyHash` · `AnimationParameterHash`) | <!-- keep-old-name -->
 

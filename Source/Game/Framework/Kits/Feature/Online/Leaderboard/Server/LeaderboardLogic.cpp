@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
 
 #include "Core/Algorithm/CompareUtil.h"
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -996,7 +997,7 @@ namespace sw
 
     const LeaderboardBoard* LeaderboardLogic::findBoard( string_view boardID ) const
     {
-        return _boardCatalog.find( string( boardID ) );
+        return _boardCatalog.find( boardID );
     }
 
     ServiceStoreResult LeaderboardLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const
@@ -1616,7 +1617,7 @@ namespace sw
         const auto statsIt = _mapAccountStats.find( accountID );
         if ( statsIt == _mapAccountStats.end() || statsIt->second._bLoaded == SW_FALSE )
             return AccountStatLookup::NotLoaded;
-        const auto valueIt = statsIt->second._mapValue.find( string( statName ) );
+        const auto valueIt = ContainerUtil::find( statsIt->second._mapValue, statName );
         if ( valueIt == statsIt->second._mapValue.end() )
             return AccountStatLookup::Missing;
         outValue = valueIt->second;

@@ -82,6 +82,7 @@ namespace sw::editor
         : _loadJob{}
         , _catalog{}
         , _resolution{}
+        , _listRow{}
         , _loadError{}
         , _selectedModule{}
         , _pendingModule{}
@@ -118,6 +119,16 @@ namespace sw::editor
         _resolution = std::move( snapshot._resolution );
         _loadError  = std::move( snapshot._loadError );
         _bLoaded    = SW_TRUE;
+        _listRow.clear();
+        _listRow.reserve( _catalog.getManifests().size() );
+        for ( const ModuleManifest& manifest : _catalog.getManifests() )
+        {
+            ModuleRow& row      = _listRow.emplace_back();
+            row._pManifest      = &manifest;
+            row._version        = manifest._version.toString();
+            row._bActive        = _resolution.isActive( manifest._name );
+            row._inactiveReason = row._bActive ? string{} : findInactiveReason( manifest._name );
+        }
     }
 
     string ModulesViewModel::findInactiveReason( const string& name ) const
@@ -130,9 +141,8 @@ namespace sw::editor
         return {};
     }
 
-    bool ModulesViewModel::isStateVisible( const string& name ) const
+    bool ModulesViewModel::matchesStateFilter( bool bActive ) const
     {
-        const bool bActive = _resolution.isActive( name );
         switch ( _stateFilter )
         {
             case ModuleStateFilter::On:

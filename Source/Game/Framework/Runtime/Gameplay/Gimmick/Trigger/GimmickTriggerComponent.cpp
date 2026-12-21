@@ -12,6 +12,7 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 
 namespace sw
@@ -30,14 +31,27 @@ namespace sw
         return _requiredTags.getTagCount() == 0 || object.getTags().hasAllTags( _requiredTags );
     }
 
+    OccupantIndex* GimmickTriggerComponent::findOccupantIndex() const
+    {
+        const GameObjectManager* pManager = findManager();
+        return pManager != nullptr ? OccupantIndex::find( *pManager ) : nullptr;
+    }
+
     void GimmickTriggerComponent::addOccupant( const GameObject& object )
     {
-        (void)VectorUtil::addUnique( _listOccupant, object.getHandle() );
+        const GameObjectHandle handle = object.getHandle();
+        (void)VectorUtil::addUnique( _listOccupant, handle );
+        OccupantIndex* pIndex = findOccupantIndex();
+        if ( pIndex != nullptr )
+            pIndex->add( OccupantRelation::Overlap, handle, _indexSource );
     }
 
     void GimmickTriggerComponent::removeOccupant( GameObjectHandle handle )
     {
         VectorUtil::removeSingle( _listOccupant, handle );
+        OccupantIndex* pIndex = findOccupantIndex();
+        if ( pIndex != nullptr )
+            pIndex->remove( OccupantRelation::Overlap, handle, _indexSource );
     }
 
     void GimmickTriggerComponent::handleOverlapBegin( const OverlapInfo& overlap )
@@ -72,6 +86,15 @@ namespace sw
             return;
         const auto isGone = [pManager]( const GameObjectHandle& handle )
         { return pManager->resolveGameObject( handle ) == nullptr; };
+        OccupantIndex* pIndex = OccupantIndex::find( *pManager );
+        if ( pIndex != nullptr )
+        {
+            for ( const GameObjectHandle& handle : _listOccupant )
+            {
+                if ( isGone( handle ) )
+                    pIndex->remove( OccupantRelation::Overlap, handle, _indexSource );
+            }
+        }
         VectorUtil::removeIf( _listOccupant, isGone );
         VectorUtil::removeIf( _listBodyOccupant, isGone );
         VectorUtil::removeIf( _listTriggerOccupant, isGone );
@@ -155,7 +178,49 @@ namespace sw
     void GimmickTriggerComponent::onRegister( GameObjectManager& manager )
     {
         Component::onRegister( manager );
+        _indexSource = getOwner()->getHandle();
+        (void)OccupantIndex::acquire( manager );
         _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::overlapBegin() );
         _overlapEndSubscription   = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapEnd>( *this, GameFrameworkOverlapAccess::overlapEnd() );
+    }
+
+    void GimmickTriggerComponent::onUnregister( GameObjectManager& manager )
+    {
+        // 시작 전에 내려도 색인에서 뺀다(없는 쌍을 빼는 것은 아무 일도 아니다). 이 때는 소유자가 끊겼을 수 있어 매니저 인자로 찾는다.
+        OccupantIndex* pIndex = OccupantIndex::find( manager );
+        if ( pIndex != nullptr )
+        {
+            for ( const GameObjectHandle& handle : _listOccupant )
+            {
+                pIndex->remove( OccupantRelation::Overlap, handle, _indexSource );
+            }
+        }
+        OccupantIndex::release( manager );
+        Component::onUnregister( manager );
+    }
+
+    void GimmickTriggerComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        OccupantIndex* pIndex = findOccupantIndex();
+        if ( pIndex == nullptr )
+            return;
+        for ( const GameObjectHandle& handle : _listOccupant )
+        {
+            pIndex->add( OccupantRelation::Overlap, handle, _indexSource );
+        }
+    }
+
+    void GimmickTriggerComponent::onEndPlay()
+    {
+        OccupantIndex* pIndex = findOccupantIndex();
+        if ( pIndex != nullptr )
+        {
+            for ( const GameObjectHandle& handle : _listOccupant )
+            {
+                pIndex->remove( OccupantRelation::Overlap, handle, _indexSource );
+            }
+        }
+        Component::onEndPlay();
     }
 } // namespace sw

@@ -619,8 +619,8 @@ namespace sw::editor
         recordNoSearchResultHint( static_cast<uint32>( ImGui::GetFrameCount() ) );
 
         // 필터를 서식 인자로 넘긴다. 그래서 검색어에 '{' · '%' 가 들어와도 서식으로 해석되지 않는다.
-        const string text = SW_LOCKEYFORMAT( "EdCommon", "NoMatchesForFilter", TextArgumentList().addText( "filter", filter ) );
-        ImGui::TextDisabled( "%s", text.c_str() );
+        // 검색어가 그대로인 동안(결과가 없는 프레임마다) 다시 포맷하지 않는다.
+        ImGui::TextDisabled( "%s", findNoSearchResultText( filter ).c_str() );
     }
 
     bool EditorWidgets::wasFilteredNoResultHintDrawnRecently()

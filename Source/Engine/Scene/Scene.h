@@ -29,6 +29,58 @@ namespace sw
     using ObjectSavedIDMap = unordered_map<uint64, uint64>;
 
     /**
+     * @class SceneObjectDataLayerTable
+     * @brief 레이어가 붙은 오브젝트 id → 레이어 표입니다. 표를 바꾸는 길은 이 클래스의 멤버뿐이고 바꿀 때마다 개정 번호가 올라, 번호를 들고 있는 쪽(데이터 레이어 창)이 안 바뀐 프레임에 표를 다시 훑지 않는다.
+     * @details 번호는 1 에서 시작해 올라가기만 한다(0 은 읽는 쪽이 "아직 세지 않음" 으로 쓴다). 표를 통째로 되돌려도(`assign`) 옛 번호로 돌아가지 않는다.
+     */
+    class SceneObjectDataLayerTable
+    {
+    public:
+        using Map = unordered_map<uint64, vector<string>>;
+
+        /** @brief @p objectID 의 레이어를 정합니다. 비었으면 항목을 지웁니다. */
+        void set( uint64 objectID, vector<string> listLayer )
+        {
+            ++_revision;
+            if ( listLayer.empty() )
+                _mapLayer.erase( objectID );
+            else
+                _mapLayer[objectID] = std::move( listLayer );
+        }
+        void erase( uint64 objectID )
+        {
+            if ( _mapLayer.erase( objectID ) != 0 )
+                ++_revision;
+        }
+        void clear()
+        {
+            if ( _mapLayer.empty() )
+                return;
+            _mapLayer.clear();
+            ++_revision;
+        }
+        /** @brief 표를 통째로 바꿉니다(되돌리기 · 플레이 복원). */
+        void assign( Map mapLayer )
+        {
+            ++_revision;
+            _mapLayer = std::move( mapLayer );
+        }
+        const vector<string>* find( uint64 objectID ) const
+        {
+            const auto it = _mapLayer.find( objectID );
+            return it != _mapLayer.end() ? &it->second : nullptr;
+        }
+        const Map& get() const { return _mapLayer; }
+        auto       begin() const { return _mapLayer.begin(); }
+        auto       end() const { return _mapLayer.end(); }
+        uint64     getRevision() const { return _revision; }
+
+    private:
+        Map    _mapLayer{};
+        uint64 _revision{ 1 };
+    };
+
+    /**
      * @class SceneFileIDTable
      * @brief 런타임 오브젝트 id 와 파일 id 를 양쪽으로 잇는 표입니다. 두 방향은 여기서만 함께 바뀝니다 — 파일 id 로 찾기가 오브젝트 수만큼 훑지 않게.
      * @details 같은 파일 id 를 다시 걸면 나중 것이 그 파일 id 의 오브젝트입니다(사라진 오브젝트의 기록이 남아 있어도 다시 지은 오브젝트를 찾는다).
@@ -312,6 +364,8 @@ namespace sw
         void collectObjectsOnDataLayer( string_view name, vector<uint64>& outListObjectID ) const;
         /** @brief 데이터 레이어마다 지금 지어진 오브젝트 수를 한 번 훑어 셉니다(비우고 채웁니다). 레이어 수만큼 `collectObjectsOnDataLayer` 를 부르면 레이어 수 × 오브젝트 수가 든다. */
         void countObjectsPerDataLayer( unordered_map<string, uint32>& outMapCount ) const;
+        /** @brief 오브젝트 · 레이어 표의 개정 번호입니다(1 부터, 바뀔 때만 오른다). 같으면 `countObjectsPerDataLayer` 의 결과도 같다. */
+        uint64 getObjectDataLayerRevision() const { return _objectDataLayerTable.getRevision(); }
         /** @brief 씬 상속의 부모입니다(루트의 `_base`). 없으면 빈 문자열입니다. */
         const string& getBaseScenePath() const { return _baseScenePath; }
         /**
@@ -425,7 +479,7 @@ namespace sw
         unordered_map<uint64, string> _mapSceneInstancePath; ///< 앵커 오브젝트 id → 넣은 씬
         /** @brief 멤버 오브젝트 id → 기록입니다. 프리팹 경로표처럼 오브젝트 id 로 들고 있어 되돌리기 · 플레이 복원이 같은 id 로 돌아오면 그대로 맞습니다. */
         unordered_map<uint64, InstanceMember> _mapInstanceMember;
-        unordered_map<uint64, vector<string>> _mapObjectDataLayer; ///< 레이어가 붙은 오브젝트 id → 레이어(`SceneObjectNode::_listDataLayer`)
+        SceneObjectDataLayerTable             _objectDataLayerTable; ///< 레이어가 붙은 오브젝트 id → 레이어(`SceneObjectNode::_listDataLayer`)
         /**
          * @brief 런타임 오브젝트 id → 파일 id 입니다. 읽을 때 씬 오브젝트의 id 로 채우고 저장 때 없는 것을 새로 줍니다(`collectSavedIDMap`).
          * @details 새 id 를 주는 함수(저장 · 셀 뜨기 · 참조 만들기)는 const 가 아니다 — 준 id 가 다음 저장 · 참조에 남는 씬 상태라서다.

@@ -117,13 +117,13 @@ namespace sw
         return ReflectCallResult::Ok;
     }
 
-    ReflectCallResult ReflectionInvoke::callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult )
+    ReflectCallResult ReflectionInvoke::callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult, size_t firstArgument )
     {
         vector<ReflectedValue> listArgument;
-        listArgument.reserve( listArgumentText.size() );
-        for ( const string& text : listArgumentText )
+        listArgument.reserve( listArgumentText.size() - firstArgument );
+        for ( size_t index = firstArgument; index < listArgumentText.size(); ++index )
         {
-            listArgument.push_back( ReflectedValue::makeText( text ) );
+            listArgument.push_back( ReflectedValue::makeText( listArgumentText[index] ) );
         }
         return call( function, pInstance, listArgument, pOutResult );
     }

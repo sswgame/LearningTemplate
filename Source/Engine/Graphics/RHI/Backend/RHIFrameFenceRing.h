@@ -59,6 +59,8 @@ namespace sw
         static uint32 getSlot( uint64 serial ) { return static_cast<uint32>( ( serial - 1 ) % kSlotCount ); }
         /** @brief 기록 중인 프레임의 칸입니다(프레임별 자원 · 네이티브 펜스를 고른다). */
         uint32 getRecordingSlot() const { return getSlot( getRecordingSerial() ); }
+        /** @brief 기록 중인 프레임의 타임스탬프 쿼리 구간 시작 인덱스입니다(칸마다 `kMaxGPUTimestampSlot` 개). DX12 · Vulkan · GL 이 쿼리 풀 · 배열을 같은 식으로 나눈다. */
+        uint32 getTimestampBase() const { return getRecordingSlot() * constant::render::kMaxGPUTimestampSlot; }
         /**
          * @brief 지금 놓는 칸 · 구간의 재사용 키입니다. 장치의 자원 핸들 표(`SlotHandleTable` 의 지연 재사용 정책)와 상수 버퍼 페이지 풀이 쓰고, `getReuseWatermark()` 가 이 값에 닿으면 다시 내준다.
          * @details 키는 기록 중 시리얼 + GPU 유휴 대기 횟수다. 유휴 대기가 없으면 "완료 시리얼 >= 놓을 때의 기록 중 시리얼" 과 같다.

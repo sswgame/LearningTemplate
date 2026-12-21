@@ -334,6 +334,8 @@ namespace sw::editor
         vector<string>                          _listRecentPath;
         vector<string>                          _listOpenCandidate; ///< 열기 팝업을 열 때 모은 이 종류의 에셋(에셋 id)
         fixed_string<constant::buffer::kMax128> _openFilter;
+        vector<uint32>                          _listOpenShown;    ///< `_openFilter` 를 통과한 `_listOpenCandidate` 번호(프레임마다 다시 거르지 않는다)
+        optional<string>                        _openShownFilter;  ///< `_listOpenShown` 을 만든 필터 글. 비면 후보를 다시 모은 것이라 다시 건다
         string                                  _movedText;        ///< 문서를 옮길 때의 글 — 새 자리에서 다시 읽은 뒤 미저장이던 편집을 얹고, 글이 같으면 되돌리기 기록을 잇는다(`markDocumentLoaded`)
         uint64                                  _lastCopyTextHash; ///< 디스크에 쓴 마지막 자동 저장 사본의 글 해시(`confirmAutosaveCopy`). 0 은 사본 없음이고 읽기 · 저장이 비운다
         uint8                                   _bLoaded        : 1;

@@ -81,9 +81,8 @@ namespace sw
         void advanceDay( vector<IngredientSpoilage>& outListSpoilage );
 
         /** @brief 그 재료의 가장 가까운 남은 날을 반환합니다. 상하는 배치가 없으면 비어 있습니다. */
-        optional<int32>                findEarliestExpiry( const hashed_string& itemID ) const;
-        int32                          getBatchCount( const hashed_string& itemID ) const;
-        const vector<IngredientBatch>& getBatches() const { return _listBatch; }
+        optional<int32> findEarliestExpiry( const hashed_string& itemID ) const;
+        int32           getBatchCount( const hashed_string& itemID ) const;
 
         /**
          * @brief 배치(재료, 원가, 개수, 남은 날)를 씁니다. 빌린 창고는 저장하지 않습니다(주인이 저장합니다).

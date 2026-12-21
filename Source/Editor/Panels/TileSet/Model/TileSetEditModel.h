@@ -48,7 +48,7 @@ namespace sw::editor
         const TileSetContent& getContent() const { return _content; }
         /** @brief 지금 내용의 규칙 위반입니다(먼저 비운다). */
         void validate( ValidationContext& context ) const;
-        /** @brief 규칙 위반을 다시 모아 들고 그 수를 돌려줍니다(패널이 그리기마다 부른다). 패널 뷰는 리플렉션 헤더를 보지 않으므로 아래 묻는 함수로 읽는다. */
+        /** @brief 규칙 위반을 들고 그 수를 돌려줍니다(패널이 그리기마다 부른다). 내용이 바뀐 뒤 처음 부를 때만 다시 모은다(`editContent`). 패널 뷰는 리플렉션 헤더를 보지 않으므로 아래 묻는 함수로 읽는다. */
         uint32 refreshIssues();
         /** @brief 지난 `refreshIssues` 의 위반 수입니다. */
         uint32 getIssueCount() const { return static_cast<uint32>( _issues.getIssues().size() ); }
@@ -118,11 +118,15 @@ namespace sw::editor
         TileVisual*        editSelectedVisual();
         /** @brief 고른 번호를 지금 목록 안으로 묶습니다. */
         void clampSelection();
+        /** @brief `_content` 를 고치는 편집 한 건입니다(`DocumentEditRecorder::edit` 과 같다). 바뀌었으면 `refreshIssues` 가 위반을 다시 모으게 표시합니다. */
+        template <typename TMutate>
+        [[nodiscard]] bool editContent( string_view label, TMutate&& mutate );
 
     private:
         ValidationContext _issues; ///< 지난 `refreshIssues` 의 위반(자리는 결과의 프로퍼티 경로)
         TileSetContent    _content;
         ListSelection     _brushSelection;
-        ListSelection     _ruleSelection; ///< 비어 있으면 브러시의 기본 모습을 고친다
+        ListSelection     _ruleSelection;    ///< 비어 있으면 브러시의 기본 모습을 고친다
+        uint8             _bIssuesStale : 1; ///< `_content` 가 `_issues` 를 모은 뒤 바뀌었다
     };
 } // namespace sw::editor

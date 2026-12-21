@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
@@ -58,14 +59,13 @@ namespace sw::editor
             string _port{};
             uint32 _nodeGraphID{ 0 };
         };
-
-        /** @brief 이번 프레임에 풀린 배선 하나입니다(양 끝 핀 번호). 그리기마다 `hashed_string` 으로 포트를 다시 찾지 않는다. */
-        struct ResolvedLink
+        /** @brief 이번 프레임에 캔버스에 잇는 배선 하나입니다(양 끝 핀이 모두 풀린 것만). */
+        struct DrawnWire
         {
-            uint32 _wireID{ 0 };
-            uint32 _outPin{ 0 };
-            uint32 _inPin{ 0 };
-            bool   _bInvert{ false };
+            uint32 _graphID{ 0 };
+            uint32 _fromPin{ 0 };
+            uint32 _toPin{ 0 };
+            uint8  _bInvert{ SW_FALSE };
         };
 
         /**
@@ -93,7 +93,8 @@ namespace sw::editor
         /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 등록부 종류 목록의 자리다. */
         static void        collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
-        bool               isPinLinked( uint32 pinID ) const;
+        /** @brief 배선마다 양 끝 핀을 한 번 풀어 `_listDrawnWire` 와 `_uniqueLinkedPin` 을 다시 채웁니다(노드를 그리기 전). */
+        void resolveWires();
 
         // 편집 — 모델을 고치고 컴포넌트에 쓰고 Undo 에 올린다
         void commitEdit( const utf8* pLabel );
@@ -114,15 +115,16 @@ namespace sw::editor
         GimmickGraphEditModel        _model;
         EditorNodeGraph              _nodeGraph;
         vector<EditorGraphNodeIssue> _listIssue;
-        vector<ResolvedLink>         _listLink; ///< `drawCanvasArea` 가 프레임 앞에서 푼 배선(핀이 이어졌는지 묻는 `isPinLinked` 도 이것을 본다)
-        GimmickEditSession           _session;  ///< 편집하는 회로(핸들)와 읽기 · 쓰기
+        vector<DrawnWire>            _listDrawnWire;   ///< 프레임마다 `resolveWires` 가 채운다 — 저장 공간을 프레임 사이에 쓴다
+        unordered_set<uint32>        _uniqueLinkedPin; ///< `_listDrawnWire` 의 양 끝 핀 번호. 핀마다 배선 전체를 훑지 않고 닿았는지 본다
+        GimmickEditSession           _session;         ///< 편집하는 회로(핸들)와 읽기 · 쓰기
         PortChoice                   _formFrom;
         PortChoice                   _formTo;
         EditorTextFieldDraft         _textDraft; ///< 노드 id · 매개변수 칸의 초안(`EditorWidgets::drawCommittedText`)
         string                       _statusText;
         uint64                       _signature;
         uint32                       _selectedNode;
-        uint8                        _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
-        uint8                        _bLayoutDirty  : 1; ///< 노드 자리 · 주석 상자가 커밋 없이 바뀌었다 — 이때만 마우스를 놓은 프레임에 서명을 비교한다
+        uint8                        _bSeedComments  : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
+        uint8                        _bLayoutPending : 1; ///< 노드 · 주석 자리가 커밋한 내용과 달라졌을 수 있다 — 끌기가 끝나면 서명으로 한 번 확인해 커밋한다
     };
 } // namespace sw::editor

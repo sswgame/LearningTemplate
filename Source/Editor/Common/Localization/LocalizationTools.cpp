@@ -81,15 +81,19 @@ namespace sw
             static void validateTranslation( const string& culture, const string& key, const SourceTextEntry& source, const TranslationEntry& translation,
                                              TextGatherReport& inoutReport )
             {
-                StringBuilder<constant::buffer::kMax256> locationBuilder;
-                locationBuilder.appendFormat( "%#:%#", culture, key );
-                const string         location = locationBuilder.toString();
-                const expected<void> valid    = TextFormatter::validatePattern( translation._text );
+                // 문제가 없는 번역이 대부분이라 위치 글은 문제를 적을 때만 만든다.
+                const auto makeLocation = [&]()
+                {
+                    StringBuilder<constant::buffer::kMax256> locationBuilder;
+                    locationBuilder.appendFormat( "%#:%#", culture, key );
+                    return locationBuilder.toString();
+                };
+                const expected<void> valid = TextFormatter::validatePattern( translation._text );
                 if ( valid.has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax256> messageBuilder;
                     messageBuilder.appendFormat( "translation is not a valid message pattern: %#", valid.error().detail() );
-                    inoutReport._listIssue.push_back( { location, messageBuilder.toString(), LogLevel::Error } );
+                    inoutReport._listIssue.push_back( { makeLocation(), messageBuilder.toString(), LogLevel::Error } );
                     return;
                 }
                 vector<string> listSourceName;
@@ -97,15 +101,15 @@ namespace sw
                 TextFormatter::collectArgumentNames( source._source, listSourceName );
                 TextFormatter::collectArgumentNames( translation._text, listTranslationName );
                 if ( listSourceName != listTranslationName )
-                    inoutReport._listIssue.push_back( { location, "translation arguments differ from the source arguments", LogLevel::Warning } );
+                    inoutReport._listIssue.push_back( { makeLocation(), "translation arguments differ from the source arguments", LogLevel::Warning } );
                 if ( MarkupToken::hasSameTags( source._source, translation._text ) == false )
-                    inoutReport._listIssue.push_back( { location, "translation rich text tags differ from the source tags", LogLevel::Warning } );
+                    inoutReport._listIssue.push_back( { makeLocation(), "translation rich text tags differ from the source tags", LogLevel::Warning } );
                 const uint32 length = StringUtil::countCodepoints( translation._text );
                 if ( source._maxLength != 0 && length > source._maxLength )
                 {
                     StringBuilder<constant::buffer::kMax256> textBuilder;
                     textBuilder.appendFormat( "translation is %# characters, over maxLength %#", length, source._maxLength );
-                    inoutReport._listIssue.push_back( { location, textBuilder.toString(), LogLevel::Warning } );
+                    inoutReport._listIssue.push_back( { makeLocation(), textBuilder.toString(), LogLevel::Warning } );
                 }
             }
 

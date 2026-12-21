@@ -59,7 +59,6 @@ namespace sw
          * @details 선분 · 캡슐 축의 최단 거리로 본다. 움직이는 바닥 기준의 표본은 절대 자리로 바꾼 뒤 쓴다. 광선 판정은 `intersectBody` 를 표본마다 부른다.
          */
         static void collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListNetObjectID );
-        uint32      getNewestTick() const { return _listFrame.getNewest(); }
 
     private:
         /** @brief 시각 하나의 앞뒤 프레임입니다. 몸마다 같으므로 `collectAt` 은 한 번만 찾는다. */

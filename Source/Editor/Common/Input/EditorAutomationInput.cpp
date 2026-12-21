@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Input/EditorAutomationInput.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -390,7 +391,7 @@ namespace sw::editor
         if ( pState == nullptr )
             return false;
         const uint32 frame = static_cast<uint32>( ImGui::GetFrameCount() );
-        const auto   it    = pState->_mapMark.find( string( key ) );
+        const auto   it    = ContainerUtil::find( pState->_mapMark, key );
         if ( it == pState->_mapMark.end() || it->second._frame + 1 < frame )
             return false;
         outMark = it->second;

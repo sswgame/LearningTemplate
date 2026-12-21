@@ -387,9 +387,9 @@ namespace sw::editor
                 return;
             }
             _detailEvent = _selectedEvent;
+            AudioEventEditModel::makeEventFieldRows( _detailDesc, _detailAttenuation, _listFieldRow ); // 설명자와 같이 읽을 때만 글을 짓는다
         }
-        const AudioEventDef&       eventDesc   = _detailDesc;
-        const AudioAttenuationDef& attenuation = _detailAttenuation;
+        const AudioEventDef& eventDesc = _detailDesc;
 
         ImGui::TextUnformatted( _selectedEvent.c_str() );
         ImGui::TextDisabled( "%s", _selectedLibrary.c_str() );
@@ -426,7 +426,6 @@ namespace sw::editor
         EditorAutomationMarks::record( "audioevents.edit" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorAudioEvents", "EditEventTip" ) );
 
-        AudioEventEditModel::makeEventFieldRows( eventDesc, attenuation, _listFieldRow );
         if ( const EditorTableScope table = EditorWidgets::beginTable( "##AudioEventParams",
                                                                        {
                                                                            EditorTableColumn::fixed( SW_LOCKEY( "EditorAudioEvents", "ColumnField" ), EditorWidth::px( EditorPx{ 140.0f }

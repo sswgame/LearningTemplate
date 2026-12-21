@@ -119,7 +119,7 @@ namespace sw
 
     expected<ModuleRebuildVariant> ModuleRebuildVariantTable::find( string_view variantName ) const
     {
-        const auto variantIt = _mapVariant.find( string( variantName ) );
+        const auto variantIt = _mapVariant.find( variantName );
         if ( variantIt == _mapVariant.end() )
             return unexpected( Error{ ErrorKind::NotFound, "the module rebuild variant table has no such variant", variantName } );
         return variantIt->second;

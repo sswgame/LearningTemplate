@@ -58,11 +58,15 @@ namespace sw::editor
         , _listVisibleLocalizationIndex{}
         , _listCultureProgress{}
         , _listCultureHeader{}
+        , _visibleFilterText{}
         , _gameDataTable{}
         , _gameDataEditError{}
         , _seenGameDataLoadCount{ 0 }
+        , _progressRevision{ 0 }
+        , _visibleRevision{ 0 }
         , _bGameDataRaw{ SW_FALSE }
         , _bNeedsWorkOnly{ SW_FALSE }
+        , _bVisibleNeedsWorkOnly{ SW_FALSE }
     {
     }
 
@@ -167,7 +171,11 @@ namespace sw::editor
             return;
         }
 
-        _model.collectCultureProgress( _listCultureProgress ); // 도구 줄과 표 머리가 같은 프레임 값을 쓴다 — 레코드를 문화권마다 훑지 않고 한 번에
+        if ( _progressRevision != _model.getSheetRevision() )
+        {
+            _model.collectCultureProgress( _listCultureProgress ); // 도구 줄과 표 머리가 같은 값을 쓴다 — 레코드를 문화권마다 훑지 않고 한 번에, 표가 바뀐 프레임에만
+            _progressRevision = _model.getSheetRevision();
+        }
         drawLocalizationTools();
         {
             const EditorChromeScope readOnlyScope = EditorChrome::beginDisabled( _model.isLocalizationToolRunning() ); // 도구가 표 파일을 쓰는 동안 칸 편집은 그 결과와 부딪힌다
@@ -346,7 +354,15 @@ namespace sw::editor
         const EditorListFilter filter{ _localizationFilter.c_str() };
 
         vector<size_t>& listVisibleIndex = _listVisibleLocalizationIndex;
-        _model.collectVisibleRecords( filter, listVisibleIndex, _bNeedsWorkOnly == SW_TRUE ? LocalizationRowFilter::NeedsWork : LocalizationRowFilter::All );
+        // 줄마다 키 · 원문 · 번역 모두에 검색어를 맞춰 보니 표 전체 x 칸 수다 — 표 판 · 검색어 · 보기가 그대로면 지난 프레임의 목록이 맞다.
+        const bool bVisibleCurrent = _visibleRevision == _model.getSheetRevision() && _bVisibleNeedsWorkOnly == _bNeedsWorkOnly && string_view{ _visibleFilterText } == string_view{ _localizationFilter.c_str() };
+        if ( bVisibleCurrent == false )
+        {
+            _model.collectVisibleRecords( filter, listVisibleIndex, _bNeedsWorkOnly == SW_TRUE ? LocalizationRowFilter::NeedsWork : LocalizationRowFilter::All );
+            _visibleRevision       = _model.getSheetRevision();
+            _bVisibleNeedsWorkOnly = _bNeedsWorkOnly;
+            _visibleFilterText     = _localizationFilter.c_str();
+        }
 
         if ( listVisibleIndex.empty() )
         {

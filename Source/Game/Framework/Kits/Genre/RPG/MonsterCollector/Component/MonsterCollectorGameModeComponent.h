@@ -127,7 +127,6 @@ namespace sw
         int32 getFoeHP() const;
         int32 getRemainingBallCount() const { return _remainingBallCount; }
         int32 getCaptureCount() const { return _captureCount; }
-        int32 getTrainerWinCount() const { return _trainerWinCount; }
         int32 getCaptureGoal() const { return _captureGoal; }
         /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
         int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
@@ -172,6 +171,8 @@ namespace sw
         void startWildBattle();
         /** @brief 파티와 @p listFoe 로 전투를 열고 전투 단계로 넘어갑니다(야생전 @p bWild 는 볼 · 도망을 쓴다). */
         void startBattle( const vector<MonsterInstance>& listFoe, bool bWild );
+        /** @brief 플레이어가 @p target 에서 쓰는 거리(`_useRadius`) 안이면 true 입니다. */
+        [[nodiscard]] bool isNear( const float2& target ) const;
         /** @brief 걷는 단계에서 쉼터를 쓸 수 있으면 true 입니다(회복 · 맡기기 · 데려오기 · 순서 바꾸기). */
         [[nodiscard]] bool isCampUsable() const;
         /** @brief 플레이어 행동과 야생의 행동으로 라운드 하나를 돌립니다. 쓸 수 없는 행동이면 false 입니다. */

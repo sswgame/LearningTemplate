@@ -137,6 +137,15 @@ namespace sw
 
         /** @brief 모든 항목을 "모름" 으로 둡니다. */
         RHIMemoryBudget() noexcept;
+
+        /**
+         * @brief 세 항목을 모두 아는 예산입니다. 남은 양은 로컬 예산에서 로컬 사용량을 뺀 값이다. DX11 · DX12 · Vulkan(Process)과 GL NVX(Device)가 쓴다.
+         * @param scope 사용량이 누구의 것인가입니다.
+         * @param usageBytes 로컬 + 비로컬 사용량입니다.
+         * @param localUsageBytes 로컬 사용량입니다. 로컬 예산에서 빼 남은 양을 낸다.
+         * @param localBudgetBytes 로컬 예산입니다.
+         */
+        static RHIMemoryBudget makeKnown( RHIMemoryScope scope, uint64 usageBytes, uint64 localUsageBytes, uint64 localBudgetBytes ) noexcept;
     };
 
     /**

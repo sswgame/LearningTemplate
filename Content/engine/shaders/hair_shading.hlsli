@@ -10,8 +10,8 @@
  * 탄젠트: 가닥 방향 T(월드, 단위)를 받는다. 카드 메시는 정점 탄젠트(dP/du) 또는 바이탄젠트(dP/dv)가 가닥을 따라가므로 머티리얼이 고른다(hair.hlsl `_strandAxis`).
  * 이동(shift)은 큐티클 기울기라 R 은 뿌리 쪽(−2α), TT 는 끝 쪽(α), TRT 는 더 끝 쪽(4α)으로 하이라이트를 옮긴다(Marschner 2003).
  *
- * 스칼라 식은 shading_math.hlsli 의 `ShadingMath::computeHair*` 한 벌이고 C++ `HairSurface`(Source/Engine/Renderer/Lighting/HairSurface.h)도 같은 글을 부른다
- * (단위 테스트 TestHairShading 이 갈래 에너지 · 이동을 본다). 이 파일에는 벡터 조립(내적 · 채널별 흡수 색)과 빛 고리만 있다.
+ * 스칼라 식은 shading_math.hlsli 의 `ShadingMath::computeHair*` 한 벌이고 단위 테스트 TestHairShading 이 그 식을 직접 불러 갈래 에너지 · 이동을 본다.
+ * 이 파일에는 벡터 조립(내적 · 채널별 흡수 색)과 빛 고리만 있다.
  */
 
 #ifndef SW_ENGINE_HAIRSHADING_HLSLI

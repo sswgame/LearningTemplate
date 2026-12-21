@@ -224,6 +224,7 @@ namespace sw::editor
         , _runningImport{}
         , _deferredFile{}
         , _listOverwriteQuestion{}
+        , _overwriteQuestionGeneration{ 0 }
         , _bImportInFlight{ SW_FALSE }
         , _bChangedPathsUnknown{ SW_FALSE }
         , _bFenceWaiting{ SW_FALSE }
@@ -336,21 +337,29 @@ namespace sw::editor
     void AssetHotReloadSubsystem::shutdown()
     {
         // 끝내지 못한 것을 먼저 적는다 — 아래 취소가 도는 원본의 나머지를 건너뛴다(끝난 원본을 다시 올려도 내용 해시가 같아 할 일이 없다).
-        vector<string> listPendingPath;
+        // 대기 원본은 파일 수만큼 늘 수 있다(대량 변경 뒤). 선형 검사로 하면 종료가 N^2 이므로 집합으로 한 번씩만 센다.
+        vector<string>        listPendingPath;
+        unordered_set<string> uniquePendingPath;
+        const auto            addPending = [&]( const string& relativePath )
+        {
+            if ( uniquePendingPath.insert( relativePath ).second )
+                listPendingPath.push_back( relativePath );
+        };
         for ( const EditorAssetImportItem& request : _runningImport )
         {
-            VectorUtil::addUnique( listPendingPath, request._relativePath );
+            addPending( request._relativePath );
         }
         for ( const EditorAssetImportItem& request : _queuedImport )
         {
-            VectorUtil::addUnique( listPendingPath, request._relativePath );
+            addPending( request._relativePath );
         }
         for ( const string& deferredPath : _deferredFile )
         {
-            VectorUtil::addUnique( listPendingPath, deferredPath );
+            addPending( deferredPath );
         }
         appendQuestionPaths( _listOverwriteQuestion, listPendingPath );
         _listOverwriteQuestion.clear();
+        ++_overwriteQuestionGeneration;
         IModuleStateTable* const pStore = listPendingPath.empty() ? nullptr : editor::findSubsystem<IModuleStateTable>(); // 종료 경로라 이미 없을 수 있다
         if ( pStore != nullptr )
             storePendingPaths( *pStore, listPendingPath );
@@ -771,7 +780,10 @@ namespace sw::editor
                                        VectorUtil::containsIf( _listOverwriteQuestion, [&itemResult]( const OverwriteQuestion& question )
             { return question._item._relativePath == itemResult._relativePath; } ) == false;
             if ( bAskOverwrite )
+            {
                 _listOverwriteQuestion.push_back( OverwriteQuestion{ _runningImport[index], itemResult._listOverwriteTarget } );
+                ++_overwriteQuestionGeneration;
+            }
             if ( itemResult._bHandled == false )
             {
                 // 임포터가 원본으로 보지 않은 파일 — 옛 길처럼 캐시가 다시 읽는다. 표가 임포터를 달아 둔 파일에서만 일어난다.
@@ -795,6 +807,7 @@ namespace sw::editor
     {
         vector<OverwriteQuestion> listQuestion = std::move( _listOverwriteQuestion );
         _listOverwriteQuestion.clear();
+        ++_overwriteQuestionGeneration;
         for ( const OverwriteQuestion& question : listQuestion )
         {
             if ( bOverwrite == false )
@@ -810,9 +823,15 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath )
     {
+        unordered_set<string> uniquePath; // 목록은 대량 변경 뒤 파일 수만큼 길 수 있어 질문마다 훑지 않는다
+        for ( const string& path : inoutListPath )
+        {
+            uniquePath.insert( path );
+        }
         for ( const OverwriteQuestion& question : listQuestion )
         {
-            VectorUtil::addUnique( inoutListPath, question._item._relativePath );
+            if ( uniquePath.insert( question._item._relativePath ).second )
+                inoutListPath.push_back( question._item._relativePath );
         }
     }
 

@@ -84,6 +84,19 @@ namespace sw
     {
     }
 
+    RHIMemoryBudget RHIMemoryBudget::makeKnown( RHIMemoryScope scope, uint64 usageBytes, uint64 localUsageBytes, uint64 localBudgetBytes ) noexcept
+    {
+        RHIMemoryBudget budget;
+        budget._usageBytes      = usageBytes;
+        budget._budgetBytes     = localBudgetBytes;
+        budget._availableBytes  = localBudgetBytes > localUsageBytes ? localBudgetBytes - localUsageBytes : 0;
+        budget._scope           = scope;
+        budget._bUsageKnown     = SW_TRUE;
+        budget._bBudgetKnown    = SW_TRUE;
+        budget._bAvailableKnown = SW_TRUE;
+        return budget;
+    }
+
     float32 RHIMemoryHeapStats::computeFragmentation() const
     {
         const uint64 freeBytes = _blockBytes > _allocationBytes ? _blockBytes - _allocationBytes : 0;

@@ -317,15 +317,11 @@ namespace sw
         const FightingRules&   getSettings() const { return _settings; }
         /** @brief 라운드 진행 상태(단계, 라운드 번호, 남은 시간, 대기, 라운드 승)입니다. */
         const RoundSeries& getSeries() const { return _series; }
-        RoundSeriesPhase   getPhase() const { return _series.getPhase(); }
-        int32              getFrame() const { return _frame; }
         /** @brief 지금 라운드 번호입니다. 1부터 시작하고 `initialize` 전에는 0입니다. */
         int32 getRound() const;
         int32 getRoundFramesRemaining() const { return _series.getRoundTicksRemaining(); }
         /** @brief 이긴 라운드 수입니다. 무승부 라운드는 둘 다 1승으로 셉니다. */
         int32 getRoundWins( int32 player ) const { return _series.getTotal( player ); }
-        /** @brief 지난 라운드의 결과입니다. 0, 1, `kDraw` 중 하나이고 아직 없으면 −1입니다. */
-        int32 getLastRoundWinner() const { return _lastRoundWinner; }
         /** @brief 대전 결과입니다. 0, 1, `kDraw` 중 하나이고 끝나지 않았으면 −1입니다. */
         int32 getMatchWinner() const;
         /** @brief 두 캐릭터 사이의 바닥 거리입니다. */

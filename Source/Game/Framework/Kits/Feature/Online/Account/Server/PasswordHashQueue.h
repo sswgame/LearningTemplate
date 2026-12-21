@@ -97,9 +97,12 @@ namespace sw
      * @class PasswordHashQueue
      * @brief 서비스 틱 스레드가 주인인 상한 있는 해시 줄입니다(파일 머리말).
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API PasswordHashQueue
     {
     public:
+        REFLECT_DEV_BODY();
+
         PasswordHashQueue();
         ~PasswordHashQueue();
         PasswordHashQueue( const PasswordHashQueue& )            = delete;
@@ -120,7 +123,6 @@ namespace sw
         bool waitForRunning( Duration timeout );
         /** @brief 잡힌 자리 수입니다(도는 + 기다리는 + 쓰지 않은 티켓 + 거두지 않은 완료). 서비스의 `getPendingCount` 에 더한다. */
         int32 getOpenCount() const { return _reservedCount; }
-        int32 getRunningCount() const { return _runningCount; }
         /** @brief 도는 해시를 끝까지 기다리고(완료는 @p outListCompletion 에), 기다리던 일은 취소 완료(`_bCancelled`)로 돌려줍니다. 주인 스레드에서 부릅니다. */
         void shutdown( vector<PasswordHashCompletion>& outListCompletion );
 
@@ -153,6 +155,7 @@ namespace sw
         PasswordHashQueueDesc       _settings;
         IDAllocator<uint64>         _jobIDAllocator;
         int32                       _reservedCount;
-        int32                       _runningCount;
+        PROPERTY( Transient )
+        int32 _runningCount;
     };
 } // namespace sw

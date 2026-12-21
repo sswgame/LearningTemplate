@@ -9,7 +9,6 @@
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
@@ -38,8 +37,6 @@ namespace sw
         struct GimmickComponentInternal
         {
             static constexpr float32 kFarDistance = 1.0e9f;
-            /** @brief `_editGeneration` 에서 올린 횟수가 쓰는 낮은 비트 수입니다. 위는 처음 올릴 때의 매니저 구조 세대입니다(`markEdited`). */
-            static constexpr uint32 kEditCounterBits = 20;
 
             static float3 toRadians( const float3& degrees ) { return degrees * MathUtil::kDegreeToRadian; }
 
@@ -174,6 +171,7 @@ namespace sw
         , _listPlateWeight{}
         , _listFlagBinding{}
         , _issues{}
+        , _contentRevision{ IdentityToken::make() }
         , _bFlagOwnerMissingReported{ SW_FALSE }
     {
     }
@@ -256,7 +254,7 @@ namespace sw
         _listNode.push_back( node );
         _listNodeTarget.resize( _listNode.size() );
         _listNodeTarget.back() = target;
-        markEdited();
+        _contentRevision       = IdentityToken::make();
     }
 
     void GimmickComponent::addWire( string_view from, string_view to, bool bInvert )
@@ -266,24 +264,11 @@ namespace sw
         wire._to      = string( to );
         wire._bInvert = bInvert;
         _listWire.push_back( wire );
-        markEdited();
-    }
-
-    void GimmickComponent::markEdited()
-    {
-        // 처음 올릴 때 매니저의 구조 세대를 위 비트에 둔다. 되돌리기가 컴포넌트를 새로 만들면 붙일 때 구조 세대가 올라 있어 새 번호가 옛 번호와 겹치지 않는다(전역 계수기는 가변 정적이라 쓰지 않는다).
-        // shortcut: 올린 횟수가 2^20 을 넘으면 다음 구조 세대의 번호와 겹칠 수 있다, 한 컴포넌트를 백만 번 고칠 일이 생기면 비트를 늘린다.
-        if ( _editGeneration == 0 )
-        {
-            const GameObjectManager* pManager = findManager();
-            _editGeneration                   = pManager != nullptr ? pManager->getStructureGeneration() << GimmickComponentInternal::kEditCounterBits : 0;
-        }
-        ++_editGeneration;
+        _contentRevision = IdentityToken::make();
     }
 
     void GimmickComponent::clearCircuit()
     {
-        markEdited();
         _listNode.clear();
         _listNodeTarget.clear();
         _listWire.clear();
@@ -292,6 +277,7 @@ namespace sw
         _checkpoint = GimmickState{};
         _circuit.clear();
         _listFlagBinding.clear(); // 빈 회로의 노드 번호를 가리키지 않게
+        _contentRevision = IdentityToken::make();
     }
 
     void GimmickComponent::makeDef( GimmickDef& outDef, ValidationContext& context ) const
@@ -330,7 +316,7 @@ namespace sw
 
     bool GimmickComponent::rebuild()
     {
-        markEdited(); // 인스펙터 · 되돌리기 · 복제 · 에디터 쓰기가 저장 목록을 바꾼 뒤 모두 여기로 온다
+        _contentRevision = IdentityToken::make(); // 읽기 · 인스펙터 · 되돌리기 · 복제 · 에디터 쓰기가 저장 목록을 바꾼 뒤 모두 여기로 온다(`onPostLoad` · `onPropertyChanged`)
         _issues.clear();
         GimmickDef def;
         makeDef( def, _issues );

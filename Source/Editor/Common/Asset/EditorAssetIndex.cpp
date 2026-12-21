@@ -353,7 +353,7 @@ namespace sw::editor
         if ( bUnchanged )
             return; // 크기 · 시각 · 표기가 같다 — 열지 않는다
         string text;
-        if ( isTextAsset( EditorAssetIndexInternal::makeKey( displayPath ) ) )
+        if ( isTextAsset( displayPath ) ) // 안에서 소문자 경로로 다듬는다
         {
             const bool bRead = FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read;
             change._content  = makeContent( bRead ? &text : nullptr, nullptr ); // 읽지 못한 글은 참조가 없는 것과 같다

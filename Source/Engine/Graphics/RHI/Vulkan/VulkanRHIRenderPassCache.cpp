@@ -3,7 +3,7 @@
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIRenderPassCache.h"
 
 #include "Core/Base/PlatformOSHeaders.h"
-#include "Core/Hash/RandomMix.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Graphics/RHI/Vulkan/VulkanRHIUtil.h"
 #include "Engine/Graphics/RHI/Vulkan/VulkanResultCheck.h"
@@ -50,20 +50,12 @@ namespace sw
 
     size_t VulkanRHIRenderPassCache::CompositeKey::computeHash() const
     {
-        size_t hash = static_cast<size_t>( _depth.getPacked() ) * 1315423911u;
-        hash ^= static_cast<size_t>( _colorCount ) + RandomMix::kGoldenRatio32;
-        hash ^= static_cast<size_t>( _depthLoadOp ) + RandomMix::kGoldenRatio32;
-        hash ^= ( static_cast<size_t>( _depthStoreOp ) << 3 ) + RandomMix::kGoldenRatio32;
-        hash ^= static_cast<size_t>( _depthSlice ) * 2654435761u;
-        hash ^= static_cast<size_t>( _depthMip ) + RandomMix::kGoldenRatio32; // 밉은 같음 비교가 가른다 — 해시는 퍼뜨리기만 한다
+        uint64 hash = Hash::compute<HashAlgorithm::Local>( _depth.getPacked(), _colorCount, _depthLoadOp, _depthStoreOp, _depthSlice, _depthMip );
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
-            hash = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _arrColor[colorIndex].getPacked() ) ) );
-            hash ^= static_cast<size_t>( _arrColorLoadOp[colorIndex] ) + RandomMix::kGoldenRatio32;
-            hash ^= ( static_cast<size_t>( _arrColorStoreOp[colorIndex] ) << 3 ) + RandomMix::kGoldenRatio32;
-            hash ^= static_cast<size_t>( _arrColorSlice[colorIndex] ) * 2246822519u;
+            hash = Hash::compute<HashAlgorithm::Local>( hash, _arrColor[colorIndex].getPacked(), _arrColorLoadOp[colorIndex], _arrColorStoreOp[colorIndex], _arrColorSlice[colorIndex], _arrColorMip[colorIndex] );
         }
-        return hash;
+        return static_cast<size_t>( hash );
     }
 
     bool VulkanRHIRenderPassCache::PipelineKey::operator==( const PipelineKey& other ) const
@@ -80,13 +72,12 @@ namespace sw
 
     size_t VulkanRHIRenderPassCache::PipelineKey::computeHash() const
     {
-        size_t hash = static_cast<size_t>( _depthFormat ) * 1315423911u;
-        hash ^= static_cast<size_t>( _colorCount ) + RandomMix::kGoldenRatio32;
+        uint64 hash = Hash::compute<HashAlgorithm::Local>( _depthFormat, _colorCount );
         for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
         {
-            hash = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _arrColorFormat[colorIndex] ) ) );
+            hash = Hash::compute<HashAlgorithm::Local>( hash, _arrColorFormat[colorIndex] );
         }
-        return hash;
+        return static_cast<size_t>( hash );
     }
 
     VulkanRHIRenderPassCache::VulkanRHIRenderPassCache()

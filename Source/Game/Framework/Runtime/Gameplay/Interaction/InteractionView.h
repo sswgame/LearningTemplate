@@ -59,4 +59,37 @@ namespace sw
         int32   _priority{ 0 };    ///< 높을수록 먼저 고른다. 같으면 가까운 것을 고른다
         uint8   _bRequiresLineOfSight{ SW_TRUE };
     };
+
+    /**
+     * @brief 시야 없이 거리(`reach`)만 보고 눈 위치에서 가장 가까운 항목을 고르는 모으개입니다(후보와 항목의 번호를 짝으로 들고 있어 따로 맞출 필요가 없다).
+     * @details 같은 거리는 `selectBest` 가 오브젝트 id 로 가르므로 모으는 순서를 정하지 않는다. 호출마다 지역으로 만들어 쓴다.
+     */
+    template <typename T>
+    class NearestReachPicker
+    {
+    public:
+        void add( T& item, const float3& position, uint64 objectID, float32 reach )
+        {
+            InteractionCandidate candidate;
+            candidate._position             = position;
+            candidate._objectID             = objectID;
+            candidate._maxDistance          = reach;
+            candidate._bRequiresLineOfSight = SW_FALSE;
+            _listItem.push_back( &item );
+            _listCandidate.push_back( candidate );
+        }
+
+        /** @brief 닿는 항목 중 가장 가까운 것입니다. 없으면 nullptr 입니다. */
+        T* pick( const float3& viewerPosition ) const
+        {
+            InteractionView viewer;
+            viewer._position           = viewerPosition;
+            const optional<int32> pick = InteractionView::selectBest( viewer, _listCandidate, nullptr );
+            return pick.has_value() ? _listItem[static_cast<size_t>( *pick )] : nullptr;
+        }
+
+    private:
+        vector<T*>                   _listItem;
+        vector<InteractionCandidate> _listCandidate;
+    };
 } // namespace sw

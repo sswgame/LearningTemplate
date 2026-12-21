@@ -81,7 +81,6 @@ namespace sw
         /** @brief 감시 값: 판이 열리기 전이면 빈 값입니다(시리즈가 아직 없다). */
         FUNCTION( Watch = "PartyArena.Round", Tooltip = "Round number (0 = first)" )
         optional<int32> findRound() const { return _series.transform( &PartySeriesProgress::getRoundNumber ); }
-        int32           getWinner() const { return _winner; }
         int32           getPlayerRoundScore() const;
         int32           getPlayerTotal() const { return requireSeries().getTotal( kLocalPlayer ); }
         FUNCTION( Watch = "PartyArena.PlayerTotal", Tooltip = "Placement points of the local player" )

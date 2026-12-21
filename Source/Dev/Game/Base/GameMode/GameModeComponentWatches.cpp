@@ -48,7 +48,11 @@ namespace sw
                 bool bStarted = false;
                 for ( const GameModeComponent* pGameMode : pManager->getComponentRegistry().getAll<GameModeComponent>() )
                 {
-                    bStarted = bStarted || pGameMode->isStarted();
+                    if ( pGameMode->isStarted() )
+                    {
+                        bStarted = true;
+                        break;
+                    }
                 }
                 if ( bStarted == false )
                     return false;

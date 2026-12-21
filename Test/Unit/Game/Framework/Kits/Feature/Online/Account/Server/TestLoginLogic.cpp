@@ -97,7 +97,7 @@ namespace
         {
             for ( int32 round = 0; round < 10; ++round ) // 시도 창 다섯과 표지 읽기 하나(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 → 주소 비밀번호 창 → 낯익은 곳 표지 → 계정 창)가 한 번씩 돈다
             {
-                (void)_router.poll();                              // 시도 창 답이 해시 줄에 맡긴다
+                (void)_router.poll();                                                     // 시도 창 답이 해시 줄에 맡긴다
                 (void)LoginLogicTestAccess::waitForPasswordHashes( _service, kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
                 _service.update( kNow );
                 while ( _store.pollCompletions() > 0 )
@@ -183,13 +183,13 @@ SW_TEST_CASE( LoginLogicTest, PairLimitDoesNotLockTheOwnerOut )
     LoginFixture          rig( database );
     constexpr uint64      kAttackerKey = 9001;
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    for ( int32 attempt = 0; attempt < rig._service.getSettings()._maxFailedCount; ++attempt )
+    for ( int32 attempt = 0; attempt < LoginLogicTestAccess::getSettings( rig._service )._maxFailedCount; ++attempt )
     {
         SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
     }
     const LoginCompletion blocked = rig.login( "ALICE", AccountClientInfo{}, kAttackerKey, "password123" ); // 정규형이 같은 이름은 같은 쌍이다
     SW_EXPECT_TRUE( blocked._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( blocked._grant._retryAfter == rig._service.getSettings()._lockout );
+    SW_EXPECT_TRUE( blocked._grant._retryAfter == LoginLogicTestAccess::getSettings( rig._service )._lockout );
     SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
 }
 
@@ -201,7 +201,7 @@ SW_TEST_CASE( LoginLogicTest, KnownAndUnknownNamesAnswerAlike )
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
     constexpr uint64 kKnownKey   = 9101;
     constexpr uint64 kUnknownKey = 9102;
-    for ( int32 attempt = 0; attempt <= rig._service.getSettings()._maxFailedCount; ++attempt )
+    for ( int32 attempt = 0; attempt <= LoginLogicTestAccess::getSettings( rig._service )._maxFailedCount; ++attempt )
     {
         const LoginCompletion known   = rig.login( "alice", AccountClientInfo{}, kKnownKey, "wrong pass!" );
         const LoginCompletion unknown = rig.login( "nobody", AccountClientInfo{}, kUnknownKey, "wrong pass!" );
@@ -217,7 +217,7 @@ SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsThePairCount )
     MemoryServiceDatabase database;
     LoginFixture          rig( database );
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    const int32 maxFailedCount = rig._service.getSettings()._maxFailedCount;
+    const int32 maxFailedCount = LoginLogicTestAccess::getSettings( rig._service )._maxFailedCount;
     for ( int32 attempt = 0; attempt + 1 < maxFailedCount; ++attempt )
     {
         SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, kClientKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
@@ -237,7 +237,7 @@ SW_TEST_CASE( LoginLogicTest, AccountLimitSpansAddresses )
     LoginFixture          rig( database );
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( rig.registerAccount( "bob", kClientKey + 1 ) == LoginResult::Ok );
-    const LoginLogicDesc& settings          = rig._service.getSettings();
+    const LoginLogicDesc& settings          = LoginLogicTestAccess::getSettings( rig._service );
     constexpr uint64      kFirstAttackerKey = 9301;
     for ( int32 attempt = 0; attempt < settings._maxAccountFailedCount; ++attempt )
     {
@@ -260,7 +260,7 @@ SW_TEST_CASE( LoginLogicTest, SuccessfulLoginClearsTheAccountCount )
     MemoryServiceDatabase database;
     LoginFixture          rig( database );
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
-    const int32 maxAccountFailedCount = rig._service.getSettings()._maxAccountFailedCount;
+    const int32 maxAccountFailedCount = LoginLogicTestAccess::getSettings( rig._service )._maxAccountFailedCount;
     for ( int32 attempt = 0; attempt + 1 < maxAccountFailedCount; ++attempt )
     {
         SW_EXPECT_TRUE( rig.login( "alice", AccountClientInfo{}, 9401 + static_cast<uint64>( attempt ), "wrong pass!" )._result == LoginResult::WrongCredentials );
@@ -283,7 +283,7 @@ SW_TEST_CASE( LoginLogicTest, SmartLockoutKeepsTheOwnerAtAFamiliarAddress )
     LoginFixture          rig( database );
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
     SW_REQUIRE_TRUE( rig.login( "alice" )._result == LoginResult::Ok ); // kClientKey 가 alice 의 낯익은 곳이 된다
-    const LoginLogicDesc& settings          = rig._service.getSettings();
+    const LoginLogicDesc& settings          = LoginLogicTestAccess::getSettings( rig._service );
     constexpr uint64      kFirstAttackerKey = 9701;
     for ( int32 attempt = 0; attempt < settings._maxAccountFailedCount; ++attempt )
     {
@@ -308,8 +308,8 @@ SW_TEST_CASE( LoginLogicTest, SmartLockoutKeepsTheOwnerAtAFamiliarAddress )
 SW_TEST_CASE( LoginLogicTest, AddressPasswordLimitSpansNames )
 {
     MemoryServiceDatabase database;
-    LoginLogicDesc        settings  = makeLoginLogicSettings();
-    settings._attemptBurst          = 100; // 짧은 시도 창은 걸리지 않고 주소의 비밀번호 창이 막는 것을 본다
+    LoginLogicDesc        settings   = makeLoginLogicSettings();
+    settings._attemptBurst           = 100; // 짧은 시도 창은 걸리지 않고 주소의 비밀번호 창이 막는 것을 본다
     settings._maxAddressAttemptCount = 4;
     LoginFixture     rig( database, settings );
     constexpr uint64 kAttackerKey = 9601;
@@ -424,7 +424,7 @@ SW_TEST_CASE( LoginLogicTest, DirectoryKnowsOnlineAccountsOnly )
 
     const AccountID accountID = grant._identity._accountID;
     SW_EXPECT_TRUE( rig._service.isAccountOnline( accountID ) );
-    SW_EXPECT_EQUAL( 1, rig._service.getOnlineCount() );
+    SW_EXPECT_EQUAL( 1, LoginLogicTestAccess::getOnlineCount( rig._service ) );
     SW_EXPECT_TRUE( rig._service.findOnlineSessionID( accountID ) != 0 );
     SW_REQUIRE_TRUE( rig._service.findIdentityByDisplayName( "ALICE", identity ) );
     SW_EXPECT_EQUAL( accountID, identity._accountID );
@@ -435,7 +435,7 @@ SW_TEST_CASE( LoginLogicTest, DirectoryKnowsOnlineAccountsOnly )
     SW_EXPECT_FALSE( rig._service.isAccountOnline( accountID ) );
     SW_EXPECT_FALSE( rig._service.findIdentity( accountID, identity ) );
     SW_EXPECT_FALSE( rig._service.findIdentityByDisplayName( "alice", identity ) );
-    SW_EXPECT_EQUAL( 0, rig._service.getOnlineCount() );
+    SW_EXPECT_EQUAL( 0, LoginLogicTestAccess::getOnlineCount( rig._service ) );
 }
 
 /** @brief [LoginLogicTest] 신원 정리: 다른 계정의 로그아웃과 밀린 앞 세션의 해지는 세션이 남은 계정의 신원을 지우지 않고, 마지막 세션이 끝나야 이름 키까지 함께 사라진다 */
@@ -486,7 +486,7 @@ SW_TEST_CASE( LoginLogicTest, SecondLoginRevokesFirst )
     }
     SW_EXPECT_TRUE( bRevoked );
     SW_EXPECT_TRUE( rig._service.findOnlineSessionID( first._identity._accountID ) != firstSession );
-    SW_EXPECT_EQUAL( 1, rig._service.getOnlineCount() );
+    SW_EXPECT_EQUAL( 1, LoginLogicTestAccess::getOnlineCount( rig._service ) );
 
     rig._service.validateSession( first._token, kNow, 50 );
     SW_EXPECT_TRUE( rig.take( 50 )._result != LoginResult::Ok );
@@ -646,7 +646,7 @@ SW_TEST_CASE( LoginLogicTest, StoreFailureAndProviderRegistration )
     SW_EXPECT_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
     database.armFault( ServiceStoreFault::RejectRead );
     SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( 0, rig._service.getOnlineCount() );
+    SW_EXPECT_EQUAL( 0, LoginLogicTestAccess::getOnlineCount( rig._service ) );
 
     test::FakePlatformLoginProvider sameName( "fake" );
     SW_EXPECT_FALSE( rig._service.registerPlatformProvider( &sameName ) );

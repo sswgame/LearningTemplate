@@ -367,13 +367,9 @@ namespace sw::editor
 
     void CharacterEditorPanel::drawSocketIssues()
     {
-        vector<string> listIssue;
-        if ( _document.getSocketModel().validate( listIssue ) == false )
+        for ( const string& issue : _document.getSocketModel().pollIssues() )
         {
-            for ( const string& issue : listIssue )
-            {
-                EditorThemeUtil::textWarning( issue.c_str() );
-            }
+            EditorThemeUtil::textWarning( issue.c_str() );
         }
     }
 

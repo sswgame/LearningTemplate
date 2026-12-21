@@ -339,12 +339,12 @@ namespace sw::editor
         }
 
         /** @brief Enter 로 확정하는 입력란입니다. 키 입력마다 인턴하지 않으려는 용도입니다. 확정했으면 true 입니다. */
-        bool drawNameInput( EditorWidgetID id, hashed_string& value )
+        bool drawNameInput( EditorWidgetID id, hashed_string& value, string& scratch )
         {
-            string textBuffer{ value.c_str() };
-            if ( EditorWidgets::inputText( id, textBuffer, ImGuiInputTextFlags_EnterReturnsTrue ) == false )
+            scratch = value.c_str(); // 프레임마다 쓰는 칸은 저장 공간을 다시 쓰는 글을 넘긴다
+            if ( EditorWidgets::inputText( id, scratch, ImGuiInputTextFlags_EnterReturnsTrue ) == false )
                 return false;
-            value = hashed_string( textBuffer.c_str() );
+            value = hashed_string( scratch.c_str() );
             return true;
         }
 
@@ -501,7 +501,8 @@ namespace sw::editor
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Name )
             {
-                return drawNameInput( id, value );
+                string scratch;
+                return drawNameInput( id, value, scratch ); // 메서드 인자 칸이라 드물다 — 저장 공간을 이어 쓰지 않는다
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Vector2 )
             {
@@ -795,7 +796,7 @@ namespace sw::editor
                 if ( bUnknownSource == false )
                     bChanged = drawNameChoice( kValueWidgetID, row._nameSource, edited, bUnknownSource );
                 if ( bUnknownSource )
-                    bChanged = drawNameInput( kValueWidgetID, edited );
+                    bChanged = drawNameInput( kValueWidgetID, edited, _textScratch );
                 showTooltipIfHovered( row );
                 // 되돌리기는 프로퍼티 값 글(이름 글)로 남는다 — 인턴된 문자열은 해제되지 않으므로 되돌린 이름도 언제나 다시 인턴된다.
                 if ( bChanged )
@@ -808,9 +809,10 @@ namespace sw::editor
              * @details 지금 값이 목록에 없으면(지운 프로필 · 오타) 맨 끝 항목으로 남겨 보인다 — 조용히 첫 이름으로 바꾸지 않는다(검증이 오류를 낸다).
              *          모르는 출처면 @p outbUnknownSource 를 세우고 그리지 않는다(부르는 쪽이 글 칸을 그린다).
              */
-            static bool drawNameChoice( EditorWidgetID id, const hashed_string& source, hashed_string& value, bool& outbUnknownSource )
+            bool drawNameChoice( EditorWidgetID id, const hashed_string& source, hashed_string& value, bool& outbUnknownSource )
             {
-                vector<hashed_string> listName; // 이 칸이 보일 때만 모은다(프로필 · 채널은 수십 개 이하)
+                vector<hashed_string>& listName = _listName; // 이 칸이 보일 때만 모은다(프로필 · 채널은 수십 개 이하). 그리기는 한 줄씩이라 저장 공간을 이어 쓴다
+                listName.clear();
                 outbUnknownSource = PropertyNameSource::collectNames( source, listName ) == false;
                 if ( outbUnknownSource )
                     return false;
@@ -828,6 +830,10 @@ namespace sw::editor
                 value = listName[static_cast<size_t>( chosen )];
                 return true;
             }
+
+        private:
+            vector<hashed_string> _listName{};    ///< `drawNameChoice` 가 프레임마다 채우는 이름 목록
+            string                _textScratch{}; ///< `drawNameInput` 의 글 칸
         };
 
         /**
@@ -882,13 +888,13 @@ namespace sw::editor
                     drawReadOnlyText( row, row._valueText.c_str() );
                     return true;
                 }
-                const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() );
                 {
                     const EditorMenuScope combo = EditorWidgets::beginCombo( _pLabel, row._valueText.empty() ? SW_LOCKEY( "EdCommon", "NoneChoice" ) : row._valueText.c_str() );
                     if ( combo.isOpen() == false && _openRowID == row._rowID )
                         _openRowID = constant::invalid_index::kUint32;
                     if ( combo.isOpen() )
                     {
+                        const string undoLabel = PropertyGridLayout::makeUndoLabel( row._label.c_str() ); // 콤보가 열린 동안만 쓴다(닫힌 행마다 프레임마다 짓지 않는다)
                         if ( _openRowID != row._rowID )
                         {
                             _openRowID = row._rowID;

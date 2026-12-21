@@ -21,12 +21,7 @@ namespace sw
 
     void SequenceNetSessionComponent::onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key )
     {
-        if ( isServer() )
-            _server.initialize( link._pPeers, &manager, key );
-        else
-            _client.initialize( link._pPeers, &manager, key );
-        INetMessageHandler& handler = isServer() ? static_cast<INetMessageHandler&>( _server ) : static_cast<INetMessageHandler&>( _client );
-        startSession( link, handler, "Sequence" );
+        startReplicationSession( link, link._pPeers, manager, key, _server, _client, "Sequence" );
     }
 
     void SequenceNetSessionComponent::updateNetSession( GameObjectManager& manager )

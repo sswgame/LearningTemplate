@@ -28,8 +28,10 @@ namespace sw
     /** @struct SplineRoadBuilder @brief 파일 머리말 참고(전부 static). */
     struct SplineRoadBuilder
     {
-        /** @brief 단면 한 장의 정점 수입니다. 단면은 꺾인 선분 아홉이고 선분마다 두 정점이라 면마다 노멀이 따로다. */
-        static constexpr uint32 kProfileVertexCount = 18;
+        /** @brief 단면 꺾은선의 점 수입니다(선분 아홉). */
+        static constexpr uint32 kProfilePointCount = 10;
+        /** @brief 단면 한 장의 정점 수입니다. 선분마다 두 정점이라 면마다 노멀이 따로다. */
+        static constexpr uint32 kProfileVertexCount = ( kProfilePointCount - 1 ) * 2;
         /** @brief 씬 쿠킹 변환의 쿠커(쿠킹 작업 · 표의 이름과 코드 지문 키)입니다. */
         static constexpr CookerID kCookTransform = CookerID::SceneSplineRoad;
         /** @brief 쿠킹한 씬 옆 구운 길 메시의 꼬리입니다. */

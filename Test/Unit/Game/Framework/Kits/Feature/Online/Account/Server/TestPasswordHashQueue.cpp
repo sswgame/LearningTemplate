@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPasswordHashQueue )
 
@@ -19,6 +20,11 @@ namespace
 {
     struct PasswordHashQueueTestInternal
     {
+        static constexpr const utf8* kRunningCountField = "_runningCount"; ///< `PasswordHashQueue` 의 `PROPERTY( Transient )` 칸
+
+        /** @brief 지금 도는 해시 수입니다. */
+        static int32 getRunningCount( const PasswordHashQueue& queue ) { return test::ReflectedFieldRead::read<int32>( queue, kRunningCountField ); }
+
         static constexpr Duration kWait = Duration::fromSeconds( 10 ); ///< 해시를 기다리는 상한(실패해도 멈추지 않게)
 
         /** @brief 비밀번호 글자 수를 해시 첫 바이트에 적는 가짜 해시입니다. 부른 수를 셉니다(워커가 부른다). */
@@ -80,7 +86,7 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
     const uint64 thirdJob = queue.submit( std::move( *third ), Internal::makeRequest( "abcdef" ) );
     first.reset();
     third.reset();
-    SW_EXPECT_EQUAL( 1, queue.getRunningCount() ); // 동시 상한 1 — 둘째는 기다린다
+    SW_EXPECT_EQUAL( 1, Internal::getRunningCount( queue ) ); // 동시 상한 1 — 둘째는 기다린다
     SW_EXPECT_FALSE( queue.tryReserve().has_value() );
 
     vector<PasswordHashCompletion> listCompletion;

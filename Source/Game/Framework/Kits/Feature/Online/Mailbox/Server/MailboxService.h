@@ -96,8 +96,6 @@ namespace sw
         // 예약 작업 — 만료 정리 회차를 차지했다
         void onScheduledRun( const ScheduledRun& run );
 
-        const vector<ServiceMailCampaign>& getCampaigns() const { return _listCampaign; }
-
     private:
         /** @brief 만료 정리의 완료입니다. 지표 `mailbox_expired_total{action}` 을 갱신하며 `_bMore` 이면 다음 틱에 바로 다시 정리합니다. */
         void completeSweep( const MailboxSweepStats& stats, ServiceStoreCompletion completion );

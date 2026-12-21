@@ -83,13 +83,15 @@ namespace sw::editor
             /** @brief @p filter(쉼표 · 공백 · 탭 · 세미콜론으로 나눈 확장자 목록)가 비었거나 @p path 가 그중 하나와 맞으면(대소문자 무시) true 입니다. 한 개짜리(`".hlsl"`)도 같은 규칙이다. */
             static bool matchesExtensions( string_view path, string_view filter )
             {
-                const vector<string_view> listExtension = StringUtil::split( filter, ", \t;", { ._bDropEmpty = true } );
-                for ( const string_view extension : listExtension )
+                bool bAnyExtension = false;
+                bool bMatched      = false;
+                StringUtil::forEachToken( filter, ", \t;", [&]( string_view extension ) // 끌기 중 놓을 자리마다 프레임마다 돈다 — 목록을 만들지 않는다
                 {
-                    if ( PathText::hasExtension( path, extension ) )
-                        return true;
-                }
-                return listExtension.empty();
+                    bAnyExtension = true;
+                    bMatched      = PathText::hasExtension( path, extension );
+                    return bMatched == false;
+                } );
+                return bMatched || bAnyExtension == false;
             }
         };
     } // namespace
@@ -206,11 +208,13 @@ namespace sw::editor
         if ( EditorInputGUIInternal::peekAcceptedPayload( desc._acceptedKinds, peeked ) == false )
             return false;
         // 놓을 자리를 열기 전에 거른다. 맞지 않는 에셋을 강조했다가 놓을 때 버리면 놓은 사람은 왜 안 됐는지 모른다(R11).
-        string     draggedAssetID;
-        const bool bFilterAsset = StringUtil::isNullOrEmpty( desc._pAssetExtensions ) == false && peeked._kind == EditorPayloadKind::Asset &&
-                                  EditorDragPayload::findAssetID( peeked._id, draggedAssetID );
-        if ( bFilterAsset && EditorInputGUIInternal::matchesExtensions( draggedAssetID, desc._pAssetExtensions ) == false )
-            return false;
+        const bool bFilterAsset = StringUtil::isNullOrEmpty( desc._pAssetExtensions ) == false && peeked._kind == EditorPayloadKind::Asset;
+        if ( bFilterAsset )
+        {
+            const optional<string_view> draggedAssetID = EditorDragPayload::findAssetIDView( peeked._id );
+            if ( draggedAssetID.has_value() && EditorInputGUIInternal::matchesExtensions( *draggedAssetID, desc._pAssetExtensions ) == false )
+                return false;
+        }
 
         const bool             bRect = desc._pRectID != nullptr;
         const ImRect           rect( ImVec2( desc._rectMin._x, desc._rectMin._y ), ImVec2( desc._rectMax._x, desc._rectMax._y ) );

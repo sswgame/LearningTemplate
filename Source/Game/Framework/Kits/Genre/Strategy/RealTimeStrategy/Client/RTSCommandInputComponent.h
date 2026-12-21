@@ -72,8 +72,7 @@ namespace sw
         RTSUnitID getPrimary() const { return _listSelected.empty() ? RTSUnitID{} : _listSelected.front(); }
         bool      isSelected( RTSUnitID unitID ) const;
         /** @brief 고른 것이 모두 내 것이라 명령을 줄 수 있는지 반환합니다. */
-        bool  isCommandable( const RTSSimulation& world ) const;
-        int32 getPlayer() const { return _player; }
+        bool isCommandable( const RTSSimulation& world ) const;
 
         /**
          * @brief 고른 유닛과 부대를 유닛 id(세대 포함)로 씁니다. 핫 리로드와 세이브에 쓰며, 같은 id 를 복원한 월드와 함께 읽어야 합니다.
@@ -129,8 +128,7 @@ namespace sw
         // ---- 뷰 · 감시 값이 읽는 것 ----
         bool isSelected( RTSUnitID unitID ) const { return _selection.isSelected( unitID ); }
         /** @brief 끌어서 선택하는 중이면 true 를 반환하고, 땅 위 상자의 중심과 크기를 채웁니다. */
-        [[nodiscard]] bool  findDragBox( float3& outCenter, float3& outScale ) const;
-        const RTSSelection& getSelection() const { return _selection; }
+        [[nodiscard]] bool findDragBox( float3& outCenter, float3& outScale ) const;
         FUNCTION( Watch = "Skirmish.SelectedCount", Tooltip = "Units in the human selection" )
         uint32 getSelectedCount() const { return static_cast<uint32>( _selection.getSelected().size() ); }
         /** @brief 같은 오브젝트의 디렉터입니다(감시 값). 없으면 nullptr 입니다. 틱 밖에서만 부릅니다. */

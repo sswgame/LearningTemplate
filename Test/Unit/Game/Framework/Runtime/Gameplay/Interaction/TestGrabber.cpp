@@ -11,6 +11,7 @@
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -18,6 +19,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGrabber )
 
@@ -55,7 +57,8 @@ namespace
 
     struct GrabberTestUtil
     {
-        static constexpr float32 kFrame = 1.0f / 60.0f;
+        static constexpr float32     kFrame     = 1.0f / 60.0f;
+        static constexpr const utf8* kHeldField = "_held";
 
         /** @brief 씬 컴포넌트를 단 오브젝트를 @p position 에 둡니다. */
         static GameObject* spawnAt( GameObjectManager& manager, const utf8* pName, const float3& position )
@@ -78,6 +81,14 @@ namespace
                                                                SerializeFormat::XML,
                                                                ObjectLoadContext{ SerializePurpose::Authoring } );
             return bLoaded ? pHolder->getComponent<GrabberComponent>() : nullptr;
+        }
+
+        /** @brief 쥔 것 쪽 역색인에 적힌 집는 쪽 수입니다. 색인이 없거나 항목이 없으면 0 입니다. */
+        static size_t countIndexedSources( const GameObjectManager& manager, const GameObjectHandle& held )
+        {
+            const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
+            const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Hold, held ) : nullptr;
+            return pListSource != nullptr ? pListSource->size() : 0;
         }
 
         static void expectPosition( const float3& expected, const GameObject& object )
@@ -146,6 +157,64 @@ SW_TEST_CASE( GrabberTest, HeldObjectHasOneHolderAndOutlivesIt )
     SW_EXPECT_FALSE( pCrate->isKeptWhenParentDestroyed() );
     SW_EXPECT_TRUE( pBody->getBodyType() == PhysicsBodyType::Dynamic ); // 물리로 돌아갔다
     SW_EXPECT_TRUE( pSecond->grab( *pCrate ) );
+}
+
+/** @brief [GrabberTest] 쥔 것 찾기 색인이 집기 · 놓기 · 다른 손으로 옮겨 쥐기를 따라가고, 쥔 쪽이 사라지면 항목이 정리된다 */
+SW_TEST_CASE( GrabberTest, HoldIndexFollowsGrabDropAndTheHolderLeaving )
+{
+    GameObjectManager manager;
+    GameObject*       pHolder  = Util::spawnAt( manager, "Holder", float3{} );
+    GrabberComponent* pGrabber = pHolder->addComponent<GrabberComponent>();
+    GrabberComponent* pSecond  = Util::spawnAt( manager, "Second", float3{ 1.0f, 0.0f, 0.0f } )->addComponent<GrabberComponent>();
+    GameObject*       pCrate   = Util::spawnAt( manager, "Crate", float3{ 0.5f, 0.0f, 0.0f } );
+    const GameObjectHandle crate = pCrate->getHandle();
+    SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
+    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == nullptr );
+
+    SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
+    SW_EXPECT_EQUAL( size_t{ 1 }, Util::countIndexedSources( manager, crate ) );
+    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pGrabber );
+
+    SW_REQUIRE_TRUE( pGrabber->dropHeld() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
+    SW_REQUIRE_TRUE( pSecond->grab( *pCrate ) ); // 놓은 것은 다른 손이 바로 쥔다
+    SW_EXPECT_EQUAL( size_t{ 1 }, Util::countIndexedSources( manager, crate ) );
+    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pSecond );
+
+    manager.destroyGameObject( pSecond->getOwner() );
+    manager.update( GameSeconds{ Util::kFrame } );
+    manager.update( GameSeconds{ Util::kFrame } );
+    SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
+    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == nullptr );
+}
+
+/** @brief [GrabberTest] 시작 전에 저장된 쥔 칸은 onBeginPlay 가 색인에 심는다 — 집기 호출 없이 쥔 것 찾기가 된다 */
+SW_TEST_CASE( GrabberTest, HoldIndexIsSeededFromTheSavedHeldSlotOnBeginPlay )
+{
+    GameObjectManager manager;
+    GrabberComponent* pGrabber = Util::spawnAt( manager, "Holder", float3{} )->addComponent<GrabberComponent>();
+    GameObject*       pCrate   = manager.createGameObject( hashed_string( "Crate" ) );
+    const GameObjectHandle crate = pCrate->getHandle();
+    test::ReflectedFieldRead::write( *pGrabber, Util::kHeldField, crate ); // 저장 데이터에서 읽힌 값
+    manager.beginPlay();
+    SW_EXPECT_EQUAL( size_t{ 1 }, Util::countIndexedSources( manager, crate ) );
+    SW_EXPECT_TRUE( GrabberComponent::findHolderOf( *pCrate ) == pGrabber );
+}
+
+/** @brief [GrabberTest] 쥔 것이 지워지면 집는 쪽의 틱이 칸과 색인 항목을 비운다(놓기를 기다리지 않는다) */
+SW_TEST_CASE( GrabberTest, HoldIndexClearsWhenTheDestroyedHeldIsDropped )
+{
+    GameObjectManager manager;
+    GrabberComponent* pGrabber = Util::spawnAt( manager, "Holder", float3{} )->addComponent<GrabberComponent>();
+    GameObject*       pCrate   = Util::spawnAt( manager, "Crate", float3{ 0.5f, 0.0f, 0.0f } );
+    const GameObjectHandle crate = pCrate->getHandle();
+    SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
+    manager.destroyGameObject( pCrate );
+    manager.update( GameSeconds{ Util::kFrame } );
+    manager.update( GameSeconds{ Util::kFrame } );
+    SW_EXPECT_FALSE( pGrabber->isHolding() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, Util::countIndexedSources( manager, crate ) );
+    SW_EXPECT_FALSE( pGrabber->dropHeld() );
 }
 
 /** @brief [GrabberTest] 강체는 손에 든 동안 키네마틱이고, 던지면 동적으로 돌아와 그 속도로 난다 */

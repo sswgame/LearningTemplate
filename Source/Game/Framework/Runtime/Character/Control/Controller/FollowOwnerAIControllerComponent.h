@@ -31,17 +31,23 @@ namespace sw
         FollowOwnerAIControllerComponent();
         ~FollowOwnerAIControllerComponent() override = default;
 
-        /** @brief 주인 오브젝트입니다(따라갈 대상). */
-        void                    setOwnerObject( const GameObjectHandle& owner ) { _ownerObject = owner; }
-        const GameObjectHandle& getOwnerObject() const { return _ownerObject; }
+        /** @brief 주인을 따르는 조종자들을 주인 쪽 역색인(`OccupantRelation::Follow`)에서 찾아 모두 부릅니다(`recall`). 부른 수를 돌려줍니다. */
+        static int32 recallFollowers( GameObjectManager& manager, const GameObjectHandle& owner );
         /** @brief 주인 곁으로 부릅니다(블랙보드 `Called`). 트리가 거리와 상관없이 주인 곁으로 오게 하고, 닿으면 지웁니다. */
         void recall();
+        /** @brief 저장된 주인을 색인에 심습니다. 주인 칸은 씬 데이터에서만 정해진다(런타임에 바꾸는 길이 없다). */
+        void onBeginPlay() override;
 
     protected:
         void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn ) override;
+        void onRegister( GameObjectManager& manager ) override;
+        /** @brief 주인 쪽 색인에서 이 조종자를 뺍니다. */
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         PROPERTY( Category = "Follow", DisplayName = "Owner", Tooltip = "Object this pawn follows" )
         GameObjectHandle _ownerObject{};
+        PROPERTY( Transient )
+        GameObjectHandle _indexSource{}; ///< 색인에 적는 이 조종자의 오브젝트 핸들(`onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
     };
 } // namespace sw

@@ -22,6 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestWesternOutlaw )
 
@@ -61,6 +62,17 @@ namespace
 </ItemCatalog>)";
 
     constexpr const utf8* kOutlawLootXML = R"(<LootCatalog><Table id="venison"><Entry item="meat" min="2"/></Table></LootCatalog>)";
+
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다).
+    constexpr const utf8* kLawField        = "_law";
+    constexpr const utf8* kDisguisedField = "_bDisguised";
+
+    /** @brief 변장 중인지입니다(무법자가 든 법 상태의 `_bDisguised` 칸). */
+    bool isDisguised( const WesternOutlaw& outlaw )
+    {
+        const WesternLawState& law = test::ReflectedFieldRead::readReference<WesternLawState>( outlaw, kLawField );
+        return test::ReflectedFieldRead::read<uint8>( law, kDisguisedField ) != SW_FALSE;
+    }
 
     /** @brief 판 상태 대신 자기 객체를 빌려 주는 판입니다. */
     struct OutlawRig
@@ -277,7 +289,7 @@ SW_TEST_CASE( WesternOutlawTest, ChangingClothesWarmsAndDisguises )
     OutlawRig rig;
     SW_REQUIRE_TRUE( rig.doDeed( WesternDeedKind::ChangeClothes, "duster" ) );
     SW_EXPECT_EQUAL( 5.0f, rig._outlaw->getSurvival().computeWarmth() );
-    SW_EXPECT_TRUE( rig._outlaw->isDisguised() );
+    SW_EXPECT_TRUE( isDisguised( *rig._outlaw ) );
     SW_EXPECT_FALSE( rig.doDeed( WesternDeedKind::ChangeClothes, "kimono" ) );
 }
 

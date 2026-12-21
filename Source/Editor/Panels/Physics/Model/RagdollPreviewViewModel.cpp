@@ -112,9 +112,9 @@ namespace sw::editor
         return true;
     }
 
-    vector<hashed_string> RagdollPreviewViewModel::collectHiddenProperties() const
+    hashed_string RagdollPreviewViewModel::findHiddenProperty() const
     {
-        return _items.collectHiddenProperties( _selectedBody.isSet() ? optional<uint32>{ static_cast<uint32>( _selectedBody.get() ) } : nullopt );
+        return _items.findHiddenProperty( _selectedBody.isSet() ? optional<uint32>{ static_cast<uint32>( _selectedBody.get() ) } : nullopt );
     }
 
     void* RagdollPreviewViewModel::editSelectedBody()

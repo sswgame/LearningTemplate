@@ -123,6 +123,7 @@ namespace sw::editor
 
     private:
         MeshModifiersViewModel _model;
-        EditorCurveEditorState _curveState; ///< 열린 곡선 편집기 팝업 하나의 화면 상태(보기 · 끌기 · 작업 사본). 연 자리는 `_model` 이 든다
+        EditorCurveEditorState _curveState;     ///< 열린 곡선 편집기 팝업 하나의 화면 상태(보기 · 끌기 · 작업 사본). 연 자리는 `_model` 이 든다
+        vector<string_view>    _listParamGroup; ///< `drawParams` 가 프레임마다 채우는 구역 차례(저장 공간 재사용). `drawParams` 는 겹쳐 불리지 않는다
     };
 } // namespace sw::editor

@@ -123,7 +123,6 @@ namespace sw
         UnixMilliseconds getFrom() const;
         /** @brief 이번 조회의 끝 시각입니다. */
         UnixMilliseconds getTo() const { return _start; }
-        bool             isInFlight() const { return _bInFlight == SW_TRUE; }
         /** @brief 이번 조회의 한 쪽에 읽지 못한 항목이 있었습니다. 끝까지 가면 `finishIncomplete` 로 맺습니다. 새 조회(잇는 조회가 아닌)가 시작될 때 지워집니다. */
         void markIncomplete() { _bIncomplete = SW_TRUE; }
         bool isIncomplete() const { return _bIncomplete == SW_TRUE; }

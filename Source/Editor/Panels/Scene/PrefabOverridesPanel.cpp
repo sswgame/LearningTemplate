@@ -7,6 +7,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Prefab/PrefabEditorPanel.h"
 #include "Editor/Panels/Scene/Model/PrefabOverridesViewModel.h"
@@ -49,6 +50,7 @@ namespace sw::editor
 
     private:
         PrefabOverridesViewModel _model;
+        vector<size_t>           _listVisibleOverride; ///< 이번 프레임에 보이는 오버라이드의 `_model` 자리(버퍼를 다시 쓴다)
     };
 
 } // namespace sw::editor
@@ -61,6 +63,7 @@ namespace sw::editor
     PrefabOverridesPanel::PrefabOverridesPanel()
         : EditorPanel{ EditorPanelOpenState::Open, kInitialSize }
         , _model{}
+        , _listVisibleOverride{}
     {
     }
 
@@ -171,53 +174,63 @@ namespace sw::editor
         {
 
             const vector<PrefabOverrideItem>& listOverride = _model.getOverrides();
+            // 거르기를 끄면 컴포넌트 전체의 프로퍼티가 수백 줄이다 — 보이는 줄만 그린다(거른 자리 목록은 버퍼를 다시 쓴다).
+            _listVisibleOverride.clear();
             for ( size_t overrideIndex = 0; overrideIndex < listOverride.size(); ++overrideIndex )
             {
-                const PrefabOverrideItem& item = listOverride[overrideIndex];
-                if ( _model.isVisible( item ) == false )
-                    continue;
-
-                ImGui::TableNextRow();
-
-                ImGui::TableNextColumn();
-                ImGui::Text( "%s", item._componentName.c_str() );
-
-                ImGui::TableNextColumn();
-                if ( item._bModified )
+                if ( _model.isVisible( listOverride[overrideIndex] ) )
+                    _listVisibleOverride.push_back( overrideIndex );
+            }
+            EditorVirtualList virtualList( static_cast<int32>( _listVisibleOverride.size() ) );
+            while ( virtualList.step() )
+            {
+                for ( int32 rowPosition = virtualList.getBegin(); rowPosition < virtualList.getEnd(); ++rowPosition )
                 {
-                    const EditorStyleScope textColor{
-                        { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
-                    };
-                    ImGui::Text( "* %s", item._propertyLabel.c_str() );
-                }
-                else
-                {
-                    ImGui::Text( "%s", item._propertyLabel.c_str() );
-                }
+                    const size_t              overrideIndex = _listVisibleOverride[static_cast<size_t>( rowPosition )];
+                    const PrefabOverrideItem& item          = listOverride[overrideIndex];
 
-                ImGui::TableNextColumn();
-                ImGui::TextDisabled( "%s", item._defaultValue.c_str() );
+                    ImGui::TableNextRow();
 
-                ImGui::TableNextColumn();
-                if ( item._bModified )
-                    EditorThemeUtil::textSuccess( item._overriddenValue.c_str() );
-                else
-                    ImGui::Text( "%s", item._overriddenValue.c_str() );
+                    ImGui::TableNextColumn();
+                    ImGui::Text( "%s", item._componentName.c_str() );
 
-                ImGui::TableNextColumn();
-                if ( item._bModified )
-                {
-                    bool bRevert{};
+                    ImGui::TableNextColumn();
+                    if ( item._bModified )
                     {
-                        const EditorIDScope idScope( static_cast<int32>( overrideIndex ) );
-                        bRevert = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Revert" ) } );
-                        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RevertOverride" ) );
+                        const EditorStyleScope textColor{
+                            { ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Warning" ) }
+                        };
+                        ImGui::Text( "* %s", item._propertyLabel.c_str() );
                     }
-                    if ( bRevert )
+                    else
                     {
-                        // 실패는 모델이 오류 로그로 알린다. 목록을 다시 훑어 item 이 무효가 되므로 이 프레임의 표는 여기서 끝낸다.
-                        _model.revertOverride( overrideIndex );
-                        break;
+                        ImGui::Text( "%s", item._propertyLabel.c_str() );
+                    }
+
+                    ImGui::TableNextColumn();
+                    ImGui::TextDisabled( "%s", item._defaultValue.c_str() );
+
+                    ImGui::TableNextColumn();
+                    if ( item._bModified )
+                        EditorThemeUtil::textSuccess( item._overriddenValue.c_str() );
+                    else
+                        ImGui::Text( "%s", item._overriddenValue.c_str() );
+
+                    ImGui::TableNextColumn();
+                    if ( item._bModified )
+                    {
+                        bool bRevert{};
+                        {
+                            const EditorIDScope idScope( static_cast<int32>( overrideIndex ) );
+                            bRevert = EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdVerb", "Revert" ) } );
+                            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorScene", "RevertOverride" ) );
+                        }
+                        if ( bRevert )
+                        {
+                            // 실패는 모델이 오류 로그로 알린다. 목록을 다시 훑어 item 이 무효가 되므로 이 프레임의 표는 여기서 끝낸다.
+                            _model.revertOverride( overrideIndex );
+                            return;
+                        }
                     }
                 }
             }

@@ -21,6 +21,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestSRPGRules )
 
@@ -29,7 +30,12 @@ SW_TEST_FILE_BEGIN( TestSRPGRules )
 
 namespace
 {
-    constexpr const utf8* kSRPGRulesXML = R"(<Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>)";
+    // SRPGCampaign 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kInMissionField = "_bInMission";
+
+    bool isInMission( const sw::SRPGCampaign& campaign ) { return sw::test::ReflectedFieldRead::read<uint8>( campaign, kInMissionField ) == SW_TRUE; }
+
+    constexpr const utf8* kSRPGRulesXML =R"(<Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>)";
 
     /** @brief 규칙 줄을 뺀 카탈로그의 나머지입니다(`makeCatalogXML` 이 규칙 줄을 앞에 붙인다). */
     constexpr const utf8* kSRPGBodyXML = R"(
@@ -1367,9 +1373,9 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     campaign.collectChoices( listChoice );
     SW_REQUIRE_EQUAL( size_t( 1 ), listChoice.size() );
     SW_EXPECT_FALSE( campaign.startMission( 99 ) );
-    SW_EXPECT_FALSE( campaign.isInMission() );
+    SW_EXPECT_FALSE( isInMission( campaign ) );
     SW_REQUIRE_TRUE( campaign.startMission( listChoice[0] ) );
-    SW_EXPECT_TRUE( campaign.isInMission() );
+    SW_EXPECT_TRUE( isInMission( campaign ) );
     SW_EXPECT_EQUAL( sw::hashed_string( "Battle" ), campaign.getMissionKind() );
     campaign.collectChoices( listChoice );
     SW_EXPECT_FALSE( campaign.startMission( listChoice[0] ) ); // 작전 중
@@ -1387,9 +1393,9 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignRun )
     unit( 1 )._bAlive = SW_FALSE;
 
     campaign.finishMission( *_field, sw::MatchResult::Ongoing ); // 끝나지 않았다
-    SW_EXPECT_TRUE( campaign.isInMission() );
+    SW_EXPECT_TRUE( isInMission( campaign ) );
     campaign.finishMission( *_field, sw::MatchResult::Win );
-    SW_EXPECT_FALSE( campaign.isInMission() );
+    SW_EXPECT_FALSE( isInMission( campaign ) );
     SW_EXPECT_EQUAL( sw::MatchResult::Ongoing, campaign.getResult() );                 // 보스 전이다
     SW_EXPECT_EQUAL( sw::hashed_string( "gundam" ), campaign.getRoster()[0]._unitID ); // 개발이 이어진다
     SW_EXPECT_EQUAL( 2, campaign.getRoster()[0]._unitLevel.getLevel() );
@@ -1472,7 +1478,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CampaignState )
     sw::SRPGCampaign restored;
     sw::Archive      reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_TRUE( restored.isInMission() );
+    SW_EXPECT_TRUE( isInMission( restored ) );
     SW_EXPECT_EQUAL( campaign.getMissionSeed(), restored.getMissionSeed() );
     SW_REQUIRE_EQUAL( size_t( 1 ), restored.getRoster().size() );
     SW_EXPECT_EQUAL( 2, restored.getRoster()[0]._pilotLevel.getLevel() );

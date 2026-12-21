@@ -349,13 +349,8 @@ namespace sw
                 return false;
             if ( pOutPrevious != nullptr )
                 *pOutPrevious = _listEntry[index];
-            const RHIBindlessLink  link          = getLink( index ); // 다시 묶어도 번호의 주인은 그대로다
-            const RHIBindlessOwner previousOwner = TOwnerOf{}( _listEntry[index] );
-            if ( link == RHIBindlessLink::Owned )
-            {
-                unlinkOwner( _mapBufferIndex, previousOwner._buffer, index );
-                unlinkOwner( _mapTextureIndex, previousOwner._texture, index );
-            }
+            const RHIBindlessLink link = getLink( index ); // 다시 묶어도 번호의 주인은 그대로다
+            unlinkOwners( index );
             store( index, entry, link );
             return true;
         }
@@ -385,12 +380,7 @@ namespace sw
                 return false;
             if ( pOutEntry != nullptr )
                 *pOutEntry = _listEntry[index];
-            if ( getLink( index ) == RHIBindlessLink::Owned )
-            {
-                const RHIBindlessOwner owner = TOwnerOf{}( _listEntry[index] );
-                unlinkOwner( _mapBufferIndex, owner._buffer, index );
-                unlinkOwner( _mapTextureIndex, owner._texture, index );
-            }
+            unlinkOwners( index );
             findOccupancy( _listEntry[index] ).remove();
             _listEntry[index] = TEntry{};
             _listLink[index]  = static_cast<uint8>( RHIBindlessLink::Owned );
@@ -470,6 +460,15 @@ namespace sw
                 _mapBufferIndex[owner._buffer].push_back( index );
             if ( owner._texture != nullptr )
                 _mapTextureIndex[owner._texture].push_back( index );
+        }
+        /** @brief 산 칸 @p index 를 옛 값의 주인 목록(버퍼 · 텍스처)에서 뺍니다. 빌린 칸은 목록에 없으므로 건너뜁니다. */
+        void unlinkOwners( RHIDescriptorIndex index )
+        {
+            if ( getLink( index ) != RHIBindlessLink::Owned )
+                return;
+            const RHIBindlessOwner owner = TOwnerOf{}( _listEntry[index] );
+            unlinkOwner( _mapBufferIndex, owner._buffer, index );
+            unlinkOwner( _mapTextureIndex, owner._texture, index );
         }
         template <typename Handle>
         static void unlinkOwner( OwnerIndexMap<Handle>& map, Handle key, RHIDescriptorIndex index )

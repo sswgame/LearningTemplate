@@ -108,12 +108,12 @@ namespace sw
         static void releaseGoneOccupant( GameObjectManager& manager, const GameObjectHandle& rider );
         /** @brief 탑승자가 앉은 좌석입니다. 없으면 nullptr 입니다. */
         static VehicleSeatComponent* findSeatOf( const PawnComponent& riderPawn );
-        /** @brief 오브젝트 @p rider 가 앉은 좌석입니다(폰이 없는 개체도 찾는다). 없으면 nullptr 입니다. */
+        /** @brief 오브젝트 @p rider 가 앉은 좌석입니다(폰이 없는 개체도 찾는다). 탑승자 쪽 역색인(`OccupantIndex`)으로 찾는다. 없으면 nullptr 입니다. */
         static VehicleSeatComponent* findSeatOf( const GameObjectManager& manager, const GameObjectHandle& rider );
         /** @brief @p riderPawn 이 타는 거리 안에 있는 빈 좌석입니다. 운전석을 먼저 보고, 그다음은 가까운 순입니다. 없으면 nullptr 입니다. */
         static VehicleSeatComponent* findNearestFreeSeat( const PawnComponent& riderPawn );
-        /** @brief 탈것 오브젝트 @p pVehicle 의 운전석입니다(비었든 찼든). 운전석은 빙의를 넘기므로 탈것마다 하나다. 좌석 레지스트리에서 찾고 씬을 돌지 않습니다. 없으면 nullptr 입니다. */
-        static VehicleSeatComponent* findDriverSeat( const GameObjectManager& manager, const GameObject* pVehicle );
+        /** @brief 탈것 오브젝트 @p pVehicle 의 운전석입니다(비었든 찼든). 운전석은 빙의를 넘기므로 탈것마다 하나다. 탈것 오브젝트의 컴포넌트만 보고 씬을 돌지 않습니다. 없으면 nullptr 입니다. */
+        static VehicleSeatComponent* findDriverSeat( const GameObject* pVehicle );
 
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( VehicleSeatComponent );
@@ -157,14 +157,23 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 앉은 쪽이 있으면 내려 줍니다. 탈것이 사라질 때 부릅니다. */
         void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 시작 뒤에 상태 복원(되감기 · 되돌리기)이 탑승자 칸을 덮어쓰면 색인을 새 칸에 맞춥니다. */
+        void onStateApplied( bool bRestored ) override;
 
     private:
         /** @brief 카메라 킥 · 충격과 소리 파라미터를 겁니다(오디오 · 카메라 디렉터는 게임 스레드에서만 부른다). */
         void applyRideFeedback();
         /** @brief 이 좌석의 @p riderPawn 을 내립니다(`dismount` 의 몸 — 좌석을 찾지 않는다). 탑승자 오브젝트 · 매니저가 없으면 false 입니다. */
         [[nodiscard]] bool releaseRider( PawnComponent& riderPawn, bool bForced );
-        /** @brief 점유 기록(구독 · 탑승자 · 조종자 핸들)을 비웁니다. 내림 · 사라진 탑승자 정리가 함께 쓴다. */
-        void clearOccupancy();
+        /** @brief 점유 기록(구독 · 탑승자 · 조종자 핸들)을 비웁니다. 내림 · 사라진 탑승자 정리가 함께 쓴다. @p pManager 는 `setOccupant` 와 같다. */
+        void clearOccupancy( GameObjectManager* pManager );
+        /**
+         * @brief 탑승자 칸(`_occupant`)을 바꾸는 유일한 길입니다. 탑승자 쪽 역색인(`OccupantIndex` 의 `Seat`)을 함께 고칩니다.
+         * @param pManager 등록된 동안의 매니저. nullptr 이면(등록 밖) 색인은 `onUnregister` 가 이미 비웠다.
+         */
+        void setOccupant( GameObjectManager* pManager, GameObjectHandle rider );
+        /** @brief 색인에 적힌 탑승자(`_indexedOccupant`)를 지금 칸(`_occupant`)으로 맞춥니다. 상태 복원이 칸을 직접 덮어쓴 뒤에도 옛 항목을 정확히 뺀다. */
+        void syncOccupantIndex( GameObjectManager* pManager );
         /**
          * @brief 되살아난 탑승을 다시 만듭니다 — 빙의 · 이동 멈춤 · 소켓 붙임 · 탑승 자세는 상태에 실리지 않는다. 앉히지 못하면 탈것에 매달린 채 두지 않고 하차 자리에 내려놓습니다.
          * @details 자동 빙의(`ControlSystem::autoPossess`)가 조종자에게 자기 폰을 쥐여 준 뒤에 부른다 — 그래야 탈 때처럼 조종자와 탈것의 앞 조종자(말 AI)를 다시 안다.
@@ -189,6 +198,10 @@ namespace sw
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
 
+        PROPERTY( Transient )
+        GameObjectHandle _indexSource{}; ///< 색인에 적는 이 좌석의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
+        PROPERTY( RuntimeState )
+        GameObjectHandle _indexedOccupant{}; ///< 색인에 지금 적혀 있는 탑승자(`_occupant` 는 상태 복원이 직접 덮으므로 따로 든다. 색인은 컴포넌트 밖이라 모듈을 다시 읽어도 남으니 되돌려받는다)
         PROPERTY( RuntimeState )
         GameObjectHandle _occupant{}; ///< 앉은 탑승자의 오브젝트. 저장 · 스냅샷(미니게임에서 돌아오기 · 되감기 · 핫 리로드)에 실리고 되살아난 뒤 다시 앉힌다(`restoreRider`)
         PROPERTY( Transient )

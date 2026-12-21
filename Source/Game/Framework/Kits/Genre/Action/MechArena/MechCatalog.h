@@ -259,7 +259,6 @@ namespace sw
         [[nodiscard]] optional<int32> findMechIndex( const hashed_string& id ) const { return _catalogMech.findIndex( id ); }
         const vector<MechDef>&        getMechs() const { return _catalogMech.getAll(); }
         const MechSkillDef*           findSkill( const hashed_string& id ) const { return _catalogSkill.find( id ); }
-        const vector<MechSkillDef>&   getSkills() const { return _catalogSkill.getAll(); }
         /** @brief 분류 보정을 반환합니다(없는 이름은 1로 읽습니다). */
         const StatBlock& getClassModifier( MechRangeClass rangeClass ) const { return _arrClassModifier[rangeClass]; }
         /** @brief 한 조종사가 들고 나오는 기체들의 코스트 합 상한입니다(0이면 제한 없음). */

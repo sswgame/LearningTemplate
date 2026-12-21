@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Core/Time/FixedStepTestRun.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
 #include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
@@ -188,7 +189,7 @@ SW_TEST_CASE( GhostHuntGameModeTest, UnlitGhostDefeatsTheHunter )
     SW_REQUIRE_TRUE( pDirector->isStarted() );
     GhostHuntGameModeBench::hold( manager, *pDirector, GhostHuntCommand{}, 10.0f );
     SW_EXPECT_EQUAL( MatchResult::Lose, pDirector->getMatchResult() );
-    SW_EXPECT_EQUAL( 0.0f, pDirector->getHealth() );
+    SW_EXPECT_EQUAL( 0.0f, test::ReflectedFieldRead::read<float32>( *pDirector, "_health" ) );
     manager.endPlay();
 }
 

@@ -89,7 +89,6 @@ namespace sw
             const int64 tickNanoseconds = _tickInterval.toNanoseconds();
             return tickNanoseconds > 0 ? MathUtil::saturate( static_cast<float32>( static_cast<float64>( _accumulatedNanoseconds ) / static_cast<float64>( tickNanoseconds ) ) ) : 0.0f;
         }
-        Duration getTickInterval() const { return _tickInterval; }
 
         /** @brief 이번 프레임 의도의 발동을 모읍니다. 발동은 한 프레임만 참이라 입력 틱이 없던 프레임의 것도 다음 입력 틱에 실어야 한다(프레임마다 부른다). */
         void collectTriggers( const vector<ControlTrigger>& listTrigger )

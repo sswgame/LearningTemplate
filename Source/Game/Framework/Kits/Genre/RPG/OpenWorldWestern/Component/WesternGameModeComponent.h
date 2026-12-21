@@ -32,6 +32,7 @@
 namespace sw
 {
     class PawnComponent;
+    class SceneComponent;
     class WesternDeedComponent;
     class WesternHorseComponent;
 
@@ -135,6 +136,8 @@ namespace sw
         void toggleDeadEye();
         /** @brief 탄 말이 있으면 그 말을, 아니면 기수 곁의 가장 가까운 말(`_careRange` 안)을 돌봅니다(달래기 · 솔질 · 먹이 — `WesternHorse::care`, 탄 채로는 솔질하지 않는다). 곁에 말이 없으면 아무것도 하지 않습니다. 틱 뒤에 돕니다. */
         void careForHorse();
+        /** @brief 기수 폰이 선 자리(오브젝트의 장면 루트)입니다. 폰이나 장면이 없으면 nullptr 입니다. */
+        const SceneComponent* findPlayerScene() const;
         /** @brief 기수 곁의 가장 가까운 말(`_careRange` 안)입니다. 없으면 nullptr 입니다. */
         WesternHorseComponent* findNearestHorse();
         /** @brief 기수가 탄 말(운전석의 주인)입니다. 걷고 있으면 nullptr 입니다. */

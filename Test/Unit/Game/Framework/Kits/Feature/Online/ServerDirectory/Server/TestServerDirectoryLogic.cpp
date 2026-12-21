@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestServerDirectoryLogic )
 
@@ -29,6 +30,10 @@ namespace
     constexpr uint64           kServerID = 5;
     constexpr AccountID        kGM       = 7;
     constexpr AccountID        kStranger = 8;
+
+    constexpr const utf8* kStatusRevisionField = "_statusRevision"; ///< `ServerDirectoryLogic::_statusRevision` 의 `PROPERTY( Transient )` 칸
+
+    uint64 getStatusRevision( const ServerDirectoryLogic& service ) { return test::ReflectedFieldRead::read<uint64>( service, kStatusRevisionField ); }
 
     /** @brief 늘 허락하는 가드입니다(등급 읽기는 Admin 키트의 테스트가 본다). */
     class AllowGuard final : public IServiceWriteGuard
@@ -576,11 +581,11 @@ SW_TEST_CASE( ServerDirectoryLogicTest, StatusChangeMarksOnVisibleChange )
     rig.update( kNow + Duration::fromMilliseconds( 100 ) );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
     SW_EXPECT_FALSE( rig._service.takeStatusChange() );
-    const uint64 revision = rig._service.getStatusRevision();
+    const uint64 revision = getStatusRevision( rig._service );
 
     rig.update( kNow + Duration::fromMilliseconds( 200 ) );
     SW_EXPECT_TRUE( rig._service.takeStatusChange() );
-    SW_EXPECT_EQUAL( revision + 1, rig._service.getStatusRevision() );
+    SW_EXPECT_EQUAL( revision + 1, getStatusRevision( rig._service ) );
 }
 
 /** @brief [ServerDirectoryLogicTest] 바뀜 표시: 클라이언트가 받는 칸이면 시각이나 문구 방식만 바뀌어도 알린다 */

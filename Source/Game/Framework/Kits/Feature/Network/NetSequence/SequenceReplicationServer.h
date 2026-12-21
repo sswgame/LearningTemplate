@@ -131,9 +131,24 @@ namespace sw
      *     server.update();                                   // 트리거 · 디렉터 틱 뒤(마지막 틱 그룹) — 같은 프레임에 보낸다
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API SequenceReplicationServer : public NetTableHandler<SequenceReplicationServer, NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>
     {
     public:
+        REFLECT_DEV_BODY();
+
+        /** @brief 서버가 보낸 재생 하나입니다(테스트가 `_livePlay` 칸의 형식으로 쓴다). */
+        struct Play
+        {
+            uint32                  _playID{ 0 };
+            GameObjectHandle        _director{}; ///< 서버에서 이 재생을 도는 디렉터(플레이어만의 디렉터일 수 있다)
+            GameObjectHandle        _activator{};
+            NetObjectID             _directorNetID{ 0 }; ///< 클라이언트가 틀 씬 디렉터의 번호(트리거의 `getSequence`)
+            NetObjectID             _activatorNetID{ 0 };
+            int32                   _targetConnection{ constant::invalid_index::kInt32 }; ///< `Activator` 재생의 대상 연결(없으면 원격에 보낼 곳이 없다)
+            SequenceTriggerAudience _audience{ SequenceTriggerAudience::Everyone };
+        };
+
         SequenceReplicationServer();
 
         /** @brief @p pManager 의 씬 오브젝트를 번호표에 잡고, 지금 트리거들의 발동 수를 기준으로 시작합니다. 보낸 기록은 비웁니다. */
@@ -146,22 +161,9 @@ namespace sw
         void onPeerEnteredWorld( int32 connectionID ) override;
         void onPeerLeftWorld( int32 connectionID ) override;
 
-        /** @brief 살아 있는(끝을 보내지 않은) 재생 수입니다. */
-        uint32                          getActivePlayCount() const { return static_cast<uint32>( _livePlay.getItems().size() ); }
         const SequenceReplicationStats& getStats() const { return _stats; }
 
     private:
-        /** @brief 서버가 보낸 재생 하나입니다. */
-        struct Play
-        {
-            uint32                  _playID{ 0 };
-            GameObjectHandle        _director{}; ///< 서버에서 이 재생을 도는 디렉터(플레이어만의 디렉터일 수 있다)
-            GameObjectHandle        _activator{};
-            NetObjectID             _directorNetID{ 0 }; ///< 클라이언트가 틀 씬 디렉터의 번호(트리거의 `getSequence`)
-            NetObjectID             _activatorNetID{ 0 };
-            int32                   _targetConnection{ constant::invalid_index::kInt32 }; ///< `Activator` 재생의 대상 연결(없으면 원격에 보낼 곳이 없다)
-            SequenceTriggerAudience _audience{ SequenceTriggerAudience::Everyone };
-        };
         /** @brief 트리거 하나의 마지막으로 본 발동 수입니다. */
         struct SeenTrigger
         {
@@ -183,6 +185,7 @@ namespace sw
         const Play* findPlay( uint32 playID ) const;
 
     private:
+        PROPERTY( Transient )
         NetLiveItemList<Play>    _livePlay; ///< 시작을 보냈고 끝을 보내지 않은 재생과 늦게 들어온 연결
         vector<SeenTrigger>      _listSeenTrigger;
         SequenceReplicationStats _stats;

@@ -45,9 +45,12 @@ namespace sw
      *     client.pollRejections( listNotification ); // sequence 가 있으면 서버가 받지 않았다
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API RemoteCallClient : public NetTableHandler<RemoteCallClient, NetRemoteCallMessage::Table, NetRemoteCallMessage::Call, NetRemoteCallMessage::Rejected>
     {
     public:
+        REFLECT_DEV_BODY();
+
         RemoteCallClient();
 
         /** @param router 월드 세대를 묻는 라우터(필수). 직접 전달하는 테스트도 빈 라우터를 준다 */
@@ -70,8 +73,7 @@ namespace sw
         NetHandleResult receive( NetRemoteCallMessage::Rejected, const NetMessageContext& context, const RemoteCallRejectedBody& body );
 
         /** @brief 쌓인 거절 알림을 @p outListNotification 뒤에 옮깁니다. */
-        void   pollRejections( vector<RemoteCallRejectedBody>& outListNotification );
-        uint64 getInvokedCount() const { return _invokedCount; }
+        void pollRejections( vector<RemoteCallRejectedBody>& outListNotification );
 
     private:
         /** @brief 대상의 구독이 풀렸습니다(번호는 대상 id + 1 — 0 은 빈 구독이다). */
@@ -83,8 +85,9 @@ namespace sw
         NetMessageWriter                           _messageWriter;
         INetPeers*                                 _pPeers;
         const NetMessageRouter*                    _pRouter; ///< 월드 세대를 묻는다(소유하지 않음)
-        uint64                                     _invokedCount;
-        IDAllocator<uint32>                        _sequenceAllocator;
-        SubscriptionList<>                         _targetSubscriptions; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
+        PROPERTY( Transient )
+        uint64              _invokedCount;
+        IDAllocator<uint32> _sequenceAllocator;
+        SubscriptionList<>  _targetSubscriptions; ///< 대상의 구독 — 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다
     };
 } // namespace sw

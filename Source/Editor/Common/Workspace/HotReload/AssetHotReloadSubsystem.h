@@ -183,6 +183,8 @@ namespace sw::editor
         };
         /** @brief 답을 기다리는 덮어쓰기 질문입니다(상태줄의 확인 창이 보인다). 자동 실행(`-unattended`)은 묻지 않아 늘 비어 있다 — 그 실행에서는 임포트 실패로 남는다. */
         [[nodiscard]] const vector<OverwriteQuestion>& getOverwriteQuestionList() const { return _listOverwriteQuestion; }
+        /** @brief 질문 목록이 바뀔 때마다(질문을 더하거나 답할 때) 늘어납니다. 같으면 목록에서 만든 값을 다시 짓지 않아도 된다. */
+        [[nodiscard]] uint64 getOverwriteQuestionGeneration() const { return _overwriteQuestionGeneration; }
         /**
          * @brief 덮어쓰기 질문 전부에 답합니다(언리얼 임포트의 덮어쓰기 확인). 에디터 스레드에서만 부릅니다.
          * @details @p bOverwrite 면 그 파일과 곁 `.meta` 를 지우고(`AssetImportDigestUtil::removeOverwriteTargets`) 원본을 다시 임포트에 올린다. 아니면 파일을 그대로 두고 질문을 닫는다.
@@ -274,21 +276,22 @@ namespace sw::editor
         unordered_map<string, uint64>                                                    _mapAppliedContentHash; ///< `applySavedAsset` 이 반영한 파일(루트 기준 경로, 소문자)의 내용 해시
         uint64                                                                           _cascadeReloadCount;    ///< 연쇄로 다시 읽은 에셋의 누적 수
         unique_ptr<EditorAssetImportJob>                                                 _pImportJob;
-        UniqueList<EditorAssetImportItem, string>                                        _queuedImport;             ///< 아직 잡에 싣지 않은 원본. 키는 소문자 경로다
-        UniqueList<EditorAssetImportItem, string>                                        _runningImport;            ///< 지금 도는 잡의 원본(키는 같다)
-        UniqueList<string>                                                               _deferredFile;             ///< 임포트가 도는 동안 미룬 바뀐 파일
-        vector<OverwriteQuestion>                                                        _listOverwriteQuestion;    ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
-        uint8                                                                            _bImportInFlight      : 1; ///< 잡을 시작했고 결과를 아직 안 가져왔다
-        uint8                                                                            _bChangedPathsUnknown : 1; ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
-        uint8                                                                            _bFenceWaiting        : 1; ///< 표지 사건을 기다리는 중이다
-        uint8                                                                            _bFenceSeen           : 1; ///< 표지 파일의 사건이 왔다
-        uint64                                                                           _finishedImportCount;      ///< 끝난 원본 임포트의 누적 수
-        optional<MonotonicNanoseconds>                                                   _fenceImportDeadline;      ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 비었다)
-        Subscription                                                                     _assetWatch;               ///< 에셋 종류 감시 구독
-        Subscription                                                                     _contentWatch;             ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
-        Subscription                                                                     _scratchAssetWatch;        ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
-        Subscription                                                                     _scratchContentWatch;      ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
-        vector<Subscription>                                                             _listSiblingRootWatch;     ///< 원본 뿌리(`AssetPaths::collectSiblingRoots`)마다 에셋 종류 · 확장자 무관 감시 구독 한 쌍. 원본을 고치면 다시 임포트한다
+        UniqueList<EditorAssetImportItem, string>                                        _queuedImport;                ///< 아직 잡에 싣지 않은 원본. 키는 소문자 경로다
+        UniqueList<EditorAssetImportItem, string>                                        _runningImport;               ///< 지금 도는 잡의 원본(키는 같다)
+        UniqueList<string>                                                               _deferredFile;                ///< 임포트가 도는 동안 미룬 바뀐 파일
+        vector<OverwriteQuestion>                                                        _listOverwriteQuestion;       ///< 답을 기다리는 덮어쓰기 질문(`answerOverwrite`)
+        uint64                                                                           _overwriteQuestionGeneration; ///< `_listOverwriteQuestion` 이 바뀔 때마다 늘어난다
+        uint8                                                                            _bImportInFlight      : 1;    ///< 잡을 시작했고 결과를 아직 안 가져왔다
+        uint8                                                                            _bChangedPathsUnknown : 1;    ///< 개별 파일을 모르는 변경이 있었다(한도 초과)
+        uint8                                                                            _bFenceWaiting        : 1;    ///< 표지 사건을 기다리는 중이다
+        uint8                                                                            _bFenceSeen           : 1;    ///< 표지 파일의 사건이 왔다
+        uint64                                                                           _finishedImportCount;         ///< 끝난 원본 임포트의 누적 수
+        optional<MonotonicNanoseconds>                                                   _fenceImportDeadline;         ///< 울타리가 임포트를 기다리다 포기하는 단조 시계 시각(기다리지 않으면 비었다)
+        Subscription                                                                     _assetWatch;                  ///< 에셋 종류 감시 구독
+        Subscription                                                                     _contentWatch;                ///< 확장자와 무관한 감시 구독이다. 변경 번호와 바뀐 파일을 모은다
+        Subscription                                                                     _scratchAssetWatch;           ///< 작업 도메인의 에셋 종류 감시 구독(`_assetWatch` 와 같은 처리)
+        Subscription                                                                     _scratchContentWatch;         ///< 작업 도메인의 확장자와 무관한 감시 구독(`_contentWatch` 와 같은 처리)
+        vector<Subscription>                                                             _listSiblingRootWatch;        ///< 원본 뿌리(`AssetPaths::collectSiblingRoots`)마다 에셋 종류 · 확장자 무관 감시 구독 한 쌍. 원본을 고치면 다시 임포트한다
         uint64                                                                           _contentChangeSerial;
         UniqueList<string>                                                               _changedPath;       ///< 마지막 `takeChangedPaths` 뒤 바뀐 파일의 에셋 id(소문자). 묶음 하나가 수천 개다
         shared_ptr<const AssetIdentityRules>                                             _pIdentityRules;    ///< 정체성 규칙(`Config/Dev/AssetIdentity.json`) — 워커 읽기와 함께 든다. 못 읽으면 비었다

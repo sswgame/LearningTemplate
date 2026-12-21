@@ -75,6 +75,8 @@ namespace sw::editor
         const utf8* getSelectedLabel() const;
         /** @brief 순번 @p index 의 필터를 고릅니다. 범위 밖이면 무시합니다. */
         void select( uint32 index );
+        /** @brief 목록이나 고른 필터가 바뀔 때마다 오르는 번호입니다(1 부터). 같으면 `matches` 의 판정도 같습니다(종류 등록 세대는 따로 본다). */
+        uint64 getRevision() const { return _revision; }
 
         /** @brief 파일 @p path 가 고른 필터를 지나면 true 입니다. 폴더는 부르는 쪽이 거르지 않습니다. */
         bool matches( string_view path ) const;
@@ -84,6 +86,7 @@ namespace sw::editor
         EditorAssetType                  _selectedKind;       ///< 고른 종류. All · Other 는 빈 값이다
         ListSelection                    _selectedIndex;      ///< `_listFilter` 안의 순번
         uint32                           _generation;         ///< 목록을 만든 종류 등록의 세대
+        uint64                           _revision;           ///< `getRevision`
         uint8                            _bSelectedOther : 1; ///< Other 를 골랐다
         uint8                            _bBuilt         : 1; ///< 목록을 한 번이라도 만들었다
     };
@@ -91,6 +94,17 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    /** @brief `ContentBrowserViewModel::collectVisibleEntries` 의 지난 입력과 결과입니다. 입력이 모두 같으면 결과를 다시 짓지 않습니다. */
+    struct ContentBrowserVisibleCache
+    {
+        string                                  _searchText;
+        uint64                                  _inputRevision{ 0 };      ///< `ContentBrowserViewModel::_visibleInputRevision`. 0 은 아직 짓지 않음
+        uint64                                  _typeRevision{ 0 };       ///< `ContentBrowserTypeFilter::getRevision`
+        uint32                                  _registryGeneration{ 0 }; ///< `EditorAssetTypeRegistry::getGeneration`(종류 판정이 바뀐다)
+        uint32                                  _subAssetCount{ 0 };
+        vector<const EditorFolderListingEntry*> _listVisible;
+    };
+
     /**
      * @class ContentBrowserImportQueue
      * @brief 임포트할 원본 경로를 스레드 사이로 넘기는 대기열입니다.
@@ -242,8 +256,12 @@ namespace sw::editor
         /**
          * @brief 종류 필터와 검색어 @p searchText 를 지나는 항목을 @p outListVisible 에 씁니다. 항목을 복사하지 않고 가리키기만 합니다.
          * @details 하위 에셋(임포트 산출물)은 그 원본을 펼쳤을 때만 보인다. 검색 중에는 펼침과 상관없이 맞는 하위 에셋도 보인다.
+         *          결과는 항목 목록 · 펼침 · 종류 필터 · 검색어가 같으면 지난 프레임의 것을 그대로 돌려준다(검색 중에는 하위 폴더 전체 목록을 프레임마다 거르지 않는다).
+         *          돌려준 목록은 다음 `update` 나 위 입력이 바뀌는 호출 전까지만 유효하다.
          */
-        void collectVisibleEntries( string_view searchText, vector<const AssetEntry*>& outListVisible ) const;
+        const vector<const AssetEntry*>& collectVisibleEntries( string_view searchText );
+        /** @brief 마지막 `collectVisibleEntries` 결과 가운데 하위 에셋(임포트 산출물)의 수입니다. */
+        uint32 getVisibleSubAssetCount() const { return _visibleCache._subAssetCount; }
         /** @brief 원본 @p sourceAbs 의 하위 에셋을 펼치거나 접습니다. 보기만 바꾸므로 되돌리기에 적지 않는다. */
         void toggleSubAssets( const AbsolutePath& sourceAbs );
         /** @brief 원본 항목 @p entry 의 하위 에셋을 펼쳤으면 true 입니다. */
@@ -388,6 +406,8 @@ namespace sw::editor
         EditorBackgroundJob<EditorFolderListingInput, vector<EditorFolderListingEntry>> _folderJob;               /**< 고른 폴더의 항목 읽기(워커, `EditorFolderListingInput::collect`) */
         ContentBrowserFolderCache                                                       _folderCache;             /**< 폴더 트리의 하위 폴더. 그릴 때마다 디스크를 읽지 않도록 캐시한다 */
         uint64                                                                          _seenContentChangeSerial; /**< 마지막으로 반영한 `AssetHotReloadSubsystem::getContentChangeSerial` */
+        uint64                                                                          _visibleInputRevision;    /**< `_listEntry` 나 `_listExpandedSourceID` 가 바뀔 때마다 오른다(1 부터). 둘을 바꾸는 곳(`refreshAll` · `applyFolderListing` · `toggleSubAssets` · `expandSubAssets`)이 올린다 */
+        ContentBrowserVisibleCache                                                      _visibleCache;            /**< 마지막 `collectVisibleEntries` 의 입력과 결과 */
         vector<string>                                                                  _listExpandedSourceID;    /**< 하위 에셋을 펼친 원본의 에셋 id(정규화). 폴더를 옮겨도 남는다(유니티 프로젝트 창과 같다) */
         vector<string>                                                                  _listGamePackRoot;        /**< 활성 게임이 싣는 팩(`EditorPaths::collectGamePackRoots`, `refreshRoots` 가 읽는다 — 그릴 때마다 매니페스트를 읽지 않는다) */
         vector<AbsolutePath>                                                            _listFavoriteFolder;      /**< 즐겨찾기마다 푼 디스크 폴더(`ContentBrowserFavorite::getFavorites` 와 같은 차례, 못 찾으면 빈 경로). `refreshRoots` 가 푼다 — 그릴 때마다 디스크를 찾지 않는다 */

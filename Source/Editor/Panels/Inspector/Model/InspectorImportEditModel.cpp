@@ -89,6 +89,13 @@ namespace sw::editor
 
     bool InspectorImportEditModel::refresh( string_view assetID )
     {
+        // 인스펙터가 프레임마다 부른다 — 감시가 `Content/` 변경을 알리지 않았으면(번호가 같으면) 서술을 디스크에서 다시 읽지 않는다. 자기 쓰기는 `_metaText` 를 비워 다시 읽게 한다.
+        const AssetHotReloadSubsystem* pHotReload = editor::findSubsystem<AssetHotReloadSubsystem>();
+        const uint64                   serial     = pHotReload != nullptr ? pHotReload->getContentChangeSerial() : 0;
+        const bool                     bSameFile  = _metaText.empty() == false && _assetID == assetID;
+        const bool                     bSameRead  = pHotReload != nullptr && _seenContentSerial == serial;
+        if ( bSameFile && bSameRead )
+            return true;
         const SourceKind kind = findSourceKind( assetID );
         string           metaText;
         if ( kind == SourceKind::None || InspectorImportEditModelInternal::readMetaText( assetID, metaText ) == false )
@@ -100,6 +107,7 @@ namespace sw::editor
             _kind = SourceKind::None;
             return false;
         }
+        _seenContentSerial = serial;
         if ( _assetID == assetID && _metaText == metaText )
             return true;
         _assetID  = string{ assetID };

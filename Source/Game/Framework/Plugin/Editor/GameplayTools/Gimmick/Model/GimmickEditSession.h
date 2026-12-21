@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -30,8 +31,11 @@ namespace sw::editor
     class GimmickEditSession
     {
     public:
-        /** @brief 겨누는 창의 선택에서 회로를 찾고(없으면 보던 회로), 다른 회로이거나 컴포넌트의 변경 번호(`GimmickComponent::getEditGeneration`)가 읽은 때와 다르면 @p outModel 로 다시 읽습니다. 프레임마다 불러도 번호 하나 비교다. */
-        GimmickSync sync( GimmickGraphEditModel& outModel );
+        /**
+         * @brief 겨누는 창의 선택에서 회로를 찾고(없으면 보던 회로), 다른 회로이거나 저장 내용의 서명이 @p signature 와 다르면 @p outModel 로 다시 읽습니다.
+         * @details 서명은 컴포넌트의 저장 목록 판(`GimmickComponent::getContentRevision`)이 지난번과 다를 때만 짓는다 — 판이 그대로인 프레임은 토큰 비교 하나다.
+         */
+        GimmickSync sync( GimmickGraphEditModel& outModel, uint64 signature );
         /** @brief 회로를 가진 오브젝트의 이름입니다. 없으면 빈 글입니다. */
         [[nodiscard]] string getOwnerName() const;
         /** @brief @p handle 오브젝트의 이름을 @p outName 에 씁니다. 그 오브젝트가 없으면 false 입니다. */
@@ -42,7 +46,7 @@ namespace sw::editor
         [[nodiscard]] bool commit( const GimmickGraphEditModel& model, const utf8* pLabel );
 
     private:
-        GameObjectHandle _ownerHandle{};      ///< 보는 회로를 가진 오브젝트
-        uint64           _loadedGeneration{}; ///< 모델이 읽었거나 쓴 때의 컴포넌트 변경 번호(`sync` 가 견준다)
+        GameObjectHandle _ownerHandle{};  ///< 보는 회로를 가진 오브젝트
+        IdentityToken    _seenRevision{}; ///< 마지막으로 읽거나 쓴 컴포넌트의 `getContentRevision`. 들고 있으니 옛 판의 주소가 새 판에 다시 쓰이지 않는다
     };
 } // namespace sw::editor

@@ -33,7 +33,7 @@ namespace sw
         createInfo.physicalDevice   = physicalDevice;
         createInfo.device           = device;
         createInfo.instance         = instance;
-        createInfo.vulkanApiVersion = VulkanRHIRequiredVersion::kRequiredAPIVersion;
+        createInfo.vulkanApiVersion = VulkanRHIRequiredVersion::getRequiredAPIVersion();
         if ( isVkSuccess( vmaCreateAllocator( &createInfo, &_allocator ), "vmaCreateAllocator" ) == false )
         {
             _allocator = nullptr;
@@ -271,13 +271,7 @@ namespace sw
             localUsageBytes += arrBudget[heapIndex].usage;
             localBudgetBytes += arrBudget[heapIndex].budget;
         }
-        outBudget._usageBytes      = usageBytes;
-        outBudget._budgetBytes     = localBudgetBytes;
-        outBudget._availableBytes  = localBudgetBytes > localUsageBytes ? localBudgetBytes - localUsageBytes : 0;
-        outBudget._scope           = RHIMemoryScope::Process;
-        outBudget._bUsageKnown     = SW_TRUE;
-        outBudget._bBudgetKnown    = SW_TRUE;
-        outBudget._bAvailableKnown = SW_TRUE;
+        outBudget = RHIMemoryBudget::makeKnown( RHIMemoryScope::Process, usageBytes, localUsageBytes, localBudgetBytes );
         return true;
     }
 

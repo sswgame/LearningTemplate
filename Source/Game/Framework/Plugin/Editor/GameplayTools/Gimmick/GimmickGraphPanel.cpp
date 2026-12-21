@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Gimmick/GimmickGraphPanel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -65,7 +66,8 @@ namespace sw::editor
         , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _listIssue{}
-        , _listLink{}
+        , _listDrawnWire{}
+        , _uniqueLinkedPin{}
         , _session{}
         , _formFrom{}
         , _formTo{}
@@ -74,7 +76,7 @@ namespace sw::editor
         , _signature{ 0 }
         , _selectedNode{ 0 }
         , _bSeedComments{ SW_FALSE }
-        , _bLayoutDirty{ SW_FALSE }
+        , _bLayoutPending{ SW_FALSE }
     {
         _nodeGraph.setCommentsEnabled( true ); // 주석 상자는 컴포넌트에 실린다(`GimmickComponent` 의 주석 목록)
     }
@@ -91,9 +93,9 @@ namespace sw::editor
         {
             node._bPlaced = false;
         }
-        _bSeedComments = SW_TRUE;
-        _bLayoutDirty  = SW_FALSE;
-        _signature     = _model.computeSignature();
+        _bSeedComments  = SW_TRUE;
+        _bLayoutPending = SW_FALSE; // 다시 읽은 내용이 커밋한 내용이다
+        _signature      = _model.computeSignature();
         // 그래프 번호는 읽을 때마다 새로 매긴다. 번호로 두면 다른 회로 · 되돌린 회로의 엉뚱한 노드를 고른 채 보인다.
         const bool             bKeepSelection = sync != GimmickSync::OwnerChanged && selectedID.empty() == false;
         const optional<uint32> selectedIndex  = bKeepSelection ? _model.findNodeIndexByID( selectedID ) : nullopt;
@@ -106,6 +108,14 @@ namespace sw::editor
     void GimmickGraphPanel::refreshIssues()
     {
         _model.collectNodeIssues( _listIssue );
+        // 문제 목록은 여기서만 바뀐다(다시 읽기 · 커밋) — 캔버스는 넘겨 받은 목록을 쥐므로 프레임마다 걸러 복사하지 않는다.
+        vector<EditorGraphNodeIssue> listNodeIssue;
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
+        {
+            if ( issue._nodeID != GimmickGraphEditModel::kNoGraphID ) // 회로 전체의 문제는 노드 위에 그리지 않는다
+                listNodeIssue.push_back( issue );
+        }
+        _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
     }
 
     void GimmickGraphPanel::drawComments()
@@ -130,16 +140,16 @@ namespace sw::editor
                 continue; // 이 프레임에 더한 노드 — 캔버스가 아직 모른다
             if ( EditorSessionPolicy::hasNodeMoved( node._position._x, node._position._y, position._x, position._y ) )
             {
-                node._position = position;
-                _bLayoutDirty  = SW_TRUE;
+                node._position  = position;
+                _bLayoutPending = SW_TRUE;
             }
         }
         if ( _nodeGraph.needsContentFit() == false && _nodeGraph.syncCommentLayout( _model.getMutableComments() ) )
-            _bLayoutDirty = SW_TRUE;
-        // 구조 편집은 그 자리에서 커밋한다 — 남은 것은 배치(끌기 · 늘이기 · 자동 배치)다. 끄는 동안에는 쌓기만 하고, 바뀐 것이 있을 때만 서명(리플렉션 직렬화)을 비교한다.
-        if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) || _bLayoutDirty == SW_FALSE )
+            _bLayoutPending = SW_TRUE;
+        // 구조 편집은 그 자리에서 커밋한다 — 남은 것은 배치(끌기 · 늘이기 · 자동 배치)다. 끄는 동안에는 쌓기만 하고, 뗀 뒤 서명이 커밋한 것과 다를 때만 커밋한다(프레임마다 직렬화하지 않는다).
+        if ( _bLayoutPending == SW_FALSE || ImGui::IsMouseDown( ImGuiMouseButton_Left ) )
             return;
-        _bLayoutDirty = SW_FALSE;
+        _bLayoutPending = SW_FALSE;
         if ( _model.computeSignature() == _signature )
             return;
         commitEdit( "Move Gimmick Nodes" );
@@ -149,11 +159,12 @@ namespace sw::editor
     {
         const optional<uint32> selectedIndex = _model.findNodeIndex( _selectedNode );
         const hashed_string    selectedID    = selectedIndex.has_value() ? _model.getNodes()[*selectedIndex]._id : hashed_string{};
-        const GimmickSync      sync          = _session.sync( _model );
+        const GimmickSync      sync          = _session.sync( _model, _signature );
         if ( sync == GimmickSync::NoCircuit )
         {
             _model.clear();
             _listIssue.clear();
+            _nodeGraph.setNodeIssues( {} ); // 캔버스는 받은 목록을 그대로 쥔다 — 회로가 없어졌으면 문제 표시도 비운다
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "SelectAnObjectThatHasAGimmickComponent" ) );
             return;
         }
@@ -198,7 +209,7 @@ namespace sw::editor
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AutoLayout" ) } ) )
         {
             _model.autoLayout();
-            _bLayoutDirty = SW_TRUE; // 서명이 달라졌으니 마우스를 놓은 프레임에 한 편집으로 남는다
+            _bLayoutPending = SW_TRUE; // 새 자리는 다음 그리기에서 캔버스로 들어가고 커밋은 그 뒤 `commitLayoutWhenReleased` 가 한다
         }
         EditorAutomationMarks::record( "gimmick.layout" );
         ImGui::SameLine();
@@ -227,21 +238,7 @@ namespace sw::editor
         }
 
         drawComments();
-        // 배선의 양 끝 포트는 프레임에 한 번만 푼다 — 노드 핀의 연결 표시(`isPinLinked`)와 링크 그리기가 함께 쓴다.
-        _listLink.clear();
-        for ( const GimmickGraphWire& wire : _model.getWires() )
-        {
-            const GimmickNodeKind* pFromKind = _model.findKindByGraphID( wire._fromNode );
-            const GimmickNodeKind* pToKind   = _model.findKindByGraphID( wire._toNode );
-            if ( pFromKind == nullptr || pToKind == nullptr )
-                continue;
-            const optional<uint32> outPort = pFromKind->findOutput( hashed_string( wire._fromPort ) );
-            const optional<uint32> inPort  = pToKind->findInput( hashed_string( wire._toPort ) );
-            if ( outPort.has_value() == false || inPort.has_value() == false )
-                continue;
-            _listLink.push_back( ResolvedLink{ wire._graphID, GimmickGraphPanelInternal::makeOutputPin( wire._fromNode, static_cast<uint32>( *outPort ) ),
-                                               GimmickGraphPanelInternal::makeInputPin( wire._toNode, static_cast<uint32>( *inPort ) ), wire._bInvert } );
-        }
+        resolveWires();
         for ( GimmickGraphNode& node : _model.getMutableNodes() )
         {
             drawNode( node );
@@ -251,19 +248,13 @@ namespace sw::editor
                 node._bPlaced = true;
             }
         }
-        for ( const ResolvedLink& link : _listLink )
+        for ( const DrawnWire& wire : _listDrawnWire )
         {
-            const ImVec4 color = link._bInvert ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) : ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
-            ed::Link( EditorNodeGraphID::toLinkID( link._wireID ), EditorNodeGraphID::toPinID( link._outPin ), EditorNodeGraphID::toPinID( link._inPin ), color, link._bInvert ? 3.0f : 1.0f );
+            const bool   bInvert = wire._bInvert == SW_TRUE;
+            const ImVec4 color   = bInvert ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) : ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
+            ed::Link( EditorNodeGraphID::toLinkID( wire._graphID ), EditorNodeGraphID::toPinID( wire._fromPin ), EditorNodeGraphID::toPinID( wire._toPin ), color, bInvert ? 3.0f : 1.0f );
         }
 
-        vector<EditorGraphNodeIssue> listNodeIssue;
-        for ( const EditorGraphNodeIssue& issue : _listIssue )
-        {
-            if ( issue._nodeID != GimmickGraphEditModel::kNoGraphID ) // 회로 전체의 문제는 노드 위에 그리지 않는다
-                listNodeIssue.push_back( issue );
-        }
-        _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
         _nodeGraph.drawNodeIssues();
 
         handleCanvasInteractions();
@@ -293,7 +284,7 @@ namespace sw::editor
                 {
                     const uint32 pinID = GimmickGraphPanelInternal::makeInputPin( node._graphID, static_cast<uint32>( portIndex ) );
                     _nodeGraph.beginPin( pinID, EditorPinKind::Input );
-                    _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
+                    _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedPin, pinID ) );
                     ImGui::SameLine();
                     ImGui::TextUnformatted( pKind->_listInput[portIndex].c_str() );
                     _nodeGraph.endPin();
@@ -308,7 +299,7 @@ namespace sw::editor
                     _nodeGraph.beginPin( pinID, EditorPinKind::Output );
                     ImGui::TextUnformatted( pKind->_listOutput[portIndex].c_str() );
                     ImGui::SameLine();
-                    _nodeGraph.drawPinIcon( 0, isPinLinked( pinID ) );
+                    _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedPin, pinID ) );
                     _nodeGraph.endPin();
                 }
             }
@@ -330,14 +321,29 @@ namespace sw::editor
         return true;
     }
 
-    bool GimmickGraphPanel::isPinLinked( uint32 pinID ) const
+    void GimmickGraphPanel::resolveWires()
     {
-        for ( const ResolvedLink& link : _listLink )
+        _listDrawnWire.clear();
+        _uniqueLinkedPin.clear();
+        for ( const GimmickGraphWire& wire : _model.getWires() )
         {
-            if ( link._outPin == pinID || link._inPin == pinID )
-                return true;
+            const GimmickNodeKind* pFromKind = _model.findKindByGraphID( wire._fromNode );
+            const GimmickNodeKind* pToKind   = _model.findKindByGraphID( wire._toNode );
+            if ( pFromKind == nullptr || pToKind == nullptr )
+                continue;
+            const optional<uint32> outPort = pFromKind->findOutput( hashed_string( wire._fromPort ) );
+            const optional<uint32> inPort  = pToKind->findInput( hashed_string( wire._toPort ) );
+            if ( outPort.has_value() == false || inPort.has_value() == false )
+                continue;
+            DrawnWire drawn{};
+            drawn._graphID = wire._graphID;
+            drawn._fromPin = GimmickGraphPanelInternal::makeOutputPin( wire._fromNode, static_cast<uint32>( *outPort ) );
+            drawn._toPin   = GimmickGraphPanelInternal::makeInputPin( wire._toNode, static_cast<uint32>( *inPort ) );
+            drawn._bInvert = wire._bInvert ? SW_TRUE : SW_FALSE;
+            _uniqueLinkedPin.insert( drawn._fromPin );
+            _uniqueLinkedPin.insert( drawn._toPin );
+            _listDrawnWire.push_back( drawn );
         }
-        return false;
     }
 
     void GimmickGraphPanel::handleCanvasInteractions()
@@ -578,9 +584,8 @@ namespace sw::editor
             _statusText = SW_LOCKEY( "EdPlugin", "CouldNotWriteTheCircuitProperties" );
             return;
         }
-        _signature    = _model.computeSignature();
-        _bLayoutDirty = SW_FALSE;
-        _statusText   = pLabel;
+        _signature  = _model.computeSignature();
+        _statusText = pLabel;
         refreshIssues();
         SW_LOG_INFO_ID( "GimmickGraph.Edited", "Logic circuit graph %#", pLabel );
     }

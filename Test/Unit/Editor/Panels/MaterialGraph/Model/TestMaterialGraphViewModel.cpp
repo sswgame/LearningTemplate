@@ -156,6 +156,25 @@ SW_TEST_CASE( MaterialGraphViewModelTest, IssuesFollowEdits )
     SW_EXPECT_TRUE( model.getIssues().empty() );
 }
 
+/** @brief [MaterialGraphViewModelTest] 캔버스 문제 목록은 노드 id 로 옮겨 두고, 번호는 다시 컴파일한 때만 오른다 */
+SW_TEST_CASE( MaterialGraphViewModelTest, CanvasIssuesRebuildOnlyWhenCompiled )
+{
+    MaterialGraphViewModel model;
+    SW_EXPECT_TRUE( model.addNode( "Output", float2{ 0.0f, 0.0f } ) );
+    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    const uint64 generation = model.getCanvasIssueGeneration();
+    SW_REQUIRE_TRUE( model.getCanvasIssues().size() == 1 );
+    SW_EXPECT_EQUAL( model.makeNodeID( 0 ), model.getCanvasIssues()[0]._nodeID );
+
+    model.refreshCompile( "game/x/materials/a.matgraph.xml" ); // 고친 것이 없으면 그대로다
+    SW_EXPECT_EQUAL( generation, model.getCanvasIssueGeneration() );
+
+    model.setValue( 0, "BaseColor", "1 0 0" );
+    model.refreshCompile( "game/x/materials/a.matgraph.xml" );
+    SW_EXPECT_TRUE( model.getCanvasIssueGeneration() > generation );
+    SW_EXPECT_TRUE( model.getCanvasIssues().empty() );
+}
+
 /** @brief [MaterialGraphViewModelTest] 노드 넣기 한 번은 그리기 끝(publishEdit)에 알림 한 번이고, 이름은 모델이 정한다(감사 E-16) */
 SW_TEST_CASE( MaterialGraphViewModelTest, AddNodeNotifiesOnceWithModelName )
 {

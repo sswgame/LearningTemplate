@@ -85,11 +85,14 @@ namespace sw
      * @brief 다음 형식의 XML 을 읽는 카탈로그입니다. `<AdventureWorld orbsPerExchange="4"><Tower id="plateauTower" region="Plateau"/><Shrine id="oman" region="Plateau"/></AdventureWorld>`
      *        깨운 탑, 찾은 사당, 마친 사당, 증표를 가집니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API AdventureWorldMap : public XMLCatalog<AdventureWorldMap>
     {
         friend class XMLCatalog<AdventureWorldMap>;
 
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<AdventureWorldMap>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".worldmap.xml", AssetSuffixRole::Plain },
@@ -119,7 +122,6 @@ namespace sw
         bool  isActivated( const hashed_string& landmarkID ) const;
         bool  isCompleted( const hashed_string& landmarkID ) const;
         int32 getOrbCount() const { return _orbCount; }
-        int32 getOrbsPerExchange() const { return _rootDef._orbsPerExchange; }
         int32 getCompletedShrineCount() const;
 
     private:
@@ -137,7 +139,8 @@ namespace sw
         vector<uint8>                     _listActivated; ///< 탑이면 깨웠는지, 사당이면 찾았는지(카탈로그 순서)
         vector<uint8>                     _listCompleted; ///< 사당을 마쳤는지
         int32                             _orbCount;
-        AdventureWorldRootDef             _rootDef;
+        PROPERTY( Transient )
+        AdventureWorldRootDef _rootDef;
     };
 
     /** @brief 공유 캐시는 이 카탈로그의 .cpp 가 인스턴스화합니다. 쓰는 쪽은 사본을 읽지 않고 `SharedAssetCache<AdventureWorldMap>::acquire` 로 한 벌을 받습니다. */

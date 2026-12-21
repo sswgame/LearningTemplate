@@ -139,13 +139,12 @@ namespace sw
                 }
             }
 
-            /** @brief JSON 객체에서 pKey의 uint 값을 읽습니다 (키 없으면 defaultValue). */
-            static uint32 getUintOrDefault( const nlohmann::json& jsonSection, const utf8* pKey, uint32 defaultValue )
+            /** @brief 키가 있고 부호 없는 수면 값을 바꿉니다(없으면 앞 문서에서 읽은 값을 둔다. 필수 값의 누락은 `hasRequiredValues` 가 오류로 멈춘다). */
+            static void assignUintIfPresent( uint32& outValue, const nlohmann::json& jsonSection, const utf8* pKey )
             {
                 const auto it = jsonSection.find( pKey );
                 if ( it != jsonSection.end() && it->is_number_unsigned() )
-                    return it->get<uint32>();
-                return defaultValue;
+                    outValue = it->get<uint32>();
             }
 
             /** @brief JSON 배열 항목들을 string 벡터로 변환합니다. */
@@ -195,8 +194,8 @@ namespace sw
 
             static void applyTuningSection( ParserConfig& config, const nlohmann::json& jsonSection )
             {
-                config._maxParallelParses         = getUintOrDefault( jsonSection, jsonkey::kMaxParallelParses, config._maxParallelParses );
-                config._minTranslationUnitsForPch = getUintOrDefault( jsonSection, jsonkey::kMinTranslationUnitsForPch, config._minTranslationUnitsForPch );
+                assignUintIfPresent( config._maxParallelParses, jsonSection, jsonkey::kMaxParallelParses );
+                assignUintIfPresent( config._minTranslationUnitsForPch, jsonSection, jsonkey::kMinTranslationUnitsForPch );
             }
 
             /**

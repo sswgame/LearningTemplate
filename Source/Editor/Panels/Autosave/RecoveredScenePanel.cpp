@@ -15,6 +15,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelID.h"
 #include "Editor/Panels/Autosave/Model/RecoveredSceneViewModel.h"
@@ -75,42 +76,47 @@ namespace sw::editor
                                                                                                kTableFlags );
             if ( table.isOpen() == false )
                 return;
-            for ( uint32 rowIndex = 0; rowIndex < static_cast<uint32>( listRow.size() ); ++rowIndex )
+            EditorVirtualList virtualList( static_cast<int32>( listRow.size() ) ); // 후보 수는 남은 사본이 정한다 — 보이는 줄만 그린다
+            while ( virtualList.step() )
             {
-                const TRow&         row = listRow[rowIndex];
-                const EditorIDScope idScope( static_cast<int32>( rowIndex ) );
-                ImGui::TableNextRow();
-                ImGui::TableNextColumn();
-                ImGui::TextUnformatted( getRowName( row ).c_str() );
-                ImGui::TableNextColumn();
-                EditorChrome::alignNextRight( ImGui::CalcTextSize( row._savedAge.c_str() ).x );
-                ImGui::TextUnformatted( row._savedAge.c_str() );
-                if constexpr ( kCopies )
+                for ( int32 visibleIndex = virtualList.getBegin(); visibleIndex < virtualList.getEnd(); ++visibleIndex )
                 {
+                    const uint32        rowIndex = static_cast<uint32>( visibleIndex );
+                    const TRow&         row      = listRow[rowIndex];
+                    const EditorIDScope idScope( visibleIndex );
+                    ImGui::TableNextRow();
                     ImGui::TableNextColumn();
-                    fixed_string<constant::buffer::kMax32> copies;
-                    copies.assignFormat( "%#", row._copyCount );
-                    EditorChrome::alignNextRight( ImGui::CalcTextSize( copies.c_str() ).x );
-                    ImGui::TextUnformatted( copies.c_str() );
+                    ImGui::TextUnformatted( getRowName( row ).c_str() );
+                    ImGui::TableNextColumn();
+                    EditorChrome::alignNextRight( ImGui::CalcTextSize( row._savedAge.c_str() ).x );
+                    ImGui::TextUnformatted( row._savedAge.c_str() );
+                    if constexpr ( kCopies )
+                    {
+                        ImGui::TableNextColumn();
+                        fixed_string<constant::buffer::kMax32> copies;
+                        copies.assignFormat( "%#", row._copyCount );
+                        EditorChrome::alignNextRight( ImGui::CalcTextSize( copies.c_str() ).x );
+                        ImGui::TextUnformatted( copies.c_str() );
+                    }
+                    ImGui::TableNextColumn();
+                    if ( row._refusal.empty() )
+                        ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorAutosave", "CanRestore" ) );
+                    else
+                        ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
+                    ImGui::TableNextColumn();
+                    {
+                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
+                            outRestoreIndex = rowIndex;
+                    }
+                    EditorWidgets::drawTooltip( desc._pRestoreTooltip );
+                    EditorAutomationMarks::recordFormat( desc._pRestoreMark, rowIndex );
+                    ImGui::SameLine();
+                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
+                        outDiscardIndex = rowIndex;
+                    EditorWidgets::drawTooltip( desc._pDiscardTooltip );
+                    EditorAutomationMarks::recordFormat( desc._pDiscardMark, rowIndex );
                 }
-                ImGui::TableNextColumn();
-                if ( row._refusal.empty() )
-                    ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorAutosave", "CanRestore" ) );
-                else
-                    ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Warning" ) ), "%s", row._refusal.c_str() ); // 색과 함께 이유를 글로 적는다
-                ImGui::TableNextColumn();
-                {
-                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( row._refusal.empty() == false );
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Restore" ) } ) )
-                        outRestoreIndex = rowIndex;
-                }
-                EditorWidgets::drawTooltip( desc._pRestoreTooltip );
-                EditorAutomationMarks::recordFormat( desc._pRestoreMark, rowIndex );
-                ImGui::SameLine();
-                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "Discard" ) } ) )
-                    outDiscardIndex = rowIndex;
-                EditorWidgets::drawTooltip( desc._pDiscardTooltip );
-                EditorAutomationMarks::recordFormat( desc._pDiscardMark, rowIndex );
             }
         }
 

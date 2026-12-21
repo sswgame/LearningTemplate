@@ -54,9 +54,12 @@ namespace sw
      * @class ServerDirectoryReader
      * @brief 종류 하나의 서버 목록 읽기 캐시입니다.
      */
+    REFLECT( DevOnly )
     class SW_ONLINE_CORE_SERVER_API ServerDirectoryReader
     {
     public:
+        REFLECT_DEV_BODY();
+
         static constexpr int32 kMaxServerCount = 1024;
 
         ServerDirectoryReader();
@@ -80,8 +83,6 @@ namespace sw
 
         const vector<ServerStatus>& getSnapshot() const { return _listSnapshot; }
         const string&               getKind() const { return _kind; }
-        const DevCounter&           getRefreshCount() const { return _refreshCount; }
-        bool                        isRefreshing() const { return _outstandingCount > 0; }
 
     private:
         void startRefresh( UnixMilliseconds now );
@@ -100,8 +101,10 @@ namespace sw
         Duration                     _refreshPeriod;
         Duration                     _seatReservationTTL;
         UnixMilliseconds             _lastRefreshStart;
-        DevCounter                   _refreshCount;
-        int32                        _outstandingCount;
-        uint8                        _bRefreshRequested;
+        PROPERTY( Transient )
+        DevCounter _refreshCount;
+        PROPERTY( Transient )
+        int32 _outstandingCount;
+        uint8 _bRefreshRequested;
     };
 } // namespace sw

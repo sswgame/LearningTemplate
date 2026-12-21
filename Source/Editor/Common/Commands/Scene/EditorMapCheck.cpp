@@ -30,14 +30,15 @@ namespace sw::editor
             /** @brief 활성 게임이 싣는 팩(`EditorPaths::collectGamePackFolders`)의 데이터 XML 을 에셋 id 로 모읍니다. 활성 게임이 없으면 비어 있습니다. */
             static void collectPackAssets( vector<string>& outListAsset )
             {
-                vector<DiskPath> listFile;
+                const AssetPaths& assetPaths = editor::getSubsystem<AssetPaths>();
+                vector<DiskPath>  listFile;
                 for ( const DiskPath& dataFolder : EditorPaths::collectGamePackFolders( constant::path::kDataFolder ) ) // 데이터 폴더가 없는 팩은 검사할 것도 없다
                 {
                     listFile.clear();
                     (void)EditorContentScan::collectFiles( dataFolder, ".xml", listFile, ScanDepth::Recursive );
                     for ( const DiskPath& file : listFile )
                     {
-                        string assetID = editor::getSubsystem<AssetPaths>().toAssetID( file );
+                        string assetID = assetPaths.toAssetID( file );
                         if ( assetID.empty() == false )
                             outListAsset.push_back( std::move( assetID ) );
                     }
