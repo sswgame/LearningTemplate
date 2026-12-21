@@ -390,22 +390,21 @@ namespace sw
             format = static_cast<VkFormat>( _depthFormat );
         }
 
-        VkImageCreateInfo& imageInfo = outInfo;
-        imageInfo                    = VkImageCreateInfo{};
-        imageInfo.sType              = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-        imageInfo.imageType          = VK_IMAGE_TYPE_2D;
-        imageInfo.extent.width       = desc._width;
-        imageInfo.extent.height      = desc._height;
-        imageInfo.extent.depth       = 1;
-        imageInfo.mipLevels          = desc._mipLevels;
-        imageInfo.arrayLayers        = desc._arraySize;
-        imageInfo.flags              = ( desc._dimension == RHITextureDimension::TextureCube ) ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0u;
-        imageInfo.format             = format;
-        imageInfo.tiling             = VK_IMAGE_TILING_OPTIMAL;
-        imageInfo.initialLayout      = VK_IMAGE_LAYOUT_UNDEFINED;
-        imageInfo.usage              = usage;
-        imageInfo.samples            = VK_SAMPLE_COUNT_1_BIT;
-        imageInfo.sharingMode        = VK_SHARING_MODE_EXCLUSIVE;
+        outInfo               = VkImageCreateInfo{};
+        outInfo.sType         = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+        outInfo.imageType     = VK_IMAGE_TYPE_2D;
+        outInfo.extent.width  = desc._width;
+        outInfo.extent.height = desc._height;
+        outInfo.extent.depth  = 1;
+        outInfo.mipLevels     = desc._mipLevels;
+        outInfo.arrayLayers   = desc._arraySize;
+        outInfo.flags         = ( desc._dimension == RHITextureDimension::TextureCube ) ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0u;
+        outInfo.format        = format;
+        outInfo.tiling        = VK_IMAGE_TILING_OPTIMAL;
+        outInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        outInfo.usage         = usage;
+        outInfo.samples       = VK_SAMPLE_COUNT_1_BIT;
+        outInfo.sharingMode   = VK_SHARING_MODE_EXCLUSIVE;
         return true;
     }
 
@@ -574,8 +573,6 @@ namespace sw
         return _gpuTextures.insert( std::move( record ) );
     }
 
-    // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
-    // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
     bool VulkanRHIDevice::pollTextureTransferReadyNative()
     {
         // 잃은 장치의 큐는 제출을 받지 못하고 펜스는 끝나지 않는다.
@@ -583,6 +580,8 @@ namespace sw
         return bDeviceReady && _objects._transferCommandPool.get() != VK_NULL_HANDLE && isDeviceLost() == false;
     }
 
+    // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
+    // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
     RHITransferSubmit VulkanRHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
         const RHITextureHandle                texture = upload.getTexture();
