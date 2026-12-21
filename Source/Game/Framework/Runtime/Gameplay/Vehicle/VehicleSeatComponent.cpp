@@ -14,6 +14,7 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -81,6 +82,8 @@ namespace sw
     {
         Component::onRegister( manager );
         (void)VehicleSeatSystem::getOrCreate( manager );
+        _indexSource = getOwner()->getHandle();
+        (void)OccupantIndex::acquire( manager );
         _unloadSubscription = GameObjectEvents::listen<&VehicleSeatComponent::handleUnloading>( *this, &GameObjectEvents::_unloading );
     }
 
@@ -88,6 +91,8 @@ namespace sw
     {
         Component::onBeginPlay();
         _bRestorePending = _occupant.isValid() ? SW_TRUE : SW_FALSE;
+        // 복원 · 핫 리로드가 든 탑승자는 앉는 사건 없이 오므로 색인에 심는다(다시 앉히기 전에도 `findSeatOf` 가 찾는다).
+        setOccupant( findMutableManager(), _occupant );
     }
 
     void VehicleSeatComponent::onUnregister( GameObjectManager& manager )
@@ -100,9 +105,10 @@ namespace sw
             (void)releaseRider( *pRider, true ); // 레지스트리에서는 이미 내렸다(`Component::dispatchUnregister`) — 좌석을 찾지 않는다
         _riderSuspension.reset();
         _riderUnloadSubscription.reset();
-        _occupant                  = GameObjectHandle{};
+        setOccupant( &manager, GameObjectHandle{} );
         _occupantController        = TComponentHandle<ControllerComponent>{};
         _previousVehicleController = TComponentHandle<ControllerComponent>{};
+        OccupantIndex::release( manager );
         VehicleSeatSystem::releaseIfUnused( manager );
         Component::onUnregister( manager );
     }

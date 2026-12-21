@@ -6,7 +6,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Trigger/OverlapOccupantIndex.h"
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 
 namespace sw
 {
@@ -33,8 +33,8 @@ namespace sw
     const ClimbZoneComponent* ClimbZoneComponent::findClimbZone( const GameObjectManager& manager, GameObjectHandle object )
     {
         // 겹친 것 쪽 색인에서 후보 원천만 받는다 — 구역 수 x 겹친 수를 훑지 않는다. 구역이 둘 이상이면 먼저 겹친 것이 이긴다.
-        const OverlapOccupantIndex*     pIndex      = OverlapOccupantIndex::find( manager );
-        const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( object ) : nullptr;
+        const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
+        const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Overlap, object ) : nullptr;
         if ( pListSource == nullptr )
             return nullptr;
         for ( const GameObjectHandle& source : *pListSource )

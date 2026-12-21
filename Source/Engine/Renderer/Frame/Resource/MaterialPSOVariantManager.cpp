@@ -294,13 +294,15 @@ namespace sw
             return;
 
         // 입력(요청 · 패스 PSO · 저장소 변경 번호)이 앞 올림과 같으면 모든 키가 이미 저장소에 있다 — 키마다 잠금 조회(`beginMaterialPSO`)를 되풀이하지 않는다.
-        // 끝에서 접은 키라 이 올림이 새로 올린 항목(변경 번호)까지 들어 있다.
+        // 키는 올리기 앞에서 접는다 — 올리는 사이 저장소를 바꾼 쪽(이 올림 자신 · 다른 스레드)의 변경 번호는 다음 프레임 키와 어긋나 한 번 더 올리고 끝난다.
+        // 끝에서 접으면 렌더 스레드만 저장소를 쓴다는 전제에 기대, 사이에 낀 쓰기를 놓친 채 건너뛴다.
         collectBatchTableKey( viewModeMask, _listBatchTableKeyScratch );
         if ( _listBatchTableKeyScratch == _listEnsureKey )
         {
             SW_PROFILE_COUNT( "RT.PSO.ensureReused", 1 );
             return;
         }
+        _listEnsureKey.swap( _listBatchTableKeyScratch );
 
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
         {
@@ -313,7 +315,6 @@ namespace sw
                 ensureRequestMaterialPSOs( passPSO, passType, filter, request, passViewModeMask );
             }
         } );
-        collectBatchTableKey( viewModeMask, _listEnsureKey );
     }
 
     void MaterialPSOVariantManager::warmPinnedMaterialPSOs( MaterialCache& pinnedMaterials, uint32 viewModeMask )

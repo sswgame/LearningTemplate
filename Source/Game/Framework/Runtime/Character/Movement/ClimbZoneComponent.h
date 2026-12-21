@@ -1,7 +1,7 @@
 /**
  * @file ClimbZoneComponent.h
  * @brief 사다리 · 밧줄 · 등반 벽 구역입니다.
- * @details 이동기가 묻는 자리라 캐릭터 층이다. 겹친 것은 겹침 원천(보통 기믹 트리거)이 채우는 역색인(`OverlapOccupantIndex`)에서 읽어 기믹을 모른다.
+ * @details 이동기가 묻는 자리라 캐릭터 층이다. 겹친 것은 겹침 원천(보통 기믹 트리거)이 채우는 역색인(`OccupantIndex`)에서 읽어 기믹을 모른다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -39,7 +39,7 @@ namespace sw
 
         /** @brief 오르는 축이 있는지 봅니다(0 이면 오류). */
         void onBeginPlay() override;
-        /** @brief @p object 가 들어 있는 구역입니다. 겹침 색인(`OverlapOccupantIndex`)에서 찾으며, 없으면 nullptr 입니다. */
+        /** @brief @p object 가 들어 있는 구역입니다. 겹침 색인(`OccupantIndex`)에서 찾으며, 없으면 nullptr 입니다. */
         static const ClimbZoneComponent* findClimbZone( const GameObjectManager& manager, GameObjectHandle object );
 
         /** @brief 오르는 축(월드, 길이 1)입니다. 저작 값이 0 이면 0 이고(오르지 못한다) 시작할 때 오류를 남깁니다. */

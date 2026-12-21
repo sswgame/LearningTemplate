@@ -20,7 +20,7 @@
 
 namespace sw
 {
-    class OverlapOccupantIndex;
+    class OccupantIndex;
 
     /**
      * @class TriggerWeightOverrideComponent
@@ -82,7 +82,7 @@ namespace sw
         GimmickTriggerComponent();
         ~GimmickTriggerComponent() override = default;
 
-        /** @brief 이미 든 겹친 것 목록(저장된 PROPERTY)을 겹침 색인(`OverlapOccupantIndex`)에 넣습니다. 복원 · 핫 리로드는 겹침 사건을 다시 내지 않는다. */
+        /** @brief 이미 든 겹친 것 목록(저장된 PROPERTY)을 겹침 색인(`OccupantIndex`)에 넣습니다. 복원 · 핫 리로드는 겹침 사건을 다시 내지 않는다. */
         void onBeginPlay() override;
         /** @brief 겹친 것들을 색인에서 뺍니다. 목록은 남아 다음 `onBeginPlay` 가 다시 넣는다. */
         void onEndPlay() override;
@@ -129,7 +129,7 @@ namespace sw
         void handleOverlapEnd( const OverlapInfo& overlap );
 
         /** @brief 겹침 색인입니다(등록된 동안 있다). `_listOccupant` 는 `addOccupant` · `removeOccupant` 로만 바꿔 색인과 같이 간다. */
-        OverlapOccupantIndex* findOccupantIndex() const;
+        OccupantIndex* findOccupantIndex() const;
 
     private:
         GameObjectHandle _indexSource{};            ///< 색인에 적는 이 원천의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)

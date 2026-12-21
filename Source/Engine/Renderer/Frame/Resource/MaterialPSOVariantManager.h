@@ -134,7 +134,7 @@ namespace sw
         /// @brief 위 표를 지은 입력(`collectBatchTableKey`)입니다. 다음 프레임의 입력이 같으면 표를 그대로 쓴다. 비어 있으면 표가 없다.
         vector<uint64> _listBatchTableKey;
         vector<uint64> _listBatchTableKeyScratch;
-        /// @brief 변형을 마지막으로 다 올린 입력입니다(`ensureMaterialPSOs` 끝에서 접는다). 같으면 다시 올리지 않는다.
+        /// @brief 변형을 마지막으로 다 올린 입력입니다(`ensureMaterialPSOs` 가 올리기 앞에서 접는다). 같으면 다시 올리지 않는다.
         vector<uint64> _listEnsureKey;
         /// @brief `warmPinnedMaterialPSOs` 가 줄에서 꺼낸 미리 만들기 값입니다(게임 스레드가 머티리얼에서 읽었다). 프레임마다 비운다(저장소만 재사용한다).
         vector<MaterialPSOWarmEntry> _listPSOWarmEntryScratch;
