@@ -124,16 +124,7 @@ namespace sw
                     const bool  bFlattened = asset.loadFromDiskFile( normalized ) && asset.isValid() && nestedPrefabs.flattenNestedInstances( asset );
                     if ( bFlattened == false )
                         return CookOutputResult::Failed; // 위 프리팹 쿠킹과 같은 읽기다 — 거기서 이미 성공했다
-                    switch ( pTransform->writePrefabOutput( asset, sidePath ) )
-                    {
-                        case CookOutputResult::Written:
-                            return CookOutputResult::Written;
-                        case CookOutputResult::Skipped:
-                            return CookOutputResult::Skipped;
-                        case CookOutputResult::Failed:
-                            break;
-                    }
-                    return CookOutputResult::Failed;
+                    return pTransform->writePrefabOutput( asset, sidePath );
                 } );
                 inoutPass.addSideOutput( sideResult );
             }

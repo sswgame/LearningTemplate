@@ -188,9 +188,15 @@ namespace sw
                 {
                     mapFullPathToSource.emplace( listSource[sourceIndex]._fullPath, sourceIndex );
                 }
-                vector<string> listChangedPath = delta._listChangedPath;
-                VectorUtil::sort( listChangedPath, []( const string& left, const string& right )
-                { return PackStreamWriter::makePathHash( left ) < PackStreamWriter::makePathHash( right ); } );
+                // 경로 해시는 구분자를 접느라 글을 새로 짓는다 — 비교마다 두 번 구하지 않고 경로마다 한 번만 구해 해시 순으로 세운다.
+                vector<pair<uint64, const string*>> listChangedPath;
+                listChangedPath.reserve( delta._listChangedPath.size() );
+                for ( const string& path : delta._listChangedPath )
+                {
+                    listChangedPath.emplace_back( PackStreamWriter::makePathHash( path ), &path );
+                }
+                VectorUtil::sort( listChangedPath, []( const pair<uint64, const string*>& left, const pair<uint64, const string*>& right )
+                { return left.first < right.first; } );
                 // 서명하는 패치는 블록 해시 표를 쓰고 색인 요약을 센다 — 서명이 이 요약에 걸린다(팩을 다시 읽지 않는다).
                 PackWriterDesc writerDesc   = params._writerDesc;
                 writerDesc._pDigestProvider = params._signer.has_value() ? &params._signer->getProvider() : nullptr;
@@ -198,7 +204,7 @@ namespace sw
                 expected<void>   step = writer.open( packPath, writerDesc );
                 for ( size_t index = 0; index < listChangedPath.size() && step.has_value(); ++index )
                 {
-                    const string& changedPath = listChangedPath[index];
+                    const string& changedPath = *listChangedPath[index].second;
                     const auto    sourceIt    = mapFullPathToSource.find( changedPath );
                     if ( sourceIt == mapFullPathToSource.end() )
                     {

@@ -520,9 +520,10 @@ namespace sw
             inoutPass.addSideOutput( cookCache.cookFile( preloadDesc, preloadID, preloadPath, [&]()
             { return SceneCookerInternal::cookPreloadList( DevSceneIterationAccess::getKey(), services, scenePath, preloadPath ); } ) );
 
-            const string meshID = SceneHLODMeshCooker::makeMeshPath( outputID );
-            inoutPass.addSideOutput( cookCache.cookFile( meshDesc, meshID, cookedDir.join( meshID ), [&]()
-            { return SceneCookerInternal::cookHLODMesh( services, scenePath, cookedDir.join( meshID ) ); } ) );
+            const string       meshID   = SceneHLODMeshCooker::makeMeshPath( outputID );
+            const AbsolutePath meshPath = cookedDir.join( meshID );
+            inoutPass.addSideOutput( cookCache.cookFile( meshDesc, meshID, meshPath, [&]()
+            { return SceneCookerInternal::cookHLODMesh( services, scenePath, meshPath ); } ) );
         } );
 
         const uint32 writtenCount = pass.report( "Scene cook", sourceRoot, outFailedCount );
