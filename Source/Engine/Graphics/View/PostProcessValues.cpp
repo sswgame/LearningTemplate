@@ -134,15 +134,8 @@ namespace sw
         {
             if ( other._materialPath.empty() )
                 continue;
-            PostProcessBlendable* pExisting = nullptr;
-            for ( PostProcessBlendable& entry : inoutList )
-            {
-                if ( entry.isSameSlot( other ) )
-                {
-                    pExisting = &entry;
-                    break;
-                }
-            }
+            PostProcessBlendable* const pExisting = VectorUtil::findIf( inoutList, [&other]( const PostProcessBlendable& entry )
+            { return entry.isSameSlot( other ); } );
             if ( pExisting != nullptr )
             {
                 pExisting->_weight = MathUtil::lerp( pExisting->_weight, other._weight, clamped );
