@@ -10,12 +10,12 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/SurvivalHorrorCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -117,7 +117,7 @@ namespace sw
         PROPERTY( RuntimeState )
         MatchResult _state{ MatchResult::Ongoing };
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         TurnOrder _turnOrder{};
     };

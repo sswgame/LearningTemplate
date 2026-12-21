@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/DeterministicRandom32.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -239,7 +241,7 @@ namespace
             // 품종 id(손) 뒤에 리플렉션 상태 칸(능력, 코어 둘, 유대, 나머지 수, 난수)은 말 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다
             sw::WesternHorse          reflected = requireHorse( _catalog, _items, "steady", 7 );
             const sw::TypeInfo* const pType     = sw::WesternHorse::StaticType();
-            pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
+            pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )->setSeed( 7 );
             *pType->findProperty( "_listAbility" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listAbility;
             *pType->findProperty( "_healthCore" )->getValuePointer<float32>( &reflected )                        = healthCore;
             *pType->findProperty( "_staminaCore" )->getValuePointer<float32>( &reflected )                       = staminaCore;
@@ -518,7 +520,7 @@ SW_TEST_CASE_F( WesternLawTest, UnknownRegionDoesNotPoisonState )
     sw::Archive written;
     _law.writeState( written );
     sw::WesternLawState restored{ _catalog };
-    sw::Archive reading( written.getData(), written.getSize() );
+    sw::Archive         reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
     SW_EXPECT_EQUAL( 1, restored.countPendingReports() );
@@ -668,7 +670,7 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
     SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "apple" ) ); // 손질 대기 중이고 코어도 가득
     SW_EXPECT_NEAR( 15.0f, _horse.getBondExperience(), kWesternTolerance );
 
-    _horse.update( sw::GameSeconds{ 0.0f }, 5.0f ); // 코어 둘이 2 × 5 줄어 90, 손질은 아직 대기(6 시간)
+    _horse.update( sw::GameSeconds{ 0.0f }, 5.0f );                          // 코어 둘이 2 × 5 줄어 90, 손질은 아직 대기(6 시간)
     SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "nothing" ) ); // 모르는 먹이는 먹이지 않는다
     SW_EXPECT_EQUAL( sw::WesternHorseCare::Feed, _horse.care( "apple" ) );
     SW_EXPECT_NEAR( 95.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
@@ -680,7 +682,7 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
 
     sw::WesternHorse spooked = requireHorse( _catalog, _items, "steady", 3 );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, spooked.frighten( 1.0f ) ); // 용기 0.5 라 겁 0.5
-    SW_EXPECT_EQUAL( sw::WesternHorseCare::Calm, spooked.care( "apple" ) ); // 손질이 되는 말도 겁이 먼저다
+    SW_EXPECT_EQUAL( sw::WesternHorseCare::Calm, spooked.care( "apple" ) );      // 손질이 되는 말도 겁이 먼저다
     SW_EXPECT_NEAR( 0.0f, spooked.getFear(), kWesternTolerance );
     SW_EXPECT_NEAR( 5.0f, spooked.getBondExperience(), kWesternTolerance );
     SW_EXPECT_EQUAL( sw::WesternHorseCare::Brush, spooked.care( "apple" ) );
@@ -1052,7 +1054,7 @@ SW_TEST_CASE_F( WesternHuntingTest, SkinningOnceWithLoot )
     sw::LootCatalog       loot;
     constexpr const utf8* kLootXML = R"(<LootCatalog><Table id="deer_parts"><Entry item="meat" weight="1"/></Table></LootCatalog>)";
     SW_REQUIRE_TRUE( loot.loadFromDetachedText( kLootXML, "WesternTest" ) );
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 3 );
     sw::ItemStackList items;
     sw::WesternPelt   pelt;

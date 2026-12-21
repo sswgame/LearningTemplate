@@ -6,12 +6,12 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -105,7 +105,7 @@ namespace sw
         PROPERTY( RuntimeState, Min = 0 )
         float32 _adrenaline{ 0.0f };
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         RegenGauge _stamina{};
     };

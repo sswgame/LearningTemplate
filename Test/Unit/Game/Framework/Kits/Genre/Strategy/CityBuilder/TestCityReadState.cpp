@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 
@@ -168,11 +169,11 @@ namespace
                 written << walker._bAlive;
             }
             // 도시 수 칸은 리플렉션 상태 칸이라 도시 하나의 칸을 바꿔 리플렉션 코덱으로 쓴다(머리 · 칸 순서를 베끼지 않는다). 걸음 타이머 · 난수도 그 칸에 든다
-            sw::Wallet                                wallet{};
-            sw::optional<sw::CitySimulation>          made = sw::CitySimulation::make( *_pCatalog, kCitySize, kCitySize, wallet );
+            sw::Wallet                       wallet{};
+            sw::optional<sw::CitySimulation> made = sw::CitySimulation::make( *_pCatalog, kCitySize, kCitySize, wallet );
             if ( made.has_value() == false )
                 return false;
-            sw::CitySimulation&       reflected = *made;
+            sw::CitySimulation&       reflected                                                 = *made;
             const sw::TypeInfo* const pType                                                     = sw::CitySimulation::StaticType();
             *pType->findProperty( "_stepCount" )->getValuePointer<sw::CityStep>( &reflected )   = sw::CityStep{ _stepTicks };
             *pType->findProperty( "_floodFertility" )->getValuePointer<float32>( &reflected )   = _floodFertility;
@@ -182,7 +183,7 @@ namespace
             *pType->findProperty( "_employed" )->getValuePointer<int32>( &reflected )           = _employed;
             *pType->findProperty( "_bRoadsDirty" )->getValuePointer<uint8>( &reflected )        = _bRoadsDirty;
             *pType->findProperty( "_bDesirabilityDirty" )->getValuePointer<uint8>( &reflected ) = SW_FALSE;
-            pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 9u );
+            pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )->setSeed( 9u );
             sw::StateIO io( written );
             io.reflected( reflected );
             return sw::StateBytesTestUtil::readFrom( written, inoutCity );
@@ -206,7 +207,7 @@ namespace
 
     struct CityReadStateTest
     {
-        sw::CityCatalog    _catalog{};
+        sw::CityCatalog                  _catalog{};
         sw::Wallet                       _wallet{};
         sw::optional<sw::CitySimulation> _city{};
 
@@ -297,7 +298,7 @@ SW_TEST_CASE( CitySimulationTest, DemolishedStorageFreesProducerCart )
   <Building modelTint="1,1,1,1" blockColor="0.5,0.4,0.3,1" id="yard" name="Yard" kind="Storage" goods="grain" capacity="100" size="1" cost="1"/>
   <HouseLevel name="Hut" population="5"/>
 </CityCatalog>)";
-    sw::CityCatalog catalog;
+    sw::CityCatalog       catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kCartCatalogXML, "CitySimulationTest" ) );
     sw::Wallet wallet;
     wallet.add( catalog.getRules()._currency, 100 );
@@ -633,7 +634,7 @@ SW_TEST_CASE( CityCatalogTest, TerrainAndServiceRowsAreData )
     wallet.add( catalog.getRules()._currency, 100 );
     sw::optional<sw::CitySimulation> cityMade = sw::CitySimulation::make( catalog, Util::kSize, Util::kSize, wallet );
     SW_REQUIRE_TRUE( cityMade.has_value() );
-    sw::CitySimulation& city = *cityMade;
+    sw::CitySimulation&       city = *cityMade;
     const sw::optional<int32> dirt = city.findTerrainIndex( sw::hashed_string( "Mud" ) );
     SW_REQUIRE_TRUE( dirt.has_value() );
     city.setTerrain( 5, 5, *dirt );
@@ -705,7 +706,7 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     sw::optional<sw::CitySimulation> restoredMade = sw::CitySimulation::make( moved, Util::kSize, Util::kSize, wallet );
     SW_REQUIRE_TRUE( restoredMade.has_value() );
     sw::CitySimulation& restored = *restoredMade;
-    sw::Archive reading( written.getData(), written.getSize() );
+    sw::Archive         reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_EQUAL( 0, static_cast<int32>( restored.findTile( 5, 5 )->_terrain ) );
     SW_EXPECT_EQUAL( 2, static_cast<int32>( restored.findTile( 4, 4 )->_terrain ) );
@@ -722,7 +723,7 @@ SW_TEST_CASE( CityCatalogTest, SavedRowsFollowTheirIDs )
     sw::optional<sw::CitySimulation> refusedMade = sw::CitySimulation::make( withoutDirt, Util::kSize, Util::kSize, wallet );
     SW_REQUIRE_TRUE( refusedMade.has_value() );
     sw::CitySimulation& refused = *refusedMade;
-    sw::Archive refusedReading( written.getData(), written.getSize() );
+    sw::Archive         refusedReading( written.getData(), written.getSize() );
     SW_EXPECT_FALSE( refused.readState( refusedReading ) );
     SW_EXPECT_EQUAL( size_t( 0 ), refused.getBuildings().size() );
 }

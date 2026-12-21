@@ -3,10 +3,10 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionSession.h"
 
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
 {
@@ -76,7 +76,7 @@ namespace sw
             }
             case InteractionInputMode::Reaction:
             {
-                GameRandom random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
+                DeterministicRandom32 random( RandomMix::hashCoord( static_cast<int32>( _beginCount ), _stepIndex, _participantID ) );
                 _reactionTime     = 0.0f;
                 _reactionOpenTime = random.nextRange( step._delayMin.toSecondsFloat32(), step._delayMax.toSecondsFloat32() );
                 break;

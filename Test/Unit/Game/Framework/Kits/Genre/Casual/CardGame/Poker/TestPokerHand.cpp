@@ -1,11 +1,12 @@
 #include "pch.h"
 
+#include "Core/Math/DeterministicRandom32.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Poker/PokerTable.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
@@ -248,7 +249,7 @@ SW_TEST_CASE( PokerTableTest, RefusedStartKeepsEveryChip )
     SW_EXPECT_EQUAL( 200, countChips() );
     SW_EXPECT_TRUE( table.getStreet() == sw::PokerStreet::HandOver );
 
-    sw::GameRandom random( 7u );
+    sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     const int32 pot = table.computePotTotal();
     SW_REQUIRE_TRUE( pot > 0 );
@@ -268,7 +269,7 @@ SW_TEST_CASE( PokerTableTest, ShortBigBlindStillCostsAFullCall )
     settings._bigBlind   = 20;
     sw::PokerTable table;
     SW_REQUIRE_TRUE( table.initialize( settings, { 100, 100, 5 } ) ); // 버튼 0, 스몰 1, 빅 2
-    sw::GameRandom random( 7u );
+    sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     SW_EXPECT_EQUAL( 20, sw::test::ReflectedFieldRead::read<int32>( table, kFieldCurrentBet ) );
     SW_EXPECT_EQUAL( 40, table.getMinRaiseTo() );
@@ -291,7 +292,7 @@ SW_TEST_CASE( PokerTableTest, LoneCoveringPlayerDoesNotAct )
 {
     sw::PokerTable table;
     SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 100, 1 } ) ); // 버튼 · 스몰 0 이 1 을 내고, 빅 1 은 1 로 올인이다
-    sw::GameRandom random( 7u );
+    sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     SW_EXPECT_TRUE( table.getStreet() == sw::PokerStreet::HandOver );
     SW_EXPECT_EQUAL( 101, table.getSeat( 0 )._stack + table.getSeat( 1 )._stack );
@@ -309,7 +310,7 @@ SW_TEST_CASE( PokerTableTest, ShortAllInDoesNotReopenTheBetting )
     {
         sw::PokerTable table;
         SW_REQUIRE_TRUE( table.initialize( settings, { 35, 1000, 1000, 1000 } ) ); // 버튼 0, 스몰 1, 빅 2, 첫 차례 3
-        sw::GameRandom random( 7u );
+        sw::DeterministicRandom32 random( 7u );
         SW_REQUIRE_TRUE( table.startHand( random ) );
         SW_REQUIRE_TRUE( table.act( 3, sw::PokerActionKind::Call ) );
         SW_REQUIRE_TRUE( table.act( 0, sw::PokerActionKind::AllIn ) ); // 35 — 증액 15 는 레이즈 20 에 모자란다
@@ -343,7 +344,7 @@ SW_TEST_CASE( PokerTableTest, CumulativeShortAllInsReopenTheBetting )
     settings._bigBlind   = 20;
     sw::PokerTable table;
     SW_REQUIRE_TRUE( table.initialize( settings, { 45, 1000, 1000, 1000, 32 } ) ); // 버튼 0, 스몰 1, 빅 2, 첫 차례 3, 다음 4
-    sw::GameRandom random( 7u );
+    sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     SW_REQUIRE_TRUE( table.act( 3, sw::PokerActionKind::Call ) );
     SW_REQUIRE_TRUE( table.act( 4, sw::PokerActionKind::AllIn ) ); // 32(+12)
@@ -363,7 +364,7 @@ SW_TEST_CASE( PokerTableTest, ReinitializedTableMatchesAFreshOne )
 {
     sw::PokerTable table;
     SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 5000, 5000 } ) );
-    sw::GameRandom random( 7u );
+    sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionKind::AllIn ) );
     SW_REQUIRE_TRUE( table.act( table.getCurrentSeat(), sw::PokerActionKind::Fold ) );
@@ -387,7 +388,7 @@ SW_TEST_CASE( PokerTableTest, MinimumIntRaiseIsRefused )
     settings._bigBlind   = 20;
     sw::PokerTable table;
     SW_REQUIRE_TRUE( table.initialize( settings, { 100, 100 } ) );
-    sw::GameRandom random( 7u );
+    sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     const int32 seat = table.getCurrentSeat();
     SW_REQUIRE_TRUE( table.getSeat( seat )._committed > 0 );

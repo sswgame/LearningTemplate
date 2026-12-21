@@ -3,13 +3,13 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Matgo/MatgoGame.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -111,8 +111,8 @@ namespace sw
     {
         if ( MatgoGameInternal::acceptSettings( settings ) == false )
             return false;
-        GameRandom  random( seed );
-        MatgoLayout layout;
+        DeterministicRandom32 random( seed );
+        MatgoLayout           layout;
         MatgoGameInternal::dealUntilValid( settings, [&random]( CardPile& deck, int32 )
         { deck.shuffle( random ); }, layout );
         return initializeFromLayout( settings, layout );

@@ -2,7 +2,7 @@
  * @file KartItemCatalog.h
  * @brief 카트 아이템을 정의합니다. 아이템 조각(바나나, 녹색 껍질, 빨간 껍질, 부스터, 방어막, 1등 공격, 공통 `ItemCatalog` 에 붙는다)과, 뒤처질수록 강한 아이템이 나오는 순위별 뽑기 테이블을 다룹니다.
  * @details 뽑기는 기반 `LootCatalog` 를 쓴다. 순위 구간마다 테이블 하나(`<RankTable from="1" to="2"><Entry item="banana" weight="30"/>`)를 등록하고,
- *          상자를 먹은 차의 순위로 테이블을 골라 한 번 굴린다. 난수는 호출하는 쪽의 `GameRandom` 이므로 시드가 같으면 같은 아이템이 나온다.
+ *          상자를 먹은 차의 순위로 테이블을 골라 한 번 굴린다. 난수는 호출하는 쪽의 `DeterministicRandom32` 이므로 시드가 같으면 같은 아이템이 나온다.
  */
 #pragma once
 #include "Core/Base/Duration.h"
@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    class GameRandom;
+    struct DeterministicRandom32;
     struct ItemDef;
     struct ProjectileDef;
     class ValidationContext;
@@ -142,7 +142,7 @@ namespace sw
         [[nodiscard]] expected<int32> addRankTable( int32 fromPlace, int32 toPlace, const vector<LootEntry>& listEntry );
 
         /** @brief @p racerCount 명 중 @p place 등이 상자에서 받을 아이템 id 를 반환합니다. 테이블이 없거나 비어 있으면 빈 id 입니다. */
-        hashed_string rollItem( int32 place, int32 racerCount, GameRandom& random ) const;
+        hashed_string rollItem( int32 place, int32 racerCount, DeterministicRandom32& random ) const;
         /** @brief @p place 등이 @p itemID 를 받을 확률을 계산합니다(도움말과 밸런스 테스트용). */
         float32 computeItemChance( int32 place, int32 racerCount, const hashed_string& itemID ) const;
         /** @brief 그 순위가 쓰는 테이블을 반환합니다. 없으면 nullptr 입니다. */

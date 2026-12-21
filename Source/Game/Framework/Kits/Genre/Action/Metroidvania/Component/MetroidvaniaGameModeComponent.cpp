@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
@@ -191,7 +192,7 @@ namespace sw
         _motor = PlatformerMotor2D{};
         _run->_abilities.applyToMotor( _motor );
         _motor.setPosition( _startPosition );
-        _random = GameRandom( _seed );
+        _random = DeterministicRandom32( _seed );
         _timer.reset();
         _attackCooldown.clear();
         _respawnDelay.clear();

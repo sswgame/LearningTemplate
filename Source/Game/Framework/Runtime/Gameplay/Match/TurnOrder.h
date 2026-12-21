@@ -12,10 +12,9 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
-
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -110,7 +109,7 @@ namespace sw
         PROPERTY( RuntimeState )
         vector<int32> _listRoundQueue{}; ///< 라운드제에서 이번 라운드에 남은 차례(앞부터)
         PROPERTY( RuntimeState )
-        GameRandom _random;
+        DeterministicRandom32 _random;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _round{ 0 };
         PROPERTY( RuntimeState )

@@ -11,13 +11,13 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/KlondikeGame.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -108,7 +108,7 @@ namespace sw
         PROPERTY( Category = "Klondike", DisplayName = "Rules", Tooltip = "Cards drawn at a time and how many times the waste turns over" )
         KlondikeRules _rules{};
         PROPERTY( Category = "Klondike", DisplayName = "Seed" )
-        uint32 _seed{ GameRandom::kDefaultSeed };
+        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
         Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Move Sound" )

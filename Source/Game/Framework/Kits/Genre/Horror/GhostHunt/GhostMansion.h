@@ -11,6 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
@@ -18,7 +19,6 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/GhostEncounter.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -208,7 +208,7 @@ namespace sw
         PROPERTY( RuntimeState )
         uint32 _seed{ 0 };
         PROPERTY( RuntimeState )
-        GameRandom _random;
+        DeterministicRandom32 _random;
         PROPERTY( RuntimeState )
         vector<HidingGhostInstance> _listBoo{}; ///< 카탈로그의 부 순서를 따른다
         PROPERTY( RuntimeState )

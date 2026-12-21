@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/DeterministicRandom32.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -11,7 +13,6 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/SheddingCardGame.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -106,7 +107,7 @@ namespace
             sw::StateBytesTestUtil::appendBody( written, _hand1 );
             sw::StateBytesTestUtil::appendBody( written, _drawPile );
             sw::StateBytesTestUtil::appendBody( written, _discardPile );
-            sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
+            sw::StateIO::writeRandom( written, sw::DeterministicRandom32( 9u ) );
             return sw::StateBytesTestUtil::readFrom( written, inoutGame );
         }
     };
@@ -133,7 +134,7 @@ namespace
             written << _currentPlayer;
             written << _winner;
             written << static_cast<int64>( _phase ); // 리플렉션 열거는 int64 로 놓인다
-            written << static_cast<uint32>( 2 ); // 사람마다 손패 · 먹은 패 · 고 · 고 때 점수
+            written << static_cast<uint32>( 2 );     // 사람마다 손패 · 먹은 패 · 고 · 고 때 점수
             sw::StateBytesTestUtil::appendBody( written, _hand0 );
             sw::StateBytesTestUtil::appendBody( written, _captured0 );
             written << _goCount0;
@@ -256,7 +257,7 @@ namespace
             sw::StateBytesTestUtil::appendBody( written, _hand );
             sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
             sw::StateBytesTestUtil::appendBody( written, sw::CardPile{} );
-            sw::StateIO::writeRandom( written, sw::GameRandom( 9u ) );
+            sw::StateIO::writeRandom( written, sw::DeterministicRandom32( 9u ) );
             written << static_cast<uint32>( 2 ); // 리플렉션 본문 뒤 손 본문: 카드마다 정의 id
             sw::StateIO::writeName( written, "strike" );
             sw::StateIO::writeName( written, "strike" );
@@ -529,7 +530,7 @@ SW_TEST_CASE( CardGameReadStateTest, PokerRefusesImpossibleTables )
 {
     sw::PokerTable table;
     SW_REQUIRE_TRUE( table.initialize( sw::PokerRules{}, { 100, 100 } ) );
-    sw::GameRandom random( 41u );
+    sw::DeterministicRandom32 random( 41u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
     sw::Archive written;
     table.writeState( written );

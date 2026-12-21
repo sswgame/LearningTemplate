@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -300,7 +301,7 @@ namespace
             written << toughness;
             written << static_cast<int32>( 0 );
             written << static_cast<int64>( state ); // 리플렉션 열거는 int64 로 놓인다
-            const GameRandom random;
+            const DeterministicRandom32 random;
             StateIO::writeRandom( written, random );
             sw::StateBytesTestUtil::appendBody( written, order ); // 차례는 리플렉션 칸의 끝이고, 안쪽 반사 구조체라 머리 없이 실린다
             StateIO::writeName( written, monsterID );
@@ -929,7 +930,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, KeyLocksOpenPaths )
  */
 SW_TEST_CASE_F( SurvivalHorrorRulesTest, MissingFlagKeepsConditionalPathsClosed )
 {
-    GameFlags             otherFlags;
+    GameFlags otherFlags;
     _flags.setFlag( sw::test::declareTestFlag( "redOpen" ), 1 );
     optional<SurvivalHorrorSession> session = SurvivalHorrorSession::make( *_pCatalog, _graph, "hall", otherFlags, _grid, _box );
     SW_REQUIRE_TRUE( session.has_value() );
@@ -1523,7 +1524,7 @@ SW_TEST_CASE( SurvivalHorrorTest, TurnOrderReadRefusesCraftedBytes )
         {
             written << combatantID;
         }
-        const GameRandom random; // 칸 차례: 목록 · 대기열 · 난수 · 라운드 · 방식
+        const DeterministicRandom32 random; // 칸 차례: 목록 · 대기열 · 난수 · 라운드 · 방식
         StateIO::writeRandom( written, random );
         written << round;
         written << static_cast<int64>( TurnOrderMode::Rounds ); // 리플렉션 열거는 int64 로 놓인다

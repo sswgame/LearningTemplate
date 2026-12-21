@@ -160,13 +160,6 @@ namespace sw
             _listEnterCall.clear();
     }
 
-    void TriggerComponent::setCooldown( Duration seconds )
-    {
-        _cooldown = seconds > Duration::zero() ? seconds : Duration::zero();
-        if ( hasBegunPlay() )
-            refreshSubTicks(); // 시작 전이면 `onBeginPlay` 가 둔다
-    }
-
     bool TriggerComponent::setEnterActions( string_view text )
     {
         _onEnter = string( text );
@@ -289,14 +282,6 @@ namespace sw
     {
         GameObjectManager* const pManager = findMutableManager();
         return pManager != nullptr ? pManager->resolveGameObject( activator.getHandle() ) : nullptr;
-    }
-
-    void TriggerComponent::setProximity( GameObjectHandle activator, float32 radius )
-    {
-        _activator = activator;
-        _radius    = radius;
-        if ( hasBegunPlay() )
-            refreshSubTicks(); // 시작 전이면 `onBeginPlay` 가 둔다
     }
 
     void TriggerComponent::resetActivation( TagID activatorTag )

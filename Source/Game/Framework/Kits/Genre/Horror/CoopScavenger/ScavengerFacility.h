@@ -23,7 +23,6 @@ namespace sw
     struct ScavengerMoonDef;
 
     class Archive;
-    class GameRandom;
     class ScavengerCatalog;
     class ValidationContext;
 

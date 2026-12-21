@@ -6,6 +6,7 @@
 #include "Core/Base/EnumUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
 #include "Core/Hash/Hash.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"

@@ -3,6 +3,7 @@
 #include "Game/Framework/Client/Flow/LoadingScreenSubsystem.h"
 
 #include "Core/Event/EventDispatcherSubsystem.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
@@ -121,7 +122,7 @@ namespace sw
         , _sceneLoadSubscription{}
         , _saveSavedSubscription{}
         , _saveLoadedSubscription{}
-        , _tipRandom{ GameRandom::kDefaultSeed }
+        , _tipRandom{ DeterministicRandom32::kDefaultSeed }
     {
     }
 

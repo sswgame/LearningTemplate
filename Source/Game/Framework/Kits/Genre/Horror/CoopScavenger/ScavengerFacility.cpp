@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -13,7 +14,6 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -56,7 +56,7 @@ namespace sw
                 return graph.addLink( from, to, hashed_string( pKind ), condition, false ).has_value();
             }
 
-            static const ScavengerScrapDef* pickScrap( const ScavengerCatalog& catalog, const ScavengerMoonDef& moon, GameRandom& random )
+            static const ScavengerScrapDef* pickScrap( const ScavengerCatalog& catalog, const ScavengerMoonDef& moon, DeterministicRandom32& random )
             {
                 // 위성이 목록을 주면 그 안에서, 아니면 카탈로그 전체에서 고른다. 가중치 뽑기 하나(`nextFloat` 한 번)를 같이 쓴다.
                 if ( moon._listScrap.empty() )
@@ -106,7 +106,7 @@ namespace sw
         const ScavengerCatalog& catalog = *_pCatalog;
         _layoutMoonID                   = moon._id;
         _layoutSeed                     = seed;
-        GameRandom random{ seed };
+        DeterministicRandom32 random{ seed };
         using Internal                       = ScavengerFacilityInternal;
         const ScavengerFacilityDef& settings = catalog.getFacilitySettings();
         const hashed_string&        outside  = getOutsideAreaID();

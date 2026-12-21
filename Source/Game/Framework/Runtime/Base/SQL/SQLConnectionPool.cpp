@@ -116,7 +116,6 @@ namespace sw
         }
         _listWorker.clear();
         // 워커가 없거나(초기화 전) 남긴 작업은 닫힌 연결로 실행해 완료 큐에 넣는다.
-        SQLConnectionPoolInternal::ClosedConnection closed;
         for ( ;; )
         {
             unique_ptr<ISQLJob> job;
@@ -127,9 +126,7 @@ namespace sw
                 job = std::move( _listQueuedJob.front() );
                 _listQueuedJob.pop_front();
             }
-            job->cancel(); // 종료 때문에 실행하지 못한 일이다 — 연결 고장과 다르다
-            job->run( closed );
-            finishJob( std::move( job ) );
+            finishOnClosedConnection( std::move( job ), true ); // 종료 때문에 실행하지 못한 일이다 — 연결 고장과 다르다
         }
         _settings.reset(); // 비밀값까지 비운다 — 다시 initialize 할 수 있다
         _pDriver.reset();
@@ -154,11 +151,16 @@ namespace sw
             _jobReady.notify_one();
             return;
         }
+        finishOnClosedConnection( std::move( rejected ), bCancelled );
+    }
+
+    void SQLConnectionPool::finishOnClosedConnection( unique_ptr<ISQLJob> job, bool bCancelled )
+    {
         SQLConnectionPoolInternal::ClosedConnection closed;
         if ( bCancelled )
-            rejected->cancel();
-        rejected->run( closed );
-        finishJob( std::move( rejected ) );
+            job->cancel();
+        job->run( closed );
+        finishJob( std::move( job ) );
     }
 
     void SQLConnectionPool::finishJob( unique_ptr<ISQLJob> job )
@@ -217,11 +219,10 @@ namespace sw
 
     void SQLConnectionPool::runWorker( int32 workerIndex )
     {
-        SQLConnectionPoolInternal::ClosedConnection closed;
-        unique_ptr<ISQLConnection>                  connection;
-        ExponentialBackoff                          backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelay );
-        Deadline                                    retryAt = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) );
-        expected<unique_ptr<ISQLConnection>>        opened  = openConnection();
+        unique_ptr<ISQLConnection>           connection;
+        ExponentialBackoff                   backoff = ExponentialBackoff::createWithRandomSeed( SQLConnectionPoolInternal::kFirstRetryDelay );
+        Deadline                             retryAt = Deadline::after( SystemMonotonicClock::get(), Duration::fromMilliseconds( 0 ) );
+        expected<unique_ptr<ISQLConnection>> opened  = openConnection();
         if ( opened.has_value() )
             connection = std::move( *opened );
         else
@@ -260,14 +261,12 @@ namespace sw
             if ( bUsable )
             {
                 job->run( *connection );
+                finishJob( std::move( job ) );
             }
             else
             {
-                if ( bStopping )
-                    job->cancel(); // 종료 중이라 닫힌 연결로 끝내는 일은 취소다(재연결 중인 일은 연결 고장으로 남는다)
-                job->run( closed );
+                finishOnClosedConnection( std::move( job ), bStopping ); // 종료 중이라 닫힌 연결로 끝내는 일은 취소다(재연결 중인 일은 연결 고장으로 남는다)
             }
-            finishJob( std::move( job ) );
         }
     }
 } // namespace sw

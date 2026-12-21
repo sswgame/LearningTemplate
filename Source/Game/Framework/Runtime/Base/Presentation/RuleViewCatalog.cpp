@@ -15,10 +15,12 @@ namespace sw
     vector<string> RuleViewCatalog::makeAllMeshPaths() const
     {
         vector<string> listPath;
+        listPath.reserve( getAll().size() );
         for ( const RuleViewDef& view : getAll() )
         {
-            VectorUtil::addUnique( listPath, view._mesh.path() );
+            listPath.push_back( view._mesh.path() );
         }
+        VectorUtil::sortUnique( listPath ); // 호출자는 미리 읽을 메시를 모을 뿐이라 순서가 필요 없다
         return listPath;
     }
 

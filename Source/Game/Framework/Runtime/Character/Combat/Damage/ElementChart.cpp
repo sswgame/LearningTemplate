@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -11,7 +12,6 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
 {
@@ -78,7 +78,7 @@ namespace sw
         return multiplier;
     }
 
-    hashed_string ElementChart::rollStatus( const hashed_string& element, GameRandom& random ) const
+    hashed_string ElementChart::rollStatus( const hashed_string& element, DeterministicRandom32& random ) const
     {
         for ( const ElementStatusChance& entry : _listStatusChance )
         {

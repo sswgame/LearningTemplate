@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -128,7 +129,7 @@ namespace
             settings._rubberBandLeadPenalty = 0.05f;
             settings._redShellLockDistance  = 120.0f;
             settings._redShellLockAngle     = sw::Radians::fromDegrees( 75.0f );
-            settings._seed                  = sw::GameRandom::kDefaultSeed;
+            settings._seed                  = sw::DeterministicRandom32::kDefaultSeed;
             settings._bRubberBand           = true;
             settings._bItems                = true;
             return settings;
@@ -650,7 +651,7 @@ SW_TEST_CASE( KartItemsTest, RankTableSelection )
 {
     sw::KartItemCatalog catalog;
     SW_EXPECT_TRUE( catalog.findRankTable( 1, 4 ) == nullptr );
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 3 );
     SW_EXPECT_TRUE( catalog.rollItem( 1, 4, random ).empty() );
 
@@ -687,7 +688,7 @@ SW_TEST_CASE( KartItemsTest, RollsByPlace )
 {
     sw::KartItemCatalog catalog;
     SW_REQUIRE_TRUE( catalog.loadFromDetachedText( kKartItemsXML, "KartTest" ) );
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 3 );
     for ( int32 roll = 0; roll < 8; ++roll )
     {
@@ -699,8 +700,8 @@ SW_TEST_CASE( KartItemsTest, RollsByPlace )
     SW_EXPECT_NEAR( 0.75f, catalog.computeItemChance( 3, 4, "red" ), kKartTolerance );
     SW_EXPECT_NEAR( 0.0f, catalog.computeItemChance( 3, 4, "banana" ), kKartTolerance );
 
-    sw::GameRandom left;
-    sw::GameRandom right;
+    sw::DeterministicRandom32 left;
+    sw::DeterministicRandom32 right;
     left.setSeed( 9 );
     right.setSeed( 9 );
     for ( int32 roll = 0; roll < 16; ++roll )

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -14,7 +15,6 @@
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -122,7 +122,7 @@ namespace sw
         return VectorUtil::contains( listNext, targetIndex );
     }
 
-    hashed_string RunMap::pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, GameRandom& random ) const
+    hashed_string RunMap::pickKind( const RunMapRules& settings, int32 floor, const hashed_string& previousKind, DeterministicRandom32& random ) const
     {
         const hashed_string forcedKind = settings.getForcedKind( floor );
         if ( forcedKind.empty() == false )
@@ -173,7 +173,7 @@ namespace sw
             SW_LOG_ERROR_ID( "RunMap.FloorWithoutKind", "RunMap: 층 %# 에 나올 수 있는 노드 종류가 없다 - 그 층을 minFloor · maxFloor 로 덮고 무게가 0 보다 큰 <Node> 를 두거나 <Floor> 로 고정한다", floor );
             return false;
         }
-        GameRandom random( seed );
+        DeterministicRandom32 random( seed );
         _floorCount  = settings._floorCount;
         _columnCount = settings._columnCount;
         _current     = kStart;

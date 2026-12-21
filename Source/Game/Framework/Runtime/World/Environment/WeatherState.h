@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -20,7 +21,6 @@
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -250,21 +250,21 @@ namespace sw
         float32 getRemaining() const { return _remaining; }
 
         /**
-         * @brief 남은 시간, 전환 경과(리플렉션 상태 칸)와 지금 · 이전 날씨 id, 난수(손 본문 — 정의 포인터 ↔ id, `GameRandom`)를 씁니다. 카탈로그는 `initialize` 의 것이라 싣지 않습니다.
+         * @brief 남은 시간, 전환 경과(리플렉션 상태 칸)와 지금 · 이전 날씨 id, 난수(손 본문 — 정의 포인터 ↔ id, `DeterministicRandom32`)를 씁니다. 카탈로그는 `initialize` 의 것이라 싣지 않습니다.
          *        `writeState` 의 바이트로 상태를 바꿉니다. 날씨 id 가 지금 카탈로그에 없거나 바이트가 깨졌으면 false 를 반환하고 상태는 그대로입니다.
          */
         SW_DECLARE_STATE_IO();
 
     private:
-        const WeatherDef* pickWeather( const hashed_string& season, GameRandom& random, const WeatherDef* pExclude ) const;
-        Duration          pickDuration( const WeatherDef& weather, GameRandom& random ) const;
+        const WeatherDef* pickWeather( const hashed_string& season, DeterministicRandom32& random, const WeatherDef* pExclude ) const;
+        Duration          pickDuration( const WeatherDef& weather, DeterministicRandom32& random ) const;
 
     private:
         const WeatherCatalog* _pCatalog;
         const WeatherDef*     _pCurrent;
         const WeatherDef*     _pPrevious;
         PROPERTY( RuntimeState )
-        GameRandom _random;
+        DeterministicRandom32 _random;
         PROPERTY( RuntimeState )
         float32 _remaining{ 0.0f };
         PROPERTY( RuntimeState )

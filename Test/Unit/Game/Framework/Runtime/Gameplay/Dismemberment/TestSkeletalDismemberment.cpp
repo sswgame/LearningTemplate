@@ -17,7 +17,6 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -30,6 +29,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Character/Control/ReplayBodyProbe.h"
 
 SW_TEST_FILE_BEGIN( TestSkeletalDismemberment )
@@ -145,7 +145,7 @@ namespace
     {
     public:
         explicit DismembermentKeyTestGame( MemoryLocalStoreBackend& database )
-            : GameInstance( make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &database, LocalSealContext{} ) ) )
+            : GameInstance( make_unique<LocalStoreSubsystem>( make_unique<test::ImmediateLocalStore>( &database, LocalSealContext{} ) ) )
         {
         }
     };

@@ -13,13 +13,13 @@
 
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Instance/GameInstance.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
@@ -47,7 +47,7 @@ namespace
     {
     public:
         LifecycleTestGame( sw::MemoryLocalStoreBackend& database, LifecycleTestStep step )
-            : GameInstance( sw::make_unique<sw::LocalStoreSubsystem>( sw::make_unique<sw::MemoryLocalStore>( &database, sw::LocalSealContext{} ) ) )
+            : GameInstance( sw::make_unique<sw::LocalStoreSubsystem>( sw::make_unique<sw::test::ImmediateLocalStore>( &database, sw::LocalSealContext{} ) ) )
             , _service{ 7 }
             , _otherService{ 8 }
             , _initializeCount{ 0 }

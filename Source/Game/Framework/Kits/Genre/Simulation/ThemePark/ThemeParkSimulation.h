@@ -15,6 +15,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -24,7 +25,6 @@
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -426,6 +426,6 @@ namespace sw
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{}; ///< 걸음 · 상한은 `initialize` 가 설정으로 정하고 쌓인 시간만 싣는다
         PROPERTY( RuntimeState )
-        GameRandom _random{ 12345u };
+        DeterministicRandom32 _random{ 12345u };
     };
 } // namespace sw

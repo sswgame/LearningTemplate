@@ -11,6 +11,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -19,7 +20,6 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardBattle.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -103,7 +103,7 @@ namespace sw
         PROPERTY( Required, Category = "Battle", DisplayName = "Rules", Tooltip = "Player HP, energy, draw and hand limit; every value is required" )
         CardBattleRules _battleSettings{};
         PROPERTY( Category = "Battle", DisplayName = "Seed" )
-        uint32 _seed{ GameRandom::kDefaultSeed };
+        uint32 _seed{ DeterministicRandom32::kDefaultSeed };
         PROPERTY( Category = "Match", DisplayName = "Auto Play Interval", Tooltip = "Time between two auto play moves", Min = 0.01, Units = s )
         Duration _autoPlayInterval{ Duration::fromMilliseconds( 500 ) };
         PROPERTY( Required, Category = "Sound", DisplayName = "Play Sound" )

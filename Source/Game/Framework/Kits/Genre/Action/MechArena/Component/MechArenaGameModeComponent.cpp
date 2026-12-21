@@ -5,6 +5,7 @@
 #include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -15,6 +16,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -109,7 +111,7 @@ namespace sw
         _world.emplace( std::move( *opened ) );
         requireWorld().start();
         _timer  = FixedStepTimer{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
-        _random = GameRandom( GameRandom::deriveSeed( _rules._seed, MechArenaGameModeComponentInternal::kBotSalt ) );
+        _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, MechArenaGameModeComponentInternal::kBotSalt ) );
         _listBotHand.assign( static_cast<size_t>( requireWorld().getPilotCount() ), MechArenaBotHand{} );
         _command = MechInput{};
         return true;

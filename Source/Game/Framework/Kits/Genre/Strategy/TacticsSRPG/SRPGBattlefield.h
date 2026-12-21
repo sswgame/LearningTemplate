@@ -10,6 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
@@ -17,7 +18,6 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
@@ -225,7 +225,7 @@ namespace sw
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
         const vector<SRPGUnit>& getUnits() const { return _listUnit; }
         const SRPGRules&        getSettings() const { return _settings; }
-        GameRandom&             getRandom() { return _random; }
+        DeterministicRandom32&  getRandom() { return _random; }
         int32                   getWidth() const { return _topology._width; }
         int32                   getHeight() const { return _topology._height; }
         /**
@@ -283,7 +283,7 @@ namespace sw
         PROPERTY( Transient )
         LandBinding _land; ///< 전투 동안 빌린 공유 땅(없으면 단독 동작)
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState, Min = 0 )
         int32 _turn{ 0 };
         PROPERTY( RuntimeState, Min = -1 )

@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -135,7 +136,7 @@ namespace sw
         _transitionElapsed = _pCatalog != nullptr ? _pCatalog->getTransitionSeconds().toSecondsFloat32() : 0.0f; // 누적기 _transitionElapsed 가 float 다
     }
 
-    const WeatherDef* WeatherState::pickWeather( const hashed_string& season, GameRandom& random, const WeatherDef* pExclude ) const
+    const WeatherDef* WeatherState::pickWeather( const hashed_string& season, DeterministicRandom32& random, const WeatherDef* pExclude ) const
     {
         if ( _pCatalog == nullptr )
             return nullptr;
@@ -157,7 +158,7 @@ namespace sw
         return pExclude;
     }
 
-    Duration WeatherState::pickDuration( const WeatherDef& weather, GameRandom& random ) const
+    Duration WeatherState::pickDuration( const WeatherDef& weather, DeterministicRandom32& random ) const
     {
         return Duration::fromSeconds( random.nextRange( weather._minDuration.toSecondsFloat32(), weather._maxDuration.toSecondsFloat32() + 1.0e-3f ) ); // 난수 흐름이 float 범위다
     }
@@ -208,8 +209,8 @@ namespace sw
     void WeatherState::forecast( const hashed_string& season, int32 count, vector<hashed_string>& outListWeather ) const
     {
         outListWeather.clear();
-        GameRandom        random   = _random; // 복사 — 진짜 흐름과 같은 수를 낸다
-        const WeatherDef* pCurrent = _pCurrent;
+        DeterministicRandom32 random   = _random; // 복사 — 진짜 흐름과 같은 수를 낸다
+        const WeatherDef*     pCurrent = _pCurrent;
         for ( int32 index = 0; index < count && pCurrent != nullptr; ++index )
         {
             pCurrent = pickWeather( season, random, pCurrent );

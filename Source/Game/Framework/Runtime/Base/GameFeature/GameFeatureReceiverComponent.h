@@ -36,8 +36,6 @@ namespace sw
 
         void onBeginPlay() override;
 
-        /** @brief 받는 이름을 정합니다(코드로 만든 오브젝트 · 테스트 — 시작하기 전에). 씬에 놓은 것은 PROPERTY 가 채웁니다. */
-        void                 setReceiver( const hashed_string& receiver ) { _receiver = receiver; }
         const hashed_string& getReceiver() const { return _receiver; }
 
         /** @brief 이 받는 쪽을 든 목록입니다(`GameFeatureComponentSubsystem` 만 부른다 — 사라지는 목록은 nullptr 로 푼다). */

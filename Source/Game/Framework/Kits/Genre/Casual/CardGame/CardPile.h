@@ -1,6 +1,6 @@
 /**
  * @file CardPile.h
- * @brief 카드 게임 공통 요소를 담습니다. 카드 한 장(`Card`), 카드 더미(`CardPile`, 덱, 버린 더미, 손패), 시드를 고정한 셔플(Fisher-Yates + `GameRandom`), 뽑기, 나누기,
+ * @brief 카드 게임 공통 요소를 담습니다. 카드 한 장(`Card`), 카드 더미(`CardPile`, 덱, 버린 더미, 손패), 시드를 고정한 셔플(Fisher-Yates + `DeterministicRandom32`), 뽑기, 나누기,
  *        턴 중계(`Game_NetTurnRelay`)에 실을 행동 바이트(`CardAction`, `CardAction`)를 제공합니다.
  * @details 카드는 게임마다 뜻이 다른 두 필드(`_suit`, `_rank`)와 덱 안의 고유 번호(`_id`)만 가진다. 트럼프는 무늬와 숫자(에이스 = 1),
  *          화투는 종류와 월, 셰딩 카드 게임은 색과 값이다. 띠 색이나 고도리 같은 속성은 게임이 `_id` 로 별도 테이블에서 찾는다.
@@ -11,6 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -19,7 +20,7 @@
 namespace sw
 {
     class Archive;
-    class GameRandom;
+    struct DeterministicRandom32;
     struct SipHashKey;
     class ValidationContext;
 
@@ -134,10 +135,10 @@ namespace sw
         [[nodiscard]] optional<int32> findIndexByID( uint16 cardID ) const;
 
         /** @brief Fisher-Yates 셔플을 합니다. 같은 시드의 @p random 이면 플랫폼과 무관하게 같은 순서가 나옵니다. */
-        void shuffle( GameRandom& random );
+        void shuffle( DeterministicRandom32& random );
         /**
          * @brief 키를 모르면 순서를 알 수 없는 Fisher-Yates 셔플입니다(키 있는 PRF — SipHash-2-4). 패를 숨기는 온라인 판의 서버가 씁니다.
-         * @details `GameRandom` 은 32 비트 시드라, 자기 패를 본 클라이언트가 시드를 모두 돌려 남의 패를 알아낼 수 있다. 같은 키 · 판 번호(@p dealID) · 섞은 차례(@p shuffleIndex)면 같은 순서다(다시 돌리기).
+         * @details `DeterministicRandom32` 은 32 비트 시드라, 자기 패를 본 클라이언트가 시드를 모두 돌려 남의 패를 알아낼 수 있다. 같은 키 · 판 번호(@p dealID) · 섞은 차례(@p shuffleIndex)면 같은 순서다(다시 돌리기).
          */
         void shuffleSecret( const SipHashKey& key, uint64 dealID, uint32 shuffleIndex );
         /**

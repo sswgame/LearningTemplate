@@ -2,7 +2,7 @@
  * @file JRPGBattle.h
  * @brief 클래식 JRPG 전투입니다. 라운드제 턴 순서(기반 TurnOrder), 명령 선택과 실행, 타이밍 공격과 타이밍 방어(기반 TimingJudge, 씨 오브 스타즈),
  *        적 시전과 잠금(lock) 깨기, 콤보 포인트 합동기, 방어, 도망 확률, 무협 옵션(내공과 초식 숙련), 승리 보상 분배를 다룹니다.
- * @details 모든 난수는 시드 하나로 만든 `GameRandom` 이 만든다. 시드, 명령, 타이밍 입력이 같으면 같은 전투가 된다.
+ * @details 모든 난수는 시드 하나로 만든 `DeterministicRandom32` 이 만든다. 시드, 명령, 타이밍 입력이 같으면 같은 전투가 된다.
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -11,13 +11,13 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/RPG/ClassicJRPG/JRPGCatalog.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 
@@ -53,8 +53,8 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
     private:
-        GameRandom         _random;
-        const JRPGCatalog* _pCatalog;
+        DeterministicRandom32 _random;
+        const JRPGCatalog*    _pCatalog;
         PROPERTY( Transient )
         StepEncounterCounter _counter; ///< 기반 걸음 조우 셈(확률 + 유예 판정은 `StepEncounterRule::Chance`). 테스트가 반사 칸으로 읽는다
     };
@@ -289,7 +289,7 @@ namespace sw
         void linkParty( JRPGParty& party ) { _pParty = &party; }
 
         /** @brief DQ 식 물리 피해를 계산합니다. */
-        static int32 computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, GameRandom& random );
+        static int32 computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, DeterministicRandom32& random );
         /** @brief 지금 도망칠 확률을 반환합니다(0.05..0.95이며, 보스가 있으면 0입니다). */
         float32 computeFleeChance() const;
 
@@ -357,7 +357,7 @@ namespace sw
         PROPERTY( RuntimeState )
         MatchResult _result{ MatchResult::Ongoing };
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         TurnOrder _turnOrder{};
     };

@@ -7,13 +7,13 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -101,7 +101,7 @@ namespace sw
         /** @brief 그 위치에서 지금 받는 초당 피해를 반환합니다(안이면 0). */
         float32 computeDamagePerSecond( const float2& position ) const;
         /** @brief 지금 원 안이고 맵 안이며 지형이 허락하는 무작위 위치를 고릅니다(보급 상자). 못 찾으면 원 중심을 주고 false 를 반환합니다. */
-        [[nodiscard]] bool pickPointInside( GameRandom& random, float2& outPosition ) const;
+        [[nodiscard]] bool pickPointInside( DeterministicRandom32& random, float2& outPosition ) const;
         void               pollEvents( vector<BattleRoyaleZoneEvent>& outListEvent );
 
         /** @brief 네트워크용으로 원 상태(`Replicated` 칸)를 씁니다(설정과 시드는 양쪽이 같다고 가정합니다). 선언 범위 밖 값이면 false 이고 @p writer 에 쓰다 만 비트가 남습니다. */
@@ -125,7 +125,7 @@ namespace sw
     private:
         bool isCenterAllowed( const float2& center, float32 radius ) const;
         /** @brief 지금 원 안(반지름 @p diskRadius)에서 반지름 @p zoneRadius 의 원 중심이 될 수 있는 점을 시도 횟수만큼 뽑습니다. 못 찾으면 지금 중심을 주고 false 입니다. */
-        bool                            pickAllowedCenter( GameRandom& random, float32 diskRadius, float32 zoneRadius, float2& outPosition ) const;
+        bool                            pickAllowedCenter( DeterministicRandom32& random, float32 diskRadius, float32 zoneRadius, float2& outPosition ) const;
         void                            beginPhase( int32 phaseIndex );
         const BattleRoyaleZonePhaseDef* findPhase() const;
         void                            pushEvent( BattleRoyaleZoneEvent::Kind kind );
@@ -141,7 +141,7 @@ namespace sw
         PROPERTY( Transient )
         float32 _mapSize;
         PROPERTY( RuntimeState )
-        GameRandom _random{}; ///< 세이브만 싣는다(`Replicated` 가 아니다)
+        DeterministicRandom32 _random{}; ///< 세이브만 싣는다(`Replicated` 가 아니다)
 
         // 실수의 범위는 NaN · 무한대를 거절하는 경계다(바이트는 실수 비트 그대로). 음수 남은 시간은 `update` 의 시간을 늘리고 음수 반지름은 모두를 원 밖으로 만든다.
         PROPERTY( RuntimeState, Replicated, Min = 0, Max = 1024 )

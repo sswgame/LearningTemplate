@@ -3,13 +3,13 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveEnvelope.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 
 SW_TEST_FILE_BEGIN( TestAutosave )
 
@@ -92,7 +92,7 @@ namespace
     /** @brief 메모리 데이터 위의 게임 로컬 저장소입니다. 같은 데이터에 새로 만들면 "다시 켠 게임" 이다. */
     sw::unique_ptr<sw::LocalStoreSubsystem> makeStore( sw::MemoryLocalStoreBackend& database )
     {
-        return sw::make_unique<sw::LocalStoreSubsystem>( sw::make_unique<sw::MemoryLocalStore>( &database, sw::LocalSealContext{} ) );
+        return sw::make_unique<sw::LocalStoreSubsystem>( sw::make_unique<sw::test::ImmediateLocalStore>( &database, sw::LocalSealContext{} ) );
     }
 
     sw::AutosaveRules makeSettings()

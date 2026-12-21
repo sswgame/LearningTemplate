@@ -11,6 +11,7 @@
 #include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/FixedStepTimer.h"
@@ -19,7 +20,6 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/RestaurantSim/IngredientStock.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -454,7 +454,7 @@ namespace sw
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{ kStepMinutes, static_cast<float32>( constant::time::kMinutesPerDay ) };
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         RateAccumulator _arrival{}; ///< 손님 도착(명)
     };

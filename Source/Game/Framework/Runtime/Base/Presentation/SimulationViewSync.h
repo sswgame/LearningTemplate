@@ -18,7 +18,7 @@ namespace sw
      *          하우징 배치 뷰, 복셀 청크 뷰)를 이것 하나로 모은다(감사 K-10). 언리얼 Mass Representation 이 엔티티 → 액터를, Godot `MultiplayerSpawner` 가 안정 id → 노드를
      *          맞추듯 안정 번호로 견준다. 틱(워커)에서는 `beginCollect` · `show` · `endCollect` 만, 틱 뒤에는 `respawnMissing` · `flush` 만 부른다
      *          (구조 쓰기는 틱 밖, `scheduleFlush` 계약). 단계 · 색 같은 같은 오브젝트 안의 변화는 뷰 컴포넌트가 맞추고, 여기는 오브젝트를 바꿀 때만 쌓는다.
-     *          shortcut: 슬롯은 가장 큰 번호까지 빽빽한 배열이고 `endCollect` 가 모두 훑는다. 번호가 수만을 넘는 쓰는 쪽(큰 복셀 월드, 세이브를 넘어 자라는 하우징 배치 id)이 생기면 정렬된 성긴 키로 바꾼다.
+     *          shortcut: 슬롯은 가장 큰 번호까지 빽빽한 배열이고 보이던 슬롯이 사라졌을 때만 `endCollect` 가 모두 훑는다. 번호가 수만을 넘는 쓰는 쪽(큰 복셀 월드, 세이브를 넘어 자라는 하우징 배치 id)이 생기면 정렬된 성긴 키로 바꾼다.
      */
     template <typename TID>
     class SimulationViewSync
@@ -33,15 +33,30 @@ namespace sw
         };
 
         /** @brief 틱: 이번 수집을 시작합니다. 이번에 `show` 하지 않은 슬롯은 `endCollect` 가 비운다. */
-        void beginCollect() { ++_generation; }
+        void beginCollect()
+        {
+            ++_generation;
+            _visitedLiveCount = 0;
+        }
 
         /** @brief 틱: 슬롯 @p index 가 이번에 @p id 로 보여야 합니다. 지금 모습과 다르면 맞출 목록에 쌓는다. */
         void show( size_t index, const TID& id )
         {
             if ( _listSlot.size() <= index )
                 _listSlot.resize( index + 1 );
-            Slot& slot       = _listSlot[index];
-            slot._generation = _generation;
+            Slot&      slot     = _listSlot[index];
+            const bool bWasLive = ( slot._shown == TID{} ) == false;
+            const bool bWasSeen = bWasLive && slot._generation == _generation;
+            const bool bIsLive  = ( id == TID{} ) == false;
+            slot._generation    = _generation;
+            if ( bWasSeen && bIsLive == false )
+                --_visitedLiveCount;
+            else if ( bWasSeen == false && bIsLive )
+                ++_visitedLiveCount;
+            if ( bWasLive && bIsLive == false )
+                --_liveCount;
+            else if ( bWasLive == false && bIsLive )
+                ++_liveCount;
             if ( slot._shown == id )
                 return;
             slot._shown = id;
@@ -51,6 +66,8 @@ namespace sw
         /** @brief 틱: 이번 수집에서 보이지 않은 슬롯(죽음 · 안개 · 허물림)을 비웁니다. 모든 슬롯을 매번 `show` 하는 쓰는 쪽은 부르지 않아도 된다. */
         void endCollect()
         {
+            if ( _liveCount == _visitedLiveCount )
+                return; // 보이던 슬롯이 모두 이번에 다시 보였다 — 비울 것이 없어 훑지 않는다
             for ( size_t index = 0; index < _listSlot.size(); ++index )
             {
                 Slot& slot = _listSlot[index];
@@ -59,6 +76,7 @@ namespace sw
                 slot._shown = TID{};
                 _listPending.push_back( index );
             }
+            _liveCount = _visitedLiveCount;
         }
 
         bool hasPending() const { return _listPending.empty() == false; }
@@ -111,6 +129,8 @@ namespace sw
         {
             _listSlot.clear();
             _listPending.clear();
+            _liveCount        = 0;
+            _visitedLiveCount = 0;
         }
 
         /**
@@ -133,5 +153,7 @@ namespace sw
         vector<Slot>   _listSlot;
         vector<size_t> _listPending; ///< 틱 뒤에 맞출 슬롯(틱이 쌓는다)
         uint32         _generation{ 0 };
+        uint32         _liveCount{ 0 };        ///< 보일 id 가 있는 슬롯 수(`_shown` 이 `TID{}` 가 아닌 것)
+        uint32         _visitedLiveCount{ 0 }; ///< 그 가운데 이번 수집에서 `show` 한 슬롯 수. 둘이 같으면 `endCollect` 가 비울 슬롯이 없다
     };
 } // namespace sw

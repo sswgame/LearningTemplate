@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/Fighting/Component/FightingGameModeComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
@@ -90,7 +91,7 @@ namespace sw
             return false;
         _match.emplace( std::move( opened ) );
         _timer.reset();
-        _random = GameRandom( _seed );
+        _random = DeterministicRandom32( _seed );
         for ( FightingCPUHand& hand : _arrCPUHand )
         {
             hand = FightingCPUHand{};

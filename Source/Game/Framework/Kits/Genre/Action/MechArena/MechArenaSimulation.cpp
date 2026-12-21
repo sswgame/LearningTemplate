@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/FatalFormat.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/Serialization/BitWriter.h"
@@ -16,7 +17,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TeamAttitude.h"
 
@@ -31,7 +32,7 @@ namespace sw
         /** @brief 무기 칸마다의 씨앗입니다 — 판은 결정적이라 판의 씨앗(`MechArenaRules::_seed`)에서 나온다. 판의 씨앗은 여는 쪽이 정한다(`WorldSeed::makeForWorld`). */
         uint32 mixMechArenaSeed( uint32 seed, int32 pilot, int32 slot )
         {
-            return GameRandom::deriveSeed( seed, RandomMix::mix32( static_cast<uint32>( pilot ) * RandomMix::kCoordMultiplierX + static_cast<uint32>( slot ) ) );
+            return DeterministicRandom32::deriveSeed( seed, RandomMix::mix32( static_cast<uint32>( pilot ) * RandomMix::kCoordMultiplierX + static_cast<uint32>( slot ) ) );
         }
 
         /** @brief 기체 정의에서 기반 `HealthStateMachine` 설정을 만듭니다(범위는 `HealthStateMachine::initialize` 가 본다). */

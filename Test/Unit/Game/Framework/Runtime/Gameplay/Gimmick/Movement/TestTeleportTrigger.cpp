@@ -13,6 +13,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TeleportTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestTeleportTrigger )
 
@@ -90,7 +91,8 @@ SW_TEST_CASE( TeleportTriggerTest, ArrivalOutsideThePairIsForgotten )
     pB->setDestination( pA->getOwner()->getHandle() );
     GameObject*     pRider = manager.createGameObject( hashed_string( "Rider" ) );
     SceneComponent* pRoot  = pRider->addComponent<SceneComponent>();
-    pB->setProximity( pRider->getHandle(), 1.0f );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *pB, "_activator", pRider->getHandle() ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *pB, "_radius", 1.0f ) );
     manager.beginPlay();
     SW_REQUIRE_TRUE( pA->activate( pRider ) );
     pRoot->setLocalPosition( float3{ 20.0f, 2.0f, 0.0f } ); // 잰 순간 볼륨 밖이다

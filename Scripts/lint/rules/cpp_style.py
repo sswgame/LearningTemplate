@@ -854,7 +854,7 @@ BANNED_FACILITY = {
     # 아래는 규칙 24(Never 목록)
     "printf": ("printf", "SW_LOG_*_ID · Process::writeStandardOutput"),
     "assert": ("assert", "SW_ASSERT"),
-    "rand": ("rand", "DeterministicRandom32 · GameRandom · SecureRandom"),
+    "rand": ("rand", "DeterministicRandom32 · SecureRandom"),
     "system": ("system · 프로세스 띄우기", "Process::execute · Process::launch"),
     "dlopen": ("dlopen 류", "DynamicLibrary::loadAt · DynamicLibraryView::findSymbol · DynamicLibrary::findLibraryBaseContaining"),
     "sscanf": ("sscanf", "StringUtil 의 수 읽기 · split"),

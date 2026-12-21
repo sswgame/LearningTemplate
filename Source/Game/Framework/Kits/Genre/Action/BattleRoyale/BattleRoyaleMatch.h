@@ -10,6 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/StepCount.h"
@@ -20,7 +21,6 @@
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLoadout.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleLootSpot.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionProgress.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
@@ -202,7 +202,7 @@ namespace sw
         PROPERTY( RuntimeState )
         BattleRoyaleZone _zone{}; ///< 단계 검사 · 알림 비우기는 자기장의 `ReadValidate` 와 읽은 뒤 처리기가 한다
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         FixedStepTimer _stepTimer{ kFixedStep, 1.0f };
         PROPERTY( RuntimeState )

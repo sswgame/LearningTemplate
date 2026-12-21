@@ -5,14 +5,13 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/SecureUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
-
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -68,7 +67,7 @@ namespace sw
         return VectorUtil::findIndexBy<&Card::_id, int32>( _listCard, cardID );
     }
 
-    void CardPile::shuffle( GameRandom& random )
+    void CardPile::shuffle( DeterministicRandom32& random )
     {
         random.shuffle( _listCard );
     }

@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/Countdown.h"
@@ -24,7 +25,7 @@ namespace sw
             static constexpr float32 kMaxStageRemainingSeconds = 1000000000.0f; ///< 받은 남은 시간의 위 경계(다른 원 상태 칸의 `Max` 와 같다)
 
             /** @brief @p center 둘레의 반지름 @p radius 원판에서 고르게 뽑은 점을 반환합니다. */
-            static float2 pickInDisk( GameRandom& random, const float2& center, float32 radius )
+            static float2 pickInDisk( DeterministicRandom32& random, const float2& center, float32 radius )
             {
                 const float32 distance = radius * MathUtil::sqrt( random.nextFloat() );
                 const float32 angle    = random.nextFloat() * MathUtil::kPi * 2.0f;
@@ -136,12 +137,12 @@ namespace sw
         return _settings._listPhase.empty() ? 0.0f : _settings._listPhase.back()._damagePerSecond;
     }
 
-    bool BattleRoyaleZone::pickPointInside( GameRandom& random, float2& outPosition ) const
+    bool BattleRoyaleZone::pickPointInside( DeterministicRandom32& random, float2& outPosition ) const
     {
         return pickAllowedCenter( random, _radius, 0.0f, outPosition );
     }
 
-    bool BattleRoyaleZone::pickAllowedCenter( GameRandom& random, float32 diskRadius, float32 zoneRadius, float2& outPosition ) const
+    bool BattleRoyaleZone::pickAllowedCenter( DeterministicRandom32& random, float32 diskRadius, float32 zoneRadius, float2& outPosition ) const
     {
         for ( int32 attempt = 0; attempt < _settings._centerAttempts; ++attempt )
         {

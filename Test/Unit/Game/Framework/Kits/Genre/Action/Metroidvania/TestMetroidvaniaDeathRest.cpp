@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/DeterministicRandom32.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -7,7 +9,6 @@
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDeathRestState.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDuelist.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
@@ -76,13 +77,13 @@ namespace
     /** @brief 카탈로그, 지갑, 체력, 상태를 묶은 한 판입니다. */
     struct DeathRestBench
     {
-        sw::MetroidvaniaCatalog        _catalog;
-        sw::Wallet                     _wallet;
-        sw::HealthStateMachine         _healthMachine;
+        sw::MetroidvaniaCatalog                      _catalog;
+        sw::Wallet                                   _wallet;
+        sw::HealthStateMachine                       _healthMachine;
         sw::optional<sw::MetroidvaniaDeathRestState> _state; ///< `setUp` 가 카탈로그 · 지갑 · 전리품으로 만든다(기본 생성이 없다)
         sw::GameFlags                                _flags;
         sw::LootCatalog                              _loot;
-        sw::GameRandom                               _random{ 7u };
+        sw::DeterministicRandom32                    _random{ 7u };
         sw::ItemStackList                            _drops;
 
         [[nodiscard]] bool setUp()
@@ -633,14 +634,14 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, StateRoundTripAndRejection )
     // 리플렉션 머리 뒤 체력 · 지구력(안쪽 구조체라 머리 없이), 배율(4) 막기(1) 반격 창(4), 패리를 누른 뒤 시간(원소 수 4 + 값 4)이 끝이다.
     const size_t nestedBytes = sw::StateIOTestUtil::computeReflectedBytes( original.getHealthMachine() ) + sw::StateIOTestUtil::computeReflectedBytes( original.getStamina() ) -
                                2 * sw::StateIO::kReflectedHeaderBytes;
-    const size_t            size      = static_cast<size_t>( written.getSize() );
-    const size_t            scaleAt   = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
-    const size_t            riposteAt = scaleAt + 4 + 1;
-    const size_t            sinceAt   = sw::StateIOTestUtil::computeReflectedBytes( original ) - 4;
+    const size_t             size      = static_cast<size_t>( written.getSize() );
+    const size_t             scaleAt   = sw::StateIO::kReflectedHeaderBytes + nestedBytes;
+    const size_t             riposteAt = scaleAt + 4 + 1;
+    const size_t             sinceAt   = sw::StateIOTestUtil::computeReflectedBytes( original ) - 4;
     MetroidvaniaDuelistBench targetBench{ catalog };
     SW_REQUIRE_TRUE( targetBench.isReady() );
-    sw::MetroidvaniaDuelist& target = targetBench.get();
-    const auto expectRejected = [&]( size_t offset, auto value )
+    sw::MetroidvaniaDuelist& target         = targetBench.get();
+    const auto               expectRejected = [&]( size_t offset, auto value )
     {
         sw::vector<uint8> listByte( written.getData(), written.getData() + size );
         std::memcpy( listByte.data() + offset, &value, sizeof( value ) );

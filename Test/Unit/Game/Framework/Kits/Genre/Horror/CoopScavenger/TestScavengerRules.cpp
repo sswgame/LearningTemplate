@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -129,13 +130,13 @@ namespace
     /** @brief 두 사람의 한 판입니다. 지갑 · 플래그 · 시계 · 날씨는 빌려 줍니다. */
     struct ScavengerExpeditionTest
     {
-        ScavengerBareData              _bare{};
-        sw::ScavengerCatalog           _catalog{};
-        sw::Wallet                     _wallet{};
-        sw::WorldClock                 _clock{};
-        sw::WeatherState               _weather{};
-        sw::GameFlags                  _flags{};
-        sw::Inventory                  _storage{ _bare._items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
+        ScavengerBareData                     _bare{};
+        sw::ScavengerCatalog                  _catalog{};
+        sw::Wallet                            _wallet{};
+        sw::WorldClock                        _clock{};
+        sw::WeatherState                      _weather{};
+        sw::GameFlags                         _flags{};
+        sw::Inventory                         _storage{ _bare._items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
         sw::optional<sw::ScavengerExpedition> _expedition{};
         sw::vector<sw::ScavengerEvent>        _listEvent{};
 
@@ -225,7 +226,7 @@ namespace
             sw::ScavengerCarry carry;
             carry.initialize( _catalog.getCarrySettings() );
             (void)carry.add( carried );
-            sw::GameRandom random;
+            sw::DeterministicRandom32 random;
             random.setSeed( 3 );
             sw::SpawnDirector director;
             director.initialize( nullptr, 1u );
@@ -238,9 +239,9 @@ namespace
             ScavengerStateBytes::writeScraps( written, {} ); // 우주선 고철
             written << static_cast<uint32>( 11 );            // 시드
             written << hoursOnMoon;
-            written << static_cast<int64>( sw::ScavengerPhase::InOrbit ); // 리플렉션 열거는 int64 로 놓인다
-            written << static_cast<uint8>( SW_FALSE );                    // 해 질 녘 알림
-            sw::StateBytesTestUtil::appendBody( written, _expedition->getQuota() );    // 할당량 · 시설은 반사 구조체 칸이라 머리 없이 안쪽 칸만 놓인다
+            written << static_cast<int64>( sw::ScavengerPhase::InOrbit );           // 리플렉션 열거는 int64 로 놓인다
+            written << static_cast<uint8>( SW_FALSE );                              // 해 질 녘 알림
+            sw::StateBytesTestUtil::appendBody( written, _expedition->getQuota() ); // 할당량 · 시설은 반사 구조체 칸이라 머리 없이 안쪽 칸만 놓인다
             sw::StateBytesTestUtil::appendBody( written, _expedition->getFacility() );
             sw::StateIO::writeRandom( written, random );
             shop.writeState( written ); // 가게는 반사 칸의 끝이고 값 코덱이라 제 바이트 그대로 놓인다
@@ -310,7 +311,7 @@ SW_TEST_CASE( ScavengerQuotaTest, IncreaseFollowsCycleAndNoise )
  */
 SW_TEST_CASE( ScavengerQuotaTest, DeadlineCycle )
 {
-    sw::GameRandom random;
+    sw::DeterministicRandom32 random;
     random.setSeed( 5 );
     sw::ScavengerQuota quota;
     quota.initialize( ScavengerTestUtil::makeQuota( 100, 1, 5.0f ) );
@@ -564,7 +565,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     SW_EXPECT_FALSE( facility.unlockDoor( "nowhere" ) );
     SW_EXPECT_TRUE( facility.unlockDoor( "room1" ) );
     SW_EXPECT_TRUE( facility.canTraverse( "entrance", "room1" ) );
-    SW_EXPECT_FALSE( facility.unlockDoor( "room1" ) );                                           // 이미 열었다
+    SW_EXPECT_FALSE( facility.unlockDoor( "room1" ) );                                              // 이미 열었다
     SW_EXPECT_TRUE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room1" ) ) ); // 방 1 의 플래그는 카탈로그가 적은 첫 이름이다
     SW_EXPECT_FALSE( flags.hasFlag( sw::test::declareTestFlag( "scavengerTest.unlocked.room2" ) ) );
 
@@ -640,8 +641,8 @@ SW_TEST_CASE_F( ScavengerFacilityTest, StateRoundTripRebuildsGraph )
  */
 SW_TEST_CASE_F( ScavengerFacilityTest, ReadStateRefusesBrokenScrap )
 {
-    sw::GameFlags         flags;
-    sw::ScavengerFacility restored{ _catalog, flags };
+    sw::GameFlags            flags;
+    sw::ScavengerFacility    restored{ _catalog, flags };
     const sw::ScavengerScrap good = ScavengerTestUtil::makeScrap( 4, 10, 5.0f, false );
     SW_REQUIRE_TRUE( readFixture( restored, 7u, good, 5 ) ); // 형식은 맞다
     SW_EXPECT_EQUAL( 10, restored.computeGroundValue() );
@@ -744,10 +745,10 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, DayRunsToAutomaticDeparture )
 {
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
     const sw::ScavengerScrap scrap = _expedition->getFacility().getGroundScrap().front();
-    SW_REQUIRE_TRUE( walk( *_expedition,0, scrap._areaID ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, scrap._areaID ) );
     SW_REQUIRE_EQUAL( sw::ScavengerPickupResult::Ok, _expedition->pickUp( 0, scrap._uid ) );
-    SW_REQUIRE_TRUE( walk( *_expedition,0, "ship" ) );
-    SW_REQUIRE_TRUE( walk( *_expedition,1, "outside" ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, "ship" ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 1, "outside" ) );
 
     _expedition->update( sw::GameSeconds{ 0.0f } );
     _expedition->update( sw::GameSeconds{ -10.0f } );
@@ -783,7 +784,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, BodyRecoveryLowersFine )
 {
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
     const sw::ScavengerScrap scrap = _expedition->getFacility().getGroundScrap().front();
-    SW_REQUIRE_TRUE( walk( *_expedition,0, scrap._areaID ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, scrap._areaID ) );
     SW_REQUIRE_EQUAL( sw::ScavengerPickupResult::Ok, _expedition->pickUp( 0, scrap._uid ) );
 
     SW_EXPECT_NEAR( 40.0f, _expedition->applyDamage( 0, 40.0f ), kScavengerTolerance );
@@ -807,11 +808,11 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, BodyRecoveryLowersFine )
     SW_EXPECT_EQUAL( 30, _expedition->getFacility().computeGroundValue() ); // 시신은 값이 없다
     const uint32 bodyUid = pBody->_uid;
 
-    SW_REQUIRE_TRUE( walk( *_expedition,1, scrap._areaID ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 1, scrap._areaID ) );
     SW_REQUIRE_EQUAL( sw::ScavengerPickupResult::Ok, _expedition->pickUp( 1, bodyUid ) );
     SW_EXPECT_TRUE( _expedition->findCrewMember( 1 )->_carry.isHoldingTwoHanded() );
     SW_EXPECT_EQUAL( sw::ScavengerPickupResult::HandsFull, _expedition->pickUp( 1, scrap._uid ) );
-    SW_REQUIRE_TRUE( walk( *_expedition,1, "ship" ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 1, "ship" ) );
     SW_EXPECT_EQUAL( 1, _expedition->depositToShip( 1 ) );
     SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::BodyRecovered ) );
     SW_EXPECT_TRUE( _expedition->getShipScrap().empty() ); // 시신은 고철이 아니다
@@ -827,7 +828,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, BodyRecoveryLowersFine )
 SW_TEST_CASE_F( ScavengerExpeditionTest, DyingOnShipWithBodyRecoversIt )
 {
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
-    SW_REQUIRE_TRUE( walk( *_expedition,0, "outside" ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, "outside" ) );
     _expedition->killPlayer( 0 );
     const sw::ScavengerScrap* pBody = nullptr;
     for ( const sw::ScavengerScrap& ground : _expedition->getFacility().getGroundScrap() )
@@ -837,9 +838,9 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, DyingOnShipWithBodyRecoversIt )
     SW_REQUIRE_TRUE( pBody != nullptr );
     const uint32 bodyUid = pBody->_uid;
 
-    SW_REQUIRE_TRUE( walk( *_expedition,1, "outside" ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 1, "outside" ) );
     SW_REQUIRE_EQUAL( sw::ScavengerPickupResult::Ok, _expedition->pickUp( 1, bodyUid ) );
-    SW_REQUIRE_TRUE( walk( *_expedition,1, "ship" ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 1, "ship" ) );
     _expedition->killPlayer( 1 );
 
     SW_EXPECT_EQUAL( 1, countEvents( sw::ScavengerEvent::Kind::BodyRecovered ) );
@@ -956,7 +957,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, StateRoundTripsWhileLanded )
 {
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
     const sw::ScavengerScrap scrap = _expedition->getFacility().getGroundScrap().front();
-    SW_REQUIRE_TRUE( walk( *_expedition,0, scrap._areaID ) );
+    SW_REQUIRE_TRUE( walk( *_expedition, 0, scrap._areaID ) );
     SW_REQUIRE_EQUAL( sw::ScavengerPickupResult::Ok, _expedition->pickUp( 0, scrap._uid ) );
     _expedition->update( sw::GameSeconds{ 100.0f } );
 
@@ -1070,12 +1071,12 @@ namespace
     /** @brief 원정과 빌려 준 지갑 · 시계 · 날씨 · 플래그 · 창고를 한 판으로 묶습니다. 지갑 · 시계는 원정 밖(주인이 저장한다)이라 결정성 테스트가 함께 싣습니다. */
     struct ScavengerDeterminismRun
     {
-        sw::Wallet              _wallet{};
-        sw::WorldClock          _clock{};
-        sw::WeatherState        _weather{};
-        sw::GameFlags           _flags{};
-        sw::ItemCatalog         _items{};
-        sw::Inventory           _storage{ _items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
+        sw::Wallet                            _wallet{};
+        sw::WorldClock                        _clock{};
+        sw::WeatherState                      _weather{};
+        sw::GameFlags                         _flags{};
+        sw::ItemCatalog                       _items{};
+        sw::Inventory                         _storage{ _items, 0 }; ///< 슬롯이 없는 창고(아이템 정의는 빈 카탈로그)
         sw::optional<sw::ScavengerExpedition> _expedition{};
 
         /** @brief 원정과 지갑을 함께 싣습니다 — 벌금 · 매입이 지갑을 바꾸고, 벌금은 지갑 잔액에서 계산한다. 원정은 setup 이 연 뒤에만 싣는다. */

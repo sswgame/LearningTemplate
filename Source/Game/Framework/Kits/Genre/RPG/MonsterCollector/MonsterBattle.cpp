@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -51,7 +52,7 @@ namespace sw
         , _bWild{ SW_FALSE }
     {
         _random.setSeed( seed );
-        _turnOrder.initialize( TurnOrderMode::Rounds, GameRandom::deriveSeed( seed, MonsterBattleInternal::kTurnOrderStream ) );
+        _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, MonsterBattleInternal::kTurnOrderStream ) );
     }
 
     void MonsterBattle::start( const vector<MonsterInstance>& listPlayer, const vector<MonsterInstance>& listFoe, bool bWild )
@@ -588,7 +589,7 @@ namespace sw
         return static_cast<int32>( MathUtil::clamp<int64>( damage, 1, MathUtil::kMaxInt32 ) );
     }
 
-    MonsterCaptureResult MonsterBattle::computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, GameRandom& random )
+    MonsterCaptureResult MonsterBattle::computeCapture( const MonsterBattleRules& rules, int32 maxHP, int32 hp, int32 catchRate, float32 ballMultiplier, MonsterStatus status, DeterministicRandom32& random )
     {
         MonsterCaptureResult result;
         const int64          safeMaxHP   = MathUtil::max( 1, maxHP );

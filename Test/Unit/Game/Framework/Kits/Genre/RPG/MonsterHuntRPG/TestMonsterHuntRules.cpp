@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -173,9 +174,9 @@ namespace
     /** @brief 전투 하나와 표식에 쓰는 상성 테이블 · 능력치입니다. */
     struct MonsterHuntCombatTest
     {
-        sw::MonsterHuntCatalog _catalog{};
-        sw::ElementChart       _chart{};
-        sw::StatBlock          _stats{};
+        sw::MonsterHuntCatalog              _catalog{};
+        sw::ElementChart                    _chart{};
+        sw::StatBlock                       _stats{};
         sw::optional<sw::MonsterHuntCombat> _combat{}; ///< 카탈로그를 읽은 뒤 만든다(기본 생성자가 없다)
 
         MonsterHuntCombatTest()
@@ -196,10 +197,10 @@ namespace
             sw::optional<sw::MonsterHuntCombat> made = sw::MonsterHuntCombat::make( _catalog, 7 );
             if ( made.has_value() == false )
                 return false;
-            sw::MonsterHuntCombat&    reflected = *made;
-            const sw::TypeInfo* const pType                                              = sw::MonsterHuntCombat::StaticType();
+            sw::MonsterHuntCombat&    reflected                                           = *made;
+            const sw::TypeInfo* const pType                                               = sw::MonsterHuntCombat::StaticType();
             *pType->findProperty( "_adrenaline" )->getValuePointer<float32>( &reflected ) = adrenaline;
-            pType->findProperty( "_random" )->getValuePointer<sw::GameRandom>( &reflected )->setSeed( 7 );
+            pType->findProperty( "_random" )->getValuePointer<sw::DeterministicRandom32>( &reflected )->setSeed( 7 );
             *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _combat->getStamina();
             sw::Archive written;
             sw::StateIO io( written );
@@ -228,7 +229,7 @@ namespace
             sw::optional<sw::MonsterHuntInvestigation> made = sw::MonsterHuntInvestigation::make( _catalog, "griffin", _questLog ); // 칸은 아래에서 덮는다
             if ( made.has_value() == false )
                 return false;
-            sw::MonsterHuntInvestigation& reflected = *made;
+            sw::MonsterHuntInvestigation& reflected                                                            = *made;
             const sw::TypeInfo* const     pType                                                                = sw::MonsterHuntInvestigation::StaticType();
             *pType->findProperty( "_listFound" )->getValuePointer<sw::vector<sw::hashed_string>>( &reflected ) = listFound;
             *pType->findProperty( "_stepIndex" )->getValuePointer<int32>( &reflected )                         = stepIndex;
@@ -244,8 +245,8 @@ namespace
             sw::optional<sw::MonsterHuntHaggle> made = sw::MonsterHuntHaggle::make( _catalog, "griffin" ); // 칸은 아래에서 덮는다
             if ( made.has_value() == false )
                 return false;
-            sw::MonsterHuntHaggle&    reflected = *made;
-            const sw::TypeInfo* const pType                                             = sw::MonsterHuntHaggle::StaticType();
+            sw::MonsterHuntHaggle&    reflected                                          = *made;
+            const sw::TypeInfo* const pType                                              = sw::MonsterHuntHaggle::StaticType();
             *pType->findProperty( "_anger" )->getValuePointer<float32>( &reflected )     = anger;
             *pType->findProperty( "_offer" )->getValuePointer<int32>( &reflected )       = offer;
             *pType->findProperty( "_finalReward" )->getValuePointer<int32>( &reflected ) = finalReward;
@@ -261,7 +262,7 @@ namespace
     /** @brief 변이 슬롯의 판입니다(1 그룹은 레벨 1 · 슬롯 둘, 2 그룹은 레벨 5 · 슬롯 하나). */
     struct MonsterHuntMutagensTest
     {
-        sw::MonsterHuntCatalog  _catalog{};
+        sw::MonsterHuntCatalog                _catalog{};
         sw::optional<sw::MonsterHuntMutagens> _mutagens{}; ///< 카탈로그를 읽은 뒤 만든다(슬롯 그룹이 카탈로그에서 나온다)
 
         MonsterHuntMutagensTest()
@@ -1417,7 +1418,7 @@ SW_TEST_CASE_F( MonsterHuntCombatTest, CombatDeterminism )
     };
     const auto step = [this]( MonsterHuntCombatRun& run, int32 stepIndex )
     {
-        sw::MonsterHuntCombat& combat = *run._combat;
+        sw::MonsterHuntCombat&      combat      = *run._combat;
         const sw::MonsterHuntAction arrAction[] = { sw::MonsterHuntAction::FastAttack, sw::MonsterHuntAction::StrongAttack, sw::MonsterHuntAction::Dodge, sw::MonsterHuntAction::Roll };
         if ( stepIndex % 6 == 0 )
             (void)combat.spendActionCost( arrAction[( stepIndex / 6 ) % 4] );

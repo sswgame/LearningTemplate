@@ -22,7 +22,7 @@
 
 namespace sw
 {
-    class GameRandom;
+    struct DeterministicRandom32;
     class XMLNode;
 
     /** @brief 속성 하나가 거는 상태이상 하나의 확률입니다. */
@@ -102,7 +102,7 @@ namespace sw
          * @brief @p element 의 상태이상을 굴립니다. 적은 순서대로 하나씩 굴려 처음 걸린 것을 돌려주고, 없으면 빈 이름입니다.
          * @details 항목마다 난수를 하나씩 쓰고, 걸리면 거기서 멈춥니다. 시드가 같으면 같은 결과입니다.
          */
-        hashed_string rollStatus( const hashed_string& element, GameRandom& random ) const;
+        hashed_string rollStatus( const hashed_string& element, DeterministicRandom32& random ) const;
 
         const vector<hashed_string>&       getElements() const { return _listElement; }
         const vector<ElementStatusChance>& getStatusChances() const { return _listStatusChance; }

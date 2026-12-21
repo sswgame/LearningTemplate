@@ -5,6 +5,7 @@
 #include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -16,6 +17,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {
@@ -92,7 +94,7 @@ namespace sw
 
     bool BattleRoyaleGameModeComponent::makeFlightPath()
     {
-        return BattleRoyaleFlightPath::makeRandom( _pCatalog->getFlightSettings(), _pCatalog->getMapSize(), GameRandom::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFlightSalt ), _flightPath );
+        return BattleRoyaleFlightPath::makeRandom( _pCatalog->getFlightSettings(), _pCatalog->getMapSize(), DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kFlightSalt ), _flightPath );
     }
 
     bool BattleRoyaleGameModeComponent::prepareDrop()
@@ -118,7 +120,7 @@ namespace sw
             {
                 listSpot.push_back( BattleRoyaleLootSpot{ position, _lootSpotKind } );
             }
-            (void)BattleRoyaleGroundItem::placeMapLoot( *_pCatalog, *_pLootCatalog, listSpot, GameRandom::deriveSeed( _matchSeed, Internal::kLootSalt ), _listGroundItem );
+            (void)BattleRoyaleGroundItem::placeMapLoot( *_pCatalog, *_pLootCatalog, listSpot, DeterministicRandom32::deriveSeed( _matchSeed, Internal::kLootSalt ), _listGroundItem );
         }
         ++_groundItemRevision;
         return true;
@@ -139,7 +141,7 @@ namespace sw
             return false;
         }
         _matchSeed                              = WorldSeed::makeForWorld( *this, _seed ).getValue(); // 다음 구역 · 비행 경로 · 전리품은 서버만 안다
-        _random                                 = GameRandom( GameRandom::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kPersonSalt ) );
+        _random                                 = DeterministicRandom32( DeterministicRandom32::deriveSeed( _matchSeed, BattleRoyaleGameModeComponentInternal::kPersonSalt ) );
         const GameObjectManager* const pManager = findManager();
         SW_ASSERT( pManager != nullptr && "a game mode starts inside a scene" );
         _terrain.initialize( *pManager, BattleRoyaleBodyDesc{ _groundHeight, _bodyRadius, _eyeHeight } );

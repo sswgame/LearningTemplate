@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/World/Encounter/StepEncounterCounter.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -77,8 +77,8 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
 
     const auto runSteps = []( const StepEncounterRule& stepRule, uint32 seed, vector<int32>& outEncounterSteps )
     {
-        GameRandom           random( seed );
-        StepEncounterCounter counter;
+        DeterministicRandom32 random( seed );
+        StepEncounterCounter  counter;
         for ( int32 step = 1; step <= 200; ++step )
         {
             counter.advance();
@@ -101,9 +101,9 @@ SW_TEST_CASE( StepEncounterTest, ChanceIsDeterministicAndGraceSpendsNoRandom )
     }
 
     // 유예 중에는 난수를 쓰지 않는다: 유예 걸음만 굴린 뒤 다음 난수가 손대지 않은 수열의 첫 값과 같다.
-    GameRandom           random( 11u );
-    GameRandom           untouched( 11u );
-    StepEncounterCounter counter;
+    DeterministicRandom32 random( 11u );
+    DeterministicRandom32 untouched( 11u );
+    StepEncounterCounter  counter;
     counter.markEncounter();
     for ( int32 step = 0; step < rule._graceSteps; ++step )
     {

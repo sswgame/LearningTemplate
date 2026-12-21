@@ -13,6 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
@@ -26,7 +27,6 @@
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 
@@ -210,7 +210,7 @@ namespace sw
         ConsumerLease              _lobbyLease;
         ConsumerLease              _matchLease;
         ConsumerLease              _mailboxLease;
-        GameRandom                 _random;
+        DeterministicRandom32      _random;
         LoadBotSchedule            _schedule; ///< 기다림이 끝나는 시각과 지연을 잴 기준 시각이다(시나리오 `_pacing`)
         vector<Frame>              _listFrame;
         vector<AccountClientReply> _listAccountReply;

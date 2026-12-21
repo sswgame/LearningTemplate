@@ -17,7 +17,7 @@
 namespace sw
 {
     class Archive;
-    class GameRandom;
+    struct DeterministicRandom32;
 
     /** @brief 마감 판정의 결과입니다. 판 결과는 `ScavengerQuota::getResult` 가 따로 든다. */
     enum class ScavengerDeadlineResult : uint8
@@ -44,7 +44,7 @@ namespace sw
         /** @brief 회사에 판 값을 더합니다. */
         void addFulfilled( int32 value );
         /** @brief 하루를 끝냅니다. 마감 날이면 판정하고, 아니면 남은 날을 하나 줄입니다. @p outOvertimeBonus 는 넘긴 만큼의 보너스입니다. */
-        ScavengerDeadlineResult finishDay( GameRandom& random, int32& outOvertimeBonus );
+        ScavengerDeadlineResult finishDay( DeterministicRandom32& random, int32& outOvertimeBonus );
         /** @brief 주기 @p cycleIndex(0부터)를 채운 뒤의 늘어나는 양을 계산합니다. 무작위 값 r 은 호출하는 쪽이 넘깁니다(테스트와 화면 예고용). */
         int32 computeIncrease( int32 cycleIndex, float32 randomValue ) const;
 

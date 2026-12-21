@@ -57,11 +57,11 @@ namespace sw
         float32 _sampleSpacing{ 2.0f };
 
         PROPERTY( Transient )
-        uint32 _lastRevision; ///< 마지막으로 넘긴 스플라인 곡선 번호
+        uint32 _lastRevision; ///< 마지막으로 샘플한 스플라인 곡선 번호(실패한 시도 포함)
         PROPERTY( Transient )
-        float3 _lastWaterPosition; ///< 마지막으로 넘길 때의 물 월드 위치
+        float3 _lastWaterPosition; ///< 마지막으로 샘플할 때의 물 월드 위치
         PROPERTY( Transient )
-        uint8 _bHasPushed : 1; ///< 한 번이라도 넘겼다
+        uint8 _bHasPushed : 1; ///< 한 번이라도 샘플했다
         PROPERTY( Transient )
         uint8 _bReportedSourceMissing : 1; ///< 물 · 스플라인이 없다는 오류를 남겼다
         PROPERTY( Transient )
@@ -128,6 +128,11 @@ namespace sw
         if ( bForce == false && bUnchanged )
             return false;
 
+        // 곡선을 쓸 수 없어 실패한 입력도 기억한다. 아니면 쓸 수 없는 동안 틱마다 두 목록을 새로 할당해 샘플한다(입력이 바뀌거나 속성이 바뀌면 다시 시도한다).
+        _lastRevision      = pSpline->getPathRevision();
+        _lastWaterPosition = waterPosition;
+        _bHasPushed        = true;
+
         vector<float3> listPoint;
         sampleRiverPoints( pSpline->getWorldPath(), waterPosition, _sampleSpacing, listPoint );
         if ( listPoint.size() < 2 )
@@ -141,9 +146,6 @@ namespace sw
         }
         _bReportedSourceMissing = false;
         _bReportedCurveUnusable = false;
-        _lastRevision           = pSpline->getPathRevision();
-        _lastWaterPosition      = waterPosition;
-        _bHasPushed             = true;
         pWater->setRiverPathFromSource( listPoint );
         return true;
     }

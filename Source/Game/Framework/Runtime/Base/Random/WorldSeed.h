@@ -1,31 +1,15 @@
 /**
- * @file GameRandom.h
- * @brief 게임 규칙의 결정적 난수(Core `DeterministicRandom32`)를 정의합니다. 서버가 숨기는 씨앗(`WorldSeed`)도 둡니다. 좌표 해시는 `RandomMix::hashCoord`(Core) 입니다.
- * @details 테스트, 리플레이, 절차 생성이 같은 결과를 되풀이하게 한다. 수열 · 씨앗 규칙(0 거절)은 `DeterministicRandom32` 하나다.
+ * @file WorldSeed.h
+ * @brief 서버가 숨기는 난수 씨앗(`WorldSeed`)입니다. 게임 규칙의 결정적 난수는 Core `DeterministicRandom32` 를 그대로 쓴다(수열 · 가중치 고르기 · 섞기 · 씨앗 0 거절). 좌표 해시는 `RandomMix::hashCoord`(Core) 입니다.
+ * @details 난수 · 해시 헤더(`DeterministicRandom32.h` · `RandomMix.h`)는 내보내지 않는다. 쓰는 파일이 직접 include 한다.
  */
 #pragma once
-#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Hash/RandomMix.h"
-#include "Core/Math/DeterministicRandom32.h"
 
 namespace sw
 {
-    /**
-     * @class GameRandom
-     * @brief 결정적 난수입니다. 장르를 가리지 않아서 슈터의 탄 퍼짐, 테마파크의 손님 성향, 농장의 날씨가 같은 것을 씁니다.
-     * @details 수열(`nextUint` · `nextFloat` · `nextRange` · `nextInt` · `nextChance`) · 가중치 고르기(`pickWeightedIndex`) · 섞기(`shuffle`)는 모두 `DeterministicRandom32` 이다.
-     */
-    class SW_GAME_API GameRandom : public DeterministicRandom32
-    {
-    public:
-        using DeterministicRandom32::DeterministicRandom32;
-        GameRandom() = default;
-    };
-
     class Component;
 
     /**

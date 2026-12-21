@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -23,7 +24,7 @@ namespace sw
     {
         struct JRPGBattleInternal
         {
-            static int32 applyVariance( int32 value, int32 minPermille, int32 maxPermille, GameRandom& random )
+            static int32 applyVariance( int32 value, int32 minPermille, int32 maxPermille, DeterministicRandom32& random )
             {
                 return static_cast<int32>( static_cast<int64>( value ) * random.nextInt( minPermille, maxPermille ) / constant::ratio::kPermille<int64> );
             }
@@ -47,7 +48,7 @@ namespace sw
         , _pParty{ nullptr }
     {
         _random.setSeed( seed );
-        _turnOrder.initialize( TurnOrderMode::Rounds, GameRandom::deriveSeed( seed, 0x27d4eb2fu ) );
+        _turnOrder.initialize( TurnOrderMode::Rounds, DeterministicRandom32::deriveSeed( seed, 0x27d4eb2fu ) );
     }
 
     bool JRPGBattle::start( JRPGParty& party, const vector<hashed_string>& listEnemyID )
@@ -225,7 +226,7 @@ namespace sw
         return MathUtil::clamp( chance, _settings._fleeChanceMin, _settings._fleeChanceMax );
     }
 
-    int32 JRPGBattle::computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, GameRandom& random )
+    int32 JRPGBattle::computePhysicalDamage( const JRPGBattleRules& settings, int32 attack, int32 defense, DeterministicRandom32& random )
     {
         const int32 base = attack / 2 - defense / 4;
         if ( base < 1 )

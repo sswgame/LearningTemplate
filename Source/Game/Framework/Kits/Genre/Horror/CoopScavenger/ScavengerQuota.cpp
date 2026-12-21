@@ -2,11 +2,10 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
-
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 
 namespace sw
 {
@@ -31,7 +30,7 @@ namespace sw
             _fulfilled += value;
     }
 
-    ScavengerDeadlineResult ScavengerQuota::finishDay( GameRandom& random, int32& outOvertimeBonus )
+    ScavengerDeadlineResult ScavengerQuota::finishDay( DeterministicRandom32& random, int32& outOvertimeBonus )
     {
         outOvertimeBonus = 0;
         if ( _result != MatchResult::Ongoing )

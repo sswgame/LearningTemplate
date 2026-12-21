@@ -14,6 +14,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestTutorialHintVolume )
@@ -67,7 +68,8 @@ namespace
             _pWalker                    = _manager.createGameObject( hashed_string( "Walker" ) );
             SceneComponent* pWalkerRoot = _pWalker->addComponent<SceneComponent>();
             pWalkerRoot->setWorldPosition( float3{ walkerX, 0.0f, 0.0f } );
-            _pVolume->setProximity( _pWalker->getHandle(), 2.0f );
+            SW_REQUIRE_TRUE( PropertyTestUtil::write( *_pVolume, "_activator", _pWalker->getHandle() ) );
+            SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *_pVolume, "_radius", 2.0f ) );
             _manager.beginPlay();
         }
 

@@ -7,7 +7,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
@@ -16,6 +15,8 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Object/Component/ComponentTestAccess.h"
+#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestTriggerComponent )
@@ -40,7 +41,7 @@ namespace
         TriggerComponent*               _pVolume{ nullptr };
 
         AutosaveVolumeRig()
-            : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<MemoryLocalStore>( &_database, LocalSealContext{} ) ) }
+            : _pStore{ make_unique<LocalStoreSubsystem>( make_unique<test::ImmediateLocalStore>( &_database, LocalSealContext{} ) ) }
         {
             AutosaveRules settings;
             settings._interval = Duration::zero();
@@ -113,7 +114,8 @@ SW_TEST_CASE( TriggerComponentTest, ProximityFiresWhenTheActivatorEnters )
     rig.moveWalkerAndTick( 1.0f );                  // 반지름을 정하기 전이라 재지 않는다
     SW_EXPECT_FALSE( rig._pVolume->hasFired() );
 
-    rig._pVolume->setProximity( rig._pWalker->getHandle(), 2.0f );
+    SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pVolume, "_activator", rig._pWalker->getHandle() ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pVolume, "_radius", 2.0f ) );
     SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) );
     rig.moveWalkerAndTick( 50.0f );
     SW_EXPECT_FALSE( rig._pVolume->hasFired() );
@@ -130,7 +132,8 @@ SW_TEST_CASE( TriggerComponentTest, AutosaveJudgesOnlyOnTheServer )
     {
         SceneNetLinkTestBinding client( rig._manager, NetPeerRole::Client );
         SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );
-        rig._pVolume->setProximity( rig._pWalker->getHandle(), 2.0f );
+        SW_REQUIRE_TRUE( PropertyTestUtil::write( *rig._pVolume, "_activator", rig._pWalker->getHandle() ) );
+        SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pVolume, "_radius", 2.0f ) );
         rig.moveWalkerAndTick( 1.0f ); // 거리로 들어와도 같다
         SW_EXPECT_FALSE( rig._pVolume->hasFired() );
         SW_EXPECT_FALSE( rig._autosave.getLastCheckpointID() == hashed_string( "gate" ) );
@@ -159,7 +162,7 @@ SW_TEST_CASE( TriggerComponentTest, CooldownDelaysTheNextFire )
     AutosaveVolumeRig     rig;
     game::ScopedGameScope scopedScope( rig._scope );
     rig._pVolume->setOnce( false );
-    rig._pVolume->setCooldown( Duration::fromMilliseconds( 500 ) );
+    SW_REQUIRE_TRUE( PropertyTestUtil::writeAndNotify( *rig._pVolume, "_cooldown", Duration::fromMilliseconds( 500 ) ) );
     SW_EXPECT_TRUE( ComponentTestAccess::hasTickJobs( *rig._pVolume ) );
     SW_EXPECT_TRUE( rig._pVolume->activate( rig._pWalker ) );
     SW_EXPECT_FALSE( rig._pVolume->activate( rig._pWalker ) );

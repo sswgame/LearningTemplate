@@ -1,7 +1,7 @@
 /**
  * @file ILocalStoreBackend.h
  * @brief 로컬 저장의 백엔드입니다. 슬롯 이름별 봉투 바이트를 실제로 두는 곳(파일, 메모리, SQLite)과, 요청 하나를 봉투와 규칙에 맞춰 실행하는 도우미를 둡니다.
- * @details 프런트(`MemoryLocalStore`, `ThreadedLocalStore`)는 언제, 어느 스레드에서 실행할지만 정하고, 무엇을 할지는 `LocalStoreRequest::execute` 하나가 정한다.
+ * @details 프런트(`ThreadedLocalStore`, 테스트의 `test::ImmediateLocalStore`)는 언제, 어느 스레드에서 실행할지만 정하고, 무엇을 할지는 `LocalStoreRequest::execute` 하나가 정한다.
  *          그래서 저장소마다 슬롯 규칙, 상한, 봉투가 달라지지 않는다. 백엔드는 한 스레드에서만 불린다.
  */
 #pragma once

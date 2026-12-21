@@ -14,7 +14,7 @@
 
 namespace sw
 {
-    class GameRandom;
+    struct DeterministicRandom32;
 
     /** @brief 걸음 조우를 정하는 방식입니다. */
     enum class StepEncounterMode : uint8
@@ -60,7 +60,7 @@ namespace sw
          * @brief 이번 걸음(`advance` 뒤)에 조우하는지 정합니다. 셈은 바꾸지 않습니다 — 조우를 받아들이면 `markEncounter` 를 부릅니다.
          * @param pRandom `Chance` 이면 필수(없으면 단언), `Period` 이면 쓰지 않습니다.
          */
-        [[nodiscard]] bool roll( const StepEncounterRule& rule, GameRandom* pRandom ) const;
+        [[nodiscard]] bool roll( const StepEncounterRule& rule, DeterministicRandom32* pRandom ) const;
         /** @brief 조우했음을 적고 유예를 처음부터 셉니다. 마을에서 나왔을 때 · 성수를 썼을 때 유예를 다시 셀 때도 부릅니다. */
         void markEncounter() { _stepsSinceEncounter = 0; }
         /** @brief 처음 상태(조우 없음, 0 걸음)로 돌립니다. */

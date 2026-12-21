@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
@@ -56,7 +57,7 @@ namespace sw
         , _pProfile{ nullptr }
         , _pSpawnTable{ nullptr }
         , _pCustomModel{ nullptr }
-        , _seed{ GameRandom::kDefaultSeed }
+        , _seed{ DeterministicRandom32::kDefaultSeed }
     {
     }
 
@@ -75,7 +76,7 @@ namespace sw
         _random.setSeed( _seed );
         _builtinModel.reset();
         const uint32 spawnSeed = _seed ^ AIDirectorInternal::kSpawnSeedSalt;
-        _spawnDirector.initialize( _pSpawnTable, spawnSeed != 0 ? spawnSeed : GameRandom::kDefaultSeed ); // 시드가 소금값이면 0(난수의 고정점)이 된다. 나온 스폰 수열을 지키려고 deriveSeed 로 바꾸지 않는다
+        _spawnDirector.initialize( _pSpawnTable, spawnSeed != 0 ? spawnSeed : DeterministicRandom32::kDefaultSeed ); // 시드가 소금값이면 0(난수의 고정점)이 된다. 나온 스폰 수열을 지키려고 deriveSeed 로 바꾸지 않는다
         _eventBuffer.clear();
         _time       = 0.0f;
         _phaseTime  = 0.0f;

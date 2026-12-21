@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"

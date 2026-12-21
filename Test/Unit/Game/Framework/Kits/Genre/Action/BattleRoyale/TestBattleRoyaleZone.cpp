@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
@@ -212,8 +213,8 @@ SW_TEST_CASE( BattleRoyaleZoneTest, TerrainDecidesTheCenter )
     SW_REQUIRE_TRUE( blocked.initialize( BattleRoyaleZoneTestUtil::makeSettings( 1 ), kMapSize, 5, denyAll ) );
     SW_EXPECT_NEAR( 500.0f, blocked.getNextCenter()._x, kZoneTolerance );
     SW_EXPECT_NEAR( 500.0f, blocked.getNextCenter()._y, kZoneTolerance );
-    sw::GameRandom random{ 9u };
-    sw::float2     point{ 1.0f, 1.0f };
+    sw::DeterministicRandom32 random{ 9u };
+    sw::float2                point{ 1.0f, 1.0f };
     SW_EXPECT_FALSE( blocked.pickPointInside( random, point ) );
     SW_EXPECT_NEAR( 500.0f, point._x, kZoneTolerance );
 

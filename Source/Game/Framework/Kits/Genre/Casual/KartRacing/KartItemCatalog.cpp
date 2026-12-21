@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -12,7 +13,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 
@@ -93,7 +93,7 @@ namespace sw
         return pNearest;
     }
 
-    hashed_string KartItemCatalog::rollItem( int32 place, int32 racerCount, GameRandom& random ) const
+    hashed_string KartItemCatalog::rollItem( int32 place, int32 racerCount, DeterministicRandom32& random ) const
     {
         const KartRankTable* pRank = findRankTable( place, racerCount );
         if ( pRank == nullptr )

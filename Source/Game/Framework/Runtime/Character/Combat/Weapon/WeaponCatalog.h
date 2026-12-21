@@ -12,6 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/Ray.h"
@@ -27,7 +28,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileDef.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ResolvedShot.h"
 
@@ -39,6 +39,7 @@ namespace sw
     class GameSoundQueue;
     struct ItemDef;
     class ValidationContext;
+    class WorldSeed;
     class XMLNode;
 
     /**
@@ -282,7 +283,7 @@ namespace sw
         PROPERTY( RuntimeState )
         hashed_string _boundProjectileID{}; ///< `_shot._id` 와 같다(`replaceDefinition` · `loadProjectile` 이 맞춘다)
         PROPERTY( RuntimeState )
-        GameRandom _random{ 1u };
+        DeterministicRandom32 _random{ 1u };
         PROPERTY( RuntimeState )
         Countdown _cooldown{}; ///< 다음 발까지 남은 시간. 발사는 `restart` 로 시작해 늦음을 다음 간격에서 뺀다
         PROPERTY( RuntimeState )

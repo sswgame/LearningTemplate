@@ -1,9 +1,8 @@
 /**
  * @file PropScatterComponent.h
  * @brief 장식(나무, 꽃, 바위)을 흩뿌리는 컴포넌트를 정의합니다.
- * @details 시드가 고정된 배치를 영역 가장자리, 안쪽 격자, 배치 규칙(밀도, 최소 거리, 경사, 높이, 레이어 필터)으로 둔다.
+ * @details 시드가 고정된 배치를 영역 가장자리나 안쪽 격자로 둔다. 지형 위 규칙 배치(밀도, 경사, 높이, 레이어 필터)는 식생(`FoliageComponent`)의 몫이다.
  *          Placement 채널 마스크 볼륨(`MaskVolumeComponent`) 안은 비운다(식생과 같은 볼륨을 읽는다).
- *          규칙 모드는 Engine 의 배치 코어(`PlacementScatter`)를 쓰고, 영역 아래 지형(`TerrainComponent`)을 표면으로 읽는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -30,7 +29,6 @@ namespace sw
     {
         Edge = 0, ///< 영역 네 변을 따라 한 줄(잔디 가장자리의 나무)
         Fill,     ///< 영역 안쪽 격자(숲 · 꽃밭)
-        Rules,    ///< 배치 규칙(`_rule`: 밀도, 최소 거리, 경사, 높이, 레이어 필터)으로 영역 아래 지형 위에 놓는다
     };
 } // namespace sw
 
@@ -80,10 +78,8 @@ namespace sw
         float32 _scaleMax{ 1.0f };
         PROPERTY( DisplayName = "Seed", Tooltip = "Same seed, same layout" )
         uint32 _seed{ RandomMix::kGoldenRatio32 };
-        PROPERTY( DisplayName = "Mode", Tooltip = "Edge rows, a filled grid or placement rules" )
+        PROPERTY( DisplayName = "Mode", Tooltip = "Edge rows or a filled grid" )
         PropScatterMode _mode{ PropScatterMode::Edge };
-        PROPERTY( DisplayName = "Rule", Tooltip = "Density, spacing and filters used in Rules mode (on the terrain below the region); its own seed, not Seed" )
-        PlacementRule _rule{};
     };
 
     /** @brief 흩뿌리기의 입력입니다. 컴포넌트의 설정 · 모델에 마스크 모양을 더한 것이며, 계산은 씬 없이 테스트할 수 있습니다. */
@@ -106,21 +102,15 @@ namespace sw
         int32   _modelIndex{ 0 };
 
         /**
-         * @brief 가장자리 · 격자 모드가 놓을 자리 수의 상한입니다. 넘는 영역 · 간격이면 오류를 남기고 아무것도 놓지 않습니다.
+         * @brief 놓을 자리 수의 상한입니다. 넘는 영역 · 간격이면 오류를 남기고 아무것도 놓지 않습니다.
          * @details 상한이 없으면 큰 영역에 작은 간격(또는 무한대 끝)이 int32 칸 번호를 넘겨(정의되지 않은 동작) 끝나지 않거나 수십억 오브젝트를 만들었다. 숲 한 덩이는 수천이다.
          */
         static constexpr int32 kMaxPlacementCount = 100000;
 
         // 배치 계산입니다. 같은 입력이면 같은 배치가 나옵니다.
-        // 난수는 `GameRandom`(xorshift32)이고 모델은 그 가중치 고르기로 고른다. 시드 0 은 거절한다(단언 오류).
-        /** @brief 배치를 계산합니다. 규칙 모드는 평평한 표면(높이는 영역의 최소 y)을 씁니다. 지형 위 배치는 `computeRulePlacements` 가 합니다. */
+        // 난수는 `DeterministicRandom32`(xorshift32)이고 모델은 그 가중치 고르기로 고른다. 시드 0 은 거절한다(단언 오류).
+        /** @brief 배치를 계산합니다. 높이는 영역의 최소 y 입니다. */
         static void computePlacements( const PropScatterParams& params, vector<PropScatterPlacement>& outListPlacement );
-        /**
-         * @brief 규칙 모드 배치를 표면 @p pSurface 위에 계산합니다. 평면 좌표는 월드 x, z 입니다. nullptr 이면 높이가 영역의 최소 y 인 평면을 씁니다.
-         * @details 마스크 모양은 그대로, 모델 비중은 항목 비중으로 옮겨 `PlacementScatter::scatter` 에 넘긴다.
-         *          오브젝트 회전이 요뿐이라서 노멀 맞춤은 쓰지 않는다.
-         */
-        static void computeRulePlacements( const PropScatterParams& params, const IPlacementSurface* pSurface, vector<PropScatterPlacement>& outListPlacement );
         /**
          * @brief 모델 목록이 그릴 수 있는 모양인지 봅니다. 문제가 있으면 첫 문제가 오류입니다.
          * @details 메시가 비면 안 된다. 구간을 적은 모델은 구간마다 이름 · 머티리얼이 있어야 하고 이름이 겹치면 안 되며, 컴포넌트 머티리얼(@p componentMaterial)과
@@ -140,8 +130,6 @@ namespace sw
      *          스폰한 오브젝트는 핸들로 보관한다. 틱 중에 시작돼도 `executeOrDeferPostTick` 으로 틱 뒤에 스폰한다. 틱하지는 않는다.
      *          핸들 목록은 PROPERTY 이다. 핫 리로드는 오브젝트를 같은 id 로 복원하므로, 다시 만든 컴포넌트가 그 핸들로 스폰한 오브젝트를 알아보고 한 벌 더 스폰하지 않는다.
      *          에디터는 플레이 전 상태로 되돌리므로 씬 파일에는 빈 목록이 남는다.
-     *          지형 편집을 따라 다시 계산하지 않는다. 지형 쓰기는 정지 상태에서만 열리고(`EditorSessionPolicy::allowsSceneEdits`) 이 컴포넌트는 플레이 중에만 세우므로,
-     *          세운 동안 표면이 바뀌지 않는다. 플레이 중 지형 쓰기를 열면 `FoliageComponent::refreshFromTerrainEdits` 처럼 후보 판정을 들고 편집 사각형만 다시 판정한다.
      */
     REFLECT( Category = "World", DisplayName = "Prop Scatter", Tooltip = "Scatters seeded decoration meshes along or inside a region at play start" )
     class SW_GAME_API PropScatterComponent : public Component

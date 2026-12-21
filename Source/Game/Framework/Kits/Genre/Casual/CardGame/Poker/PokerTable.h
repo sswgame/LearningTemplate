@@ -12,6 +12,7 @@
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -21,7 +22,7 @@
 
 namespace sw
 {
-    class GameRandom;
+    struct DeterministicRandom32;
 
     /** @brief 족보입니다. 아래로 갈수록 약하고 위로 갈수록 셉니다. */
     enum class PokerHandRank : uint8
@@ -212,7 +213,7 @@ namespace sw
          */
         [[nodiscard]] bool initialize( const PokerRules& settings, const vector<int32>& listStack );
         /** @brief 덱을 섞어 판을 엽니다. 판이 진행 중이거나 칩이 있는 자리가 둘 미만이면 false 를 반환하고 칩은 그대로입니다. */
-        [[nodiscard]] bool startHand( GameRandom& random );
+        [[nodiscard]] bool startHand( DeterministicRandom32& random );
         /** @brief `startHand` 와 같되 키를 모르면 순서를 알 수 없게(`CardPile::shuffleSecret`) 섞습니다. 패를 숨기는 온라인 판의 서버가 씁니다. 같은 키와 판 번호(@p dealID)면 같은 판입니다. */
         [[nodiscard]] bool startHandSecret( const SipHashKey& shuffleKey, uint64 dealID );
         /** @brief 주어진 덱(맨 위부터 나눕니다)으로 판을 엽니다. 테스트와 리플레이용입니다. 홀과 보드를 다 깔 장수가 없는 덱도 거절합니다. */

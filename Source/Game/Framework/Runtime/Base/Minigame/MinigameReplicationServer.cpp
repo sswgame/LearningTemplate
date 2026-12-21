@@ -42,7 +42,7 @@ namespace sw
     bool MinigameReplicationServer::addEntry( string_view name, const SubLevelPlacement& placement, bool bReleased, MonotonicNanoseconds deadline )
     {
         const bool bRefused = MinigameNetMessage::isValidName( name ) == false || _listEntry.size() >= MinigameNetMessage::kMaxEntry || _pPeers == nullptr ||
-                              VectorUtil::findBy<&MinigameNetEntry::_name>( _listEntry, string( name ) ) != nullptr;
+                              findEntryIndex( name ).has_value();
         if ( bRefused )
         {
             SW_LOG_ERROR_ID( "MinigameReplication.EntryRefused", "Minigame '%#' is not replicated - its name is not [a-z0-9_], it is already listed, or %# sub-levels are listed (limit %#)", name,

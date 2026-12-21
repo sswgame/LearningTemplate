@@ -155,6 +155,28 @@ SW_TEST_CASE( PrefabPoolTest, ReleaseBusyIfAndDestroyAll )
     SW_EXPECT_TRUE( Util::isGone( manager, otherHandle ) );
 }
 
+/** @brief [PrefabPoolTest] 한꺼번에 돌려받으면 늦게 꺼낸 것이 먼저 쉬는 목록에 들고(오래 꺼낸 것이 먼저 다시 나온다), 상한을 넘으면 오래 꺼낸 것이 지워진다 */
+SW_TEST_CASE( PrefabPoolTest, ReleaseBusyIfKeepsTheLatestWhenOverTheIdleLimit )
+{
+    GameObjectManager manager;
+    PrefabPool        pool    = PrefabPoolComponentSpawner<>::makePool( 2 );
+    GameObject*       pOldest = pool.acquire( manager, "Oldest" );
+    GameObject*       pMiddle = pool.acquire( manager, "Middle" );
+    GameObject*       pNewest = pool.acquire( manager, "Newest" );
+    SW_REQUIRE_TRUE( pOldest != nullptr && pMiddle != nullptr && pNewest != nullptr );
+    const GameObjectHandle oldestHandle = pOldest->getHandle();
+    pool.releaseBusyIf( manager, []( const GameObject& object )
+    {
+        (void)object;
+        return true;
+    } );
+    SW_EXPECT_EQUAL( 2u, pool.getIdleCount() );
+    SW_EXPECT_EQUAL( 0u, pool.getBusyCount() );
+    SW_EXPECT_TRUE( Util::isGone( manager, oldestHandle ) );
+    SW_EXPECT_TRUE( pool.acquire( manager, "Middle" ) == pMiddle ); // 쉬는 목록 [Newest, Middle] 의 끝
+    SW_EXPECT_TRUE( pool.acquire( manager, "Newest" ) == pNewest );
+}
+
 /** @brief [PrefabPoolTest] 되돌리기를 구현하지 않은 컴포넌트가 붙은 프리팹은 처음 만들 때 오류로 풀이 막히고, 다음 꺼내기도 새로 만들지 않는다(매번 스폰으로 물러서지 않는다) */
 SW_TEST_CASE( PrefabPoolTest, ComponentWithoutSpawnStateResetRefusesThePool )
 {

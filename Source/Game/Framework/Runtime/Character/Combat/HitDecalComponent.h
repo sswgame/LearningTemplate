@@ -16,8 +16,6 @@
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Physics/Collision/PhysicsCastHit.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
-
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -76,7 +74,7 @@ namespace sw
         uint32 _seed{ DeterministicRandom32::kDefaultSeed };
 
         PROPERTY( Transient )
-        GameRandom _random;
+        DeterministicRandom32 _random;
         PROPERTY( Transient )
         vector<PhysicsCastHit3D> _listCastScratch; ///< `findSurface` 의 광선 질의 그릇 — 맞음마다 할당하지 않는다
         PROPERTY( Transient )

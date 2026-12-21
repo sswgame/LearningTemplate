@@ -5,7 +5,7 @@
  *          레프트 4 데드의 AI 디렉터는 긴장도가 차면 절정을 잠깐 유지하고 쉼으로 넘어가며, 쉬는 동안은 아무것도 내지 않는다.
  *          RDR2 의 무작위 조우는 가중 풀, 쿨다운, 시각, 장소, 플레이어 상태 조건을 쓴다.
  *          로그라이크의 방 감독은 보상 밀도 예산을 쓴다. 이 셋을 한 틀로 둔다.
- *          스폰 자체는 `SpawnDirector` 가 하고 단계가 예산 배율과 태그를 바꾼다. 조건은 일정의 `ScheduleCondition` 을, 난수는 `GameRandom` 을 쓴다.
+ *          스폰 자체는 `SpawnDirector` 가 하고 단계가 예산 배율과 태그를 바꾼다. 조건은 일정의 `ScheduleCondition` 을, 난수는 `DeterministicRandom32` 을 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -14,12 +14,12 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorIntensityModel.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
@@ -251,7 +251,7 @@ namespace sw
         const SpawnTable*          _pSpawnTable;
         IAIDirectorIntensityModel* _pCustomModel;
         PROPERTY( RuntimeState )
-        GameRandom _random;
+        DeterministicRandom32 _random;
         PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )

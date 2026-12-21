@@ -10,6 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
@@ -18,7 +19,6 @@
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCarry.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Character/AI/SpawnDirector.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ShopCatalog.h"
@@ -265,7 +265,7 @@ namespace sw
         PROPERTY( RuntimeState )
         ScavengerFacility _facility; ///< 읽기 검사 · 지도 다시 만들기는 시설 형식의 `ReadValidate` · 읽은 뒤 처리기가 맡는다
         PROPERTY( RuntimeState )
-        GameRandom _random{};
+        DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
         ShopManager _shop; ///< 값 코덱(`ShopManager::serializeState`)으로 실려 제 읽기 검사를 그대로 지닌다. 맨 끝이라 앞 칸의 바이트 자리는 그대로다
     };

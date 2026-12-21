@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Loot/ItemBoxComponent.h"
 
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -10,7 +11,6 @@
 #include "Engine/Object/GameObject/Tick/TickContext.h"
 #include "Engine/Object/GameObject/Tick/TickTurn.h"
 
-#include "Game/Framework/Runtime/Base/Random/GameRandom.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
@@ -70,7 +70,7 @@ namespace sw
         if ( bCannotOpen )
             return hashed_string{};
         // 시드와 연 횟수로 뽑는다. 같은 순서로 열면 같은 것이 나온다.
-        GameRandom            random( RandomMix::hashCoord( _openCount, 0, _seed ) );
+        DeterministicRandom32 random( RandomMix::hashCoord( _openCount, 0, _seed ) );
         const optional<int32> index = random.pickWeightedIndex( _listChoice, ItemBoxComponentInternal::ChoiceWeight{} );
         if ( index.has_value() == false )
         {

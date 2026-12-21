@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Base/ScopedRollback.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -292,7 +293,7 @@ namespace sw
         // 겁먹은 손은 조준이 흔들려 탄약이 더하는 힘이 준다(배율은 1 이상이라 0 으로 나누지 않는다).
         _aimStrength = _bArmed == SW_TRUE ? MathUtil::roundToInt<int32>( static_cast<float32>( _ammoStrength ) / requireSession().computeAimSwayScale() ) : 0;
         // 자리마다 씨앗을 갈라 쓴다. 판 씨앗을 그대로 주면 모든 전투가 같은 주사위 차례를 되풀이한다.
-        if ( _encounter.initialize( *pMonster, makeInvestigators(), GameRandom::deriveSeed( _seed, static_cast<uint32>( spotIndex ) ) ) == false )
+        if ( _encounter.initialize( *pMonster, makeInvestigators(), DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( spotIndex ) ) ) == false )
         {
             _bArmed      = SW_FALSE;
             _aimStrength = 0;
@@ -419,7 +420,7 @@ namespace sw
             // 전투는 같은 괴물 · 조사자로 연 뒤에 읽는다(키트 계약).
             const bool                            bKnownSpot = static_cast<size_t>( _encounterSpot ) < _stage._listSpot.size();
             const SurvivalHorrorMonsterDef* const pMonster   = bKnownSpot ? _pCatalog->findMonster( _stage._listSpot[static_cast<size_t>( _encounterSpot )]._id ) : nullptr;
-            const bool                            bOpened    = pMonster != nullptr && ( io.isWriting() || _encounter.initialize( *pMonster, makeInvestigators(), GameRandom::deriveSeed( _seed, static_cast<uint32>( _encounterSpot ) ) ) );
+            const bool                            bOpened    = pMonster != nullptr && ( io.isWriting() || _encounter.initialize( *pMonster, makeInvestigators(), DeterministicRandom32::deriveSeed( _seed, static_cast<uint32>( _encounterSpot ) ) ) );
             if ( io.check( bOpened ) == false )
                 return;
             io.value( _encounter );

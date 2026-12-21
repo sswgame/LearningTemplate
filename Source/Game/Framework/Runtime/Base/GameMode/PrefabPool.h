@@ -74,21 +74,27 @@ namespace sw
         template <typename TPredicate>
         void releaseBusyIf( GameObjectManager& manager, TPredicate&& predicate )
         {
-            // 돌려주기가 꺼낸 목록을 바꾼다 — 베껴서 늦게 꺼낸 것부터 본다(쉬는 목록이 쌓이는 순서).
-            _listScratchHandle.clear();
-            for ( const auto& entry : _busyOrder )
+            // 꺼낸 목록을 제자리에서 걸으며 지운다(사본 · 핸들당 해시 조회 없음). 오래 꺼낸 것부터 쌓이므로 쌓인 구간을 뒤집어 늦게 꺼낸 것이 먼저 쉬는 목록에 들게 맞춘다.
+            // 상한은 뒤집은 뒤에 자른다 — 상한을 넘으면 먼저 돌려준 쪽(늦게 꺼낸 것)이 남고 오래 꺼낸 것이 지워진다(늦게 꺼낸 것부터 돌려받던 때와 같다).
+            // 걷는 동안 돌려주기 · 조건이 이 풀의 꺼낸 목록을 건드리면 반복자 세대 단언이 멈춘다(조건은 오브젝트를 읽기만 한다).
+            const size_t idleBegin = _listIdle.size();
+            for ( auto it = _busyOrder.begin(); it != _busyOrder.end(); )
             {
-                _listScratchHandle.push_back( entry._key );
+                GameObject* pObject = findLive( manager, it->_key );
+                if ( pObject != nullptr && predicate( static_cast<const GameObject&>( *pObject ) ) == false )
+                {
+                    ++it;
+                    continue;
+                }
+                it = _busyOrder.erase( it );
+                if ( pObject != nullptr )
+                    returnToIdle( manager, *pObject );
             }
-            for ( size_t busyIndex = _listScratchHandle.size(); busyIndex > 0; --busyIndex )
+            for ( size_t front = idleBegin, back = _listIdle.size(); front + 1 < back; ++front, --back )
             {
-                const GameObjectHandle handle  = _listScratchHandle[busyIndex - 1];
-                const GameObject*      pObject = findLive( manager, handle );
-                if ( pObject == nullptr )
-                    (void)_busyOrder.erase( handle );
-                else if ( predicate( *pObject ) )
-                    release( manager, handle );
+                std::swap( _listIdle[front], _listIdle[back - 1] );
             }
+            trimIdle( manager );
         }
         /** @brief 쉬는 인스턴스가 @p count 개가 되도록 미리 만들어 꺼 둡니다(상한을 넘지 않는다). 만든 수를 반환합니다. */
         uint32 prewarm( GameObjectManager& manager, uint32 count, const utf8* pInstanceName );
@@ -112,15 +118,18 @@ namespace sw
         [[nodiscard]] static const Component* resetHierarchy( GameObject& object );
         /** @brief 다시 내주기 전에 계층을 스폰 상태로 되돌립니다(돌려받기 · 다시 내주기가 함께 쓴다). 되돌리지 못하면 오류를 남기고 지운 뒤 false 입니다. */
         [[nodiscard]] bool resetForReuse( GameObjectManager& manager, GameObject& object ) const;
+        /** @brief 꺼낸 목록에서 이미 뗀 살아 있는 인스턴스를 되돌려 끄고 쉬는 목록 끝에 넣습니다(상한은 `trimIdle` 이 자른다). `release` · `releaseBusyIf` 가 쓴다. */
+        void returnToIdle( GameObjectManager& manager, GameObject& object );
+        /** @brief 쉬는 수가 상한을 넘은 만큼 목록 끝에서 지웁니다(나중에 넣은 것부터). */
+        void trimIdle( GameObjectManager& manager );
         /** @brief 살아 있는 오브젝트입니다. 지워졌거나 지워지는 중이면 nullptr 입니다. */
         static GameObject* findLive( GameObjectManager& manager, GameObjectHandle handle );
 
     private:
         string                            _prefabPath;
         SpawnDelegate                     _spawner;
-        vector<GameObjectHandle>          _listIdle;          ///< 꺼 둔 인스턴스(나중에 넣은 것을 먼저 꺼낸다)
-        LRUCache<GameObjectHandle, uint8> _busyOrder;         ///< 꺼낸 인스턴스(오래 꺼낸 것이 앞 — 값은 쓰지 않는다). 돌려주기 · 다시 내주기가 목록을 훑지 않는다
-        vector<GameObjectHandle>          _listScratchHandle; ///< `releaseBusyIf` 가 걷는 사본(프레임마다 할당하지 않는다)
+        vector<GameObjectHandle>          _listIdle;  ///< 꺼 둔 인스턴스(나중에 넣은 것을 먼저 꺼낸다)
+        LRUCache<GameObjectHandle, uint8> _busyOrder; ///< 꺼낸 인스턴스(오래 꺼낸 것이 앞 — 값은 쓰지 않는다). 돌려주기 · 다시 내주기가 목록을 훑지 않는다
         uint32                            _maxIdleCount;
         SpawnLifetime                     _lifetime;
         DevCounter                        _createdCount;

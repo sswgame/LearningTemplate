@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -30,7 +31,7 @@ namespace sw
         , _placementRandom{}
     {
         _director.initialize( &catalog.getTable(), seed );
-        _placementRandom.setSeed( GameRandom::deriveSeed( seed, RandomMix::kGoldenRatio32 ) );
+        _placementRandom.setSeed( DeterministicRandom32::deriveSeed( seed, RandomMix::kGoldenRatio32 ) );
     }
 
     void PartyItemSpawnProgress::serializeState( StateIO& io )

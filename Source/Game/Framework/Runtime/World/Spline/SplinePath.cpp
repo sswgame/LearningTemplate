@@ -297,11 +297,14 @@ namespace sw
         const int32      center    = static_cast<int32>( ArcLengthSpan::findSpan( _listTablePoint, &TablePoint::_distance, hint, _length, isClosed() )._index );
         SplineProjection best      = projectOnSpan( point, static_cast<uint32>( MathUtil::min( center, spanCount - 1 ) ), true );
         bool             bFound    = false;
-        for ( int32 step = -spanCount; step <= spanCount; ++step )
+        // 구간 시작 거리는 단조라 힌트와의 간격도 단조다 — 범위 안의 걸음은 이어진 한 토막이다. 전체 표를 훑지 않고 그 토막의 끝만 찾는다.
+        const auto findSpanAtStep = [&]( int32 step ) -> optional<int32>
         {
             const int32 span = isClosed() ? MathUtil::wrapIndex( center + step, spanCount ) : center + step;
-            if ( span < 0 || span >= spanCount )
-                continue;
+            return span < 0 || span >= spanCount ? nullopt : optional<int32>( span );
+        };
+        const auto computeGap = [&]( int32 span )
+        {
             float32 gap = _listTablePoint[static_cast<size_t>( span )]._distance - hint;
             if ( isClosed() )
             {
@@ -309,8 +312,24 @@ namespace sw
                 if ( gap > _length * 0.5f )
                     gap -= _length;
             }
-            if ( MathUtil::abs( gap ) > searchRange )
+            return gap;
+        };
+        int32 firstStep = 0;
+        for ( optional<int32> below = findSpanAtStep( firstStep - 1 ); firstStep > 1 - spanCount && below.has_value() && computeGap( *below ) >= -searchRange; below = findSpanAtStep( firstStep - 1 ) )
+        {
+            --firstStep;
+        }
+        int32 lastStep = 0;
+        for ( optional<int32> above = findSpanAtStep( 1 ); lastStep < spanCount - 1 && above.has_value() && computeGap( *above ) <= searchRange; above = findSpanAtStep( lastStep + 1 ) )
+        {
+            ++lastStep;
+        }
+        for ( int32 step = firstStep; step <= lastStep; ++step )
+        {
+            const optional<int32> foundSpan = findSpanAtStep( step );
+            if ( foundSpan.has_value() == false || MathUtil::abs( computeGap( *foundSpan ) ) > searchRange )
                 continue;
+            const int32            span      = *foundSpan;
             const SplineProjection candidate = projectOnSpan( point, static_cast<uint32>( span ), true );
             if ( bFound == false || candidate._distanceSq < best._distanceSq )
             {
