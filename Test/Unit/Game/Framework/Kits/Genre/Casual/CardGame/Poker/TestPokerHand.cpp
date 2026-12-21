@@ -10,6 +10,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPokerHand )
 
@@ -18,6 +19,9 @@ SW_TEST_FILE_BEGIN( TestPokerHand )
 
 namespace
 {
+    // PokerTable 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const char* kFieldCurrentBet = "_currentBet";
+
     /** @brief "As" · "Td" · "9h" · "2c" 꼴(숫자 · 무늬)로 카드 하나를 만듭니다. 번호는 무늬 × 13 + 숫자 - 1 입니다. */
     sw::Card parseCard( const utf8* pText )
     {
@@ -267,7 +271,7 @@ SW_TEST_CASE( PokerTableTest, ShortBigBlindStillCostsAFullCall )
     SW_REQUIRE_TRUE( table.initialize( settings, { 100, 100, 5 } ) ); // 버튼 0, 스몰 1, 빅 2
     sw::DeterministicRandom32 random( 7u );
     SW_REQUIRE_TRUE( table.startHand( random ) );
-    SW_EXPECT_EQUAL( 20, table.getCurrentBet() );
+    SW_EXPECT_EQUAL( 20, sw::test::ReflectedFieldRead::read<int32>( table, kFieldCurrentBet ) );
     SW_EXPECT_EQUAL( 40, table.getMinRaiseTo() );
     SW_REQUIRE_EQUAL( 0, table.getCurrentSeat() );
     SW_REQUIRE_TRUE( table.act( 0, sw::PokerActionKind::Call ) );

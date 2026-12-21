@@ -80,13 +80,13 @@ namespace sw
         if ( AssetPaths::isUnderDomain( relativePath, ModManifest::kModDomainRoot ) == false )
             return;
         const string_view text( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
-        if ( StringUtil::endsWith( relativePath, AssetMeta::kExtension ) )
+        if ( AssetMeta::isSidecarPath( relativePath ) )
         {
             // 원본 곁의 서술 — 정체성은 원본의 것이다.
             AssetMeta                 meta;
             const optional<AssetGUID> guid = meta.parseXML( text, relativePath );
             if ( guid.has_value() )
-                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, relativePath.substr( 0, relativePath.size() - AssetMeta::kExtension.size() ) } );
+                inoutIndex._listEntry.push_back( AssetPackIndexEntry{ *guid, string( AssetMeta::getSourcePath( relativePath ) ) } );
             return;
         }
         const AssetGUIDHeader header = AssetGUIDHeader::read( text ); // 우리 형식 글의 머리 — 없으면 정체성이 없는 파일(바이너리 · 머리 없는 글)이다

@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -32,11 +33,7 @@ namespace sw::editor
                 if ( durationSec <= 0.0f )
                     return DevCommandFailure::make( "the duration must be a positive number of seconds" );
                 StringBuilder<constant::buffer::kMax512> message;
-                message.append( listArgument[1] );
-                for ( size_t index = 2; index < listArgument.size(); ++index )
-                {
-                    message.appendFormat( " %#", listArgument[index] );
-                }
+                StringUtil::appendJoined( message, span<const string>( listArgument ).subspan( 1 ), " " );
                 pNotifications->push( { "notify.push", message.view(), NotificationKind::Info, Duration::fromSeconds( durationSec ) } );
                 return DevCommandReply::ok( "pushed" );
             }

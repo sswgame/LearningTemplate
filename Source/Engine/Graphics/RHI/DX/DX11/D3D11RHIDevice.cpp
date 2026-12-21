@@ -56,13 +56,7 @@ namespace sw
             DXGI_QUERY_VIDEO_MEMORY_INFO nonLocalInfo{};
             const bool                   bNonLocal = SUCCEEDED( pAdapter->QueryVideoMemoryInfo( 0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &nonLocalInfo ) );
 
-            outBudget._usageBytes      = localInfo.CurrentUsage + ( bNonLocal ? nonLocalInfo.CurrentUsage : 0 );
-            outBudget._budgetBytes     = localInfo.Budget;
-            outBudget._availableBytes  = localInfo.Budget > localInfo.CurrentUsage ? localInfo.Budget - localInfo.CurrentUsage : 0;
-            outBudget._scope           = RHIMemoryScope::Process;
-            outBudget._bUsageKnown     = SW_TRUE;
-            outBudget._bBudgetKnown    = SW_TRUE;
-            outBudget._bAvailableKnown = SW_TRUE;
+            outBudget = RHIMemoryBudget::makeKnown( RHIMemoryScope::Process, localInfo.CurrentUsage + ( bNonLocal ? nonLocalInfo.CurrentUsage : 0 ), localInfo.CurrentUsage, localInfo.Budget );
             return true;
         }
 
@@ -107,6 +101,27 @@ namespace sw
         {
             /** @brief GPU 시계 읽기가 기다리는 상한입니다. 큐에 프레임 몇 개가 쌓여 있어도 넉넉하다. */
             static constexpr Duration kClockReadTimeout = Duration::fromMilliseconds( 500 );
+
+            /**
+             * @brief 쿼리 결과가 나올 때까지 @p deadline 안에서 `GetData` 를 되묻습니다(양보하며 돈다). 즉시 컨텍스트 잠금 아래에서 부른다.
+             * @details 실패하면 @p fnReportFailure( hr ) 로 장치 손실을 알리고 시한까지 돌지 않는다. 시한이 지나도 false 다.
+             */
+            template <typename FnReportFailure>
+            static bool spinForQueryData( ID3D11DeviceContext* pContext, ID3D11Query* pQuery, void* pData, uint32 byteSize, const Deadline& deadline, FnReportFailure&& fnReportFailure )
+            {
+                for ( HRESULT hr = pContext->GetData( pQuery, pData, byteSize, 0 ); hr != S_OK; hr = pContext->GetData( pQuery, pData, byteSize, 0 ) )
+                {
+                    if ( FAILED( hr ) )
+                    {
+                        fnReportFailure( hr );
+                        return false;
+                    }
+                    if ( deadline.isExpired() )
+                        return false;
+                    ThreadUtil::yield();
+                }
+                return true;
+            }
         };
     } // namespace
 
@@ -168,7 +183,7 @@ namespace sw
         pContext->CSSetSamplers( shaderslot::dx11::kStaticSampler0, shaderslot::kStaticSamplerArrayCount, arrSampler );
     }
 
-    void D3D11RHIDevice::flushDebugMessages( const utf8* pStage )
+    void D3D11RHIDevice::flushDebugMessages( [[maybe_unused]] const utf8* pStage )
     {
     #if defined( SW_DO_CHECKS )
         // 디버그 레이어를 끈 장치(`-rhi-validation=0` · Release 기본)는 정보 큐가 없어 아래 질의가 실패하고 돌아간다.
@@ -187,16 +202,14 @@ namespace sw
             D3D11_MESSAGE* pMessage = reinterpret_cast<D3D11_MESSAGE*>( bytes.data() );
             if ( FAILED( queue->GetMessage( messageIndex, pMessage, &length ) ) )
                 continue;
-            const bool bReportableMessage = pMessage->Severity == D3D11_MESSAGE_SEVERITY_CORRUPTION || pMessage->Severity == D3D11_MESSAGE_SEVERITY_ERROR ||
-                                            isHazardMessage( pMessage->ID );
-            if ( bReportableMessage && isHazardMessage( pMessage->ID ) )
+            const bool bSevere = pMessage->Severity == D3D11_MESSAGE_SEVERITY_CORRUPTION || pMessage->Severity == D3D11_MESSAGE_SEVERITY_ERROR;
+            if ( isHazardMessage( pMessage->ID ) )
                 SW_LOG_ERROR_ID( "RHI.ValidationHazard", "[%#] %#", pStage, pMessage->pDescription );
-            else if ( bReportableMessage )
+            else if ( bSevere )
                 SW_LOG_ERROR_ID( "RHI.ValidationMessage", "[%#] %#", pStage, pMessage->pDescription );
         }
         queue->ClearStoredMessages();
     #else
-        (void)pStage;
     #endif
     }
 
@@ -838,9 +851,8 @@ namespace sw
     bool D3D11RHIDevice::waitForEventQuery( const D3D11ImmediateContext::ScopedLock& context, ID3D11Query* pQuery, const utf8* pWhat )
     {
         // D3D11 쿼리에는 시한을 주는 대기가 없다 — GetData 를 한 번 묻고 양보하는 것이 한 조각이다.
-        return waitForGPU( pWhat, [this, &context, pQuery]( Duration slice )
+        return waitForGPU( pWhat, [this, &context, pQuery]( Duration /*slice*/ )
         {
-            (void)slice;
             if ( pollEventQuery( context, pQuery, 0 ) )
                 return isDeviceLost() ? RHIFenceWaitStep::DeviceLost : RHIFenceWaitStep::Reached; // 읽기 실패도 "끝남" 으로 온다
             ThreadUtil::yield();
@@ -879,26 +891,17 @@ namespace sw
         context->Flush();
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeout );
         uint64         tick{ 0 };
-        for ( HRESULT hr = context->GetData( _clockQuery.Get(), &tick, sizeof( tick ), 0 ); hr != S_OK; hr = context->GetData( _clockQuery.Get(), &tick, sizeof( tick ), 0 ) )
-        {
-            if ( FAILED( hr ) )
-            {
-                reportQueryFailure( hr, "readGPUClockNanos GetData" ); // 시한까지 돌지 않고 장치 손실로 표시한다
-                return false;
-            }
-            if ( deadline.isExpired() )
-                return false;
-            ThreadUtil::yield();
-        }
+        if ( D3D11RHIDeviceInternal::spinForQueryData( context.get(), _clockQuery.Get(), &tick, sizeof( tick ), deadline, [this]( HRESULT hr )
+        { reportQueryFailure( hr, "readGPUClockNanos GetData" ); } ) == false ) // 실패는 시한까지 돌지 않고 장치 손실로 표시한다
+            return false;
         outGPUNanos = RHITimestampFrame::convertTickToNanos( tick, constant::time::kNanosecondsPerSecond / static_cast<float64>( _lastTimestampFrequency ) );
         return true;
     }
 
     void D3D11RHIDevice::writeTimestampSlot( ID3D11DeviceContext* pContext, uint32 slotIndex )
     {
-        const bool bCannotWriteTimestamp = pContext == nullptr || _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE ||
-                                           _bTimestampReady.load( std::memory_order_acquire ) == SW_FALSE || slotIndex >= constant::render::kMaxGPUTimestampSlot;
-        if ( bCannotWriteTimestamp )
+        // 계측이 꺼졌거나 준비 전이면 칸 수가 0 이라 칸 검사 하나로 모두 걸러진다.
+        if ( pContext == nullptr || slotIndex >= getTimestampSlotCount() )
             return;
 
         // 이 프레임 묶음의 칸 하나. Deferred Context 마다 다른 칸이라 같은 쿼리 객체가 겹치지 않는다.
@@ -955,18 +958,8 @@ namespace sw
         const Deadline deadline     = Deadline::after( SystemMonotonicClock::get(), D3D11RHIDeviceInternal::kClockReadTimeout );
         auto           waitForQuery = [this, &context, &deadline]( ID3D11Query* pQuery, void* pData, uint32 byteSize ) -> bool
         {
-            for ( HRESULT hr = context->GetData( pQuery, pData, byteSize, 0 ); hr != S_OK; hr = context->GetData( pQuery, pData, byteSize, 0 ) )
-            {
-                if ( FAILED( hr ) )
-                {
-                    reportQueryFailure( hr, "timestamp GetData" ); // 시한까지 돌지 않고 장치 손실로 표시한다
-                    return false;
-                }
-                if ( deadline.isExpired() )
-                    return false;
-                ThreadUtil::yield();
-            }
-            return true;
+            return D3D11RHIDeviceInternal::spinForQueryData( context.get(), pQuery, pData, byteSize, deadline, [this]( HRESULT hr )
+            { reportQueryFailure( hr, "timestamp GetData" ); } ); // 실패는 시한까지 돌지 않고 장치 손실로 표시한다
         };
         D3D11_QUERY_DATA_TIMESTAMP_DISJOINT disjointData{};
         if ( waitForQuery( frame._disjoint.Get(), &disjointData, sizeof( disjointData ) ) == false )
@@ -1009,9 +1002,8 @@ namespace sw
         const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
         // 이 칸을 쓰던 kMaxFrameCountInFlight 앞 프레임이 끝나야 기록을 시작한다(DX12 · Vulkan 과 같은 자리. GL 은 endFrame 의 `retireFrameOnGPU` 에서 기다린다). 프레임 끝에서 기다리면
         // 다음 프레임이 칸별 상수 구간(`EngineConstantRing`)에 NO_OVERWRITE 로 쓸 때 그 구간을 아직 읽는 GPU 프레임이 남는다.
-        (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 busySerial )
+        (void)_frameFenceRing.waitForRecordingSlot( [this, &context]( uint32 slot, uint64 /*busySerial*/ )
         {
-            (void)busySerial;
             (void)waitForEventQuery( context, _arrFrameDoneQuery[slot].Get(), "beginFrame: frame ring slot" );
             return true; // 실패는 장치 손실로 넘어갔다. 쿼리는 다시 End 하면 새 구간이라 칸은 다시 쓴다
         } );
@@ -1134,9 +1126,8 @@ namespace sw
             (void)_frameFenceRing.markSubmitted();
 
             // 이미 끝난 프레임을 오래된 순서로 모은다. Present 가 명령을 보냈으므로 여기서는 Flush 하지 않고 묻기만 한다.
-            (void)_frameFenceRing.retire( [this, &context]( uint32 slot, uint64 serial )
+            (void)_frameFenceRing.retire( [this, &context]( uint32 slot, uint64 /*serial*/ )
             {
-                (void)serial;
                 return pollEventQuery( context, _arrFrameDoneQuery[slot].Get(), D3D11_ASYNC_GETDATA_DONOTFLUSH );
             } );
         }
@@ -1144,9 +1135,9 @@ namespace sw
         releaseCompletedFrames();
     }
 
-    Microsoft::WRL::ComPtr<ID3D11Query> D3D11RHIDevice::acquireTransferQuery( const D3D11ImmediateContext::ScopedLock& context )
+    Microsoft::WRL::ComPtr<ID3D11Query> D3D11RHIDevice::acquireTransferQuery( const D3D11ImmediateContext::ScopedLock& /*context*/ )
     {
-        (void)context; // 풀이 이 가드로 지켜진다는 증명으로만 받는다
+        // 풀이 이 가드로 지켜진다는 증명으로만 받는다
         if ( _listFreeTransferQuery.empty() == false )
         {
             Microsoft::WRL::ComPtr<ID3D11Query> query = std::move( _listFreeTransferQuery.back() );

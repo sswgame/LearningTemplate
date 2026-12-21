@@ -36,7 +36,7 @@ namespace sw
 {
     SkirmishGameModeComponent::SkirmishGameModeComponent()
         : _pCommanderTree{}
-        , _commanderDebugSource{ *this }
+        , _commanderDebugSource{}
         , _match{}
         , _listStepEvent{}
         , _bAutoPlayChangeReported{ SW_FALSE }
@@ -46,18 +46,18 @@ namespace sw
 
     SkirmishGameModeComponent::~SkirmishGameModeComponent() = default;
 
-    void SkirmishGameModeComponent::CommanderDebugSource::collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const
+    void SkirmishGameModeComponent::collectBehaviorTreeRunners( vector<BehaviorTreeDebugRunner>& outList ) const
     {
-        for ( int32 player = 0; player < _owner._match.getPlayerCount(); ++player )
+        for ( int32 player = 0; player < _match.getPlayerCount(); ++player )
         {
-            const RTSCommanderAI* pAI = _owner._match.findAI( player );
+            const RTSCommanderAI* pAI = _match.findAI( player );
             if ( pAI == nullptr )
                 continue;
             fixed_string<constant::buffer::kMax256> name;
             name.assignFormat( "Player %#", player );
             BehaviorTreeDebugRunner& entry = outList.emplace_back();
             entry._name                    = name.view();
-            entry._treePath                = _owner._commanderTreePath.path();
+            entry._treePath                = _commanderTreePath.path();
             entry._pRunner                 = &pAI->getRunner();
         }
     }
@@ -93,9 +93,8 @@ namespace sw
         if ( _match.isOpen() == false )
             return nullopt;
         uint32 count = 0;
-        getWorld().forEachUnit( [&count]( const RTSUnit& unit )
+        getWorld().forEachUnit( [&count]( const RTSUnit& /*unit*/ )
         {
-            (void)unit;
             ++count;
         } );
         return count;

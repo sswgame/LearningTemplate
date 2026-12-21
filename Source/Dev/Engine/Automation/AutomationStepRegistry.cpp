@@ -54,7 +54,7 @@ namespace sw
         {
             if ( pBlocker->_pConfigure == nullptr )
                 continue;
-            const auto thresholdIt = mapThreshold.find( string( pBlocker->_pName ) );
+            const auto thresholdIt = mapThreshold.find( string_view( pBlocker->_pName ) );
             if ( thresholdIt == mapThreshold.end() )
                 return unexpected( Error{ ErrorKind::NotFound, "Config/Dev/DevConfig.json:_scenarioRun _mapConditionThreshold needs an entry for the registered condition", pBlocker->_pName } );
             expected<void> configured = pBlocker->_pConfigure( thresholdIt->second );

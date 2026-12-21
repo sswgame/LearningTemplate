@@ -173,9 +173,9 @@ namespace sw
         _listHeldEvent.resize( keptCount );
     }
 
-    void FightingRollbackSession::advanceFrame( const vector<uint8>& listInput, bool bResimulating )
+    void FightingRollbackSession::advanceFrame( const vector<uint8>& listInput, bool /*bResimulating*/ )
     {
-        (void)bResimulating; // 소리 · 이펙트는 알림이 확정된 뒤에만 내므로 다시 돌린 프레임도 같게 돈다
+        // 소리 · 이펙트는 알림이 확정된 뒤에만 내므로 다시 돌린 프레임도 같게 돈다
         _pMatch->advanceFrame( listInput );
         _listPolled.clear();
         _pMatch->pollEvents( _listPolled );

@@ -88,7 +88,7 @@ namespace sw
             return;
         vector<uint8> listActivated( _listActivated.size(), SW_FALSE );
         vector<uint8> listCompleted( _listCompleted.size(), SW_FALSE );
-        vector<int32> listSeenIndex;
+        vector<uint8> listSeen( _listActivated.size(), SW_FALSE ); // 표지마다 이미 실렸는지(칸 수가 늘어도 선형 탐색이 없다)
         for ( uint32 savedIndex = 0; savedIndex < landmarkCount; ++savedIndex )
         {
             hashed_string landmarkID = io.isWriting() ? _catalog.getAt( savedIndex )._id : hashed_string{};
@@ -107,12 +107,12 @@ namespace sw
             const size_t index = static_cast<size_t>( *found );
             // 마친 사당은 찾은 것이고, 사당만 마칠 수 있다. 같은 표지가 두 번 실리지 않는다.
             const bool bShrine          = _catalog.getAt( index )._kind == AdventureLandmarkKind::Shrine;
-            const bool bFirstSeen       = VectorUtil::contains( listSeenIndex, *found ) == false;
+            const bool bFirstSeen       = listSeen[index] == SW_FALSE;
             const bool bActivatedShrine = bShrine && bActivated == SW_TRUE;
             const bool bCompletionValid = bCompleted == SW_FALSE || bActivatedShrine;
             if ( io.check( bFirstSeen && bCompletionValid ) == false )
                 return;
-            listSeenIndex.push_back( *found );
+            listSeen[index]      = SW_TRUE;
             listActivated[index] = bActivated;
             listCompleted[index] = bCompleted;
         }

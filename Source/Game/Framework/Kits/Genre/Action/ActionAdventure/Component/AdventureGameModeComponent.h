@@ -121,7 +121,6 @@ namespace sw
         // ---- 읽기(클라이언트 모듈 · 감시 값) ----
         /** @brief 쥔 지역 표입니다. 판을 열기 전에는 nullptr 입니다. */
         const AdventureRegionCatalog* findRegions() const { return _pRegions.get(); }
-        const AdventureCampaign&      getCampaign() const { return _campaign; }
         const float2&                 getPlayerPosition() const { return _playerPosition; }
         /** @brief 마지막 이동 명령의 축입니다(걸음이 이 값으로 걷는다). 전투를 도는 쪽이 주목 입력(옆걸음 · 회피 방향)으로 읽는다. */
         const float2&   getCommandMove() const { return _commandMove; }
@@ -311,11 +310,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved     : 5;
 
     private:
-        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct CameraFocusPort final : ICameraFocusSource
-        {
-            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
-        };
-        CameraFocusPort _cameraFocusPort;
+        CameraFocusPort<AdventureGameModeComponent> _cameraFocusPort;
     };
 } // namespace sw

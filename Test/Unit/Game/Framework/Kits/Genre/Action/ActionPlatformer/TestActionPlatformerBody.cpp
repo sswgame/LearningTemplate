@@ -77,6 +77,21 @@ namespace
 
     struct ActionPlatformerBodyTestUtil
     {
+        /** @brief 갈고리 줄 길이입니다(`_ropeLength` 는 `PROPERTY( RuntimeState )` 칸). */
+        static float32 getRopeLength( const sw::ActionPlatformerBody& body ) { return sw::test::ReflectedFieldRead::read<float32>( body, "_ropeLength" ); }
+
+        /** @brief 이번 틱에 @p event 비트가 났는지 봅니다(`_events` 는 `PROPERTY( Transient )` 칸). */
+        static bool hasEvent( const sw::ActionPlatformerBody& body, uint32 event ) { return ( sw::test::ReflectedFieldRead::read<uint32>( body, kEventsField ) & event ) != 0; }
+        /** @brief 갈고리 걸린 자리입니다(`_anchor` 는 `PROPERTY( RuntimeState )` 칸). */
+        static const sw::float2& getAnchor( const sw::ActionPlatformerBody& body ) { return sw::test::ReflectedFieldRead::readReference<sw::float2>( body, "_anchor" ); }
+        /** @brief 기반 몸입니다(`_motor` 는 `PROPERTY( RuntimeState )` 칸). */
+        static const sw::PlatformerMotor2D& getMotor( const sw::ActionPlatformerBody& body ) { return sw::test::ReflectedFieldRead::readReference<sw::PlatformerMotor2D>( body, "_motor" ); }
+        /** @brief 격자 칸 수입니다(`_topology` 는 `PROPERTY( Transient )` 칸). */
+        static const sw::GridTopology& getTopology( const sw::ActionTerrainGrid& grid ) { return sw::test::ReflectedFieldRead::readReference<sw::GridTopology>( grid, "_topology" ); }
+
+        /** @brief 갈고리 지점을 더합니다(운영은 칠한 글에서 채운다. `_listGrapplePoint` 는 `PROPERTY( Transient )` 칸). */
+        static void addGrapplePoint( sw::ActionTerrainGrid& grid, const sw::float2& point ) { sw::test::ReflectedFieldRead::edit<sw::vector<sw::float2>>( grid, "_listGrapplePoint" ).push_back( point ); }
+
         static sw::ActionBodyInput makeDrillInput( float32 moveX, float32 moveY )
         {
             sw::ActionBodyInput input;
@@ -106,7 +121,7 @@ namespace
             for ( int32 tick = 0; tick < maxTicks; ++tick )
             {
                 body.update( map, terrain, input, sw::GameSeconds{ kBodyStep } );
-                if ( body.hasEvent( event ) )
+                if ( ActionPlatformerBodyTestUtil::hasEvent( body, event ) )
                     return true;
             }
             return false;
@@ -122,8 +137,8 @@ SW_TEST_CASE( ActionTerrainGridTest, LoadsDirtAndGrapplePointsFromText )
     sw::PlatformTileMap   map;
     sw::ActionTerrainGrid grid;
     SW_REQUIRE_TRUE( grid.loadFromDetachedText( "D O\r\n\n  #\n", 2.0f, sw::float2{ 10.0f, 20.0f }, map ) );
-    SW_EXPECT_EQUAL( 3, grid.getWidth() );
-    SW_EXPECT_EQUAL( 2, grid.getHeight() );
+    SW_EXPECT_EQUAL( 3, ActionPlatformerBodyTestUtil::getTopology( grid )._width );
+    SW_EXPECT_EQUAL( 2, ActionPlatformerBodyTestUtil::getTopology( grid )._height );
 
     SW_EXPECT_TRUE( grid.isDirt( 0, 1 ) );
     SW_EXPECT_FALSE( grid.isDirt( 0, 0 ) );
@@ -168,9 +183,9 @@ SW_TEST_CASE( ActionTerrainGridTest, FindGrapplePointHonorsRangeBoundsAndTies )
 {
     sw::ActionTerrainGrid grid;
     SW_EXPECT_FALSE( grid.findGrapplePoint( sw::float2{}, 0.0f, 100.0f ).has_value() );
-    grid.addGrapplePoint( sw::float2{ 0.5f, 0.0f } );
-    grid.addGrapplePoint( sw::float2{ 3.0f, 0.0f } );
-    grid.addGrapplePoint( sw::float2{ -3.0f, 0.0f } );
+    ActionPlatformerBodyTestUtil::addGrapplePoint( grid, sw::float2{ 0.5f, 0.0f } );
+    ActionPlatformerBodyTestUtil::addGrapplePoint( grid, sw::float2{ 3.0f, 0.0f } );
+    ActionPlatformerBodyTestUtil::addGrapplePoint( grid, sw::float2{ -3.0f, 0.0f } );
 
     SW_EXPECT_TRUE( grid.findGrapplePoint( sw::float2{}, 0.5f, 5.0f ) == 0 ); // 최소 거리 포함
     SW_EXPECT_TRUE( grid.findGrapplePoint( sw::float2{}, 1.0f, 3.0f ) == 1 ); // 최대 거리 포함, 동률은 앞 번호
@@ -201,23 +216,23 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GlideLimitsFallSpeedAndRestoresSettings 
     const sw::ActionBodyInput glideInput = ActionPlatformerBodyTestUtil::makeGlideInput();
     gliding.update( map, terrain, glideInput, sw::GameSeconds{ kBodyStep } );
     SW_EXPECT_TRUE( gliding.getMode() == sw::ActionMoveMode::Glide );
-    SW_EXPECT_TRUE( gliding.hasEvent( sw::ActionBodyEvent::kGlideStarted ) );
-    SW_EXPECT_NEAR( bodySettings._glideFallSpeed, gliding.getMotor().getSettings()._maxFallSpeed, kBodyTolerance );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( gliding, sw::ActionBodyEvent::kGlideStarted ) );
+    SW_EXPECT_NEAR( bodySettings._glideFallSpeed, ActionPlatformerBodyTestUtil::getMotor( gliding ).getSettings()._maxFallSpeed, kBodyTolerance );
 
     for ( int32 tick = 0; tick < 30; ++tick )
     {
         gliding.update( map, terrain, glideInput, sw::GameSeconds{ kBodyStep } );
         falling.update( map, terrain, sw::ActionBodyInput{}, sw::GameSeconds{ kBodyStep } );
         SW_EXPECT_TRUE( gliding.getVelocity()._y >= -bodySettings._glideFallSpeed - kBodyTolerance );
-        SW_EXPECT_FALSE( gliding.hasEvent( sw::ActionBodyEvent::kGlideStarted ) ); // 켤 때 한 번만 알린다
+        SW_EXPECT_FALSE( ActionPlatformerBodyTestUtil::hasEvent( gliding, sw::ActionBodyEvent::kGlideStarted ) ); // 켤 때 한 번만 알린다
     }
     SW_EXPECT_TRUE( falling.getVelocity()._y < -bodySettings._glideFallSpeed ); // 활공 없이는 상한을 넘는다
 
     gliding.update( map, terrain, sw::ActionBodyInput{}, sw::GameSeconds{ kBodyStep } );
     SW_EXPECT_TRUE( gliding.getMode() == sw::ActionMoveMode::Normal );
-    SW_EXPECT_TRUE( gliding.hasEvent( sw::ActionBodyEvent::kGlideEnded ) );
-    SW_EXPECT_NEAR( motorSettings._maxFallSpeed, gliding.getMotor().getSettings()._maxFallSpeed, kBodyTolerance );
-    SW_EXPECT_NEAR( motorSettings._fallGravityScale, gliding.getMotor().getSettings()._fallGravityScale, kBodyTolerance );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( gliding, sw::ActionBodyEvent::kGlideEnded ) );
+    SW_EXPECT_NEAR( motorSettings._maxFallSpeed, ActionPlatformerBodyTestUtil::getMotor( gliding ).getSettings()._maxFallSpeed, kBodyTolerance );
+    SW_EXPECT_NEAR( motorSettings._fallGravityScale, ActionPlatformerBodyTestUtil::getMotor( gliding ).getSettings()._fallGravityScale, kBodyTolerance );
 }
 
 /**
@@ -238,11 +253,11 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GlideEndsOnGround )
     const sw::ActionBodyInput glideInput = ActionPlatformerBodyTestUtil::makeGlideInput();
     SW_REQUIRE_TRUE( ActionPlatformerBodyTestUtil::runUntilEvent( body, map, terrain, glideInput, sw::ActionBodyEvent::kGlideEnded, 120 ) );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
-    SW_EXPECT_TRUE( body.getMotor().isGrounded() );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::getMotor( body ).isGrounded() );
 
     body.update( map, terrain, glideInput, sw::GameSeconds{ kBodyStep } );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
-    SW_EXPECT_FALSE( body.hasEvent( sw::ActionBodyEvent::kGlideStarted ) );
+    SW_EXPECT_FALSE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kGlideStarted ) );
 
     body.setPosition( sw::float2{ 3.5f, 9.5f } );
     body.update( map, terrain, sw::ActionBodyInput{}, sw::GameSeconds{ kBodyStep } );
@@ -254,7 +269,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GlideEndsOnGround )
     SW_EXPECT_NEAR( before._y, body.getPosition()._y, kBodyTolerance );
     body.setPosition( sw::float2{ 4.5f, 9.5f } );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
-    SW_EXPECT_NEAR( motorSettings._maxFallSpeed, body.getMotor().getSettings()._maxFallSpeed, kBodyTolerance );
+    SW_EXPECT_NEAR( motorSettings._maxFallSpeed, ActionPlatformerBodyTestUtil::getMotor( body ).getSettings()._maxFallSpeed, kBodyTolerance );
     SW_EXPECT_NEAR( 0.0f, body.getVelocity()._y, kBodyTolerance );
 }
 
@@ -275,22 +290,22 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GrappleKeepsRopeLengthAndHandsVelocityBa
     body.setPosition( sw::float2{ 6.5f, 9.0f } );
     body.update( map, terrain, ActionPlatformerBodyTestUtil::makeGrappleInput( true, true ), sw::GameSeconds{ kBodyStep } );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
-    SW_EXPECT_FALSE( body.hasEvent( sw::ActionBodyEvent::kGrappleAttached ) );
+    SW_EXPECT_FALSE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kGrappleAttached ) );
 
     body.setPosition( sw::float2{ 3.5f, 6.5f } );
     body.update( map, terrain, ActionPlatformerBodyTestUtil::makeGrappleInput( true, true ), sw::GameSeconds{ kBodyStep } );
     SW_REQUIRE_TRUE( body.getMode() == sw::ActionMoveMode::Grapple );
-    SW_EXPECT_TRUE( body.hasEvent( sw::ActionBodyEvent::kGrappleAttached ) );
-    SW_EXPECT_NEAR( 6.5f, body.getAnchor()._x, kBodyTolerance );
-    SW_EXPECT_NEAR( 9.5f, body.getAnchor()._y, kBodyTolerance );
-    const float32 rope = body.getRopeLength();
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kGrappleAttached ) );
+    SW_EXPECT_NEAR( 6.5f, ActionPlatformerBodyTestUtil::getAnchor( body )._x, kBodyTolerance );
+    SW_EXPECT_NEAR( 9.5f, ActionPlatformerBodyTestUtil::getAnchor( body )._y, kBodyTolerance );
+    const float32 rope = ActionPlatformerBodyTestUtil::getRopeLength( body );
     SW_EXPECT_NEAR( 4.2426f, rope, kBodyTolerance );
 
     const sw::ActionBodyInput hold = ActionPlatformerBodyTestUtil::makeGrappleInput( false, true );
     for ( int32 tick = 0; tick < 40; ++tick )
     {
         body.update( map, terrain, hold, sw::GameSeconds{ kBodyStep } );
-        SW_EXPECT_TRUE( sw::float2::getDistance( body.getPosition(), body.getAnchor() ) <= rope + kBodyTolerance );
+        SW_EXPECT_TRUE( sw::float2::getDistance( body.getPosition(), ActionPlatformerBodyTestUtil::getAnchor( body ) ) <= rope + kBodyTolerance );
         SW_EXPECT_TRUE( body.getVelocity().getLength() <= sw::ActionBodyDef{}._grappleMaxSpeed + kBodyTolerance );
     }
     SW_EXPECT_TRUE( body.getPosition()._x > 3.5f ); // 중력이 진자를 움직였다
@@ -300,7 +315,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GrappleKeepsRopeLengthAndHandsVelocityBa
     SW_EXPECT_TRUE( velocityBefore.getLength() > 1.0f );
     body.update( map, terrain, sw::ActionBodyInput{}, sw::GameSeconds{ kBodyStep } );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
-    SW_EXPECT_TRUE( body.hasEvent( sw::ActionBodyEvent::kGrappleReleased ) );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kGrappleReleased ) );
     SW_EXPECT_NEAR( positionBefore._x, body.getPosition()._x, kBodyTolerance );
     SW_EXPECT_NEAR( velocityBefore._x, body.getVelocity()._x, kBodyTolerance );
     SW_EXPECT_NEAR( velocityBefore._y, body.getVelocity()._y, kBodyTolerance );
@@ -324,11 +339,11 @@ SW_TEST_CASE( ActionPlatformerBodyTest, GrappleFromGlideRestoresSettings )
     SW_REQUIRE_TRUE( body.getMode() == sw::ActionMoveMode::Glide );
 
     body.update( map, terrain, ActionPlatformerBodyTestUtil::makeGrappleInput( true, false ), sw::GameSeconds{ kBodyStep } );
-    SW_EXPECT_TRUE( body.hasEvent( sw::ActionBodyEvent::kGlideEnded ) );
-    SW_EXPECT_TRUE( body.hasEvent( sw::ActionBodyEvent::kGrappleAttached ) );
-    SW_EXPECT_TRUE( body.hasEvent( sw::ActionBodyEvent::kGrappleReleased ) );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kGlideEnded ) );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kGrappleAttached ) );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kGrappleReleased ) );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
-    SW_EXPECT_NEAR( motorSettings._maxFallSpeed, body.getMotor().getSettings()._maxFallSpeed, kBodyTolerance );
+    SW_EXPECT_NEAR( motorSettings._maxFallSpeed, ActionPlatformerBodyTestUtil::getMotor( body ).getSettings()._maxFallSpeed, kBodyTolerance );
 }
 
 /**
@@ -352,17 +367,17 @@ SW_TEST_CASE( ActionPlatformerBodyTest, DrillEntersOnlyTowardDirtAndExitsOutside
     body.setPosition( sw::float2{ 4.5f, 2.5f } );
     body.update( map, terrain, right, sw::GameSeconds{ kBodyStep } );
     SW_REQUIRE_TRUE( body.getMode() == sw::ActionMoveMode::Drill );
-    SW_EXPECT_TRUE( body.hasEvent( sw::ActionBodyEvent::kDrillEntered ) );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kDrillEntered ) );
     SW_EXPECT_NEAR( 11.0f, body.getVelocity()._x, kBodyTolerance );
 
     SW_REQUIRE_TRUE( ActionPlatformerBodyTestUtil::runUntilEvent( body, map, terrain, right, sw::ActionBodyEvent::kDrillExited, 40 ) );
     SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Normal );
-    SW_EXPECT_FALSE( body.hasEvent( sw::ActionBodyEvent::kDrillJumped ) );
+    SW_EXPECT_FALSE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kDrillJumped ) );
     SW_EXPECT_NEAR( 8.0f + 0.35f + 0.001f, body.getPosition()._x, kBodyTolerance ); // 칸 x 8 왼쪽 + 몸 반폭 + 틈
     SW_EXPECT_NEAR( 2.5f, body.getPosition()._y, kBodyTolerance );
     SW_EXPECT_NEAR( 11.0f, body.getVelocity()._x, kBodyTolerance );
     SW_EXPECT_NEAR( 0.0f, body.getVelocity()._y, kBodyTolerance );
-    SW_EXPECT_NEAR( body.getPosition()._x, body.getMotor().getPosition()._x, kBodyTolerance );
+    SW_EXPECT_NEAR( body.getPosition()._x, ActionPlatformerBodyTestUtil::getMotor( body ).getPosition()._x, kBodyTolerance );
 }
 
 /**
@@ -382,7 +397,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, DrillExitWithJumpLaunchesUpward )
     sw::ActionBodyInput up = ActionPlatformerBodyTestUtil::makeDrillInput( 0.0f, 1.0f );
     up._motor._bJumpHeld   = SW_TRUE;
     SW_REQUIRE_TRUE( ActionPlatformerBodyTestUtil::runUntilEvent( body, map, terrain, up, sw::ActionBodyEvent::kDrillExited, 40 ) );
-    SW_EXPECT_TRUE( body.hasEvent( sw::ActionBodyEvent::kDrillJumped ) );
+    SW_EXPECT_TRUE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kDrillJumped ) );
     SW_EXPECT_NEAR( 6.5f, body.getPosition()._x, kBodyTolerance );
     SW_EXPECT_NEAR( 4.0f + 0.45f + 0.001f, body.getPosition()._y, kBodyTolerance );
     SW_EXPECT_NEAR( 16.0f, body.getVelocity()._y, kBodyTolerance ); // 나오는 속도 11 보다 도약 16 이 크다
@@ -452,7 +467,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, DrillInsideDirtWaitsAtRock )
     {
         body.update( map, terrain, right, sw::GameSeconds{ kBodyStep } );
         SW_EXPECT_TRUE( body.getMode() == sw::ActionMoveMode::Drill );
-        SW_EXPECT_FALSE( body.hasEvent( sw::ActionBodyEvent::kDrillAborted ) );
+        SW_EXPECT_FALSE( ActionPlatformerBodyTestUtil::hasEvent( body, sw::ActionBodyEvent::kDrillAborted ) );
     }
     SW_EXPECT_TRUE( body.getPosition()._x < 8.0f );
     SW_EXPECT_TRUE( body.getPosition()._x > 7.5f );
@@ -512,7 +527,7 @@ SW_TEST_CASE( ActionPlatformerBodyTest, StateRoundTripResumesEveryMode )
     sw::Archive glideReading( glideWritten.getData(), glideWritten.getSize() );
     SW_REQUIRE_TRUE( glideRestored.readState( glideReading ) );
     SW_EXPECT_TRUE( glideRestored.getMode() == sw::ActionMoveMode::Glide );
-    SW_EXPECT_NEAR( bodySettings._glideFallSpeed, glideRestored.getMotor().getSettings()._maxFallSpeed, kBodyTolerance );
+    SW_EXPECT_NEAR( bodySettings._glideFallSpeed, ActionPlatformerBodyTestUtil::getMotor( glideRestored ).getSettings()._maxFallSpeed, kBodyTolerance );
 }
 
 /**

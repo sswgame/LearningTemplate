@@ -2,7 +2,6 @@
 
 #include "Editor/Common/Widgets/EditorComponentMenu.h"
 
-#include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/String/StringBuilder.h"
@@ -23,7 +22,8 @@ namespace sw::editor
 {
     hashed_string EditorComponentMenu::drawComponentTypeList( fixed_string<constant::buffer::kMax64>& search, const utf8* pMarkPrefix, bool bFocusSearch )
     {
-        const vector<EditorComponentTypeItem> listItem = EditorComponentTypeItem::collectVisible();
+        const EditorComponentTypeMenu&         menu     = EditorComponentTypeMenu::get();
+        const vector<EditorComponentTypeItem>& listItem = menu._listItem;
         if ( listItem.empty() )
         {
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdCommon", "NoComponentTypes" ) );
@@ -72,26 +72,21 @@ namespace sw::editor
             return picked;
         }
 
-        map<string, vector<const EditorComponentTypeItem*>> mapCategorized;
-        for ( const EditorComponentTypeItem& item : listItem )
-        {
-            mapCategorized[string{ item._category.empty() ? string_view{ "General" } : item._category }].push_back( &item );
-        }
-        for ( const auto& [category, items] : mapCategorized )
+        for ( const auto& [category, listIndex] : menu._mapCategorized )
         {
             if ( category == "General" )
             {
-                for ( const EditorComponentTypeItem* pItem : items )
+                for ( const size_t index : listIndex )
                 {
-                    drawItem( *pItem );
+                    drawItem( listItem[index] );
                 }
                 continue;
             }
             if ( const EditorMenuScope menu = EditorWidgets::beginMenu( category.c_str() ) )
             {
-                for ( const EditorComponentTypeItem* pItem : items )
+                for ( const size_t index : listIndex )
                 {
-                    drawItem( *pItem );
+                    drawItem( listItem[index] );
                 }
             }
         }

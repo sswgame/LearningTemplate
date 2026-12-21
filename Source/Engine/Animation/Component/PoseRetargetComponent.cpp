@@ -23,9 +23,8 @@ namespace sw
         return isRetargeting() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
     }
 
-    void PoseRetargetComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void PoseRetargetComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& /*context*/ )
     {
-        (void)context;
         if ( phase == AnimationPhase::BasePose )
             populateBasePose( skeletalMesh );
     }

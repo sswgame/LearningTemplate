@@ -7,11 +7,11 @@ namespace sw
     void JRPGBattleHUDViewModel::setPhase( JRPGGamePhase phase, MatchResult result )
     {
         const bool bOngoing = result == MatchResult::Ongoing;
-        (void)SW_SET_VIEW_MODEL_FIELD( _exploreVisibility, toHUDVisibility( bOngoing && phase == JRPGGamePhase::Explore ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _battleVisibility, toHUDVisibility( bOngoing && phase == JRPGGamePhase::Battle ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _timingVisibility, toHUDVisibility( bOngoing && phase == JRPGGamePhase::Timing ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _victoryVisibility, toHUDVisibility( result == MatchResult::Win ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _defeatVisibility, toHUDVisibility( result == MatchResult::Lose ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _exploreVisibility, bOngoing && phase == JRPGGamePhase::Explore );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _battleVisibility, bOngoing && phase == JRPGGamePhase::Battle );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _timingVisibility, bOngoing && phase == JRPGGamePhase::Timing );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _victoryVisibility, result == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _defeatVisibility, result == MatchResult::Lose );
     }
 
     void JRPGBattleHUDViewModel::setMember( string_view name, int32 hp, int32 maxHP, int32 mp )
@@ -36,8 +36,8 @@ namespace sw
     void JRPGBattleHUDViewModel::setTiming( float32 ratio, bool bBlock )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _timingRatio, ratio );
-        (void)SW_SET_VIEW_MODEL_FIELD( _swingVisibility, toHUDVisibility( bBlock == false ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _blockVisibility, toHUDVisibility( bBlock ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _swingVisibility, bBlock == false );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _blockVisibility, bBlock );
     }
 
     void JRPGBattleHUDViewModel::setLeaderAttack( int32 attack )
@@ -47,6 +47,6 @@ namespace sw
 
     void JRPGBattleHUDViewModel::setRestShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _restVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _restVisibility, bShown );
     }
 } // namespace sw

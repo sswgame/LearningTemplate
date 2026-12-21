@@ -30,6 +30,7 @@
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -95,8 +96,20 @@ namespace sw
     {
         string_view _keyPrefix{};
         string_view _cursorKey{};   ///< 비어 있지 않으면 이 키 다음부터(오름차순) 또는 이전부터(내림차순) 읽는다. 이 키 자체는 뺀다
-        int32       _maxCount{ 0 }; ///< 1 이상
+        int32       _maxCount{ 0 }; ///< 1 이상 `OnlineLimit::kMaxListPage` 이하
         SortOrder   _order{ SortOrder::Ascending };
+
+        /**
+         * @brief 읽을 수 있는 질의인지입니다. 개수는 1 이상 `OnlineLimit::kMaxListPage` 이하이고, 접두어 · 커서는 키 길이 상한 안이다(키 규칙은 지나지 않는다 — 빈 접두어는 표 전체).
+         * @details 읽기(메모리 · SQL `listRecords`)와 범위 조건(`ServiceTransaction::isWellFormed` 의 RequireRange)이 같은 판정을 쓴다.
+         */
+        [[nodiscard]] bool isWellFormed() const
+        {
+            const size_t maxSize      = static_cast<size_t>( OnlineLimit::kMaxKeySize );
+            const bool   bCountInside = 1 <= _maxCount && _maxCount <= OnlineLimit::kMaxListPage;
+            const bool   bSizeInside  = _keyPrefix.size() <= maxSize && _cursorKey.size() <= maxSize;
+            return bCountInside && bSizeInside;
+        }
     };
 
     /** @brief 트랜잭션의 쓰기 하나입니다. 조건일 수도 있습니다. */
@@ -549,9 +562,8 @@ namespace sw
         /** @brief 받았지만 아직 회수하지 않은 작업의 수를 반환합니다. */
         virtual int32 getPendingCount() const = 0;
         /** @brief 끝난 일이 생기거나(또는 남은 일이 없거나) @p deadline 이 지날 때까지 기다린 뒤 `pollCompletions` 합니다. `submit` 안에서 바로 실행하는 구현은 기다릴 것이 없다. */
-        virtual int32 waitCompletions( const Deadline& deadline )
+        virtual int32 waitCompletions( const Deadline& /*deadline*/ )
         {
-            (void)deadline;
             return pollCompletions();
         }
         /** @brief 받은 일(완료가 맡긴 새 일까지)을 모두 실행하고 거둡니다 — 멈추기 전에 부른다. @p deadline 까지 남은 일이 있으면 false 입니다. */

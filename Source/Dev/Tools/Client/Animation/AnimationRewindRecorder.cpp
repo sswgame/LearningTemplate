@@ -64,11 +64,7 @@ namespace sw
             static constexpr int32 kSectionOrder = 295;
 
             /** @brief 활성 씬의 애니메이션 시스템입니다(없으면 nullptr). */
-            static AnimationSubsystem* findActiveAnimationSystem()
-            {
-                GameObjectManager* pManager = engine::findActiveObjectManager();
-                return pManager != nullptr ? &pManager->getSubsystem<AnimationSubsystem>() : nullptr;
-            }
+            static AnimationSubsystem* findActiveAnimationSystem() { return findSceneSubsystem<AnimationSubsystem>( engine::findActiveObjectManager() ); }
 
             /** @brief 활성 씬 애니메이션 시스템의 되감기 기록기입니다(씬 · 관찰자가 없으면 nullptr). */
             static AnimationRewindRecorder* findActiveRewind()
@@ -146,16 +142,14 @@ namespace sw
                 if ( bInvalidWindowArguments )
                     return DevCommandFailure::invalidArguments();
                 AnimationRewindRecorder::setRequestedWindowSeconds( Duration::fromSeconds( seconds ) );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "rewind window = %# s", AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "rewind window = %# s", AnimationRewindRecorder::getRequestedWindowSeconds().toSecondsFloat32() );
             }
 
             static DevCommandResult runAnimationRewindScrub( const vector<string>& listArgument )
             {
                 AnimationSubsystem* pSystem = findActiveAnimationSystem();
                 if ( pSystem == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 AnimationRewindRecorder* const pRewind = AnimationRewindRecorder::find( *pSystem );
                 if ( pRewind == nullptr )
                     return DevCommandFailure::make( "the active scene's animation system has no rewind observer" );

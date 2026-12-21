@@ -67,6 +67,16 @@ namespace sw::editor
         static void recordInputFrame( const utf8* pKey );
         /** @brief 화면 픽셀 사각형(@p min 에서 @p max)을 @p pKey 로 기록합니다. 좌표를 변환해 그리는 캔버스(노드 그래프) 안의 위젯이 화면 좌표로 바꿔서 넘깁니다. */
         static void recordRect( const utf8* pKey, const float2& min, const float2& max );
+        /** @brief `recordRect` 와 같되 이름을 서식으로 짓습니다(`recordFormat` 과 같다). 테스트가 꺼져 있으면 글을 짓지 않습니다 — 핸들 · 핀 · 키마다 프레임마다 도는 곳은 이것을 쓴다. */
+        template <typename... Args>
+        static void recordRectFormat( const float2& min, const float2& max, string_view format, const Args&... args )
+        {
+            if ( isEnabled() == false )
+                return;
+            StringBuilder<constant::buffer::kMax128> key;
+            key.appendFormat( format, args... );
+            recordRect( key.c_str(), min, max );
+        }
         /** @brief 기록된 레이블을 찾습니다. 이번 프레임이나 지난 프레임에 기록된 것만 반환합니다. 없으면 false 입니다. */
         [[nodiscard]] static bool find( string_view key, EditorAutomationMark& outMark );
         /**

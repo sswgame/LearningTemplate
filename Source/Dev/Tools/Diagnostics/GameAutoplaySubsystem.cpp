@@ -7,7 +7,6 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -36,9 +35,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     (void)GameAutoplay::setOn( bOn ); // 위에서 등록을 확인했다
                 }
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "%# autoplay %# (%#)", pActive->_pGameName, GameAutoplay::isOn() ? "on" : "off", pActive->_pVariableName );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "%# autoplay %# (%#)", pActive->_pGameName, GameAutoplay::isOn() ? "on" : "off", pActive->_pVariableName );
             }
         };
     } // namespace
@@ -72,12 +69,10 @@ namespace sw
         GameAutoplayQuery _query;
     };
 
-    SW_ENGINE_SUBSYSTEM( GameAutoplaySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( GameAutoplaySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
-        GameAutoplaySubsystem& subsystem = scope.emplaceSubsystem<GameAutoplaySubsystem>();
-        const bool             bExposed  = scope.exposeMember<IGameAutoplayQuery>( subsystem, subsystem.getQuery() );
+        GameAutoplaySubsystem&      subsystem = scope.emplaceSubsystem<GameAutoplaySubsystem>();
+        [[maybe_unused]] const bool bExposed  = scope.exposeMember<IGameAutoplayQuery>( subsystem, subsystem.getQuery() );
         SW_ASSERT( bExposed );
-        (void)bExposed;
     } );
 } // namespace sw

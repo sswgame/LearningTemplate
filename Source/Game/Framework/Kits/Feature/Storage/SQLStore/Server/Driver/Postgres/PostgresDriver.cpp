@@ -75,10 +75,8 @@ namespace sw
                                               "LOCK TABLE sw_schema_migration IN EXCLUSIVE MODE",
                                               "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" }; // 트랜잭션 스냅샷 하나 — 원장 감사가 쪽마다 다른 시점을 읽지 않는다
 
-        static void ignoreNotice( void* pArgument, const utf8* pMessage )
+        static void ignoreNotice( void* /*pArgument*/, const utf8* /*pMessage*/ )
         {
-            (void)pArgument;
-            (void)pMessage;
         }
 
         static SQLResult toSQLResult( const PGresult* pResult, const PGconn* pConnection )
@@ -143,9 +141,7 @@ namespace sw
                 if ( encoded.has_value() == false )
                 {
                     StringUtil::wipeSecret( parameters._listText );
-                    StringBuilder<constant::buffer::kMax512> lastError;
-                    lastError.appendFormat( "%#", encoded.error() );
-                    _state.setError( lastError.view() );
+                    _state.setError( toString( encoded.error() ) );
                     return SQLResult::Error;
                 }
                 ScopedResult result{ PQexecPrepared( _pConnection, pStatement->_name.c_str(), pStatement->_paramCount, parameters._listValue.data(), parameters._listLength.data(),
@@ -159,9 +155,7 @@ namespace sw
                     const expected<void> read = readRows( result.get(), *pOutRowSet );
                     if ( read.has_value() == false )
                     {
-                        StringBuilder<constant::buffer::kMax512> lastError;
-                        lastError.appendFormat( "%#", read.error() );
-                        _state.setError( lastError.view() );
+                        _state.setError( toString( read.error() ) );
                         pOutRowSet->clear();
                         return SQLResult::Error;
                     }

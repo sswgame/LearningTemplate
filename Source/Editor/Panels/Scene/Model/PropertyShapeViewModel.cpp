@@ -65,9 +65,9 @@ namespace sw::editor
              */
             static bool isEveryKindEnumerator( const EnumInfo& info, const vector<PropertyShapeKind>& listKind )
             {
-                return VectorUtil::containsIf( listKind, [&]( PropertyShapeKind kind )
+                return ContainerUtil::containsIf( listKind, [&]( PropertyShapeKind kind )
                 {
-                    return VectorUtil::containsIf( info._listEnumerator, [&]( const EnumeratorInfo& enumerator )
+                    return ContainerUtil::containsIf( info._listEnumerator, [&]( const EnumeratorInfo& enumerator )
                     { return tryParseEnum<PropertyShapeKind>( enumerator._name.view() ) == kind; } ) == false;
                 } ) == false;
             }
@@ -288,34 +288,22 @@ namespace sw::editor
             {
                 visitDeclarations( session.collectDeclarations( type ), pInstance, frame, PropertyShapeOwner{}, visit );
 
-                const TypeRegistry& registry = editor::getSubsystem<TypeRegistry>();
-                for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+                for ( const PropertyShapeNestedField& field : session.collectNestedProperties( type ) )
                 {
-                    const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
-                    if ( pSequence == nullptr && prop._bIsContainer == SW_FALSE )
+                    const PropertyInfo& prop = *field._pProperty;
+                    if ( field._pSequence == nullptr )
                     {
-                        // 구조체 칸 하나(볼륨 모양 `VolumeShape _volume`)는 그 칸 자리에서 형식의 선언을 돈다. 내장 형식(float3 · 이름)은 등록 형식이 아니거나 선언이 없다.
-                        const TypeInfo* pFieldType = registry.findType( prop._typeName );
-                        if ( pFieldType == nullptr )
-                            continue;
-                        const vector<PropertyShapeInfo>& listDecl = session.collectDeclarations( *pFieldType );
-                        if ( listDecl.empty() == false )
-                            visitDeclarations( listDecl, prop.getRawPointer( pInstance ), frame, PropertyShapeOwner{ prop._name, 0 }, visit );
+                        // 구조체 칸 하나(볼륨 모양 `VolumeShape _volume`)는 그 칸 자리에서 형식의 선언을 돈다.
+                        visitDeclarations( session.collectDeclarations( *field._pFieldType ), prop.getRawPointer( pInstance ), frame, PropertyShapeOwner{ prop._name, 0 }, visit );
                         continue;
                     }
-                    const void* pList = pSequence != nullptr ? prop.getRawPointer( pInstance ) : nullptr;
-                    if ( pList == nullptr || pSequence->getSize( pList ) == 0 )
+                    const void* pList = prop.getRawPointer( pInstance );
+                    if ( pList == nullptr )
                         continue;
-                    const TypeInfo* pElementType = registry.findType( prop._container._elementTypeName );
-                    if ( pElementType == nullptr )
-                        continue; // 내장 원소(float3 · 이름)다
-                    const vector<PropertyShapeInfo>& listDecl = session.collectDeclarations( *pElementType );
-                    if ( listDecl.empty() )
-                        continue;
-                    const size_t count = pSequence->getSize( pList );
+                    const size_t count = field._pSequence->getSize( pList );
                     for ( size_t index = 0; index < count; ++index )
                     {
-                        visitDeclarations( listDecl, pSequence->getElementConst( pList, index ), frame, PropertyShapeOwner{ prop._name, static_cast<uint32>( index ) }, visit );
+                        visitDeclarations( session.collectDeclarations( *field._pFieldType ), field._pSequence->getElementConst( pList, index ), frame, PropertyShapeOwner{ prop._name, static_cast<uint32>( index ) }, visit );
                     }
                 }
             }
@@ -468,7 +456,7 @@ namespace sw::editor
                 return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=A|B needs ShapeSelector=<enum property>", prop._name.view() } );
             }
             const bool    bSelected = decl._pSelectorProperty != nullptr;
-            const bool    bRange    = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind )
+            const bool    bRange    = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
                   { return Internal::usesRange( kind ); } );
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange )
@@ -520,11 +508,11 @@ namespace sw::editor
             if ( pScale != nullptr )
             {
                 const optional<PropertyShapeScaleRule> rule      = tryParseEnum<PropertyShapeScaleRule>( *pScale );
-                const bool                             bScalable = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
+                const bool                             bScalable = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
                                             { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
                 const bool                             bPoints   = VectorUtil::contains( listKind, PropertyShapeKind::Points );
                 // 월드 행렬 그대로(Transform)는 축마다 배율을 받을 수 있는 모양만이다 — 원 · 캡슐은 쓰는 쪽(물리)이 한 배율만 먹인다.
-                const bool bPerAxisScale = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind )
+                const bool bPerAxisScale = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
                 { return kind != PropertyShapeKind::Points && kind != PropertyShapeKind::Box && kind != PropertyShapeKind::Sphere &&
                          kind != PropertyShapeKind::Cylinder; } ) == false;
                 const bool bFits         = rule.has_value() &&
@@ -836,6 +824,7 @@ namespace sw::editor
         if ( generation != _declarationGeneration )
         {
             _mapDeclaration.clear();
+            _mapNestedField.clear();
             _listReportedType.clear();
             _declarationGeneration = generation;
         }
@@ -856,6 +845,33 @@ namespace sw::editor
         if ( VectorUtil::addUnique( _listReportedType, &type ) )
             SW_LOG_ERROR_ID( "PropertyShape.InvalidDeclaration", "%#: %# - no shape is drawn for this type", type._fullyQualifiedName.c_str(), result.error() );
         return stored;
+    }
+
+    const vector<PropertyShapeNestedField>& PropertyShapeHandleSession::collectNestedProperties( const TypeInfo& type )
+    {
+        // 인스턴스마다 프레임마다 부른다(선택 수 × 컴포넌트 수 × 칸 수) — 칸마다 형식 표를 찾는 일을 타입마다 한 번으로 한다.
+        // 선언 표가 세대 바뀜으로 비워졌을 수 있어 먼저 `collectDeclarations` 로 세대를 맞춘다(그 표 안을 가리키는 목록이라 함께 비워야 한다).
+        if ( _declarationGeneration != TypeRegistry::getGeneration() )
+            (void)collectDeclarations( type );
+        const auto cached = _mapNestedField.find( &type );
+        if ( cached != _mapNestedField.end() )
+            return cached->second;
+
+        vector<PropertyShapeNestedField> listField;
+        const TypeRegistry&              registry = editor::getSubsystem<TypeRegistry>();
+        for ( const PropertyInfo& prop : type.getPropertiesWithBase() )
+        {
+            const ISequenceContainerWrapper* pSequence = prop.findFlatSequence();
+            if ( pSequence == nullptr && prop._bIsContainer != SW_FALSE )
+                continue; // 평평한 시퀀스가 아닌 컨테이너(맵 · 집합)는 선언을 들지 않는다
+            // 내장 형식(float3 · 이름)은 등록 형식이 아니거나 선언이 없다.
+            const TypeInfo* pFieldType = registry.findType( pSequence != nullptr ? prop._container._elementTypeName : prop._typeName );
+            if ( pFieldType == nullptr )
+                continue;
+            if ( collectDeclarations( *pFieldType ).empty() == false )
+                listField.push_back( PropertyShapeNestedField{ &prop, pSequence, pFieldType } );
+        }
+        return _mapNestedField[&type] = std::move( listField );
     }
 
     void PropertyShapeHandleSession::collectInstanceHandles( const TypeInfo& type, const void* pInstance, const PropertyShapeFrame& frame, uint64 componentID,

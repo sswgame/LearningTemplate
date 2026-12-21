@@ -196,7 +196,7 @@ namespace sw
             {
                 const auto isWaiting = [&listPlacedName]( const utf8* pDependency )
                 { return string_view( pDependency ) != OnlineServerKitName::kBase && VectorUtil::contains( listPlacedName, string_view( pDependency ) ) == false; };
-                return VectorUtil::containsIf( _listDependency, isWaiting ) == false;
+                return ContainerUtil::containsIf( _listDependency, isWaiting ) == false;
             }
 
         private:
@@ -546,12 +546,12 @@ namespace sw
             vector<const utf8*> listDependency{ OnlineServerKitName::kBase };
             const auto          addDependency = [&listDependency]( const utf8* pName )
             {
-                if ( VectorUtil::containsIf( listDependency, [pName]( const utf8* pListed )
+                if ( ContainerUtil::containsIf( listDependency, [pName]( const utf8* pListed )
                 { return string_view( pListed ) == pName; } ) == false )
                     listDependency.push_back( pName );
             };
             const auto isKitListed = [&parts]( const utf8* pName )
-            { return parts._config._mapKit.find( string( pName ) ) != parts._config._mapKit.end(); };
+            { return parts._config._mapKit.find( string_view( pName ) ) != parts._config._mapKit.end(); };
             for ( const utf8* pRequired : kit->getRequiredKits() )
             {
                 if ( isKitListed( pRequired ) == false )

@@ -67,9 +67,9 @@ namespace sw::editor
             /** @brief 임포트가 제 산출물이 아닌 파일을 덮게 되면 띄우는 확인 창입니다(언리얼 임포트의 덮어쓰기 확인). 질문이 남은 동안 다른 팝업이 닫히면 연다. */
             static void drawAssetOverwrite()
             {
-                constexpr const utf8*           kPopupID = "Overwrite files that are not import outputs?";
-                vector<EditorAssetOverwriteRow> listRow;
-                if ( EditorStatusViewModel::gatherAssetOverwrite( listRow ) == false )
+                constexpr const utf8*                  kPopupID = "Overwrite files that are not import outputs?";
+                const vector<EditorAssetOverwriteRow>& listRow  = EditorStatusViewModel::gatherAssetOverwrite();
+                if ( listRow.empty() )
                     return;
                 // ImGui 는 같은 단에 다른 팝업을 열면 있던 팝업(저장 안 함 · 지우기 확인)을 닫는다. 그래서 아무 팝업도 없을 때만 연다. 열린 뒤에는 beginCenteredModal 이 이어 그린다.
                 if ( ImGui::IsPopupOpen( "", ImGuiPopupFlags_AnyPopup ) == false )

@@ -226,7 +226,7 @@ namespace sw
         /** @brief 표면이 어느 출력 위에 올라 있는지입니다(`wl_surface.enter`) — 첫 버퍼를 붙이기 전의 표면은 화면에 없다. */
         bool isOnAnyOutput() const
         {
-            return VectorUtil::containsIf( _listOutput, []( const WaylandOutput& output )
+            return ContainerUtil::containsIf( _listOutput, []( const WaylandOutput& output )
             { return output._bEntered; } );
         }
 
@@ -447,12 +447,9 @@ namespace sw
                 }
             }
 
-            static void onOutputGeometry( void* pData, wl_output* pOutput, int32 x, int32 y, int32 physicalWidth, int32 physicalHeight, int32 subpixel, const utf8* pMake, const utf8* pModel, int32 transform )
+            static void onOutputGeometry( void* pData, wl_output* pOutput, int32 x, int32 y, int32 /*physicalWidth*/, int32 /*physicalHeight*/, int32 /*subpixel*/, const utf8* pMake, const utf8* pModel, int32 /*transform*/ )
             {
-                (void)physicalWidth; // 배율은 컴포지터가 알린다(`scale`) - 물리 크기로 재지 않는다
-                (void)physicalHeight;
-                (void)subpixel;
-                (void)transform;
+                // 배율은 컴포지터가 알린다(`scale`) - 물리 크기로 재지 않는다
                 State&         state  = *static_cast<State*>( pData );
                 WaylandOutput* pEntry = state.findOutput( pOutput );
                 if ( pEntry == nullptr )
@@ -463,9 +460,8 @@ namespace sw
                 pEntry->_name = arrName;
             }
 
-            static void onOutputMode( void* pData, wl_output* pOutput, uint32 flags, int32 width, int32 height, int32 refresh )
+            static void onOutputMode( void* pData, wl_output* pOutput, uint32 flags, int32 width, int32 height, int32 /*refresh*/ )
             {
-                (void)refresh;
                 State&         state  = *static_cast<State*>( pData );
                 WaylandOutput* pEntry = state.findOutput( pOutput );
                 if ( pEntry == nullptr )
@@ -500,9 +496,8 @@ namespace sw
                     pEntry->_scale = factor;
             }
 
-            static void onSurfaceEnter( void* pData, wl_surface* pSurface, wl_output* pOutput )
+            static void onSurfaceEnter( void* pData, wl_surface* /*pSurface*/, wl_output* pOutput )
             {
-                (void)pSurface;
                 State&         state  = *static_cast<State*>( pData );
                 WaylandOutput* pEntry = state.findOutput( pOutput );
                 if ( pEntry == nullptr )
@@ -511,9 +506,8 @@ namespace sw
                 state._bOutputsChanged = true; // 창이 다른 출력에 들었다 - 화면 출력 능력(HDR)이 출력마다 다르다(Win32 의 WM_MOVE 와 같은 자리)
             }
 
-            static void onSurfaceLeave( void* pData, wl_surface* pSurface, wl_output* pOutput )
+            static void onSurfaceLeave( void* pData, wl_surface* /*pSurface*/, wl_output* pOutput )
             {
-                (void)pSurface;
                 State&         state  = *static_cast<State*>( pData );
                 WaylandOutput* pEntry = state.findOutput( pOutput );
                 if ( pEntry != nullptr )
@@ -533,32 +527,25 @@ namespace sw
                     state._bIntroducedHasURIList = true;
             }
 
-            static void onDataOfferSourceActions( void* pData, wl_data_offer* pOffer, uint32 sourceActions )
+            static void onDataOfferSourceActions( void* /*pData*/, wl_data_offer* /*pOffer*/, uint32 /*sourceActions*/ )
             {
-                (void)pData;
-                (void)pOffer;
-                (void)sourceActions; // 판 1 로 바인드해 오지 않는다 — 파일 놓기는 동작 협상 없이 복사로 받는다
+                // 판 1 로 바인드해 오지 않는다 — 파일 놓기는 동작 협상 없이 복사로 받는다
             }
 
-            static void onDataOfferAction( void* pData, wl_data_offer* pOffer, uint32 action )
+            static void onDataOfferAction( void* /*pData*/, wl_data_offer* /*pOffer*/, uint32 /*action*/ )
             {
-                (void)pData;
-                (void)pOffer;
-                (void)action;
             }
 
-            static void onDataDeviceOffer( void* pData, wl_data_device* pDevice, wl_data_offer* pOffer )
+            static void onDataDeviceOffer( void* pData, wl_data_device* /*pDevice*/, wl_data_offer* pOffer )
             {
-                (void)pDevice;
                 State& state = *static_cast<State*>( pData );
                 state.dropIntroducedOffer();
                 state._pIntroducedOffer = pOffer;
                 wl_data_offer_add_listener( pOffer, &s_dataOfferListener, &state );
             }
 
-            static void onDataDeviceEnter( void* pData, wl_data_device* pDevice, uint32 serial, wl_surface* pSurface, wl_fixed_t x, wl_fixed_t y, wl_data_offer* pOffer )
+            static void onDataDeviceEnter( void* pData, wl_data_device* /*pDevice*/, uint32 serial, wl_surface* pSurface, wl_fixed_t x, wl_fixed_t y, wl_data_offer* pOffer )
             {
-                (void)pDevice;
                 State&     state       = *static_cast<State*>( pData );
                 const bool bStaleOffer = pOffer == nullptr || pOffer != state._pIntroducedOffer;
                 if ( pSurface != state._pSurface || bStaleOffer )
@@ -577,9 +564,8 @@ namespace sw
                 state._listPendingFileDrop.push_back( WindowFileDropEvent{ WindowFileDropPhase::Enter, state._dragX, state._dragY, {} } );
             }
 
-            static void onDataDeviceLeave( void* pData, wl_data_device* pDevice )
+            static void onDataDeviceLeave( void* pData, wl_data_device* /*pDevice*/ )
             {
-                (void)pDevice;
                 State& state = *static_cast<State*>( pData );
                 if ( state._pDragOffer == nullptr || state._bDropPending )
                     return; // 놓은 뒤의 나감은 끝이 아니다 — 목록은 `processMessages` 가 읽고 놓는다
@@ -587,10 +573,8 @@ namespace sw
                 state._listPendingFileDrop.push_back( WindowFileDropEvent{ WindowFileDropPhase::Leave, state._dragX, state._dragY, {} } );
             }
 
-            static void onDataDeviceMotion( void* pData, wl_data_device* pDevice, uint32 time, wl_fixed_t x, wl_fixed_t y )
+            static void onDataDeviceMotion( void* pData, wl_data_device* /*pDevice*/, uint32 /*time*/, wl_fixed_t x, wl_fixed_t y )
             {
-                (void)pDevice;
-                (void)time;
                 State& state = *static_cast<State*>( pData );
                 if ( state._pDragOffer == nullptr )
                     return;
@@ -599,9 +583,8 @@ namespace sw
                 state._listPendingFileDrop.push_back( WindowFileDropEvent{ WindowFileDropPhase::Over, state._dragX, state._dragY, {} } );
             }
 
-            static void onDataDeviceDrop( void* pData, wl_data_device* pDevice )
+            static void onDataDeviceDrop( void* pData, wl_data_device* /*pDevice*/ )
             {
-                (void)pDevice;
                 State& state = *static_cast<State*>( pData );
                 if ( state._pDragOffer != nullptr )
                     state._bDropPending = true;
@@ -652,9 +635,8 @@ namespace sw
                 return bCompleted;
             }
 
-            static void onDataDeviceSelection( void* pData, wl_data_device* pDevice, wl_data_offer* pOffer )
+            static void onDataDeviceSelection( void* pData, wl_data_device* /*pDevice*/, wl_data_offer* pOffer )
             {
-                (void)pDevice;
                 State& state = *static_cast<State*>( pData );
                 if ( pOffer == state._pSelectionOffer )
                     return;
@@ -666,11 +648,8 @@ namespace sw
                 state._bSelectionHasPlain = state._bIntroducedHasPlain;
             }
 
-            static void onDataSourceTarget( void* pData, wl_data_source* pSource, const utf8* pMime )
+            static void onDataSourceTarget( void* /*pData*/, wl_data_source* /*pSource*/, const utf8* /*pMime*/ )
             {
-                (void)pData;
-                (void)pSource;
-                (void)pMime;
             }
 
             static void onDataSourceSend( void* pData, wl_data_source* pSource, const utf8* pMime, int32 fd )
@@ -737,43 +716,32 @@ namespace sw
                 wl_data_source_destroy( pSource );
             }
 
-            static void onFractionalScalePreferred( void* pData, wp_fractional_scale_v1* pFractionalScale, uint32 scale120 )
+            static void onFractionalScalePreferred( void* pData, wp_fractional_scale_v1* /*pFractionalScale*/, uint32 scale120 )
             {
-                (void)pFractionalScale;
                 static_cast<State*>( pData )->_fractionalScale120 = scale120;
             }
 
-            static void onLockedPointerLocked( void* pData, zwp_locked_pointer_v1* pLockedPointer )
+            static void onLockedPointerLocked( void* pData, zwp_locked_pointer_v1* /*pLockedPointer*/ )
             {
-                (void)pLockedPointer;
                 static_cast<State*>( pData )->_bPointerLocked = true;
             }
 
-            static void onLockedPointerUnlocked( void* pData, zwp_locked_pointer_v1* pLockedPointer )
+            static void onLockedPointerUnlocked( void* pData, zwp_locked_pointer_v1* /*pLockedPointer*/ )
             {
-                (void)pLockedPointer;
                 static_cast<State*>( pData )->_bPointerLocked = false; // 포커스를 잃었다 — 영속 수명이라 포커스가 돌아오면 `locked` 가 다시 온다
             }
 
-            static void onConfinedPointerConfined( void* pData, zwp_confined_pointer_v1* pConfinedPointer )
+            static void onConfinedPointerConfined( void* /*pData*/, zwp_confined_pointer_v1* /*pConfinedPointer*/ )
             {
-                (void)pData;
-                (void)pConfinedPointer; // 가둠은 움직임을 그대로 받는다 — 알 일이 없다
+                // 가둠은 움직임을 그대로 받는다 — 알 일이 없다
             }
 
-            static void onConfinedPointerUnconfined( void* pData, zwp_confined_pointer_v1* pConfinedPointer )
+            static void onConfinedPointerUnconfined( void* /*pData*/, zwp_confined_pointer_v1* /*pConfinedPointer*/ )
             {
-                (void)pData;
-                (void)pConfinedPointer;
             }
 
-            static void onRelativePointerMotion( void* pData, zwp_relative_pointer_v1* pRelativePointer, uint32 timeHigh, uint32 timeLow, wl_fixed_t dx, wl_fixed_t dy, wl_fixed_t dxUnaccelerated, wl_fixed_t dyUnaccelerated )
+            static void onRelativePointerMotion( void* pData, zwp_relative_pointer_v1* /*pRelativePointer*/, uint32 /*timeHigh*/, uint32 /*timeLow*/, wl_fixed_t /*dx*/, wl_fixed_t /*dy*/, wl_fixed_t dxUnaccelerated, wl_fixed_t dyUnaccelerated )
             {
-                (void)pRelativePointer;
-                (void)timeHigh;
-                (void)timeLow;
-                (void)dx;
-                (void)dy;
                 State& state = *static_cast<State*>( pData );
                 if ( state._bPointerLocked == false )
                     return; // 잠기지 않았으면 같은 움직임이 `wl_pointer.motion` 으로 오고, 이중으로 세지 않는다
@@ -799,9 +767,8 @@ namespace sw
                 }
             }
 
-            static void onKeyboardKeymap( void* pData, wl_keyboard* pKeyboard, uint32 format, int32 fd, uint32 size )
+            static void onKeyboardKeymap( void* pData, wl_keyboard* /*pKeyboard*/, uint32 format, int32 fd, uint32 size )
             {
-                (void)pKeyboard;
                 State& state = *static_cast<State*>( pData );
                 if ( format != WL_KEYBOARD_KEYMAP_FORMAT_XKB_V1 )
                 {
@@ -829,29 +796,21 @@ namespace sw
                 state._pXkbState = xkb_state_new( pKeymap );
             }
 
-            static void onKeyboardEnter( void* pData, wl_keyboard* pKeyboard, uint32 serial, wl_surface* pSurface, wl_array* pKeys )
+            static void onKeyboardEnter( void* pData, wl_keyboard* /*pKeyboard*/, uint32 serial, wl_surface* /*pSurface*/, wl_array* /*pKeys*/ )
             {
-                (void)pKeyboard;
-                (void)pSurface;
-                (void)pKeys;
                 static_cast<State*>( pData )->_inputSerial = serial;
                 static_cast<State*>( pData )->pushInput( PlatformInputKind::FocusGained );
             }
 
-            static void onKeyboardLeave( void* pData, wl_keyboard* pKeyboard, uint32 serial, wl_surface* pSurface )
+            static void onKeyboardLeave( void* pData, wl_keyboard* /*pKeyboard*/, uint32 /*serial*/, wl_surface* /*pSurface*/ )
             {
-                (void)pKeyboard;
-                (void)serial;
-                (void)pSurface;
                 State& state         = *static_cast<State*>( pData );
                 state._repeatKeyCode = 0; // 뗌은 이 표면에 더 오지 않는다
                 state.pushInput( PlatformInputKind::FocusLost );
             }
 
-            static void onKeyboardKey( void* pData, wl_keyboard* pKeyboard, uint32 serial, uint32 time, uint32 key, uint32 keyState )
+            static void onKeyboardKey( void* pData, wl_keyboard* /*pKeyboard*/, uint32 serial, uint32 /*time*/, uint32 key, uint32 keyState )
             {
-                (void)pKeyboard;
-                (void)time;
                 State& state       = *static_cast<State*>( pData );
                 state._inputSerial = serial;
                 if ( state._pXkbState == nullptr )
@@ -873,52 +832,39 @@ namespace sw
                 }
             }
 
-            static void onTextInputEnter( void* pData, zwp_text_input_v3* pTextInput, wl_surface* pSurface )
+            static void onTextInputEnter( void* pData, zwp_text_input_v3* /*pTextInput*/, wl_surface* /*pSurface*/ )
             {
-                (void)pTextInput;
-                (void)pSurface;
                 State& state             = *static_cast<State*>( pData );
                 state._bTextInputEntered = true;
                 state.syncTextInput();
             }
 
-            static void onTextInputLeave( void* pData, zwp_text_input_v3* pTextInput, wl_surface* pSurface )
+            static void onTextInputLeave( void* pData, zwp_text_input_v3* /*pTextInput*/, wl_surface* /*pSurface*/ )
             {
-                (void)pTextInput;
-                (void)pSurface;
                 State& state             = *static_cast<State*>( pData );
                 state._bTextInputEntered = false;
                 state.syncTextInput();
                 state.clearComposition();
             }
 
-            static void onTextInputPreedit( void* pData, zwp_text_input_v3* pTextInput, const utf8* pText, int32 cursorBegin, int32 cursorEnd )
+            static void onTextInputPreedit( void* pData, zwp_text_input_v3* /*pTextInput*/, const utf8* pText, int32 /*cursorBegin*/, int32 /*cursorEnd*/ )
             {
-                (void)pTextInput;
-                (void)cursorBegin; // 조합 글 안의 커서는 쓰지 않는다 - 받는 쪽은 글 전체만 받는다(`WindowTextInputEvent`)
-                (void)cursorEnd;
+                // 조합 글 안의 커서는 쓰지 않는다 - 받는 쪽은 글 전체만 받는다(`WindowTextInputEvent`)
                 static_cast<State*>( pData )->_textInputFrame.setPendingPreedit( pText != nullptr ? string_view{ pText } : string_view{} );
             }
 
-            static void onTextInputCommit( void* pData, zwp_text_input_v3* pTextInput, const utf8* pText )
+            static void onTextInputCommit( void* pData, zwp_text_input_v3* /*pTextInput*/, const utf8* pText )
             {
-                (void)pTextInput;
                 static_cast<State*>( pData )->_textInputFrame.setPendingCommit( pText != nullptr ? string_view{ pText } : string_view{} );
             }
 
-            static void onTextInputDeleteSurrounding( void* pData, zwp_text_input_v3* pTextInput, uint32 beforeLength, uint32 afterLength )
+            static void onTextInputDeleteSurrounding( void* /*pData*/, zwp_text_input_v3* /*pTextInput*/, uint32 /*beforeLength*/, uint32 /*afterLength*/ )
             {
                 // 주변 글을 알리지 않으므로(`set_surrounding_text`) 입력기가 지우라고 할 글이 없다.
-                (void)pData;
-                (void)pTextInput;
-                (void)beforeLength;
-                (void)afterLength;
             }
 
-            static void onTextInputDone( void* pData, zwp_text_input_v3* pTextInput, uint32 serial )
+            static void onTextInputDone( void* pData, zwp_text_input_v3* /*pTextInput*/, uint32 /*serial*/ )
             {
-                (void)pTextInput;
-                (void)serial;
                 State&     state = *static_cast<State*>( pData );
                 string     commit;
                 string     preedit;
@@ -930,18 +876,15 @@ namespace sw
                     state.pushText( WindowTextInputKind::Composition, preedit );
             }
 
-            static void onKeyboardModifiers( void* pData, wl_keyboard* pKeyboard, uint32 serial, uint32 depressed, uint32 latched, uint32 locked, uint32 group )
+            static void onKeyboardModifiers( void* pData, wl_keyboard* /*pKeyboard*/, uint32 /*serial*/, uint32 depressed, uint32 latched, uint32 locked, uint32 group )
             {
-                (void)pKeyboard;
-                (void)serial;
                 State& state = *static_cast<State*>( pData );
                 if ( state._pXkbState != nullptr )
                     xkb_state_update_mask( state._pXkbState, depressed, latched, locked, 0, 0, group );
             }
 
-            static void onKeyboardRepeatInfo( void* pData, wl_keyboard* pKeyboard, int32 rate, int32 delay )
+            static void onKeyboardRepeatInfo( void* pData, wl_keyboard* /*pKeyboard*/, int32 rate, int32 delay )
             {
-                (void)pKeyboard;
                 State& state         = *static_cast<State*>( pData );
                 state._repeatRate    = rate > 0 ? rate : 0; // 0 은 반복 끔
                 state._repeatDelayMs = delay > 0 ? delay : 0;
@@ -949,10 +892,8 @@ namespace sw
                     state._repeatKeyCode = 0;
             }
 
-            static void onPointerEnter( void* pData, wl_pointer* pPointer, uint32 serial, wl_surface* pSurface, wl_fixed_t x, wl_fixed_t y )
+            static void onPointerEnter( void* pData, wl_pointer* /*pPointer*/, uint32 serial, wl_surface* /*pSurface*/, wl_fixed_t x, wl_fixed_t y )
             {
-                (void)pPointer;
-                (void)pSurface;
                 State& state         = *static_cast<State*>( pData );
                 state._pointerSerial = serial;
                 state.pushInput( PlatformInputKind::PointerEnter );
@@ -963,34 +904,25 @@ namespace sw
                     wp_cursor_shape_device_v1_set_shape( state._pCursorShapeDevice, serial, mapCursorShape( state._cursorShape ) ); // 들어올 때마다 커서를 다시 정해야 한다
             }
 
-            static void onPointerLeave( void* pData, wl_pointer* pPointer, uint32 serial, wl_surface* pSurface )
+            static void onPointerLeave( void* pData, wl_pointer* /*pPointer*/, uint32 /*serial*/, wl_surface* /*pSurface*/ )
             {
-                (void)pPointer;
-                (void)serial;
-                (void)pSurface;
                 static_cast<State*>( pData )->pushPointerLeave();
             }
 
-            static void onPointerMotion( void* pData, wl_pointer* pPointer, uint32 time, wl_fixed_t x, wl_fixed_t y )
+            static void onPointerMotion( void* pData, wl_pointer* /*pPointer*/, uint32 /*time*/, wl_fixed_t x, wl_fixed_t y )
             {
-                (void)pPointer;
-                (void)time;
                 static_cast<State*>( pData )->pushPointerMove( wl_fixed_to_int( x ), wl_fixed_to_int( y ) );
             }
 
-            static void onPointerButton( void* pData, wl_pointer* pPointer, uint32 serial, uint32 time, uint32 button, uint32 buttonState )
+            static void onPointerButton( void* pData, wl_pointer* /*pPointer*/, uint32 serial, uint32 /*time*/, uint32 button, uint32 buttonState )
             {
-                (void)pPointer;
-                (void)time;
                 State& state       = *static_cast<State*>( pData );
                 state._inputSerial = serial;
                 state.pushPointerButton( button, buttonState == WL_POINTER_BUTTON_STATE_PRESSED );
             }
 
-            static void onPointerAxis( void* pData, wl_pointer* pPointer, uint32 time, uint32 axis, wl_fixed_t value )
+            static void onPointerAxis( void* pData, wl_pointer* /*pPointer*/, uint32 /*time*/, uint32 axis, wl_fixed_t value )
             {
-                (void)pPointer;
-                (void)time;
                 // 축 값은 아래(세로) · 오른쪽(가로)이 + 다. 엔진 휠은 위가 + 라 세로는 부호를 뒤집는다(X11 Button4 = +1 과 같은 뜻).
                 const float32      notches = static_cast<float32>( wl_fixed_to_double( value ) ) / kAxisUnitsPerNotch;
                 PlatformInputEvent event;
@@ -1002,44 +934,30 @@ namespace sw
                 static_cast<State*>( pData )->pushInput( event );
             }
 
-            static void onPointerFrame( void* pData, wl_pointer* pPointer )
+            static void onPointerFrame( void* /*pData*/, wl_pointer* /*pPointer*/ )
             {
-                (void)pData;
-                (void)pPointer; // 이벤트를 하나씩 넘긴다 — 묶음 경계는 쓰지 않는다
+                // 이벤트를 하나씩 넘긴다 — 묶음 경계는 쓰지 않는다
             }
 
-            static void onPointerAxisSource( void* pData, wl_pointer* pPointer, uint32 source )
+            static void onPointerAxisSource( void* /*pData*/, wl_pointer* /*pPointer*/, uint32 /*source*/ )
             {
-                (void)pData;
-                (void)pPointer;
-                (void)source;
             }
 
-            static void onPointerAxisStop( void* pData, wl_pointer* pPointer, uint32 time, uint32 axis )
+            static void onPointerAxisStop( void* /*pData*/, wl_pointer* /*pPointer*/, uint32 /*time*/, uint32 /*axis*/ )
             {
-                (void)pData;
-                (void)pPointer;
-                (void)time;
-                (void)axis;
             }
 
-            static void onPointerAxisDiscrete( void* pData, wl_pointer* pPointer, uint32 axis, int32 discrete )
+            static void onPointerAxisDiscrete( void* /*pData*/, wl_pointer* /*pPointer*/, uint32 /*axis*/, int32 /*discrete*/ )
             {
-                (void)pData;
-                (void)pPointer;
-                (void)axis;
-                (void)discrete; // 칸 수는 축 값(`onPointerAxis`)으로 이미 센다
+                // 칸 수는 축 값(`onPointerAxis`)으로 이미 센다
             }
 
             static void onSeatCapabilities( void* pData, wl_seat* pSeat, uint32 capabilities );
             /** @brief 걸어 둔 방식(`_pointerLock`)의 잠금 · 가둠을 지금 포인터에 겁니다. */
             static void createPointerConstraint( State& state );
 
-            static void onSeatName( void* pData, wl_seat* pSeat, const utf8* pName )
+            static void onSeatName( void* /*pData*/, wl_seat* /*pSeat*/, const utf8* /*pName*/ )
             {
-                (void)pData;
-                (void)pSeat;
-                (void)pName;
             }
 
             static wl_keyboard_listener makeKeyboardListener()

@@ -10,7 +10,6 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -228,9 +227,7 @@ namespace sw
                 if ( body.has_value() == false )
                     return DevCommandFailure::make( body.error() );
                 ( *body )->setLinearVelocity( velocity );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "pushed %#", listArgument[0] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "pushed %#", listArgument[0] );
             }
         };
     } // namespace

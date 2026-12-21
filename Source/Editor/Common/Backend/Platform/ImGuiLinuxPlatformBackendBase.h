@@ -54,6 +54,12 @@ namespace sw::editor
         /** @brief X11 백엔드를 만듭니다. 정의는 X11 백엔드 파일이고, Wayland 가 아닌 창의 `createPlatformBackendFor` 가 부른다. */
         static unique_ptr<IImGuiPlatformBackend> createX11();
 
+        /**
+         * @brief `PlatformInputEvent::_button` 순서(DOM — 0 왼쪽 · 1 가운데 · 2 오른쪽 · 3 뒤로 · 4 앞으로)의 단추 번호를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다.
+         * @details X11 은 제 단추 번호를 이 순서로 옮긴 뒤 부른다 — 어느 ImGui 버튼이 어느 단추인지는 이 표 하나가 안다.
+         */
+        [[nodiscard]] static int32 mapButton( uint8 button );
+
         GenericWindow* getWindow() const { return _pWindow; }
         /** @brief 마지막으로 건 ImGui 커서(`ImGuiMouseCursor`)입니다. 아직 걸지 않았으면 `ImGuiMouseCursor_COUNT` 입니다. */
         int32 getAppliedMouseCursor() const { return _appliedCursor; }
@@ -63,7 +69,7 @@ namespace sw::editor
         /** @brief 창 시스템 입력 이벤트를 ImGui 에 넣습니다. ImGui 가 입력을 가져가면 true 입니다. */
         virtual bool processPlatformEvent( const NativeWindowEvent& event ) = 0;
         /** @brief 이벤트로 오지 않는 입력을 프레임마다 읽습니다(X11 포인터). 기본은 할 일이 없다. */
-        virtual void pollInput( ImGuiIO& io ) { (void)io; }
+        virtual void pollInput( ImGuiIO& /*io*/ ) {}
         /** @brief ImGui 커서 @p cursor(`ImGuiMouseCursor`)를 창에 겁니다. 못 걸었으면 false 이고 다음 프레임에 다시 건다. */
         [[nodiscard]] virtual bool applyMouseCursor( int32 cursor ) = 0;
 

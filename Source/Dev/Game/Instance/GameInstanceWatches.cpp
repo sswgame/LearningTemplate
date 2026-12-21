@@ -29,9 +29,8 @@ namespace sw
              * @details 프로파일러가 없거나 꺼져 있으면 값이 없다(`Scene.ComponentTickMs` 와 같은 길). 마지막 프레임 값은 찍은 프레임이 지나면 0 이다.
              */
             template <bool bPeak>
-            [[nodiscard]] static bool tryGetCaptureMilliseconds( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetCaptureMilliseconds( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 FrameProfilerSubsystem* const pProfiler = game::findSubsystem<FrameProfilerSubsystem>();
                 if ( pProfiler == nullptr || pProfiler->isEnabled() == false )
                     return false;

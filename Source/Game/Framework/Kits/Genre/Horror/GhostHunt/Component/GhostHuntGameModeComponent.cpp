@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Horror/GhostHunt/Component/GhostHuntGameModeComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -326,11 +327,6 @@ namespace sw
         MinigameResultValue::addMoney( outListValue, getCoins() );
     }
 
-    bool GhostHuntGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const GhostHuntGameModeComponent>( *this, offsetof( GhostHuntGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool GhostHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
@@ -338,13 +334,8 @@ namespace sw
 
     int32 GhostHuntGameModeComponent::countLitRooms() const
     {
-        int32 count = 0;
-        for ( const AreaDef& area : _graph.getAreas() )
-        {
-            if ( GhostHuntGameModeComponentInternal::isHaunted( requireCatalog(), area ) )
-                count += requireMansion().isRoomLit( area._id ) ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _graph.getAreas(), [this]( const AreaDef& area )
+        { return GhostHuntGameModeComponentInternal::isHaunted( requireCatalog(), area ) && requireMansion().isRoomLit( area._id ); } );
     }
 
     int32 GhostHuntGameModeComponent::countRooms() const
@@ -383,17 +374,13 @@ namespace sw
         io.value( _flags );
         io.value( *_bag ); // 저택이 있으면 가방도 있다(`initializeMansion`)
         io.value( _wallet );
-        vector<hashed_string> listVisited;
-        vector<hashed_string> listDiscovered;
-        _graph.fillVisitedAreas( listVisited );
-        _graph.fillDiscoveredAreas( listDiscovered );
-        io.list( listVisited );
-        io.list( listDiscovered );
+        AreaGraphProgress progress = _graph.captureProgress();
+        progress.serializeLists( io );
         io.value( *_mansion ); // 자리 · 체력 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         io.check( io.isWriting() || _graph.findArea( requireMansion().getCurrentRoom() ) != nullptr );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _graph.restoreState( listVisited, listDiscovered );
+        _graph.restoreProgress( progress );
     }
 } // namespace sw

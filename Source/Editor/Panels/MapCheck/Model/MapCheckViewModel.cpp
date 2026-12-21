@@ -120,11 +120,7 @@ namespace sw::editor
             static State& getState() { return getEditorState<State>(); }
 
             /** @brief 활성 씬의 검증 결과 표입니다(표는 월드마다 하나 — `SceneValidationIssuesSubsystem`). 씬이 없으면 nullptr 입니다. */
-            static const SceneValidationIssuesSubsystem* findActiveIssueLog()
-            {
-                const GameObjectManager* pManager = editor::getActiveObjectManager();
-                return pManager != nullptr ? &pManager->getSubsystem<SceneValidationIssuesSubsystem>() : nullptr;
-            }
+            static const SceneValidationIssuesSubsystem* findActiveIssueLog() { return findSceneSubsystem<SceneValidationIssuesSubsystem>( editor::getActiveObjectManager() ); }
 
             /** @brief 표의 결과 번호에 활성 씬 세대를 붙인 열쇠입니다 — 씬이 바뀌면 새 표라 번호가 같아도 다시 모은다. 씬이 없으면 0 입니다. */
             static uint64 makeRevisionKey( const SceneValidationIssuesSubsystem* pLog )
@@ -213,10 +209,12 @@ namespace sw::editor
         }
         outState._counts = _counts;
 
-        const GameObject* pPrimary = editor::getMainSceneSelection().getPrimaryObject();
+        // 활성 씬의 관리자는 한 번만 찾는다(줄마다 `findActiveObject` 는 서비스 조회를 줄 수만큼 되풀이한다). id 조회는 잠금 없는 칸 조회라 맵을 따로 짓지 않는다.
+        const GameObjectManager* pManager = editor::getActiveObjectManager();
+        const GameObject*        pPrimary = editor::getMainSceneSelection().getPrimaryObject();
         for ( MapCheckRow& row : outState._listRow )
         {
-            const GameObject* pObject = editor::findActiveObject( row._issue._sourceID );
+            const GameObject* pObject = pManager != nullptr && row._issue._sourceID != 0 ? pManager->findGameObjectByID( row._issue._sourceID ) : nullptr;
             row._bInActiveScene       = pObject != nullptr ? SW_TRUE : SW_FALSE;
             row._bSelected            = pObject != nullptr && pObject == pPrimary ? SW_TRUE : SW_FALSE;
         }

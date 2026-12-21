@@ -249,6 +249,8 @@ namespace sw
         /** @brief 락스텝 입력을 직렬화합니다(3 + 8 + 8 비트). */
         static void            writeInput( BitWriter& writer, const TrampolineInput& input );
         static TrampolineInput readInput( BitReader& reader );
+        /** @brief `writeInput` 으로 쓰고 `readInput` 으로 읽은 것과 같은 값입니다(할당 없이). 사람의 입력이 다른 자리가 받는 값과 같게 하려고 프레임마다 부릅니다. */
+        [[nodiscard]] static TrampolineInput quantizeInput( const TrampolineInput& input );
 
         /**
          * @brief 사람마다 몸, 받아 둔 입력, 타이머, 콤보, 아이템 효과와 아이템 상태, 경기(`MatchState`), 고정 걸음, 걸음 수를 씁니다. 설정, 판정 창, 아이템 정의는 저장하지 않고, 이벤트는 읽을 때 비웁니다.
@@ -264,11 +266,9 @@ namespace sw
         const TrampolinePlayer* findPlayer( int32 player ) const;
         int32                   getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         /** @brief 봇이 맡은 @p player 의 이번 걸음 입력입니다. 무대에 없거나(떨어지는 중 · 부활 대기) 없는 번호면 빈 입력입니다. */
-        TrampolineInput   computeBotInput( int32 player ) const;
-        const MatchState& getMatch() const { return _match; }
-        bool              isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
-        /** @brief 판이 돈 걸음 수입니다. 초는 `getStepCount().getElapsed( 걸음 )` 으로 낸다. */
-        TrampolineStep         getStepCount() const { return _stepCount; }
+        TrampolineInput        computeBotInput( int32 player ) const;
+        const MatchState&      getMatch() const { return _match; }
+        bool                   isRoundOver() const { return _match.getPhase() == MatchPhase::Ended; }
         const TrampolineRules& getSettings() const { return _settings; }
         void                   pollEvents( vector<TrampolineEvent>& outListEvent );
 

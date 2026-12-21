@@ -47,11 +47,9 @@ namespace sw
 
         /** @brief 버린 중계 @p relay 를 셉니다. 로그는 (열거형, 열거자, 이유)마다 한 번입니다. */
         void recordRejected( const OnlinePushRelay& relay, const utf8* pReason ) const;
-        /** @brief 이 기록이 센 버린 중계 수입니다(진단, 테스트). */
-        uint64 getRejectedCount() const;
 
     private:
-        MetricCounter* _pRejected; ///< 레지스트리가 소유한다. 생성자가 null 이면 멈춘다
+        MetricCounter* _pRejected; ///< 레지스트리가 소유한다. 생성자가 null 이면 멈춘다. 테스트는 레지스트리에서 같은 카운터를 읽는다
     };
 
     /** @brief push 중계 봉투입니다(주제 `push.<서버 id>`). */
@@ -138,8 +136,6 @@ namespace sw
         OnlinePushRelayEntry( const OnlinePushRelayEntry& )            = delete;
         OnlinePushRelayEntry& operator=( const OnlinePushRelayEntry& ) = delete;
 
-        /** @brief 이 빌드의 알림 번호입니다. */
-        uint16 getKind() const { return _kind; }
         /** @brief @p relay 가 이 알림(열거형 FQN, 열거자 이름)이면 true 입니다. */
         bool matches( const OnlinePushRelay& relay ) const;
 

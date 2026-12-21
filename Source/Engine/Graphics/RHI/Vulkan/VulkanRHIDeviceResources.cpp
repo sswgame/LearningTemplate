@@ -25,6 +25,7 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include <vulkan/vulkan.h>
 
@@ -379,8 +380,7 @@ namespace sw
         if ( desc._bIsUnorderedAccess )
             usage |= VK_IMAGE_USAGE_STORAGE_BIT;
 
-        const VkFormat requested = VulkanRHIUtil::toVulkanTextureFormat( desc._format );
-        VkFormat       format    = requested;
+        VkFormat format = VulkanRHIUtil::toVulkanTextureFormat( desc._format );
         if ( desc._bIsDepthStencil != SW_FALSE || desc._format == sw::RHIFormat::D24_UNORM_S8_UINT )
         {
             if ( _depthFormat == 0 )
@@ -391,22 +391,21 @@ namespace sw
             format = static_cast<VkFormat>( _depthFormat );
         }
 
-        VkImageCreateInfo& imageInfo = outInfo;
-        imageInfo                    = VkImageCreateInfo{};
-        imageInfo.sType              = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
-        imageInfo.imageType          = VK_IMAGE_TYPE_2D;
-        imageInfo.extent.width       = desc._width;
-        imageInfo.extent.height      = desc._height;
-        imageInfo.extent.depth       = 1;
-        imageInfo.mipLevels          = desc._mipLevels;
-        imageInfo.arrayLayers        = desc._arraySize;
-        imageInfo.flags              = ( desc._dimension == RHITextureDimension::TextureCube ) ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0u;
-        imageInfo.format             = format;
-        imageInfo.tiling             = VK_IMAGE_TILING_OPTIMAL;
-        imageInfo.initialLayout      = VK_IMAGE_LAYOUT_UNDEFINED;
-        imageInfo.usage              = usage;
-        imageInfo.samples            = VK_SAMPLE_COUNT_1_BIT;
-        imageInfo.sharingMode        = VK_SHARING_MODE_EXCLUSIVE;
+        outInfo               = VkImageCreateInfo{};
+        outInfo.sType         = VK_STRUCTURE_TYPE_IMAGE_CREATE_INFO;
+        outInfo.imageType     = VK_IMAGE_TYPE_2D;
+        outInfo.extent.width  = desc._width;
+        outInfo.extent.height = desc._height;
+        outInfo.extent.depth  = 1;
+        outInfo.mipLevels     = desc._mipLevels;
+        outInfo.arrayLayers   = desc._arraySize;
+        outInfo.flags         = ( desc._dimension == RHITextureDimension::TextureCube ) ? VK_IMAGE_CREATE_CUBE_COMPATIBLE_BIT : 0u;
+        outInfo.format        = format;
+        outInfo.tiling        = VK_IMAGE_TILING_OPTIMAL;
+        outInfo.initialLayout = VK_IMAGE_LAYOUT_UNDEFINED;
+        outInfo.usage         = usage;
+        outInfo.samples       = VK_SAMPLE_COUNT_1_BIT;
+        outInfo.sharingMode   = VK_SHARING_MODE_EXCLUSIVE;
         return true;
     }
 
@@ -468,8 +467,9 @@ namespace sw
         VkImageCreateInfo imageInfo{};
         if ( populateImageCreateInfo( desc, imageInfo ) == false )
             return nullptr;
-        const bool     bSliced = desc._dimension != RHITextureDimension::Texture2D;
-        const VkFormat format  = imageInfo.format;
+        const bool     bSliced     = desc._dimension != RHITextureDimension::Texture2D;
+        const bool     bAttachment = desc._bIsRenderTarget || desc._bIsDepthStencil;
+        const VkFormat format      = imageInfo.format;
 
         VulkanRHIDevice::VulkanTextureRecord record{};
         record._width       = desc._width;
@@ -496,7 +496,6 @@ namespace sw
         }
         else
         {
-            const bool bAttachment = desc._bIsRenderTarget || desc._bIsDepthStencil;
             if ( _memoryAllocator.createImage( imageInfo, bAttachment ? "RenderTarget" : "Texture", record._image, record._memory ) == false )
             {
                 SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageTexture", "Failed to create the VkImage for a %#x%# texture.", desc._width, desc._height );
@@ -544,18 +543,17 @@ namespace sw
         }
 
         // 면이 여럿이거나 밉이 여럿이면 렌더 패스 첨부는 밉 하나 · 면 하나짜리 2D 뷰여야 한다(배열 · 큐브 · 밉 체인 뷰는 첨부가 될 수 없다 — R-10).
-        // 칸은 `mip * 면 수 + slice` 다(`VulkanTextureRecord::findAttachmentView`).
+        // 칸은 `RHISubresourceRange::getViewIndex` 다(`VulkanTextureRecord::findAttachmentView`).
         const bool bPerSubresourceAttachment = bSliced || imageInfo.mipLevels > 1;
-        const bool bAttachment               = desc._bIsRenderTarget || desc._bIsDepthStencil;
         if ( bPerSubresourceAttachment && bAttachment )
         {
-            for ( uint32 viewIndex = 0; viewIndex < imageInfo.mipLevels * desc._arraySize; ++viewIndex )
+            for ( uint32 viewIndex = 0; viewIndex < RHISubresourceRange::getViewCount( imageInfo.mipLevels, desc._arraySize ); ++viewIndex )
             {
-                const uint32          slice               = viewIndex % desc._arraySize;
+                const uint32          slice               = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 VkImageViewCreateInfo sliceInfo           = viewInfo;
                 sliceInfo.viewType                        = VK_IMAGE_VIEW_TYPE_2D;
                 sliceInfo.subresourceRange.aspectMask     = aspect;
-                sliceInfo.subresourceRange.baseMipLevel   = viewIndex / desc._arraySize;
+                sliceInfo.subresourceRange.baseMipLevel   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
                 sliceInfo.subresourceRange.levelCount     = 1;
                 sliceInfo.subresourceRange.baseArrayLayer = slice;
                 sliceInfo.subresourceRange.layerCount     = 1;
@@ -576,8 +574,6 @@ namespace sw
         return _gpuTextures.insert( std::move( record ) );
     }
 
-    // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
-    // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
     bool VulkanRHIDevice::pollTextureTransferReadyNative()
     {
         // 잃은 장치의 큐는 제출을 받지 못하고 펜스는 끝나지 않는다.
@@ -585,6 +581,8 @@ namespace sw
         return bDeviceReady && _objects._transferCommandPool.get() != VK_NULL_HANDLE && isDeviceLost() == false;
     }
 
+    // 전송(RHIAsyncUploads U6): 소스를 업로드 링에 복사하고, 전송 작업 하나에 기록해 펜스와 함께 낸 뒤 기다리지 않고 티켓을 준다. 완료는 pollTransfer 가 펜스로 본다.
+    // 길이 유지(긴 함수 정리 기준): 검사 · 링 복사 · 기록 · 제출 · 레코드 갱신의 순서가 곧 의미라 나누지 않는다.
     RHITransferSubmit VulkanRHIDevice::submitTextureUploadNative( const RHICheckedTextureUpload& upload )
     {
         const RHITextureHandle                texture = upload.getTexture();
@@ -1126,8 +1124,8 @@ namespace sw
         // 서술체 해석 · 컴파일 · 정점 리플렉션 · 선택 스테이지 능력 거절은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 모듈과 파이프라인만 만든다.
         const RHICompiledShaderStage& vsStage         = stages._vertex;
         const RHICompiledShaderStage& psStage         = stages._pixel;
-        const bool                    bHasPixelShader = stages._bHasPixelShader != SW_FALSE;
-        if ( stages._bHasVertexShader == SW_FALSE )
+        const bool                    bHasPixelShader = stages._pixel.isPresent();
+        if ( stages._vertex.isPresent() == false )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateNoVertexShader", "createPipelineState: a graphics PSO needs a vertex shader" );
             return nullptr;
@@ -1154,9 +1152,9 @@ namespace sw
         bool bStagesReady = addStage( VK_SHADER_STAGE_VERTEX_BIT, vsStage, "vertex", desc._vertexShaderPath );
         if ( bStagesReady && bHasPixelShader )
             bStagesReady = addStage( VK_SHADER_STAGE_FRAGMENT_BIT, psStage, "pixel", desc._pixelShaderPath );
-        if ( bStagesReady && stages._bHasGeometryShader != SW_FALSE )
+        if ( bStagesReady && stages._geometry.isPresent() )
             bStagesReady = addStage( VK_SHADER_STAGE_GEOMETRY_BIT, stages._geometry, "geometry", desc._vertexShaderPath );
-        if ( bStagesReady && stages._bHasTessellation != SW_FALSE )
+        if ( bStagesReady && stages._hull.isPresent() )
         {
             bStagesReady = addStage( VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT, stages._hull, "hull", desc._vertexShaderPath ) &&
                            addStage( VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT, stages._domain, "domain", desc._vertexShaderPath );
@@ -1203,7 +1201,7 @@ namespace sw
 
         VkPipelineInputAssemblyStateCreateInfo inputAssembly{};
         inputAssembly.sType                  = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-        inputAssembly.topology               = stages._bHasTessellation != SW_FALSE ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+        inputAssembly.topology               = stages._hull.isPresent() ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
         inputAssembly.primitiveRestartEnable = VK_FALSE;
 
         VkPipelineViewportStateCreateInfo viewportState{};
@@ -1303,11 +1301,11 @@ namespace sw
         depthStencil.back.writeMask        = renderState._stencilWriteMask;
         depthStencil.back.reference        = renderState._stencilRef;
 
-        vector<VkDynamicState>           listDynamicState = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+        constexpr VkDynamicState         kArrDynamicState[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
         VkPipelineDynamicStateCreateInfo dynamicState{};
         dynamicState.sType             = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-        dynamicState.dynamicStateCount = static_cast<uint32>( listDynamicState.size() );
-        dynamicState.pDynamicStates    = listDynamicState.data();
+        dynamicState.dynamicStateCount = static_cast<uint32>( SW_COUNT_OF( kArrDynamicState ) );
+        dynamicState.pDynamicStates    = kArrDynamicState;
 
         VkGraphicsPipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType      = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
@@ -1315,7 +1313,7 @@ namespace sw
         VkPipelineTessellationStateCreateInfo tessellationState{};
         tessellationState.sType              = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO;
         tessellationState.patchControlPoints = 3;
-        pipelineInfo.pTessellationState      = stages._bHasTessellation != SW_FALSE ? &tessellationState : nullptr;
+        pipelineInfo.pTessellationState      = stages._hull.isPresent() ? &tessellationState : nullptr;
         pipelineInfo.pStages                 = arrShaderStage;
         pipelineInfo.pVertexInputState       = &vertexInputInfo;
         pipelineInfo.pInputAssemblyState     = &inputAssembly;

@@ -45,14 +45,14 @@ namespace sw
             static bool collectExpectedChanges( const OfferDef& def, int32 count, vector<LedgerBalance>& outListChange )
             {
                 outListChange.clear();
-                for ( const OfferPrice& price : def._listPrice )
+                for ( const LedgerAssetAmount& price : def._listPrice )
                 {
                     int64 total = 0;
                     if ( multiplyInRange( price._amount, count, total ) == false )
                         return false;
-                    outListChange.push_back( LedgerBalance{ price._currencyID, -total, 0 } );
+                    outListChange.push_back( LedgerBalance{ price._assetID, -total, 0 } );
                 }
-                for ( const OfferGrant& grant : def._listGrant )
+                for ( const LedgerAssetAmount& grant : def._listGrant )
                 {
                     int64 total = 0;
                     if ( multiplyInRange( grant._amount, count, total ) == false )
@@ -117,7 +117,7 @@ namespace sw
         outOffer              = ShopOffer{};
         outOffer._offerID     = def._id;
         outOffer._displayName = def._id; // 상품 id 가 현지화 키다(표에 없으면 id 그대로 보인다)
-        outOffer._currency    = hashed_string( def._listPrice[0]._currencyID.getText() );
+        outOffer._currency    = hashed_string( def._listPrice[0]._assetID.getText() );
         outOffer._unitPrice   = def._listPrice[0]._amount;
         outOffer._maxCount    = def._maxCountPerPurchase;
         outOffer._stock       = ShopOffer::kUnlimitedStock;
@@ -220,7 +220,7 @@ namespace sw
                 return ShopPurchaseStatus::Unverified; // 값 · 수량만큼 움직이지 않았다
         }
         // 값 화폐가 답에 없으면 서버가 돈을 받았는지 모른다 — 대조할 수 없다.
-        if ( def._listPrice.empty() || VectorUtil::containsBy<&LedgerBalance::_assetID>( result._reply._listBalance, def._listPrice[0]._currencyID ) == false )
+        if ( def._listPrice.empty() || VectorUtil::containsBy<&LedgerBalance::_assetID>( result._reply._listBalance, def._listPrice[0]._assetID ) == false )
             return ShopPurchaseStatus::Unverified;
         return ShopPurchaseStatus::Succeeded;
     }

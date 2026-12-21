@@ -189,7 +189,7 @@ namespace sw
         [[nodiscard]] static bool addUnique( const TEntry& entry, const XMLNode& node, const XMLSourceText& source, ValidationContext& context, vector<TEntry>& outList, string_view ownerID )
         {
             const auto& key       = getEntryKey<TKeyMember>( entry );
-            const bool  bRepeated = VectorUtil::containsIf( outList, [&]( const TEntry& other )
+            const bool  bRepeated = ContainerUtil::containsIf( outList, [&]( const TEntry& other )
              { return getEntryKey<TKeyMember>( other ) == key; } );
             if ( key.empty() || bRepeated )
             {

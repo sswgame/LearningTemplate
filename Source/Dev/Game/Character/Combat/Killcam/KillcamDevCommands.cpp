@@ -30,7 +30,7 @@ namespace sw
             {
                 GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "killcam.play: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 uint32 playedCount  = 0;
                 uint32 killcamCount = 0;
                 for ( KillcamComponent* pKillcam : pManager->getComponentRegistry().getAll<KillcamComponent>() )
@@ -38,9 +38,7 @@ namespace sw
                     ++killcamCount;
                     playedCount += pKillcam->playLastKill() ? 1u : 0u;
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "killcam.play played %# of %# killcam(s)", playedCount, killcamCount );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "killcam.play played %# of %# killcam(s)", playedCount, killcamCount );
             }
         };
     } // namespace

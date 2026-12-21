@@ -112,9 +112,8 @@ namespace sw
 
     JWTUnverified::~JWTUnverified() = default;
 
-    JWTVerified::JWTVerified( unique_ptr<JSONDocument> payload, string keyID )
+    JWTVerified::JWTVerified( unique_ptr<JSONDocument> payload )
         : _payload{ std::move( payload ) }
-        , _keyID{ std::move( keyID ) }
     {
     }
 
@@ -178,7 +177,7 @@ namespace sw
                                                        _signatureBytes.data(), static_cast<int32>( _signatureBytes.size() ) );
         if ( bSigned == false )
             return nullopt;
-        JWTVerified verified( std::move( _payload ), std::move( _keyID ) );
+        JWTVerified verified( std::move( _payload ) );
         _payload = make_unique<JSONDocument>( TextCase::Exact ); // 넘긴 뒤에도 객체는 쓸 수 있는 빈 상태로 둔다
         _signingInput.clear();
         if ( rule._bCheckClaims == SW_FALSE )
@@ -265,6 +264,34 @@ namespace sw
         signingInput += Base64Util::encode( signature.data(), signature.size(), Base64Alphabet::URLSafe );
         outCompact = std::move( signingInput );
         return true;
+    }
+
+    bool JWTClaims::trySign( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, string_view privateKeyPem, string& outCompact ) const
+    {
+        JSONWriter writer;
+        writer.beginObject();
+        writer.key( "iss" );
+        writer.valueString( _issuer );
+        writer.key( "iat" );
+        writer.valueInt( _issuedAt.toSeconds() );
+        if ( _expires.has_value() )
+        {
+            writer.key( "exp" );
+            writer.valueInt( _expires->toSeconds() );
+        }
+        if ( _audience.empty() == false )
+        {
+            writer.key( "aud" );
+            writer.valueString( _audience );
+        }
+        if ( _extraName.empty() == false )
+        {
+            writer.key( _extraName );
+            writer.valueString( _extraValue );
+        }
+        writer.endObject();
+        const auto payload = writer.finish();
+        return payload.has_value() && JWTUtil::makeSigned( provider, algorithm, keyID, *payload, privateKeyPem, outCompact );
     }
 
     string JWKSKeyCache::writeJwk( const NetPublicKey& publicKey, string_view keyID )

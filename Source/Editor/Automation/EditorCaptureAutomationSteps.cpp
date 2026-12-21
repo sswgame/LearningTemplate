@@ -156,8 +156,10 @@ namespace sw::editor
                         runner.recordFailure( step, pPending->_stability.describeOscillation() ); // 포기하지 않고 찍는다 — 진동하는 배치가 결과 파일에 남아야 어느 창이 움직였는지 눈으로 본다(실패는 적었다)
                     if ( readiness.isWaiting() && bStalled == false )
                     {
+                        // 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)에만 짓는다 - 나머지 프레임은 앞 글이 남는다.
                         fixed_string<constant::buffer::kMax512> waitingFor;
-                        waitingFor.assignFormatTruncated( "%# before the UI capture", pPending->_stability.describeWait() );
+                        if ( runner.isWaitingForDue() )
+                            waitingFor.assignFormatTruncated( "%# before the UI capture", pPending->_stability.describeWait() );
                         return runner.holdUntilReady( step, input, false, std::numeric_limits<uint32>::max(), waitingFor );
                     }
                     pPending->_bStable = true;

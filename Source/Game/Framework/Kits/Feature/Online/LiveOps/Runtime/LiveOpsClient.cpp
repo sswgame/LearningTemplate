@@ -20,12 +20,13 @@ namespace sw
 
     uint64 LiveOpsClient::requestLiveState( string_view region, uint32 buildVersion, const OnlineReplyDelegate<LiveOpsMethod::GetLiveState>& onReply )
     {
-        _region       = string( region );
-        _buildVersion = buildVersion;
-        _bRequested   = SW_TRUE;
+        // onPush 가 _region 자신을 region 으로 넘기므로, 옮김 대입으로 옛 버퍼가 풀리기 전에 요청부터 채운다
         LiveOpsStateRequest request;
         request._region       = string( region );
         request._buildVersion = buildVersion;
+        _region               = request._region;
+        _buildVersion         = buildVersion;
+        _bRequested           = SW_TRUE;
         return call<LiveOpsMethod::GetLiveState>( request, onReply );
     }
 
@@ -34,17 +35,15 @@ namespace sw
         return VectorUtil::containsBy<&LiveEventState::_kind>( _listEvent, kind );
     }
 
-    void LiveOpsClient::onPush( LiveOpsMethod::LiveState, const OnlineNoBody& body )
+    void LiveOpsClient::onPush( LiveOpsMethod::LiveState, const OnlineNoBody& /*body*/ )
     {
-        (void)body;
         if ( _bRequested == SW_FALSE )
             return;
         (void)requestLiveState( _region, _buildVersion, OnlineReplyDelegate<LiveOpsMethod::GetLiveState>{} ); // 알림에는 내용이 없으므로 이 계정의 대상에 맞는 이벤트를 다시 받는다
     }
 
-    void LiveOpsClient::onCallSucceeded( LiveOpsMethod::GetLiveState, const LiveOpsStateRequest& request, const LiveOpsStateReply& reply )
+    void LiveOpsClient::onCallSucceeded( LiveOpsMethod::GetLiveState, const LiveOpsStateRequest& /*request*/, const LiveOpsStateReply& reply )
     {
-        (void)request;
         _listEvent = reply._listEvent;
         ++_revision;
     }

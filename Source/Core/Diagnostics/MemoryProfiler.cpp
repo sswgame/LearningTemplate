@@ -284,7 +284,7 @@ namespace sw
 
     int32 MemoryProfiler::reportMemoryLeaks( const utf8* pPhaseTag )
     {
-        const utf8* pPhase = StringUtil::isNullOrEmpty( pPhaseTag ) ? "shutdown" : pPhaseTag;
+        [[maybe_unused]] const utf8* pPhase = StringUtil::isNullOrEmpty( pPhaseTag ) ? "shutdown" : pPhaseTag;
 
 #if defined( SW_HAS_CRT_LEAK_CHECK )
         if ( MemoryProfilerInternal::s_bHasLeakBaseline )
@@ -329,7 +329,6 @@ namespace sw
                                                       "Linux: cmake -DSW_ENABLE_SANITIZER=ON OR valgrind --leak-check=full ./App",
                                                       pPhase );
         }
-        (void)pPhase;
         return 0;
 #endif
     }

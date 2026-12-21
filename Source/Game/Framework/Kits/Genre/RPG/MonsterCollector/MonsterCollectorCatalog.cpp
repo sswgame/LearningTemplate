@@ -127,7 +127,7 @@ namespace sw
 
     bool MonsterCollectorCatalog::hasSharedType( const vector<hashed_string>& listType, const vector<hashed_string>& listOtherType )
     {
-        return VectorUtil::containsIf( listType, [&listOtherType]( const hashed_string& type )
+        return ContainerUtil::containsIf( listType, [&listOtherType]( const hashed_string& type )
         { return VectorUtil::contains( listOtherType, type ); } );
     }
 

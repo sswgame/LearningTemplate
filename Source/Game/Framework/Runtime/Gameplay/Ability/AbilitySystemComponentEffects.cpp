@@ -264,7 +264,7 @@ namespace sw
     uint32 AbilitySystemComponent::getActiveEffectCount() const
     {
         return static_cast<uint32>(
-            VectorUtil::countIf( _activeEffects, []( const unique_ptr<ActiveGameplayEffect>& pActiveEffect )
+            ContainerUtil::countIf( _activeEffects, []( const unique_ptr<ActiveGameplayEffect>& pActiveEffect )
         { return pActiveEffect->_bPendingRemove == SW_FALSE; } ) );
     }
 

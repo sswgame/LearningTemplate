@@ -14,6 +14,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 
@@ -400,25 +401,31 @@ namespace sw::editor
             ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorSequencer", "BindingContextFormat", TextArgumentList().addText( "player", _sceneState._contextName.c_str() ) ).c_str() );
 
         const float32 labelWidth = EditorChrome::measureColumns( SequencerPanelInternal::kTrackLabelColumns );
-        for ( size_t bindingIndex = 0; bindingIndex < _document._asset._listBinding.size(); ++bindingIndex )
+        // 바인딩은 `kSequenceMaxBindings`(1024)까지 늘고 줄마다 항목 표를 훑는다(`findSpawnItem` · `countBindingUses`) — 보이는 줄만 그린다.
+        EditorVirtualList bindingList( static_cast<int32>( _document._asset._listBinding.size() ) );
+        while ( bindingList.step() )
         {
-            const SequenceBinding& binding = _document._asset._listBinding[bindingIndex];
-            const EditorIDScope    idScope( static_cast<int32>( binding._id ) );
-            if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document.getSelectedBinding(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
-                _document.selectBinding( binding._id );
-            EditorAutomationMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
-            ImGui::SameLine();
-            // 묶인 오브젝트 · 스폰 · 묶이지 않음(오류 색 하나 — 고칠 일이 있는 줄)입니다.
-            const string* pBoundName = bindingIndex < _sceneState._listBoundName.size() ? &_sceneState._listBoundName[bindingIndex] : nullptr;
-            const bool    bSpawned   = _document._asset.findSpawnItem( binding._id ) != nullptr;
-            if ( bSpawned )
-                ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorSequencer", "SpawnedBinding" ) );
-            else if ( pBoundName != nullptr && pBoundName->empty() == false )
-                ImGui::TextUnformatted( pBoundName->c_str() );
-            else
-                ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequencer", "UnboundBinding" ) );
-            ImGui::SameLine();
-            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorSequencer", "BindingUsesFormat", TextArgumentList().addInteger( "count", static_cast<int64>( _document._asset.countBindingUses( binding._id ) ) ) ).c_str() );
+            for ( int32 visibleIndex = bindingList.getBegin(); visibleIndex < bindingList.getEnd(); ++visibleIndex )
+            {
+                const size_t           bindingIndex = static_cast<size_t>( visibleIndex );
+                const SequenceBinding& binding      = _document._asset._listBinding[bindingIndex];
+                const EditorIDScope    idScope( static_cast<int32>( binding._id ) );
+                if ( EditorWidgets::drawSelectable( { binding._name.c_str(), binding._id == _document.getSelectedBinding(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
+                    _document.selectBinding( binding._id );
+                EditorAutomationMarks::recordFormat( "sequencer.binding.%#", bindingIndex );
+                ImGui::SameLine();
+                // 묶인 오브젝트 · 스폰 · 묶이지 않음(오류 색 하나 — 고칠 일이 있는 줄)입니다.
+                const string* pBoundName = bindingIndex < _sceneState._listBoundName.size() ? &_sceneState._listBoundName[bindingIndex] : nullptr;
+                const bool    bSpawned   = _document._asset.findSpawnItem( binding._id ) != nullptr;
+                if ( bSpawned )
+                    ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorSequencer", "SpawnedBinding" ) );
+                else if ( pBoundName != nullptr && pBoundName->empty() == false )
+                    ImGui::TextUnformatted( pBoundName->c_str() );
+                else
+                    ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequencer", "UnboundBinding" ) );
+                ImGui::SameLine();
+                ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EditorSequencer", "BindingUsesFormat", TextArgumentList().addInteger( "count", static_cast<int64>( _document._asset.countBindingUses( binding._id ) ) ) ).c_str() );
+            }
         }
         if ( _document._asset._listBinding.empty() )
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorSequencer", "NoBindingsHint" ) );
@@ -531,32 +538,37 @@ namespace sw::editor
                                                                             kFlags );
         if ( table.isOpen() == false )
             return;
-        for ( size_t shotIndex = 0; shotIndex < _listCutItem.size(); ++shotIndex )
+        EditorVirtualList shotList( static_cast<int32>( _listCutItem.size() ) ); // 컷은 항목 상한(`kSequenceMaxItems`)까지 늘 수 있다 — 보이는 줄만 그린다
+        while ( shotList.step() )
         {
-            const int32              cutIndex = _listCutItem[shotIndex];
-            const SequenceTrackItem& cut      = _document._asset._listItem[static_cast<size_t>( cutIndex )];
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
+            for ( int32 visibleIndex = shotList.getBegin(); visibleIndex < shotList.getEnd(); ++visibleIndex )
             {
-                const EditorIDScope idScope( cutIndex );
-                // 줄을 누르면 그 컷을 고르고 첫 프레임으로 간다(쇼트 목록에서 쇼트로 가기).
-                if ( EditorWidgets::drawSelectable( { findBindingName( cut._binding ), cutIndex == _document.getSelectedItem(), EditorSelectableFlags::SpanAllColumns } ) )
-                {
-                    _document.selectItem( cutIndex );
-                    _currentFrame = cut._start;
-                    previewCurrentFrame();
-                }
-                EditorAutomationMarks::recordFormat( "sequencer.shot.%#", shotIndex );
-            }
-            // 숫자는 오른쪽 맞춤(표는 규칙과 정렬).
-            const int32 arrValue[] = { cut._start, cut._end, cut._end - cut._start + 1 };
-            for ( const int32 value : arrValue )
-            {
+                const size_t             shotIndex = static_cast<size_t>( visibleIndex );
+                const int32              cutIndex  = _listCutItem[shotIndex];
+                const SequenceTrackItem& cut       = _document._asset._listItem[static_cast<size_t>( cutIndex )];
+                ImGui::TableNextRow();
                 ImGui::TableNextColumn();
-                fixed_string<constant::buffer::kMax32> text;
-                text.assignFormat( "%#", value );
-                EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
-                ImGui::TextUnformatted( text.c_str() );
+                {
+                    const EditorIDScope idScope( cutIndex );
+                    // 줄을 누르면 그 컷을 고르고 첫 프레임으로 간다(쇼트 목록에서 쇼트로 가기).
+                    if ( EditorWidgets::drawSelectable( { findBindingName( cut._binding ), cutIndex == _document.getSelectedItem(), EditorSelectableFlags::SpanAllColumns } ) )
+                    {
+                        _document.selectItem( cutIndex );
+                        _currentFrame = cut._start;
+                        previewCurrentFrame();
+                    }
+                    EditorAutomationMarks::recordFormat( "sequencer.shot.%#", shotIndex );
+                }
+                // 숫자는 오른쪽 맞춤(표는 규칙과 정렬).
+                const int32 arrValue[] = { cut._start, cut._end, cut._end - cut._start + 1 };
+                for ( const int32 value : arrValue )
+                {
+                    ImGui::TableNextColumn();
+                    fixed_string<constant::buffer::kMax32> text;
+                    text.assignFormat( "%#", value );
+                    EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
+                    ImGui::TextUnformatted( text.c_str() );
+                }
             }
         }
     }

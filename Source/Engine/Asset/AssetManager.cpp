@@ -627,9 +627,8 @@ namespace sw
 namespace sw
 {
     SW_ENGINE_SUBSYSTEM_SLOT( AssetManager );
-    SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( AssetManager, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         AssetManager& assetManager = scope.emplaceSubsystem<AssetManager>();
         (void)scope.exposeMember( assetManager, assetManager.getPackManager() ); // 새 범위 — 겹치지 않는다. 에셋 입구(`AssetIO`)가 서브시스템 칸으로 찾는다
 

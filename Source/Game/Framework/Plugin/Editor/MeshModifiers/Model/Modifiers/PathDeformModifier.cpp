@@ -44,12 +44,11 @@ namespace sw::editor
             float32 length = 0.0f;
             if ( tryGetPathLength( context, length ) == false )
                 return point._position;
-            const uint32                        axis     = context._axisIndex;
-            const float32                       height   = MeshModifier::getComponent( point._position, axis ) - MeshModifier::getComponent( context._bounds._min, axis );
+            const float32                       height   = MeshModifier::getComponent( point._position, context._axisIndex ) - context.getAxisLowerBound();
             const bool                          bMeters  = getPathSpace() == PathModifierUtil::PathSpace::World;
             const float32                       distance = shadermath::MeshModifierMath::computePathDistance( height, getFloat( _stretchParam ), getFloat( _startParam ), length, bMeters );
-            const shadermath::ModifierAxisPoint rolled   = shadermath::MeshModifierMath::applyPathRoll( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _rotateParam ),
-                                                                                                        getFloat( _twistParam ), MeshModifier::getAxisFraction( point._position, context ) );
+            const shadermath::ModifierAxisPoint rolled   = shadermath::MeshModifierMath::applyPathRoll( context.toAxisPoint( point._position ), getFloat( _rotateParam ), getFloat( _twistParam ),
+                                                                                                        context.getAxisFraction( point._position ) );
             return placeOnPath( point, context, length, distance, getBool( _loopParam ), rolled._u, rolled._v );
         }
 
@@ -88,6 +87,6 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path" );
-    SW_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform );
+    SW_MESH_MODIFIER( PathDeformModifier, "pathdeform", "Path Deform", "Path", SW_MODIFIER_PATHDEFORM );
+    SW_MESH_MODIFIER_PRESET( WorldPathDeform, "worldpathdeform", "World Path Deform", "Path", &createWorldPathDeform, SW_MODIFIER_WORLDPATHDEFORM );
 } // namespace sw::editor

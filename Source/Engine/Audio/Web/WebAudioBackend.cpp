@@ -147,8 +147,7 @@ namespace sw
             return false;
         }
         // 브라우저는 스피커 배치를 알려 주지 않는다 — 스테레오로 알린다(`Auto` 는 스테레오, 명시 5.1 · 7.1 은 오류).
-        outDevice._channelCount = AudioChannelLayoutInfo::kStereoChannelCount;
-        outDevice._channelMask  = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Stereo );
+        outDevice = AudioOutputDevice::makeStereo();
         return true;
     }
 
@@ -195,9 +194,8 @@ namespace sw
                 continue;
             }
             _service.getEngine().render( _impl->_listRender.data(), kMixFrameCount );
-            const uint32 pushed = ring.push( _impl->_listRender );
+            [[maybe_unused]] const uint32 pushed = ring.push( _impl->_listRender );
             SW_ASSERT( pushed == samples ); // 소비자는 자리를 늘리기만 하므로 위에서 본 자리가 그대로 있다
-            (void)pushed;
         }
     }
 

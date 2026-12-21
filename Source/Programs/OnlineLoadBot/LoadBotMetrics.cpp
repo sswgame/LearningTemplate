@@ -155,7 +155,12 @@ namespace sw
         if ( errorKey.empty() )
             return;
         ++_listErrorCountByAction[actionIndex];
-        ++_mapErrorKeyToCount[string( errorKey )];
+        // 이종 조회(map 기본 비교자 std::less<void>, SortedContainerBase.h 의 find 는 템플릿 키): 있는 키는 임시 string 없이 센다.
+        const auto errorIt = _mapErrorKeyToCount.find( errorKey );
+        if ( errorIt != _mapErrorKeyToCount.end() )
+            ++errorIt->second;
+        else
+            _mapErrorKeyToCount.try_emplace( string( errorKey ), 1 );
     }
 
     void LoadBotMetrics::recordPush( uint16 pushKind )
@@ -288,16 +293,6 @@ namespace sw
         return JSONSerializer::serialize( &report, *LoadBotReport::StaticType(), SerializeWriteParams().withIndent( Internal::kJSONIndent ) );
     }
 
-    int64 LoadBotMetrics::getCompletedCount( LoadBotAction action ) const
-    {
-        return static_cast<int64>( _listSampleByAction[static_cast<size_t>( action )].size() );
-    }
-
-    int64 LoadBotMetrics::getErrorCount( LoadBotAction action ) const
-    {
-        return _listErrorCountByAction[static_cast<size_t>( action )];
-    }
-
     int64 LoadBotMetrics::getTotalCompletedCount() const
     {
         int64 count = 0;
@@ -320,19 +315,13 @@ namespace sw
 
     int64 LoadBotMetrics::getErrorKeyCount( string_view errorKey ) const
     {
-        const auto errorIt = _mapErrorKeyToCount.find( string( errorKey ) );
+        const auto errorIt = _mapErrorKeyToCount.find( errorKey );
         return errorIt != _mapErrorKeyToCount.end() ? errorIt->second : 0;
     }
 
     int64 LoadBotMetrics::getBusyCount() const
     {
         return getErrorKeyCount( LoadBotMetricsInternal::makeBusyErrorKey() );
-    }
-
-    int64 LoadBotMetrics::getPushCount( uint16 pushKind ) const
-    {
-        const auto pushIt = _mapPushKindToCount.find( pushKind );
-        return pushIt != _mapPushKindToCount.end() ? pushIt->second : 0;
     }
 
     int64 LoadBotMetrics::getDistinctMatchCount() const

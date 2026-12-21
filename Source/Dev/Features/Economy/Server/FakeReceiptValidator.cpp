@@ -68,9 +68,9 @@ namespace sw
         _refundBuffer.push( ReceiptRefundNotification::makeWholeOrder( getStoreName(), transactionID, refunded ) );
     }
 
-    void FakeReceiptValidator::submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds now )
+    void FakeReceiptValidator::submitValidation( const ReceiptValidationRequest& request, UnixMilliseconds /*now*/ )
     {
-        (void)now; // 결과가 영수증 글로 정해진다 — 시각을 보지 않는다
+        // 결과가 영수증 글로 정해진다 — 시각을 보지 않는다
         _completionBuffer.push( ReceiptValidationResult{} );
         ReceiptValidationResult& result    = _completionBuffer.getLast();
         result._storeName                  = request._storeName;

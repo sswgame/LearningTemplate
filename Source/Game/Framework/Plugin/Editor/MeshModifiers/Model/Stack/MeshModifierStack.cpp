@@ -415,12 +415,12 @@ namespace sw::editor
 
     bool MeshModifierStack::needsStackInputPosition() const
     {
-        bool bNeedsOriginal = false;
         for ( const unique_ptr<MeshModifier>& modifier : _listModifier )
         {
-            bNeedsOriginal = bNeedsOriginal || ( modifier->isEnabled() && modifier->needsOriginalPosition() );
+            if ( modifier->isEnabled() && modifier->needsOriginalPosition() )
+                return true;
         }
-        return bNeedsOriginal;
+        return false;
     }
 
     void MeshModifierStack::finishApply( MeshModifierMesh& inoutMesh ) const

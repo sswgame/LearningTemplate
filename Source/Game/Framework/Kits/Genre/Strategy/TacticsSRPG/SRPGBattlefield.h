@@ -220,17 +220,17 @@ namespace sw
         /** @brief 승부가 났으면(살아 있는 유닛이 있는 팀이 하나 이하) true 입니다. 그 뒤로는 페이즈 · 차례 · 턴이 넘어가지 않는다(전멸 즉시 끝 — 파이어 엠블렘 · XCOM 과 같다). */
         bool isBattleDecided() const;
 
-        SRPGUnit*               findUnit( int32 unitIndex );
+        /** @brief 유닛을 고치려고 받습니다. 받는 순간 개정 번호를 올리므로 읽기만 할 때는 `findUnit` 을 씁니다. */
+        SRPGUnit*               editUnit( int32 unitIndex );
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
         const vector<SRPGUnit>& getUnits() const { return _listUnit; }
         const SRPGRules&        getSettings() const { return _settings; }
-        const SRPGCatalog&      getCatalog() const { return *_pCatalog; }
         DeterministicRandom32&  getRandom() { return _random; }
         int32                   getWidth() const { return _topology._width; }
         int32                   getHeight() const { return _topology._height; }
         /**
          * @brief 유닛 · 지형 · 차례가 바뀔 때마다 오르는 개정 번호입니다. 같으면 `collectThreatCells` 같은 조회의 입력이 그대로라 결과를 다시 쓸 수 있습니다.
-         * @details 유닛을 고치는 길은 비 const `findUnit` 과 아래 변경 함수뿐이라 그 자리에서 올린다(읽기 전용 `getUnits` 는 올리지 않는다).
+         * @details 유닛을 고치는 길은 `editUnit` 과 아래 변경 함수뿐이라 그 자리에서 올린다(읽기 전용 `getUnits` 는 올리지 않는다).
          */
         uint32 getRevision() const { return _revision; }
 

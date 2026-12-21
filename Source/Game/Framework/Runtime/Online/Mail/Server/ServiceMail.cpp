@@ -7,7 +7,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -120,7 +119,7 @@ namespace sw
             return false;
         for ( const LedgerAssetAmount& attachment : listAttachment )
         {
-            if ( attachment._assetID.isEmpty() || LedgerItemInstance::isValidAmount( attachment._assetID.getText(), attachment._amount ) == false )
+            if ( attachment._assetID.isValidAmount( attachment._amount ) == false )
                 return false;
         }
         return true;

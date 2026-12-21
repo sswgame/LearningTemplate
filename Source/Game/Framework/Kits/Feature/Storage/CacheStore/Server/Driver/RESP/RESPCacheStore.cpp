@@ -32,6 +32,12 @@ namespace sw
             static constexpr uint32 kStepCompareExec    = 5;
 
             static bool isWrongType( const RESPValue& value ) { return value.isError() && value.getText().substr( 0, 9 ) == "WRONGTYPE"; }
+
+            /**
+             * @brief `PX` · `PEXPIRE` 의 정수 밀리초입니다. 올림한다 — 0 쪽으로 버리면 1 ms 아래 양수 TTL 이 `PX 0`(서버가 거절해 Invalid)이나 `PEXPIRE 0`(키를 바로 지움)이 된다.
+             *        메모리 구현은 나노초 그대로 만료를 건다. @p ttl 은 0 보다 커야 한다.
+             */
+            static int64 toExpireMilliseconds( Duration ttl ) { return ( ttl.toNanoseconds() - 1 ) / constant::time::kNanosecondsPerMillisecond + 1; }
         };
     } // namespace
 } // namespace sw
@@ -48,8 +54,6 @@ namespace sw
         , _commandConnection{ false, clock }
         , _subscribeConnection{ true, clock }
         , _messageBuffer{}
-        , _listRecordScratch{}
-        , _listPushScratch{}
         , _listChannel{}
         , _listOperation{}
         , _transport{}
@@ -75,6 +79,12 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store needs a stream transport" } );
         if ( settings._endpoint._address.isValid() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store needs a host:port endpoint" } );
+        // TLS 는 연결이 받는 문맥(`beginConnect` 의 `pTLSContext`)으로만 켜진다 — TLS 를 청한 엔드포인트가 문맥 없이 오면 AUTH 비밀번호가 평문으로 나갈 수 있어 시작에서 멈춘다
+        if ( settings._endpoint._bTLS == SW_TRUE && tlsContext == nullptr )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store: the endpoint asks for TLS but no TLS context was given" } );
+        // 사용자 이름만 있고 비밀번호가 없으면 AUTH 가 나가지 않아 인증 없이 붙는다 — 설정을 받는 이 자리에서 멈춘다
+        if ( settings._endpoint._userName.empty() == false && settings._password.empty() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "RESP store: user= needs the password, AUTH is not sent without it" } );
         _settings.set( settings );
         _transportSettings.set( transportSettings );
         _transport.set( std::move( transport ) );
@@ -235,10 +245,8 @@ namespace sw
         _blockingRequestID = 0;
     }
 
-    void RESPCacheStore::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void RESPCacheStore::handleOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
     {
-        (void)remote;
-        (void)origin;
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         if ( _commandConnection.handleOpened( *_transport.get(), handle ) == false )
@@ -353,7 +361,7 @@ namespace sw
                 }
                 // 새로 생긴 키에만 만료를 건다. 키가 없을 때만 0을 만료와 함께 두고 더하며, 한 트랜잭션으로 처리하므로 Lua 가 필요 없다.
                 sendCommand( operation, RESPCommand{ "MULTI" }, RESPCacheStoreInternal::kStepFirst );
-                sendCommand( operation, RESPCommand{ "SET" }.addText( key ).addText( "0" ).addText( "PX" ).addInteger( request._ttl.toMilliseconds() ).addText( "NX" ),
+                sendCommand( operation, RESPCommand{ "SET" }.addText( key ).addText( "0" ).addText( "PX" ).addInteger( RESPCacheStoreInternal::toExpireMilliseconds( request._ttl ) ).addText( "NX" ),
                              RESPCacheStoreInternal::kStepSecond );
                 sendCommand( operation, RESPCommand{ "INCRBY" }.addText( key ).addInteger( request._delta ), RESPCacheStoreInternal::kStepThird );
                 sendCommand( operation, RESPCommand{ "EXEC" }, RESPCacheStoreInternal::kStepFourth );
@@ -362,9 +370,14 @@ namespace sw
             case CacheOperation::Expire:
             {
                 if ( request._ttl <= Duration::zero() )
+                {
                     sendCommand( operation, RESPCommand{ "DEL" }.addText( key ), RESPCacheStoreInternal::kStepFirst );
+                }
                 else
-                    sendCommand( operation, RESPCommand{ "PEXPIRE" }.addText( key ).addInteger( request._ttl.toMilliseconds() ), RESPCacheStoreInternal::kStepFirst );
+                {
+                    sendCommand( operation, RESPCommand{ "PEXPIRE" }.addText( key ).addInteger( RESPCacheStoreInternal::toExpireMilliseconds( request._ttl ) ),
+                                 RESPCacheStoreInternal::kStepFirst );
+                }
                 break;
             }
             case CacheOperation::ScoreSet:
@@ -768,7 +781,7 @@ namespace sw
         RESPCommand command{ "SET" };
         command.addText( key ).addBytes( accessValue( request ).reveal() );
         if ( request._ttl > Duration::zero() )
-            command.addText( "PX" ).addInteger( request._ttl.toMilliseconds() ); // RESP `PX` · `PEXPIRE` 는 정수 밀리초다
+            command.addText( "PX" ).addInteger( RESPCacheStoreInternal::toExpireMilliseconds( request._ttl ) ); // RESP `PX` · `PEXPIRE` 는 정수 밀리초다
         return command;
     }
 
@@ -776,17 +789,18 @@ namespace sw
     {
         if ( connection.canConnect() == false )
             return false;
-        const RESPCommand authCommand = makeAuthCommand();
-        const bool        bAuth       = _settings->_password.empty() == false;
-        return connection.beginConnect( *_transport.get(), _settings->_endpoint._address, _tlsContext.get().get(), bAuth ? &authCommand : nullptr, _settings->_maxBackoff );
+        const optional<RESPCommand> authCommand = makeAuthCommand();
+        return connection.beginConnect( *_transport.get(), _settings->_endpoint._address, _tlsContext.get().get(), authCommand.has_value() ? &*authCommand : nullptr, _settings->_maxBackoff );
     }
 
-    RESPCommand RESPCacheStore::makeAuthCommand() const
+    optional<RESPCommand> RESPCacheStore::makeAuthCommand() const
     {
+        if ( _settings->_password.empty() )
+            return nullopt;
         RESPCommand command{ "AUTH" };
         if ( _settings->_endpoint._userName.empty() == false )
             command.addText( _settings->_endpoint._userName );
         command.addText( _settings->_password.reveal() );
-        return command;
+        return optional<RESPCommand>{ std::move( command ) };
     }
 } // namespace sw

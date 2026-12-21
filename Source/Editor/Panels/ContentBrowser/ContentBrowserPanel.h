@@ -124,7 +124,7 @@ namespace sw::editor
         /** @brief 지난 그리기에서 종류 아이콘으로 그린 타일 수를 반환합니다. 이미지 썸네일이 없는 종류가 해당합니다. */
         uint32 getFallbackGlyphCount() const { return _lastFallbackGlyphCount; }
         /** @brief 지난 그리기에서 원본 아래에 보인 하위 에셋(임포트 산출물) 수입니다(감시 값 `Editor.ContentVisibleSubAssetCount`). */
-        uint32 getVisibleSubAssetCount() const { return _visibleSubAssetCount; }
+        uint32 getVisibleSubAssetCount() const { return _model.getVisibleSubAssetCount(); }
         /** @brief 원본 @p sourceAbs 의 하위 에셋을 펼치거나 접습니다(타일 · 줄의 화살표와 같다). */
         void toggleSubAssets( const AbsolutePath& sourceAbs ) { _model.toggleSubAssets( sourceAbs ); }
         /** @brief 저장 검색 수입니다(로컬 · 공유 합 — 감시 값 `Editor.ContentSavedSearchCount`). */
@@ -233,13 +233,7 @@ namespace sw::editor
 
     private:
         ContentBrowserViewModel _model; /**< 루트 · 목록 · 이력 · 선택 · 파일 관리 · 참조 역색인 · 종류 필터 */
-        /**
-         * @brief 이번 프레임에 보일 엔트리입니다. 모델의 목록을 가리키기만 합니다.
-         * @details 멤버로 두면 용량이 남아 첫 프레임 이후로는 할당이 없다. 포인터이므로 엔트리(`string` 네 개)를 복사하지도 않는다.
-         * @warning 모델의 목록이 바뀌면 이 포인터들은 무효가 된다. 그래서 프레임마다 다시 채운다.
-         */
-        vector<const AssetEntry*> _listVisibleEntry;
-        EditorThumbnailCache      _thumbnailCache;
+        EditorThumbnailCache    _thumbnailCache;
         /** @brief 항목 상대 경로 → 그 종류의 이미지 미리보기 경로(`IEditorAssetTypeActions::findImagePreviewPath`). 카드마다 프레임마다 경로 문자열을 짓지 않게 한다. 종류 등록 세대가 바뀌면 비운다. */
         unordered_map<string, string>           _mapPreviewPath;
         fixed_string<constant::buffer::kMax128> _searchBuffer;
@@ -248,7 +242,6 @@ namespace sw::editor
         uint32                                  _previewPathGeneration;  /**< `_mapPreviewPath` 를 채운 종류 등록의 세대 */
         uint32                                  _fallbackGlyphCount;     /**< 이번 그리기에서 종류 아이콘으로 그린 타일 수 */
         uint32                                  _lastFallbackGlyphCount; /**< 지난 그리기의 값. 감시 값이 읽는다 */
-        uint32                                  _visibleSubAssetCount;   /**< 지난 그리기에서 보인 하위 에셋 수. 감시 값이 읽는다 */
         ViewMode                                _viewMode;
         EditorDeferredPopup                     _openDeleteConfirm;           /**< 다음 그리기에서 삭제 확인 모달을 연다. 우클릭 메뉴 안에서는 창 단위 팝업을 열 수 없기 때문이다 */
         EditorDeferredPopup                     _openReferenceResults;        /**< 다음 그리기에서 참조 결과 창을 연다 */

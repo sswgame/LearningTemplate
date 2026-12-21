@@ -117,7 +117,7 @@ namespace sw
                 string             reply;
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 vector<AuthorityPose> listPose;
                 ServerPoseOverlaySubsystem::collectPoses( *pManager, listPose );
                 ServerPoseOverlaySubsystem::writePoses( listPose, reply );
@@ -154,7 +154,7 @@ namespace sw
     void ServerPoseOverlaySubsystem::parsePoses( string_view text, vector<AuthorityPose>& outListPose )
     {
         outListPose.clear();
-        for ( const string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+        for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             // 이름은 공백을 품을 수 있으므로 뒤에서부터 떼어 낸다 — 선택 묶음(box → rot) 다음 위치 숫자 셋.
             AuthorityPose pose;

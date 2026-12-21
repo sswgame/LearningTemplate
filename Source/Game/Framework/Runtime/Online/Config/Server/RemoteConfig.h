@@ -83,9 +83,12 @@ namespace sw
      * @class RemoteConfig
      * @brief 원격 설정의 사본 하나(서버 · 클라이언트)입니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API RemoteConfig
     {
     public:
+        REFLECT_DEV_BODY();
+
         RemoteConfig();
         ~RemoteConfig();
 
@@ -112,7 +115,6 @@ namespace sw
         /** @brief 클라이언트에 보이는 키(`_bClientVisible`)의 키 · 값 해시입니다. 숨은 키가 바뀌어도 그대로다. */
         uint64 getSnapshotHash() const { return _snapshotHash; }
 
-        int32              getPendingJobCount() const { return _store.getOpenCount(); }
         ServiceStoreResult getLastReloadResult() const { return _lastReloadResult; }
         ServiceStoreResult getLastSetResult() const { return _lastSetResult; }
         int32              getValueCount() const { return static_cast<int32>( _mapEntry.size() ); }
@@ -142,9 +144,10 @@ namespace sw
                                                     uint64 expectedVersion );
 
     private:
-        map<string, Entry>     _mapEntry;
-        uint64                 _snapshotHash;
-        ServiceStoreTracker    _store; ///< 저장소에 맡긴 일의 앞이다(`requestReload` · `submitSet` 이 넘긴 저장소)
+        map<string, Entry> _mapEntry;
+        uint64             _snapshotHash;
+        PROPERTY( Transient )
+        ServiceStoreTracker    _store; ///< 저장소에 맡긴 일의 앞이다(`requestReload` · `submitSet` 이 넘긴 저장소). 테스트만 개발 구성 칸으로 읽는다
         ServiceStoreResult     _lastReloadResult;
         ServiceStoreResult     _lastSetResult;
         uint8                  _bReloadInFlight : 1; ///< 맡긴 다시 읽기의 완료가 아직 오지 않았다

@@ -855,7 +855,7 @@ namespace sw
          *          리터럴도 C++17 에서는 string_view 로 변환 "가능"하다).
          */
         template <typename T>
-        static void addValue( Sink& sink, T&& value, const Format* pSpecifier ) noexcept
+        static void addValue( Sink& sink, T&& value, [[maybe_unused]] const Format* pSpecifier ) noexcept
         {
             constexpr bool kIsPlainText = is_formatted_value_v<T> == false && std::is_convertible_v<std::decay_t<T>, string_view> && std::is_null_pointer_v<std::decay_t<T>> == false;
             if constexpr ( kIsPlainText )
@@ -883,7 +883,6 @@ namespace sw
             {
                 // 오류는 `문장: 대상` 한 꼴이다(대상이 비면 문장만). 부르는 쪽마다 사이 글을 고르면 빈 대상이 `문장 ()` 로 찍히고 같은 오류가 자리마다 다르게 보인다.
                 // 너비 · 정렬 서식은 받지 않는다(오류 글을 칸에 맞춰 찍는 자리가 없다).
-                (void)pSpecifier;
                 write( sink, value.message() );
                 if ( value.detail().empty() == false )
                 {

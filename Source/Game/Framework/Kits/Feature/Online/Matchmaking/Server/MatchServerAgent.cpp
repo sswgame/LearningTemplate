@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/ScopedDeferredLog.h"
 #include "Core/Serialization/BitWriter.h"
@@ -181,14 +182,11 @@ namespace sw
 
     int32 MatchServerAgent::getSeatCount( uint64 matchID ) const
     {
-        int32 count = 0;
-        for ( const auto& seatEntry : _mapAccountToSeat )
+        return ContainerUtil::countIf( _mapAccountToSeat, [this, matchID]( const auto& seatEntry )
         {
-            const MatchSeat& seat      = seatEntry.second;
-            const bool       bOccupied = seat._matchID == matchID && seat._bTaken == SW_FALSE && seat._expires > _now;
-            count += bOccupied ? 1 : 0;
-        }
-        return count;
+            const MatchSeat& seat = seatEntry.second;
+            return seat._matchID == matchID && seat._bTaken == SW_FALSE && seat._expires > _now;
+        } );
     }
 
     bool MatchServerAgent::takeSeat( AccountID accountID, MatchSeat& outSeat )

@@ -31,8 +31,8 @@ namespace sw
             return false;
         const auto matches = [&section]( const hashed_string& tag )
         { return section.matchesTag( tag ); };
-        const bool bIncluded = _listInclude.empty() || VectorUtil::containsIf( _listInclude, matches );
-        return bIncluded && VectorUtil::containsIf( _listExclude, matches ) == false;
+        const bool bIncluded = _listInclude.empty() || ContainerUtil::containsIf( _listInclude, matches );
+        return bIncluded && ContainerUtil::containsIf( _listExclude, matches ) == false;
     }
 
     namespace

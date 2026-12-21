@@ -14,7 +14,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
-#include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
 #include "Editor/Common/Asset/AssetImportDigestUtil.h"
@@ -92,13 +91,8 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "ModelImporter.VRM", "VRM '%#': %#", sourcePath, read.error() );
                 return false;
             }
-            outListToon[index] = std::move( *read );
-            if ( outListToon[index]._name.empty() )
-            {
-                StringBuilder<constant::buffer::kMax256> nameBuilder;
-                nameBuilder.appendFormat( "material%#", static_cast<uint64>( index ) );
-                outListToon[index]._name = nameBuilder.toString();
-            }
+            outListToon[index]       = std::move( *read );
+            outListToon[index]._name = ModelImportUtil::makeNameOrNumbered( outListToon[index]._name.c_str(), "material", static_cast<uint64>( index ) );
         }
         return true;
     }
@@ -146,10 +140,8 @@ namespace sw::editor
         inoutResult._listPBRMaterial.resize( data.materials_count );
         for ( cgltf_size materialIndex = 0; materialIndex < data.materials_count; ++materialIndex )
         {
-            const cgltf_material&                  material = data.materials[materialIndex];
-            fixed_string<constant::buffer::kMax64> fallbackName;
-            fallbackName.assignFormat( "material%#", static_cast<uint64>( materialIndex ) );
-            const string rawName = material.name != nullptr && material.name[0] != '\0' ? string( material.name ) : fallbackName.toString();
+            const cgltf_material& material = data.materials[materialIndex];
+            const string          rawName  = ModelImportUtil::makeNameOrNumbered( material.name, "material", static_cast<uint64>( materialIndex ) );
             if ( readPBRMaterialValues( material, rawName, sourcePath, inoutResult._listPBRMaterial[materialIndex] ) == false )
                 return false;
         }
@@ -250,11 +242,9 @@ namespace sw::editor
                 const string baseStem = ModelImportUtil::makeFileStem( listMaterialName[materialIndex] );
                 stemIt                = mapMaterialStem.emplace( materialIndex, ModelImportUtil::makeUniqueStem( baseStem, uniqueUsedStem ) ).first;
             }
-            section._fileStem = stemIt->second;
-            StringBuilder<constant::buffer::kMax256> sectionNameBuilder;
-            sectionNameBuilder.appendFormat( "%#%#", section._fileStem,
-                                             visibility == MeshPersonVisibility::ThirdPersonOnly ? "_tp" : ( visibility == MeshPersonVisibility::FirstPersonOnly ? "_fp" : "" ) );
-            section._sectionName                 = sectionNameBuilder.toString();
+            section._fileStem    = stemIt->second;
+            section._sectionName = section._fileStem;
+            section._sectionName.append( visibility == MeshPersonVisibility::ThirdPersonOnly ? "_tp" : ( visibility == MeshPersonVisibility::FirstPersonOnly ? "_fp" : "" ) );
             section._firstIndex                  = static_cast<uint32>( begin * 3 );
             section._indexCount                  = static_cast<uint32>( ( end - begin ) * 3 );
             section._personVisibility            = visibility;
@@ -288,18 +278,7 @@ namespace sw::editor
         unordered_set<string> uniqueUsedStem;
         for ( cgltf_size imageIndex = 0; imageIndex < data.images_count; ++imageIndex )
         {
-            const cgltf_image& image = data.images[imageIndex];
-            string             baseName;
-            if ( image.name != nullptr && image.name[0] != '\0' )
-            {
-                baseName = ModelImportUtil::makeFileStem( image.name );
-            }
-            else
-            {
-                StringBuilder<constant::buffer::kMax32> nameBuilder;
-                nameBuilder.appendFormat( "image%#", static_cast<uint64>( imageIndex ) );
-                baseName = nameBuilder.toString();
-            }
+            const string baseName     = ModelImportUtil::makeFileStem( ModelImportUtil::makeNameOrNumbered( data.images[imageIndex].name, "image", static_cast<uint64>( imageIndex ) ) );
             listImageStem[imageIndex] = ModelImportUtil::makeUniqueStem( baseName, uniqueUsedStem );
         }
 
@@ -462,9 +441,8 @@ namespace sw::editor
         {
             if ( pTexture == nullptr || pTexture->image == nullptr )
                 return true;
-            StringBuilder<constant::buffer::kMax256> stemBuilder;
-            stemBuilder.appendFormat( "%#%#", outPBR._name, pSuffix );
-            outTexture._fileStem = stemBuilder.toString();
+            outTexture._fileStem = outPBR._name;
+            outTexture._fileStem.append( pSuffix );
             return readImageBytes( *pTexture->image, sourcePath, outTexture );
         };
         const cgltf_texture* pORM          = pbr.metallic_roughness_texture.texture;
@@ -580,9 +558,7 @@ namespace sw::editor
     bool ModelImportMaterial::writeEmbeddedImage( const AssetPaths& assetPaths, const ModelImportTexture& texture, TextureKind kind, string_view group, const AbsolutePath& rawTextureFolder,
                                                   string& outAssetPath )
     {
-        StringBuilder<constant::buffer::kMax256> fileName; // 모델이 준 이름이라 길이를 모른다. 자리(도메인)만 찾으므로 잘리지 않게 힙으로 늘린다
-        fileName.appendFormat( "%#%#", texture._fileStem, texture._extension );
-        const AbsolutePath                                logicalPath = rawTextureFolder.join( fileName.view() );
+        const AbsolutePath                                logicalPath = rawTextureFolder.join( texture._fileStem ).appendSuffix( texture._extension );
         const AbsolutePath                                contentRoot = AssetPaths::findContentRootOf( logicalPath ).value_or( AbsolutePath{} );
         const optional<AssetImportDigestUtil::SourceSite> site        = AssetImportDigestUtil::findSourceSite( contentRoot, logicalPath, TextureImporter::kImportFolder );
         if ( site.has_value() == false )

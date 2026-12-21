@@ -60,7 +60,7 @@ namespace sw
                     writer.addLine( "schedule", "none (no live schedule)" );
                     return 1;
                 }
-                writer.addLine( "schedule npc", string( pFound->getNPCID( npcIndex ).c_str() ) );
+                writer.addLine( "schedule npc", string_view{ pFound->getNPCID( npcIndex ).c_str() } );
                 string explanation;
                 ScheduleDebugText::describeNPC( *pFound, npcIndex, explanation );
                 uint32 lineCount = 1;
@@ -83,13 +83,13 @@ namespace sw
                     writer.addLine( "ai", "none (no AI controller in the active scene)" );
                     return;
                 }
-                writer.addLine( "ai target", string( pController->getOwnerName().c_str() ) );
-                writer.addLine( "state", pController->getStateName().size() > 0 ? string( pController->getStateName().c_str() ) : string( "-" ) );
-                writer.addLine( "move", string( getEnumName( pController->getMoveStatus() ) ) );
+                writer.addLine( "ai target", string_view{ pController->getOwnerName().c_str() } );
+                writer.addLine( "state", pController->getStateName().size() > 0 ? string_view{ pController->getStateName().c_str() } : string_view( "-" ) );
+                writer.addLine( "move", string_view{ getEnumName( pController->getMoveStatus() ) } );
                 if ( const BehaviorTreeRunner* pRunner = pController->getBehaviorTreeRunner() )
                 {
                     const utf8* pLeaf = pRunner->getActiveLeafName();
-                    writer.addLine( "bt leaf", pLeaf != nullptr && pLeaf[0] != '\0' ? string( pLeaf ) : string( "-" ) );
+                    writer.addLine( "bt leaf", pLeaf != nullptr && pLeaf[0] != '\0' ? string_view{ pLeaf } : string_view( "-" ) );
                 }
                 else
                 {
@@ -105,10 +105,12 @@ namespace sw
                         writer.addLineFormat( "...", "%# keys", static_cast<uint64>( listKey.size() ) );
                         break;
                     }
-                    const BlackboardValue*                  pValue = pController->getBlackboard().findValue( key );
-                    fixed_string<constant::buffer::kMax128> label;
+                    const BlackboardValue* pValue = pController->getBlackboard().findValue( key );
+                    // 값이 없으면 종류 None 인 빈 값이 "-" 로 서식된다.
+                    const fixed_string<constant::buffer::kMax128> text = ( pValue != nullptr ? *pValue : BlackboardValue{} ).formatText();
+                    fixed_string<constant::buffer::kMax128>       label;
                     label.assignFormatTruncated( "bb %#", key.c_str() );
-                    writer.addLine( label.view(), pValue != nullptr ? pValue->formatText() : string( "-" ) );
+                    writer.addLine( label.view(), text.view() );
                 }
             }
 

@@ -39,17 +39,15 @@ namespace sw::editor
 
         bool needsOriginalPosition() const override { return getBool( _clampDisplacementParam ); }
 
-        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            (void)context;
             // 변위 자르기면 원본을 기준점으로 삼아 변위 벡터를 자르고, 아니면 원점 기준으로 위치 자체를 자른다
             const bool   bDisplacement = getBool( _clampDisplacementParam ) && point._bHasOriginalPosition;
             const float3 origin        = bDisplacement ? point._originalPosition : float3{ 0.0f, 0.0f, 0.0f };
             const float3 offset        = point._position - origin;
-            return origin + MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyDisplaceLimits( MeshModifier::toAxisPoint( offset, 0 ), MeshModifier::toAxisPoint( getVector3( _minParam ), 0 ),
-                                                                                                            MeshModifier::toAxisPoint( getVector3( _maxParam ), 0 ), offset.getLength(),
-                                                                                                            getFloat( _radiusParam ), getInt( _modeParam ) ),
-                                                         0 );
+            return origin + MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyDisplaceLimits( MeshModifier::toFreePoint( offset ), MeshModifier::toFreePoint( getVector3( _minParam ) ),
+                                                                                                            MeshModifier::toFreePoint( getVector3( _maxParam ) ), offset.getLength(),
+                                                                                                            getFloat( _radiusParam ), getInt( _modeParam ) ) );
         }
 
     protected:
@@ -70,5 +68,5 @@ namespace sw::editor
         uint32 _clampDisplacementParam;
     };
 
-    SW_MESH_MODIFIER( DisplaceLimitsModifier, "displacelimits", "Displace Limits", "Surface" );
+    SW_MESH_MODIFIER( DisplaceLimitsModifier, "displacelimits", "Displace Limits", "Surface", SW_MODIFIER_DISPLACELIMITS );
 } // namespace sw::editor

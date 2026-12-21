@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/LiveOps/Server/PushNotificationDispatcherTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -120,8 +121,8 @@ SW_TEST_CASE( PushDispatcherTest, DeliversToEveryDevice )
     rig.addDevice( "d", kNow, kAccount + 1 );
     rig.notify();
     SW_REQUIRE_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
-    SW_EXPECT_EQUAL( uint64( 2 ), rig._dispatcher.getStats()._deliveredCount );
-    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+    SW_EXPECT_EQUAL( uint64( 2 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._deliveredCount );
+    SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( rig._dispatcher ) );
 }
 
 /** @brief [PushDispatcherTest] 잘못된 토큰이면 그 기기만 저장소에서 지워 다음 알림이 보내지 않는다 */
@@ -132,7 +133,7 @@ SW_TEST_CASE( PushDispatcherTest, InvalidTokenRemovesTheDevice )
     rig.addDevice( "alive" );
     rig._provider.scriptResult( "dead", PushDeliveryStatus::InvalidToken );
     rig.notify();
-    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._invalidTokenCount );
+    SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._invalidTokenCount );
     SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
 
     rig.notify();
@@ -172,8 +173,8 @@ SW_TEST_CASE( PushDispatcherTest, TransientRetriesWithBackoffThenDrops )
         minimum = expectedSent == 2 ? firstBackoff / 2 : minimum * 2;
     }
     rig.poll();
-    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._droppedCount );
-    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+    SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._droppedCount );
+    SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( rig._dispatcher ) );
 
     rig._provider.scriptResult( "a", PushDeliveryStatus::Delivered, 0 );
     rig.notify();
@@ -193,8 +194,8 @@ SW_TEST_CASE( PushDispatcherTest, RateLimitedHonorsTheProviderDelay )
     rig._now += Duration::fromMilliseconds( 1 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
-    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._deliveredCount );
-    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+    SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._deliveredCount );
+    SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( rig._dispatcher ) );
 }
 
 /** @brief [PushDispatcherTest] 거절은 경고를 남기고 다시 보내지 않으며 기기도 지우지 않는다 */
@@ -208,7 +209,7 @@ SW_TEST_CASE( PushDispatcherTest, RejectedIsDroppedOnce )
     rig._now += Duration::fromMilliseconds( 100000 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
-    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._droppedCount );
+    SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._droppedCount );
     rig.notify();
     SW_EXPECT_EQUAL( size_t( 2 ), rig._provider.getSent().size() );
 }
@@ -227,7 +228,7 @@ SW_TEST_CASE( PushDispatcherTest, AccountBurstIsLimited )
     rig._dispatcher.notifyAccount( kAccount, message, UnixMilliseconds{ rig._now } );
     rig._dispatcher.notifyAccount( kAccount + 1, message, UnixMilliseconds{ rig._now } ); // 다른 계정은 따로 센다
     rig.poll();
-    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._rateLimitedCount );
+    SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._rateLimitedCount );
     SW_EXPECT_EQUAL( size_t( 3 ), rig._provider.getSent().size() );
 }
 
@@ -239,12 +240,12 @@ SW_TEST_CASE( PushDispatcherTest, AccountLimitRefusesWhenTheCacheCannotCount )
     rig._cache._store.shutdown(); // 이 뒤의 셈은 모두 Unavailable 로 돌아온다
     rig.notify();
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
-    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._rateLimitedCount );
+    SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._rateLimitedCount );
 
     rig._dispatcher.detachCache();
     rig.notify();
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
-    SW_EXPECT_EQUAL( uint64( 2 ), rig._dispatcher.getStats()._rateLimitedCount );
+    SW_EXPECT_EQUAL( uint64( 2 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._rateLimitedCount );
 }
 
 /** @brief [PushDispatcherTest] 기기 한도를 넘으면 가장 오래 등록된 기기를 밀어내고, 같은 토큰을 다시 등록하면 덮어쓴다 */
@@ -325,7 +326,7 @@ SW_TEST_CASE( PushDispatcherTest, StoreFailureDropsTheNotification )
     rig._database.armFault( ServiceStoreFault::RejectRead );
     rig.notify();
     SW_EXPECT_TRUE( rig._provider.getSent().empty() );
-    SW_EXPECT_EQUAL( 0, rig._dispatcher.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getPendingJobCount( rig._dispatcher ) );
     rig.notify();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
 }
@@ -342,8 +343,8 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
     rig.poll();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
     SW_EXPECT_EQUAL( string( "news" ), rig._provider.getSent()[0]._topic );
-    SW_EXPECT_EQUAL( uint64( 1 ), rig._dispatcher.getStats()._topicClaimedCount );
-    SW_EXPECT_EQUAL( uint64( 2 ), rig._dispatcher.getStats()._topicSkippedCount );
+    SW_EXPECT_EQUAL( uint64( 1 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._topicClaimedCount );
+    SW_EXPECT_EQUAL( uint64( 2 ), PushNotificationDispatcherTestAccess::getStats( rig._dispatcher )._topicSkippedCount );
 
     rig._provider.scriptResult( "again", PushDeliveryStatus::Transient );
     SW_EXPECT_EQUAL( 1, rig._dispatcher.notifyTopic( "again", message, UnixMilliseconds{ rig._now } ) );
@@ -351,7 +352,7 @@ SW_TEST_CASE( PushDispatcherTest, TopicClaimSendsOnce )
     rig._now += Duration::fromMilliseconds( 1000 );
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 3 ), rig._provider.getSent().size() );
-    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+    SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( rig._dispatcher ) );
 }
 
 /** @brief [PushDispatcherTest] 토픽 표는 창 끝에서 보존 기간이 지나면 지우고, 창이 남은 표와 창 끝을 읽을 수 없는 키는 남긴다(감사 O-9) */
@@ -404,13 +405,13 @@ SW_TEST_CASE( PushNotificationDispatcherTest, AccountDeletionDropsPendingRetries
     rig._provider.scriptResult( "a", PushDeliveryStatus::Transient, 100, sw::Duration::fromMilliseconds( 1 ) );
     rig.notify();
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
-    SW_REQUIRE_EQUAL( 1, rig._dispatcher.getInFlightCount() ); // 재시도를 기다린다
+    SW_REQUIRE_EQUAL( 1, PushNotificationDispatcherTestAccess::getInFlightCount( rig._dispatcher ) ); // 재시도를 기다린다
 
     SW_REQUIRE_TRUE( rig._dispatcher.deleteAccountWithDeliveries( rig._database, kAccount, rig._now ) == ServiceStoreResult::Ok );
     rig._now += makePushSettings()._pushFirstBackoff * 2;
     rig.poll();
     SW_EXPECT_EQUAL( size_t( 1 ), rig._provider.getSent().size() );
-    SW_EXPECT_EQUAL( 0, rig._dispatcher.getInFlightCount() );
+    SW_EXPECT_EQUAL( 0, PushNotificationDispatcherTestAccess::getInFlightCount( rig._dispatcher ) );
 }
 
 /** @brief [PushDispatcherTest] 같은 토큰을 다른 계정이 등록하면 앞 계정에서 빠진다 — 기기를 넘겨받은 사람에게 앞 계정의 알림이 가지 않는다(감사 O-15). 해지하면 역색인도 지운다 */

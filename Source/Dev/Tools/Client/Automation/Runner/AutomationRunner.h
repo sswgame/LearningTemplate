@@ -76,6 +76,7 @@ namespace sw
         optional<uint64>                 _historyRestartPresentedFrames;
         unique_ptr<IAutomationStepState> _pHeldStepState;       ///< 붙잡은 단계가 맡긴 상태(`setHeldStepState`). 그 단계가 놓이면 지운다
         const AutomationStep*            _pHeldStateStep;       ///< `_pHeldStepState` 를 맡긴 단계(없으면 nullptr)
+        unique_ptr<IAutomationStepState> _pRetiredStepState;    ///< 걷은 상태(`clearHeldStepState`)가 대기 함수가 돌아올 때까지 사는 칸. `AutomationRunner::onFrameEnd` 가 대기 함수 뒤에 비운다
         uint32                           _holdFrameCount;       ///< 지금 단계(`<WaitUntil>` · 마크를 기다리는 에디터 입력)가 시나리오 시계를 붙잡은 프레임(그동안 `_frameIndex` 는 그대로다)
         MonotonicNanoseconds             _holdStart;            ///< 지금 단계가 붙잡기 시작한 컴파일을 뺀 시각(`readNowWithoutCompile`, `<WaitUntil timeoutWall>` 의 시한 기준)
         AutomationWallStallClock         _wallStallClock;       ///< `<WaitUntil timeoutWall>` 가 기다리는 벽시계 감시 값의 활동 수가 그대로인 초(`Config/Dev/DevConfig.json:_scenarioRun` 의 `_stallWall` 와 견준다)
@@ -99,10 +100,15 @@ namespace sw
         }
         /** @brief 스크린샷을 대기열에 더합니다(`<Screenshot>`). 렌더 패킷이 한 장씩 꺼내 간다. */
         void requestScreenshot( PacketScreenshotRequest request );
-        /** @brief 붙잡은 단계가 맡긴 상태를 지웁니다(그 단계가 놓였거나 실행이 끝났다). */
+        /**
+         * @brief 붙잡은 단계가 맡긴 상태를 걷습니다(그 단계가 놓였거나 포기했거나 실행이 끝났다).
+         * @details 상태는 바로 지우지 않고 `_pRetiredStepState` 로 옮겨 대기 함수가 돌아올 때(`AutomationRunner::onFrameEnd`)까지 둔다 — 대기 함수가 `holdUntilReady` · `giveUpWait`
+         *          뒤에도 `readHeldProperties` 가 돌려준 참조를 쓸 수 있다.
+         */
         void clearHeldStepState()
         {
-            _pHeldStepState.reset();
+            if ( _pHeldStepState != nullptr ) // 한 대기 함수 안에서 두 번 걷어도(놓기 뒤 포기) 먼저 걷은 상태를 지우지 않는다
+                _pRetiredStepState = std::move( _pHeldStepState );
             _pHeldStateStep = nullptr;
             _waitingFor.clear();
             _wallStallClock.reset();
@@ -230,13 +236,15 @@ namespace sw
          * @return 붙잡았으면 Hold, 준비됐거나 @p timeoutFrames 를 다 기다렸으면 Run 입니다(그 단계가 돌며 실패를 적는다).
          */
         AutomationStepHold holdUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) override;
+        /** @brief 붙잡은 프레임 수가 `kWaitingForRefreshFrames` 의 배수(처음 프레임 포함)이면 true 입니다(`IAutomationStepContext::isWaitingForDue`). */
+        [[nodiscard]] bool isWaitingForDue() const override;
         /**
          * @brief `holdUntilReady` 의 벽시계판입니다. 붙잡기를 시작한 뒤 @p wallTimeout(`scaleWallTime` 배)이 지나면 놓습니다(`<WaitUntil timeoutWall>`).
          * @details 바깥 일(자식 프로세스 종료 · 파일 · GPU)은 게임 시간과 무관하다. 게임 초(`timeout`)로 기다리면 고정 델타로 프레임 수가 되어, 무인 실행처럼 프레임이
          *          빨리 돌면 20 초가 0.8 초가 되어 넷플레이 종료 대기가 졌다(editor.netsyncobjects).
          */
         AutomationStepHold holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor );
-        /** @brief @p scenario 의 `wallTimeoutSeconds` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallBudget`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */
+        /** @brief @p scenario 의 `wallTimeout` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallBudget`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */
         [[nodiscard]] static Duration computeWallLimit( const AutomationScenario& scenario );
         /**
          * @brief 시나리오에 적은 벽시계 시간 @p wallTime 을 이 기계의 배율(`gv_scenarioWallScale`)로 늘린 값입니다. 벽시계 시한(전체 그물 · `WaitUntil timeoutWall` · 종료 시한)은 모두 이 값을 쓴다.
@@ -388,7 +396,7 @@ namespace sw
         /** @brief 단계 · 시계 잡기 조건이 오래 붙잡고 있으면 무엇을 기다리는지 기다리는 동안 찍습니다(`AutomationTimeLimits::kWaitReportFirst`). */
         void reportOngoingWait();
         /**
-         * @brief 시작부터 `wallTimeoutSeconds` 가 지났으면 시간 초과(12)로 끝냅니다. 부하 시나리오도 본다(측정 창 길이는 상한에 든다).
+         * @brief 시작부터 `wallTimeout` 이 지났으면 시간 초과(12)로 끝냅니다. 부하 시나리오도 본다(측정 창 길이는 상한에 든다).
          * @details 프레임 시한(`timeoutFrames`)은 붙잡은 프레임(`holdUntilReady` · 시계 잡기)을 세지 않아, 붙잡힌 채로는 영영 끝나지 않고 테스트의 프로세스 시한(보고 없는 kill)까지 간다.
          *          이 감시는 프레임이 도는 동안만 본다 — 프레임 자체가 멈춘 행은 행 감시 스레드(`AutomationHangWatchdog`)가 상한 + 유예 뒤에 잡는다.
          */
@@ -451,7 +459,7 @@ namespace sw
         AutomationHangWatchdog                   _hangWatchdog;   ///< 프레임이 멈춘 행을 잡는 감시 스레드(`armHangWatchdog` 로 켠 실행만)
         InputSubsystem*                          _pInputManager;  ///< 시작 프레임에 받은 입력 관리자(`onFrameBegin`)
         int64                                    _startedUnixMs;  ///< 시작 시각의 유닉스 밀리초(보고용)
-        Duration                                 _wallLimit;      ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeoutSeconds` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimit`)
+        Duration                                 _wallLimit;      ///< 이 실행의 벽시계 상한 — 시나리오의 `wallTimeout` + 단계 종류별 예산 + 조건 대기의 제 시한(`computeWallLimit`)
         string                                   _startScenePath; ///< 시작 조건 전에 열 씬(`requireStartScene`). 열렸으면 비운다
         TaskFuture<SceneHandle>                  _startSceneLoad; ///< 시작 씬의 로드 요청(요청 전이면 무효)
         optional<AutomationRunResult>            _runResult;      ///< 끝난 판정(도는 중이면 없다 — `isActive`). 결과 · 종류 · 까닭이 한 값이라 따로 놀지 않는다

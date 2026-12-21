@@ -24,9 +24,8 @@ namespace sw
             }
 
             /** @brief 기반 백엔드 "memory" 의 만들기 함수입니다. 메모리 자리만 연다(디스크 자리를 주면 쓴 줄 알았던 세이브가 사라진다). */
-            static expected<unique_ptr<ILocalStoreBackend>> createMemoryStorage( const LocalStoreLocation& location, string_view gameName )
+            static expected<unique_ptr<ILocalStoreBackend>> createMemoryStorage( const LocalStoreLocation& location, string_view /*gameName*/ )
             {
-                (void)gameName;
                 if ( location.getKind() != LocalStoreLocation::Kind::Memory )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the memory local store backend takes only a memory location" } );
                 return unique_ptr<ILocalStoreBackend>( sw::make_unique<MemoryLocalStoreBackend>() );

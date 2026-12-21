@@ -578,4 +578,27 @@ namespace sw
         /** @brief 원문을 모르는 읽기(`XMLFields::readProperties`)가 @p issues 에 적은 결과를 id 그대로 @p node 의 줄에서 난 오류로 @p context 에 옮깁니다. */
         void addIssues( ValidationContext& context, const XMLNode& node, const ValidationContext& issues ) const;
     };
+
+    /** @brief `XMLSourceText` 에 오류 id 를 묶은 읽기 문맥의 기반입니다. 읽기 함수가 `return failFormat( … )` 로 끝냅니다(문서 · 시트 읽기가 같이 쓴다). */
+    struct XMLSourceReporter
+    {
+        XMLSourceText _source;   ///< 조건 · 층을 펼친 글을 읽었으면 원문이 비어 줄 번호를 적지 않는다
+        const utf8*   _pLogID{}; ///< 오류 id 다(읽는 형식마다 정한다)
+
+        uint32 findLine( const XMLNode& node ) const { return _source.findLine( node ); }
+
+        /** @brief 읽기 오류 `경로:줄: 까닭` 을 @p context 에 적고 false 입니다. 오류는 모두 모아 읽기 끝에서 한 번 돌려준다. */
+        bool fail( ValidationContext& context, const XMLNode& node, string_view message ) const
+        {
+            _source.addError( context, _pLogID, node, message );
+            return false;
+        }
+
+        /** @brief `fail` 의 형식 판입니다. 까닭을 @p format(`%#` 자리)과 @p args 로 만든다(`XMLSourceText::addErrorFormat`, 256 바이트에서 자른다). */
+        template <typename... Args>
+        bool failFormat( ValidationContext& context, const XMLNode& node, string_view format, Args&&... args ) const
+        {
+            return _source.addErrorFormat( context, _pLogID, node, format, std::forward<Args>( args )... );
+        }
+    };
 } // namespace sw

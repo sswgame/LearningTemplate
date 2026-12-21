@@ -377,7 +377,7 @@ namespace sw
         if ( hasHandleArgument() )
             buffer.append( "#include \"Engine/Object/GameObject/ComponentHandleArgument.h\"\n\n" );
         // 일괄 틱 등록도 같은 규칙이다 — 그런 타입이 있는 산출물만 레지스트리 헤더를 넣는다.
-        const bool bTickBatch = VectorUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
+        const bool bTickBatch = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
         { return typeInfo.needsTickRegistration(); } );
         if ( bTickBatch )
             buffer.append( "#include \"Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h\"\n\n" );
@@ -385,7 +385,7 @@ namespace sw
         if ( hasStateValueProperty() )
             buffer.append( "#include \"Engine/Serialization/Serializer/StateIO.h\"\n\n" );
         // 개발 메서드 표(`FUNCTION( DevOnly )`)가 있는 산출물만 서명 키 틀을 넣는다.
-        const bool bDevMethod = VectorUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
+        const bool bDevMethod = ContainerUtil::containsIf( _header._listType, []( const ParsedTypeInfo& typeInfo )
         { return typeInfo._listDevMethod.empty() == false; } );
         if ( bDevMethod )
         {
@@ -433,8 +433,8 @@ namespace sw
 
     bool CodeGenerator::hasStateValueProperty() const
     {
-        return VectorUtil::containsIf( _header._listType, [this]( const ParsedTypeInfo& typeInfo )
-        { return VectorUtil::containsIf( typeInfo._listProperty, [this]( const ParsedPropertyInfo& prop )
+        return ContainerUtil::containsIf( _header._listType, [this]( const ParsedTypeInfo& typeInfo )
+        { return ContainerUtil::containsIf( typeInfo._listProperty, [this]( const ParsedPropertyInfo& prop )
           { return needsStateValue( prop ); } ); } );
     }
 
@@ -642,9 +642,9 @@ namespace sw
         }
 
         // 개발 명령 · 감시 값(`FUNCTION( DevCommand | Watch )` · `PROPERTY( Watch )`)은 개발 도구가 형식 이름으로 인스턴스를 찾는다. 컴포넌트가 아니면 이름이 형식 이름과 같은 서브시스템이어야 한다.
-        const bool bHasDevEntry = VectorUtil::containsIf( typeInfo._listMethod, []( const ParsedFunctionInfo& method )
+        const bool bHasDevEntry = ContainerUtil::containsIf( typeInfo._listMethod, []( const ParsedFunctionInfo& method )
         { return method._devCommand.empty() == false || method._watch.empty() == false; } ) ||
-                                  VectorUtil::containsIf( typeInfo._listProperty, []( const ParsedPropertyInfo& prop )
+                                  ContainerUtil::containsIf( typeInfo._listProperty, []( const ParsedPropertyInfo& prop )
         { return prop._watch.empty() == false; } );
         for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
         {

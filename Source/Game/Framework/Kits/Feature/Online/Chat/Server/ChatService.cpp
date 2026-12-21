@@ -33,9 +33,8 @@ namespace sw
         setReady( false );
     }
 
-    void ChatService::onHostShutdown( OnlineServiceHost& host )
+    void ChatService::onHostShutdown( OnlineServiceHost& /*host*/ )
     {
-        (void)host;
         _mapTopicSubscription.clear();
     }
 
@@ -128,9 +127,8 @@ namespace sw
         flushServiceOutput( host );
     }
 
-    void ChatService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
+    void ChatService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
-        (void)host;
         if ( _pService != nullptr )
             _pService->handleBusMessage( bus, message );
     }

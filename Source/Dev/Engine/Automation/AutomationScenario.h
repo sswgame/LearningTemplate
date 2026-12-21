@@ -12,6 +12,7 @@
 
 #include "Dev/Engine/Automation/AutomationScratch.h"
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
+#include "Dev/Engine/Automation/IAutomationStepContext.h"
 
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Input/RawInputEvent.h"
@@ -55,6 +56,7 @@ namespace sw
     }
 
     /** @brief 시나리오의 프레임 0 이 언제인가입니다. */
+    ENUM()
     enum class AutomationStartCondition : uint8
     {
         Immediately = 0, ///< 시나리오를 시작한 뒤 첫 프레임입니다. 씬이 플레이 중일 필요는 없지만 시작 차단 조건(로딩 화면 · 감시 울타리)이 풀려야 한다 — 차단된 채 시작하지 않는다.
@@ -118,7 +120,7 @@ namespace sw
         {
             return step.readProperties<TParams>().transform( []( const TParams& ) {} );
         }
-        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). */
+        /** @brief 검사를 지난 단계의 스키마 구조체입니다(실행 함수가 읽는다). 시작 때 검사한 값이라 실패하면 계약 위반이므로 멈춥니다(빈 값으로 이어 가지 않는다). 프레임마다 도는 대기 함수는 `readHeldProperties` 를 쓴다. */
         template <typename TParams>
         [[nodiscard]] TParams readValidatedProperties() const
         {
@@ -132,6 +134,30 @@ namespace sw
         /** @brief 꼭 있어야 하는 속성입니다. 없으면 그 이름이 대상인 `NotFound` 오류입니다(값은 nullptr 이 아니다). */
         [[nodiscard]] expected<const string*> requireAttribute( string_view name ) const;
     };
+
+    /** @brief `readHeldProperties` 가 붙잡은 단계의 상태로 맡기는 스키마 구조체입니다. */
+    template <typename TParams>
+    struct AutomationHeldProperties final : IAutomationStepState
+    {
+        TParams _params{};
+    };
+
+    /**
+     * @brief 프레임마다 도는 대기 함수(`AutomationStepHoldFunction`)가 읽는 검사 지난 속성입니다. 붙잡는 동안 한 번만 풀고 단계 상태로 지닌다(`readValidatedProperties` 는 부를 때마다 푼다).
+     * @details 단계의 상태 칸을 쓰므로 같은 단계가 다른 상태(`setHeldStepState`)를 맡기는 대기 함수는 쓰지 않고 그 상태에 속성을 담는다. 참조는 그 대기 함수가 돌아올 때까지 산다(실행기가 걷은 상태를 함수가 돌아온 뒤에 지운다, `AutomationRunner::onFrameEnd`) — 함수 밖으로 넘기지 않는다.
+     */
+    template <typename TParams>
+    [[nodiscard]] const TParams& readHeldProperties( IAutomationStepContext& context, const AutomationStep& step )
+    {
+        IAutomationStepState* pState = context.findHeldStepState( step );
+        if ( pState == nullptr )
+        {
+            unique_ptr<AutomationHeldProperties<TParams>> pHeld = make_unique<AutomationHeldProperties<TParams>>();
+            pHeld->_params                                      = step.readValidatedProperties<TParams>();
+            pState                                              = &context.setHeldStepState( step, std::move( pHeld ) );
+        }
+        return static_cast<AutomationHeldProperties<TParams>*>( pState )->_params;
+    }
 } // namespace sw
 
 namespace sw
@@ -162,6 +188,47 @@ namespace sw
         uint32 _meshCount{ 0 };
         PROPERTY( Name = "movers", Tooltip = "Components each mesh moves in tick (-gv_stressTestTickMovers)" )
         uint32 _moverCount{ 0 };
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct AutomationScenarioRoot
+     * @brief `<Scenario>` 루트 속성의 스키마입니다 — 받는 속성 · 범위는 `PROPERTY` 가 정한다(`AutomationLoad` · 단계 인자와 같은 읽기).
+     * @details 적었는지가 뜻을 가르거나 기본값이 `AutomationScenario` 에 있는 칸은 optional 이다(기본값을 이 구조체에 또 적지 않는다). 칸 사이 · 상수와의 비교는 읽는 쪽이 본다.
+     */
+    REFLECT()
+    struct SW_DEV_ENGINE_API AutomationScenarioRoot
+    {
+        REFLECT_BODY();
+
+        PROPERTY( Tooltip = "Scenario name; names the report and the output folder (required)" )
+        string _name{};
+        PROPERTY( Min = 0, Units = s, Tooltip = "Fixed simulation step in seconds, more than zero; declaring it enables <AdvanceSimulation>" )
+        optional<float32> _fixedDelta{};
+        PROPERTY( Tooltip = "true runs on the wall clock (frames last the real elapsed time)" )
+        optional<bool> _bRealTime{};
+        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frame limit of the written frames" )
+        optional<uint32> _timeoutFrames{};
+        PROPERTY( Min = 0, Max = 2147483647, Tooltip = "Frames to wait for the start condition" )
+        optional<uint32> _startTimeoutFrames{};
+        PROPERTY( Units = s, Tooltip = "Wall clock limit from start to end, more than zero and below the clock-hold timeout" )
+        optional<Duration> _wallTimeout{};
+        PROPERTY( Name = "startAfter" )
+        optional<AutomationStartCondition> _startCondition{};
+        PROPERTY( Name = "input", Tooltip = "exclusive (default) or mixed" )
+        string _inputMode{};
+        PROPERTY( Name = "requireForeground", Tooltip = "Needs the window in the foreground; needs input=\"mixed\"" )
+        optional<bool> _bRequiresForeground{};
+        PROPERTY( Name = "editor", Tooltip = "Runs with the editor enabled" )
+        optional<bool> _bRequiresEditor{};
+        PROPERTY( Name = "present", Tooltip = "Presents the drawn frames on screen even when unattended" )
+        optional<bool> _bPresents{};
+        PROPERTY( Name = "presentCapture", Tooltip = "Keeps the Present capture on during the scenario (default true)" )
+        optional<bool> _bKeepsPresentCapture{};
+        PROPERTY( Name = "needsModule", Tooltip = "Modules that must all be enabled, comma separated" )
+        vector<string> _listRequiredModule{};
     };
 } // namespace sw
 
@@ -236,7 +303,7 @@ namespace sw
         uint32 getTimeoutFrames() const { return _timeoutFrames; }
         uint32 getStartTimeoutFrames() const { return _startTimeoutFrames; }
         /**
-         * @brief 시나리오 시작(읽기)부터 끝까지 지나도 되는 벽시계 시간입니다(`wallTimeoutSeconds`, 없으면 `AutomationTimeLimits::kDefaultWallTimeout`). 넘으면 실행기가 시간 초과(12)로 끝내고 보고를 씁니다.
+         * @brief 시나리오 시작(읽기)부터 끝까지 지나도 되는 벽시계 시간입니다(`wallTimeout`, 없으면 `AutomationTimeLimits::kDefaultWallTimeout`). 넘으면 실행기가 시간 초과(12)로 끝내고 보고를 씁니다.
          * @details 프레임 시한(`timeoutFrames`)은 시계를 붙잡은 프레임(`WaitUntil` · 시계 잡기 조건)을 세지 않아 붙잡힌 채로는 영영 끝나지 않는다. 이 값은 그 틈을 막는 실시간 총량이다.
          */
         Duration                      getWallTimeout() const { return _wallTimeout; }
@@ -265,8 +332,8 @@ namespace sw
         [[nodiscard]] expected<void> parseDocument( string_view xmlText, string_view sourceName );
         /** @brief `<Load>` 요소를 읽습니다. 모르는 속성 · 틀린 값이면 그 이유입니다. */
         [[nodiscard]] expected<void> parseLoad( const XMLNode& node );
-        /** @brief `<Scenario>` 의 속성 하나를 읽습니다. 모르는 속성 · 틀린 값이면 그 이유입니다(오타가 기본값으로 조용히 바뀌지 않게 한다). */
-        [[nodiscard]] expected<void> parseRootAttribute( string_view name, const utf8* pText );
+        /** @brief `<Scenario>` 의 속성을 `AutomationScenarioRoot` 로 읽어 옮깁니다. 모르는 속성 · 틀린 값이면 그 이유입니다(오타가 기본값으로 조용히 바뀌지 않게 한다). */
+        [[nodiscard]] expected<void> parseRoot( const XMLNode& root );
         /** @brief `<Scenario>` 의 자식(`<Load>` `<Scratch>` `<Launch>` `<Wait>` 와 단계)을 차례로 읽습니다. 틀리면 그 이유입니다. */
         [[nodiscard]] expected<void> parseChildren( const XMLNode& root );
         /** @brief 단계 하나를 지금 프레임(앞의 `<Wait>` 들이 흘린 합)으로 `_listStep` 에 더합니다. 단계 번호를 이어 갱신합니다. */

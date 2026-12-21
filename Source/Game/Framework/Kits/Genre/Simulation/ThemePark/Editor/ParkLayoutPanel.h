@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Base/Constants.h"
+#include "Core/Container/vector.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
@@ -31,7 +32,8 @@ namespace sw::editor
         void drawContent() override;
 
     private:
-        fixed_string<constant::buffer::kMax64> _filter; ///< 놀이기구 검색어
+        fixed_string<constant::buffer::kMax64> _filter;  ///< 놀이기구 검색어
+        vector<uint32>                         _listRow; ///< 거르고 정렬한 놀이기구 번호(프레임마다 비우고 다시 채워 저장 공간을 재사용한다)
     };
     // [/doc:panel-class]
 } // namespace sw::editor

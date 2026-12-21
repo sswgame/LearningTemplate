@@ -122,7 +122,7 @@ namespace sw
 
     void SRPGBattlefield::setCommander( int32 unitIndex, bool bCommander )
     {
-        SRPGUnit* pUnit = findUnit( unitIndex );
+        SRPGUnit* pUnit = editUnit( unitIndex );
         if ( pUnit != nullptr )
             pUnit->_bCommander = bCommander ? SW_TRUE : SW_FALSE;
     }
@@ -272,7 +272,7 @@ namespace sw
         while ( _turnOrder.getCombatantCount() > 0 )
         {
             const int32 unitIndex = _turnOrder.next().value(); // 행위자가 있는 동안만 돈다
-            SRPGUnit*   pUnit     = findUnit( unitIndex );
+            SRPGUnit*   pUnit     = editUnit( unitIndex );
             if ( _turnOrder.getRound() > _turn )
                 _turn = _turnOrder.getRound();
             if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
@@ -315,7 +315,7 @@ namespace sw
 
     bool SRPGBattlefield::isPhaseFinished() const
     {
-        const bool bAnyPending = VectorUtil::containsIf( _listUnit, [this]( const SRPGUnit& unit )
+        const bool bAnyPending = ContainerUtil::containsIf( _listUnit, [this]( const SRPGUnit& unit )
         { return unit._team == _phaseTeam && unit._bAlive == SW_TRUE && unit._bActed == SW_FALSE; } );
         return bAnyPending == false;
     }
@@ -466,7 +466,7 @@ namespace sw
 
     void SRPGBattlefield::consumeWeapon( int32 unitIndex, int32 weaponIndex )
     {
-        SRPGUnit* pUnit = findUnit( unitIndex );
+        SRPGUnit* pUnit = editUnit( unitIndex );
         if ( pUnit == nullptr )
             return;
         const SRPGWeaponDef* pWeapon = findWeapon( *pUnit, weaponIndex );
@@ -513,7 +513,7 @@ namespace sw
 
     bool SRPGBattlefield::applyDamage( int32 unitIndex, int32 amount, int32 attackerIndex )
     {
-        SRPGUnit* pUnit = findUnit( unitIndex );
+        SRPGUnit* pUnit = editUnit( unitIndex );
         if ( pUnit == nullptr || pUnit->_bAlive == SW_FALSE )
             return false;
         if ( DepletingValue::take( pUnit->_hp, amount )._bDepleted == SW_FALSE )
@@ -527,14 +527,14 @@ namespace sw
 
     void SRPGBattlefield::addMorale( int32 unitIndex, int32 delta )
     {
-        SRPGUnit* pUnit = findUnit( unitIndex );
+        SRPGUnit* pUnit = editUnit( unitIndex );
         if ( pUnit != nullptr )
             pUnit->_morale = MathUtil::clamp( pUnit->_morale + delta, _settings._moraleMin, _settings._moraleMax );
     }
 
     void SRPGBattlefield::addXP( int32 unitIndex, int64 amount )
     {
-        SRPGUnit*  pUnit          = findUnit( unitIndex );
+        SRPGUnit*  pUnit          = editUnit( unitIndex );
         const bool bCannotGrantXP = pUnit == nullptr || amount <= 0;
         if ( bCannotGrantXP )
             return;
@@ -660,17 +660,13 @@ namespace sw
 
     int32 SRPGBattlefield::countAlive( int32 team ) const
     {
-        int32 count = 0;
-        for ( const SRPGUnit& unit : _listUnit )
-        {
-            count += unit._team == team && unit._bAlive == SW_TRUE ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _listUnit, [team]( const SRPGUnit& unit )
+        { return unit._team == team && unit._bAlive == SW_TRUE; } );
     }
 
-    SRPGUnit* SRPGBattlefield::findUnit( int32 unitIndex )
+    SRPGUnit* SRPGBattlefield::editUnit( int32 unitIndex )
     {
-        ++_revision; // 비 const 포인터는 고치려고 받는 것이다 — 고치는 쪽마다 올리지 않고 여기서 한 번에 올린다
+        ++_revision; // 고치려고 받는 포인터다 — 고치는 쪽마다 올리지 않고 여기서 한 번에 올린다
         return VectorUtil::findAt( _listUnit, unitIndex );
     }
 

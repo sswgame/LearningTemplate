@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
-#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 
 namespace sw
 {
@@ -14,7 +13,7 @@ namespace sw
         for ( size_t legIndex = 0; legIndex < listLeg.size(); ++legIndex )
         {
             const LedgerAssetAmount& leg = listLeg[legIndex];
-            if ( LedgerAssetID::isValid( leg._assetID.getText() ) == false || LedgerItemInstance::isValidAmount( leg._assetID.getText(), leg._amount ) == false )
+            if ( LedgerAssetID::isValid( leg._assetID.getText() ) == false || leg._assetID.isValidAmount( leg._amount ) == false )
                 return TradeServiceResult::fail( OnlineError::kInvalidRequest );
             if ( policy.isTradable( leg._assetID ) == false )
                 return TradeResult::NotTradable;

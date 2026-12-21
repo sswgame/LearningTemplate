@@ -59,7 +59,7 @@ namespace sw
         ~ISceneSubsystem() override = default;
 
         /** @brief 이번 프레임을 진행합니다(게임 스레드, 등록 줄의 단계에서). 매니저가 서브시스템 형식의 할당 태그(`kSubsystemMemoryTag`)를 걸고 부른다. */
-        virtual void update( GameSeconds deltaTime ) { (void)deltaTime; }
+        virtual void update( GameSeconds /*deltaTime*/ ) {}
         /**
          * @brief `update` 가 워커에 넘긴 일을 기다리고 결과를 씁니다(게임 스레드, 등록 줄의 `_completeStep` 단계 본문 앞). 넘기는 일이 없는 서브시스템에는 불리지 않습니다.
          * @details 넘긴 일이 없는 프레임(빈 씬)에도 불린다 — 할 일이 없으면 바로 돌아온다. 씬을 비울 때(`onSceneCleared`)는 서브시스템이 스스로 기다린다.
@@ -75,34 +75,32 @@ namespace sw
          * @details 놓은 뒤라 그 id 로 찾으면 없다. 같은 id 로 다시 만든 오브젝트는 들지 않는다. 씬 비우기는 이것 대신 `onSceneCleared` 하나다.
          *          언리얼 `UWorld::AddOnActorDestroyedHandler` · Godot `SceneTree.node_removed` 자리다. 문턱마다 표를 훑어 산 것만 남기는 덜어 내기를 두지 않는다.
          */
-        virtual void onObjectsDestroyed( span<const uint64> listObjectID ) { (void)listObjectID; }
+        virtual void onObjectsDestroyed( span<const uint64> /*listObjectID*/ ) {}
 
         // 씬이 기능을 모르게 하는 훅 — 씬(`Scene` · `SceneSubsystem`)은 모든 서브시스템에 같은 부름을 돌리고, 기능이 자기 몫만 한다.
         /** @brief 씬 문서를 짓기 전에 그 원본 경로 @p sourcePath 를 알립니다(쿠킹본 이름을 찾는 서브시스템 — 내비메시). */
-        virtual void onSceneLoading( string_view sourcePath ) { (void)sourcePath; }
+        virtual void onSceneLoading( string_view /*sourcePath*/ ) {}
         /**
          * @brief 월드 원점이 옮겨졌습니다 — 씬이 모든 루트 오브젝트를 @p delta 만큼 옮긴 뒤 부릅니다(`Scene::shiftWorldOrigin`, 게임 스레드 · 틱 밖).
          * @details 오브젝트 밖에 월드 좌표를 들고 있는 서브시스템(캐시 · 시뮬레이션 상태)이 같은 만큼 옮긴다. 오브젝트에서 매 프레임 다시 읽는 서브시스템(오디오 · 렌더 수집)은 할 일이 없다.
          */
-        virtual void onWorldOriginShifted( const float3& delta ) { (void)delta; }
+        virtual void onWorldOriginShifted( const float3& /*delta*/ ) {}
         /**
          * @brief 모듈 @p moduleName 이 내려가기 직전입니다 — 매니저가 그 모듈 형식의 컴포넌트를 지우기 전에 부릅니다(`GameObjectManager::destroyComponentsOfModule`, 게임 스레드 · 틱 밖).
          * @details 여러 프레임에 나눠 짓던 것(셀 · 하위 레벨)은 숨긴 오브젝트와 배치가 그 형식을 들 수 있어 여기서 버리고, 다음 갱신이 새 형식으로 다시 짓는다.
          */
-        virtual void onModuleUnloading( string_view moduleName ) { (void)moduleName; }
+        virtual void onModuleUnloading( string_view /*moduleName*/ ) {}
         /** @brief 미리보기 씬의 정책을 적용합니다 — 오디오는 켜고 끄기, 물리는 고정 스텝을 읽는다. */
-        virtual void applyPreviewPolicy( const ScenePreviewPolicy& policy ) { (void)policy; }
+        virtual void applyPreviewPolicy( const ScenePreviewPolicy& /*policy*/ ) {}
 
         // 렌더 기여 — 렌더러(층 7)가 기능 컴포넌트를 이름으로 알지 않게 모든 서브시스템에 같은 부름을 돌린다(게임 스레드, 패킷을 채울 때 씬 · 뷰마다 한 번). 언리얼 `FSceneViewExtension` 과 같은 자리다.
         // 새 렌더 기능은 자기 폴더의 씬 서브시스템이 이것을 구현한다 — 렌더러 본문을 고치지 않는다.
         /** @brief @p phase 자리에 자기 GPU 라이트 원소를 붙입니다. */
-        virtual void contributeLights( SceneLightPhase phase, vector<GPULight>& inoutList ) const
+        virtual void contributeLights( SceneLightPhase /*phase*/, vector<GPULight>& /*inoutList*/ ) const
         {
-            (void)phase;
-            (void)inoutList;
         }
         /** @brief 이번 프레임의 입자 그리기를 냅니다. */
-        virtual void contributeParticles( ISceneParticleSink& sink ) const { (void)sink; }
+        virtual void contributeParticles( ISceneParticleSink& /*sink*/ ) const {}
         // 씬에 하나뿐인 환경 상태(하늘 · 안개 · 표면 변형)는 여기 없다 — 환경 층의 칸 하나가 든다(`SceneEnvironmentSubsystem`, 먼저 맡은 서브시스템이 이기던 순회를 지웠다).
 
         static constexpr MemoryTag kSubsystemMemoryTag = MemoryTag::Scene;
@@ -112,4 +110,14 @@ namespace sw
         ISceneSubsystem( const ISceneSubsystem& )            = delete;
         ISceneSubsystem& operator=( const ISceneSubsystem& ) = delete;
     };
+
+    /**
+     * @brief 씬(@p pManager)의 서브시스템 @p TSubsystem 입니다. 씬이 없으면 nullptr 이고, @p pManager 가 const 면 const 서브시스템입니다 — "씬 없음" 검사를 한 곳에 둔다.
+     * @details 매니저 형식은 템플릿 인자로 미룬다. 이 헤더는 매니저를 앞 선언만 하므로, 본문은 `GameObjectManager` 정의를 include 한 .cpp 에서 풀린다.
+     */
+    template <typename TSubsystem, typename TManager>
+    [[nodiscard]] auto* findSceneSubsystem( TManager* pManager )
+    {
+        return pManager != nullptr ? &pManager->template getSubsystem<TSubsystem>() : nullptr;
+    }
 } // namespace sw

@@ -102,15 +102,9 @@ namespace sw
                 {
                     const optional<int32> buttonIndex = pPawn->findButton( hashed_string( buttonName ) );
                     if ( buttonIndex.has_value() == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> message;
-                        message.assignFormatTruncated( "pawn '%#' has no button '%#'", params._pawn, buttonName );
-                        runner.recordFailure( step, message.view() );
-                    }
+                        runner.recordFailureFormat( step, "pawn '%#' has no button '%#'", params._pawn, buttonName );
                     else
-                    {
                         intent.setButton( buttonIndex, true );
-                    }
                 }
 
                 vector<ControlIntent> listIntent( params._frames, intent );

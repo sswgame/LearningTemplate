@@ -162,7 +162,6 @@ namespace sw
         float32 getFrameMountDamage() const { return _frameMountDamage; }
         /** @brief 데드아이 켜기 · 끄기 · 표시처럼 생존 상태를 바꾸는 쪽(디렉터)이 씁니다. */
         WesternSurvival& getMutableSurvival() { return _survival; }
-        bool             isDisguised() const { return _law.isDisguised(); }
         /** @brief 법 쪽에서 생긴 일을 꺼냅니다(로그는 `update` 가 남겼다). 디렉터가 소리로 알린다. */
         void pollLawEvents( vector<WesternLawEvent>& outListEvent ) { _lawEventBuffer.moveAllTo( outListEvent ); }
 

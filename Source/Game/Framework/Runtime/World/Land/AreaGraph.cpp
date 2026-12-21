@@ -53,7 +53,7 @@ namespace sw
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
         resetState();
         // 컴파일하지 못한 연결 조건(선언하지 않은 이름 포함)은 그래프 읽기 실패다. 잠긴 연결로 남기면 오타가 영영 열리지 않는 문이 된다.
-        const bool bConditionInvalid = VectorUtil::containsIf( _listLink, []( const AreaLink& link )
+        const bool bConditionInvalid = ContainerUtil::containsIf( _listLink, []( const AreaLink& link )
         { return link._bInvalidCondition == SW_TRUE; } );
         return bConditionInvalid ? XMLElementReadResult::makeFailed() : result;
     }
@@ -343,24 +343,22 @@ namespace sw
         VectorUtil::sort( outListArea, HashedStringLexicalLess{} );
     }
 
-    void AreaGraph::fillVisitedAreas( vector<hashed_string>& outListArea ) const
+    AreaGraphProgress AreaGraph::captureProgress() const
     {
-        fillMarkedAreas( _listVisited, outListArea );
+        AreaGraphProgress progress;
+        fillMarkedAreas( _listVisited, progress._listVisited );
+        fillMarkedAreas( _listDiscovered, progress._listDiscovered );
+        return progress;
     }
 
-    void AreaGraph::fillDiscoveredAreas( vector<hashed_string>& outListArea ) const
-    {
-        fillMarkedAreas( _listDiscovered, outListArea );
-    }
-
-    void AreaGraph::restoreState( const vector<hashed_string>& listVisited, const vector<hashed_string>& listDiscovered )
+    void AreaGraph::restoreProgress( const AreaGraphProgress& progress )
     {
         resetState();
-        for ( const hashed_string& areaID : listDiscovered )
+        for ( const hashed_string& areaID : progress._listDiscovered )
         {
             (void)discoverArea( areaID );
         }
-        for ( const hashed_string& areaID : listVisited )
+        for ( const hashed_string& areaID : progress._listVisited )
         {
             const optional<int32> areaIndex = _catalog.findIndex( areaID );
             if ( areaIndex.has_value() )

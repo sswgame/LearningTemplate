@@ -93,18 +93,14 @@ namespace sw
     {
         struct ReplayAutomationStepsInternal
         {
-            static bool runNothing( IAutomationStepContext& context, const AutomationStep& step )
+            static bool runNothing( IAutomationStepContext& /*context*/, const AutomationStep& /*step*/ )
             {
-                (void)context;
-                (void)step;
                 return true; // 일은 붙잡기 함수가 했다
             }
 
             static void recordError( IAutomationStepContext& context, const AutomationStep& step, const utf8* pVerb, const Error& error )
             {
-                StringBuilder<constant::buffer::kMax1024> message;
-                message.appendFormat( "could not %#: %#", pVerb, error );
-                context.recordFailure( step, message.view() );
+                context.recordFailureFormat( step, "could not %#: %#", pVerb, error );
             }
 
             static ReplaySubsystem* findReplay( IAutomationStepContext& context, const AutomationStep& step )
@@ -176,12 +172,11 @@ namespace sw
 
             static AutomationStepHold holdUntilPlaybackEnds( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
-                const ReplayFinishedStepParams params  = step.readValidatedProperties<ReplayFinishedStepParams>();
-                ReplaySubsystem* const         pReplay = findReplay( context, step );
+                ReplaySubsystem* const pReplay = findReplay( context, step );
                 if ( pReplay == nullptr )
                     return AutomationStepHold::Run;
                 const bool               bReady = pReplay->isPlaying() == false;
-                const AutomationStepHold hold   = context.holdUntilReady( step, input, bReady, params._timeoutFrames, "the replay to play to its end" );
+                const AutomationStepHold hold   = context.holdUntilReady( step, input, bReady, readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames, "the replay to play to its end" );
                 if ( hold == AutomationStepHold::Skip )
                     pReplay->stopPlayback();
                 if ( hold != AutomationStepHold::Run )
@@ -200,9 +195,7 @@ namespace sw
                     }
                     case ReplayPlaybackEnd::Diverged:
                     {
-                        StringBuilder<constant::buffer::kMax1024> message;
-                        message.appendFormat( "the replay diverged from its record, differing objects: %# (see Replay.Diverged in the log)", pReplay->getLastDivergedObjects().c_str() );
-                        context.recordFailure( step, message.view() );
+                        context.recordFailureFormat( step, "the replay diverged from its record, differing objects: %# (see Replay.Diverged in the log)", pReplay->getLastDivergedObjects().c_str() );
                         break;
                     }
                     case ReplayPlaybackEnd::SceneChanged:
@@ -238,11 +231,7 @@ namespace sw
                     return true;
                 }
                 if ( mismatch->has_value() )
-                {
-                    StringBuilder<constant::buffer::kMax256> message;
-                    message.appendFormat( "the records first differ at tick %# (replay.diff names the objects)", **mismatch );
-                    context.recordFailure( step, message.view() );
-                }
+                    context.recordFailureFormat( step, "the records first differ at tick %# (replay.diff names the objects)", **mismatch );
                 return true;
             }
         };

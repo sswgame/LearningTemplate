@@ -24,6 +24,10 @@ namespace sw::editor
     public:
         static constexpr int32 kMinResolution = 2;
         static constexpr int32 kMaxResolution = 8;
+        /** @brief 해상도 사용자 지정 · `FFD2DModifier` 가 처음 쓰는 축 하나의 제어점 수입니다. */
+        static constexpr int32 kDefaultResolution = 3;
+        /** @brief 해상도 매개변수(Int)의 선언 범위입니다(`FFD2DModifier` 도 쓴다). */
+        static constexpr MeshModifierParamRange kResolutionRange{ static_cast<float32>( kMinResolution ), static_cast<float32>( kMaxResolution ) };
 
         /** @brief 축 하나의 해상도를 [`kMinResolution`, `kMaxResolution`] 로 자릅니다(`FFD2DModifier` 도 쓴다). */
         static constexpr int32 clampResolution( int32 count ) { return count < kMinResolution ? kMinResolution : ( count > kMaxResolution ? kMaxResolution : count ); }

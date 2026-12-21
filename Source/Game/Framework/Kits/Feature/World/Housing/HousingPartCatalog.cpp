@@ -57,7 +57,7 @@ namespace sw
         }
         if ( part._snapKind.empty() == false )
         {
-            const bool bKnownKind = VectorUtil::containsIf( getParts(), [&part]( const HousingPartDef& other )
+            const bool bKnownKind = ContainerUtil::containsIf( getParts(), [&part]( const HousingPartDef& other )
             { return VectorUtil::containsBy<&HousingSocketDef::_kind>( other._listSocket, part._snapKind ); } );
             if ( bKnownKind == false )
             {

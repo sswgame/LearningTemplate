@@ -116,7 +116,7 @@ namespace sw
             /** @brief 부품 @p partPath 에 덮어쓴 것이 하나라도 있으면 true 입니다. */
             static bool hasPartOverride( const vector<PrefabPartOverride>& listPartOverride, const string& partPath )
             {
-                return VectorUtil::containsIf( listPartOverride, [&]( const PrefabPartOverride& part )
+                return ContainerUtil::containsIf( listPartOverride, [&]( const PrefabPartOverride& part )
                 { return part._partPath == partPath; } );
             }
 
@@ -654,9 +654,8 @@ namespace sw
             const bool       bLinkOutside = bUseTemplate == false && pOwnerBatch != nullptr;
             if ( bLinkOutside )
             {
-                partBatch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [pOwnerBatch]( uint64 savedID, hashed_string savedName ) -> GameObject*
+                partBatch.setExternalResolver( SW_DELEGATE_LAMBDA( SavedObjectResolver, [pOwnerBatch]( uint64 savedID, hashed_string /*savedName*/ ) -> GameObject*
                 {
-                    (void)savedName;
                     return savedID != 0 ? pOwnerBatch->findBySavedID( savedID ) : nullptr;
                 } ) );
                 context._pBatch       = &partBatch;

@@ -2,6 +2,7 @@
 
 #include "Engine/GraphicsCore/RenderState.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Memory/Memory.h"
 
@@ -132,12 +133,8 @@ namespace sw
 
     bool RenderState::isAnyBlendEnabled() const noexcept
     {
-        for ( const BlendTargetState& entry : _arrBlendTarget )
-        {
-            if ( entry._bEnableBlend != SW_FALSE )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _arrBlendTarget, []( const BlendTargetState& entry )
+        { return entry._bEnableBlend != SW_FALSE; } );
     }
 
     RenderStateOverride::RenderStateOverride() noexcept

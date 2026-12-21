@@ -154,7 +154,7 @@ namespace sw::editor
             pending._path = makeExtractPath( sourcePath, slot._slot );
             if ( pending._path.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the model source has no owner folder for extracted materials", sourcePath.str() } );
-            const bool bTaken = FileUtil::exists( pending._path ) || VectorUtil::containsIf( listPending, [&pending]( const Internal::PendingMaterial& other )
+            const bool bTaken = FileUtil::exists( pending._path ) || ContainerUtil::containsIf( listPending, [&pending]( const Internal::PendingMaterial& other )
             { return other._path == pending._path; } );
             if ( bTaken )
                 return unexpected( Error{ ErrorKind::AlreadyExists, "an extracted material is already there - move or rename it first", pending._path.str() } );

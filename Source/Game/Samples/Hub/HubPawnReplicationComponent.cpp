@@ -322,7 +322,7 @@ namespace sw
             MountMovementComponent* pMount      = findMount( manager, mountNumber );
             if ( pMount == nullptr )
                 continue;
-            const bool bRidden = VectorUtil::containsIf( _listServerPawn, [&]( const ServerPawn& pawn )
+            const bool bRidden = ContainerUtil::containsIf( _listServerPawn, [&]( const ServerPawn& pawn )
             {
                 const GameObject* pObject = manager.resolveGameObject( pawn._object );
                 return pObject != nullptr && findMountNumber( manager, *pObject ) == mountNumber;
@@ -559,7 +559,7 @@ namespace sw
         SceneComponent* const pRoot = pawnObject.getPrimarySceneComponent();
         if ( pRoot != nullptr )
             pRoot->teleportTo( pMount->getState()._position );
-        VehicleSeatComponent* const pSeat = VehicleSeatComponent::findDriverSeat( manager, pMount->getOwner() );
+        VehicleSeatComponent* const pSeat = VehicleSeatComponent::findDriverSeat( pMount->getOwner() );
         if ( pSeat == nullptr )
             return;
         const MountResult result = VehicleSeatComponent::mount( *pPawn, *pSeat );

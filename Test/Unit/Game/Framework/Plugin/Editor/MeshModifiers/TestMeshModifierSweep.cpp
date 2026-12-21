@@ -13,6 +13,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
@@ -117,6 +118,8 @@ namespace
         }
 
         static bool isNear( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength() < 1e-4f; }
+
+        static bool isSameList( const vector<float32>& lhs, const vector<float32>& rhs ) { return lhs.size() == rhs.size() && std::equal( lhs.begin(), lhs.end(), rhs.begin() ); }
 
         /** @brief 묶음 @p groupCount 개를 겹친 맨 안쪽에 2 배 Scale 을 두고 @p inoutMesh 에 겁니다. */
         static void applyNestedScale( uint32 groupCount, MeshModifierMesh& inoutMesh )
@@ -286,23 +289,34 @@ SW_TEST_CASE( MeshModifierSweepTest, CollisionDeformPushesOutOfEachShape )
     }
 }
 
-// GPU 종류 표와 등록이 맞물린다: supportsGPU 기본값은 표에서 나오고, 재정의한 모디파이어(Displace Limits)도 표에 있으며(없으면 make 가 조용히 CPU 로 떨어진다), 표의 id 는 모두 등록돼 있다(오타).
-// 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 표에 없다. 번호와 표 위치는 MeshModifierGPUProgram.cpp 의 static_assert 가 본다.
-SW_TEST_CASE( MeshModifierSweepTest, GPUKindTableMatchesTheRegistrations )
+// GPU 종류 번호는 등록이 정한다: 번호마다 등록이 정확히 하나이고(셰이더 switch 가 번호로 가른다), 만든 모디파이어가 그 번호를 들며,
+// supportsGPU 를 재정의한 모디파이어(Displace Limits)도 번호가 있다(없으면 make 가 조용히 CPU 로 떨어진다).
+// 묶음(카테고리 Group — Deformable · World Warp)은 제 기록 없이 하위 스택을 잇는 것이라 번호가 없다.
+SW_TEST_CASE( MeshModifierSweepTest, GPUKindsAreClaimedOncePerRegistration )
 {
     vector<const MeshModifierRegistration*> listRegistration;
     MeshModifierRegistry::getRegistrations( listRegistration );
+    vector<uint32> listClaimCount( MeshModifierGPUProgram::getKindCount(), 0u );
     for ( const MeshModifierRegistration* pRegistration : listRegistration )
     {
         const unique_ptr<MeshModifier> modifier = MeshModifierRegistry::create( pRegistration->_pID );
         SW_REQUIRE_TRUE( modifier != nullptr );
+        const optional<uint32> kind = modifier->getGPUKind();
+        SW_EXPECT_TRUE_MSG( kind.has_value() == pRegistration->_gpuKind.has_value(), pRegistration->_pID );
         const bool bGroup = string_view( pRegistration->_pCategory ) == "Group";
         if ( modifier->supportsGPU() && bGroup == false )
-            SW_EXPECT_TRUE_MSG( MeshModifierGPUProgram::findKind( pRegistration->_pID ).has_value(), pRegistration->_pID );
+            SW_EXPECT_TRUE_MSG( kind.has_value(), pRegistration->_pID );
+        if ( pRegistration->_gpuKind.has_value() )
+        {
+            const bool bInRange = *pRegistration->_gpuKind < listClaimCount.size();
+            SW_EXPECT_TRUE_MSG( bInRange, pRegistration->_pID );
+            if ( bInRange )
+                ++listClaimCount[*pRegistration->_gpuKind];
+        }
     }
-    for ( uint32 kind = 0; kind < MeshModifierGPUProgram::getKindCount(); ++kind )
+    for ( const uint32 claimCount : listClaimCount )
     {
-        SW_EXPECT_TRUE( MeshModifierRegistry::findRegistration( MeshModifierGPUProgram::getKindTypeID( kind ) ) != nullptr );
+        SW_EXPECT_EQUAL( 1u, claimCount );
     }
 }
 
@@ -409,6 +423,36 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChang
     SW_EXPECT_EQUAL( 0, session.getStack().getModifierCount() );
     session.clearTarget();
     SW_EXPECT_FALSE( session.isStackUnsaved() );
+}
+
+// 항목 연산은 원소 1 개 목록과 숫자 표(행 = 원소 stride 개)가 한 벌이다 — 행 단위로도 범위 · 상한 · 순서가 같다.
+SW_TEST_CASE( MeshModifierParamEditTest, ListActionWorksOnWholeRows )
+{
+    using Edit = MeshModifierParamEdit;
+    using Util = MeshModifierSweepTestUtil;
+    vector<float32> list{ 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f }; // 행 3 개(stride 2)
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveUp, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 1.0f, 2.0f, 5.0f, 6.0f } ) );
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveDown, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::MoveDown, 2 }, list, Edit::kUnlimitedCount, 2 ) ); // 마지막 행
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::Duplicate, 0 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::Duplicate, 0 }, list, 4, 2 ) ); // 행 4 개로 상한에 찼다
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::Remove, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::Remove, 3 }, list, Edit::kUnlimitedCount, 2 ) ); // 범위 밖
+    SW_EXPECT_EQUAL( size_t{ 6 }, list.size() );
+}
+
+// 선언의 항목 원소 수가 0 이어도 1 로 본다 — 읽는 곳(패널 · 저장 · GPU 싣기)이 `getSafeStride` 한 곳을 쓴다.
+SW_TEST_CASE( MeshModifierParamEditTest, SafeStrideTreatsZeroAsOne )
+{
+    MeshModifierParamDef def{};
+    def._stride = 0;
+    SW_EXPECT_EQUAL( 1u, def.getSafeStride() );
+    def._stride = 5;
+    SW_EXPECT_EQUAL( 5u, def.getSafeStride() );
 }
 
 SW_TEST_FILE_END()

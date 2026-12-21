@@ -137,7 +137,7 @@ namespace sw
                 continue;
             }
             const PassDeclarationCheck& check = findPassCheck( entryIndex, params );
-            if ( VectorUtil::containsIf( listAccepted, [&]( const AcceptedPass& existing )
+            if ( ContainerUtil::containsIf( listAccepted, [&]( const AcceptedPass& existing )
             { return existing._pass._graphName == check._graphName; } ) )
             {
                 logFailureOnce( "pass", params._name, "pass name is declared twice" );

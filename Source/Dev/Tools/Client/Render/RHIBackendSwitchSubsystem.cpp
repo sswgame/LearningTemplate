@@ -5,7 +5,6 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
@@ -144,16 +143,10 @@ namespace sw
                     int32       waitMilliseconds = 0;
                     const int32 maxMilliseconds  = static_cast<int32>( kMaxDeviceLossDriverWait.toMilliseconds() );
                     if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, maxMilliseconds, waitMilliseconds ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax256> replyBuilder;
-                        replyBuilder.appendFormat( "driver wait must be 1..%# ms", kMaxDeviceLossDriverWait.toMilliseconds() );
-                        return DevCommandFailure::make( replyBuilder.view() );
-                    }
+                        return DevCommandFailure::makeFormat( "driver wait must be 1..%# ms", kMaxDeviceLossDriverWait.toMilliseconds() );
                     if ( pSwitcher == nullptr || pSwitcher->removeDeviceAfterDriverWaitForTest( static_cast<uint32>( waitMilliseconds ) ) == false )
                         return DevCommandFailure::make( "no backend switcher or render thread in this run" );
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "next render frame waits %# ms where the fence wait is, then removes the device", waitMilliseconds );
-                    return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandReply::okFormat( "next render frame waits %# ms where the fence wait is, then removes the device", waitMilliseconds );
                 }
                 if ( pSwitcher == nullptr || pSwitcher->removeDeviceForTest() == false )
                     return DevCommandFailure::make( "this backend cannot remove its device on request (DirectX 12 only)" );
@@ -179,21 +172,14 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readFailedSwapCount( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 렌더러의 개발 카운터 접근자 @p kGetter 가 낸 값을 감시 값으로 읽습니다. */
+            template <auto kGetter>
+            [[nodiscard]] static bool readRendererCounter( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 const IEngineRenderer* pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
                 if ( pEngineRenderer == nullptr )
                     return false;
-                outValue = static_cast<float64>( pEngineRenderer->getFailedBackendChangeCount().get() );
-                return true;
-            }
-
-            [[nodiscard]] static bool readDeviceRecreateCount( const GameObjectManager* /*pManager*/, float64& outValue )
-            {
-                const IEngineRenderer* pEngineRenderer = engine::findSubsystem<IEngineRenderer>();
-                if ( pEngineRenderer == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pEngineRenderer->getDeviceRecreateCount().get() );
+                outValue = static_cast<float64>( ( pEngineRenderer->*kGetter )().get() );
                 return true;
             }
         };
@@ -331,9 +317,9 @@ namespace sw
     SW_AUTOMATION_WATCH( rhiSwapPending, "RHI.SwapPending", "1 from a backend swap request (SwapBackend, gv_rhiBackend) until the end-of-frame swap has run",
                          &RHIBackendSwitchSubsystemInternal::readSwapPending, Render );
     SW_AUTOMATION_WATCH( renderDeviceRecreateCount, "Render.DeviceRecreateCount", "Lost devices recreated with the scene rebound (EngineConfig _deviceLostPolicy = Recreate) since the process started",
-                         &RHIBackendSwitchSubsystemInternal::readDeviceRecreateCount, Render );
+                         &RHIBackendSwitchSubsystemInternal::readRendererCounter<&IEngineRenderer::getDeviceRecreateCount>, Render );
     SW_AUTOMATION_WATCH( rhiSwapFailedCount, "RHI.SwapFailedCount", "Backend swaps that failed since the process started (each falls back to the previous backend)",
-                         &RHIBackendSwitchSubsystemInternal::readFailedSwapCount, Render );
+                         &RHIBackendSwitchSubsystemInternal::readRendererCounter<&IEngineRenderer::getFailedBackendChangeCount>, Render );
 
     bool RHIBackendSwitchSubsystem::removeDeviceAfterDriverWaitForTest( uint32 waitMilliseconds )
     {

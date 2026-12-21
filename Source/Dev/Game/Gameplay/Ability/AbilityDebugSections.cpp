@@ -26,7 +26,7 @@ namespace sw
     {
         struct AbilityDebugSectionsInternal
         {
-            static string formatSource( const hashed_string& sourceName ) { return sourceName.size() > 0 ? string( sourceName.c_str() ) : string( "ability/code" ); }
+            static string_view formatSource( const hashed_string& sourceName ) { return sourceName.size() > 0 ? sourceName.view() : string_view( "ability/code" ); }
 
             static void writeAbility( DebugHUDSectionWriter& writer )
             {

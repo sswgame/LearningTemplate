@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -247,7 +248,8 @@ namespace sw
         if ( pRecipe == nullptr || pRecipe->_outputs.isEmpty() )
             return false;
 
-        const GridInventory before = *_pInventory;
+        // 결과가 다 들어가지 않으면 없던 일로 한다. 재료를 다시 넣지 않고 가방을 통째로 되돌린다 — 작은 재료가 먼저 큰 재료의 자리에 들어가 큰 재료를 잃었다.
+        ScopedRollback<GridInventory> rollback{ *_pInventory };
         (void)_pInventory->takeFromInstance( firstInstanceID, 1 );
         (void)_pInventory->takeFromInstance( secondInstanceID, 1 );
         vector<hashed_string> listOutput;
@@ -260,11 +262,8 @@ namespace sw
                 bAllFit = false;
         }
         if ( bAllFit == false )
-        {
-            // 결과가 다 들어가지 않으면 없던 일로 한다. 재료를 다시 넣지 않고 가방을 통째로 되돌린다 — 작은 재료가 먼저 큰 재료의 자리에 들어가 큰 재료를 잃었다.
-            *_pInventory = before;
             return false;
-        }
+        rollback.commit();
         for ( const hashed_string& outputID : listOutput )
         {
             pushEvent( SurvivalHorrorEvent::Kind::Combined, outputID, static_cast<float32>( pRecipe->_outputs.getItemCount( outputID ) ) );
@@ -541,7 +540,7 @@ namespace sw
 
     bool SurvivalHorrorSession::isLinked( const hashed_string& firstClue, const hashed_string& secondClue ) const
     {
-        return VectorUtil::containsIf( _listClueLink, [&]( const SurvivalHorrorClueLink& link )
+        return ContainerUtil::containsIf( _listClueLink, [&]( const SurvivalHorrorClueLink& link )
         { return link.isSame( firstClue, secondClue ); } );
     }
 

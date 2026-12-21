@@ -152,9 +152,8 @@ namespace sw
          *          스스로 수명을 쥐는 표(오디오 · 현지화 다시 읽기)와 디바이스가 있어야 요청하는 텍스처가 그렇다(텍스처는 그것을 쓰는 머티리얼의 고정이 붙든다).
          * @warning 토큰은 캐시(곧 `AssetManager`)보다 먼저 놓습니다.
          */
-        virtual AssetPin pinAsset( string_view relativePath )
+        virtual AssetPin pinAsset( string_view /*relativePath*/ )
         {
-            (void)relativePath;
             return {};
         }
 
@@ -166,9 +165,8 @@ namespace sw
          * @details 같은 이름을 다른 폴더에 다시 붙이면 같은 id 가 다른 파일이다. 칸이 남으면 다음 요청이 앞 폴더의 판을 받는다.
          *          기본은 칸을 쥐지 않는 캐시다(약한 참조 표는 쓰는 쪽이 놓으면 칸이 사라진다). 강한 참조로 쥐는 캐시(`AssetRetention::Strong`)는 덮어쓴다.
          */
-        virtual size_t evictDomain( string_view domain )
+        virtual size_t evictDomain( string_view /*domain*/ )
         {
-            (void)domain;
             return 0;
         }
 
@@ -178,9 +176,8 @@ namespace sw
          *          GPU 수명 · 쓰는 쪽의 수정이 있는 캐시(텍스처 · 머티리얼 · 메시 · 프리팹)는 다음 읽기가 새 결과를 본다. 공유 캐시(`SharedAssetCache`)는 새 판을 넣는다(`SharedAssetRef` 로 쥔 쪽이 새 판을 본다).
          *          덮어쓰는 캐시는 핫 리로드 본문(`reload`)을 그대로 부른다. 입구가 둘인 것은 GPU 캐시의 제자리 다시 읽기를 배포 링크에서 빼려는 것이다(함수 포인터가 배포에서 nullptr).
          */
-        virtual bool reloadComposed( string_view relativePath )
+        virtual bool reloadComposed( string_view /*relativePath*/ )
         {
-            (void)relativePath;
             return false;
         }
 

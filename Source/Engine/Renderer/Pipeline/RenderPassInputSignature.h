@@ -6,6 +6,7 @@
  *          계약이 없으면 XML 이 선언한 입력을 아무도 바인딩하지 않아도 오류 없이 지나가고, 그 입력을 만드는 패스(SSAO 등)만 헛돕니다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Base/EngineSharedPch.h"
@@ -62,11 +63,11 @@ namespace sw
             uint64 mask = 0;
             for ( uint32 index = 0; index < _requiredCount; ++index )
             {
-                mask |= uint64{ 1 } << static_cast<uint32>( _arrRequired[index] );
+                mask |= EnumUtil::bit<uint64>( _arrRequired[index] );
             }
             for ( uint32 index = 0; index < _optionalCount; ++index )
             {
-                mask |= uint64{ 1 } << static_cast<uint32>( _arrOptional[index] );
+                mask |= EnumUtil::bit<uint64>( _arrOptional[index] );
             }
             return mask;
         }

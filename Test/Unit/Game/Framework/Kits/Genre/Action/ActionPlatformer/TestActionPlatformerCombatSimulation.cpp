@@ -12,6 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 #include <limits>
@@ -49,6 +50,12 @@ namespace
 
     struct ActionCombatSimulationTestUtil
     {
+        /** @brief 아래 넷은 `PROPERTY( RuntimeState )` 칸(`_hitstopFrames` · `_parryFrames` · `_comboIndex` · `_gun`)을 읽습니다. */
+        static int32 getHitstopFrames( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_hitstopFrames" ); }
+        static bool  isParryActive( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_parryFrames" ) > 0; }
+        static int32 getComboIndex( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::read<int32>( sim, "_comboIndex" ); }
+        static const sw::WeaponState& getGun( const sw::ActionPlatformerCombatSimulation& sim ) { return sw::test::ReflectedFieldRead::readReference<sw::WeaponState>( sim, "_gun" ); }
+
         static sw::ProjectileState makeShot( const sw::float2& position, const sw::float2& velocity, int32 team = sw::ActionPlatformerCombatSimulation::kEnemyTeam, float32 damage = 5.0f,
                                              sw::Duration lifetimeSeconds = sw::Duration::fromSeconds( 3 ) )
         {
@@ -118,22 +125,22 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboChainsThroughTheCancelWindow )
 
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
-    SW_EXPECT_EQUAL( 0, rig.getComboIndex() );
+    SW_EXPECT_EQUAL( 0, ActionCombatSimulationTestUtil::getComboIndex( rig ) );
     SW_EXPECT_EQUAL( 1, rig.getTimeline().getFrame() );
 
     rig.pressAttack();
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer ); // 1 프레임은 창 밖 — 기억만 줄고 기술은 2 프레임으로
-    SW_EXPECT_EQUAL( 0, rig.getComboIndex() );
+    SW_EXPECT_EQUAL( 0, ActionCombatSimulationTestUtil::getComboIndex( rig ) );
     SW_EXPECT_EQUAL( 2, rig.getTimeline().getFrame() );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer ); // 2 프레임은 창 안
-    SW_EXPECT_EQUAL( 1, rig.getComboIndex() );
+    SW_EXPECT_EQUAL( 1, ActionCombatSimulationTestUtil::getComboIndex( rig ) );
     SW_EXPECT_EQUAL( kSlash2, rig.getTimeline().getMove()._id );
     SW_EXPECT_EQUAL( 1, rig.getTimeline().getFrame() );
 
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     SW_EXPECT_FALSE( rig.getTimeline().isPlaying() );
-    SW_EXPECT_EQUAL( -1, rig.getComboIndex() );
+    SW_EXPECT_EQUAL( -1, ActionCombatSimulationTestUtil::getComboIndex( rig ) );
 
     sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
     rig.pollEvents( listEvent );
@@ -206,7 +213,7 @@ SW_TEST_CASE( ActionCombatSimulationTest, ComboWithUnknownMoveIsRejected )
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     SW_EXPECT_FALSE( rig.getTimeline().isPlaying() );
     rig.pressParry();
-    SW_EXPECT_TRUE( rig.isParryActive() );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
 }
 
 /**
@@ -230,14 +237,14 @@ SW_TEST_CASE( ActionCombatSimulationTest, HitstopFreezesTheWorld )
     rig.pressParry();
     rig.registerMeleeContact( false );
     SW_EXPECT_TRUE( rig.isFrozen() );
-    SW_EXPECT_EQUAL( 3, rig.getHitstopFrames() );
+    SW_EXPECT_EQUAL( 3, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
 
     for ( int32 frame = 0; frame < 3; ++frame )
     {
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
         SW_EXPECT_NEAR( 50.0f, rig.getProjectiles()[0]._position._x, kRigTolerance );
         SW_EXPECT_EQUAL( 1, rig.getTimeline().getFrame() );
-        SW_EXPECT_TRUE( rig.isParryActive() );
+        SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
     }
     SW_EXPECT_FALSE( rig.isFrozen() );
 
@@ -248,9 +255,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, HitstopFreezesTheWorld )
     // 패리 창 4 프레임 중 하나를 썼다 — 멈춘 프레임은 세지 않았다
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
-    SW_EXPECT_TRUE( rig.isParryActive() );
+    SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
-    SW_EXPECT_FALSE( rig.isParryActive() );
+    SW_EXPECT_FALSE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
 }
 
 /**
@@ -284,9 +291,9 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryReflectsOnlyEnemyShotsInRadius )
     SW_EXPECT_TRUE( listShot[2]._bReflected == SW_FALSE );
     SW_EXPECT_NEAR( 5.0f, listShot[2]._damage, kRigTolerance );
 
-    SW_EXPECT_EQUAL( 5, rig.getHitstopFrames() );
+    SW_EXPECT_EQUAL( 5, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
     rig.registerMeleeContact( false ); // 기술의 히트스톱 3 < 남은 5
-    SW_EXPECT_EQUAL( 5, rig.getHitstopFrames() );
+    SW_EXPECT_EQUAL( 5, ActionCombatSimulationTestUtil::getHitstopFrames( rig ) );
 
     sw::vector<sw::ActionPlatformerCombatEvent> listEvent;
     rig.pollEvents( listEvent );
@@ -322,10 +329,10 @@ SW_TEST_CASE( ActionCombatSimulationTest, ParryWindowCloses )
     rig.pressParry();
     for ( int32 frame = 0; frame < 4; ++frame )
     {
-        SW_EXPECT_TRUE( rig.isParryActive() );
+        SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
         rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     }
-    SW_EXPECT_FALSE( rig.isParryActive() );
+    SW_EXPECT_FALSE( ActionCombatSimulationTestUtil::isParryActive( rig ) );
     (void)rig.spawnProjectile( ActionCombatSimulationTestUtil::makeShot( sw::float2{ 0.5f, 0.0f }, sw::float2{ 0.0f, 0.0f } ) );
     rig.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
     SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isTeam( rig.getProjectiles()[0], sw::ActionPlatformerCombatSimulation::kEnemyTeam ) );
@@ -484,14 +491,14 @@ SW_TEST_CASE( ActionCombatSimulationTest, StateRoundTripResumesIdentically )
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
 
-    SW_EXPECT_EQUAL( original.getComboIndex(), restored.getComboIndex() );
-    SW_EXPECT_EQUAL( original.getGun().getMagazineAmmo(), restored.getGun().getMagazineAmmo() );
+    SW_EXPECT_EQUAL( ActionCombatSimulationTestUtil::getComboIndex( original ), ActionCombatSimulationTestUtil::getComboIndex( restored ) );
+    SW_EXPECT_EQUAL( ActionCombatSimulationTestUtil::getGun( original ).getMagazineAmmo(), ActionCombatSimulationTestUtil::getGun( restored ).getMagazineAmmo() );
     for ( int32 frame = 0; frame < 4; ++frame )
     {
         original.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
         restored.advanceFrame( ActionCombatSimulationTestUtil::getOpenMap(), kRigPlayer );
         SW_EXPECT_EQUAL( original.getTimeline().getFrame(), restored.getTimeline().getFrame() );
-        SW_EXPECT_TRUE( original.isParryActive() == restored.isParryActive() );
+        SW_EXPECT_TRUE( ActionCombatSimulationTestUtil::isParryActive( original ) == ActionCombatSimulationTestUtil::isParryActive( restored ) );
         SW_REQUIRE_EQUAL( original.getProjectiles().size(), restored.getProjectiles().size() );
         SW_EXPECT_NEAR( original.getProjectiles()[0]._position._x, restored.getProjectiles()[0]._position._x, kRigTolerance );
     }

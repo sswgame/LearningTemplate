@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -21,9 +20,7 @@ namespace sw
         {
             static DevCommandResult runApply( const vector<string>& listArgument )
             {
-                UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
-                if ( pSettings == nullptr )
-                    return DevCommandFailure::make( "settings: no UserSettingsSubsystem service" );
+                UserSettingsSubsystem* const pSettings = &engine::getSubsystem<UserSettingsSubsystem>();
                 for ( const string& argument : listArgument )
                 {
                     string_view key;
@@ -36,26 +33,20 @@ namespace sw
                     if ( bTaken == false )
                     {
                         pSettings->revertPending();
-                        StringBuilder<constant::buffer::kMax256> replyBuilder;
-                        replyBuilder.appendFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );
-                        return DevCommandFailure::make( replyBuilder.view() );
+                        return DevCommandFailure::makeFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );
                     }
                 }
-                const UserSettingsApplyResult            applied = pSettings->applyPending();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "settings: applied %#, failed %#, confirm %#", applied._appliedCount, applied._failedCount,
-                                           applied._bAwaitingConfirm ? "pending" : "not needed" );
-                if ( applied._failedCount > 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const UserSettingsApplyResult applied = pSettings->applyPending();
+                return DevCommandReply::okOrFailureFormat( applied._failedCount <= 0, "settings: applied %#, failed %#, confirm %#", applied._appliedCount, applied._failedCount,
+                                                           applied._bAwaitingConfirm ? "pending" : "not needed" );
             }
 
             static DevCommandResult runConfirm( const vector<string>& /*listArgument*/ )
             {
-                UserSettingsSubsystem* pSettings = engine::findSubsystem<UserSettingsSubsystem>();
-                if ( pSettings == nullptr || pSettings->isAwaitingConfirm() == false )
+                UserSettingsSubsystem& settings = engine::getSubsystem<UserSettingsSubsystem>();
+                if ( settings.isAwaitingConfirm() == false )
                     return DevCommandFailure::make( "settings: nothing awaits confirmation" );
-                pSettings->confirmChanges();
+                settings.confirmChanges();
                 return DevCommandReply::ok( "settings: confirmed" );
             }
         };

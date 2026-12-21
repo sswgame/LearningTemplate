@@ -50,6 +50,10 @@ SW_TEST_CASE( CacheEndpointTest, RejectsBrokenEndpoints )
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeout=soon", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?password=admin", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "127.0.0.1:7000?ca=Certificates/cache.pem", endpoint ).has_value() ); // 신뢰 파일은 TLS 에서만 쓰인다
+    // 같은 인자를 두 번 적으면 뒤가 말없이 이겼다 — 앞 값이 평문 · 다른 접두어를 가린다
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "127.0.0.1:7000?tls=1&tls=0", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "127.0.0.1:7000?prefix=a:&timeout=500&prefix=b:", endpoint ).has_value() );
 }
 
 /** @brief [CacheEndpointTest] 이 기계 밖 host 는 TLS 없이 받지 않는다. 평문 AUTH 가 망에 비밀번호를 싣는다(Postgres 의 verify-full 과 같은 판정) */
@@ -60,6 +64,23 @@ SW_TEST_CASE( CacheEndpointTest, RemoteHostNeedsTLS )
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "[a::1]:7000?tls=0", endpoint ).has_value() );
     SW_EXPECT_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?tls=1", endpoint ).has_value() );
     SW_EXPECT_TRUE( CacheEndpoint::parseEndpoint( "[::1]:7000", endpoint ).has_value() );
+}
+
+/** @brief [CacheEndpointTest] 이 기계 밖 host 는 AUTH 비밀번호 없이 받지 않는다(TLS 가 있어도). 루프백 개발 흐름은 비밀번호 없이 붙는다 */
+SW_TEST_CASE( CacheEndpointTest, RemoteHostNeedsPassword )
+{
+    CacheEndpoint remote;
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?tls=1", remote ).has_value() );
+    SW_EXPECT_FALSE( remote.validateSecret( "" ).has_value() );
+    SW_EXPECT_TRUE( remote.validateSecret( "s3cret" ).has_value() );
+    CacheEndpoint remoteWithUser;
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "[2001:db8::7]:7000?tls=1&user=game", remoteWithUser ).has_value() );
+    SW_EXPECT_FALSE( remoteWithUser.validateSecret( "" ).has_value() ); // ACL 사용자 이름만으로는 인증이 아니다
+    CacheEndpoint loopback;
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "127.0.0.1:7000", loopback ).has_value() );
+    SW_EXPECT_TRUE( loopback.validateSecret( "" ).has_value() );
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "[::1]:7000", loopback ).has_value() );
+    SW_EXPECT_TRUE( loopback.validateSecret( "" ).has_value() );
 }
 
 /** @brief [CacheEndpointTest] IPv6 주소는 대괄호 없이 호스트(TLS 서버 이름)가 되고 포트는 대괄호 뒤에서만 읽는다 */

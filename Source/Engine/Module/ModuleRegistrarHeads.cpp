@@ -2,6 +2,7 @@
 
 #include "Engine/Module/ModuleRegistrarHeads.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -95,7 +96,7 @@ namespace sw
         void detachModuleObjects( string_view moduleName, ModuleObjectAttachStage stage )
         {
             unordered_map<string, vector<ModuleObjectRegistrar*>>& mapRegistrar = getRegistrationHost().getAttachedObjects();
-            const auto                                             it           = mapRegistrar.find( string{ moduleName } );
+            const auto                                             it           = ContainerUtil::find( mapRegistrar, moduleName );
             if ( it == mapRegistrar.end() )
                 return;
             vector<ModuleObjectRegistrar*> listAttached;

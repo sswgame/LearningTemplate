@@ -21,6 +21,23 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct BattleRoyaleMatchInternal
+        {
+            /** @brief @p instigator 가 이 판의 사람이고 @p victimTeam 의 적이면 그 사람의 처치 · 기절 수(@p pCounter)를 하나 올립니다. 자기편이나 환경(없는 번호)은 세지 않는다. */
+            static void creditHostile( BattleRoyaleMatch& match, optional<int32> instigator, int32 victimTeam, int32 BattleRoyalePlayer::* pCounter )
+            {
+                BattleRoyalePlayer* pInstigator = instigator.has_value() ? match.findPlayerMutable( *instigator ) : nullptr;
+                if ( pInstigator != nullptr && isHostileTeam( pInstigator->_team, victimTeam ) )
+                    ++( pInstigator->*pCounter );
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
     BattleRoyaleMatch::BattleRoyaleMatch( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog )
         : _listPlayer{}
         , _eventBuffer{}
@@ -121,8 +138,8 @@ namespace sw
 
     void BattleRoyaleMatch::setPlayerPosition( int32 player, const float2& position )
     {
-        if ( VectorUtil::isValidIndex( _listPlayer, player ) )
-            _listPlayer[static_cast<size_t>( player )]._position = position;
+        if ( BattleRoyalePlayer* pPlayer = findPlayerMutable( player ) )
+            pPlayer->_position = position;
     }
 
     float32 BattleRoyaleMatch::applyDamage( int32 victim, int32 attacker, float32 damage, BattleRoyaleHitZone hitZone )
@@ -230,10 +247,13 @@ namespace sw
 
         // 판이 끝난 틱에는 남은 사람을 더 깎지 않는다. 이긴 팀이 끝난 뒤에 죽는 킬 피드가 나오면 안 된다.
         // 한 틱에 함께 죽을 때 먼저 쓰러지는 사람이 지는 사람이다. 입장 순서가 아니라 체력이 적은 쪽부터 깎는다(같으면 입장 순서 - 결정적이다).
+        // 자기장 밖에 있는 사람만 모은다(안쪽은 피해 0 이라 순서에 끼지 않고, 대부분의 틱에서 목록이 비어 할당이 없다).
         vector<int32> listZoneOrder;
         for ( size_t index = 0; index < _listPlayer.size(); ++index )
         {
-            listZoneOrder.push_back( static_cast<int32>( index ) );
+            const BattleRoyalePlayer& player = _listPlayer[index];
+            if ( player.isDead() == false && _zone.isInside( player._position ) == false )
+                listZoneOrder.push_back( static_cast<int32>( index ) );
         }
         VectorUtil::sort<SortStability::Stable>( listZoneOrder, [this]( int32 left, int32 right )
         {
@@ -301,9 +321,7 @@ namespace sw
         target._revive.reset();
         endRevive( player ); // 살리던 사람이 기절하면 그만둔다
         // 처치(`handleDeath`)와 같은 규칙이다. 자기 자신을 기절시킨 것은 세지 않는다.
-        const bool bValidInstigator = instigator.has_value() && VectorUtil::isValidIndex( _listPlayer, *instigator );
-        if ( bValidInstigator && isHostileTeam( _listPlayer[static_cast<size_t>( *instigator )]._team, target._team ) )
-            ++_listPlayer[static_cast<size_t>( *instigator )]._knocks;
+        BattleRoyaleMatchInternal::creditHostile( *this, instigator, target._team, &BattleRoyalePlayer::_knocks );
         pushEvent( BattleRoyaleEvent::Kind::PlayerDowned, player, instigator, target._team, 0 );
         resolveTeamWipe( target._team );
     }
@@ -316,9 +334,7 @@ namespace sw
         endRevive( player );
         (void)releaseRevivers( player );
         target._revive.reset();
-        const bool bValidKiller = killer.has_value() && VectorUtil::isValidIndex( _listPlayer, *killer );
-        if ( bValidKiller && isHostileTeam( _listPlayer[static_cast<size_t>( *killer )]._team, target._team ) )
-            ++_listPlayer[static_cast<size_t>( *killer )]._kills;
+        BattleRoyaleMatchInternal::creditHostile( *this, killer, target._team, &BattleRoyalePlayer::_kills );
         _matchState.reportKill( player, killer );
         pushEvent( BattleRoyaleEvent::Kind::PlayerKilled, player, killer, target._team, countRemainingPlayers() );
         collectMatchEvents();

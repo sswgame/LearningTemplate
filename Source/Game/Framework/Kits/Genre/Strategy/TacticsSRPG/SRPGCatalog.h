@@ -338,17 +338,14 @@ namespace sw
 
         SRPGCatalog();
 
-        const SRPGTerrainDef*      findTerrain( const hashed_string& id ) const { return _terrainCatalog.find( id ); }
-        const SRPGWeaponDef*       findWeapon( const hashed_string& id ) const { return _weaponCatalog.find( id ); }
-        const SRPGUnitDef*         findUnit( const hashed_string& id ) const { return _unitCatalog.find( id ); }
-        const SRPGPilotDef*        findPilot( const hashed_string& id ) const { return _pilotCatalog.find( id ); }
-        const vector<SRPGUnitDef>& getUnits() const { return _unitCatalog.getAll(); }
-        const ExperienceCurve&     getPilotCurve() const { return _pilotCurve; }
-        const ExperienceCurve&     getUnitCurve() const { return _unitCurve; }
+        const SRPGTerrainDef*  findTerrain( const hashed_string& id ) const { return _terrainCatalog.find( id ); }
+        const SRPGWeaponDef*   findWeapon( const hashed_string& id ) const { return _weaponCatalog.find( id ); }
+        const SRPGUnitDef*     findUnit( const hashed_string& id ) const { return _unitCatalog.find( id ); }
+        const SRPGPilotDef*    findPilot( const hashed_string& id ) const { return _pilotCatalog.find( id ); }
+        const ExperienceCurve& getPilotCurve() const { return _pilotCurve; }
+        const ExperienceCurve& getUnitCurve() const { return _unitCurve; }
         /** @brief 규칙(`<Rules>`)입니다. 로드에 성공한 카탈로그는 반드시 한 줄을 가진다. */
         const SRPGRules& getRules() const { return _rules; }
-        /** @brief 규칙을 바꿉니다. 테스트 · 도구가 읽은 규칙의 칸 하나를 바꿔 볼 때 쓴다(기본값은 없다 — `getRules` 로 받은 것을 고친다). */
-        void setRules( const SRPGRules& rules ) { _rules = rules; }
 
         /** @brief "S" "A" "B" "C" "D" "-" 또는 0 이상의 숫자를 적성 %로 바꿉니다. 모르는 글자 · 음수이면 false 이고 @p outAptitude 를 바꾸지 않습니다. */
         [[nodiscard]] static bool parseAptitude( string_view token, int32& outAptitude );
@@ -360,8 +357,6 @@ namespace sw
         [[nodiscard]] bool           loadWeapon( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadUnit( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadPilot( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Rules>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이거나 기력 순서(하한 <= 시작 <= 상한)가 틀리면 false 입니다. */
-        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<SRPGTerrainDef> _terrainCatalog;

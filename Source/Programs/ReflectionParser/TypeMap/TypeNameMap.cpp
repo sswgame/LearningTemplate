@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -75,11 +76,12 @@ namespace sw
     bool TypeNameMap::isKnown( const string& clangSpelling ) const
     {
         string_view key = stripDecorations( clangSpelling );
-        if ( _mapAliasToCanonical.find( string( key ) ) != _mapAliasToCanonical.end() )
+        // 이종 조회는 `ContainerUtil::find` 로 연다(자체 unordered_map 의 멤버 find 는 키로 바뀌는 인자만 받는다)
+        if ( ContainerUtil::contains( _mapAliasToCanonical, key ) )
             return true;
         if ( StringUtil::startsWith( key, TypeSpelling::kEngineScopePrefix ) )
             key = key.substr( TypeSpelling::kEngineScopePrefix.size() );
-        return _mapAliasToCanonical.find( string( key ) ) != _mapAliasToCanonical.end();
+        return ContainerUtil::contains( _mapAliasToCanonical, key );
     }
 
     string TypeNameMap::normalize( const string& clangSpelling ) const
@@ -141,7 +143,7 @@ namespace sw
         const string_view bare = TypeSpelling::scopeLeaf( result );
         if ( bare != result )
         {
-            const auto itBare = _mapAliasToCanonical.find( string{ bare } );
+            const auto itBare = ContainerUtil::find( _mapAliasToCanonical, bare );
             if ( itBare != _mapAliasToCanonical.end() )
                 result = itBare->second;
         }

@@ -44,19 +44,17 @@ namespace sw
         script._retryAfter     = retryAfter;
     }
 
-    void FakePushProvider::send( uint64 deliveryID, const string& deviceToken, const string& locale, const PushNotificationMessage& message, UnixMilliseconds now )
+    void FakePushProvider::send( uint64 deliveryID, const string& deviceToken, const string& /*locale*/, const PushNotificationMessage& message, UnixMilliseconds /*now*/ )
     {
-        (void)locale;
-        (void)now;
         _listSent.push_back( SentRecord{ message, deviceToken, {}, deliveryID } );
         queueResult( deliveryID, deviceToken );
     }
 
-    void FakePushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds now )
+    void FakePushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds /*now*/ )
     {
-        (void)now;
-        _listSent.push_back( SentRecord{ message, {}, string( topic ), deliveryID } );
-        queueResult( deliveryID, string( topic ) );
+        string topicText( topic );
+        queueResult( deliveryID, topicText );
+        _listSent.push_back( SentRecord{ message, {}, std::move( topicText ), deliveryID } );
     }
 
     void FakePushProvider::queueResult( uint64 deliveryID, const string& scriptKey )

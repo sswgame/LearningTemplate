@@ -4,6 +4,7 @@
  */
 #pragma once
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -69,17 +70,11 @@ namespace sw
          */
         [[nodiscard]] static bool isAnyOriginReached( const vector<OriginAssets>& listOrigin, const unordered_set<string>& setReachedAsset )
         {
-            for ( const OriginAssets& pGroup : listOrigin )
+            return ContainerUtil::containsIf( listOrigin, [&setReachedAsset]( const OriginAssets& pGroup )
             {
-                bool bAllReached = true;
-                for ( const string& originAsset : *pGroup )
-                {
-                    bAllReached = bAllReached && ContainerUtil::contains( setReachedAsset, originAsset );
-                }
-                if ( bAllReached )
-                    return true;
-            }
-            return false;
+                return VectorUtil::allOf( *pGroup, [&setReachedAsset]( const string& originAsset )
+                { return ContainerUtil::contains( setReachedAsset, originAsset ); } );
+            } );
         }
     };
 } // namespace sw

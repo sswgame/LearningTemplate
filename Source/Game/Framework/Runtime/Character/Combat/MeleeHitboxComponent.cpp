@@ -190,9 +190,8 @@ namespace sw
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return;
-        pManager->executeOrDeferPostTickOnComponent( *this, []( MeleeHitboxComponent& self, GameObjectManager& manager )
+        pManager->executeOrDeferPostTickOnComponent( *this, []( MeleeHitboxComponent& self, GameObjectManager& /*manager*/ )
         {
-            (void)manager;
             self.sweepBlade();
         } );
     }

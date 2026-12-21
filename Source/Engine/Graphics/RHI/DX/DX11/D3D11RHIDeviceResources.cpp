@@ -4,6 +4,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Graphics/RHI/Backend/RHIAlignedWrite.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
@@ -23,6 +24,31 @@
 #if defined( SW_PLATFORM_WINDOWS )
 namespace sw
 {
+    namespace
+    {
+        /**
+         * @brief 스테이징 자원 @p pResource 를 CPU 읽기로 Map 합니다(기다리는 Map). 잠금은 이 호출 안에서만 잡고, 행 복사는 부르는 쪽이 잠금 밖에서 한다.
+         * @return 성공한 Map 이 포인터를 주지 않으면 Unmap 으로 짝을 맞추고 `E_POINTER` 를 돌려준다.
+         */
+        HRESULT mapForRead( const D3D11ImmediateContext& immediateContext, ID3D11Resource* pResource, D3D11_MAPPED_SUBRESOURCE& outMapped )
+        {
+            const D3D11ImmediateContext::ScopedLock context = immediateContext.lock();
+            const HRESULT                           hr      = context->Map( pResource, 0, D3D11_MAP_READ, 0, &outMapped );
+            if ( SUCCEEDED( hr ) && outMapped.pData == nullptr )
+            {
+                context->Unmap( pResource, 0 );
+                return E_POINTER;
+            }
+            return hr;
+        }
+
+        /** @brief `mapForRead` 가 성공한 자원을 Unmap 합니다. */
+        void releaseReadMap( const D3D11ImmediateContext& immediateContext, ID3D11Resource* pResource )
+        {
+            immediateContext.lock()->Unmap( pResource, 0 );
+        }
+    } // namespace
+
     RHIBufferHandle D3D11RHIDevice::createBufferNative( const RHIBufferDesc& desc )
     {
         switch ( desc._kind )
@@ -130,28 +156,20 @@ namespace sw
         ID3D11Buffer* pResource = resolveBuffer( write.getBuffer() );
         if ( pResource == nullptr )
             return;
-        const void*  pData      = write.getData();
-        const uint32 offset     = write.getOffset();
-        const uint32 writeBytes = write.getSize();
-        const uint32 bodyBytes  = writeBytes - writeBytes % D3D11RHIDevice::kShaderConstantBytes;
-        const uint32 tailBytes  = writeBytes - bodyBytes;
-        uint8        arrTail[D3D11RHIDevice::kShaderConstantBytes]{};
-        Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
+        const void*  pData  = write.getData();
+        const uint32 offset = write.getOffset();
         // 상수 버퍼의 부분 갱신은 CopyFlags 가 NO_OVERWRITE · DISCARD 여야 한다(디버그 층 — 0 이면 드라이버가 상자를 버린다). DISCARD 는 리소스 내용 전체를 버릴 수 있어 다른 구간이 깨진다.
         // NO_OVERWRITE 는 "있던 내용을 덮지 않는다" 는 약속이다 — 새로 받은 구간에만 쓰고 놓은 칸은 GPU 가 다 읽은 뒤에만 다시 받으므로(`ConstantBufferPagePool::write`) 지켜진다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/ne-d3d11_1-d3d11_copy_flags
         constexpr UINT                          kPartialUpdateFlags = D3D11_COPY_NO_OVERWRITE;
         const D3D11ImmediateContext::ScopedLock context             = _immediateContext.lock();
-        if ( bodyBytes != 0 )
+        RHIAlignedWrite::writeWithPaddedTail<D3D11RHIDevice::kShaderConstantBytes>( pData, write.getSize(), write.getCapacity(),
+                                                                                    [&]( uint64 relativeOffset, const void* pBytes, uint32 bytes )
         {
-            const D3D11_BOX box{ offset, 0, 0, offset + bodyBytes, 1, 1 };
-            _immediateContext1->UpdateSubresource1( pResource, 0, &box, pData, 0, 0, kPartialUpdateFlags );
-        }
-        if ( tailBytes != 0 && bodyBytes + D3D11RHIDevice::kShaderConstantBytes <= write.getCapacity() )
-        {
-            const D3D11_BOX box{ offset + bodyBytes, 0, 0, offset + bodyBytes + D3D11RHIDevice::kShaderConstantBytes, 1, 1 };
-            _immediateContext1->UpdateSubresource1( pResource, 0, &box, arrTail, 0, 0, kPartialUpdateFlags );
-        }
+            const uint32    begin = offset + static_cast<uint32>( relativeOffset );
+            const D3D11_BOX box{ begin, 0, 0, begin + bytes, 1, 1 };
+            _immediateContext1->UpdateSubresource1( pResource, 0, &box, pBytes, 0, 0, kPartialUpdateFlags );
+        } );
     }
 
     RHIBufferHandle D3D11RHIDevice::createStructuredBufferResource( const RHIBufferDesc& desc )
@@ -316,19 +334,10 @@ namespace sw
         // 잠금은 Map 과 Unmap 호출에만 잡고 복사는 밖에서 한다(takeTextureReadback 과 같다). 부르는 쪽(`AsyncBufferReadback`)은 읽기가 끝날 때까지
         // 이 칸을 InFlight 로 두어 다음 복사의 목적지로 내주지 않으므로, 사이에 다른 스레드가 내는 즉시 컨텍스트 명령은 이 버퍼를 건드리지 않는다.
         D3D11_MAPPED_SUBRESOURCE mapped{};
-        {
-            const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-            if ( isHrSuccess( context->Map( pBuffer, 0, D3D11_MAP_READ, 0, &mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
-                return false;
-            if ( mapped.pData == nullptr ) // 성공한 Map 은 포인터가 없어도 Unmap 으로 짝을 맞춘다
-            {
-                context->Unmap( pBuffer, 0 );
-                return false;
-            }
-        }
+        if ( isHrSuccess( mapForRead( _immediateContext, pBuffer, mapped ), "ID3D11DeviceContext::Map (readback buffer)" ) == false )
+            return false;
         Memory::copy( pDestination, mapped.pData, sizeBytes );
-        const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-        context->Unmap( pBuffer, 0 );
+        releaseReadMap( _immediateContext, pBuffer );
         return true;
     }
 
@@ -433,16 +442,11 @@ namespace sw
             // 이 읽기만 가지므로 사이에 다른 스레드가 내는 즉시 컨텍스트 명령이 건드리지 않는다. 행 복사(4K RGBA16F 면 60 MiB 남짓)가 잠금 밖이라
             // 렌더 스레드의 ExecuteCommandList · Present 가 그 복사를 기다리지 않는다.
             D3D11_MAPPED_SUBRESOURCE mapped{};
+            const HRESULT            hr = mapForRead( _immediateContext, readback._staging.Get(), mapped );
+            if ( FAILED( hr ) )
             {
-                const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-                const HRESULT                           hr      = context->Map( readback._staging.Get(), 0, D3D11_MAP_READ, 0, &mapped );
-                if ( FAILED( hr ) || mapped.pData == nullptr )
-                {
-                    if ( SUCCEEDED( hr ) )
-                        context->Unmap( readback._staging.Get(), 0 ); // 성공한 Map 은 포인터가 없어도 짝을 맞춘다
-                    SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackMapStagingTexture", "takeTextureReadback: Map of the staging texture failed hr=0x%# for a completed ticket %#", static_cast<uint32>( hr ), ticket._serial );
-                    return false;
-                }
+                SW_LOG_ERROR_ID( "D3D11.TakeTextureReadbackMapStagingTexture", "takeTextureReadback: Map of the staging texture failed hr=0x%# for a completed ticket %#", static_cast<uint32>( hr ), ticket._serial );
+                return false;
             }
             outBytes.assign( readback._sizeBytes, 0 );
             const uint32 rowCount = readback._sizeBytes / readback._rowBytes;
@@ -451,10 +455,7 @@ namespace sw
                 Memory::copy( outBytes.data() + static_cast<uint64>( row ) * readback._rowBytes,
                               static_cast<const uint8*>( mapped.pData ) + static_cast<uint64>( row ) * mapped.RowPitch, readback._rowBytes );
             }
-            {
-                const D3D11ImmediateContext::ScopedLock context = _immediateContext.lock();
-                context->Unmap( readback._staging.Get(), 0 );
-            }
+            releaseReadMap( _immediateContext, readback._staging.Get() );
             if ( readback._bDepth != SW_FALSE )
                 convertRHIDepth24ToFloat( outBytes.data(), readback._width * readback._height );
             return true;
@@ -577,18 +578,19 @@ namespace sw
             return nullptr;
         }
 
-        // 면이나 밉이 여럿이면 렌더 패스가 (밉, 면) 하나를 타깃으로 고른다 — 그마다 뷰를 만든다(칸 `mip * 면 수 + slice`). `_rtv` · `_dsv` 는 (0, 0) 이다.
+        // 면이나 밉이 여럿이면 렌더 패스가 (밉, 면) 하나를 타깃으로 고른다 — 그마다 뷰를 만든다(칸은 `RHISubresourceRange::getViewIndex`). `_rtv` · `_dsv` 는 (0, 0) 이다.
         const uint32 mipLevels           = record._mipLevels;
+        const uint32 viewCount           = RHISubresourceRange::getViewCount( mipLevels, desc._arraySize );
         const bool   bPerSubresourceView = bSliced || mipLevels > 1;
         if ( desc._bIsRenderTarget && bDepth == false )
         {
-            for ( uint32 viewIndex = 0; viewIndex < mipLevels * desc._arraySize; ++viewIndex )
+            for ( uint32 viewIndex = 0; viewIndex < viewCount; ++viewIndex )
             {
-                const uint32                  slice = viewIndex % desc._arraySize;
+                const uint32                  slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 D3D11_RENDER_TARGET_VIEW_DESC rtvDesc{};
                 rtvDesc.Format                         = DXGIFormatRow::toNative( desc._format );
                 rtvDesc.ViewDimension                  = bSliced ? D3D11_RTV_DIMENSION_TEXTURE2DARRAY : D3D11_RTV_DIMENSION_TEXTURE2D;
-                rtvDesc.Texture2DArray.MipSlice        = viewIndex / desc._arraySize; // TEXTURE2D 의 MipSlice 와 같은 자리다
+                rtvDesc.Texture2DArray.MipSlice        = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize ); // TEXTURE2D 의 MipSlice 와 같은 자리다
                 rtvDesc.Texture2DArray.FirstArraySlice = slice;
                 rtvDesc.Texture2DArray.ArraySize       = 1;
                 Microsoft::WRL::ComPtr<ID3D11RenderTargetView> rtv;
@@ -606,13 +608,13 @@ namespace sw
 
         if ( bDepth )
         {
-            for ( uint32 viewIndex = 0; viewIndex < mipLevels * desc._arraySize; ++viewIndex )
+            for ( uint32 viewIndex = 0; viewIndex < viewCount; ++viewIndex )
             {
-                const uint32                  slice = viewIndex % desc._arraySize;
+                const uint32                  slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 D3D11_DEPTH_STENCIL_VIEW_DESC dsvDesc{};
                 dsvDesc.Format                         = DXGIFormatRow::toNative( constant::render::kDepthStencilFormat );
                 dsvDesc.ViewDimension                  = bSliced ? D3D11_DSV_DIMENSION_TEXTURE2DARRAY : D3D11_DSV_DIMENSION_TEXTURE2D;
-                dsvDesc.Texture2DArray.MipSlice        = viewIndex / desc._arraySize; // TEXTURE2D 의 MipSlice 와 같은 자리다
+                dsvDesc.Texture2DArray.MipSlice        = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize ); // TEXTURE2D 의 MipSlice 와 같은 자리다
                 dsvDesc.Texture2DArray.FirstArraySlice = slice;
                 dsvDesc.Texture2DArray.ArraySize       = 1;
                 Microsoft::WRL::ComPtr<ID3D11DepthStencilView> dsv;
@@ -801,13 +803,13 @@ namespace sw
     {
         // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 바이트코드로 셰이더 객체만 만든다.
         D3D11RHIDevice::D3D11PipelineStateRecord pso{};
-        if ( stages._bHasVertexShader != SW_FALSE )
+        if ( stages._vertex.isPresent() )
         {
             // 셰이더 객체를 만들지 못하면 PSO 도 만들지 않는다(핸들 0). 주의: 실패를 그릴 때 "PS 가 없으면 건너뛴다" 로 삼키면 원래 PS 가 없는
             // 깊이 전용 PSO(그림자, 깊이 프리패스)의 드로우까지 버려진다(bindGraphicsPipelineForDraw 참고).
             const vector<uint8>& vsBytecode            = stages._vertex._bytecode;
             const bool           bShaderCreationFailed = isHrSuccess( _device->CreateVertexShader( vsBytecode.data(), vsBytecode.size(), nullptr, pso._vs.GetAddressOf() ), "CreateVertexShader" ) == false ||
-                                               ( stages._bHasPixelShader != SW_FALSE &&
+                                               ( stages._pixel.isPresent() &&
                                                  isHrSuccess( _device->CreatePixelShader( stages._pixel._bytecode.data(), stages._pixel._bytecode.size(), nullptr, pso._ps.GetAddressOf() ), "CreatePixelShader" ) == false );
             if ( bShaderCreationFailed )
             {
@@ -815,15 +817,15 @@ namespace sw
                 return nullptr;
             }
             const bool bOptionalFailed =
-                ( stages._bHasGeometryShader != SW_FALSE && isHrSuccess( _device->CreateGeometryShader( stages._geometry._bytecode.data(), stages._geometry._bytecode.size(), nullptr, pso._gs.GetAddressOf() ), "CreateGeometryShader" ) == false ) ||
-                ( stages._bHasTessellation != SW_FALSE && ( isHrSuccess( _device->CreateHullShader( stages._hull._bytecode.data(), stages._hull._bytecode.size(), nullptr, pso._hs.GetAddressOf() ), "CreateHullShader" ) == false ||
-                                                            isHrSuccess( _device->CreateDomainShader( stages._domain._bytecode.data(), stages._domain._bytecode.size(), nullptr, pso._ds.GetAddressOf() ), "CreateDomainShader" ) == false ) );
+                ( stages._geometry.isPresent() && isHrSuccess( _device->CreateGeometryShader( stages._geometry._bytecode.data(), stages._geometry._bytecode.size(), nullptr, pso._gs.GetAddressOf() ), "CreateGeometryShader" ) == false ) ||
+                ( stages._hull.isPresent() && ( isHrSuccess( _device->CreateHullShader( stages._hull._bytecode.data(), stages._hull._bytecode.size(), nullptr, pso._hs.GetAddressOf() ), "CreateHullShader" ) == false ||
+                                                isHrSuccess( _device->CreateDomainShader( stages._domain._bytecode.data(), stages._domain._bytecode.size(), nullptr, pso._ds.GetAddressOf() ), "CreateDomainShader" ) == false ) );
             if ( bOptionalFailed )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateOptionalStageFailed", "createPipelineState: optional stage create failed (%#)", desc._vertexShaderPath.c_str() );
                 return nullptr;
             }
-            pso._topology = stages._bHasTessellation != SW_FALSE ? D3D11_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+            pso._topology = stages._hull.isPresent() ? D3D11_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
             // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX12 와 같은 함수, Vulkan · GL 도 같은 규칙).
             // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
             D3D11_INPUT_ELEMENT_DESC arrInputElement[constant::render::kVertexAttributeCount]{};
@@ -836,7 +838,7 @@ namespace sw
                 return nullptr;
             }
         }
-        if ( stages._bHasComputeShader != SW_FALSE )
+        if ( stages._compute.isPresent() )
         {
             if ( isHrSuccess( _device->CreateComputeShader( stages._compute._bytecode.data(), stages._compute._bytecode.size(), nullptr, pso._cs.GetAddressOf() ), "CreateComputeShader" ) == false )
             {

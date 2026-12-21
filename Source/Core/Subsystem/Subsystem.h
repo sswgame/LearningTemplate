@@ -250,7 +250,7 @@ namespace sw
          * @brief 게임 인스턴스 수명의 상태를 비웁니다(`SubsystemLifetime::GameInstance` 만 재정의한다). 게임 스레드에서 초기화의 역순으로 불립니다.
          * @details 상태만 비운다 — 구독 · 등록은 건 쪽이 푼다. 타이틀 복귀 · PIE 에서는 게임 인스턴스와 씬이 아직 살아 있으므로, 남이 쥔 핸들은 세대로 무효가 되어야 한다.
          */
-        virtual void resetGameInstanceState( GameInstanceBoundary boundary ) { (void)boundary; }
+        virtual void resetGameInstanceState( GameInstanceBoundary /*boundary*/ ) {}
         /** @brief 지금 든 게임 인스턴스 상태의 이름입니다(`"queued subtitles"`). 비었으면 nullptr 입니다. `resetGameInstanceState` 가 비우는 것과 같은 것을 본다(개발의 누수 검사가 이름을 댄다). */
         virtual const utf8* findGameInstanceState() const { return nullptr; }
         /**

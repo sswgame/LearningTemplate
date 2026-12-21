@@ -226,6 +226,30 @@ namespace sw
             return *this;
         }
 
+        /**
+         * @brief 서식 글을 @p inoutText 뒤에 붙입니다. `string` 대상의 서식 이어 붙이기 정본이다 — 호출부마다 임시 빌더를 만들어 `view()` 를 붙이지 않는다.
+         * @details 서식은 이 빌더 크기의 지역 빌더에 한 번 쓴다(`StringUtil` 은 이 헤더가 include 하므로 거기에 둘 수 없다). 부르는 모양: `StringBuilder<>::appendFormatTo( text, "%#", value )`.
+         */
+        template <typename... Args>
+        static void appendFormatTo( string& inoutText, string_view format, Args&&... args )
+        {
+            StringBuilder part;
+            part.appendFormat( format, args... );
+            inoutText.append( part.view() );
+        }
+
+        /**
+         * @brief 서식 글 한 줄을 @p outListText(`vector<string>` 류) 뒤에 더합니다. 줄 목록(문제 · 실패 · 인자)을 짓는 호출부가 임시 빌더 · `appendFormat` · `emplace_back( view() )` 세 줄을 쓰지 않게 한다.
+         * @details 부르는 모양: `StringBuilder<>::emplaceFormatTo( listProblem, "%#: %#", label, name )`.
+         */
+        template <typename TTextList, typename... Args>
+        static void emplaceFormatTo( TTextList& outListText, string_view format, Args&&... args )
+        {
+            StringBuilder line;
+            line.appendFormat( format, args... );
+            outListText.emplace_back( line.view() );
+        }
+
         /** @brief 널 종료 C 문자열 포인터를 반환합니다. */
         SW_INLINE const utf8* c_str() const noexcept { return _pBuffer; }
 

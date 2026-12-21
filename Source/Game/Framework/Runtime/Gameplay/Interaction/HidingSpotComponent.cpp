@@ -99,7 +99,7 @@ namespace sw
     {
         Component::onTick( context );
         const GameObjectManager& manager = context.getManager();
-        const bool               bGone   = VectorUtil::containsIf( _listOccupant, [this, &manager]( const GameObjectHandle& occupant )
+        const bool               bGone   = ContainerUtil::containsIf( _listOccupant, [this, &manager]( const GameObjectHandle& occupant )
                         {
             const GameObject* const pWho = manager.resolveGameObject( occupant );
             return pWho == nullptr || hasWalkedAway( *pWho );

@@ -229,7 +229,7 @@ namespace sw
             return;
         }
 
-        for ( string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+        for ( string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             const bool bQuoted = line.size() >= 2 && line.front() == '"' && line.back() == '"';
             if ( bQuoted == false )
@@ -448,7 +448,7 @@ namespace sw
     {
         if ( isArgumentProvided( CommandLineArgument::UNATTENDED ) )
             return true;
-        return VectorUtil::containsIf( _listArgument, []( const ArgumentRecord& argument )
+        return ContainerUtil::containsIf( _listArgument, []( const ArgumentRecord& argument )
         { return argument._bUnattendedRun != SW_FALSE && argument._bParsed != SW_FALSE; } );
     }
 

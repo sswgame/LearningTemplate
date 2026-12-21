@@ -48,12 +48,11 @@ namespace sw::editor
         return _pDocument->getBaseID();
     }
 
-    vector<hashed_string> ReflectedItemListEditor::collectHiddenProperties( optional<uint32> selected ) const
+    hashed_string ReflectedItemListEditor::findHiddenProperty( optional<uint32> selected ) const
     {
-        vector<hashed_string> listHidden;
         if ( selected.has_value() && _pDocument->isInheritedItem( _listName, *selected ) )
-            listHidden.push_back( hashed_string( _keyAttribute ) );
-        return listHidden;
+            return hashed_string( _keyAttribute );
+        return {};
     }
 
     bool ReflectedItemListEditor::commitProperty( uint32 index, const void* pItem, const TypeInfo& itemType, const PropertyInfo& property )

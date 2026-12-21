@@ -29,21 +29,15 @@ namespace sw
                 const ModSession* const pSession = game::findSubsystem<ModSession>();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( "mods: no mod session" );
-                const ModSetDigest&                      digest = pSession->getDigest();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "mods: %# active [%#] config %#", digest._listEntry.size(), digest.toText(), digest._configHash );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const ModSetDigest& digest = pSession->getDigest();
+                return DevCommandReply::okFormat( "mods: %# active [%#] config %#", digest._listEntry.size(), digest.toText(), digest._configHash );
             }
 
             static DevCommandResult runRead( const vector<string>& listArgument )
             {
                 string text;
                 if ( XMLReadUtil::readText( AssetID{ listArgument[0] }, text ) == false ) // 팩의 카탈로그는 이진 쿠킹본이다
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "mod.read %#: not found", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "mod.read %#: not found", listArgument[0] );
                 string line{ StringUtil::trim( text ) };
                 for ( utf8& ch : line )
                 {
@@ -53,16 +47,10 @@ namespace sw
                 }
                 // 둘째 인자는 글에 있어야 할 조각이다. 시나리오가 답 글을 찾지 않고 명령 결과로 판정한다.
                 if ( listArgument.size() == 2 && line.find( listArgument[1] ) == string::npos )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "mod.read %#: no '%#' in the text", listArgument[0], listArgument[1] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "mod.read %#: no '%#' in the text", listArgument[0], listArgument[1] );
                 if ( line.size() > kReplyLineLimit )
                     line.resize( kReplyLineLimit );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "mod.read %#: %#", listArgument[0], line );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "mod.read %#: %#", listArgument[0], line );
             }
 
             /** @brief `mod.pack <id>` — 소스 모드를 배포 형태로 묶어 내보내기 폴더에 둔다(`ModSession::exportPackedMod`). */
@@ -73,19 +61,12 @@ namespace sw
                     return DevCommandFailure::make( "mod.pack: no game config" );
                 AbsolutePath folder;
                 if ( ModSession::exportPackedMod( listArgument[0], pGameConfig->_packRoot.get(), folder ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "mod.pack %#: failed (see the error above)", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "mod.pack %#: %#", listArgument[0], folder.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "mod.pack %#: failed (see the error above)", listArgument[0] );
+                return DevCommandReply::okFormat( "mod.pack %#: %#", listArgument[0], folder.str() );
             }
 
-            [[nodiscard]] static bool readActiveCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readActiveCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const ModSession* const pSession = game::findSubsystem<ModSession>();
                 if ( pSession == nullptr )
                     return false;

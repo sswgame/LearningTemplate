@@ -89,9 +89,9 @@ namespace sw
         mutex                _mutex; ///< 띄우기를 한 번으로 줄인다(부르는 스레드가 여럿일 수 있다)
         DedicatedWorker<Job> _worker;
 
-        void process( Job& job, bool bStopping )
+        void process( Job& job, bool /*bStopping*/ )
         {
-            (void)bStopping; // 받은 일은 멈추는 중에도 끝까지 돈다 — 부른 스레드가 기다린다
+            // 받은 일은 멈추는 중에도 끝까지 돈다 — 부른 스레드가 기다린다
             ( *job._pBody )();
             job._pDone->store( 1, std::memory_order_release );
             Futex::wakeAll( *job._pDone );

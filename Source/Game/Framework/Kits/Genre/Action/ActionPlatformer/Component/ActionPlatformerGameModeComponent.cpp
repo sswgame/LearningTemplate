@@ -4,6 +4,7 @@
 
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
@@ -67,12 +68,8 @@ namespace sw
             SW_LOG_ERROR_ID( "ActionPlatformer.NoTerrain", "Action platformer game mode: the scene has no terrain rows - the stage does not open" );
             return false;
         }
-        string text;
-        for ( const string& row : _listTerrainRow )
-        {
-            text += row;
-            text += '\n';
-        }
+        string text = StringUtil::join( _listTerrainRow, "\n" );
+        text += '\n'; // 줄마다 줄바꿈으로 끝난다
         // 키트 격자가 칸 지형도 함께 칠한다('D' 흙은 지형에서 벽, 'O' 는 빈 칸 가운데의 갈고리 지점).
         if ( _terrain.loadFromDetachedText( text, ActionPlatformerGameModeComponentInternal::kTileSize, float2{ 0.0f, 0.0f }, _map ) == false )
         {
@@ -264,8 +261,7 @@ namespace sw
             return false;
         const ActionPlatformerPlayerCommand queued = _command;
         _command                                   = command;
-        _command._bAttackPressed                   = static_cast<uint8>( command._bAttackPressed | queued._bAttackPressed );
-        _command._bParryPressed                    = static_cast<uint8>( command._bParryPressed | queued._bParryPressed );
+        _command.mergeQueuedPresses( queued );
         return true;
     }
 

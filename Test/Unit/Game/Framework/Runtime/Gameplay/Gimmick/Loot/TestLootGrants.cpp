@@ -33,26 +33,22 @@ namespace sw
         REFLECT_BODY();
         REFLECT_INTERFACE( IItemReceiver, _itemReceiverPort );
 
-        /** @brief 주인에게 넘기는 포트입니다. */
-        struct ItemReceiverPort final : IItemReceiver
+        int32                                       _room{ 0 };
+        int32                                       _received{ 0 };
+        hashed_string                               _lastItem{};
+        ItemReceiverPort<ItemReceiverTestComponent> _itemReceiverPort;
+
+        /** @brief 자리가 남으면 받습니다(포트가 넘긴다). */
+        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count )
         {
-            [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override
-            {
-                ItemReceiverTestComponent& owner = getPortOwner<ItemReceiverTestComponent>( *this, offsetof( ItemReceiverTestComponent, _itemReceiverPort ) );
-                if ( owner._received + count > owner._room )
-                    return ItemGrantResult::NoRoom;
-                owner._received += count;
-                owner._lastItem = item;
-                return ItemGrantResult::Granted;
-            }
+            if ( _received + count > _room )
+                return ItemGrantResult::NoRoom;
+            _received += count;
+            _lastItem = item;
+            return ItemGrantResult::Granted;
+        }
 
-            [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) override { return receiveItem( stack._itemID, stack._count ); }
-        };
-
-        int32            _room{ 0 };
-        int32            _received{ 0 };
-        hashed_string    _lastItem{};
-        ItemReceiverPort _itemReceiverPort;
+        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return receiveItem( stack._itemID, stack._count ); }
     };
 } // namespace sw
 

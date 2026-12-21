@@ -71,7 +71,7 @@ namespace sw
          *        본문을 받지 않는다 — 판정은 id 로만 한다.
          */
         LogCheckResult classify( LogLevel level, string_view id ) const;
-        /** @brief 줄 하나를 판정해 처리하지 않은 줄이면 @p inoutJudgement 에 더하고, 허용이 맞았으면 그 id 를 적습니다. */
+        /** @brief 줄 하나를 판정해 처리하지 않은 줄이면 @p inoutResult 에 더하고, 허용이 맞았으면 그 id 를 적습니다. */
         void evaluate( LogLevel level, string_view id, string_view message, AutomationLogCheckResult& inoutResult ) const;
 
     private:

@@ -67,6 +67,8 @@ namespace sw
          * @details 브리지가 클라이언트의 물음에 답할 때 부른다. 플랫폼마다 캐시를 따로 들지 않게 서비스가 하나를 든다.
          */
         const UIAccessibilitySnapshot& acquireSnapshot();
+        /** @brief 캐시 스냅샷을 버립니다 — 다음 `acquireSnapshot` 이 새로 뽑는다. 스크린 리더가 시킨 일(`UIAccessibilityActions`)이 화면을 바꾼 뒤 부른다. */
+        void invalidateSnapshot() { _bSnapshotValid = SW_FALSE; }
         /**
          * @brief @p listScreen(그리기 순서) 가운데 사람이 입력할 수 있는 화면을 위에서 아래로 모읍니다. 입력을 막는 화면(모달) 아래는 없습니다.
          * @details 스크린 리더가 읽는 화면과 일을 시킬 수 있는 화면(`UIAccessibilityActions`)이 같은 목록을 쓴다 — 규칙이 둘이면 사람이 닿지 못하는 단추를 스크린 리더가 누른다.

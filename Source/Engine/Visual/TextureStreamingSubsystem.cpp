@@ -73,9 +73,8 @@ namespace sw
     {
     }
 
-    void TextureStreamingSubsystem::update( GameSeconds deltaTime )
+    void TextureStreamingSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         AssetManager* pAssets = _manager.getSceneEngineSubsystems()._pAssetManager;
         if ( pAssets == nullptr )
             return;

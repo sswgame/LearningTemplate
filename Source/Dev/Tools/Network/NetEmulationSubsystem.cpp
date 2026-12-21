@@ -85,12 +85,10 @@ namespace sw
             }
 
             /** @brief 보내는 쪽 · 받는 쪽 조건을 한 줄로 씁니다(`net.emulation` 의 답). */
-            static string describeEmulation( const NetEmulationTransport& emulation )
+            static DevCommandReply describeEmulation( const NetEmulationTransport& emulation )
             {
-                StringBuilder<constant::buffer::kMax512> text;
-                text.appendFormat( "net emulation up [%#] down [%#]%#", emulation.getDefaultConditions().makeOverrideText(), emulation.getIncomingConditions().makeOverrideText(),
-                                   emulation.isInOutage() ? " (outage)" : "" );
-                return text.toString();
+                return DevCommandReply::okFormat( "net emulation up [%#] down [%#]%#", emulation.getDefaultConditions().makeOverrideText(), emulation.getIncomingConditions().makeOverrideText(),
+                                                  emulation.isInOutage() ? " (outage)" : "" );
             }
 
             /**
@@ -124,7 +122,7 @@ namespace sw
                     return DevCommandFailure::make( kNotInstalled );
                 }
                 if ( listArgument.empty() )
-                    return DevCommandReply::ok( describeEmulation( *pEmulation ) );
+                    return describeEmulation( *pEmulation );
                 const string& verb = listArgument[0];
                 if ( verb == "stats" )
                     return DevCommandReply::ok( pTool->makeReport( *pSession ).makeLine() );
@@ -136,9 +134,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     forEachShardEmulation( *pTool, *pSession, [seconds]( NetEmulationTransport& shardEmulation )
                     { shardEmulation.startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) ); } );
-                    StringBuilder<constant::buffer::kMax128> reply;
-                    reply.appendFormat( "net emulation spike %# s", listArgument[1] );
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "net emulation spike %# s", listArgument[1] );
                 }
                 const bool bUp   = verb == "up" || verb == "both";
                 const bool bDown = verb == "down" || verb == "both";
@@ -165,10 +161,8 @@ namespace sw
                 const expected<NetEmulationConditions> downConditions = NetEmulationConditions::parseOverrides( overrideText.view(), bPreset ? preset : pEmulation->getIncomingConditions() );
                 if ( upConditions.has_value() == false || downConditions.has_value() == false )
                 {
-                    const Error&                             error = upConditions.has_value() ? downConditions.error() : upConditions.error();
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "net.emulation: %#", error );
-                    return DevCommandFailure::make( replyBuilder.view() );
+                    const Error& error = upConditions.has_value() ? downConditions.error() : upConditions.error();
+                    return DevCommandFailure::makeFormat( "net.emulation: %#", error );
                 }
                 forEachShardEmulation( *pTool, *pSession, [&]( NetEmulationTransport& shardEmulation )
                 {
@@ -177,7 +171,7 @@ namespace sw
                     if ( bDown )
                         shardEmulation.setIncomingConditions( *downConditions );
                 } );
-                return DevCommandReply::ok( describeEmulation( *pEmulation ) );
+                return describeEmulation( *pEmulation );
             }
         };
     } // namespace

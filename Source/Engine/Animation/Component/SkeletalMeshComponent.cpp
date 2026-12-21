@@ -738,7 +738,7 @@ namespace sw
 
     bool SkeletalMeshComponent::hasActiveMorphWeights() const
     {
-        return VectorUtil::containsIf( _listMorphWeight, []( float32 weight )
+        return ContainerUtil::containsIf( _listMorphWeight, []( float32 weight )
         { return weight != 0.0f; } );
     }
 
@@ -758,7 +758,7 @@ namespace sw
 
     bool SkeletalMeshComponent::hasPoseWriter() const
     {
-        return VectorUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
+        return ContainerUtil::containsIf( _listTask, []( const AnimationPhaseTask& task )
         { return task.getPoseAccess() == AnimationPoseAccess::Writes; } );
     }
 

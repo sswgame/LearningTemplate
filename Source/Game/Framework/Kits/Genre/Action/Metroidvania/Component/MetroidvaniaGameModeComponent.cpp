@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -126,12 +127,8 @@ namespace sw
 
     bool MetroidvaniaGameModeComponent::populateTerrain()
     {
-        string text;
-        for ( const string& row : _listTerrainRow )
-        {
-            text += row;
-            text += '\n';
-        }
+        string text = StringUtil::join( _listTerrainRow, "\n" );
+        text += '\n'; // 줄마다 줄바꿈으로 끝난다
         if ( _listTerrainRow.empty() || _terrain.loadFromDetachedText( text, MetroidvaniaGameModeComponentInternal::kTileSize, float2{ 0.0f, 0.0f } ) == false )
         {
             SW_LOG_ERROR_ID( "Metroidvania.TerrainUnreadable", "Metroidvania game mode: the scene has no readable terrain rows - the game does not open" );
@@ -215,19 +212,8 @@ namespace sw
             return false;
         const MetroidvaniaPlayerCommand queued = _command;
         _command                               = command;
-        _command._bJumpPressed                 = static_cast<uint8>( command._bJumpPressed | queued._bJumpPressed );
-        _command._bDashPressed                 = static_cast<uint8>( command._bDashPressed | queued._bDashPressed );
-        _command._bAttackPressed               = static_cast<uint8>( command._bAttackPressed | queued._bAttackPressed );
-        _command._bParryPressed                = static_cast<uint8>( command._bParryPressed | queued._bParryPressed );
-        _command._bUsePressed                  = static_cast<uint8>( command._bUsePressed | queued._bUsePressed );
-        _command._bFlaskPressed                = static_cast<uint8>( command._bFlaskPressed | queued._bFlaskPressed );
-        _command._bCharmPressed                = static_cast<uint8>( command._bCharmPressed | queued._bCharmPressed );
+        _command.mergeQueuedPresses( queued );
         return true;
-    }
-
-    bool MetroidvaniaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const MetroidvaniaGameModeComponent>( *this, offsetof( MetroidvaniaGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool MetroidvaniaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -562,12 +548,9 @@ namespace sw
         if ( io.validateFilled( _run ) == false )
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
-        vector<hashed_string> listVisited;
-        vector<hashed_string> listDiscovered;
+        AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
         if ( io.isWriting() )
         {
-            _graph.fillVisitedAreas( listVisited );
-            _graph.fillDiscoveredAreas( listDiscovered );
             io.value( *_run );
         }
         else
@@ -584,8 +567,7 @@ namespace sw
         if ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false )
             return;
         io.value( _flags );
-        io.list( listVisited );
-        io.list( listDiscovered );
+        progress.serializeLists( io );
         io.expect( static_cast<uint32>( _listEnemy.size() ) ); // 적은 씬 배치가 정한다
         for ( MetroidvaniaEnemy& enemy : _listEnemy )
         {
@@ -601,6 +583,6 @@ namespace sw
         (void)_run->_abilities.restoreFromFlags( _flags ); // 능력은 플래그에서 되살린다(상태 바이트에 없다)
         _run->_abilities.applyToMotor( _motor );           // 몸 설정은 얻은 능력에서 나온다
         _graph = *_pAreas;                                 // 다시 읽힌 방 정의가 이긴다
-        _graph.restoreState( listVisited, listDiscovered );
+        _graph.restoreProgress( progress );
     }
 } // namespace sw

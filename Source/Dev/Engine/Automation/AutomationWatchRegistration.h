@@ -22,6 +22,10 @@ namespace sw
     class GameObjectManager;
     class SceneIterationKey;
 
+    /** @brief `ISceneSubsystem.h` 의 `findSceneSubsystem` 앞 선언입니다. 에디터 창 View 가 이 헤더를 읽어 씬 헤더를 끌어오지 못하므로(`EditorLayers.toml` panelViewGuard), 본문은 그것을 include 한 .cpp 에서 풀린다. */
+    template <typename TSubsystem, typename TManager>
+    [[nodiscard]] auto* findSceneSubsystem( TManager* pManager );
+
     /** @brief 감시 값 함수입니다. 활성 씬의 오브젝트 매니저(없으면 nullptr)를 받아 값을 씁니다. 값을 낼 수 없으면(대상 없음) false 입니다. 게임 스레드에서 부릅니다. */
     using AutomationWatchFunction = bool ( * )( const GameObjectManager* pManager, AutomationWatchValue& outValue );
     /** @brief 씬을 도는 감시 값 함수입니다(`SW_AUTOMATION_SCENE_WATCH`). 레지스트리가 순회 열쇠를 넘긴다 — 틱 코드는 열쇠가 없다(`SceneIterationKey`). */
@@ -80,17 +84,15 @@ namespace sw
             return static_cast<float64>( value.get() );
     }
 
-    /**
-     * @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다.
-     * @details @p TManager 는 넘기지 않는다. 이 헤더는 매니저를 앞 선언만 하므로, 본문이 그 정의를 include 한 .cpp 에서 풀리게 매니저 형식을 템플릿 인자로 미룬다.
-     */
+    /** @brief 씬 서브시스템 getter 하나를 읽는 감시 값 함수입니다. 등록 줄이 `&tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>` 를 넘긴다. 씬이 없으면 값이 없다. */
     template <auto kGetter, typename TManager = GameObjectManager>
     [[nodiscard]] bool tryGetSceneSubsystemValue( const TManager* pManager, float64& outValue )
     {
-        using TSubsystem = typename AutomationGetterOwner<decltype( kGetter )>::Type;
-        if ( pManager == nullptr )
+        using TSubsystem                   = typename AutomationGetterOwner<decltype( kGetter )>::Type;
+        const TSubsystem* const pSubsystem = findSceneSubsystem<TSubsystem>( pManager );
+        if ( pSubsystem == nullptr )
             return false;
-        outValue = toWatchNumber( ( pManager->template getSubsystem<TSubsystem>().*kGetter )() );
+        outValue = toWatchNumber( ( pSubsystem->*kGetter )() );
         return true;
     }
 } // namespace sw
@@ -163,14 +165,18 @@ namespace sw
         /** @brief 씬을 도는 감시 값 항목입니다(`SW_AUTOMATION_SCENE_WATCH`). */
         static constexpr AutomationWatchRegistration makeSceneWatch( const utf8* pName, const utf8* pTooltip, AutomationSceneWatchFunction pSceneFunction, AutomationReadSource source )
         {
-            AutomationWatchRegistration registration{ pName, pTooltip, nullptr, nullptr, false, false, false, pSceneFunction, nullptr, false, source };
+            AutomationWatchRegistration registration = makeWatch( pName, pTooltip, nullptr, source );
+            registration._pSceneFunction             = pSceneFunction;
             return registration;
         }
         /** @brief 질의 감시 값 항목입니다(`SW_AUTOMATION_QUERY_WATCH`). */
         static constexpr AutomationWatchRegistration makeQueryWatch( const utf8* pName, const utf8* pTooltip, AutomationQueryWatchFunction pQueryFunction, bool bNeedsTarget, bool bNeedsKey,
                                                                      AutomationReadSource source )
         {
-            AutomationWatchRegistration registration{ pName, pTooltip, nullptr, pQueryFunction, bNeedsTarget, bNeedsKey, false, nullptr, nullptr, false, source };
+            AutomationWatchRegistration registration = makeWatch( pName, pTooltip, nullptr, source );
+            registration._pQueryFunction             = pQueryFunction;
+            registration._bNeedsTarget               = bNeedsTarget;
+            registration._bNeedsKey                  = bNeedsKey;
             return registration;
         }
 

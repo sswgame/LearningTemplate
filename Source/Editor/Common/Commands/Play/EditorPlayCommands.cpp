@@ -218,9 +218,7 @@ namespace sw::editor
             if ( bInvalidStepArguments )
                 return DevCommandFailure::invalidArguments();
             EditorPlaySessionSubsystem::stepFrames( EditorPlaySessionWriteKey{}, frameCount );
-            StringBuilder<constant::buffer::kMax256> replyBuilder;
-            replyBuilder.appendFormat( "step %#", frameCount );
-            return DevCommandReply::ok( replyBuilder.toString() );
+            return DevCommandReply::okFormat( "step %#", frameCount );
         }
     };
 

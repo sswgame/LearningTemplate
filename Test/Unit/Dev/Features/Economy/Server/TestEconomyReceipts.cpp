@@ -695,8 +695,8 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     EconomyReceiptLine& line = expectedRecord._listLine.emplace_back();
     line._productID          = "com.x.gem100";
     line._quantity           = 1;
-    line._listGrant.push_back( EconomyReceiptGrant{ LedgerAssetID::parseOrEmpty( "cur.gem_paid" ), 100 } );
-    line._listGrant.push_back( EconomyReceiptGrant{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 } );
+    line._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gem_paid" ), 100 } );
+    line._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 } );
     SecretBytes expected;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().encode( expectedRecord, expected ) );
     SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( listMark[0] ) == expected.reveal() );
@@ -1179,7 +1179,7 @@ SW_TEST_CASE( EconomyReceiptsTest, LedgerAuditStaysBalanced )
     rig.poll();
     EconomyServiceTestAccess::requestLedgerAudit( rig._service );
     rig.poll();
-    SW_EXPECT_TRUE( rig._service.wasLastAuditBalanced() );
+    SW_EXPECT_TRUE( EconomyServiceTestAccess::wasLastAuditBalanced( rig._service ) );
 }
 
 /** @brief [EconomyReceiptsTest] 지급 알림: 지급이 커밋된 뒤에만 스토어에 맡기고 레코드가 함께 남으며, 받았다는 답에 지운다. 지급 분개와 레코드는 한 트랜잭션이다 */

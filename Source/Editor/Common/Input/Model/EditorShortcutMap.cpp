@@ -27,6 +27,7 @@ namespace sw::editor
     EditorShortcutMap::EditorShortcutMap()
         : _map{}
         , _focusedPanelLayer{}
+        , _focusedPanelID{}
         , _arrActionName{}
     {
         for ( uint32 index = 0; index < editorinput::kActionCount; ++index )
@@ -55,6 +56,7 @@ namespace sw::editor
     bool EditorShortcutMap::rebuildMap()
     {
         _focusedPanelLayer = {};
+        _focusedPanelID.clear(); // 새 레이어 표에서 다음 `setFocusedPanel` 이 다시 찾는다
 
         const string& basePath = getEditorToolDefaults()._editorInputMap.get();
         if ( _map.loadFromAsset( AssetID{ basePath } ) == false )
@@ -86,6 +88,10 @@ namespace sw::editor
 
     void EditorShortcutMap::setFocusedPanel( string_view panelID )
     {
+        // 프레임마다 불린다 — 같은 패널이면 레이어 이름을 짓고 intern 하지 않는다.
+        if ( panelID == string_view{ _focusedPanelID } )
+            return;
+        _focusedPanelID = string{ panelID };
         hashed_string focusedLayer{};
         if ( panelID.empty() == false )
         {

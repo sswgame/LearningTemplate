@@ -84,17 +84,13 @@ namespace sw
 
     bool TagContainer::hasAnyTag( const TagContainer& other ) const
     {
-        for ( const TagID& otherTag : other._listTag )
-        {
-            if ( hasTag( otherTag, TagMatch::Hierarchy ) )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( other._listTag, [this]( const TagID& otherTag )
+        { return hasTag( otherTag, TagMatch::Hierarchy ); } );
     }
 
     bool TagContainer::hasTagOrAncestor( TagID tag ) const
     {
-        return VectorUtil::containsIf( _listTag, [tag]( const TagID& parent )
+        return ContainerUtil::containsIf( _listTag, [tag]( const TagID& parent )
         { return tag.isSubtagOf( parent ); } );
     }
 

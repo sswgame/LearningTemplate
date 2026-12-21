@@ -144,7 +144,7 @@ SW_TEST_CASE( ReplicationIntentTest, ViewTickIsClampedOnTheServerClock )
     ReplicationIntentTestRig rig;
     rig.sendSnapshot( 500 );
     rig._client.onPollFinished();
-    SW_REQUIRE_TRUE( rig._client.hasSnapshot() );
+    SW_REQUIRE_TRUE( test::ReplicationTestAccess::hasSnapshot( rig._client ) );
     const float64 renderTick = rig._client.getRenderTick();
     SW_REQUIRE_TRUE( renderTick > 400.0f ); // 보간 지연만큼 500 의 과거다
 

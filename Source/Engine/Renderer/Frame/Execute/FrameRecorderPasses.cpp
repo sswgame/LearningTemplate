@@ -651,9 +651,11 @@ namespace sw
         constants._width  = _pActiveView->scaleToRect( output, true ); // 사각형 밖은 디스패치하지 않는다
         constants._height = _pActiveView->scaleToRect( output, false );
         static_assert( SW_COUNT_OF( ComputePassShader::kArrInputSlot ) == SW_COUNT_OF( constants._arrInputIndex ), "compute pass inputs and RW slots differ" );
+        const TransientAttachmentPool::Attachment* arrSource[SW_COUNT_OF( constants._arrInputIndex )]{};
         for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
         {
-            if ( activePool().find( passDesc._listResolvedInput[inputIndex]._attachment )._uav == kInvalidDescriptorIndex )
+            arrSource[inputIndex] = &activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
+            if ( arrSource[inputIndex]->_uav == kInvalidDescriptorIndex )
             {
                 SW_LOG_ERROR_ONCE_ID( "FrameRecorder.ComputePassInputNotReady", "Compute pass '%#' input %# has no RW view - it does not run", passDesc._name, inputIndex );
                 return;
@@ -663,8 +665,7 @@ namespace sw
         constants._outputIndex = context._pCmd->bindComputeRWTexture( ComputePassShader::kOutputSlot, output._uav );
         for ( uint32 inputIndex = 0; inputIndex < passDesc._listResolvedInput.size(); ++inputIndex )
         {
-            const TransientAttachmentPool::Attachment& source = activePool().find( passDesc._listResolvedInput[inputIndex]._attachment );
-            constants._arrInputIndex[inputIndex]              = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], source._uav );
+            constants._arrInputIndex[inputIndex] = context._pCmd->bindComputeRWTexture( ComputePassShader::kArrInputSlot[inputIndex], arrSource[inputIndex]->_uav );
         }
         context._pCmd->setComputeRootConstants( sizeof( constants ) / sizeof( uint32 ), &constants, 0 );
         context._pCmd->dispatchThreads( constants._width, constants._height, 1 );
@@ -817,9 +818,10 @@ namespace sw
         }
         if ( beginColorPassMrt( context, arrNames, arrLoads, colorCount, passDepth, getColorLoadFor( passDepth ) ) == false )
             return;
-        const bool bDepthAlreadyWritten = input._passType == RenderPassKind::ForwardOpaque && _bHasExecutedDepthPrepass.load() != 0 &&
-                                          _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite ) != nullptr;
-        const RHIPipelineStateHandle psoForward = bDepthAlreadyWritten ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite ) : _psoManager.getPassPSO( input._passDesc );
+        const RHIPipelineStateHandle psoNoDepthWrite = input._passType == RenderPassKind::ForwardOpaque && _bHasExecutedDepthPrepass.load() != 0
+                                                         ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite )
+                                                         : nullptr;
+        const RHIPipelineStateHandle psoForward      = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
         drawSceneMeshes( context, psoForward, input._bTransparentBatch );
         context.endRenderPass();
     }
@@ -841,7 +843,8 @@ namespace sw
         const bool           bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && findTransient( *pNormalTarget ) != nullptr &&
                                  pMaterialTarget != nullptr && findTransient( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && findTransient( *pVelocityTarget ) != nullptr &&
                                  pCustomTarget != nullptr && findTransient( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && findTransient( *pSceneTarget ) != nullptr;
-        if ( bHasTargets == false || _psoManager.getPassPSO( input._passDesc ) == nullptr )
+        const RHIPipelineStateHandle psoGBuffer = _psoManager.getPassPSO( input._passDesc );
+        if ( bHasTargets == false || psoGBuffer == nullptr )
             return;
         const hashed_string&      albedoTarget = *pAlbedoTarget;
         const hashed_string       arrNames[]   = { albedoTarget, *pNormalTarget, *pMaterialTarget, *pVelocityTarget, *pCustomTarget, *pSceneTarget };
@@ -853,7 +856,7 @@ namespace sw
         registerDeclaredInputs( context, input._passDesc );
         if ( beginColorPassMrt( context, arrNames, arrLoads, GBufferLayout::kAttachmentCount, passDepth, getColorLoadFor( passDepth ) ) == false )
             return;
-        drawSceneMeshes( context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
+        drawSceneMeshes( context, psoGBuffer, input._bTransparentBatch );
         context.endRenderPass();
     }
 
@@ -1093,7 +1096,7 @@ namespace sw
         if ( bReplaces == false && activePool().isForwarded( target ) )
             return;
         const vector<FrameViewTarget::PostProcessMaterialPass>& listDraw        = _pActiveView->_listPostProcessMaterialPass;
-        const bool                                              bHasDraw        = VectorUtil::containsIf( listDraw, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
+        const bool                                              bHasDraw        = ContainerUtil::containsIf( listDraw, [location]( const FrameViewTarget::PostProcessMaterialPass& draw )
                                                             { return draw._location == location && draw._pso != nullptr; } );
         const bool                                              bNoMaterialDraw = bHasDraw == false || _pActiveView->_settings.usesPostProcess() == false;
         if ( bReplaces && bNoMaterialDraw )

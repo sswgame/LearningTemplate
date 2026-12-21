@@ -52,11 +52,9 @@ namespace sw
             {
                 ModuleHotReloadController* pController = engine::findSubsystem<ModuleHotReloadController>();
                 const bool                 bQueued     = pController != nullptr && pController->queueReload( listArgument[0].c_str() );
-                utf8                       arrReply[constant::buffer::kMax256];
-                formatTruncated( arrReply, sizeof( arrReply ), bQueued ? "reload of %# queued" : "no loaded module '%#'", listArgument[0].c_str() );
                 if ( bQueued == false )
-                    return DevCommandFailure::make( arrReply );
-                return DevCommandReply::ok( string( arrReply ) );
+                    return DevCommandFailure::makeFormat( "no loaded module '%#'", listArgument[0].c_str() );
+                return DevCommandReply::okFormat( "reload of %# queued", listArgument[0].c_str() );
             }
 
             [[nodiscard]] static bool readReloadCount( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -181,12 +179,11 @@ namespace sw
 
         // 여는 방법은 청해진 헤드리스 작업의 등록 줄이 정한다. 대개 리로드할 프레임이 없어 원본을 바로 열고, 자식 App 을 띄워 기다리는 작업은 자식의 다시 짓기를 막지 않게 복사본으로 연다.
         // 도구 프로그램은 언리얼 Program 타깃처럼 라이브 코딩이 없다 — 원본을 연다(프로그램 모듈이 이름으로 링크한 의존과 같은 이미지).
-        const ModuleOpenMode openMode    = pProgram != nullptr ? ModuleOpenMode::Direct : CommandletRegistration::findModuleOpenMode( commandLine );
-        _pState->_moduleHotReloadManager = make_unique<ModuleHotReloadManager>( fileWatch, openMode );
-        _pState->_pHostScope             = &hostScope;
-        const bool bBound                = hostScope.registerBorrowed( this ); // 개발 명령 `module.reload` · 감시 값 `Module.*` 가 엔진 범위에서 올라가 찾는다
+        const ModuleOpenMode openMode      = pProgram != nullptr ? ModuleOpenMode::Direct : CommandletRegistration::findModuleOpenMode( commandLine );
+        _pState->_moduleHotReloadManager   = make_unique<ModuleHotReloadManager>( fileWatch, openMode );
+        _pState->_pHostScope               = &hostScope;
+        [[maybe_unused]] const bool bBound = hostScope.registerBorrowed( this ); // 개발 명령 `module.reload` · 감시 값 `Module.*` 가 엔진 범위에서 올라가 찾는다
         SW_ASSERT( bBound );
-        (void)bBound;
         // 모듈 DLL 을 언로드할 수 있는 곳은 "씬은 사라졌고 서비스는 아직 있는" 좁은 구간뿐이다. 호스트 범위의 모듈 라이브러리 창구가 엔진 종료 안에서 그 자리를 부른다.
         _pState->_scenesReleasedHook = moduleLibraryHost.registerScenesReleasedHook( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         {

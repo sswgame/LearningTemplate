@@ -82,6 +82,9 @@ namespace sw
                 return static_cast<float64>( engine::getSubsystem<FrameProfilerSubsystem>().getLastFrameNanos( slot ) ) / constant::time::kNanosecondsPerMillisecond;
             }
 
+            /** @brief 바이트 수를 메가바이트(HUD 줄 단위)로 바꿉니다. */
+            static float64 toMegabytes( uint64 bytes ) { return static_cast<float64>( bytes ) / static_cast<float64>( constant::memory::kBytesPerMegabyte ); }
+
             static const utf8* getKeyboardFocusName( InputKeyboardFocus focus )
             {
                 static constexpr auto kArrFocusName = makeKeyedEnumTable<InputKeyboardFocus, const utf8*>( {
@@ -149,7 +152,7 @@ namespace sw
                 const RHISubsystem* const pRHISubsystem = engine::findSubsystem<RHISubsystem>();
                 const RHI* const          pRHI          = pRHISubsystem != nullptr ? pRHISubsystem->findRHI() : nullptr;
                 if ( pRHI != nullptr && pRHI->hasDevice() )
-                    writer.addLineFormat( "GPU memory", "%.1f MB", static_cast<float64>( pRHI->getDevice().getMemoryTracker().getTrackedBytes() ) / static_cast<float64>( constant::memory::kBytesPerMegabyte ) );
+                    writer.addLineFormat( "GPU memory", "%.1f MB", toMegabytes( pRHI->getDevice().getMemoryTracker().getTrackedBytes() ) );
             }
 
             static void writeMemory( DebugHUDSectionWriter& writer )
@@ -158,17 +161,17 @@ namespace sw
                 if ( pProfiler == nullptr || pProfiler->isTrackingEnabled() == false )
                 {
                     // 태그 집계(Debug 의 MemoryProfiler)가 없는 구성이다. C 런타임 힙만 본다.
-                    writer.addLineFormat( "CRT heap", "%.1f MB", static_cast<float64>( MemoryProfiler::getPlatformHeapBytes() ) / constant::memory::kBytesPerMegabyte );
+                    writer.addLineFormat( "CRT heap", "%.1f MB", toMegabytes( MemoryProfiler::getPlatformHeapBytes() ) );
                     return;
                 }
-                writer.addLineFormat( "live", "%.1f MB", static_cast<float64>( pProfiler->getLiveAllocatedBytes() ) / constant::memory::kBytesPerMegabyte );
+                writer.addLineFormat( "live", "%.1f MB", toMegabytes( pProfiler->getLiveAllocatedBytes() ) );
                 const array<MemoryTag, kMemoryTagCount> arrTag = pProfiler->makeTagOrderByLiveBytes();
                 for ( uint32 index = 0; index < kMemoryTagLineCount && index < kMemoryTagCount; ++index )
                 {
                     const uint64 bytes = pProfiler->getStats( arrTag[index] )._currentAllocatedBytes;
                     if ( bytes == 0 )
                         break;
-                    writer.addLineFormat( getMemoryTagName( arrTag[index] ), "%.1f MB", static_cast<float64>( bytes ) / constant::memory::kBytesPerMegabyte );
+                    writer.addLineFormat( getMemoryTagName( arrTag[index] ), "%.1f MB", toMegabytes( bytes ) );
                 }
             }
 
@@ -308,8 +311,10 @@ namespace sw
                     writer.addLine( "failures", FormatString::truncateWithEllipsis( failure, kFailureLineBytes ), DebugHUDLineStyle::Warning );
                 }
                 // 진행 중에는 모은 Warning · Error 수(허용 판정 전 — 중립), 끝나면 로그 게이트가 처리하지 않은 줄 수(있으면 경고색).
-                const bool bUnhandledLog = bRunning == false && status._warningErrorCount > 0;
-                writer.addLine( bRunning ? "warn/error" : "unhandled log", to_string( status._warningErrorCount ), bUnhandledLog ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
+                const bool                             bUnhandledLog = bRunning == false && status._warningErrorCount > 0;
+                fixed_string<constant::buffer::kMax32> warningErrorText;
+                warningErrorText.assignFormat( "%#", status._warningErrorCount );
+                writer.addLine( bRunning ? "warn/error" : "unhandled log", warningErrorText.view(), bUnhandledLog ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
                 writer.addLineFormat( "frame", "%#", status._frame );
                 if ( status._previousStageName.empty() == false )
                 {
@@ -389,8 +394,7 @@ namespace sw
                     label.assignFormatTruncated( "%# routes", name );
                     writer.addLineFormat( label, "%# coarse, %# virtual, %# replans", stats._coarseRouteAgentCount, stats._virtualAgentCount, stats._replanCount );
                 }
-                const uint32 pendingPathCount = pManager->getSubsystem<SceneNavigationSubsystem>().getPendingPathRequestCount();
-                writer.addLineFormat( "path requests waiting", "%#", pendingPathCount );
+                writer.addLineFormat( "path requests waiting", "%#", navigation.getPendingPathRequestCount() );
                 const DebugHUDRegistrySubsystem* pRegistry = engine::findSubsystem<DebugHUDRegistrySubsystem>();
                 const GameObjectHandle           target    = pRegistry != nullptr ? pRegistry->getTarget() : GameObjectHandle{};
                 const GameObject*                pTarget   = target.isValid() ? pManager->resolveGameObject( target ) : nullptr;
@@ -398,7 +402,7 @@ namespace sw
                 if ( pAgent == nullptr )
                     return;
                 const utf8* pMode = pAgent->isInVirtualMove() ? "virtual (coarse graph)" : ( pAgent->isFollowingCoarseRoute() ? "intermediate target" : "fine path" );
-                writer.addLine( "agent", string( pTarget->getName().c_str() ) );
+                writer.addLine( "agent", pTarget->getName().view() );
                 writer.addLine( "agent route", pMode );
                 // 다시 계획한 수는 런타임이 읽지 않아 접근자 없이 개발 구성 반사 칸으로 읽는다.
                 const uint32 replanCount = NavMeshAgentComponent::StaticType()->requireProperty( hashed_string( "_routeReplanCount" ) ).getValue<uint32>( pAgent );

@@ -2,8 +2,8 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/SkirmishMatch.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Hash/Hash.h"
-#include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 
@@ -280,21 +280,15 @@ namespace sw
         } );
         if ( listArrived.empty() )
             return;
-        float32 bestDistance = MathUtil::kMaxFloat;
-        float3  target{};
+        NearestTracker<float3, NearestTie::First> nearest; // 같은 거리면 유닛 슬롯이 앞선 쪽
         getWorld().forEachUnit( [&]( const RTSUnit& unit )
         {
             if ( unit._owner != enemy || unit.isBuilding() == false )
                 return;
-            const float32 distance = float3::getHorizontalDistance( unit._position, groupPosition );
-            if ( distance < bestDistance )
-            {
-                bestDistance = distance;
-                target       = unit._position;
-            }
+            nearest.offer( float3::getHorizontalDistance( unit._position, groupPosition ), unit._position );
         } );
-        if ( bestDistance < MathUtil::kMaxFloat )
-            (void)getWorld().issueGroupMove( listArrived, target, true );
+        if ( nearest.getBest().has_value() )
+            (void)getWorld().issueGroupMove( listArrived, *nearest.getBest(), true );
     }
 
     uint32 SkirmishMatch::computeChecksum() const

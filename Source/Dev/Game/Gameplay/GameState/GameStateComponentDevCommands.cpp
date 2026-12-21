@@ -30,7 +30,7 @@ namespace sw
             {
                 const GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "cheat: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 GameStateComponent* const pFound = GameStateComponent::findOpen( pManager );
                 if ( pFound == nullptr )
                     return DevCommandFailure::make( "cheat: no initialized GameStateComponent in the active scene" );
@@ -50,14 +50,9 @@ namespace sw
                 WeatherState&       weather   = ( *state )->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
                 weather.forceWeather( weatherID, Duration::fromSeconds( duration ), true );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( weather.getCurrent() != weatherID )
-                {
-                    replyBuilder.appendFormat( "cheat.weather: the session state has no weather '%#' (no weather catalog or unknown id)", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                replyBuilder.appendFormat( "cheat.weather %#", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "cheat.weather: the session state has no weather '%#' (no weather catalog or unknown id)", listArgument[0] );
+                return DevCommandReply::okFormat( "cheat.weather %#", listArgument[0] );
             }
         };
     } // namespace

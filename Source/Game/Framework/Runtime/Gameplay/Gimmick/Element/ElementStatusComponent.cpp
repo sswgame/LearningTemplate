@@ -91,9 +91,8 @@ namespace sw
         io.end();
     }
 
-    void ElementStatusComponent::onStateApplied( bool bRestored )
+    void ElementStatusComponent::onStateApplied( bool /*bRestored*/ )
     {
-        (void)bRestored;
         publishSignal();
     }
 

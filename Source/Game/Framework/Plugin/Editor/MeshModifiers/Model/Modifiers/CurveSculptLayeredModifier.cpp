@@ -18,15 +18,16 @@ namespace sw::editor
     class CurveSculptLayeredModifier final : public MeshModifier
     {
     public:
-        /** @brief Layers 표의 열 — u · v · 반경 · 높이(stride 4). */
         static constexpr float32 kMaxLayerCount = 64.0f; ///< "Layers" 행과 "Layer Curves" 항목 수 상한
 
+        /** @brief Layers 표의 열 — u · v · 반경 · 높이(원소 4 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
             {     "U", MeshModifierListColumnKind::Float},
             {     "V", MeshModifierListColumnKind::Float},
             {"Radius", MeshModifierListColumnKind::Float},
             {"Height", MeshModifierListColumnKind::Float},
         };
+        static constexpr size_t kLayerStride = MeshModifierListColumn::computeStride( kArrColumn );
 
         CurveSculptLayeredModifier()
             : MeshModifier()
@@ -34,7 +35,7 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Shape", MeshModifierParamKind::Curve, kSignedFactorRange, float3{ 1.0f, 0.0f, 0.0f } }
                                 .withLayout( "Sculpt", "Falloff profile shared by every layer" ) )
         },
-            _layersParam{ addParam( MeshModifierParamDef{ "Layers", MeshModifierParamKind::NumberList, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, 4, "u v radius height" }.withLayout( "Layers", "One row per layer: center (U, V), radius and height, in bounds fractions" ).withColumns( kArrColumn ) ) },
+            _layersParam{ addParam( MeshModifierParamDef{ "Layers", MeshModifierParamKind::NumberList, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, static_cast<uint32>( kLayerStride ), "u v radius height" }.withLayout( "Layers", "One row per layer: center (U, V), radius and height, in bounds fractions" ).withColumns( kArrColumn ) ) },
             _layerCurveParam{ addParam( MeshModifierParamDef{ "Layer Curves", MeshModifierParamKind::CurveList, { 0.0f, kMaxLayerCount }, float3{ 0.0f, 0.0f, 0.0f }, 1, "one falloff curve per layer" }.withLayout( "Layers", "Optional falloff curve for layer N (same order as the rows); layers without one use the Shape curve" ) ) }
         {
         }
@@ -45,10 +46,9 @@ namespace sw::editor
          * @brief 층마다 낙하 곡선 표본을 싣는다(층 하나 = float4 8 개). 자기 곡선이 없는 층은 공용 Shape 곡선을 싣는다 - 셰이더가 층을 한 모양으로 읽는다.
          * @details 층 표(Layers)는 기본 매개변수 배치가 고정 매개변수 뒤에 싣는다(항목 수 · 원소 · 평탄한 값). 이 곡선들은 그 뒤에 항목 수만큼 이어 붙는다.
          */
-        bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const override
+        bool packGPUInputs( const MeshModifierContext& /*context*/, vector<float4>& outListValue ) const override
         {
-            (void)context;
-            const size_t              layerCount = getNumberList( _layersParam ).size() / 4;
+            const size_t              layerCount = getNumberList( _layersParam ).size() / kLayerStride;
             const vector<FloatCurve>& listCurve  = getParamValue( _layerCurveParam )._listCurve;
             for ( size_t layer = 0; layer < layerCount; ++layer )
             {
@@ -66,24 +66,23 @@ namespace sw::editor
         {
             const vector<float32>&    listLayer = getNumberList( _layersParam );
             const vector<FloatCurve>& listCurve = getParamValue( _layerCurveParam )._listCurve;
-            if ( listLayer.size() < 4 )
+            if ( listLayer.size() < kLayerStride )
                 return point._position;
             using shadermath::MeshModifierMath;
-            const uint32                        axis   = context._axisIndex;
-            const shadermath::ModifierAxisPoint size   = MeshModifier::toAxisPoint( context._bounds.getSize(), axis );
-            const shadermath::ModifierAxisPoint lower  = MeshModifier::toAxisPoint( context._bounds._min, axis );
-            const shadermath::ModifierAxisPoint origin = MeshModifier::toAxisPoint( point._position, axis );
+            const shadermath::ModifierAxisPoint size   = context.toAxisPoint( context._bounds.getSize() );
+            const shadermath::ModifierAxisPoint lower  = context.toAxisPoint( context._bounds._min );
+            const shadermath::ModifierAxisPoint origin = context.toAxisPoint( point._position );
             const float32                       ratioU = MeshModifierMath::computeSculptLayerRatio( origin._u, lower._u, size._u );
             const float32                       ratioV = MeshModifierMath::computeSculptLayerRatio( origin._v, lower._v, size._v );
 
             float32 height = 0.0f;
-            for ( size_t index = 0; index + 3 < listLayer.size(); index += 4 )
+            for ( size_t index = 0; index + kLayerStride <= listLayer.size(); index += kLayerStride )
             {
                 const float32 radius   = listLayer[index + 2];
                 const float32 distance = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, listLayer[index], listLayer[index + 1], radius );
-                height                 = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3], evaluateLayerCurve( listCurve, index / 4, distance ) );
+                height                 = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3], evaluateLayerCurve( listCurve, index / kLayerStride, distance ) );
             }
-            return MeshModifier::fromAxisPoint( MeshModifierMath::addScaled( origin, MeshModifier::toAxisPoint( point._normal, axis ), height ), axis );
+            return context.fromAxisPoint( MeshModifierMath::addScaled( origin, context.toAxisPoint( point._normal ), height ) );
         }
 
     private:
@@ -100,5 +99,5 @@ namespace sw::editor
         uint32 _layerCurveParam;
     };
 
-    SW_MESH_MODIFIER( CurveSculptLayeredModifier, "curvesculptlayered", "Curve Sculpt Layered", "Curve" );
+    SW_MESH_MODIFIER( CurveSculptLayeredModifier, "curvesculptlayered", "Curve Sculpt Layered", "Curve", SW_MODIFIER_CURVESCULPTLAYERED );
 } // namespace sw::editor

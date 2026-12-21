@@ -86,18 +86,8 @@ namespace sw
 
     private:
         /** @brief 열린 판입니다. 열리지 않았으면 호출 순서의 결함이라 모든 구성에서 멈춘다(0 · false 로 답하지 않는다). */
-        const KlondikeGame& requireGame() const
-        {
-            if ( _game.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_game;
-        }
-        KlondikeGame& requireGame()
-        {
-            if ( _game.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_game;
-        }
+        const KlondikeGame& requireGame() const { return _game.value( SW_FUNCTION_SIGNATURE ); }
+        KlondikeGame&       requireGame() { return _game.value( SW_FUNCTION_SIGNATURE ); }
         /** @brief 섞은 새 판을 엽니다. 설정이 범위 밖이면 오류를 남기고 빈 값입니다. */
         [[nodiscard]] optional<KlondikeGame> makeGame() const;
         /** @brief 스톡에서 뒤집고 소리를 쌓습니다. 뒤집을 것이 없으면 false 입니다. */

@@ -136,7 +136,11 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief 지금 사본의 컴파일 문제입니다(편집마다 `refreshCompile` 이 다시 센다). */
         [[nodiscard]] const vector<MaterialGraphIssue>& getIssues() const { return _result._listIssue; }
-        [[nodiscard]] bool                              isSubgraphDocument() const { return _bSubgraph; }
+        /** @brief 캔버스 노드에 붙일 문제입니다(하위 그래프 안의 문제는 바깥 노드에 붙는다). `refreshCompile` 이 다시 센 때만 다시 만든다. */
+        [[nodiscard]] const vector<EditorGraphNodeIssue>& getCanvasIssues() const { return _listCanvasIssue; }
+        /** @brief `getCanvasIssues` 가 바뀔 때마다 오르는 번호입니다(1 부터). 패널은 번호가 달라졌을 때만 캔버스에 목록을 넘긴다(캔버스는 받은 목록을 지우지 않고 쥔다). */
+        [[nodiscard]] uint64 getCanvasIssueGeneration() const { return _canvasIssueGeneration; }
+        [[nodiscard]] bool   isSubgraphDocument() const { return _bSubgraph; }
         /** @brief 편집이 있었으면 다시 컴파일합니다. 그리기마다 부릅니다. */
         void refreshCompile( string_view documentPath );
         /** @brief 새 미리보기 씬에 구를 놓습니다. */
@@ -168,12 +172,14 @@ namespace sw::editor
         MaterialGraphDef                _graph;
         MaterialGraphNodeLibrary        _packKinds; ///< 이 창이 올려 둔 팩 노드 종류(`reloadPackKinds`)
         MaterialGraphCompileResult      _result;
-        MaterialViewModel               _preview;        ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
-        vector<NodePins>                _listNodePin;    ///< 노드 번호와 같은 순서의 핀 표
-        EditorGraphNodeIDTable          _nodeIDs;        ///< 노드 번호 → 캔버스 id(`rebuildPins` 가 맞춘다)
-        vector<MaterialGraphCanvasLink> _listCanvasLink; ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
-        string                          _basePath;       ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
-        string                          _previewPath;    ///< 구에 건 미리보기 머티리얼
+        vector<EditorGraphNodeIssue>    _listCanvasIssue;       ///< `_result` 의 문제를 캔버스 노드 id 로 옮긴 것
+        uint64                          _canvasIssueGeneration; ///< `_listCanvasIssue` 를 다시 만들 때마다 오른다
+        MaterialViewModel               _preview;               ///< 미리보기 구(머티리얼 창과 같은 일) — 사본 칸은 쓰지 않는다
+        vector<NodePins>                _listNodePin;           ///< 노드 번호와 같은 순서의 핀 표
+        EditorGraphNodeIDTable          _nodeIDs;               ///< 노드 번호 → 캔버스 id(`rebuildPins` 가 맞춘다)
+        vector<MaterialGraphCanvasLink> _listCanvasLink;        ///< 그릴 링크(`_bLinksDirty` 가 꺼져 있으면 사본의 링크와 같다)
+        string                          _basePath;              ///< 파일의 `_base`(저장이 부모와 다른 칸만 적는다)
+        string                          _previewPath;           ///< 구에 건 미리보기 머티리얼
         MaterialGraphEdit               _pendingEdit;
         uint32                          _previewFramesLeft;
         ListSelection                   _selectedNode;

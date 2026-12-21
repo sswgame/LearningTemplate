@@ -35,7 +35,7 @@ namespace sw
         span<const utf8* const> getSubsystemDependencies() const override;
 
     private:
-        /** @brief 세션이 기동 때 묻는다 — 리슨 포트가 있으면 서버 인자를 채운다. 포트가 범위 밖이면 알리고 `Invalid` 다. */
+        /** @brief 세션이 기동 때 묻는다 — 리슨 포트가 있으면 서버 인자를 채워 `Open`, 0 이면 `None` 이다(범위는 변수 선언이 거절한다). */
         NetSessionLaunch makeListenParams( NetSessionParams& outParams );
 
     private:

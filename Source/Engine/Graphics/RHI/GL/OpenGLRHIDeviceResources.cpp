@@ -93,21 +93,6 @@ namespace sw
             return format < RHIFormat::Count ? kArrFormatRow[format] : kArrFormatRow[RHIFormat::Unknown];
         }
 
-        GLenum toGlInternalFormat( RHIFormat format )
-        {
-            return findFormatRow( format )._internalFormat;
-        }
-
-        GLenum toGlFormat( RHIFormat format )
-        {
-            return findFormatRow( format )._pixelFormat;
-        }
-
-        GLenum toGlType( RHIFormat format )
-        {
-            return findFormatRow( format )._pixelType;
-        }
-
         /// @brief `GL_UNPACK_ALIGNMENT` · `GL_PACK_ALIGNMENT` 의 GL 기본값입니다. 가드 밖에서는 늘 이 값이다.
         constexpr GLint kGlDefaultPixelStoreAlignment = 4;
 
@@ -182,6 +167,15 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGLRHIDevice.ShaderSpecializeFailed", "%# 셰이더 특수화 실패(%#): %#", pStageName, label, infoLog );
             glDeleteShader( shader );
             return 0;
+        }
+
+        /** @brief SPIR-V 셰이더를 올릴 수 있는지(GL_ARB_gl_spirv)입니다. 없으면 `OpenGLRHIDevice.GLARBGlSpirv` 를 남기고 false 입니다. */
+        [[nodiscard]] bool hasGlSpirv()
+        {
+            if ( glad_glShaderBinary != nullptr && glad_glSpecializeShader != nullptr )
+                return true;
+            SW_LOG_ERROR_ID( "OpenGLRHIDevice.GLARBGlSpirv", "GL_ARB_gl_spirv unavailable (glShaderBinary/glSpecializeShader null)" );
+            return false;
         }
 
         /** @brief 텍스처 GL 이름과 복사용 FBO 이름을 지웁니다. 0 인 이름은 건너뜁니다. 해제 큐에서 GL 컨텍스트가 있는 쪽에서 부릅니다. */
@@ -387,10 +381,11 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureUploadGLContextCould", "submitTextureUpload: the GL context could not be acquired; submit again later" );
             return RHITransferSubmit::busy();
         }
-        const bool   bCompressed = RHIFormatInfo::isBlockCompressed( pRecord->_format );
-        const GLenum glInternal  = toGlInternalFormat( pRecord->_format );
-        const GLenum glFormat    = toGlFormat( pRecord->_format );
-        const GLenum glType      = toGlType( pRecord->_format );
+        const bool             bCompressed = RHIFormatInfo::isBlockCompressed( pRecord->_format );
+        const OpenGLFormatRow& formatRow   = findFormatRow( pRecord->_format );
+        const GLenum           glInternal  = formatRow._internalFormat;
+        const GLenum           glFormat    = formatRow._pixelFormat;
+        const GLenum           glType      = formatRow._pixelType;
         {
             const ScopedStagingUnpack unpack( _stagingRing.getBuffer( staging ) );
             if ( pRecord->_target == GL_TEXTURE_2D )
@@ -465,8 +460,9 @@ namespace sw
             SW_LOG_ERROR_ID( "OpenGLRHIDevice.SubmitTextureRegionUploadGLContextCould", "submitTextureRegionUpload: the GL context could not be acquired; submit again later" );
             return RHITransferSubmit::busy();
         }
-        const GLenum glFormat = toGlFormat( pRecord->_format );
-        const GLenum glType   = toGlType( pRecord->_format );
+        const OpenGLFormatRow& formatRow = findFormatRow( pRecord->_format );
+        const GLenum           glFormat  = formatRow._pixelFormat;
+        const GLenum           glType    = formatRow._pixelType;
         {
             const ScopedStagingUnpack unpack( _stagingRing.getBuffer( staging ) );
             const void*               pPixels = ScopedStagingUnpack::toPixelOffset( staging.getOffsetBytes() );
@@ -525,11 +521,12 @@ namespace sw
         if ( pRecord == nullptr || pRecord->_texture == 0 ) // 공용 입구가 서술로 이미 봤다. 그 사이 놓인 핸들만 여기 온다
             return RHITransferSubmit::rejected();
         // 밉 · 면 · 배치는 공용 입구가 봤다(RHICheckedTextureReadback). 깊이는 깊이 성분만 0..1 float32 로 읽는다(kRHIDepthReadbackFormat). 스텐실은 버린다.
-        const uint32 mip         = checked.getMip();
-        const uint32 arraySlice  = checked.getArraySlice();
-        const bool   bDepth      = checked.isDepth();
-        const GLenum pixelFormat = bDepth ? GL_DEPTH_COMPONENT : toGlFormat( pRecord->_format );
-        const GLenum pixelType   = bDepth ? GL_FLOAT : toGlType( pRecord->_format );
+        const uint32           mip         = checked.getMip();
+        const uint32           arraySlice  = checked.getArraySlice();
+        const bool             bDepth      = checked.isDepth();
+        const OpenGLFormatRow& formatRow   = findFormatRow( pRecord->_format );
+        const GLenum           pixelFormat = bDepth ? GL_DEPTH_COMPONENT : formatRow._pixelFormat;
+        const GLenum           pixelType   = bDepth ? GL_FLOAT : formatRow._pixelType;
 
         // 결과는 되읽기 링 구간으로 받는다. 링보다 큰 읽기 하나는 링이 빌 때 혼자 일회성 버퍼로, 단독 상한까지 넘으면 Rejected, 앞선 되읽기를 아직 가져가지 않아 차 있으면 Busy 다
         // (allocateStagingSpan 이 이유를 로그로 남긴다).
@@ -586,12 +583,13 @@ namespace sw
         const ScopedOpenGLContext contextScope( this );
         if ( contextScope.isHeld() == false )
             return nullptr; // 컨텍스트 없이 glGenTextures 를 부르면 이름 0 의 텍스처가 성공으로 나간다
-        const uint32 mipLevels        = desc._mipLevels;
-        const GLenum glInternalFormat = toGlInternalFormat( desc._format );
-        const bool   bDepth           = desc._bIsDepthStencil || desc._format == RHIFormat::D24_UNORM_S8_UINT;
-        const GLenum target           = ( desc._dimension == RHITextureDimension::TextureCube )    ? GL_TEXTURE_CUBE_MAP
-                                      : ( desc._dimension == RHITextureDimension::Texture2DArray ) ? GL_TEXTURE_2D_ARRAY
-                                                                                                   : GL_TEXTURE_2D;
+        const uint32           mipLevels        = desc._mipLevels;
+        const OpenGLFormatRow& formatRow        = findFormatRow( desc._format );
+        const GLenum           glInternalFormat = formatRow._internalFormat;
+        const bool             bDepth           = desc._bIsDepthStencil || desc._format == RHIFormat::D24_UNORM_S8_UINT;
+        const GLenum           target           = ( desc._dimension == RHITextureDimension::TextureCube )    ? GL_TEXTURE_CUBE_MAP
+                                                : ( desc._dimension == RHITextureDimension::Texture2DArray ) ? GL_TEXTURE_2D_ARRAY
+                                                                                                             : GL_TEXTURE_2D;
 
         GLuint glTexture{ 0 };
         glGenTextures( 1, &glTexture );
@@ -611,7 +609,7 @@ namespace sw
         {
             glTexImage2D( GL_TEXTURE_2D, 0, static_cast<GLint>( glInternalFormat ),
                           static_cast<GLsizei>( desc._width ), static_cast<GLsizei>( desc._height ),
-                          0, toGlFormat( desc._format ), toGlType( desc._format ), nullptr );
+                          0, formatRow._pixelFormat, formatRow._pixelType, nullptr );
         }
 
         if ( bDepth )
@@ -810,14 +808,11 @@ namespace sw
         // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 SPIR-V 를 특수화하고 링크만 한다.
         const RHICompiledShaderStage& vsStage         = stages._vertex;
         const RHICompiledShaderStage& psStage         = stages._pixel;
-        const bool                    bHasPixelShader = stages._bHasPixelShader != SW_FALSE;
-        if ( stages._bHasVertexShader != SW_FALSE )
+        const bool                    bHasPixelShader = stages._pixel.isPresent();
+        if ( stages._vertex.isPresent() )
         {
-            if ( glad_glShaderBinary == nullptr || glad_glSpecializeShader == nullptr )
-            {
-                SW_LOG_ERROR_ID( "OpenGLRHIDevice.GLARBGlSpirv", "GL_ARB_gl_spirv unavailable (glShaderBinary/glSpecializeShader null)" );
+            if ( hasGlSpirv() == false )
                 return nullptr;
-            }
 
             // 스테이지(정점 · 픽셀 · 지오메트리 · 헐 · 도메인)는 같은 SPIR-V 경로로 특수화해 프로그램에 붙인다. 하나라도 실패하면 프로그램을 만들지 않는다.
             GLuint     arrShader[5]{};
@@ -833,9 +828,9 @@ namespace sw
             bool bStagesReady = addStage( GL_VERTEX_SHADER, vsStage, "vertex", desc._vertexShaderPath );
             if ( bStagesReady && bHasPixelShader )
                 bStagesReady = addStage( GL_FRAGMENT_SHADER, psStage, "pixel", desc._pixelShaderPath );
-            if ( bStagesReady && stages._bHasGeometryShader != SW_FALSE )
+            if ( bStagesReady && stages._geometry.isPresent() )
                 bStagesReady = addStage( GL_GEOMETRY_SHADER, stages._geometry, "geometry", desc._vertexShaderPath );
-            if ( bStagesReady && stages._bHasTessellation != SW_FALSE )
+            if ( bStagesReady && stages._hull.isPresent() )
             {
                 bStagesReady = addStage( GL_TESS_CONTROL_SHADER, stages._hull, "hull", desc._vertexShaderPath ) &&
                                addStage( GL_TESS_EVALUATION_SHADER, stages._domain, "domain", desc._vertexShaderPath );
@@ -864,7 +859,7 @@ namespace sw
         if ( record._program == 0 )
             return nullptr;
 
-        record._topology    = stages._bHasTessellation != SW_FALSE ? RHIPrimitiveTopology::PatchList3 : desc._topology;
+        record._topology    = stages._hull.isPresent() ? RHIPrimitiveTopology::PatchList3 : desc._topology;
         record._renderState = desc._renderState;
 
         return _pipelineStates.insert( record );
@@ -879,22 +874,16 @@ namespace sw
         if ( contextScope.isHeld() == false )
             return nullptr;
         OpenGLRHIDevice::OpenGLPipelineStateRecord record{};
-        {
-            if ( glad_glShaderBinary == nullptr || glad_glSpecializeShader == nullptr )
-            {
-                SW_LOG_ERROR_ID( "OpenGLRHIDevice.GLARBGlSpirv2", "GL_ARB_gl_spirv unavailable for compute PSO" );
-                return nullptr;
-            }
-
-            const GLuint computeShader = compileSpirvShader( GL_COMPUTE_SHADER, computeStage, "compute", label );
-            if ( computeShader == 0 )
-                return nullptr;
-            GLuint program = glCreateProgram();
-            glAttachShader( program, computeShader );
-            if ( linkProgram( program, "Compute shader" ) )
-                record._program = program;
-            glDeleteShader( computeShader );
-        }
+        if ( hasGlSpirv() == false )
+            return nullptr;
+        const GLuint computeShader = compileSpirvShader( GL_COMPUTE_SHADER, computeStage, "compute", label );
+        if ( computeShader == 0 )
+            return nullptr;
+        GLuint program = glCreateProgram();
+        glAttachShader( program, computeShader );
+        if ( linkProgram( program, "Compute shader" ) )
+            record._program = program;
+        glDeleteShader( computeShader );
         if ( record._program == 0 )
             return nullptr;
 

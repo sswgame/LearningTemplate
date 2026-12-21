@@ -47,9 +47,12 @@ namespace sw
      * @class LoopbackPkceLoginClient
      * @brief PC 루프백과 PKCE 를 쓰는 외부 로그인 클라이언트입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API LoopbackPkceLoginClient final : public IPlatformLoginClient
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @param clock 토큰 요청(HTTP)의 시한을 재는 단조 시계입니다. 빌려 쓰므로 이 객체보다 오래 살아야 합니다. */
         explicit LoopbackPkceLoginClient( const IClock& clock );
         ~LoopbackPkceLoginClient() override;
@@ -69,7 +72,6 @@ namespace sw
         int32  pollResults( vector<PlatformLoginClientResult>& outListResult ) override;
 
         HTTPClient& getHTTPClient() { return _httpClient; }
-        uint16      getRedirectPort() const { return _redirectServer.getListenPort(); }
 
         // 요청 처리 함수(`HTTPRequestFunction`)이며 `update` 를 부르는 스레드에서 실행한다
         void onHTTPRequest( const HTTPServerRequest& request, HTTPServerResponse& outResponse );
@@ -94,6 +96,7 @@ namespace sw
         string makeRedirectURI() const;
 
     private:
+        PROPERTY( Transient )
         HTTPServer                                      _redirectServer;
         HTTPClient                                      _httpClient;
         vector<PkceLoginProviderDesc>                   _listProviderSettings;

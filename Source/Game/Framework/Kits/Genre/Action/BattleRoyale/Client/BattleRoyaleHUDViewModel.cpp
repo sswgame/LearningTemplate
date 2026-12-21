@@ -8,7 +8,7 @@ namespace sw
 {
     void BattleRoyaleHUDViewModel::setHealth( float32 ratio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( ratio, 0.0f, 1.0f ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, ratio );
     }
 
     void BattleRoyaleHUDViewModel::setWeapon( string_view name, int32 magazine, int32 spareAmmo )
@@ -30,13 +30,13 @@ namespace sw
 
     void BattleRoyaleHUDViewModel::setHints( bool bDropHint, bool bDowned )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _dropHintVisibility, toHUDVisibility( bDropHint ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _downedVisibility, toHUDVisibility( bDowned ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _dropHintVisibility, bDropHint );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _downedVisibility, bDowned );
     }
 
     void BattleRoyaleHUDViewModel::setResult( MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( result == MatchResult::Win ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _loseVisibility, toHUDVisibility( result != MatchResult::Ongoing && result != MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, result == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, result != MatchResult::Ongoing && result != MatchResult::Win );
     }
 } // namespace sw

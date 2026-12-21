@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 
@@ -82,11 +83,8 @@ namespace sw
 
     bool ServiceTransaction::isWellFormed() const
     {
-        int32 conditionCount = 0;
-        for ( const ServiceWrite& write : _listWrite )
-        {
-            conditionCount += write._kind == ServiceWrite::Kind::Require || write._kind == ServiceWrite::Kind::RequireRange ? 1 : 0;
-        }
+        const int32 conditionCount = ContainerUtil::countIf( _listWrite, []( const ServiceWrite& write )
+        { return write._kind == ServiceWrite::Kind::Require || write._kind == ServiceWrite::Kind::RequireRange; } );
         const int32 writeCount     = static_cast<int32>( _listWrite.size() ) - conditionCount;
         const bool  bHasWrites     = _bMalformed != SW_TRUE && _listWrite.empty() == false;
         const bool  bCountsInLimit = writeCount <= kMaxWriteCount && conditionCount <= kMaxConditionCount;
@@ -97,11 +95,9 @@ namespace sw
             const ServiceWrite& write = _listWrite[writeIndex];
             if ( write._kind == ServiceWrite::Kind::RequireRange )
             {
-                // 목록 읽기의 접두어 · 커서는 키 규칙을 지나지 않는다(빈 접두어는 표 전체) — 길이만 본다. 저장소에는 매개변수로 간다
-                const size_t maxSize       = static_cast<size_t>( OnlineLimit::kMaxKeySize );
-                const bool   bSizesInLimit = write._key.size() <= maxSize && write._range._cursorKey.size() <= maxSize;
-                const bool   bRangeValid   = write._table.empty() == false && bSizesInLimit && write._range._maxCount > 0;
-                if ( bRangeValid == false )
+                // 읽기 입구(`listRecords`)와 같은 판정이다 — 읽을 수 없는 질의를 조건으로 걸 수 없다
+                const ServiceListQuery query{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order };
+                if ( write._table.empty() || query.isWellFormed() == false )
                     return false;
                 continue; // 같은 키 검사에 들지 않는다 — 접두어는 레코드 키가 아니다
             }

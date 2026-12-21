@@ -79,18 +79,16 @@ namespace sw
             static void toBodyVector( const float3& delta, float2& outShift ) { outShift = float2{ delta._x, delta._y }; }
 
             /** @brief 바디 자리를 월드 자리로 돌립니다. 2D 는 Z 가 트랜스폼의 것이다(변경 번호가 같으면 지난번에 읽은 값 그대로). */
-            static float3 toWorldPosition( const float3& position, const float3& cached )
+            static float3 toWorldPosition( const float3& position, const float3& /*cached*/ )
             {
-                (void)cached;
                 return position;
             }
 
             static float3 toWorldPosition( const float2& position, const float3& cached ) { return float3{ position._x, position._y, cached._z }; }
 
             /** @brief 바디 회전을 월드 회전으로 돌립니다. 2D 는 지금 월드 회전에서 Z 축 둘레 각만 바꾼다(다른 축 회전은 2D 물리가 모른다). */
-            static quaternion toWorldRotation( const quaternion& rotation, const quaternion& cached )
+            static quaternion toWorldRotation( const quaternion& rotation, const quaternion& /*cached*/ )
             {
-                (void)cached;
                 return rotation;
             }
 

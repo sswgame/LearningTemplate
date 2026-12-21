@@ -138,7 +138,7 @@ namespace sw
      */
     struct ExtensionPassParams
     {
-        string                    _name{}; ///< 모듈 안에서 겹치지 않는 이름입니다(그래프 노드 이름은 "Module.<이름>").
+        string                    _name{}; ///< 모듈 안에서 겹치지 않는 이름입니다(그래프 노드 이름은 "Extension.<이름>").
         ExtensionHookStage        _stage{ ExtensionHookStage::PrePostProcess };
         vector<ExtensionPassRead> _listRead{};
         vector<hashed_string>     _listWrite{};
@@ -149,7 +149,7 @@ namespace sw
     /** @brief 임시 텍스처 요청입니다. 크기는 뷰의 풀 크기를 `_resolutionDivisor` 로 나눈 값(올림)입니다. */
     struct ExtensionTextureDesc
     {
-        hashed_string _name{}; ///< 요청 이름입니다. 첨부 이름은 "Module.<이름>" 입니다.
+        hashed_string _name{}; ///< 요청 이름입니다. 첨부 이름은 "Extension.<이름>" 입니다.
         RHIFormat     _format{ RHIFormat::R8G8B8A8_UNORM };
         uint32        _resolutionDivisor{ 1 };
         float4        _clearColor{};
@@ -173,7 +173,7 @@ namespace sw
             ExtensionPassExecuteFn _execute{};
         };
 
-        /** @brief 임시 텍스처를 요청하고 그 첨부 이름("Module.<이름>")을 돌려줍니다. 패스의 읽기 · 쓰기에 이 이름을 씁니다. 같은 이름을 다시 요청하면 앞 요청을 대체합니다. */
+        /** @brief 임시 텍스처를 요청하고 그 첨부 이름("Extension.<이름>")을 돌려줍니다. 패스의 읽기 · 쓰기에 이 이름을 씁니다. 같은 이름을 다시 요청하면 앞 요청을 대체합니다. */
         hashed_string createTexture( const ExtensionTextureDesc& desc )
         {
             string attachmentName = "Extension.";

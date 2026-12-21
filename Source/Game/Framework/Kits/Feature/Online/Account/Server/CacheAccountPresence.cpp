@@ -33,6 +33,12 @@ namespace sw
 
         struct CacheAccountPresenceInternal
         {
+            /**
+             * @brief 틱마다 다시 기록을 맡기는 계정 수의 상한입니다. 계정당 비교 후 쓰기 둘과 이름 레코드 인코딩이라 연결 상한(4096)을 한 틱에 맡기면 1 ms 를 넘는다.
+             *        4096 개가 비는 데 16 틱이면 되어 주기(기본 30 초)와 시한(기본 60 초)의 차이 안에 든다.
+             */
+            static constexpr size_t kRefreshBatchSize = 256;
+
             static uint64 hashDisplayName( string_view displayName ) { return static_cast<uint64>( Hash::compute( displayName.data(), displayName.size(), TextCase::IgnoreCase ) ); }
         };
     } // namespace
@@ -44,6 +50,7 @@ namespace sw
         : _lookupTable{}
         , _mapAccountToIdentity{}
         , _listDeferredLookup{}
+        , _listRefreshPending{}
         , _settings{}
         , _pHost{ nullptr }
         , _pRelayLog{ nullptr }
@@ -81,6 +88,7 @@ namespace sw
         _pHost = nullptr;
         _lookupTable.discardAll();
         _listDeferredLookup.clear();
+        _listRefreshPending.clear();
     }
 
     void CacheAccountPresence::releaseSubscription( uint64 ownerID )
@@ -121,12 +129,28 @@ namespace sw
     void CacheAccountPresence::update( UnixMilliseconds now )
     {
         deliverDeferred();
-        if ( _pHost == nullptr || ServicePeriodicJob::isPeriodDue( now, _nextRefresh, _settings._refreshInterval ) == false )
+        if ( _pHost == nullptr )
             return;
-        _nextRefresh = now + _settings._refreshInterval;
-        for ( const auto& [accountID, identity] : _mapAccountToIdentity )
+        if ( ServicePeriodicJob::isPeriodDue( now, _nextRefresh, _settings._refreshInterval ) )
         {
-            writeAccountEntries( identity, true );
+            _nextRefresh = now + _settings._refreshInterval;
+            _listRefreshPending.clear();
+            _listRefreshPending.reserve( _mapAccountToIdentity.size() );
+            for ( const auto& [accountID, identity] : _mapAccountToIdentity )
+            {
+                _listRefreshPending.push_back( accountID );
+            }
+        }
+        size_t budget = CacheAccountPresenceInternal::kRefreshBatchSize;
+        while ( budget > 0 && _listRefreshPending.empty() == false )
+        {
+            const AccountID accountID = _listRefreshPending.back();
+            _listRefreshPending.pop_back();
+            const auto identityIt = _mapAccountToIdentity.find( accountID ); // 줄 선 뒤에 떠난 계정은 건너뛴다
+            if ( identityIt == _mapAccountToIdentity.end() )
+                continue;
+            writeAccountEntries( identityIt->second, true );
+            --budget;
         }
     }
 

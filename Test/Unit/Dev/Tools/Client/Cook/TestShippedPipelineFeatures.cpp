@@ -39,7 +39,7 @@ namespace
 
         static bool hasGap( const vector<SceneRenderFeatureGap>& listGap, RenderPipelineFeature feature )
         {
-            return VectorUtil::containsIf( listGap, [feature]( const SceneRenderFeatureGap& gap )
+            return ContainerUtil::containsIf( listGap, [feature]( const SceneRenderFeatureGap& gap )
             { return gap._feature == feature; } );
         }
         /** @brief 렌더러 창구로 자리를 구합니다. 창구가 없으면(렌더러를 짓지 않은 구성) false 다. */

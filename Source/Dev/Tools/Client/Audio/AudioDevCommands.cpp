@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
@@ -27,9 +26,7 @@ namespace sw
                 const AudioPlayingID playingID = pAudio->getEngine().postEvent( hashed_string( listArgument[0] ) ); // 모르는 이벤트는 엔진이 알린다
                 if ( playingID.getValue() == 0 )
                     return DevCommandFailure::make( "audio.post: the event did not play (unknown event - see the log)" );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "audio.post '%#': playing id %#", listArgument[0].c_str(), playingID.getValue() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "audio.post '%#': playing id %#", listArgument[0].c_str(), playingID.getValue() );
             }
         };
     } // namespace

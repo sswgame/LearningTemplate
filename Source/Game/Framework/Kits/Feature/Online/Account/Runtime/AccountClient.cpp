@@ -114,9 +114,9 @@ namespace sw
                                                     SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkCredential>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::linkPlatform( string_view provider, const SecretBuffer& ticket )
+    uint64 AccountClient::linkPlatform( string_view provider, const SecretBuffer& ticket, const SecretText& password )
     {
-        return call<AccountMethod::LinkPlatform>( AccountPlatformRequest{ string( provider ), SecretBytes( ticket.data(), ticket.size() ), AccountClientInfo{} },
+        return call<AccountMethod::LinkPlatform>( AccountLinkPlatformRequest{ string( provider ), SecretBytes( ticket.data(), ticket.size() ), password },
                                                   SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkPlatform>, &AccountClient::onGrantReply, this ) );
     }
 
@@ -135,9 +135,9 @@ namespace sw
         return call<AccountMethod::ListLinks>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::ListLinks>, &AccountClient::onLinkReply, this ) );
     }
 
-    uint64 AccountClient::requestDeletion()
+    uint64 AccountClient::requestDeletion( const SecretText& password )
     {
-        return call<AccountMethod::RequestDeletion>( SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::RequestDeletion>, &AccountClient::onGrantReply, this ) );
+        return call<AccountMethod::RequestDeletion>( AccountDeletionRequest{ password }, SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::RequestDeletion>, &AccountClient::onGrantReply, this ) );
     }
 
     uint64 AccountClient::cancelDeletion()
@@ -176,17 +176,15 @@ namespace sw
         _eventBuffer.push( body );
     }
 
-    void AccountClient::onClientReady( OnlineServiceClient& client )
+    void AccountClient::onClientReady( OnlineServiceClient& /*client*/ )
     {
-        (void)client;
         _bLoggedIn = SW_FALSE; // 새 연결이므로 서버는 아직 주체를 모른다
         if ( _token.isEmpty() == false && _bResuming == SW_FALSE )
             (void)sendResume( true );
     }
 
-    void AccountClient::onClientDisconnected( OnlineServiceClient& client )
+    void AccountClient::onClientDisconnected( OnlineServiceClient& /*client*/ )
     {
-        (void)client;
         _bLoggedIn = SW_FALSE;
     }
 

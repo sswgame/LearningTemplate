@@ -3,6 +3,7 @@
  * @brief 뷰 하나가 프레임을 넘어 유지하는 렌더 상태(`FrameViewTarget`)입니다. 렌더러와 그 협력 객체(트랜지언트 · 후처리 · 가림)가 뷰를 인자로 받아 씁니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
@@ -306,12 +307,8 @@ namespace sw
         /** @brief 기록 첨부 하나라도 이번 프레임에 쌓였으면 true 입니다(시간 누적 — 사진 앞 정착이 기다린다). */
         bool hasWrittenAttachmentHistory() const
         {
-            for ( const FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
-            {
-                if ( attachmentHistory._history.isWritten() )
-                    return true;
-            }
-            return false;
+            return ContainerUtil::containsIf( _listAttachmentHistory, []( const FrameAttachmentHistory& attachmentHistory )
+            { return attachmentHistory._history.isWritten(); } );
         }
         /**
          * @brief 기록 첨부 하나라도 이번 프레임에 버린 채 새로 쌓이면 true 입니다(처음 · 컷 · 쉬던 패스를 다시 켬). 주 시점이면 렌더러의 지터 위상을 처음으로 돌린다(`FrameRecorder::applyViewProjection`).
@@ -319,12 +316,8 @@ namespace sw
          */
         bool hasRestartedAttachmentHistory() const
         {
-            for ( const FrameAttachmentHistory& attachmentHistory : _listAttachmentHistory )
-            {
-                if ( attachmentHistory._history.isWritten() && attachmentHistory._history.isReset() )
-                    return true;
-            }
-            return false;
+            return ContainerUtil::containsIf( _listAttachmentHistory, []( const FrameAttachmentHistory& attachmentHistory )
+            { return attachmentHistory._history.isWritten() && attachmentHistory._history.isReset(); } );
         }
         /** @brief 이번 프레임에 이 뷰를 그리지 않습니다 — 다음에 그리는 프레임은 시간 누적 기록을 버립니다. */
         void markFrameSkipped() { _bFrameSkipped = SW_TRUE; }

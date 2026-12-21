@@ -310,9 +310,9 @@ namespace sw
         return apply( token, request, settings );
     }
 
-    bool ModSession::apply( const ContentPreparationToken& token, const ModSessionRequest& request, const ModSupportSettings& settings )
+    bool ModSession::apply( const ContentPreparationToken& /*token*/, const ModSessionRequest& request, const ModSupportSettings& settings )
     {
-        (void)token; // 증표는 부를 수 있는 자리만 정한다
+        // 증표는 부를 수 있는 자리만 정한다
         if ( _bApplied != 0 )
         {
             SW_LOG_ERROR_ID( "ModSession.AppliedTwice", "The mod set is fixed when the session starts - apply is called once per session" );

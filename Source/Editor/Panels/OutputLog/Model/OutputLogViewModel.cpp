@@ -67,9 +67,7 @@ namespace sw::editor
                     else
                         SW_LOG_INFO_ID( "Console.LogRepeat", "%#", text.c_str() );
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "logged %# lines", count );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "logged %# lines", count );
             }
         };
     } // namespace

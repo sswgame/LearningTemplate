@@ -81,6 +81,13 @@ namespace sw
         template <typename TComponent>
         [[nodiscard]] const TComponent* findTargetComponent( AutomationWatchValue& outValue ) const;
 
+        /** @brief 활성 씬의 서브시스템 @p TSubsystem 입니다. 씬이 없으면 nullptr 입니다(`sw::findSceneSubsystem`). */
+        template <typename TSubsystem>
+        [[nodiscard]] const TSubsystem* findSceneSubsystem() const
+        {
+            return sw::findSceneSubsystem<TSubsystem>( _pManager );
+        }
+
     private:
         AutomationWatchQuery() = default;
 

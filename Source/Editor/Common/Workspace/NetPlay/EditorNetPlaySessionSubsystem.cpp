@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
@@ -704,12 +705,8 @@ namespace sw::editor
 
     int32 EditorNetPlaySessionSubsystem::getConnectedClientCount() const
     {
-        int32 count = 0;
-        for ( const unique_ptr<ChildProcess>& pChild : _listProcess )
-        {
-            count += pChild->_status._bConnected ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _listProcess, []( const unique_ptr<ChildProcess>& pChild )
+        { return pChild->_status._bConnected; } );
     }
 
     const EditorNetPlayProcessStatus& EditorNetPlaySessionSubsystem::getProcessStatus( int32 processIndex ) const

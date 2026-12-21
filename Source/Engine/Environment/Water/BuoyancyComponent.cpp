@@ -100,9 +100,8 @@ namespace sw
         }
     }
 
-    void BuoyancyComponent::releasePhysics( ScenePhysicsSubsystem& physics )
+    void BuoyancyComponent::releasePhysics( ScenePhysicsSubsystem& /*physics*/ )
     {
-        (void)physics;
         _submergedPontoonCount = 0;
     }
 } // namespace sw

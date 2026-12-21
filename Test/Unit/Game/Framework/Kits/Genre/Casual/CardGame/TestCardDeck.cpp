@@ -46,7 +46,7 @@ SW_TEST_CASE( CardDeckTest, StandardDeckHasFiftyTwoOrderedCardsAndJokers )
     SW_EXPECT_TRUE( pile.getAt( 13 ) == makeCard( 13, sw::StandardSuit::kDiamonds, sw::StandardRank::kAce ) );
     SW_EXPECT_TRUE( pile.getAt( 51 ) == makeCard( 51, sw::StandardSuit::kSpades, sw::StandardRank::kKing ) );
     SW_EXPECT_TRUE( pile.getAt( 52 ) == makeCard( 52, sw::StandardSuit::kJoker, 0 ) );
-    SW_EXPECT_FALSE( pile.containsID( 999 ) );
+    SW_EXPECT_FALSE( pile.findIndexByID( 999 ).has_value() );
 
     SW_EXPECT_TRUE( sw::CardPile::isRedSuit( sw::StandardSuit::kDiamonds ) );
     SW_EXPECT_TRUE( sw::CardPile::isRedSuit( sw::StandardSuit::kHearts ) );

@@ -131,9 +131,8 @@ namespace sw
         // 리플레이 기록 세션(언리얼 `UReplaySubsystem`) — 기록하지 않으면 프레임마다 포인터 하나만 본다.
         ReplaySubsystem& replay = _gameScope.emplaceSubsystem<ReplaySubsystem>( *_pStateHost, sceneFlow );
         // 서버 씨앗은 바닥(`WorldSeed::makeForWorld`)이 이 칸으로 알린다. 바닥은 리플레이 형식을 모른다.
-        const bool bSeedSinkExposed = _gameScope.exposeMember<WorldSeedSink>( replay, replay.getWorldSeedSink() );
+        [[maybe_unused]] const bool bSeedSinkExposed = _gameScope.exposeMember<WorldSeedSink>( replay, replay.getWorldSeedSink() );
         SW_ASSERT( bSeedSinkExposed );
-        (void)bSeedSinkExposed;
         // 재생 막대는 UI 라 클라이언트 전용 부분이 세운다(전용 서버에는 없다).
         if ( pClientHook != nullptr )
             pClientHook->emplaceReplayBarHost( _gameScope, replay );

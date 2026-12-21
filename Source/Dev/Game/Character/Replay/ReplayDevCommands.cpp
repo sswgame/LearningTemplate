@@ -33,9 +33,7 @@ namespace sw
             /** @brief 리플레이 세션의 오류를 명령 실패로 옮깁니다. @p pVerb 는 못 한 일이다. */
             static unexpected<DevCommandFailure> fail( const utf8* pVerb, const Error& error )
             {
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: could not %#: %#", pVerb, error );
-                return DevCommandFailure::make( replyBuilder.view() );
+                return DevCommandFailure::makeFormat( "replay: could not %#: %#", pVerb, error );
             }
 
             static expected<ReplaySubsystem*, DevCommandFailure> findReplay()
@@ -104,10 +102,8 @@ namespace sw
                 const GameObjectManager* const pManager = game::findActiveObjectManager();
                 if ( replay.isPlaying() == false || pManager == nullptr )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "replay: %# did not reach tick %# (it diverged from its own record or the scene went away - see the log)", pLabel, tick );
                     replay.stopPlayback();
-                    return DevCommandFailure::make( replyBuilder.view() );
+                    return DevCommandFailure::makeFormat( "replay: %# did not reach tick %# (it diverged from its own record or the scene went away - see the log)", pLabel, tick );
                 }
                 vector<SceneObjectHash> listObject;
                 ControlSystem::collectStateObjects( *pManager, listObject );
@@ -130,9 +126,7 @@ namespace sw
                 const expected<void> sought = pReplay->seekPlayback( tick );
                 if ( sought.has_value() == false )
                     return fail( "seek", sought.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: seeking to tick %#", tick );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "replay: seeking to tick %#", tick );
             }
 
             static DevCommandResult runSpeed( const vector<string>& listArgument )
@@ -146,9 +140,7 @@ namespace sw
                 const expected<void> set = ( *replay )->setPlaybackTicksPerFrame( ticksPerFrame );
                 if ( set.has_value() == false )
                     return fail( "set the speed", set.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
             }
 
             static DevCommandResult runFreeCamera( const vector<string>& listArgument )
@@ -180,10 +172,8 @@ namespace sw
                 if ( started.has_value() == false )
                     return fail( "start the killcam", started.error() );
                 // 탐색은 다음 프레임부터 나눠 돌아 재생기가 아직 목표에 서지 않았다. 목표 틱을 답하고, 기록의 끝 틱이 죽은 틱이다.
-                const ReplayPlayer&                      player = *pReplay->findPlayer();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const ReplayPlayer& player = *pReplay->findPlayer();
+                return DevCommandReply::okFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
             }
 
             static DevCommandResult runDiff( const vector<string>& listArgument )
@@ -219,11 +209,8 @@ namespace sw
                 }
                 else
                 {
-                    replyBuilder.appendFormat( "%# object(s) differ:", listName.size() );
-                    for ( const string& name : listName )
-                    {
-                        replyBuilder.appendFormat( " %#", name.c_str() );
-                    }
+                    replyBuilder.appendFormat( "%# object(s) differ: ", listName.size() );
+                    StringUtil::appendJoined( replyBuilder, listName, " " );
                 }
                 replyBuilder.append( ". The scene now stands at that tick of the second record" );
                 return DevCommandReply::ok( replyBuilder.toString() );

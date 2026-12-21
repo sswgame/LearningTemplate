@@ -8,6 +8,7 @@
 #include "Core/String/fixed_string.h"
 
 #include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Console/GameplayDebugTarget.h"
 #include "Dev/Game/Gameplay/Quest/QuestLogDebugLines.h"
@@ -72,18 +73,14 @@ namespace sw
                     {
                         fixed_string<constant::buffer::kMax256> label;
                         label.assignFormatTruncated( "flag %#", flag._name.c_str() );
-                        fixed_string<constant::buffer::kMax32> value;
-                        value.assignFormat( "%#", flag._value );
-                        writer.addLine( label.view(), value.view() );
+                        writer.addLineFormat( label.view(), "%#", flag._value );
                     }
                 }
                 for ( const WalletBalance& balance : pWallet->getWallet().getBalances() )
                 {
                     fixed_string<constant::buffer::kMax256> label;
                     label.assignFormatTruncated( "wallet %#", balance._currency.c_str() );
-                    fixed_string<constant::buffer::kMax32> value;
-                    value.assignFormat( "%#", balance._amount );
-                    writer.addLine( label.view(), value.view() );
+                    writer.addLineFormat( label.view(), "%#", balance._amount );
                 }
                 if ( pBag != nullptr && pBag->isOpen() )
                 {
@@ -95,9 +92,7 @@ namespace sw
                             continue;
                         fixed_string<constant::buffer::kMax32> label;
                         label.assignFormat( "slot %#", slot );
-                        fixed_string<constant::buffer::kMax256> value;
-                        value.assignFormatTruncated( "%# x%#", content._itemID.c_str(), content._count );
-                        writer.addLine( label.view(), value.view() );
+                        writer.addLineFormat( label.view(), "%# x%#", content._itemID.c_str(), content._count );
                     }
                 }
             }

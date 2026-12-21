@@ -3,15 +3,12 @@
 #include "Dev/Tools/Profiling/FrameHitchInjection.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
-
-#include "Engine/Base/EngineSubsystems.h"
 
 namespace sw
 {
@@ -30,18 +27,9 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
                 if ( bInRange == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() );
-                    return DevCommandFailure::make( replyBuilder.view() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
-                }
-                DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
-                if ( pHost == nullptr )
-                    return DevCommandFailure::make( "no dev tools host in this process" );
-                pHost->getFrameHitchInjection().request( milliseconds );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "next game frame stalls %# ms", milliseconds );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
+                DevToolsHostSubsystem::getRunning().getFrameHitchInjection().request( milliseconds );
+                return DevCommandReply::okFormat( "next game frame stalls %# ms", milliseconds );
             }
         };
     } // namespace

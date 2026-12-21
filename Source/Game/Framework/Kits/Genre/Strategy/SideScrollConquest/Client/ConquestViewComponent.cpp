@@ -134,7 +134,7 @@ namespace sw
     void ConquestViewComponent::updateView( GameObjectManager& manager, ConquestGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        showWorld( manager, director );
+        drawFrame( std::tie( _siteViews, _soldierViews, _commanderViews ), manager, &ConquestViewComponent::showWorld, manager, director );
         updateHUD( director );
     }
 
@@ -161,7 +161,6 @@ namespace sw
     void ConquestViewComponent::showWorld( GameObjectManager& manager, const ConquestGameModeComponent& director )
     {
         const ConquestSimulation& world = director.getWorld();
-        _siteViews.begin();
         for ( const ConquestSite& site : world.getSites() )
         {
             const ConquestSiteDef& def    = *site._pDef;
@@ -176,10 +175,8 @@ namespace sw
             if ( gateHeight > 0.0f )
                 (void)_siteViews.show( manager, _sitePrefab, center + float3{ -def._captureRadius, gateHeight * 0.5f, 0.0f }, float3{ kGateWidth, gateHeight, kSiteDepth }, 0.0f, color );
         }
-        _siteViews.end( manager );
 
         const float3 unitScale{ 1.0f, 1.0f, 1.0f };
-        _soldierViews.begin();
         for ( const ConquestUnit& unit : world.getUnits() )
         {
             const int32   row           = static_cast<int32>( unit._unitID % static_cast<uint32>( kSoldierRows ) );
@@ -187,12 +184,9 @@ namespace sw
             const float32 z             = static_cast<float32>( rowFromCenter ) * kSoldierZStep;
             (void)_soldierViews.show( manager, _soldierPrefab, ConquestGameModeComponent::makePosition( unit._x ) + float3{ 0.0f, 0.0f, z }, unitScale, 0.0f, findTeamColor( unit._team ) );
         }
-        _soldierViews.end( manager );
 
-        _commanderViews.begin();
         if ( world.getCommander()._bAlive == SW_TRUE )
             (void)_commanderViews.show( manager, _commanderPrefab, ConquestGameModeComponent::makePosition( director.getCommanderX() ), unitScale, 0.0f, _playerColor );
-        _commanderViews.end( manager );
     }
 
     const SRGBColor& ConquestViewComponent::findTeamColor( int32 team ) const

@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/Path/AbsolutePath.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
@@ -27,15 +26,13 @@ namespace sw
                 {
                     const expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                     if ( read.has_value() == false )
-                        return DevCommandFailure::make( read.error()._reason );
+                        return DevCommandFailure::make( read.error() );
                     path = *read;
                 }
                 if ( path.empty() )
                     return DevCommandFailure::make( "screenshot: could not reserve a file name (see the log)" );
                 ScreenshotRequestQueueSubsystem::requestScreenshot( path );
-                StringBuilder<constant::buffer::kMax512> reply;
-                reply.appendFormat( "screenshot requested: %#", path.str() );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "screenshot requested: %#", path.str() );
             }
         };
     } // namespace

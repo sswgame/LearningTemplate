@@ -108,11 +108,7 @@ namespace sw
         void  pollEvents( vector<ActionPlatformerCombatEvent>& outListEvent );
 
         bool                           isFrozen() const { return _hitstopFrames > 0; }
-        int32                          getHitstopFrames() const { return _hitstopFrames; }
-        bool                           isParryActive() const { return _parryFrames > 0; }
-        int32                          getComboIndex() const { return _comboIndex; }
         const MoveTimeline&            getTimeline() const { return _timeline; }
-        const WeaponState&             getGun() const { return _gun; }
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
 
         /**

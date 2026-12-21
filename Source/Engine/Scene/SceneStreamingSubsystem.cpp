@@ -90,7 +90,7 @@ namespace sw
         {
             const SceneDocument::StreamingCell& cell           = listCell[cellIndex];
             vector<uint32>&                     listSeenIndex  = mapSeen[makeCellKey( cell._cell )];
-            const bool                          bRepeated      = VectorUtil::containsIf( listSeenIndex, [&listCell, &cell]( const uint32 seenIndex )
+            const bool                          bRepeated      = ContainerUtil::containsIf( listSeenIndex, [&listCell, &cell]( const uint32 seenIndex )
                                           { return listCell[seenIndex]._listDataLayer == cell._listDataLayer; } );
             const bool                          bNoContentFile = cell.hasFileContent() && contentPath.empty();
             if ( bRepeated || bNoContentFile )
@@ -173,9 +173,9 @@ namespace sw
         // (배포 리플레이 재생 tick 1). 다음 `Scene::update` 가 카메라가 서는 대로 원점을 갈아 끼운다.
     }
 
-    void SceneStreamingSubsystem::onModuleUnloading( string_view moduleName )
+    void SceneStreamingSubsystem::onModuleUnloading( string_view /*moduleName*/ )
     {
-        (void)moduleName; // 숨긴 오브젝트의 형식을 하나씩 보지 않고 모두 버린다 — 모듈 내리기는 드물고, 다시 짓는 값이 싸다
+        // 숨긴 오브젝트의 형식을 하나씩 보지 않고 모두 버린다 — 모듈 내리기는 드물고, 다시 짓는 값이 싸다
         if ( _pScene == nullptr )
             return;
         for ( unique_ptr<CellSlot>& pSlot : _listCell )
@@ -317,13 +317,13 @@ namespace sw
 
     uint32 SceneStreamingSubsystem::getLoadedCellCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listActive, [this]( const uint32 slotIndex )
+        return static_cast<uint32>( ContainerUtil::countIf( _listActive, [this]( const uint32 slotIndex )
         { return getSlot( slotIndex )._state == CellState::Loaded; } ) );
     }
 
     uint32 SceneStreamingSubsystem::getLoadingCellCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listActive, [this]( const uint32 slotIndex )
+        return static_cast<uint32>( ContainerUtil::countIf( _listActive, [this]( const uint32 slotIndex )
         { return getSlot( slotIndex )._state == CellState::Loading; } ) );
     }
 
@@ -333,7 +333,7 @@ namespace sw
         const auto indexIt = _mapCellIndex.find( makeCellKey( cell ) );
         if ( indexIt == _mapCellIndex.end() )
             return false;
-        return VectorUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
+        return ContainerUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
         { return getSlot( slotIndex )._state == CellState::Loaded; } );
     }
 
@@ -359,7 +359,7 @@ namespace sw
         const auto indexIt = _pScene != nullptr ? _mapCellIndex.find( makeCellKey( cell ) ) : _mapCellIndex.end();
         if ( indexIt == _mapCellIndex.end() )
             return true; // 스트리밍하지 않거나 씬 오브젝트가 없는 셀이다 — 기다릴 것이 없다
-        return VectorUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
+        return ContainerUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
         { return isSlotUnfinished( getSlot( slotIndex ) ); } ) == false;
     }
 
@@ -370,9 +370,8 @@ namespace sw
         return slot._bFromDocument && bPending && isEverySlotLayerActive( slot );
     }
 
-    void SceneStreamingSubsystem::update( GameSeconds deltaTime )
+    void SceneStreamingSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         if ( _pScene == nullptr )
             return;
         const bool bFinishEachFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
@@ -594,13 +593,13 @@ namespace sw
 
     uint32 SceneStreamingSubsystem::getHLODCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listCell, []( const unique_ptr<CellSlot>& pSlot )
+        return static_cast<uint32>( ContainerUtil::countIf( _listCell, []( const unique_ptr<CellSlot>& pSlot )
         { return pSlot->_hlodFileID != 0; } ) );
     }
 
     uint32 SceneStreamingSubsystem::getShownHLODCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listCell, [this]( const unique_ptr<CellSlot>& pSlot )
+        return static_cast<uint32>( ContainerUtil::countIf( _listCell, [this]( const unique_ptr<CellSlot>& pSlot )
         {
             const GameObject* pProxy = pSlot->_hlodObjectID != 0 && _pScene != nullptr ? _pScene->getObjectManager()->findGameObjectByID( pSlot->_hlodObjectID ) : nullptr;
             return pProxy != nullptr && pProxy->isActiveSelf();
@@ -669,7 +668,7 @@ namespace sw
 
     bool SceneStreamingSubsystem::isWithinSources( const StreamingCellBounds& bounds, const float32 margin ) const
     {
-        return VectorUtil::containsIf( getActiveSources(), [&bounds, margin]( const StreamingSource& source )
+        return ContainerUtil::containsIf( getActiveSources(), [&bounds, margin]( const StreamingSource& source )
         { return StreamingCellGrid::isWithinRadius( bounds.computeDistanceSquared( source._position ), source._loadingRadius, margin ); } );
     }
 
@@ -869,7 +868,7 @@ namespace sw
         const auto coverIt = _mapCoverIndex.find( makeCellKey( cell ) );
         if ( coverIt == _mapCoverIndex.end() )
             return false;
-        return VectorUtil::containsIf( coverIt->second, [this, &absolute]( const uint32 slotIndex )
+        return ContainerUtil::containsIf( coverIt->second, [this, &absolute]( const uint32 slotIndex )
         {
             const CellSlot& slot = getSlot( slotIndex );
             return slot._bounds.contains( absolute ) && isSlotUnfinished( slot );
@@ -1126,9 +1125,8 @@ namespace sw
             if ( slot._state != CellState::Unloaded || isEverySlotLayerActive( slot ) == false )
                 continue;
             setSlotState( slot, CellState::Ready );
-            const bool bFinished = buildCell( slotIndex, unlimited, true ); // 예산이 없어 한 번에 끝난다
+            [[maybe_unused]] const bool bFinished = buildCell( slotIndex, unlimited, true ); // 예산이 없어 한 번에 끝난다
             SW_ASSERT( bFinished );
-            (void)bFinished;
         }
     }
 } // namespace sw

@@ -248,17 +248,14 @@ namespace sw
             _startWindowHeight = pWindow->getHeight();
         }
         // 재현 명령의 재료 — 이 실행을 같은 게임 · 백엔드 · 에디터 · 시나리오 목록으로 다시 띄우는 데 필요한 것을 지금(엔진이 선 뒤) 모은다.
-        _reproduceInput                   = AutomationReproduceInput{};
-        _reproduceInput._game             = GameSelection::getName();
-        _reproduceInput._backendName      = AutomationRunner::findBackendName();
-        _reproduceInput._scenarioArgument = string( scenarioArgument );
-        _reproduceInput._failurePolicy    = failurePolicy;
-        if ( engine::isEveryEngineSubsystemBound() )
-        {
-            const CommandLine& commandLine        = engine::getSubsystem<CommandLine>();
-            _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
-            _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
-        }
+        _reproduceInput                       = AutomationReproduceInput{};
+        _reproduceInput._game                 = GameSelection::getName();
+        _reproduceInput._backendName          = AutomationRunner::findBackendName();
+        _reproduceInput._scenarioArgument     = string( scenarioArgument );
+        _reproduceInput._failurePolicy        = failurePolicy;
+        const CommandLine& commandLine        = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
+        _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
+        _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
         // 녹화(`Saved/Automation/…`)를 id(`saved/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
         (void)ScenarioRecorder::mountSavedDomain();
         // 골든 · 테스트 입력(`Test/Integration/Scenario/Fixtures`)을 id(`fixture/…`)로 읽게 붙인다. 소스 트리가 없으면 붙이지 않고, 그 id 를 읽는 단계가 그 까닭으로 진다.
@@ -349,9 +346,7 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.RejectedRegistration", "[Scenario] %#", rejectedLine.c_str() );
             }
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "a static registration was rejected at startup: %#", listRejected.front() );
-            _pRunner->finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+            _pRunner->finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "a static registration was rejected at startup: %#", listRejected.front() ) );
         }
         // 대기 정책을 읽지 못했으면 단계를 돌리지 않는다 — 정지 시한 · 반복 실패 한도 · 정착 조건의 문턱에 기본값이 없다.
         if ( _runPolicyError.empty() == false && _pRunner->isActive() )
@@ -723,6 +718,11 @@ namespace sw
     {
         // 창 · RHI 를 세우기 전에 가로챈다 — 이 프로세스는 기다리기만 한다.
         inoutState.enterHeadless();
+        const auto failLoad = [&inoutState]()
+        {
+            inoutState._bFailed = SW_TRUE;
+            inoutState._failureExitCode.emplace( getAutomationExitStatus( AutomationResult::LoadError ) );
+        };
         AutomationPerBackendParams params;
         commandLine.overrideIfGiven( EngineDevArguments::kScenario, params._scenarioPath );
         commandLine.overrideIfGiven( CommandLineArgument::LOG_FILE, params._logFilePath );
@@ -750,18 +750,14 @@ namespace sw
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", listBackend.error() );
             else
                 SW_LOG_ERROR_ID( "AutomationSessionSubsystem.BackendsOptionInvalid", "%#", split.error() );
-            inoutState._bFailed = SW_TRUE;
-            inoutState._failureExitCode.emplace( getAutomationExitStatus( AutomationResult::LoadError ) );
-            return;
+            return failLoad();
         }
         // 부모의 뿌리(기동 단계 `AutomationUserDataSubsystem` 이 이미 정했으면 같은 값) — 자식마다 그 아래 제 폴더를 건다. 자동화 폴더 밖이면 자식을 띄우지 않는다.
         expected<string> userDataRoot = AutomationUserDataRoot::resolve( AutomationUserDataRoot::isOutsideAllowed() );
         if ( userDataRoot.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AutomationUserData.RootRejected", "[Automation] %#", userDataRoot.error() );
-            inoutState._bFailed = SW_TRUE;
-            inoutState._failureExitCode.emplace( getAutomationExitStatus( AutomationResult::LoadError ) );
-            return;
+            return failLoad();
         }
         // 상태 자리 변수(`-gv_editorStateDir` 등)를 그대로 넘기면 자식 모두가 한 자리를 함께 쓴다 — 사용자 데이터 뿌리와 같은 결함이라 띄우지 않는다.
         const optional<string> shared = AutomationUserDataRoot::findSharedStateArgument( params._listPassThroughArgument );
@@ -769,18 +765,14 @@ namespace sw
         {
             SW_LOG_ERROR_ID( "AutomationUserData.SharedStateArgument", "[Scenario] -scenario-backends would hand '%#' to every backend child - they would share one state folder; drop it",
                              shared->c_str() );
-            inoutState._bFailed = SW_TRUE;
-            inoutState._failureExitCode.emplace( getAutomationExitStatus( AutomationResult::LoadError ) );
-            return;
+            return failLoad();
         }
         // 이미 통과한 단계는 부모가 빼야 부모 보고의 단계 목록 · 시한 · 나누기가 자식과 같다(자식이 다시 걸러도 그대로다).
         const expected<string> scenarioList = AutomationScenarioChain::applyPassedStageFile( params._scenarioPath );
         if ( scenarioList.has_value() == false )
         {
             SW_LOG_ERROR_ID( "AutomationSessionSubsystem.SkipFileUnreadable", "[Scenario] %#", scenarioList.error() );
-            inoutState._bFailed = SW_TRUE;
-            inoutState._failureExitCode.emplace( getAutomationExitStatus( AutomationResult::LoadError ) );
-            return;
+            return failLoad();
         }
         params._scenarioPath = *scenarioList;
         params._userDataRoot = std::move( *userDataRoot );

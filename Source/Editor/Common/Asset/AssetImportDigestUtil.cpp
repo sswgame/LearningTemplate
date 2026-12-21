@@ -116,7 +116,7 @@ namespace sw::editor
              */
             static bool isPackedSourceFolder( string_view folderName )
             {
-                return VectorUtil::containsIf( AssetIdentityRules::getProjectRules()._listImportedFolder, [folderName]( const AssetImportedFolder& imported )
+                return ContainerUtil::containsIf( AssetIdentityRules::getProjectRules()._listImportedFolder, [folderName]( const AssetImportedFolder& imported )
                 { return imported._bPackedSource && string_view{ imported._folder } == folderName; } );
             }
 
@@ -463,10 +463,7 @@ namespace sw::editor
                     if ( bHasStem != ( stem.empty() == false ) )
                         return abandon(); // 줄기 자리가 없는 이름(옛 항목)이거나 경로가 박히는 종류인데 줄기 자리가 있다
                     StringBuilder<constant::buffer::kMax256> pathBuilder;
-                    if ( bHasStem )
-                        pathBuilder.appendFormat( "%#%#%#", base, stem, string_view( entry._name ).substr( 1 ) );
-                    else
-                        pathBuilder.appendFormat( "%#%#", base, entry._name );
+                    pathBuilder.appendFormat( "%#%#%#", base, bHasStem ? string_view( stem ) : string_view{}, string_view( entry._name ).substr( bHasStem ? 1 : 0 ) ); // 이름 첫 `*` 자리가 줄기다
                     const AbsolutePath path( FileUtil::toDiskPath( pathBuilder.view() ) );
                     const uint8*       pBytes  = payload.data() + entry._offset;
                     const bool         bShared = isSharedStorePath( file._contentRoot, path.str() );
@@ -1588,9 +1585,16 @@ namespace sw::editor
         const auto itDependent = _mapDependent.find( inputKey );
         if ( itDependent == _mapDependent.end() )
             return;
+        // 많은 원본이 한 입력을 쓰면 addUnique 가 제곱이라 집합으로 겹침을 건다(순서는 그대로).
+        unordered_set<string> uniqueSource;
+        for ( const string& source : outListSource )
+        {
+            uniqueSource.insert( source );
+        }
         for ( const string& source : itDependent->second )
         {
-            (void)VectorUtil::addUnique( outListSource, source );
+            if ( uniqueSource.insert( source ).second )
+                outListSource.push_back( source );
         }
     }
 

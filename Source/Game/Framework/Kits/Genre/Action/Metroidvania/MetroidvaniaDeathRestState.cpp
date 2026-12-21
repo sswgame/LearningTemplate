@@ -194,16 +194,10 @@ namespace sw
         io.reflected( *this ); // 처치 기록 · 시체 · 되살아날 곳 · 잃은 통화 · 물약 — 칸마다의 바닥은 `PROPERTY( Min · Max )`
         if ( io.isOk() == false )
             return;
-        // 같은 위치를 두 번 쓰러뜨릴 수는 없다.
-        for ( size_t index = 1; io.isReading() && index < _listKill.size(); ++index )
-        {
-            for ( size_t previous = 0; previous < index; ++previous )
-            {
-                io.check( _listKill[previous]._spawnID != _listKill[index]._spawnID );
-            }
-        }
         if ( io.isReading() )
         {
+            // 같은 위치를 두 번 쓰러뜨릴 수는 없다.
+            io.check( VectorUtil::findDuplicateBy<&MetroidvaniaKillRecord::_spawnID>( _listKill ) == nullptr );
             // 쉰 곳은 모두 쉬는 지점이어야 한다(안쪽 반사 구조체는 범위만 검사된다 — 칸 사이 규칙은 `isConsistent`). 시체 위치가 NaN 이면 거리 비교가 거짓이라 어디서든 되찾는다.
             io.check( _checkpoints.isConsistent() );
             for ( const CheckpointRecord& record : _checkpoints.getActivated() )

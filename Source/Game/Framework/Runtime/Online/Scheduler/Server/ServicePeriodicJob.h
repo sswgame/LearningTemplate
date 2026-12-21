@@ -30,8 +30,7 @@ namespace sw
         }
 
         /** @brief 주기를 정합니다. 0 이면 요청으로만 돈다. */
-        void     setPeriod( Duration period ) { _period = period; }
-        Duration getPeriod() const { return _period; }
+        void setPeriod( Duration period ) { _period = period; }
 
         /** @brief 다음 틱에 돌게 합니다(다른 서버가 바꿨다는 알림 · 상한까지 채워 남은 것이 있다). */
         void request() { _bRequested = SW_TRUE; }

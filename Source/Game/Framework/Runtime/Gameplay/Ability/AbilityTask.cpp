@@ -20,14 +20,12 @@ namespace sw
     {
     }
 
-    void AbilityTask::onTick( GameSeconds frameTime )
+    void AbilityTask::onTick( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime;
     }
 
-    void AbilityTask::onDestroy( bool bAbilityEnded )
+    void AbilityTask::onDestroy( bool /*bAbilityEnded*/ )
     {
-        (void)bAbilityEnded;
     }
 
     void AbilityTask::endTask()
@@ -99,9 +97,8 @@ namespace sw
             _eventTag, SW_DELEGATE_METHOD( AbilitySystemComponent::AbilityEventDelegate, &AbilityTaskWaitEvent::handleEvent, this ) );
     }
 
-    void AbilityTaskWaitEvent::onDestroy( bool bAbilityEnded )
+    void AbilityTaskWaitEvent::onDestroy( bool /*bAbilityEnded*/ )
     {
-        (void)bAbilityEnded;
         _subscription.reset();
     }
 

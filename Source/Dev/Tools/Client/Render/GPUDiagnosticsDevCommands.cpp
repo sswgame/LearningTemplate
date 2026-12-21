@@ -11,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -38,11 +37,21 @@ namespace sw
                 return true;
             }
 
-            static DevCommandResult runInspect( const vector<string>& listArgument )
+            /** @brief 픽셀 검사기 서브시스템입니다. 이 프로세스에 없으면 명령이 돌려줄 실패를 담는다(`gpu.inspect` · `gpu.thread` · `gpu.show` 가 함께 쓴다). */
+            static expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspectorOrFailure()
             {
                 GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
                 if ( pInspector == nullptr )
                     return DevCommandFailure::make( "no GPU pixel inspector in this process" );
+                return pInspector;
+            }
+
+            static DevCommandResult runInspect( const vector<string>& listArgument )
+            {
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                if ( inspector.has_value() == false )
+                    return DevCommandFailure::make( inspector.error() );
+                GPUPixelInspectorSubsystem* const pInspector = *inspector;
                 if ( listArgument.size() == 1 && listArgument[0] == "off" )
                 {
                     pInspector->clearSelection();
@@ -55,38 +64,33 @@ namespace sw
                     return DevCommandFailure::invalidArguments(); // 사용법 줄을 낸다
                 const string_view attachment = listArgument.size() == 3 ? string_view( listArgument[2] ) : string_view{};
                 pInspector->requestPixelInspection( x, y, attachment );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
             }
 
             static DevCommandResult runThread( const vector<string>& listArgument )
             {
-                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-                if ( pInspector == nullptr )
-                    return DevCommandFailure::make( "no GPU pixel inspector in this process" );
-                uint32 thread = 0;
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                if ( inspector.has_value() == false )
+                    return DevCommandFailure::make( inspector.error() );
+                GPUPixelInspectorSubsystem* const pInspector = *inspector;
+                uint32                            thread     = 0;
                 if ( parseCoordinate( listArgument[0], thread ) == false )
                     return DevCommandFailure::invalidArguments();
                 pInspector->selectThread( thread );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
             }
 
             static DevCommandResult runShow( const vector<string>& listArgument )
             {
-                GPUPixelInspectorSubsystem* const pInspector = engine::findSubsystem<GPUPixelInspectorSubsystem>();
-                if ( pInspector == nullptr )
-                    return DevCommandFailure::make( "no GPU pixel inspector in this process" );
-                const bool bOff = listArgument[0] == "off";
+                const expected<GPUPixelInspectorSubsystem*, DevCommandFailure> inspector = inspectorOrFailure();
+                if ( inspector.has_value() == false )
+                    return DevCommandFailure::make( inspector.error() );
+                GPUPixelInspectorSubsystem* const pInspector = *inspector;
+                const bool                        bOff       = listArgument[0] == "off";
                 pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( listArgument[0] ) );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( bOff )
-                    replyBuilder.append( "showing the normal output" );
-                else
-                    replyBuilder.appendFormat( "showing attachment '%#' on screen (gpu.show off to return)", listArgument[0].c_str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandReply::ok( "showing the normal output" );
+                return DevCommandReply::okFormat( "showing attachment '%#' on screen (gpu.show off to return)", listArgument[0].c_str() );
             }
 
             static DevCommandResult runRHIContract( const vector<string>& /*listArgument*/ )
@@ -118,9 +122,7 @@ namespace sw
                 {
                     SW_LOG_INFO_ID( "GPUTiming.Pass", "GPU %# ms %#", row._milliseconds, row._name.c_str() );
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( listRow.size() ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( listRow.size() ) );
             }
         };
     } // namespace

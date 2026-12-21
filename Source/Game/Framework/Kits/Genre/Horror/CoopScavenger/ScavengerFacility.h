@@ -23,7 +23,6 @@ namespace sw
     struct ScavengerMoonDef;
 
     class Archive;
-    struct DeterministicRandom32;
     class ScavengerCatalog;
     class ValidationContext;
 
@@ -79,6 +78,12 @@ namespace sw
         [[nodiscard]] bool createLayout( const ScavengerMoonDef& moon, uint32 seed, float32 valueScale );
         void               clear();
 
+        // 자리 id 는 틱마다 비교한다. 글 상수로 두면 부를 때마다 이름을 만들어(intern 표 찾기) 한 번 만든 이름을 돌려준다. 그래프를 짓는 쪽이 id 의 주인이다.
+        /** @brief 우주선 자리 id(`ship`)입니다. */
+        static const hashed_string& getShipAreaID();
+        /** @brief 바깥 자리 id(`outside`)입니다. */
+        static const hashed_string& getOutsideAreaID();
+
         /** @brief 잠긴 문(그 방으로 들어가는 문)을 엽니다. 잠겨 있었으면 true 를 반환합니다. */
         bool unlockDoor( const hashed_string& roomID );
         bool canTraverse( const hashed_string& fromID, const hashed_string& toID ) const;
@@ -94,9 +99,6 @@ namespace sw
         const ScavengerScrap*         findGroundScrap( uint32 uid ) const;
         /** @brief 바닥 고철 가치의 합을 반환합니다(시신은 제외합니다). */
         int32 computeGroundValue() const;
-        int32 getRoomCount() const { return _roomCount; }
-        /** @brief 만들 때 정해진 잠긴 문 수를 반환합니다. */
-        int32 getLockedDoorCount() const { return _lockedDoorCount; }
 
         /**
          * @brief 지도를 만든 위성 id 와 시드, 바닥 고철, 빌린 플래그에 둔 잠금 해제 목록, 다음 고유 번호, 방 수, 잠긴 문 수를 씁니다(모두 리플렉션 상태 칸 — 범위는 칸의 `PROPERTY( Min )`).

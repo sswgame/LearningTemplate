@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -284,17 +285,10 @@ namespace sw
     {
         const auto reads = []( const VFXGPUEmitterRequest* pRequest )
         { return pRequest != nullptr && pRequest->_pDef != nullptr && VFXGPUSimulationInternal::usesRainOcclusionDepth( pRequest->_pDef->_collision ); };
-        for ( const GPUParticleBatch& batch : listBatch )
-        {
-            if ( reads( batch.findGPURequest() ) )
-                return true;
-        }
-        for ( const GPUVFXMeshEmitter& emitter : listMeshEmitter )
-        {
-            if ( reads( &emitter._request ) )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( listBatch, [&reads]( const GPUParticleBatch& batch )
+        { return reads( batch.findGPURequest() ); } ) ||
+               ContainerUtil::containsIf( listMeshEmitter, [&reads]( const GPUVFXMeshEmitter& emitter )
+        { return reads( &emitter._request ); } );
     }
 
     const VFXDepthHistoryInput& VFXGPUSimulation::getCollisionDepth( const VFXCollisionDef& collision ) const
@@ -316,9 +310,8 @@ namespace sw
         _listBatchState.assign( listBatch.size(), nullptr );
         _listBatchSorted.assign( listBatch.size(), SW_FALSE );
         _readSlotCount = 0;
-        for ( auto& [runID, pState] : _mapState )
+        for ( [[maybe_unused]] auto& [runID, pState] : _mapState )
         {
-            (void)runID;
             pState->_bSeen      = SW_FALSE;
             pState->_bSimulated = SW_FALSE;
             pState->_frameSlot  = constant::invalid_index::kUint32;
@@ -524,9 +517,12 @@ namespace sw
         constexpr RHIBufferUsage kArgsUsage =
             RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
         // 고정 단어 뒤에 빈 인스턴스 칸 스택 · 살아 있는 칸 목록(풀 크기씩 — 셰이더가 재생 시작에 채운다), 다중 그룹 경로는 그 뒤에 그룹마다 한 칸(생존 수 · 시작 위치)이 더 든다.
-        const uint32   argsWordCount = SW_VFX_ARGS_WORD_GROUP_FIRST( def._maxParticles ) + ( VFXGPUSimulationInternal::usesMultiGroup( def ) ? getGroupCount( def ) : 0u );
-        vector<uint32> listInitialArgs( argsWordCount, 0u );
-        listInitialArgs[0]      = SW_VFX_PARTICLE_VERTEX_COUNT;
+        const uint32 argsWordCount = SW_VFX_ARGS_WORD_GROUP_FIRST( def._maxParticles ) + ( VFXGPUSimulationInternal::usesMultiGroup( def ) ? getGroupCount( def ) : 0u );
+        // 시작 내용은 버퍼를 새로 만들 때만 쓰인다(`ensureCapacity` 가 충분하면 그대로 둔다) — 방출기마다 프레임마다 풀 크기의 벡터를 할당하지 않는다.
+        const bool     bArgsExists = state._argsBuffer.hasCapacity( static_cast<uint32>( sizeof( uint32 ) ), argsWordCount, true, true );
+        vector<uint32> listInitialArgs( bArgsExists ? 0u : argsWordCount, 0u );
+        if ( bArgsExists == false )
+            listInitialArgs[0] = SW_VFX_PARTICLE_VERTEX_COUNT;
         const uint32 stateCount = def._maxParticles * Internal::kStateHalfCount;
         // ensureCapacity 가 true 면 요청한 뷰(SRV · UAV)가 모두 있다.
         const bool bStateReady    = state._stateBuffer.ensureCapacity( &device, Internal::kStateStride, stateCount, kRHIStructuredReadWriteUsage, false, true, nullptr );
@@ -931,9 +927,8 @@ namespace sw
 
     void VFXGPUSimulation::release( IRHIDevice* pDevice )
     {
-        for ( auto& [runID, pState] : _mapState )
+        for ( [[maybe_unused]] auto& [runID, pState] : _mapState )
         {
-            (void)runID;
             pState->releaseBuffers( pDevice );
         }
         _mapState.clear();

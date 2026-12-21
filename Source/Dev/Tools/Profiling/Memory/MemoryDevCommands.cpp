@@ -9,7 +9,6 @@
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -34,11 +33,7 @@ namespace sw
             {
                 expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax512> reason;
-                    reason.appendFormat( "memory: %#", policy.error() );
-                    return DevCommandFailure::make( reason.view() );
-                }
+                    return DevCommandFailure::makeFormat( "memory: %#", policy.error() );
                 return std::move( *policy );
             }
 
@@ -47,7 +42,7 @@ namespace sw
             {
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
-                    return DevCommandFailure::make( policy.error()._reason );
+                    return DevCommandFailure::make( policy.error() );
                 return DevCommandReply::ok( MemorySnapshotSources::captureLocal( *policy ).writeText() );
             }
 
@@ -56,30 +51,24 @@ namespace sw
             {
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy = readPolicy();
                 if ( policy.has_value() == false )
-                    return DevCommandFailure::make( policy.error()._reason );
+                    return DevCommandFailure::make( policy.error() );
                 AbsolutePath root = MemorySnapshotExport::getDefaultRoot( *policy );
                 if ( listArgument.size() == 1 )
                 {
                     const expected<AbsolutePath, DevCommandFailure> argumentRoot = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] ); // 절대 경로만 받는다
                     if ( argumentRoot.has_value() == false )
-                        return DevCommandFailure::make( argumentRoot.error()._reason );
+                        return DevCommandFailure::make( argumentRoot.error() );
                     root = *argumentRoot;
                 }
                 MemorySnapshot     snapshot = MemorySnapshotSources::captureLocal( *policy );
                 const AbsolutePath folder   = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
-                {
-                    StringBuilder<constant::buffer::kMax1024> reply;
-                    reply.appendFormat( "memory.export: could not create a folder under '%#'", root.str() );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "memory.export: could not create a folder under '%#'", root.str() );
                 MemoryExportSubsystem* const pExport = engine::findSubsystem<MemoryExportSubsystem>(); // 개발 도구 클라이언트가 기동 범위에 세운다 — 엔진 서브시스템 칸이 없는 타입이다
                 if ( pExport == nullptr )
                     return DevCommandFailure::make( "memory.export: no memory export subsystem in this host" );
                 pExport->writeAsync( make_shared<const MemorySnapshot>( std::move( snapshot ) ), folder );
-                StringBuilder<constant::buffer::kMax1024> reply;
-                reply.appendFormat( "memory.export -> %#", folder.str() );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "memory.export -> %#", folder.str() );
             }
 
             /**
@@ -91,7 +80,7 @@ namespace sw
                 const string                                            sheetName = listArgument.empty() ? string{ MemorySheetSchema::find( MemorySheetKind::Tags )._pName } : listArgument[0];
                 const expected<MemorySnapshotPolicy, DevCommandFailure> policy    = readPolicy();
                 if ( policy.has_value() == false )
-                    return DevCommandFailure::make( policy.error()._reason );
+                    return DevCommandFailure::make( policy.error() );
                 const AbsolutePath                      folder = MemorySnapshotExport::findLatestFolder( MemorySnapshotExport::getDefaultRoot( *policy ) );
                 fixed_string<constant::buffer::kMax128> fileName;
                 if ( fileName.tryAssignFormat( "%#.csv", sheetName ).isTruncated() )
@@ -99,18 +88,13 @@ namespace sw
                 const AbsolutePath path = folder.join( fileName.view() );
                 vector<uint8>      listByte;
                 if ( folder.empty() || FileUtil::readFile( path, listByte ).has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax1024> reply;
-                    reply.appendFormat( "memory.exportinfo: no file '%#'", path.str() );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                const string_view                         text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
-                const bool                                bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
-                const string_view                         body      = bBOM ? text.substr( CSVTable::kByteOrderMark.size() ) : text;
-                const size_t                              headerEnd = body.find( "\r\n" );
-                const uint32                              lineCount = StringUtil::countChar( body, '\n' );
-                StringBuilder<constant::buffer::kMax1024> reply;
-                const uint32                              rowCount = lineCount > 0 ? lineCount - 1 : 0u;
+                    return DevCommandFailure::makeFormat( "memory.exportinfo: no file '%#'", path.str() );
+                const string_view text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
+                const bool        bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
+                const string_view body      = bBOM ? text.substr( CSVTable::kByteOrderMark.size() ) : text;
+                const size_t      headerEnd = body.find( "\r\n" );
+                const uint32      lineCount = StringUtil::countChar( body, '\n' );
+                const uint32      rowCount  = lineCount > 0 ? lineCount - 1 : 0u;
                 // 태그 시트는 이 빌드의 태그마다 한 줄이다 — 부르는 쪽이 태그 수를 적지 않게 여기서 견준다.
                 const bool        bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
                 const string_view header    = body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd );
@@ -120,13 +104,10 @@ namespace sw
                                                    ? StringUtil::startsWith( header, MemorySheetSchema::find( sheetKind )._pColumn[0]._pName )
                                                    : header.empty() == false;
                 const bool      bTagsComplete  = bTagSheet == false || rowCount == kMemoryTagCount;
-                reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( bTagsComplete ? " tags=all" : " tags=missing" ) : "", header,
-                                    rowCount );
                 // 시나리오는 답 글을 찾지 않고 단계 결과로 판정한다. BOM · 머리말 · 태그 줄 수 중 하나라도 틀리면 실패다.
                 const bool bExportValid = bBOM && bHeaderMatches && bTagsComplete;
-                if ( bExportValid == false )
-                    return DevCommandFailure::make( reply.view() );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okOrFailureFormat( bExportValid, "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no",
+                                                           bTagSheet ? ( bTagsComplete ? " tags=all" : " tags=missing" ) : "", header, rowCount );
             }
 
             /** @brief `memory.report`: 태그 표(살아 있는 · 최고치 · 예산)를 로그로 한 번 남깁니다. */

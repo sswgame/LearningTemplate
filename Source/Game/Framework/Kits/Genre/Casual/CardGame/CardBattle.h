@@ -229,7 +229,6 @@ namespace sw
         const CardPile&          getDrawPile() const { return _drawPile; }
         const CardPile&          getHand() const { return _hand; }
         const CardPile&          getDiscardPile() const { return _discardPile; }
-        const CardPile&          getExhaustPile() const { return _exhaustPile; }
         const CardBattleEnemy&   getEnemy() const { return _enemy; }
         int32                    getPlayerHP() const { return _playerHP; }
         int32                    getPlayerBlock() const { return _playerBlock; }

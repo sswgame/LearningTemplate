@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Log/FatalFormat.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
@@ -266,6 +267,15 @@ namespace sw
         return &pMech->_listMode[static_cast<size_t>( MathUtil::clamp( _mode, 0, static_cast<int32>( pMech->_listMode.size() ) - 1 ) )];
     }
 
+    const MechWeaponSlotDef& MechPilot::getSlot( int32 slotIndex ) const
+    {
+        const MechDef* const           pMech = getMech();
+        const MechWeaponSlotDef* const pSlot = pMech != nullptr ? pMech->findSlot( slotIndex ) : nullptr;
+        if ( pSlot == nullptr )
+            reportFatalError( "MechPilot::getSlot: 슬롯 번호 %# 가 이 기체의 슬롯 목록에 없다(번호는 findSlot 이나 검증된 _meleeSlot 에서 온다)", slotIndex );
+        return *pSlot;
+    }
+
     MechArenaSimulation::MechArenaSimulation( const MechArenaRules& settings, const MechCatalog& mechCatalog, const WeaponCatalog& weaponCatalog, const ProjectileCatalog& projectileCatalog,
                                               const MoveCatalog& moveCatalog )
         : _settings{ settings }
@@ -504,7 +514,7 @@ namespace sw
                 for ( int32 pilot = 0; pilot < getPilotCount(); ++pilot )
                 {
                     const MechPilot& target         = _listPilot[static_cast<size_t>( pilot )];
-                    const bool       bWaitingOnThis = target._state == MechPilotState::Destroyed && event._participant == target._listParticipant[static_cast<size_t>( target._deckIndex )];
+                    const bool       bWaitingOnThis = target._state == MechPilotState::Destroyed && event._participant == target.getParticipant();
                     if ( bWaitingOnThis )
                         spawnPilot( pilot, true );
                 }
@@ -753,23 +763,22 @@ namespace sw
             return;
         const optional<int32> lockTarget = acquireLockOnTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
-        const float3          direction  = lockTarget.has_value()
-                                             ? ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - origin ).normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny )
-                                             : pilot._forward;
         WeaponShot            shot;
-        if ( weapon.pullTrigger( Ray{ origin, direction }, bPressed, shot ) != WeaponFireResult::Fired )
+        if ( weapon.pullTrigger( Ray{ origin, computeAimDirection( pilot, lockTarget ) }, bPressed, shot ) != WeaponFireResult::Fired )
             return;
         pushEvent( MechArenaEvent::Kind::Fired, pilotIndex, lockTarget, 0.0f, slot._id );
-        // 탄 값은 장전한 조합(무기 + 탄)이고, 유도는 그 탄의 유도에 슬롯의 유도를 더한다.
+        // 탄 값은 장전한 조합(무기 + 탄)이다.
         for ( const Ray& ray : shot._listRay )
         {
-            ProjectileState projectile = ProjectileState::launch( weapon.getShot(), origin, ray._direction, _settings._gravity );
-            projectile._turnRate += MathUtil::toRadian( slot._homing );
-            projectile._owner  = ProjectileTargetID::fromIndex( pilotIndex );
-            projectile._team   = pilot._team;
-            projectile._target = ProjectileTargetID::fromIndex( lockTarget );
-            launch( pilotIndex, slotIndex, ray._direction, projectile, slot );
+            launch( pilotIndex, slotIndex, ray._direction, lockTarget, ProjectileState::launch( weapon.getShot(), origin, ray._direction, _settings._gravity ), slot );
         }
+    }
+
+    float3 MechArenaSimulation::computeAimDirection( const MechPilot& pilot, optional<int32> lockTarget ) const
+    {
+        if ( lockTarget.has_value() == false )
+            return pilot._forward;
+        return ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - computeCenter( pilot ) ).normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny );
     }
 
     void MechArenaSimulation::fireSpecial( int32 pilotIndex, int32 slotIndex, const MechWeaponSlotDef& slot )
@@ -781,25 +790,22 @@ namespace sw
         cooldown.start( slot._cooldown );
         const optional<int32> lockTarget = acquireLockOnTarget( pilotIndex );
         const float3          origin     = computeCenter( pilot );
-        const float3          direction  = lockTarget.has_value()
-                                             ? ( computeCenter( _listPilot[static_cast<size_t>( *lockTarget )] ) - origin ).normalizeOr( pilot._forward, MechArenaSimulationInternal::kTiny )
-                                             : pilot._forward;
+        const float3          direction  = computeAimDirection( pilot, lockTarget );
         pushEvent( MechArenaEvent::Kind::Fired, pilotIndex, lockTarget, 0.0f, slot._id );
         // 탄 값은 슬롯이 가리키는 탄 정의다(주무기와 같은 탄 표). 탄이 있는지는 `isMechDataComplete` 가 장착 때 봤다.
-        // 수정자가 없어 탄 값 그대로라 쏠 때 푼다(쿨다운이 있어 드물다). 유도는 주무기처럼 탄의 유도에 슬롯의 유도를 더한다.
-        const ProjectileDef& def        = *_pProjectileCatalog->find( slot._projectileID );
-        ProjectileState      projectile = ProjectileState::launch( ResolvedShot::resolve( def, {}, {} ), origin, direction, _settings._gravity );
-        projectile._turnRate += MathUtil::toRadian( slot._homing );
-        projectile._owner  = ProjectileTargetID::fromIndex( pilotIndex );
-        projectile._team   = pilot._team;
-        projectile._target = ProjectileTargetID::fromIndex( lockTarget );
-        launch( pilotIndex, slotIndex, direction, projectile, slot );
+        // 수정자가 없어 탄 값 그대로라 쏠 때 푼다(쿨다운이 있어 드물다).
+        const ProjectileDef& def = *_pProjectileCatalog->find( slot._projectileID );
+        launch( pilotIndex, slotIndex, direction, lockTarget, ProjectileState::launch( ResolvedShot::resolve( def, {}, {} ), origin, direction, _settings._gravity ), slot );
     }
 
-    void MechArenaSimulation::launch( int32 pilotIndex, int32 slotIndex, const float3& direction, ProjectileState projectile, const MechWeaponSlotDef& slot )
+    void MechArenaSimulation::launch( int32 pilotIndex, int32 slotIndex, const float3& direction, optional<int32> lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot )
     {
         const MechPilot& pilot  = _listPilot[static_cast<size_t>( pilotIndex )];
         const float3     origin = computeCenter( pilot );
+        projectile._turnRate += MathUtil::toRadian( slot._homing ); // 유도는 탄의 유도에 슬롯의 유도를 더한다
+        projectile._owner  = ProjectileTargetID::fromIndex( pilotIndex );
+        projectile._team   = pilot._team;
+        projectile._target = ProjectileTargetID::fromIndex( lockTarget );
         if ( projectile._velocity.getLengthSquared() <= 0.0f )
         {
             // 즉시 탄(광선)은 사거리 안에서 가장 가까운 적을 맞힌다.
@@ -867,10 +873,9 @@ namespace sw
         target._healthMachine.discardEvents();
         if ( result._bIgnored == SW_TRUE )
             return;
-        const int32           victimParticipant   = target._listParticipant.empty() ? constant::invalid_index::kInt32 : target._listParticipant[static_cast<size_t>( target._deckIndex )];
-        const optional<int32> attackerParticipant = bAttacker && _listPilot[static_cast<size_t>( attacker )]._listParticipant.empty() == false
-                                                      ? optional<int32>( _listPilot[static_cast<size_t>( attacker )]._listParticipant[static_cast<size_t>( _listPilot[static_cast<size_t>( attacker )]._deckIndex )] )
-                                                      : nullopt;
+        const int32           victimParticipant   = target.getParticipant();
+        const int32           attackerSeat        = bAttacker ? _listPilot[static_cast<size_t>( attacker )].getParticipant() : constant::invalid_index::kInt32;
+        const optional<int32> attackerParticipant = attackerSeat != constant::invalid_index::kInt32 ? optional<int32>( attackerSeat ) : nullopt;
         _match.reportDamage( attackerParticipant, victimParticipant, result._healthDamage );
         pushEvent( MechArenaEvent::Kind::Hit, victim, instigator, result._healthDamage, moveID );
 
@@ -1313,17 +1318,12 @@ namespace sw
     void MechArenaSimulation::stepWeapons( int32 pilotIndex )
     {
         MechPilot&            pilot   = _listPilot[static_cast<size_t>( pilotIndex )];
-        const MechModeDef*    pMode   = pilot.getMode();
-        const int32           offset  = pilot.getMech()->computeSlotOffset( pilot._mode );
         const optional<int32> shot    = findSlot( pilot, MechWeaponKind::Shot );
         const optional<int32> special = findSlot( pilot, MechWeaponKind::Special );
         if ( shot.has_value() && pilot._input._bFire == SW_TRUE )
-        {
-            fireShot( pilotIndex, *shot, pMode->_listWeapon[static_cast<size_t>( *shot - offset )],
-                      MechArenaSimulationInternal::isPressed( pilot._input._bFire, pilot._previousInput._bFire ) );
-        }
+            fireShot( pilotIndex, *shot, pilot.getSlot( *shot ), MechArenaSimulationInternal::isPressed( pilot._input._bFire, pilot._previousInput._bFire ) );
         if ( special.has_value() && MechArenaSimulationInternal::isPressed( pilot._input._bSpecial, pilot._previousInput._bSpecial ) )
-            fireSpecial( pilotIndex, *special, pMode->_listWeapon[static_cast<size_t>( *special - offset )] );
+            fireSpecial( pilotIndex, *special, pilot.getSlot( *special ) );
     }
 
     void MechArenaSimulation::stepMelee( int32 pilotIndex, bool bPressedMelee )
@@ -1335,7 +1335,7 @@ namespace sw
             if ( bPressedMelee == false || foundSlot.has_value() == false )
                 return;
             const int32              slotIndex = *foundSlot;
-            const MechWeaponSlotDef& slot      = pilot.getMode()->_listWeapon[static_cast<size_t>( slotIndex - pilot.getMech()->computeSlotOffset( pilot._mode ) )];
+            const MechWeaponSlotDef& slot      = pilot.getSlot( slotIndex );
             const MoveFrameData*     pMove     = slot._listMoveID.empty() ? nullptr : _pMoveCatalog->find( slot._listMoveID.front() );
             if ( pMove == nullptr )
                 return;
@@ -1350,7 +1350,7 @@ namespace sw
         }
         else
         {
-            const MechWeaponSlotDef& slot = pilot.getMode()->_listWeapon[static_cast<size_t>( pilot._meleeSlot - pilot.getMech()->computeSlotOffset( pilot._mode ) )];
+            const MechWeaponSlotDef& slot = pilot.getSlot( pilot._meleeSlot );
             if ( bPressedMelee )
                 pilot._bMeleeQueued = SW_TRUE;
             const int32          nextStage          = pilot._comboStage + 1;
@@ -1380,7 +1380,7 @@ namespace sw
 
         if ( pilot._melee.getPhase() != MovePhase::Active || pilot._bMeleeHit == SW_TRUE )
             return;
-        const MechWeaponSlotDef& slot   = pilot.getMode()->_listWeapon[static_cast<size_t>( pilot._meleeSlot - pilot.getMech()->computeSlotOffset( pilot._mode ) )];
+        const MechWeaponSlotDef& slot   = pilot.getSlot( pilot._meleeSlot );
         const MechDef*           pMech  = pilot.getMech();
         int32                    target = constant::invalid_index::kInt32;
         float32                  best   = MathUtil::kMaxFloat;

@@ -175,7 +175,7 @@ namespace sw
             {
                 // 줄바꿈도 구분자로 넣어 토큰 끝의 CR · LF 가 경로에 붙지 않게 한다.
                 const utf8 arrSeparator[] = { separator, '\r', '\n', '\0' };
-                for ( const string_view part : StringUtil::split( output, arrSeparator, { ._bDropEmpty = true } ) )
+                for ( const string_view part : StringUtil::split( output, arrSeparator, StringUtil::kSplitDropEmpty ) )
                 {
                     outListPath.push_back( PathText::normalizeSeparators( part ) );
                 }

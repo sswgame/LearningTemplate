@@ -121,9 +121,12 @@ namespace sw
      * @class KartGhostPlayer
      * @brief 고스트를 자기 차로 다시 돌립니다. 트랙의 땅과 부스트 패드를 기록할 때와 같이 씁니다(고스트와 트랙은 빌려 쓴다).
      */
+    REFLECT( DevOnly )
     class SW_KIT_API KartGhostPlayer
     {
     public:
+        REFLECT_DEV_BODY();
+
         KartGhostPlayer();
 
         /** @brief @p ghost 를 @p track 위에서 처음부터 돌릴 준비를 합니다. */
@@ -134,7 +137,6 @@ namespace sw
         int32 advance( GameSeconds frameTime );
 
         bool                         isFinished() const;
-        int32                        getFrameIndex() const { return _frameIndex; }
         const KinematicVehicleMotor& getMotor() const { return _motor; }
 
     private:
@@ -142,16 +144,15 @@ namespace sw
         FixedStepTimer        _timer;
         const KartGhost*      _pGhost;
         const KartTrack*      _pTrack;
-        int32                 _frameIndex;
-        int32                 _lastBoostPad;
+        PROPERTY( Transient )
+        int32 _frameIndex;
+        int32 _lastBoostPad;
     };
 } // namespace sw
 
 namespace sw
 {
     class Archive;
-    class KartGhost;
-    class KartTrack;
     class ProjectileCatalog;
     struct ProjectileDef;
 
@@ -372,10 +373,7 @@ namespace sw
         /** @brief 단계입니다. `Waiting` 은 차를 더하는 때, `Warmup` 은 카운트다운(차가 서 있다), `InProgress` 는 경기 중이고 `Ended` 는 끝입니다(장르 공통 `MatchPhase`). */
         MatchPhase getPhase() const { return _phase; }
         float32    getRaceTime() const { return toSeconds( _raceStep ); }
-        KartStep   getRaceStep() const { return _raceStep; }
         float32    getCountdown() const { return _countdown.getRemaining(); }
-        /** @brief 경기 최고 랩 타임입니다. 아무도 바퀴를 마치지 않았으면 비어 있습니다. */
-        optional<float32> getBestLapTime() const { return _bestLapTime; }
         /** @brief 걸음 수 @p steps 를 초로 바꿉니다(경기의 고정 걸음). 랩 기록(`KartRacer::_listLapStepCount`)을 화면에 낼 때 쓴다. */
         float32 toSeconds( KartStep steps ) const { return steps.getElapsed( StepSeconds{ _settings._step } ).count(); }
         float32 toSeconds( uint64 stepCount ) const { return toSeconds( KartStep{ stepCount } ); }
@@ -388,7 +386,6 @@ namespace sw
         /** @brief 날아가거나 놓인 아이템입니다(공통 발사체. 운동 값은 아이템의 탄 정의이고, 정의 id 는 반응을 찾는 아이템 id 다). 평면(XZ)에서 돌고 높이는 트랙을 따른다. */
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         bool                           isItemBoxActive( int32 boxIndex ) const;
-        const KartTrack*               getTrack() const { return _pTrack; }
         void                           pollEvents( vector<KartRaceEvent>& outListEvent );
 
     private:
@@ -434,7 +431,8 @@ namespace sw
         PROPERTY( Transient )
         vector<KinematicVehicleEvent> _listVehicleEvent; ///< `pushVehicleEvents` 의 임시 목록(용량만 넘긴다)
         PROPERTY( Transient )
-        KartRaceRules    _settings;
+        KartRaceRules _settings;
+        PROPERTY( Transient )
         const KartTrack* _pTrack;
         PROPERTY( Transient )
         optional<ItemSources> _items; ///< 아이템을 켠 경기만 있다(`initialize` 가 세 카탈로그가 함께 올 때만 만든다)

@@ -145,9 +145,8 @@ namespace sw
                 int32         _type;
                 const Accept* _pAccept;
 
-                static Bool matches( Display* pDisplay, XEvent* pEvent, XPointer pArgument )
+                static Bool matches( Display* /*pDisplay*/, XEvent* pEvent, XPointer pArgument )
                 {
-                    (void)pDisplay;
                     const EventMatch& match = *reinterpret_cast<const EventMatch*>( pArgument );
                     return pEvent->type == match._type && pEvent->xany.window == match._window && ( *match._pAccept )( *pEvent ) ? 1 : 0;
                 }

@@ -10,6 +10,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -77,13 +78,11 @@ namespace sw::editor
         }
         text += ";body=";
         appendHashField( text, _bodySurface );
-        // 실수는 비트 그대로 섞는다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다.
         const float32 arrValue[4] = { _animationSampleRate, _animationPrecision, _animationShellDistance, _bodySurfaceDistance };
         for ( const float32 value : arrValue )
         {
-            StringBuilder<constant::buffer::kMax256> textPart;
-            textPart.appendFormat( ";%#", BitUtil::floatToBits( value ) );
-            text += textPart.c_str();
+            text += ";";
+            StringUtil::appendNumber( text, BitUtil::floatToBits( value ) ); // 실수는 비트 그대로 쓴다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다
         }
         return text;
     }
@@ -94,9 +93,8 @@ namespace sw::editor
         appendHashField( text, _animationCodec );
         text += ";root=";
         appendHashField( text, _rootMotionBone );
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ), BitUtil::floatToBits( _animationShellDistance ) );
-        text += resultBuilder.view();
+        StringBuilder<>::appendFormatTo( text, ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),
+                                         BitUtil::floatToBits( _animationShellDistance ) );
         return text;
     }
 
@@ -109,30 +107,25 @@ namespace sw::editor
         text += getEnumName( _fracture._pattern );
         text += ";volume=";
         text += getEnumName( _fracture._volume );
-        StringBuilder<constant::buffer::kMax256> textPart2;
-        textPart2.appendFormat( ";pieces=%#;seed=%#;hull=%#;levels=", _fracture._pieceCount, _fracture._seed, _fracture._maxHullPoint );
-        text += textPart2.c_str();
+        StringBuilder<>::appendFormatTo( text, ";pieces=%#;seed=%#;hull=%#;levels=", _fracture._pieceCount, _fracture._seed, _fracture._maxHullPoint );
         for ( const uint32 count : _fracture._listLevelCount )
         {
-            StringBuilder<constant::buffer::kMax256> textPart;
-            textPart.appendFormat( "%#,", count );
-            text += textPart.c_str();
+            StringUtil::appendNumber( text, count );
+            text.push_back( ',' );
         }
         text += ";slices=";
         for ( const uint32 count : _fracture._arrSliceCount )
         {
-            StringBuilder<constant::buffer::kMax256> textPart;
-            textPart.appendFormat( "%#,", count );
-            text += textPart.c_str();
+            StringUtil::appendNumber( text, count );
+            text.push_back( ',' );
         }
         const float32 arrValue[11] = { _fracture._impactPoint._x, _fracture._impactPoint._y, _fracture._impactPoint._z, _fracture._clusterRadius,
                                        _fracture._clusterFraction, _fracture._sliceJitter, _fracture._interiorUvScale, _fracture._interiorColor._r,
                                        _fracture._interiorColor._g, _fracture._interiorColor._b, _fracture._interiorColor._a };
         for ( const float32 value : arrValue )
         {
-            StringBuilder<constant::buffer::kMax256> textPart;
-            textPart.appendFormat( ";%#", BitUtil::floatToBits( value ) );
-            text += textPart.c_str();
+            text += ";";
+            StringUtil::appendNumber( text, BitUtil::floatToBits( value ) );
         }
         return text;
     }
@@ -233,6 +226,12 @@ namespace sw::editor
             inoutRule._listLOD.clear(); // 서술의 `lods` 는 규칙의 단계를 통째로 바꾼다(단계 사이 순서 검사가 한 목록 안에서만 뜻이 있다)
             bRead = parseLODKeys( ruleValue.get( "lods" ), inoutRule );
         }
+        // 경로 조건은 읽는 경계에서 한 번 `/마디/` 로 다듬는다(`matchesPath` 가 원본마다 다시 다듬지 않는다).
+        if ( bRead && inoutRule._filter.normalizePaths() == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleEmptyPath", "%#: includePaths · excludePaths has an entry with no folder name.", source );
+            bRead = false;
+        }
         if ( bRead && AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec ) == nullptr )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation", "ModelImportConfig rule '%#': unknown animationCodec '%#' (raw | acl).", inoutRule._name.c_str(),
@@ -286,13 +285,11 @@ namespace sw::editor
         string text = "lods=";
         for ( const ModelImportLODRule& lod : _listLOD )
         {
-            // 실수는 비트 그대로 섞는다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다.
             const float32 arrValue[2] = { lod._triangleRatio, lod._maxError };
             for ( const float32 value : arrValue )
             {
-                StringBuilder<constant::buffer::kMax256> textPart;
-                textPart.appendFormat( "%#,", BitUtil::floatToBits( value ) );
-                text += textPart.c_str();
+                StringUtil::appendNumber( text, BitUtil::floatToBits( value ) );
+                text.push_back( ',' );
             }
             text += ";";
         }
@@ -344,7 +341,7 @@ namespace sw::editor
             const ModelImportRule& rule = _listRule[ruleIndex];
             if ( rule._filter.isCatchAll() )
                 continue;
-            const bool bMatchesSome = VectorUtil::containsIf( listAssetPath, [&rule]( const string& assetPath )
+            const bool bMatchesSome = ContainerUtil::containsIf( listAssetPath, [&rule]( const string& assetPath )
             { return rule._filter.matchesPath( assetPath ); } );
             if ( bMatchesSome == false )
                 listDead.push_back( describeRuleInternal( rule._name, ruleIndex ) );

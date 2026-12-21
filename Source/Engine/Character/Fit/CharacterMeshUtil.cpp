@@ -23,7 +23,7 @@ namespace sw
             /** @brief 베이크하는 가중치(0 이 아닌 것)를 받은 타깃이면 true 입니다. */
             static bool isBaked( const hashed_string& name, vector_reference<const BodyMorphWeight> listMorphWeight )
             {
-                return VectorUtil::containsIf( listMorphWeight, [&name]( const BodyMorphWeight& weight )
+                return ContainerUtil::containsIf( listMorphWeight, [&name]( const BodyMorphWeight& weight )
                 { return weight._morph == name && weight._weight != 0.0f; } );
             }
 
@@ -207,16 +207,13 @@ namespace sw
             static void transformVertex( const float4x4& matrix, MeshVertex& inoutVertex )
             {
                 const float3 oldNormal  = inoutVertex.getNormal();
-                const float3 oldTangent = float3{ inoutVertex._arrTangent[0], inoutVertex._arrTangent[1], inoutVertex._arrTangent[2] };
+                const float3 oldTangent = inoutVertex.getTangent();
                 const float3 position   = float3::transform( inoutVertex.getPosition(), matrix );
                 const float3 normal     = CharacterGeometryUtil::makeUnitOr( float3::transformVector( oldNormal, matrix ), oldNormal );
                 const float3 tangent    = CharacterGeometryUtil::makeUnitOr( float3::transformVector( oldTangent, matrix ), oldTangent );
                 inoutVertex.setPosition( position );
                 inoutVertex.setNormal( normal );
-                for ( uint32 axis = 0; axis < 3; ++axis )
-                {
-                    inoutVertex._arrTangent[axis] = tangent.data()[axis];
-                }
+                inoutVertex.setTangent( tangent );
             }
 
             /** @brief 모프 차이(위치 · 노멀)를 변환의 방향 성분으로 옮깁니다. */
@@ -314,11 +311,7 @@ namespace sw
                         outListNewIndex[index] = static_cast<uint32>( inoutListVertex.size() );
                         MeshVertex vertex      = listVertex[index];
                         if ( pHooks != nullptr )
-                        {
-                            const float2 uv  = pHooks->remapUV( piece._source, float2{ vertex._arrUV[0], vertex._arrUV[1] } );
-                            vertex._arrUV[0] = uv._x;
-                            vertex._arrUV[1] = uv._y;
-                        }
+                            vertex.setUV( pHooks->remapUV( piece._source, vertex.getUV() ) );
                         inoutListVertex.push_back( vertex );
                     }
                     inoutListIndex.push_back( outListNewIndex[index] );
@@ -376,7 +369,7 @@ namespace sw
                         continue;
                     outGeometry._listPosition.push_back( vertex.getPosition() );
                     outGeometry._listNormal.push_back( vertex.getNormal() );
-                    outGeometry._listUV.push_back( float2{ vertex._arrUV[0], vertex._arrUV[1] } );
+                    outGeometry._listUV.push_back( vertex.getUV() );
                     if ( bSkinned )
                         outGeometry._listSkin.push_back( CharacterMeshUtil::toSkinInfluence( listSkin[vertexIndex] ) );
                 }
@@ -518,7 +511,7 @@ namespace sw
         SurfaceBinding::transferSkinWeights( bodyGeometry, listBinding, garment );
 
         const uint32 unboundCount = static_cast<uint32>(
-            VectorUtil::countIf( listBinding, []( const SurfaceBinding& binding )
+            ContainerUtil::countIf( listBinding, []( const SurfaceBinding& binding )
         { return binding._bBound == SW_FALSE; } ) );
         // 묶이지 않은 정점은 장비의 원래 스킨(없으면 첫 본)을 지킨다 — 가중치 0 으로 두면 스키닝이 원점으로 접는다. 그 수는 부르는 쪽이 오류로 알린다.
         vector<MeshSkinVertex> listSkin = inoutGarment.hasSkin() ? inoutGarment.getSkinVertices() : vector<MeshSkinVertex>( garmentVertexCount );

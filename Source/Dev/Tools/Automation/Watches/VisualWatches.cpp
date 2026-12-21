@@ -89,16 +89,10 @@ namespace sw
                 const expected<GameObject*>               found = AutomationTarget::findInActiveScene( listArgument[0] );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 if ( found.has_value() == false )
-                {
-                    reply.appendFormat( "lod.explain: %#", found.error() );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "lod.explain: %#", found.error() );
                 string text;
                 if ( describeObject( **found, text ) == false )
-                {
-                    reply.appendFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
                 reply.appendFormat( "%#: %#", listArgument[0], text );
                 replyText = reply.toString();
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );
@@ -108,18 +102,20 @@ namespace sw
             /** @brief 감시 값 `VFX.PoolPlayed` 입니다. 효과 `key`(경로)를 이 씬에서 튼 수(누적)입니다. */
             [[nodiscard]] static bool tryGetPlayed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                if ( query._pManager == nullptr )
+                const VFXEffectPoolSubsystem* const pPool = query.findSceneSubsystem<VFXEffectPoolSubsystem>();
+                if ( pPool == nullptr )
                     return false;
-                outValue.setNumber( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPlayCount( hashed_string( query._key ) ) );
+                outValue.setNumber( pPool->getPlayCount( hashed_string( query._key ) ) );
                 return true;
             }
 
             /** @brief 감시 값 `VFX.PoolSize` 입니다. 효과 `key`(경로)의 풀이 만든 오브젝트 수입니다. */
             [[nodiscard]] static bool tryGetPoolSize( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                if ( query._pManager == nullptr )
+                const VFXEffectPoolSubsystem* const pPool = query.findSceneSubsystem<VFXEffectPoolSubsystem>();
+                if ( pPool == nullptr )
                     return false;
-                outValue.setNumber( query._pManager->getSubsystem<VFXEffectPoolSubsystem>().getPoolSize( hashed_string( query._key ) ) );
+                outValue.setNumber( pPool->getPoolSize( hashed_string( query._key ) ) );
                 return true;
             }
 

@@ -96,8 +96,10 @@ namespace sw
         hashed_string        findSlotFor( const hashed_string& itemID ) const;
         const InventorySlot* findEquipped( const hashed_string& slot ) const;
         /** @brief 슬롯의 아이템이 조건이 깨져 숨김 상태이면 true 입니다. */
-        bool                         isSuppressed( const hashed_string& slot ) const;
-        void                         computeStats( StatBlock& outStats ) const;
+        bool isSuppressed( const hashed_string& slot ) const;
+        void computeStats( StatBlock& outStats ) const;
+        /** @brief 낀 아이템 중 숨김이 아닌 것의 `ItemDef::_stats` 에서 @p name 한 칸의 합입니다. `computeStats` 와 같은 값을 `StatBlock` 할당 없이 구하니 프레임마다 읽는 값(HUD)이 쓴다. */
+        float32                      sumStat( const hashed_string& name ) const;
         const vector<EquipmentSlot>& getSlots() const { return _listSlot; }
         bool                         hasSlot( const hashed_string& slot ) const { return findSlotIndex( slot ).has_value(); }
         const ItemCatalog&           getCatalog() const { return *_pCatalog; }
@@ -109,7 +111,9 @@ namespace sw
 
     private:
         [[nodiscard]] optional<int32> findSlotIndex( const hashed_string& slot ) const;
-        bool                          isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const;
+        /** @brief 능력치를 주는 슬롯의 정의입니다. 비었거나 숨김이거나 모르는 아이템이면 nullptr 입니다(`computeStats` · `sumStat` 이 함께 쓴다). */
+        const ItemDef* findStatDef( const EquipmentSlot& slot ) const;
+        bool           isEveryConditionMet( const ItemDef& def, const vector<EquipmentSlot>& listSlot, int32 slotIndex ) const;
         /**
          * @brief @p inoutListSlot 의 깨진 조건을 정책대로 정리합니다. @p bAllowRefuse 가 true 이면 거부 정책이 결과를 `RefusedByDependent` 로 만듭니다.
          * @details 조건이 다시 맞으면 숨김을 해제하는 것도 여기서 한다.

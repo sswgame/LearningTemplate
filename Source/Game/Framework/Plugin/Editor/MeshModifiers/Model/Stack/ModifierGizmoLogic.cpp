@@ -139,18 +139,18 @@ namespace sw::editor
         return direction;
     }
 
-    optional<int32> ModifierGizmoLogic::findMirrorIndex2D( int32 index, int32 countX, int32 countY, uint32 axisIndex )
+    optional<int32> ModifierGizmoLogic::findMirrorIndex( int32 index, int32 countX, int32 countY, int32 countZ, uint32 axisIndex )
     {
-        const bool bInvalidMirrorIndex = countX <= 0 || countY <= 0 || index < 0 || index >= countX * countY;
+        const bool bInvalidMirrorIndex = countX <= 0 || countY <= 0 || countZ <= 0 || index < 0 || index >= countX * countY * countZ || axisIndex > 2;
         if ( bInvalidMirrorIndex )
             return nullopt;
-        const int32 indexX = index % countX;
-        const int32 indexY = index / countX;
-        if ( axisIndex == 0 )
-            return ( countX - 1 - indexX ) + countX * indexY;
-        if ( axisIndex == 1 )
-            return indexX + countX * ( countY - 1 - indexY );
-        return nullopt;
+        const int32 indexX  = index % countX;
+        const int32 indexY  = ( index / countX ) % countY;
+        const int32 indexZ  = index / ( countX * countY );
+        const int32 mirrorX = axisIndex == 0 ? countX - 1 - indexX : indexX;
+        const int32 mirrorY = axisIndex == 1 ? countY - 1 - indexY : indexY;
+        const int32 mirrorZ = axisIndex == 2 ? countZ - 1 - indexZ : indexZ;
+        return mirrorX + countX * ( mirrorY + countY * mirrorZ );
     }
 
     float3 ModifierGizmoLogic::applyRotationDelta( const float3& eulerDegree, uint32 axisIndex, float32 deltaDegree )

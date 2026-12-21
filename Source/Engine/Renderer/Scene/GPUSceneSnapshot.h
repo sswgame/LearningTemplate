@@ -631,8 +631,8 @@ namespace sw
         bool hasTextureShapedDepth() const
         {
             return _pListShaderPermutation != nullptr &&
-                   VectorUtil::containsIf( *_pListShaderPermutation, []( const GPUShaderPermutation& permutation )
-            { return VectorUtil::containsIf( permutation._listDefine, []( const string& define )
+                   ContainerUtil::containsIf( *_pListShaderPermutation, []( const GPUShaderPermutation& permutation )
+            { return ContainerUtil::containsIf( permutation._listDefine, []( const string& define )
               { return define == kMaterialAlphaCutoffDefine || define == kMaterialDisplacementDefine; } ); } );
         }
         /** @brief 칸 순 인스턴스 배열을 반환합니다(구멍 포함). 아직 발행 전이면 빈 배열입니다. */
@@ -699,12 +699,8 @@ namespace sw
         /** @brief LOD 그룹(`GPUMeshBatch::_lodLevelCount`)이 하나라도 있으면 true 입니다. 불투명 배치만 훑는다. */
         bool hasLODGroups() const
         {
-            for ( const GPUMeshBatch& batch : getOpaqueBatches() )
-            {
-                if ( batch._lodLevelCount > 1 )
-                    return true;
-            }
-            return false;
+            return ContainerUtil::containsIf( getOpaqueBatches(), []( const GPUMeshBatch& batch )
+            { return batch._lodLevelCount > 1; } );
         }
         /** @brief 배치를 모두 지웁니다. */
         void clearBatches()

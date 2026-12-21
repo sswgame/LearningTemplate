@@ -200,12 +200,8 @@ namespace sw
 
     bool ComponentStateCodec::hasCodecFor( const TypeInfo& type )
     {
-        for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
-        {
-            if ( type.isDerivedFrom( pCodec->_pGetType() ) )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( getEntries().getItems(), [&type]( const ComponentStateCodec* pCodec )
+        { return type.isDerivedFrom( pCodec->_pGetType() ); } );
     }
 
     bool ComponentStateCodec::captureObject( const GameObject& object, vector<uint8>& outBytes )

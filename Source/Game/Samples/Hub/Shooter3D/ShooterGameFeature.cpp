@@ -41,7 +41,7 @@ namespace sw
                 bool                bComplete    = true;
                 for ( const ProjectileDef& projectile : projectiles.getAll() )
                 {
-                    const bool bLoaded = VectorUtil::containsIf( weapons.getAll(), [&projectile]( const WeaponDef& weapon )
+                    const bool bLoaded = ContainerUtil::containsIf( weapons.getAll(), [&projectile]( const WeaponDef& weapon )
                     { return weapon.canAccept( projectile ); } ); // 무기가 받지 않는 탄(다른 미니게임의 것)은 이 표면을 맞지 않는다
                     for ( const hashed_string& surface : arrSurface )
                     {

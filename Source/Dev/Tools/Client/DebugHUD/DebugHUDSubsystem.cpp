@@ -164,22 +164,14 @@ namespace sw
             {
                 const DebugHUDSectionRegistration* pRegistration = engine::getSubsystem<DebugHUDRegistrySubsystem>().findSection( listArgument[0] );
                 if ( pRegistration == nullptr || pRegistration->isUserSection() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "unknown section '%#' - sections: ", listArgument[0] );
-                    string reason = reply.toString();
-                    reason += makeSectionList();
-                    return DevCommandFailure::make( reason );
-                }
+                    return DevCommandFailure::makeFormat( "unknown section '%#' - sections: %#", listArgument[0], makeSectionList() );
                 bool bShown = DebugHUDSubsystem::isSectionShown( *pRegistration ) == false;
                 if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bShown ) == false )
                     return DevCommandFailure::invalidArguments();
                 (void)hud.setSectionShown( pRegistration->_pName, bShown ); // 방금 레지스트리에서 찾은 이름이다
                 if ( bShown )
                     hud.setShown( true ); // 섹션을 켜면 HUD 도 보인다(언리얼 `stat fps` 와 같다)
-                fixed_string<constant::buffer::kMax128> reply;
-                reply.assignFormatTruncated( "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
             }
 
             static DevCommandResult runCommand( const vector<string>& listArgument )
@@ -208,9 +200,7 @@ namespace sw
                     if ( listArgument.size() < 2 || DebugHUDSubsystem::tryParseCorner( listArgument[1], corner ) == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setCorner( corner );
-                    fixed_string<constant::buffer::kMax64> reply;
-                    reply.assignFormatTruncated( "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
                 }
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
@@ -220,9 +210,7 @@ namespace sw
                     if ( bRead == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );
-                    fixed_string<constant::buffer::kMax64> reply;
-                    reply.assignFormatTruncated( "debug HUD opacity %#", DebugHUDSubsystemInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "debug HUD opacity %#", DebugHUDSubsystemInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
                 }
                 return runSectionCommand( *pHUD, listArgument );
             }
@@ -248,9 +236,8 @@ namespace sw
             static float64 readSectionCount( const DebugHUDSubsystem& hud ) { return static_cast<float64>( hud.getDrawnSectionCount() ); }
             static float64 readSectionShown( const DebugHUDSubsystem& hud ) { return hud.isSectionDrawn( gv_debugHUDWatchSection.get() ) ? 1.0 : 0.0; }
 
-            [[nodiscard]] static bool readCorner( const GameObjectManager* pManager, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool readCorner( const GameObjectManager* /*pManager*/, AutomationWatchValue& outValue )
             {
-                (void)pManager;
                 const DebugHUDSubsystem* pHUD   = DebugHUDSubsystemInternal::findEngineHUD();
                 UICorner                 corner = UICorner::TopLeft;
                 if ( pHUD == nullptr || pHUD->tryGetArrangedCorner( corner ) == false )
@@ -283,16 +270,13 @@ namespace sw
             }
 
         protected:
-            float2 computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const override
+            float2 computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const override
             {
-                (void)context;
-                (void)availableSize;
                 return float2{ DebugHUDSubsystemInternal::kGraphWidth, DebugHUDSubsystemInternal::kGraphHeight };
             }
 
-            void paint( CanvasPainter& painter, const UIPaintContext& context ) const override
+            void paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const override
             {
-                (void)context;
                 const float2& size = getGeometry()._size;
                 CanvasBrush   background{};
                 background._color = DebugHUDSubsystemInternal::kGraphBackground;
@@ -393,7 +377,7 @@ namespace sw
             /** @brief 섹션 @p name 의 상자를 그리고 있으면 true 입니다(감시 값). */
             bool hasSectionView( string_view name ) const
             {
-                return VectorUtil::containsIf( _listView, [&]( const SectionView& view )
+                return ContainerUtil::containsIf( _listView, [&]( const SectionView& view )
                 { return StringUtil::equals( view._name, name, TextCase::IgnoreCase ); } );
             }
 
@@ -573,9 +557,8 @@ namespace sw
             {
             }
 
-            void onTick( float32 deltaSeconds ) override
+            void onTick( float32 /*deltaSeconds*/ ) override
             {
-                (void)deltaSeconds;
                 const DebugHUDRegistrySubsystem& registry = engine::getSubsystem<DebugHUDRegistrySubsystem>();
                 if ( registry.getRevision() != _seenRevision )
                     rebuildCheckBoxes();
@@ -698,8 +681,9 @@ namespace sw
     {
         _screen.reset();
         _window.reset();
-        if ( _profilerRequest.isHeld() && engine::isEveryEngineSubsystemBound() )
-            _profilerRequest.set( engine::getSubsystem<FrameProfilerSubsystem>(), false );
+        FrameProfilerSubsystem* const pProfiler = _profilerRequest.isHeld() ? engine::findSubsystem<FrameProfilerSubsystem>() : nullptr;
+        if ( pProfiler != nullptr )
+            _profilerRequest.set( *pProfiler, false );
         _profilerRequest = FrameProfilerEnableRequest{}; // 엔진이 먼저 내려갔으면 프로파일러도 없다
         _pUI             = nullptr;
         _pOverlay        = nullptr;

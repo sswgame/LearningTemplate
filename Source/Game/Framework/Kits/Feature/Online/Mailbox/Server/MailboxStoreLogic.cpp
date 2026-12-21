@@ -114,7 +114,7 @@ namespace sw
             {
                 if ( message._fundingHolder._kind != LedgerHolderKind::Account )
                     return false;
-                return VectorUtil::containsIf( message._listAttachment, [&]( const LedgerAssetAmount& attachment )
+                return ContainerUtil::containsIf( message._listAttachment, [&]( const LedgerAssetAmount& attachment )
                 { return ledgerPolicy.isTransferable( attachment._assetID.getText() ) == false; } );
             }
 

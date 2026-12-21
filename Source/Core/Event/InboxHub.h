@@ -81,7 +81,6 @@ namespace sw
             int32             receiverCount = 0;
             for ( auto& [inboxID, inbox] : _mapInbox )
             {
-                (void)inboxID;
                 if ( VectorUtil::contains( inbox._listTopic, topic ) == false )
                     continue;
                 inbox._messageBuffer.push( makeMessage() );

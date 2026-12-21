@@ -72,13 +72,12 @@ namespace sw
          * @details 칸은 `initializeAll` 앞에 묶여 아직 서지 않은 서브시스템을 줄 수 있다. 초기화 밖에서는 스레드 지역 값 하나를 읽고 끝나고(범위 길과 같다),
          *          창구는 프레임마다 많이 불리므로 배포(Shipping)에서는 통째로 빠진다(`SW_DO_CHECKS` — 언리얼 `DO_CHECK` 자리). 빌려 건 객체(`_pOwner` 없음)는 볼 것이 없다.
          */
-        SW_INLINE void recordSubsystemSlotLookup( const SubsystemSlot& slot )
+        SW_INLINE void recordSubsystemSlotLookup( [[maybe_unused]] const SubsystemSlot& slot )
         {
 #if defined( SW_DO_CHECKS )
             if ( slot._pOwner != nullptr )
                 SubsystemCollection::recordInitializeLookup( *slot._pOwner );
 #else
-            (void)slot;
 #endif
         }
 

@@ -185,7 +185,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( _bodies, _markers, manager, &JRPGAvatarComponent::draw, director, manager );
+        drawFrame( std::tie( _bodies, _markers ), manager, &JRPGAvatarComponent::draw, director, manager );
     }
 
     void JRPGAvatarComponent::submitInput( const GameModeInput& input, JRPGGameModeComponent& director )
@@ -234,9 +234,26 @@ namespace sw
         const JRPGCatalog* const pCatalog = director.findCatalog();
         if ( pCatalog == nullptr )
             return;
-        const JRPGParty&      party      = director.getParty();
-        const JRPGMember&     caster     = party.getMember( memberIndex );
-        vector<hashed_string> listUsable = caster._listSpell; // 배운 주문 다음에 비급이 연 초식이 온다(`JRPGParty::canUseSpell` 과 같은 규칙)
+        const JRPGParty&  party   = director.getParty();
+        const JRPGMember& caster  = party.getMember( memberIndex );
+        const auto        tryCast = [&]( const hashed_string& spellID )
+        {
+            const JRPGSpellDef* const pSpell = pCatalog->findSpell( spellID );
+            if ( pSpell == nullptr )
+                return false;
+            optional<int32> target = _target;
+            if ( pSpell->_kind == JRPGSpellKind::Heal )
+                target = findWeakestMember( party );
+            else if ( pSpell->_kind == JRPGSpellKind::Revive )
+                target = findFallenMember( party );
+            return target.has_value() && director.submitCommand( JRPGCommand::makeSpell( spellID, *target ) );
+        };
+        // 배운 주문 다음에 비급이 연 초식이 온다(`JRPGParty::canUseSpell` 과 같은 규칙). 쓰면 바로 끝나므로 훑는 목록은 바뀌지 않는다.
+        for ( const hashed_string& spellID : caster._listSpell )
+        {
+            if ( tryCast( spellID ) )
+                return;
+        }
         for ( const JRPGManualProgress& progress : caster._listManual )
         {
             const JRPGManualDef* const pManual = pCatalog->findManual( progress._manualID );
@@ -244,22 +261,9 @@ namespace sw
                 continue;
             for ( const JRPGManualStage& stage : pManual->_listStage )
             {
-                if ( party.isTechniqueUnlocked( memberIndex, stage._techniqueID ) )
-                    listUsable.push_back( stage._techniqueID );
+                if ( party.isTechniqueUnlocked( memberIndex, stage._techniqueID ) && tryCast( stage._techniqueID ) )
+                    return;
             }
-        }
-        for ( const hashed_string& spellID : listUsable )
-        {
-            const JRPGSpellDef* const pSpell = pCatalog->findSpell( spellID );
-            if ( pSpell == nullptr )
-                continue;
-            optional<int32> target = _target;
-            if ( pSpell->_kind == JRPGSpellKind::Heal )
-                target = findWeakestMember( director.getParty() );
-            else if ( pSpell->_kind == JRPGSpellKind::Revive )
-                target = findFallenMember( director.getParty() );
-            if ( target.has_value() && director.submitCommand( JRPGCommand::makeSpell( spellID, *target ) ) )
-                return;
         }
     }
 

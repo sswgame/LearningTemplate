@@ -2,8 +2,10 @@
 
 #include "Editor/Panels/MaterialGraph/Model/MaterialGraphViewModel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -44,6 +46,8 @@ namespace sw::editor
         : _graph{}
         , _packKinds{}
         , _result{}
+        , _listCanvasIssue{}
+        , _canvasIssueGeneration{ 1 }
         , _preview{}
         , _listNodePin{}
         , _nodeIDs{}
@@ -314,19 +318,20 @@ namespace sw::editor
     {
         if ( listNodeID.empty() )
             return;
-        vector<string> listRemoved;
+        // 전체 선택 삭제는 노드 · 링크마다 지울 목록을 훑으면 N^2 이므로 집합으로 찾는다.
+        unordered_set<string> uniqueRemoved;
         for ( const uint32 nodeID : listNodeID )
         {
             const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
             if ( nodeIndex.has_value() )
-                listRemoved.push_back( _graph._listNode[*nodeIndex]._name );
+                uniqueRemoved.insert( _graph._listNode[*nodeIndex]._name );
         }
-        VectorUtil::removeIf( _graph._listNode, [&listRemoved]( const MaterialGraphNodeDef& node )
-        { return VectorUtil::contains( listRemoved, node._name ); } );
+        VectorUtil::removeIf( _graph._listNode, [&uniqueRemoved]( const MaterialGraphNodeDef& node )
+        { return ContainerUtil::contains( uniqueRemoved, node._name ); } );
         for ( MaterialGraphNodeDef& node : _graph._listNode )
         {
-            VectorUtil::removeIf( node._listLink, [&listRemoved]( const MaterialGraphLink& link )
-            { return VectorUtil::contains( listRemoved, link._fromNode ); } );
+            VectorUtil::removeIf( node._listLink, [&uniqueRemoved]( const MaterialGraphLink& link )
+            { return ContainerUtil::contains( uniqueRemoved, link._fromNode ); } );
         }
         resetCanvasState();
         rebuildPins();
@@ -404,6 +409,17 @@ namespace sw::editor
         _result        = MaterialGraphCompileResult{};
         if ( _bSubgraph == SW_FALSE )
             (void)MaterialGraphCompileResult::compile( _graph, documentPath, _result ); // 문제는 결과에 남아 노드에 붙는다
+        // 노드 id 표(`_nodeIDs`)를 바꾸는 길(`rebuildPins`)은 모두 컴파일을 더럽히므로 문제 목록의 id 도 여기서 맞는다.
+        _listCanvasIssue.clear();
+        for ( const MaterialGraphIssue& issue : _result._listIssue )
+        {
+            // 하위 그래프 안의 문제(`바깥/안`)는 바깥 노드에 붙인다.
+            const string_view      outerName{ string_view( issue._nodeName ).substr( 0, issue._nodeName.find( '/' ) ) };
+            const optional<uint32> nodeIndex = _graph.findNodeIndex( outerName );
+            if ( nodeIndex.has_value() )
+                _listCanvasIssue.push_back( EditorGraphNodeIssue{ makeNodeID( *nodeIndex ), issue._message } );
+        }
+        ++_canvasIssueGeneration;
     }
 
     void MaterialGraphViewModel::populatePreview( Scene& scene )

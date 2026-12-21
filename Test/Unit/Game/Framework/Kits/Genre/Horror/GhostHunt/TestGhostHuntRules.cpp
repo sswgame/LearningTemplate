@@ -20,6 +20,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestGhostHuntRules )
 
@@ -53,6 +54,13 @@ namespace
   <Link from="foyer" to="parlor" requires="doorParlor"/><Link from="foyer" to="hall"/></AreaGraph>)";
 
     constexpr float32 kGhostTolerance = 1.0e-3f;
+
+    // GhostEncounter 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kStrobeChargeField = "_strobeCharge";
+    constexpr const utf8* kVacuumStageField  = "_vacuumStage";
+
+    float32 readStrobeCharge( const GhostEncounter& encounter ) { return test::ReflectedFieldRead::read<float32>( encounter, kStrobeChargeField ); }
+    int32   readVacuumStage( const GhostEncounter& encounter ) { return test::ReflectedFieldRead::read<int32>( encounter, kVacuumStageField ); }
 
     /** @brief `kGhostHuntXML` 을 읽습니다. 방의 불 · 문의 플래그 칸과 그래프 조건이 읽는 플래그를 먼저 선언한다. */
     bool loadGhostCatalog( GhostCatalog& catalog, const utf8* pSourceName )
@@ -524,14 +532,14 @@ SW_TEST_CASE_F( GhostHuntTest, StrobeNeedsFullCharge )
     const float3 forward{ 0.0f, 0.0f, 1.0f };
     const uint32 shyID = spawnAttacking( "shy" );
     _encounter->chargeStrobe( 0.5f );
-    SW_EXPECT_NEAR( 0.5f, _encounter->getStrobeCharge(), kGhostTolerance );
+    SW_EXPECT_NEAR( 0.5f, readStrobeCharge( *_encounter ), kGhostTolerance );
     SW_EXPECT_EQUAL( 0, _encounter->releaseStrobe( float3{}, forward ) );
-    SW_EXPECT_NEAR( 0.0f, _encounter->getStrobeCharge(), kGhostTolerance );
+    SW_EXPECT_NEAR( 0.0f, readStrobeCharge( *_encounter ), kGhostTolerance );
 
     _encounter->chargeStrobe( -1.0f );
-    SW_EXPECT_NEAR( 0.0f, _encounter->getStrobeCharge(), kGhostTolerance );
+    SW_EXPECT_NEAR( 0.0f, readStrobeCharge( *_encounter ), kGhostTolerance );
     _encounter->chargeStrobe( 9.0f );
-    SW_EXPECT_NEAR( 1.0f, _encounter->getStrobeCharge(), kGhostTolerance ); // 최대에서 멈춘다
+    SW_EXPECT_NEAR( 1.0f, readStrobeCharge( *_encounter ), kGhostTolerance ); // 최대에서 멈춘다
     SW_EXPECT_EQUAL( 1, _encounter->releaseStrobe( float3{}, forward ) );
     SW_EXPECT_TRUE( _encounter->findGhost( shyID )->_state == GhostState::Stunned );
 }
@@ -642,9 +650,9 @@ SW_TEST_CASE_F( GhostHuntTest, VacuumStageClamps )
     _encounter->setVacuumStage( 1 );
     SW_EXPECT_NEAR( 20.0f, _encounter->computeVacuumPower(), kGhostTolerance );
     _encounter->setVacuumStage( 9 );
-    SW_EXPECT_EQUAL( 1, _encounter->getVacuumStage() );
+    SW_EXPECT_EQUAL( 1, readVacuumStage( *_encounter ) );
     _encounter->setVacuumStage( -3 );
-    SW_EXPECT_EQUAL( 0, _encounter->getVacuumStage() );
+    SW_EXPECT_EQUAL( 0, readVacuumStage( *_encounter ) );
 }
 
 /**
@@ -683,8 +691,8 @@ SW_TEST_CASE_F( GhostHuntTest, EncounterStateRoundTrip )
     SW_REQUIRE_TRUE( restored.has_value() );
     SW_REQUIRE_TRUE( StateBytesTestUtil::roundTrips( *_encounter, *restored ) );
     SW_EXPECT_EQUAL( ghostID, restored->getSuctionTarget() );
-    SW_EXPECT_EQUAL( 1, restored->getVacuumStage() );
-    SW_EXPECT_NEAR( 0.25f, restored->getStrobeCharge(), kGhostTolerance );
+    SW_EXPECT_EQUAL( 1, readVacuumStage( *restored ) );
+    SW_EXPECT_NEAR( 0.25f, readStrobeCharge( *restored ), kGhostTolerance );
     vector<GhostEvent> listEvent;
     restored->pollEvents( listEvent );
     SW_EXPECT_TRUE( listEvent.empty() );

@@ -175,7 +175,7 @@ namespace sw
 
     bool ContentPackManifest::hasDependency( string_view packRoot ) const
     {
-        return VectorUtil::containsIf( _listDependency, [packRoot]( const ContentPackDependency& dependency )
+        return ContainerUtil::containsIf( _listDependency, [packRoot]( const ContentPackDependency& dependency )
         { return isSamePackRoot( dependency._pack, packRoot ); } );
     }
 
@@ -264,17 +264,13 @@ namespace sw
 
     bool ContentPackList::isSharedPack( string_view packRoot )
     {
-        for ( const utf8* pShared : constant::path::kArrSharedPack )
-        {
-            if ( ContentPackManifest::isSamePackRoot( packRoot, pShared ) )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( constant::path::kArrSharedPack, [packRoot]( const utf8* pShared )
+        { return ContentPackManifest::isSamePackRoot( packRoot, pShared ); } );
     }
 
     bool ContentPackList::contains( string_view packRoot ) const
     {
-        return VectorUtil::containsIf( _listPack, [packRoot]( const ContentPackListEntry& pack )
+        return ContainerUtil::containsIf( _listPack, [packRoot]( const ContentPackListEntry& pack )
         { return ContentPackManifest::isSamePackRoot( pack._packRoot, packRoot ); } );
     }
 
@@ -591,9 +587,8 @@ namespace sw
 
     // 팩 매니페스트 종류 칸 — 종류 판정(`AssetTypeRegistry::collectPathMatches` · `AssetRefBase`)이 묻는다.
     SW_ENGINE_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem );
-    SW_ENGINE_SUBSYSTEM( ContentPackKindSourceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( ContentPackKindSourceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         ContentPackKindSourceSubsystem& owner = scope.emplaceSubsystem<ContentPackKindSourceSubsystem>();
         (void)scope.exposeMember( owner, owner.getKindSource() ); // 새 범위라 겹치지 않는다
     } );

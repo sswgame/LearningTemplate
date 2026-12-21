@@ -256,7 +256,7 @@ namespace sw::editor
         string         _tileSetBuffer;  ///< Tile 레이어의 타일셋 경로 입력란
         TileSetAsset   _tileSet;        ///< 읽은 타일셋
         string         _loadedTileSet;  ///< `_tileSet` 을 읽은 경로. 읽기에 실패한 경로도 기록해서 같은 실패를 반복하지 않는다
-        vector<uint16> _listBrushIndex; ///< 그릴 때마다 맵에서 옮겨 둔 셀별 브러시 번호 + 1
+        vector<uint16> _listBrushIndex; ///< 맵에서 옮겨 둔 셀별 브러시 번호 + 1(`_bBrushIndexStale` 일 때만 다시 옮긴다)
         vector<int2>   _listStrokeCell; ///< 이번 프레임에 칠할 셀(지난 셀에서 이번 셀까지의 선분). 멤버로 두어 프레임마다 할당하지 않는다
         vector<uint64> _listCellValue;  ///< 채우기 도구가 비교할 셀 값. 멤버로 두어 누를 때마다 할당하지 않는다
         /// 셀(`packInt32Pair( y, x )`) → `_map._listWarp` 번호. 같은 셀이 둘이면 앞 것이다. 읽을 때 `_warpIndexGeneration` 이 `_warpGeneration` 과 다르면 다시 짓는 캐시라 const 에서도 갱신한다.
@@ -280,8 +280,9 @@ namespace sw::editor
         TileFlagLayer                         _flagLayer;
         PaintTool                             _tool;
         uint8                                 _bErase;
-        uint8                                 _bStrokeActive : 1; ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
-        uint8                                 _bDragActive   : 1; ///< Rect · Line 도구로 누른 채 드래그하고 있다
-        uint8                                 _bAwaitRelease : 1; ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
+        uint8                                 _bStrokeActive    : 1; ///< 지난 프레임에 칠하고 있었다. 이번 프레임은 `_lastPaintCell` 에서 이어서 칠한다
+        uint8                                 _bDragActive      : 1; ///< Rect · Line 도구로 누른 채 드래그하고 있다
+        uint8                                 _bAwaitRelease    : 1; ///< 스포이트로 집은 버튼을 아직 놓지 않았다 — 놓을 때까지 칠하지 않는다
+        uint8                                 _bBrushIndexStale : 1; ///< 맵 교체 · 크기 변경 · 타일 칠하기 · 타일셋 교체 뒤 `_listBrushIndex` 를 다시 옮겨야 한다
     };
 } // namespace sw::editor

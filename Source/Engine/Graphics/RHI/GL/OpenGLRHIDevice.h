@@ -12,7 +12,7 @@
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/RandomMix.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Config/RHIBackend.h"
@@ -316,15 +316,12 @@ namespace sw
             /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
             size_t computeHash() const
             {
-                size_t hash = static_cast<size_t>( _depth.getPacked() ) * 1315423911u;
-                hash ^= static_cast<size_t>( _colorCount ) + RandomMix::kGoldenRatio32;
-                hash ^= static_cast<size_t>( _depthSlice ) * 2654435761u;
+                uint64 hash = Hash::compute<HashAlgorithm::Local>( _depth.getPacked(), _colorCount, _depthSlice, _depthMip );
                 for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    hash = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _arrColor[colorIndex].getPacked() ) ) );
-                    hash ^= static_cast<size_t>( _arrColorSlice[colorIndex] ) * 2246822519u;
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, _arrColor[colorIndex].getPacked(), _arrColorSlice[colorIndex], _arrColorMip[colorIndex] );
                 }
-                return hash;
+                return static_cast<size_t>( hash );
             }
         };
 
@@ -362,6 +359,8 @@ namespace sw
         };
         /** @brief 주인 칸을 잡고 makeCurrent 를 한 번 시도합니다. 다른 스레드가 쥐고 있으면 네이티브를 부르지 않습니다. */
         [[nodiscard]] ContextAcquireResult tryMakeCurrentAndRecordOwner();
+        /** @brief 계측이 켜졌고 쿼리 묶음이 다 만들어졌으면 true 입니다(어느 스레드에서나 읽는다). */
+        [[nodiscard]] bool isTimestampActive() const { return _bTimestampEnabled.load( std::memory_order_relaxed ) != SW_FALSE && _bTimestampReady.load( std::memory_order_acquire ) != SW_FALSE; }
         /** @brief 타임스탬프 쿼리 객체를 한 번만 만듭니다. */
         void ensureTimestampQueries();
         /** @brief 다시 쓰기 직전의 묶음에서 결과를 마이크로초로 변환합니다(기다리지 않습니다). */

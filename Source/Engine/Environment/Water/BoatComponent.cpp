@@ -181,9 +181,8 @@ namespace sw
         pScene->addTorque( body, float3{ 0.0f, -_yawDrag * angularVelocity._y * submergedRatio, 0.0f } );
     }
 
-    void BoatComponent::releasePhysics( ScenePhysicsSubsystem& physics )
+    void BoatComponent::releasePhysics( ScenePhysicsSubsystem& /*physics*/ )
     {
-        (void)physics;
         _state = BoatState{};
     }
 } // namespace sw

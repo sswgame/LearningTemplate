@@ -366,7 +366,6 @@ namespace sw
         float32 getAverageHappiness() const;
         /** @brief 공원을 연 뒤 지난 게임 시간입니다(걸음 수 × 걸음). */
         GameSeconds getElapsed() const { return _stepCount.getElapsed( _stepTimer.getStep() ); }
-        ParkStep    getStepCount() const { return _stepCount; }
         /** @brief 지금 공원 안 손님 중 그 생각을 하는 수를 반환합니다. */
         uint32                countGuestsThinking( ParkGuestThought thought ) const;
         const ThemeParkRules& getSettings() const { return _settings; }

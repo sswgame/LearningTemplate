@@ -16,9 +16,11 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h"
+#include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceAuditedWriteQueue.h"
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
@@ -40,6 +42,32 @@ namespace sw
         ServiceStore*       _pStore{ nullptr };        ///< 필수
         ServerBus*          _pBus{ nullptr };          ///< 서버가 한 대이면 null 이다. 바꾼 뒤 알리기만 하며, 받기는 바인딩이 구독한다
         const RemoteConfig* _pRemoteConfig{ nullptr }; ///< null 이면 '@' 값은 그대로 두고 긴급 스위치도 없다
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 라이브 이벤트 시작 푸시의 약속입니다(OnlineKits G5). 서버와 앱이 같은 이름을 씁니다.
+     * @details 이벤트 매개변수에 `push.title` · `push.body`(현지화 키, 원격 설정 `@키` 가능)가 있으면 이벤트가 열릴 때 지역 토픽으로 한 번 보낸다. `push.link` 는 앱이 열 화면이다.
+     *          토픽은 지역마다 `liveops.<지역>`, 지역 제한이 없는 이벤트는 `liveops.all` 이다 — 앱이 자기 지역의 토픽을 구독한다. 문구는 현지화 키라 기기가 자기 언어로 풀어서
+     *          언어 토픽은 따로 두지 않는다. 계정마다 보내지 않으므로 계정 도배 제한은 적용하지 않는다.
+     */
+    struct LiveOpsPush
+    {
+        static constexpr const utf8* kTitleParameter = "push.title";
+        static constexpr const utf8* kBodyParameter  = "push.body";
+        static constexpr const utf8* kLinkParameter  = "push.link";
+        static constexpr const utf8* kAllTopic       = "liveops.all";
+        static constexpr const utf8* kTopicPrefix    = "liveops.";
+        static constexpr Duration    kStartGrace     = Duration::fromSeconds( 600 ); ///< 열린 지 이만큼 안에 처음 본 이벤트만 시작으로 알린다(서버가 다시 떠서 옛 이벤트를 다시 알리지 않는다)
+
+        static string makeRegionTopic( string_view region )
+        {
+            StringBuilder<constant::buffer::kMax128> topic;
+            topic.appendFormat( "%#%#", kTopicPrefix, region );
+            return topic.toString();
+        }
     };
 } // namespace sw
 
@@ -119,13 +147,11 @@ namespace sw
         void setEvent( const LiveEventDef& definition, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
         void removeEvent( string_view eventID, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         // ILiveEventControl
-        void setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
-        void collectEventJSON( vector<string>& outListJSON ) const override;
-        void takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.takeControlCompletions( outListCompletion ); }
-        void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
-
-        const vector<LiveEventDef>& getEvents() const { return _listEvent; }
-        int32                       getPendingCount() const { return _store.getOpenCount(); }
+        void  setEventJSON( string_view definitionJSON, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
+        void  collectEventJSON( vector<string>& outListJSON ) const override;
+        void  takeControlCompletions( vector<ServiceControlCompletion>& outListCompletion ) override { _writeQueue.takeControlCompletions( outListCompletion ); }
+        void  takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _writeQueue.takeCompletions( outListCompletion ); }
+        int32 getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 저장소 작업의 `complete` 가 호출합니다. 키트 안에서만 씁니다. */
         void applyReload( vector<LiveEventDef>&& listEvent, bool bReadOk, UnixMilliseconds now );

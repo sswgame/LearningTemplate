@@ -192,7 +192,7 @@ namespace sw
     const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
     {
         const bool bTranslucent = VectorUtil::contains( listMaterialDefine, kMaterialTranslucentDefine );
-        const bool bSceneColor  = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+        const bool bSceneColor  = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
          {
             const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
             return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.usesTransparentBatch() == bTranslucent &&
@@ -208,7 +208,7 @@ namespace sw
             const bool bSceneColorPass = pFeatureDefine != nullptr && info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() == false;
             if ( bSceneColorPass == false || VectorUtil::contains( listMaterialDefine, pFeatureDefine ) == false )
                 continue;
-            const bool bFeaturePass = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+            const bool bFeaturePass = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
             { return string_view( pass._resolvedMaterialFilter._requiredDefine ) == string_view( pFeatureDefine ) && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
             if ( bFeaturePass == false )
                 return pFeatureDefine;
@@ -236,10 +236,10 @@ namespace sw
             case RenderViewScreenBuffer::ExposureFalseColor:
                 break;
         }
-        return VectorUtil::containsIf( _desc._listPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
+        return ContainerUtil::containsIf( _desc._listPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
         {
             const bool bPass = info._requiredPass == RenderViewModePass::Tonemap ? pass.usesTonemap() : pass.supportsScreenBufferView();
-            return bPass && ( requiredInput == EngineTextureRole::Invalid || VectorUtil::containsIf( pass._listResolvedInput, [requiredInput]( const RenderGraphPassDesc::ResolvedAttachment& input )
+            return bPass && ( requiredInput == EngineTextureRole::Invalid || ContainerUtil::containsIf( pass._listResolvedInput, [requiredInput]( const RenderGraphPassDesc::ResolvedAttachment& input )
             { return input._role == requiredInput; } ) );
         } );
     }
@@ -576,12 +576,8 @@ namespace sw
             /** @brief @p pass 가 @p listAttachment 중 하나를 텍스처로 읽으면 true 입니다(자기가 첨부로 여는 이름의 입력 선언은 읽기 · 쓰기 순서일 뿐이다 — 그래프가 쓰기 하나로 합친다). */
             static bool usesAnyAttachmentAsTexture( const RenderGraphPassDesc& pass, const vector<hashed_string>& listAttachment )
             {
-                for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
-                {
-                    if ( isOpenedAttachment( pass, input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ) )
-                        return true;
-                }
-                return false;
+                return ContainerUtil::containsIf( pass._listResolvedInput, [&pass, &listAttachment]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                { return isOpenedAttachment( pass, input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ); } );
             }
 
             /** @brief @p name 을 쓰는(출력으로 선언한) 패스 수입니다. */
@@ -602,7 +598,7 @@ namespace sw
                 {
                     const RenderPassKindInfo& info                = RenderPassKindInfo::find( pass._type );
                     const bool                bEffectType         = info.isGenericFullscreen() || info.shouldBypassToSource() || info.shouldCullWhenUnconsumed();
-                    const bool                bWritesHistory      = VectorUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+                    const bool                bWritesHistory      = ContainerUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
                                         { return output._historyResource.empty() == false; } );
                     const bool                bSideEffects        = info.hasSideEffects() || info.isOutputPass() || info.writesDepth() || bWritesHistory;
                     const bool                bKeptForSideEffects = bEffectType == false && bSideEffects;
@@ -616,7 +612,7 @@ namespace sw
                     {
                         for ( const RenderGraphPassDesc& other : desc._listPass )
                         {
-                            const bool bReads = VectorUtil::containsIf( other._listResolvedInput, [&output]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            const bool bReads = ContainerUtil::containsIf( other._listResolvedInput, [&output]( const RenderGraphPassDesc::ResolvedAttachment& input )
                             { return input._attachment == output._attachment; } );
                             bConsumed         = bConsumed || ( &other != &pass && bReads );
                         }
@@ -706,7 +702,7 @@ namespace sw
                         }
                         else
                         {
-                            bRead = VectorUtil::containsIf( pass._listResolvedInput, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            bRead = ContainerUtil::containsIf( pass._listResolvedInput, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
                             { return input._attachment == name; } );
                         }
                     }
@@ -1160,7 +1156,6 @@ namespace sw
             static uint32 validateAttachmentHistories( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                uint32 jitterPassCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const EngineTextureRole historyRole = pass._resolvedHistoryRole;
@@ -1178,7 +1173,7 @@ namespace sw
                                          sourcePath, pass._name );
                         ++issueCount;
                     }
-                    const bool bInputRole = VectorUtil::containsIf( pass._listResolvedInput, [historyRole]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                    const bool bInputRole = ContainerUtil::containsIf( pass._listResolvedInput, [historyRole]( const RenderGraphPassDesc::ResolvedAttachment& input )
                     { return input._role == historyRole; } );
                     if ( historyRole != EngineTextureRole::Invalid && bInputRole )
                     {
@@ -1192,17 +1187,11 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterMissing", "[%#] TAA pass '%#': declare _bTemporalJitter=\"true\" - TAA accumulates jittered frames", sourcePath, pass._name );
                         ++issueCount;
                     }
-                    jitterPassCount += pass._bTemporalJitter != SW_FALSE ? 1u : 0u;
-                }
-                if ( jitterPassCount > 1 )
-                {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterTwice", "[%#] %# passes declare _bTemporalJitter - the view projection has one jitter, so one pass owns it", sourcePath, jitterPassCount );
-                    ++issueCount;
                 }
                 // @p fnPassMatches 를 만족하는 패스의 첫 컬러 출력이 @p attachment 면 true 입니다.
                 const auto isFirstOutputOfPass = [&desc]( const RenderPassAttachment& attachment, bool ( *fnPassMatches )( const RenderGraphPassDesc& ) )
                 {
-                    return VectorUtil::containsIf( desc._listPass, [&attachment, fnPassMatches]( const RenderGraphPassDesc& pass )
+                    return ContainerUtil::containsIf( desc._listPass, [&attachment, fnPassMatches]( const RenderGraphPassDesc& pass )
                     { return fnPassMatches( pass ) && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment == attachment._name; } );
                 };
                 const auto isTemporalPass = []( const RenderGraphPassDesc& pass )
@@ -1231,7 +1220,7 @@ namespace sw
                     uint32 writerCount{ 0 };
                     for ( const RenderGraphPassDesc& pass : desc._listPass )
                     {
-                        writerCount += VectorUtil::containsIf( pass._listResolvedColorOutput, [&attachment]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                        writerCount += ContainerUtil::containsIf( pass._listResolvedColorOutput, [&attachment]( const RenderGraphPassDesc::ResolvedAttachment& output )
                         { return output._attachment == attachment._name; } )
                                          ? 1u
                                          : 0u;
@@ -1799,7 +1788,7 @@ namespace sw
                     for ( uint32 requiredIndex = 0; requiredIndex < pContract->_requiredCount; ++requiredIndex )
                     {
                         const EngineTextureRole required = pContract->_arrRequired[requiredIndex];
-                        const bool              bFound   = VectorUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                        const bool              bFound   = ContainerUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
                                        { return input._role == required; } );
                         if ( bFound )
                             continue;
@@ -2038,16 +2027,6 @@ namespace sw
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
                     if ( pass._type != RenderPassKind::PostProcessMaterial || pass._blendableLocation == PostProcessBlendableLocation::None )
                         continue;
-                    for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
-                    {
-                        const RenderGraphPassDesc& earlier = desc._listPass[earlierIndex];
-                        if ( earlier._type == RenderPassKind::PostProcessMaterial && earlier._blendableLocation == pass._blendableLocation )
-                        {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,
-                                             earlier._name, pass._name, getEnumName( pass._blendableLocation ) );
-                            ++issueCount;
-                        }
-                    }
                     if ( pass._blendableLocation != PostProcessBlendableLocation::ReplacingTonemap )
                         continue;
                     if ( pass._listResolvedColorOutput.size() != 1 )
@@ -2123,7 +2102,7 @@ namespace sw
                 {
                     if ( pass._type != RenderPassKind::SSAO )
                         continue;
-                    const bool bGBufferNormal = VectorUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+                    const bool bGBufferNormal = ContainerUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
                     { return input._role == EngineTextureRole::GBufferNormal; } );
                     const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, kAmbientOcclusionNormalFromDepthDefine );
                     if ( bGBufferNormal != bFromDepth )
@@ -2216,7 +2195,7 @@ namespace sw
     } // namespace
 
     /**
-     * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)만 빼고. 톤맵하는 패스도 하나다. 프레임 패스 종류는 예외 없이 한 번이다(`FramePassTypeDuplicated`).
+     * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)만 빼고. 톤맵하는 패스 · 지터 패스 · 후처리 머티리얼 자리도 하나다(조회 표의 첫 번호를 쓴다). 프레임 패스 종류는 예외 없이 한 번이다(`FramePassTypeDuplicated`).
      * @details 실행이 종류 하나의 상태(TAA 기록 · 조명 타일 · 입자 원본 · 깊이 프리패스 표시)를 쥐고 그 종류의 첫 패스를 찾는다. 둘째 패스의 서술은 조용히 무시되거나 첫째의 상태를 덮는다.
      *          같은 것의 첫 패스 번호는 조회 표(`rebuildPassSlots`)가 이미 쥐고 있어 다시 찾지 않는다. 이 패스가 첫 패스가 아니면 앞에 있고, 오류는 둘째 패스에서 첫 패스를 가리킨다.
      */
@@ -2230,6 +2209,20 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTonemapsTwice", "[%#] pass '%#' tonemaps, and so does pass '%#' - one pass applies the tonemap (auto exposure reads it)", sourcePath, pass._name,
                                  _desc._listPass[_lookup._tonemapSlot._firstIndex]._name );
+                ++issueCount;
+            }
+            if ( pass._bTemporalJitter != SW_FALSE && passIndex != _lookup._temporalJitterSlot._firstIndex )
+            {
+                SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterTwice", "[%#] pass '%#' declares _bTemporalJitter, and so does pass '%#' - the view projection has one jitter, so one pass owns it", sourcePath, pass._name,
+                                 _desc._listPass[_lookup._temporalJitterSlot._firstIndex]._name );
+                ++issueCount;
+            }
+            const uint32 locationIndex    = static_cast<uint32>( pass._blendableLocation );
+            const bool   bTrackedLocation = pass._type == RenderPassKind::PostProcessMaterial && locationIndex < kPostProcessBlendableLocationCount;
+            if ( bTrackedLocation && passIndex != _lookup._arrBlendableSlot[locationIndex]._firstIndex )
+            {
+                SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,
+                                 _desc._listPass[_lookup._arrBlendableSlot[locationIndex]._firstIndex]._name, pass._name, getEnumName( pass._blendableLocation ) );
                 ++issueCount;
             }
             const uint32 kindIndex  = static_cast<uint32>( pass._type );

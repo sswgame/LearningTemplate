@@ -2,6 +2,7 @@
 
 #include "Engine/Visual/Component/InstancedMeshComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
@@ -246,12 +247,8 @@ namespace sw
     {
         if ( _meshLoad.isLoading() )
             return true;
-        for ( const MeshHandle& load : _listPartLoad )
-        {
-            if ( load.isLoading() )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _listPartLoad, []( const MeshHandle& load )
+        { return load.isLoading(); } );
     }
 
     AsyncLoadState InstancedMeshComponent::acquireMergedMesh( shared_ptr<Mesh>& outMesh )

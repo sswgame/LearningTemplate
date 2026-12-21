@@ -53,12 +53,7 @@ namespace sw
                 const bool bPackBreak  = hasBreak( manifest._packFileName ) || hasBreak( manifest._indexSHA256Hex );
                 if ( bBuildBreak || bPackBreak )
                     return true;
-                for ( const string& removedPath : manifest._listRemovedPath )
-                {
-                    if ( hasBreak( removedPath ) )
-                        return true;
-                }
-                return false;
+                return ContainerUtil::containsIf( manifest._listRemovedPath, hasBreak );
             }
 
             /**
@@ -316,8 +311,8 @@ namespace sw
         appendLine( "pack", string_view{ manifest._packFileName } );
         appendLine( "indexSHA256", string_view{ manifest._indexSHA256Hex } );
         utf8 arrCount[24];
-        const auto [pCountEnd, countError] = std::to_chars( arrCount, arrCount + sizeof( arrCount ), manifest._listRemovedPath.size() );
-        (void)countError; // 24 칸에 64 비트 십진수가 들어간다
+        // 24 칸에 64 비트 십진수가 들어가므로 오류 코드는 보지 않는다.
+        [[maybe_unused]] const auto [pCountEnd, countError] = std::to_chars( arrCount, arrCount + sizeof( arrCount ), manifest._listRemovedPath.size() );
         appendLine( "removedCount", string_view{ arrCount, static_cast<size_t>( pCountEnd - arrCount ) } );
         for ( const string& removedPath : manifest._listRemovedPath )
         {

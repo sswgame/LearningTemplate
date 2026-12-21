@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
@@ -250,13 +251,13 @@ namespace sw
 
     MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID )
     {
-        const auto stateIt = _mapModeState.find( string( modeID ) );
+        const auto stateIt = ContainerUtil::find( _mapModeState, modeID );
         return stateIt == _mapModeState.end() ? nullptr : &stateIt->second;
     }
 
     const MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID ) const
     {
-        const auto stateIt = _mapModeState.find( string( modeID ) );
+        const auto stateIt = ContainerUtil::find( _mapModeState, modeID );
         return stateIt == _mapModeState.end() ? nullptr : &stateIt->second;
     }
 
@@ -449,17 +450,15 @@ namespace sw
     {
         if ( _partyLookupTable.hasOwnedBy( accountID ) )
             return true;
-        for ( const RatingWait& wait : _listRatingWait )
+        const bool bRatingWait = ContainerUtil::containsIf( _listRatingWait, [accountID]( const RatingWait& wait )
+        { return VectorUtil::contains( wait._listAccount, accountID ); } );
+        if ( bRatingWait )
+            return true;
+        return ContainerUtil::containsIf( _mapTicketToReservation, [accountID]( const auto& entry )
         {
-            if ( VectorUtil::contains( wait._listAccount, accountID ) )
-                return true;
-        }
-        for ( const auto& [ticketID, reservation] : _mapTicketToReservation )
-        {
-            if ( reservation._bDropped == SW_FALSE && VectorUtil::containsBy<&MatchMember::_accountID>( reservation._ticket._listMember, accountID ) )
-                return true;
-        }
-        return false;
+            const auto& reservation = entry.second;
+            return reservation._bDropped == SW_FALSE && VectorUtil::containsBy<&MatchMember::_accountID>( reservation._ticket._listMember, accountID );
+        } );
     }
 
     bool MatchQueueLogic::isRatingLoaded( const MatchModeDef& mode, AccountID accountID ) const
@@ -567,9 +566,9 @@ namespace sw
         _dependencies._pPartyLobby->reservePartyTicket( partyID, ticket._ticketID, listAccount, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchQueueLogic::onPartyTicketReserved, this ) );
     }
 
-    void MatchQueueLogic::onPartyTicketReserved( uint64 ticketID, MatchmakingServiceResult result, const PartySnapshot& party )
+    void MatchQueueLogic::onPartyTicketReserved( uint64 ticketID, MatchmakingServiceResult result, const PartySnapshot& /*party*/ )
     {
-        (void)party; // 멤버는 기록이 견주었다
+        // 멤버는 기록이 견주었다
         const auto reservationIt = _mapTicketToReservation.find( ticketID );
         if ( reservationIt == _mapTicketToReservation.end() )
             return;
@@ -900,9 +899,8 @@ namespace sw
         (void)MatchQueueBus::kCancelTopic.publish( *_dependencies._pBus, modeID, MatchTicketCancel{ ticketID } ); // 실패는 발행이 로그에 남겼다 — 낸 서버의 확인 시한이 끝낸다
     }
 
-    void MatchQueueLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds now )
+    void MatchQueueLogic::handleBusMessage( const ServerBus& bus, const ServerBusMessage& message, UnixMilliseconds /*now*/ )
     {
-        (void)now;
         if ( MatchQueueBus::kQueueTopic.matches( message ) )
         {
             MatchTicket ticket;

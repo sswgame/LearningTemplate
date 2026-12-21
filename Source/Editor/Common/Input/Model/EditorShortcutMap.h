@@ -161,6 +161,7 @@ namespace sw::editor
     private:
         InputMap      _map;
         hashed_string _focusedPanelLayer;                        ///< 지금 켠 패널 레이어(없으면 빈 이름)
+        string        _focusedPanelID;                           ///< `_focusedPanelLayer` 를 정할 때의 패널 id. 같은 id 가 다시 오면 레이어를 다시 찾지 않는다(레이어 표는 `rebuildMap` 만 바꾼다)
         hashed_string _arrActionName[editorinput::kActionCount]; ///< 코드 액션 이름(열거자 차례). 만들 때 한 번 intern 한다 — 이름 풀이 선 뒤라 정적 상수로 둘 수 없다
     };
 } // namespace sw::editor

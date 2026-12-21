@@ -27,11 +27,11 @@ namespace sw
             const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
             if ( found.has_value() == false )
                 return DevCommandFailure::make( found.error() );
-            return ExecFunctionCommand::run( **found, listArgument[1], vector<string>( listArgument.begin() + 2, listArgument.end() ) );
+            return ExecFunctionCommand::run( **found, listArgument[1], listArgument, 2 );
         }
     } // namespace
 
-    DevCommandResult ExecFunctionCommand::run( GameObject& object, string_view functionName, const vector<string>& listArgument )
+    DevCommandResult ExecFunctionCommand::run( GameObject& object, string_view functionName, const vector<string>& listArgument, size_t firstArgument )
     {
         const hashed_string                      name( functionName );
         StringBuilder<constant::buffer::kMax256> reply;
@@ -44,17 +44,13 @@ namespace sw
             if ( pFunction == nullptr || pFunction->_metadata->getEditor()._bExec == SW_FALSE )
                 continue;
             ReflectedValue          returned;
-            const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned );
+            const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned, firstArgument );
             if ( result != ReflectCallResult::Ok )
-            {
-                reply.appendFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
-                return DevCommandFailure::make( reply.view() );
-            }
+                return DevCommandFailure::makeFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
             reply.appendFormat( "%#.%#", pType->_name.c_str(), functionName );
             return DevCommandReply::fromReflectedReturn( reply.view(), returned );
         }
-        reply.appendFormat( "no component of '%#' has a FUNCTION( Exec ) named '%#'", object.getName().c_str(), functionName );
-        return DevCommandFailure::make( reply.view() );
+        return DevCommandFailure::makeFormat( "no component of '%#' has a FUNCTION( Exec ) named '%#'", object.getName().c_str(), functionName );
     }
 
     SW_DEV_COMMAND( ExecFunction, "exec", "exec <object> <function> [argument...]", "Call a FUNCTION( Exec ) method of a named object's component in the active scene", &runExecCommand );

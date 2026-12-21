@@ -81,7 +81,7 @@ namespace sw
             _bCursorPlaced = SW_TRUE;
         }
         dispatchInput( manager, director );
-        showField( director, manager );
+        drawFrame( std::tie( _cubeViews, _unitViews ), manager, &SRPGCursorComponent::showField, director, manager );
     }
 
     void SRPGCursorComponent::submitInput( const GameModeInput& input, SRPGGameModeComponent& director )
@@ -122,7 +122,6 @@ namespace sw
             _bThreatFresh   = SW_TRUE;
         }
         const int32 width = field.getWidth();
-        _cubeViews.begin();
         for ( int32 y = 0; y < field.getHeight(); ++y )
         {
             for ( int32 x = 0; x < width; ++x )
@@ -134,10 +133,8 @@ namespace sw
         }
         (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( _cursor._x ), _cursorHeight, static_cast<float32>( _cursor._y ) ) }, _cursorHalfExtent * 2.0f, 0.0f,
                                _cursorColor );
-        _cubeViews.end( manager );
 
         const float3 unitScale{ _unitRadius * 2.0f };
-        _unitViews.begin();
         for ( size_t index = 0; index < field.getUnits().size(); ++index )
         {
             const SRPGUnit& unit = field.getUnits()[index];
@@ -147,6 +144,5 @@ namespace sw
             const SRGBColor color     = unit._team == kSRPGPlayerTeam ? ( bSelected ? _selectedColor : _playerColor ) : _enemyColor;
             (void)_unitViews.show( manager, _spherePrefab, AbsolutePosition{ float3( static_cast<float32>( unit._cell._x ), _unitHeight, static_cast<float32>( unit._cell._y ) ) }, unitScale, 0.0f, color );
         }
-        _unitViews.end( manager );
     }
 } // namespace sw

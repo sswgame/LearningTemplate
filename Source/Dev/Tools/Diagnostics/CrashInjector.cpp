@@ -64,6 +64,13 @@ namespace sw
                 return overflowStack( depth + 1, bStop ) + arrPad[0];
             }
 
+            /** @brief 널 포인터에 씁니다(접근 위반). `volatile` 이라 컴파일러가 쓰기를 없애지 않는다. */
+            static void writeThroughNullPointer()
+            {
+                volatile int32* pNull = nullptr;
+                *pNull                = 1;
+            }
+
             static void overflowStackOnWorker()
             {
                 volatile bool bStop = false;
@@ -79,8 +86,7 @@ namespace sw
             case CrashInjectionKind::AccessViolation:
             {
                 SW_LOG_ERROR_ID( "CrashInjection.WritingThroughNullPointer", "[CrashTest] writing through a null pointer" );
-                volatile int32* pNull = nullptr;
-                *pNull                = 1;
+                CrashInjectorInternal::writeThroughNullPointer();
                 break;
             }
             case CrashInjectionKind::StackOverflow:
@@ -126,8 +132,7 @@ namespace sw
                 {
                     ThreadUtil::yield();
                 }
-                volatile int32* pNull = nullptr;
-                *pNull                = 1;
+                CrashInjectorInternal::writeThroughNullPointer();
                 break;
             }
             case CrashInjectionKind::None:

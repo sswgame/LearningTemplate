@@ -173,7 +173,7 @@ namespace sw
          */
         bool matchesRedirectHash( const uint32 oldNameHash ) const noexcept
         {
-            return VectorUtil::containsIf( _listAlias, [&]( const hashed_string& alias )
+            return ContainerUtil::containsIf( _listAlias, [&]( const hashed_string& alias )
             { return alias.empty() == false && alias.getHash() == oldNameHash; } );
         }
 
@@ -186,7 +186,7 @@ namespace sw
         {
             if ( hashed_string::matchesWrittenName( text, _name.view() ) )
                 return true;
-            return VectorUtil::containsIf( _listAlias, [&]( const hashed_string& alias )
+            return ContainerUtil::containsIf( _listAlias, [&]( const hashed_string& alias )
             { return alias.empty() == false && hashed_string::matchesWrittenName( text, alias.view() ); } );
         }
 

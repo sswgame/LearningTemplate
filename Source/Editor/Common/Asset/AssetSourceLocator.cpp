@@ -47,9 +47,8 @@ namespace sw::editor
 
     expected<DiskPath> AssetSourceLocator::resolve( const DiskPath& sourcePath )
     {
-        const DiskPath diskPath = sourcePath;
-        if ( FileUtil::isRegularFile( diskPath ) )
-            return diskPath;
+        if ( FileUtil::isRegularFile( sourcePath ) )
+            return sourcePath;
         const expected<AbsolutePath> storeRoot = loadStoreRoot();
         if ( storeRoot.has_value() == false )
             return unexpected( storeRoot.error() );
@@ -58,10 +57,9 @@ namespace sw::editor
 
     expected<DiskPath> AssetSourceLocator::resolveInStore( const DiskPath& sourcePath, const AbsolutePath& storeRoot )
     {
-        const DiskPath diskPath = sourcePath;
-        if ( FileUtil::isRegularFile( diskPath ) )
-            return diskPath;
-        const optional<AssetSourceAddress> address = AssetSourceLocatorInternal::findStoredAddress( diskPath );
+        if ( FileUtil::isRegularFile( sourcePath ) )
+            return sourcePath;
+        const optional<AssetSourceAddress> address = AssetSourceLocatorInternal::findStoredAddress( sourcePath );
         if ( address.has_value() == false )
             return unexpected( Error{ ErrorKind::NotFound, "the source file is missing and its .meta names no stored source", sourcePath.str() } );
         AbsolutePath storePath = makeStorePath( storeRoot, *address );

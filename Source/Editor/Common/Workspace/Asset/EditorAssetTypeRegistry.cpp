@@ -128,13 +128,13 @@ namespace sw::editor
             /** @brief 종류의 규칙 하나에라도 맞으면 true 입니다. */
             static bool matchesAnyRule( const EditorAssetTypeRegistration& registration, string_view path )
             {
-                return VectorUtil::containsIf( registration._listRule, [&]( const EditorAssetMatchRule& rule )
+                return ContainerUtil::containsIf( registration._listRule, [&]( const EditorAssetMatchRule& rule )
                 { return matchRule( rule, path ) != 0; } );
             }
 
             static bool containsSuffix( const vector<string>& listSuffix, string_view suffix )
             {
-                return VectorUtil::containsIf( listSuffix, [&]( const string& existing )
+                return ContainerUtil::containsIf( listSuffix, [&]( const string& existing )
                 { return StringUtil::equals( existing, suffix, TextCase::IgnoreCase ); } );
             }
 

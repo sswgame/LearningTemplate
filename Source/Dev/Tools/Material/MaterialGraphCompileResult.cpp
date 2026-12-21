@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Hash/Hash.h"
@@ -280,7 +281,7 @@ namespace sw
                         return "Inputs must be 'Name:type' entries split by '|' with type float, float2, float3 or float4";
                     if ( isFreeName( pin._name ) == false )
                         return "an input name is not an identifier, is an HLSL word or 'context', or starts with sw_custom_";
-                    if ( VectorUtil::containsIf( outListPin, [&pin]( const MaterialGraphInputInfo& existing )
+                    if ( ContainerUtil::containsIf( outListPin, [&pin]( const MaterialGraphInputInfo& existing )
                     { return existing._name == pin._name; } ) )
                         return "two inputs have the same name";
                     outListPin.push_back( pin );
@@ -323,7 +324,7 @@ namespace sw
                 string_view    _lobeDefines; ///< 공백으로 나눈 엽 define(shading_model.hlsli 머리말 표)
 
                 /** @brief 겹 모델인지 봅니다. 겹 모델 목록은 kLayeredModelBits 한 곳이 정한다(덧붙임 핀 표와 같은 비트). */
-                [[nodiscard]] bool isLayered() const { return ( kLayeredModelBits & makeModelBit( _id ) ) != 0; }
+                [[nodiscard]] bool isLayered() const { return isLayeredModel( _id ); }
             };
             static constexpr ShadingModelEntry kArrShadingModel[] = {
                 {          "Unlit",           ShadingModelID::Unlit,               ShadingModelID::Unlit,                                                    ""},
@@ -345,15 +346,16 @@ namespace sw
             static constexpr size_t kDefaultLitIndex = 1;
             static_assert( kArrShadingModel[kDefaultLitIndex]._id == ShadingModelID::DefaultLit, "설정 ShadingModel 의 기본값은 DefaultLit 이다" );
 
-            [[nodiscard]] static uint32 makeModelBit( ShadingModelID id ) { return 1u << static_cast<uint32>( id ); }
-            // 클래스 안의 constexpr 함수는 클래스가 끝나기 전 상수식에 못 쓴다 — 비트를 시프트로 적는다.
-            static constexpr uint32 kSubsurfaceBit      = 1u << static_cast<uint32>( ShadingModelID::Subsurface );
-            static constexpr uint32 kClothBit           = 1u << static_cast<uint32>( ShadingModelID::Cloth );
-            static constexpr uint32 kEyeBit             = 1u << static_cast<uint32>( ShadingModelID::Eye );
-            static constexpr uint32 kThinTranslucentBit = 1u << static_cast<uint32>( ShadingModelID::ThinTranslucent );
-            static constexpr uint32 kAnisotropicBit     = 1u << static_cast<uint32>( ShadingModelID::Anisotropic );
-            static constexpr uint32 kLayeredModelBits   = kSubsurfaceBit | kClothBit | kEyeBit | kThinTranslucentBit | kAnisotropicBit | ( 1u << static_cast<uint32>( ShadingModelID::ClearCoat ) );
-            static constexpr uint32 kLitModelBits       = kLayeredModelBits | ( 1u << static_cast<uint32>( ShadingModelID::DefaultLit ) );
+            static constexpr uint32 kSubsurfaceBit      = EnumUtil::bit<uint32>( ShadingModelID::Subsurface );
+            static constexpr uint32 kClothBit           = EnumUtil::bit<uint32>( ShadingModelID::Cloth );
+            static constexpr uint32 kEyeBit             = EnumUtil::bit<uint32>( ShadingModelID::Eye );
+            static constexpr uint32 kThinTranslucentBit = EnumUtil::bit<uint32>( ShadingModelID::ThinTranslucent );
+            static constexpr uint32 kAnisotropicBit     = EnumUtil::bit<uint32>( ShadingModelID::Anisotropic );
+            static constexpr uint32 kLayeredModelBits   = kSubsurfaceBit | kClothBit | kEyeBit | kThinTranslucentBit | kAnisotropicBit | EnumUtil::bit<uint32>( ShadingModelID::ClearCoat );
+            static constexpr uint32 kLitModelBits       = kLayeredModelBits | EnumUtil::bit<uint32>( ShadingModelID::DefaultLit );
+
+            /** @brief 겹 모델인지 봅니다(표 줄 `ShadingModelEntry` 와 생성한 머티리얼 글이 같은 판정을 쓴다). */
+            [[nodiscard]] static bool isLayeredModel( ShadingModelID id ) { return ( kLayeredModelBits & EnumUtil::bit<uint32>( id ) ) != 0; }
 
             /**
              * @brief 출력 노드의 덧붙임 핀 하나를 읽는 셰이딩 모델입니다(언리얼은 모델이 쓰지 않는 핀을 흐리게 그린다). 표에 없는 여섯 핀(BaseColor … Alpha)은 모든 모델이 받는다.
@@ -450,6 +452,20 @@ namespace sw
                 /** @brief 조각 줄을 쓸 곳입니다. 층의 조각은 출력 대입 뒤에 와야 아래 칸을 읽는다. */
                 [[nodiscard]] string& emitTarget() { return _bLayerPhase ? _outputLines : _body; }
 
+                /** @brief 하위 그래프 · 층 안 노드의 범위 머리(`<범위><노드>/`)입니다. */
+                [[nodiscard]] static string makeChildScope( string_view scope, string_view nodeName )
+                {
+                    string childScope{ scope };
+                    childScope.append( nodeName ).append( "/" );
+                    return childScope;
+                }
+
+                /** @brief 노드 하나의 생성 줄 앞에 붙는 설명 주석 줄을 `emitTarget` 에 씁니다. */
+                void emitNodeComment( string_view scope, const MaterialGraphNodeDef& node, string_view kindName )
+                {
+                    emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kindName ).append( ")\n" );
+                }
+
                 void report( string_view scope, string_view nodeName, const utf8* pID, string message )
                 {
                     MaterialGraphIssue issue;
@@ -458,6 +474,15 @@ namespace sw
                     issue._id      = pID;
                     issue._message = std::move( message );
                     _listIssue.push_back( std::move( issue ) );
+                }
+
+                /** @brief 서식으로 지은 문제 글을 `report` 로 남깁니다(글을 이어 붙이는 `string` 임시 변수를 두지 않는다). */
+                template <typename... Args>
+                void reportFormat( string_view scope, string_view nodeName, const utf8* pID, const utf8* pFormat, const Args&... args )
+                {
+                    StringBuilder<constant::buffer::kMax512> builder;
+                    builder.appendFormat( pFormat, args... );
+                    report( scope, nodeName, pID, builder.toString() );
                 }
 
                 /** @brief 종류 · 이름 · 링크 · 값이 이 그래프 안에서 맞는지 봅니다(핀이 파일에서 오는 하위 그래프 노드의 링크는 펼칠 때 본다). */
@@ -474,9 +499,7 @@ namespace sw
                         const MaterialGraphNodeKind* pKind = MaterialGraphNodeRegistry::find( node._kind );
                         if ( pKind == nullptr )
                         {
-                            string message{ "unknown node kind '" };
-                            message.append( node._kind ).append( "'" );
-                            report( scope, node._name, "UnknownKind", std::move( message ) );
+                            reportFormat( scope, node._name, "UnknownKind", "unknown node kind '%#'", node._kind );
                             continue;
                         }
                         const bool bSubgraphNode = pKind->getRole() == MaterialGraphNodeRole::Subgraph;
@@ -488,33 +511,21 @@ namespace sw
                         {
                             if ( pKind->getRole() != MaterialGraphNodeRole::Custom )
                                 return pKind->findInputIndex( pin ).has_value();
-                            return bCustomPins == false || VectorUtil::containsIf( listCustomPin, [pin]( const MaterialGraphInputInfo& customPin )
+                            return bCustomPins == false || ContainerUtil::containsIf( listCustomPin, [pin]( const MaterialGraphInputInfo& customPin )
                             { return customPin._name == pin; } );
                         };
                         for ( const MaterialGraphLink& link : node._listLink )
                         {
                             if ( bSubgraphNode == false && hasInput( link._pin ) == false )
-                            {
-                                string message{ "kind has no input pin '" };
-                                message.append( link._pin ).append( "'" );
-                                report( scope, node._name, "UnknownPin", std::move( message ) );
-                            }
+                                reportFormat( scope, node._name, "UnknownPin", "kind has no input pin '%#'", link._pin );
                             if ( graph.findNodeIndex( link._fromNode ).has_value() == false )
-                            {
-                                string message{ "input '" };
-                                message.append( link._pin ).append( "' reads missing node '" ).append( link._fromNode ).append( "'" );
-                                report( scope, node._name, "MissingNode", std::move( message ) );
-                            }
+                                reportFormat( scope, node._name, "MissingNode", "input '%#' reads missing node '%#'", link._pin, link._fromNode );
                         }
                         for ( const MaterialGraphValue& value : node._listValue )
                         {
                             const bool bUnknownValue = bSubgraphNode == false && hasInput( value._name ) == false && pKind->findSetting( value._name ) == nullptr;
                             if ( bUnknownValue )
-                            {
-                                string message{ "kind has no setting or input named '" };
-                                message.append( value._name ).append( "'" );
-                                report( scope, node._name, "UnknownValue", std::move( message ) );
-                            }
+                                reportFormat( scope, node._name, "UnknownValue", "kind has no setting or input named '%#'", value._name );
                         }
                         if ( isAttributeSafe( node._texture.path() ) == false )
                             report( scope, node._name, "BadValue", "asset path holds a character that cannot be written to the material" );
@@ -540,11 +551,7 @@ namespace sw
                         }
                         // 앞 노드가 이미 문제를 남겼으면 출력이 비어 있다 — 없는 핀이라고 또 말하지 않는다.
                         if ( listResult[fromIndex]._listOutput.empty() == false )
-                        {
-                            string message{ "input '" };
-                            message.append( pin ).append( "' reads missing output '" ).append( pLink->_fromPin ).append( "' of node '" ).append( pLink->_fromNode ).append( "'" );
-                            report( scope, node._name, "UnknownPin", std::move( message ) );
-                        }
+                            reportFormat( scope, node._name, "UnknownPin", "input '%#' reads missing output '%#' of node '%#'", pin, pLink->_fromPin, pLink->_fromNode );
                         return value;
                     }
                     const MaterialGraphValue* pValue = node.findValue( pin );
@@ -552,9 +559,7 @@ namespace sw
                     {
                         if ( makeLiteral( pValue->_value, type, value ) )
                             return value;
-                        string message{ "value '" };
-                        message.append( pValue->_value ).append( "' of input '" ).append( pin ).append( "' is not " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) );
-                        report( scope, node._name, "BadValue", std::move( message ) );
+                        reportFormat( scope, node._name, "BadValue", "value '%#' of input '%#' is not %#", pValue->_value, pin, MaterialGraphNodeRegistry::getHLSLTypeName( type ) );
                         return Value{};
                     }
                     if ( defaultText.empty() == false )
@@ -563,9 +568,7 @@ namespace sw
                             report( scope, node._name, "BadDefault", "the kind's default value cannot be read" );
                         return value;
                     }
-                    string message{ "required input pin '" };
-                    message.append( pin ).append( "' is not connected" );
-                    report( scope, node._name, "MissingPin", std::move( message ) );
+                    reportFormat( scope, node._name, "MissingPin", "required input pin '%#' is not connected", pin );
                     return value;
                 }
 
@@ -576,9 +579,7 @@ namespace sw
                         return false;
                     if ( coerce( value, type, outExpression ) )
                         return true;
-                    string message{ "pin '" };
-                    message.append( pin ).append( "' wants " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " but got " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
-                    report( scope, node._name, "TypeMismatch", std::move( message ) );
+                    reportFormat( scope, node._name, "TypeMismatch", "pin '%#' wants %# but got %#", pin, MaterialGraphNodeRegistry::getHLSLTypeName( type ), MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
                     return false;
                 }
 
@@ -601,9 +602,8 @@ namespace sw
                             continue;
                         if ( resolved != MaterialGraphValueKind::Float && resolved != type )
                         {
-                            string message{ "pin '" };
-                            message.append( kind.getInput( index )._name ).append( "' is " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " but another input is " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( resolved ) );
-                            report( scope, node._name, "TypeMismatch", std::move( message ) );
+                            reportFormat( scope, node._name, "TypeMismatch", "pin '%#' is %# but another input is %#", kind.getInput( index )._name, MaterialGraphNodeRegistry::getHLSLTypeName( type ),
+                                          MaterialGraphNodeRegistry::getHLSLTypeName( resolved ) );
                             continue;
                         }
                         resolved = type;
@@ -619,9 +619,7 @@ namespace sw
                     const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
                     if ( bUnderscoreName == false || bReservedName )
                     {
-                        string message{ "parameter name '" };
-                        message.append( localName ).append( "' must be an identifier starting with '_' and not _alphaCutoff or " ).append( shaderslot::kMaterialPaddingFieldPrefix ).append( "<number>" );
-                        report( scope, node._name, "BadParameter", std::move( message ) );
+                        reportFormat( scope, node._name, "BadParameter", "parameter name '%#' must be an identifier starting with '_' and not _alphaCutoff or %#<number>", localName, shaderslot::kMaterialPaddingFieldPrefix );
                         return {};
                     }
                     StringBuilder<constant::buffer::kMax128> nameBuilder;
@@ -633,9 +631,8 @@ namespace sw
                             continue;
                         if ( field._hlslType == kind.getParameterHLSLType() && field._propertyType == kind.getParameterPropertyType() )
                             return name;
-                        string message{ "parameter '" };
-                        message.append( name ).append( "' is used with two types: " ).append( MaterialPacking::typeToString( field._propertyType ) ).append( " and " ).append( MaterialPacking::typeToString( kind.getParameterPropertyType() ) );
-                        report( scope, node._name, "ParameterConflict", std::move( message ) );
+                        reportFormat( scope, node._name, "ParameterConflict", "parameter '%#' is used with two types: %# and %#", name, MaterialPacking::typeToString( field._propertyType ),
+                                      MaterialPacking::typeToString( kind.getParameterPropertyType() ) );
                         return {};
                     }
                     MaterialGraphField field;
@@ -700,9 +697,7 @@ namespace sw
                         const string text = readSettingText( kind, node, setting._name );
                         if ( makeLiteral( text, setting._type, value ) )
                             continue;
-                        string message{ "setting '" };
-                        message.append( setting._name ).append( "' value '" ).append( text ).append( "' is not " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( setting._type ) );
-                        report( scope, node._name, "BadValue", std::move( message ) );
+                        reportFormat( scope, node._name, "BadValue", "setting '%#' value '%#' is not %#", setting._name, text, MaterialGraphNodeRegistry::getHLSLTypeName( setting._type ) );
                     }
                 }
 
@@ -755,11 +750,7 @@ namespace sw
                             text.append( value._expression );
                         }
                         if ( bFound == false )
-                        {
-                            string message{ "the kind's expression names unknown '" };
-                            message.append( token ).append( "'" );
-                            report( scope, node._name, "BadSnippet", std::move( message ) );
-                        }
+                            reportFormat( scope, node._name, "BadSnippet", "the kind's expression names unknown '%#'", token );
                     }
                     return text;
                 }
@@ -799,7 +790,7 @@ namespace sw
                     if ( kind.getIncludeFile().empty() == false && pasteFile( kind.getIncludeFile(), node, scope, includeText ) == false )
                         return;
 
-                    emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kind.getName() ).append( ")\n" );
+                    emitNodeComment( scope, node, kind.getName() );
                     const uint32 variable = _nextVariable++;
                     for ( uint32 index = 0; index < kind.getOutputCount(); ++index )
                     {
@@ -832,17 +823,13 @@ namespace sw
                     const bool bShaderHeader = StringUtil::endsWith( path, ".hlsli", TextCase::IgnoreCase ) && ShaderSourceID{ path }.getShadersFolder().has_value() && isAttributeSafe( path );
                     if ( bShaderHeader == false )
                     {
-                        string message{ "file '" };
-                        message.append( path ).append( "' must be a .hlsli asset path under a domain shaders folder (game/<pack>/shaders/...)" );
-                        report( scope, node._name, "BadCustom", std::move( message ) );
+                        reportFormat( scope, node._name, "BadCustom", "file '%#' must be a .hlsli asset path under a domain shaders folder (game/<pack>/shaders/...)", path );
                         return false;
                     }
                     string text;
                     if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false )
                     {
-                        string message{ "file cannot be read: " };
-                        message.append( path );
-                        report( scope, node._name, "CustomFileUnreadable", std::move( message ) );
+                        reportFormat( scope, node._name, "CustomFileUnreadable", "file cannot be read: %#", path );
                         return false;
                     }
                     outText.clear();
@@ -854,9 +841,7 @@ namespace sw
                     const utf8* pProblem = findHLSLTextProblem( outText, true );
                     if ( pProblem != nullptr )
                     {
-                        string message{ path };
-                        message.append( ": " ).append( pProblem );
-                        report( scope, node._name, "BadCustom", std::move( message ) );
+                        reportFormat( scope, node._name, "BadCustom", "%#: %#", path, pProblem );
                         return false;
                     }
                     _functions.append( "// File " ).append( path ).append( "\n" ).append( outText );
@@ -940,18 +925,14 @@ namespace sw
                             return;
                         if ( hasFunctionCall( fileText, function ) == false )
                         {
-                            string message{ file };
-                            message.append( " does not define function '" ).append( function ).append( "'" );
-                            report( scope, node._name, "BadCustom", std::move( message ) );
+                            reportFormat( scope, node._name, "BadCustom", "%# does not define function '%#'", file, function );
                             return;
                         }
                         const NamedValue* const pConflict = VectorUtil::findIf( _listFunction, [&]( const NamedValue& called )
                         { return called._name == function && called._value._expression != file; } );
                         if ( pConflict != nullptr )
                         {
-                            string message{ "function '" };
-                            message.append( function ).append( "' is called from " ).append( pConflict->_value._expression ).append( " and " ).append( file );
-                            report( scope, node._name, "FunctionConflict", std::move( message ) );
+                            reportFormat( scope, node._name, "FunctionConflict", "function '%#' is called from %# and %#", function, pConflict->_value._expression, file );
                             return;
                         }
                         _listFunction.push_back( NamedValue{
@@ -961,7 +942,7 @@ namespace sw
                     }
                     fixed_string<constant::buffer::kMax64> variableName;
                     variableName.assignFormat( "n%#_Out", variable );
-                    emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kind.getName() ).append( ")\n" );
+                    emitNodeComment( scope, node, kind.getName() );
                     emitTarget().append( "    const " ).append( pOutputType ).append( " " ).append( variableName.c_str() ).append( " = " ).append( call ).append( ";\n" );
                     outResult._listOutput.push_back( NamedValue{
                         string{ "Out" },
@@ -983,8 +964,8 @@ namespace sw
                         }
                         else
                         {
-                            string message{ "ShadingModel '" };
-                            message.append( shadingModelText ).append( "' - must be one of" );
+                            string message;
+                            StringBuilder<>::appendFormatTo( message, "ShadingModel '%#' - must be one of", shadingModelText );
                             for ( const ShadingModelEntry& entry : kArrShadingModel )
                             {
                                 message.append( " " ).append( entry._name );
@@ -993,7 +974,7 @@ namespace sw
                             report( scope, node._name, "BadValue", std::move( message ) );
                         }
                     }
-                    const uint32 modelBit = makeModelBit( _pShadingModel->_id );
+                    const uint32 modelBit = EnumUtil::bit<uint32>( _pShadingModel->_id );
                     for ( uint32 index = 0; index < kind.getInputCount(); ++index )
                     {
                         const MaterialGraphInputInfo& pin  = kind.getInput( index );
@@ -1003,11 +984,7 @@ namespace sw
                             const bool bSet  = node.findLink( pin._name ) != nullptr || node.findValue( pin._name ) != nullptr;
                             const bool bRead = ( pUse->_modelBits & modelBit ) != 0;
                             if ( bSet && bRead == false )
-                            {
-                                string message{ "pin '" };
-                                message.append( pin._name ).append( "' is not read by ShadingModel " ).append( _pShadingModel->_name );
-                                report( scope, node._name, "UnusedPin", std::move( message ) );
-                            }
+                                reportFormat( scope, node._name, "UnusedPin", "pin '%#' is not read by ShadingModel %#", pin._name, _pShadingModel->_name );
                             const bool bWrite = pUse->_bWhenSet ? ( bSet && bRead ) : _pShadingModel->isLayered();
                             if ( bWrite == false )
                                 continue;
@@ -1038,23 +1015,17 @@ namespace sw
                     {
                         if ( node._subgraph != stacked )
                             continue;
-                        string message{ "subgraph cycle through " };
-                        message.append( node._subgraph.path() );
-                        report( scope, node._name, "SubgraphCycle", std::move( message ) );
+                        reportFormat( scope, node._name, "SubgraphCycle", "subgraph cycle through %#", node._subgraph.path() );
                         return false;
                     }
                     if ( outGraph.loadFromAsset( node._subgraph.id() ) == false )
                     {
-                        string message{ "subgraph cannot be read: " };
-                        message.append( node._subgraph.path() );
-                        report( scope, node._name, "SubgraphUnreadable", std::move( message ) );
+                        reportFormat( scope, node._name, "SubgraphUnreadable", "subgraph cannot be read: %#", node._subgraph.path() );
                         return false;
                     }
                     if ( MaterialGraphCompileResult::isSubgraph( outGraph ) == false )
                     {
-                        string message{ node._subgraph.path() };
-                        message.append( " has no GraphOutput node or has an Output node - it is not a subgraph" );
-                        report( scope, node._name, "NotSubgraph", std::move( message ) );
+                        reportFormat( scope, node._name, "NotSubgraph", "%# has no GraphOutput node or has an Output node - it is not a subgraph", node._subgraph.path() );
                         return false;
                     }
                     return true;
@@ -1100,24 +1071,19 @@ namespace sw
                     {
                         if ( hasPin( link._pin ) )
                             continue;
-                        string message{ "subgraph has no input pin '" };
-                        message.append( link._pin ).append( "'" );
-                        report( scope, node._name, "UnknownPin", std::move( message ) );
+                        reportFormat( scope, node._name, "UnknownPin", "subgraph has no input pin '%#'", link._pin );
                         bAllRead = false;
                     }
                     for ( const MaterialGraphValue& value : node._listValue )
                     {
                         if ( hasPin( value._name ) )
                             continue;
-                        string message{ "subgraph has no input named '" };
-                        message.append( value._name ).append( "'" );
-                        report( scope, node._name, "UnknownValue", std::move( message ) );
+                        reportFormat( scope, node._name, "UnknownValue", "subgraph has no input named '%#'", value._name );
                         bAllRead = false;
                     }
                     if ( bAllRead == false )
                         return;
-                    string innerScope{ scope };
-                    innerScope.append( node._name ).append( "/" );
+                    const string innerScope = makeChildScope( scope, node._name );
                     _listGraphStack.push_back( node._subgraph.path() );
                     (void)emitGraph( subgraph, innerScope, listArgument, false, outResult._listOutput ); // 문제는 목록에 남았다
                     _listGraphStack.pop_back();
@@ -1133,9 +1099,7 @@ namespace sw
                 {
                     if ( VectorUtil::findBy<&MaterialGraphField::_name>( _listField, field._name ) != nullptr )
                     {
-                        string message{ "layer field '" };
-                        message.append( field._name ).append( "' is already a field of the material" );
-                        report( scope, node._name, "ParameterConflict", std::move( message ) );
+                        reportFormat( scope, node._name, "ParameterConflict", "layer field '%#' is already a field of the material", field._name );
                         return false;
                     }
                     _listField.push_back( std::move( field ) );
@@ -1159,9 +1123,8 @@ namespace sw
                     const size_t channelIndex = channel.size() == 1 ? kMaskChannels.find( channel.front() ) : string_view::npos;
                     if ( channelIndex == string_view::npos || channelIndex >= _layerLimits._maxMaskChannelCount )
                     {
-                        string message{ "MaskChannel '" };
-                        message.append( channel ).append( "' must be None or one of the first " ).append( kMaskChannels.substr( 0, _layerLimits._maxMaskChannelCount ) ).append( " channels (" ).append( MaterialGraphLayerLimits::kConfigFile.getPath() ).append( ")" );
-                        report( scope, node._name, "BadValue", std::move( message ) );
+                        reportFormat( scope, node._name, "BadValue", "MaskChannel '%#' must be None or one of the first %# channels (%#)", channel, kMaskChannels.substr( 0, _layerLimits._maxMaskChannelCount ),
+                                      MaterialGraphLayerLimits::kConfigFile.getPath() );
                         return {};
                     }
                     if ( _bLayerMaskSampled == false )
@@ -1207,9 +1170,7 @@ namespace sw
                         const LayerAttribute* pAttribute = findLayerAttribute( pinName );
                         if ( pAttribute == nullptr || input._pin._type != pAttribute->_type )
                         {
-                            string message{ "layer input '" };
-                            message.append( pinName ).append( "' must be a surface attribute below the layer with its type (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)" );
-                            report( scope, input._pNode->_name, "BadLayerPin", std::move( message ) );
+                            reportFormat( scope, input._pNode->_name, "BadLayerPin", "layer input '%#' must be a surface attribute below the layer with its type (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)", pinName );
                             bAllRead = false;
                             continue;
                         }
@@ -1234,8 +1195,7 @@ namespace sw
                     if ( addLayerField( std::move( weight ), node, scope ) == false )
                         return;
 
-                    string innerScope{ scope };
-                    innerScope.append( node._name ).append( "/" );
+                    const string                             innerScope     = makeChildScope( scope, node._name );
                     const string                             previousPrefix = _parameterPrefix;
                     StringBuilder<constant::buffer::kMax128> prefixBuilder;
                     prefixBuilder.appendFormat( "_%#", node._name );
@@ -1259,9 +1219,7 @@ namespace sw
                         string                expression;
                         if ( pAttribute == nullptr || coerce( output._value, pAttribute->_type, expression ) == false )
                         {
-                            string message{ "layer output '" };
-                            message.append( output._name ).append( "' must be a surface attribute (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)" );
-                            report( scope, node._name, "BadLayerPin", std::move( message ) );
+                            reportFormat( scope, node._name, "BadLayerPin", "layer output '%#' must be a surface attribute (BaseColor float3, Metallic float, Roughness float, Normal float3, Emissive float3)", output._name );
                             continue;
                         }
                         const string                             field{ pAttribute->_field };
@@ -1288,17 +1246,14 @@ namespace sw
                     const expected<MaterialGraphLayerLimits> limits = ConfigSubsystem::readConfig( MaterialGraphLayerLimits::kConfigFile );
                     if ( limits.has_value() == false )
                     {
-                        StringBuilder<constant::buffer::kMax1024> message;
-                        message.appendFormat( "%#", limits.error() );
-                        report( scope, "(graph)", "LayerLimitsUnreadable", message.toString() );
+                        report( scope, "(graph)", "LayerLimitsUnreadable", toString( limits.error() ) );
                         return false;
                     }
                     _layerLimits = *limits;
                     if ( listLayer.size() > _layerLimits._maxLayerCount )
                     {
-                        string message{ "the material has more layers than _maxLayerCount in " };
-                        message.append( MaterialGraphLayerLimits::kConfigFile.getPath() );
-                        report( scope, graph._listNode[listLayer[_layerLimits._maxLayerCount]]._name, "TooManyLayers", std::move( message ) );
+                        reportFormat( scope, graph._listNode[listLayer[_layerLimits._maxLayerCount]]._name, "TooManyLayers", "the material has more layers than _maxLayerCount in %#",
+                                      MaterialGraphLayerLimits::kConfigFile.getPath() );
                         return false;
                     }
                     return true;
@@ -1473,11 +1428,7 @@ namespace sw
         const vector<const MaterialGraphVaryingInfo*>          listVarying = session.makeUsedVaryingList();
         // 후처리 뼈대에는 정점 단계가 없다(풀스크린 삼각형) — 보간 칸을 읽는 식은 그 그래프에서 컴파일되지 않는다.
         if ( session._bPostProcess && listVarying.empty() == false )
-        {
-            string message{ "a vertex-stage input (context._user." };
-            message.append( listVarying.front()->_name ).append( ") needs a surface graph - a PostProcessOutput graph has no vertex stage" );
-            session.report( {}, {}, "DomainMismatch", std::move( message ) );
-        }
+            session.reportFormat( {}, {}, "DomainMismatch", "a vertex-stage input (context._user.%#) needs a surface graph - a PostProcessOutput graph has no vertex stage", listVarying.front()->_name );
         outResult._listIssue = std::move( session._listIssue );
         outResult._listField = std::move( session._listField );
         if ( bEmitted == false || outResult._listIssue.empty() == false )
@@ -1498,9 +1449,8 @@ namespace sw
                 if ( lobe.empty() == false )
                     hlsl.append( "#define " ).append( lobe ).append( "\n" );
             }
-            StringBuilder<constant::buffer::kMax128> ids;
-            ids.appendFormat( "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ), static_cast<uint32>( shadingModel._coatID ) );
-            hlsl.append( ids.view() );
+            StringBuilder<>::appendFormatTo( hlsl, "#define SW_MATERIAL_GRAPH_SHADING_MODEL %#\n#define SW_MATERIAL_GRAPH_COAT_SHADING_MODEL %#\n", static_cast<uint32>( shadingModel._id ),
+                                             static_cast<uint32>( shadingModel._coatID ) );
         }
         hlsl.append( "#include \"lighting.hlsli\"\n\nSW_MATERIAL_BEGIN\n{\n" ).append( MaterialGraphCompileResultInternal::Session::makeFieldLines( outResult._listField ) ).append( "}\nSW_MATERIAL_END\n\n" );
         // 겹 모델 · Unlit 의 발광은 뼈대의 발광 훅(기본 PBR 전용)이 아니라 조명 · 셰이딩 훅이 더한다(material_graph_main.hlsli).
@@ -1521,10 +1471,10 @@ namespace sw
             varyingFill.append( "MaterialVaryings computeMaterialVaryings( VertexContext context )\n{\n    MaterialVaryings varyings;\n" );
             for ( size_t index = 0; index < listVarying.size(); ++index )
             {
-                const MaterialGraphVaryingInfo&         varying = *listVarying[index];
-                StringBuilder<constant::buffer::kMax32> semantic;
-                semantic.appendFormat( "TEXCOORD%#", static_cast<uint32>( MaterialGraphNodeRegistry::kFirstVaryingSemantic + index ) );
-                hlsl.append( "    " ).append( varying._hlslType ).append( " " ).append( varying._name ).append( " : " ).append( semantic.view() ).append( ";\n" );
+                const MaterialGraphVaryingInfo& varying = *listVarying[index];
+                hlsl.append( "    " ).append( varying._hlslType ).append( " " ).append( varying._name ).append( " : " );
+                StringBuilder<>::appendFormatTo( hlsl, "TEXCOORD%#", static_cast<uint32>( MaterialGraphNodeRegistry::kFirstVaryingSemantic + index ) );
+                hlsl.append( ";\n" );
                 varyingFill.append( "    varyings." ).append( varying._name ).append( " = " ).append( varying._vertexExpression ).append( ";\n" );
             }
             hlsl.append( "};\n" );
@@ -1578,7 +1528,7 @@ namespace sw
         string text;
         text.append( "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->\n" );
         // 표면 모델은 셰이더 뼈대의 조명 훅과 짝이다(material_graph.hlsli). 후처리는 조명이 없고, Hair 는 포워드 전용을 모델이 낸다. 겹 모델은 셰이딩 훅이 번호를 고르는 Lit 이다.
-        const bool  bLayered      = ( MaterialGraphCompileResultInternal::kLayeredModelBits & MaterialGraphCompileResultInternal::makeModelBit( result._shadingModel ) ) != 0;
+        const bool  bLayered      = MaterialGraphCompileResultInternal::isLayeredModel( result._shadingModel );
         const utf8* pSurfaceModel = "Lit";
         if ( result._bPostProcess || result._shadingModel == ShadingModelID::Unlit )
             pSurfaceModel = "Unlit";

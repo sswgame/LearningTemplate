@@ -164,8 +164,7 @@ namespace sw
         const MatchState&                     getMatchState() const { return _matchState; }
         const vector<BattleRoyaleSupplyDrop>& getSupplyDrops() const { return _listSupplyDrop; }
         /** @brief 시작한 뒤 진행 중에 지난 시간입니다(걸음 수 × `kFixedStep`). */
-        float32          getTime() const { return _stepCount.getElapsed( StepSeconds{ kFixedStep } ).count(); }
-        BattleRoyaleStep getStepCount() const { return _stepCount; }
+        float32 getTime() const { return _stepCount.getElapsed( StepSeconds{ kFixedStep } ).count(); }
 
         /**
          * @brief 판(`MatchState`), 자기장(`BattleRoyaleZone`), 난수, 고정 걸음 타이머, 걸음 수, 다음 보급 상자 인덱스를 씁니다. 사람마다 체력, 부활 진행(붙은 팀원과 진행량), 가방(`Inventory`),

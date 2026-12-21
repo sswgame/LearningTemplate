@@ -5,7 +5,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
@@ -333,12 +332,10 @@ namespace sw
 {
     // 기록은 개발 도구가 들고, 엔진 쓰기 창구 칸(`IVisualLogger` — 정의는 Engine.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( VisualLoggerSubsystem );
-    SW_ENGINE_SUBSYSTEM( VisualLoggerSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( VisualLoggerSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
-        VisualLoggerSubsystem& logger   = scope.emplaceSubsystem<VisualLoggerSubsystem>();
-        const bool             bExposed = scope.exposeMember<IVisualLogger>( logger, logger.getEngineView() );
+        VisualLoggerSubsystem&      logger   = scope.emplaceSubsystem<VisualLoggerSubsystem>();
+        [[maybe_unused]] const bool bExposed = scope.exposeMember<IVisualLogger>( logger, logger.getEngineView() );
         SW_ASSERT( bExposed );
-        (void)bExposed;
     } );
 } // namespace sw

@@ -192,9 +192,8 @@ namespace sw
         return bMutating && pConfig != nullptr && pConfig->isFeatureEnabled( kFeatureFlag, context._accountID, true ) == false ? OnlineError::kFeatureDisabled : OnlineError::kOk;
     }
 
-    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GetWallet> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void EconomyService::handleCall( OnlineServerCall<EconomyMethod::GetWallet> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         startCall( EconomyServiceInternal::makeCall<EconomyMethod::GetWallet>( context ), call._callID );
     }
 
@@ -619,9 +618,8 @@ namespace sw
             _settings._pScheduler->completeRun( run, bRead );
     }
 
-    void EconomyService::onHostShutdown( OnlineServiceHost& host )
+    void EconomyService::onHostShutdown( OnlineServiceHost& /*host*/ )
     {
-        (void)host;
         detachHost();
         _presenceFinds.unlink(); // 접속 상태 답은 호스트가 이미 회수했다 — 기다리던 알림은 버린다
     }

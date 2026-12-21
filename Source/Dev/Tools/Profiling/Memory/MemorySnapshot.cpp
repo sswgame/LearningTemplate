@@ -78,29 +78,23 @@ namespace sw
             /** @brief 전송 글의 첫 줄입니다(판이 바뀌면 숫자를 올린다). */
             static constexpr string_view kTextMagic = "swmem 1";
 
+            /** @brief 전송 글에서 `\` 뒤 글자로 바뀌는 글자입니다(탭 · 줄바꿈 · 역슬래시). 쓰기와 읽기가 이 두 줄 하나를 같이 읽는다. */
+            static constexpr string_view kEscapedChars  = "\\\t\n\r";
+            static constexpr string_view kEscapeLetters = "\\tnr";
+
             /** @brief 글 칸을 전송 글로 씁니다 — 탭 · 줄바꿈 · 역슬래시만 바꾼다. */
             static void appendEscaped( StringBuilder<constant::buffer::kMax4096>& outText, string_view value )
             {
                 for ( const utf8 character : value )
                 {
-                    switch ( character )
+                    const size_t escapeIndex = kEscapedChars.find( character );
+                    if ( escapeIndex == string_view::npos )
                     {
-                        case '\\':
-                            outText.append( "\\\\" );
-                            break;
-                        case '\t':
-                            outText.append( "\\t" );
-                            break;
-                        case '\n':
-                            outText.append( "\\n" );
-                            break;
-                        case '\r':
-                            outText.append( "\\r" );
-                            break;
-                        default:
-                            outText.append( character );
-                            break;
+                        outText.append( character );
+                        continue;
                     }
+                    outText.append( '\\' );
+                    outText.append( kEscapeLetters[escapeIndex] );
                 }
             }
 
@@ -115,25 +109,10 @@ namespace sw
                         outText += value[index];
                         continue;
                     }
-                    if ( ++index >= value.size() )
+                    const size_t escapeIndex = ++index < value.size() ? kEscapeLetters.find( value[index] ) : string_view::npos;
+                    if ( escapeIndex == string_view::npos )
                         return false;
-                    switch ( value[index] )
-                    {
-                        case '\\':
-                            outText += '\\';
-                            break;
-                        case 't':
-                            outText += '\t';
-                            break;
-                        case 'n':
-                            outText += '\n';
-                            break;
-                        case 'r':
-                            outText += '\r';
-                            break;
-                        default:
-                            return false;
-                    }
+                    outText += kEscapedChars[escapeIndex];
                 }
                 return true;
             }

@@ -76,7 +76,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = LiveOpsLimit::kMaxParameterCount )
         vector<LiveEventParameter> _listParameter{}; ///< 16개 이하이다
-        PROPERTY()
+        PROPERTY( MaxCount = LiveOpsLimit::kMaxRegionCount )
         vector<string> _listRegion{}; ///< 비면 모든 지역에 열린다. 16개 이하이며 이름은 `ServerRecord::kMaxNameSize` 바이트 이하이다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
         string _eventID{}; ///< `[0-9a-z_.]` 형식이며 48바이트 이하이다. 저장소 키로 쓴다
@@ -125,34 +125,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 푸시 알림 하나입니다. 문구는 로컬라이제이션 키와 인자로 이루어지며, 제공자가 키와 인자를 지원하면 그대로 보내고 아니면 게임이 풀어서 넣습니다. */
-    struct PushNotificationMessage
-    {
-        static constexpr int32 kArgumentCount = 4;
-
-        string _titleKey{};
-        string _bodyKey{};
-        string _deepLink{};                    ///< 앱이 열 화면이다(예: "mailbox", "event/halloween")
-        string _arrArgument[kArgumentCount]{}; ///< 본문에 들어갈 인자이다
-        int32  _badgeCount{ -1 };              ///< -1이면 배지를 건드리지 않는다
-
-        /** @brief 문구(제목 · 본문 키)가 있어 보이는 알림이면 true 입니다. 없으면 조용한 알림(데이터만)입니다. */
-        bool hasAlert() const { return _titleKey.empty() == false || _bodyKey.empty() == false; }
-        /** @brief 앞쪽에서 비지 않은 인자 수입니다(첫 빈 인자에서 멈춘다). */
-        int32 countArguments() const
-        {
-            int32 count = 0;
-            while ( count < kArgumentCount && _arrArgument[count].empty() == false )
-            {
-                ++count;
-            }
-            return count;
-        }
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @brief 기기 등록 하나입니다. 클라이언트가 OS 에서 받은 토큰을 담습니다.
      * @details 등록 요청 본문(B)과 저장소의 기기 레코드(A, 기기 표 `liveops_device`)가 같은 선언을 씁니다. 상한은 `PushLimit` 와 같은 값입니다.
@@ -186,32 +158,6 @@ namespace sw
 
         /** @brief 제공자 id 규칙(`[0-9a-z_]`, 1~16바이트)에 맞으면 true 입니다. */
         SW_KIT_API static bool isValidProviderID( string_view providerID );
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @brief 라이브 이벤트 시작 푸시의 약속입니다(OnlineKits G5). 서버와 앱이 같은 이름을 씁니다.
-     * @details 이벤트 매개변수에 `push.title` · `push.body`(현지화 키, 원격 설정 `@키` 가능)가 있으면 이벤트가 열릴 때 지역 토픽으로 한 번 보낸다. `push.link` 는 앱이 열 화면이다.
-     *          토픽은 지역마다 `liveops.<지역>`, 지역 제한이 없는 이벤트는 `liveops.all` 이다 — 앱이 자기 지역의 토픽을 구독한다. 문구는 현지화 키라 기기가 자기 언어로 풀어서
-     *          언어 토픽은 따로 두지 않는다. 계정마다 보내지 않으므로 계정 도배 제한은 적용하지 않는다.
-     */
-    struct LiveOpsPush
-    {
-        static constexpr const utf8* kTitleParameter = "push.title";
-        static constexpr const utf8* kBodyParameter  = "push.body";
-        static constexpr const utf8* kLinkParameter  = "push.link";
-        static constexpr const utf8* kAllTopic       = "liveops.all";
-        static constexpr const utf8* kTopicPrefix    = "liveops.";
-        static constexpr Duration    kStartGrace     = Duration::fromSeconds( 600 ); ///< 열린 지 이만큼 안에 처음 본 이벤트만 시작으로 알린다(서버가 다시 떠서 옛 이벤트를 다시 알리지 않는다)
-
-        static string makeRegionTopic( string_view region )
-        {
-            StringBuilder<constant::buffer::kMax128> topic;
-            topic.appendFormat( "%#%#", kTopicPrefix, region );
-            return topic.toString();
-        }
     };
 } // namespace sw
 

@@ -30,19 +30,14 @@ namespace sw
 
     DevCommandResult DevCommandReply::fromReflectedReturn( string_view label, const ReflectedValue& returned )
     {
-        StringBuilder<constant::buffer::kMax256> reply;
         if ( const expected<void>* const pDone = returned.findValue<expected<void>>() )
         {
             if ( pDone->has_value() )
                 return ok( string( label ) );
-            reply.appendFormat( "%#: %#", label, pDone->error() );
-            return DevCommandFailure::make( reply.view() );
+            return DevCommandFailure::makeFormat( "%#: %#", label, pDone->error() );
         }
-        reply.appendFormat( "%# %#", label, returned.toText() );
         const bool* const pbReturned = returned.findValue<bool>(); // bool 을 돌려주는 메서드의 false 는 하지 못했다는 답이다
-        if ( pbReturned != nullptr && *pbReturned == false )
-            return DevCommandFailure::make( reply.view() );
-        return ok( reply.toString() );
+        return okOrFailureFormat( pbReturned == nullptr || *pbReturned, "%# %#", label, returned.toText() );
     }
 
     namespace
@@ -66,11 +61,7 @@ namespace sw
     {
         const optional<AbsolutePath> absolutePath = AbsolutePath::tryMake( argument );
         if ( absolutePath.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> reason;
-            reason.appendFormat( "needs an absolute path (use {out}/...): '%#'", argument );
-            return DevCommandFailure::make( reason.view() );
-        }
+            return DevCommandFailure::makeFormat( "needs an absolute path (use {out}/...): '%#'", argument );
         return *absolutePath;
     }
 

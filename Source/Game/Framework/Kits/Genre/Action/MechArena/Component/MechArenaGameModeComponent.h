@@ -190,11 +190,6 @@ namespace sw
         MechInput _command{}; ///< 마지막 입력 명령. 누름은 다음 걸음이 쓸 때까지 모이므로 키 틱에 남은 누름이 복원 뒤 다음 걸음에 쓰이게 싣는다
 
     private:
-        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct CameraFocusPort final : ICameraFocusSource
-        {
-            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
-        };
-        CameraFocusPort _cameraFocusPort;
+        CameraFocusPort<MechArenaGameModeComponent> _cameraFocusPort;
     };
 } // namespace sw

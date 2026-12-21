@@ -615,9 +615,8 @@ namespace sw
         return DestructionReplicationInternal::resolveFracture( _pManager, entry._component );
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Pose, const NetMessageContext& context, BitReader& body )
+    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Pose, const NetMessageContext& /*context*/, BitReader& body )
     {
-        (void)context;
         const bool bRest = body.readBool();
         // 깨진 자세(모자란 비트, 유한하지 않은 값, 범위 밖 칸, 남는 비트)는 하나도 적용하지 않고 깨진 메시지로 돌려준다.
         return handlePose( body, bRest ) ? NetHandleResult::Handled : NetHandleResult::Malformed;
@@ -637,9 +636,8 @@ namespace sw
         return pEntry;
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Event, const NetMessageContext& context, BitReader& body )
+    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Event, const NetMessageContext& /*context*/, BitReader& body )
     {
-        (void)context;
         BitReader&      reader = body;
         NetHandleResult early  = NetHandleResult::Handled;
         Entry*          pEntry = readEntry( reader, early );
@@ -667,18 +665,16 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Snapshot, const NetMessageContext& context, const DestructionSnapshotBody& body )
+    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Snapshot, const NetMessageContext& /*context*/, const DestructionSnapshotBody& body )
     {
-        (void)context;
         Entry* pEntry = findEntry( body._netID );
         if ( pEntry != nullptr ) // 이 클라이언트에 없는 오브젝트이면 메시지를 소비하고 버린다
             handleSnapshot( *pEntry, body );
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Hash, const NetMessageContext& context, const DestructionHashBody& body )
+    NetHandleResult DestructionReplicationClient::receive( NetDestructionMessage::Hash, const NetMessageContext& /*context*/, const DestructionHashBody& body )
     {
-        (void)context;
         Entry* pEntry = findEntry( body._netID );
         if ( pEntry == nullptr )
             return NetHandleResult::Handled;
@@ -848,9 +844,8 @@ namespace sw
         _renderClock.observeSample( serverTick );
     }
 
-    void DestructionReplicationClient::onWorldOpened( uint32 generation )
+    void DestructionReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        (void)generation;
         _renderClock.reset(); // 새 월드의 틱은 앞 월드보다 작다(월드의 시계는 라우터가 되돌린다)
         for ( Entry& entry : _listEntry )
         {

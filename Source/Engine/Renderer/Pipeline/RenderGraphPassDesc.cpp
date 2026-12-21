@@ -100,21 +100,27 @@ namespace sw
         const auto isUserParam = [pMarker]( const ShaderVariableInfo& member )
         { return pMarker != nullptr && member._offset > pMarker->_offset; };
 
+        // 멤버 이름은 한 번만 intern 한다(이름 표 잠금을 채운 칸 수 x 멤버 수만큼 치르지 않는다). 사용자 칸이 아닌 멤버는 빈 이름으로 둔다.
+        vector<hashed_string> listUserName( listPassCbMember.size() );
+        for ( size_t memberIndex = 0; memberIndex < listPassCbMember.size(); ++memberIndex )
+        {
+            if ( isUserParam( listPassCbMember[memberIndex] ) )
+                listUserName[memberIndex] = hashed_string( listPassCbMember[memberIndex]._name.c_str() );
+        }
         bool bMatch = true;
         for ( const hashed_string& name : listFilled )
         {
-            const bool bDeclared = VectorUtil::containsIf( listPassCbMember, [&isUserParam, &name]( const ShaderVariableInfo& member )
-            { return isUserParam( member ) && hashed_string( member._name.c_str() ) == name; } );
-            if ( bDeclared )
+            if ( name.empty() == false && VectorUtil::contains( listUserName, name ) )
                 continue;
             SW_LOG_ERROR_ID( "RenderGraphPassDesc.NamedPassCBParamUndeclared",
                              "Fullscreen pass '%#' fills '%#' but its shader declares no such field after %# (SW_PASS_CB_USER_PARAMS) - the value is dropped", _name, name.c_str(),
                              shaderslot::kPassUserParamsBegin );
             bMatch = false;
         }
-        for ( const ShaderVariableInfo& member : listPassCbMember )
+        for ( size_t memberIndex = 0; memberIndex < listPassCbMember.size(); ++memberIndex )
         {
-            if ( isUserParam( member ) == false || VectorUtil::contains( listFilled, hashed_string( member._name.c_str() ) ) )
+            const ShaderVariableInfo& member = listPassCbMember[memberIndex];
+            if ( isUserParam( member ) == false || VectorUtil::contains( listFilled, listUserName[memberIndex] ) )
                 continue;
             SW_LOG_ERROR_ID( "RenderGraphPassDesc.NamedPassCBParamUnfilled",
                              "Fullscreen pass '%#' does not fill shader field '%#' (SW_PASS_CB_USER_PARAMS) - it always reads 0; add the input, history or value to the pass", _name, member._name.c_str() );
@@ -212,7 +218,7 @@ namespace sw
 
     bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, const hashed_string& attachmentName, bool bNativeBindless )
     {
-        return VectorUtil::containsIf( listPass, [&attachmentName, bNativeBindless]( const RenderGraphPassDesc& pass )
+        return ContainerUtil::containsIf( listPass, [&attachmentName, bNativeBindless]( const RenderGraphPassDesc& pass )
         {
             const bool bWritesUAV = pass.usesUAVOutputs( bNativeBindless ) && VectorUtil::contains( pass._listOutput, attachmentName );
             const bool bReadsUAV  = pass.usesUAVInputs() && VectorUtil::contains( pass._listInput, attachmentName );

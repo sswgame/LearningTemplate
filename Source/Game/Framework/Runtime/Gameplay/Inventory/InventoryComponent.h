@@ -91,6 +91,10 @@ namespace sw
         /** @brief 가방에 든 아이템 @p itemID 의 수입니다(`Inventory::getItemCount`). 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "Inventory.ItemCount", Tooltip = "Count of the item (key) in the bag of the InventoryComponent on target" )
         int32 countItem( const hashed_string& itemID ) const { return _inventory.has_value() ? _inventory->getItemCount( itemID ) : 0; }
+        /** @brief `IItemReceiver` 포트의 몸통입니다 — 아이템을 모두 넣거나 하나도 넣지 않습니다. 열리기 전 가방은 없어서 자리가 없습니다(`NoRoom`). */
+        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemReceiver::addItemToBag( _inventory.findValue(), item, count ); }
+        /** @brief `IItemReceiver` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
+        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemReceiver::addStackToBag( _inventory.findValue(), stack ); }
 
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */
@@ -105,13 +109,7 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore;
 
-        /** @brief 아이템 받기 계약을 가방으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct ItemReceiverPort final : IItemReceiver
-        {
-            [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) override;
-            [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) override;
-        };
-        ItemReceiverPort _itemReceiverPort;
+        ItemReceiverPort<InventoryComponent> _itemReceiverPort; ///< `REFLECT_INTERFACE` 포트
 
         PROPERTY( Min = 0, Tooltip = "Slots of the bag opened at begin play with the game's item catalog - only for scenes without a kit director; 0 = a director opens it" )
         int32 _openSlotCount{ 0 };

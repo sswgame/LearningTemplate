@@ -51,6 +51,7 @@ namespace sw::editor
         , _pProvider{ BasicSourceControlProvider::createNoneProvider() }
         , _pJob{ make_unique<EditorExternalToolJob>() }
         , _listLock{}
+        , _mapLockIndex{}
         , _listPending{}
         , _running{}
         , _listChange{}
@@ -121,7 +122,17 @@ namespace sw::editor
     void EditorSourceControlSubsystem::setProvider( unique_ptr<ISourceControlProvider> pProvider )
     {
         _pProvider = pProvider != nullptr ? std::move( pProvider ) : BasicSourceControlProvider::createNoneProvider();
-        _listLock.clear();
+        assignLocks( {} );
+    }
+
+    void EditorSourceControlSubsystem::assignLocks( vector<SourceControlLock>&& listLock )
+    {
+        _listLock = std::move( listLock );
+        _mapLockIndex.clear();
+        for ( uint32 index = 0; index < _listLock.size(); ++index )
+        {
+            _mapLockIndex.emplace( PathText::makeComparableDiskPath( _listLock[index]._path ).str(), index ); // 겹치면 앞 잠금(옛 findIf 와 같다)
+        }
     }
 
     bool EditorSourceControlSubsystem::isBusy() const
@@ -335,7 +346,7 @@ namespace sw::editor
             {
                 vector<SourceControlLock> listLock;
                 if ( exitCode == 0 && _pProvider->parseRefreshOutput( listLine, listLock ) )
-                    _listLock = std::move( listLock );
+                    assignLocks( std::move( listLock ) );
                 else
                     SW_LOG_WARNING_ID( "SourceControl.SourceControlListingLocks", "Source control: listing locks failed (exit %#): %#", exitText, lastLine.c_str() );
                 return;
@@ -365,9 +376,9 @@ namespace sw::editor
         const string repositoryPath = makeRepositoryPath( _repositoryRoot, absolutePath.str() );
         if ( repositoryPath.empty() )
             return nullptr;
-        const ComparableDiskPath repositoryKey = PathText::makeComparableDiskPath( repositoryPath ); // 잠금마다 견주는 고정 쪽은 한 번 접는다
-        return VectorUtil::findIf( _listLock, [&repositoryKey]( const SourceControlLock& lock )
-        { return PathText::isSameDiskPath( repositoryKey, lock._path ); } ); // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다
+        // 저장소 안 경로도 디스크 규칙이다 — 늘 대소문자를 무시하면 Linux 에서 대소문자만 다른 파일의 잠금을 이 파일 것으로 본다. 파일 행마다 프레임마다 부르므로 색인으로 찾는다.
+        const auto itLock = _mapLockIndex.find( PathText::makeComparableDiskPath( repositoryPath ).str() );
+        return itLock != _mapLockIndex.end() ? &_listLock[itLock->second] : nullptr;
     }
 
     string EditorSourceControlSubsystem::describeStatus( const AbsolutePath& absolutePath, bool bReadOnly ) const

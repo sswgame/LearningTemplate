@@ -11,9 +11,12 @@
 
 #include "Engine/Object/Component/Component.h"
 
+#include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
+
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
+#include <tuple>
 #include <type_traits>
 
 namespace sw
@@ -56,6 +59,21 @@ namespace sw
         bool    isActionDown( const hashed_string& action ) const;
         float32 getAxis1D( const hashed_string& action ) const;
         float2  getVector2D( const hashed_string& action ) const;
+
+        /**
+         * @brief 일시정지 · 빠르게 · 느리게 액션이 발동했으면 디렉터의 `submitTimeInput` 으로 넘깁니다(읽는 차례는 이 순서로 고정이라 기록과 재생이 같은 칸을 읽는다). 거절은 디렉터가 알린다.
+         * @tparam TDirector `bool submitTimeInput( GameSpeedCommand )` 를 가진 디렉터
+         */
+        template <class TDirector>
+        void submitSpeedActions( TDirector& director, const hashed_string& pauseAction, const hashed_string& fasterAction, const hashed_string& slowerAction ) const
+        {
+            if ( wasActionTriggered( pauseAction ) )
+                (void)director.submitTimeInput( GameSpeedCommand::TogglePause );
+            if ( wasActionTriggered( fasterAction ) )
+                (void)director.submitTimeInput( GameSpeedCommand::Faster );
+            if ( wasActionTriggered( slowerAction ) )
+                (void)director.submitTimeInput( GameSpeedCommand::Slower );
+        }
 
         /**
          * @brief 포인터 아래 땅(카메라 @p pRig 기준 높이 0 평면)의 월드 절대 점을 @p outPoint 에 적습니다. 가리킨 땅이 없으면 false 입니다.
@@ -216,7 +234,7 @@ namespace sw
          * @brief 플레이가 끝날 때 이 뷰가 세운 것(뷰 풀 · 표지 · HUD 뷰모델 · 음악)을 걷고 다음 플레이가 다시 세우도록 장부를 비웁니다. 세운 것이 없는 뷰는 재정의하지 않는다.
          * @details 오브젝트의 매니저는 붙을 때 정해져 끝날 때까지 바뀌지 않으므로 끝내기(`Component::dispatchEndPlay`)에서는 늘 있다.
          */
-        virtual void destroyViews( GameObjectManager& manager ) { (void)manager; }
+        virtual void destroyViews( GameObjectManager& /*manager*/ ) {}
 
         /** @brief 갱신 함수 안에서 입력을 넘길 자리에 부릅니다. 이번 틱의 시간이 흐르고 디렉터가 입력을 받으면(`GameModeComponent::isAcceptingInput`) 입력 함수를 부릅니다. */
         void dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode );
@@ -235,23 +253,26 @@ namespace sw
             return *viewModel;
         }
         /**
-         * @brief 몸 · 표지 묶음(`PrefabViewBatch`)을 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
+         * @brief 묶음 @p batches(`PrefabViewBatch` 몇 개든, `std::tie( _a, _b )` 로 넘긴다)를 비우고 @p draw 로 이번 프레임 모습을 적은 뒤, 적지 않은 나머지 인스턴스를 끕니다.
          * @details @p draw 는 파생 형식 `TView` 의 그리기 멤버이고 @p args 를 그대로 받는다. begin · end 짝을 한 곳에 둬 빠뜨린 end 가 지난 프레임 모습을 남기지 않게 한다.
+         *          묶음은 서로 독립이라 begin 은 모두 먼저, end 는 모두 나중에 한다. 묶음 몇 개든 오버로드는 이 하나다(묶음 쌍이 인자 둘로 갈라져 있으면 오버로드 해석이 모호하다).
          */
-        template <typename TView, typename TBatch, typename... TParams, typename... TArgs>
-        void drawFrame( TBatch& bodies, TBatch& markers, GameObjectManager& manager, void ( TView::*draw )( TParams... ), TArgs&&... args )
+        template <typename... TBatch, typename TView, typename... TParams, typename... TArgs>
+        void drawFrame( const std::tuple<TBatch&...>& batches, GameObjectManager& manager, void ( TView::*draw )( TParams... ), TArgs&&... args )
         {
-            bodies.begin();
-            markers.begin();
+            std::apply( []( TBatch&... batch )
+            { ( batch.begin(), ... ); }, batches );
             ( static_cast<TView&>( *this ).*draw )( std::forward<TArgs>( args )... );
-            bodies.end( manager );
-            markers.end( manager );
+            std::apply( [&manager]( TBatch&... batch )
+            { ( batch.end( manager ), ... ); }, batches );
         }
         /**
          * @brief 씬에 둔 몸 @p body 의 메시를 켜고 크기 @p scale · 가운데 @p center(절대 자리)로 둡니다.
          * @return 둔 메시(회전 같은 덧칸을 호출자가 더한다). 몸이 없거나 메시가 없으면 nullptr 입니다.
          */
         static MeshComponent* placeBody( GameObjectManager& manager, const GameObjectHandle& body, const AbsolutePosition& center, const float3& scale );
+        /** @brief 씬에 둔 오브젝트 @p object 의 뿌리 장면 컴포넌트를 크기 @p scale · 가운데 @p center(절대 자리)로 둡니다. 보이기는 건드리지 않는다. 오브젝트나 뿌리가 없으면 아무 일도 하지 않습니다. */
+        static void placeRoot( GameObjectManager& manager, const GameObjectHandle& object, const AbsolutePosition& center, const float3& scale );
         /** @brief 씬에 둔 몸 @p body 의 메시를 숨깁니다. 몸이 없으면 아무 일도 하지 않습니다. */
         static void hideBody( GameObjectManager& manager, const GameObjectHandle& body );
         void        onRegister( GameObjectManager& manager ) override;

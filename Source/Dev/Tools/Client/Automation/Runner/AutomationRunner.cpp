@@ -95,6 +95,7 @@ namespace sw
         , _historyRestartPresentedFrames{}
         , _pHeldStepState{}
         , _pHeldStateStep{ nullptr }
+        , _pRetiredStepState{}
         , _holdFrameCount{ 0 }
         , _holdStart{}
         , _wallStallClock{}
@@ -128,7 +129,7 @@ namespace sw
     {
         struct AutomationRunnerInternal
         {
-            static constexpr uint32 kWaitingForRefreshFrames = 64; ///< `WaitUntil` 이 대기 까닭 글(감시 값이 든다)을 다시 짓는 간격 - 대기 보고는 이만큼 묵은 값을 본다
+            static constexpr uint32 kWaitingForRefreshFrames = 64; ///< 붙잡는 단계가 대기 까닭 글(감시 값 · 진척이 든다)을 다시 짓는 간격(`isWaitingForDue`) - 대기 보고는 이만큼 묵은 값을 본다
 
             /**
              * @brief 이 실행의 산출물 폴더(`Saved/Automation/<시나리오>/<프로세스>`)입니다 — 사진 · 녹화가 여기 쌓인다.
@@ -286,9 +287,7 @@ namespace sw
             _startSceneLoad = sceneManager.requestLoadFuture( _startScenePath, SceneLoadKind::Travel );
             if ( _startSceneLoad.isValid() == false )
             {
-                StringBuilder<constant::buffer::kMax256> reason;
-                reason.appendFormat( "the start scene '%#' could not be requested", _startScenePath );
-                finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+                finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "the start scene '%#' could not be requested", _startScenePath ) );
                 return true;
             }
             SW_LOG_INFO_ID( "Automation.OpeningStartScene", "[Scenario] %#: opening the start scene %#", _scenario.getName().c_str(), _startScenePath.c_str() );
@@ -299,9 +298,7 @@ namespace sw
             return true;
         if ( progress == SceneLoadProgress::Failed )
         {
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "the start scene '%#' failed to load (see the log)", _startScenePath );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+            finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "the start scene '%#' failed to load (see the log)", _startScenePath ) );
             return true;
         }
         if ( progress == SceneLoadProgress::Loaded )
@@ -537,6 +534,7 @@ namespace sw
                 const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
                 const AutomationStepHold          hold          = pRegistration != nullptr && pRegistration->_pHold != nullptr ? pRegistration->_pHold( *this, step, input )
                                                                                                                                : AutomationStepHold::Run;
+                _run._pRetiredStepState.reset(); // 놓이거나 포기한 단계의 상태는 대기 함수가 돌아온 지금 지운다
                 if ( hold == AutomationStepHold::Hold )
                 {
                     // 붙잡은 단계가 지금 자리다 — 시한 초과 줄 · 크래시 문맥이 앞서 돈 단계가 아니라 기다리는 단계를 가리키게 한다.
@@ -575,7 +573,7 @@ namespace sw
             // 단계 시점(`_frameIndex`)은 붙잡은 프레임(`WaitUntil` · 입력 대상 자리 잡기 · 씬 로드 …)에 서 있다(뒤 단계가 그만큼 밀린다). 프레임 시한도 이 축으로 본다 —
             // 붙잡기마다 제 시한(`holdUntilReady` 의 `timeoutFrames`)이 있어 늦게 선 조건은 그 단계의 이름으로 지고, 바깥 시한은 시나리오에 적은 프레임(고정 대기 · 단계)만의 예산이다.
             // 예전에는 붙잡힌 프레임까지 세어, 대기 시한의 합보다 작게 잡은 바깥 시한(45 편)이 늦게 선 조건을 "timeoutFrames reached" 로만 지게 했다.
-            // 언리얼 latent 명령 · 유니티 WaitUntil 도 대기마다 제 시한이고, 전체를 묶는 것은 벽시계(언리얼 Functional Test 의 TimeLimit, 여기서는 `wallTimeoutSeconds`)다.
+            // 언리얼 latent 명령 · 유니티 WaitUntil 도 대기마다 제 시한이고, 전체를 묶는 것은 벽시계(언리얼 Functional Test 의 TimeLimit, 여기서는 `wallTimeout`)다.
             // 시나리오 끝(`<Pass/>`)이 뒤의 일(캡처 파일 쓰기)을 기다리는 프레임은 세지 않는다 - 단계는 이미 다 돌았고 그 대기는 따로 묶인다.
             const bool bScenarioClockRuns = isActive() && _run._bFinishWaiting == false && _run._holdFrameCount == 0;
             if ( bScenarioClockRuns )
@@ -685,9 +683,7 @@ namespace sw
         const expected<AutomationGoldenPolicy>& policy = _evaluator.getGoldenPolicy();
         if ( policy.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) );
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, reason.view(), {} ) );
+            finish( AutomationRunResult::failedFormat( AutomationFailureKind::LoadError, "<AdvanceSimulation> needs _advanceDrawnFrames from the golden policy: %#", toString( policy.error() ) ) );
             return;
         }
         if ( frameCount <= policy->_advanceDrawnFrames )
@@ -794,7 +790,7 @@ namespace sw
         if ( readElapsedWithoutCompile() <= _wallLimit )
             return;
         StringBuilder<constant::buffer::kMax512> reason;
-        reason.appendFormat( "the wall-clock limit of %# s (wallTimeoutSeconds %# + step budgets) was exceeded at %#", _wallLimit.toSeconds(), _scenario.getWallTimeout().toSeconds(), describeRunPosition() );
+        reason.appendFormat( "the wall-clock limit of %# s (wallTimeout %# + step budgets) was exceeded at %#", _wallLimit.toSeconds(), _scenario.getWallTimeout().toSeconds(), describeRunPosition() );
         if ( _bStarted == SW_FALSE )
             reason.appendFormat( ", the scenario never started (%# frame(s) spent waiting for the start condition)", _run._waitFrameCount );
         if ( _run._holdFrameCount > 0 )
@@ -807,12 +803,11 @@ namespace sw
     string AutomationRunner::findBackendName()
     {
         // 창이 없는 호스트는 디바이스를 만들지 않아 `gv_rhiBackend` 가 설정 기본값일 뿐이다 — 그때는 적지 않는다.
-        if ( engine::isEveryEngineSubsystemBound() == false )
-            return string{};
-        if ( MainWindowSubsystem::findMainWindow() == nullptr )
-            return string{};
         // 엔진 전역 칸은 Engine 이미지 밖에서 링크할 수 없다 — 이름으로 찾아 읽는다(RHIBackendSwitchSubsystem 와 같은 길).
-        const GlobalVariableInfo* const pBackend = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_rhiBackend" );
+        GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>(); // 묶이기 전이면 nullptr
+        if ( pVariables == nullptr || MainWindowSubsystem::findMainWindow() == nullptr )
+            return string{};
+        const GlobalVariableInfo* const pBackend = pVariables->findVariable( "gv_rhiBackend" );
         if ( pBackend == nullptr )
             return string{};
         return string{ RHI::getBackendTypeName( static_cast<RHIBackend>( pBackend->getValue<int32>() ) ) }; // 저장소 주소를 형식으로 바꿔 읽지 않는다 — enum 값은 변수 정보가 읽는다
@@ -850,9 +845,7 @@ namespace sw
         for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             // `<Launch>` 변수는 명령줄에 있어야 시작한다
-            StringBuilder<constant::buffer::kMax256> argument;
-            argument.appendFormat( "-%#=%#", variable._name, variable._value );
-            reproduceInput._listExtraArgument.emplace_back( argument.view() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( reproduceInput._listExtraArgument, "-%#=%#", variable._name, variable._value );
         }
         return AutomationRunTitleInput::makeReproduceCommand( reproduceInput );
     }
@@ -907,19 +900,11 @@ namespace sw
                 const QuitRequestSubsystem& quitRequest  = engine::getSubsystem<QuitRequestSubsystem>();
                 const int32                 quitExitCode = quitRequest.isRequested() ? static_cast<int32>( quitRequest.getExitCode() ) : 0;
                 if ( quitExitCode != _run._expectedExitCode )
-                {
-                    StringBuilder<constant::buffer::kMax256> failure;
-                    failure.appendFormat( "the engine ended with exit code %#, not the ExpectExitWithin exitCode %#", quitExitCode, _run._expectedExitCode );
-                    finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, failure.view(), {} ) );
-                }
+                    finish( AutomationRunResult::failedFormat( AutomationFailureKind::Assertion, "the engine ended with exit code %#, not the ExpectExitWithin exitCode %#", quitExitCode, _run._expectedExitCode ) );
                 else if ( now <= *_run._exitDeadline )
-                {
                     finish( AutomationRunResult::passed() );
-                }
                 else
-                {
                     finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, "the window closed after the ExpectExitWithin deadline", {} ) );
-                }
             }
             else
             {
@@ -1037,6 +1022,11 @@ namespace sw
         return AutomationStepHold::Hold;
     }
 
+    bool AutomationRunner::isWaitingForDue() const
+    {
+        return _run._holdFrameCount % AutomationRunnerInternal::kWaitingForRefreshFrames == 0;
+    }
+
     AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor )
     {
         const MonotonicNanoseconds now = readNowWithoutCompile(); // 컴파일(빈 캐시 · GL 링크)로 멈춘 프레임은 대기 시간이 아니다 — 전체 시한과 같은 시계
@@ -1099,11 +1089,7 @@ namespace sw
             _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         // 시한은 `AutomationTimeLimits` 한 곳에 있다(저장 검증은 쉬는 기계에서 몇 초, 빌드가 겹치면 30 초를 넘긴다).
         if ( now - _run._clockHoldStart > AutomationTimeLimits::kClockHoldTimeout )
-        {
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeout.toSeconds() ) );
-            finish( AutomationRunResult::failed( AutomationFailureKind::WaitTimeout, textBuilder.view(), {} ) );
-        }
+            finish( AutomationRunResult::failedFormat( AutomationFailureKind::WaitTimeout, "%# held the scenario clock for more than %# s", _run._clockHolderName, static_cast<uint32>( AutomationTimeLimits::kClockHoldTimeout.toSeconds() ) ) );
         return true;
     }
 
@@ -1136,8 +1122,7 @@ namespace sw
             }
             return waitingForText.view();
         };
-        const bool        bWaitingForDue = heldFrameCount % AutomationRunnerInternal::kWaitingForRefreshFrames == 0;
-        const string_view heldWaitingFor = bWaitingForDue ? describeWait() : string_view{};
+        const string_view heldWaitingFor = isWaitingForDue() ? describeWait() : string_view{};
         const string*     pWatch         = step.findAttribute( "watch" );
         const string_view watchName      = pWatch != nullptr ? string_view{ *pWatch } : string_view{};
         // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(실패 길 전용이라 통과하는 대기는 읽지 않는다).
@@ -1301,8 +1286,9 @@ namespace sw
             return;
         _bEnded       = SW_TRUE;
         _run._wallEnd = SystemMonotonicClock::get().now();
-        _run.clearHeldStepState(); // 붙잡힌 채 끝난 단계의 상태(요청한 씬 로드 …)를 이 실행과 함께 걷는다
-        (void)restoreFilesNow();   // 쓰기 게이트를 놓기 전에 — 되돌리는 쓰기도 같은 규칙을 받는다. 못 쓴 파일은 오류로 남는다
+        _run._pHeldStepState.reset(); // 붙잡힌 채 끝난 단계의 상태(요청한 씬 로드 …)를 이 실행과 함께 지운다(대기 함수 밖이라 바로 지운다)
+        _run.clearHeldStepState();
+        (void)restoreFilesNow(); // 쓰기 게이트를 놓기 전에 — 되돌리는 쓰기도 같은 규칙을 받는다. 못 쓴 파일은 오류로 남는다
         releaseWriteFilter();
         _hangWatchdog.stop();  // 정상 끝맺음이 보고를 쓴다 — 감시가 같은 보고를 덮거나 프로세스를 끝내지 못하게 먼저 내린다
         _virtualInput.reset(); // 이 실행이 부른 입력 재생(`bugreport.replay` …)도 함께 떨어진다

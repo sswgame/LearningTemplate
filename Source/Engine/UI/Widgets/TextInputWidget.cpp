@@ -491,9 +491,8 @@ namespace sw
         return pPrevious != nullptr ? localLeft + pPrevious->_origin._x : endX;
     }
 
-    void TextInputWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const
+    void TextInputWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        (void)context;
         if ( hasFocus() == false )
             return;
         const WidgetGeometry& display = _pDisplay->getGeometry();

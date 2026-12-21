@@ -8,12 +8,12 @@ namespace sw
     {
         const bool bOngoing = result == MatchResult::Ongoing;
         const bool bBattle  = bOngoing && phase == MonsterCollectorPhase::Battle;
-        (void)SW_SET_VIEW_MODEL_FIELD( _exploreVisibility, toHUDVisibility( bOngoing && phase == MonsterCollectorPhase::Explore ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _battleVisibility, toHUDVisibility( bBattle ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _commandVisibility, toHUDVisibility( bBattle && bAwaitingSwitch == false ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _switchVisibility, toHUDVisibility( bBattle && bAwaitingSwitch ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _victoryVisibility, toHUDVisibility( result == MatchResult::Win ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _defeatVisibility, toHUDVisibility( result == MatchResult::Lose ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _exploreVisibility, bOngoing && phase == MonsterCollectorPhase::Explore );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _battleVisibility, bBattle );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _commandVisibility, bBattle && bAwaitingSwitch == false );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _switchVisibility, bBattle && bAwaitingSwitch );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _victoryVisibility, result == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _defeatVisibility, result == MatchResult::Lose );
     }
 
     void MonsterCollectorHUDViewModel::setLead( string_view name, int32 level, int32 hp, int32 maxHP )
@@ -45,6 +45,6 @@ namespace sw
 
     void MonsterCollectorHUDViewModel::setRestShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _restVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _restVisibility, bShown );
     }
 } // namespace sw

@@ -59,14 +59,14 @@ namespace sw
 
     bool XMLFields::isCommonHeaderName( string_view name )
     {
-        return VectorUtil::containsIf( XMLFieldsInternal::kArrCommonHeaderName, [name]( string_view header )
+        return ContainerUtil::containsIf( XMLFieldsInternal::kArrCommonHeaderName, [name]( string_view header )
         { return hashed_string::matchesWrittenName( name, header ); } );
     }
 
     bool XMLFields::isFieldName( const TypeInfo& typeInfo, const utf8* pName )
     {
         const string_view name{ pName != nullptr ? pName : "" };
-        return VectorUtil::containsIf( typeInfo.getPropertiesWithBase(), [name]( const PropertyInfo& prop )
+        return ContainerUtil::containsIf( typeInfo.getPropertiesWithBase(), [name]( const PropertyInfo& prop )
         { return hashed_string::matchesWrittenName( name, getAttributeName( prop ) ); } );
     }
 

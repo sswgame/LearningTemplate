@@ -92,9 +92,9 @@ namespace sw
         return confirmed;
     }
 
-    bool RollbackSession::sampleStateHash( uint64 hostTick, StateHashSample& outSample ) const
+    bool RollbackSession::sampleStateHash( uint64 /*hostTick*/, StateHashSample& outSample ) const
     {
-        (void)hostTick; // 롤백의 같은 시각은 호스트 틱이 아니라 프레임 번호다
+        // 롤백의 같은 시각은 호스트 틱이 아니라 프레임 번호다
         const int32        frame   = getConfirmedFrame();
         const FrameRecord* pRecord = _pGame != nullptr && 0 <= frame && frame < _frame ? _listRecord.find( static_cast<uint32>( frame ) ) : nullptr;
         if ( pRecord == nullptr || pRecord->_listState.empty() )

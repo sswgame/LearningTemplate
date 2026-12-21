@@ -272,8 +272,6 @@ namespace sw
         const CityBuildingDef* findBuilding( const hashed_string& id ) const { return _buildingCatalog.find( id ); }
         /** @brief 땅 @p id 의 행 번호입니다. 도시의 칸(`CityTile::_terrain`)은 이 번호다. */
         optional<int32> findTerrainIndex( const hashed_string& id ) const { return _terrainCatalog.findIndex( id ); }
-        /** @brief 서비스 @p id 의 행 번호입니다. 집의 서비스 시각 · 일꾼의 서비스는 이 번호다. */
-        optional<int32> findServiceIndex( const hashed_string& id ) const { return _serviceCatalog.findIndex( id ); }
         /** @brief 집 건물(처음 나오는 `kind="House"`)을 반환합니다. */
         const CityBuildingDef*   findHouseBuilding() const;
         const CityHouseLevelDef* findHouseLevel( int32 level ) const;
@@ -292,8 +290,6 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadHouseLevel( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Rules>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<CityTerrainDef>  _terrainCatalog;

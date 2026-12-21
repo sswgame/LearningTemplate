@@ -118,13 +118,14 @@ namespace sw
         float32               getRadius() const { return _radius; }
         const float2&         getNextCenter() const { return _nextCenter; }
         float32               getNextRadius() const { return _nextRadius; }
-        int32                 getPhaseIndex() const { return _phaseIndex; }
         BattleRoyaleZoneStage getStage() const { return _stage; }
         /** @brief 지금 단계(기다림 또는 줄어듦)가 끝날 때까지 남은 시간(초)입니다. */
         float32 getStageRemaining() const { return _stageRemaining.getRemaining(); }
 
     private:
-        bool                            isCenterAllowed( const float2& center, float32 radius ) const;
+        bool isCenterAllowed( const float2& center, float32 radius ) const;
+        /** @brief 지금 원 안(반지름 @p diskRadius)에서 반지름 @p zoneRadius 의 원 중심이 될 수 있는 점을 시도 횟수만큼 뽑습니다. 못 찾으면 지금 중심을 주고 false 입니다. */
+        bool                            pickAllowedCenter( DeterministicRandom32& random, float32 diskRadius, float32 zoneRadius, float2& outPosition ) const;
         void                            beginPhase( int32 phaseIndex );
         const BattleRoyaleZonePhaseDef* findPhase() const;
         void                            pushEvent( BattleRoyaleZoneEvent::Kind kind );

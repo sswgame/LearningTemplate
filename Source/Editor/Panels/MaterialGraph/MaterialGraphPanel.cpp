@@ -104,6 +104,7 @@ namespace sw::editor
         vector<EditorGraphAssetNodeRule>     _listAssetNodeRule; ///< 캔버스에 놓은 에셋 → 노드 종류(텍스처 → 텍스처 노드)
         EditorGraphRemoval                   _removal;           ///< 이번 프레임에 캔버스가 지운 것
         uint32                               _kindGeneration;    ///< 메뉴를 지을 때의 등록표 빼기 세대
+        uint64                               _issueGeneration;   ///< 캔버스에 넘긴 문제 목록의 모델 세대(모델은 1 부터라 0 이면 아직 안 넘겼다)
     };
 
 } // namespace sw::editor
@@ -120,6 +121,7 @@ namespace sw::editor
         , _listAssetNodeRule{}
         , _removal{}
         , _kindGeneration{ 0 }
+        , _issueGeneration{ 0 }
     {
         _model.registerDocumentEditRecorder( getDocumentEditRecorder() ); // 문서 편집 알림은 모델이 낸다(감사 E-16)
         _nodeGraph.setCommentsEnabled( true );
@@ -297,16 +299,12 @@ namespace sw::editor
             ed::Link( EditorNodeGraphID::toLinkID( link._inputPin ), EditorNodeGraphID::toPinID( link._outputPin ), EditorNodeGraphID::toPinID( link._inputPin ) );
         }
 
-        vector<EditorGraphNodeIssue> listIssue;
-        for ( const MaterialGraphIssue& issue : _model.getIssues() )
+        // 캔버스는 넘겨받은 목록을 쥐므로 컴파일을 다시 센 때만 넘긴다.
+        if ( _issueGeneration != _model.getCanvasIssueGeneration() )
         {
-            // 하위 그래프 안의 문제(`바깥/안`)는 바깥 노드에 붙인다.
-            const string_view      outerName{ string_view( issue._nodeName ).substr( 0, issue._nodeName.find( '/' ) ) };
-            const optional<uint32> nodeIndex = graph.findNodeIndex( outerName );
-            if ( nodeIndex.has_value() )
-                listIssue.push_back( EditorGraphNodeIssue{ _model.makeNodeID( *nodeIndex ), issue._message } );
+            _issueGeneration = _model.getCanvasIssueGeneration();
+            _nodeGraph.setNodeIssues( _model.getCanvasIssues() );
         }
-        _nodeGraph.setNodeIssues( std::move( listIssue ) );
         _nodeGraph.drawNodeIssues();
 
         uint32 fromPin{ 0 };

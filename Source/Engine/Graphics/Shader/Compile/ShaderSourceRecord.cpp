@@ -29,14 +29,10 @@ namespace sw
     void ShaderSourceRecord::add( uint64 actionKey, uint64 bytecodeHash, const vector<CookInput>& listInput )
     {
         // 목록이 몇 개뿐이라 내용을 바로 견준다. 해시 색인을 두면 read 뒤에 다시 지어야 하는 파생 값이 생긴다.
-        uint32 index = 0;
-        while ( index < _listInputList.size() && ( _listInputList[index] == listInput ) == false )
-        {
-            ++index;
-        }
-        if ( index == _listInputList.size() )
+        const optional<uint32> found = VectorUtil::findIndex<uint32>( _listInputList, listInput );
+        if ( found.has_value() == false )
             _listInputList.push_back( listInput );
-        _mapEntry.insert_or_assign( actionKey, Entry{ bytecodeHash, index } );
+        _mapEntry.insert_or_assign( actionKey, Entry{ bytecodeHash, found.has_value() ? *found : static_cast<uint32>( _listInputList.size() - 1 ) } );
     }
 
     void ShaderSourceRecord::addFresh( const ShaderSourceRecord& other, const vector<uint8>& listFresh )

@@ -61,9 +61,8 @@ namespace sw
         return true;
     }
 
-    uint64 OidcLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds now )
+    uint64 OidcLoginProvider::submitVerification( const SecretBytes& ticketBytes, UnixMilliseconds /*now*/ )
     {
-        (void)now;
         const TicketParts parts = splitTicket( ticketBytes.revealText() );
         return submitVerificationByParts( parts._idToken, parts._nonce );
     }

@@ -64,7 +64,7 @@ namespace sw
          * @brief 이 지점의 GPU 시각을 슬롯에 기록합니다. 지원하지 않는 백엔드에서는 아무 일도 하지 않습니다.
          * @param slotIndex `IRHIDevice::getTimestampSlotCount()` 미만이어야 합니다.
          */
-        virtual void writeTimestamp( uint32 slotIndex ) { (void)slotIndex; }
+        virtual void writeTimestamp( uint32 /*slotIndex*/ ) {}
 
         /**
          * @brief 그래픽스 PSO 를 겁니다. 다른 PSO 면 셰이더 슬롯과 정점 버퍼 슬롯을 비운다(같은 PSO 면 그대로) — 버퍼 · 텍스처 · 정점 스트림은 패스를 열고 PSO 를 건 뒤에 건다.

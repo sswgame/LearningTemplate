@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 
+#include "Core/Base/EnumUtil.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
@@ -23,7 +24,7 @@ namespace sw
         {
             if ( pWeapon->_bRuinsPelt != SW_FALSE )
                 return 0;
-            const uint8 sizeBit = static_cast<uint8>( 1u << static_cast<uint32>( pAnimal->_size ) );
+            const uint8 sizeBit = EnumUtil::bit<uint8>( pAnimal->_size );
             if ( ( pWeapon->_sizeMask & sizeBit ) == 0 )
                 --stars;
         }

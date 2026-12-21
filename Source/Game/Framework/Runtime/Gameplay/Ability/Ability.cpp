@@ -59,20 +59,17 @@ namespace sw
         _listTask.clear();
     }
 
-    bool Ability::canActivateAbility( const AbilityEventData* pTriggerEvent ) const
+    bool Ability::canActivateAbility( const AbilityEventData* /*pTriggerEvent*/ ) const
     {
-        (void)pTriggerEvent;
         return true;
     }
 
-    void Ability::onEndAbility( bool bWasCancelled )
+    void Ability::onEndAbility( bool /*bWasCancelled*/ )
     {
-        (void)bWasCancelled;
     }
 
-    void Ability::onTickAbility( float32 deltaTime )
+    void Ability::onTickAbility( float32 /*deltaTime*/ )
     {
-        (void)deltaTime;
     }
 
     void Ability::onGranted()
@@ -106,6 +103,14 @@ namespace sw
             // 막혀도 커밋은 성립한다. 쿨다운 이펙트가 면역으로 막히면 쿨다운 없이 진행한다
             (void)_pAbilitySystem->applyGameplayEffectSpecToSelf( _pAbilitySystem->makeOutgoingSpec( _def._pCooldownEffect, _level ) );
         return true;
+    }
+
+    bool Ability::commitOrCancelAbility()
+    {
+        if ( commitAbility() )
+            return true;
+        cancelAbility();
+        return false;
     }
 
     bool Ability::canAffordCost() const
@@ -419,11 +424,8 @@ namespace sw
 
     void ApplyEffectsAbility::activateAbility( const AbilityEventData* pTriggerEvent )
     {
-        if ( commitAbility() == false )
-        {
-            cancelAbility();
+        if ( commitOrCancelAbility() == false )
             return;
-        }
 
         AbilitySystemComponent* pAbilitySystem = getAbilitySystem();
         const hashed_string     selfEffect     = getNameParameter( "selfEffect" );

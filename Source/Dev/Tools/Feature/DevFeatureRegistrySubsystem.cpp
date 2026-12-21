@@ -91,23 +91,18 @@ namespace sw
         {
             ScopedLock<mutex> lock{ _mutex };
             const bool        bRunning = _bEngineRunning == SW_TRUE;
-            // 등록 목록은 잠금 아래 이 반복에서 읽고 표시만 한다 — 람다 본문은 스레드 안전 분석이 잠금을 쥔 것으로 보지 못한다(참조로 묶어도 같다).
-            vector<uint8> listGoneMark( _listAttached.size(), 0 );
-            for ( size_t index = 0; index < _listAttached.size(); ++index )
+            // 뒤에 붙은 것부터 훑어 내보낸다 — 풀기는 붙인 역순이다. 등록 목록은 잠금 아래 이 반복에서 읽는다(람다 본문은 스레드 안전 분석이 잠금을 쥔 것으로 보지 못한다).
+            for ( size_t index = _listAttached.size(); index > 0; --index )
             {
-                const bool bGone    = bRunning == false || _registration.contains( _listAttached[index]._pRegistration ) == false;
-                listGoneMark[index] = bGone ? 1 : 0;
-            }
-            size_t           markIndex = 0;
-            vector<Attached> listGone  = VectorUtil::extractIf( _listAttached, [&listGoneMark, &markIndex]( const Attached& )
-             { return listGoneMark[markIndex++] != 0; } );             // 앞에서부터 원소마다 한 번씩 불린다
-            for ( size_t index = listGone.size(); index > 0; --index ) // 뒤에 붙은 것부터 — 풀기는 붙인 역순이다
-            {
-                listReleased.push_back( std::move( listGone[index - 1]._pLease ) );
+                Attached& attached = _listAttached[index - 1];
+                if ( bRunning && _registration.contains( attached._pRegistration ) )
+                    continue;
+                listReleased.push_back( std::move( attached._pLease ) );
+                VectorUtil::removeAt( _listAttached, index - 1 );
             }
             for ( const DevFeatureRegistration* const pRegistration : _registration.getItems() )
             {
-                const bool bTracked = VectorUtil::containsIf( _listAttached, [pRegistration]( const Attached& attached )
+                const bool bTracked = ContainerUtil::containsIf( _listAttached, [pRegistration]( const Attached& attached )
                 { return attached._pRegistration == pRegistration; } );
                 if ( bTracked == false && bRunning )
                     listToAttach.push_back( pRegistration );
@@ -143,19 +138,15 @@ namespace sw
     bool DevFeatureRegistrySubsystem::isAttached( string_view name ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return VectorUtil::containsIf( _listAttached, [name]( const Attached& attached )
+        return ContainerUtil::containsIf( _listAttached, [name]( const Attached& attached )
         { return attached._bSucceeded == SW_TRUE && StringUtil::equals( attached._pRegistration->_pName, name, TextCase::IgnoreCase ); } );
     }
 
     size_t DevFeatureRegistrySubsystem::getAttachedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        size_t            count = 0;
-        for ( const Attached& attached : _listAttached )
-        {
-            count += attached._bSucceeded == SW_TRUE ? 1 : 0;
-        }
-        return count;
+        return static_cast<size_t>( ContainerUtil::countIf( _listAttached, []( const Attached& attached )
+        { return attached._bSucceeded == SW_TRUE; } ) );
     }
 
     size_t DevFeatureRegistrySubsystem::getHeldTokenCount() const

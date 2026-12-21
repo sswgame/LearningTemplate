@@ -31,10 +31,7 @@ namespace sw
         string _value{}; ///< 읽은 값(수는 끝의 0 을 정리한 글)
         bool   _bText{ false };
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct ScenarioRecordParams @brief 녹화를 시나리오 글로 바꿀 때 쓰는 값입니다. */
     struct ScenarioRecordParams
     {
@@ -53,10 +50,7 @@ namespace sw
         bool                             _bIncludeSynthetic{ false };      ///< 가상 입력(시나리오 재생이 낸 것)도 씁니다. 시나리오로 돌린 플레이를 다시 녹화해 왕복을 확인할 때 켭니다.
         bool                             _bStartWhenScenePlaying{ false }; ///< 루트를 `startAfter="ScenePlaying"` 로 씁니다(녹화를 씬 플레이 첫 프레임에 시작했을 때). 거짓이면 `Immediately` 입니다.
     };
-} // namespace sw
 
-namespace sw
-{
     /** @struct ScenarioRecordOutput @brief 변환 결과입니다. */
     struct ScenarioRecordOutput
     {
@@ -64,10 +58,7 @@ namespace sw
         uint32 _writtenStepCount{ 0 };
         uint32 _skippedEventCount{ 0 }; ///< 시나리오 단계로 나타낼 수 없어 건너뛴 원시 이벤트 수입니다(조합 중 글자 · 포커스 · 포인터 출입 · 패드 연결 등).
     };
-} // namespace sw
 
-namespace sw
-{
     /**
      * @class ScenarioRecorder
      * @brief `ReplayRawInputTrack` 로 프레임별 원시 입력을 녹화하고, 멈출 때 시나리오 입력 단계(`Press` · `Release` · `MousePosition` · `MouseDelta` · `GamepadAxis` · `Text`)로 씁니다.
@@ -76,7 +67,7 @@ namespace sw
      *          패드 스틱도 같다 — 어떤 액션의 첫 패드 축 바인딩(같은 패드 · 같은 스틱의 2D 바인딩)이면 값이 바뀔 때마다 앞 구간을 `ActionAxis`(값, 구간 길이)로 쓰고, 아니면 `GamepadAxis` 로 남는다.
      * @details 키 반복(`_bRepeat`)은 누름이 이어지는 것이라 쓰지 않는다. 한 프레임의 마우스 이동은 마지막 위치 하나, 원시 이동량은 합 하나로 줄인다.
      *          가상 입력(`_bSynthetic`)은 시나리오 재생이 낸 것이라 기본으로 쓰지 않는다(`_bIncludeSynthetic` 이면 쓴다 — 왕복 확인).
-          검사점(`_listCheckpoint`)이 있으면 마지막 녹화 프레임에 `<Expect>` 로, 그다음 프레임에 `<Pass/>` 를 쓴다.
+     *          검사점(`_listCheckpoint`)이 있으면 마지막 녹화 프레임에 `<Expect>` 로, 그다음 프레임에 `<Pass/>` 를 쓴다.
      */
     class SW_DEV_TOOLS_API ScenarioRecorder
     {

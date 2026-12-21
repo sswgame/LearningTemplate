@@ -111,9 +111,9 @@ namespace sw::editor
             static AbsolutePath makeMetaPath( const AbsolutePath& slotFolder, uint32 generation ) { return makeGenerationPath( slotFolder, generation, kMetaSuffix ); }
             static AbsolutePath makeGenerationPath( const AbsolutePath& slotFolder, uint32 generation, string_view suffix )
             {
-                StringBuilder<constant::buffer::kMax64> fileName; // 파일 경로라 잘리면 다른 세대 파일을 덮는다. 꼬리는 글 인자라 힙으로 늘린다
-                fileName.appendFormat( "%#%#", generation, suffix );
-                return slotFolder.join( fileName.view() );
+                string generationText;
+                StringUtil::appendNumber( generationText, generation );
+                return slotFolder.join( generationText ).appendSuffix( suffix );
             }
 
             /**
@@ -373,9 +373,7 @@ namespace sw::editor
 
             static DevCommandResult runRescan( const vector<string>& /*listArgument*/ )
             {
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
             }
 
             /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 상태 저장소가 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */
@@ -714,7 +712,7 @@ namespace sw::editor
             if ( FileUtil::readOptionalTextFile( endedRecord, recordText ) != ReadResult::Read )
                 return;
             vector<AbsolutePath> listLeftFolder; // 다른 에디터 상태 폴더(자동화 실행)의 것 · 넘겨받지 못한 것 — 그 뿌리를 여는 에디터가 거둔다
-            for ( const string_view line : StringUtil::split( recordText, "\n", { ._bDropEmpty = true } ) )
+            for ( const string_view line : StringUtil::split( recordText, "\n", StringUtil::kSplitDropEmpty ) )
             {
                 const optional<AbsolutePath> folder = AbsolutePath::tryMake( line );
                 if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )

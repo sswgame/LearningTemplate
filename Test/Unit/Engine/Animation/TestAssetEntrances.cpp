@@ -55,7 +55,7 @@ namespace
             vector<AssetDigestEntry> listEntry;
             uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
             engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
-            return VectorUtil::containsIf( listEntry, [&id]( const AssetDigestEntry& entry )
+            return ContainerUtil::containsIf( listEntry, [&id]( const AssetDigestEntry& entry )
             { return entry._assetID == id.str(); } );
         }
 

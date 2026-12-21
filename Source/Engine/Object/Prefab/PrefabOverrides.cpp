@@ -2,6 +2,7 @@
 
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -262,7 +263,7 @@ namespace sw
                     appendAddedAfter( outList, nullptr );
                     for ( KeyedComponentNode& component : listBase )
                     {
-                        const bool bRemoved = VectorUtil::containsIf( listRemovedKey, [&component]( const string& removedKey )
+                        const bool bRemoved = ContainerUtil::containsIf( listRemovedKey, [&component]( const string& removedKey )
                         { return component.isKey( removedKey ); } );
                         if ( bRemoved )
                             component._bUsed = true;
@@ -313,7 +314,7 @@ namespace sw
                         const utf8* pAfter = entry.findAttribute( kAfter );
                         if ( StringUtil::isNullOrEmpty( pAfter ) )
                             continue;
-                        const bool    bFound = VectorUtil::containsIf( listBase, [pAfter]( const KeyedComponentNode& component )
+                        const bool    bFound = ContainerUtil::containsIf( listBase, [pAfter]( const KeyedComponentNode& component )
                            { return component.isKey( pAfter ); } );
                         const XMLNode added  = findFirstElement( entry );
                         if ( bFound || added.isValid() == false )
@@ -365,7 +366,7 @@ namespace sw
                     for ( const XMLNode entry : _overrideRoot.children( kOverride ) )
                     {
                         const utf8* pKey     = entry.findAttribute( kKey );
-                        const bool  bMatched = pKey != nullptr && VectorUtil::containsIf( listBase, [pKey]( const KeyedComponentNode& component )
+                        const bool  bMatched = pKey != nullptr && ContainerUtil::containsIf( listBase, [pKey]( const KeyedComponentNode& component )
                          { return component.isKey( pKey ) && component._bUsed; } );
                         if ( bMatched == false )
                         {
@@ -375,7 +376,7 @@ namespace sw
                     }
                     for ( const string& removedKey : listRemovedKey )
                     {
-                        const bool bMatched = VectorUtil::containsIf( listBase, [&removedKey]( const KeyedComponentNode& component )
+                        const bool bMatched = ContainerUtil::containsIf( listBase, [&removedKey]( const KeyedComponentNode& component )
                         { return component.isKey( removedKey ); } );
                         if ( bMatched == false )
                             SW_LOG_TRACE_ID( "PrefabOverrides.RemovedPrefabComponentAlready", "Removed prefab component '%#' is already gone from the prefab", removedKey );
@@ -538,7 +539,7 @@ namespace sw
         PrefabOverridesInternal::collectComponents( PrefabOverridesInternal::findChildElement( baseDoc.getRoot(), PrefabOverridesInternal::kComponentList ), listBase );
         const auto hasKey = [&listBase]( const utf8* pKey )
         {
-            return pKey != nullptr && VectorUtil::containsIf( listBase, [pKey]( const PrefabOverridesInternal::KeyedComponentNode& component )
+            return pKey != nullptr && ContainerUtil::containsIf( listBase, [pKey]( const PrefabOverridesInternal::KeyedComponentNode& component )
             { return component.isKey( pKey ); } );
         };
         const XMLNode overrideRoot = overrideDoc.getRoot( kRootName );
@@ -637,7 +638,7 @@ namespace sw
                 continue;
             const hashed_string typeName( component.getName() );
             // 같은 타입의 컴포넌트마다 견본 오브젝트를 새로 짓고 저장하지 않는다 — 타입마다 한 번 구한 글(만들지 못한 타입은 빈 글)을 되쓴다.
-            auto holderIt = mapDefaultText.find( string{ component.getName() } );
+            auto holderIt = ContainerUtil::find( mapDefaultText, string_view{ component.getName() } );
             if ( holderIt == mapDefaultText.end() )
             {
                 expected<string> holderText = PrefabOverridesInternal::saveDefaultText( scratch, typeName );

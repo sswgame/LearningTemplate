@@ -1077,7 +1077,7 @@ namespace sw::editor
 
     bool PropertyGridViewModel::isActionFavorite( const TypeInfo& type, const FunctionInfo& method ) const
     {
-        return _pActionFavorites != nullptr && _pActionFavorites->contains( PropertyGridFavorites::makeMethodKey( type, method ) );
+        return _pActionFavorites != nullptr && _pActionFavorites->containsMethod( type, method );
     }
 
     void PropertyGridViewModel::toggleActionFavorite( const TypeInfo& type, const FunctionInfo& method )

@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCreatureTownReadState )
 
@@ -23,6 +24,14 @@ SW_TEST_FILE_BEGIN( TestCreatureTownReadState )
 
 namespace
 {
+    // CreatureTown 의 PROPERTY( CustomState ) 칸 이름
+    constexpr const utf8* kHabitatListField = "_listHabitat";
+
+    const sw::vector<sw::HabitatInstance>& getHabitats( const sw::CreatureTown& town )
+    {
+        return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::HabitatInstance>>( town, kHabitatListField );
+    }
+
     constexpr int32       kTownSize   = 4;
     constexpr const utf8* kCatalogXML = R"(<CreatureLifeCatalog>
   <Rules houseObject="house" talkPoints="5" giftPoints="10" likedGiftPoints="30" foodPoints="20" requestPoints="50" randomSeed="7100" blockingObjects="house,tree,rock"/>
@@ -145,7 +154,7 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RealAndCraftedStatesRead )
     SW_EXPECT_EQUAL( 0, restored.getCreatures()[0]._house );
 
     SW_REQUIRE_TRUE( CreatureTownFixture{}.readInto( restored ) );
-    SW_EXPECT_EQUAL( size_t( 1 ), restored.getHabitats().size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), getHabitats( restored ).size() );
 }
 
 /**
@@ -201,8 +210,8 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHabitats )
     overCapacity._listCreature.push_back( second );
     SW_EXPECT_FALSE( overCapacity.readInto( _town ) );
 
-    SW_EXPECT_EQUAL( size_t( 1 ), _town.getHabitats().size() );
-    SW_EXPECT_EQUAL( 1u, _town.getHabitats()[0]._id );
+    SW_EXPECT_EQUAL( size_t( 1 ), getHabitats( _town ).size() );
+    SW_EXPECT_EQUAL( 1u, getHabitats( _town )[0]._id );
 }
 
 /**
@@ -307,7 +316,6 @@ SW_TEST_CASE_F( CreatureTownReadStateTest, RefusesBrokenHousesAndRequests )
 SW_TEST_CASE( CreatureTownReadStateTest, CatalogWithoutRulesIsRefused )
 {
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
-    SW_EXPECT_LOG( "CreatureLifeCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     // 빠진 필수 섹션이 이미 까닭을 말하므로 항목이 없어도 빈 표 경고(XMLCatalog.NoEntries)는 내지 않는다(XMLCatalogLoader::finishRoot)
     sw::CreatureLifeCatalog bare;

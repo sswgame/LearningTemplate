@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/String/formatString.h"
 
 #include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
 
@@ -63,11 +64,7 @@ namespace sw::editor
         _lastError.clear();
         const expected<void> started = session.start( settings ); // 성공하면 첫 클라이언트가 입력 초점을 받는다
         if ( started.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> error;
-            error.appendFormat( "%#", started.error() );
-            _lastError = error.toString();
-        }
+            _lastError = toString( started.error() );
     }
 
     void MultiplayerInProcessViewModel::stop()

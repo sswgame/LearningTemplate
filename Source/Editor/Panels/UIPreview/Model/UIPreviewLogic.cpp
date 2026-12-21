@@ -334,6 +334,11 @@ namespace sw::editor
     {
         vector<Widget*> listWidget;
         tree.collectWidgetsInDocumentOrder( listWidget );
+        return findWidgetOrdinal( listWidget, id );
+    }
+
+    optional<uint32> UIPreviewLogic::findWidgetOrdinal( const vector<Widget*>& listWidget, const WidgetID& id )
+    {
         for ( size_t index = 0; index < listWidget.size(); ++index )
         {
             if ( listWidget[index]->getID() == id )

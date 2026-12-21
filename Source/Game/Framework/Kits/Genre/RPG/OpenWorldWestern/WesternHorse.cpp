@@ -230,7 +230,7 @@ namespace sw
         const int32 bondLevel = getBondLevel();
         for ( const hashed_string& ability : _listAbility )
         {
-            const bool bUnlocked = VectorUtil::containsIf( _pCatalog->getBondLevels(), [bondLevel, &ability]( const WesternBondLevelDef& bond )
+            const bool bUnlocked = ContainerUtil::containsIf( _pCatalog->getBondLevels(), [bondLevel, &ability]( const WesternBondLevelDef& bond )
             { return bond._level <= bondLevel && VectorUtil::contains( bond._listUnlock, ability ); } );
             if ( bUnlocked == false )
                 return false;

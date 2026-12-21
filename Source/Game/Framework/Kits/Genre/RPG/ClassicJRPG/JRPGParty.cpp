@@ -9,7 +9,6 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
@@ -23,20 +22,17 @@ namespace sw
         /** @brief 틱마다 쓰는 이름입니다. 리터럴을 매번 intern 하지 않도록 한 번만 만듭니다. */
         struct JRPGPartyInternal
         {
-            struct Names
+            static const hashed_string& getAttackName()
             {
-                hashed_string _attack{ "attack" };
-                hashed_string _defense{ "defense" };
+                static const hashed_string s_name{ "attack" };
+                return s_name;
+            }
 
-                static const Names& get()
-                {
-                    static const Names s_names{};
-                    return s_names;
-                }
-            };
-
-            static const hashed_string& getAttackName() { return Names::get()._attack; }
-            static const hashed_string& getDefenseName() { return Names::get()._defense; }
+            static const hashed_string& getDefenseName()
+            {
+                static const hashed_string s_name{ "defense" };
+                return s_name;
+            }
         };
     } // namespace
 } // namespace sw
@@ -336,9 +332,7 @@ namespace sw
         if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return 0;
         const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
-        StatBlock         stats;
-        member.requireEquipment().computeStats( stats );
-        return member.getStat( JRPGStat::Strength ) + static_cast<int32>( stats.getValue( JRPGPartyInternal::getAttackName() ) );
+        return member.getStat( JRPGStat::Strength ) + static_cast<int32>( member.requireEquipment().sumStat( JRPGPartyInternal::getAttackName() ) );
     }
 
     int32 JRPGParty::computeDefense( int32 memberIndex ) const
@@ -346,19 +340,13 @@ namespace sw
         if ( VectorUtil::isValidIndex( _listMember, memberIndex ) == false )
             return 0;
         const JRPGMember& member = _listMember[static_cast<size_t>( memberIndex )];
-        StatBlock         stats;
-        member.requireEquipment().computeStats( stats );
-        return member.getStat( JRPGStat::Vitality ) / 2 + static_cast<int32>( stats.getValue( JRPGPartyInternal::getDefenseName() ) );
+        return member.getStat( JRPGStat::Vitality ) / 2 + static_cast<int32>( member.requireEquipment().sumStat( JRPGPartyInternal::getDefenseName() ) );
     }
 
     int32 JRPGParty::countAlive() const
     {
-        int32 count = 0;
-        for ( const JRPGMember& member : _listMember )
-        {
-            count += member.isAlive() ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _listMember, []( const JRPGMember& member )
+        { return member.isAlive(); } );
     }
 
     optional<int32> JRPGParty::findMemberIndex( const hashed_string& memberID ) const

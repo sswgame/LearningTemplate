@@ -11,6 +11,7 @@
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -37,8 +38,8 @@ namespace sw
         Duration _deletionGrace{}; ///< 탈퇴를 요청한 뒤 계정을 지울 때까지의 유예 시간이다. 그 안에 취소할 수 있다
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _revocationScan{}; ///< 탈퇴한 계정의 연동 비밀 철회 대기열을 읽는 간격이다(철회할 제공자가 있을 때만)
-        PROPERTY( Required, Min = 1 )
-        int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다
+        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxListPage )
+        int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다. 넘으면 저장소가 그 읽기를 거절한다
         PROPERTY( Required, Min = 1 )
         int32 _maxFailedCount{ 0 }; ///< (이름, 주소) 쌍마다 창 하나에 받는 비밀번호 로그인 수다. 로그인이 되면 셈을 지운다
         PROPERTY( Required, Min = 1, Units = ms )
@@ -56,7 +57,7 @@ namespace sw
          * @details 서버 전체 고정 창(`SharedWindowLimit::fromBucket` — 창 하나에 ⌊값/2⌋ 번, 창은 그만큼의 `_attemptRefill`)으로 센다. 1 이면 창 상한이 0 이라 2 부터 받는다.
          */
         PROPERTY( Required, Min = 2 )
-        int32 _attemptBurst{ 10 };
+        int32 _attemptBurst{ 0 };
         /**
          * @brief 동시에 도는 비밀번호 해시 수입니다(작업 풀 위의 해시 줄 `PasswordHashQueue`). 메모리 상한은 이 수 × 19 MiB × 2 다(다시 해시). 감사 O-3.
          * @details 값은 코어 수 · 메모리로 정한다(Keycloak Argon2 의 `cpu-cores` 와 같은 자리). 부하 측정(`login_storm`) 뒤에 맞춘다.
@@ -99,8 +100,8 @@ namespace sw
         Duration _refreshInterval{}; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
         PROPERTY( Required, Min = 1 )
         int32 _refreshCount{ 0 };
-        PROPERTY( Required, Min = 1 )
-        int32 _deleteCount{ 0 };
+        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxListPage )
+        int32 _deleteCount{ 0 }; ///< 한 번에 지우는 계정 수이다(저장소 목록 읽기 쪽 크기이기도 하다)
         PROPERTY( Required )
         CacheAccountPresenceConfig _presence{}; ///< 접속 상태 기록
     };

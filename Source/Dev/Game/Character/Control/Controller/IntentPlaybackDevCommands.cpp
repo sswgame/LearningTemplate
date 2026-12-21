@@ -27,10 +27,10 @@ namespace sw
             {
                 GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "intent: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const expected<AbsolutePath, DevCommandFailure> readPath = DevCommandRegistrySubsystem::readDiskPathArgument( listArgument[0] );
                 if ( readPath.has_value() == false )
-                    return DevCommandFailure::make( readPath.error()._reason );
+                    return DevCommandFailure::make( readPath.error() );
                 const AbsolutePath&  path = *readPath;
                 vector<uint8>        bytes;
                 expected<void>       loaded = FileUtil::readFile( path, bytes );
@@ -38,17 +38,10 @@ namespace sw
                 if ( loaded.has_value() )
                     loaded = history.loadFromBytes( bytes, path.str() );
                 if ( loaded.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "intent: could not read '%#': %#", path.c_str(), loaded.error() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                const uint32                             startedCount = IntentPlayback::start( *pManager, history, true, 0 );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "intent: playing %# track(s) from '%#'", startedCount, path.c_str() );
-                if ( startedCount == 0 ) // 맞는 폰이 하나도 없으면 튼 것이 없다(건너뛴 트랙은 IntentPlayback 이 남겼다)
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "intent: could not read '%#': %#", path.c_str(), loaded.error() );
+                const uint32 startedCount = IntentPlayback::start( *pManager, history, true, 0 );
+                // 맞는 폰이 하나도 없으면 튼 것이 없다(건너뛴 트랙은 IntentPlayback 이 남겼다)
+                return DevCommandReply::okOrFailureFormat( startedCount > 0, "intent: playing %# track(s) from '%#'", startedCount, path.c_str() );
             }
         };
     } // namespace

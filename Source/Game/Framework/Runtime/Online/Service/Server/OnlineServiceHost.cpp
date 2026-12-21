@@ -501,7 +501,6 @@ namespace sw
         int32 sentCount = 0;
         for ( const auto& [accountID, connection] : _mapAccountToConnection )
         {
-            (void)accountID;
             sentCount += sendPushToConnection( connection, kind, body ) ? 1 : 0;
         }
         return sentCount;
@@ -560,7 +559,7 @@ namespace sw
             return;
         const string topic = _listBusSubscription[*index]._topic;
         VectorUtil::removeAt( _listBusSubscription, static_cast<size_t>( *index ) );
-        const bool bTopicStillOpen = VectorUtil::containsIf( _listBusSubscription, [&topic]( const BusSubscription& subscription )
+        const bool bTopicStillOpen = ContainerUtil::containsIf( _listBusSubscription, [&topic]( const BusSubscription& subscription )
         { return subscription._topic == topic; } );
         if ( bTopicStillOpen == false )
             _settings._pServerBusTransport->unsubscribe( topic );
@@ -576,9 +575,8 @@ namespace sw
         return _listenerTransport != nullptr ? _listenerTransport->getAdminListenPort() : 0;
     }
 
-    void OnlineServiceHost::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void OnlineServiceHost::onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin /*origin*/ )
     {
-        (void)origin;
         ConnectionState& connection = _mapConnection[handle.packed()];
         connection                  = ConnectionState{};
         connection._remoteKey       = remote.makeLimitKey();
@@ -592,9 +590,8 @@ namespace sw
         // 클라이언트 → 서버 Message 프레임은 이 틀에 없다(요청-응답만) — 버린다.
     }
 
-    void OnlineServiceHost::onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason )
+    void OnlineServiceHost::onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
-        (void)reason;
         _requestServer.onConnectionClosed( handle );
         for ( IOnlineServerService* pService : _listService )
         {
@@ -615,9 +612,8 @@ namespace sw
         }
     }
 
-    void OnlineServiceHost::onNetRequest( NetRequestServer& server, const NetRequestContext& context )
+    void OnlineServiceHost::onNetRequest( NetRequestServer& /*server*/, const NetRequestContext& context )
     {
-        (void)server;
         const auto connectionIt = _mapConnection.find( context._token._handle.packed() );
         if ( connectionIt == _mapConnection.end() )
             return; // 닫히는 연결

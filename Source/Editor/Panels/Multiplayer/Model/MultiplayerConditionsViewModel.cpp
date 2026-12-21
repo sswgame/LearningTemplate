@@ -67,22 +67,14 @@ namespace sw::editor
                 int32 firstIndex = 0;
                 int32 lastIndex  = 0;
                 if ( EditorNetEmulationParams::tryParseTarget( listArgument[0], pSession->getProcessCount(), firstIndex, lastIndex ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "no process '%#' (server, client<N>, clients, all)", listArgument[0] );
                 const string command   = StringUtil::join( span<const string>( listArgument.data() + 1, listArgument.size() - 1 ), " " ); // 첫 낱말은 대상이다
                 int32        sentCount = 0;
                 for ( int32 processIndex = firstIndex; processIndex <= lastIndex; ++processIndex )
                 {
                     sentCount += pSession->sendProcessCommand( processIndex, command ) ? 1 : 0;
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "sent to %# process(es): %#", sentCount, command );
-                if ( sentCount == 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okOrFailureFormat( sentCount != 0, "sent to %# process(es): %#", sentCount, command );
             }
 
             /** @brief 모든 프로세스에 보고를 한 번 묻고 모두 답하거나 @p timeout 이 지날 때까지 기다립니다. 답한 수를 돌려줍니다. */
@@ -175,15 +167,11 @@ namespace sw::editor
                 reply = makeStatsReply( *pSession, answeredCount, askedCount );
                 if ( bReached )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyPart2;
-                    replyPart2.appendFormat( " (resent reached %#)", wantedCount );
-                    reply += replyPart2.c_str();
+                    StringBuilder<>::appendFormatTo( reply, " (resent reached %#)", wantedCount );
                 }
                 else
                 {
-                    StringBuilder<constant::buffer::kMax256> replyPart;
-                    replyPart.appendFormat( " (resent stayed below %# for %# s)", wantedCount, seconds );
-                    reply += replyPart.c_str();
+                    StringBuilder<>::appendFormatTo( reply, " (resent stayed below %# for %# s)", wantedCount, seconds );
                     return DevCommandFailure::make( reply );
                 }
                 return DevCommandReply::ok( reply );

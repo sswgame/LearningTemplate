@@ -171,12 +171,8 @@ namespace sw
     {
         if ( isInBattle() == false )
             return 0;
-        int32 aliveCount = 0;
-        for ( const JRPGEnemyState& enemy : getBattle().getEnemies() )
-        {
-            aliveCount += enemy.isAlive() ? 1 : 0;
-        }
-        return aliveCount;
+        return ContainerUtil::countIf( getBattle().getEnemies(), []( const JRPGEnemyState& enemy )
+        { return enemy.isAlive(); } );
     }
 
     int32 JRPGGameModeComponent::getGold() const
@@ -192,11 +188,6 @@ namespace sw
     int32 JRPGGameModeComponent::getLeaderXP() const
     {
         return static_cast<int32>( getParty().getMember( 0 )._level.getXP() );
-    }
-
-    bool JRPGGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const JRPGGameModeComponent>( *this, offsetof( JRPGGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool JRPGGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

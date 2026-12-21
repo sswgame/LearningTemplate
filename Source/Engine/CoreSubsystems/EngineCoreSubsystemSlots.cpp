@@ -25,9 +25,8 @@ namespace sw
     // 엔진 코덱(LZ4 · Zstd · Zlib)은 레지스트리를 만들 때 등록하고, 레지스트리보다 먼저 내려가는 짝이 등록 구독을 놓는다. 구독은 이동 전용이고 델리게이트는
     // 람다를 복사하므로 공유 포인터로 든다 — 짝이 사라질 때(정지를 부르지 못한 기동 실패 포함) 함께 풀린다.
     SW_ENGINE_SUBSYSTEM_SLOT( CompressionCodecRegistrySubsystem );
-    SW_ENGINE_SUBSYSTEM( CompressionCodecRegistrySubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( CompressionCodecRegistrySubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         CompressionCodecRegistrySubsystem&     registry         = scope.emplaceSubsystem<CompressionCodecRegistrySubsystem>();
         const shared_ptr<vector<Subscription>> pSubscription    = make_shared<vector<Subscription>>( CompressionCodecInfo::registerAll( registry ) );
         static constexpr const utf8*           kArrDependency[] = { CompressionCodecRegistrySubsystem::kSubsystemName };
@@ -42,9 +41,8 @@ namespace sw
                        CommandLine::getArgumentRange( CommandLineArgument::WORKERS )._maxValue == static_cast<int32>( TaskSubsystem::kMaxWorkerCount ),
                    "ArgumentList.xxx WORKERS range must be 1 to TaskSubsystem::kMaxWorkerCount" );
     SW_ENGINE_SUBSYSTEM_SLOT( TaskSubsystem );
-    SW_ENGINE_SUBSYSTEM( TaskSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( TaskSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         TaskSubsystem&     taskManager = scope.emplaceSubsystem<TaskSubsystem>();
         const CommandLine& commandLine = scope.get<CommandLine>();
         uint32             workerCount = 0;
@@ -54,9 +52,8 @@ namespace sw
 
     // 완료 콜백(팩 해제 · CRC · 스트리밍 완료 기록)은 태스크 워커에서 돈다 — IO 스레드는 다음 읽기를 거는 일만 한다. 공장이 태스크 매니저를 받으므로 그 공장이 먼저 돌고 의존이 적힌다.
     SW_ENGINE_SUBSYSTEM_SLOT( AsyncFileIOSubsystem );
-    SW_ENGINE_SUBSYSTEM( AsyncFileIOSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( AsyncFileIOSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         AsyncFileIODesc fileIOSettings{};
         fileIOSettings._pTaskManager = &scope.get<TaskSubsystem>();
         scope.emplaceSubsystem<AsyncFileIOSubsystem>().setSubsystemSettings( fileIOSettings );

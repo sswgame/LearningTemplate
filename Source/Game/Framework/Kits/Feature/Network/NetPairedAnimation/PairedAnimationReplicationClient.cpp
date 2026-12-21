@@ -40,7 +40,7 @@ namespace sw
     {
     }
 
-    void PairedAnimationReplicationClient::initialize( GameObjectManager* pManager, const SceneIterationKey& key )
+    void PairedAnimationReplicationClient::initialize( INetPeers*, GameObjectManager* pManager, const SceneIterationKey& key )
     {
         _pManager = pManager;
         _stats    = PairedAnimationReplicationStats{};
@@ -116,9 +116,8 @@ namespace sw
         return NetPairedAnimationMessage::SessionEnd::readBody( body, end ) ? end._sessionID : 0u; // 깨진 본문은 처리기가 거른다
     }
 
-    NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionEnd, const NetMessageContext& context, const PairedAnimationSessionEndBody& body )
+    NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionEnd, const NetMessageContext& /*context*/, const PairedAnimationSessionEndBody& body )
     {
-        (void)context;
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
         const uint32                  sessionID = body._sessionID;
@@ -134,9 +133,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& context, BitReader& body )
+    NetHandleResult PairedAnimationReplicationClient::receive( NetPairedAnimationMessage::SessionState, const NetMessageContext& /*context*/, BitReader& body )
     {
-        (void)context;
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
         (void)body.readVarUint<uint32>();    // 보류의 열쇠 — 상태 안의 세션 번호가 원본이다

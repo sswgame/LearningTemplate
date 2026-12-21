@@ -115,11 +115,8 @@ namespace sw
                     footprintSum += size * size;
                 }
                 // 발밑이 모두 맞고 건물을 가리키는 타일 수가 발밑의 합이면, 남의 발밑 밖에서 건물을 가리키는 타일은 없다.
-                int32 occupiedCount = 0;
-                for ( const CityTile& tile : listTile )
-                {
-                    occupiedCount += tile._buildingIndex >= 0 ? 1 : 0;
-                }
+                const int32 occupiedCount = ContainerUtil::countIf( listTile, []( const CityTile& tile )
+                { return tile._buildingIndex >= 0; } );
                 return occupiedCount == footprintSum;
             }
 
@@ -723,12 +720,11 @@ namespace sw
         }
         if ( _roadSearch.isVisited( goal ) == false )
             return false;
-        for ( int32 index = goal; index >= 0; index = _roadSearch.getParent( index ) )
+        // 목적지부터 시작 타일 직전까지 담는다. 맨 뒤가 다음 타일이라 걸음마다 `pop_back` 으로 꺼낸다(앞에서 지우면 걸음마다 경로 길이만큼 옮긴다).
+        for ( int32 index = goal; _roadSearch.getParent( index ) >= 0; index = _roadSearch.getParent( index ) )
         {
             outListPath.push_back( _topology.toCell( index ) );
         }
-        VectorUtil::reverse( outListPath );
-        outListPath.erase( outListPath.begin() ); // 지금 타일은 빼고 다음 타일부터 간다
         return true;
     }
 
@@ -777,8 +773,8 @@ namespace sw
                 removeWalker( walker );
                 return;
             }
-            walker._nextTile = walker._listPath.front();
-            walker._listPath.erase( walker._listPath.begin() );
+            walker._nextTile = walker._listPath.back();
+            walker._listPath.pop_back();
             return;
         }
 
@@ -827,9 +823,12 @@ namespace sw
                 return;
             }
         }
-        walker._nextTile = walker._listPath.empty() ? walker._tile : walker._listPath.front();
+        walker._nextTile = walker._tile;
         if ( walker._listPath.empty() == false )
-            walker._listPath.erase( walker._listPath.begin() );
+        {
+            walker._nextTile = walker._listPath.back();
+            walker._listPath.pop_back();
+        }
     }
 
     void CitySimulation::removeWalker( CityWalker& walker )

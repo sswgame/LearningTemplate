@@ -229,9 +229,7 @@ namespace sw
                     string value;
                     if ( pCommandLine->findPendingGlobalValue( name, value ) == false )
                         continue;
-                    StringBuilder<constant::buffer::kMax256> pair;
-                    pair.appendFormat( "%#=%#", name, value );
-                    listPair.emplace_back( pair.view() );
+                    StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listPair, "%#=%#", name, value );
                 }
                 _benchSummary = AutomationRunTitleInput::makeBenchSummary( std::move( listPair ) );
             }

@@ -54,31 +54,20 @@ namespace sw
             {
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 SceneDataLayerSubsystem& layers = pScene->getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
                 if ( listArgument.empty() )
                 {
                     vector<string> listActive;
                     layers.collectActiveLayers( listActive );
-                    StringBuilder<constant::buffer::kMax512> reply;
-                    reply.append( "active data layers:" );
-                    for ( const string& layer : listActive )
-                    {
-                        reply.appendFormat( " %#", layer );
-                    }
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "active data layers: %#", StringUtil::join( listActive, " " ) );
                 }
                 bool bOn = false;
                 if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bOn ) == false )
                     return DevCommandFailure::invalidArguments();
-                StringBuilder<constant::buffer::kMax256> reply;
                 if ( layers.setLayerActive( listArgument[0], bOn ) == false )
-                {
-                    reply.appendFormat( "the active scene does not declare data layer '%#'", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                reply.appendFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
-                return DevCommandReply::ok( reply.toString() );
+                    return DevCommandFailure::makeFormat( "the active scene does not declare data layer '%#'", listArgument[0] );
+                return DevCommandReply::okFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
             }
 
             /**
@@ -88,7 +77,7 @@ namespace sw
             {
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 SceneSubLevelSubsystem& subLevels = pScene->getObjectManager()->getSubsystem<SceneSubLevelSubsystem>();
                 if ( listArgument.empty() )
                 {
@@ -104,16 +93,11 @@ namespace sw
                     }
                     return DevCommandReply::ok( reply.toString() );
                 }
-                StringBuilder<constant::buffer::kMax256> reply;
                 if ( listArgument[0] == "remove" && listArgument.size() == 2 )
                 {
                     if ( subLevels.removeSubLevel( listArgument[1] ) == false )
-                    {
-                        reply.appendFormat( "no sub-level named '%#'", listArgument[1] );
-                        return DevCommandFailure::make( reply.view() );
-                    }
-                    reply.appendFormat( "removing sub-level %#", listArgument[1] );
-                    return DevCommandReply::ok( reply.toString() );
+                        return DevCommandFailure::makeFormat( "no sub-level named '%#'", listArgument[1] );
+                    return DevCommandReply::okFormat( "removing sub-level %#", listArgument[1] );
                 }
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
@@ -124,12 +108,8 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 placement._rotation._y = yawDegrees * MathUtil::kDegreeToRadian;
                 if ( subLevels.addSubLevel( *pScene, listArgument[1], listArgument[2], placement ) == false )
-                {
-                    reply.appendFormat( "sub-level '%#' was not added (see the log)", listArgument[1] );
-                    return DevCommandFailure::make( reply.view() );
-                }
-                reply.appendFormat( "adding sub-level %#", listArgument[1] );
-                return DevCommandReply::ok( reply.toString() );
+                    return DevCommandFailure::makeFormat( "sub-level '%#' was not added (see the log)", listArgument[1] );
+                return DevCommandReply::okFormat( "adding sub-level %#", listArgument[1] );
             }
 
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
@@ -138,7 +118,7 @@ namespace sw
                 string reply;
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 float32 x{ 0.0f };
                 float32 z{ 0.0f };
                 if ( listArgument.empty() == false )
@@ -164,17 +144,12 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
-                GameObject* const                        pObject = *found;
-                StringBuilder<constant::buffer::kMax256> reply;
-                const optional<TagID>                    tag = TagRegistry::find( listArgument[1] );
+                GameObject* const     pObject = *found;
+                const optional<TagID> tag     = TagRegistry::find( listArgument[1] );
                 if ( tag.has_value() == false )
-                {
-                    reply.appendFormat( "tag '%#' is not declared in the tag table", listArgument[1] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", listArgument[1] );
                 pObject->addTag( *tag );
-                reply.appendFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
             }
 
             /**
@@ -185,27 +160,18 @@ namespace sw
             {
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 if ( streaming.isStreaming() )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "streaming: %# of %# cells loaded", streaming.getLoadedCellCount(), streaming.getCellCount() );
-                    return DevCommandReply::ok( replyBuilder.toString() );
-                }
+                    return DevCommandReply::okFormat( "streaming: %# of %# cells loaded", streaming.getLoadedCellCount(), streaming.getCellCount() );
                 if ( pScene->getSceneSettings()._bStreaming == false )
                     return DevCommandReply::ok( "the active scene does not stream" );
                 StreamingCellPreview preview{};
                 if ( StreamingCellPreview::build( *pScene, preview ) == false )
                     return DevCommandFailure::make( "the active scene could not be split into cells - see the log" );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
                 if ( preview._listViolation.empty() == false )
-                {
-                    textBuilder.appendFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._listViolation.size() ) );
-                    return DevCommandFailure::make( textBuilder.view() );
-                }
-                textBuilder.appendFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
-                return DevCommandReply::ok( textBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._listViolation.size() ) );
+                return DevCommandReply::okFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
             }
 
             static DevCommandResult runSceneLeakCurve( const vector<string>& listArgument )
@@ -233,16 +199,13 @@ namespace sw
                     engine::getSubsystem<GameTimeScaleSubsystem>().set( scale );
                 }
                 // 정한 배율을 답한다 — 정지 요청(정지 메뉴 · 로딩 화면)이 걸려 있으면 실효 배율은 0 이라 그것을 덧붙인다.
-                const GameTimeScaleSubsystem&            timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "time scale = %#%#", timeScale.getSetting(), timeScale.isPaused() ? " (paused)" : "" );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+                return DevCommandReply::okFormat( "time scale = %#%#", timeScale.getSetting(), timeScale.isPaused() ? " (paused)" : "" );
             }
 
             /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */
-            [[nodiscard]] static bool readTimeScaleSetting( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readTimeScaleSetting( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const GameTimeScaleSubsystem* const pTimeScale = engine::findSubsystem<GameTimeScaleSubsystem>();
                 if ( pTimeScale == nullptr )
                     return false;
@@ -260,14 +223,12 @@ namespace sw
                 constexpr uint32 kMaxListedEntries = 16;
                 Scene*           pScene            = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 vector<SceneStreamingSubsystem::LoadQueueEntry> listCell;
                 streaming.collectLoadQueue( listCell );
-                StringBuilder<constant::buffer::kMax256> lineBuilder;
-                lineBuilder.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(),
-                                          streaming.getLoadedCellCount(), streaming.getShownHLODCount(), streaming.getHLODCount() );
-                reply = lineBuilder.toString();
+                StringBuilder<>::appendFormatTo( reply, "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(), streaming.getLoadedCellCount(),
+                                                 streaming.getShownHLODCount(), streaming.getHLODCount() );
                 for ( size_t index = 0; index < listCell.size() && index < kMaxListedEntries; ++index )
                 {
                     const SceneStreamingSubsystem::LoadQueueEntry& entry = listCell[index];
@@ -277,24 +238,17 @@ namespace sw
                         layers.append( layers.empty() ? " [" : "," ).append( layer );
                     }
                     layers.append( layers.empty() ? "" : "]" );
-                    lineBuilder.clear();
-                    lineBuilder.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
-                    reply.append( lineBuilder.view() );
+                    StringBuilder<>::appendFormatTo( reply, "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
                 }
                 AssetManager* pAssets = pScene->getObjectManager()->getSceneEngineSubsystems()._pAssetManager;
                 if ( pAssets == nullptr )
                     return DevCommandReply::ok( reply ); // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
                 const TextureStreamingQueueSnapshot textures = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
-                lineBuilder.clear();
-                lineBuilder.appendFormat( "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount,
-                                          textures._uploadingCount );
-                reply.append( lineBuilder.view() );
+                StringBuilder<>::appendFormatTo( reply, "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount, textures._uploadingCount );
                 for ( size_t index = 0; index < textures._listWaiting.size() && index < kMaxListedEntries; ++index )
                 {
                     const TextureMipRequest& request = textures._listWaiting[index];
-                    lineBuilder.clear();
-                    lineBuilder.appendFormat( "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
-                    reply.append( lineBuilder.view() );
+                    StringBuilder<>::appendFormatTo( reply, "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
                 }
                 return DevCommandReply::ok( reply );
             }

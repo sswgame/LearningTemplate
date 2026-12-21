@@ -20,7 +20,6 @@ namespace sw
         , _fieldRevision{ 0 }
         , _bFastForward{ SW_FALSE }
         , _reserved{ 0 }
-        , _minigameResultPort{}
     {
     }
 
@@ -106,11 +105,6 @@ namespace sw
         return true;
     }
 
-    void FarmPlotGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const FarmPlotGameModeComponent>( *this, offsetof( FarmPlotGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
-    }
-
     void FarmPlotGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const GameObject* const      pPlayerState = findPlayerState();
@@ -119,9 +113,8 @@ namespace sw
             MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
     }
 
-    void FarmPlotGameModeComponent::updateGame( GameSeconds frameTime )
+    void FarmPlotGameModeComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime;
         GameStateComponent* pState  = GameStateComponent::findOnOwner( *this );
         WalletComponent*    pWallet = findOnPlayerState<WalletComponent>();
         if ( pState == nullptr || pWallet == nullptr )

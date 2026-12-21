@@ -205,7 +205,7 @@ namespace sw::editor
                 return false;
             float3 axisU{ 1.0f, 0.0f, 0.0f };
             float3 axisV{ 0.0f, 0.0f, 1.0f };
-            if ( pFrameCache != nullptr && pFrameCache->isEmpty() == false )
+            if ( bCached )
                 pFrameCache->findFrame( clamped / length, position, tangent, axisU, axisV );
             else
                 makeFrame( tangent, context._axisIndex, axisU, axisV );
@@ -225,14 +225,11 @@ namespace sw::editor
             static_assert( PathFrameCache::kSegmentCount == MeshModifier::kGPUPathSegmentCount, "GPU 경로 표본 수와 프레임 표의 구간 수가 같아야 한다" );
             const size_t start = outListValue.size();
             outListValue.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-            float32 length = 0.0f;
-            if ( tryGetPathLength( context, reference, length ) == false )
-                return false;
             PathFrameCache cache;
-            cache.populate( context, reference, space );
+            cache.populate( context, reference, space ); // 길이를 못 얻어도 표가 비어 아래에서 거절된다
             if ( cache.isEmpty() )
                 return false;
-            outListValue[start] = float4{ 1.0f, length, 0.0f, 0.0f };
+            outListValue[start] = float4{ 1.0f, cache._length, 0.0f, 0.0f };
             for ( size_t index = 0; index < cache._listPosition.size(); ++index )
             {
                 outListValue.push_back( float4{ cache._listPosition[index]._x, cache._listPosition[index]._y, cache._listPosition[index]._z, 0.0f } );

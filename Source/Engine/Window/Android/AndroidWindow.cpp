@@ -182,10 +182,9 @@ namespace sw
         return true;
     }
 
-    bool AndroidWindow::initializeWindow( const utf8* pTitle, uint32 width, uint32 height )
+    bool AndroidWindow::initializeWindow( const utf8* pTitle, uint32 /*width*/, uint32 /*height*/ )
     {
-        (void)width;
-        (void)height; // 표면 크기는 기기가 정한다(전체 화면) — 설정의 창 크기를 따르지 않는다
+        // 표면 크기는 기기가 정한다(전체 화면) — 설정의 창 크기를 따르지 않는다
         android_app* const pApp   = AndroidWindowInternal::s_pApp;
         const bool         bNoApp = storeTitle( pTitle ) == false || pApp == nullptr;
         if ( bNoApp || pApp->window == nullptr )
@@ -350,9 +349,8 @@ namespace sw
         queueTextActions( listAction );
     }
 
-    void AndroidWindow::onInputViewReady( android_app* pApp, android_poll_source* pSource )
+    void AndroidWindow::onInputViewReady( android_app* pApp, android_poll_source* /*pSource*/ )
     {
-        (void)pSource;
         AndroidWindow* const pWindow = static_cast<AndroidWindow*>( pApp->userData );
         if ( pWindow != nullptr )
             pWindow->pollInputView();

@@ -337,9 +337,8 @@ namespace sw
         [[nodiscard]] string_view findCaseVariantName( string_view text ) const
         {
             const string_view trimmed = StringUtil::trim( text );
-            for ( const auto& [nameKey, enumValue] : _mapNameToValue )
+            for ( [[maybe_unused]] const auto& [nameKey, enumValue] : _mapNameToValue )
             {
-                (void)enumValue;
                 if ( StringUtil::equals( trimmed, nameKey.toString(), TextCase::IgnoreCase ) )
                     return nameKey.toString();
             }
@@ -353,7 +352,6 @@ namespace sw
             int64 declaredBits = 0;
             for ( const auto& [bitValue, name] : _mapValueToName )
             {
-                (void)name;
                 declaredBits |= bitValue;
             }
             return declaredBits;
@@ -410,7 +408,7 @@ namespace sw
         {
             int64 result{ 0 };
             bool  bAnyToken = false;
-            for ( const string_view token : StringUtil::split( text, "|", { ._bTrim = true, ._bDropEmpty = true } ) )
+            for ( const string_view token : StringUtil::split( text, "|", StringUtil::kSplitTrimDropEmpty ) )
             {
                 int64      tokenValue{ 0 };
                 const bool bKnown = findValueByText( token, tokenValue );

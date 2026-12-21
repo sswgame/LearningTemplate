@@ -285,7 +285,7 @@ namespace sw::editor
             // 마지막 원소를 지우면 다시 물려받게 된다 - 지운 뜻대로 비운다.
             const int32   ownerIndex     = draft.find( ownerPath ).value(); // 지운 원소를 담던 원소다
             const XMLNode parentOwner    = parentEntry.isValid() ? CatalogInheritanceView::findByPath( parentEntry, ownerPath ) : XMLNode{};
-            const bool    bAnyLeft       = VectorUtil::containsIf( draft.get( ownerIndex )._listChild, [&]( int32 childIndex )
+            const bool    bAnyLeft       = ContainerUtil::containsIf( draft.get( ownerIndex )._listChild, [&]( int32 childIndex )
                      { return draft.get( childIndex )._name == path.back()._name; } );
             const bool    bParentHasKind = bAnyLeft == false && parentOwner.isValid() && parentOwner.findChild( path.back()._name.c_str() ).isValid();
             if ( bParentHasKind &&

@@ -22,6 +22,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
+#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -85,6 +86,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort );
         SW_REGISTERED_COMPONENT( GameModeComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PrePhysics; ///< 규칙은 앞 그룹 — 뷰 · 컨트롤러 · 카메라 리그(뒤 그룹)가 같은 프레임에 이 결과를 읽는다.
@@ -132,6 +134,12 @@ namespace sw
         /** @brief 스폰한 런타임 오브젝트를 모두 지웁니다. 판은 그대로이고 다음 플러시가 그 상태대로 다시 스폰합니다(상태 저장은 걷지 않는다 — 세운 것은 파생이다). */
         void despawnViews();
 
+        /**
+         * @brief 한 판 임시 상태(번 돈 · 점수)를 결과 값으로 @p outListValue 뒤에 더합니다(`IMinigameResultSource` 포트의 몸체, 비우지 않는다). 기본은 없음입니다.
+         * @details 포트는 이 베이스에 하나다 — 파생은 이 함수만 덮고 포트 · `REFLECT_INTERFACE` 를 다시 적지 않는다. 승리 보상을 먼저 내는 판은 `MatchGameModeComponent`.
+         */
+        virtual void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }
+
         /** @brief 판의 지금 상태를 로그로 남깁니다. `startStatusLog` 의 주기마다 불리고, 입력 뷰도 현황 키로 부릅니다(`ParkViewComponent` · `CityBuildInputComponent`). */
         virtual void logStatus() const {}
         /** @brief 판이 열렸으면(`startGame` 이 성공) true 입니다. */
@@ -175,7 +183,7 @@ namespace sw
          * @brief 복원 바이트를 적용하거나 다시 읽힌 에셋에 다시 묶은 뒤에 불립니다. 실패했으면 판은 읽기 전 그대로입니다.
          * @details 결과 로그는 베이스가 남기므로 로그만 남기려고 재정의하지 않는다. 여기서는 월드마다 다른 것(핸들 · 뷰 · 파생 캐시)만 다시 세운다. 다음 틱이 읽는 값은 `serializeGameState` 가 싣고 여기서 덮지 않는다(검사 구성은 앞뒤 상태 바이트를 견줘 오류로 알린다).
          */
-        virtual void onStateRestored( bool bRestored ) { (void)bRestored; }
+        virtual void onStateRestored( bool /*bRestored*/ ) {}
         /** @brief 판이 열리고(복원과 첫 플러시 뒤) 한 번 불립니다. 조작 안내, 첫 상태 로그, 카메라 맞추기에 씁니다. */
         virtual void onGameStarted() {}
         /** @brief 판이 열린 뒤 매 프레임 불립니다. PrePhysics 틱이 건 틱 뒤 작업이라 게임 스레드(틱 밖)에서 돈다(`deferRules`). 시간이 멈춘 프레임에는 부르지 않아(`runRules`) @p frameTime 은 늘 0 보다 크다 — 재정의가 0 이하를 다시 거르지 않는다. 시간은 게임 시간이다 — 판 안의 고정 걸음은 `FixedStepTimer` 가 `StepSeconds` 로 나눈다. */
@@ -184,10 +192,8 @@ namespace sw
          * @brief 틱 뒤 게임 스레드에서 쌓인 요청을 세웁니다. @p bRespawnViews 면 처음(또는 걷은 뒤)이라 지금 상태의 모습 전부를 세웁니다. 오브젝트를 세우지 않는 디렉터는 덮지 않는다.
          * @details 쌓인 소리는 이 함수 뒤에 베이스가 냅니다.
          */
-        virtual void onFlush( GameObjectManager& manager, bool bRespawnViews )
+        virtual void onFlush( GameObjectManager& /*manager*/, bool /*bRespawnViews*/ )
         {
-            (void)manager;
-            (void)bRespawnViews;
         }
         /** @brief `despawnViews` 가 스폰한 오브젝트를 지운 뒤에 불립니다. 파생 클래스가 보관한 핸들 목록과 대기 요청을 비웁니다. */
         virtual void onViewsDespawned() {}
@@ -364,5 +370,7 @@ namespace sw
         PROPERTY( Category = "Game Mode", DisplayName = "Auto Play", Tooltip = "The game drives itself (the game's -gv_<game>AutoPlay=1 also turns it on)" )
         uint8                  _bAutoPlay : 1;
         [[maybe_unused]] uint8 _reserved  : 3;
+
+        MinigameResultPort<GameModeComponent> _minigameResultPort;
     };
 } // namespace sw

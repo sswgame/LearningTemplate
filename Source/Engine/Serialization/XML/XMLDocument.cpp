@@ -1185,11 +1185,7 @@ namespace sw
     {
         string error( path );
         if ( line > 0 )
-        {
-            StringBuilder<constant::buffer::kMax256> errorPart;
-            errorPart.appendFormat( ":%#", line );
-            error += errorPart.c_str();
-        }
+            StringBuilder<>::appendFormatTo( error, ":%#", line );
         error += ": ";
         error += message;
         return error;

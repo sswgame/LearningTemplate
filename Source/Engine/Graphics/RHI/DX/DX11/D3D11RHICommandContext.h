@@ -165,6 +165,8 @@ namespace sw
         static constexpr uint32 kHSStage = 3;
         static constexpr uint32 kDSStage = 4;
         static_assert( kDSStage + 1 == D3D11ConstantBufferBindings::kStageCount, "스테이지 칸 수가 그림자 표와 맞아야 한다" );
+        /// @brief 그래픽스 드로우가 상수를 읽는 스테이지입니다(변위 머티리얼의 헐 · 도메인도 엔진 상수와 루트 상수를 읽는다). 컴퓨트는 `kCSStage` 하나다.
+        static constexpr uint32 kArrGraphicsStage[] = { kVSStage, kPSStage, kHSStage, kDSStage };
 
     private:
         D3D11RHIDevice*      _pDevice;

@@ -101,8 +101,8 @@ namespace sw
     void HubCardHUDViewModel::setTable( bool bSeated, const HubCardSeatView& view, bool bMyTurn )
     {
         using Internal = HubCardHUDInternal;
-        (void)SW_SET_VIEW_MODEL_FIELD( _tableVisibility, toHUDVisibility( bSeated ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _turnVisibility, toHUDVisibility( bMyTurn ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _tableVisibility, bSeated );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _turnVisibility, bMyTurn );
         if ( bSeated == false )
             return;
         CardPile deck;

@@ -24,9 +24,9 @@ namespace sw
         virtual void clear( void* pContainer ) const = 0;
 
         /** @brief 0 으로 채운 저장소에 빈 컨테이너를 placement new 로 만듭니다. */
-        virtual void constructEmpty( void* pContainer ) const { (void)pContainer; }
+        virtual void constructEmpty( void* /*pContainer*/ ) const {}
         /** @brief constructEmpty 로 만든 컨테이너를 파괴합니다. */
-        virtual void destroyContainer( void* pContainer ) const { (void)pContainer; }
+        virtual void destroyContainer( void* /*pContainer*/ ) const {}
 
         // 래퍼는 상태가 없다 — 생성 코드가 서술자 표에서 가리키는 정적 `const` 객체이므로 연산은 모두 const 다.
         /** @brief 종류가 Sequence 면 자기를 시퀀스 래퍼로, 아니면 nullptr 입니다. 종류는 `getKind` 하나가 정한다(몸통은 두 파생을 정의한 뒤 아래에 있다). */
@@ -115,9 +115,8 @@ namespace sw
          *          새 컨테이너 래퍼를 추가할 때는 "내 컨테이너에 원소를 어떻게 넣는가"만 답하면 된다.
          * @param elementIndex 이번 읽기에서 이 원소의 순번(0 부터). 부르는 쪽은 컨테이너를 비운(`clear`) 뒤 0 부터 하나씩 늘려 부릅니다.
          */
-        virtual bool appendElement( void* pContainer, size_t elementIndex, const ElementFillDelegate& fill ) const
+        virtual bool appendElement( void* pContainer, size_t /*elementIndex*/, const ElementFillDelegate& fill ) const
         {
-            (void)elementIndex;
             addElementDefault( pContainer );
 
             const size_t elementCount = getSize( pContainer );
@@ -167,10 +166,8 @@ namespace sw
          * @brief @p pSource 의 값을 @p pDestination(만들어 둔 값)에 복사합니다. 복사할 수 없는 래퍼이면 false 를 반환합니다.
          * @details 키를 바꿔 다시 넣어야 할 때(로드 배치가 맵 키의 저장 id 를 이번 실행의 id 로 바꾸는 경우) 값을 잠시 밖에 보관하는 데 쓴다.
          */
-        [[nodiscard]] virtual bool copyValue( void* pDestination, const void* pSource ) const
+        [[nodiscard]] virtual bool copyValue( void* /*pDestination*/, const void* /*pSource*/ ) const
         {
-            (void)pDestination;
-            (void)pSource;
             return false;
         }
     };
@@ -390,9 +387,8 @@ namespace sw
          * @note 중복 키는 `insert` 가 조용히 버린다. 그것이 `set` 의 계약이고, 원본에 중복이 없었다면
          *       개수도 그대로다.
          */
-        bool appendElement( void* pContainer, size_t elementIndex, const ElementFillDelegate& fill ) const override
+        bool appendElement( void* pContainer, size_t /*elementIndex*/, const ElementFillDelegate& fill ) const override
         {
-            (void)elementIndex;
             using ElementType = typename TContainer::value_type;
 
             ElementType stagedElement{};

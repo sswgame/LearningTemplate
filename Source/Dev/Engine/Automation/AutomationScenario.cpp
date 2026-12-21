@@ -61,15 +61,6 @@ namespace sw
                 return Error{ ErrorKind::InvalidArgument, pMessage, name }.appendDetail( "='" ).appendDetail( value ).appendDetail( "'" );
             }
 
-            /** @brief 음이 아닌 정수 속성을 읽습니다. 형식이 틀리면 그 이유입니다. */
-            [[nodiscard]] static expected<uint32> readUint( const utf8* pValue, string_view name )
-            {
-                int32 value = 0;
-                if ( DevCommandRegistrySubsystem::readIntArgument( string_view{ pValue }, 0, MathUtil::kMaxInt32, value ) == false )
-                    return unexpected( makeValueError( "must be a non-negative integer", name, pValue ) );
-                return static_cast<uint32>( value );
-            }
-
             /** @brief 칸 읽기(`XMLFields`)가 진 오류입니다. 뒤 문제는 대개 첫 문제의 결과라 첫 글만 싣는다(글이 원소 이름을 담는다). */
             [[nodiscard]] static Error makeFieldReadError( const utf8* pMessage, const ValidationContext& issues )
             {
@@ -100,15 +91,6 @@ namespace sw
                 if ( next > static_cast<uint64>( MathUtil::kMaxInt32 ) )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the scenario runs past the last frame index (the <AdvanceSimulation frames> and hold lengths add up too far)" } );
                 return static_cast<uint32>( next );
-            }
-
-            /** @brief 불리언 속성을 읽습니다(철자 표는 `StringUtil::tryParseBool`). 읽지 못하면 그 이유입니다. */
-            [[nodiscard]] static expected<bool> readBool( string_view name, const utf8* pValue )
-            {
-                bool value = false;
-                if ( StringUtil::tryParseBool( string_view{ pValue }, value ) == false )
-                    return unexpected( makeValueError( "must be a boolean (true or false)", name, pValue ) );
-                return value;
             }
 
             /**
@@ -323,95 +305,56 @@ namespace sw
         return parse( doc.saveToString(), path );
     }
 
-    expected<void> AutomationScenario::parseRootAttribute( string_view name, const utf8* pText )
+    expected<void> AutomationScenario::parseRoot( const XMLNode& root )
     {
-        using Internal = AutomationScenarioInternal;
-        if ( name == "name" )
+        using Internal                              = AutomationScenarioInternal;
+        const expected<AutomationScenarioRoot> read = Internal::readElement<AutomationScenarioRoot>( root );
+        if ( read.has_value() == false )
+            return unexpected( read.error() );
+        const AutomationScenarioRoot& attributes = *read;
+
+        _name = attributes._name;
+        if ( _name.empty() )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "<Scenario> needs a name", _sourcePath } );
+        if ( attributes._fixedDelta.has_value() )
         {
-            _name = pText;
-            return {};
-        }
-        if ( name == "fixedDelta" )
-        {
-            const bool bOk = DevCommandRegistrySubsystem::readPositiveFloatArgument( string_view{ pText }, _fixedDelta );
-            if ( bOk == false )
-                return unexpected( Internal::makeValueError( "must be a positive number", name, pText ) );
+            if ( *attributes._fixedDelta <= 0.0f )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "fixedDelta must be a positive number" } );
+            _fixedDelta          = *attributes._fixedDelta;
             _bFixedDeltaDeclared = SW_TRUE;
-            return {};
         }
-        if ( name == "realTime" )
-        {
-            const expected<bool> read = Internal::readBool( "realTime", pText );
-            if ( read.has_value() == false )
-                return unexpected( read.error() );
-            _bRealTime = *read ? SW_TRUE : SW_FALSE;
-            return {};
-        }
-        if ( name == "timeoutFrames" || name == "startTimeoutFrames" )
-        {
-            uint32&                target = name == "timeoutFrames" ? _timeoutFrames : _startTimeoutFrames;
-            const expected<uint32> read   = Internal::readUint( pText, name );
-            if ( read.has_value() == false )
-                return unexpected( read.error() );
-            target = *read;
-            return {};
-        }
-        if ( name == "wallTimeoutSeconds" )
+        if ( attributes._bRealTime.has_value() )
+            _bRealTime = *attributes._bRealTime ? SW_TRUE : SW_FALSE;
+        _timeoutFrames      = attributes._timeoutFrames.value_or( _timeoutFrames );
+        _startTimeoutFrames = attributes._startTimeoutFrames.value_or( _startTimeoutFrames );
+        if ( attributes._wallTimeout.has_value() )
         {
             // 0 이나 음수로 상한을 끄지 못한다 — 끝나지 않는 시나리오가 테스트의 프로세스 시한(보고 없는 kill)까지 가는 것이 이 값이 막는 결함이다.
             // 상한은 시계 보류 시한(`AutomationTimeLimits`)보다 짧아야 한다 — 그 이상이면 프로세스 시한이 먼저 죽여 보고가 없다. 모든 시나리오 파일을 읽는 데이터 테스트가 이 자리에서 잡는다.
-            float32    seconds = 0.0f;
-            Duration   timeout{};
-            const bool bParsed  = StringUtil::parseFloat( string_view{ pText }, seconds ) && Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, timeout );
-            const bool bInRange = bParsed && Duration::zero() < timeout && timeout < AutomationTimeLimits::kClockHoldTimeout;
+            const Duration timeout  = *attributes._wallTimeout;
+            const bool     bInRange = Duration::zero() < timeout && timeout < AutomationTimeLimits::kClockHoldTimeout;
             if ( bInRange == false )
-                return unexpected( Internal::makeValueError( "must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)", name, pText ) );
+                return unexpected( Error{ ErrorKind::InvalidArgument, "wallTimeout must be a positive number of seconds below the clock-hold timeout (AutomationTimeLimits::kClockHoldTimeout)" } );
             _wallTimeout = timeout;
-            return {};
         }
-        if ( name == "startAfter" )
+        _startCondition = attributes._startCondition.value_or( _startCondition );
+        if ( attributes._inputMode == "mixed" )
+            _inputMode = VirtualInputMode::Mixed;
+        else if ( attributes._inputMode == "exclusive" )
+            _inputMode = VirtualInputMode::Exclusive;
+        else if ( attributes._inputMode.empty() == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "unknown input mode (exclusive | mixed)", attributes._inputMode } );
+        _testParams._bRequiresForeground  = attributes._bRequiresForeground.value_or( _testParams._bRequiresForeground );
+        _testParams._bRequiresEditor      = attributes._bRequiresEditor.value_or( _testParams._bRequiresEditor );
+        _testParams._bPresents            = attributes._bPresents.value_or( _testParams._bPresents );
+        _testParams._bKeepsPresentCapture = attributes._bKeepsPresentCapture.value_or( _testParams._bKeepsPresentCapture );
+        if ( root.findAttribute( XMLFields::getFieldAttributeName( attributes, attributes._listRequiredModule ).c_str() ) != nullptr )
         {
-            const string_view value = pText;
-            if ( value == "ScenePlaying" )
-                _startCondition = AutomationStartCondition::ScenePlaying;
-            else if ( value == "Immediately" )
-                _startCondition = AutomationStartCondition::Immediately;
-            else
-                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown startAfter (ScenePlaying | Immediately)", value } );
-            return {};
-        }
-        const bool bTestFlagAttribute = name == "requireForeground" || name == "editor" || name == "present" || name == "presentCapture";
-        if ( bTestFlagAttribute )
-        {
-            bool&                target = name == "requireForeground" ? _testParams._bRequiresForeground
-                                        : name == "editor"            ? _testParams._bRequiresEditor
-                                        : name == "present"           ? _testParams._bPresents
-                                                                      : _testParams._bKeepsPresentCapture;
-            const expected<bool> read   = Internal::readBool( name, pText );
-            if ( read.has_value() == false )
-                return unexpected( read.error() );
-            target = *read;
-            return {};
-        }
-        if ( name == "needsModule" )
-        {
-            _testParams._listRequiredModule = StringUtil::splitToStrings( pText, ",", StringUtil::kSplitTrimDropEmpty );
-            if ( _testParams._listRequiredModule.empty() )
+            if ( attributes._listRequiredModule.empty() )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "needsModule needs at least one module name (comma separated)" } );
-            return {};
+            _testParams._listRequiredModule = attributes._listRequiredModule;
         }
-        if ( name == "input" )
-        {
-            const string_view value = pText;
-            if ( value == "exclusive" )
-                _inputMode = VirtualInputMode::Exclusive;
-            else if ( value == "mixed" )
-                _inputMode = VirtualInputMode::Mixed;
-            else
-                return unexpected( Error{ ErrorKind::InvalidArgument, "unknown input mode (exclusive | mixed)", value } );
-            return {};
-        }
-        return unexpected( Error{ ErrorKind::InvalidArgument, "unknown <Scenario> attribute", name } );
+        return {};
     }
 
     expected<void> AutomationScenario::parseStepNode( const XMLNode& stepNode, uint32 frameIndex, uint32& inoutOrderInFile )
@@ -598,14 +541,9 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "the root element must be <Scenario>", _sourcePath } );
 
         // 루트 속성: 모르는 속성은 읽기 오류다(오타가 기본값으로 조용히 바뀌지 않게 한다).
-        for ( XMLAttribute attribute = root.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
-        {
-            expected<void> read = parseRootAttribute( attribute.getName(), attribute.getValue() );
-            if ( read.has_value() == false )
-                return read;
-        }
-        if ( _name.empty() )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "<Scenario> needs a name", _sourcePath } );
+        expected<void> rootRead = parseRoot( root );
+        if ( rootRead.has_value() == false )
+            return rootRead;
 
         expected<void> children = parseChildren( root );
         if ( children.has_value() == false )

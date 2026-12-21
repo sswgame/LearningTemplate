@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRhythmChart )
 
@@ -25,6 +26,10 @@ namespace
     </Chart>)";
 
     constexpr float32 kTolerance = 1.0e-5f;
+
+    // RhythmChart 의 PROPERTY( Transient ) 칸 이름
+    constexpr const char* kFieldTimingPoint = "_listTimingPoint";
+    constexpr const char* kFieldBaseBpm     = "_baseBpm";
 } // namespace
 
 /**
@@ -63,7 +68,7 @@ SW_TEST_CASE( RhythmChartTest, ConvertsAcrossStopsAndBpmChanges )
 {
     sw::RhythmChart chart;
     SW_REQUIRE_TRUE( chart.loadFromDetachedText( kChartText, "test" ) );
-    SW_REQUIRE_EQUAL( size_t( 3 ), chart.getTimingPoints().size() );
+    SW_REQUIRE_EQUAL( size_t( 3 ), sw::test::ReflectedFieldRead::readReference<sw::vector<sw::RhythmTimingPoint>>( chart, kFieldTimingPoint ).size() );
 
     SW_EXPECT_NEAR( -1.0f, chart.convertSecondsToBeat( 0.0f ), kTolerance );
     SW_EXPECT_NEAR( 2.0f, chart.convertSecondsToBeat( 1.5f ), kTolerance );
@@ -79,7 +84,7 @@ SW_TEST_CASE( RhythmChartTest, ConvertsAcrossStopsAndBpmChanges )
     SW_EXPECT_NEAR( 120.0f, chart.findBpmAt( 7.5f ), kTolerance );
     SW_EXPECT_NEAR( 240.0f, chart.findBpmAt( 8.0f ), kTolerance );
     SW_EXPECT_NEAR( 240.0f, chart.findBpmAt( 9.0f ), kTolerance );
-    SW_EXPECT_NEAR( 120.0f, chart.getBaseBpm(), kTolerance );
+    SW_EXPECT_NEAR( 120.0f, sw::test::ReflectedFieldRead::read<float32>( chart, kFieldBaseBpm ), kTolerance );
 }
 
 /**
@@ -134,7 +139,7 @@ SW_TEST_CASE( RhythmChartTest, RootBpmIsUsedWithoutBpmElements )
     SW_REQUIRE_TRUE( chart.loadFromDetachedText( R"(<Chart lanes="1" bpm="60"><Note lane="0" beat="3"/></Chart>)", "test" ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), chart.getNotes().size() );
     SW_EXPECT_NEAR( 3.0f, chart.getNotes()[0]._time, kTolerance );
-    SW_EXPECT_NEAR( 60.0f, chart.getBaseBpm(), kTolerance );
+    SW_EXPECT_NEAR( 60.0f, sw::test::ReflectedFieldRead::read<float32>( chart, kFieldBaseBpm ), kTolerance );
 }
 
 /**

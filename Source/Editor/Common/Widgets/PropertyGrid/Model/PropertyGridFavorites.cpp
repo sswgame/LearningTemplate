@@ -3,6 +3,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
@@ -68,18 +69,34 @@ namespace sw::editor
         return makeKey( pDeclaring->_name.c_str(), prop._name.c_str() );
     }
 
+    namespace
+    {
+        struct PropertyGridFavoritesInternal
+        {
+            /** @brief 그 이름의 메서드를 처음 선언한 타입입니다(@p type 부터 기반 쪽으로). */
+            static const TypeInfo& findMethodOwner( const TypeInfo& type, const FunctionInfo& method )
+            {
+                for ( const TypeInfo* pType : type.getTypeChain() )
+                {
+                    if ( pType->findMethod( method._hashName ) != nullptr )
+                        return *pType;
+                }
+                return type;
+            }
+        };
+    } // namespace
+
     string PropertyGridFavorites::makeMethodKey( const TypeInfo& type, const FunctionInfo& method )
     {
-        const TypeInfo* pDeclaring = &type;
-        for ( const TypeInfo* pType : type.getTypeChain() )
-        {
-            if ( pType->findMethod( method._hashName ) != nullptr )
-            {
-                pDeclaring = pType;
-                break;
-            }
-        }
-        return makeKey( pDeclaring->_name.c_str(), method._name );
+        return makeKey( PropertyGridFavoritesInternal::findMethodOwner( type, method )._name.c_str(), method._name );
+    }
+
+    bool PropertyGridFavorites::containsMethod( const TypeInfo& type, const FunctionInfo& method ) const
+    {
+        // StringBuilder 는 스택 칸이 모자라면 힙으로 넘어가 글이 잘리지 않는다(잘린 키가 다른 키와 맞는 일이 없다).
+        StringBuilder<constant::buffer::kMax512> key;
+        key.appendFormat( "%#.%#", PropertyGridFavoritesInternal::findMethodOwner( type, method )._name.c_str(), method._name.c_str() );
+        return contains( key.view() );
     }
 
     bool PropertyGridFavorites::hasAnyForTypeOrBase( const TypeInfo& type ) const
@@ -106,7 +123,7 @@ namespace sw::editor
     void PropertyGridFavorites::fromText( string_view text )
     {
         _uniqueKey.clear();
-        for ( const string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+        for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             (void)add( line ); // 중복은 add 가 거른다
         }

@@ -630,9 +630,9 @@ namespace sw
     {
         if ( VectorUtil::containsBy<&ValueOverride::_name>( _listValueOverride, name ) )
             return true;
-        const bool bTextureSet = VectorUtil::containsIf( _listTextureOverride, [&name]( const TextureOverride& texture )
+        const bool bTextureSet = ContainerUtil::containsIf( _listTextureOverride, [&name]( const TextureOverride& texture )
         { return texture._name == name && texture._assetPath.empty() == false; } );
-        return bTextureSet || VectorUtil::containsIf( _listKeywordOverride, [&name]( const pair<hashed_string, bool>& entry )
+        return bTextureSet || ContainerUtil::containsIf( _listKeywordOverride, [&name]( const pair<hashed_string, bool>& entry )
         { return entry.first == name; } );
     }
 

@@ -197,9 +197,8 @@ namespace sw
         template <typename TResult, typename TVisitor>
         static TResult dispatch( uint8 kind, TVisitor& visitor, TResult notFound )
         {
-            TResult    result = notFound;
-            const bool bHit   = ( ( kind == getKindOf<TMessage>() ? ( result = visitor.template visit<TMessage>(), true ) : false ) || ... );
-            (void)bHit;
+            TResult                     result = notFound;
+            [[maybe_unused]] const bool bHit   = ( ( kind == getKindOf<TMessage>() ? ( result = visitor.template visit<TMessage>(), true ) : false ) || ... );
             return result;
         }
 
@@ -294,11 +293,9 @@ namespace sw
     class NetWorldMessageHandler : public INetMessageHandler
     {
     public:
-        void onConnectionOpened( int32 connectionID ) final { (void)connectionID; }
-        void onConnectionClosed( int32 connectionID, NetDisconnectReason reason ) final
+        void onConnectionOpened( int32 /*connectionID*/ ) final {}
+        void onConnectionClosed( int32 /*connectionID*/, NetDisconnectReason /*reason*/ ) final
         {
-            (void)connectionID;
-            (void)reason;
         }
     };
 

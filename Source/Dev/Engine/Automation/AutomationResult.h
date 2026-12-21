@@ -87,6 +87,15 @@ namespace sw
             return AutomationRunResult{ getResultOf( kind ), kind, reason, stepLocation, false };
         }
 
+        /** @brief `failed` 의 서식판입니다(`%#`, 단계 자리 없음). 까닭 글을 짓는 StringBuilder 를 부르는 곳마다 적지 않는다(256 바이트, 넘치면 늘어 잘리지 않는다). */
+        template <typename... Args>
+        [[nodiscard]] static AutomationRunResult failedFormat( AutomationFailureKind kind, string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> reason;
+            reason.appendFormat( format, std::forward<Args>( args )... );
+            return failed( kind, reason.view(), {} );
+        }
+
         /**
          * @brief 통과로 끝맺은 판정에 실패 줄이 있으면 첫 실패 줄(@p firstFailure, 종류 @p firstKind)을 까닭으로 한 실패로 바꿉니다. 실패 줄이 없거나 통과가 아니면 그대로입니다.
          * @details 끝 단계 이름(`<Pass/>`)이 실패의 까닭이 되는 길을 여기서 막는다.
@@ -139,12 +148,16 @@ namespace sw
         /** @brief 끝 줄에 붙이는 한 줄입니다 — 진 판정은 `<종류> - <까닭>`, 건너뜀은 까닭, 통과는 빈 글. 줄바꿈은 공백으로 바꾼다(끝 줄이 한 줄이게). */
         string describe() const
         {
-            string text = _reason;
+            string text;
             if ( isFailure() )
             {
                 StringBuilder<constant::buffer::kMax256> failureText;
                 failureText.appendFormat( "%# - %#", getEnumName( _kind ), _reason );
                 text = failureText.toString();
+            }
+            else
+            {
+                text = _reason;
             }
             for ( utf8& character : text )
             {

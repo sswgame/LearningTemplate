@@ -275,16 +275,15 @@ namespace sw
             }
 
             /** @brief 구운 · 합친 메시 캐시가 내준 찾기 수(누적)입니다 — 같은 차림으로 되돌리면 오른다. */
-            [[nodiscard]] static bool tryGetBakedMeshHits( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetBakedMeshHits( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager; // 캐시는 씬이 아니라 GameFramework 모듈 서브시스템이 쥔다
+                // 캐시는 씬이 아니라 GameFramework 모듈 서브시스템이 쥔다
                 outValue = static_cast<float64>( AppearanceBakedMeshCache::readCounters()._hitCount );
                 return true;
             }
             /** @brief 캐시가 지금 쥔 차림 수입니다 — 교체를 반복해도 차림 수만큼에서 멈춰야 한다(새지 않음). */
-            [[nodiscard]] static bool tryGetBakedMeshEntries( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetBakedMeshEntries( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 outValue = static_cast<float64>( AppearanceBakedMeshCache::readCounters()._entryCount );
                 return true;
             }

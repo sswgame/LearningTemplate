@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -224,17 +225,15 @@ namespace sw
         const int32    stockIndex = findStockIndex( *pShop, itemID ).value(); // evaluateBuy 가 진열을 확인했다
         const int64    total      = static_cast<int64>( computeBuyPrice( shopID, itemID ).value() ) * count;
         // 넣기를 먼저 하고 돈을 쓴다. 넣기는 전부 아니면 없음이고, 돈이 지면 넣기 전 가방으로 되돌려 돈만 빠지는 길이 없다(`buyBack` 과 같은 차례).
-        const Inventory before = inventory;
-        InventorySlot   bought;
+        ScopedRollback<Inventory> rollback{ inventory };
+        InventorySlot             bought;
         bought._itemID = itemID;
         bought._count  = count;
         if ( inventory.addStack( bought ) == false )
             return ShopResult::NoRoom;
         if ( wallet.trySpend( pShop->_currency, total ) == false )
-        {
-            inventory = before;
             return ShopResult::NotEnoughMoney;
-        }
+        rollback.commit();
         int32& stockCount = pRuntime->_listStockCount[static_cast<size_t>( stockIndex )];
         if ( ShopStockDef::isFiniteStock( stockCount ) )
             stockCount -= count;
@@ -335,14 +334,12 @@ namespace sw
         const ShopBuybackEntry& entry = pRuntime->_listBuyback[static_cast<size_t>( buybackIndex )];
         if ( wallet.canAfford( pShop->_currency, entry._price ) == false )
             return ShopResult::NotEnoughMoney;
-        const Inventory before = inventory;
+        ScopedRollback<Inventory> rollback{ inventory };
         if ( inventory.addStacks( entry._listPiece ) == false )
             return ShopResult::NoRoom;
         if ( wallet.trySpend( pShop->_currency, entry._price ) == false )
-        {
-            inventory = before;
             return ShopResult::NotEnoughMoney;
-        }
+        rollback.commit();
         const int64 paid = entry._price;
         _eventBuffer.push( ShopEvent{ shopID, entry._itemID, paid, ShopInternal::countPieces( entry._listPiece ), ShopEvent::Kind::BoughtBack } );
         VectorUtil::removeAt( pRuntime->_listBuyback, static_cast<size_t>( buybackIndex ) );

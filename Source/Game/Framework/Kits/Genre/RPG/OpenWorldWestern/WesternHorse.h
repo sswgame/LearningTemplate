@@ -109,16 +109,11 @@ namespace sw
         /** @brief 지금 유대 단계를 반환합니다(카탈로그의 `level`). */
         int32 getBondLevel() const;
         /** @brief 모은 유대 경험치를 반환합니다(정수 경험치에 아직 1이 안 된 소수를 더한 값). */
-        float32 getBondExperience() const { return static_cast<float32>( _bond.getTotalXP() ) + _bondXPCarry; }
-        bool    hasAbility( const hashed_string& abilityID ) const;
-        float32 getHealthCore() const { return _healthCore; }
-        float32 getStaminaCore() const { return _staminaCore; }
-        float32 getFear() const { return _fear; }
-        /** @brief 코어에 따른 게이지 회복 배율을 반환합니다. */
-        const RegenGauge&      getHealth() const { return _health; }
-        const RegenGauge&      getStamina() const { return _stamina; }
-        const WesternHorseDef* getDef() const { return _pDef; }
-        void                   pollEvents( vector<WesternHorseEvent>& outListEvent );
+        float32           getBondExperience() const { return static_cast<float32>( _bond.getTotalXP() ) + _bondXPCarry; }
+        bool              hasAbility( const hashed_string& abilityID ) const;
+        float32           getFear() const { return _fear; }
+        const RegenGauge& getStamina() const { return _stamina; }
+        void              pollEvents( vector<WesternHorseEvent>& outListEvent );
         /**
          * @brief 품종 id, 열린 능력, 체력, 스태미나 게이지, 난수, 코어, 유대(레벨 진행과 소수), 겁, 손질한 뒤 시간, 탔는지, 질주를 씁니다. 카탈로그는 싣지 않습니다.
          *        `writeState` 가 쓴 바이트로 상태를 바꿉니다. 품종이 카탈로그에 없거나 바이트가 깨졌으면 상태를 바꾸지 않고 false 를 반환합니다(품종이 다르면 그 품종의 게이지 설정으로 바꿉니다).
@@ -139,10 +134,11 @@ namespace sw
         PROPERTY( Transient )
         NotificationBuffer<WesternHorseEvent> _eventBuffer;
         PROPERTY( RuntimeState )
-        vector<hashed_string>  _listAbility{}; ///< 지금 단계까지 열린 능력
-        const WesternCatalog*  _pCatalog;
-        const ItemCatalog*     _pItemCatalog; ///< 먹이 조각
-        const WesternHorseDef* _pDef;
+        vector<hashed_string> _listAbility{}; ///< 지금 단계까지 열린 능력
+        const WesternCatalog* _pCatalog;
+        const ItemCatalog*    _pItemCatalog; ///< 먹이 조각
+        PROPERTY( Transient )
+        const WesternHorseDef* _pDef; ///< 개발 구성의 칸은 테스트가 읽는다
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )
         float32 _healthCore{ kCoreMax };
         PROPERTY( RuntimeState, Min = 0, Max = WesternHorse::kCoreMax )

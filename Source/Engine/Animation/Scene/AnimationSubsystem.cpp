@@ -776,12 +776,8 @@ namespace sw
 
     bool AnimationSubsystem::isEvaluationReplaced() const
     {
-        for ( const unique_ptr<IAnimationFrameObserver>& pObserver : _listFrameObserver )
-        {
-            if ( pObserver->isReplacingEvaluation() )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _listFrameObserver, []( const unique_ptr<IAnimationFrameObserver>& pObserver )
+        { return pObserver->isReplacingEvaluation(); } );
     }
 
     void AnimationSubsystem::evaluate( float32 deltaSeconds )

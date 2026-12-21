@@ -203,12 +203,8 @@ namespace sw
 
     bool VFXEmitterDef::hasModuleRow( string_view fieldName )
     {
-        for ( const VFXEffectDefInternal::ModuleRow& row : VFXEffectDefInternal::kArrModuleRow )
-        {
-            if ( fieldName == row._pFieldName )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( VFXEffectDefInternal::kArrModuleRow, [fieldName]( const VFXEffectDefInternal::ModuleRow& row )
+        { return fieldName == row._pFieldName; } );
     }
 
     void VFXEmitterDef::validate( ValidationContext& context ) const

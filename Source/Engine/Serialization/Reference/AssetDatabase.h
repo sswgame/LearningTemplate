@@ -400,6 +400,10 @@ namespace sw
         void renameSource( string_view sourcePath );
         /** @brief 원본 에셋 id @p sourcePath 의 서술 id(`<id>.meta`)입니다 — 색인 키 · 오류 표시용 글. 디스크 자리는 `AbsolutePath` 판입니다. */
         static string makePath( string_view sourcePath );
+        /** @brief @p path 가 서술 id(`<id>.meta`, 대소문자 무시)인지입니다. */
+        [[nodiscard]] static bool isSidecarPath( string_view path );
+        /** @brief 서술 id @p sidecarPath 의 원본 에셋 id(`.meta` 를 뗀 앞부분)입니다. @p sidecarPath 는 `isSidecarPath` 가 참이어야 한다. */
+        [[nodiscard]] static string_view getSourcePath( string_view sidecarPath );
         /** @brief 원본 디스크 경로 @p sourcePath 의 서술 디스크 경로(`<경로>.meta`)입니다 — 글로 잇고 다시 올리지 않는다(`AbsolutePath::appendSuffix`). */
         [[nodiscard]] static AbsolutePath makePath( const AbsolutePath& sourcePath ) { return sourcePath.appendSuffix( kExtension ); }
         [[nodiscard]] static DiskPath     makePath( const DiskPath& sourcePath ) { return sourcePath.appendSuffix( kExtension ); }

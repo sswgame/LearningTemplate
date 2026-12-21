@@ -195,7 +195,7 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::serializeState( StateIO& io )
     {
-        if ( io.isWriting() && VectorUtil::containsIf( _listSmear, []( const SkinLayerSmearState& smear )
+        if ( io.isWriting() && ContainerUtil::containsIf( _listSmear, []( const SkinLayerSmearState& smear )
         { return smear.isClean() == false; } ) == false )
             return; // 번지지 않은 피부는 외형에서 그대로 선다
         uint64 resolvedHash = _appliedHash;

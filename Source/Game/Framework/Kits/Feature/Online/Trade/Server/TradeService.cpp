@@ -151,9 +151,8 @@ namespace sw
         }
     }
 
-    void TradeService::onAccountLeft( OnlineServiceHost& host, AccountID accountID )
+    void TradeService::onAccountLeft( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        (void)host;
         if ( _pTradeLogic == nullptr )
             return;
         // 이름 찾기를 기다리던 신청도 함께 거둔다 — 찾기가 뒤에 끝나면 떠난 계정이 신청한 거래가 열려 아무도 닫지 않는다(초대 시한까지 양쪽이 "거래 중" 이다).

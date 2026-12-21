@@ -148,7 +148,7 @@ namespace sw
 
     bool DynamicBitset::any() const
     {
-        return VectorUtil::containsIf( _listBlock, [&]( const BlockType& block )
+        return ContainerUtil::containsIf( _listBlock, [&]( const BlockType& block )
         { return block != 0; } );
     }
 

@@ -124,14 +124,12 @@ namespace sw
                     outSettings._bWallJump = value._value != 0.0f ? SW_TRUE : outSettings._bWallJump;
                     continue;
                 }
-                const MetroidvaniaAbilitySetInternal::FloatField*    pFloat    = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrFloatField, value._name );
-                const MetroidvaniaAbilitySetInternal::DurationField* pDuration = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrDurationField, value._name );
-                const MetroidvaniaAbilitySetInternal::IntField*      pInt      = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrIntField, value._name );
-                if ( pFloat != nullptr )
+                // 세 표의 이름은 서로 다르다(위 표) — 맞는 표에서 멈춘다.
+                if ( const MetroidvaniaAbilitySetInternal::FloatField* pFloat = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrFloatField, value._name ) )
                     outSettings.*pFloat->_pMember += value._value;
-                if ( pDuration != nullptr )
+                else if ( const MetroidvaniaAbilitySetInternal::DurationField* pDuration = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrDurationField, value._name ) )
                     outSettings.*pDuration->_pMember += Duration::fromSeconds( value._value );
-                if ( pInt != nullptr )
+                else if ( const MetroidvaniaAbilitySetInternal::IntField* pInt = MetroidvaniaAbilitySetInternal::findField( MetroidvaniaAbilitySetInternal::kArrIntField, value._name ) )
                     outSettings.*pInt->_pMember += MathUtil::roundToInt<int32>( value._value );
             }
         }

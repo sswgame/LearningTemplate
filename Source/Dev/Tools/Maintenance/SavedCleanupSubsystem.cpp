@@ -112,7 +112,7 @@ namespace sw
                 if ( FileUtil::readOptionalTextFile( record, text ) != ReadResult::Read )
                     return; // 없거나 못 읽었다(못 읽은 것은 읽기가 알렸다)
                 bool bAllRemoved = true;
-                for ( const string_view line : StringUtil::split( text, "\n", { ._bDropEmpty = true } ) )
+                for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitDropEmpty ) )
                 {
                     const optional<AbsolutePath> pile = AbsolutePath::tryMake( line );
                     if ( pile.has_value() == false )
@@ -148,7 +148,7 @@ namespace sw
         const AbsolutePath saved     = ProcessRoots::get()._saved;
         const auto         isOutside = [&saved]( const string& folder )
         { return SavedCleanupSubsystemInternal::resolveUnderSaved( saved, folder ).has_value() == false; };
-        const bool bOutside = isOutside( _trashFolder ) || VectorUtil::containsIf( _listRule, [&isOutside]( const RetentionRule& rule )
+        const bool bOutside = isOutside( _trashFolder ) || ContainerUtil::containsIf( _listRule, [&isOutside]( const RetentionRule& rule )
         { return isOutside( rule._folder ); } );
         if ( bOutside )
             context.addError( "SavedCleanup.Invalid", "_trashFolder and every _folder must be a non-empty folder below Saved (no absolute path, no '..' out of Saved, not Saved itself)" );

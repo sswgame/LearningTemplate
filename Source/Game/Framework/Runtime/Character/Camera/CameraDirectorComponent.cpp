@@ -183,7 +183,7 @@ namespace sw
 
     uint32 CameraDirectorComponent::countFadedOccluders() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _occlusionFader.getOccluders(), []( const CameraOccluder& occluder )
+        return static_cast<uint32>( ContainerUtil::countIf( _occlusionFader.getOccluders(), []( const CameraOccluder& occluder )
         { return occluder._opacity < 1.0f; } ) );
     }
 

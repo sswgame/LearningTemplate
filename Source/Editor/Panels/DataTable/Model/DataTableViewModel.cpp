@@ -51,6 +51,7 @@ namespace sw::editor
         , _selectedProjectIndex{}
         , _requestedProjectIndex{ 0 }
         , _gameDataLoadCount{ 0 }
+        , _sheetRevision{ 1 }
         , _bLocalizationLoaded{ SW_FALSE }
         , _bGameDataLoaded{ SW_FALSE }
         , _bLocalizationDirty{ SW_FALSE }
@@ -144,6 +145,7 @@ namespace sw::editor
         vector<LocalizationRecord>& listRecord = _localizationSheet._listRecord;
         const optional<size_t>      existing   = findRecordIndex( key );
         _bLocalizationDirty                    = SW_TRUE;
+        touchSheet();
         if ( pRecord == nullptr )
         {
             if ( existing.has_value() == false )
@@ -359,6 +361,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "DataTablePanel.SomeLocalizationFilesCould", "Some localization files could not be read - see the warnings above" );
         _bLocalizationLoaded = SW_TRUE;
         _bLocalizationDirty  = SW_FALSE;
+        touchSheet();
     }
 
     void DataTableViewModel::setLocalizationProjects( vector<string> listProject )
@@ -382,6 +385,7 @@ namespace sw::editor
             return false;
         _localizationSheet   = std::move( sheet );
         _bLocalizationLoaded = SW_TRUE;
+        touchSheet();
         return true;
     }
 
@@ -396,6 +400,7 @@ namespace sw::editor
         record._bModified   = true;
         _bLocalizationDirty = SW_TRUE;
         _pendingRecordLabel = "Edit Source Text";
+        touchSheet();
     }
 
     void DataTableViewModel::markTranslationEdited( LocalizationRecord& record, size_t cultureIndex )
@@ -404,6 +409,7 @@ namespace sw::editor
         record._bModified               = true;
         _bLocalizationDirty             = SW_TRUE;
         _pendingRecordLabel             = "Edit Translation";
+        touchSheet();
     }
 
     void DataTableViewModel::confirmTranslation( LocalizationRecord& record, size_t cultureIndex )
@@ -415,6 +421,7 @@ namespace sw::editor
         record._listState[cultureIndex] = TranslationState::Current;
         record._bModified               = true;
         _bLocalizationDirty             = SW_TRUE;
+        touchSheet();
         pushRecordStep( "Confirm Translation", before, record, findRecordIndex( record._key ).value_or( 0 ) );
     }
 
@@ -430,6 +437,7 @@ namespace sw::editor
         newRecord._listState.resize( _localizationSheet._listCulture.size(), TranslationState::Missing );
         _localizationSheet._listRecord.push_back( std::move( newRecord ) );
         _bLocalizationDirty = SW_TRUE;
+        touchSheet();
         pushRecordStep( "Add Key", nullopt, _localizationSheet._listRecord.back(), _localizationSheet._listRecord.size() - 1 );
         return true;
     }
@@ -442,6 +450,7 @@ namespace sw::editor
         _localizationSheet._listRemovedKey.push_back( _localizationSheet._listRecord[recordIndex]._key );
         VectorUtil::removeAt( _localizationSheet._listRecord, recordIndex );
         _bLocalizationDirty = SW_TRUE;
+        touchSheet();
     }
 
     void DataTableViewModel::collectVisibleRecords( const EditorListFilter& filter, vector<size_t>& outListVisibleIndex, LocalizationRowFilter rowFilter ) const
@@ -470,6 +479,7 @@ namespace sw::editor
         _localizationSheet   = LocalizationSheet{}; // 읽는 동안 앞 표에 키를 더하면 dirty 가 되어 읽은 결과를 영영 받지 못한다
         _bLocalizationDirty  = SW_FALSE;
         _bLocalizationLoaded = SW_FALSE;
+        touchSheet();
     }
 
     void DataTableViewModel::saveLocalization( AssetWriter& writer )
@@ -486,6 +496,7 @@ namespace sw::editor
         if ( EditorDataTableCommands::saveLocalizationProject( writer, _localizationSheet ) == false )
             return;
         _bLocalizationDirty = SW_FALSE;
+        touchSheet(); // 저장이 레코드의 수정 표시를 걷는다
     }
 
     void DataTableViewModel::setGameDataFiles( vector<GameDataFileEntry> listFile )

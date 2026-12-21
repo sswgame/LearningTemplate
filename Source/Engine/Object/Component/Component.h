@@ -383,7 +383,7 @@ namespace sw
          * @brief 상태 코덱(`ComponentStateCodec`)이 준 바이트를 읽은 뒤 불립니다. 늦게 적용하는 컴포넌트(`DeferredStateRestore`)는 적용한 때입니다. @p bRestored 가 false 면 읽기를 거절해 지금 상태 그대로입니다.
          * @details 실린 값은 이미 읽혔다. 여기서는 상태에서 따라 나오는 것(핸들 · 모습 · 캐시)만 다시 세운다. 언리얼 `PostLoad`, 유니티 `OnAfterDeserialize` 자리다.
          */
-        virtual void onStateApplied( bool bRestored ) { (void)bRestored; }
+        virtual void onStateApplied( bool /*bRestored*/ ) {}
         /** @brief 프로퍼티가 바뀌었을 때 불리는 콜백입니다. */
         virtual void onPropertyChanged( hashed_string propertyName );
         /**
@@ -577,7 +577,7 @@ namespace sw
          * @brief 월드 원점이 옮겨졌습니다 — 오브젝트 트랜스폼 밖에 든 로컬 월드 자리(지난 프레임 자리 · 날아가는 탄 · 카메라 포즈)를 @p delta 만큼 옮깁니다(게임 스레드 · 틱 밖, `Scene::shiftWorldOrigin`).
          * @details 저장하는 자리와 데이터가 적은 자리는 절대로 두고 쓸 때 `WorldOrigin` 으로 옮긴다 — 뜬 때와 되돌릴 때의 원점이 다를 수 있다. 언리얼 `UActorComponent::ApplyWorldOffset` 자리다.
          */
-        virtual void onWorldOriginShifted( const float3& delta ) { (void)delta; }
+        virtual void onWorldOriginShifted( const float3& /*delta*/ ) {}
 
     protected:
         /**
@@ -589,12 +589,12 @@ namespace sw
          *        쓸 때마다 소유자를 거슬러 올라가 찾지 않는다. 소유자와의 연결이 이미 끊긴
          *        파괴 시점에는 그 조회가 엉뚱한 씬을 가리키기 때문이다.
          */
-        virtual void onRegister( GameObjectManager& manager ) { (void)manager; }
+        virtual void onRegister( GameObjectManager& /*manager*/ ) {}
         /**
          * @brief 소유 GameObject 에서 떨어지기 직전에 불립니다. 등록(`onRegister`) 한 번마다 정확히 한 번 불립니다.
          * @details 해체는 `GameObjectManager::destroyComponentInstance` 하나를 거치므로 구현이 멱등일 필요는 없다.
          */
-        virtual void onUnregister( GameObjectManager& manager ) { (void)manager; }
+        virtual void onUnregister( GameObjectManager& /*manager*/ ) {}
         /** @brief 씬 레지스트리 목록 안의 칸입니다(`ComponentRegistry::getAll<T>( 칸 )`). 등록된 동안 바뀌지 않아야 한다 — 한 목록을 종류로 나누는 형식(빛)만 재정의한다. */
         virtual uint32 getRegistryChannel() const { return 0; }
         /**

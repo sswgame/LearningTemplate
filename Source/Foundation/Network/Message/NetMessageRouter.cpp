@@ -214,7 +214,7 @@ namespace sw
         {
             const uint32 wireVersion = handler.getWireVersion();
             const uint8  rangeBase   = handler.getMessageRangeBase();
-            const bool   bListed     = VectorUtil::containsIf( listOwn, [rangeBase]( const PeerWireVersion& entry )
+            const bool   bListed     = ContainerUtil::containsIf( listOwn, [rangeBase]( const PeerWireVersion& entry )
                   { return entry._rangeBase == rangeBase; } );
             if ( wireVersion != INetMessageHandler::kNoMessageTable && bListed == false )
                 listOwn.push_back( PeerWireVersion{ wireVersion, rangeBase } );

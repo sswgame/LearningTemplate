@@ -98,9 +98,8 @@ namespace sw
         (void)stepSelection( bPrevious ? -1 : 1 );
     }
 
-    void RotatorWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const
+    void RotatorWidget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        (void)context;
         // 양옆 화살표: 가로 막대를 줄여 쌓은 삼각형이다. 항목이 둘보다 적거나 꺼져 있으면 흐리게 그린다.
         using Internal                     = RotatorWidgetInternal;
         const UIWidgetSkin::Arrow& skin    = UIWidgetSkin::get()._rotator._arrow;

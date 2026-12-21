@@ -2,7 +2,6 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
@@ -42,11 +41,7 @@ namespace sw
                 GameObject* const       pObject  = pRagdoll->getOwner();
                 const PhysicsAsset*     pAsset   = pRagdoll->getPhysicsAsset();
                 if ( pAsset == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "'%#' has no ragdoll physics asset", objectName );
-                    return DevCommandFailure::make( builder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "'%#' has no ragdoll physics asset", objectName );
                 const hashed_string bone( boneName );
                 for ( size_t bodyIndex = 0; bodyIndex < pAsset->_listBody.size(); ++bodyIndex )
                 {
@@ -67,13 +62,9 @@ namespace sw
                     {
                         CharacterRayHit::deliverHit( *pObject, hit );
                     }
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
-                    return DevCommandReply::ok( builder.toString() );
+                    return DevCommandReply::okFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
                 }
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "the ragdoll has no body on bone '%#'", boneName );
-                return DevCommandFailure::make( builder.view() );
+                return DevCommandFailure::makeFormat( "the ragdoll has no body on bone '%#'", boneName );
             }
 
             /** @brief `combat.fatalhit <name> <bone>` — 그 뼈의 바디에 치명 사건(래그돌 · 절단)을 냅니다. */
@@ -112,9 +103,7 @@ namespace sw
                     destination = ( *goal )->getWorldPosition();
                 }
                 pAgent->setDestination( destination );
-                StringBuilder<constant::buffer::kMax128> reply;
-                reply.appendFormat( "moving %#", listArgument[0] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "moving %#", listArgument[0] );
             }
         };
     } // namespace

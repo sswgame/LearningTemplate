@@ -430,7 +430,7 @@ namespace sw
             /** @brief 저장이 @p attributeName 을 지우지 않는 칸이면 true 입니다. */
             static bool isKeptAttribute( const DataInheritanceSchema& schema, string_view attributeName )
             {
-                return VectorUtil::containsIf( schema._listKeptAttribute, [attributeName]( const string& kept )
+                return ContainerUtil::containsIf( schema._listKeptAttribute, [attributeName]( const string& kept )
                 { return kept == attributeName; } );
             }
 

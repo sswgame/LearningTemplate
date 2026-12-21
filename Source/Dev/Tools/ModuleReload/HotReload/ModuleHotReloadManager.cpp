@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
@@ -13,7 +14,6 @@
 #include "Core/Module/DynamicLibrary.h"
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -106,16 +106,14 @@ namespace sw
              * @details 리눅스는 import 표에서 결속을 읽을 수 없어서, 의존 모듈마다 박힌 다이제스트 상수를 모듈의 검색 범위(자기 + 자기 의존)에서
              *          찾습니다. `dlsym( module, ... )` 이 돌려주는 주소는 그 모듈이 실제로 묶인 의존의 것입니다.
              */
-            static bool isBoundTo( DynamicLibraryView module, string_view dependencyName, string_view dependencyFileName, DynamicLibraryView expected, const void*& pOutActual,
+            static bool isBoundTo( [[maybe_unused]] DynamicLibraryView module, [[maybe_unused]] string_view dependencyName, [[maybe_unused]] string_view dependencyFileName, [[maybe_unused]] DynamicLibraryView expected, const void*& pOutActual,
                                    const void*& pOutExpected )
             {
 #if defined( SW_PLATFORM_WINDOWS )
-                (void)dependencyName;
                 pOutExpected = expected.getOSHandle();
                 pOutActual   = findBoundImportLibrary( module, dependencyFileName );
                 return pOutActual == nullptr || pOutActual == pOutExpected;
 #elif defined( SW_PLATFORM_LINUX )
-                (void)dependencyFileName;
                 fixed_string<constant::buffer::kMax256> digestSymbolName;
                 pOutExpected = nullptr;
                 pOutActual   = nullptr;
@@ -132,10 +130,6 @@ namespace sw
                 pOutActual = module.findSymbol( digestSymbolName.view() );
                 return pOutActual == nullptr || pOutActual == pOutExpected;
 #else
-                (void)module;
-                (void)dependencyName;
-                (void)dependencyFileName;
-                (void)expected;
                 pOutActual   = nullptr;
                 pOutExpected = nullptr;
                 return true;
@@ -244,9 +238,8 @@ namespace sw
 
     bool ModuleHotReloadManager::loadSharedModule( string_view moduleName )
     {
-        for ( const auto& [registeredName, pRegisteredRecord] : _mapModule )
+        for ( [[maybe_unused]] const auto& [registeredName, pRegisteredRecord] : _mapModule )
         {
-            (void)pRegisteredRecord;
             if ( ModuleHotReloadManagerInternal::isSameModuleName( registeredName, moduleName ) )
             {
                 SW_LOG_ERROR_ID( "ModuleHotReloadManager.ModuleAlreadyRegisteredReload", "Module %# is already registered for reload - it cannot also be a shared module that never unloads", moduleName );
@@ -324,7 +317,9 @@ namespace sw
             unloadModule( moduleRecord, nullptr ); // 등록 실패의 정리라 시간을 남기지 않는다
             ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
         }
-        _mapModule.erase( string( moduleName ) );
+        const auto recordIt = ContainerUtil::find( _mapModule, moduleName );
+        if ( recordIt != _mapModule.end() )
+            _mapModule.erase( recordIt );
         return false;
     }
 
@@ -545,7 +540,7 @@ namespace sw
 
     ModuleHotReloadManager::ModuleRecord* ModuleHotReloadManager::findRecord( string_view moduleName ) const
     {
-        const auto it = _mapModule.find( string( moduleName ) );
+        const auto it = ContainerUtil::find( _mapModule, moduleName );
         return it != _mapModule.end() ? it->second.get() : nullptr;
     }
 
@@ -853,23 +848,23 @@ namespace sw
         // clear() 는 부르지 않는다. 그러면 관계없는 GPUScene · 씬 로드 작업까지 버리고 onTaskFinished 정리를 건너뛴다.
         // 도는 씬 로드는 취소하지 않고 멈춰 둔다 — 지은 씬만 코드가 있을 때 없애고, 같은 약속으로 다시 띄운다. 약속을 쥔 모듈 코드(씬 흐름)는 값으로 물어보기만 하고
         // 이어 부르기(`then`)를 걸지 않으므로 내려간 코드를 부르지 않는다. 새로 선 쪽은 `replayPendingLoadRequests` 로 이어받는다.
-        if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<SceneSubsystem>().suspendPendingLoad();
+        SceneSubsystem* const pScenes = engine::findSubsystem<SceneSubsystem>(); // 서비스가 없으면(묶이기 전 · 내려간 뒤) nullptr
+        if ( pScenes != nullptr )
+            pScenes->suspendPendingLoad();
 
         // 렌더 스레드는 TaskSubsystem 밖에서 돈다. Present 훅이 모듈 코드를 실행 중일 수 있으므로 먼저 비운다.
+        TaskSubsystem* const pTasks = engine::findSubsystem<TaskSubsystem>();
         if ( _flushWorkers.isBound() )
             _flushWorkers.get()();
         // 엔진 전체 대기가 맞다 — 모듈 코드는 어떤 태스크든 가상 함수 · 델리게이트로 들어올 수 있어 낸 쪽으로 가를 수 없다(`GameHostLoop::flushRenderWorkers` 의 같은 주석).
-        else if ( engine::isEveryEngineSubsystemBound() )
-            engine::getSubsystem<TaskSubsystem>().waitAll( "ModuleHotReloadManager::pollBeforeUnload" );
+        else if ( pTasks != nullptr )
+            pTasks->waitAll( "ModuleHotReloadManager::pollBeforeUnload" );
 
         // 큐에 든 이벤트는 그것을 넣은 모듈의 vtable(소멸자 · 타입)을 가진다 — 워커를 비운 지금 배달하고 비워, 내려간 코드를 가리키는 이벤트가 남지 않게 한다.
         // 그 모듈의 구독자는 인스턴스와 함께 이미 풀렸으므로 남은 구독자(엔진 · 다른 모듈)만 받는다.
-        if ( engine::isEveryEngineSubsystemBound() )
-        {
-            if ( EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>() )
-                pEventDispatcher->processEvents();
-        }
+        EventDispatcherSubsystem* const pEventDispatcher = engine::findSubsystem<EventDispatcherSubsystem>();
+        if ( pEventDispatcher != nullptr )
+            pEventDispatcher->processEvents();
         return _bReloadGraphBroken == SW_FALSE;
     }
 
@@ -937,7 +932,7 @@ namespace sw
         const uint32               completedBefore = _completedReloadCount;
         _cascadePhases                             = ModuleReloadPhases{};
         const MonotonicNanoseconds buildFinished   = _buildWatch.takeBuildFinishedTime();
-        _cascadePhases._waitMs                     = buildFinished != MonotonicNanoseconds::min() ? ( start - buildFinished ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ) : 0.0;
+        _cascadePhases._wait                       = buildFinished != MonotonicNanoseconds::min() ? start - buildFinished : Duration::zero();
         if ( runCascade( listSubgraphName ) == false )
             return;
         ++_finishedReloadCount;
@@ -951,8 +946,8 @@ namespace sw
         }
         pTracker->recordElapsed( HotReloadKind::Module, MonotonicClock::now() - start );
         pTracker->recordModulePhases( _cascadePhases );
-        SW_LOG_INFO_ID( "ModuleHotReloadManager.CascadePhasesMs", "Module reload phases: wait %# ms, prepare %# ms, suspend %# ms, commit %# ms", _cascadePhases._waitMs, _cascadePhases._prepareMs,
-                        _cascadePhases._suspendMs, _cascadePhases._commitMs );
+        SW_LOG_INFO_ID( "ModuleHotReloadManager.CascadePhasesMs", "Module reload phases: wait %# ms, prepare %# ms, suspend %# ms, commit %# ms", _cascadePhases.getPhaseMs( &ModuleReloadPhases::_wait ),
+                        _cascadePhases.getPhaseMs( &ModuleReloadPhases::_prepare ), _cascadePhases.getPhaseMs( &ModuleReloadPhases::_suspend ), _cascadePhases.getPhaseMs( &ModuleReloadPhases::_commit ) );
     }
 
     bool ModuleHotReloadManager::runCascade( const vector<string>& listSubgraphName )
@@ -968,11 +963,10 @@ namespace sw
 
         SW_LOG_TRACE_ID( "ModuleHotReloadManager.CascadeReloadCount", "Cascade reload count=%#", static_cast<uint32>( listOrder.size() ) );
 
-        const float64         msPerSecond = static_cast<float64>( constant::time::kMillisecondsPerSecond );
         Stopwatch             phaseWatch;
         vector<PreparedEntry> listPrepared;
         const bool            bPrepared = prepareCascade( listOrder, listPrepared );
-        _cascadePhases._prepareMs       = phaseWatch.getElapsed().toSeconds() * msPerSecond;
+        _cascadePhases._prepare         = phaseWatch.getElapsed();
         if ( bPrepared == false )
         {
             abortPrepared( listPrepared, 0 );
@@ -984,7 +978,7 @@ namespace sw
         phaseWatch.restart();
         const bool bCommitAccepted = _onBeforeCommitBatch.broadcastUntilReverse( []( bool bAccepted )
         { return bAccepted == false; }, listOrder ) == false;
-        _cascadePhases._suspendMs  = phaseWatch.getElapsed().toSeconds() * msPerSecond;
+        _cascadePhases._suspend    = phaseWatch.getElapsed();
         if ( bCommitAccepted == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeReloadRefusedBefore", "Cascade reload refused before the first commit — keeping the previous modules" );
@@ -994,8 +988,8 @@ namespace sw
 
         _deferredUnloadQueue.beginBatch();
         phaseWatch.restart();
-        const bool bCommitted    = commitCascade( listPrepared );
-        _cascadePhases._commitMs = phaseWatch.getElapsed().toSeconds() * msPerSecond;
+        const bool bCommitted  = commitCascade( listPrepared );
+        _cascadePhases._commit = phaseWatch.getElapsed();
         if ( bCommitted == false )
             return true;
 

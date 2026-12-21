@@ -71,10 +71,7 @@ namespace sw
             if ( isQuerySafe( ticket ) == false )
             {
                 // 쿼리에 실을 수 없는 티켓은 제공자에 묻지 않고 거절한다(다른 인자를 끼워 넣는 길을 막는다).
-                _verificationBuffer.push( PlatformLoginVerification{} );
-                PlatformLoginVerification& verification = _verificationBuffer.getLast();
-                verification._verificationID            = verificationID;
-                verification._bRejected                 = SW_TRUE;
+                pushVerification( verificationID )._bRejected = SW_TRUE;
                 return verificationID;
             }
             string              requestURL = makeRequestURL( ticket );
@@ -84,10 +81,7 @@ namespace sw
             {
                 // 설정한 인자 이름 · 값이 주소의 출처를 바꾼다. 비밀 키를 다른 출처로 보내지 않고, 티켓 탓이 아니므로 닿지 못함으로 끝낸다.
                 SW_LOG_ERROR_ID( "ProfileAPILoginProvider.RequestLeavesProfileURL", "The ticket query was not sent: %#", sameOrigin.error() );
-                _verificationBuffer.push( PlatformLoginVerification{} );
-                PlatformLoginVerification& verification = _verificationBuffer.getLast();
-                verification._verificationID            = verificationID;
-                verification._bUnavailable              = SW_TRUE;
+                pushVerification( verificationID )._bUnavailable = SW_TRUE;
                 return verificationID;
             }
             request._url = std::move( *sameOrigin );
@@ -117,12 +111,18 @@ namespace sw
             const auto requestIt = _mapRequestToVerification.find( response._requestID );
             if ( requestIt == _mapRequestToVerification.end() )
                 continue;
-            _verificationBuffer.push( PlatformLoginVerification{} );
-            PlatformLoginVerification& verification = _verificationBuffer.getLast();
-            verification._verificationID            = requestIt->second;
+            PlatformLoginVerification& verification = pushVerification( requestIt->second );
             _mapRequestToVerification.erase( requestIt );
             readVerification( response, verification );
         }
+    }
+
+    PlatformLoginVerification& ProfileAPILoginProvider::pushVerification( uint64 verificationID )
+    {
+        _verificationBuffer.push( PlatformLoginVerification{} );
+        PlatformLoginVerification& verification = _verificationBuffer.getLast();
+        verification._verificationID            = verificationID;
+        return verification;
     }
 
     void ProfileAPILoginProvider::readVerification( const HTTPClientResponse& response, PlatformLoginVerification& outVerification ) const

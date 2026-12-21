@@ -166,13 +166,10 @@ namespace sw
         static int32 computeHandPoints( const CardPile& hand );
 
         int32             getCurrentPlayer() const { return _currentPlayer; }
-        int32             getDirection() const { return _direction; }
         SheddingCardColor getCurrentColor() const { return _color; }
-        int32             getPendingDraw() const { return _pendingDraw; }
         Card              getTopCard() const { return _discardPile.getTop(); }
         int32             getPlayerCount() const { return static_cast<int32>( _listHand.size() ); }
         const CardPile&   getHand( int32 player ) const { return _listHand[static_cast<size_t>( player )]; }
-        const CardPile&   getDrawPile() const { return _drawPile; }
         /** @brief 이긴 사람을 반환합니다. 아직 없으면 -1 입니다. */
         int32 getWinner() const { return _winner; }
         void  pollEvents( vector<SheddingCardEvent>& outListEvent );

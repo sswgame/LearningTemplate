@@ -21,6 +21,7 @@ namespace sw::editor
     DataLayersViewModel::DataLayersViewModel()
         : _mapLayerCovered{}
         , _mapLayerObjectCount{}
+        , _countedRevision{ 0 }
         , _listLayerHiddenID{}
         , _sceneGeneration{ 0 }
     {
@@ -39,6 +40,7 @@ namespace sw::editor
             _sceneGeneration = sceneGeneration;
             _mapLayerCovered.clear();
             _listLayerHiddenID.clear();
+            _countedRevision = 0; // 다른 씬의 번호와 견주지 않는다
         }
         collectRows( *pScene, outState._listRow );
         outState._content = outState._listRow.empty() ? DataLayersContent::NoLayers : DataLayersContent::Layers;
@@ -47,8 +49,13 @@ namespace sw::editor
     void DataLayersViewModel::collectRows( const Scene& scene, vector<DataLayerRow>& outListRow )
     {
         outListRow.clear();
-        const SceneDataLayerSubsystem& layers = scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
-        scene.countObjectsPerDataLayer( _mapLayerObjectCount ); // 레이어마다 씬 전체를 훑지 않고 한 번에 센다
+        const SceneDataLayerSubsystem& layers   = scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
+        const uint64                   revision = scene.getObjectDataLayerRevision();
+        if ( _countedRevision != revision )
+        {
+            scene.countObjectsPerDataLayer( _mapLayerObjectCount ); // 레이어마다 씬 전체를 훑지 않고 한 번에 센다
+            _countedRevision = revision;
+        }
         for ( const SceneDataLayerDef& layer : scene.getSceneSettings()._listDataLayer )
         {
             const auto   countIter = _mapLayerObjectCount.find( layer._name );
@@ -116,26 +123,36 @@ namespace sw::editor
             return;
         const vector<uint64> listCoveredID = std::move( coveredIter->second );
         _mapLayerCovered.erase( coveredIter );
+        // 아직 감춘 다른 레이어에도 드는 오브젝트는 그 레이어를 켤 때 보인다. 오브젝트마다 모든 레이어를 훑지 않고 한 번에 모은다.
+        unordered_set<uint64> setStillCovered;
+        for ( const auto& [layerName, listOtherID] : _mapLayerCovered )
+        {
+            for ( const uint64 otherID : listOtherID )
+            {
+                setStillCovered.insert( otherID );
+            }
+        }
+        unordered_set<uint64> setReleased;
         for ( const uint64 objectID : listCoveredID )
         {
-            if ( isCoveredByHiddenLayer( objectID ) )
-                continue; // 아직 감춘 다른 레이어에도 든다 — 그 레이어를 켤 때 보인다
-            if ( VectorUtil::removeSingleSwap( _listLayerHiddenID, objectID ) == false )
-                continue; // 레이어가 숨긴 오브젝트가 아니다(눈으로 숨겼다)
+            if ( setStillCovered.count( objectID ) == 0 )
+                setReleased.insert( objectID );
+        }
+        // 레이어가 숨긴 오브젝트만 되살린다(눈으로 숨긴 것은 `_listLayerHiddenID` 에 없다).
+        vector<uint64> listRestoreID;
+        VectorUtil::removeIf( _listLayerHiddenID, [&setReleased, &listRestoreID]( uint64 objectID )
+        {
+            if ( setReleased.count( objectID ) == 0 )
+                return false;
+            listRestoreID.push_back( objectID );
+            return true;
+        } );
+        for ( const uint64 objectID : listRestoreID )
+        {
             GameObject* const pObject = manager.findGameObjectByID( objectID );
             if ( pObject != nullptr )
                 EditorSceneCommands::setHiddenInEditor( pObject, false, EditorHiddenScope::ObjectOnly );
         }
-    }
-
-    bool DataLayersViewModel::isCoveredByHiddenLayer( uint64 objectID ) const
-    {
-        for ( const auto& [layerName, listCoveredID] : _mapLayerCovered )
-        {
-            if ( VectorUtil::contains( listCoveredID, objectID ) )
-                return true;
-        }
-        return false;
     }
 
     void DataLayersViewModel::setLayerInitiallyActive( const string& name, const bool bInitiallyActive )

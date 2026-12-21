@@ -107,8 +107,9 @@ namespace sw
         // 초기화를 부른 스레드가 명령 큐의 생산자다(서비스 · 테스트 모두 게임 스레드에서 세운다).
         _gameThread.attachToCurrentThread();
         _gameThreadID.store( std::this_thread::get_id(), std::memory_order_release );
-        _layout                                        = layout;
-        _pMixer                                        = std::move( pMixer );
+        _layout = layout;
+        _pMixer = std::move( pMixer );
+        _snapshotMixer.resolveSlots( *_pMixer ); // 첫 그래프의 스냅샷 센드 · 이펙트 슬롯(교체는 applyMixer 가 한다)
         shared_ptr<const AudioMixerDef> pGameMixerDesc = make_shared<AudioMixerDef>( mixerDesc );
         {
             ScopedLock<mutex> lock{ _libraryMutex };
@@ -218,6 +219,11 @@ namespace sw
                 slot._busIndex = *busIndex;
             else
                 AudioVoicePool::free( slot );
+        }
+        for ( EventInstance& instance : _listInstance )
+        {
+            if ( instance._bInUse && instance._pDesc != nullptr )
+                instance._busIndex = _pMixer->findBusIndex( AudioEngineInternal::resolveBusName( instance._pDesc->_bus ) ); // 새 그래프에 없으면 비어 일시정지에 묶이지 않는다(옛 판정과 같다)
         }
         if ( _voicePool.getCount() < _pMixer->getDesc()._maxVoiceCount )
         {
@@ -500,8 +506,7 @@ namespace sw
             return true;
         if ( _bGamePaused == false || instance._pDesc == nullptr )
             return false;
-        const optional<uint32> busIndex = _pMixer->findBusIndex( AudioEngineInternal::resolveBusName( instance._pDesc->_bus ) );
-        return busIndex.has_value() && isBusHeldByGamePause( *busIndex );
+        return instance._busIndex.has_value() && isBusHeldByGamePause( *instance._busIndex );
     }
 
     AudioPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds )
@@ -1768,6 +1773,7 @@ namespace sw
         EventInstance& instance = _listInstance[*instanceIndex];
         instance._pLibrary      = state._pLibrary;
         instance._pDesc         = &event;
+        instance._busIndex      = busIndex;
         instance._playingID     = command._playingID;
         instance._emitterID     = command._emitterID;
         instance._startFrame    = _renderedFrameCount;

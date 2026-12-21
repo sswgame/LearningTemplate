@@ -202,7 +202,6 @@ namespace sw::editor
         text += "\ncaptured ";
         text += to_string( _capturedFrameCount );
         text += "\n";
-        StringBuilder<constant::buffer::kMax32> number; // 캡처 파일의 값이라 자르지 않는다(잘린 수는 다시 읽을 때 틀린 값이다)
         for ( const ScopeTrack& track : _listTrack )
         {
             if ( track._listValue.empty() )
@@ -214,9 +213,7 @@ namespace sw::editor
             // 오래된 것부터 — 다음에 쓸 항목이 가장 오래된 항목이다.
             for ( uint32 offset = 0; offset < _windowFrame; ++offset )
             {
-                number.clear();
-                number.appendFormat( "%#%.3f", offset == 0 ? "" : ",", static_cast<float64>( track._listValue[( _writeIndex + offset ) % _windowFrame] ) );
-                text += number.c_str();
+                StringBuilder<>::appendFormatTo( text, "%#%.3f", offset == 0 ? "" : ",", static_cast<float64>( track._listValue[( _writeIndex + offset ) % _windowFrame] ) );
             }
             text += "\n";
         }
@@ -228,7 +225,7 @@ namespace sw::editor
         string text;
         if ( FileUtil::readTextFile( filePath, text ).has_value() == false )
             return false;
-        const vector<string_view> listLine = StringUtil::split( text, "\n", { ._bDropEmpty = true } );
+        const vector<string_view> listLine = StringUtil::split( text, "\n", StringUtil::kSplitDropEmpty );
         if ( listLine.size() < 3 || StringUtil::trim( listLine[0] ) != ProfilerScopeHistoryInternal::kCaptureHeader )
             return false;
         uint64            windowFrame{ 0 };
@@ -246,7 +243,7 @@ namespace sw::editor
             const string_view line = StringUtil::trim( listLine[lineIndex] );
             if ( line.empty() )
                 continue;
-            const vector<string_view> listColumn = StringUtil::split( line, "\t", { ._bDropEmpty = true } );
+            const vector<string_view> listColumn = StringUtil::split( line, "\t", StringUtil::kSplitDropEmpty );
             uint64                    kind{ 0 };
             const bool                bMalformedTrackLine = listColumn.size() != 3 || StringUtil::parseUint64( listColumn[0], kind ) == false || kind > static_cast<uint64>( ProfilerScopeKind::Counter );
             if ( bMalformedTrackLine )
@@ -255,7 +252,7 @@ namespace sw::editor
             track._name = string{ listColumn[1] };
             track._kind = static_cast<ProfilerScopeKind>( kind );
             track._listValue.reserve( windowFrame );
-            const vector<string_view> listValue = StringUtil::split( listColumn[2], ",", { ._bDropEmpty = true } );
+            const vector<string_view> listValue = StringUtil::split( listColumn[2], ",", StringUtil::kSplitDropEmpty );
             if ( listValue.size() != windowFrame )
                 return false;
             for ( const string_view token : listValue )

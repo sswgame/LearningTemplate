@@ -174,11 +174,9 @@ namespace sw
                     const float3 axis = ( MathUtil::abs( normal._x ) < 0.99f ) ? float3{ 1.0f, 0.0f, 0.0f } : float3{ 0.0f, 0.0f, 1.0f };
                     tangent           = axis - normal * normal.dot( axis );
                 }
-                tangent                    = tangent / MathUtil::sqrt( tangent.getLengthSquared() );
-                const float32 handedness   = ( normal.cross( tangent ).dot( bitangentSum ) < 0.0f ) ? -1.0f : 1.0f;
-                inoutVertex._arrTangent[0] = tangent._x;
-                inoutVertex._arrTangent[1] = tangent._y;
-                inoutVertex._arrTangent[2] = tangent._z;
+                tangent                  = tangent / MathUtil::sqrt( tangent.getLengthSquared() );
+                const float32 handedness = ( normal.cross( tangent ).dot( bitangentSum ) < 0.0f ) ? -1.0f : 1.0f;
+                inoutVertex.setTangent( tangent );
                 inoutVertex._arrTangent[3] = handedness;
             }
 
@@ -232,11 +230,9 @@ namespace sw
                         const MeshVertex& v2 = listVertex[listIndex[index + 2]];
                         const float3      p0 = v0.getPosition();
                         sum._doubleArea += static_cast<float64>( ( v1.getPosition() - p0 ).cross( v2.getPosition() - p0 ).getLength() );
-                        const float32 du1 = v1._arrUV[0] - v0._arrUV[0];
-                        const float32 dv1 = v1._arrUV[1] - v0._arrUV[1];
-                        const float32 du2 = v2._arrUV[0] - v0._arrUV[0];
-                        const float32 dv2 = v2._arrUV[1] - v0._arrUV[1];
-                        sum._doubleUVArea += MathUtil::abs( static_cast<float64>( du1 ) * dv2 - static_cast<float64>( dv1 ) * du2 );
+                        const float2 uvEdge1 = v1.getUV() - v0.getUV();
+                        const float2 uvEdge2 = v2.getUV() - v0.getUV();
+                        sum._doubleUVArea += MathUtil::abs( static_cast<float64>( uvEdge1._x ) * uvEdge2._y - static_cast<float64>( uvEdge1._y ) * uvEdge2._x );
                         ++sum._triangleCount;
                     }
                     return sum;
@@ -708,7 +704,7 @@ namespace sw
                 {
                     const MeshVertex& vertex = inoutListVertex[arrCorner[corner]];
                     arrPosition[corner]      = vertex.getPosition();
-                    arrUV[corner]            = float2{ vertex._arrUV[0], vertex._arrUV[1] };
+                    arrUV[corner]            = vertex.getUV();
                 }
                 const float3  edge1       = arrPosition[1] - arrPosition[0];
                 const float3  edge2       = arrPosition[2] - arrPosition[0];

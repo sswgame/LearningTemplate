@@ -341,6 +341,7 @@ namespace sw::editor
         IDAllocator<uint32, IDPolicy::AtomicMonotonic> _previewTargetIDs{};                     ///< 미리보기 타깃 id 공간(`allocatePreviewTarget` — UI 가 받는다)
         mutable mutex                                  _targetStatesMutex{};                    ///< 넘긴 타깃 값 묶음을 지킨다 — 게임 스레드가 넘기고 UI 스레드가 받는다
         EditorTargetSnapshot _publishedTargets         SW_GUARDED_BY( _targetStatesMutex ){};   ///< 게임 스레드가 마지막으로 넘긴 타깃 값(`applyReadyAndPublishTargets`)
+        EditorTargetSnapshot                           _gameTargets{};                          ///< 게임 스레드가 프레임마다 다시 채우는 작업 사본(`applyReadyAndPublishTargets`) — 미리보기 벡터의 저장 공간을 다시 쓴다
         EditorTargetSnapshot                           _uiTargets{};                            ///< 이번 UI 프레임이 읽는 타깃 값(UI 스레드만 — `clearViewDrawnMarks` 가 받는다)
         EditorUIFrameOutput                            _uiFrame{};                              ///< 이번 UI 프레임이 쓰는 값 묶음(UI 스레드만)
         mutable mutex                                  _publishedMutex{};                       ///< 넘긴 묶음을 지킨다 — UI 스레드가 넘기고 게임 스레드가 읽는다

@@ -8,6 +8,7 @@
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
 
 SW_TEST_FILE_BEGIN( TestAccountGMLogin )
@@ -18,6 +19,8 @@ namespace
 {
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr AccountID        kAccountID = 9;
+
+    constexpr const utf8* kAccountField = "_account"; ///< `AccountGMLogin` 의 `PROPERTY( Transient )` 칸
 
     /** @brief 로그인에만 답하는 가짜 계정 서버입니다. `_result` 로 답한다. */
     class FakeGMAccountService final : public IOnlineServerService
@@ -110,7 +113,7 @@ SW_TEST_CASE( AccountGMLoginTest, LogsInOnceOnReady )
     rig._login.update();
     SW_EXPECT_TRUE( rig._login.getState() == AccountGMLoginState::LoggedIn );
     SW_EXPECT_TRUE( rig._login.getFailureText().empty() );
-    SW_EXPECT_EQUAL( kAccountID, rig._login.getAccountClient().getIdentity()._accountID );
+    SW_EXPECT_EQUAL( kAccountID, test::ReflectedFieldRead::readReference<AccountClient>( rig._login, kAccountField ).getIdentity()._accountID );
     SW_EXPECT_EQUAL( 1, rig._service.countLogins() );
 
     rig.readyAndSettle();

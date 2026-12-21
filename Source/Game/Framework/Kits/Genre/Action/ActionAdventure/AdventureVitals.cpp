@@ -18,9 +18,8 @@ namespace sw
         : _settings{}
     {
         // 기본 설정은 선언된 범위 안이다(테스트 `AdventureVitalsTest.RefusesOutOfRangeSettingsInsteadOfClamping` 이 지킨다).
-        const bool bDefaultsAccepted = initialize( AdventureVitalsRules{} );
+        [[maybe_unused]] const bool bDefaultsAccepted = initialize( AdventureVitalsRules{} );
         SW_ASSERT( bDefaultsAccepted );
-        (void)bDefaultsAccepted;
     }
 
     bool AdventureVitals::initialize( const AdventureVitalsRules& settings )

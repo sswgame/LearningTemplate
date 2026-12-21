@@ -74,7 +74,7 @@ namespace sw
      * @brief 어빌리티 하나입니다. 부여된 스펙마다 인스턴스 하나를 컴포넌트가 보관합니다(언리얼의 `InstancedPerActor` 에 해당).
      * @details 흐름은 언리얼과 같다.
      *          1. `AbilitySystemComponent::tryActivateAbility` 가 조건(태그, 쿨다운, 비용, `canActivateAbility`)을 검사하고 `activateAbility` 를 부른다.
-     *          2. 구현은 `commitAbility()` 로 비용과 쿨다운을 적용하고(실패하면 `endAbility()`), 일을 한다. 바로 끝나면 즉시 `endAbility()` 를 부른다.
+     *          2. 구현은 `commitOrCancelAbility()` 로 비용과 쿨다운을 적용하고(실패하면 취소하고 돌아간다), 일을 한다. 바로 끝나면 즉시 `endAbility()` 를 부른다.
      *             시간이 걸리면 작업(`waitDelay`, `waitGameplayEvent`)이나 `onTickAbility` 로 기다렸다가 끝낸다.
      *          3. 끝나면(`endAbility`, `cancelAbility`) 작업을 모두 정리하고 `onEndAbility( bWasCancelled )` 를 부른다.
      *
@@ -133,6 +133,8 @@ namespace sw
          * @details 발동과 커밋을 나눈 이유가 있다. 차지나 조준처럼 "발동은 했지만 아직 쓰지 않은" 구간에는 마나와 쿨다운을 걸지 않아야 하기 때문이다.
          */
         bool commitAbility();
+        /** @brief `commitAbility` 를 하고, 실패하면 `cancelAbility` 까지 합니다. false 면 `activateAbility` 는 바로 돌아간다(비용 · 쿨다운 때문에 막힌 발동의 공통 끝맺음). */
+        [[nodiscard]] bool commitOrCancelAbility();
         /** @brief 비용을 치를 수 있으면 true 입니다. 비용이 없어도 true 입니다. */
         bool canAffordCost() const;
         /** @brief 쿨다운 태그가 주인에게 걸려 있으면 true 입니다. */

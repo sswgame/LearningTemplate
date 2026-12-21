@@ -57,4 +57,14 @@ namespace sw
          */
         static void notifyHealthChanged( const IHealthSource& source, const GameObject* pOwner, bool bReset );
     };
+
+    /**
+     * @brief 주인 @p TOwner 의 공개 `getHealthReading` 으로 체력 읽기 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IHealthSource, _port )` 와
+     *        `HealthSourcePort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     */
+    template <typename TOwner>
+    struct HealthSourcePort final : IHealthSource
+    {
+        HealthReading getHealthReading() const override { return getPortOwner<TOwner, IHealthSource>( *this ).getHealthReading(); }
+    };
 } // namespace sw

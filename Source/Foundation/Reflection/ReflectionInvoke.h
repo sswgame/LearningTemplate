@@ -113,8 +113,9 @@ namespace sw
          * @param pOutResult 있으면 반환값을 담습니다(void 면 빈 값)
          */
         [[nodiscard]] static ReflectCallResult call( const FunctionInfo& function, void* pInstance, const vector<ReflectedValue>& listArgument, ReflectedValue* pOutResult = nullptr );
-        /** @brief 인자를 글로 받아 부릅니다(콘솔 명령). 글마다 그 인자 타입으로 읽습니다. */
-        [[nodiscard]] static ReflectCallResult callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult = nullptr );
+        /** @brief 인자를 글로 받아 부릅니다(콘솔 명령). 글마다 그 인자 타입으로 읽습니다. 앞 @p firstArgument 개는 인자가 아니라 건너뜁니다(명령줄의 오브젝트 이름 · 사본 없이 뗀다). */
+        [[nodiscard]] static ReflectCallResult callWithText( const FunctionInfo& function, void* pInstance, const vector<string>& listArgumentText, ReflectedValue* pOutResult = nullptr,
+                                                             size_t firstArgument = 0 );
         /** @brief 타입 사슬에서 이름으로 함수를 찾아 부릅니다. 없으면 `NotBound` 입니다. */
         [[nodiscard]] static ReflectCallResult callByName( const TypeInfo& type, void* pInstance, const hashed_string& functionName, const vector<ReflectedValue>& listArgument,
                                                            ReflectedValue* pOutResult = nullptr );

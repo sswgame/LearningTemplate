@@ -32,14 +32,10 @@ namespace sw
             {
                 const GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "cheat: no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 T* const pFound = PlayerComponentUtil::findOpen<T>( pManager );
                 if ( pFound == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "cheat: no single open %# in the active scene", T::StaticType()->_name.c_str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "cheat: no single open %# in the active scene", T::StaticType()->_name.c_str() );
                 return pFound;
             }
 
@@ -53,10 +49,8 @@ namespace sw
                 const expected<InventoryComponent*, DevCommandFailure> bag = findInActiveScene<InventoryComponent>();
                 if ( bag.has_value() == false )
                     return unexpected<DevCommandFailure>( bag.error() );
-                const int32                              addedCount = ( *bag )->requireInventory().addItem( hashed_string( listArgument[0] ), count );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const int32 addedCount = ( *bag )->requireInventory().addItem( hashed_string( listArgument[0] ), count );
+                return DevCommandReply::okFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
             }
 
             /** @brief `cheat.money <amount> [currency]` — 플레이어 지갑에 돈을 더합니다(양수만). 통화를 적지 않으면 기본 통화입니다. */
@@ -72,12 +66,9 @@ namespace sw
                 const hashed_string currency = listArgument.size() == 2 ? hashed_string( listArgument[1] ) : Wallet::getDefaultCurrency();
                 Wallet&             wallet   = ( *walletComponent )->getWallet();
                 wallet.add( currency, amount );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( listArgument.size() == 2 )
-                    replyBuilder.appendFormat( "cheat.money balance %# %#", wallet.getBalance( currency ), listArgument[1] );
-                else
-                    replyBuilder.appendFormat( "cheat.money balance %# (default currency)", wallet.getBalance( currency ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandReply::okFormat( "cheat.money balance %# %#", wallet.getBalance( currency ), listArgument[1] );
+                return DevCommandReply::okFormat( "cheat.money balance %# (default currency)", wallet.getBalance( currency ) );
             }
         };
     } // namespace

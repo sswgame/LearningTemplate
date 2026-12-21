@@ -27,7 +27,7 @@ namespace sw::editor
                 string ledger;
                 if ( FileUtil::readOptionalTextFile( ledgerPath, ledger ) != ReadResult::Read )
                     return; // 없거나 못 읽었다(못 읽은 것은 읽기가 알렸다)
-                for ( const string_view line : StringUtil::split( ledger, "\n", { ._bDropEmpty = true } ) )
+                for ( const string_view line : StringUtil::split( ledger, "\n", StringUtil::kSplitDropEmpty ) )
                 {
                     const AbsolutePath path = FileUtil::toDiskPath( line );
                     if ( path.empty() == false && FileUtil::isRegularFile( path ) )

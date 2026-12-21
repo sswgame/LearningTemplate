@@ -50,7 +50,7 @@ namespace sw
             /** @brief 자리 하나라도 연결이 붙어 있으면 true 입니다. */
             static bool isAnyConnected( const TurnRoom& room )
             {
-                return VectorUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
+                return ContainerUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
                 { return seat._connectionID >= 0; } );
             }
 
@@ -247,7 +247,7 @@ namespace sw
         VectorUtil::removeIf( _listRoom, [this, now]( const TurnRoom& room )
         {
             const bool     bConnected = TurnRelayInternal::isAnyConnected( room );
-            const bool     bHeld      = VectorUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
+            const bool     bHeld      = ContainerUtil::containsIf( room._listSeat, []( const TurnSeat& seat )
                      { return seat._token != 0; } ); // 끊긴 사람이 토큰으로 돌아올 수 있다(스스로 떠난 자리는 토큰이 없다)
             const bool     bFinished  = room._bFinished != SW_FALSE;
             const bool     bUnused    = bConnected == false && ( bFinished || room._bStarted == SW_FALSE || bHeld == false ); // 돌아올 판이 없다
@@ -528,9 +528,8 @@ namespace sw
         }
     }
 
-    void TurnRelayServer::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
+    void TurnRelayServer::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
-        (void)reason;
         // 연결 id 는 다음 연결이 다시 쓰므로 그 연결의 큐에 쌓인 알림도 버린다.
         VectorUtil::removeIf( _listPending, [connectionID]( const PendingMessage& pending )
         { return pending._connectionID == connectionID; } );
@@ -634,9 +633,8 @@ namespace sw
         return submitID;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Joined, const NetMessageContext& context, const TurnJoinedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Joined, const NetMessageContext& /*context*/, const TurnJoinedBody& body )
     {
-        (void)context;
         if ( body._roomID != _roomID )
             return NetHandleResult::Handled; // 다른 방의 알림이다
         if ( body._generation != _generation )
@@ -652,9 +650,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Started, const NetMessageContext& context, const TurnStartedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Started, const NetMessageContext& /*context*/, const TurnStartedBody& body )
     {
-        (void)context;
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
         _bStarted = SW_TRUE;
@@ -666,9 +663,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Applied, const NetMessageContext& context, const TurnAppliedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Applied, const NetMessageContext& /*context*/, const TurnAppliedBody& body )
     {
-        (void)context;
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
         if ( body._index != static_cast<int32>( _listAction.size() ) )
@@ -684,9 +680,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Rejected, const NetMessageContext& context, const TurnRejectedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Rejected, const NetMessageContext& /*context*/, const TurnRejectedBody& body )
     {
-        (void)context;
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
         TurnRelayEvent event;
@@ -698,9 +693,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Denied, const NetMessageContext& context, const TurnDeniedBody& body )
+    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Denied, const NetMessageContext& /*context*/, const TurnDeniedBody& body )
     {
-        (void)context;
         if ( body._roomID != _roomID )
             return NetHandleResult::Handled;
         if ( body._reason == TurnRejectReason::RoomClosed )
@@ -713,9 +707,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::View, const NetMessageContext& context, const TurnViewBody& body )
+    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::View, const NetMessageContext& /*context*/, const TurnViewBody& body )
     {
-        (void)context;
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
         _viewBuffer = body._view;
@@ -729,9 +722,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Closed, const NetMessageContext& context, const TurnRoomBody& body )
+    NetHandleResult TurnRelayClient::receive( NetTurnRelayMessage::Closed, const NetMessageContext& /*context*/, const TurnRoomBody& body )
     {
-        (void)context;
         if ( isCurrentRoom( body._roomID, body._generation ) == false )
             return NetHandleResult::Handled;
         clearRoom();

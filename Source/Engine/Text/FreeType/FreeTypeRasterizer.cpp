@@ -133,9 +133,8 @@ namespace sw
 
         void shutdown()
         {
-            for ( auto& [faceID, entry] : _mapFace )
+            for ( [[maybe_unused]] auto& [faceID, entry] : _mapFace )
             {
-                (void)faceID;
                 FT_Done_Face( entry._pFace );
             }
             _mapFace.clear();

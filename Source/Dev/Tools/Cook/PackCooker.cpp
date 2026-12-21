@@ -670,6 +670,12 @@ namespace sw
                 return {};
             }
 
+            /** @brief 디스크 파일(원본 · 스테이징) 항목입니다. 경로 해시는 팩 항목 경로에서 낸다. */
+            [[nodiscard]] static PackItem makeFileItem( const string& relativePath, const AbsolutePath& absPath, PackItemSource source )
+            {
+                return PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, source, {} };
+            }
+
             /** @brief 쿠커가 지어 담는 파일(정체성 · 머티리얼 태그 색인) 항목입니다. */
             [[nodiscard]] static PackItem makeGeneratedItem( string_view fileName, const string& text )
             {
@@ -717,7 +723,7 @@ namespace sw
             /** @brief 폴더 성분 가운데 @p name 이 있으면 true 입니다(대소문자 무시). */
             static bool containsFolder( const vector<string_view>& listFolder, string_view name )
             {
-                return VectorUtil::containsIf( listFolder, [name]( string_view directory )
+                return ContainerUtil::containsIf( listFolder, [name]( string_view directory )
                 { return StringUtil::equals( directory, name, TextCase::IgnoreCase ); } );
             }
 
@@ -807,7 +813,7 @@ namespace sw
                 for ( const GameConfig& gameConfig : listGameConfig )
                 {
                     const PathKey packRoot = PathText::normalizePath( gameConfig._packRoot.get() );
-                    const bool    bCooked  = VectorUtil::containsIf( listDomain, [&packRoot]( const string& domain )
+                    const bool    bCooked  = ContainerUtil::containsIf( listDomain, [&packRoot]( const string& domain )
                         { return PathText::normalizePath( domain ) == packRoot; } );
                     if ( bCooked == false )
                         continue;
@@ -894,9 +900,8 @@ namespace sw
              */
             [[nodiscard]] static bool readStagedFile( const AbsolutePath& absPath, PackCookTiming& ioTiming, vector<uint8>& outBytes )
             {
-                vector<uint8>&  bytes = outBytes;
                 const Stopwatch readWatch;
-                const bool      bRead = AssetIO::readBinaryFile( absPath, bytes );
+                const bool      bRead = AssetIO::readBinaryFile( absPath, outBytes );
                 ioTiming._readNanos += readWatch.getElapsed().toNanoseconds();
                 if ( bRead == false )
                 {
@@ -1110,8 +1115,6 @@ namespace sw
             [[nodiscard]] static bool collectDomainItems( const PackConfig& config, const PackCookParams& params, const string& domain, const PackSelection& selection, DomainListing& outListing )
             {
                 const AbsolutePath stagedDir = params._cookedDir.join( domain );
-                const auto         addItem   = [&outListing]( const string& relativePath, const AbsolutePath& absPath, PackItemSource source )
-                { outListing._listItem.push_back( PackItem{ PackStreamWriter::makePathHash( relativePath ), relativePath, absPath, source, {} } ); };
 
                 vector<PackSourceFile> listSource;
                 if ( collectDomainSources( params._contentRoot, domain, listSource ) == false )
@@ -1119,7 +1122,7 @@ namespace sw
                 for ( const PackSourceFile& source : listSource )
                 {
                     if ( ContainerUtil::contains( selection._setReferencedExcluded, source._assetID ) )
-                        outListing._listReferencedExcluded.push_back( PackItem{ PackStreamWriter::makePathHash( source._pathInPack ), source._pathInPack, source._absPath, PackItemSource::Source, {} } );
+                        outListing._listReferencedExcluded.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                     if ( PackCooker::shouldIncludeFile( source._domainPath, PackItemSource::Source, config, params._shaderFolder, params._buildTarget ) == false )
                         continue;
                     // 산출물은 스테이징에만 있다. 소스 트리에 남은 것은 낡은 쿠킹 잔재이고, Dev 런타임이 소스가 없을 때 그것으로 물러나 실패를 가리므로 넣지 않는다.
@@ -1130,7 +1133,7 @@ namespace sw
                     }
                     if ( ContainerUtil::contains( selection._setIncluded, source._assetID ) == false )
                         continue; // 뿌리에서 참조로 닿지 않는다 - 이 빌드의 게임이 쓰지 않는다(`PackReachableSet`)
-                    addItem( source._pathInPack, source._absPath, PackItemSource::Source );
+                    outListing._listItem.push_back( makeFileItem( source._pathInPack, source._absPath, PackItemSource::Source ) );
                 }
 
                 vector<AbsolutePath> listStagedFile;
@@ -1160,7 +1163,7 @@ namespace sw
                         outListing._strippedVariant.add( relativePath );
                         continue;
                     }
-                    addItem( relativePath, absPath, PackItemSource::Staged );
+                    outListing._listItem.push_back( makeFileItem( relativePath, absPath, PackItemSource::Staged ) );
                 }
                 return true;
             }
@@ -1226,7 +1229,7 @@ namespace sw
                 if ( FileUtil::readTextFile( ledgerPath, text ).has_value() == false )
                     return false;
                 // 장부는 디스크의 글이다 — 이 이름으로 팩 폴더의 파일을 지우므로(`removeStaleSiblingPacks` · `removeOrphanDomainPacks`) 폴더 밖을 가리키는 줄(`..` · 구분자)은 받지 않는다.
-                for ( const string_view name : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+                for ( const string_view name : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
                 {
                     if ( PathText::isPlainFileName( name ) == false || PathText::hasExtension( name, ".pack" ) == false )
                     {
@@ -1422,9 +1425,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.MountPriorityManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
                     return 0;
                 }
-                if ( manifest->getMountPriority() <= 0 )
-                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: %# has no mountPriority above 0 - the %# pack would not know its mount order", manifestPath.str(), domain );
-                return manifest->getMountPriority() > 0 ? manifest->getMountPriority() : 0;
+                const int32 priority = manifest->getMountPriority();
+                if ( priority > 0 )
+                    return priority;
+                SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: %# has no mountPriority above 0 - the %# pack would not know its mount order", manifestPath.str(), domain );
+                return 0;
             }
 
             /**
@@ -1536,7 +1541,7 @@ namespace sw
             if ( ContainerUtil::contains( setAliveStem, string( stem ) ) == false )
                 listOrphan.push_back( name );
         }
-        std::sort( listOrphan.begin(), listOrphan.end() );
+        VectorUtil::sort( listOrphan );
         vector<AbsolutePath> listOrphanPack;
         for ( const string& name : listOrphan )
         {
@@ -1572,11 +1577,7 @@ namespace sw
         if ( chunk.empty() == false )
             name.append( "." ).append( chunk );
         if ( chunk.empty() == false || number > 0 )
-        {
-            StringBuilder<constant::buffer::kMax32> numberText;
-            numberText.appendFormat( ".%#", number );
-            name.append( numberText.view() );
-        }
+            StringBuilder<>::appendFormatTo( name, ".%#", number );
         name += ".pack";
         return name;
     }
@@ -1704,7 +1705,7 @@ namespace sw
             return false;
 
         const string              normalized = PathText::normalizePath( relativePath ).str();
-        const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", { ._bDropEmpty = true } );
+        const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", StringUtil::kSplitDropEmpty );
         const string_view         fileName   = PathText::getFileNamePart( normalized );
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;
@@ -1912,10 +1913,10 @@ namespace sw
             vector<string> listPartChunkKey;
             for ( const PackPart& part : *split )
             {
-                StringBuilder<constant::buffer::kMax256> chunkKey;
-                if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
-                    chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
-                listPartChunkKey.emplace_back( chunkKey.view() );
+                if ( ContainerUtil::contains( setStartupChunk, part._chunk ) )
+                    listPartChunkKey.emplace_back();
+                else
+                    StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listPartChunkKey, "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
             }
             for ( const PackCookerInternal::PackItem& item : listing._listItem )
             {

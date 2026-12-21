@@ -16,7 +16,7 @@ namespace sw
      * @struct AutomationTimeLimits
      * @brief 감시 < 감시 + 유예 < 시계 보류 < 프로세스 시한 순서의 시한입니다.
      * @details 시나리오가 끝나지 않을 때 보고를 남기는 쪽이 항상 먼저 닿아야 한다. 프로세스 시한이 먼저 죽이면 보고가 없다.
-     *          - 감시(`kDefaultWallTimeout`): 실행기가 프레임 앞뒤에서 보는 시나리오 한 편의 벽시계 상한(시나리오가 `wallTimeoutSeconds` 로 바꿀 수 있다).
+     *          - 감시(`kDefaultWallTimeout`): 실행기가 프레임 앞뒤에서 보는 시나리오 한 편의 벽시계 상한(시나리오가 `wallTimeout` 으로 바꿀 수 있다).
      *          - 유예(`kHangGrace`): 감시 시한이 지났는데도 게임 스레드가 끝맺지 못하면(프레임이 멈춘 행) 감시 스레드가 이만큼 더 기다린 뒤 보고를 대신 쓴다.
      *          - 시계 보류(`kClockHoldTimeout`): 시계 잡기 조건 하나가 이어서 시계를 붙잡을 수 있는 시간.
      *          - 정지 시한(`kProcessStall`): 백엔드마다 실행(`AutomationPerBackend`)이 자식 App 의 로그가 이만큼 자라지 않으면 멈춘 것으로 보고 죽인다.

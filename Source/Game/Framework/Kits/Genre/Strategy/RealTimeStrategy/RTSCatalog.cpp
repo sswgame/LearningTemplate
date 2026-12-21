@@ -37,24 +37,12 @@ namespace sw
             _supplyMax = rootDef._supplyMax;
         using Element                          = XMLCatalogElement<RTSCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&RTSCatalog::loadRules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 유닛이 없어 읽기 실패다
+            Element::of<&RTSCatalog::_rules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
             Element::of<&RTSCatalog::loadUnit>( "Unit" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
         // 생산자 · 선행 유닛은 참조 표(`engine/settings/datacatalogreferences.xml`)가 보고 없으면 로드를 멈춘다(예전에는 오류만 남기고 로드가 성공했다).
         return result;
-    }
-
-    bool RTSCatalog::loadRules( const XMLNode& node, ValidationContext& context )
-    {
-        auto [rules, bRulesRead] = XMLFields::readProperties<RTSRules>( node, context );
-        if ( bRulesRead == false )
-        {
-            context.addError( "RTSCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
-            return false;
-        }
-        _rules = rules; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다 — 칸 일부만 두지 않는다
-        return true;
     }
 
     bool RTSCatalog::loadUnit( const XMLNode& node, ValidationContext& context )

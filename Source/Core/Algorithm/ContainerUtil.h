@@ -88,6 +88,33 @@ namespace sw
             return find( container, key ) != container.end();
         }
 
+        /**
+         * @brief @p predicate 가 true 인 원소가 있으면 true 입니다(언리얼 `TArray::ContainsByPredicate` · C++ `std::any_of`). 순차 컨테이너와 맵 · 집합이 함께 쓴다.
+         * @details 맵의 원소는 키 · 값 쌍이다. 배열 · `vector` 도 이 함수를 쓴다.
+         */
+        template <typename TContainer, typename TPredicate>
+        [[nodiscard]] static bool containsIf( const TContainer& container, TPredicate predicate )
+        {
+            for ( const auto& element : container )
+            {
+                if ( predicate( element ) )
+                    return true;
+            }
+            return false;
+        }
+
+        /** @brief @p predicate 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 맵의 원소는 키 · 값 쌍이다. 멤버 키 하나로 세면 `VectorUtil::countBy`. */
+        template <typename TContainer, typename TPredicate>
+        [[nodiscard]] static int32 countIf( const TContainer& container, TPredicate predicate )
+        {
+            int32 count = 0;
+            for ( const auto& element : container )
+            {
+                count += predicate( element ) ? 1 : 0;
+            }
+            return count;
+        }
+
 #if !defined( SW_ENABLE_STL_CONTAINER )
         /** @brief 자체 해시 컨테이너의 남는 용량을 놓습니다. std 해시 컨테이너에는 없는 연산입니다. */
         template <typename TContainer>

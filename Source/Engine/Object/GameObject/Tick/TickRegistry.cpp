@@ -276,16 +276,8 @@ namespace sw
             TickItem&               item       = listItem[index];
             const TickBatchFunction pFunction  = _typeDispatchCache.resolve( pBatchRegistry, item._pComponent )._pFunction;
             TickWave&               wave       = getOrCreateWave( group, item._orderKey, item._waveOrdinal );
-            TickBatchList*          pBatchList = nullptr;
-            for ( TickBatchList& batchList : wave._listBatch )
-            {
-                const bool bSameKey = batchList._pFunction == pFunction && batchList._subTickID == item._subTickID && batchList._interval == item._interval;
-                if ( bSameKey )
-                {
-                    pBatchList = &batchList;
-                    break;
-                }
-            }
+            TickBatchList*          pBatchList = VectorUtil::findIf( wave._listBatch, [pFunction, &item]( const TickBatchList& batchList )
+                     { return batchList._pFunction == pFunction && batchList._subTickID == item._subTickID && batchList._interval == item._interval; } );
             if ( pBatchList == nullptr )
             {
                 pBatchList             = &wave._listBatch.emplace_back();

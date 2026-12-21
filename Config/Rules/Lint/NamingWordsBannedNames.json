@@ -1,6 +1,8 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "DevCommandFormat": "DevCommandFailure::makeFormat · DevCommandReply::okFormat · okOrFailureFormat — 서식 개발 명령 결과는 주인 형식의 멤버 한 벌이다. 레지스트리 헤더 밖 도우미 구조체를 두지 않는다(2026-12-22)",
+    "computeEffectiveBrush": "BorderPanel::paint — 칠하는 배경은 paint 안에서 상태 브러시 위에 겉모습을 덧씌워 만든다(운영 호출 0, 2026-12-21)",
     "isChildName": "PathText::isPlainFileName — 폴더 안 이름 한 칸의 판정은 하나다. 옛 것은 Windows 의 `a:b`(대체 데이터 스트림) · NUL 을 통과시켰다(2026-12-21)",
     "loadFromEngineConfigFile": "engine::getSubsystem<EngineConfig>()._netSendThrottle.applyTo — 송신 조절은 읽어 둔 엔진 설정(구운 글 · 플랫폼 · 품질 층 포함)에서 받는다. 디스크 바탕 층을 따로 다시 읽지 않는다(2026-12-20)",
     "isInterpolatable": "PropertyRoleUtil::applyInterpolated 의 반환값 — 섞을 수 있는지는 섞어 보는 호출이 답한다(운영 호출 0, 2026-12-20)",
@@ -7517,6 +7519,7 @@
     "kItemPrefix": "LedgerAssetID::getKind — 자산 종류는 LedgerAssetKind 로 가르고 접두는 LedgerTypes.cpp 의 표 하나에 둔다",
     "isInstanceAssetID": "LedgerAssetID::getKind() == LedgerAssetKind::ItemInstance — 인스턴스 아이템 꼴은 자산 종류 표가 정한다",
     "LedgerItemInstance::makeAssetID": "LedgerAssetID::makeItemInstance — 인스턴스 아이템 id 는 자산 id 형식이 만든다",
+    "LedgerItemInstance::isValidAmount": "LedgerAssetID::isValidAmount — 자산 수량 규칙은 자산 id 형식이 정한다(글을 다시 파싱하지 않는다)",
     "kMaxDefIDSize": "LedgerAssetID::kMaxItemDefIDSize — 인스턴스 아이템 정의 길이 상한",
     "PrefixTradePolicy": "ConfigTradePolicy — 거래 허용은 접두 목록 대신 자산 종류 집합과 정의 id",
     "_listTradablePrefix": "_listTradableKind · _listTradableDefinitionID — 거래 허용은 접두 목록 대신 자산 종류 집합과 정의 id",
@@ -8877,6 +8880,7 @@
     "findSinglePass": "RenderPipelineAsset::findSlotPass — 단일 패스 고르기를 한 함수로 합쳤다(2026-12-21)",
     "RHIRetireList": "RetireList — GPU 밖(PrimitiveRegistry 구간 할당)도 쓰는 값 형식이라 Core 로 내리며 RHI 접두를 뗀다",
     "GameRandom": "DeterministicRandom32 — 빈 파생 껍데기였다(가중치 고르기 · 섞기가 기반으로 올라간 뒤) — Core 결정적 난수 하나로 단일화",
+    "OverlapOccupantIndex": "OccupantIndex — 겹침 · 좌석 · 쥠 세 관계를 한 색인이 맡는다",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

@@ -54,9 +54,10 @@ namespace sw
     {
         // 씬 이름이 겹치면 두 씬의 에셋이 한 청크에 섞여 한쪽을 열 때 다른 쪽까지 받는다 — 이름을 바꾸게 멈춘다.
         unordered_map<string, string> mapNameScene;
+        unordered_map<string, string> mapSceneName; // 씬 id → 청크 이름 — 에셋마다 이름을 다시 짓지 않는다
         for ( const PackSceneReach& scene : listScene )
         {
-            const string name              = makeSceneChunkName( scene._sceneID );
+            string name                    = makeSceneChunkName( scene._sceneID );
             const auto [itName, bInserted] = mapNameScene.try_emplace( name, scene._sceneID );
             if ( bInserted == false && itName->second != scene._sceneID )
             {
@@ -64,6 +65,7 @@ namespace sw
                 detail.appendFormat( "%# / %#", itName->second, scene._sceneID );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "two scenes make the same pack chunk name - rename one", detail.view() } );
             }
+            mapSceneName.try_emplace( scene._sceneID, std::move( name ) );
         }
 
         // 에셋마다 쓰는 씬을 센다(기동 필수는 셈하지 않는다).
@@ -83,7 +85,7 @@ namespace sw
         PackSceneChunkPlan result;
         for ( const auto& [assetID, sceneID] : mapFirstScene )
         {
-            result._mapAssetChunk.emplace( assetID, ContainerUtil::contains( setShared, assetID ) ? string( kSharedChunk ) : makeSceneChunkName( sceneID ) );
+            result._mapAssetChunk.emplace( assetID, ContainerUtil::contains( setShared, assetID ) ? string( kSharedChunk ) : mapSceneName.find( sceneID )->second );
         }
         return result;
     }

@@ -40,12 +40,11 @@ namespace sw::editor
 
             static bool hasTarget( const EditorCommandTarget& target ) { return findTargetPath( target ).empty() == false; }
 
+            /** @brief 경로 @p path 가 폴더가 아닌 파일이면 true 입니다. */
+            static bool isFilePath( const AbsolutePath& path ) { return path.empty() == false && FileUtil::isFolder( path ) == false; }
+
             /** @brief 대상이 폴더가 아닌 파일이면 true 입니다(이름 바꾸기 · 복제 · 지우기 · 참조 · 잠금). */
-            static bool hasFileTarget( const EditorCommandTarget& target )
-            {
-                const AbsolutePath path = findTargetPath( target );
-                return path.empty() == false && FileUtil::isFolder( path ) == false;
-            }
+            static bool hasFileTarget( const EditorCommandTarget& target ) { return isFilePath( findTargetPath( target ) ); }
 
             static bool hasTextAssetTarget( const EditorCommandTarget& target )
             {
@@ -53,15 +52,19 @@ namespace sw::editor
                 return path.empty() == false && EditorAssetIndex::isTextAsset( path );
             }
 
-            static bool canLock( const EditorCommandTarget& target )
+            /** @brief 대상 파일의 잠금 상태가 @p bLocked 이고 공급자가 잠금을 다루면 true 입니다(대상 경로 · 폴더 검사는 한 번만 한다). */
+            static bool isFileLockState( const EditorCommandTarget& target, bool bLocked )
             {
-                return hasFileTarget( target ) && getInEditorScope<EditorSourceControlSubsystem>().getProvider().canLock() && getInEditorScope<EditorSourceControlSubsystem>().findLock( findTargetPath( target ) ) == nullptr;
+                const AbsolutePath path = findTargetPath( target );
+                if ( isFilePath( path ) == false )
+                    return false;
+                const EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
+                return sourceControl.getProvider().canLock() && ( sourceControl.findLock( path ) != nullptr ) == bLocked;
             }
 
-            static bool canUnlock( const EditorCommandTarget& target )
-            {
-                return hasFileTarget( target ) && getInEditorScope<EditorSourceControlSubsystem>().getProvider().canLock() && getInEditorScope<EditorSourceControlSubsystem>().findLock( findTargetPath( target ) ) != nullptr;
-            }
+            static bool canLock( const EditorCommandTarget& target ) { return isFileLockState( target, false ); }
+
+            static bool canUnlock( const EditorCommandTarget& target ) { return isFileLockState( target, true ); }
 
             static bool canRefreshSourceControl( const EditorCommandTarget& target ) { return hasFileTarget( target ) && getInEditorScope<EditorSourceControlSubsystem>().getProvider().canLock(); }
 
@@ -113,9 +116,7 @@ namespace sw::editor
                 if ( FileUtil::isFolder( folderAbs ) == false )
                     return DevCommandFailure::invalidArguments();
                 ContentBrowserViewModel::postRequest( ContentBrowserRequestKind::OpenFolder, folderAbs );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "content browser at %#", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "content browser at %#", listArgument[0] );
             }
         };
     } // namespace

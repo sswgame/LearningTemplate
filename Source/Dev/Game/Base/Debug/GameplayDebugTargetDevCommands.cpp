@@ -29,22 +29,16 @@ namespace sw
                 else if ( listArgument.empty() == false )
                 {
                     if ( pManager == nullptr )
-                        return DevCommandFailure::make( "debug.target: no active scene" );
+                        return DevCommandFailure::noActiveScene();
                     const expected<GameObjectHandle> target = GameplayDebugTarget::resolveTargetArgument( *pManager, listArgument[0] );
                     if ( target.has_value() == false )
-                    {
-                        StringBuilder<constant::buffer::kMax512> replyBuilder;
-                        replyBuilder.appendFormat( "debug.target: %#", target.error() );
-                        return DevCommandFailure::make( replyBuilder.view() );
-                    }
+                        return DevCommandFailure::makeFormat( "debug.target: %#", target.error() );
                     GameplayDebugTarget::setTarget( *target );
                 }
                 const GameObject* const pTarget = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;
                 if ( pTarget == nullptr )
                     return DevCommandReply::ok( "debug.target: none (each section shows the first object that has its component)" );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "debug.target: %# #%#", pTarget->getName().c_str(), pTarget->getObjectID() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "debug.target: %# #%#", pTarget->getName().c_str(), pTarget->getObjectID() );
             }
         };
     } // namespace

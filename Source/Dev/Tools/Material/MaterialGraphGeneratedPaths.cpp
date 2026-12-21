@@ -81,6 +81,13 @@ namespace sw
                 return true;
             }
 
+            /** @brief 서술 파일 @p metaPath 를 읽어 @p outMeta 에 채우고 GUID 를 돌려줍니다. 읽거나 해석하지 못하면 nullopt 입니다(해석이 까닭을 남긴다). */
+            [[nodiscard]] static optional<AssetGUID> readMetaGUID( const AbsolutePath& metaPath, AssetMeta& outMeta )
+            {
+                string metaText;
+                return FileUtil::readTextFile( metaPath, metaText ).has_value() ? outMeta.parseXML( metaText, metaPath.str() ) : nullopt;
+            }
+
             /**
              * @brief 옛 셰이더 곁의 서술(`.meta`)을 지금 셰이더로 옮깁니다 — 생성 셰이더의 정체성(GUID)은 해시 이름이 바뀌어도 그 그래프의 셰이더 하나로 남는다
              *        (생성 머티리얼이 머리를 옮겨 쓰는 것과 같은 규칙). 지금 셰이더에 서술이 이미 있으면 옛 것만 지운다.
@@ -93,9 +100,8 @@ namespace sw
                 const AbsolutePath currentMetaPath = AssetMeta::makePath( currentShaderPath );
                 if ( FileUtil::exists( currentMetaPath ) == false )
                 {
-                    string                    metaText;
                     AssetMeta                 meta;
-                    const optional<AssetGUID> guid = FileUtil::readTextFile( staleMetaPath, metaText ).has_value() ? meta.parseXML( metaText, staleMetaPath.str() ) : nullopt;
+                    const optional<AssetGUID> guid = readMetaGUID( staleMetaPath, meta );
                     if ( guid.has_value() == false || AssetMeta::saveBeside( currentShaderPath, *guid, meta._listImportOverride ) == false )
                     {
                         SW_LOG_WARNING_ID( "MaterialGraph.ShaderMetaNotCarried", "Could not carry '%#' to the new generated shader '%#' - it keeps a new identity", staleMetaPath.str(), currentShaderPath.str() );
@@ -106,7 +112,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "MaterialGraph.StaleShaderNotRemoved", "Could not remove old generated shader '%#'", staleMetaPath.str() );
             }
 
-            /** @brief 같은 줄기의 옛 해시 셰이더(@p currentShaderPath 말고)를 모읍니다. */
+            /** @brief 같은 줄기의 옛 해시 셰이더(@p currentShaderPath 말고)를 모읍니다. `writeGenerated` 는 폴더를 한 번만 훑고 그 목록을 `ensureShaderIdentity` · `removeStaleShaders` 에 나눠 준다. */
             static void collectStaleShaders( const optional<AbsolutePath>& folder, const MaterialGraphGeneratedPaths& paths, string_view currentShaderPath, vector<AbsolutePath>& outListFile )
             {
                 outListFile.clear();
@@ -128,23 +134,19 @@ namespace sw
              * @brief 지금 셰이더 @p shaderPath 의 정체성을 세웁니다 — 생성 머티리얼이 그것을 GUID 로 가리키므로 머티리얼 글보다 먼저다. 옛 셰이더의 서술을 옮기고(`carryStaleMeta`), 옮길 것이 없으면 새로 준다.
              * @details 미리보기(작업 도메인)의 셰이더는 정체성을 갖지 않는다 — 머티리얼은 경로로 가리킨다.
              */
-            [[nodiscard]] static bool ensureShaderIdentity( const optional<AbsolutePath>& shadersFolder, const optional<AbsolutePath>& diskPath, const MaterialGraphGeneratedPaths& paths,
-                                                            string_view shaderPath )
+            [[nodiscard]] static bool ensureShaderIdentity( const vector<AbsolutePath>& listStale, const optional<AbsolutePath>& diskPath, string_view shaderPath )
             {
                 if ( AssetPaths::isScratchAssetID( shaderPath ) || AssetIndex::resolveGUID( shaderPath ).has_value() || diskPath.has_value() == false )
                     return true; // 디스크 자리가 없으면 쓰기가 이미 오류를 남겼다
-                vector<AbsolutePath> listStale;
-                collectStaleShaders( shadersFolder, paths, shaderPath, listStale );
                 for ( const AbsolutePath& stalePath : listStale )
                 {
                     carryStaleMeta( stalePath, *diskPath );
                 }
-                string             metaText;
                 AssetMeta          meta;
                 const AbsolutePath metaPath = AssetMeta::makePath( *diskPath );
                 if ( FileUtil::exists( metaPath ) )
                 {
-                    const optional<AssetGUID> guid = FileUtil::readTextFile( metaPath, metaText ).has_value() ? meta.parseXML( metaText, metaPath.str() ) : nullopt;
+                    const optional<AssetGUID> guid = readMetaGUID( metaPath, meta );
                     if ( guid.has_value() == false )
                         return false; // 서술이 까닭을 남겼다
                     AssetIndex::record( *guid, shaderPath );
@@ -155,10 +157,8 @@ namespace sw
             }
 
             /** @brief 같은 줄기의 옛 해시 셰이더를 지웁니다. 남겨 두면 그 내용을 아무도 안 쓰는데 쿠킹 입력과 저장소에 쌓인다. 곁의 서술은 지금 셰이더로 옮긴다(`carryStaleMeta`). */
-            static void removeStaleShaders( const optional<AbsolutePath>& shadersFolder, const MaterialGraphGeneratedPaths& paths, string_view currentShaderPath )
+            static void removeStaleShaders( const vector<AbsolutePath>& listStale, string_view currentShaderPath )
             {
-                vector<AbsolutePath> listStale;
-                collectStaleShaders( shadersFolder, paths, currentShaderPath, listStale );
                 const string currentName{ PathText::getFileNamePart( currentShaderPath ) };
                 for ( const AbsolutePath& filePath : listStale )
                 {
@@ -275,12 +275,14 @@ namespace sw
         const optional<AbsolutePath> shadersFolder  = openForWrite( assetPaths, paths._shadersFolder );
         if ( Internal::writeIfChanged( shaderDiskPath, shaderPath, result._hlsl, pOutWrittenCount ) == false )
             return false;
-        if ( Internal::ensureShaderIdentity( shadersFolder, shaderDiskPath, paths, shaderPath ) == false )
+        vector<AbsolutePath> listStale;
+        Internal::collectStaleShaders( shadersFolder, paths, shaderPath, listStale );
+        if ( Internal::ensureShaderIdentity( listStale, shaderDiskPath, shaderPath ) == false )
             return false;
         const string materialText = MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, graphID );
         if ( Internal::writeIfChanged( openForWrite( assetPaths, paths._materialPath ), paths._materialPath, materialText, pOutWrittenCount ) == false )
             return false;
-        Internal::removeStaleShaders( shadersFolder, paths, shaderPath );
+        Internal::removeStaleShaders( listStale, shaderPath );
         return true;
     }
 

@@ -14,6 +14,23 @@ namespace sw
     {
         struct MaterialGraphNodeRegistryInternal
         {
+            /** @brief 값 형식 철자 한 줄입니다. 철자 → 형식(`parseValueType`)과 형식 → HLSL 철자(`getHLSLTypeName`)가 이 표 하나를 읽는다. */
+            struct ValueTypeRow
+            {
+                MaterialGraphValueKind _kind;
+                string_view            _name; ///< 글자 리터럴이라 끝에 `\0` 이 있다
+            };
+            static constexpr ValueTypeRow kValueTypeTable[]{
+                { MaterialGraphValueKind::Float,  "float"},
+                {MaterialGraphValueKind::Float2, "float2"},
+                {MaterialGraphValueKind::Float3, "float3"},
+                {MaterialGraphValueKind::Float4, "float4"},
+                {   MaterialGraphValueKind::Any,    "any"},
+                {MaterialGraphValueKind::String, "string"},
+            };
+            /** @brief 표의 앞 넷(`float` ~ `float4`)만 HLSL 형이다. `any` · `string` 은 그래프 안의 형식이라 HLSL 철자가 없다. */
+            static constexpr size_t kHLSLTypeRowCount = 4;
+
             /** @brief @p text 에서 다음 `|` 앞까지를 떼어 냅니다. 남은 글이 없으면 false 입니다. */
             static bool takeEntry( string_view& inoutText, string_view& outEntry )
             {
@@ -172,37 +189,20 @@ namespace sw
 
     MaterialGraphValueKind MaterialGraphNodeRegistry::parseValueType( string_view name )
     {
-        if ( name == "float" )
-            return MaterialGraphValueKind::Float;
-        if ( name == "float2" )
-            return MaterialGraphValueKind::Float2;
-        if ( name == "float3" )
-            return MaterialGraphValueKind::Float3;
-        if ( name == "float4" )
-            return MaterialGraphValueKind::Float4;
-        if ( name == "any" )
-            return MaterialGraphValueKind::Any;
-        if ( name == "string" )
-            return MaterialGraphValueKind::String;
+        for ( const MaterialGraphNodeRegistryInternal::ValueTypeRow& row : MaterialGraphNodeRegistryInternal::kValueTypeTable )
+        {
+            if ( row._name == name )
+                return row._kind;
+        }
         return MaterialGraphValueKind::Invalid;
     }
 
     const utf8* MaterialGraphNodeRegistry::getHLSLTypeName( MaterialGraphValueKind type )
     {
-        switch ( type )
+        for ( size_t index = 0; index < MaterialGraphNodeRegistryInternal::kHLSLTypeRowCount; ++index )
         {
-            case MaterialGraphValueKind::Float:
-                return "float";
-            case MaterialGraphValueKind::Float2:
-                return "float2";
-            case MaterialGraphValueKind::Float3:
-                return "float3";
-            case MaterialGraphValueKind::Float4:
-                return "float4";
-            case MaterialGraphValueKind::Any:
-            case MaterialGraphValueKind::String:
-            case MaterialGraphValueKind::Invalid:
-                break;
+            if ( MaterialGraphNodeRegistryInternal::kValueTypeTable[index]._kind == type )
+                return MaterialGraphNodeRegistryInternal::kValueTypeTable[index]._name.data();
         }
         return "";
     }

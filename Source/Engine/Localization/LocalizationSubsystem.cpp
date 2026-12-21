@@ -357,7 +357,7 @@ namespace sw
             { return mounted._scope == LocalizationScope::Module && VectorUtil::contains( listRegistered, mounted._projectPath ) == false; } ) > 0;
             for ( const string& path : listRegistered )
             {
-                const bool bMounted = VectorUtil::containsIf( _listProject, [&]( const MountedProject& mounted )
+                const bool bMounted = ContainerUtil::containsIf( _listProject, [&]( const MountedProject& mounted )
                 { return mounted._scope == LocalizationScope::Module && mounted._projectPath == path; } );
                 if ( bMounted == false )
                     listToMount.push_back( path );
@@ -871,6 +871,7 @@ namespace sw
             rebuildLookupChainLocked();
         }
         syncCookedTables();
+        _textRevision.fetch_add( 1, std::memory_order_relaxed ); // 조회 사슬이 바뀌어 같은 키가 다른 글이 될 수 있다
     }
 
     string LocalizationSubsystem::getFallbackLanguage() const

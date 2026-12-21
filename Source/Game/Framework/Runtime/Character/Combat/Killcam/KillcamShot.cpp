@@ -126,7 +126,7 @@ namespace sw
 
     bool KillcamShot::hasKill() const
     {
-        return VectorUtil::containsIf( _listHit, []( const KillcamHit& hit )
+        return ContainerUtil::containsIf( _listHit, []( const KillcamHit& hit )
         { return hit._bKilled == SW_TRUE; } );
     }
 

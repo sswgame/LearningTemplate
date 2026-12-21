@@ -38,28 +38,22 @@ namespace sw
     {
     private:
         // Emscripten 콜백(C 함수 포인터) — userData 가 전송이다. 늘 메인 런타임 스레드에서 온다(EM_CALLBACK_THREAD_CONTEXT_MAIN_RUNTIME_THREAD).
-        static bool onOpen( int eventType, const EmscriptenWebSocketOpenEvent* pEvent, void* pUserData )
+        static bool onOpen( int /*eventType*/, const EmscriptenWebSocketOpenEvent* pEvent, void* pUserData )
         {
-            (void)eventType;
             static_cast<WebSocketStreamTransport*>( pUserData )->onSocketOpen( pEvent->socket );
             return true;
         }
-        static bool onMessage( int eventType, const EmscriptenWebSocketMessageEvent* pEvent, void* pUserData )
+        static bool onMessage( int /*eventType*/, const EmscriptenWebSocketMessageEvent* pEvent, void* pUserData )
         {
-            (void)eventType;
             static_cast<WebSocketStreamTransport*>( pUserData )->onSocketMessage( pEvent->socket, pEvent->data, static_cast<int32>( pEvent->numBytes ), pEvent->isText );
             return true;
         }
-        static bool onError( int eventType, const EmscriptenWebSocketErrorEvent* pEvent, void* pUserData )
+        static bool onError( int /*eventType*/, const EmscriptenWebSocketErrorEvent* /*pEvent*/, void* /*pUserData*/ )
         {
-            (void)eventType;
-            (void)pEvent;
-            (void)pUserData;
             return true; // 브라우저는 오류 뒤에 늘 close 를 보낸다 — 닫힘은 그쪽 한 길로 알린다
         }
-        static bool onClose( int eventType, const EmscriptenWebSocketCloseEvent* pEvent, void* pUserData )
+        static bool onClose( int /*eventType*/, const EmscriptenWebSocketCloseEvent* pEvent, void* pUserData )
         {
-            (void)eventType;
             static_cast<WebSocketStreamTransport*>( pUserData )->onSocketClose( pEvent->socket, pEvent->wasClean );
             return true;
         }
@@ -93,11 +87,9 @@ namespace sw
         void                   close( StreamConnectionHandle handle, StreamCloseMode mode ) override;
         void                   setReceivePaused( StreamConnectionHandle handle, bool bPaused ) override;
         // 브라우저는 받지 못한다(`listen` 은 늘 false) — 받은 연결에만 쓰는 두 함수는 할 일이 없다.
-        void               markHandshakeComplete( StreamConnectionHandle handle ) override { (void)handle; }
-        [[nodiscard]] bool setRemoteAddress( StreamConnectionHandle handle, const NetAddress& remote ) override
+        void               markHandshakeComplete( StreamConnectionHandle /*handle*/ ) override {}
+        [[nodiscard]] bool setRemoteAddress( StreamConnectionHandle /*handle*/, const NetAddress& /*remote*/ ) override
         {
-            (void)handle;
-            (void)remote;
             return false;
         }
         int32                pollIO( int32 timeoutMilli ) override;
@@ -279,9 +271,9 @@ namespace sw
         return StreamSendResult::Queued;
     }
 
-    void WebSocketStreamTransport::close( StreamConnectionHandle handle, StreamCloseMode mode )
+    void WebSocketStreamTransport::close( StreamConnectionHandle handle, StreamCloseMode /*mode*/ )
     {
-        (void)mode; // 브라우저 close 는 늘 쌓인 것을 다 보낸 뒤 닫는다(HTML 명세) — 끊기(RST)는 없다
+        // 브라우저 close 는 늘 쌓인 것을 다 보낸 뒤 닫는다(HTML 명세) — 끊기(RST)는 없다
         EMSCRIPTEN_WEBSOCKET_T socket = 0;
         {
             ScopedLock<mutex> lock{ _mutex };
@@ -311,9 +303,9 @@ namespace sw
             pSlot->_receiveHold.setPaused( bPaused );
     }
 
-    int32 WebSocketStreamTransport::pollIO( int32 timeoutMilli )
+    int32 WebSocketStreamTransport::pollIO( int32 /*timeoutMilli*/ )
     {
-        (void)timeoutMilli; // 소켓 이벤트는 브라우저 이벤트 루프가 메인 스레드로 준다 — 여기서는 다시 연 연결의 든 바이트만 넘긴다
+        // 소켓 이벤트는 브라우저 이벤트 루프가 메인 스레드로 준다 — 여기서는 다시 연 연결의 든 바이트만 넘긴다
         struct HeldChunk
         {
             StreamConnectionHandle _handle;

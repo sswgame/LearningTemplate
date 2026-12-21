@@ -292,7 +292,7 @@ namespace sw
         const RestaurantSimulation& simulation = requireSimulation();
         if ( simulation.isPastClosing() == false )
             return false;
-        return VectorUtil::containsIf( simulation.getCustomers(), []( const RestaurantCustomer& customer )
+        return ContainerUtil::containsIf( simulation.getCustomers(), []( const RestaurantCustomer& customer )
         { return customer._state != CustomerState::Paid && customer._state != CustomerState::Left; } ) == false;
     }
 

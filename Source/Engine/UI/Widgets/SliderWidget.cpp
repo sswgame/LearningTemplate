@@ -176,16 +176,13 @@ namespace sw
         return UIReply::makeHandled();
     }
 
-    float2 SliderWidget::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
+    float2 SliderWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        (void)context;
-        (void)availableSize;
         return UIWidgetSkin::get()._slider._size;
     }
 
-    void SliderWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
+    void SliderWidget::paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        (void)context;
         const UIWidgetSkin::Slider& skin     = UIWidgetSkin::get()._slider;
         const float2&               size     = getGeometry()._size;
         const bool                  bOn      = isEnabledInHierarchy();
@@ -265,16 +262,13 @@ namespace sw
         invalidate( SliderWidgetInternal::kPaintDirty );
     }
 
-    float2 ProgressBarWidget::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
+    float2 ProgressBarWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        (void)context;
-        (void)availableSize;
         return UIWidgetSkin::get()._progressBar._size;
     }
 
-    void ProgressBarWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
+    void ProgressBarWidget::paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        (void)context;
         const float2& size   = getGeometry()._size;
         const float32 radius = MathUtil::min( UIWidgetSkin::get()._progressBar._cornerRadius, size._y * 0.5f );
         CanvasBrush   background{};

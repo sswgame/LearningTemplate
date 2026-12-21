@@ -6,11 +6,13 @@
  *          실행기(`AutomationRunner`)가 구현하고, 테스트는 가짜 문맥으로 단계 함수를 실행기 없이 부를 수 있다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/StringBuilder.h"
 
 namespace sw
 {
@@ -36,7 +38,8 @@ namespace sw
     /**
      * @class IAutomationStepState
      * @brief 시계를 붙잡는 단계 하나가 프레임을 넘어 드는 상태입니다(요청한 씬 로드의 답 …). 단계가 제 타입으로 상속해 문맥에 맡긴다.
-     * @details 실행기가 이번 실행의 것으로 소유하고, 그 단계가 놓이면(`holdUntilReady` 가 Run) · 실행이 끝나면 지운다 — 단계 함수의 정적 목록이 실행을 넘어 남지 않는다.
+     * @details 실행기가 이번 실행의 것으로 소유하고, 그 단계가 놓이면(`holdUntilReady` 가 Run) · 포기하면(`giveUpWait`) · 실행이 끝나면 지운다 — 단계 함수의 정적 목록이 실행을 넘어 남지 않는다.
+     *          놓이거나 포기해도 그 대기 함수가 돌아올 때까지는 살아 있다(실행기가 함수가 돌아온 뒤에 지운다) — 함수 안에서는 `findHeldStepState` 가 돌려준 상태 · 그 안의 참조를 끝까지 쓴다.
      *          언리얼 latent 명령이 제 상태를 명령 객체에 들고 대기열이 그 수명을 쥐는 것과 같은 자리다.
      */
     class IAutomationStepState
@@ -60,10 +63,15 @@ namespace sw
          * @brief 기다리는 대상이 아직이면(@p bReady 가 false) 시나리오 시계를 한 프레임 붙잡습니다(`WaitUntil` 과 같다).
          * @param waitingFor 지금 무엇을 기다리는지 한 줄(예: "the scene 'x' to become active"). 붙잡는 동안 실행기가 들고 있다가 바깥 그물(벽시계 상한 · 멈춤 감시)에
          *        걸리면 까닭에 붙인다 — 단계 이름만으로는 무엇이 끝나지 않았는지 모른다. 붙잡기를 시작하는 프레임(붙잡은 적 없는 첫 호출)에는 필수이고(비면 멈춘다),
-         *        그 뒤 프레임에서 비어 있으면 앞 프레임의 글을 그대로 둔다 — 값이 바뀌는 글을 프레임마다 짓는 대기는 몇십 프레임에 한 번만 지어 넘긴다.
+         *        그 뒤 프레임에서 비어 있으면 앞 프레임의 글을 그대로 둔다 — 값이 바뀌는 글을 프레임마다 짓는 대기는 `isWaitingForDue` 가 참인 프레임에만 지어 넘긴다.
          * @return 붙잡았으면 Hold, 준비됐거나 @p timeoutFrames 를 다 기다렸으면 Run 입니다(그 단계가 돌며 실패를 적는다).
          */
         virtual AutomationStepHold holdUntilReady( const AutomationStep& step, InputSubsystem& input, bool bReady, uint32 timeoutFrames, string_view waitingFor ) = 0;
+        /**
+         * @brief 이번 프레임에 `holdUntilReady` 의 @p waitingFor 글을 지어 넘길 차례이면 true 입니다(붙잡기를 시작하는 프레임과 그 뒤 일정 간격).
+         * @details 그 밖의 프레임은 빈 글을 넘기면 앞 글이 남는다. 붙잡기가 놓이거나 시한이 나 실패 문구가 글을 쓰는 길은 그때 짓는다(대기 보고는 이만큼 묵은 글을 본다).
+         */
+        [[nodiscard]] virtual bool isWaitingForDue() const = 0;
         /**
          * @brief 붙잡고 있는 단계 @p step 의 상태입니다(`setHeldStepState` 로 맡긴 것). 맡긴 적이 없거나 다른 단계의 것이면 nullptr 입니다.
          * @details 맡긴 단계만 같은 타입으로 되돌려 읽는다(`static_cast`) — 상태 칸은 붙잡은 단계 하나의 것이다.
@@ -82,6 +90,22 @@ namespace sw
         virtual void giveUpAfterFrames( const AutomationStep& step, AutomationFailureKind kind, string_view target, uint32 frameCount, string_view waitingFor ) = 0;
         /** @brief 시나리오를 바로 끝냅니다. 이미 끝났으면 무시합니다. */
         virtual void endScenario( AutomationStepEnd end, string_view reason ) = 0;
+        /** @brief `recordFailure` 의 서식판입니다(`%#`). 글을 짓는 StringBuilder 를 단계마다 적지 않는다. */
+        template <typename... Args>
+        void recordFailureFormat( const AutomationStep& step, string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            recordFailure( step, text.view() );
+        }
+        /** @brief `endScenario` 의 서식판입니다(`%#`). */
+        template <typename... Args>
+        void endScenarioFormat( AutomationStepEnd end, string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            endScenario( end, text.view() );
+        }
         /**
          * @brief 워커가 나중에 내는 값 @p pValue 가 @p limit 이하인지를 `<Pass/>` 에서 판정하도록 미룹니다(`<ExpectImage>` 와 같은 자리).
          * @details 판정이 다음 단계 진행에 쓰이지 않는 값(편집기 UI 캡처의 마젠타 비율)을 위해 프레임을 붙잡지 않는다. 값을 내는 일은 끝 차단 조건(`SW_AUTOMATION_BLOCKER`)으로

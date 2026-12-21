@@ -158,7 +158,7 @@ namespace sw
                 listOpen.push_back( OpenWindow{ eventKey, windowEnd } );
                 const auto isSameWindow = [eventKey, windowEnd]( const OpenWindow& window )
                 { return window._eventKey == eventKey && window._windowEnd == windowEnd; };
-                const bool bKnown      = VectorUtil::containsIf( _listOpenWindow, isSameWindow );
+                const bool bKnown      = ContainerUtil::containsIf( _listOpenWindow, isSameWindow );
                 const bool bJustOpened = now - windowStart <= LiveOpsPush::kStartGrace;
                 if ( bKnown || bJustOpened == false )
                     continue;

@@ -2,7 +2,6 @@
 
 #include "Core/Base/expected.h"
 #include "Core/Log/DebugReplyLine.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -35,7 +34,7 @@ namespace sw
                 string             reply;
                 GameObjectManager* pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
-                    return DevCommandFailure::make( "no active scene" );
+                    return DevCommandFailure::noActiveScene();
                 vector<StateHashSample> listSample;
                 listSample.push_back( StateHashSample{ 0, SceneObjectHash::compute( key, *pManager ) } );
                 StateHashHistorySubsystem::writeReport( listSample, reply );
@@ -63,11 +62,7 @@ namespace sw
                 if ( tick.has_value() == false )
                     return DevCommandFailure::make( tick.error() );
                 if ( SceneObjectHash::writeObjectReportLine( *tick, listObject, replyText ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "the object report does not fit one line (%# objects, limit %# bytes) - use state.objects", listObject.size(), DebugReplyLine::kMaxBytes );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "the object report does not fit one line (%# objects, limit %# bytes) - use state.objects", listObject.size(), DebugReplyLine::kMaxBytes );
                 return DevCommandReply::ok( replyText );
             }
 
@@ -97,11 +92,9 @@ namespace sw
             }
 
             /** @brief 그 이름의 줄이 없을 때의 답입니다. */
-            [[nodiscard]] static string makeNoChannelReply( string_view channelName )
+            [[nodiscard]] static unexpected<DevCommandFailure> makeNoChannelFailure( string_view channelName )
             {
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "no state hash channel '%#' - state.hashnames lists them", channelName );
-                return reply.toString();
+                return DevCommandFailure::makeFormat( "no state hash channel '%#' - state.hashnames lists them", channelName );
             }
 
             static DevCommandResult runStateHashes( const vector<string>& listArgument )
@@ -119,7 +112,7 @@ namespace sw
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 2 );
                 if ( pHistory->hasChannel( channelName ) == false )
-                    return DevCommandFailure::make( makeNoChannelReply( channelName ) );
+                    return makeNoChannelFailure( channelName );
                 vector<StateHashSample> listSample;
                 pHistory->collectChannel( channelName, fromTick, count, listSample );
                 StateHashHistorySubsystem::writeReport( listSample, reply );
@@ -155,18 +148,14 @@ namespace sw
                 if ( bHasCount == false || count == 0 )
                     return DevCommandFailure::invalidArguments();
                 if ( count > StateHashHistorySubsystem::kMaxReportLineSamples )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "count %# does not fit one line (at most %#) - use state.hashes", count, StateHashHistorySubsystem::kMaxReportLineSamples );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "count %# does not fit one line (at most %#) - use state.hashes", count, StateHashHistorySubsystem::kMaxReportLineSamples );
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
                     return DevCommandFailure::make( history.error() );
                 const StateHashHistorySubsystem* pHistory    = *history;
                 const string_view                channelName = readChannelName( listArgument, 1 );
                 if ( pHistory->hasChannel( channelName ) == false )
-                    return DevCommandFailure::make( makeNoChannelReply( channelName ) );
+                    return makeNoChannelFailure( channelName );
                 vector<StateHashSample> listSample;
                 StateHashSample         latest;
                 if ( pHistory->tryGetLatestChannel( channelName, latest ) )
@@ -175,11 +164,7 @@ namespace sw
                     pHistory->collectChannel( channelName, fromTick, count, listSample );
                 }
                 if ( StateHashHistorySubsystem::writeReportLine( listSample, reply ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "the hash history does not fit one line (limit %# bytes) - use state.hashes", DebugReplyLine::kMaxBytes );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "the hash history does not fit one line (limit %# bytes) - use state.hashes", DebugReplyLine::kMaxBytes );
                 return DevCommandReply::ok( reply );
             }
         };

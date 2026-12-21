@@ -53,12 +53,8 @@ namespace sw
                     }
                 }
                 if ( reply.empty() )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "no live schedule NPC matches '%#'", request );
-                    reply = replyBuilder.toString();
-                }
-                return DevCommandReply::ok( reply );
+                    return DevCommandReply::okFormat( "no live schedule NPC matches '%#'", request );
+                return DevCommandReply::ok( std::move( reply ) );
             }
         };
     } // namespace

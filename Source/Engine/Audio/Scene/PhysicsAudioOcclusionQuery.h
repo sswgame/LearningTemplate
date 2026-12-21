@@ -39,11 +39,6 @@ namespace sw
         AudioPropagation computePropagation( const float3& listener, const float3& emitter ) const override;
 
     private:
-        /** @brief 레이 하나가 에미터 앞에서 막히는지입니다. */
-        bool isBlocked( const float3& from, const float3& to ) const;
-        bool isBlocked( const float2& from, const float2& to ) const;
-
-    private:
         const IPhysicsScene3D* _pScene3D;  /**< 쏠 3D 씬입니다. */
         const IPhysicsScene2D* _pScene2D;  /**< 쏠 2D 씬입니다(3D 씬이 없을 때만). */
         uint32                 _layerMask; /**< 볼 레이어입니다. */

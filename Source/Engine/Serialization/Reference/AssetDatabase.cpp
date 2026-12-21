@@ -118,7 +118,7 @@ namespace sw
     {
         const auto validateTexts = [&context]( const vector<string>& listText, const utf8* pKey )
         {
-            if ( VectorUtil::containsIf( listText, []( const string& text )
+            if ( ContainerUtil::containsIf( listText, []( const string& text )
             { return text.empty(); } ) )
                 context.addError( "AssetIdentityRules.EmptyEntry", "'%#' has an empty entry", pKey );
         };
@@ -234,7 +234,7 @@ namespace sw
             if ( StringUtil::matchesWildcard( pattern, assetID ) )
                 return AssetIdentityKind::Skipped;
         }
-        if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, TextCase::IgnoreCase ) )
+        if ( AssetMeta::isSidecarPath( assetID ) )
             return AssetIdentityKind::Sidecar;
         for ( const string& suffix : _listHeaderSuffix )
         {
@@ -579,6 +579,17 @@ namespace sw
         return builder.toString();
     }
 
+    bool AssetMeta::isSidecarPath( string_view path )
+    {
+        return StringUtil::endsWith( path, kExtension, TextCase::IgnoreCase );
+    }
+
+    string_view AssetMeta::getSourcePath( string_view sidecarPath )
+    {
+        SW_ASSERT( isSidecarPath( sidecarPath ) ); // 부르는 쪽이 서술 id 로 가른 뒤에 부른다
+        return sidecarPath.substr( 0, sidecarPath.size() - kExtension.size() );
+    }
+
     string AssetMeta::makeText( string_view sourcePath, const AssetGUID& guid, const vector<AssetImportOverride>& listOverride, const vector<AssetImportOutput>& listOutput,
                                 const vector<AssetMaterialRemap>& listMaterialRemap )
     {
@@ -890,7 +901,7 @@ namespace sw
                 }
                 case AssetIdentityKind::Sidecar:
                 {
-                    const string_view sourceID = string_view( assetID ).substr( 0, assetID.size() - AssetMeta::kExtension.size() ); // 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)
+                    const string_view sourceID = AssetMeta::getSourcePath( assetID ); // 서술 에셋 id(`a/b.png.meta`)의 원본 에셋 id(`a/b.png`)
                     if ( rules.classify( sourceID ) != AssetIdentityKind::Source )
                     {
                         // 곁의 파일이 정체성을 스스로 드는 종류다(머리 글 · 건너뛰는 파일의 .meta 는 짝이 아니다)

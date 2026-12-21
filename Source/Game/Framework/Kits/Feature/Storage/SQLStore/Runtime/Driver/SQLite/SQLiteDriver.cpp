@@ -35,7 +35,9 @@ namespace sw
         static constexpr string_view kMemoryDatabase = ":memory:";
 
         /** @brief 연결마다 한 번 도는 설정 문장입니다(잠금 시한은 이미 걸려 있어 이 문장들의 순서와 무관하게 지켜진다). WAL 은 읽기와 쓰기가 서로 막지 않게 하고, synchronous FULL 은 거래의 커밋이 정전에도 남게 한다. */
-        static constexpr const utf8* kSetupSQL = "PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
+        /// 로컬 슬롯 DB 는 사용자 폴더의 파일이라 밖에서 고칠 수 있다. `trusted_schema = OFF` 는 그 파일의 뷰 · 트리거 · CHECK · 기본값이 검증 안 된 SQL 함수를 부르지 못하게 한다(마이그레이션은 테이블과 행만 만든다).
+        /// https://www.sqlite.org/pragma.html#pragma_trusted_schema
+        static constexpr const utf8* kSetupSQL = "PRAGMA trusted_schema = OFF; PRAGMA journal_mode = WAL; PRAGMA synchronous = FULL; PRAGMA foreign_keys = ON;";
 
         static constexpr SQLDialect kDialect{ "sqlite",
                                               "BLOB",
@@ -290,9 +292,8 @@ namespace sw
         return s_driver;
     }
 
-    expected<unique_ptr<ISQLConnection>> SQLiteDriver::openConnection( string_view connection, string_view secret )
+    expected<unique_ptr<ISQLConnection>> SQLiteDriver::openConnection( string_view connection, string_view /*secret*/ )
     {
-        (void)secret;
         if ( connection.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "sqlite connection needs a database file path" } );
         const string path( connection );
@@ -312,6 +313,14 @@ namespace sw
         // API 로 걸어 설정 문장의 순서에서 떼어 놓았다(SQLite 를 여는 곳은 이 함수 하나다).
         sqlite3_busy_timeout( pDatabase, kBusyTimeoutMilliseconds );
         sqlite3_extended_result_codes( pDatabase, 1 ); // 제약 종류를 가른다(`toSQLResult`)
+        // 방어 모드는 `writable_schema` · 그림자 테이블 쓰기 같은 파일을 일부러 깨는 SQL 을 끈다. 켜지 못하면 그 연결을 쓰지 않는다(폴백 없음).
+        // https://www.sqlite.org/c3ref/c_dbconfig_defensive.html
+        if ( sqlite3_db_config( pDatabase, SQLITE_DBCONFIG_DEFENSIVE, 1, nullptr ) != SQLITE_OK )
+        {
+            Error error{ ErrorKind::ExternalFailure, "sqlite defensive mode could not be enabled", path };
+            sqlite3_close_v2( pDatabase );
+            return unexpected( error );
+        }
         utf8*       pError = nullptr;
         const int32 code   = sqlite3_exec( pDatabase, kSetupSQL, nullptr, nullptr, &pError );
         if ( code != SQLITE_OK )

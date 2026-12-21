@@ -76,7 +76,7 @@ namespace sw
                     continue;
                 }
                 _listStrainThreshold.clear();
-                for ( const string_view token : StringUtil::split( pText, XMLReadUtil::kListSeparators, { ._bDropEmpty = true } ) )
+                for ( const string_view token : StringUtil::split( pText, XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
                 {
                     float32 value = 0.0f;
                     if ( StringUtil::parseFloat( token, value ) == false || value <= 0.0f )

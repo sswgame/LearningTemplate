@@ -45,7 +45,7 @@ namespace sw
             {
                 if ( _bLayered == SW_TRUE )
                     return true;
-                return VectorUtil::containsIf( _listLoadTag, []( const string& tag )
+                return ContainerUtil::containsIf( _listLoadTag, []( const string& tag )
                 {
                     const AssetTagAxis* pAxis = AssetTags::findAxisOfTag( tag );
                     return pAxis == nullptr || pAxis->_scope == AssetTagScope::Shared;
@@ -235,7 +235,7 @@ namespace sw
         State&     state      = *_pState;
         const auto isAffected = [&listChangedTag]( const vector<string>& listTag )
         {
-            return VectorUtil::containsIf( listTag, [&listChangedTag]( const string& tag )
+            return ContainerUtil::containsIf( listTag, [&listChangedTag]( const string& tag )
             { return VectorUtil::contains( listChangedTag, tag ); } );
         };
         ScopedLock<mutex> lock{ state._mutex };

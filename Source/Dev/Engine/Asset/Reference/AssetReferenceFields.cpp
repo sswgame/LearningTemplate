@@ -241,15 +241,14 @@ namespace sw
 
     bool AssetIDSet::contains( string_view assetID ) const
     {
-        const string key( assetID );
-        return _setFile.find( key ) != _setFile.end() || _setFolder.find( key ) != _setFolder.end();
+        return ContainerUtil::contains( _setFile, assetID ) || ContainerUtil::contains( _setFolder, assetID );
     }
 
     void AssetReferenceFieldsConfig::validate( ValidationContext& context ) const
     {
         const auto validateTexts = [&context]( const vector<string>& listText, const utf8* pKey )
         {
-            if ( VectorUtil::containsIf( listText, []( const string& text )
+            if ( ContainerUtil::containsIf( listText, []( const string& text )
             { return text.empty(); } ) )
                 context.addError( "AssetReferenceFields.ElementNotText", "'%#' has an empty entry", pKey );
         };
@@ -435,7 +434,8 @@ namespace sw
 
     bool AssetReferenceFields::isWriteTarget( string_view field ) const
     {
-        return VectorUtil::contains( _listWriteTargetField, string( field ) );
+        return ContainerUtil::containsIf( _listWriteTargetField, [field]( const string& target )
+        { return field == target; } );
     }
 
     optional<vector<AssetPatternMiss>> AssetReferenceFields::findUnmatchedPatterns( string_view projectRelativePath, string_view text, const AssetIDSet& assets ) const
@@ -525,6 +525,8 @@ namespace sw
             if ( StringUtil::matchesPathPattern( entry._filePattern, projectRelativePath ) )
                 listDeclared.push_back( entry._keyPath );
         }
+        // 파일의 JSON 글마다 찾는 반복 안이라(큰 설정 파일은 글이 수만) 정렬해 이진 탐색으로 찾는다.
+        VectorUtil::sortUnique( listDeclared );
         AssetReferenceFieldsInternal::forEachJSONString( text, [this, text, &listDeclared, &listValue]( string_view keyPath, size_t start, size_t end )
         {
             const string_view value = text.substr( start, end - start );
@@ -539,7 +541,7 @@ namespace sw
             const bool        bPathShape  = value.find( '*' ) != string_view::npos || AssetPaths::startsWithDomain( normalized, _listDomain ) || bRootPath;
             const size_t      lastDot     = keyPath.rfind( '.' );
             const string_view field       = lastDot == string_view::npos ? keyPath : keyPath.substr( lastDot + 1 );
-            const bool        bUndeclared = bPathShape && isField( field ) == false && VectorUtil::contains( listDeclared, keyPath ) == false;
+            const bool        bUndeclared = bPathShape && isField( field ) == false && std::binary_search( listDeclared.begin(), listDeclared.end(), keyPath ) == false;
             if ( bUndeclared )
                 listValue.push_back( AssetUndeclaredValue{ string( keyPath ), string( value ) } );
         } );
@@ -889,7 +891,7 @@ namespace sw
             }
             // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다. 두 줄이 같은 원본을 내면(`.vrm`) 같은 규칙이라 한 번만 둔다.
             AssetReferenceRewriteRule rule{ AssetPaths::normalizeAssetID( oldBody ), AssetPaths::normalizeAssetID( newBody ), true };
-            const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && VectorUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
+            const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
                            { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
             if ( bNewRule )
                 listRule.push_back( std::move( rule ) );

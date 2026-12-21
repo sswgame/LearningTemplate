@@ -74,7 +74,7 @@ namespace sw
             static void commitAttack( SRPGBattlefield& field, int32 attackerIndex, int32 weaponIndex )
             {
                 field.consumeWeapon( attackerIndex, weaponIndex );
-                SRPGUnit* pAttacker   = field.findUnit( attackerIndex );
+                SRPGUnit* pAttacker   = field.editUnit( attackerIndex );
                 pAttacker->_bAttacked = SW_TRUE;
                 pAttacker->_bMoved    = SW_TRUE;
             }
@@ -322,7 +322,7 @@ namespace sw
 
         SRPGCombatInternal::commitAttack( *this, attackerIndex, weaponIndex );
         if ( forecast._supportDefender.has_value() )
-            findUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
+            editUnit( *forecast._supportDefender )->_bSupportUsed = SW_TRUE;
 
         SRPGCombatInternal::resolveStrike( *this, forecast._attack, SRPGStrikeRole::Main, outResult );
         for ( const SRPGStrikePreview& sync : forecast._listSync )
@@ -332,7 +332,7 @@ namespace sw
         if ( forecast._supportAttack.isValid() && findUnit( defenderIndex )->_bAlive == SW_TRUE )
         {
             consumeWeapon( forecast._supportAttack._attacker, forecast._supportAttack._weapon );
-            findUnit( forecast._supportAttack._attacker )->_bSupportUsed = SW_TRUE;
+            editUnit( forecast._supportAttack._attacker )->_bSupportUsed = SW_TRUE;
             SRPGCombatInternal::resolveStrike( *this, forecast._supportAttack, SRPGStrikeRole::Support, outResult );
         }
         const bool bCounterPossible = forecast._counter.isValid() && findUnit( defenderIndex )->_bAlive == SW_TRUE && findUnit( attackerIndex )->_bAlive == SW_TRUE;

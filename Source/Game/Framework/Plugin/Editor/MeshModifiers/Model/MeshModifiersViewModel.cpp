@@ -33,16 +33,26 @@ namespace sw::editor
     {
     }
 
-    MeshModifierStack& MeshModifiersViewModel::resolveNestedStack( DeformableModifier& root )
+    void MeshModifiersViewModel::resetNestedPath()
+    {
+        _listNestedPath.clear();
+        _nestedSelectedIndex = constant::invalid_index::kInt32;
+    }
+
+    void MeshModifiersViewModel::clearNestedRequest()
     {
         _enterRequest    = constant::invalid_index::kInt32;
         _bLeaveRequested = SW_FALSE;
+    }
+
+    MeshModifierStack& MeshModifiersViewModel::resolveNestedStack( DeformableModifier& root )
+    {
+        clearNestedRequest();
         if ( _nestedRootID != root.getInstanceID() )
         {
             // 다른 묶음을 골랐다(되돌리기로 다시 지은 같은 묶음도 새 인스턴스다) - 하위 스택의 고른 자리를 처음으로 되돌린다
             _nestedRootID = root.getInstanceID();
-            _listNestedPath.clear();
-            _nestedSelectedIndex = constant::invalid_index::kInt32;
+            resetNestedPath();
         }
         // 보여 줄 스택 = 경로가 가리키는 묶음의 하위 스택(빈 경로면 고른 묶음 자신의 하위 스택). 경로가 무효가 되면 처음으로
         if ( _listNestedPath.empty() )
@@ -51,8 +61,7 @@ namespace sw::editor
         DeformableModifier* pGroup = pOwner != nullptr ? pOwner->asDeformable() : nullptr;
         if ( pGroup != nullptr )
             return pGroup->getStack();
-        _listNestedPath.clear();
-        _nestedSelectedIndex = constant::invalid_index::kInt32;
+        resetNestedPath();
         return root.getStack();
     }
 
@@ -68,8 +77,7 @@ namespace sw::editor
             _nestedSelectedIndex = _listNestedPath.back();
             _listNestedPath.pop_back();
         }
-        _enterRequest    = constant::invalid_index::kInt32;
-        _bLeaveRequested = SW_FALSE;
+        clearNestedRequest();
     }
 
     void MeshModifiersViewModel::openCurvePopup( const MeshModifier& modifier, uint32 paramIndex, int32 itemIndex )

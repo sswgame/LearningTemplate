@@ -70,7 +70,7 @@ namespace
 
         int32 countOf( const utf8* pReasonCode ) const
         {
-            return VectorUtil::countIf( _listReasonCode, [pReasonCode]( const string& reasonCode )
+            return ContainerUtil::countIf( _listReasonCode, [pReasonCode]( const string& reasonCode )
             { return reasonCode == pReasonCode; } );
         }
     };
@@ -198,6 +198,12 @@ namespace
             AccountRevokedPush push;
             push._reasonCode = pReasonCode;
             return push;
+        }
+
+        /** @brief 조립 레지스트리의 중계 거절 지표 `online_push_relay_rejected_total` 값입니다(중계 기록이 올린 카운터와 같은 것이다). */
+        static uint64 getRelayRejectedCount( MetricRegistry& registry )
+        {
+            return registry.registerCounter( "online_push_relay_rejected_total", "Relayed pushes this process could not convert to its own build (no entry, other body type, unreadable body)" )->getValue();
         }
     };
 } // namespace
@@ -374,7 +380,7 @@ SW_TEST_CASE( CacheAccountPresenceTest, RelayedPushFromABlockedSenderIsDroppedOn
     SW_EXPECT_EQUAL( 1, sink.countOf( "blocked" ) );
     SW_EXPECT_EQUAL( 0, sink.countOf( "unread" ) );
     SW_EXPECT_EQUAL( size_t( 3 ), sink._listReasonCode.size() );
-    SW_EXPECT_EQUAL( uint64( 0 ), rig._relayLogB.getRejectedCount() ); // 모두 B 의 빌드로 바뀌었다 — 버린 것은 차단뿐이다
+    SW_EXPECT_EQUAL( uint64( 0 ), CacheAccountPresenceTestUtil::getRelayRejectedCount( rig._serverB._metricRegistry ) ); // 모두 B 의 빌드로 바뀌었다 — 버린 것은 차단뿐이다
 }
 
 SW_TEST_FILE_END()

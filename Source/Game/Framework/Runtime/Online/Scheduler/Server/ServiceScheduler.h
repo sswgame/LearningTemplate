@@ -111,9 +111,12 @@ namespace sw
      * @class ServiceScheduler
      * @brief 서버 하나의 예약 작업 표입니다. 서비스 스레드 하나가 `update` 한다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API ServiceScheduler
     {
     public:
+        REFLECT_DEV_BODY();
+
         ServiceScheduler();
         ~ServiceScheduler();
 
@@ -131,9 +134,6 @@ namespace sw
         void update( UnixMilliseconds now );
         /** @brief 처리기가 일을 마쳤음을 차지 레코드에 적습니다(끝 시각은 마지막 `update` 시각. 임대가 지나 다른 서버가 이어받았으면 적지 않는다). */
         void completeRun( const ScheduledRun& run, bool bSucceeded );
-
-        /** @brief 저장소에 요청해 아직 회수하지 않은 작업의 수입니다. */
-        int32 getPendingJobCount() const { return _store.getOpenCount(); }
 
         /** @brief @p now 직전(포함)의 회차 시각입니다(테스트 · 표시). 없으면 없음입니다. */
         static optional<UnixMilliseconds>                          computeLatestOccurrence( const ScheduleDef& definition, UnixMilliseconds now );
@@ -184,10 +184,11 @@ namespace sw
         void                      onClaimCompleted( size_t jobIndex, UnixMilliseconds occurrence, ClaimResult result, uint64 runToken, UnixMilliseconds retryAt );
 
     private:
-        vector<Job>         _listJob;
-        uint64              _serverID;
-        UnixMilliseconds    _lastUpdateMs;
-        Duration            _runTTL; ///< 차지 레코드의 TTL. 구간 작업의 길이를 막는다
-        ServiceStoreTracker _store;  ///< 저장소에 맡긴 일의 앞이다
+        vector<Job>      _listJob;
+        uint64           _serverID;
+        UnixMilliseconds _lastUpdateMs;
+        Duration         _runTTL; ///< 차지 레코드의 TTL. 구간 작업의 길이를 막는다
+        PROPERTY( Transient )
+        ServiceStoreTracker _store; ///< 저장소에 맡긴 일의 앞이다. 테스트만 개발 구성 칸으로 읽는다
     };
 } // namespace sw

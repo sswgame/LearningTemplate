@@ -207,7 +207,7 @@ namespace sw
     NetHandleResult HousingReplicationServer::receive( NetHousingMessage::SnapshotRequest, const NetMessageContext& context, const HousingSnapshotRequestBody& body )
     {
         const uint64 plotHash = body._plotHash;
-        const bool   bQueued  = VectorUtil::containsIf( _listSnapshotRequest, [&context, plotHash]( const SnapshotRequestEntry& entry )
+        const bool   bQueued  = ContainerUtil::containsIf( _listSnapshotRequest, [&context, plotHash]( const SnapshotRequestEntry& entry )
            { return entry._connectionID == context._connectionID && entry._plotHash == plotHash; } );
         // 그 부지의 상태를 이미 보내는 중이면 그것이 답이다 — 받으면 전송을 처음부터 다시 해 끝나지 않을 수 있다
         const bool bAnswered = bQueued || hasTransfer( plotHash, context._connectionID );
@@ -392,7 +392,7 @@ namespace sw
 
     bool HousingReplicationServer::hasTransfer( uint64 plotHash, int32 connectionID ) const
     {
-        return VectorUtil::containsIf( _listTransfer, [plotHash, connectionID]( const Transfer& transfer )
+        return ContainerUtil::containsIf( _listTransfer, [plotHash, connectionID]( const Transfer& transfer )
         { return transfer._plotHash == plotHash && transfer._connectionID == connectionID; } );
     }
 
@@ -465,7 +465,7 @@ namespace sw
         {
             if ( *plot._pOwner == callerOwner )
                 return HousingPlaceResult::Ok;
-            const bool bOwnsAnother = VectorUtil::containsIf( listPlot, [callerOwner]( const HousingNetPlotRef& other )
+            const bool bOwnsAnother = ContainerUtil::containsIf( listPlot, [callerOwner]( const HousingNetPlotRef& other )
             { return *other._pOwner == callerOwner; } );
             if ( *plot._pOwner != HousingOwnerID::kNone || bOwnsAnother )
                 return HousingPlaceResult::NotOwner; // 남의 부지이거나 이 주체가 이미 다른 부지를 가졌다
@@ -630,9 +630,8 @@ namespace sw
         return _bServerReached == SW_FALSE;
     }
 
-    void HousingReplicationClient::onWorldOpened( uint32 generation )
+    void HousingReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        (void)generation;
         _listOp.clear();
         _listAssembly.clear();
         _listAwaitingSnapshot.clear();
@@ -684,16 +683,14 @@ namespace sw
         return requestID;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::Reply, const NetMessageContext& context, const HousingReplyBody& body )
+    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::Reply, const NetMessageContext& /*context*/, const HousingReplyBody& body )
     {
-        (void)context;
         _listReply.push_back( body ); // 등록 열거자 밖 결과 값은 본문 읽기가 거절했다
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotSnapshot, const NetMessageContext& context, const HousingPlotSnapshotBody& body )
+    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotSnapshot, const NetMessageContext& /*context*/, const HousingPlotSnapshotBody& body )
     {
-        (void)context;
         const uint64           plotHash  = body._plotHash;
         const HousingPlotOwner owner     = body._owner;
         const int64            funds     = body._funds;
@@ -736,10 +733,9 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& context, BitReader& body )
+    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& /*context*/, BitReader& body )
     {
         using Internal = HousingReplicationInternal;
-        (void)context;
         PendingOp op;
         op._kind     = OpKind::Delta;
         op._plotHash = body.readVarUint();
