@@ -6,6 +6,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
+#include "Programs/OnlineLoadBot/LoadBot.h"
 #include "Programs/OnlineLoadBot/LoadBotRunner.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 #include "Programs/OnlineLoadBot/LoadBotSchedule.h"
@@ -31,6 +32,18 @@ namespace
         return ( time - MonotonicNanoseconds{} ).toMicroseconds();
     }
     constexpr Duration kWait = Duration::fromMicroseconds( 1000 );
+
+    /** @brief 띄운 봇 수입니다. 띄우지 않은 봇은 연결이 무효이고 끝나지도 않았다(`LoadBot::start` 가 연결을 얻거나 못 얻어 끝낸다). */
+    int32 countLaunchedBots( const LoadBotRunner& runner )
+    {
+        int32 launchedCount = 0;
+        for ( int32 botIndex = 0; botIndex < runner.getBotCount(); ++botIndex )
+        {
+            const LoadBot* pBot = runner.findBot( botIndex );
+            launchedCount += pBot->getConnection().isValid() || pBot->isFinished() ? 1 : 0;
+        }
+        return launchedCount;
+    }
 } // namespace
 
 /** @brief [LoadBotScheduleTest] 열린 루프: 응답이 기다림보다 오래 걸려도 다음 단계의 지연은 보내려던 시각부터 잰다 — 닫힌 루프는 그 시간을 지연에서 숨긴다(coordinated omission) */
@@ -184,16 +197,15 @@ SW_TEST_CASE( LoadBotScheduleTest, ArrivalRunnerLaunchesAtTheRate )
     LoadBotRunner                runner;
     SW_REQUIRE_TRUE( runner.initialize( transport.get(), *scenario, settings ).has_value() );
 
-    SW_EXPECT_EQUAL( 0, runner.getRunningBotCount() ); // 아직 아무도 띄우지 않았다
+    SW_EXPECT_EQUAL( 0, countLaunchedBots( runner ) ); // 아직 아무도 띄우지 않았다
     (void)runner.update();
-    SW_EXPECT_EQUAL( 1, runner.getLaunchedCount() ); // 0 에 첫 도착
-    SW_EXPECT_TRUE( runner.getRunningBotCount() <= runner.getLaunchedCount() );
+    SW_EXPECT_EQUAL( 1, countLaunchedBots( runner ) ); // 0 에 첫 도착
     clock.setMilliseconds( MonotonicMilliseconds{ 250 } );
     (void)runner.update();
-    SW_EXPECT_EQUAL( 3, runner.getLaunchedCount() ); // 0 · 100 · 200
+    SW_EXPECT_EQUAL( 3, countLaunchedBots( runner ) ); // 0 · 100 · 200
     clock.setMilliseconds( MonotonicMilliseconds{ 999 } );
     (void)runner.update();
-    SW_EXPECT_EQUAL( 4, runner.getLaunchedCount() );                             // 풀이 넷이다
+    SW_EXPECT_EQUAL( 4, countLaunchedBots( runner ) );                           // 풀이 넷이다
     const string droppedLine = "dropped arrivals 6\n";
     const string table       = runner.getMetrics().formatTable( Duration::zero() );
     SW_EXPECT_TRUE_MSG( StringUtil::contains( table, droppedLine ), table ); // 도착 열 가운데 여섯은 버렸다
