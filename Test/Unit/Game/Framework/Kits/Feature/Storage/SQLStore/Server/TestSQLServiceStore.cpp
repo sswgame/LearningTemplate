@@ -259,6 +259,14 @@ namespace
             noteList( listLine, connection, "cursor below prefix", "k/", "a", 5, SortOrder::Descending );
             noteList( listLine, connection, "no match", "zzz/", "", 5, SortOrder::Ascending );
             noteList( listLine, connection, "no match down", "zzz/", "", 5, SortOrder::Descending );
+            // 오름차순도 같다 — 커서가 접두어 범위 아래면 커서가 없는 것과 같고(예전 메모리는 빈 결과였다), 범위 위면 빈 결과다. "k0" 은 "k/3" 과 "l/1" 사이의 다른 접두어 키다.
+            noteList( listLine, connection, "cursor below prefix up", "k/", "a", 5, SortOrder::Ascending );
+            noteList( listLine, connection, "cursor above prefix up", "k/", "l/1", 5, SortOrder::Ascending );
+            noteList( listLine, connection, "cursor just above prefix up", "k/", "k0", 5, SortOrder::Ascending );
+            // 개수 · 키 길이 상한은 읽기 입구에서 거절한다(자르지 않는다)
+            noteList( listLine, connection, "at cap", "k/", "", OnlineLimit::kMaxListPage, SortOrder::Ascending );
+            noteList( listLine, connection, "over cap", "k/", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending );
+            noteList( listLine, connection, "long cursor", "k/", string( static_cast<size_t>( OnlineLimit::kMaxKeySize ) + 1, 'x' ), 5, SortOrder::Descending );
             noteList( listLine, connection, "other table", "", "", 5, SortOrder::Ascending, hashed_string{ "paritytwo" } );
 
             // 키 규칙은 DB 에 닿기 전에 거른다.
@@ -431,6 +439,9 @@ namespace
             digest = listDigest( connection, "q/4", 10, SortOrder::Descending );
             put( connection, "q/5", "5" ); // 커서 뒤
             recordGuardedCommit( listLine, connection, "inserted after cursor", "q/4", 10, SortOrder::Descending, digest, "" );
+
+            // 읽을 수 없는 질의(개수가 상한 위)는 조건으로도 걸 수 없다 — 읽기 입구와 같은 판정이다
+            recordGuardedCommit( listLine, connection, "range over cap", "", OnlineLimit::kMaxListPage + 1, SortOrder::Ascending, 0, "z/f" );
             return listLine;
         }
     };

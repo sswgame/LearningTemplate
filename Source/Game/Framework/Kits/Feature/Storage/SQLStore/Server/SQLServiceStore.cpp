@@ -98,7 +98,7 @@ namespace sw
                 {
                     if ( _mode == ConnectionMode::Unusable )
                         return ServiceStoreResult::Unavailable;
-                    if ( table.empty() || query._maxCount <= 0 )
+                    if ( table.empty() || query.isWellFormed() == false )
                         return ServiceStoreResult::Invalid;
                     if ( executeList( table, query, outListRecord ) != SQLResult::Ok )
                         return ServiceStoreResult::Unavailable; // 읽기에 Conflict 는 없다(`readRecord` 와 같다)

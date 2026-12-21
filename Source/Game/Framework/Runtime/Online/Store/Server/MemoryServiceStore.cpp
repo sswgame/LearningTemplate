@@ -86,7 +86,7 @@ namespace sw
 
     ServiceStoreResult MemoryServiceDatabase::listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord )
     {
-        if ( table.empty() || query._maxCount <= 0 )
+        if ( table.empty() || query.isWellFormed() == false )
             return ServiceStoreResult::Invalid;
         ScopedLock<mutex> lock{ _mutex };
         if ( consumeFault( ServiceStoreFault::RejectRead ) )
@@ -116,7 +116,9 @@ namespace sw
         };
         if ( query._order == SortOrder::Ascending )
         {
-            auto it = cursorKey.empty() ? entries.lower_bound( keyPrefix ) : entries.upper_bound( cursorKey );
+            // 커서가 접두어 범위 아래면 커서 없음과 같다(SQL 의 `rkey >= 접두어 AND rkey > 커서` 와 같은 뜻). 범위 위면 빈 결과다
+            const bool bFromPrefix = cursorKey.empty() || cursorKey < keyPrefix;
+            auto       it          = bFromPrefix ? entries.lower_bound( keyPrefix ) : entries.upper_bound( cursorKey );
             for ( ; it != entries.end() && addedCount < maxCount; ++it )
             {
                 if ( StringUtil::startsWith( it->first, keyPrefix ) == false )

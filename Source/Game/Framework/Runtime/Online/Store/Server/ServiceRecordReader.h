@@ -12,6 +12,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
@@ -60,11 +61,18 @@ namespace sw
         static ServiceRecordPage readPage( IServiceStoreConnection& connection, const hashed_string& table, string_view keyPrefix, string_view cursorKey, int32 maxCount,
                                            SortOrder order, vector<ServiceRecord>& outListRecord )
         {
-            ServiceRecordPage page;
-            const size_t      sizeBefore = outListRecord.size();
-            page._result                 = connection.listRecords( table, ServiceListQuery{ keyPrefix, cursorKey, maxCount, order }, outListRecord );
-            const size_t readCount       = outListRecord.size() - sizeBefore;
-            const bool   bFullPage       = maxCount > 0 && readCount == static_cast<size_t>( maxCount );
+            ServiceRecordPage      page;
+            const size_t           sizeBefore = outListRecord.size();
+            const ServiceListQuery query{ keyPrefix, cursorKey, maxCount, order };
+            page._result = connection.listRecords( table, query, outListRecord );
+            if ( page._result == ServiceStoreResult::Invalid && query.isWellFormed() == false )
+            {
+                // 저장소가 거절했다 — 부르는 쪽이 `Invalid` 만 받아도 어느 한도인지 남는다(한 번만: 클라이언트 값이 닿는 길이 로그를 채우지 않게)
+                SW_LOG_ERROR_ONCE_ID( "ServiceRecordReader.QueryOutOfLimit", "Service list read was refused: count %# (limit %#), prefix %# B, cursor %# B (limit %# B)", maxCount, OnlineLimit::kMaxListPage,
+                                      keyPrefix.size(), cursorKey.size(), OnlineLimit::kMaxKeySize );
+            }
+            const size_t readCount = outListRecord.size() - sizeBefore;
+            const bool   bFullPage = maxCount > 0 && readCount == static_cast<size_t>( maxCount );
             if ( page.isOk() && bFullPage )
                 page._nextCursor = outListRecord.back()._key;
             return page;
