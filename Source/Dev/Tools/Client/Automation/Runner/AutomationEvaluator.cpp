@@ -847,17 +847,16 @@ namespace sw
     {
         AutomationLogCheckResult     evaluation    = _logCapture.evaluateLines( *_pLogPolicy );
         LocalizationSubsystem* const pLocalization = engine::findSubsystem<LocalizationSubsystem>(); // 묶이기 전이면 nullptr
-        if ( pLocalization != nullptr )
+        // 시나리오 앞에 남은 같은 사건(`LocalizationSubsystem` 의 `Localization.MissingKey` 줄)이다 — 같은 id 로 한 번 판정한다
+        const LogCheckResult missingKeyResult = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey" );
+        const bool           bMissingAllowed  = missingKeyResult == LogCheckResult::Declared || missingKeyResult == LogCheckResult::Allowed;
+        if ( pLocalization != nullptr && bMissingAllowed == false )
         {
             for ( const string& key : pLocalization->getMissingKeys() )
             {
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "Missing localized text for key '%#'", key );
-                const bool bAlreadySeen = _logCapture.containsLine( line.view() ); // 시나리오 구간에 남은 경고 줄은 위에서 이미 셌다
-                // 시나리오 앞에 남은 같은 사건(`LocalizationSubsystem` 의 `Localization.MissingKey` 줄)이다 — 같은 id 로 판정한다
-                const LogCheckResult result   = _pLogPolicy->classify( LogLevel::Warning, "Localization.MissingKey" );
-                const bool           bAllowed = result == LogCheckResult::Declared || result == LogCheckResult::Allowed;
-                if ( bAlreadySeen || bAllowed )
+                if ( _logCapture.containsLine( line.view() ) ) // 시나리오 구간에 남은 경고 줄은 위에서 이미 셌다
                     continue;
                 ++evaluation._notAllowedCount;
                 StringBuilder<constant::buffer::kMax256> unhandled;
