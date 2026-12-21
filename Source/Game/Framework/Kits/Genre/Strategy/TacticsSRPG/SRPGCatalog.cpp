@@ -112,7 +112,7 @@ namespace sw
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류다(readProperties 가 남긴다).
         using Element                          = XMLCatalogElement<SRPGCatalog>;
         static constexpr Element kArrElement[] = {
-            Element::of<&SRPGCatalog::loadRules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 지형 · 유닛이 없어 읽기 실패다
+            Element::of<&SRPGCatalog::_rules>( "Rules" ).uncounted().required(), // 규칙만 적은 파일은 지형 · 유닛이 없어 읽기 실패다. 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
             Element::of<&SRPGCatalog::_pilotCurve>( "PilotCurve" ).uncounted(),
             Element::of<&SRPGCatalog::_unitCurve>( "UnitCurve" ).uncounted(),
             Element::of<&SRPGCatalog::loadTerrain>( "Terrain" ),
@@ -121,25 +121,14 @@ namespace sw
             Element::of<&SRPGCatalog::loadPilot>( "Pilot" ),
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInDocumentOrder( *this, root, context, kArrElement );
+        // 칸 읽기는 칸 하나씩의 범위만 안다. 기력 순서(하한 <= 시작 <= 상한)는 칸 사이 관계라 읽은 뒤 한 번 본다(틀린 칸 오류는 읽기가 이미 남겼다).
+        if ( _rules._moraleMin > _rules._moraleStart || _rules._moraleStart > _rules._moraleMax )
+        {
+            context.addError( "SRPGCatalog.RulesMoraleOutOfOrder", "<Rules> needs moraleMin <= moraleStart <= moraleMax (got %# / %# / %#)", _rules._moraleMin, _rules._moraleStart, _rules._moraleMax );
+            return XMLElementReadResult::makeFailed();
+        }
         // 서로 가리키는 id 는 데이터 표(`engine/settings/datacatalogreferences.xml`)가 정하고 카탈로그 읽기가 이 뒤에 본다 — 쿠커도 같은 표로 본다.
         return result;
-    }
-
-    bool SRPGCatalog::loadRules( const XMLNode& node, ValidationContext& context )
-    {
-        auto [rules, bRulesRead] = XMLFields::readProperties<SRPGRules>( node, context );
-        if ( bRulesRead == false )
-        {
-            context.addError( "SRPGCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
-            return false;
-        }
-        if ( rules._moraleMin > rules._moraleStart || rules._moraleStart > rules._moraleMax )
-        {
-            context.addError( "SRPGCatalog.RulesMoraleOutOfOrder", "<Rules> needs moraleMin <= moraleStart <= moraleMax (got %# / %# / %#)", rules._moraleMin, rules._moraleStart, rules._moraleMax );
-            return false;
-        }
-        _rules = rules; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다 — 칸 일부만 두지 않는다
-        return true;
     }
 
     bool SRPGCatalog::loadTerrain( const XMLNode& node, ValidationContext& context )
