@@ -4,10 +4,10 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Concurrency/mutex.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
+#include "Engine/Graphics/RHI/Backend/RHITrackedState.h"
 #include "Engine/Graphics/RHI/DX/DXGISwapChain.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 
@@ -130,13 +130,10 @@ namespace sw
         uint32 _backBufferIndex SW_GUARDED_BY( _renderThread ){ 0 };
 
         /// @brief 현재 백버퍼의 실제 리소스 상태입니다. `transitionTo` 만 이 값을 바꿉니다.
-        /// @details `_stateMutex` 로 보호합니다. RenderGraph::executeParallel 이 같은 레벨의 패스
-        ///          콜백을 여러 태스크 스레드에서 동시에 돌리는데, 백버퍼를 타깃으로 하는 패스가
-        ///          둘 이상이면 그 콜백들이 동시에 이 상태를 읽고 바꿉니다. 락이 없으면 둘 다
-        ///          "아직 RENDER_TARGET 이 아니다" 를 보고 각자 배리어를 기록해서, 두 번째 것이
-        ///          before==after 가 됩니다(D3D12 검증 오류 → 디바이스 제거).
-        mutable mutex         _stateMutex;
-        D3D12_RESOURCE_STATES _state;
+        /// @details RenderGraph::executeParallel 이 같은 레벨의 패스 콜백을 여러 태스크 스레드에서 동시에 돌리는데, 백버퍼를 타깃으로 하는 패스가
+        ///          둘 이상이면 그 콜백들이 동시에 이 상태를 바꿉니다. `RHITrackedState::transitionTo` 의 비교 교환이 하나에게만 배리어를 맡겨
+        ///          두 번째 배리어가 before==after 가 되지 않습니다(D3D12 검증 오류 → 디바이스 제거). 텍스처 · 버퍼 레코드와 같은 추적 형식이다.
+        RHITrackedState<D3D12_RESOURCE_STATES> _state;
     };
 } // namespace sw
 #endif

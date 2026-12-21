@@ -178,9 +178,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "DXGI.ResizeBuffersFailedHrX", "ResizeBuffers failed hr=0x%#", static_cast<uint32>( resizeHr ) );
                 return false;
             }
-            _rotation             = rotation;
-            _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );  // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
-            _colorSpace           = reapplyColorSpace( _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
+            _rotation = rotation;
+            refreshDisplayOutputSupport();                                    // 창을 다른 모니터로 끌어 크기가 바뀌었을 수 있다
+            _colorSpace = reapplyColorSpace( _colorSpace, _displayMetadata ); // ResizeBuffers 가 HDR 메타데이터를 잃을 수 있다
             return true;
         }
 
@@ -198,8 +198,8 @@ namespace sw
             const bool          bChanged = result == colorSpace;
             if ( bChanged )
                 _displayMetadata = metadata;
-            _colorSpace           = result;
-            _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );
+            _colorSpace = result;
+            refreshDisplayOutputSupport();
             return bChanged;
         }
 
@@ -260,9 +260,9 @@ namespace sw
         /** @brief 만든 네이티브 스왑체인을 붙이고 모니터 출력 능력을 묻습니다. @p swapChainFlags 는 생성에 쓴 DXGI 플래그다(`ResizeBuffers` 가 같은 값을 다시 넘긴다). */
         void attachNative( TNative* pSwapChain, uint32 swapChainFlags )
         {
-            _swapChain            = pSwapChain;
-            _swapChainFlags       = swapChainFlags;
-            _displayOutputSupport = queryDXGIDisplayOutputSupport( _swapChain.Get() );
+            _swapChain      = pSwapChain;
+            _swapChainFlags = swapChainFlags;
+            refreshDisplayOutputSupport();
         }
         /** @brief 네이티브 스왑체인을 놓고 크기를 비웁니다. */
         void releaseNative()
