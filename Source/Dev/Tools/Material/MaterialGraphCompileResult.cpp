@@ -453,6 +453,20 @@ namespace sw
                 /** @brief 조각 줄을 쓸 곳입니다. 층의 조각은 출력 대입 뒤에 와야 아래 칸을 읽는다. */
                 [[nodiscard]] string& emitTarget() { return _bLayerPhase ? _outputLines : _body; }
 
+                /** @brief 하위 그래프 · 층 안 노드의 범위 머리(`<범위><노드>/`)입니다. */
+                [[nodiscard]] static string makeChildScope( string_view scope, string_view nodeName )
+                {
+                    string childScope{ scope };
+                    childScope.append( nodeName ).append( "/" );
+                    return childScope;
+                }
+
+                /** @brief 노드 하나의 생성 줄 앞에 붙는 설명 주석 줄을 `emitTarget` 에 씁니다. */
+                void emitNodeComment( string_view scope, const MaterialGraphNodeDef& node, string_view kindName )
+                {
+                    emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kindName ).append( ")\n" );
+                }
+
                 void report( string_view scope, string_view nodeName, const utf8* pID, string message )
                 {
                     MaterialGraphIssue issue;
@@ -777,7 +791,7 @@ namespace sw
                     if ( kind.getIncludeFile().empty() == false && pasteFile( kind.getIncludeFile(), node, scope, includeText ) == false )
                         return;
 
-                    emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kind.getName() ).append( ")\n" );
+                    emitNodeComment( scope, node, kind.getName() );
                     const uint32 variable = _nextVariable++;
                     for ( uint32 index = 0; index < kind.getOutputCount(); ++index )
                     {
@@ -929,7 +943,7 @@ namespace sw
                     }
                     fixed_string<constant::buffer::kMax64> variableName;
                     variableName.assignFormat( "n%#_Out", variable );
-                    emitTarget().append( "    // " ).append( scope ).append( node._name ).append( " (" ).append( kind.getName() ).append( ")\n" );
+                    emitNodeComment( scope, node, kind.getName() );
                     emitTarget().append( "    const " ).append( pOutputType ).append( " " ).append( variableName.c_str() ).append( " = " ).append( call ).append( ";\n" );
                     outResult._listOutput.push_back( NamedValue{
                         string{ "Out" },
@@ -1070,8 +1084,7 @@ namespace sw
                     }
                     if ( bAllRead == false )
                         return;
-                    string innerScope{ scope };
-                    innerScope.append( node._name ).append( "/" );
+                    const string innerScope = makeChildScope( scope, node._name );
                     _listGraphStack.push_back( node._subgraph.path() );
                     (void)emitGraph( subgraph, innerScope, listArgument, false, outResult._listOutput ); // 문제는 목록에 남았다
                     _listGraphStack.pop_back();
@@ -1183,8 +1196,7 @@ namespace sw
                     if ( addLayerField( std::move( weight ), node, scope ) == false )
                         return;
 
-                    string innerScope{ scope };
-                    innerScope.append( node._name ).append( "/" );
+                    const string                             innerScope     = makeChildScope( scope, node._name );
                     const string                             previousPrefix = _parameterPrefix;
                     StringBuilder<constant::buffer::kMax128> prefixBuilder;
                     prefixBuilder.appendFormat( "_%#", node._name );
