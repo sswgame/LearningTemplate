@@ -23,6 +23,7 @@
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
+#include "Engine/UI/Render/UICanvasPaintState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
@@ -92,9 +93,7 @@ namespace sw
         , _worldPointer{}
         , _pUIService{ nullptr }
         , _worldTree{}
-        , _worldCanvas{}
-        , _worldScratch{}
-        , _worldRevision{ 1 }
+        , _pWorldOutput{}
         , _worldQuad{}
         , _gpuAnchor{ 0 }
         , _bHidden{ SW_FALSE }
@@ -219,6 +218,8 @@ namespace sw
             // World: 자기 트리(화면 스택 밖이라 포커스가 없고, 포인터는 위젯 컴포넌트 서비스가 광선으로 보낸다)에 배치하고 렌더 텍스처로 칠한다.
             if ( _worldTree == nullptr )
                 _worldTree = make_unique<WidgetTree>();
+            if ( _pWorldOutput == nullptr )
+                _pWorldOutput = make_unique<UICanvasOutput>(); // 트리를 내렸다 다시 세워도 이어 간다 — 내용 번호가 되돌아가면 렌더러가 옛 텍스처를 새 내용으로 본다
             _worldTree->setRoot( std::move( _pendingContent ) );
             return;
         }
@@ -505,14 +506,10 @@ namespace sw
         // 다시 잴 위젯도 무효화도 없으면 지난 목록이 그대로다 — 스크래치에 이어 붙이고 견주는 일을 건너뛴다(화면 UI 의 `paintScreens` 와 같은 조건).
         if ( measuredCount == 0 && UIPaintContext::canReuseOutput( *_worldTree, paint, size ) )
             return;
-        _worldScratch.clear();
-        _worldScratch._targetSize = size;
-        CanvasPainter painter( _worldScratch, 1.0f );
-        (void)UIPaintContext::paint( *_worldTree, paint, painter, _worldScratch );
-        if ( _worldScratch.isSameContent( _worldCanvas ) )
-            return;
-        std::swap( _worldCanvas, _worldScratch );
-        ++_worldRevision;
+        CanvasDrawList& canvas = _pWorldOutput->beginPaint( size );
+        CanvasPainter   painter( canvas, 1.0f );
+        (void)UIPaintContext::paint( *_worldTree, paint, painter, canvas );
+        _pWorldOutput->endPaint(); // 내용이 바뀐 프레임만 새 공유 목록과 번호를 낸다
     }
 
     void WidgetComponent::appendWorldCanvas( vector<CanvasTargetDrawList>& inoutListTarget ) const
@@ -521,10 +518,9 @@ namespace sw
             return;
         CanvasTargetDrawList& target = inoutListTarget.emplace_back();
         target._targetPath           = hashed_string( getRenderTargetPath() );
-        target._list                 = _worldCanvas;
-        target._list._targetSize     = getWorldTextureSize();
+        target._pList                = _pWorldOutput->getSharedCanvas(); // 칠할 때 대상 크기를 텍스처 크기로 정했다(`updateWorldCanvas`)
         target._clearColor           = float4{};
-        target._contentRevision      = _worldRevision;
+        target._contentRevision      = _pWorldOutput->getRevision();
     }
 
     bool WidgetComponent::computeWorldQuadMatrix( float4x4& outMatrix ) const

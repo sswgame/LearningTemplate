@@ -43,7 +43,7 @@ namespace sw
         for ( const CanvasTargetDrawList& target : frame._listTarget )
         {
             _listTargetQuadBase.push_back( quadCount );
-            quadCount += static_cast<uint32>( target._list._listQuad.size() );
+            quadCount += static_cast<uint32>( target._pList->_listQuad.size() );
             bKnown    = bKnown && target._contentRevision != 0;
             signature = RandomMix::mix64( signature ^ ( target._contentRevision * RandomMix::kGoldenRatio64 ) ^ target._targetPath.getHash() );
         }
@@ -73,7 +73,7 @@ namespace sw
             _listQuadScratch.insert( _listQuadScratch.end(), frame.getDevOverlay()._listQuad.begin(), frame.getDevOverlay()._listQuad.end() );
             for ( const CanvasTargetDrawList& target : frame._listTarget )
             {
-                _listQuadScratch.insert( _listQuadScratch.end(), target._list._listQuad.begin(), target._list._listQuad.end() );
+                _listQuadScratch.insert( _listQuadScratch.end(), target._pList->_listQuad.begin(), target._pList->_listQuad.end() );
             }
             pQuads = _listQuadScratch.data();
         }

@@ -27,7 +27,7 @@ namespace sw
     CanvasDrawList& CanvasOverlayTarget::acquire()
     {
         if ( _layer == CanvasOverlayLayer::DevOverlay && _bHostRenderTarget == SW_TRUE )
-            return acquireDevOverlayTarget()._list;
+            return *std::const_pointer_cast<CanvasDrawList>( acquireDevOverlayTarget()._pList ); // 이 경로의 목록은 아래에서 만든 것뿐이라 다른 쪽이 쥐지 않는다
         const bool                  bDev     = _layer == CanvasOverlayLayer::DevOverlay;
         shared_ptr<CanvasDrawList>& pOverlay = bDev ? _pDevOverlay : _pMainOverlay;
         if ( pOverlay == nullptr )
@@ -60,11 +60,13 @@ namespace sw
         CanvasTargetDrawList* pFound = VectorUtil::findBy<&CanvasTargetDrawList::_targetPath>( _frame._listTarget, targetPath );
         if ( pFound != nullptr )
             return *pFound;
-        CanvasTargetDrawList& target = _frame._listTarget.emplace_back();
-        target._targetPath           = targetPath;
-        target._list._targetSize     = _targetSize;
-        target._clearColor           = float4{};
-        target._contentRevision      = 0;
+        CanvasTargetDrawList& target     = _frame._listTarget.emplace_back();
+        target._targetPath               = targetPath;
+        shared_ptr<CanvasDrawList> pList = make_shared<CanvasDrawList>();
+        pList->_targetSize               = _targetSize;
+        target._pList                    = std::move( pList );
+        target._clearColor               = float4{};
+        target._contentRevision          = 0;
         return target;
     }
 
