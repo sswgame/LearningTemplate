@@ -538,10 +538,13 @@ namespace sw
         {
             for ( const hashed_string& name : _listScratchWrittenAttachment )
             {
+                // 이미 만든 첨부(정상 상태의 거의 모두)는 해시 한 번으로 빠진다 — 아래 선언 목록 훑기는 새로 만들 때만 돈다.
+                if ( pool.contains( name ) )
+                    continue;
                 const hashed_string    aliasOwner = aliasPlan.findOwner( name );
                 const optional<size_t> index      = FrameViewResourcesInternal::findAttachmentIndex( pipelineDesc, name );
                 // 선언 밖 이름(Swapchain)은 첨부가 아니다. 선언하지 않은 입출력은 파이프라인 로드가 거절한다 — 코드가 이름으로 포맷 · 클리어 색을 짐작해 첨부를 더 만드는 길이 없다.
-                const bool bNotThisTurn = index.has_value() == false || aliasOwner.empty() == bAliasTurn || pool.contains( name );
+                const bool bNotThisTurn = index.has_value() == false || aliasOwner.empty() == bAliasTurn;
                 if ( bNotThisTurn )
                     continue;
                 const RenderPassAttachment& attachment = pipelineDesc._listAttachment[*index];

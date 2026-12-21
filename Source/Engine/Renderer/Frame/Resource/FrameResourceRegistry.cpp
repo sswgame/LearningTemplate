@@ -8,7 +8,7 @@ namespace sw
 {
     void FrameResourceRegistry::reset()
     {
-        _mapTexture.clear();
+        _listTexture.clear();
         _arrBuffer.fill( RegisteredBuffer{} );
         ++_version;
     }
@@ -17,10 +17,18 @@ namespace sw
     {
         // 값이 실제로 달라질 때만 버전을 증가시킨다. 같은 값을 다시 등록하는 것은 상수 버퍼 내용에 영향이 없고,
         // 그때마다 버전을 증가시키면 드로우마다 상수 버퍼를 다시 만들게 된다(배치마다 같은 버퍼를 다시 등록하는 경로가 있다).
-        RHIBindlessTexture& entry = _mapTexture[name];
-        if ( entry._handle == handle && entry._srv == srv )
+        const RHIBindlessTexture texture{ handle, srv };
+        for ( TextureEntry& entry : _listTexture )
+        {
+            if ( entry._name != name )
+                continue;
+            if ( entry._texture._handle == handle && entry._texture._srv == srv )
+                return;
+            entry._texture = texture;
+            ++_version;
             return;
-        entry = RHIBindlessTexture{ handle, srv };
+        }
+        _listTexture.push_back( TextureEntry{ name, texture } );
         ++_version;
     }
 
@@ -40,7 +48,11 @@ namespace sw
 
     const RHIBindlessTexture* FrameResourceRegistry::findTexture( hashed_string name ) const
     {
-        auto it = _mapTexture.find( name );
-        return it != _mapTexture.end() ? &it->second : nullptr;
+        for ( const TextureEntry& entry : _listTexture )
+        {
+            if ( entry._name == name )
+                return &entry._texture;
+        }
+        return nullptr;
     }
 } // namespace sw

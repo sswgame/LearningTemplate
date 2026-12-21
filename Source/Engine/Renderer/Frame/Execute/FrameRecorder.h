@@ -149,8 +149,11 @@ namespace sw
          *          실행 계획(`selectGraphPlan`)이 이 판정으로 패스를 뺀다.
          */
         bool isPassDisabledInView( uint32 passIndex ) const;
-        /** @brief 종류가 @p type 인 파이프라인 패스가 이번 뷰에서 켜져 있으면 true 입니다(한 번만 두는 종류만 부른다 — 여러 번 둘 수 있는 종류는 `findUniquePass` 가 오류를 남기고 false 다.뷰 자원 등록 — 그 종류가 쓰는 엔진 자원을 등록할지). */
-        bool isPassKindEnabledInView( RenderPassKind type ) const;
+        /**
+         * @brief 파이프라인 패스 @p pPass(`RenderPipelineAsset::findUniquePass<종류>()` 의 답)가 이번 뷰에서 켜져 있으면 true 입니다. nullptr(그 종류를 선언하지 않음)이면 false 다.
+         * @details 종류를 받지 않고 패스를 받는다 — 여러 번 둘 수 있는 종류는 `findUniquePass<종류>` 가 컴파일 오류로 거절해, 그 종류를 넣어 조용히 false 가 되는 길이 없다.
+         */
+        bool isPassEnabledInView( const RenderGraphPassDesc* pPass ) const;
         /** @brief 그림자 캐시의 거르기(@p filter)가 이 배치를 그리게 하면 true 입니다(`GPUMeshBatch::_bStaticShadowCaster`). */
         static bool shouldDrawCasterBatch( ShadowCasterFilter filter, const GPUMeshBatch& batch );
         /**

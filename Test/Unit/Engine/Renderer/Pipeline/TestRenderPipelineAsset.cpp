@@ -727,8 +727,8 @@ SW_TEST_CASE( RenderPipelineAssetTest, UniquePassLookupRejectsRepeatableTypes )
     SW_EXPECT_TRUE( forward.findUniquePass( RenderPassKind::Shadow ) == nullptr );
     SW_EXPECT_TRUE( forward.hasPass( RenderPassKind::Shadow ) );
 
-    const RenderGraphPassDesc* pCascade = forward.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::ShadowMap );
-    const RenderGraphPassDesc* pLocal   = forward.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::LocalShadowMap );
+    const RenderGraphPassDesc* pCascade = forward.findShadowPassByDepthRole( EngineTextureRole::ShadowMap );
+    const RenderGraphPassDesc* pLocal   = forward.findShadowPassByDepthRole( EngineTextureRole::LocalShadowMap );
     SW_REQUIRE_TRUE( pCascade != nullptr && pLocal != nullptr );
     SW_EXPECT_EQUAL( hashed_string( "Shadow" ), pCascade->_name );
     SW_EXPECT_EQUAL( hashed_string( "LocalShadow" ), pLocal->_name );
@@ -1105,7 +1105,7 @@ SW_TEST_CASE( RenderPipelineAssetTest, ShadowPassNeedsShadowDepthRole )
     };
     RenderPipelineAsset cascade;
     SW_REQUIRE_TRUE( RenderPipelineTestUtil::load( cascade, makeXML( "ShadowMap" ) ) );
-    SW_EXPECT_TRUE( cascade.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::ShadowMap ) != nullptr );
+    SW_EXPECT_TRUE( cascade.findShadowPassByDepthRole( EngineTextureRole::ShadowMap ) != nullptr );
 
     SW_EXPECT_LOG( "RenderPipelineAsset.PassShadowDepthRole" );
     SW_EXPECT_LOG( "RenderPipelineAsset.AttachmentEngineNameRole" ); // SceneDepth 역할은 이름도 SceneDepth 여야 한다

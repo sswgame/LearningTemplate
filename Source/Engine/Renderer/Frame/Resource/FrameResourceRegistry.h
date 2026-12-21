@@ -5,7 +5,7 @@
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
-#include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
@@ -55,7 +55,15 @@ namespace sw
         const RegisteredBuffer& getBuffer( EngineStructuredBuffer buffer ) const { return _arrBuffer[buffer]; }
 
     private:
-        unordered_map<hashed_string, RHIBindlessTexture>    _mapTexture;
+        /// @brief 이름과 등록된 텍스처 한 쌍입니다. 패스 하나가 거는 텍스처는 열 개 안쪽이라 해시 노드 대신 납작한 목록을 훑는다.
+        struct TextureEntry
+        {
+            hashed_string      _name;
+            RHIBindlessTexture _texture;
+        };
+
+        // shortcut: 선형 탐색이다. 한 패스가 거는 엔진 텍스처 역할은 `EngineTextureRole::Count`(30 여 개) 이하라 맵의 노드 할당(패스마다 비우고 시드 복사)보다 싸다. 한 패스에 수십 개 넘게 걸면 역할 열거자 배열로 바꾼다.
+        vector<TextureEntry>                                _listTexture;
         EnumArray<EngineStructuredBuffer, RegisteredBuffer> _arrBuffer;
         uint32                                              _version{ 0 };
     };

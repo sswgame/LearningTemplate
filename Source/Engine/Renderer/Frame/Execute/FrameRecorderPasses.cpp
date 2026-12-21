@@ -1013,10 +1013,8 @@ namespace sw
         return passIndex < listPassDisabled.size() && listPassDisabled[passIndex] == SW_TRUE;
     }
 
-    bool FrameRecorder::isPassKindEnabledInView( RenderPassKind type ) const
+    bool FrameRecorder::isPassEnabledInView( const RenderGraphPassDesc* pPass ) const
     {
-        // 종류 칸 조회 한 번이다(목록 훑기 없음). 부르는 종류(SSR · Lighting · VolumetricFogIntegrate)는 모두 한 번만 두는 종류라 패스가 하나다.
-        const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
         if ( pPass == nullptr )
             return false;
         const uint32 passIndex = static_cast<uint32>( pPass - _pipelineResource.getDesc()._listPass.data() );
@@ -1056,7 +1054,7 @@ namespace sw
         // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
         // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
         const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::FogVolume );
-        const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && findTransient( pVolumeInput->_attachment ) != nullptr;
+        const bool                                     bVolume      = pVolumeInput != nullptr && isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::VolumetricFogIntegrate>() ) && findTransient( pVolumeInput->_attachment ) != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogVolumeParams ), volumeParams );

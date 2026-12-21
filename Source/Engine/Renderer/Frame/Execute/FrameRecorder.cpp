@@ -369,7 +369,7 @@ namespace sw
         ShadowCache& cache = _state._shadowCache;
         if ( cache.usesCacheLayer() == false )
             return;
-        const RenderGraphPassDesc* const pLocalShadowPass = _pipelineResource.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::LocalShadowMap );
+        const RenderGraphPassDesc* const pLocalShadowPass = _pipelineResource.findShadowPassByDepthRole( EngineTextureRole::LocalShadowMap );
         if ( pLocalShadowPass == nullptr )
             return;
         const TransientAttachmentPool::Attachment& atlas = findTransientAttachment( pLocalShadowPass->_depthAttachment );
@@ -1359,7 +1359,7 @@ namespace sw
 
     void FrameRecorder::registerViewResources( FrameViewTarget& view )
     {
-        SW_ASSERT( &view == _pActiveView ); // 고르기 결과(`isPassKindEnabledInView`)는 지금 뷰의 것이다
+        SW_ASSERT( &view == _pActiveView ); // 고르기 결과(`isPassEnabledInView`)는 지금 뷰의 것이다
         _viewResourceTable.reset();
         // 등록 접근은 이 뷰 그래프의 시작이자 끝이다 — 아래 끝에서 그래프에 들이고, 그래프가 끝에 그 접근으로 되돌린다(패스가 돌지 않아 UAV 로 남은 자원도 다음 사용자가 같은 상태를 본다).
         // 자동 노출 — 이번 프레임에 재는 뷰만(`prepareAutoExposure`). 지난 칸을 읽고 이번 칸에 쓴다.
@@ -1388,10 +1388,10 @@ namespace sw
         if ( view._postProcessChainAfterTonemap.isValid() )
             _viewResourceTable.registerTexture( ViewGraphResource::postProcessChainAfterTonemap()._name, 0, view._postProcessChainAfterTonemap._texture, RenderGraphAccess::ShaderRead );
         // 이번 장면 깊이로 HZB 를 짓는 패스(화면 공간 반사)와 2 단계 가림의 뒤 단계(주 시점)가 쓰는 깊이 사본 · HZB · 컬링 버퍼.
-        _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassKindEnabledInView( RenderPassKind::ScreenSpaceReflection ) );
+        _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::ScreenSpaceReflection>() ) );
         _state._graph.importResources( _viewResourceTable );
         // 디퍼드 조명 타일 — 조명 패스가 도는 뷰에서 분류를 돌릴 수 있을 때만(능력 · PSO). 이 그래프 안에서 쓰고 버리므로 그래프가 만든다. 등록이 곧 실행 조건이다(`executeTiledLighting`).
-        if ( isPassKindEnabledInView( RenderPassKind::Lighting ) && isTiledLightingReady( view ) )
+        if ( isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::Lighting>() ) && isTiledLightingReady( view ) )
         {
             constexpr RHIBufferUsage kArgsUsage = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
             _state._graph.createBuffer( ViewGraphResource::deferredTileArgs()._name, RenderGraphBufferDesc{ static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), kDeferredTileClassCount, kArgsUsage } );

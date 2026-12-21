@@ -80,6 +80,9 @@ namespace sw
             const uint32               kindIndex = static_cast<uint32>( pass._type );
             if ( kindIndex < kRenderPassKindCount )
                 _lookup._arrKindSlot[kindIndex].add( passIndex );
+            const size_t depthRoleIndex = static_cast<size_t>( pass._resolvedDepthRole );
+            if ( pass._type == RenderPassKind::Shadow && depthRoleIndex < static_cast<size_t>( EngineTextureRole::Count ) )
+                _lookup._arrShadowDepthRoleSlot[depthRoleIndex].add( passIndex );
             const uint32 locationIndex = static_cast<uint32>( pass._blendableLocation );
             if ( pass._type == RenderPassKind::PostProcessMaterial && locationIndex < kPostProcessBlendableLocationCount )
                 _lookup._arrBlendableSlot[locationIndex].add( passIndex );
@@ -256,17 +259,10 @@ namespace sw
         return kindIndex < kRenderPassKindCount ? findSlotPass( _lookup._arrKindSlot[kindIndex], "pass of one type" ) : nullptr;
     }
 
-    const RenderGraphPassDesc* RenderPipelineAsset::findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const
+    const RenderGraphPassDesc* RenderPipelineAsset::findShadowPassByDepthRole( EngineTextureRole depthRole ) const
     {
-        // 종류 칸은 깊이 역할을 모르므로 역할까지 같은 패스를 따로 센다. 둘 이상이면 종류 칸과 같은 규칙으로 거절한다.
-        PassSlot slot;
-        for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
-        {
-            const RenderGraphPassDesc& pass = _desc._listPass[passIndex];
-            if ( pass._type == type && pass._resolvedDepthRole == depthRole )
-                slot.add( passIndex );
-        }
-        return findSlotPass( slot, "pass of one type and depth role" );
+        const size_t roleIndex = static_cast<size_t>( depthRole );
+        return roleIndex < static_cast<size_t>( EngineTextureRole::Count ) ? findSlotPass( _lookup._arrShadowDepthRoleSlot[roleIndex], "shadow pass of one depth role" ) : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findPostProcessMaterialPass( PostProcessBlendableLocation location ) const
@@ -2260,6 +2256,7 @@ namespace sw
         issueCount += validatePassKindsUnique( sourcePath );
         issueCount += Internal::validatePassPermutations( _desc, sourcePath );
         issueCount += Internal::resolveAndCheckPassAttachments( _desc, sourcePath );
+        rebuildPassSlots(); // 깊이 역할 칸이 해석 값(`_resolvedDepthRole`)을 본다 — 해석 뒤에 다시 짓는다
         issueCount += Internal::validatePassMaterialFilters( _desc, sourcePath );
         issueCount += Internal::validateAttachmentHistories( _desc, sourcePath );
         issueCount += Internal::validateShadowDepthRoles( _desc, sourcePath );
