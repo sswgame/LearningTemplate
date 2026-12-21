@@ -298,16 +298,24 @@ namespace sw
         }
         _listMansionEvent.clear();
         requireMansion().pollEvents( _listMansionEvent );
+        bool bAllLit = false; // 방은 RoomLit 사건으로만 켜져 사건이 온 걸음에만 센다(걸음마다 모든 방을 훑지 않는다)
         for ( const GhostMansionEvent& event : _listMansionEvent )
         {
             getSoundQueue().queueEvent( _arrMansionSound[event._type] );
             if ( event._type == GhostMansionEventKind::RoomLit )
-                SW_LOG_INFO_ID( "GhostHunt.RoomLit", "[GhostHunt] '%#' is lit (%# of %#)", event._id.c_str(), countLitRooms(), countRooms() );
+            {
+                const int32 litCount  = countLitRooms();
+                const int32 roomCount = countRooms();
+                bAllLit               = litCount == roomCount;
+                SW_LOG_INFO_ID( "GhostHunt.RoomLit", "[GhostHunt] '%#' is lit (%# of %#)", event._id.c_str(), litCount, roomCount );
+            }
             else if ( event._type == GhostMansionEventKind::KeyAwarded )
+            {
                 SW_LOG_INFO_ID( "GhostHunt.KeyAwarded", "[GhostHunt] got key '%#'", event._id.c_str() );
+            }
         }
         const bool bLost = _health <= 0.0f;
-        if ( bLost == false && countLitRooms() != countRooms() )
+        if ( bLost == false && bAllLit == false )
             return;
         finishMatch( bLost ? MatchResult::Lose : MatchResult::Win );
         SW_LOG_INFO_ID( "GhostHunt.Ended", "[GhostHunt] %# - %# coins", bLost ? "the hunter fell" : "every room is lit", getCoins() );
