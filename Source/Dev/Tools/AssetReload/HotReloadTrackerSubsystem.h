@@ -113,6 +113,8 @@ namespace sw
         [[nodiscard]] vector<HotReloadTrackerEntry> copyEntries() const;
         /** @brief 지금 이전 값으로 돌고 있는(마지막 시도가 실패한) 경로 수입니다. */
         [[nodiscard]] uint32 countStale() const;
+        /** @brief 그 길에서 결과를 적어 둔 경로 수입니다(복사 · 정렬 없이 잠금 안에서 센다 — 감시 값이 기다리는 동안 매 프레임 읽는다). */
+        [[nodiscard]] uint32 countPaths( HotReloadKind source ) const;
         /** @brief 그 길의 그 경로가 지금 이전 값으로 돌고 있으면 true 입니다. */
         [[nodiscard]] bool isStale( HotReloadKind source, string_view path ) const;
 
