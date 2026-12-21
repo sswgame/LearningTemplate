@@ -128,8 +128,6 @@ namespace sw
         bool   isStarted() const { return _playerCount > 0; }
         uint32 getCurrentTick() const { return _currentTick; }
         uint32 getMatchID() const { return _matchID; }
-        /** @brief 입력을 기다리며 멈춘 틱 수입니다. 누가 느린지 알려 주므로 화면의 "기다리는 중" 표시에 씁니다. */
-        int32  getStallCount() const { return _stallCount; }
         bool   isDesynced() const { return _bDesynced != SW_FALSE; }
         uint32 getDesyncTick() const { return _desyncTick; }
         /** @brief @p player 가 빈 입력이 되는 틱입니다. 이탈하지 않았으면 `kNoLeaveTick` 입니다. */
@@ -161,7 +159,6 @@ namespace sw
         int32                  _localPlayer;
         int32                  _inputDelay;
         uint32                 _matchID; ///< 이 판의 번호. 다른 번호의 메시지는 버린다
-        int32                  _stallCount;
         uint32                 _currentTick;
         uint32                 _desyncTick;
         uint8                  _bDesynced          : 1;
