@@ -14,7 +14,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
-#include "Core/Concurrency/Futex.h"
 #include "Core/Concurrency/Queue/LockedSwapQueue.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/IDAllocator.h"
@@ -113,14 +112,8 @@ namespace sw
         uint64 submit( PasswordHashTicket&& ticket, PasswordHashRequest&& request );
         /** @brief 끝난 해시를 @p outListCompletion 뒤에 옮기고 기다리던 일을 돌 자리에 올립니다. 옮긴 수를 돌려줍니다. 주인 스레드에서 부릅니다. */
         int32 pollCompletions( vector<PasswordHashCompletion>& outListCompletion );
-        /**
-         * @brief 도는 해시가 없거나 @p timeout 이 지날 때까지 기다립니다(작업 풀 일을 돕지 않고 잔다 — 해시가 주인 스레드에서 돌지 않게). 기다릴 것이 없으면 true 입니다.
-         * @details 테스트 · 종료 드레인이 완료를 기다리는 데 쓴다. 완료는 그 뒤 `pollCompletions` 가 거둔다.
-         */
-        bool waitForRunning( Duration timeout );
         /** @brief 잡힌 자리 수입니다(도는 + 기다리는 + 쓰지 않은 티켓 + 거두지 않은 완료). 서비스의 `getPendingCount` 에 더한다. */
         int32 getOpenCount() const { return _reservedCount; }
-        int32 getRunningCount() const { return _runningCount; }
         /** @brief 도는 해시를 끝까지 기다리고(완료는 @p outListCompletion 에), 기다리던 일은 취소 완료(`_bCancelled`)로 돌려줍니다. 주인 스레드에서 부릅니다. */
         void shutdown( vector<PasswordHashCompletion>& outListCompletion );
 
@@ -143,11 +136,10 @@ namespace sw
         void markFinished( HashJob* pJob );
 
     private:
-        LockedSwapQueue<HashJob*>   _finishedQueue;     ///< 워커가 끝낸 일 — 주인이 `pollCompletions` 에서 거둔다
-        FutexBroadcast              _finishedBroadcast; ///< 워커가 끝낸 일을 넘긴 뒤 깨운다 — `waitForRunning` 이 잠드는 곳
-        vector<unique_ptr<HashJob>> _listRunning;       ///< 작업 풀에 맡긴 일 — 주인만 넣고 뺀다(워커는 자기 칸만 쓴다)
-        deque<unique_ptr<HashJob>>  _listWaiting;       ///< 돌 자리를 기다리는 일(맡긴 순서)
-        TaskStageHandle             _stage;             ///< 맡긴 해시 전부 — 종료가 기다린다
+        LockedSwapQueue<HashJob*>   _finishedQueue; ///< 워커가 끝낸 일 — 주인이 `pollCompletions` 에서 거둔다
+        vector<unique_ptr<HashJob>> _listRunning;   ///< 작업 풀에 맡긴 일 — 주인만 넣고 뺀다(워커는 자기 칸만 쓴다)
+        deque<unique_ptr<HashJob>>  _listWaiting;   ///< 돌 자리를 기다리는 일(맡긴 순서)
+        TaskStageHandle             _stage;         ///< 맡긴 해시 전부 — 종료가 기다린다
         TaskSubsystem*              _pTaskManager;
         IPasswordHasher*            _pHasher;
         PasswordHashQueueDesc       _settings;

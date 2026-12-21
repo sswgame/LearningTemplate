@@ -43,8 +43,6 @@
 #include "Game/Framework/Runtime/Online/Service/PendingRequestTable.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStoreTracker.h"
 
-#include "Foundation/Reflection/ReflectionMacros.h"
-
 namespace sw
 {
     struct LoginCallInput;
@@ -111,12 +109,9 @@ namespace sw
      * @class LoginLogic
      * @brief 로그인 서비스입니다. 서버 프로세스마다 하나이며 서비스 스레드 하나에서만 호출합니다.
      */
-    REFLECT( DevOnly )
     class SW_KIT_SERVER_API LoginLogic final : public IAccountDirectory
     {
     public:
-        REFLECT_DEV_BODY();
-
         LoginLogic();
         ~LoginLogic() override;
 
@@ -361,12 +356,11 @@ namespace sw
         CacheStoreRouter*                                                  _pRouter{ nullptr };         ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
         SharedWindowCounter                                                _sharedWindow;               ///< 서버 전체 시도 창(주소의 짧은 창 · 긴 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
         vector<AfterDeleteAccountEntry>                                    _listAfterDeleteAccount;     ///< 탈퇴 뒤 키트 정리 훅(`setAfterDeleteAccount`)
-        PROPERTY( Transient )
-        PasswordHashQueue                                    _hashQueue;        ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
-        unordered_map<uint64, unique_ptr<LoginPasswordCall>> _mapPasswordCall;  ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
-        unordered_map<uint64, uint64>                        _mapHashJobToCall; ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
-        vector<PasswordHashCompletion>                       _listHashCompletionScratch;
-        unordered_set<uint64>                                _uniqueSetAbandonedTag; ///< 연결이 닫혀 커밋하지 않을 요청 태그(완료를 쌓을 때 뺀다)
-        IDAllocator<uint64>                                  _passwordCallIDAllocator;
+        PasswordHashQueue                                                  _hashQueue;                  ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
+        unordered_map<uint64, unique_ptr<LoginPasswordCall>>               _mapPasswordCall;            ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
+        unordered_map<uint64, uint64>                                      _mapHashJobToCall;           ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
+        vector<PasswordHashCompletion>                                     _listHashCompletionScratch;
+        unordered_set<uint64>                                              _uniqueSetAbandonedTag; ///< 연결이 닫혀 커밋하지 않을 요청 태그(완료를 쌓을 때 뺀다)
+        IDAllocator<uint64>                                                _passwordCallIDAllocator;
     };
 } // namespace sw

@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Framework/TestWait.h"
 
 SW_TEST_FILE_BEGIN( TestPasswordHashQueue )
 
@@ -37,6 +38,13 @@ namespace
                 return true;
             }
         };
+
+        /** @brief 작업 풀의 일(해시 워커)이 모두 끝나기를 기다립니다. 끝난 해시는 그 뒤 `pollCompletions` 가 거둔다. */
+        [[nodiscard]] static bool waitForWorkers( TaskSubsystem& taskManager )
+        {
+            return test::waitUntil( [&taskManager]()
+            { return taskManager.getActiveTaskCount() == 0; }, kWait );
+        }
 
         static PasswordHashRequest makeRequest( string_view password )
         {
@@ -80,15 +88,13 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
     const uint64 thirdJob = queue.submit( std::move( *third ), Internal::makeRequest( "abcdef" ) );
     first.reset();
     third.reset();
-    SW_EXPECT_EQUAL( 1, queue.getRunningCount() ); // 동시 상한 1 — 둘째는 기다린다
     SW_EXPECT_FALSE( queue.tryReserve().has_value() );
 
     vector<PasswordHashCompletion> listCompletion;
-    for ( int32 round = 0; round < 4 && listCompletion.size() < 2; ++round )
-    {
-        SW_EXPECT_TRUE( queue.waitForRunning( Internal::kWait ) );
-        (void)queue.pollCompletions( listCompletion ); // 끝난 것을 거두고 기다리던 것을 올린다
-    }
+    SW_REQUIRE_TRUE( Internal::waitForWorkers( *pTaskManager ) );
+    SW_EXPECT_EQUAL( 1, queue.pollCompletions( listCompletion ) ); // 동시 상한 1 — 둘째는 첫째가 끝난 뒤에야 돌 자리에 올라온다
+    SW_REQUIRE_TRUE( Internal::waitForWorkers( *pTaskManager ) );
+    SW_EXPECT_EQUAL( 1, queue.pollCompletions( listCompletion ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
     SW_EXPECT_EQUAL( firstJob, listCompletion[0]._jobID );
     SW_EXPECT_EQUAL( thirdJob, listCompletion[1]._jobID );

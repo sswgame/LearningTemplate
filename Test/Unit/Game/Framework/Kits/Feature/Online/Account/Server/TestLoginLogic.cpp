@@ -20,7 +20,6 @@
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakePlatformLoginProvider.h"
-#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineCompletionTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Online/Store/Server/ServiceStoreEntryTestUtil.h"
@@ -98,7 +97,7 @@ namespace
             for ( int32 round = 0; round < 10; ++round ) // 시도 창 다섯과 표지 읽기 하나(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 → 주소 비밀번호 창 → 낯익은 곳 표지 → 계정 창)가 한 번씩 돈다
             {
                 (void)_router.poll();                              // 시도 창 답이 해시 줄에 맡긴다
-                (void)LoginLogicTestAccess::waitForPasswordHashes( _service, kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
+                (void)test::LoginTestUtil::waitForPasswordHashes( *game::findSubsystem<TaskSubsystem>(), kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
                 _service.update( kNow );
                 while ( _store.pollCompletions() > 0 )
                 {

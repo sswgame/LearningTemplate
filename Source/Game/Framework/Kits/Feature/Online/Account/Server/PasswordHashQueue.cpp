@@ -6,7 +6,6 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
-#include "Core/Time/IClock.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 
@@ -65,7 +64,6 @@ namespace sw
 
     PasswordHashQueue::PasswordHashQueue()
         : _finishedQueue{}
-        , _finishedBroadcast{}
         , _listRunning{}
         , _listWaiting{}
         , _stage{}
@@ -133,7 +131,6 @@ namespace sw
     void PasswordHashQueue::markFinished( HashJob* pJob )
     {
         _finishedQueue.push( pJob );
-        _finishedBroadcast.notifyAll(); // 잠든 `waitForRunning` 이 없으면 원자 변수 하나를 읽고 끝난다
     }
 
     void PasswordHashQueue::returnSeat()
@@ -167,25 +164,6 @@ namespace sw
             launch( std::move( pNext ) );
         }
         return static_cast<int32>( listFinished.size() );
-    }
-
-    bool PasswordHashQueue::waitForRunning( Duration timeout )
-    {
-        // 해시 워커의 실제 끝을 기다린다 — 가짜 시각으로 재면 끝나지 않는 일에 영영 선다.
-        const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), timeout );
-        while ( true )
-        {
-            // 세대를 먼저 읽고 끝난 수를 본다 — 그 뒤에 워커가 넘긴 일(`markFinished`)은 세대를 올려 아래 대기가 바로 돌아온다.
-            const uint32   epoch     = _finishedBroadcast.prepareWait();
-            const bool     bAllDone  = _finishedQueue.getCount() >= _listRunning.size();
-            const Duration remaining = deadline.getRemaining();
-            if ( bAllDone || remaining <= Duration::zero() )
-            {
-                _finishedBroadcast.cancelWait();
-                return bAllDone;
-            }
-            _finishedBroadcast.commitWait( epoch, static_cast<uint32>( remaining.toWaitMilliseconds() ) ); // 남은 것이 양수라 1 이상이다(0 은 무제한)
-        }
     }
 
     void PasswordHashQueue::shutdown( vector<PasswordHashCompletion>& outListCompletion )

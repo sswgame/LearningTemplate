@@ -111,5 +111,15 @@ namespace sw::test
             settings._maxFailedCount      = 5;
             return settings;
         }
+
+        /**
+         * @brief 작업 풀의 일(해시 워커)이 모두 끝나거나 @p timeout 이 지날 때까지 잡니다. 끝난 해시는 다음 `update` 가 잇는다.
+         * @details 작업 풀 일을 돕지 않는다 — 돕는 기다림(`waitAll`)은 해시를 이 스레드에서 돌려 `FakeWorkerHasher::_offWorkerCount` 를 올린다.
+         */
+        [[nodiscard]] static bool waitForPasswordHashes( TaskSubsystem& taskManager, Duration timeout )
+        {
+            return waitUntil( [&taskManager]()
+            { return taskManager.getActiveTaskCount() == 0; }, timeout );
+        }
     };
 } // namespace sw::test
