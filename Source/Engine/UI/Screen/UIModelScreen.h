@@ -5,9 +5,11 @@
  *          상태 줄 뷰모델(`UIStatusViewModel`, 문서가 `{bind:_status}` 로 읽는다)을 든다. 언리얼 MVVM 의 뷰가 뷰모델 필드 알림으로만 다시 그리는 것과 같은 자리다.
  */
 #pragma once
+#include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/string.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Presentation/UIStatusViewModel.h"
@@ -17,6 +19,18 @@
 
 namespace sw
 {
+    class ListViewWidget;
+
+    /** @brief 목록 화면의 상태 글 키 한 벌입니다. 키는 부르는 쪽이 `SW_LOCKEYREF` 리터럴로 적는다(현지화 수집기가 그 자리를 본다). */
+    struct UIListStatusKeys
+    {
+        const utf8* _pIdle;       ///< 아직 묻지 않았다
+        const utf8* _pLoading;    ///< 받는 중이다
+        const utf8* _pEmpty;      ///< 받았고 항목이 없다
+        const utf8* _pReady;      ///< 받았고 항목이 있다
+        const utf8* _pLoadFailed; ///< 받지 못했다 — 글이 `error`(오류 번호) 인자를 받는다
+    };
+
     /**
      * @class UIModelScreen
      * @brief 약하게 빌린 모델을 판 번호로 다시 그리는 화면입니다.
@@ -49,6 +63,17 @@ namespace sw
         /** @brief 판 @p revision 을 그렸습니다. 판이 다시 바뀔 때까지 `rebuild` 를 부르지 않습니다. */
         void               markShown( uint64 revision );
         UIStatusViewModel& getStatusViewModel() { return _viewModel; }
+
+        /**
+         * @brief 문서의 가상 목록 @p pName 을 찾습니다. 없으면 오류를 남기고 `markShown( revision )` 을 부른 뒤 nullptr 입니다(문서가 틀렸다 — 판이 바뀔 때까지 같은 오류를 되풀이하지 않는다).
+         * @details `rebuild` 가 목록을 쓰기 전에 부른다. nullptr 이면 `rebuild` 는 그대로 돌아간다.
+         */
+        [[nodiscard]] ListViewWidget* findListView( const utf8* pName, uint64 revision );
+        /**
+         * @brief 받아 오는 목록 모델의 상태 글입니다. 받는 중 · 받지 못함 · 비었음 · 있음을 @p keys 한 벌로 가른다. 화면마다 같은 `switch` 를 되풀이하지 않는다.
+         * @param bEmpty 받은 항목이 없다. @p errorCode 는 `Failed` 일 때 글의 `error` 인자다.
+         */
+        [[nodiscard]] static string makeListStatus( AsyncLoadState state, bool bEmpty, int64 errorCode, const UIListStatusKeys& keys );
 
     private:
         uint64            _shownRevision;

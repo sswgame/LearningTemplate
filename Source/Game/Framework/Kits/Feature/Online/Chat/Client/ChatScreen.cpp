@@ -129,13 +129,9 @@ namespace sw
         const ChatLog* const pModel = _model.get();
         if ( pModel == nullptr )
             return;
-        ListViewWidget* pLines = getTree().findWidget<ListViewWidget>( hashed_string( Internal::kLinesName ) );
+        ListViewWidget* pLines = findListView( Internal::kLinesName, pModel->getRevision() );
         if ( pLines == nullptr )
-        {
-            SW_LOG_ERROR_ID( "ChatScreen.ChatDocumentNeedsPanel", "Chat document %# needs a '%#' list view", getDocumentPath().c_str(), Internal::kLinesName );
-            markShown( pModel->getRevision() ); // 문서가 틀렸다. 판이 바뀔 때까지 같은 오류를 되풀이하지 않는다
             return;
-        }
         // 줄 글은 판마다 이 채널 줄로 다시 만든다. 줄 위젯은 목록이 보이는 만큼만 있고 글은 묶을 때 넣는다(기록은 ChatLog::kMaxLines 줄까지다).
         _listRowText.clear();
         for ( const ChatMessage& line : pModel->getLines() )

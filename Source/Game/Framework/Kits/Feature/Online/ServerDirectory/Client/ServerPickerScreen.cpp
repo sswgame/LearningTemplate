@@ -114,14 +114,9 @@ namespace sw
         const ServerList* const pModel = _model.get();
         if ( pModel == nullptr )
             return;
-        WidgetTree&     tree     = getTree();
-        ListViewWidget* pServers = tree.findWidget<ListViewWidget>( hashed_string( Internal::kServersName ) );
+        ListViewWidget* pServers = findListView( Internal::kServersName, pModel->getRevision() );
         if ( pServers == nullptr )
-        {
-            SW_LOG_ERROR_ID( "ServerPickerScreen.ServerPickerDocumentNeeds", "Server picker document %# needs a '%#' list view", getDocumentPath().c_str(), Internal::kServersName );
-            markShown( pModel->getRevision() ); // 문서가 틀렸다. 판이 바뀔 때까지 같은 오류를 되풀이하지 않는다
             return;
-        }
         // 줄은 목록이 보이는 만큼만 만들고 다시 쓴다(서버 수와 무관하다). 항목 수를 다시 넣으면 모든 줄을 다시 잇는다.
         pServers->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []()
         { return makeRow(); } ) );
@@ -132,30 +127,9 @@ namespace sw
         } ) );
         const vector<ServerListEntry>& listEntry = pModel->getEntries();
         pServers->setItemCount( static_cast<uint32>( listEntry.size() ) );
-        UIStatusViewModel& status = getStatusViewModel();
-        switch ( pModel->getState() )
-        {
-            case AsyncLoadState::Idle:
-            {
-                status.setStatus( SW_LOCKEYREF( "ServerPicker", "Idle" ) );
-                break;
-            }
-            case AsyncLoadState::Pending:
-            {
-                status.setStatus( SW_LOCKEYREF( "ServerPicker", "Loading" ) );
-                break;
-            }
-            case AsyncLoadState::Ready:
-            {
-                status.setStatus( listEntry.empty() ? SW_LOCKEYREF( "ServerPicker", "None" ) : SW_LOCKEYREF( "ServerPicker", "Pick" ) );
-                break;
-            }
-            case AsyncLoadState::Failed:
-            {
-                status.setStatus( SW_LOCALIZED_MESSAGE( "ServerPicker", "LoadFailed" ).addInteger( "error", static_cast<int64>( pModel->getErrorCode() ) ).str() );
-                break;
-            }
-        }
+        const UIListStatusKeys keys{ SW_LOCKEYREF( "ServerPicker", "Idle" ), SW_LOCKEYREF( "ServerPicker", "Loading" ), SW_LOCKEYREF( "ServerPicker", "None" ), SW_LOCKEYREF( "ServerPicker", "Pick" ),
+                                     SW_LOCKEYREF( "ServerPicker", "LoadFailed" ) };
+        getStatusViewModel().setStatus( makeListStatus( pModel->getState(), listEntry.empty(), static_cast<int64>( pModel->getErrorCode() ), keys ) );
         markShown( pModel->getRevision() );
     }
 } // namespace sw
