@@ -26,6 +26,8 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
+#include <cstring>
+
 namespace sw
 {
     namespace
@@ -477,12 +479,7 @@ namespace sw
         if ( pName == nullptr )
             return false;
 
-        for ( const utf8* pCursor = pName; *pCursor != 0; ++pCursor )
-        {
-            if ( *pCursor == '*' )
-                return true;
-        }
-        return false;
+        return std::strchr( pName, '*' ) != nullptr;
     }
 
     bool ValueSerializer::hasBinaryValueCodec( const hashed_string& typeName, const SerializeContext& context )

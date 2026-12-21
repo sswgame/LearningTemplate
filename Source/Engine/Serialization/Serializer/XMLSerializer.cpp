@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -68,12 +69,8 @@ namespace sw
             {
                 if ( tryName( prop._name.c_str() ) )
                     return true;
-                for ( const hashed_string& alias : prop._listAlias )
-                {
-                    if ( alias.empty() == false && tryName( alias.c_str() ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( prop._listAlias, [&tryName]( const hashed_string& alias )
+                { return alias.empty() == false && tryName( alias.c_str() ); } );
             }
 
             /** @brief 컨테이너를 지금 노드 "안에" 적습니다 — 시퀀스 원소는 구조체면 타입 이름 태그, 그 외에는 `<item>`, 맵 항목은 `<entry key="K">` 입니다. */

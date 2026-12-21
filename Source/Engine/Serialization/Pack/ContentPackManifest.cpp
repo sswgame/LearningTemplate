@@ -264,12 +264,8 @@ namespace sw
 
     bool ContentPackList::isSharedPack( string_view packRoot )
     {
-        for ( const utf8* pShared : constant::path::kArrSharedPack )
-        {
-            if ( ContentPackManifest::isSamePackRoot( packRoot, pShared ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( constant::path::kArrSharedPack, [packRoot]( const utf8* pShared )
+        { return ContentPackManifest::isSamePackRoot( packRoot, pShared ); } );
     }
 
     bool ContentPackList::contains( string_view packRoot ) const
