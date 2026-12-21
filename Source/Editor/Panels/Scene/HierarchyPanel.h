@@ -27,7 +27,7 @@ namespace sw::editor
         static constexpr const utf8* kPanelTitle = "Hierarchy";
 
         HierarchyPanel();
-        ~HierarchyPanel() override = default;
+        ~HierarchyPanel() override; ///< .cpp 에 둔다 — 멤버 `vector<EditorTreeNodeScope>` 의 형식은 거기서만 온전하다
 
         // ------------------------------------------------------------------------------
         // 1) EditorPanel — 제목/그리기
@@ -71,6 +71,7 @@ namespace sw::editor
 
     private:
         HierarchyViewState                      _state;           ///< 이번 프레임의 값(`HierarchyViewModel::gather` — 벡터 저장소를 재사용한다)
+        vector<EditorTreeNodeScope>             _listOpenNode;    ///< `drawRows` 가 지금 연 트리 노드(깊이만큼, 프레임 사이에 저장 공간을 다시 쓴다). 빼면 그 노드가 닫힌다
         uint64                                  _lastDrawnRootID; ///< 마지막 프레임에 그린 마지막 루트(`getLastDrawnRootID`)
         fixed_string<constant::buffer::kMax128> _filterBuffer;
         string                                  _renameBuffer;          ///< 칸을 떠나기만 해도 확정하므로 이름 전체를 담는다(길이 상한 없음)

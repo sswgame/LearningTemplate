@@ -42,10 +42,14 @@ namespace sw::editor
         int32 getEnd() const { return _end; }
 
     private:
-        unique_ptr<ImGuiListClipper> _pClipper;
-        int32                        _rowCount;
-        int32                        _begin;
-        int32                        _end;
+        /** @brief `ImGuiListClipper` 가 들어갈 자리의 크기입니다. imgui 를 헤더에 들이지 않으려고 자리만 잡고, .cpp 의 `static_assert` 가 모자라면 컴파일을 멈춘다. */
+        static constexpr size_t kClipperStorageSize = 64;
+
+        ImGuiListClipper* _pClipper; ///< `_clipperStorage` 안에 지은 클리퍼(목록마다 프레임마다 힙을 쓰지 않는다)
+        int32             _rowCount;
+        int32             _begin;
+        int32             _end;
+        alignas( 8 ) uint8 _clipperStorage[kClipperStorageSize];
     };
 
     /**

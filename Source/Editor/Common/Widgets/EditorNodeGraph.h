@@ -13,6 +13,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Math/Color.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
@@ -345,6 +346,7 @@ namespace sw::editor
         void ensureContext( const utf8* pStateFileName );
 
     private:
+        struct MinimapScratch; // .cpp 에서 정의한다
         ax::NodeEditor::EditorContext*         _pEditor;
         ModuleBindFunction                     _bindModuleCopy; ///< 캔버스를 가진 패널 모듈의 사본에 편집기를 거는 함수(beginCanvas 가 걸고 endCanvas 가 푼다)
         string                                 _stateFilePath;
@@ -362,6 +364,7 @@ namespace sw::editor
         vector<FramePin>                       _listFramePin;         ///< 이번 프레임에 연 핀과 그 노드(beginPin)
         vector<EditorGraphNodeRect>            _listMinimapRect;      ///< 미니맵에 그릴 노드(캔버스 좌표, collectMinimap)
         unordered_set<uint32>                  _uniqueSelectedNode;   ///< 고른 노드(collectMinimap)
+        unique_ptr<MinimapScratch>             _pMinimapScratch;      ///< collectMinimap 이 노드 id 를 받는 저장 공간(처음 쓸 때 만든다. imgui-node-editor 형식은 .cpp 에만 있다)
         unordered_set<uint32>                  _uniqueAutoLinkBefore; ///< 핀에서 노드를 고른 순간의 노드 — 새로 나타난 노드를 가린다
         float2                                 _viewMin;              ///< 보이는 범위(캔버스 좌표)
         float2                                 _viewMax;

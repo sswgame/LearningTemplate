@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -40,6 +41,7 @@ namespace sw::editor
         EditorCurveDrag _drag{ EditorCurveDrag::None };
         bool            _bDragMoved{ false }; ///< 드래그하는 동안 실제로 움직였으면 true 다. 놓을 때만 편집으로 남긴다
         bool            _bFitPending{ true }; ///< 다음 그리기에서 화면을 커브에 맞춘다. 처음 열 때와 F 키를 눌렀을 때 켠다
+        vector<float32> _listGridTick{};      ///< 격자 눈금 좌표(그릴 때마다 채운다. 프레임 사이에 저장 공간을 다시 쓴다)
 
         /** @brief 선택한 키 번호입니다. 없으면 `constant::invalid_index::kUint32` 입니다. */
         [[nodiscard]] uint32 getSelectedKey() const { return _selectedKey.isSet() ? static_cast<uint32>( _selectedKey.get() ) : constant::invalid_index::kUint32; }

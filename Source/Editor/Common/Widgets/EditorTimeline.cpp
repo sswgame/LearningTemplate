@@ -427,9 +427,9 @@ namespace sw::editor
     EditorTimelineResult EditorTimeline::drawTracks( EditorTimelineState& state, IEditorTimelineTrackSource& source ) const
     {
         using Internal = EditorTimelineInternal;
-        EditorTimelineResult          result;
-        vector<EditorTimelineKey>     listKey;
-        vector<EditorTimelineSection> listSection;
+        EditorTimelineResult           result;
+        vector<EditorTimelineKey>&     listKey     = state._listRowKey; // 상태가 저장 공간을 쥐어 프레임마다 다시 할당하지 않는다
+        vector<EditorTimelineSection>& listSection = state._listRowSection;
         {
             const EditorIDScope   idScope( _pID );
             const ImVec2          groupOrigin = ImGui::GetCursorScreenPos();

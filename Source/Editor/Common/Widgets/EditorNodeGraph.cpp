@@ -58,6 +58,11 @@ namespace sw::editor
         };
     } // namespace
 
+    struct EditorNodeGraph::MinimapScratch
+    {
+        vector<ed::NodeId> _listNode;
+    };
+
     EditorNodeGraph::EditorNodeGraph( ModuleBindFunction bindModuleCopy )
         : _pEditor{ nullptr }
         , _bindModuleCopy{ bindModuleCopy }
@@ -75,6 +80,7 @@ namespace sw::editor
         , _listFramePin{}
         , _listMinimapRect{}
         , _uniqueSelectedNode{}
+        , _pMinimapScratch{}
         , _uniqueAutoLinkBefore{}
         , _viewMin{}
         , _viewMax{}
@@ -578,9 +584,12 @@ namespace sw::editor
     {
         _listMinimapRect.clear();
         _uniqueSelectedNode.clear();
-        const int32        nodeCount = ed::GetNodeCount();
-        vector<ed::NodeId> listNode( static_cast<size_t>( nodeCount > 0 ? nodeCount : 0 ) );
-        const int32        filled = listNode.empty() ? 0 : ed::GetOrderedNodeIds( listNode.data(), nodeCount );
+        if ( _pMinimapScratch == nullptr )
+            _pMinimapScratch = make_unique<MinimapScratch>();
+        vector<ed::NodeId>& listNode  = _pMinimapScratch->_listNode;
+        const int32         nodeCount = ed::GetNodeCount();
+        listNode.resize( static_cast<size_t>( nodeCount > 0 ? nodeCount : 0 ) );
+        const int32 filled = listNode.empty() ? 0 : ed::GetOrderedNodeIds( listNode.data(), nodeCount );
         for ( int32 index = 0; index < filled; ++index )
         {
             const ed::NodeId    nodeID   = listNode[static_cast<size_t>( index )];

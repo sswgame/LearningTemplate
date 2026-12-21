@@ -33,29 +33,6 @@ namespace sw::editor
         EditorTimelineResult();
     };
 
-    /** @brief 행의 키 하나입니다. */
-    struct SW_EDITOR_API EditorTimelineKey
-    {
-        float64                _time;
-        uint8                  _bSelected : 1; ///< 선택 색으로 그리고, 끌면 고른 키가 모든 행에서 함께 움직인다
-        [[maybe_unused]] uint8 _reserved  : 7;
-
-        EditorTimelineKey( float64 time, bool bSelected );
-    };
-
-    /** @brief 행의 구간(섹션) 하나입니다. [`_begin`, `_end`) 를 칠한다. */
-    struct SW_EDITOR_API EditorTimelineSection
-    {
-        float64                _begin;
-        float64                _end;
-        uint32                 _color;  ///< 고르지 않았을 때의 칠(ImGui 32 비트 색)
-        const utf8*            _pLabel; ///< 칸 안에 적을 글(칸보다 길면 잘린다). 없으면 nullptr
-        uint8                  _bSelected : 1;
-        [[maybe_unused]] uint8 _reserved  : 7;
-
-        EditorTimelineSection( float64 begin, float64 end, uint32 color, const utf8* pLabel, bool bSelected );
-    };
-
     /** @brief 행 내용 칸을 누른 자리입니다. */
     struct EditorTimelinePress
     {

@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/vector.h"
 
 namespace sw::editor
 {
@@ -17,23 +18,50 @@ namespace sw::editor
         SectionEnd,   ///< 구간의 끝 가장자리
     };
 
+    /** @brief 행의 키 하나입니다. */
+    struct SW_EDITOR_API EditorTimelineKey
+    {
+        float64                _time;
+        uint8                  _bSelected : 1; ///< 선택 색으로 그리고, 끌면 고른 키가 모든 행에서 함께 움직인다
+        [[maybe_unused]] uint8 _reserved  : 7;
+
+        EditorTimelineKey( float64 time, bool bSelected );
+    };
+
+    /** @brief 행의 구간(섹션) 하나입니다. [`_begin`, `_end`) 를 칠한다. */
+    struct SW_EDITOR_API EditorTimelineSection
+    {
+        float64                _begin;
+        float64                _end;
+        uint32                 _color;  ///< 고르지 않았을 때의 칠(ImGui 32 비트 색)
+        const utf8*            _pLabel; ///< 칸 안에 적을 글(칸보다 길면 잘린다). 없으면 nullptr
+        uint8                  _bSelected : 1;
+        [[maybe_unused]] uint8 _reserved  : 7;
+
+        EditorTimelineSection( float64 begin, float64 end, uint32 color, const utf8* pLabel, bool bSelected );
+    };
+
     struct EditorTimelineState
     {
-        float64                  _selectionBegin;
-        float64                  _selectionEnd;
-        float64                  _selectionAnchor;        ///< Shift+끌기를 시작한 시각
-        float64                  _dragDelta;              ///< 끄는 중인 키 · 구간의 시각 차(놓을 때 적용한다)
-        uint32                   _dragItemID;             ///< 키 · 구간을 끄는 행 칸의 ImGui id(0 이면 끌지 않는다)
-        uint32                   _dragSectionIndex;       ///< 끄는 구간(`collectRow` 순서, `_dragTarget` 이 구간일 때)
-        uint32                   _inputFrames;            ///< 시각 입력 칸을 연 뒤 지난 프레임
-        EditorTimelineDragTarget _dragTarget;             ///< 끄는 것(`_dragItemID` 가 0 이 아닐 때)
-        uint8                    _bHasSelection      : 1; ///< 눈금자에서 고른 구간이 있다
-        uint8                    _bDraggingSelection : 1; ///< 눈금자를 Shift 로 끄는 중
-        uint8                    _bTypingTime        : 1; ///< 눈금자 자리에 시각 입력 칸을 그린다
-        [[maybe_unused]] uint8   _reserved           : 5;
+        vector<EditorTimelineKey>     _listRowKey;     ///< `drawTracks` 가 행마다 채우는 키(프레임 사이에 저장 공간을 다시 쓴다)
+        vector<EditorTimelineSection> _listRowSection; ///< 위와 같은 구간
+        float64                       _selectionBegin;
+        float64                       _selectionEnd;
+        float64                       _selectionAnchor;        ///< Shift+끌기를 시작한 시각
+        float64                       _dragDelta;              ///< 끄는 중인 키 · 구간의 시각 차(놓을 때 적용한다)
+        uint32                        _dragItemID;             ///< 키 · 구간을 끄는 행 칸의 ImGui id(0 이면 끌지 않는다)
+        uint32                        _dragSectionIndex;       ///< 끄는 구간(`collectRow` 순서, `_dragTarget` 이 구간일 때)
+        uint32                        _inputFrames;            ///< 시각 입력 칸을 연 뒤 지난 프레임
+        EditorTimelineDragTarget      _dragTarget;             ///< 끄는 것(`_dragItemID` 가 0 이 아닐 때)
+        uint8                         _bHasSelection      : 1; ///< 눈금자에서 고른 구간이 있다
+        uint8                         _bDraggingSelection : 1; ///< 눈금자를 Shift 로 끄는 중
+        uint8                         _bTypingTime        : 1; ///< 눈금자 자리에 시각 입력 칸을 그린다
+        [[maybe_unused]] uint8        _reserved           : 5;
 
         EditorTimelineState()
-            : _selectionBegin{ 0.0 }
+            : _listRowKey{}
+            , _listRowSection{}
+            , _selectionBegin{ 0.0 }
             , _selectionEnd{ 0.0 }
             , _selectionAnchor{ 0.0 }
             , _dragDelta{ 0.0 }
