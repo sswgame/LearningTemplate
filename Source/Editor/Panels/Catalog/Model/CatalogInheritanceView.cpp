@@ -373,7 +373,7 @@ namespace sw::editor
             pIndex = &inoutTable._listKind.back();
             for ( const XMLNode entry : root.children( pIndex->_kind.c_str() ) )
             {
-                (void)pIndex->_mapEntry.emplace( entry.getAttributeText( keyAttribute.c_str() ), entry ); // 같은 열쇠는 앞 항목을 남긴다
+                (void)pIndex->_mapEntry.emplace( entry.getAttributeText( keyAttribute.c_str() ), entry ); // 합친 글은 flatten 이 같은 열쇠를 거절한 뒤라(DataInheritance.cpp DuplicateKey) 겹치지 않는다
             }
         }
         const auto found = pIndex->_mapEntry.find( id );
