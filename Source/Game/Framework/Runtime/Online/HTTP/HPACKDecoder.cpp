@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/SecretBuffer.h"
 
 #include <algorithm>
 

@@ -13,6 +13,7 @@
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Game/Framework/Runtime/Online/HTTP/HTTPClientTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestSteamReceiptValidator )
 
@@ -568,7 +569,7 @@ SW_TEST_CASE( SteamReceiptValidatorTest, ReportPollIntervalAndNoOverlap )
     rig._pValidator->update( rig._now );
     rig._now += kPoll;
     rig._pValidator->update( rig._now );
-    SW_EXPECT_EQUAL( 1, rig._client.getPendingCount() );
+    SW_EXPECT_EQUAL( 1, HTTPClientTestAccess::getPendingCount( rig._client ) );
 }
 
 /** @brief [SteamReceiptValidatorTest] 보고서가 상한까지 찼는데 이을 시각이 없으면 구간을 옮기지 않고 경고한다 — 옮기면 잘린 뒤쪽의 환불을 영영 놓친다 */

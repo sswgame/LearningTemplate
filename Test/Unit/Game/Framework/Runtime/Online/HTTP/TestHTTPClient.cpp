@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Transport/StreamTransportPair.h"
+#include "Unit/Game/Framework/Runtime/Online/HTTP/HTTPClientTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestHTTPClient )
 
@@ -125,7 +126,7 @@ SW_TEST_CASE( HTTPClientTest, ConcurrencyLimitCountsResolvingRequests )
     vector<HTTPClientResponse> listResponse;
     SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
     SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
-    SW_EXPECT_EQUAL( 1, client.getPendingCount() );
+    SW_EXPECT_EQUAL( 1, HTTPClientTestAccess::getPendingCount( client ) );
 
     client.shutdown();
 }
@@ -159,7 +160,7 @@ SW_TEST_CASE( HTTPClientTest, RequireHTTP2RefusesPlainURL )
     vector<HTTPClientResponse> listResponse;
     SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
     SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
-    SW_EXPECT_EQUAL( 0, client.getSessionCount() );
+    SW_EXPECT_EQUAL( 0, HTTPClientTestAccess::getSessionCount( client ) );
     client.shutdown();
 }
 
@@ -202,7 +203,7 @@ SW_TEST_CASE( HTTPClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut )
     const uint64 firstID = client.submitRequest( request );
     poll();
     SW_EXPECT_EQUAL( 1, server._openedCount );
-    SW_EXPECT_EQUAL( 1, client.getPendingCount() );
+    SW_EXPECT_EQUAL( 1, HTTPClientTestAccess::getPendingCount( client ) );
 
     clock.advance( sw::Duration::fromMilliseconds( 101 ) );
     poll();
@@ -210,7 +211,7 @@ SW_TEST_CASE( HTTPClientTest, StalledHandshakeIsDroppedAfterItsRequestsTimeOut )
     SW_REQUIRE_EQUAL( 1, client.pollResponses( listResponse ) );
     SW_EXPECT_EQUAL( firstID, listResponse[0]._requestID );
     SW_EXPECT_TRUE( listResponse[0].getKind() == HTTPResponseKind::TransportFailed );
-    SW_EXPECT_EQUAL( 0, client.getSessionCount() );
+    SW_EXPECT_EQUAL( 0, HTTPClientTestAccess::getSessionCount( client ) );
     SW_EXPECT_EQUAL( 1, server._closedCount );
 
     (void)client.submitRequest( request );

@@ -48,8 +48,6 @@ namespace sw
 
         void onScheduledRun( const ScheduledRun& run );
 
-        bool isRunning() const { return _sweepJob.isRunning(); }
-
     private:
         void onSweepCompleted( vector<ServiceTTLRule> listRule, ServiceStoreResult result, int64 deletedCount );
 
@@ -57,8 +55,9 @@ namespace sw
         vector<ServiceTTLRule> _listRule;
         ServiceScheduler*      _pScheduler;
         PROPERTY( Transient )
-        int64               _lastDeletedCount;
-        ServicePeriodicJob  _sweepJob; ///< 주기 없이 예약 회차로만 돈다
+        int64 _lastDeletedCount;
+        PROPERTY( Transient )
+        ServicePeriodicJob  _sweepJob; ///< 주기 없이 예약 회차로만 돈다. 테스트만 개발 구성 칸으로 읽는다
         ServiceStoreTracker _store;    ///< 저장소에 맡긴 일의 앞이다
     };
 } // namespace sw

@@ -96,7 +96,7 @@ namespace
         {
             for ( int32 round = 0; round < 10; ++round ) // 시도 창 다섯과 표지 읽기 하나(주소 짧은 창 → 긴 창 → (이름, 주소) 쌍 → 주소 비밀번호 창 → 낯익은 곳 표지 → 계정 창)가 한 번씩 돈다
             {
-                (void)_router.poll();                              // 시도 창 답이 해시 줄에 맡긴다
+                (void)_router.poll();                                                                                 // 시도 창 답이 해시 줄에 맡긴다
                 (void)test::LoginTestUtil::waitForPasswordHashes( *game::findSubsystem<TaskSubsystem>(), kHashWait ); // 해시는 작업 풀에서 돈다 — 끝난 것을 다음 update 가 잇는다
                 _service.update( kNow );
                 while ( _store.pollCompletions() > 0 )
@@ -307,8 +307,8 @@ SW_TEST_CASE( LoginLogicTest, SmartLockoutKeepsTheOwnerAtAFamiliarAddress )
 SW_TEST_CASE( LoginLogicTest, AddressPasswordLimitSpansNames )
 {
     MemoryServiceDatabase database;
-    LoginLogicDesc        settings  = makeLoginLogicSettings();
-    settings._attemptBurst          = 100; // 짧은 시도 창은 걸리지 않고 주소의 비밀번호 창이 막는 것을 본다
+    LoginLogicDesc        settings   = makeLoginLogicSettings();
+    settings._attemptBurst           = 100; // 짧은 시도 창은 걸리지 않고 주소의 비밀번호 창이 막는 것을 본다
     settings._maxAddressAttemptCount = 4;
     LoginFixture     rig( database, settings );
     constexpr uint64 kAttackerKey = 9601;
@@ -1031,6 +1031,53 @@ SW_TEST_CASE( LoginLogicTest, RevocationScanResumesAfterTheLastKey )
     SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getRevokedSecrets().size() );
     SW_EXPECT_EQUAL( string( "secret-3" ), rig._provider.getRevokedSecrets()[0] );
     SW_EXPECT_EQUAL( 2, database.countRecords( revokeTable ) ); // 철회한 항목만 지웠다
+}
+
+/**
+ * @brief [LoginLogicTest] 제공자에 닿지 못한 철회는 대기열에 남고, 제공자가 돌아오면 다음 읽기가 다시 철회하고 지운다.
+ * @details 닿지 못한 답(`_bUnavailable`)을 철회한 것으로 보고 지우면 연동 비밀이 철회되지 않은 채 대기열에서 사라진다.
+ */
+SW_TEST_CASE( LoginLogicTest, UnavailableRevocationStaysQueuedUntilTheProviderReturns )
+{
+    test::FakeNetSecurityProvider security;
+    security._bRandomOk = SW_TRUE;
+    security._bAEADOk   = SW_TRUE;
+    const uint8      arrVaultKey[LoginSecretVault::kKeySize]{ 9, 8, 7 };
+    LoginSecretVault vault;
+    vault.initialize( &security, arrVaultKey );
+
+    MemoryServiceDatabase database;
+    const hashed_string   revokeTable{ "login_revoke_queue" };
+    vector<uint8>         listSealed;
+    SW_REQUIRE_TRUE( vault.seal( "secret-9", "fake", listSealed ) );
+    ServiceTransaction queue;
+    ServiceStoreTestAccess::putBytes( queue, revokeTable, "fake/0000000000000001", listSealed );
+    SW_REQUIRE_TRUE( database.commit( queue ) == ServiceStoreResult::Ok );
+
+    LoginLogicDesc settings = makeLoginLogicSettings();
+    LoginFixture   rig( database, settings );
+    rig._provider.enableRevocation();
+    rig._provider.setRevocationUnavailable( true );
+    rig._service.setSecretVault( &vault );
+    const auto pollAt = [&rig]( UnixMilliseconds now )
+    {
+        for ( int32 round = 0; round < 4; ++round )
+        {
+            rig._service.update( now );
+            while ( rig._store.pollCompletions() > 0 )
+            {
+            }
+        }
+    };
+    pollAt( kNow );
+    SW_EXPECT_TRUE( rig._provider.getRevokedSecrets().empty() );
+    SW_EXPECT_EQUAL( 1, database.countRecords( revokeTable ) ); // 닿지 못했으니 대기열에 남는다
+
+    rig._provider.setRevocationUnavailable( false );
+    pollAt( kNow + settings._revocationScan );
+    SW_REQUIRE_EQUAL( size_t( 1 ), rig._provider.getRevokedSecrets().size() );
+    SW_EXPECT_EQUAL( string( "secret-9" ), rig._provider.getRevokedSecrets()[0] );
+    SW_EXPECT_EQUAL( 0, database.countRecords( revokeTable ) );
 }
 
 SW_TEST_FILE_END()
