@@ -83,7 +83,7 @@ namespace sw
                 {
                     vector<string> listName;
                     subLevels.collectSubLevelNames( listName );
-                    StringBuilder<constant::buffer::kMax512> reply;
+                    DevCommandReply reply = DevCommandReply::ok();
                     reply.append( "sub-levels:" );
                     for ( const string& name : listName )
                     {
@@ -91,7 +91,7 @@ namespace sw
                         (void)subLevels.findSubLevelState( name, state ); // 방금 모은 이름이다
                         reply.appendFormat( " %#(%#)", name, getEnumName( state ) );
                     }
-                    return DevCommandReply::ok( reply.toString() );
+                    return reply;
                 }
                 if ( listArgument[0] == "remove" && listArgument.size() == 2 )
                 {

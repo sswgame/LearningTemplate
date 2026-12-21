@@ -105,11 +105,11 @@ namespace sw
                 const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
                     return DevCommandReply::ok( kNoSessionReply );
-                StringBuilder<constant::buffer::kMax256> reply;
+                DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "net session: %#, connected %#", getEnumName( pSession->getRole() ), pSession->getConnectedCount() );
                 if ( pSession->getRole() == NetSessionRole::Server )
                     reply.appendFormat( ", port %#, shards %#", pSession->getListenPort(), pSession->getShardCount() );
-                return DevCommandReply::ok( reply.toString() );
+                return reply;
             }
         };
     } // namespace

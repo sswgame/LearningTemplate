@@ -54,7 +54,7 @@ namespace sw
                     return DevCommandFailure::makeFormat( "hud.print: no section '%#' (hud list)", listArgument[0] );
                 DebugHUDSectionWriter writer{ key };
                 DebugHUDSectionLines::write( *pSection, writer );
-                StringBuilder<constant::buffer::kMax2048> reply;
+                DevCommandReply reply = DevCommandReply::ok();
                 reply.appendFormat( "[%#]", pSection->_pTitle );
                 for ( uint32 index = 0; index < writer.getLineCount(); ++index )
                 {
@@ -62,7 +62,7 @@ namespace sw
                     SW_LOG_INFO_ID( "DebugHUDSubsystem.PrintLine", "[%#] %#: %#", pSection->_pName, line._label, line._value );
                     reply.appendFormat( "\n  %#: %#", line._label, line._value );
                 }
-                return DevCommandReply::ok( reply.toString() );
+                return reply;
             }
         };
     } // namespace

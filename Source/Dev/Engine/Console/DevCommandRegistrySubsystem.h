@@ -101,6 +101,32 @@ namespace sw
             return okOrFailure( bSucceeded, text.view() );
         }
 
+        /** @brief 빈 성공 답입니다. 반복 · 조건으로 `append` · `appendFormat` 해 짓는 답의 시작이다(`StringBuilder` 를 따로 만들어 `toString()` 을 `ok` 에 넘기지 않는다). */
+        [[nodiscard]] static DevCommandReply ok() { return DevCommandReply(); }
+
+        /** @brief 답 글 뒤에 @p text 를 붙입니다. */
+        DevCommandReply& append( string_view text )
+        {
+            _text += text;
+            return *this;
+        }
+
+        /** @brief 답 글 뒤에 서식 글(`%#`)을 붙입니다. */
+        template <typename... Args>
+        DevCommandReply& appendFormat( string_view format, Args&&... args )
+        {
+            StringBuilder<>::appendFormatTo( _text, format, std::forward<Args>( args )... );
+            return *this;
+        }
+
+        /** @brief 지은 답 글이 성공 답이거나 실패 까닭인 명령용입니다. @p bSucceeded 가 아니면 같은 글이 `DevCommandFailure::make` 의 실패다. */
+        [[nodiscard]] expected<DevCommandReply, DevCommandFailure> okIf( bool bSucceeded ) const
+        {
+            if ( bSucceeded )
+                return *this;
+            return DevCommandFailure::make( _text );
+        }
+
         /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */
         [[nodiscard]] string_view toString() const { return _text; }
 
