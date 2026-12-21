@@ -91,7 +91,7 @@ namespace sw
         static constexpr ReadLimits kValueLimits{ 1 << 20, constant::memory::kBytesPerMegabyte, 8 };
         static constexpr int64      kMaxLineSize = 64ll * 1024;
         /**
-         * @brief 값 하나가 다 오기 전에 쌓아 두는 바이트의 상한입니다. 넘으면 파서가 실패합니다.
+         * @brief 값 하나가 다 오기 전에 쌓아 두는 바이트의 상한입니다(열린 배열이 가져간 몫 포함). 넘으면 파서가 실패합니다.
          * @details 위 상한은 원소 수와 벌크 하나만 묶어, 원소 2^20 개 × 벌크 1 MB 까지 한 값이 커질 수 있다. 서버나 중간 장치가 보내는 답 하나가 메모리를 다 쓰지 못하게 한다.
          *          가장 큰 정상 답은 `ZREVRANGE` 의 (멤버 256 바이트 이하, 점수) 쌍 목록이라 이 값은 쌍 5 만 개 이상을 담는다.
          */
@@ -108,16 +108,30 @@ namespace sw
         const utf8* getFailureText() const { return _pFailureText; }
 
     private:
-        /** @brief @p inoutOffset 에서 값 하나를 읽습니다. 끝나지 않았으면 NeedMore 를 반환하고 @p inoutOffset 은 그대로 둡니다. */
-        StreamParseResult parseValue( size_t& inoutOffset, uint32 depth, RESPValue& outValue );
+        /** @brief 읽다 만 배열입니다. 읽은 원소를 값으로 쥐고(버퍼 오프셋이 아니라) 남은 원소 수를 센다. */
+        struct Frame
+        {
+            RESPValue _value{};
+            int64     _remainingCount{ 0 };
+        };
+
+        /**
+         * @brief `_readOffset` 에서 항목 하나를 읽고 읽은 만큼 `_readOffset` 을 옮깁니다. 끝나지 않았으면 NeedMore 이고 `_readOffset` 은 그대로입니다.
+         * @details 원소가 있는 배열은 값을 만들지 않고 `_listFrame` 에 열어 @p outbOpened 를 true 로 돌려준다. 나머지는 @p outItem 에 담는다.
+         */
+        StreamParseResult parseItem( RESPValue& outItem, bool& outbOpened );
+        /** @brief 끝난 값을 열린 배열의 원소로 넣고, 그 배열이 차면 위로 올려 끝난 맨 위 값을 @p outValue 에 담습니다. 맨 위 값이 끝났으면 true 입니다. */
+        bool deliver( RESPValue&& completed, RESPValue& outValue );
         /** @brief CRLF 로 끝나는 줄 하나를 찾아 [@p outLineBegin, @p outLineEnd) 로 돌려줍니다. */
         StreamParseResult findLine( size_t offset, size_t& outLineBegin, size_t& outLineEnd );
         StreamParseResult fail( const utf8* pFailureText );
 
     private:
-        SecretBuffer _buffer; ///< 받은 답(캐시 값). 앞을 덜 때 밀려 빈 꼬리를 지운다
-        const utf8*  _pFailureText;
-        size_t       _readOffset;
-        uint8        _bFailed;
+        SecretBuffer  _buffer; ///< 받은 답(캐시 값). 앞을 덜 때 밀려 빈 꼬리를 지운다
+        vector<Frame> _listFrame;
+        const utf8*   _pFailureText;
+        size_t        _openValueBytes; ///< 열린 배열이 이미 가져간 바이트 수. 버퍼 밖으로 나간 몫을 `kMaxPendingBytes` 에 센다
+        size_t        _readOffset;
+        uint8         _bFailed;
     };
 } // namespace sw
