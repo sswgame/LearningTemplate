@@ -18,7 +18,7 @@ namespace sw
 
     void MonsterCollectorHUDViewModel::setLead( string_view name, int32 level, int32 hp, int32 maxHP )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _leadName, string( name ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _leadName, name );
         (void)SW_SET_VIEW_MODEL_FIELD( _leadLevel, level );
         (void)SW_SET_VIEW_MODEL_FIELD( _leadHP, hp );
         (void)SW_SET_VIEW_MODEL_FIELD( _leadMaxHP, maxHP );
@@ -26,14 +26,14 @@ namespace sw
 
     void MonsterCollectorHUDViewModel::setFoe( string_view name, int32 level, int32 hp )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _foeName, string( name ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _foeName, name );
         (void)SW_SET_VIEW_MODEL_FIELD( _foeLevel, level );
         (void)SW_SET_VIEW_MODEL_FIELD( _foeHP, hp );
     }
 
     void MonsterCollectorHUDViewModel::setMoveName( string_view name )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _moveName, string( name ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _moveName, name );
     }
 
     void MonsterCollectorHUDViewModel::setCapture( int32 remainingBallCount, int32 captureCount, int32 captureGoal )

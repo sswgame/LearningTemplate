@@ -16,7 +16,7 @@ namespace sw
 
     void JRPGBattleHUDViewModel::setMember( string_view name, int32 hp, int32 maxHP, int32 mp )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _memberName, string( name ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _memberName, name );
         (void)SW_SET_VIEW_MODEL_FIELD( _memberHP, hp );
         (void)SW_SET_VIEW_MODEL_FIELD( _memberMaxHP, maxHP );
         (void)SW_SET_VIEW_MODEL_FIELD( _memberMP, mp );
@@ -24,7 +24,7 @@ namespace sw
 
     void JRPGBattleHUDViewModel::setTarget( string_view name, int32 hp )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _targetName, string( name ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _targetName, name );
         (void)SW_SET_VIEW_MODEL_FIELD( _targetHP, hp );
     }
 

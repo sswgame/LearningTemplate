@@ -227,6 +227,7 @@ namespace sw
         int32             _supplyCap{ 0 };
         int32             _team{ 0 };
         optional<RTSStep> _lastUnderAttackAlert{}; ///< "공격받고 있다" 를 마지막으로 알린 걸음(알린 적 없으면 비어 있다)
+        vector<RTSUnitID> _listDepot{};            ///< 걸음 시작에 `computeSupply` 가 모은 본진 후보(슬롯 순서). 저장하지 않는 캐시다
         uint8             _bDefeated{ SW_FALSE };
         uint8             _bHadBuilding{ SW_FALSE }; ///< 건물을 가진 적이 있다(시작 전에는 패배하지 않는다)
     };
@@ -406,6 +407,8 @@ namespace sw
         RTSVisibility getVisibility( int32 player, const int2& cell ) const;
         /** @brief 그 플레이어(팀)가 지금 그 유닛을 볼 수 있는지 반환합니다. */
         bool isVisibleTo( int32 player, RTSUnitID unitID ) const;
+        /** @brief 이미 찾은 유닛으로 묻습니다(`forEachUnit` 안에서 id 를 다시 찾지 않는다). */
+        bool isVisibleTo( int32 player, const RTSUnit& unit ) const;
         /** @brief 두 플레이어가 서로 적인지 반환합니다. 팀이 다르면 적이며(`isHostileTeam`), 주인 없음 같은 없는 플레이어는 누구와도 적이 아닙니다. */
         bool isEnemy( int32 playerA, int32 playerB ) const;
         /** @brief 남은 팀이 하나면 그 팀을 반환합니다. 판이 아직 이어지거나 무승부면 없습니다. */
@@ -501,7 +504,8 @@ namespace sw
         RTSUnitBuckets                          _buckets; ///< 이웃 탐색 버킷(버킷 하나는 `_settings._bucketSize` 셀)
         vector<float3>                          _listNeighborScratch;
         vector<RTSUnitID>                       _listQueryScratch;
-        FlowFieldCache                          _flowParams; ///< 무리 이동이 목적지마다 나눠 쓰는 흐름장(땅 격자)
+        vector<int32>                           _listBuildingCountScratch; ///< `updateDefeat` 가 걸음마다 쓰는 플레이어별 건물 수
+        FlowFieldCache                          _flowParams;               ///< 무리 이동이 목적지마다 나눠 쓰는 흐름장(땅 격자)
         const RTSCatalog*                       _pCatalog;
         RTSRules                                _settings;
         FixedStepTimer                          _stepTimer;

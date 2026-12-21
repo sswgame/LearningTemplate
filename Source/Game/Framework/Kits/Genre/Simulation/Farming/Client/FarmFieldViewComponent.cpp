@@ -111,9 +111,13 @@ namespace sw
     private:
         /** @brief 틱 뒤 게임 스레드: 판이 열렸으면 칸을 세우고(처음 · 걷은 뒤) 칸마다 모습을 맞추고 카메라 초점을 옮깁니다. */
         void updateView( GameObjectManager& manager, const FarmGameModeComponent& director );
-        /** @brief 칸마다 흙 모습을 입히고, 작물 단계 · 다 자람 · 시듦 · 작물이 바뀐 칸만 작물 메시를 다시 칠합니다. */
-        void syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director );
-        void syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const;
+        /**
+         * @brief 칸마다 흙 모습을 입히고, 작물 단계 · 다 자람 · 시듦 · 작물이 바뀐 칸만 작물 메시를 다시 칠합니다.
+         * @return 모든 칸을 맞췄으면 true. 모습이 아직 없는 칸이 있으면 false 라 다음 프레임에 다시 맞춘다.
+         */
+        bool syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director );
+        /** @return 맞췄으면 true. 모습이 아직 없으면 false. */
+        bool syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const;
         /** @brief 작물 모습입니다. 시든 것은 갈색이고, @p bCropColored 면 작물 색(제 모델이 없는 다 자란 작물), 아니면 정점 색 그대로(흰색)입니다. */
         const shared_ptr<MaterialInstance>& findCropLook( const hashed_string& cropID, bool bWithered, bool bCropColored ) const;
         /** @brief 다 자란 작물이 따로 모델을 가졌으면 그 경로, 아니면 nullptr 입니다(자라는 모델에 작물 색을 입힌다). 표는 `_listCropModel` 이다. */
@@ -180,6 +184,8 @@ namespace sw
         PROPERTY( Transient )
         shared_ptr<MaterialInstance> _witheredCropLook;
         PROPERTY( Transient )
+        uint32 _shownRevision; ///< 칸을 맞춘 밭의 판(`FarmGameModeComponent::getFieldRevision`, 0 이면 아직)
+        PROPERTY( Transient )
         uint8 _bSpawned : 1; ///< 칸 오브젝트가 서 있다
         PROPERTY( Transient )
         uint8                  _bRejected : 1; ///< 작물 모델 표가 틀려 세우지 않는다(`validateModels`)
@@ -196,6 +202,7 @@ namespace sw
         , _arrSoilLook{}
         , _plainCropLook{}
         , _witheredCropLook{}
+        , _shownRevision{ 0 }
         , _bSpawned{ SW_FALSE }
         , _bRejected{ SW_FALSE }
         , _reserved{ 0 }
@@ -209,7 +216,8 @@ namespace sw
         manager.destroyGameObjects( _listTileObject );
         _listTileObject.clear();
         _listTileView.clear();
-        _bSpawned = SW_FALSE;
+        _shownRevision = 0;
+        _bSpawned      = SW_FALSE;
     }
 
     const shared_ptr<MaterialInstance>& FarmFieldViewComponent::findCropLook( const hashed_string& cropID, bool bWithered, bool bCropColored ) const
@@ -257,12 +265,17 @@ namespace sw
             spawnField( manager, director );
             _bSpawned = SW_TRUE;
         }
-        syncTiles( manager, director );
+        // 밭이 바뀐 판에만 칸을 맞춘다(칸마다 오브젝트 둘을 풀고 자람 비율을 매 프레임 다시 구하지 않는다). 못 맞춘 칸이 있으면 판을 남겨 다음 프레임에 다시 본다.
+        if ( _shownRevision == director.getFieldRevision() )
+            return;
+        if ( syncTiles( manager, director ) )
+            _shownRevision = director.getFieldRevision();
     }
 
-    void FarmFieldViewComponent::syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director )
+    bool FarmFieldViewComponent::syncTiles( GameObjectManager& manager, const FarmGameModeComponent& director )
     {
-        const FarmField& field = director.getField();
+        const FarmField& field   = director.getField();
+        bool             bSynced = true;
         for ( int32 y = 0; y < field.getHeight(); ++y )
         {
             for ( int32 x = 0; x < field.getWidth(); ++x )
@@ -276,23 +289,26 @@ namespace sw
                 const shared_ptr<MaterialInstance>& soilLook  = _arrSoilLook[static_cast<size_t>( pTile->getSoilState() )];
                 if ( pSoilMesh != nullptr && soilLook != nullptr )
                     pSoilMesh->setMaterialInstance( soilLook ); // 같은 모습이면 메시가 거른다
-                syncCrop( manager, field, x, y, *pTile, view );
+                else
+                    bSynced = false;
+                bSynced = syncCrop( manager, field, x, y, *pTile, view ) && bSynced;
             }
         }
+        return bSynced;
     }
 
-    void FarmFieldViewComponent::syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const
+    bool FarmFieldViewComponent::syncCrop( GameObjectManager& manager, const FarmField& field, int32 x, int32 y, const FarmTile& tile, TileView& inoutView ) const
     {
         MeshComponent* const pMesh = findMesh( manager, inoutView._crop );
         if ( pMesh == nullptr )
-            return;
+            return false;
         const float32 ratio      = field.computeGrowthRatio( x, y );
         const int32   stage      = static_cast<int32>( ratio * kGrowthStageCount );
         const bool    bReady     = tile._bReady != SW_FALSE;
         const bool    bWithered  = tile._bWithered != SW_FALSE;
         const bool    bUnchanged = inoutView._shownCrop == tile._cropID && inoutView._shownStage == stage && inoutView._bShownReady == bReady && inoutView._bShownWithered == bWithered;
         if ( bUnchanged )
-            return;
+            return true;
         if ( tile.hasCrop() )
         {
             // 모델은 단계마다 바꾸고(작물 모델 표), 색은 정점 색 그대로(흰 모습). 시든 작물은 갈색으로, 제 모델이 없는 작물은 다 자라면 잎에 작물 색을 입힌다.
@@ -300,7 +316,7 @@ namespace sw
             const string&                       model       = pReadyModel != nullptr ? *pReadyModel : findGrowingModel( tile._cropID, stage );
             const shared_ptr<MaterialInstance>& look        = findCropLook( tile._cropID, bWithered, bReady && pReadyModel == nullptr );
             if ( look == nullptr )
-                return; // 모습을 아직 만들지 않았다 — 다음 프레임에 다시 본다
+                return false; // 모습을 아직 만들지 않았다 — 다음 프레임에 다시 본다
             const float32 size = _modelScale * ( bReady ? 1.0f : kGrowingScaleMin + ( 1.0f - kGrowingScaleMin ) * ratio );
             pMesh->setMeshID( model );
             pMesh->setMaterialInstance( look );
@@ -312,6 +328,7 @@ namespace sw
         inoutView._shownStage     = stage;
         inoutView._bShownReady    = bReady;
         inoutView._bShownWithered = bWithered;
+        return true;
     }
 
     bool FarmFieldViewComponent::validateModels( const FarmGameModeComponent& director ) const

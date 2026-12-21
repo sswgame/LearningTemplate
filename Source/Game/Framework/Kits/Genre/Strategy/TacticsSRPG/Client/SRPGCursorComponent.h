@@ -111,6 +111,8 @@ namespace sw
         PROPERTY( Transient )
         vector<int2> _listThreat; ///< 커서 밑 유닛의 위협 범위(`showField` 가 프레임마다 다시 모은다)
         PROPERTY( Transient )
+        vector<uint8> _listThreatMark; ///< 칸마다 위협 범위 안인지(`showField` 가 프레임마다 다시 칠한다)
+        PROPERTY( Transient )
         AxisStepEdge _cursorEdgeX; ///< 놓아야 다음 칸을 옮긴다
         PROPERTY( Transient )
         AxisStepEdge _cursorEdgeY;
