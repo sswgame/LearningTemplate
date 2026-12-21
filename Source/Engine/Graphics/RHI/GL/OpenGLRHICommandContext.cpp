@@ -662,7 +662,7 @@ namespace sw
         {
             if ( _pDevice->_vao == 0 )
                 return false;
-            glBindVertexArray( _pDevice->_vao );
+            bindVertexArray( _pDevice->_vao );
             return true;
         }
         if ( _pDevice->_meshVao == 0 )
@@ -670,7 +670,7 @@ namespace sw
         // 정점 속성은 공용 표(PSO 의 메시 정점 형식 — constant::render::getMeshVertexAttributes)에서 건다. DX11 · DX12 · Vulkan 과 같은 표다.
         // VAO 상태는 드로우 사이에 남으므로 PSO 가 읽지 않는 슬롯의 속성은 꺼 둔다 — 켜 둔 채 버퍼가 없으면 코어 프로파일에서 드로우가 거부된다.
         // 사본(_meshVaoAttribShadow)과 같은 칸은 건너뛴다 — 언리얼 OpenGLDrv 의 속성 사본과 같다(R-16, 예전에는 드로우마다 여섯 칸을 모두 다시 걸었다).
-        glBindVertexArray( _pDevice->_meshVao );
+        bindVertexArray( _pDevice->_meshVao );
         OpenGLVertexAttribShadow&       shadow          = _pDevice->_meshVaoAttribShadow;
         const RHIVertexAttribute* const pAttributeTable = constant::render::getMeshVertexAttributes( input._format );
         for ( uint32 attributeIndex = 0; attributeIndex < constant::render::kVertexAttributeCount; ++attributeIndex )
@@ -741,9 +741,14 @@ namespace sw
             glDrawArrays( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ) );
         else
             glDrawArraysInstanced( mode, static_cast<GLint>( startVertex ), static_cast<GLsizei>( vertexCount ), static_cast<GLsizei>( instanceCount ) );
+    }
 
-        glBindVertexArray( 0 );
-        glBindBuffer( GL_ARRAY_BUFFER, 0 );
+    void OpenGLRHICommandContext::bindVertexArray( uint32 vao )
+    {
+        if ( _pState->_currentVertexArray == vao )
+            return;
+        glBindVertexArray( vao );
+        _pState->_currentVertexArray = vao;
     }
 
     void OpenGLRHICommandContext::useProgram( uint32 program )
@@ -852,15 +857,6 @@ namespace sw
             }
         }
         glBindBuffer( GL_DRAW_INDIRECT_BUFFER, 0 );
-        if ( bIndexed )
-        {
-            unbindIndexedMesh();
-        }
-        else
-        {
-            glBindVertexArray( 0 );
-            glBindBuffer( GL_ARRAY_BUFFER, 0 );
-        }
     }
 
     bool OpenGLRHICommandContext::bindIndexedMeshForDraw( uint32& outMode, uint32& outIndexType )
@@ -877,19 +873,9 @@ namespace sw
             return true;
         } );
         if ( bIndexBound == false )
-        {
-            unbindIndexedMesh(); // 건 VAO 를 남기지 않는다
             return false;
-        }
         outIndexType = ( _bindings._geometry._index._stride == 2 ) ? GL_UNSIGNED_SHORT : GL_UNSIGNED_INT;
         return true;
-    }
-
-    void OpenGLRHICommandContext::unbindIndexedMesh()
-    {
-        glBindVertexArray( 0 );
-        glBindBuffer( GL_ARRAY_BUFFER, 0 );
-        glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, 0 );
     }
 
     void OpenGLRHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
@@ -903,7 +889,6 @@ namespace sw
         const uint32 indexBytes = ( indexType == GL_UNSIGNED_SHORT ) ? 2u : 4u;
         const void*  pOffset    = reinterpret_cast<const void*>( static_cast<uintptr_t>( _bindings._geometry._index._offset + startIndex * indexBytes ) );
         glDrawElementsInstancedBaseVertex( mode, static_cast<GLsizei>( indexCount ), indexType, pOffset, static_cast<GLsizei>( instanceCount ), static_cast<GLint>( baseVertex ) );
-        unbindIndexedMesh();
     }
 
     void OpenGLRHICommandContext::dispatchIndirectNative( const RHICheckedIndirectArgs& args )

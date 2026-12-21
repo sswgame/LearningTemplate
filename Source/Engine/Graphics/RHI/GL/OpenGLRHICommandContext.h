@@ -91,8 +91,12 @@ namespace sw
          * @return 메시 정점이나 인덱스 버퍼가 없으면(부서졌으면 진단을 남기고) false 이고 그리지 않는다.
          */
         [[nodiscard]] bool bindIndexedMeshForDraw( uint32& outMode, uint32& outIndexType );
-        /** @brief `bindIndexedMeshForDraw` 가 건 VAO · 버퍼를 뗍니다. */
-        void unbindIndexedMesh();
+        /**
+         * @brief 현재 VAO 가 @p vao 가 아닐 때만 `glBindVertexArray` 를 부릅니다. 드로우 뒤에 VAO · 버퍼를 떼지 않습니다.
+         * @details `GL_ARRAY_BUFFER` 는 속성 포인터를 거는 호출 때만 읽혀 그 앞에서 늘 걸고(`bindVertexInputsForDraw`), `GL_ELEMENT_ARRAY_BUFFER` 는 VAO 상태라 인덱스 드로우가 늘 새로 건다.
+         *          다른 코드는 두 대상을 걸지 않는다(버퍼 만들기 · 갱신은 `GL_COPY_WRITE_BUFFER`). 예전에는 VAO 를 뗀 뒤 두 대상을 0 으로 걸어 뒤쪽 호출이 아무 상태도 못 바꿨다.
+         */
+        void bindVertexArray( uint32 vao );
 
     private:
         OpenGLRHIDevice* const _pDevice; ///< 생성자에서 받는다

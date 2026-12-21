@@ -59,6 +59,7 @@ namespace sw
         const RHIShaderSlots*  _pLastFlushedSlots{ nullptr };                   ///< 슬롯을 마지막으로 낸 표(스트림 · 바인드 포인트). 비교만 하고 읽지 않는다 — 다르면 이쪽 것을 모두 다시 건다
         uint64                 _arrBoundSlotMask[RHIShaderSlots::kKindCount]{}; ///< GL 에 지금 걸린 슬롯 비트(종류마다)
         RHIPipelineStateHandle _boundNativeGraphicsPSO{ 0 };                    ///< 렌더 상태를 건 그래픽스 PSO(0 이면 모름)
+        uint32                 _currentVertexArray{ 0 };                        ///< `glBindVertexArray` 로 마지막에 건 VAO(0 이면 없음). 드로우 뒤에 떼지 않는다 — 다음 드로우가 늘 제 VAO 를 건다
         uint32                 _currentProgram{ 0 };                            ///< `glUseProgram` 으로 마지막에 건 프로그램(0 이면 모름). 컨텍스트 하나에 프로그램 하나라 그래픽스 · 컴퓨트가 함께 쓴다
         /// @brief 지금 렌더 패스 타깃의 높이(px)입니다. 기본 프레임버퍼에서는 뷰포트의 y 를 아래 원점으로 뒤집는 데 씁니다(`setViewportNative`).
         uint32 _renderTargetHeight{ 0 };
