@@ -23,6 +23,25 @@ namespace sw
     class JSONText;
     class JSONValue;
 
+    /**
+     * @struct JWTClaims
+     * @brief 서버가 서명해 보내는 JWT 의 클레임입니다(애플 client secret · 애플 App Store 인증 · APNs 제공자 토큰 · 서비스 계정 단언).
+     * @details 호출부마다 `JSONWriter` 로 같은 클레임 객체를 쓰던 것을 한 곳에 모은다. 값은 `trySign` 이 끝날 때까지 살아 있어야 한다.
+     *          추가 클레임은 이름 · 값 문자열 하나뿐이다(`sub` · `bid` · `scope`). 더 필요하면 `JSONText` 를 받는 `JWTUtil::makeSigned` 를 쓴다.
+     */
+    struct SW_ONLINE_CORE_SERVER_API JWTClaims
+    {
+        string_view                _issuer{};
+        UnixMilliseconds           _issuedAt{};
+        optional<UnixMilliseconds> _expires{};   ///< 없으면 `exp` 를 쓰지 않는다(APNs 제공자 토큰)
+        string_view                _audience{};  ///< 비어 있으면 `aud` 를 쓰지 않는다
+        string_view                _extraName{}; ///< 비어 있으면 추가 클레임을 쓰지 않는다
+        string_view                _extraValue{};
+
+        /** @brief 이 클레임을 본문으로 서명한 압축 JWT 를 @p outCompact 에 만듭니다. 서명하지 못하면 false 입니다. 클레임 객체는 `JSONWriter` 가 쓰므로 값이 다른 클레임을 끼워 넣을 수 없습니다. */
+        [[nodiscard]] bool trySign( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, string_view privateKeyPem, string& outCompact ) const;
+    };
+
     /** @brief JWT 를 서명해 만드는 쪽입니다(클라이언트 비밀 · 서비스 계정 단언 · 테스트 발급자). */
     struct SW_ONLINE_CORE_SERVER_API JWTUtil
     {
@@ -160,7 +179,6 @@ namespace sw
         /** @brief JWKS 문자열(`{"keys":[…]}`)로 키를 교체합니다. RSA(n, e)와 EC P-256(x, y) 서명 키만 읽고 다른 키는 건너뜁니다. 읽은 키가 하나도 없으면 false 를 반환하고 이전 키를 그대로 둡니다. */
         [[nodiscard]] bool  replaceFromJWKS( string_view jwksJSON, UnixMilliseconds now );
         const NetPublicKey* findKey( string_view keyID ) const;
-        int32               getKeyCount() const { return static_cast<int32>( _listEntry.size() ); }
         UnixMilliseconds    getFetchedAt() const { return _fetchedAt; }
         bool                hasKeys() const { return _listEntry.empty() == false; }
 

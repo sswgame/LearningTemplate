@@ -100,18 +100,9 @@ namespace sw
             return Duration::zero();
         if ( _tokenIssued != UnixMilliseconds{} && sinceIssued < _settings._tokenRefreshMin ) // 403 으로 버린 직후다 — 잦은 갱신은 429 로 막힌다
             return _settings._tokenRefreshMin - sinceIssued;
-        JSONWriter writer;
-        writer.beginObject();
-        writer.key( "iss" );
-        writer.valueString( _settings._teamID );
-        writer.key( "iat" );
-        writer.valueInt( now.toSeconds() );
-        writer.endObject();
-        const auto payload = writer.finish();
-        string     token;
-        const bool bSigned = payload.has_value() &&
-                             JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem.reveal(), token );
-        if ( bSigned == false )
+        const JWTClaims claims{ _settings._teamID, now }; // 제공자 토큰은 iss · iat 만 쓴다(만료는 APNs 가 1 시간으로 본다)
+        string          token;
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, _settings._privateKeyPem.reveal(), token ) == false )
         {
             SW_LOG_ERROR_ID( "ApnsPushProvider.CouldNotSignAPNs", "Could not sign the APNs provider token with the key '%#' - check the authentication key", _settings._keyID.c_str() );
             return Internal::kTokenSignFailed;

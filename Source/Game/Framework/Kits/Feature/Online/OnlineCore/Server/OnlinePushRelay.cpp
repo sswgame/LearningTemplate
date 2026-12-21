@@ -32,11 +32,6 @@ namespace sw
             return;
         SW_LOG_ERROR_ID( "OnlinePushRelay.DroppedRelayedPushBody", "Dropped a relayed push %#::%# (body %#): %# - logged once per push and reason", relay._pushEnum.c_str(), relay._pushName.c_str(), relay._bodyType.c_str(), pReason );
     }
-
-    uint64 OnlinePushRelayLog::getRejectedCount() const
-    {
-        return _pRejected->getValue();
-    }
 } // namespace sw
 
 namespace sw

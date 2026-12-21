@@ -102,9 +102,4 @@ namespace sw
         SW_LOG_ERROR_ID( "ServerBus.PublishTopicInvalid", "버스 메시지 %# 를 발행하지 않았다: 주제 '%#' 가 규칙([0-9a-z_.], 1..%# B) 밖이다", typeFqn.c_str(), topic,
                          IServerBusTransport::kMaxTopicSize );
     }
-
-    uint64 ServerBusReadLog::getRejectedCount() const
-    {
-        return _pRejected->getValue();
-    }
 } // namespace sw

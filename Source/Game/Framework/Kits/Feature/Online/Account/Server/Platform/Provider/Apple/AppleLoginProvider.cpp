@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
 
 #include "Core/Base/ReadResult.h"
-#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
@@ -83,26 +82,10 @@ namespace sw
         using Internal = AppleLoginProviderInternal;
         if ( _clientSecret.empty() == false && now + Internal::kSecretRefreshMargin < _secretExpires )
             return _clientSecret;
-        const int64            issuedAtSec = now.toSeconds();
-        const UnixMilliseconds expiresAt   = now + Internal::kSecretLifetime;
-        JSONWriter             writer;
-        writer.beginObject();
-        writer.key( "iss" );
-        writer.valueString( _settings._teamID );
-        writer.key( "iat" );
-        writer.valueInt( issuedAtSec );
-        writer.key( "exp" );
-        writer.valueInt( expiresAt.toSeconds() );
-        writer.key( "aud" );
-        writer.valueString( kAudience );
-        writer.key( "sub" );
-        writer.valueString( getClientID() );
-        writer.endObject();
-        const auto payload = writer.finish();
-        string     secret;
-        const bool bSigned =
-            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, *payload, _signingKeyPem.reveal(), secret );
-        if ( bSigned == false )
+        const UnixMilliseconds expiresAt = now + Internal::kSecretLifetime;
+        const JWTClaims        claims{ _settings._teamID, now, expiresAt, kAudience, "sub", getClientID() };
+        string                 secret;
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, _signingKeyPem.reveal(), secret ) == false )
         {
             SW_LOG_ERROR_ID( "AppleLoginProvider.CouldNotSignClient", "Could not sign the client secret of login provider '%#' with its key", _settings._name.c_str() );
             return {};

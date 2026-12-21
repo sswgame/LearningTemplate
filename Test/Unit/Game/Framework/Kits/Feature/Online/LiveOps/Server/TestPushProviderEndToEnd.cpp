@@ -33,6 +33,7 @@
 #include "Foundation/Network/Transport/StreamPeer.h"
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/LiveOps/Server/PushDispatcherTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/OnlineRuntimeFixture.h"
 #include "Unit/Game/Framework/Runtime/Online/Server/ScopedEnvironmentVariable.h"
 #include "Unit/Game/Framework/Runtime/Online/Service/Server/OnlineTestFixture.h"
@@ -381,7 +382,7 @@ namespace
             _dispatcher.registerDevice( kAccount, registration, 0 );
             SW_EXPECT_TRUE( test::pollUntil( [this]()
             { poll(); }, [this]()
-            { return _dispatcher.getPendingJobCount() == 0; } ) );
+            { return PushDispatcherTestAccess::getPendingJobCount( _dispatcher ) == 0; } ) );
         }
 
         /** @brief 계정에 알림 하나를 보내고 맡긴 배달이 모두 끝날 때까지 돌립니다. */
@@ -394,7 +395,7 @@ namespace
             _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() );
             SW_EXPECT_TRUE( test::pollUntil( [this]()
             { poll(); }, [this]()
-            { return _dispatcher.getPendingJobCount() == 0 && _dispatcher.getInFlightCount() == 0; } ) );
+            { return PushDispatcherTestAccess::getPendingJobCount( _dispatcher ) == 0 && PushDispatcherTestAccess::getInFlightCount( _dispatcher ) == 0; } ) );
         }
     };
 
@@ -499,13 +500,13 @@ SW_TEST_CASE_F( PushEndToEndTest, APNSForbiddenWaitsBeforeSigningAgain )
     _dispatcher.notifyAccount( kAccount, message, WallClock::nowUnixMilliseconds() );
     SW_EXPECT_TRUE( test::pollUntil( [this]()
     { poll(); }, [this]()
-    { return _dispatcher.getPendingJobCount() == 0 && _dispatcher.getInFlightCount() == 1; } ) );
+    { return PushDispatcherTestAccess::getPendingJobCount( _dispatcher ) == 0 && PushDispatcherTestAccess::getInFlightCount( _dispatcher ) == 1; } ) );
     for ( int32 index = 0; index < 8; ++index ) // 제공자 답(RateLimited)이 발송기에 닿을 틈
     {
         poll();
     }
     SW_EXPECT_EQUAL( size_t( 1 ), _apns._listRequest.size() ); // 다시 서명하지 않아 보내지도 않았다
-    SW_EXPECT_EQUAL( 1, _dispatcher.getInFlightCount() );      // 버리지 않고 간격 뒤에 다시 보낸다
+    SW_EXPECT_EQUAL( 1, PushDispatcherTestAccess::getInFlightCount( _dispatcher ) ); // 버리지 않고 간격 뒤에 다시 보낸다
     SW_EXPECT_EQUAL( uint64( 0 ), _dispatcher.getStats()._deliveredCount );
 }
 
