@@ -59,6 +59,15 @@ namespace sw::editor
             uint32 _nodeGraphID{ 0 };
         };
 
+        /** @brief 이번 프레임에 풀린 배선 하나입니다(양 끝 핀 번호). 그리기마다 `hashed_string` 으로 포트를 다시 찾지 않는다. */
+        struct ResolvedLink
+        {
+            uint32 _wireID{ 0 };
+            uint32 _outPin{ 0 };
+            uint32 _inPin{ 0 };
+            bool   _bInvert{ false };
+        };
+
         /**
          * @brief 회로를 다시 읽은 뒤 창 상태(캔버스 자리 · 고른 노드 · 폼 · 문제)를 맞춥니다.
          * @param selectedID 읽기 전에 고른 노드의 이름입니다. 그래프 번호는 읽을 때마다 1 부터 다시 매기므로 같은 회로면 이름으로 다시 찾고, 다른 오브젝트의 회로면 고름을 푼다.
@@ -105,7 +114,8 @@ namespace sw::editor
         GimmickGraphEditModel        _model;
         EditorNodeGraph              _nodeGraph;
         vector<EditorGraphNodeIssue> _listIssue;
-        GimmickEditSession           _session; ///< 편집하는 회로(핸들)와 읽기 · 쓰기
+        vector<ResolvedLink>         _listLink; ///< `drawCanvasArea` 가 프레임 앞에서 푼 배선(핀이 이어졌는지 묻는 `isPinLinked` 도 이것을 본다)
+        GimmickEditSession           _session;  ///< 편집하는 회로(핸들)와 읽기 · 쓰기
         PortChoice                   _formFrom;
         PortChoice                   _formTo;
         EditorTextFieldDraft         _textDraft; ///< 노드 id · 매개변수 칸의 초안(`EditorWidgets::drawCommittedText`)
@@ -113,5 +123,6 @@ namespace sw::editor
         uint64                       _signature;
         uint32                       _selectedNode;
         uint8                        _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
+        uint8                        _bLayoutDirty  : 1; ///< 노드 자리 · 주석 상자가 커밋 없이 바뀌었다 — 이때만 마우스를 놓은 프레임에 서명을 비교한다
     };
 } // namespace sw::editor

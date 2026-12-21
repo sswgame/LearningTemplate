@@ -65,6 +65,7 @@ namespace sw::editor
         , _model{ game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() }
         , _nodeGraph{ &ed::SetCurrentEditor }
         , _listIssue{}
+        , _listLink{}
         , _session{}
         , _formFrom{}
         , _formTo{}
@@ -73,6 +74,7 @@ namespace sw::editor
         , _signature{ 0 }
         , _selectedNode{ 0 }
         , _bSeedComments{ SW_FALSE }
+        , _bLayoutDirty{ SW_FALSE }
     {
         _nodeGraph.setCommentsEnabled( true ); // 주석 상자는 컴포넌트에 실린다(`GimmickComponent` 의 주석 목록)
     }
@@ -90,6 +92,7 @@ namespace sw::editor
             node._bPlaced = false;
         }
         _bSeedComments = SW_TRUE;
+        _bLayoutDirty  = SW_FALSE;
         _signature     = _model.computeSignature();
         // 그래프 번호는 읽을 때마다 새로 매긴다. 번호로 두면 다른 회로 · 되돌린 회로의 엉뚱한 노드를 고른 채 보인다.
         const bool             bKeepSelection = sync != GimmickSync::OwnerChanged && selectedID.empty() == false;
@@ -126,12 +129,18 @@ namespace sw::editor
             if ( node._bPlaced == false || _nodeGraph.findDrawnNodePosition( node._graphID, position ) == false )
                 continue; // 이 프레임에 더한 노드 — 캔버스가 아직 모른다
             if ( EditorSessionPolicy::hasNodeMoved( node._position._x, node._position._y, position._x, position._y ) )
+            {
                 node._position = position;
+                _bLayoutDirty  = SW_TRUE;
+            }
         }
-        if ( _nodeGraph.needsContentFit() == false )
-            (void)_nodeGraph.syncCommentLayout( _model.getMutableComments() ); // 바뀐 것은 아래 서명 비교가 본다
-        // 구조 편집은 그 자리에서 커밋한다 — 커밋한 서명과 다르면 남은 것은 배치(끌기 · 늘이기 · 자동 배치)다. 끄는 동안에는 쌓기만 한다.
-        if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) || _model.computeSignature() == _signature )
+        if ( _nodeGraph.needsContentFit() == false && _nodeGraph.syncCommentLayout( _model.getMutableComments() ) )
+            _bLayoutDirty = SW_TRUE;
+        // 구조 편집은 그 자리에서 커밋한다 — 남은 것은 배치(끌기 · 늘이기 · 자동 배치)다. 끄는 동안에는 쌓기만 하고, 바뀐 것이 있을 때만 서명(리플렉션 직렬화)을 비교한다.
+        if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) || _bLayoutDirty == SW_FALSE )
+            return;
+        _bLayoutDirty = SW_FALSE;
+        if ( _model.computeSignature() == _signature )
             return;
         commitEdit( "Move Gimmick Nodes" );
     }
@@ -187,7 +196,10 @@ namespace sw::editor
         }
 
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AutoLayout" ) } ) )
+        {
             _model.autoLayout();
+            _bLayoutDirty = SW_TRUE; // 서명이 달라졌으니 마우스를 놓은 프레임에 한 편집으로 남는다
+        }
         EditorAutomationMarks::record( "gimmick.layout" );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NodesWiresProblems", TextArgumentList().addText( "name", _session.getOwnerName().c_str() ).addInteger( "nodesCount", static_cast<int64>( _model.getNodes().size() ) ).addInteger( "wiresCount", static_cast<int64>( _model.getWires().size() + _model.getOrphanWires().size() ) ).addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );
@@ -215,15 +227,8 @@ namespace sw::editor
         }
 
         drawComments();
-        for ( GimmickGraphNode& node : _model.getMutableNodes() )
-        {
-            drawNode( node );
-            if ( node._bPlaced == false )
-            {
-                ed::SetNodePosition( EditorNodeGraphID::toNodeID( node._graphID ), ImVec2{ node._position._x, node._position._y } );
-                node._bPlaced = true;
-            }
-        }
+        // 배선의 양 끝 포트는 프레임에 한 번만 푼다 — 노드 핀의 연결 표시(`isPinLinked`)와 링크 그리기가 함께 쓴다.
+        _listLink.clear();
         for ( const GimmickGraphWire& wire : _model.getWires() )
         {
             const GimmickNodeKind* pFromKind = _model.findKindByGraphID( wire._fromNode );
@@ -234,9 +239,22 @@ namespace sw::editor
             const optional<uint32> inPort  = pToKind->findInput( hashed_string( wire._toPort ) );
             if ( outPort.has_value() == false || inPort.has_value() == false )
                 continue;
-            const ImVec4 color = wire._bInvert ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) : ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
-            ed::Link( EditorNodeGraphID::toLinkID( wire._graphID ), EditorNodeGraphID::toPinID( GimmickGraphPanelInternal::makeOutputPin( wire._fromNode, static_cast<uint32>( *outPort ) ) ),
-                      EditorNodeGraphID::toPinID( GimmickGraphPanelInternal::makeInputPin( wire._toNode, static_cast<uint32>( *inPort ) ) ), color, wire._bInvert ? 3.0f : 1.0f );
+            _listLink.push_back( ResolvedLink{ wire._graphID, GimmickGraphPanelInternal::makeOutputPin( wire._fromNode, static_cast<uint32>( *outPort ) ),
+                                               GimmickGraphPanelInternal::makeInputPin( wire._toNode, static_cast<uint32>( *inPort ) ), wire._bInvert } );
+        }
+        for ( GimmickGraphNode& node : _model.getMutableNodes() )
+        {
+            drawNode( node );
+            if ( node._bPlaced == false )
+            {
+                ed::SetNodePosition( EditorNodeGraphID::toNodeID( node._graphID ), ImVec2{ node._position._x, node._position._y } );
+                node._bPlaced = true;
+            }
+        }
+        for ( const ResolvedLink& link : _listLink )
+        {
+            const ImVec4 color = link._bInvert ? EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ) : ImVec4{ 1.0f, 1.0f, 1.0f, 1.0f };
+            ed::Link( EditorNodeGraphID::toLinkID( link._wireID ), EditorNodeGraphID::toPinID( link._outPin ), EditorNodeGraphID::toPinID( link._inPin ), color, link._bInvert ? 3.0f : 1.0f );
         }
 
         vector<EditorGraphNodeIssue> listNodeIssue;
@@ -314,19 +332,9 @@ namespace sw::editor
 
     bool GimmickGraphPanel::isPinLinked( uint32 pinID ) const
     {
-        const uint32 nodeID = GimmickGraphPanelInternal::decodeNode( pinID );
-        const uint32 port   = GimmickGraphPanelInternal::decodePort( pinID );
-        for ( const GimmickGraphWire& wire : _model.getWires() )
+        for ( const ResolvedLink& link : _listLink )
         {
-            const bool   bOutput  = GimmickGraphPanelInternal::isOutputPin( pinID );
-            const uint32 wireNode = bOutput ? wire._fromNode : wire._toNode;
-            if ( wireNode != nodeID )
-                continue;
-            const GimmickNodeKind* pKind = _model.findKindByGraphID( nodeID );
-            if ( pKind == nullptr )
-                continue;
-            const optional<uint32> wirePort = bOutput ? pKind->findOutput( hashed_string( wire._fromPort ) ) : pKind->findInput( hashed_string( wire._toPort ) );
-            if ( wirePort.has_value() && static_cast<uint32>( *wirePort ) == port )
+            if ( link._outPin == pinID || link._inPin == pinID )
                 return true;
         }
         return false;
@@ -570,8 +578,9 @@ namespace sw::editor
             _statusText = SW_LOCKEY( "EdPlugin", "CouldNotWriteTheCircuitProperties" );
             return;
         }
-        _signature  = _model.computeSignature();
-        _statusText = pLabel;
+        _signature    = _model.computeSignature();
+        _bLayoutDirty = SW_FALSE;
+        _statusText   = pLabel;
         refreshIssues();
         SW_LOG_INFO_ID( "GimmickGraph.Edited", "Logic circuit graph %#", pLabel );
     }
