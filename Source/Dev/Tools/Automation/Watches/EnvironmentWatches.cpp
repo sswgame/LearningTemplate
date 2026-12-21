@@ -15,7 +15,6 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -81,35 +80,10 @@ namespace sw
         /** @brief 환경 계통(표면 발자국 · 변형 · 배 · 폴리지 · 바람)의 감시 값 · 개발 명령 · 캡처 대기입니다. */
         struct EnvironmentWatchesInternal
         {
-            static const SurfaceFootprintSubsystem* findFootprintSystem( const AutomationWatchQuery& query )
-            {
-                return query._pManager != nullptr ? &query._pManager->getSubsystem<SurfaceFootprintSubsystem>() : nullptr;
-            }
-
-            /** @brief 감시 값 `Surface.FootprintPlaced` 입니다. 이 씬에서 찍은 발자국 수(누적)입니다. */
-            [[nodiscard]] static bool tryGetFootprintPlaced( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceFootprintSubsystem* pSystem = findFootprintSystem( query );
-                if ( pSystem == nullptr )
-                    return false;
-                outValue.setNumber( pSystem->getPlacedCount() );
-                return true;
-            }
-
-            /** @brief 감시 값 `Surface.WetPrintPlaced` 입니다. 이 씬에서 찍은 젖은 자국 수(누적)입니다. */
-            [[nodiscard]] static bool tryGetWetPrintPlaced( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceFootprintSubsystem* pSystem = findFootprintSystem( query );
-                if ( pSystem == nullptr )
-                    return false;
-                outValue.setNumber( pSystem->getWetPrintCount() );
-                return true;
-            }
-
             /** @brief 감시 값이 읽을 기록입니다 — @p bTarget 이면 대상 오브젝트의 기록, 아니면 씬 전체입니다. 없으면 @p outValue 에 까닭을 적고 nullptr 입니다. */
             static const SurfaceFootstepRecord* findRecord( const AutomationWatchQuery& query, bool bTarget, AutomationWatchValue& outValue )
             {
-                const SurfaceFootprintSubsystem* pSystem = findFootprintSystem( query );
+                const SurfaceFootprintSubsystem* pSystem = query.findSceneSubsystem<SurfaceFootprintSubsystem>();
                 if ( pSystem == nullptr )
                     return nullptr;
                 if ( bTarget == false )
@@ -204,15 +178,10 @@ namespace sw
                 return true;
             }
 
-            static const SurfaceDeformSubsystem* findDeformSystem( const AutomationWatchQuery& query )
-            {
-                return query._pManager != nullptr ? &query._pManager->getSubsystem<SurfaceDeformSubsystem>() : nullptr;
-            }
-
             /** @brief 감시 값 `Surface.DeformDepth` 입니다. 키 "x z"(월드 m) 자리가 꺼진 깊이(m, 솟았으면 음수)입니다. */
             [[nodiscard]] static bool tryGetDepth( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
+                const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
                 float32                       arrPoint[2]{};
                 if ( pSystem == nullptr || StringUtil::parseExactFloats( query._key, " ", arrPoint, 2 ) == false )
                 {
@@ -226,7 +195,7 @@ namespace sw
             /** @brief 감시 값 `Surface.DeformDeepestNear` 입니다. 키 "x z r"(월드 m) — (x, z) 둘레 한 변 2r 정사각형 안에서 가장 깊이 꺼진 깊이(m)입니다. */
             [[nodiscard]] static bool tryGetDeepestNear( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
+                const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
                 float32                       arrArea[3]{};
                 const bool                    bAreaRead = pSystem != nullptr && StringUtil::parseExactFloats( query._key, " ", arrArea, 3 );
                 if ( bAreaRead == false || arrArea[2] < 0.0f )
@@ -238,33 +207,13 @@ namespace sw
                 return true;
             }
 
-            /** @brief 감시 값 `Surface.DeformStamps` 입니다. 이 씬에서 찍은 도장 수(누적)입니다. */
-            [[nodiscard]] static bool tryGetStamps( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
-                if ( pSystem == nullptr )
-                    return false;
-                outValue.setNumber( pSystem->getStampCount() );
-                return true;
-            }
-
             /** @brief 감시 값 `Surface.DeformWetTexels` 입니다. 젖은 자국이 아직 마르지 않은 칸 수입니다. */
             [[nodiscard]] static bool tryGetWetTexels( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
+                const SurfaceDeformSubsystem* pSystem = query.findSceneSubsystem<SurfaceDeformSubsystem>();
                 if ( pSystem == nullptr )
                     return false;
                 outValue.setNumber( pSystem->getGrid().countWetTexels() );
-                return true;
-            }
-
-            /** @brief 감시 값 `Surface.DeformHeld` 입니다. 지금 붙잡힌 도장 수입니다. */
-            [[nodiscard]] static bool tryGetHeld( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceDeformSubsystem* pSystem = findDeformSystem( query );
-                if ( pSystem == nullptr )
-                    return false;
-                outValue.setNumber( pSystem->getPersistentStampCount() );
                 return true;
             }
 
@@ -387,10 +336,10 @@ namespace sw
         };
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( surfaceFootprintPlaced, "Surface.FootprintPlaced", "Footprints stamped on the surface deform layer in this scene (cumulative)",
-                               &EnvironmentWatchesInternal::tryGetFootprintPlaced, false, false, Simulation );
-    SW_AUTOMATION_QUERY_WATCH( surfaceWetPrintPlaced, "Surface.WetPrintPlaced", "Wet prints left by wet feet on dry ground in this scene (cumulative)",
-                               &EnvironmentWatchesInternal::tryGetWetPrintPlaced, false, false, Simulation );
+    SW_AUTOMATION_WATCH( surfaceFootprintPlaced, "Surface.FootprintPlaced", "Footprints stamped on the surface deform layer in this scene (cumulative)",
+                         &tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getPlacedCount>, Simulation );
+    SW_AUTOMATION_WATCH( surfaceWetPrintPlaced, "Surface.WetPrintPlaced", "Wet prints left by wet feet on dry ground in this scene (cumulative)",
+                         &tryGetSceneSubsystemValue<&SurfaceFootprintSubsystem::getWetPrintCount>, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceFootstepCount, "Surface.FootstepCount", "Footsteps on the surface kind named key (cumulative)", &EnvironmentWatchesInternal::tryGetCount<false>,
                                false, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceLastFootstep, "Surface.LastFootstep", "Surface kind of the last footstep", &EnvironmentWatchesInternal::tryGetLastKind<false>, false, false, Simulation );
@@ -414,9 +363,8 @@ namespace sw
                                true, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDeepestNear, "Surface.DeformDeepestNear", "Deepest sink (m) within the square of half side r around key 'x z r'",
                                &EnvironmentWatchesInternal::tryGetDeepestNear, false, true, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &EnvironmentWatchesInternal::tryGetStamps, false,
-                               false, Render );
-    SW_AUTOMATION_QUERY_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &EnvironmentWatchesInternal::tryGetHeld, false, false, Render );
+    SW_AUTOMATION_WATCH( surfaceDeformStamps, "Surface.DeformStamps", "Stamps put on the surface deform layer in this scene (cumulative)", &tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getStampCount>, Render );
+    SW_AUTOMATION_WATCH( surfaceDeformHeld, "Surface.DeformHeld", "Stamps held on the surface deform layer now", &tryGetSceneSubsystemValue<&SurfaceDeformSubsystem::getPersistentStampCount>, Render );
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformWetTexels, "Surface.DeformWetTexels", "Texels of the surface deform layer still wet from wet footprints", &EnvironmentWatchesInternal::tryGetWetTexels,
                                false, false, Render );
 

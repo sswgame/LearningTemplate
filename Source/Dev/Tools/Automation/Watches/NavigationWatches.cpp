@@ -109,16 +109,19 @@ namespace sw
             [[nodiscard]] static bool tryGetAreaCost( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const size_t colon = query._key.find( ':' );
-                if ( query._pManager == nullptr || colon == string_view::npos )
+                if ( colon == string_view::npos )
                 {
                     outValue.setText( "key must be <agent type>:<area>" );
                     return false;
                 }
+                const SceneNavigationSubsystem* const pNavigation = query.findSceneSubsystem<SceneNavigationSubsystem>();
+                if ( pNavigation == nullptr )
+                    return false;
                 float32             cost     = 0.0f;
                 bool                bAllowed = false;
                 const hashed_string agentType{ query._key.substr( 0, colon ) };
                 const hashed_string area{ query._key.substr( colon + 1 ) };
-                if ( query._pManager->getSubsystem<SceneNavigationSubsystem>().findAgentAreaCost( agentType, area, cost, bAllowed ) == false )
+                if ( pNavigation->findAgentAreaCost( agentType, area, cost, bAllowed ) == false )
                 {
                     outValue.setText( "navigation settings not read yet, or unknown agent type or area" );
                     return false;

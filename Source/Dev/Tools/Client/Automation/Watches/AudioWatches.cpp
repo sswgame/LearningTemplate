@@ -25,13 +25,15 @@ namespace sw
             /** @brief 활성 씬 오디오의 오디오 엔진입니다. 씬이나 엔진이 없으면 nullptr 입니다. */
             [[nodiscard]] static const AudioEngine* findEngine( const GameObjectManager* pManager )
             {
-                return pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioEngine() : nullptr;
+                const SceneAudioSubsystem* const pAudio = findSceneSubsystem<SceneAudioSubsystem>( pManager );
+                return pAudio != nullptr ? pAudio->findAudioEngine() : nullptr;
             }
 
             /** @brief 활성 씬 오디오가 쓰는 오디오 서비스입니다. 씬이나 서비스가 없으면 nullptr 입니다. */
             [[nodiscard]] static const AudioSubsystem* findService( const GameObjectManager* pManager )
             {
-                return pManager != nullptr ? pManager->getSubsystem<SceneAudioSubsystem>().findAudioSubsystem() : nullptr;
+                const SceneAudioSubsystem* const pAudio = findSceneSubsystem<SceneAudioSubsystem>( pManager );
+                return pAudio != nullptr ? pAudio->findAudioSubsystem() : nullptr;
             }
 
             /** @brief `Audio.InstanceCount` · `Audio.RenderedSeconds` 의 활동 수 — 오디오 스레드가 지금까지 렌더한 프레임 수입니다(게시가 멈추면 값도 멈춘다). */
@@ -109,9 +111,10 @@ namespace sw
             /** @brief 감시 값 `Audio.ReverbIntensity` 입니다. 리버브 존들이 스냅샷 `key` 에 건 세기입니다. */
             [[nodiscard]] static bool tryGetReverbIntensity( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                if ( query._pManager == nullptr )
+                const SceneAudioSubsystem* const pAudio = query.findSceneSubsystem<SceneAudioSubsystem>();
+                if ( pAudio == nullptr )
                     return false;
-                outValue.setNumber( query._pManager->getSubsystem<SceneAudioSubsystem>().getZoneIntensity( hashed_string{ query._key } ) );
+                outValue.setNumber( pAudio->getZoneIntensity( hashed_string{ query._key } ) );
                 return true;
             }
         };
