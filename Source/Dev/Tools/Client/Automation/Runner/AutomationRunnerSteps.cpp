@@ -609,7 +609,8 @@ namespace sw
             AutomationRunner&                       runner   = asRunner( context );
             const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationBlocker::findWaiting( AutomationBlockScope::Finish )._pName;
             fixed_string<constant::buffer::kMax256> waitingFor;
-            waitingFor.assignFormatTruncated( "background work to finish before <Pass/> (%#)", pBlocker != nullptr ? pBlocker : "none" );
+            if ( runner.isWaitingForDue() ) // 대기 까닭 글은 실행기가 글을 쓸 차례에만 짓는다 — 나머지 프레임은 앞 글이 남는다
+                waitingFor.assignFormatTruncated( "background work to finish before <Pass/> (%#)", pBlocker != nullptr ? pBlocker : "none" );
             const AutomationStepHold hold = runner.holdUntilReady( step, input, pBlocker == nullptr, AutomationTimeLimits::kMaxFinishWaitFrames, waitingFor.view() );
             runner._run._bFinishWaiting   = hold == AutomationStepHold::Hold;
             if ( hold == AutomationStepHold::Run && pBlocker != nullptr )
@@ -747,21 +748,25 @@ namespace sw
                 runner.giveUpWait( step, AutomationFailureKind::WaitStalled, conditionName, textBuilder.view() );
                 return AutomationStepHold::Skip;
             }
+            // 대기 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)와 시한이 나 실패 문구가 쓸 때만 짓는다 — 나머지 프레임은 앞 글이 남는다.
             StringBuilder<constant::buffer::kMax256> waitingForBuilder;
-            if ( cover.isWaiting() )
-                waitingForBuilder.appendFormat( "the render to settle (covered by %#)", cover._pName );
-            else if ( pendingJobCount > 0 )
-                waitingForBuilder.appendFormat( "the render to settle (%# asset job(s) pending)", pendingJobCount );
-            else if ( bRestartPending )
-                waitingForBuilder.append( "the render to settle (the view history restarted - waiting for its first drawn frame)" );
-            else
-                waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName, condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
-            const string_view        waitingFor = waitingForBuilder.view();
-            const AutomationStepHold hold       = runner.holdUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWall, waitingFor );
+            const auto                               describeWaiting = [&]() -> string_view
+            {
+                if ( cover.isWaiting() )
+                    waitingForBuilder.appendFormat( "the render to settle (covered by %#)", cover._pName );
+                else if ( pendingJobCount > 0 )
+                    waitingForBuilder.appendFormat( "the render to settle (%# asset job(s) pending)", pendingJobCount );
+                else if ( bRestartPending )
+                    waitingForBuilder.append( "the render to settle (the view history restarted - waiting for its first drawn frame)" );
+                else
+                    waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName, condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
+                return waitingForBuilder.view();
+            };
+            const AutomationStepHold hold = runner.holdUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWall, runner.isWaitingForDue() ? describeWaiting() : string_view{} );
             if ( hold == AutomationStepHold::Hold )
                 return hold;
             StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "the render did not settle within its wall-clock limit - waited for %#", waitingFor );
+            reason.appendFormat( "the render did not settle within its wall-clock limit - waited for %#", waitingForBuilder.view().empty() ? describeWaiting() : waitingForBuilder.view() );
             runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, conditionName, reason.view() );
             return AutomationStepHold::Skip;
         }
@@ -827,12 +832,16 @@ namespace sw
             run._assetStableFrameCount = bStable ? run._assetStableFrameCount + 1 : 0;
             const bool bReady          = bNone ? bStable : run._assetStableFrameCount > kAssetStabilityTrailFrames;
             // 덮개 · 에셋 일의 시한은 렌더 정착이 선 뒤부터 센다(정착을 기다린 프레임은 그 대기의 몫이다).
-            const uint32                            firstFrame = run._stableHoldFrame == AutomationStepTimeline::kNotStable ? 0u : run._stableHoldFrame + 1u;
+            const uint32 firstFrame = run._stableHoldFrame == AutomationStepTimeline::kNotStable ? 0u : run._stableHoldFrame + 1u;
+            // 대기 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)에만 짓는다 — 나머지 프레임은 앞 글이 남는다. 놓이는 길은 글을 쓰지 않는다.
             fixed_string<constant::buffer::kMax256> waitingFor;
-            if ( cover.isWaiting() )
-                waitingFor.assignFormatTruncated( "the screen to settle before the screenshot (covered by %#)", cover._pName );
-            else
-                waitingFor.assignFormatTruncated( "the screen to settle before the screenshot (%#)", bStable ? "trailing frames" : "assets pending" );
+            if ( runner.isWaitingForDue() )
+            {
+                if ( cover.isWaiting() )
+                    waitingFor.assignFormatTruncated( "the screen to settle before the screenshot (covered by %#)", cover._pName );
+                else
+                    waitingFor.assignFormatTruncated( "the screen to settle before the screenshot (%#)", bStable ? "trailing frames" : "assets pending" );
+            }
             const AutomationStepHold hold = runner.holdUntilReady( step, input, bReady, firstFrame + AutomationTimeLimits::kMaxAssetStabilityFrames, waitingFor.view() );
             if ( hold == AutomationStepHold::Hold )
                 return hold;

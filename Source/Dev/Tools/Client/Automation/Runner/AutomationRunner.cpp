@@ -128,7 +128,7 @@ namespace sw
     {
         struct AutomationRunnerInternal
         {
-            static constexpr uint32 kWaitingForRefreshFrames = 64; ///< `WaitUntil` 이 대기 까닭 글(감시 값이 든다)을 다시 짓는 간격 - 대기 보고는 이만큼 묵은 값을 본다
+            static constexpr uint32 kWaitingForRefreshFrames = 64; ///< 붙잡는 단계가 대기 까닭 글(감시 값 · 진척이 든다)을 다시 짓는 간격(`isWaitingForDue`) - 대기 보고는 이만큼 묵은 값을 본다
 
             /**
              * @brief 이 실행의 산출물 폴더(`Saved/Automation/<시나리오>/<프로세스>`)입니다 — 사진 · 녹화가 여기 쌓인다.
@@ -1020,6 +1020,11 @@ namespace sw
         return AutomationStepHold::Hold;
     }
 
+    bool AutomationRunner::isWaitingForDue() const
+    {
+        return _run._holdFrameCount % AutomationRunnerInternal::kWaitingForRefreshFrames == 0;
+    }
+
     AutomationStepHold AutomationRunner::holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor )
     {
         const MonotonicNanoseconds now = readNowWithoutCompile(); // 컴파일(빈 캐시 · GL 링크)로 멈춘 프레임은 대기 시간이 아니다 — 전체 시한과 같은 시계
@@ -1115,8 +1120,7 @@ namespace sw
             }
             return waitingForText.view();
         };
-        const bool        bWaitingForDue = heldFrameCount % AutomationRunnerInternal::kWaitingForRefreshFrames == 0;
-        const string_view heldWaitingFor = bWaitingForDue ? describeWait() : string_view{};
+        const string_view heldWaitingFor = isWaitingForDue() ? describeWait() : string_view{};
         const string*     pWatch         = step.findAttribute( "watch" );
         const string_view watchName      = pWatch != nullptr ? string_view{ *pWatch } : string_view{};
         // 감시 값의 지금 글이다. 그려 보기 판정에만 읽는다(실패 길 전용이라 통과하는 대기는 읽지 않는다).
