@@ -5,6 +5,7 @@
  *          관계(`OccupantRelation`)마다 맵이 따로다. 원천은 오브젝트 핸들만 적는다(같은 오브젝트의 컴포넌트가 여럿이면 읽는 쪽이 골라낸다).
  *          - 겹침: 원천(`GimmickTriggerComponent`)이 겹친 것 목록을 바꾸는 한 길(`addOccupant` · `removeOccupant` · 사라진 핸들 거르기). 읽는 쪽은 이동기가 묻는 오르기 구역(캐릭터 층)이다.
  *          - 좌석 · 쥠: `VehicleSeatComponent::setOccupant` · `GrabberComponent::setHeld` 가 단일 핸들 칸을 바꾸는 한 길이다.
+ *          - 좌석 칸은 상태 복원이 시작 뒤에도 덮어쓸 수 있어(RuntimeState) `VehicleSeatComponent::onStateApplied` 가 색인을 칸에 맞춘다.
  *          - 시작: 원천은 `onBeginPlay` 에서 이미 든 값(저장된 PROPERTY, 플레이 복원 · 핫 리로드는 사건을 다시 내지 않는다)을 `add` 로 넣는다. `add` 는 같은 쌍을 두 번 넣지 않는다.
  *          - 차례: 한 오브젝트가 점유된 원천의 순서는 먼저 점유된 순서다(실행마다 같다).
  *          - 스레드: 쓰기는 게임 스레드의 사건 · 시작 · 끝 · 등록 때만이고 틱 중에는 바뀌지 않는다(원천의 칸과 같은 보장). 병렬 틱이 `find` · `findSources` 로 읽는다.

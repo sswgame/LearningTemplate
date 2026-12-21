@@ -92,7 +92,13 @@ namespace sw
         Component::onBeginPlay();
         _bRestorePending = _occupant.isValid() ? SW_TRUE : SW_FALSE;
         // 복원 · 핫 리로드가 든 탑승자는 앉는 사건 없이 오므로 색인에 심는다(다시 앉히기 전에도 `findSeatOf` 가 찾는다).
-        setOccupant( findMutableManager(), _occupant );
+        syncOccupantIndex( findMutableManager() );
+    }
+
+    void VehicleSeatComponent::onStateApplied( bool bRestored )
+    {
+        Component::onStateApplied( bRestored );
+        syncOccupantIndex( findMutableManager() ); // 등록 전이면 매니저가 없어 건너뛴다 — 시작이 심는다
     }
 
     void VehicleSeatComponent::onUnregister( GameObjectManager& manager )

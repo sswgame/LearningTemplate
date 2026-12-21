@@ -157,6 +157,8 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
         /** @brief 앉은 쪽이 있으면 내려 줍니다. 탈것이 사라질 때 부릅니다. */
         void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 시작 뒤에 상태 복원(되감기 · 되돌리기)이 탑승자 칸을 덮어쓰면 색인을 새 칸에 맞춥니다. */
+        void onStateApplied( bool bRestored ) override;
 
     private:
         /** @brief 카메라 킥 · 충격과 소리 파라미터를 겁니다(오디오 · 카메라 디렉터는 게임 스레드에서만 부른다). */
@@ -170,6 +172,8 @@ namespace sw
          * @param pManager 등록된 동안의 매니저. nullptr 이면(등록 밖) 색인은 `onUnregister` 가 이미 비웠다.
          */
         void setOccupant( GameObjectManager* pManager, GameObjectHandle rider );
+        /** @brief 색인에 적힌 탑승자(`_indexedOccupant`)를 지금 칸(`_occupant`)으로 맞춥니다. 상태 복원이 칸을 직접 덮어쓴 뒤에도 옛 항목을 정확히 뺀다. */
+        void syncOccupantIndex( GameObjectManager* pManager );
         /**
          * @brief 되살아난 탑승을 다시 만듭니다 — 빙의 · 이동 멈춤 · 소켓 붙임 · 탑승 자세는 상태에 실리지 않는다. 앉히지 못하면 탈것에 매달린 채 두지 않고 하차 자리에 내려놓습니다.
          * @details 자동 빙의(`ControlSystem::autoPossess`)가 조종자에게 자기 폰을 쥐여 준 뒤에 부른다 — 그래야 탈 때처럼 조종자와 탈것의 앞 조종자(말 AI)를 다시 안다.
@@ -194,7 +198,8 @@ namespace sw
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
 
-        GameObjectHandle _indexSource{}; ///< 색인에 적는 이 좌석의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
+        GameObjectHandle _indexSource{};     ///< 색인에 적는 이 좌석의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
+        GameObjectHandle _indexedOccupant{}; ///< 색인에 지금 적혀 있는 탑승자(`_occupant` 는 상태 복원이 직접 덮으므로 따로 든다)
         PROPERTY( RuntimeState )
         GameObjectHandle _occupant{}; ///< 앉은 탑승자의 오브젝트. 저장 · 스냅샷(미니게임에서 돌아오기 · 되감기 · 핫 리로드)에 실리고 되살아난 뒤 다시 앉힌다(`restoreRider`)
         PROPERTY( Transient )

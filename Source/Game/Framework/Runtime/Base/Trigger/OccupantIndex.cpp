@@ -29,9 +29,12 @@ namespace sw
 
     void OccupantIndex::release( GameObjectManager& manager )
     {
+        // 매니저를 비울 때 프레임 시스템이 먼저 떨어지고 그 뒤에 컴포넌트가 해제된다(`GameObjectManager::clear`) — 색인이 없으면 뗄 것이 없다.
         OccupantIndex* pIndex = manager.findFrameSystem<OccupantIndex>();
-        SW_ASSERT( pIndex != nullptr && pIndex->_userCount > 0 );
-        if ( pIndex == nullptr || pIndex->_userCount == 0 )
+        if ( pIndex == nullptr )
+            return;
+        SW_ASSERT( pIndex->_userCount > 0 );
+        if ( pIndex->_userCount == 0 )
             return;
         --pIndex->_userCount;
         if ( pIndex->_userCount == 0 )

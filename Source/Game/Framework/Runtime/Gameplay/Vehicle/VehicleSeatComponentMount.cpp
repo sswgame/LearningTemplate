@@ -244,12 +244,20 @@ namespace sw
 
     void VehicleSeatComponent::setOccupant( GameObjectManager* pManager, GameObjectHandle rider )
     {
-        OccupantIndex* pIndex = pManager != nullptr ? OccupantIndex::find( *pManager ) : nullptr;
-        if ( pIndex != nullptr && _occupant.isValid() )
-            pIndex->remove( OccupantRelation::Seat, _occupant, _indexSource );
         _occupant = rider;
-        if ( pIndex != nullptr && _occupant.isValid() )
-            pIndex->add( OccupantRelation::Seat, _occupant, _indexSource );
+        syncOccupantIndex( pManager );
+    }
+
+    void VehicleSeatComponent::syncOccupantIndex( GameObjectManager* pManager )
+    {
+        OccupantIndex* pIndex = pManager != nullptr ? OccupantIndex::find( *pManager ) : nullptr;
+        if ( pIndex == nullptr )
+            return;
+        if ( _indexedOccupant.isValid() )
+            pIndex->remove( OccupantRelation::Seat, _indexedOccupant, _indexSource );
+        _indexedOccupant = _occupant;
+        if ( _indexedOccupant.isValid() )
+            pIndex->add( OccupantRelation::Seat, _indexedOccupant, _indexSource );
     }
 
     void VehicleSeatComponent::clearOccupancy( GameObjectManager* pManager )

@@ -9,6 +9,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/RemoteControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -18,6 +19,7 @@
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestVehicleSeat )
@@ -245,6 +247,7 @@ SW_TEST_CASE( VehicleSeatTest, RestoredRiderSitsAgain )
     rig.update();
     rig.update();
     SW_EXPECT_TRUE( pSeat->getOccupant() == rig._pRider->getHandle() );
+    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rig._pRider->getHandle() ) == pSeat ); // 불러온 값은 onBeginPlay 가 색인에 심는다
     SW_EXPECT_TRUE( pPawn->getController() == rig._pController->getHandle() );
     SW_EXPECT_TRUE( rig._pRiderRoot->getParent() == pRestored->getPrimarySceneComponent() );
     SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, false ) );
@@ -328,6 +331,86 @@ SW_TEST_CASE( VehicleSeatTest, SeatFreesWhenTheRiderIsGone )
     PawnComponent* pNextPawn = pNext->addComponent<PawnComponent>();
     rig._pController->possess( *pNextPawn );
     SW_EXPECT_TRUE( VehicleSeatComponent::mount( *pNextPawn, *rig._pSeat ) == MountResult::Mounted );
+}
+
+namespace
+{
+    /** @brief 탑승자 쪽 역색인에 적힌 탈것 수입니다. 색인이 없거나 항목이 없으면 0 입니다. */
+    size_t countIndexedVehicles( const GameObjectManager& manager, const GameObjectHandle& rider )
+    {
+        const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
+        const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Seat, rider ) : nullptr;
+        return pListSource != nullptr ? pListSource->size() : 0;
+    }
+} // namespace
+
+/** @brief [VehicleSeatTest] 탑승자 찾기 색인이 타기 · 내리기 · 다른 좌석으로 옮겨 타기를 따라간다 — 한 탑승자는 늘 좌석 하나에만 적힌다 */
+SW_TEST_CASE( VehicleSeatTest, SeatIndexFollowsMountDismountAndSeatSwap )
+{
+    VehicleFixture rig;
+    GameObject*    pBus = rig._manager.createGameObject( hashed_string( "Bus" ) );
+    (void)pBus->addComponent<SceneComponent>();
+    VehicleSeatComponent* pBusSeat = pBus->addComponent<VehicleSeatComponent>();
+    pBusSeat->setDriverSeat( false );
+    rig.update(); // 새 좌석이 시작한다
+    const GameObjectHandle rider = rig._pRider->getHandle();
+    SW_EXPECT_EQUAL( size_t{ 0 }, countIndexedVehicles( rig._manager, rider ) );
+    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == nullptr );
+
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
+    SW_EXPECT_EQUAL( size_t{ 1 }, countIndexedVehicles( rig._manager, rider ) );
+    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == rig._pSeat );
+
+    SW_REQUIRE_TRUE( VehicleSeatComponent::dismount( *rig._pRiderPawn, false ) );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countIndexedVehicles( rig._manager, rider ) );
+
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *pBusSeat ) == MountResult::Mounted );
+    SW_EXPECT_EQUAL( size_t{ 1 }, countIndexedVehicles( rig._manager, rider ) );
+    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == pBusSeat );
+    SW_EXPECT_TRUE( rig._pSeat->isFree() );
+}
+
+/** @brief [VehicleSeatTest] 시작 뒤에 상태 복원이 탑승자 칸을 덮어써도 색인이 새 칸을 따른다 — 옛 탑승자 항목은 남지 않고, 되살린 탑승자는 앉는 사건 없이도 찾힌다 */
+SW_TEST_CASE( VehicleSeatTest, SeatIndexFollowsAStateRestoredOverTheOccupant )
+{
+    VehicleFixture rig;
+    SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
+    const GameObjectHandle rider = rig._pRider->getHandle();
+    Component&             base  = *rig._pSeat;
+
+    test::ReflectedFieldRead::edit<GameObjectHandle>( *rig._pSeat, "_occupant" ) = GameObjectHandle{}; // 복원이 빈 좌석을 되돌렸다
+    base.onStateApplied( true );
+    SW_EXPECT_EQUAL( size_t{ 0 }, countIndexedVehicles( rig._manager, rider ) );
+    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == nullptr );
+
+    test::ReflectedFieldRead::edit<GameObjectHandle>( *rig._pSeat, "_occupant" ) = rider; // 복원이 앉은 좌석을 되돌렸다
+    base.onStateApplied( true );
+    SW_EXPECT_EQUAL( size_t{ 1 }, countIndexedVehicles( rig._manager, rider ) );
+    SW_EXPECT_TRUE( VehicleSeatComponent::findSeatOf( rig._manager, rider ) == rig._pSeat );
+}
+
+/** @brief [VehicleSeatTest] 탈것이 사라지거나 탑승자가 사라지면 색인 항목이 함께 정리된다 */
+SW_TEST_CASE( VehicleSeatTest, SeatIndexDropsEntriesWhenVehicleOrRiderIsDestroyed )
+{
+    {
+        VehicleFixture rig;
+        SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
+        const GameObjectHandle rider = rig._pRider->getHandle();
+        rig._manager.destroyGameObject( rig._pVehicle );
+        rig.update();
+        rig.update();
+        SW_EXPECT_EQUAL( size_t{ 0 }, countIndexedVehicles( rig._manager, rider ) );
+    }
+    {
+        VehicleFixture rig;
+        SW_REQUIRE_TRUE( VehicleSeatComponent::mount( *rig._pRiderPawn, *rig._pSeat ) == MountResult::Mounted );
+        const GameObjectHandle rider = rig._pRider->getHandle();
+        rig._manager.destroyGameObject( rig._pRider );
+        rig.update();
+        rig.update();
+        SW_EXPECT_EQUAL( size_t{ 0 }, countIndexedVehicles( rig._manager, rider ) );
+        SW_EXPECT_TRUE( rig._pSeat->isFree() );
+    }
 }
 
 // ---------------------------------------------------------------------- 걸음새
