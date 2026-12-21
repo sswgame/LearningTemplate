@@ -894,9 +894,8 @@ namespace sw
              */
             [[nodiscard]] static bool readStagedFile( const AbsolutePath& absPath, PackCookTiming& ioTiming, vector<uint8>& outBytes )
             {
-                vector<uint8>&  bytes = outBytes;
                 const Stopwatch readWatch;
-                const bool      bRead = AssetIO::readBinaryFile( absPath, bytes );
+                const bool      bRead = AssetIO::readBinaryFile( absPath, outBytes );
                 ioTiming._readNanos += readWatch.getElapsed().toNanoseconds();
                 if ( bRead == false )
                 {
@@ -1422,9 +1421,11 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackCooker.MountPriorityManifestInvalid", "Pack cook: %# - %#", manifestPath.str(), manifest.error() );
                     return 0;
                 }
-                if ( manifest->getMountPriority() <= 0 )
-                    SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: %# has no mountPriority above 0 - the %# pack would not know its mount order", manifestPath.str(), domain );
-                return manifest->getMountPriority() > 0 ? manifest->getMountPriority() : 0;
+                const int32 priority = manifest->getMountPriority();
+                if ( priority > 0 )
+                    return priority;
+                SW_LOG_ERROR_ID( "PackCooker.MountPriorityMissing", "Pack cook: %# has no mountPriority above 0 - the %# pack would not know its mount order", manifestPath.str(), domain );
+                return 0;
             }
 
             /**
@@ -1536,7 +1537,7 @@ namespace sw
             if ( ContainerUtil::contains( setAliveStem, string( stem ) ) == false )
                 listOrphan.push_back( name );
         }
-        std::sort( listOrphan.begin(), listOrphan.end() );
+        VectorUtil::sort( listOrphan );
         vector<AbsolutePath> listOrphanPack;
         for ( const string& name : listOrphan )
         {

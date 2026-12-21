@@ -779,7 +779,6 @@ namespace sw
                 return;
             }
         }
-        return;
     }
 
     vector<ShaderCookRequest> ShaderBatchCooker::selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis )
@@ -806,8 +805,8 @@ namespace sw
                         StringBuilder<constant::buffer::kMax256> valueBuilder;
                         valueBuilder.appendFormat( "%#|%#", request._shaderPath, request._entryPoint );
                         listValue.emplace_back( valueBuilder.view() );
+                        break;
                     }
-                    break;
                     case ShaderCookSampleAxis::Stage:
                     {
                         listValue.push_back( to_string( static_cast<uint32>( request._stage ) ) );

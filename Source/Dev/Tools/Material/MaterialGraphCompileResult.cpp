@@ -460,6 +460,15 @@ namespace sw
                     _listIssue.push_back( std::move( issue ) );
                 }
 
+                /** @brief 서식으로 지은 문제 글을 `report` 로 남깁니다(글을 이어 붙이는 `string` 임시 변수를 두지 않는다). */
+                template <typename... Args>
+                void reportFormat( string_view scope, string_view nodeName, const utf8* pID, const utf8* pFormat, const Args&... args )
+                {
+                    StringBuilder<constant::buffer::kMax512> builder;
+                    builder.appendFormat( pFormat, args... );
+                    report( scope, nodeName, pID, builder.toString() );
+                }
+
                 /** @brief 종류 · 이름 · 링크 · 값이 이 그래프 안에서 맞는지 봅니다(핀이 파일에서 오는 하위 그래프 노드의 링크는 펼칠 때 본다). */
                 [[nodiscard]] bool validateNodes( const MaterialGraphDef& graph, string_view scope )
                 {
@@ -474,9 +483,7 @@ namespace sw
                         const MaterialGraphNodeKind* pKind = MaterialGraphNodeRegistry::find( node._kind );
                         if ( pKind == nullptr )
                         {
-                            string message{ "unknown node kind '" };
-                            message.append( node._kind ).append( "'" );
-                            report( scope, node._name, "UnknownKind", std::move( message ) );
+                            reportFormat( scope, node._name, "UnknownKind", "unknown node kind '%#'", node._kind );
                             continue;
                         }
                         const bool bSubgraphNode = pKind->getRole() == MaterialGraphNodeRole::Subgraph;
@@ -494,27 +501,15 @@ namespace sw
                         for ( const MaterialGraphLink& link : node._listLink )
                         {
                             if ( bSubgraphNode == false && hasInput( link._pin ) == false )
-                            {
-                                string message{ "kind has no input pin '" };
-                                message.append( link._pin ).append( "'" );
-                                report( scope, node._name, "UnknownPin", std::move( message ) );
-                            }
+                                reportFormat( scope, node._name, "UnknownPin", "kind has no input pin '%#'", link._pin );
                             if ( graph.findNodeIndex( link._fromNode ).has_value() == false )
-                            {
-                                string message{ "input '" };
-                                message.append( link._pin ).append( "' reads missing node '" ).append( link._fromNode ).append( "'" );
-                                report( scope, node._name, "MissingNode", std::move( message ) );
-                            }
+                                reportFormat( scope, node._name, "MissingNode", "input '%#' reads missing node '%#'", link._pin, link._fromNode );
                         }
                         for ( const MaterialGraphValue& value : node._listValue )
                         {
                             const bool bUnknownValue = bSubgraphNode == false && hasInput( value._name ) == false && pKind->findSetting( value._name ) == nullptr;
                             if ( bUnknownValue )
-                            {
-                                string message{ "kind has no setting or input named '" };
-                                message.append( value._name ).append( "'" );
-                                report( scope, node._name, "UnknownValue", std::move( message ) );
-                            }
+                                reportFormat( scope, node._name, "UnknownValue", "kind has no setting or input named '%#'", value._name );
                         }
                         if ( isAttributeSafe( node._texture.path() ) == false )
                             report( scope, node._name, "BadValue", "asset path holds a character that cannot be written to the material" );
@@ -540,11 +535,7 @@ namespace sw
                         }
                         // 앞 노드가 이미 문제를 남겼으면 출력이 비어 있다 — 없는 핀이라고 또 말하지 않는다.
                         if ( listResult[fromIndex]._listOutput.empty() == false )
-                        {
-                            string message{ "input '" };
-                            message.append( pin ).append( "' reads missing output '" ).append( pLink->_fromPin ).append( "' of node '" ).append( pLink->_fromNode ).append( "'" );
-                            report( scope, node._name, "UnknownPin", std::move( message ) );
-                        }
+                            reportFormat( scope, node._name, "UnknownPin", "input '%#' reads missing output '%#' of node '%#'", pin, pLink->_fromPin, pLink->_fromNode );
                         return value;
                     }
                     const MaterialGraphValue* pValue = node.findValue( pin );
@@ -552,9 +543,7 @@ namespace sw
                     {
                         if ( makeLiteral( pValue->_value, type, value ) )
                             return value;
-                        string message{ "value '" };
-                        message.append( pValue->_value ).append( "' of input '" ).append( pin ).append( "' is not " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) );
-                        report( scope, node._name, "BadValue", std::move( message ) );
+                        reportFormat( scope, node._name, "BadValue", "value '%#' of input '%#' is not %#", pValue->_value, pin, MaterialGraphNodeRegistry::getHLSLTypeName( type ) );
                         return Value{};
                     }
                     if ( defaultText.empty() == false )
@@ -563,9 +552,7 @@ namespace sw
                             report( scope, node._name, "BadDefault", "the kind's default value cannot be read" );
                         return value;
                     }
-                    string message{ "required input pin '" };
-                    message.append( pin ).append( "' is not connected" );
-                    report( scope, node._name, "MissingPin", std::move( message ) );
+                    reportFormat( scope, node._name, "MissingPin", "required input pin '%#' is not connected", pin );
                     return value;
                 }
 
@@ -576,9 +563,7 @@ namespace sw
                         return false;
                     if ( coerce( value, type, outExpression ) )
                         return true;
-                    string message{ "pin '" };
-                    message.append( pin ).append( "' wants " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " but got " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
-                    report( scope, node._name, "TypeMismatch", std::move( message ) );
+                    reportFormat( scope, node._name, "TypeMismatch", "pin '%#' wants %# but got %#", pin, MaterialGraphNodeRegistry::getHLSLTypeName( type ), MaterialGraphNodeRegistry::getHLSLTypeName( value._type ) );
                     return false;
                 }
 
@@ -601,9 +586,8 @@ namespace sw
                             continue;
                         if ( resolved != MaterialGraphValueKind::Float && resolved != type )
                         {
-                            string message{ "pin '" };
-                            message.append( kind.getInput( index )._name ).append( "' is " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( type ) ).append( " but another input is " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( resolved ) );
-                            report( scope, node._name, "TypeMismatch", std::move( message ) );
+                            reportFormat( scope, node._name, "TypeMismatch", "pin '%#' is %# but another input is %#", kind.getInput( index )._name, MaterialGraphNodeRegistry::getHLSLTypeName( type ),
+                                          MaterialGraphNodeRegistry::getHLSLTypeName( resolved ) );
                             continue;
                         }
                         resolved = type;
@@ -619,9 +603,7 @@ namespace sw
                     const bool   bReservedName   = bUnderscoreName && ( shaderslot::isMaterialPaddingField( localName ) || localName == MaterialStandardPropertyInfo::getName( MaterialStandardProperty::AlphaCutoff ) );
                     if ( bUnderscoreName == false || bReservedName )
                     {
-                        string message{ "parameter name '" };
-                        message.append( localName ).append( "' must be an identifier starting with '_' and not _alphaCutoff or " ).append( shaderslot::kMaterialPaddingFieldPrefix ).append( "<number>" );
-                        report( scope, node._name, "BadParameter", std::move( message ) );
+                        reportFormat( scope, node._name, "BadParameter", "parameter name '%#' must be an identifier starting with '_' and not _alphaCutoff or %#<number>", localName, shaderslot::kMaterialPaddingFieldPrefix );
                         return {};
                     }
                     StringBuilder<constant::buffer::kMax128> nameBuilder;
@@ -633,9 +615,8 @@ namespace sw
                             continue;
                         if ( field._hlslType == kind.getParameterHLSLType() && field._propertyType == kind.getParameterPropertyType() )
                             return name;
-                        string message{ "parameter '" };
-                        message.append( name ).append( "' is used with two types: " ).append( MaterialPacking::typeToString( field._propertyType ) ).append( " and " ).append( MaterialPacking::typeToString( kind.getParameterPropertyType() ) );
-                        report( scope, node._name, "ParameterConflict", std::move( message ) );
+                        reportFormat( scope, node._name, "ParameterConflict", "parameter '%#' is used with two types: %# and %#", name, MaterialPacking::typeToString( field._propertyType ),
+                                      MaterialPacking::typeToString( kind.getParameterPropertyType() ) );
                         return {};
                     }
                     MaterialGraphField field;
@@ -700,9 +681,7 @@ namespace sw
                         const string text = readSettingText( kind, node, setting._name );
                         if ( makeLiteral( text, setting._type, value ) )
                             continue;
-                        string message{ "setting '" };
-                        message.append( setting._name ).append( "' value '" ).append( text ).append( "' is not " ).append( MaterialGraphNodeRegistry::getHLSLTypeName( setting._type ) );
-                        report( scope, node._name, "BadValue", std::move( message ) );
+                        reportFormat( scope, node._name, "BadValue", "setting '%#' value '%#' is not %#", setting._name, text, MaterialGraphNodeRegistry::getHLSLTypeName( setting._type ) );
                     }
                 }
 
@@ -755,11 +734,7 @@ namespace sw
                             text.append( value._expression );
                         }
                         if ( bFound == false )
-                        {
-                            string message{ "the kind's expression names unknown '" };
-                            message.append( token ).append( "'" );
-                            report( scope, node._name, "BadSnippet", std::move( message ) );
-                        }
+                            reportFormat( scope, node._name, "BadSnippet", "the kind's expression names unknown '%#'", token );
                     }
                     return text;
                 }
@@ -832,17 +807,13 @@ namespace sw
                     const bool bShaderHeader = StringUtil::endsWith( path, ".hlsli", TextCase::IgnoreCase ) && ShaderSourceID{ path }.getShadersFolder().has_value() && isAttributeSafe( path );
                     if ( bShaderHeader == false )
                     {
-                        string message{ "file '" };
-                        message.append( path ).append( "' must be a .hlsli asset path under a domain shaders folder (game/<pack>/shaders/...)" );
-                        report( scope, node._name, "BadCustom", std::move( message ) );
+                        reportFormat( scope, node._name, "BadCustom", "file '%#' must be a .hlsli asset path under a domain shaders folder (game/<pack>/shaders/...)", path );
                         return false;
                     }
                     string text;
                     if ( AssetIO::readTextAsset( AssetID{ path }, text ) == false )
                     {
-                        string message{ "file cannot be read: " };
-                        message.append( path );
-                        report( scope, node._name, "CustomFileUnreadable", std::move( message ) );
+                        reportFormat( scope, node._name, "CustomFileUnreadable", "file cannot be read: %#", path );
                         return false;
                     }
                     outText.clear();
@@ -854,9 +825,7 @@ namespace sw
                     const utf8* pProblem = findHLSLTextProblem( outText, true );
                     if ( pProblem != nullptr )
                     {
-                        string message{ path };
-                        message.append( ": " ).append( pProblem );
-                        report( scope, node._name, "BadCustom", std::move( message ) );
+                        reportFormat( scope, node._name, "BadCustom", "%#: %#", path, pProblem );
                         return false;
                     }
                     _functions.append( "// File " ).append( path ).append( "\n" ).append( outText );
@@ -940,18 +909,14 @@ namespace sw
                             return;
                         if ( hasFunctionCall( fileText, function ) == false )
                         {
-                            string message{ file };
-                            message.append( " does not define function '" ).append( function ).append( "'" );
-                            report( scope, node._name, "BadCustom", std::move( message ) );
+                            reportFormat( scope, node._name, "BadCustom", "%# does not define function '%#'", file, function );
                             return;
                         }
                         const NamedValue* const pConflict = VectorUtil::findIf( _listFunction, [&]( const NamedValue& called )
                         { return called._name == function && called._value._expression != file; } );
                         if ( pConflict != nullptr )
                         {
-                            string message{ "function '" };
-                            message.append( function ).append( "' is called from " ).append( pConflict->_value._expression ).append( " and " ).append( file );
-                            report( scope, node._name, "FunctionConflict", std::move( message ) );
+                            reportFormat( scope, node._name, "FunctionConflict", "function '%#' is called from %# and %#", function, pConflict->_value._expression, file );
                             return;
                         }
                         _listFunction.push_back( NamedValue{
