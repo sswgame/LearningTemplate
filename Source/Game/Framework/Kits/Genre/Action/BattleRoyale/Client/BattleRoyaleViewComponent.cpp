@@ -173,9 +173,8 @@ namespace sw
     {
         if ( _shownItemRevision == director.getGroundItemRevision() )
             return;
-        _itemPool.releaseBusyIf( manager, []( const GameObject& object )
+        _itemPool.releaseBusyIf( manager, []( const GameObject& /*object*/ )
         {
-            (void)object;
             return true;
         } );
         for ( const BattleRoyaleGroundItem& item : director.getGroundItems() )

@@ -209,10 +209,9 @@ namespace sw
         return true;
     }
 
-    bool VulkanRHISwapChain::createSurfaceHandle( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiKind wsiKind, VkSurfaceKHR& outSurface )
+    bool VulkanRHISwapChain::createSurfaceHandle( VkInstance instance, void* pWindowHandle, [[maybe_unused]] void* pDisplayHandle, VulkanWsiKind wsiKind, VkSurfaceKHR& outSurface )
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        (void)pDisplayHandle;
 
         switch ( wsiKind )
         {
@@ -272,7 +271,6 @@ namespace sw
         SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIKind", "Unknown Vulkan WSI kind %#.", static_cast<uint32>( wsiKind ) );
         return false;
 #elif defined( SW_PLATFORM_ANDROID )
-        (void)pDisplayHandle;
         if ( wsiKind != VulkanWsiKind::Android || pWindowHandle == nullptr )
         {
             SW_LOG_ERROR_ID( "Vulkan.AndroidNeedsNativeWindow", "Vulkan on Android needs an ANativeWindow surface (WSI kind %#, window %#)", static_cast<uint32>( wsiKind ), pWindowHandle );

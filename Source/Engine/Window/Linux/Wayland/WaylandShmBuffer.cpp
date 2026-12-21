@@ -18,9 +18,8 @@ namespace sw
         {
             static constexpr uint32 kBytesPerPixel = 4;
 
-            static void onBufferRelease( void* pData, wl_buffer* pBuffer )
+            static void onBufferRelease( void* pData, wl_buffer* /*pBuffer*/ )
             {
-                (void)pBuffer;
                 static_cast<WaylandShmBuffer*>( pData )->clearBusy();
             }
 

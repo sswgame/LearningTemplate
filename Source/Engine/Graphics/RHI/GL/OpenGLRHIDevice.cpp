@@ -347,12 +347,9 @@ namespace sw
          *          나가고 화면만 비는 결함이 스모크의 `[Error]` 수로 드러납니다.
          *          알림(NOTIFICATION)은 드라이버 잡담("Buffer detailed info")이라 glDebugMessageControl 로 아예 끕니다.
          */
-        void APIENTRY onOpenGLDebugMessage( GLenum source, GLenum type, GLuint id, GLenum severity, GLsizei length, const GLchar* pMessage,
-                                            const void* pUserParam )
+        void APIENTRY onOpenGLDebugMessage( GLenum /*source*/, GLenum type, GLuint id, GLenum severity, GLsizei /*length*/, const GLchar* pMessage,
+                                            const void* /*pUserParam*/ )
         {
-            (void)source;
-            (void)length;
-            (void)pUserParam;
             if ( pMessage == nullptr || severity == GL_DEBUG_SEVERITY_NOTIFICATION )
                 return;
             // 성능 안내(상태에 따른 셰이더 재컴파일 · 픽셀 전송 동기화, NVIDIA 가 낸다)는 정보다. 언리얼도 GL 성능 메시지는 상세 로그로 둔다. 따로 id 로 남긴다.
@@ -1457,9 +1454,8 @@ namespace sw
             return;
         }
         // 링이 한 바퀴 돌았다. 이 칸은 kMaxFrameCountInFlight 프레임 앞의 것이니, 그 프레임이 끝나야 칸을 다시 쓴다.
-        (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
+        (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 /*busySerial*/ )
         {
-            (void)busySerial;
             void*& rpSlotSync = _arrFrameDoneSync[slot];
             (void)waitForSync( rpSlotSync, "endFrame: frame ring slot" );
             glDeleteSync( static_cast<GLsync>( rpSlotSync ) );
@@ -1470,9 +1466,8 @@ namespace sw
         (void)_frameFenceRing.markSubmitted();
 
         // 이미 끝난 프레임을 오래된 순서로 모은다(기다리지 않고 묻기만 한다).
-        (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 serial )
+        (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 /*serial*/ )
         {
-            (void)serial;
             void*&       rpSync     = _arrFrameDoneSync[slot];
             const GLenum pollResult = glClientWaitSync( static_cast<GLsync>( rpSync ), 0, 0 );
             if ( pollResult == GL_TIMEOUT_EXPIRED )
@@ -1491,12 +1486,11 @@ namespace sw
         return make_unique<OpenGLRHICommandContext>( this, true );
     }
 
-    void OpenGLRHIDevice::executeCommandListInternal( IRHICommandList* pCmdList )
+    void OpenGLRHIDevice::executeCommandListInternal( IRHICommandList* /*pCmdList*/ )
     {
         // 기록이 이미 GL 호출로 즉시 나갔으므로(beginCommandList 에서 컨텍스트 재바인딩까지 마침)
         // 순서를 맞출 일은 없다. 다만 GL 도 커맨드를 모아 뒀다가 보내므로, 즉시 모드에서는
         // 리스트 경계마다 밀어내 오류가 어느 리스트에서 났는지 드러나게 한다.
-        (void)pCmdList;
         if ( _bImmediateSubmit )
             glFlush();
     }

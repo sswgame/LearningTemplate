@@ -35,7 +35,7 @@ namespace sw
         /** @brief 받은 바이트입니다. @p pData 는 콜백 동안만 유효합니다. */
         virtual void onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size ) = 0;
         /** @brief 높은 물금을 넘었던 보낼 줄이 낮은 물금 아래로 내려갔습니다. */
-        virtual void onStreamWritable( StreamConnectionHandle handle ) { (void)handle; }
+        virtual void onStreamWritable( StreamConnectionHandle /*handle*/ ) {}
         /** @brief 연결이 닫혔습니다 — 이 핸들의 마지막 콜백입니다. */
         virtual void onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason ) = 0;
     };

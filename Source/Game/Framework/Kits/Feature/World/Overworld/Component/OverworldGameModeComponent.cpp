@@ -224,9 +224,8 @@ namespace sw
         }
     }
 
-    void OverworldGameModeComponent::onStateRestored( bool bRestored )
+    void OverworldGameModeComponent::onStateRestored( bool /*bRestored*/ )
     {
-        (void)bRestored;
         // 대화 진행은 러너가 싣는다. 앞 판의 대화 상대는 버리고 러너가 다 들어온 뒤(첫 규칙 걸음) 다시 잇는다.
         _talkTarget    = GameObjectHandle{};
         _pendingTarget = GameObjectHandle{};
@@ -365,9 +364,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 대화(틱이 끝난 뒤, 게임 스레드)
     // ------------------------------------------------------------------------------
-    void OverworldGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void OverworldGameModeComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
-        (void)bRespawnViews; // 세우는 런타임 오브젝트가 없다 — 모습은 모두 씬에 있다
+        // 세우는 런타임 오브젝트가 없다 — 모습은 모두 씬에 있다
         processTalk( manager );
         processTravel( manager );
     }

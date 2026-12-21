@@ -33,10 +33,8 @@ namespace sw
 
     private:
         template <typename TCall, size_t... Index>
-        static void invokeIndexed( void* const* ppArgument, void* pResult, TCall& call, std::index_sequence<Index...> )
+        static void invokeIndexed( [[maybe_unused]] void* const* ppArgument, [[maybe_unused]] void* pResult, TCall& call, std::index_sequence<Index...> )
         {
-            (void)ppArgument;
-            (void)pResult;
             if constexpr ( std::is_void_v<R> )
                 call( static_cast<P&&>( *static_cast<std::remove_reference_t<P>*>( ppArgument[Index] ) )... );
             else if constexpr ( std::is_reference_v<R> )

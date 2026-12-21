@@ -76,14 +76,12 @@ namespace sw
         [[nodiscard]] bool requestInputFocus() override { return false; }
         /** @brief 창이 하지 않는다 — 커서 모양 · 숨기기 · 포인터 묶기는 Win32 입력 관리자가 OS(`SetCursor` · `ShowCursor` · `ClipCursor`)를 직접 부른다. */
         [[nodiscard]] bool supportsCursorShape() const override { return false; }
-        [[nodiscard]] bool setCursorShape( CursorShape shape ) override
+        [[nodiscard]] bool setCursorShape( CursorShape /*shape*/ ) override
         {
-            (void)shape;
             return false;
         }
-        [[nodiscard]] bool setCursorVisible( bool bVisible ) override
+        [[nodiscard]] bool setCursorVisible( bool /*bVisible*/ ) override
         {
-            (void)bVisible;
             return false;
         }
         /**
@@ -100,9 +98,8 @@ namespace sw
             outText.clear();
             return false;
         }
-        [[nodiscard]] bool writeClipboardText( string_view text ) override
+        [[nodiscard]] bool writeClipboardText( string_view /*text*/ ) override
         {
-            (void)text;
             return false;
         }
 

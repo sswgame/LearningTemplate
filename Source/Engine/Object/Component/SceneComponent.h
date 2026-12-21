@@ -119,7 +119,7 @@ namespace sw
          * @details 틱 중에도 불린다(자식 오브젝트가 붙어 있으면 그 오브젝트의 컴포넌트에도). 원자적으로 표시만 하고, 물리는 step 직전에 읽는다.
          *          @p type 이 `ResetPhysics` 면 물리 컴포넌트가 운동도 지운다.
          */
-        virtual void onTeleported( TeleportType type ) { (void)type; }
+        virtual void onTeleported( TeleportType /*type*/ ) {}
 
         /** @brief 상태 해시에 월드 위치 · 로컬 회전 · 로컬 스케일을 접습니다. */
         void foldStateHash( Hasher& inoutBuilder ) const override;

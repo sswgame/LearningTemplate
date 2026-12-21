@@ -174,9 +174,8 @@ namespace sw
         return text.toString();
     }
 
-    void MeshLODSubsystem::update( GameSeconds deltaTime )
+    void MeshLODSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         SW_PROFILE_SCOPE( "GT.MeshLOD.select" );
         // GPU 컬링이 인스턴스마다 단계를 고르는 프레임은 그것이 고르는 컴포넌트의 단계를 건드리지 않는다(고정 단계 · 대기 뷰가 생기면 빌더가 다음 빌드에 CPU 로 돌려 놓는다).
         const bool                           bGPUPicks    = _bGPUSelectionActive == SW_TRUE && needsCPUSelection() == false;

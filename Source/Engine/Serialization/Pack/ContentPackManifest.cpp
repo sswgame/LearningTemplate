@@ -591,9 +591,8 @@ namespace sw
 
     // 팩 매니페스트 종류 칸 — 종류 판정(`AssetTypeRegistry::collectPathMatches` · `AssetRefBase`)이 묻는다.
     SW_ENGINE_SUBSYSTEM_SLOT( ContentPackKindSourceSubsystem );
-    SW_ENGINE_SUBSYSTEM( ContentPackKindSourceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( ContentPackKindSourceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         ContentPackKindSourceSubsystem& owner = scope.emplaceSubsystem<ContentPackKindSourceSubsystem>();
         (void)scope.exposeMember( owner, owner.getKindSource() ); // 새 범위라 겹치지 않는다
     } );

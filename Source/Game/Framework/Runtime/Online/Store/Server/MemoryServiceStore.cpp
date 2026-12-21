@@ -27,26 +27,19 @@ namespace sw
             class ClosedConnection final : public IServiceStoreConnection
             {
             public:
-                ServiceStoreResult readRecord( const hashed_string& table, string_view key, ServiceRecord& outRecord ) override
+                ServiceStoreResult readRecord( const hashed_string& /*table*/, string_view /*key*/, ServiceRecord& outRecord ) override
                 {
-                    (void)table;
-                    (void)key;
                     outRecord = ServiceRecord{};
                     return ServiceStoreResult::Unavailable;
                 }
 
             protected:
-                ServiceStoreResult listRecords( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) override
+                ServiceStoreResult listRecords( const hashed_string& /*table*/, const ServiceListQuery& /*query*/, vector<ServiceRecord>& /*outListRecord*/ ) override
                 {
-                    (void)table;
-                    (void)query;
-                    (void)outListRecord;
                     return ServiceStoreResult::Unavailable;
                 }
-                ServiceStoreResult commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo ) override
+                ServiceStoreResult commit( const ServiceTransaction& /*transaction*/, ServiceCommitResponse* /*pOutInfo*/ ) override
                 {
-                    (void)transaction;
-                    (void)pOutInfo;
                     return ServiceStoreResult::Unavailable;
                 }
             };
@@ -312,10 +305,8 @@ namespace sw
         return _copy.listRecords( table, query, outListRecord );
     }
 
-    ServiceStoreResult MemoryServiceSnapshot::commit( const ServiceTransaction& transaction, ServiceCommitResponse* pOutInfo )
+    ServiceStoreResult MemoryServiceSnapshot::commit( const ServiceTransaction& /*transaction*/, ServiceCommitResponse* /*pOutInfo*/ )
     {
-        (void)transaction;
-        (void)pOutInfo;
         return ServiceStoreResult::Invalid;
     }
 

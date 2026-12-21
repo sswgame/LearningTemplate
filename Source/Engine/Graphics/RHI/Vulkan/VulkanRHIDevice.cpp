@@ -969,7 +969,6 @@ namespace sw
                              listAvailableExt.size() );
             for ( const VkExtensionProperties& ext : listAvailableExt )
             {
-                (void)ext;
                 SW_LOG_TRACE_ID( "Vulkan.InstanceExt", "  instance ext: %#", ext.extensionName );
             }
             SW_LOG_ERROR_ID( "Vulkan.InstallLibxcb1DevLibx11", "Install libxcb1-dev / libx11-xcb-dev, and rebuild vcpkg vulkan-loader with [xcb,xlib]." );
@@ -2563,9 +2562,8 @@ namespace sw
         }
 
         // 앞서가기 상한: 이 칸을 앞 프레임이 아직 쓰면 그 펜스를 기다린다(`RHIFrameFenceRing`). 칸이 비었으면 펜스는 이미 신호돼 있다.
-        (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
+        (void)_frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 /*busySerial*/ )
         {
-            (void)busySerial;
             assumeRenderThreadRole();                                                             // 람다 본문은 분석이 둘러싼 함수의 역할을 잇지 못한다 — 같은 렌더 스레드에서 바로 불린다
             return waitForFence( _listInFlightFence[slot].get(), "beginFrame: vkWaitForFences" ); // 못 기다렸으면(잃은 장치 · 시한) 아래에서 프레임을 건너뛴다
         } );
@@ -2674,10 +2672,9 @@ namespace sw
         // 클리어도 그 렌더패스의 loadOp 이 맡는다.
     }
 
-    void VulkanRHIDevice::endFrameInternal( bool vsync, bool bPresent )
+    void VulkanRHIDevice::endFrameInternal( bool /*vsync*/, bool bPresent )
     {
         _renderThread.assumeHeld(); // 렌더 스레드의 프레임 진행(그 병렬 기록 태스크 포함)에서, 또는 렌더 스레드를 세운 뒤(초기화 · 종료 · resize) 불린다
-        (void)vsync;
         if ( _bFrameStarted == SW_FALSE )
         {
             // 건너뛴 프레임이다. 버려진 리스트가 앞서 바꾼 레이아웃 기록을 바로 되돌려야 이 프레임 뒤의 읽기(스크린샷)가 실제 레이아웃을 본다.

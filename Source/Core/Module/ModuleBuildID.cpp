@@ -106,7 +106,7 @@ namespace sw
 
 namespace sw
 {
-    ModuleBuildID ModuleBuildID::find( const void* pAddressInside )
+    ModuleBuildID ModuleBuildID::find( [[maybe_unused]] const void* pAddressInside )
     {
         using Internal = ModuleBuildIDInternal;
         ModuleBuildID result;
@@ -150,7 +150,7 @@ namespace sw
         if ( query._bFound )
             result = query._result;
 #elif defined( SW_PLATFORM_WEB )
-        (void)pAddressInside; // wasm 모듈에는 ELF build-id 가 없다 — 빈 결과다(심볼은 -gseparate-dwarf 파일 이름으로 찾는다)
+        // wasm 모듈에는 ELF build-id 가 없다 — 빈 결과다(심볼은 -gseparate-dwarf 파일 이름으로 찾는다)
 #else
     #error "Unsupported platform"
 #endif

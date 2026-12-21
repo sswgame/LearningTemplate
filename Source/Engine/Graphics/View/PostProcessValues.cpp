@@ -257,9 +257,8 @@ namespace sw
             if ( bSwitched )
                 continue;
             // 섞는 함수는 from 을 값으로 읽은 뒤 쓴다 — from 과 결과가 같은 주소여도 된다.
-            const bool bBlended = PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &inoutValues ), ValueAddress( pValue ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &target ) ) ), alpha );
+            [[maybe_unused]] const bool bBlended = PropertyRoleUtil::applyInterpolated( prop, MutableObjectAddress( &inoutValues ), ValueAddress( pValue ), ValueAddress( prop.getRawPointer( static_cast<const void*>( &target ) ) ), alpha );
             SW_ASSERT( bBlended ); // 섞을 수 없는 칸은 위에서 주소로 골라 따로 다룬다 — 새 칸 형식이면 여기에 줄을 더한다
-            (void)bBlended;
         }
     }
 } // namespace sw

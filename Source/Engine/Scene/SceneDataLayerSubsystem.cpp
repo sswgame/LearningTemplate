@@ -89,9 +89,8 @@ namespace sw
         _layerTags = engine::getSubsystem<AssetTags>().addAxisValues( "layer", listActive );
     }
 
-    void SceneDataLayerSubsystem::update( GameSeconds deltaTime )
+    void SceneDataLayerSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         if ( _bDirty == SW_FALSE || _pScene == nullptr )
             return;
         _bDirty = SW_FALSE;

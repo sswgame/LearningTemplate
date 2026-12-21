@@ -55,10 +55,8 @@ namespace sw
         invalidate( WidgetDirty::kPaint );
     }
 
-    float2 ImageWidget::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
+    float2 ImageWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        (void)context;
-        (void)availableSize;
         if ( _imageSize._x > 0.0f && _imageSize._y > 0.0f )
             return _imageSize;
         if ( _image != nullptr )
@@ -66,9 +64,8 @@ namespace sw
         return float2{};
     }
 
-    void ImageWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
+    void ImageWidget::paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        (void)context;
         const bool bImagePath      = _image == nullptr && _imagePath.empty() == false;
         const bool bNothingToPaint = _image == nullptr && bImagePath == false && _brush.isInvisible();
         if ( bNothingToPaint )

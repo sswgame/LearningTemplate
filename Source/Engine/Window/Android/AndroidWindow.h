@@ -64,14 +64,12 @@ namespace sw
         [[nodiscard]] bool setPointerLock( WindowPointerLock lock ) override { return lock == WindowPointerLock::Released; }
         /** @brief 커서가 없다 — 손가락 입력이다(마우스 커서 아이콘 `PointerIcon` 은 아직 잇지 않았다). */
         [[nodiscard]] bool supportsCursorShape() const override { return false; }
-        [[nodiscard]] bool setCursorShape( CursorShape shape ) override
+        [[nodiscard]] bool setCursorShape( CursorShape /*shape*/ ) override
         {
-            (void)shape;
             return false;
         }
-        [[nodiscard]] bool setCursorVisible( bool bVisible ) override
+        [[nodiscard]] bool setCursorVisible( bool /*bVisible*/ ) override
         {
-            (void)bVisible;
             return false;
         }
 
@@ -86,7 +84,7 @@ namespace sw
          */
         void applyTextInputWanted( bool bWanted ) override;
         /** @brief 받지 않는다 — NativeActivity 에는 글 커서 자리를 입력기에 알리는 API 가 없다(GameTextInput 의 `setImeInsets` 자리). */
-        void applyTextInputArea( const WindowTextInputArea& area ) override { (void)area; }
+        void applyTextInputArea( const WindowTextInputArea& /*area*/ ) override {}
 
     private:
         /** @brief 지금 표면 크기 · density · 안전 여백을 읽어 크기 콜백까지 맞춥니다(회전 · 크기 변경 · 표면 복귀). */

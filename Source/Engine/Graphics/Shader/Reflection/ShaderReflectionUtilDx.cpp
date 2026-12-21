@@ -235,9 +235,8 @@ namespace sw
                 using ParameterDesc  = D3D11_SIGNATURE_PARAMETER_DESC;
 
                 static bool   isVertexShader( UINT version ) { return D3D11_SHVER_GET_TYPE( version ) == D3D11_SHVER_VERTEX_SHADER; }
-                static uint32 getRegisterSpace( const BindDesc& bindDesc )
+                static uint32 getRegisterSpace( const BindDesc& /*bindDesc*/ )
                 {
-                    (void)bindDesc;
                     return 0;
                 }
             };

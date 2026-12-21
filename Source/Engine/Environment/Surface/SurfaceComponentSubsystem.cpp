@@ -59,9 +59,8 @@ namespace sw
     {
     }
 
-    void SurfaceComponentSubsystem::update( GameSeconds deltaTime )
+    void SurfaceComponentSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         GameObjectManager& manager = *_pManager;
         // 발 아래 읽기가 먼저다 — 이동 계수가 이번 물리에 들고, 지역 접촉이 먼저 읽었으면 다시 읽지 않는다(`sampleGroundOnce`).
         manager.forEachActiveRegistered<GroundSurfaceComponent>( _listHandleScratch, []( GroundSurfaceComponent& ground )

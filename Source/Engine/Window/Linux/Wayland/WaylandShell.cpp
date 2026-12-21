@@ -40,18 +40,16 @@ namespace sw
                     shell._pOnGlobal( shell, pRegistry, name, pInterface, version );
             }
 
-            static void onRegistryGlobalRemove( void* pData, wl_registry* pRegistry, uint32 name )
+            static void onRegistryGlobalRemove( void* pData, wl_registry* /*pRegistry*/, uint32 name )
             {
-                (void)pRegistry;
                 // 합성기 · 셸이 사라지는 일은 세션 끝이다. 다음 요청이 실패로 알린다.
                 WaylandShell& shell = *static_cast<WaylandShell*>( pData );
                 if ( shell._pOnGlobalRemove != nullptr )
                     shell._pOnGlobalRemove( shell, name );
             }
 
-            static void onWmBasePing( void* pData, xdg_wm_base* pWmBase, uint32 serial )
+            static void onWmBasePing( void* /*pData*/, xdg_wm_base* pWmBase, uint32 serial )
             {
-                (void)pData;
                 xdg_wm_base_pong( pWmBase, serial );
             }
 
@@ -61,18 +59,15 @@ namespace sw
                 static_cast<WaylandShell*>( pData )->_bConfigured = true;
             }
 
-            static void onToplevelConfigure( void* pData, xdg_toplevel* pToplevel, int32 width, int32 height, wl_array* pStates )
+            static void onToplevelConfigure( void* pData, xdg_toplevel* /*pToplevel*/, int32 width, int32 height, wl_array* /*pStates*/ )
             {
-                (void)pToplevel;
-                (void)pStates;
                 WaylandShell& shell     = *static_cast<WaylandShell*>( pData );
                 shell._configuredWidth  = width;
                 shell._configuredHeight = height;
             }
 
-            static void onToplevelClose( void* pData, xdg_toplevel* pToplevel )
+            static void onToplevelClose( void* pData, xdg_toplevel* /*pToplevel*/ )
             {
-                (void)pToplevel;
                 static_cast<WaylandShell*>( pData )->_bCloseRequested = true;
             }
 

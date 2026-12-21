@@ -73,9 +73,8 @@ namespace sw
         _pSocialLogic->changeLink( SocialLinkOperation::Unblock, context._accountID, request._otherID, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         _pSocialLogic->listLinks( context._accountID, call._callID );
     }
 
@@ -84,9 +83,8 @@ namespace sw
         _pSocialLogic->setPresence( context._accountID, request._status, request._text, context._now, call._callID );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::FriendPresence> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::FriendPresence> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         _pSocialLogic->queryFriendPresence( context._accountID, call._callID );
     }
 
@@ -111,10 +109,9 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::Accept, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildLeave> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildLeave> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
-        (void)request;
         submitGuild( call._callID, context, GuildOperation::Leave, guildRequest );
     }
 
@@ -140,10 +137,9 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::SetAnnouncement, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildGet> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildGet> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
-        (void)request;
         submitGuild( call._callID, context, GuildOperation::Get, guildRequest );
     }
 
@@ -187,10 +183,9 @@ namespace sw
         submitGuild( call._callID, context, GuildOperation::Apply, guildRequest );
     }
 
-    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildApplications> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void SocialService::handleCall( OnlineServerCall<SocialMethod::GuildApplications> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
         GuildRequest guildRequest;
-        (void)request;
         submitGuild( call._callID, context, GuildOperation::ListApplications, guildRequest );
     }
 
@@ -303,9 +298,8 @@ namespace sw
         reply._result          = completion._result._result;
     }
 
-    void SocialService::onAccountJoined( OnlineServiceHost& host, AccountID accountID )
+    void SocialService::onAccountJoined( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        (void)host;
         _listJoinedAccount.push_back( accountID );
     }
 
@@ -317,9 +311,8 @@ namespace sw
         sendNotifications( host ); // 이 서버의 친구들에게 오프라인을 바로 알린다
     }
 
-    void SocialService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
+    void SocialService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
-        (void)host;
         if ( _pSocialLogic == nullptr || message.getOriginServerID() == bus.getServerID() )
             return; // 이 서버가 낸 메시지이다. 바꾼 시점에 이미 처리했다
         _pSocialLogic->handleBusMessage( bus, message );

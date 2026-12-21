@@ -44,9 +44,8 @@ namespace sw
             static uint32 toPhysicalExtent( uint32 extent, uint32 blockSize ) { return MathUtil::align( MathUtil::max( extent, 1u ), blockSize ); }
 
             /** @brief 큐가 지금까지 낸 일이 끝나면 부르는 콜백입니다. userdata1 은 전송 표지입니다. */
-            static void onQueueWorkDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+            static void onQueueWorkDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
             {
-                (void)pUserdata2;
                 WebGPUTransferFence* const pProbe = static_cast<WebGPUTransferFence*>( pUserdata1 );
                 if ( status != WGPUQueueWorkDoneStatus_Success )
                 {
@@ -910,9 +909,8 @@ namespace sw
         return _transferSerials.makeAccepted( serial );
     }
 
-    void WebGPURHIDevice::onReadbackMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onReadbackMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
     {
-        (void)pUserdata2;
         WebGPUTransferFence* const pProbe  = static_cast<WebGPUTransferFence*>( pUserdata1 );
         WebGPURHIDevice* const     pDevice = pProbe->_pDevice;
         const uint64               serial  = pProbe->_serial;

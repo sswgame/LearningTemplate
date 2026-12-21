@@ -290,9 +290,8 @@ namespace sw
         return s_driver;
     }
 
-    expected<unique_ptr<ISQLConnection>> SQLiteDriver::openConnection( string_view connection, string_view secret )
+    expected<unique_ptr<ISQLConnection>> SQLiteDriver::openConnection( string_view connection, string_view /*secret*/ )
     {
-        (void)secret;
         if ( connection.empty() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "sqlite connection needs a database file path" } );
         const string path( connection );

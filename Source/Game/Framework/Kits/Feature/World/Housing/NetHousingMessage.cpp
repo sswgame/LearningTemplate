@@ -630,9 +630,8 @@ namespace sw
         return _bServerReached == SW_FALSE;
     }
 
-    void HousingReplicationClient::onWorldOpened( uint32 generation )
+    void HousingReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        (void)generation;
         _listOp.clear();
         _listAssembly.clear();
         _listAwaitingSnapshot.clear();
@@ -684,16 +683,14 @@ namespace sw
         return requestID;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::Reply, const NetMessageContext& context, const HousingReplyBody& body )
+    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::Reply, const NetMessageContext& /*context*/, const HousingReplyBody& body )
     {
-        (void)context;
         _listReply.push_back( body ); // 등록 열거자 밖 결과 값은 본문 읽기가 거절했다
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotSnapshot, const NetMessageContext& context, const HousingPlotSnapshotBody& body )
+    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotSnapshot, const NetMessageContext& /*context*/, const HousingPlotSnapshotBody& body )
     {
-        (void)context;
         const uint64           plotHash  = body._plotHash;
         const HousingPlotOwner owner     = body._owner;
         const int64            funds     = body._funds;
@@ -736,10 +733,9 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& context, BitReader& body )
+    NetHandleResult HousingReplicationClient::receive( NetHousingMessage::PlotDelta, const NetMessageContext& /*context*/, BitReader& body )
     {
         using Internal = HousingReplicationInternal;
-        (void)context;
         PendingOp op;
         op._kind     = OpKind::Delta;
         op._plotHash = body.readVarUint();

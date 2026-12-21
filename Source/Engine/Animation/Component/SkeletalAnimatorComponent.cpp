@@ -28,10 +28,8 @@ namespace sw
 {
     SW_COMPONENT_STATE_CODEC( SkeletalAnimatorComponent )
 
-    void SkeletalAnimatorComponent::prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void SkeletalAnimatorComponent::prepareAnimationFrame( SkeletalMeshComponent& /*skeletalMesh*/, const AnimationFrameContext& /*context*/ )
     {
-        (void)skeletalMesh;
-        (void)context;
         refreshReloadedClips();
     }
 

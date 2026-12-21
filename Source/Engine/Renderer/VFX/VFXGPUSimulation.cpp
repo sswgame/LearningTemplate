@@ -316,9 +316,8 @@ namespace sw
         _listBatchState.assign( listBatch.size(), nullptr );
         _listBatchSorted.assign( listBatch.size(), SW_FALSE );
         _readSlotCount = 0;
-        for ( auto& [runID, pState] : _mapState )
+        for ( [[maybe_unused]] auto& [runID, pState] : _mapState )
         {
-            (void)runID;
             pState->_bSeen      = SW_FALSE;
             pState->_bSimulated = SW_FALSE;
             pState->_frameSlot  = constant::invalid_index::kUint32;
@@ -931,9 +930,8 @@ namespace sw
 
     void VFXGPUSimulation::release( IRHIDevice* pDevice )
     {
-        for ( auto& [runID, pState] : _mapState )
+        for ( [[maybe_unused]] auto& [runID, pState] : _mapState )
         {
-            (void)runID;
             pState->releaseBuffers( pDevice );
         }
         _mapState.clear();

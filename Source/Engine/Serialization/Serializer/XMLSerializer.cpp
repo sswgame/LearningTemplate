@@ -984,9 +984,8 @@ namespace sw
             }
             /** @brief 소유 포인터 목록(컴포넌트 목록)은 태그 이름이 런타임 타입이다(`readOwnedPointer` 와 같은 규칙). */
             template <typename TVisit>
-            static void forEachElement( const XMLNode& child, const PropertyInfo& prop, const TVisit& visit )
+            static void forEachElement( const XMLNode& child, const PropertyInfo& /*prop*/, const TVisit& visit )
             {
-                (void)prop;
                 size_t elementIndex{ 0 };
                 for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling(), ++elementIndex )
                 {

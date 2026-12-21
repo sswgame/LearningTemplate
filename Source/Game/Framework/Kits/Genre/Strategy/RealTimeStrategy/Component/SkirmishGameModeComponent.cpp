@@ -93,9 +93,8 @@ namespace sw
         if ( _match.isOpen() == false )
             return nullopt;
         uint32 count = 0;
-        getWorld().forEachUnit( [&count]( const RTSUnit& unit )
+        getWorld().forEachUnit( [&count]( const RTSUnit& /*unit*/ )
         {
-            (void)unit;
             ++count;
         } );
         return count;

@@ -484,7 +484,7 @@ namespace sw
         virtual void* getNativeDisplay() const { return nullptr; }
 
         /** @brief 실제로 창을 띄우거나 내립니다. 의도 기록은 기반이 이미 했습니다. */
-        virtual void applyWindowVisibility( bool bShow ) { (void)bShow; }
+        virtual void applyWindowVisibility( bool /*bShow*/ ) {}
 
         /**
          * @brief 창 틀 왼쪽 위의 지금 화면 좌표입니다(`recreate` 가 새 창을 같은 자리에 놓으려고 읽는다).

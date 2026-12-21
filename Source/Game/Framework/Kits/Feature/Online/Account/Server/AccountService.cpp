@@ -55,16 +55,14 @@ namespace sw
         _pLoginLogic = nullptr;
     }
 
-    void AccountService::onHostShutdown( OnlineServiceHost& host )
+    void AccountService::onHostShutdown( OnlineServiceHost& /*host*/ )
     {
-        (void)host;
         detachHost();       // attachHost 가 건 구독을 같은 짝에서 푼다(다른 키트 서버와 같이)
         _presence.detach(); // 캐시 응답은 호스트가 이미 Unavailable 로 회수했다
     }
 
-    uint16 AccountService::validateRequest( OnlineServiceHost& host, const OnlineCallContext& context )
+    uint16 AccountService::validateRequest( OnlineServiceHost& /*host*/, const OnlineCallContext& context )
     {
-        (void)host;
         _now = context._now;
         return OnlineError::kOk;
     }
@@ -96,9 +94,8 @@ namespace sw
         return &sessionIt->second._token;
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::IssueLoginNonce> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::IssueLoginNonce> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         trackLogin( call._callID, PendingCall{ context._connection, SW_FALSE } );
         _pLoginLogic->issueLoginNonce( context._remoteKey, call._callID );
     }
@@ -133,9 +130,8 @@ namespace sw
             _pLoginLogic->resumeSession( request._token, request._clientInfo, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::Logout> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::Logout> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->logout( *pToken, context._now, call._callID );
@@ -174,25 +170,22 @@ namespace sw
             _pLoginLogic->unlinkPlatform( *pToken, request._provider, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::ListLinks> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->listLinks( *pToken, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::RequestDeletion> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::RequestDeletion> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->requestDeletion( *pToken, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::CancelDeletion> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::CancelDeletion> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
             _pLoginLogic->cancelDeletion( *pToken, context._now, call._callID );
@@ -232,9 +225,8 @@ namespace sw
         }
     }
 
-    void AccountService::onAccountLeft( OnlineServiceHost& host, AccountID accountID )
+    void AccountService::onAccountLeft( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        (void)host;
         _presence.recordOffline( accountID );
         const auto sessionIt = _mapAccountToSession.find( accountID );
         if ( sessionIt == _mapAccountToSession.end() )
@@ -244,17 +236,15 @@ namespace sw
         _pLoginLogic->markDisconnected( sessionID, _now ); // 클라이언트가 끊겼으므로 재접속 유예를 시작한다
     }
 
-    void AccountService::onConnectionClosed( OnlineServiceHost& host, StreamConnectionHandle connection )
+    void AccountService::onConnectionClosed( OnlineServiceHost& /*host*/, StreamConnectionHandle connection )
     {
-        (void)host;
         const auto loginIt = _mapLoginConnectionToCall.find( connection.packed() );
         if ( loginIt != _mapLoginConnectionToCall.end() && _pLoginLogic != nullptr )
             _pLoginLogic->abandonRequest( loginIt->second ); // 완료는 그대로 와서 이 표를 비운다(`handleCompletion`)
     }
 
-    void AccountService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
+    void AccountService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
-        (void)host;
         if ( AccountBus::kRevokeTopic.matches( message ) == false )
         {
             (void)_presence.handlePushMessage( bus, message );

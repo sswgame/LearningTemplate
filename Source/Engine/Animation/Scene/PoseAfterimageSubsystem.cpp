@@ -58,9 +58,9 @@ namespace sw
     {
     }
 
-    void PoseAfterimageSubsystem::update( GameSeconds deltaTime )
+    void PoseAfterimageSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime; // 시간은 컴포넌트 틱이 쌓은 것을 쓴다 — 틱이 돌지 않은(편집 모드 · 꺼진) 컴포넌트는 바뀌지 않는다.
+        // 시간은 컴포넌트 틱이 쌓은 것을 쓴다 — 틱이 돌지 않은(편집 모드 · 꺼진) 컴포넌트는 바뀌지 않는다.
         GameObjectManager& manager = *_pManager;
         manager.forEachActiveRegistered<PoseAfterimageComponent>( _listHandleScratch, [&manager]( PoseAfterimageComponent& afterimage )
         { afterimage.advanceGhosts( manager ); } );

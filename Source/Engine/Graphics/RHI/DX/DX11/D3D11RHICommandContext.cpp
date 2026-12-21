@@ -294,17 +294,15 @@ namespace sw
         return false;
     }
 
-    void D3D11RHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& barrier )
+    void D3D11RHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& /*barrier*/ )
     {
         // D3D11 은 같은 컨텍스트의 디스패치를 순서대로 실행하고 UAV 위험도 드라이버가 처리한다.
         // 명시적 배리어 개념 자체가 없다. 의도적으로 아무것도 하지 않는다.
-        (void)barrier;
     }
 
-    void D3D11RHICommandContext::uavBarrierTextureNative( RHITextureHandle texture )
+    void D3D11RHICommandContext::uavBarrierTextureNative( RHITextureHandle /*texture*/ )
     {
         // 버퍼 판과 같다 — 컨텍스트가 디스패치를 순서대로 실행하고 UAV 위험을 드라이버가 처리한다.
-        (void)texture;
     }
 
     void D3D11RHICommandContext::fullBarrierNative()
@@ -913,10 +911,9 @@ namespace sw
         return _annotation.Get();
     }
 
-    void D3D11RHICommandContext::writeBreadcrumb( uint32 markerID )
+    void D3D11RHICommandContext::writeBreadcrumb( uint32 /*markerID*/ )
     {
         // DX11 은 소실 뒤에도 읽을 수 있는 디바이스측 쓰기 수단이 없다(`RHICapabilities::_bGPUBreadcrumbs` 거짓). 소실 보고는 CPU 가 마지막으로 기록한 패스를 싣는다.
-        (void)markerID;
     }
 
     void D3D11RHICommandContext::beginEventMarker( const utf8* pName )

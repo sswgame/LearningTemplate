@@ -813,8 +813,7 @@ namespace sw
             wgpuCommandEncoderPopDebugGroup( encoder );
     }
 
-    void WebGPURHICommandContext::writeBreadcrumb( uint32 markerID )
+    void WebGPURHICommandContext::writeBreadcrumb( uint32 /*markerID*/ )
     {
-        (void)markerID;
     }
 } // namespace sw

@@ -86,10 +86,9 @@ namespace sw
                     if ( compiled.has_value() == false )
                         return unexpected( Error{ compiled.error() }.prependDetail( ": " ).prependDetail( pFieldName ) );
                     // 규칙 글은 CLDR 글을 보기째 붙여 넣은 것이어야 한다 — 보기가 규칙과 CLDR plurals.xml 의 대조다(`PluralRuleSet::verifySamples`).
-                    PluralCategory category = PluralCategory::Other;
-                    const bool     bKnown   = CultureInfo::tryParsePluralKeyword( keyword, category );
+                    PluralCategory              category = PluralCategory::Other;
+                    [[maybe_unused]] const bool bKnown   = CultureInfo::tryParsePluralKeyword( keyword, category );
                     SW_ASSERT( bKnown ); // `compileRule` 이 모르는 범주를 거절했다
-                    (void)bKnown;
                     if ( ruleSet.countSamples( category ) == 0 )
                     {
                         return unexpected( Error{ ErrorKind::InvalidArgument, "a category has no @integer / @decimal samples - paste the whole CLDR rule text", pFieldName }

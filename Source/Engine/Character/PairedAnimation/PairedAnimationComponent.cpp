@@ -164,9 +164,8 @@ namespace sw
             return;
         setStartPending( false );
         // 세션은 다른 오브젝트의 애니메이터를 바꾼다 — 틱 뒤에 시작한다.
-        context.deferPostTickOnComponent( *this, []( PairedAnimationComponent& component, GameObjectManager& manager )
+        context.deferPostTickOnComponent( *this, []( PairedAnimationComponent& component, GameObjectManager& /*manager*/ )
         {
-            (void)manager;
             // 보관한 복원 바이트가 있으면 새로 시작하지 않고 그 진행을 잇는다(참가자의 클립을 기다린 경우).
             const bool                       bResume  = component._resumeSnapshotBytes.empty() == false;
             const PairedAnimationStartResult result   = bResume ? component.resumeHeldSession() : component.startSession( {} );

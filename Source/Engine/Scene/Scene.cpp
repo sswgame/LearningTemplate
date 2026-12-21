@@ -382,14 +382,12 @@ namespace sw
                 classifyNestedParts( key, objects, mapPrefabSource, inoutInputs._uniqueRespawnedPart, inoutInputs._mapDetachedPartPrefab );
                 if ( pAssetManager == nullptr )
                     return;
-                for ( const auto& [objectID, prefabPath] : mapPrefabSource )
+                for ( [[maybe_unused]] const auto& [objectID, prefabPath] : mapPrefabSource )
                 {
-                    (void)objectID;
                     (void)findPrefabBaseState( *pAssetManager, inoutInputs._mapPrefabBaseState, prefabPath ); // 캐시를 미리 채운다 — 못 찾은 것은 쓰는 쪽이 다시 묻는다
                 }
-                for ( const auto& [objectID, prefabPath] : inoutInputs._mapDetachedPartPrefab )
+                for ( [[maybe_unused]] const auto& [objectID, prefabPath] : inoutInputs._mapDetachedPartPrefab )
                 {
-                    (void)objectID;
                     (void)findPrefabBaseState( *pAssetManager, inoutInputs._mapPrefabBaseState, prefabPath ); // 캐시를 미리 채운다 — 못 찾은 것은 쓰는 쪽이 다시 묻는다
                 }
                 // 인스턴스마다 부품에 덮어쓴 것도 순회 밖에서 뽑는다 — 기준 부품을 임시 매니저에 스폰한다.
@@ -1295,9 +1293,8 @@ namespace sw
             addPart( member._partPath, overrideXML );
         }
         // 파일이 저장할 때마다 흔들리지 않게 경로 순서로 적는다(표의 순회 순서는 정해져 있지 않다).
-        for ( auto& [anchorFileID, listPart] : outMapAnchorPart )
+        for ( [[maybe_unused]] auto& [anchorFileID, listPart] : outMapAnchorPart )
         {
-            (void)anchorFileID;
             VectorUtil::sort( listPart, []( const PrefabPartOverride& lhs, const PrefabPartOverride& rhs )
             { return lhs._partPath < rhs._partPath; } );
         }

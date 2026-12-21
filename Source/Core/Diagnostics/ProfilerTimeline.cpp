@@ -165,7 +165,7 @@ namespace sw
 
     void ProfilerTimeline::setRecording( bool bRecording )
     {
-        const bool bWasRecording = _bRecording.exchange( bRecording, std::memory_order_relaxed );
+        [[maybe_unused]] const bool bWasRecording = _bRecording.exchange( bRecording, std::memory_order_relaxed );
 #if !defined( SW_SHIPPING )
         // 타임라인이 기록하는 동안 네트워크 흐름도 남는다 — 흐름 링(`NetFlowLog`)이 이 수를 읽는다(트레이스 저장이 같은 구간의 흐름을 함께 쓴다).
         if ( bWasRecording != bRecording )
@@ -176,7 +176,7 @@ namespace sw
                 s_recordingTimelineCount.fetch_sub( 1, std::memory_order_relaxed );
         }
 #else
-        (void)bWasRecording; // 흐름 링은 트레이스 내보내기가 있는 구성에만 있다
+        // 흐름 링은 트레이스 내보내기가 있는 구성에만 있다
 #endif
     }
 

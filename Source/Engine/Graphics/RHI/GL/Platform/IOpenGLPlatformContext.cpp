@@ -17,9 +17,8 @@
 
 namespace sw
 {
-    void* IOpenGLPlatformContext::createWindowSurface( const RHISwapChainDesc& desc )
+    void* IOpenGLPlatformContext::createWindowSurface( const RHISwapChainDesc& /*desc*/ )
     {
-        (void)desc;
         SW_LOG_ERROR_ID( "OpenGL.WindowSurfaceUnsupported", "This OpenGL platform context cannot draw a second window" );
         return nullptr;
     }
@@ -29,11 +28,10 @@ namespace sw
         return pSurface == nullptr && makeCurrent();
     }
 
-    unique_ptr<IOpenGLPlatformContext> IOpenGLPlatformContext::create( NativeSurfaceKind surfaceKind )
+    unique_ptr<IOpenGLPlatformContext> IOpenGLPlatformContext::create( [[maybe_unused]] NativeSurfaceKind surfaceKind )
     {
         // 플랫폼을 하나 더 지원하려면 여기 한 줄과 파일 한 쌍이면 된다.
 #if defined( SW_PLATFORM_WINDOWS )
-        (void)surfaceKind;
         return make_unique<WGLPlatformContext>();
 #elif defined( SW_PLATFORM_LINUX )
         // 창 시스템이 문맥 API 를 정한다 — X11 은 GLX, Wayland 는 EGL. 다른 쪽으로 대신하지 않는다.

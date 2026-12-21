@@ -40,9 +40,8 @@ namespace sw
         ++_revision;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& reply )
+    void MailboxClient::onCallSucceeded( MailboxMethod::MarkRead, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
     {
-        (void)reply;
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
@@ -52,9 +51,8 @@ namespace sw
         ++_revision;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::Claim, const MailboxMailRequest& request, const MailboxClaimReply& reply )
+    void MailboxClient::onCallSucceeded( MailboxMethod::Claim, const MailboxMailRequest& request, const MailboxClaimReply& /*reply*/ )
     {
-        (void)reply;
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;
@@ -66,9 +64,8 @@ namespace sw
         ++_revision;
     }
 
-    void MailboxClient::onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& reply )
+    void MailboxClient::onCallSucceeded( MailboxMethod::Delete, const MailboxMailRequest& request, const MailboxResultReply& /*reply*/ )
     {
-        (void)reply;
         const optional<int32> mailIndex = findMailIndex( request._mailKey );
         if ( mailIndex.has_value() == false )
             return;

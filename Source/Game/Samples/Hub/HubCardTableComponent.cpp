@@ -261,10 +261,8 @@ namespace sw
         { return HubCardTableInternal::getWinnerSeat( game ) < 0 && game.applyAction( seat, action ); } );
     }
 
-    void HubCardTurnPolicy::applyAction( TurnRoom& room, int32 seat, const vector<uint8>& actionBuffer ) const
+    void HubCardTurnPolicy::applyAction( TurnRoom& room, int32 /*seat*/, const vector<uint8>& /*actionBuffer*/ ) const
     {
-        (void)seat;
-        (void)actionBuffer;
         int32      currentSeat = room._currentSeat;
         const bool bReplayed   = visitReplay( room, [&currentSeat]( auto& game ) // 받은 행동은 이미 목록에 있다
           {

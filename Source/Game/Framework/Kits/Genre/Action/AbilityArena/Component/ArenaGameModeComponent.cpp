@@ -429,9 +429,9 @@ namespace sw
         _listPendingUnit.push_back( request );
     }
 
-    void ArenaGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void ArenaGameModeComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
-        (void)bRespawnViews; // 플레이어와 웨이브는 틱이 요청한다(`_bUnitsRequested`). 여기서는 읽은 유닛과 쌓인 것만 스폰한다.
+        // 플레이어와 웨이브는 틱이 요청한다(`_bUnitsRequested`). 여기서는 읽은 유닛과 쌓인 것만 스폰한다.
         const auto spawnAutoBattle = [this, &manager]()
         {
             return spawnPrefab( manager, _autoBattleAIPrefab, DerivedKey::make( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ), "ArenaAutoBattleAI" );

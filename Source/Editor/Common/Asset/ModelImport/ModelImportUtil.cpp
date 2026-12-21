@@ -29,15 +29,13 @@ namespace sw::editor
         return AssetIdentityRules::getProjectRules().isImportSource( ModelImporter::kImportFolder, path );
     }
 
-    void* ModelImportUtil::allocate( void* pUser, cgltf_size size )
+    void* ModelImportUtil::allocate( void* /*pUser*/, cgltf_size size )
     {
-        (void)pUser;
         return Memory::allocate( size );
     }
 
-    void ModelImportUtil::free( void* pUser, void* pAddress )
+    void ModelImportUtil::free( void* /*pUser*/, void* pAddress )
     {
-        (void)pUser;
         if ( pAddress != nullptr )
             Memory::free( pAddress );
     }

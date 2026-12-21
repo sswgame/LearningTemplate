@@ -333,9 +333,8 @@ namespace sw
         }
     }
 
-    void StreamMessageEndpoint::onStreamWritable( StreamConnectionHandle handle )
+    void StreamMessageEndpoint::onStreamWritable( StreamConnectionHandle /*handle*/ )
     {
-        (void)handle;
     }
 
     void StreamMessageEndpoint::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )

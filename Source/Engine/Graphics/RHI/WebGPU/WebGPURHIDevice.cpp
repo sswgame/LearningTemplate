@@ -47,18 +47,16 @@ namespace sw
 )";
 
             /** @brief 어댑터 요청 결과를 받습니다(WaitAnyOnly — `waitForFuture` 가 기다린다). */
-            static void onAdapter( WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+            static void onAdapter( WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
             {
-                (void)pUserdata2;
                 if ( status != WGPURequestAdapterStatus_Success )
                     SW_LOG_ERROR_ID( "WebGPU.NoAdapter", "WebGPU: requestAdapter failed: %#", WebGPURHIUtil::fromStringView( message ) );
                 *static_cast<WGPUAdapter*>( pUserdata1 ) = status == WGPURequestAdapterStatus_Success ? adapter : nullptr;
             }
 
             /** @brief 장치 요청 결과를 받습니다. */
-            static void onDevice( WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+            static void onDevice( WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
             {
-                (void)pUserdata2;
                 if ( status != WGPURequestDeviceStatus_Success )
                     SW_LOG_ERROR_ID( "WebGPU.NoDevice", "WebGPU: requestDevice failed: %#", WebGPURHIUtil::fromStringView( message ) );
                 *static_cast<WGPUDevice*>( pUserdata1 ) = status == WGPURequestDeviceStatus_Success ? device : nullptr;
@@ -243,9 +241,8 @@ namespace sw
 
     void WebGPUBindGroupCache::clear()
     {
-        for ( auto& [hash, listBucket] : _mapGroup )
+        for ( [[maybe_unused]] auto& [hash, listBucket] : _mapGroup )
         {
-            (void)hash;
             for ( const CachedGroup& cached : listBucket )
             {
                 releaseGroup( cached );
@@ -410,14 +407,12 @@ namespace sw
         return _currentView != nullptr;
     }
 
-    void WebGPURHISwapChain::endFrame( WGPUDevice device, bool bPresent )
+    void WebGPURHISwapChain::endFrame( [[maybe_unused]] WGPUDevice device, [[maybe_unused]] bool bPresent )
     {
         if ( _currentTexture != nullptr )
         {
 #if defined( SW_PLATFORM_WEB )
             // 브라우저는 프레임 콜백이 돌아가면 받은 캔버스 텍스처를 스스로 표시하고 만료시킨다. 부를 것이 없다(emdawnwebgpu 는 wgpuSurfacePresent 를 받지 않는다, 기억).
-            (void)device;
-            (void)bPresent;
 #elif defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX ) || defined( SW_PLATFORM_ANDROID )
             // 표시하지 않는 프레임도 표면의 지금 텍스처를 비워야 다음 받기가 Error 가 아니다. webgpu.h 에는 표시 없이 버리는 함수가 없고,
             // 다시 구성이 그 일을 한다(Surfaces.md wgpuSurfaceConfigure: 먼저 Unconfigure 하고 currentFrame 을 부순다).
@@ -1130,8 +1125,7 @@ namespace sw
         _bInitialized = SW_FALSE;
         // 전송 표지 · 읽기 결과 표는 인스턴스를 놓은 뒤에 비운다. 아직 오지 않은 콜백(AllowSpontaneous)은 인스턴스가 사라질 때 CallbackCancelled 로 오고,
         // 그 userdata 가 이 표지다. https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html
-        _transferQueue.retireAll( []( unique_ptr<WebGPUTransferFence>& probe )
-        { (void)probe; } );
+        _transferQueue.retireAll( []( unique_ptr<WebGPUTransferFence>& /*probe*/ ) {} );
         _readbackTable.clear();
     }
 
@@ -1217,9 +1211,9 @@ namespace sw
         return pRecord != nullptr ? pRecord->_sampleView : nullptr;
     }
 
-    bool WebGPURHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& outBudget )
+    bool WebGPURHIDevice::queryGPUMemoryBudgetInternal( RHIMemoryBudget& /*outBudget*/ )
     {
-        (void)outBudget; // WebGPU 는 메모리 예산을 알려 주지 않는다(브라우저가 숨긴다) — 모든 칸이 "모름" 이다
+        // WebGPU 는 메모리 예산을 알려 주지 않는다(브라우저가 숨긴다) — 모든 칸이 "모름" 이다
         return false;
     }
 
@@ -1403,9 +1397,9 @@ namespace sw
         openFrameEncoder();
     }
 
-    void WebGPURHIDevice::endFrameInternal( bool vsync, bool bPresent )
+    void WebGPURHIDevice::endFrameInternal( bool /*vsync*/, bool bPresent )
     {
-        (void)vsync; // 스왑체인 구성이 정한다(`applyVSyncInternal`)
+        // 스왑체인 구성이 정한다(`applyVSyncInternal`)
         if ( isDeviceLost() )
         {
             // 잃은 장치의 beginFrame 은 칸을 기다리지 않았다 — 칸의 앞 프레임이 남았을 수 있어 내지 않고 버린다(Vulkan 이 시작하지 않은 프레임을 건너뛰는 것과 같다).
@@ -1478,9 +1472,8 @@ namespace sw
         }
     }
 
-    void WebGPURHIDevice::onFrameJobsDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onFrameJobsDone( WGPUQueueWorkDoneStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
     {
-        (void)pUserdata2;
         WebGPUFrameFence* const pFence = static_cast<WebGPUFrameFence*>( pUserdata1 );
         // 종료가 인스턴스를 놓으면 남은 콜백이 CallbackCancelled 로 온다(`shutdownInternal`, 출처는 그 주석). 전송 표지(`onQueueWorkDone`)처럼 오류로 알리지 않는다.
         if ( status != WGPUQueueWorkDoneStatus_Success && status != WGPUQueueWorkDoneStatus_CallbackCancelled )
@@ -1488,9 +1481,8 @@ namespace sw
         pFence->_bJobDone.store( SW_TRUE, std::memory_order_release );
     }
 
-    void WebGPURHIDevice::onFrameBufferMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onFrameBufferMapped( WGPUMapAsyncStatus status, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
     {
-        (void)pUserdata2;
         WebGPUFrameFence* const pFence = static_cast<WebGPUFrameFence*>( pUserdata1 );
         if ( status != WGPUMapAsyncStatus_Success )
             SW_LOG_ERROR_ID( "WebGPU.FrameMapFailed", "WebGPU: readback buffer mapping failed: %#", WebGPURHIUtil::fromStringView( message ) );
@@ -1499,9 +1491,8 @@ namespace sw
 
     void WebGPURHIDevice::retireFinishedFrames()
     {
-        (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 serial )
+        (void)_frameFenceRing.retire( [this]( uint32 slot, uint64 /*serial*/ )
         {
-            (void)serial;
             const WebGPUFrameFence& fence = _arrFrameFence[slot];
             if ( fence.isDone() == false )
                 return false;
@@ -1540,8 +1531,7 @@ namespace sw
         retireFinishedFrames();
         (void)_transferQueue.retireDone( []( const unique_ptr<WebGPUTransferFence>& probe )
         { return probe->_bDone.load( std::memory_order_acquire ) != SW_FALSE; },
-                                         []( unique_ptr<WebGPUTransferFence>& probe )
-        { (void)probe; } );
+                                         []( unique_ptr<WebGPUTransferFence>& /*probe*/ ) {} );
     }
 
     bool WebGPURHIDevice::waitIdleInternal()
@@ -1611,18 +1601,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 장치 콜백
     // ------------------------------------------------------------------------------
-    void WebGPURHIDevice::onUncapturedError( const WGPUDevice* pDevice, WGPUErrorType type, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onUncapturedError( const WGPUDevice* /*pDevice*/, WGPUErrorType type, WGPUStringView message, void* /*pUserdata1*/, void* /*pUserdata2*/ )
     {
-        (void)pDevice;
-        (void)pUserdata1;
-        (void)pUserdata2;
         SW_LOG_ERROR_ID( "WebGPU.ValidationError", "WebGPU error (type %#): %#", static_cast<uint32>( type ), WebGPURHIUtil::fromStringView( message ) );
     }
 
-    void WebGPURHIDevice::onDeviceLost( const WGPUDevice* pDevice, WGPUDeviceLostReason reason, WGPUStringView message, void* pUserdata1, void* pUserdata2 )
+    void WebGPURHIDevice::onDeviceLost( const WGPUDevice* /*pDevice*/, WGPUDeviceLostReason reason, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
     {
-        (void)pDevice;
-        (void)pUserdata2;
         WebGPURHIDevice* const pThis = static_cast<WebGPURHIDevice*>( pUserdata1 );
         // 종료 중의 장치 파괴(Destroyed)도 여기로 온다 — 그것은 잃은 것이 아니다.
         if ( reason == WGPUDeviceLostReason_Destroyed || pThis == nullptr )

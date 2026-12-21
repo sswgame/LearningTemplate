@@ -29,9 +29,8 @@ namespace sw
         startSession( link, handler, "Sequence" );
     }
 
-    void SequenceNetSessionComponent::updateNetSession( GameObjectManager& manager )
+    void SequenceNetSessionComponent::updateNetSession( GameObjectManager& /*manager*/ )
     {
-        (void)manager;
         // 보내기는 디렉터(다른 오브젝트)의 재생 상태를 읽고 서버에서는 건너뛰기로 바꾼다 — 틱 뒤 게임 스레드 일이다.
         if ( isServer() )
             _server.update();

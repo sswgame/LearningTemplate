@@ -75,10 +75,8 @@ namespace sw
                                               "LOCK TABLE sw_schema_migration IN EXCLUSIVE MODE",
                                               "BEGIN ISOLATION LEVEL REPEATABLE READ READ ONLY" }; // 트랜잭션 스냅샷 하나 — 원장 감사가 쪽마다 다른 시점을 읽지 않는다
 
-        static void ignoreNotice( void* pArgument, const utf8* pMessage )
+        static void ignoreNotice( void* /*pArgument*/, const utf8* /*pMessage*/ )
         {
-            (void)pArgument;
-            (void)pMessage;
         }
 
         static SQLResult toSQLResult( const PGresult* pResult, const PGconn* pConnection )

@@ -882,13 +882,11 @@ namespace sw
 {
     // 화면 스택 — 위의 UI 서비스가 이것에 의존하고 UI 갱신의 칸(`onUpdateBeforeScreens` · `onUpdateAfterScreens` …)에 건다.
     SW_ENGINE_SUBSYSTEM_SLOT( UISubsystem );
-    SW_ENGINE_SUBSYSTEM( UISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( UISubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        UISubsystem& uiSystem = scope.emplaceSubsystem<UISubsystem>();
-        (void)build;
-        const bool bExposed = scope.exposeMember<IInputCaptureQuery>( uiSystem, uiSystem.getInputCaptureQuery() ) && scope.exposeMember<IUILayerVisibility>( uiSystem, uiSystem.getUILayerVisibility() ) &&
-                              scope.exposeMember<IEngineUI>( uiSystem, uiSystem.getEngineUI() );
+        UISubsystem&                uiSystem = scope.emplaceSubsystem<UISubsystem>();
+        [[maybe_unused]] const bool bExposed = scope.exposeMember<IInputCaptureQuery>( uiSystem, uiSystem.getInputCaptureQuery() ) && scope.exposeMember<IUILayerVisibility>( uiSystem, uiSystem.getUILayerVisibility() ) &&
+                                               scope.exposeMember<IEngineUI>( uiSystem, uiSystem.getEngineUI() );
         SW_ASSERT( bExposed );
-        (void)bExposed;
     } );
 } // namespace sw

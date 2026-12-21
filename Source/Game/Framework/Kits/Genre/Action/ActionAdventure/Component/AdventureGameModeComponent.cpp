@@ -603,11 +603,9 @@ namespace sw
         return _pendingArea.empty() == false || _pendingBoss.empty() == false || _pendingCheckpoint.empty() == false;
     }
 
-    void AdventureGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void AdventureGameModeComponent::onFlush( GameObjectManager& /*manager*/, bool /*bRespawnViews*/ )
     {
         // 모습은 디버그 그리기뿐이라 세울 오브젝트가 없다. 자동 저장 관리자는 게임 스레드 전용이라 틱에서 쌓은 요청을 여기서 낸다.
-        (void)manager;
-        (void)bRespawnViews;
         if ( AutosaveController* const pAutosave = game::findSubsystem<AutosaveController>() )
         {
             if ( _pendingArea.empty() == false )

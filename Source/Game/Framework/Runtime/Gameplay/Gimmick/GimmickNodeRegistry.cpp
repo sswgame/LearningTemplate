@@ -884,9 +884,8 @@ namespace sw
         };
         for ( const GimmickNodeKind& kind : arrKind )
         {
-            const bool bAdded = inoutRegistry.registerKind( kind );
+            [[maybe_unused]] const bool bAdded = inoutRegistry.registerKind( kind );
             SW_ASSERT( bAdded );
-            (void)bAdded;
         }
     }
 } // namespace sw

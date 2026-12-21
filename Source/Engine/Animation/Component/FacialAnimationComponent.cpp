@@ -72,10 +72,8 @@ namespace sw
         return isDrivingFace() ? AnimationPoseAccess::Writes : AnimationPoseAccess::ReadsOnly;
     }
 
-    void FacialAnimationComponent::prepareAnimationFrame( SkeletalMeshComponent& skeletalMesh, const AnimationFrameContext& context )
+    void FacialAnimationComponent::prepareAnimationFrame( SkeletalMeshComponent& /*skeletalMesh*/, const AnimationFrameContext& /*context*/ )
     {
-        (void)skeletalMesh;
-        (void)context;
         // 실시간 입력은 게임 스레드에서 표정 순서대로 옮겨 둔다 — 워커의 얼굴 단계는 이 값만 읽는다.
         const vector<FacialPose>& listExpression = getFacialRig().getExpressions();
         _listLiveWeight.assign( listExpression.size(), 0.0f );

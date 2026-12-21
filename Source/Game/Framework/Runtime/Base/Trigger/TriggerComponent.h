@@ -125,7 +125,7 @@ namespace sw
          */
         [[nodiscard]] virtual bool onVolumeActivated( const GameObject& activator );
         /** @brief 몸(상대 트리거가 아닌 것)이 겹침에서 나갔습니다(Godot `Area3D.body_exited`). 태그 · 한 번 · 판정 자리로 거르지 않는다. 바탕은 아무것도 하지 않는다. */
-        virtual void onBodyExited( const GameObject& other ) { (void)other; }
+        virtual void onBodyExited( const GameObject& /*other*/ ) {}
         /** @brief 태그를 정하고 발동 기록을 지웁니다. 파생의 `configure` 가 부릅니다. */
         void resetActivation( TagID activatorTag );
         /**

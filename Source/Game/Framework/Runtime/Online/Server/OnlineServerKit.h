@@ -150,7 +150,7 @@ namespace sw
         IOnlineServerKit& operator=( const IOnlineServerKit& ) = delete;
 
         /** @brief 서버 루프마다 호스트 틱 뒤에 불립니다. 바인딩의 `onServiceTick` 이 하지 않는 일(서버 등록 하트비트 등)만 둡니다. */
-        virtual void update( UnixMilliseconds now ) { (void)now; }
+        virtual void update( UnixMilliseconds /*now*/ ) {}
         /** @brief 호스트를 내리기 전입니다. 맡긴 캐시 요청을 취소하고, 구독을 풀고, 저장 일을 회수합니다. */
         virtual void stop() = 0;
         /** @brief 호스트와 저장소를 종료하고 남은 완료를 돌린 뒤입니다. 저장소 완료가 부르는 로직(로그인 서비스 등)의 마지막 정리를 합니다. */
@@ -162,7 +162,7 @@ namespace sw
          */
         virtual int32 getOpenJobCount() const { return 0; }
         /** @brief 종료 드레인이 시작될 때 한 번 불립니다. 새 일을 받지 않고 진행 중인 일을 마무리하며 접속한 클라이언트에 사유를 알립니다(`ServerShutdownNotice`). 기본은 아무 일도 하지 않습니다. */
-        virtual void beginShutdown( const ServerShutdownNotice& notification ) { (void)notification; }
+        virtual void beginShutdown( const ServerShutdownNotice& /*notification*/ ) {}
 
         /**
          * @brief 탈퇴한 계정의 이 키트 레코드를 지우는 훅입니다. 계정 id 를 키나 값으로 두는 표가 없으면 nullptr 를 반환합니다.

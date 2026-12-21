@@ -973,9 +973,9 @@ namespace sw
         { applyCompletion( std::move( done._completion ), done._serviceResult ); } );
     }
 
-    bool LoginLogic::submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input )
+    bool LoginLogic::submitPasswordCall( const PasswordHashAdmission& /*admission*/, LoginCallInput&& input )
     {
-        (void)admission; // 형식으로만 쓴다 — 시도 제한을 지난 경로만 부를 수 있다
+        // 형식으로만 쓴다 — 시도 제한을 지난 경로만 부를 수 있다
         if ( isAbandoned( input._requestTag ) )
         {
             input._credential._password.secureZero();

@@ -1046,9 +1046,8 @@ namespace sw
         return handle;
     }
 
-    RHIDescriptorIndex D3D12RHIDevice::acquireBindlessIndex( UniqueLock<RHIBindlessMutex>& lock )
+    RHIDescriptorIndex D3D12RHIDevice::acquireBindlessIndex( UniqueLock<RHIBindlessMutex>& /*lock*/ )
     {
-        (void)lock;
         // 잠금은 부르는 쪽의 것이다(선언의 SW_REQUIRES_LOCK). 인덱스를 집는 것과 그 자리에 뷰를 만드는 것이 한 임계 구역이어야 한다.
 
         // 반납된 슬롯이 있으면 그것부터 쓴다(펜스 뒤에 회수된 것들이다). SRV/CBV 와 UAV 가 등록표 둘에 나뉘어도 힙 인덱스 공간은 하나라 발급기도 하나다.

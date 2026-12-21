@@ -379,9 +379,8 @@ namespace sw
             startRolePlayback( *pAnimator, static_cast<uint32>( roleIndex ), Duration::zero() );
             role._entryAnchorTime = entryTime;
             // 앵커 클립 길이는 타임라인 길이와 허용치 안에서 같다. 그 안에서 클립 끝을 넘는 시각만 끝으로 맞춘다.
-            const bool bSought = pAnimator->seekCurrentTime( MathUtil::min( roleTime, role._clipLength.toSecondsFloat32() ) );
+            [[maybe_unused]] const bool bSought = pAnimator->seekCurrentTime( MathUtil::min( roleTime, role._clipLength.toSecondsFloat32() ) );
             SW_ASSERT( bSought ); // 시각은 0 이상이고 클립 길이를 넘지 않는다
-            (void)bSought;
         }
         return PairedAnimationStartResult::Started;
     }

@@ -131,9 +131,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `VisualLog.Recording` — 시각 로그가 기록 중이면 1 입니다. 로거가 없으면 읽지 못한다. */
-            [[nodiscard]] static bool readRecording( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readRecording( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const VisualLoggerSubsystem* const pLogger = findLogger();
                 if ( pLogger == nullptr )
                     return false;

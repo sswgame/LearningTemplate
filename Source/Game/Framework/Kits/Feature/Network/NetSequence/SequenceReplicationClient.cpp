@@ -61,15 +61,13 @@ namespace sw
         }
     }
 
-    void SequenceReplicationClient::onWorldOpened( uint32 generation )
+    void SequenceReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        (void)generation;
         _listPlay.clear();
     }
 
-    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::Start, const NetMessageContext& context, const SequenceNetStartBody& body )
+    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::Start, const NetMessageContext& /*context*/, const SequenceNetStartBody& body )
     {
-        (void)context;
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
         const NetObjectTableSubsystem& table      = _pManager->getSubsystem<NetObjectTableSubsystem>();
@@ -111,9 +109,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::End, const NetMessageContext& context, const SequenceNetEndBody& body )
+    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::End, const NetMessageContext& /*context*/, const SequenceNetEndBody& body )
     {
-        (void)context;
         if ( _pManager == nullptr )
             return NetHandleResult::Handled;
         for ( size_t index = 0; index < _listPlay.size(); ++index )

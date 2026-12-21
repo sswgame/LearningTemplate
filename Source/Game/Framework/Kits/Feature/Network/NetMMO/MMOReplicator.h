@@ -156,16 +156,13 @@ namespace sw
          *          기본값은 모든 관찰자에게 true 이다(언리얼 Replication Graph 의 AlwaysRelevant 노드처럼 전역 목록을 그대로 준다).
          *          파티원처럼 관찰자마다 다른 정책은 후보로 표시한 뒤 여기서 연결별로 거른다.
          */
-        virtual bool isAlwaysRelevant( int32 connectionID, const MMONetObject& netObject ) const
+        virtual bool isAlwaysRelevant( int32 /*connectionID*/, const MMONetObject& /*netObject*/ ) const
         {
-            (void)connectionID;
-            (void)netObject;
             return true;
         }
         /** @brief 한 틱에 쌓을 우선도를 반환합니다. 기본값은 중요도 / (1 + 거리 / 10) 입니다. */
-        virtual float32 computePriority( int32 connectionID, const MMONetObject& netObject, float32 distance ) const
+        virtual float32 computePriority( int32 /*connectionID*/, const MMONetObject& netObject, float32 distance ) const
         {
-            (void)connectionID;
             return NetInterestGrid::computeDistancePriority( netObject._importance, distance );
         }
     };

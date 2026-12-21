@@ -60,9 +60,8 @@ namespace sw
         _presenceFinds.unlink(); // 기다리던 찾기가 이 객체를 부르지 않게 한다. 답을 못 받은 계정은 취소 완료가 유예를 지금 끝낸다(`handleGracePresenceResult`)
         if ( _pPartyLobby != nullptr )
         {
-            for ( const auto& [accountID, graceEnd] : _mapAccountToGraceEnd )
+            for ( [[maybe_unused]] const auto& [accountID, graceEnd] : _mapAccountToGraceEnd )
             {
-                (void)graceEnd;
                 _pPartyLobby->removeAccount( accountID ); // 종료하는 서버는 유예를 지킬 수 없다. 남기면 파티 기록의 시한(30분)까지 빈 슬롯이 된다
             }
         }
@@ -77,16 +76,14 @@ namespace sw
         _pGroupChannels = nullptr;
     }
 
-    void MatchmakingService::onHostShutdown( OnlineServiceHost& host )
+    void MatchmakingService::onHostShutdown( OnlineServiceHost& /*host*/ )
     {
-        (void)host;
         _mapTopicSubscription.clear();
         detachHost();
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyCreate> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyCreate> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         _pPartyLobby->createParty( context._accountID, call._callID );
     }
 
@@ -130,9 +127,8 @@ namespace sw
         _pPartyLobby->acceptPartyInvite( context._accountID, request._id, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyLeave> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::PartyLeave> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         _pPartyLobby->leaveParty( context._accountID, call._callID );
     }
 
@@ -155,9 +151,9 @@ namespace sw
         _pPartyLobby->createLobby( context._accountID, request, context._now, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyList> call, const OnlineCallContext& context, const MatchmakingModeRequest& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::LobbyList> call, const OnlineCallContext& /*context*/, const MatchmakingModeRequest& request )
     {
-        (void)context; // 목록은 누가 묻든 같다
+        // 목록은 누가 묻든 같다
         _pPartyLobby->listLobbies( request._modeID, call._callID );
     }
 
@@ -186,9 +182,8 @@ namespace sw
         _pQueue->joinQueue( context._accountID, request._modeID, request._region, context._now, call._callID );
     }
 
-    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::QueueLeave> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void MatchmakingService::handleCall( OnlineServerCall<MatchmakingMethod::QueueLeave> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         _pQueue->leaveQueue( context._accountID, call._callID );
     }
 
@@ -255,17 +250,15 @@ namespace sw
         host.applyServerBusTopicChanges( _listTopicChangeScratch, this, _mapTopicSubscription );
     }
 
-    void MatchmakingService::onAccountJoined( OnlineServiceHost& host, AccountID accountID )
+    void MatchmakingService::onAccountJoined( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        (void)host;
         _mapAccountToGraceEnd.erase( accountID ); // 유예 안에 이 서버로 돌아왔다
         if ( _pPartyLobby != nullptr && _pGroupChannels != nullptr )
             _pPartyLobby->findPartyOfAccount( accountID, accountID, SW_DELEGATE_METHOD( PartyLobbyLogic::PartyFoundDelegate, &MatchmakingService::onPartyFound, this ) );
     }
 
-    void MatchmakingService::onAccountLeft( OnlineServiceHost& host, AccountID accountID )
+    void MatchmakingService::onAccountLeft( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        (void)host;
         if ( _pQueue != nullptr )
             _pQueue->removeAccount( accountID ); // 떠난 사람과 경기를 만들 수 없으므로 대기열에서는 바로 뺀다
         if ( _pPartyLobby == nullptr )
@@ -359,9 +352,8 @@ namespace sw
             _pGroupChannels->removeGroupMember( GroupChannelKind::Party, party._partyID, recipientID );
     }
 
-    void MatchmakingService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
+    void MatchmakingService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
-        (void)host;
         if ( _pAgent != nullptr && message.getTopic() == _pAgent->getAssignTopic() )
         {
             (void)_pAgent->handleAssign( bus, message, _now ); // 읽지 못한 배정은 읽기가 로그와 카운터를 남겼다

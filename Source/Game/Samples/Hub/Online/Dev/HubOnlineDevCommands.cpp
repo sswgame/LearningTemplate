@@ -149,9 +149,8 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: service status sent" );
             }
 
-            [[nodiscard]] static bool readMatchFound( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readMatchFound( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr )
                     return false;
@@ -159,9 +158,8 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readTopKillsScore( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readTopKillsScore( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr || pFlow->getTopKills().empty() )
                     return false;
@@ -169,9 +167,8 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readTopKillsCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readTopKillsCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const HubOnlineFlow* const pFlow = game::findSubsystem<HubOnlineFlow>();
                 if ( pFlow == nullptr )
                     return false;
@@ -179,9 +176,8 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readLoggedIn( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readLoggedIn( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
@@ -189,9 +185,8 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readMailCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readMailCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
@@ -199,9 +194,8 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readGold( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readGold( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;
@@ -209,9 +203,8 @@ namespace sw
                 return true;
             }
 
-            [[nodiscard]] static bool readGem( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readGem( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const OnlineSessionSubsystem* const pSession = game::findSubsystem<OnlineSessionSubsystem>();
                 if ( pSession == nullptr )
                     return false;

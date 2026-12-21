@@ -216,9 +216,8 @@ namespace sw
 {
     // 경로 교체 표 — 팩 설정(`PackEngineSettingsSubsystem`)이 채우고 파일 읽기(`AssetIO`)가 교체 함수 칸으로 묻는다.
     SW_ENGINE_SUBSYSTEM_SLOT( AssetRemapTableSubsystem );
-    SW_ENGINE_SUBSYSTEM( AssetRemapTableSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( AssetRemapTableSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         AssetRemapTableSubsystem& table = scope.emplaceSubsystem<AssetRemapTableSubsystem>();
         (void)scope.exposeMember( table, table.getReadRemapHook() ); // 새 범위라 겹치지 않는다
     } );

@@ -59,20 +59,17 @@ namespace sw
         _listTask.clear();
     }
 
-    bool Ability::canActivateAbility( const AbilityEventData* pTriggerEvent ) const
+    bool Ability::canActivateAbility( const AbilityEventData* /*pTriggerEvent*/ ) const
     {
-        (void)pTriggerEvent;
         return true;
     }
 
-    void Ability::onEndAbility( bool bWasCancelled )
+    void Ability::onEndAbility( bool /*bWasCancelled*/ )
     {
-        (void)bWasCancelled;
     }
 
-    void Ability::onTickAbility( float32 deltaTime )
+    void Ability::onTickAbility( float32 /*deltaTime*/ )
     {
-        (void)deltaTime;
     }
 
     void Ability::onGranted()

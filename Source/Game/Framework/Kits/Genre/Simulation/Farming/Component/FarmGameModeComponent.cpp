@@ -176,9 +176,8 @@ namespace sw
         _selectedSeedIndex = _listSeed.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 );
     }
 
-    void FarmGameModeComponent::onStateRestored( bool bRestored )
+    void FarmGameModeComponent::onStateRestored( bool /*bRestored*/ )
     {
-        (void)bRestored;
         _lastLoggedHour = -1; // 상태 로그를 거르는 값이라 규칙은 읽지 않는다. 복원한 시각을 다시 찍게 비운다
     }
 
@@ -281,9 +280,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 스폰(틱이 끝난 뒤, 게임 스레드)
     // ------------------------------------------------------------------------------
-    void FarmGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void FarmGameModeComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
-        (void)bRespawnViews; // 모습은 클라이언트 모듈이 세운다 — 디렉터가 세우는 것은 자동 농부뿐이다
+        // 모습은 클라이언트 모듈이 세운다 — 디렉터가 세우는 것은 자동 농부뿐이다
         PawnComponent* const pPawn = findOn<PawnComponent>( _farmer );
         if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
             return;

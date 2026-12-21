@@ -14,9 +14,8 @@ namespace sw
     {
     }
 
-    void ServerDirectoryClient::onCallSucceeded( ServerDirectoryMethod::GetStatus, const OnlineNoBody& request, const ServerDirectoryStatus& reply )
+    void ServerDirectoryClient::onCallSucceeded( ServerDirectoryMethod::GetStatus, const OnlineNoBody& /*request*/, const ServerDirectoryStatus& reply )
     {
-        (void)request;
         _lastStatus = reply;
         ++_statusRevision;
     }

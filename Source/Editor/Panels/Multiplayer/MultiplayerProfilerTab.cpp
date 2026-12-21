@@ -70,9 +70,8 @@ namespace sw::editor
     {
     }
 
-    void MultiplayerProfilerTab::updateWhileHidden( const MultiplayerTabContext& context )
+    void MultiplayerProfilerTab::updateWhileHidden( const MultiplayerTabContext& /*context*/ )
     {
-        (void)context;
         if ( _bRecordHidden == SW_FALSE )
             return;
         _viewModel.update();

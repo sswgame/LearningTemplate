@@ -195,9 +195,8 @@ namespace sw
         _bHasPendingSave = true;
     }
 
-    void FarmVillageGameModeComponent::updateGame( GameSeconds frameTime )
+    void FarmVillageGameModeComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime;
         const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
         if ( pState == nullptr )
             return;

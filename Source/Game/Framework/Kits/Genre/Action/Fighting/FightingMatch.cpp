@@ -1181,9 +1181,8 @@ namespace sw
     {
         for ( FighterInstance& fighter : _arrFighter )
         {
-            const bool bRelinked = FightingMatchInternal::relinkTimeline( fighter );
+            [[maybe_unused]] const bool bRelinked = FightingMatchInternal::relinkTimeline( fighter );
             SW_ASSERT( bRelinked ); // validateState 가 같은 함수로 미리 봤다
-            (void)bRelinked;
         }
         _eventBuffer.clear();
     }

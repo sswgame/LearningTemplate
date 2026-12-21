@@ -235,10 +235,8 @@ namespace sw
         _blockingRequestID = 0;
     }
 
-    void RESPCacheStore::handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void RESPCacheStore::handleOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
     {
-        (void)remote;
-        (void)origin;
         const ScopedDeferredLog deferredLog;
         ScopedLock<mutex>       lock{ _mutex };
         if ( _commandConnection.handleOpened( *_transport.get(), handle ) == false )

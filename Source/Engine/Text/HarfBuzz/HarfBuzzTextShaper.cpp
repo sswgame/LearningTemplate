@@ -27,9 +27,8 @@ namespace sw
             HarfBuzzTextShaper() = default;
             ~HarfBuzzTextShaper() override
             {
-                for ( auto& [face, entry] : _mapFont )
+                for ( [[maybe_unused]] auto& [face, entry] : _mapFont )
                 {
-                    (void)face;
                     hb_font_destroy( entry._pFont );
                 }
             }

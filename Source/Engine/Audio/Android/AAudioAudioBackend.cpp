@@ -72,9 +72,8 @@ namespace sw
     struct AAudioAudioBackendCallback
     {
         /** @brief 데이터 콜백 — 장치의 실시간 스레드에서 불린다. 렌더 스레드가 채운 링에서 꺼내기만 한다(`AudioRenderThread::read`). */
-        static aaudio_data_callback_result_t onData( AAudioStream* pStream, void* pUserData, void* pAudioData, int32_t frameCount )
+        static aaudio_data_callback_result_t onData( AAudioStream* /*pStream*/, void* pUserData, void* pAudioData, int32_t frameCount )
         {
-            (void)pStream;
             AAudioAudioBackend* const pBackend = static_cast<AAudioAudioBackend*>( pUserData );
             if ( frameCount > 0 )
                 pBackend->renderCallback( static_cast<float32*>( pAudioData ), static_cast<uint32>( frameCount ) );
@@ -82,9 +81,8 @@ namespace sw
         }
 
         /** @brief 오류 콜백 — 장치가 사라지면(헤드폰 뽑기 · 블루투스 끊김) 스트림이 멈춘다. 서비스에 알린다(`AudioSubsystem::notifyOutputLost`). */
-        static void onError( AAudioStream* pStream, void* pUserData, aaudio_result_t error )
+        static void onError( AAudioStream* /*pStream*/, void* pUserData, aaudio_result_t error )
         {
-            (void)pStream;
             AAudioAudioBackend* const pBackend = static_cast<AAudioAudioBackend*>( pUserData );
             SW_LOG_WARNING_ID( "AAudioAudioBackend.StreamLost", "AAudio output stream stopped (%#)", AAudio_convertResultToText( error ) );
             pBackend->_service.notifyOutputLost(); // 서비스가 오프라인으로 넘기고 기본 장치를 다시 연다

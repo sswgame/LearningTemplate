@@ -175,9 +175,8 @@ namespace sw
         return false;
     }
 
-    void OptionsMenuScreen::onTick( float32 deltaSeconds )
+    void OptionsMenuScreen::onTick( float32 /*deltaSeconds*/ )
     {
-        (void)deltaSeconds;
         refreshGlyphs();
         refreshRestartNotification();
     }
@@ -388,9 +387,8 @@ namespace sw
         }
     }
 
-    void OptionsMenuScreen::onSettingEvent( const UserSettingEvent& event )
+    void OptionsMenuScreen::onSettingEvent( const UserSettingEvent& /*event*/ )
     {
-        (void)event;
         _bRowsDirty = SW_TRUE;
     }
 

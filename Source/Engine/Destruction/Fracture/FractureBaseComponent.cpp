@@ -596,9 +596,9 @@ namespace sw
         _frameSimulatedTime += physics.getStepTimer().getStep().count();
     }
 
-    void FractureBaseComponent::onPhysicsFrameEnd( const FixedStepContext& context )
+    void FractureBaseComponent::onPhysicsFrameEnd( const FixedStepContext& /*context*/ )
     {
-        (void)context; // 보간하지 않는다 — 조각 자세는 모은 시뮬레이션 시간으로 쓴다(`updateGroups`)
+        // 보간하지 않는다 — 조각 자세는 모은 시뮬레이션 시간으로 쓴다(`updateGroups`)
         if ( _bFractured == SW_FALSE || _physics == nullptr )
             return;
         SW_PROFILE_SCOPE( "GT.Scene.tick.physics.fracturePose" ); // 처리 시간은 계측이 잰다(런타임 칸으로 재지 않는다)
@@ -624,9 +624,8 @@ namespace sw
         }
     }
 
-    void FractureBaseComponent::releasePhysics( ScenePhysicsSubsystem& physics )
+    void FractureBaseComponent::releasePhysics( ScenePhysicsSubsystem& /*physics*/ )
     {
-        (void)physics;
         releaseAllBodies();
     }
 
@@ -891,9 +890,8 @@ namespace sw
         return pLeafShapes != nullptr ? pLeafShapes->getPendingCount() : 0;
     }
 
-    void FractureBaseComponent::activate( ScenePhysicsSubsystem& physics )
+    void FractureBaseComponent::activate( ScenePhysicsSubsystem& /*physics*/ )
     {
-        (void)physics;
         GameObject* pOwner = getOwner();
         if ( pOwner == nullptr || _physics == nullptr )
             return;
@@ -1025,9 +1023,8 @@ namespace sw
         _listRuntime.push_back( runtime );
     }
 
-    void FractureBaseComponent::applyGroupChange( ScenePhysicsSubsystem& physics, const DestructionChange& change, const DestructionDamageEvent* pEvent, uint32 eventIndex )
+    void FractureBaseComponent::applyGroupChange( ScenePhysicsSubsystem& /*physics*/, const DestructionChange& change, const DestructionDamageEvent* pEvent, uint32 eventIndex )
     {
-        (void)physics;
         vector<PhysicsBodyHandle>  listDestroy;
         vector<FractureGroupState> listRemoved;
         // 갓 쪼갰으면 런타임이 아직 없다. 모든 그룹이 오브젝트 자세에서 새로 생성된다.

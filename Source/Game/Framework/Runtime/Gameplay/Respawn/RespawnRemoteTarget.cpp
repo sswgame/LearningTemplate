@@ -13,9 +13,8 @@ namespace sw
             _onResult( *this, _lastResult );
     }
 
-    bool RespawnRemoteTarget::validateRequestRespawn( RespawnPolicyKind kind, uint32 pointHash ) const
+    bool RespawnRemoteTarget::validateRequestRespawn( RespawnPolicyKind kind, uint32 /*pointHash*/ ) const
     {
-        (void)pointHash;
         return kind < RespawnPolicyKind::Count;
     }
 

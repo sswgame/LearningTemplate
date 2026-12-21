@@ -63,7 +63,7 @@ namespace sw
         explicit MatchGameModeComponent( Duration resultHoldSeconds );
 
         /** @brief 승리 보상 `money` 밖에 결과에 더 실을 값(번 돈 · 얻은 물건 · 점수)을 @p outListValue 에 더합니다. 기본은 없음입니다. 한 판 임시 상태를 쥔 디렉터가 덮는다. */
-        virtual void collectExtraResult( vector<MinigameResultValue>& outListValue ) const { (void)outListValue; }
+        virtual void collectExtraResult( vector<MinigameResultValue>& /*outListValue*/ ) const {}
 
         /** @brief 도는 판의 걸음입니다. 시간이 흐른 프레임에만(@p deltaTime 0 초과), 판이 끝날 때까지 불립니다(`updateGame` 계약). */
         virtual void updateMatch( GameSeconds frameTime ) = 0;

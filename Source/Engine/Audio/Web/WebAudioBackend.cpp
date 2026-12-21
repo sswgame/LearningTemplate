@@ -195,9 +195,8 @@ namespace sw
                 continue;
             }
             _service.getEngine().render( _impl->_listRender.data(), kMixFrameCount );
-            const uint32 pushed = ring.push( _impl->_listRender );
+            [[maybe_unused]] const uint32 pushed = ring.push( _impl->_listRender );
             SW_ASSERT( pushed == samples ); // 소비자는 자리를 늘리기만 하므로 위에서 본 자리가 그대로 있다
-            (void)pushed;
         }
     }
 
