@@ -94,30 +94,16 @@ namespace sw
     RoundSeriesResult RoundSeries::finishRound()
     {
         // 목표에 닿은 참가자 중 총점이 가장 높은 한 명을 고른다. 같으면 동점 규칙을 따른다.
-        int32       best             = kNoWinner;
-        int32       bestTotal        = 0;
-        bool        bTied            = false;
-        const int32 participantCount = getParticipantCount();
-        for ( int32 participant = 0; participant < participantCount; ++participant )
-        {
-            const int32 total = _listTotal[static_cast<size_t>( participant )];
-            if ( total < _settings._winScore )
-                continue;
-            if ( best == kNoWinner || total > bestTotal )
-            {
-                best      = participant;
-                bestTotal = total;
-                bTied     = false;
-            }
-            else if ( total == bestTotal )
-            {
-                bTied = true;
-            }
-        }
-        const bool bDecided = best != kNoWinner && ( bTied == false || _settings._tieRule == RoundSeriesTieRule::Draw );
+        const MaxIndexResult best = VectorUtil::findMaxIndex(
+            getParticipantCount(),
+            [this]( int32 participant )
+        { return _listTotal[static_cast<size_t>( participant )]; },
+            [this]( int32 participant )
+        { return _listTotal[static_cast<size_t>( participant )] >= _settings._winScore; } );
+        const bool bDecided = best._index >= 0 && ( best._bTied == false || _settings._tieRule == RoundSeriesTieRule::Draw );
         if ( bDecided )
         {
-            _winner = bTied ? kNoWinner : best;
+            _winner = best._bTied ? kNoWinner : best._index;
             _phase  = RoundSeriesPhase::Finished;
             return RoundSeriesResult::Finished;
         }

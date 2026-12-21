@@ -47,16 +47,21 @@ namespace sw
     const QuestStage* QuestLog::findCurrentStage( const hashed_string& questID ) const
     {
         const QuestProgress* pProgress = findProgress( questID );
-        const QuestDef*      pQuest    = _pCatalog->find( questID );
-        return pProgress != nullptr && pQuest != nullptr ? pQuest->findStage( pProgress->_stageID ) : nullptr;
+        return pProgress != nullptr ? findStageOf( *pProgress ) : nullptr;
+    }
+
+    const QuestStage* QuestLog::findStageOf( const QuestProgress& progress ) const
+    {
+        const QuestDef* pQuest = _pCatalog->find( progress._questID );
+        return pQuest != nullptr ? pQuest->findStage( progress._stageID ) : nullptr;
     }
 
     template <typename TMatch>
     bool QuestLog::isObjectiveOpenWhere( const hashed_string& questID, const TMatch& matchObjective ) const
     {
         const QuestProgress* pProgress = findProgress( questID );
-        const QuestStage*    pStage    = findCurrentStage( questID );
-        if ( pProgress == nullptr || pStage == nullptr )
+        const QuestStage*    pStage    = pProgress != nullptr ? findStageOf( *pProgress ) : nullptr;
+        if ( pStage == nullptr )
             return false;
         const bool bCountingObjectives = pProgress->_status == QuestStatus::Active && pProgress->_bAwaitingChoice == SW_FALSE;
         if ( bCountingObjectives == false )
@@ -223,7 +228,7 @@ namespace sw
             const bool     bNotCounting = progress._status != QuestStatus::Active || progress._bAwaitingChoice;
             if ( bOtherQuest || bNotCounting )
                 continue;
-            const QuestStage* pStage = findCurrentStage( progress._questID );
+            const QuestStage* pStage = findStageOf( progress );
             if ( pStage == nullptr )
                 continue;
             bool bChanged = false;
@@ -315,7 +320,7 @@ namespace sw
         {
             if ( progress._status != QuestStatus::Active )
                 continue;
-            const QuestStage* pStage = findCurrentStage( progress._questID );
+            const QuestStage* pStage = findStageOf( progress );
             if ( pStage == nullptr || pStage->_timeLimit <= Duration::zero() )
                 continue;
             progress._stageTime += deltaTime;

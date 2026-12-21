@@ -2,6 +2,7 @@
 
 #include "Game/Samples/Hub/HubCardTableComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
@@ -93,24 +94,14 @@ namespace sw
             {
                 if ( game.getStreet() != PokerStreet::HandOver )
                     return constant::invalid_index::kInt32;
-                int32 bestSeat = 0;
-                int32 bestGain = game.getSeat( 0 )._won - game.getSeat( 0 )._contributed;
-                bool  bTied    = false;
-                for ( int32 seat = 1; seat < game.getSeatCount(); ++seat )
-                {
-                    const int32 gain = game.getSeat( seat )._won - game.getSeat( seat )._contributed;
-                    if ( gain > bestGain )
-                    {
-                        bestSeat = seat;
-                        bestGain = gain;
-                        bTied    = false;
-                    }
-                    else if ( gain == bestGain )
-                    {
-                        bTied = true;
-                    }
-                }
-                return bTied ? HubCardTurnPolicy::kDrawSeat : bestSeat;
+                const MaxIndexResult best = VectorUtil::findMaxIndex(
+                    game.getSeatCount(),
+                    [&game]( int32 seat )
+                { return game.getSeat( seat )._won - game.getSeat( seat )._contributed; },
+                    []( int32 )
+                { return true; } );
+                const int32 winner = best.getUniqueIndex();
+                return winner < 0 ? HubCardTurnPolicy::kDrawSeat : winner;
             }
 
             /** @brief 자리 @p seat 가 볼 모습의 게임별 칸을 채웁니다. 낼 수 있는지는 판의 사본에 행동을 적용해 규칙 하나(`applyAction`)가 정한다. */

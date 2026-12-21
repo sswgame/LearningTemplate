@@ -256,28 +256,18 @@ namespace sw
 
     void MatchState::finishByScore()
     {
-        optional<int32> bestTeam{};
-        int32           bestScore = 0;
-        bool            bTie      = false;
-        for ( size_t index = 0; index < _listTeam.size(); ++index )
+        // 탈락하지 않은 팀 중 점수가 가장 높은 한 팀이 이긴다. 동점이면 승자가 없다. 코스트제에서는 남은 게이지가 점수이다.
+        const MaxIndexResult best = VectorUtil::findMaxIndex(
+            static_cast<int32>( _listTeam.size() ),
+            [this]( int32 index )
         {
-            const MatchTeam& team = _listTeam[index];
-            if ( team._bEliminated )
-                continue;
-            // 코스트제에서는 남은 게이지가 점수이다.
-            const int32 score = team._bIgnoreCost ? team._score : team._costPool;
-            if ( bestTeam.has_value() == false || score > bestScore )
-            {
-                bestTeam  = static_cast<int32>( index );
-                bestScore = score;
-                bTie      = false;
-            }
-            else if ( score == bestScore )
-            {
-                bTie = true;
-            }
-        }
-        finishMatch( bTie ? nullopt : bestTeam );
+            const MatchTeam& team = _listTeam[static_cast<size_t>( index )];
+            return team._bIgnoreCost ? team._score : team._costPool;
+        },
+            [this]( int32 index )
+        { return _listTeam[static_cast<size_t>( index )]._bEliminated == SW_FALSE; } );
+        const int32 winner = best.getUniqueIndex();
+        finishMatch( winner < 0 ? optional<int32>{} : optional<int32>{ winner } );
     }
 
     void MatchState::finishMatch( optional<int32> winningTeam )

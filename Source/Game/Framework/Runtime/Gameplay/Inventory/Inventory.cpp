@@ -485,39 +485,36 @@ namespace sw
         return true;
     }
 
-    void Inventory::serializeSlot( StateIO& io, InventorySlot& inoutSlot ) // 슬롯마다 이름(4) + 개수, 내구도, 피해(12) + 꾸미기 판(4) + 꾸미기 수, 부품 수(8)
+    void Inventory::serializeSlot( StateIO& io, InventorySlot& slot ) // 슬롯마다 이름(4) + 개수, 내구도, 피해(12) + 꾸미기 판(4) + 꾸미기 수, 부품 수(8)
     {
-        InventorySlot& slot = inoutSlot;
+        if ( io.isReading() )
+            slot = InventorySlot{};
+        io.value( slot._itemID );
+        io.value( slot._count );
+        io.value( slot._durability );
+        io.value( slot._damage );
+        CustomizationValueSet values        = slot.getCustomization();
+        uint32                schemaVersion = values.getSchemaVersion().value_or( 0 ); // 값이 있으면 늘 찍혀 있다(`InventorySlot::setCustomization`) — 빈 집합의 판은 뜻이 없다
+        io.value( schemaVersion );
+        uint32 valueCount = static_cast<uint32>( values.getValues().size() );
+        io.count( InventoryInternal::kValueStateMinBytes, valueCount );
+        for ( uint32 valueIndex = 0; valueIndex < valueCount && io.isOk(); ++valueIndex )
         {
+            CustomizationValue value = io.isWriting() ? values.getValues()[valueIndex] : CustomizationValue{};
+            io.value( value._parameter );
+            io.value( value._option );
+            io.value( value._number );
             if ( io.isReading() )
-                slot = InventorySlot{};
-            io.value( slot._itemID );
-            io.value( slot._count );
-            io.value( slot._durability );
-            io.value( slot._damage );
-            CustomizationValueSet values        = slot.getCustomization();
-            uint32                schemaVersion = values.getSchemaVersion().value_or( 0 ); // 값이 있으면 늘 찍혀 있다(`InventorySlot::setCustomization`) — 빈 집합의 판은 뜻이 없다
-            io.value( schemaVersion );
-            uint32 valueCount = static_cast<uint32>( values.getValues().size() );
-            io.count( InventoryInternal::kValueStateMinBytes, valueCount );
-            for ( uint32 valueIndex = 0; valueIndex < valueCount && io.isOk(); ++valueIndex )
-            {
-                CustomizationValue value = io.isWriting() ? values.getValues()[valueIndex] : CustomizationValue{};
-                io.value( value._parameter );
-                io.value( value._option );
-                io.value( value._number );
-                if ( io.isReading() )
-                    values.setValue( value );
-            }
-            io.list( slot._listDetachedPart );
-            if ( io.isReading() )
-            {
-                if ( values.isEmpty() == false )
-                    values.setSchemaVersion( schemaVersion );
-                (void)io.check( slot.setCustomization( values ) );
-            }
-            (void)io.check( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
+                values.setValue( value );
         }
+        io.list( slot._listDetachedPart );
+        if ( io.isReading() )
+        {
+            if ( values.isEmpty() == false )
+                values.setSchemaVersion( schemaVersion );
+            (void)io.check( slot.setCustomization( values ) );
+        }
+        (void)io.check( 0 <= slot._count && ( slot._count == 0 || slot._itemID.empty() == false ) );
     }
 
 } // namespace sw
