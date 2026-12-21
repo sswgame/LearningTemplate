@@ -78,13 +78,17 @@ namespace sw
             SW_LOG_ERROR_ID( "ConstantBufferPagePool.WriteInvalid", "Constant buffer slice write without data (%# bytes)", size );
             return false;
         }
-        releaseReadySlices( device );
-        bool               bNewPage = false;
-        ConstantBufferSlot slot;
+        // 끝난 구간 회수와 칸 할당을 한 잠금에 한다(쓰기마다 잠금 둘이던 것). RHI 호출(`releaseRHI`)만 잠금 밖이다.
+        vector<RetiredSlice>    listReady;
+        vector<RHIBufferHandle> listClosedPage;
+        bool                    bNewPage = false;
+        ConstantBufferSlot      slot;
         {
             ScopedLock<mutex> lock{ _mutex };
+            takeReadySlicesLocked( listReady, listClosedPage );
             slot = _allocator.allocate( size, bNewPage );
         }
+        releaseRHI( device, listReady, listClosedPage );
         ConstantBufferPoolSlice written;
         const bool              bOpened = slot.isValid() ? openSlice( device, slot, bNewPage, written ) : openDedicated( device, size, written );
         if ( bOpened == false )
@@ -103,24 +107,18 @@ namespace sw
         _listRetired.push( retired, _frameFenceRing.getReuseKey() );
     }
 
-    void ConstantBufferPagePool::releaseReadySlices( IRHIDevice& device )
+    void ConstantBufferPagePool::takeReadySlicesLocked( vector<RetiredSlice>& outListReady, vector<RHIBufferHandle>& outListClosedPage )
     {
-        vector<RetiredSlice>    listReady;
-        vector<RHIBufferHandle> listClosedPage;
+        const uint64 watermark = _frameFenceRing.getReuseWatermark();
+        if ( _listRetired.countReady( watermark ) == 0 )
+            return;
+        _listRetired.extractReady( watermark, outListReady );
+        for ( const RetiredSlice& retired : outListReady )
         {
-            ScopedLock<mutex> lock{ _mutex };
-            const uint64      watermark = _frameFenceRing.getReuseWatermark();
-            if ( _listRetired.countReady( watermark ) == 0 )
-                return;
-            _listRetired.extractReady( watermark, listReady );
-            for ( const RetiredSlice& retired : listReady )
-            {
-                const RHIBufferHandle closedPage = retired._slot.isValid() ? releaseSlotLocked( retired._slot ) : RHIBufferHandle{ 0 };
-                if ( closedPage != nullptr )
-                    listClosedPage.push_back( closedPage );
-            }
+            const RHIBufferHandle closedPage = retired._slot.isValid() ? releaseSlotLocked( retired._slot ) : RHIBufferHandle{ 0 };
+            if ( closedPage != nullptr )
+                outListClosedPage.push_back( closedPage );
         }
-        releaseRHI( device, listReady, listClosedPage );
     }
 
     void ConstantBufferPagePool::releaseRHI( IRHIDevice& device, const vector<RetiredSlice>& listRetired, const vector<RHIBufferHandle>& listPage )

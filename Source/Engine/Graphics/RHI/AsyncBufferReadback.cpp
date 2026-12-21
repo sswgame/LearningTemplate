@@ -23,17 +23,18 @@ namespace sw
             Blocked,  ///< 통지가 `Abandoned` 였거나 읽지 못했다 — GPU 복사 · 매핑이 아직 걸려 있을 수 있어, 뒤 요청의 `Completed` 가 올 때까지 쓰지 않는다
         };
 
-        mutex                 _mutex;
-        IRHIDevice* _pDevice  SW_GUARDED_BY( _mutex ); ///< `shutdown` 이 null 로 만든다 — 그 뒤의 콜백은 읽지 않는다
-        const uint32          _sizeBytes;
-        RHIBufferHandle       _arrBuffer[kSlotCount] SW_GUARDED_BY( _mutex ){};
-        uint64                _arrTag[kSlotCount] SW_GUARDED_BY( _mutex ){};
-        SlotState             _arrSlotState[kSlotCount] SW_GUARDED_BY( _mutex ){}; ///< 칸마다 `SlotState`(0 = Free)
-        vector<uint8> _latest SW_GUARDED_BY( _mutex ){};                           ///< 가장 최근에 도착한 내용
-        uint64 _latestTag     SW_GUARDED_BY( _mutex ){ 0 };
-        uint8 _bHasLatest     SW_GUARDED_BY( _mutex ){ SW_FALSE };
-        uint8 _bFresh         SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `_latest` 를 아직 아무도 가져가지 않았다
-        uint8 _bProbePending  SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 칸이 모두 `Blocked` 라 복사 없는 완료 통지를 걸어 두었다
+        mutex                  _mutex;
+        IRHIDevice* _pDevice   SW_GUARDED_BY( _mutex ); ///< `shutdown` 이 null 로 만든다 — 그 뒤의 콜백은 읽지 않는다
+        const uint32           _sizeBytes;
+        RHIBufferHandle        _arrBuffer[kSlotCount] SW_GUARDED_BY( _mutex ){};
+        uint64                 _arrTag[kSlotCount] SW_GUARDED_BY( _mutex ){};
+        SlotState              _arrSlotState[kSlotCount] SW_GUARDED_BY( _mutex ){}; ///< 칸마다 `SlotState`(0 = Free)
+        vector<uint8> _latest  SW_GUARDED_BY( _mutex ){};                           ///< 가장 최근에 도착한 내용
+        vector<uint8> _scratch SW_GUARDED_BY( _mutex ){};                           ///< 읽는 그릇 — 성공하면 `_latest` 와 맞바꾼다
+        uint64 _latestTag      SW_GUARDED_BY( _mutex ){ 0 };
+        uint8 _bHasLatest      SW_GUARDED_BY( _mutex ){ SW_FALSE };
+        uint8 _bFresh          SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< `_latest` 를 아직 아무도 가져가지 않았다
+        uint8 _bProbePending   SW_GUARDED_BY( _mutex ){ SW_FALSE }; ///< 칸이 모두 `Blocked` 라 복사 없는 완료 통지를 걸어 두었다
         /** @brief 만든 버퍼로 상태를 세웁니다 — 크기는 이 뒤로 바뀌지 않고(const), 장치 · 버퍼는 `shutdown` 이 잠금 아래에서 비운다. */
         State( IRHIDevice* pDevice, uint32 sizeBytes, const RHIBufferHandle ( &arrBuffer )[kSlotCount] )
             : _mutex{}
@@ -66,8 +67,8 @@ namespace sw
                 _arrSlotState[slot] = SlotState::Free;
                 return;
             }
-            vector<uint8> bytes( _sizeBytes );
-            if ( _pDevice->readReadbackBuffer( _arrBuffer[slot], _sizeBytes, bytes.data() ) == false )
+            _scratch.resize( _sizeBytes ); // 같은 크기면 할당 · 채우기 없음 — 완료마다 새 벡터를 만들던 것(맞바꾼 옛 `_latest` 가 다음 읽기의 그릇이 된다)
+            if ( _pDevice->readReadbackBuffer( _arrBuffer[slot], _sizeBytes, _scratch.data() ) == false )
             {
                 _arrSlotState[slot] = SlotState::Blocked;
                 // 장치를 잃었으면 `RHI.DeviceLost` 가 이미 알렸다. 손실 직전 프레임의 `Completed` 가 손실 뒤에 와서 읽기가 지는 것은 그 결과라 다시 경고하지 않는다.
@@ -80,7 +81,7 @@ namespace sw
             // 통지 순서는 요청 순서와 같지만, 더 새 내용이 이미 도착해 있으면 덮지 않는다.
             if ( _bHasLatest != SW_FALSE && _arrTag[slot] < _latestTag )
                 return;
-            _latest     = std::move( bytes );
+            _latest.swap( _scratch );
             _latestTag  = _arrTag[slot];
             _bHasLatest = SW_TRUE;
             _bFresh     = SW_TRUE;
