@@ -299,7 +299,6 @@ namespace sw::editor
 
     ContentBrowserPanel::ContentBrowserPanel() noexcept
         : _model{}
-        , _listVisibleEntry{}
         , _thumbnailCache{}
         , _mapPreviewPath{}
         , _searchBuffer{}
@@ -308,7 +307,6 @@ namespace sw::editor
         , _previewPathGeneration{ 0 }
         , _fallbackGlyphCount{ 0 }
         , _lastFallbackGlyphCount{ 0 }
-        , _visibleSubAssetCount{ 0 }
         , _viewMode{ ViewMode::Tiles }
         , _openDeleteConfirm{}
         , _openReferenceResults{}
@@ -1026,10 +1024,7 @@ namespace sw::editor
         // 엔트리를 복사하지 않는다. `AssetEntry` 는 `string` 이 네 개라서 복사하면 애셋이
         // 수백 개일 때 프레임마다 문자열 수천 개를 복사한다. 이 목록을 쓰는 두 곳은 읽기만 하므로 포인터로
         // 충분하고, 버퍼도 멤버로 두면 첫 프레임 이후로는 할당이 없다.
-        vector<const AssetEntry*>& listVisible = _listVisibleEntry;
-        _model.collectVisibleEntries( _searchBuffer.view(), listVisible );
-        _visibleSubAssetCount = static_cast<uint32>( std::count_if( listVisible.begin(), listVisible.end(), []( const AssetEntry* pEntry )
-        { return pEntry->_ownerSourceID.empty() == false; } ) );
+        const vector<const AssetEntry*>& listVisible = _model.collectVisibleEntries( _searchBuffer.view() );
 
         editor::EditorSectionDesc assetsDesc{};
         assetsDesc._pID   = "##cb_assets";

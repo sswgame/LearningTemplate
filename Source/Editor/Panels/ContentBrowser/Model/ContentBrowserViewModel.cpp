@@ -111,6 +111,7 @@ namespace sw::editor
         , _selectedKind{}
         , _selectedIndex{}
         , _generation{ 0 }
+        , _revision{ 1 }
         , _bSelectedOther{ SW_FALSE }
         , _bBuilt{ SW_FALSE }
     {
@@ -124,6 +125,7 @@ namespace sw::editor
             return;
         _bBuilt     = SW_TRUE;
         _generation = generation;
+        ++_revision;
         EditorAssetTypeRegistry::collectBrowserFilters( _listFilter );
 
         // 고른 필터를 종류로 다시 찾는다. 없으면 All(0) 이다.
@@ -150,6 +152,7 @@ namespace sw::editor
     {
         if ( index >= _listFilter.size() )
             return;
+        ++_revision;
         _selectedIndex.select( static_cast<int32>( index ) );
         _selectedKind   = _listFilter[index]._kind;
         _bSelectedOther = _listFilter[index]._bOther;
@@ -232,6 +235,8 @@ namespace sw::editor
         , _folderJob{}
         , _folderCache{ &EditorFolderListing::collectChildFolders }
         , _seenContentChangeSerial{ 0 }
+        , _visibleInputRevision{ 1 }
+        , _visibleCache{}
         , _listExpandedSourceID{}
         , _listGamePackRoot{}
         , _gameRootCount{ 0 }
@@ -267,6 +272,7 @@ namespace sw::editor
     {
         _folderCache.clear();
         _listEntry.clear();
+        ++_visibleInputRevision;
         _selectedAssetAbs = {};
         refreshRoots();
         refreshCurrentFolder();
@@ -357,6 +363,7 @@ namespace sw::editor
     void ContentBrowserViewModel::applyFolderListing( vector<EditorFolderListingEntry>& listEntry )
     {
         _listEntry = std::move( listEntry );
+        ++_visibleInputRevision;
         // 폴더 먼저, 그다음 이름 순이다. 하위 에셋은 원본 바로 뒤에 둔다 — 원본의 이름 · id 로 줄을 세우고 같은 원본 안에서는 원본이 먼저다.
         const auto findGroupID = []( const AssetEntry& entry ) -> const string&
         { return entry._ownerSourceID.empty() ? entry._relativePath : entry._ownerSourceID; };
@@ -445,9 +452,20 @@ namespace sw::editor
             selectFolder( pEntry->_folderPathAbs, pEntry->_listBreadcrumb, false );
     }
 
-    void ContentBrowserViewModel::collectVisibleEntries( string_view searchText, vector<const AssetEntry*>& outListVisible ) const
+    const vector<const AssetEntry*>& ContentBrowserViewModel::collectVisibleEntries( string_view searchText )
     {
-        const EditorListFilter filter{ searchText };
+        ContentBrowserVisibleCache& cache              = _visibleCache;
+        const uint32                registryGeneration = EditorAssetTypeRegistry::getGeneration();
+        const bool                  bSameInput         = cache._inputRevision == _visibleInputRevision && cache._typeRevision == _typeFilter.getRevision() && cache._registryGeneration == registryGeneration &&
+                                ( string_view{ cache._searchText } == searchText );
+        if ( bSameInput )
+            return cache._listVisible;
+        cache._inputRevision                      = _visibleInputRevision;
+        cache._typeRevision                       = _typeFilter.getRevision();
+        cache._registryGeneration                 = registryGeneration;
+        cache._searchText                         = string{ searchText };
+        vector<const AssetEntry*>& outListVisible = cache._listVisible;
+        const EditorListFilter     filter{ searchText };
         outListVisible.clear();
         outListVisible.reserve( _listEntry.size() );
         for ( const AssetEntry& entry : _listEntry )
@@ -458,6 +476,9 @@ namespace sw::editor
             if ( bListed && filter.matches( entry._name ) )
                 outListVisible.push_back( &entry );
         }
+        cache._subAssetCount = static_cast<uint32>( std::count_if( outListVisible.begin(), outListVisible.end(), []( const AssetEntry* pEntry )
+        { return pEntry->_ownerSourceID.empty() == false; } ) );
+        return outListVisible;
     }
 
     void ContentBrowserViewModel::toggleSubAssets( const AbsolutePath& sourceAbs )
@@ -467,6 +488,7 @@ namespace sw::editor
             if ( entry._subAssetCount == 0 || entry._absolutePath.isSamePath( sourceAbs ) == false )
                 continue;
             const string key = PathText::normalizePath( entry._relativePath ).str();
+            ++_visibleInputRevision;
             if ( VectorUtil::removeIf( _listExpandedSourceID, [&key]( const string& expanded )
             { return expanded == key; } ) == 0 )
                 _listExpandedSourceID.push_back( key );
@@ -492,6 +514,7 @@ namespace sw::editor
 
     void ContentBrowserViewModel::expandSubAssets( string_view sourceID )
     {
+        ++_visibleInputRevision;
         (void)VectorUtil::addUnique( _listExpandedSourceID, PathText::normalizePath( sourceID ).str() );
     }
 
