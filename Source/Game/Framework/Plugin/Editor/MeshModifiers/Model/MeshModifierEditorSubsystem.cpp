@@ -302,6 +302,8 @@ namespace sw::editor
         , _bPreviewDirty{ SW_TRUE }
         , _bStagePreviewDirty{ SW_TRUE }
         , _bInputBoundsDirty{ SW_TRUE }
+        , _bPreviewSegmentDirty{ SW_TRUE }
+        , _bStageSegmentDirty{ SW_TRUE }
         , _bMirrorEditing{ SW_FALSE }
         , _bPreviewPlaying{ SW_FALSE }
         , _cpuPreviewMesh{}
@@ -313,6 +315,12 @@ namespace sw::editor
         , _prefixMesh{}
         , _listPrefixInputBounds{}
         , _listPrefixInputWeight{}
+        , _listPreviewSegment{}
+        , _previewSegmentMeshToWorld{}
+        , _listStageSegment{}
+        , _stageSegmentMeshToWorld{}
+        , _listPreviewInputBounds{}
+        , _listPreviewInputWeight{}
         , _prefixKey{}
         , _prefixMeshToWorld{}
         , _prefixTime{ 0.0f }
@@ -472,9 +480,11 @@ namespace sw::editor
         _gpuPreviewMesh   = nullptr;
         _gpuBlockingIndex = constant::invalid_index::kInt32;
         _stack.clear();
-        _previewMesh      = MeshModifierMesh{};
-        _stagePreviewMesh = MeshModifierMesh{};
-        _prefixMesh       = MeshModifierMesh{};
+        _previewMesh          = MeshModifierMesh{};
+        _stagePreviewMesh     = MeshModifierMesh{};
+        _prefixMesh           = MeshModifierMesh{};
+        _bPreviewSegmentDirty = SW_TRUE;
+        _bStageSegmentDirty   = SW_TRUE;
         _listPrefixInputBounds.clear();
         _listPrefixInputWeight.clear();
         _prefixKey.clear();
@@ -538,16 +548,19 @@ namespace sw::editor
         MeshModifierEvaluation evaluation = makeEvaluation();
         updatePrefixCache( evaluation, true );
         // 고른 모디파이어 앞까지는 캐시를 이어 쓰고 그 뒤만 다시 건다 - 끌기 · 입력 중에는 보통 고른 것만 바뀐다
-        _previewMesh                            = _prefixMesh;
-        vector<AABB> listInputBounds            = _listPrefixInputBounds;
-        evaluation._pListInputBounds            = &listInputBounds; // GPU 프로그램이 싣는 입력 상자 - 이 적용에서 공짜로 모은다
-        vector<vector<float32>> listInputWeight = _listPrefixInputWeight;
-        evaluation._pListInputWeight            = &listInputWeight; // 모디파이어별 입력 가중치(정점별 세기 표) - 같은 적용에서 모은다
+        _previewMesh                                   = _prefixMesh;
+        _listPreviewInputBounds                        = _listPrefixInputBounds; // 복사 대입이라 멤버가 쥔 저장 공간을 다시 쓴다
+        _listPreviewInputWeight                        = _listPrefixInputWeight;
+        const vector<AABB>&            listInputBounds = _listPreviewInputBounds;
+        const vector<vector<float32>>& listInputWeight = _listPreviewInputWeight;
+        evaluation._pListInputBounds                   = &_listPreviewInputBounds; // GPU 프로그램이 싣는 입력 상자 - 이 적용에서 공짜로 모은다
+        evaluation._pListInputWeight                   = &_listPreviewInputWeight; // 모디파이어별 입력 가중치(정점별 세기 표) - 같은 적용에서 모은다
         {
             SW_PROFILE_SCOPE( "Editor.MeshModifiers.Apply" );
             _stack.applyRange( _previewMesh, evaluation, _prefixEnd, _stack.getModifierCount() );
             _stack.finishApply( _previewMesh );
         }
+        _bPreviewSegmentDirty = SW_TRUE;
         updateShadedPreview( evaluation, listInputBounds, listInputWeight );
     }
 
@@ -670,19 +683,29 @@ namespace sw::editor
         _cpuPreviewMesh = nullptr;
     }
 
-    void MeshModifierEditorSubsystem::makePreviewSegments( vector<float3>& outListSegmentPoint ) const
+    const vector<float3>& MeshModifierEditorSubsystem::acquirePreviewSegments()
     {
-        makeSegments( _previewMesh, outListSegmentPoint );
+        const float4x4 meshToWorld = computeMeshToWorld();
+        if ( _bPreviewSegmentDirty || ( meshToWorld == _previewSegmentMeshToWorld ) == false )
+        {
+            _bPreviewSegmentDirty      = SW_FALSE;
+            _previewSegmentMeshToWorld = meshToWorld;
+            makeSegments( _previewMesh, meshToWorld, _listPreviewSegment );
+        }
+        return _listPreviewSegment;
     }
 
-    void MeshModifierEditorSubsystem::makeStagePreviewSegments( vector<float3>& outListSegmentPoint )
+    const vector<float3>& MeshModifierEditorSubsystem::acquireStagePreviewSegments()
     {
-        outListSegmentPoint.clear();
         refreshPreview();
         const int32 lastIndex       = _selectedIndex.get();
         const bool  bNoNextModifier = hasTarget() == false || lastIndex < 0 || lastIndex + 1 >= _stack.getModifierCount();
         if ( bNoNextModifier )
-            return;
+        {
+            _listStageSegment.clear();
+            _bStageSegmentDirty = SW_TRUE;
+            return _listStageSegment;
+        }
         const MeshModifierEvaluation evaluation = makeEvaluation();
         updatePrefixCache( evaluation, false ); // 고른 번호만 바뀌었으면 앞부분 캐시를 그 번호로 옮긴다
         if ( _bStagePreviewDirty || _stagePreviewIndex != lastIndex )
@@ -692,8 +715,15 @@ namespace sw::editor
             // 앞부분 캐시(고른 것 앞까지)에 고른 모디파이어 하나만 더 건다. 법선 재계산은 위치에 영향이 없어 건너뛴다(선만 그린다)
             _stagePreviewMesh = _prefixMesh;
             _stack.applyRange( _stagePreviewMesh, evaluation, lastIndex, lastIndex + 1 );
+            _bStageSegmentDirty = SW_TRUE;
         }
-        makeSegments( _stagePreviewMesh, outListSegmentPoint );
+        if ( _bStageSegmentDirty || ( evaluation._meshToWorld == _stageSegmentMeshToWorld ) == false )
+        {
+            _bStageSegmentDirty      = SW_FALSE;
+            _stageSegmentMeshToWorld = evaluation._meshToWorld;
+            makeSegments( _stagePreviewMesh, evaluation._meshToWorld, _listStageSegment );
+        }
+        return _listStageSegment;
     }
 
     const AABB& MeshModifierEditorSubsystem::getSelectedModifierInputBounds()
@@ -713,14 +743,13 @@ namespace sw::editor
         return _inputBounds.isValid() ? _inputBounds : _sourceBounds;
     }
 
-    void MeshModifierEditorSubsystem::makeSegments( const MeshModifierMesh& mesh, vector<float3>& outListSegmentPoint ) const
+    void MeshModifierEditorSubsystem::makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outListSegmentPoint )
     {
         outListSegmentPoint.clear();
         const size_t triangleCount = mesh._listPosition.size() / 3;
         if ( triangleCount == 0 )
             return;
-        const size_t   stride      = ( triangleCount + kMaxPreviewTriangleCount - 1 ) / kMaxPreviewTriangleCount;
-        const float4x4 meshToWorld = computeMeshToWorld();
+        const size_t stride = ( triangleCount + kMaxPreviewTriangleCount - 1 ) / kMaxPreviewTriangleCount;
         outListSegmentPoint.reserve( ( triangleCount / stride + 1 ) * 6 );
         for ( size_t triangle = 0; triangle < triangleCount; triangle += stride )
         {

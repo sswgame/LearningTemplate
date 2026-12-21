@@ -52,12 +52,10 @@ namespace sw::editor
             const vector<FloatCurve>& listCurve  = getParamValue( _layerCurveParam )._listCurve;
             for ( size_t layer = 0; layer < layerCount; ++layer )
             {
-                const bool bOwnCurve = layer < listCurve.size() && listCurve[layer]._listKey.empty() == false;
-                float32    arrSample[kGPUCurveSampleCount];
+                float32 arrSample[kGPUCurveSampleCount];
                 for ( uint32 sample = 0; sample < kGPUCurveSampleCount; ++sample )
                 {
-                    const float32 x   = static_cast<float32>( sample ) / static_cast<float32>( kGPUCurveSampleCount - 1 );
-                    arrSample[sample] = bOwnCurve ? *listCurve[layer].evaluate( x ) : evaluateCurve( _shapeParam, x ); // bOwnCurve 가 키를 확인했다
+                    arrSample[sample] = evaluateLayerCurve( listCurve, layer, static_cast<float32>( sample ) / static_cast<float32>( kGPUCurveSampleCount - 1 ) );
                 }
                 packFloats( arrSample, kGPUCurveSampleCount, outListValue );
             }
@@ -81,15 +79,19 @@ namespace sw::editor
             float32 height = 0.0f;
             for ( size_t index = 0; index + 3 < listLayer.size(); index += 4 )
             {
-                const float32 radius    = listLayer[index + 2];
-                const float32 distance  = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, listLayer[index], listLayer[index + 1], radius );
-                const size_t  layer     = index / 4;
-                const bool    bOwnCurve = layer < listCurve.size() && listCurve[layer]._listKey.empty() == false;
-                // bOwnCurve 가 키를 확인했다
-                height = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3],
-                                                                 bOwnCurve ? *listCurve[layer].evaluate( distance ) : evaluateCurve( _shapeParam, distance ) );
+                const float32 radius   = listLayer[index + 2];
+                const float32 distance = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, listLayer[index], listLayer[index + 1], radius );
+                height                 = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3], evaluateLayerCurve( listCurve, index / 4, distance ) );
             }
             return MeshModifier::fromAxisPoint( MeshModifierMath::addScaled( origin, MeshModifier::toAxisPoint( point._normal, axis ), height ), axis );
+        }
+
+    private:
+        /** @brief 층 @p layer 의 낙하 곡선을 @p x 에서 잰 값입니다. 자기 곡선이 없는 층은 공용 Shape 곡선입니다(GPU 표본 싣기와 CPU 변형이 같은 값을 쓴다). */
+        float32 evaluateLayerCurve( const vector<FloatCurve>& listCurve, size_t layer, float32 x ) const
+        {
+            const bool bOwnCurve = layer < listCurve.size() && listCurve[layer]._listKey.empty() == false;
+            return bOwnCurve ? *listCurve[layer].evaluate( x ) : evaluateCurve( _shapeParam, x ); // bOwnCurve 가 키를 확인했다
         }
 
     private:

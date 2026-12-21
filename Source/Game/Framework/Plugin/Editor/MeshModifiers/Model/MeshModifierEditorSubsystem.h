@@ -136,8 +136,8 @@ namespace sw::editor
         bool isGPUPreviewActive() const { return _originalMesh != nullptr && _gpuPreviewMesh != nullptr && _cpuPreviewMesh == nullptr; }
         /** @brief GPU 로 못 옮긴 첫 모디파이어 번호입니다(-1 이면 막는 모디파이어가 없거나 스택 설정이 막는다). 패널 안내에 씁니다. */
         int32 getGPUPreviewBlockingIndex() const { return _gpuBlockingIndex; }
-        /** @brief 미리보기 결과의 월드 선분(삼각형 변)을 @p outListSegmentPoint 에 점 둘씩 채웁니다. */
-        void makePreviewSegments( vector<float3>& outListSegmentPoint ) const;
+        /** @brief 미리보기 결과의 월드 선분(삼각형 변)입니다(점 둘씩). 세션이 쥔 목록이라 다음 호출 전까지만 유효하고, 결과 · 메시 변환이 바뀔 때만 다시 만든다. */
+        const vector<float3>& acquirePreviewSegments();
         /** @brief 메시 로컬 → 월드 행렬입니다(대상이 없으면 단위 행렬). */
         float4x4 computeMeshToWorld() const;
         /** @brief 원본 메시의 로컬 경계 상자입니다. */
@@ -187,10 +187,10 @@ namespace sw::editor
         void advancePreviewTime( float32 deltaSeconds );
 
         /**
-         * @brief 고른 모디파이어까지만 건 결과의 월드 선분을 @p outListSegmentPoint 에 점 둘씩 채웁니다(변형 영향 미리보기).
-         * @details 고른 모디파이어가 없거나 마지막이면 비웁니다 — 전체 결과(`makePreviewSegments`)와 같기 때문이다. 결과는 스택이 바뀌거나 고른 번호가 바뀔 때만 다시 건다.
+         * @brief 고른 모디파이어까지만 건 결과의 월드 선분입니다(점 둘씩, 변형 영향 미리보기). 세션이 쥔 목록이라 다음 호출 전까지만 유효합니다.
+         * @details 고른 모디파이어가 없거나 마지막이면 비웁니다 — 전체 결과(`acquirePreviewSegments`)와 같기 때문이다. 결과는 스택 · 고른 번호 · 메시 변환이 바뀔 때만 다시 만든다.
          */
-        void makeStagePreviewSegments( vector<float3>& outListSegmentPoint );
+        const vector<float3>& acquireStagePreviewSegments();
         /**
          * @brief 고른 모디파이어의 입력 메시(앞선 켜진 모디파이어까지 건 결과)의 로컬 경계 상자입니다. 범위 · 격자 상자를 그릴 때 씁니다.
          * @details 고른 것이 없거나 첫 모디파이어면, 또는 결과가 무효면 원본 상자입니다. 스택이나 고른 번호가 바뀔 때만 다시 계산하고,
@@ -257,8 +257,8 @@ namespace sw::editor
          * @brief 앞부분 캐시(`_prefixMesh` = 고른 모디파이어 앞까지 건 결과)를 맞춥니다.
          * @param bStackChanged 스택 · 시간이 바뀌었을 수 있으면 true(앞부분 저장 글을 비교한다). false 면 고른 번호가 바뀌었을 때만 비교한다.
          */
-        void updatePrefixCache( const MeshModifierEvaluation& evaluation, bool bStackChanged );
-        void makeSegments( const MeshModifierMesh& mesh, vector<float3>& outListSegmentPoint ) const;
+        void        updatePrefixCache( const MeshModifierEvaluation& evaluation, bool bStackChanged );
+        static void makeSegments( const MeshModifierMesh& mesh, const float4x4& meshToWorld, vector<float3>& outListSegmentPoint );
         /** @brief 방금 건 CPU 적용의 평가 · 입력 상자로 셰이딩 미리보기를 맞춥니다(GPU 로 못 옮기면 CPU 결과 메시를 끼운다). */
         void updateShadedPreview( const MeshModifierEvaluation& evaluation, const vector<AABB>& listInputBounds, const vector<vector<float32>>& listInputWeight );
         /** @brief 미리보기 메시 @p mesh 를 대상에 끼웁니다. 대상에 우리 것이 아닌 메시가 걸려 있으면 그것을 원래 메시로 잡아 둡니다. */
@@ -268,27 +268,35 @@ namespace sw::editor
 
     private:
         MeshModifierStack           _stack;
-        shared_ptr<Mesh>            _gpuPreviewMesh;         ///< 레스트 정점 + GPU 모프(엔진이 만든 메시라 모듈이 내려가도 소멸 코드는 엔진에 있다)
-        uint8                       _bGPUPreviewColored : 1; ///< GPU 미리보기 메시의 정점 색을 Paint 결과로 덮었다(칠하는 스택이 아니게 되면 원본 색으로 되돌린다)
-        uint8                       _bShadedPreview     : 1;
-        uint8                       _bPreviewDirty      : 1;
-        uint8                       _bStagePreviewDirty : 1;
-        uint8                       _bInputBoundsDirty  : 1;
-        uint8                       _bMirrorEditing     : 1;
-        uint8                       _bPreviewPlaying    : 1;
+        shared_ptr<Mesh>            _gpuPreviewMesh;           ///< 레스트 정점 + GPU 모프(엔진이 만든 메시라 모듈이 내려가도 소멸 코드는 엔진에 있다)
+        uint8                       _bGPUPreviewColored   : 1; ///< GPU 미리보기 메시의 정점 색을 Paint 결과로 덮었다(칠하는 스택이 아니게 되면 원본 색으로 되돌린다)
+        uint8                       _bShadedPreview       : 1;
+        uint8                       _bPreviewDirty        : 1;
+        uint8                       _bStagePreviewDirty   : 1;
+        uint8                       _bInputBoundsDirty    : 1;
+        uint8                       _bPreviewSegmentDirty : 1; ///< `_previewMesh` 가 바뀌어 `_listPreviewSegment` 를 다시 만들어야 한다
+        uint8                       _bStageSegmentDirty   : 1; ///< `_stagePreviewMesh` 가 바뀌어 `_listStageSegment` 를 다시 만들어야 한다
+        uint8                       _bMirrorEditing       : 1;
+        uint8                       _bPreviewPlaying      : 1;
         shared_ptr<Mesh>            _cpuPreviewMesh; ///< CPU 결과 정점(GPU 로 못 옮기는 스택일 때만 있다)
         shared_ptr<Mesh>            _originalMesh;   ///< 미리보기를 끼우기 전 대상 컴포넌트의 메시
         vector<float4>              _listGPUProgram;
         int32                       _gpuBlockingIndex;
         MeshModifierMesh            _previewMesh;
-        MeshModifierMesh            _stagePreviewMesh;      ///< 고른 모디파이어까지만 건 결과(`makeStagePreviewSegments`)
-        MeshModifierMesh            _prefixMesh;            ///< 고른 모디파이어 앞까지 건 결과(앞부분 캐시, `updatePrefixCache`)
-        vector<AABB>                _listPrefixInputBounds; ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
-        vector<vector<float32>>     _listPrefixInputWeight; ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)
-        string                      _prefixKey;             ///< 앞부분 모디파이어의 한 줄 저장 글(`MeshModifierStack::makePrefixJSONText`)
-        float4x4                    _prefixMeshToWorld;     ///< 앞부분을 건 메시 변환
-        float32                     _prefixTime;            ///< 앞부분을 건 미리보기 시간
-        int32                       _prefixEnd;             ///< 앞부분의 끝 번호(-1 이면 캐시 없음)
+        MeshModifierMesh            _stagePreviewMesh;          ///< 고른 모디파이어까지만 건 결과(`makeStagePreviewSegments`)
+        MeshModifierMesh            _prefixMesh;                ///< 고른 모디파이어 앞까지 건 결과(앞부분 캐시, `updatePrefixCache`)
+        vector<AABB>                _listPrefixInputBounds;     ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
+        vector<vector<float32>>     _listPrefixInputWeight;     ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)
+        vector<float3>              _listPreviewSegment;        ///< `acquirePreviewSegments` 의 캐시(월드 선분 끝점)
+        float4x4                    _previewSegmentMeshToWorld; ///< 위 캐시를 만든 메시 변환
+        vector<float3>              _listStageSegment;          ///< `acquireStagePreviewSegments` 의 캐시
+        float4x4                    _stageSegmentMeshToWorld;   ///< 위 캐시를 만든 메시 변환
+        vector<AABB>                _listPreviewInputBounds;    ///< `refreshPreview` 가 앞부분 사본에 이어 모으는 입력 상자. 멤버라 갱신마다 저장 공간을 다시 쓴다
+        vector<vector<float32>>     _listPreviewInputWeight;    ///< 위와 같은 입력 가중치(지역 사본이면 갱신마다 모디파이어 수 × 정점 수를 새로 할당한다)
+        string                      _prefixKey;                 ///< 앞부분 모디파이어의 한 줄 저장 글(`MeshModifierStack::makePrefixJSONText`)
+        float4x4                    _prefixMeshToWorld;         ///< 앞부분을 건 메시 변환
+        float32                     _prefixTime;                ///< 앞부분을 건 미리보기 시간
+        int32                       _prefixEnd;                 ///< 앞부분의 끝 번호(-1 이면 캐시 없음)
         MeshAssetData               _sourceData;
         vector<float3>              _listSourcePosition;    ///< 원본 정점 위치(스택 입력 위치 · 원본 상자)
         unique_ptr<EditorDocument>  _pDocument;             ///< 되돌리기 스택과 사이드카를 읽은(쓴) 때의 내용(밖에서 바뀐 사이드카를 말없이 덮지 않는다). 기록보다 먼저 선언해 나중에 사라진다. 패널 View 가 이 헤더를 보므로 앞 선언만 둔다
