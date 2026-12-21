@@ -12,7 +12,7 @@
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Hash/RandomMix.h"
+#include "Core/Hash/Hash.h"
 
 #include "Engine/Base/EnginePlatformHeaders.h"
 #include "Engine/Config/RHIBackend.h"
@@ -316,15 +316,12 @@ namespace sw
             /** @brief 키의 해시를 반환합니다(`DefaultHash` 가 부른다). */
             size_t computeHash() const
             {
-                size_t hash = static_cast<size_t>( _depth.getPacked() ) * 1315423911u;
-                hash ^= static_cast<size_t>( _colorCount ) + RandomMix::kGoldenRatio32;
-                hash ^= static_cast<size_t>( _depthSlice ) * 2654435761u;
+                uint64 hash = Hash::compute<HashAlgorithm::Local>( _depth.getPacked(), _colorCount, _depthSlice, _depthMip );
                 for ( uint32 colorIndex = 0; colorIndex < _colorCount; ++colorIndex )
                 {
-                    hash = static_cast<size_t>( RandomMix::deriveSeed( hash, static_cast<uint64>( _arrColor[colorIndex].getPacked() ) ) );
-                    hash ^= static_cast<size_t>( _arrColorSlice[colorIndex] ) * 2246822519u;
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, _arrColor[colorIndex].getPacked(), _arrColorSlice[colorIndex], _arrColorMip[colorIndex] );
                 }
-                return hash;
+                return static_cast<size_t>( hash );
             }
         };
 
