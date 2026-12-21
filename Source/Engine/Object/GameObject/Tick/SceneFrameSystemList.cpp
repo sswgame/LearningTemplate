@@ -173,6 +173,7 @@ namespace sw
         for ( const vector<uint32>& listWaveSystem : _parallelPlan._listWave )
         {
             _listParallelJob.clear();
+            bool bParallelReadsTransform = false;
             for ( const uint32 systemIndex : listWaveSystem )
             {
                 ISceneFrameSystem* pSystem = _listEntry[systemIndex]._pSystem.get();
@@ -184,6 +185,9 @@ namespace sw
                 if ( pParallelSystem != nullptr )
                 {
                     _listParallelJob.push_back( FrameSystemParallelEntry{ pParallelSystem, scopeID } );
+                    const SceneFrameAccess& parallelAccess  = _listAccess[systemIndex];
+                    const bool              bReadsTransform = parallelAccess._reads.contains( SceneDataKind::Transform ) || parallelAccess._readsPrevious.contains( SceneDataKind::Transform );
+                    bParallelReadsTransform                 = bParallelReadsTransform || bReadsTransform;
                 }
                 else
                 {
@@ -196,20 +200,9 @@ namespace sw
             // 병렬 시스템 하나뿐이면 나눌 일이 없다(`serialThreshold` 2). 본문은 시스템 포인터만 읽는다 — 이 목록은 파도가 끝날 때까지 바뀌지 않는다.
             // 워커는 트랜스폼 캐시를 읽기만 해야 한다 — 더티 노드를 읽으면 `SceneComponent::ensureWorldCache` 가 계층을 합성해 쓰므로, 트랜스폼을 읽는 병렬 시스템이
             // 둘 이상 같이 돌기 전에 게임 스레드가 한 번 펼쳐 둔다(이 파도의 다른 시스템은 선언상 트랜스폼을 쓰지 않는다).
-            if ( _listParallelJob.size() >= 2 && manager.hasDirtySceneTransforms() )
-            {
-                for ( const uint32 systemIndex : listWaveSystem )
-                {
-                    const SceneFrameAccess& parallelAccess  = _listAccess[systemIndex];
-                    const bool              bParallel       = _listEntry[systemIndex]._pSystem != nullptr && _listEntry[systemIndex]._pSystem->findParallelSystem() != nullptr;
-                    const bool              bReadsTransform = parallelAccess._reads.contains( SceneDataKind::Transform ) || parallelAccess._readsPrevious.contains( SceneDataKind::Transform );
-                    if ( bParallel && bReadsTransform )
-                    {
-                        manager.flushSceneTransforms();
-                        break;
-                    }
-                }
-            }
+            const bool bSharedTransformRead = _listParallelJob.size() >= 2 && bParallelReadsTransform;
+            if ( bSharedTransformRead && manager.hasDirtySceneTransforms() )
+                manager.flushSceneTransforms();
             FrameSystemParallelJob job{ &manager, &commandBuffer, _listParallelJob.data(), deltaTime };
             engine::parallelFor( static_cast<uint32>( _listParallelJob.size() ), ParallelSchedule::serialBelow( 2 ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FrameSystemParallelJob::runRange, &job ) );
         }

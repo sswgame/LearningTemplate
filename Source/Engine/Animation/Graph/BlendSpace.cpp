@@ -312,14 +312,14 @@ namespace sw
         using Internal = BlendSpaceInternal;
         _listTriangle.clear();
         _listNormalized.clear();
+        const bool bHasTriangle = _axisCount == 2 && _listSample.size() >= 3;
+        if ( bHasTriangle == false || hasValidAxisRange() == false )
+            return; // 정규화는 삼각형 가중치(`hasArea`)만 읽는다 — 축 범위가 없으면 0 으로 나누지 않는다
         _listNormalized.reserve( _listSample.size() );
         for ( const BlendSpaceSample& sample : _listSample )
         {
             _listNormalized.push_back( toNormalized( sample._position ) );
         }
-        const bool bHasTriangle = _axisCount == 2 && _listSample.size() >= 3;
-        if ( bHasTriangle == false || hasValidAxisRange() == false )
-            return;
         vector<Internal::GridPoint> listPoint;
         listPoint.reserve( _listSample.size() );
         for ( uint32 sample = 0; sample < static_cast<uint32>( _listSample.size() ); ++sample )

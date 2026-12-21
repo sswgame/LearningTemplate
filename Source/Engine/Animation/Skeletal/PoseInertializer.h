@@ -57,14 +57,6 @@ namespace sw
         bool isActive() const { return _bActive == SW_TRUE; }
         /** @brief 오프셋을 가진 본 수입니다. */
         uint32 getBoneCount() const { return static_cast<uint32>( _listTranslationOffset.size() ); }
-        /** @brief 지금 시각의 본 위치 오프셋입니다(source - target 이 0 으로 줄어 가는 값). 전이 중이 아니거나 범위 밖이면 0 입니다. */
-        float3 computeTranslationOffset( uint32 boneIndex ) const;
-        /** @brief 지금 시각의 본 회전 오프셋(축-각 벡터, 길이가 라디안)입니다. 전이 중이 아니거나 범위 밖이면 0 입니다. */
-        float3 computeRotationOffset( uint32 boneIndex ) const;
-
-    private:
-        /** @brief 지금 시각의 감쇠 스프링 값(x0, v0 에서 시작)을 구합니다. */
-        float3 computeDecayedOffset( const float3& initialOffset, const float3& initialVelocity ) const;
 
     private:
         vector<float3> _listTranslationOffset;   ///< 본마다 시작 위치 오프셋(source - target)
