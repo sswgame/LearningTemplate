@@ -333,7 +333,7 @@ namespace sw
         void pushCompletion( uint64 requestTag, LeaderboardOperation operation, LeaderboardServiceResult result );
         void submitCacheScore( const string& rankKey, AccountID accountID, int64 cacheScore );
         /** @brief 점수 · 통계 쓰기 일 하나를 맡깁니다. 완료가 `applyScoreWrite` 로 간다. */
-        void submitWrite( const LeaderboardWriteInput& input, const string& boardID, AccountID accountID, uint64 periodID, uint64 requestTag, LeaderboardOperation operation );
+        void submitWrite( LeaderboardWriteInput input, const string& boardID, AccountID accountID, uint64 periodID, uint64 requestTag, LeaderboardOperation operation );
         /** @brief 정산 하나를 시작합니다. 순위 읽기 일을 맡깁니다. */
         void startSettlement( const LeaderboardBoard& board, const LeaderboardSeason& season, string jobID, UnixMilliseconds now, const SettlementDelegate& onDone );
         /** @brief 다음 페이지를 맡기거나, 남은 사람이 없으면 성공으로 마칩니다. */
