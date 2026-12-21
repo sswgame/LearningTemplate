@@ -111,6 +111,19 @@ namespace sw
         return true;
     }
 
+    shared_ptr<OcclusionTileSnapshot> HZBOcclusion::acquireSnapshot()
+    {
+        // 사본은 도착하는 프레임마다 나온다. 우편함 · 게임 스레드가 놓은(use_count 1 = 풀만 든) 사본의 `_listTileDepth` 용량을 되써 프레임당 힙 할당 둘(제어 블록 · 타일 배열)을 없앤다.
+        // 풀만 든 사본은 우편함이 건네 줄 수 없어(건네는 쪽은 우편함 포인터를 복사한다) 읽는 쪽과 경합하지 않는다.
+        for ( const shared_ptr<OcclusionTileSnapshot>& pPooled : _listSnapshotPool )
+        {
+            if ( pPooled.use_count() == 1 )
+                return pPooled;
+        }
+        _listSnapshotPool.push_back( make_shared<OcclusionTileSnapshot>() );
+        return _listSnapshotPool.back();
+    }
+
     void HZBOcclusion::requestReadback( IRHICommandList& cmd, IRHIDevice* pDevice, bool bEnabled, const FrameViewTarget& view )
     {
         // 켜져 있지 않으면 고리를 비워 둔다(읽기 버퍼를 만들지 않는다). 켰다 끄면 남은 사본도 치운다.
@@ -138,7 +151,7 @@ namespace sw
             }
             else
             {
-                shared_ptr<OcclusionTileSnapshot> pSnapshot = make_shared<OcclusionTileSnapshot>();
+                shared_ptr<OcclusionTileSnapshot> pSnapshot = acquireSnapshot();
                 pSnapshot->_viewProj                        = meta._viewProj;
                 pSnapshot->_columns                         = meta._columns;
                 pSnapshot->_rows                            = meta._rows;

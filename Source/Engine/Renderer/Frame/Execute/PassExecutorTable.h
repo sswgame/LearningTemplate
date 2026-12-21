@@ -57,7 +57,13 @@ namespace sw
             return table;
         }
 
-        /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 범위 밖 종류면 nullptr 입니다. */
-        constexpr TExecutor find( RenderPassKind type ) const { return _arrExecutor[static_cast<uint32>( RenderPassKindInfo::find( type ).getType() )]; }
+        /** @brief 종류 @p type 의 실행 함수입니다(배열 칸 하나). 범위 밖 종류는 오류로 멈춘다(`reportRenderPassKindOutOfRange`). 표 줄을 거치지 않고 열거 값으로 바로 읽는다(패스마다 부른다). */
+        constexpr TExecutor find( RenderPassKind type ) const
+        {
+            const uint32 index = static_cast<uint32>( type );
+            if ( index >= kRenderPassKindCount )
+                reportRenderPassKindOutOfRange( index );
+            return _arrExecutor[index];
+        }
     };
 } // namespace sw
