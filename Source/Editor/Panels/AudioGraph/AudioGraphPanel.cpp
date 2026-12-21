@@ -305,15 +305,19 @@ namespace sw::editor
             (void)_model.connectPins( fromPin, toPin ); // 규칙이 거절한 링크는 그리지 않는다
 
         // 빈 곳 오른쪽 클릭: 노드 종류 검색. 고른 노드는 그 자리에 놓는다.
-        vector<EditorGraphNodeKind> listKind;
-        for ( const AudioGraphNodeKind kind : EnumRange<AudioGraphNodeKind>{} )
-        {
-            const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( kind );
-            listKind.push_back( EditorGraphNodeKind{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( kind ) } );
-        }
+        // 종류 목록은 팝업이 열린 프레임에만 모은다(닫힌 프레임마다 짓지 않는다).
         uint32 kindID{ 0 };
         float2 canvasPosition{};
-        if ( _nodeGraph.drawAddNodePopup( listKind, kindID, canvasPosition ) )
+        if ( _nodeGraph.drawAddNodePopup( SW_DELEGATE_LAMBDA( EditorNodeGraph::CollectNodeKindsDelegate, []( vector<EditorGraphNodeKind>& outListKind )
+        {
+            outListKind.clear();
+            for ( const AudioGraphNodeKind kind : EnumRange<AudioGraphNodeKind>{} )
+            {
+                const AudioGraphNodeKindInfo& typeInfo = AudioGraphRegistry::getNodeType( kind );
+                outListKind.push_back( EditorGraphNodeKind{ typeInfo._pName, typeInfo._bSource ? "Sources" : "Processors", static_cast<uint32>( kind ) } );
+            }
+        } ),
+                                          kindID, canvasPosition ) )
             (void)_model.addNode( static_cast<AudioGraphNodeKind>( kindID ), canvasPosition ); // 노드 수 한도면 넣지 않는다
 
         handleEditCommands();
