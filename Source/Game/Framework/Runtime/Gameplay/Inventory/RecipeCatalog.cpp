@@ -228,10 +228,18 @@ namespace sw
                 if ( job._remaining > 0.0f )
                     return;
             }
+            const bool bSameBlock = _pBlockedBag == &bag && _blockedRevision == bag.getRevision();
+            if ( bSameBlock && _blockedRecipeID == job._recipeID )
+                return; // 가방이 그대로라 자리 판정도 그대로다
             const vector<InventorySlot> listOutput = CraftingInternal::makeStacks( pRecipe->_outputs, 1 );
             Inventory                   probe      = bag; // 결과 전부의 자리를 한꺼번에 본다(줄마다 보면 앞 줄이 뒤 줄의 자리를 먹는다)
             if ( probe.addStacks( listOutput ) == false )
-                return; // 공간이 생길 때까지 기다린다
+            {
+                _pBlockedBag     = &bag; // 공간이 생길 때까지 기다린다. 가방이 바뀔 때만 다시 본다
+                _blockedRevision = bag.getRevision();
+                _blockedRecipeID = job._recipeID;
+                return;
+            }
             for ( const InventorySlot& output : listOutput )
             {
                 (void)receiver.receiveStack( output ); // 자리는 위에서 봤다

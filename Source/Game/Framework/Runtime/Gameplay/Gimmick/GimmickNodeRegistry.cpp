@@ -121,11 +121,10 @@ namespace sw
                 context._pIntState[0] = bPressed ? 1 : 0;
             }
 
-            /** @brief Laser 와 Signal 은 값이 0.5 이상이면 켜진 것으로 본다. 출력은 켬, 끔, 켜짐 펄스, 꺼짐 펄스 네 가지이다. 상태 int[0] 은 켜짐 여부이다. */
-            static void stepBinaryTrigger( GimmickNodeContext& context )
+            /** @brief 켜짐 판정 @p bOn 을 네 출력(켬, 끔, 켜짐 펄스, 꺼짐 펄스)으로 냅니다. 상태 int[0] 은 지난 켜짐 여부이다. */
+            static void setLevelOutputs( GimmickNodeContext& context, bool bOn )
             {
                 const bool bWasOn = context._pIntState[0] != 0;
-                const bool bOn    = context._triggerValue >= 0.5f;
                 context.setOutput( 0, bOn );
                 context.setOutput( 1, bOn == false );
                 context.setOutput( 2, bOn && bWasOn == false );
@@ -133,17 +132,11 @@ namespace sw
                 context._pIntState[0] = bOn ? 1 : 0;
             }
 
+            /** @brief Laser 와 Signal 은 값이 0.5 이상이면 켜진 것으로 본다. */
+            static void stepBinaryTrigger( GimmickNodeContext& context ) { setLevelOutputs( context, context._triggerValue >= 0.5f ); }
+
             /** @brief Proximity 의 값은 가장 가까운 대상까지의 거리이다. 출력은 Near, Far, OnApproach, OnLeave 이고, 매개변수는 radius 이다. */
-            static void stepProximity( GimmickNodeContext& context )
-            {
-                const bool bWasNear = context._pIntState[0] != 0;
-                const bool bNear    = context._triggerValue <= context.getNumber( 0 );
-                context.setOutput( 0, bNear );
-                context.setOutput( 1, bNear == false );
-                context.setOutput( 2, bNear && bWasNear == false );
-                context.setOutput( 3, bNear == false && bWasNear );
-                context._pIntState[0] = bNear ? 1 : 0;
-            }
+            static void stepProximity( GimmickNodeContext& context ) { setLevelOutputs( context, context._triggerValue <= context.getNumber( 0 ) ); }
 
             /** @brief Timer 의 입력은 Enable 과 Reset, 출력은 OnTick 과 Running, 매개변수는 interval, startEnabled, repeat 이다. 상태 int[0] 은 지난 스텝 수이고, int[1] 은 울렸는지 여부이다. */
             static void stepTimer( GimmickNodeContext& context )
@@ -603,8 +596,11 @@ namespace sw
                 context.setOutput( 2, bTick );
             }
 
-            /** @brief Light 의 입력은 On(수준, 연결이 없으면 startOn)과 Toggle(오름)이고, 출력은 Lit 이다. */
-            static void stepLight( GimmickNodeContext& context )
+            /**
+             * @brief Light 와 Enable 은 입력 0(수준, 연결이 없으면 매개변수 0)과 Toggle(오름)을 받아 출력 0 하나를 낸다(Lit · Enabled). Enable 은 씬 쪽이 대상 오브젝트를 켜고 끈다.
+             * @details 상태 int[0] 은 뒤집힘 여부이다.
+             */
+            static void stepSwitch( GimmickNodeContext& context )
             {
                 if ( context.isRising( 1 ) )
                     context._pIntState[0] ^= 1;
@@ -613,14 +609,6 @@ namespace sw
 
             /** @brief Sound 의 입력은 Play(오름)이고, 출력은 OnPlay 이다. 소리 경로(sound)는 씬 쪽이 정한다. */
             static void stepSound( GimmickNodeContext& context ) { context.setOutput( 0, context.isRising( 0 ) ); }
-
-            /** @brief Enable 의 입력은 Enable(수준, 연결이 없으면 startEnabled)과 Toggle(오름)이고, 출력은 Enabled 이다. 씬 쪽이 대상 오브젝트를 켜고 끈다. */
-            static void stepEnable( GimmickNodeContext& context )
-            {
-                if ( context.isRising( 1 ) )
-                    context._pIntState[0] ^= 1;
-                context.setOutput( 0, context.isInputHigh( 0, context.getNumber( 0 ) != 0.0f ) != ( context._pIntState[0] != 0 ) );
-            }
 
             [[nodiscard]] static bool initializeEnable( GimmickNodeContext& context )
             {
@@ -888,10 +876,10 @@ namespace sw
                                           Internal::makeParam( "startEnabled", "1" ), Internal::makeParam( "damage", "10" ), Internal::makeParam( "damageInterval", "0.5" ) },
                                         0, 2, &Internal::initializeHazard, &Internal::stepHazard ),
             Internal::makeKind( "Light", kA, { "On", "Toggle" }, { "Lit" }, { Internal::makeParam( "startOn", "0" ), Internal::makeParam( "intensity", "1" ) }, 0, 1, nullptr,
-                                        &Internal::stepLight ),
+                                        &Internal::stepSwitch ),
             Internal::makeKind( "Sound", kA, { "Play" }, { "OnPlay" }, { Internal::makeParam( "sound", "", kT ) }, 0, 0, nullptr, &Internal::stepSound ),
             Internal::makeKind( "Enable", kA, { "Enable", "Toggle" }, { "Enabled" }, { Internal::makeParam( "startEnabled", "1" ) }, 0, 1, &Internal::initializeEnable,
-                                        &Internal::stepEnable ),
+                                        &Internal::stepSwitch ),
             Internal::makeKind( "Flag", kA, { "In" }, { "On" }, { Internal::makeParam( "flag", "", GimmickParamKind::Flag ) }, 0, 0, &Internal::initializeFlag, &Internal::stepFlag ),
         };
         for ( const GimmickNodeKind& kind : arrKind )
