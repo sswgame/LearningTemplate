@@ -26,6 +26,7 @@
 #include "Engine/Graphics/RHI/Transfer/RHITextureTransferUtil.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #if defined( SW_PLATFORM_WINDOWS )
     #include <D3D12MemAlloc.h> // Windows SDK 의 d3d12.h 뒤다(ThirdParty/d3d12-memory-allocator — HEADERS_ALREADY_INCLUDED)

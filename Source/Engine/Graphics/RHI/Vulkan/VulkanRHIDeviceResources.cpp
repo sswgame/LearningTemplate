@@ -25,6 +25,7 @@
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
 #include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 
 #include <vulkan/vulkan.h>
 
