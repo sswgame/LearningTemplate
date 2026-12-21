@@ -205,8 +205,8 @@ namespace sw
         /** @brief 배운 스킬 랭크 수입니다(감시 값). */
         FUNCTION( Watch = "MonsterHunt.LearnedSkills", Tooltip = "Skill ranks learned in this hunt" )
         int32 getLearnedSkillCount() const { return static_cast<int32>( _listLearnedSkill.size() ); }
-        /** @brief 변이원과 스킬이 더한 표식 위력(%)입니다. */
-        int32 getSignIntensity() const;
+        /** @brief 변이원과 스킬이 더한 표식 위력(%)입니다. 끼운 스킬 · 변이원 · 레벨이 바뀔 때 `refreshSignIntensity` 가 다시 구한 값이라 HUD 가 프레임마다 불러도 능력치를 다시 모으지 않는다. */
+        int32 getSignIntensity() const { return _signIntensity; }
         FUNCTION( Watch = "MonsterHunt.SignIntensity", Tooltip = "Sign intensity (percent) from skills and mutagens" )
         optional<int32> findSignIntensity() const { return _run.transformWith( *this, &MonsterHuntGameModeComponent::getSignIntensity ); }
         int32           getPlayerHP() const { return _playerHP; }
@@ -230,8 +230,8 @@ namespace sw
         float32 getPlayerX() const { return _playerPosition._x; }
         /** @brief 감각 반경 안에서 지금 찾을 수 있는 단서입니다. */
         void collectNearbyClues( vector<const MonsterHuntClueDef*>& outListClue ) const;
-        /** @brief 지금 지식으로 약점이 하나라도 보이면 true 입니다. */
-        bool isWeaknessKnown() const;
+        /** @brief 지금 지식으로 약점이 하나라도 보이면 true 입니다. 도감이 바뀔 때만 다시 구한 값이라 HUD 가 프레임마다 불러도 목록을 만들지 않는다. */
+        bool isWeaknessKnown() const { return _bWeaknessKnown == SW_TRUE; }
 
         [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const;
         /** @brief 승리면 흥정한 보상을 돈으로 냅니다. */
@@ -259,6 +259,10 @@ namespace sw
         [[nodiscard]] bool initializeSkills();
         /** @brief 배운 스킬과 열린 그룹의 변이원이 더한 능력치입니다. */
         void computeStats( StatBlock& outStats ) const;
+        /** @brief `getSignIntensity` 의 값을 지금 스킬 · 변이원 · 레벨로 다시 구합니다. 그 셋을 바꾸는 명령 · 판 열기 · 읽기가 끝에서 부른다. */
+        void refreshSignIntensity();
+        /** @brief `isWeaknessKnown` 의 값을 지금 도감으로 다시 구합니다. 도감이 바뀌는 판 열기 · 읽기 · 도감 알림 처리가 부른다. */
+        void refreshWeaknessKnown();
         /** @brief 판이 돌고 흥정이 끝나 사냥꾼이 움직이는 단계면 true 입니다. */
         bool    isAlive() const { return isMatchEnded() == false && ( _phase == MonsterHuntPhase::Investigate || _phase == MonsterHuntPhase::Hunt ); }
         float32 computeMonsterDistance() const;
@@ -406,6 +410,11 @@ namespace sw
         BoundAssetRef<SkillTreeCatalog> _pSkillTreeCatalog; ///< 트리를 적지 않은 판이면 비었다
         PROPERTY( Transient )
         SkillTreeState _skills; ///< 배운 차례(`_listLearnedSkill`)가 상태다. 읽기 본문이 차례대로 다시 배워 세운다
+        PROPERTY( Transient )
+        int32 _signIntensity{ 0 }; ///< `getSignIntensity` 의 값(상태에서 다시 구하므로 싣지 않는다)
+        PROPERTY( Transient )
+        uint8                  _bWeaknessKnown : 1; ///< `isWeaknessKnown` 의 값(도감이 바뀔 때 `refreshWeaknessKnown` 이 다시 구한다)
+        [[maybe_unused]] uint8 _reserved       : 7;
         PROPERTY( CustomState )
         optional<Inventory> _bag; ///< 의뢰를 열 때 만든다(`initializeBag`) — 의뢰가 있으면 가방도 있다
         PROPERTY( CustomState )

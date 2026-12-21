@@ -53,7 +53,7 @@ namespace sw
 
     void ScavengerHUDViewModel::setTerminalItem( string_view name, int32 price )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _terminalName, string( name ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _terminalName, name );
         (void)SW_SET_VIEW_MODEL_FIELD( _terminalPrice, price );
     }
 

@@ -8,12 +8,12 @@ namespace sw
 {
     void WesternHUDViewModel::setRideStatus( string_view rideStatus )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _rideStatus, string( rideStatus ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _rideStatus, rideStatus );
     }
 
     void WesternHUDViewModel::setOutlawStatus( string_view outlawStatus )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _outlawStatus, string( outlawStatus ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _outlawStatus, outlawStatus );
     }
 
     void WesternHUDViewModel::setStamina( float32 stamina, float32 ratio )

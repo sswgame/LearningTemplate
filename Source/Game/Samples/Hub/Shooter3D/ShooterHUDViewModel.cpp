@@ -20,12 +20,12 @@ namespace sw
 
     void ShooterHUDViewModel::setWeaponName( string_view weaponName )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _weaponName, string( weaponName ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _weaponName, weaponName );
     }
 
     void ShooterHUDViewModel::setItemName( string_view itemName )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _itemName, string( itemName ) );
+        (void)SW_SET_VIEW_MODEL_FIELD( _itemName, itemName );
     }
 
     void ShooterHUDViewModel::setCrosshairShown( bool bShown )
