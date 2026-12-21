@@ -179,6 +179,8 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
 
     private:
+        /** @brief 값이 있으면 그 주소, 없으면 nullptr 입니다(`hasValue` + `getValue` 의 이중 조회를 한 번으로). */
+        const float64* findValue( const hashed_string& id ) const;
         /** @brief 정의를 찾고 종류를 확인합니다. 맞지 않으면 경고를 남기고 nullptr 를 반환합니다. */
         const StatDef* findDefForUse( const hashed_string& id, StatKind expectedKind, StatKind alternateKind ) const;
         /** @brief 값을 바꾸고(상한 적용) 바뀌었으면 알립니다. */

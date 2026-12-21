@@ -94,10 +94,10 @@ namespace sw
         const StatDef* pDef = findDefForUse( id, StatKind::Max, StatKind::Min );
         if ( pDef == nullptr )
             return false;
-        if ( hasValue( id ) )
+        const float64* const pCurrent = findValue( id );
+        if ( pCurrent != nullptr )
         {
-            const float64 current = getValue( id );
-            const bool    bBetter = pDef->_kind == StatKind::Max ? value > current : value < current;
+            const bool bBetter = pDef->_kind == StatKind::Max ? value > *pCurrent : value < *pCurrent;
             if ( bBetter == false )
                 return false;
         }
@@ -114,8 +114,14 @@ namespace sw
 
     float64 PlayerStats::getValue( const hashed_string& id ) const
     {
+        const float64* const pValue = findValue( id );
+        return pValue != nullptr ? *pValue : 0.0;
+    }
+
+    const float64* PlayerStats::findValue( const hashed_string& id ) const
+    {
         const auto mapIter = _mapValue.find( id );
-        return mapIter != _mapValue.end() ? mapIter->second : 0.0;
+        return mapIter != _mapValue.end() ? &mapIter->second : nullptr;
     }
 
     int64 PlayerStats::toCount( float64 value )
@@ -126,7 +132,7 @@ namespace sw
 
     bool PlayerStats::hasValue( const hashed_string& id ) const
     {
-        return _mapValue.find( id ) != _mapValue.end();
+        return findValue( id ) != nullptr;
     }
 
     void PlayerStats::reset()
@@ -165,11 +171,15 @@ namespace sw
         }
         if ( def._maxValue > 0.0 )
             newValue = MathUtil::min( newValue, def._maxValue );
-        const bool    bHad     = hasValue( def._id );
-        const float64 oldValue = getValue( def._id );
+        const auto    mapIter  = _mapValue.find( def._id );
+        const bool    bHad     = mapIter != _mapValue.end();
+        const float64 oldValue = bHad ? mapIter->second : 0.0;
         if ( bHad && oldValue == newValue )
             return false;
-        _mapValue[def._id] = newValue;
+        if ( bHad )
+            mapIter->second = newValue;
+        else
+            _mapValue.emplace( def._id, newValue );
         StatChange change{};
         change._id       = def._id;
         change._oldValue = oldValue;
@@ -199,10 +209,11 @@ namespace sw
         {
             for ( const StatDef& def : _catalog.getStats() )
             {
-                if ( hasValue( def._id ) == false )
+                const float64* const pValue = findValue( def._id );
+                if ( pValue == nullptr )
                     continue;
                 hashed_string id    = def._id;
-                float64       value = getValue( id );
+                float64       value = *pValue;
                 io.value( id );
                 io.value( value );
             }

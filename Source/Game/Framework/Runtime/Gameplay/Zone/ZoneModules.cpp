@@ -388,12 +388,7 @@ namespace sw
                 const hashed_string&   channel = context._pModule->getTextName( Channel );
                 const float32          amount  = context._pModule->evaluateNumber( Rate, context._world ) * deltaTime;
                 CharacterSurfaceState& state   = pAppearance->getSurfaceState();
-                bool                   bKnown  = true;
-                for ( uint32 region = 0; region < state.getRegionCount(); ++region )
-                {
-                    bKnown = state.addRegionValue( region, channel, amount ) && bKnown;
-                }
-                if ( bKnown == false )
+                if ( state.addAllRegionsValue( channel, amount ) == false )
                 {
                     SW_LOG_ERROR_ONCE_ID( "Zone.SurfaceChannelUnknown", "Zone module '%#': surface channel '%#' is not in '%#' appearance channels", context._pModule->_name.c_str(), channel.c_str(),
                                           context._pTarget->getName().c_str() );
