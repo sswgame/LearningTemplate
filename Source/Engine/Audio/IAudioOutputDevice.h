@@ -19,6 +19,12 @@ namespace sw
     {
         uint32 _channelCount{ 0 }; ///< 장치의 채널 수다.
         uint32 _channelMask{ 0 };  ///< 장치의 WAV 채널 마스크다(`AudioChannelLayoutInfo::kSpeaker*`).
+
+        /** @brief 스피커 배치를 알려 주지 않는 장치(AAudio · 웹 · ALSA 기본 장치)가 보고하는 스테레오 형식입니다. */
+        [[nodiscard]] static AudioOutputDevice makeStereo()
+        {
+            return AudioOutputDevice{ AudioChannelLayoutInfo::kStereoChannelCount, AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Stereo ) };
+        }
     };
 
     /**
