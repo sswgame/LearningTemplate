@@ -44,6 +44,8 @@ namespace sw::editor
         : _graph{}
         , _packKinds{}
         , _result{}
+        , _listCanvasIssue{}
+        , _canvasIssueGeneration{ 1 }
         , _preview{}
         , _listNodePin{}
         , _nodeIDs{}
@@ -404,6 +406,17 @@ namespace sw::editor
         _result        = MaterialGraphCompileResult{};
         if ( _bSubgraph == SW_FALSE )
             (void)MaterialGraphCompileResult::compile( _graph, documentPath, _result ); // 문제는 결과에 남아 노드에 붙는다
+        // 노드 id 표(`_nodeIDs`)를 바꾸는 길(`rebuildPins`)은 모두 컴파일을 더럽히므로 문제 목록의 id 도 여기서 맞는다.
+        _listCanvasIssue.clear();
+        for ( const MaterialGraphIssue& issue : _result._listIssue )
+        {
+            // 하위 그래프 안의 문제(`바깥/안`)는 바깥 노드에 붙인다.
+            const string_view      outerName{ string_view( issue._nodeName ).substr( 0, issue._nodeName.find( '/' ) ) };
+            const optional<uint32> nodeIndex = _graph.findNodeIndex( outerName );
+            if ( nodeIndex.has_value() )
+                _listCanvasIssue.push_back( EditorGraphNodeIssue{ makeNodeID( *nodeIndex ), issue._message } );
+        }
+        ++_canvasIssueGeneration;
     }
 
     void MaterialGraphViewModel::populatePreview( Scene& scene )
