@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Emit/LayoutSchema/LayoutSchemaGenerator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
 
@@ -72,9 +73,8 @@ namespace sw
                 for ( const ParsedLayoutEnum* pEnum : tables._listEnum )
                 {
                     const string tableName = LayoutSchemaEmitState::makeEnumValueTableName( *pEnum );
-                    if ( std::find( listEmittedEnum.begin(), listEmittedEnum.end(), tableName ) != listEmittedEnum.end() )
+                    if ( VectorUtil::addUnique( listEmittedEnum, tableName ) == false )
                         continue;
-                    listEmittedEnum.push_back( tableName );
                     emit.linef( "static constexpr int64 %#[] =", tableName );
                     emit.line( "{" ).push();
                     for ( const ParsedEnumeratorInfo* pEnumerator : pEnum->collectDistinctValues() )
@@ -171,7 +171,7 @@ namespace sw
             const ParsedTypeInfo& type = _header._listType[typeIndex];
             if ( plan._unresolvedName.empty() )
                 continue;
-            if ( std::find( listResolvedFqn.begin(), listResolvedFqn.end(), type._fullyQualifiedName ) != listResolvedFqn.end() )
+            if ( VectorUtil::contains( listResolvedFqn, type._fullyQualifiedName ) )
             {
                 plan._bResolvedByParent = SW_TRUE;
                 continue;
@@ -188,8 +188,9 @@ namespace sw
     bool LayoutSchemaGenerator::planReplicated( const ParsedTypeInfo& type, TypePlan& outPlan ) const
     {
         // `Replicated` 칸만 남긴 사본을 같은 값 방출기로 돈다 — 칸 표는 하나의 인코딩 규칙이고, 범위 이름은 사본 안(앞선 Replicated 칸)에서만 풀린다.
-        ParsedTypeInfo replicatedType = type;
-        replicatedType._listProperty.clear();
+        // 사본은 이름과 그 칸만 든다 — 값 방출기가 타입에서 읽는 것이 둘뿐이고, 타입 전체(메서드 · 이벤트 · 칸 전부) 복사는 Replicated 가 없는 대부분의 타입에서 낭비다.
+        ParsedTypeInfo replicatedType;
+        replicatedType._fullyQualifiedName = type._fullyQualifiedName;
         for ( const ParsedPropertyInfo& prop : type._listProperty )
         {
             if ( prop._bReplicated == SW_FALSE )

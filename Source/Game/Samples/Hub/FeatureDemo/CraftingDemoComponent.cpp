@@ -106,12 +106,11 @@ namespace sw
         return submitCommand( command ).has_value();
     }
 
-    void CraftingDemoComponent::CommandReceiverPort::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
+    void CraftingDemoComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted )
     {
-        CraftingDemoComponent& owner = getPortOwner<CraftingDemoComponent>( *this, offsetof( CraftingDemoComponent, _commandReceiverPort ) );
-        InventoryCommand       command{};
-        if ( command.read( reader ) == false || owner.runCommand( command, accepted ).has_value() == false )
-            SW_LOG_ERROR_ID( "CraftingDemo.RecordedCommandSkipped", "A recorded crafting command could not be replayed (broken bytes, no started character '%#', or the cancel failed)", owner._characterName.c_str() );
+        InventoryCommand command{};
+        if ( command.read( reader ) == false || runCommand( command, accepted ).has_value() == false )
+            SW_LOG_ERROR_ID( "CraftingDemo.RecordedCommandSkipped", "A recorded crafting command could not be replayed (broken bytes, no started character '%#', or the cancel failed)", _characterName.c_str() );
     }
 
     void CraftingDemoComponent::updateGame( GameSeconds frameTime )

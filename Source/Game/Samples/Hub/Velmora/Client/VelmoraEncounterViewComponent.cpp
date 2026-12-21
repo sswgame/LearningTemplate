@@ -92,7 +92,7 @@ namespace sw
     void VelmoraEncounterViewComponent::updateView( GameObjectManager& manager, VelmoraEncounterGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        showRoom( director, manager );
+        drawFrame( std::tie( _sphereViews ), manager, &VelmoraEncounterViewComponent::showRoom, director, manager );
     }
 
     void VelmoraEncounterViewComponent::submitInput( const GameModeInput& input, VelmoraEncounterGameModeComponent& director )
@@ -102,7 +102,6 @@ namespace sw
 
     void VelmoraEncounterViewComponent::showRoom( const VelmoraEncounterGameModeComponent& encounter, GameObjectManager& manager )
     {
-        _sphereViews.begin();
         if ( encounter.isFighting() )
         {
             _roomLook.forEachSphere( encounter.getRoom(), [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color, const AssetRef<PrefabAsset>& prefab )
@@ -121,7 +120,6 @@ namespace sw
                                          _targetMarkerColor );
             }
         }
-        _sphereViews.end( manager );
     }
 } // namespace sw
 

@@ -207,30 +207,6 @@ namespace sw::editor
             }
 
             /**
-             * @brief 단계가 누를 레이블(`mark` · `toMark`)이 두 프레임 연속 같은 자리에 그려지고 앞 단계의 입력이 다 들어갈 때까지 시나리오 시계를 붙잡습니다(최대 `kStabilityWaitFrames`).
-             * @details 레이블은 직전 프레임에 그려져야 하고, 창이 열리거나 도킹 · 팝업이 자리를 잡는 중이면 움직인다. 그래서 입력 전에 레이블이 두 프레임 연속 같은 자리에 있는지 확인한다.
-             *          언리얼 Automation Driver 의 "보일 때까지" · Playwright 의 actionability("stable") 확인과 같은 역할이다.
-             *          기다린 프레임은 `[Scenario] … held the clock` 로그로 남는다. 다 기다려도 그려지지 않았거나 움직이면 시나리오가 `WaitTimeout` 으로 끝난다(`holdInputTarget`).
-             *          기록을 쓰는 단계가 직접 다시 켠다. 백엔드 교체 · 모듈 리로드가 에디터 범위를 새로 만들면 새 저장소는 꺼져 있고, 시나리오 준비는 한 번뿐이라 다시 오지 않는다.
-             */
-            static AutomationStepHold holdUntilMarkStable( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
-            {
-                if ( EditorAutomationMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run; // 에디터 범위가 없다 — 단계가 돌며 실패를 적는다
-                const string* pMark = step.findAttribute( "mark" );
-                if ( pMark == nullptr || isRelease( step ) )
-                    return AutomationStepHold::Run; // 호버 풀기 · 누른 것 놓기 — 누를 곳이 없다
-                bool bDrawn  = true;
-                bool bStable = true;
-                updateMarkState( pMark, bDrawn, bStable );
-                updateMarkState( step.findAttribute( "toMark" ), bDrawn, bStable );
-                const bool                              bReady = bStable && EditorAutomationInput::hasPendingEvents() == false;
-                fixed_string<constant::buffer::kMax256> waitingFor;
-                waitingFor.assignFormatTruncated( "editor widget '%#%#", *pMark, bDrawn ? "' to settle (same rect two frames in a row, no pending input)" : "' to be drawn" );
-                return holdInputTarget( runner, step, input, bReady, waitingFor, *pMark );
-            }
-
-            /**
              * @brief 클릭 · 끌기 · 호버는 포인터를 레이블에 옮기고, 포인터가 거기 있는 상태로 레이블이 멈추고 그 점의 최상위 창이 판정될 때까지 시나리오 시계를 붙잡습니다.
              * @details 사람의 클릭과 같다: 포인터가 먼저 도착한다. 포인터가 오면 호버 때문에 배치가 바뀌기도 하므로(선택 동기화 · 툴팁) 옛 좌표를 큐에 넣어 누르면
              *          엉뚱한 칸을 누른다. 지난 프레임 자리로 답하는 쪽(ImGuizmo::IsOver)도 포인터가 한 프레임 먼저 와 있어야 맞게 답한다. 언리얼 Automation Driver 의 "이동 후 클릭" 과 같은 자리다.
@@ -240,13 +216,13 @@ namespace sw::editor
             template <typename TParams>
             static AutomationStepHold holdUntilHoverReady( IAutomationStepContext& runner, const AutomationStep& step, InputSubsystem& input )
             {
-                if ( isRelease( step ) )
-                    return holdUntilMarkStable( runner, step, input );
-                if ( EditorAutomationMarks::setEnabled( true ) == false )
-                    return AutomationStepHold::Run; // 에디터 범위가 없다 — 단계가 돌며 실패를 적는다
-                const TParams params  = step.readValidatedProperties<TParams>();
-                bool          bDrawn  = true;
-                bool          bStable = true;
+                // 기록을 쓰는 단계가 직접 다시 켠다. 백엔드 교체 · 모듈 리로드가 에디터 범위를 새로 만들면 새 저장소는 꺼져 있고, 시나리오 준비는 한 번뿐이라 다시 오지 않는다.
+                // 켤 범위가 없으면 단계가 돌며 실패를 적는다. 호버 풀기 · 누른 것 놓기는 누를 곳이 없어 기다리지 않는다.
+                if ( EditorAutomationMarks::setEnabled( true ) == false || isRelease( step ) )
+                    return AutomationStepHold::Run;
+                const TParams& params  = readHeldProperties<TParams>( runner, step ); // 프레임마다 다시 풀지 않는다 — 참조는 이 함수가 돌아올 때까지 산다
+                bool           bDrawn  = true;
+                bool           bStable = true;
                 updateMarkState( &params._mark, bDrawn, bStable );
                 updateMarkState( step.findAttribute( "toMark" ), bDrawn, bStable );
                 const bool bInputFlushed = EditorAutomationInput::hasPendingEvents() == false;

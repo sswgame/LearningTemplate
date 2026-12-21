@@ -62,7 +62,7 @@ namespace sw
                     return;
                 }
                 const GameObject* pTarget = GameplayDebugTarget::findTargetObject( *pManager );
-                writer.addLine( "target", pTarget != nullptr ? string( pTarget->getName().c_str() ) : string( "all objects" ) );
+                writer.addLine( "target", pTarget != nullptr ? pTarget->getName().view() : string_view( "all objects" ) );
                 vector<PhysicsContactLogEntry> listEntry;
                 pManager->getSubsystem<ScenePhysicsSubsystem>().collectContactLog( listEntry );
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines );
@@ -148,11 +148,11 @@ namespace sw
             static void writeController2D( DebugHUDSectionWriter& writer, const CharacterController2DComponent& controller )
             {
                 const PhysicsCharacterState2D& state = controller.getCharacterState();
-                writer.addLine( "request", to_string( controller.getRequestedMoveVelocity() ) );
+                writer.addLineFormat( "request", "%#", controller.getRequestedMoveVelocity() );
                 writer.addLineFormat( "actual", "(%#, %#)", state._velocity._x, state._velocity._y );
-                writer.addLine( "grounded", state._bGrounded ? string( "yes" ) : string( "no (air)" ) );
+                writer.addLine( "grounded", state._bGrounded ? "yes" : "no (air)" );
                 writer.addLineFormat( "ground normal", "(%#, %#)", state._groundNormal._x, state._groundNormal._y );
-                writer.addLine( "max slope", to_string( MathUtil::toDegree( controller.getMaxSlopeAngle() ) ) );
+                writer.addLineFormat( "max slope", "%#", MathUtil::toDegree( controller.getMaxSlopeAngle() ) );
             }
 
             /** @brief `movement` — 대상의 3D 컨트롤러, 없으면 2D 컨트롤러(같은 의미의 줄). */

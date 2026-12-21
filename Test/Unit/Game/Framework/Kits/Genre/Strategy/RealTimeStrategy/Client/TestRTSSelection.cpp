@@ -16,6 +16,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestStateSamples.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRTSSelection )
 
@@ -31,6 +32,14 @@ namespace
 </RTSCatalog>)";
 
     constexpr int32 kMapSize = 48;
+
+    // RTSCommandInputComponent 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kSelectionField = "_selection";
+
+    const RTSSelection& getSelection( const RTSCommandInputComponent& commandInput )
+    {
+        return test::ReflectedFieldRead::readReference<RTSSelection>( commandInput, kSelectionField );
+    }
 
     /** @brief id 목록 하나를 고르기 상태의 꼴(개수 uint32 + id 들)로 씁니다. */
     void writeIDs( Archive& outArchive, const vector<uint64>& listID )
@@ -192,8 +201,8 @@ SW_TEST_CASE( RTSSelectionTest, CommandInputKeepsTheSelectionInItsOwnState )
     written.writeData( bytes );
     sw::ComponentStateCodec::restoreComponent( *pCommandInput, vector<uint8>( bytes ) );
     SW_EXPECT_TRUE( pCommandInput->isSelected( selected ) );
-    SW_REQUIRE_EQUAL( size_t( 1 ), pCommandInput->getSelection().getGroup( 0 ).size() );
-    SW_EXPECT_EQUAL( grouped.packed(), pCommandInput->getSelection().getGroup( 0 )[0].packed() );
+    SW_REQUIRE_EQUAL( size_t( 1 ), getSelection( *pCommandInput ).getGroup( 0 ).size() );
+    SW_EXPECT_EQUAL( grouped.packed(), getSelection( *pCommandInput ).getGroup( 0 )[0].packed() );
 
     // 쓴 바이트는 되돌린 것과 같다.
     Archive rewritten;

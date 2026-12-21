@@ -1,11 +1,12 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
-
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
 
+#include "Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSubsystem.h"
+
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
@@ -24,6 +25,21 @@ namespace
         static constexpr AccountID kPlayer = FakeAdminProvider::kSeedPlayerID;
         static constexpr AccountID kOther  = FakeAdminProvider::kSeedOtherID;
 
+        static constexpr const utf8* kLookupAccountIDField = "_lookupAccountID"; ///< `AdminToolSubsystem` 의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kLastMethodField      = "_lastMethod";      ///< 같은 형식의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kCompletedCountField  = "_completedCount";
+        static constexpr const utf8* kPendingCountField    = "_pendingCount";
+
+        /** @brief 응답을 받은 명령의 수입니다. */
+        static int32 getCompletedCount( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<int32>( session, kCompletedCountField ); }
+        /** @brief 보냈는데 아직 응답이 없는 명령의 수입니다. */
+        static int32 getPendingCount( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<int32>( session, kPendingCountField ); }
+
+        /** @brief 지금 보이는 계정입니다. */
+        static AccountID getLookupAccountID( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<AccountID>( session, kLookupAccountIDField ); }
+        /** @brief 마지막으로 답을 받은(또는 보내지 않고 거절한) 명령의 번호입니다. */
+        static uint16 getLastMethod( const AdminToolSubsystem& session ) { return test::ReflectedFieldRead::readReference<uint16>( session, kLastMethodField ); }
+
         static int64 findLookupGold( const AdminToolSubsystem& session )
         {
             for ( const LedgerBalance& balance : session.getLookup()._listBalance )
@@ -41,8 +57,8 @@ SW_TEST_CASE( AdminToolSubsystemTest, StartsOnTheInMemoryProviderWithNoResults )
     AdminToolSubsystem session;
     SW_EXPECT_FALSE( session.getProvider().isLive() );
     SW_EXPECT_FALSE( session.hasLookup() );
-    SW_EXPECT_EQUAL( 0, session.getPendingCount() );
-    SW_EXPECT_EQUAL( 0, session.getCompletedCount() );
+    SW_EXPECT_EQUAL( 0, AdminToolSubsystemTestUtil::getPendingCount( session ) );
+    SW_EXPECT_EQUAL( 0, AdminToolSubsystemTestUtil::getCompletedCount( session ) );
     SW_EXPECT_TRUE( session.getConnection().canOpen() );
     SW_EXPECT_TRUE( session.getAuditRows().empty() );
 }
@@ -52,18 +68,18 @@ SW_TEST_CASE( AdminToolSubsystemTest, FailedLookupKeepsTheShownAccount )
     AdminToolSubsystem session;
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     SW_REQUIRE_TRUE( session.hasLookup() );
-    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), session.getLookupAccountID() );
+    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), AdminToolSubsystemTestUtil::getLookupAccountID( session ) );
     SW_EXPECT_EQUAL( string( "LookupAccount: Ok" ), session.getStatusLine() );
 
     session.requestLookup( 0x999 );
     SW_EXPECT_TRUE( session.getLastResult() == AdminResult::UnknownAccount );
-    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), session.getLookupAccountID() );
+    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), AdminToolSubsystemTestUtil::getLookupAccountID( session ) );
     SW_EXPECT_EQUAL( string( "LookupAccount: UnknownAccount" ), session.getStatusLine() );
 }
 
 /**
  * @brief 지급 뒤의 결과 칸과 상태 줄은 지급의 답이다.
- * @details 결함: 새로 고침 조회가 같은 길로 답해 상태 줄이 언제나 "LookupAccount: Ok" 였고 `getLastMethod` · `wasLastReplayed` 도 조회의 것이었다. GM 이 명령의 결과를 볼 수 없었다.
+ * @details 결함: 새로 고침 조회가 같은 길로 답해 상태 줄이 언제나 "LookupAccount: Ok" 였고 마지막 명령 번호도 조회의 것이었다. GM 이 명령의 결과를 볼 수 없었다.
  */
 SW_TEST_CASE( AdminToolSubsystemTest, RefreshDoesNotOverwriteTheCommandsResult )
 {
@@ -71,11 +87,11 @@ SW_TEST_CASE( AdminToolSubsystemTest, RefreshDoesNotOverwriteTheCommandsResult )
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     session.requestAdjust( AdminToolSubsystemTestUtil::kPlayer, "cur.gold", 50, false, "ticket" );
     SW_EXPECT_TRUE( session.getLastResult() == AdminResult::Ok );
-    SW_EXPECT_EQUAL( AdminMethod::AdjustAsset::kID, session.getLastMethod() );
+    SW_EXPECT_EQUAL( AdminMethod::AdjustAsset::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
     SW_EXPECT_EQUAL( string( "AdjustAsset: Ok" ), session.getStatusLine() );
     SW_EXPECT_EQUAL( int64( 150 ), AdminToolSubsystemTestUtil::findLookupGold( session ) ); // 새로 고침은 돌았다
-    SW_EXPECT_EQUAL( 3, session.getCompletedCount() );
-    SW_EXPECT_EQUAL( 0, session.getPendingCount() );
+    SW_EXPECT_EQUAL( 3, AdminToolSubsystemTestUtil::getCompletedCount( session ) );
+    SW_EXPECT_EQUAL( 0, AdminToolSubsystemTestUtil::getPendingCount( session ) );
 }
 
 /**
@@ -87,14 +103,14 @@ SW_TEST_CASE( AdminToolSubsystemTest, RefreshReadsTheAccountActedOn )
     AdminToolSubsystem session;
     session.requestAdjust( AdminToolSubsystemTestUtil::kPlayer, "cur.gold", 1, false, "ticket" ); // 조회 전
     SW_REQUIRE_TRUE( session.hasLookup() );
-    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), session.getLookupAccountID() );
+    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), AdminToolSubsystemTestUtil::getLookupAccountID( session ) );
 
     session.requestAdjust( AdminToolSubsystemTestUtil::kOther, "cur.gold", 7, false, "ticket" );
-    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kOther ), session.getLookupAccountID() );
+    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kOther ), AdminToolSubsystemTestUtil::getLookupAccountID( session ) );
     SW_EXPECT_EQUAL( int64( 7 ), AdminToolSubsystemTestUtil::findLookupGold( session ) );
 
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
-    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), session.getLookupAccountID() );
+    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), AdminToolSubsystemTestUtil::getLookupAccountID( session ) );
     SW_EXPECT_TRUE( session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] != UnixMilliseconds{} );
 }
 
@@ -110,11 +126,11 @@ SW_TEST_CASE( AdminToolSubsystemTest, FailedCommandDoesNotRefresh )
 {
     AdminToolSubsystem session;
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
-    const int32 completedBefore = session.getCompletedCount();
+    const int32 completedBefore = AdminToolSubsystemTestUtil::getCompletedCount( session );
     session.requestAdjust( AdminToolSubsystemTestUtil::kOther, "cur.gold", 1, false, "" ); // 메모 없음
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( completedBefore + 1, session.getCompletedCount() );
-    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), session.getLookupAccountID() );
+    SW_EXPECT_EQUAL( completedBefore + 1, AdminToolSubsystemTestUtil::getCompletedCount( session ) );
+    SW_EXPECT_EQUAL( AccountID( AdminToolSubsystemTestUtil::kPlayer ), AdminToolSubsystemTestUtil::getLookupAccountID( session ) );
 }
 
 /**
@@ -127,24 +143,24 @@ SW_TEST_CASE( AdminToolSubsystemTest, BadDurationsAreRefusedBeforeSending )
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, 600, "gm.notice", "ticket" );
     const UnixMilliseconds until = session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute];
     SW_REQUIRE_TRUE( until != UnixMilliseconds{} );
-    const int32 completedBefore = session.getCompletedCount();
+    const int32 completedBefore = AdminToolSubsystemTestUtil::getCompletedCount( session );
 
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, -1, "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( AdminMethod::SetSanction::kID, session.getLastMethod() );
+    SW_EXPECT_EQUAL( AdminMethod::SetSanction::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
     session.requestSanction( AdminToolSubsystemTestUtil::kPlayer, ServiceSanctionKind::ChatMute, std::numeric_limits<int64>::max(), "gm.notice", "ticket" );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( completedBefore, session.getCompletedCount() ); // 제공자에 닿지 않았다
-    SW_EXPECT_EQUAL( 0, session.getPendingCount() );
+    SW_EXPECT_EQUAL( completedBefore, AdminToolSubsystemTestUtil::getCompletedCount( session ) ); // 제공자에 닿지 않았다
+    SW_EXPECT_EQUAL( 0, AdminToolSubsystemTestUtil::getPendingCount( session ) );
     SW_EXPECT_TRUE( until == session.getLookup()._sanction._arrUntil[ServiceSanctionKind::ChatMute] );
 
     session.requestSetMaintenance( "all", "maintenance.default", -5, "ticket" );
-    SW_EXPECT_EQUAL( AdminMethod::SetMaintenance::kID, session.getLastMethod() );
+    SW_EXPECT_EQUAL( AdminMethod::SetMaintenance::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
     session.requestPostAnnouncement( 1, "text", 0, -5, "ticket" );
-    SW_EXPECT_EQUAL( AdminMethod::PostAnnouncement::kID, session.getLastMethod() );
+    SW_EXPECT_EQUAL( AdminMethod::PostAnnouncement::kID, AdminToolSubsystemTestUtil::getLastMethod( session ) );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kInvalidRequest ) );
-    SW_EXPECT_EQUAL( completedBefore, session.getCompletedCount() );
+    SW_EXPECT_EQUAL( completedBefore, AdminToolSubsystemTestUtil::getCompletedCount( session ) );
 }
 
 SW_TEST_CASE( AdminToolSubsystemTest, ZeroDurationLiftsASanction )
@@ -191,7 +207,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, LiveProviderWithoutClientAnswersUnavailabl
     SW_EXPECT_TRUE( session.getProvider().isLive() );
     session.requestLookup( AdminToolSubsystemTestUtil::kPlayer );
     SW_EXPECT_TRUE( session.getLastResult().hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( 0, session.getPendingCount() );
+    SW_EXPECT_EQUAL( 0, AdminToolSubsystemTestUtil::getPendingCount( session ) );
     SW_EXPECT_TRUE( session.getStatusLine().find( "Unavailable" ) != string::npos ); // 오류 코드를 보인다
 
     session.useFake();

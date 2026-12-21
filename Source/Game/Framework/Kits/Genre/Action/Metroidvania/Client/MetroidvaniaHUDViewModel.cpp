@@ -2,14 +2,12 @@
 
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/Client/MetroidvaniaHUDViewModel.h"
 
-#include "Core/Math/MathUtil.h"
-
 namespace sw
 {
     void MetroidvaniaHUDViewModel::setVitals( float32 healthRatio, float32 staminaRatio, int32 flaskCount )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::clamp( healthRatio, 0.0f, 1.0f ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _staminaRatio, MathUtil::clamp( staminaRatio, 0.0f, 1.0f ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, healthRatio );
+        (void)SW_SET_VIEW_MODEL_RATIO( _staminaRatio, staminaRatio );
         (void)SW_SET_VIEW_MODEL_FIELD( _flaskCount, flaskCount );
     }
 
@@ -21,11 +19,11 @@ namespace sw
 
     void MetroidvaniaHUDViewModel::setHints( bool bDead )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _deadVisibility, toHUDVisibility( bDead ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _deadVisibility, bDead );
     }
 
     void MetroidvaniaHUDViewModel::setResult( MatchResult result )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( result == MatchResult::Win ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, result == MatchResult::Win );
     }
 } // namespace sw

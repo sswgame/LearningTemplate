@@ -363,7 +363,6 @@ namespace sw
         const IngredientStock&            getStock() const { return _stock; }
         const ShopManager&                getMarket() const { return _market; }
         hashed_string                     getCurrency() const { return Wallet::getDefaultCurrency(); }
-        float32                           getMinutes() const { return _minutes; }
         bool                              isOpen() const { return _bOpen != SW_FALSE; }
 
         /** @brief 조리 스테이션 종류 하나의 수입니다(리플렉션 상태 칸의 원소). */

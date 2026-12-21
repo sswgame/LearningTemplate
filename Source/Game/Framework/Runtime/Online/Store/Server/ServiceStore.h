@@ -30,6 +30,7 @@
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServerKitName.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -95,8 +96,20 @@ namespace sw
     {
         string_view _keyPrefix{};
         string_view _cursorKey{};   ///< 비어 있지 않으면 이 키 다음부터(오름차순) 또는 이전부터(내림차순) 읽는다. 이 키 자체는 뺀다
-        int32       _maxCount{ 0 }; ///< 1 이상
+        int32       _maxCount{ 0 }; ///< 1 이상 `OnlineLimit::kMaxListPage` 이하
         SortOrder   _order{ SortOrder::Ascending };
+
+        /**
+         * @brief 읽을 수 있는 질의인지입니다. 개수는 1 이상 `OnlineLimit::kMaxListPage` 이하이고, 접두어 · 커서는 키 길이 상한 안이다(키 규칙은 지나지 않는다 — 빈 접두어는 표 전체).
+         * @details 읽기(메모리 · SQL `listRecords`)와 범위 조건(`ServiceTransaction::isWellFormed` 의 RequireRange)이 같은 판정을 쓴다.
+         */
+        [[nodiscard]] bool isWellFormed() const
+        {
+            const size_t maxSize      = static_cast<size_t>( OnlineLimit::kMaxKeySize );
+            const bool   bCountInside = 1 <= _maxCount && _maxCount <= OnlineLimit::kMaxListPage;
+            const bool   bSizeInside  = _keyPrefix.size() <= maxSize && _cursorKey.size() <= maxSize;
+            return bCountInside && bSizeInside;
+        }
     };
 
     /** @brief 트랜잭션의 쓰기 하나입니다. 조건일 수도 있습니다. */

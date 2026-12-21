@@ -20,7 +20,6 @@ namespace sw
         , _fieldRevision{ 0 }
         , _bFastForward{ SW_FALSE }
         , _reserved{ 0 }
-        , _minigameResultPort{}
     {
     }
 
@@ -104,11 +103,6 @@ namespace sw
             return false;
         _bFastForward = bHeld ? SW_TRUE : SW_FALSE;
         return true;
-    }
-
-    void FarmPlotGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const FarmPlotGameModeComponent>( *this, offsetof( FarmPlotGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
     }
 
     void FarmPlotGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

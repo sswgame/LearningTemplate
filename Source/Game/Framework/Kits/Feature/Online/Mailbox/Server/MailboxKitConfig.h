@@ -9,6 +9,7 @@
 #include "Core/Container/vector.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -23,8 +24,8 @@ namespace sw
         Duration _campaignRefresh{};
         PROPERTY( Required, Min = 0, Units = ms )
         Duration _notificationInterval{}; ///< 새 우편 알림을 가져가는 주기이다. 0 이면 알림을 보내지 않는다(다른 서버가 맡는다)
-        PROPERTY( Required, Min = 1 )
-        int32 _sweepBatchCount{ 0 };
+        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxListPage )
+        int32 _sweepBatchCount{ 0 }; ///< 한 번에 정리하는 우편 수이다(저장소 목록 읽기 쪽 크기이기도 하다)
         PROPERTY( Required, Min = 1, Max = 64 )
         int32 _notificationBatchCount{ 0 }; ///< 한 번에 가져가는 알림 수이다(트랜잭션 상한 64 안)
     };

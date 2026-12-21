@@ -184,15 +184,16 @@ namespace sw
         if ( io.isWriting() )
             return;
         // 비밀은 이 스테이지의 것이고 두 목록을 통틀어 한 번만 있어야 한다(겹치면 수집 점수가 1 을 넘는다).
-        vector<hashed_string> listSeen;
+        vector<uint8> listSeen( _pStage != nullptr ? _pStage->_listSecret.size() : 0, SW_FALSE ); // 스테이지 비밀마다 이미 나왔는지
         for ( const vector<hashed_string>* pListSecret : { &_listSecretCommitted, &_listSecretPending } )
         {
             for ( const hashed_string& secretID : *pListSecret )
             {
-                const bool bNewSecret = _pStage != nullptr && VectorUtil::contains( _pStage->_listSecret, secretID ) && VectorUtil::contains( listSeen, secretID ) == false;
+                const optional<int32> secretIndex = _pStage != nullptr ? VectorUtil::findIndex<int32>( _pStage->_listSecret, secretID ) : nullopt;
+                const bool            bNewSecret  = secretIndex.has_value() && listSeen[static_cast<size_t>( *secretIndex )] == SW_FALSE;
                 if ( io.check( bNewSecret ) == false )
                     return;
-                listSeen.push_back( secretID );
+                listSeen[static_cast<size_t>( *secretIndex )] = SW_TRUE;
             }
         }
     }

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/IDAllocator.h"
@@ -506,8 +507,7 @@ namespace sw
 
     RTSUnitID RTSSimulation::pickUnit( const float3& position ) const
     {
-        RTSUnitID bestID{};
-        float32   bestDistance = MathUtil::kMaxFloat;
+        NearestTracker<RTSUnitID, NearestTie::First> nearest; // 같은 점수면 슬롯이 앞선 쪽
         for ( const RTSUnit& unit : _listUnit )
         {
             if ( unit._bAlive == SW_FALSE )
@@ -518,13 +518,9 @@ namespace sw
                 continue;
             // 유닛이 건물 위에 겹치면 유닛을 고른다(정제소는 간헐천보다 먼저 고른다).
             distance -= unit.isMobile() ? 10.0f : ( unit._pDef->_bExtractor ? 5.0f : 0.0f );
-            if ( distance < bestDistance )
-            {
-                bestDistance = distance;
-                bestID       = unit._id;
-            }
+            nearest.offer( distance, unit._id );
         }
-        return bestID;
+        return nearest.getBest().has_value() ? *nearest.getBest() : RTSUnitID{};
     }
 
     bool RTSSimulation::findSpawnPosition( const RTSUnit& building, float3& outPosition ) const
@@ -533,8 +529,7 @@ namespace sw
         const int32  footprint = building._pDef->_footprint;
         for ( int32 ring = 1; ring <= 4; ++ring )
         {
-            bool    bFound       = false;
-            float32 bestDistance = MathUtil::kMaxFloat;
+            NearestTracker<float3, NearestTie::First> nearest; // 같은 거리면 훑는 순서(행 우선)에서 앞선 칸
             for ( int32 y = building._cell._y - ring; y < building._cell._y + footprint + ring; ++y )
             {
                 for ( int32 x = building._cell._x - ring; x < building._cell._x + footprint + ring; ++x )
@@ -543,18 +538,15 @@ namespace sw
                                        y == building._cell._y + footprint + ring - 1;
                     if ( bEdge == false || _grid.isWalkable( x, y ) == false )
                         continue;
-                    const float3  center   = _grid.computeCellCenter( int2{ x, y } );
-                    const float32 distance = float3::getHorizontalDistance( center, toward );
-                    if ( distance < bestDistance )
-                    {
-                        bestDistance = distance;
-                        outPosition  = center;
-                        bFound       = true;
-                    }
+                    const float3 center = _grid.computeCellCenter( int2{ x, y } );
+                    nearest.offer( float3::getHorizontalDistance( center, toward ), center );
                 }
             }
-            if ( bFound )
+            if ( nearest.getBest().has_value() )
+            {
+                outPosition = *nearest.getBest();
                 return true;
+            }
         }
         return false;
     }
@@ -1371,42 +1363,29 @@ namespace sw
 
     RTSUnitID RTSSimulation::findNearestResource( const float3& position, RTSResourceKind type, float32 maxDistance ) const
     {
-        RTSUnitID bestID{};
-        float32   bestDistance = maxDistance;
+        NearestTracker<RTSUnitID, NearestTie::Last> nearest( maxDistance ); // 같은 거리면 슬롯이 뒤인 쪽
         for ( const RTSUnit& unit : _listUnit )
         {
             const bool bNotUsableResource = unit._bAlive == SW_FALSE || unit.isResource() == false || unit._pDef->_resourceType != type || unit._resourceLeft <= 0;
             if ( bNotUsableResource )
                 continue;
-            const float32 distance = float3::getHorizontalDistance( position, unit._position );
-            if ( distance <= bestDistance )
-            {
-                bestDistance = distance;
-                bestID       = unit._id;
-            }
+            nearest.offer( float3::getHorizontalDistance( position, unit._position ), unit._id );
         }
-        return bestID;
+        return nearest.getBest().has_value() ? *nearest.getBest() : RTSUnitID{};
     }
 
     RTSUnitID RTSSimulation::findNearestDepot( int32 player, const float3& position ) const
     {
-        RTSUnitID bestID{};
-        float32   bestDistance = MathUtil::kMaxFloat;
+        NearestTracker<RTSUnitID, NearestTie::First> nearest; // 같은 거리면 후보 목록에서 앞선 쪽
         // 걸음마다 `computeSupply` 가 모은 그 플레이어의 본진 후보만 본다(걸음 중에 죽거나 건설이 덜 끝난 것은 여기서 거른다). 일꾼마다 전체 유닛을 훑지 않는다.
         for ( const RTSUnitID depotID : _listPlayer[static_cast<size_t>( player )]._listDepot )
         {
             const RTSUnit* pDepot = findUnit( depotID );
             if ( pDepot == nullptr || pDepot->isConstructed() == false )
                 continue;
-            const RTSUnit& unit     = *pDepot;
-            const float32  distance = float3::getHorizontalDistance( position, unit._position );
-            if ( distance < bestDistance )
-            {
-                bestDistance = distance;
-                bestID       = unit._id;
-            }
+            nearest.offer( float3::getHorizontalDistance( position, pDepot->_position ), pDepot->_id );
         }
-        return bestID;
+        return nearest.getBest().has_value() ? *nearest.getBest() : RTSUnitID{};
     }
 
     // ------------------------------------------------------------------------------

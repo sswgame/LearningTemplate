@@ -47,5 +47,38 @@ namespace sw
             resourceDesc.Flags            = flags;
             return resourceDesc;
         }
+
+        /** @brief 상태 전이 배리어입니다. @p subresource 의 기본값은 자원 전체(`ALL_SUBRESOURCES`)입니다. */
+        static D3D12_RESOURCE_BARRIER transitionBarrier( ID3D12Resource* pResource, D3D12_RESOURCE_STATES stateBefore, D3D12_RESOURCE_STATES stateAfter,
+                                                         UINT subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES )
+        {
+            D3D12_RESOURCE_BARRIER barrier{};
+            barrier.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
+            barrier.Transition.pResource   = pResource;
+            barrier.Transition.StateBefore = stateBefore;
+            barrier.Transition.StateAfter  = stateAfter;
+            barrier.Transition.Subresource = subresource;
+            return barrier;
+        }
+
+        /** @brief 서브리소스 번호로 가리키는 복사 위치입니다. */
+        static D3D12_TEXTURE_COPY_LOCATION subresourceLocation( ID3D12Resource* pResource, UINT subresourceIndex )
+        {
+            D3D12_TEXTURE_COPY_LOCATION location{};
+            location.pResource        = pResource;
+            location.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
+            location.SubresourceIndex = subresourceIndex;
+            return location;
+        }
+
+        /** @brief 버퍼 안의 배치 풋프린트로 가리키는 복사 위치입니다. */
+        static D3D12_TEXTURE_COPY_LOCATION footprintLocation( ID3D12Resource* pBuffer, const D3D12_PLACED_SUBRESOURCE_FOOTPRINT& footprint )
+        {
+            D3D12_TEXTURE_COPY_LOCATION location{};
+            location.pResource       = pBuffer;
+            location.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
+            location.PlacedFootprint = footprint;
+            return location;
+        }
     };
 } // namespace sw

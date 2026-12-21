@@ -8,6 +8,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaEnemyAIComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -86,8 +87,7 @@ namespace sw
                 ++nearbyEnemyCount;
         }
         blackboard.set( kNearbyEnemyCountKey, nearbyEnemyCount );
-        static constexpr HashedNameLiteral kDashingTag{ "State.Dashing" };
-        blackboard.set( kDashingKey, pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( kDashingTag ) ) );
+        blackboard.set( kDashingKey, ArenaUnitComponent::isDashing( *pAbilitySystem ) );
     }
 } // namespace sw
 

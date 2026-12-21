@@ -386,11 +386,14 @@ namespace sw
      *          `<Learn level="1" move="scratch"/><Evolve to="charmeleon" level="16"/></Species>`
      *          `<Encounter id="route1_night" area="route1" time="Night"><Slot species="hoothoot" min="2" max="4" weight="30"/></Encounter>`
      */
+    REFLECT( DevOnly )
     class SW_KIT_API MonsterCollectorCatalog : public XMLCatalog<MonsterCollectorCatalog>
     {
         friend class XMLCatalog<MonsterCollectorCatalog>;
 
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 데이터 종류 이름입니다. 게임 기능이 팩의 `data/monstercollector.xml` 을 게임 범위에 건다(`GameFeatureScope::registerCatalog`). */
         static constexpr const utf8* kDataKind = "MonsterCollectorCatalog";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterCollectorCatalog>` 가 접미사로 가른다. */
@@ -424,9 +427,8 @@ namespace sw
         const MonsterNatureDef*  findNature( const hashed_string& id ) const { return _natureCatalog.find( id ); }
         const MonsterWeatherDef* findWeather( const hashed_string& id ) const { return _weatherCatalog.find( id ); }
         /** @brief 전투 규칙의 수치입니다(`<Rules>` 가 없으면 초기값). */
-        const MonsterBattleRules&        getBattleRules() const { return _battleRules; }
-        const vector<MonsterNatureDef>&  getNatures() const { return _natureCatalog.getAll(); }
-        const vector<MonsterSpeciesDef>& getSpecies() const { return _speciesCatalog.getAll(); }
+        const MonsterBattleRules&       getBattleRules() const { return _battleRules; }
+        const vector<MonsterNatureDef>& getNatures() const { return _natureCatalog.getAll(); }
 
         /** @brief 이름("Attack", "SpecialDefense" 등)을 능력치로 읽습니다. 모르는 이름이면 false 를 반환합니다. */
         [[nodiscard]] static bool parseStat( string_view text, MonsterStat& outStat );
@@ -442,6 +444,7 @@ namespace sw
         [[nodiscard]] bool           loadEncounter( const XMLNode& node, ValidationContext& context );
 
     private:
+        PROPERTY( Transient )
         GameCatalog<MonsterSpeciesDef>   _speciesCatalog;
         GameCatalog<MonsterMoveDef>      _moveCatalog;
         GameCatalog<MonsterNatureDef>    _natureCatalog;

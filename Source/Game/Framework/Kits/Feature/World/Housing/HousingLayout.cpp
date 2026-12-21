@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
@@ -21,8 +22,6 @@ namespace sw
     {
         struct HousingLayoutInternal
         {
-            static constexpr int32 kLayerCount = 3; ///< `HousingPartLayer` 의 수
-
             /**
              * @brief 요를 [0, 2π) 로 접습니다. 같은 각이 같은 바이트로 저장되게 한다.
              * @details 나머지(fmod)는 요의 크기와 무관하게 정확하다. 몫을 floor 로 곱해 빼면 큰 날 요(1.5e7 라디안)에서 -1 같은 범위 밖 값이 나왔다. -0 도 0 으로 접는다.
@@ -63,6 +62,7 @@ namespace sw
                     case HousingPartLayer::Structure:
                         return level + 1;
                     case HousingPartLayer::Furniture:
+                    case HousingPartLayer::Count:
                         return nullopt;
                 }
                 return nullopt;
@@ -99,7 +99,7 @@ namespace sw
         _pCatalog = &catalog;
         _pWallet  = &wallet;
         _listPlacement.clear();
-        _listCellOwner.assign( MathUtil::multiplySize( HousingLayoutInternal::kLayerCount, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
+        _listCellOwner.assign( MathUtil::multiplySize( kEnumCount<HousingPartLayer>, settings._levelCount, settings._sizeX, settings._sizeZ ), 0u );
         clearHistory();
         _placementIDAllocator.restore( 1 );
         ++_revision;
@@ -311,9 +311,8 @@ namespace sw
         const bool bInsidePlot = 0 <= outMin._x && 0 <= outMin._y && outMax._x < _settings._sizeX && outMax._y < _settings._sizeZ;
         if ( bInsidePlot == false )
             return HousingPlaceResult::OutOfPlot;
-        for ( int32 layerIndex = 0; layerIndex < Internal::kLayerCount; ++layerIndex )
+        for ( const HousingPartLayer layer : EnumRange<HousingPartLayer>{} )
         {
-            const HousingPartLayer layer = static_cast<HousingPartLayer>( layerIndex );
             if ( Internal::isConflicting( part._layer, layer ) == false )
                 continue;
             for ( int32 z = outMin._y; z <= outMax._y; ++z )
@@ -341,9 +340,8 @@ namespace sw
             if ( other._placementID == placement._placementID || other._transform._level != *heldLevel )
                 continue;
             const HousingPartDef* pOther = _pCatalog->findPart( other._partID );
-            // 같은 층의 바닥끼리 · 위층의 벽 · 가구는 이 부품에 기대지 않는다.
-            const bool bLeans = pPart->_layer == HousingPartLayer::Floor ? pOther->_layer != HousingPartLayer::Floor : pOther->_layer == HousingPartLayer::Floor;
-            if ( bLeans == false )
+            // 같은 층의 바닥끼리 · 위층의 벽 · 가구는 이 부품에 기대지 않는다(겹침 규칙의 반대).
+            if ( Internal::isConflicting( pPart->_layer, pOther->_layer ) )
                 continue;
             int2 cellMin;
             int2 cellMax;

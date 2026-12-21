@@ -380,12 +380,7 @@ namespace sw
         const D3D12_RESOURCE_STATES     readState        = bTracked ? pBufferRecord->_uploadReadState : kShaderReadState;
         if ( stateBefore != D3D12_RESOURCE_STATE_COPY_DEST )
         {
-            D3D12_RESOURCE_BARRIER toCopyDestination{};
-            toCopyDestination.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-            toCopyDestination.Transition.pResource   = pDestinationResource;
-            toCopyDestination.Transition.StateBefore = stateBefore;
-            toCopyDestination.Transition.StateAfter  = D3D12_RESOURCE_STATE_COPY_DEST;
-            toCopyDestination.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+            const D3D12_RESOURCE_BARRIER toCopyDestination = D3D12RHIResourcePreset::transitionBarrier( pDestinationResource, stateBefore, D3D12_RESOURCE_STATE_COPY_DEST );
             pList->ResourceBarrier( 1, &toCopyDestination );
         }
 
@@ -402,12 +397,7 @@ namespace sw
         // 올린 뒤에는 셰이더 읽기 상태로 둔다. 주의: UAV 로 끝내면 그래픽스가 SRV 로만 읽는 버퍼(배치 정보 · 머티리얼 데이터 · 라이트, 회전
         // 인스턴스가 없을 때의 인스턴스 버퍼)가 UAV 상태로 읽힌다(GPU 검증이 짚고, 드라이버 관용에 기대 동작한다). 컴퓨트로 쓰는 버퍼는 쓰기 전에
         // `transitionBuffer( UnorderedAccess )` 가 기록된 상태에서 옮긴다.
-        D3D12_RESOURCE_BARRIER toShaderRead{};
-        toShaderRead.Type                   = D3D12_RESOURCE_BARRIER_TYPE_TRANSITION;
-        toShaderRead.Transition.pResource   = pDestinationResource;
-        toShaderRead.Transition.StateBefore = D3D12_RESOURCE_STATE_COPY_DEST;
-        toShaderRead.Transition.StateAfter  = readState;
-        toShaderRead.Transition.Subresource = D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES;
+        const D3D12_RESOURCE_BARRIER toShaderRead = D3D12RHIResourcePreset::transitionBarrier( pDestinationResource, D3D12_RESOURCE_STATE_COPY_DEST, readState );
         pList->ResourceBarrier( 1, &toShaderRead );
         // 업로드 리스트의 제출은 프레임 끝(또는 큐 대기 직전)에 한 번이다. D3D12RHIDevice::flushPendingUploads.
 
@@ -482,15 +472,8 @@ namespace sw
 
             for ( uint32 mip = 0; mip < mipCount; ++mip )
             {
-                D3D12_TEXTURE_COPY_LOCATION destination{};
-                destination.pResource        = pTexture;
-                destination.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-                destination.SubresourceIndex = firstSubresource + upload.getMip( mip )._mip;
-
-                D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
-                sourceLocation.pResource       = ring.getSpanBuffer( span )._resource.Get();
-                sourceLocation.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-                sourceLocation.PlacedFootprint = arrFootprint[mip];
+                const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::subresourceLocation( pTexture, firstSubresource + upload.getMip( mip )._mip );
+                const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::footprintLocation( ring.getSpanBuffer( span )._resource.Get(), arrFootprint[mip] );
                 pList->CopyTextureRegion( &destination, 0, 0, 0, &sourceLocation, nullptr );
             }
 
@@ -541,20 +524,15 @@ namespace sw
             // 추적 상태에서 출발해 같은 상태로 돌아간다(전체 업로드와 같다).
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, true );
 
-            D3D12_TEXTURE_COPY_LOCATION destination{};
-            destination.pResource        = pTexture;
-            destination.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-            destination.SubresourceIndex = desc._mip + desc._arraySlice * resourceDesc.MipLevels; // D3D12CalcSubresource 와 같은 순서
-
-            D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
-            sourceLocation.pResource                          = ring.getSpanBuffer( span )._resource.Get();
-            sourceLocation.Type                               = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-            sourceLocation.PlacedFootprint.Offset             = span.getOffsetBytes();
-            sourceLocation.PlacedFootprint.Footprint.Format   = resourceDesc.Format;
-            sourceLocation.PlacedFootprint.Footprint.Width    = desc._width;
-            sourceLocation.PlacedFootprint.Footprint.Height   = desc._height;
-            sourceLocation.PlacedFootprint.Footprint.Depth    = 1;
-            sourceLocation.PlacedFootprint.Footprint.RowPitch = rowPitch;
+            D3D12_PLACED_SUBRESOURCE_FOOTPRINT footprint{};
+            footprint.Offset                                 = span.getOffsetBytes();
+            footprint.Footprint.Format                       = resourceDesc.Format;
+            footprint.Footprint.Width                        = desc._width;
+            footprint.Footprint.Height                       = desc._height;
+            footprint.Footprint.Depth                        = 1;
+            footprint.Footprint.RowPitch                     = rowPitch;
+            const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::subresourceLocation( pTexture, desc._mip + desc._arraySlice * resourceDesc.MipLevels ); // D3D12CalcSubresource 와 같은 순서
+            const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::footprintLocation( ring.getSpanBuffer( span )._resource.Get(), footprint );
             pList->CopyTextureRegion( &destination, desc._x, desc._y, 0, &sourceLocation, nullptr );
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_DEST, false );
@@ -664,14 +642,8 @@ namespace sw
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, true );
 
-            D3D12_TEXTURE_COPY_LOCATION sourceLocation{};
-            sourceLocation.pResource        = pTexture;
-            sourceLocation.Type             = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX;
-            sourceLocation.SubresourceIndex = subresource;
-            D3D12_TEXTURE_COPY_LOCATION destination{};
-            destination.pResource       = ring.getSpanBuffer( span )._resource.Get();
-            destination.Type            = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT;
-            destination.PlacedFootprint = footprint;
+            const D3D12_TEXTURE_COPY_LOCATION sourceLocation = D3D12RHIResourcePreset::subresourceLocation( pTexture, subresource );
+            const D3D12_TEXTURE_COPY_LOCATION destination    = D3D12RHIResourcePreset::footprintLocation( ring.getSpanBuffer( span )._resource.Get(), footprint );
             pList->CopyTextureRegion( &destination, 0, 0, 0, &sourceLocation, nullptr );
 
             recordTextureStateDetour( pList, texture, pTexture, D3D12_RESOURCE_STATE_COPY_SOURCE, false );
@@ -890,16 +862,17 @@ namespace sw
 
         // RTV · DSV 칸 발급기만 잠근다. 오프스크린 레코드는 핸들 테이블 칸에 들어가고, 핸들을 돌려주기 전이라 기록 워커가 그 칸을 아직 모른다.
         // 칸은 쪽 목록이라 상한이 없다. 쪽을 만들지 못하면(힙 메모리 부족) 뷰 없는 텍스처를 유효 핸들로 내보내지 않고 생성 실패다(R-11 — 예전엔 128 · 64 칸을 넘으면 로그 뒤 뷰 없이 나갔다).
-        const uint32 mipLevels = desc._mipLevels;
-        record._mipLevels      = mipLevels;
-        bool bViewsCreated     = pNative != nullptr;
+        const uint32 mipLevels     = desc._mipLevels;
+        record._mipLevels          = mipLevels;
+        const uint32 viewCount     = RHISubresourceRange::getViewCount( mipLevels, desc._arraySize );
+        bool         bViewsCreated = pNative != nullptr;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       offscreenLock{ _offscreenViewMutex };
-            for ( uint32 viewIndex = 0; bViewsCreated && desc._bIsRenderTarget && viewIndex < mipLevels * desc._arraySize; ++viewIndex )
+            for ( uint32 viewIndex = 0; bViewsCreated && desc._bIsRenderTarget && viewIndex < viewCount; ++viewIndex )
             {
-                const uint32                mip   = viewIndex / desc._arraySize;
-                const uint32                slice = viewIndex % desc._arraySize;
+                const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
+                const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 uint32                      rtvSlot{ 0 };
                 D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle{};
                 if ( acquireOffscreenView( false, rtvSlot, rtvHandle ) == false )
@@ -937,10 +910,10 @@ namespace sw
                 }
             }
 
-            for ( uint32 viewIndex = 0; bViewsCreated && bDepth && viewIndex < mipLevels * desc._arraySize; ++viewIndex )
+            for ( uint32 viewIndex = 0; bViewsCreated && bDepth && viewIndex < viewCount; ++viewIndex )
             {
-                const uint32                mip   = viewIndex / desc._arraySize;
-                const uint32                slice = viewIndex % desc._arraySize;
+                const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
+                const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 uint32                      dsvSlot{ 0 };
                 D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle{};
                 if ( acquireOffscreenView( true, dsvSlot, dsvHandle ) == false )

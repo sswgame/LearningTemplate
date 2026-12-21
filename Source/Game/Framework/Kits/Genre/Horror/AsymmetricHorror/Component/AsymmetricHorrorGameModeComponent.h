@@ -151,11 +151,6 @@ namespace sw
         Countdown _killerRelease{};
 
     private:
-        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct CameraFocusPort final : ICameraFocusSource
-        {
-            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
-        };
-        CameraFocusPort _cameraFocusPort;
+        CameraFocusPort<AsymmetricHorrorGameModeComponent> _cameraFocusPort;
     };
 } // namespace sw

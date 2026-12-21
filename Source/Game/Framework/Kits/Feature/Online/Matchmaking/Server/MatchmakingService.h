@@ -75,8 +75,6 @@ namespace sw
         void onAccountLeft( OnlineServiceHost& host, AccountID accountID ) override;
         void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message ) override;
 
-        int32 getGraceCount() const { return static_cast<int32>( _mapAccountToGraceEnd.size() ); }
-
         // 완료에서 응답으로 — 응답 타입은 호출의 메서드가 고른다(`OnlineProtocolService::completeByMethod`)
         void fillReply( MatchmakingPartyReply& reply, PartyLobbyCompletion& completion );
         void fillReply( MatchmakingLobbyReply& reply, PartyLobbyCompletion& completion );

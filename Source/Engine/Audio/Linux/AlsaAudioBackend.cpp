@@ -211,8 +211,8 @@ namespace sw
                 (void)_impl->_pfnHwParamsGetChannelsMax( pHwParams, &maxChannels ); // 실패하면 스테레오로 둔 값을 쓴다 — ALSA 가 재생 장치에 2 채널은 늘 받는다
             _impl->_pfnHwParamsFree( pHwParams );
         }
+        outDevice               = AudioOutputDevice::makeStereo();
         outDevice._channelCount = maxChannels;
-        outDevice._channelMask  = AudioChannelLayoutInfo::getChannelMask( AudioChannelLayout::Stereo );
         SW_LOG_INFO_ID( "AlsaAudioBackend.ALSADeviceDefaultUp", "ALSA device 'default': up to %# channels.", maxChannels );
         return true;
     }

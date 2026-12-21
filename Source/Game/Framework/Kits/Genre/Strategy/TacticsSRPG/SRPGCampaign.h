@@ -109,7 +109,6 @@ namespace sw
         uint32                         getMissionSeed() const;
         const RunMap&                  getRunMap() const { return _runMap; }
         const vector<SRPGRosterEntry>& getRoster() const { return _listRoster; }
-        bool                           isInMission() const { return _bInMission == SW_TRUE; }
         /** @brief 판의 결과입니다. 마지막 노드(보스)의 작전을 이기면 Win, 작전에 지거나 명단을 모두 잃으면 Lose, 그 전에는 Ongoing 입니다. */
         MatchResult getResult() const { return _result; }
 

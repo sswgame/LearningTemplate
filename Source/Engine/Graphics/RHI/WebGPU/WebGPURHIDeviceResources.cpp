@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Graphics/RHI/Backend/RHIAlignedWrite.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
@@ -41,24 +42,15 @@ namespace sw
             }
 
             /**
-             * @brief 큐 쓰기(크기는 4 의 배수)로 @p pData 의 @p writeBytes 를 @p buffer 의 @p offset 에 씁니다.
-             * @details 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리만 0 채운 스택 4 B 로 쓴다 — 원본 뒤를 읽지 않고 사본도 만들지 않는다.
-             *          꼬리 쓰기는 @p offset 부터 남은 바이트 @p capacityBytes 안에 들어야 한다(단언). 크기 · 오프셋 4 의 배수: https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
+             * @brief 큐 쓰기는 크기가 4 의 배수여야 한다 — 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리만 스택의 0 채운 4 B 로 쓴다(원본 뒤를 읽지 않고 사본도 만들지 않는다).
+             * @details 꼬리는 @p capacity(오프셋부터 버퍼 끝까지의 바이트) 안에 들어야 한다(`RHIAlignedWrite` 의 단언). 구간 오프셋은 정렬 배수다.
+             *          크기 · 오프셋 4 의 배수: https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
              */
-            static void writeQueueBuffer( WGPUQueue queue, WGPUBuffer buffer, uint64 offset, const void* pData, uint64 writeBytes, uint64 capacityBytes )
+            static void writeQueueBufferPadded( WGPUQueue queue, WGPUBuffer buffer, uint64 offset, const void* pData, uint64 sizeBytes, uint64 capacity )
             {
-                const uint64 bodyBytes = writeBytes - writeBytes % kCopyAlignment;
-                const uint64 tailBytes = writeBytes - bodyBytes;
-                if ( bodyBytes != 0 )
-                    wgpuQueueWriteBuffer( queue, buffer, offset, pData, static_cast<size_t>( bodyBytes ) );
-                if ( tailBytes != 0 )
-                {
-                    // 꼬리가 칸을 넘으면 호출자의 결함이다 — 버퍼 크기 · 구간 오프셋이 4 의 배수면 `capacityBytes >= writeBytes` 에서 늘 들어간다(조용히 건너뛰지 않는다).
-                    SW_ASSERT( bodyBytes + kCopyAlignment <= capacityBytes );
-                    uint8 arrTail[kCopyAlignment]{};
-                    Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, static_cast<size_t>( tailBytes ) );
-                    wgpuQueueWriteBuffer( queue, buffer, offset + bodyBytes, arrTail, static_cast<size_t>( kCopyAlignment ) );
-                }
+                RHIAlignedWrite::writeWithPaddedTail<static_cast<uint32>( kCopyAlignment )>(
+                    pData, sizeBytes, capacity, [&]( uint64 relativeOffset, const void* pBytes, uint32 bytes )
+                { wgpuQueueWriteBuffer( queue, buffer, offset + relativeOffset, pBytes, bytes ); } );
             }
 
             /** @brief 블록 압축의 물리 크기(블록 배수로 올린 밉 크기)입니다. 압축이 아니면 그대로입니다. */
@@ -229,7 +221,10 @@ namespace sw
                         for ( const StorageTexelFormatRow& row : kArrStorageTexelFormat )
                         {
                             if ( row._name == binding._texelFormat )
+                            {
                                 outEntry.storageTexture.format = row._format;
+                                break;
+                            }
                         }
                         return outEntry.storageTexture.format != WGPUTextureFormat_Undefined;
                     }
@@ -533,7 +528,7 @@ namespace sw
             return nullptr;
         }
         if ( pData != nullptr && sizeBytes > 0 )
-            Internal::writeQueueBuffer( _queue.get(), buffer.get(), 0, pData, sizeBytes, alignedSize );
+            Internal::writeQueueBufferPadded( _queue.get(), buffer.get(), 0, pData, sizeBytes, alignedSize );
         WebGPUBufferRecord record{};
         record._buffer      = std::move( buffer );
         record._sizeBytes   = alignedSize;
@@ -594,9 +589,9 @@ namespace sw
         // 큐 쓰기는 이번 프레임이 기록했지만 아직 내지 않은 명령보다 먼저 실행된다 — 새로 받은 구간이라 그 명령이 읽지 않으므로 앞 기록을 먼저 낼 까닭이 없다(`submitRecordedBeforeQueueWrite` 는
         // 같은 버퍼를 다시 쓰는 구조 버퍼 갱신의 것이다). https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
         // 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)는 구간 오프셋이 256 배수라 구간 안에서만 쓴다.
-        // uint32 → uint64 확장은 모두 명시한다(`writeQueueBuffer` 의 인자는 모두 64 비트다).
-        WebGPURHIDeviceResourcesInternal::writeQueueBuffer( _queue.get(), pRecord->_buffer.get(), static_cast<uint64>( write.getOffset() ), pData, static_cast<uint64>( write.getSize() ),
-                                                            static_cast<uint64>( write.getCapacity() ) );
+        // uint32 → uint64 확장은 모두 명시한다(`writeQueueBufferPadded` 의 인자는 모두 64 비트다).
+        WebGPURHIDeviceResourcesInternal::writeQueueBufferPadded( _queue.get(), pRecord->_buffer.get(), static_cast<uint64>( write.getOffset() ), pData,
+                                                                  static_cast<uint64>( write.getSize() ), write.getCapacity() );
     }
 
     RHISubmitResult WebGPURHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
@@ -702,13 +697,13 @@ namespace sw
         sampleDesc.aspect          = bDepth ? WGPUTextureAspect_DepthOnly : WGPUTextureAspect_All; // 깊이를 샘플할 때는 깊이 측면만(스텐실과 함께 뷰할 수 없다)
         record._sampleView.reset( wgpuTextureCreateView( record._texture.get(), &sampleDesc ) );
         const uint32 attachmentMips = ( desc._bIsRenderTarget != SW_FALSE || bDepth ) ? mipLevels : 1u;
-        for ( uint32 viewIndex = 0; viewIndex < attachmentMips * layers; ++viewIndex )
+        for ( uint32 viewIndex = 0; viewIndex < RHISubresourceRange::getViewCount( attachmentMips, layers ); ++viewIndex )
         {
-            const uint32              layer = viewIndex % layers;
+            const uint32              layer = RHISubresourceRange::getViewSlice( viewIndex, layers );
             WGPUTextureViewDescriptor sliceDesc{};
             sliceDesc.format          = format;
             sliceDesc.dimension       = WGPUTextureViewDimension_2D;
-            sliceDesc.baseMipLevel    = viewIndex / layers;
+            sliceDesc.baseMipLevel    = RHISubresourceRange::getViewMip( viewIndex, layers );
             sliceDesc.mipLevelCount   = 1;
             sliceDesc.baseArrayLayer  = layer;
             sliceDesc.arrayLayerCount = 1;

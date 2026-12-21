@@ -56,12 +56,15 @@ namespace sw::editor
             SW_LOG_ERROR_ID( "ProjectSettingsPanel.TableFolderUnreadable", "Project settings: %# could not be listed - the table pages are missing", configFolder.str() );
             return false;
         }
+        unordered_set<string> setTypedPath; // 이 OS 의 경로 비교 규칙으로 접은 글(`DiskPath::isSamePath` 와 같은 판정)
+        for ( const ProjectSettingsEntry& typed : listTyped )
+        {
+            setTypedPath.insert( PathText::makeComparableDiskPath( typed._absolutePath.str() ).str() );
+        }
         for ( const DiskPath& absolutePath : listPath )
         {
             // 반사 형식 페이지가 있는 파일은 그 페이지가 고친다(형식 검사 · 기본값 차이 쓰기) — 같은 파일을 두 페이지가 들지 않는다.
-            const bool bTyped = VectorUtil::containsIf( listTyped, [&absolutePath]( const ProjectSettingsEntry& typed )
-            { return typed._absolutePath.isSamePath( absolutePath ); } );
-            if ( bTyped )
+            if ( setTypedPath.count( PathText::makeComparableDiskPath( absolutePath.str() ).str() ) != 0 )
                 continue;
             string relativePath;
             if ( FileUtil::makeRelativePath( projectRoot, absolutePath, relativePath ) == false )

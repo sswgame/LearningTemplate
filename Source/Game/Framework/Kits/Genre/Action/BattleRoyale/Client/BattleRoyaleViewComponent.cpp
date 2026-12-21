@@ -45,14 +45,9 @@ namespace sw
         static constexpr float32 kNextDiscLift      = 0.02f; ///< 다음 구역 원판을 지금 원판 위로 띄우는 높이(m)
         static constexpr float32 kItemLift          = 0.4f;  ///< 무더기를 띄우는 높이(m)
 
-        static void placeDisc( GameObjectManager& manager, GameObjectHandle disc, const AbsolutePosition& center, float32 radius )
+        static void placeDisc( GameObjectManager& manager, const GameObjectHandle& disc, const AbsolutePosition& center, float32 radius )
         {
-            GameObject* const     pObject = disc.isValid() ? manager.resolveGameObject( disc ) : nullptr;
-            SceneComponent* const pRoot   = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
-            if ( pRoot == nullptr )
-                return;
-            pRoot->setLocalScale( float3( radius * 2.0f, kDiscHeight, radius * 2.0f ) );
-            pRoot->setWorldPosition( manager.getWorldOrigin().toLocal( center ) );
+            placeRoot( manager, disc, center, float3( radius * 2.0f, kDiscHeight, radius * 2.0f ) );
         }
 
     public:

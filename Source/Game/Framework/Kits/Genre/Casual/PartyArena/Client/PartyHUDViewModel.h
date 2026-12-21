@@ -43,15 +43,6 @@ namespace sw
         /** @brief 판 결과입니다. Win 이면 승리 표시, Lose 이면 패배 표시를 보이고 나머지는 둘 다 숨깁니다. */
         void setResult( MatchResult result );
 
-        int32            getRound() const { return _round; }
-        int32            getTimeLeft() const { return _timeLeft; }
-        int32            getRoundScore() const { return _roundScore; }
-        int32            getTotal() const { return _total; }
-        int32            getWinScore() const { return _winScore; }
-        int32            getCombo() const { return _combo; }
-        WidgetVisibility getWonVisibility() const { return _wonVisibility; }
-        WidgetVisibility getLostVisibility() const { return _lostVisibility; }
-
     private:
         PROPERTY( DisplayName = "Round" )
         int32 _round{ 0 };

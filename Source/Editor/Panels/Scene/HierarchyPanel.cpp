@@ -105,11 +105,13 @@ namespace sw::editor
             static void drawGameObjectContextMenu( uint64 objectID, const vector<uint64>& listSelectedObjectID )
             {
                 EditorContextMenuSubject subject{};
-                subject._pPopupID       = "GOCtx";
-                subject._kind           = EditorCommandTargetKind::GameObject;
-                subject._hoveredID      = objectID;
-                subject._listSelectedID = listSelectedObjectID;
-                subject._selectOnly     = &HierarchyCommands::selectOnlyObject;
+                subject._pPopupID  = "GOCtx";
+                subject._kind      = EditorCommandTargetKind::GameObject;
+                subject._hoveredID = objectID;
+                // 선택 목록은 메뉴를 열 때(마우스가 이 행 위일 때 = `isOverSubject`)만 쓴다. 보이는 행마다 선택 전체를 복사하면 전체 선택 8000 개 x 행 수십 개가 프레임마다 든다.
+                if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) )
+                    subject._listSelectedID = listSelectedObjectID;
+                subject._selectOnly = &HierarchyCommands::selectOnlyObject;
                 (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
             }
 

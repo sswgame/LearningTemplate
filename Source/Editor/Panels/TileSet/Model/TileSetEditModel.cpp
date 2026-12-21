@@ -44,7 +44,17 @@ namespace sw::editor
         : _content{}
         , _brushSelection{}
         , _ruleSelection{}
+        , _bIssuesStale{ SW_TRUE }
     {
+    }
+
+    template <typename TMutate>
+    bool TileSetEditModel::editContent( string_view label, TMutate&& mutate )
+    {
+        const bool bChanged = getEditRecorder().edit( label, std::forward<TMutate>( mutate ) );
+        if ( bChanged )
+            _bIssuesStale = SW_TRUE;
+        return bChanged;
     }
 
     ToolAssetLoadResult TileSetEditModel::readDocument( string_view path, TileSetContent& outStaged, string& outStatus ) const
@@ -57,7 +67,8 @@ namespace sw::editor
 
     void TileSetEditModel::applyDocument( string_view /*path*/, TileSetContent&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
-        _content = std::move( staged );
+        _content      = std::move( staged );
+        _bIssuesStale = SW_TRUE;
         _brushSelection.select( _content._listBrush.empty() ? ListSelection::kNone : 0 );
         _ruleSelection.clear();
     }
@@ -84,7 +95,8 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "TileSetEditModel.UndoSnapshot", "Tile set undo snapshot could not be read - the tile set is left as it was" );
             return false;
         }
-        _content = std::move( restored );
+        _content      = std::move( restored );
+        _bIssuesStale = SW_TRUE;
         clampSelection();
         return true;
     }
@@ -97,12 +109,20 @@ namespace sw::editor
 
     uint32 TileSetEditModel::refreshIssues()
     {
-        validate( _issues );
+        if ( _bIssuesStale == SW_TRUE )
+        {
+            validate( _issues );
+            _bIssuesStale = SW_FALSE;
+        }
         return getIssueCount();
     }
 
     bool TileSetEditModel::hasBrushIssue( const int32 brushIndex ) const
     {
+        if ( _issues.getIssues().empty() )
+            return false; // 대부분의 프레임은 위반이 없다 — 브러시마다 경로 글을 짓지 않는다
+        if ( _issues.getIssues().empty() )
+            return false; // 위반이 없는 평소에는 브러시마다 경로 글을 짓지 않는다
         const string brushPath = TileSetContent::makeIssuePath( brushIndex, nullopt );
         for ( const ValidationIssue& issue : _issues.getIssues() )
         {
@@ -117,6 +137,10 @@ namespace sw::editor
 
     void TileSetEditModel::collectIssueMessages( const optional<int32>& brushIndex, const optional<int32>& ruleIndex, vector<string>& outListMessage ) const
     {
+        if ( _issues.getIssues().empty() )
+            return; // 대부분의 프레임은 위반이 없다 — 규칙마다 경로 글을 짓지 않는다
+        if ( _issues.getIssues().empty() )
+            return; // 규칙마다 프레임마다 부르는 길이다 — 위반이 없으면 경로 글을 짓지 않는다
         const string path = TileSetContent::makeIssuePath( brushIndex, ruleIndex );
         for ( const ValidationIssue& issue : _issues.getIssues() )
         {
@@ -128,7 +152,7 @@ namespace sw::editor
     // 편집 연산 — 본체가 바꿨으면 모델이 정한 되돌리기 이름으로 알린다(`DocumentEditRecorder::edit`, 감사 E-16). View 는 연산만 부른다.
     bool TileSetEditModel::setAtlasPath( string_view path )
     {
-        return getEditRecorder().edit( "Edit Tile Set Atlas", [&]()
+        return editContent( "Edit Tile Set Atlas", [&]()
         {
             // 파일의 칸이 쿠킹본만 받는다 — 원본 이미지는 쿠킹본으로 풀고, 종류가 다른 글은 넣지 않는다(칸이 이유를 남긴다). 넣으면 저장한 파일이 다시 읽히지 않는다.
             AssetRef<Texture2D> atlas;
@@ -141,7 +165,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setAtlasGrid( int32 columnCount, int32 rowCount )
     {
-        return getEditRecorder().edit( "Edit Tile Set Grid", [&]()
+        return editContent( "Edit Tile Set Grid", [&]()
         {
             const int32 columns = MathUtil::max( columnCount, 1 );
             const int32 rows    = MathUtil::max( rowCount, 1 );
@@ -155,7 +179,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setTileSize( float32 tileSize )
     {
-        return getEditRecorder().edit( "Edit Tile Set Tile Size", [&]()
+        return editContent( "Edit Tile Set Tile Size", [&]()
         {
             if ( tileSize <= 0.0f || tileSize == _content._tileSize )
                 return false;
@@ -194,6 +218,7 @@ namespace sw::editor
             brush._listRule.push_back( rule );
         }
         _content._listBrush.push_back( brush );
+        _bIssuesStale = SW_TRUE;
         _brushSelection.select( static_cast<int32>( _content._listBrush.size() ) - 1 );
         _ruleSelection.clear();
         getEditRecorder().notifyEdited( bRuleTile ? "Add Rule Tile Brush" : "Add Tile Brush" );
@@ -201,7 +226,7 @@ namespace sw::editor
 
     bool TileSetEditModel::removeSelectedBrush()
     {
-        return getEditRecorder().edit( "Remove Tile Brush", [&]()
+        return editContent( "Remove Tile Brush", [&]()
         {
             if ( _brushSelection.removeActiveFrom( _content._listBrush ) == false )
                 return false;
@@ -213,7 +238,7 @@ namespace sw::editor
 
     bool TileSetEditModel::renameSelectedBrush( string_view name )
     {
-        return getEditRecorder().edit( "Rename Tile Brush", [&]()
+        return editContent( "Rename Tile Brush", [&]()
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr )
@@ -250,7 +275,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setSelectedBrushField( uint8 TileBrush::* pField, uint8 value )
     {
-        return getEditRecorder().edit( "Edit Tile Brush", [&]()
+        return editContent( "Edit Tile Brush", [&]()
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr || pBrush->*pField == value )
@@ -268,7 +293,7 @@ namespace sw::editor
 
     bool TileSetEditModel::addRule()
     {
-        return getEditRecorder().edit( "Add Tile Rule", [&]()
+        return editContent( "Add Tile Rule", [&]()
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr )
@@ -283,7 +308,7 @@ namespace sw::editor
 
     bool TileSetEditModel::removeSelectedRule()
     {
-        return getEditRecorder().edit( "Remove Tile Rule", [&]()
+        return editContent( "Remove Tile Rule", [&]()
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr || _ruleSelection.isActiveInRange( pBrush->_listRule.size() ) == false )
@@ -299,7 +324,7 @@ namespace sw::editor
 
     bool TileSetEditModel::moveSelectedRule( int32 delta )
     {
-        return getEditRecorder().edit( "Reorder Tile Rules", [&]()
+        return editContent( "Reorder Tile Rules", [&]()
         {
             TileBrush* pBrush = editSelectedBrush();
             if ( pBrush == nullptr || _ruleSelection.isSet() == false )
@@ -315,7 +340,7 @@ namespace sw::editor
 
     bool TileSetEditModel::cycleNeighbor( int32 neighbor )
     {
-        return getEditRecorder().edit( "Edit Tile Rule Pattern", [&]()
+        return editContent( "Edit Tile Rule Pattern", [&]()
         {
             TileBrush* pBrush           = editSelectedBrush();
             const bool bRuleInRange     = _ruleSelection.isActiveInRange( pBrush != nullptr ? pBrush->_listRule.size() : 0 );
@@ -363,7 +388,7 @@ namespace sw::editor
 
     bool TileSetEditModel::pickCell( int32 cell, bool bAppendFrame )
     {
-        return getEditRecorder().edit( bAppendFrame ? "Add Tile Frame" : "Pick Tile Cell", [&]()
+        return editContent( bAppendFrame ? "Add Tile Frame" : "Pick Tile Cell", [&]()
         {
             TileVisual* pVisual      = editSelectedVisual();
             const bool  bCellInRange = 0 <= cell && cell < _content.getCellCount();
@@ -387,7 +412,7 @@ namespace sw::editor
 
     bool TileSetEditModel::removeLastFrame()
     {
-        return getEditRecorder().edit( "Remove Tile Frame", [&]()
+        return editContent( "Remove Tile Frame", [&]()
         {
             TileVisual* pVisual = editSelectedVisual();
             if ( pVisual == nullptr || pVisual->_listFrameCell.size() <= 1 )
@@ -399,7 +424,7 @@ namespace sw::editor
 
     bool TileSetEditModel::setFramesPerSecond( float32 framesPerSecond )
     {
-        return getEditRecorder().edit( "Edit Tile Frames", [&]()
+        return editContent( "Edit Tile Frames", [&]()
         {
             TileVisual*   pVisual = editSelectedVisual();
             const float32 value   = MathUtil::max( framesPerSecond, 0.0f );

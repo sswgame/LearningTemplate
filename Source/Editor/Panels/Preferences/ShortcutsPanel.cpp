@@ -9,6 +9,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
@@ -40,7 +41,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "shortcuts.resetAll" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSettings", "ResetAllShortcuts" ) );
         ImGui::SameLine();
-        EditorWidgets::drawSearchField( "##ShortcutFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchShortcutsHint" ), EditorWidth::fill(), false );
+        EditorWidgets::drawSearchField( "##ShortcutFilter", _filter, SW_LOCKEY( "EditorSettings", "SearchShortcutsHint" ), EditorWidth::fill(), false, "shortcuts.filter" );
 
         drawConflictPrompt( bindings );
         drawShortcutTable( shortcuts, bindings );
@@ -86,15 +87,30 @@ namespace sw::editor
                                                                         ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
         if ( table.isOpen() == false )
             return;
+        // 명령은 수백 개다 — 걸러 낸 줄 가운데 보이는 것만 그리고 조합 글도 그 줄만 만든다(걸러내지 않을 때는 모든 줄이 든다).
         string label;
+        _listRow.clear();
         for ( const EditorCommandDesc& desc : registry.getCommands() )
         {
             if ( desc._inputAction.empty() )
                 continue;
-            shortcuts.formatShortcutLabel( desc._inputAction, label );
-            if ( filter.matchesAny( { desc._label, desc._id, desc._category, label } ) == false )
-                continue;
-            drawShortcutRow( shortcuts, bindings, desc, label );
+            if ( filter.isActive() )
+            {
+                shortcuts.formatShortcutLabel( desc._inputAction, label );
+                if ( filter.matchesAny( { desc._label, desc._id, desc._category, label } ) == false )
+                    continue;
+            }
+            _listRow.push_back( &desc );
+        }
+        EditorVirtualList virtualList( static_cast<int32>( _listRow.size() ) );
+        while ( virtualList.step() )
+        {
+            for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+            {
+                const EditorCommandDesc& desc = *_listRow[static_cast<size_t>( row )];
+                shortcuts.formatShortcutLabel( desc._inputAction, label );
+                drawShortcutRow( shortcuts, bindings, desc, label );
+            }
         }
     }
 

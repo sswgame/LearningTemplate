@@ -174,12 +174,11 @@ namespace sw
 
             static AutomationStepHold holdUntilPlaybackEnds( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
             {
-                const ReplayFinishedStepParams params  = step.readValidatedProperties<ReplayFinishedStepParams>();
-                ReplaySubsystem* const         pReplay = findReplay( context, step );
+                ReplaySubsystem* const pReplay = findReplay( context, step );
                 if ( pReplay == nullptr )
                     return AutomationStepHold::Run;
                 const bool               bReady = pReplay->isPlaying() == false;
-                const AutomationStepHold hold   = context.holdUntilReady( step, input, bReady, params._timeoutFrames, "the replay to play to its end" );
+                const AutomationStepHold hold   = context.holdUntilReady( step, input, bReady, readHeldProperties<ReplayFinishedStepParams>( context, step )._timeoutFrames, "the replay to play to its end" );
                 if ( hold == AutomationStepHold::Skip )
                     pReplay->stopPlayback();
                 if ( hold != AutomationStepHold::Run )

@@ -65,7 +65,6 @@ namespace sw
         const vector<PartyRoundDef>& getRounds() const { return _listRound; }
         /** @brief 진행이 기반 `RoundSeries` 에 넘길 순위 점수([0] 이 1위, 목록보다 낮은 순위는 0점) · 우승 점수 · 동점 규칙입니다. */
         const RoundSeriesRules& getSettings() const { return _seriesSettings; }
-        const vector<int32>&    getPlacementPoints() const { return _seriesSettings._listPlacementPoint; }
         int32                   getWinScore() const { return _seriesSettings._winScore; }
 
     private:

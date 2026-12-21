@@ -36,18 +36,6 @@ namespace sw
         return VectorUtil::findAt( _listHouseLevel, level );
     }
 
-    bool CityCatalog::loadRules( const XMLNode& node, ValidationContext& context )
-    {
-        auto [rules, bRulesRead] = XMLFields::readProperties<CityRules>( node, context );
-        if ( bRulesRead == false )
-        {
-            context.addError( "CityCatalog.RulesInvalid", "<Rules> has missing or out-of-range values" );
-            return false;
-        }
-        _rules = rules; // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
-        return true;
-    }
-
     XMLElementReadResult CityCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         // 칸의 기본값은 Def 의 초기값, 범위는 `PROPERTY( Min · Max )` 다. 범위 밖 · 모르는 속성 · 깨진 값은 그 원소를 넣지 않고 오류이며 파일째 실패다(readProperties 가 남긴다).
@@ -62,7 +50,7 @@ namespace sw
             Element::of<&CityCatalog::_goodCatalog>( "Good" ).uncounted(),
             Element::of<&CityCatalog::loadBuilding>( "Building" ),
             Element::of<&CityCatalog::loadHouseLevel>( "HouseLevel" ).uncounted(),
-            Element::of<&CityCatalog::loadRules>( "Rules" ).uncounted().required(),
+            Element::of<&CityCatalog::_rules>( "Rules" ).uncounted().required(), // 덧씌우는 파일(합치기)은 규칙 전체를 바꾼다
         };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement ); // 건물 · 집 단계가 땅 · 서비스의 행을 찾는다
 

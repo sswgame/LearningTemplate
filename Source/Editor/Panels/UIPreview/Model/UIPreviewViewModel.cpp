@@ -913,7 +913,7 @@ namespace sw::editor
             const Widget* pHovered = tree.findWidgetByID( _pointer.getHoveredWidget() );
             if ( pHovered != nullptr )
             {
-                const optional<uint32> hovered = UIPreviewLogic::findWidgetOrdinal( tree, pHovered->getID() );
+                const optional<uint32> hovered = UIPreviewLogic::findWidgetOrdinal( _listWatchWidget, pHovered->getID() );
                 if ( hovered.has_value() )
                     _watchValues._hoveredOrdinal = static_cast<int32>( *hovered );
                 _watchValues._bHoveredFocusable = pHovered->supportsFocus();
@@ -921,7 +921,7 @@ namespace sw::editor
         }
         if ( tree.getFocusedWidget() != kInvalidWidgetID )
         {
-            const optional<uint32> focused = UIPreviewLogic::findWidgetOrdinal( tree, tree.getFocusedWidget() );
+            const optional<uint32> focused = UIPreviewLogic::findWidgetOrdinal( _listWatchWidget, tree.getFocusedWidget() );
             if ( focused.has_value() )
                 _watchValues._focusedOrdinal = static_cast<int32>( *focused );
         }

@@ -7,6 +7,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 
+#include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 namespace sw
@@ -29,6 +30,50 @@ namespace sw
         using Internal = FollowOwnerAIControllerComponentInternal;
         requireBehaviorTree();
         getBlackboard().declare( Internal::kCalledKey, Internal::kFollowPositionKey, Internal::kOwnerDistanceKey );
+    }
+
+    void FollowOwnerAIControllerComponent::onRegister( GameObjectManager& manager )
+    {
+        AIControllerComponent::onRegister( manager );
+        _indexSource = getOwner()->getHandle();
+        (void)OccupantIndex::acquire( manager );
+    }
+
+    void FollowOwnerAIControllerComponent::onUnregister( GameObjectManager& manager )
+    {
+        OccupantIndex* pIndex = OccupantIndex::find( manager );
+        if ( pIndex != nullptr && _ownerObject.isValid() )
+            pIndex->remove( OccupantRelation::Follow, _ownerObject, _indexSource );
+        OccupantIndex::release( manager );
+        AIControllerComponent::onUnregister( manager );
+    }
+
+    void FollowOwnerAIControllerComponent::onBeginPlay()
+    {
+        AIControllerComponent::onBeginPlay();
+        const GameObjectManager* pManager = findManager();
+        OccupantIndex*           pIndex   = pManager != nullptr ? OccupantIndex::find( *pManager ) : nullptr;
+        if ( pIndex != nullptr && _ownerObject.isValid() )
+            pIndex->add( OccupantRelation::Follow, _ownerObject, _indexSource );
+    }
+
+    int32 FollowOwnerAIControllerComponent::recallFollowers( GameObjectManager& manager, const GameObjectHandle& owner )
+    {
+        const OccupantIndex*            pIndex      = OccupantIndex::find( manager );
+        const vector<GameObjectHandle>* pListSource = pIndex != nullptr ? pIndex->findSources( OccupantRelation::Follow, owner ) : nullptr;
+        if ( pListSource == nullptr )
+            return 0;
+        int32 calledCount = 0;
+        for ( const GameObjectHandle& source : *pListSource )
+        {
+            GameObject*                       pObject = manager.resolveGameObject( source );
+            FollowOwnerAIControllerComponent* pAI     = pObject != nullptr ? pObject->getComponent<FollowOwnerAIControllerComponent>() : nullptr;
+            if ( pAI == nullptr )
+                continue;
+            pAI->recall();
+            ++calledCount;
+        }
+        return calledCount;
     }
 
     void FollowOwnerAIControllerComponent::recall()

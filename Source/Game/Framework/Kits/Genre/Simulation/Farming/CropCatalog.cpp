@@ -61,7 +61,7 @@ namespace sw
     {
         const expected<int32> added = _catalog.tryAdd( crop );
         if ( added.has_value() )
-            rebuildItemIndex();
+            indexCrop( static_cast<uint32>( *added ) ); // 더한 작물 하나만 맵에 넣는다(작물마다 전체를 다시 지으면 읽기가 작물 수의 제곱이다)
         return added;
     }
 
@@ -82,16 +82,21 @@ namespace sw
         return 0;
     }
 
-    void CropCatalog::rebuildItemIndex()
+    void CropCatalog::indexCrop( uint32 cropIndex )
     {
         // 같은 아이템을 두 작물이 쓰면 앞 작물이 이긴다(읽은 순서).
+        const CropDef& crop = _catalog.getAt( cropIndex );
+        _mapSeedIndex.try_emplace( crop._seedItem, cropIndex );
+        _mapProduceIndex.try_emplace( crop._produceItem, cropIndex );
+    }
+
+    void CropCatalog::rebuildItemIndex()
+    {
         _mapSeedIndex.clear();
         _mapProduceIndex.clear();
         for ( uint32 cropIndex = 0; cropIndex < static_cast<uint32>( _catalog.getCount() ); ++cropIndex )
         {
-            const CropDef& crop = _catalog.getAt( cropIndex );
-            _mapSeedIndex.try_emplace( crop._seedItem, cropIndex );
-            _mapProduceIndex.try_emplace( crop._produceItem, cropIndex );
+            indexCrop( cropIndex );
         }
     }
 

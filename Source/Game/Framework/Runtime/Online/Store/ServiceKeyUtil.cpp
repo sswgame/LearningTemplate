@@ -71,6 +71,14 @@ namespace sw
         return upperKey;
     }
 
+    string ServiceKeyUtil::makeDescendingUpperBound( string_view prefix, string_view cursorKey )
+    {
+        string upperKey = makePrefixUpperBound( prefix );
+        if ( cursorKey.empty() == false && cursorKey < string_view{ upperKey } )
+            upperKey.assign( cursorKey );
+        return upperKey;
+    }
+
     void ServiceKeyUtil::writeString( BitWriter& outWriter, string_view text )
     {
         outWriter.writeBlob( reinterpret_cast<const uint8*>( text.data() ), static_cast<int32>( text.size() ) );

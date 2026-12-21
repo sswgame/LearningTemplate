@@ -19,6 +19,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/TileMap/Model/TileMapCanvasView.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
@@ -585,20 +586,25 @@ namespace sw::editor
         constexpr EditorPx kSwatchSide{ 32.0f };
         const float32      swatchSide      = kSwatchSide.toScreen();
         int32&             selectedBrushID = _document.editBrushIndex();
-        for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
+        // 브러시는 수백 개가 될 수 있다 — 보이는 줄만 그린다(`EditorVirtualList`).
+        EditorVirtualList virtualList( static_cast<int32>( listBrush.size() ) );
+        while ( virtualList.step() )
         {
-            const TileBrush&    brush = listBrush[static_cast<size_t>( brushIndex )];
-            const EditorIDScope idScope( brushIndex );
-            if ( pAtlasTexture != nullptr && brush._defaultVisual._listFrameCell.empty() == false )
+            for ( int32 brushIndex = virtualList.getBegin(); brushIndex < virtualList.getEnd(); ++brushIndex )
             {
-                const float4 uvRect = tileSet.computeCellUVRect( brush._defaultVisual._listFrameCell.front() );
-                EditorWidgets::image( pAtlasTexture, EditorSize::measured( swatchSide, swatchSide ), uvRect );
-                ImGui::SameLine();
+                const TileBrush&    brush = listBrush[static_cast<size_t>( brushIndex )];
+                const EditorIDScope idScope( brushIndex );
+                if ( pAtlasTexture != nullptr && brush._defaultVisual._listFrameCell.empty() == false )
+                {
+                    const float4 uvRect = tileSet.computeCellUVRect( brush._defaultVisual._listFrameCell.front() );
+                    EditorWidgets::image( pAtlasTexture, EditorSize::measured( swatchSide, swatchSide ), uvRect );
+                    ImGui::SameLine();
+                }
+                fixed_string<constant::buffer::kMax256> label;
+                label.assignFormatTruncated( "%#%#%#", brush._name.c_str(), brush.isRuleTile() ? " (rule)" : "", brush._defaultVisual.isAnimated() ? " (animated)" : "" );
+                if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
+                    selectedBrushID = brushIndex;
             }
-            fixed_string<constant::buffer::kMax256> label;
-            label.assignFormatTruncated( "%#%#%#", brush._name.c_str(), brush.isRuleTile() ? " (rule)" : "", brush._defaultVisual.isAnimated() ? " (animated)" : "" );
-            if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, selectedBrushID == brushIndex } ) )
-                selectedBrushID = brushIndex;
         }
     }
 

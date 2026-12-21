@@ -8,6 +8,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestActionEnemyBrain )
 
@@ -42,6 +43,9 @@ namespace
 
     struct ActionEnemyBrainTestUtil
     {
+        /** @brief 지금 상태에서 지난 프레임입니다(`_stateFrame` 은 `PROPERTY( RuntimeState )` 칸). */
+        static int32 getStateFrame( const sw::ActionEnemyBrain& brain ) { return sw::test::ReflectedFieldRead::read<int32>( brain, "_stateFrame" ); }
+
         /** @brief `ActionEnemyBrain::writeState` 와 같은 모양의 바이트입니다. 리플렉션 머리는 정상 `writeState` 바이트에서 가져온다 — 손으로 짜면 다른 이유로 거절되어 거짓 통과한다. */
         static void writeBrainBytes( sw::Archive& outArchive, const sw::ActionEnemyBrain& headerSource, const sw::hashed_string& patternID, const sw::hashed_string& stateID, int32 frame, int32 facing,
                                      uint8 bEntered )
@@ -69,15 +73,15 @@ SW_TEST_CASE( ActionEnemyBrainTest, TimeAdvancesAndFiresOnEnteringOnly )
 
     sw::ActionEnemyAction action = brain.advanceFrame( kBrainFar ); // 들어선 프레임
     SW_EXPECT_EQUAL( kPatrol, brain.getStateID() );
-    SW_EXPECT_EQUAL( 0, brain.getStateFrame() );
+    SW_EXPECT_EQUAL( 0, ActionEnemyBrainTestUtil::getStateFrame( brain ) );
     SW_EXPECT_TRUE( action._bStateChanged == SW_TRUE );
     SW_EXPECT_NEAR( 1.0f, action._moveX, kBrainTolerance );
 
     action = brain.advanceFrame( kBrainFar );
     SW_EXPECT_TRUE( action._bStateChanged == SW_FALSE );
-    SW_EXPECT_EQUAL( 1, brain.getStateFrame() );
+    SW_EXPECT_EQUAL( 1, ActionEnemyBrainTestUtil::getStateFrame( brain ) );
     action = brain.advanceFrame( kBrainFar );
-    SW_EXPECT_EQUAL( 2, brain.getStateFrame() );
+    SW_EXPECT_EQUAL( 2, ActionEnemyBrainTestUtil::getStateFrame( brain ) );
     SW_EXPECT_EQUAL( kPatrol, brain.getStateID() );
 
     action = brain.advanceFrame( kBrainFar ); // 사격에 들어선 프레임
@@ -109,7 +113,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, NearRangeIsInclusiveAndBeatsTime )
     (void)brain.advanceFrame( 5.01f );
     SW_EXPECT_EQUAL( kPatrol, brain.getStateID() );
     (void)brain.advanceFrame( kBrainFar );
-    SW_EXPECT_EQUAL( 2, brain.getStateFrame() );
+    SW_EXPECT_EQUAL( 2, ActionEnemyBrainTestUtil::getStateFrame( brain ) );
     const sw::ActionEnemyAction action = brain.advanceFrame( 5.0f ); // 시간도 다 된 프레임 — 가까움이 이긴다
     SW_EXPECT_EQUAL( kAim, brain.getStateID() );
     SW_EXPECT_TRUE( action._bStateChanged == SW_TRUE );
@@ -129,11 +133,11 @@ SW_TEST_CASE( ActionEnemyBrainTest, SelfTransitionRestartsTheClockOnly )
     {
         const sw::ActionEnemyAction action = brain.advanceFrame( 1.0f );
         SW_EXPECT_EQUAL( kWatch, brain.getStateID() );
-        SW_EXPECT_EQUAL( 0, brain.getStateFrame() );
+        SW_EXPECT_EQUAL( 0, ActionEnemyBrainTestUtil::getStateFrame( brain ) );
         SW_EXPECT_TRUE( action._bStateChanged == SW_FALSE );
     }
     (void)brain.advanceFrame( kBrainFar );
-    SW_EXPECT_EQUAL( 1, brain.getStateFrame() );
+    SW_EXPECT_EQUAL( 1, ActionEnemyBrainTestUtil::getStateFrame( brain ) );
     (void)brain.advanceFrame( kBrainFar );
     SW_EXPECT_EQUAL( kRest, brain.getStateID() );
     for ( int32 frame = 0; frame < 5; ++frame )
@@ -141,7 +145,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, SelfTransitionRestartsTheClockOnly )
         (void)brain.advanceFrame( 0.0f );
         SW_EXPECT_EQUAL( kRest, brain.getStateID() );
     }
-    SW_EXPECT_EQUAL( 5, brain.getStateFrame() ); // 다음 상태가 없어도 머무는 동안 프레임을 센다
+    SW_EXPECT_EQUAL( 5, ActionEnemyBrainTestUtil::getStateFrame( brain ) ); // 다음 상태가 없어도 머무는 동안 프레임을 센다
 }
 
 /**
@@ -158,7 +162,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, HitGoesToStaggerOnlyWhenTheStateHasOne )
 
     SW_EXPECT_TRUE( brain.notifyHit() );
     SW_EXPECT_EQUAL( kStagger, brain.getStateID() );
-    SW_EXPECT_EQUAL( 0, brain.getStateFrame() );
+    SW_EXPECT_EQUAL( 0, ActionEnemyBrainTestUtil::getStateFrame( brain ) );
     const sw::ActionEnemyAction action = brain.advanceFrame( 0.0f );
     SW_EXPECT_TRUE( action._bStateChanged == SW_TRUE );
     SW_EXPECT_FALSE( brain.notifyHit() ); // 경직에는 onHit 이 없다
@@ -202,7 +206,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, InitializeRejectsMissingStartWithoutFallback
 
     SW_EXPECT_FALSE( brain.initialize( wrongStart ) );
     SW_EXPECT_TRUE( brain.getStateID().empty() );
-    SW_EXPECT_EQUAL( 0, brain.getStateFrame() );
+    SW_EXPECT_EQUAL( 0, ActionEnemyBrainTestUtil::getStateFrame( brain ) );
 
     sw::ActionPatternDef noState;
     noState._start = sw::hashed_string( "only" );
@@ -242,7 +246,7 @@ SW_TEST_CASE( ActionEnemyBrainTest, StateRoundTripResumesIdentically )
         const sw::ActionEnemyAction expected = original.advanceFrame( kBrainFar );
         const sw::ActionEnemyAction actual   = restored.advanceFrame( kBrainFar );
         SW_EXPECT_EQUAL( original.getStateID(), restored.getStateID() );
-        SW_EXPECT_EQUAL( original.getStateFrame(), restored.getStateFrame() );
+        SW_EXPECT_EQUAL( ActionEnemyBrainTestUtil::getStateFrame( original ), ActionEnemyBrainTestUtil::getStateFrame( restored ) );
         SW_EXPECT_EQUAL( expected._bFire, actual._bFire );
         SW_EXPECT_EQUAL( expected._bStateChanged, actual._bStateChanged );
     }

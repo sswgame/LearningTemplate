@@ -454,17 +454,26 @@ namespace sw
                         chooseNextRide( guest );
                         break;
                     }
-                    ParkRide&    ride      = _listRide[static_cast<size_t>( guest._targetRideIndex )];
-                    const size_t lineIndex = VectorUtil::findIndex( ride._listQueue, guest._id ).value_or( ride._listQueue.size() );
-                    ensureQueueRoute( ride );
-                    guest._position = computeQueuePosition( ride, lineIndex );
-                    break;
+                    break; // 줄 위치는 아래에서 놀이기구마다 줄을 한 번 훑어 정한다
                 }
                 case ParkGuestState::Riding:
                 case ParkGuestState::Left:
                 {
                     break;
                 }
+            }
+        }
+        // 손님마다 줄에서 자기 번호를 찾으면 줄 길이의 제곱이 든다. 줄을 앞에서부터 한 번 훑고 손님은 번호(정렬됨)로 찾는다.
+        for ( ParkRide& ride : _listRide )
+        {
+            if ( ride._listQueue.empty() )
+                continue;
+            ensureQueueRoute( ride );
+            for ( size_t lineIndex = 0; lineIndex < ride._listQueue.size(); ++lineIndex )
+            {
+                ParkGuest* const pGuest = findGuest( ride._listQueue[lineIndex] );
+                if ( pGuest != nullptr )
+                    pGuest->_position = computeQueuePosition( ride, lineIndex );
             }
         }
     }

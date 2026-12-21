@@ -44,11 +44,6 @@ namespace sw
         /** @brief 쉼터 안내를 보이거나 숨깁니다. */
         void setRestShown( bool bShown );
 
-        const string&    getMemberName() const { return _memberName; }
-        const string&    getTargetName() const { return _targetName; }
-        int32            getMemberHP() const { return _memberHP; }
-        WidgetVisibility getBattleVisibility() const { return _battleVisibility; }
-
     private:
         PROPERTY( DisplayName = "Member Name", Tooltip = "Localization key (the source text when the table has no entry)" )
         string _memberName{};

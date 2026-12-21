@@ -252,17 +252,23 @@ namespace sw::editor
             else
             {
                 const EditorStyleScope monoFont( EditorFontSetup::getMonoFont() );
-                const bool             bDiff = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
-                for ( const string& line : sourceControl.getDetailLines() )
+                const bool             bDiff    = sourceControl.getDetailOperation() == SourceControlOperation::Diff;
+                const vector<string>&  listLine = sourceControl.getDetailLines();
+                EditorVirtualList      virtualList( static_cast<int32>( listLine.size() ) ); // 큰 에셋의 diff 는 수만 줄이다 — 보이는 줄만 그린다(고정폭이라 줄 높이가 같다)
+                while ( virtualList.step() )
                 {
-                    const bool bAdded   = bDiff && line.empty() == false && line.front() == '+' && StringUtil::startsWith( line, "+++" ) == false;
-                    const bool bRemoved = bDiff && line.empty() == false && line.front() == '-' && StringUtil::startsWith( line, "---" ) == false;
-                    if ( bAdded )
-                        ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", line.c_str() );
-                    else if ( bRemoved )
-                        ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", line.c_str() );
-                    else
-                        ImGui::TextUnformatted( line.c_str() );
+                    for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
+                    {
+                        const string& line     = listLine[static_cast<size_t>( row )];
+                        const bool    bAdded   = bDiff && line.empty() == false && line.front() == '+' && StringUtil::startsWith( line, "+++" ) == false;
+                        const bool    bRemoved = bDiff && line.empty() == false && line.front() == '-' && StringUtil::startsWith( line, "---" ) == false;
+                        if ( bAdded )
+                            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Success" ) ), "%s", line.c_str() );
+                        else if ( bRemoved )
+                            ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", line.c_str() );
+                        else
+                            ImGui::TextUnformatted( line.c_str() );
+                    }
                 }
             }
         }

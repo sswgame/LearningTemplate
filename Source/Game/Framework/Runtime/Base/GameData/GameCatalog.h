@@ -3,6 +3,7 @@
  * @brief id 로 찾는 정의 목록입니다. 읽은 순서를 지키면서 id 조회는 해시 한 번으로 합니다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
@@ -75,6 +76,14 @@ namespace sw
         {
             const optional<int32> index = findIndex( id );
             return index.has_value() ? &_listDef[static_cast<size_t>( *index )] : nullptr;
+        }
+
+        /** @brief `string` id 카탈로그를 `string_view` 로 찾습니다. 키 글을 만들지 않는다(다른 id 형식의 카탈로그에서는 선언되지 않는다). */
+        template <typename TKey, typename = std::enable_if_t<std::is_same_v<KeyType, string> && std::is_same_v<TKey, string_view>>>
+        const TDef* find( const TKey& id ) const
+        {
+            const auto mapIter = ContainerUtil::find( _mapIndex, id );
+            return mapIter == _mapIndex.end() ? nullptr : &_listDef[mapIter->second];
         }
 
         /** @brief 카탈로그 키 칸(`CatalogKey<TDef>`)의 정의입니다. 없으면 nullptr 입니다. 다른 카탈로그의 키는 컴파일되지 않는다. */

@@ -34,6 +34,7 @@
 #include "Engine/Graphics/RHI/IRHISwapChain.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
 #include "Engine/Graphics/RHI/RHIBufferDesc.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIGeometryBindings.h"
 #include "Engine/Graphics/RHI/RHITextureDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHITransferSerials.h"
@@ -100,7 +101,7 @@ namespace sw
         WGPUTextureView findAttachmentView( uint32 slice, uint32 mip ) const
         {
             const uint32 layers    = _desc._arraySize > 0 ? _desc._arraySize : 1u;
-            const size_t viewIndex = static_cast<size_t>( mip ) * layers + slice;
+            const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, layers );
             return ( slice < layers && viewIndex < _listSliceView.size() ) ? _listSliceView[viewIndex].get() : nullptr;
         }
 

@@ -41,9 +41,8 @@ namespace sw
         /** @brief 캐시(원장 사본)로 @p inoutWallet 을 덮어씁니다. 캐시에 없는 통화는 0이 되고 빚은 음수 그대로 둡니다. 화면 이벤트는 차이만큼 발생합니다. */
         void applyLedgerBalances( Wallet& inoutWallet ) const;
 
-        const vector<LedgerBalance>& getBalances() const { return _listBalance; }
-        int64                        getBalance( string_view assetID ) const;
-        uint32                       getRevision() const { return _revision; }
+        int64  getBalance( string_view assetID ) const;
+        uint32 getRevision() const { return _revision; }
 
         // OnlineProtocolClient 의 훅 - 잔액을 싣는 메서드만 캐시를 고친다
         using OnlineProtocolClient::onCallSucceeded;

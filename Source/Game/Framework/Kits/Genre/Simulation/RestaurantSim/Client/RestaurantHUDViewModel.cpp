@@ -7,11 +7,11 @@ namespace sw
     void RestaurantHUDViewModel::setPhase( RestaurantPhase phase, MatchResult result )
     {
         const bool bOngoing = result == MatchResult::Ongoing;
-        (void)SW_SET_VIEW_MODEL_FIELD( _prepareVisibility, toHUDVisibility( bOngoing && phase == RestaurantPhase::Prepare ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _openVisibility, toHUDVisibility( bOngoing && phase == RestaurantPhase::Open ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _closedVisibility, toHUDVisibility( bOngoing && phase == RestaurantPhase::Closed ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _victoryVisibility, toHUDVisibility( result == MatchResult::Win ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _defeatVisibility, toHUDVisibility( result == MatchResult::Lose ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _prepareVisibility, bOngoing && phase == RestaurantPhase::Prepare );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _openVisibility, bOngoing && phase == RestaurantPhase::Open );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _closedVisibility, bOngoing && phase == RestaurantPhase::Closed );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _victoryVisibility, result == MatchResult::Win );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _defeatVisibility, result == MatchResult::Lose );
     }
 
     void RestaurantHUDViewModel::setDay( int32 day, int32 dayCount )

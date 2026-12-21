@@ -89,10 +89,8 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        MatchResult                               getState() const { return _state; }
-        int32                                     getMonsterToughness() const { return _monsterToughness; }
-        const vector<SurvivalHorrorInvestigator>& getInvestigators() const { return _listInvestigator; }
-        int32                                     getTurnCount() const { return _turnCount; }
+        MatchResult getState() const { return _state; }
+        int32       getTurnCount() const { return _turnCount; }
 
     private:
         int32 rollSuccesses( int32 diceCount );

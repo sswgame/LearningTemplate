@@ -95,12 +95,7 @@ namespace sw
         // 카메라 이동과 확대는 리그가 읽는다. 키는 입력 맵이 정한다.
         updateTool( director, inputMap );
         // 받지 않는 디렉터가 있다(거절은 디렉터가 정한다).
-        if ( inputMap.wasActionTriggered( _pauseAction ) )
-            (void)director.submitTimeInput( GameSpeedCommand::TogglePause );
-        if ( inputMap.wasActionTriggered( _fasterAction ) )
-            (void)director.submitTimeInput( GameSpeedCommand::Faster );
-        if ( inputMap.wasActionTriggered( _slowerAction ) )
-            (void)director.submitTimeInput( GameSpeedCommand::Slower );
+        inputMap.submitSpeedActions( director, _pauseAction, _fasterAction, _slowerAction );
         if ( inputMap.wasActionTriggered( _autoPlanAction ) )
         {
             ICityAutoPlan* pAutoPlan = director.getOwner()->findInterface<ICityAutoPlan>();

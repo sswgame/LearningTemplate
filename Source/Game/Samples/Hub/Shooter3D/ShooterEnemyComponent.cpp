@@ -242,7 +242,7 @@ namespace sw
         _notifySubscription = GameObjectEvents::listen<&ShooterEnemyComponent::handleAnimationNotify>( *this, &GameObjectEvents::_animationNotify );
     }
 
-    void ShooterEnemyComponent::handleHit( const HitInfo& hit )
+    void ShooterEnemyComponent::receiveHit( const HitInfo& hit )
     {
         if ( applyDamage( hit._damage * hit._damageMultiplier ) == false )
             return;
@@ -455,15 +455,5 @@ namespace sw
                     SW_LOG_ERROR_ID( "ShooterEnemyComponent.EnemyPartRigidBody", "Enemy part '%#' has a rigid body but could not be released to physics", pPart->getName().c_str() );
             }
         } );
-    }
-
-    void ShooterEnemyComponent::HitReceiverPort::receiveHit( const HitInfo& hit )
-    {
-        getPortOwner<ShooterEnemyComponent>( *this, offsetof( ShooterEnemyComponent, _hitReceiverPort ) ).handleHit( hit );
-    }
-
-    HealthReading ShooterEnemyComponent::HealthSourcePort::getHealthReading() const
-    {
-        return getPortOwner<const ShooterEnemyComponent>( *this, offsetof( ShooterEnemyComponent, _healthSourcePort ) ).getHealthReading();
     }
 } // namespace sw

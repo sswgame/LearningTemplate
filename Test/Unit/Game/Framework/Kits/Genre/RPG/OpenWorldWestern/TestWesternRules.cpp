@@ -15,6 +15,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeFqn.h"
 #include "Foundation/Reflection/TypeInfo.h"
@@ -31,7 +33,15 @@ SW_TEST_FILE_BEGIN( TestWesternRules )
 
 namespace
 {
-    constexpr const utf8* kWesternXML = R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 치명 오류로 멈춘다).
+    constexpr const utf8* kDisguisedField = "_bDisguised";
+
+    bool isDisguised( const sw::WesternLawState& law )
+    {
+        return sw::test::ReflectedFieldRead::read<uint8>( law, kDisguisedField ) != SW_FALSE;
+    }
+
+    constexpr const utf8* kWesternXML =R"(<WesternCatalog currency="Dollar" extraHitPenalty="1">
   <Crime id="theft" reportTime="10" bounty="5" wanted="1" honor="-5"/>
   <Crime id="murder" reportTime="20" bounty="51" wanted="2" honor="-40"/>
   <Crime id="littering" reportTime="0" bounty="1" wanted="0"/>
@@ -96,6 +106,20 @@ namespace
     {
         return sw::WesternHorse::make( catalog, items, horseID, seed ).value( SW_FUNCTION_SIGNATURE );
     }
+
+    /** @brief 말의 비공개 규칙 상태를 리플렉션 칸으로 읽습니다(테스트만 부르는 getter 를 두지 않는다). */
+    struct WesternHorseTestAccess
+    {
+        static constexpr const utf8* kHealthCoreField  = "_healthCore";
+        static constexpr const utf8* kStaminaCoreField = "_staminaCore";
+        static constexpr const utf8* kHealthField      = "_health";
+        static constexpr const utf8* kDefField         = "_pDef";
+
+        static float32                    getHealthCore( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::read<float32>( horse, kHealthCoreField ); }
+        static float32                    getStaminaCore( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::read<float32>( horse, kStaminaCoreField ); }
+        static const sw::RegenGauge&      getHealth( const sw::WesternHorse& horse ) { return sw::test::ReflectedFieldRead::readReference<sw::RegenGauge>( horse, kHealthField ); }
+        static const sw::WesternHorseDef& getDef( const sw::WesternHorse& horse ) { return *sw::test::ReflectedFieldRead::readReference<const sw::WesternHorseDef*>( horse, kDefField ); }
+    };
 
     /** @brief 생존을 만듭니다. 만들지 못하면 멈춥니다. */
     sw::WesternSurvival requireSurvival( const sw::WesternCatalog& catalog, const sw::ItemCatalog& items )
@@ -223,7 +247,7 @@ namespace
             sw::LevelProgress bond;
             bond.setLevel( _catalog.getBondCurve(), bondLevel );
             *pType->findProperty( "_bond" )->getValuePointer<sw::LevelProgress>( &reflected ) = bond;
-            *pType->findProperty( "_health" )->getValuePointer<sw::RegenGauge>( &reflected )  = _horse.getHealth();
+            *pType->findProperty( "_health" )->getValuePointer<sw::RegenGauge>( &reflected )  = WesternHorseTestAccess::getHealth( _horse );
             *pType->findProperty( "_stamina" )->getValuePointer<sw::RegenGauge>( &reflected ) = _horse.getStamina();
             sw::Archive written;
             sw::StateIO::writeName( written, horseID );
@@ -334,7 +358,7 @@ SW_TEST_CASE_F( WesternLawTest, LawmanReportsImmediatelyAndClearsCitizens )
     SW_EXPECT_EQUAL( 51, _law.getBounty( _region ) );
     SW_EXPECT_EQUAL( 2, _law.getWantedLevel( _region ) );
     SW_EXPECT_EQUAL( 0, _law.countPendingReports() );
-    SW_EXPECT_FALSE( _law.isDisguised() ); // 새로 신고된 모습이다
+    SW_EXPECT_FALSE( isDisguised( _law ) ); // 새로 신고된 모습이다
 
     _law.update( sw::GameSeconds{ 100.0f } );
     SW_EXPECT_EQUAL( 51, _law.getBounty( _region ) );
@@ -590,7 +614,7 @@ SW_TEST_CASE_F( WesternHorseTest, BondLevelsUnlockAbilities )
     SW_EXPECT_TRUE( _horse.hasAbility( "drift" ) );
     SW_EXPECT_TRUE( _horse.hasAbility( "piaffe" ) );
     SW_EXPECT_NEAR( 120.0f, _horse.getStamina().getMax(), kWesternTolerance ); // 보너스는 그 단계의 값이고 쌓이지 않는다
-    SW_EXPECT_NEAR( 105.0f, _horse.getHealth().getMax(), kWesternTolerance );
+    SW_EXPECT_NEAR( 105.0f, WesternHorseTestAccess::getHealth( _horse ).getMax(), kWesternTolerance );
     SW_EXPECT_EQUAL( 2, popCount( _horse, sw::WesternHorseEvent::Kind::AbilityUnlocked ) );
 
     _horse.addBondXP( 1000.0f );
@@ -647,12 +671,12 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
     _horse.update( sw::GameSeconds{ 0.0f }, 5.0f ); // 코어 둘이 2 × 5 줄어 90, 손질은 아직 대기(6 시간)
     SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "nothing" ) ); // 모르는 먹이는 먹이지 않는다
     SW_EXPECT_EQUAL( sw::WesternHorseCare::Feed, _horse.care( "apple" ) );
-    SW_EXPECT_NEAR( 95.0f, _horse.getHealthCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 95.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
     SW_EXPECT_NEAR( 25.0f, _horse.getBondExperience(), kWesternTolerance );
     SW_EXPECT_EQUAL( sw::WesternHorseCare::Feed, _horse.care( "apple" ) );
-    SW_EXPECT_NEAR( 100.0f, _horse.getHealthCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
     SW_EXPECT_EQUAL( sw::WesternHorseCare::None, _horse.care( "apple" ) ); // 한 몫(5)이 남은 칸(0)에 들어가지 않는다
-    SW_EXPECT_NEAR( 100.0f, _horse.getHealthCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
 
     sw::WesternHorse spooked = requireHorse( _catalog, _items, "steady", 3 );
     SW_EXPECT_EQUAL( sw::WesternHorseReaction::Calm, spooked.frighten( 1.0f ) ); // 용기 0.5 라 겁 0.5
@@ -669,20 +693,20 @@ SW_TEST_CASE_F( WesternHorseTest, CareDoesOneThingAndCannotBeFarmed )
 SW_TEST_CASE_F( WesternHorseTest, CoresDrainFeedAndScaleRegen )
 {
     _horse.update( sw::GameSeconds{ 0.0f }, 20.0f );
-    SW_EXPECT_NEAR( 60.0f, _horse.getHealthCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 60.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
     _horse.update( sw::GameSeconds{ 0.0f }, -5.0f );
-    SW_EXPECT_NEAR( 60.0f, _horse.getHealthCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 60.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
 
     _horse.takeDamage( 30.0f );
     SW_EXPECT_TRUE( _horse.feed( "hay" ) );
-    SW_EXPECT_NEAR( 85.0f, _horse.getHealthCore(), kWesternTolerance );
-    SW_EXPECT_NEAR( 75.0f, _horse.getStaminaCore(), kWesternTolerance );
-    SW_EXPECT_NEAR( 80.0f, _horse.getHealth().getValue(), kWesternTolerance );
+    SW_EXPECT_NEAR( 85.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
+    SW_EXPECT_NEAR( 75.0f, WesternHorseTestAccess::getStaminaCore( _horse ), kWesternTolerance );
+    SW_EXPECT_NEAR( 80.0f, WesternHorseTestAccess::getHealth( _horse ).getValue(), kWesternTolerance );
     SW_EXPECT_TRUE( _horse.feed( "hay" ) );
-    SW_EXPECT_NEAR( 100.0f, _horse.getHealthCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 100.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
 
     _horse.update( sw::GameSeconds{ 0.0f }, 1000.0f );
-    SW_EXPECT_NEAR( 0.0f, _horse.getHealthCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 0.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
 
     const sw::WesternSurvivalDef& survival = _catalog.getSurvival(); // 말과 사람이 같은 회복 곡선을 쓴다
     SW_EXPECT_NEAR( 0.2f, survival.computeRegenScale( 0.0f ), kWesternTolerance );
@@ -700,20 +724,20 @@ SW_TEST_CASE_F( WesternHorseTest, GallopDrainsAndExhausts )
     SW_EXPECT_TRUE( _horse.gallop( 1.0f ) );
     SW_EXPECT_NEAR( 88.0f, _horse.getStamina().getValue(), kWesternTolerance );
     _horse.update( sw::GameSeconds{ 0.0f }, 1.0f );
-    SW_EXPECT_NEAR( 92.0f, _horse.getStaminaCore(), kWesternTolerance ); // 2 + 6
+    SW_EXPECT_NEAR( 92.0f, WesternHorseTestAccess::getStaminaCore( _horse ), kWesternTolerance ); // 2 + 6
     _horse.update( sw::GameSeconds{ 0.0f }, 1.0f );
-    SW_EXPECT_NEAR( 90.0f, _horse.getStaminaCore(), kWesternTolerance ); // 2
+    SW_EXPECT_NEAR( 90.0f, WesternHorseTestAccess::getStaminaCore( _horse ), kWesternTolerance ); // 2
 
     SW_EXPECT_FALSE( _horse.gallop( 10.0f ) );
     SW_EXPECT_TRUE( _horse.getStamina().isExhausted() );
     SW_EXPECT_EQUAL( 1, popCount( _horse, sw::WesternHorseEvent::Kind::Exhausted ) );
     _horse.update( sw::GameSeconds{ 0.0f }, 1.0f );
-    SW_EXPECT_NEAR( 82.0f, _horse.getStaminaCore(), kWesternTolerance ); // 바닥에 닿은 걸음까지는 달렸다
+    SW_EXPECT_NEAR( 82.0f, WesternHorseTestAccess::getStaminaCore( _horse ), kWesternTolerance ); // 바닥에 닿은 걸음까지는 달렸다
 
     SW_EXPECT_FALSE( _horse.gallop( 1.0f ) );
     SW_EXPECT_EQUAL( 0, popCount( _horse, sw::WesternHorseEvent::Kind::Exhausted ) );
     _horse.update( sw::GameSeconds{ 0.0f }, 1.0f );
-    SW_EXPECT_NEAR( 80.0f, _horse.getStaminaCore(), kWesternTolerance ); // 달리지 못한 걸음
+    SW_EXPECT_NEAR( 80.0f, WesternHorseTestAccess::getStaminaCore( _horse ), kWesternTolerance ); // 달리지 못한 걸음
     SW_EXPECT_TRUE( _horse.getStamina().isExhausted() );
 
     _horse.update( sw::GameSeconds{ 10.0f }, 0.0f );
@@ -794,7 +818,7 @@ SW_TEST_CASE_F( WesternHorseTest, StateRoundTripsAcrossBreeds )
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( _horse.readState( reading ) );
 
-    SW_EXPECT_EQUAL( sw::hashed_string( "coin" ), _horse.getDef()->_id );
+    SW_EXPECT_EQUAL( sw::hashed_string( "coin" ), WesternHorseTestAccess::getDef( _horse )._id );
     SW_EXPECT_EQUAL( 2, _horse.getBondLevel() );
     SW_EXPECT_TRUE( _horse.hasAbility( "rear" ) );
     SW_EXPECT_NEAR( 12.5f, _horse.getBondExperience(), kWesternTolerance );
@@ -812,7 +836,7 @@ SW_TEST_CASE_F( WesternHorseTest, StateRoundTripsAcrossBreeds )
 SW_TEST_CASE_F( WesternHorseTest, ReadStateRefusesOutOfRangeValues )
 {
     SW_REQUIRE_TRUE( readFixture( "steady", 50.0f, 60.0f, 1.0f ) ); // 형식은 맞다
-    SW_EXPECT_NEAR( 50.0f, _horse.getHealthCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 50.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
 
     const float32 nan = std::numeric_limits<float32>::quiet_NaN();
     SW_EXPECT_FALSE( readFixture( "steady", nan, 60.0f, 1.0f ) );
@@ -822,8 +846,8 @@ SW_TEST_CASE_F( WesternHorseTest, ReadStateRefusesOutOfRangeValues )
     SW_EXPECT_FALSE( readFixture( "steady", 50.0f, -1.0f, 1.0f ) );
     SW_EXPECT_FALSE( readFixture( "steady", 50.0f, 60.0f, nan ) );
     SW_EXPECT_FALSE( readFixture( "steady", 50.0f, 60.0f, -1.0f ) );
-    SW_EXPECT_NEAR( 50.0f, _horse.getHealthCore(), kWesternTolerance );
-    SW_EXPECT_NEAR( 60.0f, _horse.getStaminaCore(), kWesternTolerance );
+    SW_EXPECT_NEAR( 50.0f, WesternHorseTestAccess::getHealthCore( _horse ), kWesternTolerance );
+    SW_EXPECT_NEAR( 60.0f, WesternHorseTestAccess::getStaminaCore( _horse ), kWesternTolerance );
 }
 
 /**

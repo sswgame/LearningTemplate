@@ -29,9 +29,7 @@ namespace sw
     void ChoiceButtonWidget::setChoices( const vector<string>& listOption )
     {
         _listOption = listOption;
-        if ( _selectedIndex != constant::invalid_index::kUint32 && _selectedIndex >= _listOption.size() )
-            _selectedIndex = constant::invalid_index::kUint32;
-        refreshLabel();
+        setSelectedIndex( _selectedIndex ); // 목록이 줄었으면 범위 밖 번호를 없음으로 거른다
     }
 
     void ChoiceButtonWidget::setSelectedIndex( uint32 index )
@@ -43,9 +41,7 @@ namespace sw
     void ChoiceButtonWidget::synchronizeProperties()
     {
         ButtonWidget::synchronizeProperties();
-        if ( _selectedIndex != constant::invalid_index::kUint32 && _selectedIndex >= _listOption.size() )
-            _selectedIndex = constant::invalid_index::kUint32;
-        refreshLabel();
+        setSelectedIndex( _selectedIndex );
     }
 
     bool ChoiceButtonWidget::selectByUser( uint32 index )

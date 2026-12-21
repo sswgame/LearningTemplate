@@ -115,7 +115,7 @@ namespace sw
     void PartyArenaViewComponent::updateView( GameObjectManager& manager, PartyGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        showArena( manager, director );
+        drawFrame( std::tie( _floorViews, _playerViews, _itemViews ), manager, &PartyArenaViewComponent::showArena, manager, director );
         updateHUD( director );
     }
 
@@ -136,14 +136,11 @@ namespace sw
         const TrampolineArena& arena    = director.getArena();
         const float32          diameter = arena.getSettings()._arenaRadius * 2.0f;
         const float32          body     = arena.getSettings()._bodyRadius * 2.0f;
-        _floorViews.begin();
         (void)_floorViews.show( manager, _floorPrefab, AbsolutePosition{
                                                            float3{ 0.0f, -kFloorThickness * 0.5f, 0.0f }
         },
                                 float3{ diameter, kFloorThickness, diameter }, 0.0f, _floorColor );
-        _floorViews.end( manager );
 
-        _playerViews.begin();
         for ( int32 player = 0; player < arena.getPlayerCount(); ++player )
         {
             const TrampolinePlayer& person = *arena.findPlayer( player );
@@ -152,10 +149,8 @@ namespace sw
             const float32 yaw = MathUtil::atan2( person._facing._x, person._facing._z );
             (void)_playerViews.show( manager, _playerPrefab, director.getPlayerPosition( player ), float3{ body, body, body }, yaw, player == PartyGameModeComponent::kLocalPlayer ? _playerColor : _opponentColor );
         }
-        _playerViews.end( manager );
 
         // 아이템 자리는 무대 좌표다 — 무대 가운데가 절대 원점이라 그대로 절대 자리다(`PartyGameModeComponent`).
-        _itemViews.begin();
         const PartyItemSpawnProgress* const pItemSpawner = arena.findItemSpawner(); // 아이템 없는 판이면 놓인 것이 없다
         if ( pItemSpawner != nullptr )
         {
@@ -164,7 +159,6 @@ namespace sw
                 (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ item._position }, float3{ 1.0f, 1.0f, 1.0f }, 0.0f, _itemColor );
             }
         }
-        _itemViews.end( manager );
     }
 
     void PartyArenaViewComponent::updateHUD( const PartyGameModeComponent& director )

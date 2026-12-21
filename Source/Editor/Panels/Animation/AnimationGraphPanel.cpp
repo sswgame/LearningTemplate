@@ -18,6 +18,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Panels/Animation/Model/AnimationGraphEditModel.h"
@@ -540,22 +541,24 @@ namespace sw::editor
         const int32        nodeCount = listNode.empty() ? 0 : ed::GetSelectedNodes( listNode.data(), static_cast<int32>( listNode.size() ) );
         const ed::NodeId*  arrNode   = listNode.data();
         // 고른 순서를 지킨다 — 새로 고른 것을 뒤에 붙이고, 풀린 것을 뺀다.
-        vector<uint32> listNow;
+        vector<uint32>        listNow;
+        unordered_set<uint32> setNow;
         for ( int32 index = 0; index < nodeCount; ++index )
         {
             if ( EditorNodeGraph::isCommentNode( static_cast<uint32>( arrNode[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
+            {
                 listNow.push_back( static_cast<uint32>( arrNode[index].Get() ) );
+                setNow.insert( listNow.back() );
+            }
         }
         vector<uint32> listOrdered;
         for ( const uint32 nodeID : _listSelectionOrder )
         {
-            if ( VectorUtil::contains( listNow, nodeID ) )
+            if ( setNow.count( nodeID ) != 0 )
                 listOrdered.push_back( nodeID );
         }
-        for ( const uint32 nodeID : listNow )
-        {
-            VectorUtil::addUnique( listOrdered, nodeID );
-        }
+        listOrdered.insert( listOrdered.end(), listNow.begin(), listNow.end() );
+        VectorUtil::removeRepeated<unordered_set<uint32>>( listOrdered );
         // 편집 대상은 캔버스 선택이 바뀐 프레임에만 따라간다 — 인스펙터의 전이 목록으로 고른 것을 매 프레임 덮지 않는다.
         const bool bNodesChanged = listOrdered != _listSelectionOrder;
         _listSelectionOrder.swap( listOrdered );
@@ -829,23 +832,29 @@ namespace sw::editor
     {
         // 전이 목록 — 누르면 그 전이를 고른다(캔버스에서 링크를 눌러도 된다).
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Transitions" ) );
-        for ( size_t index = 0; index < _graph._listLink.size(); ++index )
+        // 보이는 줄만 그린다 — 줄마다 끝 노드 둘을 찾으므로(노드 수에 비례) 모든 줄을 그리면 프레임마다 전이 수 × 노드 수다.
+        EditorVirtualList virtualList( static_cast<int32>( _graph._listLink.size() ) );
+        while ( virtualList.step() )
         {
-            const GraphLink&                        link   = _graph._listLink[index];
-            const auto                              itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                                         { return node._id == link._fromNode; } );
-            const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                                           { return node._id == link._toNode; } );
-            fixed_string<constant::buffer::kMax128> label;
-            label.assignFormatTruncated( "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
-                                         link._condition != AnimationConditionKind::None ? "  [if]" : "" );
-            const EditorIDScope idScope( static_cast<int32>( link._id ) );
-            if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
+            for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
             {
-                _selectedLinkID = link._id;
-                _selectedNodeID = 0;
+                const size_t                            index  = static_cast<size_t>( row );
+                const GraphLink&                        link   = _graph._listLink[index];
+                const auto                              itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
+                                             { return node._id == link._fromNode; } );
+                const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
+                                               { return node._id == link._toNode; } );
+                fixed_string<constant::buffer::kMax128> label;
+                label.assignFormatTruncated( "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
+                                             link._condition != AnimationConditionKind::None ? "  [if]" : "" );
+                const EditorIDScope idScope( static_cast<int32>( link._id ) );
+                if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
+                {
+                    _selectedLinkID = link._id;
+                    _selectedNodeID = 0;
+                }
+                EditorAutomationMarks::recordFormat( "animationGraph.link.%#", static_cast<uint64>( index ) );
             }
-            EditorAutomationMarks::recordFormat( "animationGraph.link.%#", static_cast<uint64>( index ) );
         }
     }
 

@@ -160,16 +160,19 @@ namespace sw::editor
         // 왼쪽: 기록(패스 실행 순서 · 패스 안 번호). 멈춤 뒤 기록은 흐리게 — 그리지 않았다.
         {
             const EditorChildScope childScope = EditorWidgets::beginChild( "##events", EditorSize{ EditorWidth::columns( RenderDebuggerPanelInternal::kEventListColumns ), EditorHeight::inherit() }, ImGuiChildFlags_Borders );
-            for ( uint32 index = 0; index < static_cast<uint32>( state._listEvent.size() ); ++index )
+            EditorVirtualList      virtualList( static_cast<int32>( state._listEvent.size() ) ); // 장면 드로우는 수천 개다 — 보이는 줄만 그린다
+            while ( virtualList.step() )
             {
-                const FrameDebugDrawEvent& event = state._listEvent[index];
-                const EditorIDScope        idScope( static_cast<int32>( index ) );
-                const bool                 bStop = state._stopEvent.has_value() && *state._stopEvent == index;
+                for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
                 {
-                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( event._bSkipped != SW_FALSE );
-                    if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent.isSelected( static_cast<int32>( index ) ) } ) )
+                    const uint32               index = static_cast<uint32>( row );
+                    const FrameDebugDrawEvent& event = state._listEvent[index];
+                    const EditorIDScope        idScope( row );
+                    const bool                 bStop         = state._stopEvent.has_value() && *state._stopEvent == index;
+                    const EditorChromeScope    disabledScope = EditorChrome::beginDisabled( event._bSkipped != SW_FALSE );
+                    if ( EditorWidgets::drawSelectable( { event._passName.c_str(), bStop || _selectedEvent.isSelected( row ) } ) )
                     {
-                        _selectedEvent.select( static_cast<int32>( index ) );
+                        _selectedEvent.select( row );
                         _viewModel.selectEvent( index );
                     }
                     EditorAutomationMarks::recordFormat( "renderDebugger.event.%#", index );

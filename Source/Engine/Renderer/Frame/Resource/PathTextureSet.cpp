@@ -64,12 +64,6 @@ namespace sw
         return pEntry != nullptr && pEntry->_load.isReady() ? pEntry->_load.getOperation()->getTexture() : nullptr;
     }
 
-    RHITextureSRVIndex PathTextureSet::findReadySRV( const hashed_string& path ) const
-    {
-        const Texture2D* pTexture = findReady( path );
-        return pTexture != nullptr && pTexture->isRHIValid() ? pTexture->getSRV() : kInvalidDescriptorIndex;
-    }
-
     bool PathTextureSet::isPending( const hashed_string& path ) const
     {
         const Entry* pEntry = findEntry( path );

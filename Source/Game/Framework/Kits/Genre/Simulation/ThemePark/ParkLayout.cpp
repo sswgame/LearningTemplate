@@ -64,32 +64,21 @@ namespace sw
         {
             ParkLayout&                 _layout;
             const CoasterLayoutCatalog& _layouts;
+            ThemeParkRules              _rules; ///< 참조 칸은 멤버 포인터로 못 적어 사본을 읽고 끝나면 배치에 옮긴다
 
             bool loadFlatRide( const XMLNode& node, ValidationContext& context ) { return _layout.loadFlatRide( node, context ); }
             bool loadCoaster( const XMLNode& node, ValidationContext& context ) { return _layout.loadCoaster( node, _layouts, context ); }
-            bool loadRules( const XMLNode& node, ValidationContext& context ) { return _layout.loadRules( node, context ); }
         };
         using Element                          = XMLCatalogElement<ParkElementReader>;
         static constexpr Element kArrElement[] = {
             Element::of<&ParkElementReader::loadFlatRide>( "FlatRide" ),
             Element::of<&ParkElementReader::loadCoaster>( "Coaster" ),
-            Element::of<&ParkElementReader::loadRules>( "Rules" ).uncounted().required(), // 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다)
+            Element::of<&ParkElementReader::_rules>( "Rules" ).uncounted().required(), // 공원 규칙은 데이터에만 있다(C++ 기본값으로 열리지 않는다)
         };
-        ParkElementReader          reader{ *this, layouts };
+        ParkElementReader          reader{ *this, layouts, _rules };
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( reader, root, context, kArrElement ); // 놀이기구가 하나도 없는 배치는 실패다
+        _rules                            = std::move( reader._rules );
         return bRoot ? result : XMLElementReadResult::makeFailed();
-    }
-
-    bool ParkLayout::loadRules( const XMLNode& node, ValidationContext& context )
-    {
-        auto [rules, bRulesRead] = XMLFields::readProperties<ThemeParkRules>( node, context );
-        if ( bRulesRead == false )
-        {
-            context.addError( "ParkLayout.RulesInvalid", "<Rules> has missing or out-of-range values" );
-            return false;
-        }
-        _rules = rules;
-        return true;
     }
 
     bool ParkLayout::loadFlatRide( const XMLNode& node, ValidationContext& context )

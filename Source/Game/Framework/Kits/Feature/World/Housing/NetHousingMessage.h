@@ -255,10 +255,13 @@ namespace sw
      *     server.update( listPlot ); // 씬 틱 뒤(게임 스레드)
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API HousingReplicationServer
         : public NetTableHandler<HousingReplicationServer, NetHousingMessage::Table, NetHousingMessage::Edit, NetHousingMessage::SnapshotRequest>
     {
     public:
+        REFLECT_DEV_BODY();
+
         HousingReplicationServer();
 
         /** @brief 설정을 받습니다. 요청 상한이 0 이하면 오류를 남기고 false 입니다(받지 않는다). */
@@ -272,9 +275,16 @@ namespace sw
         void            onPeerEnteredWorld( int32 connectionID ) override;
         void            onPeerLeftWorld( int32 connectionID ) override;
 
-        /** @brief 아직 다 보내지 못한 조각 전송 수입니다(신뢰 창이 차 다음 틱으로 넘긴 것 포함). */
-        size_t                         getTransferCount() const { return _listTransfer.size(); }
-        const HousingReplicationStats& getStats() const { return _stats; }
+        /** @brief 연결 하나에 보내는 부지 상태 하나입니다. 창이 차면 다음 틱에 `_offset` 부터 잇는다. 테스트가 `readReference` 의 형식으로 쓰므로 공개입니다. */
+        struct Transfer
+        {
+            vector<uint8>    _bytes{};
+            uint64           _plotHash{ 0 };
+            int64            _funds{ 0 };
+            int32            _connectionID{ constant::invalid_index::kInt32 };
+            int32            _offset{ 0 };
+            HousingPlotOwner _owner{ HousingPlotOwner::None };
+        };
 
     private:
         struct PlotEntry
@@ -306,17 +316,6 @@ namespace sw
             uint32               _placementID{ 0 };
             HousingEditOp        _op{ HousingEditOp::Claim };
             HousingPlacementMode _mode{ HousingPlacementMode::Grid };
-        };
-
-        /** @brief 연결 하나에 보내는 부지 상태 하나입니다. 창이 차면 다음 틱에 `_offset` 부터 잇는다. */
-        struct Transfer
-        {
-            vector<uint8>    _bytes{};
-            uint64           _plotHash{ 0 };
-            int64            _funds{ 0 };
-            int32            _connectionID{ constant::invalid_index::kInt32 };
-            int32            _offset{ 0 };
-            HousingPlotOwner _owner{ HousingPlotOwner::None };
         };
 
         struct ConnectionLoad
@@ -352,16 +351,18 @@ namespace sw
         vector<PlotEntry>            _listPlot;
         vector<PendingEdit>          _listPending;
         vector<SnapshotRequestEntry> _listSnapshotRequest;
-        vector<Transfer>             _listTransfer;
-        vector<ConnectionLoad>       _listLoad;   ///< 이번 틱에 줄에 넣은 요청 수(연결마다) — `update` 가 비운다
-        vector<int32>                _listJoined; ///< 다음 `update` 에서 모든 부지의 상태를 받을 연결
-        vector<int32>                _listClosed; ///< 다음 `update` 에서 세션 주인을 풀 연결
-        vector<int32>                _listConnected;
-        vector<float3>               _listReachTarget;
-        HousingServerDesc            _config;
-        HousingReplicationStats      _stats;
-        NetMessageWriter             _writer;
-        INetPeers*                   _pHost;
+        PROPERTY( Transient )
+        vector<Transfer>       _listTransfer; ///< 아직 다 보내지 못한 조각 전송(신뢰 창이 차 다음 틱으로 넘긴 것 포함)
+        vector<ConnectionLoad> _listLoad;     ///< 이번 틱에 줄에 넣은 요청 수(연결마다) — `update` 가 비운다
+        vector<int32>          _listJoined;   ///< 다음 `update` 에서 모든 부지의 상태를 받을 연결
+        vector<int32>          _listClosed;   ///< 다음 `update` 에서 세션 주인을 풀 연결
+        vector<int32>          _listConnected;
+        vector<float3>         _listReachTarget;
+        HousingServerDesc      _config;
+        PROPERTY( Transient )
+        HousingReplicationStats _stats;
+        NetMessageWriter        _writer;
+        INetPeers*              _pHost;
     };
 } // namespace sw
 
@@ -377,10 +378,13 @@ namespace sw
      *     client.update( listPlot, listReply ); // 받은 메시지를 나눈 뒤(게임 스레드)
      * @endcode
      */
+    REFLECT( DevOnly )
     class SW_KIT_API HousingReplicationClient
         : public NetTableHandler<HousingReplicationClient, NetHousingMessage::Table, NetHousingMessage::Reply, NetHousingMessage::PlotSnapshot, NetHousingMessage::PlotDelta>
     {
     public:
+        REFLECT_DEV_BODY();
+
         HousingReplicationClient();
 
         void initialize( INetPeers* pHost );
@@ -400,8 +404,6 @@ namespace sw
         NetHandleResult receive( NetHousingMessage::Reply, const NetMessageContext& context, const HousingReplyBody& body );
         NetHandleResult receive( NetHousingMessage::PlotSnapshot, const NetMessageContext& context, const HousingPlotSnapshotBody& body );
         NetHandleResult receive( NetHousingMessage::PlotDelta, const NetMessageContext& context, BitReader& body );
-
-        const HousingReplicationStats& getStats() const { return _stats; }
 
     private:
         /** @brief 델타의 배치 하나입니다(부품은 해시 — 적용할 때 부지의 카탈로그로 찾는다). */
@@ -466,10 +468,11 @@ namespace sw
         vector<AwaitingSnapshot> _listAwaitingSnapshot; ///< 다시 맞추기를 요청한 부지 — 상태가 올 때까지 그 부지의 델타는 버린다
         vector<HousingReplyBody> _listReply;            ///< 받은 판정 — 등록 열거자 밖 결과는 본문 읽기가 거절했다
         vector<OwnerEntry>       _listOwner;
-        HousingReplicationStats  _stats;
-        NetMessageWriter         _writer;
-        INetPeers*               _pHost;
-        IDAllocator<uint32>      _requestIDAllocator;
-        uint8                    _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`pollAwaitingServer`)
+        PROPERTY( Transient )
+        HousingReplicationStats _stats;
+        NetMessageWriter        _writer;
+        INetPeers*              _pHost;
+        IDAllocator<uint32>     _requestIDAllocator;
+        uint8                   _bServerReached : 1; ///< 서버와 한 번이라도 붙었다(`pollAwaitingServer`)
     };
 } // namespace sw

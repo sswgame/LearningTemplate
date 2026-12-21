@@ -10,7 +10,6 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Graphics/Material/MaterialInstance.h"
 #include "Engine/Graphics/Material/MaterialStandardProperty.h"
 #include "Engine/Graphics/Texture/TextureCache.h"
@@ -505,13 +504,7 @@ namespace sw
 
         UIPaintContext paint = basePaint;
         paint._uiScale       = 1.0f;
-        // 다시 잴 위젯도 무효화도 없으면 지난 목록이 그대로다 — 스크래치에 이어 붙이고 견주는 일을 건너뛴다(화면 UI 의 `paintScreens` 와 같은 조건).
-        if ( measuredCount == 0 && UIPaintContext::canReuseOutput( *_worldTree, paint, size ) )
-            return;
-        CanvasDrawList& canvas = _pWorldOutput->beginPaint( size );
-        CanvasPainter   painter( canvas, 1.0f );
-        (void)UIPaintContext::paint( *_worldTree, paint, painter, canvas );
-        _pWorldOutput->endPaint(); // 내용이 바뀐 프레임만 새 공유 목록과 번호를 낸다
+        _pWorldOutput->paintTree( *_worldTree, measuredCount, paint, size ); // 내용이 바뀐 프레임만 새 공유 목록과 번호를 낸다
     }
 
     void WidgetComponent::appendWorldCanvas( vector<CanvasTargetDrawList>& inoutListTarget ) const

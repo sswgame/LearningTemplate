@@ -15,6 +15,7 @@
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestJRPGGameMode )
@@ -23,6 +24,12 @@ using namespace sw;
 
 namespace
 {
+    // JRPGGameModeComponent · JRPGBattle 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kTimedCountField  = "_timedCount";
+    constexpr const utf8* kComboPointsField = "_comboPoints";
+
+    int32 readTimedCount( const JRPGGameModeComponent& gameMode ) { return test::ReflectedFieldRead::read<int32>( gameMode, kTimedCountField ); }
+
     // 영웅이 늘 먼저 움직이고(민첩) 풀숲의 적은 한 번, 보스(HP 100)는 두 라운드에 쓰러진다 — 물리 피해는 (공격 / 2) × 0.875..1.125 라 80 은 35..45, 60 은 26..33 이다.
     constexpr const utf8* kJRPGGameModeXML = R"(<JRPGCatalog>
   <ExperienceCurve base="1000" exponent="0" maxLevel="10"/>
@@ -312,7 +319,7 @@ SW_TEST_CASE( JRPGGameModeTest, TimedPressStrikesTwiceAndAMissedPressDoesNot )
         fixture._manager.update( GameSeconds{ kJRPGFrame } );
     }
     SW_REQUIRE_EQUAL( JRPGGamePhase::Explore, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 0, fixture._pGameMode->getTimedCount() );
+    SW_EXPECT_EQUAL( 0, readTimedCount( *fixture._pGameMode ) );
 
     fixture.walkEast( 6 ); // 보스
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
@@ -325,7 +332,7 @@ SW_TEST_CASE( JRPGGameModeTest, TimedPressStrikesTwiceAndAMissedPressDoesNot )
     SW_REQUIRE_TRUE( fixture._pGameMode->submitTiming() );     // 너무 이르다 — 막지 못한다
     SW_EXPECT_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
     SW_EXPECT_EQUAL( 1, fixture._pGameMode->getBattleRound() );
-    SW_EXPECT_EQUAL( 1, fixture._pGameMode->getTimedCount() );
+    SW_EXPECT_EQUAL( 1, readTimedCount( *fixture._pGameMode ) );
     fixture._manager.endPlay();
 }
 
@@ -417,7 +424,7 @@ SW_TEST_CASE( JRPGGameModeTest, AutoPlayWinsTheTrail )
     }
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 100, fixture._pGameMode->getLeaderAttack() );
-    SW_EXPECT_TRUE( fixture._pGameMode->getTimedCount() > 0 );
+    SW_EXPECT_TRUE( readTimedCount( *fixture._pGameMode ) > 0 );
     SW_EXPECT_FALSE( fixture._pGameMode->isAcceptingInput() );
     fixture._manager.endPlay();
 }
@@ -438,7 +445,7 @@ SW_TEST_CASE( JRPGGameModeTest, ComboNeedsPointsAndReplacesTheParticipantsRound 
     SW_EXPECT_EQUAL( 0, fixture._pGameMode->getCommandMember() );
     SW_REQUIRE_TRUE( fixture.attackWithAll() ); // 한 타에 1 포인트, 둘이 쳐 2 포인트
     SW_REQUIRE_EQUAL( JRPGGamePhase::Battle, fixture._pGameMode->getPhase() );
-    SW_EXPECT_EQUAL( 2, fixture._pGameMode->getBattle().getComboPoints() );
+    SW_EXPECT_EQUAL( 2, test::ReflectedFieldRead::read<int32>( fixture._pGameMode->getBattle(), kComboPointsField ) );
     SW_REQUIRE_TRUE( fixture._pGameMode->submitCombo( 0 ) ); // 30 + (80 + 60) / 2 — 남은 보스 HP(22..39)를 넘는다
     SW_EXPECT_EQUAL( MatchResult::Win, fixture._pGameMode->getMatchResult() );
     SW_EXPECT_EQUAL( 31, fixture._pGameMode->getGold() );

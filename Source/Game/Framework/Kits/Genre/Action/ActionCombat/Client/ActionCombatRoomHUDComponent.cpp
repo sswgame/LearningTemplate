@@ -101,10 +101,12 @@ namespace sw
 
     void ActionCombatRoomHUDComponent::onDamageApplied( const DamageAppliedEvent& event )
     {
+        if ( _damageShake <= 0.0f )
+            return; // 피해 이벤트마다 오는 길이라 흔들림을 끈 데이터는 오브젝트를 찾지 않는다
         GameObjectManager* const    pManager = findMutableManager();
         const GameObject* const     pTarget  = pManager != nullptr ? pManager->resolveGameObject( event._target ) : nullptr;
         const SceneComponent* const pRoot    = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
-        if ( pRoot == nullptr || _damageShake <= 0.0f )
+        if ( pRoot == nullptr )
             return;
         CameraShakeRequest shake;
         shake._origin         = pRoot->getWorldPosition();

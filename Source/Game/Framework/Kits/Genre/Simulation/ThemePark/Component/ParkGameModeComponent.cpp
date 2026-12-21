@@ -47,7 +47,6 @@ namespace sw
         , _listCoaster{}
         , _parkYaw{ 0.0f }
         , _parkRevision{ 0 }
-        , _minigameResultPort{}
     {
     }
 
@@ -57,11 +56,6 @@ namespace sw
     {
         SW_LOG_INFO_ID( "ParkGameMode.ParkOpen", "[Park] park is open" );
         logStatus();
-    }
-
-    void ParkGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const ParkGameModeComponent>( *this, offsetof( ParkGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
     }
 
     void ParkGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const

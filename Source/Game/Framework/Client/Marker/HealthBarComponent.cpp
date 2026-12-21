@@ -228,9 +228,4 @@ namespace sw
         pFill->setFillColor( _fillColor.toEncoded() );
         pFill->setBackgroundColor( float4{} );
     }
-
-    void HealthBarComponent::HealthListenerPort::onHealthChanged( const HealthChangedEvent& event )
-    {
-        getPortOwner<HealthBarComponent>( *this, offsetof( HealthBarComponent, _healthListenerPort ) ).onHealthChanged( event );
-    }
 } // namespace sw

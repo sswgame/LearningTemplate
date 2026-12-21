@@ -4,6 +4,7 @@
 
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
 #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
 #include "Engine/UI/Input/UIInputRouter.h"
@@ -44,9 +45,8 @@ namespace sw
                 UIScreen* pScreen = findInteractiveScreen( ui, screen );
                 if ( pScreen == nullptr )
                     return nullptr;
-                UIAccessibilitySnapshot snapshot;
-                UIAccessibilitySnapshot::appendTree( pScreen->getTree(), screen, kInvalidWidgetID, snapshot );
-                if ( snapshot.findNode( screen, widget ).has_value() == false )
+                // 서비스의 캐시 스냅샷(UI 갱신마다 새로 뽑고 시킨 일 뒤에도 버린다)에서 노드를 찾는다 — 동작마다 화면 트리를 훑어 새로 짓지 않는다.
+                if ( engine::getSubsystem<UIAccessibilitySubsystem>().acquireSnapshot().findNode( screen, widget ).has_value() == false )
                     return nullptr;
                 Widget* pWidget = pScreen->getTree().findWidgetByID( widget );
                 return pWidget != nullptr && pWidget->isEnabledInHierarchy() ? pWidget : nullptr;
@@ -65,15 +65,19 @@ namespace sw
             return false;
         UIActionEvent event{};
         event._action = hashed_string( UIActionName::kAccept );
-        WidgetID handler{ kInvalidWidgetID };
-        return UIWidgetPath::routeActionEvent( tree, path, event, handler ).isHandled();
+        WidgetID   handler{ kInvalidWidgetID };
+        const bool bHandled = UIWidgetPath::routeActionEvent( tree, path, event, handler ).isHandled();
+        engine::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 누른 일이 화면 · 상태를 바꿨을 수 있다
+        return bHandled;
     }
 
     bool UIAccessibilityActions::focus( UISubsystem& ui, uint32 screen, const WidgetID& widget )
     {
         if ( UIAccessibilityActionsInternal::findEnabledWidget( ui, screen, widget ) == nullptr )
             return false;
-        return ui.getInputRouter().getFocusManager().setFocus( ui.findScreen( UIScreenHandle{ screen } )->getTree(), widget );
+        const bool bFocused = ui.getInputRouter().getFocusManager().setFocus( ui.findScreen( UIScreenHandle{ screen } )->getTree(), widget );
+        engine::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 포커스 상태가 노드에 들어 있다
+        return bFocused;
     }
 
     bool UIAccessibilityActions::setRangeValue( UISubsystem& ui, uint32 screen, WidgetID widget, float32 value )
@@ -82,6 +86,7 @@ namespace sw
         if ( pSlider == nullptr )
             return false;
         pSlider->setValueFromUser( value );
+        engine::getSubsystem<UIAccessibilitySubsystem>().invalidateSnapshot(); // 값이 노드에 들어 있다
         return true;
     }
 } // namespace sw

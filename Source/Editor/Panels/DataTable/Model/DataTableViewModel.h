@@ -143,12 +143,17 @@ namespace sw::editor
         [[nodiscard]] bool isLocalizationToolRunning() const;
         /** @brief 마지막 도구의 결과 한 줄입니다. 돌린 적이 없으면 비어 있습니다. */
         const string& getLocalizationToolStatus() const { return _localizationToolStatus; }
-        /** @brief 문화권마다 상태별 번역 수를 레코드 한 번 훑어 @p outListProgress 에 채웁니다(머리의 진행도 줄 · 문화권 순). 프레임마다 한 번 부른다. */
+        /** @brief 문화권마다 상태별 번역 수를 레코드 한 번 훑어 @p outListProgress 에 채웁니다(머리의 진행도 줄 · 문화권 순). 표가 바뀐 프레임(`getSheetRevision`)에만 부른다. */
         void collectCultureProgress( vector<LocalizationCultureProgress>& outListProgress ) const;
 
         /** @brief 레코드 표입니다. 칸을 고친 쪽은 `markSourceEdited` · `markTranslationEdited` 를 부릅니다. */
         LocalizationSheet&       editSheet() { return _localizationSheet; }
         const LocalizationSheet& getSheet() const { return _localizationSheet; }
+        /**
+         * @brief 표의 글 · 상태 · 줄 수가 바뀔 때마다 오르는 판 번호입니다(0 은 쓰지 않는다 — 캐시가 "아직 안 셌다" 로 쓴다).
+         * @details 진행도 · 보이는 줄은 표 전체를 훑어 구하니 패널은 이 번호와 검색어가 같은 프레임에 다시 구하지 않는다. `editSheet` 로 글을 고친 쪽은 `mark…` 를 불러 번호를 올린다.
+         */
+        uint32 getSheetRevision() const { return _sheetRevision; }
         /** @brief 원문을 고친 뒤 부릅니다. 있던 번역은 낡은 것이 됩니다(저장하고 다시 읽은 뒤의 상태와 같게 바로 보인다). */
         void markSourceEdited( LocalizationRecord& record );
         /** @brief 번역 칸을 고친 뒤 부릅니다. 지금 원문의 번역이 되고(저장이 해시를 받고 검토 표시를 걷는다), 비었으면 없음입니다. */
@@ -223,6 +228,8 @@ namespace sw::editor
         void applyRecord( const string& key, const shared_ptr<const LocalizationRecord>& pRecord, size_t recordIndex );
         /** @brief 키 @p key 의 자리입니다. 없으면 비어 있습니다. */
         optional<size_t> findRecordIndex( string_view key ) const;
+        /** @brief 표가 바뀌었음을 알립니다(`getSheetRevision` 이 오른다). 표를 바꾸는 이 클래스의 길이 모두 부른다. */
+        void touchSheet() { ++_sheetRevision; }
         /** @brief 현지화 되돌리기 기록과 쥔 편집을 버립니다(표를 새로 읽을 때). */
         void clearLocalizationHistory();
         /** @brief 끝난 도구의 결과를 받아 상태 줄을 적고, 파일을 고친 도구면 표를 다시 읽습니다. */
@@ -250,6 +257,7 @@ namespace sw::editor
         ListSelection                                                    _selectedProjectIndex;
         int32                                                            _requestedProjectIndex; ///< 돌고 있는 읽기를 건 때의 프로젝트 번호(`acceptLoadedSheet`)
         uint32                                                           _gameDataLoadCount;
+        uint32                                                           _sheetRevision; ///< `getSheetRevision`
         uint8                                                            _bLocalizationLoaded : 1;
         uint8                                                            _bGameDataLoaded     : 1;
         uint8                                                            _bLocalizationDirty  : 1;

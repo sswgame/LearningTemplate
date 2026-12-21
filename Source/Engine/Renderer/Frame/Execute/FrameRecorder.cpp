@@ -293,9 +293,6 @@ namespace sw
         if ( bHasExtraView )
             _state._mainSeedScratch = _state._frameContext;
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::RenderTexture );
-        // 주 시점의 시드와 클리어 기록으로 돌아온다(추가 뷰가 자기 값을 덮어썼다).
-        if ( bHasExtraView )
-            _state._frameContext = _state._mainSeedScratch;
         _bHasExecutedDepthPrepass.store( 0 );
 
         // 주 출력의 캔버스는 주 출력에 마지막으로 그리는 뷰가 그린다. 화면 사각형 뷰는 주 시점 뒤에 겹치므로, 주 시점이 그리면 그 뷰가 UI 를 덮는다.
@@ -314,8 +311,6 @@ namespace sw
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ScreenRect );
         // 호스트 타깃 뷰(에디터 씬 뷰)는 자기 RT 에 그린다. 이번 프레임에 그린 렌더 텍스처(CCTV)를 읽을 수 있도록 마지막에 그린다.
         renderExtraViewsOfKind( pDevice, RenderViewOutputKind::ViewportTarget );
-        if ( bHasExtraView )
-            _state._frameContext = _state._mainSeedScratch;
         writeFrameEndTimestamp( pDevice );
         // 다음 프레임의 깊이 히스토리가 이번 프레임의 장면 깊이와 짝이 되도록 뷰-투영을 적는다.
         _framePassRecorder.rememberDepthHistoryViews();
@@ -414,9 +409,8 @@ namespace sw
         if ( pCmd == nullptr )
             return;
 
-        // 주 시점의 시드에서 출발해 이 뷰의 것(뷰-투영 · 풀 크기 · 플래그 · 컬링 칸 · 방향광 그림자)만 덮어쓴다. 라이트 목록과 점광 · 스폿 그림자는 프레임 공통이다.
-        _pActiveView         = &view;
-        _state._frameContext = _state._mainSeedScratch;
+        // 주 시점의 시드(끝에서 되돌린다)에서 출발해 이 뷰의 것(뷰-투영 · 풀 크기 · 플래그 · 컬링 칸 · 방향광 그림자)만 덮어쓴다. 라이트 목록과 점광 · 스폿 그림자는 프레임 공통이다.
+        _pActiveView = &view;
         applyViewProjection( _state._frameContext, view, view._cullInput._viewProj );
         applyViewEngineConstants( _state._frameContext, view );
         applyViewShadowConstants( _state._frameContext, view._shadow );
@@ -438,7 +432,9 @@ namespace sw
             pCmd->prepareTextureForShaderRead( view._viewportTarget );
         pDevice->executeCommandList( pCmd->closeCommandList() );
 
-        _pActiveView = &_state.getMainView();
+        // 주 시점의 시드로 돌아온다. 컬링 칸 등을 이 뷰가 덮어썼고, 시드는 다음 뷰 · 주 그래프 · 다음 프레임이 이어 쓴다.
+        _pActiveView         = &_state.getMainView();
+        _state._frameContext = _state._mainSeedScratch;
     }
 
     bool FrameRecorder::shouldDrawBatchInPass( const MaterialPassFilter& filter, const GPUMeshBatch& batch, const GPUMeshBatchBinding& binding ) const

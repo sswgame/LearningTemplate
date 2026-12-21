@@ -350,13 +350,8 @@ namespace sw
             const Slot& slot = _listSlot[index];
             if ( pOutPrevious != nullptr )
                 *pOutPrevious = slot._entry;
-            const RHIBindlessLink  link          = slot._link; // 다시 묶어도 번호의 주인은 그대로다
-            const RHIBindlessOwner previousOwner = TOwnerOf{}( slot._entry );
-            if ( link == RHIBindlessLink::Owned )
-            {
-                unlinkOwner( _mapBufferIndex, previousOwner._buffer, index );
-                unlinkOwner( _mapTextureIndex, previousOwner._texture, index );
-            }
+            const RHIBindlessLink link = slot._link; // 다시 묶어도 번호의 주인은 그대로다
+            unlinkOwners( index );
             store( index, entry, link );
             return true;
         }
@@ -387,12 +382,7 @@ namespace sw
             Slot& slot = _listSlot[index];
             if ( pOutEntry != nullptr )
                 *pOutEntry = slot._entry;
-            if ( slot._link == RHIBindlessLink::Owned )
-            {
-                const RHIBindlessOwner owner = TOwnerOf{}( slot._entry );
-                unlinkOwner( _mapBufferIndex, owner._buffer, index );
-                unlinkOwner( _mapTextureIndex, owner._texture, index );
-            }
+            unlinkOwners( index );
             findOccupancy( slot._entry ).remove();
             slot = Slot{};
             ++_changeSerial;
@@ -473,6 +463,16 @@ namespace sw
                 _mapBufferIndex[owner._buffer].push_back( index );
             if ( owner._texture != nullptr )
                 _mapTextureIndex[owner._texture].push_back( index );
+        }
+        /** @brief 산 칸 @p index 를 옛 값의 주인 목록(버퍼 · 텍스처)에서 뺍니다. 빌린 칸은 목록에 없으므로 건너뜁니다. */
+        void unlinkOwners( RHIDescriptorIndex index )
+        {
+            const Slot& slot = _listSlot[index];
+            if ( slot._link != RHIBindlessLink::Owned )
+                return;
+            const RHIBindlessOwner owner = TOwnerOf{}( slot._entry );
+            unlinkOwner( _mapBufferIndex, owner._buffer, index );
+            unlinkOwner( _mapTextureIndex, owner._texture, index );
         }
         template <typename Handle>
         static void unlinkOwner( OwnerIndexMap<Handle>& map, Handle key, RHIDescriptorIndex index )

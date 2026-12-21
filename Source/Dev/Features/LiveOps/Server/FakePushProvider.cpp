@@ -52,8 +52,9 @@ namespace sw
 
     void FakePushProvider::sendToTopic( uint64 deliveryID, string_view topic, const PushNotificationMessage& message, UnixMilliseconds /*now*/ )
     {
-        _listSent.push_back( SentRecord{ message, {}, string( topic ), deliveryID } );
-        queueResult( deliveryID, string( topic ) );
+        string topicText( topic );
+        queueResult( deliveryID, topicText );
+        _listSent.push_back( SentRecord{ message, {}, std::move( topicText ), deliveryID } );
     }
 
     void FakePushProvider::queueResult( uint64 deliveryID, const string& scriptKey )

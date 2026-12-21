@@ -11,6 +11,7 @@
 #include "Engine/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
+#include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -37,8 +38,8 @@ namespace sw
         Duration _deletionGrace{}; ///< 탈퇴를 요청한 뒤 계정을 지울 때까지의 유예 시간이다. 그 안에 취소할 수 있다
         PROPERTY( Required, Min = 1, Units = ms )
         Duration _revocationScan{}; ///< 탈퇴한 계정의 연동 비밀 철회 대기열을 읽는 간격이다(철회할 제공자가 있을 때만)
-        PROPERTY( Required, Min = 1 )
-        int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다
+        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxListPage )
+        int32 _revocationBatchSize{ 0 }; ///< 한 번에 읽어 철회를 맡기는 대기열 항목 수이다. 넘으면 저장소가 그 읽기를 거절한다
         PROPERTY( Required, Min = 1 )
         int32 _maxFailedCount{ 0 }; ///< (이름, 주소) 쌍마다 창 하나에 받는 비밀번호 로그인 수다. 로그인이 되면 셈을 지운다
         PROPERTY( Required, Min = 1, Units = ms )
@@ -99,8 +100,8 @@ namespace sw
         Duration _refreshInterval{}; ///< 접속해 있는 세션을 다시 읽는 간격이다. 서버가 여러 대일 때 버스 알림을 놓친 변경을 찾아낸다
         PROPERTY( Required, Min = 1 )
         int32 _refreshCount{ 0 };
-        PROPERTY( Required, Min = 1 )
-        int32 _deleteCount{ 0 };
+        PROPERTY( Required, Min = 1, Max = OnlineLimit::kMaxListPage )
+        int32 _deleteCount{ 0 }; ///< 한 번에 지우는 계정 수이다(저장소 목록 읽기 쪽 크기이기도 하다)
         PROPERTY( Required )
         CacheAccountPresenceConfig _presence{}; ///< 접속 상태 기록
     };

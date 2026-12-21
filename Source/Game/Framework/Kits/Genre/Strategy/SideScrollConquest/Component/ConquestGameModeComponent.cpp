@@ -167,11 +167,6 @@ namespace sw
         return result;
     }
 
-    bool ConquestGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const ConquestGameModeComponent>( *this, offsetof( ConquestGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool ConquestGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         if ( _world.has_value() == false )

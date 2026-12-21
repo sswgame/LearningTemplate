@@ -261,11 +261,10 @@ namespace sw
 
     void FarmVillageGameModeComponent::collectNeighborPositions( int32 npcIndex, vector<float3>& outListPosition ) const
     {
-        outListPosition.clear();
-        for ( int32 otherIndex = 0; otherIndex < static_cast<int32>( _listPosition.size() ); ++otherIndex )
-        {
-            if ( otherIndex != npcIndex )
-                outListPosition.push_back( _listPosition[static_cast<size_t>( otherIndex )] );
-        }
+        // 자기 앞 구간과 뒤 구간을 범위 복사로 옮긴다(원소마다 push_back 하지 않는다). 범위 밖 번호면 전부 이웃이다.
+        const size_t selfIndex = VectorUtil::isValidIndex( _listPosition, npcIndex ) ? static_cast<size_t>( npcIndex ) : _listPosition.size();
+        outListPosition.assign( _listPosition.begin(), _listPosition.begin() + static_cast<ptrdiff_t>( selfIndex ) );
+        if ( selfIndex < _listPosition.size() )
+            outListPosition.insert( outListPosition.end(), _listPosition.begin() + static_cast<ptrdiff_t>( selfIndex + 1 ), _listPosition.end() );
     }
 } // namespace sw

@@ -58,8 +58,7 @@ namespace sw
                     node._bounds     = float4{ bounds._left, bounds._top, bounds._right - bounds._left, bounds._bottom - bounds._top };
                     const bool bLeaf = info._bLeaf;
                     node._info       = std::move( info );
-                    nodeIndex        = static_cast<uint32>( inoutSnapshot._listNode.size() );
-                    inoutSnapshot._listNode.push_back( std::move( node ) );
+                    nodeIndex        = inoutSnapshot.appendNode( std::move( node ) );
                     if ( bFocused )
                         inoutSnapshot._focusedNode = nodeIndex;
                     if ( bLeaf )
@@ -108,25 +107,45 @@ namespace sw
 
 namespace sw
 {
+    uint32 UIAccessibilitySnapshot::appendNode( AccessibleNode node )
+    {
+        const uint32 index = static_cast<uint32>( _listNode.size() );
+        // 부모(없으면 루트)의 자식 끝에 잇는다. 참조는 `push_back` 앞에서만 쓴다.
+        optional<uint32>& firstSibling = node._parent.has_value() ? _listNode[*node._parent]._firstChild : _firstRoot;
+        optional<uint32>& lastSibling  = node._parent.has_value() ? _listNode[*node._parent]._lastChild : _lastRoot;
+        node._previousSibling          = lastSibling;
+        node._nextSibling.reset();
+        node._firstChild.reset();
+        node._lastChild.reset();
+        if ( lastSibling.has_value() )
+        {
+            AccessibleNode& previous = _listNode[*lastSibling];
+            previous._nextSibling    = index;
+            node._indexInParent      = previous._indexInParent + 1u;
+        }
+        else
+        {
+            firstSibling        = index;
+            node._indexInParent = 0;
+        }
+        lastSibling = index;
+        if ( node._widget.isValid() )
+            _mapWidgetKeyToNode[node._widget.getKey()] = index;
+        _listNode.push_back( std::move( node ) );
+        return index;
+    }
+
     optional<uint32> UIAccessibilitySnapshot::findNode( uint32 screen, const WidgetID& widget ) const
     {
-        for ( size_t index = 0; index < _listNode.size(); ++index )
-        {
-            if ( _listNode[index]._screen == screen && _listNode[index]._widget == widget )
-                return static_cast<uint32>( index );
-        }
-        return nullopt;
+        return widget.isValid() ? findNodeByWidgetKey( screen, widget.getKey() ) : nullopt;
     }
 
     optional<uint32> UIAccessibilitySnapshot::findNodeByWidgetKey( uint32 screen, uint64 widgetKey ) const
     {
-        for ( size_t index = 0; index < _listNode.size(); ++index )
-        {
-            const bool bSameWidget = _listNode[index]._widget.isValid() && _listNode[index]._widget.getKey() == widgetKey;
-            if ( _listNode[index]._screen == screen && bSameWidget )
-                return static_cast<uint32>( index );
-        }
-        return nullopt;
+        const auto found = _mapWidgetKeyToNode.find( widgetKey );
+        if ( found == _mapWidgetKeyToNode.end() || _listNode[found->second]._screen != screen )
+            return nullopt;
+        return found->second;
     }
 
     optional<uint32> UIAccessibilitySnapshot::findNodeAt( const float2& position ) const
@@ -147,58 +166,45 @@ namespace sw
 
     optional<uint32> UIAccessibilitySnapshot::findChild( const optional<uint32>& parent, bool bFirst ) const
     {
-        optional<uint32> found;
-        for ( size_t index = 0; index < _listNode.size(); ++index )
-        {
-            if ( _listNode[index]._parent != parent )
-                continue;
-            found = static_cast<uint32>( index );
-            if ( bFirst )
-                break;
-        }
-        return found;
+        if ( parent.has_value() == false )
+            return bFirst ? _firstRoot : _lastRoot;
+        return bFirst ? _listNode[*parent]._firstChild : _listNode[*parent]._lastChild;
     }
 
     optional<uint32> UIAccessibilitySnapshot::findSibling( uint32 node, bool bForward ) const
     {
-        const optional<uint32>& parent = _listNode[node]._parent;
-        if ( bForward )
-        {
-            for ( size_t index = size_t{ node } + 1; index < _listNode.size(); ++index )
-            {
-                if ( _listNode[index]._parent == parent )
-                    return static_cast<uint32>( index );
-            }
-            return nullopt;
-        }
-        for ( uint32 index = node; index > 0; --index )
-        {
-            if ( _listNode[index - 1u]._parent == parent )
-                return index - 1u;
-        }
-        return nullopt;
+        return bForward ? _listNode[node]._nextSibling : _listNode[node]._previousSibling;
     }
 
     vector<uint32> UIAccessibilitySnapshot::collectChildren( const optional<uint32>& parent ) const
     {
         vector<uint32> listChild;
-        for ( size_t index = 0; index < _listNode.size(); ++index )
+        for ( optional<uint32> child = findChild( parent, true ); child.has_value(); child = _listNode[*child]._nextSibling )
         {
-            if ( _listNode[index]._parent == parent )
-                listChild.push_back( static_cast<uint32>( index ) );
+            listChild.push_back( *child );
         }
         return listChild;
     }
 
+    uint32 UIAccessibilitySnapshot::countChildren( const optional<uint32>& parent ) const
+    {
+        const optional<uint32> last = findChild( parent, false );
+        return last.has_value() ? _listNode[*last]._indexInParent + 1u : 0u; // 마지막 자식의 몇째 + 1
+    }
+
+    optional<uint32> UIAccessibilitySnapshot::findChildAt( const optional<uint32>& parent, uint32 index ) const
+    {
+        optional<uint32> child = findChild( parent, true );
+        while ( child.has_value() && _listNode[*child]._indexInParent < index )
+        {
+            child = _listNode[*child]._nextSibling;
+        }
+        return child.has_value() && _listNode[*child]._indexInParent == index ? child : nullopt;
+    }
+
     uint32 UIAccessibilitySnapshot::computeIndexInParent( uint32 node ) const
     {
-        const optional<uint32>& parent = _listNode[node]._parent;
-        uint32                  count  = 0;
-        for ( uint32 index = 0; index < node; ++index )
-        {
-            count += _listNode[index]._parent == parent ? 1u : 0u;
-        }
-        return count;
+        return _listNode[node]._indexInParent;
     }
 
     void UIAccessibilitySnapshot::appendTree( const WidgetTree& tree, uint32 screen, WidgetID focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )

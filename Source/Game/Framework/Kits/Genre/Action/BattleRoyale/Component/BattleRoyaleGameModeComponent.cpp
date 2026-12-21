@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/Component/BattleRoyaleGameModeComponent.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
@@ -218,11 +219,6 @@ namespace sw
         return _listPerson[kPlayer]._skydiver.isLanded() ? BattleRoyaleDropStage::Landed : BattleRoyaleDropStage::Falling;
     }
 
-    bool BattleRoyaleGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const BattleRoyaleGameModeComponent>( *this, offsetof( BattleRoyaleGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool BattleRoyaleGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPersonPosition( kPlayer )._value, outFocusObject, outFocusPosition );
@@ -300,21 +296,17 @@ namespace sw
     template <typename TPredicate>
     optional<int32> BattleRoyaleGameModeComponent::findNearestPerson( int32 person, float32 range, TPredicate isCandidate ) const
     {
-        const BattleRoyalePlayer& self        = *requireMatch().findPlayer( person );
-        float32                   bestSquared = range * range;
-        optional<int32>           best{};
+        const BattleRoyalePlayer&               self = *requireMatch().findPlayer( person );
+        NearestTracker<int32, NearestTie::Last> nearest( range * range ); // 같은 거리면 번호가 큰 쪽
         for ( int32 other = 0; other < requireMatch().getPlayerCount(); ++other )
         {
             if ( other == person )
                 continue;
-            const BattleRoyalePlayer& candidate       = *requireMatch().findPlayer( other );
-            const float32             distanceSquared = float2::getDistanceSquared( self._position, candidate._position );
-            if ( distanceSquared > bestSquared || isCandidate( candidate ) == false )
-                continue;
-            bestSquared = distanceSquared;
-            best        = other;
+            const BattleRoyalePlayer& candidate = *requireMatch().findPlayer( other );
+            if ( isCandidate( candidate ) )
+                nearest.offer( float2::getDistanceSquared( self._position, candidate._position ), other );
         }
-        return best;
+        return nearest.getBest();
     }
 
     optional<int32> BattleRoyaleGameModeComponent::findNearestEnemy( int32 person ) const

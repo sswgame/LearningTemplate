@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Online/Admin/Editor/IAdminCommandProvider.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
@@ -32,6 +33,16 @@ namespace
 
     struct FakeAdminProviderTestUtil
     {
+        static constexpr const utf8* kAuditField    = "_listAudit";    ///< `FakeAdminProvider` 의 `PROPERTY( Transient )` 칸
+        static constexpr const utf8* kRecordedField = "_listRecorded"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
+
+        static const vector<ServiceAuditEntry>& getAuditLog( const FakeAdminProvider& provider ) { return test::ReflectedFieldRead::readReference<vector<ServiceAuditEntry>>( provider, kAuditField ); }
+        /** @brief 멱등 키로 이미 처리한 응답의 수입니다. */
+        static int32 getRecordedKeyCount( const FakeAdminProvider& provider )
+        {
+            return static_cast<int32>( test::ReflectedFieldRead::readReference<vector<FakeAdminProvider::RecordedReply>>( provider, kRecordedField ).size() );
+        }
+
         static AdminRequest makeAdjust( int64 amount, string_view memo = "ticket" )
         {
             AdminRequest request;
@@ -129,7 +140,7 @@ SW_TEST_CASE( FakeAdminProviderTest, MutatingCommandsNeedAMemo )
     const string tooLong( static_cast<size_t>( AdminProtocol::kMaxMemoSize ) + 1, 'm' );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1, tooLong ) ).hasError( OnlineError::kInvalidRequest ) );
     SW_EXPECT_EQUAL( int64( 100 ), FakeAdminProviderTestUtil::findGold( provider ) );
-    SW_EXPECT_TRUE( provider.getAuditLog().empty() );
+    SW_EXPECT_TRUE( FakeAdminProviderTestUtil::getAuditLog( provider ).empty() );
 }
 
 SW_TEST_CASE( FakeAdminProviderTest, RevokeStopsAtTheBalanceUnlessRefund )
@@ -187,10 +198,10 @@ SW_TEST_CASE( FakeAdminProviderTest, IdempotencyKeyReplaysTheFirstReply )
     SW_EXPECT_EQUAL( SW_TRUE, recorder._last._reply._bReplayed );
     SW_EXPECT_TRUE( recorder._last._reply._result == AdminResult::Ok );
     SW_EXPECT_EQUAL( int64( 110 ), FakeAdminProviderTestUtil::findGold( provider ) );
-    SW_EXPECT_EQUAL( 1, provider.getRecordedKeyCount() );
+    SW_EXPECT_EQUAL( 1, FakeAdminProviderTestUtil::getRecordedKeyCount( provider ) );
 
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1 ) ) == AdminResult::Ok ); // 빈 키
-    SW_EXPECT_EQUAL( 2, provider.getRecordedKeyCount() );
+    SW_EXPECT_EQUAL( 2, FakeAdminProviderTestUtil::getRecordedKeyCount( provider ) );
 
     const NetIdempotencyKey failedKey = NetIdempotencyKey::create();
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, FakeAdminProviderTestUtil::makeAdjust( 1, "" ), failedKey ).hasError( OnlineError::kInvalidRequest ) );
@@ -227,7 +238,7 @@ SW_TEST_CASE( FakeAdminProviderTest, AuditRecordsChangesNewestFirst )
     other._accountID   = FakeAdminProvider::kSeedOtherID;
     SW_REQUIRE_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::AdjustAsset::kID, other ) == AdminResult::Ok );
 
-    const vector<ServiceAuditEntry>& listAudit = provider.getAuditLog();
+    const vector<ServiceAuditEntry>& listAudit = FakeAdminProviderTestUtil::getAuditLog( provider );
     SW_REQUIRE_EQUAL( size_t( 3 ), listAudit.size() );
     SW_EXPECT_EQUAL( string( "admin.adjust" ), listAudit[0]._action );
     SW_EXPECT_EQUAL( string( "100" ), listAudit[0]._before );
@@ -258,7 +269,7 @@ SW_TEST_CASE( FakeAdminProviderTest, CommandsThatNeedTheServerAreUnavailable )
     announcement._memo = "ticket";
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::PostAnnouncement::kID, announcement ).hasError( OnlineError::kUnavailable ) );
     SW_EXPECT_TRUE( FakeAdminProviderTestUtil::send( provider, AdminMethod::ListLiveEvents::kID, AdminRequest{} ).hasError( OnlineError::kUnavailable ) );
-    SW_EXPECT_EQUAL( 0, provider.getRecordedKeyCount() );
+    SW_EXPECT_EQUAL( 0, FakeAdminProviderTestUtil::getRecordedKeyCount( provider ) );
 }
 
 /** @brief 빈 답 칸(`ReplyDelegate` 없음)도 죽지 않고, 묶지 않은 실제 제공자는 Unavailable 로 답한다. */

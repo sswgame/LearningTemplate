@@ -233,17 +233,13 @@ namespace sw
         const PokerSeat& getSeat( int32 seat ) const { return _listSeat[static_cast<size_t>( seat )]; }
         PokerStreet      getStreet() const { return _street; }
         int32            getCurrentSeat() const { return _currentSeat; }
-        int32            getButton() const { return _button; }
-        int32            getCurrentBet() const { return _currentBet; }
         /** @brief 지금 레이즈하려면 최소한 이만큼(레이즈 투)을 걸어야 합니다. */
         int32 getMinRaiseTo() const { return _currentBet + _lastRaiseSize; }
         /** @brief @p seat 에게 레이즈가 열려 있으면 true 입니다. 이미 행동했고 온전한 레이즈보다 적게 맞춰야 하면(모자란 올인) 닫혀 있습니다. */
         bool            canRaise( int32 seat ) const;
         int32           computePotTotal() const;
         const CardPile& getBoard() const { return _board; }
-        /** @brief 지난 쇼다운(또는 혼자 남은 판)의 팟을 반환합니다. */
-        const vector<PokerPot>& getLastPots() const { return _listLastPot; }
-        void                    pollEvents( vector<PokerEvent>& outListEvent );
+        void            pollEvents( vector<PokerEvent>& outListEvent );
 
     private:
         [[nodiscard]] bool openHand();

@@ -464,7 +464,7 @@ namespace sw
         , _baseScenePath{}
         , _mapSceneInstancePath{}
         , _mapInstanceMember{}
-        , _mapObjectDataLayer{}
+        , _objectDataLayerTable{}
         , _bRegistrationHeld{ SW_FALSE }
         , _bBuildAllDataLayers{ SW_FALSE }
         , _activeGameCamera{}
@@ -692,7 +692,7 @@ namespace sw
             streaming.releaseObject( objectID );
             dataLayers.releaseObject( objectID );
             subLevels.releaseObject( objectID );
-            _mapObjectDataLayer.erase( objectID ); // 저장이 레이어 씬 오브젝트로 적지 않는다
+            _objectDataLayerTable.erase( objectID ); // 저장이 레이어 씬 오브젝트로 적지 않는다
             pObject->getChildren( listChild );
             for ( GameObject* pChild : listChild )
             {
@@ -711,7 +711,7 @@ namespace sw
             _mapPrefabSource.erase( objectID );
             _mapSceneInstancePath.erase( objectID );
             _mapInstanceMember.erase( objectID );
-            _mapObjectDataLayer.erase( objectID );
+            _objectDataLayerTable.erase( objectID );
             GameObject* pGo = _objectManager->findGameObjectByID( objectID );
             if ( pGo != nullptr )
                 _objectManager->destroyGameObject( pGo );
@@ -771,9 +771,9 @@ namespace sw
                 node._nestedPrefab           = part._prefabPath;
                 node._nestedPartKey          = part._partKey;
             }
-            const auto layerIt = _mapObjectDataLayer.find( objectID );
-            if ( layerIt != _mapObjectDataLayer.end() )
-                node._listDataLayer = layerIt->second;
+            const vector<string>* const pListLayer = _objectDataLayerTable.find( objectID );
+            if ( pListLayer != nullptr )
+                node._listDataLayer = *pListLayer;
             const auto memberIt = _mapInstanceMember.find( objectID );
             if ( memberIt != _mapInstanceMember.end() )
                 node._instanceAnchorFileID = memberIt->second._anchorFileID; // 앵커에 붙는 자리는 상태의 부착이 이미 들고 있다
@@ -909,7 +909,7 @@ namespace sw
         if ( sceneObject._instanceAnchorFileID != 0 )
             _mapInstanceMember[pGo->getObjectID()] = InstanceMember{ sceneObject._instanceAnchorFileID, sceneObject._idScope, sceneObject._instancePartPath };
         if ( sceneObject._listDataLayer.empty() == false )
-            _mapObjectDataLayer[pGo->getObjectID()] = sceneObject._listDataLayer;
+            _objectDataLayerTable.set( pGo->getObjectID(), sceneObject._listDataLayer );
         const SceneInternal::StateApply applied = SceneInternal::applySceneObjectState( pGo, sceneObject, prefabInstanceState, context._batch );
         if ( applied == SceneInternal::StateApply::Failed )
             context._bStateFailed = true;
@@ -1055,9 +1055,9 @@ namespace sw
             SceneDocument::SceneObjectNode node{};
             if ( SceneInternal::writeSceneObjectNode( pGo, _mapPrefabSource, inputs, saveParams, node ) )
             {
-                const auto layerIt = _mapObjectDataLayer.find( pGo->getObjectID() );
-                if ( layerIt != _mapObjectDataLayer.end() )
-                    node._listDataLayer = layerIt->second;
+                const vector<string>* const pListLayer = _objectDataLayerTable.find( pGo->getObjectID() );
+                if ( pListLayer != nullptr )
+                    node._listDataLayer = *pListLayer;
                 const auto instanceIt = _mapSceneInstancePath.find( pGo->getObjectID() );
                 if ( instanceIt != _mapSceneInstancePath.end() )
                 {
@@ -1399,7 +1399,7 @@ namespace sw
         dropGone( _mapPrefabSource );
         dropGone( _mapSceneInstancePath );
         dropGone( _mapInstanceMember );
-        dropGone( _mapObjectDataLayer ); // 보관 원문(`_mapStateHeldNode`)은 파일 id 로 들어 다시 만든 오브젝트에 그대로 붙는다
+        dropGone( _objectDataLayerTable ); // 보관 원문(`_mapStateHeldNode`)은 파일 id 로 들어 다시 만든 오브젝트에 그대로 붙는다
         for ( const SavedFileID& entry : listFileID )
         {
             if ( entry._fileID != 0 && _objectManager->findGameObjectByID( entry._objectID ) != nullptr )
@@ -1526,7 +1526,7 @@ namespace sw
         _mapPrefabSource.clear();
         _mapSceneInstancePath.clear();
         _mapInstanceMember.clear();
-        _mapObjectDataLayer.clear();
+        _objectDataLayerTable.clear();
         _fileIDTable.clear();
         _listUnresolvedSceneObject.clear();
         _mapStateHeldNode.clear();
@@ -1709,10 +1709,7 @@ namespace sw
         if ( _mapInstanceMember.find( objectID ) != _mapInstanceMember.end() )
             return false;
         VectorUtil::sortUnique( listLayer );
-        if ( listLayer.empty() )
-            _mapObjectDataLayer.erase( objectID );
-        else
-            _mapObjectDataLayer[objectID] = std::move( listLayer );
+        _objectDataLayerTable.set( objectID, std::move( listLayer ) );
         return true;
     }
 
@@ -1730,14 +1727,13 @@ namespace sw
 
     const vector<string>* Scene::findSceneObjectDataLayers( const uint64 objectID ) const
     {
-        const auto it = _mapObjectDataLayer.find( objectID );
-        return it != _mapObjectDataLayer.end() ? &it->second : nullptr;
+        return _objectDataLayerTable.find( objectID );
     }
 
     void Scene::collectObjectsOnDataLayer( string_view name, vector<uint64>& outListObjectID ) const
     {
         outListObjectID.clear();
-        for ( const auto& [objectID, listLayer] : _mapObjectDataLayer )
+        for ( const auto& [objectID, listLayer] : _objectDataLayerTable )
         {
             for ( const string& layer : listLayer )
             {
@@ -1750,7 +1746,7 @@ namespace sw
     void Scene::countObjectsPerDataLayer( unordered_map<string, uint32>& outMapCount ) const
     {
         outMapCount.clear();
-        for ( const auto& [objectID, listLayer] : _mapObjectDataLayer )
+        for ( const auto& [objectID, listLayer] : _objectDataLayerTable )
         {
             for ( const string& layer : listLayer )
             {
@@ -1766,7 +1762,7 @@ namespace sw
         snapshot._baseScenePath             = _baseScenePath;
         snapshot._mapSceneInstancePath      = _mapSceneInstancePath;
         snapshot._mapInstanceMember         = _mapInstanceMember;
-        snapshot._mapObjectDataLayer        = _mapObjectDataLayer;
+        snapshot._mapObjectDataLayer        = _objectDataLayerTable.get();
         snapshot._fileIDTable               = _fileIDTable;
         snapshot._listUnresolvedSceneObject = _listUnresolvedSceneObject;
         snapshot._mapStateHeldNode          = _mapStateHeldNode;
@@ -1778,11 +1774,11 @@ namespace sw
 
     void Scene::restoreAssembly( AssemblySnapshot snapshot )
     {
-        _sceneSettings             = std::move( snapshot._sceneSettings );
-        _baseScenePath             = std::move( snapshot._baseScenePath );
-        _mapSceneInstancePath      = std::move( snapshot._mapSceneInstancePath );
-        _mapInstanceMember         = std::move( snapshot._mapInstanceMember );
-        _mapObjectDataLayer        = std::move( snapshot._mapObjectDataLayer );
+        _sceneSettings        = std::move( snapshot._sceneSettings );
+        _baseScenePath        = std::move( snapshot._baseScenePath );
+        _mapSceneInstancePath = std::move( snapshot._mapSceneInstancePath );
+        _mapInstanceMember    = std::move( snapshot._mapInstanceMember );
+        _objectDataLayerTable.assign( std::move( snapshot._mapObjectDataLayer ) );
         _fileIDTable               = std::move( snapshot._fileIDTable );
         _listUnresolvedSceneObject = std::move( snapshot._listUnresolvedSceneObject );
         _mapStateHeldNode          = std::move( snapshot._mapStateHeldNode );

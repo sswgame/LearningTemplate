@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 
@@ -29,6 +30,19 @@ namespace
 {
     struct NetLockstepTestInternal
     {
+        static constexpr const utf8* kLocalPlayerField    = "_localPlayer";
+        static constexpr const utf8* kTickInputField      = "_listTickInput";
+        static constexpr const utf8* kTickChecksumField   = "_listTickChecksum";
+        static constexpr const utf8* kRollbackCountField  = "_rollbackCount";
+        static constexpr const utf8* kStallCountField      = "_stallCount";
+
+        /** @brief 받아 두고 아직 진행하지 않은 틱 수입니다. */
+        static int32 getQueuedTickCount( const LockstepSession& session ) { return test::ReflectedFieldRead::readReference<KeyedRingBuffer<LockstepSession::TickInput>>( session, kTickInputField ).getCount(); }
+        /** @brief 모두의 체크섬을 기다리는 틱 수입니다. */
+        static int32 getPendingChecksumCount( const LockstepSession& session ) { return test::ReflectedFieldRead::readReference<KeyedRingBuffer<vector<int64>>>( session, kTickChecksumField ).getCount(); }
+        static uint64 getRollbackCount( const RollbackSession& session ) { return test::ReflectedFieldRead::readReference<DevCounter>( session, kRollbackCountField ).get(); }
+        static int32  getStallCount( const RollbackSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kStallCountField ); }
+
         /** @brief 서버(포트 4000) + 클라이언트 @p clientCount(4001 부터)를 30 프레임 동안 연결하고, 그 뒤 모든 엔드포인트에 @p conditions 를 겁니다. */
         static void connectLockstepCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEmulationConditions& conditions )
         {
@@ -189,7 +203,7 @@ SW_TEST_CASE( NetLockstepTest, LockstepPlayersAdvanceIdenticallyAndDetectDesyncs
         for ( int32 index = 0; index < 3; ++index )
         {
             LockstepSession& session = listSession[static_cast<size_t>( index )];
-            (void)session.submitLocalInput( vector<uint8>{ static_cast<uint8>( session.getLocalPlayer() * 50 + frame / 2 ) } ); // 예약이 찼으면 이 틱의 입력만 빠진다 — 테스트는 양쪽이 같은 입력을 받는지만 본다
+            (void)session.submitLocalInput( vector<uint8>{ static_cast<uint8>( test::ReflectedFieldRead::read<int32>( session, NetLockstepTestInternal::kLocalPlayerField ) * 50 + frame / 2 ) } ); // 예약이 찼으면 이 틱의 입력만 빠진다 — 테스트는 양쪽이 같은 입력을 받는지만 본다
             vector<vector<uint8>> listInput;
             while ( session.tryAdvance( listInput ) )
             {
@@ -280,7 +294,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
         }
     }
     // 예측이 틀린 적이 있고, 되감아 고쳤다.
-    SW_EXPECT_TRUE( arrSession[0].getRollbackCount().get() > 0 && arrSession[1].getRollbackCount().get() > 0 );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getRollbackCount( arrSession[0] ) > 0 && NetLockstepTestInternal::getRollbackCount( arrSession[1] ) > 0 );
     SW_EXPECT_TRUE( arrSession[0].getFrame() > 400 && arrSession[1].getFrame() > 400 );
     // 둘 다 확정한 프레임까지는 상태가 같다.
     const int32 confirmed = std::min( arrSession[0].getConfirmedFrame(), arrSession[1].getConfirmedFrame() );
@@ -310,7 +324,7 @@ SW_TEST_CASE( NetLockstepTest, RollbackPredictsRewindsAndConvergesOnBothSides )
         (void)arrSession[0].advanceFrame( 0 );
     }
     SW_EXPECT_TRUE( arrSession[0].getFrame() - before <= settings._maxPrediction + 2 );
-    SW_EXPECT_TRUE( arrSession[0].getStallCount() > 0 );
+    SW_EXPECT_TRUE( NetLockstepTestInternal::getStallCount( arrSession[0] ) > 0 );
 }
 
 /**
@@ -383,8 +397,8 @@ SW_TEST_CASE( NetLockstepTest, LateMessagesOfThePreviousMatchAreIgnored )
     checksum._player  = 1;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Checksum>( checksum ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    SW_EXPECT_EQUAL( 0, session.getQueuedTickCount() );
-    SW_EXPECT_EQUAL( 0, session.getPendingChecksumCount() );
+    SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getQueuedTickCount( session ) );
+    SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getPendingChecksumCount( session ) );
     SW_EXPECT_EQUAL( LockstepSession::kNoLeaveTick, session.getLeaveTick( 1 ) );
 
     input._matchID = 2;
@@ -543,7 +557,7 @@ SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
 {
     LockstepSession session;
     SW_REQUIRE_TRUE( session.initialize( nullptr, 2, 0, LockstepDesc{ 2 } ) );
-    const int32       queuedBefore = session.getQueuedTickCount();
+    const int32       queuedBefore = NetLockstepTestInternal::getQueuedTickCount( session );
     NetMessageWriter  writer;
     LockstepInputBody input;
     input._player = 1;
@@ -554,14 +568,14 @@ SW_TEST_CASE( NetLockstepTest, FarFutureInputIsIgnored )
         SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Input>( input ) ) );
         SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
     }
-    SW_EXPECT_EQUAL( queuedBefore, session.getQueuedTickCount() );
+    SW_EXPECT_EQUAL( queuedBefore, NetLockstepTestInternal::getQueuedTickCount( session ) );
     LockstepChecksumBody checksum;
     checksum._player   = 1;
     checksum._tick     = 1000000;
     checksum._checksum = 7;
     SW_REQUIRE_TRUE( ( writer.writeMessage<NetLockstepMessage::Table, NetLockstepMessage::Checksum>( checksum ) ) );
     SW_EXPECT_TRUE( NetHandleResult::Handled == session.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ) ) );
-    SW_EXPECT_EQUAL( 0, session.getPendingChecksumCount() );
+    SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getPendingChecksumCount( session ) );
 
     // 다음 틱(2)은 받는다 — 내 입력과 함께 세 틱을 진행한다.
     input._tick  = 2;
@@ -628,7 +642,7 @@ SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
     {
         session.reportChecksum( tick, 7u ); // 상대(플레이어 1)는 알리지 않는다 — 열 틱이 기다린다
     }
-    SW_EXPECT_EQUAL( 10, session.getPendingChecksumCount() );
+    SW_EXPECT_EQUAL( 10, NetLockstepTestInternal::getPendingChecksumCount( session ) );
     NetMessageWriter      writer;
     vector<vector<uint8>> listInput;
     const vector<uint8>   listEmpty;
@@ -643,9 +657,9 @@ SW_TEST_CASE( NetLockstepTest, PendingChecksumsExpireOneTickAtATime )
         SW_REQUIRE_TRUE( session.tryAdvance( listInput ) );
         const uint32 currentTick = session.getCurrentTick();
         const int32  expired     = currentTick > LockstepSession::kChecksumWindow ? static_cast<int32>( currentTick - LockstepSession::kChecksumWindow ) : 0;
-        SW_EXPECT_EQUAL( 10 - expired, session.getPendingChecksumCount() );
+        SW_EXPECT_EQUAL( 10 - expired, NetLockstepTestInternal::getPendingChecksumCount( session ) );
     }
-    SW_EXPECT_EQUAL( 0, session.getQueuedTickCount() );
+    SW_EXPECT_EQUAL( 0, NetLockstepTestInternal::getQueuedTickCount( session ) );
 }
 
 /**

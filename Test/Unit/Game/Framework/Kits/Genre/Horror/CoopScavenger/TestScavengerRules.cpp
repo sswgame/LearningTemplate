@@ -22,6 +22,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
 
@@ -63,6 +64,10 @@ namespace
 </ScavengerCatalog>)";
 
     constexpr float32 kScavengerTolerance = 1.0e-3f;
+
+    // ScavengerFacility 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kLockedDoorCountField = "_lockedDoorCount";
+    constexpr const utf8* kRoomCountField        = "_roomCount";
 
     /** @brief 손으로 짠 상태 바이트의 조각입니다. 정상 경로로 만들 수 없는 판을 읽기에 넣을 때 씁니다(머리 · 본문은 `StateBytesTestUtil`). */
     struct ScavengerStateBytes
@@ -475,8 +480,8 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LayoutIsConnectedAndDeterministic )
     SW_REQUIRE_TRUE( pMoon != nullptr );
     SW_REQUIRE_TRUE( _facility.createLayout( *pMoon, 7u, 1.0f ) );
 
-    SW_EXPECT_EQUAL( 3, _facility.getRoomCount() );
-    SW_EXPECT_EQUAL( 0, _facility.getLockedDoorCount() );
+    SW_EXPECT_EQUAL( 3, sw::test::ReflectedFieldRead::read<int32>( _facility, kRoomCountField ) );
+    SW_EXPECT_EQUAL( 0, sw::test::ReflectedFieldRead::read<int32>( _facility, kLockedDoorCountField ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "ship", "outside" ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "outside", "entrance" ) );
     SW_EXPECT_TRUE( _facility.canTraverse( "entrance", "room1" ) ); // 첫 방의 부모는 정문뿐이다
@@ -509,7 +514,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LayoutIsConnectedAndDeterministic )
 SW_TEST_CASE_F( ScavengerFacilityTest, CompanyMoonHasNoFacility )
 {
     SW_REQUIRE_TRUE( _facility.createLayout( *_catalog.findMoon( "company" ), 7u, 1.0f ) );
-    SW_EXPECT_EQUAL( 0, _facility.getRoomCount() );
+    SW_EXPECT_EQUAL( 0, sw::test::ReflectedFieldRead::read<int32>( _facility, kRoomCountField ) );
     SW_EXPECT_TRUE( _facility.getGroundScrap().empty() );
     SW_EXPECT_TRUE( _facility.canTraverse( "ship", "outside" ) );
     SW_EXPECT_FALSE( _facility.canTraverse( "outside", "entrance" ) );
@@ -552,7 +557,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, LockedDoorsUseBorrowedFlags )
     flags.setFlag( sw::test::declareTestFlag( "story.beat" ) );
     sw::ScavengerFacility facility{ locked, flags };
     SW_REQUIRE_TRUE( facility.createLayout( *locked.findMoon( "rust" ), 7u, 1.0f ) );
-    SW_EXPECT_EQUAL( 2, facility.getLockedDoorCount() );
+    SW_EXPECT_EQUAL( 2, sw::test::ReflectedFieldRead::read<int32>( facility, kLockedDoorCountField ) );
 
     SW_EXPECT_FALSE( facility.canTraverse( "entrance", "room1" ) );
     SW_EXPECT_FALSE( facility.unlockDoor( "entrance" ) ); // 잠기지 않았다
@@ -624,7 +629,7 @@ SW_TEST_CASE_F( ScavengerFacilityTest, StateRoundTripRebuildsGraph )
     sw::ScavengerFacility restored{ _catalog, flags };
     sw::Archive           reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( 3, restored.getRoomCount() );
+    SW_EXPECT_EQUAL( 3, sw::test::ReflectedFieldRead::read<int32>( restored, kRoomCountField ) );
     SW_EXPECT_EQUAL( 30, restored.computeGroundValue() );
     SW_EXPECT_TRUE( restored.canTraverse( "outside", "entrance" ) );
     SW_EXPECT_EQUAL( _facility.placeScrap( ScavengerTestUtil::makeScrap( 0, 1, 1.0f, false ), "entrance" ), restored.placeScrap( ScavengerTestUtil::makeScrap( 0, 1, 1.0f, false ), "entrance" ) );
@@ -909,7 +914,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, SellingFulfilsQuota )
     SW_EXPECT_EQUAL( 3, static_cast<int32>( _expedition->getShipScrap().size() ) );
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->routeTo( "company" ) );
     SW_REQUIRE_EQUAL( sw::ScavengerActionResult::Ok, _expedition->land() );
-    SW_EXPECT_EQUAL( 0, _expedition->getFacility().getRoomCount() );
+    SW_EXPECT_EQUAL( 0, sw::test::ReflectedFieldRead::read<int32>( _expedition->getFacility(), kRoomCountField ) );
 
     SW_EXPECT_EQUAL( 30, _expedition->sellAllShipScrap( result ) );
     SW_EXPECT_EQUAL( sw::ScavengerActionResult::Ok, result );
@@ -1129,7 +1134,7 @@ SW_TEST_CASE_F( ScavengerExpeditionTest, ExpeditionDeterminism )
             (void)expedition.movePlayer( 0, arrRoute[51 - stepIndex] );
         if ( stepIndex == 52 )
         {
-            (void)expedition.movePlayer( 0, sw::ScavengerExpedition::getShipAreaID() );
+            (void)expedition.movePlayer( 0, sw::ScavengerFacility::getShipAreaID() );
             (void)expedition.depositToShip( 0 );
         }
         expedition.update( sw::GameSeconds{ 2.0f } ); // 하루 240 초 — 내린 지 90 걸음에 자정이라 저절로 뜬다

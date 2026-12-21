@@ -11,6 +11,11 @@
 	<EditorWaitStable/>
 	<DevCommand line="panel.focus shortcuts"/>
 	<EditorWaitStable/>
+	<!-- 명령 표는 보이는 줄만 그린다 — 거르기로 edit.* 줄을 앞으로 모아 Set 표식이 그려지게 한다. -->
+	<EditorClick mark="shortcuts.filter"/>
+	<EditorWaitStable/>
+	<EditorText value="edit."/>
+	<EditorWaitStable/>
 	<EditorClick mark="shortcuts.set.edit.undo"/>
 	<EditorWaitStable/>
 	<EditorKey key="Ctrl+U"/>

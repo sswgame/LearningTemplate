@@ -1156,7 +1156,6 @@ namespace sw
             static uint32 validateAttachmentHistories( const RenderPipelineDesc& desc, string_view sourcePath )
             {
                 uint32 issueCount{ 0 };
-                uint32 jitterPassCount{ 0 };
                 for ( const RenderGraphPassDesc& pass : desc._listPass )
                 {
                     const EngineTextureRole historyRole = pass._resolvedHistoryRole;
@@ -1188,12 +1187,6 @@ namespace sw
                         SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterMissing", "[%#] TAA pass '%#': declare _bTemporalJitter=\"true\" - TAA accumulates jittered frames", sourcePath, pass._name );
                         ++issueCount;
                     }
-                    jitterPassCount += pass._bTemporalJitter != SW_FALSE ? 1u : 0u;
-                }
-                if ( jitterPassCount > 1 )
-                {
-                    SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterTwice", "[%#] %# passes declare _bTemporalJitter - the view projection has one jitter, so one pass owns it", sourcePath, jitterPassCount );
-                    ++issueCount;
                 }
                 // @p fnPassMatches 를 만족하는 패스의 첫 컬러 출력이 @p attachment 면 true 입니다.
                 const auto isFirstOutputOfPass = [&desc]( const RenderPassAttachment& attachment, bool ( *fnPassMatches )( const RenderGraphPassDesc& ) )
@@ -2034,16 +2027,6 @@ namespace sw
                     const RenderGraphPassDesc& pass = desc._listPass[passIndex];
                     if ( pass._type != RenderPassKind::PostProcessMaterial || pass._blendableLocation == PostProcessBlendableLocation::None )
                         continue;
-                    for ( size_t earlierIndex = 0; earlierIndex < passIndex; ++earlierIndex )
-                    {
-                        const RenderGraphPassDesc& earlier = desc._listPass[earlierIndex];
-                        if ( earlier._type == RenderPassKind::PostProcessMaterial && earlier._blendableLocation == pass._blendableLocation )
-                        {
-                            SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,
-                                             earlier._name, pass._name, getEnumName( pass._blendableLocation ) );
-                            ++issueCount;
-                        }
-                    }
                     if ( pass._blendableLocation != PostProcessBlendableLocation::ReplacingTonemap )
                         continue;
                     if ( pass._listResolvedColorOutput.size() != 1 )
@@ -2212,7 +2195,7 @@ namespace sw
     } // namespace
 
     /**
-     * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)만 빼고. 톤맵하는 패스도 하나다. 프레임 패스 종류는 예외 없이 한 번이다(`FramePassTypeDuplicated`).
+     * @brief 2-0a) 뷰 패스 종류는 한 번이다 — 여러 번 둘 수 있는 종류(`RenderPassKindInfo::isRepeatableViewPass`)만 빼고. 톤맵하는 패스 · 지터 패스 · 후처리 머티리얼 자리도 하나다(조회 표의 첫 번호를 쓴다). 프레임 패스 종류는 예외 없이 한 번이다(`FramePassTypeDuplicated`).
      * @details 실행이 종류 하나의 상태(TAA 기록 · 조명 타일 · 입자 원본 · 깊이 프리패스 표시)를 쥐고 그 종류의 첫 패스를 찾는다. 둘째 패스의 서술은 조용히 무시되거나 첫째의 상태를 덮는다.
      *          같은 것의 첫 패스 번호는 조회 표(`rebuildPassSlots`)가 이미 쥐고 있어 다시 찾지 않는다. 이 패스가 첫 패스가 아니면 앞에 있고, 오류는 둘째 패스에서 첫 패스를 가리킨다.
      */
@@ -2226,6 +2209,20 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTonemapsTwice", "[%#] pass '%#' tonemaps, and so does pass '%#' - one pass applies the tonemap (auto exposure reads it)", sourcePath, pass._name,
                                  _desc._listPass[_lookup._tonemapSlot._firstIndex]._name );
+                ++issueCount;
+            }
+            if ( pass._bTemporalJitter != SW_FALSE && passIndex != _lookup._temporalJitterSlot._firstIndex )
+            {
+                SW_LOG_ERROR_ID( "RenderPipelineAsset.PassTemporalJitterTwice", "[%#] pass '%#' declares _bTemporalJitter, and so does pass '%#' - the view projection has one jitter, so one pass owns it", sourcePath, pass._name,
+                                 _desc._listPass[_lookup._temporalJitterSlot._firstIndex]._name );
+                ++issueCount;
+            }
+            const uint32 locationIndex    = static_cast<uint32>( pass._blendableLocation );
+            const bool   bTrackedLocation = pass._type == RenderPassKind::PostProcessMaterial && locationIndex < kPostProcessBlendableLocationCount;
+            if ( bTrackedLocation && passIndex != _lookup._arrBlendableSlot[locationIndex]._firstIndex )
+            {
+                SW_LOG_ERROR_ID( "RenderPipelineAsset.PassPostMaterialLocationTwice", "[%#] passes '%#' and '%#' both take blendable location %# - one PostProcessMaterial pass per location", sourcePath,
+                                 _desc._listPass[_lookup._arrBlendableSlot[locationIndex]._firstIndex]._name, pass._name, getEnumName( pass._blendableLocation ) );
                 ++issueCount;
             }
             const uint32 kindIndex  = static_cast<uint32>( pass._type );

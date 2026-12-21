@@ -112,6 +112,10 @@ namespace sw
         bool isDead() const { return _bLaunched == SW_TRUE && _healthMachine.isAlive() == false; }
         /** @brief 체력 원천의 읽기입니다 — 쓰러짐은 `isDead()`. */
         HealthReading getHealthReading() const;
+        /**
+         * @brief 무기 판정이 맞혔습니다(`IHitReceiver` 포트의 몸통, 틱 밖 · 게임 스레드). 기본 피해 × 히트 존 배율을 깎고, 쓰러지면 치명 사건을 내 래그돌로 넘깁니다.
+         */
+        void receiveHit( const HitInfo& hit );
         /** @brief 쓰러진 뒤 시체 시간이 지나 걷어도 되면 true 입니다. */
         bool              isRemovable() const { return isDead() && _phaseTime >= _corpse.toSecondsFloat32(); }
         ShooterEnemyPhase getPhase() const { return _phase; }
@@ -134,10 +138,6 @@ namespace sw
         void onRegister( GameObjectManager& manager ) override;
 
     private:
-        /**
-         * @brief 무기 판정이 맞혔습니다(`IHitReceiver::receiveHit`, 틱 밖 · 게임 스레드). 기본 피해 × 히트 존 배율을 깎고, 쓰러지면 치명 사건을 내 래그돌로 넘깁니다.
-         */
-        void handleHit( const HitInfo& hit );
         /** @brief 휘두름 클립의 맞는 알림(`_attackHitEvent`, `GameObjectEvents::_animationNotify`)을 받습니다(게임 스레드, 애니메이션 평가 뒤). 휘두르는 중이면 다음 틱이 맞힘을 처리합니다. */
         void handleAnimationNotify( const AnimationNotifyInfo& notify );
         /** @brief 체력을 깎고 움찔하거나 쓰러진다(틱 밖 · 게임 스레드). 이번 피해로 쓰러졌으면 true 입니다(이미 쓰러졌으면 false). */
@@ -234,17 +234,7 @@ namespace sw
         [[maybe_unused]] uint8 _reserved : 1;
 
     private:
-        /** @brief 체력 읽기 계약을 주인의 `getHealthReading` 으로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct HealthSourcePort final : IHealthSource
-        {
-            HealthReading getHealthReading() const override;
-        };
-        HealthSourcePort _healthSourcePort;
-        /** @brief 맞음 피해를 주인의 `handleHit` 으로 넘기는 포트입니다(`CharacterRayHit::deliverHit` 가 찾는다). */
-        struct HitReceiverPort final : IHitReceiver
-        {
-            void receiveHit( const HitInfo& hit ) override;
-        };
-        HitReceiverPort _hitReceiverPort;
+        HealthSourcePort<ShooterEnemyComponent> _healthSourcePort; ///< `REFLECT_INTERFACE` 포트
+        HitReceiverPort<ShooterEnemyComponent>  _hitReceiverPort;  ///< `REFLECT_INTERFACE` 포트(`CharacterRayHit::deliverHit` 가 찾는다)
     };
 } // namespace sw

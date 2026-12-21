@@ -240,8 +240,7 @@ namespace sw
         void                         setSettings( const ActionCombatRoomRules& settings ) { _settings = settings; }
         const ActionCombatRoomRules& getSettings() const { return _settings; }
         /** @brief 룸 종류마다의 적 배치를 정합니다. `clear` 로 지워지지 않습니다. */
-        void                          setLayout( const ActionCombatRoomLayout& layout ) { _layout = layout; }
-        const ActionCombatRoomLayout& getLayout() const { return _layout; }
+        void setLayout( const ActionCombatRoomLayout& layout ) { _layout = layout; }
 
         /** @brief 룸 상태와 액터를 비웁니다. */
         void clear();
@@ -256,8 +255,6 @@ namespace sw
         bool isActive() const { return _kind != ActionCombatRoomKind::None; }
         /** @brief 룸 종류를 반환합니다. */
         ActionCombatRoomKind getKind() const { return _kind; }
-        /** @brief 이 룸의 적을 다 쓰러뜨렸으면 true 입니다. 판 결과는 아니다(홀을 비우면 보스 룸이 열린다). 승패는 디렉터가 `MatchResult` 로 낸다. */
-        bool isCleared() const { return _bCleared != SW_FALSE; }
         /** @brief 플레이어 무적 여부를 반환합니다. */
         bool isPlayerInvulnerable() const { return _invulnerable.isActive(); }
         /** @brief 공격 쿨다운이 끝나 다음 공격 입력이 먹으면 true 를 반환합니다. */

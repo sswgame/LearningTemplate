@@ -87,12 +87,7 @@ namespace sw
         /** @brief 열린 판의 식당입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
         const RestaurantSimulation& getSimulation() const { return requireSimulation(); }
         /** @brief 열린 판의 창고입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
-        const Inventory& requirePantry() const
-        {
-            if ( _pantry.has_value() == false )
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            return *_pantry;
-        }
+        const Inventory&                   requirePantry() const { return _pantry.value( SW_FUNCTION_SIGNATURE ); }
         const RestaurantRules&             getSettings() const { return _settings; }
         const vector<CatalogKey<ItemDef>>& getIngredients() const { return _listIngredient; }
         FUNCTION( Watch = "Restaurant.Phase", Tooltip = "RestaurantPhase name of the restaurant" )

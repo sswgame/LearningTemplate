@@ -434,10 +434,13 @@ namespace sw
             const GPUShaderPermutation* pPermutation = batch._shaderPermutation == kInvalidShaderPermutation ? nullptr : findShaderPermutation( batch._shaderPermutation );
             if ( pPermutation == nullptr )
                 continue;
-            const bool bDistortion = VectorUtil::containsIf( pPermutation->_listDefine, []( const string& define )
-            { return define == kMaterialDistortionDefine; } );
-            const bool bRefraction = VectorUtil::containsIf( pPermutation->_listDefine, []( const string& define )
-            { return define == kMaterialRefractionDefine; } );
+            bool bDistortion = false;
+            bool bRefraction = false;
+            for ( const string& define : pPermutation->_listDefine )
+            {
+                bDistortion = bDistortion || define == kMaterialDistortionDefine;
+                bRefraction = bRefraction || define == kMaterialRefractionDefine;
+            }
             if ( bDistortion == false && bRefraction == false )
                 continue;
             _bDistortionBatches = ( _bDistortionBatches != SW_FALSE || bDistortion ) ? SW_TRUE : SW_FALSE;

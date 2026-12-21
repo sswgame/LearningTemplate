@@ -29,4 +29,14 @@ namespace sw
         /** @brief 맞음 하나의 피해를 받습니다. 쓰러짐을 정하면 치명 사건을 낸다(`CharacterRayHit::deliverFatalHit`). */
         virtual void receiveHit( const HitInfo& hit ) = 0;
     };
+
+    /**
+     * @brief 주인 @p TOwner 의 공개 `receiveHit` 으로 맞음 피해 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IHitReceiver, _port )` 와
+     *        `HitReceiverPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     */
+    template <typename TOwner>
+    struct HitReceiverPort final : IHitReceiver
+    {
+        void receiveHit( const HitInfo& hit ) override { getPortOwner<TOwner, IHitReceiver>( *this ).receiveHit( hit ); }
+    };
 } // namespace sw

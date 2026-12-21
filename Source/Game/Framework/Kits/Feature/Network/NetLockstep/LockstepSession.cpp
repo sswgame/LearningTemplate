@@ -24,7 +24,6 @@ namespace sw
         , _localPlayer{ 0 }
         , _inputDelay{ 0 }
         , _matchID{ 0 }
-        , _stallCount{ 0 }
         , _currentTick{ 0 }
         , _desyncTick{ 0 }
         , _bDesynced{ SW_FALSE }
@@ -59,7 +58,6 @@ namespace sw
         _listTickChecksum.initialize( static_cast<int32>( 2 * kChecksumWindow ) );
         _listNextInputTick.assign( static_cast<size_t>( _playerCount ), 0u );
         _listLeaveTick.assign( static_cast<size_t>( _playerCount ), kNoLeaveTick );
-        _stallCount  = 0;
         _currentTick = 0;
         _desyncTick  = 0;
         _bDesynced   = SW_FALSE;
@@ -182,10 +180,7 @@ namespace sw
             bReady          = bHas || isPresentAt( player, _currentTick ) == false;
         }
         if ( bReady == false )
-        {
-            ++_stallCount;
             return false;
-        }
         if ( pTickInput != nullptr )
         {
             outListInput = std::move( pTickInput->_listInput );

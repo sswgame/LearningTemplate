@@ -234,12 +234,6 @@ namespace sw
         return AbsolutePosition{ pRacer != nullptr ? pRacer->_motor.getPosition() : float3{} };
     }
 
-    int32 KartGameModeComponent::getPlayerPlace() const
-    {
-        const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
-        return pPlayer != nullptr ? pPlayer->_place : 0;
-    }
-
     int32 KartGameModeComponent::getPlayerFinishPlace() const
     {
         const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
@@ -255,11 +249,6 @@ namespace sw
     int32 KartGameModeComponent::getFinishedCount() const
     {
         return _race.getFinishedCount();
-    }
-
-    bool KartGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const KartGameModeComponent>( *this, offsetof( KartGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
     }
 
     bool KartGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const

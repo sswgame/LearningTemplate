@@ -39,13 +39,6 @@ namespace sw
         /** @brief 실패 표시를 보이거나 숨깁니다. */
         void setFailedShown( bool bShown );
 
-        int32            getScore() const { return _score; }
-        int32            getCombo() const { return _combo; }
-        int32            getAccuracy() const { return _accuracy; }
-        float32          getLifeRatio() const { return _lifeRatio; }
-        WidgetVisibility getClearedVisibility() const { return _clearedVisibility; }
-        WidgetVisibility getFailedVisibility() const { return _failedVisibility; }
-
     private:
         PROPERTY( DisplayName = "Score" )
         int32 _score{ 0 };

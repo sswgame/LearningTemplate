@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
@@ -238,35 +239,31 @@ namespace sw
         if ( evaluated != EquipResult::Ok )
             return evaluated;
         // 하나를 꺼내고 벗은 것은 인벤토리로 보낸다. 하나라도 공간이 없으면 두 쪽을 모두 되돌린다.
-        const Inventory             inventoryBefore = inventory;
-        const vector<EquipmentSlot> slotsBefore     = _listSlot;
-        const uint32                revisionBefore  = _revision;
-        const InventorySlot         taken           = inventory.takeFromSlot( inventorySlot, 1 );
-        vector<InventorySlot>       listRemoved;
+        ScopedRollback<Inventory>             inventoryRollback{ inventory };
+        ScopedRollback<vector<EquipmentSlot>> slotsRollback{ _listSlot };
+        ScopedRollback<uint32>                revisionRollback{ _revision };
+        const InventorySlot                   taken = inventory.takeFromSlot( inventorySlot, 1 );
+        vector<InventorySlot>                 listRemoved;
         (void)equip( targetSlot, taken, listRemoved );
         if ( inventory.addStacks( listRemoved ) == false )
-        {
-            inventory = inventoryBefore;
-            _listSlot = slotsBefore;
-            _revision = revisionBefore;
             return EquipResult::InventoryFull;
-        }
+        inventoryRollback.commit();
+        slotsRollback.commit();
+        revisionRollback.commit();
         return EquipResult::Ok;
     }
 
     bool Equipment::unequipToInventory( const hashed_string& slot, Inventory& inventory )
     {
-        const vector<EquipmentSlot> slotsBefore    = _listSlot;
-        const uint32                revisionBefore = _revision;
-        vector<InventorySlot>       listRemoved;
+        ScopedRollback<vector<EquipmentSlot>> slotsRollback{ _listSlot };
+        ScopedRollback<uint32>                revisionRollback{ _revision };
+        vector<InventorySlot>                 listRemoved;
         if ( unequip( slot, listRemoved ) != EquipResult::Ok )
             return false;
         if ( inventory.addStacks( listRemoved ) == false ) // 넣지 못하면 가방은 그대로다 — 장비만 되돌린다
-        {
-            _listSlot = slotsBefore;
-            _revision = revisionBefore;
             return false;
-        }
+        slotsRollback.commit();
+        revisionRollback.commit();
         return true;
     }
 
@@ -336,11 +333,28 @@ namespace sw
         outStats.clear();
         for ( const EquipmentSlot& equipSlot : _listSlot )
         {
-            if ( equipSlot._item.isEmpty() || equipSlot._bSuppressed == SW_TRUE )
-                continue;
-            const ItemDef* pDef = _pCatalog->find( equipSlot._item._itemID );
+            const ItemDef* pDef = findStatDef( equipSlot );
             if ( pDef != nullptr )
                 outStats.merge( pDef->_stats );
         }
+    }
+
+    float32 Equipment::sumStat( const hashed_string& name ) const
+    {
+        float32 total = 0.0f;
+        for ( const EquipmentSlot& equipSlot : _listSlot )
+        {
+            const ItemDef* pDef = findStatDef( equipSlot );
+            if ( pDef != nullptr )
+                total += pDef->_stats.getValue( name );
+        }
+        return total;
+    }
+
+    const ItemDef* Equipment::findStatDef( const EquipmentSlot& slot ) const
+    {
+        if ( slot._item.isEmpty() || slot._bSuppressed == SW_TRUE )
+            return nullptr;
+        return _pCatalog->find( slot._item._itemID );
     }
 } // namespace sw

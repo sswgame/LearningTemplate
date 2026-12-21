@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
@@ -317,7 +318,9 @@ namespace sw
             unloadModule( moduleRecord, nullptr ); // 등록 실패의 정리라 시간을 남기지 않는다
             ModuleShadowCopy::removeArtifacts( moduleRecord._tempModulePath );
         }
-        _mapModule.erase( string( moduleName ) );
+        const auto recordIt = ContainerUtil::find( _mapModule, moduleName );
+        if ( recordIt != _mapModule.end() )
+            _mapModule.erase( recordIt );
         return false;
     }
 
@@ -538,7 +541,7 @@ namespace sw
 
     ModuleHotReloadManager::ModuleRecord* ModuleHotReloadManager::findRecord( string_view moduleName ) const
     {
-        const auto it = _mapModule.find( string( moduleName ) );
+        const auto it = ContainerUtil::find( _mapModule, moduleName );
         return it != _mapModule.end() ? it->second.get() : nullptr;
     }
 

@@ -29,7 +29,6 @@ namespace sw
             : _pDevice{ pDevice }
             , _pCommandList{ pCmdList }
             , _pState{ pState }
-            , _bComputeQueueList{ SW_FALSE }
             , _listBarrierScratch{}
             , _type{ D3D12_COMMAND_LIST_TYPE_DIRECT }
             , _entry{}
@@ -102,6 +101,8 @@ namespace sw
         void                     fullBarrierNative() override;
 
     private:
+        /** @brief COMPUTE 리스트에 기록하는가입니다. 그 리스트의 배리어는 컴퓨트가 아는 상태만 쓴다(`toQueueState`). */
+        bool isComputeQueueList() const { return _type == D3D12_COMMAND_LIST_TYPE_COMPUTE; }
         /**
          * @brief 등록된 bindless 인덱스의 버퍼 GPU 주소입니다. 루트 CBV 에 그대로 바인딩합니다(t 와 u 는 슬롯 테이블이라 이 경로를 쓰지 않습니다).
          * @details 락 없이 고정 크기 읽기 표를 봅니다(`RHIBindlessReadSlot`).
@@ -154,7 +155,6 @@ namespace sw
         D3D12RHIDevice*                _pDevice;
         ID3D12GraphicsCommandList4*    _pCommandList;
         D3D12RecordingState*           _pState;
-        uint8                          _bComputeQueueList;  ///< COMPUTE 리스트에 기록하는가. 그 리스트의 배리어는 컴퓨트가 아는 상태만 쓴다(toQueueState)
         vector<D3D12_RESOURCE_BARRIER> _listBarrierScratch; ///< 텍스처 전이 배리어를 모으는 임시 목록(이 리스트의 기록 스레드만 쓴다)
         D3D12_COMMAND_LIST_TYPE        _type;               ///< 리스트가 쌍을 바꿀 때 같은 종류의 풀에서 빌린다
         D3D12CommandListEntry          _entry;              ///< 리스트 전용 커맨드 리스트와 얼로케이터(프레임 스트림은 비어 있다)
