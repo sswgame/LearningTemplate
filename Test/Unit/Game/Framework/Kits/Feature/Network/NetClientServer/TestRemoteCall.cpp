@@ -24,7 +24,7 @@
 
 namespace
 {
-    constexpr const sw::utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kClientInvokedCountField = "_invokedCount"; ///< `RemoteCallClient` 의 `PROPERTY( Transient )` 칸
 }
 
 namespace sw
@@ -240,8 +240,8 @@ using namespace sw;
 
 namespace
 {
-    constexpr uint32          kAvatarID           = 11;
-    constexpr const sw::utf8* kServerTargetsField = "_targets"; ///< `RemoteCallServer` 의 `PROPERTY( Transient )` 칸
+    constexpr uint32      kAvatarID           = 11;
+    constexpr const utf8* kServerTargetsField = "_targets"; ///< `RemoteCallServer` 의 `PROPERTY( Transient )` 칸
 
     /** @brief 서버에 그 번호의 대상이 등록돼 있으면 true 입니다. */
     bool hasServerTarget( const RemoteCallServer& server, uint32 targetID )

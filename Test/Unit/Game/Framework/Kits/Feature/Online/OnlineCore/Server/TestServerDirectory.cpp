@@ -52,8 +52,8 @@ namespace
         return query;
     }
 
-    constexpr const sw::utf8* kRefreshCountField = "_refreshCount";     ///< `ServerDirectoryReader` 의 `PROPERTY( Transient )` 칸
-    constexpr const sw::utf8* kOutstandingField  = "_outstandingCount"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kRefreshCountField = "_refreshCount";     ///< `ServerDirectoryReader` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kOutstandingField  = "_outstandingCount"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
 
     /** @brief 읽는 중(답을 기다리는 요청이 있음)이면 true 입니다. */
     bool isRefreshing( const sw::ServerDirectoryReader& reader ) { return sw::test::ReflectedFieldRead::read<int32>( reader, kOutstandingField ) > 0; }
