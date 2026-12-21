@@ -18,11 +18,13 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternHorse.h"
 
+#include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class VehicleSeatComponent;
     struct WesternHorseDef;
     class Archive;
 
@@ -90,8 +92,8 @@ namespace sw
         void throwRiders();
         /** @brief @p reaction 이 `Bucked` 면 앉은 이를 틱 뒤에 내리고, 반응을 그대로 돌려줍니다(`frighten` · `applyDamage` 가 같은 길을 쓴다). */
         WesternHorseReaction throwRidersOnBucked( WesternHorseReaction reaction );
-        /** @brief 운전석에 누가 앉아 있는지 반환합니다. */
-        bool isRidden() const;
+        /** @brief 운전석에 누가 앉아 있는지 반환합니다. 찾은 운전석은 `_driverSeat` 에 담아 둡니다. */
+        bool pollRidden();
 
     private:
         PROPERTY( Category = "Horse", DisplayName = "Game Mode", Tooltip = "Object with the western game mode whose catalog has this breed" )
@@ -109,6 +111,8 @@ namespace sw
         optional<WesternHorse> _horse; ///< 말을 열었으면 값이 있다
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 말을 열기 전에 받은 상태
+        PROPERTY( Transient )
+        TComponentHandle<VehicleSeatComponent> _driverSeat{}; ///< 찾아 둔 운전석(`pollRidden` 이 등록부 훑기를 매 틱 하지 않는다)
         PROPERTY( Transient )
         float32 _pendingGameHours{ 0.0f }; ///< 디렉터가 넘긴 게임 시간(`addGameHours`)으로 다음 틱이 쓴다
         PROPERTY( Transient )

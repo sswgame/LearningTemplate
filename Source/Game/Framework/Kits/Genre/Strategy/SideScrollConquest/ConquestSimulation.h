@@ -301,8 +301,10 @@ namespace sw
         PROPERTY( Transient )
         vector<int32> _listOrderSlot; ///< 병사 번호 → `_listOrderX` 의 자리(색인에 없으면 -1)
         PROPERTY( Transient )
-        vector<int32>          _listLadder; ///< 산 사다리 병사 번호(`isLaddered` 가 병사 전체 대신 이것만 훑는다)
-        const ConquestCatalog* _pCatalog;
+        vector<int32> _listLadder; ///< 산 사다리 병사 번호(`isLaddered` 가 병사 전체 대신 이것만 훑는다)
+        PROPERTY( Transient )
+        vector<RespawnSpawnPoint> _listHomePoint; ///< 지휘관이 죽어 있는 동안 걸음마다 채우는 부활 자리 그릇(걸음마다 새로 만들지 않는다)
+        const ConquestCatalog*    _pCatalog;
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
         PROPERTY( RuntimeState )

@@ -69,12 +69,21 @@ namespace sw
         int32 _selectedSource{ KlondikeGameModeComponent::kWasteSource };
         PROPERTY( Transient )
         AxisStepEdge _pickEdge; ///< 놓아야 다음 칸으로 옮긴다
+        PROPERTY( Transient )
+        uint32 _shownRevision{ 0 }; ///< 뷰모델에 마지막으로 넣은 판 번호(`KlondikeGame::getRevision`) — 판 · 고른 자리 · 결과가 같으면 글을 다시 짜지 않는다
+        PROPERTY( Transient )
+        int32 _shownSource{ 0 };
+        PROPERTY( Transient )
+        MatchResult _shownResult{ MatchResult::Ongoing };
+        PROPERTY( Transient )
+        uint8 _bBoardShown : 1; ///< 뷰모델에 판을 한 번이라도 넣었는가(뷰모델이 새로 생기면 꺼진다)
     };
 
     KlondikeViewComponent::KlondikeViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&KlondikeViewComponent::updateView, &KlondikeViewComponent::submitInput>() )
         , _hudViewModel{ nullptr }
         , _pickEdge{}
+        , _bBoardShown{ SW_FALSE }
     {
     }
 
@@ -91,6 +100,7 @@ namespace sw
     {
         (void)manager;
         _hudViewModel.reset(); // 지워지는 뷰모델은 HUD 가 스스로 뗀다
+        _bBoardShown = SW_FALSE;
     }
 
     void KlondikeViewComponent::updateView( GameObjectManager& manager, KlondikeGameModeComponent& director )
@@ -100,7 +110,16 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         (void)ensureHUDViewModel( _hudViewModel );
-        _hudViewModel->setBoard( director.getGame(), _selectedSource, director.getMatchResult() );
+        const KlondikeGame& game   = director.getGame();
+        const MatchResult   result = director.getMatchResult();
+        const bool          bSame  = _bBoardShown == SW_TRUE && _shownRevision == game.getRevision() && _shownSource == _selectedSource && _shownResult == result;
+        if ( bSame )
+            return; // 글 아홉 줄(카드 글 수십 개)을 만들어 보내도 뷰모델 세터가 같은 값이면 버렸다
+        _hudViewModel->setBoard( game, _selectedSource, result );
+        _shownRevision = game.getRevision();
+        _shownSource   = _selectedSource;
+        _shownResult   = result;
+        _bBoardShown   = SW_TRUE;
     }
 
     void KlondikeViewComponent::submitInput( const GameModeInput& input, KlondikeGameModeComponent& director )

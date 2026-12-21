@@ -15,6 +15,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
@@ -117,6 +118,33 @@ namespace sw
         IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
         if ( pOwner != nullptr && pBinder != nullptr )
             (void)pBinder->bindHUDViewModel( *pOwner, &viewModel ); // 걸지 못한 까닭은 HUD 가 남긴다
+    }
+
+    namespace
+    {
+        MeshComponent* findBodyMesh( GameObjectManager& manager, const GameObjectHandle& body )
+        {
+            GameObject* const pObject = body.isValid() ? manager.resolveGameObject( body ) : nullptr;
+            return pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
+        }
+    } // namespace
+
+    MeshComponent* GameModeViewComponent::placeBody( GameObjectManager& manager, const GameObjectHandle& body, const AbsolutePosition& center, const float3& scale )
+    {
+        MeshComponent* const pMesh = findBodyMesh( manager, body );
+        if ( pMesh == nullptr )
+            return nullptr;
+        pMesh->setVisible( true );
+        pMesh->setLocalScale( scale );
+        pMesh->setWorldPosition( manager.getWorldOrigin().toLocal( center ) );
+        return pMesh;
+    }
+
+    void GameModeViewComponent::hideBody( GameObjectManager& manager, const GameObjectHandle& body )
+    {
+        MeshComponent* const pMesh = findBodyMesh( manager, body );
+        if ( pMesh != nullptr )
+            pMesh->setVisible( false );
     }
 
     hashed_string GameModeViewComponent::makeInputTrackName( uint32 localUser ) const

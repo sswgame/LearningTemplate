@@ -70,6 +70,7 @@ namespace sw
         : _listMenu{}
         , _eventBuffer{}
         , _listSpoilageScratch{}
+        , _listSeatTaken{}
         , _crafter{ recipeCatalog }
         , _market{ shopCatalog, itemCatalog }
         , _settings{ settings }
@@ -616,30 +617,39 @@ namespace sw
 
     void RestaurantSimulation::seatCustomers()
     {
+        bool bSeatsMarked = false;
         for ( RestaurantCustomer& customer : _listCustomer )
         {
             if ( customer._state != CustomerState::Queued )
                 continue;
+            if ( bSeatsMarked == false )
+            {
+                // 앉은 손님을 한 번만 훑어 자리별 표를 만든다 — 줄이 없는 걸음(거의 전부)은 훑지 않는다.
+                bSeatsMarked = true;
+                _listSeatTaken.clear();
+                _listSeatTaken.resize( static_cast<size_t>( _settings._seatCount ), uint8{ 0 } );
+                for ( const RestaurantCustomer& other : _listCustomer )
+                {
+                    const bool bSeatInRange = 0 <= other._seat && other._seat < _settings._seatCount;
+                    if ( bSeatInRange && RestaurantSimulationInternal::isSeated( other ) )
+                        _listSeatTaken[static_cast<size_t>( other._seat )] = 1;
+                }
+            }
             int32 freeSeat = constant::invalid_index::kInt32;
             for ( int32 seat = 0; seat < _settings._seatCount && freeSeat < 0; ++seat )
             {
-                bool bTaken = false;
-                for ( const RestaurantCustomer& other : _listCustomer )
-                {
-                    if ( other._seat == seat && RestaurantSimulationInternal::isSeated( other ) )
-                    {
-                        bTaken = true;
-                        break;
-                    }
-                }
-                if ( bTaken == false )
+                if ( _listSeatTaken[static_cast<size_t>( seat )] == 0 )
                     freeSeat = seat;
             }
             if ( freeSeat < 0 )
                 return; // 줄은 들어온 순서이므로, 앞 손님이 못 앉으면 뒤 손님도 못 앉는다
             customer._seat = freeSeat;
             if ( placeOrder( customer ) == false )
+            {
                 leaveCustomer( customer, false );
+                continue;
+            }
+            _listSeatTaken[static_cast<size_t>( freeSeat )] = 1; // 주문이 받아져 앉았다
         }
     }
 

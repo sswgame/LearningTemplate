@@ -16,6 +16,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/Math.h"
@@ -136,6 +137,8 @@ namespace sw
         int32  getWidth() const { return _grid.getWidth(); }
         int32  getHeight() const { return _grid.getHeight(); }
         uint32 getStepCount() const { return _grid.getStepCount(); }
+        /** @brief 셀 · 상태가 바뀔 때마다(조작 · 스텝 · 읽기) 새로 받는 토큰입니다. 셀에서 만든 보기 목록을 든 쪽이 토큰을 들고 견주어 다시 만들지 정한다(복사본은 같은 셀이라 같은 토큰). */
+        const IdentityToken& getRevision() const { return _revision; }
 
         /**
          * @brief 기반 격자의 칸, 바람, 고정 스텝, 스텝 수를 씁니다. 설정과 규칙 테이블은 `make` 에서 받은 것이라 싣지 않고, 알림은 읽을 때 비웁니다.
@@ -163,10 +166,14 @@ namespace sw
         /** @brief `make` 가 검사한 규칙 표 @p rules 와 그 표로 만든 격자 @p grid 를 하나로 묶습니다. 격자는 이 객체의 표를 가리키도록 다시 연결합니다. */
         AdventureElementGrid( RuleSet&& rules, ElementGrid&& grid );
 
+        /** @brief 자극을 가하고, 바뀐 셀이 있으면 토큰을 새로 받습니다. 바뀐 셀 수를 반환합니다. */
+        int32 applyStimulus( const int2& cell, int32 stimulus );
+
     private:
         RuleSet                                   _rules;
         ElementGrid                               _grid;
         vector<ElementEvent>                      _listGridEvent; ///< 격자 알림을 옮겨 담는 버퍼(재사용한다)
         NotificationBuffer<AdventureElementEvent> _eventBuffer;
+        IdentityToken                             _revision;
     };
 } // namespace sw

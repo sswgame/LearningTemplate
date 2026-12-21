@@ -570,16 +570,18 @@ namespace sw
 
     void FarmGameModeComponent::logFarmStatus( bool bForce )
     {
-        const GameStateComponent* pState            = GameStateComponent::findOnOwner( *this );
-        const InventoryComponent* pBag              = findOnPlayerState<InventoryComponent>();
-        const WalletComponent*    pWallet           = findOnPlayerState<WalletComponent>();
-        const bool                bPlayerStateFound = pBag != nullptr && pWallet != nullptr;
-        if ( pState == nullptr || bPlayerStateFound == false )
+        const GameStateComponent* pState = GameStateComponent::findOnOwner( *this );
+        if ( pState == nullptr )
             return;
         const WorldClock& clock       = pState->getClock();
         const int32       hour        = clock.getHourInt();
         const bool        bReportHour = hour != _lastLoggedHour && hour % 6 == 0;
         if ( bForce == false && bReportHour == false )
+            return; // 매 프레임 오는 곳이다 — 플레이어 상태 찾기는 로그를 남길 때만 한다
+        const InventoryComponent* pBag              = findOnPlayerState<InventoryComponent>();
+        const WalletComponent*    pWallet           = findOnPlayerState<WalletComponent>();
+        const bool                bPlayerStateFound = pBag != nullptr && pWallet != nullptr;
+        if ( bPlayerStateFound == false )
             return;
         _lastLoggedHour      = hour;
         const CropDef* pCrop = _pCropCatalog->findCropBySeed( getSelectedSeed() );

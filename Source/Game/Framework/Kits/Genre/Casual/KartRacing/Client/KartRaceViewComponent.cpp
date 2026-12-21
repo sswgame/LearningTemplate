@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
@@ -105,6 +106,12 @@ namespace sw
         PrefabViewBatch _itemViews;
         PROPERTY( Transient )
         unique_ptr<KartHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        IdentityToken _trackRevision; ///< 조각 목록을 만든 때의 `KartTrack::getRevision` — 같으면 접선 · 길이 · 방향을 다시 풀지 않는다
+        PROPERTY( Transient )
+        vector<float4> _listPiecePose; ///< 조각마다 (가운데 x, y, z, 방향). 마지막 칸이 결승선 띠다
+        PROPERTY( Transient )
+        vector<float32> _listPieceLength; ///< 조각마다 보일 길이(m)
     };
 
     KartRaceViewComponent::KartRaceViewComponent()
@@ -113,6 +120,9 @@ namespace sw
         , _kartViews{}
         , _itemViews{}
         , _hudViewModel{ nullptr }
+        , _trackRevision{}
+        , _listPiecePose{}
+        , _listPieceLength{}
     {
     }
 
@@ -149,30 +159,46 @@ namespace sw
 
     void KartRaceViewComponent::showTrack( GameObjectManager& manager, const KartGameModeComponent& director )
     {
-        const KartTrack&                      track    = director.getTrack();
-        const vector<SplinePath::TablePoint>& listNode = track.getSpline().getTablePoints();
-        _trackViews.begin();
-        const size_t pieceCount = director.isRoadDrawnByScene() ? 0 : listNode.size(); // 씬의 길 메시가 그리면 결승선만 세운다
-        for ( size_t nodeIndex = 0; nodeIndex < pieceCount; ++nodeIndex )
+        const KartTrack& track = director.getTrack();
+        // 조각 목록은 길이 바뀔 때만 다시 푼다. show 는 프레임마다 부른다(색 걸기 계약: MaterialTintCache::apply).
+        if ( _listPiecePose.empty() || _trackRevision != track.getRevision() )
         {
-            const float3& from   = listNode[nodeIndex]._position;
-            const float3& to     = listNode[( nodeIndex + 1 ) % listNode.size()]._position;
-            const float3  delta  = to - from;
-            const float32 length = delta.getLength();
-            if ( length <= MathUtil::kEpsilon )
-                continue;
-            const float3 center = ( from + to ) * 0.5f;
+            const vector<SplinePath::TablePoint>& listNode = track.getSpline().getTablePoints();
+            _listPiecePose.clear();
+            _listPieceLength.clear();
+            for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
+            {
+                const float3& from   = listNode[nodeIndex]._position;
+                const float3& to     = listNode[( nodeIndex + 1 ) % listNode.size()]._position;
+                const float3  delta  = to - from;
+                const float32 length = delta.getLength();
+                if ( length <= MathUtil::kEpsilon )
+                    continue;
+                const float3 center = ( from + to ) * 0.5f;
+                _listPiecePose.push_back( float4{ center._x, center._y - kTrackThickness * 0.5f, center._z, MathUtil::atan2( delta._x, delta._z ) } );
+                _listPieceLength.push_back( length * kPieceOverlap );
+            }
+            const KartTrackFrame finish = track.sample( 0.0f );
+            _listPiecePose.push_back( float4{ finish._position._x, finish._position._y + kFinishLift - kTrackThickness * 0.5f, finish._position._z, MathUtil::atan2( finish._tangent._x, finish._tangent._z ) } );
+            _listPieceLength.push_back( kFinishLength );
+            _trackRevision = track.getRevision();
+        }
+        _trackViews.begin();
+        const size_t pieceCount = director.isRoadDrawnByScene() ? 0 : _listPiecePose.size() - 1; // 씬의 길 메시가 그리면 결승선만 세운다
+        for ( size_t pieceIndex = 0; pieceIndex < pieceCount; ++pieceIndex )
+        {
+            const float4& pose = _listPiecePose[pieceIndex];
             if ( _trackViews.show( manager, _trackPrefab, AbsolutePosition{
-                                                              float3{ center._x, center._y - kTrackThickness * 0.5f, center._z }
+                                                              float3{ pose._x, pose._y, pose._z }
             },
-                                   float3{ track.getWidth(), kTrackThickness, length * kPieceOverlap }, MathUtil::atan2( delta._x, delta._z ), _trackColor ) == false )
+                                   float3{ track.getWidth(), kTrackThickness, _listPieceLength[pieceIndex] }, pose._w, _trackColor ) == false )
                 return; // 까닭은 묶음이 남겼다
         }
-        const KartTrackFrame finish = track.sample( 0.0f );
+        const float4& finishPose = _listPiecePose.back();
         (void)_trackViews.show( manager, _trackPrefab, AbsolutePosition{
-                                                           float3{ finish._position._x, finish._position._y + kFinishLift - kTrackThickness * 0.5f, finish._position._z }
+                                                           float3{ finishPose._x, finishPose._y, finishPose._z }
         },
-                                float3{ track.getWidth(), kTrackThickness, kFinishLength }, MathUtil::atan2( finish._tangent._x, finish._tangent._z ), _finishColor );
+                                float3{ track.getWidth(), kTrackThickness, _listPieceLength.back() }, finishPose._w, _finishColor );
         _trackViews.end( manager );
     }
 

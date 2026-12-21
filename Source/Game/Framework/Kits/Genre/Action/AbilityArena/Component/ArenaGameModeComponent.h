@@ -122,7 +122,11 @@ namespace sw
         void launchProjectile( const AbilitySystemComponent& from, const float3& facing, const hashed_string& projectileID, const AbilityEffectSpec& damageEffect,
                                const AbilityEffectSpec& extraEffect ) const;
         /** @brief 날고 있는 탄 @p projectileID 입니다. 끝났으면 nullptr 입니다. 투사체의 모습(`ArenaProjectileComponent`)이 `DuringPhysics` 에서 읽습니다. */
-        const ProjectileState* findProjectile( uint32 projectileID ) const;
+        /**
+         * @details 탄은 id 순으로 쌓이고 앞에서 빠질 때만 번호가 줄어, @p inoutIndexHint(지난번 찾은 번호)에서 앞쪽으로 찾는다. 틱마다 탄 수만큼 훑지 않는다.
+         *          목록이 되감기로 바뀌어 못 찾으면 나머지를 훑고 찾은 번호를 힌트에 쓴다.
+         */
+        const ProjectileState* findProjectile( uint32 projectileID, uint32& inoutIndexHint ) const;
         /** @brief 날고 있는 탄 전부입니다. 탄 id 는 판 안에서 늘기만 한다 — 뷰(`ArenaViewComponent`)가 처음 보는 탄에 모습을 세웁니다(틱 밖). */
         const vector<ProjectileState>& getProjectiles() const { return _projectiles.getProjectiles(); }
         /** @brief 스폰한 유닛 전부입니다(쓰러져 정리를 기다리는 것 포함). 이번 프레임에 스폰한 것도 있다 — 뷰가 처음 보는 유닛에 색을 입힙니다(틱 밖). */

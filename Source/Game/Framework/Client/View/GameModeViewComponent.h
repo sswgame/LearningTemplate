@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -24,8 +25,11 @@ namespace sw
     class UIViewModel;
     class GameModeViewComponent;
     class GameObject;
+    class GameObjectHandle;
     class GameObjectManager;
     class InputSubsystem;
+    class MeshComponent;
+    struct AbsolutePosition;
     class UIViewModel;
 
     /**
@@ -243,7 +247,14 @@ namespace sw
             bodies.end( manager );
             markers.end( manager );
         }
-        void onRegister( GameObjectManager& manager ) override;
+        /**
+         * @brief 씬에 둔 몸 @p body 의 메시를 켜고 크기 @p scale · 가운데 @p center(절대 자리)로 둡니다.
+         * @return 둔 메시(회전 같은 덧칸을 호출자가 더한다). 몸이 없거나 메시가 없으면 nullptr 입니다.
+         */
+        static MeshComponent* placeBody( GameObjectManager& manager, const GameObjectHandle& body, const AbsolutePosition& center, const float3& scale );
+        /** @brief 씬에 둔 몸 @p body 의 메시를 숨깁니다. 몸이 없으면 아무 일도 하지 않습니다. */
+        static void hideBody( GameObjectManager& manager, const GameObjectHandle& body );
+        void        onRegister( GameObjectManager& manager ) override;
 
     private:
         /** @brief @p viewModel 을 이 오브젝트의 HUD 에 겁니다(`ensureHUDViewModel` 의 형식 없는 몸통). */

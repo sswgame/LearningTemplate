@@ -421,6 +421,8 @@ namespace sw
         NotificationBuffer<RestaurantEvent> _eventBuffer;
         PROPERTY( Transient )
         vector<IngredientSpoilage> _listSpoilageScratch;
+        PROPERTY( Transient )
+        vector<uint8> _listSeatTaken; ///< `seatCustomers` 가 걸음마다 채우는 자리별 앉음 표(손님 목록을 자리마다 훑지 않는다)
         PROPERTY( RuntimeState )
         Crafter _crafter; ///< 값 코덱(`Crafter::serializeState`)이 싣는다 — 생성자가 묶은 레시피 카탈로그는 자리에서 읽어 남는다
         PROPERTY( RuntimeState )

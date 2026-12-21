@@ -55,25 +55,48 @@ namespace sw
         _tileSize = tileSize;
         _origin   = origin;
         _listTile.assign( static_cast<size_t>( _topology.getCellCount() ), PlatformTile::Empty );
+        _revision = IdentityToken::make();
         return true;
     }
 
     void PlatformTileMap::setTile( int32 x, int32 y, PlatformTile tile )
     {
-        const optional<size_t> cellIndex = _topology.findOffset( x, y );
-        if ( cellIndex.has_value() )
-            _listTile[*cellIndex] = tile;
+        if ( writeTile( x, y, tile ) )
+            _revision = IdentityToken::make();
+    }
+
+    void PlatformTileMap::setTiles( const vector<int2>& listCell, PlatformTile tile )
+    {
+        bool bChanged = false;
+        for ( const int2& cell : listCell )
+        {
+            bChanged |= writeTile( cell._x, cell._y, tile );
+        }
+        if ( bChanged )
+            _revision = IdentityToken::make();
     }
 
     void PlatformTileMap::fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile )
     {
+        bool bChanged = false;
         for ( int32 y = minY; y <= maxY; ++y )
         {
             for ( int32 x = minX; x <= maxX; ++x )
             {
-                setTile( x, y, tile );
+                bChanged |= writeTile( x, y, tile );
             }
         }
+        if ( bChanged )
+            _revision = IdentityToken::make();
+    }
+
+    bool PlatformTileMap::writeTile( int32 x, int32 y, PlatformTile tile )
+    {
+        const optional<size_t> cellIndex = _topology.findOffset( x, y );
+        if ( cellIndex.has_value() == false || _listTile[*cellIndex] == tile )
+            return false;
+        _listTile[*cellIndex] = tile;
+        return true;
     }
 
     bool PlatformTileMap::loadFromDetachedText( string_view text, float32 tileSize, const float2& origin )
@@ -110,7 +133,7 @@ namespace sw
                     tile = PlatformTile::SlopeUp;
                 else if ( symbol == '\\' )
                     tile = PlatformTile::SlopeDown;
-                setTile( static_cast<int32>( column ), y, tile );
+                writeTile( static_cast<int32>( column ), y, tile ); // 토큰은 initialize 가 새로 받았다
             }
         }
         return true;

@@ -641,9 +641,28 @@ namespace sw
             ++_playerShotCount;
     }
 
-    const ProjectileState* ArenaGameModeComponent::findProjectile( uint32 projectileID ) const
+    const ProjectileState* ArenaGameModeComponent::findProjectile( uint32 projectileID, uint32& inoutIndexHint ) const
     {
-        return VectorUtil::findBy<&ProjectileState::_id>( _projectiles.getProjectiles(), projectileID );
+        const vector<ProjectileState>& listProjectile = _projectiles.getProjectiles();
+        const size_t                   count          = listProjectile.size();
+        const size_t                   upper          = static_cast<size_t>( inoutIndexHint ) + 1 < count ? static_cast<size_t>( inoutIndexHint ) + 1 : count;
+        for ( size_t index = upper; index > 0; --index )
+        {
+            if ( listProjectile[index - 1]._id == projectileID )
+            {
+                inoutIndexHint = static_cast<uint32>( index - 1 );
+                return &listProjectile[index - 1];
+            }
+        }
+        for ( size_t index = upper; index < count; ++index )
+        {
+            if ( listProjectile[index]._id == projectileID )
+            {
+                inoutIndexHint = static_cast<uint32>( index );
+                return &listProjectile[index];
+            }
+        }
+        return nullptr;
     }
 
     void ArenaGameModeComponent::stepProjectiles( float32 deltaTime )
@@ -680,8 +699,14 @@ namespace sw
             return;
         uint32 aliveEnemyCount    = 0;
         bool   bAnyEnemyLingering = false;
-        // 정리한 유닛은 표시했다가 한 번에 뺀다(순서는 그대로 뒤에서부터 돈다).
-        vector<uint8> listRetired( _listUnit.size(), 0 );
+        // 정리한 유닛은 표시했다가 한 번에 뺀다(순서는 그대로 뒤에서부터 돈다). 정리가 없는 프레임(거의 전부)은 표시 목록을 만들지 않는다.
+        vector<uint8> listRetired;
+        const auto    markRetired = [&]( size_t unitIndex )
+        {
+            if ( listRetired.empty() )
+                listRetired.assign( _listUnit.size(), 0 );
+            listRetired[unitIndex] = 1;
+        };
         for ( size_t unitIndex = _listUnit.size(); unitIndex > 0; --unitIndex )
         {
             ArenaUnit&              unit           = _listUnit[unitIndex - 1];
@@ -690,7 +715,7 @@ namespace sw
             if ( pAbilitySystem == nullptr )
             {
                 retireUnit( *pManager, unit ); // 몸이 사라졌다 — 조종자는 돌려준다
-                listRetired[unitIndex - 1] = 1;
+                markRetired( unitIndex - 1 );
                 continue;
             }
             if ( unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) )
@@ -714,7 +739,7 @@ namespace sw
                 if ( unit._death->isActive() == false )
                 {
                     retireUnit( *pManager, unit );
-                    listRetired[unitIndex - 1] = 1;
+                    markRetired( unitIndex - 1 );
                     continue;
                 }
                 if ( unit._kind != ArenaUnitKind::Player )
@@ -724,7 +749,8 @@ namespace sw
             if ( unit._kind != ArenaUnitKind::Player )
                 ++aliveEnemyCount;
         }
-        VectorUtil::removeMarked( _listUnit, listRetired );
+        if ( listRetired.empty() == false )
+            (void)VectorUtil::removeMarked( _listUnit, listRetired );
         const bool bWaveCleared = aliveEnemyCount == 0 && bAnyEnemyLingering == false && _listPendingUnit.empty();
         if ( bWaveCleared )
             requestWave( true );
@@ -739,8 +765,10 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        _playerFocus   = pManager->getWorldOrigin().toLocal( float3{ 0.0f, 0.0f, 0.0f } );
-        bool bFocusSet = false;
+        _playerFocus              = pManager->getWorldOrigin().toLocal( float3{ 0.0f, 0.0f, 0.0f } );
+        bool        bFocusSet     = false;
+        const TagID playerTeamTag = TagRegistry::requireNative( "Team.Player" ); // 유닛마다 이름으로 찾지 않는다
+        const TagID enemyTeamTag  = TagRegistry::requireNative( "Team.Enemy" );
         for ( const ArenaUnit& unit : _listUnit )
         {
             GameObject*                   pObject        = pManager->resolveGameObject( unit._object );
@@ -754,9 +782,9 @@ namespace sw
             view._position = AbsolutePosition{ pManager->getWorldOrigin().toAbsolute( pMesh->getWorldPosition() ) };
             view._kind     = unit._kind;
             view._bAlive   = unit._death.has_value() == false && pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TargetFilter::getDeadTag() ) == false ? SW_TRUE : SW_FALSE;
-            if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "Team.Player" ) ) )
+            if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( playerTeamTag ) )
                 view._team = ArenaUnitView::kPlayerTeam;
-            else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "Team.Enemy" ) ) )
+            else if ( pAbilitySystem->getOwnedTagCounts().hasMatchingTag( enemyTeamTag ) )
                 view._team = ArenaUnitView::kEnemyTeam;
             _listUnitView.push_back( view );
             if ( unit._kind == ArenaUnitKind::Player && bFocusSet == false )

@@ -1,6 +1,8 @@
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -106,12 +108,18 @@ namespace sw
         PrefabViewBatch _cubeViews;
         PROPERTY( Transient )
         PrefabViewBatch _secretViews;
+        PROPERTY( Transient )
+        IdentityToken _tileRevision; ///< `_listTileRun` 를 만든 때의 `PlatformTileMap::getRevision` — 같으면 타일을 다시 훑지 않는다
+        PROPERTY( Transient )
+        vector<float3> _listTileRun; ///< 가로로 이어진 벽 타일 한 줄마다 (가운데 x, 가운데 y, 폭)
     };
 
     ActionPlatformerAvatarComponent::ActionPlatformerAvatarComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&ActionPlatformerAvatarComponent::updateAvatar, &ActionPlatformerAvatarComponent::submitInput>() )
         , _cubeViews{}
         , _secretViews{}
+        , _tileRevision{}
+        , _listTileRun{}
     {
     }
 
@@ -160,23 +168,32 @@ namespace sw
         const PlatformTileMap& map  = director.getTileMap();
         const float32          size = map.getTileSize();
         const float32          half = size * 0.5f;
-        _cubeViews.begin();
-        for ( int32 y = 0; y < map.getHeight(); ++y )
+        // 지도는 스테이지를 열 때만 바뀌므로 줄 목록은 토큰이 바뀔 때만 다시 만든다. show 는 프레임마다 부른다(색 걸기 계약: MaterialTintCache::apply).
+        if ( _tileRevision != map.getRevision() )
         {
-            for ( int32 x = 0; x < map.getWidth(); ++x )
+            _listTileRun.clear();
+            for ( int32 y = 0; y < map.getHeight(); ++y )
             {
-                if ( map.getTile( x, y ) != PlatformTile::Solid )
-                    continue;
-                int32 endX = x + 1;
-                while ( endX < map.getWidth() && map.getTile( endX, y ) == PlatformTile::Solid )
+                for ( int32 x = 0; x < map.getWidth(); ++x )
                 {
-                    ++endX;
+                    if ( map.getTile( x, y ) != PlatformTile::Solid )
+                        continue;
+                    int32 endX = x + 1;
+                    while ( endX < map.getWidth() && map.getTile( endX, y ) == PlatformTile::Solid )
+                    {
+                        ++endX;
+                    }
+                    const float32 width = static_cast<float32>( endX - x ) * size;
+                    _listTileRun.push_back( float3( map.getTileLeft( x ) + width * 0.5f, map.getTileBottom( y ) + half, width ) );
+                    x = endX;
                 }
-                const float32 width = static_cast<float32>( endX - x ) * size;
-                (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( map.getTileLeft( x ) + width * 0.5f, map.getTileBottom( y ) + half, 0.0f ) }, float3( width, size, size ), 0.0f,
-                                       _tileColor );
-                x = endX;
             }
+            _tileRevision = map.getRevision();
+        }
+        _cubeViews.begin();
+        for ( const float3& run : _listTileRun )
+        {
+            (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( run._x, run._y, 0.0f ) }, float3( run._z, size, size ), 0.0f, _tileColor );
         }
         const float2                                  position    = director.getPlayerPosition();
         const float32                                 goalX       = director.getGoalX();

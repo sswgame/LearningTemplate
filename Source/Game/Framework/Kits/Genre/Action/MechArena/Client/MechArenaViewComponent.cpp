@@ -156,21 +156,19 @@ namespace sw
     {
         for ( size_t index = 0; index < _listPilotBody.size(); ++index )
         {
-            const int32            pilot   = static_cast<int32>( index );
-            GameObject* const      pObject = _listPilotBody[index].isValid() ? manager.resolveGameObject( _listPilotBody[index] ) : nullptr;
-            MeshComponent* const   pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
-            const MechPilot* const pPilot  = director.getWorld().findPilot( pilot );
-            if ( pMesh == nullptr )
-                continue;
-            const bool bShown = pPilot != nullptr && pPilot->getMech() != nullptr && pPilot->_state != MechPilotState::Destroyed && pPilot->_state != MechPilotState::Waiting;
-            pMesh->setVisible( bShown );
+            const int32            pilot  = static_cast<int32>( index );
+            const MechPilot* const pPilot = director.getWorld().findPilot( pilot );
+            const bool             bShown = pPilot != nullptr && pPilot->getMech() != nullptr && pPilot->_state != MechPilotState::Destroyed && pPilot->_state != MechPilotState::Waiting;
             if ( bShown == false )
+            {
+                hideBody( manager, _listPilotBody[index] );
                 continue;
-            const float32 height = pPilot->_state == MechPilotState::Down ? _mechHeight * kMechArenaDownHeightRatio : _mechHeight;
-            const float32 width  = pPilot->getMech()->_radius * 2.0f;
-            pMesh->setLocalScale( float3( width, height, width ) );
-            pMesh->setLocalRotation( float3( 0.0f, MathUtil::atan2( pPilot->_forward._x, pPilot->_forward._z ), 0.0f ) );
-            pMesh->setWorldPosition( manager.getWorldOrigin().toLocal( director.getPilotPosition( pilot ) + float3( 0.0f, height * 0.5f, 0.0f ) ) );
+            }
+            const float32        height = pPilot->_state == MechPilotState::Down ? _mechHeight * kMechArenaDownHeightRatio : _mechHeight;
+            const float32        width  = pPilot->getMech()->_radius * 2.0f;
+            MeshComponent* const pMesh  = placeBody( manager, _listPilotBody[index], director.getPilotPosition( pilot ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( width, height, width ) );
+            if ( pMesh != nullptr )
+                pMesh->setLocalRotation( float3( 0.0f, MathUtil::atan2( pPilot->_forward._x, pPilot->_forward._z ), 0.0f ) );
         }
     }
 

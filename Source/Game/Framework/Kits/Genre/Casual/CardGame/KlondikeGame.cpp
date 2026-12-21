@@ -69,6 +69,7 @@ namespace sw
         : _listHistory{}
         , _state{}
         , _settings{}
+        , _revision{ 0 }
     {
     }
 
@@ -111,6 +112,7 @@ namespace sw
         _settings = settings;
         _state    = state;
         _listHistory.clear();
+        ++_revision;
         return true;
     }
 
@@ -123,6 +125,7 @@ namespace sw
     {
         _listHistory.push_back( _state );
         ++_state._moveCount;
+        ++_revision; // 옮기기는 모두 이 함수를 거쳐 판을 바꾼다
     }
 
     void KlondikeGame::revealColumnTop( int32 column )
@@ -256,6 +259,7 @@ namespace sw
             return false;
         _state = _listHistory.back();
         _listHistory.pop_back();
+        ++_revision;
         return true;
     }
 
@@ -320,6 +324,7 @@ namespace sw
 
     void KlondikeGame::serializeState( StateIO& io )
     {
+        ++_revision; // 읽으면 판이 바뀐다(쓰기에서 올려도 값만 더해질 뿐 틀리지 않는다)
         KlondikeGameInternal::serializeBoard( io, _settings, _state );
         // 판마다 열 7개(더미 4 + 뒤집힌 수 4) + 파운데이션 4개, 스톡, 웨이스트(더미 4) + 되돌린 수, 옮긴 수(8)
         io.list( _listHistory, 88, [&]( KlondikeState& history )

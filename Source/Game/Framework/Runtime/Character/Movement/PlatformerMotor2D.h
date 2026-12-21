@@ -9,6 +9,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
@@ -45,7 +46,9 @@ namespace sw
         /** @brief 타일 크기가 0 이하 · 유한하지 않거나, 칸 수가 음수 · 셀 수가 int32 를 넘거나, 원점이 유한하지 않으면 오류를 남기고 false 입니다(조용히 맞추지 않습니다). */
         [[nodiscard]] bool initialize( int32 width, int32 height, float32 tileSize, const float2& origin );
         void               setTile( int32 x, int32 y, PlatformTile tile );
-        void               fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile );
+        /** @brief 칸 여럿을 한 번에 칠합니다. 바뀐 칸이 있으면 토큰을 한 번만 새로 받는다(칸마다 `setTile` 이면 칸 수만큼 할당). */
+        void setTiles( const vector<int2>& listCell, PlatformTile tile );
+        void fillTiles( int32 minX, int32 minY, int32 maxX, int32 maxY, PlatformTile tile );
         /** @brief 글자로 칠합니다. 줄마다 한 행(첫 줄이 맨 위)이고, '#' 는 벽, '-' 는 한쪽 발판, 'H' 는 사다리, '^' 는 위험, '/' · '\' 는 오르막 · 내리막 경사, 나머지는 빈 타일입니다. */
         [[nodiscard]] bool loadFromDetachedText( string_view text, float32 tileSize, const float2& origin );
 
@@ -58,9 +61,16 @@ namespace sw
         float32      getTileSize() const { return _tileSize; }
         int32        getWidth() const { return _topology._width; }
         int32        getHeight() const { return _topology._height; }
+        /** @brief 칸이 바뀔 때마다 새로 받는 토큰입니다. 칸에서 만든 보기 목록을 든 쪽이 토큰을 들고 견주어 다시 만들지 정한다(복사한 지도는 같은 칸이라 같은 토큰). */
+        const IdentityToken& getRevision() const { return _revision; }
+
+    private:
+        /** @brief 칸만 쓰고 토큰은 건드리지 않습니다. 칸이 바뀌었으면 true 입니다. */
+        bool writeTile( int32 x, int32 y, PlatformTile tile );
 
     private:
         vector<PlatformTile> _listTile{};
+        IdentityToken        _revision{};
         float2               _origin{};
         float32              _tileSize{ 1.0f };
         GridTopology         _topology{}; ///< 타일 격자의 너비, 높이, 타일 번호

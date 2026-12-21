@@ -74,6 +74,7 @@ namespace sw
 
         // `PlatformTileMap::loadFromDetachedText` 와 같은 방식으로 줄을 나눈다(빈 줄과 끝의 CR 을 무시한다).
         const vector<string_view> listLine = StringUtil::split( text, "\r\n", { ._bDropEmpty = true } );
+        vector<int2>              listDirtCell;
         for ( size_t row = 0; row < listLine.size(); ++row )
         {
             const int32 y = _topology._height - 1 - static_cast<int32>( row );
@@ -84,7 +85,7 @@ namespace sw
                 if ( listLine[row][column] == 'D' && cellIndex.has_value() )
                 {
                     _listDirt[*cellIndex] = SW_TRUE;
-                    outMap.setTile( x, y, PlatformTile::Solid );
+                    listDirtCell.push_back( int2{ x, y } );
                 }
                 else if ( listLine[row][column] == 'O' )
                 {
@@ -93,6 +94,7 @@ namespace sw
                 }
             }
         }
+        outMap.setTiles( listDirtCell, PlatformTile::Solid );
         return true;
     }
 

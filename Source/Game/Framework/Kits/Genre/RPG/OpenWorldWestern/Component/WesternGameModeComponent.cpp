@@ -199,8 +199,13 @@ namespace sw
             pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
             { gameMode.mountNearestHorse(); } );
         }
-        pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
-        { gameMode.updateLawSight(); } );
+        // 수배가 아닌 프레임(거의 전부)은 일감을 올리지 않는다. 수배 단계를 올리는 길은 앞에서 올린 행동 · 데드아이 발사뿐이라(같은 큐에서 이 일감보다 먼저 돈다) 그 프레임은 올려 막 수배된 프레임에도 시야를 판정한다.
+        const bool bMayRaiseWanted = bUse || bDeadEye;
+        if ( bMayRaiseWanted || requireOutlaw().getWantedLevel() > 0 )
+        {
+            pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
+            { gameMode.updateLawSight(); } );
+        }
     }
 
     const PawnComponent* WesternGameModeComponent::findPlayerPawn() const

@@ -122,15 +122,10 @@ namespace sw
 
     void MetroidvaniaViewComponent::placeBody( GameObjectManager& manager, GameObjectHandle body, bool bShown, const float2& position, const float3& size )
     {
-        GameObject* const    pObject = body.isValid() ? manager.resolveGameObject( body ) : nullptr;
-        MeshComponent* const pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
-        if ( pMesh == nullptr )
-            return;
-        pMesh->setVisible( bShown );
-        if ( bShown == false )
-            return;
-        pMesh->setLocalScale( size );
-        pMesh->setWorldPosition( manager.getWorldOrigin().toLocal( MetroidvaniaGameModeComponent::toAbsolute( position ) ) );
+        if ( bShown )
+            (void)GameModeViewComponent::placeBody( manager, body, MetroidvaniaGameModeComponent::toAbsolute( position ), size );
+        else
+            hideBody( manager, body );
     }
 
     void MetroidvaniaViewComponent::updateScene( GameObjectManager& manager, const MetroidvaniaGameModeComponent& director ) const
