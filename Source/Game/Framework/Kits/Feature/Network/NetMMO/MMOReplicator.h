@@ -310,14 +310,22 @@ namespace sw
         /** @brief 작업 스레드 하나가 관찰자를 계산하는 데 쓰는 스크래치 버퍼입니다. 틱마다 다시 사용합니다. */
         struct ObserverScratch
         {
-            vector<uint32>                _listLeave{};
-            vector<SlotHandle>            _listNear{};  ///< 들어오는 반경 안의 복제 객체와 항상 보이는 복제 객체. 격자 키이며 복제 객체 id 를 담은 SlotHandle 이다
-            vector<pair<float32, uint32>> _listRank{};  ///< (거리, id)
-            vector<uint32>                _listOrder{}; ///< 쌓인 우선도 순서
-            vector<uint32>                _listSent{};
-            vector<uint32>                _listEnter{}; ///< 이번 틱의 새로 보임 메시지에 실은 복제 객체. 전송이 받아들여져야 보이는 목록에 넣는다
-            NetMessageWriter              _messageWriter{};
-            uint64                        _sentUpdateCount{ 0 }; ///< 이번 update 에서 이 스크래치를 쓴 스레드가 보낸 갱신 수. update 가 끝나면 합산한다
+            /** @brief 새로 보일 후보입니다. 복제 객체 테이블은 병렬 본문 동안 읽기만 하므로 찾은 포인터를 이 틱 안에서 다시 찾지 않고 쓴다. */
+            struct EnterCandidate
+            {
+                float32             _distance{ 0.0f };
+                uint32              _netObjectID{ 0 };
+                const MMONetObject* _pNetObject{ nullptr };
+            };
+
+            vector<uint32>              _listLeave{};
+            vector<SlotHandle>          _listNear{};  ///< 들어오는 반경 안의 복제 객체와 항상 보이는 복제 객체. 격자 키이며 복제 객체 id 를 담은 SlotHandle 이다
+            vector<EnterCandidate>      _listRank{};  ///< (거리, id) 순
+            vector<uint32>              _listOrder{}; ///< 쌓인 우선도 순서
+            vector<const MMONetObject*> _listSent{};  ///< 이번 갱신 메시지에 실은 복제 객체
+            vector<const MMONetObject*> _listEnter{}; ///< 이번 틱의 새로 보임 메시지에 실은 복제 객체. 전송이 받아들여져야 보이는 목록에 넣는다
+            NetMessageWriter            _messageWriter{};
+            uint64                      _sentUpdateCount{ 0 }; ///< 이번 update 에서 이 스크래치를 쓴 스레드가 보낸 갱신 수. update 가 끝나면 합산한다
         };
 
         void updateObserverRange( uint32 start, uint32 end );
