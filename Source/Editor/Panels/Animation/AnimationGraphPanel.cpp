@@ -18,6 +18,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Panels/Animation/Model/AnimationGraphEditModel.h"
@@ -829,23 +830,29 @@ namespace sw::editor
     {
         // 전이 목록 — 누르면 그 전이를 고른다(캔버스에서 링크를 눌러도 된다).
         ImGui::SeparatorText( SW_LOCKEY( "EdSection", "Transitions" ) );
-        for ( size_t index = 0; index < _graph._listLink.size(); ++index )
+        // 보이는 줄만 그린다 — 줄마다 끝 노드 둘을 찾으므로(노드 수에 비례) 모든 줄을 그리면 프레임마다 전이 수 × 노드 수다.
+        EditorVirtualList virtualList( static_cast<int32>( _graph._listLink.size() ) );
+        while ( virtualList.step() )
         {
-            const GraphLink&                        link   = _graph._listLink[index];
-            const auto                              itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                                         { return node._id == link._fromNode; } );
-            const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
-                                           { return node._id == link._toNode; } );
-            fixed_string<constant::buffer::kMax128> label;
-            label.assignFormatTruncated( "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
-                                         link._condition != AnimationConditionKind::None ? "  [if]" : "" );
-            const EditorIDScope idScope( static_cast<int32>( link._id ) );
-            if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
+            for ( int32 row = virtualList.getBegin(); row < virtualList.getEnd(); ++row )
             {
-                _selectedLinkID = link._id;
-                _selectedNodeID = 0;
+                const size_t                            index  = static_cast<size_t>( row );
+                const GraphLink&                        link   = _graph._listLink[index];
+                const auto                              itFrom = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
+                                             { return node._id == link._fromNode; } );
+                const auto                              itTo   = std::find_if( _graph._listNode.begin(), _graph._listNode.end(), [&link]( const GraphNode& node )
+                                               { return node._id == link._toNode; } );
+                fixed_string<constant::buffer::kMax128> label;
+                label.assignFormatTruncated( "%# -> %#%#", itFrom != _graph._listNode.end() ? itFrom->_name.c_str() : "?", itTo != _graph._listNode.end() ? itTo->_name.c_str() : "?",
+                                             link._condition != AnimationConditionKind::None ? "  [if]" : "" );
+                const EditorIDScope idScope( static_cast<int32>( link._id ) );
+                if ( EditorWidgets::drawSelectable( { label.c_str(), link._id == _selectedLinkID } ) )
+                {
+                    _selectedLinkID = link._id;
+                    _selectedNodeID = 0;
+                }
+                EditorAutomationMarks::recordFormat( "animationGraph.link.%#", static_cast<uint64>( index ) );
             }
-            EditorAutomationMarks::recordFormat( "animationGraph.link.%#", static_cast<uint64>( index ) );
         }
     }
 
