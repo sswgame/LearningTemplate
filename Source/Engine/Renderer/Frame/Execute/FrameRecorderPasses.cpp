@@ -1223,7 +1223,7 @@ namespace sw
             uint32             textureIndex = kInvalidDescriptorIndex;
             if ( range._pTexturePath != nullptr )
             {
-                const Texture2D* pTexture = _state._pathTextures.requestReady( *range._pTexturePath, "lens flare sprite" );
+                const Texture2D* pTexture = _state._pathTextures.findReady( *range._pTexturePath ); // 청하기는 기록 전 셋업(`FrameRenderer`)이 했다
                 if ( pTexture == nullptr )
                     continue;
                 arrTextureSRV[0] = pTexture->getSRV();
