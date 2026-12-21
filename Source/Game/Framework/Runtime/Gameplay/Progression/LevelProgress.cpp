@@ -128,9 +128,12 @@ namespace sw
         _totalXP += amount;
         _xp += amount;
         int32 gained = 0;
-        while ( _level < curve.getMaxLevel() && _xp >= curve.getXPToNext( _level ) )
+        while ( _level < curve.getMaxLevel() )
         {
-            _xp -= curve.getXPToNext( _level );
+            const int64 xpToNext = curve.getXPToNext( _level ); // 공식 곡선은 호출마다 pow 를 셈한다 — 한 번만
+            if ( _xp < xpToNext )
+                break;
+            _xp -= xpToNext;
             ++_level;
             ++gained;
         }

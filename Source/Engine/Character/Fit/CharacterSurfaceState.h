@@ -148,6 +148,8 @@ namespace sw
         bool setRegionValue( uint32 region, const hashed_string& channel, float32 value );
         /** @brief 영역의 채널 값에 더합니다. 모르는 채널이나 영역이면 false 를 반환합니다. */
         bool addRegionValue( uint32 region, const hashed_string& channel, float32 amount );
+        /** @brief 모든 영역의 채널 값에 더합니다(채널은 한 번만 찾는다). 모르는 채널이면 false 를 반환합니다. */
+        bool addAllRegionsValue( const hashed_string& channel, float32 amount );
         /** @brief 영역의 채널 값입니다. 모르면 0 입니다. */
         float32 getRegionValue( uint32 region, const hashed_string& channel ) const;
         /** @brief 영역의 머티리얼 파라미터(채널 순서의 값들)를 채웁니다(비우고 채움). */
@@ -184,6 +186,8 @@ namespace sw
     private:
         /** @brief 채널 @p channel 의 번호입니다. 없으면 빈 값입니다. */
         optional<size_t> findChannelIndex( const hashed_string& channel ) const;
+        /** @brief 이미 찾은 채널 번호의 영역 값에 더하고 0..최댓값으로 자릅니다(바뀌면 번호를 올린다). */
+        void addToSlot( uint32 region, size_t channelIndex, float32 amount );
         /** @brief 채널마다 빠르기 칸 @p pRatePerSecond × @p seconds 만큼 영역 값과 마스크를 내립니다(감쇠 · 씻김). */
         void decayChannels( float32 seconds, float32 SurfaceChannelDef::* pRatePerSecond );
 
