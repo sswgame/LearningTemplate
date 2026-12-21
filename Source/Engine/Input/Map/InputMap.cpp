@@ -881,6 +881,7 @@ namespace sw
         entry._listBinding.clear();
         entry._definition._bOverride = SW_FALSE;
         entry._generation            = ++_nextGeneration;
+        ++_bindingRevision; // 바인딩이 모두 사라진다 — 충돌 · 글리프 캐시가 이 번호로 낡음을 안다
         _def._mapAction.erase( it );
         (void)VectorUtil::removeSingle( _def._listActionName, action ); // 목록 순서가 저장 순서라 순서를 지키며 지운다
         return true;
