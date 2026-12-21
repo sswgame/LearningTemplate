@@ -1513,7 +1513,7 @@ namespace sw
             if ( state != PathRequestState::Ready || unit._bAlive == SW_FALSE )
                 continue;
             if ( job._result == GridPathResult::Found || job._result == GridPathResult::Partial )
-                unit._agent.followPath( job._listPoint );
+                unit._agent.followPath( std::move( job._listPoint ) ); // 작업은 이 반복 안의 지역이다
             else
                 snapToWalkable( unit );
         }

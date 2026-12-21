@@ -636,8 +636,9 @@ namespace sw
         CameraComponent*   pCamera  = findSiblingComponent<CameraComponent>();
 
         // 암 충돌: 따로 준 질의가 없으면 씬의 물리(3D · 2D, 2D 콜라이더 포함)에 쓸어 본다(대상 자신의 바디는 모두 뺀다 — 피벗이 그 안에 있다).
-        const CameraTarget target = computeTarget();
-        _director.setUserSettings( CameraUserSettings::makeFromGlobalVariables() );
+        const CameraTarget       target       = computeTarget();
+        const CameraUserSettings userSettings = CameraUserSettings::makeFromGlobalVariables();
+        _director.setUserSettings( userSettings );
         consumeTargetTeleport();
         const ICameraCollisionProbe* pProbe = _pExternalProbe;
         if ( pProbe == nullptr && pManager != nullptr )
@@ -656,9 +657,10 @@ namespace sw
         CameraPose pose = _director.getPose();
         updateOcclusion( deltaTime, target, pProbe, pManager, pose );
         _channelImpulse.step( deltaTime );
-        const bool bManagerView = pManager != nullptr && CameraManagerComponent::isViewTarget( *pManager, pOwner->getHandle() );
+        // 매니저가 보는 카메라의 흔들림은 매니저가 얹는다. 충격이 있을 때만 어느 매니저가 보는지 훑는다(프레임마다 매니저 전체를 도는 일을 피한다).
+        const bool bManagerView = _channelImpulse.isActive() && pManager != nullptr && CameraManagerComponent::isViewTarget( *pManager, pOwner->getHandle() );
         if ( _channelImpulse.isActive() && bManagerView == false )
-            pose = CameraPose::applyShake( pose, _channelImpulse.computeOffset( pose._position ) * CameraUserSettings::makeFromGlobalVariables()._shakeScale );
+            pose = CameraPose::applyShake( pose, _channelImpulse.computeOffset( pose._position ) * userSettings._shakeScale );
         // 시퀀서 값 트랙(프로퍼티 트랙 `CameraDirectorComponent._fieldOfViewOverride` 등)이 키로 모는 값을 프리셋 포즈 위에 적용한다.
         // 시퀀서는 PostUpdate 틱에서 쓰고 이 계산은 틱 뒤라 같은 프레임에 보인다.
         if ( _fieldOfViewOverride > Radians{} )
