@@ -267,6 +267,8 @@ namespace sw
 
     hashed_string CameraPresetCatalog::resolveContextPreset( const hashed_string& selected, const vector<hashed_string>& listActive ) const
     {
+        if ( _listContext.empty() || listActive.empty() ) // 프레임마다 불린다 — 켜진 상황이 없으면 고를 것이 없다(`any` 해시도 만들지 않는다)
+            return selected;
         const hashed_string     any( CameraPresetInternal::kAnyPreset );
         const CameraContextDef* pWinner = nullptr;
         const hashed_string*    pTo     = nullptr;

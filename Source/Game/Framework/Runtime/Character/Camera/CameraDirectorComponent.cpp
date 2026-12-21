@@ -636,15 +636,15 @@ namespace sw
         CameraComponent*   pCamera  = findSiblingComponent<CameraComponent>();
 
         // 암 충돌: 따로 준 질의가 없으면 씬의 물리(3D · 2D, 2D 콜라이더 포함)에 쓸어 본다(대상 자신의 바디는 모두 뺀다 — 피벗이 그 안에 있다).
-        const CameraTarget       target       = computeTarget();
+        const GameObject* const  pTarget      = findTarget(); // 대상은 이 프레임에 한 번만 찾는다
+        const CameraTarget       target       = computeTarget( pTarget );
         const CameraUserSettings userSettings = CameraUserSettings::makeFromGlobalVariables();
         _director.setUserSettings( userSettings );
-        consumeTargetTeleport();
+        consumeTargetTeleport( pTarget );
         const ICameraCollisionProbe* pProbe = _pExternalProbe;
         if ( pProbe == nullptr && pManager != nullptr )
         {
-            const GameObject* pTarget  = findTarget();
-            const uint64      targetID = pTarget != nullptr ? pTarget->getObjectID() : 0;
+            const uint64 targetID = pTarget != nullptr ? pTarget->getObjectID() : 0;
             if ( _pSceneProbe == nullptr )
                 _pSceneProbe = make_unique<SceneCameraProbe>( *pManager, targetID );
             else
@@ -747,10 +747,9 @@ namespace sw
         _channelImpulse.applyWorldOffset( delta );
     }
 
-    void CameraDirectorComponent::consumeTargetTeleport()
+    void CameraDirectorComponent::consumeTargetTeleport( const GameObject* pTarget )
     {
-        const GameObject* const     pTarget = findTarget();
-        const SceneComponent* const pRoot   = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
+        const SceneComponent* const pRoot = pTarget != nullptr ? pTarget->getPrimarySceneComponent() : nullptr;
         if ( pRoot == nullptr )
             return;
         const optional<TeleportType> teleport   = _targetTeleport.consume( *pRoot );
@@ -762,7 +761,7 @@ namespace sw
             _director.onTargetTeleported( *teleport );
     }
 
-    CameraTarget CameraDirectorComponent::computeTarget() const
+    CameraTarget CameraDirectorComponent::computeTarget( const GameObject* pTarget ) const
     {
         CameraTarget target;
         target._focus                     = _focusPoint; // 대상 오브젝트가 없을 때의 초점(직교 시점 게임)
@@ -794,10 +793,9 @@ namespace sw
                 return target;
             }
         }
-        const GameObject* pObject = findTarget();
-        if ( pObject != nullptr )
+        if ( pTarget != nullptr )
             // 씬 컴포넌트가 없으면 target 의 기본 값을 그대로 쓴다
-            (void)CameraDirectorComponentInternal::readFacing( *pObject, target._focus, target._yaw, target._pitch );
+            (void)CameraDirectorComponentInternal::readFacing( *pTarget, target._focus, target._yaw, target._pitch );
         return target;
     }
 

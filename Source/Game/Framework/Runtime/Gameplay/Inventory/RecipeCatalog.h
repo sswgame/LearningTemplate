@@ -5,6 +5,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/deque.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -166,10 +167,9 @@ namespace sw
         const RecipeCatalog*         _pCatalog;
         unordered_set<hashed_string> _uniqueLearnedRecipe;
         deque<CraftJob>              _listJob;
-        // shortcut: 가방을 주소 + 개정 번호로 알아본다(같은 주소에 같은 번호의 다른 가방이 오면 한 번 놓친다), 제작기가 가방을 값으로 들게 되면 그 가방의 개정 번호만 본다.
-        /** @brief 자리가 없어 막힌 때의 가방 · 개정 번호 · 레시피입니다. 셋이 같으면 자리 판정 결과가 같아 매 프레임 가방 사본으로 다시 보지 않는다(저장하지 않는다). */
-        const Inventory* _pBlockedBag{ nullptr };
-        uint32           _blockedRevision{ 0 };
-        hashed_string    _blockedRecipeID{};
+        /** @brief 자리가 없어 막힌 때의 가방 정체성 · 개정 번호 · 레시피입니다. 셋이 같으면 자리 판정 결과가 같아 매 프레임 가방 사본으로 다시 보지 않는다(저장하지 않는다). 토큰을 들어 주소 재사용이 없다. */
+        IdentityToken _blockedBag{};
+        uint32        _blockedRevision{ 0 };
+        hashed_string _blockedRecipeID{};
     };
 } // namespace sw

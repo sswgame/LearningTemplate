@@ -22,6 +22,14 @@ namespace sw
         {
             return lhs._earlyWidth + lhs._lateWidth < rhs._earlyWidth + rhs._lateWidth;
         } );
+        // 창은 두 폭의 합으로 줄 세웠다. 이른 쪽 · 늦은 쪽을 따로 둔 창이면 맨 뒤 창의 폭이 가장 넓지 않을 수 있어 한 쪽씩 가장 넓은 것을 본다.
+        _widestEarly = Duration::zero();
+        _widestLate  = Duration::zero();
+        for ( const TimingWindow& window : _listWindow )
+        {
+            _widestEarly = MathUtil::max( _widestEarly, window._earlyWidth );
+            _widestLate  = MathUtil::max( _widestLate, window._lateWidth );
+        }
     }
 
     bool TimingJudge::load( const XMLNode& node, ValidationContext& context, bool ( *pfnHandRead )( const utf8* pName ) )
@@ -55,13 +63,7 @@ namespace sw
 
     float32 TimingJudge::computeExpiryTime( float32 targetTime ) const
     {
-        // 창은 두 폭의 합으로 줄 세웠다. 이른 쪽 · 늦은 쪽을 따로 둔 창이면 맨 뒤 창의 늦은 폭이 가장 넓지 않을 수 있어 한 쪽씩 가장 넓은 것을 본다.
-        Duration widestLate = Duration::zero();
-        for ( const TimingWindow& window : _listWindow )
-        {
-            widestLate = MathUtil::max( widestLate, window._lateWidth );
-        }
-        return targetTime + _offset + widestLate.toSecondsFloat32() * _scale;
+        return targetTime + _offset + _widestLate.toSecondsFloat32() * _scale;
     }
 
     bool TimingJudge::hasExpired( float32 targetTime, float32 now ) const
@@ -71,11 +73,6 @@ namespace sw
 
     float32 TimingJudge::getEarliestWidth() const
     {
-        Duration widestEarly = Duration::zero();
-        for ( const TimingWindow& window : _listWindow )
-        {
-            widestEarly = MathUtil::max( widestEarly, window._earlyWidth );
-        }
-        return widestEarly.toSecondsFloat32() * _scale;
+        return _widestEarly.toSecondsFloat32() * _scale;
     }
 } // namespace sw

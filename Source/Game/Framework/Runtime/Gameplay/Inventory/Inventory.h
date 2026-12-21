@@ -6,6 +6,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -156,8 +157,10 @@ namespace sw
         const InventorySlot* findFilledSlot( int32 slot ) const;
         uint32               getRevision() const { return _revision; }
         /** @brief 개정 번호를 @p previous 보다 크게 잇습니다. 같은 주인이 가방을 새로 만들면 번호가 1 로 돌아가, 번호로 "바뀌었나" 를 보는 화면이 앞에 본 값과 같은 번호를 만날 수 있다. */
-        void               continueRevisionAfter( uint32 previous ) { _revision = _revision > previous ? _revision : previous + 1; }
-        const ItemCatalog& getCatalog() const { return *_pCatalog; }
+        void continueRevisionAfter( uint32 previous ) { _revision = _revision > previous ? _revision : previous + 1; }
+        /** @brief 이 가방 한 벌의 정체성입니다. (정체성, 개정 번호)가 같으면 내용이 같다 — 사본 · 대입은 새 정체성을 받으므로 주소가 같아도 다른 가방이 같은 번호로 오지 않는다. */
+        const IdentityToken& getIdentity() const { return _identity._token; }
+        const ItemCatalog&   getCatalog() const { return *_pCatalog; }
 
         /**
          * @brief 최대 무게와 슬롯별 아이템, 개수, 내구도, 외형 피해, 꾸미기 값, 떨어진 부품을 씁니다. 카탈로그는 생성자가 받은 것이므로 저장하지 않습니다.
@@ -175,6 +178,25 @@ namespace sw
         static constexpr uint32 kSlotStateMinBytes = 28;
 
     private:
+        /** @brief 사본 · 대입마다 새 토큰을 받는 정체성입니다(옮김은 토큰을 가져간다). */
+        struct Identity
+        {
+            IdentityToken _token{ IdentityToken::make() };
+
+            Identity() = default;
+            Identity( const Identity& )
+                : _token{ IdentityToken::make() }
+            {
+            }
+            Identity( Identity&& ) noexcept = default;
+            Identity& operator=( const Identity& )
+            {
+                _token = IdentityToken::make();
+                return *this;
+            }
+            Identity& operator=( Identity&& ) noexcept = default;
+        };
+
         /** @brief @p stack 을 첫 빈 슬롯에 그대로 둡니다. 빈 슬롯이 없으면 false 입니다. */
         bool    placeInEmptySlot( const InventorySlot& stack );
         int32   computeWeightRoom( const hashed_string& itemID, int32 count ) const;
@@ -186,6 +208,7 @@ namespace sw
         const ItemCatalog*    _pCatalog;     ///< 생성자가 받은 참조다(복사 · 이동 대입이 되도록 포인터로 든다). 널이 아니다
         float32               _maxWeight;
         uint32                _revision;
+        Identity              _identity;
     };
 
     inline void InventorySlot::serializeState( StateIO& io )

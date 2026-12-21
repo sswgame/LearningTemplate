@@ -245,12 +245,13 @@ namespace sw
         /** @brief 시점 요청을 켭니다. 처음이면 섞어 들어가고, 덮어쓰는 동안이면 값만 바꿉니다. */
         void applyViewOverride( const CameraViewOverride& view );
         /** @brief 덮어쓴 시점을 풀고, 덮어쓰기 전에 켜 있던 프리셋으로 `_overrideBlend` 를 따라 돌아갑니다. 덮지 않았으면 아무 일도 하지 않습니다. */
-        void         releaseViewOverride();
-        CameraTarget computeTarget() const;
+        void releaseViewOverride();
+        /** @brief 이번 계산의 대상 정보입니다. @p pTarget 은 `findTarget` 이 이 프레임에 한 번 찾은 대상입니다(nullptr 이면 `_focusPoint` 를 씁니다). */
+        CameraTarget computeTarget( const GameObject* pTarget ) const;
         /** @brief 따라가는 대상(`_target`) 오브젝트입니다. 매니저 밖이거나 사라졌으면 nullptr 입니다. */
         const GameObject* findTarget() const;
-        /** @brief 대상이 지난 계산 뒤 순간이동했으면 디렉터에 알립니다(`CameraDirector::onTargetTeleported`). */
-        void consumeTargetTeleport();
+        /** @brief @p pTarget 이 지난 계산 뒤 순간이동했으면 디렉터에 알립니다(`CameraDirector::onTargetTeleported`). */
+        void consumeTargetTeleport( const GameObject* pTarget );
         /** @brief 켜진 상황(코드 + 누르고 있는 액션)을 선택 프리셋에 적용하고, 보일 프리셋이 지난번과 다르면 켭니다. */
         void refreshContextPreset();
         /** @brief 상황 액션(`<Context action>`)을 누르고 있는 상황을 `_listHeldContext` 에 모읍니다. 입력을 읽지 않으면 비웁니다. */
