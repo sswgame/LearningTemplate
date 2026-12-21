@@ -105,6 +105,14 @@ namespace sw::editor
     void GimmickGraphPanel::refreshIssues()
     {
         _model.collectNodeIssues( _listIssue );
+        // 문제 목록은 여기서만 바뀐다(다시 읽기 · 커밋) — 캔버스는 넘겨 받은 목록을 쥐므로 프레임마다 걸러 복사하지 않는다.
+        vector<EditorGraphNodeIssue> listNodeIssue;
+        for ( const EditorGraphNodeIssue& issue : _listIssue )
+        {
+            if ( issue._nodeID != GimmickGraphEditModel::kNoGraphID ) // 회로 전체의 문제는 노드 위에 그리지 않는다
+                listNodeIssue.push_back( issue );
+        }
+        _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
     }
 
     void GimmickGraphPanel::drawComments()
@@ -250,13 +258,6 @@ namespace sw::editor
                       EditorNodeGraphID::toPinID( GimmickGraphPanelInternal::makeInputPin( wire._toNode, static_cast<uint32>( *inPort ) ) ), color, wire._bInvert ? 3.0f : 1.0f );
         }
 
-        vector<EditorGraphNodeIssue> listNodeIssue;
-        for ( const EditorGraphNodeIssue& issue : _listIssue )
-        {
-            if ( issue._nodeID != GimmickGraphEditModel::kNoGraphID ) // 회로 전체의 문제는 노드 위에 그리지 않는다
-                listNodeIssue.push_back( issue );
-        }
-        _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
         _nodeGraph.drawNodeIssues();
 
         handleCanvasInteractions();

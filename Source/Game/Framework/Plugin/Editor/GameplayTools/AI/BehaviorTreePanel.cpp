@@ -109,6 +109,7 @@ namespace sw::editor
         , _grid{}
         , _statusText{}
         , _selectedID{ BehaviorTreeEditModel::kNoNode }
+        , _listGeneration{ 0 } // 모델의 세대는 1 부터라 첫 그리기에 모은다
         , _bLayoutPending{ SW_TRUE }
         , _bSelectPending{ SW_FALSE }
         , _bGridEdited{ SW_FALSE }
@@ -211,8 +212,20 @@ namespace sw::editor
             return;
         }
 
-        _model.collectNodeIssues( _listIssue );
-        _model.collectPreorder( _listPreorder );
+        // 모델 세대가 같으면 세 목록이 그대로다 — 깊이 우선 번호는 노드마다 선형 탐색을 하고 문제 목록은 글을 복사하므로 프레임마다 모으지 않는다.
+        if ( _model.getGeneration() != _listGeneration )
+        {
+            _model.collectNodeIssues( _listIssue );
+            _model.collectPreorder( _listPreorder );
+            vector<EditorGraphNodeIssue> listNodeIssue;
+            for ( const EditorGraphNodeIssue& issue : _listIssue )
+            {
+                if ( issue._nodeID != 0 ) // 0 은 트리 전체의 문제라 노드 위에 그리지 않는다
+                    listNodeIssue.push_back( issue );
+            }
+            _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
+            _listGeneration = _model.getGeneration();
+        }
         drawCanvasArea();
         ImGui::SameLine();
         drawSidePanel();
@@ -320,13 +333,6 @@ namespace sw::editor
             _bSelectPending = SW_FALSE;
         }
 
-        vector<EditorGraphNodeIssue> listNodeIssue;
-        for ( const EditorGraphNodeIssue& issue : _listIssue )
-        {
-            if ( issue._nodeID != 0 ) // 0 은 트리 전체의 문제라 노드 위에 그리지 않는다
-                listNodeIssue.push_back( issue );
-        }
-        _nodeGraph.setNodeIssues( std::move( listNodeIssue ) );
         _nodeGraph.drawNodeIssues();
 
         handleCanvasInteractions();

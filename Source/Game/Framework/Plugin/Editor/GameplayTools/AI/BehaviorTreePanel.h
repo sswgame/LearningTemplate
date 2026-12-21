@@ -101,6 +101,7 @@ namespace sw::editor
         EditorPropertyGrid           _grid;
         string                       _statusText;
         uint32                       _selectedID;
+        uint64                       _listGeneration; ///< `_listIssue` · `_listPreorder` 와 캔버스의 문제 노드를 모은 모델 세대(`BehaviorTreeEditModel::getGeneration`)
         uint8                        _bLayoutPending : 1;
         uint8                        _bSelectPending : 1;
         uint8                        _bGridEdited    : 1;
