@@ -986,10 +986,11 @@ namespace sw
             if ( Internal::listAccountLinks( _connection, identity._accountID, listLink ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             const LoginAccountExternalKey linkKey{ identity._accountID, provider };
-            const ServiceRecord*          pLink = nullptr;
+            const string_view             linkKeyView = linkKey.view();
+            const ServiceRecord*          pLink       = nullptr;
             for ( const ServiceRecord& link : listLink )
             {
-                if ( link._key == linkKey.str() )
+                if ( string_view( link._key ) == linkKeyView )
                     pLink = &link;
             }
             if ( pLink == nullptr )
@@ -1304,10 +1305,10 @@ namespace sw
                 continue;
             }
             LoginRevocationEntry& entry = outListEntry.emplace_back();
-            entry._key                  = record._key;
-            entry._provider             = string( provider );
+            entry._provider             = string( provider ); // provider 는 record._key 를 보므로 키를 옮기기 전에 만든다
             entry._accountID            = accountID;
-            entry._sealedSecret         = ServiceOpaqueTable::takeBytes( record ).reveal(); // 봉인된 암호문이라 평문 사본이 아니다. 임시 그릇은 사라지며 지운다
+            entry._sealedSecret         = ServiceOpaqueTable::takeBytes( record ).release(); // 봉인된 암호문이라 평문이 아니다. 사본 없이 블록째 넘긴다
+            entry._key                  = std::move( record._key );
         }
         return ServiceStoreResult::Ok;
     }

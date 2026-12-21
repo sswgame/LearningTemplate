@@ -598,23 +598,23 @@ namespace sw
     }
 
     template <typename TContinue>
-    void LoginLogic::recordSharedAttempt( const string& key, const SharedWindowLimit& limit, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed )
+    void LoginLogic::recordSharedAttempt( const string& key, const SharedWindowLimit& limit, LoginOperation operation, uint64 requestTag, LoginGrant&& grant, TContinue&& onAllowed )
     {
-        _sharedWindow.record( key, limit, [this, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]( const SharedWindowReply& windowReply ) mutable
+        // 거절 답에 실을 빌드 결과는 단계마다 사본을 만들지 않고 한 객체를 다음 단계로 옮긴다(허용이면 onAllowed 가 받아 가고, 거절이면 여기서 쓴다)
+        _sharedWindow.record( key, limit, [this, operation, requestTag, grant = std::move( grant ), onAllowed = std::forward<TContinue>( onAllowed )]( const SharedWindowReply& windowReply ) mutable
         {
             if ( windowReply.isAllowed() )
             {
-                onAllowed();
+                onAllowed( std::move( grant ) );
                 return;
             }
-            LoginGrant limited  = grant;
-            limited._retryAfter = windowReply._retryAfter; // 넘었으면 창이 끝날 때까지(위 끝), 세지 못했으면 0
-            pushImmediate( operation, requestTag, LoginServiceResult::fail( windowReply.getError() ), limited );
+            grant._retryAfter = windowReply._retryAfter; // 넘었으면 창이 끝날 때까지(위 끝), 세지 못했으면 0
+            pushImmediate( operation, requestTag, LoginServiceResult::fail( windowReply.getError() ), grant );
         } );
     }
 
     template <typename TContinue>
-    void LoginLogic::acceptAttemptRate( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed )
+    void LoginLogic::acceptAttemptRate( uint64 clientKey, LoginOperation operation, uint64 requestTag, LoginGrant&& grant, TContinue&& onAllowed )
     {
         string key;
         if ( tryMakeLimitKey( LoginLogicInternal::kRateKeyPrefix, clientKey, string_view{}, key ) == false )
@@ -622,34 +622,35 @@ namespace sw
             pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), grant );
             return;
         }
-        recordSharedAttempt( key, SharedWindowLimit::fromBucket( _settings._attemptBurst, _settings._attemptRefill ), operation, requestTag, grant, std::forward<TContinue>( onAllowed ) );
+        recordSharedAttempt( key, SharedWindowLimit::fromBucket( _settings._attemptBurst, _settings._attemptRefill ), operation, requestTag, std::move( grant ), std::forward<TContinue>( onAllowed ) );
     }
 
     template <typename TContinue>
-    void LoginLogic::acceptAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAllowed )
+    void LoginLogic::acceptAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, LoginGrant&& grant, TContinue&& onAllowed )
     {
-        acceptAttemptRate( clientKey, operation, requestTag, grant, [this, clientKey, operation, requestTag, grant, onAllowed = std::forward<TContinue>( onAllowed )]() mutable
+        acceptAttemptRate( clientKey, operation, requestTag, std::move( grant ), [this, clientKey, operation, requestTag, onAllowed = std::forward<TContinue>( onAllowed )]( LoginGrant&& rateGrant ) mutable
         {
             string key;
             if ( tryMakeLimitKey( LoginLogicInternal::kAttemptKeyPrefix, clientKey, string_view{}, key ) == false )
             {
-                pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), grant );
+                pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), rateGrant );
                 return;
             }
-            recordSharedAttempt( key, SharedWindowLimit::fromWindow( _settings._sharedAttemptLimit, _settings._sharedAttemptWindow ), operation, requestTag, grant, std::move( onAllowed ) );
+            recordSharedAttempt( key, SharedWindowLimit::fromWindow( _settings._sharedAttemptLimit, _settings._sharedAttemptWindow ), operation, requestTag, std::move( rateGrant ),
+                                 std::move( onAllowed ) );
         } );
     }
 
     template <typename TContinue>
-    void LoginLogic::acceptPasswordAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, const LoginGrant& grant, TContinue&& onAccepted )
+    void LoginLogic::acceptPasswordAttempt( uint64 clientKey, LoginOperation operation, uint64 requestTag, LoginGrant&& grant, TContinue&& onAccepted )
     {
-        acceptAttempt( clientKey, operation, requestTag, grant, [onAccepted = std::forward<TContinue>( onAccepted )]() mutable
-        { onAccepted( PasswordHashAdmission{} ); } );
+        acceptAttempt( clientKey, operation, requestTag, std::move( grant ), [onAccepted = std::forward<TContinue>( onAccepted )]( LoginGrant&& attemptGrant ) mutable
+        { onAccepted( PasswordHashAdmission{}, std::move( attemptGrant ) ); } );
     }
 
     void LoginLogic::issueLoginNonce( uint64 clientKey, uint64 requestTag )
     {
-        acceptAttemptRate( clientKey, LoginOperation::IssueLoginNonce, requestTag, LoginGrant{}, [this, requestTag]()
+        acceptAttemptRate( clientKey, LoginOperation::IssueLoginNonce, requestTag, LoginGrant{}, [this, requestTag]( LoginGrant&& )
         { submitLoginNonce( requestTag ); } );
     }
 
@@ -689,7 +690,7 @@ namespace sw
     void LoginLogic::registerAccount( const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
         // 가입도 비싼 비밀번호 해시를 돌린다 - 로그인과 같은 한도로 막지 않으면 해시로 서버를 묶을 수 있다
-        acceptPasswordAttempt( clientKey, LoginOperation::Register, requestTag, LoginGrant{}, [this, credential, now, requestTag]( const PasswordHashAdmission& admission )
+        acceptPasswordAttempt( clientKey, LoginOperation::Register, requestTag, LoginGrant{}, [this, credential, now, requestTag]( const PasswordHashAdmission& admission, LoginGrant&& )
         { submitRegistration( admission, credential, now, requestTag ); } );
     }
 
@@ -734,20 +735,21 @@ namespace sw
             pushImmediate( LoginOperation::Login, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), buildGrant );
             return;
         }
-        acceptPasswordAttempt( clientKey, LoginOperation::Login, requestTag, buildGrant, [this, buildGrant, requestTag, addressKey, input = std::move( input )]( const PasswordHashAdmission& admission ) mutable
+        acceptPasswordAttempt( clientKey, LoginOperation::Login, requestTag, std::move( buildGrant ),
+                               [this, requestTag, addressKey = std::move( addressKey ), input = std::move( input )]( const PasswordHashAdmission& admission, LoginGrant&& attemptGrant ) mutable
         {
             const string pairKey = input._attemptPairKey;
-            recordSharedAttempt( pairKey, SharedWindowLimit::fromWindow( _settings._maxFailedCount, _settings._lockout ), LoginOperation::Login, requestTag, buildGrant,
-                                 [this, admission, buildGrant, requestTag, addressKey, input = std::move( input )]() mutable
+            recordSharedAttempt( pairKey, SharedWindowLimit::fromWindow( _settings._maxFailedCount, _settings._lockout ), LoginOperation::Login, requestTag, std::move( attemptGrant ),
+                                 [this, admission, requestTag, addressKey = std::move( addressKey ), input = std::move( input )]( LoginGrant&& pairGrant ) mutable
             {
-                recordSharedAttempt( addressKey, SharedWindowLimit::fromWindow( _settings._maxAddressAttemptCount, _settings._addressLockout ), LoginOperation::Login, requestTag, buildGrant,
-                                     [this, admission, buildGrant, requestTag, input = std::move( input )]() mutable
-                { acceptAccountAttempt( admission, buildGrant, requestTag, std::move( input ) ); } );
+                recordSharedAttempt( addressKey, SharedWindowLimit::fromWindow( _settings._maxAddressAttemptCount, _settings._addressLockout ), LoginOperation::Login, requestTag,
+                                     std::move( pairGrant ), [this, admission, requestTag, input = std::move( input )]( LoginGrant&& addressGrant ) mutable
+                { acceptAccountAttempt( admission, std::move( addressGrant ), requestTag, std::move( input ) ); } );
             } );
         } );
     }
 
-    void LoginLogic::acceptAccountAttempt( const PasswordHashAdmission& admission, const LoginGrant& grant, uint64 requestTag, LoginCallInput&& input )
+    void LoginLogic::acceptAccountAttempt( const PasswordHashAdmission& admission, LoginGrant&& grant, uint64 requestTag, LoginCallInput&& input )
     {
         if ( input._attemptAccountKey.empty() )
         {
@@ -763,7 +765,7 @@ namespace sw
         // 스마트 잠금(Microsoft Entra): 이 (이름, 주소) 로 로그인한 적이 있으면 낯익은 곳의 창을 센다. 낯선 곳에서 남이 틀린 비밀번호로 계정 창을 채워도 본인은 잠기지 않는다.
         // 없는 이름은 성공한 적이 없어 늘 낯선 곳이다. 있는 이름의 낯선 곳과 같은 읽기 · 같은 셈 · 같은 답이라 계정 열거가 안 된다.
         const string familiarKey = input._familiarKey;
-        _pRouter->submit( CacheRequest::makeGet( familiarKey ), _cacheReplyOwner, [this, admission, grant, requestTag, input = std::move( input )]( const CacheReply& reply ) mutable
+        _pRouter->submit( CacheRequest::makeGet( familiarKey ), _cacheReplyOwner, [this, admission, grant = std::move( grant ), requestTag, input = std::move( input )]( const CacheReply& reply ) mutable
         {
             const bool bFamiliar = reply._result == ServiceStoreResult::Ok;
             if ( bFamiliar == false && reply._result != ServiceStoreResult::NotFound )
@@ -775,8 +777,8 @@ namespace sw
             if ( bFamiliar )
                 input._attemptAccountKey = input._familiarAccountKey; // 로그인이 되면 센 창을 지운다(`finishPasswordCall`)
             const string accountKey = input._attemptAccountKey;
-            recordSharedAttempt( accountKey, SharedWindowLimit::fromWindow( _settings._maxAccountFailedCount, _settings._accountLockout ), LoginOperation::Login, requestTag, grant,
-                                 [this, admission, input = std::move( input )]() mutable
+            recordSharedAttempt( accountKey, SharedWindowLimit::fromWindow( _settings._maxAccountFailedCount, _settings._accountLockout ), LoginOperation::Login, requestTag, std::move( grant ),
+                                 [this, admission, input = std::move( input )]( LoginGrant&& ) mutable
             { (void)submitPasswordCall( admission, std::move( input ) ); } );
         } );
     }
@@ -790,7 +792,7 @@ namespace sw
         LoginCallInput input = makeCallInput( LoginOperation::GuestLogin, requestTag, now );
         Memory::copy( input._deviceSecret.reveal(), arrDeviceSecret, LoginConstant::kDeviceSecretSize );
         input.setBuildGrant( buildGrant );
-        acceptAttempt( clientKey, LoginOperation::GuestLogin, requestTag, buildGrant, [this, input = std::move( input )]() mutable
+        acceptAttempt( clientKey, LoginOperation::GuestLogin, requestTag, std::move( buildGrant ), [this, input = std::move( input )]( LoginGrant&& ) mutable
         { submitCall( std::move( input ) ); } );
     }
 
@@ -800,8 +802,8 @@ namespace sw
         LoginGrant buildGrant;
         if ( tryAcceptBuild( LoginOperation::PlatformLogin, clientInfo, requestTag, buildGrant ) == false )
             return;
-        acceptAttempt( clientKey, LoginOperation::PlatformLogin, requestTag, buildGrant, [this, provider = string( provider ), ticketBytes, buildGrant, now, requestTag]()
-        { prepareVerification( LoginOperation::PlatformLogin, provider, ticketBytes, LoginSessionToken{}, buildGrant, now, requestTag ); } );
+        acceptAttempt( clientKey, LoginOperation::PlatformLogin, requestTag, std::move( buildGrant ), [this, provider = string( provider ), ticketBytes, now, requestTag]( LoginGrant&& attemptGrant )
+        { prepareVerification( LoginOperation::PlatformLogin, provider, ticketBytes, LoginSessionToken{}, attemptGrant, now, requestTag ); } );
     }
 
     void LoginLogic::resumeSession( const LoginSessionToken& token, const AccountClientInfo& clientInfo, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
@@ -812,7 +814,7 @@ namespace sw
         LoginCallInput input = makeCallInput( LoginOperation::Resume, requestTag, now );
         input._token         = token;
         input.setBuildGrant( buildGrant );
-        acceptAttempt( clientKey, LoginOperation::Resume, requestTag, buildGrant, [this, input = std::move( input )]() mutable
+        acceptAttempt( clientKey, LoginOperation::Resume, requestTag, std::move( buildGrant ), [this, input = std::move( input )]( LoginGrant&& ) mutable
         { submitCall( std::move( input ) ); } );
     }
 
@@ -848,7 +850,7 @@ namespace sw
         LoginCallInput input = makeCallInput( LoginOperation::LinkCredential, requestTag, now );
         input._token         = token;
         input._credential    = credential;
-        acceptPasswordAttempt( clientKey, LoginOperation::LinkCredential, requestTag, LoginGrant{}, [this, input = std::move( input )]( const PasswordHashAdmission& admission ) mutable
+        acceptPasswordAttempt( clientKey, LoginOperation::LinkCredential, requestTag, LoginGrant{}, [this, input = std::move( input )]( const PasswordHashAdmission& admission, LoginGrant&& ) mutable
         { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 자리가 없으면 kBusy 완료를 이미 쌓았다
     }
 

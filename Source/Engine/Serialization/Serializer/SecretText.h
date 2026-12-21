@@ -140,6 +140,8 @@ namespace sw
 
         /** @brief 값을 꺼냅니다(제공자 확인 · 저장소 드라이버 · 레코드 코덱에 넘길 때만). */
         const vector<uint8>& reveal() const { return _bytes; }
+        /** @brief 블록째 꺼내고 이 그릇은 비웁니다(사본 없음). 꺼낸 바이트는 지우지 않으니 이미 봉인된 봉투처럼 비밀이 아닌 값만 받는다. */
+        [[nodiscard]] vector<uint8> release() { return std::exchange( _bytes, vector<uint8>{} ); }
         /** @brief @p other 와 같은 바이트인지 봅니다. 앞부분이 맞는 길이가 시간으로 드러나지 않게 비교한다(캐시 비교 후 쓰기의 기대 값). */
         [[nodiscard]] bool isEqual( const SecretBytes& other ) const;
         /** @brief 값을 글로 봅니다(토큰 글을 읽는 제공자). 사본을 만들지 않는다. */

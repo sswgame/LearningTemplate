@@ -438,6 +438,33 @@ SW_TEST_CASE( LoginLogicTest, DirectoryKnowsOnlineAccountsOnly )
     SW_EXPECT_EQUAL( 0, rig._service.getOnlineCount() );
 }
 
+/** @brief [LoginLogicTest] 신원 정리: 다른 계정의 로그아웃과 밀린 앞 세션의 해지는 세션이 남은 계정의 신원을 지우지 않고, 마지막 세션이 끝나야 이름 키까지 함께 사라진다 */
+SW_TEST_CASE( LoginLogicTest, IdentityIsRemovedOnlyWhenTheLastSessionEnds )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    const LoginGrant      aliceFirst = rig.signIn( "alice" );
+    const LoginGrant      bob        = rig.signIn( "bob" );
+    const LoginGrant      aliceLast  = rig.login( "alice" )._grant; // 앞 세션이 밀려 해지된다
+    (void)rig.takeEvents();
+
+    const AccountID aliceID = aliceFirst._identity._accountID;
+    AccountIdentity identity;
+    SW_EXPECT_TRUE( rig._service.findIdentity( aliceID, identity ) );
+    SW_EXPECT_TRUE( rig._service.findIdentityByDisplayName( "alice", identity ) );
+
+    rig._service.logout( bob._token, kNow, 60 );
+    SW_EXPECT_TRUE( rig.take( 60 )._result == LoginResult::Ok );
+    SW_EXPECT_FALSE( rig._service.findIdentity( bob._identity._accountID, identity ) );
+    SW_EXPECT_FALSE( rig._service.findIdentityByDisplayName( "bob", identity ) );
+    SW_EXPECT_TRUE( rig._service.findIdentity( aliceID, identity ) ); // 다른 계정이 나가도 남는다
+
+    rig._service.logout( aliceLast._token, kNow, 61 );
+    SW_EXPECT_TRUE( rig.take( 61 )._result == LoginResult::Ok );
+    SW_EXPECT_FALSE( rig._service.findIdentity( aliceID, identity ) );
+    SW_EXPECT_FALSE( rig._service.findIdentityByDisplayName( "alice", identity ) );
+}
+
 /** @brief [LoginLogicTest] 중복 로그인: 새 로그인이 앞 세션을 민다. 앞 토큰은 Revoked 이고, 밀린 세션을 알리는 이벤트가 난다 */
 SW_TEST_CASE( LoginLogicTest, SecondLoginRevokesFirst )
 {
