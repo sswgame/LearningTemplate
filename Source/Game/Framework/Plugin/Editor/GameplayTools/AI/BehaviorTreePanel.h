@@ -100,6 +100,7 @@ namespace sw::editor
         vector<string>               _listTaskName;
         EditorPropertyGrid           _grid;
         string                       _statusText;
+        uint64                       _viewGeneration; ///< `_listIssue` · `_listPreorder` 를 모은 모델 세대(`BehaviorTreeEditModel::getGeneration`). 같으면 다시 모으지 않는다
         uint32                       _selectedID;
         uint8                        _bLayoutPending : 1;
         uint8                        _bSelectPending : 1;

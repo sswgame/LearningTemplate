@@ -108,6 +108,7 @@ namespace sw::editor
         , _listTaskName{}
         , _grid{}
         , _statusText{}
+        , _viewGeneration{ 0 }
         , _selectedID{ BehaviorTreeEditModel::kNoNode }
         , _bLayoutPending{ SW_TRUE }
         , _bSelectPending{ SW_FALSE }
@@ -211,8 +212,13 @@ namespace sw::editor
             return;
         }
 
-        _model.collectNodeIssues( _listIssue );
-        _model.collectPreorder( _listPreorder );
+        // 문제 목록(복사)과 깊이 우선 순서(노드마다 선형 찾기)는 모델 세대가 바뀐 프레임에만 다시 모은다. 세대는 0 이 아니라 첫 프레임은 늘 모은다.
+        if ( _viewGeneration != _model.getGeneration() )
+        {
+            _model.collectNodeIssues( _listIssue );
+            _model.collectPreorder( _listPreorder );
+            _viewGeneration = _model.getGeneration();
+        }
         drawCanvasArea();
         ImGui::SameLine();
         drawSidePanel();
