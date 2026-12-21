@@ -240,8 +240,7 @@ namespace sw
         void                         setSettings( const ActionCombatRoomRules& settings ) { _settings = settings; }
         const ActionCombatRoomRules& getSettings() const { return _settings; }
         /** @brief 룸 종류마다의 적 배치를 정합니다. `clear` 로 지워지지 않습니다. */
-        void                          setLayout( const ActionCombatRoomLayout& layout ) { _layout = layout; }
-        const ActionCombatRoomLayout& getLayout() const { return _layout; }
+        void setLayout( const ActionCombatRoomLayout& layout ) { _layout = layout; }
 
         /** @brief 룸 상태와 액터를 비웁니다. */
         void clear();

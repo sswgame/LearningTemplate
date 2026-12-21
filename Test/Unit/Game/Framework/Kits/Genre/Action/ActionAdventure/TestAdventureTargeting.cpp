@@ -26,6 +26,11 @@ namespace
     constexpr float32 kAimStep        = 0.125f; // 2 의 거듭제곱 분수라 시간 더하기가 정확하다
     constexpr float32 kHoverTolerance = 1.0e-4f;
 
+    /** @brief 몸놀림 상태입니다(`_state` 는 `PROPERTY( RuntimeState )` 칸). */
+    sw::AdventureTargetingState getState( const sw::AdventureTargeting& targeting ) { return sw::test::ReflectedFieldRead::read<sw::AdventureTargetingState>( targeting, "_state" ); }
+    /** @brief 잡은 표적입니다(`_selector` 는 `PROPERTY( RuntimeState )` 칸). */
+    uint64 getTarget( const sw::AdventureTargeting& targeting ) { return sw::test::ReflectedFieldRead::readReference<sw::LockOnSelector>( targeting, "_selector" ).getTarget(); }
+
     struct AdventureTargetingTestUtil
     {
         /** @brief 회피 중인지 봅니다. `_evade` 는 `PROPERTY( RuntimeState )` 칸이다. */
@@ -76,7 +81,7 @@ SW_TEST_CASE( AdventureTargetingTest, ParallelModeHasStrafeButNoDodge )
     AdventureTargetingTestUtil::setUp( targeting );
     const sw::vector<sw::LockOnCandidate> listNone;
     SW_EXPECT_FALSE( targeting.press( kEye, kForward, listNone ) );
-    SW_EXPECT_TRUE( targeting.getState() == sw::AdventureTargetingState::Parallel );
+    SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::Parallel );
     SW_EXPECT_TRUE( targeting.isHeld() );
     SW_EXPECT_FALSE( targeting.hasTarget() );
 
@@ -87,7 +92,7 @@ SW_TEST_CASE( AdventureTargetingTest, ParallelModeHasStrafeButNoDodge )
     SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
 
     targeting.release();
-    SW_EXPECT_TRUE( targeting.getState() == sw::AdventureTargetingState::Free );
+    SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::Free );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listNone, sw::float2{ 1.0f, 0.0f } ) == sw::AdventureTargetingState::Free );
     SW_EXPECT_EQUAL( uint64( 0 ), targeting.cycleTarget( kEye, kForward, listNone, 1 ) );
 }
@@ -171,7 +176,7 @@ SW_TEST_CASE( AdventureTargetingTest, ReleaseDoesNotCancelARunningEvade )
     targeting.release();
     SW_EXPECT_FALSE( targeting.isHeld() );
     SW_EXPECT_FALSE( targeting.hasTarget() );
-    SW_EXPECT_TRUE( targeting.getState() == sw::AdventureTargetingState::Backflip );
+    SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::Backflip );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_TRUE( targeting.isInvulnerable() );
 
@@ -198,13 +203,13 @@ SW_TEST_CASE( AdventureTargetingTest, PressDuringEvadeKeepsTheEvadeState )
 
     SW_EXPECT_TRUE( targeting.press( kEye, kForward, listTarget ) );
     SW_EXPECT_TRUE( targeting.hasTarget() );
-    SW_EXPECT_TRUE( targeting.getState() == sw::AdventureTargetingState::SideHopLeft );
+    SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::SideHopLeft );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::SideHopLeft );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget ) == sw::AdventureTargetingState::Locked );
 
     SW_REQUIRE_TRUE( AdventureTargetingTestUtil::update( targeting, listTarget, sw::float2{ 0.0f, -1.0f }, true ) == sw::AdventureTargetingState::Backflip );
     AdventureTargetingTestUtil::setUp( targeting );
-    SW_EXPECT_TRUE( targeting.getState() == sw::AdventureTargetingState::Free );
+    SW_EXPECT_TRUE( getState( targeting ) == sw::AdventureTargetingState::Free );
     SW_EXPECT_FALSE( AdventureTargetingTestUtil::isEvading( targeting ) );
     SW_EXPECT_FALSE( targeting.isInvulnerable() );
 }
@@ -256,7 +261,7 @@ SW_TEST_CASE( AdventureTargetingTest, CycleAndTrackTheTarget )
     AdventureTargetingTestUtil::setUp( targeting );
     sw::vector<sw::LockOnCandidate> listCandidate = AdventureTargetingTestUtil::makeTwoTargets();
     SW_REQUIRE_TRUE( targeting.press( kEye, kForward, listCandidate ) );
-    SW_EXPECT_EQUAL( kTargetFront, targeting.getTarget() );
+    SW_EXPECT_EQUAL( kTargetFront, getTarget( targeting ) );
     SW_EXPECT_NEAR( 10.0f, targeting.getTargetPosition()._z, kHoverTolerance );
 
     SW_EXPECT_EQUAL( kTargetRight, targeting.cycleTarget( kEye, kForward, listCandidate, 1 ) );
@@ -318,7 +323,7 @@ SW_TEST_CASE( AdventureTargetingTest, StateRoundTripResumesTheEvade )
     AdventureTargetingTestUtil::setUp( restored );
     sw::Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
-    SW_EXPECT_EQUAL( kTargetFront, restored.getTarget() );
+    SW_EXPECT_EQUAL( kTargetFront, getTarget( restored ) );
     SW_EXPECT_TRUE( restored.isHeld() );
     SW_EXPECT_TRUE( AdventureTargetingTestUtil::isEvading( restored ) );
     SW_EXPECT_NEAR( 10.0f, restored.getTargetPosition()._z, kHoverTolerance );
@@ -358,7 +363,7 @@ SW_TEST_CASE( AdventureTargetingTest, ReadRejectsBrokenBytes )
         std::memcpy( listByte.data() + offset, &value, sizeof( value ) );
         sw::Archive reading( listByte.data(), listByte.size() );
         SW_EXPECT_FALSE( target.readState( reading ) );
-        SW_EXPECT_TRUE( target.getState() == sw::AdventureTargetingState::Free );
+        SW_EXPECT_TRUE( getState( target ) == sw::AdventureTargetingState::Free );
         SW_EXPECT_FALSE( target.isHeld() );
     };
     const float32 nan = std::numeric_limits<float32>::quiet_NaN();

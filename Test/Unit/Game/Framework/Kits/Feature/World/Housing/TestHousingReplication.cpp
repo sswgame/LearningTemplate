@@ -27,6 +27,12 @@ using test::FakeNetPeers;
 namespace
 {
     constexpr const utf8* kTransferListField = "_listTransfer"; ///< `HousingReplicationServer` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kStatsField        = "_stats";        ///< 서버 · 클라이언트 모두 `HousingReplicationStats` 의 `PROPERTY( Transient )` 칸
+
+    /** @brief 서버가 보내고 받은 셈입니다. */
+    const HousingReplicationStats& getStats( const HousingReplicationServer& server ) { return test::ReflectedFieldRead::readReference<HousingReplicationStats>( server, kStatsField ); }
+    /** @brief 클라이언트가 보내고 받은 셈입니다. */
+    const HousingReplicationStats& getStats( const HousingReplicationClient& client ) { return test::ReflectedFieldRead::readReference<HousingReplicationStats>( client, kStatsField ); }
 
     /** @brief 아직 다 보내지 못한 조각 전송 수입니다(신뢰 창이 차 다음 틱으로 넘긴 것 포함). */
     size_t getTransferCount( const HousingReplicationServer& server ) { return test::ReflectedFieldRead::readReference<vector<HousingReplicationServer::Transfer>>( server, kTransferListField ).size(); }
@@ -287,7 +293,7 @@ SW_TEST_CASE( HousingReplicationTest, ServerRefusesOthersPlotOverlapAndBudget )
     rig.update();
     SW_REQUIRE_EQUAL( size_t{ 1 }, rig._listClient[0]->_listReply.size() ); // 모르는 부지의 답은 클라이언트가 버린다(그 부지가 없다)
     SW_EXPECT_TRUE( rig._listClient[0]->_listReply[0]._result == HousingPlaceResult::UnknownPart );
-    SW_EXPECT_EQUAL( uint64{ 2 }, rig._server.getStats()._appliedCount ); // 적용은 차지 하나 + 놓기 하나
+    SW_EXPECT_EQUAL( uint64{ 2 }, getStats( rig._server )._appliedCount ); // 적용은 차지 하나 + 놓기 하나
 }
 
 /**
@@ -365,7 +371,7 @@ SW_TEST_CASE( HousingReplicationTest, ServerChecksReachRateAndRawValues )
         badOp.writeVarUint( static_cast<uint64>( hashed_string( "home" ).getHash() ) );
         badOp.writeBits( 7u, 3 );
         SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
-        SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._editCount );
+        SW_EXPECT_EQUAL( uint64{ 0 }, getStats( rig._server )._editCount );
     }
 }
 
@@ -432,7 +438,7 @@ SW_TEST_CASE( HousingReplicationTest, LostSnapshotRequestIsSentAgain )
     HousingNetRig          rig( 100, 1 ); // 틱당 요청 하나
     HousingNetRig::Client& client = rig.connect();
     rig.update(); // 처음 상태
-    const HousingReplicationStats& stats = client._replication.getStats();
+    const HousingReplicationStats& stats = getStats( client._replication );
     SW_REQUIRE_EQUAL( uint64{ 1 }, stats._snapshotAppliedCount );
 
     // 서버와 갈린 배치 — 서버의 다음 델타가 클라이언트에 맞지 않아 다시 맞추기를 청한다.
@@ -575,7 +581,7 @@ SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
     constexpr int32 kChunkFragmentCount = NetHousingMessage::kSnapshotChunkBytes / NetConnection::kMaxSingleMessageSize + 1;      // 머리 몫으로 하나 더
     rig._serverPeers._heldFragmentCount = NetConnection::kReliableBulkWindow - 2 * kChunkFragmentCount - kChunkFragmentCount / 2; // 조각 둘 반
     rig.update();
-    SW_EXPECT_EQUAL( uint64{ 2 }, rig._server.getStats()._snapshotChunkCount );
+    SW_EXPECT_EQUAL( uint64{ 2 }, getStats( rig._server )._snapshotChunkCount );
     SW_EXPECT_EQUAL( size_t{ 1 }, getTransferCount( rig._server ) );
     SW_EXPECT_TRUE( late._pPlot->_layout.getPlacements().empty() );
     rig._serverPeers._heldFragmentCount = 0;
@@ -585,12 +591,12 @@ SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
     }
     SW_EXPECT_EQUAL( size_t{ 0 }, getTransferCount( rig._server ) );
     SW_EXPECT_TRUE( rig._serverPeers._listDisconnected.empty() );
-    SW_EXPECT_TRUE( rig._server.getStats()._snapshotChunkCount > 4 ); // 4096 배치는 64 KB 를 넘는다 — 조각이 여럿이다
+    SW_EXPECT_TRUE( getStats( rig._server )._snapshotChunkCount > 4 ); // 4096 배치는 64 KB 를 넘는다 — 조각이 여럿이다
     SW_REQUIRE_EQUAL( size_t{ 4096 }, late._pPlot->_layout.getPlacements().size() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, late._replication.getStats()._snapshotAppliedCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, getStats( late._replication )._snapshotAppliedCount );
 
     // 하나를 치우고 하나를 옮기면 델타 하나만 간다(조각은 더 가지 않는다).
-    const uint64 chunkCount = rig._server.getStats()._snapshotChunkCount;
+    const uint64 chunkCount = getStats( rig._server )._snapshotChunkCount;
     SW_REQUIRE_TRUE( rig._pServerPlot->_layout.remove( 4096 ) == HousingPlaceResult::Ok );
     SW_REQUIRE_TRUE( rig._pServerPlot->_layout.move( 1, HousingTransform{
                                                             float2{ 63.5f, 63.5f },
@@ -598,9 +604,9 @@ SW_TEST_CASE( HousingReplicationTest, LargePlotTravelsInChunksThenAsDeltas )
     },
                                                      HousingPlacementMode::Grid ) == HousingPlaceResult::Ok );
     rig.update();
-    SW_EXPECT_EQUAL( chunkCount, rig._server.getStats()._snapshotChunkCount );
-    SW_EXPECT_EQUAL( uint64{ 1 }, rig._server.getStats()._deltaSentCount );
-    SW_EXPECT_EQUAL( uint64{ 1 }, late._replication.getStats()._deltaAppliedCount );
+    SW_EXPECT_EQUAL( chunkCount, getStats( rig._server )._snapshotChunkCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, getStats( rig._server )._deltaSentCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, getStats( late._replication )._deltaAppliedCount );
     const HousingLayout& serverLayout = rig._pServerPlot->_layout;
     const HousingLayout& lateLayout   = late._pPlot->_layout;
     SW_REQUIRE_EQUAL( serverLayout.getPlacements().size(), lateLayout.getPlacements().size() );
@@ -659,7 +665,7 @@ SW_TEST_CASE( HousingReplicationTest, HandBodiesRejectTrailingTailsAndUnknownOwn
         claim.writeBits( static_cast<uint32>( HousingEditOp::Claim ), 3 );
         claim.writeVarUint( 99u ); // 차지에는 꼬리가 없다
         SW_EXPECT_TRUE( rig._server.handleMessage( 0, NetMessageWriterTestAccess::getBytes( writer ).data(), writer.getByteCount(), NetChannelKind::ReliableOrdered ) == NetHandleResult::Malformed );
-        SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._editCount );
+        SW_EXPECT_EQUAL( uint64{ 0 }, getStats( rig._server )._editCount );
     }
 
     HousingReplicationClient client;

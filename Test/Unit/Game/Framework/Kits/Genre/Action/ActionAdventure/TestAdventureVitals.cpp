@@ -7,6 +7,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitalsTestAccess.h"
 
 #include <cstring>
 #include <limits>
@@ -66,7 +67,7 @@ SW_TEST_CASE( AdventureVitalsTest, RefusesOutOfRangeSettingsInsteadOfClamping )
     recoverAboveMax._staminaRecoverLevel = 101.0f;
     SW_EXPECT_FALSE( vitals.initialize( recoverAboveMax ) );
     SW_EXPECT_EQUAL( 3, vitals.getHeartCount() );
-    SW_EXPECT_EQUAL( 4, vitals.getSettings()._piecesPerHeart );
+    SW_EXPECT_EQUAL( 4, sw::AdventureVitalsTestAccess::getSettings( vitals )._piecesPerHeart );
 
     sw::AdventureVitalsRules valid;
     valid._startHeartCount = 5;
@@ -93,9 +94,9 @@ SW_TEST_CASE( AdventureVitalsTest, DamageAndHealRespectBounds )
     SW_EXPECT_EQUAL( 0, vitals.heal( 1 ) );
 
     SW_EXPECT_FALSE( vitals.applyDamage( 11 ) );
-    SW_EXPECT_FALSE( vitals.isDead() );
+    SW_EXPECT_FALSE( sw::AdventureVitalsTestAccess::isDead( vitals ) );
     SW_EXPECT_TRUE( vitals.applyDamage( 1 ) );
-    SW_EXPECT_TRUE( vitals.isDead() );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::isDead( vitals ) );
     SW_EXPECT_FALSE( vitals.applyDamage( 1 ) );
     SW_EXPECT_EQUAL( 0, vitals.heal( 4 ) );
 }
@@ -130,7 +131,7 @@ SW_TEST_CASE( AdventureVitalsTest, HeartPiecesBecomeContainersUpToTheLimit )
     SW_REQUIRE_TRUE( dead.initialize( sw::AdventureVitalsRules{} ) );
     SW_EXPECT_TRUE( dead.applyDamage( 100 ) );
     SW_EXPECT_TRUE( dead.addHeartContainer() );
-    SW_EXPECT_TRUE( dead.isDead() );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::isDead( dead ) );
     SW_EXPECT_EQUAL( 0, dead.computeHealthQuarters() );
 }
 
@@ -178,17 +179,17 @@ SW_TEST_CASE( AdventureVitalsTest, StaminaResultDependsOnTheAction )
     {
         sw::AdventureVitals vitals;
         SW_EXPECT_TRUE( vitals.updateStamina( testCase._action, sw::GameSeconds{ 1.0f } ) == sw::AdventureStaminaResult::Continue );
-        SW_EXPECT_TRUE( vitals.getStamina().getValue() < 100.0f );
+        SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue() < 100.0f );
         SW_EXPECT_TRUE( vitals.updateStamina( testCase._action, sw::GameSeconds{ 1000.0f } ) == testCase._result );
     }
 
     sw::AdventureVitals vitals;
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Climb, sw::GameSeconds{ 1.0f } ) == sw::AdventureStaminaResult::Continue );
-    SW_EXPECT_NEAR( 90.0f, vitals.getStamina().getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 90.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1.0f } ) == sw::AdventureStaminaResult::Continue );
-    SW_EXPECT_NEAR( 75.0f, vitals.getStamina().getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 75.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 100.0f } ) == sw::AdventureStaminaResult::Continue );
-    SW_EXPECT_NEAR( 100.0f, vitals.getStamina().getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
 }
 
 /**
@@ -198,19 +199,19 @@ SW_TEST_CASE( AdventureVitalsTest, ExhaustionLocksUntilRecovered )
 {
     sw::AdventureVitals vitals;
     SW_REQUIRE_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Stop );
-    SW_EXPECT_TRUE( vitals.getStamina().isExhausted() );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( vitals ).isExhausted() );
     SW_EXPECT_FALSE( AdventureVitalsTestUtil::trySpendStamina( vitals, 1.0f ) );
 
     // 지연 0.5 초 뒤 초당 40: 2 초 쉬면 60 이고 아직 잠겨 있다(회복 수준 100).
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 2.0f } );
-    SW_EXPECT_NEAR( 60.0f, vitals.getStamina().getValue(), kVitalsTolerance );
-    SW_EXPECT_TRUE( vitals.getStamina().isExhausted() );
+    SW_EXPECT_NEAR( 60.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( vitals ).isExhausted() );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Climb, sw::GameSeconds{ 0.1f } ) == sw::AdventureStaminaResult::Fall );
-    SW_EXPECT_NEAR( 60.0f, vitals.getStamina().getValue(), kVitalsTolerance ); // 잠겨 있으면 깎이지도 않는다
+    SW_EXPECT_NEAR( 60.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance ); // 잠겨 있으면 깎이지도 않는다
 
     (void)vitals.updateStamina( sw::AdventureStaminaAction::Idle, sw::GameSeconds{ 1.0f } );
-    SW_EXPECT_NEAR( 100.0f, vitals.getStamina().getValue(), kVitalsTolerance );
-    SW_EXPECT_FALSE( vitals.getStamina().isExhausted() );
+    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
+    SW_EXPECT_FALSE( sw::AdventureVitalsTestAccess::getStamina( vitals ).isExhausted() );
     SW_EXPECT_TRUE( AdventureVitalsTestUtil::trySpendStamina( vitals, 1.0f ) );
 }
 
@@ -223,12 +224,12 @@ SW_TEST_CASE( AdventureVitalsTest, DrowningDamagesAndRefills )
     SW_REQUIRE_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Sprint, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Stop );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Swim, sw::GameSeconds{ 0.1f } ) == sw::AdventureStaminaResult::Drown );
     SW_EXPECT_EQUAL( 8, vitals.computeHealthQuarters() );
-    SW_EXPECT_FALSE( vitals.getStamina().isExhausted() );
-    SW_EXPECT_NEAR( 100.0f, vitals.getStamina().getValue(), kVitalsTolerance );
+    SW_EXPECT_FALSE( sw::AdventureVitalsTestAccess::getStamina( vitals ).isExhausted() );
+    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
 
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Swim, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Drown );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Swim, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Drown );
-    SW_EXPECT_TRUE( vitals.isDead() );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::isDead( vitals ) );
     SW_EXPECT_TRUE( vitals.updateStamina( sw::AdventureStaminaAction::Swim, sw::GameSeconds{ 1000.0f } ) == sw::AdventureStaminaResult::Drown ); // 결과만 알리고 더 깎을 것이 없다
     SW_EXPECT_EQUAL( 0, vitals.computeHealthQuarters() );
 }
@@ -244,11 +245,11 @@ SW_TEST_CASE( AdventureVitalsTest, StaminaVesselsStopAtTheLimit )
     sw::AdventureVitals vitals;
     SW_REQUIRE_TRUE( vitals.initialize( settings ) );
     SW_EXPECT_TRUE( vitals.addStaminaVessel() );
-    SW_EXPECT_NEAR( 120.0f, vitals.getStamina().getValue(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 120.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getValue(), kVitalsTolerance );
     SW_EXPECT_TRUE( vitals.addStaminaVessel() );
     SW_EXPECT_FALSE( vitals.addStaminaVessel() );
-    SW_EXPECT_NEAR( 140.0f, vitals.getStamina().getMax(), kVitalsTolerance );
-    SW_EXPECT_NEAR( 100.0f, vitals.getStamina().getSettings()._exhaustThreshold, kVitalsTolerance );
+    SW_EXPECT_NEAR( 140.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getMax(), kVitalsTolerance );
+    SW_EXPECT_NEAR( 100.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getSettings()._exhaustThreshold, kVitalsTolerance );
 }
 
 /**
@@ -298,12 +299,12 @@ SW_TEST_CASE( AdventureVitalsTest, StateRoundTripKeepsEverything )
     SW_EXPECT_EQUAL( 1, AdventureVitalsTestUtil::getHeartPieceCount( restored ) );
     SW_EXPECT_EQUAL( 11, restored.computeHealthQuarters() );
     SW_EXPECT_EQUAL( 16, restored.getMaxHealthQuarters() );
-    SW_EXPECT_NEAR( 16.0f, restored.getHealth().getSettings()._maxHealth, kVitalsTolerance );
+    SW_EXPECT_NEAR( 16.0f, sw::AdventureVitalsTestAccess::getHealth( restored ).getSettings()._maxHealth, kVitalsTolerance );
     SW_EXPECT_TRUE( AdventureVitalsTestUtil::isMagicUpgraded( restored ) );
     SW_EXPECT_NEAR( 86.0f, AdventureVitalsTestUtil::getMagic( restored ).getValue(), kVitalsTolerance );
     SW_EXPECT_NEAR( 96.0f, AdventureVitalsTestUtil::getMagic( restored ).getMax(), kVitalsTolerance );
-    SW_EXPECT_TRUE( restored.getStamina().isExhausted() );
-    SW_EXPECT_NEAR( 120.0f, restored.getStamina().getMax(), kVitalsTolerance );
+    SW_EXPECT_TRUE( sw::AdventureVitalsTestAccess::getStamina( restored ).isExhausted() );
+    SW_EXPECT_NEAR( 120.0f, sw::AdventureVitalsTestAccess::getStamina( restored ).getMax(), kVitalsTolerance );
     SW_EXPECT_EQUAL( 5, restored.heal( 100 ) );
 }
 
@@ -321,7 +322,7 @@ SW_TEST_CASE( AdventureVitalsTest, ReadRejectsValuesAboveTheirMax )
     sw::Archive magicBytes;
     AdventureVitalsTestUtil::getMagic( source ).writeState( magicBytes );
     sw::Archive staminaBytes;
-    source.getStamina().writeState( staminaBytes );
+    sw::AdventureVitalsTestAccess::getStamina( source ).writeState( staminaBytes );
     const size_t header      = sw::StateIO::kReflectedHeaderBytes;
     const size_t healthAt    = header + 9;
     const size_t magicSize   = static_cast<size_t>( magicBytes.getSize() ) - header;

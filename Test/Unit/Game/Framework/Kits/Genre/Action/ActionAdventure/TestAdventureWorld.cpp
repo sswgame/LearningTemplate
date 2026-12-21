@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureVitalsTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAdventureWorld )
 
@@ -169,7 +170,7 @@ SW_TEST_CASE( AdventureWorldMapTest, ExchangeKeepsOrbsWhenItCannotGive )
     SW_EXPECT_EQUAL( 2, second.getOrbCount() );
     SW_EXPECT_TRUE( second.exchangeOrbs( sw::AdventureOrbReward::StaminaVessel, vitals ) == sw::AdventureExchangeResult::Ok );
     SW_EXPECT_EQUAL( 0, second.getOrbCount() );
-    SW_EXPECT_NEAR( 110.0f, vitals.getStamina().getMax(), kWearTolerance );
+    SW_EXPECT_NEAR( 110.0f, sw::AdventureVitalsTestAccess::getStamina( vitals ).getMax(), kWearTolerance );
 }
 
 /**

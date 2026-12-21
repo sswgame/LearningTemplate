@@ -35,6 +35,9 @@ namespace
     /** @brief 이 룸의 적을 다 쓰러뜨렸으면 true 입니다. `_bCleared` 는 `PROPERTY( RuntimeState )` 칸이다. */
     bool isCleared( const sw::ActionCombatRoom& room ) { return sw::test::ReflectedFieldRead::read<bool>( room, "_bCleared" ); }
 
+    /** @brief 룸이 쓰는 배치입니다. `_layout` 은 `PROPERTY( Transient )` 칸이다. */
+    const sw::ActionCombatRoomLayout& getLayout( const sw::ActionCombatRoom& room ) { return sw::test::ReflectedFieldRead::readReference<sw::ActionCombatRoomLayout>( room, "_layout" ); }
+
     // 시간은 0.25 초 스텝이라 float 오차가 없다. 공격 피해 34, 공격 상자는 앞 0.85 중심 반지름 0.45, 몸은 반지름 0.28 이다.
     constexpr const utf8* kRoomMonsterXML = R"(<MonsterCatalog>
   <Monster id="grunt" name="Grunt"><Stats hp="50" maxHP="50" atk="7" def="4" speed="0" radius="0.5"/></Monster>
@@ -649,7 +652,7 @@ SW_TEST_CASE( ActionCombatRoomTest, EventsFollowTheFight )
     SW_EXPECT_FALSE( room.isActive() );
     SW_EXPECT_EQUAL( 0, room.getAliveEnemyCount() );
     SW_EXPECT_EQUAL( sw::string( "zone1" ), room.getSite()._zoneID ); // 비워도 위치 · 설정 · 배치는 남는다
-    SW_EXPECT_EQUAL( size_t( 1 ), room.getLayout()._listHallSpawn.size() );
+    SW_EXPECT_EQUAL( size_t( 1 ), getLayout( room )._listHallSpawn.size() );
 }
 
 /**
