@@ -35,7 +35,6 @@ namespace sw
         : _pDevice{ pDevice }
         , _pCommandList{ nullptr }
         , _pState{ nullptr }
-        , _bComputeQueueList{ type == D3D12_COMMAND_LIST_TYPE_COMPUTE ? SW_TRUE : SW_FALSE }
         , _listBarrierScratch{}
         , _type{ type }
         , _entry{ pDevice != nullptr ? pDevice->acquireCommandListEntry( type ) : D3D12CommandListEntry{} }
@@ -451,7 +450,7 @@ namespace sw
 
     D3D12_RESOURCE_STATES D3D12RHICommandContext::toQueueState( D3D12_RESOURCE_STATES state ) const
     {
-        if ( _bComputeQueueList == SW_FALSE || ( state & D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE ) == 0 )
+        if ( isComputeQueueList() == false || ( state & D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE ) == 0 )
             return state;
         return static_cast<D3D12_RESOURCE_STATES>( ( state & ~D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE ) | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE );
     }
@@ -661,7 +660,7 @@ namespace sw
     {
         if ( isRecordable( "writeBreadcrumb" ) == false )
             return;
-        const D3D12_GPU_VIRTUAL_ADDRESS address = _pDevice->getBreadcrumbAddress( _bComputeQueueList != SW_FALSE ); // 큐마다 제 버퍼 — 큐 사이 경합이 없다
+        const D3D12_GPU_VIRTUAL_ADDRESS address = _pDevice->getBreadcrumbAddress( isComputeQueueList() ); // 큐마다 제 버퍼 — 큐 사이 경합이 없다
         if ( address == 0 )
             return;
         // WriteBufferImmediate 는 ID3D12GraphicsCommandList2 의 것이고, 리스트는 그것을 잇는 List4 로 만들어 따로 QueryInterface 하지 않는다.
@@ -889,7 +888,7 @@ namespace sw
                 continue;
             // 컴퓨트 큐 리스트는 따로 낸 ExecuteCommandLists 라 버퍼가 COMMON 으로 감쇠해 들어온다. 기록한 상태에 그래픽스 전용 비트가 있으면 COMMON 을 앞 상태로 쓴다
             // (COMMON 또는 승격 가능한 상태를 앞 상태로 쓰는 것이 문서의 허용 범위다 — 그래픽스 전용 비트는 COMPUTE 리스트의 배리어에 적을 수 없다).
-            if ( _bComputeQueueList != SW_FALSE && toQueueState( stateBefore ) != stateBefore )
+            if ( isComputeQueueList() && toQueueState( stateBefore ) != stateBefore )
                 stateBefore = D3D12_RESOURCE_STATE_COMMON;
             if ( stateBefore == stateAfter )
                 continue;
