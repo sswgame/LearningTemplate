@@ -154,6 +154,13 @@ namespace sw
              */
             static constexpr CookerID kArrRequiredTransform[] = { CookerID::SceneSplineRoad, CookerID::SceneTerrainLayers, CookerID::SceneWaterSurface };
 
+            /** @brief 파일 id → 산 오브젝트 표에서 @p fileID 의 오브젝트입니다. 없으면 nullptr 입니다. */
+            static GameObject* findObject( const unordered_map<uint64, GameObject*>& mapObjectByFileID, uint64 fileID )
+            {
+                const auto objectIt = mapObjectByFileID.find( fileID );
+                return objectIt != mapObjectByFileID.end() ? objectIt->second : nullptr;
+            }
+
             /** @brief 오브젝트의 상태를 파일 id 로 적은 XML 입니다. 쿠킹 전 · 쿠킹된 뒤의 상태를 비교하는 기준입니다. */
             [[nodiscard]] static expected<string> makeStateText( Scene& scene, const GameObject* pObject )
             {
@@ -236,11 +243,11 @@ namespace sw
                 vector<uint64> listReferencedID;
                 for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
                 {
-                    const auto objectIt = outMapObjectByFileID.find( node._fileID );
-                    if ( objectIt == outMapObjectByFileID.end() )
+                    GameObject* const pObject = findObject( outMapObjectByFileID, node._fileID );
+                    if ( pObject == nullptr )
                         continue;
                     listReferencedID.clear();
-                    (void)ObjectStateSerializer::collectReferencedIDs( objectIt->second, &mapSavedID, listReferencedID ); // 참조만 모은다
+                    (void)ObjectStateSerializer::collectReferencedIDs( pObject, &mapSavedID, listReferencedID ); // 참조만 모은다
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
                         const auto targetIt = mapSavedID.find( referencedObjectID );
@@ -456,8 +463,7 @@ namespace sw
         {
             if ( sceneObject._embeddedXML.empty() )
                 continue;
-            const auto  sourceIt = mapSourceByFileID.find( sceneObject._fileID );
-            GameObject* pSource  = ( sourceIt != mapSourceByFileID.end() ) ? sourceIt->second : nullptr;
+            GameObject* pSource = SceneCookerInternal::findObject( mapSourceByFileID, sceneObject._fileID );
             if ( pSource == nullptr )
                 continue;
             vector<uint8> stateBytes;
@@ -487,10 +493,8 @@ namespace sw
                     SW_LOG_WARNING_ID( "SceneCooker.SceneObjectCouldNotCooked", "Entity '%#' could not be cooked to binary state - keeping XML.", sceneObject._name );
                 continue;
             }
-            const auto        sourceIt = mapSourceByFileID.find( sceneObject._fileID );
-            const auto        verifyIt = mapVerifyByFileID.find( sceneObject._fileID );
-            const GameObject* pSource  = ( sourceIt != mapSourceByFileID.end() ) ? sourceIt->second : nullptr;
-            const GameObject* pVerify  = ( verifyIt != mapVerifyByFileID.end() ) ? verifyIt->second : nullptr;
+            const GameObject* pSource = SceneCookerInternal::findObject( mapSourceByFileID, sceneObject._fileID );
+            const GameObject* pVerify = SceneCookerInternal::findObject( mapVerifyByFileID, sceneObject._fileID );
             // 어느 쪽이든 글로 쓰지 못하면 같다고 볼 수 없다 — XML 을 둔다.
             const expected<string> sourceState    = pSource != nullptr ? SceneCookerInternal::makeStateText( source, pSource ) : expected<string>{ unexpected( Error{ ErrorKind::NotFound, "no source entity" } ) };
             const expected<string> verifyState    = pVerify != nullptr ? SceneCookerInternal::makeStateText( verify, pVerify ) : expected<string>{ unexpected( Error{ ErrorKind::NotFound, "no cooked entity" } ) };
@@ -825,16 +829,14 @@ namespace sw
         string                                arrText[kMeshKeyCount];
         for ( const SceneDocument::SceneObjectNode& node : inoutDoc._listSceneObjectNode )
         {
-            const bool bAnchorMember   = node._instanceAnchorFileID != 0 && uniquePackedAnchor.count( node._instanceAnchorFileID ) != 0;
-            const bool bTopSceneObject = bPackTop && node._instanceAnchorFileID == 0;
-            const auto objectIt        = mapObjectByFileID.find( node._fileID );
-            const bool bPackScope      = bAnchorMember || bTopSceneObject;
-            const bool bFreeObject     = node._sceneInstance.empty() && uniqueReferenced.count( node._fileID ) == 0 && objectIt != mapObjectByFileID.end();
+            const bool        bAnchorMember   = node._instanceAnchorFileID != 0 && uniquePackedAnchor.count( node._instanceAnchorFileID ) != 0;
+            const bool        bTopSceneObject = bPackTop && node._instanceAnchorFileID == 0;
+            const GameObject* pObject         = SceneCookerInternal::findObject( mapObjectByFileID, node._fileID );
+            const bool        bPackScope      = bAnchorMember || bTopSceneObject;
+            const bool        bFreeObject     = node._sceneInstance.empty() && uniqueReferenced.count( node._fileID ) == 0 && pObject != nullptr;
             if ( bPackScope == false || bFreeObject == false )
                 continue;
-            const GameObject* pObject  = objectIt->second;
-            const auto        ownerIt  = mapObjectByFileID.find( node._instanceAnchorFileID );
-            const GameObject* pOwner   = bAnchorMember && ownerIt != mapObjectByFileID.end() ? ownerIt->second : nullptr;
+            const GameObject* pOwner   = bAnchorMember ? SceneCookerInternal::findObject( mapObjectByFileID, node._instanceAnchorFileID ) : nullptr;
             const bool        bOneMesh = pObject->getComponents().size() == 1 && pObject->getComponents()[0] != nullptr && pObject->getComponents()[0]->getTypeInfo() == pMeshType;
             if ( bOneMesh == false || pObject->getParent() != pOwner )
                 continue;
