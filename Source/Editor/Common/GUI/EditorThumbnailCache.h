@@ -102,9 +102,10 @@ namespace sw::editor
         LRUCache<string, Entry> _mapEntry;      ///< 경로 → 썸네일(그린 순서를 함께 든다 — 앞이 가장 오래 그리지 않은 것)
         deque<string>           _listPendingID; ///< 읽기를 기다리는 경로(앞에서 꺼낸다)
         vector<Loading>         _listLoading;
-        deque<string>           _listFailedID;  ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
-        unordered_set<string>   _uniqueKnownID; ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
-        string                  _lookupKey;     ///< `findTexture` 가 다시 쓰는 접은 키 버퍼(칸마다 할당하지 않는다)
+        deque<string>           _listFailedID;      ///< 실패한 경로, 오래된 것이 앞이다(`kMaxFailed` 까지)
+        unordered_set<string>   _uniqueKnownID;     ///< 예약 · 읽는 중 · 실패 경로 모두 — `findTexture` 가 프레임마다 목록을 훑지 않고 한 번에 묻는다
+        string                  _lookupKey;         ///< `findTexture` 가 다시 쓰는 접은 키 버퍼(칸마다 할당하지 않는다)
+        uint64                  _textureGeneration; ///< 마지막으로 훑은 `TextureCache::getGeneration` — 같으면 `update` 가 항목의 텍스처를 다시 찾지 않는다
         uint64                  _frame;
     };
 } // namespace sw::editor

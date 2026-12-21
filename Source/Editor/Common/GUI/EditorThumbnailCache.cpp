@@ -43,6 +43,7 @@ namespace sw::editor
         , _listFailedID{}
         , _uniqueKnownID{}
         , _lookupKey{}
+        , _textureGeneration{ 0 }
         , _frame{ 0 }
     {
     }
@@ -114,19 +115,24 @@ namespace sw::editor
         if ( EditorThumbnailCacheInternal::findRenderer() == nullptr )
             return;
 
-        // 다시 읽기 · 디바이스 교체로 텍스처가 바뀐 썸네일은 놓고 다음 그리기가 다시 예약한다.
-        const TextureCache& textures = EditorThumbnailCacheInternal::requireTextureCache();
-        for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); )
+        // 다시 읽기 · 디바이스 교체로 텍스처가 바뀐 썸네일은 놓고 다음 그리기가 다시 예약한다. 캐시 세대가 같으면 바뀐 텍스처가 없으니 훑지 않는다.
+        const TextureCache& textures   = EditorThumbnailCacheInternal::requireTextureCache();
+        const uint64        generation = textures.getGeneration();
+        if ( generation != _textureGeneration )
         {
-            const Texture2D* pTexture = textures.find( it->_key );
-            const bool       bValid   = pTexture != nullptr && pTexture->isRHIValid() && pTexture->getHandle() == it->_value._textureHandle;
-            if ( bValid )
+            _textureGeneration = generation; // 훑는 동안 오른 세대는 다음 프레임이 다시 훑게 먼저 적는다
+            for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); )
             {
-                ++it;
-                continue;
+                const Texture2D* pTexture = textures.find( it->_key );
+                const bool       bValid   = pTexture != nullptr && pTexture->isRHIValid() && pTexture->getHandle() == it->_value._textureHandle;
+                if ( bValid )
+                {
+                    ++it;
+                    continue;
+                }
+                releaseEntry( _mapEntry.valueAt( it ) );
+                it = _mapEntry.erase( it );
             }
-            releaseEntry( _mapEntry.valueAt( it ) );
-            it = _mapEntry.erase( it );
         }
 
         startLoads();
