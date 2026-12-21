@@ -52,11 +52,7 @@ namespace sw
                     ++applied;
                 }
                 if ( applied == 0 )
-                {
-                    StringBuilder<constant::buffer::kMax256> failureBuilder;
-                    failureBuilder.appendFormat( "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
-                    return DevCommandFailure::make( failureBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "camera.preset '%#': no camera director in the active scene has that preset", id.c_str() );
                 return DevCommandReply::okFormat( "camera.preset '%#': %# director(s)", id.c_str(), applied );
             }
         };

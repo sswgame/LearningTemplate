@@ -36,9 +36,7 @@ namespace sw
                     if ( bTaken == false )
                     {
                         pSettings->revertPending();
-                        StringBuilder<constant::buffer::kMax256> replyBuilder;
-                        replyBuilder.appendFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );
-                        return DevCommandFailure::make( replyBuilder.view() );
+                        return DevCommandFailure::makeFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );
                     }
                 }
                 const UserSettingsApplyResult            applied = pSettings->applyPending();

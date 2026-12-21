@@ -51,11 +51,7 @@ namespace sw
                     return DevCommandFailure::make( "hud.print: no debug HUD registry" );
                 const DebugHUDSectionRegistration* const pSection = pRegistry->findSection( listArgument[0] );
                 if ( pSection == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "hud.print: no section '%#' (hud list)", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "hud.print: no section '%#' (hud list)", listArgument[0] );
                 DebugHUDSectionWriter writer{ key };
                 DebugHUDSectionLines::write( *pSection, writer );
                 StringBuilder<constant::buffer::kMax2048> reply;

@@ -44,11 +44,7 @@ namespace sw
                     return DevCommandFailure::make( "the content domains could not be listed" );
                 const expected<MaterialTagIndex> index = MaterialTagIndex::loadMounted( listDomain );
                 if ( index.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "material index: %#", index.error() );
-                    return DevCommandFailure::make( builder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "material index: %#", index.error() );
                 const vector<string>                      listFound = bKeyword ? index->findByKeyword( listArgument[1] ) : index->findByShaderPath( listArgument[1] );
                 StringBuilder<constant::buffer::kMax1024> builder;
                 builder.appendFormat( "%# materials", listFound.size() );
@@ -79,11 +75,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 MaterialCache* const pCache = MaterialCache::findBound();
                 if ( pCache == nullptr || pCache->isCached( listArgument[0] ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "material %# is not loaded", listArgument[0] );
-                    return DevCommandFailure::make( builder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "material %# is not loaded", listArgument[0] );
                 Material* const pMaterial = pCache->acquire( listArgument[0] );
                 const bool      bSet      = pMaterial != nullptr && pMaterial->setStaticSwitch( hashed_string( string_view( listArgument[1] ) ), bOn );
                 pCache->release( listArgument[0] );
@@ -104,22 +96,14 @@ namespace sw
                 {
                     float32 component{ 0.0f };
                     if ( StringUtil::parseFloat( listArgument[index], component ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax256> builder;
-                        builder.appendFormat( "not a number: %#", listArgument[index] );
-                        return DevCommandFailure::make( builder.view() );
-                    }
+                        return DevCommandFailure::makeFormat( "not a number: %#", listArgument[index] );
                     ( index == 2 ? value._x : index == 3 ? value._y
                                           : index == 4   ? value._z
                                                          : value._w ) = component;
                 }
                 const shared_ptr<MaterialParameterCollection> pCollection = MaterialParameterCollection::acquire( AssetID{ listArgument[0] } );
                 if ( pCollection == nullptr || pCollection->setValue( hashed_string( string_view( listArgument[1] ) ), value ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "could not set %# of %#", listArgument[1], listArgument[0] );
-                    return DevCommandFailure::make( builder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], listArgument[0] );
                 return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }
         };

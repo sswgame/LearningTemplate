@@ -63,11 +63,7 @@ namespace sw
                 if ( tick.has_value() == false )
                     return DevCommandFailure::make( tick.error() );
                 if ( SceneObjectHash::writeObjectReportLine( *tick, listObject, replyText ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "the object report does not fit one line (%# objects, limit %# bytes) - use state.objects", listObject.size(), DebugReplyLine::kMaxBytes );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "the object report does not fit one line (%# objects, limit %# bytes) - use state.objects", listObject.size(), DebugReplyLine::kMaxBytes );
                 return DevCommandReply::ok( replyText );
             }
 
@@ -155,11 +151,7 @@ namespace sw
                 if ( bHasCount == false || count == 0 )
                     return DevCommandFailure::invalidArguments();
                 if ( count > StateHashHistorySubsystem::kMaxReportLineSamples )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "count %# does not fit one line (at most %#) - use state.hashes", count, StateHashHistorySubsystem::kMaxReportLineSamples );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "count %# does not fit one line (at most %#) - use state.hashes", count, StateHashHistorySubsystem::kMaxReportLineSamples );
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
                     return DevCommandFailure::make( history.error() );
@@ -175,11 +167,7 @@ namespace sw
                     pHistory->collectChannel( channelName, fromTick, count, listSample );
                 }
                 if ( StateHashHistorySubsystem::writeReportLine( listSample, reply ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "the hash history does not fit one line (limit %# bytes) - use state.hashes", DebugReplyLine::kMaxBytes );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "the hash history does not fit one line (limit %# bytes) - use state.hashes", DebugReplyLine::kMaxBytes );
                 return DevCommandReply::ok( reply );
             }
         };

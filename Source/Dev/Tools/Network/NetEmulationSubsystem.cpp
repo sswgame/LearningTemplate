@@ -163,10 +163,8 @@ namespace sw
                 const expected<NetEmulationConditions> downConditions = NetEmulationConditions::parseOverrides( overrideText.view(), bPreset ? preset : pEmulation->getIncomingConditions() );
                 if ( upConditions.has_value() == false || downConditions.has_value() == false )
                 {
-                    const Error&                             error = upConditions.has_value() ? downConditions.error() : upConditions.error();
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "net.emulation: %#", error );
-                    return DevCommandFailure::make( replyBuilder.view() );
+                    const Error& error = upConditions.has_value() ? downConditions.error() : upConditions.error();
+                    return DevCommandFailure::makeFormat( "net.emulation: %#", error );
                 }
                 forEachShardEmulation( *pTool, *pSession, [&]( NetEmulationTransport& shardEmulation )
                 {

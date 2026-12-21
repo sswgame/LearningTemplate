@@ -35,11 +35,7 @@ namespace sw
                     return DevCommandFailure::make( "cheat: no active scene" );
                 T* const pFound = PlayerComponentUtil::findOpen<T>( pManager );
                 if ( pFound == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "cheat: no single open %# in the active scene", T::StaticType()->_name.c_str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "cheat: no single open %# in the active scene", T::StaticType()->_name.c_str() );
                 return pFound;
             }
 

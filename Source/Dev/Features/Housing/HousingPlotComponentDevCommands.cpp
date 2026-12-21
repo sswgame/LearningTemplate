@@ -125,11 +125,7 @@ namespace sw
                 const HousingPartCatalog&   catalog  = *pPlot->getLayout().getCatalog(); // 열린(시작한) 부지는 카탈로그가 있다
                 const HousingPartDef*       pPart    = catalog.findPart( hashed_string( listArgument[1] ) );
                 if ( pPart == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "housing: no part '%#' in the plot's catalog", listArgument[1] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "housing: no part '%#' in the plot's catalog", listArgument[1] );
                 const float32    cellSize = catalog.getRoot()._cellSize;
                 HousingCandidate candidate;
                 candidate._partID           = pPart->_id;

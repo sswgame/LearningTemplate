@@ -49,11 +49,7 @@ namespace sw
                 if ( pDatabase == nullptr )
                     return DevCommandFailure::make( "no AppearanceDatabase game service" );
                 if ( FileUtil::writeFile( path, AppearanceSelection::encode( selection, *pDatabase ) ).has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "could not write %#", path.str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "could not write %#", path.str() );
                 return DevCommandReply::okFormat( "saved %#", path.str() );
             }
 
@@ -82,11 +78,7 @@ namespace sw
                 AppearanceSelection  selection;
                 const expected<void> decoded = AppearanceSelection::decode( StringUtil::trim( code ), *pDatabase, selection );
                 if ( decoded.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "bad appearance code in %#: %#", path.str(), decoded.error() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "bad appearance code in %#: %#", path.str(), decoded.error() );
                 pAppearance->applySelection( selection );
                 return DevCommandReply::okFormat( "loaded %#", path.str() );
             }

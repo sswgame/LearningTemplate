@@ -144,11 +144,7 @@ namespace sw
                     int32       waitMilliseconds = 0;
                     const int32 maxMilliseconds  = static_cast<int32>( kMaxDeviceLossDriverWait.toMilliseconds() );
                     if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, maxMilliseconds, waitMilliseconds ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax256> replyBuilder;
-                        replyBuilder.appendFormat( "driver wait must be 1..%# ms", kMaxDeviceLossDriverWait.toMilliseconds() );
-                        return DevCommandFailure::make( replyBuilder.view() );
-                    }
+                        return DevCommandFailure::makeFormat( "driver wait must be 1..%# ms", kMaxDeviceLossDriverWait.toMilliseconds() );
                     if ( pSwitcher == nullptr || pSwitcher->removeDeviceAfterDriverWaitForTest( static_cast<uint32>( waitMilliseconds ) ) == false )
                         return DevCommandFailure::make( "no backend switcher or render thread in this run" );
                     return DevCommandReply::okFormat( "next render frame waits %# ms where the fence wait is, then removes the device", waitMilliseconds );

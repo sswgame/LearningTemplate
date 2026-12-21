@@ -35,11 +35,7 @@ namespace sw
                 DebugKeyActionsSubsystem* const pDebugKeys = *debugKeys;
                 InputSlot                       slot{};
                 if ( InputSlot::tryParse( listArgument[1], slot ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "unknown slot '%#' (e.g. Key.F2, Gamepad.Back)", listArgument[1] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "unknown slot '%#' (e.g. Key.F2, Gamepad.Back)", listArgument[1] );
                 int32 bindIndex = 0;
                 if ( listArgument.size() == 3 && DevCommandRegistrySubsystem::readIntArgument( listArgument[2], 0, MathUtil::kMaxInt32, bindIndex ) == false )
                     return DevCommandFailure::invalidArguments();
@@ -47,11 +43,7 @@ namespace sw
                 InputMap&           map             = *pDebugKeys->getInputMap();
                 const bool          bRebindRejected = map.hasAction( action ) == false || map.rebindSlot( action, slot, static_cast<uint32>( bindIndex ) ) == false;
                 if ( bRebindRejected )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "'%#' has no rebindable binding %#", listArgument[0], bindIndex );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "'%#' has no rebindable binding %#", listArgument[0], bindIndex );
                 const bool bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
                 return DevCommandReply::okFormat( "%#[%#] = %#%#", listArgument[0], bindIndex, InputSlot::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
             }
@@ -64,15 +56,9 @@ namespace sw
                 DebugKeyActionsSubsystem* const pDebugKeys = *debugKeys;
                 InputMap&                       map        = *pDebugKeys->getInputMap();
                 if ( listArgument.empty() )
-                {
                     map.resetAllBindingsToDefault();
-                }
                 else if ( map.resetActionToDefault( hashed_string( listArgument[0].c_str() ) ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "unknown action '%#'", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "unknown action '%#'", listArgument[0] );
                 const bool                               bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( listArgument.empty() )

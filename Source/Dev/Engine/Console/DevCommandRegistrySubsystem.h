@@ -44,6 +44,14 @@ namespace sw
         static unexpected<DevCommandFailure> make( string_view reason ) { return unexpected<DevCommandFailure>( DevCommandFailure{ string( reason ) } ); }
         /** @brief 일을 못 했다. 까닭은 @p error 의 글(`toString`)이다. 정의는 .cpp(서식 헤더를 이 헤더에 끌어오지 않는다). */
         SW_DEV_ENGINE_API static unexpected<DevCommandFailure> make( const Error& error );
+        /** @brief `make` 의 서식판입니다(`%#`). 까닭 글을 짓는 StringBuilder 를 명령마다 적지 않는다(256 바이트, 넘치면 늘어 잘리지 않는다). */
+        template <typename... Args>
+        static unexpected<DevCommandFailure> makeFormat( string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            return make( text.view() );
+        }
     };
 
     /**

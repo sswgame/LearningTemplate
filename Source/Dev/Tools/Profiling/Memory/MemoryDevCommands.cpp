@@ -34,11 +34,7 @@ namespace sw
             {
                 expected<MemorySnapshotPolicy> policy = ConfigSubsystem::readConfig( MemorySnapshotPolicy::kConfigFile );
                 if ( policy.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax512> reason;
-                    reason.appendFormat( "memory: %#", policy.error() );
-                    return DevCommandFailure::make( reason.view() );
-                }
+                    return DevCommandFailure::makeFormat( "memory: %#", policy.error() );
                 return std::move( *policy );
             }
 
@@ -68,11 +64,7 @@ namespace sw
                 MemorySnapshot     snapshot = MemorySnapshotSources::captureLocal( *policy );
                 const AbsolutePath folder   = MemorySnapshotExport::reserveFolder( root );
                 if ( folder.empty() )
-                {
-                    StringBuilder<constant::buffer::kMax1024> reply;
-                    reply.appendFormat( "memory.export: could not create a folder under '%#'", root.str() );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "memory.export: could not create a folder under '%#'", root.str() );
                 MemoryExportSubsystem* const pExport = engine::findSubsystem<MemoryExportSubsystem>(); // 개발 도구 클라이언트가 기동 범위에 세운다 — 엔진 서브시스템 칸이 없는 타입이다
                 if ( pExport == nullptr )
                     return DevCommandFailure::make( "memory.export: no memory export subsystem in this host" );
@@ -97,11 +89,7 @@ namespace sw
                 const AbsolutePath path = folder.join( fileName.view() );
                 vector<uint8>      listByte;
                 if ( folder.empty() || FileUtil::readFile( path, listByte ).has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax1024> reply;
-                    reply.appendFormat( "memory.exportinfo: no file '%#'", path.str() );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "memory.exportinfo: no file '%#'", path.str() );
                 const string_view                         text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
                 const bool                                bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
                 const string_view                         body      = bBOM ? text.substr( CSVTable::kByteOrderMark.size() ) : text;

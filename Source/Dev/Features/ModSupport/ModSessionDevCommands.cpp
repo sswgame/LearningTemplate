@@ -37,11 +37,7 @@ namespace sw
             {
                 string text;
                 if ( XMLReadUtil::readText( AssetID{ listArgument[0] }, text ) == false ) // 팩의 카탈로그는 이진 쿠킹본이다
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "mod.read %#: not found", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "mod.read %#: not found", listArgument[0] );
                 string line{ StringUtil::trim( text ) };
                 for ( utf8& ch : line )
                 {
@@ -51,11 +47,7 @@ namespace sw
                 }
                 // 둘째 인자는 글에 있어야 할 조각이다. 시나리오가 답 글을 찾지 않고 명령 결과로 판정한다.
                 if ( listArgument.size() == 2 && line.find( listArgument[1] ) == string::npos )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "mod.read %#: no '%#' in the text", listArgument[0], listArgument[1] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "mod.read %#: no '%#' in the text", listArgument[0], listArgument[1] );
                 if ( line.size() > kReplyLineLimit )
                     line.resize( kReplyLineLimit );
                 return DevCommandReply::okFormat( "mod.read %#: %#", listArgument[0], line );
@@ -69,11 +61,7 @@ namespace sw
                     return DevCommandFailure::make( "mod.pack: no game config" );
                 AbsolutePath folder;
                 if ( ModSession::exportPackedMod( listArgument[0], pGameConfig->_packRoot.get(), folder ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "mod.pack %#: failed (see the error above)", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "mod.pack %#: failed (see the error above)", listArgument[0] );
                 return DevCommandReply::okFormat( "mod.pack %#: %#", listArgument[0], folder.str() );
             }
 

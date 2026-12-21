@@ -38,11 +38,7 @@ namespace sw
                 if ( loaded.has_value() )
                     loaded = history.loadFromBytes( bytes, path.str() );
                 if ( loaded.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "intent: could not read '%#': %#", path.c_str(), loaded.error() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "intent: could not read '%#': %#", path.c_str(), loaded.error() );
                 const uint32                             startedCount = IntentPlayback::start( *pManager, history, true, 0 );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "intent: playing %# track(s) from '%#'", startedCount, path.c_str() );

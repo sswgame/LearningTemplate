@@ -30,11 +30,7 @@ namespace sw
                     return DevCommandFailure::make( "ability.apply: no ability component in the active scene" );
                 AbilityEffectSpec effect = pAbility->makeOutgoingSpecByID( hashed_string( listArgument[0] ) );
                 if ( effect.isValid() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "ability.apply: no effect '%#' in the catalog", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "ability.apply: no effect '%#' in the catalog", listArgument[0] );
                 effect._context._sourceName                     = hashed_string( "devcommand" );
                 const ActiveEffectHandle                 handle = pAbility->applyGameplayEffectSpecToSelf( effect );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;

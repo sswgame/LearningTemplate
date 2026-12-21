@@ -851,11 +851,7 @@ namespace sw
             if ( range._beginNanos <= range._endNanos )
                 NetFlowLog::collect( range._beginNanos, range._endNanos, metaWithFlow._listFlow );
             if ( FileUtil::writeFile( path, ProfilerTraceExport::makeTraceJSON( listThread, listFrameBegin, listSlotName, metaWithFlow ) ).has_value() == false )
-            {
-                StringBuilder<constant::buffer::kMax1024> reply;
-                reply.appendFormat( "cannot write %#", path.str() );
-                return DevCommandFailure::make( reply.view() );
-            }
+                return DevCommandFailure::makeFormat( "cannot write %#", path.str() );
             return DevCommandReply::okFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
         }
 

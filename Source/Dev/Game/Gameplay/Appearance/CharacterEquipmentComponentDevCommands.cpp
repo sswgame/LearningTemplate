@@ -59,11 +59,7 @@ namespace sw
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "the bag cannot take '%#' (unknown item or no room)", listArgument[1] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "the bag cannot take '%#' (unknown item or no room)", listArgument[1] );
                 return DevCommandReply::okFormat( "gave %#", listArgument[1] );
             }
 
@@ -81,11 +77,7 @@ namespace sw
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "could not equip bag slot %# (%#)", listArgument[1], getEnumName( *result ) );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "could not equip bag slot %# (%#)", listArgument[1], getEnumName( *result ) );
                 return DevCommandReply::okFormat( "equipped bag slot %#", listArgument[1] );
             }
 
@@ -99,17 +91,11 @@ namespace sw
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result == InventoryCommandResult::InvalidSlot )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "no object named '%#' with a PickupComponent", listArgument[1] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "no object named '%#' with a PickupComponent", listArgument[1] );
                 if ( *result != InventoryCommandResult::Ok )
                 {
                     SW_LOG_INFO_ID( "Pickup.PickUpRefused", "The bag of %# has no room for %# - it stays on the ground", listArgument[0].c_str(), listArgument[1].c_str() );
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "the bag has no room for %#", listArgument[1] );
-                    return DevCommandFailure::make( replyBuilder.view() );
+                    return DevCommandFailure::makeFormat( "the bag has no room for %#", listArgument[1] );
                 }
                 return DevCommandReply::okFormat( "picked up %#", listArgument[1] );
             }
@@ -130,11 +116,7 @@ namespace sw
                 const CustomizationSchemaDef*      pSchema    = pWorn != nullptr && pDatabase != nullptr ? pDatabase->findItemSchema( pWorn->_itemID ) : nullptr;
                 const CustomizationParamDef*       pParam     = pSchema != nullptr ? pSchema->findParameter( hashed_string( listArgument[2] ) ) : nullptr;
                 if ( pParam == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "the item in '%#' has no customization parameter '%#'", listArgument[1], listArgument[2] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "the item in '%#' has no customization parameter '%#'", listArgument[1], listArgument[2] );
                 CustomizationValue value;
                 value._parameter       = pParam->_name;
                 const size_t valueSize = listArgument.size() - 3;
@@ -163,11 +145,7 @@ namespace sw
                 if ( result.has_value() == false )
                     return unexpected( result.error() );
                 if ( *result != InventoryCommandResult::Ok )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "parameter '%#' does not take that value (slider: one number, color: r g b [a], choice: an option name)", listArgument[2] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "parameter '%#' does not take that value (slider: one number, color: r g b [a], choice: an option name)", listArgument[2] );
                 return DevCommandReply::okFormat( "%# dyed", listArgument[2] );
             }
 

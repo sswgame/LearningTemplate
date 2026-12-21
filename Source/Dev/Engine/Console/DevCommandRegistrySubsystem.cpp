@@ -66,11 +66,7 @@ namespace sw
     {
         const optional<AbsolutePath> absolutePath = AbsolutePath::tryMake( argument );
         if ( absolutePath.has_value() == false )
-        {
-            StringBuilder<constant::buffer::kMax512> reason;
-            reason.appendFormat( "needs an absolute path (use {out}/...): '%#'", argument );
-            return DevCommandFailure::make( reason.view() );
-        }
+            return DevCommandFailure::makeFormat( "needs an absolute path (use {out}/...): '%#'", argument );
         return *absolutePath;
     }
 

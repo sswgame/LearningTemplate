@@ -42,11 +42,7 @@ namespace sw
                 const hashed_string  statID = hashed_string( listArgument[0] );
                 const StatDef* const pDef   = pSubsystem->findCatalog()->findStat( statID );
                 if ( pDef == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "stats: no stat '%#' in the stat catalog", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "stats: no stat '%#' in the stat catalog", listArgument[0] );
                 PlayerStats& stats    = pSubsystem->requireStats();
                 bool         bChanged = false;
                 switch ( pDef->_kind )

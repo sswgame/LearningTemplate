@@ -155,11 +155,7 @@ namespace sw
                     // 다른 씬이면 원래 씬을 연다(사본은 그 순간의 기록일 뿐 — 열어서 저장하면 BugReport 폴더에 쓰게 된다). 로드는 워커가 하고 교체는 이 스레드가 한다.
                     const TaskFuture<SceneHandle> future = sceneManager.requestLoadFuture( report._scenePath, SceneLoadKind::Tool );
                     if ( future.waitFor( kSceneLoadTimeout ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax1024> reply;
-                        reply.appendFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
-                        return DevCommandFailure::make( reply.view() );
-                    }
+                        return DevCommandFailure::makeFormat( "bugreport.goto: the scene '%#' did not load in time", report._scenePath );
                     sceneManager.updateTransitions();
                     pScene = sceneManager.getActiveScene();
                 }
@@ -188,11 +184,7 @@ namespace sw
                 int32      frameCount = 0;
                 const bool bValid     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( BugReport::kMaxInputFrameCount ), frameCount );
                 if ( bValid == false )
-                {
-                    StringBuilder<constant::buffer::kMax64> reply;
-                    reply.appendFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "bugreport.input.start <frames 1..%#>", BugReport::kMaxInputFrameCount );
                 DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )
                     return DevCommandFailure::make( "bugreport.input.start: no dev tools host service" );
@@ -232,11 +224,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "BugReport.ReplayEnvironmentDiffers", "bugreport.replay: environment differs - %#", line );
                 }
                 if ( pHost->playSessionInput( engine::getSubsystem<InputSubsystem>(), folder.join( BugReport::kInputFileName ) ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax1024> reply;
-                    reply.appendFormat( "bugreport.replay: no input recording in '%#'", folder.str() );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "bugreport.replay: no input recording in '%#'", folder.str() );
                 SW_LOG_INFO_ID( "BugReport.ReplayStarted", "bugreport.replay: playing %# input frames from %#", pHost->getSessionInput().getFrameCount(), folder.str() );
                 return DevCommandReply::okFormat( "bugreport.replay -> %#", folder.str() );
             }
@@ -511,11 +499,7 @@ namespace sw
         const AbsolutePath folder = directory.empty() ? findLatestFolder( BugReport::getRoot() ) : FileUtil::toDiskPath( directory );
         BugReport          report;
         if ( folder.empty() || readInfo( folder, report ) == false )
-        {
-            StringBuilder<constant::buffer::kMax1024> reply;
-            reply.appendFormat( "bugreport.goto: no BugReport folder at '%#'", folder.str() );
-            return DevCommandFailure::make( reply.view() );
-        }
+            return DevCommandFailure::makeFormat( "bugreport.goto: no BugReport folder at '%#'", folder.str() );
         return BugReportInternal::moveTo( sceneManager, folder, report );
     }
 

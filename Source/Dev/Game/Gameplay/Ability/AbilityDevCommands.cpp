@@ -82,11 +82,7 @@ namespace sw
                         ++changedCount;
                 }
                 if ( changedCount == 0 )
-                {
-                    StringBuilder<constant::buffer::kMax256> failBuilder;
-                    failBuilder.appendFormat( "cheat.attribute: no ability system has the attribute '%#'", listArgument[0] );
-                    return DevCommandFailure::make( failBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "cheat.attribute: no ability system has the attribute '%#'", listArgument[0] );
                 return DevCommandReply::okFormat( "cheat.attribute set %# on %# ability system(s)", listArgument[0], changedCount );
             }
 

@@ -32,11 +32,7 @@ namespace sw
                         return DevCommandFailure::make( "debug.target: no active scene" );
                     const expected<GameObjectHandle> target = GameplayDebugTarget::resolveTargetArgument( *pManager, listArgument[0] );
                     if ( target.has_value() == false )
-                    {
-                        StringBuilder<constant::buffer::kMax512> replyBuilder;
-                        replyBuilder.appendFormat( "debug.target: %#", target.error() );
-                        return DevCommandFailure::make( replyBuilder.view() );
-                    }
+                        return DevCommandFailure::makeFormat( "debug.target: %#", target.error() );
                     GameplayDebugTarget::setTarget( *target );
                 }
                 const GameObject* const pTarget = pManager != nullptr ? GameplayDebugTarget::findTargetObject( *pManager ) : nullptr;

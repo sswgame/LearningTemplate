@@ -42,11 +42,7 @@ namespace sw
                 GameObject* const       pObject  = pRagdoll->getOwner();
                 const PhysicsAsset*     pAsset   = pRagdoll->getPhysicsAsset();
                 if ( pAsset == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "'%#' has no ragdoll physics asset", objectName );
-                    return DevCommandFailure::make( builder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "'%#' has no ragdoll physics asset", objectName );
                 const hashed_string bone( boneName );
                 for ( size_t bodyIndex = 0; bodyIndex < pAsset->_listBody.size(); ++bodyIndex )
                 {
@@ -69,9 +65,7 @@ namespace sw
                     }
                     return DevCommandReply::okFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
                 }
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "the ragdoll has no body on bone '%#'", boneName );
-                return DevCommandFailure::make( builder.view() );
+                return DevCommandFailure::makeFormat( "the ragdoll has no body on bone '%#'", boneName );
             }
 
             /** @brief `combat.fatalhit <name> <bone>` — 그 뼈의 바디에 치명 사건(래그돌 · 절단)을 냅니다. */

@@ -65,11 +65,7 @@ namespace sw
                 AccountTicketSubsystem& connector = game::getSubsystem<AccountTicketSubsystem>();
                 const expected<void>    acquired  = connector.acquire( std::move( request ), credentials );
                 if ( acquired.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "ticketconnect: %#", acquired.error() );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "ticketconnect: %#", acquired.error() );
                 NetSessionParams params;
                 if ( pSession->makeTicketClientParams( gameAddress, credentials, params ) == false || pSession->initialize( params ) == false )
                 {

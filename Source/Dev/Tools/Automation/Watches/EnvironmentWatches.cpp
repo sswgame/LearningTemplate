@@ -335,19 +335,11 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> missingReply;
-                    missingReply.appendFormat( "surface.probe: %#", found.error() );
-                    return DevCommandFailure::make( missingReply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "surface.probe: %#", found.error() );
                 const SharedAssetRef<SurfaceKindTable> table = SurfaceKindTable::findDefault(); // 표본이 이 표 안을 가리키므로 응답을 쓸 때까지 쥔다
                 SurfaceSample                          sample;
                 if ( table == nullptr || GroundSurfaceComponent::sampleUnder( **found, length, *table, sample ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> missingReply;
-                    missingReply.appendFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );
-                    return DevCommandFailure::make( missingReply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );
                 return DevCommandReply::okFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],
                                                   sample._pKind->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
                                                   sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? -1 : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,

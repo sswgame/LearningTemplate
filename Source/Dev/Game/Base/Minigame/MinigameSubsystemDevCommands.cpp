@@ -51,11 +51,7 @@ namespace sw
                     const expected<SubLevelPlacement> anchor = findAnchorPlacement( listArgument[1] );
                     // 적은 사물을 고르지 못하면 멈춘다 — 기본 자리에 조용히 열면 오타가 틀린 위치로 통과한다.
                     if ( anchor.has_value() == false )
-                    {
-                        StringBuilder<constant::buffer::kMax256> failureBuilder;
-                        failureBuilder.appendFormat( "minigame.enter: %#", anchor.error() );
-                        return DevCommandFailure::make( failureBuilder.view() );
-                    }
+                        return DevCommandFailure::makeFormat( "minigame.enter: %#", anchor.error() );
                     placement = *anchor;
                 }
                 const bool                               bEntering = pFlow->enter( listArgument[0], placement );

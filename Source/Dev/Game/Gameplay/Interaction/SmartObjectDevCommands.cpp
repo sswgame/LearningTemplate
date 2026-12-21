@@ -52,11 +52,7 @@ namespace sw
                     return unexpected<DevCommandFailure>( target.error() );
                 const optional<TagID> tag = TagRegistry::find( listArgument[2] );
                 if ( tag.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> reply;
-                    reply.appendFormat( "tag '%#' is not declared in the tag table", listArgument[2] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", listArgument[2] );
                 TagContainer required;
                 required.addTag( *tag );
                 const optional<int32>                    slot = target->_pSmart->claimFreeSlot( *target->_pClaimant, required );

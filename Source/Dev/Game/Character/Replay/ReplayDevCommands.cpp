@@ -33,9 +33,7 @@ namespace sw
             /** @brief 리플레이 세션의 오류를 명령 실패로 옮깁니다. @p pVerb 는 못 한 일이다. */
             static unexpected<DevCommandFailure> fail( const utf8* pVerb, const Error& error )
             {
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: could not %#: %#", pVerb, error );
-                return DevCommandFailure::make( replyBuilder.view() );
+                return DevCommandFailure::makeFormat( "replay: could not %#: %#", pVerb, error );
             }
 
             static expected<ReplaySubsystem*, DevCommandFailure> findReplay()
