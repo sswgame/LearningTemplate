@@ -15,6 +15,7 @@ namespace sw
 {
     ArenaProjectileComponent::ArenaProjectileComponent()
         : _projectileID{ 0 }
+        , _indexHint{ 0 }
         , _bFinished{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -24,6 +25,7 @@ namespace sw
     {
         linkGameMode( gameMode );
         _projectileID = projectileID;
+        _indexHint    = 0;
         _bFinished    = SW_FALSE;
         placeMesh( position );
         setMeshVisible( true ); // 풀에서 다시 꺼낸 모습은 끝날 때 숨긴 그대로다
@@ -34,6 +36,7 @@ namespace sw
         if ( _bFinished == SW_TRUE )
             setMeshVisible( true ); // `finish` 가 숨긴 것이다 — 프리팹의 메시는 보이는 채 스폰한다
         _projectileID = 0;
+        _indexHint    = 0;
         _bFinished    = SW_FALSE;
         return SpawnStateReset::Reset;
     }
@@ -44,7 +47,7 @@ namespace sw
         if ( _projectileID == 0 || _bFinished == SW_TRUE )
             return;
         const ArenaGameModeComponent* pGameMode   = findGameMode<ArenaGameModeComponent>();
-        const ProjectileState*        pProjectile = pGameMode != nullptr ? pGameMode->findProjectile( _projectileID ) : nullptr;
+        const ProjectileState*        pProjectile = pGameMode != nullptr ? pGameMode->findProjectile( _projectileID, _indexHint ) : nullptr;
         if ( pProjectile == nullptr )
         {
             finish(); // 맞았거나 사거리 · 판 밖에서 끝났다(디렉터가 이번 프레임 `PrePhysics` 에서 뺐다)

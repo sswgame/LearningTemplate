@@ -52,6 +52,7 @@ namespace sw
         , _listOrderX{}
         , _listOrderSlot{}
         , _listLadder{}
+        , _listHomePoint{}
         , _pCatalog{ &catalog }
     {
     }
@@ -531,8 +532,8 @@ namespace sw
         if ( _commander._bAlive == SW_FALSE )
         {
             // 본진은 걸음마다 다시 본다(빼앗기거나 새로 얻는다) — 흐름의 팀 거점 정책이 이 한 지점을 고른다.
-            const optional<int32>     home = findHomeSiteIndex();
-            vector<RespawnSpawnPoint> listHome;
+            const optional<int32> home = findHomeSiteIndex();
+            _listHomePoint.clear();
             if ( home.has_value() )
             {
                 const ConquestSiteDef& homeDef = *_listSite[static_cast<size_t>( *home )]._pDef;
@@ -540,10 +541,10 @@ namespace sw
                 homePoint._id       = homeDef._id;
                 homePoint._position = float3{ homeDef._x, 0.0f, 0.0f };
                 homePoint._team     = kConquestPlayerTeam;
-                listHome.push_back( homePoint );
+                _listHomePoint.push_back( homePoint );
             }
             RespawnContext context;
-            context._pSpawnPoints                = &listHome;
+            context._pSpawnPoints                = &_listHomePoint;
             context._team                        = kConquestPlayerTeam;
             const optional<RespawnSpawn> respawn = _commander._respawn.update( step, context );
             if ( respawn.has_value() == false )

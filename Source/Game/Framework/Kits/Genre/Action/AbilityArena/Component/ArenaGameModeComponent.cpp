@@ -641,9 +641,28 @@ namespace sw
             ++_playerShotCount;
     }
 
-    const ProjectileState* ArenaGameModeComponent::findProjectile( uint32 projectileID ) const
+    const ProjectileState* ArenaGameModeComponent::findProjectile( uint32 projectileID, uint32& inoutIndexHint ) const
     {
-        return VectorUtil::findBy<&ProjectileState::_id>( _projectiles.getProjectiles(), projectileID );
+        const vector<ProjectileState>& listProjectile = _projectiles.getProjectiles();
+        const size_t                   count          = listProjectile.size();
+        const size_t                   upper          = static_cast<size_t>( inoutIndexHint ) + 1 < count ? static_cast<size_t>( inoutIndexHint ) + 1 : count;
+        for ( size_t index = upper; index > 0; --index )
+        {
+            if ( listProjectile[index - 1]._id == projectileID )
+            {
+                inoutIndexHint = static_cast<uint32>( index - 1 );
+                return &listProjectile[index - 1];
+            }
+        }
+        for ( size_t index = upper; index < count; ++index )
+        {
+            if ( listProjectile[index]._id == projectileID )
+            {
+                inoutIndexHint = static_cast<uint32>( index );
+                return &listProjectile[index];
+            }
+        }
+        return nullptr;
     }
 
     void ArenaGameModeComponent::stepProjectiles( float32 deltaTime )

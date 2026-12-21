@@ -130,7 +130,7 @@ namespace sw
         MountMovementComponent* pMovement = findSiblingComponent<MountMovementComponent>();
         if ( pMovement == nullptr )
             return;
-        horse.setRidden( isRidden() );
+        horse.setRidden( pollRidden() );
         // 유대 능력이 없는 말은 질주하지 않는다.
         const bool bCanGallop = _gallopAbility.empty() || horse.hasAbility( _gallopAbility );
         pMovement->setMaxGait( bCanGallop ? MountGait::Gallop : MountGait::Canter );
@@ -193,12 +193,19 @@ namespace sw
         }
     }
 
-    bool WesternHorseComponent::isRidden() const
+    bool WesternHorseComponent::pollRidden()
     {
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr )
             return false;
-        const VehicleSeatComponent* pSeat = VehicleSeatComponent::findDriverSeat( *pManager, getOwner() );
+        const VehicleSeatComponent* pSeat = _driverSeat.isValid() ? pManager->resolveComponent( _driverSeat ) : nullptr;
+        if ( pSeat == nullptr || pSeat->isDriverSeat() == false )
+        {
+            // 좌석 등록부 훑기는 처음 한 번(좌석이 사라지면 다시)이다 — 말마다 매 틱 훑지 않는다.
+            pSeat = VehicleSeatComponent::findDriverSeat( *pManager, getOwner() );
+            if ( pSeat != nullptr )
+                _driverSeat = TComponentHandle<VehicleSeatComponent>{ pSeat };
+        }
         return pSeat != nullptr && pSeat->isFree() == false;
     }
 

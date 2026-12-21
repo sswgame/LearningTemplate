@@ -31,6 +31,7 @@ namespace sw
         , _notificationLeft{}
         , _notification{ Notification::None }
         , _bGateLocked{ SW_FALSE }
+        , _bHUDStale{ SW_TRUE }
     {
     }
 
@@ -69,6 +70,7 @@ namespace sw
         _notificationLeft.clear();
         _notification                              = Notification::None;
         _bGateLocked                               = SW_FALSE;
+        _bHUDStale                                 = SW_TRUE;
         IHUDViewModelBinder* const pBinder         = game::findSubsystem<IHUDViewModelBinder>();
         const bool                 bViewModelBound = pBinder != nullptr && _viewModel != nullptr;
         if ( bViewModelBound && getOwner() != nullptr )
@@ -82,6 +84,7 @@ namespace sw
         if ( _zoneID.empty() == false && event._zoneID != _zoneID )
             return; // 다른 존의 문이다
         _bGateLocked = event._bLocked;
+        _bHUDStale   = SW_TRUE;
     }
 
     void ActionCombatRoomHUDComponent::onRoomCleared( const RoomClearedEvent& event )
@@ -115,6 +118,7 @@ namespace sw
     void ActionCombatRoomHUDComponent::showNotification( Notification notification, float32 shakeAmplitude )
     {
         _notification = notification;
+        _bHUDStale    = SW_TRUE;
         _notificationLeft.start( _notificationDuration );
         GameObject* const        pOwner   = getOwner();
         GameObjectManager* const pManager = findMutableManager();
@@ -133,8 +137,13 @@ namespace sw
     {
         Component::onTick( context );
         (void)_notificationLeft.update( context.getDeltaTime() );
-        if ( _notificationLeft.isActive() == false )
+        if ( _notificationLeft.isActive() == false && _notification != Notification::None )
+        {
             _notification = Notification::None;
+            _bHUDStale    = SW_TRUE;
+        }
+        if ( _bHUDStale == SW_FALSE )
+            return; // 바뀐 것이 없는 프레임(거의 전부)은 틱 뒤 일감을 올리지 않는다
         context.deferPostTickOnComponent( *this, []( ActionCombatRoomHUDComponent& hud )
         { hud.updateHUD(); } );
     }
@@ -143,10 +152,10 @@ namespace sw
     {
         if ( _viewModel == nullptr )
             _viewModel = make_unique<ActionCombatRoomHUDViewModel>();
-        // 같은 뷰모델이면 거는 일은 아무것도 하지 않는다. HUD 가 없는 씬이면 값만 들고 보일 곳이 없다.
+        // HUD 가 없는 씬이면 값만 들고 보일 곳이 없다 — 걸지 못한 동안은 다음 프레임에 다시 건다.
         IHUDViewModelBinder* const pBinder = game::findSubsystem<IHUDViewModelBinder>();
-        if ( pBinder != nullptr && getOwner() != nullptr )
-            (void)pBinder->bindHUDViewModel( *getOwner(), _viewModel.get() );
+        const bool                 bBound  = pBinder != nullptr && getOwner() != nullptr && pBinder->bindHUDViewModel( *getOwner(), _viewModel.get() );
+        _bHUDStale                         = bBound ? SW_FALSE : SW_TRUE;
         _viewModel->setGateLockedShown( _bGateLocked != SW_FALSE );
         _viewModel->setClearedShown( _notification == Notification::Cleared );
         _viewModel->setDefeatedShown( _notification == Notification::Defeated );

@@ -635,24 +635,32 @@ namespace sw
     {
         const uint32  openRideCount = static_cast<uint32>( VectorUtil::countBy<&ParkRide::_bOpen>( _listRide, SW_TRUE ) );
         const float32 rideBonus     = static_cast<float32>( MathUtil::min( openRideCount, _settings._ratedOpenRideCount ) ) * _settings._ratingPerOpenRide;
-        const uint32  guestCount    = getGuestCount();
-        float32       rating        = 0.0f;
+        // 걸음마다 오므로 손님 목록을 한 번만 훑는다(합은 getAverageHappiness · countGuestsThinking 과 같은 순서로 더한다).
+        uint32  guestCount     = 0;
+        uint32  complaintCount = 0;
+        float32 totalNausea    = 0.0f;
+        float32 totalHappiness = 0.0f;
+        for ( const ParkGuest& guest : _listGuest )
+        {
+            if ( guest._state == ParkGuestState::Left )
+                continue;
+            ++guestCount;
+            totalNausea += guest._nausea;
+            totalHappiness += guest._happiness;
+            if ( guest._thought == ParkGuestThought::QueueTooLong )
+                ++complaintCount;
+        }
+        float32 rating = 0.0f;
         if ( guestCount == 0 )
         {
             rating = _settings._emptyParkRating + rideBonus;
         }
         else
         {
-            float32 totalNausea = 0.0f;
-            for ( const ParkGuest& guest : _listGuest )
-            {
-                if ( guest._state != ParkGuestState::Left )
-                    totalNausea += guest._nausea;
-            }
             const float32 averageNausea = totalNausea / static_cast<float32>( guestCount );
-            const float32 queueShare    = static_cast<float32>( countGuestsThinking( ParkGuestThought::QueueTooLong ) ) / static_cast<float32>( guestCount );
-            rating                      = _settings._ratingBase + getAverageHappiness() * _settings._ratingPerHappiness - averageNausea * _settings._ratingPerNausea + rideBonus -
-                     queueShare * _settings._ratingPerQueueComplaint;
+            const float32 queueShare    = static_cast<float32>( complaintCount ) / static_cast<float32>( guestCount );
+            rating                      = _settings._ratingBase + totalHappiness / static_cast<float32>( guestCount ) * _settings._ratingPerHappiness - averageNausea * _settings._ratingPerNausea +
+                     rideBonus - queueShare * _settings._ratingPerQueueComplaint;
         }
         _parkRating = static_cast<int32>( MathUtil::clamp( rating, 0.0f, static_cast<float32>( kMaxParkRating ) ) );
     }
