@@ -35,6 +35,37 @@ namespace sw
             {
                 return character == '.' || character == '!' || character == '?' || character == ':' || character == ';' || character == ',';
             }
+
+            /** @brief 글자(코드포인트) 열 둘의 레벤슈타인 유사도입니다. 두 줄 표(@p inoutListLastRow · @p inoutListThisRow)는 부른 쪽이 후보마다 다시 쓰도록 빌려 준다. */
+            static float32 computeSimilarity( const vector<uint32>& listLeft, const vector<uint32>& listRight, vector<uint32>& inoutListLastRow, vector<uint32>& inoutListThisRow )
+            {
+                const size_t longer = listLeft.size() > listRight.size() ? listLeft.size() : listRight.size();
+                if ( longer == 0 )
+                    return 1.0f;
+
+                inoutListLastRow.resize( listRight.size() + 1 );
+                inoutListThisRow.resize( listRight.size() + 1 );
+                for ( size_t column = 0; column <= listRight.size(); ++column )
+                {
+                    inoutListLastRow[column] = static_cast<uint32>( column );
+                }
+                for ( size_t row = 1; row <= listLeft.size(); ++row )
+                {
+                    inoutListThisRow[0] = static_cast<uint32>( row );
+                    for ( size_t column = 1; column <= listRight.size(); ++column )
+                    {
+                        const uint32 substitution = inoutListLastRow[column - 1] + ( listLeft[row - 1] == listRight[column - 1] ? 0u : 1u );
+                        const uint32 deletion     = inoutListLastRow[column] + 1u;
+                        const uint32 insertion    = inoutListThisRow[column - 1] + 1u;
+                        uint32       best         = substitution < deletion ? substitution : deletion;
+                        best                      = best < insertion ? best : insertion;
+                        inoutListThisRow[column]  = best;
+                    }
+                    inoutListLastRow.swap( inoutListThisRow );
+                }
+                const float32 distance = static_cast<float32>( inoutListLastRow[listRight.size()] );
+                return 1.0f - distance / static_cast<float32>( longer );
+            }
         };
     } // namespace
 } // namespace sw
@@ -136,7 +167,13 @@ namespace sw
             return true;
         }
         const string normalized = normalizeSource( source );
-        float32      bestScore{ 0.0f };
+        // 질의는 한 번만 풀고 후보마다 같은 버퍼를 다시 쓴다 — 후보 수 × (풀기 2 + 표 2 할당)을 없앤다.
+        vector<uint32> listQuery;
+        vector<uint32> listCandidate;
+        vector<uint32> listLastRow;
+        vector<uint32> listThisRow;
+        TranslationMemoryInternal::decodeCodepoints( normalized, listQuery );
+        float32 bestScore{ 0.0f };
         for ( const auto& [candidateSource, stored] : _mapSourceToText )
         {
             // 길이가 크게 다르면 편집 거리를 계산하지 않는다. 유사도의 상한이 짧은 쪽 / 긴 쪽이다.
@@ -146,7 +183,12 @@ namespace sw
             if ( longer > 0.0f && shorter / longer < minScore )
                 continue;
             const string& candidateNormalized = stored._normalizedSource;
-            const float32 score               = candidateNormalized == normalized ? 0.99f : computeSimilarity( normalized, candidateNormalized );
+            float32       score               = 0.99f;
+            if ( candidateNormalized != normalized )
+            {
+                TranslationMemoryInternal::decodeCodepoints( candidateNormalized, listCandidate );
+                score = TranslationMemoryInternal::computeSimilarity( listQuery, listCandidate, listLastRow, listThisRow );
+            }
             if ( score > bestScore )
             {
                 bestScore               = score;
@@ -196,35 +238,11 @@ namespace sw
     {
         vector<uint32> listLeft;
         vector<uint32> listRight;
+        vector<uint32> listLastRow;
+        vector<uint32> listThisRow;
         TranslationMemoryInternal::decodeCodepoints( lhs, listLeft );
         TranslationMemoryInternal::decodeCodepoints( rhs, listRight );
-        const size_t longer = listLeft.size() > listRight.size() ? listLeft.size() : listRight.size();
-        if ( longer == 0 )
-            return 1.0f;
-
-        // 두 줄짜리 편집 거리 표(레벤슈타인).
-        vector<uint32> listLastRow( listRight.size() + 1 );
-        vector<uint32> listThisRow( listRight.size() + 1 );
-        for ( size_t column = 0; column <= listRight.size(); ++column )
-        {
-            listLastRow[column] = static_cast<uint32>( column );
-        }
-        for ( size_t row = 1; row <= listLeft.size(); ++row )
-        {
-            listThisRow[0] = static_cast<uint32>( row );
-            for ( size_t column = 1; column <= listRight.size(); ++column )
-            {
-                const uint32 substitution = listLastRow[column - 1] + ( listLeft[row - 1] == listRight[column - 1] ? 0u : 1u );
-                const uint32 deletion     = listLastRow[column] + 1u;
-                const uint32 insertion    = listThisRow[column - 1] + 1u;
-                uint32       best         = substitution < deletion ? substitution : deletion;
-                best                      = best < insertion ? best : insertion;
-                listThisRow[column]       = best;
-            }
-            listLastRow.swap( listThisRow );
-        }
-        const float32 distance = static_cast<float32>( listLastRow[listRight.size()] );
-        return 1.0f - distance / static_cast<float32>( longer );
+        return TranslationMemoryInternal::computeSimilarity( listLeft, listRight, listLastRow, listThisRow );
     }
 
     void TranslationMemory::setCulture( string_view culture )
