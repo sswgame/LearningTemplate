@@ -57,6 +57,10 @@ namespace sw::editor
         : _listCurve{}
         , _listGradient{}
         , _listProbeCurve{}
+        , _mapRowHasCurve{}
+        , _pProbeDocument{ nullptr }
+        , _probeGeneration{ 0 }
+        , _cellText{}
         , _listSample{}
         , _listGradientColor{}
         , _listVisibleRow{}
@@ -209,21 +213,17 @@ namespace sw::editor
         else
             ImGui::Text( "%d", static_cast<int32>( element._listChild.size() ) );
         const bool bHovered = document.canCreateVariant( elementIndex ) == false && element._listChild.empty() == false && ImGui::IsItemHovered();
-        if ( element._listChild.empty() == false )
+        if ( element._listChild.empty() == false && acquireRowHasCurve( document, elementIndex ) )
         {
-            CatalogCurve::collectCurves( document.getParsed(), elementIndex, _listProbeCurve );
-            if ( _listProbeCurve.empty() == false )
+            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
             {
-                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
-                {
-                    _curveOwner = elementIndex;
-                    _openCurvePopup.request();
-                    _graphCurveLabel.clear(); // 경로는 행 안쪽 경로라 두면 다른 행의 같은 경로 곡선이 그래프에 열린다
-                }
-                if ( inoutbFirstCurveButton )
-                    EditorAutomationMarks::record( "catalog.curves.open" );
-                inoutbFirstCurveButton = false;
+                _curveOwner = elementIndex;
+                _openCurvePopup.request();
+                _graphCurveLabel.clear(); // 경로는 행 안쪽 경로라 두면 다른 행의 같은 경로 곡선이 그래프에 열린다
             }
+            if ( inoutbFirstCurveButton )
+                EditorAutomationMarks::record( "catalog.curves.open" );
+            inoutbFirstCurveButton = false;
         }
         if ( bHovered )
         {
@@ -236,6 +236,23 @@ namespace sw::editor
                 ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "EditNestedElementsInTheRawTextView" ) );
             }
         }
+    }
+
+    bool CatalogTableEditor::acquireRowHasCurve( const CatalogDocument& document, int32 elementIndex )
+    {
+        if ( _pProbeDocument != &document || _probeGeneration != document.getGeneration() )
+        {
+            _mapRowHasCurve.clear();
+            _pProbeDocument  = &document;
+            _probeGeneration = document.getGeneration();
+        }
+        const auto found = _mapRowHasCurve.find( elementIndex );
+        if ( found != _mapRowHasCurve.end() )
+            return found->second;
+        CatalogCurve::collectCurves( document.getParsed(), elementIndex, _listProbeCurve );
+        const bool bHasCurve = _listProbeCurve.empty() == false;
+        _mapRowHasCurve.emplace( elementIndex, bHasCurve );
+        return bHasCurve;
     }
 
     void CatalogTableEditor::drawCell( const CatalogDocument& document, int32 elementIndex, const string& column, bool bFirstCell, EditorWidth width )
@@ -265,8 +282,14 @@ namespace sw::editor
         EditorChromeScope resetGroup = EditorWidgets::beginResetToDefaultGroup();
         const ImGuiID     cellID     = ImGui::GetID( "##cell" );
         const bool        bEditing   = _editID == cellID;
-        string            display    = bEditing ? _editText : string( shown );
+        string&           display    = _cellText; // 칸마다 사본을 짓지 않는다 — 버퍼를 재사용하고 이 함수는 재귀하지 않는다
         bool              bChanged   = false;
+        if ( bEditing )
+            display = _editText;
+        else if ( shown.empty() )
+            display.clear();
+        else
+            display.assign( shown.data(), shown.size() );
         {
             EditorStyleScope cellStyle;
             if ( bAbsent && bEditing == false )

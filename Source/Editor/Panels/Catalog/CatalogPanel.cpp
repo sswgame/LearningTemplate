@@ -50,6 +50,7 @@ namespace sw::editor
         , _session{ getDocumentCommandStack(), &getInheritanceSource(), SW_DELEGATE_LAMBDA( CatalogDocument::InteractionDelegate, []()
     { return EditorWidgets::getEditInteraction(); } ) } // 기반이 먼저 섰다. 문서의 편집이 이 패널의 문서 스택에 올라 Ctrl+Z · History 창이 닿는다
         , _tableEditor{}
+        , _rawText{}
         , _bIndexLoaded{ SW_FALSE }
         , _bRawMode{ SW_FALSE }
     {
@@ -151,7 +152,7 @@ namespace sw::editor
     {
         const CatalogFileRow&                    file      = _fileList.getRows()[rowIndex];
         const bool                               bSelected = file._assetID == getLoadedAssetPath();
-        const string                             fileName{ PathText::getFileNamePart( file._assetID ) };
+        const string_view                        fileName  = PathText::getFileNamePart( file._assetID );
         StringBuilder<constant::buffer::kMax512> label;
         label.appendFormat( "%###%#", fileName, file._assetID );
         if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) && bSelected == false )
@@ -170,7 +171,7 @@ namespace sw::editor
             // 선택 줄은 폭 전체를 쓰므로 같은 줄에 잇지 않고 그 줄 위, 파일 이름 뒤에 회색으로 얹는다(배치는 바꾸지 않는다).
             const ImVec2  itemMin = ImGui::GetItemRectMin();
             const float32 textY   = itemMin.y + ( ImGui::GetItemRectSize().y - ImGui::GetFontSize() ) * 0.5f; // 선택 줄이 이름을 세로 가운데에 그리는 자리
-            const ImVec2  at{ itemMin.x + ImGui::CalcTextSize( fileName.c_str() ).x + ImGui::GetStyle().ItemSpacing.x, textY };
+            const ImVec2  at{ itemMin.x + ImGui::CalcTextSize( fileName.data(), fileName.data() + fileName.size() ).x + ImGui::GetStyle().ItemSpacing.x, textY };
             ImGui::GetWindowDrawList()->AddText( at, ImGui::GetColorU32( ImGuiCol_TextDisabled ), folder.data(), folder.data() + folder.size() );
         }
     }
@@ -193,11 +194,12 @@ namespace sw::editor
         {
             if ( document.isParsed() == false )
                 ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEYFORMAT( "EdFormat", "TheFileIsNot", TextArgumentList().addText( "error", document.getError().c_str() ) ).c_str() );
-            string raw = document.getText();
+            if ( string_view( _rawText ) != string_view( document.getText() ) )
+                _rawText = document.getText();
             // 줄 수를 부호 있게 센다 — 남은 높이가 한 줄도 안 되면 부호 없는 뺄셈이 넘쳐 글 상자가 터무니없는 높이가 되었다.
             const int32 lineCount = MathUtil::max( static_cast<int32>( ImGui::GetContentRegionAvail().y / ImGui::GetTextLineHeightWithSpacing() ) - 1, 4 );
-            if ( EditorWidgets::drawTextFieldMultiline( "##catalogRaw", raw, static_cast<uint32>( lineCount ) ) )
-                document.replaceText( raw );
+            if ( EditorWidgets::drawTextFieldMultiline( "##catalogRaw", _rawText, static_cast<uint32>( lineCount ) ) )
+                document.replaceText( _rawText );
             return;
         }
 

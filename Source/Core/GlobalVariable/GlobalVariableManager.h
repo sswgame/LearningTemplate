@@ -150,6 +150,13 @@ namespace sw
         /** @brief 값을 바꿀 때마다 오르는 세대입니다. 사본을 캐시한 쪽(프레임마다 보는 HUD)은 이것만 견주고 바뀐 때만 `get` 한다. */
         [[nodiscard]] uint32 getGeneration() const { return _generation.load( std::memory_order_acquire ); }
 
+        /** @brief 값이 @p other 와 같으면 true 입니다. 사본을 만들지 않는다(기본값 비교처럼 프레임마다 견주는 쪽). */
+        [[nodiscard]] bool equals( string_view other ) const
+        {
+            ScopedSharedLock<shared_mutex> lock{ _mutex };
+            return string_view( _value ) == other;
+        }
+
         /** @brief 값이 비었으면 true 입니다. 사본을 만들지 않는다(비밀 변수가 값이 있는지만 볼 때). */
         [[nodiscard]] bool isEmpty() const
         {
@@ -541,8 +548,8 @@ namespace sw
         string getValueAsString() const;
         /** @brief 기본값(`_defaultValue`)을 `getValueAsString` 과 같은 형식의 글로 바꿉니다. 지금 값은 건드리지 않고 변경 콜백도 부르지 않습니다. */
         string getDefaultValueAsString() const;
-        /** @brief 지금 값이 기본값과 같으면 true 입니다(같은 글 형식으로 비교 — 편집기가 "기본으로" 단추를 바뀐 칸에만 보인다). */
-        bool isAtDefault() const { return getValueAsString() == getDefaultValueAsString(); }
+        /** @brief 지금 값이 기본값과 같으면 true 입니다(편집기가 "기본으로" 단추를 바뀐 칸에만 보인다). 처리 표의 형식별 비교라 글을 짓지 않는다. */
+        [[nodiscard]] bool isAtDefault() const;
         /**
          * @brief 타입을 표시 · 프리셋용 이름으로 반환합니다(`Bool` · `Int32` · `Float` · `String`). enum 변수는 enum 타입 이름입니다.
          * @details 에디터 패널과 프리셋 저장이 같은 이름을 쓰도록 여기 한 곳에서 정합니다. 변수(`_enumType`)나 처리 테이블이 쥔 글을 가리키니 변수가 살아 있는 동안만 쓴다 — 변수 줄이 프레임마다 부르므로 사본을 짓지 않는다.

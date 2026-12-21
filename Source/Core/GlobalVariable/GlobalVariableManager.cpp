@@ -104,6 +104,9 @@ namespace sw
                 }
             }
 
+            /** @brief 기본값 칸의 형식이 변수와 맞지 않을 때의 비교입니다(두 쪽을 같은 글 형식으로 바꿔 견준다). 맞는 형식은 처리 표의 `_isAtDefault` 가 글 없이 견준다. */
+            static bool isAtDefaultByText( const GlobalVariableInfo& info ) { return info.getValueAsString() == info.getDefaultValueAsString(); }
+
             /** @brief 디스크 경로 변수의 상대 경로 기준입니다(`setPathBaseFolder` - 기동 때 한 번, 그 뒤 읽기만). */
             static inline optional<AbsolutePath> s_pathBaseFolder;
         };
@@ -137,6 +140,8 @@ namespace sw
             string ( *_formatValue )( const GlobalVariableInfo& info );
             /** @brief 글을 파싱해 값을 씁니다. 읽지 못하면 값을 그대로 두고 false 입니다. */
             bool ( *_parseValue )( GlobalVariableInfo& info, string_view text );
+            /** @brief 지금 값이 `_defaultValue` 와 같으면 true 입니다. 글을 짓지 않고 형식별로 견준다(에디터 변수 줄이 프레임마다 부른다). */
+            bool ( *_isAtDefault )( const GlobalVariableInfo& info );
             /** @brief `_defaultValue` 를 값에 씁니다. 기본값의 타입이 다르면 아무것도 하지 않습니다. */
             void ( *_writeDefault )( GlobalVariableInfo& info );
             /** @brief 명령줄 인자(`-gv_*`)로 등록합니다. */
@@ -169,6 +174,13 @@ namespace sw
                     return false;
                 GlobalVariableInternal::storeBits<T>( info._pData, value );
                 return true;
+            }
+
+            [[nodiscard]] static bool isAtDefault( const GlobalVariableInfo& info )
+            {
+                if ( std::holds_alternative<T>( info._defaultValue ) == false )
+                    return GlobalVariableInternal::isAtDefaultByText( info );
+                return GlobalVariableInternal::getStorage<T>( info._pData ).loadBits() == std::get<T>( info._defaultValue );
             }
 
             /** @brief 수 변수의 값 @p value 가 선언한 범위(`GlobalVariableInfo::_range`) 밖이면 true 입니다. bool 은 범위가 없다. */
@@ -221,6 +233,14 @@ namespace sw
                 static_cast<GlobalString*>( info._pData )->set( text );
                 return true;
             }
+
+            /** @brief 기본값이 글이 아니면 빈 글과 견준다(`getDefaultValueAsString` 과 같다). */
+            [[nodiscard]] static string_view getDefaultText( const GlobalVariableInfo& info )
+            {
+                return std::holds_alternative<string>( info._defaultValue ) ? string_view( std::get<string>( info._defaultValue ) ) : string_view{};
+            }
+
+            [[nodiscard]] static bool isAtDefault( const GlobalVariableInfo& info ) { return static_cast<const GlobalString*>( info._pData )->equals( getDefaultText( info ) ); }
 
             static void writeDefault( GlobalVariableInfo& info )
             {
@@ -285,6 +305,13 @@ namespace sw
             {
                 return text != GlobalSecret::kMask && GlobalVariableStringOps::parseValue( info, text );
             }
+
+            /** @brief 보이는 글(빈 값은 빈 글, 값이 있으면 가린 글)을 기본값 글과 견준다. */
+            [[nodiscard]] static bool isAtDefault( const GlobalVariableInfo& info )
+            {
+                const string_view visible = static_cast<const GlobalSecret*>( info._pData )->isEmpty() ? string_view{} : GlobalSecret::kMask;
+                return visible == getDefaultText( info );
+            }
         };
 
         /**
@@ -300,6 +327,13 @@ namespace sw
             {
                 const optional<int64> value = info.tryParseEnumValue( text );
                 return value.has_value() && GlobalVariableInternal::writeEnumValue( info._pData, info._typeSize, *value );
+            }
+
+            [[nodiscard]] static bool isAtDefault( const GlobalVariableInfo& info )
+            {
+                if ( std::holds_alternative<int32>( info._defaultValue ) == false )
+                    return GlobalVariableInternal::isAtDefaultByText( info );
+                return GlobalVariableInternal::readEnumValue( info._pData, info._typeSize ) == std::get<int32>( info._defaultValue );
             }
 
             /** @brief 숫자 @p value 를 씁니다(`setValue<int32>` · 사용자 설정의 선택지 순번). 글과 같이 열거자 이름표를 건 뒤에는 열거자인 값만 받는다. */
@@ -347,7 +381,7 @@ namespace sw
         constexpr EnumTableRow<GlobalVariableType, GlobalVariableTypeOps> makeGlobalVariableTypeRow( GlobalVariableType type, const utf8* pName )
         {
             return {
-                type, GlobalVariableTypeOps{ pName, &Ops::formatValue, &Ops::parseValue, &Ops::writeDefault, &Ops::addCommandLineArgument, &Ops::readCommandLineArgument }
+                type, GlobalVariableTypeOps{ pName, &Ops::formatValue, &Ops::parseValue, &Ops::isAtDefault, &Ops::writeDefault, &Ops::addCommandLineArgument, &Ops::readCommandLineArgument }
             };
         }
 
@@ -431,6 +465,13 @@ namespace sw
         if ( _pData == nullptr )
             return "";
         return GlobalVariableTypeTable::getRow( _type )._formatValue( *this );
+    }
+
+    bool GlobalVariableInfo::isAtDefault() const
+    {
+        if ( _pData == nullptr )
+            return true; // 둘 다 빈 글이다(`getValueAsString` · `getDefaultValueAsString` 의 빈 변수 값)
+        return GlobalVariableTypeTable::getRow( _type )._isAtDefault( *this );
     }
 
     string GlobalVariableInfo::getDefaultValueAsString() const
