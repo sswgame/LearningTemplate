@@ -8,6 +8,7 @@
 
 #include "Engine/Serialization/Serializer/PropertySerializer.h"
 
+#include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
@@ -26,15 +27,21 @@ namespace sw
             return pInfo != nullptr && PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &object }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         }
 
-        /** @brief @p object 의 칸 @p pName 의 주소입니다. 칸이 없으면 nullptr 입니다. */
+        /**
+         * @brief @p object 의 칸 @p pName 의 주소입니다. 칸이 없거나 @p T 가 칸의 형식이 아니면 nullptr 입니다.
+         * @details 내장 형식(`ReflectBuiltins.xxx`)은 칸의 형식 이름을 별칭까지 풀어 `ReflectBuiltinOf<T>` 와 견준다 — float32 칸에 정수 리터럴을 쓰면 다른 비트열이 들어가던 틈을 막는다.
+         *          내장이 아닌 형식(구조체 · 열거형 · 템플릿)은 파서 철자와 `typeFqn` 철자가 다를 수 있어(템플릿 인자 정규화) 칸도 내장이 아니라는 것까지만 본다.
+         */
         template <typename T, typename TObject>
         [[nodiscard]] static T* findValue( TObject& object, const utf8* pName )
         {
             const PropertyInfo* const pInfo = TObject::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
-            return pInfo != nullptr ? pInfo->getValuePointer<T>( static_cast<void*>( &object ) ) : nullptr;
+            if ( pInfo == nullptr || ReflectBuiltinInfo::findBuiltinIndex( pInfo->_typeName ) != ReflectBuiltinOf<std::remove_cv_t<T>>::kIndex )
+                return nullptr;
+            return pInfo->getValuePointer<T>( static_cast<void*>( &object ) );
         }
 
-        /** @brief @p object 의 칸 @p pName 에 @p value 를 씁니다. 칸이 없으면 false 입니다. */
+        /** @brief @p object 의 칸 @p pName 에 @p value 를 씁니다. 칸이 없거나 @p T 가 칸의 형식이 아니면 false 입니다(`findValue`). */
         template <typename T, typename TObject>
         [[nodiscard]] static bool write( TObject& object, const utf8* pName, const T& value )
         {
