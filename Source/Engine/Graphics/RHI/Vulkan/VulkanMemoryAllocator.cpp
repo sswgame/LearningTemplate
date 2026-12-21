@@ -33,7 +33,7 @@ namespace sw
         createInfo.physicalDevice   = physicalDevice;
         createInfo.device           = device;
         createInfo.instance         = instance;
-        createInfo.vulkanApiVersion = VulkanRHIRequiredVersion::kRequiredAPIVersion;
+        createInfo.vulkanApiVersion = VulkanRHIRequiredVersion::getRequiredAPIVersion();
         if ( isVkSuccess( vmaCreateAllocator( &createInfo, &_allocator ), "vmaCreateAllocator" ) == false )
         {
             _allocator = nullptr;
