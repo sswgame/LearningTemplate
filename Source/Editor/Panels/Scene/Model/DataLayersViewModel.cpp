@@ -21,6 +21,7 @@ namespace sw::editor
     DataLayersViewModel::DataLayersViewModel()
         : _mapLayerCovered{}
         , _mapLayerObjectCount{}
+        , _countedRevision{ 0 }
         , _listLayerHiddenID{}
         , _sceneGeneration{ 0 }
     {
@@ -39,6 +40,7 @@ namespace sw::editor
             _sceneGeneration = sceneGeneration;
             _mapLayerCovered.clear();
             _listLayerHiddenID.clear();
+            _countedRevision = 0; // 다른 씬의 번호와 견주지 않는다
         }
         collectRows( *pScene, outState._listRow );
         outState._content = outState._listRow.empty() ? DataLayersContent::NoLayers : DataLayersContent::Layers;
@@ -47,8 +49,13 @@ namespace sw::editor
     void DataLayersViewModel::collectRows( const Scene& scene, vector<DataLayerRow>& outListRow )
     {
         outListRow.clear();
-        const SceneDataLayerSubsystem& layers = scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
-        scene.countObjectsPerDataLayer( _mapLayerObjectCount ); // 레이어마다 씬 전체를 훑지 않고 한 번에 센다
+        const SceneDataLayerSubsystem& layers   = scene.getObjectManager()->getSubsystem<SceneDataLayerSubsystem>();
+        const uint64                   revision = scene.getObjectDataLayerRevision();
+        if ( _countedRevision != revision )
+        {
+            scene.countObjectsPerDataLayer( _mapLayerObjectCount ); // 레이어마다 씬 전체를 훑지 않고 한 번에 센다
+            _countedRevision = revision;
+        }
         for ( const SceneDataLayerDef& layer : scene.getSceneSettings()._listDataLayer )
         {
             const auto   countIter = _mapLayerObjectCount.find( layer._name );

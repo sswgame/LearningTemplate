@@ -78,7 +78,8 @@ namespace sw::editor
 
     private:
         unordered_map<string, vector<uint64>> _mapLayerCovered;     ///< 편집 중에 감춘 레이어와 그 레이어가 덮는 오브젝트 id(자손 포함)
-        unordered_map<string, uint32>         _mapLayerObjectCount; ///< 레이어마다 지어진 오브젝트 수(프레임마다 다시 채우는 재사용 저장 공간)
+        unordered_map<string, uint32>         _mapLayerObjectCount; ///< 레이어마다 지어진 오브젝트 수(`_countedRevision` 이 바뀔 때만 다시 센다)
+        uint64                                _countedRevision;     ///< `_mapLayerObjectCount` 를 센 때의 `Scene::getObjectDataLayerRevision`. 0 은 아직 세지 않음
         vector<uint64>                        _listLayerHiddenID;   ///< 레이어가 숨긴 오브젝트 id. 눈으로 먼저 숨긴 오브젝트는 들지 않는다
         uint64                                _sceneGeneration;     ///< 숨긴 기록이 속한 씬 세대(`SceneSubsystem::getSceneGeneration`)
     };
