@@ -151,6 +151,7 @@ namespace sw::editor
         , _finishedExportCount{ 0 }
         , _exportJob{}
         , _sortOrder{ SortOrder::Descending }
+        , _mutationGeneration{ 1 }
     {
     }
 
@@ -307,6 +308,13 @@ namespace sw::editor
         }
         outState._bExportPending = poll == EditorJobPoll::Running ? SW_TRUE : SW_FALSE;
 
+        outState._statusLine       = _statusLine;
+        outState._bRemoteAvailable = getEditorState<EditorRemoteInspector>().isConnected() ? SW_TRUE : SW_FALSE;
+        // 아래는 스냅숏 · 보기 설정이 바뀐 때만 짓는다. 안 바뀐 프레임에 시트 전체의 글 · 정렬 · 거르기(에셋 시트는 수천 줄)를 다시 짓지 않는다.
+        if ( outState._builtGeneration == _mutationGeneration )
+            return;
+        outState._builtGeneration = _mutationGeneration;
+
         outState._listSnapshotLabel.clear();
         for ( const shared_ptr<const MemorySnapshot>& pSnapshot : _listSnapshot )
         {
@@ -314,14 +322,12 @@ namespace sw::editor
             labelBuilder.appendFormat( "%# · %#", pSnapshot->_label, pSnapshot->_source );
             outState._listSnapshotLabel.push_back( labelBuilder.toString() );
         }
-        outState._currentIndex     = _currentIndex.get();
-        outState._compareIndex     = isCompareMode() ? _compareIndex.get() : ListSelection::kNone;
-        outState._bCompareMode     = isCompareMode() ? SW_TRUE : SW_FALSE;
-        outState._sheet            = _sheet;
-        outState._sortColumn       = _sortColumn;
-        outState._sortOrder        = _sortOrder;
-        outState._statusLine       = _statusLine;
-        outState._bRemoteAvailable = getEditorState<EditorRemoteInspector>().isConnected() ? SW_TRUE : SW_FALSE;
+        outState._currentIndex = _currentIndex.get();
+        outState._compareIndex = isCompareMode() ? _compareIndex.get() : ListSelection::kNone;
+        outState._bCompareMode = isCompareMode() ? SW_TRUE : SW_FALSE;
+        outState._sheet        = _sheet;
+        outState._sortColumn   = _sortColumn;
+        outState._sortOrder    = _sortOrder;
         outState._listTagBar.clear();
         outState._listColumn.clear();
         outState._listRow.clear();
@@ -388,6 +394,7 @@ namespace sw::editor
         _listSnapshot.push_back( make_shared<const MemorySnapshot>( std::move( snapshot ) ) );
         _listSnapshotHeap.push_back( nullopt );
         _currentIndex.select( static_cast<int32>( _listSnapshot.size() ) - 1 );
+        ++_mutationGeneration;
     }
 
     void MemoryViewModel::captureLocal()
@@ -402,7 +409,10 @@ namespace sw::editor
         // 힙 통계는 할당기가 모든 블록을 도는 질의라 찍을 때만 묻는다(유니티 Memory Profiler 도 스냅숏에 힙을 담는다).
         const IRHIDevice* const pDevice = editor::getSubsystem<EditorRenderViewSubsystem>().getRHIDevice();
         if ( pDevice != nullptr )
+        {
             _listSnapshotHeap.back() = pDevice->queryGPUMemoryHeaps();
+            ++_mutationGeneration;
+        }
     }
 
     void MemoryViewModel::buildHeapRows( const vector<RHIMemoryHeapStats>& listHeap, vector<MemoryHeapRow>& outListRow )
@@ -448,6 +458,7 @@ namespace sw::editor
         if ( VectorUtil::isValidIndex( _listSnapshot, index ) == false )
             return;
         _currentIndex.select( index );
+        ++_mutationGeneration;
     }
 
     void MemoryViewModel::setCompareIndex( int32 index )
@@ -464,6 +475,7 @@ namespace sw::editor
 
     void MemoryViewModel::selectSheet( MemorySheetKind sheet )
     {
+        ++_mutationGeneration;
         _sheet       = sheet;
         _sortOrder   = SortOrder::Descending;
         _filterIndex = 0;
@@ -486,16 +498,19 @@ namespace sw::editor
     {
         _sortColumn = column;
         _sortOrder  = order;
+        ++_mutationGeneration;
     }
 
     void MemoryViewModel::setNameFilter( string_view text )
     {
         _nameFilter = string{ text };
+        ++_mutationGeneration;
     }
 
     void MemoryViewModel::setFilterIndex( uint32 index )
     {
         _filterIndex = index;
+        ++_mutationGeneration;
     }
 
     AbsolutePath MemoryViewModel::reserveExportFolder()

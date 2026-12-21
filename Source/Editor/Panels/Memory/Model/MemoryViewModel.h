@@ -83,7 +83,8 @@ namespace sw::editor
         uint8                     _bExportPending{ SW_FALSE };
         vector<string>            _listFilterOption{}; ///< 형식 거르기 값(0 번은 모두). 거르기 칸이 없는 시트는 비어 있다
         uint32                    _filterIndex{ 0 };
-        string                    _statusLine{}; ///< 마지막 내보내기 · 원격 결과
+        string                    _statusLine{};         ///< 마지막 내보내기 · 원격 결과
+        uint64                    _builtGeneration{ 0 }; ///< 표 · 막대 · 힙 · 라벨을 지은 때의 `MemoryViewModel` 세대. 같으면 `gather` 가 다시 짓지 않는다(0 은 아직 짓지 않음)
     };
 
     /** @brief 내보내기 잡 입력입니다 — 스냅숏 전체(`_bWholeSnapshot`) 또는 표 하나(`_table` · `_fileName`). */
@@ -116,7 +117,7 @@ namespace sw::editor
 
         MemoryViewModel();
 
-        /** @brief 창이 그릴 값을 채웁니다. 끝난 내보내기 잡의 결과를 꺼냅니다. */
+        /** @brief 창이 그릴 값을 채웁니다. 끝난 내보내기 잡의 결과를 꺼냅니다. 표 · 막대 · 힙 줄은 모델이 바뀐 때만 다시 짓고(`MemoryViewState::_builtGeneration`) 같은 @p outState 를 이어 쓴다. */
         void gather( MemoryViewState& outState );
 
         /** @brief 이 프로세스의 스냅숏을 찍어 보는 스냅숏으로 둡니다. 설정(`Config/Dev/DevConfig.json:_memorySnapshot`)이 없으면 이유가 상태 줄에 보인다. */
@@ -191,5 +192,6 @@ namespace sw::editor
         /// CSV 를 워커에서 쓴다(큰 표의 글 짓기 · 쓰기가 UI 를 막지 않게). 에디터 백그라운드 잡이라 시나리오의 정지 대기가 끝을 기다린다
         EditorBackgroundJob<MemoryExportRequest, MemoryPanelExportResult> _exportJob;
         SortOrder                                                         _sortOrder;
+        uint64                                                            _mutationGeneration; ///< 스냅숏 · 보기 설정이 바뀔 때마다 오른다(1 부터). 표를 프레임마다 다시 짓지 않는 열쇠
     };
 } // namespace sw::editor
