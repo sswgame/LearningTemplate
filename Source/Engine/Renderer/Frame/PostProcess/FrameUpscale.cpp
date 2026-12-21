@@ -87,7 +87,7 @@ namespace sw
     {
         if ( view._bUpscaleThisFrame == SW_FALSE )
             return false;
-        const TransientAttachmentPool::Attachment source = view._transientPool.find( sourceName );
+        const TransientAttachmentPool::Attachment& source = view._transientPool.find( sourceName );
         if ( source._texture == nullptr )
             return false;
 

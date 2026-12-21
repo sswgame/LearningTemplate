@@ -75,7 +75,7 @@ namespace sw
         /** @brief 캐시 층 텍스처를 놓습니다. */
         void releaseLayer( IRHIDevice* pDevice );
         /** @brief 캐시 층 텍스처와 SRV 입니다. 없으면 텍스처 0 입니다. */
-        TransientAttachmentPool::Attachment getLayer() const;
+        const TransientAttachmentPool::Attachment& getLayer() const;
 
         /** @brief 두 타일의 내용(뷰-투영 비트 · 아틀라스 칸)이 같은지입니다. 정체(`_key`)는 짝을 찾을 때 이미 같다. */
         static bool isSameTile( const ShadowTileDraw& first, const ShadowTileDraw& second );

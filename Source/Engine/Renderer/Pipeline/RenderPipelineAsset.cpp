@@ -175,7 +175,7 @@ namespace sw
 
     const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
     {
-        const bool bTranslucent = VectorUtil::contains( listMaterialDefine, string( kMaterialTranslucentDefine ) );
+        const bool bTranslucent = VectorUtil::contains( listMaterialDefine, kMaterialTranslucentDefine );
         const bool bSceneColor  = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
          {
             const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
@@ -190,7 +190,7 @@ namespace sw
             const utf8*               pFeatureDefine = info.getRequiredMaterialDefine();
             // 장면 색 패스가 요구하는 define(포워드 전용)은 그릴 패스를 고르는 표지라 위 판정이 본다.
             const bool bSceneColorPass = pFeatureDefine != nullptr && info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() == false;
-            if ( bSceneColorPass == false || VectorUtil::contains( listMaterialDefine, string( pFeatureDefine ) ) == false )
+            if ( bSceneColorPass == false || VectorUtil::contains( listMaterialDefine, pFeatureDefine ) == false )
                 continue;
             const bool bFeaturePass = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
             { return string_view( pass._resolvedMaterialFilter._requiredDefine ) == string_view( pFeatureDefine ) && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
@@ -567,6 +567,47 @@ namespace sw
                         return true;
                 }
                 return false;
+            }
+
+            /** @brief @p name 을 쓰는(출력으로 선언한) 패스 수입니다. */
+            static uint32 countWriters( const vector<RenderGraphPassDesc>& listPass, const hashed_string& name )
+            {
+                uint32 count = 0;
+                for ( const RenderGraphPassDesc& pass : listPass )
+                {
+                    count += VectorUtil::contains( pass._listOutput, name ) ? 1u : 0u;
+                }
+                return count;
+            }
+
+            /** @brief 패스마다 `_bSelectable` · `_bConsumed` 를 정합니다(뜻은 `RenderGraphPassDesc` 칸). 해석한 첨부 · 입력(위의 2)을 본다. */
+            static void resolvePassSelection( RenderPipelineDesc& desc )
+            {
+                for ( RenderGraphPassDesc& pass : desc._listPass )
+                {
+                    const RenderPassKindInfo& info                = RenderPassKindInfo::find( pass._type );
+                    const bool                bEffectType         = info.isGenericFullscreen() || info.shouldBypassToSource() || info.shouldCullWhenUnconsumed();
+                    const bool                bWritesHistory      = VectorUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+                                        { return output._historyResource.empty() == false; } );
+                    const bool                bSideEffects        = info.hasSideEffects() || info.isOutputPass() || info.writesDepth() || bWritesHistory;
+                    const bool                bKeptForSideEffects = bEffectType == false && bSideEffects;
+                    const bool                bHasColorOutput     = pass._listResolvedColorOutput.empty() == false;
+                    const bool                bSoleWriter         = VectorUtil::allOf( pass._listResolvedColorOutput, [&desc]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                                           { return countWriters( desc._listPass, output._attachment ) == 1; } );
+                    pass._bSelectable                             = ( bKeptForSideEffects == false && bHasColorOutput && bSoleWriter ) ? SW_TRUE : SW_FALSE;
+
+                    bool bConsumed = false;
+                    for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
+                    {
+                        for ( const RenderGraphPassDesc& other : desc._listPass )
+                        {
+                            const bool bReads = VectorUtil::containsIf( other._listResolvedInput, [&output]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            { return input._attachment == output._attachment; } );
+                            bConsumed         = bConsumed || ( &other != &pass && bReads );
+                        }
+                    }
+                    pass._bConsumed = bConsumed ? SW_TRUE : SW_FALSE;
+                }
             }
 
             /**
@@ -2063,7 +2104,7 @@ namespace sw
                         continue;
                     const bool bGBufferNormal = VectorUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
                     { return input._role == EngineTextureRole::GBufferNormal; } );
-                    const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, string( kAmbientOcclusionNormalFromDepthDefine ) );
+                    const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, kAmbientOcclusionNormalFromDepthDefine );
                     if ( bGBufferNormal != bFromDepth )
                         continue;
                     SW_LOG_ERROR_ID( "RenderPipelineAsset.PassAONormalSource", "[%#] pass '%#' (SSAO): read GBufferNormal or add %# (gtao.hlsl) to _listPermutation - exactly one normal source", sourcePath, pass._name,
@@ -2229,6 +2270,7 @@ namespace sw
         issueCount += Internal::validateAttachmentStoreOps( _desc, sourcePath );
         issueCount += Internal::validateAmbientOcclusionNormals( _desc, sourcePath );
         issueCount += Internal::validateUnsupportedFeatures( *this, sourcePath );
+        Internal::resolvePassSelection( _desc );        // 해석한 첨부 · 입력(위의 2)을 본다
         Internal::resolveRenderPassGroups( _desc );     // 해석한 첨부 · 입력(위의 2)을 본다
         Internal::resolveDiscardedAttachments( _desc ); // 묶음을 본다
         // 그래프 컴파일은 서술이 맞을 때만 본다 — 앞 규칙이 알린 결함(없는 첨부 · 겹친 이름)이 그래프 오류로 한 번 더 나오지 않게.

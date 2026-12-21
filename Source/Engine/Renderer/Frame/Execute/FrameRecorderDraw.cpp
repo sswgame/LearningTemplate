@@ -118,16 +118,16 @@ namespace sw
             return false;
         }
 
-        const TransientAttachmentPool::Attachment depth = depthName.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( depthName );
-        RHIRenderPassColorTarget                  arrColor[kMaxColorAttachments]{};
-        uint32                                    width       = activePool().getWidth();
-        uint32                                    height      = activePool().getHeight();
-        bool                                      bViewSized  = false;
-        RenderResolutionSpace                     targetSpace = RenderResolutionSpace::Render;
+        const TransientAttachmentPool::Attachment& depth = findTransientAttachment( depthName ); // 빈 이름은 풀에 없는 이름이라 빈 첨부다
+        RHIRenderPassColorTarget                   arrColor[kMaxColorAttachments]{};
+        uint32                                     width       = activePool().getWidth();
+        uint32                                     height      = activePool().getHeight();
+        bool                                       bViewSized  = false;
+        RenderResolutionSpace                      targetSpace = RenderResolutionSpace::Render;
         for ( uint32 colorTargetIndex = 0; colorTargetIndex < colorCount; ++colorTargetIndex )
         {
-            const TransientAttachmentPool::Attachment target = findTransientAttachment( pColorNames[colorTargetIndex] );
-            arrColor[colorTargetIndex]._texture              = target._texture;
+            const TransientAttachmentPool::Attachment& target = findTransientAttachment( pColorNames[colorTargetIndex] );
+            arrColor[colorTargetIndex]._texture               = target._texture;
             // 렌더 패스(뷰포트, 시저)는 타깃의 크기를 따른다. 나눗수가 있는 첨부는 프레임보다 작다. 한 패스의 타깃은 크기가 같다(검증).
             if ( colorTargetIndex == 0 && target._texture != nullptr )
             {
@@ -192,9 +192,9 @@ namespace sw
     {
         if ( context._pCmd == nullptr )
             return;
-        const TransientAttachmentPool::Attachment depth  = findTransientAttachment( depthName );
-        const uint32                              width  = depth._texture != nullptr ? depth._width : activePool().getWidth();
-        const uint32                              height = depth._texture != nullptr ? depth._height : activePool().getHeight();
+        const TransientAttachmentPool::Attachment& depth  = findTransientAttachment( depthName );
+        const uint32                               width  = depth._texture != nullptr ? depth._width : activePool().getWidth();
+        const uint32                               height = depth._texture != nullptr ? depth._height : activePool().getHeight();
         context.beginRenderPass(
             RHIRenderPassBeginInfo::depthOnly( depth._texture, depthLoad, resolveStoreOp( context, depthName, depth._ops._storeOp ), depth._ops._clearDepth, depth._ops._clearStencil )
                 .setExtent( RHIPhysicalExtent{ width, height } ) );
@@ -219,10 +219,10 @@ namespace sw
             return false;
         }
         // 층은 기록 전에 만들었다(`prepareShadowCacheLayerResource`) — 여기서는 만들지 않는다. 아틀라스와 크기가 다르면(그 뒤에 바뀌었다) 이 프레임은 캐시 없이 다 그린다.
-        const TransientAttachmentPool::Attachment atlas         = findTransientAttachment( atlasName );
-        const TransientAttachmentPool::Attachment layer         = cache.getLayer();
-        const bool                                bNoTexture    = atlas._texture == nullptr || layer._texture == nullptr;
-        const bool                                bShapeDiffers = layer._width != atlas._width || layer._format != atlas._format;
+        const TransientAttachmentPool::Attachment& atlas         = findTransientAttachment( atlasName );
+        const TransientAttachmentPool::Attachment& layer         = cache.getLayer();
+        const bool                                 bNoTexture    = atlas._texture == nullptr || layer._texture == nullptr;
+        const bool                                 bShapeDiffers = layer._width != atlas._width || layer._format != atlas._format;
         if ( bNoTexture || bShapeDiffers )
             return false;
         if ( cache.needsRebuild() )
@@ -347,7 +347,7 @@ namespace sw
         // 캐시한 타일은 캐시 층의 깊이를 픽셀 깊이로 옮긴 뒤(ShadowCacheRestore — 층을 LocalShadowMap 역할 이름으로 건다) 움직이는 배치만 그린다.
         if ( bCacheLayer )
         {
-            const TransientAttachmentPool::Attachment layer = _state._shadowCache.getLayer();
+            const TransientAttachmentPool::Attachment& layer = _state._shadowCache.getLayer();
             context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::LocalShadowMap ), layer._texture, layer._srv );
         }
         // 캐시한 타일을 먼저 모두 복원한다 — 칸이 겹치지 않아 순서가 그림을 바꾸지 않고, 그 뒤 움직이는 배치 · 모든 배치를 타일 묶음 둘로 그린다.
@@ -387,7 +387,7 @@ namespace sw
     void FrameRecorder::registerPassTexture( FramePassContext& context, const hashed_string& canonicalName, const hashed_string& attachmentName )
     {
         // 상태는 옮기지 않는다 — 선언한 입력은 레벨 콜백이 셰이더 읽기로 옮겼다(꺼진 효과가 가리키는 원본은 그 효과 패스의 입력 선언이 옮겼다). 패스 기록 면에는 텍스처 전이가 없다.
-        const TransientAttachmentPool::Attachment attachment = findTransientAttachment( attachmentName );
+        const TransientAttachmentPool::Attachment& attachment = findTransientAttachment( attachmentName );
         // 이 뷰에 없는 첨부(빠진 패스의 출력: 꺼진 SSAO · 데칼 없는 DBuffer · 타일 없는 점광 그림자 아틀라스)는 걸지 않는다. 셰이더는 그 역할의 기본값을 쓴다.
         if ( attachment._texture == nullptr )
             return;

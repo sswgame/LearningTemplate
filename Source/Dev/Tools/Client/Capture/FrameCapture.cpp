@@ -156,7 +156,7 @@ namespace sw
                 if ( _pDevice == nullptr )
                     return false;
                 const hashed_string                       name    = hashed_string::findInterned( attachmentName ); // 첨부 이름은 이미 intern 되어 있다 — 요청 글을 표에 넣지 않는다
-                const TransientAttachmentPool::Attachment found   = _mainPool.find( name );
+                const TransientAttachmentPool::Attachment found   = _mainPool.find( name );                        // 값 사본이다 — 아래 되읽기가 기다리는 동안 풀이 바뀌어도 산다(개발 전용 경로)
                 const RHITextureHandle                    texture = found._texture;
                 if ( texture == nullptr )
                 {

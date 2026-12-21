@@ -172,8 +172,11 @@ namespace sw
             const auto it = _mapAttachment.find( name );
             return it != _mapAttachment.end() && it->second._bPlaced != 0;
         }
-        /** @brief 이름의 첨부(텍스처 + SRV)입니다. 원본을 가리키는 이름(`forward`)은 원본의 첨부입니다. 없으면 빈 값입니다. */
-        Attachment find( const hashed_string& name ) const;
+        /**
+         * @brief 이름의 첨부(텍스처 + SRV)입니다. 원본을 가리키는 이름(`forward`)은 원본의 첨부입니다. 없으면 빈 값입니다.
+         * @details 풀 안 원소의 참조라 값 복사가 없다. `allocate*` · `release*` · `clear` 가 맵을 바꾸면 못 쓰니 그 사이에 쥐지 않는다(기록 · 읽기 구간에서만 쓴다).
+         */
+        const Attachment& find( const hashed_string& name ) const;
         /** @brief 이름의 텍스처 핸들입니다. 원본을 가리키는 이름은 원본의 핸들입니다. 없으면 0 입니다. */
         RHITextureHandle findTexture( const hashed_string& name ) const;
         /** @brief 이름이 가리키는 원본을 따라가지 않고 그 이름으로 만든 텍스처 핸들입니다(그래프 배리어용 — 원본의 상태는 원본 이름의 배리어가 맡는다). 없으면 0 입니다. */
@@ -223,6 +226,9 @@ namespace sw
         void resetCleared();
 
     private:
+        /** @brief `allocateSized` 의 몸통입니다. 이미 있거나 만든 첨부를 돌려주고 못 만들면 nullptr 입니다(`allocate` 가 같은 이름을 다시 찾지 않고 칸을 채운다). */
+        Attachment* createSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, uint32 width, uint32 height, bool bUnorderedAccess,
+                                 bool bLeased );
         /** @brief 첨부의 텍스처를 놓습니다 — 빌린 것은 돌려주고, 별칭은 아무것도 하지 않습니다. */
         void releaseAttachment( IRHIDevice* pDevice, const Attachment& attachment );
 

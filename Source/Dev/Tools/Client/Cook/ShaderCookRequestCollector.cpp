@@ -674,7 +674,7 @@ namespace sw
                         if ( passInfo._materialFilter.shouldDraw( &variant._listDefine ) == false )
                             continue;
                         // 후처리 머티리얼은 메시에 붙지 않는다 — 풀스크린 VS · PS(define 없는 후처리 변형, 4 단계)만 쓴다(`FramePostProcessMaterials` 의 확장 프로그램 PSO).
-                        if ( VectorUtil::contains( variant._listDefine, string( kMaterialDomainPostProcessDefine ) ) )
+                        if ( VectorUtil::contains( variant._listDefine, kMaterialDomainPostProcessDefine ) )
                             continue;
                         // 머티리얼 셰이더를 쓰는 패스만 .hlsl 을 갈아탄다. 그림자 · 뎁스는 자기 셰이더에 define 만 얹고, 모양을 머티리얼이 정하는
                         // 배치(알파 컷오프 · 정점 변형)만 머티리얼 셰이더로 그린다(createMaterialPSOVariant 와 같은 판정).
@@ -743,7 +743,7 @@ namespace sw
                     }
                     for ( const MaterialVariantInfo& variant : listMaterialVariant )
                     {
-                        if ( VectorUtil::contains( variant._listDefine, string( kMaterialDomainPostProcessDefine ) ) )
+                        if ( VectorUtil::contains( variant._listDefine, kMaterialDomainPostProcessDefine ) )
                             continue;
                         const utf8* pMissing = pipeline.findMissingMaterialPass( variant._listDefine );
                         if ( pMissing == nullptr )
