@@ -14,6 +14,7 @@
 #include "Engine/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/ModifierGizmoLogic.h"
 
 #include "mesh_modifier_math.hlsli" // 격자 상자 좌표 식(GPU mesh_modifier.hlsli 와 한 벌)
 
@@ -333,22 +334,12 @@ namespace sw::editor
         MeshModifier::setComponent( mirroredDelta, mirrorAxisIndex, -MeshModifier::getComponent( delta, mirrorAxisIndex ) );
         for ( const int32 index : listIndex )
         {
-            if ( index < 0 || getControlPointCount() <= index )
+            const optional<int32> mirrorIndex = ModifierGizmoLogic::findMirrorIndex( index, _countX, _countY, _countZ, mirrorAxisIndex );
+            if ( mirrorIndex.has_value() == false )
                 continue;
-            int32 indexX = 0;
-            int32 indexY = 0;
-            int32 indexZ = 0;
-            LatticeModifierInternal::splitIndex( index, _countX, _countY, indexX, indexY, indexZ );
-            if ( mirrorAxisIndex == 0 )
-                indexX = _countX - 1 - indexX;
-            else if ( mirrorAxisIndex == 1 )
-                indexY = _countY - 1 - indexY;
-            else
-                indexZ = _countZ - 1 - indexZ;
-            const int32 mirrorIndex = getControlPointIndex( indexX, indexY, indexZ );
-            const bool  bSelected   = mirrorIndex == index || VectorUtil::contains( listIndex, mirrorIndex );
+            const bool bSelected = *mirrorIndex == index || VectorUtil::contains( listIndex, *mirrorIndex );
             if ( bSelected == false )
-                moveControlPoint( mirrorIndex, mirroredDelta );
+                moveControlPoint( *mirrorIndex, mirroredDelta );
         }
     }
 

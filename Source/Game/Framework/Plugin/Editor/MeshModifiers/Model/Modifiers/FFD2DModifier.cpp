@@ -126,7 +126,7 @@ namespace sw::editor
             listOffset[point * 2 + 1] += delta._y;
             if ( bMirror )
             {
-                const optional<int32> mirror = ModifierGizmoLogic::findMirrorIndex2D( index, countX, countY, mirrorAxis );
+                const optional<int32> mirror = ModifierGizmoLogic::findMirrorIndex( index, countX, countY, 1, mirrorAxis );
                 if ( mirror.has_value() && *mirror != index )
                 {
                     const size_t mirrorPoint = static_cast<size_t>( *mirror );
