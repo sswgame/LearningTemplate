@@ -83,5 +83,6 @@ namespace sw::editor
         string              _watchedCoasterPath;
         uint8               _bFolderChanged : 1; ///< 폴더 감시가 알린 뒤 아직 다시 읽지 않았다
         uint8               _bWarned        : 1; ///< 경로 · 읽기 실패를 알렸다(읽히면 다시 알린다)
+        uint8               _bPathsFresh    : 1; ///< 지금 소유자로 배치 · 코스터 경로를 만들고 파일이 있음을 봤다(소유자 열쇠가 바뀌면 꺼진다 — 프레임마다 경로 · 파일 확인을 하지 않게 한다)
     };
 } // namespace sw::editor
