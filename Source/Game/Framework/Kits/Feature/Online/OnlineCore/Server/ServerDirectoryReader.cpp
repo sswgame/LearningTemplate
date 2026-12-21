@@ -18,7 +18,7 @@ namespace sw
         , _mapServerToReserved{}
         , _kind{}
         , _pRouter{ nullptr }
-        , _refreshPeriod{ Duration::fromMilliseconds( 2000 ) }
+        , _refreshPeriod{} // `initialize` 가 서버 설정 값으로 정한다
         , _seatReservationTTL{}
         , _lastRefreshStart{}
         , _refreshCount{}

@@ -61,7 +61,10 @@ namespace sw
         for ( int32 index = 0; index < labelCount; ++index )
         {
             if ( ServiceMetricsInternal::kArrErrorCode[index] == errorCode )
+            {
                 labelIndex = index;
+                break;
+            }
         }
         observeRequest( methodIndex, _errorResultBase >= 0 ? _errorResultBase + labelIndex : constant::invalid_index::kInt32, received );
     }

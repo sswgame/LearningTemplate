@@ -248,6 +248,8 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult listHistory( IServiceStoreConnection& connection, const LedgerHolder& holder, string_view cursor, int32 maxCount,
                                                              vector<LedgerJournalEntry>& outListEntry, string& outNextCursor );
         [[nodiscard]] static ServiceStoreResult findJournal( IServiceStoreConnection& connection, string_view journalKey, LedgerJournalEntry& outEntry );
+        /** @brief 이미 읽은 분개 레코드를 해독합니다(`findJournal` 이 읽기 뒤에 부른다). 페이지로 훑는 검사가 레코드마다 다시 읽지 않게 한다. 깨졌으면 false 입니다. */
+        [[nodiscard]] static bool decodeJournalRecord( const ServiceRecord& raw, LedgerJournalEntry& outEntry );
         /** @brief 잔액 레코드 바이트를 읽습니다. 검사와 테스트가 씁니다. */
         [[nodiscard]] static bool decodeBalanceRecord( const ServiceRecord& raw, int64& outAmount );
         /** @brief 잔액 키 `<보유자 키>/<자산 id>` 를 읽습니다. 보유자 키(`LedgerHolder::tryParseKey`)나 자산 id 가 규칙 밖이면 false 입니다. */

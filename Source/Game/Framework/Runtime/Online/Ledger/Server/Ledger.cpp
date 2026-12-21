@@ -868,8 +868,14 @@ namespace sw
         const ServiceStoreResult read = connection.readRecord( getJournalTable(), journalKey, record );
         if ( read != ServiceStoreResult::Ok )
             return read;
-        outEntry._journalKey = string( journalKey );
-        return LedgerInternal::decodeJournal( record, outEntry, nullptr ) ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
+        return decodeJournalRecord( record, outEntry ) ? ServiceStoreResult::Ok : ServiceStoreResult::Unavailable;
+    }
+
+    bool Ledger::decodeJournalRecord( const ServiceRecord& raw, LedgerJournalEntry& outEntry )
+    {
+        outEntry             = LedgerJournalEntry{};
+        outEntry._journalKey = raw._key;
+        return LedgerInternal::decodeJournal( raw, outEntry, nullptr );
     }
 
     bool Ledger::decodeBalanceRecord( const ServiceRecord& raw, int64& outAmount )
