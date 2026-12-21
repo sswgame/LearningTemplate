@@ -117,17 +117,25 @@ namespace sw
                 const float32 stepX    = size._x / static_cast<float32>( cellsX );
                 const float32 stepZ    = size._y / static_cast<float32>( cellsZ );
                 outListVertex.reserve( static_cast<size_t>( cellsX ) * cellsZ * 6 );
-                auto vertexAt = [&]( uint32 gridX, uint32 gridZ ) -> MeshVertex
+                // 모서리 정점은 사각형 넷이 쓴다 — 격자를 한 번만 만들어 지형 높이 조회가 정점마다 한 번이게 한다.
+                const size_t       rowStride = static_cast<size_t>( cellsX ) + 1;
+                vector<MeshVertex> listGrid;
+                listGrid.reserve( rowStride * ( static_cast<size_t>( cellsZ ) + 1 ) );
+                for ( uint32 gridZ = 0; gridZ <= cellsZ; ++gridZ )
                 {
-                    const float3  local{ -0.5f * size._x + static_cast<float32>( gridX ) * stepX, 0.0f, -0.5f * size._y + static_cast<float32>( gridZ ) * stepZ };
-                    const float32 depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y );
-                    return makeVertex( local, float2{}, depth );
-                };
-                for ( uint32 gridZ = 0; gridZ < cellsZ; ++gridZ )
-                {
-                    for ( uint32 gridX = 0; gridX < cellsX; ++gridX )
+                    for ( uint32 gridX = 0; gridX <= cellsX; ++gridX )
                     {
-                        appendQuad( outListVertex, vertexAt( gridX, gridZ ), vertexAt( gridX + 1, gridZ ), vertexAt( gridX, gridZ + 1 ), vertexAt( gridX + 1, gridZ + 1 ) );
+                        const float3  local{ -0.5f * size._x + static_cast<float32>( gridX ) * stepX, 0.0f, -0.5f * size._y + static_cast<float32>( gridZ ) * stepZ };
+                        const float32 depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y );
+                        listGrid.push_back( makeVertex( local, float2{}, depth ) );
+                    }
+                }
+                for ( size_t gridZ = 0; gridZ < cellsZ; ++gridZ )
+                {
+                    for ( size_t gridX = 0; gridX < cellsX; ++gridX )
+                    {
+                        const size_t base = gridZ * rowStride + gridX;
+                        appendQuad( outListVertex, listGrid[base], listGrid[base + 1], listGrid[base + rowStride], listGrid[base + rowStride + 1] );
                     }
                 }
             }
@@ -151,22 +159,29 @@ namespace sw
                     return;
                 const uint32  acrossCells = MathUtil::roundToIntClamped<uint32>( MathUtil::ceil( width / cellSize ), 1u, kMaxCellsPerSide );
                 const float32 halfWidth   = 0.5f * width;
-                auto          vertexAt    = [&]( size_t sampleIndex, uint32 across ) -> MeshVertex
-                {
-                    const RiverSample& sample = listSample[sampleIndex];
-                    const float2       side{ -sample._tangent._y, sample._tangent._x };
-                    const float32      offset = -halfWidth + width * static_cast<float32>( across ) / static_cast<float32>( acrossCells );
-                    const float3       local{ sample._center._x + side._x * offset, sample._center._y, sample._center._z + side._y * offset };
-                    const float32      depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y + local._y );
-                    return makeVertex( local, sample._tangent, depth );
-                };
                 outListVertex.reserve( ( listSample.size() - 1 ) * acrossCells * 6 );
+                // 모서리 정점은 사각형 넷이 쓴다 — 격자(샘플 × 폭 방향 칸)를 한 번만 만들어 지형 높이 조회가 정점마다 한 번이게 한다.
+                const size_t       rowStride = static_cast<size_t>( acrossCells ) + 1;
+                vector<MeshVertex> listGrid;
+                listGrid.reserve( listSample.size() * rowStride );
+                for ( const RiverSample& sample : listSample )
+                {
+                    const float2 side{ -sample._tangent._y, sample._tangent._x };
+                    for ( uint32 across = 0; across <= acrossCells; ++across )
+                    {
+                        const float32 offset = -halfWidth + width * static_cast<float32>( across ) / static_cast<float32>( acrossCells );
+                        const float3  local{ sample._center._x + side._x * offset, sample._center._y, sample._center._z + side._y * offset };
+                        const float32 depth = computeDepth( pTerrain, origin._x + local._x, origin._z + local._z, origin._y + local._y );
+                        listGrid.push_back( makeVertex( local, sample._tangent, depth ) );
+                    }
+                }
                 for ( size_t sampleIndex = 0; sampleIndex + 1 < listSample.size(); ++sampleIndex )
                 {
-                    for ( uint32 across = 0; across < acrossCells; ++across )
+                    for ( size_t across = 0; across < acrossCells; ++across )
                     {
                         // 진행 방향이 +x 이고 옆(왼쪽)이 +z 일 때 위에서 본 면이 앞면이다. (x, z) 격자와 같은 감김이다.
-                        appendQuad( outListVertex, vertexAt( sampleIndex, across ), vertexAt( sampleIndex + 1, across ), vertexAt( sampleIndex, across + 1 ), vertexAt( sampleIndex + 1, across + 1 ) );
+                        const size_t base = sampleIndex * rowStride + across;
+                        appendQuad( outListVertex, listGrid[base], listGrid[base + rowStride], listGrid[base + 1], listGrid[base + rowStride + 1] );
                     }
                 }
             }
