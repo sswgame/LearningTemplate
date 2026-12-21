@@ -629,10 +629,11 @@ namespace sw
         class OpenSSLContext final : public ITLSContext
         {
         public:
-            OpenSSLContext( SSL_CTX* pContext, const TLSContextDesc& settings )
+            /** @param alpnWire `makeALPNWire` 로 이미 만든 와이어 형식이다(컨텍스트를 만드는 쪽이 같은 목록으로 한 번 만들었다). */
+            OpenSSLContext( SSL_CTX* pContext, const TLSContextDesc& settings, string&& alpnWire )
                 : _serverName{ settings._serverName }
                 , _pinnedSHA256Hex{ settings._pinnedCertificateSHA256Hex }
-                , _alpnWire{ makeALPNWire( settings._listALPNProtocol ) }
+                , _alpnWire{ std::move( alpnWire ) }
                 , _pContext{ pContext }
                 , _role{ settings._role }
             {
@@ -812,8 +813,8 @@ namespace sw
         bool       bReady   = pContext != nullptr && SSL_CTX_set_min_proto_version( pContext, Internal::toOpenSSLVersion( settings._minVersion ) ) == 1 &&
                       SSL_CTX_set_max_proto_version( pContext, Internal::toOpenSSLVersion( settings._maxVersion ) ) == 1;
         // 쓸 수 없는 ALPN 이름을 받으면 컨텍스트를 만들지 않는다. ALPN 없이 서면 부르는 쪽이 청한 프로토콜 협상이 말없이 빠진다.
-        const string alpnWire = OpenSSLContext::makeALPNWire( settings._listALPNProtocol );
-        bReady                = bReady && alpnWire.empty() == settings._listALPNProtocol.empty();
+        string alpnWire = OpenSSLContext::makeALPNWire( settings._listALPNProtocol );
+        bReady          = bReady && alpnWire.empty() == settings._listALPNProtocol.empty();
         if ( bReady && bServer )
         {
             Internal::CertificateList certificates;
@@ -854,7 +855,7 @@ namespace sw
             SSL_CTX_free( pContext );
             return unexpected( error );
         }
-        return unique_ptr<ITLSContext>{ sw::make_unique<OpenSSLContext>( pContext, settings ) };
+        return unique_ptr<ITLSContext>{ sw::make_unique<OpenSSLContext>( pContext, settings, std::move( alpnWire ) ) };
     }
 
     bool OpenSSLNetSecurityProvider::tryMakeSelfSignedCertificate( string_view commonName, int32 validDays, string& outCertificatePem, SecretBuffer& outPrivateKeyPem )

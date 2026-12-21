@@ -76,7 +76,7 @@ namespace sw
         {
             if ( _bRunHeld == SW_FALSE )
                 return false;
-            outRun    = _run;
+            outRun    = std::move( _run );
             _bRunHeld = SW_FALSE;
             return true;
         }

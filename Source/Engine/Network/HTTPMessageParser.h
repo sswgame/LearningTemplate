@@ -272,6 +272,7 @@ namespace sw
         HTTPMethod                getMethod() const { return _method; }
         const string&             getTarget() const { return _target; }
         const vector<HTTPHeader>& getHeaders() const { return _listHeader; }
+        vector<HTTPHeader>&       getHeaders() { return _listHeader; } // 끝난 응답의 머리를 옮겨 가는 쪽이 쓴다(`getBody` 와 같다)
         SecretBuffer&             getBody() { return _bodyBytes; }
 
     private:
