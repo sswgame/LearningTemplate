@@ -66,11 +66,6 @@ namespace sw
             GameObjectHandle _object{};
             float3           _prefabOffset{};                  ///< 프리팹이 적은 메시 자리(바닥에 앉히는 높이 따위 — 보일 자리에 더한다)
             float3           _prefabScale{ 1.0f, 1.0f, 1.0f }; ///< 프리팹이 적은 메시 크기
-            float3           _shownPosition{};                 ///< 메시에 마지막으로 쓴 로컬 자리 · 크기 · 방향 · 색 — 같은 값이면 `show` 가 메시를 건드리지 않는다
-            float3           _shownScale{};
-            float32          _shownYaw{ 0.0f };
-            SRGBColor        _shownTint{};
-            bool             _bShownValid{ false }; ///< 위 값이 메시에 모두 실렸다(색 머티리얼이 아직 없었으면 false)
         };
 
         vector<Slot>      _listSlot;

@@ -55,7 +55,6 @@ namespace sw
             slot._object       = pObject->getHandle();
             slot._prefabOffset = pMesh->getLocalPosition();
             slot._prefabScale  = pMesh->getLocalScale();
-            slot._bShownValid  = false; // 새 인스턴스라 옛 값은 실리지 않았다
         }
         if ( pMesh == nullptr )
         {
@@ -67,22 +66,11 @@ namespace sw
         }
         if ( pObject->isActiveSelf() == false )
             pObject->setActive( true );
-        const float3 localPosition = manager.getWorldOrigin().toLocal( position + slot._prefabOffset );
-        const float3 localScale{ slot._prefabScale._x * scale._x, slot._prefabScale._y * scale._y, slot._prefabScale._z * scale._z };
-        ++_shownCount;
-        const bool bSamePlace = slot._shownPosition == localPosition && slot._shownScale == localScale;
-        const bool bSameLook  = slot._shownYaw == yaw && slot._shownTint == tint;
-        const bool bSame      = bSamePlace && bSameLook;
-        if ( slot._bShownValid && bSame )
-            return true; // 고정 트랙 조각처럼 프레임마다 같은 값이면 메시 쓰기 · 색 찾기를 모두 건너뛴다
-        pMesh->setLocalPosition( localPosition );
+        pMesh->setLocalPosition( manager.getWorldOrigin().toLocal( position + slot._prefabOffset ) );
         pMesh->setLocalRotation( float3{ 0.0f, yaw, 0.0f } );
-        pMesh->setLocalScale( localScale );
-        slot._bShownValid   = _tintCache.apply( *pMesh, tint ); // 머티리얼이 아직 없으면 다음 프레임에 다시 건다
-        slot._shownPosition = localPosition;
-        slot._shownScale    = localScale;
-        slot._shownYaw      = yaw;
-        slot._shownTint     = tint;
+        pMesh->setLocalScale( float3{ slot._prefabScale._x * scale._x, slot._prefabScale._y * scale._y, slot._prefabScale._z * scale._z } );
+        (void)_tintCache.apply( *pMesh, tint ); // 머티리얼이 아직 없으면 다음 프레임에 다시 건다(같은 색은 메시가 거른다)
+        ++_shownCount;
         return true;
     }
 
