@@ -5,6 +5,7 @@
 #include "Engine/Audio/AudioMixer.h"
 #include "Engine/Audio/AudioMixerDef.h"
 #include "Engine/Audio/AudioSnapshotMixer.h"
+#include "Engine/Audio/DSP/AudioEffect.h"
 
 #include "Framework/TestCaseRegistration.h"
 
@@ -219,38 +220,36 @@ SW_TEST_CASE( AudioSnapshotMixerTest, AdoptMixerKeepsUserStateAndDropsLostSnapsh
     SW_EXPECT_NEAR( -6.0f, Util::getMusicOffsetDb( nextMixer ), 0.001f );
 }
 
-/** @brief [AudioSnapshotMixerTest] 스냅샷의 센드 레벨은 그래프가 들어올 때 풀어 둔 슬롯으로 데이터 값에서 세기만큼 보간되고, 모두 빠지면 데이터 값으로 돌아온다 */
-SW_TEST_CASE( AudioSnapshotMixerTest, SendLevelBlendsThroughResolvedSlots )
+/** @brief [AudioSnapshotMixerTest] 스냅샷의 이펙트 파라미터는 그래프가 들어올 때 풀어 둔 슬롯으로 데이터 값에서 세기만큼 보간되고, 모두 빠지면 데이터 값으로 돌아온다 */
+SW_TEST_CASE( AudioSnapshotMixerTest, EffectParameterBlendsThroughResolvedSlots )
 {
     AudioMixerDef desc = Util::makeDesc();
-    AudioBusDef   fx{};
-    fx._name   = hashed_string( "fx" );
-    fx._parent = hashed_string( AudioMixerDef::kBusMaster );
-    desc._listBus.push_back( fx );
-    AudioSendDef baseSend{};
-    baseSend._bus     = fx._name;
-    baseSend._levelDb = -20.0f;
-    desc._listBus[1]._listSend.push_back( baseSend );
-    AudioSnapshotSendDef snapshotSend{};
-    snapshotSend._bus     = hashed_string( "music" );
-    snapshotSend._target  = fx._name;
-    snapshotSend._levelDb = 0.0f;
-    desc._listSnapshot[0]._listSend.push_back( snapshotSend );
+    AudioEffectDef compressor{};
+    compressor._type = hashed_string( "Compressor" );
+    desc._listBus[1]._listEffect.push_back( compressor );
+    AudioSnapshotEffectDef snapshotEffect{};
+    snapshotEffect._bus       = hashed_string( "music" );
+    snapshotEffect._effect    = hashed_string( "Compressor" );
+    snapshotEffect._parameter = hashed_string( "thresholdDb" );
+    snapshotEffect._value     = -30.0f;
+    desc._listSnapshot[0]._listEffectParameter.push_back( snapshotEffect );
 
     AudioMixer mixer;
     SW_REQUIRE_TRUE( mixer.initialize( desc, AudioChannelLayout::Stereo ) );
     AudioSnapshotMixer snapshots;
     snapshots.resolveSlots( mixer );
-    const uint32 musicIndex = mixer.findBusIndex( hashed_string( "music" ) ).value();
-    const uint32 fxIndex    = mixer.findBusIndex( fx._name ).value();
+    const AudioEffect* pEffect = mixer.findEffect( mixer.findBusIndex( hashed_string( "music" ) ).value(), hashed_string( "Compressor" ) );
+    SW_REQUIRE_TRUE( pEffect != nullptr );
+    const uint32 parameterIndex = pEffect->findParameterIndex( hashed_string( "thresholdDb" ) ).value();
+    SW_EXPECT_NEAR( -18.0f, pEffect->getParameter( parameterIndex ), 0.001f ); // 데이터에 적지 않은 값은 종류 기본값이다
 
     snapshots.setSnapshotIntensity( mixer, hashed_string( "Duck" ), 0.5f );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( AudioMath::dbToLinear( -10.0f ), mixer.getSendTargetGain( musicIndex, fxIndex ), 0.0001f );
+    SW_EXPECT_NEAR( -24.0f, pEffect->getParameter( parameterIndex ), 0.001f );
 
     snapshots.setSnapshotIntensity( mixer, hashed_string( "Duck" ), 0.0f );
     snapshots.update( mixer );
-    SW_EXPECT_NEAR( AudioMath::dbToLinear( -20.0f ), mixer.getSendTargetGain( musicIndex, fxIndex ), 0.0001f );
+    SW_EXPECT_NEAR( -18.0f, pEffect->getParameter( parameterIndex ), 0.001f );
 }
 
 SW_TEST_FILE_END()

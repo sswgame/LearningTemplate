@@ -22,16 +22,51 @@ namespace sw
             static constexpr float32 kMinimumEdgeAdvance = 1.0f;
 
             /** @brief @p widget 아래(자기 포함)의 받을 수 있는 위젯을 문서 순서로 모읍니다. 안 보이거나 꺼진 분기는 내려가지 않습니다. */
-            static void collectFocusable( const Widget& widget, vector<const Widget*>& inoutListWidget )
+            static void collectFocusableBelow( const Widget& widget, vector<const Widget*>& inoutListWidget )
             {
                 if ( widget.isVisible() == false || widget.isEnabled() == false )
                     return;
-                if ( UINavigationSolver::canReceiveFocus( widget ) )
+                // 내려오며 이 위젯까지의 조상이 모두 켜진 것을 이미 보았으므로 `canReceiveFocus` 처럼 조상을 다시 오르지 않는다(O(위젯 x 깊이) 를 O(위젯)으로).
+                if ( widget.supportsFocus() )
                     inoutListWidget.push_back( &widget );
                 for ( const unique_ptr<Widget>& child : widget.getChildren() )
                 {
-                    collectFocusable( *child, inoutListWidget );
+                    collectFocusableBelow( *child, inoutListWidget );
                 }
+            }
+
+            /** @brief @p scope 위의 조상이 모두 켜져 보이는가입니다(`canReceiveFocus` 의 조상 몫). */
+            static bool isAncestorChainActive( const Widget& scope )
+            {
+                for ( const Widget* pAncestor = scope.getParent(); pAncestor != nullptr; pAncestor = pAncestor->getParent() )
+                {
+                    if ( pAncestor->isEnabled() == false || pAncestor->isVisible() == false )
+                        return false;
+                }
+                return true;
+            }
+
+            /** @brief @p scope 아래의 받을 수 있는 위젯을 문서 순서로 모읍니다. @p scope 위의 조상이 꺼졌거나 안 보이면 아무것도 모으지 않습니다(`canReceiveFocus` 와 같은 판정). */
+            static void collectFocusable( const Widget& scope, vector<const Widget*>& inoutListWidget )
+            {
+                if ( isAncestorChainActive( scope ) )
+                    collectFocusableBelow( scope, inoutListWidget );
+            }
+
+            /** @brief `collectFocusableBelow` 의 첫 위젯입니다(문서 순서). 첫 하나를 찾으면 멈춥니다. */
+            static const Widget* findFirstFocusableBelow( const Widget& widget )
+            {
+                if ( widget.isVisible() == false || widget.isEnabled() == false )
+                    return nullptr;
+                if ( widget.supportsFocus() )
+                    return &widget;
+                for ( const unique_ptr<Widget>& child : widget.getChildren() )
+                {
+                    const Widget* pFound = findFirstFocusableBelow( *child );
+                    if ( pFound != nullptr )
+                        return pFound;
+                }
+                return nullptr;
             }
 
             /**
@@ -273,9 +308,10 @@ namespace sw
 
     WidgetID UINavigationSolver::findFirstFocusable( const Widget& scope )
     {
-        vector<const Widget*> listCandidate;
-        UINavigationSolverInternal::collectFocusable( scope, listCandidate );
-        return listCandidate.empty() ? kInvalidWidgetID : listCandidate[0]->getID();
+        if ( UINavigationSolverInternal::isAncestorChainActive( scope ) == false )
+            return kInvalidWidgetID;
+        const Widget* pFirst = UINavigationSolverInternal::findFirstFocusableBelow( scope );
+        return pFirst != nullptr ? pFirst->getID() : kInvalidWidgetID;
     }
 
     WidgetID UINavigationSolver::findRestoreFocus( const WidgetTree& tree, WidgetID stored, WidgetID preferred )

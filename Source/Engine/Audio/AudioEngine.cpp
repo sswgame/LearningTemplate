@@ -219,6 +219,11 @@ namespace sw
             else
                 AudioVoicePool::free( slot );
         }
+        for ( EventInstance& instance : _listInstance )
+        {
+            if ( instance._bInUse && instance._pDesc != nullptr )
+                instance._busIndex = _pMixer->findBusIndex( AudioEngineInternal::resolveBusName( instance._pDesc->_bus ) ); // 새 그래프에 없으면 비어 일시정지에 묶이지 않는다(옛 판정과 같다)
+        }
         if ( _voicePool.getCount() < _pMixer->getDesc()._maxVoiceCount )
         {
             _voicePool.growTo( _pMixer->getDesc()._maxVoiceCount, _pMixer->getDesc()._maxStealFadeVoiceCount );
@@ -500,8 +505,7 @@ namespace sw
             return true;
         if ( _bGamePaused == false || instance._pDesc == nullptr )
             return false;
-        const optional<uint32> busIndex = _pMixer->findBusIndex( AudioEngineInternal::resolveBusName( instance._pDesc->_bus ) );
-        return busIndex.has_value() && isBusHeldByGamePause( *busIndex );
+        return instance._busIndex.has_value() && isBusHeldByGamePause( *instance._busIndex );
     }
 
     AudioPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds )
@@ -1768,6 +1772,7 @@ namespace sw
         EventInstance& instance = _listInstance[*instanceIndex];
         instance._pLibrary      = state._pLibrary;
         instance._pDesc         = &event;
+        instance._busIndex      = busIndex;
         instance._playingID     = command._playingID;
         instance._emitterID     = command._emitterID;
         instance._startFrame    = _renderedFrameCount;

@@ -149,16 +149,6 @@ namespace sw
         return false;
     }
 
-    float32 AudioMixer::getSendTargetGain( uint32 busIndex, uint32 targetBusIndex ) const
-    {
-        for ( const Send& send : _listBusState[busIndex]._listSend )
-        {
-            if ( send._targetIndex == targetBusIndex )
-                return send._targetGain;
-        }
-        return 0.0f;
-    }
-
     AudioEffect* AudioMixer::findEffect( uint32 busIndex, const hashed_string& effectName ) const
     {
         // 이펙트 이름은 데이터가 안다(`_listEffect[i]` 는 `_desc` 의 i 번째 이펙트 정의로 만들었다 — 하나라도 못 만들면 `initialize` 가 실패한다). 이름 사본을 따로 들지 않는다.

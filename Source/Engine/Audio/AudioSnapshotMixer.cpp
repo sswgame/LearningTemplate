@@ -295,7 +295,7 @@ namespace sw
         snapshot._name  = name;
         snapshot._pDesc = pDesc;
         AudioSnapshotMixerInternal::resolveBusVolumeIndex( mixer, snapshot );
-        _listSnapshot.push_back( snapshot );
+        _listSnapshot.push_back( std::move( snapshot ) );
         return &_listSnapshot.back();
     }
 
