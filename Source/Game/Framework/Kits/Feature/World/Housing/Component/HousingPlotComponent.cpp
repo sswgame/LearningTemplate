@@ -186,12 +186,18 @@ namespace sw
     // ------------------------------------------------------------------------------
     HousingPlaceCheck HousingPlotComponent::previewPlacement( const HousingCandidate& candidate )
     {
-        _ghostCandidate = candidate;
-        _ghostCheck     = _layout.evaluate( candidate );
-        _lastResult     = _ghostCheck._result;
-        _bGhostShown    = SW_TRUE;
-        _bGhostDirty    = SW_TRUE;
-        scheduleFlush();
+        const HousingPlaceCheck check = _layout.evaluate( candidate );
+        // 고스트 뷰는 부품 · 스냅한 변환 · 놓을 수 있는지만 쓴다. 조준이 같은 칸에 머무는 프레임마다 지우고 다시 세우지 않는다.
+        const bool bSameView = _bGhostShown == SW_TRUE && _ghostCandidate._partID == candidate._partID && _ghostCheck._transform == check._transform && ( _ghostCheck._result == HousingPlaceResult::Ok ) == ( check._result == HousingPlaceResult::Ok );
+        _ghostCandidate      = candidate;
+        _ghostCheck          = check;
+        _lastResult          = check._result;
+        _bGhostShown         = SW_TRUE;
+        if ( bSameView == false )
+        {
+            _bGhostDirty = SW_TRUE;
+            scheduleFlush();
+        }
         return _ghostCheck;
     }
 

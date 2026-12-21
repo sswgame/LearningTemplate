@@ -44,8 +44,7 @@ namespace sw
 
     bool TileMap::assign( const TileMapXMLData& data, const TileSetAsset& tileSet )
     {
-        clear();
-        _data = data;
+        _data = data; // 파생 표는 `rebuildDerived` 가 통째로 다시 만든다 — 먼저 비울 필요가 없다
         rebuildDerived();
         if ( _data._tileSetPath.empty() )
             return true;
