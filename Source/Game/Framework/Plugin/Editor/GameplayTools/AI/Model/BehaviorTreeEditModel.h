@@ -12,6 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
+#include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"
@@ -29,7 +30,6 @@ namespace sw
 
 namespace sw::editor
 {
-    struct EditorGraphNodeIssue;
     class DocumentEditRecorder;
     /** @brief 편집 중인 노드 하나입니다. 칸은 런타임과 같은 `BehaviorTreeNodeData` 이고(종류에 맞는 칸만 뜻이 있다), 편집기는 번호 · 부모 · 자식 목록만 더한다. */
     struct BehaviorTreeEditNode : BehaviorTreeNodeData
@@ -75,7 +75,10 @@ namespace sw::editor
         uint32                      getRootID() const { return _rootID; }
         uint32                      getNodeCount() const { return static_cast<uint32>( _listNode.size() ); }
         const BehaviorTreeEditNode* find( uint32 id ) const;
-        BehaviorTreeEditNode*       find( uint32 id );
+        /** @brief 칸 그리드가 노드의 칸을 제자리에서 고치도록 내줍니다. 고쳤으면 `commitNodeParams` 를 부른다 — 그때 세대가 올라 `collectNodeIssues` 의 캐시가 버려진다. */
+        BehaviorTreeEditNode* findForEdit( uint32 id );
+        /** @brief 노드 내용이 바뀔 때마다 오르는 번호입니다. 같으면 `validate` 결과도 같다. */
+        uint64 getGeneration() const { return _generation; }
 
         /**
          * @brief @p parentID 아래 맨 뒤에 @p type 노드를 더합니다. @p parentID 가 `kNoNode` 이면 루트이고 이미 루트가 있으면 거절합니다.
@@ -118,7 +121,11 @@ namespace sw::editor
          * @brief 문제를 @p context 에 적습니다. 결과의 출처 id(`_sourceID`)는 문제가 난 노드 번호이고, 트리 전체의 문제면 0 입니다(노드 번호는 1 부터).
          */
         void validate( ValidationContext& context ) const;
-        /** @brief `validate` 의 결과를 그래프 위젯 꼴로 옮깁니다(노드 번호 0 은 트리 전체의). 패널 뷰는 리플렉션 헤더를 보지 않으므로 이 꼴만 받는다. */
+        /**
+         * @brief `validate` 의 결과를 그래프 위젯 꼴로 옮깁니다(노드 번호 0 은 트리 전체의). 패널 뷰는 리플렉션 헤더를 보지 않으므로 이 꼴만 받는다.
+         * @details 세대가 그대로면 지난 결과를 돌려준다(조건식 컴파일을 프레임마다 되풀이하지 않는다).
+         *          shortcut: 동작 · 플래그 등록이 바뀐 것(모듈 다시 읽기)은 키에 없다, 다음 편집이나 문서 읽기 때 갱신된다. 등록 변경 번호가 생기면 키에 넣는다.
+         */
         void collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const;
         /** @brief 앞 자식부터 깊이 우선 순서의 노드 번호입니다 - 읽은 `BehaviorTree` 의 노드 번호(`getNode( i )`)와 i 번째가 같은 노드다. */
         void collectPreorder( vector<uint32>& outListID ) const;
@@ -146,11 +153,16 @@ namespace sw::editor
         uint32                         graftSubtree( const BehaviorTreeEditModel& source, uint32 sourceID, uint32 parentID );
         [[nodiscard]] expected<uint32> loadNode( const XMLNode& node, uint32 parentID, uint32 depth );
         void                           writeNode( uint32 id, const XMLNode& parentXML ) const;
+        /** @brief 편집 연산 안에서 노드를 고치려고 찾습니다. 세대를 올린다(고치지 않고 돌아와도 캐시만 버려진다). */
+        BehaviorTreeEditNode* findMutable( uint32 id );
 
     private:
-        vector<BehaviorTreeEditNode> _listNode{};
-        uint32                       _rootID{ kNoNode };
-        uint32                       _nextID{ 1 };
-        string                       _baseID{}; ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다
+        vector<BehaviorTreeEditNode>         _listNode{};
+        uint32                               _rootID{ kNoNode };
+        uint32                               _nextID{ 1 };
+        string                               _baseID{};             ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다
+        uint64                               _generation{ 1 };      ///< 노드 내용이 바뀔 때마다 오른다(`findMutable` · `commitNodeParams` · 읽기 · 비우기)
+        mutable uint64                       _issueGeneration{ 0 }; ///< `_listIssueCache` 를 만든 세대(0 은 아직 없음)
+        mutable vector<EditorGraphNodeIssue> _listIssueCache{};
     };
 } // namespace sw::editor

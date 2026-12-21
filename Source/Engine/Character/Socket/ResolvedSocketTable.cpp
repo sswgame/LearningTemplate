@@ -73,7 +73,7 @@ namespace sw
     bool ResolvedSocketTable::addUnit( const hashed_string& prefix, uint32 unitIndex, const SocketSet& sockets, const CharacterBoneArray& bindBones,
                                        const AppearanceGeometry* pBindGeometry, ValidationContext& outIssues )
     {
-        if ( sockets.validateBones( bindBones, &outIssues ) == false )
+        if ( sockets.validateBones( bindBones._listName, &outIssues ) == false )
             return false;
         Unit unit;
         unit._sockets   = sockets;

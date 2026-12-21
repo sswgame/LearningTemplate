@@ -71,6 +71,7 @@ namespace sw::editor
         _rootID = kNoNode;
         _nextID = 1;
         _baseID.clear();
+        ++_generation;
     }
 
     const BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id ) const
@@ -78,9 +79,15 @@ namespace sw::editor
         return VectorUtil::findBy<&BehaviorTreeEditNode::_id>( _listNode, id );
     }
 
-    BehaviorTreeEditNode* BehaviorTreeEditModel::find( uint32 id )
+    BehaviorTreeEditNode* BehaviorTreeEditModel::findForEdit( uint32 id )
     {
         return VectorUtil::findBy<&BehaviorTreeEditNode::_id>( _listNode, id );
+    }
+
+    BehaviorTreeEditNode* BehaviorTreeEditModel::findMutable( uint32 id )
+    {
+        ++_generation;
+        return findForEdit( id );
     }
 
     bool BehaviorTreeEditModel::canHoldChild( const BehaviorTreeEditNode& parent ) const
@@ -136,12 +143,13 @@ namespace sw::editor
         node._parent = parentID;
         BehaviorTreeXML::resetNodeProperties( type, node );
         _listNode.push_back( std::move( node ) );
+        ++_generation;
 
         const uint32 newID = _listNode.back()._id;
         if ( parentID == kNoNode )
             _rootID = newID;
         else
-            find( parentID )->_listChild.push_back( newID ); // 부모는 위에서 찾았다 - 다시 찾는 까닭은 push_back 이 포인터를 무효로 하기 때문이다
+            findMutable( parentID )->_listChild.push_back( newID ); // 부모는 위에서 찾았다 - 다시 찾는 까닭은 push_back 이 포인터를 무효로 하기 때문이다
         return newID;
     }
 
@@ -159,7 +167,7 @@ namespace sw::editor
 
     void BehaviorTreeEditModel::detachFromParent( BehaviorTreeEditNode& node )
     {
-        BehaviorTreeEditNode* pParent = find( node._parent );
+        BehaviorTreeEditNode* pParent = findMutable( node._parent );
         if ( pParent != nullptr )
             VectorUtil::removeValue( pParent->_listChild, node._id );
         node._parent = kNoNode;
@@ -167,7 +175,7 @@ namespace sw::editor
 
     bool BehaviorTreeEditModel::removeNodeWithoutNotify( uint32 id )
     {
-        BehaviorTreeEditNode* pNode = find( id );
+        BehaviorTreeEditNode* pNode = findMutable( id );
         if ( pNode == nullptr )
             return false;
         vector<uint32> listRemoved;
@@ -183,7 +191,7 @@ namespace sw::editor
     bool BehaviorTreeEditModel::shiftChild( uint32 id, int32 delta )
     {
         const BehaviorTreeEditNode* pNode   = find( id );
-        BehaviorTreeEditNode*       pParent = pNode != nullptr ? find( pNode->_parent ) : nullptr;
+        BehaviorTreeEditNode*       pParent = pNode != nullptr ? findMutable( pNode->_parent ) : nullptr;
         if ( pParent == nullptr )
             return false;
         vector<uint32>&       listChild = pParent->_listChild;
@@ -206,7 +214,7 @@ namespace sw::editor
 
     bool BehaviorTreeEditModel::moveUnderParent( uint32 id, uint32 newParentID )
     {
-        BehaviorTreeEditNode*       pNode      = find( id );
+        BehaviorTreeEditNode*       pNode      = findMutable( id );
         const BehaviorTreeEditNode* pNewParent = find( newParentID );
         if ( pNode == nullptr || pNewParent == nullptr )
             return false;
@@ -224,7 +232,7 @@ namespace sw::editor
             return false;
         detachFromParent( *pNode );
         pNode->_parent = newParentID;
-        find( newParentID )->_listChild.push_back( id );
+        findMutable( newParentID )->_listChild.push_back( id );
         return true;
     }
 
@@ -316,16 +324,21 @@ namespace sw::editor
 
     void BehaviorTreeEditModel::collectNodeIssues( vector<EditorGraphNodeIssue>& outListIssue ) const
     {
-        ValidationContext context;
-        validate( context );
-        outListIssue.clear();
-        for ( const ValidationIssue& issue : context.getIssues() )
+        if ( _issueGeneration != _generation )
         {
-            EditorGraphNodeIssue nodeIssue;
-            nodeIssue._nodeID  = static_cast<uint32>( issue._sourceID );
-            nodeIssue._message = issue._message;
-            outListIssue.push_back( std::move( nodeIssue ) );
+            ValidationContext context;
+            validate( context );
+            _listIssueCache.clear();
+            for ( const ValidationIssue& issue : context.getIssues() )
+            {
+                EditorGraphNodeIssue nodeIssue;
+                nodeIssue._nodeID  = static_cast<uint32>( issue._sourceID );
+                nodeIssue._message = issue._message;
+                _listIssueCache.push_back( std::move( nodeIssue ) );
+            }
+            _issueGeneration = _generation;
         }
+        outListIssue = _listIssueCache;
     }
 } // namespace sw::editor
 
@@ -360,7 +373,7 @@ namespace sw::editor
         const uint32 id = *added;
         {
             // 읽은 값을 새 노드에 옮긴다. 번호와 부모, 자식 목록은 addNode 가 정한 대로 둔다.
-            BehaviorTreeEditNode* pNew = find( id );
+            BehaviorTreeEditNode* pNew = findMutable( id );
             value._id                  = pNew->_id;
             value._parent              = pNew->_parent;
             *pNew                      = std::move( value );
@@ -412,6 +425,7 @@ namespace sw::editor
         _rootID   = next._rootID;
         _nextID   = next._nextID;
         _baseID   = std::move( next._baseID );
+        ++_generation; // `next` 의 세대는 받지 않는다 — 이 모델의 번호만 늘어야 지난 캐시와 겹치지 않는다
     }
 
     ToolAssetLoadResult BehaviorTreeEditModel::readDocument( string_view path, BehaviorTreeEditModel& outStaged, string& outStatus ) const
@@ -489,10 +503,11 @@ namespace sw::editor
         copy._listChild.clear();
         const uint32 newID = copy._id;
         _listNode.push_back( std::move( copy ) );
+        ++_generation;
         for ( const uint32 childID : pSource->_listChild )
         {
             const uint32 newChildID = graftSubtree( source, childID, newID );
-            find( newID )->_listChild.push_back( newChildID ); // push_back 이 포인터를 무효로 하므로 매번 다시 찾는다
+            findMutable( newID )->_listChild.push_back( newChildID ); // push_back 이 포인터를 무효로 하므로 매번 다시 찾는다
         }
         return newID;
     }
@@ -518,7 +533,7 @@ namespace sw::editor
         if ( BehaviorTreeNames::kDepthLimits.allowsDepth( getDepth( parentID ) + 1 + pasted.getSubtreeHeight( pasted._rootID ) ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "Pasting there would pass the depth limit" } );
         const uint32    newID     = graftSubtree( pasted, pasted._rootID, parentID );
-        vector<uint32>& listChild = find( parentID )->_listChild;
+        vector<uint32>& listChild = findMutable( parentID )->_listChild;
         const bool      bAppend   = insertIndex < 0 || static_cast<size_t>( insertIndex ) >= listChild.size();
         listChild.insert( bAppend ? listChild.end() : listChild.begin() + insertIndex, newID );
         return newID;
@@ -586,7 +601,7 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Edit Behavior Node", [&]
         {
-            BehaviorTreeEditNode* const pNode = find( id );
+            BehaviorTreeEditNode* const pNode = findMutable( id );
             if ( pNode == nullptr || pNode->_name == name )
                 return false;
             pNode->_name = string{ name };
@@ -598,7 +613,7 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Edit Behavior Node", [&]
         {
-            BehaviorTreeEditNode* const pNode = find( id );
+            BehaviorTreeEditNode* const pNode = findMutable( id );
             if ( pNode == nullptr || pNode->_inheritID == inheritID )
                 return false;
             pNode->_inheritID = string{ inheritID };
@@ -610,7 +625,7 @@ namespace sw::editor
     {
         return getEditRecorder().edit( "Edit Behavior Node", [&]
         {
-            BehaviorTreeEditNode* const pNode = find( id );
+            BehaviorTreeEditNode* const pNode = findMutable( id );
             if ( pNode == nullptr )
                 return false;
             BehaviorTreeXML::selectTask( *pNode, task );
@@ -620,7 +635,9 @@ namespace sw::editor
 
     void BehaviorTreeEditModel::commitNodeParams( uint32 id )
     {
-        if ( find( id ) != nullptr )
-            getEditRecorder().notifyEdited( "Edit Behavior Node" ); // 칸 그리드가 노드의 칸 인스턴스를 고쳤다 — 연속 편집은 상호작용 구간 하나라 한 번의 되돌리기다
+        if ( find( id ) == nullptr )
+            return;
+        ++_generation;                                          // 그리드가 제자리에서 고쳤다(`findForEdit`) — 이 줄이 고친 시점이다
+        getEditRecorder().notifyEdited( "Edit Behavior Node" ); // 칸 그리드가 노드의 칸 인스턴스를 고쳤다 — 연속 편집은 상호작용 구간 하나라 한 번의 되돌리기다
     }
 } // namespace sw::editor

@@ -586,7 +586,7 @@ namespace sw::editor
         sideDesc._pID                = "BehaviorTreeSide";
         sideDesc._flags              = EditorSectionFlags::Border;
         const EditorChildScope side  = EditorChrome::beginSection( sideDesc );
-        BehaviorTreeEditNode*  pNode = _model.find( _selectedID );
+        BehaviorTreeEditNode*  pNode = _model.findForEdit( _selectedID ); // 그리드가 칸을 고치면 drawInspector 가 commitNodeParams 로 알린다
         if ( pNode != nullptr )
             drawInspector( *pNode );
         else

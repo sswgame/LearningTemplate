@@ -30,7 +30,6 @@ namespace sw::editor
 
     void ScheduleDebugViewModel::gather( ScheduleDebugViewState& outState )
     {
-        outState._listNPC.clear();
         outState._listRow.clear();
         outState._explanation.clear();
         outState._rawTimeline.clear();
@@ -49,19 +48,23 @@ namespace sw::editor
         outState._bHasSystem  = _listActiveSystem.empty() ? SW_FALSE : SW_TRUE;
         outState._systemCount = static_cast<int32>( _listActiveSystem.size() );
         if ( _listActiveSystem.empty() )
+        {
+            outState._listNPC.clear();
             return;
+        }
 
         if ( VectorUtil::isValidIndex( _listActiveSystem, _systemIndex ) == false )
             _systemIndex = 0;
         const ScheduleSimulation& system = *_listActiveSystem[static_cast<size_t>( _systemIndex )];
         outState._systemIndex            = _systemIndex;
         _published._npcCount             = static_cast<uint32>( system.getNPCCount() );
+        outState._listNPC.resize( static_cast<size_t>( system.getNPCCount() ) ); // 칸마다 대입해 지난 프레임의 글 저장 공간을 다시 쓴다
         for ( int32 npcIndex = 0; npcIndex < system.getNPCCount(); ++npcIndex )
         {
             const hashed_string npcID = system.getNPCID( npcIndex );
             if ( npcID == _selectedNPC && _selectedNPC.empty() == false )
                 outState._selectedNPC = npcIndex;
-            outState._listNPC.emplace_back( npcID.c_str() );
+            outState._listNPC[static_cast<size_t>( npcIndex )] = npcID.c_str();
         }
 
         if ( _bFollowClock )
@@ -98,14 +101,14 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    string ScheduleTimelineRows::formatClock( int32 minuteOfDay )
+    ScheduleTimelineRows::ClockText ScheduleTimelineRows::formatClock( int32 minuteOfDay )
     {
         int32 minute = minuteOfDay % constant::time::kMinutesPerDay;
         if ( minute < 0 )
             minute += constant::time::kMinutesPerDay;
-        StringBuilder<constant::buffer::kMax64> text;
-        text.appendFormat( "%02d:%02d", minute / constant::time::kMinutesPerHour, minute % constant::time::kMinutesPerHour );
-        return string( text.c_str() );
+        ClockText text;
+        text.assignFormat( "%02d:%02d", minute / constant::time::kMinutesPerHour, minute % constant::time::kMinutesPerHour );
+        return text;
     }
 
     optional<int32> ScheduleTimelineRows::findSegmentAt( const vector<ScheduleSegment>& listSegment, int32 minuteOfDay )
@@ -129,12 +132,12 @@ namespace sw::editor
             const ScheduleSegment&                  segment = listSegment[static_cast<size_t>( segmentIndex )];
             ScheduleTimelineRow                     row;
             StringBuilder<constant::buffer::kMax32> time;
-            time.appendFormat( "%#-%#", formatClock( segment._startMinute ), formatClock( segment._endMinute ) );
+            time.appendFormat( "%#-%#", formatClock( segment._startMinute ).c_str(), formatClock( segment._endMinute ).c_str() );
             row._time = time.toString();
             if ( segment._travelMinutes > 0 )
             {
                 StringBuilder<constant::buffer::kMax32> travel;
-                travel.appendFormat( "%# -> %#", formatClock( segment._departMinute ), formatClock( segment.getArriveMinute() ) );
+                travel.appendFormat( "%# -> %#", formatClock( segment._departMinute ).c_str(), formatClock( segment.getArriveMinute() ).c_str() );
                 row._travel = travel.toString();
             }
             if ( segment._target._area.empty() == false )
