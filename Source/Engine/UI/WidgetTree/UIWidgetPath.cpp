@@ -23,7 +23,8 @@ namespace sw
                 return visibility == WidgetVisibility::Collapsed || visibility == WidgetVisibility::Hidden || visibility == WidgetVisibility::HitTestInvisible;
             }
 
-            static bool hitTestRecursive( const Widget& widget, const float2& screenPoint, vector<WidgetID>& inoutListWidget )
+            /** @param canvasDepth 지금까지 내려온 z 순서 패널의 수입니다. `UIWidgetPath::_listPaintOrderScratch` 의 칸 번호입니다. */
+            static bool hitTestRecursive( const Widget& widget, const float2& screenPoint, vector<WidgetID>& inoutListWidget, vector<vector<uint32>>& inoutScratch, uint32 canvasDepth )
             {
                 const WidgetVisibility visibility = widget.getVisibility();
                 if ( isSubtreeHitTestSkipped( visibility ) )
@@ -39,11 +40,13 @@ namespace sw
                 if ( bChildrenReachable && pPanel->hasCustomPaintOrder() )
                 {
                     // z 순서를 쓰는 패널(캔버스)은 그리기 순서의 역순으로 본다.
-                    vector<uint32> listOrder;
-                    pPanel->collectPaintOrder( listOrder );
-                    for ( uint32 order = static_cast<uint32>( listOrder.size() ); order > 0; --order )
+                    // 깊이별 칸을 경로가 들고 있어 포인터 이벤트마다 벡터를 새로 만들지 않는다. 안쪽 재귀가 바깥 벡터를 키울 수 있어 칸은 매번 번호로 다시 찾는다.
+                    if ( inoutScratch.size() <= canvasDepth )
+                        inoutScratch.resize( canvasDepth + 1 );
+                    pPanel->collectPaintOrder( inoutScratch[canvasDepth] );
+                    for ( uint32 order = static_cast<uint32>( inoutScratch[canvasDepth].size() ); order > 0; --order )
                     {
-                        if ( hitTestRecursive( *pPanel->getChild( listOrder[order - 1] ), screenPoint, inoutListWidget ) )
+                        if ( hitTestRecursive( *pPanel->getChild( inoutScratch[canvasDepth][order - 1] ), screenPoint, inoutListWidget, inoutScratch, canvasDepth + 1 ) )
                             return true;
                     }
                 }
@@ -51,7 +54,7 @@ namespace sw
                 {
                     for ( uint32 index = pPanel->getChildCount(); index > 0; --index ) // 나중에 그린 자식이 위에 있다
                     {
-                        if ( hitTestRecursive( *pPanel->getChild( index - 1 ), screenPoint, inoutListWidget ) )
+                        if ( hitTestRecursive( *pPanel->getChild( index - 1 ), screenPoint, inoutListWidget, inoutScratch, canvasDepth ) )
                             return true;
                     }
                 }
@@ -144,7 +147,7 @@ namespace sw
     {
         outPath._listWidget.clear();
         const Widget* pRoot = tree.getRoot();
-        return pRoot != nullptr && UIEventRouterInternal::hitTestRecursive( *pRoot, screenPoint, outPath._listWidget );
+        return pRoot != nullptr && UIEventRouterInternal::hitTestRecursive( *pRoot, screenPoint, outPath._listWidget, outPath._listPaintOrderScratch, 0 );
     }
 
     bool UIWidgetPath::hitTestTouch( const WidgetTree& tree, const float2& screenPoint, float32 minTargetSize, UIWidgetPath& outPath )
