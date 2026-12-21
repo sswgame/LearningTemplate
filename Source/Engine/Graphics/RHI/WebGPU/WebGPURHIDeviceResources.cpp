@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Graphics/RHI/Backend/RHIAlignedWrite.h"
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHICheckedBufferWrite.h"
@@ -46,17 +47,10 @@ namespace sw
              */
             static void writeQueueBufferPadded( WGPUQueue queue, WGPUBuffer buffer, uint64 offset, const void* pData, uint64 sizeBytes, uint64 capacity )
             {
-                constexpr uint32 kCopyBytes = static_cast<uint32>( kCopyAlignment );
-                const uint64     bodyBytes  = sizeBytes - sizeBytes % kCopyBytes;
-                const uint32     tailBytes  = static_cast<uint32>( sizeBytes - bodyBytes );
-                if ( bodyBytes != 0 )
-                    wgpuQueueWriteBuffer( queue, buffer, offset, pData, static_cast<size_t>( bodyBytes ) );
-                if ( tailBytes != 0 && bodyBytes + kCopyBytes <= capacity )
-                {
-                    uint8 arrTail[kCopyBytes]{};
-                    Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
-                    wgpuQueueWriteBuffer( queue, buffer, offset + bodyBytes, arrTail, kCopyBytes );
-                }
+                // 쓰기 호출 자체(wgpuQueueWriteBuffer, 크기 4 배수 요구)는 그대로이고 나누기만 공용 도우미로 옮겼다.
+                RHIAlignedWrite::writeWithPaddedTail<static_cast<uint32>( kCopyAlignment )>(
+                    pData, sizeBytes, capacity, [&]( uint64 relativeOffset, const void* pBytes, uint32 bytes )
+                { wgpuQueueWriteBuffer( queue, buffer, offset + relativeOffset, pBytes, bytes ); } );
             }
 
             /** @brief 블록 압축의 물리 크기(블록 배수로 올린 밉 크기)입니다. 압축이 아니면 그대로입니다. */

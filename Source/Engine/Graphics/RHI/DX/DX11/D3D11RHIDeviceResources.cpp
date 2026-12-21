@@ -4,6 +4,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Graphics/RHI/Backend/RHIAlignedWrite.h"
 #include "Engine/Graphics/RHI/DX/DX11/D3D11RHIDevice.h"
 #include "Engine/Graphics/RHI/DX/DXGIFormatRow.h"
 #include "Engine/Graphics/RHI/DX/RHIDxRenderState.h"
@@ -130,28 +131,20 @@ namespace sw
         ID3D11Buffer* pResource = resolveBuffer( write.getBuffer() );
         if ( pResource == nullptr )
             return;
-        const void*  pData      = write.getData();
-        const uint32 offset     = write.getOffset();
-        const uint32 writeBytes = write.getSize();
-        const uint32 bodyBytes  = writeBytes - writeBytes % D3D11RHIDevice::kShaderConstantBytes;
-        const uint32 tailBytes  = writeBytes - bodyBytes;
-        uint8        arrTail[D3D11RHIDevice::kShaderConstantBytes]{};
-        Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, tailBytes );
+        const void*  pData  = write.getData();
+        const uint32 offset = write.getOffset();
         // 상수 버퍼의 부분 갱신은 CopyFlags 가 NO_OVERWRITE · DISCARD 여야 한다(디버그 층 — 0 이면 드라이버가 상자를 버린다). DISCARD 는 리소스 내용 전체를 버릴 수 있어 다른 구간이 깨진다.
         // NO_OVERWRITE 는 "있던 내용을 덮지 않는다" 는 약속이다 — 새로 받은 구간에만 쓰고 놓은 칸은 GPU 가 다 읽은 뒤에만 다시 받으므로(`ConstantBufferPagePool::write`) 지켜진다.
         // https://learn.microsoft.com/en-us/windows/win32/api/d3d11_1/ne-d3d11_1-d3d11_copy_flags
         constexpr UINT                          kPartialUpdateFlags = D3D11_COPY_NO_OVERWRITE;
         const D3D11ImmediateContext::ScopedLock context             = _immediateContext.lock();
-        if ( bodyBytes != 0 )
+        RHIAlignedWrite::writeWithPaddedTail<D3D11RHIDevice::kShaderConstantBytes>( pData, write.getSize(), write.getCapacity(),
+                                                                                    [&]( uint64 relativeOffset, const void* pBytes, uint32 bytes )
         {
-            const D3D11_BOX box{ offset, 0, 0, offset + bodyBytes, 1, 1 };
-            _immediateContext1->UpdateSubresource1( pResource, 0, &box, pData, 0, 0, kPartialUpdateFlags );
-        }
-        if ( tailBytes != 0 && bodyBytes + D3D11RHIDevice::kShaderConstantBytes <= write.getCapacity() )
-        {
-            const D3D11_BOX box{ offset + bodyBytes, 0, 0, offset + bodyBytes + D3D11RHIDevice::kShaderConstantBytes, 1, 1 };
-            _immediateContext1->UpdateSubresource1( pResource, 0, &box, arrTail, 0, 0, kPartialUpdateFlags );
-        }
+            const uint32    begin = offset + static_cast<uint32>( relativeOffset );
+            const D3D11_BOX box{ begin, 0, 0, begin + bytes, 1, 1 };
+            _immediateContext1->UpdateSubresource1( pResource, 0, &box, pBytes, 0, 0, kPartialUpdateFlags );
+        } );
     }
 
     RHIBufferHandle D3D11RHIDevice::createStructuredBufferResource( const RHIBufferDesc& desc )
