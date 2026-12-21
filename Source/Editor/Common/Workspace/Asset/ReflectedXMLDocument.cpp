@@ -137,6 +137,7 @@ namespace sw::editor
 {
     ReflectedXMLDocument::ReflectedXMLDocument()
         : _pType{ nullptr }
+        , _pSchema{}
         , _pEditRecorder{ nullptr }
         , _instance{}
         , _text{}
@@ -178,6 +179,7 @@ namespace sw::editor
         if ( instance.isValid() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the document could not be read as its type - see the log", type._name.view() } );
         _pType        = &type;
+        _pSchema      = make_shared<const DataInheritanceSchema>( DataInheritanceSchema::makeFromType( type ) );
         _instance     = std::move( instance );
         _text         = std::move( newText );
         _parsed       = std::move( parsed );
@@ -193,6 +195,7 @@ namespace sw::editor
     void ReflectedXMLDocument::clear()
     {
         _pType = nullptr;
+        _pSchema.reset();
         _instance.reset();
         _text.clear();
         _parsed = CatalogXMLText{};
@@ -305,8 +308,7 @@ namespace sw::editor
 
     string ReflectedXMLDocument::findKeyAttribute( string_view listName ) const
     {
-        const DataInheritanceSchema  schema = DataInheritanceSchema::makeFromType( *_pType );
-        const DataInheritanceSchema* pField = schema.findField( listName );
+        const DataInheritanceSchema* pField = _pSchema->findField( listName );
         return pField != nullptr ? pField->_keyAttribute : string{};
     }
 

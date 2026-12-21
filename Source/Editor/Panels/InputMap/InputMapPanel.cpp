@@ -16,6 +16,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorTimeline.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
@@ -190,28 +191,34 @@ namespace sw::editor
             else
                 EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorInputMap", "NoActionsHint" ) );
         }
-        for ( const hashed_string& actionName : _listVisibleAction )
+        // 액션은 수백 개가 될 수 있다 — 보이는 줄만 글리프를 찾는다(`EditorVirtualList`).
+        EditorVirtualList virtualList( static_cast<int32>( _listVisibleAction.size() ) );
+        while ( virtualList.step() )
         {
-            const bool          bConflict = InputMapConflict::isInvolved( _document.getConflicts(), actionName );
-            const bool          bDown     = inputMap.isActionDown( actionName );
-            const EditorIDScope idScope( actionName.c_str() );
+            for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
             {
-                EditorStyleScope textColor;
+                const hashed_string& actionName = _listVisibleAction[static_cast<size_t>( rowIndex )];
+                const bool           bConflict  = InputMapConflict::isInvolved( _document.getConflicts(), actionName );
+                const bool           bDown      = inputMap.isActionDown( actionName );
+                const EditorIDScope  idScope( actionName.c_str() );
+                {
+                    EditorStyleScope textColor;
+                    if ( bConflict )
+                        textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
+                    if ( EditorWidgets::drawSelectable( { actionName.c_str(), _document.getSelectedAction() == actionName.view() } ) )
+                        _document.selectAction( actionName.view() );
+                }
+                EditorAutomationMarks::recordFormat( "inputMap.action.%#", actionName.c_str() );
                 if ( bConflict )
-                    textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
-                if ( EditorWidgets::drawSelectable( { actionName.c_str(), _document.getSelectedAction() == actionName.view() } ) )
-                    _document.selectAction( actionName.view() );
+                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ActionConflictTip" ) );
+                // 키 글리프는 오른쪽 끝에 맞춘다 — 고정 폭으로 비워 두면 "[ LeftControl+... ]" 같은 긴 글리프가 잘린다.
+                const string glyphText = bDown ? string{ "DOWN" } : InputGlyphResolver::findActionGlyph( inputMap, actionName );
+                ImGui::SameLine( MathUtil::max( ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( glyphText.c_str() ).x - ImGui::GetStyle().ItemSpacing.x, 0.0f ) );
+                if ( bDown )
+                    EditorThemeUtil::textSuccess( glyphText.c_str() );
+                else
+                    ImGui::TextDisabled( "%s", glyphText.c_str() );
             }
-            EditorAutomationMarks::recordFormat( "inputMap.action.%#", actionName.c_str() );
-            if ( bConflict )
-                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorInputMap", "ActionConflictTip" ) );
-            // 키 글리프는 오른쪽 끝에 맞춘다 — 고정 폭으로 비워 두면 "[ LeftControl+... ]" 같은 긴 글리프가 잘린다.
-            const string glyphText = bDown ? string{ "DOWN" } : InputGlyphResolver::findActionGlyph( inputMap, actionName );
-            ImGui::SameLine( MathUtil::max( ImGui::GetContentRegionAvail().x - ImGui::CalcTextSize( glyphText.c_str() ).x - ImGui::GetStyle().ItemSpacing.x, 0.0f ) );
-            if ( bDown )
-                EditorThemeUtil::textSuccess( glyphText.c_str() );
-            else
-                ImGui::TextDisabled( "%s", glyphText.c_str() );
         }
     }
 
