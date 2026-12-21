@@ -118,6 +118,7 @@ namespace sw::editor
     EditorPropertyGrid::EditorPropertyGrid()
         : _propertyFilter{}
         , _mapMethodArgumentSlot{}
+        , _mapRunLabel{}
         , _containerAddDraft{}
         , _listMethodArgumentChoice{}
         , _methodArgumentTagCombo{}
@@ -1024,7 +1025,11 @@ namespace sw::editor
             {
                 const EditorIDScope idScope( method._hashName.c_str() );
                 drawMethodFavoriteToggle( pTypeInfo, method );
-                const string buttonLabel = SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", pLabelName ) );
+                const string_view labelView   = pLabelName;
+                const string&     buttonLabel = _mapRunLabel[Hash::compute( labelView, TextCase::Exact )].acquireByText( labelView, [labelView]
+                    {
+                    return SW_LOCKEYFORMAT( "EdFormat", "RunMethod", TextArgumentList().addText( "method", labelView ) );
+                } );
                 if ( EditorWidgets::drawButton( EditorButtonDesc::sizedText( buttonLabel.c_str(), EditorSize{ EditorWidth::fill(), EditorHeight::inherit() } ) ) )
                     _model.invokeMethod( method, {} );
                 EditorAutomationMarks::recordFormat( "inspector.method.run.%#", method._name.c_str() );

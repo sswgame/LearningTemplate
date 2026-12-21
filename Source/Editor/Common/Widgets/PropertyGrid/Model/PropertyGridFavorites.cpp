@@ -3,6 +3,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
@@ -68,18 +69,34 @@ namespace sw::editor
         return makeKey( pDeclaring->_name.c_str(), prop._name.c_str() );
     }
 
+    namespace
+    {
+        struct PropertyGridFavoritesInternal
+        {
+            /** @brief 그 이름의 메서드를 처음 선언한 타입입니다(@p type 부터 기반 쪽으로). */
+            static const TypeInfo& findMethodOwner( const TypeInfo& type, const FunctionInfo& method )
+            {
+                for ( const TypeInfo* pType : type.getTypeChain() )
+                {
+                    if ( pType->findMethod( method._hashName ) != nullptr )
+                        return *pType;
+                }
+                return type;
+            }
+        };
+    } // namespace
+
     string PropertyGridFavorites::makeMethodKey( const TypeInfo& type, const FunctionInfo& method )
     {
-        const TypeInfo* pDeclaring = &type;
-        for ( const TypeInfo* pType : type.getTypeChain() )
-        {
-            if ( pType->findMethod( method._hashName ) != nullptr )
-            {
-                pDeclaring = pType;
-                break;
-            }
-        }
-        return makeKey( pDeclaring->_name.c_str(), method._name );
+        return makeKey( PropertyGridFavoritesInternal::findMethodOwner( type, method )._name.c_str(), method._name );
+    }
+
+    bool PropertyGridFavorites::containsMethod( const TypeInfo& type, const FunctionInfo& method ) const
+    {
+        // 키 길이는 타입 이름 + 메서드 이름이라 버퍼를 넘지 않는다(인자 슬롯 키도 같은 버퍼 크기다).
+        StringBuilder<constant::buffer::kMax512> key;
+        key.appendFormat( "%#.%#", PropertyGridFavoritesInternal::findMethodOwner( type, method )._name.c_str(), method._name.c_str() );
+        return contains( key.view() );
     }
 
     bool PropertyGridFavorites::hasAnyForTypeOrBase( const TypeInfo& type ) const
