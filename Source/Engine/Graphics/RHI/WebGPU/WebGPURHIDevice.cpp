@@ -62,6 +62,9 @@ namespace sw
                 *static_cast<WGPUDevice*>( pUserdata1 ) = status == WGPURequestDeviceStatus_Success ? device : nullptr;
             }
 
+            /** @brief 바인드 그룹 키가 되는 칸의 나열입니다. 해시와 비교가 이 한 곳을 쓴다(칸을 더하면 둘이 함께 바뀐다). 구조체의 패딩 바이트는 키에 들지 않는다. */
+            static auto tieEntryKey( const WGPUBindGroupEntry& entry ) { return std::tie( entry.binding, entry.buffer, entry.offset, entry.size, entry.sampler, entry.textureView ); }
+
             /** @brief 표면 형식의 RHIFormat 입니다. 엔진이 쓰는 백버퍼 형식(RGBA8 · BGRA8)이 아니면 Unknown 입니다. */
             static RHIFormat toBackBufferFormat( WGPUTextureFormat format )
             {
@@ -130,18 +133,12 @@ namespace sw
 
     uint64 WebGPUBindGroupCache::makeKeyHash( WGPUBindGroupLayout layout, const vector<WGPUBindGroupEntry>& listEntry )
     {
-        // 프로세스 안 컨테이너 키라 핸들 주소를 그대로 섞는다(`combine`). 칸마다 섞어 구조체의 패딩 바이트가 키에 들지 않게 한다.
-        const auto appendHandle = []( uint64 hash, const void* pHandle )
-        { return Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( reinterpret_cast<uintptr_t>( pHandle ) ) ); };
-        uint64 hash = appendHandle( 0, layout );
+        // 프로세스 안 컨테이너 키라 핸들 주소를 그대로 섞는다(`Local` 은 포인터를 키 해시로 접는다). 칸 나열은 `tieEntryKey` 한 곳이다.
+        uint64 hash = Hash::compute<HashAlgorithm::Local>( layout );
         for ( const WGPUBindGroupEntry& entry : listEntry )
         {
-            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.binding );
-            hash = appendHandle( hash, entry.buffer );
-            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.offset );
-            hash = Hash::compute<HashAlgorithm::Local>( hash, entry.size );
-            hash = appendHandle( hash, entry.sampler );
-            hash = appendHandle( hash, entry.textureView );
+            std::apply( [&hash]( const auto&... field )
+            { ( ( hash = Hash::compute<HashAlgorithm::Local>( hash, field ) ), ... ); }, WebGPURHIDeviceInternal::tieEntryKey( entry ) );
         }
         return hash;
     }
@@ -152,11 +149,7 @@ namespace sw
             return false;
         for ( size_t index = 0; index < listA.size(); ++index )
         {
-            const WGPUBindGroupEntry& entryA = listA[index];
-            const WGPUBindGroupEntry& entryB = listB[index];
-            const bool                bSame  = entryA.binding == entryB.binding && entryA.buffer == entryB.buffer && entryA.offset == entryB.offset && entryA.size == entryB.size &&
-                               entryA.sampler == entryB.sampler && entryA.textureView == entryB.textureView;
-            if ( bSame == false )
+            if ( WebGPURHIDeviceInternal::tieEntryKey( listA[index] ) != WebGPURHIDeviceInternal::tieEntryKey( listB[index] ) )
                 return false;
         }
         return true;
