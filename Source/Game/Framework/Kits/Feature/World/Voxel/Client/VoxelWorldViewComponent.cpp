@@ -77,6 +77,8 @@ namespace sw
         PROPERTY( Transient )
         SimulationViewSync<int32> _chunkViews; ///< 청크 번호(z × 청크 수 X + x) → 그 번호를 지은 청크 수 X. 월드가 유한해 번호가 빽빽하다
         PROPERTY( Transient )
+        vector<const VoxelChunk*> _listResidentChunk; ///< 이번 프레임 그릴 범위의 올라온 청크(없으면 nullptr, 칸은 z 행 × 한 변 + x). 다시 메싱 차례가 월드를 다시 찾지 않는다(용량 재사용)
+        PROPERTY( Transient )
         VoxelAtlasGridGate _atlasGate; ///< 블록 머티리얼 아틀라스 칸 검사(월드당 한 번). 카탈로그가 정본이다
         PROPERTY( Transient )
         uint8                  _bPrefabInvalid : 1; ///< 청크 프리팹이 틀렸다고 이미 알렸다
@@ -86,6 +88,7 @@ namespace sw
     VoxelWorldViewComponent::VoxelWorldViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&VoxelWorldViewComponent::updateViews>() )
         , _chunkViews{}
+        , _listResidentChunk{}
         , _atlasGate{}
         , _bPrefabInvalid{ SW_FALSE }
         , _reserved{ 0 }
@@ -108,12 +111,16 @@ namespace sw
         const int32       radius  = director.getViewChunkRadius();
         // 보일 id 는 번호를 지은 청크 수 X 다(1 이상이라 "없음" 과 다르다). 월드를 다른 너비로 다시 열면 같은 번호가 다른 청크라 다시 세운다.
         const int32 chunkCountX = world.getChunkCountX();
+        const int32 side        = radius * 2 + 1;
+        _listResidentChunk.clear();
         _chunkViews.beginCollect();
         for ( int32 chunkZ = centerZ - radius; chunkZ <= centerZ + radius; ++chunkZ )
         {
             for ( int32 chunkX = centerX - radius; chunkX <= centerX + radius; ++chunkX )
             {
-                if ( world.isChunkResident( chunkX, chunkZ ) )
+                const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
+                _listResidentChunk.push_back( pChunk );
+                if ( pChunk != nullptr )
                     _chunkViews.show( computeChunkIndex( world, chunkX, chunkZ ), chunkCountX );
             }
         }
@@ -135,7 +142,7 @@ namespace sw
         {
             VoxelWorld::forEachRingChunk( centerX, centerZ, ring, [&]( int32 chunkX, int32 chunkZ )
             {
-                const VoxelChunk* const pChunk = world.findChunk( chunkX, chunkZ );
+                const VoxelChunk* const pChunk = _listResidentChunk[static_cast<size_t>( ( chunkZ - ( centerZ - radius ) ) * side + ( chunkX - ( centerX - radius ) ) )]; // 위 수집과 같은 칸 순서
                 if ( pChunk == nullptr )
                     return true;
                 VoxelChunkComponent* const pViewChunk = findChunk( manager, listSlot[computeChunkIndex( world, chunkX, chunkZ )]._object ); // 올라온 청크는 위에서 보였다

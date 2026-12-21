@@ -46,6 +46,7 @@ namespace sw
     public:
         explicit LagCompensationHistory( int32 capacity = 32 );
 
+        /** @brief 한 틱의 몸을 기억합니다. @p listRecord 안의 `_netObjectID` 는 서로 달라야 한다. */
         void record( uint32 tick, const vector<LagRecord>& listRecord );
         /** @brief @p tick(소수)에서의 그 몸을 찾습니다. 앞뒤 틱 사이를 보간하며, 기억 범위 밖이면 가장 가까운 끝 틱을 씁니다. 그 시각에 없던 몸(아직 생기지 않음 · 이미 쓰러짐)이면 false 를 반환합니다. */
         [[nodiscard]] bool sampleAt( float64 tick, uint32 netObjectID, LagRecord& outRecord ) const;
@@ -53,14 +54,10 @@ namespace sw
         void collectAt( float64 tick, uint32 ignoreNetObjectID, vector<LagRecord>& outListRecord ) const;
         /** @brief 광선과 캡슐 · 구 몸의 첫 교차 거리입니다. 닿지 않거나 광선의 출발점이 몸 안이면 false 입니다. */
         [[nodiscard]] static bool intersectBody( const LagRecord& body, const Ray& ray, float32& outDistance );
-        /** @brief 그 시각의 광선 명중을 판정해 가장 가까운 몸을 반환합니다(@p direction 은 단위 벡터). 맞은 몸이 없으면 0을 반환하고 @p outDistance 는 @p maxDistance 입니다. 광선의 출발점이 몸 안이면 그 몸은 맞지 않습니다. */
-        uint32 raycastAt( float64 tick, const float3& origin, const float3& direction, float32 maxDistance, uint32 ignoreNetObjectID, float32& outDistance ) const;
         /**
-         * @brief 그 시각에 두께 @p radius 의 선분(@p start ~ @p end — 근접 칼날)이 닿은 몸의 id 를 모두 @p outListNetObjectID 뒤에 붙입니다(가까운 차례가 아니다). 선분이 몸 안에서 시작해도 닿은 것입니다.
-         * @details 몸은 `raycastAt` 과 같은 되감은 캡슐이다. 선분 · 캡슐 축의 최단 거리로 본다.
+         * @brief 모은 표본(`collectAt`)에서 두께 @p radius 의 선분(@p start ~ @p end — 근접 칼날)이 닿은 몸의 id 를 @p outListNetObjectID 뒤에 붙입니다(가까운 차례가 아니다). 선분이 몸 안에서 시작해도 닿은 것입니다.
+         * @details 선분 · 캡슐 축의 최단 거리로 본다. 움직이는 바닥 기준의 표본은 절대 자리로 바꾼 뒤 쓴다. 광선 판정은 `intersectBody` 를 표본마다 부른다.
          */
-        void collectTouchedAt( float64 tick, const float3& start, const float3& end, float32 radius, uint32 ignoreNetObjectID, vector<uint32>& outListNetObjectID ) const;
-        /** @brief 모은 표본(`collectAt`)에서 선분이 닿은 몸을 모읍니다 — 움직이는 바닥 기준의 표본을 절대 자리로 바꾼 뒤 쓴다. */
         static void collectTouched( const vector<LagRecord>& listRecord, const float3& start, const float3& end, float32 radius, vector<uint32>& outListNetObjectID );
         uint32      getNewestTick() const { return _listFrame.getNewest(); }
 
@@ -76,6 +73,8 @@ namespace sw
         };
 
         static const LagRecord* findRecord( const vector<LagRecord>& listRecord, uint32 netObjectID );
+        /** @brief @p pFrame 에서 @p inoutCursor 칸을 먼저 보고 아니면 처음부터 찾습니다. 찾으면 커서를 그다음 칸으로 옮깁니다. 몸 id 는 한 프레임 안에서 유일하다(`record` 의 계약). */
+        static const LagRecord* findRecordFrom( const vector<LagRecord>* pFrame, size_t& inoutCursor, uint32 netObjectID );
         /** @brief @p tick 의 앞뒤 프레임입니다. 기록이 없으면 비어 있습니다. */
         [[nodiscard]] optional<FramePair> findFrames( float64 tick ) const;
         /** @brief 앞뒤 프레임의 같은 몸 @p pLowRecord · @p pHighRecord 를 보간합니다(`sampleAt` 의 몸통). 그 시각에 없던 몸이면 false 입니다. */

@@ -437,7 +437,7 @@ namespace sw
                 listNear.push_back( NetInterestGrid::makeKey( netObjectID ) );
         }
         // 거리는 한 번만 계산하고 (거리, id) 로 정렬한다. 비교마다 해시를 찾지 않으려는 것이다. 이미 보이는 복제 객체는 뺀다.
-        vector<pair<float32, uint32>>& listRank = scratch._listRank;
+        vector<ObserverScratch::EnterCandidate>& listRank = scratch._listRank;
         listRank.clear();
         for ( const SlotHandle nearKey : listNear )
         {
@@ -446,35 +446,34 @@ namespace sw
                 continue;
             const auto netObjectIter = _mapNetObject.find( netObjectID );
             if ( netObjectIter != _mapNetObject.end() )
-                listRank.emplace_back( float3::getHorizontalDistance( center, netObjectIter->second._position._value ), netObjectID );
+                listRank.push_back( { float3::getHorizontalDistance( center, netObjectIter->second._position._value ), netObjectID, &netObjectIter->second } );
         }
-        VectorUtil::sortUnique( listRank ); // 반경 안의 복제 객체와 항상 보이는 복제 객체가 겹친 항목을 제거한다
+        // 반경 안의 복제 객체와 항상 보이는 복제 객체가 겹친 항목을 제거한다(같은 id 는 같은 거리이므로 이웃이다)
+        VectorUtil::sortUnique( listRank, []( const ObserverScratch::EnterCandidate& left, const ObserverScratch::EnterCandidate& right )
+        { return left._distance != right._distance ? left._distance < right._distance : left._netObjectID < right._netObjectID; } );
         // 신뢰 메시지 하나에 묶어 보낸다. 복제 객체마다 신뢰 창 슬롯과 헤더를 쓰지 않으려는 것이며, Core 가 64 KB까지 조각으로 나눠 전송한다. 전송이 받아들여져야 보이는 목록에 넣는다.
-        vector<uint32>& listEnter = scratch._listEnter;
+        vector<const MMONetObject*>& listEnter = scratch._listEnter;
         listEnter.clear();
         {
             BitWriter& writer = scratch._messageWriter.beginMessage<NetMMOMessage::Table, NetMMOMessage::Enter>();
             writer.writeVarUint( _tick );
             NetSendBudget budget( NetConnection::kMaxReliableMessageSize, NetConnection::kMaxReliableMessageSize );
             budget.reserveBits( writer.getBitCount() + 1 ); // 헤더와 끝 표시
-            for ( const auto& ranked : listRank )
+            for ( const ObserverScratch::EnterCandidate& ranked : listRank )
             {
                 if ( static_cast<int32>( listEnter.size() ) >= _settings._maxEnterPerTick )
                     break; // 가까운 것부터 처리했으므로 나머지는 다음 틱에 보낸다
-                const auto netObjectIter = _mapNetObject.find( ranked.second );
-                if ( netObjectIter == _mapNetObject.end() )
-                    continue;
-                if ( MMOReplicatorInternal::tryWriteNetObject( writer, budget, netObjectIter->second, true ) == false )
+                if ( MMOReplicatorInternal::tryWriteNetObject( writer, budget, *ranked._pNetObject, true ) == false )
                     break; // 64 KB에 도달했으므로 나머지는 다음 틱에 보낸다(머리 범위는 `setNetObject` 가 받을 때 봤다)
-                listEnter.push_back( ranked.second );
+                listEnter.push_back( ranked._pNetObject );
             }
             writer.writeBool( false );
             if ( listEnter.empty() == false && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) )
             {
-                for ( const uint32 netObjectID : listEnter )
+                for ( const MMONetObject* const pNetObject : listEnter )
                 {
-                    VisibleEntry& entry  = observer._mapVisible[netObjectID];
-                    entry._listSentState = getNetObject( netObjectID )._listState; // 신뢰 전송이므로 확인된 것으로 둔다
+                    VisibleEntry& entry  = observer._mapVisible[pNetObject->_netObjectID];
+                    entry._listSentState = pNetObject->_listState; // 신뢰 전송이므로 확인된 것으로 둔다
                     entry._bInFlight     = SW_FALSE;
                 }
             }
@@ -507,7 +506,7 @@ namespace sw
         writer.writeVarUint( _tick );
         NetSendBudget budget( observer._updateBudgetBytes );
         budget.reserveBits( writer.getBitCount() + 1 ); // 헤더와 끝 표시
-        vector<uint32>& listSent = scratch._listSent;
+        vector<const MMONetObject*>& listSent = scratch._listSent;
         listSent.clear();
         for ( const uint32 netObjectID : listOrder )
         {
@@ -516,19 +515,19 @@ namespace sw
             const MMONetObject& netObject = getNetObject( netObjectID );
             if ( MMOReplicatorInternal::tryWriteNetObject( writer, budget, netObject, false ) == false )
                 continue;
-            listSent.push_back( netObjectID );
+            listSent.push_back( &netObject );
         }
         writer.writeBool( false );
         if ( listSent.empty() )
             return;
         if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::notified( _tick ) ) == 0 )
             return; // 연결이 없다 — 보낸 것으로 적지 않으므로 우선도가 남는다
-        for ( const uint32 netObjectID : listSent )
+        for ( const MMONetObject* const pNetObject : listSent )
         {
             // 확인될 때까지 보낸 상태를 따로 보관한다. 잃으면 확인된 상태(`_listSentState`)가 오래된 것이므로 "바뀜" 가중치가 다시 적용된다.
-            prioritizer.markSentUnconfirmed( netObjectID, _tick );
-            VisibleEntry& entry      = observer._mapVisible[netObjectID];
-            entry._listInFlightState = getNetObject( netObjectID )._listState;
+            prioritizer.markSentUnconfirmed( pNetObject->_netObjectID, _tick );
+            VisibleEntry& entry      = observer._mapVisible[pNetObject->_netObjectID];
+            entry._listInFlightState = pNetObject->_listState;
             entry._inFlightTick      = _tick;
             entry._bInFlight         = SW_TRUE;
         }
