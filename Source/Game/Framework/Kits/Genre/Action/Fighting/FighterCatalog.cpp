@@ -37,9 +37,9 @@ namespace sw
 
             static void addStance( FighterDef& fighter, const hashed_string& stance )
             {
-                if ( stance.empty() || fighter.findStanceIndex( stance ).has_value() )
+                if ( stance.empty() )
                     return;
-                fighter._listStance.push_back( stance );
+                (void)VectorUtil::addUnique( fighter._listStance, stance );
             }
 
             /** @brief `<Move>` 하나를 읽습니다. 오류면 false 이고 @p outMove 를 쓰지 않습니다. */

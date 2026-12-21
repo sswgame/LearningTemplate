@@ -30,7 +30,6 @@ namespace sw
 
     MatchGameModeComponent::MatchGameModeComponent( Duration resultHoldSeconds )
         : _resultHold{ resultHoldSeconds }
-        , _minigameResultPort{}
     {
     }
 
@@ -59,11 +58,6 @@ namespace sw
         if ( _matchResult == MatchResult::Win )
             MinigameResultValue::addMoney( outListValue, _winReward );
         collectExtraResult( outListValue );
-    }
-
-    void MatchGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const MatchGameModeComponent>( *this, offsetof( MatchGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
     }
 
     void MatchGameModeComponent::updateGame( GameSeconds frameTime )

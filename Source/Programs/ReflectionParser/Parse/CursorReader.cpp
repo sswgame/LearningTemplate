@@ -766,6 +766,13 @@ namespace sw
     {
         vector<CXCursor> listBase;
         clang_visitChildren( record, CursorReaderInternal::baseDeclarationVisitor, &listBase );
+        if ( listBase.empty() )
+        {
+            // 묵시적 인스턴스(`XxxPort<Owner>`)는 libclang 방문자가 자식을 주지 않는다. 기반이 인자와 무관한 템플릿 본체에서 읽는다.
+            const CXCursor specialized = clang_getSpecializedCursorTemplate( record );
+            if ( clang_Cursor_isNull( specialized ) == 0 )
+                clang_visitChildren( specialized, CursorReaderInternal::baseDeclarationVisitor, &listBase );
+        }
         return listBase;
     }
 

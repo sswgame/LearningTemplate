@@ -476,7 +476,10 @@ namespace sw
                 return true;
             }
 
-            vector<uint32> listChildren( const Target& target ) const { return findSnapshot()->collectChildren( target._bRoot ? nullopt : optional<uint32>( target._node ) ); }
+            /** @brief 대상이 스냅샷의 부모 번호로 뜻하는 값입니다(루트는 비어 있다). 잎 노드는 스냅샷이 자식을 두지 않아 따로 거르지 않는다. */
+            static optional<uint32> toParentIndex( const Target& target ) { return target._bRoot ? nullopt : optional<uint32>( target._node ); }
+
+            vector<uint32> listChildren( const Target& target ) const { return findSnapshot()->collectChildren( toParentIndex( target ) ); }
 
             void appendNodeRef( DBusMessageIter* pIter, uint32 node )
             {
@@ -524,7 +527,7 @@ namespace sw
                     else if ( name == "ChildCount" )
                     {
                         dbus_message_iter_open_container( pIter, DBUS_TYPE_VARIANT, "i", &variant );
-                        appendInt( &variant, static_cast<int32>( ( target._bRoot || getNodeOf( target )._info._bLeaf == false ) ? listChildren( target ).size() : 0 ) );
+                        appendInt( &variant, static_cast<int32>( findSnapshot()->countChildren( toParentIndex( target ) ) ) );
                     }
                     else
                     {
@@ -631,28 +634,25 @@ namespace sw
                         appendUint( &array, set._word[1] );
                         dbus_message_iter_close_container( &iter, &array );
                     }
-                    else if ( member == "GetChildren" || member == "GetChildAtIndex" )
+                    else if ( member == "GetChildren" )
                     {
-                        const vector<uint32> children = ( target._bRoot || getNodeOf( target )._info._bLeaf == false ) ? listChildren( target ) : vector<uint32>{};
-                        if ( member == "GetChildren" )
+                        DBusMessageIter array;
+                        dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "(so)", &array );
+                        for ( const uint32 child : listChildren( target ) )
                         {
-                            DBusMessageIter array;
-                            dbus_message_iter_open_container( &iter, DBUS_TYPE_ARRAY, "(so)", &array );
-                            for ( const uint32 child : children )
-                            {
-                                appendNodeRef( &array, child );
-                            }
-                            dbus_message_iter_close_container( &iter, &array );
+                            appendNodeRef( &array, child );
                         }
+                        dbus_message_iter_close_container( &iter, &array );
+                    }
+                    else if ( member == "GetChildAtIndex" )
+                    {
+                        dbus_int32_t index = constant::invalid_index::kInt32;
+                        dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
+                        const optional<uint32> child = 0 <= index ? findSnapshot()->findChildAt( toParentIndex( target ), static_cast<uint32>( index ) ) : nullopt;
+                        if ( child.has_value() )
+                            appendNodeRef( &iter, *child );
                         else
-                        {
-                            dbus_int32_t index = constant::invalid_index::kInt32;
-                            dbus_message_get_args( pMessage, nullptr, DBUS_TYPE_INT32, &index, DBUS_TYPE_INVALID );
-                            if ( 0 <= index && index < static_cast<dbus_int32_t>( children.size() ) )
-                                appendNodeRef( &iter, children[static_cast<size_t>( index )] );
-                            else
-                                bOk = false;
-                        }
+                            bOk = false;
                     }
                     else if ( member == "GetIndexInParent" )
                     {

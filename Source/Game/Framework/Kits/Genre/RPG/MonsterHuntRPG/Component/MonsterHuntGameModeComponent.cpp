@@ -343,11 +343,6 @@ namespace sw
         _bWeaknessKnown = listWeakness.empty() == false ? SW_TRUE : SW_FALSE;
     }
 
-    bool MonsterHuntGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const MonsterHuntGameModeComponent>( *this, offsetof( MonsterHuntGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool MonsterHuntGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );

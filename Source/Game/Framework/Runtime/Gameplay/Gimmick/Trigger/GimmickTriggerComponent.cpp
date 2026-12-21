@@ -158,9 +158,4 @@ namespace sw
         _overlapBeginSubscription = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapBegin>( *this, GameFrameworkOverlapAccess::overlapBegin() );
         _overlapEndSubscription   = GameObjectEvents::listen<&GimmickTriggerComponent::handleOverlapEnd>( *this, GameFrameworkOverlapAccess::overlapEnd() );
     }
-
-    const vector<GameObjectHandle>& GimmickTriggerComponent::OccupantSourcePort::getOccupants() const
-    {
-        return getPortOwner<const GimmickTriggerComponent>( *this, offsetof( GimmickTriggerComponent, _occupantSourcePort ) ).getOccupants();
-    }
 } // namespace sw

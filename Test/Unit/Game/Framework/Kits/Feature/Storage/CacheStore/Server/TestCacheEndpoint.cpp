@@ -50,6 +50,10 @@ SW_TEST_CASE( CacheEndpointTest, RejectsBrokenEndpoints )
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?timeout=soon", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?prefix", endpoint ).has_value() );
     SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?password=admin", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "127.0.0.1:7000?ca=Certificates/cache.pem", endpoint ).has_value() ); // 신뢰 파일은 TLS 에서만 쓰인다
+    // 같은 인자를 두 번 적으면 뒤가 말없이 이겼다 — 앞 값이 평문 · 다른 접두어를 가린다
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "127.0.0.1:7000?tls=1&tls=0", endpoint ).has_value() );
+    SW_EXPECT_FALSE( CacheEndpoint::parseEndpoint( "127.0.0.1:7000?prefix=a:&timeout=500&prefix=b:", endpoint ).has_value() );
 }
 
 /** @brief [CacheEndpointTest] 이 기계 밖 host 는 TLS 없이 받지 않는다. 평문 AUTH 가 망에 비밀번호를 싣는다(Postgres 의 verify-full 과 같은 판정) */

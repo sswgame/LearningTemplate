@@ -51,11 +51,6 @@ namespace sw
         invalidate( WidgetDirty::kLayout );
     }
 
-    float32 ListViewWidget::getMaxScrollOffset() const
-    {
-        return getScrollRange().getMaxOffset();
-    }
-
     UIScrollRange ListViewWidget::getScrollRange() const
     {
         return UIScrollRange{ static_cast<float32>( _itemCount ) * _rowHeight, _viewportHeight };

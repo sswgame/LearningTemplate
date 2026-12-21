@@ -22,7 +22,6 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Minigame/IMinigameResultSource.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -42,7 +41,6 @@ namespace sw
     {
     public:
         REFLECT_BODY();
-        REFLECT_INTERFACE( IMinigameResultSource, _minigameResultPort );
 
         static constexpr FormatDesc kStateFormat{ "MVFM" };
 
@@ -58,7 +56,7 @@ namespace sw
         const FarmField& getField() const { return requireField(); }
         /** @brief 밭이 바뀔 때마다 오르는 번호입니다(열린 판은 1 부터) — 뷰가 견주어 바뀐 때만 맞춥니다. */
         uint32 getFieldRevision() const { return _fieldRevision; }
-        void   collectMinigameResult( vector<MinigameResultValue>& outListValue ) const;
+        void   collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
 
     protected:
         [[nodiscard]] bool startGame() override;
@@ -106,13 +104,5 @@ namespace sw
         PROPERTY( Transient )
         uint8                  _bFastForward : 1; ///< 마지막 빨리 감기 명령 — 클라이언트가 프레임마다 덮는 입력이라 싣지 않는다
         [[maybe_unused]] uint8 _reserved     : 7;
-
-    private:
-        /** @brief 판 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct MinigameResultPort final : IMinigameResultSource
-        {
-            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        };
-        MinigameResultPort _minigameResultPort;
     };
 } // namespace sw

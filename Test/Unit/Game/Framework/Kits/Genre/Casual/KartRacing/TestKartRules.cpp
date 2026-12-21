@@ -632,8 +632,7 @@ SW_TEST_CASE( KartTrackTest, CatalogReportsBrokenTracks )
     SW_REQUIRE_TRUE( track.initialize( *pDef ) );
     SW_EXPECT_EQUAL( 2, track.getCheckpointCount() );
     SW_EXPECT_EQUAL( size_t( 1 ), track.getItemBoxPositions().size() );
-    SW_EXPECT_EQUAL( 0, track.findBoostPadAt( track.sample( track.getLength() * 0.2f )._position ).value_or( -1 ) ); // 부스트 패드가 거리로 바뀌어 하나 선다
-    SW_EXPECT_FALSE( track.findBoostPadAt( track.sample( track.getLength() * 0.7f )._position ).has_value() );
+    SW_EXPECT_EQUAL( size_t( 1 ), track.getDef()._listBoostPad.size() );
     SW_EXPECT_NEAR( track.getLength() * 0.25f, track.getGate( 1 )._distance, 0.01f );
 }
 

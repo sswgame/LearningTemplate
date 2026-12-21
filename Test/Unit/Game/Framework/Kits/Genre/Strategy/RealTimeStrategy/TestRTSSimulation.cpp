@@ -650,7 +650,6 @@ SW_TEST_CASE( RTSSimulationTest, SpeedScaleKeepsStepRatio )
 SW_TEST_CASE( RTSSimulationTest, CatalogWithoutRulesIsRefused )
 {
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
-    SW_EXPECT_LOG( "RTSCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     sw::RTSCatalog bare;
     SW_EXPECT_FALSE( bare.loadFromDetachedText( R"(<RTSCatalog supplyMax="200"><Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/></RTSCatalog>)", "RTSSimulationTest" ) );

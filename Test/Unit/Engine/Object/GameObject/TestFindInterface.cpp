@@ -29,6 +29,13 @@ namespace sw
         virtual uint32 getCount() const = 0;
     };
 
+    /** @brief `ICountSourceTest` 를 주인의 `getCount` 로 넘기는 포트입니다. */
+    template <typename TOwner>
+    struct CountSourcePort final : ICountSourceTest
+    {
+        uint32 getCount() const override { return getPortOwner<TOwner, ICountSourceTest>( *this ).getCount(); }
+    };
+
     /** @brief `ICountSourceTest` 를 포트 멤버로 내보냅니다 — 포트는 주인의 `_count` 를 읽는다. */
     REFLECT( HideInMenu )
     struct CountSourceTestComponent : public Component
@@ -36,14 +43,11 @@ namespace sw
         REFLECT_BODY();
         REFLECT_INTERFACE( ICountSourceTest, _countSourcePort );
 
-        /** @brief 주인에게 넘기는 포트입니다. */
-        struct CountSourcePort final : ICountSourceTest
-        {
-            uint32 getCount() const override { return getPortOwner<const CountSourceTestComponent>( *this, offsetof( CountSourceTestComponent, _countSourcePort ) )._count; }
-        };
+        uint32                                    _count{ 0 };
+        CountSourcePort<CountSourceTestComponent> _countSourcePort;
 
-        uint32          _count{ 0 };
-        CountSourcePort _countSourcePort;
+        /** @brief 수를 냅니다(포트가 넘긴다). */
+        uint32 getCount() const { return _count; }
     };
 
     /** @brief 인터페이스를 다시 적지 않고 이어받기만 합니다 — 조상 표가 합쳐져 찾힌다. */

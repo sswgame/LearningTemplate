@@ -244,12 +244,10 @@ namespace sw
         const vector<ConquestBuildingDef>& getBuildings() const { return _buildingCatalog.getAll(); }
         const vector<ConquestUnitDef>&     getUnits() const { return _unitCatalog.getAll(); }
         const ConquestRules&               getRules() const { return _rules; }
-        void                               setRules( const ConquestRules& rules ) { _rules = rules; }
 
     private:
         static constexpr const utf8* kXMLRootName = "ConquestCatalog"; ///< XML 루트 원소 이름이다(`XMLCatalog` 이 사용한다)
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
-        [[nodiscard]] bool           loadRules( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadStart( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadUnit( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );

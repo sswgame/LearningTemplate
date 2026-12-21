@@ -145,18 +145,6 @@ namespace sw
         }
     }
 
-    ItemGrantResult CharacterEquipmentComponent::ItemReceiverPort::receiveItem( const hashed_string& item, int32 count )
-    {
-        CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _itemReceiverPort ) );
-        return addItemToBag( owner.findStartedBag(), item, count );
-    }
-
-    ItemGrantResult CharacterEquipmentComponent::ItemReceiverPort::receiveStack( const InventorySlot& stack )
-    {
-        CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _itemReceiverPort ) );
-        return addStackToBag( owner.findStartedBag(), stack );
-    }
-
     bool CharacterEquipmentComponent::addToBag( const InventorySlot& item )
     {
         return _bStarted == SW_TRUE && _bag->addStack( item );
@@ -210,16 +198,15 @@ namespace sw
         return result;
     }
 
-    void CharacterEquipmentComponent::CommandReceiverPort::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
+    void CharacterEquipmentComponent::receiveCommand( BitReader& reader, const AcceptedGameCommand& /*accepted*/ )
     {
-        CharacterEquipmentComponent& owner = getPortOwner<CharacterEquipmentComponent>( *this, offsetof( CharacterEquipmentComponent, _commandReceiverPort ) );
-        InventoryCommand             command{};
+        InventoryCommand command{};
         if ( command.read( reader ) == false )
         {
-            SW_LOG_ERROR_ID( "CharacterEquipment.RecordedCommandBroken", "'%#' got a broken recorded inventory command - skipped", owner.getOwnerName().c_str() );
+            SW_LOG_ERROR_ID( "CharacterEquipment.RecordedCommandBroken", "'%#' got a broken recorded inventory command - skipped", getOwnerName().c_str() );
             return;
         }
-        (void)owner.runCommand( command );
+        (void)runCommand( command );
     }
 
     bool CharacterEquipmentComponent::unequipToBag( const hashed_string& slot )

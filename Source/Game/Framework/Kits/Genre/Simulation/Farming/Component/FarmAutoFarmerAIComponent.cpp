@@ -104,9 +104,11 @@ namespace sw
              */
             static void writeTileJob( const FarmField& field, const WorldOrigin& origin, int32 cultivateLimit, bool bHasSeasonalSeed, bool bHasSeed, Blackboard& blackboard )
             {
-                const int32              cultivatedCount = static_cast<int32>( field.getTilledCount() );
+                // 갈린 칸 수는 갈기를 셀 때만 쓴다(씨앗이 없으면 밭 전체를 한 번 더 훑지 않는다).
+                const int32              cultivatedCount = bHasSeasonalSeed ? static_cast<int32>( field.getTilledCount() ) : 0;
                 EnumArray<TileJob, bool> arrFound;
-                for ( int32 y = 0; y < field.getHeight(); ++y )
+                int32                    foundCount = 0;
+                for ( int32 y = 0; y < field.getHeight() && foundCount < static_cast<int32>( TileJob::Count ); ++y ) // 네 일이 다 찼으면 남은 칸을 보지 않는다
                 {
                     for ( int32 x = 0; x < field.getWidth(); ++x )
                     {
@@ -125,6 +127,7 @@ namespace sw
                         if ( job == TileJob::Count || arrFound[job] )
                             continue;
                         arrFound[job] = true;
+                        ++foundCount;
                         blackboard.set( kArrTileKey[job], origin.toLocal( FarmGameModeComponent::computeTileCenter( x, y ) + float3{ 0.0f, 0.0f, -1.0f } ) );
                     }
                 }

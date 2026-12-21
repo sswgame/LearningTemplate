@@ -107,6 +107,19 @@ namespace sw
         uint8 _bTransform{ SW_FALSE };
         PROPERTY()
         uint8 _bLockOn{ SW_FALSE }; ///< 대상이 없으면 잡고, 있으면 다음 대상으로 넘긴다
+
+        /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 사격 · 부유는 이 입력이 이기고, 이 입력에 스킬 슬롯이 없으면 앞 것을 쓴다). */
+        void mergeQueuedPresses( const MechInput& queued )
+        {
+            _bDash      = static_cast<uint8>( _bDash | queued._bDash );
+            _bJump      = static_cast<uint8>( _bJump | queued._bJump );
+            _bMelee     = static_cast<uint8>( _bMelee | queued._bMelee );
+            _bSpecial   = static_cast<uint8>( _bSpecial | queued._bSpecial );
+            _bTransform = static_cast<uint8>( _bTransform | queued._bTransform );
+            _bLockOn    = static_cast<uint8>( _bLockOn | queued._bLockOn );
+            if ( _skillSlot < 0 )
+                _skillSlot = queued._skillSlot;
+        }
     };
 } // namespace sw
 
@@ -219,7 +232,11 @@ namespace sw
 
         const MechDef*     getMech() const { return _listDeckMech.empty() ? nullptr : _listDeckMech[static_cast<size_t>( _deckIndex )]; }
         const MechModeDef* getMode() const;
-        bool               canAct() const { return _state == MechPilotState::Active && _staggerRemaining.isActive() == false; }
+        /** @brief 메카 전체 번호(`MechArenaSimulation::findSlot` 가 주는 번호)의 슬롯 정의입니다. 번호는 이 기체의 슬롯에서 왔어야 합니다. */
+        const MechWeaponSlotDef& getSlot( int32 slotIndex ) const;
+        /** @brief 지금 장착한 덱 슬롯의 `MatchState` 참가자입니다. 출격 전(참가자 없음)은 `constant::invalid_index::kInt32` 입니다. */
+        int32 getParticipant() const { return _listParticipant.empty() ? constant::invalid_index::kInt32 : _listParticipant[static_cast<size_t>( _deckIndex )]; }
+        bool  canAct() const { return _state == MechPilotState::Active && _staggerRemaining.isActive() == false; }
         /** @brief 근접을 끊습니다. 콤보 단과 슬롯을 한 곳에서 함께 비워 짝이 어긋나지 않게 한다(읽을 때 `isMeleeStateValid` 가 같은 짝을 본다). */
         void cancelMelee()
         {
@@ -327,9 +344,11 @@ namespace sw
         void fireSpecial( int32 pilot, int32 slotIndex, const MechWeaponSlotDef& slot );
         /**
          * @brief 한 발을 냅니다. 탄속 0 이면 @p direction 의 광선으로 사거리 안을 바로 맞히고, 아니면 @p projectile 을 시뮬레이션에 넣습니다.
-         * @details @p projectile 의 속도 · 수치 · 쏜 쪽 · 대상은 쏘는 쪽이 채우고, 위치(조종사 가운데)와 반응 번호는 여기서 채운다.
+         * @details @p projectile 의 속도 · 수치는 쏘는 쪽이 채우고, 쏜 쪽 · 팀 · 대상(@p lockTarget) · 유도 더하기 · 위치(조종사 가운데) · 반응 번호는 여기서 채운다.
          */
-        void launch( int32 pilot, int32 slotIndex, const float3& direction, ProjectileState projectile, const MechWeaponSlotDef& slot );
+        void launch( int32 pilot, int32 slotIndex, const float3& direction, optional<int32> lockTarget, ProjectileState projectile, const MechWeaponSlotDef& slot );
+        /** @brief 쏘는 방향입니다. 록온 대상이 있으면 그 가운데 쪽, 없으면 조종사의 앞입니다. */
+        float3 computeAimDirection( const MechPilot& pilot, optional<int32> lockTarget ) const;
         /** @brief 탄의 반응 번호가 가리키는 슬롯입니다. 번호가 틀리면 nullptr 입니다. */
         const MechWeaponSlotDef* findProjectileSlot( uint32 payload ) const;
         void                     resolveHit( int32 attacker, int32 victim, float32 damage, float32 downValue, float32 knockback, Duration staggerTime, bool bKnockdown,

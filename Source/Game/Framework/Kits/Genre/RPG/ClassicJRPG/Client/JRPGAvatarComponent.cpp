@@ -185,7 +185,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( _bodies, _markers, manager, &JRPGAvatarComponent::draw, director, manager );
+        drawFrame( std::tie( _bodies, _markers ), manager, &JRPGAvatarComponent::draw, director, manager );
     }
 
     void JRPGAvatarComponent::submitInput( const GameModeInput& input, JRPGGameModeComponent& director )

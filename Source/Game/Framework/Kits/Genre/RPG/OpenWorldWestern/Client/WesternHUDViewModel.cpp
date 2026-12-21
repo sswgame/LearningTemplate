@@ -19,6 +19,6 @@ namespace sw
     void WesternHUDViewModel::setStamina( float32 stamina, float32 ratio )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _stamina, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( MathUtil::max( 0.0f, stamina ) ) ) );
-        (void)SW_SET_VIEW_MODEL_FIELD( _staminaRatio, MathUtil::clamp( ratio, 0.0f, 1.0f ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _staminaRatio, ratio );
     }
 } // namespace sw

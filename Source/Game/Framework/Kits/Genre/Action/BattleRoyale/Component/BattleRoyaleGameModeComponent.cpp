@@ -219,11 +219,6 @@ namespace sw
         return _listPerson[kPlayer]._skydiver.isLanded() ? BattleRoyaleDropStage::Landed : BattleRoyaleDropStage::Falling;
     }
 
-    bool BattleRoyaleGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const BattleRoyaleGameModeComponent>( *this, offsetof( BattleRoyaleGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool BattleRoyaleGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPersonPosition( kPlayer )._value, outFocusObject, outFocusPosition );

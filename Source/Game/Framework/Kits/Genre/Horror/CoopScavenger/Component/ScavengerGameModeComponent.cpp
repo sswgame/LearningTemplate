@@ -186,7 +186,7 @@ namespace sw
         if ( pMember == nullptr || pMember->isDead() )
             return command;
         const ScavengerFacility& facility = requireExpedition().getFacility();
-        const hashed_string&     ship     = ScavengerExpedition::getShipAreaID();
+        const hashed_string&     ship     = ScavengerFacility::getShipAreaID();
         const bool               bInShip  = pMember->_areaID == ship;
         // 레버는 승무원 0 만 당긴다(자동 플레이일 때만 봇이 승무원 0 이다).
         const bool bMayPullLever = player == ScavengerGameModeComponentInternal::kPlayer;
@@ -252,7 +252,7 @@ namespace sw
     {
         const ScavengerCrewMember& member   = *requireExpedition().findCrewMember( player );
         const ScavengerFacility&   facility = requireExpedition().getFacility();
-        if ( member._areaID == ScavengerExpedition::getShipAreaID() )
+        if ( member._areaID == ScavengerFacility::getShipAreaID() )
         {
             if ( requireExpedition().depositToShip( player ) > 0 )
             {
@@ -297,7 +297,7 @@ namespace sw
             return;
         }
         const ScavengerCrewMember& member = *requireExpedition().findCrewMember( player );
-        if ( member._areaID == ScavengerExpedition::getShipAreaID() )
+        if ( member._areaID == ScavengerFacility::getShipAreaID() )
             (void)requireExpedition().takeOff();
     }
 
@@ -332,8 +332,8 @@ namespace sw
             return;
         }
         const ScavengerFacility& facility = requireExpedition().getFacility();
-        const hashed_string&     ship     = ScavengerExpedition::getShipAreaID();
-        const hashed_string&     outside  = ScavengerExpedition::getOutsideAreaID();
+        const hashed_string&     ship     = ScavengerFacility::getShipAreaID();
+        const hashed_string&     outside  = ScavengerFacility::getOutsideAreaID();
         for ( ScavengerThreat& threat : _listThreat )
         {
             threat._lifeRemaining -= deltaTime;
@@ -417,7 +417,7 @@ namespace sw
                     if ( listArea.empty() )
                         break; // 낸 뒤 같은 걸음에 떠났다
                     ScavengerThreat threat;
-                    threat._areaID        = event._bIndoor == SW_TRUE ? listArea.back()._id : ScavengerExpedition::getOutsideAreaID(); // 실내 위협은 가장 나중 방에서 나온다
+                    threat._areaID        = event._bIndoor == SW_TRUE ? listArea.back()._id : ScavengerFacility::getOutsideAreaID(); // 실내 위협은 가장 나중 방에서 나온다
                     threat._spawnID       = static_cast<uint32>( event._value );
                     threat._stepRemaining = _threatStep.toSecondsFloat32();
                     threat._lifeRemaining = _threatLife.toSecondsFloat32();
@@ -468,11 +468,6 @@ namespace sw
         MinigameResultValue::addMoney( outListValue, requireExpedition().getCredits() - _pCatalog->getQuotaSettings()._startCredits );
     }
 
-    bool ScavengerGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const ScavengerGameModeComponent>( *this, offsetof( ScavengerGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool ScavengerGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         const ScavengerCrewMember* const pPlayer  = _expedition.has_value() ? _expedition->findCrewMember( ScavengerGameModeComponentInternal::kPlayer ) : nullptr; // 열기 전에는 초점이 없다
@@ -483,7 +478,7 @@ namespace sw
     bool ScavengerGameModeComponent::isPlayerInShip() const
     {
         const ScavengerCrewMember* const pPlayer = requireExpedition().findCrewMember( ScavengerGameModeComponentInternal::kPlayer );
-        return pPlayer != nullptr && pPlayer->_areaID == ScavengerExpedition::getShipAreaID();
+        return pPlayer != nullptr && pPlayer->_areaID == ScavengerFacility::getShipAreaID();
     }
 
     int32 ScavengerGameModeComponent::countCarried() const

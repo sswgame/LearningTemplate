@@ -111,7 +111,9 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         /** @brief `<Crop>` 하나를 스키마로 읽습니다. 오류면 넣지 않고 false 입니다(오류는 이름과 함께 남긴다). */
         [[nodiscard]] bool loadCrop( const XMLNode& node, ValidationContext& context );
-        /** @brief 씨앗과 수확물에서 작물 index 로 가는 맵을 다시 만듭니다(작물이 추가될 때 호출합니다). */
+        /** @brief 작물 @p cropIndex 의 씨앗과 수확물을 작물 index 로 가는 맵에 넣습니다(작물이 추가될 때 호출합니다). */
+        void indexCrop( uint32 cropIndex );
+        /** @brief 두 맵을 비우고 지금 작물 전부로 다시 만듭니다(읽기 시작 때 한 번). */
         void rebuildItemIndex();
 
     private:

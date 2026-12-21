@@ -267,10 +267,9 @@ namespace sw
         float32 getWidth() const { return _def._width; }
         int32   getLapCount() const { return _def._lapCount; }
         /** @brief 체크포인트 수를 반환합니다(결승선은 뺍니다). */
-        int32                        getCheckpointCount() const { return static_cast<int32>( _listGate.size() ) - 1; }
-        const KartTrackGate&         getGate( int32 gateIndex ) const { return _listGate[static_cast<size_t>( gateIndex )]; }
-        const vector<KartTrackGate>& getGates() const { return _listGate; }
-        const vector<float3>&        getItemBoxPositions() const { return _listItemBoxPosition; }
+        int32                 getCheckpointCount() const { return static_cast<int32>( _listGate.size() ) - 1; }
+        const KartTrackGate&  getGate( int32 gateIndex ) const { return _listGate[static_cast<size_t>( gateIndex )]; }
+        const vector<float3>& getItemBoxPositions() const { return _listItemBoxPosition; }
         /** @brief 중심선입니다. 길 모습은 호 길이 표(`SplinePath::getTablePoints`)의 꺾은선을 그린다. */
         const SplinePath&   getSpline() const { return _spline; }
         const KartTrackDef& getDef() const { return _def; }

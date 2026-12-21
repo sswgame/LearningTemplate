@@ -400,6 +400,7 @@ namespace sw
         {
             shared_ptr<const AudioEventLibrary> _pLibrary{}; ///< 설명자가 있는 라이브러리다. 언로드해도 인스턴스가 참조한다.
             const AudioEventDef*                _pDesc{ nullptr };
+            optional<uint32>                    _busIndex{}; ///< `_pDesc->_bus` 의 현재 그래프 버스 번호다(게임 일시정지 판정이 블록마다 이름으로 찾지 않게 한다). 그래프를 바꾸면 `applyMixer` 가 다시 푼다.
             AudioPlayingID                      _playingID{ 0 };
             AudioEmitterID                      _emitterID{ 0 };
             uint64                              _startFrame{ 0 };

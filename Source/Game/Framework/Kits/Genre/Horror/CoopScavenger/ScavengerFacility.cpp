@@ -30,7 +30,7 @@ namespace sw
             static hashed_string makeRoomID( int32 roomIndex )
             {
                 if ( roomIndex < 0 )
-                    return hashed_string( "outside" );
+                    return ScavengerFacility::getOutsideAreaID();
                 if ( roomIndex == 0 )
                     return hashed_string( "entrance" );
                 StringBuilder<constant::buffer::kMax32> text;
@@ -87,6 +87,18 @@ namespace sw
     {
     }
 
+    const hashed_string& ScavengerFacility::getShipAreaID()
+    {
+        static const hashed_string s_ship{ "ship" };
+        return s_ship;
+    }
+
+    const hashed_string& ScavengerFacility::getOutsideAreaID()
+    {
+        static const hashed_string s_outside{ "outside" };
+        return s_outside;
+    }
+
     bool ScavengerFacility::createLayout( const ScavengerMoonDef& moon, uint32 seed, float32 valueScale )
     {
         clear();
@@ -97,8 +109,8 @@ namespace sw
         GameRandom random{ seed };
         using Internal                       = ScavengerFacilityInternal;
         const ScavengerFacilityDef& settings = catalog.getFacilitySettings();
-        const hashed_string         outside  = Internal::makeRoomID( constant::invalid_index::kInt32 );
-        const hashed_string         ship( "ship" );
+        const hashed_string&        outside  = getOutsideAreaID();
+        const hashed_string&        ship     = getShipAreaID();
         // 코드로 짓는 그래프다(`AreaGraph::addArea` · `addLink`, 절차 생성 용). 길은 지역을 가리키므로 지역을 먼저 넣는다.
         _graph.clear();
         (void)_graph.addArea( Internal::makeArea( outside, "Outside", 0, 0 ) ); // 빈 그래프라 겹치지 않는다

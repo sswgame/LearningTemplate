@@ -131,7 +131,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         _selectedCard = MathUtil::clamp( _selectedCard, 0, MathUtil::max( 0, director.getHandCount() - 1 ) ); // 낸 카드만큼 손이 줄었다
-        showBattle( manager, director );
+        drawFrame( std::tie( _cardViews, _enemyViews ), manager, &CardBattleViewComponent::showBattle, manager, director );
         updateHUD( director );
     }
 
@@ -152,7 +152,6 @@ namespace sw
         const int32       count  = director.getHandCount();
         const float32     firstX = -0.5f * kCardSpacing * static_cast<float32>( count - 1 );
         const float3      cardScale{ kCardWidth, kCardThickness, kCardLength };
-        _cardViews.begin();
         for ( int32 handIndex = 0; handIndex < count; ++handIndex )
         {
             const bool       bPicked = handIndex == _selectedCard;
@@ -176,9 +175,7 @@ namespace sw
         };
         showPile( kPileX, battle.getDrawPile() );
         showPile( kDiscardX, battle.getDiscardPile() );
-        _cardViews.end( manager );
 
-        _enemyViews.begin();
         if ( battle.getPhase() != MatchResult::Win )
         {
             (void)_enemyViews.show( manager, _enemyPrefab, AbsolutePosition{
@@ -186,7 +183,6 @@ namespace sw
             },
                                     float3{ 1.0f, 1.0f, 1.0f }, MathUtil::kPi, _enemyColor );
         }
-        _enemyViews.end( manager );
     }
 
     void CardBattleViewComponent::updateHUD( const CardBattleGameModeComponent& director )

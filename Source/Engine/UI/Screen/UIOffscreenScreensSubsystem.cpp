@@ -7,7 +7,6 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
@@ -203,11 +202,8 @@ namespace sw
                 paint._pLocalization      = offscreen._pLocalization;
                 paint._textRevision       = textRevision;
             }
-            (void)UILayoutPass::update( tree, layout );
-            CanvasDrawList& target = offscreen._output.beginPaint( viewport._physicalSize );
-            CanvasPainter   painter( target, viewport._uiScale );
-            (void)UIPaintContext::paint( tree, paint, painter, target );
-            offscreen._output.endPaint();
+            const uint32 measuredCount = UILayoutPass::update( tree, layout );
+            offscreen._output.paintTree( tree, measuredCount, paint, viewport._physicalSize );
         }
     }
 

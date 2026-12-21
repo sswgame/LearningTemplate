@@ -108,11 +108,6 @@ namespace sw
 
 namespace sw
 {
-    bool ArenaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const ArenaGameModeComponent>( *this, offsetof( ArenaGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     ArenaGameModeComponent::ArenaGameModeComponent()
         : _listUnit{}
         , _listUnitView{}

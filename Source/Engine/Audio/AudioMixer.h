@@ -141,7 +141,6 @@ namespace sw
             vector<Send>                    _listSend{};
             vector<Duck>                    _listDuck{};
             vector<unique_ptr<AudioEffect>> _listEffect{};
-            vector<hashed_string>           _listEffectName{};
             hashed_string                   _name{};
             AudioDownmix                    _downmix{};     ///< 3 채널 이상인 버스가 두 채널 버스로 갈 때의 행렬이다(두 채널 버스는 비어 있다).
             optional<uint32>                _parentIndex{}; ///< 부모 버스(master 는 비어 있다)

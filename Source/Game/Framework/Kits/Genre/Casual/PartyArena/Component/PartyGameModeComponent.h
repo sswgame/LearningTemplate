@@ -87,7 +87,6 @@ namespace sw
         FUNCTION( Watch = "PartyArena.PlayerTotal", Tooltip = "Placement points of the local player" )
         optional<int32> findPlayerTotal() const { return _series.transformWith( *this, &PartyGameModeComponent::getPlayerTotal ); }
         int32           getPlayerRingOutCount() const { return _playerRingOutCount; }
-        float32         getPlayerX() const;
 
     protected:
         [[nodiscard]] bool startGame() override;

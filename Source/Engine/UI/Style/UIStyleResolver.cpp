@@ -2,6 +2,7 @@
 
 #include "Engine/UI/Style/UIStyleResolver.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Hash/RandomMix.h"
@@ -65,18 +66,9 @@ namespace sw
                 _listRule.push_back( RuleRef{ &rule, order++ } );
             }
         }
-        // 삽입 정렬이다. 규칙은 수십 개이고 시트를 적용할 때 한 번만 한다(같은 특정도의 순서를 지킨다).
-        for ( size_t index = 1; index < _listRule.size(); ++index )
-        {
-            const RuleRef current = _listRule[index];
-            size_t        at      = index;
-            while ( at > 0 && UIStyleResolverInternal::isAppliedBefore( current._pRule, current._order, _listRule[at - 1]._pRule, _listRule[at - 1]._order ) )
-            {
-                _listRule[at] = _listRule[at - 1];
-                --at;
-            }
-            _listRule[at] = current;
-        }
+        // 순서 번호가 모두 달라 비교가 전순서이므로 안정 정렬이 필요 없다.
+        VectorUtil::sort( _listRule, []( const RuleRef& lhs, const RuleRef& rhs )
+        { return UIStyleResolverInternal::isAppliedBefore( lhs._pRule, lhs._order, rhs._pRule, rhs._order ); } );
     }
 
     shared_ptr<const UIComputedStyle> UIStyleResolver::computeStyle( const Widget& widget, const UIComputedStyle* pParentStyle, bool bNavigationMode, uint64& outAncestorKey )

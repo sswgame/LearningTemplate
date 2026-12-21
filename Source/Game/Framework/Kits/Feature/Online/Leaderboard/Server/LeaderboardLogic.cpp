@@ -1630,6 +1630,7 @@ namespace sw
             pushCompletion( requestTag, LeaderboardOperation::Achievements, LeaderboardServiceResult::fail( OnlineError::kInvalidRequest ) );
             return;
         }
+        static_assert( LeaderboardLimit::kMaxAchievementCount <= OnlineLimit::kMaxListPage, "a page of achievements must fit the store list limit" );
         const int32 pageSize = std::min( maxCount, LeaderboardLimit::kMaxAchievementCount ); // 클라이언트가 정한 크기를 서버 상한으로 자른다
         _store.submit( [accountID, cursorText = string( cursor ), pageSize]( IServiceStoreConnection& connection )
         { return LeaderboardStoreRun::readAchievements( connection, accountID, cursorText, pageSize ); },

@@ -108,6 +108,14 @@ namespace sw
         return true;
     }
 
+    bool Ability::commitOrCancelAbility()
+    {
+        if ( commitAbility() )
+            return true;
+        cancelAbility();
+        return false;
+    }
+
     bool Ability::canAffordCost() const
     {
         if ( _pAbilitySystem == nullptr || _def._pCostEffect == nullptr )
@@ -419,11 +427,8 @@ namespace sw
 
     void ApplyEffectsAbility::activateAbility( const AbilityEventData* pTriggerEvent )
     {
-        if ( commitAbility() == false )
-        {
-            cancelAbility();
+        if ( commitOrCancelAbility() == false )
             return;
-        }
 
         AbilitySystemComponent* pAbilitySystem = getAbilitySystem();
         const hashed_string     selfEffect     = getNameParameter( "selfEffect" );

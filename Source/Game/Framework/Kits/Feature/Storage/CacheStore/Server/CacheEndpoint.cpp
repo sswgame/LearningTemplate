@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/CacheEndpoint.h"
 
 #include "Core/Base/BuildConfig.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Time/IClock.h"
@@ -28,7 +29,7 @@ namespace sw
     {
         struct CacheStoreFactoryInternal
         {
-            /** @brief RESP 저장소에 주는 운영 시계입니다. 상태가 없어 저장소들이 나눠 쓴다. */
+            /** @brief 엔드포인트 인자 하나(`이름=값`)를 @p outEndpoint 에 읽습니다. 모르는 이름이나 깨진 값은 오류입니다. */
             [[nodiscard]] static expected<void> applyQueryArgument( string_view name, string_view value, CacheEndpoint& outEndpoint )
             {
                 if ( name == "prefix" )
@@ -174,19 +175,25 @@ namespace sw
         expected<void>    result;
         if ( arguments.empty() == false )
         {
+            unordered_set<string> uniqueSetName; // 같은 인자를 두 번 적으면 뒤가 말없이 이긴다 — `tls=1&tls=0` 이 평문으로 읽히는 길을 닫는다
             StringUtil::forEachToken( arguments, "&", {}, [&]( string_view argument )
             {
                 string_view key;
                 string_view value;
-                if ( StringUtil::trySplitKeyValue( argument, key, value ) )
-                    result = CacheStoreFactoryInternal::applyQueryArgument( key, value, outEndpoint );
-                else
+                if ( StringUtil::trySplitKeyValue( argument, key, value ) == false )
                     result = unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: an argument is not key=value", argument } );
+                else if ( uniqueSetName.insert( string( key ) ).second == false )
+                    result = unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: an argument is given twice", key } );
+                else
+                    result = CacheStoreFactoryInternal::applyQueryArgument( key, value, outEndpoint );
                 return result.has_value();
             } );
         }
         if ( result.has_value() == false )
             return result;
+        // 신뢰 파일은 TLS 에서만 쓰인다 — tls=1 없이 적으면 고정했다고 믿은 인증서가 말없이 무시된다
+        if ( outEndpoint._trustFile.empty() == false && outEndpoint._bTLS == SW_FALSE )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: ca needs tls=1, the trust file is ignored without TLS" } );
         const TransportProtection protection = outEndpoint._bTLS == SW_TRUE ? TransportProtection::VerifiedTLS : TransportProtection::Plaintext;
         return TransportSecurity::validate( outEndpoint._host, protection, "a cache host off this machine needs tls=1 in the cache endpoint" );
     }

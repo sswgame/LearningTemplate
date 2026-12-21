@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/Component/SurvivalHorrorGameModeComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -157,13 +158,11 @@ namespace sw
             case SurvivalHorrorSpotKind::Pickup:
             {
                 // 다 들어가야 줍는다. 일부만 넣고 자리를 쓰면 넘친 만큼이 사라진다(가방을 통째로 되돌리는 것은 `combineItems` 와 같다).
-                GridInventory&      bag    = requireSession().getInventory();
-                const GridInventory before = bag;
+                GridInventory&                bag = requireSession().getInventory();
+                ScopedRollback<GridInventory> rollback{ bag };
                 if ( bag.addItem( spot._item.key(), spot._count ) < spot._count )
-                {
-                    bag = before;
                     break;
-                }
+                rollback.commit();
                 _listUsedSpot[spotIndex] = SW_TRUE;
                 getSoundQueue().queueEvent( _pickupSound );
                 break;
@@ -378,11 +377,6 @@ namespace sw
         SW_LOG_INFO_ID( "SurvivalHorror.Ended", "[SurvivalHorror] %# - health %#, sanity %#", bLost ? "died" : "got out", getHealth(), getSanity() );
     }
 
-    bool SurvivalHorrorGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const SurvivalHorrorGameModeComponent>( *this, offsetof( SurvivalHorrorGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool SurvivalHorrorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );
@@ -408,12 +402,8 @@ namespace sw
         io.value( _flags );
         io.value( _bag );
         io.value( *_itemBox ); // 세션이 있으면 상자도 있다(`initializeSession`)
-        vector<hashed_string> listVisited;
-        vector<hashed_string> listDiscovered;
-        _graph.fillVisitedAreas( listVisited );
-        _graph.fillDiscoveredAreas( listDiscovered );
-        io.list( listVisited );
-        io.list( listDiscovered );
+        AreaGraphProgress progress = _graph.captureProgress();
+        progress.serializeLists( io );
         io.value( *_session ); // 자리 · 전투 자리 · 쓴 자리 · 차례 시계 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         // 칸 사이 검사 — 쓴 자리는 씬 데이터의 자리마다 하나이고(연 판은 `startGame` 이 맞춘다) 0 · 1 이다.
         if ( io.check( isStarted() == false || _listUsedSpot.size() == _stage._listSpot.size() ) == false )
@@ -438,6 +428,6 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _graph.restoreState( listVisited, listDiscovered );
+        _graph.restoreProgress( progress );
     }
 } // namespace sw

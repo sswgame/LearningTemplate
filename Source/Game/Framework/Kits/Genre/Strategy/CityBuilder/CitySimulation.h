@@ -106,7 +106,7 @@ namespace sw
     /** @brief 일꾼 하나입니다. 화면에 그리는 위치는 `_tile` 에서 `_nextTile` 사이의 `_progress` 지점입니다. */
     struct CityWalker
     {
-        vector<int2>   _listPath{};    ///< 정해 둔 경로이다(수레와 돌아가는 일꾼이 쓴다)
+        vector<int2>   _listPath{};    ///< 정해 둔 경로이다(수레와 돌아가는 일꾼이 쓴다). 맨 뒤가 다음 타일이다
         vector<int2>   _listVisited{}; ///< 돌아다니며 지난 타일이다(되도록 새 길로 가게 하려는 용도)
         hashed_string  _cargoGood{};
         int2           _tile{};

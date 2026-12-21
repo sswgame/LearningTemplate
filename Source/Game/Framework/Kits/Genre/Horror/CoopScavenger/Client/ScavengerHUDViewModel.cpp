@@ -2,8 +2,6 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/Client/ScavengerHUDViewModel.h"
 
-#include "Core/Math/MathUtil.h"
-
 namespace sw
 {
     void ScavengerHUDViewModel::setQuotaLeft( int32 value )
@@ -28,12 +26,12 @@ namespace sw
 
     void ScavengerHUDViewModel::setHealthRatio( float32 ratio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _healthRatio, MathUtil::saturate( ratio ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _healthRatio, ratio );
     }
 
     void ScavengerHUDViewModel::setDayRatio( float32 ratio )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _dayRatio, MathUtil::saturate( ratio ) );
+        (void)SW_SET_VIEW_MODEL_RATIO( _dayRatio, ratio );
     }
 
     void ScavengerHUDViewModel::setHour( int32 value )
@@ -59,16 +57,16 @@ namespace sw
 
     void ScavengerHUDViewModel::setOrbitShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _orbitVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _orbitVisibility, bShown );
     }
 
     void ScavengerHUDViewModel::setWinShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _winVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _winVisibility, bShown );
     }
 
     void ScavengerHUDViewModel::setLoseShown( bool bShown )
     {
-        (void)SW_SET_VIEW_MODEL_FIELD( _loseVisibility, toHUDVisibility( bShown ) );
+        (void)SW_SET_VIEW_MODEL_SHOWN( _loseVisibility, bShown );
     }
 } // namespace sw

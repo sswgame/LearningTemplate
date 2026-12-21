@@ -29,4 +29,14 @@ namespace sw
         /** @brief 지금 겹쳐 있는 오브젝트들입니다. */
         virtual const vector<GameObjectHandle>& getOccupants() const = 0;
     };
+
+    /**
+     * @brief 주인 @p TOwner 의 공개 `getOccupants` 로 겹친 것 목록 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IOverlapOccupantSource, _port )` 와
+     *        `OverlapOccupantSourcePort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     */
+    template <typename TOwner>
+    struct OverlapOccupantSourcePort final : IOverlapOccupantSource
+    {
+        const vector<GameObjectHandle>& getOccupants() const override { return getPortOwner<TOwner, IOverlapOccupantSource>( *this ).getOccupants(); }
+    };
 } // namespace sw

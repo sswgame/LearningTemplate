@@ -78,6 +78,13 @@ namespace sw
         uint8 _bAttackPressed{ SW_FALSE };
         PROPERTY()
         uint8 _bParryPressed{ SW_FALSE };
+
+        /** @brief 앞 입력 @p queued 가 아직 쓰이지 않은 누름을 이 입력의 누름에 합칩니다(이동 · 든 상태는 이 입력이 이긴다). */
+        void mergeQueuedPresses( const ActionPlatformerPlayerCommand& queued )
+        {
+            _bAttackPressed = static_cast<uint8>( _bAttackPressed | queued._bAttackPressed );
+            _bParryPressed  = static_cast<uint8>( _bParryPressed | queued._bParryPressed );
+        }
     };
 
     /** @brief 씬에 놓인 적 하나입니다. 두뇌는 카탈로그의 패턴을 빌려 돈다. */

@@ -67,6 +67,9 @@ namespace sw
         /** @brief 풀 반환: 쓰러짐 시계 · 지난 버튼을 비웁니다. 디렉터 · 바라보는 쪽은 `assignGameMode` 가 정합니다. */
         [[nodiscard]] SpawnStateReset resetToSpawnState() override;
 
+        /** @brief 대시 중(`State.Dashing` 태그)인지입니다. 유닛의 이동과 자동 전투 AI 의 감각이 같은 판정을 쓴다. */
+        [[nodiscard]] static bool isDashing( const AbilitySystemComponent& abilitySystem );
+
         /** @brief 따를 디렉터와 처음 바라볼 쪽을 정합니다(디렉터가 스폰한 뒤 부른다). */
         void assignGameMode( GameObjectHandle gameMode, const float3& facing );
         /** @brief 바라보는 방향(XZ 평면의 단위 벡터)입니다. 어빌리티가 투사체 방향으로 쓴다(같은 오브젝트의 워커에서). */

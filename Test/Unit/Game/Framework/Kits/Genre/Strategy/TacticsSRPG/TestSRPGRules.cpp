@@ -5,6 +5,8 @@
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Serialization/XML/XMLFields.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGBattlefield.h"
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCampaign.h"
@@ -33,8 +35,10 @@ namespace
 
     bool isInMission( const sw::SRPGCampaign& campaign ) { return sw::test::ReflectedFieldRead::read<uint8>( campaign, kInMissionField ) == SW_TRUE; }
 
-    constexpr const utf8* kSRPGXML = R"(<SRPGCatalog>
-  <Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>
+    constexpr const utf8* kSRPGRulesXML =R"(<Rules baseHit="70" baseCrit="5" critPercent="150" minimumDamage="10" sizeHitStep="5" moraleStart="100" moraleMin="50" moraleMax="150" moraleOnHit="2" moraleOnKill="5" moraleOnEvade="3" moraleOnDamaged="1" supportDefenseReduction="50" syncDamagePercent="50" dodgePerCell="5" dodgeMax="30" xpHit="10" xpKill="30" xpLevelStep="2" turnMode="Phases" zoneOfControl="false" supportAttack="true" supportDefense="true" syncAttack="false" moveDodge="false" mapFriendlyFire="false"/>)";
+
+    /** @brief 규칙 줄을 뺀 카탈로그의 나머지입니다(`makeCatalogXML` 이 규칙 줄을 앞에 붙인다). */
+    constexpr const utf8* kSRPGBodyXML = R"(
   <PilotCurve base="100" exponent="0" maxLevel="30"/>
   <UnitCurve base="10" exponent="0" maxLevel="10"/>
   <Terrain id="plain" name="Plain"/>
@@ -69,18 +73,28 @@ namespace
   </Pilot>
 </SRPGCatalog>)";
 
+    /** @brief 규칙 줄 @p rulesXML 과 나머지(`kSRPGBodyXML`)로 카탈로그 글을 만듭니다. 규칙은 카탈로그를 읽을 때만 들어오므로 바꾼 규칙은 `<Rules>` 로 써서 새 카탈로그로 읽는다. */
+    sw::string makeCatalogXML( const sw::string& rulesXML )
+    {
+        sw::string xml = "<SRPGCatalog>\n";
+        xml.append( sw::string_view{ rulesXML } );
+        xml.append( sw::string_view{ kSRPGBodyXML } );
+        return xml;
+    }
+
     /** @brief 카탈로그와 전장 하나입니다. 지원은 꺼 두고 숫자를 그대로 봅니다. */
     struct SRPGRulesTest
     {
-        sw::SRPGCatalog           _catalog{};
-        sw::optional<sw::SRPGBattlefield> _field{}; ///< `open` 이 연다(카탈로그 없는 전장은 형식으로 없다)
-        sw::SRPGRules                     _settings{};
-        sw::ConsumerLease                 _lease{};
-        sw::vector<sw::SRPGEvent>         _listEvent{};
+        sw::SRPGCatalog                                 _catalog{};
+        sw::vector<sw::unique_ptr<sw::SRPGCatalog>>     _listRuleCatalog{}; ///< `makeField` 가 규칙마다 읽는 카탈로그다(전장이 주소를 빌리므로 힙에 둔다)
+        sw::optional<sw::SRPGBattlefield>               _field{};           ///< `open` 이 연다(카탈로그 없는 전장은 형식으로 없다)
+        sw::SRPGRules                                   _settings{};
+        sw::ConsumerLease                               _lease{};
+        sw::vector<sw::SRPGEvent>                       _listEvent{};
 
         SRPGRulesTest()
         {
-            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( kSRPGXML, "SRPGTest" ) );
+            SW_REQUIRE_TRUE( _catalog.loadFromDetachedText( makeCatalogXML( kSRPGRulesXML ).c_str(), "SRPGTest" ) );
             _settings                  = _catalog.getRules(); // 칸 하나씩 바꿔 보는 테스트는 열기 전에 카탈로그 규칙으로 되돌려 쓴다
             _settings._bSupportAttack  = false;
             _settings._bSupportDefense = false;
@@ -93,11 +107,16 @@ namespace
             SW_REQUIRE_TRUE( _field->acquireEventPoller().claim( _lease ) );
         }
 
-        /** @brief 바꾼 규칙을 카탈로그에 얹고 전장을 엽니다. 전장은 열 때 규칙을 복사하므로 앞서 연 전장은 그대로다. */
+        /** @brief 바꾼 규칙을 `<Rules>` 로 써서 읽은 카탈로그로 전장을 엽니다. 카탈로그는 전장마다 따로라 앞서 연 전장은 그대로다. */
         sw::SRPGBattlefield makeField( int32 width, int32 height, const sw::hashed_string& defaultTerrain, const sw::SRPGRules& settings, uint32 seed )
         {
-            _catalog.setRules( settings );
-            return sw::SRPGBattlefield( _catalog, width, height, defaultTerrain, seed );
+            sw::XMLDocument document;
+            const sw::XMLNode rulesNode = document.appendRoot( "Rules" );
+            sw::XMLFields::writeEveryField( rulesNode, settings );
+            sw::unique_ptr<sw::SRPGCatalog> pCatalog = sw::make_unique<sw::SRPGCatalog>();
+            SW_EXPECT_TRUE( pCatalog->loadFromDetachedText( makeCatalogXML( rulesNode.toString() ).c_str(), "SRPGTest" ) );
+            _listRuleCatalog.push_back( std::move( pCatalog ) );
+            return sw::SRPGBattlefield( *_listRuleCatalog.back(), width, height, defaultTerrain, seed );
         }
 
         sw::expected<int32> place( const sw::hashed_string& unitID, int32 team, const sw::int2& cell ) { return _field->addUnit( unitID, "rookie", team, cell ); }
@@ -113,7 +132,7 @@ namespace
             return count;
         }
 
-        sw::SRPGUnit& unit( int32 index ) { return *_field->findUnit( index ); }
+        sw::SRPGUnit& unit( int32 index ) { return *_field->editUnit( index ); }
 
         /**
          * @brief 유닛 하나인 1x1 전장의 상태를 읽습니다. 형식이 맞으면 결과는 값의 범위만 가른다.
@@ -126,7 +145,7 @@ namespace
             const sw::expected<int32> unitIndex = source.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } );
             if ( unitIndex.has_value() == false )
                 return false; // 맞는 값을 읽는 첫 검사가 드러낸다
-            sw::SRPGUnit& broken = *source.findUnit( *unitIndex );
+            sw::SRPGUnit& broken = *source.editUnit( *unitIndex );
             broken._hp           = hp;
             broken._en           = en;
             broken._morale       = morale;
@@ -505,7 +524,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SyncAttack )
     (void)second.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 2 } );
     const int32 victim = second.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
     second.startBattle();
-    second.findUnit( victim )->_hp = 1;
+    second.editUnit( victim )->_hp = 1;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, second.executeAttack( killer, 0, victim, result ) );
     SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
 }
@@ -693,7 +712,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MovementRange )
     SW_EXPECT_TRUE( blocked.moveUnit( walker, sw::int2{ 2, 0 } ) );
 
     sw::GridReachability deadReach;
-    blocked.findUnit( walker )->_bAlive = SW_FALSE;
+    blocked.editUnit( walker )->_bAlive = SW_FALSE;
     blocked.computeMoveRange( walker, deadReach );
     SW_EXPECT_FALSE( deadReach.isReachable( sw::int2{ 2, 0 } ) );
 }
@@ -1558,7 +1577,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderMovesTowardEnemy )
     SW_EXPECT_FALSE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 3, 0 } ) );
 
-    distant.findUnit( walker )->_bAttacked = SW_TRUE;
+    distant.editUnit( walker )->_bAttacked = SW_TRUE;
     SW_REQUIRE_TRUE( ai.makePlan( distant, walker, plan ) );
     SW_EXPECT_FALSE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 0, 0 } ) );
@@ -1713,7 +1732,6 @@ SW_TEST_CASE( SRPGCatalogTest, ReportsBrokenElements )
 SW_TEST_CASE( SRPGCatalogTest, CatalogWithoutRulesIsRefused )
 {
     SW_EXPECT_LOG( "Xml.RequiredElementMissing" );
-    SW_EXPECT_LOG( "SRPGCatalog.RulesInvalid" );
     SW_EXPECT_LOG( "XMLFields.RequiredFieldMissing" );
     SW_EXPECT_LOG( "SRPGCatalog.RulesMoraleOutOfOrder" );
     sw::SRPGCatalog bare;

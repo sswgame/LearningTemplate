@@ -75,7 +75,6 @@ namespace sw
         const KinematicVehicleMotor* findGhostMotor() const { return _bGhostRacing != SW_FALSE ? &_ghostPlayer.getMotor() : nullptr; }
         FUNCTION( Watch = "KartRacing.Phase", Tooltip = "MatchPhase name of the race (Warmup is the countdown)" )
         MatchPhase getPhase() const { return _race.getPhase(); }
-        int32      getPlayerPlace() const;
         FUNCTION( Watch = "KartRacing.PlayerFinishPlace", Tooltip = "Final place of the player kart (0 = not decided)" )
         int32 getPlayerFinishPlace() const;
         FUNCTION( Watch = "KartRacing.PlayerSpeed", Tooltip = "Forward speed of the player kart (m/s)" )
@@ -166,11 +165,6 @@ namespace sw
         vector<KartRaceEvent> _listEvent;
 
     private:
-        /** @brief 카메라 초점 계약을 `readCameraFocus` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct CameraFocusPort final : ICameraFocusSource
-        {
-            [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override;
-        };
-        CameraFocusPort _cameraFocusPort;
+        CameraFocusPort<KartGameModeComponent> _cameraFocusPort;
     };
 } // namespace sw
