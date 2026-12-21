@@ -697,7 +697,7 @@ SW_TEST_CASE( LocalizationBinaryTableTest, CookedProjectReadsOnlyTheLookupChain 
     for ( const sw::string& culture : listCulture )
     {
         sw::vector<uint8>         bytes;
-        sw::LocalizationSubsystem cookManager; // 쿠커(DevTools `LocalizationCooker::cookCulture`)와 같은 길 — 프로젝트 하나만 올린 새 관리자
+        sw::LocalizationSubsystem cookManager; // 쿠커(DevTools `LocalizationCooker.cpp` 의 `LocalizationCookMount::cookCulture`)와 같은 길 — 프로젝트 하나만 올린 새 관리자
         SW_REQUIRE_TRUE( cookManager.mountProject( projectID, sw::LocalizationScope::Game ) );
         SW_REQUIRE_TRUE( cookManager.cookBinaryTable( culture, bytes ) );
         const sw::string cookedPath = projectDoc.makeCookedTablePath( "engine/test.locproject.xml", culture );
