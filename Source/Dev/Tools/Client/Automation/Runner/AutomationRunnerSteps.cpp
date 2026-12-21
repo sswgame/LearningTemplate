@@ -651,7 +651,9 @@ namespace sw
             string               message;
             if ( runner._evaluator.readWatchValue( context, step, AutomationWatchText::Build, value, message ) == false || value._bText )
             {
-                runner.recordFailureFormat( step, "<SkipUnless> could not read a number: %#", message );
+                StringBuilder<constant::buffer::kMax256> reason;
+                reason.appendFormat( "<SkipUnless> could not read a number: %#", message );
+                runner.recordFailure( step, reason.view() );
                 runner.finish( AutomationRunResult::failed( AutomationFailureKind::Assertion, reason.view(), step.describe() ) );
                 return true;
             }
