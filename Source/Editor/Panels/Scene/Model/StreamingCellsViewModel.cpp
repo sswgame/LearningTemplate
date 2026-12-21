@@ -94,7 +94,7 @@ namespace sw::editor
                 outState._listViolation.reserve( preview._listViolation.size() );
                 for ( const StreamingCellReference& violation : preview._listViolation )
                 {
-                    outState._listViolation.push_back( StreamingCellViolationRow{ findObjectName( violation._fromObjectID ), findObjectName( violation._toObjectID ) } );
+                    outState._listViolation.push_back( StreamingCellViolationRow{ findObjectName( *pScene, violation._fromObjectID ), findObjectName( *pScene, violation._toObjectID ) } );
                 }
             }
             _gatheredViolationSerial     = _previewSerial;
@@ -180,9 +180,9 @@ namespace sw::editor
         editor::getMainSceneSelection().selectObjects( listObject );
     }
 
-    string StreamingCellsViewModel::findObjectName( uint64 objectID )
+    string StreamingCellsViewModel::findObjectName( const Scene& scene, uint64 objectID )
     {
-        const GameObject* pObject = editor::findActiveObject( objectID );
+        const GameObject* pObject = editor::findObjectInScene( &scene, objectID );
         return pObject != nullptr ? string( pObject->getName().c_str() ) : string( "?" );
     }
 } // namespace sw::editor
