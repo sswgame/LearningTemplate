@@ -87,23 +87,30 @@ namespace sw
     bool TransientAttachmentPool::allocate( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space,
                                             uint32 resolutionDivisor, bool bUnorderedAccess, bool bLeased )
     {
-        const bool bAllocated = allocateSized( pDevice, name, format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
+        // 셋업이 프레임마다 모든 첨부에 부르므로(이미 있으면 그대로) 이름을 한 번만 찾는다.
+        Attachment* pAttachment = ensureSized( pDevice, name, format, bDepth, ops, computeScaledExtent( getExtent( space, true ), resolutionDivisor ),
                                                computeScaledExtent( getExtent( space, false ), resolutionDivisor ), bUnorderedAccess, bLeased );
-        if ( bAllocated == false )
+        if ( pAttachment == nullptr )
             return false;
-        Attachment& attachment = _mapAttachment.find( name )->second;
-        attachment._bViewSized = 1;
-        attachment._space      = space;
+        pAttachment->_bViewSized = 1;
+        pAttachment->_space      = space;
         return true;
     }
 
     bool TransientAttachmentPool::allocateSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, uint32 width,
                                                  uint32 height, bool bUnorderedAccess, bool bLeased )
     {
+        return ensureSized( pDevice, name, format, bDepth, ops, width, height, bUnorderedAccess, bLeased ) != nullptr;
+    }
+
+    TransientAttachmentPool::Attachment* TransientAttachmentPool::ensureSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops,
+                                                                               uint32 width, uint32 height, bool bUnorderedAccess, bool bLeased )
+    {
         if ( pDevice == nullptr )
-            return false;
-        if ( _mapAttachment.find( name ) != _mapAttachment.end() )
-            return true;
+            return nullptr;
+        auto existing = _mapAttachment.find( name );
+        if ( existing != _mapAttachment.end() )
+            return &existing->second;
 
         const RHITextureDesc desc = makeTextureDesc( format, bDepth, ops, width, height, bUnorderedAccess );
         // 지난 프레임 내용을 잇는 첨부는 빌리지 않는다 — 같은 서술의 다른 뷰가 덮고, 다음 프레임에 그 뷰의 그림을 이어 그린다.
@@ -115,27 +122,25 @@ namespace sw
             {
                 if ( pDevice->isDeviceLost() == false ) // 잃은 장치에서 못 만든 것은 손실의 결과다(손실은 RHI 가 한 번 알렸다)
                     SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
-                return false;
+                return nullptr;
             }
             const RHITextureSlot& leased = _pLeases->get( leaseIndex );
             Attachment            attachment{ leased._texture, leased._srv, leased._uav, desc._width, desc._height, format, ops };
             attachment._leaseIndex = leaseIndex;
-            _mapAttachment.emplace( name, attachment );
-            return true;
+            return &_mapAttachment.emplace( name, attachment ).first->second;
         }
         const RHITextureHandle handle = pDevice->createTexture( RHIResourceCreateKey{}, desc );
         if ( handle == nullptr )
         {
             if ( pDevice->isDeviceLost() == false )
                 SW_LOG_WARNING_ID( "TransientAttachmentPool.FailedAllocateTransient", "Failed to allocate transient '%#'", name.c_str() );
-            return false;
+            return nullptr;
         }
         pDevice->setTextureDebugName( handle, name.c_str() ); // 캡처 · DRED 가 파이프라인 XML 의 첨부 이름으로 보인다
         const RHITextureSRVIndex      srv = pDevice->registerBindlessTexture( handle );
         const RHIUnorderedAccessIndex uav = bUnorderedAccess ? pDevice->registerBindlessTextureUAV( handle ) : kInvalidDescriptorIndex;
-        _mapAttachment.emplace( name, Attachment{ handle, srv, uav, desc._width, desc._height, format, ops } );
         SW_PROFILE_COUNT( "RT.Frame.transientAllocations", 1 ); // 새 첨부를 만들었다 — 풀이 재사용하지 못한 횟수
-        return true;
+        return &_mapAttachment.emplace( name, Attachment{ handle, srv, uav, desc._width, desc._height, format, ops } ).first->second;
     }
 
     bool TransientAttachmentPool::allocateMemoryless( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, RenderResolutionSpace space,

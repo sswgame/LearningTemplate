@@ -52,7 +52,7 @@ namespace sw
     namespace
     {
         /** @brief 파이프라인에 없는 내부 슬롯(`pPassDesc` 없음)의 깊이 · 블렌드 · 컬을 표에서 정합니다. 파이프라인 패스는 XML 값이 그대로 들어간다(`applyPassRenderState`). */
-        void applyInternalPassRenderState( RHIPipelineStateDesc& desc, const RenderPassKindInfo& info, RenderPassKind passType )
+        void applyInternalPassRenderState( RHIPipelineStateDesc& desc, const RenderPassKindInfo& info )
         {
             RenderState& state       = desc._renderState;
             state                    = RenderState{};
@@ -70,7 +70,7 @@ namespace sw
                     break;
             }
             // 풀스크린 삼각형의 와인딩에는 앞뒤 의미가 없다. 컬링하면 화면이 빈다.
-            if ( RenderPassKindInfo::find( passType ).shouldDrawSceneMeshes() == false )
+            if ( info.shouldDrawSceneMeshes() == false )
                 state._cullMode = CullMode::None;
             else
                 state._cullMode = info.usesFrontCulling() ? CullMode::Front : CullMode::Back;
@@ -129,7 +129,7 @@ namespace sw
         if ( pPassDesc != nullptr )
             desc._renderState = pPassDesc->_resolvedRenderState; // 조합은 읽을 때 검사했다(`RenderPipelineAsset::validate`)
         else
-            applyInternalPassRenderState( desc, RenderPassKindInfo::find( passType ), passType );
+            applyInternalPassRenderState( desc, RenderPassKindInfo::find( passType ) );
         finishPassRenderState( desc );
     }
 
@@ -228,7 +228,7 @@ namespace sw
                     PassPSOJob job;
                     job._passType                  = passType;
                     job._outputFormat              = format;
-                    job._readableRoleMask          = RenderPassKindInfo::find( passType ).getReadableRoleMask();
+                    job._readableRoleMask          = info.getReadableRoleMask();
                     const RHIFormat arrRTVFormat[] = { format };
                     // 주 출력에 그리는 PSO 다 — 없으면 화면에 아무것도 낼 수 없고, 다른 PSO · 복사로 대신하지 않으므로 여기서 멈춘다.
                     if ( makePassPSODesc( passType, _pipeline.findUniquePass( passType ), arrRTVFormat, job._desc ) == false )
@@ -332,7 +332,7 @@ namespace sw
             if ( info.isDiagnostic() && RenderPassKindInfo::isDiagnosticRequested( passType ) == false )
                 return false;
             // HDR 화면 출력 패스는 모니터가 HDR 을 받을 때만 만든다(능력 표가 정한 길 — HDR 이 없는 기계는 PSO 도 패스도 없다). 실행 중 HDR 을 켜도 셋업의 이 PSO 를 쓴다.
-            if ( RenderPassKindInfo::find( passType ).isDisplayOutputPass() && caps.hasHDRDisplayOutput() == false )
+            if ( info.isDisplayOutputPass() && caps.hasHDRDisplayOutput() == false )
                 return false;
             // 출력 패스는 엔진 PSO 가 없다 — 대상 포맷마다 collectOutputPSOJobs 가 만든다.
             return info.isOutputPass() == false;
@@ -394,7 +394,7 @@ namespace sw
                 continue;
             // 프레임 패스(컬링 · 그리드 · 스키닝 등)는 파이프라인이 `_listFramePass` 에 선언할 때만 돈다 — 선언이 없으면 PSO 도 만들지 않는다.
             // 실행 쪽은 PSO 가 아니라 선언으로 가른다(`RenderPipelineAsset::hasFramePass`) — 미리보기 렌더러는 주 렌더러의 저장소를 함께 써 PSO 가 있어도 선언이 없을 수 있다.
-            if ( RenderPassKindInfo::find( passType ).isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
+            if ( info.isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
                 continue;
             // 컬러 포맷을 정할 근거(표의 고정 포맷 · 대신 그리는 패스의 출력 선언)가 없는 그래픽스 슬롯은 이 파이프라인에서 실행되지 않는다. RGBA8 로 짐작해 만들지 않는다.
             const RenderGraphPassDesc* pTargetDesc = info.getTargetSourceType() != RenderPassKind::Invalid ? _impl->_pipeline.findUniquePass( info.getTargetSourceType() ) : nullptr;
@@ -563,8 +563,9 @@ namespace sw
             const bool bFullscreenPass = job._pPassDesc != nullptr && job._pPassDesc->_type == RenderPassKind::Fullscreen;
             if ( bHasLayout && bFullscreenPass )
             {
-                const ShaderBindingSlot* const pPassCb = pLayout->find( hashed_string( shaderslot::cbname::kPass ) );
-                (void)job._pPassDesc->validateNamedPassCBParams( pPassCb != nullptr ? pPassCb->_listCbMember : vector<ShaderVariableInfo>{} ); // 오류는 남겼다 — 그래도 그린다
+                static const vector<ShaderVariableInfo> kNoMember{};
+                const ShaderBindingSlot* const          pPassCb = pLayout->find( hashed_string( shaderslot::cbname::kPass ) );
+                (void)job._pPassDesc->validateNamedPassCBParams( pPassCb != nullptr ? pPassCb->_listCbMember : kNoMember ); // 오류는 남겼다 — 그래도 그린다. 삼항의 값 복사로 PassCB 멤버 목록을 사본으로 만들지 않는다
             }
             if ( job._outputFormat != RHIFormat::Unknown )
             {
@@ -607,22 +608,24 @@ namespace sw
     ComputePipeline FramePSOManager::findPipelineComputePSO( const hashed_string& passName ) const
     {
         ComputePipeline pipeline{};
-        return _impl->_pCache->findPipelineComputePSO( passName, pipeline ) ? pipeline : ComputePipeline{};
+        (void)_impl->_pCache->findPipelineComputePSO( passName, pipeline ); // 없으면 pipeline 은 빈 값 그대로다 — 삼항으로 한 번 더 복사하지 않는다
+        return pipeline;
     }
 
     RHIPipelineStateHandle FramePSOManager::getEnginePSO( RenderPassKind passType ) const
     {
         // 프레임 패스는 이 파이프라인이 선언했을 때만 있다 — 함께 쓰는 저장소(미리보기 렌더러)에 주 렌더러가 만든 PSO 가 있어도 0 이다.
         // 그래서 "PSO 가 있으면 준비한다" 고 묻는 모든 곳(간접 인자를 컬링에 맡김 · GPU 라이트 그리드 · 볼륨 안개 · 프로브 · 입자 · 깊이 히스토리)이 선언을 따른다.
-        if ( RenderPassKindInfo::find( passType ).isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
+        const RenderPassKindInfo& info = RenderPassKindInfo::find( passType );
+        if ( info.isFramePass() && _impl->_pipeline.hasFramePass( passType ) == false )
             return nullptr;
         // 이 파이프라인이 선언한 그래픽스 종류는 패스 PSO 다 — 함께 쓰는 저장소에 다른 렌더러가 표로 만든 같은 종류의 PSO 가 있어도 자기 패스의 것을 준다.
         // 여러 번 둘 수 있는 종류는 "그 종류의 패스" 가 없다 — 표의 엔진 슬롯(그 종류를 선언하지 않은 파이프라인)만 답한다. 패스는 `getPassPSO` 로 고른다.
-        if ( RenderPassKindInfo::find( passType ).isRepeatableViewPass() && _impl->_pipeline.hasPass( passType ) )
+        if ( info.isRepeatableViewPass() && _impl->_pipeline.hasPass( passType ) )
             return nullptr;
-        const bool                 bUniqueViewType = RenderPassKindInfo::find( passType ).isViewPass() && RenderPassKindInfo::find( passType ).isRepeatableViewPass() == false;
+        const bool                 bUniqueViewType = info.isViewPass() && info.isRepeatableViewPass() == false;
         const RenderGraphPassDesc* pPass           = bUniqueViewType ? _impl->_pipeline.findUniquePass( passType ) : nullptr;
-        if ( pPass != nullptr && RenderPassKindInfo::find( passType ).isComputePass() == false )
+        if ( pPass != nullptr && info.isComputePass() == false )
             return getPassPSO( *pPass );
         return _impl->_pCache->findEnginePSO( passType );
     }

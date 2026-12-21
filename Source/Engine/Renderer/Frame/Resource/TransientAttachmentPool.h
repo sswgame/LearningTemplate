@@ -223,6 +223,9 @@ namespace sw
         void resetCleared();
 
     private:
+        /** @brief `allocateSized` 의 몸통입니다. 이미 있으면 그 첨부를, 없으면 만들어 돌려줍니다(못 만들면 nullptr). 이름을 한 번만 찾는다 — `allocate` 가 크기 · 공간 표시를 바로 쓴다. */
+        Attachment* ensureSized( IRHIDevice* pDevice, const hashed_string& name, RHIFormat format, bool bDepth, const RHIAttachmentOps& ops, uint32 width, uint32 height, bool bUnorderedAccess,
+                                 bool bLeased );
         /** @brief 첨부의 텍스처를 놓습니다 — 빌린 것은 돌려주고, 별칭은 아무것도 하지 않습니다. */
         void releaseAttachment( IRHIDevice* pDevice, const Attachment& attachment );
 

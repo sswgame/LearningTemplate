@@ -180,6 +180,8 @@ namespace sw
          * @details 0 이 "없음", "만드는 중", "실패" 중 무엇인지는 `findMaterialPSOState` 가 답합니다(`Building` 이면 `RT.PSO.pendingBatches` 로 센다).
          */
         RHIPipelineStateHandle findMaterialPSO( const MaterialPSOKey& key ) const;
+        /** @brief `findMaterialPSO` 와 같고 준비 상태도 @p outState 에 돌려줍니다 — 표를 한 번만 찾는다(배치 PSO 표가 칸마다 핸들과 상태를 함께 묻는다). */
+        RHIPipelineStateHandle findMaterialPSO( const MaterialPSOKey& key, MaterialPSOState& outState ) const;
         /**
          * @brief `Building` 키 하나의 생성을 빌더 줄에 넣습니다(`beginMaterialPSO` 가 true 를 준 쪽이 부릅니다). 렌더 스레드만 부릅니다.
          * @param priority 이번 프레임 배치가 필요한 키면 `High`, 미리 만들기면 `Low` 입니다.

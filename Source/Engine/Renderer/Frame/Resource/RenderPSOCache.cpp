@@ -321,10 +321,16 @@ namespace sw
 
     RHIPipelineStateHandle RenderPSOCache::findMaterialPSO( const MaterialPSOKey& key ) const
     {
+        MaterialPSOState state{ MaterialPSOState::Absent };
+        return findMaterialPSO( key, state );
+    }
+
+    RHIPipelineStateHandle RenderPSOCache::findMaterialPSO( const MaterialPSOKey& key, MaterialPSOState& outState ) const
+    {
         ScopedSharedLock<shared_mutex> lock{ _impl->_materialPSOMutex };
         const MaterialPSOEntry*        pEntry = Impl::findEntry( _impl->_mapMaterialPSO, key );
-        const bool                     bReady = pEntry != nullptr && pEntry->_state == MaterialPSOState::Ready;
-        return bReady ? pEntry->_pso : nullptr;
+        outState                              = pEntry != nullptr ? pEntry->_state : MaterialPSOState::Absent;
+        return outState == MaterialPSOState::Ready ? pEntry->_pso : nullptr;
     }
 
     void RenderPSOCache::requestMaterialPSO( IRHIDevice* pDevice, const MaterialPSOKey& key, RHIPipelineStateDesc&& desc, const Priority priority, const ExecutionPlacement placement )

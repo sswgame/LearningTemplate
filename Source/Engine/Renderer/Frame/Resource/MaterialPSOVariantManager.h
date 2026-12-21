@@ -99,12 +99,15 @@ namespace sw
          *          만드는 쪽(`ensureRequestMaterialPSOs`)과 읽는 쪽(`resolveBatchPSO`)이 이것과 `usesPassPSOAsIs` 만 본다.
          */
         [[nodiscard]] bool tryFindRequestPermutation( const MaterialPSORequest& request, const GPUShaderPermutation*& outPermutation ) const;
-        void               ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
-                                                      uint32 viewModeMask );
-        void               ensureBaseMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const GPUShaderPermutation& permutation,
-                                                         bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat );
+        /** @param passViewModeMask 이 패스가 그리는 보기 모드 집합입니다(`getPassViewModeMask` 의 값). */
+        void ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
+                                        uint32 passViewModeMask );
+        void ensureBaseMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const GPUShaderPermutation& permutation,
+                                           bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat );
+        /** @param pBaseFilter 있으면 이 변형 키를 처음 올릴 때 그 기본 변형(`ensureBaseMaterialPSOVariant`)을 먼저 급한 줄에 넣는다. 이 패스의 머티리얼 거르기다. */
         void               ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const GPUShaderPermutation* pPermutation, uint64 permutationHash,
-                                                     bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority = Priority::High, bool bBaseVariant = false );
+                                                     bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority = Priority::High, bool bBaseVariant = false,
+                                                     const MaterialPassFilter* pBaseFilter = nullptr );
         ExecutionPlacement getMaterialPSOBuildPlacement() const;
         /** @brief 개발 확장점(`_pDelay`)이 붙잡은 요청 가운데 때가 된 것을 빌더 줄에 넣습니다. 확장점이 없으면 아무것도 하지 않는다. */
         void submitHeldPSORequests();
