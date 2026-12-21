@@ -843,7 +843,7 @@ namespace sw::editor
         [[nodiscard]] static EditorPopupScope beginCenteredModal( const utf8* pPopupID );
 
         /**
-         * @brief Save / Don't Save / Cancel 모달을 그립니다. 버튼이 눌리기 전에는 None 입니다.
+         * @brief Save / Don't Save / Cancel 모달을 그립니다. 닫혀 있으면 엽니다(부르는 동안 확인을 기다리는 것이다). 버튼이 눌리기 전에는 None 입니다.
          */
         static EditorUnsavedChoice drawUnsavedChangesModal( const utf8* pPopupID, const utf8* pMessage );
 

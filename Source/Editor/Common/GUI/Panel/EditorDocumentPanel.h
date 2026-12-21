@@ -300,8 +300,6 @@ namespace sw::editor
          * @details 기본 문서를 여는 패널(`EditorDocumentLoadPolicy::OnOpen`)이 데이터의 기본 경로를 돌려준다. 열린 경로는 기반 하나가 들어야 해서 파생이 그 경로를 따로 들지 않게 여기로 받는다.
          */
         virtual string getDefaultDocumentPath() const { return {}; }
-        /** @brief 파일 막대 단추가 눌린 뒤의 일입니다. 저장은 `saveDocumentAndClearDirty`, 다시 읽기는 `reloadDocument` 한 길이다. */
-        void applyDocumentFileAction( EditorDocumentFileAction action );
 
         /** @brief 이 종류의 에셋 목록 팝업을 그립니다. */
         void drawOpenDocumentPopup( const utf8* pMarkPrefix );

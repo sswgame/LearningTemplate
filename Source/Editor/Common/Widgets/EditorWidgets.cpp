@@ -1110,6 +1110,9 @@ namespace sw::editor
         if ( StringUtil::isNullOrEmpty( pPopupID ) )
             return EditorUnsavedChoice::None;
 
+        // 부르는 쪽이 이 모달을 그리는 동안은 늘 열려 있어야 한다 — 닫혀 있으면 연다(선택이 나오면 위젯이 닫고, 다음 프레임에 부르지 않는다).
+        if ( ImGui::IsPopupOpen( pPopupID ) == false )
+            EditorInputGUI::openPopup( pPopupID );
         const EditorPopupScope modal = beginCenteredModal( pPopupID );
         if ( modal.isOpen() == false )
             return EditorUnsavedChoice::None;
