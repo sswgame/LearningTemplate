@@ -162,4 +162,28 @@ SW_TEST_CASE( DevConsoleTest, ClearIsABuiltinCommand )
     SW_EXPECT_TRUE( VectorUtil::contains( listCandidate, string( "clear" ) ) );
 }
 
+/**
+ * @brief [DevConsoleTest] 답 글 이어 붙이기(`append` · `appendFormat`)는 순서대로 쌓이고, `okOrFailure` 는 성공이면 그 글이 답, 아니면 같은 글이 실패 까닭이다
+ */
+SW_TEST_CASE( DevConsoleTest, ReplyAppendsTextAndOkOrFailureSplitsOnTheFlag )
+{
+    // 틀리면: 이어 붙이기가 앞 글을 덮거나 서식 인자를 빠뜨리면 글 단언이, 실패에서 까닭을 잃거나 성공을 실패로 돌리면 결과 단언이 진다.
+    DevCommandReply reply = DevCommandReply::ok();
+    SW_EXPECT_TRUE( reply.toString().empty() );
+    reply.append( "a" ).appendFormat( " %# of %#", 2, 3 ).append( "!" );
+    SW_EXPECT_EQUAL( string( "a 2 of 3!" ), string( reply.toString() ) );
+
+    const DevCommandResult succeeded = DevCommandReply::okOrFailure( true, reply.toString() );
+    SW_REQUIRE_TRUE( succeeded.has_value() );
+    SW_EXPECT_EQUAL( string( "a 2 of 3!" ), string( succeeded->toString() ) );
+
+    const DevCommandResult failed = DevCommandReply::okOrFailure( false, reply.toString() );
+    SW_REQUIRE_TRUE( failed.has_value() == false );
+    SW_EXPECT_EQUAL( string( "a 2 of 3!" ), failed.error()._reason );
+
+    const DevCommandResult failedFormat = DevCommandReply::okOrFailureFormat( false, "%# failed", 7 );
+    SW_REQUIRE_TRUE( failedFormat.has_value() == false );
+    SW_EXPECT_EQUAL( string( "7 failed" ), failedFormat.error()._reason );
+}
+
 SW_TEST_FILE_END()

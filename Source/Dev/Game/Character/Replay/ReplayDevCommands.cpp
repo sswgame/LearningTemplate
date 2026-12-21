@@ -10,7 +10,6 @@
 #include "Core/Base/Duration.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -201,19 +200,14 @@ namespace sw
                     return DevCommandFailure::make( listRight.error() );
                 vector<string> listName;
                 (void)SceneObjectHash::findDifferingObjects( *listLeft, *listRight, listName );
-                StringBuilder<constant::buffer::kMax1024> replyBuilder;
-                replyBuilder.appendFormat( "replay: the records first differ at tick %#; ", tick );
+                DevCommandReply reply = DevCommandReply::ok();
+                reply.appendFormat( "replay: the records first differ at tick %#; ", tick );
                 if ( listName.empty() )
-                {
-                    replyBuilder.append( "no object differs at the start of that tick (the difference arose inside the tick before the control step)" );
-                }
+                    reply.append( "no object differs at the start of that tick (the difference arose inside the tick before the control step)" );
                 else
-                {
-                    replyBuilder.appendFormat( "%# object(s) differ: ", listName.size() );
-                    StringUtil::appendJoined( replyBuilder, listName, " " );
-                }
-                replyBuilder.append( ". The scene now stands at that tick of the second record" );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    reply.appendFormat( "%# object(s) differ: %#", listName.size(), StringUtil::join( listName, " " ) );
+                reply.append( ". The scene now stands at that tick of the second record" );
+                return reply;
             }
         };
     } // namespace

@@ -128,10 +128,8 @@ namespace sw::editor
                     return DevCommandFailure::make( "no multiplayer session is running" );
                 int32       askedCount    = 0;
                 const int32 answeredCount = askStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
-                string      reply         = makeStatsReply( *pSession, answeredCount, askedCount );
-                if ( askedCount == 0 || answeredCount < askedCount )
-                    return DevCommandFailure::make( reply ); // 시한 안에 모두 답하지 않았다
-                return DevCommandReply::ok( reply );
+                // 시한 안에 모두 답하지 않았으면 실패다
+                return DevCommandReply::okOrFailure( askedCount != 0 && answeredCount >= askedCount, makeStatsReply( *pSession, answeredCount, askedCount ) );
             }
 
             /**
@@ -141,7 +139,6 @@ namespace sw::editor
              */
             static DevCommandResult runWaitResent( const vector<string>& listArgument )
             {
-                string     reply;
                 int32      wantedCount = 0;
                 int32      seconds     = 0;
                 const bool bParsed     = DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 0, MathUtil::kMaxInt32, wantedCount ) &&
@@ -164,17 +161,10 @@ namespace sw::editor
                     pSession->updateUntil( kResentPoll, []()
                     { return false; } );
                 }
-                reply = makeStatsReply( *pSession, answeredCount, askedCount );
+                const string stats = makeStatsReply( *pSession, answeredCount, askedCount );
                 if ( bReached )
-                {
-                    StringBuilder<>::appendFormatTo( reply, " (resent reached %#)", wantedCount );
-                }
-                else
-                {
-                    StringBuilder<>::appendFormatTo( reply, " (resent stayed below %# for %# s)", wantedCount, seconds );
-                    return DevCommandFailure::make( reply );
-                }
-                return DevCommandReply::ok( reply );
+                    return DevCommandReply::okFormat( "%# (resent reached %#)", stats, wantedCount );
+                return DevCommandFailure::makeFormat( "%# (resent stayed below %# for %# s)", stats, wantedCount, seconds );
             }
         };
     } // namespace
