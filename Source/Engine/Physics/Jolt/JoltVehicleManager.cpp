@@ -148,19 +148,13 @@ namespace sw
         return true;
     }
 
-    void JoltVehicleManager::destroyAttachedTo( span<const PhysicsBodyHandle> listBody )
+    void JoltVehicleManager::destroyAttachedTo( const unordered_set<uint64>& setBody )
     {
         vector<PhysicsVehicleHandle> listPendingDestroy;
         _vehicles.forEachHandle( [&]( SlotHandle slot, const Record& record )
         {
-            for ( const PhysicsBodyHandle& body : listBody )
-            {
-                if ( record._chassis == body )
-                {
-                    listPendingDestroy.push_back( PhysicsVehicleHandle::fromSlot( slot ) );
-                    return;
-                }
-            }
+            if ( setBody.count( record._chassis.packed() ) != 0 )
+                listPendingDestroy.push_back( PhysicsVehicleHandle::fromSlot( slot ) );
         } );
         for ( const PhysicsVehicleHandle& vehicle : listPendingDestroy )
         {

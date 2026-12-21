@@ -16,6 +16,7 @@
 #include "Core/Container/SlotHandleTable.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Spatial/SpatialHashGrid2D.h"
@@ -627,8 +628,8 @@ namespace sw
          * @details 상태 되돌리기만 부른다. 옛 바디는 먼저 모두 지운 뒤 하나씩 다시 지어야 번호가 서로 겹치지 않는다. 그 번호가 쓰이고 있으면 오류를 남기고 false 입니다.
          */
         bool rebuildBodyWithID( PhysicsBodyHandle body, const JPH::BodyCreationSettings& settings, const JPH::BodyID& bodyID );
-        /** @brief 바디들에 붙은 관절과 바퀴 차를 지웁니다(바디를 지우기 전에 호출합니다). */
-        void destroyJoints( span<const PhysicsBodyHandle> listBody );
+        /** @brief 바디들(`PhysicsBodyHandle::packed`)에 붙은 관절과 바퀴 차를 지웁니다(바디를 지우기 전에 호출합니다). */
+        void destroyJoints( const unordered_set<uint64>& setBody );
         /** @brief 바디 쌍의 접촉을 받을지 쌍 필터로 정합니다(잡 스레드, `JoltContactListener::OnContactValidate`). */
         JPH::ValidateResult validateContact( const JPH::Body& bodyA, const JPH::Body& bodyB ) const;
         /** @brief 접촉이 생기거나 유지될 때 재질을 섞고 알림을 붙입니다(잡 스레드, `_reportMutex`). */
@@ -689,6 +690,7 @@ namespace sw
         vector<ContactReport> _listContactReport  SW_GUARDED_BY( _reportMutex ); ///< 스텝 중 잡 스레드가 붙이고 스텝 뒤 게임 스레드가 비운다
         vector<PhysicsBodyHandle>                 _listMovedBody;                ///< 마지막 스텝 앞 · 뒤에 깨어 있던 바디(`getMovedBodies`, 핸들 순)
         JPH::BodyIDVector                         _listActiveBodyID;             ///< `appendActiveBodies` 가 다시 쓰는 버퍼(할당을 재사용한다)
+        unordered_set<uint64>                     _setDestroyScratch;            ///< `destroyBodies` 가 지울 바디를 모으는 집합(용량을 다시 쓴다)
         uint32                                    _bodyCount;
         uint8                                     _bTempFallbackWarned : 1; ///< 임시 블록이 넘쳐 힙으로 간 것을 이 씬에서 이미 경고했다(씬마다 한 번)
     };

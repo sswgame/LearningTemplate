@@ -8,7 +8,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/SlotHandleTable.h"
-#include "Core/Container/span.h"
+#include "Core/Container/unordered_set.h"
 
 #include "Engine/Physics/IPhysicsScene.h"
 
@@ -48,8 +48,8 @@ namespace sw
         /** @brief 운전 입력을 넣습니다. @return 입력이 있어 깨워야 할 차체입니다(자는 바디에는 구속이 돌지 않는다). 없으면 무효 핸들입니다. */
         PhysicsBodyHandle setInput( PhysicsVehicleHandle vehicle, float32 forward, float32 right, float32 brake, float32 handBrake );
         bool              getState( PhysicsVehicleHandle vehicle, PhysicsVehicleState& outState ) const;
-        /** @brief 차체가 @p listBody 에 든 차를 지웁니다(바디를 지우기 전에 씬이 부른다). */
-        void destroyAttachedTo( span<const PhysicsBodyHandle> listBody );
+        /** @brief 차체(`PhysicsBodyHandle::packed`)가 @p setBody 에 든 차를 지웁니다(바디를 지우기 전에 씬이 부른다). */
+        void destroyAttachedTo( const unordered_set<uint64>& setBody );
         /** @brief 차체가 @p body 인 차가 있는지입니다(구속이 그 바디를 붙들고 있어 다시 지을 수 없다). */
         bool isAttachedTo( PhysicsBodyHandle body ) const
         {

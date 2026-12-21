@@ -382,6 +382,9 @@ namespace sw
                 vector<uint8>           listMerged( listGroup.size(), 0 );
                 for ( size_t firstIndex = 0; firstIndex < listGroup.size(); ++firstIndex )
                 {
+                    // 첫 묶음이 이미 합쳤거나 합칠 수 없으면 아래 훑기가 `listMember.front() != firstIndex` 로 버릴 것이라 훑지 않는다(묶음 수의 제곱 가운데 절반 이상).
+                    if ( listMerged[firstIndex] != 0 || listGroup[firstIndex]._listPosition.size() > maxInstanceCount )
+                        continue;
                     // 같은 머티리얼 · 같은 패스와 레이어의 아직 합치지 않은 묶음을 모은다(묶음 차례 — 결정적). 합친 메시 하나는 값 하나로 그린다.
                     vector<size_t> listMember;
                     float3         center{};

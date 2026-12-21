@@ -1205,14 +1205,30 @@ namespace sw
             }
         };
 
-        ObjectSavedIDMap mapScopedID;
-        ObjectSavedIDMap mapInnerScopedID;
-        for ( const auto& [objectID, member] : _mapInstanceMember )
+        // 멤버마다 저장 id 표 전체를 XOR 해 다시 만들면 멤버 수 × 오브젝트 수다 — 범위(`_idScope`)가 같은 멤버를 이어 돌며 표를 한 번만 만든다(같은 앵커의 멤버가 범위를 나눈다).
+        using InstanceMemberEntry = unordered_map<uint64, InstanceMember>::value_type;
+        vector<const InstanceMemberEntry*> listMemberEntry;
+        listMemberEntry.reserve( _mapInstanceMember.size() );
+        for ( const InstanceMemberEntry& entry : _mapInstanceMember )
         {
-            const GameObject* pMember = _objectManager->findGameObjectByID( objectID );
-            uint64            topAnchorFileID{ 0 };
-            string_view       relativePath;
-            const bool        bStateApplied = pMember != nullptr && _mapStateHeldNode.find( _fileIDTable.findFileID( objectID ) ) == _mapStateHeldNode.end();
+            listMemberEntry.push_back( &entry );
+        }
+        VectorUtil::sort( listMemberEntry, []( const InstanceMemberEntry* pLhs, const InstanceMemberEntry* pRhs )
+        { return pLhs->second._idScope != pRhs->second._idScope ? pLhs->second._idScope < pRhs->second._idScope : pLhs->first < pRhs->first; } );
+        ObjectSavedIDMap  mapScopedID;
+        ObjectSavedIDMap  mapInnerScopedID;
+        bool              bScopedBuilt     = false;
+        uint64            scopedScope      = 0;
+        const InnerScene* pInnerScopedFrom = nullptr;
+        uint64            innerScopedScope = 0;
+        for ( const InstanceMemberEntry* pEntry : listMemberEntry )
+        {
+            const uint64          objectID = pEntry->first;
+            const InstanceMember& member   = pEntry->second;
+            const GameObject*     pMember  = _objectManager->findGameObjectByID( objectID );
+            uint64                topAnchorFileID{ 0 };
+            string_view           relativePath;
+            const bool            bStateApplied = pMember != nullptr && _mapStateHeldNode.find( _fileIDTable.findFileID( objectID ) ) == _mapStateHeldNode.end();
             if ( bStateApplied == false || SceneDocument::splitInstancePartPath( member._partPath, topAnchorFileID, relativePath ) == false )
                 continue; // 상태를 얹지 못한 멤버는 위에서 읽은 덮어쓰기를 그대로 적었다
             const auto topAnchorIt = mapObjectIDByFileID.find( topAnchorFileID );
@@ -1236,7 +1252,12 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> namePrefix;
             if ( pTopAnchor != nullptr )
                 namePrefix.appendFormat( "%#/", pTopAnchor->getName().view() );
-            makeScopedMap( mapSavedID, member._idScope, mapScopedID );
+            if ( bScopedBuilt == false || scopedScope != member._idScope )
+            {
+                makeScopedMap( mapSavedID, member._idScope, mapScopedID );
+                bScopedBuilt = true;
+                scopedScope  = member._idScope;
+            }
             ObjectSaveParams params{ SerializePurpose::Authoring };
             params._pSavedIDMap           = &mapScopedID;
             params._attachOwnerNamePrefix = namePrefix.view();
@@ -1244,7 +1265,12 @@ namespace sw
             if ( anchorIt != mapObjectIDByFileID.end() )
                 params._omitAttachToObjectID = anchorIt->second;
 
-            makeScopedMap( pInner->_mapSavedID, innerNode._idScope, mapInnerScopedID );
+            if ( pInnerScopedFrom != pInner || innerScopedScope != innerNode._idScope )
+            {
+                makeScopedMap( pInner->_mapSavedID, innerNode._idScope, mapInnerScopedID );
+                pInnerScopedFrom = pInner;
+                innerScopedScope = innerNode._idScope;
+            }
             ObjectSaveParams innerParams{ SerializePurpose::Authoring };
             innerParams._pSavedIDMap = &mapInnerScopedID;
             const auto innerAnchorIt = pInner->_mapObjectIDByFileID.find( innerNode._instanceAnchorFileID );

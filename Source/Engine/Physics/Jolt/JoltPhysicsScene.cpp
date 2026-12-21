@@ -461,6 +461,7 @@ namespace sw
         , _listContactReport{}
         , _listMovedBody{}
         , _listActiveBodyID{}
+        , _setDestroyScratch{}
         , _bodyCount{ 0 }
         , _bTempFallbackWarned{ SW_FALSE }
     {
@@ -1011,33 +1012,33 @@ namespace sw
         destroyBodies( span<const PhysicsBodyHandle>{ &body, 1 } );
     }
 
-    void JoltPhysicsScene::destroyJoints( span<const PhysicsBodyHandle> listBody )
+    void JoltPhysicsScene::destroyJoints( const unordered_set<uint64>& setBody )
     {
         vector<PhysicsJointHandle> listPendingDestroy;
         _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
         {
-            for ( const PhysicsBodyHandle& body : listBody )
-            {
-                if ( joint._bodyA == body || joint._bodyB == body )
-                {
-                    listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
-                    return;
-                }
-            }
+            // 관절마다 집합 조회 둘이다 — 지우는 바디 수만큼 관절을 다시 훑지 않는다.
+            if ( setBody.count( joint._bodyA.packed() ) != 0 || setBody.count( joint._bodyB.packed() ) != 0 )
+                listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
         } );
         for ( const PhysicsJointHandle& joint : listPendingDestroy )
         {
             destroyJoint( joint );
         }
         // 차체가 지워지는 바퀴 차도 함께.
-        _vehicles.destroyAttachedTo( listBody );
+        _vehicles.destroyAttachedTo( setBody );
     }
 
     void JoltPhysicsScene::destroyBodies( span<const PhysicsBodyHandle> listBody )
     {
         if ( listBody.empty() )
             return;
-        destroyJoints( listBody );
+        _setDestroyScratch.clear();
+        for ( const PhysicsBodyHandle& body : listBody )
+        {
+            _setDestroyScratch.insert( body.packed() );
+        }
+        destroyJoints( _setDestroyScratch );
         vector<JPH::BodyID>       listRemoveID;
         vector<JPH::BodyID>       listDestroyID;
         vector<PhysicsBodyHandle> listDestroyed;

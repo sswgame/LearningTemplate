@@ -120,6 +120,7 @@ namespace sw
             : _mapPair{}
             , _listRestartEnd{}
             , _setStayUserData{}
+            , _setRemovedScratch{}
             , _bStayDirty{ SW_FALSE }
         {
         }
@@ -238,25 +239,16 @@ namespace sw
         {
             if ( listBody.empty() || _mapPair.empty() )
                 return;
-            // 바디 하나(`setBodyEnabled` · 캐릭터 속 바디)가 대부분이라 해시 집합 할당 없이 선형 비교한다. 대량 파괴(`destroyBodies`)만 집합을 만든다.
-            const bool            bFew = listBody.size() <= kLinearRemoveLimit;
-            unordered_set<uint64> setRemoved;
-            if ( bFew == false )
+            // 집합은 멤버 스크래치라 용량을 다시 쓴다(바디 하나짜리 호출도 할당하지 않고, 바디 수에 따른 갈래도 없다).
+            _setRemovedScratch.clear();
+            for ( const PhysicsBodyHandle& body : listBody )
             {
-                setRemoved.reserve( listBody.size() );
-                for ( const PhysicsBodyHandle& body : listBody )
-                {
-                    setRemoved.insert( body.packed() );
-                }
+                _setRemovedScratch.insert( body.packed() );
             }
-            const auto isRemoved = [&]( PhysicsBodyHandle body )
-            {
-                return bFew ? VectorUtil::contains( listBody, body ) : setRemoved.find( body.packed() ) != setRemoved.end();
-            };
             for ( auto& [key, state] : _mapPair )
             {
-                const bool bFirstGone  = isRemoved( state._first._body );
-                const bool bSecondGone = isRemoved( state._second._body );
+                const bool bFirstGone  = _setRemovedScratch.find( state._first._body.packed() ) != _setRemovedScratch.end();
+                const bool bSecondGone = _setRemovedScratch.find( state._second._body.packed() ) != _setRemovedScratch.end();
                 if ( bFirstGone || bSecondGone )
                 {
                     state._subContactCount = 0;
@@ -461,9 +453,6 @@ namespace sw
 
         using PairMap = unordered_map<PhysicsBodyPairKey, PairState>;
 
-        /** @brief `removeBodies` 가 해시 집합 없이 선형 비교하는 바디 수 상한입니다. 쌍마다 두 번 비교하므로 이 수 이하에서 선형이 집합 조회와 비슷하거나 싸다. */
-        static constexpr size_t kLinearRemoveLimit = 8;
-
         bool isStayListener( const PhysicsContactBody& body ) const { return _setStayUserData.find( body._userData ) != _setStayUserData.end(); }
 
         static Event makeEvent( const PairState& state, PhysicsContactPhase phase )
@@ -498,8 +487,9 @@ namespace sw
 
     private:
         PairMap               _mapPair;
-        vector<Event>         _listRestartEnd;  ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
-        unordered_set<uint64> _setStayUserData; ///< 유지를 듣는 사용자 값(`setStayListener`)
-        uint8                 _bStayDirty : 1;  ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
+        vector<Event>         _listRestartEnd;    ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
+        unordered_set<uint64> _setStayUserData;   ///< 유지를 듣는 사용자 값(`setStayListener`)
+        unordered_set<uint64> _setRemovedScratch; ///< `removeBodies` 스크래치(용량을 다시 쓴다)
+        uint8                 _bStayDirty : 1;    ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
     };
 } // namespace sw
