@@ -420,9 +420,10 @@ namespace sw
         vector<SweptOverlap2D> listSwept;
 
         // 1) 가만히 있던 바디 — 이번 자리 그대로 Box2D 로 쓴다. 움직인 콜라이더의 바디는 2) 가 측정한다(이번 자리에 선 채로 측정하면 틀린다).
-        const PhysicsShapeDesc2D box   = Internal::makeBox( _bodyHalfExtent );
-        const float32            angle = makeBodyShape( _frameFromCenter ).getAngle();
-        vector<PhysicsCastHit2D> listHit;
+        const PhysicsShapeDesc2D  box     = Internal::makeBox( _bodyHalfExtent );
+        const float32             angle   = makeBodyShape( _frameFromCenter ).getAngle();
+        vector<PhysicsCastHit2D>& listHit = physics.getCastScratch2D();
+        listHit.clear();
         (void)pScene->shapeCastAll( box, _frameFromCenter, angle, delta * ( 1.0f / length ), length, filter, listHit );
         vector<PhysicsBodyHandle> listAtEnd;
         if ( listHit.empty() == false )

@@ -30,6 +30,7 @@
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineFwd.h"
+#include "Engine/Character/Hit/MeleeHit.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -220,6 +221,7 @@ namespace sw
     {
         vector<float3>           _listPreviousPoint{};
         vector<GameObjectHandle> _listHitTarget{};
+        MeleeSweepScratch        _sweepScratch{}; ///< 틱마다 쓰는 스윕 그릇 — 창이 열려 있는 동안 용량을 잇는다
         float32                  _elapsed{ 0.0f };
         float32                  _endTime{ 0.0f };
     };

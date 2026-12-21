@@ -283,6 +283,8 @@ namespace sw
          * @details 바디마다 가장 가까운 닿음 하나이고(컴파운드의 서브 셰이프가 여럿 닿아도 하나), 가까운 순서다(`PhysicsCastHit::keepNearestPerBody`).
          *          관통 사격, 시야를 가린 것 모두 찾기에 쓴다. 언리얼 `LineTraceMultiByChannel`(막는 닿음에서 멈추지 않는 형태), 유니티 `RaycastAll` 에 해당한다.
          *          재질 이름은 `raycast` 처럼 채운다.
+         *          @p outListHit 는 지우지 않고 끝에 붙이기만 한다(구현은 들어온 크기를 `firstIndex` 로 잡고 그 뒤만 정리한다). 틱마다 부르는 쪽은 지역 벡터를 만들지 말고
+         *          멤버 같은 스크래치 벡터를 쥐고 부르기 전에 `clear` 한다 — 용량이 이어져 닿음이 있는 호출마다 할당하지 않는다. `shapeCastAll` 도 같다.
          */
         virtual uint32 raycastAll( const Vector& origin, const Vector& direction, float32 maxDistance, const PhysicsQueryFilter& filter,
                                    vector<CastHit>& outListHit ) const = 0;

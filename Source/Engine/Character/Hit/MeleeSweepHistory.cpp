@@ -153,8 +153,10 @@ namespace sw
         rayHit._bIs2D   = params._bIs2D;
         if ( const GameObjectManager* pManager = attacker.getManager() )
         {
+            // shortcut: 서버가 클라이언트의 맞음 주장 하나를 받을 때만 오는 길이고 const 멤버라 그릇을 못 쥔다(병렬 프레임 시스템 안에서 멤버를 쓰면 경합), 주장이 틱마다 쏟아지면 호출자가 그릇을 넘기게 올린다.
+            CharacterSweepScratch   scratch;
             vector<CharacterRayHit> listRayHit;
-            (void)CharacterRayHit::sweepAll( *pManager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, listRayHit );
+            (void)CharacterRayHit::sweepAll( *pManager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, scratch, listRayHit );
             for ( const CharacterRayHit& swept : listRayHit )
             {
                 if ( swept._pObject == &target )

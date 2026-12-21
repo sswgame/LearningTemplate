@@ -130,6 +130,7 @@ namespace sw
         , _remotePawnTable{}
         , _listConnectionScratch{}
         , _listLagScratch{}
+        , _listRewindCastScratch{}
         , _listFloorScratch{}
         , _listEnemyNetObjectID{}
         , _listNetObjectScratch{}
@@ -1106,7 +1107,8 @@ namespace sw
         }
     }
 
-    bool ShooterNetPawnComponent::raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask, CharacterRayHit& outHit )
+    bool ShooterNetPawnComponent::raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask,
+                                                        vector<PhysicsCastHit3D>& inoutCastScratch, CharacterRayHit& outHit )
     {
         const RagdollComponent* pRagdoll = object.getComponent<RagdollComponent>();
         const IPhysicsScene3D*  pScene   = manager.getSubsystem<ScenePhysicsSubsystem>().findScene3D();
@@ -1121,17 +1123,16 @@ namespace sw
         Ray                absoluteRay = ray;
         absoluteRay._origin            = origin.toAbsolute( ray._origin );
         PhysicsQueryFilter filter;
-        filter._layerMask             = layerMask;
-        bool                     bHit = false;
-        vector<PhysicsCastHit3D> listHit;
+        filter._layerMask = layerMask;
+        bool bHit         = false;
         for ( size_t bodyIndex = 0; bodyIndex < listNow.size(); ++bodyIndex )
         {
             // 과거 자세의 바디를 쏜 광선을 지금 자세의 바디로 옮겨 실제 셰이프에 묻는다. 다른 바디에 먼저 닿아도 이 바디만 본다.
             const Ray               moved = absoluteRay.moveWithBody( past._listBody[bodyIndex], listNow[bodyIndex] );
             const PhysicsBodyHandle body  = pRagdoll->getRagdoll()._listBody[bodyIndex];
-            listHit.clear();
-            (void)pScene->raycastAll( origin.toLocal( moved._origin ), moved._direction, maxDistance, filter, listHit );
-            for ( const PhysicsCastHit3D& hit : listHit )
+            inoutCastScratch.clear();
+            (void)pScene->raycastAll( origin.toLocal( moved._origin ), moved._direction, maxDistance, filter, inoutCastScratch );
+            for ( const PhysicsCastHit3D& hit : inoutCastScratch )
             {
                 const bool bFarther = bHit && hit._distance >= outHit._distance;
                 if ( hit._body != body || bFarther )
@@ -1183,7 +1184,7 @@ namespace sw
                 const ShooterEnemyView* pView   = VectorUtil::findBy<&ShooterEnemyView::_netObjectID>( pGameMode->getEnemyViews(), past._netObjectID );
                 const GameObject*       pObject = pView != nullptr ? manager.resolveGameObject( pView->_object ) : nullptr;
                 const bool              bMissed = pObject == nullptr || past.mayIntersect( absoluteRay, maxDistance ) == false ||
-                                     raycastRewoundBodies( manager, *pObject, past, ray, maxDistance, layerMask, hit ) == false;
+                                     raycastRewoundBodies( manager, *pObject, past, ray, maxDistance, layerMask, _listRewindCastScratch, hit ) == false;
                 if ( bMissed )
                     continue;
             }

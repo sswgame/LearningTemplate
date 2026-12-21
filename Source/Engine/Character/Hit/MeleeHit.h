@@ -17,6 +17,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
+#include "Engine/Character/Hit/CharacterRayHit.h"
 #include "Engine/Object/Component/Component.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -50,6 +51,8 @@ namespace sw
 
 namespace sw
 {
+    struct MeleeSweepScratch;
+
     /** @brief 스윕이 찾은 맞음 하나입니다. */
     struct SW_API MeleeHit
     {
@@ -83,13 +86,25 @@ namespace sw
                 visit( listCurrent.front(), listCurrent.back() );
         }
         /**
-         * @brief 칼날을 쓸어 새로 맞은 오브젝트를 @p outListHit 끝에 붙이고, @p authority 가 `Authority` 면 맞음을 전달합니다.
+         * @brief 칼날을 쓸어 새로 맞은 오브젝트를 @p inoutScratch 의 `_listHit` 에 채우고(먼저 지운다), @p authority 가 `Authority` 면 맞음을 전달합니다.
          * @details `forEachBladeSegment` 의 토막마다 `CharacterRayHit::sweepAll` 로 쓴다. 공격자와 그 아래 오브젝트, @p inoutListHitTarget 에 이미 있는 오브젝트는 건너뛰고, 새로 맞은 것은
          *          거기에 더한다(창 하나에 오브젝트 하나는 한 번). 맞음의 때린 쪽은 @p attacker 이다. 전달은 모든 토막을 쓴 뒤에 한다 — 받는 쪽이 오브젝트를
          *          만들고 지워도 스윕이 보던 목록이 흔들리지 않는다.
          * @return 새로 맞은 오브젝트 수입니다.
          */
         static uint32 sweep( GameObject& attacker, vector_reference<const float3> listPrevious, vector_reference<const float3> listCurrent, const MeleeHitParams& params,
-                             MeleeHitAuthority authority, vector<GameObjectHandle>& inoutListHitTarget, vector<MeleeHit>& outListHit );
+                             MeleeHitAuthority authority, vector<GameObjectHandle>& inoutListHitTarget, MeleeSweepScratch& inoutScratch );
+    };
+
+    /**
+     * @brief `MeleeHit::sweep` 의 그릇입니다. 틱마다 휘두르는 쪽(컴포넌트 · 알림 상태)이 하나를 멤버로 쥐고 넘겨 지역 벡터 할당을 없앱니다.
+     * @details `sweep` 이 시작할 때 `_listHit` 를 지우고 새로 맞은 것을 채운다(결과는 `_listHit` 에서 읽는다). 맞음 전달(`deliverHit`)이 같은 쪽 스윕을 다시 부르면 이 그릇이 덮이므로
+     *          한 그릇은 한 주인의 스윕 하나에만 쓴다.
+     */
+    struct MeleeSweepScratch
+    {
+        CharacterSweepScratch   _cast{};
+        vector<CharacterRayHit> _listRayHit{};
+        vector<MeleeHit>        _listHit{};
     };
 } // namespace sw

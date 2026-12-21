@@ -76,6 +76,8 @@ namespace sw
         vector<float3> _listPreviousPoint;
         PROPERTY( Transient )
         vector<float3> _listBladeScratch; ///< 이번 스윕의 표본점을 모으는 버퍼 — 끝나면 지난 표본점과 맞바꾼다(틱마다 새 벡터를 만들지 않는다)
+        PROPERTY( Transient )
+        MeleeSweepScratch _sweepScratch; ///< 스윕의 물리 질의 · 맞음 그릇 — 용량을 이어 틱마다 할당하지 않는다
         /** @brief 순간이동하면 지난 칼날을 잊는다 — 지나가지 않은 길을 쓸지 않는다. */
         PROPERTY( Transient )
         SceneTeleportCursor _teleport;
@@ -107,6 +109,7 @@ namespace sw
     MeleeHitboxComponent::MeleeHitboxComponent()
         : _listPreviousPoint{}
         , _listBladeScratch{}
+        , _sweepScratch{}
         , _teleport{}
         , _bIsAttacking{ SW_FALSE }
     {
@@ -208,8 +211,7 @@ namespace sw
         params._radius = _bladeRadius;
         params._damage = static_cast<float32>( _damage );
         params._bIs2D  = true;
-        vector<MeleeHit> listHit;
-        (void)MeleeHit::sweep( *pAttacker, _listPreviousPoint, listCurrent, params, MeleeHit::getProcessAuthority(), _listHitTarget, listHit );
+        (void)MeleeHit::sweep( *pAttacker, _listPreviousPoint, listCurrent, params, MeleeHit::getProcessAuthority(), _listHitTarget, _sweepScratch );
         _listPreviousPoint.swap( listCurrent ); // 지난 버퍼는 다음 스윕이 다시 쓴다
     }
 } // namespace sw

@@ -34,6 +34,7 @@
 #include "Engine/Character/Hit/MeleeSweepHistory.h"
 #include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"
@@ -339,7 +340,8 @@ namespace sw
         /** @brief 적 @p object 의 히트박스 바디 자세를 지금 물리 씬에서 읽습니다(절대 자리, 에셋 바디 순서). 바디가 아직 없으면 비웁니다. */
         static void collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outListBody );
         /** @brief 되감은 적 하나의 바디들에 광선을 물어 가장 가까운 맞음을 찾습니다. */
-        [[nodiscard]] static bool         raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask, CharacterRayHit& outHit );
+        [[nodiscard]] static bool         raycastRewoundBodies( const GameObjectManager& manager, const GameObject& object, const LagRecord& past, const Ray& ray, float32 maxDistance, uint32 layerMask,
+                                                                vector<PhysicsCastHit3D>& inoutCastScratch, CharacterRayHit& outHit );
         static RemoteControllerComponent* findRemoteController( const GameObjectManager& manager, const ServerPawn& pawn );
         /** @brief 입력 틱이 없는 프레임의 발동까지 놓치지 않게 이번 프레임 폰 의도의 발동을 모읍니다(클라이언트, 프레임마다). */
         void collectPendingTriggers( const ShooterBodyMovementComponent& movement );
@@ -376,6 +378,8 @@ namespace sw
         vector<int32> _listConnectionScratch;
         PROPERTY( Transient )
         vector<LagRecord> _listLagScratch;
+        PROPERTY( Transient )
+        vector<PhysicsCastHit3D> _listRewindCastScratch; ///< 서버 — 되감은 바디마다 `raycastAll` 결과를 받는 그릇
         PROPERTY( Transient )
         vector<ShooterFloorStep> _listFloorScratch;
         PROPERTY( Transient )
