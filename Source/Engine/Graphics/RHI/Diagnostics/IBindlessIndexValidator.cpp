@@ -9,32 +9,18 @@
 
 namespace sw
 {
-    bool BindlessIndexValidatorBase::validateIndex( const IRHIDevice& device, RHIBindlessIndexSpace space, RHIDescriptorIndex index, const hashed_string& passName, const hashed_string& fieldName,
-                                                    uint32 element )
+    // 검사하지 않는 바탕이라 인자를 이름 없이 받는다(쓰지 않는 인자마다 `(void)` 를 적지 않는다).
+    bool BindlessIndexValidatorBase::validateIndex( const IRHIDevice&, RHIBindlessIndexSpace, RHIDescriptorIndex, const hashed_string&, const hashed_string&, uint32 )
     {
-        (void)device;
-        (void)space;
-        (void)index;
-        (void)passName;
-        (void)fieldName;
-        (void)element;
         return true;
     }
 
-    void BindlessIndexValidatorBase::recordAbsent( const hashed_string& passName, const hashed_string& fieldName, uint32 element )
+    void BindlessIndexValidatorBase::recordAbsent( const hashed_string&, const hashed_string&, uint32 )
     {
-        (void)passName;
-        (void)fieldName;
-        (void)element;
     }
 
-    bool BindlessIndexValidatorBase::validateStride( const IRHIDevice& device, const hashed_string& passName, const hashed_string& fieldName, uint32 shaderStride, RHIBufferSRVIndex buffer )
+    bool BindlessIndexValidatorBase::validateStride( const IRHIDevice&, const hashed_string&, const hashed_string&, uint32, RHIBufferSRVIndex )
     {
-        (void)device;
-        (void)passName;
-        (void)fieldName;
-        (void)shaderStride;
-        (void)buffer;
         return true;
     }
 

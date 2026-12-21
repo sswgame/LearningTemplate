@@ -697,9 +697,8 @@ namespace sw
         const engine::StartupSetup& setup     = *build._pStartupSetup;
         const bool                  bNoDevice = overlapsHostMask( build._host, EngineSubsystemHost::kServer ) || setup._bHeadlessRequested || setup._bScenarioPlayback;
         AudioSubsystem&             audio     = scope.addSubsystem( bNoDevice ? AudioSubsystem::createNull() : AudioSubsystem::create() );
-        const bool                  bExposed  = scope.exposeMember<IEngineAudio>( audio, audio.getEngineAudio() ) && scope.exposeMember<ISoundPlayer>( audio, audio.getSoundPlayer() );
+        [[maybe_unused]] const bool bExposed  = scope.exposeMember<IEngineAudio>( audio, audio.getEngineAudio() ) && scope.exposeMember<ISoundPlayer>( audio, audio.getSoundPlayer() );
         SW_ASSERT( bExposed );
-        (void)bExposed;
     } );
 } // namespace sw
 

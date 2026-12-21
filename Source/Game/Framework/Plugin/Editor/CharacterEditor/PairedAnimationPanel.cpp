@@ -234,9 +234,9 @@ namespace sw::editor
         return result;
     }
 
-    void PairedAnimationPanel::populatePreviewScene( Scene& scene )
+    void PairedAnimationPanel::populatePreviewScene( Scene& /*scene*/ )
     {
-        (void)scene; // 역할 오브젝트는 프리팹을 고른 뒤 놓는다(`PairedAnimationPreviewController::sync`)
+        // 역할 오브젝트는 프리팹을 고른 뒤 놓는다(`PairedAnimationPreviewController::sync`)
         _previewController.clearSpawned();
     }
 

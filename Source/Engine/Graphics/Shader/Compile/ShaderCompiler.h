@@ -3,6 +3,7 @@
  * @brief DXC 와 D3DCompiler 로 HLSL 을 여러 백엔드용으로 컴파일하는 셰이더 컴파일러 인터페이스입니다.
  */
 #pragma once
+#include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/span.h"
 #include "Core/Math/BitUtil.h"
@@ -73,7 +74,7 @@ namespace sw
         /** @brief 스테이지의 가시성 비트입니다. `Count` 이상이면 `None` 입니다. */
         [[nodiscard]] static constexpr ShaderStageFlag toFlag( ShaderStage stage ) noexcept
         {
-            return ( stage < ShaderStage::Count ) ? static_cast<ShaderStageFlag>( BitUtil::bit( static_cast<uint8>( stage ) ) ) : ShaderStageFlag::None;
+            return ( stage < ShaderStage::Count ) ? static_cast<ShaderStageFlag>( EnumUtil::bit<uint8>( stage ) ) : ShaderStageFlag::None;
         }
 
         /** @brief @p entryPoint 가 비어 있으면 스테이지의 기본 진입점(테이블의 `_pEntryPoint`)을 반환합니다. 진입점 기본값은 이 테이블 하나가 정합니다. */

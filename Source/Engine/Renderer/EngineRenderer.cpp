@@ -515,11 +515,10 @@ namespace sw
     // 세 단계를 빌려 든다 — 공장이 찾으므로 먼저 만든다. 렌더러를 두지 않는 호스트(전용 서버 · 하네스)는 만들지 않는다(`kSubsystemHost`).
     SW_ENGINE_SUBSYSTEM( EngineRendererSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        EngineRendererSubsystem& subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
-        EngineRenderer&          renderer  = subsystem.getEngineRenderer();
-        const bool               bExposed  = scope.exposeMember<IEngineRenderer>( subsystem, renderer );
+        EngineRendererSubsystem&    subsystem = scope.emplaceSubsystem<EngineRendererSubsystem>( scope.getScope(), scope.get<RHISubsystem>(), scope.get<FrameRendererSubsystem>(), scope.get<RenderThreadSubsystem>() );
+        EngineRenderer&             renderer  = subsystem.getEngineRenderer();
+        [[maybe_unused]] const bool bExposed  = scope.exposeMember<IEngineRenderer>( subsystem, renderer );
         SW_ASSERT( bExposed );
-        (void)bExposed;
 
         // 렌더러가 든 프로세스 수명 상태 가운데 앞 게임 인스턴스의 몫(감시 값의 누적 카운터 · 개발 지연 장치의 변형 PSO)을 인스턴스 경계에서 비우는 짝이다.
         // 렌더러는 장치를 들어 프로세스 수명이라 경계 함수를 재정의할 수 없다(`kSubsystemLifetimeMatches`). 언리얼은 PIE 를 멈출 때 월드를 정리하며 월드에 매인 렌더 상태를 놓는다.

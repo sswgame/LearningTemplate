@@ -970,7 +970,7 @@ namespace sw::editor
             const MeshVertex& vertex     = _sourceData._listVertex[index];
             outMesh._listPosition[index] = vertex.getPosition();
             outMesh._listNormal[index]   = vertex.getNormal();
-            outMesh._listUV[index]       = float2{ vertex._arrUV[0], vertex._arrUV[1] };
+            outMesh._listUV[index]       = vertex.getUV();
             outMesh._listColor[index]    = float4{ vertex._arrColor[0], vertex._arrColor[1], vertex._arrColor[2], vertex._arrColor[3] };
         }
     }

@@ -28,9 +28,8 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Moves the mesh relative to its pivot by an offset."; }
 
-        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            (void)context;
             return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyPivotAdjust( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( getVector3( _offsetParam ) ) ) );
         }
 

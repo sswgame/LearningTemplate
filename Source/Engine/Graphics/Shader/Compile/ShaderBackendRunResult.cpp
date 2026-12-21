@@ -51,11 +51,9 @@ namespace sw
                 }
 
                 STDMETHOD( Open )
-                ( D3D_INCLUDE_TYPE includeType, LPCSTR pFileName, LPCVOID pParentData,
+                ( D3D_INCLUDE_TYPE /*includeType*/, LPCSTR pFileName, LPCVOID /*pParentData*/,
                   LPCVOID* ppData, UINT* pBytes ) override
                 {
-                    (void)includeType;
-                    (void)pParentData;
                     const bool bInvalidIncludeArguments = pFileName == nullptr || ppData == nullptr || pBytes == nullptr;
                     if ( bInvalidIncludeArguments )
                         return E_FAIL;

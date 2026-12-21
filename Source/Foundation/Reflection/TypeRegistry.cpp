@@ -192,9 +192,8 @@ namespace sw
             template <typename TMap, typename TTypePointer>
             static void appendAliveTypes( const TMap& mapType, vector<TTypePointer>& outListType )
             {
-                for ( const auto& [fqn, pInfo] : mapType )
+                for ( [[maybe_unused]] const auto& [fqn, pInfo] : mapType )
                 {
-                    (void)fqn;
                     if ( pInfo->isAlive() )
                         outListType.push_back( pInfo.get() );
                 }
@@ -410,7 +409,7 @@ namespace sw
             inoutClash = string( assigned.error().detail() );
     }
 
-    bool TypeRegistry::eraseWireTypeNameLocked( const hashed_string& name, const WireTypeKind kind )
+    bool TypeRegistry::eraseWireTypeNameLocked( [[maybe_unused]] const hashed_string& name, const WireTypeKind kind )
     {
         const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( name.getHash() );
         const bool                 bSameKind = pExisting != nullptr && pExisting->_kind == kind;
@@ -456,7 +455,6 @@ namespace sw
         {
             for ( auto& [name, pNamed] : _mapNameToEnum )
             {
-                (void)name;
                 if ( pNamed == pRetired )
                     pNamed = pEnumInfo;
             }
@@ -590,9 +588,8 @@ namespace sw
         const unordered_set<const TypeInfo*>& uniqueRoot = roots._uniqueType;
         if ( uniqueRoot.empty() )
             return;
-        for ( const auto& [fqn, pInfo] : _mapFqnToClassType )
+        for ( [[maybe_unused]] const auto& [fqn, pInfo] : _mapFqnToClassType )
         {
-            (void)fqn;
             if ( pInfo->isAlive() == false )
                 continue;
             // 부모 이름을 따라 올라가며 바뀐 타입을 만나는지 본다. 묘비도 따라간다(해제가 내려가는 타입의 자손을 찾는다). 순환은 깊이 상한에서 끊긴다.
@@ -841,9 +838,8 @@ namespace sw
         // 내려가는 타입의 자손(다른 모듈)을 묘비로 바꾸기 전에 찾는다 — 그 자손만 상속 캐시(내려가는 모듈의 접근자를 가리킨다)를 버리고 다시 짓는다.
         TypeRootSet                     unloading;
         unordered_set<const TypeInfo*>& uniqueUnloading = unloading._uniqueType;
-        for ( const auto& [fqn, pInfo] : _mapFqnToClassType )
+        for ( [[maybe_unused]] const auto& [fqn, pInfo] : _mapFqnToClassType )
         {
-            (void)fqn;
             if ( pInfo->_moduleName == hashModule && pInfo->isAlive() )
                 uniqueUnloading.insert( pInfo.get() );
         }

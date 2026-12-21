@@ -86,7 +86,6 @@ namespace sw::editor
         const SceneObjectReference* pValue = Internal::findRowReference( model, rowID, pProp );
         if ( pValue == nullptr )
             return false;
-        const PropertyInfo&   prop         = *pProp;
         const SceneSubsystem& sceneManager = editor::getSubsystem<SceneSubsystem>();
 
         uint64                                  resolvedID{ 0 };

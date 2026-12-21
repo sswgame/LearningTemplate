@@ -24,9 +24,8 @@ namespace sw
         {
         public:
             void* allocate( size_t size, size_t alignment ) override { return Memory::allocateAligned( size, alignment ); }
-            void  deallocate( void* pPointer, size_t size ) override
+            void  deallocate( void* pPointer, size_t /*size*/ ) override
             {
-                (void)size;
                 if ( pPointer != nullptr )
                     Memory::free( pPointer );
             }

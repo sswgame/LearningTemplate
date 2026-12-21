@@ -93,10 +93,8 @@ namespace sw
     {
         struct ReplayAutomationStepsInternal
         {
-            static bool runNothing( IAutomationStepContext& context, const AutomationStep& step )
+            static bool runNothing( IAutomationStepContext& /*context*/, const AutomationStep& /*step*/ )
             {
-                (void)context;
-                (void)step;
                 return true; // 일은 붙잡기 함수가 했다
             }
 

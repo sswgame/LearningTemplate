@@ -112,15 +112,13 @@ namespace sw
         return true;
     }
 
-    bool UIScreen::onUnhandledAction( const hashed_string& action )
+    bool UIScreen::onUnhandledAction( const hashed_string& /*action*/ )
     {
-        (void)action;
         return false;
     }
 
-    void UIScreen::onTick( float32 deltaSeconds )
+    void UIScreen::onTick( float32 /*deltaSeconds*/ )
     {
-        (void)deltaSeconds;
     }
 
     void UIScreen::onTreeRebuilt()

@@ -105,7 +105,7 @@ namespace sw
         // 전송 콜백(I/O 스레드) — `_streamEvents` 가 넘긴다
         void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
-        void handleWritable( StreamConnectionHandle handle ) { (void)handle; }
+        void handleWritable( StreamConnectionHandle /*handle*/ ) {}
         void handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
 
         void       pollTransport();

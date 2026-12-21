@@ -112,10 +112,8 @@ namespace sw
          * @brief 창 크기가 바뀌었음을 알립니다. 기본은 아무것도 하지 않습니다.
          * @details WGL · GLX 는 창이 곧 드로어블이라 OS 가 크기를 따르게 한다. EGL 의 Wayland 는 렌더링 표면(`wl_egl_window`)의 크기를 클라이언트가 직접 알려야 한다.
          */
-        virtual void resize( uint32 width, uint32 height )
+        virtual void resize( uint32 /*width*/, uint32 /*height*/ )
         {
-            (void)width;
-            (void)height;
         }
 
         /** @brief 백버퍼를 화면에 내보냅니다. */
@@ -127,11 +125,11 @@ namespace sw
          */
         [[nodiscard]] virtual void* createWindowSurface( const RHISwapChainDesc& desc );
         /** @brief `createWindowSurface` 가 만든 표면을 놓습니다. 렌더 스레드는 프레임 끝마다 메인 창으로 돌아가 있으므로 그 표면에 걸려 있지 않습니다. */
-        virtual void destroyWindowSurface( void* pSurface ) { (void)pSurface; }
+        virtual void destroyWindowSurface( void* /*pSurface*/ ) {}
         /** @brief 이 스레드에서 컨텍스트를 @p pSurface 에 겁니다. nullptr 이면 메인 창입니다(`makeCurrent`). */
         [[nodiscard]] virtual bool makeCurrentOnWindowSurface( void* pSurface );
         /** @brief @p pSurface 의 백버퍼를 내보냅니다. 컨텍스트가 그 표면에 걸려 있어야 합니다. */
-        virtual void presentWindowSurface( void* pSurface ) { (void)pSurface; }
+        virtual void presentWindowSurface( void* /*pSurface*/ ) {}
 
         /** @brief VSync 간격을 바꿉니다. 값이 바뀔 때만 불립니다. */
         virtual void setSwapInterval( bool bVSync ) = 0;

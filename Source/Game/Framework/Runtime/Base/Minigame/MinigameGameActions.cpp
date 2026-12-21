@@ -29,9 +29,8 @@ namespace sw
          * @details 언리얼 스트리밍 볼륨 · 레벨 프리스트리밍, 유니티 `Addressables.DownloadDependenciesAsync` 를 문 앞 볼륨에서 부르는 자리다. 파일 읽기는 화면 · 저장 장치의 일이라 월드마다 한다(서버 판정을 보지 않는다).
          *          게임 인스턴스(흐름)가 없거나 정의를 못 읽으면 실패라 볼륨은 발동한 것으로 치지 않는다.
          */
-        ActionResult runMinigamePreload( ActionContext& context, const MinigamePreloadActionParams& params )
+        ActionResult runMinigamePreload( ActionContext& /*context*/, const MinigamePreloadActionParams& params )
         {
-            (void)context;
             MinigameSubsystem* const pFlow = game::findSubsystem<MinigameSubsystem>();
             if ( pFlow == nullptr || pFlow->preload( params._minigame.view() ) == false )
                 return ActionResult::Failed;

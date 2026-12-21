@@ -40,20 +40,15 @@ namespace sw
             }
 
             /** @brief OS 규칙의 사용자 폴더입니다. 리눅스는 @p pLinuxEnvironment(없으면 `$HOME/<pLinuxHomeRelative>`) 아래, Windows 는 데이터 · 설정 모두 `LOCALAPPDATA` 아래다. */
-            static AbsolutePath findPlatformFolder( const utf8* pLinuxEnvironment, const utf8* pLinuxHomeRelative, string_view gameName )
+            static AbsolutePath findPlatformFolder( [[maybe_unused]] const utf8* pLinuxEnvironment, [[maybe_unused]] const utf8* pLinuxHomeRelative, [[maybe_unused]] string_view gameName )
             {
 #if defined( SW_PLATFORM_WINDOWS )
-                (void)pLinuxEnvironment;
-                (void)pLinuxHomeRelative;
                 return makeUnderEnvironment( "LOCALAPPDATA", nullptr, "SWEngine", gameName );
 #elif defined( SW_PLATFORM_LINUX )
                 return makeUnderEnvironment( pLinuxEnvironment, pLinuxHomeRelative, "swengine", gameName );
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
                 // 샌드박스 플랫폼은 사용자 폴더 규칙이 없다 — 플랫폼 부팅이 `kUserDataRootVariable` 을 앱 폴더로 정한다(Android `internalDataPath`, 웹 영속 마운트).
                 // 덮어쓰기가 이미 답했어야 한다. 여기 닿았으면 부팅이 정하지 않은 것이다.
-                (void)pLinuxEnvironment;
-                (void)pLinuxHomeRelative;
-                (void)gameName;
                 return {};
 #else
     #error "Unsupported platform"

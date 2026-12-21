@@ -32,11 +32,10 @@ namespace sw
             /** @brief 스테이지 태그(`vs` …)의 스테이지입니다. 모르면 빈 값입니다. */
             static optional<ShaderStage> findStage( string_view tag )
             {
-                for ( const ShaderStage stage : EnumRange<ShaderStage>{} )
-                {
-                    if ( string_view( ShaderStageInfo::find( stage )._pTag ) == tag )
-                        return stage;
-                }
+                ShaderStage stage{};
+                if ( tryFindEnumIf( [tag]( ShaderStage candidate )
+                { return string_view( ShaderStageInfo::find( candidate )._pTag ) == tag; }, stage ) )
+                    return stage;
                 return nullopt;
             }
 

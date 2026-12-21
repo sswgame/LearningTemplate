@@ -1599,12 +1599,8 @@ namespace sw
     bool TextureCache::wasLayerBakedAfter( string_view albedoTarget, uint32 serial ) const
     {
         ScopedLock<mutex> lock{ _impl->_bakeMutex };
-        for ( const pair<string, uint32>& baked : _impl->_listBakedTarget )
-        {
-            if ( baked.second > serial && StringUtil::equals( baked.first, albedoTarget ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _impl->_listBakedTarget, [serial, albedoTarget]( const pair<string, uint32>& baked )
+        { return baked.second > serial && StringUtil::equals( baked.first, albedoTarget ); } );
     }
 
     void TextureCache::release( string_view relativePath )
@@ -1847,13 +1843,8 @@ namespace sw
         ScopedLock<mutex> lock{ cache._awaitingMutex };
         for ( vector<shared_ptr<TextureLoadOperation>>* pList : { &cache._listAwaitingUpload, &cache._listUploading } )
         {
-            for ( size_t index = 0; index < pList->size(); ++index )
-            {
-                if ( ( *pList )[index].get() != this )
-                    continue;
-                pList->erase( pList->begin() + static_cast<ptrdiff_t>( index ) );
-                break;
-            }
+            VectorUtil::removeIf( *pList, [this]( const shared_ptr<TextureLoadOperation>& pOperation )
+            { return pOperation.get() == this; } ); // 두 번 들어가지 않는다(`addUnique`)
         }
     }
 
@@ -2041,9 +2032,8 @@ namespace sw
 namespace sw
 {
     // 렌더 타깃 크기를 받는 쪽: 카메라(컴포넌트 모델 코어, Graphics 아래 층)가 인터페이스로 찾는다. 캐시는 에셋 매니저와 수명이 같다. 공장이 그 매니저를 받으므로 매니저 공장이 먼저 돈다.
-    SW_ENGINE_SUBSYSTEM( IRenderTargetDeclarationSink, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( IRenderTargetDeclarationSink, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         AssetManager& assetManager = scope.get<AssetManager>();
         (void)scope.exposeMember( assetManager, assetManager.getAssetCache<TextureCache>().getRenderTargetDeclarationSink() ); // 주인은 캐시를 가진 에셋 매니저다
     } );

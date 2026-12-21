@@ -22,6 +22,12 @@ namespace sw
                 return true;
             }
 
+            /** @brief 상자의 모서리입니다. @p mask 의 비트 0 · 1 · 2 가 X · Y · Z 의 최소(0) · 최대(1)다. */
+            static float3 pickCorner( const AABB& box, uint32 mask )
+            {
+                return float3{ ( mask & 1u ) != 0 ? box._max._x : box._min._x, ( mask & 2u ) != 0 ? box._max._y : box._min._y, ( mask & 4u ) != 0 ? box._max._z : box._min._z };
+            }
+
             /** @brief 클립 좌표를 w 로 나눠 화면 좌표로 옮깁니다(왼쪽 위가 @p screenOrigin, NDC 는 y 위가 + · 화면은 y 아래가 +). 점 · 선분 · 개발 겹치기 · 에디터 기즈모의 한 벌이다. */
             static float2 toScreen( const float4& clip, const float2& screenOrigin, const float2& screenSize )
             {
@@ -121,13 +127,9 @@ namespace sw
                 if ( ( corner & axisBit ) != 0 )
                     continue; // 모서리 하나를 그 축의 최소 쪽 끝에서만 센다(열두 개)
                 const uint32 other = corner | axisBit;
-                const float3 cornerA{ ( corner & 1u ) != 0 ? box._max._x : box._min._x, ( corner & 2u ) != 0 ? box._max._y : box._min._y,
-                                      ( corner & 4u ) != 0 ? box._max._z : box._min._z };
-                const float3 cornerB{ ( other & 1u ) != 0 ? box._max._x : box._min._x, ( other & 2u ) != 0 ? box._max._y : box._min._y,
-                                      ( other & 4u ) != 0 ? box._max._z : box._min._z };
-                float2 screenA{};
-                float2 screenB{};
-                if ( projectSegment( viewProj, cornerA, cornerB, screenOrigin, screenSize, screenA, screenB ) == false )
+                float2       screenA{};
+                float2       screenB{};
+                if ( projectSegment( viewProj, SceneViewQueryInternal::pickCorner( box, corner ), SceneViewQueryInternal::pickCorner( box, other ), screenOrigin, screenSize, screenA, screenB ) == false )
                     continue;
                 outMin = float2{ MathUtil::min( outMin._x, MathUtil::min( screenA._x, screenB._x ) ), MathUtil::min( outMin._y, MathUtil::min( screenA._y, screenB._y ) ) };
                 outMax = float2{ MathUtil::max( outMax._x, MathUtil::max( screenA._x, screenB._x ) ), MathUtil::max( outMax._y, MathUtil::max( screenA._y, screenB._y ) ) };

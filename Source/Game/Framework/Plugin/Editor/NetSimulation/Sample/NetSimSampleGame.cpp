@@ -157,9 +157,9 @@ namespace sw
 
             /** @brief 같은 슬롯에 새 연결이 오면 앞 연결의 입력을 물려받지 않는다. */
             void onConnectionOpened( int32 connectionID ) { removePendingMove( connectionID ); }
-            void onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
+            void onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
             {
-                (void)reason; // 이유와 상관없이 그 연결의 입력은 버린다
+                // 이유와 상관없이 그 연결의 입력은 버린다
                 removePendingMove( connectionID );
             }
 
@@ -185,9 +185,9 @@ namespace sw
                 }
             }
 
-            void onTickEnd( NetSimWorld& world, float32 deltaTime ) override
+            void onTickEnd( NetSimWorld& world, float32 /*deltaTime*/ ) override
             {
-                (void)deltaTime;                          // 이동은 onTickBegin 에서 끝났다
+                // 이동은 onTickBegin 에서 끝났다
                 NetSimSampleStateBody& body = _stateBody; // 틱마다 새 벡터를 짓지 않고 저장 공간을 다시 쓴다
                 body._serverTick            = world.getLocalTick();
                 body._listAvatar.clear();
@@ -334,9 +334,9 @@ namespace sw
                     SW_LOG_ERROR_ID( "NetSimSampleGame.NetSimSampleGameClientCouldNot", "NetSimSampleGame: the client could not claim its message kinds - nothing is shown" );
             }
 
-            NetHandleResult receive( NetSimSampleGameInternal::StateMessage, const NetMessageContext& context, const NetSimSampleStateBody& body )
+            NetHandleResult receive( NetSimSampleGameInternal::StateMessage, const NetMessageContext& /*context*/, const NetSimSampleStateBody& body )
             {
-                (void)context; // 서버(연결 0)가 보낸 것뿐이다
+                // 서버(연결 0)가 보낸 것뿐이다
                 const uint32 serverTick = body._serverTick;
                 // 비신뢰 채널이라 순서가 뒤바뀔 수 있다 — 더 낡은 틱의 목록은 버린다.
                 if ( _bHasState && serverTick <= _lastStateTick )
@@ -347,9 +347,9 @@ namespace sw
                 return NetHandleResult::Handled;
             }
 
-            void onTickBegin( NetSimWorld& world, float32 deltaTime ) override
+            void onTickBegin( NetSimWorld& world, float32 /*deltaTime*/ ) override
             {
-                (void)deltaTime; // 이동은 틱마다 고정 비율로 다가간다
+                // 이동은 틱마다 고정 비율로 다가간다
                 if ( world.isConnected() )
                     sendMove( world );
                 showAvatars( world );

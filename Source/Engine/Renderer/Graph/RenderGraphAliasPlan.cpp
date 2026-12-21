@@ -66,16 +66,9 @@ namespace sw
         for ( size_t orderIndex : listOrder )
         {
             const RenderGraphAliasCandidate& candidate = listCandidate[orderIndex];
-            Slot*                            pReuse    = nullptr;
-            for ( Slot& slot : listSlot )
-            {
-                // 엄격히 앞 레벨에서 끝난 칸만 — 같은 레벨은 병렬로 기록되어 GPU 에서 겹칠 수 있다.
-                if ( slot._descKey == candidate._descKey && slot._lastLevel < candidate._firstLevel )
-                {
-                    pReuse = &slot;
-                    break;
-                }
-            }
+            // 엄격히 앞 레벨에서 끝난 칸만 — 같은 레벨은 병렬로 기록되어 GPU 에서 겹칠 수 있다.
+            Slot* pReuse = VectorUtil::findIf( listSlot, [&candidate]( const Slot& slot )
+            { return slot._descKey == candidate._descKey && slot._lastLevel < candidate._firstLevel; } );
             if ( pReuse == nullptr )
             {
                 listSlot.push_back( Slot{ candidate._name, candidate._descKey, candidate._firstLevel, candidate._lastLevel, candidate._bPlaceable, candidate._attachmentIndex } );

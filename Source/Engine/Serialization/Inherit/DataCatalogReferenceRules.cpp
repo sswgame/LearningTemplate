@@ -533,12 +533,8 @@ namespace sw
 
     bool DataCatalogReferenceRules::isRootMentioned( string_view text ) const
     {
-        for ( const DataCatalogReferenceRule& rule : _listRule )
-        {
-            if ( DataCatalogReferencesInternal::isElementMentioned( text, rule._rootName ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( _listRule, [text]( const DataCatalogReferenceRule& rule )
+        { return DataCatalogReferencesInternal::isElementMentioned( text, rule._rootName ); } );
     }
 
     bool DataCatalogReferenceRules::validateDocument( const XMLNode& root, ValidationContext& issues ) const
@@ -671,32 +667,13 @@ namespace sw
 
     bool DataCatalogKeyCheck::isMentioned( string_view text ) const
     {
-        for ( const DataCatalogKeyTarget& target : _rules.getKeyTargets() )
+        // 표마다 이름 칸만 다르다 — 칸 포인터를 받아 한 식으로 훑는다.
+        const auto isMentionedIn = [text]( const auto& listRow, const auto pNameField )
         {
-            if ( DataCatalogReferencesInternal::isElementMentioned( text, target._catalog ) )
-                return true;
-        }
-        for ( const DataCatalogKeyField& field : _rules.getFieldRows() )
-        {
-            if ( DataCatalogReferencesInternal::isElementMentioned( text, field._owner ) )
-                return true;
-        }
-        for ( const DataCatalogKeyStruct& row : _rules.getStructRows() )
-        {
-            if ( DataCatalogReferencesInternal::isElementMentioned( text, row._owner ) )
-                return true;
-        }
-        for ( const DataCatalogKeyDerived& row : _rules.getDerivedRows() )
-        {
-            if ( DataCatalogReferencesInternal::isElementMentioned( text, row._type ) )
-                return true;
-        }
-        for ( const DataCatalogKeyElement& row : _rules.getElementRows() )
-        {
-            if ( DataCatalogReferencesInternal::isElementMentioned( text, row._catalog ) )
-                return true;
-        }
-        return false;
+            return VectorUtil::containsIf( listRow, [text, pNameField]( const auto& row )
+            { return DataCatalogReferencesInternal::isElementMentioned( text, row.*pNameField ); } );
+        };
+        return isMentionedIn( _rules.getKeyTargets(), &DataCatalogKeyTarget::_catalog ) || isMentionedIn( _rules.getFieldRows(), &DataCatalogKeyField::_owner ) || isMentionedIn( _rules.getStructRows(), &DataCatalogKeyStruct::_owner ) || isMentionedIn( _rules.getDerivedRows(), &DataCatalogKeyDerived::_type ) || isMentionedIn( _rules.getElementRows(), &DataCatalogKeyElement::_catalog );
     }
 
     void DataCatalogKeyCheck::addDocument( const XMLNode& root, string_view sourceName )

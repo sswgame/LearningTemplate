@@ -25,6 +25,12 @@ namespace sw
 {
     namespace
     {
+        /** @brief `RegisterClassRow::_vulkanKindMask` 의 종류 비트입니다. 표가 클래스 안 `static constexpr` 라 같은 클래스의 함수를 못 불러 밖에 둔다. */
+        constexpr uint32 makeKindBit( ShaderBindingKind kind )
+        {
+            return EnumUtil::bit<uint32>( kind );
+        }
+
         struct ShaderBindingValidatorInternal
         {
             /// @brief 한 리소스를 이름공간 키로 만들 때 쓰는 레지스터 종류입니다(DX 기준).
@@ -66,9 +72,6 @@ namespace sw
                 {           ShaderBindingKind::Unknown,                   { RegisterClass::Other, GlNamespace::Other }},
             } );
 
-            /** @brief `_vulkanKindMask` 의 종류 비트입니다. */
-            static constexpr uint32 makeKindBit( ShaderBindingKind kind ) { return EnumUtil::bit<uint32>( kind ); }
-
             /** @brief 레지스터 종류 하나에 딸린 값입니다. */
             struct RegisterClassRow
             {
@@ -78,15 +81,15 @@ namespace sw
                 uint32      _vulkanShift;    ///< Vulkan 세트 0 에서 이 범위가 시작하는 binding(`shaderslot::vk::kBShift` 등). 범위가 없으면 0
             };
 
-            // SPIR-V 는 읽기/쓰기 구조버퍼를 구분하지 않으므로 t/u 범위 모두 StorageBuffer 를 받습니다. 표 초기화가 클래스 안이라 makeKindBit 대신 시프트를 그대로 쓴다.
-            static constexpr uint32 kStorageKindMask = ( 1u << static_cast<uint32>( ShaderBindingKind::StructuredBuffer ) ) | ( 1u << static_cast<uint32>( ShaderBindingKind::RwStructuredBuffer ) );
+            // SPIR-V 는 읽기/쓰기 구조버퍼를 구분하지 않으므로 t/u 범위 모두 StorageBuffer 를 받습니다.
+            static constexpr uint32 kStorageKindMask = makeKindBit( ShaderBindingKind::StructuredBuffer ) | makeKindBit( ShaderBindingKind::RwStructuredBuffer );
 
             static constexpr auto kArrRegisterClassRow = makeKeyedEnumTable<RegisterClass, RegisterClassRow>( {
-                { RegisterClass::ConstantBuffer, { "b", shaderslot::kConstantBufferSlotCount, 1u << static_cast<uint32>( ShaderBindingKind::ConstantBuffer ), shaderslot::vk::kBShift }},
-                { RegisterClass::ShaderResource,                                                          { "t", shaderslot::kSRVSlotCount, kStorageKindMask, shaderslot::vk::kTShift }},
-                {RegisterClass::UnorderedAccess,                                                   { "u", shaderslot::kComputeUAVSlotCount, kStorageKindMask, shaderslot::vk::kUShift }},
-                {        RegisterClass::Sampler,                                                                                         { "s", shaderslot::kStaticSamplerCount, 0, 0 }},
-                {          RegisterClass::Other,                                                                                                                       { "?", 0, 0, 0 }},
+                { RegisterClass::ConstantBuffer, { "b", shaderslot::kConstantBufferSlotCount, makeKindBit( ShaderBindingKind::ConstantBuffer ), shaderslot::vk::kBShift }},
+                { RegisterClass::ShaderResource,                                            { "t", shaderslot::kSRVSlotCount, kStorageKindMask, shaderslot::vk::kTShift }},
+                {RegisterClass::UnorderedAccess,                                     { "u", shaderslot::kComputeUAVSlotCount, kStorageKindMask, shaderslot::vk::kUShift }},
+                {        RegisterClass::Sampler,                                                                           { "s", shaderslot::kStaticSamplerCount, 0, 0 }},
+                {          RegisterClass::Other,                                                                                                         { "?", 0, 0, 0 }},
             } );
 
             static constexpr auto kArrGlNamespaceName = makeKeyedEnumTable<GlNamespace, const utf8*>( {
@@ -393,6 +396,15 @@ namespace sw
 
             void report( const string& resource, string&& message ) { Internal::report( _pOutIssue, _shaderLabel, resource, std::move( message ), _issueCount ); }
 
+            /** @brief `StringBuilder::appendFormat` 서식으로 글을 지어 보고합니다. 서식이 있는 보고마다 빌더를 따로 적지 않게 한다. */
+            template <typename... Args>
+            void reportFormat( const string& resource, string_view format, const Args&... args )
+            {
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( format, args... );
+                report( resource, textBuilder.toString() );
+            }
+
             /** @brief 이 형식에서 예약 리소스가 놓일 자리입니다. `validate` 가 `Count` 를 먼저 거절한다. */
             const ShaderReservedLocation& findExpectedLocation( const ShaderReservedBinding& reserved ) const
             {
@@ -418,15 +430,8 @@ namespace sw
                 const utf8* pLocationFormat = _targetFormat == RHIBackend::Vulkan ? "set/binding" : "space/register";
                 for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
-                    const ShaderReservedBinding* pReserved{ nullptr };
-                    for ( const ShaderReservedBinding& reserved : reservedBindings() )
-                    {
-                        if ( reflected._name == reserved._name )
-                        {
-                            pReserved = &reserved;
-                            break;
-                        }
-                    }
+                    const ShaderReservedBinding* pReserved = VectorUtil::findIf( reservedBindings(), [&]( const ShaderReservedBinding& reserved )
+                    { return reflected._name == reserved._name; } );
                     if ( pReserved == nullptr )
                     {
                         validateUnnamedReservedLocation( reflected, pLocationFormat );
@@ -434,26 +439,19 @@ namespace sw
                     }
 
                     if ( Internal::kindMatches( pReserved->_kind, reflected._kind, _targetFormat ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "종류가 계약과 다릅니다 — 기대 %#, 리플렉션 %#", getEnumName( pReserved->_kind ), getEnumName( reflected._kind ) );
-                        report( reflected._name, textBuilder.toString() );
-                    }
+                        reportFormat( reflected._name, "종류가 계약과 다릅니다 — 기대 %#, 리플렉션 %#", getEnumName( pReserved->_kind ), getEnumName( reflected._kind ) );
 
                     const ShaderReservedLocation& expected = findExpectedLocation( *pReserved );
                     if ( expected._bDeclared == false )
                     {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "이 백엔드 계약에는 없는 예약 리소스가 선언돼 있습니다 (리플렉션 %#)", Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ) );
-                        report( reflected._name, textBuilder.toString() );
+                        reportFormat( reflected._name, "이 백엔드 계약에는 없는 예약 리소스가 선언돼 있습니다 (리플렉션 %#)",
+                                      Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ) );
                         continue;
                     }
                     if ( reflected._bindPoint != expected._bind || reflected._registerSpace != expected._space )
                     {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "위치가 계약과 다릅니다 — 기대 %#, 리플렉션 %#", Internal::formatLocation( pLocationFormat, expected._space, expected._bind ),
-                                                  Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ) );
-                        report( reflected._name, textBuilder.toString() );
+                        reportFormat( reflected._name, "위치가 계약과 다릅니다 — 기대 %#, 리플렉션 %#", Internal::formatLocation( pLocationFormat, expected._space, expected._bind ),
+                                      Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ) );
                     }
                 }
             }
@@ -475,10 +473,8 @@ namespace sw
                     const bool                    bSameLocation = reserved._kind == reflected._kind && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._registerSpace;
                     if ( bSameLocation == false )
                         continue;
-                    StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "예약 자리 %# 는 %# 의 자리인데 계약 표에 없는 이름이 차지합니다 (셰이더 선언과 C++ 칸 이름 표가 어긋났다)",
-                                              Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ), reserved._name );
-                    report( reflected._name, textBuilder.toString() );
+                    reportFormat( reflected._name, "예약 자리 %# 는 %# 의 자리인데 계약 표에 없는 이름이 차지합니다 (셰이더 선언과 C++ 칸 이름 표가 어긋났다)",
+                                  Internal::formatLocation( pLocationFormat, reflected._registerSpace, reflected._bindPoint ), reserved._name );
                     return;
                 }
             }
@@ -505,21 +501,12 @@ namespace sw
                         if ( EngineConstantInfo::getBuffer( constant ) != engineBuffer )
                             continue;
                         const string_view name( shaderslot::kEngineConstants[constant]._pName );
-                        bool              bFound = false;
-                        for ( const ShaderVariableInfo& variable : buffer._listVariable )
-                        {
-                            if ( string_view( variable._name ) == name )
-                            {
-                                bFound = true;
-                                break;
-                            }
-                        }
+                        const bool        bFound = VectorUtil::containsIf( buffer._listVariable, [&]( const ShaderVariableInfo& variable )
+                               { return string_view( variable._name ) == name; } );
                         if ( bFound )
                             continue;
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "%# 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 의 선언 자리와 EngineConstantInfo::getBuffer 가 어긋났다)", buffer._name,
-                                                  shaderslot::kEngineConstants[constant]._pName );
-                        report( buffer._name, textBuilder.toString() );
+                        reportFormat( buffer._name, "%# 에 엔진 상수 필드 %# 가 없습니다 (binding.hlsli 의 선언 자리와 EngineConstantInfo::getBuffer 가 어긋났다)", buffer._name,
+                                      shaderslot::kEngineConstants[constant]._pName );
                     }
 
                     uint32 userParamsOffset = constant::invalid_index::kUint32;
@@ -532,11 +519,10 @@ namespace sw
                     {
                         if ( variable._offset >= userParamsOffset || Internal::isEngineBufferField( string_view( variable._name ), engineBuffer ) )
                             continue;
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (EngineConstant 와 shaderslot::kEngineConstants 에 더하고 EngineConstantInfo::getBuffer 를 선언 자리와 맞추거나, "
-                                                  "풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
-                                                  buffer._name, variable._name );
-                        report( buffer._name, textBuilder.toString() );
+                        reportFormat( buffer._name,
+                                      "%# 필드 %# 를 C++ 가 이 버퍼의 값으로 채우지 않습니다 (EngineConstant 와 shaderslot::kEngineConstants 에 더하고 EngineConstantInfo::getBuffer 를 선언 자리와 맞추거나, "
+                                      "풀스크린 패스 칸이면 SW_PASS_CB_USER_PARAMS 에 둔다)",
+                                      buffer._name, variable._name );
                     }
                 }
             }
@@ -547,11 +533,7 @@ namespace sw
                 const Internal::RegisterClass registerClass = Internal::getRegisterClassOf( reflected._kind );
                 const uint32                  limit         = Internal::kArrRegisterClassRow[registerClass]._dx12SlotLimit;
                 if ( limit > 0 && reflected._bindPoint >= limit )
-                {
-                    StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%#%# 은 루트 시그니처의 슬롯 수(%#)를 넘습니다", string( Internal::registerClassLetter( registerClass ) ), reflected._bindPoint, limit );
-                    report( reflected._name, textBuilder.toString() );
-                }
+                    reportFormat( reflected._name, "%#%# 은 루트 시그니처의 슬롯 수(%#)를 넘습니다", string( Internal::registerClassLetter( registerClass ) ), reflected._bindPoint, limit );
             }
 
             /** @brief 3) DX12: space0 = 슬롯(CB 는 루트 CBV, t · u 는 디스크립터 테이블, 그리고 정적 샘플러), space1 = 텍스처 배열(t0, 무제한), space2 = 루트 상수(b0). 그 밖은 루트 시그니처에 없다. */
@@ -576,9 +558,7 @@ namespace sw
                 }
                 else
                 {
-                    StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "루트 시그니처에 없는 register space %# 을 참조합니다", reflected._registerSpace );
-                    report( reflected._name, textBuilder.toString() );
+                    reportFormat( reflected._name, "루트 시그니처에 없는 register space %# 을 참조합니다", reflected._registerSpace );
                 }
             }
 
@@ -591,17 +571,9 @@ namespace sw
                 {
                     const Internal::RegisterClass rangeClass = Internal::getVulkanRangeClassOf( reflected._bindPoint );
                     if ( rangeClass == Internal::RegisterClass::Other )
-                    {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "세트 0 의 슬롯 범위 밖 binding %# 입니다 (b 0.., t %#.., u %#..)", reflected._bindPoint, vk::kTShift, vk::kUShift );
-                        report( reflected._name, textBuilder.toString() );
-                    }
+                        reportFormat( reflected._name, "세트 0 의 슬롯 범위 밖 binding %# 입니다 (b 0.., t %#.., u %#..)", reflected._bindPoint, vk::kTShift, vk::kUShift );
                     else if ( Internal::vulkanRangeAcceptsKind( rangeClass, reflected._kind ) == false )
-                    {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "binding %# 은 %# 범위인데 리소스 종류가 %# 입니다", reflected._bindPoint, Internal::registerClassLetter( rangeClass ), getEnumName( reflected._kind ) );
-                        report( reflected._name, textBuilder.toString() );
-                    }
+                        reportFormat( reflected._name, "binding %# 은 %# 범위인데 리소스 종류가 %# 입니다", reflected._bindPoint, Internal::registerClassLetter( rangeClass ), getEnumName( reflected._kind ) );
                 }
                 else if ( reflected._registerSpace == bindless::kVkTextureSet )
                 {
@@ -614,9 +586,7 @@ namespace sw
                 }
                 else
                 {
-                    StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "파이프라인 레이아웃에 없는 descriptor set %# 을 참조합니다 (세트는 0·1)", reflected._registerSpace );
-                    report( reflected._name, textBuilder.toString() );
+                    reportFormat( reflected._name, "파이프라인 레이아웃에 없는 descriptor set %# 을 참조합니다 (세트는 0·1)", reflected._registerSpace );
                 }
             }
 
@@ -654,11 +624,7 @@ namespace sw
                         where = whereBuilder.toString();
                     }
                     if ( bCollide )
-                    {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "'%#' 와 같은 자리를 차지합니다 (%#)", reflectedB._name, where );
-                        report( reflectedA._name, textBuilder.toString() );
-                    }
+                        reportFormat( reflectedA._name, "'%#' 와 같은 자리를 차지합니다 (%#)", reflectedB._name, where );
                 }
             }
 
@@ -673,11 +639,7 @@ namespace sw
                     if ( _targetFormat == RHIBackend::Vulkan && reflectedA._kind != ShaderBindingKind::Unknown )
                         validateVulkanSet( reflectedA );
                     if ( _targetFormat == RHIBackend::OpenGL && reflectedA._registerSpace != 0 )
-                    {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "OpenGL 은 descriptor set 을 무시하는데 set %# 로 선언돼 있습니다 — binding %# 하나로 취급됩니다", reflectedA._registerSpace, reflectedA._bindPoint );
-                        report( reflectedA._name, textBuilder.toString() );
-                    }
+                        reportFormat( reflectedA._name, "OpenGL 은 descriptor set 을 무시하는데 set %# 로 선언돼 있습니다 — binding %# 하나로 취급됩니다", reflectedA._registerSpace, reflectedA._bindPoint );
                     validateMessageSlot( reflectedA );
                     validateCollisionsAfter( listReflected, indexA );
                 }
@@ -719,18 +681,12 @@ namespace sw
                         structAlign        = MathUtil::max( structAlign, align );
                         if ( variable._offset % align != 0 )
                         {
-                            StringBuilder<constant::buffer::kMax256> textBuilder;
-                            textBuilder.appendFormat( "원소의 '%#'(%#)가 오프셋 %# 에서 시작합니다 — GL std430 은 %# 바이트 경계를 요구한다(멤버 순서를 바꾸거나 채움을 넣을 것)", variable._name,
-                                                      variable.describeType(), variable._offset, align );
-                            report( element._name, textBuilder.toString() );
+                            reportFormat( element._name, "원소의 '%#'(%#)가 오프셋 %# 에서 시작합니다 — GL std430 은 %# 바이트 경계를 요구한다(멤버 순서를 바꾸거나 채움을 넣을 것)", variable._name,
+                                          variable.describeType(), variable._offset, align );
                         }
                     }
                     if ( element._totalSize % structAlign != 0 )
-                    {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "원소 크기 %# 가 %# 의 배수가 아닙니다 — GL std430 의 배열 간격과 DX 의 원소 간격이 달라진다(끝에 채움을 넣을 것)", element._totalSize, structAlign );
-                        report( element._name, textBuilder.toString() );
-                    }
+                        reportFormat( element._name, "원소 크기 %# 가 %# 의 배수가 아닙니다 — GL std430 의 배열 간격과 DX 의 원소 간격이 달라진다(끝에 채움을 넣을 것)", element._totalSize, structAlign );
                 }
             }
 
@@ -775,10 +731,9 @@ namespace sw
                 const uint32 bytes = reflection.findRootConstantBytes();
                 if ( bytes == pRow->_bytes )
                     return;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(%# 의 블록을 root_constant_blocks.hlsli 의 구조체로 선언하거나, shaderslot::kGPUStructSizes 의 숫자 줄과 C++ static_assert 를 함께 고칠 것)", bytes, pRow->_bytes,
-                                          shader );
-                report( string( shaderslot::cbname::kRootConstants ), textBuilder.toString() );
+                reportFormat( string( shaderslot::cbname::kRootConstants ),
+                              "루트 상수 %# 바이트가 C++ 크기 표의 %# 바이트와 다릅니다(%# 의 블록을 root_constant_blocks.hlsli 의 구조체로 선언하거나, shaderslot::kGPUStructSizes 의 숫자 줄과 C++ static_assert 를 함께 고칠 것)", bytes,
+                              pRow->_bytes, shader );
             }
 
             void validateGPUStructSize( const ShaderBufferInfo& buffer, const utf8* pWhat, bool bReportUnknown )
@@ -788,16 +743,12 @@ namespace sw
                 {
                     if ( bReportUnknown == false )
                         return;
-                    StringBuilder<constant::buffer::kMax256> textBuilder;
-                    textBuilder.appendFormat( "%# 가 C++ 크기 표(shaderslot::kGPUStructSizes)에 없습니다 — C++ 가 이 배치를 모른다(구조체를 두 언어 공유 헤더에 선언하고 sizeof 줄을 더할 것)", string( pWhat ) );
-                    report( buffer._name, textBuilder.toString() );
+                    reportFormat( buffer._name, "%# 가 C++ 크기 표(shaderslot::kGPUStructSizes)에 없습니다 — C++ 가 이 배치를 모른다(구조체를 두 언어 공유 헤더에 선언하고 sizeof 줄을 더할 것)", string( pWhat ) );
                     return;
                 }
                 if ( pRow->_bytes == shaderslot::GPUStructSize::kLayoutFromReflection || buffer._totalSize == pRow->_bytes )
                     return;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%# 크기 %# 가 C++ 형식의 %# 바이트와 다릅니다(shaderslot::kGPUStructSizes — 공유 선언이면 상수 버퍼 16 바이트 칸 · std430 배치 차이를 볼 것)", string( pWhat ), buffer._totalSize, pRow->_bytes );
-                report( buffer._name, textBuilder.toString() );
+                reportFormat( buffer._name, "%# 크기 %# 가 C++ 형식의 %# 바이트와 다릅니다(shaderslot::kGPUStructSizes — 공유 선언이면 상수 버퍼 16 바이트 칸 · std430 배치 차이를 볼 것)", string( pWhat ), buffer._totalSize, pRow->_bytes );
             }
 
             /** @brief 멤버 꼴(스칼라 · 벡터 · 행렬)의 std430 기본 정렬입니다. */
@@ -838,10 +789,8 @@ namespace sw
                 }
                 if ( listUnit.size() <= *limit )
                     return;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "단계 하나가 텍스처 단위 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Engine/CookContract.json stage_texture_unit_limit). 런타임 인덱스로 칸을 고르는 읽기를 역할 칸(SW_ENGINE_ROLE)으로 바꿀 것",
-                                          static_cast<uint32>( listUnit.size() ), *limit );
-                report( "", textBuilder.toString() );
+                reportFormat( "", "단계 하나가 텍스처 단위 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Engine/CookContract.json stage_texture_unit_limit). 런타임 인덱스로 칸을 고르는 읽기를 역할 칸(SW_ENGINE_ROLE)으로 바꿀 것",
+                              static_cast<uint32>( listUnit.size() ), *limit );
             }
 
             /**
@@ -862,10 +811,8 @@ namespace sw
                 }
                 if ( count <= *limit )
                     return;
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "단계 하나가 저장 버퍼 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Engine/CookContract.json stage_storage_buffer_limit). 버퍼를 합치거나(구조 버퍼 하나에 구간) 패스를 나눌 것",
-                                          count, *limit );
-                report( "", textBuilder.toString() );
+                reportFormat( "", "단계 하나가 저장 버퍼 %# 개를 씁니다 — 이 백엔드의 단계 한도 %# 를 넘습니다(Config/Engine/CookContract.json stage_storage_buffer_limit). 버퍼를 합치거나(구조 버퍼 하나에 구간) 패스를 나눌 것",
+                              count, *limit );
             }
 
             /**
@@ -877,15 +824,8 @@ namespace sw
             {
                 for ( const ShaderVertexInputInfo& input : reflection._listVertexInput )
                 {
-                    const RHIVertexAttribute* pAttribute{ nullptr };
-                    for ( const RHIVertexAttribute& attribute : constant::render::arrPackedMeshVertexAttribute ) // 두 형식 표의 시맨틱 · location 은 같다
-                    {
-                        if ( input._semantic == attribute._pSemanticName )
-                        {
-                            pAttribute = &attribute;
-                            break;
-                        }
-                    }
+                    const RHIVertexAttribute*               pAttribute = VectorUtil::findIf( constant::render::arrPackedMeshVertexAttribute, [&]( const RHIVertexAttribute& attribute ) // 두 형식 표의 시맨틱 · location 은 같다
+                                  { return input._semantic == attribute._pSemanticName; } );
                     StringBuilder<constant::buffer::kMax64> labelBuilder;
                     labelBuilder.appendFormat( "%#%#", input._semantic, input._semanticIndex );
                     const string label = labelBuilder.toString();
@@ -896,12 +836,7 @@ namespace sw
                     }
                     const bool bLocationByDeclaration = _targetFormat == RHIBackend::Vulkan || _targetFormat == RHIBackend::OpenGL;
                     if ( bLocationByDeclaration && input._location != pAttribute->_location )
-                    {
-                        StringBuilder<constant::buffer::kMax256> textBuilder;
-                        textBuilder.appendFormat( "location 이 정점 레이아웃 표와 다릅니다 — 기대 %#, 리플렉션 %# (Vulkan·GL 은 선언 순서로 location 을 매긴다 — VertexInput 을 쓸 것)", pAttribute->_location,
-                                                  input._location );
-                        report( label, textBuilder.toString() );
-                    }
+                        reportFormat( label, "location 이 정점 레이아웃 표와 다릅니다 — 기대 %#, 리플렉션 %# (Vulkan·GL 은 선언 순서로 location 을 매긴다 — VertexInput 을 쓸 것)", pAttribute->_location, input._location );
                 }
             }
         };

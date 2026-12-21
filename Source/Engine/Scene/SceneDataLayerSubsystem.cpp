@@ -56,15 +56,8 @@ namespace sw
                                  pUndeclared != nullptr ? *pUndeclared : string{} );
                 continue;
             }
-            Group* pGroup = nullptr;
-            for ( Group& group : _listGroup )
-            {
-                if ( group._listLayer == node._listDataLayer )
-                {
-                    pGroup = &group;
-                    break;
-                }
-            }
+            Group* pGroup = VectorUtil::findIf( _listGroup, [&node]( const Group& group )
+            { return group._listLayer == node._listDataLayer; } );
             if ( pGroup == nullptr )
             {
                 pGroup             = &_listGroup.emplace_back();
@@ -89,9 +82,8 @@ namespace sw
         _layerTags = engine::getSubsystem<AssetTags>().addAxisValues( "layer", listActive );
     }
 
-    void SceneDataLayerSubsystem::update( GameSeconds deltaTime )
+    void SceneDataLayerSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         if ( _bDirty == SW_FALSE || _pScene == nullptr )
             return;
         _bDirty = SW_FALSE;

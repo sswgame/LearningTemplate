@@ -44,9 +44,8 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Pushes vertices inside static sphere, box or plane colliders back out to the surface."; }
 
-        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            (void)context;
             const vector<float32>& listNumber = getNumberList( _collidersParam );
             using shadermath::MeshModifierMath;
             using shadermath::ModifierAxisPoint;

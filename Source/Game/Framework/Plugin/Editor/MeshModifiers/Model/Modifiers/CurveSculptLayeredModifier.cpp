@@ -46,9 +46,8 @@ namespace sw::editor
          * @brief 층마다 낙하 곡선 표본을 싣는다(층 하나 = float4 8 개). 자기 곡선이 없는 층은 공용 Shape 곡선을 싣는다 - 셰이더가 층을 한 모양으로 읽는다.
          * @details 층 표(Layers)는 기본 매개변수 배치가 고정 매개변수 뒤에 싣는다(항목 수 · 원소 · 평탄한 값). 이 곡선들은 그 뒤에 항목 수만큼 이어 붙는다.
          */
-        bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const override
+        bool packGPUInputs( const MeshModifierContext& /*context*/, vector<float4>& outListValue ) const override
         {
-            (void)context;
             const size_t              layerCount = getNumberList( _layersParam ).size() / kLayerStride;
             const vector<FloatCurve>& listCurve  = getParamValue( _layerCurveParam )._listCurve;
             for ( size_t layer = 0; layer < layerCount; ++layer )

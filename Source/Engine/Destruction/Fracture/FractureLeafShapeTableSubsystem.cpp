@@ -164,10 +164,9 @@ namespace sw
 {
     SW_SCENE_SUBSYSTEM( FractureLeafShapeTableSubsystem, FlushEnd, SceneFrameAccess{} )
 
-    FractureLeafShapeTableSubsystem::FractureLeafShapeTableSubsystem( GameObjectManager& manager )
+    FractureLeafShapeTableSubsystem::FractureLeafShapeTableSubsystem( [[maybe_unused]] GameObjectManager& manager )
         : _table{}
     {
-        (void)manager;
     }
 
     size_t FractureLeafShapeTableSubsystem::Key::computeHash() const

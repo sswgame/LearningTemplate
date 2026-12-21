@@ -29,9 +29,8 @@ namespace sw
         setReady( false );
     }
 
-    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::GetStatus> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void ServerDirectoryService::handleCall( OnlineServerCall<ServerDirectoryMethod::GetStatus> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         (void)respond( call, _pService->makeStatus( context._now ) );
     }
 
@@ -60,9 +59,8 @@ namespace sw
             (void)host.sendPushToAll( ServerDirectoryMethod::Status::kKind, body );
     }
 
-    void ServerDirectoryService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
+    void ServerDirectoryService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
-        (void)host;
         ServerDirectoryChanged changed;
         if ( _pService != nullptr && ServerDirectoryBus::kChangedTopic.readFromPeer( bus, message, changed ) )
             _pService->notifyChanged(); // 이 서버가 낸 것은 쓰기 완료 때 이미 다시 읽기를 걸었다

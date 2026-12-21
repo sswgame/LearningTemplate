@@ -26,9 +26,8 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Pushes vertices along their normals to inflate or shrink the mesh."; }
 
-        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            (void)context;
             return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::addScaled( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( point._normal ), getFloat( _amountParam ) ) );
         }
 

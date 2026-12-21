@@ -40,9 +40,9 @@ namespace sw::editor
         static constexpr float32 kMinViewHeight = 160.0f;
 
     public:
-        void drawTab( const MultiplayerTabContext& context ) override
+        void drawTab( const MultiplayerTabContext& /*context*/ ) override
         {
-            (void)context; // 멀티 프로세스 재생의 대상 고르기는 이 탭과 무관하다
+            // 멀티 프로세스 재생의 대상 고르기는 이 탭과 무관하다
             _viewModel.gather( _viewState );
             if ( _viewState._bRunning == SW_FALSE )
             {

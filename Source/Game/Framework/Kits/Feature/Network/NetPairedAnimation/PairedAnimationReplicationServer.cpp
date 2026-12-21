@@ -97,9 +97,8 @@ namespace sw
             pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
     }
 
-    void PairedAnimationReplicationServer::onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason )
+    void PairedAnimationReplicationServer::onMessageDeliveryFailed( int32 connectionID, uint8 /*kind*/, uint64 key, NetDeliveryFailure reason )
     {
-        (void)kind;
         ++_stats._deliveryFailedCount;
         SW_LOG_WARNING_ID( "PairedAnimationReplication.DeliveryFailed", "Paired animation session %# never reached connection %# (reason %#) - its participants were not ready there", key, connectionID, static_cast<int32>( reason ) );
     }
@@ -130,10 +129,8 @@ namespace sw
         _stats._sendRejectedCount += joined._rejectedCount;
     }
 
-    NetHandleResult PairedAnimationReplicationServer::handleNetMessage( const NetMessageContext& context, BitReader& body )
+    NetHandleResult PairedAnimationReplicationServer::handleNetMessage( const NetMessageContext& /*context*/, BitReader& /*body*/ )
     {
-        (void)context;
-        (void)body;
         return NetHandleResult::NotMine; // 종류 마스크가 0 이라 라우터가 넘기지 않는다
     }
 

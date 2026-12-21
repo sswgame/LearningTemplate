@@ -175,9 +175,8 @@ namespace sw
         return false;
     }
 
-    void OptionsMenuScreen::onTick( float32 deltaSeconds )
+    void OptionsMenuScreen::onTick( float32 /*deltaSeconds*/ )
     {
-        (void)deltaSeconds;
         // 다시 시작 필요 여부는 설정 통보(`onSettingEvent`)나 행 · 문서를 새로 지을 때만 바뀐다 — 그 표시를 보고 틱마다 모든 설정을 훑지 않는다. `refreshGlyphs` 가 표시를 지우므로 먼저 읽는다.
         const bool bSettingsChanged = _bRowsDirty == SW_TRUE;
         refreshGlyphs();
@@ -392,9 +391,8 @@ namespace sw
         }
     }
 
-    void OptionsMenuScreen::onSettingEvent( const UserSettingEvent& event )
+    void OptionsMenuScreen::onSettingEvent( const UserSettingEvent& /*event*/ )
     {
-        (void)event;
         _bRowsDirty = SW_TRUE;
     }
 

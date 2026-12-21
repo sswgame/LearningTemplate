@@ -109,10 +109,8 @@ namespace sw
         return before != _scrollOffset ? UIReply::makeHandled() : UIReply::makeUnhandled();
     }
 
-    float2 ListViewWidget::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
+    float2 ListViewWidget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        (void)context;
-        (void)availableSize;
         return float2{ 0.0f, static_cast<float32>( _itemCount ) * _rowHeight };
     }
 

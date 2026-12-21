@@ -57,11 +57,10 @@ namespace sw::editor
         {
         }
 
-        bool initialize( GenericWindow* pWindow, RHIBackend backendType ) override
+        bool initialize( GenericWindow* pWindow, RHIBackend /*backendType*/ ) override
         {
             if ( pWindow == nullptr )
                 return false;
-            (void)backendType;
 
             // 이 백엔드는 X11 전용이다 — Wayland 창의 연결(wl_display)을 Display* 로 읽으면 죽으므로 X11 창이 아니면 오류로 멈춘다.
             X11SurfaceHandles x11Surface;
@@ -324,9 +323,8 @@ namespace sw::editor
                 return pActive != nullptr ? ( pActive->*pfnMethod )( args... ) : TResult{};
             }
         }
-        static bool getWindowMinimizedThunk( ImGuiViewport* pViewport )
+        static bool getWindowMinimizedThunk( ImGuiViewport* /*pViewport*/ )
         {
-            (void)pViewport;
             return false;
         }
 

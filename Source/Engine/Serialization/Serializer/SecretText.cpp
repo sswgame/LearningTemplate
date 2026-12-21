@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Serializer/SecretText.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
@@ -40,24 +41,16 @@ namespace sw
                 const TypeInfo* const pNested = depth < kScanLimits._maxDepth ? ValueSerializer::findNestedObjectType( typeName, nullptr, context ) : nullptr;
                 if ( pNested == nullptr )
                     return false;
-                for ( const PropertyInfo& nestedProp : pNested->getPropertiesWithBase() )
-                {
-                    if ( hasSecret( nestedProp, context, depth + 1 ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( pNested->getPropertiesWithBase(), [&context, depth]( const PropertyInfo& nestedProp )
+                { return hasSecret( nestedProp, context, depth + 1 ); } );
             }
 
             [[nodiscard]] static bool hasSecret( const PropertyInfo& prop, const SerializeContext& context, const uint32 depth )
             {
                 if ( prop._bIsContainer == SW_FALSE )
                     return hasSecret( prop._typeName, context, depth );
-                for ( const NestedContainerInfo& level : prop._container.getLevels() )
-                {
-                    if ( hasSecret( level._elementTypeName, context, depth ) || hasSecret( level._keyTypeName, context, depth ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( prop._container.getLevels(), [&context, depth]( const NestedContainerInfo& level )
+                { return hasSecret( level._elementTypeName, context, depth ) || hasSecret( level._keyTypeName, context, depth ); } );
             }
         };
     } // namespace

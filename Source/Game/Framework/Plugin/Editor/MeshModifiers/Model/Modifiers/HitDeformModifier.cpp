@@ -44,9 +44,8 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Dents vertices within each hit radius along the hit direction (static hit list for baking)."; }
 
-        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            (void)context;
             const vector<float32>&        listNumber = getNumberList( _hitsParam );
             const size_t                  count      = listNumber.size() / kStride;
             const float32                 scale      = getFloat( _scaleParam );

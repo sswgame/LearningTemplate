@@ -33,9 +33,8 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Crumples the surface with noise along the normals like crushed paper."; }
 
-        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            (void)context;
             const uint32 seed        = static_cast<uint32>( getInt( _seedParam ) );
             const float3 noiseVector = ValueNoise::sampleVector3D( point._position * getFloat( _frequencyParam ), seed );
             return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyCrumple( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( point._normal ),

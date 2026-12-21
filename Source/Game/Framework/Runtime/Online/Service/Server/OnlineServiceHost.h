@@ -115,56 +115,44 @@ namespace sw
         /** @brief 이 서비스를 받는 리슨입니다. 기본값은 플레이어 리슨이며, GM 도구가 부르는 서비스는 `Admin` 으로 답해 플레이어 포트에서 닫습니다. */
         virtual OnlineServiceExposure getExposure() const { return OnlineServiceExposure::Player; }
         /** @brief 로그인 없이 부를 수 있는 메서드면 true 입니다. 기본값은 false 입니다. */
-        virtual bool isAnonymousMethod( uint16 method ) const
+        virtual bool isAnonymousMethod( uint16 /*method*/ ) const
         {
-            (void)method;
             return false;
         }
         /** @brief 요청 하나를 받습니다. 바로 `host.respond*` 로 답하거나, 토큰을 보관했다가 저장 일이 끝난 뒤 답합니다. 답은 한 번만 할 수 있습니다. */
         virtual void onServiceRequest( OnlineServiceHost& host, const OnlineCallContext& context, BitReader& body ) = 0;
         /** @brief 서비스 스레드의 틱입니다. 완료를 거두고 시한을 처리합니다. */
-        virtual void onServiceTick( OnlineServiceHost& host, UnixMilliseconds now )
+        virtual void onServiceTick( OnlineServiceHost& /*host*/, UnixMilliseconds /*now*/ )
         {
-            (void)host;
-            (void)now;
         }
         /** @brief 계정이 이 프로세스의 연결에 처음 붙었을 때(`linkAccount`) 불립니다. 길드 붙이기처럼 접속한 계정마다 할 일을 맡깁니다. 같은 계정을 다시 붙이면 불리지 않습니다. */
-        virtual void onAccountJoined( OnlineServiceHost& host, AccountID accountID )
+        virtual void onAccountJoined( OnlineServiceHost& /*host*/, AccountID /*accountID*/ )
         {
-            (void)host;
-            (void)accountID;
         }
         /** @brief 계정이 이 프로세스에서 떠났을 때(로그아웃, 끊김, 밀려남) 불립니다. 거래를 취소하고 채널을 떠나는 처리를 합니다. */
-        virtual void onAccountLeft( OnlineServiceHost& host, AccountID accountID )
+        virtual void onAccountLeft( OnlineServiceHost& /*host*/, AccountID /*accountID*/ )
         {
-            (void)host;
-            (void)accountID;
         }
         /**
          * @brief 연결 하나가 닫힐 때 불립니다(계정을 묶었든 아니든, `onAccountLeft` 보다 먼저). 그 연결이 맡겨 둔 일 가운데 아직 커밋하지 않은 것을 버린다.
          * @details 로그인처럼 묶기 전에 맡긴 일은 `onAccountLeft` 로 알 수 없다. 받을 사람이 없는 커밋이 남의 세션을 바꾸지 않게 한다.
          */
-        virtual void onConnectionClosed( OnlineServiceHost& host, StreamConnectionHandle connection )
+        virtual void onConnectionClosed( OnlineServiceHost& /*host*/, StreamConnectionHandle /*connection*/ )
         {
-            (void)host;
-            (void)connection;
         }
         /**
          * @brief 이 서비스가 `subscribeServerBus` 한 주제의 메시지를 받습니다. 자기 서버가 낸 것도 오므로 `getOriginServerID` 로 거릅니다.
          * @param bus 메시지를 받은 호스트의 버스 앞입니다. 본문은 이 앞으로 주제 정의(`ServerBusTopic::read`)가 읽습니다 — 받는 쪽이 앞을 따로 찾지 않는다.
          */
-        virtual void onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
+        virtual void onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& /*bus*/, const ServerBusMessage& /*message*/ )
         {
-            (void)host;
-            (void)bus;
-            (void)message;
         }
         /**
          * @brief 호스트가 종료할 때 한 번 불립니다.
          * @details 기다리던 캐시 답(Unavailable)을 모두 알린 뒤, 버스 구독과 전송을 닫기 전에 불린다. 보관하던 호스트 포인터와 구독 목록을 버려야 한다.
          *          이 뒤로 서비스는 호스트를 부르지 않는다. 서비스 객체가 호스트보다 오래 살아도(늦게 `shutdown`) 사라진 호스트를 만지지 않는다.
          */
-        virtual void onHostShutdown( OnlineServiceHost& host ) { (void)host; }
+        virtual void onHostShutdown( OnlineServiceHost& /*host*/ ) {}
     };
 } // namespace sw
 

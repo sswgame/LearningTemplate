@@ -83,9 +83,8 @@ namespace sw
                 return DevCommandReply::ok( replyBuilder.toString() );
             }
 
-            [[nodiscard]] static bool readActiveCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool readActiveCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const ModSession* const pSession = game::findSubsystem<ModSession>();
                 if ( pSession == nullptr )
                     return false;

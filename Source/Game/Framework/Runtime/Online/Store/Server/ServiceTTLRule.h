@@ -151,9 +151,8 @@ namespace sw
 namespace sw
 {
     template <ServiceTTLTimeFn TReadTime>
-    bool ServiceTTLRecordBackfillSource<TReadTime>::makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const
+    bool ServiceTTLRecordBackfillSource<TReadTime>::makeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const
     {
-        (void)connection;
         UnixMilliseconds time{};
         if ( TReadTime( record, time ) == false )
             return false;

@@ -2,6 +2,7 @@
 
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -68,12 +69,8 @@ namespace sw
             {
                 if ( tryName( prop._name.c_str() ) )
                     return true;
-                for ( const hashed_string& alias : prop._listAlias )
-                {
-                    if ( alias.empty() == false && tryName( alias.c_str() ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( prop._listAlias, [&tryName]( const hashed_string& alias )
+                { return alias.empty() == false && tryName( alias.c_str() ); } );
             }
 
             /** @brief 컨테이너를 지금 노드 "안에" 적습니다 — 시퀀스 원소는 구조체면 타입 이름 태그, 그 외에는 `<item>`, 맵 항목은 `<entry key="K">` 입니다. */
@@ -984,9 +981,8 @@ namespace sw
             }
             /** @brief 소유 포인터 목록(컴포넌트 목록)은 태그 이름이 런타임 타입이다(`readOwnedPointer` 와 같은 규칙). */
             template <typename TVisit>
-            static void forEachElement( const XMLNode& child, const PropertyInfo& prop, const TVisit& visit )
+            static void forEachElement( const XMLNode& child, const PropertyInfo& /*prop*/, const TVisit& visit )
             {
-                (void)prop;
                 size_t elementIndex{ 0 };
                 for ( XMLNode item = child.findChild(); item.isValid(); item = item.findNextSibling(), ++elementIndex )
                 {

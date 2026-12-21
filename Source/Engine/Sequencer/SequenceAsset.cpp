@@ -221,9 +221,8 @@ namespace sw
         return ReflectedXMLFile::loadAssetFromDetachedText( xml, "<sequence text>", *this );
     }
 
-    bool SequenceAsset::postLoad( const string_view sourceLabel )
+    bool SequenceAsset::postLoad( const string_view /*sourceLabel*/ )
     {
-        (void)sourceLabel;
         // 커브는 시각 순이어야 한다(`FloatCurve`). 손으로 고친 파일도 같은 순서 · 자동 접선이 되게 다시 센다.
         for ( SequenceKeyTrack& track : _listTrack )
         {

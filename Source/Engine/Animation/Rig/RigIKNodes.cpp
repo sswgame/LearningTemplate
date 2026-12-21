@@ -225,9 +225,8 @@ namespace sw
                 inoutListBone.push_back( _end );
             }
 
-            void prepare( const RigPrepareContext& context ) override
+            void prepare( const RigPrepareContext& /*context*/ ) override
             {
-                (void)context;
                 _outputReachError = _reachError; // 게임 스레드 사본 — 지난 평가의 값(`getOutputValue`)
             }
 
@@ -243,9 +242,9 @@ namespace sw
                 };
                 return kArrPin;
             }
-            bool readOutput( const RigOutputPinRef& ref, float32& outValue ) const override
+            bool readOutput( const RigOutputPinRef& /*ref*/, float32& outValue ) const override
             {
-                (void)ref; // 핀이 하나다
+                // 핀이 하나다
                 outValue = _outputReachError;
                 return true;
             }

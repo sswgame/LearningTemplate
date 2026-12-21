@@ -2,6 +2,7 @@
 
 #include "Engine/Navigation/Scene/NavTileRebaker.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
@@ -283,8 +284,7 @@ namespace sw
                     _rebakedTileCount.add();
                 else if ( bStreamedOut == false )
                     SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavmeshTileFailedRebake", "Navmesh '%#' tile (%#, %#) failed to rebake", pRuntime->_agentType.c_str(), job._tileX, job._tileZ );
-                listJob[jobIndex] = std::move( listJob.back() );
-                listJob.pop_back();
+                VectorUtil::removeAtSwap( listJob, jobIndex );
             }
         }
     }

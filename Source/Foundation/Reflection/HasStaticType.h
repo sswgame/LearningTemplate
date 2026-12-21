@@ -122,16 +122,14 @@ namespace sw
      *          그보다 위인 정적 타입도 자손일 리 없기 때문입니다.
      */
     template <typename To, typename From>
-    To* castTo( From* pSource, const TypeInfo* pToType )
+    To* castTo( From* pSource, [[maybe_unused]] const TypeInfo* pToType )
     {
         if constexpr ( std::is_same_v<To, From> || std::is_base_of_v<To, From> )
         {
-            (void)pToType;
             return pSource;
         }
         else if constexpr ( HasStaticType_v<To> == false )
         {
-            (void)pToType;
             if constexpr ( std::is_base_of_v<From, To> )
                 return static_cast<To*>( pSource );
             else

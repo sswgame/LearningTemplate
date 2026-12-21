@@ -65,9 +65,8 @@ namespace sw::editor
          */
         bool isVertexColorModifier() const override { return getInt( _targetParam ) == 0; }
 
-        void applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const override
+        void applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& /*context*/ ) const override
         {
-            (void)context;
             const vector<float32>& listNumber = getNumberList( _brushesParam );
             const size_t           brushCount = listNumber.size() / kBrushStride;
             if ( brushCount == 0 )

@@ -641,11 +641,10 @@ namespace sw::editor
         _editorScope = make_unique<SubsystemCollection>();
         // 셸이 소유한 데이터를 서브시스템보다 먼저 빌려 건다. 서브시스템이 서며 읽는다(입력 맵 경로 · 핫 리로드 확장자 · 아이콘 이름).
         // 내리는 것은 `shutdownEditorScope` 다.
-        const bool bShellBound = _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
-                                 _editorScope->registerBorrowed( static_cast<const EditorComponentIconTable*>( _pComponentIconTable.get() ) ) &&
-                                 _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) );
+        [[maybe_unused]] const bool bShellBound = _editorScope->registerBorrowed( _editorToolDefaults.get() ) && _editorScope->registerBorrowed( _pIconGlyphTable.get() ) &&
+                                                  _editorScope->registerBorrowed( static_cast<const EditorComponentIconTable*>( _pComponentIconTable.get() ) ) &&
+                                                  _editorScope->registerBorrowed( static_cast<const EditorDefaultAssets*>( _defaultAssets.get() ) );
         SW_ASSERT( bShellBound ); // 새 범위라 겹치지 않는다
-        (void)bShellBound;
         // 어느 서브시스템이 있는지는 조립점이 정한다. 셸은 범위와 생명 주기만 안다.
         EditorBuiltinSubsystems::install( *_editorScope );
         setEditorScope( _editorScope.get() );
@@ -672,9 +671,8 @@ namespace sw::editor
             _editorScope.reset();
             return false;
         }
-        const bool bDockBound = _editorScope->registerBorrowed( &_dockLayout ); // `findSubsystem<EditorDockLayout>()` 이 찾는다 — 셸의 멤버라 범위보다 오래 산다
+        [[maybe_unused]] const bool bDockBound = _editorScope->registerBorrowed( &_dockLayout ); // `findSubsystem<EditorDockLayout>()` 이 찾는다 — 셸의 멤버라 범위보다 오래 산다
         SW_ASSERT( bDockBound );
-        (void)bDockBound;
         _pUICapture = &_editorScope->get<EditorUICaptureSubsystem>();
         // 테마는 범위가 선 뒤에 읽어야 한다. 테마 상태를 범위의 서브시스템이 보관하므로, 그 전에 부르면 적용한 테마가 갈 곳이
         // 없어 조용히 버려진다. 이때 stored preset 이 0 에 머문다. 설정한 벌이 없으면 다른 벌로 대신하지 않고 기동을 멈춘다(이유는 로그에 남았다).

@@ -194,9 +194,8 @@ namespace sw
         }
     }
 
-    void ReplayBar::onCommand( const hashed_string& command, Widget& source )
+    void ReplayBar::onCommand( const hashed_string& command, Widget& /*source*/ )
     {
-        (void)source;
         if ( command == hashed_string( ReplayBarInternal::kStepBack ) )
         {
             const ReplayPlayer* pPlayer = _pReplay->findPlayer();

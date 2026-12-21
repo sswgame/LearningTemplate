@@ -192,11 +192,9 @@ namespace sw
         , _landRevision{ 0 }
         , _bMatchOver{ SW_FALSE }
     {
-        const bool bGroundGrid = _grid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
-        const bool bAirGrid    = _airGrid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
+        [[maybe_unused]] const bool bGroundGrid = _grid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
+        [[maybe_unused]] const bool bAirGrid    = _airGrid.initialize( width, height, 1.0f, float3{ 0.0f, 0.0f, 0.0f } );
         SW_ASSERT( bGroundGrid && bAirGrid ); // `tryEmplace` 가 거르는 크기다
-        (void)bGroundGrid;
-        (void)bAirGrid;
         _listTerrainBlocked.assign( MathUtil::multiplySize( _grid.getWidth(), _grid.getHeight() ), SW_FALSE );
         _vision.reset( _grid.getWidth(), _grid.getHeight() );
         _buckets.initialize( _grid.getWidth(), _grid.getHeight(), _settings._bucketSize );

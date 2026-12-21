@@ -99,9 +99,8 @@ namespace sw::editor
                 const string outputID = VisemeTrack::makePathForAudio( AssetPaths::toContentAssetID( contentRoot, sourcePath.str() ) );
                 return outputID.empty() ? AbsolutePath{} : AssetPaths::joinContentPath( contentRoot, outputID );
             }
-            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
+            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
             {
-                (void)assetPath;
                 const uint64 sourceHash = AssetSourceLocator::computeHash( sourcePath );
                 if ( sourceHash == 0 )
                     return 0;

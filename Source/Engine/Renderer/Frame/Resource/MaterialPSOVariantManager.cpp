@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/LogOnce.h"
@@ -637,6 +638,6 @@ namespace sw
     uint32 MaterialPSOVariantManager::getPassViewModeMask( const RenderPassKindInfo& passInfo, uint32 viewModeMask )
     {
         // 보기 모드를 적용하지 않는 패스(그림자 · 깊이)는 모드마다 같은 PSO 다 — Lit 한 벌만 둔다(모드를 키에 섞으면 같은 PSO 를 또 만들고, 머티리얼 없는 배치는 찾는 키가 없어 그려지지 않았다).
-        return passInfo.shouldApplyViewMode() ? viewModeMask : ( 1u << static_cast<uint32>( RenderViewMode::Lit ) );
+        return passInfo.shouldApplyViewMode() ? viewModeMask : EnumUtil::bit<uint32>( RenderViewMode::Lit );
     }
 } // namespace sw

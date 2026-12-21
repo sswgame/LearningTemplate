@@ -173,9 +173,9 @@ namespace sw
         // (배포 리플레이 재생 tick 1). 다음 `Scene::update` 가 카메라가 서는 대로 원점을 갈아 끼운다.
     }
 
-    void SceneStreamingSubsystem::onModuleUnloading( string_view moduleName )
+    void SceneStreamingSubsystem::onModuleUnloading( string_view /*moduleName*/ )
     {
-        (void)moduleName; // 숨긴 오브젝트의 형식을 하나씩 보지 않고 모두 버린다 — 모듈 내리기는 드물고, 다시 짓는 값이 싸다
+        // 숨긴 오브젝트의 형식을 하나씩 보지 않고 모두 버린다 — 모듈 내리기는 드물고, 다시 짓는 값이 싸다
         if ( _pScene == nullptr )
             return;
         for ( unique_ptr<CellSlot>& pSlot : _listCell )
@@ -370,9 +370,8 @@ namespace sw
         return slot._bFromDocument && bPending && isEverySlotLayerActive( slot );
     }
 
-    void SceneStreamingSubsystem::update( GameSeconds deltaTime )
+    void SceneStreamingSubsystem::update( GameSeconds /*deltaTime*/ )
     {
-        (void)deltaTime;
         if ( _pScene == nullptr )
             return;
         const bool bFinishEachFrame = engine::getRunPolicy().shouldFinishAssetJobsEachFrame();
@@ -1126,9 +1125,8 @@ namespace sw
             if ( slot._state != CellState::Unloaded || isEverySlotLayerActive( slot ) == false )
                 continue;
             setSlotState( slot, CellState::Ready );
-            const bool bFinished = buildCell( slotIndex, unlimited, true ); // 예산이 없어 한 번에 끝난다
+            [[maybe_unused]] const bool bFinished = buildCell( slotIndex, unlimited, true ); // 예산이 없어 한 번에 끝난다
             SW_ASSERT( bFinished );
-            (void)bFinished;
         }
     }
 } // namespace sw

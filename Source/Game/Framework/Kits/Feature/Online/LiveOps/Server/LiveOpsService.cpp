@@ -76,9 +76,8 @@ namespace sw
             (void)host.sendPushToAll( LiveOpsMethod::LiveState::kKind, BitWriter{} );
     }
 
-    void LiveOpsService::onServerBusMessage( OnlineServiceHost& host, const ServerBus& bus, const ServerBusMessage& message )
+    void LiveOpsService::onServerBusMessage( OnlineServiceHost& /*host*/, const ServerBus& bus, const ServerBusMessage& message )
     {
-        (void)host;
         LiveOpsChanged changed;
         if ( _pService != nullptr && LiveOpsBus::kChangedTopic.readFromPeer( bus, message, changed ) )
             _pService->notifyChanged(); // 이 서버가 낸 것은 쓰기 완료 때 이미 다시 읽기를 걸었다

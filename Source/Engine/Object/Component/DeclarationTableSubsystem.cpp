@@ -143,9 +143,8 @@ namespace sw
 namespace sw
 {
     // 선언 표는 팩 파일이다 - 마운트한 뒤에 읽는다. 태그 · 플래그를 담은 데이터를 읽는 단계(씬 · 카탈로그 · 쿠킹)가 이 뒤에 선다.
-    SW_ENGINE_SUBSYSTEM( DeclarationTableSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( DeclarationTableSubsystem, Startup, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         (void)scope.emplaceSubsystem<DeclarationTableSubsystem>();
     } );
 } // namespace sw

@@ -41,10 +41,8 @@ namespace sw
             manager.removeFrameSystem<OccupantIndex>();
     }
 
-    void OccupantIndex::runMain( GameObjectManager& manager, GameSeconds deltaTime )
+    void OccupantIndex::runMain( GameObjectManager& /*manager*/, GameSeconds /*deltaTime*/ )
     {
-        (void)manager;
-        (void)deltaTime;
     }
 
     SceneFrameAccess OccupantIndex::getFrameAccess() const

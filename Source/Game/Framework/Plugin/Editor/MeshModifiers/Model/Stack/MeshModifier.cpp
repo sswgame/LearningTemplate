@@ -283,9 +283,8 @@ namespace sw::editor
         return context;
     }
 
-    float3 MeshModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const
+    float3 MeshModifier::deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const
     {
-        (void)context;
         return point._position;
     }
 
@@ -329,15 +328,13 @@ namespace sw::editor
         onParamsChanged();
     }
 
-    expected<void> MeshModifier::writeExtraJSON( const JSONValue& object ) const
+    expected<void> MeshModifier::writeExtraJSON( const JSONValue& /*object*/ ) const
     {
-        (void)object;
         return {};
     }
 
-    bool MeshModifier::readExtraJSON( const JSONValue& object )
+    bool MeshModifier::readExtraJSON( const JSONValue& /*object*/ )
     {
-        (void)object;
         return true;
     }
 
@@ -392,16 +389,13 @@ namespace sw::editor
         return true;
     }
 
-    bool MeshModifier::packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const
+    bool MeshModifier::packGPUInputs( const MeshModifierContext& /*context*/, vector<float4>& /*outListValue*/ ) const
     {
-        (void)context;
-        (void)outListValue;
         return true;
     }
 
-    void MeshModifier::onFitToBounds( const AABB& modifierBounds )
+    void MeshModifier::onFitToBounds( const AABB& /*modifierBounds*/ )
     {
-        (void)modifierBounds;
     }
 
     float4x4 MeshModifier::computeLocalToModifier( const MeshModifierEvaluation& evaluation ) const

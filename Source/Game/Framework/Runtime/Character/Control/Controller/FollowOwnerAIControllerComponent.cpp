@@ -81,10 +81,9 @@ namespace sw
         getBlackboard().set( FollowOwnerAIControllerComponentInternal::kCalledKey, true );
     }
 
-    void FollowOwnerAIControllerComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
+    void FollowOwnerAIControllerComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
-        using Internal = FollowOwnerAIControllerComponentInternal;
-        (void)context;
+        using Internal                      = FollowOwnerAIControllerComponentInternal;
         Blackboard&              blackboard = getBlackboard();
         const GameObjectManager* pManager   = pawn.findManager();
         const GameObject*        pOwner     = pManager != nullptr && _ownerObject.isValid() ? pManager->resolveGameObject( _ownerObject ) : nullptr;

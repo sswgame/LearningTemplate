@@ -44,9 +44,8 @@ namespace sw
             {
             }
 
-            [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
+            [[nodiscard]] expected<void> initialize( OnlineServerKitContext& /*context*/, const OnlineServerKitEntry& entry, const Dependencies& ) override
             {
-                (void)context;
                 AccountGameConnectKitConfig kitConfig;
                 expected<void>              result = entry.readSettings( kitConfig );
                 if ( result.has_value() == false )

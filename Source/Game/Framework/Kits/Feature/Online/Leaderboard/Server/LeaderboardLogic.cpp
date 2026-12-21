@@ -407,9 +407,8 @@ namespace sw
             {
             }
 
-            [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override
+            [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const override
             {
-                (void)connection;
                 string_view boardID;
                 uint64      periodID  = 0;
                 uint32      seasonID  = 0;

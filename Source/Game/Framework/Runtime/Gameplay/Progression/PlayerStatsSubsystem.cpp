@@ -174,9 +174,8 @@ namespace sw
         _achievements->syncToPlatform();
     }
 
-    void PlayerStatsSubsystem::onAchievementUnlocked( const AchievementDef& achievement )
+    void PlayerStatsSubsystem::onAchievementUnlocked( const AchievementDef& /*achievement*/ )
     {
-        (void)achievement;
         (void)save(); // 업적은 드물고 잃으면 안 된다 - 풀린 자리에서 쓴다. 통계는 종료와 함께 쓴다
     }
 } // namespace sw

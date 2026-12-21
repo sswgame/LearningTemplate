@@ -293,9 +293,8 @@ namespace sw::engine
         /** @brief @p pObject 를 @p scope 에 타입 @p T 로 겁니다. */
         static bool registerBorrowed( SubsystemCollection& scope, void* pObject ) { return scope.registerBorrowed( static_cast<T*>( pObject ) ); }
         /** @brief 인자 없이 만들어 범위에 넣습니다(가장 흔한 공장). */
-        static void emplace( EngineSubsystemFactoryScope& scope, EngineSubsystemBuild& build )
+        static void emplace( EngineSubsystemFactoryScope& scope, EngineSubsystemBuild& /*build*/ )
         {
-            (void)build;
             (void)scope.emplaceSubsystem<T>();
         }
     };

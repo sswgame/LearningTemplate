@@ -176,17 +176,15 @@ namespace sw
         _eventBuffer.push( body );
     }
 
-    void AccountClient::onClientReady( OnlineServiceClient& client )
+    void AccountClient::onClientReady( OnlineServiceClient& /*client*/ )
     {
-        (void)client;
         _bLoggedIn = SW_FALSE; // 새 연결이므로 서버는 아직 주체를 모른다
         if ( _token.isEmpty() == false && _bResuming == SW_FALSE )
             (void)sendResume( true );
     }
 
-    void AccountClient::onClientDisconnected( OnlineServiceClient& client )
+    void AccountClient::onClientDisconnected( OnlineServiceClient& /*client*/ )
     {
-        (void)client;
         _bLoggedIn = SW_FALSE;
     }
 

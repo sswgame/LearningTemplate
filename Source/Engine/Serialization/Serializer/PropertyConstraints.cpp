@@ -91,7 +91,7 @@ namespace sw
              *          범위는 저장 목적과 관계없이 모든 칸을 본다 — 중첩 타입 판정(`findNestedObjectType`)에 내장 핸들러 표만 쓰므로 저작 목적의 기본 문맥을 쓴다.
              */
             template <bool kCollect>
-            static bool validatePropertyRange( const PropertyInfo& prop, const void* pInstance, const string& prefix, vector<string>* pOutListError, const vector<RestoredPropertyValue>* pListRestored )
+            static bool validatePropertyRange( const PropertyInfo& prop, const void* pInstance, [[maybe_unused]] const string& prefix, vector<string>* pOutListError, const vector<RestoredPropertyValue>* pListRestored )
             {
                 const bool bSkipProperty = prop._bIsBitField == SW_TRUE || prop.hasValueAccessor();
                 if ( bSkipProperty )
@@ -109,10 +109,6 @@ namespace sw
                         pathBuilder.appendFormat( "%#.", prefix );
                     pathBuilder.append( prop._name.c_str() );
                     path = pathBuilder.toString();
-                }
-                else
-                {
-                    (void)prefix;
                 }
                 size_t length = 0;
                 if ( isLengthWithinMaxCount( prop, context.getTypeRegistry(), pValue, length ) == false )
@@ -184,8 +180,8 @@ namespace sw
 
             /** @brief 값 하나를 범위와 견줍니다. 모으는 길은 위반 글을 더하고 true, 빠른 길은 위반이면 false 입니다. */
             template <bool kCollect>
-            static bool validateValueRange( const string& path, const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range,
-                                            vector<string>* pOutListError )
+            static bool validateValueRange( [[maybe_unused]] const string& path, const PropertyInfo& prop, const ReflectBuiltinIndex builtinIndex, const ValueAddress value, const PropertyAllowedRange& range,
+                                            [[maybe_unused]] vector<string>* pOutListError )
             {
                 if constexpr ( kCollect )
                 {
@@ -194,8 +190,6 @@ namespace sw
                 }
                 else
                 {
-                    (void)path;
-                    (void)pOutListError;
                     return isValueWithinRange( prop, builtinIndex, value, range );
                 }
             }

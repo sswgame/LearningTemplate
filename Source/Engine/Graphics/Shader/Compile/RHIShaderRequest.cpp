@@ -157,11 +157,10 @@ namespace sw
 
     bool RHIShaderRequest::buildGraphicsStages( const RHIPipelineStateDesc& desc, RHIBackend targetFormat, const RHICapabilities& capabilities, RHICompiledGraphicsStages& outStages )
     {
-        RHIGraphicsShaderRequest request                 = resolveGraphics( desc, targetFormat );
-        outStages                                        = RHICompiledGraphicsStages{};
-        static_cast<RHIGraphicsStageShape&>( outStages ) = request;
-        outStages._bHasVertexShader                      = desc._vertexShaderPath.empty() ? SW_FALSE : SW_TRUE;
-        if ( outStages._bHasVertexShader != SW_FALSE )
+        RHIGraphicsShaderRequest request = resolveGraphics( desc, targetFormat );
+        outStages                        = RHICompiledGraphicsStages{};
+        outStages._numRenderTargets      = request._numRenderTargets;
+        if ( desc._vertexShaderPath.empty() == false )
         {
             // 장치에 없는 선택 스테이지는 컴파일하기 전에 거절한다(WebGPU 는 단계 자체가 없고, Vulkan 은 장치 기능이 없을 수 있다 — 기동 때 채운 능력).
             const bool bOptionalUnsupported = ( request._bHasGeometryShader != SW_FALSE && capabilities._bGeometryStage == SW_FALSE ) ||
@@ -175,7 +174,7 @@ namespace sw
             for ( ShaderCompileDesc* pStage : request.listStages() )
             {
                 const shared_ptr<const ShaderCompileResult> pResult = engine::getSubsystem<ShaderCacheSubsystem>().getOrCompile( *pStage );
-                if ( pResult->_bSuccess == false )
+                if ( pResult->_bSuccess == false || pResult->_bytecode.empty() ) // 빈 바이트코드는 실패다 — 스테이지가 있는지는 `isPresent` 하나가 답한다
                 {
                     const utf8* const pStageTag  = ShaderStageInfo::find( pStage->_stage )._pTag;
                     const bool        bMainStage = pStage->_stage == ShaderStage::Vertex || pStage->_stage == ShaderStage::Pixel;
@@ -211,7 +210,6 @@ namespace sw
         {
             if ( buildComputeStage( desc._computeShaderPath, desc._computeEntryPoint, desc._listShaderDefine, targetFormat, outStages._compute ) == false )
                 return false;
-            outStages._bHasComputeShader = SW_TRUE;
         }
         return true;
     }

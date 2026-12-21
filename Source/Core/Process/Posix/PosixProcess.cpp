@@ -677,10 +677,9 @@ namespace sw
         return *exitCode;
     }
 
-    bool Process::terminate( int32 exitCode )
+    bool Process::terminate( int32 /*exitCode*/ )
     {
         // POSIX 는 자식의 종료 코드를 정할 수 없다. 시그널로 죽이고, `waitForExit` 은 128 + 시그널 번호를 준다.
-        (void)exitCode;
 
         // pid 를 한 번만 읽어 지역 변수에 담는다. 이 함수는 다른 스레드가 `readOutputLine` · `waitForExit` 을 도는
         // 중에 불린다(`ModuleCompiler::cancel` 이 UI 스레드에서 그렇게 부른다). 확인한 뒤에 `waitForExit` 이 `_processID` 를

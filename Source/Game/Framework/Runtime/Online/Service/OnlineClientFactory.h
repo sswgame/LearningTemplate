@@ -71,9 +71,8 @@ namespace sw
         OnlineClientRegistrar& operator=( const OnlineClientRegistrar& ) = delete;
 
     private:
-        static unique_ptr<OnlineClientService> create( OnlineServiceClient& client, const OnlineSessionDesc& info )
+        static unique_ptr<OnlineClientService> create( OnlineServiceClient& client, const OnlineSessionDesc& /*info*/ )
         {
-            (void)info;
             unique_ptr<TClient> pClient = make_unique<TClient>();
             pClient->initialize( &client );
             return pClient;

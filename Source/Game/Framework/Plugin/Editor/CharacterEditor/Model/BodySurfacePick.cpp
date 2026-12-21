@@ -85,9 +85,9 @@ namespace sw::editor
                 const float32 u   = triangleHit._baryU;
                 const float32 v   = triangleHit._baryV;
                 const float32 w   = 1.0f - u - v;
-                const float2  uvA = float2{ listVertex[a]._arrUV[0], listVertex[a]._arrUV[1] };
-                const float2  uvB = float2{ listVertex[b]._arrUV[0], listVertex[b]._arrUV[1] };
-                const float2  uvC = float2{ listVertex[c]._arrUV[0], listVertex[c]._arrUV[1] };
+                const float2  uvA = listVertex[a].getUV();
+                const float2  uvB = listVertex[b].getUV();
+                const float2  uvC = listVertex[c].getUV();
                 outHit._distance  = distance;
                 outHit._position  = origin + direction * distance;
                 outHit._uv        = float2{ uvA._x * w + uvB._x * u + uvC._x * v, uvA._y * w + uvB._y * u + uvC._y * v };

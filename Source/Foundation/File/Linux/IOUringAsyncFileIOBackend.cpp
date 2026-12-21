@@ -482,15 +482,13 @@ namespace sw
 
 namespace sw
 {
-    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 maxInFlightCount )
+    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( [[maybe_unused]] AsyncFileIOQueue& queue, AsyncIOBackendKind kind, [[maybe_unused]] uint32 maxInFlightCount )
     {
         if ( kind != AsyncIOBackendKind::Auto && kind != AsyncIOBackendKind::IOUring )
             return nullptr;
     #if defined( SW_HAS_IO_URING )
         return make_unique<IOUringAsyncFileIOBackend>( queue, maxInFlightCount );
     #else
-        (void)queue;
-        (void)maxInFlightCount;
         return nullptr;
     #endif
     }

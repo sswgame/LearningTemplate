@@ -156,7 +156,7 @@ namespace sw
         explicit GameInstance( unique_ptr<LocalStoreSubsystem> localStore );
 
         /** @brief 파생 클래스가 팩 루트 · 팩 설정을 설정합니다. */
-        virtual void configureGamePack( GamePack& outConfig ) { (void)outConfig; }
+        virtual void configureGamePack( GamePack& /*outConfig*/ ) {}
         /** @brief 팩의 gamesettings 를 `_gamePack` 으로 읽습니다. 실패하면 게임 초기화가 실패합니다(기본값으로 서지 않는다). 팩 없이 만드는 테스트만 XML 문자열(`loadFromDetachedText`)로 오버라이드합니다. */
         [[nodiscard]] virtual bool loadGameSettings();
         /**
@@ -164,18 +164,16 @@ namespace sw
          * @details 구성을 정했으면 게임 범위에 `IContentConfiguration` 으로 건다 — 기동이 그 해시를 넷 와이어 버전에 섞고(구성이 다른 상대는 핸드셰이크에서 갈린다)
          *          세이브 봉투 머리에 적는다(`GameStateSnapshot`). 걸지 않으면 구성 없음이다. 구성을 바꾸는 입구는 @p token 을 받는다 — 이 훅 밖에서는 부를 수 없다.
          */
-        [[nodiscard]] virtual bool onPrepareContent( const ContentPreparationToken& token )
+        [[nodiscard]] virtual bool onPrepareContent( const ContentPreparationToken& /*token*/ )
         {
-            (void)token;
             return true;
         }
         /**
          * @brief 이 게임이 복제하는 타입(`PROPERTY( Replicated )` 칸의 스냅샷 구조체)을 엔티티 타입 번호로 등록하는 파생 훅입니다. 네트워크 세션을 열기 전에 한 번 부릅니다.
          * @details 등록한 스키마 해시가 와이어 버전에 섞여(`NetSessionSubsystem::combineWireContent`) 칸 순서 · 범위가 다른 빌드는 핸드셰이크에서 갈린다. 실패하면 게임을 띄우지 않는다.
          */
-        [[nodiscard]] virtual bool onRegisterReplicatedTypes( NetMessageChannel& outChannel )
+        [[nodiscard]] virtual bool onRegisterReplicatedTypes( NetMessageChannel& /*outChannel*/ )
         {
-            (void)outChannel;
             return true;
         }
         /** @brief 팩 설정을 읽은 뒤 부르는 파생 초기화 훅입니다. */
@@ -190,7 +188,7 @@ namespace sw
         /** @brief 파생 종료 훅입니다. */
         virtual void onShutdown() {}
         /** @brief 파생 프레임 훅입니다. */
-        virtual void onUpdate( GameSeconds deltaTime ) { (void)deltaTime; }
+        virtual void onUpdate( GameSeconds /*deltaTime*/ ) {}
 
         // --------------------------------------------------------------------------
         // 파생 클래스 전용 상태 스냅샷 리플렉션 훅

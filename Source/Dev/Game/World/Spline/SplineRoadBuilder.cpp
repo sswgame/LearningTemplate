@@ -531,10 +531,9 @@ namespace sw
         return CookOutputResult::Written;
     }
 
-    SceneCookTransformResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 key, string_view outputID )
+    SceneCookTransformResult SplineRoadBuilder::bakeTerrainObject( GameObject& object, uint64 /*key*/, string_view outputID )
     {
         using Internal = SplineRoadBuilderInternal;
-        (void)key;
         // 길 쪽에서 덮는 지형을 고친다. 곁 출력도 같은 대상 오브젝트의 길만 모으므로 두 함수가 같은 길을 본다.
         const SplineRoadComponent* const pRoad    = object.getComponent<SplineRoadComponent>();
         TerrainComponent* const          pTerrain = pRoad != nullptr && pRoad->isTerrainFlattened() ? Internal::findRoadTerrain( *pRoad ) : nullptr;

@@ -190,9 +190,8 @@ namespace sw
                 outListInfo[FluidDensity] = ZoneParamInfo{ "fluidDensity", ZoneParamKind::Number, "0" };
                 outListInfo[Friction]     = ZoneParamInfo{ "friction", ZoneParamKind::Number, "1" };
             }
-            void onStay( ZoneEventContext& context, float32 deltaTime ) const override
+            void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
             {
-                (void)deltaTime;
                 if ( context._bConditionTrue == SW_FALSE )
                     return;
                 const ZoneCompiledModule& module = *context._pModule;
@@ -268,9 +267,8 @@ namespace sw
                 outListInfo[Value] = ZoneParamInfo{ "value", ZoneParamKind::Number, "1" };
             }
 
-            void onStay( ZoneEventContext& context, float32 deltaTime ) const override
+            void onStay( ZoneEventContext& context, float32 /*deltaTime*/ ) const override
             {
-                (void)deltaTime;
                 Blackboard* const pBoard = context._world.find<BlackboardWriteSlot>();
                 if ( pBoard == nullptr )
                     return; // AI 가 없는 대상(플레이어 · 물체)은 할 일이 없다
