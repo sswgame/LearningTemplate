@@ -59,7 +59,7 @@ namespace sw
             unordered_map<uint64, vector<uint64>>::iterator iter = _mapBodyToDisabled.find( body.packed() );
             if ( iter == _mapBodyToDisabled.end() )
                 continue;
-            const vector<uint64> listOther = iter->second;
+            const vector<uint64> listOther = std::move( iter->second ); // 아래에서 항목을 지우므로 사본 대신 넘겨 받는다
             _mapBodyToDisabled.erase( iter );
             for ( const uint64 other : listOther )
             {

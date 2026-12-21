@@ -1095,13 +1095,18 @@ namespace sw
     float32 Box2DPhysicsScene::computePairImpulse( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const
     {
         const BodyRecord* pRecordA = findBody( bodyA );
-        if ( pRecordA == nullptr )
+        const BodyRecord* pRecordB = findBody( bodyB );
+        if ( pRecordA == nullptr || pRecordB == nullptr )
             return 0.0f;
-        const int32 capacity = b2Body_GetContactCapacity( pRecordA->_bodyID );
+        // 쌍의 접촉은 두 바디 어느 쪽 목록에도 있다 — 접촉이 적은 쪽을 훑는다(핸들이 작은 쪽이 바닥이면 유지마다 바닥의 접촉 전부를 훑어 쌍 수의 제곱이 된다).
+        const int32 capacityA = b2Body_GetContactCapacity( pRecordA->_bodyID );
+        const int32 capacityB = b2Body_GetContactCapacity( pRecordB->_bodyID );
+        const bool  bScanB    = capacityB < capacityA;
+        const int32 capacity  = bScanB ? capacityB : capacityA;
         if ( capacity <= 0 )
             return 0.0f;
         _listContactScratch.resize( static_cast<size_t>( capacity ) );
-        const int32 count   = b2Body_GetContactData( pRecordA->_bodyID, _listContactScratch.data(), capacity );
+        const int32 count   = b2Body_GetContactData( ( bScanB ? pRecordB : pRecordA )->_bodyID, _listContactScratch.data(), capacity );
         float32     impulse = 0.0f;
         for ( int32 contactIndex = 0; contactIndex < count; ++contactIndex )
         {
