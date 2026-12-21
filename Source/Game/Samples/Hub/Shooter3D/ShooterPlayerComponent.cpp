@@ -738,10 +738,10 @@ namespace sw
         const uint32           hitboxMask      = foundHitboxMask.value_or( 0u ); // 없으면 광선을 쏘지 않는다(`bHasMask`)
         if ( bHasMask == false )
             SW_LOG_ERROR_ID( "ShooterPlayer.HitboxLayerNotPhysics", "Hitbox layer '%#' is not in the physics settings - shots cannot hit enemies", _hitboxLayer.c_str() );
-        GameObject*                              pOwner        = getOwner();
-        const uint64                             ownerID       = pOwner != nullptr ? pOwner->getObjectID() : 0;
-        const ProjectileCatalog*                 pProjectiles  = game::findSubsystem<const ProjectileCatalog>();
-        const shared_ptr<const SurfaceKindTable> pSurfaceTable = SurfaceKindTable::findDefault(); // 못 읽으면 까닭을 남기고 탄착 섬광만 없다
+        GameObject*                            pOwner        = getOwner();
+        const uint64                           ownerID       = pOwner != nullptr ? pOwner->getObjectID() : 0;
+        const ProjectileCatalog*               pProjectiles  = game::findSubsystem<const ProjectileCatalog>();
+        const SharedAssetRef<SurfaceKindTable> pSurfaceTable = SurfaceKindTable::findDefault(); // 못 읽으면 까닭을 남기고 탄착 섬광만 없다
         // 네트: 서버는 쏜 클라이언트가 보던 시각으로 되감아 정하고(랙 보정), 클라이언트는 탄도선 · 탄착만 예측한다 — 맞음을 전달하지 않는다.
         ShooterNetPawnComponent* pNetPawn   = findNetPawn( manager );
         const bool               bRewound   = pNetPawn != nullptr && pNetPawn->isServer();

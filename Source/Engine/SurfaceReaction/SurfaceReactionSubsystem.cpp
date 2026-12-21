@@ -210,6 +210,7 @@ namespace sw
     SurfaceReactionSubsystem::SurfaceReactionSubsystem( GameObjectManager& manager )
         : _manager{ manager }
         , _pResolver{}
+        , _tableRef{}
         , _pTable{}
         , _mapVoice{}
         , _listRequest{}
@@ -266,17 +267,20 @@ namespace sw
         const bool bNothingToDo = _pResolver != nullptr && listEvent3.empty() && listEvent2.empty() && _pResolver->getLoopCount() == 0;
         if ( _pResolver == nullptr || bNothingToDo )
             return;
-        const shared_ptr<const SurfaceKindTable> pTable = SurfaceKindTable::findDefault();
-        if ( pTable == nullptr )
-            return; // 까닭은 findDefault 가 남겼다
+        if ( _tableRef == nullptr )
+            _tableRef = SurfaceKindTable::findDefault(); // 처음 한 번만 받는다 — 읽지 못한 까닭은 findDefault 가 남겼고 다음 프레임에 다시 받는다
+        if ( _tableRef == nullptr )
+            return;
         _listRequest.clear();
-        // 표가 바뀌었으면(다시 읽힘) 잡은 소리의 줄이 옛 표를 가리킨다 — 모두 놓고 새 표로 다시 잡는다.
-        if ( _pTable != nullptr && _pTable != pTable )
+        // 표가 바뀌었으면(다시 읽힘) 잡은 소리의 줄이 옛 표를 가리킨다 — 모두 놓고 새 표로 다시 잡는다. 옛 표는 `_pTable` 이 놓을 때까지 산다.
+        if ( _pTable != nullptr && _pTable.get() != _tableRef.get() )
             _pResolver->releaseAll( _listRequest );
-        _pTable                            = pTable;
-        const hashed_string unnamedSurface = SurfaceSample::resolveMaterialName( _manager, hashed_string{} );
-        _pResolver->resolve( span<const PhysicsContactEvent3D>{ listEvent3.data(), listEvent3.size() }, *pTable, unnamedSurface, _now, _listRequest );
-        _pResolver->resolve( span<const PhysicsContactEvent2D>{ listEvent2.data(), listEvent2.size() }, *pTable, unnamedSurface, _now, _listRequest );
+        if ( _pTable.get() != _tableRef.get() )
+            _pTable = _tableRef.snapshot();
+        const SurfaceKindTable& table          = *_pTable;
+        const hashed_string     unnamedSurface = SurfaceSample::resolveMaterialName( _manager, hashed_string{} );
+        _pResolver->resolve( span<const PhysicsContactEvent3D>{ listEvent3.data(), listEvent3.size() }, table, unnamedSurface, _now, _listRequest );
+        _pResolver->resolve( span<const PhysicsContactEvent2D>{ listEvent2.data(), listEvent2.size() }, table, unnamedSurface, _now, _listRequest );
         for ( const SurfaceReactionRequest& request : _listRequest )
         {
             apply( request );
