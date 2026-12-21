@@ -726,13 +726,13 @@ namespace sw
         sampleDesc.aspect           = bDepth ? WGPUTextureAspect_DepthOnly : WGPUTextureAspect_All; // 깊이를 샘플할 때는 깊이 측면만(스텐실과 함께 뷰할 수 없다)
         record._sampleView          = wgpuTextureCreateView( record._texture, &sampleDesc );
         const uint32 attachmentMips = ( desc._bIsRenderTarget != SW_FALSE || bDepth ) ? mipLevels : 1u;
-        for ( uint32 viewIndex = 0; viewIndex < attachmentMips * layers; ++viewIndex )
+        for ( uint32 viewIndex = 0; viewIndex < RHISubresourceRange::getViewCount( attachmentMips, layers ); ++viewIndex )
         {
-            const uint32              layer = viewIndex % layers;
+            const uint32              layer = RHISubresourceRange::getViewSlice( viewIndex, layers );
             WGPUTextureViewDescriptor sliceDesc{};
             sliceDesc.format          = format;
             sliceDesc.dimension       = WGPUTextureViewDimension_2D;
-            sliceDesc.baseMipLevel    = viewIndex / layers;
+            sliceDesc.baseMipLevel    = RHISubresourceRange::getViewMip( viewIndex, layers );
             sliceDesc.mipLevelCount   = 1;
             sliceDesc.baseArrayLayer  = layer;
             sliceDesc.arrayLayerCount = 1;

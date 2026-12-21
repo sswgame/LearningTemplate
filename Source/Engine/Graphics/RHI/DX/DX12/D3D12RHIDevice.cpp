@@ -202,7 +202,7 @@ namespace sw
             return true;
 
         // (밉 0, 면 0) 은 레코드의 첫 뷰, 나머지는 추가 칸 `mip * 면 수 + slice - 1` 이다.
-        const uint32 viewIndex  = mip * record._arraySize + slice;
+        const uint32 viewIndex  = RHISubresourceRange::getViewIndex( mip, slice, record._arraySize );
         const size_t extraIndex = static_cast<size_t>( viewIndex ) - 1u;
         if ( record._bHasRTV != SW_FALSE )
         {

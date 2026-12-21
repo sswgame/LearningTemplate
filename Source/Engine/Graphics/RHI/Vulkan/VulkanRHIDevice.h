@@ -413,7 +413,7 @@ namespace sw
             {
                 if ( _views._listSliceView.empty() )
                     return ( slice == 0 && mip == 0 ) ? _views._imageView.get() : nullptr;
-                const size_t viewIndex = static_cast<size_t>( mip ) * _arrayLayers + slice;
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
                 return ( slice < _arrayLayers && viewIndex < _views._listSliceView.size() ) ? _views._listSliceView[viewIndex].get() : nullptr;
             }
             /** @brief (밉 `mip`, 면 `slice`) 하나를 타깃으로 하는 오프스크린 프레임버퍼입니다. 없으면 nullptr 입니다. */
@@ -423,7 +423,7 @@ namespace sw
                     return nullptr;
                 if ( _views._listSliceView.empty() )
                     return ( slice == 0 && mip == 0 ) ? _views._listFramebuffer.front().get() : nullptr;
-                const size_t viewIndex = static_cast<size_t>( mip ) * _arrayLayers + slice;
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
                 return ( slice < _arrayLayers && viewIndex < _views._listFramebuffer.size() ) ? _views._listFramebuffer[viewIndex].get() : nullptr;
             }
         };

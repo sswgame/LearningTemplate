@@ -861,16 +861,17 @@ namespace sw
 
         // RTV · DSV 칸 발급기만 잠근다. 오프스크린 레코드는 핸들 테이블 칸에 들어가고, 핸들을 돌려주기 전이라 기록 워커가 그 칸을 아직 모른다.
         // 칸은 쪽 목록이라 상한이 없다. 쪽을 만들지 못하면(힙 메모리 부족) 뷰 없는 텍스처를 유효 핸들로 내보내지 않고 생성 실패다(R-11 — 예전엔 128 · 64 칸을 넘으면 로그 뒤 뷰 없이 나갔다).
-        const uint32 mipLevels = desc._mipLevels;
-        record._mipLevels      = mipLevels;
-        bool bViewsCreated     = pNative != nullptr;
+        const uint32 mipLevels     = desc._mipLevels;
+        record._mipLevels          = mipLevels;
+        const uint32 viewCount     = RHISubresourceRange::getViewCount( mipLevels, desc._arraySize );
+        bool         bViewsCreated = pNative != nullptr;
         {
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       offscreenLock{ _offscreenViewMutex };
-            for ( uint32 viewIndex = 0; bViewsCreated && desc._bIsRenderTarget && viewIndex < mipLevels * desc._arraySize; ++viewIndex )
+            for ( uint32 viewIndex = 0; bViewsCreated && desc._bIsRenderTarget && viewIndex < viewCount; ++viewIndex )
             {
-                const uint32                mip   = viewIndex / desc._arraySize;
-                const uint32                slice = viewIndex % desc._arraySize;
+                const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
+                const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 uint32                      rtvSlot{ 0 };
                 D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle{};
                 if ( acquireOffscreenView( false, rtvSlot, rtvHandle ) == false )
@@ -908,10 +909,10 @@ namespace sw
                 }
             }
 
-            for ( uint32 viewIndex = 0; bViewsCreated && bDepth && viewIndex < mipLevels * desc._arraySize; ++viewIndex )
+            for ( uint32 viewIndex = 0; bViewsCreated && bDepth && viewIndex < viewCount; ++viewIndex )
             {
-                const uint32                mip   = viewIndex / desc._arraySize;
-                const uint32                slice = viewIndex % desc._arraySize;
+                const uint32                mip   = RHISubresourceRange::getViewMip( viewIndex, desc._arraySize );
+                const uint32                slice = RHISubresourceRange::getViewSlice( viewIndex, desc._arraySize );
                 uint32                      dsvSlot{ 0 };
                 D3D12_CPU_DESCRIPTOR_HANDLE dsvHandle{};
                 if ( acquireOffscreenView( true, dsvSlot, dsvHandle ) == false )

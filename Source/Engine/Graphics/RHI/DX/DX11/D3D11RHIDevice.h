@@ -26,6 +26,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIBufferTransition.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
@@ -322,7 +323,7 @@ namespace sw
             {
                 if ( _listSliceRTV.empty() )
                     return ( slice == 0 && mip == 0 ) ? _rtv.Get() : nullptr;
-                const size_t viewIndex = static_cast<size_t>( mip ) * _arraySize + slice;
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arraySize );
                 return ( slice < _arraySize && viewIndex < _listSliceRTV.size() ) ? _listSliceRTV[viewIndex].Get() : nullptr;
             }
             /** @brief (밉 `mip`, 면 `slice`) 의 DSV 입니다. 없으면 nullptr 입니다. */
@@ -330,7 +331,7 @@ namespace sw
             {
                 if ( _listSliceDSV.empty() )
                     return ( slice == 0 && mip == 0 ) ? _dsv.Get() : nullptr;
-                const size_t viewIndex = static_cast<size_t>( mip ) * _arraySize + slice;
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arraySize );
                 return ( slice < _arraySize && viewIndex < _listSliceDSV.size() ) ? _listSliceDSV[viewIndex].Get() : nullptr;
             }
         };
