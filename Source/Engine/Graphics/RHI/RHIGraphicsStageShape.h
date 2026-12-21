@@ -1,6 +1,6 @@
 /**
  * @file RHIGraphicsStageShape.h
- * @brief 그래픽스 PSO 하나의 스테이지 구성(붙는 스테이지 · 컬러 RT 수)입니다. 셰이더 요청(`RHIGraphicsShaderRequest`)이 서술체에서 한 번 판정하고 컴파일된 스테이지(`RHICompiledGraphicsStages`)가 그대로 물려받는다.
+ * @brief 그래픽스 PSO 하나의 스테이지 구성(붙는 스테이지 · 컬러 RT 수)입니다. 셰이더 요청(`RHIGraphicsShaderRequest`)이 서술체에서 한 번 판정하고 컴파일된 스테이지(`RHICompiledGraphicsStages`)는 컬러 RT 수만 옮겨 싣는다(스테이지가 붙었는지는 바이트코드가 답한다).
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -8,7 +8,7 @@
 
 namespace sw
 {
-    /** @brief 스테이지 구성 칸입니다. 두 형식이 칸을 하나씩 옮겨 적지 않게 기반으로 둔다(내보내는 두 형식의 바탕이라 C4275 를 피하려 함께 내보낸다). */
+    /** @brief 스테이지 구성 칸입니다. 셰이더 요청이 판정 한 번에 쓰는 기반이다(내보내는 형식의 바탕이라 C4275 를 피하려 함께 내보낸다). */
     struct SW_API RHIGraphicsStageShape
     {
         uint32                 _numRenderTargets;       ///< 파이프라인이 선언할 컬러 RT 수(뎁스 전용이면 0, 그 밖엔 1 이상)

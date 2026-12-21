@@ -1359,8 +1359,8 @@ namespace sw
         const uint32                                vertexSlotMask = stages._vertexSlotMask;
 
         // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 바이트코드로 PSO 서술만 채운다.
-        const bool bHasPixelShader = stages._bHasPixelShader != SW_FALSE;
-        if ( stages._bHasVertexShader != SW_FALSE )
+        const bool bHasPixelShader = stages._pixel.isPresent();
+        if ( stages._vertex.isPresent() )
         {
             // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX11 과 같은 함수, Vulkan · GL 도 같은 규칙).
             // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
@@ -1371,9 +1371,9 @@ namespace sw
             psoDesc.InputLayout    = { elementCount > 0 ? arrInputElement : nullptr, elementCount };
             psoDesc.pRootSignature = _rootSignature.Get();
             psoDesc.VS             = { stages._vertex._bytecode.data(), stages._vertex._bytecode.size() };
-            if ( stages._bHasGeometryShader != SW_FALSE )
+            if ( stages._geometry.isPresent() )
                 psoDesc.GS = { stages._geometry._bytecode.data(), stages._geometry._bytecode.size() };
-            if ( stages._bHasTessellation != SW_FALSE )
+            if ( stages._hull.isPresent() )
             {
                 psoDesc.HS = { stages._hull._bytecode.data(), stages._hull._bytecode.size() };
                 psoDesc.DS = { stages._domain._bytecode.data(), stages._domain._bytecode.size() };
@@ -1384,7 +1384,7 @@ namespace sw
             // 채우기 · 컬 · 깊이 자르기는 DX11 과 같은 함수로 옮긴다. psoDesc{} 의 0 기본값(깊이 자르기 끔)이 남으면 DX12 만 먼 평면 밖 기하를 깊이 1 로 눌러 그렸다.
             RHIDxRenderState::fillRasterizer( renderState, psoDesc.RasterizerState );
             psoDesc.SampleMask            = MathUtil::kMaxUInt32;
-            psoDesc.PrimitiveTopologyType = stages._bHasTessellation != SW_FALSE ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
+            psoDesc.PrimitiveTopologyType = stages._hull.isPresent() ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             // 뎁스 전용은 RT 가 0 개다. 1 로 두고 R8G8B8A8 을 선언하면 실제로는 DSV 만 바인딩되는 것과 어긋난다.
             psoDesc.NumRenderTargets = stages._numRenderTargets;
             if ( psoDesc.NumRenderTargets > 8 )
@@ -1434,7 +1434,7 @@ namespace sw
             return nullptr;
         return _pipelineStates.insert( {
             pso, RHIVertexLayout{ vertexSlotMask, desc._meshVertexFormat },
-            stages._bHasTessellation != SW_FALSE ? D3D_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
+            stages._hull.isPresent() ? D3D_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST,
             desc._renderState._stencilRef
         } );
     }

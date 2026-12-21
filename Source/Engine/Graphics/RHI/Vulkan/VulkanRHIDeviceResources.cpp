@@ -1126,8 +1126,8 @@ namespace sw
         // 서술체 해석 · 컴파일 · 정점 리플렉션 · 선택 스테이지 능력 거절은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 모듈과 파이프라인만 만든다.
         const RHICompiledShaderStage& vsStage         = stages._vertex;
         const RHICompiledShaderStage& psStage         = stages._pixel;
-        const bool                    bHasPixelShader = stages._bHasPixelShader != SW_FALSE;
-        if ( stages._bHasVertexShader == SW_FALSE )
+        const bool                    bHasPixelShader = stages._pixel.isPresent();
+        if ( stages._vertex.isPresent() == false )
         {
             SW_LOG_ERROR_ID( "VulkanRHIDevice.CreatePipelineStateNoVertexShader", "createPipelineState: a graphics PSO needs a vertex shader" );
             return nullptr;
@@ -1154,9 +1154,9 @@ namespace sw
         bool bStagesReady = addStage( VK_SHADER_STAGE_VERTEX_BIT, vsStage, "vertex", desc._vertexShaderPath );
         if ( bStagesReady && bHasPixelShader )
             bStagesReady = addStage( VK_SHADER_STAGE_FRAGMENT_BIT, psStage, "pixel", desc._pixelShaderPath );
-        if ( bStagesReady && stages._bHasGeometryShader != SW_FALSE )
+        if ( bStagesReady && stages._geometry.isPresent() )
             bStagesReady = addStage( VK_SHADER_STAGE_GEOMETRY_BIT, stages._geometry, "geometry", desc._vertexShaderPath );
-        if ( bStagesReady && stages._bHasTessellation != SW_FALSE )
+        if ( bStagesReady && stages._hull.isPresent() )
         {
             bStagesReady = addStage( VK_SHADER_STAGE_TESSELLATION_CONTROL_BIT, stages._hull, "hull", desc._vertexShaderPath ) &&
                            addStage( VK_SHADER_STAGE_TESSELLATION_EVALUATION_BIT, stages._domain, "domain", desc._vertexShaderPath );
@@ -1203,7 +1203,7 @@ namespace sw
 
         VkPipelineInputAssemblyStateCreateInfo inputAssembly{};
         inputAssembly.sType                  = VK_STRUCTURE_TYPE_PIPELINE_INPUT_ASSEMBLY_STATE_CREATE_INFO;
-        inputAssembly.topology               = stages._bHasTessellation != SW_FALSE ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
+        inputAssembly.topology               = stages._hull.isPresent() ? VK_PRIMITIVE_TOPOLOGY_PATCH_LIST : VK_PRIMITIVE_TOPOLOGY_TRIANGLE_LIST;
         inputAssembly.primitiveRestartEnable = VK_FALSE;
 
         VkPipelineViewportStateCreateInfo viewportState{};
@@ -1315,7 +1315,7 @@ namespace sw
         VkPipelineTessellationStateCreateInfo tessellationState{};
         tessellationState.sType              = VK_STRUCTURE_TYPE_PIPELINE_TESSELLATION_STATE_CREATE_INFO;
         tessellationState.patchControlPoints = 3;
-        pipelineInfo.pTessellationState      = stages._bHasTessellation != SW_FALSE ? &tessellationState : nullptr;
+        pipelineInfo.pTessellationState      = stages._hull.isPresent() ? &tessellationState : nullptr;
         pipelineInfo.pStages                 = arrShaderStage;
         pipelineInfo.pVertexInputState       = &vertexInputInfo;
         pipelineInfo.pInputAssemblyState     = &inputAssembly;

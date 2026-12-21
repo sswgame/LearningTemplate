@@ -329,7 +329,7 @@ namespace sw
         if ( _bInitialized == SW_FALSE )
             return nullptr;
         // 컴파일 · 정점 리플렉션은 앞단이 끝냈고, 지오메트리 · 테셀레이션 요청은 앞단이 기동 능력(WebGPU 는 그 단계가 없다)으로 거절했다.
-        if ( stages._bHasVertexShader == SW_FALSE )
+        if ( stages._vertex.isPresent() == false )
         {
             SW_LOG_ERROR_ID( "WebGPU.PipelineNoVertexShader", "WebGPU: a graphics PSO needs a vertex shader" );
             return nullptr;
@@ -338,7 +338,7 @@ namespace sw
         WebGPUPipelineRecord             record{};
         vector<WGPUBindGroupLayoutEntry> listLayoutEntry;
         const WGPUShaderModule           vsModule      = createShaderModule( stages._vertex._bytecode, desc._vertexShaderPath.c_str(), WGPUShaderStage_Vertex, listLayoutEntry );
-        const bool                       bPixel        = stages._bHasPixelShader != SW_FALSE;
+        const bool                       bPixel        = stages._pixel.isPresent();
         const WGPUShaderModule           psModule      = bPixel && vsModule != nullptr ? createShaderModule( stages._pixel._bytecode, desc._pixelShaderPath.c_str(), WGPUShaderStage_Fragment, listLayoutEntry ) : nullptr;
         const bool                       bPixelMissing = bPixel && psModule == nullptr;
         if ( vsModule == nullptr || bPixelMissing )
