@@ -30,9 +30,9 @@ namespace sw
             return;
         _listPolled.clear();
         _pClient->acquireMessagePoller().moveAllTo( _consumerLease, _listPolled );
-        for ( const ChatMessage& message : _listPolled )
+        for ( ChatMessage& message : _listPolled )
         {
-            appendMessage( message );
+            appendMessage( std::move( message ) ); // 본문(최대 512 바이트)을 복사하지 않고 줄 목록으로 옮긴다
         }
     }
 
@@ -59,9 +59,9 @@ namespace sw
         return true;
     }
 
-    void ChatLog::appendMessage( const ChatMessage& message )
+    void ChatLog::appendMessage( ChatMessage&& message )
     {
-        _listLine.push_back( message );
+        _listLine.push_back( std::move( message ) );
         if ( _listLine.size() > kMaxLines )
             _listLine.pop_front();
         ++_revision;
