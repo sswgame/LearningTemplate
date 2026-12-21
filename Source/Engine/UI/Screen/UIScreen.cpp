@@ -13,6 +13,7 @@
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/Widget.h"
+#include "Engine/UI/Widgets/ListViewWidget.h"
 
 namespace sw
 {
@@ -90,6 +91,14 @@ namespace sw
     UIViewModel* UIScreen::getViewModel() const
     {
         return _bindingManager->getViewModel();
+    }
+
+    ListViewWidget* UIScreen::findListView( const utf8* pName )
+    {
+        ListViewWidget* pList = _tree.findWidget<ListViewWidget>( hashed_string( pName ) );
+        if ( pList == nullptr )
+            SW_LOG_ERROR_ID( "UIScreen.DocumentNeedsListView", "Screen document %# needs a '%#' list view", getDocumentPath().c_str(), pName );
+        return pList;
     }
 
     void UIScreen::onWidgetValueEdited( Widget& widget, const hashed_string& propertyName )

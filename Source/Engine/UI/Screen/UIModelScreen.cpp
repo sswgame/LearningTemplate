@@ -70,12 +70,9 @@ namespace sw
 
     ListViewWidget* UIModelScreen::findListView( const utf8* pName, uint64 revision )
     {
-        ListViewWidget* pList = getTree().findWidget<ListViewWidget>( hashed_string( pName ) );
+        ListViewWidget* pList = UIScreen::findListView( pName );
         if ( pList == nullptr )
-        {
-            SW_LOG_ERROR_ID( "UIModelScreen.DocumentNeedsListView", "Model screen document %# needs a '%#' list view", getDocumentPath().c_str(), pName );
             markShown( revision );
-        }
         return pList;
     }
 
