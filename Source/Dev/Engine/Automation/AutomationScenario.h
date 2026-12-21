@@ -143,7 +143,7 @@ namespace sw
 
     /**
      * @brief 프레임마다 도는 대기 함수(`AutomationStepHoldFunction`)가 읽는 검사 지난 속성입니다. 붙잡는 동안 한 번만 풀고 단계 상태로 지닌다(`readValidatedProperties` 는 부를 때마다 푼다).
-     * @details 단계의 상태 칸을 쓰므로 같은 단계가 다른 상태(`setHeldStepState`)를 맡기는 대기 함수는 쓰지 않고 그 상태에 속성을 담는다. 참조는 그 단계가 놓이면(`holdUntilReady` 가 Run) 무효다.
+     * @details 단계의 상태 칸을 쓰므로 같은 단계가 다른 상태(`setHeldStepState`)를 맡기는 대기 함수는 쓰지 않고 그 상태에 속성을 담는다. 참조는 그 대기 함수가 돌아올 때까지 산다(실행기가 걷은 상태를 함수가 돌아온 뒤에 지운다, `AutomationRunner::onFrameEnd`) — 함수 밖으로 넘기지 않는다.
      */
     template <typename TParams>
     [[nodiscard]] const TParams& readHeldProperties( IAutomationStepContext& context, const AutomationStep& step )
