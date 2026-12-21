@@ -10,6 +10,7 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -41,14 +42,6 @@ namespace sw::editor
                     inoutText.push_back( '\\' );
                 inoutText.push_back( character );
             }
-        }
-
-        /** @brief 해시 글에 수 하나를 `<앞><수><뒤>` 로 덧붙입니다. 실수는 `BitUtil::floatToBits` 로 비트 그대로 넘긴다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다. */
-        void appendHashNumber( string& inoutText, string_view prefix, uint64 value, string_view suffix = {} )
-        {
-            StringBuilder<constant::buffer::kMax64> numberBuilder;
-            numberBuilder.appendFormat( "%#%#%#", prefix, value, suffix );
-            inoutText += numberBuilder.view();
         }
 
         /** @brief 오류 문장에 쓰는 규칙 이름입니다. 이름이 없으면 목록 번호입니다. */
@@ -88,7 +81,8 @@ namespace sw::editor
         const float32 arrValue[4] = { _animationSampleRate, _animationPrecision, _animationShellDistance, _bodySurfaceDistance };
         for ( const float32 value : arrValue )
         {
-            appendHashNumber( text, ";", BitUtil::floatToBits( value ) );
+            text += ";";
+            StringUtil::appendNumber( text, BitUtil::floatToBits( value ) ); // 실수는 비트 그대로 쓴다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다
         }
         return text;
     }
@@ -119,19 +113,22 @@ namespace sw::editor
         text += textPart2.c_str();
         for ( const uint32 count : _fracture._listLevelCount )
         {
-            appendHashNumber( text, "", count, "," );
+            StringUtil::appendNumber( text, count );
+            text.push_back( ',' );
         }
         text += ";slices=";
         for ( const uint32 count : _fracture._arrSliceCount )
         {
-            appendHashNumber( text, "", count, "," );
+            StringUtil::appendNumber( text, count );
+            text.push_back( ',' );
         }
         const float32 arrValue[11] = { _fracture._impactPoint._x, _fracture._impactPoint._y, _fracture._impactPoint._z, _fracture._clusterRadius,
                                        _fracture._clusterFraction, _fracture._sliceJitter, _fracture._interiorUvScale, _fracture._interiorColor._r,
                                        _fracture._interiorColor._g, _fracture._interiorColor._b, _fracture._interiorColor._a };
         for ( const float32 value : arrValue )
         {
-            appendHashNumber( text, ";", BitUtil::floatToBits( value ) );
+            text += ";";
+            StringUtil::appendNumber( text, BitUtil::floatToBits( value ) );
         }
         return text;
     }
@@ -288,7 +285,8 @@ namespace sw::editor
             const float32 arrValue[2] = { lod._triangleRatio, lod._maxError };
             for ( const float32 value : arrValue )
             {
-                appendHashNumber( text, "", BitUtil::floatToBits( value ), "," );
+                StringUtil::appendNumber( text, BitUtil::floatToBits( value ) );
+                text.push_back( ',' );
             }
             text += ";";
         }

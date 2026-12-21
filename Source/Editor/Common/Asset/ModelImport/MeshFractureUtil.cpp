@@ -1281,14 +1281,14 @@ namespace sw::editor
     bool MeshFractureUtil::isClosedMesh( vector_reference<const MeshVertex> listVertex )
     {
         // 위치가 비트까지 같은 정점만 같은 정점이다. 세 평면이 만나는 꼭짓점 둘레의 아주 짧은 변(1e-5 미만)도 변으로 센다.
+        if ( listVertex.size() < 3 )
+            return false;
         unordered_map<uint64, uint32> mapEdgeCount;
         vector<uint64>                listKey( listVertex.size() );
         for ( size_t index = 0; index < listVertex.size(); ++index )
         {
             listKey[index] = MeshFractureInternal::makePointKey( listVertex[index].getPosition() );
         }
-        if ( listVertex.size() < 3 )
-            return false;
         for ( size_t index = 0; index + 2 < listVertex.size(); index += 3 )
         {
             for ( uint32 corner = 0; corner < 3; ++corner )
@@ -1372,16 +1372,13 @@ namespace sw::editor
             const double3 a       = double3{ listVertex[index].getPosition() - point };
             const double3 b       = double3{ listVertex[index + 1].getPosition() - point };
             const double3 c       = double3{ listVertex[index + 2].getPosition() - point };
-            const float64 lengthA = MathUtil::sqrt( a._x * a._x + a._y * a._y + a._z * a._z );
-            const float64 lengthB = MathUtil::sqrt( b._x * b._x + b._y * b._y + b._z * b._z );
-            const float64 lengthC = MathUtil::sqrt( c._x * c._x + c._y * c._y + c._z * c._z );
-            const float64 crossX  = b._y * c._z - b._z * c._y;
-            const float64 crossY  = b._z * c._x - b._x * c._z;
-            const float64 crossZ  = b._x * c._y - b._y * c._x;
-            const float64 numer   = a._x * crossX + a._y * crossY + a._z * crossZ;
-            const float64 dotAb   = a._x * b._x + a._y * b._y + a._z * b._z;
-            const float64 dotBc   = b._x * c._x + b._y * c._y + b._z * c._z;
-            const float64 dotCa   = c._x * a._x + c._y * a._y + c._z * a._z;
+            const float64 lengthA = a.getLength();
+            const float64 lengthB = b.getLength();
+            const float64 lengthC = c.getLength();
+            const float64 numer   = a.dot( b.cross( c ) );
+            const float64 dotAb   = a.dot( b );
+            const float64 dotBc   = b.dot( c );
+            const float64 dotCa   = c.dot( a );
             const float64 denom   = lengthA * lengthB * lengthC + dotAb * lengthC + dotBc * lengthA + dotCa * lengthB;
             solidAngle += 2.0 * MathUtil::atan2( numer, denom );
         }
