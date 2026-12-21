@@ -43,7 +43,7 @@ namespace sw
         bool        unlockAchievement( string_view achievementID ) override;
         bool        setStat( string_view statID, int64 value ) override;
         /** @brief `cloud/<fileName>` 이 슬롯 이름 규칙(`ILocalStore::isValidSlotName`)을 어기면 false 입니다. 쓰기는 맡기기만 한다(실패는 완료에서 경고). */
-        bool writeCloudFile( string_view fileName, const vector<uint8>& bytes ) override;
+        bool writeCloudFile( string_view fileName, vector<uint8> bytes ) override;
         bool readCloudFile( string_view fileName, vector<uint8>& outBytes ) override;
         /** @brief 끝난 쓰기를 거두고, 바뀐 업적 · 통계를 슬롯에 맡깁니다. */
         void update() override;

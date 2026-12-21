@@ -384,7 +384,7 @@ namespace sw
         HTTPClientResponse response;
         response._requestID = requestID;
         response.setStatusCode( session._parser.getStatusCode() );
-        response._listHeader = session._parser.getHeaders();
+        response._listHeader = std::move( session._parser.getHeaders() );
         response._bodyBytes  = std::move( session._parser.getBody() );
         addDoneLocked( std::move( response ) );
     }

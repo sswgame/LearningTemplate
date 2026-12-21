@@ -91,11 +91,11 @@ namespace sw
         ScopedLock<mutex> lock{ _mutex };
         if ( consumeFault( ServiceStoreFault::RejectRead ) )
             return ServiceStoreResult::Unavailable;
-        listLocked( table, query, outListRecord );
+        listLocked( table, query, ListContent::Full, outListRecord );
         return ServiceStoreResult::Ok;
     }
 
-    void MemoryServiceDatabase::listLocked( const hashed_string& table, const ServiceListQuery& query, vector<ServiceRecord>& outListRecord ) const
+    void MemoryServiceDatabase::listLocked( const hashed_string& table, const ServiceListQuery& query, ListContent content, vector<ServiceRecord>& outListRecord ) const
     {
         const auto tableIt = _mapTable.find( table );
         if ( tableIt == _mapTable.end() )
@@ -109,8 +109,9 @@ namespace sw
         {
             ServiceRecord& record = outListRecord.emplace_back();
             record._key           = item.first;
-            accessBytes( record ) = item.second._bytes;
-            record._version       = item.second._version;
+            if ( content == ListContent::Full )
+                accessBytes( record ) = item.second._bytes;
+            record._version = item.second._version;
             ++addedCount;
         };
         if ( query._order == SortOrder::Ascending )
@@ -270,7 +271,7 @@ namespace sw
             {
                 // 쓰기를 적용하기 전에 잠금 안에서 범위를 다시 읽는다 — 이 트랜잭션의 쓰기는 견줄 대상이 아니다
                 vector<ServiceRecord> listRecord;
-                listLocked( write._table, ServiceListQuery{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order }, listRecord );
+                listLocked( write._table, ServiceListQuery{ write._key, write._range._cursorKey, write._range._maxCount, write._range._order }, ListContent::KeyVersion, listRecord );
                 if ( ServiceTransaction::computeRangeDigest( listRecord, 0 ) != write._range._digest )
                 {
                     outInfo._conflictIndex = static_cast<int32>( writeIndex );

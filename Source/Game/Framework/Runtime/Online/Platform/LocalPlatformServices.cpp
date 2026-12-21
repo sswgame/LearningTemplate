@@ -67,13 +67,13 @@ namespace sw
         return true;
     }
 
-    bool LocalPlatformServices::writeCloudFile( string_view fileName, const vector<uint8>& bytes )
+    bool LocalPlatformServices::writeCloudFile( string_view fileName, vector<uint8> bytes )
     {
         string slot( kCloudSlotPrefix );
         slot.append( fileName.data(), fileName.size() );
         if ( ILocalStore::isValidSlotName( slot ) == false )
             return false;
-        (void)_store->submitWrite( slot, bytes, LocalStoreWriteParams{} );
+        (void)_store->submitWrite( slot, std::move( bytes ), LocalStoreWriteParams{} );
         return true;
     }
 
@@ -152,7 +152,7 @@ namespace sw
     bool LocalPlatformServices::readSlotBytes( const utf8* pSlot, vector<uint8>& outBytes )
     {
         outBytes.clear();
-        const LocalStoreCompletion completion = readSlot( pSlot );
+        LocalStoreCompletion completion = readSlot( pSlot );
         if ( completion._result == LocalStoreResult::NotFound )
             return true; // 처음 실행이다
         if ( completion._result != LocalStoreResult::Ok )
@@ -161,7 +161,7 @@ namespace sw
                              pSlot, static_cast<uint32>( completion._result ) );
             return false;
         }
-        outBytes = completion._bytes;
+        outBytes = std::move( completion._bytes );
         return true;
     }
 

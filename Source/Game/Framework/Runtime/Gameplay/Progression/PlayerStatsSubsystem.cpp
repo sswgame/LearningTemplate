@@ -31,8 +31,8 @@ namespace sw
             {
                 Archive archive;
                 object.writeState( archive );
-                const vector<uint8> bytes( archive.getData(), archive.getData() + archive.getSize() );
-                return platform.writeCloudFile( pFileName, bytes );
+                vector<uint8> bytes( archive.getData(), archive.getData() + archive.getSize() );
+                return platform.writeCloudFile( pFileName, std::move( bytes ) );
             }
 
             /** @brief 클라우드 파일 하나를 상태로 읽습니다. 없으면 처음 실행이라 true 이고, 깨졌으면 false 입니다(상태는 그대로). */
