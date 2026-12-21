@@ -161,6 +161,7 @@ namespace sw::editor
         {
             _model.clear();
             _listIssue.clear();
+            _nodeGraph.setNodeIssues( {} ); // 캔버스는 받은 목록을 그대로 쥔다 — 회로가 없어졌으면 문제 표시도 비운다
             EditorWidgets::drawEmptyHint( SW_LOCKEY( "EdPlugin", "SelectAnObjectThatHasAGimmickComponent" ) );
             return;
         }
