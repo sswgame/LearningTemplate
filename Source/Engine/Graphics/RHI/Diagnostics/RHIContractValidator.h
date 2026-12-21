@@ -78,7 +78,7 @@ namespace sw
         }
         /**
          * @brief 이번 프레임이 텍스처의 전이 · 복사 · 렌더 타깃을 기록했다고 적습니다(`IRHICommandContext`).
-         * @details 배포 구성도 적는다(명령마다 잠금 하나와 집합 넣기 하나). 되읽기 차례(`hasRecordedTextureUse`)가 배포 구성에서 거절할 사실이다.
+         * @details 배포 구성도 적는다(명령마다 잠금 없는 CAS 한 번, `RHIUsedHandleSet`). 되읽기 차례(`hasRecordedTextureUse`)가 배포 구성에서 거절할 사실이다.
          */
         void recordTextureUse( RHITextureHandle texture ) { _textureUploads.recordUse( texture ); }
         /** @brief 열린 프레임이 @p texture 의 전이 · 복사 · 렌더 타깃을 기록했으면 true 입니다. 배포 구성도 답한다(`IRHIDevice::acceptTextureReadback`). */

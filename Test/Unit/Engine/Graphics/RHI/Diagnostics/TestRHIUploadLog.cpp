@@ -33,6 +33,46 @@ namespace
 } // namespace
 
 /**
+ * @brief [RHIUsedHandleSetTest] 넣은 핸들만 답하고, 뺀 핸들 뒤의 충돌 사슬도 찾고, 넘치면 모르는 핸들에도 true 로 답하며, 비우면 모두 잊는다
+ * @details 변이: 뺄 때 칸을 0 으로 되돌리면 사슬 뒤의 핸들이 사라진다. 넘침 표지를 빼면 마지막에서 둘째 단언이 진다.
+ */
+SW_TEST_CASE( RHIUsedHandleSetTest, ContainsInsertedErasedAndOverflow )
+{
+    unique_ptr<RHIUsedHandleSet> set = make_unique<RHIUsedHandleSet>();
+    constexpr uint64 kFirst = 0x100000001ull;
+    constexpr uint64 kCount = 1000;
+    SW_EXPECT_FALSE( set->contains( kFirst ) );
+    for ( uint64 packed = kFirst; packed < kFirst + kCount; ++packed )
+    {
+        SW_EXPECT_TRUE( set->insert( packed ) );
+        SW_EXPECT_TRUE( set->insert( packed ) ); // 같은 핸들을 다시 넣어도 자리를 더 쓰지 않는다
+    }
+    for ( uint64 packed = kFirst; packed < kFirst + kCount; ++packed )
+    {
+        SW_EXPECT_TRUE( set->contains( packed ) );
+    }
+    set->erase( kFirst );
+    for ( uint64 packed = kFirst + 1; packed < kFirst + kCount; ++packed )
+    {
+        SW_EXPECT_TRUE( set->contains( packed ) ); // 묘비가 뒤의 탐색을 끊지 않는다
+    }
+    set->clear();
+    SW_EXPECT_FALSE( set->contains( kFirst + 1 ) );
+
+    // 표 크기(16384)보다 많이 넣으면 어느 시점에 자리가 없어 false 가 되고, 그 뒤로는 모르는 핸들도 true 다(되읽기를 거절하는 쪽).
+    constexpr uint64 kUnknown   = 0x7000000000ull;
+    bool             bOverflowed = false;
+    for ( uint64 packed = 1; packed <= 100000 && bOverflowed == false; ++packed )
+    {
+        bOverflowed = set->insert( packed ) == false;
+    }
+    SW_EXPECT_TRUE( bOverflowed );
+    SW_EXPECT_TRUE( set->contains( kUnknown ) );
+    set->clear();
+    SW_EXPECT_FALSE( set->contains( kUnknown ) );
+}
+
+/**
  * @brief [RHIUploadLogTest] 앞 프레임까지 내용이 올라간 버퍼는 기록 중인 프레임이 쓴다고 답하고, 이번 프레임에 만든 버퍼의 첫 내용(나눠 올리는 것도)은 지나간다
  * @details 변이: 프레임 번호 비교를 `<=` 로 바꾸면 새 버퍼의 둘째 조각이, 비교를 빼면 첫 단언이 진다.
  */
