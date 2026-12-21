@@ -1200,7 +1200,7 @@ namespace sw
         } // namespace emulated
 
         /**
-         * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(텍스처는 `_key`, 구조 버퍼는 `_ordinal` 열거자).
+         * @brief 엔진 상수 버퍼의 bindless 번호 칸 하나의 선언입니다. 패스가 값을 넣지 않으면 바인더가 프레임 레지스트리에서 찾은 번호를 쓴다(출처에 맞는 열거자 `_ordinal` 로 찾는다).
          * @details 칸은 엔진 텍스처 역할(`EngineTextureRole`)과 엔진 구조 버퍼(`kEngineStructuredBufferNames`)마다 하나씩이고, 이 두 표에 없는 필드는 대상이 아니다.
          *          셰이더는 필드를 컴파일러가 같은 표로 넣는 매크로(`SW_ENGINE_TEXTURE_INDEX_<칸>` · `SW_ENGINE_BUFFER_INDEX_<선언 이름>`)로만 선언해 이름이 표와 어긋나지 않는다.
          *          표 밖 필드를 엔진 버퍼에 두면 채우는 쪽이 없어 굽기 검사(`validateEngineConstants`)가 멈춘다. 언리얼 `SHADER_PARAMETER_*` 처럼 C++ 선언이 칸을 정한다.
@@ -1214,9 +1214,8 @@ namespace sw
                 EngineTexture,          ///< `_ordinal` 이 EngineTextureRole 이다
                 EngineStructuredBuffer, ///< `_ordinal` 이 EngineStructuredBuffer 이다
             };
-            Source      _source{ Source::EngineTexture };
-            uint32      _ordinal{ 0 };
-            string_view _key; ///< 엔진 텍스처는 레지스트리 키(텍스처 이름)다. 구조 버퍼는 선언 이름 그대로이고 레지스트리는 `_ordinal` 로 찾는다
+            Source _source{ Source::EngineTexture };
+            uint32 _ordinal{ 0 };
         };
 
         /// @brief 텍스처 번호 칸 이름은 `<앞말><키><뒷말>`, 구조 버퍼 번호 칸 이름은 `<선언 이름><뒷말>` 이다. 매크로 값을 짓는 쪽(`ShaderCompiler::appendEngineDefines`)과 대조하는 쪽(`tryParseBindlessIndexField`)이 함께 읽는다.

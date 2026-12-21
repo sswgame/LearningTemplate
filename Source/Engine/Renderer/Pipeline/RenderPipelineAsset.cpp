@@ -35,6 +35,12 @@ namespace sw
         return VectorUtil::findBy<&RenderPassAttachment::_name>( _listAttachment, name );
     }
 
+    optional<uint32> RenderPipelineDesc::findAttachmentIndex( const hashed_string& name ) const
+    {
+        const optional<size_t> index = VectorUtil::findIndexBy<&RenderPassAttachment::_name>( _listAttachment, name );
+        return index.has_value() ? optional<uint32>{ static_cast<uint32>( *index ) } : optional<uint32>{};
+    }
+
     bool RenderPipelineAsset::load( const AssetID& assetID, SerializeFormat format )
     {
         if ( format != SerializeFormat::XML )
@@ -80,10 +86,20 @@ namespace sw
             const uint32               kindIndex = static_cast<uint32>( pass._type );
             if ( kindIndex < kRenderPassKindCount )
                 _lookup._arrKindSlot[kindIndex].add( passIndex );
+            const size_t depthRoleIndex = static_cast<size_t>( pass._resolvedDepthRole );
+            if ( pass._type == RenderPassKind::Shadow && depthRoleIndex < static_cast<size_t>( EngineTextureRole::Count ) )
+                _lookup._arrShadowDepthRoleSlot[depthRoleIndex].add( passIndex );
+            const uint32 locationIndex = static_cast<uint32>( pass._blendableLocation );
+            if ( pass._type == RenderPassKind::PostProcessMaterial && locationIndex < kPostProcessBlendableLocationCount )
+                _lookup._arrBlendableSlot[locationIndex].add( passIndex );
             if ( pass.usesTonemap() )
                 _lookup._tonemapSlot.add( passIndex );
             if ( pass._bTemporalJitter != SW_FALSE )
                 _lookup._temporalJitterSlot.add( passIndex );
+        }
+        for ( const RenderPassAttachment& attachment : _desc._listAttachment )
+        {
+            _lookup._bHasOutputSpaceAttachment = _lookup._bHasOutputSpaceAttachment || attachment._resolutionSpace == RenderResolutionSpace::Output;
         }
         for ( size_t passIndex = 0; passIndex < _desc._listFramePass.size(); ++passIndex )
         {
@@ -249,17 +265,16 @@ namespace sw
         return kindIndex < kRenderPassKindCount ? findSlotPass( _lookup._arrKindSlot[kindIndex], "pass of one type" ) : nullptr;
     }
 
-    const RenderGraphPassDesc* RenderPipelineAsset::findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const
+    const RenderGraphPassDesc* RenderPipelineAsset::findShadowPassByDepthRole( EngineTextureRole depthRole ) const
     {
-        // 종류 칸은 깊이 역할을 모르므로 역할까지 같은 패스를 따로 센다. 둘 이상이면 종류 칸과 같은 규칙으로 거절한다.
-        PassSlot slot;
-        for ( size_t passIndex = 0; passIndex < _desc._listPass.size(); ++passIndex )
-        {
-            const RenderGraphPassDesc& pass = _desc._listPass[passIndex];
-            if ( pass._type == type && pass._resolvedDepthRole == depthRole )
-                slot.add( passIndex );
-        }
-        return findSlotPass( slot, "pass of one type and depth role" );
+        const size_t roleIndex = static_cast<size_t>( depthRole );
+        return roleIndex < static_cast<size_t>( EngineTextureRole::Count ) ? findSlotPass( _lookup._arrShadowDepthRoleSlot[roleIndex], "shadow pass of one depth role" ) : nullptr;
+    }
+
+    const RenderGraphPassDesc* RenderPipelineAsset::findPostProcessMaterialPass( PostProcessBlendableLocation location ) const
+    {
+        const uint32 locationIndex = static_cast<uint32>( location );
+        return locationIndex < kPostProcessBlendableLocationCount ? findSlotPass( _lookup._arrBlendableSlot[locationIndex], "post process material pass at one location" ) : nullptr;
     }
 
     const RenderGraphPassDesc* RenderPipelineAsset::findTonemapPass() const
@@ -1321,13 +1336,16 @@ namespace sw
                     pass._resolvedMaterialFilter._excludedDefine = pass._excludedMaterialDefine;
                 const RenderPassAttachment* pDepth = pass._depthAttachment.empty() ? nullptr : desc.findAttachment( pass._depthAttachment );
                 pass._resolvedDepthRole            = pDepth != nullptr ? pDepth->_resolvedRole : EngineTextureRole::Invalid;
+                pass._resolvedDepthIndex           = pass._depthAttachment.empty() ? optional<uint32>{} : desc.findAttachmentIndex( pass._depthAttachment );
                 pass._listResolvedInput.clear();
                 pass._listResolvedColorOutput.clear();
+                pass._listResolvedOutputIndex.clear();
                 auto resolveAttachment = [&desc]( const hashed_string& attachmentName, string_view passRole ) -> RenderGraphPassDesc::ResolvedAttachment
                 {
                     const RenderPassAttachment*             pAttachment = desc.findAttachment( attachmentName );
                     RenderGraphPassDesc::ResolvedAttachment resolved{};
-                    resolved._attachment = attachmentName;
+                    resolved._attachment    = attachmentName;
+                    resolved._declaredIndex = desc.findAttachmentIndex( attachmentName );
                     // 패스가 적은 역할이 첨부 선언을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validatePassInputRoles`)이 알린다.
                     if ( passRole.empty() == false )
                         (void)tryParseAttachmentRole( passRole, resolved._role ); // 실패하면 쓰지 않는다
@@ -1348,7 +1366,10 @@ namespace sw
                 for ( const hashed_string& outputName : pass._listOutput )
                 {
                     const RenderPassAttachment* pOutput = desc.findAttachment( outputName );
-                    if ( pOutput != nullptr && isDepthAttachment( pOutput ) == false )
+                    if ( pOutput == nullptr )
+                        continue;
+                    pass._listResolvedOutputIndex.push_back( static_cast<uint32>( pOutput - desc._listAttachment.data() ) );
+                    if ( isDepthAttachment( pOutput ) == false )
                         pass._listResolvedColorOutput.push_back( resolveAttachment( outputName, string_view{} ) );
                 }
                 if ( pass._type == RenderPassKind::Fullscreen )
@@ -2247,6 +2268,7 @@ namespace sw
         issueCount += validatePassKindsUnique( sourcePath );
         issueCount += Internal::validatePassPermutations( _desc, sourcePath );
         issueCount += Internal::resolveAndCheckPassAttachments( _desc, sourcePath );
+        rebuildPassSlots(); // 깊이 역할 칸이 해석 값(`_resolvedDepthRole`)을 본다 — 해석 뒤에 다시 짓는다
         issueCount += Internal::validatePassMaterialFilters( _desc, sourcePath );
         issueCount += Internal::validateAttachmentHistories( _desc, sourcePath );
         issueCount += Internal::validateShadowDepthRoles( _desc, sourcePath );

@@ -153,16 +153,12 @@ namespace sw
 
     const RenderPassAttachment* FramePostProcessMaterials::findOutputAttachment( PostProcessBlendableLocation location ) const
     {
-        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._listPass )
-        {
-            const bool bOtherPass = pass._type != RenderPassKind::PostProcessMaterial || pass._blendableLocation != location;
-            if ( bOtherPass || pass._listResolvedColorOutput.empty() )
-                continue;
-            const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( pass._listResolvedColorOutput[0]._attachment );
-            if ( pAttachment != nullptr )
-                return pAttachment;
-        }
-        return nullptr;
+        // 자리마다 패스 하나라 종류 칸 조회 한 번이다(뷰 · 그리기마다 패스 목록을 훑지 않는다).
+        const RenderGraphPassDesc* pPass = _pipeline.findPostProcessMaterialPass( location );
+        if ( pPass == nullptr || pPass->_listResolvedColorOutput.empty() )
+            return nullptr;
+        const optional<uint32>& declaredIndex = pPass->_listResolvedColorOutput[0]._declaredIndex; // 로드 때 정한 선언 번호라 이름을 찾지 않는다
+        return declaredIndex.has_value() ? &_pipeline.getDesc()._listAttachment[*declaredIndex] : nullptr;
     }
 
     void FramePostProcessMaterials::pruneUnused()

@@ -129,15 +129,19 @@ namespace sw
                     planned._size     = member._size;
 
                     shaderslot::BindlessIndexField indexField{};
+                    uint64                         autoIndexKey = 0; // 번호 칸이 아니면 0, 맞으면 (출처, 서수) — 해시가 칸의 뜻을 가른다
                     if ( shaderslot::tryParseBindlessIndexField( static_cast<string_view>( member._name ), indexField ) )
                     {
-                        planned._autoIndexKey = hashed_string( indexField._key );
-                        if ( indexField._source == shaderslot::BindlessIndexField::Source::EngineStructuredBuffer )
+                        const bool bBuffer = indexField._source == shaderslot::BindlessIndexField::Source::EngineStructuredBuffer;
+                        if ( bBuffer )
                             planned._autoIndexBuffer = static_cast<EngineStructuredBuffer>( indexField._ordinal );
+                        else
+                            planned._autoIndexTexture = static_cast<EngineTextureRole>( indexField._ordinal );
+                        autoIndexKey = ( static_cast<uint64>( bBuffer ? 2 : 1 ) << 32 ) | indexField._ordinal;
                     }
 
                     hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._valueKey.getHash() ) );
-                    hash = Hash::compute<HashAlgorithm::Local>( hash, static_cast<uint64>( planned._autoIndexKey.getHash() ) );
+                    hash = Hash::compute<HashAlgorithm::Local>( hash, autoIndexKey );
                     hash = Hash::compute<HashAlgorithm::Local>( hash, ( static_cast<uint64>( planned._offset ) << 32 ) | planned._size );
                     outPlan._listMember.push_back( planned );
                 }

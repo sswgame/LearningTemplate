@@ -90,6 +90,7 @@ namespace sw
         PROPERTY( Transient )
         vector<Entry>                     _listEntry;
         vector<float64>                   _listScratchListOverdue;  ///< 후보마다의 늦은 정도(처음 보는 뷰는 아주 크다, 아직 때가 아니면 음수)
+        vector<uint64>                    _listScratchRenderCount;  ///< 후보마다 그린 횟수(정렬 비교가 기록을 선형 탐색하지 않게 미리 옮겨 둔다)
         vector<uint32>                    _listScratchListOrder;    ///< 자리를 주고 예산을 채우는 순서
         vector<Candidate>                 _listScratchCandidate;    ///< `RenderViewCollector::collectExtraViews` 의 후보(프레임마다 다시 채운다)
         vector<const CameraRenderOutput*> _listScratchCameraOutput; ///< 후보마다의 카메라 출력 설정

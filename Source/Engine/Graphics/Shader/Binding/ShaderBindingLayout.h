@@ -53,11 +53,14 @@ namespace sw
      */
     struct ShaderEngineCbMember
     {
-        hashed_string                    _valueKey;        ///< EngineConstantValues 조회 키(= 멤버 이름)
-        hashed_string                    _autoIndexKey;    ///< 값이 없을 때 레지스트리에서 텍스처를 찾을 키(`BindlessIndexField::_key`, 구조 버퍼 칸이면 선언 이름). 비어 있으면 번호 칸이 아니다
-        optional<EngineStructuredBuffer> _autoIndexBuffer; ///< 번호 칸이 엔진 구조 버퍼의 것이면 그 열거자다(레지스트리를 열거자로 찾는다). 없으면 텍스처 칸이거나 번호 칸이 아니다
+        hashed_string                    _valueKey;         ///< EngineConstantValues 조회 키(= 멤버 이름)
+        optional<EngineTextureRole>      _autoIndexTexture; ///< 번호 칸이 엔진 텍스처의 것이면 그 역할이다(값이 없을 때 레지스트리에서 역할로 찾는다)
+        optional<EngineStructuredBuffer> _autoIndexBuffer;  ///< 번호 칸이 엔진 구조 버퍼의 것이면 그 열거자다(레지스트리를 열거자로 찾는다). 둘 다 없으면 번호 칸이 아니다
         uint32                           _offset{ 0 };
         uint32                           _size{ 0 };
+
+        /** @brief 값이 없을 때 바인더가 레지스트리에서 번호를 채우는 칸이면 true 입니다. */
+        bool isAutoIndex() const { return _autoIndexTexture.has_value() || _autoIndexBuffer.has_value(); }
     };
 
     /**

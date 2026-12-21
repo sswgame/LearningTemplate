@@ -25,6 +25,7 @@ namespace sw
     RenderViewScheduler::RenderViewScheduler()
         : _listEntry{}
         , _listScratchListOverdue{}
+        , _listScratchRenderCount{}
         , _listScratchListOrder{}
         , _listScratchCandidate{}
         , _listScratchCameraOutput{}
@@ -56,6 +57,7 @@ namespace sw
         // 후보마다 늦은 정도를 먼저 구하고(기록도 이때 본 것으로 적는다), 자리를 보이는 것 → 늦은 것 → 덜 그린 것 순으로 준다.
         _listScratchListOverdue.resize( candidateCount );
         _listScratchListOrder.resize( candidateCount );
+        _listScratchRenderCount.resize( candidateCount );
         for ( uint32 index = 0; index < candidateCount; ++index )
         {
             const Candidate& candidate = pCandidate[index];
@@ -69,6 +71,7 @@ namespace sw
             }
             _listScratchListOverdue[index] = overdue;
             _listScratchListOrder[index]   = index;
+            _listScratchRenderCount[index] = entry._renderCount;
             pOutListed[index]              = SW_FALSE;
             pOutRender[index]              = SW_FALSE;
         }
@@ -78,7 +81,7 @@ namespace sw
                 return pCandidate[lhs]._bVisible != SW_FALSE;
             if ( _listScratchListOverdue[lhs] != _listScratchListOverdue[rhs] )
                 return _listScratchListOverdue[lhs] > _listScratchListOverdue[rhs];
-            return getOrCreateEntry( pCandidate[lhs]._viewID )._renderCount < getOrCreateEntry( pCandidate[rhs]._viewID )._renderCount;
+            return _listScratchRenderCount[lhs] < _listScratchRenderCount[rhs];
         } );
         const uint32 listedCount = candidateCount < maxListed ? candidateCount : maxListed;
         for ( uint32 order = 0; order < listedCount; ++order )

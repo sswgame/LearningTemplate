@@ -141,8 +141,7 @@ namespace sw
         TransientTextureLeases     _transientLeases;                ///< 추가 뷰들이 나눠 쓰는 첨부 텍스처
         vector<uint8>              _listScratchNeededAttachment;    ///< 패스를 고를 때 선언한 첨부 자리마다 "이번 프레임에 읽힌다"(뷰마다 다시 쓴다)
         vector<uint8>              _listScratchNeededIfVisible;     ///< 같은 표를 숨은 배치 종류가 없다고 치고 센 것(빠진 패스의 까닭을 가른다)
-        vector<hashed_string>      _listScratchWrittenAttachment;   ///< 이번 프레임에 도는 패스가 쓰는 첨부 이름(겹치지 않는다, 뷰마다 다시 쓴다)
-        vector<hashed_string>      _listScratchAgedAttachment;      ///< 쉰 프레임 수를 이번에 나아가게 한 첨부 이름(`ageAttachments`)
+        vector<uint8>              _listScratchWrittenAttachment;   ///< 선언한 첨부 자리마다 "이번 프레임에 도는 패스가 쓴다"(뷰마다 다시 쓴다)
         uint32                     _skyCloudResolutionDivisor{ 0 }; ///< 볼륨 구름 첨부의 나눗수(`setSkyCloudResolutionDivisor`). 볼륨 구름이 있는 프레임의 하늘 적용이 정한 뒤에만 첨부를 만든다
     };
 } // namespace sw

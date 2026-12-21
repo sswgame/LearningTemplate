@@ -369,15 +369,12 @@ namespace sw
         ShadowCache& cache = _state._shadowCache;
         if ( cache.usesCacheLayer() == false )
             return;
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
-        {
-            if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap )
-                continue;
-            const TransientAttachmentPool::Attachment& atlas = findTransientAttachment( pass._depthAttachment );
-            if ( atlas._texture != nullptr )
-                (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
+        const RenderGraphPassDesc* const pLocalShadowPass = _pipelineResource.findShadowPassByDepthRole( EngineTextureRole::LocalShadowMap );
+        if ( pLocalShadowPass == nullptr )
             return;
-        }
+        const TransientAttachmentPool::Attachment& atlas = findTransientAttachment( pLocalShadowPass->_depthAttachment );
+        if ( atlas._texture != nullptr )
+            (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
     }
 
     bool FrameRecorder::executeMainGraph( IRHIDevice* pDevice )
@@ -652,15 +649,12 @@ namespace sw
 
     RenderResolutionSpace FrameRecorder::findPassResolutionSpace( RenderPassKind type ) const
     {
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
-        {
-            if ( pass._type != type || pass._listResolvedColorOutput.empty() )
-                continue;
-            const RenderPassAttachment* pAttachment = _pipelineResource.getDesc().findAttachment( pass._listResolvedColorOutput[0]._attachment );
-            if ( pAttachment != nullptr )
-                return pAttachment->_resolutionSpace;
-        }
-        return RenderResolutionSpace::Render;
+        // 종류 칸 조회다(부르는 DepthOfField 는 한 번만 두는 종류). 뷰마다 패스 목록을 훑지 않는다.
+        const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
+        if ( pPass == nullptr || pPass->_listResolvedColorOutput.empty() )
+            return RenderResolutionSpace::Render;
+        const optional<uint32>& declaredIndex = pPass->_listResolvedColorOutput[0]._declaredIndex; // 로드 때 정한 선언 번호라 이름을 찾지 않는다
+        return declaredIndex.has_value() ? _pipelineResource.getDesc()._listAttachment[*declaredIndex]._resolutionSpace : RenderResolutionSpace::Render;
     }
 
     void FrameRecorder::applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj )
@@ -762,15 +756,14 @@ namespace sw
     hashed_string FrameRecorder::resolvePresentSource() const
     {
         // Present 의 SourceColor 입력이 원본이다(계약의 필수 입력 — 로드가 선언을 요구한다). 이름 후보로 "가장 나중 컬러" 를 짐작하지 않는다.
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
+        // Present 는 파이프라인에 한 번이라 종류 칸(`findUniquePass`)이 바로 답한다 — 패스 목록을 프레임마다 훑지 않는다.
+        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass<RenderPassKind::Present>();
+        if ( pPresent == nullptr )
+            return hashed_string{};
+        for ( const RenderGraphPassDesc::ResolvedAttachment& input : pPresent->_listResolvedInput )
         {
-            if ( pass._type != RenderPassKind::Present )
-                continue;
-            for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
-            {
-                if ( input._role == EngineTextureRole::SourceColor && findTransient( input._attachment ) != nullptr )
-                    return input._attachment;
-            }
+            if ( input._role == EngineTextureRole::SourceColor && findTransient( input._attachment ) != nullptr )
+                return input._attachment;
         }
         return hashed_string{};
     }
@@ -819,7 +812,7 @@ namespace sw
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", attachment.c_str() );
             return;
         }
-        registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), name );
+        registerPassTexture( context, EngineTextureRole::SourceColor, name );
     }
 
     void FrameRecorder::scanPassOutputsForNan( IRHIDevice* pDevice )
@@ -991,8 +984,10 @@ namespace sw
         const vector<RenderGraphPassDesc>&   listPass = _pipelineResource.getDesc()._listPass;
         unordered_map<hashed_string, size_t> mapCandidateIndex;
         vector<RenderGraphAliasCandidate>    listCandidate;
-        for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
+        const vector<RenderPassAttachment>&  listAttachment = _pipelineResource.getDesc()._listAttachment;
+        for ( uint32 attachmentIndex = 0; attachmentIndex < static_cast<uint32>( listAttachment.size() ); ++attachmentIndex )
         {
+            const RenderPassAttachment& attachment = listAttachment[attachmentIndex];
             // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다 · 그림자 맵), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
             // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다.
             const bool bDepth       = RHIFormatInfo::isDepth( attachment._format );
@@ -1022,7 +1017,7 @@ namespace sw
             // 힙에 겹쳐 놓으려면 프레임의 첫 쓰기가 지우기여야 한다(앞 텍스처가 남긴 바이트가 내용이 된다) — RW(컴퓨트가 처음 쓴다)는 빼고 Clear 만 받는다.
             const uint8 bPlaceable  = attachment._loadOp == RHIRenderPassLoadOp::Clear && arrDescWord[2] == 0u ? 1 : 0;
             mapCandidateIndex[name] = listCandidate.size();
-            listCandidate.push_back( RenderGraphAliasCandidate{ name, descKey, pLife->_firstLevel, pLife->_lastLevel, bPlaceable } );
+            listCandidate.push_back( RenderGraphAliasCandidate{ name, descKey, pLife->_firstLevel, pLife->_lastLevel, bPlaceable, attachmentIndex } );
         }
 
         // 꺼진 효과는 출력 이름이 원본을 가리킨다(`kBypassesToSource`) — 그 출력을 읽는 패스가 원본을 읽으므로 원본의 수명이 출력의 끝까지 늘어난다. 둘을 한 구간으로 묶는다.
@@ -1366,7 +1361,7 @@ namespace sw
 
     void FrameRecorder::registerViewResources( FrameViewTarget& view )
     {
-        SW_ASSERT( &view == _pActiveView ); // 고르기 결과(`isPassKindEnabledInView`)는 지금 뷰의 것이다
+        SW_ASSERT( &view == _pActiveView ); // 고르기 결과(`isPassEnabledInView`)는 지금 뷰의 것이다
         _viewResourceTable.reset();
         // 등록 접근은 이 뷰 그래프의 시작이자 끝이다 — 아래 끝에서 그래프에 들이고, 그래프가 끝에 그 접근으로 되돌린다(패스가 돌지 않아 UAV 로 남은 자원도 다음 사용자가 같은 상태를 본다).
         // 자동 노출 — 이번 프레임에 재는 뷰만(`prepareAutoExposure`). 지난 칸을 읽고 이번 칸에 쓴다.
@@ -1395,10 +1390,10 @@ namespace sw
         if ( view._postProcessChainAfterTonemap.isValid() )
             _viewResourceTable.registerTexture( ViewGraphResource::postProcessChainAfterTonemap()._name, 0, view._postProcessChainAfterTonemap._texture, RenderGraphAccess::ShaderRead );
         // 이번 장면 깊이로 HZB 를 짓는 패스(화면 공간 반사)와 2 단계 가림의 뒤 단계(주 시점)가 쓰는 깊이 사본 · HZB · 컬링 버퍼.
-        _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassKindEnabledInView( RenderPassKind::ScreenSpaceReflection ) );
+        _framePassRecorder.registerViewGraphResources( _viewResourceTable, view, isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::ScreenSpaceReflection>() ) );
         _state._graph.importResources( _viewResourceTable );
         // 디퍼드 조명 타일 — 조명 패스가 도는 뷰에서 분류를 돌릴 수 있을 때만(능력 · PSO). 이 그래프 안에서 쓰고 버리므로 그래프가 만든다. 등록이 곧 실행 조건이다(`executeTiledLighting`).
-        if ( isPassKindEnabledInView( RenderPassKind::Lighting ) && isTiledLightingReady( view ) )
+        if ( isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::Lighting>() ) && isTiledLightingReady( view ) )
         {
             constexpr RHIBufferUsage kArgsUsage = RHIBufferUsage::UnorderedAccess | RHIBufferUsage::IndirectArgs | RHIBufferUsage::Raw | RHIBufferUsage::ShaderResource;
             _state._graph.createBuffer( ViewGraphResource::deferredTileArgs()._name, RenderGraphBufferDesc{ static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), kDeferredTileClassCount, kArgsUsage } );
@@ -1450,10 +1445,10 @@ namespace sw
             _disabledInputRoleMask |= bit;
     }
 
-    const hashed_string& FrameRecorder::inputRoleName( EngineTextureRole role ) const
+    EngineTextureRole FrameRecorder::resolveInputRole( EngineTextureRole role )
     {
         // Invalid 는 로드 검증이 첨부 역할로 받지 않는다(tryParseAttachmentRole). 닿으면 원본 색 칸으로 둔다.
-        return attachmentNames().getEngineTexture( role < EngineTextureRole::Count ? role : EngineTextureRole::SourceColor );
+        return role < EngineTextureRole::Count ? role : EngineTextureRole::SourceColor;
     }
 
     void FrameRecorder::registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc )
@@ -1464,7 +1459,7 @@ namespace sw
             if ( ( _disabledInputRoleMask & ( 1u << static_cast<uint32>( role ) ) ) != 0 )
                 continue;
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
-            registerPassTexture( context, inputRoleName( role ), input._attachment );
+            registerPassTexture( context, resolveInputRole( role ), input._attachment );
         }
     }
 } // namespace sw

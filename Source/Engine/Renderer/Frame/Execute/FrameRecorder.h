@@ -149,8 +149,11 @@ namespace sw
          *          실행 계획(`selectGraphPlan`)이 이 판정으로 패스를 뺀다.
          */
         bool isPassDisabledInView( uint32 passIndex ) const;
-        /** @brief 종류가 @p type 인 파이프라인 패스 하나라도 이번 뷰에서 켜져 있으면 true 입니다(뷰 자원 등록 — 그 종류가 쓰는 엔진 자원을 등록할지). */
-        bool isPassKindEnabledInView( RenderPassKind type ) const;
+        /**
+         * @brief 파이프라인 패스 @p pPass(`RenderPipelineAsset::findUniquePass<종류>()` 의 답)가 이번 뷰에서 켜져 있으면 true 입니다. nullptr(그 종류를 선언하지 않음)이면 false 다.
+         * @details 종류를 받지 않고 패스를 받는다 — 여러 번 둘 수 있는 종류는 `findUniquePass<종류>` 가 컴파일 오류로 거절해, 그 종류를 넣어 조용히 false 가 되는 길이 없다.
+         */
+        bool isPassEnabledInView( const RenderGraphPassDesc* pPass ) const;
         /** @brief 그림자 캐시의 거르기(@p filter)가 이 배치를 그리게 하면 true 입니다(`GPUMeshBatch::_bStaticShadowCaster`). */
         static bool shouldDrawCasterBatch( ShadowCasterFilter filter, const GPUMeshBatch& batch );
         /**
@@ -166,11 +169,11 @@ namespace sw
          */
         [[nodiscard]] static float32 computeTextureMipBias( uint32 renderHeight, uint32 outputHeight );
         /**
-         * @brief 역할 칸 @p canonicalName 에 @p width × @p height 첨부를 걸 때 따라 채우는 텍셀 값(1/w, 1/h, w, h)입니다. PassCB 칸(`g_SourceTexel`)은 원본 역할에만 있다(테스트가 불러 공개).
+         * @brief 역할 칸 @p role 에 @p width × @p height 첨부를 걸 때 따라 채우는 텍셀 값(1/w, 1/h, w, h)입니다. PassCB 칸(`g_SourceTexel`)은 원본 역할에만 있다(테스트가 불러 공개).
          * @details 값은 첨부 이름이 아니라 걸린 역할을 따른다. 그래서 `_listInputRole` 로 원본에 건 입력(블룸 둘째 다운 단계의 BloomBright)도 칸을 더하지 않고 받는다.
          *          다른 역할의 크기는 셰이더가 `Bindless::getEngineTextureSize( SW_ENGINE_ROLE( 역할 ) )` 로 읽는다(네이티브 · 에뮬 둘 다). 크기를 모르면(0) 비어 있다.
          */
-        [[nodiscard]] static optional<float4> computeRoleTexel( const hashed_string& canonicalName, uint32 width, uint32 height );
+        [[nodiscard]] static optional<float4> computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height );
 
         // ------------------------------------------------------------------------------
         // 3) 뷰 엔진 상수(셋업의 주 시점 시드와 추가 뷰 기록이 함께 쓴다)
@@ -491,8 +494,8 @@ namespace sw
          * @details 사진 앞 정착 조건 `RenderHistoryConvergence` 가 적힌 비율로 첫 표본의 남은 몫을 잰다(`FrameAttachmentHistory::computeFirstSampleShare`). 기법마다 정착 조건을 따로 두지 않는다.
          */
         bool declarePassHistoryWeight( const FramePassContext& context, const RenderGraphPassDesc& passDesc, float32 historyWeight );
-        /** @brief 역할의 셰이더 이름입니다. intern 된 hashed_string 입니다. */
-        const hashed_string& inputRoleName( EngineTextureRole role ) const;
+        /** @brief 입력 역할 @p role 이 걸리는 레지스트리 칸의 역할입니다. 역할이 없는 입력(Invalid)은 원본 색 칸으로 둡니다. */
+        static EngineTextureRole resolveInputRole( EngineTextureRole role );
         /**
          * @brief 방향광 그림자 패스(깊이 첨부가 ShadowMap 역할)를 그립니다 — 지금 뷰의 캐스케이드 타일을 방향광 아틀라스의 자기 칸(뷰포트)에 그립니다.
          * @details 타일마다 그리기 루트 행렬(`DrawRootConstants::_matrix`)을 그 타일의 행렬로 바꿔 씬을 한 번씩 그린다. 주 시점 캐스케이드는 자기 컬링 슬롯, 추가 뷰는 합친 칸이다.
@@ -541,11 +544,9 @@ namespace sw
         /** @brief 파이프라인에서 종류 @p type 인 첫 패스가 그리는 해상도 공간(첫 컬러 출력의 선언)입니다. 그 패스가 없으면 렌더 공간입니다. */
         RenderResolutionSpace findPassResolutionSpace( RenderPassKind type ) const;
         /**
-         * @brief 트랜지언트 텍스처를 리소스 레지스트리에 canonicalName 으로 등록합니다(bindless SRV 자동 매칭).
-         * @param canonicalName 미리 intern 해 둔 이름입니다. 문자열을 받으면 패스마다 다시 intern 하게 되므로
-         *        attachmentNames() 의 캐시를 넘기세요.
+         * @brief 트랜지언트 텍스처 @p attachmentName 을 리소스 레지스트리의 엔진 텍스처 역할 @p role 칸에 등록합니다(bindless SRV 자동 매칭).
          */
-        void registerPassTexture( FramePassContext& context, const hashed_string& canonicalName, const hashed_string& attachmentName );
+        void registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName );
         /** @brief 에뮬 백엔드(DX11 · GL · WebGPU)의 엔진 텍스처 칸(t32..)에 이 패스가 이름으로 건 텍스처를 겁니다. 네이티브 bindless 는 셰이더가 번호로 읽어 할 일이 없습니다. PSO 를 건 뒤 `bindForDraw` 가 부릅니다. */
         void bindEngineTextures( FramePassContext& context );
         /**

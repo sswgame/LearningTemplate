@@ -22,7 +22,7 @@ namespace sw
     struct AttachmentNames
     {
         /// 첨부 이름 리터럴입니다(파이프라인 XML 의 첨부 `_name`). 장면 깊이 · G버퍼 알베도는 이름과 역할이 같은지 로드가 본다(`validateEngineNamedAttachment`).
-        /// 역할이 셰이더 이름을 정하는 첨부(그림자 맵 · G버퍼 노멀 …)는 여기 두지 않고 `getEngineTexture( role )` 로 받는다.
+        /// 역할이 셰이더 칸을 정하는 첨부(그림자 맵 · G버퍼 노멀 …)는 여기 두지 않고 `EngineTextureRole` 로 받는다(`FrameResourceRegistry::getTexture`).
         static constexpr const utf8* kSwapchain     = "Swapchain";
         static constexpr const utf8* kSceneDepth    = "SceneDepth";
         static constexpr const utf8* kGBufferAlbedo = "GBufferAlbedo";
@@ -30,19 +30,6 @@ namespace sw
         hashed_string _swapchain{ AttachmentNames::kSwapchain };
         hashed_string _sceneDepth{ AttachmentNames::kSceneDepth };
         hashed_string _gbufferAlbedo{ AttachmentNames::kGBufferAlbedo };
-
-        /**
-         * @brief 엔진 텍스처 역할마다 셰이더가 보는 이름입니다(registerPassTexture 의 canonical 인자, 셰이더의 `g_<Role>Index`). 첨부 이름과 다를 수 있다.
-         * @details 이름 표는 열거자 이름(`getEngineTextureRoleName`) 하나다. 역할마다 필드를 두면 표와 어긋날 수 있어 표를 한 번 intern 해 역할로만 꺼낸다.
-         */
-        EnumArray<EngineTextureRole, hashed_string> _arrEngineTexture{ makeEngineTextureNames() };
-
-        /** @brief 역할의 셰이더 이름입니다. */
-        const hashed_string& getEngineTexture( EngineTextureRole role ) const { return _arrEngineTexture[role]; }
-
-    private:
-        /** @brief 몸통은 AttachmentNames.cpp 다 — 역할 이름의 반사 헤더를 이 헤더를 include 하는 프레임 헤더들에 끌지 않는다. */
-        SW_API static EnumArray<EngineTextureRole, hashed_string> makeEngineTextureNames();
     };
 
     /**

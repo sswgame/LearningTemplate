@@ -60,6 +60,7 @@ namespace sw
             uint32        _firstLevel;
             uint32        _lastLevel;
             uint8         _bPlaceable;
+            uint32        _attachmentIndex;
         };
         vector<Slot> listSlot;
         for ( size_t orderIndex : listOrder )
@@ -77,7 +78,7 @@ namespace sw
             }
             if ( pReuse == nullptr )
             {
-                listSlot.push_back( Slot{ candidate._name, candidate._descKey, candidate._firstLevel, candidate._lastLevel, candidate._bPlaceable } );
+                listSlot.push_back( Slot{ candidate._name, candidate._descKey, candidate._firstLevel, candidate._lastLevel, candidate._bPlaceable, candidate._attachmentIndex } );
                 continue;
             }
             result._mapAliasToOwner[candidate._name] = pReuse->_owner;
@@ -88,7 +89,7 @@ namespace sw
         for ( const Slot& slot : listSlot )
         {
             if ( slot._bPlaceable != 0 )
-                result._listPlaceable.push_back( RenderGraphAliasCandidate{ slot._owner, slot._descKey, slot._firstLevel, slot._lastLevel, 1 } );
+                result._listPlaceable.push_back( RenderGraphAliasCandidate{ slot._owner, slot._descKey, slot._firstLevel, slot._lastLevel, 1, slot._attachmentIndex } );
         }
         return result;
     }

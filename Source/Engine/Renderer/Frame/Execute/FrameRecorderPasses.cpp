@@ -355,7 +355,7 @@ namespace sw
             // 원본을 기록 텍스처에 복사하지 않는 것은 형식이 다를 수 있어서다(원본 R8G8B8A8, 기록 R16G16B16A16. D3D 의 복사는 같은 형식만 받는다). 패스 끝 복사가 기록을 새로 채운다.
             const RenderGraphPassDesc::ResolvedAttachment* pSource = FrameRecorderInternal::findInputByRole( passDesc, EngineTextureRole::SourceColor );
             if ( pSource != nullptr )
-                registerPassTexture( context, inputRoleName( historyRole ), pSource->_attachment );
+                registerPassTexture( context, resolveInputRole( historyRole ), pSource->_attachment );
             return;
         }
         // 기록은 이 패스가 복사 대상으로 선언한 뷰 자원이다. 읽기 앞에 셰이더 읽기로 옮긴다(지난 프레임이 그 상태로 남겼고 새로 만든 텍스처만 실제로 옮겨진다).
@@ -363,7 +363,7 @@ namespace sw
         if ( context._pGraphPass->isRegistered( historyResource ) == false )
             return;
         context._pGraphPass->transition( historyResource, RenderGraphAccess::ShaderRead );
-        context._resourceRegistry.registerTexture( inputRoleName( historyRole ), history.getPrevious()._texture, history.getPrevious()._srv );
+        context._resourceRegistry.registerTexture( resolveInputRole( historyRole ), history.getPrevious()._texture, history.getPrevious()._srv );
     }
 
     const FrameViewHistory* FrameRecorder::findPassHistory( const FrameViewTarget& view, const RenderGraphPassDesc& passDesc ) const
@@ -789,7 +789,7 @@ namespace sw
         {
             const RenderGraphPassDesc::ResolvedAttachment* pInput = FrameRecorderInternal::findInputByRole( passDesc, role );
             if ( pInput != nullptr )
-                registerPassTexture( context, inputRoleName( role ), pInput->_attachment );
+                registerPassTexture( context, resolveInputRole( role ), pInput->_attachment );
         }
     }
 
@@ -964,7 +964,7 @@ namespace sw
         // HDRI 하늘은 텍스처를 원본(SourceColor) 역할로 건다 — 쿠키 블릿과 같은 길이라 네 백엔드에 칸을 더하지 않는다. 다 읽기 전이면 걸지 않고 셰이더가 검게 칠한다.
         const Texture2D* pHdri = _state._skyHdriLoad.isReady() ? _state._skyHdriLoad.getOperation()->getTexture() : nullptr;
         if ( pHdri != nullptr && pHdri->isRHIValid() )
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), pHdri->getHandle(), pHdri->getSRV() );
+            context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, pHdri->getHandle(), pHdri->getSRV() );
         // 볼륨 구름은 그 패스가 이 뷰에서 돌았을 때만 건다(없으면 셰이더는 구름을 얹지 않는다). 나머지 선언 입력(장면 색 · 깊이)은 이 패스가 그리는 첨부라 걸지 않는다.
         // 대기 LUT(하늘 보기 · 전달률)도 그 패스가 돈 뷰에서만 걸린다 — 대기 모드인데 LUT 가 없으면 셰이더는 하늘을 검게 칠한다(폴백 식이 없다).
         registerInputRoles( context, input._passDesc, { EngineTextureRole::SkyClouds, EngineTextureRole::SkyTransmittance, EngineTextureRole::SkyView } );
@@ -1013,15 +1013,12 @@ namespace sw
         return passIndex < listPassDisabled.size() && listPassDisabled[passIndex] == SW_TRUE;
     }
 
-    bool FrameRecorder::isPassKindEnabledInView( RenderPassKind type ) const
+    bool FrameRecorder::isPassEnabledInView( const RenderGraphPassDesc* pPass ) const
     {
-        const vector<RenderGraphPassDesc>& listPass = _pipelineResource.getDesc()._listPass;
-        for ( uint32 passIndex = 0; passIndex < static_cast<uint32>( listPass.size() ); ++passIndex )
-        {
-            if ( listPass[passIndex]._type == type && isPassDisabledInView( passIndex ) == false )
-                return true;
-        }
-        return false;
+        if ( pPass == nullptr )
+            return false;
+        const uint32 passIndex = static_cast<uint32>( pPass - _pipelineResource.getDesc()._listPass.data() );
+        return isPassDisabledInView( passIndex ) == false;
     }
 
     void FrameRecorder::executeDistortionPass( const PassExecuteInput& input )
@@ -1057,7 +1054,7 @@ namespace sw
         // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
         // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
         const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::FogVolume );
-        const bool                                     bVolume      = pVolumeInput != nullptr && isPassKindEnabledInView( RenderPassKind::VolumetricFogIntegrate ) && findTransient( pVolumeInput->_attachment ) != nullptr;
+        const bool                                     bVolume      = pVolumeInput != nullptr && isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::VolumetricFogIntegrate>() ) && findTransient( pVolumeInput->_attachment ) != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
         context._passValues.setFloat4( engineConstantNames().get( EngineConstant::FogVolumeParams ), volumeParams );
@@ -1132,7 +1129,7 @@ namespace sw
                 context._pGraphPass->transition( location == PostProcessBlendableLocation::BeforeTonemap ? ViewGraphResource::postProcessChainBeforeTonemap()
                                                                                                          : ViewGraphResource::postProcessChainAfterTonemap(),
                                                  RenderGraphAccess::ShaderRead );
-                context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pChainSource->_texture, draw._pChainSource->_srv );
+                context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, draw._pChainSource->_texture, draw._pChainSource->_srv );
                 if ( beginColorPass( context, target, hashed_string{}, RHIRenderPassLoadOp::Load, RHIRenderPassLoadOp::Load ) == false )
                     return;
             }
@@ -1277,7 +1274,7 @@ namespace sw
         const float4&             outputClear = upscaleZoom > 0 ? FrameRendererUtil::kBlackClear : _state._clearColor;
         if ( sourceTexture != nullptr )
         {
-            registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), sourceName );
+            registerPassTexture( context, EngineTextureRole::SourceColor, sourceName );
             // 선언한 입력을 모두 바인딩한다. Present 가 후처리 체인을 겸하면 깊이(외곽선)와 AO 가 필요하고,
             // 그냥 블릿이면 선언이 컬러 하나뿐이라 위 등록을 덮어쓸 뿐이다.
             registerDeclaredInputs( context, passDesc );
@@ -1446,7 +1443,7 @@ namespace sw
     {
         for ( const ExtensionPassRead& read : pass._pParams->_listRead )
         {
-            registerPassTexture( context, inputRoleName( read._role ), read._attachment );
+            registerPassTexture( context, resolveInputRole( read._role ), read._attachment );
         }
         const RHIRenderPassLoadOp depthLoad = pass._depthTarget.empty() ? RHIRenderPassLoadOp::Load : getColorLoadFor( pass._depthTarget );
         return beginColorPass( context, pass._colorTarget, pass._depthTarget, getColorLoadFor( pass._colorTarget ), depthLoad );

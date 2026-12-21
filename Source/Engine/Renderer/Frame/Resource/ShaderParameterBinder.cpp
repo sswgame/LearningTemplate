@@ -173,7 +173,7 @@ namespace sw
              */
             static bool fillEngineConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
                                                   const BindlessIndexCheckSite* pIndexCheck, bool bCheckIndex, EngineCbBytes& outBytes,
-                                                  const hashed_string* pSkipAutoIndexKey = nullptr )
+                                                  optional<EngineTextureRole> skipAutoIndexTexture = nullopt )
             {
                 SW_PROFILE_SCOPE( "RT.Bind.fillEngineCB" ); // 슬롯 0 채움 + 멤버마다 이름 조회(PassCB 해시 · 올리기 둘 다 여기를 지난다)
                 const uint32 alignedSize = MathUtil::align( plan._size, 16u );
@@ -192,20 +192,20 @@ namespace sw
                     const uint8* pValue    = values.find( member._valueKey, valueSize );
                     uint32       autoIndex = kInvalidDescriptorIndex;
                     const bool   bNoValue  = pValue == nullptr || valueSize == 0;
-                    if ( bNoValue && member._autoIndexKey.empty() == false )
+                    if ( bNoValue && member.isAutoIndex() )
                     {
-                        if ( pSkipAutoIndexKey != nullptr && member._autoIndexKey == *pSkipAutoIndexKey )
-                            continue; // 셰이더가 이 칸을 읽지 않는다(부르는 쪽이 루트 상수로 싣는다) — 비교용 바이트에서 뺀다
-
-                        const RHIBindlessTexture* pTexture = member._autoIndexBuffer.has_value() ? nullptr : registry.findTexture( member._autoIndexKey );
-                        if ( pTexture != nullptr )
+                        if ( member._autoIndexTexture.has_value() )
                         {
-                            validateIndex( pIndexCheck, bCheckIndex, pTexture->_srv, member._valueKey );
-                            autoIndex = pTexture->_srv;
+                            if ( skipAutoIndexTexture.has_value() && *member._autoIndexTexture == *skipAutoIndexTexture )
+                                continue; // 셰이더가 이 칸을 읽지 않는다(부르는 쪽이 루트 상수로 싣는다) — 비교용 바이트에서 뺀다
+
+                            const RHITextureSRVIndex textureIndex = registry.getTexture( *member._autoIndexTexture )._srv; // 등록하지 않은 역할은 무효 번호다
+                            validateIndex( pIndexCheck, bCheckIndex, textureIndex, member._valueKey );
+                            autoIndex = textureIndex;
                         }
                         else
                         {
-                            const RHIBufferSRVIndex bufferIndex = member._autoIndexBuffer.has_value() ? registry.getBuffer( *member._autoIndexBuffer )._index : kInvalidDescriptorIndex;
+                            const RHIBufferSRVIndex bufferIndex = registry.getBuffer( *member._autoIndexBuffer )._index;
                             validateIndex( pIndexCheck, bCheckIndex, bufferIndex, member._valueKey );
                             autoIndex = bufferIndex;
                         }
@@ -380,14 +380,14 @@ namespace sw
     }
 
     uint64 ShaderParameterBinder::hashPassConstantBuffer( const ShaderEngineCbPlan& plan, const FrameResourceRegistry& registry, const EngineConstantValues& values,
-                                                          const hashed_string* pSkipAutoIndexKey )
+                                                          optional<EngineTextureRole> skipAutoIndexTexture )
     {
         using Internal = ShaderParameterBinderInternal;
         Internal::EngineCbBytes bytes;
-        if ( plan.isEmpty() || Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes, pSkipAutoIndexKey ) == false )
+        if ( plan.isEmpty() || Internal::fillEngineConstantBuffer( plan, registry, values, nullptr, false, bytes, skipAutoIndexTexture ) == false )
             return plan._layoutHash; // 읽는 칸이 없거나 올리지 못하는 배치다 — 배치만 같으면 같은 칸이다
-        // 뺀 칸이 있는 셈과 없는 셈이 같은 해시로 겹치지 않게 뺀 키도 섞는다(뺀 자리는 0 이라 번호 0 과 구별되지 않는다).
-        const uint64 skipKey = pSkipAutoIndexKey != nullptr ? static_cast<uint64>( pSkipAutoIndexKey->getHash() ) : 0u;
+        // 뺀 칸이 있는 셈과 없는 셈이 같은 해시로 겹치지 않게 뺀 역할도 섞는다(뺀 자리는 0 이라 번호 0 과 구별되지 않는다).
+        const uint64 skipKey = skipAutoIndexTexture.has_value() ? static_cast<uint64>( *skipAutoIndexTexture ) + 1u : 0u;
         return Hash::compute<HashAlgorithm::Local>( Hash::compute<HashAlgorithm::Local>( plan._layoutHash, skipKey ), Hash::compute<HashAlgorithm::Local>( static_cast<const uint8*>( bytes._arrByte ), static_cast<size_t>( bytes._size ) ) );
     }
 

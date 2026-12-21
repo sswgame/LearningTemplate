@@ -114,8 +114,10 @@ namespace sw
         PROPERTY( SkipIfEmpty, InheritKey )
         vector<RenderPipelineFeature> _listUnsupportedFeature;
 
-        /** @brief 이름이 @p name 인 첨부입니다. 없으면 nullptr 입니다. 첨부 번호가 필요하면 `_listAttachment.data()` 와의 포인터 차이를 쓴다. */
+        /** @brief 이름이 @p name 인 첨부입니다. 없으면 nullptr 입니다. 첨부 번호가 필요하면 `findAttachmentIndex` 를 쓴다. */
         [[nodiscard]] const RenderPassAttachment* findAttachment( const hashed_string& name ) const;
+        /** @brief 이름이 @p name 인 첨부의 번호(`_listAttachment` 자리)입니다. 선언하지 않은 이름(스왑체인)이면 비어 있습니다. */
+        [[nodiscard]] optional<uint32> findAttachmentIndex( const hashed_string& name ) const;
     };
 } // namespace sw
 
@@ -214,7 +216,7 @@ namespace sw
         template <RenderPassKind kType>
         const RenderGraphPassDesc* findUniquePass() const
         {
-            static_assert( RenderPassKindInfo::find( kType ).isViewPass() && RenderPassKindInfo::find( kType ).isRepeatableViewPass() == false, "a repeatable pass type has no single pass - pick the pass by its description (getPassPSO, findUniquePassByDepthRole)" );
+            static_assert( RenderPassKindInfo::find( kType ).isViewPass() && RenderPassKindInfo::find( kType ).isRepeatableViewPass() == false, "a repeatable pass type has no single pass - pick the pass by its description (getPassPSO, findShadowPassByDepthRole)" );
             return findUniquePass( kType );
         }
         /**
@@ -222,10 +224,14 @@ namespace sw
          */
         const RenderGraphPassDesc* findUniquePass( RenderPassKind type ) const;
         /**
-         * @brief 종류 @p type 이면서 깊이 첨부의 역할이 @p depthRole(`RenderGraphPassDesc::_resolvedDepthRole`)인 뷰 패스 하나입니다(방향광 그림자 = ShadowMap).
-         *        없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. 여러 번 둘 수 있는 종류에서 패스 하나를 서술로 고르는 자리다.
+         * @brief 그림자 패스(`RenderPassKind::Shadow`) 가운데 깊이 첨부의 역할이 @p depthRole(`RenderGraphPassDesc::_resolvedDepthRole`)인 패스 하나입니다(방향광 = ShadowMap, 점광 · 스폿 = LocalShadowMap).
+         *        없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. 그림자는 여러 번 둘 수 있는 종류라 종류로 찾지 않고 이 역할 칸으로 고른다.
          */
-        const RenderGraphPassDesc* findUniquePassByDepthRole( RenderPassKind type, EngineTextureRole depthRole ) const;
+        const RenderGraphPassDesc* findShadowPassByDepthRole( EngineTextureRole depthRole ) const;
+        /** @brief 출력 해상도 공간 첨부가 하나라도 있으면 true 입니다(없는 파이프라인 · 2D 는 렌더 공간과 출력 공간이 늘 같다). 서술이 바뀔 때 한 번 센다. */
+        bool hasOutputSpaceAttachment() const { return _lookup._bHasOutputSpaceAttachment; }
+        /** @brief 자리 @p location 을 맡는 후처리 머티리얼 패스 하나입니다(자리마다 패스는 하나 — 검증 3-8). 없으면 nullptr 이고, 둘이면 오류를 남기고 nullptr 이다. */
+        const RenderGraphPassDesc* findPostProcessMaterialPass( PostProcessBlendableLocation location ) const;
         /**
          * @brief 톤맵하는 뷰 패스(`RenderGraphPassDesc::usesTonemap` — Tonemap 또는 후처리 체인 Present) 하나입니다. 없으면 nullptr 이다. 둘이면 로드 오류(`PassTonemapsTwice`)이고 여기서도 nullptr 이다.
          * @details 자동 노출 기록을 읽고 쓰는 패스 · 업스케일 자리가 이 답 하나를 본다.
@@ -271,10 +277,13 @@ namespace sw
         /** @brief 패스 목록으로 짓는 조회 표 묶음입니다. 서술이 바뀔 때 통째로 새로 지어(`rebuildPassSlots`) 표 하나만 옛 번호를 쥐는 일이 없다. */
         struct PassLookup
         {
-            PassSlot _arrKindSlot[kRenderPassKindCount]{};      ///< 뷰 패스 종류마다(`RenderPassKind` 값이 번호, `_listPass`)
-            PassSlot _arrFrameKindSlot[kRenderPassKindCount]{}; ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
-            PassSlot _tonemapSlot;                              ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
-            PassSlot _temporalJitterSlot;                       ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
+            PassSlot _arrKindSlot[kRenderPassKindCount]{};                                       ///< 뷰 패스 종류마다(`RenderPassKind` 값이 번호, `_listPass`)
+            PassSlot _arrFrameKindSlot[kRenderPassKindCount]{};                                  ///< 프레임 패스 종류마다(`_listFramePass`). 종류는 한 번만 선언할 수 있다(검증 `FramePassTypeDuplicated`)
+            PassSlot _arrShadowDepthRoleSlot[static_cast<size_t>( EngineTextureRole::Count )]{}; ///< 그림자 패스를 깊이 첨부의 역할(`_resolvedDepthRole`)마다. 해석 값이라 `validate` 가 해석 뒤에 다시 짓는다
+            PassSlot _arrBlendableSlot[kPostProcessBlendableLocationCount]{};                    ///< 후처리 머티리얼 패스(`RenderPassKind::PostProcessMaterial`)를 자리(`_blendableLocation`)마다
+            bool     _bHasOutputSpaceAttachment{ false };                                        ///< 출력 해상도 공간(`RenderResolutionSpace::Output`) 첨부가 하나라도 있다
+            PassSlot _tonemapSlot;                                                               ///< `RenderGraphPassDesc::usesTonemap` 인 뷰 패스
+            PassSlot _temporalJitterSlot;                                                        ///< `RenderGraphPassDesc::_bTemporalJitter` 인 뷰 패스
         };
         /** @brief @p slot 의 패스 하나입니다. 없으면 nullptr 이고, 둘 이상이면 오류를 남기고 nullptr 입니다(로드 검증의 차례에 기대지 않는다). @p pWhat 은 오류 글의 패스 설명입니다. */
         const RenderGraphPassDesc* findSlotPass( const PassSlot& slot, const utf8* pWhat ) const;

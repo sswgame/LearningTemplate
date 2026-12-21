@@ -1,12 +1,10 @@
 /**
  * @file FrameResourceRegistry.h
- * @brief 패스 스코프 이름에서 {텍스처 또는 버퍼, bindless 인덱스}로의 레지스트리입니다.
+ * @brief 패스 스코프 엔진 텍스처 역할 · 엔진 구조 버퍼에서 {텍스처 또는 버퍼, bindless 인덱스}로의 레지스트리입니다.
  * @details ShaderParameterBinder 가 엔진 CB 의 bindless 번호 칸(`shaderslot::tryParseBindlessIndexField`)을 채울 때 씁니다.
  */
 #pragma once
 #include "Core/Container/EnumArray.h"
-#include "Core/Container/unordered_map.h"
-#include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Graphics/RHI/RHIHandle.h"
 #include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
@@ -24,7 +22,7 @@ namespace sw
 
     /**
      * @class FrameResourceRegistry
-     * @brief 패스 실행 동안만 유효한 이름 → 리소스 매핑입니다. 패스 시작마다 reset() 합니다.
+     * @brief 패스 실행 동안만 유효한 역할 → 리소스 매핑입니다. 패스 시작마다 reset() 합니다.
      */
     class SW_API FrameResourceRegistry
     {
@@ -32,8 +30,11 @@ namespace sw
         /** @brief 등록된 텍스처와 버퍼를 모두 비웁니다. */
         void reset();
 
-        /** @brief 텍스처를 이름으로 등록합니다. */
-        void registerTexture( hashed_string name, RHITextureHandle handle, RHITextureSRVIndex srv );
+        /**
+         * @brief 엔진 텍스처 @p role 자리에 등록합니다.
+         * @details 번호 칸이 있는 텍스처는 엔진 텍스처 역할뿐이라 이름 표 대신 열거자 배열이다(`registerBuffer` 와 같은 꼴, 번호 칸이 역할 열거자를 든다).
+         */
+        void registerTexture( EngineTextureRole role, RHITextureHandle handle, RHITextureSRVIndex srv );
         /**
          * @brief 엔진 구조 버퍼 @p buffer 자리에 등록합니다. 원소 크기는 싣지 않는다 — 바인더가 SRV 로 물어 셰이더 선언과 견준다(`IBindlessIndexValidator::validateStride`).
          * @details 등록하는 쪽은 엔진 구조 버퍼뿐이라 이름 표 대신 열거자 배열이다(레이아웃이 선언 이름을 열거자로 미리 바꿔 둔다).
@@ -49,13 +50,13 @@ namespace sw
          */
         uint32 getVersion() const { return _version; }
 
-        /** @brief 이름으로 텍스처를 찾습니다(없으면 nullptr). */
-        const RHIBindlessTexture* findTexture( hashed_string name ) const;
+        /** @brief 엔진 텍스처 @p role 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
+        const RHIBindlessTexture& getTexture( EngineTextureRole role ) const { return _arrTexture[role]; }
         /** @brief 엔진 구조 버퍼 @p buffer 의 등록입니다. 이번 패스에 등록하지 않았으면 빈 값(번호 `kInvalidDescriptorIndex`)입니다. */
         const RegisteredBuffer& getBuffer( EngineStructuredBuffer buffer ) const { return _arrBuffer[buffer]; }
 
     private:
-        unordered_map<hashed_string, RHIBindlessTexture>    _mapTexture;
+        EnumArray<EngineTextureRole, RHIBindlessTexture>    _arrTexture;
         EnumArray<EngineStructuredBuffer, RegisteredBuffer> _arrBuffer;
         uint32                                              _version{ 0 };
     };

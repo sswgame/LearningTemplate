@@ -723,6 +723,15 @@ namespace sw
          */
         EngineTextureRole _resolvedDepthRole{ EngineTextureRole::Invalid };
 
+        /** @brief `_depthAttachment` 가 선언한 첨부의 번호(`RenderPipelineDesc::_listAttachment` 자리)입니다. 깊이 첨부가 없으면 비어 있다. XML 로드 시 RenderPipelineAsset 가 채웁니다. */
+        optional<uint32> _resolvedDepthIndex{};
+
+        /**
+         * @brief `_listOutput` 가운데 선언한 첨부(컬러 · 깊이)의 번호입니다(선언 밖 이름 — 스왑체인 — 은 빠진다). XML 로드 시 RenderPipelineAsset 가 채웁니다.
+         * @details 뷰마다 프레임마다 도는 패스 고르기(`FrameViewResources::applyViewPassSelection`)가 이름으로 선언 목록을 훑지 않고 번호로 칸을 읽는다.
+         */
+        vector<uint32> _listResolvedOutputIndex;
+
         /**
          * @brief 해석한 첨부 하나(이름, 역할)입니다. 입력 목록과 컬러 출력 목록이 같은 구조를 씁니다.
          * @details 역할은 입력이면 패스의 `_listInputRole`, 없으면 첨부가 선언한 역할(`RenderPassAttachment::_resolvedRole`)이다.
@@ -737,6 +746,8 @@ namespace sw
             /// @brief 이름 바인딩 풀스크린 패스가 이 첨부의 번호를 적는 PassCB 칸(입력 `g_<첨부>Index`, 기록 있는 출력 `g_<첨부>HistoryIndex`)입니다. 다른 패스는 비어 있다.
             hashed_string     _indexConstant;
             EngineTextureRole _role{ EngineTextureRole::Invalid };
+            /// @brief 선언한 첨부의 번호(`RenderPipelineDesc::_listAttachment` 자리)입니다. 선언 밖 이름이면 비어 있다(컬러 출력은 늘 선언한 첨부다).
+            optional<uint32> _declaredIndex{};
         };
 
         /**
