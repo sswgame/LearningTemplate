@@ -80,7 +80,7 @@ namespace sw
         void   submitExchange( PlatformLoginVerification verified, const SecretText& code );
         void   finishExchange( PlatformLoginVerification verified, const HTTPClientResponse& response );
         void   finishRevocation( uint64 revocationID, const HTTPClientResponse& response );
-        uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds now );
+        uint64 submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm );
 
     private:
         PlatformLoginProviderConfig                            _settings;

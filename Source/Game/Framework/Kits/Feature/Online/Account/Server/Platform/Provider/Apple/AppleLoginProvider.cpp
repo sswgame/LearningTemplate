@@ -108,7 +108,7 @@ namespace sw
         return _clientSecret;
     }
 
-    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*now*/ )
+    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm )
     {
         HTTPClientRequest request;
         request._method  = HTTPMethod::Post;
@@ -161,7 +161,7 @@ namespace sw
         listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } ); // 폼 칸은 사라질 때 지운다(`HTTPHeader`)
         listForm.push_back( HTTPHeader{ "code", string( code.reveal() ) } );
         listForm.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
-        (void)_exchangeTable.track( submitForm( _tokenURL, listForm, _now ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
+        (void)_exchangeTable.track( submitForm( _tokenURL, listForm ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
         { finishExchange( verified, response ); } ); // 요청 번호는 겹치지 않는다
     }
 
@@ -224,7 +224,7 @@ namespace sw
         listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } );
         listForm.push_back( HTTPHeader{ "token", string( linkSecret ) } );
         listForm.push_back( HTTPHeader{ "token_type_hint", "refresh_token" } );
-        (void)_exchangeTable.track( submitForm( _revokeURL, listForm, now ), 0, [this, revocationID]( const HTTPClientResponse& response )
+        (void)_exchangeTable.track( submitForm( _revokeURL, listForm ), 0, [this, revocationID]( const HTTPClientResponse& response )
         { finishRevocation( revocationID, response ); } ); // 요청 번호는 겹치지 않는다
         return revocationID;
     }
