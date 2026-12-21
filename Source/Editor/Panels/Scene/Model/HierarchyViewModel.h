@@ -65,6 +65,14 @@ namespace sw::editor
 
         /** @brief 세부 없이 높이만 차지하는 묶음이면 true 입니다. */
         bool isSkippedRun() const { return _skippedObjectRows != 0 || _skippedComponentRows != 0; }
+        /** @brief 모든 칸을 처음 값으로 되돌립니다. 라벨 글의 저장 공간은 남겨 프레임마다 행 수만큼 할당하지 않는다(칸이 늘면 위 선언의 기본값이 그대로 정본이다). */
+        void reset()
+        {
+            string label = std::move( _label );
+            *this        = HierarchyRowEntry{};
+            _label       = std::move( label );
+            _label.clear();
+        }
     };
 
     /** @brief 창이 gather 에 넘기는 트리 영역의 모양입니다(이번 프레임의 스크롤 — 세부를 채울 행 범위를 정한다). */
@@ -212,7 +220,7 @@ namespace sw::editor
         /** @brief @p row 행의 세부를 @p outEntry 에 채웁니다. */
         void fillRowDetail( uint32 row, HierarchyRowEntry& outEntry ) const;
         /** @brief 행 [@p firstRow, @p endRow) 를 묶음 하나로 더합니다. 비면 더하지 않는다. */
-        void appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& outListEntry ) const;
+        void appendSkippedRun( uint32 firstRow, uint32 endRow, vector<HierarchyRowEntry>& inoutListEntry, size_t& inoutEntryCount ) const;
 
     private:
         HierarchyRowTree                       _rowModel;

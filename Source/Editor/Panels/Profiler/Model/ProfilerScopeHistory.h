@@ -141,8 +141,8 @@ namespace sw::editor
     private:
         /** @brief 표를 고릅니다. 카운터 표시를 먼저 보고, 나머지는 슬롯의 장치를 따릅니다(그룹은 보지 않아 새 그룹이 늘어도 이 함수는 그대로다). */
         static ProfilerScopeKind classifyScope( ProfileDevice device, bool bCounter );
-        /** @brief 트랙 하나의 창 안 통계를 행에 채웁니다. "Last" 는 @p frameOffset 프레임 전의 값입니다. */
-        void fillRow( const ScopeTrack& track, uint32 frameOffset, ProfilerScopeRow& outRow ) const;
+        /** @brief 트랙 하나의 창 안 통계를 행에 채웁니다. "Last" 는 @p frameOffset 프레임 전의 값입니다. @p listSorted 는 부르는 쪽이 트랙마다 다시 쓰는 정렬 저장 공간입니다. */
+        void fillRow( const ScopeTrack& track, uint32 frameOffset, vector<float32>& listSorted, ProfilerScopeRow& outRow ) const;
 
     private:
         vector<ScopeTrack> _listTrack;          ///< 인덱스가 프로파일러 슬롯 번호다

@@ -92,6 +92,7 @@ namespace sw::editor
         vector<string>              _listThreadName;       ///< 창 안의 스레드 번호 → 이름
         deque<vector<Contribution>> _listFrame;            ///< 창 안의 프레임마다 더한 몫(오래된 것 먼저)
         vector<uint32>              _listNodeContribution; ///< 창 노드 → 이번 프레임 몫 번호(없으면 `kNoParent`, 프레임마다 되돌리는 버퍼)
+        vector<uint32>              _listPath;             ///< `addFrame` 이 도는 스레드의 지금 경로(창 노드, 겹 순) — 프레임마다 다시 쓰는 저장 공간
         uint32                      _frameCapacity{ 1 };
     };
 } // namespace sw::editor

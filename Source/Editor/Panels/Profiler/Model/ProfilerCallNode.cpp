@@ -61,8 +61,8 @@ namespace sw::editor
     void ProfilerCallTreeWindow::addFrame( const vector<ProfilerTimelineThread>& listThread )
     {
         constexpr uint32     kNoParent = ProfilerCallNode::kNoParent;
-        vector<Contribution> listContribution;
-        vector<uint32>       listPath; // 지금 경로(창 노드, 겹 순) — 끝이 지금 사건의 부모
+        vector<Contribution> listContribution;     // 창이 프레임별로 보관하므로 이동해 넘긴다(재사용하지 않는다)
+        vector<uint32>&      listPath = _listPath; // 지금 경로(창 노드, 겹 순) — 끝이 지금 사건의 부모
         for ( const ProfilerTimelineThread& thread : listThread )
         {
             const uint32 threadIndex = getOrCreateThread( thread._name ); // 스레드 번호는 프레임마다 다를 수 있어 이름으로 잇는다
