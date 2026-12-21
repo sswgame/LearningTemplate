@@ -12,12 +12,14 @@ namespace sw
 {
     TagID MovementConstraint::getMoveBlockedTag()
     {
-        return TagRegistry::requireNative( "State.MoveBlocked" );
+        static constexpr HashedNameLiteral kName{ "State.MoveBlocked" };
+        return TagRegistry::requireNative( kName );
     }
 
     TagID MovementConstraint::getJumpBlockedTag()
     {
-        return TagRegistry::requireNative( "State.JumpBlocked" );
+        static constexpr HashedNameLiteral kName{ "State.JumpBlocked" };
+        return TagRegistry::requireNative( kName );
     }
 
     const hashed_string& MovementConstraint::getSpeedScaleAttribute()

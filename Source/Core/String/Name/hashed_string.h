@@ -327,6 +327,20 @@ namespace sw
          */
         [[nodiscard]] static DeclaredNameTable* findDeclaredNameTable( uint32 domainKey ) noexcept;
 
+        /**
+         * @brief 코드가 아는 이름(`TagRegistry::requireNative`)을 풀어 둔 값을 풀 안에 쥡니다. 종류 @p domainKey 의 표마다 칸 `kNativeNameSlotCount` 개(이름 해시 % 칸 수)이고, 풀이 비면 함께 비어 수명이 표와 같다.
+         * @details 읽기는 잠금이 없다(seqlock). 칸은 이름을 가리지 않으므로 읽는 쪽이 돌려받은 글자를 자기 이름과 대조해야 한다(`DeclaredNameRegistry::findNative`).
+         *          칸이 같은 두 이름은 서로 밀어내며 느려질 뿐 틀린 값을 내지 않는다. 쓰기는 캐시라 겹치면 버리고, 표 잠금(공유)을 쥔 채 부른다 — `clearNativeNames` 는 표 잠금(독점) 안에서 불러
+         *          비운 뒤 낡은 값이 늦게 써지는 길이 없다.
+         */
+        static constexpr size_t kNativeNameSlotCount = 128;
+        /** @brief 종류 @p domainKey 의 칸 @p hash 에 든 값이 있으면 true 이고 @p outID · @p outpName 을 채웁니다. 풀이 서지 않았으면 false 입니다. */
+        [[nodiscard]] static bool tryReadNativeName( uint32 domainKey, uint32 hash, uint64& outID, const utf8*& outpName ) noexcept;
+        /** @brief 종류 @p domainKey 의 칸 @p hash 에 풀어 낸 값을 둡니다(다른 스레드가 쓰는 중이면 버린다). */
+        static void cacheNativeName( uint32 domainKey, uint32 hash, uint64 id, const utf8* pName ) noexcept;
+        /** @brief 종류 @p domainKey 의 칸을 모두 비웁니다(선언을 뺄 때 — 뺀 이름을 든 칸이 남지 않게). */
+        static void clearNativeNames( uint32 domainKey ) noexcept;
+
         /** @brief 풀의 이름 칸 수입니다. 다 차면 그 뒤의 새 이름이 모두 None 이 된다. */
         static constexpr uint32 kCapacity = hashed_string::kChunkSize * hashed_string::kMaxChunks;
         /** @brief 번호 이름(`Bullet_7`, 이름을 유일하게 만드는 쪽이 지은 것)이 풀에 새로 넣을 수 있는 수입니다. 나머지 1/4 은 에셋 경로 · 태그 · 프로퍼티 이름 몫이다. */

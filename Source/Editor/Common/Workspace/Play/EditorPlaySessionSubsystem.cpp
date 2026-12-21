@@ -291,7 +291,7 @@ namespace sw::editor
                 SceneComponent* pRoot   = pTarget != nullptr ? pTarget->getComponent<SceneComponent>() : nullptr;
                 if ( pRoot == nullptr )
                 {
-                    SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.StartCameraNoObject", "Start at camera: no object tagged '%#' and no game camera to move.", EditorPlaySessionSubsystem::kPlayerStartTag );
+                    SW_LOG_WARNING_ID( "EditorPlaySessionSubsystem.StartCameraNoObject", "Start at camera: no object tagged '%#' and no game camera to move.", EditorPlaySessionSubsystem::kPlayerStartTag._pName );
                     return false;
                 }
                 pRoot->teleportTo( data._startPosition );

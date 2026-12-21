@@ -105,6 +105,8 @@ namespace sw
         }
         for ( const ScheduleEventDef& event : simulation.getCatalog()->getEvents() )
         {
+            if ( simulation.getCatalog()->isEventAttendee( def, event ) == false )
+                continue; // 참가자가 아닌 행사는 계획의 후보에도 없다
             const uint32 eventKey = ScheduleHash::computeNameKey( event._id );
             for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( event._listBlock.size() ); ++blockIndex )
             {

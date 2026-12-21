@@ -4,6 +4,7 @@
  * @details 값은 `UserSettingsSubsystem` 가 넣는다. 에디터의 전역 변수 패널이나 `-gv_*` 로 바꿔 볼 수도 있지만 그 값은 사용자 파일에 남지 않는다.
  *          "읽는 곳" 이 아직 없는 변수는 각 줄의 설명에 적었다. 그 기능을 만드는 쪽이 이 변수를 읽으면 메뉴가 바로 반영된다.
  * @note 이 `extern` 은 Engine.dll 안의 코드만 링크됩니다. 게임 · 키트 모듈은 `game::getSubsystem<GlobalVariableManager>().findVariable( "gv_…" )` 로 읽습니다.
+ *       프레임마다 읽는 값은 이름 찾기(공유 잠금 + 해시)를 매번 하지 않도록 Engine 이 읽어 주는 값 묶음을 둔다(`CameraUserSettingVariables`).
  */
 #pragma once
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -30,3 +31,22 @@ SW_EXTERN_GLOBAL_VARIABLE( bool, gv_uiReduceMotion );                     ///< U
 SW_EXTERN_GLOBAL_VARIABLE( bool, gv_subtitles );                          ///< 자막 표시입니다(UISubtitleSubsystem 가 읽으며, 끄면 줄은 받되 화면을 닫습니다).
 SW_EXTERN_GLOBAL_VARIABLE( int32, gv_subtitleSize );                      ///< 자막 크기입니다(0 작게, 1 보통, 2 크게).
 SW_EXTERN_GLOBAL_VARIABLE_RANGE( float32, gv_subtitleBackgroundOpacity ); ///< 자막 배경 불투명도 0~1.
+
+namespace sw
+{
+    /**
+     * @brief 카메라 사용자 설정 변수(`gv_cameraFieldOfView` · `gv_cameraShakeScale` · `gv_cameraHeadBob`)의 지금 값입니다.
+     * @details 게임 모듈은 위 `extern` 을 링크할 수 없어 Engine 이 변수를 읽어 준다. 변수 칸 읽기 셋뿐이라 이름 찾기 · 잠금이 없고, 엔진을 다시 세워도 변수는 정적이라 낡은 포인터가 없다.
+     */
+    struct SW_API CameraUserSettingVariables
+    {
+        static constexpr float32 kDefaultFieldOfViewDegrees = 70.0f; ///< `gv_cameraFieldOfView` 의 기본값입니다. 시야각 비율의 기준이다(스키마의 기본값과 같게 둔다)
+
+        float32 _fieldOfViewDegrees{ kDefaultFieldOfViewDegrees };
+        float32 _shakeScale{ 1.0f };
+        bool    _bHeadBob{ true };
+
+        /** @brief 세 변수의 지금 값입니다. */
+        [[nodiscard]] static CameraUserSettingVariables read();
+    };
+} // namespace sw

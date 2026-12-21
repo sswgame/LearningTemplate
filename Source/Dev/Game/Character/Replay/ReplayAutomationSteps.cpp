@@ -23,7 +23,6 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/IAutomationStepContext.h"
 
-#include "Engine/Base/Module/ModuleRegistrationHostSubsystem.h"
 #include "Engine/Replay/ReplayFile.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -116,17 +115,17 @@ namespace sw
                 return pReplay;
             }
 
-            /** @brief 산출물 폴더 기준 @p file 을 이 빌드의 리플레이로 읽습니다. 못 읽으면 실패를 적고 false 입니다(까닭은 읽는 경계가 남겼다). */
+            /** @brief 산출물 폴더 기준 @p file 을 이 빌드의 리플레이로 읽습니다(개발 명령과 같은 `ReplaySubsystem::readFile`). 못 읽으면 실패를 적고 false 입니다. */
             static bool readReplay( IAutomationStepContext& context, const AutomationStep& step, string_view file, ReplayFile& outFile )
             {
-                const AbsolutePath     path    = context.resolveOutputPath( file );
-                const optional<uint64> buildID = ModuleRegistrationHostSubsystem::findThisBuildID();
-                if ( buildID.has_value() && outFile.readFile( path, *buildID ) )
-                    return true;
-                StringBuilder<constant::buffer::kMax1024> message;
-                message.appendFormat( "could not read the replay '%#'%#", path.c_str(), buildID.has_value() ? " (see the error above)" : ": this build has no build id" );
-                context.recordFailure( step, message.view() );
-                return false;
+                expected<ReplayFile> read = ReplaySubsystem::readFile( context.resolveOutputPath( file ) );
+                if ( read.has_value() == false )
+                {
+                    recordError( context, step, "read the replay", read.error() );
+                    return false;
+                }
+                outFile = std::move( *read );
+                return true;
             }
 
             static bool runStartRecording( IAutomationStepContext& context, const AutomationStep& step )

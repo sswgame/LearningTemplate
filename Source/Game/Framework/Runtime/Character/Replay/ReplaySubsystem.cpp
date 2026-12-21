@@ -256,7 +256,7 @@ namespace sw
             return unexpected( Error{ ErrorKind::NotFound, "no replay is being recorded" } );
         if ( isKillcam() )
             return unexpected( Error{ ErrorKind::AlreadyExists, "a killcam is playing - the recording resumes when it returns" } );
-        ReplayFile file = _pRecording->_pRecorder->getFile();
+        ReplayFile file = _pRecording->_pRecorder->takeFile(); // 기록기는 바로 버려진다
         stopRecording();
         return file;
     }

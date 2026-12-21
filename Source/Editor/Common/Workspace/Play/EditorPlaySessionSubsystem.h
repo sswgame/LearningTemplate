@@ -13,6 +13,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorSubsystem.h"
 
@@ -233,7 +234,7 @@ namespace sw::editor
         void shutdownSubsystem() override;
 
         /** @brief "카메라 위치에서 시작" 이 먼저 찾는 태그입니다. 이 태그를 가진 오브젝트가 없으면 게임 카메라를 가진 오브젝트를 옮깁니다. */
-        static constexpr const utf8* kPlayerStartTag = "Player";
+        static constexpr HashedNameLiteral kPlayerStartTag{ "Player" };
         /** @brief 한 번에 진행할 수 있는 Step 프레임 수의 상한입니다. */
         static constexpr uint32 kMaxStepFrameCount = 10000;
 

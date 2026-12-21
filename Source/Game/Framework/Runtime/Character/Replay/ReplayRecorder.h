@@ -122,6 +122,8 @@ namespace sw
          */
         uint32            getAttachTick() const { return _attachTick; }
         const ReplayFile& getFile() const { return _file; }
+        /** @brief 기록을 끝내며 파일을 넘깁니다(복사하지 않는다). 이 기록기는 비어 있으니 곧 버려야 한다. */
+        [[nodiscard]] ReplayFile takeFile() { return std::move( _file ); }
 
     private:
         // 연결(`_pControlSystem`)은 두 쪽이 함께 맺고 끊는다. 조종 시스템만 이 칸을 쓴다.

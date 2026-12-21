@@ -184,7 +184,8 @@ namespace sw
 
     TagID AbilitySystemComponent::getInvulnerableTag()
     {
-        return TagRegistry::requireNative( "State.Invulnerable" );
+        static constexpr HashedNameLiteral kName{ "State.Invulnerable" };
+        return TagRegistry::requireNative( kName );
     }
 
     void AbilitySystemComponent::guardHealthBaseChange( const hashed_string& name, float32 oldBase, float32& inoutNewBase )

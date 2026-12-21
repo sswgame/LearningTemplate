@@ -11,12 +11,14 @@ namespace sw
 {
     TagID TargetFilter::getHiddenTag()
     {
-        return TagRegistry::requireNative( "State.Hidden" );
+        static constexpr HashedNameLiteral kName{ "State.Hidden" };
+        return TagRegistry::requireNative( kName );
     }
 
     TagID TargetFilter::getDeadTag()
     {
-        return TagRegistry::requireNative( "State.Dead" );
+        static constexpr HashedNameLiteral kName{ "State.Dead" };
+        return TagRegistry::requireNative( kName );
     }
 
     bool TargetFilter::isSelectable( const GameObject& object )

@@ -159,9 +159,11 @@ namespace sw
         if ( _pMoon->_bCompany == false )
         {
             _indoorDirector.initialize( _pThreatTable, makeDaySeed( _seed, dayIndex, 0x49u ) );
-            _indoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( "Indoor" ) } );
+            static constexpr HashedNameLiteral kIndoorTag{ "Indoor" };
+            static constexpr HashedNameLiteral kOutdoorTag{ "Outdoor" };
+            _indoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( kIndoorTag ) } );
             _outdoorDirector.initialize( _pThreatTable, makeDaySeed( _seed, dayIndex, 0x4fu ) );
-            _outdoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( "Outdoor" ) } );
+            _outdoorDirector.setAllowedTags( vector<TagID>{ TagRegistry::requireNative( kOutdoorTag ) } );
         }
         resetCrew();
         pushEvent( ScavengerEvent::Kind::Landed, nullopt, _facility.computeGroundValue(), _pMoon->_id );

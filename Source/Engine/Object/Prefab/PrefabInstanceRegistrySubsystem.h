@@ -59,8 +59,6 @@ namespace sw
         PrefabInstanceRegistrySubsystem( const PrefabInstanceRegistrySubsystem& )            = delete;
         PrefabInstanceRegistrySubsystem& operator=( const PrefabInstanceRegistrySubsystem& ) = delete;
 
-        /** @brief 할 일이 없다 — 항목은 소멸 알림(`onObjectsDestroyed`)이 거둔다. */
-        void update( GameSeconds deltaTime ) override { (void)deltaTime; }
         /** @brief 씬을 비울 때 항목을 모두 버립니다. */
         void onSceneCleared() override;
         /** @brief 놓인 오브젝트의 항목을 지웁니다. 삭제 대기(아직 놓지 않은) 오브젝트의 항목은 남는다. */

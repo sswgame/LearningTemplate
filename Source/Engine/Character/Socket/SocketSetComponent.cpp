@@ -13,21 +13,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct SocketSetComponentInternal
-        {
-            /** @brief 본 하나의 유닛 공간 행렬입니다(유닛이 없거나 본이 없으면 false). */
-            [[nodiscard]] static bool findBone( const SkeletalMeshComponent* pUnit, const hashed_string& boneName, float4x4& outTransform )
-            {
-                return pUnit != nullptr && pUnit->findBoneModelTransform( boneName, outTransform );
-            }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     SocketSetComponent::SocketSetComponent()
         : _socketSet{}
         , _boneRequirement{}
@@ -109,8 +94,8 @@ namespace sw
         const auto findBoneModel = [pUnit]( const hashed_string& name ) -> optional<float4x4>
         {
             float4x4 model;
-            if ( SocketSetComponentInternal::findBone( pUnit, name, model ) == false )
-                return nullopt;
+            if ( pUnit == nullptr || pUnit->findBoneModelTransform( name, model ) == false )
+                return nullopt; // 유닛이 없거나 본이 없다
             return model;
         };
         const optional<float4x4> parent = _socketSet->findParentTransform( *pSocket, findBoneModel );

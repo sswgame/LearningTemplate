@@ -12,6 +12,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/TagID.h"
+#include "Core/String/Name/hashed_string.h"
 
 namespace sw
 {
@@ -38,9 +39,10 @@ namespace sw
         [[nodiscard]] static expected<TagID> resolve( string_view name, string_view sourceName );
         /**
          * @brief 코드가 아는 태그 @p name 입니다(`State.Dead`). 선언되지 않았으면 멈춘다 — 코드와 태그 표가 어긋난 것이고 대신 쓸 태그가 없다.
-         * @details 값을 함수 정적으로 쥐지 않는다(엔진을 다시 세우면 표가 새로 선다). 부를 때마다 표를 한 번 찾는다.
+         * @details 값을 함수 정적으로 쥐지 않는다(엔진을 다시 세우면 표가 새로 선다). 풀이 표와 같은 수명으로 풀어 둔 값을 쥐므로(`DeclaredNameRegistry::findNative`) 틱 · 후보마다 불러도 표 잠금을 잡지 않는다.
+         *          이름은 리터럴 상수 하나다(`HashedNameLiteral`) — 글 변수를 넘기지 못하게 해 부를 때마다 이름을 해시하는 길이 없다.
          */
-        [[nodiscard]] static TagID requireNative( string_view name );
+        [[nodiscard]] static TagID requireNative( const HashedNameLiteral& name );
         /**
          * @brief @p listTag 가운데 @p parent 이거나 그 하위 태그(`TagID::isSubtagOf`)가 있으면 true 입니다. @p parent 가 빈 태그면 false 입니다.
          * @details 표 잠금을 한 번만 잡는다. 태그 집합의 계층 판정(`TagContainer::hasTag`)은 태그마다 `isSubtagOf` 를 부르지 않고 이것을 쓴다.

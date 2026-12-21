@@ -87,7 +87,8 @@ namespace sw
                 ++nearbyEnemyCount;
         }
         blackboard.set( kNearbyEnemyCountKey, nearbyEnemyCount );
-        blackboard.set( kDashingKey, pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( "State.Dashing" ) ) );
+        static constexpr HashedNameLiteral kDashingTag{ "State.Dashing" };
+        blackboard.set( kDashingKey, pAbilitySystem->getOwnedTagCounts().hasMatchingTag( TagRegistry::requireNative( kDashingTag ) ) );
     }
 } // namespace sw
 

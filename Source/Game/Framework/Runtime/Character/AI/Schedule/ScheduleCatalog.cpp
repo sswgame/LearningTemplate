@@ -150,6 +150,20 @@ namespace sw
         return false;
     }
 
+    bool ScheduleCatalog::isEventAttendee( const NPCScheduleDef& npc, const ScheduleEventDef& event ) const
+    {
+        if ( event._listNPC.empty() && event._listArchetype.empty() )
+            return true;
+        if ( VectorUtil::contains( event._listNPC, npc._id ) )
+            return true;
+        for ( const hashed_string& archetypeID : event._listArchetype )
+        {
+            if ( isNPCOfArchetype( npc, archetypeID ) )
+                return true;
+        }
+        return false;
+    }
+
     XMLElementReadResult ScheduleCatalog::loadRoot( const XMLCatalogRoot& root, ValidationContext& context )
     {
         /** 원소를 읽는 쪽은 id 글을 받고 알림은 스스로 남기므로 줄 모양으로 잇는다. 함수 안의 형식이라 이 클래스의 비공개를 볼 수 있다. id 는 원소마다의 칸 구조체가 필수로 읽는다 — 여기서는 오류 문장에 쓸 글만 꺼낸다. */

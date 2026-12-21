@@ -52,7 +52,14 @@ namespace sw
         , _bStartPending{ SW_FALSE }
         , _reserved{ 0 }
     {
-        // 세션은 씬의 프레임 시스템이 갱신한다. 틱은 `_bStartOnPlay` 의 첫 시작만 한다.
+        // 세션은 씬의 프레임 시스템이 갱신한다. 틱은 `_bStartOnPlay` 의 첫 시작만 하므로 시작을 기다리는 동안만 켠다(`setStartPending`).
+        setCanEverTick( false );
+    }
+
+    void PairedAnimationComponent::setStartPending( bool bPending )
+    {
+        _bStartPending = bPending ? SW_TRUE : SW_FALSE;
+        setCanEverTick( bPending ); // 지금 값과 견주지 않는다 — 틱 중이면 앞서 미룬 반대 요청이 큐에 있을 수 있다(`Component::setCanEverTick`)
     }
 
     PairedAnimationComponent::~PairedAnimationComponent() = default;
@@ -70,7 +77,7 @@ namespace sw
         const bool bHeld = _restore.hasHeldBytes();
         (void)_restore.open( *this );
         if ( bHeld == false )
-            _bStartPending = _bStartOnPlay;
+            setStartPending( _bStartOnPlay != 0 );
     }
 
     void PairedAnimationComponent::onEndPlay()
@@ -117,7 +124,7 @@ namespace sw
             pSystem->dropSession( _sessionID );
         _sessionID = 0;
         (void)resumeHeldSession();
-        _bStartPending = _resumeSnapshotBytes.empty() ? SW_FALSE : SW_TRUE;
+        setStartPending( _resumeSnapshotBytes.empty() == false );
     }
 
     PairedAnimationStartResult PairedAnimationComponent::resumeHeldSession()
@@ -155,7 +162,7 @@ namespace sw
         Component::onTick( context );
         if ( _bStartPending == SW_FALSE )
             return;
-        _bStartPending = SW_FALSE;
+        setStartPending( false );
         // 세션은 다른 오브젝트의 애니메이터를 바꾼다 — 틱 뒤에 시작한다.
         context.deferPostTickOnComponent( *this, []( PairedAnimationComponent& component, GameObjectManager& manager )
         {
@@ -174,7 +181,7 @@ namespace sw
             if ( bWaitingForClips )
             {
                 ++component._startRetryFrames;
-                component._bStartPending = SW_TRUE;
+                component.setStartPending( true );
                 return;
             }
             SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationDidNot", "'%#': paired animation '%#' did not start on play (result %#, waited %# ticks)", component.getOwner()->getName().c_str(),

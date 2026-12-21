@@ -765,10 +765,12 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        _playerFocus              = pManager->getWorldOrigin().toLocal( float3{ 0.0f, 0.0f, 0.0f } );
-        bool        bFocusSet     = false;
-        const TagID playerTeamTag = TagRegistry::requireNative( "Team.Player" ); // 유닛마다 이름으로 찾지 않는다
-        const TagID enemyTeamTag  = TagRegistry::requireNative( "Team.Enemy" );
+        _playerFocus                                 = pManager->getWorldOrigin().toLocal( float3{ 0.0f, 0.0f, 0.0f } );
+        bool                               bFocusSet = false;
+        static constexpr HashedNameLiteral kPlayerTeamTag{ "Team.Player" };
+        static constexpr HashedNameLiteral kEnemyTeamTag{ "Team.Enemy" };
+        const TagID                        playerTeamTag = TagRegistry::requireNative( kPlayerTeamTag ); // 유닛마다 이름으로 찾지 않는다
+        const TagID                        enemyTeamTag  = TagRegistry::requireNative( kEnemyTeamTag );
         for ( const ArenaUnit& unit : _listUnit )
         {
             GameObject*                   pObject        = pManager->resolveGameObject( unit._object );

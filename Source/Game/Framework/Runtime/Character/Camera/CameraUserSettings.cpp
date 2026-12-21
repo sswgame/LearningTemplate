@@ -6,6 +6,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/UserSettings/UserSettingsVariables.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
@@ -25,17 +26,15 @@ namespace sw
 {
     CameraUserSettings CameraUserSettings::makeFromGlobalVariables()
     {
-        CameraUserSettings     settings;
-        GlobalVariableManager* pVariables = game::findSubsystem<GlobalVariableManager>();
-        if ( pVariables == nullptr )
-            return settings;
-        const GlobalVariableInfo& fieldOfView = findCameraUserSettingVariable( *pVariables, "gv_cameraFieldOfView" );
-        const float32             reference   = std::get<float32>( fieldOfView._defaultValue ) * MathUtil::kDegreeToRadian;
-        const float32             chosen      = fieldOfView.getValue<float32>() * MathUtil::kDegreeToRadian;
-        settings._fieldOfViewScale            = MathUtil::tan( chosen * 0.5f ) / MathUtil::tan( reference * 0.5f );
-        settings._shakeScale                  = findCameraUserSettingVariable( *pVariables, "gv_cameraShakeScale" ).getValue<float32>();
+        // 프레임마다 카메라 컴포넌트가 부른다 — 변수 이름 찾기(공유 잠금 + 해시) 없이 Engine 이 변수 칸을 읽어 준다.
+        const CameraUserSettingVariables variables = CameraUserSettingVariables::read();
+        const float32                    reference = CameraUserSettingVariables::kDefaultFieldOfViewDegrees * MathUtil::kDegreeToRadian;
+        const float32                    chosen    = variables._fieldOfViewDegrees * MathUtil::kDegreeToRadian;
+        CameraUserSettings               settings;
+        settings._fieldOfViewScale = MathUtil::tan( chosen * 0.5f ) / MathUtil::tan( reference * 0.5f );
+        settings._shakeScale       = variables._shakeScale;
         SW_ASSERT( settings._shakeScale >= 0.0f ); // 범위(0 ~ 1)는 사용자 설정 스키마(`gameplay.cameraShake`)가 지킨다. 음수를 0 으로 맞춰 돌지 않는다
-        settings._bHeadBob = findCameraUserSettingVariable( *pVariables, "gv_cameraHeadBob" ).getValue<bool>();
+        settings._bHeadBob = variables._bHeadBob;
         return settings;
     }
 

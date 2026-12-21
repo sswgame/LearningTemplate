@@ -443,10 +443,9 @@ namespace sw
             }
             case NPCSchedulePhase::Traveling:
             {
-                view._location               = computePlanningLocationOnRoute( npc, *view._segmentIndex, view._travelFraction );
+                // 고운 경로가 이 구간 것이면 위치는 그 경로가 정한다 — 계획 경로(길찾기일 수 있다)는 지역만 필요해 만들지 않는다.
                 const bool bNearRouteCurrent = npc._lod == ScheduleLOD::Near && npc._routeKey == ScheduleHash::computeSegmentKey( segment );
-                if ( bNearRouteCurrent )
-                    view._location._position = ISchedulePathing::computePointAlong( npc._listRoutePoint, view._travelFraction );
+                view._location               = computePlanningLocationOnRoute( npc, *view._segmentIndex, view._travelFraction, bNearRouteCurrent ? &npc._listRoutePoint : nullptr );
                 break;
             }
         }
@@ -651,16 +650,8 @@ namespace sw
         const vector<ScheduleEventDef>& listEvent = _pCatalog->getEvents();
         for ( int32 eventIndex = 0; eventIndex < static_cast<int32>( listEvent.size() ); ++eventIndex )
         {
-            const ScheduleEventDef& event      = listEvent[static_cast<size_t>( eventIndex )];
-            const bool              bOpenToAll = event._listNPC.empty() && event._listArchetype.empty();
-            const bool              bNamed     = VectorUtil::contains( event._listNPC, def._id );
-            bool                    bArchetype = false;
-            for ( const hashed_string& archetypeID : event._listArchetype )
-            {
-                bArchetype = bArchetype || _pCatalog->isNPCOfArchetype( def, archetypeID );
-            }
-            const bool bAttendee = bOpenToAll || bNamed || bArchetype;
-            if ( bAttendee == false )
+            const ScheduleEventDef& event = listEvent[static_cast<size_t>( eventIndex )];
+            if ( _pCatalog->isEventAttendee( def, event ) == false )
                 continue;
             // 행사의 확률도 참가자 모두에게 같다(축제는 모두에게 열리거나 아무에게도 열리지 않는다).
             const uint32 eventKey = ScheduleHash::computeNameKey( event._id );
@@ -913,7 +904,7 @@ namespace sw
         const ScheduleSegment& segment  = npc._listSegment[static_cast<size_t>( *active )];
         if ( phase != NPCSchedulePhase::Traveling )
             return segment._target;
-        return computePlanningLocationOnRoute( npc, *active, fraction );
+        return computePlanningLocationOnRoute( npc, *active, fraction, nullptr );
     }
 
     NPCSchedulePhase ScheduleSimulation::computePhase( const NPCState& npc, int32 segmentIndex, float32 minuteOfDay, float32& outFraction ) const
@@ -929,14 +920,14 @@ namespace sw
         return NPCSchedulePhase::Traveling;
     }
 
-    ScheduleLocation ScheduleSimulation::computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction ) const
+    ScheduleLocation ScheduleSimulation::computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction, const vector<float3>* pKnownRoute ) const
     {
         const ScheduleSegment&  segment = npc._listSegment[static_cast<size_t>( segmentIndex )];
         const ScheduleLocation& from    = getStartLocation( npc, segmentIndex );
-        vector<float3>          listPoint;
-        _services._pPlanning->makeRoute( from, segment._target, listPoint );
+        if ( pKnownRoute == nullptr )
+            return _services._pPlanning->computeLocationAt( from, segment._target, fraction );
         ScheduleLocation location;
-        location._position = ISchedulePathing::computePointAlong( listPoint, fraction );
+        location._position = ISchedulePathing::computePointAlong( *pKnownRoute, fraction );
         location._area     = _services._pPlanning->computeAreaAt( from, segment._target, fraction );
         return location;
     }
@@ -1119,22 +1110,6 @@ namespace sw
             event._animation = pSegment->_animation;
         }
         _eventBuffer.push( event );
-
-        const NPCState& npc         = _listNPC[static_cast<size_t>( npcIndex )];
-        const bool      bAnimation  = kind == ScheduleEvent::Kind::ActivityStarted || kind == ScheduleEvent::Kind::ActivityEnded;
-        const bool      bShouldPlay = _services._pAnimator != nullptr && npc._lod == ScheduleLOD::Near && bAnimation && pSegment != nullptr;
-        if ( bShouldPlay == false )
-            return;
-        ScheduleActivityCue cue;
-        cue._location  = pSegment->_target;
-        cue._activity  = pSegment->_activity;
-        cue._animation = pSegment->_animation;
-        cue._npc       = getNPCID( npcIndex );
-        cue._npcIndex  = npcIndex;
-        if ( kind == ScheduleEvent::Kind::ActivityStarted )
-            _services._pAnimator->onActivityStarted( cue );
-        else
-            _services._pAnimator->onActivityEnded( cue );
     }
 
     void ScheduleSimulation::runBlockAction( int32 npcIndex, const ScheduleSegment& segment, bool bStart )
