@@ -54,6 +54,34 @@ namespace sw::editor
                 return false;
             }
         };
+
+        /** @brief 검색어를 한 번 해석한 것입니다(글은 빌린다). 오브젝트마다 문법 판정 · 태그 표 찾기(공유 잠금 + 해시)를 다시 하지 않게 `refresh` 가 하나를 들고 돈다. */
+        struct HierarchyFilterQuery
+        {
+            optional<string_view> _typeFilter;
+            uint8                 _bTag;
+            optional<TagID>       _tag;
+            EditorListFilter      _nameFilter;
+
+            explicit HierarchyFilterQuery( const utf8* pFilter )
+                : _typeFilter{ HierarchyFilter::findTypeFilter( pFilter ) }
+                , _bTag{ _typeFilter.has_value() == false && StringUtil::startsWith( pFilter, "tag:", TextCase::IgnoreCase ) ? SW_TRUE : SW_FALSE }
+                , _tag{}
+                , _nameFilter{ pFilter }
+            {
+                if ( _bTag == SW_TRUE )
+                    _tag = TagRegistry::find( string_view{ pFilter + 4 } ); // 선언되지 않은 이름은 어느 오브젝트에도 붙을 수 없어 맞는 것이 없다
+            }
+
+            [[nodiscard]] bool matches( const GameObject* pObject ) const
+            {
+                if ( _typeFilter.has_value() )
+                    return HierarchyRowTreeInternal::typeMatchesFilter( pObject, *_typeFilter );
+                if ( _bTag == SW_TRUE ) // 계층으로 찾는다 — `tag:Faction` 이 `Faction.Player` 까지 찾는다
+                    return _tag.has_value() && pObject->getTags().hasTag( *_tag );
+                return _nameFilter.matches( pObject->getName().view() );
+            }
+        };
     } // namespace
 
     HierarchyRowTree::HierarchyRowTree()
@@ -82,21 +110,7 @@ namespace sw::editor
         if ( pObject == nullptr )
             return false;
 
-        // 1) 타입 문법 "t:ComponentName"
-        const optional<string_view> typeFilter = findTypeFilter( pFilter );
-        if ( typeFilter.has_value() )
-            return HierarchyRowTreeInternal::typeMatchesFilter( pObject, *typeFilter );
-
-        // 2) 태그 문법 "tag:TagName"
-        if ( StringUtil::startsWith( pFilter, "tag:", TextCase::IgnoreCase ) )
-        {
-            // 계층으로 찾는다 — `tag:Faction` 이 `Faction.Player` 까지 찾는다. 선언되지 않은 이름은 어느 오브젝트에도 붙을 수 없어 맞는 것이 없다.
-            const optional<TagID> tag = TagRegistry::find( string_view{ pFilter + 4 } );
-            return tag.has_value() && pObject->getTags().hasTag( *tag );
-        }
-
-        // 3) 일반 이름 매칭
-        return EditorListFilter{ pFilter }.matches( pObject->getName().view() );
+        return HierarchyFilterQuery{ pFilter }.matches( pObject );
     }
 
     void HierarchyFilter::collectComponentTypeNames( const GameObjectManager& manager, vector<string>& outListName )
@@ -153,11 +167,11 @@ namespace sw::editor
         _bFilterActive = EditorListFilter{ _filterText.c_str() }.isActive();
         if ( _bFilterActive )
         {
-            const utf8*            pFilter     = _filterText.c_str();
-            unordered_set<uint64>& uniqueMatch = _uniqueFilterMatchID;
-            manager.forEachGameObject( DevSceneIterationAccess::getKey(), [pFilter, &uniqueMatch]( GameObject* pObject )
+            const HierarchyFilterQuery query{ _filterText.c_str() };
+            unordered_set<uint64>&     uniqueMatch = _uniqueFilterMatchID;
+            manager.forEachGameObject( DevSceneIterationAccess::getKey(), [&query, &uniqueMatch]( GameObject* pObject )
             {
-                if ( HierarchyFilter::matches( pObject, pFilter ) == false )
+                if ( query.matches( pObject ) == false )
                     return;
                 for ( const GameObject* pCursor = pObject; pCursor != nullptr; pCursor = pCursor->getParent() )
                 {
