@@ -1016,10 +1016,16 @@ namespace sw
         _adapter.reset();
         _instance.reset();
         _bInitialized = SW_FALSE;
-        // 전송 표지 · 읽기 결과 표는 인스턴스를 놓은 뒤에 비운다. 아직 오지 않은 콜백(AllowSpontaneous)은 인스턴스가 사라질 때 CallbackCancelled 로 오고,
-        // 그 userdata 가 이 표지다. https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html
-        _transferQueue.retireAll( []( unique_ptr<WebGPUTransferFence>& /*probe*/ ) {} );
+        // 전송 표지 · 읽기 결과 표는 인스턴스를 놓은 뒤에 비운다. 아직 오지 않은 콜백(AllowSpontaneous)은 마지막 외부 참조를 놓을 때 CallbackCancelled 로 오고 그 userdata 가 이 표지다.
+        // 출처: https://webgpu-native.github.io/webgpu-headers/Asynchronous-Operations.html — "CallbackCancelled happens when the last (external) reference to the WGPUInstance is dropped".
+        // 해제 호출 안에서 동기로 오는지는 이 문서도 Dawn 공개 문서도 적지 않는다(미확인. Dawn 퍼저가 마지막 참조를 놓아 남은 콜백을 비운다는 커밋 9da9d6cc 뿐).
+        // 그래서 어느 쪽이어도 안전한 차례로 둔다: 동기로 오면 콜백이 아직 살아 있는 표지 · 표를 만지고, 안 오면 부술 것을 아무도 못 본다. 못 받은 표지 수는 로그로 남겨 시나리오가 판정한다.
+        uint32 lostCount = 0;
+        _transferQueue.retireAll( [&lostCount]( unique_ptr<WebGPUTransferFence>& probe )
+        { lostCount += probe->_bDone.load( std::memory_order_acquire ) == SW_FALSE ? 1u : 0u; } );
         _readbackTable.clear();
+        if ( lostCount != 0 )
+            SW_LOG_WARNING_ID( "WebGPU.TransferCallbacksLost", "WebGPU: %# transfer callbacks were not delivered by the instance release", lostCount );
     }
 
     void WebGPURHIDevice::detachCommandRecordingInternal()
