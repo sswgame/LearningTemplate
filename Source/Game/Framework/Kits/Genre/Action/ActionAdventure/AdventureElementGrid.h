@@ -67,7 +67,8 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 화학 알림 종류입니다. */
+    /** @brief 화학 알림 종류입니다. 표(`ElementGrid`)의 알림 이름은 열거자 이름과 같다(`getEnumName` · `tryParseEnum`). */
+    ENUM()
     enum class AdventureElementEventKind : uint8
     {
         Ignited = 0,

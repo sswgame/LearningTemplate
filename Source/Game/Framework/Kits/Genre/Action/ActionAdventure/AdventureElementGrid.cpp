@@ -7,43 +7,21 @@
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 
+#include "Foundation/Reflection/EnumNameCache.h"
+
 namespace sw
 {
     namespace
     {
         struct AdventureElementGridInternal
         {
-            /** @brief 알림 이름을 열거형으로 바꿉니다. 테이블의 알림 이름은 열거자 이름과 같습니다. */
-            [[nodiscard]] static bool findEventType( const hashed_string& name, AdventureElementEventKind& outType )
-            {
-                struct NameType
-                {
-                    const utf8*               _pName;
-                    AdventureElementEventKind _type;
-                };
-                static constexpr NameType kArrEvent[] = {
-                    {     "Ignited",      AdventureElementEventKind::Ignited},
-                    {   "BurnedOut",    AdventureElementEventKind::BurnedOut},
-                    {"Extinguished", AdventureElementEventKind::Extinguished},
-                    {      "Melted",       AdventureElementEventKind::Melted},
-                    {      "Frozen",       AdventureElementEventKind::Frozen},
-                    { "Electrified",  AdventureElementEventKind::Electrified},
-                };
-                for ( const NameType& entry : kArrEvent )
-                {
-                    if ( name == hashed_string( entry._pName ) )
-                    {
-                        outType = entry._type;
-                        return true;
-                    }
-                }
-                return false;
-            }
+            /** @brief 표의 알림 이름입니다. 열거자 이름과 같다(읽을 때는 `tryParseEnum`). */
+            static hashed_string makeEventName( AdventureElementEventKind kind ) { return hashed_string( getEnumName( kind ) ); }
 
-            static ElementStimulusRule makeRule( const utf8* pEvent )
+            static ElementStimulusRule makeRule( AdventureElementEventKind kind )
             {
                 ElementStimulusRule rule;
-                rule._event = hashed_string( pEvent );
+                rule._event = makeEventName( kind );
                 return rule;
             }
         };
@@ -106,10 +84,10 @@ namespace sw
         _table.setMaterialParam( wood, "burnSteps", _settings._woodBurnSteps );
 
         _fireStimulus             = _table.addStimulus( "Fire" );
-        ElementStimulusRule melt  = Internal::makeRule( "Melted" );
+        ElementStimulusRule melt  = Internal::makeRule( AdventureElementEventKind::Melted );
         melt._material            = ice;
         melt._setMaterial         = water;
-        ElementStimulusRule light = Internal::makeRule( "Ignited" );
+        ElementStimulusRule light = Internal::makeRule( AdventureElementEventKind::Ignited );
         light._flag               = flammable;
         light._without            = _burningStatus;
         light._addStatus          = _burningStatus;
@@ -117,10 +95,10 @@ namespace sw
         _table.addStimulusRule( _fireStimulus, light );
 
         _iceStimulus                   = _table.addStimulus( "Ice" );
-        ElementStimulusRule extinguish = Internal::makeRule( "Extinguished" );
+        ElementStimulusRule extinguish = Internal::makeRule( AdventureElementEventKind::Extinguished );
         extinguish._status             = _burningStatus;
         extinguish._removeStatus       = _burningStatus;
-        ElementStimulusRule freeze     = Internal::makeRule( "Frozen" );
+        ElementStimulusRule freeze     = Internal::makeRule( AdventureElementEventKind::Frozen );
         freeze._material               = water;
         freeze._setMaterial            = ice;
         freeze._removeStatus           = _chargedStatus;
@@ -129,11 +107,11 @@ namespace sw
 
         // 부도체에 떨어진 번개는 그 칸에만 작용한다. 그 위의 생물은 게임이 처리한다.
         _electricStimulus           = _table.addStimulus( "Electric" );
-        ElementStimulusRule conduct = Internal::makeRule( "Electrified" );
+        ElementStimulusRule conduct = Internal::makeRule( AdventureElementEventKind::Electrified );
         conduct._flag               = conductive;
         conduct._floodStatus        = _chargedStatus;
         conduct._floodThrough       = conductive;
-        ElementStimulusRule strike  = Internal::makeRule( "Electrified" );
+        ElementStimulusRule strike  = Internal::makeRule( AdventureElementEventKind::Electrified );
         strike._addStatus           = _chargedStatus;
         _table.addStimulusRule( _electricStimulus, conduct );
         _table.addStimulusRule( _electricStimulus, strike );
@@ -143,13 +121,13 @@ namespace sw
         burnOut._status      = _burningStatus;
         burnOut._stepsParam  = hashed_string( "burnSteps" );
         burnOut._setMaterial = empty;
-        burnOut._event       = hashed_string( "BurnedOut" );
+        burnOut._event       = Internal::makeEventName( AdventureElementEventKind::BurnedOut );
         ElementStepRule thaw;
         thaw._kind        = ElementStepRuleKind::Convert;
         thaw._status      = _burningStatus;
         thaw._material    = ice;
         thaw._setMaterial = water;
-        thaw._event       = hashed_string( "Melted" );
+        thaw._event       = Internal::makeEventName( AdventureElementEventKind::Melted );
         ElementStepRule spread;
         spread._kind       = ElementStepRuleKind::Spread;
         spread._status     = _burningStatus;
@@ -157,7 +135,7 @@ namespace sw
         spread._after      = _settings._spreadDelaySteps;
         spread._pattern    = ElementSpreadPattern::Wind;
         spread._bCrosswind = _settings._bCrosswindSpread;
-        spread._event      = hashed_string( "Ignited" );
+        spread._event      = Internal::makeEventName( AdventureElementEventKind::Ignited );
         _table.addStepRule( burnOut );
         _table.addStepRule( thaw );
         _table.addStepRule( spread );
@@ -240,10 +218,13 @@ namespace sw
         _grid.pollEvents( _listGridEvent );
         for ( const ElementEvent& gridEvent : _listGridEvent )
         {
+            const optional<AdventureElementEventKind> kind = tryParseEnum<AdventureElementEventKind>( string_view( gridEvent._name.c_str() ) );
+            if ( kind.has_value() == false )
+                continue; // 이 격자가 낸 알림이 아니다
             AdventureElementEvent event;
             event._cell = gridEvent._cell;
-            if ( AdventureElementGridInternal::findEventType( gridEvent._name, event._type ) )
-                _eventBuffer.push( event );
+            event._type = *kind;
+            _eventBuffer.push( event );
         }
         _eventBuffer.moveAllTo( outListEvent );
     }
