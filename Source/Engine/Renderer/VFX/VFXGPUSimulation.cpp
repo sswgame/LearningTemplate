@@ -526,7 +526,7 @@ namespace sw
         // 고정 단어 뒤에 빈 인스턴스 칸 스택 · 살아 있는 칸 목록(풀 크기씩 — 셰이더가 재생 시작에 채운다), 다중 그룹 경로는 그 뒤에 그룹마다 한 칸(생존 수 · 시작 위치)이 더 든다.
         const uint32 argsWordCount = SW_VFX_ARGS_WORD_GROUP_FIRST( def._maxParticles ) + ( VFXGPUSimulationInternal::usesMultiGroup( def ) ? getGroupCount( def ) : 0u );
         // 시작 내용은 버퍼를 새로 만들 때만 쓰인다(`ensureCapacity` 가 충분하면 그대로 둔다) — 방출기마다 프레임마다 풀 크기의 벡터를 할당하지 않는다.
-        const bool     bArgsExists = state._argsBuffer.isValid() && state._argsBuffer._capacityElements >= argsWordCount;
+        const bool     bArgsExists = state._argsBuffer.hasCapacity( static_cast<uint32>( sizeof( uint32 ) ), argsWordCount, true, true );
         vector<uint32> listInitialArgs( bArgsExists ? 0u : argsWordCount, 0u );
         if ( bArgsExists == false )
             listInitialArgs[0] = SW_VFX_PARTICLE_VERTEX_COUNT;
