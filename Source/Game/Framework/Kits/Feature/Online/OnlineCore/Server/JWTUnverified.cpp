@@ -112,9 +112,8 @@ namespace sw
 
     JWTUnverified::~JWTUnverified() = default;
 
-    JWTVerified::JWTVerified( unique_ptr<JSONDocument> payload, string keyID )
+    JWTVerified::JWTVerified( unique_ptr<JSONDocument> payload )
         : _payload{ std::move( payload ) }
-        , _keyID{ std::move( keyID ) }
     {
     }
 
@@ -178,7 +177,7 @@ namespace sw
                                                        _signatureBytes.data(), static_cast<int32>( _signatureBytes.size() ) );
         if ( bSigned == false )
             return nullopt;
-        JWTVerified verified( std::move( _payload ), std::move( _keyID ) );
+        JWTVerified verified( std::move( _payload ) );
         _payload = make_unique<JSONDocument>( TextCase::Exact ); // 넘긴 뒤에도 객체는 쓸 수 있는 빈 상태로 둔다
         _signingInput.clear();
         if ( rule._bCheckClaims == SW_FALSE )

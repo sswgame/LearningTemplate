@@ -87,12 +87,9 @@ namespace sw
          */
         void update();
 
-        bool        isActive() const { return _routerSubscription.isActive(); }
-        NetPeerRole getSide() const { return _side; }
+        bool isActive() const { return _routerSubscription.isActive(); }
         /** @brief 등록한 오브젝트의 번호입니다(등록 순서). */
-        void collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
-        /** @brief 해시 로그 줄들입니다. 줄 하나는 서버가 보내는 해시 본문과 같은 (번호, 사건 수, 해시)다. */
-        const vector<DestructionHashBody>& getHashRecords() const { return _listRecord; }
+        void                               collectObjectIDs( vector<NetObjectID>& outListNetID ) const;
         const DestructionReplicationStats& getStats() const;
         /** @brief 등록한 모든 오브젝트의 구조 해시(`DestructionState::computeStateHash`)를 번호 순으로 접은 값입니다. 해시 이력의 `destruction` 줄이 틱마다 남긴다. */
         uint64 computeStateHash() const;
@@ -153,8 +150,6 @@ namespace sw
         ~DestructionNetSessionComponent() override = default;
 
         void onEndPlay() override;
-
-        const DestructionNetSession& getSession() const { return _session; }
 
     protected:
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;

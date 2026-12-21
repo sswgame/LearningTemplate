@@ -13,13 +13,11 @@ namespace sw
         , _inviteBuffer{}
         , _lobbyBuffer{}
         , _matchBuffer{}
-        , _party{}
     {
     }
 
     void MatchmakingClient::onPush( MatchmakingMethod::Party, const PartySnapshot& body )
     {
-        _party = body;
         _partyBuffer.push( body );
     }
 

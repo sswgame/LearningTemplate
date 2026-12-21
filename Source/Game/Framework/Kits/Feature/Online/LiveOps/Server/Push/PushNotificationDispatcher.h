@@ -83,9 +83,27 @@ namespace sw
      * @class PushNotificationDispatcher
      * @brief 푸시 발송기입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API PushNotificationDispatcher
     {
     public:
+        REFLECT_DEV_BODY();
+
+        /** @brief 보낸 배달 하나입니다(테스트가 `_mapDelivery` 칸의 형식으로 쓴다). */
+        struct Delivery
+        {
+            PushNotificationMessage    _message{};
+            IPushNotificationProvider* _pProvider{ nullptr };                ///< 배달을 만들 때 한 번 찾은 제공자다(보낼 때마다 id 로 다시 찾지 않는다)
+            PushDeviceRegistration     _device{};                            ///< 토픽 배달이면 제공자 id 만 채운다
+            string                     _topic{};                             ///< 토픽 배달의 토픽 이름
+            ExponentialBackoff         _retryBackoff{ Duration::zero(), 1 }; ///< 첫 실패에 씨앗을 운영체제 난수로 바꾼다
+            AccountID                  _accountID{ kInvalidAccountID };
+            int64                      _nextAttemptMs{ 0 };
+            int32                      _attempt{ 0 }; ///< 실패한 횟수이다
+            uint8                      _bInFlight{ SW_FALSE };
+            uint8                      _bTopic{ SW_FALSE }; ///< 기기가 아니라 토픽으로 보내는 배달이다
+        };
+
         static const ServiceRecordTable<PushDeviceRegistration>& getDeviceTable();      ///< "liveops_device" 이다
         static const ServiceRecordTable<PushDeviceOwnerRecord>&  getDeviceOwnerTable(); ///< "liveops_device_owner" 이다. 토큰 → 그 토큰을 가진 기기 레코드 키의 역색인입니다. 키는 `<제공자>.<토큰 해시>`, 값은 기기 키(`<계정 16진>/<제공자>.<토큰 해시 16진>`) 글이다. 한 토큰은 한 계정에만 있다(감사 O-15).
         static const ServiceIndexTable&                          getTopicClaimTable();  ///< "liveops_push" 이다
@@ -133,11 +151,6 @@ namespace sw
         void unregisterDevice( AccountID accountID, string_view providerID, string_view token, uint64 requestTag );
         void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
 
-        const PushDispatcherStats& getStats() const { return _stats; }
-        int32                      getInFlightCount() const { return static_cast<int32>( _mapDelivery.size() ); }
-        int32                      getPendingJobCount() const { return _store.getOpenCount() + _accountWindow.getPendingCount(); }
-        bool                       hasProvider( string_view providerID ) const { return findProvider( providerID ) != nullptr; }
-
         static string makeAccountPrefix( AccountID accountID );
         /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAfterDeleteAccount`). 저장소 스레드에서 부릅니다. */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
@@ -164,32 +177,22 @@ namespace sw
         void applyWrite( uint64 requestTag, LiveOpsServiceResult result );
         void applyTopicClaim( const string& topic, const PushNotificationMessage& message, ServiceStoreResult result, UnixMilliseconds now );
 
-        struct Delivery
-        {
-            PushNotificationMessage    _message{};
-            IPushNotificationProvider* _pProvider{ nullptr };                ///< 배달을 만들 때 한 번 찾은 제공자다(보낼 때마다 id 로 다시 찾지 않는다)
-            PushDeviceRegistration     _device{};                            ///< 토픽 배달이면 제공자 id 만 채운다
-            string                     _topic{};                             ///< 토픽 배달의 토픽 이름
-            ExponentialBackoff         _retryBackoff{ Duration::zero(), 1 }; ///< 첫 실패에 씨앗을 운영체제 난수로 바꾼다
-            AccountID                  _accountID{ kInvalidAccountID };
-            int64                      _nextAttemptMs{ 0 };
-            int32                      _attempt{ 0 }; ///< 실패한 횟수이다
-            uint8                      _bInFlight{ SW_FALSE };
-            uint8                      _bTopic{ SW_FALSE }; ///< 기기가 아니라 토픽으로 보내는 배달이다
-        };
-
         IPushNotificationProvider* findProvider( string_view providerID ) const;
         void                       sendDelivery( uint64 deliveryID, Delivery& delivery, UnixMilliseconds now );
 
     private:
+        PROPERTY( Transient )
         unordered_map<uint64, Delivery>    _mapDelivery;
         vector<IPushNotificationProvider*> _listProvider;
         vector<PushDeliveryResult>         _listResultScratch;
         EventBuffer<LiveOpsCompletion>     _completionBuffer;
-        SharedWindowCounter                _accountWindow; ///< 계정 도배 제한의 서버 전체 셈이다(`attachCache` 가 붙이고 `detachCache` 가 뗀다)
-        LiveOpsKitConfig                   _settings;      ///< `initialize` 가 받은 운영 값
-        PushDispatcherStats                _stats;
-        IDAllocator<uint64>                _deliveryIDAllocator;
+        PROPERTY( Transient )
+        SharedWindowCounter _accountWindow; ///< 계정 도배 제한의 서버 전체 셈이다(`attachCache` 가 붙이고 `detachCache` 가 뗀다)
+        LiveOpsKitConfig    _settings;      ///< `initialize` 가 받은 운영 값
+        PROPERTY( Transient )
+        PushDispatcherStats _stats;
+        IDAllocator<uint64> _deliveryIDAllocator;
+        PROPERTY( Transient )
         ServiceStoreTracker                _store;               ///< 저장소에 맡긴 일의 앞이다
         mutable LockedSwapQueue<AccountID> _deletedAccountQueue; ///< 배달을 버릴 탈퇴 계정이다. 저장소 스레드(`deleteAccountWithDeliveries`)가 쌓고 서비스 스레드(`update`)가 비운다
     };

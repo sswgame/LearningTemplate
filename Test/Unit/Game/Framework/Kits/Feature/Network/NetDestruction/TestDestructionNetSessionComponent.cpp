@@ -24,8 +24,8 @@
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <limits>
@@ -36,8 +36,10 @@ namespace sw
     struct DestructionNetSessionTestAccess
     {
         static constexpr const utf8* kServerTickField = "_serverTick";
+        static constexpr const utf8* kSessionField    = "_session";
 
-        static uint32 readServerTick( const DestructionNetSession& session ) { return test::ReflectedFieldRead::read<uint32>( session, kServerTickField ); }
+        static uint32                       readServerTick( const DestructionNetSession& session ) { return test::ReflectedFieldRead::read<uint32>( session, kServerTickField ); }
+        static const DestructionNetSession& getSession( const DestructionNetSessionComponent& component ) { return test::ReflectedFieldRead::readReference<DestructionNetSession>( component, kSessionField ); }
     };
 
     /**
@@ -72,7 +74,7 @@ namespace sw
                 _bBound = SW_TRUE;
                 (void)addTickPrerequisite( kReadSubTickID, _pSession->getTickHandle(), TickPrerequisiteKind::OrderOnly );
             }
-            _seenServerTick = DestructionNetSessionTestAccess::readServerTick( _pSession->getSession() );
+            _seenServerTick = DestructionNetSessionTestAccess::readServerTick( DestructionNetSessionTestAccess::getSession( *_pSession ) );
         }
     };
 } // namespace sw
@@ -102,26 +104,26 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, ServerSessionUpdatesOncePerFra
     DestructionTickReaderTestComponent* pReader    = manager.createGameObject( hashed_string( "Reader" ) )->addComponent<DestructionTickReaderTestComponent>();
     pReader->_pSession                             = pComponent;
     manager.beginPlay();
-    SW_REQUIRE_TRUE( pComponent->getSession().isActive() );
+    SW_REQUIRE_TRUE( DestructionNetSessionTestAccess::getSession( *pComponent ).isActive() );
 
     const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds }; // 컴포넌트의 기본 틱 간격과 같다 — 첫 틱 빈도 검사를 지난다
     manager.update( deltaTime );                                             // 첫 프레임은 틱 그룹 바꿈 · 읽는 쪽의 선행 조건 걸기가 든다
     manager.update( deltaTime );
-    const uint32 startTick = DestructionNetSessionTestAccess::readServerTick( pComponent->getSession() );
+    const uint32 startTick = DestructionNetSessionTestAccess::readServerTick( DestructionNetSessionTestAccess::getSession( *pComponent ) );
     for ( uint32 frame = 1; frame <= 3; ++frame )
     {
         manager.update( deltaTime );
-        SW_EXPECT_EQUAL( startTick + frame, DestructionNetSessionTestAccess::readServerTick( pComponent->getSession() ) );
+        SW_EXPECT_EQUAL( startTick + frame, DestructionNetSessionTestAccess::readServerTick( DestructionNetSessionTestAccess::getSession( *pComponent ) ) );
         // 틱 동안(세션 주 틱 뒤의 서브틱)은 이번 프레임의 복제 전 번호 — 복제는 그룹이 끝난 뒤 틱 뒤 큐에서 돈다.
         SW_EXPECT_EQUAL( startTick + frame - 1, pReader->_seenServerTick );
     }
-    SW_EXPECT_TRUE( pComponent->getSession().isActive() );
+    SW_EXPECT_TRUE( DestructionNetSessionTestAccess::getSession( *pComponent ).isActive() );
     // 플레이 중에 세션이 닫히면 복제가 멈춘다 — 같은 라우터로 새 세션이 열려도 닫힌 창구로 이어 가지 않는다.
-    const uint32 lastTick = DestructionNetSessionTestAccess::readServerTick( pComponent->getSession() );
+    const uint32 lastTick = DestructionNetSessionTestAccess::readServerTick( DestructionNetSessionTestAccess::getSession( *pComponent ) );
     router.closeSession();
     manager.update( deltaTime );
-    SW_EXPECT_FALSE( pComponent->getSession().isActive() );
-    SW_EXPECT_EQUAL( lastTick, DestructionNetSessionTestAccess::readServerTick( pComponent->getSession() ) );
+    SW_EXPECT_FALSE( DestructionNetSessionTestAccess::getSession( *pComponent ).isActive() );
+    SW_EXPECT_EQUAL( lastTick, DestructionNetSessionTestAccess::readServerTick( DestructionNetSessionTestAccess::getSession( *pComponent ) ) );
     manager.endPlay();
 }
 
@@ -145,7 +147,7 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesT
     DestructionNetSessionComponent* pComponent = manager.createGameObject( hashed_string( "DestructionNet" ) )->addComponent<DestructionNetSessionComponent>();
     manager.beginPlay();
     vector<NetObjectID> listNetID;
-    pComponent->getSession().collectObjectIDs( listNetID );
+    DestructionNetSessionTestAccess::getSession( *pComponent ).collectObjectIDs( listNetID );
     SW_REQUIRE_EQUAL( size_t{ 1 }, listNetID.size() );
 
     const GameSeconds deltaTime{ constant::time::kDefaultFixedStepSeconds };
@@ -153,7 +155,7 @@ SW_TEST_CASE( DestructionNetSessionComponentTest, DestroyedFractureObjectLeavesT
     manager.destroyGameObject( pWall );
     manager.update( deltaTime ); // 지연 파괴가 오브젝트를 놓는다
     manager.update( deltaTime ); // 놓인 뒤의 복제 · 해시 기록
-    SW_EXPECT_EQUAL( Hasher{}.finish(), pComponent->getSession().computeStateHash() );
+    SW_EXPECT_EQUAL( Hasher{}.finish(), DestructionNetSessionTestAccess::getSession( *pComponent ).computeStateHash() );
     manager.endPlay();
 }
 

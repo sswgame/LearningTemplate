@@ -108,10 +108,6 @@ namespace sw::editor
         const vector<AdminLiveEventView>& getLiveEvents() const { return _liveEvents._listLiveEvent; }
         const AdminServiceResult&         getLastResult() const { return _lastResult; }
         const string&                     getStatusLine() const { return _statusLine; }
-        /** @brief 응답을 받은 명령의 수입니다. */
-        int32 getCompletedCount() const { return _completedCount; }
-        /** @brief 보냈는데 아직 응답이 없는 명령의 수입니다. */
-        int32 getPendingCount() const { return _pendingCount; }
 
         // ------------------------------------------------------------------------------
         // 4) 입력 칸 해석 · 표시 글 · 기간 계산(화면 없이 테스트하는 규칙)
@@ -176,8 +172,10 @@ namespace sw::editor
         AdminReply             _reports;
         AdminReply             _liveEvents;
         string                 _statusLine;
-        int32                  _completedCount;
-        int32                  _pendingCount;
+        PROPERTY( Transient )
+        int32 _completedCount;
+        PROPERTY( Transient )
+        int32 _pendingCount;
         PROPERTY( Transient )
         AccountID          _lookupAccountID;
         AdminServiceResult _lastResult;

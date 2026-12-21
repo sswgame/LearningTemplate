@@ -212,8 +212,6 @@ namespace sw
          */
         [[nodiscard]] bool setOwnerState( int32 connectionID, uint32 inputTick, const vector<uint8>& buffer );
         uint32             getAckedTick( int32 connectionID ) const;
-        /** @brief 상한을 넘어서 복제하지 않은 `setNetObject` 호출 수입니다. */
-        uint64 getOversizedNetObjectCount() const;
 
     private:
         /** @brief 연결이 지난 스냅샷에서 관련 있다고 본 복제 객체 하나 — 휴면 복제 객체는 다시 묻지 않고 이 판단을 들고 간다. */

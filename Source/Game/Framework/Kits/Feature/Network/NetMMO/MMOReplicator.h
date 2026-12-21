@@ -279,8 +279,6 @@ namespace sw
 
         /** @brief 그 관찰자에게 지금 보이는 복제 객체 수를 반환합니다. */
         int32 getVisibleCount( int32 connectionID ) const;
-        /** @brief 상한을 넘어서 받지 않은 `setNetObject` 호출 수를 반환합니다. */
-        uint64 getOversizedNetObjectCount() const { return _oversizedNetObjectCount; }
 
     protected:
         /** @brief 받는 종류가 없으므로 라우터는 부르지 않는다. 직접 전달하면 NotMine 이다. */
