@@ -93,12 +93,11 @@ namespace sw
             }
 
             /**
-             * @brief 한 축의 트랙 길이를 정합니다.
+             * @brief 한 축의 트랙 내용 길이를 정합니다(Fill 트랙도 내용 크기를 씁니다. 원하는 크기 계산).
              * @param listExtent 칸마다 그 축의 (원하는 크기 + 여백)입니다.
-             * @param bShareFill true 면 Fill 트랙이 남은 길이를 가중치로 나눕니다(가용 길이가 무한이면 내용 크기). false 면 Fill 도 내용 크기를 씁니다(원하는 크기 계산).
              */
-            static void resolveTracks( const vector<UIGridTrack>& listTrack, float32 available, float32 spacing, const vector<GridPlacement>& listPlacement,
-                                       const vector<float32>& listExtent, bool bColumn, bool bShareFill, vector<float32>& outListSize )
+            static void resolveContentTracks( const vector<UIGridTrack>& listTrack, float32 spacing, const vector<GridPlacement>& listPlacement, const vector<float32>& listExtent,
+                                              bool bColumn, vector<float32>& outListSize )
             {
                 const uint32 trackCount = static_cast<uint32>( listTrack.size() );
                 outListSize.assign( trackCount, 0.0f );
@@ -141,24 +140,29 @@ namespace sw
                             outListSize[track] += share;
                     }
                 }
-                // 3) Fill: 남은 길이를 가중치로 나눈다.
-                if ( bShareFill == false || UILayoutPass::isUnbounded( available ) )
+            }
+
+            /** @brief 내용 길이를 정한 @p inoutListSize 의 Fill 트랙에 남은 길이를 가중치로 나눕니다(가용 길이가 무한이면 내용 크기 그대로). */
+            static void shareFillTracks( const vector<UIGridTrack>& listTrack, float32 available, float32 spacing, vector<float32>& inoutListSize )
+            {
+                if ( UILayoutPass::isUnbounded( available ) )
                     return;
-                float32 used        = spacing * static_cast<float32>( trackCount > 0 ? trackCount - 1 : 0 );
-                float32 totalWeight = 0.0f;
+                const uint32 trackCount  = static_cast<uint32>( listTrack.size() );
+                float32      used        = spacing * static_cast<float32>( trackCount > 0 ? trackCount - 1 : 0 );
+                float32      totalWeight = 0.0f;
                 for ( uint32 index = 0; index < trackCount; ++index )
                 {
                     if ( listTrack[index]._kind == UIGridTrackKind::Fill )
                         totalWeight += MathUtil::max( 0.0f, listTrack[index]._value );
                     else
-                        used += outListSize[index];
+                        used += inoutListSize[index];
                 }
                 const float32 remaining = MathUtil::max( 0.0f, available - used );
                 for ( uint32 index = 0; index < trackCount; ++index )
                 {
                     if ( listTrack[index]._kind != UIGridTrackKind::Fill )
                         continue;
-                    outListSize[index] = totalWeight > 0.0f ? remaining * MathUtil::max( 0.0f, listTrack[index]._value ) / totalWeight : 0.0f;
+                    inoutListSize[index] = totalWeight > 0.0f ? remaining * MathUtil::max( 0.0f, listTrack[index]._value ) / totalWeight : 0.0f;
                 }
             }
 
@@ -256,10 +260,10 @@ namespace sw
                                                                           float2{ UILayoutPass::computeRemaining( columnAvailable, padX ), UILayoutPass::computeRemaining( rowAvailable, padY ) } );
             listExtent[index]                    = desired._x + padX;
         }
-        vector<float32> listColumnSize;
-        GridPanelInternal::resolveTracks( listColumnTrack, availableSize._x, _cellSpacing._x, listPlacement, listExtent, true, true, listColumnSize );
         vector<float32> listColumnContent;
-        GridPanelInternal::resolveTracks( listColumnTrack, availableSize._x, _cellSpacing._x, listPlacement, listExtent, true, false, listColumnContent );
+        GridPanelInternal::resolveContentTracks( listColumnTrack, _cellSpacing._x, listPlacement, listExtent, true, listColumnContent );
+        vector<float32> listColumnSize = listColumnContent; // 행 측정에 쓰는 너비는 Fill 이 남은 길이를 나눈 값이다
+        GridPanelInternal::shareFillTracks( listColumnTrack, availableSize._x, _cellSpacing._x, listColumnSize );
 
         // 2) 행: 정한 열 너비로 다시 측정한다(줄 바꿈 텍스트의 높이).
         for ( uint32 index = 0; index < static_cast<uint32>( listPlacement.size() ); ++index )
@@ -276,7 +280,7 @@ namespace sw
             listExtent[index]                 = desired._y + padY;
         }
         vector<float32> listRowContent;
-        GridPanelInternal::resolveTracks( listRowTrack, availableSize._y, _cellSpacing._y, listPlacement, listExtent, false, false, listRowContent );
+        GridPanelInternal::resolveContentTracks( listRowTrack, _cellSpacing._y, listPlacement, listExtent, false, listRowContent );
         return float2{ GridPanelInternal::sumAll( listColumnContent, _cellSpacing._x ), GridPanelInternal::sumAll( listRowContent, _cellSpacing._y ) };
     }
 
@@ -303,8 +307,10 @@ namespace sw
             listExtentY.push_back( desired._y + padding._y + padding._w );
         }
         // 결과는 멤버에 바로 받아 배치마다 용량을 버리고 다시 잡지 않는다(편집기 미리보기가 마지막 배치 값으로 읽는다).
-        GridPanelInternal::resolveTracks( listColumnTrack, size._x, _cellSpacing._x, listPlacement, listExtentX, true, true, _listArrangedColumnSize );
-        GridPanelInternal::resolveTracks( listRowTrack, size._y, _cellSpacing._y, listPlacement, listExtentY, false, true, _listArrangedRowSize );
+        GridPanelInternal::resolveContentTracks( listColumnTrack, _cellSpacing._x, listPlacement, listExtentX, true, _listArrangedColumnSize );
+        GridPanelInternal::shareFillTracks( listColumnTrack, size._x, _cellSpacing._x, _listArrangedColumnSize );
+        GridPanelInternal::resolveContentTracks( listRowTrack, _cellSpacing._y, listPlacement, listExtentY, false, _listArrangedRowSize );
+        GridPanelInternal::shareFillTracks( listRowTrack, size._y, _cellSpacing._y, _listArrangedRowSize );
 
         for ( const GridPlacement& placement : listPlacement )
         {

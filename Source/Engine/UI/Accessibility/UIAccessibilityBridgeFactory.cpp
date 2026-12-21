@@ -25,19 +25,12 @@ namespace sw
     {
     }
 
-    const UIAccessibilityBridgeRegistrar* UIAccessibilityBridgeRegistrar::getHead()
-    {
-        return UIAccessibilityBridgeFactoryInternal::getRegistrarChain().getHead();
-    }
-
     unique_ptr<IUIAccessibilityBridge> UIAccessibilityBridgeFactory::createForWindow( UISubsystem& ui, GenericWindow& window )
     {
         // 등록된 브리지가 없는 구성(AT-SPI 를 짓지 않은 리눅스 · 전용 서버)은 스크린 리더 연결이 없다 — 계약상의 nullptr 이다.
-        const UIAccessibilityBridgeRegistrar* pRegistrar = UIAccessibilityBridgeRegistrar::getHead();
+        const UIAccessibilityBridgeRegistrar* pRegistrar = UIAccessibilityBridgeFactoryInternal::getRegistrarChain().getSingle( "UI accessibility bridges" );
         if ( pRegistrar == nullptr )
             return nullptr;
-        if ( pRegistrar->_pNext != nullptr )
-            reportFatalError( "Two UI accessibility bridges are registered (%#, %#) - one platform build links one", pRegistrar->_pName, pRegistrar->_pNext->_pName );
         return pRegistrar->_pCreate( ui, window );
     }
 } // namespace sw

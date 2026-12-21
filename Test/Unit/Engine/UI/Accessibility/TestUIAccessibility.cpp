@@ -124,6 +124,63 @@ SW_TEST_CASE( UIAccessibilityTest, NodeAtPointComesFromTheTopScreen )
     SW_EXPECT_FALSE( snapshot.findNodeAt( float2{ 500.0f, 500.0f } ).has_value() );
 }
 
+/** @brief [UIAccessibilityTest] 노드 이음(자식 · 형제 · 몇째)과 위젯 찾기는 화면을 건너는 루트 형제까지 맞고, 비운 뒤에는 남지 않는다(결함: 이웃을 찾을 때마다 목록 전체를 훑었다) */
+SW_TEST_CASE( UIAccessibilityTest, NodeLinksAndWidgetLookupFollowAppendOrder )
+{
+    UIAccessibilitySnapshot snapshot;
+    const WidgetID          rootA   = WidgetID::make();
+    const WidgetID          child1  = WidgetID::make();
+    const WidgetID          child2  = WidgetID::make();
+    const WidgetID          rootB   = WidgetID::make();
+    const auto              addNode = [&snapshot]( uint32 screen, const WidgetID& widget, const optional<uint32>& parent )
+    {
+        AccessibleNode node;
+        node._screen = screen;
+        node._widget = widget;
+        node._parent = parent;
+        return snapshot.appendNode( std::move( node ) );
+    };
+    SW_REQUIRE_EQUAL( 0u, addNode( 1, rootA, nullopt ) );
+    SW_REQUIRE_EQUAL( 1u, addNode( 1, child1, optional<uint32>( 0u ) ) );
+    SW_REQUIRE_EQUAL( 2u, addNode( 1, child2, optional<uint32>( 0u ) ) );
+    SW_REQUIRE_EQUAL( 3u, addNode( 2, rootB, nullopt ) ); // 둘째 화면의 루트도 첫 화면 루트의 형제다
+
+    SW_EXPECT_TRUE( snapshot.findChild( nullopt, true ) == 0u );
+    SW_EXPECT_TRUE( snapshot.findChild( nullopt, false ) == 3u );
+    SW_EXPECT_TRUE( snapshot.findChild( 0u, true ) == 1u );
+    SW_EXPECT_TRUE( snapshot.findChild( 0u, false ) == 2u );
+    SW_EXPECT_FALSE( snapshot.findChild( 1u, true ).has_value() );
+    SW_EXPECT_TRUE( snapshot.findSibling( 0, true ) == 3u );
+    SW_EXPECT_TRUE( snapshot.findSibling( 3, false ) == 0u );
+    SW_EXPECT_TRUE( snapshot.findSibling( 1, true ) == 2u );
+    SW_EXPECT_FALSE( snapshot.findSibling( 2, true ).has_value() );
+    SW_EXPECT_FALSE( snapshot.findSibling( 1, false ).has_value() );
+    SW_EXPECT_EQUAL( 1u, snapshot.computeIndexInParent( 3 ) );
+    SW_EXPECT_EQUAL( 1u, snapshot.computeIndexInParent( 2 ) );
+    SW_EXPECT_EQUAL( 0u, snapshot.computeIndexInParent( 1 ) );
+
+    const vector<uint32> listChild = snapshot.collectChildren( optional<uint32>( 0u ) );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listChild.size() );
+    SW_EXPECT_EQUAL( 1u, listChild[0] );
+    SW_EXPECT_EQUAL( 2u, listChild[1] );
+    SW_EXPECT_EQUAL( size_t{ 2 }, snapshot.collectChildren( nullopt ).size() );
+    SW_EXPECT_EQUAL( 2u, snapshot.countChildren( optional<uint32>( 0u ) ) );
+    SW_EXPECT_EQUAL( 2u, snapshot.countChildren( nullopt ) );
+    SW_EXPECT_EQUAL( 0u, snapshot.countChildren( optional<uint32>( 1u ) ) );
+    SW_EXPECT_TRUE( snapshot.findChildAt( optional<uint32>( 0u ), 1u ) == 2u );
+    SW_EXPECT_TRUE( snapshot.findChildAt( nullopt, 1u ) == 3u );
+    SW_EXPECT_FALSE( snapshot.findChildAt( optional<uint32>( 0u ), 2u ).has_value() );
+
+    SW_EXPECT_TRUE( snapshot.findNode( 1, child2 ) == 2u );
+    SW_EXPECT_FALSE( snapshot.findNode( 2, child2 ).has_value() ); // 다른 화면에는 같은 위젯이 없다
+    SW_EXPECT_TRUE( snapshot.findNodeByWidgetKey( 2, rootB.getKey() ) == 3u );
+    SW_EXPECT_FALSE( snapshot.findNode( 1, WidgetID{} ).has_value() );
+
+    snapshot.clear();
+    SW_EXPECT_FALSE( snapshot.findNode( 1, child2 ).has_value() );
+    SW_EXPECT_FALSE( snapshot.findChild( nullopt, true ).has_value() );
+}
+
 /** @brief [UIAccessibilityTest] 시킬 수 있는 화면은 위에서 모달까지다 — 모달 아래 · 오버레이에는 시키지 못한다(결함: 쥐고 있던 요소로 모달 아래 단추를 눌렀다) */
 SW_TEST_CASE( UIAccessibilityTest, InteractiveScreensStopAtTheModal )
 {

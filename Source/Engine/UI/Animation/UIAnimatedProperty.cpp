@@ -62,8 +62,8 @@ namespace sw
                 return 0;
             }
 
-            /** @brief 성분으로 섞는 내장 타입 값 @p pValue 를 성분으로 읽습니다(`findComponentCount` 가 0 이 아닌 타입). */
-            static void readComponents( const ReflectBuiltinIndex builtinIndex, const void* pValue, float32 ( &outArrComponent )[kMaxComponentCount] )
+            /** @brief 성분으로 섞는 내장 타입 값 @p pValue 를 성분으로 읽습니다(@p count 는 `resolve` 가 `findComponentCount` 로 정해 `_componentCount` 에 둔 0 이 아닌 성분 수). */
+            static void readComponents( const ReflectBuiltinIndex builtinIndex, const uint8 count, const void* pValue, float32 ( &outArrComponent )[kMaxComponentCount] )
             {
                 switch ( ReflectBuiltinTraitTable::get( builtinIndex )._layout )
                 {
@@ -82,7 +82,6 @@ namespace sw
                     case ReflectBuiltinLayout::Float32:
                     {
                         const float32* pComponent = static_cast<const float32*>( pValue ); // f32 Layout 은 빈틈 없는 float32 성분이다(`ReflectedValue.cpp` 가 컴파일 때 본다)
-                        const uint8    count      = findComponentCount( builtinIndex );
                         for ( uint8 index = 0; index < count; ++index )
                         {
                             outArrComponent[index] = pComponent[index];
@@ -99,12 +98,11 @@ namespace sw
             }
 
             /** @brief 성분을 내장 타입 값 @p pValue 에 씁니다. 바뀌었으면 true 입니다(num 은 실수 칸만 온다 — `findComponentCount`). */
-            [[nodiscard]] static bool writeComponents( const ReflectBuiltinIndex builtinIndex, void* pValue, const float32 ( &arrComponent )[kMaxComponentCount] )
+            [[nodiscard]] static bool writeComponents( const ReflectBuiltinIndex builtinIndex, const uint8 count, void* pValue, const float32 ( &arrComponent )[kMaxComponentCount] )
             {
                 float32 arrCurrent[kMaxComponentCount]{};
-                readComponents( builtinIndex, pValue, arrCurrent );
-                const uint8 count = findComponentCount( builtinIndex );
-                bool        bSame = true;
+                readComponents( builtinIndex, count, pValue, arrCurrent );
+                bool bSame = true;
                 for ( uint8 index = 0; index < count; ++index )
                 {
                     bSame = bSame && arrCurrent[index] == arrComponent[index];
@@ -192,7 +190,7 @@ namespace sw
         const PropertyInfo& leaf = _path.getLeafProperty();
         if ( ValueSerializer::parseTextValue( MutableValueAddress{ &scratch }, leaf._typeName, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) == false )
             return false;
-        UIAnimatedPropertyInternal::readComponents( _builtinIndex, &scratch, outValue._arrComponent );
+        UIAnimatedPropertyInternal::readComponents( _builtinIndex, _componentCount, &scratch, outValue._arrComponent );
         return true;
     }
 
@@ -206,7 +204,7 @@ namespace sw
         if ( pOwner == nullptr )
             return value;
         if ( _kind == UIAnimatedValueKind::Float )
-            UIAnimatedPropertyInternal::readComponents( _builtinIndex, leaf.getRawPointer( pOwner ), value._arrComponent );
+            UIAnimatedPropertyInternal::readComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
         else
             value._text = PropertySerializer::formatPropertyText( leaf, ObjectAddress{ pOwner }, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         return value;
@@ -223,7 +221,7 @@ namespace sw
         bool bChanged = false;
         if ( _kind == UIAnimatedValueKind::Float )
         {
-            bChanged = UIAnimatedPropertyInternal::writeComponents( _builtinIndex, leaf.getRawPointer( pOwner ), value._arrComponent );
+            bChanged = UIAnimatedPropertyInternal::writeComponents( _builtinIndex, _componentCount, leaf.getRawPointer( pOwner ), value._arrComponent );
         }
         else
         {
