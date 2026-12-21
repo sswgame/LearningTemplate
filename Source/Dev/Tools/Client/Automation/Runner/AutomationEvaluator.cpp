@@ -155,8 +155,6 @@ namespace sw
             outMessage = text.toString();
             return false;
         }
-        AutomationWatchQuery query = AutomationWatchQuery::make( context.findActiveObjectManager(), target, key );
-        query._pLogCounter         = &_logCapture; // 로그 수 감시 값(`Log.Count`)이 이 실행의 줄을 센다
         StringBuilder<constant::buffer::kMax256> subject;
         subject.append( watchName );
         if ( target.empty() == false && key.empty() == false )
@@ -165,7 +163,7 @@ namespace sw
             subject.appendFormat( "(%#)", target );
         else if ( key.empty() == false )
             subject.appendFormat( "(%#)", key );
-        if ( AutomationWatchRegistry::read( *pRegistration, query, outValue ) == false )
+        if ( readRegistered( context, *pRegistration, target, key, outValue ) == false )
         {
             const string reason = outValue._bText && outValue._text.empty() == false ? outValue._text : string( "no target in the scene" );
             subject.appendFormat( " has no value (%#)", reason );
@@ -174,6 +172,14 @@ namespace sw
         }
         outMessage = subject.toString();
         return true;
+    }
+
+    bool AutomationEvaluator::readRegistered( const IAutomationStepContext& context, const AutomationWatchRegistration& registration, string_view target, string_view key,
+                                              AutomationWatchValue& outValue ) const
+    {
+        AutomationWatchQuery query = AutomationWatchQuery::make( context.findActiveObjectManager(), target, key );
+        query._pLogCounter         = &_logCapture; // 로그 수 감시 값(`Log.Count`)이 이 실행의 줄을 센다
+        return AutomationWatchRegistry::read( registration, query, outValue );
     }
 
     template <typename TParams>
@@ -382,9 +388,10 @@ namespace sw
     {
         for ( WatchHistory& watch : _listWatch )
         {
-            AutomationWatchValue value{};
-            string               message;
-            if ( readWatchValue( context, watch._watch, watch._target, watch._key, value, message ) == false )
+            // 프레임마다 도는 길이라 읽기 실패 · 주어 글(`readWatchValue` 의 outMessage)을 짓지 않는다 — 이력은 값이 바뀐 때만 적는다.
+            const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( watch._watch );
+            AutomationWatchValue               value{};
+            if ( pRegistration == nullptr || readRegistered( context, *pRegistration, watch._target, watch._key, value ) == false )
                 continue;
             string text = AutomationStepArgsUtil::makeValueText( value );
             if ( watch._listValue.empty() == false && watch._listValue.back() == text )

@@ -66,6 +66,8 @@ namespace sw
 
 namespace sw
 {
+    struct AutomationWatchRegistration;
+
     /**
      * @class AutomationEvaluator
      * @brief 단언 단계의 비교와 결과 판정에 필요한 상태를 모두 쥡니다. 시간 · 입력 · 대기는 모릅니다(그것은 `AutomationStepTimeline` 과 실행기의 일).
@@ -209,6 +211,9 @@ namespace sw
         /** @brief 감시 값 @p watchName 을 대상 · 키로 읽습니다(빈 글은 적지 않은 칸). 단계 판(`readWatchValue( context, step, … )`)과 이력 모으기가 함께 쓴다. */
         [[nodiscard]] bool readWatchValue( const IAutomationStepContext& context, string_view watchName, string_view target, string_view key, AutomationWatchValue& outValue,
                                            string& outMessage ) const;
+        /** @brief 등록된 감시 값 @p registration 을 읽습니다. 글(까닭 · 주어)은 짓지 않는다 — 프레임마다 읽는 이력 모으기가 쓴다. 값이 없으면 false 이고 `outValue._text` 에 이유가 있을 수 있다. */
+        [[nodiscard]] bool readRegistered( const IAutomationStepContext& context, const AutomationWatchRegistration& registration, string_view target, string_view key,
+                                           AutomationWatchValue& outValue ) const;
         /** @brief (감시 값, 대상, 키)의 이력입니다. 없으면 nullptr 입니다. */
         const WatchHistory* findWatchHistory( string_view watch, string_view target, string_view key ) const;
         /** @brief 미룬 `<ExpectImage>` 하나를 판정합니다(@p backendTag 는 단언한 때의 백엔드). 판정은 `AutomationGoldenUtil::evaluate` · `decide` 한 식이다. */

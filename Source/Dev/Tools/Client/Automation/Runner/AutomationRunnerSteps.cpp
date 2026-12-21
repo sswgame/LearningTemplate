@@ -733,12 +733,13 @@ namespace sw
                 // 덮개 · 에셋 일 · 기록을 버린 프레임의 렌더 큐는 바깥 일이라 정지 시한을 세지 않는다(위 설명).
                 (void)run._stabilityStallClock.advance( pendingJobCount > 0 || cover.isWaiting() || bRestartPending ? nullptr : condition._pName, condition._progress );
             }
-            const string conditionName = cover.isWaiting() || ( bRestartPending == false && condition.isWaiting() ) ? string( condition._pName )
-                                                                                                                    : string( bRestartPending ? "ViewHistoryRestart" : "Assets.Pending" );
+            // 정착을 기다리는 프레임마다 도는 길이라 글을 복사하지 않는다 — 모두 정적 글이다(`condition._pName` 은 차단 조건 등록의 이름).
+            const string_view conditionName = cover.isWaiting() || ( bRestartPending == false && condition.isWaiting() ) ? string_view{ condition._pName }
+                                                                                                                         : string_view{ bRestartPending ? "ViewHistoryRestart" : "Assets.Pending" };
             if ( run._stabilityStallClock.getUnchangedCount() >= pPolicy->_stallFrames )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "the render did not settle - %# made no progress for %# drawn frame(s): %#", conditionName.c_str(), run._stabilityStallClock.getUnchangedCount(),
+                textBuilder.appendFormat( "the render did not settle - %# made no progress for %# drawn frame(s): %#", conditionName, run._stabilityStallClock.getUnchangedCount(),
                                           condition._pWhat != nullptr ? condition._pWhat : "" );
                 runner.giveUpWait( step, AutomationFailureKind::WaitStalled, conditionName, textBuilder.view() );
                 return AutomationStepHold::Skip;
@@ -751,8 +752,8 @@ namespace sw
             else if ( bRestartPending )
                 waitingForBuilder.append( "the render to settle (the view history restarted - waiting for its first drawn frame)" );
             else
-                waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName.c_str(), condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
-            const string             waitingFor = waitingForBuilder.toString();
+                waitingForBuilder.appendFormat( "the render to settle (%#: %#, progress %#)", conditionName, condition._pWhat != nullptr ? condition._pWhat : "", condition._progress );
+            const string_view        waitingFor = waitingForBuilder.view();
             const AutomationStepHold hold       = runner.holdUntilReadyWithin( step, input, false, AutomationTimeLimits::kMaxRenderStableWall, waitingFor );
             if ( hold == AutomationStepHold::Hold )
                 return hold;
@@ -774,6 +775,17 @@ namespace sw
             return false;
         }
 
+        /** @brief `holdScreenshot` 가 붙잡는 동안 든 상태입니다 — 단계의 `stability` 칸. */
+        struct ScreenshotHoldState final : IAutomationStepState
+        {
+            AutomationScreenshotStability _stability;
+
+            explicit ScreenshotHoldState( AutomationScreenshotStability stability )
+                : _stability{ stability }
+            {
+            }
+        };
+
         /**
          * @brief 사진 앞에서 화면이 자리 잡을 때까지 스크린샷을 미룹니다(`stability` — `AutomationScreenshotStability`).
          *        `Render`(기본)는 먼저 렌더 정착(`holdForRenderStable`)을 기다리고, 선 프레임을 하나 붙잡은 뒤 화면 덮개 · 에셋 일 · 뒤 프레임을 기다린다 — 옛
@@ -785,8 +797,12 @@ namespace sw
          */
         static AutomationStepHold holdScreenshot( IAutomationStepContext& context, const AutomationStep& step, InputSubsystem& input )
         {
-            AutomationRunner&                   runner    = asRunner( context );
-            const AutomationScreenshotStability stability = step.readValidatedProperties<AutomationScreenshotParams>()._stability;
+            AutomationRunner& runner = asRunner( context );
+            // 정착을 기다리는 프레임마다 도는 길이라 단계 칸 전체(파일 · 영역 글 …)를 다시 읽지 않는다 — 붙잡는 동안 정착 방식만 단계 상태에 든다.
+            ScreenshotHoldState* pState = static_cast<ScreenshotHoldState*>( runner.findHeldStepState( step ) );
+            if ( pState == nullptr )
+                pState = static_cast<ScreenshotHoldState*>( &runner.setHeldStepState( step, make_unique<ScreenshotHoldState>( step.readValidatedProperties<AutomationScreenshotParams>()._stability ) ) );
+            const AutomationScreenshotStability stability = pState->_stability; // 아래 `holdUntilReady` 가 놓으면 상태가 지워지므로 값으로 복사한다
             AutomationStepTimeline&             run       = runner._run;
             if ( stability == AutomationScreenshotStability::Render && run._stableHoldFrame == AutomationStepTimeline::kNotStable )
             {
