@@ -34,7 +34,10 @@ namespace sw
             _listSnapshot.clear();
             _listSendSlot.clear();
             _listEffectSlot.clear();
-            _bDirty = true;
+            _listBusVolumeIndex.clear();
+            _listBusVolumeStart.clear();
+            _bSlotsResolved = false;
+            _bDirty         = true;
         }
 
         /** @brief 스냅샷을 켭니다. `_fadeIn` 동안 세기를 1 로 올리고, 가장 나중에 켠 것이 마지막에 적용되도록 목록 끝으로 옮깁니다. 그래프에 없는 이름이면 오류를 남깁니다. */
@@ -55,8 +58,11 @@ namespace sw
 
         /** @brief 새 그래프로 바뀐 뒤 부릅니다. 버스 사용자 상태를 다시 적용하고, 스냅샷 설명자를 이름으로 다시 찾습니다(없어진 이름은 지운다). */
         void applyMixer( AudioMixer& mixer );
-        /** @brief 그래프가 처음 들어올 때(`AudioEngine::initialize`) 부릅니다. 스냅샷이 건드리는 센드 · 이펙트를 그래프 번호 · 포인터로 풉니다(`applyMixer` 도 부른다). `update` 는 이 슬롯만 쓴다. */
-        void resolveSlots( AudioMixer& mixer );
+        /**
+         * @brief 그래프가 처음 들어올 때(`AudioEngine::initialize`) 부릅니다. 스냅샷 설명자마다 버스 볼륨 · 센드 · 이펙트 파라미터가 가리키는 것을 그래프 번호 · 포인터로 풉니다(`applyMixer` 도 부른다).
+         * @details `update` 는 이 표만 쓴다. 풀기 전에 `update` 가 불리면 그 자리에서 한 번 풀므로 빠뜨려도 조용히 멈추지 않는다. 할당은 여기서만 일어난다(블록 경로에서는 없다).
+         */
+        void resolveSlots( const AudioMixer& mixer );
         /** @brief 블록 하나만큼 스냅샷 세기를 옮기고, 버스 오프셋 · 센드 · 이펙트 파라미터에 적용합니다. */
         void update( AudioMixer& mixer );
 
@@ -64,12 +70,12 @@ namespace sw
         /** @brief 스냅샷 하나의 실행 상태입니다. 켠 순서대로 목록에 둡니다. */
         struct SnapshotState
         {
-            hashed_string            _name{};
-            const AudioSnapshotDef*  _pDesc{ nullptr };
-            float32                  _intensity{ 0.0f };
-            float32                  _target{ 0.0f };
-            bool                     _bDriven{ false };     ///< 게임이 세기를 직접 정한다.
-            vector<optional<uint32>> _listBusVolumeIndex{}; ///< `_pDesc->_listBusVolume` 와 같은 순서의 그래프 버스 번호(그래프에 없으면 비어 있다).
+            hashed_string           _name{};
+            const AudioSnapshotDef* _pDesc{ nullptr };
+            uint32                  _defIndex{ 0 }; ///< `_pDesc` 의 그래프 데이터 안 번호다(`_listBusVolumeStart` 를 읽는 열쇠).
+            float32                 _intensity{ 0.0f };
+            float32                 _target{ 0.0f };
+            bool                    _bDriven{ false }; ///< 게임이 세기를 직접 정한다.
         };
 
         /** @brief 스냅샷이 건드리는 센드 하나를 그래프 번호로 풀어 둔 것입니다(`applyMixer` 가 만든다). `update` 가 블록마다 이름을 다시 찾지 않게 한다. */
@@ -111,10 +117,13 @@ namespace sw
         static void applyBusUserState( AudioMixer& mixer, const BusUserState& state );
 
     private:
-        vector<SnapshotState> _listSnapshot;     /**< 켜 둔 스냅샷입니다. 켠 순서대로 둡니다. */
-        vector<BusUserState>  _listBusUserState; /**< 버스 이름의 사용자 상태입니다. */
-        vector<SendSlot>      _listSendSlot;     /**< 그래프 데이터의 모든 스냅샷이 건드리는 센드입니다. */
-        vector<EffectSlot>    _listEffectSlot;   /**< 그래프 데이터의 모든 스냅샷이 건드리는 이펙트 파라미터입니다. */
-        bool                  _bDirty{ true };   /**< 스냅샷 · 세기 · 그래프가 바뀌어 `update` 가 버스 오프셋 · 센드 · 이펙트 값을 다시 구해야 하면 true 입니다. 바뀐 것이 없는 블록은 건너뛴다(쓰는 곳은 이 클래스뿐이라 값이 그대로 남는다). */
+        vector<SnapshotState>    _listSnapshot;       /**< 켜 둔 스냅샷입니다. 켠 순서대로 둡니다. */
+        vector<BusUserState>     _listBusUserState;   /**< 버스 이름의 사용자 상태입니다. */
+        vector<SendSlot>         _listSendSlot;       /**< 그래프 데이터의 모든 스냅샷이 건드리는 센드입니다. */
+        vector<EffectSlot>       _listEffectSlot;     /**< 그래프 데이터의 모든 스냅샷이 건드리는 이펙트 파라미터입니다. */
+        vector<optional<uint32>> _listBusVolumeIndex; /**< 스냅샷 설명자마다 `_listBusVolume` 순서대로 이어 붙인 그래프 버스 번호입니다(그래프에 없으면 비어 있다). */
+        vector<uint32>           _listBusVolumeStart; /**< 설명자 번호마다 `_listBusVolumeIndex` 안의 시작 칸입니다. */
+        bool                     _bSlotsResolved{ false };
+        bool                     _bDirty{ true }; /**< 스냅샷 · 세기 · 그래프가 바뀌어 `update` 가 버스 오프셋 · 센드 · 이펙트 값을 다시 구해야 하면 true 입니다. 바뀐 것이 없는 블록은 건너뛴다(쓰는 곳은 이 클래스뿐이라 값이 그대로 남는다). */
     };
 } // namespace sw

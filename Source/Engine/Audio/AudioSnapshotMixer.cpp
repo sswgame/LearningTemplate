@@ -29,16 +29,8 @@ namespace sw
                 return typeInfo._pParameter[parameterIndex]._defaultValue;
             }
 
-            /** @brief 스냅샷의 버스 볼륨 항목을 그래프 버스 번호로 풉니다(그래프 validate 가 모르는 버스를 거르므로 없으면 건너뛴다). */
-            template <typename Snapshot>
-            static void resolveBusVolumeIndex( const AudioMixer& mixer, Snapshot& inoutSnapshot )
-            {
-                inoutSnapshot._listBusVolumeIndex.clear();
-                for ( const AudioSnapshotBusDef& busVolume : inoutSnapshot._pDesc->_listBusVolume )
-                {
-                    inoutSnapshot._listBusVolumeIndex.push_back( mixer.findBusIndex( busVolume._bus ) );
-                }
-            }
+            /** @brief 그래프 데이터 안에서 @p pDesc 가 몇 번째 스냅샷인가입니다. */
+            static uint32 findDefIndex( const AudioMixer& mixer, const AudioSnapshotDef* pDesc ) { return static_cast<uint32>( pDesc - mixer.getDesc()._listSnapshot.data() ); }
 
             /** @brief 데이터에 적힌 센드 레벨입니다. 없으면 바닥 값입니다. */
             static float32 findBaseSendLevel( const AudioMixerDef& desc, uint32 busIndex, const hashed_string& target )
@@ -151,21 +143,29 @@ namespace sw
                 VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( snapshotIndex ) );
                 continue;
             }
-            AudioSnapshotMixerInternal::resolveBusVolumeIndex( mixer, snapshot );
+            snapshot._defIndex = AudioSnapshotMixerInternal::findDefIndex( mixer, snapshot._pDesc );
             ++snapshotIndex;
         }
         resolveSlots( mixer );
     }
 
-    void AudioSnapshotMixer::resolveSlots( AudioMixer& mixer )
+    void AudioSnapshotMixer::resolveSlots( const AudioMixer& mixer )
     {
-        // 데이터의 모든 스냅샷이 가리키는 센드와 이펙트 파라미터를 그래프 번호 · 포인터로 한 번 풀어 둔다.
+        // 데이터의 모든 스냅샷이 가리키는 버스 볼륨 · 센드 · 이펙트 파라미터를 그래프 번호 · 포인터로 한 번 풀어 둔다.
         _bDirty                   = true;
+        _bSlotsResolved           = true;
         const AudioMixerDef& desc = mixer.getDesc();
         _listSendSlot.clear();
         _listEffectSlot.clear();
+        _listBusVolumeIndex.clear();
+        _listBusVolumeStart.clear();
         for ( const AudioSnapshotDef& anySnapshot : desc._listSnapshot )
         {
+            _listBusVolumeStart.push_back( static_cast<uint32>( _listBusVolumeIndex.size() ) );
+            for ( const AudioSnapshotBusDef& busVolume : anySnapshot._listBusVolume )
+            {
+                _listBusVolumeIndex.push_back( mixer.findBusIndex( busVolume._bus ) ); // 그래프 validate 가 모르는 버스를 거르므로 비는 일은 없다
+            }
             for ( const AudioSnapshotSendDef& sendItem : anySnapshot._listSend )
             {
                 const optional<uint32> busIndex    = mixer.findBusIndex( sendItem._bus );
@@ -208,6 +208,8 @@ namespace sw
 
     void AudioSnapshotMixer::update( AudioMixer& mixer )
     {
+        if ( _bSlotsResolved == false )
+            resolveSlots( mixer );
         // 세기를 옮기고 다 빠진 것을 지운다.
         for ( size_t snapshotIndex = 0; snapshotIndex < _listSnapshot.size(); )
         {
@@ -241,9 +243,10 @@ namespace sw
         }
         for ( const SnapshotState& snapshot : _listSnapshot )
         {
-            for ( size_t volumeIndex = 0; volumeIndex < snapshot._listBusVolumeIndex.size(); ++volumeIndex )
+            const uint32 volumeStart = _listBusVolumeStart[snapshot._defIndex];
+            for ( size_t volumeIndex = 0; volumeIndex < snapshot._pDesc->_listBusVolume.size(); ++volumeIndex )
             {
-                const optional<uint32>& busIndex = snapshot._listBusVolumeIndex[volumeIndex]; // 그래프 validate 가 모르는 버스는 비어 있다
+                const optional<uint32>& busIndex = _listBusVolumeIndex[volumeStart + volumeIndex];
                 if ( busIndex.has_value() )
                     mixer.setBusVolumeOffsetDb( *busIndex, mixer.getBusVolumeOffsetDb( *busIndex ) + snapshot._pDesc->_listBusVolume[volumeIndex]._volumeDb * snapshot._intensity );
             }
@@ -292,9 +295,9 @@ namespace sw
             return nullptr;
         }
         SnapshotState snapshot;
-        snapshot._name  = name;
-        snapshot._pDesc = pDesc;
-        AudioSnapshotMixerInternal::resolveBusVolumeIndex( mixer, snapshot );
+        snapshot._name     = name;
+        snapshot._pDesc    = pDesc;
+        snapshot._defIndex = AudioSnapshotMixerInternal::findDefIndex( mixer, pDesc );
         _listSnapshot.push_back( std::move( snapshot ) );
         return &_listSnapshot.back();
     }
