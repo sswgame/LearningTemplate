@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 
@@ -22,7 +23,7 @@ namespace sw
         void beginCall() { _lastError.clear(); }
 
         /** @brief 드라이버 글보다 앞서는 오류 글을 적습니다. 뒤따르는 `finish` 가 덮지 않습니다. */
-        void setError( string_view text ) { _lastError = string( text ); }
+        void setError( string_view text ) { _lastError.assign( text ); }
 
         /**
          * @brief 호출의 결과 @p result 를 돌려줍니다. 실패면 앞서 적은 글이 없을 때 @p pDriverMessage 를 오류 글로 두고, 끊김이면 연결을 죽은 것으로 둡니다.
@@ -45,5 +46,37 @@ namespace sw
     private:
         string _lastError{};
         uint8  _bAlive{ SW_TRUE };
+    };
+
+    /**
+     * @class SQLStatementCache
+     * @brief SQL 글마다 준비된 문장 @p TStatement 를 하나씩 쥐는 연결 안 표입니다. 연결을 쓰는 워커 스레드 하나만 만집니다.
+     * @details C++17 의 `unordered_map` 은 `string_view` 로 찾지 못한다. 찾을 때마다 `string` 을 만들면 요청마다 힙 할당이라, 찾는 글을 멤버 버퍼에 복사해(용량을 재사용) 찾는다.
+     */
+    template <typename TStatement>
+    class SQLStatementCache
+    {
+    public:
+        /** @brief @p sql 의 문장입니다. 없으면 nullptr 입니다. 반환한 포인터는 표가 사라질 때까지 유효합니다(노드 기반). */
+        TStatement* find( string_view sql )
+        {
+            _lookupKey.assign( sql );
+            const auto statementIt = _mapStatement.find( _lookupKey );
+            return statementIt != _mapStatement.end() ? &statementIt->second : nullptr;
+        }
+
+        /** @brief 새 문장을 올립니다. @p sql 은 `find` 가 못 찾은 글입니다. */
+        TStatement& insert( string_view sql, TStatement statement )
+        {
+            _lookupKey.assign( sql );
+            return _mapStatement.emplace( _lookupKey, std::move( statement ) ).first->second;
+        }
+
+        auto begin() { return _mapStatement.begin(); }
+        auto end() { return _mapStatement.end(); }
+
+    private:
+        unordered_map<string, TStatement> _mapStatement{};
+        string                            _lookupKey{};
     };
 } // namespace sw
