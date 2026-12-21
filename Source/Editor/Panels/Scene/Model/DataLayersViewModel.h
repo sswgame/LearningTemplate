@@ -73,8 +73,6 @@ namespace sw::editor
     private:
         /** @brief @p scene 의 줄을 채웁니다(비우고 채운다). */
         void collectRows( const Scene& scene, vector<DataLayerRow>& outListRow );
-        /** @brief 감춘 레이어 가운데 하나라도 @p objectID 를 덮으면 true 입니다. */
-        [[nodiscard]] bool isCoveredByHiddenLayer( uint64 objectID ) const;
 
     private:
         unordered_map<string, vector<uint64>> _mapLayerCovered;     ///< 편집 중에 감춘 레이어와 그 레이어가 덮는 오브젝트 id(자손 포함)
