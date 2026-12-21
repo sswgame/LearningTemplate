@@ -248,17 +248,14 @@ namespace sw
             _startWindowHeight = pWindow->getHeight();
         }
         // 재현 명령의 재료 — 이 실행을 같은 게임 · 백엔드 · 에디터 · 시나리오 목록으로 다시 띄우는 데 필요한 것을 지금(엔진이 선 뒤) 모은다.
-        _reproduceInput                   = AutomationReproduceInput{};
-        _reproduceInput._game             = GameSelection::getName();
-        _reproduceInput._backendName      = AutomationRunner::findBackendName();
-        _reproduceInput._scenarioArgument = string( scenarioArgument );
-        _reproduceInput._failurePolicy    = failurePolicy;
-        if ( engine::isEveryEngineSubsystemBound() )
-        {
-            const CommandLine& commandLine        = engine::getSubsystem<CommandLine>();
-            _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
-            _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
-        }
+        _reproduceInput                       = AutomationReproduceInput{};
+        _reproduceInput._game                 = GameSelection::getName();
+        _reproduceInput._backendName          = AutomationRunner::findBackendName();
+        _reproduceInput._scenarioArgument     = string( scenarioArgument );
+        _reproduceInput._failurePolicy        = failurePolicy;
+        const CommandLine& commandLine        = engine::getSubsystem<CommandLine>(); // 아래 전역 변수 관리자도 바로 getSubsystem 이라 묶임 검사는 두지 않는다
+        _reproduceInput._bEditor              = commandLine.isFlagGiven( EngineDevArguments::kEnableEditor );
+        _reproduceInput._listOriginalArgument = commandLine.getOriginalArguments();
         // 녹화(`Saved/Automation/…`)를 id(`saved/…`)로 다시 돌릴 수 있게 붙인다. 못 붙이면 오류가 남고 그 id 를 읽는 단계만 읽기 오류로 진다.
         (void)ScenarioRecorder::mountSavedDomain();
         // 골든 · 테스트 입력(`Test/Integration/Scenario/Fixtures`)을 id(`fixture/…`)로 읽게 붙인다. 소스 트리가 없으면 붙이지 않고, 그 id 를 읽는 단계가 그 까닭으로 진다.

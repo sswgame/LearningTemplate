@@ -203,13 +203,7 @@ namespace sw
         (void)_console.complete( _inputLine, listCandidate ); // 바뀌지 않아도 후보는 보여 준다
         if ( listCandidate.size() <= 1 )
             return;
-        string candidates;
-        for ( const string& candidate : listCandidate )
-        {
-            candidates += candidate;
-            candidates += "  ";
-        }
-        _console.appendNote( candidates );
+        _console.appendNote( StringUtil::join( listCandidate, "  " ) );
     }
 
     bool DevConsoleController::hasConsoleActions( const InputMap& shellMap )

@@ -124,10 +124,17 @@ namespace sw
             return pID != nullptr && pID->empty() == false ? pID : nullptr;
         }
 
+        /** @brief 등록된 전역 변수입니다. 엔진 서비스가 묶이기 전이거나 모르는 이름이면 nullptr 입니다. */
+        static GlobalVariableInfo* findVariableInfo( string_view name )
+        {
+            GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>();
+            return pVariables != nullptr ? pVariables->findVariable( name ) : nullptr;
+        }
+
         /** @brief `name` 이 등록된 전역 변수인지 봅니다. 아니면 그 이름이 대상인 오류입니다. */
         static expected<GlobalVariableInfo*> findRegisteredVariable( const string& name )
         {
-            GlobalVariableInfo* pInfo = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( name ) : nullptr;
+            GlobalVariableInfo* pInfo = findVariableInfo( name );
             if ( pInfo == nullptr )
                 return unexpected( Error{ ErrorKind::NotFound, "unknown global variable", name } );
             return pInfo;
@@ -151,7 +158,7 @@ namespace sw
          */
         [[nodiscard]] static bool readGlobalVariable( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
         {
-            const GlobalVariableInfo* pInfo = engine::isEveryEngineSubsystemBound() ? engine::getSubsystem<GlobalVariableManager>().findVariable( query._key ) : nullptr;
+            const GlobalVariableInfo* pInfo = findVariableInfo( query._key );
             if ( pInfo == nullptr )
             {
                 outValue.setText( "unknown global variable" );
