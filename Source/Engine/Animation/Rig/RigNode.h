@@ -166,7 +166,6 @@ namespace sw
         RigPoseBuffer*       _pPose{ nullptr };
         RigInstance*         _pInstance{ nullptr };
         float4x4             _worldFromModel{};
-        float4x4             _modelFromWorld{};
         const RigSolveSpace* _pSpace{ nullptr };
         float3               _worldGravity{ 0.0f, -constant::physics::kDefaultGravity, 0.0f }; ///< 준비 단계가 받은 월드 중력이다.
         float32              _deltaSeconds{ 0.0f };                                            ///< 지난 평가 뒤 흐른 시간이다(LOD 로 건너뛴 프레임 포함).

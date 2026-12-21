@@ -246,12 +246,18 @@ namespace sw
 
     void RigInstance::traceContacts( const RigPrepareContext& context )
     {
-        const float4x4 modelFromWorld = context._worldFromModel.inverse();
+        float4x4 modelFromWorld{};
+        bool     bInverted = false; // 접촉 목표가 없는 리그가 프레임마다 4x4 역행렬을 풀지 않게 처음 필요할 때 구한다
         for ( size_t targetIndex = 0; targetIndex < _listTargetDef.size(); ++targetIndex )
         {
             const RigTargetDef& def = _listTargetDef[targetIndex];
             if ( def._kind != RigTargetKind::Trace )
                 continue;
+            if ( bInverted == false )
+            {
+                modelFromWorld = context._worldFromModel.inverse();
+                bInverted      = true;
+            }
             ContactState& contact = _listContact[targetIndex];
             RigGroundHit  hit{};
             const float3  origin    = float3::transform( contact._originModel, context._worldFromModel );
@@ -406,7 +412,6 @@ namespace sw
         context._pPose          = &_pose;
         context._pInstance      = this;
         context._worldFromModel = worldFromModel;
-        context._modelFromWorld = worldFromModel.inverse();
         context._pSpace         = &_space;
         context._deltaSeconds   = _pendingDeltaSeconds;
         context._worldGravity   = _worldGravity;

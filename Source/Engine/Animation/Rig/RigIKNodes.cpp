@@ -499,8 +499,9 @@ namespace sw
 
             void prepare( const RigPrepareContext& context ) override
             {
-                const float3   up             = float3::transformVector( float3::UnitY, context._worldFromModel ).normalize();
-                const float4x4 modelFromWorld = context._worldFromModel.inverse();
+                const float3 up = float3::transformVector( float3::UnitY, context._worldFromModel ).normalize();
+                float4x4     modelFromWorld{};
+                bool         bInverted = false; // 땅 질의가 없거나 닿는 발이 없는 프레임은 4x4 역행렬을 풀지 않는다
                 // 출력 사본은 게임 스레드에서만 쓴다 — 지난 평가의 골반 · 발 높이(`getOutputValue`).
                 output( OutputPin::PelvisOffset ) = _pelvisOffset;
                 output( OutputPin::FootLift )     = _footLift;
@@ -531,6 +532,11 @@ namespace sw
                         SW_LOG_ERROR_ONCE_ID( "Rig.GroundNormalMissing", "Rig ground query hit at (%#, %#, %#) without a normal - the foot does not plant there", hit._position._x, hit._position._y,
                                               hit._position._z );
                         continue;
+                    }
+                    if ( bInverted == false )
+                    {
+                        modelFromWorld = context._worldFromModel.inverse();
+                        bInverted      = true;
                     }
                     foot._hitModel    = float3::transform( hit._position, modelFromWorld );
                     foot._normalModel = float3::transformVector( hit._normal, modelFromWorld ).normalize();
