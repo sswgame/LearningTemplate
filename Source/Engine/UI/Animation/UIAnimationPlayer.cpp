@@ -429,6 +429,10 @@ namespace sw
         {
             pScreen->dispatchCommand( event._command, *pRoot );
         }
+        // 명령이 재생해 새로 쌓은 이벤트가 없을 때만 용량을 멤버로 돌려준다(있으면 그 목록이 다음 호출 몫이다).
+        listEvent.clear();
+        if ( _listPendingEvent.empty() )
+            _listPendingEvent.swap( listEvent );
     }
 
     UIAnimatedValue UIAnimationPlayer::evaluateTrack( const ResolvedTrack& track, float32 time )

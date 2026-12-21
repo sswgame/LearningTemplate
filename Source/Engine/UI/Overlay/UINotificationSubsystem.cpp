@@ -112,7 +112,7 @@ namespace sw
         Entry entry{};
         entry._desc  = desc;
         entry._order = _nextOrder++;
-        _listQueued.push_back( entry );
+        _listQueued.push_back( std::move( entry ) );
     }
 
     hashed_string UINotificationSubsystem::getEntryWidgetName( uint64 order, string_view part )
@@ -157,10 +157,10 @@ namespace sw
                 if ( candidate._desc._priority > current._desc._priority || bEarlierAtSamePriority )
                     best = index;
             }
-            Entry entry = _listQueued[best];
+            Entry entry = std::move( _listQueued[best] );
             VectorUtil::removeAt( _listQueued, static_cast<size_t>( best ) );
             entry._remaining.start( entry._desc._duration );
-            _listVisible.push_back( entry );
+            _listVisible.push_back( std::move( entry ) );
             showEntry( _listVisible.back() );
         }
         announceVisible();
