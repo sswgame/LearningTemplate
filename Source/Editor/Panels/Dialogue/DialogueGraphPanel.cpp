@@ -22,6 +22,7 @@
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
@@ -372,18 +373,24 @@ namespace sw::editor
     {
         ImGui::TextUnformatted( SW_LOCKEY( "EditorDialogueGraph", "Speakers" ) );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakersTip" ) );
-        for ( size_t speakerIndex = 0; speakerIndex < _graph._listSpeaker.size(); ++speakerIndex )
+        EditorVirtualList speakerList( static_cast<int32>( _graph._listSpeaker.size() ) ); // 화자 수는 저작이 정한다 — 보이는 줄만 그린다
+        bool              bRemoved = false;
+        while ( bRemoved == false && speakerList.step() )
         {
-            const DialogueSpeaker& speaker = _graph._listSpeaker[speakerIndex];
-            const EditorIDScope    idScope( static_cast<int32>( speaker._id ) );
-            _editBuffer = speaker._name;
-            if ( EditorWidgets::drawTextField( "##SpeakerName", _editBuffer ) )
-                (void)DialogueGraphEditModel::renameSpeaker( _graph, getDocumentEditRecorder(), speaker._id, _editBuffer );
-            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerNameTip" ) );
-            if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) ) ) )
+            for ( int32 speakerIndex = speakerList.getBegin(); speakerIndex < speakerList.getEnd(); ++speakerIndex )
             {
-                DialogueGraphEditModel::removeSpeaker( _graph, getDocumentEditRecorder(), speaker._id );
-                break;
+                const DialogueSpeaker& speaker = _graph._listSpeaker[static_cast<size_t>( speakerIndex )];
+                const EditorIDScope    idScope( static_cast<int32>( speaker._id ) );
+                _editBuffer = speaker._name;
+                if ( EditorWidgets::drawTextField( "##SpeakerName", _editBuffer ) )
+                    (void)DialogueGraphEditModel::renameSpeaker( _graph, getDocumentEditRecorder(), speaker._id, _editBuffer );
+                EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDialogueGraph", "SpeakerNameTip" ) );
+                if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, "X", SW_LOCKEY( "EditorDialogueGraph", "RemoveSpeakerTip" ) ) ) )
+                {
+                    DialogueGraphEditModel::removeSpeaker( _graph, getDocumentEditRecorder(), speaker._id );
+                    bRemoved = true; // 목록이 줄었다 — 이 프레임은 여기서 멈춘다
+                    break;
+                }
             }
         }
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EditorDialogueGraph", "AddSpeaker" ) } ) )
