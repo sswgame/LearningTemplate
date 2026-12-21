@@ -266,7 +266,7 @@ namespace sw::editor
 
         fixed_string<constant::buffer::kMax64>     _propertyFilter;           ///< 프로퍼티 검색 필터
         unordered_map<uint64, MethodArgumentSlots> _mapMethodArgumentSlot;    ///< FUNCTION() 인자 슬롯. 키는 타입 · 메서드 이름 원문의 해시(행마다 프레임마다 힙 글을 짓지 않는다)
-        EditorTextFieldDraft                       _containerAddDraft;        ///< 치는 중인 컨테이너 "추가" 입력란의 글(한 번에 하나만 친다 — 칸마다 버퍼를 두지 않는다. Enter 로 더하고 칸을 떠나면 버린다)
+        EditorTextFieldDraft                       _containerAddDraft;        ///< 치는 중인 컨테이너 "추가" 입력란의 글(한 번에 하나만 친다 — 칸마다 버퍼를 두지 않는다. Enter 나 칸을 떠날 때 더한다)
         vector<PropertyGridComponentChoice>        _listMethodArgumentChoice; ///< 메서드 인자 핸들 선택기의 선택지 — 콤보가 열리는 프레임에만 채운다
         DeclaredNameCombo<TagID>                   _methodArgumentTagCombo;   ///< 메서드 인자 태그 선택기(속성 칸과 같은 콤보)
         PropertyGridViewModel                      _model;                    ///< 편집 모델 — 대상 · 값 행 · 배치 캐시 · 즐겨찾기 · 명령

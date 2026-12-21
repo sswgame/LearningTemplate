@@ -801,6 +801,22 @@ namespace sw::editor
         return bCommitted;
     }
 
+    bool EditorWidgets::drawCommittedHintText( EditorWidgetID id, const utf8* pHint, EditorTextFieldDraft& draft, string& outCommitted )
+    {
+        const uint32 fieldID = ImGui::GetID( id.c_str() );
+        string&      text    = draft.prepare( fieldID, {} );
+        (void)inputTextWithHint( id, pHint, text );
+        if ( ImGui::IsItemActivated() )
+            draft.onActivated( fieldID, text );
+        if ( ImGui::IsItemDeactivated() == false )
+            return false;
+        const bool bCommitted = text.empty() == false;
+        if ( bCommitted )
+            outCommitted = std::move( text );
+        draft.onDeactivated( fieldID );
+        return bCommitted;
+    }
+
     bool EditorWidgets::drawEditableAssetPath( const utf8* pID, EditableAssetPath& path, EditorWidth width )
     {
         (void)drawTextField( pID, path._draft, width ); // 글자마다 바뀌는 글 — 확정은 칸을 떠날 때 한 번

@@ -135,21 +135,12 @@ namespace sw::editor
         else
         {
             // 맵 키는 칸에 치고 Enter 로 더한다(프로퍼티 그리드의 맵 더하기 행과 같다). 값은 빈 글이다 — 형식이 다르면 파일을 고친 뒤 되돌리기로 다시 읽는다.
-            const uint32 keyFieldID = ImGui::GetID( "##addkey" ); // 노드마다 ID 범위가 달라 칸마다 다르다
-            string&      newKey     = _newKeyDraft.prepare( keyFieldID, {} );
             EditorWidth::fill().applyToNextItem();
-            const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##addkey" ), "New key, then Enter", newKey, ImGuiInputTextFlags_EnterReturnsTrue );
-            if ( ImGui::IsItemActivated() )
-                _newKeyDraft.onActivated( keyFieldID, newKey );
-            if ( bEntered && newKey.empty() == false )
+            if ( EditorWidgets::drawCommittedHintText( SW_WIDGET_ID( "##addkey" ), "New key, then Enter", _newKeyDraft, _pendingKey ) )
             {
                 _pendingEdit = PendingEdit::AddMember;
                 _pendingNode = node;
-                _pendingKey  = std::move( newKey );
-                newKey.clear();
             }
-            if ( ImGui::IsItemDeactivated() )
-                _newKeyDraft.onDeactivated( keyFieldID );
             EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", _path );
         }
         for ( size_t index = 0; index < value._listChild.size(); ++index )

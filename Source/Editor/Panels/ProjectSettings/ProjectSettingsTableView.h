@@ -50,7 +50,7 @@ namespace sw::editor
 
     private:
         EditorTextFieldDraft _numberDraft;  ///< 고치는 중인 수 칸의 초안(칸 id 는 ImGui id)
-        EditorTextFieldDraft _newKeyDraft;  ///< 치는 중인 "새 키" 칸의 글(한 번에 하나만 친다 — 객체마다 버퍼를 두지 않는다. Enter 로 더하고, 칸을 떠나면 버린다)
+        EditorTextFieldDraft _newKeyDraft;  ///< 치는 중인 "새 키" 칸의 글(한 번에 하나만 친다 — 객체마다 버퍼를 두지 않는다. Enter 나 칸을 떠날 때 더한다)
         string               _pendingKey;   ///< 더할 객체 멤버 키
         string               _status;       ///< 이번 그리기의 상태 글(넣지 못한 수)
         string               _path;         ///< 지금 그리는 노드의 키 경로(점으로 잇는다). 그리는 동안 `drawNode` 가 덧붙이고 되돌린다

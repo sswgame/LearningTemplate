@@ -834,21 +834,8 @@ namespace sw::editor
 
     bool EditorPropertyGrid::drawContainerAddRow( const utf8* pHint, string& outText )
     {
-        const uint32 rowID = ImGui::GetID( "##add" );
-        string&      text  = _containerAddDraft.prepare( rowID, {} );
         ImGui::SetNextItemWidth( -FLT_MIN );
-        const bool bEntered = EditorWidgets::inputTextWithHint( SW_WIDGET_ID( "##add" ), pHint, text, ImGuiInputTextFlags_EnterReturnsTrue );
-        if ( ImGui::IsItemActivated() )
-            _containerAddDraft.onActivated( rowID, text );
-        const bool bAdded = bEntered && text.empty() == false;
-        if ( bAdded )
-        {
-            outText = std::move( text );
-            text.clear();
-        }
-        if ( ImGui::IsItemDeactivated() )
-            _containerAddDraft.onDeactivated( rowID );
-        return bAdded;
+        return EditorWidgets::drawCommittedHintText( SW_WIDGET_ID( "##add" ), pHint, _containerAddDraft, outText );
     }
 
     void EditorPropertyGrid::applyPendingRowEdit()
