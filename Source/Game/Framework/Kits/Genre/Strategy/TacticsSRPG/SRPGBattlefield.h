@@ -292,6 +292,7 @@ namespace sw
         int32 _phaseTeam{ kSRPGPlayerTeam };
         PROPERTY( RuntimeState )
         TurnOrder _turnOrder{};
-        uint32    _revision{ 0 }; ///< `getRevision`. 저장하지 않는다(읽은 뒤에도 올라 캐시가 다시 구한다)
+        PROPERTY( Transient )
+        uint32 _revision{ 0 }; ///< `getRevision`. 저장하지 않는다(읽은 뒤에도 올라 캐시가 다시 구한다)
     };
 } // namespace sw

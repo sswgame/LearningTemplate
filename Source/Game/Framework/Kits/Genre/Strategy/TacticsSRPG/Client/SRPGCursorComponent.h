@@ -121,8 +121,9 @@ namespace sw
         PROPERTY( Transient )
         AxisStepEdge _cursorEdgeY;
         PROPERTY( Transient )
-        uint8                  _bCursorPlaced : 1; ///< 판이 열린 뒤 커서를 첫 아군 칸에 놓았다
-        uint8                  _bThreatFresh  : 1; ///< `_listThreat` 가 `_threatUnit` · `_threatRevision` 의 결과다(판이 열리면 꺼진다)
-        [[maybe_unused]] uint8 _reserved      : 6;
+        uint8 _bCursorPlaced : 1; ///< 판이 열린 뒤 커서를 첫 아군 칸에 놓았다
+        PROPERTY( Transient )
+        uint8                  _bThreatFresh : 1; ///< `_listThreat` 가 `_threatUnit` · `_threatRevision` 의 결과다(판이 열리면 꺼진다)
+        [[maybe_unused]] uint8 _reserved     : 6;
     };
 } // namespace sw

@@ -80,9 +80,13 @@ namespace sw
         PROPERTY( Transient )
         float32 _waterDepth;
 
-        float3   _shelterProbedFeet{}; ///< 지붕 광선을 마지막으로 쏜 발 자리(이 자리에서 멀어지거나 시간이 지나면 다시 쏜다)
+        PROPERTY( Transient )
+        float3 _shelterProbedFeet{}; ///< 지붕 광선을 마지막으로 쏜 발 자리(이 자리에서 멀어지거나 시간이 지나면 다시 쏜다)
+        PROPERTY( Transient )
         Duration _shelterAge{ Duration::zero() };
-        uint8    _bShelterKnown : 1;
-        uint8    _bSheltered    : 1;
+        PROPERTY( Transient )
+        uint8 _bShelterKnown : 1;
+        PROPERTY( Transient )
+        uint8 _bSheltered : 1;
     };
 } // namespace sw
