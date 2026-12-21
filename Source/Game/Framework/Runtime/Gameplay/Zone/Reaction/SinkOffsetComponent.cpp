@@ -69,6 +69,8 @@ namespace sw
                     _listVisual.push_back( SunkVisual{ TComponentHandle<MeshComponent>{ pMesh }, pMesh->getZeroOriginPosition() } );
             } );
         }
+        if ( depth == _appliedDepth )
+            return; // 같은 깊이로 이미 내렸다(위에서 다시 골랐으면 `restoreVisuals` 가 0 으로 되돌려 여기 오지 않는다) — 틱마다 변환 쓰기 · 컨트롤러 조회를 하지 않는다
         for ( const SunkVisual& visual : _listVisual )
         {
             if ( MeshComponent* pMesh = SinkOffsetInternal::findOwnMesh( *pOwner, visual._mesh ) )
