@@ -1757,9 +1757,7 @@ namespace sw
             const expected<uint64> bytesRead = readHeadAndTail();
             if ( bytesRead.has_value() == false )
             {
-                StringBuilder<constant::buffer::kMax256> loadError;
-                loadError.appendFormat( "%#", bytesRead.error() );
-                _loadError = loadError.view();
+                _loadError = toString( bytesRead.error() );
                 return {};
             }
             loadScope.setBytes( bytesRead.value() );

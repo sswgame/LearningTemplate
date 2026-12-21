@@ -64,9 +64,8 @@ namespace sw::editor
         if ( opened.has_value() == false )
         {
             useFake();
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.appendFormat( "%#", opened.error() );
-            _statusLine = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", reason.view() ) );
+            const string reason = toString( opened.error() );
+            _statusLine         = SW_LOCKEYFORMAT( "EdPlugin", "AdminConnectFailed", TextArgumentList().addText( "reason", reason ) );
             return opened;
         }
         useLiveClient( _connection.getAdminClient() );

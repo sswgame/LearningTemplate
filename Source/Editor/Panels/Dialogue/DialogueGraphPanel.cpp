@@ -630,9 +630,7 @@ namespace sw::editor
             const expected<void> read = GameActionCall::tryReadProperties( node._actionCommand, _pActionEntry, _actionProperties );
             if ( read.has_value() == false )
             {
-                StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "%#", read.error() );
-                _actionError  = errorBuilder.toString();
+                _actionError  = toString( read.error() );
                 _pActionEntry = nullptr;
             }
         }

@@ -891,15 +891,9 @@ namespace sw
                 {
                     const expected<string> dump = Internal::requestChildDump( child._process, child._runRoot.join( Internal::kKillDumpFileName ).str() );
                     if ( dump.has_value() )
-                    {
                         where = *dump;
-                    }
                     else
-                    {
-                        StringBuilder<constant::buffer::kMax1024> text;
-                        text.appendFormat( "%#", dump.error() );
-                        where = text.toString();
-                    }
+                        where = toString( dump.error() );
                 }
                 // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다
                 const bool bTaken = child._process.isRunning() == false || child._process.terminate( getAutomationExitStatus( AutomationResult::TimedOut ) );

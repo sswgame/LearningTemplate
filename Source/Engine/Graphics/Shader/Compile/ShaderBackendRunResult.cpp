@@ -701,9 +701,7 @@ namespace sw
                 const expected<void> postProcessed  = pfnPostProcess != nullptr ? pfnPostProcess( outResult._bytecode, outResult._errorMessage ) : expected<void>{};
                 if ( postProcessed.has_value() == false )
                 {
-                    StringBuilder<constant::buffer::kMax256> errorBuilder;
-                    errorBuilder.appendFormat( "%#", postProcessed.error() );
-                    outResult._errorMessage = errorBuilder.toString();
+                    outResult._errorMessage = toString( postProcessed.error() );
                     SW_LOG_ERROR_ID( "ShaderCompiler.PostProcessFailed", "%# (%#)", outResult._errorMessage.c_str(), desc._source.c_str() );
                     outResult._bytecode.clear();
                     return ShaderBackendRunResult::Rejected;
