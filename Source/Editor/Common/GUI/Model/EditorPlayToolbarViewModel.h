@@ -31,6 +31,7 @@ namespace sw::editor
     /** @brief 툴바가 프레임 사이에 기억하는 보기 값입니다(기록하지 않는다). */
     struct EditorPlayToolbarUIState
     {
+        EditorNetPlayParams                          _netParamsEdit{};      ///< Net Mode 위젯이 제자리에서 고치는 편집 버퍼(프레임마다 ViewState 값을 대입한다 — 칸을 다시 써 할당하지 않는다)
         int32                                        _stepFrameCount{ 10 }; ///< "Step N" 이 진행할 프레임 수
         EditorPlaySessionKind                        _pendingSession{ EditorPlaySessionKind::Play };
         uint8                                        _bConfirmUnsavedPlay{ SW_FALSE }; ///< 다음 그리기에서 미저장 확인 모달을 연다
@@ -67,8 +68,8 @@ namespace sw::editor
 
         /** @brief 멀티 프로세스 재생의 로그 · 종료 알림을 모읍니다(Multiplayer 창을 닫아도 툴바가 프레임마다 부른다). */
         void updateNetPlay();
-        /** @brief 이번 프레임 값을 @p outState 에 채웁니다. */
-        void gather( EditorPlayToolbarViewState& outState ) const;
+        /** @brief 이번 프레임 값을 채워 돌려줍니다. 상태는 이 모델이 들어 프레임 사이에 칸(구성 글)을 다시 쓴다 — 다음 `gather` 까지 유효하다. */
+        [[nodiscard]] const EditorPlayToolbarViewState& gather();
 
         /** @brief 미저장 씬이고 멈춰 있으면 확인 모달을 열게 하고, 아니면 바로 시작합니다. */
         void requestSession( EditorPlaySessionKind session );
@@ -95,6 +96,7 @@ namespace sw::editor
         const EditorPlayToolbarUIState& getUIState() const { return _uiState; }
 
     private:
-        EditorPlayToolbarUIState _uiState{};
+        EditorPlayToolbarUIState   _uiState{};
+        EditorPlayToolbarViewState _viewState{};
     };
 } // namespace sw::editor

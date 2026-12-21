@@ -25,8 +25,9 @@ namespace sw::editor
         editor::getSubsystem<EditorNetPlaySessionSubsystem>().update();
     }
 
-    void EditorPlayToolbarViewModel::gather( EditorPlayToolbarViewState& outState ) const
+    const EditorPlayToolbarViewState& EditorPlayToolbarViewModel::gather()
     {
+        EditorPlayToolbarViewState&    outState    = _viewState;
         EditorNetPlaySessionSubsystem& netSession  = editor::getSubsystem<EditorNetPlaySessionSubsystem>();
         const EditorPlayStateSnapshot  play        = EditorPlaySessionSubsystem::getUIState(); // UI 는 넘긴 상태만 읽는다
         const PlaySessionState         playState   = play._state;
@@ -42,6 +43,7 @@ namespace sw::editor
         outState._bSimulating                      = playState == PlaySessionState::Playing && bSimulating ? SW_TRUE : SW_FALSE;
         outState._bPaused                          = playState == PlaySessionState::Paused ? SW_TRUE : SW_FALSE;
         outState._timeScale                        = editor::getSubsystem<GameTimeScaleSubsystem>().getSetting(); // 정지(0)가 아니라 정한 배율 — 정지 메뉴가 뜬 채 끌면 0 부터 적혀 재개해도 멈춘다
+        return outState;
     }
 
     void EditorPlayToolbarViewModel::requestSession( EditorPlaySessionKind session )

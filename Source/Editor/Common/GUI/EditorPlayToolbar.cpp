@@ -44,7 +44,9 @@ namespace sw::editor
              */
             static bool drawNetPlayControls( const EditorPlayToolbarViewState& state )
             {
-                EditorNetPlayParams playParams = state._netPlayParams;
+                // Net Mode 위젯은 제자리에서 고친다 — ViewState 는 읽기 전용이라 UIState 의 편집 버퍼에 대입한다(칸을 다시 써 할당하지 않는다).
+                EditorNetPlayParams& playParams = getState()._netParamsEdit;
+                playParams                      = state._netPlayParams;
                 if ( EditorNetModeCombo::draw( playParams, state._bNetRunning != SW_FALSE, "toolbar.netMode" ) )
                     EditorPlayToolbarViewModel::get().setNetPlayParams( playParams ); // 바뀐 구성은 다음 Play 에 쓰인다
                 // 툴바는 한 줄 높이다 — 뒤 단추(Standalone 이면 에디터 안 Play)가 다음 줄로 내려가면 잘려 눌리지 않는다.
@@ -302,8 +304,7 @@ namespace sw::editor
         // 멀티 프로세스 재생의 로그 · 종료 알림은 툴바가 프레임마다 모은다(Multiplayer 창을 닫아도).
         EditorPlayToolbarViewModel& model = EditorPlayToolbarViewModel::get();
         model.updateNetPlay();
-        EditorPlayToolbarViewState state;
-        model.gather( state );
+        const EditorPlayToolbarViewState& state = model.gather();
 
         ImGuiViewport*             pViewport = ImGui::GetMainViewport();
         const ImGuiStyle&          style     = ImGui::GetStyle();
