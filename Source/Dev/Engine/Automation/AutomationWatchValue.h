@@ -49,7 +49,7 @@ namespace sw
         void setNumber( E ) = delete; // 열거는 setEnum — 번호는 열거자가 끼면 밀린다
         void setText( string_view text )
         {
-            _text  = string( text );
+            _text.assign( text ); // 임시 string 을 짓지 않고 기존 버퍼를 재사용한다(대기 프레임마다 읽는 값)
             _bText = true;
         }
         /** @brief 열거자 @p value 의 이름(`ENUM()`)을 글로 냅니다. `ENUM()` 이 없거나 범위 밖이면 그 사실을 적은 글이라 `is` 비교가 진다. */

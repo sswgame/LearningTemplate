@@ -163,7 +163,7 @@ namespace sw
                 optional<PhysicsQueryFilter> filter  = physics.makeTraceFilter( hashed_string( query._key ) );
                 if ( pScene == nullptr || filter.has_value() == false )
                 {
-                    outValue.setText( pScene == nullptr ? string( "the scene has no 3D physics" ) : string( "unknown trace channel" ) );
+                    outValue.setText( pScene == nullptr ? "the scene has no 3D physics" : "unknown trace channel" );
                     return false;
                 }
                 filter->_ignoreUserData                     = pTarget->getObjectID();

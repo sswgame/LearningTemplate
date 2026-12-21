@@ -57,15 +57,16 @@ namespace sw
                 return pTree != nullptr ? pTree->findWidgetByID( focus.getFocusedWidget() ) : nullptr;
             }
 
-            static string describeFocus( const UISubsystem& ui )
+            /** @brief 글 보기를 돌려줍니다(대기 프레임마다 읽혀 string 을 짓지 않는다). 위젯 · 화면이 소유하고 바로 `setText` 가 복사한다. */
+            static string_view describeFocus( const UISubsystem& ui )
             {
                 const Widget* const pWidget = findFocusedWidget( ui );
                 if ( pWidget == nullptr )
                     return kNone;
-                return pWidget->getName().empty() ? string( "(unnamed)" ) : string( pWidget->getName().c_str() );
+                return pWidget->getName().empty() ? string_view( "(unnamed)" ) : string_view( pWidget->getName().c_str() );
             }
 
-            static string describeActiveScreen( const UISubsystem& ui )
+            static string_view describeActiveScreen( const UISubsystem& ui )
             {
                 const UIScreen* pScreen = ui.getActiveScreen();
                 if ( pScreen == nullptr || pScreen->getDocumentPath().empty() )
