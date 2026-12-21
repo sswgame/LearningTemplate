@@ -122,8 +122,10 @@ namespace sw
         static bool isTextComparison( WatchRule rule );
         /** @brief 수 비교 하나를 읽습니다. 단계의 비교(`findWatchComparison`)가 `equals` · `near` · `atLeast` · `atMost` 가 아니면 오류입니다. */
         [[nodiscard]] static expected<NumberComparison> parseNumberComparison( const AutomationStep& step, float32 nearTolerance );
-        /** @brief @p comparison 대로 @p value 를 비교합니다. 실패 메시지의 규칙 글을 @p outRule 에 씁니다. */
-        static bool matchesNumber( const NumberComparison& comparison, float64 value, string& outRule );
+        /** @brief @p comparison 대로 @p value 를 비교합니다. */
+        static bool matchesNumber( const NumberComparison& comparison, float64 value );
+        /** @brief 실패 메시지의 규칙 글(`>= 5`)을 @p outRule 에 씁니다. 글이 필요할 때만 부른다(비교는 `matchesNumber`). */
+        static void writeNumberRule( const NumberComparison& comparison, string& outRule );
         /**
          * @brief `increaseFrom` · `increaseBy` 비교입니다 — @p value 가 기억한 수(@p pStoredText, `<Store>` 의 글)에서 `increaseBy` 이상 늘었으면 true 입니다.
          * @details 기억한 값이 없거나(nullptr) 수가 아니면, 또는 `increaseBy` 를 수로 읽지 못하면 오류입니다(`compareWatch` 가 그 이유를 실패로 적는다).

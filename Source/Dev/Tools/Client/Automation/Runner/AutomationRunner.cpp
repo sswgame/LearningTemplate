@@ -1109,9 +1109,10 @@ namespace sw
 
     bool AutomationRunner::shouldHoldForCondition( const AutomationStep& step, InputSubsystem& input )
     {
+        // 맞았는지만 본다(`Skip`) — 대기 프레임마다 주어 · 값 · 규칙 글을 짓지 않는다. 글이 필요한 길은 `describeWait` 가 `Build` 로 다시 읽어 짓는다.
         bool                                                    bMatched = false;
         string                                                  message;
-        const bool                                              bHasValue     = _evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, bMatched, message );
+        const bool                                              bHasValue     = _evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, AutomationWatchText::Skip, bMatched, message );
         const bool                                              bReady        = bHasValue && bMatched;
         const expected<AutomationStepArgsUtil::WaitTimeoutArgs> parsedTimeout = AutomationStepArgsUtil::parseWaitTimeout( step );
         if ( parsedTimeout.has_value() == false )
@@ -1128,7 +1129,11 @@ namespace sw
         const auto                               describeWait = [&]() -> string_view
         {
             if ( waitingForText.view().empty() )
+            {
+                bool bBuiltMatched = false;
+                (void)_evaluator.compareWatch<AutomationWaitUntilParams>( *this, step, AutomationWatchText::Build, bBuiltMatched, message ); // 못 읽은 이유도 글로 남는다
                 waitingForText.appendFormat( "%# (%#)", step.describe(), message );
+            }
             return waitingForText.view();
         };
         const bool        bWaitingForDue = heldFrameCount % AutomationRunnerInternal::kWaitingForRefreshFrames == 0;
@@ -1140,7 +1145,7 @@ namespace sw
         {
             AutomationWatchValue value{};
             string               reason;
-            return _evaluator.readWatchValue( *this, step, value, reason ) ? AutomationStepArgsUtil::makeValueText( value ) : string{};
+            return _evaluator.readWatchValue( *this, step, AutomationWatchText::Skip, value, reason ) ? AutomationStepArgsUtil::makeValueText( value ) : string{};
         };
         if ( _run._bDrawnProbe )
         {

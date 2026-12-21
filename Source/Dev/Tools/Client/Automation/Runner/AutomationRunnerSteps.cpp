@@ -646,7 +646,7 @@ namespace sw
             AutomationRunner&    runner = asRunner( context );
             AutomationWatchValue value{};
             string               message;
-            if ( runner._evaluator.readWatchValue( context, step, value, message ) == false || value._bText )
+            if ( runner._evaluator.readWatchValue( context, step, AutomationWatchText::Build, value, message ) == false || value._bText )
             {
                 StringBuilder<constant::buffer::kMax256> reason;
                 reason.appendFormat( "<SkipUnless> could not read a number: %#", message );

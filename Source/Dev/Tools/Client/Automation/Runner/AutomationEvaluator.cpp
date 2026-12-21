@@ -123,7 +123,7 @@ namespace sw
     {
         bool   bMatched = false;
         string message;
-        if ( compareWatch<AutomationExpectParams>( context, step, bMatched, message ) == false )
+        if ( compareWatch<AutomationExpectParams>( context, step, AutomationWatchText::Build, bMatched, message ) == false )
         {
             context.recordFailure( step, message );
         }
@@ -135,26 +135,32 @@ namespace sw
         }
     }
 
-    bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchValue& outValue, string& outMessage ) const
+    bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchText text, AutomationWatchValue& outValue,
+                                              string& outMessage ) const
     {
         const string* pTarget = step.findAttribute( "target" );
         const string* pKey    = step.findAttribute( "key" );
         return readWatchValue( context, *step.findAttribute( "watch" ), pTarget != nullptr ? string_view{ *pTarget } : string_view{}, pKey != nullptr ? string_view{ *pKey } : string_view{},
-                               outValue, outMessage );
+                               text, outValue, outMessage );
     }
 
-    bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, string_view watchName, string_view target, string_view key, AutomationWatchValue& outValue,
-                                              string& outMessage ) const
+    bool AutomationEvaluator::readWatchValue( const IAutomationStepContext& context, string_view watchName, string_view target, string_view key, AutomationWatchText text,
+                                              AutomationWatchValue& outValue, string& outMessage ) const
     {
         const AutomationWatchRegistration* pRegistration = AutomationWatchRegistry::find( watchName );
         // 모듈을 언로드했다 로드하면 감시 값이 빠질 수 있다. 시작 때 있었어도 다시 찾는다.
         if ( pRegistration == nullptr )
         {
-            StringBuilder<constant::buffer::kMax256> text;
-            text.appendFormat( "%# is no longer registered", watchName );
-            outMessage = text.toString();
+            if ( text == AutomationWatchText::Build )
+            {
+                StringBuilder<constant::buffer::kMax256> notRegistered;
+                notRegistered.appendFormat( "%# is no longer registered", watchName );
+                outMessage = notRegistered.toString();
+            }
             return false;
         }
+        if ( text == AutomationWatchText::Skip )
+            return readRegistered( context, *pRegistration, target, key, outValue );
         StringBuilder<constant::buffer::kMax256> subject;
         subject.append( watchName );
         if ( target.empty() == false && key.empty() == false )
@@ -183,30 +189,40 @@ namespace sw
     }
 
     template <typename TParams>
-    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const
+    bool AutomationEvaluator::compareWatch( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchText text, bool& outMatched, string& outMessage ) const
     {
         using Internal = AutomationStepArgsUtil;
         AutomationWatchValue value{};
         outMatched = false;
-        if ( readWatchValue( context, step, value, outMessage ) == false )
+        if ( readWatchValue( context, step, text, value, outMessage ) == false )
             return false;
         using Rule                                           = Internal::WatchRule;
+        const bool                                bBuild     = text == AutomationWatchText::Build;
         const expected<Internal::WatchComparison> comparison = Internal::findWatchComparison( step );
         if ( comparison.has_value() == false )
         {
-            outMessage = toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+            if ( bBuild )
+                outMessage = toString( comparison.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
             return false;
         }
-        const string                             valueText = Internal::makeValueText( value );
-        const string                             subject   = outMessage;
-        const string&                            operand   = *comparison->_pOperand;
-        bool                                     bOk       = true;
+        // 수 비교는 값 글이 글 짓기에만 든다. 글 비교는 값 글로 견준다.
+        const bool                               bNeedsValueText = bBuild || Internal::isTextComparison( comparison->_rule );
+        const string                             valueText       = bNeedsValueText ? Internal::makeValueText( value ) : string{};
+        const string                             subject         = bBuild ? outMessage : string{};
+        const string&                            operand         = *comparison->_pOperand;
+        bool                                     bOk             = true;
         string                                   rule;
-        StringBuilder<constant::buffer::kMax256> text;
+        StringBuilder<constant::buffer::kMax256> builder;
+        // 서식 글을 outMessage 로 낸다. `Skip` 에서는 부르지 않는다(서식 인자 평가도 `bBuild` 안에 둔다).
+        const auto report = [&]( const utf8* pFormat, const auto&... args )
+        {
+            builder.appendFormat( pFormat, args... );
+            outMessage = builder.toString();
+        };
         if ( Internal::isTextComparison( comparison->_rule ) == false && value._bText )
         {
-            text.appendFormat( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
-            outMessage = text.toString();
+            if ( bBuild )
+                report( "%# is text ('%#') - compare it with is=\"…\"", subject, value._text );
             return false;
         }
         switch ( comparison->_rule )
@@ -220,8 +236,8 @@ namespace sw
                 const string* pStored = _stored.find( name );
                 if ( pStored == nullptr )
                 {
-                    text.appendFormat( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", subject, name, name );
-                    outMessage = text.toString();
+                    if ( bBuild )
+                        report( "%#: nothing was stored as '%#' (add <Store as=\"%#\"> before this step)", subject, name, name );
                     return false;
                 }
                 bool bSame = valueText == *pStored;
@@ -234,20 +250,21 @@ namespace sw
                         return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
                     if ( value._bText || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
                     {
-                        text.appendFormat( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", subject, name, *pStored, valueText );
-                        outMessage = text.toString();
+                        if ( bBuild )
+                            report( "%#: tolerance compares numbers, but '%#' ('%#') or the value (%#) is not a number", subject, name, *pStored, valueText );
                         return false;
                     }
                     bSame = MathUtil::abs( value._number - static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
                 }
-                bOk               = bSameAs ? bSame : bSame == false;
-                outMatched        = bOk;
+                bOk        = bSameAs ? bSame : bSame == false;
+                outMatched = bOk;
+                if ( bBuild == false )
+                    return true;
                 const utf8* pRule = bSameAs ? " same as " : " differs from ";
                 if ( AutomationEvaluatorInternal::isMultiLine( valueText ) || AutomationEvaluatorInternal::isMultiLine( *pStored ) )
-                    text.appendFormat( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
+                    report( "%#%#%#, %#", subject, pRule, name, bSame ? string( "the text is the same" ) : AutomationEvaluatorInternal::describeLineDifference( *pStored, valueText ) );
                 else
-                    text.appendFormat( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
-                outMessage = text.toString();
+                    report( "%#%#%# ('%#'), got %#", subject, pRule, name, *pStored, valueText );
                 return true;
             }
             case Rule::OppositeOf:
@@ -258,8 +275,8 @@ namespace sw
                 float32             remembered  = 0.0f;
                 if ( pStored == nullptr || StringUtil::parseFloat( string_view{ *pStored }, remembered ) == false )
                 {
-                    text.appendFormat( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", subject, *pOppositeOf, *pOppositeOf );
-                    outMessage = text.toString();
+                    if ( bBuild )
+                        report( "%#: no number was remembered as '%#' (add <Remember as=\"%#\"> on a number watch before this step)", subject, *pOppositeOf, *pOppositeOf );
                     return false;
                 }
                 float32 tolerance = MathUtil::kLooseEpsilon;
@@ -267,8 +284,8 @@ namespace sw
                     return false; // 검사가 본다 — 단계가 바뀌었다(핫 리로드)
                 bOk        = MathUtil::abs( value._number + static_cast<float64>( remembered ) ) <= static_cast<float64>( tolerance );
                 outMatched = bOk;
-                text.appendFormat( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
-                outMessage = text.toString();
+                if ( bBuild )
+                    report( "%# opposite of %# ('%#'), got %#", subject, *pOppositeOf, *pStored, valueText );
                 return true;
             }
             case Rule::IncreaseBy:
@@ -277,29 +294,33 @@ namespace sw
                 const string* const pIncreaseFrom = step.findAttribute( "increaseFrom" );
                 if ( pIncreaseFrom == nullptr )
                 {
-                    outMessage = "increaseBy needs increaseFrom"; // 검사가 짝을 본다 — 단계가 바뀌었다(핫 리로드)
+                    if ( bBuild )
+                        outMessage = "increaseBy needs increaseFrom"; // 검사가 짝을 본다 — 단계가 바뀌었다(핫 리로드)
                     return false;
                 }
                 const string*        pStored       = _stored.find( *pIncreaseFrom );
                 const expected<bool> increaseMatch = Internal::matchesIncrease( step, value._number, pStored );
                 if ( increaseMatch.has_value() == false )
                 {
-                    text.appendFormat( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
-                    outMessage = text.toString();
+                    if ( bBuild )
+                        report( "%# (increaseFrom '%#'): %#", subject, *pIncreaseFrom, toString( increaseMatch.error() ) );
                     return false;
                 }
                 bOk        = *increaseMatch;
                 outMatched = bOk;
-                text.appendFormat( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
-                outMessage = text.toString();
+                if ( bBuild )
+                    report( "%# increase by %# from %# ('%#'), got %#", subject, operand, *pIncreaseFrom, *pStored, valueText );
                 return true;
             }
             case Rule::Is:
             {
                 bOk = valueText == operand;
-                StringBuilder<constant::buffer::kMax256> ruleText;
-                ruleText.appendFormat( "is '%#'", operand );
-                rule = ruleText.toString();
+                if ( bBuild )
+                {
+                    StringBuilder<constant::buffer::kMax256> ruleText;
+                    ruleText.appendFormat( "is '%#'", operand );
+                    rule = ruleText.toString();
+                }
                 break;
             }
             case Rule::IsAsset:
@@ -309,13 +330,17 @@ namespace sw
                 { return params._isAsset.get(); } );
                 if ( asset.has_value() == false )
                 {
-                    outMessage = toString( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    if ( bBuild )
+                        outMessage = toString( asset.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return false;
                 }
                 bOk = valueText == *asset;
-                StringBuilder<constant::buffer::kMax256> ruleText;
-                ruleText.appendFormat( "is asset '%#'", *asset );
-                rule = ruleText.toString();
+                if ( bBuild )
+                {
+                    StringBuilder<constant::buffer::kMax256> ruleText;
+                    ruleText.appendFormat( "is asset '%#'", *asset );
+                    rule = ruleText.toString();
+                }
                 break;
             }
             case Rule::IsOneOf:
@@ -326,9 +351,12 @@ namespace sw
                 {
                     bOk = bOk || string_view{ valueText } == choice;
                 }
-                StringBuilder<constant::buffer::kMax256> ruleText;
-                ruleText.appendFormat( "is one of '%#'", operand );
-                rule = ruleText.toString();
+                if ( bBuild )
+                {
+                    StringBuilder<constant::buffer::kMax256> ruleText;
+                    ruleText.appendFormat( "is one of '%#'", operand );
+                    rule = ruleText.toString();
+                }
                 break;
             }
             case Rule::Equals:
@@ -339,16 +367,19 @@ namespace sw
                 const expected<Internal::NumberComparison> number = Internal::parseNumberComparison( step, MathUtil::kLooseEpsilon );
                 if ( number.has_value() == false )
                 {
-                    outMessage = toString( number.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
+                    if ( bBuild )
+                        outMessage = toString( number.error() ); // 검사 뒤 단계가 바뀌었다(핫 리로드)
                     return false;
                 }
-                bOk = Internal::matchesNumber( *number, value._number, rule );
+                bOk = Internal::matchesNumber( *number, value._number );
+                if ( bBuild )
+                    Internal::writeNumberRule( *number, rule );
                 break;
             }
         }
         outMatched = bOk;
-        text.appendFormat( "%# %#, got %#", subject, rule, valueText );
-        outMessage = text.toString();
+        if ( bBuild )
+            report( "%# %#, got %#", subject, rule, valueText );
         return true;
     }
 
@@ -447,7 +478,7 @@ namespace sw
     {
         AutomationWatchValue value{};
         string               message;
-        if ( readWatchValue( context, step, value, message ) == false )
+        if ( readWatchValue( context, step, AutomationWatchText::Build, value, message ) == false )
         {
             StringBuilder<constant::buffer::kMax256> text;
             text.appendFormat( "Record %#", message );
@@ -466,7 +497,7 @@ namespace sw
     {
         AutomationWatchValue value{};
         string               message;
-        if ( readWatchValue( context, step, value, message ) == false )
+        if ( readWatchValue( context, step, AutomationWatchText::Build, value, message ) == false )
         {
             StringBuilder<constant::buffer::kMax256> failure;
             failure.appendFormat( "Store %#", message );
@@ -924,6 +955,8 @@ namespace sw
     }
 
     // 감시 값 단계 둘의 스키마다(`Expect` 는 이 파일, `WaitUntil` 은 실행기가 부른다).
-    template bool AutomationEvaluator::compareWatch<AutomationExpectParams>( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const;
-    template bool AutomationEvaluator::compareWatch<AutomationWaitUntilParams>( const IAutomationStepContext& context, const AutomationStep& step, bool& outMatched, string& outMessage ) const;
+    template bool AutomationEvaluator::compareWatch<AutomationExpectParams>( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchText text, bool& outMatched,
+                                                                             string& outMessage ) const;
+    template bool AutomationEvaluator::compareWatch<AutomationWaitUntilParams>( const IAutomationStepContext& context, const AutomationStep& step, AutomationWatchText text, bool& outMatched,
+                                                                                string& outMessage ) const;
 } // namespace sw
