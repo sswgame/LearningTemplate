@@ -49,8 +49,6 @@ namespace sw
         NetHandleResult receive( NetSequenceMessage::Start, const NetMessageContext& context, const SequenceNetStartBody& body );
         NetHandleResult receive( NetSequenceMessage::End, const NetMessageContext& context, const SequenceNetEndBody& body );
 
-        /** @brief 서버가 끝을 보내지 않은 재생 수입니다. */
-        uint32                          getActivePlayCount() const { return static_cast<uint32>( _listPlay.size() ); }
         const SequenceReplicationStats& getStats() const { return _stats; }
 
     private:
