@@ -10,8 +10,6 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
 
-#include "Engine/Base/EngineSubsystems.h"
-
 namespace sw
 {
     namespace
@@ -30,10 +28,7 @@ namespace sw
                 const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
                 if ( bInRange == false )
                     return DevCommandFailure::makeFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
-                DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
-                if ( pHost == nullptr )
-                    return DevCommandFailure::make( "no dev tools host in this process" );
-                pHost->getFrameHitchInjection().request( milliseconds );
+                DevToolsHostSubsystem::getRunning().getFrameHitchInjection().request( milliseconds );
                 return DevCommandReply::okFormat( "next game frame stalls %# ms", milliseconds );
             }
         };
