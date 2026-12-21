@@ -125,6 +125,7 @@ namespace sw
         void handleUnloading( const GameObjectUnloadInfo& info );
 
     private:
+        PROPERTY( Transient )
         GameObjectHandle _indexSource{}; ///< 색인에 적는 이 집는 쪽의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         PROPERTY( Category = "Grab", DisplayName = "Hold Offset", Tooltip = "Where the held object sits, in this object's space", Units = m )
         float3 _holdOffset{ 0.0f, 1.0f, 0.6f };

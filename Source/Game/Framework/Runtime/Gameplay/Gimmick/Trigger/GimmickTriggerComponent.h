@@ -135,10 +135,11 @@ namespace sw
         OccupantIndex* findOccupantIndex() const;
 
     private:
-        OverlapOccupantSourcePort<GimmickTriggerComponent> _occupantSourcePort;       ///< `REFLECT_INTERFACE` 포트(겹친 것 목록을 오르기 구역처럼 기믹을 모르는 쪽에 낸다)
-        GameObjectHandle                                   _indexSource{};            ///< 색인에 적는 이 원천의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
-        Subscription                                       _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
-        Subscription                                       _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
+        OverlapOccupantSourcePort<GimmickTriggerComponent> _occupantSourcePort; ///< `REFLECT_INTERFACE` 포트(겹친 것 목록을 오르기 구역처럼 기믹을 모르는 쪽에 낸다)
+        PROPERTY( Transient )
+        GameObjectHandle _indexSource{};            ///< 색인에 적는 이 원천의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
+        Subscription     _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
+        Subscription     _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Trigger", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )
         TagContainer _requiredTags{};
         PROPERTY( Category = "Trigger", DisplayName = "Occupants", Tooltip = "Objects overlapping now (runtime)" )

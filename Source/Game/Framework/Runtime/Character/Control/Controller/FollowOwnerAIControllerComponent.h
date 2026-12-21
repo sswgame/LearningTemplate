@@ -47,6 +47,7 @@ namespace sw
     private:
         PROPERTY( Category = "Follow", DisplayName = "Owner", Tooltip = "Object this pawn follows" )
         GameObjectHandle _ownerObject{};
+        PROPERTY( Transient )
         GameObjectHandle _indexSource{}; ///< 색인에 적는 이 조종자의 오브젝트 핸들(`onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
     };
 } // namespace sw

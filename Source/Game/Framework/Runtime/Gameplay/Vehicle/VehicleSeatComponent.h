@@ -198,8 +198,10 @@ namespace sw
         PROPERTY( Category = "Seat", DisplayName = "Ride Feel", Tooltip = "How the seat acceleration leans the rider, kicks the camera and drives the ride sounds" )
         RideFeelSettings _rideFeel{};
 
-        GameObjectHandle _indexSource{};     ///< 색인에 적는 이 좌석의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
-        GameObjectHandle _indexedOccupant{}; ///< 색인에 지금 적혀 있는 탑승자(`_occupant` 는 상태 복원이 직접 덮으므로 따로 든다)
+        PROPERTY( Transient )
+        GameObjectHandle _indexSource{}; ///< 색인에 적는 이 좌석의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
+        PROPERTY( RuntimeState )
+        GameObjectHandle _indexedOccupant{}; ///< 색인에 지금 적혀 있는 탑승자(`_occupant` 는 상태 복원이 직접 덮으므로 따로 든다. 색인은 컴포넌트 밖이라 모듈을 다시 읽어도 남으니 되돌려받는다)
         PROPERTY( RuntimeState )
         GameObjectHandle _occupant{}; ///< 앉은 탑승자의 오브젝트. 저장 · 스냅샷(미니게임에서 돌아오기 · 되감기 · 핫 리로드)에 실리고 되살아난 뒤 다시 앉힌다(`restoreRider`)
         PROPERTY( Transient )
