@@ -6,6 +6,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/GameObject/GameObject.h"
@@ -172,7 +173,7 @@ namespace sw::editor
         return bFound;
     }
 
-    void MeshModifierParamEdit::makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<string>& outListGroup )
+    void MeshModifierParamEdit::makeGroupOrder( const vector<MeshModifierParamDef>& listDef, vector<string_view>& outListGroup )
     {
         outListGroup.clear();
         bool bHasUngrouped = false;
@@ -183,20 +184,11 @@ namespace sw::editor
                 bHasUngrouped = true;
                 continue;
             }
-            bool bKnown = false;
-            for ( const string& group : outListGroup )
-            {
-                if ( string_view( group ) == string_view( def._pGroup ) )
-                {
-                    bKnown = true;
-                    break;
-                }
-            }
-            if ( bKnown == false )
-                outListGroup.push_back( string( def._pGroup ) );
+            if ( VectorUtil::contains( outListGroup, string_view( def._pGroup ) ) == false )
+                outListGroup.push_back( string_view( def._pGroup ) ); // 구역 이름은 정의 표의 정적 글이라 복사하지 않는다
         }
         if ( bHasUngrouped )
-            outListGroup.insert( outListGroup.begin(), string() );
+            outListGroup.insert( outListGroup.begin(), string_view() );
     }
 
     bool MeshModifierParamEdit::isInGroup( const MeshModifierParamDef& def, string_view group )

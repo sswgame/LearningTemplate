@@ -71,30 +71,25 @@ namespace sw::editor
                 return value;
             }
 
-            /** @brief @p skeleton 에서 부모가 @p parentIndex 인 본 번호를 스켈레톤 순서로 모읍니다. -1 이면 루트들입니다(본 트리). */
-            static void collectChildBones( const Skeleton& skeleton, int32 parentIndex, vector<uint32>& outListChild )
-            {
-                outListChild.clear();
-                for ( uint32 index = 0; index < skeleton.getBoneCount(); ++index )
-                {
-                    if ( skeleton.getBone( index )._parentIndex == parentIndex )
-                        outListChild.push_back( index );
-                }
-            }
-
             /** @brief 입력칸의 글을 이름으로 바꿉니다. 비어 있으면 빈 이름입니다. */
             static hashed_string makeName( const utf8* pText )
             {
                 return pText[0] == '\0' ? hashed_string{} : hashed_string( string_view( pText ) );
             }
 
-            /** @brief 이름 고르기 콤보입니다. 바뀌었으면 true 이고 @p outName 에 고른 이름이 담깁니다. 첫 항목은 빈 이름입니다. */
-            static bool drawNameCombo( const utf8* pLabel, const hashed_string& current, const vector<hashed_string>& listName, hashed_string& outName,
+            /**
+             * @brief 이름 고르기 콤보입니다. 바뀌었으면 true 이고 @p outName 에 고른 이름이 담깁니다. 첫 항목은 빈 이름입니다.
+             * @param collectNames `void( vector<hashed_string>& )` — 콤보가 열린 프레임에만 부른다(닫힌 프레임마다 목록을 짓지 않는다. 람다는 이 성능 이득 때문이다)
+             */
+            template <typename TCollectNames>
+            static bool drawNameCombo( const utf8* pLabel, const hashed_string& current, const TCollectNames& collectNames, hashed_string& outName,
                                        const utf8* pFirstNameMark = nullptr )
             {
                 bool bChanged = false;
                 if ( const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, current.empty() ? "(none)" : current.c_str() ) )
                 {
+                    vector<hashed_string> listName;
+                    collectNames( listName );
                     if ( EditorWidgets::drawSelectable( { "(none)", current.empty() } ) )
                     {
                         outName  = hashed_string{};
@@ -434,7 +429,8 @@ namespace sw::editor
             _document.reportEdit( sockets.setParent( name, CharacterEditorPanelInternal::makeName( parent.c_str() ) ) );
 
         hashed_string pickedKind;
-        if ( CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), socket._kind, sockets.getKindTable().getKinds(), pickedKind ) )
+        if ( CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "Kind" ), "Kind" ), socket._kind, [&sockets]( vector<hashed_string>& outListName )
+        { outListName = sockets.getKindTable().getKinds(); }, pickedKind ) )
             _document.reportEdit( sockets.setKind( name, pickedKind ) );
 
         float3 translation = socket._translation;
@@ -480,31 +476,42 @@ namespace sw::editor
         }
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##BoneTree", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( CharacterEditorPanelInternal::kBoneTreeLines ) }, ImGuiChildFlags_Borders ) )
         {
-            vector<uint32> listRoot;
-            CharacterEditorPanelInternal::collectChildBones( _document.getSkeleton(), constant::invalid_index::kInt32, listRoot );
-            for ( const uint32 rootIndex : listRoot )
+            // 부모가 늘 앞에 있으므로(`Skeleton`) 뒤에서부터 앞 형제로 이어 붙이면 형제가 스켈레톤 순서가 된다. 본마다 전체를 훑는 O(n²) 와 노드마다의 벡터 할당을 한 번 훑기로 줄인다.
+            const Skeleton& skeleton  = _document.getSkeleton();
+            const uint32    boneCount = skeleton.getBoneCount();
+            _listBoneFirstChild.clear(); // 비운 뒤 늘리면 모든 칸이 새 값으로 채워진다(저장 공간은 그대로)
+            _listBoneFirstChild.resize( boneCount, constant::invalid_index::kInt32 );
+            _listBoneNextSibling.clear();
+            _listBoneNextSibling.resize( boneCount, constant::invalid_index::kInt32 );
+            int32 firstRoot = constant::invalid_index::kInt32;
+            for ( uint32 index = boneCount; index-- > 0; )
             {
-                drawBoneNode( rootIndex );
+                const int32 parentIndex     = skeleton.getBone( index )._parentIndex;
+                int32&      head            = parentIndex < 0 ? firstRoot : _listBoneFirstChild[static_cast<uint32>( parentIndex )];
+                _listBoneNextSibling[index] = head;
+                head                        = static_cast<int32>( index );
+            }
+            for ( int32 rootIndex = firstRoot; rootIndex >= 0; rootIndex = _listBoneNextSibling[static_cast<uint32>( rootIndex )] )
+            {
+                drawBoneNode( static_cast<uint32>( rootIndex ) );
             }
         }
     }
 
     void CharacterEditorPanel::drawBoneNode( uint32 boneIndex )
     {
-        const Skeleton&     skeleton = _document.getSkeleton();
-        const hashed_string bone     = skeleton.getBone( boneIndex )._name;
-        vector<uint32>      listChild;
-        CharacterEditorPanelInternal::collectChildBones( skeleton, static_cast<int32>( boneIndex ), listChild );
+        const hashed_string bone       = _document.getSkeleton().getBone( boneIndex )._name;
+        const int32         firstChild = _listBoneFirstChild[boneIndex];
 
         EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, bone.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen | EditorTreeNodeFlags::SpanAvailWidth, bone.c_str() };
-        desc._bLeaf = listChild.empty();
+        desc._bLeaf = firstChild < 0;
         const EditorIDScope       idScope( static_cast<int32>( boneIndex ) );
         const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
         if ( node.isOpen() )
         {
-            for ( const uint32 childIndex : listChild )
+            for ( int32 childIndex = firstChild; childIndex >= 0; childIndex = _listBoneNextSibling[static_cast<uint32>( childIndex )] )
             {
-                drawBoneNode( childIndex );
+                drawBoneNode( static_cast<uint32>( childIndex ) );
             }
         }
     }
@@ -1114,13 +1121,16 @@ namespace sw::editor
         string                    text; // 칸의 글이 곧 id 라 길이 상한이 없는 글로 고친다
         if ( _document.isDatabaseLoaded() )
         {
-            vector<hashed_string> listPreset;
-            for ( const CharacterAppearanceDef& preset : database.getPresets().getPresets() )
-            {
-                listPreset.push_back( preset._id );
-            }
             hashed_string pickedPreset;
-            const bool    bPresetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "BasePreset" ), "Base preset" ), selection._basePresetID, listPreset, pickedPreset, "charactereditor.basePreset.first" );
+            const bool    bPresetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "BasePreset" ), "Base preset" ), selection._basePresetID,
+                                                                                       [&database]( vector<hashed_string>& outListName )
+               {
+                for ( const CharacterAppearanceDef& preset : database.getPresets().getPresets() )
+                {
+                    outListName.push_back( preset._id );
+                }
+            },
+                                                                                       pickedPreset, "charactereditor.basePreset.first" );
             EditorAutomationMarks::record( "charactereditor.basePreset" );
             if ( bPresetPicked )
                 (void)appearance.setBasePreset( pickedPreset ); // 같은 값이면 false 이고 그대로 둔다
@@ -1169,26 +1179,29 @@ namespace sw::editor
         }
 
         // 세트 고르기는 칸 목록 위에 둔다 — 패널이 낮아도 보이게.
-        vector<hashed_string> listSet;
-        for ( const EquipmentSetDef& set : database.getSets().getSets() )
-        {
-            listSet.push_back( set._id );
-        }
         hashed_string pickedSet;
-        const bool    bSetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EquipmentSet" ), "Equip set" ), hashed_string{}, listSet, pickedSet, "charactereditor.equipSet.first" );
+        const bool    bSetPicked = CharacterEditorPanelInternal::drawNameCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EquipmentSet" ), "Equip set" ), hashed_string{},
+                                                                                [&database]( vector<hashed_string>& outListName )
+           {
+            for ( const EquipmentSetDef& set : database.getSets().getSets() )
+            {
+                outListName.push_back( set._id );
+            }
+        },
+                                                                                pickedSet, "charactereditor.equipSet.first" );
         EditorAutomationMarks::record( "charactereditor.equipSet" );
         if ( bSetPicked && pickedSet.empty() == false )
             (void)appearance.equipSet( database, pickedSet ); // 이미 입고 있으면 false 이고 그대로 둔다
 
         // 데이터가 있으면 슬롯 표의 칸마다 그 칸에 낄 수 있는 아이템만 고르게 한다.
-        vector<hashed_string> listItem;
-        bool                  bFirstSlot = true;
+        bool bFirstSlot = true;
         for ( const AppearanceSlotDef& def : database.getSlotCatalog().getSlots() )
         {
-            AppearanceEditModel::collectSlotItems( database, def._name, listItem );
             hashed_string       picked;
             const EditorIDScope idScope( def._name.c_str() );
-            if ( CharacterEditorPanelInternal::drawNameCombo( def._name.c_str(), appearance.findSlotItem( def._name ), listItem, picked ) )
+            if ( CharacterEditorPanelInternal::drawNameCombo( def._name.c_str(), appearance.findSlotItem( def._name ),
+                                                              [&database, &def]( vector<hashed_string>& outListName )
+            { AppearanceEditModel::collectSlotItems( database, def._name, outListName ); }, picked ) )
                 (void)appearance.setSlotItem( def._name, picked );
             if ( bFirstSlot )
             {
