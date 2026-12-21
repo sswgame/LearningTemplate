@@ -77,40 +77,37 @@ namespace sw
         /** @brief 문턱이 없을 때의 진행 중입니다 — 기본값으로 지나가지 않고 정지 시한에 이 까닭으로 진다. */
         constexpr const utf8* kNoThresholdWhat = "no threshold - Config/Dev/DevConfig.json:_scenarioRun _mapConditionThreshold was not loaded";
 
+        /** @brief 문턱을 읽은 조건의 판정입니다 — 문턱이 없으면 진행 중, 있으면 올린 표본에 @p pEvaluate 를 부릅니다(조건 넷이 같은 꼴이다). */
+        template <typename TThreshold>
+        AutomationReadiness evaluateWithThreshold( const optional<TThreshold>& threshold, AutomationReadiness ( RenderConvergenceSample::*pEvaluate )( TThreshold ) const )
+        {
+            if ( threshold.has_value() == false )
+                return AutomationReadiness::waiting( 0, kNoThresholdWhat );
+            return ( RenderConvergenceSample::readPublished().*pEvaluate )( *threshold );
+        }
+
         /** @brief 조건 `RenderTemporalAccumulation` 입니다(`RenderConvergenceSample::evaluateTemporalAccumulation`). */
         AutomationReadiness getTemporalAccumulationReadiness()
         {
-            const optional<uint32> minStillFrames = RenderConvergenceSample::getMinStillFramesThreshold();
-            if ( minStillFrames.has_value() == false )
-                return AutomationReadiness::waiting( 0, kNoThresholdWhat );
-            return RenderConvergenceSample::readPublished().evaluateTemporalAccumulation( *minStillFrames );
+            return evaluateWithThreshold( RenderConvergenceSample::getMinStillFramesThreshold(), &RenderConvergenceSample::evaluateTemporalAccumulation );
         }
 
         /** @brief 조건 `RenderAutoExposure` 입니다(`RenderConvergenceSample::evaluateAutoExposure`). */
         AutomationReadiness getAutoExposureReadiness()
         {
-            const optional<float32> maxErrorEv = RenderConvergenceSample::getMaxExposureErrorThreshold();
-            if ( maxErrorEv.has_value() == false )
-                return AutomationReadiness::waiting( 0, kNoThresholdWhat );
-            return RenderConvergenceSample::readPublished().evaluateAutoExposure( *maxErrorEv );
+            return evaluateWithThreshold( RenderConvergenceSample::getMaxExposureErrorThreshold(), &RenderConvergenceSample::evaluateAutoExposure );
         }
 
         /** @brief 조건 `RenderRealtimeGI` 입니다(`RenderConvergenceSample::evaluateRealtimeGI`). */
         AutomationReadiness getRealtimeGIReadiness()
         {
-            const optional<float32> maxError = RenderConvergenceSample::getMaxGIErrorThreshold();
-            if ( maxError.has_value() == false )
-                return AutomationReadiness::waiting( 0, kNoThresholdWhat );
-            return RenderConvergenceSample::readPublished().evaluateRealtimeGI( *maxError );
+            return evaluateWithThreshold( RenderConvergenceSample::getMaxGIErrorThreshold(), &RenderConvergenceSample::evaluateRealtimeGI );
         }
 
         /** @brief 조건 `RenderHistoryConvergence` 입니다(`RenderConvergenceSample::evaluateHistoryConvergence` — 볼륨 구름 · 볼륨 안개의 고정 비율 기록). */
         AutomationReadiness getHistoryConvergenceReadiness()
         {
-            const optional<float32> maxShare = RenderConvergenceSample::getMaxHistoryShareThreshold();
-            if ( maxShare.has_value() == false )
-                return AutomationReadiness::waiting( 0, kNoThresholdWhat );
-            return RenderConvergenceSample::readPublished().evaluateHistoryConvergence( *maxShare );
+            return evaluateWithThreshold( RenderConvergenceSample::getMaxHistoryShareThreshold(), &RenderConvergenceSample::evaluateHistoryConvergence );
         }
 
         /** @brief `RenderHistoryConvergence` 의 문턱 — 첫 표본의 남은 몫(0 보다 크고 1 보다 작다). */

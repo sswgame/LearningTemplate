@@ -26,22 +26,28 @@ namespace sw
         {
             static constexpr float32 kProbeLength = 0.1f; ///< 데칼 자리에서 위 축으로 띄운 뒤 되쏘는 거리(m). 면 앞의 다른 물체를 맞히지 않을 만큼 짧다
 
-            /** @brief 감시 값 `Decal.HitSpawned` 입니다. 이 씬에서 세운 반응 데칼 누계입니다. */
-            [[nodiscard]] static bool tryGetDecalSpawned( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            /** @brief 질의의 씬이 있으면 그 씬의 표면 반응 서비스로 @p read 의 값을 수로 채웁니다. 씬이 없으면 값이 없습니다. 수를 내는 감시 값이 모두 이 한 길로 읽는다. */
+            template <typename TRead>
+            [[nodiscard]] static bool readNumber( const AutomationWatchQuery& query, AutomationWatchValue& outValue, TRead read )
             {
                 if ( query._pManager == nullptr )
                     return false;
-                outValue.setNumber( query._pManager->getSubsystem<SurfaceReactionSubsystem>().getDecalSpawnedCount() );
+                outValue.setNumber( read( query._pManager->getSubsystem<SurfaceReactionSubsystem>() ) );
                 return true;
+            }
+
+            /** @brief 감시 값 `Decal.HitSpawned` 입니다. 이 씬에서 세운 반응 데칼 누계입니다. */
+            [[nodiscard]] static bool tryGetDecalSpawned( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            {
+                return readNumber( query, outValue, []( const SurfaceReactionSubsystem& reaction )
+                { return reaction.getDecalSpawnedCount(); } );
             }
 
             /** @brief 감시 값 `Decal.HitActive` 입니다. 지금 살아 있는 반응 데칼 수입니다(수명 · 상한으로 준다). */
             [[nodiscard]] static bool tryGetDecalActive( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                if ( query._pManager == nullptr )
-                    return false;
-                outValue.setNumber( query._pManager->getSubsystem<SurfaceReactionSubsystem>().countActiveDecals() );
-                return true;
+                return readNumber( query, outValue, []( const SurfaceReactionSubsystem& reaction )
+                { return reaction.countActiveDecals(); } );
             }
 
             /**
@@ -83,10 +89,8 @@ namespace sw
             /** @brief 감시 값 `Surface.ReactionLoops` 입니다. 지금 잡은 끌림 · 구름 반복 소리 수입니다. */
             [[nodiscard]] static bool tryGetLoopCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                if ( query._pManager == nullptr )
-                    return false;
-                outValue.setNumber( query._pManager->getSubsystem<SurfaceReactionSubsystem>().getLoopCount() );
-                return true;
+                return readNumber( query, outValue, []( const SurfaceReactionSubsystem& reaction )
+                { return reaction.getLoopCount(); } );
             }
 
             /** @brief 감시 값 `Surface.LastReaction` 입니다. 마지막에 낸 반응 소리(충돌 · 반복 시작)의 이벤트 이름이고, 낸 적이 없으면 "none" 입니다. */
