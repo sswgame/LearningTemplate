@@ -1454,6 +1454,11 @@ namespace sw
          */
         static void requireFrameSegment( bool bOpened, const utf8* pBackend );
 
+        /** @brief 렌더 스레드가 떠 있는지입니다(`setRenderThreadFlush` 가 함수를 걸어 둔 동안). 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다. */
+        [[nodiscard]] bool isRenderThreadUp() const { return _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr; }
+        /** @brief 렌더 스레드가 떠 있고 부른 스레드가 그것이 아닌지입니다. 렌더 스레드가 없으면 "밖" 이 없어 false 다. 업로드 · 해제가 이것으로 프레임 세그먼트와 큐를 가른다. */
+        [[nodiscard]] bool isOffRenderThread() const { return isRenderThreadUp() && std::this_thread::get_id() != _renderThreadID.load( std::memory_order_relaxed ); }
+
     private:
         friend class IRHICommandContext; ///< 통째 상수 버퍼 쓰기의 기본 구현(`updateConstantBufferNative`)이 검사한 쓰기를 장치 몸통에 넘긴다
         friend class RHIUploadPhase;     ///< 열린 업로드 구간을 센다(개발 구성)

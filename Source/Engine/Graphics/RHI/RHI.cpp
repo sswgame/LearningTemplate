@@ -112,8 +112,8 @@ namespace sw
         const bool bInvalidBlockLayout = block._blockBytes == 0 || width == 0 || height == 0;
         if ( bInvalidBlockLayout )
             return false;
-        const uint32 mipWidth  = MathUtil::max( width >> mip, 1u );
-        const uint32 mipHeight = MathUtil::max( height >> mip, 1u );
+        const uint32 mipWidth  = getMipDimension( width, mip );
+        const uint32 mipHeight = getMipDimension( height, mip );
         uint64       rowBytes  = 0;
         uint64       sizeBytes = 0;
         const bool   bFits     = ByteReader::tryMultiplyCounts( { MathUtil::divideAndRoundUp( mipWidth, block._blockWidth ), block._blockBytes }, rowBytes ) &&

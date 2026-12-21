@@ -58,12 +58,7 @@ namespace sw
         friend class ConstantBufferPoolSlice;
 
         /** @brief 놓았지만 아직 다시 쓰지 않는 구간입니다. 칸이 무효면 전용 버퍼다. */
-        struct RetiredSlice
-        {
-            ConstantBufferSlot _slot;
-            RHIBufferSlice     _range;
-            RHIBufferSRVIndex  _descriptorIndex{ kInvalidDescriptorIndex };
-        };
+        using RetiredSlice = ConstantBufferSliceRecord;
 
         /** @brief 구간을 놓은 줄에 넣습니다(어느 스레드든). 구간 값은 부르는 쪽이 비운다. */
         void retireSlice( const ConstantBufferPoolSlice& slice ) SW_EXCLUDES_LOCK( _mutex );

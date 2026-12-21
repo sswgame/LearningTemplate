@@ -852,8 +852,6 @@ namespace sw
         void trimIdleStagingBlocks();
         /** @brief 업로드 커맨드버퍼 · 풀 · 모든 스테이징 블록을 놓습니다 — 종료가 해제 큐를 비운 뒤, 버퍼 표를 비우기 전에 부른다. */
         void shutdownUploads();
-        /** @brief 렌더 스레드가 있고 이 스레드가 그것이 아니면 true 입니다 — 그 업로드는 프레임 세그먼트가 아니라 업로드 커맨드버퍼로 간다. */
-        bool isOtherThanRenderThread() const;
         /** @brief 이 스레드가 지금 프레임 스트림을 기록하는 렌더 스레드면 true 입니다(렌더 스레드가 없으면 부르는 스레드가 그 자리) — 그때만 구조 버퍼 갱신을 프레임 스트림에 바로 기록한다(앞뒤 그리기와 기록 순서 그대로). */
         bool isRecordingFrameOnThisThread() const;
         /** @brief `_listDroppedFrameLayout` 의 기록을 텍스처 레코드에 되돌리고 비웁니다. 새 프레임의 기록이 시작되기 전에만 부릅니다. */

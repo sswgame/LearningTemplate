@@ -576,11 +576,7 @@ namespace sw
 
     void IRHICommandContext::draw( uint32 vertexCount, uint32 startVertex )
     {
-        if ( isDrawAllowed( "draw" ) == false || isGeometryRangeInside( vertexCount, startVertex, false, "draw" ) == false )
-            return;
-        validateRootConstants( RHIBindPoint::Graphics, "draw" );
-        if ( vertexCount != 0 )
-            drawInstancedNative( vertexCount, 1, startVertex, 0 );
+        drawInstanced( vertexCount, 1, startVertex, 0 );
     }
 
     void IRHICommandContext::drawInstanced( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
@@ -605,42 +601,37 @@ namespace sw
 
     void IRHICommandContext::drawIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
-        using Internal = RHICommandContextInternal;
-        if ( isDrawAllowed( "drawIndirect" ) == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
-            return;
-        if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndirect" ) == false )
-            return;
-        const RHICheckedIndirectArgs args =
-            validateIndirectArgs( argumentBuffer, argumentBufferOffset, drawCount, static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) ), countBuffer, countBufferOffset, "drawIndirect" );
-        if ( args.isEmpty() )
-            return;
-        validateRootConstants( RHIBindPoint::Graphics, "drawIndirect" );
-        recordIndirectArgsUse( args );
-        drawIndirectNative( args, false );
+        recordIndirectDraw( false, argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset, "drawIndirect" );
     }
 
     void IRHICommandContext::drawIndexedIndirect( RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset )
     {
+        recordIndirectDraw( true, argumentBuffer, argumentBufferOffset, drawCount, countBuffer, countBufferOffset, "drawIndexedIndirect" );
+    }
+
+    void IRHICommandContext::recordIndirectDraw( bool bIndexed, RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset,
+                                                 const utf8* pOperation )
+    {
         using Internal = RHICommandContextInternal;
-        if ( isDrawAllowed( "drawIndexedIndirect" ) == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+        if ( isDrawAllowed( pOperation ) == false || validateBufferKind( argumentBuffer, Internal::kIndirectArgumentKinds, pOperation ) == false )
             return;
-        if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, "drawIndexedIndirect" ) == false )
+        if ( countBuffer != nullptr && validateBufferKind( countBuffer, Internal::kIndirectArgumentKinds, pOperation ) == false )
             return;
         // 간접 인자의 firstIndex 는 GPU 가 쓰므로 GL 은 인덱스 버퍼 바인딩 오프셋을 더할 자리가 없다(D3D12 · Vulkan 은 바인딩에 싣는다). 다섯 백엔드가 같게 그리도록 오프셋 0 만 받는다.
         // 부르는 곳은 FrameRecorderDraw 의 drawGroupArgs 하나이고 오프셋 0 으로 건다(2026-11-27 전수 확인).
-        if ( _bindings._geometry._index._offset != 0 )
+        if ( bIndexed && _bindings._geometry._index._offset != 0 )
         {
             SW_LOG_ERROR_ID( "RHI.IndirectIndexOffset", "drawIndexedIndirect: the index buffer is bound at offset %# - indirect draws take offset 0 (put the start in the arguments' firstIndex)",
                              _bindings._geometry._index._offset );
             return;
         }
-        const RHICheckedIndirectArgs args =
-            validateIndirectArgs( argumentBuffer, argumentBufferOffset, drawCount, static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ), countBuffer, countBufferOffset, "drawIndexedIndirect" );
+        const uint32                 commandBytes = bIndexed ? static_cast<uint32>( sizeof( RHIDrawIndexedIndirectCommand ) ) : static_cast<uint32>( sizeof( RHIDrawIndirectCommand ) );
+        const RHICheckedIndirectArgs args         = validateIndirectArgs( argumentBuffer, argumentBufferOffset, drawCount, commandBytes, countBuffer, countBufferOffset, pOperation );
         if ( args.isEmpty() )
             return;
-        validateRootConstants( RHIBindPoint::Graphics, "drawIndexedIndirect" );
+        validateRootConstants( RHIBindPoint::Graphics, pOperation );
         recordIndirectArgsUse( args );
-        drawIndirectNative( args, true );
+        drawIndirectNative( args, bIndexed );
     }
 
     void IRHICommandContext::setComputePipelineState( RHIPipelineStateHandle pso )
@@ -825,12 +816,8 @@ namespace sw
 
     void IRHICommandContext::transitionBuffer( RHIBufferHandle buffer, RHIBufferState newState )
     {
-        if ( isRecordable( "transitionBuffer" ) == false )
-            return;
-        endRenderPassBefore( "transitionBuffer", RHIOutOfPassCommand::Transition );
-        recordBufferUse( buffer );
         const RHIBufferTransition transition{ buffer, newState };
-        transitionBuffersNative( &transition, 1 );
+        transitionBuffers( &transition, 1 );
     }
 
     void IRHICommandContext::transitionBuffers( const RHIBufferTransition* pTransition, uint32 count )

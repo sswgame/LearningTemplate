@@ -29,21 +29,6 @@ namespace sw
     {
         struct IRHIDeviceResourcesInternal
         {
-            /** @brief 받은 업로드의 바이트를 장치의 프레임 예산에 셉니다(`IRHIDevice::chargeUploadBytes`). 장치를 묶기 전(기동 · 테스트 가짜)이면 셀 프레임이 없다. */
-            static void chargeUpload( IRHIDevice* pDevice, uint64 bytes )
-            {
-                if ( pDevice != nullptr )
-                    pDevice->chargeUploadBytes( bytes );
-            }
-
-            /** @brief 받아들인 텍스처 전송만 세고 결과를 그대로 돌려줍니다(`Busy` · `Rejected` 는 올리지 않았다). */
-            static RHITransferSubmit chargeAccepted( IRHIDevice* pDevice, uint64 bytes, const RHITransferSubmit& submit )
-            {
-                if ( submit.isAccepted() )
-                    chargeUpload( pDevice, bytes );
-                return submit;
-            }
-
             static bool isValidBytes( uint64 sizeBytes, const utf8* pCaller )
             {
                 if ( sizeBytes != 0 )
@@ -651,8 +636,9 @@ namespace sw
     {
         const RHISubmitResult result = updateBufferRegionsNative( regions );
         // 예산은 받은 갱신만 센다. `Busy` 는 아무것도 쓰지 않았고 부르는 쪽이 다음 프레임에 다시 낸다.
-        if ( result == RHISubmitResult::Accepted )
-            IRHIDeviceResourcesInternal::chargeUpload( _bResourceFrontBound != SW_FALSE ? this : nullptr, regions.getTotalBytes() );
+        // 장치를 묶기 전(기동 · 테스트 가짜)이면 셀 프레임이 없다.
+        if ( result == RHISubmitResult::Accepted && _bResourceFrontBound != SW_FALSE )
+            chargeUploadBytes( regions.getTotalBytes() );
         return result;
     }
 
@@ -757,13 +743,16 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit )
     {
-        // 받아들인 것만 내용으로 센다. `Busy` 를 세면 다른 스레드의 첫 업로드 재시도(`submitWhileBusy`)가 다시 쓰기로 거절된다.
+        // 받아들인 것만 내용으로 세고 예산에 센다(`Busy` · `Rejected` 는 올리지 않았다). `Busy` 를 세면 다른 스레드의 첫 업로드 재시도(`submitWhileBusy`)가 다시 쓰기로 거절된다.
         if ( submit.isAccepted() && _bResourceFrontBound != SW_FALSE )
         {
-            ScopedLock<mutex> lock{ _uploadedTextureMutex };
-            (void)_uniqueUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
+            {
+                ScopedLock<mutex> lock{ _uploadedTextureMutex };
+                (void)_uniqueUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
+            }
+            chargeUploadBytes( bytes );
         }
-        return IRHIDeviceResourcesInternal::chargeAccepted( _bResourceFrontBound != SW_FALSE ? this : nullptr, bytes, submit );
+        return submit;
     }
 
     void IRHIDevice::removeUploadedTexture( RHITextureHandle texture )

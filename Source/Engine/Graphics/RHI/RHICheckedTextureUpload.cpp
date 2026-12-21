@@ -81,8 +81,8 @@ namespace sw
                              desc._height );
             return upload;
         }
-        const uint32 mipWidth  = MathUtil::max( pInfo->_width >> desc._mip, 1u );
-        const uint32 mipHeight = MathUtil::max( pInfo->_height >> desc._mip, 1u );
+        const uint32 mipWidth  = RHITextureMipSpan::getMipDimension( pInfo->_width, desc._mip );
+        const uint32 mipHeight = RHITextureMipSpan::getMipDimension( pInfo->_height, desc._mip );
         // 더하기가 넘치지 않게 뺄셈으로 비교한다(x + width 가 uint32 를 넘으면 안쪽으로 보인다).
         const bool bInsideX = desc._x < mipWidth && desc._width <= mipWidth - desc._x;
         const bool bInsideY = desc._y < mipHeight && desc._height <= mipHeight - desc._y;

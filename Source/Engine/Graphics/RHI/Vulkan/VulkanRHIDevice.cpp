@@ -2984,13 +2984,7 @@ namespace sw
 
     bool VulkanRHIDevice::isRecordingFrameOnThisThread() const
     {
-        return _bFrameStarted != SW_FALSE && _activeFrameBuffer != VK_NULL_HANDLE && isOtherThanRenderThread() == false;
-    }
-
-    bool VulkanRHIDevice::isOtherThanRenderThread() const
-    {
-        const std::thread::id renderThread = _renderThreadID.load( std::memory_order_relaxed );
-        return renderThread != std::thread::id{} && renderThread != std::this_thread::get_id();
+        return _bFrameStarted != SW_FALSE && _activeFrameBuffer != VK_NULL_HANDLE && isOffRenderThread() == false;
     }
 
     void VulkanRHIDevice::recordBufferUploadCopy( VkCommandBuffer cmd, VkBuffer source, uint64 sourceOffset, RHIBufferHandle destination, uint64 destinationOffset, uint64 sizeBytes )

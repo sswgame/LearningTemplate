@@ -36,9 +36,7 @@ namespace sw
 
     ConstantBufferPoolSlice::ConstantBufferPoolSlice( ConstantBufferPoolSlice&& other ) noexcept
         : _pDevice{ other._pDevice }
-        , _slot{ other._slot }
-        , _range{ other._range }
-        , _descriptorIndex{ other._descriptorIndex }
+        , _record{ other._record }
     {
         other.detach();
     }
@@ -48,10 +46,8 @@ namespace sw
         if ( this == &other )
             return *this;
         reset();
-        _pDevice         = other._pDevice;
-        _slot            = other._slot;
-        _range           = other._range;
-        _descriptorIndex = other._descriptorIndex;
+        _pDevice = other._pDevice;
+        _record  = other._record;
         other.detach();
         return *this;
     }
@@ -65,10 +61,8 @@ namespace sw
 
     void ConstantBufferPoolSlice::detach()
     {
-        _pDevice         = nullptr;
-        _slot            = ConstantBufferSlot{};
-        _range           = RHIBufferSlice{};
-        _descriptorIndex = kInvalidDescriptorIndex;
+        _pDevice = nullptr;
+        _record  = ConstantBufferSliceRecord{};
     }
 
     bool ConstantBufferPagePool::write( IRHIDevice& device, const void* pData, const uint32 size, ConstantBufferPoolSlice& inoutSlice )
@@ -94,17 +88,16 @@ namespace sw
         if ( bOpened == false )
             return false;
         written._pDevice = &device;
-        device.getContractValidator().recordConstantBufferWrite( written._range._buffer, written._range._offset, device.getDrawDiagnostics() );
-        device.writeConstantBufferSlice( RHIResourceCreateKey{}, written._range, pData, size );
+        device.getContractValidator().recordConstantBufferWrite( written._record._range._buffer, written._record._range._offset, device.getDrawDiagnostics() );
+        device.writeConstantBufferSlice( RHIResourceCreateKey{}, written._record._range, pData, size );
         inoutSlice = std::move( written ); // 옛 구간은 준 디바이스의 풀로 돌아간다 — 이번 프레임이 이미 기록한 드로우가 읽으므로 칸 · 디스크립터는 나중에 다시 쓴다
         return true;
     }
 
     void ConstantBufferPagePool::retireSlice( const ConstantBufferPoolSlice& slice )
     {
-        const RetiredSlice retired{ slice._slot, slice._range, slice._descriptorIndex };
-        ScopedLock<mutex>  lock{ _mutex };
-        _listRetired.push( retired, _frameFenceRing.getReuseKey() );
+        ScopedLock<mutex> lock{ _mutex };
+        _listRetired.push( slice._record, _frameFenceRing.getReuseKey() );
     }
 
     void ConstantBufferPagePool::takeReadySlicesLocked( vector<RetiredSlice>& outListReady, vector<RHIBufferHandle>& outListClosedPage )
@@ -190,9 +183,7 @@ namespace sw
             releaseSlot( device, slot );
             return false;
         }
-        outSlice._slot            = slot;
-        outSlice._range           = range;
-        outSlice._descriptorIndex = index;
+        outSlice._record = ConstantBufferSliceRecord{ slot, range, index };
         return true;
     }
 
@@ -214,8 +205,8 @@ namespace sw
             device.releaseHandle( buffer );
             return false;
         }
-        outSlice._range           = range;
-        outSlice._descriptorIndex = index;
+        outSlice._record._range           = range;
+        outSlice._record._descriptorIndex = index;
         return true;
     }
 

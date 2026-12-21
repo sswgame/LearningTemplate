@@ -300,6 +300,8 @@ namespace sw
          *          버퍼 밖 읽기는 D3D11 은 0, Vulkan 은 robustBufferAccess 없이는 정의되지 않은 동작이라 백엔드마다 그림이 갈린다.
          */
         [[nodiscard]] bool isGeometryRangeInside( uint32 count, uint32 start, bool bIndexed, const utf8* pOperation ) const;
+        /** @brief `drawIndirect` · `drawIndexedIndirect` 의 몸통입니다(@p bIndexed 면 인덱스 판 — 인자 크기와 인덱스 버퍼 오프셋 검사만 다르다). */
+        void recordIndirectDraw( bool bIndexed, RHIBufferHandle argumentBuffer, uint32 argumentBufferOffset, uint32 drawCount, RHIBufferHandle countBuffer, uint32 countBufferOffset, const utf8* pOperation );
         /** @brief 텍스처 핸들이 0 이 아니면 true 입니다. 0 이면 @p pOperation 이름으로 알리고 false 입니다(백버퍼는 `kRHIBackBufferTexture`). */
         [[nodiscard]] bool isTextureHandleValid( RHITextureHandle texture, const utf8* pOperation ) const;
         /** @brief `prepareTextureFor*` 셋의 몸통입니다. 핸들을 보고 패스를 닫은 뒤 원소 하나짜리 `transitionTexturesNative` 로 낸다. */
