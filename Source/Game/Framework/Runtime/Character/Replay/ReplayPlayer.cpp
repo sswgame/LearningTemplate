@@ -133,21 +133,17 @@ namespace sw
                 }
                 listRestore.push_back( KeyEntry{ chunk._tick, found->_chunkIndex } );
             }
-            else if ( chunk._track == ReplayTrack::StateHash )
-            {
-                uint64 hash = 0;
-                if ( ReplayPlayerInternal::readHash( chunk, hash ) == false )
-                {
-                    SW_LOG_ERROR_ID( "ReplayPlayer.HashChunkMalformed", "Replay player: refused to open - the state hash chunk of tick %# is %# byte(s), not 8", chunk._tick, chunk._bytes.size() );
-                    return false;
-                }
-                listHash.push_back( HashEntry{ chunk._tick, hash } );
-            }
+        }
+        // 상태 해시는 `findFirstHashMismatch` 와 같은 모으기(정렬 · 같은 틱은 처음 것)를 쓴다.
+        uint32 badHashTick = 0;
+        if ( ReplayPlayerInternal::collectHashes( file, listHash, badHashTick ) == false )
+        {
+            SW_LOG_ERROR_ID( "ReplayPlayer.HashChunkMalformed", "Replay player: refused to open - the state hash chunk of tick %# is not 8 bytes", badHashTick );
+            return false;
         }
         // 기록기는 틱 순서로 덩이를 더하지만 키는 나중에 끼워 넣을 수 있다(킬캠 · 되감기). 찾기는 틱 순서를 믿는다.
         VectorUtil::sort<SortStability::Stable>( listKey, Ascending<&KeyEntry::_tick>{} );
         VectorUtil::sort<SortStability::Stable>( listRestore, Ascending<&KeyEntry::_tick>{} );
-        VectorUtil::sort<SortStability::Stable>( listHash, Ascending<&HashEntry::_tick>{} );
         VectorUtil::sort<SortStability::Stable>( listDeltaEntry, Ascending<&DeltaEntry::_tick>{} );
         // 기록기는 dt 가 있는 틱(시뮬레이션이 돈 틱)마다 dt 를 하나 적는다. 빠지거나 겹친 틱은 돌 시간을 모르는 틱이다.
         // 로컬 킬캠은 기록기를 떼고 지난 틱을 돌므로 같은 틱을 두 번 적지 않는다.

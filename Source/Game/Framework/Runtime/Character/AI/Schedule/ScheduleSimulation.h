@@ -52,7 +52,7 @@ namespace sw
     ENUM()
     enum class ScheduleLOD : uint8
     {
-        Near = 0, ///< 화면 안. 고운 경로 위 위치를 쓰고 애니메이션 훅을 부른다
+        Near = 0, ///< 화면 안. 고운 경로 위 위치를 쓴다
         Far       ///< 화면 밖이거나 로드되지 않음. 지역 단위로 다루고 상태 사건은 굵은 시간 간격으로 낸다
     };
 
@@ -150,43 +150,6 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 애니메이션 훅에 넘기는 활동 신호입니다. */
-    struct ScheduleActivityCue
-    {
-        ScheduleLocation _location{};
-        hashed_string    _activity{};
-        hashed_string    _animation{};
-        hashed_string    _npc{};
-        int32            _npcIndex{ constant::invalid_index::kInt32 };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /**
-     * @class IScheduleActivityAnimator
-     * @brief 활동 애니메이션을 재생하는 훅입니다.
-     * @details 화면 안(Near) NPC 가 활동을 시작하거나 끝낼 때만 불린다. 화면 밖 NPC 는 이벤트만 남는다.
-     *          애니메이션 시스템(스켈레탈 애니메이터)이 생기면 그 컴포넌트를 찾아 클립과 그래프 상태를 고르는 구현을 끼운다.
-     *          구현이 없으면 아무것도 재생하지 않고 이벤트(`ActivityStarted` 의 `_animation`)만 남는다.
-     */
-    class IScheduleActivityAnimator
-    {
-    public:
-        IScheduleActivityAnimator()                                                  = default;
-        virtual ~IScheduleActivityAnimator()                                         = default;
-        IScheduleActivityAnimator( const IScheduleActivityAnimator& )                = default;
-        IScheduleActivityAnimator& operator=( const IScheduleActivityAnimator& )     = default;
-        IScheduleActivityAnimator( IScheduleActivityAnimator&& ) noexcept            = default;
-        IScheduleActivityAnimator& operator=( IScheduleActivityAnimator&& ) noexcept = default;
-
-        virtual void onActivityStarted( const ScheduleActivityCue& cue ) = 0;
-        virtual void onActivityEnded( const ScheduleActivityCue& cue )   = 0;
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @brief 시스템 설정입니다.
      * @details 범위는 필드의 `PROPERTY( Min )` 이고(시계 설정 안까지), 벗어나면 `ScheduleSimulation::initialize` 가 오류로 거절한다(`ConfigRangeUtil`).
@@ -263,7 +226,6 @@ namespace sw
         void setPathing( const ISchedulePathing* pPlanning, const ISchedulePathing* pFine );
         /** @brief 스마트 오브젝트 슬롯 제공자를 정합니다. 비면 카탈로그 `<Spot>` 의 기본 제공자를 씁니다. */
         void setActivityLocator( IScheduleActivityLocator* pLocator );
-        void setActivityAnimator( IScheduleActivityAnimator* pAnimator ) { _services._pAnimator = pAnimator; }
         /** @brief 플래그 조건이 읽는 플래그입니다. 리비전이 바뀌면 다음 시간 흐름에서 계획을 다시 세웁니다. */
         void setFlags( const GameFlags* pFlags );
         /** @brief 칸의 시작 · 끝 동작이 쓸 문맥의 바탕입니다(쓰기 플래그 같은 칸). 값을 복사합니다. 달력 · 태그 칸은 부를 때 얹습니다. */
@@ -388,12 +350,11 @@ namespace sw
         /** @brief 빌려 쓰는 바깥 서비스입니다. 경로 둘과 자리 제공자는 비지 않는다 — 바깥이 주지 않으면 아래 기본 제공자를 가리킨다(생성자 · 설정 함수가 지킨다). */
         struct Services
         {
-            const ISchedulePathing*    _pPlanning;
-            const ISchedulePathing*    _pFine;
-            IScheduleActivityLocator*  _pLocator;
-            IScheduleActivityAnimator* _pAnimator{ nullptr };
-            const GameFlags*           _pFlags{ nullptr };
-            const TagContainer*        _pWorldTags{ nullptr };
+            const ISchedulePathing*   _pPlanning;
+            const ISchedulePathing*   _pFine;
+            IScheduleActivityLocator* _pLocator;
+            const GameFlags*          _pFlags{ nullptr };
+            const TagContainer*       _pWorldTags{ nullptr };
         };
 
         // 계획
@@ -410,9 +371,10 @@ namespace sw
         void                     rebuildAppointmentChecks( int32 day );
 
         // 상태
-        ScheduleLocation        computeLogicLocation( int32 npcIndex, int32 absoluteMinute ) const;
-        NPCSchedulePhase        computePhase( const NPCState& npc, int32 segmentIndex, float32 minuteOfDay, float32& outFraction ) const;
-        ScheduleLocation        computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction ) const;
+        ScheduleLocation computeLogicLocation( int32 npcIndex, int32 absoluteMinute ) const;
+        NPCSchedulePhase computePhase( const NPCState& npc, int32 segmentIndex, float32 minuteOfDay, float32& outFraction ) const;
+        /** @brief 구간의 @p fraction 지점입니다. 위치는 @p pKnownRoute 가 있으면 그 점 목록으로, 없으면 계획 경로를 만들어 잰다. 지역은 늘 계획 경로의 것이다. */
+        ScheduleLocation        computePlanningLocationOnRoute( const NPCState& npc, int32 segmentIndex, float32 fraction, const vector<float3>* pKnownRoute ) const;
         bool                    isAttendeePresent( int32 npcIndex, int32 appointmentIndex ) const;
         const ScheduleLocation& getStartLocation( const NPCState& npc, int32 segmentIndex ) const;
 
