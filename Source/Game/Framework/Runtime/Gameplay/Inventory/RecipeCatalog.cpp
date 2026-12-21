@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -161,17 +162,15 @@ namespace sw
         const CraftResult result = evaluate( recipeID, inventory, station, level, count );
         if ( result != CraftResult::Ok )
             return result;
-        const RecipeDef* pRecipe = _pCatalog->find( recipeID );
-        const Inventory  before  = inventory; // 자리가 없으면 꺼낸 재료를 개체 상태째 되돌린다
+        const RecipeDef*          pRecipe = _pCatalog->find( recipeID );
+        ScopedRollback<Inventory> rollback{ inventory }; // 자리가 없으면 꺼낸 재료를 개체 상태째 되돌린다
         for ( int32 unit = 0; unit < count; ++unit )
         {
             (void)CraftingInternal::takeUnit( inventory, pRecipe->_inputs );
         }
         if ( inventory.addStacks( CraftingInternal::makeStacks( pRecipe->_outputs, count ) ) == false )
-        {
-            inventory = before;
             return CraftResult::NoRoom;
-        }
+        rollback.commit();
         return CraftResult::Ok;
     }
 

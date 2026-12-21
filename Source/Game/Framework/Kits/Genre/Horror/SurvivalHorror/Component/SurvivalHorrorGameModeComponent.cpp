@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Horror/SurvivalHorror/Component/SurvivalHorrorGameModeComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/ScopedRollback.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetCache.h"
@@ -157,13 +158,11 @@ namespace sw
             case SurvivalHorrorSpotKind::Pickup:
             {
                 // 다 들어가야 줍는다. 일부만 넣고 자리를 쓰면 넘친 만큼이 사라진다(가방을 통째로 되돌리는 것은 `combineItems` 와 같다).
-                GridInventory&      bag    = requireSession().getInventory();
-                const GridInventory before = bag;
+                GridInventory&                bag = requireSession().getInventory();
+                ScopedRollback<GridInventory> rollback{ bag };
                 if ( bag.addItem( spot._item.key(), spot._count ) < spot._count )
-                {
-                    bag = before;
                     break;
-                }
+                rollback.commit();
                 _listUsedSpot[spotIndex] = SW_TRUE;
                 getSoundQueue().queueEvent( _pickupSound );
                 break;
