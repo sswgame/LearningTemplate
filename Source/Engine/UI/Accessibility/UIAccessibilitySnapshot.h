@@ -75,6 +75,10 @@ namespace sw
         optional<uint32> findSibling( uint32 node, bool bForward ) const;
         /** @brief 노드 @p parent(비어 있으면 루트)의 자식들을 읽는 순서로 돌려줍니다. */
         vector<uint32> collectChildren( const optional<uint32>& parent ) const;
+        /** @brief 노드 @p parent(비어 있으면 루트)의 자식 수입니다(목록을 만들지 않는다). */
+        uint32 countChildren( const optional<uint32>& parent ) const;
+        /** @brief 노드 @p parent(비어 있으면 루트)의 @p index 째(0 부터) 자식입니다. 없으면 비어 있습니다. */
+        optional<uint32> findChildAt( const optional<uint32>& parent, uint32 index ) const;
         /** @brief 노드 @p node 가 부모의 자식 가운데 몇째인지(0 부터) 돌려줍니다. */
         uint32 computeIndexInParent( uint32 node ) const;
 

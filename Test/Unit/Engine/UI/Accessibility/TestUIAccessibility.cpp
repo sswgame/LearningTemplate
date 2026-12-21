@@ -164,6 +164,12 @@ SW_TEST_CASE( UIAccessibilityTest, NodeLinksAndWidgetLookupFollowAppendOrder )
     SW_EXPECT_EQUAL( 1u, listChild[0] );
     SW_EXPECT_EQUAL( 2u, listChild[1] );
     SW_EXPECT_EQUAL( size_t{ 2 }, snapshot.collectChildren( nullopt ).size() );
+    SW_EXPECT_EQUAL( 2u, snapshot.countChildren( optional<uint32>( 0u ) ) );
+    SW_EXPECT_EQUAL( 2u, snapshot.countChildren( nullopt ) );
+    SW_EXPECT_EQUAL( 0u, snapshot.countChildren( optional<uint32>( 1u ) ) );
+    SW_EXPECT_TRUE( snapshot.findChildAt( optional<uint32>( 0u ), 1u ) == 2u );
+    SW_EXPECT_TRUE( snapshot.findChildAt( nullopt, 1u ) == 3u );
+    SW_EXPECT_FALSE( snapshot.findChildAt( optional<uint32>( 0u ), 2u ).has_value() );
 
     SW_EXPECT_TRUE( snapshot.findNode( 1, child2 ) == 2u );
     SW_EXPECT_FALSE( snapshot.findNode( 2, child2 ).has_value() ); // 다른 화면에는 같은 위젯이 없다

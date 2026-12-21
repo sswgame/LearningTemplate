@@ -186,6 +186,22 @@ namespace sw
         return listChild;
     }
 
+    uint32 UIAccessibilitySnapshot::countChildren( const optional<uint32>& parent ) const
+    {
+        const optional<uint32> last = findChild( parent, false );
+        return last.has_value() ? _listNode[*last]._indexInParent + 1u : 0u; // 마지막 자식의 몇째 + 1
+    }
+
+    optional<uint32> UIAccessibilitySnapshot::findChildAt( const optional<uint32>& parent, uint32 index ) const
+    {
+        optional<uint32> child = findChild( parent, true );
+        while ( child.has_value() && _listNode[*child]._indexInParent < index )
+        {
+            child = _listNode[*child]._nextSibling;
+        }
+        return child.has_value() && _listNode[*child]._indexInParent == index ? child : nullopt;
+    }
+
     uint32 UIAccessibilitySnapshot::computeIndexInParent( uint32 node ) const
     {
         return _listNode[node]._indexInParent;
