@@ -68,7 +68,8 @@ namespace sw
         uint64 resume();
         uint64 logout();
         uint64 linkCredential( string_view loginName, const SecretText& password );
-        uint64 linkPlatform( string_view provider, const SecretBuffer& ticket );
+        /** @brief 외부 계정을 잇습니다. 비밀번호가 있는 계정은 현재 비밀번호 @p password 를 서버가 다시 확인하고(틀리면 `WrongCredentials`), 없는 계정은 빈 값을 줍니다. */
+        uint64 linkPlatform( string_view provider, const SecretBuffer& ticket, const SecretText& password );
         uint64 issueGameTicket( string_view serverID );
         uint64 unlinkPlatform( string_view provider );
         uint64 listLinks();

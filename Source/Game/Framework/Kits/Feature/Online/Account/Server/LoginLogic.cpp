@@ -55,8 +55,11 @@ namespace sw
 
             static string makeNameKey( string_view displayName ) { return StringUtil::toLower( displayName ); }
 
-            /** @brief 이미 있는 비밀번호를 확인하는 요청(로그인 · 탈퇴 재인증)이면 true 입니다. 읽기(문제) → 해시 → 커밋 세 단계이고, 가입 · 연동은 새 솔트로 해시 → 커밋 두 단계다. */
-            static bool isVerifyOperation( LoginOperation operation ) { return operation == LoginOperation::Login || operation == LoginOperation::RequestDeletion; }
+            /** @brief 이미 있는 비밀번호를 확인하는 요청(로그인 · 탈퇴 · 외부 연동의 재인증)이면 true 입니다. 읽기(문제) → 해시 → 커밋 세 단계이고, 가입 · 이름 연동은 새 솔트로 해시 → 커밋 두 단계다. */
+            static bool isVerifyOperation( LoginOperation operation )
+            {
+                return operation == LoginOperation::Login || operation == LoginOperation::RequestDeletion || operation == LoginOperation::LinkPlatform;
+            }
 
             static string makeConfigKey( const utf8* pPrefix, string_view platform )
             {
@@ -78,6 +81,7 @@ namespace sw
         string            _displayNameHint{};
         string            _storeURL{};
         vector<uint8>     _listSealedLinkSecret{}; ///< 외부 로그인이 준 연동 비밀(이미 암호화됨). 없으면 비어 있다
+        SecretBytes       _ticketBytes{};          ///< 외부 연동(LinkPlatform)의 제공자 티켓. 비밀번호 확인을 마친 뒤 제공자 확인으로 넘기려고 든다
         uint64            _accountID{ 0 };
         uint64            _requestTag{ 0 };
         UnixMilliseconds  _now{ 0 };
@@ -295,14 +299,14 @@ namespace sw
                 return completion;
             }
 
-            /** @brief 비밀번호를 확인하는 요청의 읽기 단계입니다(저장소 스레드). 로그인은 @p loginName, 탈퇴 재인증은 @p token 의 세션으로 계정을 찾는다. 비밀번호는 오지 않는다. */
+            /** @brief 비밀번호를 확인하는 요청의 읽기 단계입니다(저장소 스레드). 로그인은 @p loginName, 재인증(탈퇴 · 외부 연동)은 @p token 의 세션으로 계정을 찾는다. 비밀번호는 오지 않는다. */
             static LoginChallengeRead runReadChallenge( IServiceStoreConnection& connection, const LoginStoreContext& context, LoginOperation operation, const string& loginName, const LoginSessionToken& token,
                                                         UnixMilliseconds now )
             {
                 LoginStoreResult   unused;
                 LoginStoreLogic    logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, unused };
                 LoginChallengeRead read;
-                read._result = operation == LoginOperation::RequestDeletion ? logic.readDeletionChallenge( token, now, read._challenge ) : logic.readLoginChallenge( loginName, read._challenge );
+                read._result = operation == LoginOperation::Login ? logic.readLoginChallenge( loginName, read._challenge ) : logic.readSessionChallenge( token, now, read._challenge );
                 return read;
             }
 
@@ -351,6 +355,31 @@ namespace sw
                 commit._done._completion._result = logic.requestDeletion( input._token, PasswordProof{ &challenge, &hashResult }, input._now, commit._done._completion._grant._deletionDue, bHashStale );
                 commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
                 return commit;
+            }
+
+            /** @brief 외부 연동 앞의 비밀번호 확인의 커밋 단계입니다(저장소 스레드). 상태를 바꾸지 않고 맞는지만 본다 — 맞으면 서비스가 제공자 확인으로 잇는다. */
+            static PasswordLoginResult runPasswordConfirm( IServiceStoreConnection& connection, const LoginStoreContext& context,
+                                                           const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
+            {
+                PasswordLoginResult commit;
+                commit._done._completion._operation  = input._operation;
+                commit._done._completion._requestTag = input._requestTag;
+                LoginStoreLogic logic{ connection, *context._pCrypto, context._settings, *context._pAuthority, commit._done._serviceResult };
+                bool            bHashStale       = false;
+                commit._done._completion._result = logic.confirmPassword( input._token, PasswordProof{ &challenge, &hashResult }, input._now, bHashStale );
+                commit._bHashStale               = bHashStale ? SW_TRUE : SW_FALSE;
+                return commit;
+            }
+
+            /** @brief 이미 있는 비밀번호를 확인하는 요청(`isVerifyOperation`)의 커밋 단계를 작업 종류대로 고릅니다. */
+            static PasswordLoginResult runPasswordCommit( IServiceStoreConnection& connection, const LoginStoreContext& context,
+                                                          const LoginCallInput& input, const PasswordHashChallenge& challenge, const PasswordHashResult& hashResult )
+            {
+                if ( input._operation == LoginOperation::RequestDeletion )
+                    return runPasswordDeletion( connection, context, input, challenge, hashResult );
+                if ( input._operation == LoginOperation::LinkPlatform )
+                    return runPasswordConfirm( connection, context, input, challenge, hashResult );
+                return runPasswordLogin( connection, context, input, challenge, hashResult );
             }
         };
     } // namespace
@@ -882,9 +911,21 @@ namespace sw
         { (void)submitPasswordCall( admission, std::move( input ) ); } ); // 자리가 없으면 kBusy 완료를 이미 쌓았다
     }
 
-    void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds now, uint64 requestTag )
+    void LoginLogic::linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, const SecretText& password, uint64 clientKey, UnixMilliseconds now,
+                                   uint64 requestTag )
     {
-        prepareVerification( LoginOperation::LinkPlatform, provider, ticketBytes, token, LoginGrant{}, now, requestTag );
+        // 세션 토큰만으로 제 외부 계정을 붙이면 훔친 세션이 로그아웃 · 비밀번호 변경 뒤에도 계정에 들어온다. 비밀번호가 있는 계정은 제공자 확인 앞에서 비밀번호를 다시 확인한다.
+        LoginCallInput input        = makeCallInput( LoginOperation::LinkPlatform, requestTag, now );
+        input._token                = token;
+        input._credential._password = password;
+        input._provider             = string( provider );
+        input._ticketBytes          = ticketBytes;
+        submitSessionChallengeRead( clientKey, std::move( input ) );
+    }
+
+    void LoginLogic::resumeLinkPlatform( const LoginCallInput& input )
+    {
+        prepareVerification( LoginOperation::LinkPlatform, input._provider, input._ticketBytes, input._token, LoginGrant{}, input._now, input._requestTag );
     }
 
     void LoginLogic::unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag )
@@ -902,25 +943,36 @@ namespace sw
 
     void LoginLogic::requestDeletion( const LoginSessionToken& token, const SecretText& password, uint64 clientKey, UnixMilliseconds now, uint64 requestTag )
     {
-        // 비밀번호가 있는 계정인지는 저장소가 안다. 해시 · 시도 창 앞의 값싼 읽기로 먼저 갈래를 정한다(세션 토큰이 맞아야 읽힌다).
-        // 비밀번호가 있으면 로그인과 같은 시도 창 · 해시 줄 · 해시 확인을 지나고, 없으면(게스트 · 외부 로그인만) 세션이 곧 증거라 바로 예약한다.
         LoginCallInput input        = makeCallInput( LoginOperation::RequestDeletion, requestTag, now );
         input._token                = token;
         input._credential._password = password;
-        _store.submit( [context = makeStoreContext(), token, now]( IServiceStoreConnection& connection )
-        { return LoginStoreRun::runReadChallenge( connection, context, LoginOperation::RequestDeletion, string{}, token, now ); },
+        submitSessionChallengeRead( clientKey, std::move( input ) );
+    }
+
+    void LoginLogic::submitSessionChallengeRead( uint64 clientKey, LoginCallInput&& input )
+    {
+        // 비밀번호가 있는 계정인지는 저장소가 안다. 해시 · 시도 창 앞의 값싼 읽기로 먼저 갈래를 정한다(세션 토큰이 맞아야 읽힌다).
+        // 비밀번호가 있으면 로그인과 같은 시도 창 · 해시 줄 · 해시 확인을 지나고, 없으면(게스트 · 외부 로그인만) 세션이 곧 증거라 바로 잇는다.
+        const LoginOperation    operation = input._operation;
+        const LoginSessionToken token     = input._token;
+        const UnixMilliseconds  now       = input._now;
+        _store.submit( [context = makeStoreContext(), operation, token, now]( IServiceStoreConnection& connection )
+        { return LoginStoreRun::runReadChallenge( connection, context, operation, string{}, token, now ); },
                        [this, clientKey, input = std::move( input )]( LoginChallengeRead& read ) mutable
         {
             if ( read._result != LoginResult::Ok )
             {
                 input._credential._password.secureZero();
-                pushImmediate( LoginOperation::RequestDeletion, input._requestTag, read._result, LoginGrant{} );
+                pushImmediate( input._operation, input._requestTag, read._result, LoginGrant{} );
                 return;
             }
             if ( read._challenge._bKnownAccount == SW_FALSE )
             {
-                input._credential._password.secureZero();
-                submitCall( std::move( input ) );
+                input._credential._password.secureZero(); // 확인할 비밀번호가 없다
+                if ( input._operation == LoginOperation::LinkPlatform )
+                    resumeLinkPlatform( input );
+                else
+                    submitCall( std::move( input ) );
                 return;
             }
             acceptCredentialAttempt( clientKey, read._challenge._nameKey, LoginGrant{}, std::move( input ) );
@@ -1172,10 +1224,7 @@ namespace sw
             hashResult._bHasRehash = SW_TRUE;
         }
         _store.submit( [context = makeStoreContext(), input = std::move( input ), challenge = call._challenge, hashResult]( IServiceStoreConnection& connection )
-        {
-            return input._operation == LoginOperation::RequestDeletion ? LoginStoreRun::runPasswordDeletion( connection, context, input, challenge, hashResult )
-                                                                       : LoginStoreRun::runPasswordLogin( connection, context, input, challenge, hashResult );
-        }, [this, callID]( PasswordLoginResult& commit )
+        { return LoginStoreRun::runPasswordCommit( connection, context, input, challenge, hashResult ); }, [this, callID]( PasswordLoginResult& commit )
         {
             const auto commitIt = _mapPasswordCall.find( callID );
             if ( commitIt == _mapPasswordCall.end() )
@@ -1219,8 +1268,13 @@ namespace sw
         // 이 (이름, 주소) 를 낯익은 곳으로 적는다(들어올 때마다 수명을 새로 건다). 쓰지 못하면 다음 로그인이 낯선 곳의 창을 셀 뿐이라 답을 기다리지 않는다.
         if ( bLoggedIn && call._input._familiarKey.empty() == false )
             _pRouter->submit( CacheRequest::makeSet( call._input._familiarKey, CacheValue::makeMarker(), _settings._familiarLocationLifetime, CacheCondition::Always ), _cacheReplyOwner, []( const CacheReply& ) {} );
+        // 외부 연동은 비밀번호를 확인한 것만으로 끝나지 않는다 — 맞으면 제공자 확인으로 잇고(완료는 그 뒤 연동 커밋이 낸다), 틀리면 이 완료가 답이다.
+        const bool bLinkConfirmed = call._input._operation == LoginOperation::LinkPlatform && completion._result == LoginResult::Ok;
+        if ( bLinkConfirmed )
+            resumeLinkPlatform( call._input );
         _mapPasswordCall.erase( callIt );
-        applyCompletion( std::move( completion ), serviceResult );
+        if ( bLinkConfirmed == false )
+            applyCompletion( std::move( completion ), serviceResult );
     }
 
     void LoginLogic::submitMaintenance( LoginMaintenanceInput&& input )

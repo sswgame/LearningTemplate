@@ -114,9 +114,9 @@ namespace sw
                                                     SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkCredential>, &AccountClient::onGrantReply, this ) );
     }
 
-    uint64 AccountClient::linkPlatform( string_view provider, const SecretBuffer& ticket )
+    uint64 AccountClient::linkPlatform( string_view provider, const SecretBuffer& ticket, const SecretText& password )
     {
-        return call<AccountMethod::LinkPlatform>( AccountPlatformRequest{ string( provider ), SecretBytes( ticket.data(), ticket.size() ), AccountClientInfo{} },
+        return call<AccountMethod::LinkPlatform>( AccountLinkPlatformRequest{ string( provider ), SecretBytes( ticket.data(), ticket.size() ), password },
                                                   SW_DELEGATE_METHOD( OnlineReplyDelegate<AccountMethod::LinkPlatform>, &AccountClient::onGrantReply, this ) );
     }
 

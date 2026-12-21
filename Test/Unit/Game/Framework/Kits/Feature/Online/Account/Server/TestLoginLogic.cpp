@@ -648,6 +648,7 @@ SW_TEST_CASE( LoginLogicTest, DeletionReauthenticatesWithThePassword )
     const auto deleteWith = [&rig, &grant]( const SecretText& password, uint64 tag )
     {
         rig._service.requestDeletion( grant._token, password, kClientKey, kNow, tag );
+        rig.poll(); // 읽기 단계가 하나 더 있어 로그인보다 단계가 많다 — 한 바퀴 더 돈다
         return rig.take( tag );
     };
     SW_EXPECT_TRUE( deleteWith( SecretText{}, 60 )._result == LoginResult::WrongCredentials );
@@ -677,10 +678,12 @@ SW_TEST_CASE( LoginLogicTest, DeletionGuessesShareTheLoginAttemptWindow )
     for ( int32 attempt = 0; attempt < maxFailedCount; ++attempt )
     {
         rig._service.requestDeletion( grant._token, "wrong pass!", kClientKey, kNow, tag );
+        rig.poll();
         SW_EXPECT_TRUE( rig.take( tag )._result == LoginResult::WrongCredentials );
         ++tag;
     }
     rig._service.requestDeletion( grant._token, "password123", kClientKey, kNow, tag );
+    rig.poll();
     SW_EXPECT_TRUE( rig.take( tag )._result.hasError( OnlineError::kRateLimited ) );
     SW_EXPECT_TRUE( rig.login( "alice" )._result.hasError( OnlineError::kRateLimited ) ); // 같은 창이라 로그인도 막힌다
 }
@@ -699,6 +702,68 @@ SW_TEST_CASE( LoginLogicTest, GuestDeletionNeedsNoPassword )
     const LoginCompletion deleted = rig.take( 81 );
     SW_EXPECT_TRUE( deleted._result == LoginResult::Ok );
     SW_EXPECT_TRUE( deleted._grant._deletionDue > kNow );
+    SW_EXPECT_EQUAL( 0, rig._hasher._callCount.load() );
+}
+
+/** @brief [LoginLogicTest] 외부 로그인만 있는 계정도 비밀번호 없이 세션만으로 탈퇴한다. 게스트가 이름을 붙이면(비밀번호가 생기면) 그때부터는 비밀번호를 요구한다 */
+SW_TEST_CASE( LoginLogicTest, PlatformAccountDeletionNeedsNoPasswordUntilItGetsOne )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    const LoginCompletion platform = rig.platformLogin( "subject:sub5:Pia" );
+    SW_REQUIRE_TRUE( platform._result == LoginResult::Ok );
+    rig._service.requestDeletion( platform._grant._token, SecretText{}, kClientKey, kNow, 120 );
+    SW_EXPECT_TRUE( rig.take( 120 )._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( 0, rig._hasher._callCount.load() );
+
+    const uint8 arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 1, 1, 2 };
+    rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey, kNow, 121 );
+    const LoginCompletion guest = rig.take( 121 );
+    SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
+    rig._service.linkCredential( guest._grant._token, LoginCredential{ "newname", "password123" }, kClientKey, kNow, 122 );
+    SW_REQUIRE_TRUE( rig.take( 122 )._result == LoginResult::Ok );
+    rig._service.requestDeletion( guest._grant._token, SecretText{}, kClientKey, kNow, 123 );
+    rig.poll();
+    SW_EXPECT_TRUE( rig.take( 123 )._result == LoginResult::WrongCredentials ); // 이름 · 비밀번호가 생겼으니 세션만으로는 지우지 못한다
+}
+
+/** @brief [LoginLogicTest] 외부 연동 앞의 재인증: 비밀번호가 있는 계정은 빈 값 · 틀린 값이면 WrongCredentials 이고 제공자에 묻지 않아 붙지 않는다. 맞는 값만 붙고, 그 외부 계정으로 들어오면 그 계정이다 */
+SW_TEST_CASE( LoginLogicTest, PlatformLinkNeedsThePasswordOfAPasswordAccount )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    const LoginGrant      grant = rig.signIn( "alice" );
+
+    const auto linkWith = [&rig, &grant]( string_view ticket, const SecretText& password, uint64 tag )
+    {
+        rig._service.linkPlatform( grant._token, "fake", SecretBytes( ticket.data(), ticket.size() ), password, kClientKey, kNow, tag );
+        rig.poll(); // 읽기 · 비밀번호 확인 · 제공자 확인으로 단계가 많다 — 한 바퀴 더 돈다
+        return rig.take( tag );
+    };
+    SW_EXPECT_TRUE( linkWith( "subject:sub7:Hero", SecretText{}, 100 )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( linkWith( "subject:sub7:Hero", "wrong pass!", 101 )._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( rig.platformLogin( "subject:sub8:Other" )._grant._identity._accountID != grant._identity._accountID ); // 거절은 아무것도 붙이지 않았다
+
+    SW_EXPECT_TRUE( linkWith( "subject:sub7:Hero", "password123", 102 )._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( grant._identity._accountID, rig.platformLogin( "subject:sub7:Hero" )._grant._identity._accountID );
+    SW_EXPECT_EQUAL( 0, rig._hasher._offWorkerCount.load() );
+}
+
+/** @brief [LoginLogicTest] 게스트(비밀번호 없음)는 비밀번호 없이 외부 계정을 잇는다 — 해시는 돌지 않는다 */
+SW_TEST_CASE( LoginLogicTest, GuestPlatformLinkNeedsNoPassword )
+{
+    MemoryServiceDatabase database;
+    LoginFixture          rig( database );
+    const uint8           arrDeviceSecret[LoginConstant::kDeviceSecretSize]{ 6, 5, 4 };
+    rig._service.guestLogin( arrDeviceSecret, AccountClientInfo{}, kClientKey, kNow, 110 );
+    const LoginCompletion guest = rig.take( 110 );
+    SW_REQUIRE_TRUE( guest._result == LoginResult::Ok );
+
+    const string_view ticket = "subject:sub9:Guest";
+    rig._service.linkPlatform( guest._grant._token, "fake", SecretBytes( ticket.data(), ticket.size() ), SecretText{}, kClientKey, kNow, 111 );
+    rig.poll();
+    SW_EXPECT_TRUE( rig.take( 111 )._result == LoginResult::Ok );
+    SW_EXPECT_EQUAL( guest._grant._identity._accountID, rig.platformLogin( ticket )._grant._identity._accountID );
     SW_EXPECT_EQUAL( 0, rig._hasher._callCount.load() );
 }
 

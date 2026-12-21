@@ -514,6 +514,12 @@ SW_TEST_CASE( AccountClientTest, LogoutAndDeletionDropTheToken )
     SW_EXPECT_TRUE( rig._account.getToken().isEmpty() );
 
     rig.logIn();
+    rig._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::WrongCredentials ) );
+    (void)rig._account.requestDeletion( "wrong pass!" );
+    SW_EXPECT_TRUE( rig.take()._result == LoginResult::WrongCredentials );
+    SW_EXPECT_TRUE( rig._account.isLoggedIn() ); // 틀린 비밀번호는 서버 세션을 살려 두므로 클라이언트도 로그인 상태를 지키지 않는다
+    SW_EXPECT_FALSE( rig._account.getToken().isEmpty() );
+
     rig._service.setBody( AccountMethod::RequestDeletion::kID, AccountClientTestUtil::makeGrantBody( LoginResult::Ok ) );
     (void)rig._account.requestDeletion( "password123" );
     SW_EXPECT_TRUE( rig.take()._result == LoginResult::Ok );

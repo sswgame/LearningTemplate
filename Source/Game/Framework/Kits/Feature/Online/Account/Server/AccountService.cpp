@@ -148,11 +148,11 @@ namespace sw
             _pLoginLogic->linkCredential( *pToken, LoginCredential{ request._loginName, request._password }, context._remoteKey, context._now, call._callID );
     }
 
-    void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkPlatform> call, const OnlineCallContext& context, const AccountPlatformRequest& request )
+    void AccountService::handleCall( OnlineServerCall<AccountMethod::LinkPlatform> call, const OnlineCallContext& context, const AccountLinkPlatformRequest& request )
     {
         const LoginSessionToken* pToken = beginSessionCall( call, context );
         if ( pToken != nullptr )
-            _pLoginLogic->linkPlatform( *pToken, request._provider, request._ticketBytes, context._now, call._callID );
+            _pLoginLogic->linkPlatform( *pToken, request._provider, request._ticketBytes, request._password, context._remoteKey, context._now, call._callID );
     }
 
     void AccountService::handleCall( OnlineServerCall<AccountMethod::IssueGameTicket> call, const OnlineCallContext& context, const AccountGameTicketRequest& request )

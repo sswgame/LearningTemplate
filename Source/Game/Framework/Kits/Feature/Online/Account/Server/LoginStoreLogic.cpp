@@ -371,6 +371,21 @@ namespace sw
                 return LoginResult::Ok;
             }
 
+            /**
+             * @brief 세션 계정의 비밀번호 재인증을 봅니다. 비밀번호가 없는 계정(`_nameKey` 가 빈)은 확인할 비밀이 없어 Ok 이고, 있는 계정은 증명이 없거나 틀리면 `WrongCredentials` 입니다.
+             * @details 확인한 해시가 낡았으면 `outbHashStale` 을 켜고 `kUnavailable` 이다(`readVerifiedAccount`).
+             */
+            static LoginServiceResult evaluatePasswordProof( IServiceStoreConnection& connection, const ProfileRecord& profile, const PasswordProof& proof, bool& outbHashStale )
+            {
+                if ( profile._nameKey.empty() )
+                    return LoginResult::Ok;
+                if ( proof.isPresent() == false )
+                    return LoginResult::WrongCredentials;
+                ServiceRecord record;
+                AccountRecord account;
+                return readVerifiedAccount( connection, profile._nameKey, *proof._pChallenge, *proof._pHashResult, record, account, outbHashStale );
+            }
+
             /** @brief 계정의 외부 연결(제공자에서 주체 다이제스트로 가는 맵)을 읽습니다. */
             static ServiceStoreResult listAccountLinks( IServiceStoreConnection& connection, uint64 accountID, vector<ServiceRecord>& outListLink )
             {
@@ -560,7 +575,7 @@ namespace sw
         return LoginResult::Ok;
     }
 
-    LoginServiceResult LoginStoreLogic::readDeletionChallenge( const LoginSessionToken& token, UnixMilliseconds now, PasswordHashChallenge& outChallenge )
+    LoginServiceResult LoginStoreLogic::readSessionChallenge( const LoginSessionToken& token, UnixMilliseconds now, PasswordHashChallenge& outChallenge )
     {
         using Internal                   = LoginStoreLogicInternal;
         outChallenge                     = PasswordHashChallenge{};
@@ -580,7 +595,7 @@ namespace sw
             return challengeRead;
         if ( outChallenge._bKnownAccount == SW_FALSE )
             return LoginServiceResult::fail( OnlineError::kUnavailable ); // 프로필은 이름이 있다는데 비밀번호 레코드가 없다 — 어긋난 저장소이므로 확인 없이 지우지 않는다
-        outChallenge._bRehash = SW_FALSE;                                 // 지울 계정이라 새 솔트로 다시 해시하지 않는다
+        outChallenge._bRehash = SW_FALSE;                                 // 확인만 한다 — 새 솔트로 다시 해시하지 않는다
         return LoginResult::Ok;
     }
 
@@ -1075,6 +1090,20 @@ namespace sw
         return LoginResult::Ok;
     }
 
+    LoginServiceResult LoginStoreLogic::confirmPassword( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, bool& outbHashStale )
+    {
+        using Internal = LoginStoreLogicInternal;
+        outbHashStale  = false;
+        AccountIdentity          identity;
+        const LoginServiceResult state = validateSession( token, now, identity );
+        if ( state != LoginResult::Ok )
+            return state;
+        Internal::ProfileRecord profile;
+        if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
+            return LoginServiceResult::fail( OnlineError::kUnavailable );
+        return Internal::evaluatePasswordProof( _connection, profile, proof, outbHashStale );
+    }
+
     LoginServiceResult LoginStoreLogic::requestDeletion( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, UnixMilliseconds& outDue, bool& outbHashStale )
     {
         using Internal = LoginStoreLogicInternal;
@@ -1090,17 +1119,9 @@ namespace sw
             if ( Internal::readProfile( _connection, identity._accountID, profile ) != ServiceStoreResult::Ok )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
             // 비밀번호가 있는 계정은 세션 토큰만으로 지우지 않는다. 훔친 세션이 계정을 지우지 못하게 로그인과 같은 해시 확인을 요구한다(OWASP: 민감한 변경 앞의 재인증).
-            // 증명이 없거나 틀리면 `WrongCredentials` 이고, 확인한 해시가 낡았으면 `outbHashStale` 이다.
-            if ( profile._nameKey.empty() == false )
-            {
-                if ( proof.isPresent() == false )
-                    return LoginResult::WrongCredentials;
-                ServiceRecord            accountRaw;
-                Internal::AccountRecord  account;
-                const LoginServiceResult verified = Internal::readVerifiedAccount( _connection, profile._nameKey, *proof._pChallenge, *proof._pHashResult, accountRaw, account, outbHashStale );
-                if ( verified != LoginResult::Ok )
-                    return verified;
-            }
+            const LoginServiceResult verified = Internal::evaluatePasswordProof( _connection, profile, proof, outbHashStale );
+            if ( verified != LoginResult::Ok )
+                return verified;
             const uint64 profileVersion = profile._version;
             if ( profile._deletionDue == UnixMilliseconds{} )
                 profile._deletionDue = now + _settings._deletionGrace;

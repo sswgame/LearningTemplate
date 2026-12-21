@@ -99,7 +99,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 외부 로그인(`PlatformLogin`)과 외부 연동(`LinkPlatform`)의 요청입니다. 연동은 클라이언트 정보를 비웁니다. 티켓(ID · 액세스 토큰)은 사라질 때 지우는 비밀 형식이다. */
+    /** @brief 외부 로그인(`PlatformLogin`)의 요청입니다. 티켓(ID · 액세스 토큰)은 사라질 때 지우는 비밀 형식이다. */
     REFLECT()
     struct AccountPlatformRequest
     {
@@ -110,6 +110,22 @@ namespace sw
         SecretBytes _ticketBytes{};
         PROPERTY()
         AccountClientInfo _clientInfo{};
+    };
+
+    /**
+     * @brief 외부 연동(`LinkPlatform`)의 요청입니다. 비밀번호가 있는 계정은 현재 비밀번호를 다시 보내야 하고(훔친 세션이 제 외부 계정을 붙여 계정을 가로채지 못하게), 없는 계정은 비워 보낸다.
+     * @details 연동은 클라이언트 정보를 쓰지 않아 `AccountPlatformRequest` 에서 갈랐다. 비밀번호는 끝에 둔 칸이다.
+     */
+    REFLECT()
+    struct AccountLinkPlatformRequest
+    {
+        REFLECT_BODY();
+        PROPERTY( MaxCount = LoginConstant::kMaxProviderNameSize )
+        string _provider{};
+        PROPERTY()
+        SecretBytes _ticketBytes{};
+        PROPERTY()
+        SecretText _password{};
     };
 } // namespace sw
 
@@ -292,7 +308,7 @@ namespace sw
         using Resume          = Method<MethodName::Resume, AccountResumeRequest, AccountGrantReply, OnlineMethodFlag::IdempotentIssue | OnlineMethodFlag::Anonymous>;              ///< 토큰과 클라이언트 정보를 받는다
         using Logout          = Method<MethodName::Logout, OnlineNoBody, AccountGrantReply, OnlineMethodFlag::IdempotentRemove>;
         using LinkCredential  = Method<MethodName::LinkCredential, AccountCredentialRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 이름과 비밀번호를 받는다
-        using LinkPlatform    = Method<MethodName::LinkPlatform, AccountPlatformRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;     ///< 제공자와 티켓을 받는다
+        using LinkPlatform    = Method<MethodName::LinkPlatform, AccountLinkPlatformRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>; ///< 제공자와 티켓을 받고, 비밀번호가 있는 계정은 비밀번호도 받는다
         using IssueGameTicket = Method<MethodName::IssueGameTicket, AccountGameTicketRequest, AccountTicketReply, OnlineMethodFlag::IdempotentIssue>;      ///< 서버 id 문자열을 받아 티켓 64바이트, 비밀 32바이트, 시한을 돌려준다
         using UnlinkPlatform  = Method<MethodName::UnlinkPlatform, AccountProviderRequest, AccountGrantReply, OnlineMethodFlag::RequiresIdempotencyKey>;
         using ListLinks       = Method<MethodName::ListLinks, OnlineNoBody, AccountLinkReply, OnlineMethodFlag::ReadOnly>;

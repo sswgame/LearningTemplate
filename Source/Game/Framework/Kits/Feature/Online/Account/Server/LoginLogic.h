@@ -182,7 +182,11 @@ namespace sw
         void revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, uint64 requestTag );
         /** @brief 세션 계정에 이름 · 비밀번호를 잇습니다. 해시를 돌리므로 @p clientKey 는 가입 · 로그인과 같은 시도 제한의 단위입니다(로그인한 사용자도 해시 줄을 제한 없이 잡지 못한다). */
         void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
-        void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds now, uint64 requestTag );
+        /**
+         * @brief 세션 계정에 외부 계정을 잇습니다. 비밀번호가 있는 계정은 제공자 확인 앞에서 @p password 를 다시 확인한다(탈퇴와 같은 시도 창 · 해시 줄). 틀리면 `WrongCredentials` 이고 제공자에 묻지 않는다.
+         * @details 비밀번호가 없는 계정(게스트 · 외부 로그인만)은 @p password 를 보지 않는다. @p clientKey 는 로그인과 같은 시도 제한의 단위다.
+         */
+        void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, const SecretText& password, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag );
         void listLinks( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /**
@@ -319,6 +323,13 @@ namespace sw
          * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`). 탈퇴 재인증: 읽기(`readDeletionChallenge`) → 해시 → 커밋(`requestDeletion`).
          */
         bool submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input );
+        /**
+         * @brief 세션의 비밀번호 재인증이 필요한 요청(탈퇴 · 외부 연동)을 시작합니다. 먼저 계정에 비밀번호가 있는지 읽고(`readSessionChallenge`), 있으면 시도 창 · 해시 줄 · 확인으로 보내고(`acceptCredentialAttempt`),
+         * 없으면 바로 이어 갑니다(탈퇴는 예약, 외부 연동은 제공자 확인).
+         */
+        void submitSessionChallengeRead( uint64 clientKey, LoginCallInput&& input );
+        /** @brief 비밀번호 확인을 마친(또는 필요 없는) 외부 연동을 제공자 확인으로 잇습니다. */
+        void resumeLinkPlatform( const LoginCallInput& input );
         /** @brief 로그인의 읽기 단계를 맡깁니다. */
         void submitLoginRead( uint64 callID );
         /** @brief 비밀번호 요청 @p callID 의 해시를 줄에 맡깁니다(자리는 요청이 든 티켓). */

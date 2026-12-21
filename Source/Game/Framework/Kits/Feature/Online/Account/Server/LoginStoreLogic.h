@@ -21,7 +21,7 @@
  *          연동은 이름과 외부 주체 레코드를 "없어야 함" 조건으로 넣는다. 이미 다른 계정의 것이면 `AlreadyLinked` 이며, 계정을 자동으로 합치지 않는 것은 사용자가 정한 정책이다.
  *
  *          느린 비밀번호 해시는 여기서 돌지 않는다(감사 O-3) — 이 객체는 `IPasswordHasher` 를 받지 않는다. 비밀번호 로그인은 세 단계다: 읽기(`readLoginChallenge`, 저장소) →
- *          해시(`PasswordHashQueue`, 작업 풀) → 커밋(`passwordLogin`, 저장소). 비밀번호가 있는 계정의 탈퇴도 같은 세 단계다(`readDeletionChallenge` → 해시 → `requestDeletion`). 가입 · 연동은 해시(새 솔트) → 커밋 두 단계이고 해시를 마친 값(`PasswordHashRecord`)을 받는다.
+ *          해시(`PasswordHashQueue`, 작업 풀) → 커밋(`passwordLogin`, 저장소). 비밀번호가 있는 계정의 탈퇴도 같은 세 단계다(`readSessionChallenge` → 해시 → `requestDeletion`). 외부 연동도 같은 읽기 · 해시 뒤 `confirmPassword` 로 확인한다. 가입 · 연동은 해시(새 솔트) → 커밋 두 단계이고 해시를 마친 값(`PasswordHashRecord`)을 받는다.
  *          읽기와 커밋 사이가 벌어져도 낙관적 버전 조건이 정합성을 지킨다 — 커밋이 다시 읽은 솔트 · 매개변수가 해시한 것과 같으면 계산한 해시를 그대로 쓰고, 다르면 해시 단계로 돌아간다.
  */
 #pragma once
@@ -106,7 +106,7 @@ namespace sw
     };
 
     /**
-     * @brief 로그인해 있는 세션이 비밀번호를 다시 보이는 증명입니다(탈퇴 재인증). 해시 단계가 푼 문제와 답을 가리킨다(빌려 쓴다). 둘 다 비어 있으면 증명이 없다.
+     * @brief 로그인해 있는 세션이 비밀번호를 다시 보이는 증명입니다(탈퇴 · 외부 연동 앞의 재인증). 해시 단계가 푼 문제와 답을 가리킨다(빌려 쓴다). 둘 다 비어 있으면 증명이 없다.
      * @details 비밀번호가 없는 계정(게스트 · 외부 로그인만)은 확인할 비밀이 없어 증명 없이도 된다. 비밀번호가 있는 계정은 증명이 없으면 거절한다.
      */
     struct PasswordProof
@@ -192,10 +192,15 @@ namespace sw
         LoginServiceResult unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now );
         LoginServiceResult listLinks( const LoginSessionToken& token, UnixMilliseconds now, AccountLinkSummary& outSummary );
         /**
-         * @brief 탈퇴 재인증의 읽기 단계입니다. 세션을 확인하고, 비밀번호가 있는 계정이면 @p outChallenge 를 풀어 `_bKnownAccount` 를 켭니다. 꺼져 있으면 비밀번호가 없는 계정이라 해시가 필요 없다.
-         * @details 풀면 해시하고 `requestDeletion` 의 @p proof 로 넘긴다. 다시 해시하는 일(`_bRehash`)은 하지 않는다.
+         * @brief 로그인해 있는 세션의 비밀번호 재인증(탈퇴 · 외부 연동 앞)의 읽기 단계입니다. 세션을 확인하고, 비밀번호가 있는 계정이면 @p outChallenge 를 풀어 `_bKnownAccount` 를 켭니다. 꺼져 있으면 비밀번호가 없는 계정이라 해시가 필요 없다.
+         * @details 풀면 해시하고 `requestDeletion` · `confirmPassword` 의 @p proof 로 넘긴다. 다시 해시하는 일(`_bRehash`)은 하지 않는다.
          */
-        LoginServiceResult readDeletionChallenge( const LoginSessionToken& token, UnixMilliseconds now, PasswordHashChallenge& outChallenge );
+        LoginServiceResult readSessionChallenge( const LoginSessionToken& token, UnixMilliseconds now, PasswordHashChallenge& outChallenge );
+        /**
+         * @brief 세션 계정의 비밀번호를 @p proof 로 확인만 합니다(상태는 바꾸지 않는다). 비밀번호가 없는 계정은 Ok 이고, 있는 계정은 증명이 없거나 틀리면 `WrongCredentials` 입니다.
+         * @details 외부 연동(`LinkPlatform`)이 제공자 확인 앞에서 쓴다. 해시가 낡았으면 @p outbHashStale 을 켜고 `kUnavailable` 이다.
+         */
+        LoginServiceResult confirmPassword( const LoginSessionToken& token, const PasswordProof& proof, UnixMilliseconds now, bool& outbHashStale );
         /**
          * @brief 탈퇴를 예약하고 세션을 끊습니다. 유예 시간은 `_deletionGrace` 이며, 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. 이미 예약돼 있으면 그 시각을 반환합니다.
          * @details 비밀번호가 있는 계정은 @p proof 의 해시가 맞아야 한다(없거나 틀리면 `WrongCredentials`). 그사이 비밀번호 · 매개변수가 바뀌었으면 @p outbHashStale 을 켜고 `kUnavailable` 이다 — 부른 쪽이 읽기부터 다시 한다.
