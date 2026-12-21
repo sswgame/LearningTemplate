@@ -36,7 +36,8 @@ namespace sw
     {
         Floor = 0,
         Structure, ///< 벽 · 문. 위층 바닥을 받친다
-        Furniture
+        Furniture,
+        Count ///< 끝 표식(리플렉션 센티널). 층 수는 `kEnumCount<HousingPartLayer>` 가 읽는다
     };
 
     /** @brief 부품 하나의 스냅 지점(소켓)입니다. 다른 부품의 `snapTo` 가 이 종류를 가리키면 그 부품이 이 점에 붙습니다. */
