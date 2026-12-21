@@ -85,8 +85,8 @@ namespace sw
         const LogCheckResult result = classify( level, id );
         if ( result == LogCheckResult::Allowed )
         {
-            const string idText{ id };
-            VectorUtil::addUnique( inoutResult._listAllowedID, idText );
+            if ( containsID( inoutResult._listAllowedID, id ) == false )
+                inoutResult._listAllowedID.emplace_back( id );
             return;
         }
         if ( LogCheck::isFailure( result ) == false )
