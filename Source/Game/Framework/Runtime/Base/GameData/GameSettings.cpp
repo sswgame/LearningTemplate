@@ -176,7 +176,7 @@ namespace sw
 
     expected<void> GamePack::makeOwnedDataPath( string_view owner, string_view kindLabel, string& outPath ) const
     {
-        const auto itShared = _data._mapRequiredDataPack.find( string( kindLabel ) );
+        const auto itShared = _data._mapRequiredDataPack.find( kindLabel );
         if ( itShared == _data._mapRequiredDataPack.end() )
             return GamePackDataUtil::tryMakeOwnedKindPath( _packRoot.get(), owner, kindLabel, outPath );
         // 다른 팩의 데이터는 이 게임이 싣는 팩(게임 팩 + 의존을 따라 닿는 팩)에서만 읽는다(언리얼 플러그인 의존과 같은 자리).

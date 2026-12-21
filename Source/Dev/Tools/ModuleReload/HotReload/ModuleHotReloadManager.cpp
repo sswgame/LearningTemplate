@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Base/StdHeaders.h"
@@ -545,7 +546,7 @@ namespace sw
 
     ModuleHotReloadManager::ModuleRecord* ModuleHotReloadManager::findRecord( string_view moduleName ) const
     {
-        const auto it = _mapModule.find( string( moduleName ) );
+        const auto it = ContainerUtil::find( _mapModule, moduleName );
         return it != _mapModule.end() ? it->second.get() : nullptr;
     }
 

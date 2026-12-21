@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/SecureRandom.h"
@@ -250,13 +251,13 @@ namespace sw
 
     MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID )
     {
-        const auto stateIt = _mapModeState.find( string( modeID ) );
+        const auto stateIt = ContainerUtil::find( _mapModeState, modeID );
         return stateIt == _mapModeState.end() ? nullptr : &stateIt->second;
     }
 
     const MatchQueueLogic::ModeState* MatchQueueLogic::findModeState( string_view modeID ) const
     {
-        const auto stateIt = _mapModeState.find( string( modeID ) );
+        const auto stateIt = ContainerUtil::find( _mapModeState, modeID );
         return stateIt == _mapModeState.end() ? nullptr : &stateIt->second;
     }
 

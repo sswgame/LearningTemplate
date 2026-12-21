@@ -112,7 +112,7 @@ namespace sw
 
     int64 LocalPlatformServices::getStat( string_view statID ) const
     {
-        const auto mapIter = _mapStat.find( string( statID ) );
+        const auto mapIter = _mapStat.find( statID );
         return mapIter == _mapStat.end() ? 0 : mapIter->second;
     }
 

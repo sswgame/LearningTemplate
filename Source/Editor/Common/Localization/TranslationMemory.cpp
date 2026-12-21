@@ -116,7 +116,7 @@ namespace sw
     {
         if ( source.empty() || text.empty() )
             return false;
-        const auto it = _mapSourceToText.find( string( source ) );
+        const auto it = _mapSourceToText.find( source );
         if ( it != _mapSourceToText.end() && string_view( it->second._text ) == text )
             return false;
         _mapSourceToText[string( source )] = Entry{ string( text ), normalizeSource( source ) };
@@ -126,7 +126,7 @@ namespace sw
     bool TranslationMemory::findBestMatch( string_view source, TranslationMemoryMatch& outMatch, float32 minScore ) const
     {
         outMatch      = TranslationMemoryMatch{};
-        const auto it = _mapSourceToText.find( string( source ) );
+        const auto it = _mapSourceToText.find( source );
         if ( it != _mapSourceToText.end() )
         {
             outMatch._text          = it->second._text;

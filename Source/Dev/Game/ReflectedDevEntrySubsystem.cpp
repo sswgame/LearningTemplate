@@ -2,6 +2,7 @@
 
 #include "Dev/Game/ReflectedDevEntrySubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/PassKey.h"
@@ -404,7 +405,7 @@ namespace sw
 
     void ReflectedDevEntrySubsystem::removeModule( string_view moduleName )
     {
-        const auto it = _mapModuleEntry.find( string( moduleName ) );
+        const auto it = ContainerUtil::find( _mapModuleEntry, moduleName );
         if ( it == _mapModuleEntry.end() )
             return;
         // 줄이 사라지며 제 구독이 등록을 뺀다. 명령 레지스트리가 먼저 내려갔으면 그 목록이 닫혀 뺄 것이 없다.

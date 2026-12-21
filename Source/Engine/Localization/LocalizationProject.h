@@ -50,7 +50,7 @@ namespace sw
     public:
         const TEntry* findEntry( string_view key ) const
         {
-            const auto it = _mapEntry.find( string( key ) );
+            const auto it = _mapEntry.find( key );
             return it != _mapEntry.end() ? &it->second : nullptr;
         }
         TEntry&            getOrCreateEntry( string_view key ) { return _mapEntry[string( key )]; }
