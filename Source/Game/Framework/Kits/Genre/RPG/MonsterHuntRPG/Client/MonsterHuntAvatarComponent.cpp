@@ -121,6 +121,8 @@ namespace sw
         PrefabViewBatch _markers;
         PROPERTY( Transient )
         unique_ptr<MonsterHuntHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다)
+        PROPERTY( Transient )
+        vector<const MonsterHuntClueDef*> _listClue; ///< 감각 안의 단서. 프레임마다 비우고 다시 채운다(버퍼만 재사용한다 — 카탈로그의 것이라 프레임을 넘겨 쥐지 않는다)
     };
 
     MonsterHuntAvatarComponent::MonsterHuntAvatarComponent()
@@ -128,6 +130,7 @@ namespace sw
         , _bodies{}
         , _markers{}
         , _hudViewModel{}
+        , _listClue{}
     {
     }
 
@@ -142,11 +145,11 @@ namespace sw
     void MonsterHuntAvatarComponent::updateAvatar( GameObjectManager& manager, MonsterHuntGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        vector<const MonsterHuntClueDef*> listClue; // 카탈로그의 것이라 프레임을 넘겨 들지 않는다
+        _listClue.clear();
         if ( director.getPhase() == MonsterHuntPhase::Investigate )
-            director.collectNearbyClues( listClue );
-        updateHUD( director, listClue.empty() == false );
-        drawFrame( _bodies, _markers, manager, &MonsterHuntAvatarComponent::draw, director, listClue, manager );
+            director.collectNearbyClues( _listClue );
+        updateHUD( director, _listClue.empty() == false );
+        drawFrame( _bodies, _markers, manager, &MonsterHuntAvatarComponent::draw, director, _listClue, manager );
     }
 
     void MonsterHuntAvatarComponent::submitInput( const GameModeInput& input, MonsterHuntGameModeComponent& director ) const

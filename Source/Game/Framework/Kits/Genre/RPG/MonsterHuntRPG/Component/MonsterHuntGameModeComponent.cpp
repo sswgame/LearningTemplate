@@ -36,6 +36,8 @@ namespace sw
         , _listQuestEvent{}
         , _pSkillTreeCatalog{}
         , _skills{}
+        , _bWeaknessKnown{ SW_FALSE }
+        , _reserved{ 0 }
         , _bag{}
         , _run{}
         , _listInvestigationEvent{}
@@ -235,11 +237,11 @@ namespace sw
         return stepID.empty() ? string( "none" ) : string( stepID.c_str() );
     }
 
-    int32 MonsterHuntGameModeComponent::getSignIntensity() const
+    void MonsterHuntGameModeComponent::refreshSignIntensity()
     {
         StatBlock stats;
         computeStats( stats );
-        return static_cast<int32>( stats.getValue( _pCatalog->getCombat()._intensityStat ) );
+        _signIntensity = static_cast<int32>( stats.getValue( _pCatalog->getCombat()._intensityStat ) );
     }
 
     bool MonsterHuntGameModeComponent::submitLearnSkill()
@@ -257,6 +259,7 @@ namespace sw
                 continue;
             getSoundQueue().queueEvent( _learnSound );
             SW_LOG_INFO_ID( "MonsterHunt.SkillEquipped", "[MonsterHunt] '%#' is back in a slot", learnedID.c_str() );
+            refreshSignIntensity();
             return true;
         }
         for ( const SkillDef& skill : pTree->_listSkill )
@@ -267,6 +270,7 @@ namespace sw
             (void)equipInFreeSlot( skill._id ); // 슬롯이 없으면 배우기만 한다
             getSoundQueue().queueEvent( _learnSound );
             SW_LOG_INFO_ID( "MonsterHunt.SkillLearned", "[MonsterHunt] learned '%#' (%# points left)", skill._id.c_str(), _skills.getPoints() );
+            refreshSignIntensity();
             return true;
         }
         return false;
@@ -292,6 +296,7 @@ namespace sw
                     continue;
                 getSoundQueue().queueEvent( _mutagenSound );
                 SW_LOG_INFO_ID( "MonsterHunt.MutagenEquipped", "[MonsterHunt] mutagen '%#' in group %# matches %# skills", mutagen.c_str(), group, mutagens.countMatches( group ) );
+                refreshSignIntensity();
                 return true;
             }
         }
@@ -311,6 +316,8 @@ namespace sw
         if ( bEquipped == false || initializeSkills() == false )
             return false;
         _run.emplace( std::move( *run ) );
+        refreshSignIntensity();
+        refreshWeaknessKnown();
         _attackCooldown.clear();
         _dodge.clear();
         _monsterAttack.clear();
@@ -340,11 +347,11 @@ namespace sw
         getInvestigation().senseClues( getPlayerPosition()._value, _senseRadius, outListClue );
     }
 
-    bool MonsterHuntGameModeComponent::isWeaknessKnown() const
+    void MonsterHuntGameModeComponent::refreshWeaknessKnown()
     {
         vector<const MonsterHuntWeakness*> listWeakness;
         getBestiary().collectKnownWeaknesses( _monster.key(), listWeakness );
-        return listWeakness.empty() == false;
+        _bWeaknessKnown = listWeakness.empty() == false ? SW_TRUE : SW_FALSE;
     }
 
     bool MonsterHuntGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -559,6 +566,7 @@ namespace sw
             return false;
         _bonusLevel = _levelUpGain;
         requireRun()._mutagens.setCharacterLevel( getHunterLevel() );
+        refreshSignIntensity();
         getSoundQueue().queueEvent( _learnSound );
         SW_LOG_INFO_ID( "MonsterHunt.LevelUp", "[MonsterHunt] training done: the hunter is level %# now", getHunterLevel() );
         return true;
@@ -582,6 +590,7 @@ namespace sw
                 {
                     mutagens.clearSlot( group, slot );
                     SW_LOG_INFO_ID( "MonsterHunt.SkillUnequipped", "[MonsterHunt] '%#' leaves its slot", listEquipped.front().c_str() );
+                    refreshSignIntensity();
                     return true;
                 }
             }
@@ -675,6 +684,8 @@ namespace sw
         }
         _listBestiaryEvent.clear();
         run._bestiary.pollEvents( _listBestiaryEvent );
+        if ( _listBestiaryEvent.empty() == false )
+            refreshWeaknessKnown(); // 도감은 이 알림과 함께 바뀐다
         for ( const MonsterHuntBestiaryEvent& event : _listBestiaryEvent )
         {
             getSoundQueue().queueEvent( _knowledgeSound );
@@ -806,5 +817,7 @@ namespace sw
                 return;
         }
         _skills = std::move( skills );
+        refreshSignIntensity();
+        refreshWeaknessKnown();
     }
 } // namespace sw
