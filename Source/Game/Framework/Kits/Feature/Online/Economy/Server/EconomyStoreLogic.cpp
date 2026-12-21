@@ -670,14 +670,18 @@ namespace sw
             return ServiceStoreResult::Ok;
         if ( read != ServiceStoreResult::Ok )
             return read == ServiceStoreResult::Corrupt ? ServiceStoreResult::Invalid : read; // 깨졌으면 그 스토어의 환불 조회는 고칠 때까지 기다린다
-        outLastRead = UnixMilliseconds{ record._lastReadMs };
+        if ( record._lastRead < UnixMilliseconds{} )
+            return ServiceStoreResult::Invalid; // 깨진 레코드와 같다 — 음수 시각을 기준으로 환불 조회를 하지 않는다
+        outLastRead = record._lastRead;
         return ServiceStoreResult::Ok;
     }
 
     ServiceStoreResult EconomyStoreLogic::writeRefundCursor( IServiceStoreConnection& connection, string_view storeName, UnixMilliseconds lastRead )
     {
+        if ( lastRead < UnixMilliseconds{} )
+            return ServiceStoreResult::Invalid;
         EconomyRefundCursorRecord record;
-        record._lastReadMs = lastRead.count();
+        record._lastRead = lastRead;
         ServiceTransaction transaction;
         transaction.put( getRefundCursorTable(), storeName, record );
         return ServiceCommitRunner::commitOnce( connection, transaction );

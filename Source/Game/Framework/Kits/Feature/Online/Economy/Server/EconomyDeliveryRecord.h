@@ -120,8 +120,8 @@ namespace sw
     struct EconomyRefundCursorRecord
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0 )
-        int64 _lastReadMs{ 0 };
+        PROPERTY( Name = "_lastReadMs" )
+        UnixMilliseconds _lastRead{}; ///< 저장 이름은 그대로다. 음수는 `EconomyStoreLogic::readRefundCursor` · `writeRefundCursor` 가 거절한다
 
         ServiceRecordUnknownFields _unknownProperties{};
     };
