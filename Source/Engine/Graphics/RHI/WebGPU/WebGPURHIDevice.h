@@ -134,6 +134,19 @@ namespace sw
         WGPUBindGroup _group{ nullptr };
         uint32        _dynamicOffsetCount{ 0 };
         uint32        _arrDynamicOffset[WebGPUPipelineRecord::kMaxDynamicUniformBuffers]{};
+
+        /** @brief 같은 그룹을 같은 동적 오프셋으로 거는지입니다(열린 패스에 이미 건 것을 다시 걸지 않으려고 본다). */
+        [[nodiscard]] bool isSame( const WebGPUBoundGroup& other ) const
+        {
+            if ( _group != other._group || _dynamicOffsetCount != other._dynamicOffsetCount )
+                return false;
+            for ( uint32 index = 0; index < _dynamicOffsetCount; ++index )
+            {
+                if ( _arrDynamicOffset[index] != other._arrDynamicOffset[index] )
+                    return false;
+            }
+            return true;
+        }
     };
 
     /**

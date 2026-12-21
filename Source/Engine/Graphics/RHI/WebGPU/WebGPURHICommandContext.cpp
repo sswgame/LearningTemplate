@@ -171,7 +171,9 @@ namespace sw
         if ( encoder == nullptr )
             return nullptr;
         WGPUComputePassDescriptor desc{};
-        _state._computePass = wgpuCommandEncoderBeginComputePass( encoder, &desc );
+        _state._computePass                                               = wgpuCommandEncoderBeginComputePass( encoder, &desc );
+        _state._boundComputePSO                                           = nullptr; // 새 패스 인코더는 파이프라인 · 그룹이 비어 있다
+        _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Compute )] = WebGPUBoundGroup{};
         return _state._computePass;
     }
 
@@ -251,11 +253,12 @@ namespace sw
         }
 
         WGPURenderPassDescriptor passDesc{};
-        passDesc.colorAttachmentCount   = colorCount;
-        passDesc.colorAttachments       = colorCount > 0 ? arrColor : nullptr;
-        passDesc.depthStencilAttachment = bDepth ? &depth : nullptr;
-        _state._renderPass              = wgpuCommandEncoderBeginRenderPass( encoder, &passDesc );
-        _state._boundRenderPSO          = nullptr;
+        passDesc.colorAttachmentCount                                      = colorCount;
+        passDesc.colorAttachments                                          = colorCount > 0 ? arrColor : nullptr;
+        passDesc.depthStencilAttachment                                    = bDepth ? &depth : nullptr;
+        _state._renderPass                                                 = wgpuCommandEncoderBeginRenderPass( encoder, &passDesc );
+        _state._boundRenderPSO                                             = nullptr;
+        _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Graphics )] = WebGPUBoundGroup{};
         if ( _state._renderPass == nullptr )
             return RHIRenderPassBeginResult::Failed;
         return RHIRenderPassBeginResult::Begun;
@@ -517,8 +520,13 @@ namespace sw
         if ( bBound == false )
             return false;
         const WebGPUBoundGroup bound = findBindGroup( *pPipeline, RHIBindPoint::Graphics );
-        if ( bound._group != nullptr ) // 그룹은 캐시가 가진다 — 인코더가 기록한 동안 붙들고 있다(명세)
+        // 그룹은 캐시가 가진다 — 인코더가 기록한 동안 붙들고 있다(명세). 열린 패스에 이미 건 그룹 · 오프셋이면 다시 걸지 않는다.
+        WebGPUBoundGroup& setGroup = _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Graphics )];
+        if ( bound._group != nullptr && bound.isSame( setGroup ) == false )
+        {
             wgpuRenderPassEncoderSetBindGroup( _state._renderPass, 0, bound._group, bound._dynamicOffsetCount, bound._arrDynamicOffset );
+            setGroup = bound;
+        }
         return true;
     }
 
@@ -584,10 +592,18 @@ namespace sw
         const WGPUComputePassEncoder pass = ensureComputePass();
         if ( pass == nullptr )
             return nullptr;
-        wgpuComputePassEncoderSetPipeline( pass, pPipeline->_computePipeline );
-        const WebGPUBoundGroup bound = findBindGroup( *pPipeline, RHIBindPoint::Compute );
-        if ( bound._group != nullptr )
+        if ( _state._boundComputePSO != _bindings._computePSO )
+        {
+            wgpuComputePassEncoderSetPipeline( pass, pPipeline->_computePipeline );
+            _state._boundComputePSO = _bindings._computePSO;
+        }
+        const WebGPUBoundGroup bound    = findBindGroup( *pPipeline, RHIBindPoint::Compute );
+        WebGPUBoundGroup&      setGroup = _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Compute )];
+        if ( bound._group != nullptr && bound.isSame( setGroup ) == false )
+        {
             wgpuComputePassEncoderSetBindGroup( pass, 0, bound._group, bound._dynamicOffsetCount, bound._arrDynamicOffset );
+            setGroup = bound;
+        }
         return pass;
     }
 

@@ -911,14 +911,11 @@ namespace sw
         // 디버그 라벨 함수가 없어도(검증 레이어 없는 실행) 패스 이름은 남긴다 — 디바이스 손실 로그가 이것을 읽는다.
         if ( pName != nullptr )
             _lastEventMarker.assignTruncated( pName );
-        VkCommandBuffer cmd               = commandBuffer();
-        const bool      bCannotBeginLabel = pName == nullptr || isRecordable( "beginEventMarker" ) == false || _pDevice->_instance.isValid() == false;
-        if ( bCannotBeginLabel )
-            return;
-
-        PFN_vkCmdBeginDebugUtilsLabelEXT pFn = reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>(
-            vkGetInstanceProcAddr( _pDevice->_instance.get(), "vkCmdBeginDebugUtilsLabelEXT" ) );
-        if ( pFn == nullptr )
+        VkCommandBuffer cmd = commandBuffer();
+        // 함수는 장치가 한 번 얻어 둔다(`createDebugMessenger`) — 패스마다 글로 찾지 않는다.
+        PFN_vkCmdBeginDebugUtilsLabelEXT pFn               = reinterpret_cast<PFN_vkCmdBeginDebugUtilsLabelEXT>( _pDevice->_pCmdBeginDebugLabel );
+        const bool                       bCannotBeginLabel = pFn == nullptr || pName == nullptr;
+        if ( bCannotBeginLabel || isRecordable( "beginEventMarker" ) == false )
             return;
 
         VkDebugUtilsLabelEXT label{};
@@ -929,13 +926,9 @@ namespace sw
 
     void VulkanRHICommandContext::endEventMarker()
     {
-        VkCommandBuffer cmd = commandBuffer();
-        if ( isRecordable( "endEventMarker" ) == false || _pDevice->_instance.isValid() == false )
-            return;
-
-        PFN_vkCmdEndDebugUtilsLabelEXT pFn = reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>(
-            vkGetInstanceProcAddr( _pDevice->_instance.get(), "vkCmdEndDebugUtilsLabelEXT" ) );
-        if ( pFn != nullptr )
+        VkCommandBuffer                cmd = commandBuffer();
+        PFN_vkCmdEndDebugUtilsLabelEXT pFn = reinterpret_cast<PFN_vkCmdEndDebugUtilsLabelEXT>( _pDevice->_pCmdEndDebugLabel );
+        if ( pFn != nullptr && isRecordable( "endEventMarker" ) )
             pFn( cmd );
     }
 } // namespace sw

@@ -130,6 +130,9 @@ namespace sw
         , _pGetCheckpointData{ nullptr }
         , _pCmdWriteBufferMarker{ nullptr }
         , _pSetHDRMetadata{ nullptr }
+        , _pCmdBeginDebugLabel{ nullptr }
+        , _pCmdEndDebugLabel{ nullptr }
+        , _pSetDebugObjectName{ nullptr }
         , _pCmdDrawIndirectCount{ nullptr }
         , _pCmdDrawIndexedIndirectCount{ nullptr }
         , _breadcrumbBuffer{ VK_NULL_HANDLE }
@@ -1054,6 +1057,11 @@ namespace sw
     {
         if ( _bEnableValidationLayers == SW_FALSE )
             return;
+        // VK_EXT_debug_utils 는 검증을 켠 인스턴스에만 있다(createInstance). 이벤트 표지 · 이름 붙이기가 호출마다 글로 찾지 않도록 한 번만 얻는다.
+        // https://docs.vulkan.org/refpages/latest/refpages/source/vkGetInstanceProcAddr.html
+        _pCmdBeginDebugLabel = reinterpret_cast<void*>( vkGetInstanceProcAddr( _instance.get(), "vkCmdBeginDebugUtilsLabelEXT" ) );
+        _pCmdEndDebugLabel   = reinterpret_cast<void*>( vkGetInstanceProcAddr( _instance.get(), "vkCmdEndDebugUtilsLabelEXT" ) );
+        _pSetDebugObjectName = reinterpret_cast<void*>( vkGetInstanceProcAddr( _instance.get(), "vkSetDebugUtilsObjectNameEXT" ) );
         VkDebugUtilsMessengerCreateInfoEXT createInfo{};
         createInfo.sType           = VK_STRUCTURE_TYPE_DEBUG_UTILS_MESSENGER_CREATE_INFO_EXT;
         createInfo.messageSeverity = VK_DEBUG_UTILS_MESSAGE_SEVERITY_VERBOSE_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_WARNING_BIT_EXT | VK_DEBUG_UTILS_MESSAGE_SEVERITY_ERROR_BIT_EXT;

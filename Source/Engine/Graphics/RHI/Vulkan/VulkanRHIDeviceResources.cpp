@@ -348,12 +348,9 @@ namespace sw
         if ( pRecord == nullptr || pRecord->_image == VK_NULL_HANDLE )
             return;
         _memoryAllocator.setName( pRecord->_memory, pName );
-        if ( _instance.isValid() == false )
-            return;
-        // VK_EXT_debug_utils 가 켜진 인스턴스에서만 함수가 있다(이벤트 표지 vkCmdBeginDebugUtilsLabelEXT 와 같은 조회) — 없으면 이름을 붙이지 않는다.
+        // VK_EXT_debug_utils 가 켜진 인스턴스에서만 함수가 있다(`createDebugMessenger` 가 한 번 얻는다) — 없으면 이름을 붙이지 않는다.
         // https://docs.vulkan.org/refpages/latest/refpages/source/vkSetDebugUtilsObjectNameEXT.html
-        const PFN_vkSetDebugUtilsObjectNameEXT pfnSetName =
-            reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>( vkGetInstanceProcAddr( _instance.get(), "vkSetDebugUtilsObjectNameEXT" ) );
+        const PFN_vkSetDebugUtilsObjectNameEXT pfnSetName = reinterpret_cast<PFN_vkSetDebugUtilsObjectNameEXT>( _pSetDebugObjectName );
         if ( pfnSetName == nullptr )
             return;
         VkDebugUtilsObjectNameInfoEXT nameInfo{};
