@@ -821,8 +821,7 @@ namespace sw::editor
                         MeshVertex&  vertex     = cap._arrVertex[corner];
                         vertex                  = sample._arrVertex[0];
                         vertex.setPosition( listPoint3[pointIndex] );
-                        vertex._arrUV[0] = listPoint2[pointIndex]._x * fractureSettings._interiorUvScale;
-                        vertex._arrUV[1] = listPoint2[pointIndex]._y * fractureSettings._interiorUvScale;
+                        vertex.setUV( listPoint2[pointIndex] * fractureSettings._interiorUvScale );
                     }
                     if ( hasDistinctCorners( cap ) )
                         inoutListNew.push_back( cap );
@@ -1328,7 +1327,7 @@ namespace sw::editor
             geometry._listIndex.push_back( static_cast<uint32>( geometry._listPosition.size() ) );
             geometry._listPosition.push_back( vertex.getPosition() );
             geometry._listNormal.push_back( vertex.getNormal() );
-            geometry._listUV.push_back( float2{ vertex._arrUV[0], vertex._arrUV[1] } );
+            geometry._listUV.push_back( vertex.getUV() );
         }
         return geometry.getTriangleCount() > 0 && AppearanceGeometry::isClosed( geometry );
     }

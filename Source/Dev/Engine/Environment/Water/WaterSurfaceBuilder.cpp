@@ -44,10 +44,9 @@ namespace sw
                 MeshVertex vertex{};
                 vertex.setPosition( localPosition );
                 vertex._arrNormal[1] = 1.0f;
-                vertex._arrUV[0]     = localPosition._x;
-                vertex._arrUV[1]     = localPosition._z;
+                vertex.setUV( float2{ localPosition._x, localPosition._z } );
                 // UV 가 xz 그대로라 평평한 수면(호수)의 탄젠트는 +x, 손잡이 +1 이다(`Mesh::computeTangents` 가 구하는 값). 강은 높이가 변해 다시 구한다.
-                vertex._arrTangent[0] = 1.0f;
+                vertex.setTangent( float3{ 1.0f, 0.0f, 0.0f } );
                 vertex._arrTangent[3] = 1.0f;
                 // 색: rg 는 흐름 방향(강), b 는 0, a 는 물 깊이(m)다. water.hlsl 이 읽는다.
                 vertex._arrColor[0] = flow._x;

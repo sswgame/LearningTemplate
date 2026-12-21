@@ -230,11 +230,9 @@ namespace sw
                         const MeshVertex& v2 = listVertex[listIndex[index + 2]];
                         const float3      p0 = v0.getPosition();
                         sum._doubleArea += static_cast<float64>( ( v1.getPosition() - p0 ).cross( v2.getPosition() - p0 ).getLength() );
-                        const float32 du1 = v1._arrUV[0] - v0._arrUV[0];
-                        const float32 dv1 = v1._arrUV[1] - v0._arrUV[1];
-                        const float32 du2 = v2._arrUV[0] - v0._arrUV[0];
-                        const float32 dv2 = v2._arrUV[1] - v0._arrUV[1];
-                        sum._doubleUVArea += MathUtil::abs( static_cast<float64>( du1 ) * dv2 - static_cast<float64>( dv1 ) * du2 );
+                        const float2 uvEdge1 = v1.getUV() - v0.getUV();
+                        const float2 uvEdge2 = v2.getUV() - v0.getUV();
+                        sum._doubleUVArea += MathUtil::abs( static_cast<float64>( uvEdge1._x ) * uvEdge2._y - static_cast<float64>( uvEdge1._y ) * uvEdge2._x );
                         ++sum._triangleCount;
                     }
                     return sum;
