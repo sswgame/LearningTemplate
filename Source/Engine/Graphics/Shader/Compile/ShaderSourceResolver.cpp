@@ -162,7 +162,7 @@ namespace sw
 
     optional<RHIBackend> ShaderBinaryLocation::findBinaryFormat( string_view path )
     {
-        const vector<string_view> listPart = StringUtil::split( path, "/", { ._bDropEmpty = true } );
+        const vector<string_view> listPart = StringUtil::split( path, "/", StringUtil::kSplitDropEmpty );
         for ( size_t index = 0; index + 3 < listPart.size(); ++index ) // `shaders` · `bin` · 형식 폴더 · 파일
         {
             if ( StringUtil::equals( listPart[index], constant::path::kShaderFolder, TextCase::IgnoreCase ) == false )

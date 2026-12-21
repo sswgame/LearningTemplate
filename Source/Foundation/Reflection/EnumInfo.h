@@ -410,7 +410,7 @@ namespace sw
         {
             int64 result{ 0 };
             bool  bAnyToken = false;
-            for ( const string_view token : StringUtil::split( text, "|", { ._bTrim = true, ._bDropEmpty = true } ) )
+            for ( const string_view token : StringUtil::split( text, "|", StringUtil::kSplitTrimDropEmpty ) )
             {
                 int64      tokenValue{ 0 };
                 const bool bKnown = findValueByText( token, tokenValue );

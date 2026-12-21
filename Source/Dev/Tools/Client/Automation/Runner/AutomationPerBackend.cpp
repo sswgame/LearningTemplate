@@ -488,7 +488,7 @@ namespace sw
     {
         using Internal = AutomationPerBackendInternal;
         vector<string>            listBackend;
-        const vector<string_view> listName = StringUtil::split( text, ",", { ._bTrim = true, ._bDropEmpty = true } );
+        const vector<string_view> listName = StringUtil::split( text, ",", StringUtil::kSplitTrimDropEmpty );
         // 표 순서로 모은다 — 적은 순서와 무관하게 보고 · 종료 코드의 "첫 실패" 가 늘 같다.
         // `all` 은 이 플랫폼의 검증 백엔드다(`RHIAvailability::getScenarioBackends`, 쿠킹 표 `scenario_backends`, 리눅스는 vk · gl). 이름을 적은 백엔드는 그대로 띄우고, 못 돌면 자식이 건너뜀(77)으로 끝난다.
         const bool                   bAll         = listName.size() == 1 && listName[0] == "all";

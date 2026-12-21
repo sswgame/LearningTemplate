@@ -712,7 +712,7 @@ namespace sw::editor
             if ( FileUtil::readOptionalTextFile( endedRecord, recordText ) != ReadResult::Read )
                 return;
             vector<AbsolutePath> listLeftFolder; // 다른 에디터 상태 폴더(자동화 실행)의 것 · 넘겨받지 못한 것 — 그 뿌리를 여는 에디터가 거둔다
-            for ( const string_view line : StringUtil::split( recordText, "\n", { ._bDropEmpty = true } ) )
+            for ( const string_view line : StringUtil::split( recordText, "\n", StringUtil::kSplitDropEmpty ) )
             {
                 const optional<AbsolutePath> folder = AbsolutePath::tryMake( line );
                 if ( folder.has_value() == false || FileUtil::isFolder( *folder ) == false )

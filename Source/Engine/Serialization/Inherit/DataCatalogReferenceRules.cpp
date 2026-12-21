@@ -182,7 +182,7 @@ namespace sw
             template <typename TVisit>
             static void visitIDs( string_view value, bool bNamed, const TVisit& visit )
             {
-                for ( string_view token : StringUtil::split( value, XMLReadUtil::kListSeparators, { ._bTrim = true, ._bDropEmpty = true } ) )
+                for ( string_view token : StringUtil::split( value, XMLReadUtil::kListSeparators, StringUtil::kSplitTrimDropEmpty ) )
                 {
                     if ( bNamed )
                     {

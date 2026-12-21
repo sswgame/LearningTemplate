@@ -367,10 +367,8 @@ namespace sw::editor
                 EditorAutomationMark        found{};
                 if ( tryFindMark( runner, step, params._mark, found ) == false )
                     return true;
-                vector<string>    listPath;
-                StringSplitParams splitParams{};
-                splitParams._bDropEmpty = true;
-                for ( const string_view token : StringUtil::split( params._files, ";", splitParams ) )
+                vector<string> listPath;
+                for ( const string_view token : StringUtil::split( params._files, ";", StringUtil::kSplitDropEmpty ) )
                 {
                     const expected<AbsolutePath, DevCommandFailure> absolutePath = EditorAssetFileCommands::readSourceFileArgument( string( token ) );
                     listPath.push_back( absolutePath.has_value() ? absolutePath->str() : string( token ) );

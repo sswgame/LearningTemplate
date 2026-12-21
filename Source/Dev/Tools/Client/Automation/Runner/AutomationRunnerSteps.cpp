@@ -313,7 +313,7 @@ namespace sw
             if ( countComparisons( step, { "is", "sequence" } ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "needs exactly one of is · sequence" } );
             // 값이 하나도 없는 sequence 는 늘 맞는다(거칠 값이 없다) - 실행이 아니라 읽기에서 진다.
-            const bool bEmptySequence = step.findAttribute( "sequence" ) != nullptr && StringUtil::split( params->_sequence, ",", { ._bTrim = true, ._bDropEmpty = true } ).empty();
+            const bool bEmptySequence = step.findAttribute( "sequence" ) != nullptr && StringUtil::split( params->_sequence, ",", StringUtil::kSplitTrimDropEmpty ).empty();
             if ( bEmptySequence )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "sequence lists no value", params->_sequence } );
             return {};

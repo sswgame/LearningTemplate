@@ -83,7 +83,7 @@ namespace sw::editor
             /** @brief @p filter(쉼표 · 공백 · 탭 · 세미콜론으로 나눈 확장자 목록)가 비었거나 @p path 가 그중 하나와 맞으면(대소문자 무시) true 입니다. 한 개짜리(`".hlsl"`)도 같은 규칙이다. */
             static bool matchesExtensions( string_view path, string_view filter )
             {
-                const vector<string_view> listExtension = StringUtil::split( filter, ", \t;", { ._bDropEmpty = true } );
+                const vector<string_view> listExtension = StringUtil::split( filter, ", \t;", StringUtil::kSplitDropEmpty );
                 for ( const string_view extension : listExtension )
                 {
                     if ( PathText::hasExtension( path, extension ) )

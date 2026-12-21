@@ -111,7 +111,7 @@ namespace sw
             {
                 AbsolutePath current  = root.join( {} );
                 bool         bPresent = true; // 앞 성분까지 디스크에 있다 — 없는 성분 아래는 있을 수 없어 더 훑지 않는다
-                for ( const string_view component : StringUtil::split( relative, separators, { ._bDropEmpty = true } ) )
+                for ( const string_view component : StringUtil::split( relative, separators, StringUtil::kSplitDropEmpty ) )
                 {
                     string match;
                     if ( bPresent && findEntryIgnoringCase( current, component, match ) )

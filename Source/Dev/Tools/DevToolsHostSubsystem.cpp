@@ -117,7 +117,7 @@ namespace sw
                 if ( nameList.empty() )
                     return;
                 const TypeRegistry& registry = engine::getSubsystem<TypeRegistry>();
-                for ( const string_view part : StringUtil::split( string_view{ nameList }, ",", { ._bDropEmpty = true } ) )
+                for ( const string_view part : StringUtil::split( string_view{ nameList }, ",", StringUtil::kSplitDropEmpty ) )
                 {
                     const string_view name = StringUtil::trim( part );
                     if ( name.empty() )

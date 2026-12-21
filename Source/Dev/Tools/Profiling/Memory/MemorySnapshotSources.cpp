@@ -42,7 +42,7 @@ namespace sw
             static string foldStackText( string_view stackText )
             {
                 StringBuilder<constant::buffer::kMax1024> folded;
-                for ( const string_view line : StringUtil::split( stackText, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+                for ( const string_view line : StringUtil::split( stackText, "\n", StringUtil::kSplitTrimDropEmpty ) )
                 {
                     if ( folded.view().empty() == false )
                         folded.append( " < " );

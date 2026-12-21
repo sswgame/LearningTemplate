@@ -578,7 +578,7 @@ namespace sw
     bool StateHashHistorySubsystem::parseReport( string_view text, vector<StateHashSample>& outListSample )
     {
         outListSample.clear();
-        for ( const string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+        for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             const size_t    space = line.find( ' ' );
             StateHashSample sample;

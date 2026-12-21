@@ -77,7 +77,7 @@ namespace sw
             {
                 string bakeRetarget;
                 context._commandLine.overrideIfGiven( DevToolsArguments::kBakeRetarget, bakeRetarget );
-                const vector<string_view> listArgument = StringUtil::split( bakeRetarget, ",", { ._bDropEmpty = true } );
+                const vector<string_view> listArgument = StringUtil::split( bakeRetarget, ",", StringUtil::kSplitDropEmpty );
                 if ( listArgument.size() != 3 )
                 {
                     SW_LOG_ERROR_ID( "Headless.BakeRetargetExpectsProfile", "--bake-retarget expects <profile>,<source clip>,<output clip>" );

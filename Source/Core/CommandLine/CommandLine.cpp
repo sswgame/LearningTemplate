@@ -229,7 +229,7 @@ namespace sw
             return;
         }
 
-        for ( string_view line : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+        for ( string_view line : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
         {
             const bool bQuoted = line.size() >= 2 && line.front() == '"' && line.back() == '"';
             if ( bQuoted == false )

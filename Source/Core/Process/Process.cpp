@@ -96,7 +96,7 @@ namespace sw
     #error "Unsupported platform"
 #endif
         string found;
-        StringUtil::forEachToken( searchPath, kSeparator, StringUtil::kSplitDropEmpty, [&]( string_view token )
+        StringUtil::forEachToken( searchPath, kSeparator, [&]( string_view token )
         {
             const string_view folder = kStripQuotes ? StringUtil::trimQuotes( token ) : token;
             if ( AbsolutePath::isStrictAbsolute( folder ) == false )

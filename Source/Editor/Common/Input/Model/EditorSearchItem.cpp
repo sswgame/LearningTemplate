@@ -117,7 +117,7 @@ namespace sw::editor
     EditorSearchQuery EditorSearchQuery::parse( string_view pattern )
     {
         EditorSearchQuery query;
-        for ( const string_view word : StringUtil::split( pattern, " ", { ._bDropEmpty = true } ) )
+        for ( const string_view word : StringUtil::split( pattern, " ", StringUtil::kSplitDropEmpty ) )
         {
             const size_t colon         = word.find( ':' );
             const bool   bKeyValueWord = colon != string_view::npos && colon > 0 && colon + 1 < word.size();

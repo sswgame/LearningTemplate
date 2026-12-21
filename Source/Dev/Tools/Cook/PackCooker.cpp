@@ -1226,7 +1226,7 @@ namespace sw
                 if ( FileUtil::readTextFile( ledgerPath, text ).has_value() == false )
                     return false;
                 // 장부는 디스크의 글이다 — 이 이름으로 팩 폴더의 파일을 지우므로(`removeStaleSiblingPacks` · `removeOrphanDomainPacks`) 폴더 밖을 가리키는 줄(`..` · 구분자)은 받지 않는다.
-                for ( const string_view name : StringUtil::split( text, "\n", { ._bTrim = true, ._bDropEmpty = true } ) )
+                for ( const string_view name : StringUtil::split( text, "\n", StringUtil::kSplitTrimDropEmpty ) )
                 {
                     if ( PathText::isPlainFileName( name ) == false || PathText::hasExtension( name, ".pack" ) == false )
                     {
@@ -1704,7 +1704,7 @@ namespace sw
             return false;
 
         const string              normalized = PathText::normalizePath( relativePath ).str();
-        const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", { ._bDropEmpty = true } );
+        const vector<string_view> listFolder = StringUtil::split( PathText::getFolderPart( normalized ), "/", StringUtil::kSplitDropEmpty );
         const string_view         fileName   = PathText::getFileNamePart( normalized );
         if ( source != PackItemSource::Source )
             return PackCookerInternal::isOtherBackendShaderBinary( normalized, shaderFolder ) == false;

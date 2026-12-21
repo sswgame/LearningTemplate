@@ -112,7 +112,7 @@ namespace sw
                 if ( FileUtil::readOptionalTextFile( record, text ) != ReadResult::Read )
                     return; // 없거나 못 읽었다(못 읽은 것은 읽기가 알렸다)
                 bool bAllRemoved = true;
-                for ( const string_view line : StringUtil::split( text, "\n", { ._bDropEmpty = true } ) )
+                for ( const string_view line : StringUtil::split( text, "\n", StringUtil::kSplitDropEmpty ) )
                 {
                     const optional<AbsolutePath> pile = AbsolutePath::tryMake( line );
                     if ( pile.has_value() == false )

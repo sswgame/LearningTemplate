@@ -122,7 +122,7 @@ namespace sw
 
     bool AutomationImage::tryParseRegion( string_view text, AutomationImageRegion& outRegion )
     {
-        const vector<string_view> parts = StringUtil::split( text, ",", { ._bDropEmpty = true } );
+        const vector<string_view> parts = StringUtil::split( text, ",", StringUtil::kSplitDropEmpty );
         if ( parts.size() != 4 )
             return false;
         float32 arrValue[4]{};
