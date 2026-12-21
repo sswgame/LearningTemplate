@@ -371,26 +371,16 @@ namespace sw
         const SceneComponent* pRoot    = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
         if ( pManager == nullptr || pRoot == nullptr )
             return nullptr;
-        // 곁의 말 고르기는 행동 자리와 같은 계산(`InteractionView`)이다. 같은 거리의 말은 `selectBest` 가 오브젝트 id 로 가르므로 모으는 순서를 따로 정하지 않는다.
-        vector<WesternHorseComponent*> listHorse;
-        vector<InteractionCandidate>   listCandidate;
+        // 곁의 말 고르기는 행동 자리와 같은 계산(`NearestReachPicker`)이다.
+        NearestReachPicker<WesternHorseComponent> picker;
         for ( WesternHorseComponent* pHorse : pManager->getComponentRegistry().getAll<WesternHorseComponent>() )
         {
             const SceneComponent* pHorseScene = pHorse->findOwnerScene();
             if ( pHorseScene == nullptr )
                 continue;
-            InteractionCandidate candidate;
-            candidate._position             = pHorseScene->getWorldPosition();
-            candidate._objectID             = pHorse->getOwner()->getObjectID();
-            candidate._maxDistance          = _careRange;
-            candidate._bRequiresLineOfSight = SW_FALSE;
-            listHorse.push_back( pHorse );
-            listCandidate.push_back( candidate );
+            picker.add( *pHorse, pHorseScene->getWorldPosition(), pHorse->getOwner()->getObjectID(), _careRange );
         }
-        InteractionView viewer;
-        viewer._position           = pRoot->getWorldPosition();
-        const optional<int32> pick = InteractionView::selectBest( viewer, listCandidate, nullptr );
-        return pick.has_value() ? listHorse[static_cast<size_t>( *pick )] : nullptr;
+        return picker.pick( pRoot->getWorldPosition() );
     }
 
     void WesternGameModeComponent::frightenHorses( const WesternDeedComponent& deed )
