@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/Client/SRPGCursorComponent.h"
 
-#include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Input/Map/GameInputView.h"
@@ -104,12 +104,20 @@ namespace sw
         _listThreat.clear();
         if ( cursorUnit.has_value() )
             field.collectThreatCells( *cursorUnit, _listThreat );
+        // 칸마다 위협 목록을 훑으면 칸 수 × 위협 수다 — 표를 한 번 칠하고 칸당 한 번 읽는다.
+        const int32 width = field.getWidth();
+        _listThreatMark.assign( MathUtil::multiplySize( width, field.getHeight() ), SW_FALSE );
+        for ( const int2& threatCell : _listThreat )
+        {
+            if ( field.isInside( threatCell ) )
+                _listThreatMark[static_cast<size_t>( threatCell._y * width + threatCell._x )] = SW_TRUE;
+        }
         _cubeViews.begin();
         for ( int32 y = 0; y < field.getHeight(); ++y )
         {
-            for ( int32 x = 0; x < field.getWidth(); ++x )
+            for ( int32 x = 0; x < width; ++x )
             {
-                const bool bThreat = VectorUtil::contains( _listThreat, int2{ x, y } );
+                const bool bThreat = _listThreatMark[static_cast<size_t>( y * width + x )] != SW_FALSE;
                 (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( static_cast<float32>( x ), -_tileHalfExtent._y, static_cast<float32>( y ) ) }, tileScale, 0.0f,
                                        bThreat ? _threatColor : _tileColor );
             }

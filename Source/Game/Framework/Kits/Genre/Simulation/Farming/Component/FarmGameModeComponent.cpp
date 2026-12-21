@@ -90,6 +90,7 @@ namespace sw
         , _lastLoggedHour{ -1 }
         , _hourOfDay{ _stateSettings._clock._startHour }
         , _lastUsedTool{ FarmTool::Hoe }
+        , _fieldRevision{ 0 }
         , _toolUseCount{ 0 }
         , _bRaining{ SW_FALSE }
         , _bFarmerWalking{ SW_FALSE }
@@ -169,6 +170,7 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
+        ++_fieldRevision;                                                 // 밭 전체가 바뀌었다
         applyCropCatalog();                                               // 작물 카탈로그가 다시 읽혀 왕복했으면 가방 · 씨앗 목록도 새 판이다
         _stamina           = MathUtil::clamp( _stamina, 0, _maxStamina ); // 칸 사이 맞춤 — 최대는 설정이다
         _selectedSeedIndex = _listSeed.empty() ? 0 : MathUtil::clamp( _selectedSeedIndex, 0, static_cast<int32>( _listSeed.size() ) - 1 );
@@ -259,6 +261,7 @@ namespace sw
             _field.reset();
             return false;
         }
+        ++_fieldRevision; // 새 밭이다
         _shipment = FarmShippingBin{};
         _shipment.setCurrency( _pCropCatalog->getCurrency() ); // 정산 · 씨앗 값 · 시작 돈이 작물 카탈로그의 통화 하나를 쓴다
         // 시작 돈과 씨앗은 새 판에만 준다. 복원한 판에 덧쌓이지 않게 하기 위해서다.
@@ -454,6 +457,7 @@ namespace sw
             _stamina -= cost;
             _lastUsedTool = _tool;
             ++_toolUseCount;
+            ++_fieldRevision;
         }
         else if ( isAutoPlayOn() == false )
         {
@@ -539,6 +543,7 @@ namespace sw
         const bool bRaining = FarmGameModeComponentInternal::isRaining( *pState );
         _bRaining           = bRaining ? SW_TRUE : SW_FALSE;
         requireField().advanceDay( clock.getSeasonName(), bRaining );
+        ++_fieldRevision;
         _stamina        = bPassedOut ? _maxStamina / 2 : _maxStamina;
         _playerPosition = _playerStart;
         _facing         = float3{ 0.0f, 0.0f, 1.0f };

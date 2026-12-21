@@ -150,11 +150,12 @@ namespace sw
         vector<RTSUnitID>      listWorker;
         getWorld().collectUnits( [player]( const RTSUnit& unit )
         { return unit._owner == player && unit._pDef->_bWorker != SW_FALSE; }, listWorker );
+        const RTSUnitID mineralID = getWorld().findNearestResource( pPlayer->_startPosition, RTSResourceKind::Minerals, _settings._startMineralRadius ); // 일꾼마다 같은 물음이다
+        if ( mineralID.isValid() == false )
+            return;
         for ( const RTSUnitID workerID : listWorker )
         {
-            const RTSUnitID mineralID = getWorld().findNearestResource( pPlayer->_startPosition, RTSResourceKind::Minerals, _settings._startMineralRadius );
-            if ( mineralID.isValid() )
-                (void)getWorld().issueGather( workerID, mineralID );
+            (void)getWorld().issueGather( workerID, mineralID );
         }
     }
 
