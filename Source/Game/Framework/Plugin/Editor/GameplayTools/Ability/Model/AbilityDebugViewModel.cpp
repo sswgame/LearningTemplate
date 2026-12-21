@@ -15,24 +15,16 @@
 
 namespace sw::editor
 {
-    namespace
+    GameObject* AbilityDebugViewModel::findSelectedOwner()
     {
-        struct AbilityDebugViewModelInternal
+        editor::getMainSceneSelection().getSelectedObjects( _listSelected );
+        for ( GameObject* pObject : _listSelected )
         {
-            /** @brief 선택한 오브젝트 가운데 컴포넌트를 가진 첫 오브젝트입니다 — 도는 월드(메인 씬)를 디버그하는 창이라 메인 씬의 선택이다. 없으면 nullptr 입니다. */
-            [[nodiscard]] static GameObject* findSelectedOwner()
-            {
-                vector<GameObject*> listSelected;
-                editor::getMainSceneSelection().getSelectedObjects( listSelected );
-                for ( GameObject* pObject : listSelected )
-                {
-                    if ( pObject != nullptr && pObject->getComponent<AbilitySystemComponent>() != nullptr )
-                        return pObject;
-                }
-                return nullptr;
-            }
-        };
-    } // namespace
+            if ( pObject != nullptr && pObject->getComponent<AbilitySystemComponent>() != nullptr )
+                return pObject;
+        }
+        return nullptr;
+    }
 
     void AbilityDebugViewModel::gather( AbilityDebugViewState& outState )
     {
@@ -41,7 +33,7 @@ namespace sw::editor
         outState._bPlayStopped = EditorPlaySessionSubsystem::getUIState().isStopped() ? SW_TRUE : SW_FALSE;
 
         // 선택한 오브젝트에 컴포넌트가 있으면 그것을 보고, 없으면 목록에서 고른 것을 이어서 본다.
-        if ( GameObject* pSelected = AbilityDebugViewModelInternal::findSelectedOwner() )
+        if ( GameObject* pSelected = findSelectedOwner() )
             _pickedHandle = pSelected->getHandle();
         GameObjectManager* pObjects     = getActiveObjectManager();
         outState._bHasScene             = pObjects != nullptr ? SW_TRUE : SW_FALSE;

@@ -281,7 +281,7 @@ namespace sw::editor
                     const AbilityCatalogEntry& entry = list[static_cast<size_t>( entryIndex )];
                     if ( entry._kind != kind || isShownByFilter( entry ) == false )
                         continue;
-                    const bool          bIssue = VectorUtil::containsBy<&AbilityCatalogIssue::_entry>( _model.getIssues(), entryIndex );
+                    const bool          bIssue = entry._bHasIssue;
                     const EditorIDScope idScope( entryIndex );
                     // 문제가 있는 항목은 빨간 글 하나다(까닭은 오른쪽 상세의 문장).
                     {
@@ -318,14 +318,14 @@ namespace sw::editor
 
     bool AbilityCatalogPanel::drawIDCombo( const utf8* pID, AbilityEntryKind kind, string_view current, string& outID )
     {
-        bool bPicked = false;
-        _model.collectIDs( kind, _listScratchID );
+        bool                                     bPicked = false;
         const string                             preview( current.empty() ? string_view( SW_LOCKEY( "EdAbilityCatalog", "NoneChoice" ) ) : current );
         StringBuilder<constant::buffer::kMax128> comboID;
         comboID.appendFormat( "##%#", pID ); // 이름표는 줄 앞(`drawPropertyRowLabel`)이 이미 그렸다
         EditorChrome::setNextItemWidthColumns( 24.0f );
         if ( const EditorMenuScope combo = EditorWidgets::beginCombo( comboID.c_str(), preview.c_str() ) )
         {
+            _model.collectIDs( kind, _listScratchID ); // 열린 프레임에만 모은다(닫힌 콤보마다 id 문자열을 복사하지 않는다)
             for ( size_t index = 0; index < _listScratchID.size(); ++index )
             {
                 const string& id = _listScratchID[index];

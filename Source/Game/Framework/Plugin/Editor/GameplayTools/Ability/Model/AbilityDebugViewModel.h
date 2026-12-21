@@ -12,6 +12,11 @@
 
 #include "Foundation/Object/GameObjectHandle.h"
 
+namespace sw
+{
+    class GameObject;
+} // namespace sw
+
 namespace sw::editor
 {
     /** @brief 대상 고르기 목록의 한 줄입니다(활성 씬에서 `AbilitySystemComponent` 를 가진 오브젝트). */
@@ -48,6 +53,11 @@ namespace sw::editor
         void pickTarget( const GameObjectHandle& handle ) { _pickedHandle = handle; }
 
     private:
-        GameObjectHandle _pickedHandle{}; ///< 목록에서 고른(또는 선택으로 정한) 대상의 주인
+        /** @brief 선택한 오브젝트 가운데 컴포넌트를 가진 첫 오브젝트입니다 — 도는 월드(메인 씬)를 디버그하는 창이라 메인 씬의 선택이다. 없으면 nullptr 입니다. */
+        [[nodiscard]] GameObject* findSelectedOwner();
+
+    private:
+        GameObjectHandle    _pickedHandle{}; ///< 목록에서 고른(또는 선택으로 정한) 대상의 주인
+        vector<GameObject*> _listSelected{}; ///< 선택 목록 자리(프레임마다 지역 벡터를 새로 짓지 않는다)
     };
 } // namespace sw::editor
