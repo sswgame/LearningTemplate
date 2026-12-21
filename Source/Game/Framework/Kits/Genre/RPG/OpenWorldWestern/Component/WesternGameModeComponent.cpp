@@ -213,6 +213,12 @@ namespace sw
         return findOn<PawnComponent>( _player );
     }
 
+    const SceneComponent* WesternGameModeComponent::findPlayerScene() const
+    {
+        const PawnComponent* pPawn = findPlayerPawn();
+        return pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
+    }
+
     WesternHorseComponent* WesternGameModeComponent::findMountedHorse() const
     {
         const PawnComponent*  pRiderPawn = findPlayerPawn();
@@ -294,8 +300,7 @@ namespace sw
     void WesternGameModeComponent::useDeed()
     {
         GameObjectManager*    pManager = findMutableManager();
-        const PawnComponent*  pPawn    = findPlayerPawn();
-        const SceneComponent* pRoot    = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
+        const SceneComponent* pRoot    = findPlayerScene();
         if ( pManager == nullptr || pRoot == nullptr )
             return;
         WesternOutlaw& outlaw = requireOutlaw();
@@ -367,8 +372,7 @@ namespace sw
     WesternHorseComponent* WesternGameModeComponent::findNearestHorse()
     {
         GameObjectManager*    pManager = findMutableManager();
-        const PawnComponent*  pPawn    = findPlayerPawn();
-        const SceneComponent* pRoot    = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
+        const SceneComponent* pRoot    = findPlayerScene();
         if ( pManager == nullptr || pRoot == nullptr )
             return nullptr;
         // 곁의 말 고르기는 행동 자리와 같은 계산(`NearestReachPicker`)이다.
@@ -423,13 +427,12 @@ namespace sw
     void WesternGameModeComponent::updateLawSight()
     {
         GameObjectManager*    pManager      = findMutableManager();
-        const PawnComponent*  pPawn         = findPlayerPawn();
-        const SceneComponent* pRoot         = pPawn != nullptr ? pPawn->findOwnerScene() : nullptr;
+        const SceneComponent* pRoot         = findPlayerScene();
         const bool            bPlayerPlaced = pManager != nullptr && pRoot != nullptr;
         WesternOutlaw&        outlaw        = requireOutlaw();
         if ( bPlayerPlaced == false || outlaw.getWantedLevel() <= 0 )
             return;
-        if ( TargetFilter::isSelectable( *pPawn->getOwner() ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다(AI 시각 · 포탑과 같은 판정)
+        if ( TargetFilter::isSelectable( *pRoot->getOwner() ) == false ) // 숨었거나 쓰러진 사람은 보이지 않는다(AI 시각 · 포탑과 같은 판정)
             _listWitness.clear();
         else
             WesternWitnessComponent::collect( *pManager, _listWitness ); // 수집이 먼저 비운다 — 멤버는 용량만 넘긴다(수배 중 프레임마다 힙 할당을 하지 않는다)
