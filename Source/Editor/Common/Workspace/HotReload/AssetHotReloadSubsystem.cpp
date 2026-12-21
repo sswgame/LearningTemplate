@@ -337,18 +337,25 @@ namespace sw::editor
     void AssetHotReloadSubsystem::shutdown()
     {
         // 끝내지 못한 것을 먼저 적는다 — 아래 취소가 도는 원본의 나머지를 건너뛴다(끝난 원본을 다시 올려도 내용 해시가 같아 할 일이 없다).
-        vector<string> listPendingPath;
+        // 대기 원본은 파일 수만큼 늘 수 있다(대량 변경 뒤). 선형 검사로 하면 종료가 N^2 이므로 집합으로 한 번씩만 센다.
+        vector<string>        listPendingPath;
+        unordered_set<string> uniquePendingPath;
+        const auto            addPending = [&]( const string& relativePath )
+        {
+            if ( uniquePendingPath.insert( relativePath ).second )
+                listPendingPath.push_back( relativePath );
+        };
         for ( const EditorAssetImportItem& request : _runningImport )
         {
-            VectorUtil::addUnique( listPendingPath, request._relativePath );
+            addPending( request._relativePath );
         }
         for ( const EditorAssetImportItem& request : _queuedImport )
         {
-            VectorUtil::addUnique( listPendingPath, request._relativePath );
+            addPending( request._relativePath );
         }
         for ( const string& deferredPath : _deferredFile )
         {
-            VectorUtil::addUnique( listPendingPath, deferredPath );
+            addPending( deferredPath );
         }
         appendQuestionPaths( _listOverwriteQuestion, listPendingPath );
         _listOverwriteQuestion.clear();
@@ -816,9 +823,15 @@ namespace sw::editor
 
     void AssetHotReloadSubsystem::appendQuestionPaths( const vector<OverwriteQuestion>& listQuestion, vector<string>& inoutListPath )
     {
+        unordered_set<string> uniquePath; // 목록은 대량 변경 뒤 파일 수만큼 길 수 있어 질문마다 훑지 않는다
+        for ( const string& path : inoutListPath )
+        {
+            uniquePath.insert( path );
+        }
         for ( const OverwriteQuestion& question : listQuestion )
         {
-            VectorUtil::addUnique( inoutListPath, question._item._relativePath );
+            if ( uniquePath.insert( question._item._relativePath ).second )
+                inoutListPath.push_back( question._item._relativePath );
         }
     }
 

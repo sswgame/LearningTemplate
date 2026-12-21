@@ -2,8 +2,10 @@
 
 #include "Editor/Panels/MaterialGraph/Model/MaterialGraphViewModel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Path/AbsolutePath.h"
@@ -316,19 +318,20 @@ namespace sw::editor
     {
         if ( listNodeID.empty() )
             return;
-        vector<string> listRemoved;
+        // 전체 선택 삭제는 노드 · 링크마다 지울 목록을 훑으면 N^2 이므로 집합으로 찾는다.
+        unordered_set<string> uniqueRemoved;
         for ( const uint32 nodeID : listNodeID )
         {
             const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
             if ( nodeIndex.has_value() )
-                listRemoved.push_back( _graph._listNode[*nodeIndex]._name );
+                uniqueRemoved.insert( _graph._listNode[*nodeIndex]._name );
         }
-        VectorUtil::removeIf( _graph._listNode, [&listRemoved]( const MaterialGraphNodeDef& node )
-        { return VectorUtil::contains( listRemoved, node._name ); } );
+        VectorUtil::removeIf( _graph._listNode, [&uniqueRemoved]( const MaterialGraphNodeDef& node )
+        { return ContainerUtil::contains( uniqueRemoved, node._name ); } );
         for ( MaterialGraphNodeDef& node : _graph._listNode )
         {
-            VectorUtil::removeIf( node._listLink, [&listRemoved]( const MaterialGraphLink& link )
-            { return VectorUtil::contains( listRemoved, link._fromNode ); } );
+            VectorUtil::removeIf( node._listLink, [&uniqueRemoved]( const MaterialGraphLink& link )
+            { return ContainerUtil::contains( uniqueRemoved, link._fromNode ); } );
         }
         resetCanvasState();
         rebuildPins();

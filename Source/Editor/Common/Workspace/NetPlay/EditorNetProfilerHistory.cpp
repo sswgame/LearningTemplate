@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
@@ -99,12 +100,20 @@ namespace sw::editor
         outListRate.clear();
         if ( elapsedSeconds <= 0.0 )
             return;
+        // 항목은 오브젝트별 이름이라 보고마다 수천이 될 수 있다 — 앞 보고를 이름으로 한 번 색인해 N^2 로 훑지 않는다(이름이 겹치면 첫 항목).
+        unordered_map<string, const NetStatsReplicaEntry*> mapPrevious;
+        mapPrevious.reserve( listPrevious.size() );
+        for ( const NetStatsReplicaEntry& previous : listPrevious )
+        {
+            mapPrevious.emplace( previous._name, &previous );
+        }
         float64 totalBytesPerSecond = 0.0;
         for ( const NetStatsReplicaEntry& current : listCurrent )
         {
             EditorNetReplicaRate rate;
             rate._name                               = current._name;
-            const NetStatsReplicaEntry* pPrevious    = VectorUtil::findBy<&NetStatsReplicaEntry::_name>( listPrevious, current._name );
+            const auto                  itPrevious   = mapPrevious.find( current._name );
+            const NetStatsReplicaEntry* pPrevious    = itPrevious != mapPrevious.end() ? itPrevious->second : nullptr;
             const bool                  bHasBaseline = pPrevious != nullptr && pPrevious->_updateCount <= current._updateCount && pPrevious->_byteCount <= current._byteCount;
             rate._updatesPerSecond                   = bHasBaseline ? computeRate( pPrevious->_updateCount, current._updateCount, elapsedSeconds ) : 0.0f;
             rate._bytesPerSecond                     = bHasBaseline ? computeRate( pPrevious->_byteCount, current._byteCount, elapsedSeconds ) : 0.0f;

@@ -544,15 +544,23 @@ namespace sw::editor
             if ( EditorNodeGraph::isCommentNode( static_cast<uint32>( arrNode[index].Get() ) ) == false ) // 주석 상자는 상태가 아니다
                 listNow.push_back( static_cast<uint32>( arrNode[index].Get() ) );
         }
-        vector<uint32> listOrdered;
+        // 프레임마다 도는 곳이라 전체 선택(노드가 수천)에서 N^2 가 되지 않게 집합으로 찾는다.
+        unordered_set<uint32> uniqueNow;
+        for ( const uint32 nodeID : listNow )
+        {
+            uniqueNow.insert( nodeID );
+        }
+        unordered_set<uint32> uniqueOrdered;
+        vector<uint32>        listOrdered;
         for ( const uint32 nodeID : _listSelectionOrder )
         {
-            if ( VectorUtil::contains( listNow, nodeID ) )
+            if ( ContainerUtil::contains( uniqueNow, nodeID ) && uniqueOrdered.insert( nodeID ).second )
                 listOrdered.push_back( nodeID );
         }
         for ( const uint32 nodeID : listNow )
         {
-            VectorUtil::addUnique( listOrdered, nodeID );
+            if ( uniqueOrdered.insert( nodeID ).second )
+                listOrdered.push_back( nodeID );
         }
         // 편집 대상은 캔버스 선택이 바뀐 프레임에만 따라간다 — 인스펙터의 전이 목록으로 고른 것을 매 프레임 덮지 않는다.
         const bool bNodesChanged = listOrdered != _listSelectionOrder;
