@@ -148,7 +148,7 @@ namespace sw
         restored._hitstopRemaining = hitstopRemaining;
         restored._bContact         = bContact ? SW_TRUE : SW_FALSE;
         restored._bBlocked         = bContact && bBlocked ? SW_TRUE : SW_FALSE;
-        *this                      = restored;
+        *this                      = std::move( restored );
         return true;
     }
 

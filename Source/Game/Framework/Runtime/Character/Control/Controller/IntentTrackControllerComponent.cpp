@@ -63,18 +63,28 @@ namespace sw
 
     void IntentTrackControllerComponent::play( PawnComponent& pawn, const vector<ControlIntent>& listIntent, bool bReturnWhenDone )
     {
+        play( pawn, vector<ControlIntent>( listIntent ), bReturnWhenDone );
+    }
+
+    void IntentTrackControllerComponent::play( PawnComponent& pawn, vector<ControlIntent>&& listIntent, bool bReturnWhenDone )
+    {
         const bool bAlreadyHeld = pawn.getController() == getHandle();
         if ( bAlreadyHeld == false )
             _returnController = pawn.getController();
         _bReleaseWhenDone = bReturnWhenDone;
-        setTrack( listIntent );
+        setTrack( std::move( listIntent ) );
         if ( bAlreadyHeld == false )
             possess( pawn );
     }
 
     void IntentTrackControllerComponent::setTrack( const vector<ControlIntent>& listIntent )
     {
-        _listIntent     = listIntent;
+        setTrack( vector<ControlIntent>( listIntent ) );
+    }
+
+    void IntentTrackControllerComponent::setTrack( vector<ControlIntent>&& listIntent )
+    {
+        _listIntent     = std::move( listIntent );
         _cursor         = 0;
         _bReturnPending = _bReleaseWhenDone;
     }
@@ -84,7 +94,7 @@ namespace sw
         vector<ControlIntent> listIntent;
         const optional<int32> trackIndex = history.findTrack( ControlIntentTrackKind::Pawn, pawnName );
         const bool            bLoaded    = trackIndex.has_value() && history.copyTrack( *trackIndex, listIntent );
-        setTrack( listIntent );
+        setTrack( std::move( listIntent ) );
         return bLoaded;
     }
 } // namespace sw

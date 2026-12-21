@@ -248,11 +248,10 @@ namespace sw
 
     uint32 ProjectileSimulation::spawn( const ProjectileState& projectile )
     {
-        ProjectileState added = projectile;
-        added._id             = _projectileIDAllocator.allocate();
-        added._bAlive         = SW_TRUE;
-        added._velocity       = ProjectileSimulationInternal::constrain( added._velocity, _planeNormal );
-        _listProjectile.push_back( added );
+        ProjectileState& added = _listProjectile.emplace_back( projectile );
+        added._id              = _projectileIDAllocator.allocate();
+        added._bAlive          = SW_TRUE;
+        added._velocity        = ProjectileSimulationInternal::constrain( added._velocity, _planeNormal );
         return added._id;
     }
 
