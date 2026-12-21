@@ -463,10 +463,7 @@ namespace sw::editor
                     if ( bHasStem != ( stem.empty() == false ) )
                         return abandon(); // 줄기 자리가 없는 이름(옛 항목)이거나 경로가 박히는 종류인데 줄기 자리가 있다
                     StringBuilder<constant::buffer::kMax256> pathBuilder;
-                    if ( bHasStem )
-                        pathBuilder.appendFormat( "%#%#%#", base, stem, string_view( entry._name ).substr( 1 ) );
-                    else
-                        pathBuilder.appendFormat( "%#%#", base, entry._name );
+                    pathBuilder.appendFormat( "%#%#%#", base, bHasStem ? string_view( stem ) : string_view{}, string_view( entry._name ).substr( bHasStem ? 1 : 0 ) ); // 이름 첫 `*` 자리가 줄기다
                     const AbsolutePath path( FileUtil::toDiskPath( pathBuilder.view() ) );
                     const uint8*       pBytes  = payload.data() + entry._offset;
                     const bool         bShared = isSharedStorePath( file._contentRoot, path.str() );

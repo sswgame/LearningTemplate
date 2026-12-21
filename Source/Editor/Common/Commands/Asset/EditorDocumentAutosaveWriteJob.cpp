@@ -25,9 +25,7 @@ namespace sw::editor
             static AbsolutePath makeFolder( const AbsolutePath& sessionFolder ) { return sessionFolder.join( EditorDocumentAutosaveEntry::kFolderName ); }
             static AbsolutePath makePath( const AbsolutePath& sessionFolder, string_view documentPath, string_view suffix )
             {
-                StringBuilder<constant::buffer::kMax256> fileNameBuilder;
-                fileNameBuilder.appendFormat( "%#%#", EditorAutosaveCommands::makeSlotName( documentPath ), suffix );
-                return makeFolder( sessionFolder ).join( fileNameBuilder.view() );
+                return makeFolder( sessionFolder ).join( EditorAutosaveCommands::makeSlotName( documentPath ) ).appendSuffix( suffix );
             }
         };
     } // namespace

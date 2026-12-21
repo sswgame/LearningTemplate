@@ -351,38 +351,30 @@ namespace sw::editor
                     for ( const TextureFormatFamily& family : listCookFamily )
                     {
                         // 변형이 먼저다 — BC 본 굽기(`importTextureImage`)가 이미지에 스위즐을 얹는다.
-                        const AbsolutePath     variantFile = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( textureFile.str(), family._suffix ) );
-                        const AssetWriteResult written     = writer.save( variantFile, [&]( const AbsolutePath& writable )
-                            { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
-                        if ( written == AssetWriteResult::Refused )
-                            return false; // 문이 이미 알렸다
-                        if ( written == AssetWriteResult::Failed )
-                        {
-                            SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasVariantCould", "Outfit atlas texture variant '%#' could not be written", variantFile.c_str() );
+                        const AbsolutePath variantFile = FileUtil::toDiskPath( TextureFormatFamily::makeVariantPath( textureFile.str(), family._suffix ) );
+                        const bool         bVariant    = saveFile( writer, variantFile, "texture variant", [&]( const AbsolutePath& writable )
+                                   { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::cookTextureVariantImage( image, meshFile, writable, rule, family ); } );
+                        if ( bVariant == false )
                             return false;
-                        }
                     }
-                    const AssetWriteResult written = writer.save( textureFile, [&]( const AbsolutePath& writable )
+                    const bool bTexture = saveFile( writer, textureFile, "texture", [&]( const AbsolutePath& writable )
                     { return FileUtil::ensureParentFolderExists( writable ).has_value() && TextureImporter::importTextureImage( image, meshFile, writable, rule ); } );
-                    if ( written == AssetWriteResult::Refused )
-                        return false; // 문이 이미 알렸다
-                    if ( written == AssetWriteResult::Failed )
-                    {
-                        SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasImageCould", "Outfit atlas texture '%#' could not be written", textureFile.c_str() );
+                    if ( bTexture == false )
                         return false;
-                    }
                     outResult._listTexturePath.push_back( string( textureFile.str() ) );
                 }
-                const AssetWriteResult written = writer.save( meshFile, [&]( const AbsolutePath& writable )
+                return saveFile( writer, meshFile, "mesh", [&]( const AbsolutePath& writable )
                 { return MeshAssetFormat::saveToFile( writable, makeAssetData( *merged._mesh ) ); } );
-                if ( written == AssetWriteResult::Refused )
-                    return false; // 문이 이미 알렸다
+            }
+
+            /** @brief 파일 하나를 쓰기 문으로 씁니다. 거절은 문이 이미 알렸고, 못 쓴 것은 @p pLabel 종류로 남기고 false 입니다. */
+            template <typename TSaveTo>
+            [[nodiscard]] static bool saveFile( AssetWriter& writer, const AbsolutePath& file, const utf8* pLabel, TSaveTo&& saveTo )
+            {
+                const AssetWriteResult written = writer.save( file, saveTo );
                 if ( written == AssetWriteResult::Failed )
-                {
-                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasMeshCould", "Outfit atlas mesh '%#' could not be written", meshFile.c_str() );
-                    return false;
-                }
-                return true;
+                    SW_LOG_ERROR_ID( "OutfitAtlasBaker.OutfitAtlasFileCould", "Outfit atlas %# '%#' could not be written", pLabel, file.c_str() );
+                return written != AssetWriteResult::Refused && written != AssetWriteResult::Failed;
             }
 
             /**
@@ -547,9 +539,7 @@ namespace sw::editor
 
     AbsolutePath OutfitAtlasDef::makeMapTexturePath( const AbsolutePath& meshFile, const hashed_string& mapName )
     {
-        StringBuilder<constant::buffer::kMax256> nameBuilder;
-        nameBuilder.appendFormat( "%#%#", StringUtil::toLower( mapName.c_str() ), TextureImporter::kImportedExtension );
-        return meshFile.removeExtension().join( nameBuilder.view() );
+        return meshFile.removeExtension().join( StringUtil::toLower( mapName.c_str() ) ).appendSuffix( TextureImporter::kImportedExtension );
     }
 
     AssetImportSummary OutfitAtlasDef::importAllAtlases( const AssetPaths& assetPaths, const WriteMode mode )
