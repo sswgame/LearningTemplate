@@ -1026,7 +1026,10 @@ namespace sw
         if ( _run._holdFrameCount == 0 )
             _run._holdStart = readNowWithoutCompile(); // 대기 보고(`reportOngoingWait`)의 기준 — 벽시계 시한 판(`holdUntilReadyWithin`)은 먼저 같은 값을 적었다
         ++_run._holdFrameCount;
-        _run._waitingFor = waitingFor;
+        if ( waitingFor.empty() == false )
+            _run._waitingFor = waitingFor;
+        else if ( _run._waitingFor.empty() )
+            reportFatalError( "holdUntilReady: the first held frame of '%#' has no waitingFor text", step.describe() );
         // 이 프레임은 시나리오 프레임으로 세지 않는다. 다음 프레임에 낼 입력 이벤트부터 한 프레임씩 밀어 시나리오 프레임과 맞춘다.
         _inputScript.delayEventsFrom( input.getVirtualFrameIndex( _inputScript ), 1 );
         return AutomationStepHold::Hold;

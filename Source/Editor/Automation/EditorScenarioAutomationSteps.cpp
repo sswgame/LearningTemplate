@@ -59,7 +59,10 @@ namespace sw::editor
             SW_SUBSYSTEM_NAME( "EditorSelfTestStepSubsystem" );
             static constexpr int32 kSubsystemOrder = 9510; ///< 자체 테스트 세션(9500) 뒤
 
+            static constexpr uint32 kProgressRefreshFrames = 64; ///< 진행 글을 다시 짓는 간격 - 대기 보고(벽시계 상한 · 멈춤 감시)는 이만큼 묵은 글을 본다
+
             const AutomationStep* _pRequestedStep{ nullptr };                                  ///< 실행을 청한 단계(빌림 — 시나리오가 단계를 든다)
+            uint32                _heldFrameCount{ 0 };                                        ///< 실행을 청한 뒤 붙잡은 프레임 수(진행 글 갱신 간격을 센다)
             void                  resetToFreshEditor() override { _pRequestedStep = nullptr; } // 앞 시나리오의 단계는 이미 사라졌다
         };
 
@@ -695,12 +698,20 @@ namespace sw::editor
                     if ( EditorSelfTestRunner::requestRun( getSelfTestFilter( step ) ) == false )
                         return AutomationStepHold::Run; // 에디터가 없거나 다른 실행(Test Runner 창)이 돈다 - 단계가 결과 없음으로 진다
                     pState->_pRequestedStep = &step;
+                    pState->_heldFrameCount = 0;
                 }
-                // 진행 글(지금 케이스 · 그 안의 기다림)은 길이에 끝이 없어 고정 버퍼에 서식하면 넘침 멈춤으로 에디터가 죽었다(282 자) — 힙 글로 잇는다
-                string waitingFor = "editor self tests (";
-                waitingFor += EditorSelfTestRunner::describeProgress();
-                waitingFor += ")";
-                return runner.holdUntilReady( step, input, EditorSelfTestRunner::isRunning() == false, std::numeric_limits<uint32>::max(), waitingFor );
+                const bool bReady = EditorSelfTestRunner::isRunning() == false;
+                // 진행 글은 붙잡기 첫 프레임과 일정 간격에만 짓는다(빈 글이면 실행기가 앞 글을 둔다). 놓이는 프레임은 글을 쓰지 않는다.
+                string waitingFor;
+                if ( bReady == false && pState->_heldFrameCount % EditorSelfTestStepSubsystem::kProgressRefreshFrames == 0 )
+                {
+                    // 진행 글(지금 케이스 · 그 안의 기다림)은 길이에 끝이 없어 고정 버퍼에 서식하면 넘침 멈춤으로 에디터가 죽었다(282 자) — 힙 글로 잇는다
+                    waitingFor = "editor self tests (";
+                    waitingFor += EditorSelfTestRunner::describeProgress();
+                    waitingFor += ")";
+                }
+                ++pState->_heldFrameCount;
+                return runner.holdUntilReady( step, input, bReady, std::numeric_limits<uint32>::max(), waitingFor );
             }
 
             static bool runSelfTest( IAutomationStepContext& runner, const AutomationStep& step )
