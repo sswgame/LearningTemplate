@@ -33,7 +33,7 @@ namespace
         sw::RigSolveSpace  space;
         for ( int32 frame = 0; frame < 120; ++frame )
         {
-            chain.simulate( buffer, arrBone, settings, listCollider, sw::float4x4::Identity, sw::float3{ 0.0f, -9.8f, 0.0f }, 1.0f / 60.0f, space );
+            chain.simulate( buffer, arrBone, settings, listCollider, sw::float4x4::Identity, sw::float4x4::Identity, sw::float3{ 0.0f, -9.8f, 0.0f }, 1.0f / 60.0f, space );
         }
         return buffer.getModelPosition( 2 );
     }
@@ -85,7 +85,7 @@ SW_TEST_CASE( RigSpringColliderTest, SpeedAndOffsetFollowTheChainMotion )
         pose.setBoneTransform( 0, root );
         sw::RigPoseBuffer buffer;
         buffer.initialize( pose, { -1, 0, 1 } );
-        chain.simulate( buffer, arrBone, settings, {}, sw::float4x4::Identity, sw::float3{}, step * 1.5f, space ); // 스텝 경계의 부동소수 반올림을 피한다
+        chain.simulate( buffer, arrBone, settings, {}, sw::float4x4::Identity, sw::float4x4::Identity, sw::float3{}, step * 1.5f, space ); // 스텝 경계의 부동소수 반올림을 피한다
     };
     SW_EXPECT_NEAR( chain.computeMaxSpeed(), 0.0f, 1.0e-6f ); // 상태가 없다
     simulateAt( 0.0f );

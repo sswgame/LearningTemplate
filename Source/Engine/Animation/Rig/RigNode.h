@@ -170,6 +170,19 @@ namespace sw
         float3               _worldGravity{ 0.0f, -constant::physics::kDefaultGravity, 0.0f }; ///< 준비 단계가 받은 월드 중력이다.
         float32              _deltaSeconds{ 0.0f };                                            ///< 지난 평가 뒤 흐른 시간이다(LOD 로 건너뛴 프레임 포함).
         float32              _nodeWeight{ 1.0f };                                              ///< 현재 노드의 가중치다. 본이 아닌 출력(모프 가중치)에는 노드가 직접 곱한다.
+        mutable float4x4     _modelFromWorld{};                                                ///< `getModelFromWorld` 의 캐시다. 직접 읽지 않는다.
+        mutable bool         _bModelFromWorldReady{ false };                                   ///< 캐시를 풀었는지다.
+
+        /** @brief `_worldFromModel` 의 역행렬입니다. 처음 부를 때 한 번 풀고 같은 평가 안의 다른 노드(스프링 사슬 여럿)가 나눠 씁니다. 부르는 노드가 없으면 풀지 않습니다. */
+        const float4x4& getModelFromWorld() const
+        {
+            if ( _bModelFromWorldReady == false )
+            {
+                _modelFromWorld       = _worldFromModel.inverse();
+                _bModelFromWorldReady = true;
+            }
+            return _modelFromWorld;
+        }
     };
 } // namespace sw
 

@@ -155,9 +155,10 @@ namespace sw
          * @brief @p deltaSeconds 만큼 고정 스텝으로 진행하고 사슬 본을 돌립니다.
          * @param listBone 루트 → 끝 본(각 본이 다음 본의 조상)
          * @param worldFromModel 유닛의 월드 행렬
+         * @param modelFromWorld @p worldFromModel 의 역행렬(평가 문맥이 한 번 풀어 사슬마다 나눠 쓴다)
          */
         void simulate( RigPoseBuffer& pose, span<const uint32> listBone, const RigSpringSettings& settings, span<const RigSpringCollider> listCollider,
-                       const float4x4& worldFromModel, const float3& worldGravity, float32 deltaSeconds, const RigSolveSpace& space );
+                       const float4x4& worldFromModel, const float4x4& modelFromWorld, const float3& worldGravity, float32 deltaSeconds, const RigSolveSpace& space );
 
     private:
         vector<float3>  _listPosition;

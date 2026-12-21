@@ -156,7 +156,7 @@ namespace sw
     }
 
     void RigSpringChain::simulate( RigPoseBuffer& pose, span<const uint32> listBone, const RigSpringSettings& settings, span<const RigSpringCollider> listCollider,
-                                   const float4x4& worldFromModel, const float3& worldGravity, float32 deltaSeconds, const RigSolveSpace& space )
+                                   const float4x4& worldFromModel, const float4x4& modelFromWorld, const float3& worldGravity, float32 deltaSeconds, const RigSolveSpace& space )
     {
         const uint32 count = static_cast<uint32>( listBone.size() );
         if ( count < 2 )
@@ -236,7 +236,6 @@ namespace sw
         _lastStep         = step;
 
         // 본을 루트부터 입자 쪽으로 돌린다(부모를 돌리면 자식 위치가 바뀌므로 차례로 돌린다).
-        const float4x4 modelFromWorld = worldFromModel.inverse();
         for ( uint32 index = 0; index + 1 < count; ++index )
         {
             pose.aimBoneAt( listBone[index], listBone[index + 1], float3::transform( _listPosition[index + 1], modelFromWorld ) );

@@ -73,7 +73,7 @@ namespace sw
             _chain.addVelocity( impulse, settings._fixedStep.toSecondsFloat32() );
         const vector<RigSpringCollider>&    listShared = context._pInstance->getSharedColliders();
         const span<const RigSpringCollider> colliders  = _bUseSharedColliders == SW_TRUE ? span<const RigSpringCollider>( listShared.data(), listShared.size() ) : span<const RigSpringCollider>{};
-        _chain.simulate( *context._pPose, _listBone, settings, colliders, context._worldFromModel, context._worldGravity, context._deltaSeconds, *context._pSpace );
+        _chain.simulate( *context._pPose, _listBone, settings, colliders, context._worldFromModel, context.getModelFromWorld(), context._worldGravity, context._deltaSeconds, *context._pSpace );
     }
 
     void RigJiggleNode::collectWrittenBones( vector<uint32>& inoutListBone ) const
