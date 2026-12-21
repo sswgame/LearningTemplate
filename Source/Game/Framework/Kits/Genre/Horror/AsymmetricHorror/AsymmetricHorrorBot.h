@@ -58,10 +58,6 @@ namespace sw
 
 namespace sw
 {
-    struct AsymmetricHorrorStage;
-
-    class AsymmetricHorrorMatch;
-
     /** @brief 생존자 하나가 한 걸음에 내는 명령입니다. 사람의 입력과 봇이 같은 모양을 쓴다. 디렉터의 상태 칸(받아 둔 입력) 원소로 실린다. */
     REFLECT()
     struct SW_KIT_API AsymmetricHorrorCommand
