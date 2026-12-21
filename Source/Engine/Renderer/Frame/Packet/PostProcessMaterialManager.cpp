@@ -49,6 +49,9 @@ namespace sw
     void PostProcessMaterialManager::resolve( RenderViewSettings& inoutSettings )
     {
         inoutSettings._listPostProcessMaterial.clear();
+        // 뷰마다 프레임마다 불린다 — 블렌더블이 없으면 입력 캡처를 하지 않는다
+        if ( inoutSettings._postProcess._listBlendable.empty() )
+            return;
         const MaterialRenderInputs inputs = MaterialRenderInputs::capture(); // 사본을 맞출 머티리얼 밖 입력 — 이번 해석의 모든 머티리얼이 같은 값을 본다
         for ( const PostProcessBlendable& blendable : inoutSettings._postProcess._listBlendable )
         {
