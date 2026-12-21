@@ -77,8 +77,9 @@ namespace sw
 
         // ---- 운행 상태(시뮬레이션이 쓴다) ----
         PROPERTY()
-        vector<uint32> _listQueue{};      ///< 줄 선 손님 id(앞에서부터)
-        vector<float3> _listQueuePoint{}; ///< 줄이 늘어서는 길의 점(입구에서 정문까지)이다. 처음 줄을 설 때 걷는 격자에서 구하는 사본이라 상태 바이트에 싣지 않는다
+        vector<uint32> _listQueue{};         ///< 줄 선 손님 id(앞에서부터)
+        vector<float3> _listQueuePoint{};    ///< 줄이 늘어서는 길의 점(입구에서 정문까지)이다. 처음 줄을 설 때 걷는 격자에서 구하는 사본이라 상태 바이트에 싣지 않는다
+        float32        _queueLength{ 0.0f }; ///< `_listQueuePoint` 를 이은 길이이다(길을 구할 때 한 번 센다 — 줄 선 손님마다 걸음마다 다시 세지 않는다). 사본이라 싣지 않는다
         PROPERTY()
         vector<uint32> _listRider{}; ///< 지금 탄 손님 id
         PROPERTY()

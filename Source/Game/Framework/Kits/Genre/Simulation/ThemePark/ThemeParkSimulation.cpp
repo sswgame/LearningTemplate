@@ -163,6 +163,7 @@ namespace sw
         ParkRide built = ride;
         built._listQueue.clear();
         built._listQueuePoint.clear();
+        built._queueLength = 0.0f;
         built._listRider.clear();
         built._cycleTimer.clear();
         built._totalRiders = 0;
@@ -604,13 +605,13 @@ namespace sw
             return;
         findWalkRoute( *_pWalkGrid, _pathfinder, inoutRide._entrance, _settings._gatePosition, inoutRide._listQueuePoint );
         inoutRide._listQueuePoint.insert( inoutRide._listQueuePoint.begin(), inoutRide._entrance );
+        inoutRide._queueLength = ISchedulePathing::computeLength( inoutRide._listQueuePoint );
     }
 
     float3 ThemeParkSimulation::computeQueuePosition( const ParkRide& ride, size_t lineIndex ) const
     {
-        const float32 length   = ISchedulePathing::computeLength( ride._listQueuePoint );
         const float32 distance = _settings._queueSpacing * static_cast<float32>( lineIndex + 1 );
-        return ISchedulePathing::computePointAlong( ride._listQueuePoint, MathUtil::min( 1.0f, distance / MathUtil::max( ThemeParkInternal::kMinDivisor, length ) ) );
+        return ISchedulePathing::computePointAlong( ride._listQueuePoint, MathUtil::min( 1.0f, distance / MathUtil::max( ThemeParkInternal::kMinDivisor, ride._queueLength ) ) );
     }
 
     void ThemeParkSimulation::sendHome( ParkGuest& guest, ParkGuestThought thought )
