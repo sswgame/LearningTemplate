@@ -311,12 +311,7 @@ namespace sw
         {
             [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const override;
         };
-        /** @brief 판 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct MinigameResultPort final : IMinigameResultSource
-        {
-            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        };
-        HourOfDayPort      _hourOfDayPort;
-        MinigameResultPort _minigameResultPort;
+        HourOfDayPort                             _hourOfDayPort;
+        MinigameResultPort<FarmGameModeComponent> _minigameResultPort;
     };
 } // namespace sw

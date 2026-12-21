@@ -176,11 +176,6 @@ namespace sw
         uint32 _parkRevision; ///< `getParkRevision`. 열 때 · 읽을 때마다 오르는 화면용 값이라 싣지 않는다
 
     private:
-        /** @brief 판 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct MinigameResultPort final : IMinigameResultSource
-        {
-            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        };
-        MinigameResultPort _minigameResultPort;
+        MinigameResultPort<ParkGameModeComponent> _minigameResultPort;
     };
 } // namespace sw

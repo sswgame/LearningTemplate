@@ -59,11 +59,6 @@ namespace sw
         logStatus();
     }
 
-    void ParkGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const ParkGameModeComponent>( *this, offsetof( ParkGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
-    }
-
     void ParkGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         MinigameResultValue::addMoney( outListValue, _wallet.getBalance( _settings._currency ) - _startingCash );

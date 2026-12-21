@@ -215,11 +215,6 @@ namespace sw
         return true;
     }
 
-    bool MetroidvaniaGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const MetroidvaniaGameModeComponent>( *this, offsetof( MetroidvaniaGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool MetroidvaniaGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( toAbsolute( _motor.getPosition() )._value, outFocusObject, outFocusPosition );

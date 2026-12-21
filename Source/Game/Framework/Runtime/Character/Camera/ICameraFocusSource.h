@@ -34,4 +34,30 @@ namespace sw
          */
         [[nodiscard]] virtual bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const = 0;
     };
+
+    struct CameraFocusPortAccessTag;
+
+    /** @brief `CameraFocusPort` 가 주인의 private 포트 멤버 · `readCameraFocus` 에 닿는 통로입니다(`REFLECT_BODY()` 가 `ReflectAccess` 를 친구로 연다). */
+    template <>
+    struct ReflectAccess<CameraFocusPortAccessTag>
+    {
+        template <typename TOwner>
+        static bool readOwnerFocus( const ICameraFocusSource& port, GameObjectHandle& outFocusObject, float3& outFocusPosition )
+        {
+            return getPortOwner<const TOwner>( port, offsetof( TOwner, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
+        }
+    };
+
+    /**
+     * @brief 주인 @p TOwner 의 `readCameraFocus` 로 카메라 초점 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( ICameraFocusSource, _cameraFocusPort )` 와
+     *        `CameraFocusPort<TOwner> _cameraFocusPort;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     */
+    template <typename TOwner>
+    struct CameraFocusPort final : ICameraFocusSource
+    {
+        [[nodiscard]] bool readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const override
+        {
+            return ReflectAccess<CameraFocusPortAccessTag>::readOwnerFocus<TOwner>( *this, outFocusObject, outFocusPosition );
+        }
+    };
 } // namespace sw

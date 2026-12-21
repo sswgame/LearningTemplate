@@ -133,11 +133,6 @@ namespace sw
         markLayoutChanged();
     }
 
-    void CityGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const CityGameModeComponent>( *this, offsetof( CityGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
-    }
-
     void CityGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const Wallet* const pCityWallet = findCityWallet();

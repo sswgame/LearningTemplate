@@ -106,11 +106,6 @@ namespace sw
         return true;
     }
 
-    void FarmPlotGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const FarmPlotGameModeComponent>( *this, offsetof( FarmPlotGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
-    }
-
     void FarmPlotGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const GameObject* const      pPlayerState = findPlayerState();

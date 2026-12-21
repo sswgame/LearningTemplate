@@ -568,11 +568,6 @@ namespace sw
                         _campaign.getVitals().getHeartCount() );
     }
 
-    bool AdventureGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const AdventureGameModeComponent>( *this, offsetof( AdventureGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool AdventureGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( float3::fromHorizontal( _playerPosition ), outFocusObject, outFocusPosition ); // 지역 표 · 자리는 절대 자리다

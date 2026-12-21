@@ -61,11 +61,6 @@ namespace sw
         collectExtraResult( outListValue );
     }
 
-    void MatchGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const MatchGameModeComponent>( *this, offsetof( MatchGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
-    }
-
     void MatchGameModeComponent::updateGame( GameSeconds frameTime )
     {
         if ( isMatchEnded() == false )

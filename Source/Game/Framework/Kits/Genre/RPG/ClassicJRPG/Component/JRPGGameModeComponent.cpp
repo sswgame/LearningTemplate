@@ -194,11 +194,6 @@ namespace sw
         return static_cast<int32>( getParty().getMember( 0 )._level.getXP() );
     }
 
-    bool JRPGGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const JRPGGameModeComponent>( *this, offsetof( JRPGGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool JRPGGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         return answerCameraFocus( getPlayerPosition()._value, outFocusObject, outFocusPosition );

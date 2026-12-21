@@ -96,11 +96,6 @@ namespace sw
         [[maybe_unused]] uint8 _reserved     : 6;
 
     private:
-        /** @brief 판 결과 계약을 `collectMinigameResult` 로 넘기는 포트입니다(`REFLECT_INTERFACE`). */
-        struct MinigameResultPort final : IMinigameResultSource
-        {
-            void collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;
-        };
-        MinigameResultPort _minigameResultPort;
+        MinigameResultPort<CityGameModeComponent> _minigameResultPort;
     };
 } // namespace sw

@@ -468,11 +468,6 @@ namespace sw
         MinigameResultValue::addMoney( outListValue, requireExpedition().getCredits() - _pCatalog->getQuotaSettings()._startCredits );
     }
 
-    bool ScavengerGameModeComponent::CameraFocusPort::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
-    {
-        return getPortOwner<const ScavengerGameModeComponent>( *this, offsetof( ScavengerGameModeComponent, _cameraFocusPort ) ).readCameraFocus( outFocusObject, outFocusPosition );
-    }
-
     bool ScavengerGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
     {
         const ScavengerCrewMember* const pPlayer  = _expedition.has_value() ? _expedition->findCrewMember( ScavengerGameModeComponentInternal::kPlayer ) : nullptr; // 열기 전에는 초점이 없다

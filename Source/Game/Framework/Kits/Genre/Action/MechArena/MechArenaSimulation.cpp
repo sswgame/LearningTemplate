@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
 #include "Core/Serialization/BitWriter.h"
@@ -267,8 +268,10 @@ namespace sw
 
     const MechWeaponSlotDef& MechPilot::getSlot( int32 slotIndex ) const
     {
-        const MechWeaponSlotDef* const pSlot = getMech()->findSlot( slotIndex );
-        SW_ASSERT( pSlot != nullptr && "the slot number comes from this mech's slot list" );
+        const MechDef* const           pMech = getMech();
+        const MechWeaponSlotDef* const pSlot = pMech != nullptr ? pMech->findSlot( slotIndex ) : nullptr;
+        if ( pSlot == nullptr )
+            reportFatalError( "MechPilot::getSlot: 슬롯 번호 %# 가 이 기체의 슬롯 목록에 없다(번호는 findSlot 이나 검증된 _meleeSlot 에서 온다)", slotIndex );
         return *pSlot;
     }
 

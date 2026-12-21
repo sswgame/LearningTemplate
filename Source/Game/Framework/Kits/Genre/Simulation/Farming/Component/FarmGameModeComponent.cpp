@@ -113,11 +113,6 @@ namespace sw
         return getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _hourOfDayPort ) ).readHourOfDay( outHourOfDay );
     }
 
-    void FarmGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
-    }
-
     void FarmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const GameObject* const      pPlayerState = findPlayerState();
