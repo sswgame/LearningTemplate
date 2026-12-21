@@ -4,7 +4,6 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
-#include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/LiveEventRules.h"
@@ -204,17 +203,12 @@ namespace sw
             text = value;
             return text;
         }
+        // 값은 클라이언트와 푸시로 나간다 — 클라이언트에 보이는 키만 푼다(숨은 서버 설정을 이벤트 정의로 읽어 내지 못한다)
         const string_view key( value.data() + 1, value.size() - 1 );
-        if ( _dependencies._pRemoteConfig->findText( key, text ) )
-            return text;
-        int64 integer = 0;
-        if ( _dependencies._pRemoteConfig->findInteger( key, integer ) )
-        {
-            text.clear(); // findText 가 실패하며 남긴 글을 지운다
-            StringUtil::appendNumber( text, integer );
-            return text;
-        }
-        SW_LOG_WARNING_ID( "LiveOpsLogic.LiveOpsRemoteConfigKey", "LiveOps: remote config key '%#' not found — parameter left as is", value.c_str() );
+        optional<string>  resolved = _dependencies._pRemoteConfig->findClientVisibleText( key );
+        if ( resolved.has_value() )
+            return std::move( *resolved );
+        SW_LOG_WARNING_ID( "LiveOpsLogic.LiveOpsRemoteConfigKey", "라이브 운영: 원격 설정 키 '%#' 가 없거나 클라이언트에 보이지 않는다 — 매개변수를 그대로 둔다", value.c_str() );
         text = value;
         return text;
     }

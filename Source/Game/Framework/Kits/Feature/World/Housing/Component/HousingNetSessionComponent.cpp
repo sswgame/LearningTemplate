@@ -9,7 +9,6 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/Component/HousingPlotComponent.h"
 
@@ -69,19 +68,15 @@ namespace sw
         NetSessionComponent::onEndPlay();
     }
 
-    void HousingNetSessionComponent::onTick( TickContext& context )
+    bool HousingNetSessionComponent::isNetSessionActive() const
     {
-        Component::onTick( context );
-        if ( _bStarted == SW_FALSE )
-            return;
-        context.deferPostTickOnComponent( *this, []( HousingNetSessionComponent& session, GameObjectManager& manager )
-        { session.poll( manager ); } );
+        // 클라이언트는 닫힌 세션에서도 돈다(아래 `isStarted() == false` 가지가 부지의 대기 요청을 버린다). 서버는 처리기가 풀리면 멈춘다.
+        return _bStarted == SW_TRUE;
     }
 
-    void HousingNetSessionComponent::poll( GameObjectManager& manager )
+    void HousingNetSessionComponent::updateNetSession( GameObjectManager& manager )
     {
-        const bool bSkipped = _bStarted == SW_FALSE || ( isServer() && isStarted() == false );
-        if ( bSkipped )
+        if ( isServer() && isStarted() == false )
             return;
         _listPlot.clear();
         _listPlotComponent.clear();

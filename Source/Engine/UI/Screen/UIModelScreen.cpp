@@ -2,6 +2,12 @@
 
 #include "Engine/UI/Screen/UIModelScreen.h"
 
+#include "Core/Log/Logger.h"
+
+#include "Engine/Localization/LocalizedText.h"
+#include "Engine/UI/WidgetTree/WidgetTree.h"
+#include "Engine/UI/Widgets/ListViewWidget.h"
+
 namespace sw
 {
     namespace
@@ -60,5 +66,37 @@ namespace sw
     {
         _shownRevision = revision;
         _bBuilt        = SW_TRUE;
+    }
+
+    ListViewWidget* UIModelScreen::findListView( const utf8* pName, uint64 revision )
+    {
+        ListViewWidget* pList = UIScreen::findListView( pName );
+        if ( pList == nullptr )
+            markShown( revision );
+        return pList;
+    }
+
+    string UIModelScreen::makeListStatus( AsyncLoadState state, bool bEmpty, int64 errorCode, const UIListStatusKeys& keys )
+    {
+        switch ( state )
+        {
+            case AsyncLoadState::Idle:
+            {
+                return string( keys._pIdle );
+            }
+            case AsyncLoadState::Pending:
+            {
+                return string( keys._pLoading );
+            }
+            case AsyncLoadState::Ready:
+            {
+                return string( bEmpty ? keys._pEmpty : keys._pReady );
+            }
+            case AsyncLoadState::Failed:
+            {
+                return LocalizedMessage( keys._pLoadFailed ).addInteger( "error", errorCode ).str();
+            }
+        }
+        return string{}; // 열거자를 모두 다뤘다 — 범위 밖 값은 글이 없다
     }
 } // namespace sw

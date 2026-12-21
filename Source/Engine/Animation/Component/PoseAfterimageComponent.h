@@ -33,6 +33,7 @@ namespace sw
     {
     public:
         REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( PoseAfterimageComponent );
 
         static constexpr TickGroup kTickGroup = TickGroup::PostUpdate; ///< 이번 프레임의 포즈가 나온 뒤에 고정한다
 
@@ -55,6 +56,11 @@ namespace sw
         /** @brief 지금 보이는 사본 수입니다(감시 값). */
         FUNCTION( Watch = "Afterimage.Visible", Tooltip = "Afterimages the first pose afterimage component shows now" )
         uint32 countVisibleGhosts() const;
+        /**
+         * @brief 쌓인 시간(`_pendingGhostStep`)만큼 사본을 늙히고 끄며, 간격이 차면 찍습니다. 쌓인 시간이 없으면 아무것도 하지 않습니다.
+         * @details 사본은 다른 오브젝트라 틱 안이 아니라 틱 뒤 `ApplyPostPhysics` 단계의 씬 서브시스템(`PoseAfterimageSubsystem`)이 켜진 컴포넌트마다 한 번에 부릅니다 — 이번 프레임의 포즈가 나온 뒤다.
+         */
+        void advanceGhosts( GameObjectManager& manager );
         /** @brief 수명 비율 @p ageRatio(0..1)의 투명도입니다 — 곡선 × @p baseAlpha, 0..1 로 자른다. 곡선에 키가 없으면 0 입니다(읽기가 막는다). */
         static float32 computeOpacity( const FloatCurve& opacityOverLife, float32 ageRatio, float32 baseAlpha );
 
@@ -67,8 +73,6 @@ namespace sw
             bool             _bVisible{ false }; ///< NOLINT(sw-bool-flag): 집합체다(중괄호 · 지정 초기화로 만든다) — C++17 비트필드는 기본값을 둘 수 없어 `T x;` 가 값을 남기지 않는다
         };
 
-        /** @brief 쌓인 시간(`_pendingGhostStep`)만큼 사본을 늙히고 끄며, 간격이 차면 찍습니다. 사본은 다른 오브젝트라 틱 뒤에서만 부릅니다. */
-        void advanceGhosts( GameObjectManager& manager );
         /** @brief 지금 포즈를 다음 사본(빈 것, 없으면 가장 오래된 것)에 고정합니다. */
         void capture();
         /** @brief 사본 @p ghost 의 스켈레탈 메시입니다(풀은 시작할 때 만든다). 사본 오브젝트가 사라졌으면 nullptr 입니다. */
@@ -101,6 +105,6 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Afterimage.CaptureCount", Tooltip = "Afterimages the first pose afterimage component has left so far" )
         uint32 _captureCount{ 0 }; ///< 지금까지 남긴 잔상 수(풀을 다시 쓴 것 포함)
         PROPERTY( Transient )
-        float32 _pendingGhostStep; ///< 틱이 쌓고 틱 뒤 `advanceGhosts` 가 쓰는 시간
+        float32 _pendingGhostStep; ///< 틱이 쌓고 `advanceGhosts` 가 쓰는 시간
     };
 } // namespace sw

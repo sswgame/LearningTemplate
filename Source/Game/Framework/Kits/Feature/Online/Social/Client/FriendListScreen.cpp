@@ -85,14 +85,9 @@ namespace sw
         const FriendList* const pModel = _model.get();
         if ( pModel == nullptr )
             return;
-        WidgetTree&     tree     = getTree();
-        ListViewWidget* pFriends = tree.findWidget<ListViewWidget>( hashed_string( Internal::kFriendsName ) );
+        ListViewWidget* pFriends = findListView( Internal::kFriendsName, pModel->getRevision() );
         if ( pFriends == nullptr )
-        {
-            SW_LOG_ERROR_ID( "FriendListScreen.FriendListDocumentNeeds", "Friend list document %# needs a '%#' list view", getDocumentPath().c_str(), Internal::kFriendsName );
-            markShown( pModel->getRevision() ); // 문서가 틀렸다. 판이 바뀔 때까지 같은 오류를 되풀이하지 않는다
             return;
-        }
         // 줄은 목록이 보이는 만큼만 만들고 다시 쓴다(친구 수와 무관하다). 항목 수를 다시 넣으면 모든 줄을 다시 잇는다.
         pFriends->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []()
         { return makeRow(); } ) );
@@ -103,32 +98,11 @@ namespace sw
         } ) );
         const vector<SocialPresence>& listEntry = pModel->getEntries();
         pFriends->setItemCount( static_cast<uint32>( listEntry.size() ) );
-        string statusText;
-        switch ( pModel->getState() )
-        {
-            case AsyncLoadState::Idle:
-            {
-                statusText = SW_LOCKEYREF( "FriendList", "Idle" );
-                break;
-            }
-            case AsyncLoadState::Pending:
-            {
-                statusText = SW_LOCKEYREF( "FriendList", "Loading" );
-                break;
-            }
-            case AsyncLoadState::Ready:
-            {
-                statusText = listEntry.empty() ? SW_LOCKEYREF( "FriendList", "None" ) : SW_LOCKEYREF( "FriendList", "Title" );
-                if ( pModel->getPendingRequestCount() > 0 )
-                    statusText = SW_LOCALIZED_MESSAGE( "FriendList", "PendingRequests" ).addKey( "title", statusText ).addInteger( "count", static_cast<int64>( pModel->getPendingRequestCount() ) ).str();
-                break;
-            }
-            case AsyncLoadState::Failed:
-            {
-                statusText = SW_LOCALIZED_MESSAGE( "FriendList", "LoadFailed" ).addInteger( "error", static_cast<int64>( pModel->getErrorCode() ) ).str();
-                break;
-            }
-        }
+        const UIListStatusKeys keys{ SW_LOCKEYREF( "FriendList", "Idle" ), SW_LOCKEYREF( "FriendList", "Loading" ), SW_LOCKEYREF( "FriendList", "None" ), SW_LOCKEYREF( "FriendList", "Title" ),
+                                     SW_LOCKEYREF( "FriendList", "LoadFailed" ) };
+        string                 statusText = makeListStatus( pModel->getState(), listEntry.empty(), static_cast<int64>( pModel->getErrorCode() ), keys );
+        if ( pModel->getState() == AsyncLoadState::Ready && pModel->getPendingRequestCount() > 0 )
+            statusText = SW_LOCALIZED_MESSAGE( "FriendList", "PendingRequests" ).addKey( "title", statusText ).addInteger( "count", static_cast<int64>( pModel->getPendingRequestCount() ) ).str();
         getStatusViewModel().setStatus( statusText );
         markShown( pModel->getRevision() );
     }

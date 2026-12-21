@@ -39,6 +39,12 @@ namespace sw
         void onBeginPlay() final;
         /** @brief `startSession` 로 단 처리기 등록을 풉니다. 파생이 덮으면 이 함수를 먼저 부른다. */
         void onEndPlay() override;
+        /**
+         * @brief 세션이 돌고 있으면(`isNetSessionActive`) `updateNetSession` 하나를 틱 뒤 큐에 겁니다. 파생은 틱을 덮지 않고 `updateNetSession` 을 구현한다.
+         * @details 복제는 연결 · 전역 복제 표 · 남의 컴포넌트를 쓰는 게임 스레드 일이라 틱 뒤에 돈다. 씬에 하나인 컴포넌트가 프레임에 한 일을 거는 것이므로 프레임 시스템을 두지 않는다
+         *          (프레임 시스템은 `FrameSystems` 단계에서 일을 걸어, 마지막 틱 그룹(`PostUpdate`) 뒤에 보내던 것이 한 프레임 늦는다).
+         */
+        void onTick( TickContext& context ) final;
 
         /** @brief 이 월드의 넷 링크 역할이 서버입니다(`onNetSessionBegin` 부터 정해져 있다). */
         bool isServer() const { return _bServer == SW_TRUE; }
@@ -51,6 +57,10 @@ namespace sw
          * @param key 씬 순회 열쇠입니다. 이 호출 안에서만 쓰고 멤버에 두지 않는다(틱이 씬을 돌게 된다).
          */
         virtual void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) = 0;
+        /** @brief 이번 프레임의 복제 한 번입니다(게임 스레드, 틱 뒤 큐 — 틱 앞과 큐가 도는 때 모두 `isNetSessionActive` 일 때만 부른다). */
+        virtual void updateNetSession( GameObjectManager& manager ) = 0;
+        /** @brief 복제를 돌려야 하면 true 입니다. 기본은 `startSession` 으로 처리기가 달려 있는지(`isStarted`)이고, 자기 등록을 쥔 파생(파괴 · 하우징)이 덮는다. */
+        virtual bool isNetSessionActive() const { return isStarted(); }
 
         /**
          * @brief 처리기 @p handler 를 링크의 라우터에 달고 시작 · 거절을 로그로 남깁니다(@p pSessionName 은 로그의 세션 이름). 메시지 영역을 다른 처리기가 쥐었으면 달리지 않아 `isStarted` 가 false 입니다.

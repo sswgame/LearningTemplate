@@ -158,6 +158,21 @@ namespace sw
         return true;
     }
 
+    optional<string> RemoteConfig::findClientVisibleText( string_view key ) const
+    {
+        const auto entryIt = _mapEntry.find( key );
+        if ( entryIt == _mapEntry.end() || entryIt->second._value._bClientVisible == SW_FALSE )
+            return nullopt;
+        const RemoteConfigValue& value = entryIt->second._value;
+        if ( value._type == RemoteConfigValueKind::Text )
+            return value._text;
+        if ( value._type != RemoteConfigValueKind::Integer )
+            return nullopt;
+        string text;
+        StringUtil::appendNumber( text, value._integer );
+        return text;
+    }
+
     bool RemoteConfig::isFeatureEnabled( string_view flag, uint64 accountID, bool bDefault ) const
     {
         const Entry* pEntry = findEntry( flag, RemoteConfigValueKind::Flag );

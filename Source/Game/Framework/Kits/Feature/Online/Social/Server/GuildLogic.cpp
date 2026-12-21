@@ -1640,8 +1640,9 @@ namespace sw
             GuildCompletion completion;
             completion._requestTag        = requestTag;
             completion._result            = serviceResult._result;
-            completion._info              = serviceResult._info;
-            completion._info._level       = computeLevel( serviceResult._info._experience );
+            const int32 level             = computeLevel( serviceResult._info._experience );
+            completion._info              = std::move( serviceResult._info ); // 멤버 목록(최대 `kMaxMember`)을 요청마다 복사하지 않는다 — 아래는 `_info` 를 읽지 않는다
+            completion._info._level       = level;
             completion._listStorage       = std::move( serviceResult._listStorage );
             completion._storageNextCursor = std::move( serviceResult._storageNextCursor );
             completion._listApplication   = std::move( serviceResult._listApplication );

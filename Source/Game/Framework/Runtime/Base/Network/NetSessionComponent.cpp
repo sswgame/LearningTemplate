@@ -7,7 +7,9 @@
 
 #include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -32,6 +34,19 @@ namespace sw
     {
         _routerSubscription.reset();
         Component::onEndPlay();
+    }
+
+    void NetSessionComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        if ( isNetSessionActive() == false )
+            return;
+        context.deferPostTickOnComponent( *this, []( NetSessionComponent& session, GameObjectManager& manager )
+        {
+            if ( session.isNetSessionActive() == false )
+                return; // 틱과 틱 뒤 사이에 세션이 닫혔다
+            session.updateNetSession( manager );
+        } );
     }
 
     void NetSessionComponent::startSession( const NetLinkValue& link, INetMessageHandler& handler, const utf8* pSessionName )

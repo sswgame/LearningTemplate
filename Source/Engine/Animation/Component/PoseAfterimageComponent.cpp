@@ -71,14 +71,14 @@ namespace sw
         Component::onTick( context );
         if ( _bCapturing == SW_FALSE && countVisibleGhosts() == 0 )
             return;
-        // 사본은 다른 오브젝트다 — 사본 쓰기(끄기 · 불투명도 · 포즈 고정)는 틱 뒤에 한 번에 한다. 그사이 흐른 시간은 쌓아 둔다.
+        // 사본은 다른 오브젝트다 — 사본 쓰기(끄기 · 불투명도 · 포즈 고정)는 틱 뒤 씬 서브시스템이 한 번에 한다. 그사이 흐른 시간은 쌓아 둔다.
         _pendingGhostStep += MathUtil::max( context.getDeltaTime().count(), 0.0f );
-        context.deferPostTickOnComponent( *this, []( PoseAfterimageComponent& afterimage, GameObjectManager& manager )
-        { afterimage.advanceGhosts( manager ); } );
     }
 
     void PoseAfterimageComponent::advanceGhosts( GameObjectManager& manager )
     {
+        if ( _pendingGhostStep <= 0.0f )
+            return;
         const float32 step          = _pendingGhostStep;
         const float32 lifetime      = _lifetime.toSecondsFloat32(); // 나이는 float 누적기라 비교 쪽을 초로 바꾼다
         const float32 capturePeriod = _capturePeriod.toSecondsFloat32();

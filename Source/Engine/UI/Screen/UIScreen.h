@@ -30,6 +30,7 @@ namespace sw
     class UIStyleResolver;
     class UISubsystem;
     class UIThemeSubsystem;
+    class ListViewWidget;
     class UIViewModel;
     class Widget;
 
@@ -104,10 +105,12 @@ namespace sw
          * @brief 뷰모델을 연결합니다(nullptr 이면 해제). 다음 바인딩 단계가 식을 다시 연결하고 모든 필드를 씁니다.
          * @details 소유는 게임이 한다. 화면보다 먼저 지우면 바인딩이 그 뷰모델을 놓는다(위젯 값은 마지막 값으로 남는다).
          */
-        void                    setViewModel( UIViewModel* pViewModel );
-        UIViewModel*            getViewModel() const;
-        UIBindingManager&       getBindingManager() { return *_bindingManager; }
-        const UIBindingManager& getBindingManager() const { return *_bindingManager; }
+        void         setViewModel( UIViewModel* pViewModel );
+        UIViewModel* getViewModel() const;
+        /** @brief 문서의 가상 목록 @p pName 을 찾습니다. 없으면 오류를 남기고 nullptr 입니다(문서가 틀렸다). 판 번호를 적는 화면은 못 찾았을 때 그 판을 그린 것으로 적어 프레임마다 같은 오류를 되풀이하지 않게 한다. */
+        [[nodiscard]] ListViewWidget* findListView( const utf8* pName );
+        UIBindingManager&             getBindingManager() { return *_bindingManager; }
+        const UIBindingManager&       getBindingManager() const { return *_bindingManager; }
         /** @brief 트리의 위젯 @p widget 의 필드 @p propertyName 을 사용자 입력이 바꿨을 때 부릅니다(`Widget::notifyValueEdited`). 양방향 바인딩이 소스에 값을 되씁니다. */
         void onWidgetValueEdited( Widget& widget, const hashed_string& propertyName );
         /** @brief 이 화면의 애니메이션과 트윈 재생기입니다(`UISubsystem::update` 의 애니메이션 단계가 진행합니다). */

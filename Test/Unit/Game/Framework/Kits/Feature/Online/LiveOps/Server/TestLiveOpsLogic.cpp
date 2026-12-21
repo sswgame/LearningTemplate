@@ -92,11 +92,12 @@ namespace
             return listEvent;
         }
 
-        void setConfigText( string_view key, string_view text )
+        void setConfigText( string_view key, string_view text, uint8 bClientVisible = SW_TRUE )
         {
             RemoteConfigValue value;
-            value._type = RemoteConfigValueKind::Text;
-            value._text = string( text );
+            value._type           = RemoteConfigValueKind::Text;
+            value._text           = string( text );
+            value._bClientVisible = bClientVisible;
             submit( key, value );
         }
 
@@ -291,6 +292,25 @@ SW_TEST_CASE( LiveOpsLogicTest, ParametersResolveRemoteConfig )
     SW_EXPECT_EQUAL( string( "@no.such.key" ), value );
     SW_EXPECT_FALSE( rig._service.findParameter( "spring.sale", "none", value ) );
     SW_EXPECT_FALSE( rig._service.findParameter( "none", "percent", value ) );
+}
+
+/**
+ * @brief [LiveOpsLogicTest] '@' 값은 클라이언트에 보이는 원격 설정 키만 푼다: 숨은 서버 설정은 이벤트 정의로 읽어 낼 수 없다(그대로 둔다)
+ * @details 변이: 보임 여부를 보지 않으면 운영자가 이벤트 매개변수 하나로 숨은 키의 값을 클라이언트에 내보낸다.
+ */
+SW_TEST_CASE( LiveOpsLogicTest, ParametersDoNotResolveHiddenRemoteConfig )
+{
+    SW_EXPECT_LOG( "LiveOpsLogic.LiveOpsRemoteConfigKey" );
+    LiveOpsFixture rig;
+    rig.setConfigText( "server.secret", "hidden-value", SW_FALSE );
+    LiveEventDef definition = LiveOpsTestUtil::makeEvent();
+    definition._listParameter.push_back( LiveOpsTestUtil::makeParameter( "leak", "@server.secret" ) );
+    SW_EXPECT_TRUE( rig.setEvent( definition ) == LiveOpsResult::Ok );
+    rig.update( kStart );
+
+    string value;
+    SW_REQUIRE_TRUE( rig._service.findParameter( "spring.sale", "leak", value ) );
+    SW_EXPECT_EQUAL( string( "@server.secret" ), value );
 }
 
 /** @brief [LiveOpsLogicTest] 긴급 스위치: 끄면 아무 이벤트도 보이지 않고 클라이언트가 다시 받게 알린다. 켜면 돌아온다 */

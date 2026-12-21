@@ -32,6 +32,7 @@
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterAppearanceComponent.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyDynamicsSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterBodyProfileCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterSurfaceBinding.h"
 
@@ -78,10 +79,8 @@ namespace sw
         Component::onTick( context );
         if ( context.getDeltaTime().count() <= 0.0f )
             return;
-        // 물리 질의 · 표면 쓰기 · 다른 컴포넌트 쓰기는 틱(워커) 밖에서 한다 — 쌓은 시간을 틱 뒤 게임 스레드가 한 번에 쓴다.
+        // 물리 질의 · 표면 쓰기 · 다른 컴포넌트 쓰기는 틱(워커) 밖에서 한다 — 쌓은 시간을 몸 동작 프레임 시스템이 틱 뒤 게임 스레드에서 한 번에 쓴다.
         _pendingSeconds += context.getDeltaTime().count();
-        context.deferPostTickOnComponent( *this, []( CharacterBodyDynamicsComponent& self, GameObjectManager& manager )
-        { self.update( manager ); } );
     }
 
     void CharacterBodyDynamicsComponent::onRegister( GameObjectManager& manager )
@@ -89,6 +88,13 @@ namespace sw
         Component::onRegister( manager );
         _hitSubscription    = GameObjectEvents::listen<&CharacterBodyDynamicsComponent::handleHit>( *this, &GameObjectEvents::_hitReceived );
         _notifySubscription = GameObjectEvents::listen<&CharacterBodyDynamicsComponent::handleAnimationNotify>( *this, &GameObjectEvents::_animationNotify );
+        (void)CharacterBodyDynamicsSystem::getOrCreate( manager );
+    }
+
+    void CharacterBodyDynamicsComponent::onUnregister( GameObjectManager& manager )
+    {
+        CharacterBodyDynamicsSystem::releaseIfUnused( manager );
+        Component::onUnregister( manager );
     }
 
     void CharacterBodyDynamicsComponent::handleHit( const HitInfo& hit )
@@ -215,6 +221,8 @@ namespace sw
 
     void CharacterBodyDynamicsComponent::update( GameObjectManager& manager )
     {
+        if ( _pendingSeconds <= 0.0f )
+            return; // 틱이 시간을 쌓지 않은 프레임(정지 · 편집 모드)에는 하지 않는다 — 시스템은 매 프레임 돈다
         const float32 seconds                     = _pendingSeconds;
         _pendingSeconds                           = 0.0f;
         GameObject*                   pOwner      = getOwner();
