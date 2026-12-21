@@ -107,27 +107,19 @@ namespace sw::editor
                     {
                         if ( def._listPart[otherIndex]._name != def._listPart[partIndex]._name )
                             continue;
-                        fixed_string<constant::buffer::kMax256> errorText;
-                        errorText.assignFormatTruncated( "부품 '%#' 이 두 번 적혀 있습니다", def._listPart[partIndex]._name.c_str() );
-                        reader.addError( "Outfit.PartDuplicate", errorText );
+                        reader.addError( "Outfit.PartDuplicate", "부품 '%#' 이 두 번 적혀 있습니다", def._listPart[partIndex]._name.c_str() );
                     }
                 }
                 for ( size_t mapIndex = 0; mapIndex < def._listMap.size(); ++mapIndex )
                 {
                     const OutfitAtlasMapDef& map = def._listMap[mapIndex];
                     if ( isMapFileName( map._name.c_str() ) == false )
-                    {
-                        fixed_string<constant::buffer::kMax256> errorText;
-                        errorText.assignFormatTruncated( "맵 이름 '%#' 은 영숫자 · '_' · '-' 로만 적습니다(옆 폴더의 파일 이름이 된다)", map._name.c_str() );
-                        reader.addError( "Outfit.MapNameInvalid", errorText );
-                    }
+                        reader.addError( "Outfit.MapNameInvalid", "맵 이름 '%#' 은 영숫자 · '_' · '-' 로만 적습니다(옆 폴더의 파일 이름이 된다)", map._name.c_str() );
                     for ( size_t otherIndex = 0; otherIndex < mapIndex; ++otherIndex )
                     {
                         if ( StringUtil::equals( def._listMap[otherIndex]._name.c_str(), map._name.c_str(), TextCase::IgnoreCase ) == false )
                             continue;
-                        fixed_string<constant::buffer::kMax256> errorText;
-                        errorText.assignFormatTruncated( "맵 '%#' 과 '%#' 은 소문자로 같은 파일 이름이 됩니다", def._listMap[otherIndex]._name.c_str(), map._name.c_str() );
-                        reader.addError( "Outfit.MapNameDuplicate", errorText );
+                        reader.addError( "Outfit.MapNameDuplicate", "맵 '%#' 과 '%#' 은 소문자로 같은 파일 이름이 됩니다", def._listMap[otherIndex]._name.c_str(), map._name.c_str() );
                     }
                     for ( const OutfitAtlasPartDef& part : def._listPart )
                     {
@@ -138,9 +130,7 @@ namespace sw::editor
                         }
                         if ( sourceCount == 1 )
                             continue;
-                        fixed_string<constant::buffer::kMax256> errorText;
-                        errorText.assignFormatTruncated( "Map '%#' needs one Source for part '%#' (has %#)", map._name.c_str(), part._name.c_str(), static_cast<uint64>( sourceCount ) );
-                        reader.addError( "Outfit.MapSourceCount", errorText );
+                        reader.addError( "Outfit.MapSourceCount", "Map '%#' needs one Source for part '%#' (has %#)", map._name.c_str(), part._name.c_str(), static_cast<uint64>( sourceCount ) );
                     }
                     for ( const OutfitAtlasSourceDef& source : map._listSource )
                     {
@@ -150,11 +140,7 @@ namespace sw::editor
                             bKnown = bKnown || part._name == source._part;
                         }
                         if ( bKnown == false )
-                        {
-                            fixed_string<constant::buffer::kMax256> errorText;
-                            errorText.assignFormatTruncated( "Map '%#' names unknown part '%#'", map._name.c_str(), source._part.c_str() );
-                            reader.addError( "Outfit.MapPartUnknown", errorText );
-                        }
+                            reader.addError( "Outfit.MapPartUnknown", "Map '%#' names unknown part '%#'", map._name.c_str(), source._part.c_str() );
                     }
                 }
             }
