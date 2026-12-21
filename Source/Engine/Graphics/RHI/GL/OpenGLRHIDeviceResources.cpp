@@ -286,9 +286,8 @@ namespace sw
         const GLuint              ubo = contextScope.isHeld() ? resolveGlBuffer( write.getBuffer() ) : 0;
         if ( ubo == 0 )
             return;
-        glBindBuffer( GL_UNIFORM_BUFFER, ubo );
-        glBufferSubData( GL_UNIFORM_BUFFER, static_cast<GLintptr>( write.getOffset() ), static_cast<GLsizeiptr>( write.getSize() ), write.getData() );
-        glBindBuffer( GL_UNIFORM_BUFFER, 0 );
+        // DSA(GL 4.5)라 바인딩을 건드리지 않는다. 이 파일의 텍스처 업로드(`glTextureSubImage3D`)와 같은 전제다.
+        glNamedBufferSubData( ubo, static_cast<GLintptr>( write.getOffset() ), static_cast<GLsizeiptr>( write.getSize() ), write.getData() );
     }
 
     RHISubmitResult OpenGLRHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
@@ -302,18 +301,14 @@ namespace sw
         if ( name == 0 )
             return RHISubmitResult::Rejected;
 
-        // GL 은 제출 · 배리어가 없어 조각마다 부르는 비용이 거의 없다. 바인딩만 한 번 하고 돈다. glBufferSubData 는 드라이버가 앞 드로우와 순서를 맞춘다.
-        // 대상은 어느 버퍼 종류든 GL_COPY_WRITE_BUFFER 다. 버퍼 객체는 아무 대상에나 걸 수 있고 그리기 바인딩(GL_ARRAY_BUFFER · SSBO)을 건드리지 않는다
-        // (https://registry.khronos.org/OpenGL-Refpages/gl4/html/glBindBuffer.xhtml).
-        glBindBuffer( GL_COPY_WRITE_BUFFER, name );
+        // GL 은 제출 · 배리어가 없어 조각마다 부르는 비용이 거의 없다. glNamedBufferSubData(DSA, GL 4.5)는 바인딩 없이 쓰고 드라이버가 앞 드로우와 순서를 맞춘다.
         for ( uint32 regionIndex = 0; regionIndex < regions.getRegionCount(); ++regionIndex )
         {
             const RHIBufferCopyRegion& region = regions.getRegion( regionIndex );
             if ( region._sizeBytes == 0 )
                 continue;
-            glBufferSubData( GL_COPY_WRITE_BUFFER, static_cast<GLintptr>( region._destinationOffset ), static_cast<GLsizeiptr>( region._sizeBytes ), regions.getRegionSource( regionIndex ) );
+            glNamedBufferSubData( name, static_cast<GLintptr>( region._destinationOffset ), static_cast<GLsizeiptr>( region._sizeBytes ), regions.getRegionSource( regionIndex ) );
         }
-        glBindBuffer( GL_COPY_WRITE_BUFFER, 0 );
         return RHISubmitResult::Accepted;
     }
 
@@ -350,10 +345,8 @@ namespace sw
         const GLuint              name = contextScope.isHeld() ? resolveGlBuffer( readback ) : 0;
         if ( name == 0 )
             return false;
-        glBindBuffer( GL_COPY_READ_BUFFER, name );
         // 종류(GL_STREAM_READ 로 만든 읽기 버퍼) · 크기는 입구가 봤다(`IRHIDevice::readReadbackBuffer`).
-        glGetBufferSubData( GL_COPY_READ_BUFFER, 0, static_cast<GLsizeiptr>( sizeBytes ), pDestination );
-        glBindBuffer( GL_COPY_READ_BUFFER, 0 );
+        glGetNamedBufferSubData( name, 0, static_cast<GLsizeiptr>( sizeBytes ), pDestination );
         return true;
     }
 
