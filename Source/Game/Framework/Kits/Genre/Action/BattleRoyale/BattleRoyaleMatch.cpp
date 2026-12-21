@@ -229,10 +229,13 @@ namespace sw
 
         // 판이 끝난 틱에는 남은 사람을 더 깎지 않는다. 이긴 팀이 끝난 뒤에 죽는 킬 피드가 나오면 안 된다.
         // 한 틱에 함께 죽을 때 먼저 쓰러지는 사람이 지는 사람이다. 입장 순서가 아니라 체력이 적은 쪽부터 깎는다(같으면 입장 순서 - 결정적이다).
+        // 자기장 밖에 있는 사람만 모은다(안쪽은 피해 0 이라 순서에 끼지 않고, 대부분의 틱에서 목록이 비어 할당이 없다).
         vector<int32> listZoneOrder;
         for ( size_t index = 0; index < _listPlayer.size(); ++index )
         {
-            listZoneOrder.push_back( static_cast<int32>( index ) );
+            const BattleRoyalePlayer& player = _listPlayer[index];
+            if ( player.isDead() == false && _zone.isInside( player._position ) == false )
+                listZoneOrder.push_back( static_cast<int32>( index ) );
         }
         VectorUtil::sort<SortStability::Stable>( listZoneOrder, [this]( int32 left, int32 right )
         {
