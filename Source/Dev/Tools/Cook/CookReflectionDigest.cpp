@@ -171,13 +171,10 @@ namespace sw
         }
         registry.forEachEnum( [&listTypeText]( const EnumInfo& info )
         {
-            vector<string>                           listEntry;
-            StringBuilder<constant::buffer::kMax256> entryBuilder;
+            vector<string> listEntry;
             for ( const auto& [name, value] : info._mapNameToValue )
             {
-                entryBuilder.clear();
-                entryBuilder.appendFormat( "%#=%#", name.toString(), value );
-                listEntry.push_back( entryBuilder.toString() );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listEntry, "%#=%#", name.toString(), value );
             }
             VectorUtil::sort( listEntry );
             StringBuilder<constant::buffer::kMax1024> textBuilder;

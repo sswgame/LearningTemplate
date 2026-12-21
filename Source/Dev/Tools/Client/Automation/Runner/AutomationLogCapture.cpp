@@ -100,9 +100,7 @@ namespace sw
         if ( _droppedLineCount > 0 )
         {
             // 상한 뒤의 줄은 보지 못했다. 그 안에 처리하지 않은 경고 · 오류가 있을 수 있으니 통과로 치지 않는다.
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "[Error] (id=Automation.LogCaptureOverflow) %# log line(s) past the %#-line capture limit were not evaluated", _droppedLineCount, static_cast<uint32>( _maxLogLine ) );
-            result._listUnhandled.emplace_back( line.view() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( result._listUnhandled, "[Error] (id=Automation.LogCaptureOverflow) %# log line(s) past the %#-line capture limit were not evaluated", _droppedLineCount, static_cast<uint32>( _maxLogLine ) );
         }
         return result;
     }

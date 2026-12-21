@@ -859,9 +859,7 @@ namespace sw
                 if ( _logCapture.containsLine( line.view() ) ) // 시나리오 구간에 남은 경고 줄은 위에서 이미 셌다
                     continue;
                 ++evaluation._notAllowedCount;
-                StringBuilder<constant::buffer::kMax256> unhandled;
-                unhandled.appendFormat( "[Warning] [LocalizationSubsystem] (id=Localization.MissingKey) %# (before the scenario started)", line.view() );
-                evaluation._listUnhandled.emplace_back( unhandled.view() );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( evaluation._listUnhandled, "[Warning] [LocalizationSubsystem] (id=Localization.MissingKey) %# (before the scenario started)", line.view() );
             }
         }
         _listAllowedLogID = std::move( evaluation._listAllowedID );
@@ -873,9 +871,7 @@ namespace sw
             return nullopt;
         for ( const string& line : _listUnhandledLog )
         {
-            StringBuilder<constant::buffer::kMax256> failure;
-            failure.appendFormat( "unhandled log: %#", line );
-            _listFailure.emplace_back( failure.view() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( _listFailure, "unhandled log: %#", line );
         }
         StringBuilder<constant::buffer::kMax512> summary;
         summary.appendFormat( "%# unhandled Warning/Error log line(s), %#"

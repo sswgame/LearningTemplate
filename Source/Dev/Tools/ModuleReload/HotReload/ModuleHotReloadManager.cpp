@@ -936,7 +936,7 @@ namespace sw
         const uint32               completedBefore = _completedReloadCount;
         _cascadePhases                             = ModuleReloadPhases{};
         const MonotonicNanoseconds buildFinished   = _buildWatch.takeBuildFinishedTime();
-        _cascadePhases._waitMs                     = buildFinished != MonotonicNanoseconds::min() ? ( start - buildFinished ).toSeconds() * static_cast<float64>( constant::time::kMillisecondsPerSecond ) : 0.0;
+        _cascadePhases._wait                       = buildFinished != MonotonicNanoseconds::min() ? start - buildFinished : Duration::zero();
         if ( runCascade( listSubgraphName ) == false )
             return;
         ++_finishedReloadCount;
@@ -950,8 +950,8 @@ namespace sw
         }
         pTracker->recordElapsed( HotReloadKind::Module, MonotonicClock::now() - start );
         pTracker->recordModulePhases( _cascadePhases );
-        SW_LOG_INFO_ID( "ModuleHotReloadManager.CascadePhasesMs", "Module reload phases: wait %# ms, prepare %# ms, suspend %# ms, commit %# ms", _cascadePhases._waitMs, _cascadePhases._prepareMs,
-                        _cascadePhases._suspendMs, _cascadePhases._commitMs );
+        SW_LOG_INFO_ID( "ModuleHotReloadManager.CascadePhasesMs", "Module reload phases: wait %# ms, prepare %# ms, suspend %# ms, commit %# ms", _cascadePhases.getPhaseMs( &ModuleReloadPhases::_wait ),
+                        _cascadePhases.getPhaseMs( &ModuleReloadPhases::_prepare ), _cascadePhases.getPhaseMs( &ModuleReloadPhases::_suspend ), _cascadePhases.getPhaseMs( &ModuleReloadPhases::_commit ) );
     }
 
     bool ModuleHotReloadManager::runCascade( const vector<string>& listSubgraphName )
@@ -967,11 +967,10 @@ namespace sw
 
         SW_LOG_TRACE_ID( "ModuleHotReloadManager.CascadeReloadCount", "Cascade reload count=%#", static_cast<uint32>( listOrder.size() ) );
 
-        const float64         msPerSecond = static_cast<float64>( constant::time::kMillisecondsPerSecond );
         Stopwatch             phaseWatch;
         vector<PreparedEntry> listPrepared;
         const bool            bPrepared = prepareCascade( listOrder, listPrepared );
-        _cascadePhases._prepareMs       = phaseWatch.getElapsed().toSeconds() * msPerSecond;
+        _cascadePhases._prepare         = phaseWatch.getElapsed();
         if ( bPrepared == false )
         {
             abortPrepared( listPrepared, 0 );
@@ -983,7 +982,7 @@ namespace sw
         phaseWatch.restart();
         const bool bCommitAccepted = _onBeforeCommitBatch.broadcastUntilReverse( []( bool bAccepted )
         { return bAccepted == false; }, listOrder ) == false;
-        _cascadePhases._suspendMs  = phaseWatch.getElapsed().toSeconds() * msPerSecond;
+        _cascadePhases._suspend    = phaseWatch.getElapsed();
         if ( bCommitAccepted == false )
         {
             SW_LOG_ERROR_ID( "ModuleHotReloadManager.CascadeReloadRefusedBefore", "Cascade reload refused before the first commit — keeping the previous modules" );
@@ -993,8 +992,8 @@ namespace sw
 
         _deferredUnloadQueue.beginBatch();
         phaseWatch.restart();
-        const bool bCommitted    = commitCascade( listPrepared );
-        _cascadePhases._commitMs = phaseWatch.getElapsed().toSeconds() * msPerSecond;
+        const bool bCommitted  = commitCascade( listPrepared );
+        _cascadePhases._commit = phaseWatch.getElapsed();
         if ( bCommitted == false )
             return true;
 

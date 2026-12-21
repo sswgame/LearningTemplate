@@ -121,11 +121,7 @@ namespace sw
             return false;
         const AutomationResult result = runResult.getResult();
         if ( runResult.isFailure() )
-        {
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "%#/%# %#: %#", static_cast<uint64>( _stageIndex + 1 ), static_cast<uint64>( _listPath.size() ), scenarioName, runResult.describe() );
-            _listFailedStageLine.emplace_back( line.view() );
-        }
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( _listFailedStageLine, "%#/%# %#: %#", static_cast<uint64>( _stageIndex + 1 ), static_cast<uint64>( _listPath.size() ), scenarioName, runResult.describe() );
         const bool bHasNext              = _stageIndex + 1 < _listPath.size();
         const bool bRepeatedStop         = runResult.isFailure() && recordRepeat( runResult );
         const bool bContinueAfterFailure = _failurePolicy == ScenarioFailurePolicy::KeepGoing;

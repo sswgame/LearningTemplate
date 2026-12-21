@@ -1917,10 +1917,10 @@ namespace sw
             vector<string> listPartChunkKey;
             for ( const PackPart& part : *split )
             {
-                StringBuilder<constant::buffer::kMax256> chunkKey;
-                if ( ContainerUtil::contains( setStartupChunk, part._chunk ) == false )
-                    chunkKey.appendFormat( "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
-                listPartChunkKey.emplace_back( chunkKey.view() );
+                if ( ContainerUtil::contains( setStartupChunk, part._chunk ) )
+                    listPartChunkKey.emplace_back();
+                else
+                    StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listPartChunkKey, "%#.%#", PackChunkManifest::makeDomainStem( domain ), part._chunk );
             }
             for ( const PackCookerInternal::PackItem& item : listing._listItem )
             {

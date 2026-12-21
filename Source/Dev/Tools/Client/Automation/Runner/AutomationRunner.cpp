@@ -843,9 +843,7 @@ namespace sw
         for ( const AutomationAttribute& variable : _scenario.getTestParams()._listLaunchVariable )
         {
             // `<Launch>` 변수는 명령줄에 있어야 시작한다
-            StringBuilder<constant::buffer::kMax256> argument;
-            argument.appendFormat( "-%#=%#", variable._name, variable._value );
-            reproduceInput._listExtraArgument.emplace_back( argument.view() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( reproduceInput._listExtraArgument, "-%#=%#", variable._name, variable._value );
         }
         return AutomationRunTitleInput::makeReproduceCommand( reproduceInput );
     }

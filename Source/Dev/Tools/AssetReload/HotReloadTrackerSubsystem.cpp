@@ -80,11 +80,11 @@ namespace sw
             }
 
             /** @brief 감시 값 `Reload.Last<단계>Ms.Module` — 마지막 모듈 연쇄 리로드의 한 단계 시간(ms)입니다. */
-            template <float64 ModuleReloadPhases::* kPhase>
+            template <Duration ModuleReloadPhases::* kPhase>
             [[nodiscard]] static bool readModulePhaseMs( const GameObjectManager* /*pManager*/, float64& outValue )
             {
                 return readFromTracker( outValue, []( const HotReloadTrackerSubsystem& tracker )
-                { return tracker.getLastModulePhases().*kPhase; } );
+                { return tracker.getLastModulePhases().getPhaseMs( kPhase ); } );
             }
 
             static uint32 toIndex( HotReloadKind source ) { return static_cast<uint32>( source ); }
@@ -339,13 +339,13 @@ namespace sw
     SW_AUTOMATION_WATCH( reloadLastMsShader, "Reload.LastMs.Shader", "Milliseconds the last shader recompile pass took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Shader>, Render );
     SW_AUTOMATION_WATCH( reloadLastMsModule, "Reload.LastMs.Module", "Milliseconds the last module reload cascade took", &HotReloadTrackerSubsystemInternal::readLastElapsedMs<HotReloadKind::Module>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastWaitMsModule, "Reload.LastWaitMs.Module", "Milliseconds from the detected build end to the last module cascade start (debounce, reload hold; 0 when unknown)",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_waitMs>, Simulation );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_wait>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastPrepareMsModule, "Reload.LastPrepareMs.Module", "Milliseconds the last module cascade spent copying and loading the new images",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_prepareMs>, Simulation );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_prepare>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastSuspendMsModule, "Reload.LastSuspendMs.Module", "Milliseconds the last module cascade spent handing over game state before the swap",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_suspendMs>, Simulation );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_suspend>, Simulation );
     SW_AUTOMATION_WATCH( reloadLastCommitMsModule, "Reload.LastCommitMs.Module", "Milliseconds the last module cascade spent swapping images and starting the new instances",
-                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_commitMs>, Simulation );
+                         &HotReloadTrackerSubsystemInternal::readModulePhaseMs<&ModuleReloadPhases::_commit>, Simulation );
     SW_DEV_COMMAND( ReloadStatus, "reload.status", "reload.status [stale|clear]",
                     "List the last config / asset / shader reload result per file (STALE = the last reload failed and the previous values run)",
                     &HotReloadTrackerSubsystemInternal::runStatus );

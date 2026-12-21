@@ -157,28 +157,16 @@ namespace sw
 
     vector<string> TestRunOutputParser::makeScenarioArguments( string_view scenarioPath, string_view backendFlag )
     {
-        StringBuilder<constant::buffer::kMax256> argumentBuilder;
-        argumentBuilder.appendFormat( "/%#", scenarioPath );
-        const bool     bEditor = argumentBuilder.view().find( "/automation/editor/" ) != string_view::npos;
+        StringBuilder<constant::buffer::kMax256> rooted;
+        rooted.appendFormat( "/%#", scenarioPath );
+        const bool     bEditor = rooted.view().find( "/automation/editor/" ) != string_view::npos;
         vector<string> listArgument;
         if ( backendFlag.empty() == false )
-        {
-            argumentBuilder.clear();
-            argumentBuilder.appendFormat( "-%#", backendFlag );
-            listArgument.push_back( argumentBuilder.toString() );
-        }
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", backendFlag );
         if ( bEditor )
-        {
-            argumentBuilder.clear();
-            argumentBuilder.appendFormat( "-%#", EngineDevArguments::kEnableEditor._pSpelling );
-            listArgument.push_back( argumentBuilder.toString() );
-        }
-        argumentBuilder.clear();
-        argumentBuilder.appendFormat( "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
-        listArgument.push_back( argumentBuilder.toString() );
-        argumentBuilder.clear();
-        argumentBuilder.appendFormat( "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
-        listArgument.push_back( argumentBuilder.toString() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", EngineDevArguments::kEnableEditor._pSpelling );
+        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioPath );
+        StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", CommandLine::getArgumentSpelling( CommandLineArgument::UNATTENDED ) );
         return listArgument;
     }
 

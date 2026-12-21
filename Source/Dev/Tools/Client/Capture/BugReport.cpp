@@ -357,9 +357,7 @@ namespace sw
             const bool    bCompared     = field._bEnvironment && recordedValue.empty() == false && currentValue.empty() == false;
             if ( bCompared == false || recordedValue == currentValue )
                 continue;
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "%#: %# -> %#", field._pKey, recordedValue, currentValue );
-            listLine.emplace_back( line.view() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listLine, "%#: %# -> %#", field._pKey, recordedValue, currentValue );
         }
         return listLine;
     }

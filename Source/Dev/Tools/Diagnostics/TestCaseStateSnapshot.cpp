@@ -35,9 +35,7 @@ namespace sw
             {
                 if ( after <= before )
                     return;
-                StringBuilder<constant::buffer::kMax256> line;
-                line.appendFormat( "%#: %# -> %#", name, before, after );
-                outListLeak.emplace_back( line.view() );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outListLeak, "%#: %# -> %#", name, before, after );
             }
 
             static void addChange( vector<string>& outListLeak, string_view name, uint64 before, uint64 after )
@@ -124,9 +122,7 @@ namespace sw
             listText.push_back( _listVariable[index]->getValueAsString() );
             if ( pOutListLeak == nullptr || listText.back() == _listVariableText[index] )
                 continue;
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "global variable %#: '%#' -> '%#'", _listVariable[index]->_name, _listVariableText[index], listText.back() );
-            pOutListLeak->emplace_back( line.view() );
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( *pOutListLeak, "global variable %#: '%#' -> '%#'", _listVariable[index]->_name, _listVariableText[index], listText.back() );
         }
         _listVariableText = std::move( listText );
     }
@@ -211,11 +207,7 @@ namespace sw
         const bool bTasksDone = tasks.getActiveTaskCount() <= _before._taskCount || test::waitUntil( [&tasks, this]
         { return tasks.getActiveTaskCount() <= _before._taskCount; } );
         if ( bTasksDone == false )
-        {
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "tasks still running: %# -> %# (%#)", _before._taskCount, tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );
-            outListLeak.emplace_back( line.view() );
-        }
+            StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outListLeak, "tasks still running: %# -> %# (%#)", _before._taskCount, tasks.getActiveTaskCount(), tasks.describeUnfinishedTask() );
         const Snapshot after = capture();
         Internal::addGrowth( outListLeak, "event subscribers", _before._subscriberCount, after._subscriberCount );
         Internal::addGrowth( outListLeak, "dev commands", _before._commandCount, after._commandCount );
