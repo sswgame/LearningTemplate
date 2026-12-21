@@ -151,18 +151,14 @@ namespace sw
         for ( size_t index = 0; index < _listPersonBody.size(); ++index )
         {
             const int32                     person  = static_cast<int32>( index );
-            GameObject* const               pObject = _listPersonBody[index].isValid() ? manager.resolveGameObject( _listPersonBody[index] ) : nullptr;
-            MeshComponent* const            pMesh   = pObject != nullptr ? pObject->getComponent<MeshComponent>() : nullptr;
             const BattleRoyalePlayer* const pPlayer = director.getMatch().findPlayer( person );
-            if ( pMesh == nullptr )
+            if ( pPlayer == nullptr || pPlayer->isDead() )
+            {
+                hideBody( manager, _listPersonBody[index] );
                 continue;
-            const bool bShown = pPlayer != nullptr && pPlayer->isDead() == false;
-            pMesh->setVisible( bShown );
-            if ( bShown == false )
-                continue;
+            }
             const float32 height = pPlayer->isDowned() ? _personHeight * kDownedHeightRatio : _personHeight;
-            pMesh->setLocalScale( float3( _personWidth, height, _personWidth ) );
-            pMesh->setWorldPosition( manager.getWorldOrigin().toLocal( director.getPersonPosition( person ) + float3( 0.0f, height * 0.5f, 0.0f ) ) );
+            (void)placeBody( manager, _listPersonBody[index], director.getPersonPosition( person ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( _personWidth, height, _personWidth ) );
         }
     }
 
