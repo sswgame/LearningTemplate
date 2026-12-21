@@ -839,6 +839,8 @@ namespace sw
          *          `retireUploadBatch`(큐를 기다린 뒤) 중 하나로 돌려준다.
          */
         [[nodiscard]] UploadBatch takeUploadBatch();
+        /** @brief 쌓인 업로드를 `takeUploadBatch` 로 꺼내 그 버퍼를 `_listPendingSubmit` 맨 앞에 두고 돌려받기를 프레임 펜스 뒤로 겁니다(프레임 안 제출 둘이 쓴다). */
+        void prependUploadBatchToPendingSubmit();
         /** @brief 이번 기록 시리얼(이 제출을 덮는 프레임 펜스)이 끝난 뒤 @p batch 를 돌려받게 겁니다. */
         void deferUploadBatchRetire( UploadBatch&& batch );
         /** @brief 다 쓴 업로드 커맨드버퍼와 블록을 지금 돌려받습니다(`_uploadMutex` 를 잡는다) — GPU 가 끝났다고 아는 쪽만 부른다. */

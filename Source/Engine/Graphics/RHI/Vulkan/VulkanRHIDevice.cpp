@@ -617,6 +617,19 @@ namespace sw
             } );
         }
 
+        /** @brief 펜스 하나를 만들어 @p outFence 가 소유하게 합니다(@p bComplete 면 끝난 채로 시작). 실패하면 @p outFence 는 그대로이고 그 VkResult 를 돌려줍니다. */
+        [[nodiscard]] VkResult createOwnedFence( VkDevice device, VulkanOwned<VkFence>& outFence, bool bComplete )
+        {
+            VkFenceCreateInfo fenceInfo{};
+            fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
+            fenceInfo.flags = bComplete ? VK_FENCE_CREATE_SIGNALED_BIT : 0u;
+            VkFence        fence{ VK_NULL_HANDLE };
+            const VkResult result = vkCreateFence( device, &fenceInfo, nullptr, &fence );
+            if ( result == VK_SUCCESS )
+                outFence.attach( device, fence );
+            return result;
+        }
+
         struct VulkanRHIDeviceInternal
         {
             /**
@@ -1728,16 +1741,10 @@ namespace sw
         // 이미지별 세마포어는 스왑체인이 만든다(VulkanRHISwapChain::createSemaphores).
         _listInFlightFence.resize( constant::render::kMaxFrameCountInFlight );
 
-        VkFenceCreateInfo fenceInfo{};
-        fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-        fenceInfo.flags = VK_FENCE_CREATE_SIGNALED_BIT;
-
         for ( VulkanOwned<VkFence>& ownedFence : _listInFlightFence )
         {
-            VkFence fence{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateFence( _device.get(), &fenceInfo, nullptr, &fence ), "vkCreateFence" ) == false )
+            if ( isVkSuccess( createOwnedFence( _device.get(), ownedFence, true ), "vkCreateFence" ) == false )
                 return false;
-            ownedFence.attach( _device.get(), fence );
         }
         return true;
     }
@@ -2171,20 +2178,14 @@ namespace sw
             return false;
         const VkQueue        arrQueue[] = { _graphicsQueue, _asyncComputeQueue, _copyQueue };
         VulkanOwned<VkFence> arrFence[SW_COUNT_OF( arrQueue )]; // 돌아갈 때 놓는다
-        VkFenceCreateInfo    fenceInfo{};
-        fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-        bool bIdle      = true;
+        bool                 bIdle = true;
         for ( uint32 index = 0; index < SW_COUNT_OF( arrQueue ) && bIdle; ++index )
         {
             if ( arrQueue[index] == VK_NULL_HANDLE )
                 continue;
-            VkFence  fence{ VK_NULL_HANDLE };
-            VkResult result = vkCreateFence( _device.get(), &fenceInfo, nullptr, &fence );
+            VkResult result = createOwnedFence( _device.get(), arrFence[index], false );
             if ( result == VK_SUCCESS )
-            {
-                arrFence[index].attach( _device.get(), fence );
-                result = vkQueueSubmit( arrQueue[index], 0, nullptr, fence );
-            }
+                result = vkQueueSubmit( arrQueue[index], 0, nullptr, arrFence[index].get() );
             reportQueueResult( static_cast<int32>( result ), pWhat );
             bIdle = result == VK_SUCCESS;
         }
@@ -2405,14 +2406,11 @@ namespace sw
                 if ( isVkSuccess( stepResult, "vkEndCommandBuffer (clock)" ) == false )
                     return stepResult;
 
-                VkFenceCreateInfo fenceInfo{};
-                fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-                VkFence fence{ VK_NULL_HANDLE };
-                stepResult = vkCreateFence( _device.get(), &fenceInfo, nullptr, &fence );
+                VulkanOwned<VkFence> ownedFence; // 제출 · 대기가 어떻게 끝나든 돌아갈 때 놓는다
+                stepResult = createOwnedFence( _device.get(), ownedFence, false );
                 if ( isVkSuccess( stepResult, "vkCreateFence (clock)" ) == false )
                     return stepResult;
-                VulkanOwned<VkFence> ownedFence; // 제출 · 대기가 어떻게 끝나든 돌아갈 때 놓는다
-                ownedFence.attach( _device.get(), fence );
+                const VkFence fence = ownedFence.get();
 
                 VkSubmitInfo submitInfo{};
                 submitInfo.sType              = VK_STRUCTURE_TYPE_SUBMIT_INFO;
@@ -2715,10 +2713,7 @@ namespace sw
 
         // 프레임 세그먼트와 리스트 버퍼를 기록 순서 그대로 한 번에 제출한다. 같은 큐에 대한
         // 제출 순서가 곧 실행 순서라, 세그먼트 사이의 리소스 의존성이 그대로 지켜진다. 다른 스레드 업로드는 맨 앞이다(세그먼트의 어느 그리기보다 먼저).
-        UploadBatch uploadBatch = takeUploadBatch();
-        if ( uploadBatch._buffer != VK_NULL_HANDLE )
-            _listPendingSubmit.insert( _listPendingSubmit.begin(), uploadBatch._buffer );
-        deferUploadBatchRetire( std::move( uploadBatch ) ); // 이 제출의 프레임 펜스 뒤
+        prependUploadBatchToPendingSubmit();
         submitInfo.commandBufferCount = static_cast<uint32>( _listPendingSubmit.size() );
         submitInfo.pCommandBuffers    = _listPendingSubmit.data();
 
@@ -2918,20 +2913,16 @@ namespace sw
         {
             // 큐 전체를 비우는 vkQueueWaitIdle 은 시한을 줄 수 없다. 이 제출에 단 펜스를 공통 GPU 대기로 기다린다 — 큐는 차례대로 실행하므로 앞서 낸 일도 함께 끝난다.
             const ScopedDeferredLog deferredLog;
-            VkFenceCreateInfo       fenceInfo{};
-            fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-            VkFence              fence{ VK_NULL_HANDLE };
-            VulkanOwned<VkFence> ownedFence; // 이 블록이 끝날 때 놓는다
-            VkResult             queueResult = vkCreateFence( _device.get(), &fenceInfo, nullptr, &fence );
+            VulkanOwned<VkFence>    ownedFence; // 이 블록이 끝날 때 놓는다
+            VkResult                queueResult = createOwnedFence( _device.get(), ownedFence, false );
             if ( queueResult == VK_SUCCESS )
             {
-                ownedFence.attach( _device.get(), fence );
                 ScopedLock<mutex> queueLock{ _queueMutex };
-                queueResult = static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, fence ) );
+                queueResult = static_cast<VkResult>( submitToGraphicsQueue( &submitInfo, ownedFence.get() ) );
             }
             reportQueueResult( static_cast<int32>( queueResult ), "executeCommandListImmediate" );
             if ( queueResult == VK_SUCCESS )
-                (void)waitForFence( fence, "executeCommandListImmediate" ); // 실패면 장치 소실로 보고됐다
+                (void)waitForFence( ownedFence.get(), "executeCommandListImmediate" ); // 실패면 장치 소실로 보고됐다
         }
         retireUploadBatch( uploadBatch );
 
@@ -2984,10 +2975,7 @@ namespace sw
     void VulkanRHIDevice::submitPendingGraphics( VkSemaphore signal )
     {
         gatherSubmitWaits();
-        UploadBatch uploadBatch = takeUploadBatch(); // 다른 스레드 업로드는 이 제출의 맨 앞이다
-        if ( uploadBatch._buffer != VK_NULL_HANDLE )
-            _listPendingSubmit.insert( _listPendingSubmit.begin(), uploadBatch._buffer );
-        deferUploadBatchRetire( std::move( uploadBatch ) ); // 프레임 안 제출이다 — 이번 프레임 펜스 뒤
+        prependUploadBatchToPendingSubmit();
         VkSubmitInfo flushInfo{};
         flushInfo.sType                = VK_STRUCTURE_TYPE_SUBMIT_INFO;
         flushInfo.commandBufferCount   = static_cast<uint32>( _listPendingSubmit.size() );
@@ -3161,6 +3149,14 @@ namespace sw
         }
         batch._buffer = buffer;
         return batch;
+    }
+
+    void VulkanRHIDevice::prependUploadBatchToPendingSubmit()
+    {
+        UploadBatch uploadBatch = takeUploadBatch(); // 다른 스레드 업로드는 이 제출의 맨 앞이다(세그먼트의 어느 그리기보다 먼저)
+        if ( uploadBatch._buffer != VK_NULL_HANDLE )
+            _listPendingSubmit.insert( _listPendingSubmit.begin(), uploadBatch._buffer );
+        deferUploadBatchRetire( std::move( uploadBatch ) ); // 프레임 안 제출이다 — 이 제출을 덮는 프레임 펜스 뒤
     }
 
     void VulkanRHIDevice::deferUploadBatchRetire( UploadBatch&& batch )
@@ -3540,12 +3536,7 @@ namespace sw
             }
             else if ( result == VK_SUCCESS )
             {
-                VkFenceCreateInfo fenceInfo{};
-                fenceInfo.sType = VK_STRUCTURE_TYPE_FENCE_CREATE_INFO;
-                VkFence fence{ VK_NULL_HANDLE };
-                result = vkCreateFence( _device.get(), &fenceInfo, nullptr, &fence );
-                if ( result == VK_SUCCESS )
-                    outJob._fence.attach( _device.get(), fence );
+                result = createOwnedFence( _device.get(), outJob._fence, false );
             }
             if ( result != VK_SUCCESS )
             {
