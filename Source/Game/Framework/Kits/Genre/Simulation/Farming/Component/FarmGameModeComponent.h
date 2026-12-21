@@ -55,7 +55,7 @@ namespace sw
         Hand         ///< 거두기.
     };
 
-    /** @brief 농부 폰의 버튼입니다. 폰 스키마(씬의 `PawnComponent`)의 이름은 `FarmGameModeComponent::getButtonName` 이고, 입력 맵 묶음(팩 `data/gamesettings.xml` 의 `<inputMap path>`)의 액션 이름과 같습니다. */
+    /** @brief 농부 폰의 버튼입니다. 폰 스키마(씬의 `PawnComponent`)의 이름은 `FarmGameModeComponent.cpp` 의 `kArrButtonName` 이고, 입력 맵 묶음(팩 `data/gamesettings.xml` 의 `<inputMap path>`)의 액션 이름과 같습니다. */
     enum class FarmButton : uint8
     {
         Tool1 = 0, ///< 괭이
@@ -148,8 +148,6 @@ namespace sw
         /** @brief 농부 폰을 쥔 조종자의 종류입니다(`ControlSystem::findControllerKind`). 폰이 없으면 값이 없다. */
         FUNCTION( Watch = "Farm.FarmerControllerKind", Tooltip = "PawnControllerKind name of who holds the farmer (AI is the auto farmer AI)" )
         optional<PawnControllerKind> findFarmerControllerKind() const;
-        /** @brief 폰 버튼의 이름을 반환합니다(입력 맵 액션 이름과 같습니다). */
-        static const utf8* getButtonName( FarmButton button );
 
         /** @brief 농부가 바라보는 타일을 반환합니다. 밭 밖이거나 판이 열리기 전(밭 없음)이면 false 입니다. */
         [[nodiscard]] bool findTargetTile( int32& outX, int32& outY ) const;
@@ -269,6 +267,8 @@ namespace sw
         FarmShippingBin _shipment; ///< 출하함에 든 것(하루 끝에 팔린다). 판 · 길이가 붙은 자기 구간(`FarmShippingBin::kStateFormat`)으로 싣는다
         PROPERTY( Transient )
         vector<hashed_string> _listSeed; ///< 카탈로그 순서의 씨앗 아이템(가게 진열). 싣지 않고 읽은 뒤 `applyCropCatalog` 가 다시 채운다
+        PROPERTY( Transient )
+        hashed_string _arrButtonName[kButtonCount]; ///< `FarmButton` 순서의 폰 버튼 해시 이름. 생성자가 한 번 지어 틱마다 다시 만들지 않는다
         PROPERTY( RuntimeState )
         float3 _playerPosition;
         PROPERTY( RuntimeState )
