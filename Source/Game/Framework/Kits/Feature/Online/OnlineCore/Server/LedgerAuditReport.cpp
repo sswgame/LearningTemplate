@@ -88,9 +88,8 @@ namespace sw
         const ServiceStoreResult journalRead = ServiceRecordReader::visitAll( connection, Ledger::getJournalTable(), "", LedgerAuditInternal::kPageSize,
                                                                               [&]( const ServiceRecord& record )
         {
-            LedgerJournalEntry       entry;
-            const ServiceStoreResult found = Ledger::findJournal( connection, record._key, entry ); // 해독을 한 곳에 둔다(읽기 한 번 더 — 검사 작업이라 괜찮다)
-            if ( found != ServiceStoreResult::Ok )
+            LedgerJournalEntry entry;
+            if ( Ledger::decodeJournalRecord( record, entry ) == false )
             {
                 ++outReport._unreadableRecordCount;
                 return true;

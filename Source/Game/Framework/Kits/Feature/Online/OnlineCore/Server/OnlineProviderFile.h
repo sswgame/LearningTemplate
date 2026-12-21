@@ -48,11 +48,11 @@ namespace sw
             return {};
         }
 
-        /** @brief 항목 @p entry 의 글 칸 @p pKey 입니다. 없거나 글이 아니면 @p fallback 입니다 — 필수 칸이 비었는지는 항목을 읽는 쪽이 검사합니다. */
-        [[nodiscard]] static string readText( const JSONValue& entry, const utf8* pKey, string_view fallback = {} )
+        /** @brief 항목 @p entry 의 글 칸 @p pKey 입니다. 없거나 글이 아니면 빈 글입니다 — 필수 칸이 비었는지는 항목을 읽는 쪽이 검사합니다. */
+        [[nodiscard]] static string readText( const JSONValue& entry, const utf8* pKey )
         {
             const JSONValue value = entry.get( pKey );
-            return value.isString() ? value.asString() : string( fallback );
+            return value.isString() ? value.asString() : string{};
         }
 
         /**
