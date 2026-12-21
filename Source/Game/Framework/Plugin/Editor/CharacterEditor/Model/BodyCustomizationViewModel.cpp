@@ -171,7 +171,7 @@ namespace sw::editor
     void BodyCustomizationViewModel::gather( const AppearanceEditModel& model, const AppearanceDatabase& database, const GameObject* pBody, uint32 highlightDrive,
                                              BodyCustomizationViewState& outState )
     {
-        outState                             = BodyCustomizationViewState{};
+        outState.reset();
         const AppearanceSelection& selection = model.getSelection();
         for ( const AppearanceSlotRequest& request : selection._listSlot )
         {

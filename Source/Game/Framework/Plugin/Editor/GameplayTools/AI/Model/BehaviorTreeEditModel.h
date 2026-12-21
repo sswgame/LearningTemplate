@@ -157,7 +157,7 @@ namespace sw::editor
         BehaviorTreeEditNode* findMutable( uint32 id );
 
     private:
-        vector<BehaviorTreeEditNode>         _listNode{};
+        vector<BehaviorTreeEditNode>         _listNode{}; ///< 번호(`_id`) 오름차순. 새 노드는 `_nextID++` 로 맨 뒤에만 붙고 지우기는 순서를 지켜 `find` 가 이분 탐색한다
         uint32                               _rootID{ kNoNode };
         uint32                               _nextID{ 1 };
         string                               _baseID{};             ///< 읽은 글의 `_base`. `makeSaveText` 가 부모와의 차이로 쓴다

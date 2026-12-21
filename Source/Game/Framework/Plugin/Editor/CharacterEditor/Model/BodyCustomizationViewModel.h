@@ -128,6 +128,33 @@ namespace sw::editor
         float32               _smearDilution{ 0.0f };
         uint8                 _bHasDynamics{ SW_FALSE }; ///< 미리보기 몸에 몸 동작 컴포넌트가 있다
         uint8                 _bHasBody{ SW_FALSE };     ///< 미리보기 몸이 조립됐다
+
+        /** @brief 모든 칸을 처음 값으로 비웁니다. 벡터는 `clear` 라 저장 공간이 남는다(`= BodyCustomizationViewState{}` 는 프레임마다 다시 할당한다). 칸을 더하면 여기도 더한다. */
+        void reset()
+        {
+            _listSlot.clear();
+            _listChannel.clear();
+            _listSection.clear();
+            _listLayer.clear();
+            _listAvailableLayer.clear();
+            _listFluidTrigger.clear();
+            _listDrive.clear();
+            _listJiggle.clear();
+            _listWrinkle.clear();
+            _listFluid.clear();
+            _listAction.clear();
+            _bodyProfile        = hashed_string{};
+            _bodyShapes         = hashed_string{};
+            _wrinkleIntensity   = 1.0f;
+            _footLift           = 0.0f;
+            _pupilSize          = 0.0f;
+            _eyeLuminance       = 0.0f;
+            _jiggleDisplacement = 0.0f;
+            _fluidWetness       = 0.0f;
+            _smearDilution      = 0.0f;
+            _bHasDynamics       = SW_FALSE;
+            _bHasBody           = SW_FALSE;
+        }
     };
 
     /** @class BodyCustomizationViewModel @brief 파일 머리말 참고. */

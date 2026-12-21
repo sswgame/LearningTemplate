@@ -511,8 +511,9 @@ namespace sw::editor
         for ( const GimmickGraphWire& wire : _model.getWires() )
         {
             // 모델이 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
-            const uint32        fromIndex = _model.findNodeIndex( wire._fromNode ).value();
-            const uint32        toIndex   = _model.findNodeIndex( wire._toNode ).value();
+            uint32 fromIndex = 0;
+            uint32 toIndex   = 0;
+            _model.findWireEnds( wire, fromIndex, toIndex );
             const EditorIDScope idScope( static_cast<int32>( wire._graphID ) );
             ImGui::Text( "%s.%s -> %s.%s", _model.getNodes()[fromIndex]._id.c_str(), wire._fromPort.c_str(), _model.getNodes()[toIndex]._id.c_str(), wire._toPort.c_str() );
             bool bInvert = wire._bInvert;
