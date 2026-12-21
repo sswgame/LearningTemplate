@@ -228,9 +228,7 @@ namespace sw
                 if ( body.has_value() == false )
                     return DevCommandFailure::make( body.error() );
                 ( *body )->setLinearVelocity( velocity );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "pushed %#", listArgument[0] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "pushed %#", listArgument[0] );
             }
         };
     } // namespace

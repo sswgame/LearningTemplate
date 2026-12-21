@@ -77,8 +77,7 @@ namespace sw
                     reply.appendFormat( "the active scene does not declare data layer '%#'", listArgument[0] );
                     return DevCommandFailure::make( reply.view() );
                 }
-                reply.appendFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
             }
 
             /**
@@ -112,8 +111,7 @@ namespace sw
                         reply.appendFormat( "no sub-level named '%#'", listArgument[1] );
                         return DevCommandFailure::make( reply.view() );
                     }
-                    reply.appendFormat( "removing sub-level %#", listArgument[1] );
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "removing sub-level %#", listArgument[1] );
                 }
                 SceneSubLevelSubsystem::Placement placement{};
                 float32                           yawDegrees{ 0.0f };
@@ -128,8 +126,7 @@ namespace sw
                     reply.appendFormat( "sub-level '%#' was not added (see the log)", listArgument[1] );
                     return DevCommandFailure::make( reply.view() );
                 }
-                reply.appendFormat( "adding sub-level %#", listArgument[1] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "adding sub-level %#", listArgument[1] );
             }
 
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
@@ -173,8 +170,7 @@ namespace sw
                     return DevCommandFailure::make( reply.view() );
                 }
                 pObject->addTag( *tag );
-                reply.appendFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
             }
 
             /**
@@ -188,11 +184,7 @@ namespace sw
                     return DevCommandFailure::make( "no active scene" );
                 const SceneStreamingSubsystem& streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 if ( streaming.isStreaming() )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "streaming: %# of %# cells loaded", streaming.getLoadedCellCount(), streaming.getCellCount() );
-                    return DevCommandReply::ok( replyBuilder.toString() );
-                }
+                    return DevCommandReply::okFormat( "streaming: %# of %# cells loaded", streaming.getLoadedCellCount(), streaming.getCellCount() );
                 if ( pScene->getSceneSettings()._bStreaming == false )
                     return DevCommandReply::ok( "the active scene does not stream" );
                 StreamingCellPreview preview{};
@@ -204,8 +196,7 @@ namespace sw
                     textBuilder.appendFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._listViolation.size() ) );
                     return DevCommandFailure::make( textBuilder.view() );
                 }
-                textBuilder.appendFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
-                return DevCommandReply::ok( textBuilder.toString() );
+                return DevCommandReply::okFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
             }
 
             static DevCommandResult runSceneLeakCurve( const vector<string>& listArgument )
@@ -233,10 +224,8 @@ namespace sw
                     engine::getSubsystem<GameTimeScaleSubsystem>().set( scale );
                 }
                 // 정한 배율을 답한다 — 정지 요청(정지 메뉴 · 로딩 화면)이 걸려 있으면 실효 배율은 0 이라 그것을 덧붙인다.
-                const GameTimeScaleSubsystem&            timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "time scale = %#%#", timeScale.getSetting(), timeScale.isPaused() ? " (paused)" : "" );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const GameTimeScaleSubsystem& timeScale = engine::getSubsystem<GameTimeScaleSubsystem>();
+                return DevCommandReply::okFormat( "time scale = %#%#", timeScale.getSetting(), timeScale.isPaused() ? " (paused)" : "" );
             }
 
             /** @brief 감시 값 `Time.ScaleSetting` — `timescale` 이 정한 배율입니다(정지 요청은 `Time.Paused` 가 따로 본다). */

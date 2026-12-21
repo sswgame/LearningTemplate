@@ -89,9 +89,7 @@ namespace sw
                         sentCount += trafficWriter.send( pSession->getPeers(), NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() );
                     }
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "net traffic queued %# reliable message(s) to %# connection(s)", sentCount, listConnection.size() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "net traffic queued %# reliable message(s) to %# connection(s)", sentCount, listConnection.size() );
             }
 
             /** @brief `net.stats` — 이 프로세스의 연결 · 트래픽 수치 한 줄(`NetStatsReport`)입니다. 에디터 Profiler 탭이 표준 입력으로 주기적으로 묻습니다. */

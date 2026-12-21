@@ -38,9 +38,7 @@ namespace sw
                     ++killcamCount;
                     playedCount += pKillcam->playLastKill() ? 1u : 0u;
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "killcam.play played %# of %# killcam(s)", playedCount, killcamCount );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "killcam.play played %# of %# killcam(s)", playedCount, killcamCount );
             }
         };
     } // namespace

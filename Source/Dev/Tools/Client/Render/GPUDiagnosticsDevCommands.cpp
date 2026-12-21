@@ -55,9 +55,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments(); // 사용법 줄을 낸다
                 const string_view attachment = listArgument.size() == 3 ? string_view( listArgument[2] ) : string_view{};
                 pInspector->requestPixelInspection( x, y, attachment );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "inspecting pixel %#,%# - attachment values (GPUInspect.Pixel) after this frame, shader prints (GPUMessage.Print) a few frames later with -gv_gpuMessages=1", x, y );
             }
 
             static DevCommandResult runThread( const vector<string>& listArgument )
@@ -69,9 +67,7 @@ namespace sw
                 if ( parseCoordinate( listArgument[0], thread ) == false )
                     return DevCommandFailure::invalidArguments();
                 pInspector->selectThread( thread );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "SW_GPU_PRINT now writes for compute dispatch thread %#", thread );
             }
 
             static DevCommandResult runShow( const vector<string>& listArgument )
@@ -118,9 +114,7 @@ namespace sw
                 {
                     SW_LOG_INFO_ID( "GPUTiming.Pass", "GPU %# ms %#", row._milliseconds, row._name.c_str() );
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( listRow.size() ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "%# GPU scopes logged (GPUTiming.Pass, slowest first)", static_cast<uint32>( listRow.size() ) );
             }
         };
     } // namespace

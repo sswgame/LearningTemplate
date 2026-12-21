@@ -136,9 +136,7 @@ namespace sw
                         return DevCommandFailure::invalidArguments();
                     forEachShardEmulation( *pTool, *pSession, [seconds]( NetEmulationTransport& shardEmulation )
                     { shardEmulation.startOutage( Duration::fromSeconds( static_cast<float64>( seconds ) ) ); } );
-                    StringBuilder<constant::buffer::kMax128> reply;
-                    reply.appendFormat( "net emulation spike %# s", listArgument[1] );
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "net emulation spike %# s", listArgument[1] );
                 }
                 const bool bUp   = verb == "up" || verb == "both";
                 const bool bDown = verb == "down" || verb == "both";

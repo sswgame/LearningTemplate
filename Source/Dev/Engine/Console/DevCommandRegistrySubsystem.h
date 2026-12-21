@@ -7,6 +7,7 @@
  *          쓰는 명령만 그 기능의 `.cpp` 에 남는다 — 명령 하나 때문에 공개 API 를 늘리지 않는다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/DevSourcePath.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
@@ -16,6 +17,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Registry/StaticRegistrar.h"
+#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
@@ -59,6 +61,15 @@ namespace sw
             DevCommandReply reply;
             reply._text = std::move( text );
             return reply;
+        }
+
+        /** @brief `ok` 의 서식판입니다(`%#`). 답 글을 짓는 StringBuilder 를 명령마다 적지 않는다(256 바이트, 넘치면 늘어 잘리지 않는다). */
+        template <typename... Args>
+        [[nodiscard]] static DevCommandReply okFormat( string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            return ok( text.toString() );
         }
 
         /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */

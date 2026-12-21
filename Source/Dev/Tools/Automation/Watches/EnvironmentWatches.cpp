@@ -348,13 +348,11 @@ namespace sw
                     missingReply.appendFormat( "surface.probe: nothing with a surface kind under '%#' (see Surface.KindMissing in the log)", listArgument[0] );
                     return DevCommandFailure::make( missingReply.view() );
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],
-                                           sample._pKind->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
-                                           sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? -1 : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
-                                           sample._point._z, sample._normal._x, sample._normal._y, sample._normal._z, sample._surfaceVelocity._x, sample._surfaceVelocity._y,
-                                           sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pKind->_moveScale );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "surface %# kind=%# source=%# material=%# layer=%# point=%#,%#,%# normal=%#,%#,%# velocity=%#,%#,%# water=%# wetness=%# moveScale=%#", listArgument[0],
+                                                  sample._pKind->_name.c_str(), getEnumName( sample._source ), sample._material.c_str(),
+                                                  sample._terrainLayer == SurfaceSample::kNoTerrainLayer ? -1 : static_cast<int32>( sample._terrainLayer ), sample._point._x, sample._point._y,
+                                                  sample._point._z, sample._normal._x, sample._normal._y, sample._normal._z, sample._surfaceVelocity._x, sample._surfaceVelocity._y,
+                                                  sample._surfaceVelocity._z, sample._waterDepth, sample._wetness, sample._pKind->_moveScale );
             }
 
             /**

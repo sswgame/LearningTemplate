@@ -67,9 +67,7 @@ namespace sw
                     {
                         CharacterRayHit::deliverHit( *pObject, hit );
                     }
-                    StringBuilder<constant::buffer::kMax256> builder;
-                    builder.appendFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
-                    return DevCommandReply::ok( builder.toString() );
+                    return DevCommandReply::okFormat( "%#%#", bFatal ? "fatal hit on " : "hit on ", boneName );
                 }
                 StringBuilder<constant::buffer::kMax256> builder;
                 builder.appendFormat( "the ragdoll has no body on bone '%#'", boneName );
@@ -112,9 +110,7 @@ namespace sw
                     destination = ( *goal )->getWorldPosition();
                 }
                 pAgent->setDestination( destination );
-                StringBuilder<constant::buffer::kMax128> reply;
-                reply.appendFormat( "moving %#", listArgument[0] );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "moving %#", listArgument[0] );
             }
         };
     } // namespace

@@ -53,10 +53,8 @@ namespace sw
                 const expected<InventoryComponent*, DevCommandFailure> bag = findInActiveScene<InventoryComponent>();
                 if ( bag.has_value() == false )
                     return unexpected<DevCommandFailure>( bag.error() );
-                const int32                              addedCount = ( *bag )->requireInventory().addItem( hashed_string( listArgument[0] ), count );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const int32 addedCount = ( *bag )->requireInventory().addItem( hashed_string( listArgument[0] ), count );
+                return DevCommandReply::okFormat( "cheat.give added %# of %# '%#'", addedCount, count, listArgument[0] );
             }
 
             /** @brief `cheat.money <amount> [currency]` — 플레이어 지갑에 돈을 더합니다(양수만). 통화를 적지 않으면 기본 통화입니다. */

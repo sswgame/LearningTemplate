@@ -130,9 +130,7 @@ namespace sw
                 const expected<void> sought = pReplay->seekPlayback( tick );
                 if ( sought.has_value() == false )
                     return fail( "seek", sought.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: seeking to tick %#", tick );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "replay: seeking to tick %#", tick );
             }
 
             static DevCommandResult runSpeed( const vector<string>& listArgument )
@@ -146,9 +144,7 @@ namespace sw
                 const expected<void> set = ( *replay )->setPlaybackTicksPerFrame( ticksPerFrame );
                 if ( set.has_value() == false )
                     return fail( "set the speed", set.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "replay: %# recorded tick(s) per frame", ticksPerFrame );
             }
 
             static DevCommandResult runFreeCamera( const vector<string>& listArgument )
@@ -180,10 +176,8 @@ namespace sw
                 if ( started.has_value() == false )
                     return fail( "start the killcam", started.error() );
                 // 탐색은 다음 프레임부터 나눠 돌아 재생기가 아직 목표에 서지 않았다. 목표 틱을 답하고, 기록의 끝 틱이 죽은 틱이다.
-                const ReplayPlayer&                      player = *pReplay->findPlayer();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const ReplayPlayer& player = *pReplay->findPlayer();
+                return DevCommandReply::okFormat( "replay: killcam from tick %# back to death tick %#", player.findTickBeforeEnd( length ), player.getEndTick() );
             }
 
             static DevCommandResult runDiff( const vector<string>& listArgument )

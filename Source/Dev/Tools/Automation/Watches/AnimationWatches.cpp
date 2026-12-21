@@ -126,8 +126,7 @@ namespace sw
                     reply.appendFormat( "face.expression: '%#' has no expression '%#'", listArgument[0], listArgument[1] );
                     return DevCommandFailure::make( reply.view() );
                 }
-                reply.appendFormat( "face.expression %# %# %#", listArgument[0], listArgument[1], weight );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "face.expression %# %# %#", listArgument[0], listArgument[1], weight );
             }
 
             /** @brief `face.speak <object> <audio>` — 얼굴이 음성(비즘 트랙, 없으면 진폭)을 말합니다. */

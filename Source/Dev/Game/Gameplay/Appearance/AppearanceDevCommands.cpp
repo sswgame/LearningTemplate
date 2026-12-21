@@ -54,9 +54,7 @@ namespace sw
                     replyBuilder.appendFormat( "could not write %#", path.str() );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "saved %#", path.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "saved %#", path.str() );
             }
 
             /** @brief `appearance.load <object> <file>` — 공유 코드를 읽어 게임 선택으로 입힌다(저장한 프리셋 불러오기). */
@@ -90,9 +88,7 @@ namespace sw
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
                 pAppearance->applySelection( selection );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "loaded %#", path.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "loaded %#", path.str() );
             }
         };
     } // namespace

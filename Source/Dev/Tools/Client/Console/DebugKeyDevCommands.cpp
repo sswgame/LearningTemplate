@@ -52,10 +52,8 @@ namespace sw
                     replyBuilder.appendFormat( "'%#' has no rebindable binding %#", listArgument[0], bindIndex );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                const bool                               bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "%#[%#] = %#%#", listArgument[0], bindIndex, InputSlot::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const bool bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
+                return DevCommandReply::okFormat( "%#[%#] = %#%#", listArgument[0], bindIndex, InputSlot::toText( slot ), bSaved ? "" : " (not saved - see the log)" );
             }
 
             static DevCommandResult runReset( const vector<string>& listArgument )

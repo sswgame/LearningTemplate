@@ -93,8 +93,7 @@ namespace sw
                     builder.appendFormat( "could not set %# of %#", listArgument[1], listArgument[0] );
                     return DevCommandFailure::make( builder.view() );
                 }
-                builder.appendFormat( "set %#", listArgument[1] );
-                return DevCommandReply::ok( builder.toString() );
+                return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }
 
             /** @brief `matparam <경로> <이름> <x> [y] [z] [w]` — 묶음의 값을 바꿉니다. 시나리오가 런타임 변경을 확인할 때 쓴다. */
@@ -121,9 +120,7 @@ namespace sw
                     builder.appendFormat( "could not set %# of %#", listArgument[1], listArgument[0] );
                     return DevCommandFailure::make( builder.view() );
                 }
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "set %#", listArgument[1] );
-                return DevCommandReply::ok( builder.toString() );
+                return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }
         };
     } // namespace

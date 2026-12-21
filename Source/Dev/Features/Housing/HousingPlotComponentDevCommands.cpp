@@ -84,12 +84,10 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                HousingPlotComponent* const pPlot              = *plot;
-                candidate._partID                              = hashed_string( listArgument[1] );
-                const HousingPlaceCheck                  check = pPlot->previewPlacement( candidate );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                HousingPlotComponent* const pPlot = *plot;
+                candidate._partID                 = hashed_string( listArgument[1] );
+                const HousingPlaceCheck check     = pPlot->previewPlacement( candidate );
+                return DevCommandReply::okFormat( "%# at %#,%# level %# cost %#", getEnumName( check._result ), check._transform._position._x, check._transform._position._y, check._transform._level, check._cost );
             }
 
             /** @brief `housing.place <plot> <part> <x> <z> <level> <yawDegrees> [free]` */
@@ -203,9 +201,7 @@ namespace sw
                 HousingPlotComponent* const pPlot = *plot;
                 if ( saveToFile( *pPlot, path ) == false )
                     return DevCommandFailure::make( "housing: save failed (see the log)" );
-                StringBuilder<constant::buffer::kMax512> replyBuilder;
-                replyBuilder.appendFormat( "housing: saved %#", path.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "housing: saved %#", path.str() );
             }
 
             /** @brief `housing.load <plot> <file>` — 부지 상태를 바꾸고 뷰를 다시 세운다. */
@@ -221,9 +217,7 @@ namespace sw
                 HousingPlotComponent* const pPlot = *plot;
                 if ( loadFromFile( *pPlot, path ) == false )
                     return DevCommandFailure::make( "housing: load failed (see the log)" );
-                StringBuilder<constant::buffer::kMax512> replyBuilder;
-                replyBuilder.appendFormat( "housing: loaded %#", path.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "housing: loaded %#", path.str() );
             }
 
             /**

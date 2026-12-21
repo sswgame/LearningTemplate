@@ -33,9 +33,7 @@ namespace sw
                 if ( path.empty() )
                     return DevCommandFailure::make( "screenshot: could not reserve a file name (see the log)" );
                 ScreenshotRequestQueueSubsystem::requestScreenshot( path );
-                StringBuilder<constant::buffer::kMax512> reply;
-                reply.appendFormat( "screenshot requested: %#", path.str() );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "screenshot requested: %#", path.str() );
             }
         };
     } // namespace

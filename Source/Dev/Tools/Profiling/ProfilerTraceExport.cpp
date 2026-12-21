@@ -856,9 +856,7 @@ namespace sw
                 reply.appendFormat( "cannot write %#", path.str() );
                 return DevCommandFailure::make( reply.view() );
             }
-            StringBuilder<constant::buffer::kMax1024> reply;
-            reply.appendFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
-            return DevCommandReply::ok( reply.toString() );
+            return DevCommandReply::okFormat( "saved %# (%# threads, %# events, %# frame marks, %# net flows)", path.str(), listThread.size(), range._eventCount, listFrameBegin.size(), metaWithFlow._listFlow.size() );
         }
 
         /** @brief 링 버퍼의 최근 @p frameCount 프레임을 @p meta 머리말로 저장합니다(`saveRecentFrames` · 느린 틱 공용). */
@@ -1099,8 +1097,7 @@ namespace sw
             reply.appendFormat( "cannot write %#", outputPath.str() );
             return DevCommandFailure::make( reply.view() );
         }
-        reply.appendFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
-        return DevCommandReply::ok( reply.toString() );
+        return DevCommandReply::okFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
     }
 
     ProfilerTraceExport::CommandWord ProfilerTraceExport::parseCommandWord( string_view word, bool& outRecordingOn )

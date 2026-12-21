@@ -39,9 +39,7 @@ namespace sw
                 if ( pHost == nullptr )
                     return DevCommandFailure::make( "no dev tools host in this process" );
                 pHost->getFrameHitchInjection().request( milliseconds );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "next game frame stalls %# ms", milliseconds );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "next game frame stalls %# ms", milliseconds );
             }
         };
     } // namespace

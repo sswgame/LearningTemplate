@@ -77,9 +77,7 @@ namespace sw
                 if ( pExport == nullptr )
                     return DevCommandFailure::make( "memory.export: no memory export subsystem in this host" );
                 pExport->writeAsync( make_shared<const MemorySnapshot>( std::move( snapshot ) ), folder );
-                StringBuilder<constant::buffer::kMax1024> reply;
-                reply.appendFormat( "memory.export -> %#", folder.str() );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "memory.export -> %#", folder.str() );
             }
 
             /**

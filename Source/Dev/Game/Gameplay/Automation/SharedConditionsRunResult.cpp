@@ -102,9 +102,7 @@ namespace sw
                 const bool               bFlagsDeclared = alarmFlag.has_value() && visitFlag.has_value() && reportFlag.has_value();
                 if ( bFlagsDeclared == false )
                     return DevCommandFailure::make( "the flags alarm, visits and reported are not declared (see the folder's pack data/flags.xml)" );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( *alarmFlag ), flags.getFlag( *visitFlag ), flags.getFlag( *reportFlag ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( *alarmFlag ), flags.getFlag( *visitFlag ), flags.getFlag( *reportFlag ) );
             }
 
             /** @brief 감시 값 `SharedConditions.Flag` 입니다. 마지막 `sharedconditions.run` 의 플래그 `key` 값입니다. 선언되지 않은 플래그면 읽지 못한다. */

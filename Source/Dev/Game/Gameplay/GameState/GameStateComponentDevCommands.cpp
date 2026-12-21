@@ -56,8 +56,7 @@ namespace sw
                     replyBuilder.appendFormat( "cheat.weather: the session state has no weather '%#' (no weather catalog or unknown id)", listArgument[0] );
                     return DevCommandFailure::make( replyBuilder.view() );
                 }
-                replyBuilder.appendFormat( "cheat.weather %#", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "cheat.weather %#", listArgument[0] );
             }
         };
     } // namespace

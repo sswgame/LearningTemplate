@@ -45,9 +45,7 @@ namespace sw
                 if ( StringUtil::tryParseBool( listArgument[1], bOn ) == false )
                     return DevCommandFailure::invalidArguments();
                 queue.setCategoryEnabled( hashed_string( listArgument[0] ), bOn );
-                StringBuilder<constant::buffer::kMax256> builder;
-                builder.appendFormat( "%# %#", listArgument[0], bOn ? "on" : "off" );
-                return DevCommandReply::ok( builder.toString() );
+                return DevCommandReply::okFormat( "%# %#", listArgument[0], bOn ? "on" : "off" );
             }
 
             /** @brief 로거가 없을 때(엔진 서비스가 묶이지 않음)의 까닭입니다. */
@@ -88,13 +86,11 @@ namespace sw
                 VisualLoggerSubsystem* pLogger = findLogger();
                 if ( pLogger == nullptr )
                     return DevCommandFailure::make( kNoLoggerReason );
-                uint64                                   firstFrame = 0;
-                uint64                                   lastFrame  = 0;
-                const bool                               bHasRange  = pLogger->findFrameRange( firstFrame, lastFrame );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "vlog: %#, %# entries, frames %#..%#, now frame %#", pLogger->isEnabled() ? "recording" : "stopped",
-                                           static_cast<uint64>( pLogger->getEntryCount() ), bHasRange ? firstFrame : uint64{ 0 }, bHasRange ? lastFrame : uint64{ 0 }, pLogger->getFrame() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                uint64     firstFrame = 0;
+                uint64     lastFrame  = 0;
+                const bool bHasRange  = pLogger->findFrameRange( firstFrame, lastFrame );
+                return DevCommandReply::okFormat( "vlog: %#, %# entries, frames %#..%#, now frame %#", pLogger->isEnabled() ? "recording" : "stopped",
+                                                  static_cast<uint64>( pLogger->getEntryCount() ), bHasRange ? firstFrame : uint64{ 0 }, bHasRange ? lastFrame : uint64{ 0 }, pLogger->getFrame() );
             }
 
             static DevCommandResult runSave( const vector<string>& listArgument )
@@ -124,10 +120,8 @@ namespace sw
                 const GameObjectManager* const pManager = engine::findActiveObjectManager();
                 if ( pManager == nullptr )
                     return DevCommandFailure::make( "vlog: no active scene" );
-                const uint32                             count = pLogger->replayFrame( *pQueue, pManager->getWorldOrigin(), static_cast<uint64>( frame ), 0, hashed_string{} );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "vlog: replayed %# entries of frame %#", count, static_cast<uint64>( frame ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const uint32 count = pLogger->replayFrame( *pQueue, pManager->getWorldOrigin(), static_cast<uint64>( frame ), 0, hashed_string{} );
+                return DevCommandReply::okFormat( "vlog: replayed %# entries of frame %#", count, static_cast<uint64>( frame ) );
             }
 
             /** @brief 감시 값 `VisualLog.Recording` — 시각 로그가 기록 중이면 1 입니다. 로거가 없으면 읽지 못한다. */
