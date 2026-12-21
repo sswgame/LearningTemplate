@@ -1,6 +1,5 @@
 #include "pch.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/AABB.h"
@@ -63,18 +62,31 @@ namespace sw
                 return float4{ linear._r, linear._g, linear._b, linear._a };
             }
 
-            /** @brief 인덱스 @p firstIndex 에서 시작하는 삼각형의 구간 번호입니다(구간이 없으면 0). */
-            static uint32 findSurfaceIndex( const vector<MeshSection>& listSection, uint32 firstIndex )
+            /**
+             * @brief 삼각형마다(첫 인덱스 / 3) 그 삼각형이 든 구간 번호를 한 번에 짓습니다. 구간이 겹치면 앞 구간이 이기고, 어느 구간에도 안 들면 0 입니다.
+             * @details 프레임 · 삼각형마다 구간 목록을 훑지 않는다(프레임 수 x 삼각형 수 x 구간 수 가 삼각형 수 + 구간 크기 합이 된다).
+             */
+            static vector<uint32> makeTriangleSurfaceIndices( const vector<MeshSection>& listSection, size_t indexCount )
             {
-                return VectorUtil::findIndexIf<uint32>( listSection, [firstIndex]( const MeshSection& section )
-                { return section._firstIndex <= firstIndex && firstIndex < section._firstIndex + section._indexCount; } )
-                    .value_or( 0 );
+                vector<uint32> listTriangleSurface( indexCount / 3, 0u );
+                for ( size_t sectionIndex = listSection.size(); sectionIndex-- > 0; )
+                {
+                    const MeshSection& section = listSection[sectionIndex];
+                    const uint64       end     = MathUtil::min<uint64>( static_cast<uint64>( section._firstIndex ) + section._indexCount, indexCount );
+                    // 삼각형의 첫 인덱스는 3 의 배수다 — 구간 시작이 3 의 배수가 아니면 다음 배수부터 센다.
+                    for ( uint64 first = ( static_cast<uint64>( section._firstIndex ) + 2 ) / 3 * 3; first < end && first / 3 < listTriangleSurface.size(); first += 3 )
+                    {
+                        listTriangleSurface[static_cast<size_t>( first / 3 )] = static_cast<uint32>( sectionIndex );
+                    }
+                }
+                return listTriangleSurface;
             }
 
             /**
              * @brief 프레임 하나를 굽습니다. 삼각형마다 프레임 그림 면에 직교로 투영하고 텍셀 중심의 무게 중심 좌표로 깊이 · 알베도 · 노멀을 고른다(양면 — 뒷면의 노멀은 뒤집는다).
              */
-            static void rasterizeFrame( const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, const MeshImpostor& impostor, const float3& direction, vector<Texel>& inoutListTexel )
+            static void rasterizeFrame( const MeshAssetData& data, const vector<MeshImpostorSurface>& listSurface, const vector<uint32>& listTriangleSurface, const MeshImpostor& impostor, const float3& direction,
+                                        vector<Texel>& inoutListTexel )
             {
                 float3 right{};
                 float3 up{};
@@ -84,7 +96,7 @@ namespace sw
                 const float32 inverseR   = 1.0f / impostor._radius;
                 for ( size_t triangle = 0; triangle + 2 < data._listIndex.size(); triangle += 3 )
                 {
-                    const MeshImpostorSurface& surface = listSurface[findSurfaceIndex( data._listSection, static_cast<uint32>( triangle ) )];
+                    const MeshImpostorSurface& surface = listSurface[listTriangleSurface[triangle / 3]];
                     const MeshVertex*          arrVertex[3];
                     float32                    arrX[3];
                     float32                    arrY[3];
@@ -397,13 +409,14 @@ namespace sw
         outAtlas._size = impostor.getAtlasSize();
         outAtlas._listAlbedo.assign( static_cast<size_t>( outAtlas._size ) * outAtlas._size * Internal::kTexelBytes, 0u );
         outAtlas._listNormalDepth.assign( outAtlas._listAlbedo.size(), 0u );
+        const vector<uint32>    listTriangleSurface = Internal::makeTriangleSurfaceIndices( data._listSection, data._listIndex.size() );
         vector<Internal::Texel> listTexel;
         for ( uint32 frameY = 0; frameY < framesPerAxis; ++frameY )
         {
             for ( uint32 frameX = 0; frameX < framesPerAxis; ++frameX )
             {
                 listTexel.assign( static_cast<size_t>( frameResolution ) * frameResolution, Internal::Texel{} );
-                Internal::rasterizeFrame( data, listSurface, impostor, impostor.computeFrameDirection( frameX, frameY ), listTexel );
+                Internal::rasterizeFrame( data, listSurface, listTriangleSurface, impostor, impostor.computeFrameDirection( frameX, frameY ), listTexel );
                 Internal::padEmptyTexels( listTexel, frameResolution );
                 Internal::storeFrame( listTexel, frameResolution, frameX, frameY, outAtlas );
             }

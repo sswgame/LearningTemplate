@@ -234,6 +234,7 @@ namespace sw
 {
     BlendSpace::BlendSpace()
         : _listSample{}
+        , _listNormalized{}
         , _listTriangle{}
         , _axisMinimum{ 0.0f, 0.0f }
         , _axisMaximum{ 0.0f, 0.0f }
@@ -270,6 +271,7 @@ namespace sw
     void BlendSpace::clear()
     {
         _listSample.clear();
+        _listNormalized.clear();
         _listTriangle.clear();
     }
 
@@ -309,14 +311,20 @@ namespace sw
     {
         using Internal = BlendSpaceInternal;
         _listTriangle.clear();
+        _listNormalized.clear();
         const bool bHasTriangle = _axisCount == 2 && _listSample.size() >= 3;
         if ( bHasTriangle == false || hasValidAxisRange() == false )
-            return;
+            return; // 정규화는 삼각형 가중치(`hasArea`)만 읽는다 — 축 범위가 없으면 0 으로 나누지 않는다
+        _listNormalized.reserve( _listSample.size() );
+        for ( const BlendSpaceSample& sample : _listSample )
+        {
+            _listNormalized.push_back( toNormalized( sample._position ) );
+        }
         vector<Internal::GridPoint> listPoint;
         listPoint.reserve( _listSample.size() );
         for ( uint32 sample = 0; sample < static_cast<uint32>( _listSample.size() ); ++sample )
         {
-            const float2 normalized = toNormalized( _listSample[sample]._position );
+            const float2 normalized = _listNormalized[sample];
             listPoint.push_back( Internal::GridPoint{ Internal::toGrid( normalized._x ), Internal::toGrid( normalized._y ), sample } );
         }
         Internal::triangulate( std::move( listPoint ), _listTriangle );
@@ -342,7 +350,7 @@ namespace sw
         // 표본과 같은 격자 칸이면 그 표본 하나다(무게중심의 반올림으로 이웃이 아주 조금 켜지지 않게).
         for ( size_t sample = 0; sample < _listSample.size(); ++sample )
         {
-            const float2 samplePoint = toNormalized( _listSample[sample]._position );
+            const float2& samplePoint = _listNormalized[sample];
             if ( Internal::toGrid( point._x ) == Internal::toGrid( samplePoint._x ) && Internal::toGrid( point._y ) == Internal::toGrid( samplePoint._y ) )
             {
                 outListWeight[sample] = 1.0f;
@@ -351,9 +359,9 @@ namespace sw
         }
         for ( const BlendSpaceTriangle& triangle : _listTriangle )
         {
-            const float2 a = toNormalized( _listSample[triangle._sampleA]._position );
-            const float2 b = toNormalized( _listSample[triangle._sampleB]._position );
-            const float2 c = toNormalized( _listSample[triangle._sampleC]._position );
+            const float2& a = _listNormalized[triangle._sampleA];
+            const float2& b = _listNormalized[triangle._sampleB];
+            const float2& c = _listNormalized[triangle._sampleC];
             // 삼각분할은 격자로 반올림한 점으로 굽는다 — 격자에서는 넓이가 있어도 실수 자리로는 한 줄(넓이 0)일 수 있다. float32 면 얇은 삼각형의 넓이가 소거로 0 이 되어
             // 0 나눗셈이 NaN 가중치를 낸다. float64 로 구하고(float32 곱은 정확하다) 넓이가 0 인 삼각형은 건너뛰어 변 처리에 맡긴다.
             const float64 doubleArea = Internal::cross( a, b, c );
@@ -386,8 +394,8 @@ namespace sw
             const uint32 arrEdgeTo[3]   = { triangle._sampleB, triangle._sampleC, triangle._sampleA };
             for ( uint32 edge = 0; edge < 3; ++edge )
             {
-                const float2  from = toNormalized( _listSample[arrEdgeFrom[edge]]._position );
-                const float2  to   = toNormalized( _listSample[arrEdgeTo[edge]]._position );
+                const float2& from = _listNormalized[arrEdgeFrom[edge]];
+                const float2& to   = _listNormalized[arrEdgeTo[edge]];
                 const float2  span{ to._x - from._x, to._y - from._y };
                 const float32 alpha           = MathUtil::saturate( ( ( point._x - from._x ) * span._x + ( point._y - from._y ) * span._y ) / ( span._x * span._x + span._y * span._y ) );
                 const float32 distanceSquared = float2::getDistanceSquared( point, float2::lerp( from, to, alpha ) );

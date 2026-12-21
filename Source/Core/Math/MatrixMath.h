@@ -432,6 +432,11 @@ namespace sw
          *          나타납니다. 판정 기준은 행렬식이 정확히 0 이거나 유한하지 않을 때입니다(절대 임계값은 작은 스케일 · 직교 투영을 항등으로 만든다). 미리 알고 싶으면 `determinant()` 를 직접 보십시오.
          */
         float4x4 inverse() const noexcept;
+        /**
+         * @brief 넷째 열이 (0, 0, 0, 1) 인 아핀 행렬(TRS 합성 · 부등 스케일 포함)의 역행렬입니다. 위 3x3 의 여인수와 이동 곱 하나만 풀어 `inverse()` 의 4x4 행렬식보다 싸다(언리얼 `FMatrix::InverseFast` · 유니티 `Matrix4x4.inverse` 의 아핀 경로).
+         * @details 뒤집을 수 없으면 `inverse()` 와 같이 Identity 입니다. 투영 · 뷰-투영 행렬을 넘기면 틀린 값이 나오니 `inverse()` 를 쓰십시오.
+         */
+        float4x4 inverseAffine() const noexcept;
 
         /** @brief 같은지 비교합니다. */
         bool operator==( const float4x4& other ) const noexcept;

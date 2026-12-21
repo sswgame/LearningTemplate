@@ -118,8 +118,8 @@ namespace sw
         struct Send
         {
             uint32  _targetIndex{ 0 };
-            float32 _levelDb{ 0.0f };
-            float32 _gain{ 1.0f }; ///< 지금 램프 중인 선형 레벨이다.
+            float32 _targetGain{ 1.0f }; ///< 목표 선형 레벨이다(dB 를 받을 때 한 번 바꾼다 — 블록마다 pow 를 돌리지 않는다).
+            float32 _gain{ 1.0f };       ///< 지금 램프 중인 선형 레벨이다.
             bool    _bPreFader{ false };
         };
 

@@ -18,9 +18,7 @@
 
 namespace sw
 {
-    struct RigSolveSpace;
-
-    class RigPoseBuffer;
+    struct RigEvaluateContext;
 
     /** @brief 스프링 충돌체의 형태입니다(파일에는 이름으로 적는다). */
     ENUM()
@@ -152,12 +150,11 @@ namespace sw
         void addVelocity( const float3& worldVelocity, float32 fixedStep );
 
         /**
-         * @brief @p deltaSeconds 만큼 고정 스텝으로 진행하고 사슬 본을 돌립니다.
+         * @brief 평가 문맥의 시간(`_deltaSeconds`)만큼 고정 스텝으로 진행하고 사슬 본을 돌립니다.
          * @param listBone 루트 → 끝 본(각 본이 다음 본의 조상)
-         * @param worldFromModel 유닛의 월드 행렬
+         * @param context 포즈 · 월드 행렬과 그 역행렬(평가 문맥이 한 번 풀어 사슬마다 나눠 쓴다) · 중력 · 풀이 공간을 거기서 읽는다. 같은 형식의 행렬 인자 둘의 순서를 혼동할 수 없다.
          */
-        void simulate( RigPoseBuffer& pose, span<const uint32> listBone, const RigSpringSettings& settings, span<const RigSpringCollider> listCollider,
-                       const float4x4& worldFromModel, const float3& worldGravity, float32 deltaSeconds, const RigSolveSpace& space );
+        void simulate( span<const uint32> listBone, const RigSpringSettings& settings, span<const RigSpringCollider> listCollider, const RigEvaluateContext& context );
 
     private:
         vector<float3>  _listPosition;

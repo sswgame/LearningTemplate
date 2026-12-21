@@ -119,7 +119,7 @@ namespace sw
                 const bool                       bShared    = _params._bUseSharedColliders && listShared.empty() == false;
                 if ( bShared == false && _listTargetCollider.empty() )
                 {
-                    _chain.simulate( *context._pPose, _listBone, _settings, _listCollider, context._worldFromModel, context._worldGravity, context._deltaSeconds, *context._pSpace );
+                    _chain.simulate( _listBone, _settings, _listCollider, context );
                     recordMotion();
                     return;
                 }
@@ -138,7 +138,7 @@ namespace sw
                     collider._bone             = RigSpringCollider::kModelSpaceBone;
                     _listScratchCollider.push_back( collider );
                 }
-                _chain.simulate( *context._pPose, _listBone, _settings, _listScratchCollider, context._worldFromModel, context._worldGravity, context._deltaSeconds, *context._pSpace );
+                _chain.simulate( _listBone, _settings, _listScratchCollider, context );
                 recordMotion();
             }
 

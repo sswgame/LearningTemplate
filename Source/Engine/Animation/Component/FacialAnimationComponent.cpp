@@ -81,11 +81,23 @@ namespace sw
         _listLiveWeight.assign( listExpression.size(), 0.0f );
         if ( _pLiveSource == nullptr )
             return;
+        // 표정 이름 → 입력 번호 표는 리그 · 입력 · 입력 세대가 바뀔 때만 다시 짓는다 — 프레임마다는 번호로 값만 읽는다.
+        if ( _bLiveInputReady == SW_FALSE || _liveInputGeneration != _pLiveSource->getGeneration() )
+        {
+            _listLiveInput.clear();
+            for ( const FacialPose& pose : listExpression )
+            {
+                _listLiveInput.push_back( _pLiveSource->findInputIndex( pose._name ) );
+            }
+            _liveInputGeneration = _pLiveSource->getGeneration();
+            _bLiveInputReady     = SW_TRUE;
+        }
+        if ( _pLiveSource->hasFrame() == false )
+            return;
         for ( size_t poseIndex = 0; poseIndex < listExpression.size(); ++poseIndex )
         {
-            float32 weight = 0.0f;
-            if ( _pLiveSource->tryGetChannel( listExpression[poseIndex]._name, weight ) )
-                _listLiveWeight[poseIndex] = weight;
+            if ( _listLiveInput[poseIndex].has_value() )
+                _listLiveWeight[poseIndex] = _pLiveSource->getInputValue( *_listLiveInput[poseIndex] );
         }
     }
 
@@ -102,7 +114,7 @@ namespace sw
         // 시선 목표를 모델 공간으로 옮겨 둔다(게임 스레드 — 트랜스폼을 읽는다). 다음 프레임의 후처리가 쓴다.
         if ( _bLookAt == SW_TRUE )
         {
-            _lookAtModel       = float3::transform( _lookAtWorld, skeletalMesh.getWorldMatrix().inverse() );
+            _lookAtModel       = float3::transform( _lookAtWorld, skeletalMesh.getWorldMatrix().inverseAffine() );
             _bLookAtModelReady = SW_TRUE;
         }
         // 같은 오브젝트의 애니메이터(표정 커브)를 다시 찾는다 — 컴포넌트가 붙고 떨어질 수 있다.
@@ -123,6 +135,8 @@ namespace sw
         , _listSpeechSample{}
         , _listExpressionWeight{}
         , _listLiveWeight{}
+        , _listLiveInput{}
+        , _liveInputGeneration{ 0 }
         , _pLiveSource{ nullptr }
         , _liveSourceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const LiveLinkFaceSource*>::ReleaseFunction, &FacialAnimationComponent::detachLiveSource, this ) }
         , _listExpressionTarget{}
@@ -157,6 +171,7 @@ namespace sw
         , _bLookAtModelReady{ SW_FALSE }
         , _bSpeaking{ SW_FALSE }
         , _bLipSyncSettingsReady{ SW_FALSE }
+        , _bLiveInputReady{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -212,6 +227,7 @@ namespace sw
         _listExpressionWeight.assign( getFacialRig().getExpressions().size(), 0.0f );
         _boundMeshID.reset();
         _boundSkeletonID.reset();
+        _bLiveInputReady = SW_FALSE;
         // 말하는 중인 트랙의 비즘 번호를 새 리그로 다시 잇는다.
         remapTrackVisemes();
         linkToUnit();
@@ -257,7 +273,8 @@ namespace sw
     {
         if ( pSource == nullptr )
             return {};
-        _pLiveSource = pSource;
+        _pLiveSource     = pSource;
+        _bLiveInputReady = SW_FALSE;
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return _liveSourceSubscriptions.issue( pSource );
@@ -283,7 +300,7 @@ namespace sw
         _bLookAt     = SW_TRUE;
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
         {
-            _lookAtModel       = float3::transform( worldPosition, _phaseTaskLink.findSkeletalMesh()->getWorldMatrix().inverse() );
+            _lookAtModel       = float3::transform( worldPosition, _phaseTaskLink.findSkeletalMesh()->getWorldMatrix().inverseAffine() );
             _bLookAtModelReady = SW_TRUE;
         }
     }
@@ -680,7 +697,7 @@ namespace sw
                 continue;
             // 부모 공간에서 돌린다 — 지금 로컬 회전의 앞 방향을 목표 방향으로 돌리는 가장 작은 회전을 최대 각으로 자르고 로컬 회전 뒤에 붙인다.
             const int32    parentIndex = listParent[boneIndex];
-            const float4x4 toParent    = parentIndex >= 0 ? listModel[static_cast<size_t>( parentIndex )].inverse() : float4x4::Identity;
+            const float4x4 toParent    = parentIndex >= 0 ? listModel[static_cast<size_t>( parentIndex )].inverseAffine() : float4x4::Identity;
             const float3   eyePosition = listModel[boneIndex].getTranslation();
             float3         desired     = float3::transformVector( _lookAtModel - eyePosition, toParent );
             if ( desired.getLengthSquared() <= MathUtil::kEpsilon )

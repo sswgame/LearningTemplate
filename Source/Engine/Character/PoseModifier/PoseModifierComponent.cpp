@@ -701,9 +701,10 @@ namespace sw
         if ( _instance.isInitialized() == false )
             return;
 
-        _pFrameAnimator                         = findSiblingComponent<SkeletalAnimatorComponent>();
-        _worldFromModel                         = skeletalMesh.getWorldMatrix();
-        const float4x4           modelFromWorld = _worldFromModel.inverse();
+        _pFrameAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        _worldFromModel = skeletalMesh.getWorldMatrix();
+        // 바깥 대상이 없는 리그(대부분)는 아래 반복이 역행렬을 읽지 않으므로 풀지 않는다.
+        const float4x4           modelFromWorld = _listExternal.empty() ? float4x4::Identity : _worldFromModel.inverse();
         const GameObjectManager* pManager       = findManager();
         const vector<float4x4>&  listOwnModel   = skeletalMesh.getModelSpaceTransforms(); // 지난 프레임의 최종 포즈
         for ( uint32 targetIndex = 0; targetIndex < static_cast<uint32>( _listExternal.size() ); ++targetIndex )

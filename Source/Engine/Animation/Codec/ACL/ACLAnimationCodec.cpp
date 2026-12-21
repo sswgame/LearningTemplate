@@ -173,7 +173,9 @@ namespace sw
         if ( context.initialize( *pTracks ) == false )
             return false;
         outPose.resize( pTracks->get_num_tracks() );
-        outPose.setToIdentity();
+        // 마스크가 없으면 ACL 이 모든 트랙의 세 값을 쓰므로 단위로 채우지 않는다(원본 코덱과 같다). 마스크가 있으면 건너뛴 트랙이 단위로 남아야 한다.
+        if ( pTrackMask != nullptr )
+            outPose.setToIdentity();
         context.seek( time, acl::sample_rounding_policy::none );
         ACLPoseWriter writer{ outPose, pTrackMask };
         context.decompress_tracks( writer );

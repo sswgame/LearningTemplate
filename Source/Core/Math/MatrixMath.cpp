@@ -844,6 +844,34 @@ namespace sw
         return result;
     }
 
+    float4x4 float4x4::inverseAffine() const noexcept
+    {
+        // 행 벡터 규약: M = [A 0; t 1] 의 역은 [A^-1 0; -t * A^-1 1]. 여인수 c 는 행 · 열 번호(1 부터) 순서다.
+        const float32 c11 = _22 * _33 - _23 * _32;
+        const float32 c12 = _23 * _31 - _21 * _33;
+        const float32 c13 = _21 * _32 - _22 * _31;
+        const float32 det = _11 * c11 + _12 * c12 + _13 * c13;
+        if ( det == 0.0f || MathUtil::isFinite( det ) == false )
+            return Identity;
+        const float32 invDet = 1.0f / det;
+        if ( MathUtil::isFinite( invDet ) == false )
+            return Identity;
+
+        const float32 i11 = c11 * invDet;
+        const float32 i21 = c12 * invDet;
+        const float32 i31 = c13 * invDet;
+        const float32 i12 = ( _13 * _32 - _12 * _33 ) * invDet;
+        const float32 i22 = ( _11 * _33 - _13 * _31 ) * invDet;
+        const float32 i32 = ( _12 * _31 - _11 * _32 ) * invDet;
+        const float32 i13 = ( _12 * _23 - _13 * _22 ) * invDet;
+        const float32 i23 = ( _13 * _21 - _11 * _23 ) * invDet;
+        const float32 i33 = ( _11 * _22 - _12 * _21 ) * invDet;
+        return float4x4{ i11, i12, i13, 0.f,
+                         i21, i22, i23, 0.f,
+                         i31, i32, i33, 0.f,
+                         -( _41 * i11 + _42 * i21 + _43 * i31 ), -( _41 * i12 + _42 * i22 + _43 * i32 ), -( _41 * i13 + _42 * i23 + _43 * i33 ), 1.f };
+    }
+
     bool float4x4::operator==( const float4x4& other ) const noexcept
     {
         return ( MathUtil::nearEqual( _11, other._11 ) && MathUtil::nearEqual( _12, other._12 ) && MathUtil::nearEqual( _13, other._13 ) && MathUtil::nearEqual( _14, other._14 ) ) && ( MathUtil::nearEqual( _21, other._21 ) && MathUtil::nearEqual( _22, other._22 ) && MathUtil::nearEqual( _23, other._23 ) && MathUtil::nearEqual( _24, other._24 ) ) && ( MathUtil::nearEqual( _31, other._31 ) && MathUtil::nearEqual( _32, other._32 ) && MathUtil::nearEqual( _33, other._33 ) && MathUtil::nearEqual( _34, other._34 ) ) && ( MathUtil::nearEqual( _41, other._41 ) && MathUtil::nearEqual( _42, other._42 ) && MathUtil::nearEqual( _43, other._43 ) && MathUtil::nearEqual( _44, other._44 ) );

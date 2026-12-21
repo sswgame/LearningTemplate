@@ -68,6 +68,7 @@ namespace sw
     SceneAudioSubsystem::SceneAudioSubsystem( GameObjectManager& manager )
         : _listener{ "SceneAudioSubsystem.Listener", SW_DELEGATE_METHOD( RegistrationList<AudioListenerComponent>::ReleaseFunction, &SceneAudioSubsystem::releaseListener, this ) }
         , _emitter{}
+        , _listEmitterSorted{}
         , _listEmitterSnapshot{}
         , _listEmitterMotion{}
         , _listZoneValue{}
@@ -83,6 +84,7 @@ namespace sw
         , _occlusionCursor{ 0 }
         , _activeListenerMask{ 0 }
         , _bUpdateEnabled{ SW_TRUE }
+        , _bEmitterSortDirty{ SW_FALSE }
     {
     }
 
@@ -141,6 +143,7 @@ namespace sw
             return {};
         if ( _emitter.insert( pEmitter ).second == false )
             return {}; // 이미 올라 있다 — 먼저 받은 구독이 쥔다
+        _bEmitterSortDirty = SW_TRUE;
         return _emitterSubscriptions.issue( pEmitter );
     }
 
@@ -156,6 +159,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             if ( _emitter.erase( pEmitter ) == 0 )
                 return;
+            _bEmitterSortDirty = SW_TRUE;
         }
         AudioEngine* pEngine = findAudioEngine();
         if ( pEngine != nullptr )
@@ -268,17 +272,27 @@ namespace sw
 
     void SceneAudioSubsystem::collectEmitters()
     {
+        // 집합은 포인터 해시 순서로 돈다(실행마다 다르다). 컴포넌트 id 순으로 맞춰 엔진에 넣는 순서 · 가림 측정 순환이 실행마다 같게 한다.
+        // 정렬은 등록이 바뀐 프레임에만 한다 — 프레임마다는 정렬된 목록에서 쓸 수 있는 것만 거른다(순서 유지).
+        if ( _bEmitterSortDirty == SW_TRUE )
+        {
+            _listEmitterSorted.clear();
+            for ( AudioEmitterComponent* pEmitter : _emitter )
+            {
+                _listEmitterSorted.push_back( pEmitter );
+            }
+            VectorUtil::sort( _listEmitterSorted, []( const AudioEmitterComponent* pLeft, const AudioEmitterComponent* pRight )
+            {
+                return pLeft->getComponentID() < pRight->getComponentID();
+            } );
+            _bEmitterSortDirty = SW_FALSE;
+        }
         _listEmitterSnapshot.clear();
-        for ( AudioEmitterComponent* pEmitter : _emitter )
+        for ( AudioEmitterComponent* pEmitter : _listEmitterSorted )
         {
             if ( SceneAudioInternal::isUsable( pEmitter ) )
                 _listEmitterSnapshot.push_back( pEmitter );
         }
-        // 집합은 포인터 해시 순서로 돈다(실행마다 다르다). 컴포넌트 id 순으로 맞춰 엔진에 넣는 순서 · 가림 측정 순환이 실행마다 같게 한다.
-        VectorUtil::sort( _listEmitterSnapshot, []( const AudioEmitterComponent* pLeft, const AudioEmitterComponent* pRight )
-        {
-            return pLeft->getComponentID() < pRight->getComponentID();
-        } );
     }
 
     void SceneAudioSubsystem::updateEmitters( AudioEngine& audioEngine, float32 deltaSeconds, bool bListenerMoved )

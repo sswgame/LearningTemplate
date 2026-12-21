@@ -48,6 +48,13 @@ namespace sw
 
             /** @brief @p from 에서 @p to 로 가는 회전 차이(왼쪽에 곱하는 쪽, `to * inverse( from )`)를 축-각 벡터로 구합니다. */
             static float3 computeRotationDelta( const quaternion& from, const quaternion& to ) { return makeScaledAngleAxis( to * from.inverse() ); }
+
+            /** @brief 임계 감쇠 스프링의 닫힌 식 x(t) = e^(-y t) * ( x0 + ( v0 + y x0 ) t ), y = 2 ln2 / 반감기 입니다. @p decay 는 e^(-y t) 입니다. */
+            static float3 computeDecayedOffset( const float3& initialOffset, const float3& initialVelocity, float32 damping, float32 decay, float32 elapsedSeconds )
+            {
+                const float3 slope = initialVelocity + initialOffset * damping;
+                return ( initialOffset + slope * elapsedSeconds ) * decay;
+            }
         };
     } // namespace
 } // namespace sw
@@ -138,11 +145,15 @@ namespace sw
             return;
         float3*     pTranslation = inoutPose.getTranslationData();
         quaternion* pRotation    = inoutPose.getRotationData();
+        // 감쇠 계수 · 지수는 본마다 같다 — 한 번만 구한다(본 수 × 2 번의 나눗셈 · exp 를 없앤다).
+        const float32 damping = 2.0f * PoseInertializerInternal::kLn2 / _halfLife.toSecondsFloat32(); // 감쇠 식이 float 초다
+        const float32 decay   = MathUtil::exp( -damping * _elapsedSeconds );
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
-            pTranslation[boneIndex] += computeDecayedOffset( _listTranslationOffset[boneIndex], _listTranslationVelocity[boneIndex] );
-            const quaternion offset = PoseInertializerInternal::makeFromScaledAngleAxis( computeDecayedOffset( _listRotationOffset[boneIndex], _listRotationVelocity[boneIndex] ) );
-            pRotation[boneIndex]    = ( offset * pRotation[boneIndex] ).normalize();
+            pTranslation[boneIndex] += PoseInertializerInternal::computeDecayedOffset( _listTranslationOffset[boneIndex], _listTranslationVelocity[boneIndex], damping, decay, _elapsedSeconds );
+            const quaternion offset = PoseInertializerInternal::makeFromScaledAngleAxis(
+                PoseInertializerInternal::computeDecayedOffset( _listRotationOffset[boneIndex], _listRotationVelocity[boneIndex], damping, decay, _elapsedSeconds ) );
+            pRotation[boneIndex] = ( offset * pRotation[boneIndex] ).normalize();
         }
     }
 
@@ -157,26 +168,4 @@ namespace sw
         _bActive        = SW_FALSE;
     }
 
-    float3 PoseInertializer::computeTranslationOffset( uint32 boneIndex ) const
-    {
-        if ( _bActive == SW_FALSE || boneIndex >= getBoneCount() )
-            return float3{};
-        return computeDecayedOffset( _listTranslationOffset[boneIndex], _listTranslationVelocity[boneIndex] );
-    }
-
-    float3 PoseInertializer::computeRotationOffset( uint32 boneIndex ) const
-    {
-        if ( _bActive == SW_FALSE || boneIndex >= getBoneCount() )
-            return float3{};
-        return computeDecayedOffset( _listRotationOffset[boneIndex], _listRotationVelocity[boneIndex] );
-    }
-
-    float3 PoseInertializer::computeDecayedOffset( const float3& initialOffset, const float3& initialVelocity ) const
-    {
-        // 임계 감쇠 스프링의 닫힌 식: x(t) = e^(-y t) * ( x0 + ( v0 + y x0 ) t ), y = 2 ln2 / 반감기.
-        const float32 damping = 2.0f * PoseInertializerInternal::kLn2 / _halfLife.toSecondsFloat32(); // 감쇠 식이 float 초다
-        const float3  slope   = initialVelocity + initialOffset * damping;
-        const float32 decay   = MathUtil::exp( -damping * _elapsedSeconds );
-        return ( initialOffset + slope * _elapsedSeconds ) * decay;
-    }
 } // namespace sw
