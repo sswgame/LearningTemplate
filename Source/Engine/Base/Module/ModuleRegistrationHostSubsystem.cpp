@@ -37,19 +37,12 @@ namespace sw
 
     ModuleRegistrationHostSubsystem::HeadRecord ModuleRegistrationHostSubsystem::mergeHeads( string_view moduleName, HeadRecord received )
     {
-        const string ownedModuleName = string{ moduleName };
-        const auto   it              = _mapHead.find( ownedModuleName );
-        if ( it == _mapHead.end() )
-        {
-            if ( received._pTypeHead != nullptr || received._pEnumHead != nullptr )
-                _mapHead[ownedModuleName] = received;
-            return received;
-        }
+        HeadRecord& cached = _mapHead[string{ moduleName }]; // 없으면 빈 칸을 만든다 — 찾고 넣는 조회 둘을 하나로
         if ( received._pTypeHead != nullptr )
-            it->second._pTypeHead = received._pTypeHead;
+            cached._pTypeHead = received._pTypeHead;
         if ( received._pEnumHead != nullptr )
-            it->second._pEnumHead = received._pEnumHead;
-        return it->second;
+            cached._pEnumHead = received._pEnumHead;
+        return cached;
     }
 
     optional<uint64> ModuleRegistrationHostSubsystem::findThisBuildID()
@@ -95,9 +88,9 @@ namespace sw
         _arrPhaseSubscriber[static_cast<uint32>( phase )].broadcast( moduleName );
     }
 
-    SubsystemCollection& ModuleRegistrationHostSubsystem::resolveScope( uint8 scope ) const
+    SubsystemCollection& ModuleRegistrationHostSubsystem::resolveScope( ModuleSubsystemScope scope ) const
     {
-        return scope == static_cast<uint8>( ModuleSubsystemScope::Process ) ? *_pProcessScope : *_pEngineScope;
+        return scope == ModuleSubsystemScope::Process ? *_pProcessScope : *_pEngineScope;
     }
 
     bool ModuleRegistrationHostSubsystem::mountModule( string_view moduleName, const ModuleSubsystemRegistrar* pHead )
@@ -109,13 +102,14 @@ namespace sw
             listRegistrar.push_back( pRegistrar );
         }
         bool bMounted = true;
-        for ( uint8 scope = 0; scope < kScopeCount; ++scope )
+        for ( uint8 scopeIndex = 0; scopeIndex < kScopeCount; ++scopeIndex )
         {
-            SubsystemCollection& target        = resolveScope( scope );
-            bool                 bHasRegistrar = false;
+            const ModuleSubsystemScope scope         = static_cast<ModuleSubsystemScope>( scopeIndex );
+            SubsystemCollection&       target        = resolveScope( scope );
+            bool                       bHasRegistrar = false;
             for ( const ModuleSubsystemRegistrar* pRegistrar : listRegistrar )
             {
-                bHasRegistrar = bHasRegistrar || static_cast<uint8>( pRegistrar->getTargetScope() ) == scope;
+                bHasRegistrar = bHasRegistrar || pRegistrar->getTargetScope() == scope;
             }
             if ( bHasRegistrar == false )
                 continue;
@@ -129,7 +123,7 @@ namespace sw
             SubsystemCollection& moduleScope = target.mountChildScope( moduleName );
             for ( size_t index = listRegistrar.size(); index > 0; --index )
             {
-                if ( static_cast<uint8>( listRegistrar[index - 1]->getTargetScope() ) == scope )
+                if ( listRegistrar[index - 1]->getTargetScope() == scope )
                     listRegistrar[index - 1]->addTo( moduleScope );
             }
             if ( moduleScope.initializeAll( _hostMask ) == false )

@@ -62,26 +62,19 @@ namespace sw
 
         /** @brief 셰이더 폴더 이름입니다. */
         inline constexpr const utf8* kShaderFolder = "shaders";
-        /** @brief 텍스처 폴더 이름입니다. */
-        inline constexpr const utf8* kTextureFolder = "textures";
         /** @brief 씬(맵) 폴더 이름입니다. */
         inline constexpr const utf8* kMapsFolder = "maps";
-        /** @brief 프리팹 폴더 이름입니다. */
-        inline constexpr const utf8* kPrefabsFolder = "prefabs";
         /** @brief 데이터 테이블 폴더 이름입니다. */
         inline constexpr const utf8* kDataFolder = "data";
         /** @brief 현지화 폴더 이름입니다. */
         inline constexpr const utf8* kLocalizationFolder = "localization";
         /** @brief 프리셋 폴더 이름입니다. */
         inline constexpr const utf8* kPresetsFolder = "presets";
-        /** @brief 전역 변수 저장 폴더 이름입니다. */
-        inline constexpr const utf8* kGlobalVarsFolder = "globalvars";
 
         /** @brief 엔진 셸 기동 XML 입니다(Content 기준 상대 경로). */
         inline constexpr const utf8* kEngineDefaultAssets = "engine/data/enginedefaultassets.xml";
         /** @brief 팩 매니페스트(`ContentPackManifest`)가 게임 설정 파일을 적는 종류 이름입니다. 런타임은 이 줄로 설정 파일을 찾는다. */
         inline constexpr const utf8* kGameSettingsKind = "gamesettings";
-        /** @brief 에셋 메타 파일 확장자입니다. */
     } // namespace constant::path
 
     // ------------------------------------------------------------------------------

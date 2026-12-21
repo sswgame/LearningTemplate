@@ -34,7 +34,7 @@ namespace sw
 
     CommandletState::CommandletState()
         : _bFailed{ SW_FALSE }
-        , _failureExitCode{ kNoExitCode }
+        , _failureExitCode{}
         , _bHeadless{ SW_FALSE }
     {
     }
