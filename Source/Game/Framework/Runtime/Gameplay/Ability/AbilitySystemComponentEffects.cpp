@@ -438,7 +438,9 @@ namespace sw
 
     void AbilitySystemComponent::executeSpec( const AbilityEffectSpec& spec, int32 stackCount )
     {
-        vector<EvaluatedModifier> listModifier;
+        // 지역으로 옮겨 쓰고 끝에 돌려놓는다: 훅 안에서 이펙트를 다시 걸면 멤버가 비어 있어 안쪽이 새 목록을 쓰므로 재진입에도 서로 덮지 않는다.
+        vector<EvaluatedModifier> listModifier = std::move( _listModifierScratch );
+        listModifier.clear();
         evaluateExecutionModifiers( spec, stackCount, listModifier );
 
         const float32 stackScale     = static_cast<float32>( MathUtil::max( 1, stackCount ) );
@@ -453,7 +455,8 @@ namespace sw
             if ( modifier._op == AttributeModOp::Add )
                 totalMagnitude += modifier._magnitude * stackScale;
         }
-        _pExecutingContext = pOuterContext;
+        _pExecutingContext   = pOuterContext;
+        _listModifierScratch = std::move( listModifier );
         // 결정: 무적이 체력 내림을 막은 피격은 맞은 것이 아니므로 즉시 큐(피격 섬광 · 소리)를 내지 않는다 — 언리얼 Lyra 의 `Gameplay.DamageImmunity` 가 이펙트를 막아 큐도 안 나가는 것과 같은 결과다.
         if ( _blockedHealthDecreaseCount != blockedBefore )
             return;

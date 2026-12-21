@@ -69,11 +69,7 @@ namespace sw
         Component::onTick( context );
         if ( _restore.isOpen() == false )
             return;
-        if ( _catalog.isStale() )
-        {
-            context.deferPostTickOnComponent( *this, []( ReputationComponent& reputation )
-            { reputation.relinkCatalog(); } );
-        }
+        _catalog.deferRelinkWhenStale<&ReputationComponent::relinkCatalog>( context, *this );
         const GameStateComponent* const pWorld = GameStateComponent::findOpen( findManager() );
         if ( pWorld == nullptr )
             return; // 월드 시계가 없는 씬은 날이 넘어가지 않는다

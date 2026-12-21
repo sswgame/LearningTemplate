@@ -54,11 +54,7 @@ namespace sw
     void QuestLogComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        if ( _catalog.isStale() )
-        {
-            context.deferPostTickOnComponent( *this, []( QuestLogComponent& log )
-            { log.relinkCatalog(); } );
-        }
+        _catalog.deferRelinkWhenStale<&QuestLogComponent::relinkCatalog>( context, *this );
     }
 
     void QuestLogComponent::relinkCatalog()
