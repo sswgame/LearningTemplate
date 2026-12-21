@@ -379,8 +379,7 @@ namespace sw
         if ( desc._bIsUnorderedAccess )
             usage |= VK_IMAGE_USAGE_STORAGE_BIT;
 
-        const VkFormat requested = VulkanRHIUtil::toVulkanTextureFormat( desc._format );
-        VkFormat       format    = requested;
+        VkFormat format = VulkanRHIUtil::toVulkanTextureFormat( desc._format );
         if ( desc._bIsDepthStencil != SW_FALSE || desc._format == sw::RHIFormat::D24_UNORM_S8_UINT )
         {
             if ( _depthFormat == 0 )
@@ -468,8 +467,9 @@ namespace sw
         VkImageCreateInfo imageInfo{};
         if ( populateImageCreateInfo( desc, imageInfo ) == false )
             return nullptr;
-        const bool     bSliced = desc._dimension != RHITextureDimension::Texture2D;
-        const VkFormat format  = imageInfo.format;
+        const bool     bSliced     = desc._dimension != RHITextureDimension::Texture2D;
+        const bool     bAttachment = desc._bIsRenderTarget || desc._bIsDepthStencil;
+        const VkFormat format      = imageInfo.format;
 
         VulkanRHIDevice::VulkanTextureRecord record{};
         record._width       = desc._width;
@@ -496,7 +496,6 @@ namespace sw
         }
         else
         {
-            const bool bAttachment = desc._bIsRenderTarget || desc._bIsDepthStencil;
             if ( _memoryAllocator.createImage( imageInfo, bAttachment ? "RenderTarget" : "Texture", record._image, record._memory ) == false )
             {
                 SW_LOG_ERROR_ID( "VulkanRHIDevice.FailedCreateVkImageTexture", "Failed to create the VkImage for a %#x%# texture.", desc._width, desc._height );
@@ -546,7 +545,6 @@ namespace sw
         // 면이 여럿이거나 밉이 여럿이면 렌더 패스 첨부는 밉 하나 · 면 하나짜리 2D 뷰여야 한다(배열 · 큐브 · 밉 체인 뷰는 첨부가 될 수 없다 — R-10).
         // 칸은 `RHISubresourceRange::getViewIndex` 다(`VulkanTextureRecord::findAttachmentView`).
         const bool bPerSubresourceAttachment = bSliced || imageInfo.mipLevels > 1;
-        const bool bAttachment               = desc._bIsRenderTarget || desc._bIsDepthStencil;
         if ( bPerSubresourceAttachment && bAttachment )
         {
             for ( uint32 viewIndex = 0; viewIndex < RHISubresourceRange::getViewCount( imageInfo.mipLevels, desc._arraySize ); ++viewIndex )
@@ -1303,11 +1301,11 @@ namespace sw
         depthStencil.back.writeMask        = renderState._stencilWriteMask;
         depthStencil.back.reference        = renderState._stencilRef;
 
-        vector<VkDynamicState>           listDynamicState = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
+        constexpr VkDynamicState         kArrDynamicState[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
         VkPipelineDynamicStateCreateInfo dynamicState{};
         dynamicState.sType             = VK_STRUCTURE_TYPE_PIPELINE_DYNAMIC_STATE_CREATE_INFO;
-        dynamicState.dynamicStateCount = static_cast<uint32>( listDynamicState.size() );
-        dynamicState.pDynamicStates    = listDynamicState.data();
+        dynamicState.dynamicStateCount = static_cast<uint32>( std::size( kArrDynamicState ) );
+        dynamicState.pDynamicStates    = kArrDynamicState;
 
         VkGraphicsPipelineCreateInfo pipelineInfo{};
         pipelineInfo.sType      = VK_STRUCTURE_TYPE_GRAPHICS_PIPELINE_CREATE_INFO;
