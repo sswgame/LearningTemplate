@@ -1353,9 +1353,9 @@ namespace sw
         const uint32 requestCount = MathUtil::min( static_cast<uint32>( listRequest.size() ), RenderViewCollector::getMaxExtraViewCount() );
         for ( uint32 requestIndex = 0; requestIndex < requestCount; ++requestIndex )
         {
-            prepareExtraView( phase, listRequest[requestIndex], sceneState );
-            // 그리지 않는 프레임(갱신 주기 · 예산 · 숨음)을 적는다 — 다음에 그리는 프레임은 시간 누적 기록을 버린다(물체의 지난 행렬은 한 프레임 전 것이라 어긋난다).
             FrameViewTarget& view = getOrCreateExtraView( listRequest[requestIndex]._viewID );
+            prepareExtraView( phase, view, listRequest[requestIndex], sceneState );
+            // 그리지 않는 프레임(갱신 주기 · 예산 · 숨음)을 적는다 — 다음에 그리는 프레임은 시간 누적 기록을 버린다(물체의 지난 행렬은 한 프레임 전 것이라 어긋난다).
             if ( view._bRenderThisFrame == SW_FALSE )
                 view.markFrameSkipped();
         }
@@ -1530,12 +1530,11 @@ namespace sw
         view._shadowCullInput._cullCb.release( _pDevice );
     }
 
-    void FrameRenderer::prepareExtraView( const RHIUploadPhase& phase, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState )
+    void FrameRenderer::prepareExtraView( const RHIUploadPhase& phase, FrameViewTarget& view, const RenderViewRequest& request, const FrameViewResources::ViewPassSceneState& sceneState )
     {
-        FrameViewTarget& view = getOrCreateExtraView( request._viewID );
-        view._bSeenThisFrame  = SW_TRUE;
-        view._settings        = request._settings;
-        view._outputKind      = request._outputKind;
+        view._bSeenThisFrame = SW_TRUE;
+        view._settings       = request._settings;
+        view._outputKind     = request._outputKind;
         view.acceptDrawRequest( request._bRender );
         view._bRenderThisFrame = request._bRender;
         view._outputWidth      = request._outputWidth;
