@@ -675,7 +675,8 @@ namespace sw
         /** @brief `profile.trace save [<경로>] [<프레임 수>]` — 최근 프레임의 타임라인을 트레이스 파일로 저장합니다. */
         DevCommandResult runTrace( const vector<string>& listArgument )
         {
-            if ( engine::isEveryEngineSubsystemBound() == false )
+            FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
+            if ( pProfiler == nullptr )
                 return DevCommandFailure::make( "profile.trace: engine services are not bound" );
             bool       bOn{ false };
             const auto word = ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );
@@ -703,11 +704,10 @@ namespace sw
             if ( word == ProfilerTraceExport::CommandWord::Switch )
             {
                 // 링 버퍼 기록을 켜고 끈다(에디터 Timeline 탭의 Record 와 같다) — bugreport 이 최근 프레임을 trace.trace.json 으로 같이 담는다.
-                FrameProfilerSubsystem& profiler = engine::getSubsystem<FrameProfilerSubsystem>();
-                profiler.getCommandRequests()._timeline.set( bOn );
+                pProfiler->getCommandRequests()._timeline.set( bOn );
                 if ( bOn )
-                    profiler.getTimeline().clear();
-                profiler.getTimeline().setRecording( bOn );
+                    pProfiler->getTimeline().clear();
+                pProfiler->getTimeline().setRecording( bOn );
                 return DevCommandReply::ok( bOn ? "timeline recording on" : "timeline recording off" );
             }
             if ( word == ProfilerTraceExport::CommandWord::Record )
@@ -724,14 +724,14 @@ namespace sw
                 const bool bNoPositiveSeconds = StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0;
                 if ( bNoPositiveSeconds || Duration::fromKeyUnit( seconds, constant::time::kNanosecondsPerSecond, length ) == false )
                     return DevCommandFailure::make( "usage: profile.trace record <seconds> [<path>] [<eventBudgetPerThread>]" );
-                return ProfilerTraceExport::startRecording( engine::getSubsystem<FrameProfilerSubsystem>(), length, recordPath, ProfilerTraceExport::getProcessName(), budget );
+                return ProfilerTraceExport::startRecording( *pProfiler, length, recordPath, ProfilerTraceExport::getProcessName(), budget );
             }
             AbsolutePath                            path;
             uint32                                  frameCount = ProfilerTimeline::kFrameCapacity - 1;
             const expected<void, DevCommandFailure> savedRead  = readNumberOrPathArguments( listArgument, 1, frameCount, path );
             if ( savedRead.has_value() == false )
                 return unexpected<DevCommandFailure>( savedRead.error() );
-            return ProfilerTraceExport::saveRecentFrames( engine::getSubsystem<FrameProfilerSubsystem>(), frameCount, path, ProfilerTraceExport::getProcessName() );
+            return ProfilerTraceExport::saveRecentFrames( *pProfiler, frameCount, path, ProfilerTraceExport::getProcessName() );
         }
     } // namespace
 

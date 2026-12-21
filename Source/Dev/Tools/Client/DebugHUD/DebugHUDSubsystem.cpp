@@ -698,8 +698,9 @@ namespace sw
     {
         _screen.reset();
         _window.reset();
-        if ( _profilerRequest.isHeld() && engine::isEveryEngineSubsystemBound() )
-            _profilerRequest.set( engine::getSubsystem<FrameProfilerSubsystem>(), false );
+        FrameProfilerSubsystem* const pProfiler = _profilerRequest.isHeld() ? engine::findSubsystem<FrameProfilerSubsystem>() : nullptr;
+        if ( pProfiler != nullptr )
+            _profilerRequest.set( *pProfiler, false );
         _profilerRequest = FrameProfilerEnableRequest{}; // 엔진이 먼저 내려갔으면 프로파일러도 없다
         _pUI             = nullptr;
         _pOverlay        = nullptr;

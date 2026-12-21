@@ -891,10 +891,11 @@ namespace sw
 
     optional<string> AutomationEvaluator::applyLogCheck( AutomationResult result )
     {
-        AutomationLogCheckResult evaluation = _logCapture.evaluateLines( *_pLogPolicy );
-        if ( engine::isEveryEngineSubsystemBound() )
+        AutomationLogCheckResult     evaluation    = _logCapture.evaluateLines( *_pLogPolicy );
+        LocalizationSubsystem* const pLocalization = engine::findSubsystem<LocalizationSubsystem>(); // 묶이기 전이면 nullptr
+        if ( pLocalization != nullptr )
         {
-            for ( const string& key : engine::getSubsystem<LocalizationSubsystem>().getMissingKeys() )
+            for ( const string& key : pLocalization->getMissingKeys() )
             {
                 StringBuilder<constant::buffer::kMax256> line;
                 line.appendFormat( "Missing localized text for key '%#'", key );

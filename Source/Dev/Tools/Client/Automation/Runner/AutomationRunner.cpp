@@ -807,12 +807,11 @@ namespace sw
     string AutomationRunner::findBackendName()
     {
         // 창이 없는 호스트는 디바이스를 만들지 않아 `gv_rhiBackend` 가 설정 기본값일 뿐이다 — 그때는 적지 않는다.
-        if ( engine::isEveryEngineSubsystemBound() == false )
-            return string{};
-        if ( MainWindowSubsystem::findMainWindow() == nullptr )
-            return string{};
         // 엔진 전역 칸은 Engine 이미지 밖에서 링크할 수 없다 — 이름으로 찾아 읽는다(RHIBackendSwitchSubsystem 와 같은 길).
-        const GlobalVariableInfo* const pBackend = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_rhiBackend" );
+        GlobalVariableManager* const pVariables = engine::findSubsystem<GlobalVariableManager>(); // 묶이기 전이면 nullptr
+        if ( pVariables == nullptr || MainWindowSubsystem::findMainWindow() == nullptr )
+            return string{};
+        const GlobalVariableInfo* const pBackend = pVariables->findVariable( "gv_rhiBackend" );
         if ( pBackend == nullptr )
             return string{};
         return string{ RHI::getBackendTypeName( static_cast<RHIBackend>( pBackend->getValue<int32>() ) ) }; // 저장소 주소를 형식으로 바꿔 읽지 않는다 — enum 값은 변수 정보가 읽는다
