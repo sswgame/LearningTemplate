@@ -217,9 +217,8 @@ namespace sw::editor
             const EditorIDScope                      idScope( static_cast<int32>( cultureIndex ) );
             StringBuilder<constant::buffer::kMax256> overlay;
             overlay.appendFormat( "%#  %#/%#", listCulture[cultureIndex], progress._currentCount, totalCount );
-            const string  overlayText = overlay.toString();
-            const float32 fraction    = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
-            EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlayText.c_str() );
+            const float32 fraction = totalCount > 0 ? static_cast<float32>( progress._currentCount ) / static_cast<float32>( totalCount ) : 0.0f;
+            EditorWidgets::progressBar( fraction, EditorSize{ EditorWidth::columns( DataTablePanelInternal::kProgressColumns ), EditorHeight::inherit() }, overlay.c_str() );
             ImGui::SameLine();
             ImGui::TextUnformatted( SW_LOCKEYFORMAT( "EditorDataTable", "CultureProgress",
                                                      TextArgumentList()
@@ -241,10 +240,11 @@ namespace sw::editor
     {
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
-            const vector<string>& listProject          = _model.getLocalizationProjects();
-            const int32           selectedProjectIndex = _model.getSelectedProjectIndex();
-            const bool            bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
-            const string          projectLabel         = bHasProject ? string( PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) ) : string( SW_LOCKEY( "EditorDataTable", "NoProject" ) );
+            const vector<string>&                    listProject          = _model.getLocalizationProjects();
+            const int32                              selectedProjectIndex = _model.getSelectedProjectIndex();
+            const bool                               bHasProject          = selectedProjectIndex >= 0 && static_cast<size_t>( selectedProjectIndex ) < listProject.size();
+            StringBuilder<constant::buffer::kMax256> projectLabel;
+            projectLabel.append( bHasProject ? PathText::getFileNamePart( listProject[static_cast<size_t>( selectedProjectIndex )] ) : string_view( SW_LOCKEY( "EditorDataTable", "NoProject" ) ) );
             EditorChrome::setNextItemWidthColumns( 29.0f );
             {
                 const EditorMenuScope combo = EditorWidgets::beginCombo( "##locProject", projectLabel.c_str() );

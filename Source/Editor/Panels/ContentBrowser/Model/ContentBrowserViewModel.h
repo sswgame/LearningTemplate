@@ -351,6 +351,8 @@ namespace sw::editor
         void applyFolderListing( vector<EditorFolderListingEntry>& listEntry );
         /** @brief `Content/` 가 바뀌었으면 목록과 폴더 트리를 다시 읽게 합니다. 에디터 밖에서 바꾼 경우도 포함합니다. */
         void syncWithContentChanges();
+        /** @brief 원본 에셋 id @p sourceID 의 하위 에셋을 펼쳤으면 true 입니다(글을 짓지 않고 견준다). */
+        [[nodiscard]] bool isSourceExpanded( string_view sourceID ) const;
         /** @brief 임포트 대화상자가 고른 경로를 대화상자를 연 때의 폴더로 임포트합니다. */
         void processPendingImports();
         /** @brief 목록과 폴더 트리를 다시 읽게 하고 @p absolutePath 를 고릅니다. 이 변경 전에 시작한 색인 스캔은 버린다. */

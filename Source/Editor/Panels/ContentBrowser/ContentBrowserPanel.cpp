@@ -384,8 +384,7 @@ namespace sw::editor
             const bool                               bActive = collection.getName() == _activeCollectionName && collection.isShared() == ( _bActiveCollectionShared == SW_TRUE );
             StringBuilder<constant::buffer::kMax256> labelBuilder;
             labelBuilder.appendFormat( "%#  %# (%#)%#", SW_EDITOR_ICON( "Bookmark" ), collection.getName(), collection.getAssetCount(), collection.isShared() ? "  shared" : "" );
-            const string label = labelBuilder.toString();
-            if ( EditorWidgets::drawSelectable( { label.c_str(), bActive } ) )
+            if ( EditorWidgets::drawSelectable( { labelBuilder.c_str(), bActive } ) )
             {
                 _activeCollectionName    = collection.getName();
                 _bActiveCollectionShared = collection.isShared() ? SW_TRUE : SW_FALSE;
@@ -753,19 +752,24 @@ namespace sw::editor
             },
                                                                                  kTableFlags, EditorSize{ EditorWidth::columns( 75.0f ), EditorHeight::measured( tableHeight ) } ) )
             {
-                for ( size_t rowIndex = 0; rowIndex < listReferenceResult.size(); ++rowIndex )
+                // 많이 쓰이는 에셋은 참조가 수천 줄이다 — 보이는 줄만 그린다(`EditorVirtualList`).
+                EditorVirtualList virtualList( static_cast<int32>( listReferenceResult.size() ) );
+                while ( virtualList.step() )
                 {
-                    const EditorAssetReference& reference = listReferenceResult[rowIndex];
-                    const string&               shownPath = bDependencies ? reference._targetPath : reference._referrerPath;
-                    const EditorIDScope         idScope( static_cast<int32>( rowIndex ) );
-                    ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex( 0 );
-                    EditorWidgets::drawSelectable( { shownPath.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
-                    if ( EditorInputGUI::wasItemDoubleClicked() )
-                        openPath = shownPath;
-                    EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "OpenOnDoubleClick" ) );
-                    ImGui::TableSetColumnIndex( 1 );
-                    ImGui::Text( "%u", reference._line );
+                    for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                    {
+                        const EditorAssetReference& reference = listReferenceResult[static_cast<size_t>( rowIndex )];
+                        const string&               shownPath = bDependencies ? reference._targetPath : reference._referrerPath;
+                        const EditorIDScope         idScope( rowIndex );
+                        ImGui::TableNextRow();
+                        ImGui::TableSetColumnIndex( 0 );
+                        EditorWidgets::drawSelectable( { shownPath.c_str(), false, EditorSelectableFlags::SpanAllColumns | EditorSelectableFlags::AllowDoubleClick } );
+                        if ( EditorInputGUI::wasItemDoubleClicked() )
+                            openPath = shownPath;
+                        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorContentBrowser", "OpenOnDoubleClick" ) );
+                        ImGui::TableSetColumnIndex( 1 );
+                        ImGui::Text( "%u", reference._line );
+                    }
                 }
             }
         }
@@ -1202,6 +1206,9 @@ namespace sw::editor
         const float32 rowHeight = cell + ImGui::GetTextLineHeight() * static_cast<float32>( ContentBrowserPanelInternal::kTileLabelLineCount ) +
                                   ImGui::GetStyle().ItemSpacing.y + paddingY;
 
+        const bool    bHasSyncedAsset = _syncedAssetID.empty() == false;
+        const PathKey syncedKey       = bHasSyncedAsset ? PathText::normalizePath( _syncedAssetID ) : PathKey{}; // 카드마다 다시 접지 않는다(프레임에 한 번)
+
         EditorVirtualList virtualList( rowCount, EditorHeight::measured( rowHeight ) );
         while ( virtualList.step() )
         {
@@ -1241,7 +1248,7 @@ namespace sw::editor
 
                             drawSourceControlBadge( pDrawList, float2{ cursor.x + cell - inset, cursor.y + inset }, entry );
                             // 메인 씬에서 고른 오브젝트의 애셋은 테두리 하나(고른 타일의 채움과 겹쳐도 구분된다 — 언리얼 Sync to Content Browser · 유니티 Ping 의 표시).
-                            const bool bSyncedAsset = _syncedAssetID.empty() == false && entry._bIsFolder == false && PathText::normalizePath( entry._relativePath ) == PathText::normalizePath( _syncedAssetID );
+                            const bool bSyncedAsset = bHasSyncedAsset && entry._bIsFolder == false && PathText::normalizePath( entry._relativePath ) == syncedKey;
                             if ( bSyncedAsset )
                             {
                                 constexpr EditorPx kSelectionOutline{ 2.0f };
