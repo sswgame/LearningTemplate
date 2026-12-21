@@ -13,6 +13,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 
@@ -23,6 +24,14 @@ SW_TEST_FILE_BEGIN( TestRTSSimulation )
 
 namespace
 {
+    // RTSSimulation 의 PROPERTY( Transient ) 칸 이름
+    constexpr const char* kFieldStepCount = "_stepCount";
+
+    sw::RTSStep getStepCount( const sw::RTSSimulation& world )
+    {
+        return test::ReflectedFieldRead::readReference<sw::RTSStep>( world, kFieldStepCount );
+    }
+
     constexpr const utf8* kUnitXML = R"(<RTSCatalog supplyMax="200">
   <Rules fixedStep="0.05" minimumDamage="0.5" repathInterval="0.5" visionInterval="0.25" interactSlack="0.35" resourceSearchRadius="8" constructionStartRatio="0.1" underAttackCooldown="10" autoTargetLeashScale="1.5" productionQueueMax="5" flowFieldGroupSize="6" bucketSize="4" mineralCurrency="Minerals" gasCurrency="Gas"/>
   <Unit id="minerals" name="minerals" kind="Resource" resource="Minerals" amount="1500" footprint="1"/>
@@ -148,7 +157,7 @@ namespace
     {
         Digest                   digest;
         const sw::RTSSimulation& world = *match._world;
-        digest.add( world.getStepCount().getTicks() );
+        digest.add( getStepCount( world ).getTicks() );
         digest.add( world.getWinningTeam().value_or( sw::kNoTeam ) ); // 요약은 상태 값을 그대로 섞는다. 끝나지 않은 판의 칸 값은 팀 정본의 kNoTeam 이다
         for ( int32 player = 0; player < world.getPlayerCount(); ++player )
         {

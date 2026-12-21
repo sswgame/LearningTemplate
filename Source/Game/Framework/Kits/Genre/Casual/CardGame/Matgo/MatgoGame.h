@@ -299,7 +299,6 @@ namespace sw
         int32              getPlayerCount() const { return static_cast<int32>( _listPlayer.size() ); }
         const MatgoPlayer& getPlayer( int32 player ) const { return _listPlayer[static_cast<size_t>( player )]; }
         const CardPile&    getFloor() const { return _floor; }
-        const CardPile&    getDrawPile() const { return _drawPile; }
         HwatuScore         computePlayerScore( int32 player ) const { return computeScore( getPlayer( player )._captured, _settings ); }
         void               pollEvents( vector<MatgoEvent>& outListEvent );
 

@@ -10,6 +10,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 #include <cstring>
 
@@ -23,7 +24,10 @@ using namespace sw;
 
 namespace
 {
-    constexpr const utf8* kMechWeaponXML = R"xml(<WeaponCatalog>
+    /** @brief 지금까지 돈 걸음 수입니다(`_tick` 은 `PROPERTY( RuntimeState )` 칸). */
+    uint32 getTick( const MechArenaSimulation& world ) { return test::ReflectedFieldRead::read<uint32>( world, "_tick" ); }
+
+    constexpr const utf8* kMechWeaponXML =R"xml(<WeaponCatalog>
   <Weapon id="rifle" projectile="beam" accepts="tag(Ammo.MechBeam)" fireInterval="0.1" reloadTime="0.2" minSpread="0" maxSpread="0" spreadPerShot="0" magazineSize="3" maxReserveAmmo="3"/>
 </WeaponCatalog>)xml";
 
@@ -157,8 +161,8 @@ namespace
         /** @brief 걸음 수를 세어 진행합니다(시간을 넘기면 float 누적이 걸음 수를 흔든다). */
         void step( int32 stepCount )
         {
-            const uint32 target = _world->getTick() + static_cast<uint32>( stepCount );
-            for ( int32 guard = 0; guard < stepCount * 2 && _world->getTick() < target; ++guard )
+            const uint32 target = getTick( *_world ) + static_cast<uint32>( stepCount );
+            for ( int32 guard = 0; guard < stepCount * 2 && getTick( *_world ) < target; ++guard )
             {
                 _world->update( GameSeconds{ kMechStep } );
             }
@@ -636,9 +640,9 @@ SW_TEST_CASE_F( MechArenaRulesTest, GaugeRespawnsThenEndsTheMatch )
     SW_EXPECT_TRUE( pilot( 0 )._state == MechPilotState::Retired );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Retired );
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::MatchEnded ) );
-    const uint32 tick = _world->getTick();
+    const uint32 tick = getTick( *_world );
     step( 2 );
-    SW_EXPECT_EQUAL( tick + 2, _world->getTick() ); // 걸음은 돌지만 아무도 움직이지 않는다
+    SW_EXPECT_EQUAL( tick + 2, getTick( *_world ) ); // 걸음은 돌지만 아무도 움직이지 않는다
     SW_EXPECT_EQUAL( 1, countEvents( MechArenaEvent::Kind::MatchEnded ) );
 }
 
@@ -749,7 +753,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, NothingRunsBeforeStartAndUnknownPilotsAreIgn
     SW_REQUIRE_TRUE( addPilot( 0, float3{}, { hashed_string( "gunner" ) } ) == 0 );
     SW_REQUIRE_TRUE( addPilot( 1, float3{ 0.0f, 0.0f, 10.0f }, { hashed_string( "gunner" ) } ) == 1 );
     _world->update( GameSeconds{ 1.0f } );
-    SW_EXPECT_EQUAL( uint32( 0 ), _world->getTick() );
+    SW_EXPECT_EQUAL( uint32( 0 ), getTick( *_world ) );
     kill( 0, 1 );
     SW_EXPECT_NEAR( 100.0f, pilot( 1 )._healthMachine.getHealth(), kMechTolerance );
     SW_EXPECT_TRUE( pilot( 1 )._state == MechPilotState::Waiting );
@@ -820,7 +824,7 @@ SW_TEST_CASE_F( MechArenaRulesTest, SnapshotMirrorsTheWorld )
 
     MechArenaSnapshot snapshot;
     _world->makeSnapshot( snapshot );
-    SW_EXPECT_EQUAL( _world->getTick(), snapshot._tick );
+    SW_EXPECT_EQUAL( getTick( *_world ), snapshot._tick );
     SW_EXPECT_TRUE( snapshot._phase == MatchPhase::InProgress );
     SW_REQUIRE_EQUAL( size_t( 2 ), snapshot._listTeamGauge.size() );
     SW_EXPECT_EQUAL( 600, snapshot._listTeamGauge[0] );
@@ -1066,7 +1070,7 @@ SW_TEST_CASE( MechArenaTest, CatalogRefusesDuplicateIDs )
 </MechCatalog>)",
                                                    "MechArenaTest" ) );
     SW_EXPECT_TRUE( catalog.getMechs().empty() );
-    SW_EXPECT_TRUE( catalog.getSkills().empty() );
+    SW_EXPECT_TRUE( catalog.findSkill( "s" ) == nullptr );
 }
 
 /**

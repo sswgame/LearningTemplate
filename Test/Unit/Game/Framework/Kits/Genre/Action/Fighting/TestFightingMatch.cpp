@@ -21,6 +21,9 @@ namespace
     /** @brief 지난 라운드의 결과입니다. 0, 1, `kDraw` 중 하나이고 아직 없으면 −1입니다(`_lastRoundWinner` 는 `PROPERTY` 칸). */
     int32 getLastRoundWinner( const FightingMatch& match ) { return test::ReflectedFieldRead::read<int32>( match, "_lastRoundWinner" ); }
 
+    /** @brief 지금까지 지난 프레임 수입니다(`_frame` 은 `PROPERTY` 칸). */
+    int32 getFrame( const FightingMatch& match ) { return test::ReflectedFieldRead::read<int32>( match, "_frame" ); }
+
     constexpr const utf8* kFightingMoveXML = R"(<MoveCatalog>
   <Move id="jab" startup="3" active="2" recovery="6" damage="10" chip="2" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/><Cancel moves="jab2" from="5" to="10"/></Move>
   <Move id="jab2" startup="3" active="2" recovery="6" damage="10" hitstun="12" blockstun="6" height="Mid"><Hitbox x="0.6" y="0.8" w="1.4" h="1.6"/></Move>
@@ -326,12 +329,12 @@ SW_TEST_CASE_F( FightingRulesTest, KnockoutsDecideRoundsAndTheMatch )
     SW_EXPECT_EQUAL( 0, getLastRoundWinner( _match ) );
     SW_EXPECT_EQUAL( 1, _match.getRoundWins( 0 ) );
     SW_EXPECT_EQUAL( 0, _match.getRoundWins( 1 ) );
-    SW_EXPECT_TRUE( _match.getPhase() == RoundSeriesPhase::Intermission );
+    SW_EXPECT_TRUE( _match.getSeries().getPhase() == RoundSeriesPhase::Intermission );
     SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::Knockout ) );
     SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::RoundEnd ) );
 
     run( 3 );
-    SW_EXPECT_TRUE( _match.getPhase() == RoundSeriesPhase::RoundActive );
+    SW_EXPECT_TRUE( _match.getSeries().getPhase() == RoundSeriesPhase::RoundActive );
     SW_EXPECT_EQUAL( 2, _match.getRound() );
     SW_EXPECT_EQUAL( kFightingMaxHealth, fighter( 1 )._health );
     SW_EXPECT_TRUE( isState( 1, FighterState::Neutral ) );
@@ -343,9 +346,9 @@ SW_TEST_CASE_F( FightingRulesTest, KnockoutsDecideRoundsAndTheMatch )
     run( 2 );
     SW_EXPECT_EQUAL( 0, _match.getMatchWinner() );
     SW_EXPECT_EQUAL( 1, countEvents( FightingEvent::Kind::MatchEnd ) );
-    const int32 endFrame = _match.getFrame();
+    const int32 endFrame = getFrame( _match );
     run( 5 );
-    SW_EXPECT_EQUAL( endFrame, _match.getFrame() );
+    SW_EXPECT_EQUAL( endFrame, getFrame( _match ) );
 }
 
 /**
@@ -687,7 +690,7 @@ SW_TEST_CASE_F( FightingRulesTest, InputByteRoundTripsAndMissingPlayerIsNeutral 
 
     FightingMatch empty;
     empty.advanceFrame( vector<uint8>{} );
-    SW_EXPECT_EQUAL( 0, empty.getFrame() );
+    SW_EXPECT_EQUAL( 0, getFrame( empty ) );
     SW_EXPECT_EQUAL( 0, empty.getRound() );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
@@ -761,9 +764,9 @@ SW_TEST_CASE_F( FightingRulesTest, RollbackRejectsBrokenBytes )
     const vector<uint8> listSaved = saveBytes();
 
     SW_REQUIRE_TRUE( open( "combo", "basic" ) );
-    const int32 frame = _match.getFrame();
+    const int32 frame = getFrame( _match );
     SW_EXPECT_FALSE( _match.loadState( listSaved ) ); // 다른 캐릭터
-    SW_EXPECT_EQUAL( frame, _match.getFrame() );
+    SW_EXPECT_EQUAL( frame, getFrame( _match ) );
 
     SW_REQUIRE_TRUE( open( "basic", "basic" ) );
     vector<uint8> listCut( listSaved.begin(), listSaved.begin() + static_cast<ptrdiff_t>( listSaved.size() / 2 ) );
@@ -772,9 +775,9 @@ SW_TEST_CASE_F( FightingRulesTest, RollbackRejectsBrokenBytes )
     listLong.push_back( 0 );
     listLong.push_back( 0 );
     SW_EXPECT_FALSE( _match.loadState( listLong ) );
-    SW_EXPECT_EQUAL( frame, _match.getFrame() );
+    SW_EXPECT_EQUAL( frame, getFrame( _match ) );
     SW_EXPECT_TRUE( _match.loadState( listSaved ) );
-    SW_EXPECT_EQUAL( frame + 3, _match.getFrame() );
+    SW_EXPECT_EQUAL( frame + 3, getFrame( _match ) );
 }
 
 /**
@@ -795,7 +798,7 @@ SW_TEST_CASE_F( FightingRulesTest, SaveRoundTripContinuesIdentically )
     SW_REQUIRE_TRUE( copy.initialize( def( "combo" ), def( "basic" ), _settings ) );
     Archive reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( copy.readState( reading ) );
-    SW_EXPECT_EQUAL( _match.getFrame(), copy.getFrame() );
+    SW_EXPECT_EQUAL( getFrame( _match ), getFrame( copy ) );
     SW_EXPECT_EQUAL( 100, copy.getFighter( 0 )._health );
     SW_EXPECT_EQUAL( _match.getFighter( 1 )._health, copy.getFighter( 1 )._health );
 
@@ -831,10 +834,10 @@ SW_TEST_CASE_F( FightingRulesTest, SaveRejectsBytesThatDoNotFitTheDefinition )
         FightingMatch target;
         if ( target.initialize( def0, def1, _settings ) == false )
             return false;
-        const int32 frame = target.getFrame();
+        const int32 frame = getFrame( target );
         Archive     reading( written.getData(), written.getSize() );
         const bool  bRead = target.readState( reading );
-        SW_EXPECT_EQUAL( bRead ? _match.getFrame() : frame, target.getFrame() );
+        SW_EXPECT_EQUAL( bRead ? getFrame( _match ) : frame, getFrame( target ) );
         return bRead;
     };
     SW_EXPECT_TRUE( readInto( def( "basic" ), def( "basic" ) ) );
@@ -852,7 +855,7 @@ SW_TEST_CASE_F( FightingRulesTest, SaveRejectsBytesThatDoNotFitTheDefinition )
     SW_REQUIRE_TRUE( target.initialize( def( "basic" ), def( "basic" ), _settings ) );
     Archive cut( written.getData(), written.getSize() / 2 );
     SW_EXPECT_FALSE( target.readState( cut ) );
-    SW_EXPECT_EQUAL( 0, target.getFrame() );
+    SW_EXPECT_EQUAL( 0, getFrame( target ) );
 
     FightingMatch bare; // initialize 전이라 정의가 없다
     Archive       reading( written.getData(), written.getSize() );

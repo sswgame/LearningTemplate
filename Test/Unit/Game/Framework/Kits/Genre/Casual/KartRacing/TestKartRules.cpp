@@ -28,6 +28,13 @@ SW_TEST_FILE_BEGIN( TestKartRules )
 
 namespace
 {
+    /** @brief 고스트가 다음에 돌릴 프레임 번호입니다(`_frameIndex` 는 `PROPERTY( Transient )` 칸). */
+    int32 getFrameIndex( const sw::KartGhostPlayer& player ) { return sw::test::ReflectedFieldRead::read<int32>( player, "_frameIndex" ); }
+    /** @brief 경기가 빌린 트랙입니다(`_pTrack` 은 `PROPERTY( Transient )` 칸). 열지 못했으면 nullptr 입니다. */
+    const sw::KartTrack* getTrack( const sw::KartRace& race ) { return sw::test::ReflectedFieldRead::readReference<const sw::KartTrack*>( race, "_pTrack" ); }
+    /** @brief AI 운전수가 받은 설정입니다(`_settings` 는 `PROPERTY( Transient )` 칸). */
+    const sw::KartAIRules& getAISettings( const sw::KartAIDriver& driver ) { return sw::test::ReflectedFieldRead::readReference<sw::KartAIRules>( driver, "_settings" ); }
+
     // 아이템은 공통 아이템 카탈로그의 `KartItem` 조각이고, 카트 카탈로그는 순위별 뽑기 표만 둔다.
     constexpr const utf8* kKartItemCatalogXML = R"(<ItemCatalog>
   <Item id="banana"><KartItem kind="Banana" projectile="banana_peel" spin="1" hitSpeedScale="0.5"/></Item>
@@ -949,7 +956,7 @@ SW_TEST_CASE( KartGhostTest, PlayerStopsAtEnd )
     SW_EXPECT_EQUAL( 2, player.advance( sw::GameSeconds{ 0.25f } ) );
     SW_EXPECT_EQUAL( 1, player.advance( sw::GameSeconds{ 0.25f } ) ); // 두 걸음 몫이지만 하나 남았다
     SW_EXPECT_TRUE( player.isFinished() );
-    SW_EXPECT_EQUAL( 3, player.getFrameIndex() );
+    SW_EXPECT_EQUAL( 3, getFrameIndex( player ) );
     SW_EXPECT_FALSE( player.step() );
     SW_EXPECT_EQUAL( 0, player.advance( sw::GameSeconds{ 0.25f } ) );
 
@@ -996,7 +1003,7 @@ SW_TEST_CASE_F( KartRaceTest, GhostReplaysSamePath )
     while ( player.step() )
     {
     }
-    SW_EXPECT_EQUAL( kStepCount, player.getFrameIndex() );
+    SW_EXPECT_EQUAL( kStepCount, getFrameIndex( player ) );
     SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._x, player.getMotor().getPosition()._x, kKartTolerance );
     SW_EXPECT_NEAR( racer( 0 )._motor.getPosition()._z, player.getMotor().getPosition()._z, kKartTolerance );
 }
@@ -1574,7 +1581,7 @@ SW_TEST_CASE_F( KartRaceTest, ItemsOnNeedTheirCatalogs )
     SW_EXPECT_FALSE( race.initialize( _settings, _track, nullptr, &_rankTables, &_projectiles ) );
     SW_EXPECT_FALSE( race.initialize( _settings, _track, &_items, nullptr, &_projectiles ) );
     SW_EXPECT_FALSE( race.initialize( _settings, _track, &_items, &_rankTables, nullptr ) );
-    SW_EXPECT_TRUE( race.getTrack() == nullptr );
+    SW_EXPECT_TRUE( getTrack( race ) == nullptr );
     _settings._bItems = false;
     SW_EXPECT_TRUE( race.initialize( _settings, _track, nullptr, nullptr, nullptr ) );
 }
@@ -1799,7 +1806,7 @@ SW_TEST_CASE_F( KartRaceTest, AIDrivingValuesAreRequired )
     initializeRace( _race, written );
     SW_REQUIRE_TRUE( _race.addRacer( sw::KinematicVehicleSettings{}, true ) == 0 );
     SW_REQUIRE_TRUE( _race.findRacer( 0 ) != nullptr );
-    SW_EXPECT_NEAR( 12.0f, _race.findRacer( 0 )->_ai.getSettings()._shellRange, kKartTolerance );
+    SW_EXPECT_NEAR( 12.0f, getAISettings( _race.findRacer( 0 )->_ai )._shellRange, kKartTolerance );
 }
 
 SW_TEST_FILE_END()

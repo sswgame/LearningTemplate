@@ -12,6 +12,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Genre/Simulation/ThemePark/ThemeParkTestRules.h"
 
 SW_TEST_FILE_BEGIN( TestThemeParkReadState )
@@ -21,7 +22,15 @@ SW_TEST_FILE_BEGIN( TestThemeParkReadState )
 
 namespace
 {
-    /** @brief 놀이기구 하나, 줄 선 손님 1 번, 타고 있는 손님 2 번인 공원을 꾸밉니다. */
+    // ThemeParkSimulation 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const char* kFieldStepCount = "_stepCount";
+
+    sw::ParkStep getStepCount( const sw::ThemeParkSimulation& park )
+    {
+        return test::ReflectedFieldRead::readReference<sw::ParkStep>( park, kFieldStepCount );
+    }
+
+    /** @brief 놀이기구 하나,줄 선 손님 1 번, 타고 있는 손님 2 번인 공원을 꾸밉니다. */
     struct ThemeParkFixture
     {
         sw::vector<sw::ParkRide>  _listRide{};
@@ -323,7 +332,7 @@ SW_TEST_CASE_F( ThemeParkReadStateTest, RefusesOutOfRangeValues )
 
     SW_EXPECT_EQUAL( 500, _park.getParkRating() );
     SW_EXPECT_EQUAL( 10, _park.getGuests()[0]._cash );
-    SW_EXPECT_EQUAL( uint64{ 40 }, _park.getStepCount().getTicks() );
+    SW_EXPECT_EQUAL( uint64{ 40 }, getStepCount( _park ).getTicks() );
 }
 
 /** @brief [ThemeParkSimulationTest] 나누는 칸이 0 인 설정 · 하한이 상한보다 큰 설정은 공원을 열지 않는다 — 받으면 도착률이 NaN 이 되어 공원이 조용히 멈춘다(감사 K-4) */

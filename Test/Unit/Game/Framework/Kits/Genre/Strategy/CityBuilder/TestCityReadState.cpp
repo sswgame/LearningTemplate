@@ -16,6 +16,7 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestCityReadState )
 
@@ -24,6 +25,14 @@ SW_TEST_FILE_BEGIN( TestCityReadState )
 
 namespace
 {
+    // CitySimulation 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const char* kFieldStepCount = "_stepCount";
+
+    sw::CityStep getStepCount( const sw::CitySimulation& city )
+    {
+        return test::ReflectedFieldRead::readReference<sw::CityStep>( city, kFieldStepCount );
+    }
+
     constexpr int32       kCitySize   = 4;
     constexpr const utf8* kCatalogXML = R"(<CityCatalog roadCost="1">
   <Rules walkerSpeed="2.5" workerRatio="0.4" serviceDuration="30" immigrationInterval="1.5" immigrationJobMargin="4" immigrationMaxIdleRatio="0.25" floodFertilityStart="0.8" floodFertilityMin="0.4" floodFertilityMax="1" evolveDelay="3" wagePerWorkerPerMonth="0.5" fixedStep="0.25" serviceReach="2" goodsPerFourPeople="1" randomSeed="3100" currency="Deben"/>
@@ -559,7 +568,7 @@ SW_TEST_CASE_F( CityReadStateTest, RefusesCityValuesOutOfRange )
     dirtyBroken._bRoadsDirty = 2;
     SW_EXPECT_FALSE( dirtyBroken.readInto( *_city ) );
 
-    SW_EXPECT_EQUAL( uint64{ 20 }, _city->getStepCount().getTicks() );
+    SW_EXPECT_EQUAL( uint64{ 20 }, getStepCount( *_city ).getTicks() );
     SW_EXPECT_EQUAL( 2, _city->getWorkforce() );
 }
 

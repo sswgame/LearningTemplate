@@ -38,6 +38,14 @@ namespace
     // PartyItemSpawnProgress 의 PROPERTY( Transient ) 칸 이름
     constexpr const char* kFieldDirector = "_director";
 
+    // TrampolineArena 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const char* kFieldStepCount = "_stepCount";
+
+    TrampolineStep getStepCount( const TrampolineArena& arena )
+    {
+        return test::ReflectedFieldRead::readReference<TrampolineStep>( arena, kFieldStepCount );
+    }
+
     // 아이템의 효과 이름은 공통 아이템 카탈로그의 `PartyItem` 조각, 수치는 `<Stats>` 다. 스포너 XML 은 나오는 아이템만 적는다.
     constexpr const utf8* kPartyItemCatalogXML = R"(<ItemCatalog>
   <Item id="shield"><PartyItem effect="Shield"/></Item>
@@ -528,9 +536,9 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
     SW_EXPECT_TRUE( _arena.isRoundOver() );
     SW_EXPECT_TRUE( _arena.getMatch().getWinningTeam() == 0 );
-    const TrampolineStep endStep = _arena.getStepCount();
+    const TrampolineStep endStep = getStepCount( _arena );
     step( 5 );
-    SW_EXPECT_TRUE( endStep == _arena.getStepCount() );
+    SW_EXPECT_TRUE( endStep == getStepCount( _arena ) );
     SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) );
 
     SW_REQUIRE_TRUE( open( Duration::fromSeconds( 0.1 ), 0 ) );
@@ -543,7 +551,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     SW_REQUIRE_TRUE( waiting.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
     waiting.step();
     SW_EXPECT_EQUAL( 1, waiting.update( GameSeconds{ kPartyStep } ) );
-    SW_EXPECT_EQUAL( uint64{ 0 }, waiting.getStepCount().getTicks() );
+    SW_EXPECT_EQUAL( uint64{ 0 }, getStepCount( waiting ).getTicks() );
     SW_EXPECT_NEAR( 0.0f, waiting.findPlayer( 0 )->_position._y, 0.0f );
 }
 
@@ -720,7 +728,7 @@ SW_TEST_CASE_F( PartyArenaRulesTest, StateRoundTripContinuesIdentically )
 
     Archive cut( listSaved.data(), listSaved.size() / 2 );
     SW_EXPECT_FALSE( restored.readState( cut ) );
-    SW_EXPECT_TRUE( _arena.getStepCount() == restored.getStepCount() );
+    SW_EXPECT_TRUE( getStepCount( _arena ) == getStepCount( restored ) );
 }
 
 /**

@@ -317,8 +317,6 @@ namespace sw
         const FightingRules&   getSettings() const { return _settings; }
         /** @brief 라운드 진행 상태(단계, 라운드 번호, 남은 시간, 대기, 라운드 승)입니다. */
         const RoundSeries& getSeries() const { return _series; }
-        RoundSeriesPhase   getPhase() const { return _series.getPhase(); }
-        int32              getFrame() const { return _frame; }
         /** @brief 지금 라운드 번호입니다. 1부터 시작하고 `initialize` 전에는 0입니다. */
         int32 getRound() const;
         int32 getRoundFramesRemaining() const { return _series.getRoundTicksRemaining(); }
