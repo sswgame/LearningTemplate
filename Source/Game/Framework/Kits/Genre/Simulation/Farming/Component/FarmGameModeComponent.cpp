@@ -82,6 +82,7 @@ namespace sw
         , _field{}
         , _shipment{}
         , _listSeed{}
+        , _arrButtonName{}
         , _playerPosition{ _playerStart }
         , _shippingBinPosition{}
         , _shopPosition{}
@@ -96,8 +97,11 @@ namespace sw
         , _bFarmerWalking{ SW_FALSE }
         , _reserved{ 0 }
         , _hourOfDayPort{}
-        , _minigameResultPort{}
     {
+        for ( const FarmButton button : EnumRange<FarmButton>{} )
+        {
+            _arrButtonName[static_cast<size_t>( button )] = hashed_string( FarmGameModeComponentInternal::kArrButtonName[button] );
+        }
     }
 
     FarmGameModeComponent::~FarmGameModeComponent() = default;
@@ -111,11 +115,6 @@ namespace sw
     bool FarmGameModeComponent::HourOfDayPort::readHourOfDay( float32& outHourOfDay ) const
     {
         return getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _hourOfDayPort ) ).readHourOfDay( outHourOfDay );
-    }
-
-    void FarmGameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
-    {
-        getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
     }
 
     void FarmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
@@ -319,11 +318,6 @@ namespace sw
         return ControlSystem::findControllerKind( findFarmerPawn() );
     }
 
-    const utf8* FarmGameModeComponent::getButtonName( FarmButton button )
-    {
-        return button < FarmButton::Count ? FarmGameModeComponentInternal::kArrButtonName[button] : "";
-    }
-
     // ------------------------------------------------------------------------------
     // 농부 폰의 의도(PrePhysics, 워커). 의도는 조종 시스템이 틱 전에 채웠다.
     // ------------------------------------------------------------------------------
@@ -338,7 +332,7 @@ namespace sw
         EnumArray<FarmButton, optional<int32>> arrButtonIndex;
         for ( const FarmButton button : EnumRange<FarmButton>{} )
         {
-            arrButtonIndex[button] = pawn.findButton( hashed_string( getButtonName( button ) ) );
+            arrButtonIndex[button] = pawn.findButton( _arrButtonName[static_cast<size_t>( button )] );
         }
         const auto wasTriggered = [&intent, &arrButtonIndex]( FarmButton button )
         { return intent.wasTriggered( arrButtonIndex[button] ); };

@@ -86,10 +86,16 @@ namespace sw
         , _bRuleOnSubTick{ SW_FALSE }
         , _bAutoPlay{ SW_FALSE }
         , _reserved{ 0 }
+        , _minigameResultPort{}
     {
     }
 
     GameModeComponent::~GameModeComponent() = default;
+
+    void GameModeComponent::MinigameResultPort::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
+    {
+        getPortOwner<const GameModeComponent>( *this, offsetof( GameModeComponent, _minigameResultPort ) ).collectMinigameResult( outListValue );
+    }
 
     void GameModeComponent::onBeginPlay()
     {

@@ -277,16 +277,20 @@ namespace sw
 
     bool CreatureTownGameModeComponent::placeObjects( const vector<CreatureTownPlacement>& listPlacement )
     {
-        bool          bPlaced = true;
-        CreatureTown& town    = requireTown();
+        vector<CreatureObjectCell> listCell;
+        listCell.reserve( listPlacement.size() );
         for ( const CreatureTownPlacement& placement : listPlacement )
         {
-            if ( town.setObject( placement._x, placement._y, placement._object.key() ) )
-                continue;
-            SW_LOG_ERROR_ID( "CreatureTown.PlacementRefused", "[CreatureTown] object '%#' at (%#, %#) was refused - check the scene layout and the town size", placement._object.c_str(), placement._x, placement._y );
-            bPlaced = false;
+            listCell.push_back( CreatureObjectCell{ placement._object.key(), placement._x, placement._y } );
         }
-        return bPlaced;
+        vector<size_t> listRefused;
+        requireTown().setObjects( listCell, listRefused ); // 서식지는 다 놓은 뒤 한 번만 맞춘다
+        for ( const size_t refusedIndex : listRefused )
+        {
+            const CreatureTownPlacement& placement = listPlacement[refusedIndex];
+            SW_LOG_ERROR_ID( "CreatureTown.PlacementRefused", "[CreatureTown] object '%#' at (%#, %#) was refused - check the scene layout and the town size", placement._object.c_str(), placement._x, placement._y );
+        }
+        return listRefused.empty();
     }
 
     void CreatureTownGameModeComponent::startOfferedRequests( const QuestLog& questLog )

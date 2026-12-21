@@ -80,6 +80,24 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 세이브에 싣는 방문 · 발견한 방 id(이름 순)입니다. 그래프 사본과 따로 읽고 끝까지 맞을 때만 `AreaGraph::restoreProgress` 로 되돌립니다. */
+    struct AreaGraphProgress
+    {
+        vector<hashed_string> _listVisited{};
+        vector<hashed_string> _listDiscovered{};
+
+        /** @brief 방문 줄, 발견 줄 차례로 읽고 씁니다. 키트 세이브가 같은 차례를 한 곳에서 지키게 한다. */
+        template <typename TStateIO>
+        void serializeLists( TStateIO& io )
+        {
+            io.list( _listVisited );
+            io.list( _listDiscovered );
+        }
+    };
+} // namespace sw
+
+namespace sw
+{
     /** @brief 방 사이의 연결입니다. 문, 통로, 일방통행 낭떠러지가 있습니다. */
     struct AreaLink
     {
@@ -172,12 +190,10 @@ namespace sw
         /** @brief 방문한 방을 모든 방으로 나눈 비율(0..1)입니다. */
         float32 computeExplorationRatio() const;
 
-        /** @brief 세이브용으로 방문한 방 id 를 이름 순으로 반환합니다. */
-        void fillVisitedAreas( vector<hashed_string>& outListArea ) const;
-        /** @brief 세이브용으로 발견한 방 id 를 이름 순으로 반환합니다. */
-        void fillDiscoveredAreas( vector<hashed_string>& outListArea ) const;
+        /** @brief 세이브용으로 방문 · 발견한 방 id 를 이름 순으로 담아 반환합니다. */
+        AreaGraphProgress captureProgress() const;
         /** @brief 세이브에서 복원합니다. 방문한 방은 발견도 됩니다. 모르는 id 는 건너뜁니다. */
-        void restoreState( const vector<hashed_string>& listVisited, const vector<hashed_string>& listDiscovered );
+        void restoreProgress( const AreaGraphProgress& progress );
 
         bool                    isVisited( const hashed_string& areaID ) const;
         bool                    isDiscovered( const hashed_string& areaID ) const;

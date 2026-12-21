@@ -343,24 +343,22 @@ namespace sw
         VectorUtil::sort( outListArea, HashedStringLexicalLess{} );
     }
 
-    void AreaGraph::fillVisitedAreas( vector<hashed_string>& outListArea ) const
+    AreaGraphProgress AreaGraph::captureProgress() const
     {
-        fillMarkedAreas( _listVisited, outListArea );
+        AreaGraphProgress progress;
+        fillMarkedAreas( _listVisited, progress._listVisited );
+        fillMarkedAreas( _listDiscovered, progress._listDiscovered );
+        return progress;
     }
 
-    void AreaGraph::fillDiscoveredAreas( vector<hashed_string>& outListArea ) const
-    {
-        fillMarkedAreas( _listDiscovered, outListArea );
-    }
-
-    void AreaGraph::restoreState( const vector<hashed_string>& listVisited, const vector<hashed_string>& listDiscovered )
+    void AreaGraph::restoreProgress( const AreaGraphProgress& progress )
     {
         resetState();
-        for ( const hashed_string& areaID : listDiscovered )
+        for ( const hashed_string& areaID : progress._listDiscovered )
         {
             (void)discoverArea( areaID );
         }
-        for ( const hashed_string& areaID : listVisited )
+        for ( const hashed_string& areaID : progress._listVisited )
         {
             const optional<int32> areaIndex = _catalog.findIndex( areaID );
             if ( areaIndex.has_value() )

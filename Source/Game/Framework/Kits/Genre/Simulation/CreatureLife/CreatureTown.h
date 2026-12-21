@@ -90,6 +90,14 @@ namespace sw
         uint32        _id{ kNoHabitat }; ///< 사라질 때까지 같은 번호이다(생물이 가리킨다)
         int32         _rotation{ 0 };    ///< 0..3 범위이며 90° 단위이다
     };
+
+    /** @brief `CreatureTown::setObjects` 에 넘기는 셀 하나와 놓을 오브젝트입니다(빈 id 는 비우기). */
+    struct CreatureObjectCell
+    {
+        hashed_string _object{};
+        int32         _x{ 0 };
+        int32         _y{ 0 };
+    };
 } // namespace sw
 
 namespace sw
@@ -199,6 +207,11 @@ namespace sw
         [[nodiscard]] bool claimLand( LandRegistry& land, const int2& origin );
         /** @brief 셀에 오브젝트를 놓고(빈 id 는 비우기) 서식지를 다시 맞춥니다. 밖이거나 그 셀의 공유 땅이 남의 것이면 false 를 반환하고 상태는 그대로입니다. */
         bool setObject( int32 x, int32 y, const hashed_string& object );
+        /**
+         * @brief 칸 여럿에 오브젝트를 놓고 서식지는 끝에 한 번만 맞춥니다(칸마다 맞추면 중간 모양이 서식지 생김 · 사라짐 알림과 번호를 쓴다).
+         * @param outListRefused 놓지 못한 칸의 @p listCell 안 번호입니다(앞 내용은 비운다). `setObject` 와 같은 까닭으로 거절한다.
+         */
+        void setObjects( const vector<CreatureObjectCell>& listCell, vector<size_t>& outListRefused );
         /** @brief `setObject` 가 이 셀에 @p object 를 받는지 반환합니다. 마을 안이고, 같은 오브젝트 · 비우기이거나 그 셀의 공유 땅을 쓸 수 있어야 합니다. 값을 치르고 놓는 쪽이 치르기 전에 봅니다. */
         [[nodiscard]] bool canSetObject( int32 x, int32 y, const hashed_string& object ) const;
         /** @brief 날, 시, 시간대, 날씨로 이번 시의 방문을 굴리고, 찾아온 수를 반환합니다. */
@@ -260,6 +273,14 @@ namespace sw
     private:
         CreatureTown( const CreatureLifeCatalog& catalog, ReputationState& reputation, QuestLog& questLog, const WorldClock& clock, int32 width, int32 height );
 
+        enum class PlaceResult : uint8
+        {
+            Refused,
+            Unchanged,
+            Changed
+        };
+        /** @brief 서식지를 다시 맞추지 않고 셀만 놓습니다(`setObject` · `setObjects` 의 몸). */
+        PlaceResult placeObject( int32 x, int32 y, const hashed_string& object );
         /** @brief 처음부터 다시 맞추고, 전 결과와 비교해 생기거나 없어진 서식지를 알립니다. */
         void refreshHabitats();
         /** @brief 패턴을 그 위치와 회전에 맞춰 봅니다. 맞으면 차지할 타일을 @p outListTile 에 적습니다. */

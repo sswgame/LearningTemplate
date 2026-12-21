@@ -561,12 +561,9 @@ namespace sw
         if ( io.validateFilled( _run ) == false )
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
-        vector<hashed_string> listVisited;
-        vector<hashed_string> listDiscovered;
+        AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
         if ( io.isWriting() )
         {
-            _graph.fillVisitedAreas( listVisited );
-            _graph.fillDiscoveredAreas( listDiscovered );
             io.value( *_run );
         }
         else
@@ -583,8 +580,7 @@ namespace sw
         if ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false )
             return;
         io.value( _flags );
-        io.list( listVisited );
-        io.list( listDiscovered );
+        progress.serializeLists( io );
         io.expect( static_cast<uint32>( _listEnemy.size() ) ); // 적은 씬 배치가 정한다
         for ( MetroidvaniaEnemy& enemy : _listEnemy )
         {
@@ -600,6 +596,6 @@ namespace sw
         (void)_run->_abilities.restoreFromFlags( _flags ); // 능력은 플래그에서 되살린다(상태 바이트에 없다)
         _run->_abilities.applyToMotor( _motor );           // 몸 설정은 얻은 능력에서 나온다
         _graph = *_pAreas;                                 // 다시 읽힌 방 정의가 이긴다
-        _graph.restoreState( listVisited, listDiscovered );
+        _graph.restoreProgress( progress );
     }
 } // namespace sw

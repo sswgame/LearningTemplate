@@ -640,20 +640,13 @@ namespace sw
         if ( bWorldRead == false || io.valueMade( _dungeonState, [this]()
         { return makeDungeonState(); } ) == false )
             return;
-        vector<hashed_string> listVisited;
-        vector<hashed_string> listDiscovered;
-        if ( io.isWriting() )
-        {
-            _graph.fillVisitedAreas( listVisited );
-            _graph.fillDiscoveredAreas( listDiscovered );
-        }
-        io.list( listVisited );
-        io.list( listDiscovered );
+        AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
+        progress.serializeLists( io );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
         _graph = *_pAreas; // 다시 읽힌 방 정의가 이긴다
-        _graph.restoreState( listVisited, listDiscovered );
+        _graph.restoreProgress( progress );
         // 앞 판이 이번 프레임에 쌓은 자동 저장 알림은 되돌린 판의 것이 아니다.
         _pendingArea       = hashed_string{};
         _pendingBoss       = hashed_string{};

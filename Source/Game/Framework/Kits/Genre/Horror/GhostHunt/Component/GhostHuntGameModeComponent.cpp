@@ -383,17 +383,13 @@ namespace sw
         io.value( _flags );
         io.value( *_bag ); // 저택이 있으면 가방도 있다(`initializeMansion`)
         io.value( _wallet );
-        vector<hashed_string> listVisited;
-        vector<hashed_string> listDiscovered;
-        _graph.fillVisitedAreas( listVisited );
-        _graph.fillDiscoveredAreas( listDiscovered );
-        io.list( listVisited );
-        io.list( listDiscovered );
+        AreaGraphProgress progress = _graph.captureProgress();
+        progress.serializeLists( io );
         io.value( *_mansion ); // 자리 · 체력 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         io.check( io.isWriting() || _graph.findArea( requireMansion().getCurrentRoom() ) != nullptr );
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _graph.restoreState( listVisited, listDiscovered );
+        _graph.restoreProgress( progress );
     }
 } // namespace sw
