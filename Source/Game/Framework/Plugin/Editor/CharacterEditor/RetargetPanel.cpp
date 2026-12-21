@@ -18,6 +18,7 @@
 #include "Editor/Common/GUI/Panel/EditorPreviewPanel.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Viewport/EditorProjectedLineRenderer.h"
@@ -671,13 +672,18 @@ namespace sw::editor
             }
             return listEdit;
         };
-        uint32 removeIndex = constant::invalid_index::kUint32;
-        for ( uint32 pairIndex = 0; pairIndex < static_cast<uint32>( listShown.size() ); ++pairIndex )
+        uint32            removeIndex = constant::invalid_index::kUint32;
+        EditorVirtualList virtualList( static_cast<int32>( listShown.size() ) ); // 본 수만큼 긴 납작 목록이다 — 보이는 줄만 그린다
+        while ( virtualList.step() )
         {
-            const EditorIDScope idScope( static_cast<int32>( pairIndex ) );
-            ImGui::Text( "%s -> %s", listShown[pairIndex]._source.c_str(), listShown[pairIndex]._target.c_str() );
-            if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
-                removeIndex = pairIndex;
+            for ( int32 pairIndex = virtualList.getBegin(); pairIndex < virtualList.getEnd(); ++pairIndex )
+            {
+                const RetargetBonePair& pair = listShown[static_cast<size_t>( pairIndex )];
+                const EditorIDScope     idScope( pairIndex );
+                ImGui::Text( "%s -> %s", pair._source.c_str(), pair._target.c_str() );
+                if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+                    removeIndex = static_cast<uint32>( pairIndex );
+            }
         }
         bool bChanged = false;
         if ( removeIndex != constant::invalid_index::kUint32 )
