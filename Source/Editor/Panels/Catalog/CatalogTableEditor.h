@@ -33,6 +33,22 @@ namespace sw::editor
         Refused, ///< 편집이 거절되었다(문서는 그대로)
     };
 
+    /** @brief 창이 문서에서 모은 값(곡선 · 자식 표)이 어느 문서 · 세대 · 원소 것인지입니다. 셋이 그대로면 프레임마다 다시 모으지 않는다. */
+    struct CatalogCollectKey
+    {
+        const CatalogDocument* _pDocument{ nullptr }; ///< 주소만 견준다
+        uint32                 _generation{ 0 };
+        optional<int32>        _owner{};
+
+        [[nodiscard]] bool matches( const CatalogDocument& document, const optional<int32>& owner ) const { return _pDocument == &document && _generation == document.getGeneration() && _owner == owner; }
+        void               store( const CatalogDocument& document, const optional<int32>& owner )
+        {
+            _pDocument  = &document;
+            _generation = document.getGeneration();
+            _owner      = owner;
+        }
+    };
+
     /**
      * @class CatalogTableEditor
      * @brief 테이블 그리기와 보류 중인 편집을 가진 위젯입니다. 문서는 가지지 않습니다.
@@ -89,6 +105,8 @@ namespace sw::editor
     private:
         vector<CatalogCurve>                    _listCurve;         ///< 곡선 창이 이번 프레임에 그리는 곡선
         vector<CatalogGradient>                 _listGradient;      ///< 그 가운데 네 채널이 갖춰진 묶음
+        CatalogCollectKey                       _curveKey;          ///< `_listCurve` · `_listGradient` 를 모은 곳
+        CatalogCollectKey                       _childKey;          ///< `_listChildSection` 을 모은 곳
         vector<CatalogCurve>                    _listProbeCurve;    ///< 행마다 "곡선이 있나" 를 묻는 재사용 버퍼
         unordered_map<int32, bool>              _mapRowHasCurve;    ///< 원소 번호 → 곡선이 있나. 문서가 바뀌면(`_pProbeDocument` · `_probeGeneration`) 비운다
         const CatalogDocument*                  _pProbeDocument;    ///< `_mapRowHasCurve` 가 물은 문서(주소만 견준다)

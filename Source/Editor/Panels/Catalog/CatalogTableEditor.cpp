@@ -56,6 +56,8 @@ namespace sw::editor
     CatalogTableEditor::CatalogTableEditor()
         : _listCurve{}
         , _listGradient{}
+        , _curveKey{}
+        , _childKey{}
         , _listProbeCurve{}
         , _mapRowHasCurve{}
         , _pProbeDocument{ nullptr }
@@ -347,10 +349,14 @@ namespace sw::editor
         if ( popupScope.isOpen() == false )
             return;
         // 창이 열린 채 편집기가 비워지면(`reset`) 그릴 표가 없다 — 아래 편집은 표가 있을 때만 `_childOwner` 를 읽는다.
-        if ( _childOwner.has_value() )
-            document.collectChildSections( *_childOwner, _listChildSection );
-        else
-            _listChildSection.clear();
+        if ( _childKey.matches( document, _childOwner ) == false )
+        {
+            if ( _childOwner.has_value() )
+                document.collectChildSections( *_childOwner, _listChildSection );
+            else
+                _listChildSection.clear();
+            _childKey.store( document, _childOwner );
+        }
         if ( _listChildSection.empty() )
         {
             EditorWidgets::drawEmptyHint( document.getInheritanceError().empty() ? SW_LOCKEY( "EditorCatalog", "NoChildRules" ) : document.getInheritanceError().c_str() );
@@ -641,11 +647,16 @@ namespace sw::editor
         const EditorPopupScope popupScope = EditorInputGUI::beginModal( kPopupName, &bOpen, 0 );
         if ( popupScope.isOpen() == false )
             return;
-        if ( _curveOwner.has_value() )
-            CatalogCurve::collectCurves( document.getParsed(), *_curveOwner, _listCurve );
-        else
-            _listCurve.clear();
-        CatalogCurve::collectGradients( _listCurve, _listGradient );
+        // 문서 · 세대 · 원소가 그대로면 전 프레임의 곡선 · 묶음이 맞다(키를 고치면 세대가 올라 다시 모은다).
+        if ( _curveKey.matches( document, _curveOwner ) == false )
+        {
+            if ( _curveOwner.has_value() )
+                CatalogCurve::collectCurves( document.getParsed(), *_curveOwner, _listCurve );
+            else
+                _listCurve.clear();
+            CatalogCurve::collectGradients( _listCurve, _listGradient );
+            _curveKey.store( document, _curveOwner );
+        }
         if ( _listCurve.empty() )
         {
             ImGui::TextDisabled( "%s", SW_LOCKEY( "EdText", "NoCurvesUnderThisRow" ) );
