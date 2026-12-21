@@ -328,14 +328,8 @@ namespace sw::editor
                     return DevCommandFailure::make( readAbsolutePath.error()._reason );
                 const AbsolutePath& absolutePath = *readAbsolutePath;
                 if ( EditorSceneFileCommands::saveActiveSceneAs( absolutePath ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "could not save the active scene to '%#'", absolutePath.str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "saved %#", absolutePath.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "could not save the active scene to '%#'", absolutePath.str() );
+                return DevCommandReply::okFormat( "saved %#", absolutePath.str() );
             }
 
             static DevCommandResult runOpenScene( const vector<string>& listArgument )
@@ -347,21 +341,11 @@ namespace sw::editor
                 // 씬은 에셋 id 로 연다 - 콘텐츠 트리 · 붙인 디스크 도메인 밖의 파일은 씬의 소스가 될 수 없다.
                 const string sceneID = editor::getSubsystem<AssetPaths>().toAssetID( absolutePath );
                 if ( sceneID.empty() )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "'%#' is outside the content root and every mounted disk domain", absolutePath.str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "'%#' is outside the content root and every mounted disk domain", absolutePath.str() );
                 // 미저장 씬이 있어도 대화상자를 띄우는 경로(tryOpenScene)를 쓰지 않고 바로 연다. 무인 실행에서는 대화상자를 아무도 닫지 않는다.
                 if ( EditorSceneFileCommands::loadSceneWithoutPrompt( sceneID ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "could not open '%#'", absolutePath.str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "opening %#", absolutePath.str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "could not open '%#'", absolutePath.str() );
+                return DevCommandReply::okFormat( "opening %#", absolutePath.str() );
             }
         };
     } // namespace

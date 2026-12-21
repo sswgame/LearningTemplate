@@ -55,13 +55,10 @@ namespace sw
                     return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", listArgument[2] );
                 TagContainer required;
                 required.addTag( *tag );
-                const optional<int32>                    slot = target->_pSmart->claimFreeSlot( *target->_pClaimant, required );
-                StringBuilder<constant::buffer::kMax256> reply;
+                const optional<int32> slot = target->_pSmart->claimFreeSlot( *target->_pClaimant, required );
                 if ( slot.has_value() )
-                    reply.appendFormat( "%# claimed slot %# of %#", listArgument[0], *slot, listArgument[1] );
-                else
-                    reply.appendFormat( "no free slot of %# has the tag %#", listArgument[1], listArgument[2] ); // 거절도 명령의 답이다
-                return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "%# claimed slot %# of %#", listArgument[0], *slot, listArgument[1] );
+                return DevCommandReply::okFormat( "no free slot of %# has the tag %#", listArgument[1], listArgument[2] ); // 거절도 명령의 답이다
             }
 
             /** @brief `smartobject.release <claimant> <object>` — 차지한 슬롯을 비웁니다. */

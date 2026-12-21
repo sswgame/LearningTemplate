@@ -63,11 +63,7 @@ namespace sw
                 string               password;
                 const expected<void> read = readSeedAccount( number, loginName, password );
                 if ( read.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax512> reply;
-                    reply.appendFormat( "hub.online: %#", read.error() );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "hub.online: %#", read.error() );
                 (void)pSession->get<AccountClient>().login( loginName, password );
                 return DevCommandReply::ok( "hub.online: login sent" );
             }

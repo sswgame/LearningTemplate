@@ -97,9 +97,7 @@ namespace sw::editor
                 pQueue->drawArrow( center - right * 0.6f, center + right * 0.6f, float4{ 0.3f, 1.0f, 0.3f, 1.0f }, duration, "Demo" );
                 pQueue->drawText( center + float3{ 0.0f, 1.0f, 0.0f }, "DebugDrawQueueSubsystem demo", float4{ 1.0f, 1.0f, 0.3f, 1.0f }, duration, "Demo" );
                 editor::getSubsystem<DebugOverlaySubsystem>().setFloat( hashed_string( "debugdraw.demo.seconds" ), duration.toSecondsFloat32() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "debug draw demo for %# s", seconds );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "debug draw demo for %# s", seconds );
             }
         };
     } // namespace

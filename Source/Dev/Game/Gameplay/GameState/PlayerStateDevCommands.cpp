@@ -66,12 +66,9 @@ namespace sw
                 const hashed_string currency = listArgument.size() == 2 ? hashed_string( listArgument[1] ) : Wallet::getDefaultCurrency();
                 Wallet&             wallet   = ( *walletComponent )->getWallet();
                 wallet.add( currency, amount );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( listArgument.size() == 2 )
-                    replyBuilder.appendFormat( "cheat.money balance %# %#", wallet.getBalance( currency ), listArgument[1] );
-                else
-                    replyBuilder.appendFormat( "cheat.money balance %# (default currency)", wallet.getBalance( currency ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandReply::okFormat( "cheat.money balance %# %#", wallet.getBalance( currency ), listArgument[1] );
+                return DevCommandReply::okFormat( "cheat.money balance %# (default currency)", wallet.getBalance( currency ) );
             }
         };
     } // namespace

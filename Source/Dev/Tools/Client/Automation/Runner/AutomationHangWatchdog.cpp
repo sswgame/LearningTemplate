@@ -58,11 +58,7 @@ namespace sw
             {
                 int32 seconds = 0;
                 if ( DevCommandRegistrySubsystem::readIntArgument( listArgument[0], 1, static_cast<int32>( TimeLimitConfig::kMaxHangCommandSeconds ), seconds ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds );
-                    return DevCommandFailure::make( replyBuilder.view() ); // 성공 답이면 행 감시 시나리오가 멈추지 않은 실행을 멈춘 것으로 읽는다
-                }
+                    return DevCommandFailure::makeFormat( "hang must be 1..%# s", TimeLimitConfig::kMaxHangCommandSeconds ); // 성공 답이면 행 감시 시나리오가 멈추지 않은 실행을 멈춘 것으로 읽는다
                 SystemMonotonicClock::sleep( Duration::fromSeconds( seconds ) );
                 return DevCommandReply::okFormat( "the game thread was held for %# s", seconds );
             }

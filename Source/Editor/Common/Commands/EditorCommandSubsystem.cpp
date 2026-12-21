@@ -448,14 +448,8 @@ namespace sw::editor
                 if ( pCommands == nullptr )
                     return DevCommandFailure::invalidArguments();
                 if ( pCommands->execute( listArgument[0], EditorCommandTarget::none() ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "no enabled editor command '%#'", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "ran %#", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFailure::makeFormat( "no enabled editor command '%#'", listArgument[0] );
+                return DevCommandReply::okFormat( "ran %#", listArgument[0] );
             }
         };
     } // namespace

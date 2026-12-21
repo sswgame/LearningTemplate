@@ -89,16 +89,10 @@ namespace sw
                 const expected<GameObject*>               found = AutomationTarget::findInActiveScene( listArgument[0] );
                 StringBuilder<constant::buffer::kMax1024> reply;
                 if ( found.has_value() == false )
-                {
-                    reply.appendFormat( "lod.explain: %#", found.error() );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "lod.explain: %#", found.error() );
                 string text;
                 if ( describeObject( **found, text ) == false )
-                {
-                    reply.appendFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "lod.explain: '%#' has no mesh component", listArgument[0] );
                 reply.appendFormat( "%#: %#", listArgument[0], text );
                 replyText = reply.toString();
                 SW_LOG_INFO_ID( "MeshLOD.Explain", "%#", replyText.c_str() );

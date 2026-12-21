@@ -418,12 +418,8 @@ namespace sw::editor
                     if ( pObject != nullptr && pObject->addComponent<SceneComponent>() != nullptr )
                         listObject.push_back( pObject );
                 }
-                const uint32                             selected = EditorSceneCommands::selectObjects( listObject );
-                StringBuilder<constant::buffer::kMax128> replyBuilder;
-                replyBuilder.appendFormat( "undo scale scene: created %# selected %#", static_cast<uint64>( listObject.size() ), selected );
-                if ( listObject.size() != count )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const uint32 selected = EditorSceneCommands::selectObjects( listObject );
+                return DevCommandReply::okOrFailureFormat( listObject.size() == count, "undo scale scene: created %# selected %#", static_cast<uint64>( listObject.size() ), selected );
             }
         };
     } // namespace

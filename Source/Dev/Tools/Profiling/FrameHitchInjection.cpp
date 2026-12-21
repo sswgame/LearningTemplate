@@ -30,11 +30,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const bool bInRange = 1 <= milliseconds && Duration::fromMilliseconds( milliseconds ) <= kMaxStall;
                 if ( bInRange == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() );
-                    return DevCommandFailure::make( replyBuilder.view() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
-                }
+                    return DevCommandFailure::makeFormat( "stall must be 1..%# ms", kMaxStall.toMilliseconds() ); // 성공 답이면 걸지 않은 지연을 시나리오가 건 것으로 읽는다
                 DevToolsHostSubsystem* const pHost = engine::findSubsystem<DevToolsHostSubsystem>();
                 if ( pHost == nullptr )
                     return DevCommandFailure::make( "no dev tools host in this process" );

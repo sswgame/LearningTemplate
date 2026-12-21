@@ -58,11 +58,7 @@ namespace sw
             /** @brief @p prefix 뒤에 결과 · 배치 수 · 자금을 적은 한 줄입니다. Ok 가 아니면 그 줄을 까닭으로 실패한다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastResult`). */
             static DevCommandResult describe( const HousingPlotComponent& plot, HousingPlaceResult result, string_view prefix )
             {
-                StringBuilder<constant::buffer::kMax256> resultBuilder;
-                resultBuilder.appendFormat( "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
-                if ( result != HousingPlaceResult::Ok )
-                    return DevCommandFailure::make( resultBuilder.view() );
-                return DevCommandReply::ok( resultBuilder.toString() );
+                return DevCommandReply::okOrFailureFormat( result == HousingPlaceResult::Ok, "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
             }
 
             /** @brief 배치 id 인자입니다(1 이상). */

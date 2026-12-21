@@ -90,13 +90,12 @@ namespace sw
                 vector<uint8>      listByte;
                 if ( folder.empty() || FileUtil::readFile( path, listByte ).has_value() == false )
                     return DevCommandFailure::makeFormat( "memory.exportinfo: no file '%#'", path.str() );
-                const string_view                         text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
-                const bool                                bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
-                const string_view                         body      = bBOM ? text.substr( CSVTable::kByteOrderMark.size() ) : text;
-                const size_t                              headerEnd = body.find( "\r\n" );
-                const uint32                              lineCount = StringUtil::countChar( body, '\n' );
-                StringBuilder<constant::buffer::kMax1024> reply;
-                const uint32                              rowCount = lineCount > 0 ? lineCount - 1 : 0u;
+                const string_view text{ reinterpret_cast<const utf8*>( listByte.data() ), listByte.size() };
+                const bool        bBOM      = StringUtil::startsWith( text, CSVTable::kByteOrderMark );
+                const string_view body      = bBOM ? text.substr( CSVTable::kByteOrderMark.size() ) : text;
+                const size_t      headerEnd = body.find( "\r\n" );
+                const uint32      lineCount = StringUtil::countChar( body, '\n' );
+                const uint32      rowCount  = lineCount > 0 ? lineCount - 1 : 0u;
                 // 태그 시트는 이 빌드의 태그마다 한 줄이다 — 부르는 쪽이 태그 수를 적지 않게 여기서 견준다.
                 const bool        bTagSheet = sheetName == MemorySheetSchema::find( MemorySheetKind::Tags )._pName;
                 const string_view header    = body.substr( 0, headerEnd == string_view::npos ? body.size() : headerEnd );
@@ -106,13 +105,10 @@ namespace sw
                                                    ? StringUtil::startsWith( header, MemorySheetSchema::find( sheetKind )._pColumn[0]._pName )
                                                    : header.empty() == false;
                 const bool      bTagsComplete  = bTagSheet == false || rowCount == kMemoryTagCount;
-                reply.appendFormat( "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no", bTagSheet ? ( bTagsComplete ? " tags=all" : " tags=missing" ) : "", header,
-                                    rowCount );
                 // 시나리오는 답 글을 찾지 않고 단계 결과로 판정한다. BOM · 머리말 · 태그 줄 수 중 하나라도 틀리면 실패다.
                 const bool bExportValid = bBOM && bHeaderMatches && bTagsComplete;
-                if ( bExportValid == false )
-                    return DevCommandFailure::make( reply.view() );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okOrFailureFormat( bExportValid, "memory.exportinfo: %#%#%# header=%# rows=%#", sheetName, bBOM ? " bom=yes" : " bom=no",
+                                                           bTagSheet ? ( bTagsComplete ? " tags=all" : " tags=missing" ) : "", header, rowCount );
             }
 
             /** @brief `memory.report`: 태그 표(살아 있는 · 최고치 · 예산)를 로그로 한 번 남깁니다. */

@@ -54,12 +54,8 @@ namespace sw
                         return DevCommandFailure::makeFormat( "minigame.enter: %#", anchor.error() );
                     placement = *anchor;
                 }
-                const bool                               bEntering = pFlow->enter( listArgument[0], placement );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "minigame.enter: %# '%#'", bEntering ? "entering" : "refused", listArgument[0].c_str() );
-                if ( bEntering == false )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const bool bEntering = pFlow->enter( listArgument[0], placement );
+                return DevCommandReply::okOrFailureFormat( bEntering, "minigame.enter: %# '%#'", bEntering ? "entering" : "refused", listArgument[0].c_str() );
             }
 
             /**

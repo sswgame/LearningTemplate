@@ -50,12 +50,8 @@ namespace sw
                 WeatherState&       weather   = ( *state )->getWeather();
                 const hashed_string weatherID = hashed_string( listArgument[0] );
                 weather.forceWeather( weatherID, Duration::fromSeconds( duration ), true );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( weather.getCurrent() != weatherID )
-                {
-                    replyBuilder.appendFormat( "cheat.weather: the session state has no weather '%#' (no weather catalog or unknown id)", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "cheat.weather: the session state has no weather '%#' (no weather catalog or unknown id)", listArgument[0] );
                 return DevCommandReply::okFormat( "cheat.weather %#", listArgument[0] );
             }
         };

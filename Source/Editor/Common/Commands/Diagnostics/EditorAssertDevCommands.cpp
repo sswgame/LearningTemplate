@@ -45,9 +45,7 @@ namespace sw::editor
 #if defined( SW_DO_CHECKS )
                 ::sw::internal::clearIgnoredAssertSites();
 #endif
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "forgot %# ignored assert site(s)", count );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "forgot %# ignored assert site(s)", count );
             }
 
             /** @brief 감시 값 `Editor.AssertDialogShown` — 걸린 대화상자를 띄우는 설정이면 1 입니다. */

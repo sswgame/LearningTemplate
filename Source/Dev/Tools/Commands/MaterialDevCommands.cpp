@@ -79,12 +79,8 @@ namespace sw
                 Material* const pMaterial = pCache->acquire( listArgument[0] );
                 const bool      bSet      = pMaterial != nullptr && pMaterial->setStaticSwitch( hashed_string( string_view( listArgument[1] ) ), bOn );
                 pCache->release( listArgument[0] );
-                StringBuilder<constant::buffer::kMax256> builder;
                 if ( bSet == false )
-                {
-                    builder.appendFormat( "could not set %# of %#", listArgument[1], listArgument[0] );
-                    return DevCommandFailure::make( builder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "could not set %# of %#", listArgument[1], listArgument[0] );
                 return DevCommandReply::okFormat( "set %#", listArgument[1] );
             }
 

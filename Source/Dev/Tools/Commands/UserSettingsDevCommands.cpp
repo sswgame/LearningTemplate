@@ -39,13 +39,9 @@ namespace sw
                         return DevCommandFailure::makeFormat( "settings: '%#' was not taken (result %#) - nothing applied", argument, static_cast<uint32>( result ) );
                     }
                 }
-                const UserSettingsApplyResult            applied = pSettings->applyPending();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "settings: applied %#, failed %#, confirm %#", applied._appliedCount, applied._failedCount,
-                                           applied._bAwaitingConfirm ? "pending" : "not needed" );
-                if ( applied._failedCount > 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const UserSettingsApplyResult applied = pSettings->applyPending();
+                return DevCommandReply::okOrFailureFormat( applied._failedCount <= 0, "settings: applied %#, failed %#, confirm %#", applied._appliedCount, applied._failedCount,
+                                                           applied._bAwaitingConfirm ? "pending" : "not needed" );
             }
 
             static DevCommandResult runConfirm( const vector<string>& /*listArgument*/ )

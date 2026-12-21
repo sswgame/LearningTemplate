@@ -393,16 +393,10 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( listArgument[0] ) );
                 if ( pType == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "unknown type '%#'", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "unknown type '%#'", listArgument[0] );
                 vector<GameObject*> listObject;
                 EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, listObject );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
             }
 
             /** @brief 고른 오브젝트마다 컴포넌트 하나를 추가하고 되돌리기를 하나씩 남깁니다. 시나리오가 테스트 컴포넌트를 추가하므로 "Add Component" 메뉴에서 숨긴 타입(`HideInMenu`)도 받습니다. */
@@ -416,11 +410,7 @@ namespace sw::editor
                     if ( EditorSceneCommands::addComponent( transaction, pObject, hashed_string( listArgument[0] ) ) != nullptr )
                         ++addedCount;
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "added %# to %# object(s)", listArgument[0], addedCount );
-                if ( addedCount == 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okOrFailureFormat( addedCount != 0, "added %# to %# object(s)", listArgument[0], addedCount );
             }
 
             static DevCommandResult runSelectTag( const vector<string>& listArgument )

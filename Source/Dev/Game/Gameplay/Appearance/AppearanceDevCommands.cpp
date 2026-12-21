@@ -68,12 +68,9 @@ namespace sw
                 string                              code;
                 if ( pDatabase == nullptr || FileUtil::readTextFile( path, code ).has_value() == false )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
                     if ( pDatabase == nullptr )
-                        replyBuilder.append( "no AppearanceDatabase game service" );
-                    else
-                        replyBuilder.appendFormat( "could not read %#", path.str() );
-                    return DevCommandFailure::make( replyBuilder.view() );
+                        return DevCommandFailure::make( "no AppearanceDatabase game service" );
+                    return DevCommandFailure::makeFormat( "could not read %#", path.str() );
                 }
                 AppearanceSelection  selection;
                 const expected<void> decoded = AppearanceSelection::decode( StringUtil::trim( code ), *pDatabase, selection );

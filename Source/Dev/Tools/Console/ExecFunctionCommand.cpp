@@ -46,15 +46,11 @@ namespace sw
             ReflectedValue          returned;
             const ReflectCallResult result = ReflectionInvoke::callWithText( *pFunction, pComponent, listArgument, &returned );
             if ( result != ReflectCallResult::Ok )
-            {
-                reply.appendFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
-                return DevCommandFailure::make( reply.view() );
-            }
+                return DevCommandFailure::makeFormat( "%#.%# takes %# argument(s): %#", pType->_name.c_str(), functionName, pFunction->getParameterCount(), getEnumName( result ) );
             reply.appendFormat( "%#.%#", pType->_name.c_str(), functionName );
             return DevCommandReply::fromReflectedReturn( reply.view(), returned );
         }
-        reply.appendFormat( "no component of '%#' has a FUNCTION( Exec ) named '%#'", object.getName().c_str(), functionName );
-        return DevCommandFailure::make( reply.view() );
+        return DevCommandFailure::makeFormat( "no component of '%#' has a FUNCTION( Exec ) named '%#'", object.getName().c_str(), functionName );
     }
 
     SW_DEV_COMMAND( ExecFunction, "exec", "exec <object> <function> [argument...]", "Call a FUNCTION( Exec ) method of a named object's component in the active scene", &runExecCommand );

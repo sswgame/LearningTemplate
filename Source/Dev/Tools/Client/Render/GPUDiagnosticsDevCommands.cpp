@@ -77,12 +77,9 @@ namespace sw
                     return DevCommandFailure::make( "no GPU pixel inspector in this process" );
                 const bool bOff = listArgument[0] == "off";
                 pInspector->setVisualizedAttachment( bOff ? string_view{} : string_view( listArgument[0] ) );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
                 if ( bOff )
-                    replyBuilder.append( "showing the normal output" );
-                else
-                    replyBuilder.appendFormat( "showing attachment '%#' on screen (gpu.show off to return)", listArgument[0].c_str() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandReply::ok( "showing the normal output" );
+                return DevCommandReply::okFormat( "showing attachment '%#' on screen (gpu.show off to return)", listArgument[0].c_str() );
             }
 
             static DevCommandResult runRHIContract( const vector<string>& /*listArgument*/ )

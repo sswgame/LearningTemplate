@@ -96,9 +96,7 @@ namespace sw::editor
                 if ( bReadArgument == false || pState == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pState->_bDryRun = bDryRun;
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "explorer dry run %#", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "explorer dry run %#", listArgument[0] );
             }
 
             /**
@@ -978,11 +976,7 @@ namespace sw::editor
             return DevCommandRegistrySubsystem::readDiskPathArgument( argument );
         const optional<AbsolutePath> diskPath = findOperationPath( argument );
         if ( diskPath.has_value() == false || FileUtil::isRegularFile( *diskPath ) == false )
-        {
-            StringBuilder<constant::buffer::kMax256> reasonBuilder;
-            reasonBuilder.appendFormat( "no resource '%#'", argument );
-            return DevCommandFailure::make( reasonBuilder.view() );
-        }
+            return DevCommandFailure::makeFormat( "no resource '%#'", argument );
         return *diskPath;
     }
 

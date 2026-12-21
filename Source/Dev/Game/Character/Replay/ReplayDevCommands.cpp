@@ -102,10 +102,8 @@ namespace sw
                 const GameObjectManager* const pManager = game::findActiveObjectManager();
                 if ( replay.isPlaying() == false || pManager == nullptr )
                 {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "replay: %# did not reach tick %# (it diverged from its own record or the scene went away - see the log)", pLabel, tick );
                     replay.stopPlayback();
-                    return DevCommandFailure::make( replyBuilder.view() );
+                    return DevCommandFailure::makeFormat( "replay: %# did not reach tick %# (it diverged from its own record or the scene went away - see the log)", pLabel, tick );
                 }
                 vector<SceneObjectHash> listObject;
                 ControlSystem::collectStateObjects( *pManager, listObject );

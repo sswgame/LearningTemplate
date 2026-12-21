@@ -177,9 +177,7 @@ namespace sw
                 (void)hud.setSectionShown( pRegistration->_pName, bShown ); // 방금 레지스트리에서 찾은 이름이다
                 if ( bShown )
                     hud.setShown( true ); // 섹션을 켜면 HUD 도 보인다(언리얼 `stat fps` 와 같다)
-                fixed_string<constant::buffer::kMax128> reply;
-                reply.assignFormatTruncated( "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
-                return DevCommandReply::ok( reply.toString() );
+                return DevCommandReply::okFormat( "debug HUD section %# %#", pRegistration->_pName, bShown ? "on" : "off" );
             }
 
             static DevCommandResult runCommand( const vector<string>& listArgument )
@@ -208,9 +206,7 @@ namespace sw
                     if ( listArgument.size() < 2 || DebugHUDSubsystem::tryParseCorner( listArgument[1], corner ) == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setCorner( corner );
-                    fixed_string<constant::buffer::kMax64> reply;
-                    reply.assignFormatTruncated( "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "debug HUD corner %#", DebugHUDSubsystem::getCornerName( corner ) );
                 }
                 if ( StringUtil::equals( word, "opacity", TextCase::IgnoreCase ) )
                 {
@@ -220,9 +216,7 @@ namespace sw
                     if ( bRead == false )
                         return DevCommandFailure::invalidArguments();
                     pHUD->setOpacity( opacity );
-                    fixed_string<constant::buffer::kMax64> reply;
-                    reply.assignFormatTruncated( "debug HUD opacity %#", DebugHUDSubsystemInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "debug HUD opacity %#", DebugHUDSubsystemInternal::makeFloatText( DebugHUDSubsystem::getOpacity() ) );
                 }
                 return runSectionCommand( *pHUD, listArgument );
             }

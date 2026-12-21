@@ -119,13 +119,9 @@ namespace sw
                 const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( listArgument[0] );
                 if ( face.has_value() == false )
                     return DevCommandFailure::make( face.error() );
-                FacialAnimationComponent* const          pFace = *face;
-                StringBuilder<constant::buffer::kMax256> reply;
+                FacialAnimationComponent* const pFace = *face;
                 if ( pFace->setExpressionWeight( hashed_string( listArgument[1] ), weight ) == false )
-                {
-                    reply.appendFormat( "face.expression: '%#' has no expression '%#'", listArgument[0], listArgument[1] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "face.expression: '%#' has no expression '%#'", listArgument[0], listArgument[1] );
                 return DevCommandReply::okFormat( "face.expression %# %# %#", listArgument[0], listArgument[1], weight );
             }
 
@@ -135,13 +131,9 @@ namespace sw
                 const expected<FacialAnimationComponent*> face = AutomationTarget::findComponentInActiveScene<FacialAnimationComponent>( listArgument[0] );
                 if ( face.has_value() == false )
                     return DevCommandFailure::make( face.error() );
-                FacialAnimationComponent* const          pFace     = *face;
-                const bool                               bSpeaking = pFace->speak( AssetID{ listArgument[1] } );
-                StringBuilder<constant::buffer::kMax256> reply;
-                reply.appendFormat( "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );
-                if ( bSpeaking == false )
-                    return DevCommandFailure::make( reply.view() );
-                return DevCommandReply::ok( reply.toString() );
+                FacialAnimationComponent* const pFace     = *face;
+                const bool                      bSpeaking = pFace->speak( AssetID{ listArgument[1] } );
+                return DevCommandReply::okOrFailureFormat( bSpeaking, "face.speak %#: %#", listArgument[0], bSpeaking ? "speaking" : "refused (see the log)" );
             }
 
             /** @brief 질의 감시 값 `Animation.State` 입니다. 대상 오브젝트의 애니메이터가 지금 재생하는 상태(클립) 이름입니다. */

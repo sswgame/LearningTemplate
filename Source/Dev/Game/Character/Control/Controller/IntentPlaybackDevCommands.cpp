@@ -39,12 +39,9 @@ namespace sw
                     loaded = history.loadFromBytes( bytes, path.str() );
                 if ( loaded.has_value() == false )
                     return DevCommandFailure::makeFormat( "intent: could not read '%#': %#", path.c_str(), loaded.error() );
-                const uint32                             startedCount = IntentPlayback::start( *pManager, history, true, 0 );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "intent: playing %# track(s) from '%#'", startedCount, path.c_str() );
-                if ( startedCount == 0 ) // 맞는 폰이 하나도 없으면 튼 것이 없다(건너뛴 트랙은 IntentPlayback 이 남겼다)
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const uint32 startedCount = IntentPlayback::start( *pManager, history, true, 0 );
+                // 맞는 폰이 하나도 없으면 튼 것이 없다(건너뛴 트랙은 IntentPlayback 이 남겼다)
+                return DevCommandReply::okOrFailureFormat( startedCount > 0, "intent: playing %# track(s) from '%#'", startedCount, path.c_str() );
             }
         };
     } // namespace

@@ -882,12 +882,9 @@ namespace sw
         session._longRecordingPath        = path;
         session._longRecordingProcessName = string( processName );
         session._bLongRecordingActive.store( true, std::memory_order_release );
-        StringBuilder<constant::buffer::kMax128> reply;
         if ( bTimed )
-            reply.appendFormat( "recording %# s - the file is written when it ends", static_cast<int64>( length.toSeconds() ) );
-        else
-            reply.append( "recording until finished" );
-        return DevCommandReply::ok( reply.toString() );
+            return DevCommandReply::okFormat( "recording %# s - the file is written when it ends", static_cast<int64>( length.toSeconds() ) );
+        return DevCommandReply::ok( "recording until finished" );
     }
 
     bool ProfilerTraceExport::isRecording( const FrameProfilerSubsystem& profiler )
@@ -1070,29 +1067,19 @@ namespace sw
 
     DevCommandResult ProfilerTraceExport::mergeTraceFiles( const vector<AbsolutePath>& listInputPath, const AbsolutePath& outputPath )
     {
-        vector<ProfilerTraceMergeInput>           listInput;
-        StringBuilder<constant::buffer::kMax1024> reply;
+        vector<ProfilerTraceMergeInput> listInput;
         for ( const AbsolutePath& path : listInputPath )
         {
             ProfilerTraceMergeInput input;
             if ( FileUtil::readTextFile( path, input._json ).has_value() == false )
-            {
-                reply.appendFormat( "cannot read %#", path.str() );
-                return DevCommandFailure::make( reply.view() );
-            }
+                return DevCommandFailure::makeFormat( "cannot read %#", path.str() );
             listInput.push_back( std::move( input ) );
         }
         const expected<ProfilerTraceMerged> merged = mergeTraceJSON( listInput );
         if ( merged.has_value() == false )
-        {
-            reply.appendFormat( "%#", merged.error() );
-            return DevCommandFailure::make( reply.view() );
-        }
+            return DevCommandFailure::makeFormat( "%#", merged.error() );
         if ( FileUtil::writeFile( outputPath, merged->_json ).has_value() == false )
-        {
-            reply.appendFormat( "cannot write %#", outputPath.str() );
-            return DevCommandFailure::make( reply.view() );
-        }
+            return DevCommandFailure::makeFormat( "cannot write %#", outputPath.str() );
         return DevCommandReply::okFormat( "merged %# traces (%# events) -> %#", listInput.size(), merged->_eventCount, outputPath.str() );
     }
 

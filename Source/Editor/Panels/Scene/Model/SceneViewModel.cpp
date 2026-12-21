@@ -66,9 +66,7 @@ namespace sw::editor
                 if ( bInvalid )
                     return DevCommandFailure::invalidArguments();
                 (void)editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().setBarVisible( listArgument[0], bVisible ); // 씬 뷰 바는 초기화에서 모두 등록했다
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "overlay %#%#", listArgument[0], ( bVisible ? " shown" : " hidden" ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "overlay %#%#", listArgument[0], ( bVisible ? " shown" : " hidden" ) );
             }
         };
     } // namespace

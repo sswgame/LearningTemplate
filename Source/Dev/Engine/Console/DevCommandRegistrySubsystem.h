@@ -80,6 +80,17 @@ namespace sw
             return ok( text.toString() );
         }
 
+        /** @brief 같은 글(`%#` 서식)이 성공 답이거나 실패 까닭인 명령용입니다. @p bSucceeded 면 `okFormat`, 아니면 `DevCommandFailure::makeFormat` 과 같다(글을 한 번만 적는다). */
+        template <typename... Args>
+        [[nodiscard]] static expected<DevCommandReply, DevCommandFailure> okOrFailureFormat( bool bSucceeded, string_view format, Args&&... args )
+        {
+            StringBuilder<constant::buffer::kMax256> text;
+            text.appendFormat( format, std::forward<Args>( args )... );
+            if ( bSucceeded )
+                return ok( text.toString() );
+            return DevCommandFailure::make( text.view() );
+        }
+
         /** @brief 답 글입니다. 로그 `%#` 도 이것을 읽는다(`FormatString::has_display_text`). */
         [[nodiscard]] string_view toString() const { return _text; }
 

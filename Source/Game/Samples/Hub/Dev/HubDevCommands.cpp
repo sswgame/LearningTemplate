@@ -69,10 +69,8 @@ namespace sw
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
                     return DevCommandFailure::make( kNoHubReply );
-                const uint32                             sequence = pHub->getClient().callServerFunction( pFunctionName, { ReflectedValue::make( targetID ) } );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "hub: %# %# sent (call %#)", pFunctionName, targetID, sequence );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const uint32 sequence = pHub->getClient().callServerFunction( pFunctionName, { ReflectedValue::make( targetID ) } );
+                return DevCommandReply::okFormat( "hub: %# %# sent (call %#)", pFunctionName, targetID, sequence );
             }
 
             static DevCommandResult runAttack( const vector<string>& listArgument ) { return runIDCommand( listArgument, "attackCreature" ); }
@@ -85,9 +83,7 @@ namespace sw
                 HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
                     return DevCommandFailure::make( kNoHubReply );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "hub: leaveParty sent (call %#)", pHub->getClient().callServerFunction( "leaveParty", {} ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okFormat( "hub: leaveParty sent (call %#)", pHub->getClient().callServerFunction( "leaveParty", {} ) );
             }
 
             static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )

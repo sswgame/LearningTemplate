@@ -71,12 +71,8 @@ namespace sw
                 bool bOn = false;
                 if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bOn ) == false )
                     return DevCommandFailure::invalidArguments();
-                StringBuilder<constant::buffer::kMax256> reply;
                 if ( layers.setLayerActive( listArgument[0], bOn ) == false )
-                {
-                    reply.appendFormat( "the active scene does not declare data layer '%#'", listArgument[0] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "the active scene does not declare data layer '%#'", listArgument[0] );
                 return DevCommandReply::okFormat( "data layer %# %#", listArgument[0], bOn ? "on" : "off" );
             }
 
@@ -103,14 +99,10 @@ namespace sw
                     }
                     return DevCommandReply::ok( reply.toString() );
                 }
-                StringBuilder<constant::buffer::kMax256> reply;
                 if ( listArgument[0] == "remove" && listArgument.size() == 2 )
                 {
                     if ( subLevels.removeSubLevel( listArgument[1] ) == false )
-                    {
-                        reply.appendFormat( "no sub-level named '%#'", listArgument[1] );
-                        return DevCommandFailure::make( reply.view() );
-                    }
+                        return DevCommandFailure::makeFormat( "no sub-level named '%#'", listArgument[1] );
                     return DevCommandReply::okFormat( "removing sub-level %#", listArgument[1] );
                 }
                 SceneSubLevelSubsystem::Placement placement{};
@@ -122,10 +114,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 placement._rotation._y = yawDegrees * MathUtil::kDegreeToRadian;
                 if ( subLevels.addSubLevel( *pScene, listArgument[1], listArgument[2], placement ) == false )
-                {
-                    reply.appendFormat( "sub-level '%#' was not added (see the log)", listArgument[1] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "sub-level '%#' was not added (see the log)", listArgument[1] );
                 return DevCommandReply::okFormat( "adding sub-level %#", listArgument[1] );
             }
 
@@ -161,14 +150,10 @@ namespace sw
                 const expected<GameObject*> found = AutomationTarget::findInActiveScene( listArgument[0] );
                 if ( found.has_value() == false )
                     return DevCommandFailure::make( found.error() );
-                GameObject* const                        pObject = *found;
-                StringBuilder<constant::buffer::kMax256> reply;
-                const optional<TagID>                    tag = TagRegistry::find( listArgument[1] );
+                GameObject* const     pObject = *found;
+                const optional<TagID> tag     = TagRegistry::find( listArgument[1] );
                 if ( tag.has_value() == false )
-                {
-                    reply.appendFormat( "tag '%#' is not declared in the tag table", listArgument[1] );
-                    return DevCommandFailure::make( reply.view() );
-                }
+                    return DevCommandFailure::makeFormat( "tag '%#' is not declared in the tag table", listArgument[1] );
                 pObject->addTag( *tag );
                 return DevCommandReply::okFormat( "tagged %# with %#", listArgument[0], listArgument[1] );
             }
@@ -190,12 +175,8 @@ namespace sw
                 StreamingCellPreview preview{};
                 if ( StreamingCellPreview::build( *pScene, preview ) == false )
                     return DevCommandFailure::make( "the active scene could not be split into cells - see the log" );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
                 if ( preview._listViolation.empty() == false )
-                {
-                    textBuilder.appendFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._listViolation.size() ) );
-                    return DevCommandFailure::make( textBuilder.view() );
-                }
+                    return DevCommandFailure::makeFormat( "the cook would fail - %# cross-cell references (see the log or the Streaming Cells window)", static_cast<uint32>( preview._listViolation.size() ) );
                 return DevCommandReply::okFormat( "%# cells, %# entities always loaded", static_cast<uint32>( preview._listCell.size() ), static_cast<uint32>( preview._listAlwaysLoadedID.size() ) );
             }
 
