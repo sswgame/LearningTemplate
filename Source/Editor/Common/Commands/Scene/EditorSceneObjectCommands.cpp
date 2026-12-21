@@ -423,11 +423,9 @@ namespace sw::editor
                 vector<GameObject*>   listObject;
                 if ( tag.has_value() )
                     EditorSceneCommands::collectObjectsWithTag( *pManager, *tag, listObject );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
                 if ( tag.has_value() == false )
-                    replyBuilder.appendFormat( " (tag '%#' is not declared in the tag table)", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandReply::okFormat( "selected %# (tag '%#' is not declared in the tag table)", EditorSceneCommands::selectObjects( listObject ), listArgument[0] );
+                return DevCommandReply::okFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
             }
         };
     } // namespace

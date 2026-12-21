@@ -64,11 +64,7 @@ namespace sw::editor
                 {
                     vector<string> listName;
                     EditorThemeUtil::listThemes( listName );
-                    StringBuilder<constant::buffer::kMax512> replyBuilder;
-                    replyBuilder.appendFormat( "unknown theme '%#' (", listArgument[0] );
-                    StringUtil::appendJoined( replyBuilder, listName, ", " );
-                    replyBuilder.append( ')' );
-                    return DevCommandFailure::make( replyBuilder.view() );
+                    return DevCommandFailure::makeFormat( "unknown theme '%#' (%#)", listArgument[0], StringUtil::join( listName, ", " ) );
                 }
                 return DevCommandReply::okFormat( "theme %#", listArgument[0] );
             }

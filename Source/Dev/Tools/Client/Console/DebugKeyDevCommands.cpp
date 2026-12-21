@@ -59,15 +59,11 @@ namespace sw
                     map.resetAllBindingsToDefault();
                 else if ( map.resetActionToDefault( hashed_string( listArgument[0].c_str() ) ) == false )
                     return DevCommandFailure::makeFormat( "unknown action '%#'", listArgument[0] );
-                const bool                               bSaved = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
+                const bool  bSaved     = pDebugKeys->getUserBindingsPath().empty() || pDebugKeys->saveUserBindings();
+                const utf8* pSavedNote = bSaved ? "" : " (the user file could not be updated - see the log)";
                 if ( listArgument.empty() )
-                    replyBuilder.append( "debug keys are back to the defaults" );
-                else
-                    replyBuilder.appendFormat( "%# is back to its default", listArgument[0] );
-                if ( bSaved == false )
-                    replyBuilder.append( " (the user file could not be updated - see the log)" );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandReply::okFormat( "debug keys are back to the defaults%#", pSavedNote );
+                return DevCommandReply::okFormat( "%# is back to its default%#", listArgument[0], pSavedNote );
             }
         };
     } // namespace
