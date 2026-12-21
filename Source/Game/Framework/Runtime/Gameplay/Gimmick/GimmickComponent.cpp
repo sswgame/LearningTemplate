@@ -30,6 +30,8 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeFqn.h"
 
+#include <atomic>
+
 namespace sw
 {
     namespace
@@ -39,6 +41,13 @@ namespace sw
             static constexpr float32 kFarDistance = 1.0e9f;
 
             static float3 toRadians( const float3& degrees ) { return degrees * MathUtil::kDegreeToRadian; }
+
+            /** @brief 저장 목록 번호(`getContentRevision`)의 새 값입니다. 프로세스에서 유일하다 — 컴포넌트를 새로 만들어도 옛 컴포넌트가 쓰던 값과 겹치지 않는다. */
+            static uint64 nextContentRevision()
+            {
+                static std::atomic<uint64> s_counter{ 0 };
+                return s_counter.fetch_add( 1, std::memory_order_relaxed ) + 1;
+            }
 
             /** @brief 노드 문제를 적습니다. 출처 id 는 노드 id 의 해시이고(편집 모델이 그래프 노드를 찾는다), 뒤 문제가 이 노드에 붙지 않게 출처를 되돌립니다. */
             static void addNodeError( ValidationContext& context, const hashed_string& nodeID, const utf8* pIssueID, string_view message )
@@ -171,6 +180,7 @@ namespace sw
         , _listPlateWeight{}
         , _listFlagBinding{}
         , _issues{}
+        , _contentRevision{ GimmickComponentInternal::nextContentRevision() }
         , _bFlagOwnerMissingReported{ SW_FALSE }
     {
     }
@@ -253,6 +263,7 @@ namespace sw
         _listNode.push_back( node );
         _listNodeTarget.resize( _listNode.size() );
         _listNodeTarget.back() = target;
+        _contentRevision       = GimmickComponentInternal::nextContentRevision();
     }
 
     void GimmickComponent::addWire( string_view from, string_view to, bool bInvert )
@@ -262,6 +273,7 @@ namespace sw
         wire._to      = string( to );
         wire._bInvert = bInvert;
         _listWire.push_back( wire );
+        _contentRevision = GimmickComponentInternal::nextContentRevision();
     }
 
     void GimmickComponent::clearCircuit()
@@ -274,6 +286,7 @@ namespace sw
         _checkpoint = GimmickState{};
         _circuit.clear();
         _listFlagBinding.clear(); // 빈 회로의 노드 번호를 가리키지 않게
+        _contentRevision = GimmickComponentInternal::nextContentRevision();
     }
 
     void GimmickComponent::makeDef( GimmickDef& outDef, ValidationContext& context ) const
@@ -346,6 +359,7 @@ namespace sw
     void GimmickComponent::onPostLoad()
     {
         Component::onPostLoad();
+        _contentRevision = GimmickComponentInternal::nextContentRevision();
         if ( rebuild() && _state.isEmpty() == false )
             applySavedState( _state );
     }
@@ -353,6 +367,7 @@ namespace sw
     void GimmickComponent::onPropertyChanged( hashed_string propertyName )
     {
         Component::onPropertyChanged( propertyName );
+        _contentRevision = GimmickComponentInternal::nextContentRevision();
         (void)rebuild();
     }
 

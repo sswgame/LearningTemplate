@@ -141,6 +141,11 @@ namespace sw
         const GimmickState&            getState() const { return _state; }
         const GimmickState&            getCheckpoint() const { return _checkpoint; }
         optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
+        /**
+         * @brief 저장 목록이 바뀔 때마다 바뀌는 번호입니다. 만들 때 · 읽은 뒤(`onPostLoad`) · 속성 알림(`onPropertyChanged`)마다 프로세스에서 유일한 새 값을 받는다.
+         * @details 되돌리기 · 다시 하기(`ObjectStateSerializer::restore`)는 컴포넌트를 새로 만들어 읽으므로 번호가 달라진다. 기믹 그래프 창이 프레임마다 목록을 직렬화해 대조하는 대신 이 번호를 본다.
+         */
+        uint64 getContentRevision() const { return _contentRevision; }
 
     private:
         /** @brief 노드가 트리거로서 무엇을 읽고, 액추에이터로서 무엇을 적용하는지 나타냅니다. 종류 이름으로 정하며, 게임이 추가한 종류는 None 입니다. */
@@ -281,6 +286,8 @@ namespace sw
         vector<GimmickFlagBinding> _listFlagBinding; ///< `Flag` 노드와 그 월드 플래그(`rebuild` 가 모은다. 다 묶지 못하면 회로를 짓지 않는다)
         PROPERTY( Transient )
         ValidationContext _issues;
+        PROPERTY( Transient )
+        uint64 _contentRevision; ///< `getContentRevision`
         PROPERTY( Transient )
         uint8 _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };

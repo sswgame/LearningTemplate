@@ -125,6 +125,7 @@
         "Source/Core/GlobalVariable/GlobalVariableManager.cpp|out-text-on-failure": "readCommandLineArgument 가 아직 적용 못 한 열거자 글을 false 갈래로 넘긴다(규칙 전 코드) — sw::expected<bool, string> 류로 옮길 때 지운다"
     },
     "_statics": {
+        "Source/Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.cpp|s_counter": "기믹 저장 목록 번호(`getContentRevision`)의 발급기 — 컴포넌트를 되돌리기로 새로 만들 때 옛 컴포넌트가 쓰던 번호와 겹치면 에디터가 바깥 변경을 놓친다. 번호는 컴포넌트 · 매니저 · 씬 범위를 넘어 유일해야 한다.",
         "Source/Editor/Common/Config/EditorListedName.h|s_arrKey": "목록 이름 상수 표(`TList::kArrName`)를 처음 부를 때 한 번 intern 한 키 표다. 설정 파일 · 디스크를 읽지 않고 값은 컴파일 때 정해진 글이다.",
         "Source/Foundation/Compression/CompressionCodecRegistrySubsystem.cpp|s_activeRegistrySlot": "압축 바닥 — CompressionStream 의 문맥 없는 정적 입구가 읽는 활성 코덱 레지스트리 칸이다(Engine · 테스트 호스트가 건다).",
         "Source/Core/Concurrency/RaceDetectContext.cpp|s_reportFunctionSlot": "데이터 경쟁 검출 바닥 — 검사는 Core 아래 층의 모든 감시 칸에서 문맥 없이 불린다. 걸린 보고 함수 칸 하나(ObserverSlot)다.",

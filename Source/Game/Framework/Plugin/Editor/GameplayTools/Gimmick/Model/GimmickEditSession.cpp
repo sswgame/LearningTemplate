@@ -92,13 +92,21 @@ namespace sw::editor
         const GameObjectHandle handle = pCircuit->getOwner()->getHandle();
         GimmickSync            result = GimmickSync::Unchanged;
         if ( handle != _ownerHandle )
+        {
             result = GimmickSync::OwnerChanged;
-        else if ( GimmickGraphBridge::computeSignature( *pCircuit ) != signature )
-            result = GimmickSync::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다
+        }
+        else if ( pCircuit->getContentRevision() != _seenRevision )
+        {
+            // 번호가 달라졌을 때만 내용을 대조한다(번호는 상태 쓰기처럼 목록을 안 바꾸는 알림에도 바뀐다). 프레임마다 직렬화하지 않는다.
+            _seenRevision = pCircuit->getContentRevision();
+            if ( GimmickGraphBridge::computeSignature( *pCircuit ) != signature )
+                result = GimmickSync::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다
+        }
         if ( result == GimmickSync::Unchanged )
             return result;
 
-        _ownerHandle = handle;
+        _ownerHandle  = handle;
+        _seenRevision = pCircuit->getContentRevision();
         GimmickGraphBridge::load( *pCircuit, outModel );
         return result;
     }
@@ -131,11 +139,14 @@ namespace sw::editor
         if ( pCircuit == nullptr || pCircuit->getOwner() == nullptr )
             return false;
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        return transaction.modify( pCircuit->getOwner(), pLabel, [pCircuit, &model]()
-        {
+        const bool        bCommitted = transaction.modify( pCircuit->getOwner(), pLabel, [pCircuit, &model]()
+               {
             GimmickGraphBridge::apply( *pCircuit, model );
             return true;
         } );
+        // 모델이 방금 쓴 내용이다 — 다음 `sync` 가 이 번호의 바뀜을 바깥 변경으로 읽지 않는다.
+        _seenRevision = pCircuit->getContentRevision();
+        return bCommitted;
     }
 } // namespace sw::editor
 

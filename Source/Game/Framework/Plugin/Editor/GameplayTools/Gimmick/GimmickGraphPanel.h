@@ -112,6 +112,7 @@ namespace sw::editor
         string                       _statusText;
         uint64                       _signature;
         uint32                       _selectedNode;
-        uint8                        _bSeedComments : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
+        uint8                        _bSeedComments  : 1; ///< 다음 그리기에서 주석 상자 자리를 데이터에서 캔버스로 넣는다(다시 읽은 뒤)
+        uint8                        _bLayoutPending : 1; ///< 노드 · 주석 자리가 커밋한 내용과 달라졌을 수 있다 — 끌기가 끝나면 서명으로 한 번 확인해 커밋한다
     };
 } // namespace sw::editor

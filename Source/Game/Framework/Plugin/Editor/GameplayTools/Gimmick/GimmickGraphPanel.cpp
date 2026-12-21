@@ -73,6 +73,7 @@ namespace sw::editor
         , _signature{ 0 }
         , _selectedNode{ 0 }
         , _bSeedComments{ SW_FALSE }
+        , _bLayoutPending{ SW_FALSE }
     {
         _nodeGraph.setCommentsEnabled( true ); // 주석 상자는 컴포넌트에 실린다(`GimmickComponent` 의 주석 목록)
     }
@@ -89,8 +90,9 @@ namespace sw::editor
         {
             node._bPlaced = false;
         }
-        _bSeedComments = SW_TRUE;
-        _signature     = _model.computeSignature();
+        _bSeedComments  = SW_TRUE;
+        _bLayoutPending = SW_FALSE; // 다시 읽은 내용이 커밋한 내용이다
+        _signature      = _model.computeSignature();
         // 그래프 번호는 읽을 때마다 새로 매긴다. 번호로 두면 다른 회로 · 되돌린 회로의 엉뚱한 노드를 고른 채 보인다.
         const bool             bKeepSelection = sync != GimmickSync::OwnerChanged && selectedID.empty() == false;
         const optional<uint32> selectedIndex  = bKeepSelection ? _model.findNodeIndexByID( selectedID ) : nullopt;
@@ -126,12 +128,18 @@ namespace sw::editor
             if ( node._bPlaced == false || _nodeGraph.findDrawnNodePosition( node._graphID, position ) == false )
                 continue; // 이 프레임에 더한 노드 — 캔버스가 아직 모른다
             if ( EditorSessionPolicy::hasNodeMoved( node._position._x, node._position._y, position._x, position._y ) )
-                node._position = position;
+            {
+                node._position  = position;
+                _bLayoutPending = SW_TRUE;
+            }
         }
-        if ( _nodeGraph.needsContentFit() == false )
-            (void)_nodeGraph.syncCommentLayout( _model.getMutableComments() ); // 바뀐 것은 아래 서명 비교가 본다
-        // 구조 편집은 그 자리에서 커밋한다 — 커밋한 서명과 다르면 남은 것은 배치(끌기 · 늘이기 · 자동 배치)다. 끄는 동안에는 쌓기만 한다.
-        if ( ImGui::IsMouseDown( ImGuiMouseButton_Left ) || _model.computeSignature() == _signature )
+        if ( _nodeGraph.needsContentFit() == false && _nodeGraph.syncCommentLayout( _model.getMutableComments() ) )
+            _bLayoutPending = SW_TRUE;
+        // 구조 편집은 그 자리에서 커밋한다 — 남은 것은 배치(끌기 · 늘이기 · 자동 배치)다. 끄는 동안에는 쌓기만 하고, 뗀 뒤 서명이 커밋한 것과 다를 때만 커밋한다(프레임마다 직렬화하지 않는다).
+        if ( _bLayoutPending == SW_FALSE || ImGui::IsMouseDown( ImGuiMouseButton_Left ) )
+            return;
+        _bLayoutPending = SW_FALSE;
+        if ( _model.computeSignature() == _signature )
             return;
         commitEdit( "Move Gimmick Nodes" );
     }
@@ -187,7 +195,10 @@ namespace sw::editor
         }
 
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AutoLayout" ) } ) )
+        {
             _model.autoLayout();
+            _bLayoutPending = SW_TRUE; // 새 자리는 다음 그리기에서 캔버스로 들어가고 커밋은 그 뒤 `commitLayoutWhenReleased` 가 한다
+        }
         EditorAutomationMarks::record( "gimmick.layout" );
         ImGui::SameLine();
         ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdPluginFormat", "NodesWiresProblems", TextArgumentList().addText( "name", _session.getOwnerName().c_str() ).addInteger( "nodesCount", static_cast<int64>( _model.getNodes().size() ) ).addInteger( "wiresCount", static_cast<int64>( _model.getWires().size() + _model.getOrphanWires().size() ) ).addInteger( "issueCount", static_cast<int64>( _listIssue.size() ) ) ).c_str() );

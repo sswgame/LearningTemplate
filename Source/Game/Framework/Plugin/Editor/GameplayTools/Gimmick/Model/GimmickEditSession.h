@@ -42,6 +42,7 @@ namespace sw::editor
         [[nodiscard]] bool commit( const GimmickGraphEditModel& model, const utf8* pLabel );
 
     private:
-        GameObjectHandle _ownerHandle{}; ///< 보는 회로를 가진 오브젝트
+        GameObjectHandle _ownerHandle{};     ///< 보는 회로를 가진 오브젝트
+        uint64           _seenRevision{ 0 }; ///< 마지막으로 읽거나 쓴 컴포넌트의 `getContentRevision`(0 은 컴포넌트가 내는 값이 아니다)
     };
 } // namespace sw::editor
