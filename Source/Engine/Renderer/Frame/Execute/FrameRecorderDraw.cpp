@@ -686,7 +686,7 @@ namespace sw
         // 드로우 경로라 프레임마다 찍지 않는다.
         SW_LOG_ERROR_ONCE_ID( "FrameRecorder.NoMaterialBuffer",
                               "머티리얼 버퍼가 없는 배치를 그리지 않는다(PSO %#, 원소 stride %# - 0 이면 리플렉션이 g_SwMaterials 원소 레이아웃을 주지 않았다). 원인은 앞선 머티리얼 · 업로드 오류다.",
-                              pso.getPacked(), pSlot->_elementStride );
+                              pso.getPacked(), pSlot != nullptr ? pSlot->_elementStride : 0u );
         return false;
     }
 

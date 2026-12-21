@@ -258,7 +258,7 @@ namespace sw
                                     FrameRendererUtil::computeViewPoolExtent( static_cast<float32>( request._outputHeight ), request._settings._resolutionScale, zoom );
             candidate._bBudgeted = request._outputKind == RenderViewOutputKind::RenderTexture ? SW_TRUE : SW_FALSE;
             listCameraOutput.push_back( &output );
-            outListView.push_back( request );
+            outListView.push_back( std::move( request ) );
         }
         const uint32 candidateCount = static_cast<uint32>( listCandidate.size() );
 
@@ -334,8 +334,8 @@ namespace sw
         request._bRender              = SW_TRUE;
         RenderViewCollectorInternal::fillCameraView( request, camera, static_cast<float32>( target._width ) / static_cast<float32>( target._height ) );
         if ( inoutListView.size() >= maxExtraViewCount )
-            inoutListView.back() = request;
+            inoutListView.back() = std::move( request );
         else
-            inoutListView.push_back( request );
+            inoutListView.push_back( std::move( request ) );
     }
 } // namespace sw
