@@ -10,6 +10,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizationSubsystem.h"
@@ -179,11 +180,12 @@ namespace sw::editor
             }
         }
 
+        const UnixMilliseconds now = WallClock::nowUnixMilliseconds(); // 제재 종류마다 시계를 읽지 않는다
         for ( const ServiceSanctionKind kind : EnumRange<ServiceSanctionKind>{} )
         {
             if ( kind != ServiceSanctionKind{} )
                 ImGui::SameLine();
-            const string state = AdminToolSubsystem::formatSanction( lookup._sanction._arrUntil[kind], WallClock::nowUnixMilliseconds() );
+            const string state = AdminToolSubsystem::formatSanction( lookup._sanction._arrUntil[kind], now );
             ImGui::Text( "%s: %s", getEnumName( kind ), state.c_str() );
         }
     }
@@ -263,19 +265,25 @@ namespace sw::editor
                                                                                  EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 6.0f ) } );
         if ( table.isOpen() == false )
             return;
-        for ( const ServiceAuditEntry& entry : session.getAuditRows() )
+        const vector<ServiceAuditEntry>& listAudit = session.getAuditRows();
+        EditorVirtualList                list( static_cast<int32>( listAudit.size() ) ); // 보이는 줄만 시각 글을 만든다
+        while ( list.step() )
         {
-            ImGui::TableNextRow();
-            ImGui::TableSetColumnIndex( 0 );
-            ImGui::TextUnformatted( AdminToolSubsystem::formatClock( entry._time ).c_str() );
-            ImGui::TableSetColumnIndex( 1 );
-            ImGui::TextUnformatted( entry._action.c_str() );
-            ImGui::TableSetColumnIndex( 2 );
-            ImGui::TextUnformatted( entry._subject.c_str() );
-            ImGui::TableSetColumnIndex( 3 );
-            ImGui::Text( "%s -> %s", entry._before.c_str(), entry._after.c_str() );
-            ImGui::TableSetColumnIndex( 4 );
-            ImGui::TextUnformatted( entry._memo.c_str() );
+            for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
+            {
+                const ServiceAuditEntry& entry = listAudit[static_cast<size_t>( row )];
+                ImGui::TableNextRow();
+                ImGui::TableSetColumnIndex( 0 );
+                ImGui::TextUnformatted( AdminToolSubsystem::formatClock( entry._time ).c_str() );
+                ImGui::TableSetColumnIndex( 1 );
+                ImGui::TextUnformatted( entry._action.c_str() );
+                ImGui::TableSetColumnIndex( 2 );
+                ImGui::TextUnformatted( entry._subject.c_str() );
+                ImGui::TableSetColumnIndex( 3 );
+                ImGui::Text( "%s -> %s", entry._before.c_str(), entry._after.c_str() );
+                ImGui::TableSetColumnIndex( 4 );
+                ImGui::TextUnformatted( entry._memo.c_str() );
+            }
         }
     }
 
@@ -298,31 +306,37 @@ namespace sw::editor
                                                                             EditorSize{ EditorWidth::inherit(), EditorHeight::lines( 7.0f ) } );
             if ( table.isOpen() == false )
                 return;
-            for ( const ServiceReport& report : session.getReports() )
+            const vector<ServiceReport>& listReport = session.getReports();
+            EditorVirtualList            list( static_cast<int32>( listReport.size() ) ); // 보이는 줄만 시각 · 계정 글을 만든다
+            while ( list.step() )
             {
-                const EditorIDScope idScope( report._reportKey.c_str() );
-                ImGui::TableNextRow();
-                ImGui::TableSetColumnIndex( 0 );
-                ImGui::TextUnformatted( AdminToolSubsystem::formatClock( report._created ).c_str() );
-                ImGui::TableSetColumnIndex( 1 );
-                ImGui::TextUnformatted( report._reason.c_str() );
-                ImGui::TableSetColumnIndex( 2 );
-                ImGui::TextUnformatted( AdminToolSubsystem::formatAccountID( report._targetID ).c_str() );
-                ImGui::TableSetColumnIndex( 3 );
-                ImGui::TextUnformatted( report._listLine.empty() ? "" : report._listLine.back()._text.c_str() ); // 마지막 줄이 신고 대상이다
-                ImGui::TableSetColumnIndex( 4 );
-                const bool bOpen = report._status == ServiceReportStatus::Open;
+                for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
                 {
-                    const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bOpen == false || _memoText.empty() );
-                    if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Resolve" ) } ) )
+                    const ServiceReport& report = listReport[static_cast<size_t>( row )];
+                    const EditorIDScope  idScope( report._reportKey.c_str() );
+                    ImGui::TableNextRow();
+                    ImGui::TableSetColumnIndex( 0 );
+                    ImGui::TextUnformatted( AdminToolSubsystem::formatClock( report._created ).c_str() );
+                    ImGui::TableSetColumnIndex( 1 );
+                    ImGui::TextUnformatted( report._reason.c_str() );
+                    ImGui::TableSetColumnIndex( 2 );
+                    ImGui::TextUnformatted( AdminToolSubsystem::formatAccountID( report._targetID ).c_str() );
+                    ImGui::TableSetColumnIndex( 3 );
+                    ImGui::TextUnformatted( report._listLine.empty() ? "" : report._listLine.back()._text.c_str() ); // 마지막 줄이 신고 대상이다
+                    ImGui::TableSetColumnIndex( 4 );
+                    const bool bOpen = report._status == ServiceReportStatus::Open;
                     {
-                        resolveKey    = report._reportKey;
-                        resolveStatus = ServiceReportStatus::Resolved;
-                    }
-                    if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Dismiss" ) } ) )
-                    {
-                        resolveKey    = report._reportKey;
-                        resolveStatus = ServiceReportStatus::Dismissed;
+                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bOpen == false || _memoText.empty() );
+                        if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Resolve" ) } ) )
+                        {
+                            resolveKey    = report._reportKey;
+                            resolveStatus = ServiceReportStatus::Resolved;
+                        }
+                        if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Dismiss" ) } ) )
+                        {
+                            resolveKey    = report._reportKey;
+                            resolveStatus = ServiceReportStatus::Dismissed;
+                        }
                     }
                 }
             }
@@ -376,13 +390,19 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "ListLiveEvents" ) } ) )
             session.requestLiveEvents();
         EditorAutomationMarks::record( "admin.liveevent.list" );
-        for ( const AdminLiveEventView& view : session.getLiveEvents() )
+        const vector<AdminLiveEventView>& listView = session.getLiveEvents();
+        EditorVirtualList                 list( static_cast<int32>( listView.size() ) ); // 이벤트마다 JSON 글(최대 `kMaxEventJSONSize`)을 그리므로 보이는 줄만 그린다
+        while ( list.step() )
         {
-            const EditorIDScope idScope( view._definitionJSON.c_str() );
-            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Edit" ) } ) )
-                _eventJSONText = view._definitionJSON; // 고쳐서 다시 올린다(같은 id 는 덮어쓴다)
-            ImGui::SameLine();
-            ImGui::TextUnformatted( view._definitionJSON.c_str() );
+            for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
+            {
+                const AdminLiveEventView& view = listView[static_cast<size_t>( row )];
+                const EditorIDScope       idScope( view._definitionJSON.c_str() );
+                if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdPlugin", "Edit" ) } ) )
+                    _eventJSONText = view._definitionJSON; // 고쳐서 다시 올린다(같은 id 는 덮어쓴다)
+                ImGui::SameLine();
+                ImGui::TextUnformatted( view._definitionJSON.c_str() );
+            }
         }
         EditorWidgets::drawTextFieldMultiline( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdPluginWidget", "EventJson" ), "Event JSON" ), _eventJSONText, 6 );
         {

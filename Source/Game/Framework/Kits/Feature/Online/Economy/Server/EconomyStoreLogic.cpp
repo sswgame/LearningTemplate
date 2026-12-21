@@ -412,7 +412,7 @@ namespace sw
                 if ( entry._reason != request._reason || entry._memo != request._memo )
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest ); // 다른 구매에 쓴 멱등 키이다
                 LedgerTransferRequest stored = request;
-                stored._listPosting          = entry._listPosting;
+                stored._listPosting          = std::move( entry._listPosting );
                 LedgerTransferResult replay;
                 if ( Ledger::resolveConflict( connection, stored, replay ) != LedgerResult::Ok )
                     return EconomyServiceResult::fail( OnlineError::kInvalidRequest );
@@ -698,7 +698,7 @@ namespace sw
             Internal::ReceiptRecord mark;
             if ( Internal::readReceipt( attempt, redeemKey, mark ) != ServiceStoreResult::Ok )
                 return EconomyServiceResult::fail( OnlineError::kUnavailable );
-            EconomyReceiptRecord next    = mark._value;
+            EconomyReceiptRecord next    = std::move( mark._value ); // 이 시도의 읽기 값이다(버전만 뒤에서 쓴다)
             const bool           bUnits  = notification._extent == ReceiptRefundExtent::Units;
             const bool           bMarked = bUnits && Internal::hasRefundMark( next, notification._refundID );
             if ( Internal::isRefunded( next._state ) || bMarked )
@@ -929,11 +929,11 @@ namespace sw
         const ServiceStoreResult   read = Ledger::listHistory( connection, account, request._cursor, request._maxCount, listEntry, outReply._nextCursor );
         if ( read != ServiceStoreResult::Ok )
             return EconomyStoreLogicInternal::finish( outReply, read == ServiceStoreResult::Invalid ? EconomyServiceResult::fail( OnlineError::kInvalidRequest ) : EconomyServiceResult::fail( OnlineError::kUnavailable ) );
-        for ( const LedgerJournalEntry& entry : listEntry )
+        for ( LedgerJournalEntry& entry : listEntry )
         {
             EconomyHistoryEntry& historyEntry = outReply._listHistory.emplace_back();
-            historyEntry._reason              = entry._reason;
-            historyEntry._memo                = entry._memo;
+            historyEntry._reason              = std::move( entry._reason );
+            historyEntry._memo                = std::move( entry._memo );
             historyEntry._time                = entry._time;
             entry.collectChanges( account, historyEntry._listChange );
         }

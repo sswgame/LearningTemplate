@@ -424,8 +424,8 @@ namespace sw
                         bool                                    bReplayed = false;
                         StringBuilder<constant::buffer::kMax64> keyBuilder;
                         keyBuilder.appendFormat( "gm.%#.%#", ServiceKeyUtil::makeHex64( command._adminID ), ServiceKeyUtil::makeHex64( command._keyLow ) );
-                        const string       key  = keyBuilder.toString();
-                        const LedgerResult sent = ServiceMail::stageSend( connection, makeGMMail( command, request._accountID, key ), inoutTransaction, mailKey, bReplayed );
+                        string             key  = keyBuilder.toString();
+                        const LedgerResult sent = ServiceMail::stageSend( connection, makeGMMail( command, request._accountID, std::move( key ) ), inoutTransaction, mailKey, bReplayed );
                         staged                  = Ledger::toRequestResult<AdminResult>( sent );
                         audit._action           = "admin.mail";
                         audit._after            = mailKey;
@@ -522,8 +522,9 @@ namespace sw
              */
             static AdminServiceResult lookup( IServiceStoreConnection& connection, const AdminCommand& command, AdminReply& outReply )
             {
-                AdminRequest request = command._request;
-                if ( request._accountID == kInvalidAccountID )
+                const AdminRequest& request   = command._request;
+                AccountID           accountID = request._accountID; // 이름으로 찾으면 찾은 id 로 바뀐다(요청 전체를 복사하지 않는다)
+                if ( accountID == kInvalidAccountID )
                 {
                     if ( request._displayName.empty() || command._pNameIndex == nullptr )
                         return AdminResult::UnknownAccount;
@@ -532,24 +533,24 @@ namespace sw
                         return AdminResult::UnknownAccount;
                     if ( found != ServiceStoreResult::Ok )
                         return AdminServiceResult::fail( OnlineError::kUnavailable );
-                    request._accountID = outReply._identity._accountID;
+                    accountID = outReply._identity._accountID;
                 }
                 else if ( command._pNameIndex != nullptr )
                 {
-                    const ServiceStoreResult found = command._pNameIndex->readIdentity( connection, request._accountID, outReply._identity );
+                    const ServiceStoreResult found = command._pNameIndex->readIdentity( connection, accountID, outReply._identity );
                     if ( found == ServiceStoreResult::NotFound )
                         return AdminResult::UnknownAccount;
                     if ( found != ServiceStoreResult::Ok )
                         return AdminServiceResult::fail( OnlineError::kUnavailable );
                 }
-                outReply._identity._accountID = request._accountID;
-                const LedgerHolder account    = LedgerHolder::makeAccount( request._accountID );
+                outReply._identity._accountID = accountID;
+                const LedgerHolder account    = LedgerHolder::makeAccount( accountID );
                 if ( Ledger::listBalances( connection, account, outReply._listBalance ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
-                if ( ServiceSanction::readState( connection, request._accountID, outReply._sanction ) != ServiceStoreResult::Ok )
+                if ( ServiceSanction::readState( connection, accountID, outReply._sanction ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 uint64 roleVersion = 0;
-                if ( AdminStoreLogic::readRole( connection, request._accountID, outReply._targetRole, roleVersion ) != ServiceStoreResult::Ok )
+                if ( AdminStoreLogic::readRole( connection, accountID, outReply._targetRole, roleVersion ) != ServiceStoreResult::Ok )
                     return AdminServiceResult::fail( OnlineError::kUnavailable );
                 vector<LedgerJournalEntry> listEntry;
                 string                     ignoredCursor;
@@ -566,7 +567,7 @@ namespace sw
                     entry.collectChanges( account, line._listChange );
                 }
                 StringBuilder<constant::buffer::kMax32> subject;
-                subject.appendFormat( "%#/", ServiceAuditLog::makeAccountInstigator( request._accountID ) );
+                subject.appendFormat( "%#/", ServiceAuditLog::makeAccountInstigator( accountID ) );
                 const ServiceStoreResult listed = ServiceAuditLog::listEntries( connection, subject.view(), "", AdminProtocol::kMaxLookupCount, outReply._listAudit, ignoredCursor );
                 return listed == ServiceStoreResult::Ok ? AdminResult::Ok : AdminServiceResult::fail( OnlineError::kUnavailable );
             }
@@ -711,7 +712,7 @@ namespace sw
             const AdminServiceResult staged = AdminStoreLogicInternal::stageEffect( attempt, command, attemptRole, transaction, attemptReply );
             if ( staged != AdminResult::Ok )
             {
-                outReply = attemptReply;
+                outReply = std::move( attemptReply );
                 return AdminStoreLogicInternal::finish( outReply, staged );
             }
             const ServiceStoreResult committed =
@@ -720,7 +721,7 @@ namespace sw
                 return nullopt; // 다음 시도의 멱등 기록 확인이 "이미 됐다" 를 가려 준다
             if ( committed != ServiceStoreResult::Ok )
                 return AdminServiceResult::fail( committed == ServiceStoreResult::Invalid ? OnlineError::kInvalidRequest : OnlineError::kUnavailable );
-            outReply = attemptReply;
+            outReply = std::move( attemptReply );
             return AdminServiceResult{ AdminResult::Ok };
         } ) );
     }

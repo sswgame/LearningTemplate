@@ -72,7 +72,7 @@ namespace sw
         if ( AdminMethod::isForwardedMethod( method ) )
             record._request = request;
         const int32 methodIndex  = AdminMethod::toIndex( method );
-        _mapCallToRecord[callID] = record;
+        _mapCallToRecord[callID] = std::move( record );
 
         AdminServiceResult refused{ AdminResult::Ok };
         if ( _store.hasStore() == false )
@@ -96,7 +96,7 @@ namespace sw
         command._keyLow     = idempotencyKey.getLow();
         command._now        = now;
         command._method     = method;
-        _store.submit( [command]( IServiceStoreConnection& connection )
+        _store.submit( [command = std::move( command )]( IServiceStoreConnection& connection )
         {
             ServiceStoreCallResult<AdminServiceResult, AdminReply> done;
             done._serviceResult = AdminStoreLogic::execute( connection, command, done._reply );
@@ -137,7 +137,8 @@ namespace sw
             _calls.warnUnknownCall( callID );
             return;
         }
-        const AdminCallRecord pending   = recordIt->second;  // 알림 · 넘기기가 표를 건드려도 칸이 남게 복사한다
+        const AdminCallRecord pending = std::move( recordIt->second ); // 알림 · 넘기기가 표를 건드려도 칸이 남게 꺼내 둔다(응답이 지울 줄은 이미 없다)
+        _mapCallToRecord.erase( recordIt );
         inoutReply._targetAccountID     = pending._targetID; // 다시 보낸 명령의 답(저장 기록은 결과 한 바이트)도 대상을 안다
         const bool bLookupWithDirectory = pending._method == AdminMethod::LookupAccount::kID && serviceResult == AdminResult::Ok && _settings._pDirectory != nullptr;
         if ( bLookupWithDirectory ) // 신원은 저장소 조회가 채웠다(이름으로 찾았으면 계정 id 도). 접속 여부만 이 프로세스로 본다

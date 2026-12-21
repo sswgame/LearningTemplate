@@ -788,7 +788,6 @@ namespace sw
                 return read;
             }
 
-            /** @brief 정산의 첫 단계입니다. 시즌 점수를 모두 읽어 순위대로 정렬합니다. 쓰기는 하지 않는다. 못 읽었으면 결과가 실패다. */
             /** @brief 기간 하나(@p scorePrefix)의 점수를 모두 읽습니다(캐시 순위 다시 채우기). 순서는 저장소의 키 순서입니다. */
             static LeaderboardRead<vector<LeaderboardScoreRow>> readScores( IServiceStoreConnection& connection, const string& scorePrefix )
             {
@@ -798,6 +797,7 @@ namespace sw
                 return read;
             }
 
+            /** @brief 정산의 첫 단계입니다. 시즌 점수를 모두 읽어 순위대로 정렬합니다. 쓰기는 하지 않는다. 못 읽었으면 결과가 실패다. */
             static LeaderboardRead<vector<LeaderboardScoreRow>> readRanking( IServiceStoreConnection& connection, const string& scorePrefix, LeaderboardOrder order )
             {
                 LeaderboardRead<vector<LeaderboardScoreRow>> read = readScores( connection, scorePrefix );
@@ -1180,7 +1180,7 @@ namespace sw
         input._idempotencyKey = idempotencyKey;
         input._accountID      = accountID;
         input._expiryBase     = LeaderboardLogicInternal::computeScoreExpiryBase( *pBoard, periodID );
-        submitWrite( input, pBoard->_boardID, accountID, periodID, requestTag, LeaderboardOperation::Submit );
+        submitWrite( std::move( input ), pBoard->_boardID, accountID, periodID, requestTag, LeaderboardOperation::Submit );
     }
 
     ServiceTTLRule LeaderboardLogic::makeScoreTTLRule( Duration expireAfter )
@@ -1212,20 +1212,20 @@ namespace sw
         return rule;
     }
 
-    void LeaderboardLogic::submitWrite( const LeaderboardWriteInput& input, const string& boardID, AccountID accountID, uint64 periodID, uint64 requestTag,
+    void LeaderboardLogic::submitWrite( LeaderboardWriteInput input, const string& boardID, AccountID accountID, uint64 periodID, uint64 requestTag,
                                         LeaderboardOperation operation )
     {
-        _store.submit( [input, accountID, pNameIndex = _dependencies._pNameIndex]( IServiceStoreConnection& connection )
+        const UnixMilliseconds now = input._now;
+        _store.submit( [input = std::move( input ), accountID, pNameIndex = _dependencies._pNameIndex]( IServiceStoreConnection& connection ) mutable // 이름을 채우려고 입력을 고친다(복사를 한 번 줄인다)
         {
-            LeaderboardWriteInput named = input;
-            AccountIdentity       identity;
-            const bool            bNeedsName = named._displayName.empty() && pNameIndex != nullptr;
+            AccountIdentity identity;
+            const bool      bNeedsName = input._displayName.empty() && pNameIndex != nullptr;
             if ( bNeedsName && pNameIndex->readIdentity( connection, accountID, identity ) == ServiceStoreResult::Ok )
-                named._displayName = identity._displayName;
-            LeaderboardWriteResult write = LeaderboardStoreRun::writeValue( connection, named );
-            write._displayName           = std::move( named._displayName );
+                input._displayName = identity._displayName;
+            LeaderboardWriteResult write = LeaderboardStoreRun::writeValue( connection, input );
+            write._displayName           = std::move( input._displayName );
             return write; },
-                       [this, boardID, now = input._now, accountID, periodID, requestTag, operation]( const LeaderboardWriteResult& write )
+                       [this, boardID, now, accountID, periodID, requestTag, operation]( const LeaderboardWriteResult& write )
         { applyScoreWrite( boardID, periodID, accountID, write._displayName, write._finalValue, write._bApplied == SW_TRUE, write._result, requestTag, operation, now ); } );
     }
 
@@ -1249,7 +1249,7 @@ namespace sw
         input._order          = LeaderboardOrder::Descending; // 통계의 Best 는 큰 값이다
         input._idempotencyKey = idempotencyKey;
         input._accountID      = accountID;
-        submitWrite( input, string( statName ), accountID, 0, requestTag, LeaderboardOperation::StatChange );
+        submitWrite( std::move( input ), string( statName ), accountID, 0, requestTag, LeaderboardOperation::StatChange );
     }
 
     void LeaderboardLogic::applyScoreWrite( const string& boardID, uint64 periodID, AccountID accountID, const string& displayName, int64 finalScore, bool bApplied,
@@ -1380,15 +1380,14 @@ namespace sw
             return;
         }
         const LeaderboardRankKey rankKeyMade{ read._boardID, read._periodID };
-        const string             scorePrefix = LeaderboardScoreKey::makePrefix( read._boardID, read._periodID );
-        const string&            rankKey     = rankKeyMade.str();
+        const string&            rankKey = rankKeyMade.str();
         if ( reply._result == ServiceStoreResult::NotFound ) // 캐시를 잃었거나 처음이므로 영속 저장소에서 다시 채운다
         {
             vector<PendingRead>& listWaiting = _mapRankKeyToWaitingRead[rankKey];
             listWaiting.push_back( read );
             if ( listWaiting.size() == 1 )
             {
-                _store.submit( [scorePrefix]( IServiceStoreConnection& connection )
+                _store.submit( [scorePrefix = LeaderboardScoreKey::makePrefix( read._boardID, read._periodID )]( IServiceStoreConnection& connection )
                 { return LeaderboardStoreRun::readScores( connection, scorePrefix ); }, [this, rankKey]( LeaderboardRead<vector<LeaderboardScoreRow>>& rebuild )
                 { applyRebuildRead( rankKey, std::move( rebuild._value ), rebuild._result == LeaderboardResult::Ok ); } );
             }
