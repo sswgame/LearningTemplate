@@ -56,36 +56,36 @@ namespace sw::editor
             const size_t      count    = listNumber.size() / kStride;
             const float32     margin   = getFloat( _marginParam );
             const float32     keep     = MathUtil::saturate( 1.0f - getFloat( _softnessParam ) );
-            ModifierAxisPoint position = toAxisPoint( point._position, 0 );
+            ModifierAxisPoint position = toFreePoint( point._position );
             for ( size_t index = 0; index < count; ++index )
             {
                 const float32*          pItem = listNumber.data() + index * kStride;
                 const int32             kind  = MathUtil::clamp( MathUtil::roundToInt<int32>( pItem[0] ), 0, 2 );
                 const float3            center{ pItem[1], pItem[2], pItem[3] };
                 const float3            size{ pItem[4], pItem[5], pItem[6] };
-                const float3            current    = fromAxisPoint( position, 0 );
-                const ModifierAxisPoint centerAxis = toAxisPoint( center, 0 );
+                const float3            current    = fromFreePoint( position );
+                const ModifierAxisPoint centerAxis = toFreePoint( center );
                 ModifierAxisPoint       target     = position;
                 if ( kind == 0 )
                 {
                     // 거리 · 단위 방향은 벡터 형식이 언어마다 달라 따로 재고, 밀어내는 식만 공유한다
                     const float3 offset = current - center;
-                    target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, toAxisPoint( offset.normalizeOr( float3::UnitY, MathUtil::kEpsilon ), 0 ),
+                    target              = MeshModifierMath::pushOutOfSphere( position, centerAxis, toFreePoint( offset.normalizeOr( float3::UnitY, MathUtil::kEpsilon ) ),
                                                                              offset.getLength(), MathUtil::abs( size._x ) + margin );
                 }
                 else if ( kind == 1 )
                 {
                     const float3 halfSize{ MathUtil::abs( size._x ) + margin, MathUtil::abs( size._y ) + margin, MathUtil::abs( size._z ) + margin };
-                    target = MeshModifierMath::pushOutOfBox( position, centerAxis, toAxisPoint( halfSize, 0 ) );
+                    target = MeshModifierMath::pushOutOfBox( position, centerAxis, toFreePoint( halfSize ) );
                 }
                 else
                 {
                     const float3 normal = size.normalizeOr( float3::UnitY, MathUtil::kEpsilon );
-                    target              = MeshModifierMath::pushOutOfPlane( position, toAxisPoint( normal, 0 ), ( current - center ).dot( normal ), margin );
+                    target              = MeshModifierMath::pushOutOfPlane( position, toFreePoint( normal ), ( current - center ).dot( normal ), margin );
                 }
                 position = MeshModifierMath::blendCollision( position, target, keep );
             }
-            return fromAxisPoint( position, 0 );
+            return fromFreePoint( position );
         }
 
     private:

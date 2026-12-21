@@ -382,6 +382,20 @@ namespace sw::editor
         float32                    getTime() const { return _pEvaluation != nullptr ? _pEvaluation->_time : 0.0f; }
         TaskSubsystem*             getTaskManager() const { return _pEvaluation != nullptr ? _pEvaluation->_pTaskManager : nullptr; }
         const IMeshModifierInputs* getInputs() const { return _pEvaluation != nullptr ? _pEvaluation->_pInputs : nullptr; }
+
+        // 주축 틀: 점 변형 식(mesh_modifier_math.hlsli)은 주축 · 다음 축 · 그다음 축 성분으로 받는다. 틀로 가는 길과 돌아오는 길이 같은 축 번호를 쓰도록 축을 문맥이 한 번만 든다.
+        /** @brief 점 · 벡터를 이 문맥의 주축 틀로 바꿉니다. */
+        shadermath::ModifierAxisPoint toAxisPoint( const float3& value ) const;
+        /** @brief 이 문맥의 주축 틀의 점을 float3 로 되돌립니다. */
+        float3 fromAxisPoint( const shadermath::ModifierAxisPoint& point ) const;
+        /** @brief 상자의 주축 길이입니다(0 에 가까우면 1). */
+        float32 getAxisLength() const;
+        /** @brief 상자의 주축 최소입니다. */
+        float32 getAxisLowerBound() const;
+        /** @brief 주축 위 비율 t(상자 아래 0 · 위 1)입니다. 자르지 않습니다. */
+        float32 getAxisFraction( const float3& point ) const;
+        /** @brief 주축에 수직인 평면에서 @p offset 의 길이입니다(주축 성분을 뺀 길이). */
+        float32 getRadialDistance( const float3& offset ) const;
         /**
          * @brief 묶음이 하위 스택에 넘길 평가입니다. 하위 스택에게는 이 모디파이어 공간이 메시 로컬이고, 입력 · 시간 · 작업 관리자 · GPU 수집 목록은 그대로 잇는다.
          * @return 깊이가 `MeshModifier::kGroupDepthLimits` 를 넘으면 오류 로그를 남기고 비었다(하위를 걸지 않는다 - 순환 참조한 워프 파일).
@@ -608,16 +622,13 @@ namespace sw::editor
         static float32 getComponent( const float3& value, uint32 axisIndex );
         /** @brief 성분 번호로 값을 씁니다. */
         static void setComponent( float3& inoutValue, uint32 axisIndex, float32 component );
-        /** @brief 문맥 상자의 주축 길이입니다(0 에 가까우면 1). */
-        static float32 getAxisLength( const MeshModifierContext& context );
-        /** @brief 주축 위 비율 t(상자 아래 0 · 위 1)입니다. 자르지 않습니다. */
-        static float32 getAxisFraction( const float3& point, const MeshModifierContext& context );
-        /** @brief 문맥 상자의 주축 최소입니다. */
-        static float32 getAxisLowerBound( const MeshModifierContext& context );
-        /** @brief 점 · 벡터를 주축 틀(주축 · 다음 축 · 그다음 축 성분)로 바꿉니다. 셰이더와 함께 쓰는 식(mesh_modifier_math.hlsli)이 받는 꼴이고, 축이 없는 식은 축 0 을 줍니다. */
+        /** @brief 점 · 벡터를 주축 틀(주축 · 다음 축 · 그다음 축 성분)로 바꿉니다. 셰이더와 함께 쓰는 식(mesh_modifier_math.hlsli)이 받는 꼴이고, 주축이 있는 식은 `MeshModifierContext::toAxisPoint` 를 쓰고 축이 없는 식은 이 함수에 축 0 을 줍니다. */
         static shadermath::ModifierAxisPoint toAxisPoint( const float3& value, uint32 axisIndex );
         /** @brief 주축 틀의 점을 float3 로 되돌립니다. */
         static float3 fromAxisPoint( const shadermath::ModifierAxisPoint& point, uint32 axisIndex );
+        /** @brief 주축이 없는 식(구 · 노이즈 · 크기 · 이동)용 틀입니다 — 성분 순서가 그대로(축 0)라 가고 오는 길이 같은 틀임을 이름이 보장한다. */
+        static shadermath::ModifierAxisPoint toFreePoint( const float3& value );
+        static float3                        fromFreePoint( const shadermath::ModifierAxisPoint& point );
         /**
          * @brief 삼각형 목록(정점 3 개씩)의 면 법선으로 법선을 다시 만듭니다. 넓이가 0 인 삼각형은 옛 법선을 둡니다.
          * @details `.mesh` 는 인덱스 없는 삼각형 목록이라 정점마다 한 삼각형에만 속한다 — 그래서 각진 법선이 된다.

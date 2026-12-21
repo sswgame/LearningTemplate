@@ -41,10 +41,8 @@ namespace sw::editor
             const uint32  seed   = static_cast<uint32>( getInt( _seedParam ) );
             const float32 drift  = getFloat( _speedParam ) * context.getTime();
             const float3  sample = point._position * getFloat( _frequencyParam ) + float3{ drift, drift, drift };
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyNoise( MeshModifier::toAxisPoint( point._position, 0 ),
-                                                                                          MeshModifier::toAxisPoint( ValueNoise::sampleVector3D( sample, seed ), 0 ),
-                                                                                          MeshModifier::toAxisPoint( getVector3( _strengthParam ), 0 ), getFloat( _amplitudeParam ) ),
-                                                0 );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyNoise( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( ValueNoise::sampleVector3D( sample, seed ) ),
+                                                                                          MeshModifier::toFreePoint( getVector3( _strengthParam ) ), getFloat( _amplitudeParam ) ) );
         }
 
     private:

@@ -698,19 +698,36 @@ namespace sw::editor
             inoutValue._z = component;
     }
 
-    float32 MeshModifier::getAxisLength( const MeshModifierContext& context )
+    shadermath::ModifierAxisPoint MeshModifierContext::toAxisPoint( const float3& value ) const
     {
-        return shadermath::MeshModifierMath::computeAxisLength( getComponent( context._bounds.getSize(), context._axisIndex ) );
+        return MeshModifier::toAxisPoint( value, _axisIndex );
     }
 
-    float32 MeshModifier::getAxisFraction( const float3& point, const MeshModifierContext& context )
+    float3 MeshModifierContext::fromAxisPoint( const shadermath::ModifierAxisPoint& point ) const
     {
-        return shadermath::MeshModifierMath::computeAxisFraction( getComponent( point, context._axisIndex ), getAxisLowerBound( context ), getAxisLength( context ) );
+        return MeshModifier::fromAxisPoint( point, _axisIndex );
     }
 
-    float32 MeshModifier::getAxisLowerBound( const MeshModifierContext& context )
+    float32 MeshModifierContext::getAxisLength() const
     {
-        return getComponent( context._bounds._min, context._axisIndex );
+        return shadermath::MeshModifierMath::computeAxisLength( MeshModifier::getComponent( _bounds.getSize(), _axisIndex ) );
+    }
+
+    float32 MeshModifierContext::getAxisFraction( const float3& point ) const
+    {
+        return shadermath::MeshModifierMath::computeAxisFraction( MeshModifier::getComponent( point, _axisIndex ), getAxisLowerBound(), getAxisLength() );
+    }
+
+    float32 MeshModifierContext::getRadialDistance( const float3& offset ) const
+    {
+        float3 radial = offset;
+        MeshModifier::setComponent( radial, _axisIndex, 0.0f );
+        return radial.getLength();
+    }
+
+    float32 MeshModifierContext::getAxisLowerBound() const
+    {
+        return MeshModifier::getComponent( _bounds._min, _axisIndex );
     }
 
     shadermath::ModifierAxisPoint MeshModifier::toAxisPoint( const float3& value, uint32 axisIndex )
@@ -725,6 +742,16 @@ namespace sw::editor
         setComponent( result, ( axisIndex + 1 ) % 3, point._u );
         setComponent( result, ( axisIndex + 2 ) % 3, point._v );
         return result;
+    }
+
+    shadermath::ModifierAxisPoint MeshModifier::toFreePoint( const float3& value )
+    {
+        return toAxisPoint( value, 0 );
+    }
+
+    float3 MeshModifier::fromFreePoint( const shadermath::ModifierAxisPoint& point )
+    {
+        return fromAxisPoint( point, 0 );
     }
 
     void MeshModifier::computeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )

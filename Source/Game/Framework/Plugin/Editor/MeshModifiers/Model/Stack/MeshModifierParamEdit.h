@@ -56,61 +56,63 @@ namespace sw::editor
 
         /** @brief 0 으로 채운 행 하나를 끝에 붙입니다. */
         static void appendRow( vector<float32>& inoutListNumber, uint32 stride );
-        /** @brief 행 @p row 를 지웁니다. 범위 밖이면 false 이고 목록은 그대로입니다. */
-        [[nodiscard]] static bool removeRow( vector<float32>& inoutListNumber, uint32 stride, size_t row );
-        /** @brief 행 @p row 를 바로 아래에 복제합니다. 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool duplicateRow( vector<float32>& inoutListNumber, uint32 stride, size_t row );
-        /** @brief 행 @p row 와 그 위 행을 바꿉니다. 첫 행이거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool moveRowUp( vector<float32>& inoutListNumber, uint32 stride, size_t row );
-        /** @brief 행 @p row 와 그 아래 행을 바꿉니다. 마지막 행이거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] static bool moveRowDown( vector<float32>& inoutListNumber, uint32 stride, size_t row );
-        /** @brief 숫자 표 한 행에 눌린 동작(`_index` 는 행)을 적용합니다. 목록 항목판 `applyListAction` 과 같은 규칙이고, 바뀌었으면 true 입니다. */
-        [[nodiscard]] static bool applyRowAction( const MeshModifierListAction& action, vector<float32>& inoutListNumber, uint32 stride );
 
-        /** @brief 목록의 @p index 번째 항목을 지웁니다. 범위 밖이면 false 이고 목록은 그대로입니다(곡선 목록 · 참조 목록이 쓴다). */
-        template <typename TItem>
-        [[nodiscard]] static bool removeItem( vector<TItem>& inoutListItem, size_t index )
+        // 항목 연산은 곡선 · 참조 · 모디파이어 목록(항목 = 원소 1 개)과 숫자 표(항목 = 행 = 원소 stride 개)가 한 벌이다.
+        // 항목 크기만 인자로 받으면 되므로 열거 `switch` 와 범위 · 상한 규칙을 목록 종류마다 따로 두지 않는다.
+        /** @brief 항목 수 상한이 없을 때 `duplicateItem` · `applyListAction` 의 @p maxCount 입니다. */
+        static constexpr size_t kUnlimitedCount = std::numeric_limits<size_t>::max();
+
+        /** @brief 목록의 @p index 번째 항목(원소 @p stride 개, 1 이상)을 지웁니다. 범위 밖이면 false 이고 목록은 그대로입니다. */
+        template <typename TElement>
+        [[nodiscard]] static bool removeItem( vector<TElement>& inoutList, size_t index, size_t stride = 1 )
         {
-            if ( index >= inoutListItem.size() )
+            SW_ASSERT( stride > 0 );
+            if ( index >= inoutList.size() / stride )
                 return false;
-            VectorUtil::removeAt( inoutListItem, index );
+            const auto itFirst = inoutList.begin() + static_cast<ptrdiff_t>( index * stride );
+            inoutList.erase( itFirst, itFirst + static_cast<ptrdiff_t>( stride ) );
             return true;
         }
-        /** @brief 항목 @p index 를 바로 아래에 복제합니다. 범위 밖이거나 @p maxCount 에 이미 찼으면 false 입니다. */
-        template <typename TItem>
-        [[nodiscard]] static bool duplicateItem( vector<TItem>& inoutListItem, size_t index, size_t maxCount )
+        /** @brief 항목 @p index 를 바로 아래에 복제합니다. 범위 밖이거나 항목 수가 @p maxCount 에 이미 찼으면 false 입니다. */
+        template <typename TElement>
+        [[nodiscard]] static bool duplicateItem( vector<TElement>& inoutList, size_t index, size_t maxCount, size_t stride = 1 )
         {
-            if ( index >= inoutListItem.size() || inoutListItem.size() >= maxCount )
+            SW_ASSERT( stride > 0 );
+            const size_t count = inoutList.size() / stride;
+            if ( index >= count || count >= maxCount )
                 return false;
-            const TItem copy = inoutListItem[index];
-            inoutListItem.insert( inoutListItem.begin() + static_cast<ptrdiff_t>( index + 1 ), copy );
+            const auto       itFirst = inoutList.begin() + static_cast<ptrdiff_t>( index * stride );
+            vector<TElement> copy( itFirst, itFirst + static_cast<ptrdiff_t>( stride ) ); // insert 가 재할당해도 원본을 읽도록 먼저 복사한다
+            inoutList.insert( itFirst + static_cast<ptrdiff_t>( stride ), copy.begin(), copy.end() );
             return true;
         }
         /** @brief 항목 @p index 와 그 위 항목을 바꿉니다. 첫 항목이거나 범위 밖이면 false 입니다. */
-        template <typename TItem>
-        [[nodiscard]] static bool moveItemUp( vector<TItem>& inoutListItem, size_t index )
+        template <typename TElement>
+        [[nodiscard]] static bool moveItemUp( vector<TElement>& inoutList, size_t index, size_t stride = 1 )
         {
-            if ( index == 0 || index >= inoutListItem.size() )
+            SW_ASSERT( stride > 0 );
+            if ( index == 0 || index >= inoutList.size() / stride )
                 return false;
-            std::swap( inoutListItem[index - 1], inoutListItem[index] );
+            for ( size_t element = 0; element < stride; ++element )
+            {
+                std::swap( inoutList[( index - 1 ) * stride + element], inoutList[index * stride + element] );
+            }
             return true;
         }
-        /** @brief 항목 @p index 와 그 아래 항목을 바꿉니다. 마지막 항목이거나 범위 밖이면 false 입니다. */
-        template <typename TItem>
-        [[nodiscard]] static bool moveItemDown( vector<TItem>& inoutListItem, size_t index )
+        /** @brief 항목 @p index 와 그 아래 항목을 바꿉니다. 마지막 항목이거나 범위 밖이면 false 입니다(아래 항목을 위로 올리는 것과 같다). */
+        template <typename TElement>
+        [[nodiscard]] static bool moveItemDown( vector<TElement>& inoutList, size_t index, size_t stride = 1 )
         {
-            if ( index + 1 >= inoutListItem.size() )
-                return false;
-            std::swap( inoutListItem[index], inoutListItem[index + 1] );
-            return true;
+            return moveItemUp( inoutList, index + 1, stride );
         }
 
         /**
          * @brief 눌린 동작을 목록에 적용합니다. 목록이 바뀌었으면 true 입니다(`Added` 는 늘 true, `None` 은 false, 범위 밖 · 상한 초과 동작은 false).
-         * @param maxCount 복제가 넘으면 안 되는 항목 수 상한입니다.
+         * @param maxCount 복제가 넘으면 안 되는 항목 수 상한입니다(`kUnlimitedCount`).
+         * @param stride 항목 하나의 원소 수(1 이상)입니다. 숫자 표는 행 원소 수(`MeshModifierParamDef::_stride`), 그 밖은 1 입니다.
          */
-        template <typename TItem>
-        [[nodiscard]] static bool applyListAction( const MeshModifierListAction& action, vector<TItem>& inoutListItem, size_t maxCount )
+        template <typename TElement>
+        [[nodiscard]] static bool applyListAction( const MeshModifierListAction& action, vector<TElement>& inoutList, size_t maxCount, size_t stride = 1 )
         {
             switch ( action._kind )
             {
@@ -124,19 +126,19 @@ namespace sw::editor
                 }
                 case MeshModifierListActionKind::MoveUp:
                 {
-                    return moveItemUp( inoutListItem, action._index );
+                    return moveItemUp( inoutList, action._index, stride );
                 }
                 case MeshModifierListActionKind::MoveDown:
                 {
-                    return moveItemDown( inoutListItem, action._index );
+                    return moveItemDown( inoutList, action._index, stride );
                 }
                 case MeshModifierListActionKind::Duplicate:
                 {
-                    return duplicateItem( inoutListItem, action._index, maxCount );
+                    return duplicateItem( inoutList, action._index, maxCount, stride );
                 }
                 case MeshModifierListActionKind::Remove:
                 {
-                    return removeItem( inoutListItem, action._index );
+                    return removeItem( inoutList, action._index, stride );
                 }
             }
             return false;

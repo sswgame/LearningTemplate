@@ -31,8 +31,7 @@ namespace sw::editor
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;
-            return MeshModifier::fromAxisPoint(
-                shadermath::MeshModifierMath::applyPivotAdjust( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( getVector3( _offsetParam ), 0 ) ), 0 );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyPivotAdjust( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( getVector3( _offsetParam ) ) ) );
         }
 
     private:

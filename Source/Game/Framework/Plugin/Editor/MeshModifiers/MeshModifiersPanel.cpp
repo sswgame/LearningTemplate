@@ -911,7 +911,7 @@ namespace sw::editor
         }
 
         // 표를 다 그린 뒤 행을 옮긴다(그리는 도중에 바꾸면 행 번호와 입력칸이 어긋난다). 범위는 방금 그린 행이라 맞다
-        bChanged |= MeshModifierParamEdit::applyRowAction( rowAction, listNumber, stride );
+        bChanged |= MeshModifierParamEdit::applyListAction( rowAction, listNumber, MeshModifierParamEdit::kUnlimitedCount, stride ); // stride 는 위에서 1 이상으로 맞췄다
         if ( bChanged )
         {
             // 칸은 사본(`listNumber`)을 고쳤다 — 모디파이어에 넣는 이 한 번이 편집이다

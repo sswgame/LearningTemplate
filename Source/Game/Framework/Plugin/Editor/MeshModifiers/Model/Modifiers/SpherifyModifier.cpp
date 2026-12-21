@@ -32,10 +32,9 @@ namespace sw::editor
             const float3  size   = context._bounds.getSize();
             const float3  center = context._bounds.getCenter();
             const float32 radius = shadermath::MeshModifierMath::computeSpherifyRadius( size._x, size._y, size._z );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applySpherify( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( center, 0 ),
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applySpherify( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( center ),
                                                                                              ( point._position - center ).getLength(), getFloat( _percentParam ), radius,
-                                                                                             context._bounds.isValid() ),
-                                                0 );
+                                                                                             context._bounds.isValid() ) );
         }
 
     private:

@@ -30,13 +30,11 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32                        axis   = context._axisIndex;
-            const shadermath::ModifierAxisPoint size   = MeshModifier::toAxisPoint( context._bounds.getSize(), axis );
-            const shadermath::ModifierAxisPoint offset = MeshModifier::toAxisPoint( point._position - context._bounds.getCenter(), axis );
+            const shadermath::ModifierAxisPoint size   = context.toAxisPoint( context._bounds.getSize() );
+            const shadermath::ModifierAxisPoint offset = context.toAxisPoint( point._position - context._bounds.getCenter() );
             const float32                       ratio  = shadermath::MeshModifierMath::computeSculptRatio( offset._u, offset._v, size._u, size._v );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::addScaled( MeshModifier::toAxisPoint( point._position, axis ), MeshModifier::toAxisPoint( point._normal, axis ),
-                                                                                         getFloat( _strengthParam ) * evaluateCurve( _curveParam, ratio ) ),
-                                                axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::addScaled( context.toAxisPoint( point._position ), context.toAxisPoint( point._normal ),
+                                                                                   getFloat( _strengthParam ) * evaluateCurve( _curveParam, ratio ) ) );
         }
 
     private:

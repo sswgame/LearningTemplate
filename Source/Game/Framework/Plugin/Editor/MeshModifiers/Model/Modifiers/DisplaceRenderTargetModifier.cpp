@@ -89,10 +89,9 @@ namespace sw::editor
             const float3& offset = getVector3( _offsetParam );
             const float2  uv{ point._uv._x * tiling._x + offset._x, point._uv._y * tiling._y + offset._y };
             const float4  color = context._pTexture->sample( uv );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyTextureDisplace( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( point._normal, 0 ),
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyTextureDisplace( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( point._normal ),
                                                                                                     amount, MeshModifier::pickTextureChannel( color, getInt( _channelParam ) ),
-                                                                                                    getFloat( _midLevelParam ), bSampled ),
-                                                0 );
+                                                                                                    getFloat( _midLevelParam ), bSampled ) );
         }
 
     private:

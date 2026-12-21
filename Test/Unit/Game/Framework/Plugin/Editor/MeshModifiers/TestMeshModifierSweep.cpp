@@ -13,6 +13,7 @@
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/DeformableModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
@@ -420,6 +421,27 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChang
     SW_EXPECT_EQUAL( 0, session.getStack().getModifierCount() );
     session.clearTarget();
     SW_EXPECT_FALSE( session.isStackUnsaved() );
+}
+
+// 항목 연산은 원소 1 개 목록과 숫자 표(행 = 원소 stride 개)가 한 벌이다 — 행 단위로도 범위 · 상한 · 순서가 같다.
+SW_TEST_CASE( MeshModifierParamEditTest, ListActionWorksOnWholeRows )
+{
+    using Edit           = MeshModifierParamEdit;
+    const auto isSameList = []( const vector<float32>& lhs, const vector<float32>& rhs )
+    { return lhs.size() == rhs.size() && std::equal( lhs.begin(), lhs.end(), rhs.begin() ); };
+    vector<float32> list{ 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f }; // 행 3 개(stride 2)
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveUp, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( isSameList( list, { 3.0f, 4.0f, 1.0f, 2.0f, 5.0f, 6.0f } ) );
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveDown, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::MoveDown, 2 }, list, Edit::kUnlimitedCount, 2 ) ); // 마지막 행
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::Duplicate, 0 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( isSameList( list, { 3.0f, 4.0f, 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::Duplicate, 0 }, list, 4, 2 ) ); // 행 4 개로 상한에 찼다
+    SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::Remove, 1 }, list, Edit::kUnlimitedCount, 2 ) );
+    SW_EXPECT_TRUE( isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::Remove, 3 }, list, Edit::kUnlimitedCount, 2 ) ); // 범위 밖
+    SW_EXPECT_EQUAL( size_t{ 6 }, list.size() );
 }
 
 SW_TEST_FILE_END()

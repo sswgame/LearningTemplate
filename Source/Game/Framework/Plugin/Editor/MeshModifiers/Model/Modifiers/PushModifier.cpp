@@ -29,8 +29,7 @@ namespace sw::editor
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
             (void)context;
-            return MeshModifier::fromAxisPoint(
-                shadermath::MeshModifierMath::addScaled( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( point._normal, 0 ), getFloat( _amountParam ) ), 0 );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::addScaled( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( point._normal ), getFloat( _amountParam ) ) );
         }
 
     private:

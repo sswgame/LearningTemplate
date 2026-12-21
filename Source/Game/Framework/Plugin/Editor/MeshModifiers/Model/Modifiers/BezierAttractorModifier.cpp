@@ -36,13 +36,13 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
-            const shadermath::ModifierAxisPoint position = MeshModifier::toAxisPoint( point._position, 0 );
+            const shadermath::ModifierAxisPoint position = MeshModifier::toFreePoint( point._position );
             const shadermath::ModifierAxisPoint closest  = shadermath::MeshModifierMath::findClosestOnBezier(
-                position, MeshModifier::toAxisPoint( getVector3( _point0Param ), 0 ), MeshModifier::toAxisPoint( getVector3( _point1Param ), 0 ),
-                MeshModifier::toAxisPoint( getVector3( _point2Param ), 0 ), MeshModifier::toAxisPoint( getVector3( _point3Param ), 0 ) );
-            const float32 distance = ( MeshModifier::fromAxisPoint( closest, 0 ) - point._position ).getLength();
-            return MeshModifier::fromAxisPoint(
-                shadermath::MeshModifierMath::applyAttractor( position, closest, distance, getFloat( _strengthParam ), getFloat( _radiusParam ), getFloat( _falloffParam ) ), 0 );
+                position, MeshModifier::toFreePoint( getVector3( _point0Param ) ), MeshModifier::toFreePoint( getVector3( _point1Param ) ),
+                MeshModifier::toFreePoint( getVector3( _point2Param ) ), MeshModifier::toFreePoint( getVector3( _point3Param ) ) );
+            const float32 distance = ( MeshModifier::fromFreePoint( closest ) - point._position ).getLength();
+            return MeshModifier::fromFreePoint(
+                shadermath::MeshModifierMath::applyAttractor( position, closest, distance, getFloat( _strengthParam ), getFloat( _radiusParam ), getFloat( _falloffParam ) ) );
         }
 
     private:

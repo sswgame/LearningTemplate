@@ -31,10 +31,9 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applySimpleMod( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( getVector3( _offsetParam ), 0 ),
-                                                                                              MeshModifier::toAxisPoint( getVector3( _linearParam ), 0 ),
-                                                                                              MeshModifier::toAxisPoint( getVector3( _quadraticParam ), 0 ) ),
-                                                0 );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applySimpleMod( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( getVector3( _offsetParam ) ),
+                                                                                              MeshModifier::toFreePoint( getVector3( _linearParam ) ),
+                                                                                              MeshModifier::toFreePoint( getVector3( _quadraticParam ) ) ) );
         }
 
     private:

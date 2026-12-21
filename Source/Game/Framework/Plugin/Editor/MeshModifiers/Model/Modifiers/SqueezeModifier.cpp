@@ -30,9 +30,7 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis = context._axisIndex;
-            return MeshModifier::fromAxisPoint(
-                shadermath::MeshModifierMath::applySqueeze( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amountParam ), getFloat( _preserveParam ) ), axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applySqueeze( context.toAxisPoint( point._position ), getFloat( _amountParam ), getFloat( _preserveParam ) ) );
         }
 
     private:

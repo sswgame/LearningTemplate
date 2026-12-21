@@ -69,10 +69,9 @@ namespace sw::editor
             if ( listLayer.size() < 4 )
                 return point._position;
             using shadermath::MeshModifierMath;
-            const uint32                        axis   = context._axisIndex;
-            const shadermath::ModifierAxisPoint size   = MeshModifier::toAxisPoint( context._bounds.getSize(), axis );
-            const shadermath::ModifierAxisPoint lower  = MeshModifier::toAxisPoint( context._bounds._min, axis );
-            const shadermath::ModifierAxisPoint origin = MeshModifier::toAxisPoint( point._position, axis );
+            const shadermath::ModifierAxisPoint size   = context.toAxisPoint( context._bounds.getSize() );
+            const shadermath::ModifierAxisPoint lower  = context.toAxisPoint( context._bounds._min );
+            const shadermath::ModifierAxisPoint origin = context.toAxisPoint( point._position );
             const float32                       ratioU = MeshModifierMath::computeSculptLayerRatio( origin._u, lower._u, size._u );
             const float32                       ratioV = MeshModifierMath::computeSculptLayerRatio( origin._v, lower._v, size._v );
 
@@ -83,7 +82,7 @@ namespace sw::editor
                 const float32 distance = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, listLayer[index], listLayer[index + 1], radius );
                 height                 = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3], evaluateLayerCurve( listCurve, index / 4, distance ) );
             }
-            return MeshModifier::fromAxisPoint( MeshModifierMath::addScaled( origin, MeshModifier::toAxisPoint( point._normal, axis ), height ), axis );
+            return context.fromAxisPoint( MeshModifierMath::addScaled( origin, context.toAxisPoint( point._normal ), height ) );
         }
 
     private:

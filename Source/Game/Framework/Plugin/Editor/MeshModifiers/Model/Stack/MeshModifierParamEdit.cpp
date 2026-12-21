@@ -1,6 +1,6 @@
 /**
  * @file MeshModifierParamEdit.cpp
- * @brief 패널 매개변수 편집의 순수 로직을 구현합니다 — NumberList 행 연산, 열 선언 검사, 구역 순서(목록 항목 연산은 헤더의 템플릿).
+ * @brief 패널 매개변수 편집의 순수 로직을 구현합니다 — NumberList 행 수 · 추가, 열 선언 검사, 구역 순서(목록 항목 연산은 헤더의 템플릿).
  */
 #include "pch.h"
 
@@ -24,17 +24,6 @@ namespace sw::editor
         struct MeshModifierParamEditInternal
         {
             static size_t getSafeStride( uint32 stride ) { return stride == 0 ? 1 : static_cast<size_t>( stride ); }
-
-            /** @brief 두 행의 원소를 바꿉니다. 호출하는 쪽이 범위를 확인했습니다. */
-            static void swapRows( vector<float32>& inoutListNumber, size_t stride, size_t rowA, size_t rowB )
-            {
-                for ( size_t element = 0; element < stride; ++element )
-                {
-                    const float32 value                      = inoutListNumber[rowA * stride + element];
-                    inoutListNumber[rowA * stride + element] = inoutListNumber[rowB * stride + element];
-                    inoutListNumber[rowB * stride + element] = value;
-                }
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -82,75 +71,6 @@ namespace sw::editor
         const size_t safeStride = MeshModifierParamEditInternal::getSafeStride( stride );
         inoutListNumber.resize( getRowCount( inoutListNumber, stride ) * safeStride ); // 남는 원소는 버린다(저장 시 어차피 잘린다)
         inoutListNumber.insert( inoutListNumber.end(), safeStride, 0.0f );
-    }
-
-    bool MeshModifierParamEdit::removeRow( vector<float32>& inoutListNumber, uint32 stride, size_t row )
-    {
-        if ( row >= getRowCount( inoutListNumber, stride ) )
-            return false;
-        const size_t safeStride = MeshModifierParamEditInternal::getSafeStride( stride );
-        const auto   itFirst    = inoutListNumber.begin() + static_cast<ptrdiff_t>( row * safeStride );
-        inoutListNumber.erase( itFirst, itFirst + static_cast<ptrdiff_t>( safeStride ) );
-        return true;
-    }
-
-    bool MeshModifierParamEdit::duplicateRow( vector<float32>& inoutListNumber, uint32 stride, size_t row )
-    {
-        if ( row >= getRowCount( inoutListNumber, stride ) )
-            return false;
-        const size_t    safeStride = MeshModifierParamEditInternal::getSafeStride( stride );
-        vector<float32> listCopy( inoutListNumber.begin() + static_cast<ptrdiff_t>( row * safeStride ),
-                                  inoutListNumber.begin() + static_cast<ptrdiff_t>( ( row + 1 ) * safeStride ) );
-        inoutListNumber.insert( inoutListNumber.begin() + static_cast<ptrdiff_t>( ( row + 1 ) * safeStride ), listCopy.begin(), listCopy.end() );
-        return true;
-    }
-
-    bool MeshModifierParamEdit::moveRowUp( vector<float32>& inoutListNumber, uint32 stride, size_t row )
-    {
-        if ( row == 0 || row >= getRowCount( inoutListNumber, stride ) )
-            return false;
-        MeshModifierParamEditInternal::swapRows( inoutListNumber, MeshModifierParamEditInternal::getSafeStride( stride ), row - 1, row );
-        return true;
-    }
-
-    bool MeshModifierParamEdit::moveRowDown( vector<float32>& inoutListNumber, uint32 stride, size_t row )
-    {
-        if ( row + 1 >= getRowCount( inoutListNumber, stride ) )
-            return false;
-        MeshModifierParamEditInternal::swapRows( inoutListNumber, MeshModifierParamEditInternal::getSafeStride( stride ), row, row + 1 );
-        return true;
-    }
-
-    bool MeshModifierParamEdit::applyRowAction( const MeshModifierListAction& action, vector<float32>& inoutListNumber, uint32 stride )
-    {
-        switch ( action._kind )
-        {
-            case MeshModifierListActionKind::None:
-            {
-                return false;
-            }
-            case MeshModifierListActionKind::Added:
-            {
-                return true;
-            }
-            case MeshModifierListActionKind::MoveUp:
-            {
-                return moveRowUp( inoutListNumber, stride, action._index );
-            }
-            case MeshModifierListActionKind::MoveDown:
-            {
-                return moveRowDown( inoutListNumber, stride, action._index );
-            }
-            case MeshModifierListActionKind::Duplicate:
-            {
-                return duplicateRow( inoutListNumber, stride, action._index );
-            }
-            case MeshModifierListActionKind::Remove:
-            {
-                return removeRow( inoutListNumber, stride, action._index );
-            }
-        }
-        return false;
     }
 
     bool MeshModifierParamEdit::matchesComponentHint( const GameObject& object, const utf8* pComponentHint )

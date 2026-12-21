@@ -30,12 +30,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis   = context._axisIndex;
-            float3       radial = point._position;
-            MeshModifier::setComponent( radial, axis, 0.0f );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRadius( MeshModifier::toAxisPoint( point._position, axis ), radial.getLength(), getFloat( _percentParam ),
-                                                                                           getFloat( _radiusParam ), true ),
-                                                axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyRadius( context.toAxisPoint( point._position ), context.getRadialDistance( point._position ), getFloat( _percentParam ),
+                                                                                     getFloat( _radiusParam ), true ) );
         }
 
     private:
