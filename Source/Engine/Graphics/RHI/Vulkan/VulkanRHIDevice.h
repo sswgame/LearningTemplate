@@ -231,7 +231,7 @@ namespace sw
         /** @brief 기록 중인 프레임의 인플라이트 칸(0..kMaxFrameCountInFlight-1)입니다. 어느 스레드에서나 읽는다. */
         uint32 getFrameSlot() const { return _frameFenceRing.getRecordingSlot(); }
         /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스입니다. */
-        uint32 getTimestampBase() const { return getFrameSlot() * constant::render::kMaxGPUTimestampSlot; }
+        uint32 getTimestampBase() const { return _frameFenceRing.getTimestampBase(); }
         /** @brief 슬롯 하나를 기록했다고 표시합니다. 여러 패스 스레드가 동시에 부를 수 있습니다. */
         void markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
         /** @brief 비동기 컴퓨트 큐 리스트가 슬롯을 적었습니다(그래픽스 큐와 겹치는 슬롯을 가린다). */

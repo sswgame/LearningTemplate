@@ -1119,7 +1119,7 @@ namespace sw
             return;
 
         // glQueryCounter 는 Begin/End 쌍이 아니다. 한 번 부르면 "여기까지 GPU 가 끝낸 시각" 이 찍힌다.
-        glQueryCounter( _arrTimestampQuery[_frameFenceRing.getRecordingSlot() * constant::render::kMaxGPUTimestampSlot + slotIndex], GL_TIMESTAMP );
+        glQueryCounter( _arrTimestampQuery[_frameFenceRing.getTimestampBase() + slotIndex], GL_TIMESTAMP );
         _timestampRing.markWritten( slotIndex );
     }
 
@@ -1149,7 +1149,7 @@ namespace sw
         if ( bNoTimestampsToRead )
             return;
 
-        const uint32         base = ringSlot * constant::render::kMaxGPUTimestampSlot;
+        const uint32         base = _frameFenceRing.getTimestampBase();
         uint64               arrTick[constant::render::kMaxGPUTimestampSlot]{};
         GPUTimestampSlotMask readyMask{};
         for ( uint32 slotIndex = 0; slotIndex < constant::render::kMaxGPUTimestampSlot; ++slotIndex )
