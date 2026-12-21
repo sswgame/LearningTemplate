@@ -197,11 +197,12 @@ namespace sw
             /** @brief (pid, tid) 의 스레드 번호를 찾고, 없으면 `tid N` 이름으로 새로 더합니다. */
             size_t findThread( ProfilerLoadedTrace& inoutTrace, int64 pid, int64 tid )
             {
-                const ThreadKey        key{ pid, tid };
-                const optional<size_t> found = VectorUtil::findIndex( _listKey, key );
-                if ( found.has_value() )
-                    return *found;
-                _listKey.push_back( key );
+                unordered_map<int64, size_t>& mapThreadOfProcess = _mapThreadIndex[pid]; // 사건마다 부르므로 스레드 목록을 선형으로 찾지 않는다
+                const auto                    found              = mapThreadOfProcess.find( tid );
+                if ( found != mapThreadOfProcess.end() )
+                    return found->second;
+                mapThreadOfProcess.emplace( tid, _listKey.size() );
+                _listKey.push_back( ThreadKey{ pid, tid } );
                 ProfilerTimelineThread                   thread;
                 StringBuilder<constant::buffer::kMax256> nameBuilder;
                 nameBuilder.appendFormat( "tid %#", tid );
@@ -256,17 +257,16 @@ namespace sw
             {
                 int64 _pid;
                 int64 _tid;
-
-                bool operator==( const ThreadKey& other ) const { return _pid == other._pid && _tid == other._tid; }
             };
             struct ProcessName
             {
                 int64  _pid;
                 string _name;
             };
-            vector<ThreadKey>             _listKey;
-            vector<ProcessName>           _listProcessName; ///< 합친 파일이면 스레드 줄 앞에 프로세스 이름을 붙인다
-            unordered_map<string, uint32> _mapSlotIndex;    ///< 구간 이름 → `_listSlotName` 번호
+            vector<ThreadKey>                                  _listKey;
+            vector<ProcessName>                                _listProcessName; ///< 합친 파일이면 스레드 줄 앞에 프로세스 이름을 붙인다
+            unordered_map<string, uint32>                      _mapSlotIndex;    ///< 구간 이름 → `_listSlotName` 번호
+            unordered_map<int64, unordered_map<int64, size_t>> _mapThreadIndex;  ///< pid → tid → `_listKey` 번호
         };
 
         struct ProfilerTraceExportInternal
