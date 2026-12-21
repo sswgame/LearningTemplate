@@ -531,7 +531,7 @@ SW_TEST_CASE( MathTest, Matrix4x4TRSAndInversion )
     const sw::float4x4 affine = sw::float4x4::makeTrs( sw::float3( 1.0f, -2.0f, 3.0f ), sw::quaternion::makeFromAxisAngle( sw::float3( 0.0f, 1.0f, 1.0f ), 0.7f ), sw::float3( 2.0f, 0.5f, 3.0f ) );
     const sw::float4x4 general = affine.inverse();
     const sw::float4x4 fast    = affine.inverseAffine();
-    for ( sw::uint32 index = 0; index < 16; ++index )
+    for ( uint32 index = 0; index < 16; ++index )
     {
         SW_EXPECT_NEAR( general.data()[index], fast.data()[index], 1e-4f );
     }
