@@ -349,16 +349,15 @@ namespace sw::editor
         ImGui::DockBuilderAddNode( id, ImGuiDockNodeFlags_DockSpace );
         ImGui::DockBuilderSetNodeSize( id, workSize );
 
-        ImGuiID dockMain = id;
-        ImGuiID dockLeft{ 0 };
-        ImGuiID dockRight{ 0 };
-        ImGuiID dockBottom{ 0 };
-        ImGuiID dockTop{ 0 };
+        ImGuiID                  dockMain = id;
+        ImGuiID                  dockLeft{ 0 };
+        ImGuiID                  dockRight{ 0 };
+        ImGuiID                  dockBottom{ 0 };
+        [[maybe_unused]] ImGuiID dockTop{ 0 };
 
         ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Left, split->_leftRatio, &dockLeft, &dockMain );
         ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Right, split->_rightRatio, &dockRight, &dockMain );
         ImGui::DockBuilderSplitNode( dockMain, ImGuiDir_Down, split->_bottomRatio, &dockBottom, &dockMain );
-        (void)dockTop;
 
         // 패널마다 제가 밝힌 영역(`EditorPanel::getDefaultDockSlot`)에 등록된 제목으로 붙인다. 제목을 여기 따로 적으면 패널 쪽에서 제목이 바뀔 때
         // `DockBuilderDockWindow` 가 모르는 이름을 조용히 받아 그 패널이 떠 있는 창이 된다(프리팹 오버라이드 도구가 씬 뷰를 덮었다).

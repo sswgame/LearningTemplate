@@ -551,7 +551,7 @@ namespace sw
                     listDependency.push_back( pName );
             };
             const auto isKitListed = [&parts]( const utf8* pName )
-            { return parts._config._mapKit.find( string( pName ) ) != parts._config._mapKit.end(); };
+            { return parts._config._mapKit.find( string_view( pName ) ) != parts._config._mapKit.end(); };
             for ( const utf8* pRequired : kit->getRequiredKits() )
             {
                 if ( isKitListed( pRequired ) == false )

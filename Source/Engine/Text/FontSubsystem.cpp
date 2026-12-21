@@ -176,9 +176,8 @@ namespace sw
     void FontSubsystem::shutdown()
     {
         _glyphCache.reset();
-        for ( const auto& [key, face] : _mapOpenedFile )
+        for ( [[maybe_unused]] const auto& [key, face] : _mapOpenedFile )
         {
-            (void)key;
             _rasterizer->unloadFace( face );
         }
         _mapOpenedFamilyFace.clear();

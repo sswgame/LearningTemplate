@@ -41,10 +41,12 @@ namespace sw::editor
         ReflectCallResult _firstFailure{ ReflectCallResult::Ok }; ///< 처음 실패한 대상의 갈래. 모두 성공이면 Ok
         uint32            _targetCount{ 0 };                      ///< 부른 대상 수(그 사이 사라진 대상은 세지 않는다)
         uint32            _failureCount{ 0 };                     ///< 그중 실패한 대상 수
+        uint64            _version{ 0 };                          ///< `begin` · `record` 마다 오른다 — 결과 글 캐시(`LocalizedFormatCache`)의 키
 
         /** @brief 메서드 @p methodName 의 새 호출로 비웁니다. */
         void begin( string_view methodName )
         {
+            ++_version;
             _methodName   = string{ methodName };
             _returnText   = {};
             _firstFailure = ReflectCallResult::Ok;
@@ -56,6 +58,7 @@ namespace sw::editor
         void record( ReflectCallResult result, const ReflectedValue& returnValue )
         {
             const bool bFirstSuccess = result == ReflectCallResult::Ok && _targetCount == _failureCount;
+            ++_version;
             ++_targetCount;
             if ( result != ReflectCallResult::Ok )
             {

@@ -162,7 +162,7 @@ namespace sw::editor
         desc._target._pInstance = _model.editSelectedEmitter();
         desc._target._pType     = VFXPreviewViewModel::getEmitterType();
         desc._target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &VFXPreviewPanel::onEmitterPropertyEdited, this );
-        desc._listHidden        = _model.collectHiddenProperties();
+        desc._hiddenProperty    = _model.findHiddenProperty();
         switch ( _grid.drawItemEditor( desc ) )
         {
             case EditorItemEdit::Duplicate:

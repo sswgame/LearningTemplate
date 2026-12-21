@@ -47,9 +47,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Stats.PlatformAchievementCount` 입니다. 플랫폼(로컬 구현)이 받은 업적 수 — 추적기에서 플랫폼까지 닿았는지 본다. */
-            [[nodiscard]] static bool tryGetPlatformAchievementCount( const GameObjectManager* pManager, float64& outValue )
+            [[nodiscard]] static bool tryGetPlatformAchievementCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                (void)pManager;
                 const PlayerStatsSubsystem* const  pSubsystem = game::findSubsystem<PlayerStatsSubsystem>();
                 const LocalPlatformServices* const pLocal     = pSubsystem != nullptr ? pSubsystem->findLocalPlatform() : nullptr;
                 if ( pLocal == nullptr )

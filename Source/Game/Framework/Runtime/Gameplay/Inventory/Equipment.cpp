@@ -333,11 +333,28 @@ namespace sw
         outStats.clear();
         for ( const EquipmentSlot& equipSlot : _listSlot )
         {
-            if ( equipSlot._item.isEmpty() || equipSlot._bSuppressed == SW_TRUE )
-                continue;
-            const ItemDef* pDef = _pCatalog->find( equipSlot._item._itemID );
+            const ItemDef* pDef = findStatDef( equipSlot );
             if ( pDef != nullptr )
                 outStats.merge( pDef->_stats );
         }
+    }
+
+    float32 Equipment::sumStat( const hashed_string& name ) const
+    {
+        float32 total = 0.0f;
+        for ( const EquipmentSlot& equipSlot : _listSlot )
+        {
+            const ItemDef* pDef = findStatDef( equipSlot );
+            if ( pDef != nullptr )
+                total += pDef->_stats.getValue( name );
+        }
+        return total;
+    }
+
+    const ItemDef* Equipment::findStatDef( const EquipmentSlot& slot ) const
+    {
+        if ( slot._item.isEmpty() || slot._bSuppressed == SW_TRUE )
+            return nullptr;
+        return _pCatalog->find( slot._item._itemID );
     }
 } // namespace sw

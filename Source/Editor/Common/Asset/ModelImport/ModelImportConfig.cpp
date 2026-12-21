@@ -226,6 +226,12 @@ namespace sw::editor
             inoutRule._listLOD.clear(); // 서술의 `lods` 는 규칙의 단계를 통째로 바꾼다(단계 사이 순서 검사가 한 목록 안에서만 뜻이 있다)
             bRead = parseLODKeys( ruleValue.get( "lods" ), inoutRule );
         }
+        // 경로 조건은 읽는 경계에서 한 번 `/마디/` 로 다듬는다(`matchesPath` 가 원본마다 다시 다듬지 않는다).
+        if ( bRead && inoutRule._filter.normalizePaths() == false )
+        {
+            SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleEmptyPath", "%#: includePaths · excludePaths has an entry with no folder name.", source );
+            bRead = false;
+        }
         if ( bRead && AnimationCodecRegistry::findCodecByName( inoutRule._animationCodec ) == nullptr )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.ModelImportConfigRuleUnknownAnimation", "ModelImportConfig rule '%#': unknown animationCodec '%#' (raw | acl).", inoutRule._name.c_str(),

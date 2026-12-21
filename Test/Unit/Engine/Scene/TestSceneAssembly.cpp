@@ -594,6 +594,71 @@ SW_TEST_CASE( SceneFileIDTableTest, MaxUsedIDNeverDropsAndSkipsWideIDs )
     SW_EXPECT_EQUAL( uint64{ 9 }, copy.getMaxUsedFileID() );
 }
 
+/**
+ * @brief [SceneObjectDataLayerTableTest] 표를 바꾸는 모든 길이 개정 번호를 올리고, 바뀌지 않으면 올리지 않으며, 통째로 되돌려도 번호가 내려가지 않는다
+ * @details 결함: 데이터 레이어 창이 프레임마다 표 전체를 세었다. 번호가 틀어지면(바뀌었는데 안 오르면) 창이 옛 개수를 보인다.
+ */
+SW_TEST_CASE( SceneObjectDataLayerTableTest, EveryChangeRaisesTheRevision )
+{
+    SceneObjectDataLayerTable table;
+    uint64                    revision = table.getRevision();
+    SW_EXPECT_TRUE( revision != 0 ); // 0 은 읽는 쪽의 "아직 세지 않음"
+
+    table.set( 10, { "A" } );
+    SW_EXPECT_TRUE( table.getRevision() > revision );
+    revision = table.getRevision();
+    table.set( 10, { "A", "B" } );
+    SW_EXPECT_TRUE( table.getRevision() > revision );
+    revision = table.getRevision();
+
+    table.erase( 99 ); // 없는 항목은 바뀌지 않는다
+    SW_EXPECT_EQUAL( revision, table.getRevision() );
+    table.erase( 10 );
+    SW_EXPECT_TRUE( table.getRevision() > revision );
+    revision = table.getRevision();
+    table.clear(); // 이미 비었다
+    SW_EXPECT_EQUAL( revision, table.getRevision() );
+
+    table.set( 11, { "A" } );
+    revision = table.getRevision();
+    table.set( 11, {} ); // 빈 목록은 항목을 지운다
+    SW_EXPECT_TRUE( table.getRevision() > revision );
+    SW_EXPECT_TRUE( table.find( 11 ) == nullptr );
+
+    table.set( 12, { "A" } );
+    const SceneObjectDataLayerTable::Map captured = table.get();
+    revision                                      = table.getRevision();
+    table.clear();
+    SW_EXPECT_TRUE( table.getRevision() > revision );
+    revision = table.getRevision();
+    table.assign( captured ); // 복원은 옛 번호로 돌아가지 않는다
+    SW_EXPECT_TRUE( table.getRevision() > revision );
+    SW_EXPECT_TRUE( table.find( 12 ) != nullptr );
+}
+
+/** @brief [SceneObjectDataLayerTableTest] 씬의 레이어 편집 · 조립 되돌리기가 개정 번호를 올린다(데이터 레이어 창이 이 번호로 센 개수를 다시 쓴다) */
+SW_TEST_CASE( SceneObjectDataLayerTableTest, SceneEditsAndRestoreRaiseTheRevision )
+{
+    Scene             scene{ "Revision" };
+    GameObject* const pObject = scene.getObjectManager()->createGameObject( hashed_string( "Tagged" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    uint64 revision = scene.getObjectDataLayerRevision();
+
+    SW_REQUIRE_TRUE( scene.setSceneObjectDataLayers( pObject->getObjectID(), { "A" } ) );
+    SW_EXPECT_TRUE( scene.getObjectDataLayerRevision() > revision );
+    unordered_map<string, uint32> mapCount;
+    scene.countObjectsPerDataLayer( mapCount );
+    SW_EXPECT_EQUAL( uint32{ 1 }, mapCount["A"] );
+
+    const Scene::AssemblySnapshot snapshot = scene.captureAssembly();
+    SW_REQUIRE_TRUE( scene.setSceneObjectDataLayers( pObject->getObjectID(), {} ) );
+    revision = scene.getObjectDataLayerRevision();
+    scene.restoreAssembly( snapshot );
+    SW_EXPECT_TRUE( scene.getObjectDataLayerRevision() > revision );
+    scene.countObjectsPerDataLayer( mapCount );
+    SW_EXPECT_EQUAL( uint32{ 1 }, mapCount["A"] );
+}
+
 /** @brief [SceneAssemblyTest] 씬 인스턴스 멤버의 넓은 파일 id 는 세이브 복원이 다시 붙여도 다음 파일 id 를 끌어올리지 않는다 */
 SW_TEST_CASE( SceneAssemblyTest, RestoredInstanceMembersDoNotRaiseTheNextFileID )
 {

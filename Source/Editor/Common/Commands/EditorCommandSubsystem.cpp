@@ -6,7 +6,9 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
@@ -71,7 +73,9 @@ namespace sw::editor
     void EditorCommandSubsystem::clear()
     {
         _listCommand.clear();
+        _mapCommandIndex.clear();
         _listMenu.clear();
+        _mapMenuIndex.clear();
         ++_commandRevision;
     }
 
@@ -84,6 +88,7 @@ namespace sw::editor
                 SW_LOG_WARNING_ID( "Editor.EditorCommandRegistryNotRegisteringCommand", "EditorCommandSubsystem: not registering a command with an empty id (label=%#)", desc._label.c_str() );
                 continue;
             }
+            _mapCommandIndex.emplace( desc._id, static_cast<uint32>( _listCommand.size() ) ); // 같은 id 가 또 오면 앞 것이 남는다(`validate` 가 겹침을 알린다)
             _listCommand.push_back( std::move( desc ) );
         }
         ++_commandRevision;
@@ -92,12 +97,14 @@ namespace sw::editor
 
     const EditorMenu* EditorCommandSubsystem::findMenu( string_view menuPath ) const
     {
-        return VectorUtil::findBy<&EditorMenu::_path>( _listMenu, menuPath );
+        const auto itMenu = ContainerUtil::find( _mapMenuIndex, menuPath );
+        return itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
     }
 
     void EditorCommandSubsystem::rebuildMenus()
     {
         _listMenu.clear();
+        _mapMenuIndex.clear();
 
         vector<uint32> listPlacedIndex;
         for ( uint32 index = 0; index < static_cast<uint32>( _listCommand.size() ); ++index )
@@ -110,10 +117,12 @@ namespace sw::editor
         // 순서대로 훑으므로 메뉴는 자기 가장 작은 순서의 항목을 만날 때 생긴다 — 메뉴끼리의 순서가 저절로 맞는다.
         for ( const uint32 commandIndex : listPlacedIndex )
         {
-            const EditorCommandDesc& desc  = _listCommand[commandIndex];
-            EditorMenu*              pMenu = VectorUtil::findBy<&EditorMenu::_path>( _listMenu, desc._menuPath );
+            const EditorCommandDesc& desc   = _listCommand[commandIndex];
+            const auto               itMenu = _mapMenuIndex.find( desc._menuPath ); // 명령마다 메뉴 목록을 훑으면 명령 수 × 메뉴 수다
+            EditorMenu*              pMenu  = itMenu != _mapMenuIndex.end() ? &_listMenu[itMenu->second] : nullptr;
             if ( pMenu == nullptr )
             {
+                _mapMenuIndex.emplace( desc._menuPath, static_cast<uint32>( _listMenu.size() ) );
                 EditorMenu& menu        = _listMenu.emplace_back();
                 menu._path              = desc._menuPath;
                 const size_t slashIndex = desc._menuPath.rfind( '/' );
@@ -151,7 +160,8 @@ namespace sw::editor
 
     const EditorCommandDesc* EditorCommandSubsystem::find( string_view commandID ) const
     {
-        return VectorUtil::findBy<&EditorCommandDesc::_id>( _listCommand, commandID );
+        const auto itCommand = ContainerUtil::find( _mapCommandIndex, commandID );
+        return itCommand != _mapCommandIndex.end() ? &_listCommand[itCommand->second] : nullptr;
     }
 
     bool EditorCommandSubsystem::isEnabled( const EditorCommandDesc& desc, const EditorCommandTarget& target )

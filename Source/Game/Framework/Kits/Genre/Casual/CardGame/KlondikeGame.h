@@ -107,7 +107,6 @@ namespace sw
         SW_DECLARE_STATE_IO();
 
         const KlondikeState& getState() const { return _state; }
-        const KlondikeRules& getSettings() const { return _settings; }
         int32                getUndoCount() const { return static_cast<int32>( _listHistory.size() ); }
         /** @brief 판이 바뀔 때마다 오르는 번호입니다(옮기기 · 뽑기 · 되돌리기 · 새 판 · 읽기). 같은 번호면 판이 같아 HUD 글을 다시 짜지 않아도 됩니다. 저장하지 않습니다. */
         uint32 getRevision() const { return _revision; }

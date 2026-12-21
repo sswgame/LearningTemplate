@@ -489,11 +489,6 @@ namespace sw
         return true;
     }
 
-    uint64 ReplicationServer::getOversizedNetObjectCount() const
-    {
-        return _oversizedNetObjectCount;
-    }
-
     bool ReplicationServer::isNetObjectDormant( const NetObjectState& netObject ) const
     {
         const uint32 tick = _world._tick;

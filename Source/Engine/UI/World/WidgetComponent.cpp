@@ -136,15 +136,13 @@ namespace sw
         setContent( std::move( content ) );
     }
 
-    string_view WidgetComponent::getDefaultDocument( const EngineDefaultAssets& documents ) const
+    string_view WidgetComponent::getDefaultDocument( const EngineDefaultAssets& /*documents*/ ) const
     {
-        (void)documents;
         return {};
     }
 
-    bool WidgetComponent::onDocumentCreated( Widget& content )
+    bool WidgetComponent::onDocumentCreated( Widget& /*content*/ )
     {
-        (void)content;
         return true;
     }
 
@@ -476,10 +474,8 @@ namespace sw
         }
     }
 
-    void WidgetComponent::onMarkerPlaced( Widget& marker, const WidgetMarkerPlacement& placement )
+    void WidgetComponent::onMarkerPlaced( Widget& /*marker*/, const WidgetMarkerPlacement& /*placement*/ )
     {
-        (void)marker;
-        (void)placement;
     }
 
     bool WidgetComponent::shouldShowMarker()

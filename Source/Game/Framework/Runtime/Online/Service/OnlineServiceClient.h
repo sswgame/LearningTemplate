@@ -96,9 +96,9 @@ namespace sw
         uint16                             getMethodRange() const;
         virtual void                       onServicePush( uint16 kind, BitReader& body ) = 0;
         /** @brief Hello 가 끝났을 때(처음 연결과 다시 연결) 불립니다. 계정 키트는 여기서 재접속 요청을 보냅니다. */
-        virtual void onClientReady( OnlineServiceClient& client ) { (void)client; }
+        virtual void onClientReady( OnlineServiceClient& /*client*/ ) {}
         /** @brief 연결이 끊겼을 때 불립니다. 다시 연결을 기다리며, 계정 키트는 로그인 상태를 해제합니다. */
-        virtual void onClientDisconnected( OnlineServiceClient& client ) { (void)client; }
+        virtual void onClientDisconnected( OnlineServiceClient& /*client*/ ) {}
 
     private:
         friend class OnlineServiceClient;

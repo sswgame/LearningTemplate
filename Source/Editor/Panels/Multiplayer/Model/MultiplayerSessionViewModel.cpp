@@ -71,9 +71,8 @@ namespace sw::editor
              * @brief `netplay.stop` — 모두에 정상 종료를 알리고 멈춤을 시작합니다(기다리지 않는다).
              * @details 끝은 감시 값 `Editor.NetPlayStopping` == 0 이고, 그때 `Multiplayer session stopped` 줄(합친 트레이스 경로)이 남는다.
              */
-            static DevCommandResult runStop( const vector<string>& listArgument )
+            static DevCommandResult runStop( const vector<string>& /*listArgument*/ )
             {
-                (void)listArgument;
                 EditorNetPlaySessionSubsystem* pSession = MultiplayerSessionViewModel::findRunningSession();
                 if ( pSession == nullptr )
                     return DevCommandReply::ok( "no multiplayer session is running" );

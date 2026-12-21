@@ -175,9 +175,9 @@ namespace sw
         return _stats;
     }
 
-    void TelemetrySpool::processJob( TelemetrySpoolJob& job, bool bStopping )
+    void TelemetrySpool::processJob( TelemetrySpoolJob& job, bool /*bStopping*/ )
     {
-        (void)bStopping; // 정지 중에 꺼낸 일도 끝까지 한다(받은 사건을 잃지 않는다) — 주인의 shutdown 이 이미 기다려 실제로는 남은 일이 없다
+        // 정지 중에 꺼낸 일도 끝까지 한다(받은 사건을 잃지 않는다) — 주인의 shutdown 이 이미 기다려 실제로는 남은 일이 없다
         {
             // 디스크 쓰기는 스풀 잠금 아래다 — 이 잠금은 워커와 조회만 잡고 게임 루프(`record` · `update`)는 잡지 않는다.
             const ScopedDeferredLog deferredLog;

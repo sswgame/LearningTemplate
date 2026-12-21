@@ -216,7 +216,6 @@ namespace sw::editor
         [[nodiscard]] bool tryGetCurveLength( string_view reference, float32& outLength ) const;
         [[nodiscard]] bool trySampleCurve( string_view reference, float32 fraction, float3& outPosition, float3& outTangent ) const;
         [[nodiscard]] bool tryGetMeshTriangles( string_view reference, vector<float3>& outListPosition ) const;
-        [[nodiscard]] bool trySampleTexture( string_view assetPath, const float2& uv, float4& outColor ) const;
         /** @brief 모디파이어 평가(`MeshModifierEvaluation::_pInputs`)에 넘기는 바깥 입력 창구입니다. 이 세션과 수명이 같습니다. */
         const IMeshModifierInputs& getModifierInputs() const { return _modifierInputs; }
 
@@ -240,7 +239,8 @@ namespace sw::editor
             {
                 return _session.tryGetMeshTriangles( reference, outListPosition );
             }
-            [[nodiscard]] bool trySampleTexture( string_view assetPath, const float2& uv, float4& outColor ) const override { return _session.trySampleTexture( assetPath, uv, outColor ); }
+            // CPU 표본기가 이미지를 읽어 캐시한다(파일 내용으로 갱신하므로 여기서 캐시를 비우지 않는다). 못 읽으면 nullptr 라 모디파이어가 항등이 된다
+            [[nodiscard]] shared_ptr<const MeshModifierTexture> acquireTexture( string_view assetPath ) const override { return _session._textureSampler.acquire( assetPath ); }
 
         private:
             const MeshModifierEditorSubsystem& _session;
@@ -306,7 +306,7 @@ namespace sw::editor
         string                      _meshPath;
         AABB                        _sourceBounds;
         GameObjectHandle            _target;
-        MeshModifierTextureSampler  _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`trySampleTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
+        MeshModifierTextureSampler  _textureSampler; ///< 텍스처 모디파이어가 읽는 이미지 캐시(`acquireTexture`). 세션이 소유해 에디터마다 따로이고 세션과 함께 사라진다
         ModifierInputs              _modifierInputs; ///< 모디파이어 평가에 넘기는 바깥 입력 창구(`getModifierInputs`)
         float32                     _previewTime;
         ListSelection               _selectedIndex;

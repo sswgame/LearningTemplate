@@ -50,8 +50,8 @@ namespace sw::editor
     {
         /** @brief 임포트가 돌고 있으면 그 수를 @p outStatus 에 담고 true 입니다. */
         [[nodiscard]] static bool gatherAssetImport( EditorAssetImportStatus& outStatus );
-        /** @brief 핫 리로드 임포트가 덮을지 묻고 있으면 그 파일을 @p outListRow 에 담고 true 입니다(언리얼 임포트의 덮어쓰기 확인). */
-        [[nodiscard]] static bool gatherAssetOverwrite( vector<EditorAssetOverwriteRow>& outListRow );
+        /** @brief 핫 리로드 임포트가 덮을지 묻는 파일 줄입니다(언리얼 임포트의 덮어쓰기 확인). 묻는 것이 없으면 비어 있다. 질문 목록이 바뀔 때까지 같은 목록을 돌려준다. */
+        [[nodiscard]] static const vector<EditorAssetOverwriteRow>& gatherAssetOverwrite();
         /** @brief 덮어쓰기 질문에 답합니다. @p bOverwrite 면 그 파일을 지우고 원본을 다시 임포트하고, 아니면 그대로 둔다(`AssetHotReloadSubsystem::answerOverwrite`). */
         static void answerAssetOverwrite( bool bOverwrite );
         /** @brief @p kind 베이크가 돌고 있으면 진행을 @p outStatus 에 담고 true 입니다. */

@@ -299,26 +299,26 @@ namespace sw::editor
         using Internal = ReflectedXMLDocumentInternal;
         if ( isInherited() )
         {
-            const string key = findItemKey( listName, index );
+            const string_view key = findItemKey( listName, index );
             return key.empty() ? nullptr : Internal::findByKey( _parsed, listName, findKeyAttribute( listName ), key );
         }
         const CatalogXMLElement* pList = Internal::findList( _parsed, listName );
         return pList != nullptr && index < pList->_listChild.size() ? &_parsed.getElement( pList->_listChild[index] ) : nullptr;
     }
 
-    string ReflectedXMLDocument::findKeyAttribute( string_view listName ) const
+    string_view ReflectedXMLDocument::findKeyAttribute( string_view listName ) const
     {
         const DataInheritanceSchema* pField = _pSchema->findField( listName );
-        return pField != nullptr ? pField->_keyAttribute : string{};
+        return pField != nullptr ? string_view{ pField->_keyAttribute } : string_view{};
     }
 
-    string ReflectedXMLDocument::findItemKey( string_view listName, uint32 index ) const
+    string_view ReflectedXMLDocument::findItemKey( string_view listName, uint32 index ) const
     {
         const CatalogXMLElement* pList        = ReflectedXMLDocumentInternal::findList( _flatParsed, listName );
-        const string             keyAttribute = pList != nullptr ? findKeyAttribute( listName ) : string{};
+        const string_view        keyAttribute = pList != nullptr ? findKeyAttribute( listName ) : string_view{};
         if ( keyAttribute.empty() || index >= pList->_listChild.size() )
             return {};
-        return string( _flatParsed.getElement( pList->_listChild[index] ).getAttributeValue( keyAttribute ) );
+        return _flatParsed.getElement( pList->_listChild[index] ).getAttributeValue( keyAttribute );
     }
 
     const CatalogXMLElement* ReflectedXMLDocument::findParentItem( string_view listName, string_view key ) const
@@ -334,10 +334,10 @@ namespace sw::editor
     bool ReflectedXMLDocument::commitInheritedProperty( string_view listName, string_view key, const CatalogXMLElement& parentItem, string_view itemText, const TypeInfo& itemType,
                                                         const PropertyInfo& property )
     {
-        using Internal            = ReflectedXMLDocumentInternal;
-        const string keyAttribute = findKeyAttribute( listName );
-        const utf8*  pName        = property._name.c_str();
-        if ( keyAttribute == pName )
+        using Internal                 = ReflectedXMLDocumentInternal;
+        const string_view keyAttribute = findKeyAttribute( listName );
+        const utf8*       pName        = property._name.c_str();
+        if ( keyAttribute == string_view{ pName } )
             return false; // 열쇠를 바꾸면 다른 원소다(그리드가 감춘다 — `isInheritedItem`)
         const string parentItemText = string( string_view{ _parentText }.substr( parentItem._begin, parentItem._end - parentItem._begin ) );
         string       deltaText;
@@ -357,7 +357,7 @@ namespace sw::editor
                 return false;
             const expected<string> added = CatalogXMLText::appendChildElement( text, *Internal::findList( parsed, listName ), parsed.getElements(), parentItem._name,
                                                                                {
-                                                                                   CatalogXMLNewAttribute{ keyAttribute, string( key ) }
+                                                                                   CatalogXMLNewAttribute{ string( keyAttribute ), string( key ) }
             } );
             if ( added.has_value() == false )
                 return false;
@@ -380,7 +380,7 @@ namespace sw::editor
             return false;
         const utf8*              pName       = property._name.c_str();
         const string             itemText    = XMLSerializer::serialize( pItem, itemType );
-        const string             key         = isInherited() ? findItemKey( listName, index ) : string{};
+        const string             key         = isInherited() ? string( findItemKey( listName, index ) ) : string{};
         const CatalogXMLElement* pParentItem = findParentItem( listName, key );
         const CatalogXMLElement* pTarget     = findItem( listName, index );
         const bool               bReplaces   = pTarget != nullptr && pTarget->getAttributeValue( DataInheritance::kOpAttribute ) == string_view{ DataInheritance::kOpReplace };
@@ -422,7 +422,7 @@ namespace sw::editor
         if ( isInherited() )
         {
             // 펼친 원소를 통째로 이 파일의 새 원소로 적고 자리만 원본 뒤로 옮긴다 — 부모에 없는 열쇠라 합쳐지지 않는다.
-            key                            = findItemKey( listName, index );
+            key                            = string( findItemKey( listName, index ) );
             const CatalogXMLElement* pItem = Internal::findByKey( _flatParsed, listName, keyAttribute, key );
             text                           = _text;
             parsed                         = _parsed;
@@ -472,7 +472,7 @@ namespace sw::editor
         if ( isEditable() == false )
             return false;
         const CatalogXMLElement* pTarget     = findItem( listName, index );
-        const string             key         = isInherited() ? findItemKey( listName, index ) : string{};
+        const string             key         = isInherited() ? string( findItemKey( listName, index ) ) : string{};
         const CatalogXMLElement* pParentItem = findParentItem( listName, key );
         string                   text        = _text;
         CatalogXMLText           parsed      = _parsed;
@@ -495,8 +495,8 @@ namespace sw::editor
                 return false;
             const expected<string> added = CatalogXMLText::appendChildElement( text, *Internal::findList( parsed, listName ), parsed.getElements(), pParentItem->_name,
                                                                                {
-                                                                                   CatalogXMLNewAttribute{ findKeyAttribute( listName ),                        key},
-                                                                                   CatalogXMLNewAttribute{DataInheritance::kOpAttribute, DataInheritance::kOpRemove}
+                                                                                   CatalogXMLNewAttribute{string( findKeyAttribute( listName ) ),                        key},
+                                                                                   CatalogXMLNewAttribute{         DataInheritance::kOpAttribute, DataInheritance::kOpRemove}
             } );
             if ( added.has_value() == false )
                 return false;

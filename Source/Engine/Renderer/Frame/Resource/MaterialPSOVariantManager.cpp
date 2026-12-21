@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/LogOnce.h"
@@ -293,6 +294,17 @@ namespace sw
         if ( listOpaqueRequest.empty() && listTransparentRequest.empty() )
             return;
 
+        // 입력(요청 · 패스 PSO · 저장소 변경 번호)이 앞 올림과 같으면 모든 키가 이미 저장소에 있다 — 키마다 잠금 조회(`beginMaterialPSO`)를 되풀이하지 않는다.
+        // 키는 올리기 앞에서 접는다 — 올리는 사이 저장소를 바꾼 쪽(이 올림 자신 · 다른 스레드)의 변경 번호는 다음 프레임 키와 어긋나 한 번 더 올리고 끝난다.
+        // 끝에서 접으면 렌더 스레드만 저장소를 쓴다는 전제에 기대, 사이에 낀 쓰기를 놓친 채 건너뛴다.
+        collectBatchTableKey( viewModeMask, _listBatchTableKeyScratch );
+        if ( _listBatchTableKeyScratch == _listEnsureKey )
+        {
+            SW_PROFILE_COUNT( "RT.PSO.ensureReused", 1 );
+            return;
+        }
+        _listEnsureKey.swap( _listBatchTableKeyScratch );
+
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
         {
             const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
@@ -532,10 +544,23 @@ namespace sw
     void MaterialPSOVariantManager::buildBatchPSOTable( uint32 viewModeMask )
     {
         SW_PROFILE_SCOPE( "RT.PSO.batchTable" );
+        if ( _pDevice == nullptr )
+        {
+            _listBatchPSO.clear();
+            _listBatchPSORow.clear();
+            _listBatchTableKey.clear();
+            return;
+        }
+        // 입력(요청 · 패스 PSO · 저장소 변경 번호)이 앞 프레임과 같으면 칸마다의 잠금 조회 결과도 같다 — 표를 그대로 쓴다. 정상 상태의 대부분 프레임이 여기서 끝난다.
+        collectBatchTableKey( viewModeMask, _listBatchTableKeyScratch );
+        if ( _listBatchTableKeyScratch == _listBatchTableKey )
+        {
+            SW_PROFILE_COUNT( "RT.PSO.batchTableReused", 1 );
+            return;
+        }
+        _listBatchTableKey.swap( _listBatchTableKeyScratch );
         _listBatchPSO.clear();
         _listBatchPSORow.clear();
-        if ( _pDevice == nullptr )
-            return;
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& )
         {
             const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
@@ -559,6 +584,39 @@ namespace sw
         SW_PROFILE_COUNT( "RT.PSO.batchTableEntries", _listBatchPSO.size() ); // 칸마다 캐시 공유 잠금 조회가 하나(변형 항목)에 레이아웃 하나 붙는다(`resolveBatchPSO`)
     }
 
+    void MaterialPSOVariantManager::collectBatchTableKey( uint32 viewModeMask, vector<uint64>& outKey ) const
+    {
+        outKey.clear();
+        // 저장소가 바뀌면(미리보기 렌더러가 바꿔 끼운다) 변경 번호가 우연히 같아도 다른 표다.
+        outKey.push_back( viewModeMask );
+        outKey.push_back( static_cast<uint64>( reinterpret_cast<uintptr_t>( _pCache ) ) );
+        outKey.push_back( _pCache->getGeneration() );
+        forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& )
+        {
+            outKey.push_back( passPSO.getPacked() );
+            outKey.push_back( static_cast<uint64>( passType ) );
+        } );
+        // 요청의 퍼뮤테이션 번호는 이번 스냅샷 목록의 번호라 같은 번호가 다른 해시를 가리킬 수 있다 — 표가 읽는 해시 셋을 함께 접는다(`resolveBatchPSO`).
+        const auto appendRequests = [&]( const vector<MaterialPSORequest>& listRequest )
+        {
+            outKey.push_back( listRequest.size() );
+            for ( const MaterialPSORequest& request : listRequest )
+            {
+                const GPUShaderPermutation* pPermutation = nullptr;
+                const bool                  bFound       = tryFindRequestPermutation( request, pPermutation );
+                const GPUShaderPermutation* pBase =
+                    pPermutation != nullptr && pPermutation->_basePermutation != kInvalidShaderPermutation ? _gpuScene.findShaderPermutation( pPermutation->_basePermutation ) : nullptr;
+                outKey.push_back( ( static_cast<uint64>( request._shaderPermutation ) << 16 ) | ( static_cast<uint64>( request._vertexFormat ) << 8 ) | ( request._bReverseCulling != SW_FALSE ? 2u : 0u ) |
+                                  ( bFound ? 1u : 0u ) );
+                outKey.push_back( pPermutation != nullptr ? pPermutation->_hash : 0 );
+                outKey.push_back( pPermutation != nullptr ? pPermutation->_fallbackHash : 0 );
+                outKey.push_back( pBase != nullptr ? pBase->_hash : 0 );
+            }
+        };
+        appendRequests( _listOpaquePSORequestScratch );
+        appendRequests( _listTransparentPSORequestScratch );
+    }
+
     bool MaterialPSOVariantManager::findBatchPSORow( RHIPipelineStateHandle passPSO, bool bTransparentBatch, RenderViewMode viewMode, const GPUMeshBatchPSO*& outPSO,
                                                      span<const uint32>& outListVariant ) const
     {
@@ -580,6 +638,6 @@ namespace sw
     uint32 MaterialPSOVariantManager::getPassViewModeMask( const RenderPassKindInfo& passInfo, uint32 viewModeMask )
     {
         // 보기 모드를 적용하지 않는 패스(그림자 · 깊이)는 모드마다 같은 PSO 다 — Lit 한 벌만 둔다(모드를 키에 섞으면 같은 PSO 를 또 만들고, 머티리얼 없는 배치는 찾는 키가 없어 그려지지 않았다).
-        return passInfo.shouldApplyViewMode() ? viewModeMask : ( 1u << static_cast<uint32>( RenderViewMode::Lit ) );
+        return passInfo.shouldApplyViewMode() ? viewModeMask : EnumUtil::bit<uint32>( RenderViewMode::Lit );
     }
 } // namespace sw

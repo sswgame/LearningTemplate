@@ -97,6 +97,15 @@ namespace sw
             _arrUV[0] = uv._x;
             _arrUV[1] = uv._y;
         }
+        [[nodiscard]] float2 getUV() const { return float2{ _arrUV[0], _arrUV[1] }; }
+        /** @brief 탄젠트의 x · y · z 입니다. w(손잡이 · 이음매 값)는 `_arrTangent[3]` 과 `makeSeamTangentW` 가 다룬다. */
+        [[nodiscard]] float3 getTangent() const { return float3{ _arrTangent[0], _arrTangent[1], _arrTangent[2] }; }
+        void                 setTangent( const float3& tangent )
+        {
+            _arrTangent[0] = tangent._x;
+            _arrTangent[1] = tangent._y;
+            _arrTangent[2] = tangent._z;
+        }
         void setColor( const float4& color )
         {
             _arrColor[0] = color._x;

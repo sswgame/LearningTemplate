@@ -88,7 +88,6 @@ namespace sw
         float3 getPlotOrigin() const;
 
         const HousingLayout& getLayout() const { return _layout; }
-        const Wallet&        getWallet() const { return _wallet; }
         FUNCTION( Watch = "Housing.Funds", Tooltip = "Balance of the target housing plot's wallet" )
         int64 getFunds() const;
         FUNCTION( Watch = "Housing.PlacementCount", Tooltip = "Placements on the target housing plot" )
@@ -118,7 +117,7 @@ namespace sw
 
     protected:
         [[nodiscard]] bool startGame() override;
-        void               updateGame( GameSeconds frameTime ) override { (void)frameTime; }
+        void               updateGame( GameSeconds /*frameTime*/ ) override {}
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         void               onViewsDespawned() override;
         bool               hasPendingSpawn() const override;

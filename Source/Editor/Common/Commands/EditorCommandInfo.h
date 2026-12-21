@@ -112,7 +112,8 @@ namespace sw::editor
         vector<EditorCommandInfo>     _listRow;
         vector<uint8>                 _listUsed;
         vector<EditorMenuText>        _listMenu;
-        unordered_map<string, uint32> _mapRowIndex; ///< 명령 id → `_listRow` 번호. 명령마다 줄 전체를 훑으면 명령 수²다
+        unordered_map<string, uint32> _mapMenuIndex; ///< 메뉴 경로 → `_listMenu` 번호(겹침 검사와 이름 찾기가 같은 표를 본다)
+        unordered_map<string, uint32> _mapRowIndex;  ///< 명령 id → `_listRow` 번호. 명령마다 줄 전체를 훑으면 명령 수²다
     };
 } // namespace sw::editor
 

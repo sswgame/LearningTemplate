@@ -9,11 +9,8 @@
 
 namespace sw
 {
-    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 maxInFlightCount )
+    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& /*queue*/, AsyncIOBackendKind /*kind*/, uint32 /*maxInFlightCount*/ )
     {
-        (void)queue;
-        (void)kind;
-        (void)maxInFlightCount;
         return nullptr;
     }
 } // namespace sw

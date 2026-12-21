@@ -46,8 +46,8 @@ namespace sw::editor
     struct SceneObjectReferencePickerState
     {
         string                            _preview;     ///< 미리보기 글: `<씬 파일> / <오브젝트>` · `(scene not loaded) …` · `(missing) …` · `(none)`
-        string                            _currentText; ///< 지금 값의 값 글 — 줄의 `_valueText` 와 같으면 지금 고른 줄이다
-        string                            _noneText;    ///< 빈 참조의 값 글. `_currentText` 와 같으면 아무것도 가리키지 않는다
+        string                            _currentText; ///< 지금 값의 값 글(`gatherValueTexts` 뒤에만 유효) — 줄의 `_valueText` 와 같으면 지금 고른 줄이다
+        string                            _noneText;    ///< 빈 참조의 값 글(`gatherValueTexts`). `_currentText` 와 같으면 아무것도 가리키지 않는다
         vector<SceneObjectReferenceScene> _listScene;   ///< 콤보가 열리는 프레임에만 채우고, 열린 동안은 그 줄을 그대로 그린다
         uint8                             _bWarn : 1;   ///< 씬은 올라와 있는데 오브젝트가 없다(결함) — 미리보기를 경고색으로
 
@@ -55,6 +55,8 @@ namespace sw::editor
 
         /** @brief 그리드 값 행 @p rowID(`SceneObjectReference`)의 미리보기 · 상태를 채웁니다. 씬 줄(`_listScene`)은 건드리지 않습니다. 값을 읽지 못하면 false 입니다. */
         [[nodiscard]] static bool gatherPreview( const PropertyGridViewModel& model, uint32 rowID, SceneObjectReferencePickerState& outChoices );
+        /** @brief `_currentText` · `_noneText` 를 채웁니다. 값 글 둘은 콤보가 열린 프레임과 끌어 놓은 프레임에만 쓰여 프레임마다 도는 `gatherPreview` 에서 뺐다. 값을 읽지 못하면 false 입니다. */
+        [[nodiscard]] static bool gatherValueTexts( const PropertyGridViewModel& model, uint32 rowID, SceneObjectReferencePickerState& outChoices );
         /** @brief 올라와 있는 씬마다 고를 수 있는 오브젝트 줄을 다시 채웁니다(콤보가 열리는 프레임에만 부른다). `gatherPreview` 뒤에 부릅니다. */
         static void gatherScenes( const PropertyGridViewModel& model, uint32 rowID, SceneObjectReferencePickerState& inoutChoices );
         /** @brief 씬 @p scene 하나의 줄(이름 순 오브젝트, 지금 값 @p current 가 가리키는 오브젝트)을 @p outRow 에 채웁니다. 씬을 바꾸지 않는다(파일 id 를 주지 않는다). */

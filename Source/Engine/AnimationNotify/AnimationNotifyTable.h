@@ -268,13 +268,13 @@ namespace sw
          */
         virtual bool needsBonesWhenNotRendered() const { return false; }
         /** @brief 길이 없는 알림이 울렸습니다. */
-        virtual void onNotify( AnimationNotifyContext& context ) const { (void)context; }
+        virtual void onNotify( AnimationNotifyContext& /*context*/ ) const {}
         /** @brief 구간이 열렸습니다. */
-        virtual void onNotifyBegin( AnimationNotifyContext& context ) const { (void)context; }
+        virtual void onNotifyBegin( AnimationNotifyContext& /*context*/ ) const {}
         /** @brief 구간이 열린 채 한 프레임이 지났습니다. */
-        virtual void onNotifyTick( AnimationNotifyContext& context ) const { (void)context; }
+        virtual void onNotifyTick( AnimationNotifyContext& /*context*/ ) const {}
         /** @brief 구간이 닫혔을 때 호출합니다(끝 시각을 지났거나, 클립이 빠졌거나, 컴포넌트가 끝났을 때). */
-        virtual void onNotifyEnd( AnimationNotifyContext& context ) const { (void)context; }
+        virtual void onNotifyEnd( AnimationNotifyContext& /*context*/ ) const {}
     };
 } // namespace sw
 

@@ -21,6 +21,7 @@
 #include "Foundation/Network/Transport/StreamTransportDesc.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestPlatformLoginProviders )
 
@@ -31,6 +32,9 @@ namespace
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
     constexpr const utf8*      kIssuer   = "https://issuer.test";
     constexpr const utf8*      kClientID = "game-client";
+
+    constexpr const utf8* kKeyCacheField      = "_keyCache";      ///< `OidcLoginProvider` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kJWKSFetchCountField = "_jwksFetchCount"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
 
     /** @brief 가짜 제공자 서버 하나(경로마다 상태 · 몸)와 HTTP 클라이언트 둘(JWKS 용, 애플 교환 · 철회 용)입니다. 선언 순서가 수명이다 — 망이 전송들보다 오래 산다. */
     struct ProviderHTTPFixture
@@ -254,7 +258,7 @@ SW_TEST_CASE( OidcLoginProviderTest, VerifiesWithFetchedKeysAndCachesThem )
     SW_EXPECT_TRUE( rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{} ) ).isVerified() );
 
     SW_EXPECT_EQUAL( 1, rig.countRequests( "/jwks" ) );
-    SW_EXPECT_EQUAL( 1, provider.getJWKSFetchCount() );
+    SW_EXPECT_EQUAL( 1, test::ReflectedFieldRead::read<int32>( provider, kJWKSFetchCountField ) );
     const HTTPServerRequest* pFetch = rig.findLastRequest( "/jwks" );
     SW_REQUIRE_TRUE( pFetch != nullptr );
     SW_EXPECT_TRUE( pFetch->_method == HTTPMethod::Get );
@@ -325,7 +329,7 @@ SW_TEST_CASE( OidcLoginProviderTest, UnknownKeyIsRejectedAndUnreachableJWKSIsUna
         const PlatformLoginVerification unreachable = rig.verify( provider, TestUtil::makeIDToken( rig, TokenClaims{} ) );
         SW_EXPECT_TRUE( unreachable._bUnavailable == SW_TRUE );
         SW_EXPECT_TRUE( unreachable._bRejected == SW_FALSE );
-        SW_EXPECT_FALSE( provider.getKeyCache().hasKeys() );
+        SW_EXPECT_FALSE( test::ReflectedFieldRead::readReference<JWKSKeyCache>( provider, kKeyCacheField ).hasKeys() );
     }
 }
 

@@ -302,23 +302,18 @@ namespace sw
         return fixedSize;
     }
 
-    UIReply Widget::onPointerEvent( const UIPointerEvent& event, UIRoutePhase phase )
+    UIReply Widget::onPointerEvent( const UIPointerEvent& /*event*/, UIRoutePhase /*phase*/ )
     {
-        (void)event;
-        (void)phase;
         return UIReply::makeUnhandled();
     }
 
-    UIReply Widget::onActionEvent( const UIActionEvent& event, UIRoutePhase phase )
+    UIReply Widget::onActionEvent( const UIActionEvent& /*event*/, UIRoutePhase /*phase*/ )
     {
-        (void)event;
-        (void)phase;
         return UIReply::makeUnhandled();
     }
 
-    UIReply Widget::onTextEvent( const UITextEvent& event )
+    UIReply Widget::onTextEvent( const UITextEvent& /*event*/ )
     {
-        (void)event;
         return UIReply::makeUnhandled();
     }
 
@@ -326,33 +321,25 @@ namespace sw
     {
     }
 
-    void Widget::onFocusChanged( bool bFocused )
+    void Widget::onFocusChanged( bool /*bFocused*/ )
     {
-        (void)bFocused;
     }
 
-    void Widget::onHoverChanged( bool bHovered )
+    void Widget::onHoverChanged( bool /*bHovered*/ )
     {
-        (void)bHovered;
     }
 
-    float2 Widget::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
+    float2 Widget::computeDesiredSize( const UILayoutContext& /*context*/, const float2& /*availableSize*/ ) const
     {
-        (void)context;
-        (void)availableSize;
         return float2{};
     }
 
-    void Widget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
+    void Widget::paint( CanvasPainter& /*painter*/, const UIPaintContext& /*context*/ ) const
     {
-        (void)painter;
-        (void)context;
     }
 
-    void Widget::paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const
+    void Widget::paintOverChildren( CanvasPainter& /*painter*/, const UIPaintContext& /*context*/ ) const
     {
-        (void)painter;
-        (void)context;
     }
 
     void Widget::onAttachedToTree()

@@ -116,7 +116,8 @@ namespace sw::editor
             return unit;
         }
         // 표 밖의 자유 글 단위(`Meta = "Units=HP"`)는 글자만 붙인다.
-        const string* pLabel = prop.findCustomMeta( hashed_string( "Units" ) );
+        static const hashed_string s_unitsKey{ "Units" }; // 행마다 intern 표를 찾지 않는다
+        const string*              pLabel = prop.findCustomMeta( s_unitsKey );
         if ( pLabel != nullptr )
             unit._suffix = *pLabel;
         return unit;
@@ -154,9 +155,10 @@ namespace sw::editor
         range._widgetMin                     = editor._bHasUIMinRange != SW_FALSE ? static_cast<float64>( editor._uiMinRange ) : range._clampMin;
         range._widgetMax                     = editor._bHasUIMaxRange != SW_FALSE ? static_cast<float64>( editor._uiMaxRange ) : range._clampMax;
 
-        const bool bSliderMeta = editor.findCustomMeta( hashed_string( "Slider" ) ) != nullptr;
-        const bool bFullClamp  = range._bHasClampMin && range._bHasClampMax;
-        range._bSlider         = editor.hasFullUIRange() || ( bFullClamp && bSliderMeta );
+        static const hashed_string s_sliderKey{ "Slider" }; // 행마다 intern 표를 찾지 않는다
+        const bool                 bSliderMeta = editor.findCustomMeta( s_sliderKey ) != nullptr;
+        const bool                 bFullClamp  = range._bHasClampMin && range._bHasClampMax;
+        range._bSlider                         = editor.hasFullUIRange() || ( bFullClamp && bSliderMeta );
         return range;
     }
 

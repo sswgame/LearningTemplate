@@ -232,9 +232,8 @@ namespace sw
             handleOutOfHealth( data._pSpec != nullptr ? data._pSpec->_context._instigator : GameObjectHandle{} );
     }
 
-    void CombatAttributeSet::applyIncomingHealing( const AttributeModCallbackData& data )
+    void CombatAttributeSet::applyIncomingHealing( const AttributeModCallbackData& /*data*/ )
     {
-        (void)data;
         AbilitySystemComponent* pAbilitySystem = getOwningAbilitySystem();
         if ( pAbilitySystem == nullptr )
             return;

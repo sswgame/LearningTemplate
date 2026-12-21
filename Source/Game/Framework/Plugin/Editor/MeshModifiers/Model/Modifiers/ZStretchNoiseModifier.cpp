@@ -33,9 +33,8 @@ namespace sw::editor
 
         const utf8* getDescription() const override { return "Stretches the mesh along an axis with a noisy variation."; }
 
-        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
+        float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& /*context*/ ) const override
         {
-            (void)context;
             const uint32  axis   = getAxisIndex( _stretchAxisParam );
             const uint32  seed   = static_cast<uint32>( getInt( _seedParam ) );
             const float32 wobble = ValueNoise::sampleValue3D( point._position * getFloat( _frequencyParam ), seed );
@@ -54,5 +53,5 @@ namespace sw::editor
         uint32 _stretchAxisParam;
     };
 
-    SW_MESH_MODIFIER( ZStretchNoiseModifier, "zstretchnoise", "ZStretch Noise", "Noise" );
+    SW_MESH_MODIFIER( ZStretchNoiseModifier, "zstretchnoise", "ZStretch Noise", "Noise", SW_MODIFIER_ZSTRETCHNOISE );
 } // namespace sw::editor

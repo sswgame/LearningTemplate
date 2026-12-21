@@ -176,14 +176,12 @@ namespace sw::editor
                     return HeightfieldImporter::makeImportedLayerWeightsPath( contentRoot, sourcePath );
                 return HeightfieldImporter::makeImportedHeightfieldPath( contentRoot, sourcePath );
             }
-            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const override
+            uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view /*assetPath*/, AssetImportInputList& outInput ) const override
             {
-                (void)assetPath;
                 return HeightfieldImporter::computeSourceHash( sourcePath, outInput._listFile );
             }
-            [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
+            [[nodiscard]] bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view /*assetPath*/ ) const override
             {
-                (void)assetPath;
                 if ( HeightfieldImporter::isSourceLayerWeights( sourcePath.str() ) )
                 {
                     LayerWeightsAsset data;

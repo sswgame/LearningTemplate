@@ -17,6 +17,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/TileSet/Model/TileSetEditModel.h"
 
@@ -255,23 +256,28 @@ namespace sw::editor
         }
         if ( const EditorChildScope childScope = EditorWidgets::beginChild( "##TileSetBrushes", EditorSize{ EditorWidth::inherit(), EditorHeight::lines( kListLines ) }, ImGuiChildFlags_Borders ) )
         {
-            for ( int32 brushIndex = 0; brushIndex < static_cast<int32>( listBrush.size() ); ++brushIndex )
+            // 브러시는 타일 수만큼 늘어난다(수백) — 보이는 줄만 라벨 · 위반 검사를 한다.
+            EditorVirtualList virtualList( static_cast<int32>( listBrush.size() ) );
+            while ( virtualList.step() )
             {
-                const TileBrush&                        brush  = listBrush[static_cast<size_t>( brushIndex )];
-                const bool                              bIssue = _model.hasBrushIssue( brushIndex );
-                fixed_string<constant::buffer::kMax128> label;
-                label.assignFormatTruncated( "%#  (%#)", brush._name.c_str(),
-                                             brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "KindRule" ) : SW_LOCKEY( "EditorTileSet", "KindTile" ) );
-                const EditorIDScope idScope( brushIndex );
-                // 위반이 있는 브러시는 빨간 표시 하나다(색만이 아니라 아래 문장이 까닭을 말한다).
+                for ( int32 brushIndex = virtualList.getBegin(); brushIndex < virtualList.getEnd(); ++brushIndex )
                 {
-                    EditorStyleScope textColor;
-                    if ( bIssue )
-                        textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
-                    if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedBrush() == brushIndex } ) )
-                        _model.selectBrush( brushIndex );
+                    const TileBrush&                        brush  = listBrush[static_cast<size_t>( brushIndex )];
+                    const bool                              bIssue = _model.hasBrushIssue( brushIndex );
+                    fixed_string<constant::buffer::kMax128> label;
+                    label.assignFormatTruncated( "%#  (%#)", brush._name.c_str(),
+                                                 brush.isRuleTile() ? SW_LOCKEY( "EditorTileSet", "KindRule" ) : SW_LOCKEY( "EditorTileSet", "KindTile" ) );
+                    const EditorIDScope idScope( brushIndex );
+                    // 위반이 있는 브러시는 빨간 표시 하나다(색만이 아니라 아래 문장이 까닭을 말한다).
+                    {
+                        EditorStyleScope textColor;
+                        if ( bIssue )
+                            textColor.push( EditorStyleColor{ ImGuiCol_Text, SW_THEME_COLOR( "Signal", "Error" ) } );
+                        if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedBrush() == brushIndex } ) )
+                            _model.selectBrush( brushIndex );
+                    }
+                    EditorAutomationMarks::recordFormat( "tileSet.brush.%#", brushIndex );
                 }
-                EditorAutomationMarks::recordFormat( "tileSet.brush.%#", brushIndex );
             }
         }
     }

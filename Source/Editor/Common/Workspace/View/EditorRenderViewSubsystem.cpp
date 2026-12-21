@@ -119,20 +119,20 @@ namespace sw::editor
 
     void EditorRenderViewSubsystem::applyReadyAndPublishTargets()
     {
-        EditorTargetSnapshot states;
+        EditorTargetSnapshot& states = _gameTargets;
+        states._listPreview.clear();
         for ( const EditorViewKind kind : EnumRange<EditorViewKind>{} )
         {
             applyIfReady( _arrViewTarget[kind] );
             states._arrView[kind] = EditorViewTargetState::capture( _arrViewTarget[kind] );
         }
-        states._listPreview.reserve( _listPreviewTarget.size() );
         for ( EditorPreviewViewTarget& preview : _listPreviewTarget )
         {
             applyIfReady( preview._target );
             states._listPreview.push_back( EditorPreviewTargetState{ EditorViewTargetState::capture( preview._target ), preview._id } );
         }
         ScopedLock<mutex> lock{ _targetStatesMutex };
-        _publishedTargets = std::move( states );
+        _publishedTargets = states; // 복사 대입이라 게시 쪽 저장 공간도 다시 쓴다
     }
 
     void EditorRenderViewSubsystem::freePreviewTarget( uint32 id )

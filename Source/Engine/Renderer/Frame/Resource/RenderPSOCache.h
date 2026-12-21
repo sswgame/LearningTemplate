@@ -186,6 +186,11 @@ namespace sw
         };
         [[nodiscard]] MaterialPSOLookup findMaterialPSO( const MaterialPSOKey& key ) const;
         /**
+         * @brief 변형 표나 레이아웃 표가 바뀔 때마다 오르는 변경 번호입니다(`beginMaterialPSO` · `setMaterialPSO` · `linkLayout` · 해제 · 비우기).
+         * @details 같으면 `findMaterialPSO` · `findLayout` 의 답이 그대로라, 배치 PSO 표가 조회를 되풀이하지 않는다(언리얼 PSO 캐시가 변경 때만 갱신하는 자리).
+         */
+        [[nodiscard]] uint64 getGeneration() const;
+        /**
          * @brief `Building` 키 하나의 생성을 빌더 줄에 넣습니다(`beginMaterialPSO` 가 true 를 준 쪽이 부릅니다). 렌더 스레드만 부릅니다.
          * @param priority 이번 프레임 배치가 필요한 키면 `High`, 미리 만들기면 `Low` 입니다.
          * @param placement `Worker` 면 빌더 스레드가, `CallingThread` 면 `pollMaterialPSOBuilds` 를 부른 스레드가 만듭니다.

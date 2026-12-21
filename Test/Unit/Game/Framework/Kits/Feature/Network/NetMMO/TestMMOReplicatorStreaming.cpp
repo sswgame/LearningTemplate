@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Scene/SceneTestNode.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
 
 #include <limits>
@@ -26,6 +27,18 @@ SW_TEST_FILE_BEGIN( TestMMOReplicatorStreaming )
 // 루프백 끝단 위의 서버 · 두 클라이언트(씬 셋)로 서로 다른 셀 · 경계 넘기 · 늦게 오르는 셀을 끝까지 돌린다.
 
 using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kHeldCountField        = "_heldCount";        ///< `MMOClientView` 의 `PROPERTY( Transient )` 칸
+    constexpr const utf8* kStaleUpdateCountField = "_staleUpdateCount"; ///< 같은 클래스의 `DevCounter` 칸
+
+    /** @brief 셀을 기다리며 보류 중인 복제 객체 수입니다. */
+    int32 getHeldNetObjectCount( const MMOClientView& view )
+    {
+        return test::ReflectedFieldRead::read<int32>( view, kHeldCountField );
+    }
+}
 
 namespace
 {
@@ -157,11 +170,11 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
 
     SW_EXPECT_TRUE( NetHandleResult::Handled == view.handleMessage( 0, Internal::writeEnter( 7, 42, 0, float3{ 1.0f, 0.0f, 1.0f } ) ) );
     SW_EXPECT_EQUAL( 0, view.getNetObjectCount() );
-    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
     // 보류 중 갱신: 새 틱은 받아 두고 오래된 틱은 버린다. 사건은 없다.
     (void)view.handleMessage( 0, Internal::writeUpdate( 9, 42, float3{ 3.0f, 0.0f, 3.0f } ) );
     (void)view.handleMessage( 0, Internal::writeUpdate( 8, 42, float3{ 2.0f, 0.0f, 2.0f } ) );
-    SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), view.getStaleUpdateCount().get() );
+    SW_EXPECT_EQUAL( static_cast<uint64>( 1 ), test::ReflectedFieldRead::readReference<DevCounter>( view, kStaleUpdateCountField ).get() );
     view.update( Internal::kTickStep );
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
@@ -172,7 +185,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     view.pollEvents( listEvent );
     SW_REQUIRE_EQUAL( static_cast<size_t>( 1 ), listEvent.size() );
     SW_EXPECT_TRUE( listEvent[0]._kind == MMOClientEvent::Kind::Entered && listEvent[0]._netObjectID == 42u );
-    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
     const MMONetObject* pNetObject = view.findNetObject( 42 );
     SW_REQUIRE_TRUE( pNetObject != nullptr );
     SW_EXPECT_EQUAL( 3.0f, pNetObject->_position._value._x );
@@ -188,7 +201,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldsEnterUntilCellStreamed )
     SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 43 ) );
     SW_EXPECT_EQUAL( 0, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 44 ) );
     SW_EXPECT_EQUAL( 0, Internal::countEvents( listEvent, MMOClientEvent::Kind::Left, 44 ) );
-    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
 }
 
 /** @brief [NetMMOStreamingTest] 셀이 끝내 오르지 않으면 시한 뒤 경고하고 동적 복제 객체는 보이고 정적 복제 객체는 사라짐이 올 때까지 계속 보류한다(경고는 한 번) — 시한 전에는 그대로 보류한다 */
@@ -202,10 +215,10 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 50, 0, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 51, 9, float3{} ) );
     view.update( Internal::kTimeoutSeconds.toSecondsFloat32() * 0.5f );
-    SW_EXPECT_EQUAL( 2, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( view ) );
     view.update( Internal::kTimeoutSeconds.toSecondsFloat32() * 0.5f );
     view.update( Internal::kTimeoutSeconds.toSecondsFloat32() ); // 시한을 이미 넘겼다 — 경고를 되풀이하지 않는다
-    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
     SW_EXPECT_TRUE( view.findNetObject( 50 ) != nullptr );
     SW_EXPECT_TRUE( view.findNetObject( 51 ) == nullptr );
     vector<MMOClientEvent> listEvent;
@@ -213,7 +226,7 @@ SW_TEST_CASE( NetMMOStreamingTest, ClientHoldTimesOutWithWarning )
     SW_EXPECT_EQUAL( 1, Internal::countEvents( listEvent, MMOClientEvent::Kind::Entered, 50 ) );
     SW_EXPECT_EQUAL( 1, static_cast<int32>( listEvent.size() ) ); // 정적 복제 객체는 스폰하지도 묶지도 않는다
     (void)view.handleMessage( 0, Internal::writeLeave( 51 ) );
-    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
 }
 
@@ -228,7 +241,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn 
     MMOClientView view{ test::kMMOTestTypes };
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 60, kFileID, float3{} ) );
-    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
     world._mapStaticObject[kFileID] = kObjectID;
     view.update( Internal::kTickStep );
     (void)view.handleMessage( 0, Internal::writeUpdate( 2, 60, float3{ 1.0f, 0.0f, 0.0f } ) );
@@ -245,7 +258,7 @@ SW_TEST_CASE( NetMMOStreamingTest, StaticNetObjectBindsToCellObjectWithoutSpawn 
     MMOClientView noWorld{ test::kMMOTestTypes };
     SW_EXPECT_TRUE( NetHandleResult::Handled == noWorld.handleMessage( 0, Internal::writeEnter( 1, 61, kFileID, float3{} ) ) );
     SW_EXPECT_EQUAL( 0, noWorld.getNetObjectCount() );
-    SW_EXPECT_EQUAL( 1, noWorld.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( noWorld ) );
 }
 
 /** @brief [NetMMOStreamingTest] 보류 시한이 없는 설정(기본값 0)은 거절된다 — 기본값으로 메우지 않는다. 월드를 떼면 보류한 동적 복제 객체는 보이고 정적 복제 객체는 계속 보류한다 */
@@ -258,9 +271,9 @@ SW_TEST_CASE( NetMMOStreamingTest, WorldRequiresTimeoutAndDetachReleasesDynamic 
     SW_REQUIRE_TRUE( view.setWorld( world, Internal::makeViewConfig() ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 70, 0, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 71, 9, float3{} ) );
-    SW_EXPECT_EQUAL( 2, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( view ) );
     view.detachWorld();
-    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
     SW_EXPECT_TRUE( view.findNetObject( 70 ) != nullptr );
     SW_EXPECT_TRUE( view.findNetObject( 71 ) == nullptr );
 }
@@ -281,14 +294,14 @@ SW_TEST_CASE( NetMMOStreamingTest, ReenterOfVisibleNetObjectNeverSplitsOrDoubles
 
     world._bStreamed = SW_FALSE; // 다시 온 새로 보임의 자리 셀은 오르지 않았다
     (void)view.handleMessage( 0, Internal::writeEnter( 2, 80, 0, float3{ 4.0f, 0.0f, 0.0f } ) );
-    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
     SW_EXPECT_EQUAL( 1, view.getNetObjectCount() );
     SW_EXPECT_EQUAL( 4.0f, view.findNetObject( 80 )->_position._value._x );
     (void)view.handleMessage( 0, Internal::writeLeave( 80 ) );
     world._bStreamed = SW_TRUE;
     view.update( Internal::kTickStep ); // 남은 보류가 없어 다시 보이지 않는다
     SW_EXPECT_EQUAL( 0, view.getNetObjectCount() );
-    SW_EXPECT_EQUAL( 0, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( view ) );
 
     vector<MMOClientEvent> listEvent;
     view.pollEvents( listEvent );
@@ -309,7 +322,7 @@ SW_TEST_CASE( NetMMOStreamingTest, SecondBindToSameCellObjectIsRefused )
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 90, kFileID, float3{} ) );
     (void)view.handleMessage( 0, Internal::writeEnter( 1, 91, kFileID, float3{} ) );
     SW_EXPECT_TRUE( view.findNetObject( 90 ) != nullptr );
-    SW_EXPECT_EQUAL( 1, view.getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 1, getHeldNetObjectCount( view ) );
     view.update( Internal::kTimeoutSeconds.toSecondsFloat32() );
     SW_EXPECT_TRUE( view.findNetObject( 91 ) == nullptr );
 
@@ -590,12 +603,12 @@ SW_TEST_CASE( NetMMOStreamingTest, TwoClientsAcrossCellsReplicateOnlyRelevantWit
     SW_EXPECT_EQUAL( worldA.findStaticObject( 1 ), NetMMOStreamingTestInternal::findBoundObject( rig._arrListEvent[0], Rig::kStaticBase + 1 ) );
     // B 는 셀 7 이 오르지 않아 자기 아바타 · 셀 7 상자를 보류 중이다.
     SW_EXPECT_EQUAL( 0, rig._arrView[1].getNetObjectCount() );
-    SW_EXPECT_EQUAL( 2, rig._arrView[1].getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 2, getHeldNetObjectCount( rig._arrView[1] ) );
 
     // 2) B 의 셀이 오르면 보류가 풀려 보인다.
     rig._arrClientStreams[1] = true;
     rig.runTicks( 3 );
-    SW_EXPECT_EQUAL( 0, rig._arrView[1].getHeldNetObjectCount() );
+    SW_EXPECT_EQUAL( 0, getHeldNetObjectCount( rig._arrView[1] ) );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarB ) != nullptr );
     SW_EXPECT_TRUE( rig._arrView[1].findNetObject( Rig::kAvatarA ) == nullptr );
     SW_EXPECT_EQUAL( 1, NetMMOStreamingTestInternal::countEvents( rig._arrListEvent[1], MMOClientEvent::Kind::Entered, Rig::kAvatarB ) );

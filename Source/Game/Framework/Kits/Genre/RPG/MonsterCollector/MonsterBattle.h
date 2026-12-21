@@ -157,7 +157,7 @@ namespace sw
         static constexpr int32 kMinStage        = -6;
         static constexpr int32 kMaxStage        = 6;
         static constexpr int32 kNonMovePriority = 7;  ///< 교체, 볼, 도망의 우선도
-        static constexpr int32 kEndlessWeather  = -1; ///< 끝나지 않는 날씨의 남은 턴(`getWeatherTurns`)
+        static constexpr int32 kEndlessWeather  = -1; ///< 끝나지 않는 날씨의 남은 턴(`_weatherTurns`)
 
         /** @brief 카탈로그와 상성표를 빌립니다(이 전투보다 오래 살아야 합니다). 카탈로그 없는 전투가 형식으로 없으므로 기본 생성자가 없고 메서드가 널을 검사하지 않는다(`REFLECT( Abstract )` — 빌린 참조를 리플렉션이 만들지 않는다). */
         MonsterBattle( const MonsterCollectorCatalog& catalog, const ElementChart& chart, uint32 seed );
@@ -203,14 +203,11 @@ namespace sw
 
         MatchResult                    getResult() const { return _result; }
         bool                           isWild() const { return _bWild == SW_TRUE; }
-        int32                          getRound() const { return _turnOrder.getRound(); }
         int32                          getActiveIndex( int32 team ) const { return _arrTeam[team]._activeIndex; }
         const MonsterInstance&         getActive( int32 team ) const;
         const vector<MonsterInstance>& getParty( int32 team ) const { return _arrTeam[team]._listMonster; }
         int32                          getStage( int32 team, MonsterStat stat ) const { return _arrTeam[team]._arrStage[static_cast<size_t>( stat )]; }
         bool                           needsSwitch( int32 team ) const { return _arrTeam[team]._bNeedsSwitch; }
-        const hashed_string&           getWeather() const { return _weatherID; }
-        int32                          getWeatherTurns() const { return _weatherTurns; }
         const MonsterInstance&         getCaptured() const { return _captured; }
         /** @brief 잡아서 끝난 전투이면 true 입니다(결과는 Win). */
         bool isCaptured() const { return _captured._speciesID.empty() == false; }

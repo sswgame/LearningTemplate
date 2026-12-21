@@ -112,6 +112,12 @@ namespace sw::editor
             autoLayout();
     }
 
+    void GimmickGraphEditModel::findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const
+    {
+        outFromIndex = findNodeIndex( wire._fromNode ).value();
+        outToIndex   = findNodeIndex( wire._toNode ).value();
+    }
+
     string GimmickGraphEditModel::makePortReference( const GimmickGraphNode& node, string_view port ) const
     {
         StringBuilder<constant::buffer::kMax128> text;
@@ -138,9 +144,9 @@ namespace sw::editor
         }
         for ( const GimmickGraphWire& wire : _listWire )
         {
-            // 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
-            const uint32    fromIndex = findNodeIndex( wire._fromNode ).value();
-            const uint32    toIndex   = findNodeIndex( wire._toNode ).value();
+            uint32 fromIndex = 0;
+            uint32 toIndex   = 0;
+            findWireEnds( wire, fromIndex, toIndex );
             GimmickWireDesc desc;
             desc._from    = makePortReference( _listNode[fromIndex], wire._fromPort );
             desc._to      = makePortReference( _listNode[toIndex], wire._toPort );
@@ -402,9 +408,9 @@ namespace sw::editor
             bool bChanged = false;
             for ( const GimmickGraphWire& wire : _listWire )
             {
-                // 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
-                const uint32 fromIndex = findNodeIndex( wire._fromNode ).value();
-                const uint32 toIndex   = findNodeIndex( wire._toNode ).value();
+                uint32 fromIndex = 0;
+                uint32 toIndex   = 0;
+                findWireEnds( wire, fromIndex, toIndex );
                 if ( fromIndex == toIndex )
                     continue;
                 const int32 wanted = listLevel[fromIndex] + 1;
@@ -483,9 +489,9 @@ namespace sw::editor
         }
         for ( const GimmickGraphWire& wire : _listWire )
         {
-            // 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다.
-            const uint32 fromIndex = findNodeIndex( wire._fromNode ).value();
-            const uint32 toIndex   = findNodeIndex( wire._toNode ).value();
+            uint32 fromIndex = 0;
+            uint32 toIndex   = 0;
+            findWireEnds( wire, fromIndex, toIndex );
             (void)outDef.addWire( makePortReference( _listNode[fromIndex], wire._fromPort ), makePortReference( _listNode[toIndex], wire._toPort ),
                                   wire._bInvert ); // 둘 다 "node.port" 모양이라 실패하지 않는다
         }

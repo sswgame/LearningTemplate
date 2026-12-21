@@ -5,6 +5,7 @@
 #include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
+#include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CustomizationSchemaDef.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -92,6 +93,29 @@ SW_TEST_CASE( AppearanceEditModelTest, AParamWithoutAGroupHasNoPartner )
     const CustomizationParamDef nose = makeSlider( "nose", "", 1.0f );
     const CustomizationParamDef chin = makeSlider( "chin", "", 1.0f );
     SW_EXPECT_FALSE( AppearanceEditModel::isSymmetryPartner( nose, chin ) );
+}
+
+// 세트 장착은 슬롯이 새로 생기거나 아이템이 달라질 때만 변경이다. 같은 세트를 다시 장착하면 무변경이고 되돌리기 단계도 남지 않는다.
+SW_TEST_CASE( AppearanceEditModelTest, EquipSetAgainIsNoChange )
+{
+    AppearanceDatabase database;
+    SW_REQUIRE_TRUE( database.loadSectionFromDetachedText( R"(<EquipmentSetCatalog><Set id="Knight">
+        <Piece slot="Head" items="helmet"/><Piece slot="OffHand" items="shield"/>
+    </Set></EquipmentSetCatalog>)",
+                                                           "test" ) );
+    CommandStack        modelStack{ kTestLimit };
+    AppearanceEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.setSlotItem( hashed_string( "Head" ), hashed_string( "hood" ) ) );
+    const size_t before = modelStack.getCommandCount();
+
+    SW_EXPECT_FALSE( model.equipSet( database, hashed_string( "Missing" ) ) );
+    SW_EXPECT_TRUE( model.equipSet( database, hashed_string( "Knight" ) ) ); // Head 는 아이템이 바뀌고 OffHand 는 새로 생긴다
+    SW_EXPECT_EQUAL( before + 1, modelStack.getCommandCount() );
+    SW_EXPECT_TRUE( model.findSlotItem( hashed_string( "Head" ) ) == hashed_string( "helmet" ) );
+    SW_EXPECT_TRUE( model.findSlotItem( hashed_string( "OffHand" ) ) == hashed_string( "shield" ) );
+
+    SW_EXPECT_FALSE( model.equipSet( database, hashed_string( "Knight" ) ) );
+    SW_EXPECT_EQUAL( before + 1, modelStack.getCommandCount() );
 }
 
 SW_TEST_FILE_END()

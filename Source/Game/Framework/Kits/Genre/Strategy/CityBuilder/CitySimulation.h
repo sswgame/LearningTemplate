@@ -229,8 +229,6 @@ namespace sw
         float32 computeAverageHouseLevel() const;
         /** @brief 그 집이 그 서비스를 지금 받고 있는지 반환합니다. */
         bool isHouseServed( const CityBuilding& house, int32 serviceIndex ) const;
-        /** @brief 판을 연 뒤 돈 고정 걸음 수입니다. 초는 `getElapsed( 걸음 )` 로 낸다. */
-        CityStep getStepCount() const { return _stepCount; }
 
         /**
          * @brief 타일, 건물, 일꾼, 돈, 달력, 난수를 씁니다. 핫 리로드와 세이브에 쓰며 설정과 카탈로그는 쓰지 않습니다. 읽는 쪽에서 같은 설정과 카탈로그로 `make` 해야 합니다.

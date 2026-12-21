@@ -12,6 +12,7 @@
  *          - 한 스레드 안의 알림은 `MulticastDelegate` 를 씁니다. 이것은 그 위에 스레드 안전만 더한 같은 가족입니다(언리얼 `TTSMulticastDelegate` 와 같은 자리).
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/Futex.h"
@@ -181,9 +182,7 @@ namespace sw
                     ++index;
                     continue;
                 }
-                if ( index + 1 != _listRetired.size() )
-                    _listRetired[index] = std::move( _listRetired.back() );
-                _listRetired.pop_back();
+                VectorUtil::removeAtSwap( _listRetired, index );
             }
         }
 

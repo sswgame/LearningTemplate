@@ -2,6 +2,7 @@
 
 #include "Engine/Object/Prefab/PrefabOverrides.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
@@ -637,7 +638,7 @@ namespace sw
                 continue;
             const hashed_string typeName( component.getName() );
             // 같은 타입의 컴포넌트마다 견본 오브젝트를 새로 짓고 저장하지 않는다 — 타입마다 한 번 구한 글(만들지 못한 타입은 빈 글)을 되쓴다.
-            auto holderIt = mapDefaultText.find( string{ component.getName() } );
+            auto holderIt = ContainerUtil::find( mapDefaultText, string_view{ component.getName() } );
             if ( holderIt == mapDefaultText.end() )
             {
                 expected<string> holderText = PrefabOverridesInternal::saveDefaultText( scratch, typeName );

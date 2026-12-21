@@ -135,9 +135,8 @@ namespace sw::editor
         return static_cast<ImGuiLinuxPlatformBackendBase*>( ImGui::GetIO().BackendPlatformUserData );
     }
 
-    const utf8* ImGuiLinuxPlatformBackendBase::getClipboardTextThunk( ImGuiContext* pContext )
+    const utf8* ImGuiLinuxPlatformBackendBase::getClipboardTextThunk( ImGuiContext* /*pContext*/ )
     {
-        (void)pContext;
         ImGuiLinuxPlatformBackendBase* pBackend     = getActive();
         const bool                     bNoClipboard = pBackend == nullptr || pBackend->_pWindow == nullptr || pBackend->_pWindow->supportsClipboard() == false;
         if ( bNoClipboard || pBackend->_pWindow->readClipboardText( pBackend->_clipboardText ) == false )
@@ -145,9 +144,8 @@ namespace sw::editor
         return pBackend->_clipboardText.c_str();
     }
 
-    void ImGuiLinuxPlatformBackendBase::setClipboardTextThunk( ImGuiContext* pContext, const utf8* pText )
+    void ImGuiLinuxPlatformBackendBase::setClipboardTextThunk( ImGuiContext* /*pContext*/, const utf8* pText )
     {
-        (void)pContext;
         ImGuiLinuxPlatformBackendBase* pBackend     = getActive();
         const bool                     bCannotWrite = pBackend == nullptr || pBackend->_pWindow == nullptr || pText == nullptr || pBackend->_pWindow->supportsClipboard() == false;
         if ( bCannotWrite )
@@ -157,9 +155,8 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "ImGuiLinux.ClipboardWriteFailed", "Could not take the clipboard selection (X11: the server refused ownership; Wayland: no key/button input serial yet) - nothing copied" );
     }
 
-    void ImGuiLinuxPlatformBackendBase::setIMEDataThunk( ImGuiContext* pContext, ImGuiViewport* pViewport, ImGuiPlatformImeData* pData )
+    void ImGuiLinuxPlatformBackendBase::setIMEDataThunk( ImGuiContext* /*pContext*/, ImGuiViewport* pViewport, ImGuiPlatformImeData* pData )
     {
-        (void)pContext;
         ImGuiLinuxPlatformBackendBase* pBackend = getActive();
         const bool                     bHasData = pBackend != nullptr && pBackend->_pWindow != nullptr && pViewport != nullptr && pData != nullptr;
         if ( bHasData )

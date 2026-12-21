@@ -127,7 +127,6 @@ namespace sw
         /** @brief 판의 결과입니다. 끝나기 전에는 Ongoing, 깼으면 Win, 게임 오버면 Lose 입니다. */
         MatchResult getResult() const { return _result; }
         int32       getLives() const { return _lives; }
-        float32     getElapsed() const { return _elapsed; }
         /** @brief 지난 마지막 체크포인트의 스테이지 목록 자리입니다(−1 이면 시작점). */
         int32                  getCheckpointIndex() const;
         const CheckpointState& getCheckpoints() const { return _checkpoints; }

@@ -153,11 +153,14 @@ namespace sw
      *          박에서 초로, 초에서 박으로의 변환은 그 테이블을 이분 탐색한다. 노트는 시각, 레인 순으로 정렬한다. 같은 레인에서 앞 롱노트가 끝나기 전에 시작하는 노트는
      *          경고하고 버린다. 엔진 없이 쓸 수 있는 보통 클래스이다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API RhythmChart
     {
         friend struct AssetTypeLoader;
 
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<RhythmChart>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".chart.xml", AssetSuffixRole::Plain },
@@ -186,15 +189,11 @@ namespace sw
         /** @brief 박 0 부터 @p endBeat 까지 마디선의 박을 채웁니다(변박을 반영하며 기본은 4박입니다). */
         void fillMeasureLineBeats( float32 endBeat, vector<float32>& outListBeat ) const;
 
-        const vector<RhythmNote>&          getNotes() const { return _listNote; }
-        const vector<RhythmTimingPoint>&   getTimingPoints() const { return _listTimingPoint; }
-        const vector<RhythmMeasureChange>& getMeasureChanges() const { return _listMeasureChange; }
-        const string&                      getTitle() const { return _title; }
-        const string&                      getArtist() const { return _artist; }
-        float32                            getOffset() const { return _offset; }
-        float32                            getBaseBpm() const { return _baseBpm; }
-        int32                              getLevel() const { return _level; }
-        int32                              getLaneCount() const { return _laneCount; }
+        const vector<RhythmNote>& getNotes() const { return _listNote; }
+        const string&             getTitle() const { return _title; }
+        const string&             getArtist() const { return _artist; }
+        int32                     getLevel() const { return _level; }
+        int32                     getLaneCount() const { return _laneCount; }
         /** @brief 판정 수를 반환합니다. 노트마다 하나이고, 롱노트는 머리와 끝으로 둘입니다. */
         int32 getJudgmentCount() const { return _judgmentCount; }
         /** @brief 마지막 노트(롱노트는 끝)의 시각을 반환합니다. */
@@ -207,17 +206,19 @@ namespace sw
         void               makeTimingPoints( const vector<RhythmBpmChange>& listBpmChange, const vector<RhythmStop>& listStop );
 
     private:
-        vector<RhythmNote>          _listNote;
+        vector<RhythmNote> _listNote;
+        PROPERTY( Transient )
         vector<RhythmTimingPoint>   _listTimingPoint; ///< 박 순서이며 곧 시각 순서이다
         vector<RhythmMeasureChange> _listMeasureChange;
         string                      _title;
         string                      _artist;
         float32                     _offset;
-        float32                     _baseBpm;
-        float32                     _endTime;
-        int32                       _level;
-        int32                       _laneCount;
-        int32                       _judgmentCount;
+        PROPERTY( Transient )
+        float32 _baseBpm;
+        float32 _endTime;
+        int32   _level;
+        int32   _laneCount;
+        int32   _judgmentCount;
     };
 
     /**

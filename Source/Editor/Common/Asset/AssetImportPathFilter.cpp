@@ -19,28 +19,43 @@ namespace sw::editor
     {
         struct AssetImportPathFilterInternal
         {
-            /** @brief 경로 목록 중 하나(폴더 마디의 연속)가 디렉터리 안에 마디 경계로 들어 있는지 봅니다. @p dirHaystack 은 앞뒤에 `/` 를 붙인 디렉터리입니다. */
-            static bool containsAnyPath( const vector<string>& listPath, string_view dirHaystack )
+            /** @brief 경로 하나를 `/마디/` 로 다듬어 제자리에 둡니다. 마디가 없으면 false 입니다. */
+            static bool normalizePath( string& inoutPath )
             {
-                return VectorUtil::containsIf( listPath, [&]( const string& path )
+                const string_view trimmed = StringUtil::trim( inoutPath );
+                size_t            begin   = 0;
+                size_t            end     = trimmed.size();
+                while ( begin < end && trimmed[begin] == '/' )
                 {
-                    const string_view trimmed = StringUtil::trim( path );
-                    size_t            begin   = 0;
-                    size_t            end     = trimmed.size();
-                    while ( begin < end && trimmed[begin] == '/' )
-                    {
-                        ++begin;
-                    }
-                    while ( end > begin && trimmed[end - 1] == '/' )
-                    {
-                        --end;
-                    }
-                    if ( begin == end )
-                        return false;
-                    StringBuilder<constant::buffer::kMax256> segmentBuilder;
-                    segmentBuilder.appendFormat( "/%#/", trimmed.substr( begin, end - begin ) );
-                    return StringUtil::contains( dirHaystack, segmentBuilder.view(), TextCase::IgnoreCase );
-                } );
+                    ++begin;
+                }
+                while ( end > begin && trimmed[end - 1] == '/' )
+                {
+                    --end;
+                }
+                if ( begin == end )
+                    return false;
+                StringBuilder<constant::buffer::kMax256> segmentBuilder;
+                segmentBuilder.appendFormat( "/%#/", trimmed.substr( begin, end - begin ) );
+                inoutPath = segmentBuilder.toString();
+                return true;
+            }
+
+            static bool normalizeList( vector<string>& inoutListPath )
+            {
+                bool bAllValid = true;
+                for ( string& path : inoutListPath )
+                {
+                    bAllValid = normalizePath( path ) && bAllValid;
+                }
+                return bAllValid;
+            }
+
+            /** @brief 다듬은 경로 목록(`/마디/`) 중 하나가 디렉터리 안에 마디 경계로 들어 있는지 봅니다. @p dirHaystack 은 앞뒤에 `/` 를 붙인 디렉터리입니다. */
+            static bool containsAnyPath( const vector<string>& listCanonicalPath, string_view dirHaystack )
+            {
+                return VectorUtil::containsIf( listCanonicalPath, [&]( const string& path )
+                { return StringUtil::contains( dirHaystack, path, TextCase::IgnoreCase ); } );
             }
         };
     } // namespace
@@ -48,6 +63,13 @@ namespace sw::editor
 
 namespace sw::editor
 {
+    bool AssetImportPathFilter::normalizePaths()
+    {
+        const bool bIncludeValid = AssetImportPathFilterInternal::normalizeList( _listIncludePath );
+        const bool bExcludeValid = AssetImportPathFilterInternal::normalizeList( _listExcludePath );
+        return bIncludeValid && bExcludeValid;
+    }
+
     bool AssetImportPathFilter::matchesPath( string_view relativePath ) const
     {
         const string                             normalized = PathText::normalizeSeparators( relativePath );

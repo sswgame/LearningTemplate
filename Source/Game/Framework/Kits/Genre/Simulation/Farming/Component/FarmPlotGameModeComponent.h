@@ -54,8 +54,6 @@ namespace sw
         // ---- 읽기(클라이언트 모듈) ----
         /** @brief 열린 판의 밭입니다. 판이 열리기 전에 부르면 계약 위반으로 멈춘다. */
         const FarmField& getField() const { return requireField(); }
-        int32            getFieldWidth() const { return _fieldWidth; }
-        int32            getFieldHeight() const { return _fieldHeight; }
         /** @brief 밭이 바뀔 때마다 오르는 번호입니다(열린 판은 1 부터) — 뷰가 견주어 바뀐 때만 맞춥니다. */
         uint32 getFieldRevision() const { return _fieldRevision; }
         void   collectMinigameResult( vector<MinigameResultValue>& outListValue ) const override;

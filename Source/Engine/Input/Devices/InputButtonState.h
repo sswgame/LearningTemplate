@@ -4,6 +4,7 @@
  * @details 패드는 폴링한 버튼 값을 지난 프레임 값과 견주어 순간을 내므로(`GamepadDevice`) 이 형식을 쓰지 않는다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 
 namespace sw
@@ -26,12 +27,8 @@ namespace sw
         /** @brief 이번 프레임에 어느 버튼이든 새로 눌렸으면 true 입니다(입력 글리프 감지). */
         bool wasAnyPressed() const
         {
-            for ( const uint64 word : _arrPressed )
-            {
-                if ( word != 0 )
-                    return true;
-            }
-            return false;
+            return VectorUtil::containsIf( _arrPressed, []( const uint64 word )
+            { return word != 0; } );
         }
 
         /** @brief 버튼 @p index 의 눌림을 바꾸고, 바뀐 쪽의 순간 비트(누름 · 뗌)를 켠다. */

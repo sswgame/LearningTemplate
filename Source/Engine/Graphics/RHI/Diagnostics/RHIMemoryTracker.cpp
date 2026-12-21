@@ -84,6 +84,19 @@ namespace sw
     {
     }
 
+    RHIMemoryBudget RHIMemoryBudget::makeKnown( RHIMemoryScope scope, uint64 usageBytes, uint64 localUsageBytes, uint64 localBudgetBytes ) noexcept
+    {
+        RHIMemoryBudget budget;
+        budget._usageBytes      = usageBytes;
+        budget._budgetBytes     = localBudgetBytes;
+        budget._availableBytes  = localBudgetBytes > localUsageBytes ? localBudgetBytes - localUsageBytes : 0;
+        budget._scope           = scope;
+        budget._bUsageKnown     = SW_TRUE;
+        budget._bBudgetKnown    = SW_TRUE;
+        budget._bAvailableKnown = SW_TRUE;
+        return budget;
+    }
+
     float32 RHIMemoryHeapStats::computeFragmentation() const
     {
         const uint64 freeBytes = _blockBytes > _allocationBytes ? _blockBytes - _allocationBytes : 0;
@@ -135,6 +148,11 @@ namespace sw
 
     void RHIMemoryTracker::recordAllocation( const RHIMemoryKey& key, RHIMemoryKind kind, uint64 bytes )
     {
+        recordEntry( key, kind, bytes, RHITextureInfo{} );
+    }
+
+    void RHIMemoryTracker::recordEntry( const RHIMemoryKey& key, RHIMemoryKind kind, uint64 bytes, const RHITextureInfo& shape )
+    {
         const uint32 spaceIndex  = static_cast<uint32>( key._space );
         const uint32 kindIndex   = static_cast<uint32>( kind );
         const bool   bInvalidKey = spaceIndex >= kEnumCount<RHIMemoryKeySpace> || kindIndex >= kEnumCount<RHIMemoryKind> || key._id == 0;
@@ -156,6 +174,7 @@ namespace sw
         LiveEntry entry{};
         entry._bytes = bytes;
         entry._kind  = kind;
+        entry._shape = shape;
         mapIDToEntry.emplace( key._id, entry );
 
         RHIMemoryKindStats& stat = _arrStat[kindIndex];
@@ -187,13 +206,7 @@ namespace sw
 
     void RHIMemoryTracker::recordTexture( RHITextureHandle textureHandle, const RHITextureDesc& desc, uint64 bytes )
     {
-        const RHIMemoryKey key = RHIMemoryKey::makeTexture( textureHandle );
-        recordAllocation( key, classifyTexture( desc ), bytes );
-        ScopedLock<mutex> lock{ _mutex };
-        const auto        entryIt = _arrMapIDToEntry[static_cast<uint32>( RHIMemoryKeySpace::Texture )].find( key._id );
-        if ( entryIt == _arrMapIDToEntry[static_cast<uint32>( RHIMemoryKeySpace::Texture )].end() )
-            return; // 핸들 0 — recordAllocation 이 받지 않았다
-        entryIt->second._shape = RHITextureInfo::fromDesc( desc );
+        recordEntry( RHIMemoryKey::makeTexture( textureHandle ), classifyTexture( desc ), bytes, RHITextureInfo::fromDesc( desc ) );
     }
 
     void RHIMemoryTracker::setLabel( const RHIMemoryKey& key, string_view label )

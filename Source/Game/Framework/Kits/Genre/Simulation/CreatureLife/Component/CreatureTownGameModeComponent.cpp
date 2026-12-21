@@ -191,9 +191,8 @@ namespace sw
         return true;
     }
 
-    void CreatureTownGameModeComponent::updateGame( GameSeconds frameTime )
+    void CreatureTownGameModeComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime;
         GameStateComponent* pState            = GameStateComponent::findOnOwner( *this );
         QuestLogComponent*  pQuestLog         = findOnPlayerState<QuestLogComponent>();
         WalletComponent*    pWallet           = findOnPlayerState<WalletComponent>();

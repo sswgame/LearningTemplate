@@ -133,7 +133,7 @@ namespace sw::editor
         /** @brief 원문을 읽은 자리에 씁니다. 편집 사본이 없거나(`isEditable` 이 false) 쓰지 못하면 상태 줄에 까닭을 두고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief 고른 방출기의 그리드가 감출 칸입니다 — 부모에 있는 방출기의 이름(열쇠)은 바꾸면 다른 방출기가 된다. */
-        vector<hashed_string> collectHiddenProperties() const;
+        hashed_string findHiddenProperty() const;
         /** @brief 고른 방출기 번호입니다. 고르지 않았거나 사라졌으면 비어 있습니다. */
         optional<uint32> getSelectedEmitter() const;
         /** @brief 방출기 @p emitterIndex 를 고릅니다(보기 상태 — 되돌리기에 남지 않는다). */

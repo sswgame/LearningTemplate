@@ -270,10 +270,7 @@ namespace sw
             // 면 색은 노멀에서 뽑은 음영 대신 이 색을 쓴다. 큐브는 면별 색이 곧 검증 수단이다.
             for ( size_t slot = firstVertex; slot < listVert.size(); ++slot )
             {
-                listVert[slot]._arrColor[0] = face._color._x;
-                listVert[slot]._arrColor[1] = face._color._y;
-                listVert[slot]._arrColor[2] = face._color._z;
-                listVert[slot]._arrColor[3] = face._color._w;
+                listVert[slot].setColor( face._color );
             }
         }
 
@@ -397,10 +394,10 @@ namespace sw
             const float3      apex{ 0.0f, kHalfY, 0.0f };
             for ( uint32 slice = 0; slice < sliceCount; ++slice )
             {
-                const float32 angleStart = sliceAngle( slice, sliceCount );
-                const float32 angleEnd   = sliceAngle( slice + 1, sliceCount );
-                const float3  base0{ kRadius * MathUtil::cos( angleStart ), -kHalfY, kRadius * MathUtil::sin( angleStart ) };
-                const float3  base1{ kRadius * MathUtil::cos( angleEnd ), -kHalfY, kRadius * MathUtil::sin( angleEnd ) };
+                // 밑면 둘레의 두 점은 회전체 조각의 아래 두 꼭짓점이다.
+                const RevolvedQuad quad  = makeRevolvedQuad( slice, sliceCount, kRadius, kHalfY );
+                const float3&      base0 = quad._lower0;
+                const float3&      base1 = quad._lower1;
 
                 // 옆면 노멀은 기울기를 반영한다(`coneSideNormal`).
                 constexpr float32 kHeight     = kHalfY * 2.0f;
@@ -657,10 +654,7 @@ namespace sw
             // 생성기는 검증 색으로 만든다. 게임이 쓰는 도형은 색을 모두 1 로 — 머티리얼 색이 그대로 보이게.
             for ( MeshVertex& vertex : listVertex )
             {
-                vertex._arrColor[0] = 1.0f;
-                vertex._arrColor[1] = 1.0f;
-                vertex._arrColor[2] = 1.0f;
-                vertex._arrColor[3] = 1.0f;
+                vertex.setColor( float4{ 1.0f, 1.0f, 1.0f, 1.0f } );
             }
         }
         // 색 · 변 묶음은 탄젠트 묶기 키가 아니다 — 정점 · 인덱스 · 탄젠트 방향은 생성기의 것 그대로다.

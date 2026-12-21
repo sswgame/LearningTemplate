@@ -316,8 +316,8 @@ namespace sw
         , _bindlessIndexValidator{ _bindlessIndexValidatorBase }
         , _device{ nullptr }
         , _pSurface{ nullptr }
-        , _pendingRHIBackend{ RHIBackend::DirectX12 }
-        , _committedRHIBackend{ RHIBackend::DirectX12 }
+        , _pendingRHIBackend{ RHIBackend::SW_RHI_BACKEND_DEFAULT }
+        , _committedRHIBackend{ RHIBackend::SW_RHI_BACKEND_DEFAULT }
         , _initResult{ RHIInitResult::NotStarted }
         , _bVSync{ SW_FALSE }
         , _bPendingBackendChange{ SW_FALSE }

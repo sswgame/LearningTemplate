@@ -93,9 +93,8 @@ namespace sw
             pEngine->setEmitterParameter( getEmitterID(), name, value );
     }
 
-    float3 AudioEmitterComponent::computeAudioPosition( const float3& listenerPosition ) const
+    float3 AudioEmitterComponent::computeAudioPosition( const float3& /*listenerPosition*/ ) const
     {
-        (void)listenerPosition;
         return getWorldPosition();
     }
 } // namespace sw

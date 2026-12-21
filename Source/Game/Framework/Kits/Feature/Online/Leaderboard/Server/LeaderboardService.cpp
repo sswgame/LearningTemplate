@@ -84,9 +84,8 @@ namespace sw
         _pService->readScoresOf( request._boardID, request._listAccountID, context._now, call._callID );
     }
 
-    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetAchievementProgress> call, const OnlineCallContext& context, const OnlineNoBody& request )
+    void LeaderboardService::handleCall( OnlineServerCall<LeaderboardMethod::GetAchievementProgress> call, const OnlineCallContext& context, const OnlineNoBody& /*request*/ )
     {
-        (void)request;
         _pService->readAchievementProgress( context._accountID, call._callID );
     }
 
@@ -128,16 +127,14 @@ namespace sw
         reply._result   = completion._result._result;
     }
 
-    void LeaderboardService::onAccountJoined( OnlineServiceHost& host, AccountID accountID )
+    void LeaderboardService::onAccountJoined( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        (void)host;
         if ( _pService != nullptr )
             _pService->retainStats( accountID ); // 매칭 실력이 메모리에서 읽는다
     }
 
-    void LeaderboardService::onAccountLeft( OnlineServiceHost& host, AccountID accountID )
+    void LeaderboardService::onAccountLeft( OnlineServiceHost& /*host*/, AccountID accountID )
     {
-        (void)host;
         if ( _pService != nullptr )
             _pService->releaseStats( accountID );
     }

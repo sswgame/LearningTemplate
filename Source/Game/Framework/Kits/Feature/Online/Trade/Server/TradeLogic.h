@@ -91,8 +91,7 @@ namespace sw
         int32 getPendingCount() const { return _store.getOpenCount(); }
 
         /** @brief 이 서비스가 보고 있는 열린 거래 수입니다(시한 감시 대상). 서버 종료 드레인이 끝나기를 기다린다. */
-        int32                 getOpenTradeCount() const { return static_cast<int32>( _mapTradeToDeadline.size() ); }
-        const TradeLogicDesc& getSettings() const { return _settings; }
+        int32 getOpenTradeCount() const { return static_cast<int32>( _mapTradeToDeadline.size() ); }
 
     private:
         static TradeCallInput makeCallInput( TradeOperation operation, uint64 requestTag, UnixMilliseconds now );

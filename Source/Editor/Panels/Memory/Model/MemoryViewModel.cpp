@@ -110,29 +110,17 @@ namespace sw::editor
         {
             const expected<MemoryExportResult> result = MemorySnapshotExport::writeSnapshot( *input._pSnapshot, input._folder );
             if ( result.has_value() )
-            {
                 jobResult._fileCount = static_cast<uint32>( result->_listFile.size() );
-            }
             else
-            {
-                StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "%#", result.error() );
-                jobResult._error = errorBuilder.toString();
-            }
+                jobResult._error = toString( result.error() );
         }
         else
         {
             const expected<MemoryExportFile> file = MemorySnapshotExport::writeTable( input._table, input._folder.join( input._fileName ) );
             if ( file.has_value() )
-            {
                 jobResult._fileCount = 1;
-            }
             else
-            {
-                StringBuilder<constant::buffer::kMax512> errorBuilder;
-                errorBuilder.appendFormat( "%#", file.error() );
-                jobResult._error = errorBuilder.toString();
-            }
+                jobResult._error = toString( file.error() );
         }
         return jobResult;
     }

@@ -117,9 +117,14 @@ namespace sw
         return static_cast<int32>( getStorage().getParty().front()._exp ); // 열린 판의 파티는 비지 않는다
     }
 
+    bool MonsterCollectorGameModeComponent::isNear( const float2& target ) const
+    {
+        return float2::getDistanceSquared( _playerPosition, target ) <= _useRadius * _useRadius;
+    }
+
     bool MonsterCollectorGameModeComponent::isNearRest() const
     {
-        return float2::getDistanceSquared( _playerPosition, _restPosition ) <= _useRadius * _useRadius;
+        return isNear( _restPosition );
     }
 
     bool MonsterCollectorGameModeComponent::readCameraFocus( GameObjectHandle& outFocusObject, float3& outFocusPosition ) const
@@ -214,8 +219,7 @@ namespace sw
 
     bool MonsterCollectorGameModeComponent::submitChallenge()
     {
-        const bool bTrainerNear  = float2::getDistanceSquared( _playerPosition, _trainerPosition ) <= _useRadius * _useRadius;
-        const bool bCanChallenge = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && _listTrainerFoe.empty() == false && _trainerWinCount == 0 && bTrainerNear;
+        const bool bCanChallenge = isMatchInProgress() && _phase == MonsterCollectorPhase::Explore && _listTrainerFoe.empty() == false && _trainerWinCount == 0 && isNear( _trainerPosition );
         if ( bCanChallenge == false || requireRun()._storage.hasUsableMonster() == false )
             return false;
         vector<MonsterInstance> listFoe;

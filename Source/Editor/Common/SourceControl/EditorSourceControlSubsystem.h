@@ -6,6 +6,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Memory/Memory.h"
@@ -95,7 +96,7 @@ namespace sw::editor
         /** @brief 공급자를 바꿉니다. 테스트와 공급자 탐지 결과가 씁니다. 잠금 목록은 비웁니다. */
         void setProvider( unique_ptr<ISourceControlProvider> pProvider );
         /** @brief 잠금 목록을 바꿉니다(갱신 답 `Refresh` 를 거치지 않고 목록을 정한다 — 서버 없이 `findLock` · `describeStatus` 를 확인할 때). */
-        void setLocks( vector<SourceControlLock>&& listLock ) { _listLock = std::move( listLock ); }
+        void setLocks( vector<SourceControlLock>&& listLock ) { assignLocks( std::move( listLock ) ); }
 
         // ------------------------------------------------------------------------------
         // 변경 목록 · diff · 이력 · 되돌리기(git 공급자만 — `ISourceControlProvider::canTrackChanges`)
@@ -136,12 +137,15 @@ namespace sw::editor
         void enqueue( SourceControlOperation operation, string_view repositoryPath );
         /** @brief 공급자가 @p bSupported 이고 경로가 있으면 @p operation 을 줄에 넣고 true 입니다(diff · 이력 · 잠금 · 풀기 요청의 같은 조건). */
         bool enqueueIfSupported( bool bSupported, SourceControlOperation operation, string_view repositoryPath );
+        /** @brief 잠금 목록과 경로 색인(`_mapLockIndex`)을 함께 바꿉니다. 목록은 이 함수로만 바꾼다. */
+        void assignLocks( vector<SourceControlLock>&& listLock );
 
     private:
         string                             _repositoryRoot;
         unique_ptr<ISourceControlProvider> _pProvider;
         unique_ptr<EditorExternalToolJob>  _pJob;
         vector<SourceControlLock>          _listLock;
+        unordered_map<string, uint32>      _mapLockIndex; ///< 비교 키(`makeComparableDiskPath`) → `_listLock` 번호. 같은 경로가 겹치면 앞 잠금이 이긴다
         vector<PendingOperation>           _listPending;
         PendingOperation                   _running;
         vector<SourceControlChange>        _listChange;

@@ -244,12 +244,11 @@ namespace sw
          */
         SW_DECLARE_STATE_IO();
 
-        const hashed_string*           findObject( int32 x, int32 y ) const;
-        const TownCreature*            findCreature( const hashed_string& speciesID ) const;
-        const HabitatInstance*         findHabitat( uint32 habitatInstanceID ) const;
-        const vector<TownCreature>&    getCreatures() const { return _listCreature; }
-        const vector<HabitatInstance>& getHabitats() const { return _listHabitat; }
-        const vector<CreatureHouse>&   getHouses() const { return _listHouse; }
+        const hashed_string*         findObject( int32 x, int32 y ) const;
+        const TownCreature*          findCreature( const hashed_string& speciesID ) const;
+        const HabitatInstance*       findHabitat( uint32 habitatInstanceID ) const;
+        const vector<TownCreature>&  getCreatures() const { return _listCreature; }
+        const vector<CreatureHouse>& getHouses() const { return _listHouse; }
         /** @brief 그 레시피의 서식지 수를 반환합니다. */
         int32 countHabitats( const hashed_string& habitatID ) const;
         /** @brief 서식지에 머무는 생물 수를 반환합니다. */

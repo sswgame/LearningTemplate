@@ -326,8 +326,13 @@ namespace sw
         /** @brief 남은 읽기를 모두 버립니다. 결과를 담은 스테이징을 장치 종료와 함께 놓을 때 부릅니다(그 뒤의 `take` 는 false). */
         void clear()
         {
-            ScopedLock<mutex> lock{ _mutex };
-            _mapPayload.clear();
+            // 잠금 밖에서 부순다: 페이로드의 소멸이 GPU 객체를 놓으며 완료 콜백을 부르면(WebGPU 매핑 콜백이 `take` · `add` 로 다시 잠근다) 같은 스레드가 자기 잠금에 걸린다.
+            unordered_map<uint64, Payload> dropped;
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                dropped = std::move( _mapPayload );
+                _mapPayload.clear();
+            }
         }
 
     private:

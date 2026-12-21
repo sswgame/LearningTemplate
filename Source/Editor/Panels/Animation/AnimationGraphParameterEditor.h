@@ -7,6 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Widgets/Model/EditorTextFieldDraft.h"
@@ -41,6 +42,7 @@ namespace sw::editor
                                 bool bAllowNone );
 
     private:
-        EditorTextFieldDraft _nameDraft; ///< 파라미터 이름 칸의 초안
+        EditorTextFieldDraft                 _nameDraft; ///< 파라미터 이름 칸의 초안
+        unordered_map<hashed_string, uint32> _useCount;  ///< 이름마다 쓰는 칸 수(프레임마다 한 번 훑어 채운다 — 줄마다 그래프를 다시 훑지 않는다)
     };
 } // namespace sw::editor

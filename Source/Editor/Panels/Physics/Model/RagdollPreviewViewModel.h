@@ -140,7 +140,7 @@ namespace sw::editor
         /** @brief 원문을 읽은 자리에 쓰고 다음 `syncBody` 가 몸을 다시 놓게 합니다. 쓰지 못하면 상태 줄에 까닭을 두고 false 입니다. */
         [[nodiscard]] bool saveDocument( AssetWriter& writer );
         /** @brief 고른 바디의 그리드가 감출 칸입니다 — 부모에 있는 바디의 본(열쇠)은 바꾸면 다른 바디가 된다. */
-        vector<hashed_string> collectHiddenProperties() const;
+        hashed_string findHiddenProperty() const;
         /** @brief 고른 바디의 인스턴스와 형식입니다(그리드 대상). 없으면 nullptr 입니다. */
         void*                  editSelectedBody();
         static const TypeInfo* getBodyType();

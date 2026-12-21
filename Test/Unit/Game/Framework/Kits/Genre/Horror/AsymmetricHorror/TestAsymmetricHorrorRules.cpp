@@ -55,6 +55,14 @@ namespace
     constexpr float32 kAsymmetricStep      = 0.1f;
     constexpr float32 kAsymmetricTolerance = 0.02f;
 
+    // AsymmetricHorrorMatch 의 PROPERTY( RuntimeState ) 칸 이름
+    constexpr const utf8* kCollapseStartedField = "_bCollapseStarted";
+
+    bool isCollapseStarted( const AsymmetricHorrorMatch& match )
+    {
+        return test::ReflectedFieldRead::read<uint8>( match, kCollapseStartedField ) == SW_TRUE;
+    }
+
     /** @brief 판 설정과 시간 흘리기입니다. */
     struct AsymmetricHorrorTestUtil
     {
@@ -1136,11 +1144,11 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, GateEscapeAndCollapse )
     powerGates( 0 );
     SW_EXPECT_FALSE( _match->startOpenGate( 0, 9 ) );
     SW_EXPECT_TRUE( _match->startOpenGate( 0, 0 ) );
-    SW_EXPECT_FALSE( _match->isCollapseStarted() );
+    SW_EXPECT_FALSE( isCollapseStarted( *_match ) );
     SW_EXPECT_FALSE( _match->escape( 1 ) ); // 아직 닫혔다
     advance( 1.2f );
     SW_EXPECT_TRUE( _match->findGate( 0 )->_progress.isCompleted() );
-    SW_EXPECT_TRUE( _match->isCollapseStarted() );
+    SW_EXPECT_TRUE( isCollapseStarted( *_match ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::GateOpened ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::CollapseStarted ) );
     SW_EXPECT_TRUE( survivor( 0 )._activity == SurvivorActivity::None );
@@ -1244,7 +1252,7 @@ SW_TEST_CASE_F( AsymmetricHorrorRulesTest, ClosingHatchStartsCollapse )
     SW_EXPECT_TRUE( _match->closeHatch() );
     SW_EXPECT_FALSE( _match->isHatchOpen() );
     SW_EXPECT_TRUE( _match->isEveryGatePowered() );
-    SW_EXPECT_TRUE( _match->isCollapseStarted() );
+    SW_EXPECT_TRUE( isCollapseStarted( *_match ) );
     SW_EXPECT_EQUAL( 1, countEvents( AsymmetricHorrorEvent::Kind::HatchClosed ) );
     advance( 0.5f );
     SW_EXPECT_FALSE( _match->isHatchOpen() );

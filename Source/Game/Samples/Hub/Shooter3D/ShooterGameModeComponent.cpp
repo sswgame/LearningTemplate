@@ -929,8 +929,7 @@ namespace sw
                 // 스냅샷에서 빠졌다(서버에서 쓰러졌거나 관심 영역 밖) — 복제 모습은 시체를 남기지 않는다.
                 GameObjectHandle handle = record._object;
                 retireEnemy( *pManager, record._kindIndex, handle );
-                _listEnemy[enemyIndex] = _listEnemy.back();
-                _listEnemy.pop_back();
+                VectorUtil::removeAtSwap( _listEnemy, enemyIndex );
                 continue;
             }
             ++enemyIndex;
@@ -986,8 +985,7 @@ namespace sw
                     releaseSpawnSlot( record._spawnID );
                 // 종류의 풀에 돌려준다(래그돌 · 절단 · 애니메이터 · 떨어진 무기 · 빙의를 스폰 상태로) — 풀이 없으면 외형 부품을 쉬게 한 뒤 지운다.
                 retireEnemy( *pManager, record._kindIndex, record._object );
-                _listEnemy[enemyIndex] = _listEnemy.back();
-                _listEnemy.pop_back();
+                VectorUtil::removeAtSwap( _listEnemy, enemyIndex );
                 continue;
             }
             ++enemyIndex;

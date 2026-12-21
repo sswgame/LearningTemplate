@@ -717,9 +717,6 @@ namespace sw::editor
 
             // 아래는 런타임 에셋 쪽이다 — 사슬 끊기, 물성 옮기기, XML 쓰기.
 
-            /** @brief 스켈레톤의 부모 번호에서 루트의 부모(없음)입니다. */
-            static constexpr int32 kNoBone = -1;
-
             /** @brief 사슬 하나와 그 물성의 원본(첫 관절)입니다. */
             struct SpringChainDesc
             {
@@ -781,7 +778,7 @@ namespace sw::editor
                     }
                     current._listBone.clear();
                 };
-                int32 lastBone = kNoBone;
+                int32 lastBone = constant::invalid_index::kInt32; // 스켈레톤의 부모 번호에서 루트의 부모(없음)
                 for ( const VrmSpringJoint& joint : spring._listJoint )
                 {
                     const optional<uint32> foundBone = skeleton.findBoneIndex( hashed_string( joint._bone ) );

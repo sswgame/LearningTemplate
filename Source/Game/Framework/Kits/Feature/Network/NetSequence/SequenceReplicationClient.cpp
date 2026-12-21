@@ -22,7 +22,6 @@ namespace sw
 {
     SequenceReplicationClient::SequenceReplicationClient()
         : _listPlay{}
-        , _stats{}
         , _writer{}
         , _pHost{ nullptr }
         , _pManager{ nullptr }
@@ -33,7 +32,6 @@ namespace sw
     {
         _pHost    = pHost;
         _pManager = pManager;
-        _stats    = SequenceReplicationStats{};
         _listPlay.clear();
         if ( pManager != nullptr )
             pManager->getSubsystem<NetObjectTableSubsystem>().captureSceneObjects( key );
@@ -56,20 +54,17 @@ namespace sw
             const bool bSent = _writer.writeMessage<NetSequenceMessage::Table, NetSequenceMessage::SkipRequest>( body ) && _writer.send( *_pHost, NetSendTarget::connection( 0 ) );
             if ( bSent == false )
                 continue; // 보내지 못한 요청은 표시하지 않는다 — 다시 누르면 다시 보낸다
-            ++_stats._skipRequestCount;
             play._bSkipRequested = SW_TRUE;
         }
     }
 
-    void SequenceReplicationClient::onWorldOpened( uint32 generation )
+    void SequenceReplicationClient::onWorldOpened( uint32 /*generation*/ )
     {
-        (void)generation;
         _listPlay.clear();
     }
 
-    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::Start, const NetMessageContext& context, const SequenceNetStartBody& body )
+    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::Start, const NetMessageContext& /*context*/, const SequenceNetStartBody& body )
     {
-        (void)context;
         if ( _pManager == nullptr )
             return NetHandleResult::Handled; // 시작하지 않은 클라이언트 — 받을 씬이 없다
         const NetObjectTableSubsystem& table      = _pManager->getSubsystem<NetObjectTableSubsystem>();
@@ -80,7 +75,6 @@ namespace sw
         if ( pPlayer == nullptr )
         {
             SW_LOG_ERROR_ID( "SequenceReplication.StartNoPlayer", "Replicated sequence play %# rejected: net object %# is not an object with a SequencePlayerComponent here", body._playID, body._director );
-            ++_stats._startRejectedCount;
             return NetHandleResult::Handled;
         }
         if ( audience == SequenceTriggerAudience::Activator )
@@ -92,7 +86,6 @@ namespace sw
             {
                 SW_LOG_ERROR_ID( "SequenceReplication.StartNotLocalActivator", "Replicated sequence play %# rejected: it plays only for its activator but net object %# is not this client's locally controlled pawn",
                                  body._playID, body._activator );
-                ++_stats._startRejectedCount;
                 return NetHandleResult::Handled;
             }
         }
@@ -101,19 +94,14 @@ namespace sw
         { return play._playID == body._playID; } );
         // 원격 재생이라 로컬 건너뛰기 · 빨리감기가 서버 재생과 갈리지 않게 요청으로만 받는다
         if ( pPlayer->playRemote( static_cast<int32>( body._frame ) ) == false )
-        {
-            ++_stats._startRejectedCount; // 데이터 결함 — 플레이어가 오류를 남겼다
-            return NetHandleResult::Handled;
-        }
+            return NetHandleResult::Handled; // 데이터 결함 — 플레이어가 오류를 남겼다
         _listPlay.push_back( Play{ body._playID, pDirector->getHandle(), audience, SW_FALSE } );
-        ++_stats._startAppliedCount;
         pPlayer->advance( _pManager->getSubsystem<SceneNetLinkSubsystem>().computeSecondsSince( body._serverTick ) ); // 오는 동안 흐른 만큼 따라잡는다
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::End, const NetMessageContext& context, const SequenceNetEndBody& body )
+    NetHandleResult SequenceReplicationClient::receive( NetSequenceMessage::End, const NetMessageContext& /*context*/, const SequenceNetEndBody& body )
     {
-        (void)context;
         if ( _pManager == nullptr )
             return NetHandleResult::Handled;
         for ( size_t index = 0; index < _listPlay.size(); ++index )
@@ -121,8 +109,8 @@ namespace sw
             if ( _listPlay[index]._playID != body._playID )
                 continue;
             SequencePlayerComponent* pPlayer = NetSequenceMessage::findDirectorPlayer( *_pManager, _listPlay[index]._director );
-            if ( pPlayer != nullptr && pPlayer->skipToEnd() )
-                ++_stats._endAppliedCount; // 서버가 먼저 끝냈다(건너뛰기 · 멈춤). 끝 상태로 점프한다. 원격 표지는 끝내기가 푼다
+            if ( pPlayer != nullptr )
+                (void)pPlayer->skipToEnd(); // 서버가 먼저 끝냈다(건너뛰기 · 멈춤). 끝 상태로 점프한다. 원격 표지는 끝내기가 푼다
             VectorUtil::removeAt( _listPlay, static_cast<size_t>( index ) );
             break;
         }

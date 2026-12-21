@@ -317,9 +317,8 @@ namespace sw
                     return failConnection( "initial window size is out of range" );
                 const int64 delta  = static_cast<int64>( setting._value ) - _peerInitialWindow;
                 _peerInitialWindow = setting._value;
-                for ( auto& [streamID, stream] : _mapStream )
+                for ( [[maybe_unused]] auto& [streamID, stream] : _mapStream )
                 {
-                    (void)streamID;
                     stream._sendWindow += delta;
                     if ( stream._sendWindow > kMaxWindowSize )
                         return failConnection( "stream window overflowed" );
@@ -506,9 +505,8 @@ namespace sw
     {
         _bGoAway = SW_TRUE;
         vector<uint32> listRefused;
-        for ( const auto& [streamID, stream] : _mapStream )
+        for ( [[maybe_unused]] const auto& [streamID, stream] : _mapStream )
         {
-            (void)stream;
             if ( streamID > goAway._lastStreamID )
                 listRefused.push_back( streamID );
         }
@@ -541,7 +539,7 @@ namespace sw
         _mapStream.erase( streamIt );
     }
 
-    void HTTP2Connection::failStream( uint32 streamID, const utf8* pFailure, bool bResetPeer, uint32 errorCode, SecretBuffer& outBytes )
+    void HTTP2Connection::failStream( [[maybe_unused]] uint32 streamID, const utf8* pFailure, bool bResetPeer, uint32 errorCode, SecretBuffer& outBytes )
     {
         const auto streamIt = _mapStream.find( streamID );
         if ( streamIt == _mapStream.end() )
@@ -586,7 +584,6 @@ namespace sw
         _bFailed = SW_TRUE;
         for ( const auto& [streamID, stream] : _mapStream )
         {
-            (void)streamID;
             pushFailure( stream._requestID, pFailure );
         }
         _mapStream.clear();

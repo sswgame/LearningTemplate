@@ -95,7 +95,6 @@ namespace sw
 
         uint32 getCorrectionCount() const { return _correctionCount; }
         uint32 getLatestTick() const { return _latestTick; }
-        bool   hasRecord() const { return _bHasRecord; }
 
     private:
         struct Entry

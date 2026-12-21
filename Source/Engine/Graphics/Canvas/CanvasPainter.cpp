@@ -117,8 +117,7 @@ namespace sw
         quad._kind         = static_cast<uint32>( CanvasQuadKind::Rect );
         quad._color        = brush._color;
         quad._borderColor  = brush._borderColor;
-        quad._cornerRadius = float4{ brush._cornerRadius._x * _uiScale, brush._cornerRadius._y * _uiScale, brush._cornerRadius._z * _uiScale,
-                                     brush._cornerRadius._w * _uiScale };
+        quad._cornerRadius = brush._cornerRadius * _uiScale;
         quad._params._x    = brush._borderWidth * _uiScale;
         appendQuad( quad, nullptr );
     }
@@ -141,8 +140,7 @@ namespace sw
             quad._kind         = static_cast<uint32>( CanvasQuadKind::Image );
             quad._uvRect       = brush._uvRect;
             quad._color        = brush._color;
-            quad._cornerRadius = float4{ brush._cornerRadius._x * _uiScale, brush._cornerRadius._y * _uiScale, brush._cornerRadius._z * _uiScale,
-                                         brush._cornerRadius._w * _uiScale };
+            quad._cornerRadius = brush._cornerRadius * _uiScale;
             appendQuad( quad, &texture );
             return;
         }
@@ -231,7 +229,7 @@ namespace sw
         placeRect( float2{ position._x + offset._x, position._y + offset._y }, size, quad );
         quad._kind         = static_cast<uint32>( CanvasQuadKind::Shadow );
         quad._color        = color;
-        quad._cornerRadius = float4{ cornerRadius._x * _uiScale, cornerRadius._y * _uiScale, cornerRadius._z * _uiScale, cornerRadius._w * _uiScale };
+        quad._cornerRadius = cornerRadius * _uiScale;
         quad._params._y    = MathUtil::max( 0.0f, blur ) * _uiScale;
         appendQuad( quad, nullptr );
     }

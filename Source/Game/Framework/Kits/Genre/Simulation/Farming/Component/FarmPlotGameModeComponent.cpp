@@ -113,9 +113,8 @@ namespace sw
             MinigameResultValue::addMoney( outListValue, pWallet->getWallet().getBalance( _pCropCatalog->getCurrency() ) - _startingGold );
     }
 
-    void FarmPlotGameModeComponent::updateGame( GameSeconds frameTime )
+    void FarmPlotGameModeComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime;
         GameStateComponent* pState  = GameStateComponent::findOnOwner( *this );
         WalletComponent*    pWallet = findOnPlayerState<WalletComponent>();
         if ( pState == nullptr || pWallet == nullptr )

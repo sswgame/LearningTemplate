@@ -35,11 +35,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis = context._axisIndex;
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyDynamicRipple( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _amplitudeParam ),
-                                                                                                  getFloat( _wavelengthParam ), getFloat( _speedParam ), getFloat( _dampingParam ),
-                                                                                                  getFloat( _radiusParam ), context.getTime() ),
-                                                axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyDynamicRipple( context.toAxisPoint( point._position ), getFloat( _amplitudeParam ), getFloat( _wavelengthParam ),
+                                                                                            getFloat( _speedParam ), getFloat( _dampingParam ), getFloat( _radiusParam ), context.getTime() ) );
         }
 
     private:
@@ -50,5 +47,5 @@ namespace sw::editor
         uint32 _radiusParam;
     };
 
-    SW_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave" );
+    SW_MESH_MODIFIER( DynamicRippleModifier, "dynamicripple", "Dynamic Ripple", "Wave", SW_MODIFIER_DYNAMICRIPPLE );
 } // namespace sw::editor

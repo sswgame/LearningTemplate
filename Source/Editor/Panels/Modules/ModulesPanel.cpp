@@ -11,6 +11,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
@@ -34,6 +35,7 @@ namespace sw::editor
         , _model{}
         , _openPreview{}
         , _filter{}
+        , _listShown{}
     {
     }
 
@@ -76,9 +78,7 @@ namespace sw::editor
         const EditorListFilter filter{ _filter.c_str() };
 
         // 테이블과 상세를 위아래로 나눈다 — 상세가 있으면 테이블은 남은 높이의 60% 를 쓴다
-        const ModuleCatalog&    catalog    = _model.getCatalog();
-        const ModuleResolution& resolution = _model.getResolution();
-        const float32           listHeight = _model.getSelectedModule().empty() ? 0.0f : ImGui::GetContentRegionAvail().y * 0.6f;
+        const float32 listHeight = _model.getSelectedModule().empty() ? 0.0f : ImGui::GetContentRegionAvail().y * 0.6f;
         {
             const EditorChildScope childScope = EditorWidgets::beginChild( "##ModuleList", EditorSize{ EditorWidth::inherit(), EditorHeight::measured( listHeight ) } );
             uint32                 shownCount{ 0 };
@@ -97,36 +97,47 @@ namespace sw::editor
                                                                           ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerV );
                 if ( table.isOpen() == false )
                     continue;
-                for ( const ModuleManifest& manifest : catalog.getManifests() )
+                // 거르기는 문자열 비교만이라 프레임마다 한다. 버전 글 · 켜짐 · 꺼진 까닭은 카탈로그를 받을 때 한 번 만든 줄(`ModuleRow`)에서 읽는다.
+                _listShown.clear();
+                for ( const ModuleRow& row : _model.getRows() )
                 {
-                    const bool bListed = manifest._kind == kind && filter.matchesAny( { manifest._name, manifest._description } ) && _model.isStateVisible( manifest._name );
-                    if ( bListed == false )
-                        continue;
-                    ++shownCount;
-                    const bool          bActive = resolution.isActive( manifest._name );
-                    const EditorIDScope idScope( manifest._name.c_str() );
-                    ImGui::TableNextRow();
-                    ImGui::TableSetColumnIndex( 0 );
-                    bool       bOn     = bActive;
-                    const bool bLocked = ModulesViewModel::isLocked( kind );
+                    const ModuleManifest& manifest = *row._pManifest;
+                    const bool            bListed  = manifest._kind == kind && filter.matchesAny( { manifest._name, manifest._description } ) && _model.matchesStateFilter( row._bActive );
+                    if ( bListed )
+                        _listShown.push_back( &row );
+                }
+                shownCount += static_cast<uint32>( _listShown.size() );
+                EditorVirtualList virtualList( static_cast<int32>( _listShown.size() ) ); // 줄 수가 모듈 수만큼 늘어도 보이는 줄만 그린다
+                while ( virtualList.step() )
+                {
+                    for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
-                        if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
-                            requestToggle( manifest._name, bOn );
-                        EditorAutomationMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
+                        const ModuleRow&      row      = *_listShown[static_cast<size_t>( rowIndex )];
+                        const ModuleManifest& manifest = *row._pManifest;
+                        const EditorIDScope   idScope( manifest._name.c_str() );
+                        ImGui::TableNextRow();
+                        ImGui::TableSetColumnIndex( 0 );
+                        bool       bOn     = row._bActive;
+                        const bool bLocked = ModulesViewModel::isLocked( kind );
+                        {
+                            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bLocked );
+                            if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, "##On", &bOn } ) )
+                                requestToggle( manifest._name, bOn );
+                            EditorAutomationMarks::recordFormat( "modules.toggle.%#", manifest._name.c_str() );
+                        }
+                        EditorWidgets::drawTooltip( bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
+                        ImGui::TableSetColumnIndex( 1 );
+                        if ( EditorWidgets::drawSelectable( { manifest._name.c_str(), _model.getSelectedModule() == manifest._name } ) )
+                            _model.selectModule( manifest._name );
+                        EditorAutomationMarks::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다(검색 칸으로 거른 뒤 보이는 줄)
+                        EditorWidgets::drawTooltip( manifest._description.c_str() );
+                        ImGui::TableSetColumnIndex( 2 );
+                        ImGui::TextDisabled( "%s", row._version.c_str() );
+                        ImGui::TableSetColumnIndex( 3 );
+                        // 켜진 행은 상태 칸을 비운다 — 앞 칸의 체크가 이미 말한다. 꺼진 까닭만 적는다(언리얼 Plugins 창도 켜짐을 체크 하나로만 보인다).
+                        if ( row._bActive == false )
+                            ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ModuleOff", TextArgumentList().addText( "reason", row._inactiveReason ) ).c_str() );
                     }
-                    EditorWidgets::drawTooltip( bLocked ? SW_LOCKEY( "EditorSettings", "ModuleLocked" ) : SW_LOCKEY( "EditorSettings", "ModuleToggle" ) );
-                    ImGui::TableSetColumnIndex( 1 );
-                    if ( EditorWidgets::drawSelectable( { manifest._name.c_str(), _model.getSelectedModule() == manifest._name } ) )
-                        _model.selectModule( manifest._name );
-                    EditorAutomationMarks::recordFormat( "modules.row.%#", manifest._name.c_str() ); // 시나리오가 행을 골라 상세 절(modules.detail)을 연다
-                    EditorWidgets::drawTooltip( manifest._description.c_str() );
-                    ImGui::TableSetColumnIndex( 2 );
-                    ImGui::TextDisabled( "%s", manifest._version.toString().c_str() );
-                    ImGui::TableSetColumnIndex( 3 );
-                    // 켜진 행은 상태 칸을 비운다 — 앞 칸의 체크가 이미 말한다. 꺼진 까닭만 적는다(언리얼 Plugins 창도 켜짐을 체크 하나로만 보인다).
-                    if ( bActive == false )
-                        ImGui::TextDisabled( "%s", SW_LOCKEYFORMAT( "EdFormat", "ModuleOff", TextArgumentList().addText( "reason", _model.findInactiveReason( manifest._name ) ) ).c_str() );
                 }
             }
             if ( shownCount == 0 && filter.isActive() )

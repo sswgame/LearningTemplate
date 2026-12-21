@@ -60,13 +60,11 @@ namespace sw
         }
 
         /** @brief 프레임 이름표 묶음입니다(glibc `backtrace_symbols`). bionic 에는 없어 nullptr — 그때는 dladdr 만 쓴다. 돌려받은 것은 free 로 놓는다. */
-        utf8** symbolizeFramesRawInternal( void* const* ppFrame, int32 frameCount )
+        utf8** symbolizeFramesRawInternal( [[maybe_unused]] void* const* ppFrame, [[maybe_unused]] int32 frameCount )
         {
     #if defined( SW_PLATFORM_LINUX )
             return backtrace_symbols( ppFrame, frameCount );
     #elif defined( SW_PLATFORM_ANDROID )
-            (void)ppFrame;
-            (void)frameCount;
             return nullptr;
     #else
         #error "Unsupported platform"

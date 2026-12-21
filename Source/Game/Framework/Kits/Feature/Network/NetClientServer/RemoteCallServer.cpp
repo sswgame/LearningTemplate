@@ -310,9 +310,9 @@ namespace sw
         return RemoteCallWire::readTargetID( body );
     }
 
-    void RemoteCallServer::onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason )
+    void RemoteCallServer::onMessageDeliveryFailed( int32 connectionID, uint8 /*kind*/, uint64 key, NetDeliveryFailure reason )
     {
-        (void)kind; // 보류를 선언한 종류는 호출 하나다
+        // 보류를 선언한 종류는 호출 하나다
         ++_stats._deliveryFailedCount;
         SW_LOG_WARNING_ID( "RemoteCall.ClientCallDeliveryFailed", "Remote call for target %# never ran on connection %# (reason %#) - the target did not appear there", key, connectionID, static_cast<int32>( reason ) );
     }
@@ -405,9 +405,8 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    void RemoteCallServer::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
+    void RemoteCallServer::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
-        (void)reason;
         _mapSession.erase( connectionID );
         _sessionSubscriptions.detach( RemoteCallWire::toRegistrationID( static_cast<uint32>( connectionID ) ) ); // 같은 슬롯의 다음 연결을 옛 구독이 내리지 않게
         _mapCallBucket.erase( connectionID );

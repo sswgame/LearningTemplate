@@ -55,6 +55,8 @@ namespace sw::editor
         , _listRecentPath{}
         , _listOpenCandidate{}
         , _openFilter{}
+        , _listOpenShown{}
+        , _openShownFilter{}
         , _movedText{}
         , _lastCopyTextHash{ 0 }
         , _bLoaded{ SW_FALSE }

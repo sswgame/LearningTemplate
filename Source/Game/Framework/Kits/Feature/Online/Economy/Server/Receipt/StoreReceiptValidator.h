@@ -123,7 +123,6 @@ namespace sw
         UnixMilliseconds getFrom() const;
         /** @brief 이번 조회의 끝 시각입니다. */
         UnixMilliseconds getTo() const { return _start; }
-        bool             isInFlight() const { return _bInFlight == SW_TRUE; }
         /** @brief 이번 조회의 한 쪽에 읽지 못한 항목이 있었습니다. 끝까지 가면 `finishIncomplete` 로 맺습니다. 새 조회(잇는 조회가 아닌)가 시작될 때 지워집니다. */
         void markIncomplete() { _bIncomplete = SW_TRUE; }
         bool isIncomplete() const { return _bIncomplete == SW_TRUE; }
@@ -206,16 +205,13 @@ namespace sw
         virtual void onCredentialRejected( const HTTPClientResponse& response ) = 0;
 
         /** @brief 호출 전에 자격을 준비합니다. 기본은 늘 준비됨입니다. */
-        virtual AuthState prepareAuth( UnixMilliseconds now )
+        virtual AuthState prepareAuth( UnixMilliseconds /*now*/ )
         {
-            (void)now;
             return AuthState::Ready;
         }
         /** @brief 자격 요청의 응답이면 처리하고 true 입니다(끝나면 `flushWaiting`). */
-        virtual bool consumeAuthResponse( const HTTPClientResponse& response, UnixMilliseconds now )
+        virtual bool consumeAuthResponse( const HTTPClientResponse& /*response*/, UnixMilliseconds /*now*/ )
         {
-            (void)response;
-            (void)now;
             return false;
         }
         /** @brief 기다리던 호출을 보냅니다. @p bGranted 가 false 면 검증은 Retry 로, 환불 조회는 다음 주기로 넘깁니다. */

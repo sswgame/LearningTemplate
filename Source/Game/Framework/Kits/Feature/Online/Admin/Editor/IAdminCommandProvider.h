@@ -75,9 +75,12 @@ namespace sw::editor
      * @class FakeAdminProvider
      * @brief 서버 없이 도는 메모리 제공자입니다. 조회, 지급과 회수, 제재, 감사 열람만 처리하고 나머지 명령은 `Unavailable` 입니다.
      */
+    REFLECT( DevOnly )
     class FakeAdminProvider final : public IAdminCommandProvider
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 처음 들어 있는 계정입니다(`kSeedPlayerID` 의 "Player One" 은 cur.gold 100). */
         static constexpr AccountID kSeedPlayerID = 0x100;
         static constexpr AccountID kSeedOtherID  = 0x101;
@@ -93,23 +96,20 @@ namespace sw::editor
         /** @brief 감사 기록과 제재 시각에 쓰는 시각입니다. 세션이 명령을 보내기 전에 넣고, 테스트는 고정 시각을 넣습니다. */
         void setNow( UnixMilliseconds now ) { _now = now; }
 
-        const FakeAdminAccount*          findAccount( AccountID accountID ) const;
-        const vector<ServiceAuditEntry>& getAuditLog() const { return _listAudit; }
-        /** @brief 멱등 키로 이미 처리한 응답의 수입니다. */
-        int32 getRecordedKeyCount() const { return static_cast<int32>( _listRecorded.size() ); }
-
-        const utf8* getProviderName() const override { return "Fake (in-memory)"; }
-        bool        isLive() const override { return false; }
-        void        sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReply ) override;
-
-    private:
-        /** @brief 처리한 상태 변경 명령의 키와 응답입니다. 같은 키로 다시 오면 이 응답을 돌려줍니다. */
+        /** @brief 처리한 상태 변경 명령의 키와 응답입니다. 같은 키로 다시 오면 이 응답을 돌려줍니다. 테스트가 `readReference` 의 형식으로 쓰므로 공개입니다. */
         struct RecordedReply
         {
             AdminReply        _reply{};
             NetIdempotencyKey _key{};
         };
 
+        const FakeAdminAccount* findAccount( AccountID accountID ) const;
+
+        const utf8* getProviderName() const override { return "Fake (in-memory)"; }
+        bool        isLive() const override { return false; }
+        void        sendCommand( uint16 method, const AdminRequest& request, const NetIdempotencyKey& key, AdminClient::ReplyDelegate onReply ) override;
+
+    private:
         AdminServiceResult execute( uint16 method, const AdminRequest& request, AdminReply& outReply );
         AdminServiceResult executeLookup( const AdminRequest& request, AdminReply& outReply ) const;
         AdminServiceResult executeAdjust( const AdminRequest& request, AdminReply& outReply );
@@ -119,10 +119,12 @@ namespace sw::editor
         FakeAdminAccount*  findMutableAccount( AccountID accountID );
 
     private:
-        vector<FakeAdminAccount>  _listAccount;
+        vector<FakeAdminAccount> _listAccount;
+        PROPERTY( Transient )
         vector<ServiceAuditEntry> _listAudit;
-        vector<RecordedReply>     _listRecorded;
-        UnixMilliseconds          _now;
-        AdminRole                 _actingRole;
+        PROPERTY( Transient )
+        vector<RecordedReply> _listRecorded;
+        UnixMilliseconds      _now;
+        AdminRole             _actingRole;
     };
 } // namespace sw::editor

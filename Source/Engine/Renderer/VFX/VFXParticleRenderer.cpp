@@ -203,8 +203,9 @@ namespace sw
             const VFXGPUSimulation::DrawSource* pGPUSource  = _gpuSimulation.findDrawSource( batchIndex );
             const bool                          bGPUBatch   = batch.findGPURequest() != nullptr;
             const bool                          bSourceGone = bGPUBatch ? pGPUSource == nullptr : bSharedReady == false;
-            const RHITextureSRVIndex            srv         = _textures.findReadySRV( batch._texturePath );
-            if ( srv == kInvalidDescriptorIndex || bSourceGone )
+            const Texture2D* const              pImage      = _textures.findReady( batch._texturePath ); // 경로 찾기는 방출기마다 한 번이다(아래 머티리얼 칸 묶기도 이 텍스처를 쓴다)
+            const bool                          bImageReady = pImage != nullptr && pImage->isRHIValid();
+            if ( bImageReady == false || bSourceGone )
                 continue;
             const RHIBufferSRVIndex particleSRV = bGPUBatch ? pGPUSource->_particleSRV : _particleBuffer._srv;
             if ( particleSRV != boundParticles )
@@ -233,7 +234,7 @@ namespace sw
             else if ( bOrdered )
                 SW_LOG_ERROR_ONCE_ID( "VFXParticleRenderer.OrderRangeTooFar", "Particle order list is too long for the root flags (%# entries) - an emitter draws unsorted", slot._order._first );
             // 입자 구간(시작 · 수)은 그리기 기록에 있다(prepareFrame). 셰이더가 그 밖의 입자를 읽지 않는다(particle.hlsl loadParticle).
-            root._texture = Texture2D::bindMaterialTexture( cmd, srv, 0, _textures.findReady( batch._texturePath ) ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
+            root._texture = Texture2D::bindMaterialTexture( cmd, pImage->getSRV(), 0, pImage ); // 네이티브는 전역 번호, 에뮬은 머티리얼 칸 0 의 서수
             VFXGPUSimulation::writeWorldColumns( batch._world, &root._worldColumn[0][0] );
             cmd.setGraphicsRootConstants( sizeof( root ) / sizeof( uint32 ), &root, 0 );
             ++drawnBatchCount;

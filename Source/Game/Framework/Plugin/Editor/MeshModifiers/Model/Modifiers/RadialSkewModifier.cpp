@@ -29,17 +29,13 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis   = context._axisIndex;
-            float3       radial = point._position;
-            MeshModifier::setComponent( radial, axis, 0.0f );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyRadialSkew( MeshModifier::toAxisPoint( point._position, axis ), radial.getLength(), getFloat( _angleParam ),
-                                                                                               MeshModifier::getAxisLowerBound( context ) ),
-                                                axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyRadialSkew( context.toAxisPoint( point._position ), context.getRadialDistance( point._position ), getFloat( _angleParam ),
+                                                                                         context.getAxisLowerBound() ) );
         }
 
     private:
         uint32 _angleParam;
     };
 
-    SW_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform" );
+    SW_MESH_MODIFIER( RadialSkewModifier, "radialskew", "Radial Skew", "Deform", SW_MODIFIER_RADIALSKEW );
 } // namespace sw::editor

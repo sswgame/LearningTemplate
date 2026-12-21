@@ -118,7 +118,6 @@ namespace sw
         float32               getRadius() const { return _radius; }
         const float2&         getNextCenter() const { return _nextCenter; }
         float32               getNextRadius() const { return _nextRadius; }
-        int32                 getPhaseIndex() const { return _phaseIndex; }
         BattleRoyaleZoneStage getStage() const { return _stage; }
         /** @brief 지금 단계(기다림 또는 줄어듦)가 끝날 때까지 남은 시간(초)입니다. */
         float32 getStageRemaining() const { return _stageRemaining.getRemaining(); }

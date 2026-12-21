@@ -66,10 +66,8 @@ namespace sw
         return LocalStoreResult::Ok;
     }
 
-    LocalStoreResult SQLLocalStoreBackend::readPreviousSlot( const string& slot, vector<uint8>& outEnvelopeBytes )
+    LocalStoreResult SQLLocalStoreBackend::readPreviousSlot( const string& /*slot*/, vector<uint8>& /*outEnvelopeBytes*/ )
     {
-        (void)slot;
-        (void)outEnvelopeBytes;
         return LocalStoreResult::NotFound;
     }
 

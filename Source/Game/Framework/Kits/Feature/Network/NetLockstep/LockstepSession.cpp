@@ -24,7 +24,6 @@ namespace sw
         , _localPlayer{ 0 }
         , _inputDelay{ 0 }
         , _matchID{ 0 }
-        , _stallCount{ 0 }
         , _currentTick{ 0 }
         , _desyncTick{ 0 }
         , _bDesynced{ SW_FALSE }
@@ -59,7 +58,6 @@ namespace sw
         _listTickChecksum.initialize( static_cast<int32>( 2 * kChecksumWindow ) );
         _listNextInputTick.assign( static_cast<size_t>( _playerCount ), 0u );
         _listLeaveTick.assign( static_cast<size_t>( _playerCount ), kNoLeaveTick );
-        _stallCount  = 0;
         _currentTick = 0;
         _desyncTick  = 0;
         _bDesynced   = SW_FALSE;
@@ -182,10 +180,7 @@ namespace sw
             bReady          = bHas || isPresentAt( player, _currentTick ) == false;
         }
         if ( bReady == false )
-        {
-            ++_stallCount;
             return false;
-        }
         if ( pTickInput != nullptr )
         {
             outListInput = std::move( pTickInput->_listInput );
@@ -267,9 +262,8 @@ namespace sw
         }
     }
 
-    void LockstepSession::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
+    void LockstepSession::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
-        (void)reason;
         const int32 player            = NetLockstepMessage::getConnectionPlayer( connectionID );
         const bool  bIgnoreDisconnect = _pHost == nullptr || _pHost->isServer() == false || player <= 0 || player >= _playerCount || hasLeft( player );
         if ( bIgnoreDisconnect )
@@ -285,9 +279,8 @@ namespace sw
             (void)_messageWriter.send( *_pHost, NetSendTarget::all() );
     }
 
-    NetHandleResult LockstepSession::receive( NetLockstepMessage::Leave, const NetMessageContext& context, const LockstepLeaveBody& body )
+    NetHandleResult LockstepSession::receive( NetLockstepMessage::Leave, const NetMessageContext& /*context*/, const LockstepLeaveBody& body )
     {
-        (void)context;
         const int32  player = body._player;
         const uint32 tick   = body._tick;
         // 이탈은 서버만 정한다.

@@ -51,8 +51,8 @@ namespace sw
         void collectBase( CXCursor cursor );
         /** @brief `PROPERTY()` 가 붙은 멀티캐스트 델리게이트 필드를 이벤트로 수집합니다. */
         void collectEvent( CXCursor cursor, const string& spelling, CXType fieldType );
-        /** @brief 필드 선언에서 PROPERTY 메타를 수집합니다. 멀티캐스트 델리게이트면 이벤트로 수집합니다. */
-        void collectField( CXCursor cursor );
+        /** @brief 필드 선언에서 PROPERTY 메타를 수집합니다. 멀티캐스트 델리게이트면 이벤트로 수집합니다. @p spelling 은 `recordField` 가 찾은 비어 있지 않은 PROPERTY 철자입니다. */
+        void collectField( CXCursor cursor, const string& spelling );
         /**
          * @brief 값 참조를 돌려주는 메서드에 붙은 PROPERTY 를 "값이 객체 밖에 있는 프로퍼티" 로 수집합니다.
          * @details 값은 객체 안의 필드가 아니라 메서드가 돌려주는 자리에 있습니다(씬 컴포넌트의 로컬 TRS 는 트랜스폼 저장소의 칸).
@@ -105,7 +105,7 @@ namespace sw
         };
 
         /** @brief 데이터 멤버 하나를 적어 두고(이름 · 형식 · 상태 선언) 그 상태 선언을 돌려줍니다. `Property` 는 바로 칸으로 모으고(`collectField`), 단독 상태 선언은 검증 뒤 `collectDevProperties` 가 본다. */
-        StateDeclaration recordField( CXCursor cursor );
+        StateDeclaration recordField( CXCursor cursor, string& outSpelling );
         /** @brief 단독 상태 선언 멤버가 개발 구성 칸이 되는 꼴입니다(`classifyDevProperty`). */
         enum class DevPropertyKind : uint8
         {

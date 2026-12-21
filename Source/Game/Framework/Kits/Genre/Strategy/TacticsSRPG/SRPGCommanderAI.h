@@ -61,8 +61,7 @@ namespace sw
     public:
         SRPGCommanderAI();
 
-        void                        setSettings( const SRPGCommanderAIRules& settings ) { _settings = settings; }
-        const SRPGCommanderAIRules& getSettings() const { return _settings; }
+        void setSettings( const SRPGCommanderAIRules& settings ) { _settings = settings; }
 
         /** @brief 계획을 세웁니다. 움직일 수 없는 유닛이면 false 를 반환합니다. */
         [[nodiscard]] bool makePlan( const SRPGBattlefield& field, int32 unitIndex, SRPGCommanderAIPlan& outPlan ) const;

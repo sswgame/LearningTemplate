@@ -128,9 +128,8 @@ namespace sw
         return _transport.get() != nullptr ? _transport->getListenPort() : 0;
     }
 
-    void HTTPServer::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void HTTPServer::onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin origin )
     {
-        (void)remote;
         if ( origin != StreamOpenOrigin::Accepted )
             return;
         ScopedLock<mutex> lock{ _mutex };
@@ -188,9 +187,8 @@ namespace sw
         answer( ready );
     }
 
-    void HTTPServer::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
+    void HTTPServer::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
-        (void)reason;
         ScopedLock<mutex> lock{ _mutex };
         _mapPeer.erase( handle.packed() );
     }

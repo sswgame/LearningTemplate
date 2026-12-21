@@ -67,9 +67,8 @@ namespace sw
     class NullUploader final : public IUploader<TPayload>
     {
     public:
-        TelemetryUploadResult upload( const TPayload& payload ) override
+        TelemetryUploadResult upload( const TPayload& /*payload*/ ) override
         {
-            (void)payload;
             return TelemetryUploadResult::Kept;
         }
     };

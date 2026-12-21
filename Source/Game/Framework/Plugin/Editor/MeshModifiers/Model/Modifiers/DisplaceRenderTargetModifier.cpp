@@ -2,7 +2,7 @@
  * @file DisplaceRenderTargetModifier.cpp
  * @brief 텍스처를 정점 UV 에서 표본해 그 높이만큼 법선 방향으로 옮기는 모디파이어입니다(렌더 타깃 변위의 베이크판).
  * @details 이름은 실시간 렌더 타깃 변위에서 왔지만, 에디터 베이크에는 매 프레임 그려지는 렌더 타깃이 없다 — 그래서 정적 텍스처 파일(`Texture`)로 대체한다.
- *          텍스처는 외부 입력 창구 `IMeshModifierInputs::trySampleTexture` 로 읽는다. 높이 = 고른 채널(R · G · B · A · 밝기) - `Mid Level`,
+ *          텍스처는 외부 입력 창구 `IMeshModifierInputs::acquireTexture` 로 적용마다 한 번 얻어 읽는다. 높이 = 고른 채널(R · G · B · A · 밝기) - `Mid Level`,
  *          이동 = 법선 × `Amount` × 높이. UV 는 `Tiling` · `Offset` 으로 옮긴 뒤 표본한다.
  *          경로가 비었거나 양이 0 이거나 입력이 없거나 표본이 실패하면 항등이다. 웹캠 변위(`displacewebcam`)는 U 를 뒤집은 시작 값만 다른 같은 형식이다.
  */
@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
 #include "mesh_modifier_math.hlsli" // 점 변형 식(GPU mesh_modifier.hlsli 와 한 벌)
 
@@ -63,23 +64,34 @@ namespace sw::editor
             return true;
         }
 
+        /** @brief 텍스처를 적용 한 번에 한 번만 얻어 문맥에 싣고 정점 반복을 넘긴다 - 정점마다(법선 야코비안까지 셋씩) 캐시 잠금을 거치지 않는다. */
+        void applyToMesh( MeshModifierMesh& inoutMesh, const MeshModifierContext& context ) const override
+        {
+            const IMeshModifierInputs* pInputs = context.getInputs();
+            if ( pInputs == nullptr )
+            {
+                MeshModifier::applyToMesh( inoutMesh, context ); // 입력이 없으면 항등이다(deformPoint 가 텍스처 없음으로 거른다)
+                return;
+            }
+            MeshModifierContext textured = context;
+            textured._pTexture           = pInputs->acquireTexture( getText( _textureParam ) );
+            MeshModifier::applyToMesh( inoutMesh, textured );
+        }
+
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const float32              amount          = getFloat( _amountParam );
-            const string&              path            = getText( _textureParam );
-            const IMeshModifierInputs* pInputs         = context.getInputs();
-            const bool                 bNoDisplacement = MathUtil::abs( amount ) < MathUtil::kEpsilon || path.empty() || pInputs == nullptr;
+            const float32 amount          = getFloat( _amountParam );
+            const bool    bSampled        = context._pTexture != nullptr;
+            const bool    bNoDisplacement = MathUtil::abs( amount ) < MathUtil::kEpsilon || bSampled == false;
             if ( bNoDisplacement )
                 return point._position;
             const float3& tiling = getVector3( _tilingParam );
             const float3& offset = getVector3( _offsetParam );
             const float2  uv{ point._uv._x * tiling._x + offset._x, point._uv._y * tiling._y + offset._y };
-            float4        color{ 0.0f, 0.0f, 0.0f, 0.0f };
-            const bool    bSampled = pInputs->trySampleTexture( path, uv, color );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyTextureDisplace( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( point._normal, 0 ),
+            const float4  color = context._pTexture->sample( uv );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyTextureDisplace( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( point._normal ),
                                                                                                     amount, MeshModifier::pickTextureChannel( color, getInt( _channelParam ) ),
-                                                                                                    getFloat( _midLevelParam ), bSampled ),
-                                                0 );
+                                                                                                    getFloat( _midLevelParam ), bSampled ) );
         }
 
     private:
@@ -91,6 +103,6 @@ namespace sw::editor
         uint32 _offsetParam;
     };
 
-    SW_MESH_MODIFIER( DisplaceRenderTargetModifier, "displacerendertarget", "Displace Render Target (static texture)", "Data" );
-    SW_MESH_MODIFIER_PRESET( DisplaceWebCam, "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset );
+    SW_MESH_MODIFIER( DisplaceRenderTargetModifier, "displacerendertarget", "Displace Render Target (static texture)", "Data", SW_MODIFIER_DISPLACERENDERTARGET );
+    SW_MESH_MODIFIER_PRESET( DisplaceWebCam, "displacewebcam", "Displace Web Cam (static frame - webcam is runtime only)", "Data", &DisplaceRenderTargetModifier::createWebCamPreset, SW_MODIFIER_DISPLACEWEBCAM );
 } // namespace sw::editor

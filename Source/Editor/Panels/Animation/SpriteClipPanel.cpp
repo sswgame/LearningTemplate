@@ -16,6 +16,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/EditorInputGUI.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/Animation/Model/SpriteClipViewModel.h"
@@ -235,14 +236,19 @@ namespace sw::editor
             (void)_model.moveSelectedFrame( 1 ); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
         const int32 frameCount = static_cast<int32>( _model.getFrames().size() );
-        for ( int32 frameIndex = 0; frameIndex < frameCount; ++frameIndex )
+        // 격자 자르기가 프레임을 수천 개(64 x 64) 더할 수 있어 보이는 줄만 그린다.
+        EditorVirtualList frameList( frameCount );
+        while ( frameList.step() )
         {
-            const EditorIDScope                    idScope( frameIndex );
-            fixed_string<constant::buffer::kMax32> label;
-            label.assignFormat( "Frame %#", frameIndex );
-            if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedFrame() == frameIndex } ) )
-                _model.selectFrame( frameIndex );
-            EditorAutomationMarks::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다
+            for ( int32 frameIndex = frameList.getBegin(); frameIndex < frameList.getEnd(); ++frameIndex )
+            {
+                const EditorIDScope                    idScope( frameIndex );
+                fixed_string<constant::buffer::kMax32> label;
+                label.assignFormat( "Frame %#", frameIndex );
+                if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedFrame() == frameIndex } ) )
+                    _model.selectFrame( frameIndex );
+                EditorAutomationMarks::recordFormat( "spriteClip.frame.%#", frameIndex ); // 시나리오가 프레임을 고른다(앞쪽 줄만 쓴다)
+            }
         }
 
         SpriteClipFrame* pFrame = _model.editSelectedFrame();

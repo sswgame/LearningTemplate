@@ -34,9 +34,8 @@ namespace sw
             }
 
             /** @brief `net.disconnect` — 이 프로세스의 모든 연결을 끊습니다(서버는 모든 클라이언트를, 클라이언트는 서버를). */
-            static DevCommandResult runDisconnect( const vector<string>& listArgument )
+            static DevCommandResult runDisconnect( const vector<string>& /*listArgument*/ )
             {
-                (void)listArgument;
                 NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( kNoSessionReply );
@@ -45,9 +44,8 @@ namespace sw
             }
 
             /** @brief `net.reconnect` — 끊긴 클라이언트가 다시 붙기 시작합니다. */
-            static DevCommandResult runReconnect( const vector<string>& listArgument )
+            static DevCommandResult runReconnect( const vector<string>& /*listArgument*/ )
             {
-                (void)listArgument;
                 NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( kNoSessionReply );
@@ -95,9 +93,8 @@ namespace sw
             }
 
             /** @brief `net.stats` — 이 프로세스의 연결 · 트래픽 수치 한 줄(`NetStatsReport`)입니다. 에디터 Profiler 탭이 표준 입력으로 주기적으로 묻습니다. */
-            static DevCommandResult runStats( const vector<string>& listArgument )
+            static DevCommandResult runStats( const vector<string>& /*listArgument*/ )
             {
-                (void)listArgument;
                 NetSessionSubsystem* pSession = findCommandSession();
                 if ( pSession == nullptr )
                     return DevCommandFailure::make( kNoSessionReply );
@@ -105,10 +102,9 @@ namespace sw
             }
 
             /** @brief `net.status` — 이 프로세스의 게임 네트워크 역할 · 포트 · 연결 수입니다. */
-            static DevCommandResult runStatus( const vector<string>& listArgument )
+            static DevCommandResult runStatus( const vector<string>& /*listArgument*/ )
             {
-                string replyText;
-                (void)listArgument;
+                string                     replyText;
                 const NetSessionSubsystem* pSession = engine::findSubsystem<NetSessionSubsystem>();
                 if ( pSession == nullptr || pSession->isActive() == false )
                     return DevCommandReply::ok( kNoSessionReply );

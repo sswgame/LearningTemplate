@@ -465,17 +465,15 @@ namespace sw
         return false;
     }
 
-    void OpenGLRHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& barrier )
+    void OpenGLRHICommandContext::uavBarrierNative( const RHICheckedUAVBarrier& /*barrier*/ )
     {
         // GL 에는 버퍼 단위 배리어가 없다. 비트로 어떤 접근을 기다릴지 고른다.
-        (void)barrier;
         glMemoryBarrier( GL_SHADER_STORAGE_BARRIER_BIT | GL_COMMAND_BARRIER_BIT );
     }
 
-    void OpenGLRHICommandContext::uavBarrierTextureNative( RHITextureHandle texture )
+    void OpenGLRHICommandContext::uavBarrierTextureNative( RHITextureHandle /*texture*/ )
     {
         // GL 에는 텍스처 단위 배리어가 없다 — 이미지 저장 뒤의 이미지 접근 · 텍스처 읽기를 기다린다.
-        (void)texture;
         glMemoryBarrier( GL_SHADER_IMAGE_ACCESS_BARRIER_BIT | GL_TEXTURE_FETCH_BARRIER_BIT );
     }
 
@@ -706,11 +704,10 @@ namespace sw
         return pPSO->_program;
     }
 
-    void OpenGLRHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 startInstance )
+    void OpenGLRHICommandContext::drawInstancedNative( uint32 vertexCount, uint32 instanceCount, uint32 startVertex, uint32 /*startInstance*/ )
     {
         // startInstance 는 무시한다(GL 3.1 호환 glDrawArraysInstanced 에는 시작 인스턴스 인자가 없다).
         // 인스턴스 자리가 필요한 씬 드로우는 drawIndirect 와 인스턴스 슬롯 스트림을 쓴다.
-        (void)startInstance;
         GLenum mode{ GL_TRIANGLES };
         if ( bindVertexInputsForDraw( bindDrawPipeline( mode ) ) == false )
             return;
@@ -856,10 +853,9 @@ namespace sw
         return true;
     }
 
-    void OpenGLRHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
+    void OpenGLRHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 /*startInstance*/ )
     {
         // startInstance 는 drawInstanced 와 같이 무시한다(인스턴스 자리가 필요한 씬 드로우는 인스턴스 슬롯 스트림을 쓴다).
-        (void)startInstance;
         GLenum mode{ GL_TRIANGLES };
         GLenum indexType{ GL_UNSIGNED_INT };
         if ( bindIndexedMeshForDraw( mode, indexType ) == false )
@@ -916,10 +912,9 @@ namespace sw
             glMemoryBarrier( barrierBits );
     }
 
-    void OpenGLRHICommandContext::writeBreadcrumb( uint32 markerID )
+    void OpenGLRHICommandContext::writeBreadcrumb( uint32 /*markerID*/ )
     {
         // OpenGL 은 컨텍스트를 잃은 뒤 GPU 가 닿은 자리를 읽을 길이 없다(`RHICapabilities::_bGPUBreadcrumbs` 거짓). 소실 보고는 CPU 가 마지막으로 기록한 패스를 싣는다.
-        (void)markerID;
     }
 
     void OpenGLRHICommandContext::beginEventMarker( const utf8* pName )

@@ -12,8 +12,6 @@ namespace sw
     struct VulkanDescriptorPoolSet;
     struct VulkanSlotState;
 
-    class VulkanRHIDevice;
-
     /**
      * @class VulkanRHICommandContext
      * @brief Vulkan 명령을 내는 구현체입니다. 디바이스의 프레임 세그먼트에 기록하는 프레임 스트림과, 자기 커맨드 풀 · 버퍼를 가진 커맨드 리스트가 같은 형식입니다.

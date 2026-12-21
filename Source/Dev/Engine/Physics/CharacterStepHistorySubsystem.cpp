@@ -22,10 +22,9 @@ namespace sw
     {
     }
 
-    void CharacterStepHistorySubsystem::resetGameInstanceState( GameInstanceBoundary boundary )
+    void CharacterStepHistorySubsystem::resetGameInstanceState( GameInstanceBoundary /*boundary*/ )
     {
         // 기록은 살아 있는 캐릭터만 읽는다(HUD 섹션 `movement`). 끝난 게임의 캐릭터 기록은 아무도 읽지 않으니 어느 경계에서든 비운다.
-        (void)boundary;
         ScopedLock<mutex> lock{ _mutex };
         _mapKeyToRing.clear();
     }
@@ -97,12 +96,10 @@ namespace sw
 {
     // 기록은 개발 도구가 들고, 엔진 창구 칸(`ICharacterStepObserver` — 정의는 CharacterControllerComponent.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( CharacterStepHistorySubsystem );
-    SW_ENGINE_SUBSYSTEM( CharacterStepHistorySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& build )
+    SW_ENGINE_SUBSYSTEM( CharacterStepHistorySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
-        (void)build;
         CharacterStepHistorySubsystem& history  = scope.emplaceSubsystem<CharacterStepHistorySubsystem>();
-        const bool                     bExposed = scope.exposeMember<ICharacterStepObserver>( history, history.getEngineView() );
+        [[maybe_unused]] const bool    bExposed = scope.exposeMember<ICharacterStepObserver>( history, history.getEngineView() );
         SW_ASSERT( bExposed );
-        (void)bExposed;
     } );
 } // namespace sw

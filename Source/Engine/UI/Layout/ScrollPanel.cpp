@@ -194,9 +194,8 @@ namespace sw
         return scrollBy( delta ) ? UIReply::makeHandled() : UIReply::makeUnhandled();
     }
 
-    void ScrollPanel::paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const
+    void ScrollPanel::paintOverChildren( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        (void)context;
         const UIOrientation arrAxis[] = { UIOrientation::Vertical, UIOrientation::Horizontal };
         for ( const UIOrientation axis : arrAxis )
         {

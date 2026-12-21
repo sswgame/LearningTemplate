@@ -97,20 +97,12 @@ namespace sw
         /** @brief 보고서 JSON 글입니다. 시나리오 이름 등에 잘못된 UTF-8 이 있으면 오류입니다(`JSONDocument::dump`). */
         [[nodiscard]] expected<string> formatJSON( const LoadBotScenario& scenario, Duration elapsed ) const;
 
-        int64 getCompletedCount( LoadBotAction action ) const;
-        /** @brief 오류로 끝난 동작 수입니다(동작마다). */
-        int64 getErrorCount( LoadBotAction action ) const;
+        // 동작 · 푸시 · 연결 · 버린 도착의 수는 요약(`summarize`)과 보고서(`formatTable` · `formatJSON`)로만 읽는다.
         int64 getTotalCompletedCount() const;
         int64 getTotalErrorCount() const;
         int64 getErrorKeyCount( string_view errorKey ) const;
-        /** @brief 받은 푸시 수입니다(종류마다). 받은 적 없는 종류는 0 입니다. */
-        int64 getPushCount( uint16 pushKind ) const;
-        int64 getOpenedConnectionCount() const { return _openedCount; }
-        int64 getFailedConnectionCount() const { return _failedCount; }
-        int64 getDisconnectCount() const { return _disconnectCount; }
         /** @brief 서로 다른 경기 id 수입니다. */
         int64                     getDistinctMatchCount() const;
-        int64                     getDroppedArrivalCount() const { return _droppedArrivalCount; }
         const LoadBotServerStats& getServerStats() const { return _serverStats; }
         /** @brief 봇이 받은 `kBusy`(저장소 충돌을 서버 재시도 안에 풀지 못함) 수입니다. */
         int64 getBusyCount() const;

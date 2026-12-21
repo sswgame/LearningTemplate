@@ -30,9 +30,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& ) const override
         {
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyScale( MeshModifier::toAxisPoint( point._position, 0 ), getFloat( _uniformParam ),
-                                                                                          MeshModifier::toAxisPoint( getVector3( _axisScaleParam ), 0 ) ),
-                                                0 );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyScale( MeshModifier::toFreePoint( point._position ), getFloat( _uniformParam ),
+                                                                                          MeshModifier::toFreePoint( getVector3( _axisScaleParam ) ) ) );
         }
 
     private:
@@ -40,5 +39,5 @@ namespace sw::editor
         uint32 _axisScaleParam;
     };
 
-    SW_MESH_MODIFIER( ScaleModifier, "scale", "Scale", "Deform" );
+    SW_MESH_MODIFIER( ScaleModifier, "scale", "Scale", "Deform", SW_MODIFIER_SCALE );
 } // namespace sw::editor

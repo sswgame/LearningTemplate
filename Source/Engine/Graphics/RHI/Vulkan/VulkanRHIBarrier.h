@@ -52,22 +52,14 @@ namespace sw
         /// @brief 버퍼 상태마다의 쓰임입니다. `Common` 은 처음 상태다(앞 쓰임이 없어 TOP_OF_PIPE 는 첫 범위가 비고, 뒤에 오면 접근 없는 실행 의존이다).
         static constexpr auto kArrBufferUse = makeKeyedEnumTable<RHIBufferState, Use>( {
             {          RHIBufferState::Common,                                                                                                                 { VK_PIPELINE_STAGE_TOP_OF_PIPE_BIT, 0 }},
-            // Common
             {  RHIBufferState::ShaderResource,                                                                                                         { kShaderReadStages, VK_ACCESS_SHADER_READ_BIT }},
-            // ShaderResource
             { RHIBufferState::UnorderedAccess,                                                                                                                                         kUnorderedAccess},
-            // UnorderedAccess
             {RHIBufferState::IndirectArgument,                                                                             { VK_PIPELINE_STAGE_DRAW_INDIRECT_BIT, VK_ACCESS_INDIRECT_COMMAND_READ_BIT }},
-            // IndirectArgument
             { RHIBufferState::CopyDestination,                                                                                         { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_WRITE_BIT }},
-            // CopyDestination
             // 컴퓨트가 읽는 상수 버퍼(`bindComputeConstantBuffer`)와 모프 · 스킨 컴퓨트가 저장 버퍼로 읽는 정점 풀도 이 상태다(DX12 의 VERTEX_AND_CONSTANT_BUFFER | SRV 와 같다).
             {RHIBufferState::VertexOrConstant, { VK_PIPELINE_STAGE_VERTEX_INPUT_BIT | kShaderReadStages, VK_ACCESS_VERTEX_ATTRIBUTE_READ_BIT | VK_ACCESS_UNIFORM_READ_BIT | VK_ACCESS_SHADER_READ_BIT }},
-            // VertexOrConstant
             {           RHIBufferState::Index,                                                                                         { VK_PIPELINE_STAGE_VERTEX_INPUT_BIT, VK_ACCESS_INDEX_READ_BIT }},
-            // Index
             {      RHIBufferState::CopySource,                                                                                          { VK_PIPELINE_STAGE_TRANSFER_BIT, VK_ACCESS_TRANSFER_READ_BIT }},
-            // CopySource
         } );
 
         /** @enum ImageUse @brief 추적 레이아웃 하나가 뜻하는 이미지 쓰임입니다. 레이아웃 하나에 쓰임 하나다. */
@@ -111,11 +103,8 @@ namespace sw
         };
         static constexpr auto kArrTextureStateUse = makeKeyedEnumTable<RHITextureState, TextureStateUse>( {
             { RHITextureState::ShaderResource,            { ImageUse::ShaderRead, ImageUse::DepthRead }},
-            // ShaderResource
             {   RHITextureState::RenderTarget, { ImageUse::ColorAttachment, ImageUse::DepthAttachment }},
-            // RenderTarget
             {RHITextureState::UnorderedAccess,       { ImageUse::UnorderedAccess, ImageUse::Undefined }},
-            // UnorderedAccess
         } );
 
         /** @brief 레이아웃 @p layout (VkImageLayout) 의 쓰임입니다. 표에 없으면 `ImageUse::Count` 다(부르는 쪽이 멈춘다). */

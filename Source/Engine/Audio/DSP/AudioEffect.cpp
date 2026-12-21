@@ -762,16 +762,14 @@ namespace sw
             };
 
             template <AudioBiquadKind TType>
-            static unique_ptr<AudioEffect> createFilter( const AudioEffectTypeInfo& typeInfo, const AudioEffectDef& desc, AudioChannelLayout layout )
+            static unique_ptr<AudioEffect> createFilter( const AudioEffectTypeInfo& typeInfo, const AudioEffectDef& /*desc*/, AudioChannelLayout layout )
             {
-                (void)desc;
                 return make_unique<AudioFilterEffect>( typeInfo, layout, TType );
             }
 
             template <typename TEffect>
-            static unique_ptr<AudioEffect> createEffect( const AudioEffectTypeInfo& typeInfo, const AudioEffectDef& desc, AudioChannelLayout layout )
+            static unique_ptr<AudioEffect> createEffect( const AudioEffectTypeInfo& typeInfo, const AudioEffectDef& /*desc*/, AudioChannelLayout layout )
             {
-                (void)desc;
                 return make_unique<TEffect>( typeInfo, layout );
             }
 

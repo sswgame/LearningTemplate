@@ -241,9 +241,8 @@ namespace sw
         template <typename Func>
         void forEachFileSource( Func&& func ) const
         {
-            for ( const auto& [key, source] : _mapSource )
+            for ( [[maybe_unused]] const auto& [key, source] : _mapSource )
             {
-                (void)key;
                 func( source._typeName, string_view( source._resolvedPath.str() ) );
             }
         }

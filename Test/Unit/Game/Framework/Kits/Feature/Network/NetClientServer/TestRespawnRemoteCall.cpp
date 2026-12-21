@@ -15,6 +15,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestRespawnRemoteCall )
 
@@ -28,6 +29,12 @@ namespace
     constexpr uint32 kPlayerID = 21;
 
     const hashed_string kGold{ "gold" };
+
+    /** @brief 서버가 센 호출 결과입니다(`PROPERTY( Transient )` 칸). */
+    const RemoteCallStats& readServerStats( const RemoteCallServer& server )
+    {
+        return test::ReflectedFieldRead::readReference<RemoteCallStats>( server, "_stats" );
+    }
 
     /** @brief 테스트가 넘기지 않는 한 연결 상한에 닿지 않는 호출률입니다(함수 상한만 본다). */
     constexpr RemoteCallServerDesc kRoomyCallLimit{ 1000, Duration::fromSeconds( 1 ) };
@@ -147,7 +154,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, ServerDecidesAndRepliesOverTheWire )
     SW_EXPECT_TRUE( rig._serverTarget._lastResult == RespawnRequestResult::Accepted );
     SW_EXPECT_TRUE( rig._clientTarget._lastResult == RespawnRequestResult::Accepted );
     SW_EXPECT_EQUAL( 1, rig._clientTarget._resultCount );
-    SW_EXPECT_EQUAL( uint64{ 1 }, rig._server.getStats()._invokedCount );
+    SW_EXPECT_EQUAL( uint64{ 1 }, readServerStats( rig._server )._invokedCount );
 
     const optional<RespawnSpawn> spawned = rig._flow.update( GameSeconds{ 0.016f }, rig._serverTarget._context );
     SW_REQUIRE_TRUE( spawned.has_value() );
@@ -188,7 +195,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     writer.writeVarInt( 0 );
     const vector<uint8>& bytes = NetMessageWriterTestAccess::getBytes( messageWriter );
     (void)rig._server.handleMessage( rig._connectionID, bytes.data(), messageWriter.getByteCount(), NetChannelKind::ReliableOrdered );
-    SW_EXPECT_EQUAL( uint64{ 0 }, rig._server.getStats()._invokedCount );
+    SW_EXPECT_EQUAL( uint64{ 0 }, readServerStats( rig._server )._invokedCount );
     SW_EXPECT_EQUAL( 0, rig._serverTarget._resultCount );
     SW_EXPECT_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
 
@@ -200,7 +207,7 @@ SW_TEST_CASE( RespawnRemoteCallTest, MalformedAndFloodedCallsNeverReachTheFlow )
     }
     rig.pollUntilDelivered();
     SW_EXPECT_EQUAL( 3, rig._serverTarget._resultCount );
-    SW_EXPECT_EQUAL( uint64{ 3 }, rig._server.getStats()._rateLimitedCount );
+    SW_EXPECT_EQUAL( uint64{ 3 }, readServerStats( rig._server )._rateLimitedCount );
     SW_EXPECT_TRUE( rig._serverTarget._lastResult == RespawnRequestResult::CannotAfford );
     SW_EXPECT_TRUE( rig._flow.getPhase() == RespawnPhase::Selection );
     SW_EXPECT_EQUAL( int64{ 10 }, rig._wallet.getBalance( kGold ) );

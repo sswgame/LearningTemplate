@@ -274,9 +274,8 @@ namespace sw
             _pRequestHost = nullptr;
         }
         /** @brief 호스트가 내려갑니다. `attachHostOnce` 로 붙은 호스트와 버스 구독을 놓습니다. 파생이 더 할 일이 있으면 재정의하고 `detachHost` 를 부른다. */
-        void onHostShutdown( OnlineServiceHost& host ) override
+        void onHostShutdown( OnlineServiceHost& /*host*/ ) override
         {
-            (void)host;
             detachHost();
         }
 
@@ -378,17 +377,13 @@ namespace sw
         /**
          * @brief 요청마다 본문을 읽기 전에 불립니다. `kOk` 가 아닌 값을 돌려주면 그 공통 오류로 끝납니다(원격 기능 플래그 등). 기본은 모두 받습니다.
          */
-        virtual uint16 validateRequest( OnlineServiceHost& host, const OnlineCallContext& context )
+        virtual uint16 validateRequest( OnlineServiceHost& /*host*/, const OnlineCallContext& /*context*/ )
         {
-            (void)host;
-            (void)context;
             return OnlineError::kOk;
         }
 
         /** @brief 요청을 받을지 정합니다. 받지 않는 동안(로직을 잇기 전 · 내린 뒤) 모든 요청이 `kUnavailable` 로 끝납니다. 처음에는 받지 않고 파생의 `initialize` 가 켭니다. */
         void setReady( bool bReady ) { _bReady = bReady ? SW_TRUE : SW_FALSE; }
-        /** @brief 지금 처리하는 요청의 호스트입니다. `handleCall` 안에서만 있습니다. */
-        OnlineServiceHost* getRequestHost() const { return _pRequestHost; }
 
         /**
          * @brief 첫 서비스 틱에 호스트를 붙입니다. 이미 붙었으면 아무 일도 없이 false 입니다.
@@ -515,17 +510,12 @@ namespace sw
 
         /** @brief 지표의 결과 번호입니다. 결과 칸이 없는 응답은 끝났으면 언제나 `Ok`(0)입니다. */
         template <typename TReply>
-        static int32 getResultIndex( const TReply& reply )
+        static int32 getResultIndex( [[maybe_unused]] const TReply& reply )
         {
             if constexpr ( OnlineReplyHasResult<TReply>::value )
-            {
                 return static_cast<int32>( reply._result );
-            }
             else
-            {
-                (void)reply;
                 return 0;
-            }
         }
 
     protected:

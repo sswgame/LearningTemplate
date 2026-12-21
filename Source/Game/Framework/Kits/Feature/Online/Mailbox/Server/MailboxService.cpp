@@ -64,9 +64,8 @@ namespace sw
                 return serviceResult;
             }
 
-            static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& request, const MailboxCallInput& input, MailboxClaimReply& outReply )
+            static MailboxServiceResult run( MailboxMethod::ClaimAll, IServiceStoreConnection& connection, const OnlineNoBody& /*request*/, const MailboxCallInput& input, MailboxClaimReply& outReply )
             {
-                (void)request;
                 return MailboxStoreLogic::claimAll( connection, input._accountID, input._now, input._claimedRetention, input._maxClaimAllCount, input._maxClaimAllScanCount, input._policy, outReply );
             }
 
@@ -241,7 +240,7 @@ namespace sw
         sendOfflinePush( accountID );
     }
 
-    void MailboxService::sendOfflinePush( AccountID accountID )
+    void MailboxService::sendOfflinePush( [[maybe_unused]] AccountID accountID )
     {
         if ( _settings._pOfflinePush == nullptr || accountID == kInvalidAccountID )
             return;
@@ -289,7 +288,7 @@ namespace sw
             if constexpr ( std::is_same_v<typename TMethod::Reply, MailboxClaimReply> )
                 notifyClaimedBalances( accountID, done._serviceResult, done._reply );
             else
-                (void)accountID;                                    // 잔액 알림이 있는 메서드만 쓴다
+                (void)accountID;                                    // 잔액 알림이 있는 메서드만 쓴다(캡처에는 [[maybe_unused]] 를 달 수 없다)
             (void)finish( call, done._serviceResult, done._reply ); // 모르는 표지는 호출 표가 경고한다
         } );
     }

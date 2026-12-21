@@ -71,7 +71,7 @@ namespace sw
         void handleOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin );
         void handleReceived( StreamConnectionHandle handle, const uint8* pData, int32 size );
         /** @brief 보낼 줄이 차면 버리므로(데이터그램) 물금 알림을 쓰지 않는다. */
-        void handleWritable( StreamConnectionHandle handle ) { (void)handle; }
+        void handleWritable( StreamConnectionHandle /*handle*/ ) {}
         void handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
         /** @brief 클라이언트 — 걸려 있는 연결이 없으면 하나 겁니다. */
         void startConnect();

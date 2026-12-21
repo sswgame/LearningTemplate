@@ -63,9 +63,8 @@ namespace sw
             const ScopedMemoryTag memoryScope{ ModuleLoaderSubsystem::kSubsystemMemoryTag };
             _pModuleLoader = &_host.emplaceSubsystem<ModuleLoaderSubsystem>( std::move( moduleTypeLoader ) );
         }
-        const bool bBound = _host.registerBorrowed<IModuleStateTable>( &_stateStore );
+        [[maybe_unused]] const bool bBound = _host.registerBorrowed<IModuleStateTable>( &_stateStore );
         SW_ASSERT( bBound );
-        (void)bBound;
         // 이 범위의 서브시스템은 초기화할 일이 없다(창구는 델리게이트만 들고, 자동화 실행기는 엔진이 선 뒤 `begin` 으로 시작한다) — 로거 앞이라 낮은 층 보고(stderr 에 동기로)로 알린다.
         if ( _host.initializeAll( SubsystemHostMask::All ) == false )
         {
@@ -83,7 +82,7 @@ namespace sw
 
     bool ModuleStateTable::take( string_view key, vector<uint8>& outBytes )
     {
-        const auto it = _mapStored.find( string{ key } );
+        const auto it = _mapStored.find( key );
         if ( it == _mapStored.end() )
             return false;
         outBytes = std::move( it->second );

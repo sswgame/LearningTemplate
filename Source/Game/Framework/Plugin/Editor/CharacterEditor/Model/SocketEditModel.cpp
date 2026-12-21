@@ -43,6 +43,9 @@ namespace sw::editor
         , _state{ stack, _sockets.saveToString() }
         , _mirrorAxis{ CoordinateAxis::X }
         , _revision{ 0 }
+        , _issueRevision{ 0 }
+        , _listIssue{}
+        , _bIssueFresh{ SW_FALSE }
     {
         _state.bindMeasured( SW_DELEGATE_LAMBDA( CaptureDelegate, [this]()
         { return _sockets; } ),
@@ -107,19 +110,24 @@ namespace sw::editor
         return _state.isUnsaved();
     }
 
-    bool SocketEditModel::validate( vector<string>& outListIssue ) const
+    const vector<string>& SocketEditModel::pollIssues()
     {
+        if ( _bIssueFresh != SW_FALSE && _issueRevision == _revision )
+            return _listIssue;
         // 검사는 엔진의 두 함수가 정한다(`SocketSet::validateReferences` · `validateBones`) — 게임이 읽을 때와 같은 규칙이다. 종류 표 · 스켈레톤을 아직 못 받았으면 그 검사는 하지 않는다.
         ValidationContext issues;
         if ( _kinds.getKinds().empty() == false )
             (void)_sockets.validateReferences( _kinds, &issues );
         if ( _listBoneName.empty() == false )
             (void)_sockets.validateBones( _listBoneName, &issues );
+        _listIssue.clear();
         for ( const ValidationIssue& issue : issues.getIssues() )
         {
-            outListIssue.push_back( issue._message );
+            _listIssue.push_back( issue._message );
         }
-        return issues.getIssues().empty();
+        _issueRevision = _revision;
+        _bIssueFresh   = SW_TRUE;
+        return _listIssue;
     }
 
     expected<void> SocketEditModel::addSocket( const hashed_string& name, const hashed_string& parent, const hashed_string& kind )

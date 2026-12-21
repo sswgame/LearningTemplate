@@ -231,7 +231,7 @@ namespace sw
         /** @brief 기록 중인 프레임의 인플라이트 칸(0..kMaxFrameCountInFlight-1)입니다. 어느 스레드에서나 읽는다. */
         uint32 getFrameSlot() const { return _frameFenceRing.getRecordingSlot(); }
         /** @brief 이번 프레임이 쓰는 쿼리 구간의 시작 인덱스입니다. */
-        uint32 getTimestampBase() const { return getFrameSlot() * constant::render::kMaxGPUTimestampSlot; }
+        uint32 getTimestampBase() const { return _frameFenceRing.getTimestampBase(); }
         /** @brief 슬롯 하나를 기록했다고 표시합니다. 여러 패스 스레드가 동시에 부를 수 있습니다. */
         void markTimestampWritten( uint32 slotIndex ) { _timestampRing.markWritten( slotIndex ); }
         /** @brief 비동기 컴퓨트 큐 리스트가 슬롯을 적었습니다(그래픽스 큐와 겹치는 슬롯을 가린다). */
@@ -413,7 +413,7 @@ namespace sw
             {
                 if ( _views._listSliceView.empty() )
                     return ( slice == 0 && mip == 0 ) ? _views._imageView.get() : nullptr;
-                const size_t viewIndex = static_cast<size_t>( mip ) * _arrayLayers + slice;
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
                 return ( slice < _arrayLayers && viewIndex < _views._listSliceView.size() ) ? _views._listSliceView[viewIndex].get() : nullptr;
             }
             /** @brief (밉 `mip`, 면 `slice`) 하나를 타깃으로 하는 오프스크린 프레임버퍼입니다. 없으면 nullptr 입니다. */
@@ -423,7 +423,7 @@ namespace sw
                     return nullptr;
                 if ( _views._listSliceView.empty() )
                     return ( slice == 0 && mip == 0 ) ? _views._listFramebuffer.front().get() : nullptr;
-                const size_t viewIndex = static_cast<size_t>( mip ) * _arrayLayers + slice;
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
                 return ( slice < _arrayLayers && viewIndex < _views._listFramebuffer.size() ) ? _views._listFramebuffer[viewIndex].get() : nullptr;
             }
         };
@@ -669,10 +669,9 @@ namespace sw
         /** @brief 텍스처 배열 세트(set 1: 무제한 텍스처 배열과 immutable sampler)를 확보합니다. */
         [[nodiscard]] bool ensureTextureSet();
         /** @brief 정적 샘플러, 세트 레이아웃 2개, 파이프라인 레이아웃, 풀(텍스처용 1개와 프레임별 슬롯용), 더미 UBO 를 만듭니다. */
-        [[nodiscard]] /** @brief 파이프라인 레이아웃의 푸시 상수 · 슬롯 세트가 보이는 스테이지입니다. 레이아웃과 `vkCmdPushConstants` 가 같은 값을 써야 합니다. */
-        uint32
-             getAllShaderStages() const;
-        bool createDescriptorResources();
+        [[nodiscard]] bool createDescriptorResources();
+        /** @brief 파이프라인 레이아웃의 푸시 상수 · 슬롯 세트가 보이는 스테이지입니다. 레이아웃과 `vkCmdPushConstants` 가 같은 값을 써야 합니다. */
+        [[nodiscard]] uint32 getAllShaderStages() const;
         /** @brief 텍스처 배열(set 1 binding 0)의 원소 하나를 갱신합니다. */
         void writeBindlessTextureSlot( RHIDescriptorIndex index, VkImageView view, uint32 imageLayout );
         /** @brief 링 슬롯 @p slot 의 텍스처 세트 원소 @p index 하나에 씁니다(산 번호 다시 쓰기 — 링이 그 슬롯에 들어온 직후에만, `flushBindlessRingSlot`). */
@@ -798,7 +797,7 @@ namespace sw
         {
             enqueueGPURelease( RHIReleaseQueue::makeKeepAlive( make_shared<std::decay_t<TOwned>>( std::forward<TOwned>( owned ) ) ) );
         }
-        /** @brief 파이프라인용 VkRenderPass 를 확보합니다. 컬러 첨부 수 @p colorCount 는 앞단이 정규화한 값(`RHIGraphicsStageShape::_numRenderTargets`, 첨부 상한으로 자른 것)이다. */
+        /** @brief 파이프라인용 VkRenderPass 를 확보합니다. 컬러 첨부 수 @p colorCount 는 앞단이 정규화한 값(`RHICompiledGraphicsStages::_numRenderTargets`, 첨부 상한으로 자른 것)이다. */
         VkRenderPass ensurePipelineRenderPass( const RHIPipelineStateDesc& desc, uint32 colorCount );
         /** @brief 합성 프레임버퍼를 확보합니다. */
         [[nodiscard]] bool ensureCompositeFramebuffer( const VulkanRHIRenderPassCache::CompositeKey& key, VulkanRHIRenderPassCache::CompositeRecord& outRecord );
@@ -839,6 +838,8 @@ namespace sw
          *          `retireUploadBatch`(큐를 기다린 뒤) 중 하나로 돌려준다.
          */
         [[nodiscard]] UploadBatch takeUploadBatch();
+        /** @brief 쌓인 업로드를 `takeUploadBatch` 로 꺼내 그 버퍼를 `_listPendingSubmit` 맨 앞에 두고 돌려받기를 프레임 펜스 뒤로 겁니다(프레임 안 제출 둘이 쓴다). */
+        void prependUploadBatchToPendingSubmit();
         /** @brief 이번 기록 시리얼(이 제출을 덮는 프레임 펜스)이 끝난 뒤 @p batch 를 돌려받게 겁니다. */
         void deferUploadBatchRetire( UploadBatch&& batch );
         /** @brief 다 쓴 업로드 커맨드버퍼와 블록을 지금 돌려받습니다(`_uploadMutex` 를 잡는다) — GPU 가 끝났다고 아는 쪽만 부른다. */

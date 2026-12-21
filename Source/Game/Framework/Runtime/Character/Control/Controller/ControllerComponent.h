@@ -114,9 +114,9 @@ namespace sw
          */
         void setInputConnection( int32 connectionID );
         /** @brief 폰을 쥔 직후에 불립니다. */
-        virtual void onPossessed( PawnComponent& pawn ) { (void)pawn; }
+        virtual void onPossessed( PawnComponent& /*pawn*/ ) {}
         /** @brief 폰을 놓은 직후에 불립니다. 다른 폰으로 바꾸는 중이면 `isSwitchingPawn` 이 true 입니다. */
-        virtual void onUnpossessed( PawnComponent& pawn ) { (void)pawn; }
+        virtual void onUnpossessed( PawnComponent& /*pawn*/ ) {}
         /** @brief `possess` 가 앞 폰을 놓는 중이면 true 입니다. 곧 새 폰의 `onPossessed` 가 불립니다. */
         bool isSwitchingPawn() const { return _bSwitchingPawn == SW_TRUE; }
         /** @brief 레지스트리에 등록하고, 조종 시스템이 없으면 매니저에 붙입니다. */

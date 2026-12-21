@@ -46,10 +46,8 @@ namespace sw
                 }
             };
 
-            static bool runNothing( IAutomationStepContext& context, const AutomationStep& step )
+            static bool runNothing( IAutomationStepContext& /*context*/, const AutomationStep& /*step*/ )
             {
-                (void)context;
-                (void)step;
                 return true; // 일은 붙잡기 함수가 했다
             }
 
@@ -88,9 +86,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Scene.ActivePath` 입니다. 활성 씬이 온 에셋 경로이고, 활성 씬이 없으면 값이 없습니다. */
-            [[nodiscard]] static bool readActivePath( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool readActivePath( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                (void)query;
                 const Scene* const pScene = engine::getSubsystem<SceneSubsystem>().getActiveScene();
                 if ( pScene == nullptr )
                 {

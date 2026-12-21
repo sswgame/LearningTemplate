@@ -44,9 +44,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Inventory.HeldSlot` — 집은 칸 번호(없으면 -1)입니다. */
-            [[nodiscard]] static bool tryGetHeldSlot( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetHeldSlot( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                (void)query;
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
@@ -55,9 +54,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Inventory.MenuSlot` — 동작 메뉴가 열린 칸 번호(닫혔으면 -1)입니다. */
-            [[nodiscard]] static bool tryGetMenuSlot( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetMenuSlot( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                (void)query;
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
@@ -66,9 +64,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Inventory.LastResult` — 마지막 명령 결과 이름(`InventoryCommandResult`)이고, 명령 전이면 `none` 입니다. */
-            [[nodiscard]] static bool tryGetLastResult( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLastResult( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                (void)query;
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;
@@ -80,9 +77,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Inventory.Filter` — 거르는 분류이고, 모두면 `all` 입니다. */
-            [[nodiscard]] static bool tryGetFilter( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetFilter( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                (void)query;
                 const InventoryScreen* pScreen = findTopInventory( outValue );
                 if ( pScreen == nullptr )
                     return false;

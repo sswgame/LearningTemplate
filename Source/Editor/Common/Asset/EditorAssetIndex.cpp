@@ -393,8 +393,9 @@ namespace sw::editor
         const bool bKnownFile = pKnown != nullptr && pKnown->_bKnown;
         const bool bUnchanged = bKnownFile && pKnown->_knownStat == change._fileStat && pKnown->_knownDisplayPath == displayPath;
         if ( bUnchanged )
-            return;                                                                                                                               // 크기 · 시각 · 표기가 같다 — 열지 않는다
-        (void)EditorAssetIndexInternal::readContent( absPath, isTextAsset( EditorAssetIndexInternal::makeKey( displayPath ) ), change._content ); // 읽지 못한 글은 참조가 없는 것과 같다
+            return; // 크기 · 시각 · 표기가 같다 — 열지 않는다
+        // 읽지 못한 글은 참조가 없는 것과 같다. isTextAsset 은 안에서 소문자 경로로 다듬는다.
+        (void)EditorAssetIndexInternal::readContent( absPath, isTextAsset( displayPath ), change._content );
         outListChange.push_back( std::move( change ) );
     }
 

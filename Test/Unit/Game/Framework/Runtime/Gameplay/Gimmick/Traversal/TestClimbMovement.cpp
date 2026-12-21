@@ -240,4 +240,20 @@ SW_TEST_CASE( ClimbMovementTest, ResetTeleportClearsThe2DWalkSpeed )
     SW_EXPECT_EQUAL( 0.0f, world._pMovement->getVelocity() );
 }
 
+/** @brief [ClimbMovementTest] 시작 전에 든 겹친 것도 구역이 찾고(겹침 색인을 시작이 채운다), 빼면 찾지 못한다 */
+SW_TEST_CASE( ClimbMovementTest, FindClimbZoneFollowsOccupantListFromBeginPlay )
+{
+    GameObjectManager        manager;
+    GameObject*              pLadder  = manager.createGameObject( hashed_string( "LadderIndex" ) );
+    GimmickTriggerComponent* pTrigger = pLadder->addComponent<GimmickTriggerComponent>();
+    ClimbZoneComponent*      pZone    = pLadder->addComponent<ClimbZoneComponent>();
+    GameObject*              pOccupant = manager.createGameObject( hashed_string( "OccupantIndexTest" ) );
+    pTrigger->addOccupant( *pOccupant );
+    manager.beginPlay();
+    SW_EXPECT_TRUE( ClimbZoneComponent::findClimbZone( manager, pOccupant->getHandle() ) == pZone );
+
+    pTrigger->removeOccupant( pOccupant->getHandle() );
+    SW_EXPECT_TRUE( ClimbZoneComponent::findClimbZone( manager, pOccupant->getHandle() ) == nullptr );
+}
+
 SW_TEST_FILE_END()

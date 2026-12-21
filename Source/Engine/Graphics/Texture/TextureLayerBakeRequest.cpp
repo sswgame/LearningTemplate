@@ -26,19 +26,24 @@ namespace sw
         return minValue + static_cast<float32>( step & kUnorm16Max ) / static_cast<float32>( kUnorm16Max ) * ( maxValue - minValue );
     }
 
+    uint32 TextureLayerBakeConstants::encodeUnorm16x2( const float2& value, float32 minValue, float32 maxValue )
+    {
+        return encodeUnorm16( value._x, minValue, maxValue ) | ( encodeUnorm16( value._y, minValue, maxValue ) << 16 );
+    }
+
     void TextureLayerBakeConstants::packLayer( const TextureLayerBakeLayer& layer )
     {
         at( RootDword::Color )  = PackUtil::packUnorm8x4( layer._color );
-        at( RootDword::Offset ) = encodeUnorm16( layer._offset._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._offset._y, 0.0f, 1.0f ) << 16 );
-        at( RootDword::Scale )  = encodeUnorm16( layer._scale._x, kMinScale, kMaxScale ) | ( encodeUnorm16( layer._scale._y, kMinScale, kMaxScale ) << 16 );
+        at( RootDword::Offset ) = encodeUnorm16x2( layer._offset, 0.0f, 1.0f );
+        at( RootDword::Scale )  = encodeUnorm16x2( layer._scale, kMinScale, kMaxScale );
         uint32 rotationFlags    = encodeUnorm16( layer._rotationRadians * MathUtil::kRadianToDegree, -kMaxRotation, kMaxRotation ) | ( static_cast<uint32>( layer._blend & kBlendMask ) << kBlendShift );
         if ( layer._bPlaced == SW_TRUE )
             rotationFlags |= kFlagPlaced;
         if ( layer._bMirror == SW_TRUE )
             rotationFlags |= kFlagMirror;
         at( RootDword::RotationFlags ) = rotationFlags;
-        at( RootDword::RegionMin )     = encodeUnorm16( layer._regionMin._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._regionMin._y, 0.0f, 1.0f ) << 16 );
-        at( RootDword::RegionMax )     = encodeUnorm16( layer._regionMax._x, 0.0f, 1.0f ) | ( encodeUnorm16( layer._regionMax._y, 0.0f, 1.0f ) << 16 );
+        at( RootDword::RegionMin )     = encodeUnorm16x2( layer._regionMin, 0.0f, 1.0f );
+        at( RootDword::RegionMax )     = encodeUnorm16x2( layer._regionMax, 0.0f, 1.0f );
         at( RootDword::Surface )       = PackUtil::packUnorm8x4( float4{ layer._roughness, layer._roughnessWeight, layer._metallic, layer._metallicWeight } );
     }
 } // namespace sw

@@ -70,16 +70,12 @@ namespace sw
         clampToRange( name, inoutNewBase );
     }
 
-    void AttributeSet::postAttributeChange( const hashed_string& name, float32 oldValue, float32 newValue )
+    void AttributeSet::postAttributeChange( const hashed_string& /*name*/, float32 /*oldValue*/, float32 /*newValue*/ )
     {
-        (void)name;
-        (void)oldValue;
-        (void)newValue;
     }
 
-    void AttributeSet::postGameplayEffectExecute( const AttributeModCallbackData& data )
+    void AttributeSet::postGameplayEffectExecute( const AttributeModCallbackData& /*data*/ )
     {
-        (void)data;
     }
 
     void AttributeSet::postFatalDamage()

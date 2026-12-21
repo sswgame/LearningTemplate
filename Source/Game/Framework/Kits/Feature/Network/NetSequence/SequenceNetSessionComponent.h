@@ -36,7 +36,6 @@ namespace sw
         ~SequenceNetSessionComponent() override = default;
 
         const SequenceReplicationServer& getServer() const { return _server; }
-        const SequenceReplicationClient& getClient() const { return _client; }
 
     protected:
         void onNetSessionBegin( const NetLinkValue& link, GameObjectManager& manager, const SceneIterationKey& key ) override;

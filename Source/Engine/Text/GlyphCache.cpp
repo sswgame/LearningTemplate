@@ -171,9 +171,8 @@ namespace sw
         // 오래된 글리프가 하나라도 있는 페이지만 비운다 — 나머지 페이지는 업로드도 없다.
         _listCompactPage.assign( _atlas.getPageCount(), SW_FALSE );
         bool bAnyStale = false;
-        for ( const auto& [key, glyph] : _mapGlyph )
+        for ( [[maybe_unused]] const auto& [key, glyph] : _mapGlyph )
         {
-            (void)key;
             if ( glyph._rect._width > 0 && isStale( glyph, frameIndex ) )
             {
                 _listCompactPage[glyph._rect._page] = SW_TRUE;

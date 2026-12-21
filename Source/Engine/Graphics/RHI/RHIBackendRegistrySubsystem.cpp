@@ -88,14 +88,12 @@ namespace sw
 
     void RHIBackendRegistrySubsystem::registerBackend( RHIBackend backend, const RHIDeviceFactoryDelegate& factory, DynamicLibrary library )
     {
-        for ( RHIBackendEntry& entry : _listEntry )
+        RHIBackendEntry* const pEntry = VectorUtil::findBy<&RHIBackendEntry::_backend>( _listEntry, backend );
+        if ( pEntry != nullptr )
         {
-            if ( entry._backend == backend )
-            {
-                entry._factory = factory;
-                entry._library = std::move( library );
-                return;
-            }
+            pEntry->_factory = factory;
+            pEntry->_library = std::move( library );
+            return;
         }
         _listEntry.push_back( RHIBackendEntry{ backend, factory, std::move( library ) } );
     }

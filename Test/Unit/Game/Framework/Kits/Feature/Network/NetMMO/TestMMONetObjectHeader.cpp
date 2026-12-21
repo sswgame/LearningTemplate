@@ -9,6 +9,7 @@
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
 
 #include <limits>
@@ -16,6 +17,11 @@
 SW_TEST_FILE_BEGIN( TestMMONetObjectHeader )
 
 using namespace sw;
+
+namespace
+{
+    constexpr const utf8* kOutOfRangeNetObjectCountField = "_outOfRangeNetObjectCount"; ///< `MMOReplicator` 의 `PROPERTY( Transient )` 칸
+}
 
 /** @brief [MMONetObjectHeaderTest] 새로 보임 머리는 id · 자리 · 타입 · 정적 id 가 그대로 돌아오고, 선언 범위 밖 자리는 쓰지 않는다. */
 SW_TEST_CASE( MMONetObjectHeaderTest, EnterHeaderRoundTripsAndRejectsOutOfRangePosition )
@@ -66,7 +72,7 @@ SW_TEST_CASE( MMONetObjectHeaderTest, NonFinitePositionIsRejectedOnBothSides )
     netObject._position._value._z = std::numeric_limits<float32>::infinity();
     SW_EXPECT_LOG( "MMOReplicator.NetObjectHeaderOutOfRange" );
     replicator.setNetObject( netObject );
-    SW_EXPECT_EQUAL( uint64{ 1 }, replicator.getOutOfRangeNetObjectCount() );
+    SW_EXPECT_EQUAL( uint64{ 1 }, test::ReflectedFieldRead::read<uint64>( replicator, kOutOfRangeNetObjectCountField ) );
 }
 
 SW_TEST_FILE_END()

@@ -171,6 +171,7 @@ namespace sw
         , _listPlateWeight{}
         , _listFlagBinding{}
         , _issues{}
+        , _contentRevision{ IdentityToken::make() }
         , _bFlagOwnerMissingReported{ SW_FALSE }
     {
     }
@@ -253,6 +254,7 @@ namespace sw
         _listNode.push_back( node );
         _listNodeTarget.resize( _listNode.size() );
         _listNodeTarget.back() = target;
+        _contentRevision       = IdentityToken::make();
     }
 
     void GimmickComponent::addWire( string_view from, string_view to, bool bInvert )
@@ -262,6 +264,7 @@ namespace sw
         wire._to      = string( to );
         wire._bInvert = bInvert;
         _listWire.push_back( wire );
+        _contentRevision = IdentityToken::make();
     }
 
     void GimmickComponent::clearCircuit()
@@ -274,6 +277,7 @@ namespace sw
         _checkpoint = GimmickState{};
         _circuit.clear();
         _listFlagBinding.clear(); // 빈 회로의 노드 번호를 가리키지 않게
+        _contentRevision = IdentityToken::make();
     }
 
     void GimmickComponent::makeDef( GimmickDef& outDef, ValidationContext& context ) const
@@ -312,6 +316,7 @@ namespace sw
 
     bool GimmickComponent::rebuild()
     {
+        _contentRevision = IdentityToken::make(); // 읽기 · 인스펙터 · 되돌리기 · 복제 · 에디터 쓰기가 저장 목록을 바꾼 뒤 모두 여기로 온다(`onPostLoad` · `onPropertyChanged`)
         _issues.clear();
         GimmickDef def;
         makeDef( def, _issues );

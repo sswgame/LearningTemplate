@@ -43,9 +43,11 @@ namespace sw
                 for ( size_t partIndex = 0; partIndex <= asset.getNestedInstances().size(); ++partIndex )
                 {
                     const string_view state = getPartState( asset, partIndex );
+                    if ( state.empty() )
+                        continue;
                     for ( const SceneCookTransform* pEntry : SceneCookTransform::getTransforms() )
                     {
-                        if ( state.empty() == false && state.find( pEntry->_componentTypeName ) != string_view::npos )
+                        if ( state.find( pEntry->_componentTypeName ) != string_view::npos )
                             return true;
                     }
                 }

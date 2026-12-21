@@ -32,8 +32,7 @@ namespace sw::editor
             /** @brief 폴더 하나를 @p depth 만큼 훑어 목록의 파일을 @p outListFile 에 더합니다. 폴더가 없으면 false 입니다. */
             [[nodiscard]] static bool collectFolderFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
             {
-                const AbsolutePath folderPath = folder;
-                if ( FileUtil::isFolder( folderPath ) == false )
+                if ( FileUtil::isFolder( folder ) == false )
                     return false;
                 const size_t                    firstFile = outListFile.size();
                 unordered_map<string, FileStat> mapSidecarStat; // 키: 원본의 디스크 경로
@@ -49,7 +48,7 @@ namespace sw::editor
                         mapSidecarStat.emplace( string( AssetMeta::getSourcePath( entry._path ) ), entry._fileStat );
                     return true;
                 };
-                const bool bListed = FileUtil::forEachFolderEntry( folderPath, depth, collectEntry );
+                const bool bListed = FileUtil::forEachFolderEntry( folder, depth, collectEntry );
                 if ( bListed == false )
                     SW_LOG_WARNING_ID( "EditorContentScan.FolderUnreadable", "Content folder '%#' could not be walked - the list is incomplete", folder.str() );
                 for ( size_t index = firstFile; index < outListFile.size(); ++index )

@@ -130,9 +130,8 @@ namespace sw
             /**
              * @brief PEM 키 암호 콜백 — 설정의 암호를 그대로 준다. 암호가 없으면 0(실패)을 돌려준다: 기본 콜백은 콘솔에서 암호를 묻는데, 서버가 그대로 멈추면 안 된다.
              */
-            static int32 providePassphrase( utf8* pBuffer, int32 size, int32 writing, void* pUserData )
+            static int32 providePassphrase( utf8* pBuffer, int32 size, int32 /*writing*/, void* pUserData )
             {
-                (void)writing;
                 const SecretBuffer* pPassphrase        = static_cast<const SecretBuffer*>( pUserData );
                 const bool          bInvalidPassphrase = pPassphrase == nullptr || pPassphrase->empty() || static_cast<int32>( pPassphrase->size() ) > size;
                 if ( bInvalidPassphrase )
@@ -670,9 +669,8 @@ namespace sw
             static constexpr size_t kMaxALPNNameSize = 255; ///< 이름 길이를 1 바이트로 적는다
 
             /** @brief 서버의 ALPN 선택 — 설정한 목록에서 클라이언트도 제시한 첫 이름을 고르고, 겹치는 이름이 없으면 ALPN 없이 진행한다(거절은 부르는 쪽이 협상 결과를 보고 정한다). */
-            static int32 selectALPN( SSL* pSSL, const uint8** ppOut, uint8* pOutLength, const uint8* pIn, uint32 inLength, void* pArgument )
+            static int32 selectALPN( SSL* /*pSSL*/, const uint8** ppOut, uint8* pOutLength, const uint8* pIn, uint32 inLength, void* pArgument )
             {
-                (void)pSSL;
                 const string* pWire   = static_cast<const string*>( pArgument );
                 uint8*        pPicked = nullptr;
                 const int32   result  = SSL_select_next_proto( &pPicked, pOutLength, reinterpret_cast<const uint8*>( pWire->data() ),

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 
+#include "Core/Algorithm/NearestTracker.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
@@ -285,23 +286,15 @@ namespace sw
         const ArenaUnitView* pFrom = findUnitView( from );
         if ( pFrom == nullptr )
             return nullptr;
-        const ArenaUnitView* pView           = _listUnitView.data();
-        const ArenaUnitView* pNearest        = nullptr;
-        float32              nearestDistance = maxRange;
-        for ( size_t viewIndex = 0; viewIndex < _listUnitView.size(); ++viewIndex )
+        NearestTracker<const ArenaUnitView*, NearestTie::Last> nearest( maxRange ); // 같은 거리면 목록에서 나중 쪽
+        for ( const ArenaUnitView& candidate : _listUnitView )
         {
-            const ArenaUnitView& candidate         = pView[viewIndex];
-            const bool           bNotHostileTarget = candidate._object == from || candidate._bAlive == SW_FALSE || isHostileTeam( pFrom->_team, candidate._team ) == false;
+            const bool bNotHostileTarget = candidate._object == from || candidate._bAlive == SW_FALSE || isHostileTeam( pFrom->_team, candidate._team ) == false;
             if ( bNotHostileTarget )
                 continue;
-            const float32 distance = float3::getDistance( pFrom->_position._value, candidate._position._value );
-            if ( distance <= nearestDistance )
-            {
-                nearestDistance = distance;
-                pNearest        = &candidate;
-            }
+            nearest.offer( float3::getDistance( pFrom->_position._value, candidate._position._value ), &candidate );
         }
-        return pNearest;
+        return nearest.getBest().has_value() ? *nearest.getBest() : nullptr;
     }
 
     bool ArenaGameModeComponent::findUnitPosition( GameObjectHandle object, float3& outPosition ) const
@@ -424,9 +417,9 @@ namespace sw
         _listPendingUnit.push_back( request );
     }
 
-    void ArenaGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void ArenaGameModeComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
-        (void)bRespawnViews; // 플레이어와 웨이브는 틱이 요청한다(`_bUnitsRequested`). 여기서는 읽은 유닛과 쌓인 것만 스폰한다.
+        // 플레이어와 웨이브는 틱이 요청한다(`_bUnitsRequested`). 여기서는 읽은 유닛과 쌓인 것만 스폰한다.
         const auto spawnAutoBattle = [this, &manager]()
         {
             return spawnPrefab( manager, _autoBattleAIPrefab, DerivedKey::make( ArenaGameModeComponentInternal::kAutoBattleSpawnKind, 0 ), "ArenaAutoBattleAI" );

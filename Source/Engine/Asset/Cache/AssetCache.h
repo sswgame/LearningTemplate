@@ -119,17 +119,12 @@ namespace sw
 
         const utf8* getAssetKindName() const override { return kAssetKindName; }
         /** @brief 그 경로의 값을 누가 쥐고 있으면 true 입니다. 키가 경로가 아닌 캐시(`Built`)는 늘 false 입니다. */
-        bool isCached( string_view relativePath ) const override
+        bool isCached( [[maybe_unused]] string_view relativePath ) const override
         {
             if constexpr ( kSource == AssetCacheSource::File )
-            {
                 return _table.findLive( string{ relativePath } ) != nullptr;
-            }
             else
-            {
-                (void)relativePath;
                 return false;
-            }
         }
         /** @brief 지금 누가 쥔 값의 수입니다. */
         size_t getCachedCount() const override { return _table.countLive(); }
@@ -137,7 +132,7 @@ namespace sw
         void collectMemoryEntries( vector<AssetMemoryEntry>& outListEntry ) const override
         {
             uint32 index{ 0 };
-            _table.forEachLive( [&]( const KeyType& key, const ValueType& /*value*/, uint32 referenceCount )
+            _table.forEachLive( [&]( [[maybe_unused]] const KeyType& key, const ValueType& /*value*/, uint32 referenceCount )
             {
                 if constexpr ( kSource == AssetCacheSource::File )
                 {
@@ -145,7 +140,6 @@ namespace sw
                 }
                 else
                 {
-                    (void)key;
                     string path{ kAssetKindName };
                     path += '#';
                     StringUtil::appendNumber( path, index++ );
@@ -160,17 +154,12 @@ namespace sw
             getCacheStats().recordClear();
         }
         /** @brief 쥔 값이면 합성 문맥이 바뀐 파일을 다시 읽어 제자리에서 바꿉니다(`AssetCacheSource::File`, 본문은 핫 리로드 `reload` 하나). 바꿨으면 true 입니다. */
-        bool reloadComposed( string_view relativePath ) override
+        bool reloadComposed( [[maybe_unused]] string_view relativePath ) override
         {
             if constexpr ( kSource == AssetCacheSource::File )
-            {
                 return reload( AssetID{ relativePath } ) == ReloadResult::Reloaded;
-            }
             else
-            {
-                (void)relativePath;
                 return false;
-            }
         }
         /** @brief 쥔 값마다 런타임에 바꾼 값을 파일 값으로 되돌립니다(`AssetCacheSource::File`). 코드로 짓는 값은 고치는 쪽이 없어 0 입니다. */
         size_t resetGameInstanceValues() override

@@ -16,6 +16,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Packaging/Model/PackagingViewModel.h"
 
@@ -238,13 +239,18 @@ namespace sw::editor
             const vector<string>& listLine = _model.getLines();
             drawNextAction();
             const size_t firstLine = listLine.size() > PackagingViewModel::kVisibleLineCount ? listLine.size() - PackagingViewModel::kVisibleLineCount : 0;
-            for ( size_t lineIndex = firstLine; lineIndex < listLine.size(); ++lineIndex )
+            // 최대 400 줄을 프레임마다 모두 그리고 줄마다 오류 판정(줄 해석 + 문자열 탐색 셋)을 하던 것을 보이는 줄만 한다.
+            EditorVirtualList virtualList( static_cast<int32>( listLine.size() - firstLine ) );
+            while ( virtualList.step() )
             {
-                const string& line = listLine[lineIndex];
-                if ( PackagingViewModel::isErrorLine( line ) )
-                    EditorThemeUtil::textError( line.c_str() );
-                else
-                    ImGui::TextUnformatted( line.c_str() );
+                for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                {
+                    const string& line = listLine[firstLine + static_cast<size_t>( rowIndex )];
+                    if ( PackagingViewModel::isErrorLine( line ) )
+                        EditorThemeUtil::textError( line.c_str() );
+                    else
+                        ImGui::TextUnformatted( line.c_str() );
+                }
             }
         }
     }

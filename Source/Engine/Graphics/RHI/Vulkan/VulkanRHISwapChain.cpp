@@ -209,10 +209,9 @@ namespace sw
         return true;
     }
 
-    bool VulkanRHISwapChain::createSurfaceHandle( VkInstance instance, void* pWindowHandle, void* pDisplayHandle, VulkanWsiKind wsiKind, VkSurfaceKHR& outSurface )
+    bool VulkanRHISwapChain::createSurfaceHandle( VkInstance instance, void* pWindowHandle, [[maybe_unused]] void* pDisplayHandle, VulkanWsiKind wsiKind, VkSurfaceKHR& outSurface )
     {
 #if defined( SW_PLATFORM_WINDOWS )
-        (void)pDisplayHandle;
 
         switch ( wsiKind )
         {
@@ -272,7 +271,6 @@ namespace sw
         SW_LOG_ERROR_ID( "Vulkan.UnknownVulkanWSIKind", "Unknown Vulkan WSI kind %#.", static_cast<uint32>( wsiKind ) );
         return false;
 #elif defined( SW_PLATFORM_ANDROID )
-        (void)pDisplayHandle;
         if ( wsiKind != VulkanWsiKind::Android || pWindowHandle == nullptr )
         {
             SW_LOG_ERROR_ID( "Vulkan.AndroidNeedsNativeWindow", "Vulkan on Android needs an ANativeWindow surface (WSI kind %#, window %#)", static_cast<uint32>( wsiKind ), pWindowHandle );
@@ -657,21 +655,18 @@ namespace sw
         VkSemaphoreCreateInfo semaphoreInfo{};
         semaphoreInfo.sType = VK_STRUCTURE_TYPE_SEMAPHORE_CREATE_INFO;
 
-        for ( VulkanOwned<VkSemaphore>& ownedSemaphore : _listImageAvailableSemaphore )
+        const auto createAll = [&]( vector<VulkanOwned<VkSemaphore>>& listSemaphore )
         {
-            VkSemaphore semaphore{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
-                return false;
-            ownedSemaphore.attach( device, semaphore );
-        }
-        for ( VulkanOwned<VkSemaphore>& ownedSemaphore : _listRenderFinishedSemaphore )
-        {
-            VkSemaphore semaphore{ VK_NULL_HANDLE };
-            if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
-                return false;
-            ownedSemaphore.attach( device, semaphore );
-        }
-        return true;
+            for ( VulkanOwned<VkSemaphore>& ownedSemaphore : listSemaphore )
+            {
+                VkSemaphore semaphore{ VK_NULL_HANDLE };
+                if ( isVkSuccess( vkCreateSemaphore( device, &semaphoreInfo, nullptr, &semaphore ), "vkCreateSemaphore" ) == false )
+                    return false;
+                ownedSemaphore.attach( device, semaphore );
+            }
+            return true;
+        };
+        return createAll( _listImageAvailableSemaphore ) && createAll( _listRenderFinishedSemaphore );
     }
 
     void VulkanRHISwapChain::destroySemaphores()

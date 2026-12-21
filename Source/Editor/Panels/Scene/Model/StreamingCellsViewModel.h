@@ -18,6 +18,7 @@
 namespace sw
 {
     class CameraComponent;
+    class Scene;
     class StreamingCellGrid;
     struct SceneSettings;
     struct StreamingCellCoord;
@@ -111,8 +112,8 @@ namespace sw::editor
     private:
         /** @brief @p listObjectID 의 오브젝트를 활성 씬에서 찾아 고릅니다. 없는 id(0 · 지운 것)는 건너뜁니다. */
         static void selectObjects( const vector<uint64>& listObjectID );
-        /** @brief 오브젝트 이름입니다. 활성 씬에 없으면 "?" 입니다. */
-        static string findObjectName( uint64 objectID );
+        /** @brief @p scene 에서 찾은 오브젝트 이름입니다. 없으면 "?" 입니다(`gather` 가 줄마다 활성 씬을 다시 찾지 않게 씬을 받는다). */
+        static string findObjectName( const Scene& scene, uint64 objectID );
 
     private:
         unique_ptr<StreamingCellPreview> _pPreview;                    ///< 지난 미리보기(헤더가 씬 쿠커를 보지 않게 앞 선언으로 든다)
