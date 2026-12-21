@@ -33,11 +33,8 @@ namespace
         void activateAbility( const AbilityEventData* pTriggerEvent ) override
         {
             (void)pTriggerEvent;
-            if ( commitAbility() == false )
-            {
-                cancelAbility();
+            if ( commitOrCancelAbility() == false )
                 return;
-            }
             (void)applyEffectSpecToOwner( makeOutgoingSpec( hashed_string( "GE_Rush" ) ) );
             (void)waitDelay( Duration::fromSeconds( 0.5f ), SW_DELEGATE_METHOD( Delegate<void()>, &TimedStrikeAbility::handleDelayFinished, this ) );
         }
