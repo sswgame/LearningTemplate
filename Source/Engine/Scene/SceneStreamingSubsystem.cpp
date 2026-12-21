@@ -65,7 +65,7 @@ namespace sw
         , _listScratchCell{}
         , _listScratchLoad{}
         , _listScratchUnload{}
-        , _listScratchActive{}
+        , _listScratchLoading{}
         , _listScratchLoadKey{}
         , _listRestoredSlot{}
     {
@@ -478,13 +478,19 @@ namespace sw
         }
 
         // 4. 끝난 읽기를 거둔다(범위 밖으로 나가 여유 안에 머문 셀의 읽기도). 결정적 실행은 이 프레임에 기다린다.
-        _listScratchActive = _listActive;
-        VectorUtil::sort( _listScratchActive );
-        for ( const uint32 slotIndex : _listScratchActive )
+        // 읽는 중인 조각만 모아 정렬한다 — 프레임마다 활성 목록 전체를 복사 · 정렬하지 않는다(대부분의 프레임에 읽는 조각이 없다).
+        _listScratchLoading.clear();
+        for ( const uint32 slotIndex : _listActive )
+        {
+            if ( getSlot( slotIndex )._state == CellState::Loading )
+                _listScratchLoading.push_back( slotIndex );
+        }
+        VectorUtil::sort( _listScratchLoading );
+        for ( const uint32 slotIndex : _listScratchLoading )
         {
             CellSlot& slot = getSlot( slotIndex );
             if ( slot._state != CellState::Loading )
-                continue;
+                continue; // 앞 조각의 거두기가 이 조각을 바꿀 수 있다
             if ( bFinishEachFrame )
                 slot._readHandle.wait();
             collectCellContent( slot );

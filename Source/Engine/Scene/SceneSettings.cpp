@@ -3,6 +3,7 @@
 #include "Engine/Scene/SceneSettings.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
@@ -33,9 +34,10 @@ namespace sw
 
     void SceneSettings::validate( ValidationContext& context ) const
     {
-        for ( size_t layerIndex = 0; layerIndex < _listDataLayer.size(); ++layerIndex )
+        unordered_set<string_view> uniqueName; // 이름마다 목록을 찾으면 레이어 수의 제곱이다
+        for ( const SceneDataLayerDef& layer : _listDataLayer )
         {
-            const string& name = _listDataLayer[layerIndex]._name;
+            const string& name = layer._name;
             // 쉼표는 씬 오브젝트의 `layers` 칸을 가르고, 앞뒤 공백 · 제어 문자는 그 칸을 다시 읽거나 손으로 고칠 때 같은 글로 남지 않는다. 이름에 들면 다른 레이어가 된다.
             bool bBadName = name.empty() || name.front() == ' ' || name.back() == ' ';
             for ( const char character : name )
@@ -43,7 +45,8 @@ namespace sw
                 const uint8 code = static_cast<uint8>( character );
                 bBadName         = bBadName || character == ',' || code < SceneSettingsInternal::kFirstPrintable || code == SceneSettingsInternal::kDelete;
             }
-            if ( bBadName || findDataLayer( name ) != &_listDataLayer[layerIndex] )
+            const bool bRepeated = uniqueName.insert( string_view{ name } ).second == false;
+            if ( bBadName || bRepeated )
                 context.addError( "SceneSettings.DataLayerNameInvalid", "Scene declares data layer '%#' with an empty or repeated name, a comma, a control character or spaces at the ends", name );
         }
         const bool bPackingRefused = usesStaticMeshPacking() == false || _bStreaming;

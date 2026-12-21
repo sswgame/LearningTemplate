@@ -1047,12 +1047,16 @@ namespace sw
     {
         if ( handle.isValid() == false )
             return nullptr;
-        vector<Scene*> listScene;
-        collectAllScenes( listScene );
-        for ( Scene* pScene : listScene )
+        // 진행을 프레임마다 읽는 쪽(`readLoadProgress`)이 있어 목록 사본을 만들지 않고 두 목록을 바로 훑는다.
+        for ( const unique_ptr<Scene>& scene : _listLoadedScene )
         {
-            if ( pScene->getHandleSerial() == handle._serial )
-                return pScene;
+            if ( scene != nullptr && scene->getHandleSerial() == handle._serial )
+                return scene.get();
+        }
+        for ( const PreviewSceneEntry& entry : _listPreviewScene )
+        {
+            if ( entry._scene != nullptr && entry._scene->getHandleSerial() == handle._serial )
+                return entry._scene.get();
         }
         return nullptr;
     }

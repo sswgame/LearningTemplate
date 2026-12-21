@@ -6,6 +6,19 @@
 
 namespace sw
 {
+    size_t DebrisBudget::lowerBound( uint64 key ) const
+    {
+        const auto it = std::lower_bound( _listRecord.begin(), _listRecord.end(), key, []( const Record& record, uint64 value )
+        { return record.getKey() < value; } );
+        return static_cast<size_t>( it - _listRecord.begin() );
+    }
+
+    pair<size_t, size_t> DebrisBudget::findOwnerRange( DebrisOwnerID owner ) const
+    {
+        const uint64 firstKey = Record::makeKey( owner, 0 );
+        return make_pair( lowerBound( firstKey ), lowerBound( firstKey + ( uint64{ 1 } << 32 ) ) );
+    }
+
     DebrisOwnerID DebrisBudget::addOwner()
     {
         return _ownerIDs.allocate();
@@ -13,13 +26,12 @@ namespace sw
 
     void DebrisBudget::removeOwner( DebrisOwnerID owner )
     {
-        VectorUtil::removeIf( _listRecord, [this, owner]( const Record& record )
+        const pair<size_t, size_t> range = findOwnerRange( owner );
+        for ( size_t index = range.first; index < range.second; ++index )
         {
-            if ( record._owner != owner )
-                return false;
-            _pendingRemovalCount -= record._bRemovalPending ? 1u : 0u;
-            return true;
-        } );
+            _pendingRemovalCount -= _listRecord[index]._bRemovalPending ? 1u : 0u;
+        }
+        _listRecord.erase( _listRecord.begin() + static_cast<ptrdiff_t>( range.first ), _listRecord.begin() + static_cast<ptrdiff_t>( range.second ) );
     }
 
     void DebrisBudget::addBody( DebrisOwnerID owner, uint32 groupID, bool bLarge )
@@ -30,20 +42,18 @@ namespace sw
         record._groupID = groupID;
         record._age     = _nextAge++;
         record._bLarge  = bLarge;
-        _listRecord.push_back( record );
+        // 같은 키가 이미 있어도(같은 그룹을 내리지 않고 다시 올림) 그 뒤에 넣어 `removeBody` 가 오래된 기록부터 뺀다.
+        _listRecord.insert( _listRecord.begin() + static_cast<ptrdiff_t>( lowerBound( record.getKey() + 1 ) ), record );
     }
 
     void DebrisBudget::removeBody( DebrisOwnerID owner, uint32 groupID )
     {
-        for ( size_t index = 0; index < _listRecord.size(); ++index )
-        {
-            const Record& record = _listRecord[index];
-            if ( record._owner != owner || record._groupID != groupID )
-                continue;
-            _pendingRemovalCount -= record._bRemovalPending ? 1u : 0u;
-            VectorUtil::removeAt( _listRecord, static_cast<size_t>( index ) );
+        const uint64 key   = Record::makeKey( owner, groupID );
+        const size_t index = lowerBound( key );
+        if ( index == _listRecord.size() || _listRecord[index].getKey() != key )
             return;
-        }
+        _pendingRemovalCount -= _listRecord[index]._bRemovalPending ? 1u : 0u;
+        VectorUtil::removeAt( _listRecord, index );
     }
 
     void DebrisBudget::planRemovals( uint32 maxBodyCount )
@@ -78,11 +88,11 @@ namespace sw
     {
         if ( _pendingRemovalCount == 0 )
             return;
-        for ( Record& record : _listRecord )
+        const pair<size_t, size_t> range = findOwnerRange( owner );
+        for ( size_t index = range.first; index < range.second; ++index )
         {
-            if ( record._owner != owner || record._bRemovalPending == false )
-                continue;
-            outListGroupID.push_back( record._groupID );
+            if ( _listRecord[index]._bRemovalPending )
+                outListGroupID.push_back( _listRecord[index]._groupID );
         }
     }
 } // namespace sw

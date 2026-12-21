@@ -3,6 +3,7 @@
 #include "Engine/VFX/VFXEffectDef.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
@@ -351,10 +352,11 @@ namespace sw
             context.addError( "VFXEffectDef.VFXNoEmittersListEmitter", "no emitters in <_listEmitter>" );
             return;
         }
+        unordered_set<string_view> uniqueEmitterName; // 이름마다 목록을 찾으면 방출기 수의 제곱이다
         for ( size_t emitterIndex = 0; emitterIndex < _listEmitter.size(); ++emitterIndex )
         {
             _listEmitter[emitterIndex].validate( context );
-            if ( VectorUtil::findIndexBy<&VFXEmitterDef::_name>( _listEmitter, _listEmitter[emitterIndex]._name ) != emitterIndex )
+            if ( uniqueEmitterName.insert( string_view{ _listEmitter[emitterIndex]._name } ).second == false )
                 context.addError( "VFXEffectDef.VFXEmitterNameUsed", "emitter name '%#' is used twice", _listEmitter[emitterIndex]._name );
             // 묶음이 없는 이름을 가리키면 조용히 1 배로 그리지 않고 로드를 멈춘다 — 변형이 부모의 파라미터를 지워도 여기서 드러난다.
             const VFXEmitterDef& emitter = _listEmitter[emitterIndex];
@@ -363,10 +365,11 @@ namespace sw
             if ( emitter._sizeParameter.empty() == false && findUserParameter( emitter._sizeParameter ) == nullptr )
                 context.addError( "VFXEffectDef.VFXEmitterUnknownUserParameter", "emitter '%#' binds unknown user parameter '%#'", emitter._name, emitter._sizeParameter );
         }
+        unordered_set<string_view> uniqueParameterName;
         for ( size_t parameterIndex = 0; parameterIndex < _listUserParameter.size(); ++parameterIndex )
         {
             const string& name      = _listUserParameter[parameterIndex]._name;
-            const bool    bRepeated = VectorUtil::findIndexBy<&VFXUserParameterDef::_name>( _listUserParameter, name ) != parameterIndex;
+            const bool    bRepeated = uniqueParameterName.insert( string_view{ name } ).second == false;
             if ( name.empty() || bRepeated )
                 context.addError( "VFXEffectDef.VFXUserParameterName", "user parameter %# has an empty or repeated name '%#'", parameterIndex, name );
         }

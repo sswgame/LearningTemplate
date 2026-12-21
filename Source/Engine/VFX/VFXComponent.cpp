@@ -171,10 +171,9 @@ namespace sw
         bool bAnyWorldSpace = false;
         for ( const EmitterSimulation& simulation : _listSimulation )
         {
-            const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
-            const VFXEmitterDef&    def            = pCPUSimulation != nullptr ? pCPUSimulation->getDef() : std::get<VFXGPUEmitter>( simulation ).getDef();
-            bAnyCollision                          = bAnyCollision || ( pCPUSimulation != nullptr && def._collision._mode != VFXCollisionMode::None );
-            bAnyWorldSpace                         = bAnyWorldSpace || def._space == VFXSimulationSpace::World;
+            const VFXEmitterDef& def = getSimulationDef( simulation );
+            bAnyCollision            = bAnyCollision || ( std::holds_alternative<VFXCPUSimulation>( simulation ) && def._collision._mode != VFXCollisionMode::None );
+            bAnyWorldSpace           = bAnyWorldSpace || def._space == VFXSimulationSpace::World;
         }
         const IPhysicsScene3D* pPhysicsScene = bAnyCollision ? context.getManager().getSubsystem<ScenePhysicsSubsystem>().findScene3D() : nullptr;
         // 월드 공간 방출기는 새 입자만 지금 방출기 자리에서 낸다 — 이미 태어난 입자는 기준 틀에 남는다.
@@ -188,7 +187,7 @@ namespace sw
             EmitterSimulation&   simulation     = _listSimulation[emitterIndex];
             VFXCPUSimulation*    pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
             VFXGPUEmitter*       pGPUEmitter    = std::get_if<VFXGPUEmitter>( &simulation );
-            const VFXEmitterDef& def            = getEmitterDef( emitterIndex );
+            const VFXEmitterDef& def            = getSimulationDef( simulation );
             if ( pCPUSimulation != nullptr )
             {
                 if ( def._space == VFXSimulationSpace::World )
@@ -354,7 +353,7 @@ namespace sw
         {
             VFXCPUSimulation*    pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
             VFXGPUEmitter*       pGPUEmitter    = std::get_if<VFXGPUEmitter>( &simulation );
-            const VFXEmitterDef& def            = pCPUSimulation != nullptr ? pCPUSimulation->getDef() : pGPUEmitter->getDef();
+            const VFXEmitterDef& def            = getSimulationDef( simulation );
             VFXEmitterUserValues values{};
             // 묶음이 가리키는 이름은 효과 검증(`VFXEffectDef::validate`)이 보장한다.
             if ( def._tintParameter.empty() == false )
@@ -372,8 +371,13 @@ namespace sw
     const VFXEmitterDef& VFXComponent::getEmitterDef( uint32 emitterIndex ) const
     {
         SW_ASSERT( emitterIndex < _listSimulation.size() );
-        const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &_listSimulation[emitterIndex] );
-        return pCPUSimulation != nullptr ? pCPUSimulation->getDef() : std::get<VFXGPUEmitter>( _listSimulation[emitterIndex] ).getDef();
+        return getSimulationDef( _listSimulation[emitterIndex] );
+    }
+
+    const VFXEmitterDef& VFXComponent::getSimulationDef( const EmitterSimulation& simulation )
+    {
+        const VFXCPUSimulation* pCPUSimulation = std::get_if<VFXCPUSimulation>( &simulation );
+        return pCPUSimulation != nullptr ? pCPUSimulation->getDef() : std::get<VFXGPUEmitter>( simulation ).getDef();
     }
 
     ProcessorKind VFXComponent::getEmitterSimulationTarget( uint32 emitterIndex ) const

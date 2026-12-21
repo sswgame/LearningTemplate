@@ -413,7 +413,7 @@ namespace sw
         vector<StreamingCellCoord>            _listScratchCell;      ///< 갱신 중 범위 안 셀(프레임마다 다시 쓴다)
         vector<uint32>                        _listScratchLoad;      ///< 갱신 중 범위 안의 올릴 셀 인덱스(가까운 순)
         vector<uint32>                        _listScratchUnload;    ///< 갱신 중 내릴 셀 인덱스
-        vector<uint32>                        _listScratchActive;    ///< 갱신 중 활성 조각의 사본(도는 동안 활성 목록이 바뀐다)
+        vector<uint32>                        _listScratchLoading;   ///< 갱신 중 읽는 조각의 사본(도는 동안 활성 목록이 바뀐다)
         vector<LoadOrderKey>                  _listScratchLoadKey;   ///< 갱신 중 올릴 셀의 정렬 키(셀마다 한 번 잰다)
         vector<uint32>                        _listRestoredSlot;     ///< 세이브에서 찍을 때 올라 있던 조각(`applySaveState` → `buildRestoredCells`)
     };

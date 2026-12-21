@@ -509,19 +509,27 @@ namespace sw
             }
 
             vector<uint8> listPartUsed( listPart.size(), SW_FALSE );
+            // 부품 경로 → 덮어쓰기 번호들(같은 경로가 여럿일 수 있다). 멤버마다 덮어쓰기 목록 전체를 훑지 않는다(멤버 수 × 덮어쓰기 수).
+            unordered_map<string, vector<size_t>> mapPartIndex;
+            for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
+            {
+                mapPartIndex[listPart[partIndex]._partPath].push_back( partIndex );
+            }
             for ( SceneObjectNode& member : inner._listSceneObjectNode )
             {
                 const string partPath = member._instancePartPath.empty() ? sw::to_string( member._fileID ) : member._instancePartPath;
                 rebaseMember( member, anchor._fileID, anchor._name );
                 member._instancePartPath = PrefabPartOverride::joinPath( sw::to_string( anchor._fileID ), partPath );
                 member._instanceTopOverrideXML.clear();
-                for ( size_t partIndex = 0; partIndex < listPart.size(); ++partIndex )
+                const auto partIt = mapPartIndex.find( partPath );
+                if ( partIt != mapPartIndex.end() )
                 {
-                    if ( listPart[partIndex]._partPath != partPath )
-                        continue;
-                    listPartUsed[partIndex]        = SW_TRUE;
-                    member._instanceTopOverrideXML = listPart[partIndex]._overrideXML;
-                    member._listInstanceOverrideXML.push_back( listPart[partIndex]._overrideXML );
+                    for ( const size_t partIndex : partIt->second )
+                    {
+                        listPartUsed[partIndex]        = SW_TRUE;
+                        member._instanceTopOverrideXML = listPart[partIndex]._overrideXML;
+                        member._listInstanceOverrideXML.push_back( listPart[partIndex]._overrideXML );
+                    }
                 }
                 member._listDataLayer.insert( member._listDataLayer.end(), anchor._listDataLayer.begin(), anchor._listDataLayer.end() );
                 VectorUtil::sortUnique( member._listDataLayer );

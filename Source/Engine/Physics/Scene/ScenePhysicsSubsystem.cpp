@@ -201,7 +201,7 @@ namespace sw
         , _listMovedCollider2D{}
         , _listSweptOverlap2D{}
         , _listCastScratch3D{}
-        , _listCastScratch2D{}
+        , _sweepScratch2D{}
         , _pScene3D{}
         , _pScene2D{}
         , _stepTimer{}
@@ -1006,6 +1006,14 @@ namespace sw
             if ( pCollider->hasMovedThisFrame() )
                 _listMovedCollider2D.push_back( pCollider );
         }
+        // 움직인 콜라이더의 바디는 오름차순으로 한 번만 모은다 — 쓸기마다 움직인 목록을 선형으로 찾지 않는다(연속 콜라이더 수 × 움직인 수).
+        vector<uint64>& listMovedBody = _sweepScratch2D._listMovedBody;
+        listMovedBody.clear();
+        for ( const BoxCollider2DComponent* pCollider : _listMovedCollider2D )
+        {
+            listMovedBody.push_back( pCollider->_body.packed() );
+        }
+        VectorUtil::sort( listMovedBody );
         // 쓸기는 겹침을 목록에 더할 뿐 콜라이더를 더하거나 빼지 않는다 — 움직인 목록을 그대로 돈다.
         for ( BoxCollider2DComponent* pCollider : _listMovedCollider2D )
         {

@@ -120,6 +120,7 @@ namespace sw
             : _mapPair{}
             , _listRestartEnd{}
             , _setStayUserData{}
+            , _setRemovedScratch{}
             , _bStayDirty{ SW_FALSE }
         {
         }
@@ -238,16 +239,16 @@ namespace sw
         {
             if ( listBody.empty() || _mapPair.empty() )
                 return;
-            unordered_set<uint64> uniqueRemoved;
-            uniqueRemoved.reserve( listBody.size() );
+            // 집합은 멤버 스크래치라 용량을 다시 쓴다(바디 하나짜리 호출도 할당하지 않고, 바디 수에 따른 갈래도 없다).
+            _setRemovedScratch.clear();
             for ( const PhysicsBodyHandle& body : listBody )
             {
-                uniqueRemoved.insert( body.packed() );
+                _setRemovedScratch.insert( body.packed() );
             }
             for ( auto& [key, state] : _mapPair )
             {
-                const bool bFirstGone  = uniqueRemoved.find( state._first._body.packed() ) != uniqueRemoved.end();
-                const bool bSecondGone = uniqueRemoved.find( state._second._body.packed() ) != uniqueRemoved.end();
+                const bool bFirstGone  = _setRemovedScratch.find( state._first._body.packed() ) != _setRemovedScratch.end();
+                const bool bSecondGone = _setRemovedScratch.find( state._second._body.packed() ) != _setRemovedScratch.end();
                 if ( bFirstGone || bSecondGone )
                 {
                     state._subContactCount = 0;
@@ -486,8 +487,9 @@ namespace sw
 
     private:
         PairMap               _mapPair;
-        vector<Event>         _listRestartEnd;  ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
-        unordered_set<uint64> _setStayUserData; ///< 유지를 듣는 사용자 값(`setStayListener`)
-        uint8                 _bStayDirty : 1;  ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
+        vector<Event>         _listRestartEnd;    ///< `flushEvents` 스크래치 — 재시작한 쌍의 옛 끝(용량을 다시 쓴다)
+        unordered_set<uint64> _setStayUserData;   ///< 유지를 듣는 사용자 값(`setStayListener`)
+        unordered_set<uint64> _setRemovedScratch; ///< `removeBodies` 스크래치(용량을 다시 쓴다)
+        uint8                 _bStayDirty : 1;    ///< 듣기가 바뀌어 닿은 쌍에 다시 적용해야 한다(`refreshStayPairs`)
     };
 } // namespace sw

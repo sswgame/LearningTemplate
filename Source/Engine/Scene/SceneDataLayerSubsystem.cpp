@@ -33,7 +33,7 @@ namespace sw
     {
     }
 
-    void SceneDataLayerSubsystem::beginScene( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::SceneObjectNode>& listLayeredNode, const bool bActivateAll )
+    void SceneDataLayerSubsystem::beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::SceneObjectNode> listLayeredNode, const bool bActivateAll )
     {
         _pScene   = &scene;
         _settings = settings;
@@ -46,7 +46,7 @@ namespace sw
             if ( bActivateAll || layer._bInitiallyActive )
                 _uniqueActiveLayer.insert( layer._name );
         }
-        for ( const SceneDocument::SceneObjectNode& node : listLayeredNode )
+        for ( SceneDocument::SceneObjectNode& node : listLayeredNode )
         {
             // 메모리에서 만든 문서는 문서 읽기의 검사를 거치지 않는다. 선언하지 않은 레이어의 묶음은 켤 수 없어 영영 안 오르고, 레이어가 없는 묶음은 묶음의 이름(`_listLayer[0]`)이 없다.
             const string* pUndeclared = settings.findUndeclaredDataLayer( node._listDataLayer );
@@ -70,7 +70,7 @@ namespace sw
                 pGroup             = &_listGroup.emplace_back();
                 pGroup->_listLayer = node._listDataLayer;
             }
-            pGroup->_listNode.push_back( node );
+            pGroup->_listNode.push_back( std::move( node ) );
         }
         // 대상의 레이어 ⊆ 가리키는 쪽의 레이어이므로(쿠커가 검사한다) 집합이 작은 묶음이 먼저 올라야 한다. 이름 순서는 결정성을 위해서다.
         VectorUtil::sort( _listGroup, []( const Group& lhs, const Group& rhs )

@@ -217,15 +217,14 @@ namespace sw
             JPH::Body&                     body    = lock.GetBody();
             JPH::SoftBodyMotionProperties* pMotion = JoltSoftBodyManagerInternal::getMotion( body );
             // Jolt 는 뼈 행렬을 질량 중심 변환 기준으로 받는다 — 월드 뼈를 그 역으로 옮긴다.
-            const JPH::RMat44  centerOfMass = body.GetCenterOfMassTransform();
-            const JPH::Mat44   worldToBody  = centerOfMass.InversedRotationTranslation().ToMat44();
-            vector<JPH::Mat44> listJoint;
-            listJoint.reserve( listJointWorld.size() );
+            const JPH::RMat44 centerOfMass = body.GetCenterOfMassTransform();
+            const JPH::Mat44  worldToBody  = centerOfMass.InversedRotationTranslation().ToMat44();
+            _listJointScratch.clear();
             for ( const float4x4& jointWorld : listJointWorld )
             {
-                listJoint.push_back( worldToBody * JoltSoftBodyManagerInternal::toJoltMatrix( jointWorld ) );
+                _listJointScratch.push_back( worldToBody * JoltSoftBodyManagerInternal::toJoltMatrix( jointWorld ) );
             }
-            pMotion->SkinVertices( centerOfMass, listJoint.data(), static_cast<JPH::uint>( listJoint.size() ), bHardSkinAll, _tempAllocator );
+            pMotion->SkinVertices( centerOfMass, _listJointScratch.data(), static_cast<JPH::uint>( _listJointScratch.size() ), bHardSkinAll, _tempAllocator );
         }
         _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
     }

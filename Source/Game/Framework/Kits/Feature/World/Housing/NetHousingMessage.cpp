@@ -854,13 +854,17 @@ namespace sw
     {
         using Internal = HousingReplicationInternal;
         // 상태 · 델타 — 받은 순서대로. 목록에 없는 부지의 것은 순서대로 들고 있는다(그 부지의 것은 모두 남으므로 순서가 지켜진다).
-        vector<PendingOp> listKept;
-        for ( PendingOp& op : _listOp )
+        // 남길 것은 같은 목록 앞으로 당긴다(새 목록을 만들어 바꿔 끼우면 매 갱신마다 목록 메모리를 놓고 다시 받는다).
+        size_t keptCount = 0;
+        for ( size_t opIndex = 0; opIndex < _listOp.size(); ++opIndex )
         {
+            PendingOp&             op        = _listOp[opIndex];
             const optional<size_t> plotIndex = Internal::findPlotIndex( listPlot, op._plotHash );
             if ( plotIndex.has_value() == false )
             {
-                listKept.push_back( std::move( op ) );
+                if ( keptCount != opIndex )
+                    _listOp[keptCount] = std::move( op );
+                ++keptCount;
                 continue;
             }
             const HousingNetPlotRef& plot = listPlot[*plotIndex];
@@ -897,7 +901,7 @@ namespace sw
             plot._pWallet->setBalance( plot._pLayout->getCatalog()->getRoot()._currency, op._funds );
             setOwner( op._plotHash, op._owner );
         }
-        _listOp = std::move( listKept );
+        _listOp.erase( _listOp.begin() + static_cast<ptrdiff_t>( keptCount ), _listOp.end() );
         resendSnapshotRequests();
         // 판정 — 모르는 부지의 답은 버린다(그 부지에 요청을 보낸 적이 없다).
         for ( const HousingReplyBody& received : _listReply )

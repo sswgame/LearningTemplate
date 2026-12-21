@@ -175,6 +175,9 @@ namespace sw
         /** @brief 방출기 하나의 시뮬레이션입니다. 대상(`ProcessorKind`)마다 하나뿐이다 — 둘을 함께 들 수 없다. */
         using EmitterSimulation = std::variant<VFXCPUSimulation, VFXGPUEmitter>;
 
+        /** @brief 방출기 시뮬레이션 하나의 데이터입니다(CPU · GPU 변형이 같은 시계에서 읽는다). 방출기 번호로 읽는 `getEmitterDef` 도 이것을 쓴다. */
+        static const VFXEmitterDef& getSimulationDef( const EmitterSimulation& simulation );
+
         /** @brief 덮은 값(`_listUserParameter`)과 효과의 기본값으로 방출기마다 사용자 값을 풀어 시뮬레이션에 넘깁니다. 효과에 없는 덮기는 오류를 남기고 무시합니다. */
         void applyUserParameters();
 

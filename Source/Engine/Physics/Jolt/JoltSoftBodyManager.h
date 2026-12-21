@@ -91,6 +91,7 @@ namespace sw
         JPH::TempAllocator&     _tempAllocator;
         SlotHandleTable<Record> _softBodies;
         vector<float3>          _listWindForce;    ///< `applyWind` 가 정점마다 모으는 힘(몸 로컬 — 할당을 재사용한다)
+        vector<JPH::Mat44>      _listJointScratch; ///< `setSkinningPose` 가 뼈마다 모으는 질량 중심 기준 행렬(할당을 재사용한다)
         uint32                  _vertexCount{ 0 }; ///< 모든 소프트 바디의 정점 수 합
     };
 } // namespace sw

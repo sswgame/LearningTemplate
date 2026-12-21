@@ -347,6 +347,9 @@ namespace sw
         , _contactTracker{}
         , _listContactEvent{}
         , _listMovedBody{}
+        , _setDestroyScratch{}
+        , _listDestroyedScratch{}
+        , _listDestroyRecordScratch{}
     {
         _layers = _settings.makeCollisionLayers();
 
@@ -801,11 +804,11 @@ namespace sw
         destroyBodies( span<const PhysicsBodyHandle>{ &body, 1 } );
     }
 
-    void Box2DPhysicsScene::removePairJoints( PhysicsBodyHandle body )
+    void Box2DPhysicsScene::removePairJoints( const unordered_set<uint64>& setBody )
     {
         for ( map<PhysicsBodyPairKey, b2JointId>::iterator iter = _mapPairToJoint.begin(); iter != _mapPairToJoint.end(); )
         {
-            if ( iter->first._first == body.packed() || iter->first._second == body.packed() )
+            if ( setBody.count( iter->first._first ) != 0 || setBody.count( iter->first._second ) != 0 )
                 iter = _mapPairToJoint.erase( iter );
             else
                 ++iter;
@@ -814,34 +817,47 @@ namespace sw
 
     void Box2DPhysicsScene::destroyBodies( span<const PhysicsBodyHandle> listBody )
     {
-        vector<PhysicsBodyHandle> listDestroyed;
-        listDestroyed.reserve( listBody.size() );
-        vector<PhysicsJointHandle> listPendingDestroy; // 바디마다 다시 할당하지 않는다(파괴 조각을 한꺼번에 지울 때 바디 수만큼 돈다)
+        // 바디를 먼저 모두 꺼내고 관절 표 둘을 한 번씩만 훑는다(바디마다 훑으면 파괴 조각 수 × 관절 수).
+        vector<PhysicsBodyHandle>& listDestroyed = _listDestroyedScratch;
+        vector<BodyRecord>&        listRecord    = _listDestroyRecordScratch;
+        listDestroyed.clear();
+        listRecord.clear();
+        _setDestroyScratch.clear();
         for ( const PhysicsBodyHandle& body : listBody )
         {
             BodyRecord record;
             if ( _bodies.take( body.getSlot(), record ) == false )
                 continue;
-            // Box2D 가 바디에 붙은 관절을 함께 지운다. 엔진 쪽 관절 기록도 지운다.
-            listPendingDestroy.clear();
+            listDestroyed.push_back( body );
+            listRecord.push_back( std::move( record ) );
+            _setDestroyScratch.insert( body.packed() );
+        }
+        // Box2D 가 바디에 붙은 관절을 함께 지운다. 엔진 쪽 관절 기록도 지운다. 관절이 없으면 표를 훑지 않는다(바디 하나씩 지우는 길이 바디 수만큼 부른다).
+        if ( _joints.empty() == false )
+        {
+            vector<PhysicsJointHandle> listPendingDestroy;
             _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
             {
-                if ( joint._bodyA == body || joint._bodyB == body )
+                if ( _setDestroyScratch.count( joint._bodyA.packed() ) != 0 || _setDestroyScratch.count( joint._bodyB.packed() ) != 0 )
                     listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
             } );
             for ( const PhysicsJointHandle& joint : listPendingDestroy )
             {
                 _joints.erase( joint.getSlot() );
             }
-            removePairJoints( body );
+        }
+        if ( _mapPairToJoint.empty() == false )
+            removePairJoints( _setDestroyScratch );
+        for ( const BodyRecord& record : listRecord )
+        {
             for ( const b2ShapeId& shapeID : record._listShapeID )
             {
                 _mapShapeToBody.erase( Box2DUtil::makeShapeKey( shapeID ) );
             }
             b2DestroyBody( record._bodyID );
-            listDestroyed.push_back( body );
         }
         _contactTracker.removeBodies( span<const PhysicsBodyHandle>{ listDestroyed.data(), listDestroyed.size() } );
+        listRecord.clear(); // 기록이 쥔 목록을 놓는다(용량만 남는다)
     }
 
     bool Box2DPhysicsScene::isBodyValid( PhysicsBodyHandle body ) const
@@ -1095,13 +1111,18 @@ namespace sw
     float32 Box2DPhysicsScene::computePairImpulse( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB ) const
     {
         const BodyRecord* pRecordA = findBody( bodyA );
-        if ( pRecordA == nullptr )
+        const BodyRecord* pRecordB = findBody( bodyB );
+        if ( pRecordA == nullptr || pRecordB == nullptr )
             return 0.0f;
-        const int32 capacity = b2Body_GetContactCapacity( pRecordA->_bodyID );
+        // 쌍의 접촉은 두 바디 어느 쪽 목록에도 있다 — 접촉이 적은 쪽을 훑는다(핸들이 작은 쪽이 바닥이면 유지마다 바닥의 접촉 전부를 훑어 쌍 수의 제곱이 된다).
+        const int32 capacityA = b2Body_GetContactCapacity( pRecordA->_bodyID );
+        const int32 capacityB = b2Body_GetContactCapacity( pRecordB->_bodyID );
+        const bool  bScanB    = capacityB < capacityA;
+        const int32 capacity  = bScanB ? capacityB : capacityA;
         if ( capacity <= 0 )
             return 0.0f;
         _listContactScratch.resize( static_cast<size_t>( capacity ) );
-        const int32 count   = b2Body_GetContactData( pRecordA->_bodyID, _listContactScratch.data(), capacity );
+        const int32 count   = b2Body_GetContactData( ( bScanB ? pRecordB : pRecordA )->_bodyID, _listContactScratch.data(), capacity );
         float32     impulse = 0.0f;
         for ( int32 contactIndex = 0; contactIndex < count; ++contactIndex )
         {

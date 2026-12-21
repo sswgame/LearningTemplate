@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/IDAllocator.h"
+#include "Core/Container/pair.h"
 #include "Core/Container/vector.h"
 
 namespace sw
@@ -49,10 +50,19 @@ namespace sw
             uint64        _age{ 0 }; ///< 올린 차례(씬 전체에서 하나 — 주인이 달라도 견줄 수 있다)
             bool          _bLarge{ false };
             bool          _bRemovalPending{ false }; ///< 주인에게 넘겼다
+
+            /** @brief (주인, 그룹) 을 한 수로 묶은 정렬 키입니다. */
+            uint64        getKey() const { return makeKey( _owner, _groupID ); }
+            static uint64 makeKey( DebrisOwnerID owner, uint32 groupID ) { return ( static_cast<uint64>( owner ) << 32 ) | groupID; }
         };
 
+        /** @brief 키가 @p key 이상인 첫 기록의 자리입니다(없으면 끝 자리). */
+        size_t lowerBound( uint64 key ) const;
+        /** @brief 주인 @p owner 의 몫 `[first, end)` 자리입니다. */
+        pair<size_t, size_t> findOwnerRange( DebrisOwnerID owner ) const;
+
     private:
-        vector<Record>             _listRecord;
+        vector<Record>             _listRecord;   ///< (주인, 그룹) 키 오름차순 — 찾기 · 주인 몫 훑기가 이진 탐색이고 따로 둔 색인은 없다
         vector<uint32>             _listOrder;    ///< 고르기의 작업 목록(재사용)
         uint64                     _nextAge{ 0 }; ///< 견주는 차례라 0 부터 센다(id 가 아니다)
         IDAllocator<DebrisOwnerID> _ownerIDs{};
