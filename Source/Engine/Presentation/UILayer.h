@@ -35,12 +35,12 @@ namespace sw
     enum class UILayerMask : uint8
     {
         None     = 0,
-        HUD      = BitUtil::bit( static_cast<uint8>( UILayer::HUD ) ),
-        GameMenu = BitUtil::bit( static_cast<uint8>( UILayer::GameMenu ) ),
-        Menu     = BitUtil::bit( static_cast<uint8>( UILayer::Menu ) ),
-        Modal    = BitUtil::bit( static_cast<uint8>( UILayer::Modal ) ),
-        Overlay  = BitUtil::bit( static_cast<uint8>( UILayer::Overlay ) ),
-        Loading  = BitUtil::bit( static_cast<uint8>( UILayer::Loading ) )
+        HUD      = EnumUtil::bit<uint8>( UILayer::HUD ),
+        GameMenu = EnumUtil::bit<uint8>( UILayer::GameMenu ),
+        Menu     = EnumUtil::bit<uint8>( UILayer::Menu ),
+        Modal    = EnumUtil::bit<uint8>( UILayer::Modal ),
+        Overlay  = EnumUtil::bit<uint8>( UILayer::Overlay ),
+        Loading  = EnumUtil::bit<uint8>( UILayer::Loading )
     };
 
     /** @brief 레이어 개수입니다(끝 표식 `UILayer::Count`). */
