@@ -9,13 +9,20 @@ namespace sw::editor
 {
     void EditorViewportOverlaysViewModel::gather( vector<EditorOverlayBarState>& outListBar )
     {
-        outListBar.clear();
         // 저장 파일에는 아직 등록하지 않은 바도 남는다(`loadFromFile`) — 씬 뷰 바만 넘긴다.
+        // 지우고 다시 담지 않고 제자리 대입한다 — 프레임마다 두 번 불려 바마다 id 문자열을 새로 짓던 것을 없앤다(문자열 저장 공간을 다시 쓴다).
+        size_t count = 0;
         for ( const EditorOverlayBarState& state : editor::getSubsystem<SceneViewOverlayLayoutSubsystem>().getLayout()._listBar )
         {
-            if ( SceneViewOverlayLayoutSubsystem::isKnownBarID( state._id ) )
+            if ( SceneViewOverlayLayoutSubsystem::isKnownBarID( state._id ) == false )
+                continue;
+            if ( count < outListBar.size() )
+                outListBar[count] = state;
+            else
                 outListBar.push_back( state );
+            ++count;
         }
+        outListBar.resize( count );
     }
 
     bool EditorViewportOverlaysViewModel::findBar( string_view barID, EditorOverlayBarState& outState )

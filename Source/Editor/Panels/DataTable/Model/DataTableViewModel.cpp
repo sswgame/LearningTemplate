@@ -169,30 +169,34 @@ namespace sw::editor
         _pLocalizationHistory->clear();
     }
 
-    LocalizationCultureProgress DataTableViewModel::countCultureProgress( size_t cultureIndex ) const
+    void DataTableViewModel::collectCultureProgress( vector<LocalizationCultureProgress>& outListProgress ) const
     {
-        LocalizationCultureProgress progress;
+        const size_t cultureCount = _localizationSheet._listCulture.size();
+        outListProgress.assign( cultureCount, LocalizationCultureProgress{} );
         for ( const LocalizationRecord& record : _localizationSheet._listRecord )
         {
-            switch ( record._listState[cultureIndex] )
+            for ( size_t cultureIndex = 0; cultureIndex < cultureCount; ++cultureIndex )
             {
-                case TranslationState::Current:
-                    ++progress._currentCount;
-                    break;
-                case TranslationState::Stale:
-                    ++progress._staleCount;
-                    break;
-                case TranslationState::Review:
-                    ++progress._reviewCount;
-                    break;
-                case TranslationState::Missing:
-                    ++progress._missingCount;
-                    break;
-                case TranslationState::Orphan: // 원문이 없는 번역은 이 표의 줄이 아니다
-                    break;
+                LocalizationCultureProgress& progress = outListProgress[cultureIndex];
+                switch ( record._listState[cultureIndex] )
+                {
+                    case TranslationState::Current:
+                        ++progress._currentCount;
+                        break;
+                    case TranslationState::Stale:
+                        ++progress._staleCount;
+                        break;
+                    case TranslationState::Review:
+                        ++progress._reviewCount;
+                        break;
+                    case TranslationState::Missing:
+                        ++progress._missingCount;
+                        break;
+                    case TranslationState::Orphan: // 원문이 없는 번역은 이 표의 줄이 아니다
+                        break;
+                }
             }
         }
-        return progress;
     }
 
     bool DataTableViewModel::isLocalizationToolRunning() const

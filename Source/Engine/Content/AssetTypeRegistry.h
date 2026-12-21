@@ -326,6 +326,8 @@ namespace sw
          * @details 팩이 선언하는 종류가 올라와 있으면 `IAssetKindSource` 칸에 묻는다 — 칸이 없으면 멈춘다(경로로 대신 가르지 않는다).
          */
         static void collectPathMatches( string_view assetID, vector<const AssetTypeDef*>& outListType );
+        /** @brief `collectPathMatches` 가 정확히 하나를 모으면 그 종류, 0 개(카탈로그가 아닌 파일)나 둘 이상(겹침 — 스키마 테스트가 잡는다)이면 nullptr 입니다. 목록을 만들지 않는다. */
+        [[nodiscard]] static const AssetTypeDef* findSingleMatch( string_view assetID );
         /** @brief 팩 매니페스트가 @p assetID 를 종류 @p def 로 선언했으면 true 입니다. 팩이 선언하는 종류가 아니면 false 이고, 칸이 없으면 멈춘다. */
         [[nodiscard]] static bool isDeclaredAs( string_view assetID, const AssetTypeDef& def );
         /**

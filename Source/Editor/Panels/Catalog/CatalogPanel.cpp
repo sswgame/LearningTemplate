@@ -77,14 +77,13 @@ namespace sw::editor
 
     void CatalogPanel::rebuildFileList( const vector<EditorAssetIndexEntry>& listEntry )
     {
-        vector<CatalogFileRow>      listRow;
-        vector<const AssetTypeDef*> listKind;
+        vector<CatalogFileRow> listRow;
         for ( const EditorAssetIndexEntry& entry : listEntry )
         {
-            AssetTypeRegistry::collectPathMatches( entry._path, listKind );
-            if ( listKind.size() != 1 )
+            const AssetTypeDef* pKind = AssetTypeRegistry::findSingleMatch( entry._path );
+            if ( pKind == nullptr )
                 continue; // 카탈로그가 아니거나(0) 종류가 겹치는(스키마 테스트가 잡는다) 파일은 이 창이 다루지 않는다
-            listRow.push_back( CatalogFileRow{ entry._path, string{ listKind[0]->_name } } );
+            listRow.push_back( CatalogFileRow{ entry._path, string{ pKind->_name } } );
         }
         _fileList.setRows( std::move( listRow ) );
     }
@@ -218,9 +217,7 @@ namespace sw::editor
 
     bool CatalogPanel::canAcceptDocumentPath( string_view assetPath ) const
     {
-        vector<const AssetTypeDef*> listKind;
-        AssetTypeRegistry::collectPathMatches( assetPath, listKind );
-        return listKind.size() == 1;
+        return AssetTypeRegistry::findSingleMatch( assetPath ) != nullptr;
     }
 
     ToolAssetLoadResult CatalogPanel::loadDocument( string_view path )

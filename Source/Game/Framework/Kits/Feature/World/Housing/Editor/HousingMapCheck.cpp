@@ -29,12 +29,11 @@ namespace sw::editor
 
             static void validatePartPrefabs( const GameObjectManager& /*manager*/, EditorMapCheckReport& outReport )
             {
-                const AssetPaths&           paths = editor::getSubsystem<AssetPaths>();
-                vector<const AssetTypeDef*> listKind;
+                const AssetPaths& paths = editor::getSubsystem<AssetPaths>();
                 for ( const string& assetID : outReport.getPackAssets() )
                 {
-                    AssetTypeRegistry::collectPathMatches( assetID, listKind );
-                    if ( listKind.size() != 1 || string_view{ listKind[0]->_name } != string_view{ HousingPartCatalog::kAssetType._name } )
+                    const AssetTypeDef* pKind = AssetTypeRegistry::findSingleMatch( assetID );
+                    if ( pKind == nullptr || string_view{ pKind->_name } != string_view{ HousingPartCatalog::kAssetType._name } )
                         continue;
                     const shared_ptr<const HousingPartCatalog> pCatalog = SharedAssetCache<HousingPartCatalog>::acquire( assetID ).snapshot();
                     if ( pCatalog == nullptr )
