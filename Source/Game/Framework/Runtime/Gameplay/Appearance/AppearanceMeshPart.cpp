@@ -324,15 +324,17 @@ namespace sw
         }
 
         outListMesh.assign( partCount, nullptr );
+        size_t fitCursor = 0; // listInputPart 는 부품 번호 오름차순이라 부품을 훑는 순서대로 한 칸씩 따라간다(부품마다 다시 찾지 않는다)
         for ( size_t partIndex = 0; partIndex < partCount; ++partIndex )
         {
             const AppearanceMeshPart&                     part = listPart[partIndex];
             const vector_reference<const BodyMorphWeight> weights( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() );
-            const auto                                    found   = std::find( listInputPart.begin(), listInputPart.end(), static_cast<uint32>( partIndex ) );
-            const bool                                    bFitted = found != listInputPart.end();
+            const bool                                    bFitted  = fitCursor < listInputPart.size() && listInputPart[fitCursor] == partIndex;
+            const size_t                                  fitIndex = fitCursor;
+            fitCursor += bFitted ? 1 : 0;
             if ( bFitted == false && Internal::hasBakedMorph( *part._pMesh, listPartWeight[partIndex] ) == false )
                 continue; // 바꿀 것이 없다 — 원본을 그린다
-            const FitPartResult* pFit = bFitted ? &result._listPart[static_cast<size_t>( found - listInputPart.begin() )] : nullptr;
+            const FitPartResult* pFit = bFitted ? &result._listPart[fitIndex] : nullptr;
             SW_PROFILE_SCOPE( "Appearance.Assemble.bake" );
             outListMesh[partIndex] = CharacterMeshUtil::createBakedMesh( *part._pMesh, weights, bFitted ? &listMorphed[partIndex] : nullptr, pFit );
             if ( outListMesh[partIndex] == nullptr )
