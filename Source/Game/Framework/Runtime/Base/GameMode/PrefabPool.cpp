@@ -20,7 +20,6 @@ namespace sw
         , _spawner{}
         , _listIdle{}
         , _busyOrder{}
-        , _listScratchHandle{}
         , _maxIdleCount{ maxIdleCount }
         , _lifetime{ lifetime }
         , _createdCount{}
@@ -157,8 +156,13 @@ namespace sw
     {
         (void)_busyOrder.erase( handle ); // 꺼낸 것이 아니어도(이미 돌려준 핸들) 아래가 거른다
         GameObject* pObject = findLive( manager, handle );
-        if ( pObject == nullptr )
-            return;
+        if ( pObject != nullptr )
+            returnToIdle( manager, *pObject );
+    }
+
+    void PrefabPool::returnToIdle( GameObjectManager& manager, GameObject& object )
+    {
+        GameObject* pObject = &object;
         // 쉬는 수가 상한이라 지울 것도 먼저 되돌린다 — 되돌리기가 남에게 돌려줄 것(외형 부품 → 씬의 부품 풀, AI 조종자)을 돌려준 뒤 지운다.
         if ( resetForReuse( manager, *pObject ) == false )
             return;
