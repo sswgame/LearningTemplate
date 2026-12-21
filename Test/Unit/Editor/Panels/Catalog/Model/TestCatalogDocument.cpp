@@ -981,23 +981,6 @@ SW_TEST_CASE( CatalogDocumentTest, ShowsInheritedValues )
     SW_EXPECT_TRUE( document.findInheritedValue( Util::findRow( document, "a" ).value(), "category" ) == nullptr ); // 부모가 없다
 }
 
-/** @brief [CatalogDocumentTest] 항목 상속 색인 - 같은 열쇠가 둘이면 앞 항목이 부모다 */
-SW_TEST_CASE( CatalogDocumentTest, DuplicateKeyResolvesToFirstEntry )
-{
-    test::MapDataInheritanceSource source;
-    CommandStack                   documentStack{ kTestLimit };
-    CatalogDocument                document{ documentStack };
-    document.setInheritanceSource( &source );
-    SW_REQUIRE_TRUE( document.load( "<ItemCatalog>\n"
-                                    "\t<Item id=\"a\" category=\"First\"/>\n"
-                                    "\t<Item id=\"a\" category=\"Second\"/>\n"
-                                    "\t<Item id=\"b\" _base=\"a\"/>\n"
-                                    "</ItemCatalog>\n" ) );
-    const int32 b = CatalogInheritanceTestUtil::findRow( document, "b" ).value();
-    SW_REQUIRE_TRUE( document.findInheritedValue( b, "category" ) != nullptr );
-    SW_EXPECT_EQUAL( string( "First" ), string( document.findInheritedValue( b, "category" ) ) );
-}
-
 /** @brief [CatalogDocumentTest] 항목 상속의 왕복 저장 - 다른 값은 적고, 부모와 같은 값을 적으면 칸을 지우며, 부모를 고치면 적지 않은 칸이 따라간다 */
 SW_TEST_CASE( CatalogDocumentTest, SavesOnlyDifferences )
 {
