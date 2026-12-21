@@ -13,6 +13,16 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief @p listID 에 @p id 가 있으면 true 입니다. 로그 줄마다 잠금 안에서 부르므로 `string` 을 만들지 않고 글 보기로 견준다. */
+        bool containsID( const vector<string>& listID, string_view id )
+        {
+            return VectorUtil::containsIf( listID, [&]( const string& candidate )
+            { return string_view( candidate ) == id; } );
+        }
+    } // namespace
+
     void AutomationLogPolicy::prepare( const AutomationScenario& scenario )
     {
         // 목록은 잠금 밖에서 짓고 바꿔 넣기만 잠근다 — 단계 읽기가 로그를 남겨도 이 잠금을 쥔 채 로거에 들어가지 않는다.
@@ -57,8 +67,7 @@ namespace sw
             if ( string_view( pRunnerID ) == id )
                 return true;
         }
-        return VectorUtil::containsIf( _listExpectedID, [&]( const string& expected )
-        { return string_view( expected ) == id; } );
+        return containsID( _listExpectedID, id );
     }
 
     LogCheckResult AutomationLogPolicy::classify( LogLevel level, string_view id ) const
@@ -67,7 +76,7 @@ namespace sw
             return LogCheckResult::NotChecked;
         ScopedLock<mutex> lock{ _mutex };
         const bool        bDeclared = isDeclaredIDLocked( id );
-        const bool        bAllowed  = id.empty() == false && VectorUtil::contains( _listAllowedID, string( id ) );
+        const bool        bAllowed  = id.empty() == false && containsID( _listAllowedID, id );
         return LogCheck::classify( level, id, bDeclared, bAllowed );
     }
 
