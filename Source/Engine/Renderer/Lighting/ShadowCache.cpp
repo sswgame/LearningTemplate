@@ -138,8 +138,9 @@ namespace sw
         invalidate();
     }
 
-    TransientAttachmentPool::Attachment ShadowCache::getLayer() const
+    const TransientAttachmentPool::Attachment& ShadowCache::getLayer() const
     {
-        return _layerPool.find( hashed_string( kCacheLayerName ) );
+        static const hashed_string kLayerName( kCacheLayerName ); // 기록 때 패스마다 부르므로 이름을 한 번만 intern 한다
+        return _layerPool.find( kLayerName );
     }
 } // namespace sw

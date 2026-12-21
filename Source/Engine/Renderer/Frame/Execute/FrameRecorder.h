@@ -471,7 +471,7 @@ namespace sw
         /** @brief 이름 바인딩 컴퓨트 패스(`RenderPassInputBinding::Name`)를 돌립니다 — 루트 상수를 선언 차례로 채워 출력 크기만큼 디스패치한다(`executeComputePass` 가 부른다). */
         void executeNamedComputePass( const PassExecuteInput& input, const ComputePipeline& pipeline, const TransientAttachmentPool::Attachment& output );
         /** @brief 컴퓨트로 그리는 패스(파이프라인 컴퓨트 · 일반 풀스크린의 컴퓨트 구현)의 PSO 와 RW 출력(첫 컬러 출력)을 찾습니다. 둘 중 하나가 없으면 오류를 한 번 남기고 false 입니다. */
-        [[nodiscard]] bool tryFindComputeOutput( const PassExecuteInput& input, ComputePipeline& outPipeline, TransientAttachmentPool::Attachment& outOutput );
+        [[nodiscard]] bool tryFindComputeOutput( const PassExecuteInput& input, ComputePipeline& outPipeline, const TransientAttachmentPool::Attachment*& outOutput );
         /**
          * @brief 첫 출력의 지난 기록을 이번 프레임에 읽을 수 있으면 셰이더 읽기로 옮기고 그 SRV 를 돌려줍니다(이름 바인딩 패스의 기록 칸).
          * @return 버리는 프레임 · 등록되지 않은 기록이면 무효 번호입니다 — 셰이더가 기록 없이 시작한다.
@@ -729,7 +729,7 @@ namespace sw
          * @brief 트랜지언트 텍스처와 그 SRV 를 한 번의 조회로 찾습니다. 없으면 빈 값입니다.
          * @details 이름 하나로 둘 다 필요한 곳(registerPassTexture)이 패스마다 여러 번 돈다. 조회를 한 번만 하므로 해시도 한 번이다.
          */
-        TransientAttachmentPool::Attachment findTransientAttachment( const hashed_string& name ) const;
+        const TransientAttachmentPool::Attachment& findTransientAttachment( const hashed_string& name ) const;
         /**
          * @brief 이번 프레임에 그래프 밖의 누가 @p name 의 내용을 읽으면 true 입니다(언리얼 RDG `QueueTextureExtraction` 자리). 상시 엔진 읽기는 로드가 이미 뺐다(`_listDiscardedAttachment`).
          * @details 장면 캡처가 패킷으로 알린 첨부, `gpu.show` 가 보는 첨부, NaN 감시(모든 패스 출력을 읽는다)다.
@@ -754,9 +754,9 @@ namespace sw
         void prepareVisualizedAttachment( IRHICommandList& cmd ) const;
         /**
          * @brief 주 시점에서 `gpu.show` 가 고른 첨부를 찾습니다. 보기가 꺼졌거나 추가 뷰면 false 입니다.
-         * @details @p outTarget 은 이 뷰 풀의 첨부이고, 이름이 intern 되지 않았거나 풀에 없으면 텍스처가 빈 값입니다(부르는 쪽이 알린다).
+         * @details @p outTarget 은 이 뷰 풀의 첨부(참조)이고, 이름이 intern 되지 않았거나 풀에 없으면 텍스처가 빈 값입니다(부르는 쪽이 알린다). true 일 때 늘 채운다.
          */
-        [[nodiscard]] bool tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, TransientAttachmentPool::Attachment& outTarget ) const;
+        [[nodiscard]] bool tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& outTarget ) const;
         /** @brief 지금 그리는 뷰의 트랜지언트 풀입니다. */
         TransientAttachmentPool&       activePool() { return _pActiveView->_transientPool; }
         const TransientAttachmentPool& activePool() const { return _pActiveView->_transientPool; }

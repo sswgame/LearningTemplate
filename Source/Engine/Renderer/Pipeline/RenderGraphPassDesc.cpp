@@ -42,6 +42,8 @@ namespace sw
     RenderGraphPassDesc::RenderGraphPassDesc()
         : _bTemporalJitter{ SW_FALSE }
         , _bSuspendRenderPass{ SW_FALSE }
+        , _bSelectable{ SW_FALSE }
+        , _bConsumed{ SW_FALSE }
         , _reservedPassFlags{ 0 }
     {
     }

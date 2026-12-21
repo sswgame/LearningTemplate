@@ -41,7 +41,7 @@ namespace sw
         static_cast<FrameViewState&>( *this ) = FrameViewState{};
     }
 
-    TransientAttachmentPool::Attachment FrameViewTarget::findSceneDepth() const
+    const TransientAttachmentPool::Attachment& FrameViewTarget::findSceneDepth() const
     {
         return _transientPool.find( attachmentNames()._sceneDepth );
     }
@@ -62,55 +62,6 @@ namespace sw
     {
         struct FrameViewResourcesInternal
         {
-            /** @brief @p name 을 쓰는(출력으로 선언한) 패스 수입니다. */
-            static uint32 countWriters( const vector<RenderGraphPassDesc>& listPass, const hashed_string& name )
-            {
-                uint32 count = 0;
-                for ( const RenderGraphPassDesc& pass : listPass )
-                {
-                    count += VectorUtil::contains( pass._listOutput, name ) ? 1u : 0u;
-                }
-                return count;
-            }
-
-            /**
-             * @brief 이 뷰에서 빠질 수 있는 패스면 true 입니다 — 컬러 출력을 모두 혼자 쓰고, 출력 밖에 남는 일이 없다.
-             * @details 출력을 혼자 써야 그 이름을 원본에 잇거나 비워도 다른 쓰기와 섞이지 않는다(꺼질 수 있는 효과는 로드 검증 3-6 · 3-7 이 그것을 요구한다).
-             *          출력 밖에 남는 일은 표의 칸(`kHasSideEffects` — 바깥 UAV · 되읽기)과 주 출력 쓰기 · 깊이 쓰기 · 기록 첨부 쓰기다(다음 프레임 · 뒤 패스가 읽는다).
-             *          일반 풀스크린 · 원본 잇기 · 읽는 쪽 없으면 빠지는 종류는 기록 첨부를 써도 고른다(TAA · 볼륨 구름 — 쓰는지는 `markOutputHistories` 가 정한다).
-             */
-            static bool isSelectable( const vector<RenderGraphPassDesc>& listPass, const RenderGraphPassDesc& pass )
-            {
-                const RenderPassKindInfo& info        = RenderPassKindInfo::find( pass._type );
-                const bool                bEffectType = info.isGenericFullscreen() || info.shouldBypassToSource() ||
-                                         info.shouldCullWhenUnconsumed();
-                const bool bWritesHistory = VectorUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
-                { return output._historyResource.empty() == false; } );
-                const bool bSideEffects   = info.hasSideEffects() || info.isOutputPass() ||
-                                          info.writesDepth() || bWritesHistory;
-                const bool bKeptForSideEffects = bEffectType == false && bSideEffects;
-                if ( bKeptForSideEffects || pass._listResolvedColorOutput.empty() )
-                    return false;
-                return VectorUtil::allOf( pass._listResolvedColorOutput, [&listPass]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                { return countWriters( listPass, output._attachment ) == 1; } );
-            }
-
-            /** @brief 파이프라인에 이 패스의 컬러 출력을 읽는 다른 패스가 있으면 true 입니다. 없으면(디버그 · 스크린샷용 출력) 읽는 쪽이 없다고 빼지 않는다. */
-            static bool isConsumed( const vector<RenderGraphPassDesc>& listPass, const RenderGraphPassDesc& pass )
-            {
-                for ( const RenderGraphPassDesc::ResolvedAttachment& output : pass._listResolvedColorOutput )
-                {
-                    for ( const RenderGraphPassDesc& other : listPass )
-                    {
-                        const bool bReads = VectorUtil::containsIf( other._listResolvedInput, [&output]( const RenderGraphPassDesc::ResolvedAttachment& input )
-                        { return input._attachment == output._attachment; } );
-                        if ( &other != &pass && bReads )
-                            return true;
-                    }
-                }
-                return false;
-            }
-
             /** @brief 파이프라인이 선언한 첨부 가운데 @p name 의 자리입니다. 선언되지 않은 이름(Swapchain)이면 비어 있습니다. */
             static optional<size_t> findAttachmentIndex( const RenderPipelineDesc& pipelineDesc, const hashed_string& name )
             {
@@ -443,7 +394,7 @@ namespace sw
     {
         if ( _pDevice == nullptr || view._depthHistory.isValid() )
             return;
-        const TransientAttachmentPool::Attachment depth = view.findSceneDepth();
+        const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
         if ( depth._texture == nullptr )
             return; // 장면 깊이가 없는 파이프라인(2D) — 옮길 깊이가 없다
 
@@ -466,8 +417,8 @@ namespace sw
         if ( _pDevice == nullptr || history.isValid() )
             return;
         // 기록은 출력의 복사본이다 — 크기(시간 업스케일의 TAA 는 출력 공간) · 형식이 같아야 한다(CopyResource).
-        const TransientAttachmentPool::Attachment output      = pool.find( outputName );
-        const RHITextureDesc                      historyDesc = RHITextureDesc::makeColorTarget( output._width, output._height, output._format );
+        const TransientAttachmentPool::Attachment& output      = pool.find( outputName );
+        const RHITextureDesc                       historyDesc = RHITextureDesc::makeColorTarget( output._width, output._height, output._format );
         if ( output._texture == nullptr || history.ensure( *_pDevice, historyDesc, pDebugName ) == false )
         {
             SW_LOG_ERROR_ONCE_ID( "FrameViewResources.FailedCreateOutputHistory", "Failed to create '%#' (%#x%#, copy of '%#') - that pass does not accumulate on this view", pDebugName, output._width, output._height,
@@ -514,7 +465,7 @@ namespace sw
         const bool bNotNeeded = _pDevice == nullptr || view._depthHistory.isValid() == false || ( view._hzb.isValid() && view._occlusionTiles.isValid() );
         if ( bNotNeeded )
             return;
-        const TransientAttachmentPool::Attachment depth = view.findSceneDepth();
+        const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
         // 만들지 못한 크기는 다시 묻지 않는다. 첨부가 새로 생길 때마다 이 함수가 불려 같은 할당 실패와 오류가 되풀이된다.
         const RenderViewRect depthExtent{ depth._width, depth._height };
         if ( depth._texture == nullptr || view._hzbCreate.canAttempt( depthExtent ) == false )
@@ -542,7 +493,7 @@ namespace sw
         const bool bUsable = _pDevice != nullptr && _pDevice->getCapabilities()._bGPUCulling != SW_FALSE && _pipeline.hasPass( RenderPassKind::Lighting );
         if ( bUsable == false || view._deferredTileCapacity > 0 )
             return;
-        const TransientAttachmentPool::Attachment albedo = view._transientPool.find( attachmentNames()._gbufferAlbedo );
+        const TransientAttachmentPool::Attachment& albedo = view._transientPool.find( attachmentNames()._gbufferAlbedo );
         if ( albedo._texture == nullptr )
             return;
         view._deferredTileCapacity = MathUtil::divideAndRoundUp( albedo._width, kDeferredTileSize ) * MathUtil::divideAndRoundUp( albedo._height, kDeferredTileSize );
@@ -736,7 +687,7 @@ namespace sw
             const RenderPassCacheInputs cacheInputs  = info.getCacheInputs();
             const bool                  bCacheValid  = listCacheValid[passIndex] == SW_TRUE && cacheInputs != RenderPassCacheInputs::None && cacheInputs <= unchangedInputs;
             listCacheValid[passIndex]                = SW_FALSE;
-            if ( Internal::isSelectable( listPass, pass ) == false )
+            if ( pass._bSelectable == SW_FALSE )
             {
                 // 비활성인 덧그리는 패스는 출력이 그대로라 입력을 필요로 하지 않는다 — 그것만 읽는 사본이 아래에서 빠진다.
                 if ( bEffectOff || bKindHidden )
@@ -763,7 +714,7 @@ namespace sw
             };
             const bool           bOutputNeeded          = isOutputNeeded( listNeeded );
             const bool           bOutputNeededIfVisible = isOutputNeeded( listNeededIfVisible );
-            const bool           bConsumed              = Internal::isConsumed( listPass, pass );
+            const bool           bConsumed              = pass._bConsumed == SW_TRUE;
             const hashed_string* pSource                = Internal::findSource( pass );
             const bool           bForwards              = bOff && info.shouldBypassToSource() && pSource != nullptr;
             // 숨은 종류가 없었다면 돌았을 패스다 — 그때의 읽기를 그림자 표에 적는다.

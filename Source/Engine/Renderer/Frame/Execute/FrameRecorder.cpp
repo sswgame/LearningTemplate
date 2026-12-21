@@ -357,7 +357,7 @@ namespace sw
         {
             if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap )
                 continue;
-            const TransientAttachmentPool::Attachment atlas = findTransientAttachment( pass._depthAttachment );
+            const TransientAttachmentPool::Attachment& atlas = findTransientAttachment( pass._depthAttachment );
             if ( atlas._texture != nullptr )
                 (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
             return;
@@ -717,11 +717,11 @@ namespace sw
         // 첨부의 클리어 색은 파이프라인 XML 의 선언 하나가 원본이다(풀이 할당할 때 선언 값을 든다). 패스마다 코드가 따로 적던
         // 기본값(뎁스 1, 노멀 0.5 · 0.5 · 1, SSAO 흰색)은 선언과 갈라질 수 있어 지웠다. 풀에 없는 이름은 백버퍼(`kRHIBackBufferTexture`)이고,
         // 백버퍼의 클리어 색은 렌더러의 클리어 색(파이프라인 칸 `_backBufferClearColor`) 하나다.
-        const TransientAttachmentPool::Attachment attachment = activePool().find( attachmentName );
+        const TransientAttachmentPool::Attachment& attachment = activePool().find( attachmentName );
         return attachment._texture != nullptr ? attachment._ops._clearColor : _state._clearColor;
     }
 
-    TransientAttachmentPool::Attachment FrameRecorder::findTransientAttachment( const hashed_string& name ) const
+    const TransientAttachmentPool::Attachment& FrameRecorder::findTransientAttachment( const hashed_string& name ) const
     {
         return activePool().find( name );
     }
@@ -771,16 +771,16 @@ namespace sw
     void FrameRecorder::prepareVisualizedAttachment( IRHICommandList& cmd ) const
     {
         // 개발 보기 `gpu.show <첨부>` — Present 가 선언하지 않은 첨부를 읽는다. 앞 레벨이 쓴 첨부라 같은 레벨의 다른 패스가 그것을 쓰지 않는다(쓰기 사슬).
-        string                              attachment;
-        hashed_string                       name;
-        TransientAttachmentPool::Attachment target;
-        if ( tryFindVisualizedTarget( attachment, name, target ) == false )
+        string                                     attachment;
+        hashed_string                              name;
+        const TransientAttachmentPool::Attachment* pTarget = nullptr;
+        if ( tryFindVisualizedTarget( attachment, name, pTarget ) == false )
             return;
-        if ( target._texture != nullptr && target._bMemoryless == 0 ) // 메모리 없는 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
-            cmd.prepareTextureForShaderRead( target._texture );
+        if ( pTarget->_texture != nullptr && pTarget->_bMemoryless == 0 ) // 메모리 없는 첨부는 셰이더 읽기 상태가 없다(아래 등록이 알린다)
+            cmd.prepareTextureForShaderRead( pTarget->_texture );
     }
 
-    bool FrameRecorder::tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, TransientAttachmentPool::Attachment& outTarget ) const
+    bool FrameRecorder::tryFindVisualizedTarget( string& outAttachment, hashed_string& outName, const TransientAttachmentPool::Attachment*& outTarget ) const
     {
         // 주 시점만 바꾼다 — 추가 뷰(CCTV · 렌더 텍스처)는 제 원본을 그대로 낸다.
         const GPUPixelInspectorSubsystem* const pInspector   = _state._pPixelInspector;
@@ -788,18 +788,19 @@ namespace sw
         if ( bNoInspector || pInspector->findVisualizedAttachment( outAttachment ) == false )
             return false;
         outName   = hashed_string::findInterned( outAttachment );
-        outTarget = outName.empty() ? TransientAttachmentPool::Attachment{} : findTransientAttachment( outName );
+        outTarget = &findTransientAttachment( outName ); // 빈 이름도 풀에 없는 이름이라 빈 첨부다
         return true;
     }
 
     void FrameRecorder::registerVisualizedAttachment( FramePassContext& context )
     {
         // 없는 이름이면 원본을 그대로 둔다(개발 명령이 이미 이름을 알렸다).
-        string                              attachment;
-        hashed_string                       name;
-        TransientAttachmentPool::Attachment target;
-        if ( tryFindVisualizedTarget( attachment, name, target ) == false )
+        string                                     attachment;
+        hashed_string                              name;
+        const TransientAttachmentPool::Attachment* pFound = nullptr;
+        if ( tryFindVisualizedTarget( attachment, name, pFound ) == false )
             return;
+        const TransientAttachmentPool::Attachment& target = *pFound;
         if ( target._texture == nullptr )
         {
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMissing", "gpu.show: attachment '%#' is not allocated in this view - showing the normal output", attachment.c_str() );

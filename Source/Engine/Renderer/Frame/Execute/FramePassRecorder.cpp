@@ -894,7 +894,7 @@ namespace sw
         {
             if ( shouldBuildFrameHZB( view ) == false )
                 return false;
-            const TransientAttachmentPool::Attachment depth = view.findSceneDepth();
+            const TransientAttachmentPool::Attachment& depth = view.findSceneDepth();
             return _occlusion.record( graphContext, viewSlot, pipeline, view.scaleToPreviousRect( depth._width, true ), view.scaleToPreviousRect( depth._height, false ),
                                       view._depthHistoryViewProj, bWriteTiles, view );
         };
@@ -969,9 +969,9 @@ namespace sw
         // 깊이 충돌은 주 시점의 지난 깊이만 본다(VFXCollisionDef 설명의 한계). 옮길 수 없는 프레임(첫 프레임 · 크기가 바뀐 프레임)은 히스토리가 없다.
         if ( canCopyDepthHistory( _state.getMainView() ) )
         {
-            const TransientAttachmentPool::Attachment depth = _state.getMainView().findSceneDepth();
-            input._depth._texture                           = _state.getMainView()._depthHistory._texture;
-            input._depth._uav                               = _state.getMainView()._depthHistory._uav;
+            const TransientAttachmentPool::Attachment& depth = _state.getMainView().findSceneDepth();
+            input._depth._texture                            = _state.getMainView()._depthHistory._texture;
+            input._depth._uav                                = _state.getMainView()._depthHistory._uav;
             // 지난 프레임 사각형 크기다(자동 렌더 배율) — 셰이더가 화면 UV 에 곱해 사각형 안 텍셀만 읽는다.
             input._depth._width    = _state.getMainView().scaleToPreviousRect( depth._width, true );
             input._depth._height   = _state.getMainView().scaleToPreviousRect( depth._height, false );
@@ -1275,9 +1275,9 @@ namespace sw
         drawSceneDepthCopy( *graphContext.getCommandList(), view );
         graphContext.transition( ViewGraphResource::depthHistory(), RenderGraphAccess::UnorderedAccessRead );
         // 이번 프레임 사각형만 읽는다(자동 렌더 배율 — 사각형 밖은 옛 깊이다).
-        const TransientAttachmentPool::Attachment depth  = view.findSceneDepth();
-        const bool                                bBuilt = _occlusion.record( graphContext, 0, _psoManager.getComputePSO( RenderPassKind::HZBBuild ), view.scaleToRect( depth, true ),
-                                                                              view.scaleToRect( depth, false ), view._cullInput._viewProj, false, view );
+        const TransientAttachmentPool::Attachment& depth  = view.findSceneDepth();
+        const bool                                 bBuilt = _occlusion.record( graphContext, 0, _psoManager.getComputePSO( RenderPassKind::HZBBuild ), view.scaleToRect( depth, true ),
+                                                                               view.scaleToRect( depth, false ), view._cullInput._viewProj, false, view );
         // 컬링(t2) · 화면 공간 반사(t11)가 같은 패스 안에서 읽는다. 쓰기가 끝났음을 알린다(빠지면 DX12 · Vulkan 에서 지난 피라미드를 읽는다).
         graphContext.transition( ViewGraphResource::hzb(), RenderGraphAccess::ShaderRead );
         graphContext.transition( ViewGraphResource::occlusionTiles(), RenderGraphAccess::ShaderRead );

@@ -869,8 +869,17 @@ namespace sw
          * @details 다음 오프너(이 패스의 첨부를 쓰는 다음 패스)가 같은 첨부 집합 · 차례로 열고 그 첨부를 텍스처로 읽지 않을 때만 켠다(`RenderPipelineAsset::resolveRenderPassGroups`). 예측일 뿐이다 —
          *          사이에 돈 패스 · 전이가 있으면 기록이 그 앞에서 닫으므로 틀려도 그림은 같다(언리얼 RDG 가 컴파일 때 정하는 렌더 패스 병합 자리).
          */
-        uint8                  _bSuspendRenderPass : 1;
-        [[maybe_unused]] uint8 _reservedPassFlags  : 6;
+        uint8 _bSuspendRenderPass : 1;
+        /**
+         * @brief 뷰에서 빠질 수 있는 패스다 — 컬러 출력을 모두 혼자 쓰고 출력 밖에 남는 일이 없다. XML 로드 시 RenderPipelineAsset 가 한 번 구한다(직렬화 대상이 아니다).
+         * @details 출력을 혼자 써야 그 이름을 원본에 잇거나 비워도 다른 쓰기와 섞이지 않는다(꺼질 수 있는 효과는 로드 검증 3-6 · 3-7 이 그것을 요구한다).
+         *          출력 밖에 남는 일은 표의 칸(`kHasSideEffects` — 바깥 UAV · 되읽기)과 주 출력 쓰기 · 깊이 쓰기 · 기록 첨부 쓰기다(다음 프레임 · 뒤 패스가 읽는다).
+         *          일반 풀스크린 · 원본 잇기 · 읽는 쪽 없으면 빠지는 종류는 기록 첨부를 써도 고른다. 서술은 로드 뒤 바뀌지 않아 뷰 · 프레임마다 다시 세지 않는다(`FrameViewResources::applyViewPassSelection`).
+         */
+        uint8 _bSelectable : 1;
+        /** @brief 파이프라인의 다른 패스가 이 패스의 컬러 출력을 읽는다. 없으면(디버그 · 스크린샷용 출력) 읽는 쪽이 없다고 빼지 않는다. XML 로드 시 RenderPipelineAsset 가 한 번 구한다(직렬화 대상이 아니다). */
+        uint8                  _bConsumed         : 1;
+        [[maybe_unused]] uint8 _reservedPassFlags : 4;
 
         /**
          * @brief 이 패스가 마지막으로 여는 첨부 가운데 뒤에 읽는 쪽이 없는 것입니다. 패스 끝 저장 동작이 DontCare 다. XML 로드 시 RenderPipelineAsset 가 채운다(직렬화 대상이 아니다).
