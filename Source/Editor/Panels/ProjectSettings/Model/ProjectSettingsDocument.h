@@ -3,6 +3,7 @@
  * @brief 프로젝트 설정 파일 하나(또는 XML 파일 안의 설정 요소 하나)의 편집 상태입니다. 리플렉션 인스턴스를 들고, 기본값과 다른 키만 씁니다(ImGui 없음, EditorTest 가 본다).
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -121,7 +122,9 @@ namespace sw::editor
 
     private:
         /** @brief 파일 글 @p fileText 를 @p pInstance 에 엄격하게 읽습니다(JSON 은 파일 전체, 요소 모드는 그 요소). 요소가 없으면 `Missing` 입니다. */
-        [[nodiscard]] ReadResult       readInto( void* pInstance, string_view fileText ) const;
+        [[nodiscard]] ReadResult readInto( void* pInstance, string_view fileText ) const;
+        /** @brief 차이 글 @p text(`tryMakeDifferenceText` 의 글)의 말단 키 수입니다. 읽지 못하면 0 입니다. */
+        [[nodiscard]] uint32           countKeysInText( const string& text ) const;
         [[nodiscard]] expected<string> makeDifferenceJSON() const;
         [[nodiscard]] expected<string> makeDifferenceElement() const;
         /** @brief 요소 모드의 저장 — 파일에서 그 요소의 글만 @p elementText 로 바꿔 씁니다. */
@@ -141,5 +144,11 @@ namespace sw::editor
         EditorDocumentState<string> _state;         ///< 저장한 차이 글 · 저장 지점 · 되돌리기 기록(단계 값은 `captureText` 글)
         Delegate<void()>            _onUndoApplied; ///< `registerUndoApplied`
         ReadResult                  _readResult;
+        /**
+         * @brief `countNonDefaultKeys` 의 캐시입니다. 세는 길이 값 전체를 글로 쓰고 다시 읽으므로 창이 프레임마다 부르면 프레임마다 직렬화한다.
+         *        값이 바뀌는 자리(`applyEdit` · `applyText` · `restoreDifferenceText` · `revert` · `replaceWithDefault` · `shutdown`)가 `kStaleKeyCount` 로 비운다.
+         */
+        mutable uint32          _nonDefaultKeyCount;
+        static constexpr uint32 kStaleKeyCount = constant::invalid_index::kUint32;
     };
 } // namespace sw::editor

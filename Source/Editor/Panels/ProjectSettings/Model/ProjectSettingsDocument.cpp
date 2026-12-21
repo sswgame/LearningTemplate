@@ -206,6 +206,7 @@ namespace sw::editor
         , _state{ stack }
         , _onUndoApplied{}
         , _readResult{ ReadResult::Missing }
+        , _nonDefaultKeyCount{ kStaleKeyCount }
     {
         SW_ASSERT( readInteraction.isBound() );
         _state.bind( SW_DELEGATE_LAMBDA( EditorDocumentState<string>::CaptureDelegate, [this]()
@@ -248,9 +249,10 @@ namespace sw::editor
     {
         _current.reset();
         _default.reset();
-        _pType      = nullptr;
-        _readResult = ReadResult::Missing;
-        _path       = {};
+        _nonDefaultKeyCount = kStaleKeyCount;
+        _pType              = nullptr;
+        _readResult         = ReadResult::Missing;
+        _path               = {};
         _elementName.clear();
         resetEditState();
     }
@@ -269,6 +271,7 @@ namespace sw::editor
     {
         if ( _current.isValid() == false )
             return false;
+        _nonDefaultKeyCount = kStaleKeyCount; // `apply` 가 값을 쓴다
         return _state.getEditRecorder().edit( label, [&apply]()
         { return apply(); } );
     }
@@ -323,8 +326,9 @@ namespace sw::editor
             resetEditState();
             return _readResult;
         }
-        _current    = std::move( fresh );
-        _readResult = ReadResult::Read;
+        _current            = std::move( fresh );
+        _nonDefaultKeyCount = kStaleKeyCount;
+        _readResult         = ReadResult::Read;
         resetEditState();
         return _readResult;
     }
@@ -360,7 +364,8 @@ namespace sw::editor
         ReflectedInstance fresh = ReflectedInstance::create( *_pType );
         if ( fresh.isValid() == false )
             return;
-        _current = std::move( fresh );
+        _current            = std::move( fresh );
+        _nonDefaultKeyCount = kStaleKeyCount;
         // 읽지 못한 파일은 기본값으로 덮어 고치라는 뜻이다 — 저장을 막던 상태를 해제한다.
         if ( _readResult == ReadResult::Invalid )
             _readResult = ReadResult::Missing;
@@ -382,7 +387,8 @@ namespace sw::editor
         vector<SchemaOrphanValue> listOrphan; // 편집 중에 써 둔 글이라 orphan 은 버린다
         if ( fresh.isValid() == false || JSONSerializer::deserialize( fresh.get(), *_pType, text, SerializeReadParams::soft( listOrphan ) )._result == SerializeReadResult::NotParsed )
             return false;
-        _current = std::move( fresh );
+        _current            = std::move( fresh );
+        _nonDefaultKeyCount = kStaleKeyCount;
         return true;
     }
 
@@ -417,7 +423,8 @@ namespace sw::editor
         {
             return false;
         }
-        _current = std::move( fresh );
+        _current            = std::move( fresh );
+        _nonDefaultKeyCount = kStaleKeyCount;
         // 갈아 끼운 값의 되돌리기 단계는 남지 않는다. 저장 기준은 디스크 글 그대로라 그와 다른 사본이면 다음 저장까지 미저장이다(표 문서 `restoreText` 와 같다).
         _state.reset( string{ _state.getSaved() } );
         if ( makeDifferenceText() != _state.getSaved() )
@@ -483,10 +490,16 @@ namespace sw::editor
 
     uint32 ProjectSettingsDocument::countNonDefaultKeys() const
     {
-        const expected<string> difference = tryMakeDifferenceText();
-        if ( difference.has_value() == false )
-            return 0;
-        const string& text = *difference;
+        if ( _nonDefaultKeyCount == kStaleKeyCount )
+        {
+            const expected<string> difference = tryMakeDifferenceText();
+            _nonDefaultKeyCount               = difference.has_value() ? countKeysInText( *difference ) : 0;
+        }
+        return _nonDefaultKeyCount;
+    }
+
+    uint32 ProjectSettingsDocument::countKeysInText( const string& text ) const
+    {
         if ( isElementMode() )
         {
             XMLDocument element;
@@ -562,7 +575,7 @@ namespace sw::editor
         }
         _state.markSaved( text );
         _readResult = ReadResult::Read;
-        SW_LOG_INFO_ID( "ProjectSettings.ProjectSettingsSavedKey", "Project settings saved: %# key(s) -> %#", countNonDefaultKeys(), _path.c_str() );
+        SW_LOG_INFO_ID( "ProjectSettings.ProjectSettingsSavedKey", "Project settings saved: %# key(s) -> %#", countKeysInText( text ), _path.c_str() ); // 방금 만든 글에서 센다(값을 직접 고친 호출자가 캐시를 비우지 않았어도 맞다)
         return true;
     }
 } // namespace sw::editor
