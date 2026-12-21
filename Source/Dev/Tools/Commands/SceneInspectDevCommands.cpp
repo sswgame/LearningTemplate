@@ -131,7 +131,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
                 if ( scene.has_value() == false )
-                    return unexpected<DevCommandFailure>( scene.error() );
+                    return DevCommandFailure::make( scene.error() );
                 SceneComponent* const pScene  = *scene;
                 const SceneComponent* pParent = bLocal ? pScene->getParent() : nullptr;
                 if ( teleport.has_value() )
@@ -178,7 +178,7 @@ namespace sw
                     return DevCommandFailure::invalidArguments();
                 const expected<SceneComponent*, DevCommandFailure> scene = findSceneComponent( listArgument[0] );
                 if ( scene.has_value() == false )
-                    return unexpected<DevCommandFailure>( scene.error() );
+                    return DevCommandFailure::make( scene.error() );
                 SceneComponent* const pScene   = *scene;
                 float3                rotation = pScene->getLocalRotation();
                 rotation._y += degrees * MathUtil::kDegreeToRadian;

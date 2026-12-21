@@ -666,7 +666,7 @@ namespace sw
                 }
                 expected<AbsolutePath, DevCommandFailure> read = DevCommandRegistrySubsystem::readDiskPathArgument( argument );
                 if ( read.has_value() == false )
-                    return unexpected<DevCommandFailure>( read.error() );
+                    return DevCommandFailure::make( read.error() );
                 outPath = std::move( *read );
             }
             return {};
@@ -720,7 +720,7 @@ namespace sw
                 uint32                                  budget       = 0;
                 const expected<void, DevCommandFailure> recordedRead = readNumberOrPathArguments( listArgument, 2, budget, recordPath );
                 if ( recordedRead.has_value() == false )
-                    return unexpected<DevCommandFailure>( recordedRead.error() );
+                    return DevCommandFailure::make( recordedRead.error() );
                 float64    seconds{ 0.0 };
                 Duration   length; // 큰 초는 나노초로 바꾸면 int64 를 넘으므로 범위를 보는 길로 바꾼다
                 const bool bNoPositiveSeconds = StringUtil::parseDouble( listArgument[1], seconds ) == false || seconds <= 0.0;
@@ -732,7 +732,7 @@ namespace sw
             uint32                                  frameCount = ProfilerTimeline::kFrameCapacity - 1;
             const expected<void, DevCommandFailure> savedRead  = readNumberOrPathArguments( listArgument, 1, frameCount, path );
             if ( savedRead.has_value() == false )
-                return unexpected<DevCommandFailure>( savedRead.error() );
+                return DevCommandFailure::make( savedRead.error() );
             return ProfilerTraceExport::saveRecentFrames( *pProfiler, frameCount, path, ProfilerTraceExport::getProcessName() );
         }
     } // namespace

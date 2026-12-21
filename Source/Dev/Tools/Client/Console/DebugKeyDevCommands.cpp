@@ -31,7 +31,7 @@ namespace sw
             {
                 const expected<DebugKeyActionsSubsystem*, DevCommandFailure> debugKeys = findDebugKeyActions();
                 if ( debugKeys.has_value() == false )
-                    return unexpected<DevCommandFailure>( debugKeys.error() );
+                    return DevCommandFailure::make( debugKeys.error() );
                 DebugKeyActionsSubsystem* const pDebugKeys = *debugKeys;
                 InputSlot                       slot{};
                 if ( InputSlot::tryParse( listArgument[1], slot ) == false )
@@ -52,7 +52,7 @@ namespace sw
             {
                 const expected<DebugKeyActionsSubsystem*, DevCommandFailure> debugKeys = findDebugKeyActions();
                 if ( debugKeys.has_value() == false )
-                    return unexpected<DevCommandFailure>( debugKeys.error() );
+                    return DevCommandFailure::make( debugKeys.error() );
                 DebugKeyActionsSubsystem* const pDebugKeys = *debugKeys;
                 InputMap&                       map        = *pDebugKeys->getInputMap();
                 if ( listArgument.empty() )
