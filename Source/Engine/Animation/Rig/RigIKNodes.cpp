@@ -535,7 +535,7 @@ namespace sw
                     }
                     if ( bInverted == false )
                     {
-                        modelFromWorld = context._worldFromModel.inverse();
+                        modelFromWorld = context._worldFromModel.inverseAffine();
                         bInverted      = true;
                     }
                     foot._hitModel    = float3::transform( hit._position, modelFromWorld );

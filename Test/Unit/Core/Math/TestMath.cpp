@@ -526,6 +526,16 @@ SW_TEST_CASE( MathTest, Matrix4x4TRSAndInversion )
     SW_EXPECT_NEAR( 1.0f, identity._44, 1e-3f );
     SW_EXPECT_NEAR( 0.0f, identity._12, 1e-3f );
     SW_EXPECT_NEAR( 0.0f, identity._14, 1e-3f );
+
+    // 5) 아핀 역행렬은 회전 · 부등 스케일 · 이동이 섞여도 일반 역행렬과 같다
+    const sw::float4x4 affine = sw::float4x4::makeTrs( sw::float3( 1.0f, -2.0f, 3.0f ), sw::quaternion::makeFromAxisAngle( sw::float3( 0.0f, 1.0f, 1.0f ), 0.7f ), sw::float3( 2.0f, 0.5f, 3.0f ) );
+    const sw::float4x4 general = affine.inverse();
+    const sw::float4x4 fast    = affine.inverseAffine();
+    for ( sw::uint32 index = 0; index < 16; ++index )
+    {
+        SW_EXPECT_NEAR( general.data()[index], fast.data()[index], 1e-4f );
+    }
+    SW_EXPECT_TRUE( sw::float4x4::makeScale( sw::float3( 0.0f, 1.0f, 1.0f ) ).inverseAffine() == sw::float4x4::Identity );
 }
 
 /**

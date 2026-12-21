@@ -262,7 +262,7 @@ namespace sw
             return;
         }
         // 로컬 → 월드는 `로컬 TRS × 부모 월드`(행 벡터)다. 점 하나를 거꾸로 옮긴다.
-        setLocalPosition( float3::transform( worldPosition, _pParent->getWorldMatrix().inverse() ) );
+        setLocalPosition( float3::transform( worldPosition, _pParent->getWorldMatrix().inverseAffine() ) );
     }
 
     float3 SceneComponent::getZeroOriginPosition() const
@@ -320,7 +320,7 @@ namespace sw
 
     void SceneComponent::setWorldTransform( const float4x4& worldMatrix )
     {
-        const float4x4 localMatrix = ( _pParent != nullptr ) ? worldMatrix * _pParent->getWorldMatrix().inverse() : worldMatrix;
+        const float4x4 localMatrix = ( _pParent != nullptr ) ? worldMatrix * _pParent->getWorldMatrix().inverseAffine() : worldMatrix;
         float3         scale{};
         quaternion     rotation{};
         float3         translation{};

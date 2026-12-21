@@ -255,7 +255,7 @@ namespace sw
                 continue;
             if ( bInverted == false )
             {
-                modelFromWorld = context._worldFromModel.inverse();
+                modelFromWorld = context._worldFromModel.inverseAffine();
                 bInverted      = true;
             }
             ContactState& contact = _listContact[targetIndex];

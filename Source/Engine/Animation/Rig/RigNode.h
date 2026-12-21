@@ -178,7 +178,7 @@ namespace sw
         {
             if ( _bModelFromWorldReady == false )
             {
-                _modelFromWorld       = _worldFromModel.inverse();
+                _modelFromWorld       = _worldFromModel.inverseAffine();
                 _bModelFromWorldReady = true;
             }
             return _modelFromWorld;

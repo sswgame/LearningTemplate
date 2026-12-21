@@ -134,7 +134,7 @@ namespace sw
             _listFrameOffset.resize( boneCount );
             for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
             {
-                _listFrameOffset[boneIndex] = listReferenceModel[boneIndex] * ( reflect * listReferenceModel[listMirrored[boneIndex]] * reflect ).inverse();
+                _listFrameOffset[boneIndex] = listReferenceModel[boneIndex] * ( reflect * listReferenceModel[listMirrored[boneIndex]] * reflect ).inverseAffine();
             }
             _cachedSkeletonID   = skeleton.getContentID();
             _listCachedMirrored = listMirrored;
@@ -148,7 +148,7 @@ namespace sw
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             const int32    parentIndex = listParent[boneIndex];
-            const float4x4 local       = parentIndex < 0 ? _listMirroredModel[boneIndex] : _listMirroredModel[boneIndex] * _listMirroredModel[static_cast<uint32>( parentIndex )].inverse();
+            const float4x4 local       = parentIndex < 0 ? _listMirroredModel[boneIndex] : _listMirroredModel[boneIndex] * _listMirroredModel[static_cast<uint32>( parentIndex )].inverseAffine();
             inoutPose.setBoneTransform( boneIndex, BoneTransform::makeFromMatrix( local ) );
         }
         return true;
