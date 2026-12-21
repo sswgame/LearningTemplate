@@ -135,6 +135,8 @@ namespace sw::editor
         uint64                                     _seenErrorSerial;               ///< Error Pause 가 마지막으로 확인한 누계
         uint64                                     _snapshotGeneration;            ///< 그리기용 복사본이 바뀔 때(새 줄 · 지우기)마다 오른다. UI 스레드만 쓴다
         uint64                                     _tagCacheGeneration;            ///< `_listTagCache` 를 지은 때의 `_snapshotGeneration`
+        uint64                                     _levelCountGeneration;          ///< `_levelCounts` 를 센 때의 `_snapshotGeneration`. 복사본이 바뀐 프레임에만 다시 센다
+        LevelCounts                                _levelCounts;                   ///< 툴바 칩의 레벨별 줄 수
         uint64                                     _visibleGeneration;             ///< `_listVisible` · `_listRow` 를 지은 때의 `_snapshotGeneration`. 둘은 복사본 원소를 가리키므로 세대가 다르면 읽지 않는다
         fixed_string<constant::buffer::kMax128>    _filterBuffer;
         DevConsole                                 _devConsole;

@@ -20,6 +20,7 @@
 namespace sw
 {
     class DiskPath;
+    struct DataInheritanceSchema;
     struct PropertyInfo;
     struct TypeInfo;
 } // namespace sw
@@ -95,16 +96,17 @@ namespace sw::editor
         void                                   notifyEdited( string_view label ) const;
 
     private:
-        const TypeInfo*             _pType;
-        const DocumentEditRecorder* _pEditRecorder;
-        ReflectedInstance           _instance;
-        string                      _text;
-        CatalogXMLText              _parsed;
-        string                      _sourceID;
-        string                      _baseID;       ///< 물려받은 부모(비면 없음) — 아래 넷은 부모가 있을 때만 찬다
-        string                      _parentText;   ///< 부모 문서를 직렬화기로 쓴 글(차이의 기준)
-        CatalogXMLText              _parentParsed; ///< `_parentText` 를 훑은 것
-        CatalogXMLText              _flatParsed;   ///< 펼친 글을 훑은 것(원소 번호 → 열쇠)
-        string                      _flatText;
+        const TypeInfo*                         _pType;
+        shared_ptr<const DataInheritanceSchema> _pSchema; ///< `_pType` 의 상속 규칙 — 만드는 데 리플렉션을 훑어 열쇠 속성을 찾는 프레임 경로(`isInheritedItem`)가 다시 만들지 않는다
+        const DocumentEditRecorder*             _pEditRecorder;
+        ReflectedInstance                       _instance;
+        string                                  _text;
+        CatalogXMLText                          _parsed;
+        string                                  _sourceID;
+        string                                  _baseID;       ///< 물려받은 부모(비면 없음) — 아래 넷은 부모가 있을 때만 찬다
+        string                                  _parentText;   ///< 부모 문서를 직렬화기로 쓴 글(차이의 기준)
+        CatalogXMLText                          _parentParsed; ///< `_parentText` 를 훑은 것
+        CatalogXMLText                          _flatParsed;   ///< 펼친 글을 훑은 것(원소 번호 → 열쇠)
+        string                                  _flatText;
     };
 } // namespace sw::editor

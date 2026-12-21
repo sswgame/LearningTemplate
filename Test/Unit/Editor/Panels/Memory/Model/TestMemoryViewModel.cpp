@@ -161,4 +161,30 @@ SW_TEST_CASE( MemoryViewModelTest, CompareWithPreviousSwitchesToDiffTable )
     SW_EXPECT_EQUAL( MemoryViewModel::kMaxSnapshotCount, viewModel.getSnapshotCount() );
 }
 
+/**
+ * @brief [MemoryViewModelTest] 모델이 안 바뀐 프레임은 표를 다시 짓지 않고(같은 세대), 보기 설정이 바뀌면 같은 상태로 다시 짓는다
+ */
+SW_TEST_CASE( MemoryViewModelTest, GatherRebuildsOnlyWhenModelChanges )
+{
+    MemoryViewModel viewModel;
+    MemoryViewState state;
+    MemorySnapshot  snapshot = MemoryViewModelTestUtil::makeSnapshot( "a" );
+    MemoryViewModelTestUtil::addAsset( snapshot, "Mesh", "game/tree.mesh", 10, 10 );
+    viewModel.addSnapshot( std::move( snapshot ) );
+    viewModel.selectSheet( MemorySheetKind::Assets );
+    viewModel.gather( state );
+    const uint64 builtGeneration = state._builtGeneration;
+    const size_t rowCount        = state._listRow.size();
+    SW_EXPECT_TRUE( rowCount > 0 );
+
+    viewModel.gather( state ); // 바뀐 것 없음
+    SW_EXPECT_EQUAL( builtGeneration, state._builtGeneration );
+    SW_EXPECT_EQUAL( rowCount, state._listRow.size() );
+
+    viewModel.setNameFilter( "no-such-asset" );
+    viewModel.gather( state );
+    SW_EXPECT_TRUE( state._builtGeneration != builtGeneration );
+    SW_EXPECT_EQUAL( size_t{ 0 }, state._listRow.size() );
+}
+
 SW_TEST_FILE_END()

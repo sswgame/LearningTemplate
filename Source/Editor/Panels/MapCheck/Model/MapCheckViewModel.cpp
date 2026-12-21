@@ -203,8 +203,9 @@ namespace sw::editor
             for ( const ValidationIssue& issue : _listIssue )
             {
                 MapCheckRow row{};
-                row._issue    = issue;
-                row._bFixable = MapCheckFixCommands::canFix( issue ) ? SW_TRUE : SW_FALSE;
+                row._issue      = issue;
+                row._bFixable   = MapCheckFixCommands::canFix( issue ) ? SW_TRUE : SW_FALSE;
+                row._bFromCheck = EditorMapCheck::isCheckSource( issue._sourceID ) ? SW_TRUE : SW_FALSE; // 결과 번호만의 함수라 줄을 지을 때 한 번만 정한다
                 outState._fixableRowCount += row._bFixable == SW_TRUE ? 1u : 0u;
                 outState._listRow.push_back( std::move( row ) );
             }
@@ -217,7 +218,6 @@ namespace sw::editor
         {
             const GameObject* pObject = editor::findActiveObject( row._issue._sourceID );
             row._bInActiveScene       = pObject != nullptr ? SW_TRUE : SW_FALSE;
-            row._bFromCheck           = EditorMapCheck::isCheckSource( row._issue._sourceID ) ? SW_TRUE : SW_FALSE;
             row._bSelected            = pObject != nullptr && pObject == pPrimary ? SW_TRUE : SW_FALSE;
         }
     }

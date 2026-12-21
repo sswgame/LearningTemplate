@@ -428,6 +428,25 @@ SW_TEST_CASE( InputMapConflictsTest, CaptureWarnsWhenItOverlaps )
     SW_EXPECT_EQUAL( size_t{ 1 }, document.getConflicts().size() );
 }
 
+// 충돌 표는 바인딩 번호가 바뀐 때만 다시 모으므로, 바인딩을 바꾸는 모든 길(액션 지우기 포함)이 번호를 올려야 한다.
+SW_TEST_CASE( InputMapConflictsTest, RefreshFollowsBindingRevision )
+{
+    SW_EXPECT_LOG( "InputMapViewModel.BindingConflictsSameLayer" );
+    InputMapViewModelTestRecorder documentRecorder;
+    InputMapViewModel             document{ documentRecorder._recorder };
+    Util::addKeyBinding( document, "Jump", Key::Space );
+    Util::addKeyBinding( document, "Fire", Key::F );
+    document.beginKeyCapture( 0 );
+    SW_EXPECT_TRUE( document.finishKeyCapture( Key::Space ) );
+    document.refreshConflicts();
+    document.refreshConflicts(); // 바뀐 것 없음 — 지난 결과 그대로
+    SW_EXPECT_EQUAL( size_t{ 1 }, document.getConflicts().size() );
+
+    SW_EXPECT_TRUE( document.deleteAction( hashed_string( "Fire" ) ) );
+    document.refreshConflicts();
+    SW_EXPECT_EQUAL( size_t{ 0 }, document.getConflicts().size() );
+}
+
 /** @brief [InputMapViewModelTest] 맵 편집은 문서 패널의 창구로 알리고(되돌리기 한 단계), 되돌리기 글을 적용하면 맵과 미저장 표시가 돌아온다(감사 E-13) */
 SW_TEST_CASE( InputMapViewModelTest, EditNotifiesAndUndoTextRoundTrips )
 {

@@ -166,6 +166,8 @@ namespace sw::editor
         , _seenErrorSerial{ 0 }
         , _snapshotGeneration{ 1 }
         , _tagCacheGeneration{ 0 }
+        , _levelCountGeneration{ 0 }
+        , _levelCounts{}
         , _visibleGeneration{ 1 }
         , _filterBuffer{}
         , _devConsole{}
@@ -285,7 +287,12 @@ namespace sw::editor
     {
         _uiThread.assumeHeld();                                 // 패널을 그리는 UI 스레드에서 불린다
         SW_ASSERT( _visibleGeneration == _snapshotGeneration ); // 옵션 메뉴의 보이는 줄 복사가 `_listVisible` 을 읽는다
-        const LevelCounts counts = OutputLogPanelInternal::countLevels( _listDrawSnapshot );
+        if ( _levelCountGeneration != _snapshotGeneration )
+        {
+            _levelCounts          = OutputLogPanelInternal::countLevels( _listDrawSnapshot ); // 최대 2048 줄 순회라 복사본이 바뀐 프레임에만 센다
+            _levelCountGeneration = _snapshotGeneration;
+        }
+        const LevelCounts& counts = _levelCounts;
 
         if ( const EditorChromeScope toolbar = EditorChrome::beginToolbar() )
         {
@@ -476,9 +483,9 @@ namespace sw::editor
         // 줄마다 되풀이되는 머리는 줄인다: 날짜는 빼고 시각만, 수준은 Info 가 아닐 때만 적는다 — 언리얼 Output Log 의 "Category: Warning: …" 처럼
         // 눈이 메시지에 먼저 닿는다. 날짜 · 수준을 포함한 전체 줄은 복사(Copy)와 로그 파일에 그대로 남는다.
         const string_view timestamp{ entry._timeText };
-        const size_t      dateEnd = timestamp.rfind( ' ' );
-        const string      timeOfDay( dateEnd == string_view::npos ? timestamp : timestamp.substr( dateEnd + 1 ) );
-        ImGui::TextDisabled( "%s", timeOfDay.c_str() );
+        const size_t      dateEnd   = timestamp.rfind( ' ' );
+        const string_view timeOfDay = dateEnd == string_view::npos ? timestamp : timestamp.substr( dateEnd + 1 ); // 보이는 줄마다 프레임마다 지으므로 사본을 만들지 않는다
+        ImGui::TextDisabled( "%.*s", static_cast<int>( timeOfDay.size() ), timeOfDay.data() );
         ImGui::SameLine( 0.0f, 0.0f );
         {
             const EditorStyleScope textColor{

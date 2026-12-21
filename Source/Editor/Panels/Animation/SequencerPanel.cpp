@@ -484,9 +484,13 @@ namespace sw::editor
     void SequencerPanel::drawShotTools()
     {
         // 컷 차선이 쇼트 목록이다(언리얼 Camera Cut 트랙 · Shot 트랙의 쇼트 하나 = 컷 하나). 하위 시퀀스(Shot 트랙)는 두지 않는다 — 쇼트를 따로 저작할 요구가 확인되기 전까지 한 시퀀스의 컷으로 짠다.
-        const utf8* const pSplit = SW_LOCKEY( "EditorSequencer", "SplitCut" );
+        const utf8* const pSplit      = SW_LOCKEY( "EditorSequencer", "SplitCut" );
+        bool              bCutsEdited = false; // 컷을 나누거나 지웠을 때만 아래에서 번호를 다시 모은다(`drawCutLane` 이 이 프레임에 모았다)
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, pSplit } ) && _document.splitCameraCut( _currentFrame ).has_value() )
+        {
+            bCutsEdited = true;
             previewCurrentFrame();
+        }
         EditorAutomationMarks::record( "sequencer.splitCut" );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorSequencer", "SplitCutTip" ) );
 
@@ -499,7 +503,10 @@ namespace sw::editor
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bCutSelected == false );
             if ( EditorWidgets::drawInlineButton( EditorButtonDesc::labeled( EditorButtonShape::Text, pDelete, SW_LOCKEY( "EditorSequencer", "DeleteCutTip" ) ) ) && _document.removeCameraCut( _document.getSelectedItem() ) )
+            {
+                bCutsEdited = true;
                 previewCurrentFrame();
+            }
         }
         EditorAutomationMarks::record( "sequencer.deleteCut" );
 
@@ -511,7 +518,8 @@ namespace sw::editor
         }
         EditorAutomationMarks::record( "sequencer.cutCamera" );
 
-        _document.collectCutLane( _listCutItem ); // 위 단추가 컷을 나누거나 지웠을 수 있다 — 옛 번호로 그리지 않는다
+        if ( bCutsEdited )
+            _document.collectCutLane( _listCutItem ); // 위 단추가 컷을 나누거나 지웠다 — 옛 번호로 그리지 않는다
         if ( _listCutItem.empty() )
             return; // 빈 차선은 컷 차선이 이유와 할 일을 적는다
         constexpr ImGuiTableFlags kFlags = ImGuiTableFlags_SizingStretchProp | ImGuiTableFlags_BordersInnerH;

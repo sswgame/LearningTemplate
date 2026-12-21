@@ -24,6 +24,13 @@ namespace sw::editor
         float32 _roughness{ 0.5f };
         float32 _metallic{ 0.0f };
 
+        /** @brief 같은 입력이면 true 입니다(셰이딩 결과를 다시 셈할지 가르는 열쇠 — 같은 글에서 읽은 값이라 정확히 같다). */
+        bool operator==( const MaterialPreviewInputs& other ) const
+        {
+            return _baseColor == other._baseColor && _emissive == other._emissive && _roughness == other._roughness && _metallic == other._metallic;
+        }
+        bool operator!=( const MaterialPreviewInputs& other ) const { return ( *this == other ) == false; }
+
         /** @brief 값 글의 실수를 가르는 글자입니다(`"1 0 0 1"` · `"1,0,0,1"`). */
         static constexpr string_view kSeparators{ ", \t" };
 

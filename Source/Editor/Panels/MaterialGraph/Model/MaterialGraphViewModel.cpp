@@ -47,6 +47,7 @@ namespace sw::editor
         , _preview{}
         , _listNodePin{}
         , _nodeIDs{}
+        , _listCanvasLink{}
         , _basePath{}
         , _previewPath{}
         , _pendingEdit{}
@@ -57,6 +58,7 @@ namespace sw::editor
         , _bCompileDirty{ SW_TRUE }
         , _bPreviewDirty{ SW_TRUE }
         , _bSubgraph{ SW_FALSE }
+        , _bLinksDirty{ SW_TRUE }
     {
     }
 
@@ -143,10 +145,37 @@ namespace sw::editor
             return;
         _bCompileDirty = SW_TRUE;
         _bPreviewDirty = SW_TRUE;
+        _bLinksDirty   = SW_TRUE; // 링크를 고치는 편집은 모두 셰이더를 바꾼다(잇기 · 끊기 · 지우기 · 값)
+    }
+
+    void MaterialGraphViewModel::rebuildCanvasLinks()
+    {
+        _bLinksDirty = SW_FALSE;
+        _listCanvasLink.clear();
+        const size_t nodeCount = _graph._listNode.size();
+        for ( size_t readerIndex = 0; readerIndex < nodeCount; ++readerIndex )
+        {
+            const uint32                        reader    = static_cast<uint32>( readerIndex );
+            const vector<MaterialGraphPinInfo>& listInput = _listNodePin[readerIndex]._listInput;
+            for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
+            {
+                const MaterialGraphLink* pLink = _graph._listNode[readerIndex].findLink( listInput[slot]._name );
+                const optional<uint32>   from  = pLink != nullptr ? _graph.findNodeIndex( pLink->_fromNode ) : nullopt;
+                if ( from.has_value() == false )
+                    continue;
+                const vector<MaterialGraphPinInfo>& listOutput = _listNodePin[*from]._listOutput;
+                for ( uint32 outputSlot = 0; outputSlot < static_cast<uint32>( listOutput.size() ); ++outputSlot )
+                {
+                    if ( listOutput[outputSlot]._name == pLink->_fromPin )
+                        _listCanvasLink.push_back( MaterialGraphCanvasLink{ makeInputPinID( reader, slot ), makeOutputPinID( *from, outputSlot ) } );
+                }
+            }
+        }
     }
 
     void MaterialGraphViewModel::rebuildPins()
     {
+        _bLinksDirty = SW_TRUE; // 노드 id · 핀이 바뀌었다
         _listNodePin.clear();
         _listNodePin.resize( _graph._listNode.size() );
         vector<string_view> listName;
@@ -308,6 +337,8 @@ namespace sw::editor
     {
         _placingNode       = _pendingPlacedNode;
         _pendingPlacedNode = constant::invalid_index::kInt32;
+        if ( _bLinksDirty == SW_TRUE )
+            rebuildCanvasLinks();
     }
 
     void MaterialGraphViewModel::recordNodePosition( uint32 nodeIndex, const float2& position )

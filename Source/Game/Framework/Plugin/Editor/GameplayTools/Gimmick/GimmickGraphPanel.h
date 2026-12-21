@@ -78,9 +78,11 @@ namespace sw::editor
         void drawNodeInspector();
         void drawWireSection();
         /** @brief 배선 폼의 포트 콤보입니다. @p bOutput 이면 출력 포트(From), 아니면 입력 포트(To) 목록이고 고르면 @p inoutChoice 를 바꾼다. */
-        void               drawPortCombo( bool bOutput, PortChoice& inoutChoice );
-        void               drawIssueSection();
-        void               handleCanvasInteractions();
+        void drawPortCombo( bool bOutput, PortChoice& inoutChoice );
+        void drawIssueSection();
+        void handleCanvasInteractions();
+        /** @brief 노드 추가 팝업이 열릴 때 묻는 노드 종류 목록입니다. 번호는 등록부 종류 목록의 자리다. */
+        static void        collectAddKinds( vector<EditorGraphNodeKind>& outListKind );
         [[nodiscard]] bool findGraphPin( uint32 pinID, EditorGraphPinInfo& outInfo ) const;
         bool               isPinLinked( uint32 pinID ) const;
 
