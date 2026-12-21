@@ -25,6 +25,16 @@ namespace sw
             /** @brief 리치 텍스트 색(0xRRGGBBAA)을 곧은 RGBA 로 바꿉니다. 알파는 위젯 색의 알파를 곱한다. */
             static float4 unpackColor( uint32 rgba, float32 alpha ) { return Color::fromRGBA( rgba ).scaleAlpha( alpha ).toFloat4(); }
 
+            /**
+             * @brief 필드 @p Field 의 겉모습 값입니다: 계산된 스타일이 정했으면 그 값, 아니면 자기 값 @p own(`fillOwnStyle` 이 내는 값과 같다).
+             * @details `Widget::computeEffectiveStyle` 의 필드별 규칙과 같다. 글꼴 · 색 몇 칸만 쓰는 측정 · 칠하기가 `WidgetStyle` 전체(글 사본 둘)를 만들지 않게 한다.
+             */
+            template <UIStyleField Field>
+            static const typename UIStyleFieldMember<Field>::Type& pickStyleValue( const UIComputedStyle* pStyle, const typename UIStyleFieldMember<Field>::Type& own )
+            {
+                return pStyle != nullptr && pStyle->has( Field ) ? pStyle->_value.*UIStyleFieldMember<Field>::kMember : own;
+            }
+
             /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;
 
@@ -189,11 +199,11 @@ namespace sw
         invalidate( TextWidgetInternal::kTextDirty );
     }
 
-    TextLayoutStyle TextWidget::makeLayoutStyle( const WidgetStyle& effective, float32 textScale ) const
+    TextLayoutStyle TextWidget::makeLayoutStyle( const FontDesc& font, float32 fontSize, float32 textScale ) const
     {
         TextLayoutStyle style     = _style;
-        style._font               = effective._font;
-        style._fontSize           = UIScaleSettings::computeScaledFontSize( effective._fontSize, textScale );
+        style._font               = font;
+        style._fontSize           = UIScaleSettings::computeScaledFontSize( fontSize, textScale );
         style._paragraphDirection = getResolvedFlowDirection();
         return style;
     }
@@ -224,9 +234,12 @@ namespace sw
             return float2{};
         resolveDisplayText( context._pLocalization, context._textRevision, context._pActionGlyphs );
         // 줄 바꿈이면 가용 너비 안에서 측정한다(무한이면 한 줄). 줄 바꿈이 아니면 늘 한 줄이다.
-        const bool    bBounded = UILayoutPass::isUnbounded( availableSize._x ) == false && availableSize._x > 0.0f;
-        const float32 maxWidth = _style._bWrap && bBounded ? availableSize._x : 0.0f;
-        return context._pTextLayout->measure( getPlainText(), makeLayoutStyle( computeEffectiveStyle(), context._textScale ), maxWidth, getSpans() );
+        const bool             bBounded = UILayoutPass::isUnbounded( availableSize._x ) == false && availableSize._x > 0.0f;
+        const float32          maxWidth = _style._bWrap && bBounded ? availableSize._x : 0.0f;
+        const UIComputedStyle* pStyle   = getComputedStyle();
+        const TextLayoutStyle  style    = makeLayoutStyle( TextWidgetInternal::pickStyleValue<UIStyleField::Font>( pStyle, _style._font ),
+                                                           TextWidgetInternal::pickStyleValue<UIStyleField::FontSize>( pStyle, _style._fontSize ), context._textScale );
+        return context._pTextLayout->measure( getPlainText(), style, maxWidth, getSpans() );
     }
 
     void TextWidget::paint( CanvasPainter& painter, const UIPaintContext& context ) const
@@ -235,11 +248,11 @@ namespace sw
         if ( bNothingToPaintText )
             return;
         resolveDisplayText( context._pLocalization, context._textRevision, context._pActionGlyphs );
-        const WidgetStyle      effective    = computeEffectiveStyle();
-        const TextLayoutStyle  style        = makeLayoutStyle( effective, context._textScale );
+        const UIComputedStyle* pStyle       = getComputedStyle();
+        const TextLayoutStyle  style        = makeLayoutStyle( TextWidgetInternal::pickStyleValue<UIStyleField::Font>( pStyle, _style._font ),
+                                                               TextWidgetInternal::pickStyleValue<UIStyleField::FontSize>( pStyle, _style._fontSize ), context._textScale );
         const float32          width        = getGeometry()._size._x;
         const bool             bRTL         = style._paragraphDirection == TextDirection::RightToLeft;
-        const UIComputedStyle* pStyle       = getComputedStyle();
         const bool             bLayoutStale = _bLayoutValid == false || _layoutWidth != width || _layoutFontSize != style._fontSize || _bLayoutRTL != bRTL || _pLayoutStyle != pStyle;
         if ( bLayoutStale )
         {
@@ -254,10 +267,10 @@ namespace sw
             _bLayoutValid   = true;
         }
 
-        const float4&    color = effective._textColor;
+        const float4&    color = TextWidgetInternal::pickStyleValue<UIStyleField::TextColor>( pStyle, _color );
         CanvasGlyphStyle glyphStyle{};
-        glyphStyle._outlineColor = effective._textOutlineColor;
-        glyphStyle._outlineWidth = effective._textOutlineWidth;
+        glyphStyle._outlineColor = TextWidgetInternal::pickStyleValue<UIStyleField::TextOutlineColor>( pStyle, _outlineColor );
+        glyphStyle._outlineWidth = TextWidgetInternal::pickStyleValue<UIStyleField::TextOutlineWidth>( pStyle, _outlineWidth );
         for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
         {
             glyphStyle._fontSize    = glyph._fontSize;

@@ -94,6 +94,7 @@ namespace sw
         , _pUIService{ nullptr }
         , _worldTree{}
         , _pWorldOutput{}
+        , _worldTargetName{}
         , _worldQuad{}
         , _gpuAnchor{ 0 }
         , _bHidden{ SW_FALSE }
@@ -219,7 +220,11 @@ namespace sw
             if ( _worldTree == nullptr )
                 _worldTree = make_unique<WidgetTree>();
             if ( _pWorldOutput == nullptr )
-                _pWorldOutput = make_unique<UICanvasOutput>(); // 트리를 내렸다 다시 세워도 이어 간다 — 내용 번호가 되돌아가면 렌더러가 옛 텍스처를 새 내용으로 본다
+            {
+                _pWorldOutput    = make_unique<UICanvasOutput>();
+                _worldTargetName = hashed_string( getRenderTargetPath() ); // 프레임마다 모으는 `appendWorldCanvas` 가 경로 글을 다시 만들지 않게
+            }
+            // 트리를 내렸다 다시 세워도 이어 간다 — 내용 번호가 되돌아가면 렌더러가 옛 텍스처를 새 내용으로 본다
             _worldTree->setRoot( std::move( _pendingContent ) );
             return;
         }
@@ -395,13 +400,14 @@ namespace sw
         // GPU 투영 — 프레임의 공용 카메라는 첫 GPU 마커의 관리자 것이다(패킷의 값이 하나). 다른 관리자의 마커는 CPU 투영으로 남는다.
         const bool bCameraReady  = inoutView._pCamera != nullptr;
         const bool bManagerUnset = bCameraReady && inoutView._pGPUManager == nullptr;
-        if ( bManagerUnset && isGPUProjected() )
+        const bool bGPUProjected = isGPUProjected();
+        if ( bManagerUnset && bGPUProjected )
         {
             inoutView._pGPUManager       = pManager;
             inoutView._gpuViewProjection = inoutView._viewProjection;
             inoutView._gpuCameraPosition = inoutView._cameraPosition;
         }
-        const bool bGPU = isGPUProjected() && ( bCameraReady == false || inoutView._pGPUManager == pManager );
+        const bool bGPU = bGPUProjected && ( bCameraReady == false || inoutView._pGPUManager == pManager );
         if ( bGPU )
         {
             updateGPUMarker( pScene, bMarkerHidden );
@@ -517,7 +523,7 @@ namespace sw
         if ( _space != WidgetSpace::World || _worldTree == nullptr )
             return;
         CanvasTargetDrawList& target = inoutListTarget.emplace_back();
-        target._targetPath           = hashed_string( getRenderTargetPath() );
+        target._targetPath           = _worldTargetName;
         target._pList                = _pWorldOutput->getSharedCanvas(); // 칠할 때 대상 크기를 텍스처 크기로 정했다(`updateWorldCanvas`)
         target._clearColor           = float4{};
         target._contentRevision      = _pWorldOutput->getRevision();

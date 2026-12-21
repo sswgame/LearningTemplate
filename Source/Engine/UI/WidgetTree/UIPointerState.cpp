@@ -43,7 +43,7 @@ namespace sw
         return *this;
     }
 
-    UIPointerResult UIPointerState::process( WidgetTree& tree, const UIPointerEvent& event )
+    UIPointerResult UIPointerState::process( WidgetTree& tree, const UIPointerEvent& event, UIWidgetPath* pHitPath )
     {
         const WidgetTree::DispatchScope dispatch{ tree }; // 들고 남(hover)과 경로 전달이 한 구간이다
         UIPointerResult                 result{};
@@ -53,9 +53,16 @@ namespace sw
             (void)setCapture( nullptr, kInvalidWidgetID );
 
         const bool bCapturedHere = _captured != kInvalidWidgetID && _pCaptureTree == &tree;
+        const bool bHasFoundPath = pHitPath != nullptr && pHitPath->isEmpty() == false;
+        const bool bUseFoundPath = bHasFoundPath && event._touchTargetSize <= 0.0f;
         if ( bCapturedHere )
         {
             (void)UIWidgetPath::makePathTo( tree, _captured, _scratchPath );
+            result._bHitWidget = SW_TRUE;
+        }
+        else if ( bUseFoundPath )
+        {
+            _scratchPath._listWidget.swap( pHitPath->_listWidget ); // 화면을 고르며 이미 찾은 경로다
             result._bHitWidget = SW_TRUE;
         }
         else

@@ -92,8 +92,8 @@ namespace sw
         void   paint( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
-        /** @brief 겉모습 @p effective(`computeEffectiveStyle`)의 글꼴 · 크기에 글자 배율과 이 위젯의 흐름 방향을 적용한 배치 스타일입니다. */
-        TextLayoutStyle makeLayoutStyle( const WidgetStyle& effective, float32 textScale ) const;
+        /** @brief 글꼴 @p font · 크기 @p fontSize(겉모습이 정한 값, 없으면 자기 값)에 글자 배율과 이 위젯의 흐름 방향을 적용한 배치 스타일입니다. */
+        TextLayoutStyle makeLayoutStyle( const FontDesc& font, float32 fontSize, float32 textScale ) const;
         /** @brief 배치할 평문입니다. 리치 텍스트면 표기를 뺀 텍스트이며, 파싱은 텍스트가 바뀔 때 한 번만 합니다. */
         string_view getPlainText() const;
         /** @brief 리치 텍스트 구간입니다(리치 텍스트가 아니면 nullptr). */

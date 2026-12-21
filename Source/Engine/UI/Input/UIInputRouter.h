@@ -153,12 +153,13 @@ namespace sw
         void dispatchTextEvent( string_view text, bool bComposition );
         /** @brief 포인터 이벤트 하나를 받을 화면으로 보냅니다. 처리했으면 true 입니다. */
         bool dispatchPointerEvent( const vector<unique_ptr<UIScreen>>& listScreen, const UIPointerEvent& event );
-        /** @brief 점 아래의 맨 위 화면을 반환합니다(입력을 막는 화면 아래로는 내려가지 않습니다). 없으면 nullptr 입니다. */
-        static UIScreen* findPointerScreen( const vector<unique_ptr<UIScreen>>& listScreen, const float2& point );
+        /** @brief 점 아래의 맨 위 화면을 반환합니다(입력을 막는 화면 아래로는 내려가지 않습니다). 없으면 nullptr 입니다. 찾았으면 @p outPath 가 그 화면 안의 히트 테스트 경로입니다. */
+        static UIScreen* findPointerScreen( const vector<unique_ptr<UIScreen>>& listScreen, const float2& point, UIWidgetPath& outPath );
 
     private:
         UIFocusManager               _focus;
         UIPointerState               _pointer;
+        UIWidgetPath                 _hitPath;               ///< `findPointerScreen` 의 경로 스크래치입니다(이벤트마다 벡터를 새로 잡지 않는다).
         vector<UIRoutedPointerEvent> _listFramePointerEvent; ///< 이번 프레임에 보낸 포인터 이벤트입니다(`getFramePointerEvents`).
         UIInputConsumption           _consumption;
         unique_ptr<InputMap>         _uiInputMap; ///< UI 액션 맵입니다(레이어 `UI` 는 활성 화면이 있을 때만 켭니다).

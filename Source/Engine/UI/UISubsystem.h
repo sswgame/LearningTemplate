@@ -303,7 +303,11 @@ namespace sw
 
         /** @brief 해상도에서 배율을 구하는 규칙입니다. 기동 단계 `UI` 가 팩 설정 `_uiScaleSettings`(필수)로 정합니다. */
         const UIScaleSettings& getScaleSettings() const { return _scaleSettings; }
-        void                   setScaleSettings( const UIScaleSettings& settings ) { _scaleSettings = settings; }
+        void                   setScaleSettings( const UIScaleSettings& settings )
+        {
+            _scaleSettings        = settings;
+            _bScreenTagInputKnown = SW_FALSE; // 태그를 가르는 경계(`_compactMaxWidth`)가 바뀌었을 수 있다
+        }
         /**
          * @brief 물리 화면 크기로 이번 프레임의 UI 뷰포트를 만듭니다. 배율은 규칙 × gv_uiScale(설정이 켜면 × 창 배율)이고, 안전 영역은 gv_uiSafeZone 입니다.
          * @param contentScale 창의 OS 배율입니다(`GenericWindow::getContentScale`).
@@ -479,8 +483,9 @@ namespace sw
         unique_ptr<TextLayoutEngine>                                   _textLayout;
         UIScaleSettings                                                _scaleSettings;
         UIViewport                                                     _viewport;
-        AssetTagSet                                                    _screenTags; ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
-        UICanvasPaintState                                             _paintState; ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
+        AssetTagSet                                                    _screenTags;     ///< 마지막으로 올린 화면 태그(`syncScreenTags`). 아직 없으면 빈 집합
+        float4                                                         _screenTagInput; ///< `_screenTags` 를 가른 뷰포트 값(물리 너비 · UI 크기 · 창 배율). 같으면 태그를 다시 만들지 않는다(`_bScreenTagInputKnown`)
+        UICanvasPaintState                                             _paintState;     ///< 그리기 목록, 재사용 판정 상태, 레이어 숨김 요청 수입니다.
         UIScreenHandle                                                 _activeScreen;
         vector<UIScreenHandle>                                         _listTickScratch;          ///< `updateScreens` 가 도는 번호입니다(프레임마다 다시 씁니다).
         vector<SwitchScreen>                                           _listSwitchScreen;         ///< 화면 스위치(`UIScreenSwitches`)마다 연 화면입니다(이름으로 찾습니다).
@@ -492,10 +497,11 @@ namespace sw
         uint32                                                         _glyphRevision;            ///< 액션 글리프가 바뀔 때마다 오르는 번호입니다(입력 장치 종류 · 키 재배치).
         uint32                                                         _glyphBindingRevision;     ///< 마지막으로 본 게임 · UI 입력 맵의 바인딩 번호 합입니다.
         InputGlyphStyle                                                _glyphStyle;               ///< 마지막으로 본 입력 장치 종류입니다(`refreshInputGlyphs`).
-        uint8                                                          _bPendingClose       : 1;  ///< 닫기를 요청한 화면이 있는지 나타냅니다.
-        uint8                                                          _bTextRevisionKnown  : 1;  ///< `_textRevision` 을 한 번 읽었는지 나타냅니다.
-        uint8                                                          _bGlyphStyleKnown    : 1;  ///< `_glyphStyle` 을 한 번 읽었는지 나타냅니다.
-        uint8                                                          _bOnScreenSuppressed : 1;  ///< 화면 그리기와 포인터 입력을 막는지 나타냅니다(`setOnScreenSuppressed`).
+        uint8                                                          _bPendingClose        : 1; ///< 닫기를 요청한 화면이 있는지 나타냅니다.
+        uint8                                                          _bTextRevisionKnown   : 1; ///< `_textRevision` 을 한 번 읽었는지 나타냅니다.
+        uint8                                                          _bGlyphStyleKnown     : 1; ///< `_glyphStyle` 을 한 번 읽었는지 나타냅니다.
+        uint8                                                          _bOnScreenSuppressed  : 1; ///< 화면 그리기와 포인터 입력을 막는지 나타냅니다(`setOnScreenSuppressed`).
+        uint8                                                          _bScreenTagInputKnown : 1; ///< `_screenTagInput` 이 지금 규칙(`_scaleSettings`)으로 태그를 올린 값인지 나타냅니다.
         Subscription                                                   _pauseRequest;             ///< 정지 화면이 하나라도 있는 동안 건 게임 시간 정지 요청입니다(`syncPauseRequest`).
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _screenCloseSubscriptions; ///< 소유한 쪽이 닫을 화면의 구독입니다(`ownScreen`).
         unique_ptr<SubscriptionSourceOf<SubscriptionListImpl<uint64>>> _layerHideSubscriptions;   ///< 레이어 숨김 요청의 구독입니다(`addLayerHideRequest`).

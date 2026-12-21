@@ -45,6 +45,9 @@ namespace sw
                 {UIActionName::kFocusPrevious, UINavigationDirection::Previous},
             };
 
+            /** @brief 위젯 경로로 먼저 보내는 액션입니다. 첫 줄(확인)만 위젯이 못 받아도 화면이 처리하지 않고, 나머지는 `UIScreen::onUnhandledAction` 이 받는다. */
+            static constexpr const utf8* kArrRoutedAction[] = { UIActionName::kAccept, UIActionName::kTabNext, UIActionName::kTabPrevious, UIActionName::kContextMenu };
+
             /**
              * @struct TextAction
              * @brief 글 입력 위젯이 키보드 포커스를 가진 동안만 보내는 편집 액션과, 그 액션을 가리는 액션입니다.
@@ -83,6 +86,7 @@ namespace sw
                 hashed_string _stick;
                 hashed_string _scroll;
                 hashed_string _arrNavigation[SW_COUNT_OF( kArrNavigationAction )]; ///< `kArrNavigationAction` 과 같은 순서
+                hashed_string _arrRouted[SW_COUNT_OF( kArrRoutedAction )];         ///< `kArrRoutedAction` 과 같은 순서
                 hashed_string _arrText[SW_COUNT_OF( kArrTextAction )];             ///< `kArrTextAction` 과 같은 순서
                 hashed_string _arrTextShadow[SW_COUNT_OF( kArrTextAction )];       ///< 가리는 액션(없으면 빈 열쇠)
             };
@@ -98,6 +102,10 @@ namespace sw
                 for ( size_t index = 0; index < SW_COUNT_OF( kArrNavigationAction ); ++index )
                 {
                     keys._arrNavigation[index] = hashed_string( kArrNavigationAction[index]._pAction );
+                }
+                for ( size_t index = 0; index < SW_COUNT_OF( kArrRoutedAction ); ++index )
+                {
+                    keys._arrRouted[index] = hashed_string( kArrRoutedAction[index] );
                 }
                 for ( size_t index = 0; index < SW_COUNT_OF( kArrTextAction ); ++index )
                 {
@@ -122,6 +130,7 @@ namespace sw
     UIInputRouter::UIInputRouter()
         : _focus{}
         , _pointer{}
+        , _hitPath{}
         , _listFramePointerEvent{}
         , _consumption{}
         , _uiInputMap{}
@@ -371,8 +380,12 @@ namespace sw
                     pTarget = screen.get();
             }
         }
+        UIWidgetPath* pHitPath = nullptr; // 화면을 점으로 골랐으면 그 히트 테스트 경로를 포인터 상태가 다시 찾지 않고 쓴다
         if ( pTarget == nullptr )
-            pTarget = findPointerScreen( listScreen, event._position );
+        {
+            pTarget  = findPointerScreen( listScreen, event._position, _hitPath );
+            pHitPath = &_hitPath;
+        }
         UIRoutedPointerEvent routed{};
         routed._event             = event;
         routed._bOverScreenWidget = pTarget != nullptr ? SW_TRUE : SW_FALSE;
@@ -382,21 +395,20 @@ namespace sw
             _pointer.clearHover();
             return false;
         }
-        const UIPointerResult result = _pointer.process( pTarget->getTree(), event );
+        const UIPointerResult result = _pointer.process( pTarget->getTree(), event, pHitPath );
         if ( result._focusRequest != kInvalidWidgetID && pTarget->canTakeFocus() )
             (void)_focus.setFocus( pTarget->getTree(), result._focusRequest );
         return result._bHandled == SW_TRUE;
     }
 
-    UIScreen* UIInputRouter::findPointerScreen( const vector<unique_ptr<UIScreen>>& listScreen, const float2& point )
+    UIScreen* UIInputRouter::findPointerScreen( const vector<unique_ptr<UIScreen>>& listScreen, const float2& point, UIWidgetPath& outPath )
     {
-        UIWidgetPath path{};
         // 모달 아래 화면은 클릭을 받지 않는다.
         const uint32 floor = UIScreenStack::getInputBarrierIndex( listScreen );
         for ( uint32 index = static_cast<uint32>( listScreen.size() ); index > floor; --index )
         {
             UIScreen* pScreen = listScreen[index - 1].get();
-            if ( pScreen->receivesInput() && UIWidgetPath::hitTest( pScreen->getTree(), point, path ) )
+            if ( pScreen->receivesInput() && UIWidgetPath::hitTest( pScreen->getTree(), point, outPath ) )
                 return pScreen;
         }
         return nullptr;
@@ -449,14 +461,13 @@ namespace sw
         }
 
         // 일시정지(Esc)가 메뉴를 열면 UI 층이 켜지는데, 그 Esc 를 아직 누르고 있어도 입력 맵이 눌린 채 켜진 입력을 Held 로 시작시키므로(`InputMap::update`) Back 은 발화하지 않는다.
-        static const hashed_string s_arrRoutedAction[] = { hashed_string( UIActionName::kAccept ), hashed_string( UIActionName::kTabNext ),
-                                                           hashed_string( UIActionName::kTabPrevious ), hashed_string( UIActionName::kContextMenu ) };
-        for ( const hashed_string& action : s_arrRoutedAction )
+        for ( size_t index = 0; index < SW_COUNT_OF( UIInputRouterInternal::kArrRoutedAction ); ++index )
         {
+            const hashed_string& action = keys._arrRouted[index];
             if ( bTextFocus || uiMap.wasActionTriggered( action ) == false )
                 continue;
             // 위젯이 먼저 처리하고, 아무도 소비하지 않은 탭 · 동작 메뉴 액션은 화면이 처리한다(옵션 메뉴의 탭 줄, 인벤토리의 칸 메뉴).
-            const bool bScreenAction = action != s_arrRoutedAction[0];
+            const bool bScreenAction = index != 0;
             const bool bRouted       = routeAction( *pActive, action, float2{} );
             const bool bHandled      = bRouted || ( bScreenAction && pActive->onUnhandledAction( action ) );
             if ( bHandled )

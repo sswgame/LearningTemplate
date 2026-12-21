@@ -12,6 +12,16 @@
 
 namespace sw
 {
+    namespace
+    {
+        /** @brief 슬라이더 이름의 해시입니다. `onTick` 이 매 틱 찾으므로 한 번만 만든다. */
+        const hashed_string& getAmountName()
+        {
+            static const hashed_string s_amountName( QuantityDialogScreen::kAmountName );
+            return s_amountName;
+        }
+    } // namespace
+
     void QuantityDialogViewModel::setTitle( const string& title )
     {
         (void)SW_SET_VIEW_MODEL_FIELD( _title, title );
@@ -63,7 +73,7 @@ namespace sw
         _onResult     = onResult;
         _viewModel.setTitle( title );
         _viewModel.setCount( _initialCount );
-        SliderWidget* pAmount = getTree().findWidget<SliderWidget>( hashed_string( kAmountName ) );
+        SliderWidget* pAmount = getTree().findWidget<SliderWidget>( getAmountName() );
         if ( pAmount != nullptr )
         {
             pAmount->setRange( 1.0f, static_cast<float32>( _maxCount ), 1.0f );
@@ -73,7 +83,7 @@ namespace sw
 
     int32 QuantityDialogScreen::getCount() const
     {
-        const SliderWidget* pAmount = getTree().findWidget<SliderWidget>( hashed_string( kAmountName ) );
+        const SliderWidget* pAmount = getTree().findWidget<SliderWidget>( getAmountName() );
         // 슬라이더가 없는 문서는 처음 값 그대로다(고를 수 없는 창 — 문서 오류는 열 때 문서 생성 단계가 알린다).
         const int32 count = pAmount != nullptr ? MathUtil::roundToInt<int32>( pAmount->getValue() ) : _initialCount;
         return MathUtil::clamp( count, 1, _maxCount );

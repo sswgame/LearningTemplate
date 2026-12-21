@@ -229,6 +229,8 @@ namespace sw
         {
             const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
             const string            before  = PropertySerializer::formatPropertyText( leaf, ObjectAddress{ pOwner }, context );
+            if ( before == value._text )
+                return false; // 끝에서 바꾸는 칸은 대부분 프레임이 같은 글이다 — 다시 적고 글로 만들지 않는다
             if ( PropertySerializer::applyPropertyText( leaf, MutableObjectAddress{ pOwner }, value._text, context ) == false )
                 return false;
             bChanged = PropertySerializer::formatPropertyText( leaf, ObjectAddress{ pOwner }, context ) != before;
