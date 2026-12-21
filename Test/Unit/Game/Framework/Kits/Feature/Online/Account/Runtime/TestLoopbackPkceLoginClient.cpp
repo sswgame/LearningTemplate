@@ -16,6 +16,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/LoopbackStreamNetwork.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestLoopbackPkceLoginClient )
 
@@ -42,6 +43,10 @@ namespace
     struct PkceTestUtil
     {
         static constexpr const utf8* kServerNonceText = "0123456789abcdef0123456789abcdef"; ///< 계정 서버가 낸 모양(소문자 16진 32 자)
+        static constexpr const utf8* kRedirectServerField = "_redirectServer";             ///< `LoopbackPkceLoginClient` 의 `PROPERTY( Transient )` 칸
+
+        /** @brief 리다이렉트 서버가 듣는 포트입니다. */
+        static uint16 getRedirectPort( const LoopbackPkceLoginClient& login ) { return test::ReflectedFieldRead::readReference<HTTPServer>( login, kRedirectServerField ).getListenPort(); }
 
         static LoginNonce makeServerNonce()
         {
@@ -139,7 +144,7 @@ namespace
         {
             HTTPClientRequest                        request;
             StringBuilder<constant::buffer::kMax256> url;
-            url.appendFormat( "http://127.0.0.1:%#/callback?%#", static_cast<int32>( _login.getRedirectPort() ), query );
+            url.appendFormat( "http://127.0.0.1:%#/callback?%#", static_cast<int32>( PkceTestUtil::getRedirectPort( _login ) ), query );
             request._url = SecureURL::parseFromConfig( url.view() ).value();
             (void)_redirectSender.submitRequest( request );
             poll();
@@ -170,7 +175,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, OpensTheAuthorizationURL )
     SW_EXPECT_EQUAL( string( "code" ), PkceTestUtil::find( listQuery, "response_type" ) );
     SW_EXPECT_EQUAL( string( "desktop-client" ), PkceTestUtil::find( listQuery, "client_id" ) );
     StringBuilder<constant::buffer::kMax64> redirectURI;
-    redirectURI.appendFormat( "http://127.0.0.1:%#/callback", static_cast<int32>( rig._login.getRedirectPort() ) );
+    redirectURI.appendFormat( "http://127.0.0.1:%#/callback", static_cast<int32>( PkceTestUtil::getRedirectPort( rig._login ) ) );
     SW_EXPECT_EQUAL( string( redirectURI.view() ), PkceTestUtil::find( listQuery, "redirect_uri" ) );
     SW_EXPECT_EQUAL( string( "openid profile" ), PkceTestUtil::find( listQuery, "scope" ) );
     SW_EXPECT_EQUAL( string( "S256" ), PkceTestUtil::find( listQuery, "code_challenge_method" ) );
@@ -269,7 +274,7 @@ SW_TEST_CASE( LoopbackPkceLoginClientTest, CraftedStateIsIgnoredAndDenialCancels
 
     HTTPClientRequest                       other;
     StringBuilder<constant::buffer::kMax64> otherURL;
-    otherURL.appendFormat( "http://127.0.0.1:%#/favicon.ico", static_cast<int32>( rig._login.getRedirectPort() ) );
+    otherURL.appendFormat( "http://127.0.0.1:%#/favicon.ico", static_cast<int32>( PkceTestUtil::getRedirectPort( rig._login ) ) );
     other._url = SecureURL::parseFromConfig( otherURL.view() ).value();
     (void)rig._redirectSender.submitRequest( other );
     rig.poll();

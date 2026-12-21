@@ -29,9 +29,12 @@ namespace sw
      * @class OidcLoginProvider
      * @brief OIDC ID 토큰 제공자입니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_SERVER_API OidcLoginProvider final : public IPlatformLoginProvider
     {
     public:
+        REFLECT_DEV_BODY();
+
         /** @brief 티켓 `ID 토큰[|nonce[|인가 코드]]` 의 조각입니다. 원본 티켓 글을 가리키므로 그 수명 안에서만 씁니다. */
         struct TicketParts
         {
@@ -55,9 +58,6 @@ namespace sw
         int32  pollVerifications( vector<PlatformLoginVerification>& outListVerification ) override;
         void   update( UnixMilliseconds now ) override;
 
-        const JWKSKeyCache& getKeyCache() const { return _keyCache; }
-        int32               getJWKSFetchCount() const { return _jwksFetchCount; }
-
     private:
         struct PendingTicket
         {
@@ -78,7 +78,8 @@ namespace sw
         Decision evaluate( const PendingTicket& pending, UnixMilliseconds now, PlatformLoginVerification& outVerification );
 
     private:
-        PlatformLoginProviderConfig            _settings;
+        PlatformLoginProviderConfig _settings;
+        PROPERTY( Transient )
         JWKSKeyCache                           _keyCache;
         vector<PendingTicket>                  _listPending;
         EventBuffer<PlatformLoginVerification> _verificationBuffer;
@@ -88,7 +89,8 @@ namespace sw
         uint64                                 _jwksRequestID;
         UnixMilliseconds                       _lastFetchStart;
         uint32                                 _fetchGeneration; ///< 끝난 받기의 횟수이다
-        int32                                  _jwksFetchCount;
-        uint8                                  _bLastFetchFailed;
+        PROPERTY( Transient )
+        int32 _jwksFetchCount;
+        uint8 _bLastFetchFailed;
     };
 } // namespace sw

@@ -222,8 +222,6 @@ namespace sw
         IBalanceChangedListener& getBalanceNotification() { return _balanceNotification; }
         // 예약 작업 — 보존 검사 회차를 차지했다
         void onScheduledRun( const ScheduledRun& run );
-        /** @brief 마지막 보존 검사가 맞았으면 true 입니다(검사 전에는 false). */
-        bool wasLastAuditBalanced() const { return _bLastAuditBalanced == SW_TRUE; }
 
         /** @brief 요청 하나를 결과 @p outcome 과 응답 @p reply 로 끝냅니다. 저장 일의 완료와 영수증 거절이 부릅니다. 응답과 지표를 처리합니다. */
         template <typename TReply>
@@ -327,10 +325,11 @@ namespace sw
         ServicePeriodicJob                        _deliveryJob;               ///< 남은 지급 알림 훑기이다. 기동 직후 한 번, 그 뒤 `_deliveryScanInterval` 마다
         SharedWindowCounter                       _receiptWindow;             ///< 계정마다 영수증 지급 요청을 세는 서버 전체 창이다(`attachCache` 가 붙이고 `shutdown` 이 뗀다)
         unordered_set<uint64>                     _uniqueSetWindowCall;       ///< 창 셈의 답을 기다리는 지급 요청이다. `shutdown` 이 창을 떼며 `kUnavailable` 로 끝낸다
-        uint8                                     _bLastAuditBalanced;
-        uint8                                     _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
-        UnixMilliseconds                          _now;
-        shared_ptr<const OfferCatalog>            _pCheckedOffers; ///< 자산 검사를 지난 마지막 상품 카탈로그 판(`acquireCheckedOffers`)
-        shared_ptr<const OfferCatalog>            _pRefusedOffers; ///< 검사에 진 마지막 판. 같은 판의 오류를 되풀이하지 않으려고 든다(쥐고 있어야 그 주소에 새 판이 오지 않는다)
+        PROPERTY( Transient )
+        uint8                          _bLastAuditBalanced;
+        uint8                          _bRefundCursorsRestored; ///< 기준 시각을 제공자에 넘겼다(넘길 제공자가 없어도 선다)
+        UnixMilliseconds               _now;
+        shared_ptr<const OfferCatalog> _pCheckedOffers; ///< 자산 검사를 지난 마지막 상품 카탈로그 판(`acquireCheckedOffers`)
+        shared_ptr<const OfferCatalog> _pRefusedOffers; ///< 검사에 진 마지막 판. 같은 판의 오류를 되풀이하지 않으려고 든다(쥐고 있어야 그 주소에 새 판이 오지 않는다)
     };
 } // namespace sw

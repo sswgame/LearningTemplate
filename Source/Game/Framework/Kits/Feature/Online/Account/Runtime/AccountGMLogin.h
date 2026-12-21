@@ -29,9 +29,12 @@ namespace sw
      * @class AccountGMLogin
      * @brief 계정 이름 · 비밀번호 로그인 한 번을 맡습니다.
      */
+    REFLECT( DevOnly )
     class SW_KIT_API AccountGMLogin
     {
     public:
+        REFLECT_DEV_BODY();
+
         AccountGMLogin();
         AccountGMLogin( const AccountGMLogin& )            = delete; // 서비스 클라이언트가 계정 클라이언트를 가리킨다
         AccountGMLogin& operator=( const AccountGMLogin& ) = delete;
@@ -47,10 +50,10 @@ namespace sw
 
         AccountGMLoginState getState() const { return _state; }
         /** @brief 실패 이유를 글로 적습니다(실패가 아니면 빈 글). */
-        const string&  getFailureText() const { return _failureText; }
-        AccountClient& getAccountClient() { return _account; }
+        const string& getFailureText() const { return _failureText; }
 
     private:
+        PROPERTY( Transient )
         AccountClient       _account;
         string              _loginName;
         SecretText          _password;

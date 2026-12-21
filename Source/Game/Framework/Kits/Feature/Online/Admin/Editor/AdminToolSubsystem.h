@@ -24,9 +24,11 @@ namespace sw::editor
      * @brief GM 도구 패널 하나가 쓰는 명령 보내기와 결과 보관입니다.
      * @details 이 확장이 기여하는 에디터 서브시스템이다(`SW_EDITOR_SUBSYSTEM`) — 에디터 범위가 소유하고 패널은 `find()` 로 찾는다.
      */
+    REFLECT( DevOnly )
     class AdminToolSubsystem final : public EditorSubsystem
     {
     public:
+        REFLECT_DEV_BODY();
         SW_SUBSYSTEM_NAME( "AdminToolSubsystem" );
 
         /** @brief 감사 열람이 한 번에 가져오는 줄 수입니다. */
@@ -100,14 +102,11 @@ namespace sw::editor
         // 3) 결과
         // ------------------------------------------------------------------------------
         bool                              hasLookup() const { return _bHasLookup; }
-        AccountID                         getLookupAccountID() const { return _lookupAccountID; }
         const AdminReply&                 getLookup() const { return _lookup; }
         const vector<ServiceAuditEntry>&  getAuditRows() const { return _lookupAudit._listAudit; }
         const vector<ServiceReport>&      getReports() const { return _reports._listReport; }
         const vector<AdminLiveEventView>& getLiveEvents() const { return _liveEvents._listLiveEvent; }
         const AdminServiceResult&         getLastResult() const { return _lastResult; }
-        uint16                            getLastMethod() const { return _lastMethod; }
-        bool                              wasLastReplayed() const { return _bLastReplayed; }
         const string&                     getStatusLine() const { return _statusLine; }
         /** @brief 응답을 받은 명령의 수입니다. */
         int32 getCompletedCount() const { return _completedCount; }
@@ -179,10 +178,11 @@ namespace sw::editor
         string                 _statusLine;
         int32                  _completedCount;
         int32                  _pendingCount;
-        AccountID              _lookupAccountID;
-        AdminServiceResult     _lastResult;
-        uint16                 _lastMethod;
-        uint8                  _bHasLookup    : 1;
-        uint8                  _bLastReplayed : 1;
+        PROPERTY( Transient )
+        AccountID          _lookupAccountID;
+        AdminServiceResult _lastResult;
+        PROPERTY( Transient )
+        uint16 _lastMethod;
+        uint8  _bHasLookup : 1;
     };
 } // namespace sw::editor
