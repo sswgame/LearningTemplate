@@ -1617,7 +1617,7 @@ namespace sw
         const auto statsIt = _mapAccountStats.find( accountID );
         if ( statsIt == _mapAccountStats.end() || statsIt->second._bLoaded == SW_FALSE )
             return AccountStatLookup::NotLoaded;
-        const auto valueIt = statsIt->second.ContainerUtil::find( statsIt->second._mapValue, statName );
+        const auto valueIt = ContainerUtil::find( statsIt->second._mapValue, statName );
         if ( valueIt == statsIt->second._mapValue.end() )
             return AccountStatLookup::Missing;
         outValue = valueIt->second;
