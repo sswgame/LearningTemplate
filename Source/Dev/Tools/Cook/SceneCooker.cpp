@@ -108,23 +108,15 @@ namespace sw
 
             /**
              * @brief 데이터 레이어를 넘는 참조를 찾습니다. 대상의 레이어가 가리키는 쪽의 레이어에 모두 들어 있어야 한다 — 그래야 가리키는 쪽이 오를 때 대상이 늘 올라 있다. 셀을 넘는 참조와 같은 규칙이다.
-             * @return 위반이 있으면 씬 오브젝트마다 오류를 남기고 false 입니다. 레이어를 쓰지 않는 씬은 짓지 않고 true 입니다.
+             * @return 위반이 있으면 씬 오브젝트마다 오류를 남기고 false 입니다. @p placement 는 @p doc 을 모든 레이어로 지은 씬입니다.
              */
-            [[nodiscard]] static bool validateDataLayerReferences( const SceneEngineSubsystems& services, const SceneDocument& doc, string_view scenePath )
+            [[nodiscard]] static bool validateDataLayerReferences( Scene& placement, const SceneDocument& doc, string_view scenePath )
             {
-                bool                                                         bHasLayered = false;
                 unordered_map<uint64, const SceneDocument::SceneObjectNode*> mapNodeByFileID;
                 for ( const SceneDocument::SceneObjectNode& sceneObject : doc._listSceneObjectNode )
                 {
-                    bHasLayered = bHasLayered || sceneObject._listDataLayer.empty() == false;
                     mapNodeByFileID.emplace( sceneObject._fileID, &sceneObject );
                 }
-                if ( bHasLayered == false )
-                    return true;
-
-                Scene placement{ "SceneCooker.DataLayers", services };
-                if ( placement.instantiateAllDataLayers( doc ) == false )
-                    return false;
                 unordered_map<uint64, GameObject*> mapObjectByFileID;
                 placement.collectObjectsByFileID( mapObjectByFileID );
                 ObjectSavedIDMap mapSavedID;
@@ -153,18 +145,36 @@ namespace sw
             }
 
             /**
-             * @brief 씬 @p source 가 쓰는 렌더 기능(`SceneCooker::collectRenderFeatures`)을 @p featureCheck 로 대조합니다. 대조 밖(자리 없음 · 팩이 담지 않음)이면 씬을 짓지 않고 true 입니다.
+             * @brief @p placement(@p doc 을 모든 레이어로 지은 씬)가 쓰는 렌더 기능(`SceneCooker::collectRenderFeatures`)을 @p featureCheck 로 대조합니다.
              */
-            [[nodiscard]] static bool validateRenderFeatures( const SceneEngineSubsystems& services, const SceneDocument& doc, const CookSourceFile& source, const ShippedRenderFeatureCheck& featureCheck )
+            [[nodiscard]] static bool validateRenderFeatures( Scene& placement, const CookSourceFile& source, const ShippedRenderFeatureCheck& featureCheck )
             {
-                if ( featureCheck.shouldCheck( source.getAssetID() ) == false )
-                    return true;
-                Scene placement{ "SceneCooker.RenderFeatures", services };
-                if ( placement.instantiateAllDataLayers( doc ) == false || placement.getObjectManager() == nullptr ) // 끈 레이어도 실행 중에 켤 수 있다
+                if ( placement.getObjectManager() == nullptr )
                     return false;
                 vector<RenderPipelineFeature> listFeature;
                 SceneCooker::collectRenderFeatures( *placement.getObjectManager(), listFeature );
                 return featureCheck.validate( source.getPath().str(), listFeature );
+            }
+
+            /**
+             * @brief 쿠킹한 씬 @p doc 의 레이어를 넘는 참조와 배포 계열이 그리지 못하는 렌더 기능을 대조합니다. 둘 다 같은 문서를 모든 레이어로 짓는 씬 하나를 쓴다.
+             * @return 해당하는 대조가 없으면 씬을 짓지 않고 true 입니다. 위반 · 짓기 실패는 false 입니다.
+             */
+            [[nodiscard]] static bool validatePlacement( const SceneEngineSubsystems& services, const SceneDocument& doc, const CookSourceFile& source, const ShippedRenderFeatureCheck& featureCheck )
+            {
+                const bool bCheckLayers   = VectorUtil::containsIf( doc._listSceneObjectNode, []( const SceneDocument::SceneObjectNode& sceneObject )
+                  { return sceneObject._listDataLayer.empty() == false; } );
+                const bool bCheckFeatures = featureCheck.shouldCheck( source.getAssetID() );
+                if ( bCheckLayers == false && bCheckFeatures == false )
+                    return true;
+                Scene placement{ "SceneCooker.Placement", services };
+                if ( placement.instantiateAllDataLayers( doc ) == false ) // 끈 레이어도 실행 중에 켤 수 있다
+                    return false;
+                // 레이어를 넘는 참조도 쿠킹 실패다 — 레이어를 끈 채 오른 쪽의 참조가 조용히 끊긴다.
+                if ( bCheckLayers && validateDataLayerReferences( placement, doc, source.getPath().str() ) == false )
+                    return false;
+                // 배포 계열이 그리지 못하는 씬 기능(모바일의 볼륨 안개 …)도 쿠킹 실패다 — 런타임은 평범한 하늘 · 안개로 조용히 바꿔 그린다.
+                return bCheckFeatures == false || validateRenderFeatures( placement, source, featureCheck );
             }
 
             /**
@@ -246,11 +256,7 @@ namespace sw
                     SW_LOG_WARNING_ID( "SceneCooker.SceneObjectsCouldNot", "Scene '%#': %# of %# entities could not be cooked to binary state - they keep XML.", scenePath.str(), statefulCount - cookedCount,
                                        statefulCount );
                 }
-                // 레이어를 넘는 참조도 쿠킹 실패다 — 레이어를 끈 채 오른 쪽의 참조가 조용히 끊긴다.
-                if ( validateDataLayerReferences( services, doc, scenePath.str() ) == false )
-                    return CookOutputResult::Failed;
-                // 배포 계열이 그리지 못하는 씬 기능(모바일의 볼륨 안개 …)도 쿠킹 실패다 — 런타임은 평범한 하늘 · 안개로 조용히 바꿔 그린다.
-                if ( validateRenderFeatures( services, doc, source, featureCheck ) == false )
+                if ( validatePlacement( services, doc, source, featureCheck ) == false )
                     return CookOutputResult::Failed;
                 // 스트리밍하는 씬은 씬 오브젝트를 셀로 나눈다. 셀을 넘는 참조가 있으면 쿠킹 실패다 — 런타임에 조용히 끊기는 참조를 싣지 않는다.
                 if ( SceneCellSplitter::split( services, doc, scenePath.str() ) == false )

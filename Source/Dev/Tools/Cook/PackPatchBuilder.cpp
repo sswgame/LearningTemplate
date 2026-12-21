@@ -82,9 +82,9 @@ namespace sw
                     }
                     vector<string> listPathInPack;
                     reader.collectAllEntryPaths( listPathInPack );
+                    vector<uint8> bytes; // 파일마다 다시 할당하지 않는다(`readFile` 이 비우고 용량은 둔다)
                     for ( const string& pathInPack : listPathInPack )
                     {
-                        vector<uint8> bytes;
                         if ( reader.readFile( pathInPack, ByteRange::whole(), bytes ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", outListPackPath[packIndex].str(), pathInPack );
