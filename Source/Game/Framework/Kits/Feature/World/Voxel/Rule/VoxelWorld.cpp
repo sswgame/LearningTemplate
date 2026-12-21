@@ -420,10 +420,7 @@ namespace sw
 
     VoxelChunk* VoxelWorld::findChunkMutable( int32 chunkX, int32 chunkZ )
     {
-        if ( isChunkInside( chunkX, chunkZ ) == false )
-            return nullptr;
-        const auto chunkIt = _mapChunk.find( makeChunkKey( chunkX, chunkZ ) );
-        return chunkIt != _mapChunk.end() ? &chunkIt->second : nullptr;
+        return const_cast<VoxelChunk*>( findChunk( chunkX, chunkZ ) ); // 조회는 한 곳 — 상수 · 비상수 두 벌을 두지 않는다
     }
 
     void VoxelWorld::advanceChunkRevision( int32 chunkX, int32 chunkZ )

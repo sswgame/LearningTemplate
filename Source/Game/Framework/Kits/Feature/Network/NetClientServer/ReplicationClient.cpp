@@ -22,6 +22,7 @@ namespace sw
         , _renderClock{}
         , _stride{ 1 }
         , _messageWriter{}
+        , _intentWriter{}
         , _acceptedTypes{ acceptedTypes }
         , _bracket{}
     {
@@ -230,13 +231,13 @@ namespace sw
                              NetClientServerMessage::kMaxClaimsPerIntent );
             return false;
         }
-        BitWriter intentWriter;
-        if ( ReplicationIntentWire::write( intentWriter, intent, listClaim, pawnNetObjectID ) == false )
+        _intentWriter.clear();
+        if ( ReplicationIntentWire::write( _intentWriter, intent, listClaim, pawnNetObjectID ) == false )
         {
             SW_LOG_ERROR_ID( "ReplicationClient.ReplicationClientControlIntentTick", "ReplicationClient: control intent for tick %# could not be written - not sent", tick );
             return false;
         }
         // 쓴 바이트를 그대로 넘긴다 — 틱마다 사본 벡터를 만들지 않는다(입력 창이 제 저장소로 베낀다).
-        return sendInput( tick, span<const uint8>{ intentWriter.getBytes().data(), static_cast<size_t>( intentWriter.getByteCount() ) } );
+        return sendInput( tick, span<const uint8>{ _intentWriter.getBytes().data(), static_cast<size_t>( _intentWriter.getByteCount() ) } );
     }
 } // namespace sw

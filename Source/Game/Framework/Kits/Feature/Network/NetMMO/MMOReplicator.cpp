@@ -54,13 +54,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 갱신 하나입니다. 타입 번호가 없어 복제 객체(`MMONetObject`)를 만들지 않는다. */
-            struct ReceivedUpdate
-            {
-                vector<uint8>            _listState{};
-                MMONetObjectUpdateHeader _header{};
-            };
-
             /**
              * @brief 새로 보임 하나를 읽습니다. 깨졌거나 타입 번호가 @p acceptedTypes 에 없으면 nullopt 입니다.
              * @details 타입 번호를 정수에서 `NetObjectTypeID` 로 바꾸는 자리는 여기 하나다. 모르는 번호는 오류 로그를 남긴다(서버 · 클라이언트의 표가 어긋난 빌드거나 조작이다).
@@ -86,11 +79,11 @@ namespace sw
                 return std::move( netObject );
             }
 
-            [[nodiscard]] static bool readUpdate( BitReader& reader, ReceivedUpdate& outUpdate )
+            [[nodiscard]] static bool readUpdate( BitReader& reader, MMONetObjectUpdateHeader& outHeader, vector<uint8>& outListState )
             {
-                if ( ReplicatedLayout::readFull( reader, outUpdate._header, nullptr ) != LayoutReadResult::Ok )
+                if ( ReplicatedLayout::readFull( reader, outHeader, nullptr ) != LayoutReadResult::Ok )
                     return false;
-                return reader.readBlob( outUpdate._listState, NetMMOMessage::kMaxStateBytes ) && reader.hasFailed() == false;
+                return reader.readBlob( outListState, NetMMOMessage::kMaxStateBytes ) && reader.hasFailed() == false;
             }
 
             /**
@@ -822,20 +815,24 @@ namespace sw
         const uint32 tick   = reader.readVarUint<uint32>();
         if ( reader.hasFailed() )
             return NetHandleResult::Malformed;
-        vector<MMOReplicatorInternal::ReceivedUpdate> listUpdate; // 끝까지 읽고 남는 비트가 없을 때만 적용한다
+        // 끝까지 읽고 남는 비트가 없을 때만 적용한다. 갱신 칸은 메시지 사이에 재사용해 갱신마다 상태 버퍼를 할당하지 않는다.
+        size_t updateCount = 0;
         while ( reader.hasFailed() == false && reader.readBool() )
         {
-            MMOReplicatorInternal::ReceivedUpdate update;
-            if ( MMOReplicatorInternal::readUpdate( reader, update ) == false )
+            if ( updateCount == _listScratchUpdate.size() )
+                _listScratchUpdate.emplace_back();
+            ReceivedUpdate& update = _listScratchUpdate[updateCount];
+            if ( MMOReplicatorInternal::readUpdate( reader, update._header, update._listState ) == false )
                 return NetHandleResult::Malformed;
-            listUpdate.push_back( std::move( update ) );
+            ++updateCount;
         }
         if ( reader.readEnd() == false )
             return NetHandleResult::Malformed;
-        for ( MMOReplicatorInternal::ReceivedUpdate& update : listUpdate )
+        for ( size_t updateIndex = 0; updateIndex < updateCount; ++updateIndex )
         {
-            const uint32 netObjectID   = update._header._netObjectID;
-            const auto   netObjectIter = _mapNetObject.find( netObjectID );
+            const ReceivedUpdate& update        = _listScratchUpdate[updateIndex];
+            const uint32          netObjectID   = update._header._netObjectID;
+            const auto            netObjectIter = _mapNetObject.find( netObjectID );
             if ( netObjectIter == _mapNetObject.end() )
                 continue; // 새로 보임보다 먼저 왔거나 이미 보이지 않게 된 복제 객체이므로 버린다
             ClientNetObject& entry = netObjectIter->second;
@@ -846,7 +843,7 @@ namespace sw
             }
             entry._tick                 = tick;
             entry._netObject._position  = AbsolutePosition{ update._header._position };
-            entry._netObject._listState = std::move( update._listState );
+            entry._netObject._listState = update._listState;     // 복사 대입은 항목의 용량을 재사용한다
             if ( entry._state == ClientNetObjectState::Visible ) // 보류 중이면 놓을 때 마지막 상태로 알린다
                 _eventBuffer.push( MMOClientEvent{ netObjectID, MMOClientEvent::Kind::Updated, entry._staticObjectID } );
         }
