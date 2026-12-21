@@ -60,11 +60,8 @@ namespace sw
                         builder.appendFormat( " %#", name );
                 }
                 if ( bExpectedFound == false )
-                {
                     builder.appendFormat( " - %# is not among them", listArgument[2] );
-                    return DevCommandFailure::make( builder.view() );
-                }
-                return DevCommandReply::ok( builder.toString() );
+                return DevCommandReply::okOrFailure( bExpectedFound, builder.view() );
             }
 
             /** @brief `matswitch <머티리얼> <스위치> <0|1>` — 캐시에 든 머티리얼의 런타임 스위치를 바꿉니다. 시나리오가 런타임 퍼뮤테이션 전환(물체가 사라지지 않는다)을 확인할 때 쓴다. */

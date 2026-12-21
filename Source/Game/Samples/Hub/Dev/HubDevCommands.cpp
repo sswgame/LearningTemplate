@@ -91,12 +91,12 @@ namespace sw
                 const HubSimulationComponent* const pHub = findHub();
                 if ( pHub == nullptr )
                     return DevCommandFailure::make( kNoHubReply );
-                const HubAvatarAgent&                    agent = pHub->getClient().getAgent();
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel, agent._shownExperience,
-                                           agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize, pHub->getClient().getView().getNetObjectCount() );
-                SW_LOG_INFO_ID( "Hub.Status", "[Hub] %#", replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                const HubAvatarAgent& agent = pHub->getClient().getAgent();
+                DevCommandReply       reply = DevCommandReply::okFormat( "hub: avatar %# level %# experience %# coins %# herbs %# defeats %# party %# visible %#", agent._avatarID, agent._shownLevel,
+                                                                         agent._shownExperience, agent._shownCoins, agent._shownHerbCount, agent._shownDefeatCount, agent._shownPartySize,
+                                                                         pHub->getClient().getView().getNetObjectCount() );
+                SW_LOG_INFO_ID( "Hub.Status", "[Hub] %#", reply.toString() );
+                return reply;
             }
 
             /** @brief 첫 짐승(`HubSimulation::kPlacementIDBase`)의 복제된 체력입니다. 보이지 않거나 쓰러졌으면 값이 없습니다. */

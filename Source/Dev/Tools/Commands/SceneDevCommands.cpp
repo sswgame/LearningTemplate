@@ -60,13 +60,7 @@ namespace sw
                 {
                     vector<string> listActive;
                     layers.collectActiveLayers( listActive );
-                    StringBuilder<constant::buffer::kMax512> reply;
-                    reply.append( "active data layers:" );
-                    for ( const string& layer : listActive )
-                    {
-                        reply.appendFormat( " %#", layer );
-                    }
-                    return DevCommandReply::ok( reply.toString() );
+                    return DevCommandReply::okFormat( "active data layers: %#", StringUtil::join( listActive, " " ) );
                 }
                 bool bOn = false;
                 if ( DevCommandRegistrySubsystem::readOptionalBoolArgument( listArgument, 1, bOn ) == false )

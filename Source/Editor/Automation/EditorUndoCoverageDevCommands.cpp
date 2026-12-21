@@ -225,9 +225,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax128> replyBuilder;
                 replyBuilder.appendFormat( "undo coverage: checked %# skipped %# failed %#", checked, skipped, failed );
                 SW_LOG_INFO_ID( "Editor.UndoCoverageResult", "%#", replyBuilder.view() );
-                if ( failed > 0 || checked == 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okOrFailure( failed == 0 && checked > 0, replyBuilder.view() );
             }
 
             // ------------------------------------------------------------------------------
@@ -391,9 +389,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax128> replyBuilder;
                 replyBuilder.appendFormat( "property undo coverage: checked %# unchanged %# failed %#", count._checked, count._unchanged, count._failed );
                 SW_LOG_INFO_ID( "Editor.UndoCoveragePropertyResult", "%#", replyBuilder.view() );
-                if ( count._failed > 0 || count._checked == 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandReply::okOrFailure( count._failed == 0 && count._checked > 0, replyBuilder.view() );
             }
 
             /**
