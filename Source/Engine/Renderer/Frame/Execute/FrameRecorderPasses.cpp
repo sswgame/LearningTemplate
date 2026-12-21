@@ -817,9 +817,10 @@ namespace sw
         }
         if ( beginColorPassMrt( context, arrNames, arrLoads, colorCount, passDepth, getColorLoadFor( passDepth ) ) == false )
             return;
-        const bool bDepthAlreadyWritten = input._passType == RenderPassKind::ForwardOpaque && _bHasExecutedDepthPrepass.load() != 0 &&
-                                          _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite ) != nullptr;
-        const RHIPipelineStateHandle psoForward = bDepthAlreadyWritten ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite ) : _psoManager.getPassPSO( input._passDesc );
+        const RHIPipelineStateHandle psoNoDepthWrite = input._passType == RenderPassKind::ForwardOpaque && _bHasExecutedDepthPrepass.load() != 0
+                                                         ? _psoManager.getEnginePSO( RenderPassKind::ForwardOpaqueNoDepthWrite )
+                                                         : nullptr;
+        const RHIPipelineStateHandle psoForward      = psoNoDepthWrite != nullptr ? psoNoDepthWrite : _psoManager.getPassPSO( input._passDesc );
         drawSceneMeshes( context, psoForward, input._bTransparentBatch );
         context.endRenderPass();
     }
@@ -841,7 +842,8 @@ namespace sw
         const bool           bHasTargets     = pAlbedoTarget != nullptr && pNormalTarget != nullptr && findTransient( *pNormalTarget ) != nullptr &&
                                  pMaterialTarget != nullptr && findTransient( *pMaterialTarget ) != nullptr && pVelocityTarget != nullptr && findTransient( *pVelocityTarget ) != nullptr &&
                                  pCustomTarget != nullptr && findTransient( *pCustomTarget ) != nullptr && pSceneTarget != nullptr && findTransient( *pSceneTarget ) != nullptr;
-        if ( bHasTargets == false || _psoManager.getPassPSO( input._passDesc ) == nullptr )
+        const RHIPipelineStateHandle psoGBuffer = _psoManager.getPassPSO( input._passDesc );
+        if ( bHasTargets == false || psoGBuffer == nullptr )
             return;
         const hashed_string&      albedoTarget = *pAlbedoTarget;
         const hashed_string       arrNames[]   = { albedoTarget, *pNormalTarget, *pMaterialTarget, *pVelocityTarget, *pCustomTarget, *pSceneTarget };
@@ -853,7 +855,7 @@ namespace sw
         registerDeclaredInputs( context, input._passDesc );
         if ( beginColorPassMrt( context, arrNames, arrLoads, GBufferLayout::kAttachmentCount, passDepth, getColorLoadFor( passDepth ) ) == false )
             return;
-        drawSceneMeshes( context, _psoManager.getPassPSO( input._passDesc ), input._bTransparentBatch );
+        drawSceneMeshes( context, psoGBuffer, input._bTransparentBatch );
         context.endRenderPass();
     }
 
