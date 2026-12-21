@@ -487,6 +487,12 @@ namespace sw
                     _state._lensFlare.prepare( phase, _state._listFrameLensFlare, packet._viewProj, static_cast<float32>( packet._viewportWidth ) / static_cast<float32>( packet._viewportHeight ) );
                 else
                     _state._lensFlare.prepare( phase, {}, packet._viewProj, 1.0f );
+                // 이미지 구간의 텍스처 로드는 기록 전에 청한다(기록은 병렬일 수 있고 `requestReady` 는 항목을 더한다).
+                for ( const LensFlareDrawRange& range : _state._lensFlare.getDrawRanges() )
+                {
+                    if ( range._pTexturePath != nullptr )
+                        (void)_state._pathTextures.requestReady( *range._pTexturePath, "lens flare sprite" );
+                }
             }
             {
                 SW_PROFILE_SCOPE( "RT.Packet.extraViews" );

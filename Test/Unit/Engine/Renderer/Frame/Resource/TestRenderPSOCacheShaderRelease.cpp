@@ -220,6 +220,32 @@ SW_TEST_CASE( RenderPSOCacheTest, MaterialVariantKeyComparesEveryAxis )
 }
 
 /**
+ * @brief [RenderPSOCacheTest] 핸들과 상태를 함께 묻는 조회는 준비된 변형만 핸들로 내고 상태는 항상 돌려준다
+ * @details 변이: 만드는 중 · 실패 항목의 핸들을 그대로 내면 셋째 · 다섯째 단언이 진다. 상태를 쓰지 않으면 상태 단언이 진다.
+ */
+SW_TEST_CASE( RenderPSOCacheTest, FindMaterialPSOReturnsHandleAndStateInOneLookup )
+{
+    const RHIPipelineStateHandle kReadyPSO{ 9 };
+    RenderPSOCache               cache;
+    cache.setMaterialPSO( makeVariantKey( 3 ), RenderPSOCache::MaterialPSOEntry::ready( makePSO( kReadyPSO ) ) );
+    SW_REQUIRE_TRUE( cache.beginMaterialPSO( makeVariantKey( 2 ) ) );
+    cache.setMaterialPSO( makeVariantKey( 4 ), RenderPSOCache::MaterialPSOEntry::failed() );
+
+    const RenderPSOCache::MaterialPSOLookup absent = cache.findMaterialPSO( makeVariantKey( 1 ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, absent._pso );
+    SW_EXPECT_TRUE( absent._state == RenderPSOCache::MaterialPSOState::Absent );
+    const RenderPSOCache::MaterialPSOLookup building = cache.findMaterialPSO( makeVariantKey( 2 ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, building._pso );
+    SW_EXPECT_TRUE( building._state == RenderPSOCache::MaterialPSOState::Building );
+    const RenderPSOCache::MaterialPSOLookup ready = cache.findMaterialPSO( makeVariantKey( 3 ) );
+    SW_EXPECT_EQUAL( kReadyPSO, ready._pso );
+    SW_EXPECT_TRUE( ready._state == RenderPSOCache::MaterialPSOState::Ready );
+    const RenderPSOCache::MaterialPSOLookup failed = cache.findMaterialPSO( makeVariantKey( 4 ) );
+    SW_EXPECT_EQUAL( RHIPipelineStateHandle{}, failed._pso );
+    SW_EXPECT_TRUE( failed._state == RenderPSOCache::MaterialPSOState::Failed );
+}
+
+/**
  * @brief [RenderPSOCacheShaderReleaseTest] 핫 리로드 앞에 넣은 변형 생성은 받지 않는다 — 줄은 비고, 그 키는 새로 시작할 수 있다
  * @details 변이: 만드는 중인 변형을 남기면(예전) 옛 바이트코드로 만든 PSO 가 그 키의 답이 되고, 패스 PSO 를 놓은 뒤에는 찾는 쪽 없는 옛 키 항목이 쌓인다.
  */

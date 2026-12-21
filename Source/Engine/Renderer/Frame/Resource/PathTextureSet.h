@@ -41,6 +41,8 @@ namespace sw
         const Texture2D* requestReady( const DataPath& path, const utf8* pKind );
         /** @brief 청해 둔 @p path 의 읽힌 텍스처입니다. 청하지 않았거나 읽는 중이거나 못 읽었으면 nullptr 입니다(상태를 바꾸지 않는다 — 기록 중에 부른다). */
         const Texture2D* findReady( const hashed_string& path ) const;
+        /** @brief `requestReady` 로 청해 둔 @p path 의 읽힌 텍스처입니다(해시를 만들지 않고 글로 찾는다 — 기록 중에 부른다). 청하지 않았거나 읽는 중이거나 못 읽었으면 nullptr 입니다. */
+        const Texture2D* findReady( const DataPath& path ) const;
         /** @brief `findReady` 의 텍스처가 GPU 자원까지 갖췄으면 그 SRV, 아니면 kInvalidDescriptorIndex 입니다. */
         RHITextureSRVIndex findReadySRV( const hashed_string& path ) const;
         /** @brief 청해 둔 @p path 를 아직 읽는 중이면 true 입니다(못 읽었거나 청하지 않았으면 false — 기다려도 오지 않는다). */

@@ -76,7 +76,7 @@ namespace sw
 
             // 셰이딩을 바꾸는 모드(Unlit, Normals, Depth, Overdraw)는 조명 항을 셰이더에서 컴파일 아웃한다. 런타임 분기가 아니라 퍼뮤테이션이다.
             // define 은 쿠커와 같은 원본(findViewModeDefine)에서 얻는다. 쿠커가 쿠킹하지 않은 define 은 Shipping 에서 PSO 를 만들 수 없다.
-            const utf8* pViewModeDefine = RenderViewModeInfo::find( viewMode )._pShaderDefine;
+            const utf8* pViewModeDefine = info._pShaderDefine;
             if ( pViewModeDefine == nullptr )
                 return bChanged;
             for ( const string& existing : desc._listShaderDefine )
@@ -295,11 +295,13 @@ namespace sw
 
         forEachSceneMeshPassPSO( [&]( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter )
         {
-            const bool                        bTransparentPass = RenderPassKindInfo::find( passType ).usesTransparentBatch();
+            const RenderPassKindInfo&         passInfo         = RenderPassKindInfo::find( passType );
+            const bool                        bTransparentPass = passInfo.usesTransparentBatch();
             const vector<MaterialPSORequest>& listRequest      = bTransparentPass ? listTransparentRequest : listOpaqueRequest;
+            const uint32                      passViewModeMask = getPassViewModeMask( passInfo, viewModeMask ); // 패스마다 한 번 — 요청마다 표를 다시 찾지 않는다
             for ( const MaterialPSORequest& request : listRequest )
             {
-                ensureRequestMaterialPSOs( passPSO, passType, filter, request, viewModeMask );
+                ensureRequestMaterialPSOs( passPSO, passType, filter, request, passViewModeMask );
             }
         } );
     }
@@ -371,7 +373,7 @@ namespace sw
     }
 
     void MaterialPSOVariantManager::ensureRequestMaterialPSOs( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const MaterialPSORequest& request,
-                                                               uint32 viewModeMask )
+                                                               uint32 passViewModeMask )
     {
         const bool                  bReverseCulling     = ( request._bReverseCulling != SW_FALSE );
         const GPUShaderPermutation* pRequestPermutation = nullptr;
@@ -384,29 +386,25 @@ namespace sw
         // 이 패스가 그리지 않는 배치(외곽선을 켜지 않은 머티리얼)의 변형은 만들지 않는다. 쿠커도 그것을 쿠킹하지 않는다.
         if ( filter.shouldDraw( pRequestPermutation != nullptr ? &pRequestPermutation->_listDefine : nullptr ) == false )
             return;
-        forEachViewMode( getPassViewModeMask( RenderPassKindInfo::find( passType ), viewModeMask ), [&]( RenderViewMode viewMode )
+        forEachViewMode( passViewModeMask, [&]( RenderViewMode viewMode )
         {
             if ( usesPassPSOAsIs( request, viewMode ) )
                 return;
-            if ( pRequestPermutation != nullptr )
-                ensureBaseMaterialPSOVariant( passPSO, passType, filter, *pRequestPermutation, bReverseCulling, viewMode, request._vertexFormat );
             // 퍼뮤테이션이 없는 배치의 변형은 보기 모드 · 컬 반전 · 정점 형식만 적용한다(키의 퍼뮤테이션 해시 0).
             // 따로 둔 기본 변형이 없는 퍼뮤테이션(런타임 스위치가 없거나 모두 꺼진 0 번 조합)은 그 자체가 기본 변형이라 개발 지연(`IMaterialPSODelay`)에 넣지 않는다.
             // 같은 키가 다른 머티리얼의 기본 변형일 수 있다(PSO 키는 셰이더 · define · 렌더 상태만 본다). 늦추면 그 키로 대신 그릴 배치가 빈다.
             const bool bOwnBaseVariant = pRequestPermutation == nullptr || pRequestPermutation->_basePermutation == kInvalidShaderPermutation;
             ensureMaterialPSOVariant( passPSO, passType, pRequestPermutation, pRequestPermutation != nullptr ? pRequestPermutation->_hash : 0, bReverseCulling, viewMode,
-                                      request._vertexFormat, Priority::High, bOwnBaseVariant );
+                                      request._vertexFormat, Priority::High, bOwnBaseVariant, &filter );
         } );
     }
 
     void MaterialPSOVariantManager::ensureBaseMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const MaterialPassFilter& filter, const GPUShaderPermutation& permutation,
                                                                   bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat )
     {
-        // 처음 보는 변형이면 그 기본 변형을 먼저 급한 줄에 넣는다 — 변형보다 먼저 만들어져 그동안 대신 그린다(`resolveBatchPSO`). 이미 있는 변형은 묻지 않는다.
+        // 처음 보는 변형이면 그 기본 변형을 먼저 급한 줄에 넣는다 — 변형보다 먼저 만들어져 그동안 대신 그린다(`resolveBatchPSO`). 부르는 쪽(`ensureMaterialPSOVariant`)이
+        // 변형 키를 방금 올린 뒤에만 부르므로 이미 있는 변형은 여기까지 오지 않는다.
         if ( permutation._basePermutation == kInvalidShaderPermutation )
-            return;
-        const MaterialPSOKey variantKey{ passPSO, permutation._hash, viewMode, vertexFormat, static_cast<uint8>( bReverseCulling ? SW_TRUE : SW_FALSE ) };
-        if ( _pCache->hasMaterialPSO( variantKey ) )
             return;
         const GPUShaderPermutation* pBase = _gpuScene.findShaderPermutation( permutation._basePermutation );
         if ( pBase != nullptr && filter.shouldDraw( &pBase->_listDefine ) )
@@ -414,7 +412,8 @@ namespace sw
     }
 
     void MaterialPSOVariantManager::ensureMaterialPSOVariant( RHIPipelineStateHandle passPSO, RenderPassKind passType, const GPUShaderPermutation* pPermutation,
-                                                              uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority, bool bBaseVariant )
+                                                              uint64 permutationHash, bool bReverseCulling, RenderViewMode viewMode, MeshVertexFormat vertexFormat, Priority priority, bool bBaseVariant,
+                                                              const MaterialPassFilter* pBaseFilter )
     {
         // 키를 `Building` 으로 올린 쪽만 만든다(`beginMaterialPSO`). 셰이더 컴파일이 낄 수 있는 변형은 desc 만 정해 빌더 줄에 넣고(렌더 스레드의 임계 경로에서 뺀다),
         // 결과는 `pollMaterialPSOBuilds` 가 기록 전에 합친다. 드로우 경로는 `Building` 배치를 이번 프레임만 건너뛴다(`RT.PSO.pendingBatches`).
@@ -427,6 +426,9 @@ namespace sw
                 releaseHeldPSORequest( key );
             return;
         }
+        // 키를 처음 올린 변형만 기본 변형을 먼저 급한 줄에 넣는다 — 이미 있는 키는 위 조회 한 번으로 끝낸다.
+        if ( pBaseFilter != nullptr && pPermutation != nullptr )
+            ensureBaseMaterialPSOVariant( passPSO, passType, *pBaseFilter, *pPermutation, bReverseCulling, viewMode, vertexFormat );
         RHIPipelineStateDesc             deferredDesc{};
         RenderPSOCache::MaterialPSOEntry entry = createMaterialPSOVariant( passPSO, passType, pPermutation, viewMode, bReverseCulling, vertexFormat, deferredDesc );
         if ( entry._state == RenderPSOCache::MaterialPSOState::Building )

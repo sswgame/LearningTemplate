@@ -29,14 +29,36 @@ namespace sw
     {
         if ( path.isSet() == false || engine::isEveryEngineSubsystemBound() == false )
             return nullptr;
-        const hashed_string key( path.get().c_str() );
-        Entry&              entry = getOrCreateEntry( key );
+        // 이미 청한 경로는 글로 찾는다 — 해시 · 이름 표 잠금(`hashed_string` 만들기)은 처음 보는 경로에서만 치른다.
+        Entry* pEntry = nullptr;
+        for ( Entry& entry : _listEntry )
+        {
+            if ( hashed_string::isSameNameText( entry._path.view(), path.get() ) )
+            {
+                entry._bUsed = SW_TRUE;
+                pEntry       = &entry;
+                break;
+            }
+        }
+        if ( pEntry == nullptr )
+            pEntry = &getOrCreateEntry( hashed_string( path.get().c_str() ) );
+        Entry& entry = *pEntry;
         if ( entry._load.hasFailed() && entry._bFailureReported == SW_FALSE )
         {
-            SW_LOG_ERROR_ID( "PathTextureSet.LoadFailed", "%# '%#' could not be loaded (%#) - it is left out", pKind, key.c_str(), entry._load.getError().c_str() );
+            SW_LOG_ERROR_ID( "PathTextureSet.LoadFailed", "%# '%#' could not be loaded (%#) - it is left out", pKind, entry._path.c_str(), entry._load.getError().c_str() );
             entry._bFailureReported = SW_TRUE;
         }
         return entry._load.isReady() ? entry._load.getOperation()->getTexture() : nullptr;
+    }
+
+    const Texture2D* PathTextureSet::findReady( const DataPath& path ) const
+    {
+        for ( const Entry& entry : _listEntry )
+        {
+            if ( hashed_string::isSameNameText( entry._path.view(), path.get() ) )
+                return entry._load.isReady() ? entry._load.getOperation()->getTexture() : nullptr;
+        }
+        return nullptr;
     }
 
     const Texture2D* PathTextureSet::findReady( const hashed_string& path ) const
