@@ -1683,6 +1683,7 @@ namespace sw
 
         mutex                                        _queuedUploadMutex;       ///< 갱신을 넣는 스레드들과 비우는 렌더 스레드가 함께 본다
         vector<QueuedBufferUpload>                   _listQueuedUpload;        ///< 다음 `beginFrame` 이 낼 갱신(넣은 순서)
+        vector<QueuedBufferUpload>                   _listFlushingUpload;      ///< `flushQueuedBufferUploads` 가 꺼내 내는 동안의 목록(렌더 스레드만). 비워도 용량을 남겨 큐와 맞바꾼다
         mutex                                        _uploadedTextureMutex;    ///< 전송을 내는 스레드들과 놓는 스레드가 함께 본다
         unordered_set<RHITextureHandle>              _setUploadedTexture;      ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
         mutable shared_mutex                         _pipelineShaderInfoMutex; ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
