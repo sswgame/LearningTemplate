@@ -224,7 +224,6 @@ namespace sw
         const SRPGUnit*         findUnit( int32 unitIndex ) const;
         const vector<SRPGUnit>& getUnits() const { return _listUnit; }
         const SRPGRules&        getSettings() const { return _settings; }
-        const SRPGCatalog&      getCatalog() const { return *_pCatalog; }
         GameRandom&             getRandom() { return _random; }
         int32                   getWidth() const { return _topology._width; }
         int32                   getHeight() const { return _topology._height; }

@@ -192,7 +192,6 @@ namespace sw
         const vector<RhythmNote>& getNotes() const { return _listNote; }
         const string&             getTitle() const { return _title; }
         const string&             getArtist() const { return _artist; }
-        float32                   getOffset() const { return _offset; }
         int32                     getLevel() const { return _level; }
         int32                     getLaneCount() const { return _laneCount; }
         /** @brief 판정 수를 반환합니다. 노트마다 하나이고, 롱노트는 머리와 끝으로 둘입니다. */

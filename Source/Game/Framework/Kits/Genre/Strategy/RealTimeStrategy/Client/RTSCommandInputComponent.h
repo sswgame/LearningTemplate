@@ -72,8 +72,7 @@ namespace sw
         RTSUnitID getPrimary() const { return _listSelected.empty() ? RTSUnitID{} : _listSelected.front(); }
         bool      isSelected( RTSUnitID unitID ) const;
         /** @brief 고른 것이 모두 내 것이라 명령을 줄 수 있는지 반환합니다. */
-        bool  isCommandable( const RTSSimulation& world ) const;
-        int32 getPlayer() const { return _player; }
+        bool isCommandable( const RTSSimulation& world ) const;
 
         /**
          * @brief 고른 유닛과 부대를 유닛 id(세대 포함)로 씁니다. 핫 리로드와 세이브에 쓰며, 같은 id 를 복원한 월드와 함께 읽어야 합니다.

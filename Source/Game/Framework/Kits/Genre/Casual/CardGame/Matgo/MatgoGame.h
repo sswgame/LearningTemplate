@@ -301,7 +301,6 @@ namespace sw
         const CardPile&    getFloor() const { return _floor; }
         const CardPile&    getDrawPile() const { return _drawPile; }
         HwatuScore         computePlayerScore( int32 player ) const { return computeScore( getPlayer( player )._captured, _settings ); }
-        const MatgoRules&  getSettings() const { return _settings; }
         void               pollEvents( vector<MatgoEvent>& outListEvent );
 
     private:

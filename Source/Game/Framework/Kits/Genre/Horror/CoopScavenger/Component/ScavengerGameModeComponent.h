@@ -121,8 +121,6 @@ namespace sw
         /** @brief 이 판의 원정입니다. 판을 열기 전에 부르면 오류로 멈춥니다. */
         const ScavengerExpedition&     getExpedition() const { return requireExpedition(); }
         const vector<ScavengerThreat>& getThreats() const { return _listThreat; }
-        /** @brief 이 판의 카탈로그입니다. 열기 전이면 nullptr 입니다. */
-        const ScavengerCatalog* findCatalog() const { return _pCatalog.get(); }
         /** @brief 판이 열렸고 결과가 나지 않았으면 true 입니다. */
         bool isAcceptingInput() const override { return isMatchInProgress(); }
         bool isHuman( int32 player ) const;
