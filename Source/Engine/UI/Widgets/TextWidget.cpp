@@ -25,16 +25,6 @@ namespace sw
             /** @brief 리치 텍스트 색(0xRRGGBBAA)을 곧은 RGBA 로 바꿉니다. 알파는 위젯 색의 알파를 곱한다. */
             static float4 unpackColor( uint32 rgba, float32 alpha ) { return Color::fromRGBA( rgba ).scaleAlpha( alpha ).toFloat4(); }
 
-            /**
-             * @brief 필드 @p Field 의 겉모습 값입니다: 계산된 스타일이 정했으면 그 값, 아니면 자기 값 @p own(`fillOwnStyle` 이 내는 값과 같다).
-             * @details `Widget::computeEffectiveStyle` 의 필드별 규칙과 같다. 글꼴 · 색 몇 칸만 쓰는 측정 · 칠하기가 `WidgetStyle` 전체(글 사본 둘)를 만들지 않게 한다.
-             */
-            template <UIStyleField Field>
-            static const typename UIStyleFieldMember<Field>::Type& pickStyleValue( const UIComputedStyle* pStyle, const typename UIStyleFieldMember<Field>::Type& own )
-            {
-                return pStyle != nullptr && pStyle->has( Field ) ? pStyle->_value.*UIStyleFieldMember<Field>::kMember : own;
-            }
-
             /** @brief 리치 텍스트 색이 없음(위젯 색 그대로)을 뜻하는 값입니다(`LaidOutGlyph::_colorRGBA`). */
             static constexpr uint32 kWidgetColor = 0xFFFFFFFFu;
 
@@ -237,8 +227,8 @@ namespace sw
         const bool             bBounded = UILayoutPass::isUnbounded( availableSize._x ) == false && availableSize._x > 0.0f;
         const float32          maxWidth = _style._bWrap && bBounded ? availableSize._x : 0.0f;
         const UIComputedStyle* pStyle   = getComputedStyle();
-        const TextLayoutStyle  style    = makeLayoutStyle( TextWidgetInternal::pickStyleValue<UIStyleField::Font>( pStyle, _style._font ),
-                                                           TextWidgetInternal::pickStyleValue<UIStyleField::FontSize>( pStyle, _style._fontSize ), context._textScale );
+        const TextLayoutStyle  style    = makeLayoutStyle( UIComputedStyle::pick<UIStyleField::Font>( pStyle, _style._font ), UIComputedStyle::pick<UIStyleField::FontSize>( pStyle, _style._fontSize ),
+                                                           context._textScale );
         return context._pTextLayout->measure( getPlainText(), style, maxWidth, getSpans() );
     }
 
@@ -249,8 +239,8 @@ namespace sw
             return;
         resolveDisplayText( context._pLocalization, context._textRevision, context._pActionGlyphs );
         const UIComputedStyle* pStyle       = getComputedStyle();
-        const TextLayoutStyle  style        = makeLayoutStyle( TextWidgetInternal::pickStyleValue<UIStyleField::Font>( pStyle, _style._font ),
-                                                               TextWidgetInternal::pickStyleValue<UIStyleField::FontSize>( pStyle, _style._fontSize ), context._textScale );
+        const TextLayoutStyle  style        = makeLayoutStyle( UIComputedStyle::pick<UIStyleField::Font>( pStyle, _style._font ), UIComputedStyle::pick<UIStyleField::FontSize>( pStyle, _style._fontSize ),
+                                                               context._textScale );
         const float32          width        = getGeometry()._size._x;
         const bool             bRTL         = style._paragraphDirection == TextDirection::RightToLeft;
         const bool             bLayoutStale = _bLayoutValid == false || _layoutWidth != width || _layoutFontSize != style._fontSize || _bLayoutRTL != bRTL || _pLayoutStyle != pStyle;
@@ -267,10 +257,10 @@ namespace sw
             _bLayoutValid   = true;
         }
 
-        const float4&    color = TextWidgetInternal::pickStyleValue<UIStyleField::TextColor>( pStyle, _color );
+        const float4&    color = UIComputedStyle::pick<UIStyleField::TextColor>( pStyle, _color );
         CanvasGlyphStyle glyphStyle{};
-        glyphStyle._outlineColor = TextWidgetInternal::pickStyleValue<UIStyleField::TextOutlineColor>( pStyle, _outlineColor );
-        glyphStyle._outlineWidth = TextWidgetInternal::pickStyleValue<UIStyleField::TextOutlineWidth>( pStyle, _outlineWidth );
+        glyphStyle._outlineColor = UIComputedStyle::pick<UIStyleField::TextOutlineColor>( pStyle, _outlineColor );
+        glyphStyle._outlineWidth = UIComputedStyle::pick<UIStyleField::TextOutlineWidth>( pStyle, _outlineWidth );
         for ( const LaidOutGlyph& glyph : _layoutCache._listGlyph )
         {
             glyphStyle._fontSize    = glyph._fontSize;

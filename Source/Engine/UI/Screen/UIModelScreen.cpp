@@ -8,8 +8,8 @@ namespace sw
     {
         struct UIModelScreenInternal
         {
-            static constexpr const utf8* kCloseCommand   = "Close";
-            static constexpr const utf8* kRefreshCommand = "Refresh";
+            static constexpr utf8 kCloseCommand[]   = "Close";
+            static constexpr utf8 kRefreshCommand[] = "Refresh";
         };
     } // namespace
 

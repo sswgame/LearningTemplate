@@ -49,7 +49,7 @@ namespace sw
         /** @brief 답입니다. 확인이면 고른 수(1 ~ 최대)이고, 취소면 수는 0 입니다. */
         using ResultDelegate = Delegate<void( ConfirmDialogResult result, int32 count )>;
 
-        static constexpr const utf8* kAmountName = "Amount";
+        static constexpr utf8 kAmountName[] = "Amount";
 
         QuantityDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~QuantityDialogScreen() override;

@@ -71,8 +71,9 @@ namespace sw
     class SW_API AnswerDialogScreen : public UIScreen
     {
     public:
-        static constexpr const utf8* kAcceptCommand = "Accept";
-        static constexpr const utf8* kCancelCommand = "Cancel";
+        // 배열이라야 `hashed_string( kAcceptCommand )` 이 컴파일 때 해시가 된다(포인터는 부를 때마다 글을 해시하고 이름 표를 뒤진다).
+        static constexpr utf8 kAcceptCommand[] = "Accept";
+        static constexpr utf8 kCancelCommand[] = "Cancel";
 
         AnswerDialogScreen( const UIScreenDef& desc, unique_ptr<Widget> root );
         ~AnswerDialogScreen() override;
