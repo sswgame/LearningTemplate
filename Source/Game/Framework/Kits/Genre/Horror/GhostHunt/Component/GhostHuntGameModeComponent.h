@@ -123,7 +123,6 @@ namespace sw
         optional<int32> findCoins() const { return _mansion.transformWith( *this, &GhostHuntGameModeComponent::getCoins ); }
         FUNCTION( Watch = "GhostHunt.Keys", Tooltip = "Keys in the bag" )
         int32   getKeyCount() const { return _bag.has_value() ? _bag->getSlotCount() - _bag->countEmptySlots() : 0; }
-        float32 getHealth() const { return _health; }
         float32 getHealthRatio() const;
         FUNCTION( Watch = "GhostHunt.PlayerX", Tooltip = "Absolute X of the player (m)" )
         float32 getPlayerX() const { return _playerPosition._x; }

@@ -57,6 +57,7 @@ namespace sw
         int32 getQuota() const { return _quota; }
         int32 getFulfilled() const { return _fulfilled; }
         int32 getDaysLeft() const { return _daysLeft; }
+        int32 getCycle() const { return _cycle; }
         bool  isMet() const { return _fulfilled >= _quota; }
         /** @brief 할당량이 낸 판 결과입니다. 마감을 못 채우면 `Lose`, 그 전에는 `Ongoing` 이다(이기는 주기 수는 디렉터가 정한다). */
         MatchResult getResult() const { return _result; }

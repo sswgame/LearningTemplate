@@ -69,9 +69,6 @@ namespace
     constexpr const utf8* kLockedDoorCountField = "_lockedDoorCount";
     constexpr const utf8* kRoomCountField        = "_roomCount";
 
-    // ScavengerQuota 의 PROPERTY( RuntimeState ) 칸 이름
-    constexpr const utf8* kQuotaCycleField = "_cycle";
-
     /** @brief 손으로 짠 상태 바이트의 조각입니다. 정상 경로로 만들 수 없는 판을 읽기에 넣을 때 씁니다(머리 · 본문은 `StateBytesTestUtil`). */
     struct ScavengerStateBytes
     {
@@ -331,7 +328,7 @@ SW_TEST_CASE( ScavengerQuotaTest, DeadlineCycle )
 
     SW_EXPECT_EQUAL( sw::ScavengerDeadlineResult::QuotaMet, quota.finishDay( random, bonus ) );
     SW_EXPECT_EQUAL( 0, bonus ); // 딱 채웠다
-    SW_EXPECT_EQUAL( 1, sw::test::ReflectedFieldRead::read<int32>( quota, kQuotaCycleField ) );
+    SW_EXPECT_EQUAL( 1, quota.getCycle() );
     SW_EXPECT_EQUAL( 0, quota.getFulfilled() );
     SW_EXPECT_EQUAL( 1, quota.getDaysLeft() );
     const int32 raised = quota.getQuota();

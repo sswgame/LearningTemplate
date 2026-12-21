@@ -79,6 +79,7 @@ namespace
     // SurvivalHorrorSession · SurvivalHorrorEncounter 의 PROPERTY( RuntimeState ) 칸 이름
     constexpr const utf8* kClueLinkListField          = "_listClueLink";
     constexpr const utf8* kWrongDeductionCountField   = "_wrongDeductionCount";
+    constexpr const utf8* kSaveCountField             = "_saveCount";
     constexpr const utf8* kMonsterToughnessField      = "_monsterToughness";
     constexpr const utf8* kInvestigatorListField      = "_listInvestigator";
 
@@ -87,6 +88,7 @@ namespace
         return test::ReflectedFieldRead::readReference<vector<SurvivalHorrorClueLink>>( session, kClueLinkListField );
     }
     int32 readWrongDeductionCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kWrongDeductionCountField ); }
+    int32 getSaveCount( const SurvivalHorrorSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kSaveCountField ); }
     int32 readMonsterToughness( const SurvivalHorrorEncounter& encounter ) { return test::ReflectedFieldRead::read<int32>( encounter, kMonsterToughnessField ); }
     const vector<SurvivalHorrorInvestigator>& readInvestigators( const SurvivalHorrorEncounter& encounter )
     {
@@ -620,7 +622,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, InitializeFillsAndResets )
     SW_REQUIRE_TRUE( open() );
     SW_EXPECT_NEAR( 100.0f, _session->getHealth(), kHorrorTolerance );
     SW_EXPECT_FALSE( _session->hasClue( "knife" ) );
-    SW_EXPECT_EQUAL( 0, _session->getSaveCount() );
+    SW_EXPECT_EQUAL( 0, getSaveCount( *_session ) );
 }
 
 // ── 정신력과 손전등 ───────────────────────────────────────────────────
@@ -843,7 +845,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveUnlimited )
 {
     SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
-    SW_EXPECT_EQUAL( 2, _session->getSaveCount() );
+    SW_EXPECT_EQUAL( 2, getSaveCount( *_session ) );
     SW_EXPECT_EQUAL( 2, countEvents( SurvivalHorrorEvent::Kind::Saved ) );
 }
 
@@ -859,7 +861,7 @@ SW_TEST_CASE_F( SurvivalHorrorRulesTest, SaveLimited )
     } ) );
     SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::Ok );
     SW_EXPECT_TRUE( _session->trySave() == SurvivalHorrorSaveResult::NoSavesLeft );
-    SW_EXPECT_EQUAL( 1, _session->getSaveCount() );
+    SW_EXPECT_EQUAL( 1, getSaveCount( *_session ) );
 }
 
 /**

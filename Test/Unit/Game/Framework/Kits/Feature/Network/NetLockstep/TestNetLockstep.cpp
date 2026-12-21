@@ -41,7 +41,7 @@ namespace
         /** @brief 모두의 체크섬을 기다리는 틱 수입니다. */
         static int32 getPendingChecksumCount( const LockstepSession& session ) { return test::ReflectedFieldRead::readReference<KeyedRingBuffer<vector<int64>>>( session, kTickChecksumField ).getCount(); }
         static uint64 getRollbackCount( const RollbackSession& session ) { return test::ReflectedFieldRead::readReference<DevCounter>( session, kRollbackCountField ).get(); }
-        static int32  getStallCount( const RollbackSession\& session ) { return test::ReflectedFieldRead::read<int32>( session, kStallCountField ); }
+        static int32  getStallCount( const RollbackSession& session ) { return test::ReflectedFieldRead::read<int32>( session, kStallCountField ); }
 
         /** @brief 서버(포트 4000) + 클라이언트 @p clientCount(4001 부터)를 30 프레임 동안 연결하고, 그 뒤 모든 엔드포인트에 @p conditions 를 겁니다. */
         static void connectLockstepCluster( test::LoopbackCluster& cluster, int32 clientCount, const NetEmulationConditions& conditions )

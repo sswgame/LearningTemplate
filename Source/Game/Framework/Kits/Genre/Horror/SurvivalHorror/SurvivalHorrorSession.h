@@ -188,7 +188,6 @@ namespace sw
         float32              getHealth() const { return _health; }
         bool                 isFlashlightOn() const { return _bFlashlightOn == SW_TRUE; }
         bool                 isDead() const { return _health <= 0.0f; }
-        int32                getSaveCount() const { return _saveCount; }
 
     private:
         SurvivalHorrorSession( const SurvivalHorrorCatalog& catalog, AreaGraph& areaGraph, GameFlags& flags, GridInventory& inventory, Inventory& itemBox );
