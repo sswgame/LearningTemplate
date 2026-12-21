@@ -76,7 +76,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( MaxCount = LiveOpsLimit::kMaxParameterCount )
         vector<LiveEventParameter> _listParameter{}; ///< 16개 이하이다
-        PROPERTY()
+        PROPERTY( MaxCount = LiveOpsLimit::kMaxRegionCount )
         vector<string> _listRegion{}; ///< 비면 모든 지역에 열린다. 16개 이하이며 이름은 `ServerRecord::kMaxNameSize` 바이트 이하이다
         PROPERTY( MaxCount = LiveOpsLimit::kMaxIDSize )
         string _eventID{}; ///< `[0-9a-z_.]` 형식이며 48바이트 이하이다. 저장소 키로 쓴다
