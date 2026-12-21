@@ -14,8 +14,6 @@
 #include "Dev/Engine/Automation/AutomationReadSource.h"
 #include "Dev/Engine/Automation/AutomationWatchValue.h"
 
-#include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
-
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -23,6 +21,10 @@ namespace sw
     class AutomationWatchQuery;
     class GameObjectManager;
     class SceneIterationKey;
+
+    /** @brief `ISceneSubsystem.h` 의 `findSceneSubsystem` 앞 선언입니다. 에디터 창 View 가 이 헤더를 읽어 씬 헤더를 끌어오지 못하므로(`EditorLayers.toml` panelViewGuard), 본문은 그것을 include 한 .cpp 에서 풀린다. */
+    template <typename TSubsystem, typename TManager>
+    [[nodiscard]] auto* findSceneSubsystem( TManager* pManager );
 
     /** @brief 감시 값 함수입니다. 활성 씬의 오브젝트 매니저(없으면 nullptr)를 받아 값을 씁니다. 값을 낼 수 없으면(대상 없음) false 입니다. 게임 스레드에서 부릅니다. */
     using AutomationWatchFunction = bool ( * )( const GameObjectManager* pManager, AutomationWatchValue& outValue );
