@@ -257,6 +257,36 @@ namespace sw
                 return true;
             }
 
+            /** @brief 제공자 이름과 주체 글이 연동 입력으로 쓸 수 있는 꼴인지 봅니다. */
+            [[nodiscard]] static bool isValidExternalInput( string_view provider, string_view subject )
+            {
+                return StringUtil::isTokenText( provider, LoginConstant::kMaxProviderNameSize, "_" ) && subject.empty() == false;
+            }
+
+            /** @brief 외부 주체의 입력을 검사하고 다이제스트와 연동 키를 만듭니다(외부 로그인 · 연동이 같은 세 단계를 쓴다). 실패하면 그 오류를 돌려줍니다. */
+            [[nodiscard]] static LoginServiceResult makeExternalKey( ILoginCrypto& crypto, string_view provider, string_view subject, string& outDigestHex,
+                                                                     optional<LoginExternalKey>& outKey )
+            {
+                if ( isValidExternalInput( provider, subject ) == false )
+                    return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+                if ( computeSubjectDigestHex( crypto, provider, subject, outDigestHex ) == false )
+                    return LoginServiceResult::fail( OnlineError::kUnavailable );
+                outKey = LoginExternalKey::tryMake( provider, outDigestHex );
+                if ( outKey.has_value() == false )
+                    return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+                return LoginResult::Ok;
+            }
+
+            /** @brief 저장된 연동 레코드에서 외부 주체 키를 되살립니다(연동 해제 · 탈퇴가 같이 쓴다). 레코드가 깨졌으면 false 입니다. */
+            [[nodiscard]] static bool tryReadStoredExternalKey( const ServiceRecord& link, string_view provider, optional<LoginExternalKey>& outKey )
+            {
+                string digestHex;
+                if ( decodeSubjectDigest( link, digestHex ) == false )
+                    return false;
+                outKey = LoginExternalKey::tryMake( provider, digestHex );
+                return outKey.has_value();
+            }
+
             /** @brief 외부 로그인이 준 연동 비밀(이미 암호화됨)을 계정 옆 칸에 씁니다. 비밀이 없으면 아무것도 붙이지 않습니다(같은 제공자로 다시 로그인하면 덮어쓴다). */
             static void stageLinkSecret( ServiceTransaction& inoutTransaction, uint64 accountID, string_view provider, const vector<uint8>* pSealedSecret )
             {
@@ -518,8 +548,7 @@ namespace sw
 
         Internal::AccountRecord account;
         account._displayName = credential._loginName;
-        account.setHashInput( prepared._hashParams );
-        Memory::copy( account._passwordHash.reveal(), prepared._arrHash, LoginConstant::kPasswordHashSize );
+        account.setPasswordHash( prepared._hashParams, prepared._arrHash );
 
         Internal::ProfileRecord profile;
         profile._nameKey     = nameKey;
@@ -629,8 +658,7 @@ namespace sw
             const bool bRehash = hashResult._bHasRehash == SW_TRUE && hashResult._rehash._hashParams._params == _settings._passwordHashParams && account.getHashParams() != _settings._passwordHashParams;
             if ( bRehash )
             {
-                account.setHashInput( hashResult._rehash._hashParams );
-                Memory::copy( account._passwordHash.reveal(), hashResult._rehash._arrHash, LoginConstant::kPasswordHashSize );
+                account.setPasswordHash( hashResult._rehash._hashParams, hashResult._rehash._arrHash );
                 transaction.put( Internal::getAccountTable(), nameKey, account, accountRaw._version );
             }
 
@@ -663,14 +691,11 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};
-        if ( StringUtil::isTokenText( provider, LoginConstant::kMaxProviderNameSize, "_" ) == false || subject.empty() )
-            return LoginServiceResult::fail( OnlineError::kInvalidRequest );
-        string digestHex;
-        if ( Internal::computeSubjectDigestHex( _crypto, provider, subject, digestHex ) == false )
-            return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const optional<LoginExternalKey> externalKey = LoginExternalKey::tryMake( provider, digestHex );
-        if ( externalKey.has_value() == false )
-            return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+        string                     digestHex;
+        optional<LoginExternalKey> externalKey;
+        const LoginServiceResult   prepared = Internal::makeExternalKey( _crypto, provider, subject, digestHex, externalKey );
+        if ( prepared != LoginResult::Ok )
+            return prepared;
 
         IdentityLogin identity;
         identity._key               = externalKey->view();
@@ -915,8 +940,7 @@ namespace sw
         Internal::AccountRecord account;
         account._accountID   = identity._accountID;
         account._displayName = credential._loginName;
-        account.setHashInput( prepared._hashParams );
-        Memory::copy( account._passwordHash.reveal(), prepared._arrHash, LoginConstant::kPasswordHashSize );
+        account.setPasswordHash( prepared._hashParams, prepared._arrHash );
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.LinkCredential", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
@@ -951,7 +975,7 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         outbLinked     = false;
-        if ( StringUtil::isTokenText( provider, LoginConstant::kMaxProviderNameSize, "_" ) == false || subject.empty() )
+        if ( Internal::isValidExternalInput( provider, subject ) == false )
             return ServiceStoreResult::Ok; // 이런 제공자 · 주체로는 연동할 수 없다
         string digestHex;
         if ( Internal::computeSubjectDigestHex( crypto, provider, subject, digestHex ) == false )
@@ -973,18 +997,17 @@ namespace sw
                                                       AccountIdentity& outIdentity )
     {
         using Internal = LoginStoreLogicInternal;
-        if ( StringUtil::isTokenText( provider, LoginConstant::kMaxProviderNameSize, "_" ) == false || subject.empty() )
-            return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+        if ( Internal::isValidExternalInput( provider, subject ) == false )
+            return LoginServiceResult::fail( OnlineError::kInvalidRequest ); // 세션을 읽기 전에 거절한다(세션이 틀려도 이 오류가 먼저다)
         AccountIdentity          identity;
         const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
-        string digestHex;
-        if ( Internal::computeSubjectDigestHex( _crypto, provider, subject, digestHex ) == false )
-            return LoginServiceResult::fail( OnlineError::kUnavailable );
-        const optional<LoginExternalKey> externalKey = LoginExternalKey::tryMake( provider, digestHex );
-        if ( externalKey.has_value() == false )
-            return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+        string                     digestHex;
+        optional<LoginExternalKey> externalKey;
+        const LoginServiceResult   prepared = Internal::makeExternalKey( _crypto, provider, subject, digestHex, externalKey );
+        if ( prepared != LoginResult::Ok )
+            return prepared;
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.LinkPlatform", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
@@ -1044,12 +1067,9 @@ namespace sw
             const int32 methodCount = static_cast<int32>( listLink.size() ) + ( profile._nameKey.empty() ? 0 : 1 );
             if ( methodCount <= 1 )
                 return LoginResult::LastLoginMethod;
-            string digestHex;
-            if ( Internal::decodeSubjectDigest( *pLink, digestHex ) == false )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
-            const optional<LoginExternalKey> externalKey = LoginExternalKey::tryMake( provider, digestHex );
-            if ( externalKey.has_value() == false )
-                return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+            optional<LoginExternalKey> externalKey;
+            if ( Internal::tryReadStoredExternalKey( *pLink, provider, externalKey ) == false )
+                return LoginServiceResult::fail( OnlineError::kUnavailable ); // 저장된 연동 레코드가 깨졌다 — 요청 잘못이 아니다
             ServiceTransaction transaction;
             transaction.erase( Internal::getAccountExternalTable(), linkKey.view(), pLink->_version );
             transaction.erase( Internal::getExternalTable(), externalKey->view() );
@@ -1296,14 +1316,11 @@ namespace sw
             transaction.erase( Internal::getGuestTable(), profile._guestDigestHex );
         for ( const ServiceRecord& link : listLink )
         {
-            uint64      ownerID = 0;
-            string_view provider;
-            string      digestHex;
-            if ( LoginAccountExternalKey::tryParse( link._key, ownerID, provider ) == false || Internal::decodeSubjectDigest( link, digestHex ) == false )
+            uint64                     ownerID = 0;
+            string_view                provider;
+            optional<LoginExternalKey> externalKey;
+            if ( LoginAccountExternalKey::tryParse( link._key, ownerID, provider ) == false || Internal::tryReadStoredExternalKey( link, provider, externalKey ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable ); // 외부 연결을 남긴 채 계정을 지우지 않는다
-            const optional<LoginExternalKey> externalKey = LoginExternalKey::tryMake( provider, digestHex );
-            if ( externalKey.has_value() == false )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
             transaction.erase( Internal::getAccountExternalTable(), link._key );
             transaction.erase( Internal::getExternalTable(), externalKey->view() );
             // 연동 비밀(애플의 refresh token)은 계정과 함께 사라지기 전에 철회 대기열로 옮긴다 — 철회는 서비스가 제공자에 알린다.
