@@ -9,6 +9,7 @@
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
@@ -22,6 +23,8 @@ namespace sw::editor
     ShortcutsPanel::ShortcutsPanel()
         : EditorPanel( EditorPanelOpenState::Closed )
         , _filter{}
+        , _label{}
+        , _listRow{}
         , _capture{}
         , _viewModel{}
     {
@@ -86,15 +89,29 @@ namespace sw::editor
                                                                         ImGuiTableFlags_RowBg | ImGuiTableFlags_Borders | ImGuiTableFlags_ScrollY );
         if ( table.isOpen() == false )
             return;
-        string label;
+        // 거르기는 모든 명령을 훑지만 조합 글(`formatShortcutLabel`)은 필터가 걸렸을 때만 모두 만든다. 줄은 보이는 구간만 그리고 글을 만든다(`EditorVirtualList`).
+        _listRow.clear();
         for ( const EditorCommandDesc& desc : registry.getCommands() )
         {
             if ( desc._inputAction.empty() )
                 continue;
-            shortcuts.formatShortcutLabel( desc._inputAction, label );
-            if ( filter.matchesAny( { desc._label, desc._id, desc._category, label } ) == false )
-                continue;
-            drawShortcutRow( shortcuts, bindings, desc, label );
+            if ( filter.isActive() )
+            {
+                shortcuts.formatShortcutLabel( desc._inputAction, _label );
+                if ( filter.matchesAny( { desc._label, desc._id, desc._category, _label } ) == false )
+                    continue;
+            }
+            _listRow.push_back( &desc );
+        }
+        EditorVirtualList list( static_cast<int32>( _listRow.size() ) );
+        while ( list.step() )
+        {
+            for ( int32 row = list.getBegin(); row < list.getEnd(); ++row )
+            {
+                const EditorCommandDesc& desc = *_listRow[static_cast<size_t>( row )];
+                shortcuts.formatShortcutLabel( desc._inputAction, _label );
+                drawShortcutRow( shortcuts, bindings, desc, _label );
+            }
         }
     }
 
