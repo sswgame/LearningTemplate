@@ -51,9 +51,9 @@ namespace sw
             {
                 if constexpr ( std::is_same_v<TMember, uint8> )
                 {
-                    bool bFlag = true; // 값을 적지 않은 어노테이션(`Flag`)은 켠다는 뜻이다 — 읽을 수 없는 글도 같은 규칙(도구 입력이라 오류로 멈추지 않는다)
-                    if ( StringUtil::tryParseBool( value, bFlag ) == false )
-                        bFlag = true;
+                    bool bFlag = true; // 값을 적지 않은 단독 토큰(`Flag`)은 켠다는 뜻이다. `X = 글` 의 글이 불리언이 아니면 `apply` 가 이미 거절했다
+                    if ( value.empty() == false && StringUtil::tryParseBool( value, bFlag ) == false )
+                        reportFatalError( "애노테이션 불리언 값 '%#' 은 apply 가 먼저 거절해야 한다", value );
                     return static_cast<uint8>( bFlag ? SW_TRUE : SW_FALSE );
                 }
                 else
@@ -733,8 +733,12 @@ namespace sw
             // 숫자를 받는 줄에 숫자가 아닌 값(`Min = 0.5f` · `Max = ten`)은 거절한다(조용히 0 이 되지 않게).
             const utf8* pRejectReason = nullptr;
             float32     number{ 0.0f };
+            bool        bFlagValue{ false };
+            const bool  bBoolText = bBare == false && pField->_value == AnnotationValue::Bool;
             if ( bBare == false && AnnotationLookupInternal::isUnquotedValueSplit( token, equalsPosition ) )
                 pRejectReason = "value has spaces - quote it";
+            else if ( bBoolText && StringUtil::tryParseBool( value, bFlagValue ) == false )
+                pRejectReason = "value is not a boolean (true / false)";
             else if ( pField->_value == AnnotationValue::Float && StringUtil::parseFloat( value, number ) == false )
                 pRejectReason = "value is not a number";
             else if ( pField->_value == AnnotationValue::Range && AnnotationLookupInternal::isRangeExpression( value ) == false )
