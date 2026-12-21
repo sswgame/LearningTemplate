@@ -1336,12 +1336,8 @@ namespace sw
 
     string_view FrameRenderer::getPresentedAttachmentName() const
     {
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
-        {
-            if ( pass._type == RenderPassKind::Present && pass._listInput.empty() == false )
-                return pass._listInput.front().view();
-        }
-        return string_view{};
+        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass<RenderPassKind::Present>();
+        return pPresent != nullptr && pPresent->_listInput.empty() == false ? pPresent->_listInput.front().view() : string_view{};
     }
 
     void FrameRenderer::prepareExtraViews( const RHIUploadPhase& phase, const vector<RenderViewRequest>& listRequest, const FrameViewResources::ViewPassSceneState& sceneState )

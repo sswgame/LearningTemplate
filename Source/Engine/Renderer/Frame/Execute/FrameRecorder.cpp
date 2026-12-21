@@ -369,15 +369,12 @@ namespace sw
         ShadowCache& cache = _state._shadowCache;
         if ( cache.usesCacheLayer() == false )
             return;
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
-        {
-            if ( pass._type != RenderPassKind::Shadow || pass._resolvedDepthRole != EngineTextureRole::LocalShadowMap )
-                continue;
-            const TransientAttachmentPool::Attachment& atlas = findTransientAttachment( pass._depthAttachment );
-            if ( atlas._texture != nullptr )
-                (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
+        const RenderGraphPassDesc* const pLocalShadowPass = _pipelineResource.findUniquePassByDepthRole( RenderPassKind::Shadow, EngineTextureRole::LocalShadowMap );
+        if ( pLocalShadowPass == nullptr )
             return;
-        }
+        const TransientAttachmentPool::Attachment& atlas = findTransientAttachment( pLocalShadowPass->_depthAttachment );
+        if ( atlas._texture != nullptr )
+            (void)cache.ensureLayer( _pDevice, atlas._format, atlas._width ); // 실패하면 패스가 층 없음을 보고 캐시 없이 다 그린다
     }
 
     bool FrameRecorder::executeMainGraph( IRHIDevice* pDevice )
@@ -762,15 +759,14 @@ namespace sw
     hashed_string FrameRecorder::resolvePresentSource() const
     {
         // Present 의 SourceColor 입력이 원본이다(계약의 필수 입력 — 로드가 선언을 요구한다). 이름 후보로 "가장 나중 컬러" 를 짐작하지 않는다.
-        for ( const RenderGraphPassDesc& pass : _pipelineResource.getDesc()._listPass )
+        // Present 는 파이프라인에 한 번이라 종류 칸(`findUniquePass`)이 바로 답한다 — 패스 목록을 프레임마다 훑지 않는다.
+        const RenderGraphPassDesc* const pPresent = _pipelineResource.findUniquePass<RenderPassKind::Present>();
+        if ( pPresent == nullptr )
+            return hashed_string{};
+        for ( const RenderGraphPassDesc::ResolvedAttachment& input : pPresent->_listResolvedInput )
         {
-            if ( pass._type != RenderPassKind::Present )
-                continue;
-            for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
-            {
-                if ( input._role == EngineTextureRole::SourceColor && findTransient( input._attachment ) != nullptr )
-                    return input._attachment;
-            }
+            if ( input._role == EngineTextureRole::SourceColor && findTransient( input._attachment ) != nullptr )
+                return input._attachment;
         }
         return hashed_string{};
     }
