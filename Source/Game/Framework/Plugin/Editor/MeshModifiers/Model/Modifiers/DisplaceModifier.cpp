@@ -2,7 +2,7 @@
  * @file DisplaceModifier.cpp
  * @brief 높이 맵 대신 절차 함수 sin(2π f u + 위상) · cos(2π f v + 위상) 값만큼 법선 방향으로 옮기는 모디파이어입니다.
  * @details u, v 는 주축에 수직인 두 성분이다. 양이 0 이면 항등이다. 텍스처 높이 맵 변위(Displace Render Target 등)는 `AssetPath` 매개변수와
- *          `IMeshModifierInputs::trySampleTexture` 로 별도 모디파이어가 맡는다.
+ *          `IMeshModifierInputs::acquireTexture` 로 별도 모디파이어가 맡는다.
  */
 #include "pch.h"
 
@@ -32,10 +32,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis = context._axisIndex;
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyDisplace( MeshModifier::toAxisPoint( point._position, axis ), MeshModifier::toAxisPoint( point._normal, axis ),
-                                                                                             getFloat( _amountParam ), getFloat( _frequencyParam ), getFloat( _phaseParam ) ),
-                                                axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyDisplace( context.toAxisPoint( point._position ), context.toAxisPoint( point._normal ), getFloat( _amountParam ),
+                                                                                       getFloat( _frequencyParam ), getFloat( _phaseParam ) ) );
         }
 
     private:
@@ -44,5 +42,5 @@ namespace sw::editor
         uint32 _phaseParam;
     };
 
-    SW_MESH_MODIFIER( DisplaceModifier, "displace", "Displace", "Surface" );
+    SW_MESH_MODIFIER( DisplaceModifier, "displace", "Displace", "Surface", SW_MODIFIER_DISPLACE );
 } // namespace sw::editor

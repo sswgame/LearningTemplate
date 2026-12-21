@@ -49,8 +49,6 @@ namespace sw::editor
     public:
         using InteractionDelegate = EditorDocumentState<PairedAnimationContentDef>::InteractionDelegate;
 
-        static constexpr int32 kNoNotify = -1; ///< 고른 알림이 없음(`getSelectedNotify`)
-
         /**
          * @brief 되돌리기를 @p stack(짝 애니메이션 창의 문서 스택)에 올립니다. 스택은 이 모델보다 오래 산다.
          * @param readInteraction 위젯 · 기즈모를 끄는 중인지 읽습니다. 끄는 동안의 편집은 한 단계다(`flushEdit` 가 놓은 뒤 올린다). 묶지 않으면 편집마다 한 단계다.
@@ -102,7 +100,7 @@ namespace sw::editor
 
         /** @brief 알림 @p notifyIndex 를 고릅니다. 범위 밖이면(음수 포함) 고름을 풉니다. */
         void selectNotify( int32 notifyIndex );
-        /** @brief 고른 알림 번호입니다. 없거나 되돌리기로 범위를 벗어났으면 `kNoNotify` 입니다. */
+        /** @brief 고른 알림 번호입니다. 없거나 되돌리기로 범위를 벗어났으면 -1(`constant::invalid_index::kInt32`)입니다. */
         int32 getSelectedNotify() const;
 
         // 되돌리기는 창 스택의 undo · redo 하나다(Ctrl+Z · History 창 · 단추). 창 스택에는 미리보기 씬 편집도 오른다.
@@ -145,6 +143,6 @@ namespace sw::editor
         PairedAnimationContentDef                      _content;
         EditorDocumentState<PairedAnimationContentDef> _state; ///< 저장한 글 · 되돌리기
         float32                                        _scrubTime;
-        int32                                          _selectedNotify; ///< 고른 알림(`_listNotify` 번호, 없으면 `kNoNotify`)
+        int32                                          _selectedNotify; ///< 고른 알림(`_listNotify` 번호, 없으면 -1)
     };
 } // namespace sw::editor

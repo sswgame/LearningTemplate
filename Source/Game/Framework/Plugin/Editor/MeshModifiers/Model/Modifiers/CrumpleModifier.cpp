@@ -37,10 +37,9 @@ namespace sw::editor
         {
             const uint32 seed        = static_cast<uint32>( getInt( _seedParam ) );
             const float3 noiseVector = ValueNoise::sampleVector3D( point._position * getFloat( _frequencyParam ), seed );
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyCrumple( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( point._normal, 0 ),
-                                                                                            MeshModifier::toAxisPoint( noiseVector, 0 ), noiseVector._x, getFloat( _amplitudeParam ),
-                                                                                            getFloat( _normalBlendParam ) ),
-                                                0 );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::applyCrumple( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( point._normal ),
+                                                                                            MeshModifier::toFreePoint( noiseVector ), noiseVector._x, getFloat( _amplitudeParam ),
+                                                                                            getFloat( _normalBlendParam ) ) );
         }
 
     private:
@@ -50,5 +49,5 @@ namespace sw::editor
         uint32 _normalBlendParam;
     };
 
-    SW_MESH_MODIFIER( CrumpleModifier, "crumple", "Crumple", "Noise" );
+    SW_MESH_MODIFIER( CrumpleModifier, "crumple", "Crumple", "Noise", SW_MODIFIER_CRUMPLE );
 } // namespace sw::editor

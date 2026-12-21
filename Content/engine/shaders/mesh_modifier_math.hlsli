@@ -20,7 +20,7 @@
     #include "shading_math.hlsli"
 #endif
 
-// 종류 번호 — GPU 실행기의 switch 와 C++ 표 `MeshModifierGPUProgram.cpp`(번호 = 배열 위치, static_assert 가 견준다)가 함께 읽는다
+// 종류 번호 — GPU 실행기의 switch 와 모디파이어 등록(`SW_MESH_MODIFIER` 의 마지막 인자, 번호마다 하나인지 단위 테스트가 본다)이 함께 읽는다
 #define SW_MODIFIER_BEND                 0
 #define SW_MODIFIER_TWIST                1
 #define SW_MODIFIER_TAPER                2

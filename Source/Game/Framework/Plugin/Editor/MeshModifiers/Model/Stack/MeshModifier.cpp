@@ -11,7 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierGPUProgram.h"
+#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierTextureSampler.h"
 
 #include "mesh_modifier_math.hlsli" // 모디파이어 점 변형 식(GPU 실행기 mesh_modifier.hlsli 와 한 벌)
 
@@ -225,6 +225,7 @@ namespace sw::editor
         , _listParamValue{}
         , _typeID{}
         , _name{}
+        , _gpuKind{}
         , _spaceReference{}
         , _gizmo{}
         , _instanceID{ IdentityToken::make() }
@@ -343,7 +344,7 @@ namespace sw::editor
 
     bool MeshModifier::supportsGPU() const
     {
-        return MeshModifierGPUProgram::findKind( getTypeID() ).has_value();
+        return _gpuKind.has_value();
     }
 
     bool MeshModifier::packGPUParams( vector<float4>& outListValue ) const
@@ -373,13 +374,13 @@ namespace sw::editor
             }
         }
         // 수 목록은 고정 매개변수 뒤에 모은다 - 길이가 가변이라 앞에 두면 뒤따르는 매개변수의 번호가 밀린다(셰이더는 번호를 컴파일 때 안다).
-        // 모양: float4(항목 수, 항목 원소 수) 뒤에 원소를 float4 하나에 넷씩 평탄하게(셰이더 `ModifierContext::listValue`). 항목 수는 `_stride` 로 나눈 몫(남는 원소는 CPU 와 같이 버린다).
+        // 모양: float4(항목 수, 항목 원소 수) 뒤에 원소를 float4 하나에 넷씩 평탄하게(셰이더 `ModifierContext::listValue`). 항목 수는 안전 stride(`getSafeStride`)로 나눈 몫(남는 원소는 CPU 와 같이 버린다).
         for ( size_t index = 0; index < _listParamDef.size(); ++index )
         {
             if ( _listParamDef[index]._kind != MeshModifierParamKind::NumberList )
                 continue;
             const vector<float32>& listNumber   = _listParamValue[index]._listNumber;
-            const uint32           stride       = _listParamDef[index]._stride > 0 ? _listParamDef[index]._stride : 1u;
+            const uint32           stride       = _listParamDef[index].getSafeStride();
             const size_t           itemCount    = listNumber.size() / stride;
             const size_t           elementCount = itemCount * stride;
             outListValue.push_back( float4{ static_cast<float32>( itemCount ), static_cast<float32>( stride ), 0.0f, 0.0f } );
@@ -493,7 +494,7 @@ namespace sw::editor
         const MeshModifierParamDef& def = _listParamDef[paramIndex];
         if ( def._kind != MeshModifierParamKind::NumberList )
             return;
-        const size_t     stride        = MathUtil::max<size_t>( def._stride, 1 );
+        const size_t     stride        = def.getSafeStride();
         const size_t     count         = ( listNumber.size() / stride ) * stride;
         vector<float32>& outListNumber = _listParamValue[paramIndex]._listNumber;
         outListNumber.clear();
@@ -637,7 +638,10 @@ namespace sw::editor
         const IMeshModifierInputs* pInputs = context.getInputs();
         const size_t               start   = outListValue.size();
         outListValue.push_back( float4{ 0.0f, 0.0f, 0.0f, 0.0f } );
-        if ( pInputs == nullptr || assetPath.empty() )
+        if ( pInputs == nullptr )
+            return false;
+        const shared_ptr<const MeshModifierTexture> pTexture = pInputs->acquireTexture( assetPath );
+        if ( pTexture == nullptr ) // 경로가 비었거나 에셋을 못 읽었다 - 헤더만 남긴다
             return false;
         constexpr uint32 kTexelCount = MeshModifier::kGPUTextureResolution * MeshModifier::kGPUTextureResolution;
         vector<float32>  listHeight;
@@ -648,13 +652,7 @@ namespace sw::editor
             {
                 const float2 uv{ ( static_cast<float32>( column ) + 0.5f ) / static_cast<float32>( MeshModifier::kGPUTextureResolution ),
                                  ( static_cast<float32>( row ) + 0.5f ) / static_cast<float32>( MeshModifier::kGPUTextureResolution ) };
-                float4       color{ 0.0f, 0.0f, 0.0f, 0.0f };
-                if ( pInputs->trySampleTexture( assetPath, uv, color ) == false )
-                {
-                    outListValue.resize( start + 1 ); // 첫 표본 실패 = 에셋을 못 읽었다 - 헤더만 남긴다
-                    return false;
-                }
-                listHeight.push_back( pickTextureChannel( color, channel ) );
+                listHeight.push_back( pickTextureChannel( pTexture->sample( uv ), channel ) );
             }
         }
         outListValue[start]._x = 1.0f;
@@ -694,19 +692,36 @@ namespace sw::editor
             inoutValue._z = component;
     }
 
-    float32 MeshModifier::getAxisLength( const MeshModifierContext& context )
+    shadermath::ModifierAxisPoint MeshModifierContext::toAxisPoint( const float3& value ) const
     {
-        return shadermath::MeshModifierMath::computeAxisLength( getComponent( context._bounds.getSize(), context._axisIndex ) );
+        return MeshModifier::toAxisPoint( value, _axisIndex );
     }
 
-    float32 MeshModifier::getAxisFraction( const float3& point, const MeshModifierContext& context )
+    float3 MeshModifierContext::fromAxisPoint( const shadermath::ModifierAxisPoint& point ) const
     {
-        return shadermath::MeshModifierMath::computeAxisFraction( getComponent( point, context._axisIndex ), getAxisLowerBound( context ), getAxisLength( context ) );
+        return MeshModifier::fromAxisPoint( point, _axisIndex );
     }
 
-    float32 MeshModifier::getAxisLowerBound( const MeshModifierContext& context )
+    float32 MeshModifierContext::getAxisLength() const
     {
-        return getComponent( context._bounds._min, context._axisIndex );
+        return shadermath::MeshModifierMath::computeAxisLength( MeshModifier::getComponent( _bounds.getSize(), _axisIndex ) );
+    }
+
+    float32 MeshModifierContext::getAxisFraction( const float3& point ) const
+    {
+        return shadermath::MeshModifierMath::computeAxisFraction( MeshModifier::getComponent( point, _axisIndex ), getAxisLowerBound(), getAxisLength() );
+    }
+
+    float32 MeshModifierContext::getRadialDistance( const float3& offset ) const
+    {
+        float3 radial = offset;
+        MeshModifier::setComponent( radial, _axisIndex, 0.0f );
+        return radial.getLength();
+    }
+
+    float32 MeshModifierContext::getAxisLowerBound() const
+    {
+        return MeshModifier::getComponent( _bounds._min, _axisIndex );
     }
 
     shadermath::ModifierAxisPoint MeshModifier::toAxisPoint( const float3& value, uint32 axisIndex )
@@ -721,6 +736,16 @@ namespace sw::editor
         setComponent( result, ( axisIndex + 1 ) % 3, point._u );
         setComponent( result, ( axisIndex + 2 ) % 3, point._v );
         return result;
+    }
+
+    shadermath::ModifierAxisPoint MeshModifier::toFreePoint( const float3& value )
+    {
+        return toAxisPoint( value, 0 );
+    }
+
+    float3 MeshModifier::fromFreePoint( const shadermath::ModifierAxisPoint& point )
+    {
+        return fromAxisPoint( point, 0 );
     }
 
     void MeshModifier::computeFaceNormals( const vector<float3>& listPosition, vector<float3>& inoutListNormal )

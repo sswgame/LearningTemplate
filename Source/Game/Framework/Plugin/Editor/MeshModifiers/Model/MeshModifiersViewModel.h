@@ -79,6 +79,12 @@ namespace sw::editor
         void exportWarp( const MeshModifierStack& shown ) const;
 
     private:
+        /** @brief 들어간 경로를 비우고 고른 번호를 풉니다. */
+        void resetNestedPath();
+        /** @brief 이번 프레임의 들어가기 · 나오기 요청을 지웁니다. */
+        void clearNestedRequest();
+
+    private:
         vector<int32> _listNestedPath;      ///< 묶음의 하위 스택에서 들어간 묶음들의 번호 경로(비면 고른 묶음 자신의 하위 스택)
         IdentityToken _nestedRootID;        ///< 하위 스택 편집을 연 묶음의 인스턴스 토큰(비면 없음)
         int32         _nestedSelectedIndex; ///< 보이는 하위 스택에서 고른 번호(-1 이면 없음)

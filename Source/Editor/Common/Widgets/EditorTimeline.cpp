@@ -185,10 +185,10 @@ namespace sw::editor
                 drawList.AddLine( ImVec2( x, top ), ImVec2( x, bottom ), ImGui::GetColorU32( ImGuiCol_CheckMark ) );
             }
 
-            /** @brief 포인터 x 에 가장 가까운 키(반지름 안)의 번호입니다. 없으면 `kNoIndex` 입니다. */
+            /** @brief 포인터 x 에 가장 가까운 키(반지름 안)의 번호입니다. 없으면 -1(`constant::invalid_index::kInt32`)입니다. */
             static int32 findKeyUnderPointer( const vector<EditorTimelineKey>& listKey, const EditorTimeline& desc, const Strip& strip, float32 radius, float32 pointerX )
             {
-                int32   hit          = EditorTimelinePress::kNoIndex;
+                int32   hit          = constant::invalid_index::kInt32;
                 float32 bestDistance = radius;
                 for ( size_t index = 0; index < listKey.size(); ++index )
                 {
@@ -202,10 +202,10 @@ namespace sw::editor
                 return hit;
             }
 
-            /** @brief @p time 을 덮는 구간 번호입니다(겹치면 뒤의 것). 없으면 `kNoIndex` 입니다. */
+            /** @brief @p time 을 덮는 구간 번호입니다(겹치면 뒤의 것). 없으면 -1(`constant::invalid_index::kInt32`)입니다. */
             static int32 findSectionAt( const vector<EditorTimelineSection>& listSection, float64 time )
             {
-                int32 hit = EditorTimelinePress::kNoIndex;
+                int32 hit = constant::invalid_index::kInt32;
                 for ( size_t index = 0; index < listSection.size(); ++index )
                 {
                     if ( listSection[index]._begin <= time && time < listSection[index]._end )
@@ -363,8 +363,8 @@ namespace sw::editor
     EditorTimelinePress::EditorTimelinePress()
         : _time{ 0.0 }
         , _keyTime{ 0.0 }
-        , _keyIndex{ kNoIndex }
-        , _sectionIndex{ kNoIndex }
+        , _keyIndex{ constant::invalid_index::kInt32 }
+        , _sectionIndex{ constant::invalid_index::kInt32 }
         , _selectionMode{ SelectionMode::Replace }
     {
     }
@@ -463,7 +463,7 @@ namespace sw::editor
 
                 const EditorPointerState pointer        = EditorInputGUI::getPointerState();
                 const bool               bSectionDrag   = source.allowsSectionDrag( row );
-                const int32              hoveredSection = bSectionDrag && ImGui::IsItemHovered() ? Internal::findSectionAt( listSection, Internal::findTimeAtX( *this, strip, pointer._position._x ) ) : EditorTimelinePress::kNoIndex;
+                const int32              hoveredSection = bSectionDrag && ImGui::IsItemHovered() ? Internal::findSectionAt( listSection, Internal::findTimeAtX( *this, strip, pointer._position._x ) ) : constant::invalid_index::kInt32;
                 if ( hoveredSection >= 0 && Internal::findSectionGrip( listSection[static_cast<size_t>( hoveredSection )], *this, strip, radius, pointer._position._x ) != EditorTimelineDragTarget::Section )
                     ImGui::SetMouseCursor( ImGuiMouseCursor_ResizeEW ); // 가장자리를 끌면 길이가 바뀐다
                 if ( ImGui::IsItemActivated() )

@@ -51,9 +51,8 @@ namespace sw::editor
                 cycle                   = MeshModifierMath::setComponent( cycle, axis, axisCycle );
                 noise                   = MeshModifierMath::setComponent( noise, axis, ValueNoise::sampleValue1D( axisCycle, seed * 3u + axis ) );
             }
-            return MeshModifier::fromAxisPoint( MeshModifierMath::applyVertexAnim( MeshModifier::toAxisPoint( point._position, 0 ), MeshModifier::toAxisPoint( getVector3( _amplitudeParam ), 0 ), cycle,
-                                                                                   noise, getFloat( _noiseParam ) ),
-                                                0 );
+            return MeshModifier::fromFreePoint( MeshModifierMath::applyVertexAnim( MeshModifier::toFreePoint( point._position ), MeshModifier::toFreePoint( getVector3( _amplitudeParam ) ), cycle, noise,
+                                                                                   getFloat( _noiseParam ) ) );
         }
 
     private:
@@ -64,5 +63,5 @@ namespace sw::editor
         uint32 _seedParam;
     };
 
-    SW_MESH_MODIFIER( VertexAnimModifier, "vertexanim", "Vertex Anim", "Animation" );
+    SW_MESH_MODIFIER( VertexAnimModifier, "vertexanim", "Vertex Anim", "Animation", SW_MODIFIER_VERTEXANIM );
 } // namespace sw::editor

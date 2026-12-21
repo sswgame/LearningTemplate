@@ -1287,9 +1287,7 @@ namespace sw
                     const expected<MaterialGraphLayerLimits> limits = ConfigSubsystem::readConfig( MaterialGraphLayerLimits::kConfigFile );
                     if ( limits.has_value() == false )
                     {
-                        StringBuilder<constant::buffer::kMax1024> message;
-                        message.appendFormat( "%#", limits.error() );
-                        report( scope, "(graph)", "LayerLimitsUnreadable", message.toString() );
+                        report( scope, "(graph)", "LayerLimitsUnreadable", toString( limits.error() ) );
                         return false;
                     }
                     _layerLimits = *limits;

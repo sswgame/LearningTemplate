@@ -20,9 +20,7 @@ namespace sw::editor
     class HitDeformModifier final : public MeshModifier
     {
     public:
-        static constexpr uint32 kStride = 9;
-
-        /** @brief Hits 표의 열 — 위치 xyz · 방향 xyz · 반경 · 세기 · 감쇠(stride 9). */
+        /** @brief Hits 표의 열 — 위치 xyz · 방향 xyz · 반경 · 세기 · 감쇠(원소 9 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
             { "Position", MeshModifierListColumnKind::Vector3},
             {"Direction", MeshModifierListColumnKind::Vector3},
@@ -30,6 +28,7 @@ namespace sw::editor
             { "Strength",   MeshModifierListColumnKind::Float},
             {  "Falloff",   MeshModifierListColumnKind::Float},
         };
+        static constexpr uint32 kStride = MeshModifierListColumn::computeStride( kArrColumn );
 
         HitDeformModifier()
             : MeshModifier()
@@ -57,9 +56,9 @@ namespace sw::editor
                 const float3   center{ pItem[0], pItem[1], pItem[2] };
                 const float3   direction = ( float3{ pItem[3], pItem[4], pItem[5] } ).normalizeOr( float3{ 0.0f, -1.0f, 0.0f }, MathUtil::kEpsilon );
                 // 거리 · 단위 방향은 벡터 형식이 언어마다 달라 따로 재고, 감쇠 식만 공유한다
-                offset = shadermath::MeshModifierMath::addHitOffset( offset, MeshModifier::toAxisPoint( direction, 0 ), ( point._position - center ).getLength(), pItem[6], pItem[7], pItem[8] );
+                offset = shadermath::MeshModifierMath::addHitOffset( offset, MeshModifier::toFreePoint( direction ), ( point._position - center ).getLength(), pItem[6], pItem[7], pItem[8] );
             }
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::addScaled( MeshModifier::toAxisPoint( point._position, 0 ), offset, scale ), 0 );
+            return MeshModifier::fromFreePoint( shadermath::MeshModifierMath::addScaled( MeshModifier::toFreePoint( point._position ), offset, scale ) );
         }
 
     private:
@@ -67,5 +66,5 @@ namespace sw::editor
         uint32 _scaleParam;
     };
 
-    SW_MESH_MODIFIER( HitDeformModifier, "hitdeform", "Hit Deform", "Data" );
+    SW_MESH_MODIFIER( HitDeformModifier, "hitdeform", "Hit Deform", "Data", SW_MODIFIER_HITDEFORM );
 } // namespace sw::editor

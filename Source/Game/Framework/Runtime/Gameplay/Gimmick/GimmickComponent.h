@@ -23,6 +23,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
@@ -142,10 +143,11 @@ namespace sw
         const GimmickState&            getCheckpoint() const { return _checkpoint; }
         optional<int32>                findNode( const hashed_string& id ) const { return _circuit.findNode( id ); }
         /**
-         * @brief 저장 목록이 바뀔 때마다 바뀌는 번호입니다. 만들 때 · 읽은 뒤(`onPostLoad`) · 속성 알림(`onPropertyChanged`)마다 프로세스에서 유일한 새 값을 받는다.
-         * @details 되돌리기 · 다시 하기(`ObjectStateSerializer::restore`)는 컴포넌트를 새로 만들어 읽으므로 번호가 달라진다. 기믹 그래프 창이 프레임마다 목록을 직렬화해 대조하는 대신 이 번호를 본다.
+         * @brief 저장 목록(노드 · 대상 · 배선 · 주석)의 판입니다. 만들 때와 목록을 바꿀 수 있는 자리(`rebuild` — 읽기 · 속성 알림이 지난다, `addNode` · `addWire` · `clearCircuit`)마다 새 토큰을 받는다.
+         * @details 판은 번호가 아니라 `IdentityToken` 이다 — 비교하는 쪽이 토큰을 들고 있으니 되돌리기 · 다시 하기(`ObjectStateSerializer::restore`)가 새로 만든 컴포넌트의 판이 옛 판과 같아 보이지 않고,
+         *          프로세스 번호 발급기(가변 정적)도 없다. 기믹 그래프 창이 프레임마다 목록을 직렬화해 대조하는 대신 이 판을 본다.
          */
-        uint64 getContentRevision() const { return _contentRevision; }
+        const IdentityToken& getContentRevision() const { return _contentRevision; }
 
     private:
         /** @brief 노드가 트리거로서 무엇을 읽고, 액추에이터로서 무엇을 적용하는지 나타냅니다. 종류 이름으로 정하며, 게임이 추가한 종류는 None 입니다. */
@@ -287,7 +289,7 @@ namespace sw
         PROPERTY( Transient )
         ValidationContext _issues;
         PROPERTY( Transient )
-        uint64 _contentRevision; ///< `getContentRevision`
+        IdentityToken _contentRevision; ///< `getContentRevision`
         PROPERTY( Transient )
         uint8 _bFlagOwnerMissingReported : 1; ///< 플래그 주인이 없다는 오류를 이미 남겼다(`rebuild` 가 내린다)
     };

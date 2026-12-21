@@ -45,7 +45,7 @@ namespace sw::editor
             static void load( GimmickComponent& component, GimmickGraphEditModel& outModel );
             /** @brief 모델의 목록을 컴포넌트에 쓰고 회로를 다시 짓습니다. */
             static void apply( GimmickComponent& component, const GimmickGraphEditModel& model );
-            /** @brief 컴포넌트가 저장한 내용의 서명입니다(`GimmickGraphEditModel::computeSignature` 와 같은 값). 에디터가 바깥 변경(되돌리기 · 인스펙터)을 알아볼 때 부릅니다. */
+            /** @brief 컴포넌트가 저장한 내용의 서명입니다(`GimmickGraphEditModel::computeSignature` 와 같은 값). 저장 목록 판이 바뀐 프레임에만 부른다(`GimmickEditSession::sync`). */
             static uint64 computeSignature( GimmickComponent& component );
         };
     } // namespace
@@ -97,7 +97,7 @@ namespace sw::editor
         }
         else if ( pCircuit->getContentRevision() != _seenRevision )
         {
-            // 번호가 달라졌을 때만 내용을 대조한다(번호는 상태 쓰기처럼 목록을 안 바꾸는 알림에도 바뀐다). 프레임마다 직렬화하지 않는다.
+            // 판이 바뀐 프레임에만 내용을 대조한다. 판은 상태 쓰기처럼 목록을 안 바꾸는 알림에도 바뀌므로, 내용이 같으면 다시 읽지 않아 끌던 배치를 잃지 않는다.
             _seenRevision = pCircuit->getContentRevision();
             if ( GimmickGraphBridge::computeSignature( *pCircuit ) != signature )
                 result = GimmickSync::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다
@@ -144,8 +144,8 @@ namespace sw::editor
             GimmickGraphBridge::apply( *pCircuit, model );
             return true;
         } );
-        // 모델이 방금 쓴 내용이다 — 다음 `sync` 가 이 번호의 바뀜을 바깥 변경으로 읽지 않는다.
-        _seenRevision = pCircuit->getContentRevision();
+        if ( bCommitted )
+            _seenRevision = pCircuit->getContentRevision(); // 방금 쓴 내용은 창의 모델과 같다 — 다음 `sync` 가 이 판의 바뀜을 바깥 변경으로 읽지 않는다
         return bCommitted;
     }
 } // namespace sw::editor

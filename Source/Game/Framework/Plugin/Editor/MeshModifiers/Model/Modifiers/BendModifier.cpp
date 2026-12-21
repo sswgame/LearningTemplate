@@ -30,11 +30,8 @@ namespace sw::editor
 
         float3 deformPoint( const MeshModifierPoint& point, const MeshModifierContext& context ) const override
         {
-            const uint32 axis = context._axisIndex;
-            return MeshModifier::fromAxisPoint( shadermath::MeshModifierMath::applyBend( MeshModifier::toAxisPoint( point._position, axis ), getFloat( _angleParam ), getFloat( _directionParam ),
-                                                                                         getFloat( _lowerParam ), getFloat( _upperParam ), MeshModifier::getAxisLowerBound( context ),
-                                                                                         MeshModifier::getAxisLength( context ) ),
-                                                axis );
+            return context.fromAxisPoint( shadermath::MeshModifierMath::applyBend( context.toAxisPoint( point._position ), getFloat( _angleParam ), getFloat( _directionParam ), getFloat( _lowerParam ),
+                                                                                   getFloat( _upperParam ), context.getAxisLowerBound(), context.getAxisLength() ) );
         }
 
     private:
@@ -44,5 +41,5 @@ namespace sw::editor
         uint32 _upperParam;
     };
 
-    SW_MESH_MODIFIER( BendModifier, "bend", "Bend", "Deform" );
+    SW_MESH_MODIFIER( BendModifier, "bend", "Bend", "Deform", SW_MODIFIER_BEND );
 } // namespace sw::editor

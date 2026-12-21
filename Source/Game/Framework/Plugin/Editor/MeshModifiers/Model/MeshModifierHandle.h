@@ -10,6 +10,7 @@
  *          마우스 양보(`EditorViewportMouseCapture`)는 적용이 한다: 잡을 때 가져가고 끄는 동안 끌기 명령마다 다시 잡으며 놓을 때 돌려준다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
@@ -76,8 +77,6 @@ namespace sw::editor
     /** @brief 화면 도구가 이번 프레임에 그릴 값입니다(`gather`). */
     struct MeshModifierHandleViewState
     {
-        static constexpr int32 kNoIndex = -1; ///< 번호 칸(모디파이어 · 제어점)이 비었다
-
         vector<MeshModifierRangeShape> _listRange;  ///< 범위 도형
         vector<MeshModifierHandle>     _listHandle; ///< 집을 수 있는 손잡이(고른 제어점 축 → 기즈모 순)
         vector<float3>                 _listPoint;  ///< 제어점(월드, x 가 가장 빨리 도는 격자 순)
@@ -89,9 +88,9 @@ namespace sw::editor
         int32                          _countX{ 0 };
         int32                          _countY{ 0 };
         int32                          _countZ{ 0 };
-        int32                          _modifierIndex{ MeshModifierHandleViewState::kNoIndex };     ///< 고른 모디파이어
-        int32                          _dragModifierIndex{ MeshModifierHandleViewState::kNoIndex }; ///< 끄는 손잡이의 모디파이어(`_bDragging` 일 때만)
-        int32                          _selectedPoint{ MeshModifierHandleViewState::kNoIndex };     ///< 고른 제어점(없으면 음수)
+        int32                          _modifierIndex{ constant::invalid_index::kInt32 };     ///< 고른 모디파이어
+        int32                          _dragModifierIndex{ constant::invalid_index::kInt32 }; ///< 끄는 손잡이의 모디파이어(`_bDragging` 일 때만)
+        int32                          _selectedPoint{ constant::invalid_index::kInt32 };     ///< 고른 제어점(없으면 음수)
         bool                           _bAvailable{ false };
         bool                           _bDragging{ false };
         bool                           _bPointSet{ false };
@@ -122,8 +121,8 @@ namespace sw::editor
         MeshModifierHandleCommandKind _kind{ MeshModifierHandleCommandKind::End };
         MeshModifierHandle            _handle{};
         Ray                           _ray{};
-        int32                         _modifierIndex{ MeshModifierHandleViewState::kNoIndex };
-        int32                         _pointIndex{ MeshModifierHandleViewState::kNoIndex };
+        int32                         _modifierIndex{ constant::invalid_index::kInt32 };
+        int32                         _pointIndex{ constant::invalid_index::kInt32 };
         bool                          _bHasRay{ false };
         bool                          _bSelectPoint{ false };
 

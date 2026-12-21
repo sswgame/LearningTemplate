@@ -51,5 +51,5 @@ namespace sw::editor
         uint32 _flipAxisParam;
     };
 
-    SW_MESH_MODIFIER( PageFlipModifier, "pageflip", "Page Flip", "Deform" );
+    SW_MESH_MODIFIER( PageFlipModifier, "pageflip", "Page Flip", "Deform", SW_MODIFIER_PAGEFLIP );
 } // namespace sw::editor

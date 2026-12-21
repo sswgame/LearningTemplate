@@ -139,9 +139,7 @@ namespace sw
         expected<SubsystemGraph> result = computeGraph( listNode );
         if ( result.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> errorBuilder;
-            errorBuilder.appendFormat( "%#", result.error() );
-            _error = errorBuilder.toString();
+            _error = toString( result.error() );
             return false;
         }
         SubsystemGraph graph = std::move( result ).value();

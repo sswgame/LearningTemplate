@@ -54,5 +54,5 @@ namespace sw::editor
         uint32 _fixedPositionParam;
     };
 
-    SW_MESH_MODIFIER( WavingModifier, "waving", "Waving", "Wave" );
+    SW_MESH_MODIFIER( WavingModifier, "waving", "Waving", "Wave", SW_MODIFIER_WAVING );
 } // namespace sw::editor

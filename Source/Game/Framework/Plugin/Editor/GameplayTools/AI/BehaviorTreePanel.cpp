@@ -108,8 +108,8 @@ namespace sw::editor
         , _listTaskName{}
         , _grid{}
         , _statusText{}
-        , _selectedID{ BehaviorTreeEditModel::kNoNode }
         , _listGeneration{ 0 } // 모델의 세대는 1 부터라 첫 그리기에 모은다
+        , _selectedID{ BehaviorTreeEditModel::kNoNode }
         , _bLayoutPending{ SW_TRUE }
         , _bSelectPending{ SW_FALSE }
         , _bGridEdited{ SW_FALSE }

@@ -69,5 +69,5 @@ namespace sw::editor
         return _stack.readJSONText( stackText.asString() );
     }
 
-    SW_MESH_MODIFIER( DeformableModifier, "deformable", "Deformable", "Group" );
+    SW_MESH_MODIFIER( DeformableModifier, "deformable", "Deformable", "Group", nullopt );
 } // namespace sw::editor

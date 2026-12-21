@@ -111,7 +111,7 @@ namespace sw::editor
         void onRowPressed( int32 row, const EditorTimelinePress& press ) override
         {
             // 키가 아닌 곳을 누르면 고름을 풀고, 공유 시각을 옮기는 것은 위젯 결과(패널)가 한다.
-            _panel._model.selectNotify( press._keyIndex >= 0 ? findNotifyIndex( row, press._keyIndex ) : EditorTimelinePress::kNoIndex );
+            _panel._model.selectNotify( press._keyIndex >= 0 ? findNotifyIndex( row, press._keyIndex ) : constant::invalid_index::kInt32 );
         }
 
         void onKeysMoved( float64 delta ) override
@@ -144,7 +144,7 @@ namespace sw::editor
                     return static_cast<int32>( notifyIndex );
                 ++seen;
             }
-            return EditorTimelinePress::kNoIndex;
+            return constant::invalid_index::kInt32;
         }
     };
 

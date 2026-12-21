@@ -76,10 +76,10 @@ namespace sw::editor
         [[nodiscard]] bool isInherited() const { return _baseID.empty() == false; }
         /** @brief 목록 @p listName 의 @p index 번째 원소의 원문 자리입니다. 없으면 nullptr 입니다(물려받은 문서에서는 이 파일에 적지 않은 원소도 nullptr 다). */
         const CatalogXMLElement* findItem( string_view listName, uint32 index ) const;
-        /** @brief 목록 @p listName 의 열쇠 속성입니다(`PROPERTY( InheritKey )`). 없으면 빈 글입니다. */
-        string findKeyAttribute( string_view listName ) const;
-        /** @brief 펼친 목록 @p listName 의 @p index 번째 원소의 열쇠입니다(물려받은 문서). 없으면 빈 글입니다. */
-        string findItemKey( string_view listName, uint32 index ) const;
+        /** @brief 목록 @p listName 의 열쇠 속성입니다(`PROPERTY( InheritKey )`). 없으면 빈 글입니다. 문서가 쥔 스키마를 가리키므로 `clear` · `load` 전까지 유효합니다. */
+        string_view findKeyAttribute( string_view listName ) const;
+        /** @brief 펼친 목록 @p listName 의 @p index 번째 원소의 열쇠입니다(물려받은 문서). 없으면 빈 글입니다. 펼친 원문(`_flatText`)을 가리키므로 원문을 바꾸기 전에 복사해 둡니다. */
+        string_view findItemKey( string_view listName, uint32 index ) const;
         /** @brief 부모 문서의 열쇠 @p key 원소입니다. 없으면 nullptr 입니다. */
         const CatalogXMLElement* findParentItem( string_view listName, string_view key ) const;
         /** @brief 부모에 있는 원소의 프로퍼티를 부모와의 차이로 씁니다(`commitItemProperty` 의 물려받은 쪽). */

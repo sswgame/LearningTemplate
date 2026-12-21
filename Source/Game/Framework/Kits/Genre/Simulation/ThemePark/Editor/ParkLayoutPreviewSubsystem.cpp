@@ -95,12 +95,10 @@ namespace sw::editor
         }
         if ( paths.has_value() == false )
         {
-            StringBuilder<constant::buffer::kMax512> error;
-            error.appendFormat( "%#", paths.error() );
+            _layoutPath = toString( paths.error() );
             if ( _bWarned == false )
-                SW_LOG_ERROR_ID( "ParkLayoutPreviewSubsystem.ParkLayoutPreviewNo", "The park layout preview has no path in pack '%#': %#", packRoot.c_str(), error.c_str() );
-            _bWarned    = SW_TRUE;
-            _layoutPath = error.toString();
+                SW_LOG_ERROR_ID( "ParkLayoutPreviewSubsystem.ParkLayoutPreviewNo", "The park layout preview has no path in pack '%#': %#", packRoot.c_str(), _layoutPath.c_str() );
+            _bWarned = SW_TRUE;
             _model.setFailed();
             return false;
         }
