@@ -20,11 +20,8 @@ namespace sw::editor
     /** @brief 정적 충돌 도형으로 정점을 밀어냅니다. */
     class CollisionDeformModifier final : public MeshModifier
     {
-    private:
-        static constexpr uint32 kStride = 7;
-
     public:
-        /** @brief Colliders 표의 열 — 종류 · 중심 xyz · 크기 xyz(stride 7). */
+        /** @brief Colliders 표의 열 — 종류 · 중심 xyz · 크기 xyz(원소 7 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
             { "Type", MeshModifierListColumnKind::Combo, "Sphere\0Box\0Plane\0" },
             { "Center", MeshModifierListColumnKind::Vector3 },
@@ -89,6 +86,8 @@ namespace sw::editor
         }
 
     private:
+        static constexpr uint32 kStride = MeshModifierListColumn::computeStride( kArrColumn );
+
         uint32 _collidersParam;
         uint32 _marginParam;
         uint32 _softnessParam;

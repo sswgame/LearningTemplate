@@ -36,12 +36,10 @@ namespace sw::editor
     /** @brief 행 내용 칸을 누른 자리입니다. */
     struct EditorTimelinePress
     {
-        static constexpr int32 kNoIndex = -1; ///< 누른 키 · 구간이 없다
-
         float64       _time;          ///< 누른 시각(맞춘 값)
         float64       _keyTime;       ///< 누른 키의 시각(`_keyIndex` 가 0 이상일 때)
-        int32         _keyIndex;      ///< 누른 키(`collectRow` 순서, 없으면 `kNoIndex`). 키를 누르면 재생 머리는 그대로이고 끌기가 시작된다
-        int32         _sectionIndex;  ///< 누른 구간(`collectRow` 순서, 없으면 `kNoIndex`). 구간을 끌 수 있는 행이면 재생 머리는 그대로이고 끌기가 시작된다
+        int32         _keyIndex;      ///< 누른 키(`collectRow` 순서, 없으면 -1). 키를 누르면 재생 머리는 그대로이고 끌기가 시작된다
+        int32         _sectionIndex;  ///< 누른 구간(`collectRow` 순서, 없으면 -1). 구간을 끌 수 있는 행이면 재생 머리는 그대로이고 끌기가 시작된다
         SelectionMode _selectionMode; ///< 누를 때의 수정 키로 고른 선택 모드(`SelectionModeInfo::fromModifiers`)
 
         EditorTimelinePress();

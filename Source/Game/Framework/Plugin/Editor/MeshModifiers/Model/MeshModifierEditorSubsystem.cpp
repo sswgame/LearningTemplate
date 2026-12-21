@@ -91,35 +91,35 @@ namespace sw::editor
                 }
                 return listVertex;
             }
+
+            /** @brief 켜진 모디파이어(묶음 안 포함) 중 정점 색을 칠하는 것이 있으면 true 입니다. */
+            static bool hasColorPainter( const MeshModifierStack& stack )
+            {
+                for ( int32 index = 0; index < stack.getModifierCount(); ++index )
+                {
+                    const MeshModifier* pModifier = stack.findModifier( index );
+                    if ( pModifier == nullptr || pModifier->isEnabled() == false )
+                        continue;
+                    const MeshModifierStack* pChild = pModifier->getGPUChildStack();
+                    if ( pModifier->isVertexColorModifier() )
+                        return true;
+                    if ( pChild != nullptr && hasColorPainter( *pChild ) )
+                        return true;
+                }
+                return false;
+            }
+
+            /** @brief 원본 정점에 스택 결과의 색만 덮은 정점입니다(GPU 가 위치 · 법선을 바꾸므로 나머지는 원본 그대로). */
+            static vector<MeshVertex> makeColoredVertices( const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh )
+            {
+                vector<MeshVertex> listVertex = listSource;
+                for ( size_t index = 0; index < listVertex.size() && index < mesh._listColor.size(); ++index )
+                {
+                    listVertex[index].setColor( mesh._listColor[index] );
+                }
+                return listVertex;
+            }
         };
-
-        /** @brief 켜진 모디파이어(묶음 안 포함) 중 정점 색을 칠하는 것이 있으면 true 입니다. */
-        bool hasColorPainter( const MeshModifierStack& stack )
-        {
-            for ( int32 index = 0; index < stack.getModifierCount(); ++index )
-            {
-                const MeshModifier* pModifier = stack.findModifier( index );
-                if ( pModifier == nullptr || pModifier->isEnabled() == false )
-                    continue;
-                const MeshModifierStack* pChild = pModifier->getGPUChildStack();
-                if ( pModifier->isVertexColorModifier() )
-                    return true;
-                if ( pChild != nullptr && hasColorPainter( *pChild ) )
-                    return true;
-            }
-            return false;
-        }
-
-        /** @brief 원본 정점에 스택 결과의 색만 덮은 정점입니다(GPU 가 위치 · 법선을 바꾸므로 나머지는 원본 그대로). */
-        vector<MeshVertex> makeColoredVertices( const vector<MeshVertex>& listSource, const MeshModifierMesh& mesh )
-        {
-            vector<MeshVertex> listVertex = listSource;
-            for ( size_t index = 0; index < listVertex.size() && index < mesh._listColor.size(); ++index )
-            {
-                listVertex[index].setColor( mesh._listColor[index] );
-            }
-            return listVertex;
-        }
 
         /** @brief 시나리오(`meshmodifiers.scenario.xml`)가 읽는 감시 값입니다. 세션이 없거나 대상이 없으면 값을 내지 않습니다. */
         struct MeshModifierEditorSubsystemWatches
@@ -324,7 +324,7 @@ namespace sw::editor
         , _prefixKey{}
         , _prefixMeshToWorld{}
         , _prefixTime{ 0.0f }
-        , _prefixEnd{ -1 }
+        , _prefixEnd{ constant::invalid_index::kInt32 }
         , _sourceData{}
         , _listSourcePosition{}
         , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) ) }
@@ -441,7 +441,7 @@ namespace sw::editor
         applyEdit( [this, &restored]()
         {
             _stack = std::move( restored );
-            _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
+            _selectedIndex.clamp( static_cast<size_t>( _stack.getModifierCount() ) );
         } );
         return true;
     }
@@ -454,7 +454,7 @@ namespace sw::editor
         applyEdit( [this, &bRestored]()
         {
             bRestored = _savedStackText.has_value() && _stack.readJSONText( *_savedStackText );
-            _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
+            _selectedIndex.clamp( static_cast<size_t>( _stack.getModifierCount() ) );
         } );
         if ( bRestored == false )
             SW_LOG_ERROR_ID( "MeshModifierEditorSubsystem.MeshModifierStackCould", "Mesh modifier stack of %# could not be restored to its saved state - undo brings the edits back", _meshPath.c_str() );
@@ -488,7 +488,7 @@ namespace sw::editor
         _listPrefixInputBounds.clear();
         _listPrefixInputWeight.clear();
         _prefixKey.clear();
-        _prefixEnd  = -1; // 다음 refreshPreview 가 앞부분 캐시를 새로 건다
+        _prefixEnd  = constant::invalid_index::kInt32; // 다음 refreshPreview 가 앞부분 캐시를 새로 건다
         _sourceData = MeshAssetData{};
         _listSourcePosition.clear();
         _meshPath.clear();
@@ -532,7 +532,7 @@ namespace sw::editor
     {
         if ( _stack.readJSONText( text ) == false ) // 스스로 만든 글이라 드물다. 실패하면 앞 스택 그대로다
             return false;
-        _selectedIndex.select( MathUtil::min( _selectedIndex.get(), _stack.getModifierCount() - 1 ) );
+        _selectedIndex.clamp( static_cast<size_t>( _stack.getModifierCount() ) );
         markDirty();
         return true;
     }
@@ -630,13 +630,13 @@ namespace sw::editor
         {
             // 정점 색을 칠하는 모디파이어(Paint 색 대상)가 있으면 GPU 메시의 정점 스트림 색을 CPU 결과로 덮는다 - 모프 풀은 위치 · 법선 · 탄젠트만 바꾸고 색은 정점 스트림에서 읽는다.
             // 그리는 중인 메시를 제자리에서 고치지 않고 새 메시로 갈아 끼운다(렌더 스냅샷이 옛 메시를 쥔다). 색을 안 칠하는 스택이 되면 원본 색의 새 메시로 한 번 되돌린다.
-            const bool bPaintsColor  = hasColorPainter( _stack );
+            const bool bPaintsColor  = MeshModifierEditorSubsystemInternal::hasColorPainter( _stack );
             const bool bColorChanges = bPaintsColor || _bGPUPreviewColored;
             if ( _gpuPreviewMesh == nullptr || bColorChanges )
             {
                 shared_ptr<Mesh> fresh = Mesh::create( MeshCPUAccess::Keep );
                 // 원본을 삼각형 목록으로 풀어 두었다(`expandToTriangleList`) — 정점 수가 같으므로 인덱스가 그대로 맞는다.
-                (void)fresh->setGeometry( bPaintsColor ? makeColoredVertices( _sourceData._listVertex, _previewMesh ) : _sourceData._listVertex, vector<uint32>( _sourceData._listIndex ) );
+                (void)fresh->setGeometry( bPaintsColor ? MeshModifierEditorSubsystemInternal::makeColoredVertices( _sourceData._listVertex, _previewMesh ) : _sourceData._listVertex, vector<uint32>( _sourceData._listIndex ) );
                 fresh->setGPUMorphEnabled( true );
                 // mountPreviewMesh 가 옛 GPU 메시를 "우리 것" 으로 알아보도록 잠시 CPU 칸에 둔다
                 _cpuPreviewMesh     = std::move( _gpuPreviewMesh );

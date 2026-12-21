@@ -20,9 +20,7 @@ namespace sw::editor
     class HitDeformModifier final : public MeshModifier
     {
     public:
-        static constexpr uint32 kStride = 9;
-
-        /** @brief Hits 표의 열 — 위치 xyz · 방향 xyz · 반경 · 세기 · 감쇠(stride 9). */
+        /** @brief Hits 표의 열 — 위치 xyz · 방향 xyz · 반경 · 세기 · 감쇠(원소 9 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
             { "Position", MeshModifierListColumnKind::Vector3},
             {"Direction", MeshModifierListColumnKind::Vector3},
@@ -30,6 +28,7 @@ namespace sw::editor
             { "Strength",   MeshModifierListColumnKind::Float},
             {  "Falloff",   MeshModifierListColumnKind::Float},
         };
+        static constexpr uint32 kStride = MeshModifierListColumn::computeStride( kArrColumn );
 
         HitDeformModifier()
             : MeshModifier()

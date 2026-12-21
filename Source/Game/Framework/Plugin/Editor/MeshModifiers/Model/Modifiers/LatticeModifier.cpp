@@ -24,8 +24,6 @@ namespace sw::editor
     {
         struct LatticeModifierInternal
         {
-            static constexpr uint32 kMaxCount = static_cast<uint32>( LatticeModifier::kMaxResolution );
-
             /** @brief 격자 @p countX × @p countY × … 에서 (x, y, z) 제어점의 번호입니다(X 가 가장 빨리 돈다). 축마다 `kMaxResolution` 아래라 int32 에서 넘치지 않는다. */
             static int32 makeIndex( int32 indexX, int32 indexY, int32 indexZ, int32 countX, int32 countY ) { return indexX + countX * ( indexY + countY * indexZ ); }
             /** @brief `makeIndex` 의 반대(번호 → x · y · z)입니다. */
@@ -70,29 +68,28 @@ namespace sw::editor
         , _countY{ 0 }
         , _countZ{ 0 }
     {
-        const int32                      clamped = clampResolution( resolution );
-        const float32                    value   = static_cast<float32>( clamped );
-        constexpr MeshModifierParamRange kResolutionRange{ static_cast<float32>( kMinResolution ), static_cast<float32>( kMaxResolution ) };
-        _resolutionXParam = addParam( MeshModifierParamDef{
+        const int32   clamped = clampResolution( resolution );
+        const float32 value   = static_cast<float32>( clamped );
+        _resolutionXParam     = addParam( MeshModifierParamDef{
             "Resolution X", MeshModifierParamKind::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
         }
-                                          .withLayout( "Lattice", "Control points along X" ) );
-        _resolutionYParam = addParam( MeshModifierParamDef{
+                                              .withLayout( "Lattice", "Control points along X" ) );
+        _resolutionYParam     = addParam( MeshModifierParamDef{
             "Resolution Y", MeshModifierParamKind::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
         }
-                                          .withLayout( "Lattice", "Control points along Y" ) );
-        _resolutionZParam = addParam( MeshModifierParamDef{
+                                              .withLayout( "Lattice", "Control points along Y" ) );
+        _resolutionZParam     = addParam( MeshModifierParamDef{
             "Resolution Z", MeshModifierParamKind::Int, kResolutionRange, float3{ value, 0.0f, 0.0f }
         }
-                                          .withLayout( "Lattice", "Control points along Z" ) );
-        _countX           = clamped;
-        _countY           = clamped;
-        _countZ           = clamped;
+                                              .withLayout( "Lattice", "Control points along Z" ) );
+        _countX               = clamped;
+        _countY               = clamped;
+        _countZ               = clamped;
         resetToIdentity();
     }
 
     LatticeModifier::LatticeModifier()
-        : LatticeModifier( 3 )
+        : LatticeModifier( kDefaultResolution )
     {
     }
 
@@ -126,9 +123,9 @@ namespace sw::editor
 
     float3 LatticeModifier::deformNormalized( const float3& normalizedPoint ) const
     {
-        float32 arrWeightX[LatticeModifierInternal::kMaxCount]{};
-        float32 arrWeightY[LatticeModifierInternal::kMaxCount]{};
-        float32 arrWeightZ[LatticeModifierInternal::kMaxCount]{};
+        float32 arrWeightX[kMaxResolution]{};
+        float32 arrWeightY[kMaxResolution]{};
+        float32 arrWeightZ[kMaxResolution]{};
         computeBernstein( _countX - 1, normalizedPoint._x, arrWeightX );
         computeBernstein( _countY - 1, normalizedPoint._y, arrWeightY );
         computeBernstein( _countZ - 1, normalizedPoint._z, arrWeightZ );

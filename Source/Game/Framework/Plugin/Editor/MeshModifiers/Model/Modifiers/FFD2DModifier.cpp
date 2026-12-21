@@ -31,14 +31,16 @@ namespace sw::editor
             {"dY", MeshModifierListColumnKind::Float},
         };
 
+        /** @brief 제어점 하나가 Offsets 에서 차지하는 원소 수입니다. */
+        static constexpr uint32 kOffsetStride = MeshModifierListColumn::computeStride( kArrColumn );
+
         FFD2DModifier()
             : MeshModifier()
             , _resolutionXParam{
-                  addParam( MeshModifierParamDef{ "Resolution X", MeshModifierParamKind::Int, { 2.0f, 8.0f }, float3{ 3.0f, 0.0f, 0.0f } }
-                                .withLayout( "Lattice", "Control point count along X" ) )
-        },
-            _resolutionYParam{ addParam( MeshModifierParamDef{ "Resolution Y", MeshModifierParamKind::Int, { 2.0f, 8.0f }, float3{ 3.0f, 0.0f, 0.0f } }.withLayout( "Lattice", "Control point count along Y" ) ) },
-            _offsetsParam{ addParam( MeshModifierParamDef{ "Offsets", MeshModifierParamKind::NumberList, { -2.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f }, 2, "dx dy per control point (i + resX * j), box-size ratio" }.withColumns( kArrColumn ).withLayout( "Control Points", "Control point offsets as a ratio of the box size" ) ) }
+                  addParam( makeResolutionParam( "Resolution X", "Control point count along X" ) )
+        }
+            , _resolutionYParam{ addParam( makeResolutionParam( "Resolution Y", "Control point count along Y" ) ) }
+            , _offsetsParam{ addParam( MeshModifierParamDef{ "Offsets", MeshModifierParamKind::NumberList, { -2.0f, 2.0f }, float3{ 0.0f, 0.0f, 0.0f }, kOffsetStride, "dx dy per control point (i + resX * j), box-size ratio" }.withColumns( kArrColumn ).withLayout( "Control Points", "Control point offsets as a ratio of the box size" ) ) }
         {
         }
 
@@ -64,7 +66,7 @@ namespace sw::editor
             LatticeModifier::computeBernstein( countX - 1, coordS, arrWeightX );
             LatticeModifier::computeBernstein( countY - 1, coordT, arrWeightY );
 
-            const size_t pointCount = listOffset.size() / 2;
+            const size_t pointCount = listOffset.size() / kOffsetStride;
             float32      deltaS     = 0.0f;
             float32      deltaT     = 0.0f;
             for ( int32 indexY = 0; indexY < countY; ++indexY )
@@ -75,8 +77,8 @@ namespace sw::editor
                     if ( controlIndex >= pointCount )
                         continue;
                     const float32 weight = arrWeightX[indexX] * arrWeightY[indexY];
-                    deltaS += listOffset[controlIndex * 2] * weight;
-                    deltaT += listOffset[controlIndex * 2 + 1] * weight;
+                    deltaS += listOffset[controlIndex * kOffsetStride] * weight;
+                    deltaT += listOffset[controlIndex * kOffsetStride + 1] * weight;
                 }
             }
             return float3{ shadermath::MeshModifierMath::computeFFDCoordinate( point._position._x, deltaS, size._x, bUseX ),
@@ -101,8 +103,9 @@ namespace sw::editor
                 for ( int32 indexX = 0; indexX < outGrid._countX; ++indexX )
                 {
                     const size_t  controlIndex = static_cast<size_t>( indexX ) + MathUtil::multiplySize( outGrid._countX, indexY );
-                    const float32 offsetX      = controlIndex * 2 + 1 < listOffset.size() ? listOffset[controlIndex * 2] : 0.0f;
-                    const float32 offsetY      = controlIndex * 2 + 1 < listOffset.size() ? listOffset[controlIndex * 2 + 1] : 0.0f;
+                    const bool    bHasOffset   = controlIndex * kOffsetStride + 1 < listOffset.size();
+                    const float32 offsetX      = bHasOffset ? listOffset[controlIndex * kOffsetStride] : 0.0f;
+                    const float32 offsetY      = bHasOffset ? listOffset[controlIndex * kOffsetStride + 1] : 0.0f;
                     const float32 coordS       = static_cast<float32>( indexX ) / static_cast<float32>( outGrid._countX - 1 ) + offsetX;
                     const float32 coordT       = static_cast<float32>( indexY ) / static_cast<float32>( outGrid._countY - 1 ) + offsetY;
                     outGrid._listLocal.push_back( float3{ inputBox._min._x + coordS * size._x, inputBox._min._y + coordT * size._y, middleZ } );
@@ -119,19 +122,19 @@ namespace sw::editor
             if ( index < 0 || static_cast<size_t>( index ) >= pointCount )
                 return;
             vector<float32> listOffset = getNumberList( _offsetsParam );
-            if ( listOffset.size() < pointCount * 2 )
-                listOffset.resize( pointCount * 2, 0.0f );
+            if ( listOffset.size() < pointCount * kOffsetStride )
+                listOffset.resize( pointCount * kOffsetStride, 0.0f );
             const size_t point = static_cast<size_t>( index );
-            listOffset[point * 2] += delta._x;
-            listOffset[point * 2 + 1] += delta._y;
+            listOffset[point * kOffsetStride] += delta._x;
+            listOffset[point * kOffsetStride + 1] += delta._y;
             if ( bMirror )
             {
                 const optional<int32> mirror = ModifierGizmoLogic::findMirrorIndex( index, countX, countY, 1, mirrorAxis );
                 if ( mirror.has_value() && *mirror != index )
                 {
                     const size_t mirrorPoint = static_cast<size_t>( *mirror );
-                    listOffset[mirrorPoint * 2] += mirrorAxis == 0 ? -delta._x : delta._x;
-                    listOffset[mirrorPoint * 2 + 1] += mirrorAxis == 1 ? -delta._y : delta._y;
+                    listOffset[mirrorPoint * kOffsetStride] += mirrorAxis == 0 ? -delta._x : delta._x;
+                    listOffset[mirrorPoint * kOffsetStride + 1] += mirrorAxis == 1 ? -delta._y : delta._y;
                 }
             }
             setNumberList( _offsetsParam, listOffset );
@@ -139,6 +142,15 @@ namespace sw::editor
         }
 
     private:
+        /** @brief 해상도 매개변수 선언입니다. 범위와 처음 값은 3 차원 격자와 같다. */
+        static MeshModifierParamDef makeResolutionParam( const utf8* pName, const utf8* pTooltip )
+        {
+            return MeshModifierParamDef{
+                pName, MeshModifierParamKind::Int, LatticeModifier::kResolutionRange, float3{ static_cast<float32>( LatticeModifier::kDefaultResolution ), 0.0f, 0.0f }
+            }
+                .withLayout( "Lattice", pTooltip );
+        }
+
         int32 getCountX() const { return LatticeModifier::clampResolution( getInt( _resolutionXParam ) ); }
         int32 getCountY() const { return LatticeModifier::clampResolution( getInt( _resolutionYParam ) ); }
 

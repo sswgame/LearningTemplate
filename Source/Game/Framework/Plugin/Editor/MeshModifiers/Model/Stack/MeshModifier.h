@@ -136,8 +136,22 @@ namespace sw::editor
         MeshModifierListColumnKind _kind{ MeshModifierListColumnKind::Float };
         const utf8*                _pComboItems{ nullptr }; ///< Combo 의 이름 목록. ImGui 처럼 '\0' 으로 나누고 빈 이름으로 끝냅니다(예: "Sphere\0Box\0Plane\0")
 
+        static constexpr uint32 kMaxWidth = 3; ///< 열 하나가 차지할 수 있는 가장 많은 원소 수(Vector3)
+
         /** @brief 이 열이 차지하는 원소 수입니다(Vector3 셋, 나머지 하나). */
-        constexpr uint32 getWidth() const { return _kind == MeshModifierListColumnKind::Vector3 ? 3u : 1u; }
+        constexpr uint32 getWidth() const { return _kind == MeshModifierListColumnKind::Vector3 ? kMaxWidth : 1u; }
+
+        /** @brief 열 배열 @p arrColumn 의 항목 하나 원소 수(열 너비의 합)입니다. 모디파이어가 항목을 읽는 걸음(`kStride`)도 이것으로 두어 열과 걸음이 어긋나지 않게 한다. */
+        template <size_t TCount>
+        static constexpr uint32 computeStride( const MeshModifierListColumn ( &arrColumn )[TCount] )
+        {
+            uint32 stride = 0;
+            for ( const MeshModifierListColumn& column : arrColumn )
+            {
+                stride += column.getWidth();
+            }
+            return stride;
+        }
     };
 } // namespace sw::editor
 
@@ -206,6 +220,8 @@ namespace sw::editor
         const utf8*                   _pAssetFilterHint{ nullptr };          ///< AssetPath 슬롯이 받을 확장자(예: ".pc2"). 없으면 모두 받습니다
         ModifierRangeKind             _rangeKind{ ModifierRangeKind::None }; ///< 뷰포트 범위 시각화(`withRange`)
 
+        /** @brief NumberList 항목 하나의 원소 수입니다. 0 으로 선언했어도 1 로 봅니다(나눗셈 · 자르기가 0 으로 나누지 않는다). 읽는 곳은 `_stride` 대신 이 함수를 쓴다. */
+        uint32 getSafeStride() const { return _stride > 0 ? _stride : 1u; }
         /** @brief 목록 종류(`CurveList` · `ReferenceList`)가 받는 항목 수 상한입니다. `_range._max` 가 1 이상이면 그 값, 아니면 안전한 기본값입니다. */
         size_t getListLimit() const { return _range._max >= 1.0f ? static_cast<size_t>( _range._max ) : kDefaultListLimit; }
         /** @brief 범위 시각화 종류가 값 종류와 맞으면 true 입니다(Radius · 한계는 Float, Center 는 Vector3, Direction 은 Float 또는 Vector3). `addParam` 이 본다. */
@@ -251,11 +267,7 @@ namespace sw::editor
             MeshModifierParamDef def = *this;
             def._pColumn             = arrColumn;
             def._columnCount         = static_cast<uint32>( TCount );
-            def._stride              = 0;
-            for ( const MeshModifierListColumn& column : arrColumn )
-            {
-                def._stride += column.getWidth();
-            }
+            def._stride              = MeshModifierListColumn::computeStride( arrColumn );
             return def;
         }
         /** @brief Reference 고르기의 컴포넌트 걸러 보기를 넣은 사본을 냅니다. */
@@ -552,7 +564,7 @@ namespace sw::editor
         void setVector3( uint32 paramIndex, const float3& value );
         /** @brief 선형 곡선 키를 넣습니다. x 는 [0,1] 로 자르고 x 순서로 정렬합니다(보간 · 접선을 정하려면 `setParamValue`). */
         void setCurveKeys( uint32 paramIndex, const vector<float2>& listKey );
-        /** @brief 수 목록을 넣습니다. 원소는 선언 범위로 자르고, 길이는 `_stride` 의 배수로 자릅니다. */
+        /** @brief 수 목록을 넣습니다. 원소는 선언 범위로 자르고, 길이는 `getSafeStride` 의 배수로 자릅니다. */
         void setNumberList( uint32 paramIndex, const vector<float32>& listNumber );
         /** @brief 참조 · 경로 글을 넣습니다. */
         void setText( uint32 paramIndex, string_view text );

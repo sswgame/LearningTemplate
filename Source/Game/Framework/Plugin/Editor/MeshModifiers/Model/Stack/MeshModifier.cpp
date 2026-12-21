@@ -377,13 +377,13 @@ namespace sw::editor
             }
         }
         // 수 목록은 고정 매개변수 뒤에 모은다 - 길이가 가변이라 앞에 두면 뒤따르는 매개변수의 번호가 밀린다(셰이더는 번호를 컴파일 때 안다).
-        // 모양: float4(항목 수, 항목 원소 수) 뒤에 원소를 float4 하나에 넷씩 평탄하게(셰이더 `ModifierContext::listValue`). 항목 수는 `_stride` 로 나눈 몫(남는 원소는 CPU 와 같이 버린다).
+        // 모양: float4(항목 수, 항목 원소 수) 뒤에 원소를 float4 하나에 넷씩 평탄하게(셰이더 `ModifierContext::listValue`). 항목 수는 안전 stride(`getSafeStride`)로 나눈 몫(남는 원소는 CPU 와 같이 버린다).
         for ( size_t index = 0; index < _listParamDef.size(); ++index )
         {
             if ( _listParamDef[index]._kind != MeshModifierParamKind::NumberList )
                 continue;
             const vector<float32>& listNumber   = _listParamValue[index]._listNumber;
-            const uint32           stride       = _listParamDef[index]._stride > 0 ? _listParamDef[index]._stride : 1u;
+            const uint32           stride       = _listParamDef[index].getSafeStride();
             const size_t           itemCount    = listNumber.size() / stride;
             const size_t           elementCount = itemCount * stride;
             outListValue.push_back( float4{ static_cast<float32>( itemCount ), static_cast<float32>( stride ), 0.0f, 0.0f } );
@@ -500,7 +500,7 @@ namespace sw::editor
         const MeshModifierParamDef& def = _listParamDef[paramIndex];
         if ( def._kind != MeshModifierParamKind::NumberList )
             return;
-        const size_t     stride        = MathUtil::max<size_t>( def._stride, 1 );
+        const size_t     stride        = def.getSafeStride();
         const size_t     count         = ( listNumber.size() / stride ) * stride;
         vector<float32>& outListNumber = _listParamValue[paramIndex]._listNumber;
         outListNumber.clear();

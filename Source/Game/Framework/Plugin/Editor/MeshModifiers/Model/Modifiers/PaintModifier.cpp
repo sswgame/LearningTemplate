@@ -22,8 +22,6 @@ namespace sw::editor
     class PaintModifier final : public MeshModifier
     {
     private:
-        static constexpr uint32 kBrushStride = 6;
-
         /** @brief 브러시 하나가 점을 덮는 비율 [0,1] 입니다. 반경이 0 이하면 0 입니다. */
         static float32 computeCoverage( const float32* pBrush, const float3& point )
         {
@@ -40,7 +38,7 @@ namespace sw::editor
         }
 
     public:
-        /** @brief Brushes 표의 열 — 위치 xyz · 반경 · 세기 · 감쇠(stride 6). */
+        /** @brief Brushes 표의 열 — 위치 xyz · 반경 · 세기 · 감쇠(원소 6 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
             {"Position", MeshModifierListColumnKind::Vector3},
             {  "Radius",   MeshModifierListColumnKind::Float},
@@ -110,6 +108,8 @@ namespace sw::editor
         }
 
     private:
+        static constexpr uint32 kBrushStride = MeshModifierListColumn::computeStride( kArrColumn );
+
         uint32 _targetParam;
         uint32 _colorParam;
         uint32 _brushesParam;

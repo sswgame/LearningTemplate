@@ -18,15 +18,16 @@ namespace sw::editor
     class CurveSculptLayeredModifier final : public MeshModifier
     {
     public:
-        /** @brief Layers 표의 열 — u · v · 반경 · 높이(stride 4). */
         static constexpr float32 kMaxLayerCount = 64.0f; ///< "Layers" 행과 "Layer Curves" 항목 수 상한
 
+        /** @brief Layers 표의 열 — u · v · 반경 · 높이(원소 4 개). */
         static constexpr MeshModifierListColumn kArrColumn[] = {
             {     "U", MeshModifierListColumnKind::Float},
             {     "V", MeshModifierListColumnKind::Float},
             {"Radius", MeshModifierListColumnKind::Float},
             {"Height", MeshModifierListColumnKind::Float},
         };
+        static constexpr size_t kLayerStride = MeshModifierListColumn::computeStride( kArrColumn );
 
         CurveSculptLayeredModifier()
             : MeshModifier()
@@ -34,7 +35,7 @@ namespace sw::editor
                   addParam( MeshModifierParamDef{ "Shape", MeshModifierParamKind::Curve, kSignedFactorRange, float3{ 1.0f, 0.0f, 0.0f } }
                                 .withLayout( "Sculpt", "Falloff profile shared by every layer" ) )
         },
-            _layersParam{ addParam( MeshModifierParamDef{ "Layers", MeshModifierParamKind::NumberList, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, 4, "u v radius height" }.withLayout( "Layers", "One row per layer: center (U, V), radius and height, in bounds fractions" ).withColumns( kArrColumn ) ) },
+            _layersParam{ addParam( MeshModifierParamDef{ "Layers", MeshModifierParamKind::NumberList, kSignedAmountRange, float3{ 0.0f, 0.0f, 0.0f }, static_cast<uint32>( kLayerStride ), "u v radius height" }.withLayout( "Layers", "One row per layer: center (U, V), radius and height, in bounds fractions" ).withColumns( kArrColumn ) ) },
             _layerCurveParam{ addParam( MeshModifierParamDef{ "Layer Curves", MeshModifierParamKind::CurveList, { 0.0f, kMaxLayerCount }, float3{ 0.0f, 0.0f, 0.0f }, 1, "one falloff curve per layer" }.withLayout( "Layers", "Optional falloff curve for layer N (same order as the rows); layers without one use the Shape curve" ) ) }
         {
         }
@@ -48,7 +49,7 @@ namespace sw::editor
         bool packGPUInputs( const MeshModifierContext& context, vector<float4>& outListValue ) const override
         {
             (void)context;
-            const size_t              layerCount = getNumberList( _layersParam ).size() / 4;
+            const size_t              layerCount = getNumberList( _layersParam ).size() / kLayerStride;
             const vector<FloatCurve>& listCurve  = getParamValue( _layerCurveParam )._listCurve;
             for ( size_t layer = 0; layer < layerCount; ++layer )
             {
@@ -66,7 +67,7 @@ namespace sw::editor
         {
             const vector<float32>&    listLayer = getNumberList( _layersParam );
             const vector<FloatCurve>& listCurve = getParamValue( _layerCurveParam )._listCurve;
-            if ( listLayer.size() < 4 )
+            if ( listLayer.size() < kLayerStride )
                 return point._position;
             using shadermath::MeshModifierMath;
             const shadermath::ModifierAxisPoint size   = context.toAxisPoint( context._bounds.getSize() );
@@ -76,11 +77,11 @@ namespace sw::editor
             const float32                       ratioV = MeshModifierMath::computeSculptLayerRatio( origin._v, lower._v, size._v );
 
             float32 height = 0.0f;
-            for ( size_t index = 0; index + 3 < listLayer.size(); index += 4 )
+            for ( size_t index = 0; index + kLayerStride <= listLayer.size(); index += kLayerStride )
             {
                 const float32 radius   = listLayer[index + 2];
                 const float32 distance = MeshModifierMath::computeSculptLayerDistance( ratioU, ratioV, listLayer[index], listLayer[index + 1], radius );
-                height                 = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3], evaluateLayerCurve( listCurve, index / 4, distance ) );
+                height                 = MeshModifierMath::addSculptLayerHeight( height, radius, distance, listLayer[index + 3], evaluateLayerCurve( listCurve, index / kLayerStride, distance ) );
             }
             return context.fromAxisPoint( MeshModifierMath::addScaled( origin, context.toAxisPoint( point._normal ), height ) );
         }

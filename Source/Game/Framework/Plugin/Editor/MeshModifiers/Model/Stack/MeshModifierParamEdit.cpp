@@ -19,17 +19,6 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct MeshModifierParamEditInternal
-        {
-            static size_t getSafeStride( uint32 stride ) { return stride == 0 ? 1 : static_cast<size_t>( stride ); }
-        };
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     bool MeshModifierParamEdit::isColumnLayoutValid( const MeshModifierParamDef& def )
     {
         if ( def._pColumn == nullptr || def._columnCount == 0 )
@@ -61,16 +50,16 @@ namespace sw::editor
         return count;
     }
 
-    size_t MeshModifierParamEdit::getRowCount( const vector<float32>& listNumber, uint32 stride )
+    size_t MeshModifierParamEdit::getRowCount( const vector<float32>& listNumber, const MeshModifierParamDef& def )
     {
-        return listNumber.size() / MeshModifierParamEditInternal::getSafeStride( stride );
+        return listNumber.size() / def.getSafeStride();
     }
 
-    void MeshModifierParamEdit::appendRow( vector<float32>& inoutListNumber, uint32 stride )
+    void MeshModifierParamEdit::appendRow( vector<float32>& inoutListNumber, const MeshModifierParamDef& def )
     {
-        const size_t safeStride = MeshModifierParamEditInternal::getSafeStride( stride );
-        inoutListNumber.resize( getRowCount( inoutListNumber, stride ) * safeStride ); // 남는 원소는 버린다(저장 시 어차피 잘린다)
-        inoutListNumber.insert( inoutListNumber.end(), safeStride, 0.0f );
+        const size_t stride = def.getSafeStride();
+        inoutListNumber.resize( getRowCount( inoutListNumber, def ) * stride ); // 남는 원소는 버린다(저장 시 어차피 잘린다)
+        inoutListNumber.insert( inoutListNumber.end(), stride, 0.0f );
     }
 
     bool MeshModifierParamEdit::matchesComponentHint( const GameObject& object, const utf8* pComponentHint )

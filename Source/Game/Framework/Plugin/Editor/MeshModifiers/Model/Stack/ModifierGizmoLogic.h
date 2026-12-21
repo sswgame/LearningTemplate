@@ -47,7 +47,7 @@ namespace sw::editor
         static float32 computeSignedAngleDegree( const float3& from, const float3& to, const float3& axis );
         /**
          * @brief 주축 위 비율 @p fraction(상자 아래 0 · 위 1)에 놓인, 주축에 수직인 상자 단면 사각형의 네 모서리를 채웁니다(둘레 순서).
-         * @details 상자가 무효면 아무것도 채우지 않고 false 입니다. 비율은 자르지 않는다(모디파이어의 `getAxisFraction` 과 같은 뜻).
+         * @details 상자가 무효면 아무것도 채우지 않고 false 입니다. 비율은 자르지 않는다(`MeshModifierContext::getAxisFraction` 과 같은 뜻).
          */
         [[nodiscard]] static bool tryMakeLimitQuad( const AABB& bounds, uint32 axisIndex, float32 fraction, vector<float3>& outListCorner );
         /** @brief 주축 @p axisIndex 에 수직인 평면에서 각도 @p angleDegree 의 단위 방향입니다. 0 도는 다음 축(X → Y → Z → X) 방향입니다. */

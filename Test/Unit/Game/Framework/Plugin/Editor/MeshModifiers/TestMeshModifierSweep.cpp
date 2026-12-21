@@ -119,6 +119,8 @@ namespace
 
         static bool isNear( const float3& lhs, const float3& rhs ) { return ( lhs - rhs ).getLength() < 1e-4f; }
 
+        static bool isSameList( const vector<float32>& lhs, const vector<float32>& rhs ) { return lhs.size() == rhs.size() && std::equal( lhs.begin(), lhs.end(), rhs.begin() ); }
+
         /** @brief 묶음 @p groupCount 개를 겹친 맨 안쪽에 2 배 Scale 을 두고 @p inoutMesh 에 겁니다. */
         static void applyNestedScale( uint32 groupCount, MeshModifierMesh& inoutMesh )
         {
@@ -426,22 +428,31 @@ SW_TEST_CASE( MeshModifierEditorSubsystemTest, UnsavedFlagFollowsEveryStackChang
 // 항목 연산은 원소 1 개 목록과 숫자 표(행 = 원소 stride 개)가 한 벌이다 — 행 단위로도 범위 · 상한 · 순서가 같다.
 SW_TEST_CASE( MeshModifierParamEditTest, ListActionWorksOnWholeRows )
 {
-    using Edit           = MeshModifierParamEdit;
-    const auto isSameList = []( const vector<float32>& lhs, const vector<float32>& rhs )
-    { return lhs.size() == rhs.size() && std::equal( lhs.begin(), lhs.end(), rhs.begin() ); };
+    using Edit = MeshModifierParamEdit;
+    using Util = MeshModifierSweepTestUtil;
     vector<float32> list{ 1.0f, 2.0f, 3.0f, 4.0f, 5.0f, 6.0f }; // 행 3 개(stride 2)
     SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveUp, 1 }, list, Edit::kUnlimitedCount, 2 ) );
-    SW_EXPECT_TRUE( isSameList( list, { 3.0f, 4.0f, 1.0f, 2.0f, 5.0f, 6.0f } ) );
+    SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 1.0f, 2.0f, 5.0f, 6.0f } ) );
     SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::MoveDown, 1 }, list, Edit::kUnlimitedCount, 2 ) );
-    SW_EXPECT_TRUE( isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
     SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::MoveDown, 2 }, list, Edit::kUnlimitedCount, 2 ) ); // 마지막 행
     SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::Duplicate, 0 }, list, Edit::kUnlimitedCount, 2 ) );
-    SW_EXPECT_TRUE( isSameList( list, { 3.0f, 4.0f, 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
     SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::Duplicate, 0 }, list, 4, 2 ) ); // 행 4 개로 상한에 찼다
     SW_EXPECT_TRUE( Edit::applyListAction( { MeshModifierListActionKind::Remove, 1 }, list, Edit::kUnlimitedCount, 2 ) );
-    SW_EXPECT_TRUE( isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
+    SW_EXPECT_TRUE( Util::isSameList( list, { 3.0f, 4.0f, 5.0f, 6.0f, 1.0f, 2.0f } ) );
     SW_EXPECT_FALSE( Edit::applyListAction( { MeshModifierListActionKind::Remove, 3 }, list, Edit::kUnlimitedCount, 2 ) ); // 범위 밖
     SW_EXPECT_EQUAL( size_t{ 6 }, list.size() );
+}
+
+// 선언의 항목 원소 수가 0 이어도 1 로 본다 — 읽는 곳(패널 · 저장 · GPU 싣기)이 `getSafeStride` 한 곳을 쓴다.
+SW_TEST_CASE( MeshModifierParamEditTest, SafeStrideTreatsZeroAsOne )
+{
+    MeshModifierParamDef def{};
+    def._stride = 0;
+    SW_EXPECT_EQUAL( 1u, def.getSafeStride() );
+    def._stride = 5;
+    SW_EXPECT_EQUAL( 5u, def.getSafeStride() );
 }
 
 SW_TEST_FILE_END()

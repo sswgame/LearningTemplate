@@ -6,7 +6,6 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Modifiers/WorldWarpModifier.h"
 
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"

@@ -1,12 +1,13 @@
 /**
  * @file MeshModifierParamEdit.h
  * @brief 패널이 매개변수를 편집할 때 쓰는 순수 로직입니다(ImGui 없음 — EngineTest 가 테스트합니다).
- * @details NumberList 를 행 × 열 표로 다루는 행 연산(추가 · 삭제 · 복제 · 위아래), 열 선언 검사,
- *          목록 종류(곡선 목록 · 참조 목록)의 항목 연산(복제 · 삭제 · 위아래), 구역 순서 계산을 둡니다.
+ * @details NumberList 의 행 수 · 행 추가와 열 선언 검사, 목록 항목 연산(복제 · 삭제 · 위아래 — 곡선 · 참조 · 모디파이어 목록과 숫자 표의 행이 한 벌),
+ *          구역 순서 계산을 둡니다.
  *          곡선 매개변수는 엔진 공용 곡선 편집기와 같은 `FloatCurve` 를 그대로 든다(보간 · 접선 포함) - 어댑터가 따로 없다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -51,11 +52,11 @@ namespace sw::editor
         static bool isColumnLayoutValid( const MeshModifierParamDef& def );
         /** @brief '\0' 으로 나눈 이름 목록의 이름 수입니다. nullptr 이면 0 입니다. */
         static uint32 getComboItemCount( const utf8* pComboItems );
-        /** @brief 행 수입니다(남는 원소는 세지 않습니다). @p stride 가 0 이면 1 로 봅니다. */
-        static size_t getRowCount( const vector<float32>& listNumber, uint32 stride );
+        /** @brief 행 수입니다(남는 원소는 세지 않습니다). 행 원소 수는 선언의 `getSafeStride` 다. */
+        static size_t getRowCount( const vector<float32>& listNumber, const MeshModifierParamDef& def );
 
         /** @brief 0 으로 채운 행 하나를 끝에 붙입니다. */
-        static void appendRow( vector<float32>& inoutListNumber, uint32 stride );
+        static void appendRow( vector<float32>& inoutListNumber, const MeshModifierParamDef& def );
 
         // 항목 연산은 곡선 · 참조 · 모디파이어 목록(항목 = 원소 1 개)과 숫자 표(항목 = 행 = 원소 stride 개)가 한 벌이다.
         // 항목 크기만 인자로 받으면 되므로 열거 `switch` 와 범위 · 상한 규칙을 목록 종류마다 따로 두지 않는다.
@@ -109,7 +110,7 @@ namespace sw::editor
         /**
          * @brief 눌린 동작을 목록에 적용합니다. 목록이 바뀌었으면 true 입니다(`Added` 는 늘 true, `None` 은 false, 범위 밖 · 상한 초과 동작은 false).
          * @param maxCount 복제가 넘으면 안 되는 항목 수 상한입니다(`kUnlimitedCount`).
-         * @param stride 항목 하나의 원소 수(1 이상)입니다. 숫자 표는 행 원소 수(`MeshModifierParamDef::_stride`), 그 밖은 1 입니다.
+         * @param stride 항목 하나의 원소 수(1 이상)입니다. 숫자 표는 행 원소 수(`MeshModifierParamDef::getSafeStride`), 그 밖은 1 입니다.
          */
         template <typename TElement>
         [[nodiscard]] static bool applyListAction( const MeshModifierListAction& action, vector<TElement>& inoutList, size_t maxCount, size_t stride = 1 )
