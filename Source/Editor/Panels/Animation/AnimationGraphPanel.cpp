@@ -111,6 +111,8 @@ namespace sw::editor
         , _poseDraft{}
         , _poseDraftNodeID{ 0 }
         , _listSelectionOrder{}
+        , _uniqueLinkedIn{}
+        , _uniqueLinkedOut{}
         , _unreachableGraphKey{ 0 }
         , _selectedNodeID{ 0 }
         , _selectedLinkID{ 0 }
@@ -255,12 +257,12 @@ namespace sw::editor
     void AnimationGraphPanel::drawStateNodes()
     {
         // 핀 그림이 연결을 보이는 노드 — 노드마다 링크를 모두 훑지 않는다.
-        unordered_set<uint32> uniqueLinkedIn;
-        unordered_set<uint32> uniqueLinkedOut;
+        _uniqueLinkedIn.clear();
+        _uniqueLinkedOut.clear();
         for ( const GraphLink& link : _graph._listLink )
         {
-            uniqueLinkedIn.insert( link._toNode );
-            uniqueLinkedOut.insert( link._fromNode );
+            _uniqueLinkedIn.insert( link._toNode );
+            _uniqueLinkedOut.insert( link._fromNode );
         }
         for ( GraphNode& node : _graph._listNode )
         {
@@ -280,7 +282,7 @@ namespace sw::editor
                 EditorAutomationMarks::recordRect( nodeMark.c_str(), float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y } );
             }
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinKind::Input );
-            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( uniqueLinkedIn, node._id ) );
+            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedIn, node._id ) );
             ImGui::SameLine();
             ImGui::TextUnformatted( "In" );
             _nodeGraph.endPin();
@@ -288,7 +290,7 @@ namespace sw::editor
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinOut( node._id ), EditorPinKind::Output );
             ImGui::TextUnformatted( "Out" );
             ImGui::SameLine();
-            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( uniqueLinkedOut, node._id ) );
+            _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedOut, node._id ) );
             _nodeGraph.endPin();
             _nodeGraph.endNode();
 

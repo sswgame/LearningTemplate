@@ -145,16 +145,18 @@ namespace sw::editor
             }
 
             /**
-             * @brief 걸러 낸 결과를 가상 목록으로 그립니다. 줄 모양은 @p drawRow(항목, 골랐나)가 그리고 눌렀으면 true 를 돌려준다. 두 입구(Quick Open · 팔레트)가 함께 쓴다.
+             * @brief 걸러 낸 결과를 가상 목록으로 그립니다. 열 배치는 @p makeLayout 이 구역 안에서 한 번만 정하고, 줄 모양은 @p drawRow(항목, 골랐나, 배치)가 그리며 눌렀으면 true 를 돌려준다.
+             *        두 입구(Quick Open · 팔레트)가 함께 쓴다.
              * @return 줄을 눌렀으면 true 입니다(그 줄을 고른다).
              */
-            template <typename TDrawRow>
+            template <typename TMakeLayout, typename TDrawRow>
             static bool drawResultList( const EditorSectionDesc& resultsDesc, const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, ListSelection& inoutSelection,
-                                        EditorListScrollFollow& inoutScrollFollow, TDrawRow&& drawRow )
+                                        EditorListScrollFollow& inoutScrollFollow, TMakeLayout&& makeLayout, TDrawRow&& drawRow )
             {
                 bool bClicked = false;
                 if ( const EditorChildScope results = EditorChrome::beginSection( resultsDesc ) )
                 {
+                    const auto        layout = makeLayout();                                    // 줄마다 ImGui 크기 질의 · 글 폭 재기를 되풀이하지 않는다
                     EditorVirtualList virtualList( static_cast<int32>( listFiltered.size() ) ); // 후보 전부(에셋 수천)에서 보이는 줄만 그린다
                     virtualList.includeItemByIndex( inoutSelection.get() );                     // 키로 고른 줄은 화면 밖이어도 그려 그 자리로 스크롤한다(Enter 가 그 줄을 실행한다)
                     while ( virtualList.step() )
@@ -163,7 +165,7 @@ namespace sw::editor
                         {
                             const bool          bSelected = inoutSelection.isSelected( itemIndex );
                             const EditorIDScope idScope( itemIndex );
-                            if ( drawRow( *listFiltered[static_cast<size_t>( itemIndex )], bSelected ) )
+                            if ( drawRow( *listFiltered[static_cast<size_t>( itemIndex )], bSelected, layout ) )
                             {
                                 inoutSelection.select( itemIndex );
                                 bClicked = true;
@@ -320,14 +322,16 @@ namespace sw::editor
         using Internal = QuickLauncherPopupInternal;
         editor::EditorSectionDesc resultsDesc{};
         resultsDesc._pID = "##qlResults";
-        return Internal::drawResultList( resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow, [this]( const EditorSearchItem& item, bool bSelected )
+        return Internal::drawResultList(
+            resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
+            [this]()
         {
             // 열 위치는 후보 전체의 가장 넓은 종류 표시와 글자 크기에서 정한다 — 걸러 낸 결과로 재면 칠 때마다 이름 열이 좌우로 움직인다
             // (VS Code Quick Open · 언리얼 팔레트도 열을 입력과 무관하게 고정). 고정 x 는 배율 · 글꼴이 바뀌면 겹친다.
-            const QuickLauncherRowLayout layout = Internal::makeRowLayout( ImGui::GetContentRegionAvail().x, getWidestBadgeWidth(), ImGui::GetFrameHeight(),
-                                                                           ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
-            return Internal::drawRow( item, bSelected, layout );
-        } );
+            return Internal::makeRowLayout( ImGui::GetContentRegionAvail().x, getWidestBadgeWidth(), ImGui::GetFrameHeight(), ImGui::GetTextLineHeight(), ImGui::GetStyle().ItemSpacing.x );
+        },
+            []( const EditorSearchItem& item, bool bSelected, const QuickLauncherRowLayout& layout )
+        { return Internal::drawRow( item, bSelected, layout ); } );
     }
 
     bool QuickLauncherPopup::drawPaletteResults( const vector<const EditorSearchItem*>& listFiltered, bool bIndexOutstanding, bool bEnterPressed, float32 overlayWidth )
@@ -335,8 +339,11 @@ namespace sw::editor
         editor::EditorSectionDesc resultsDesc{};
         resultsDesc._pID   = "##PaletteResults";
         resultsDesc._flags = editor::EditorSectionFlags::Border;
-        return QuickLauncherPopupInternal::drawResultList( resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
-                                                           [bEnterPressed, overlayWidth]( const EditorSearchItem& item, bool bSelected )
+        return QuickLauncherPopupInternal::drawResultList(
+            resultsDesc, listFiltered, bIndexOutstanding, _selectedIndex, _scrollFollow,
+            [overlayWidth]()
+        { return overlayWidth - QuickLauncherPopupInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x; },
+            [bEnterPressed]( const EditorSearchItem& item, bool bSelected, float32 detailX )
         {
             fixed_string<constant::buffer::kMax256> labelBuffer;
             labelBuffer.assignFormatTruncated( "[%#] %#", item._category.c_str(), item._title.c_str() );
@@ -345,7 +352,7 @@ namespace sw::editor
             if ( item._detail.empty() == false )
             {
                 ImGui::SameLine();
-                ImGui::SetCursorPosX( overlayWidth - QuickLauncherPopupInternal::kPaletteDetailColumns * ImGui::CalcTextSize( "0" ).x );
+                ImGui::SetCursorPosX( detailX );
                 ImGui::TextDisabled( "%s", item._detail.c_str() );
             }
             return bChosen;

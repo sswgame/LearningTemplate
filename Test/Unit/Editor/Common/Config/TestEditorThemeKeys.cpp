@@ -216,6 +216,15 @@ SW_TEST_CASE( EditorThemeKeys, EveryThemeKeyIsUsedAndEveryThemeHasTheSameKeys )
     }
 }
 
+/** @brief 빈 키의 intern 키는 빈 키이고(목록 마지막 여분 칸), 목록 키는 제 글을 intern 한 키와 같다. */
+SW_TEST_CASE( EditorThemeKeys, InternedKeyOfAnEmptyNameIsEmpty )
+{
+    SW_EXPECT_TRUE( EditorThemeColorKey{}.getInterned().empty() );
+    SW_EXPECT_TRUE( EditorThemeMetricKey{}.getInterned().empty() );
+    constexpr EditorThemeColorKey accent = SW_THEME_COLOR_KEY( "Base", "Accent" );
+    SW_EXPECT_TRUE( accent.getInterned() == hashed_string{ accent.c_str() } );
+}
+
 /** @brief 테마 이름은 테마 폴더 안 파일 이름 하나다 — 환경설정에 적힌 `../` · 구분자 · 드라이브 이름으로 폴더 밖 파일을 읽지 않는다 */
 SW_TEST_CASE( EditorThemeKeys, AThemeNameCannotLeaveTheThemeFolder )
 {

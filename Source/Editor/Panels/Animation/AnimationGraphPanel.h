@@ -1,6 +1,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
@@ -137,6 +138,8 @@ namespace sw::editor
         AnimationGraphPoseNodeDef      _poseDraft;           ///< 아직 들이지 않은 포즈 노드 정의(`_poseDraftNodeID` 가 0 이면 없다)
         uint32                         _poseDraftNodeID;     ///< 초안의 노드 id(0 = 초안 없음)
         vector<uint32>                 _listSelectionOrder;  ///< 캔버스에서 선택한 노드를 선택한 순서대로 담는다
+        unordered_set<uint32>          _uniqueLinkedIn;      ///< 그린 프레임의 전이가 들어오는 노드(`drawStateNodes` 가 다시 채운다 — 저장 공간을 프레임 사이에 쓴다)
+        unordered_set<uint32>          _uniqueLinkedOut;     ///< 그린 프레임의 전이가 나가는 노드
         uint64                         _unreachableGraphKey; ///< 캔버스에 넘긴 도달 판정을 셈한 노드 · 전환 · 진입의 해시
         uint32                         _selectedNodeID;
         uint32                         _selectedLinkID;
