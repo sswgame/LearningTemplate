@@ -222,6 +222,19 @@ namespace sw
         [[nodiscard]] static ServiceStoreResult readIdentityByDisplayName( IServiceStoreConnection& connection, string_view displayName, AccountIdentity& outIdentity );
 
     private:
+        /** @brief 신원(기기 비밀 · 제공자 주체)에서 계정을 찾거나 만들어 세션을 여는 로그인(`guestLogin` · `platformLogin`)의 입력입니다. 글은 호출자가 빌려 준다. */
+        struct IdentityLogin
+        {
+            bool                 _bGuest{ false };
+            string_view          _key{};                        ///< 신원 → 계정 표(게스트면 `account_guest`, 아니면 `login_external`)의 키
+            string_view          _digestHex{};                  ///< 장치 비밀 · 외부 주체의 다이제스트(16진)
+            string_view          _provider{};                   ///< 플랫폼만
+            string_view          _displayNameHint{};            ///< 플랫폼만
+            const vector<uint8>* _pSealedLinkSecret{ nullptr }; ///< 플랫폼만
+        };
+
+        /** @brief 두 로그인이 같은 흐름입니다: 신원을 읽어 없으면 계정을 만들고 있으면 제재를 보고, 세션을 열어 커밋합니다. 다른 점(표 · 새 계정의 기록)은 @p identity 가 정한다. */
+        LoginServiceResult loginByIdentity( const IdentityLogin& identity, UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 로그인을 막는 제재(정지, 영구 정지)가 있으면 `AccountSuspended` 와 종료 시각, 사유를 @p outGrant 에 채웁니다. 읽지 못하면 `StoreUnavailable` 입니다. */
         LoginServiceResult evaluateSanction( uint64 accountID, UnixMilliseconds now, LoginGrant& outGrant );
         /** @brief 이전 세션을 정책대로 거절하거나 묘비로 바꾸고, 새 세션과 계정에서 세션으로 가는 연결을 @p inoutTransaction 에 붙입니다. */

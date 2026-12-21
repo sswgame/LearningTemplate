@@ -595,45 +595,11 @@ namespace sw
         if ( Internal::computeGuestDigestHex( _crypto, arrDeviceSecret, digestHex ) == false )
             return LoginServiceResult::fail( OnlineError::kUnavailable );
 
-        return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.GuestLogin", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
-        {
-            ServiceRecord            guestRaw;
-            const ServiceStoreResult guestRead = _connection.readRecord( Internal::getGuestTable(), digestHex, guestRaw );
-            if ( ServiceStoreResultInfo::isReadAnswered( guestRead ) == false )
-                return LoginServiceResult::fail( OnlineError::kUnavailable );
-
-            ServiceTransaction      transaction;
-            Internal::ProfileRecord profile;
-            uint64                  accountID = 0;
-            const bool              bCreate   = guestRead == ServiceStoreResult::NotFound;
-            if ( bCreate )
-            {
-                if ( Internal::makeNonZeroID( _crypto, accountID ) == false )
-                    return LoginServiceResult::fail( OnlineError::kUnavailable );
-                profile._displayName    = Internal::makeGuestDisplayName( accountID );
-                profile._guestDigestHex = digestHex;
-                profile._bGuest         = SW_TRUE;
-                transaction.put( Internal::getGuestTable(), digestHex, accountID, ServiceRecord::kAbsentVersion );
-                transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ accountID }.view(), profile, ServiceRecord::kAbsentVersion );
-                Ledger::requireNoTombstone( accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다
-            }
-            else
-            {
-                if ( Internal::getGuestTable().decode( digestHex, guestRaw, accountID ) == false || Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
-                    return LoginServiceResult::fail( OnlineError::kUnavailable );
-                const LoginServiceResult sanction = evaluateSanction( accountID, now, outGrant );
-                if ( sanction != LoginResult::Ok )
-                    return sanction;
-            }
-
-            // 충돌(nullopt)은 같은 장치가 그사이 계정을 만들었거나 다른 곳에서 로그인한 것이라 다시 읽는다
-            const optional<LoginServiceResult> opened = commitSessionOpen( accountID, now, transaction, attempt, outGrant );
-            if ( opened.has_value() == false || *opened != LoginResult::Ok )
-                return opened;
-            Internal::fillGrantIdentity( accountID, profile, outGrant );
-            outGrant._bCreated = bCreate ? SW_TRUE : SW_FALSE;
-            return LoginResult::Ok;
-        } );
+        IdentityLogin identity;
+        identity._bGuest    = true;
+        identity._key       = digestHex;
+        identity._digestHex = digestHex;
+        return loginByIdentity( identity, now, outGrant );
     }
 
     LoginServiceResult LoginStoreLogic::platformLogin( string_view provider, string_view subject, string_view displayNameHint, const vector<uint8>* pSealedLinkSecret, UnixMilliseconds now,
@@ -650,38 +616,62 @@ namespace sw
         if ( externalKey.has_value() == false )
             return LoginServiceResult::fail( OnlineError::kInvalidRequest );
 
-        return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.PlatformLogin", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
+        IdentityLogin identity;
+        identity._key               = externalKey->view();
+        identity._digestHex         = digestHex;
+        identity._provider          = provider;
+        identity._displayNameHint   = displayNameHint;
+        identity._pSealedLinkSecret = pSealedLinkSecret;
+        return loginByIdentity( identity, now, outGrant );
+    }
+
+    LoginServiceResult LoginStoreLogic::loginByIdentity( const IdentityLogin& identity, UnixMilliseconds now, LoginGrant& outGrant )
+    {
+        using Internal                = LoginStoreLogicInternal;
+        const ServiceLinkTable& table = identity._bGuest ? Internal::getGuestTable() : Internal::getExternalTable();
+        const utf8* const       pName = identity._bGuest ? "Account.GuestLogin" : "Account.PlatformLogin";
+        return ServiceCommitRunner::run<LoginServiceResult>( _connection, pName, [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
-            ServiceRecord            externalRaw;
-            const ServiceStoreResult externalRead = _connection.readRecord( Internal::getExternalTable(), externalKey->view(), externalRaw );
-            if ( ServiceStoreResultInfo::isReadAnswered( externalRead ) == false )
+            ServiceRecord            linkRaw;
+            const ServiceStoreResult linkRead = _connection.readRecord( table, identity._key, linkRaw );
+            if ( ServiceStoreResultInfo::isReadAnswered( linkRead ) == false )
                 return LoginServiceResult::fail( OnlineError::kUnavailable );
 
             ServiceTransaction      transaction;
             Internal::ProfileRecord profile;
             uint64                  accountID = 0;
-            const bool              bCreate   = externalRead == ServiceStoreResult::NotFound;
+            const bool              bCreate   = linkRead == ServiceStoreResult::NotFound;
             if ( bCreate )
             {
                 if ( Internal::makeNonZeroID( _crypto, accountID ) == false )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
-                profile._displayName = Internal::makePlatformDisplayName( displayNameHint, accountID );
-                transaction.put( Internal::getExternalTable(), externalKey->view(), accountID, ServiceRecord::kAbsentVersion );
-                transaction.put( Internal::getAccountExternalTable(), LoginAccountExternalKey{ accountID, provider }.view(), LoginExternalSubjectRecord{ digestHex, {} },
-                                 ServiceRecord::kAbsentVersion );
+                transaction.put( table, identity._key, accountID, ServiceRecord::kAbsentVersion );
+                if ( identity._bGuest )
+                {
+                    profile._displayName    = Internal::makeGuestDisplayName( accountID );
+                    profile._guestDigestHex = string( identity._digestHex );
+                    profile._bGuest         = SW_TRUE;
+                }
+                else
+                {
+                    profile._displayName = Internal::makePlatformDisplayName( identity._displayNameHint, accountID );
+                    transaction.put( Internal::getAccountExternalTable(), LoginAccountExternalKey{ accountID, identity._provider }.view(),
+                                     LoginExternalSubjectRecord{ string( identity._digestHex ), {} }, ServiceRecord::kAbsentVersion );
+                }
                 transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ accountID }.view(), profile, ServiceRecord::kAbsentVersion );
                 Ledger::requireNoTombstone( accountID, transaction ); // 지운 계정의 id 는 다시 쓰지 않는다
             }
             else
             {
-                if ( Internal::getExternalTable().decode( externalKey->view(), externalRaw, accountID ) == false || Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
+                if ( table.decode( identity._key, linkRaw, accountID ) == false || Internal::readProfile( _connection, accountID, profile ) != ServiceStoreResult::Ok )
                     return LoginServiceResult::fail( OnlineError::kUnavailable );
                 const LoginServiceResult sanction = evaluateSanction( accountID, now, outGrant );
                 if ( sanction != LoginResult::Ok )
                     return sanction;
             }
 
-            Internal::stageLinkSecret( transaction, accountID, provider, pSealedLinkSecret );
+            Internal::stageLinkSecret( transaction, accountID, identity._provider, identity._pSealedLinkSecret ); // 게스트는 비밀이 없어 아무것도 붙지 않는다
+            // 충돌(nullopt)은 같은 신원이 그사이 계정을 만들었거나 다른 곳에서 로그인한 것이라 다시 읽는다
             const optional<LoginServiceResult> opened = commitSessionOpen( accountID, now, transaction, attempt, outGrant );
             if ( opened.has_value() == false || *opened != LoginResult::Ok )
                 return opened;
