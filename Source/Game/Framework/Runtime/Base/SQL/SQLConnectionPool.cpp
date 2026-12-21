@@ -26,19 +26,15 @@ namespace sw
             class ClosedConnection final : public ISQLConnection
             {
             public:
-                SQLResult execute( string_view sql, const SQLValue* pParam, int32 paramCount, SQLRowSet* pOutRowSet ) override
+                SQLResult execute( string_view /*sql*/, const SQLValue* /*pParam*/, int32 /*paramCount*/, SQLRowSet* pOutRowSet ) override
                 {
-                    (void)sql;
-                    (void)pParam;
-                    (void)paramCount;
                     if ( pOutRowSet != nullptr )
                         pOutRowSet->clear();
                     return SQLResult::ConnectionLost;
                 }
 
-                SQLResult executeScript( string_view sql ) override
+                SQLResult executeScript( string_view /*sql*/ ) override
                 {
-                    (void)sql;
                     return SQLResult::ConnectionLost;
                 }
 

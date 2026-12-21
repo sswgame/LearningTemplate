@@ -117,7 +117,7 @@ namespace sw
 
     protected:
         [[nodiscard]] bool startGame() override;
-        void               updateGame( GameSeconds frameTime ) override { (void)frameTime; }
+        void               updateGame( GameSeconds /*frameTime*/ ) override {}
         void               onFlush( GameObjectManager& manager, bool bRespawnViews ) override;
         void               onViewsDespawned() override;
         bool               hasPendingSpawn() const override;

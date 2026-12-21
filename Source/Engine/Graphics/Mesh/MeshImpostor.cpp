@@ -143,9 +143,8 @@ namespace sw
                             const MeshVertex& v0      = *arrVertex[0];
                             const MeshVertex& v1      = *arrVertex[1];
                             const MeshVertex& v2      = *arrVertex[2];
-                            const float32     u       = v0._arrUV[0] * w0 + v1._arrUV[0] * w1 + v2._arrUV[0] * w2;
-                            const float32     v       = v0._arrUV[1] * w0 + v1._arrUV[1] * w1 + v2._arrUV[1] * w2;
-                            const float4      texture = sampleSurface( surface, u, v );
+                            const float2      uv      = v0.getUV() * w0 + v1.getUV() * w1 + v2.getUV() * w2;
+                            const float4      texture = sampleSurface( surface, uv._x, uv._y );
                             float4            color   = float4{ v0._arrColor[0] * w0 + v1._arrColor[0] * w1 + v2._arrColor[0] * w2, v0._arrColor[1] * w0 + v1._arrColor[1] * w1 + v2._arrColor[1] * w2,
                                                    v0._arrColor[2] * w0 + v1._arrColor[2] * w1 + v2._arrColor[2] * w2, v0._arrColor[3] * w0 + v1._arrColor[3] * w1 + v2._arrColor[3] * w2 };
                             color                     = float4{ color._x * texture._x * surface._baseColor._x, color._y * texture._y * surface._baseColor._y, color._z * texture._z * surface._baseColor._z,

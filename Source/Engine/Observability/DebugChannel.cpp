@@ -103,9 +103,8 @@ namespace sw
         return static_cast<uint32>( listRequest.size() );
     }
 
-    void DebugChannel::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void DebugChannel::onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin origin )
     {
-        (void)remote;
         if ( origin != StreamOpenOrigin::Accepted )
             return;
         ScopedLock<mutex> lock{ _mutex };
@@ -168,9 +167,8 @@ namespace sw
         }
     }
 
-    void DebugChannel::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
+    void DebugChannel::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason /*reason*/ )
     {
-        (void)reason;
         ScopedLock<mutex> lock{ _mutex };
         const uint64      packedHandle = handle.packed();
         if ( const optional<size_t> connectionIndex = VectorUtil::findIndexBy<&Connection::_packedHandle>( _listConnection, packedHandle ) )
@@ -308,11 +306,8 @@ namespace sw
         return unexpected<string>( "no answer within the request timeout" );
     }
 
-    void DebugChannelClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin )
+    void DebugChannelClient::onStreamOpened( StreamConnectionHandle /*handle*/, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )
     {
-        (void)handle;
-        (void)remote;
-        (void)origin;
         {
             ScopedLock<mutex> lock{ _mutex };
             _bOpen = SW_TRUE;
@@ -320,9 +315,8 @@ namespace sw
         _stateChanged.notify_all(); // `connect` 가 기다린다
     }
 
-    void DebugChannelClient::onStreamReceived( StreamConnectionHandle handle, const uint8* pData, int32 size )
+    void DebugChannelClient::onStreamReceived( StreamConnectionHandle /*handle*/, const uint8* pData, int32 size )
     {
-        (void)handle;
         {
             ScopedLock<mutex> lock{ _mutex };
             _received.append( reinterpret_cast<const utf8*>( pData ), static_cast<size_t>( size ) );
@@ -330,10 +324,8 @@ namespace sw
         _stateChanged.notify_all(); // `request` 가 기다린다
     }
 
-    void DebugChannelClient::onStreamClosed( StreamConnectionHandle handle, StreamCloseReason reason )
+    void DebugChannelClient::onStreamClosed( StreamConnectionHandle /*handle*/, StreamCloseReason /*reason*/ )
     {
-        (void)handle;
-        (void)reason;
         {
             ScopedLock<mutex> lock{ _mutex };
             _bClosed = SW_TRUE;

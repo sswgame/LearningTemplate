@@ -9,25 +9,23 @@ namespace sw
 {
     bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHIPipelineStateDesc& desc )
     {
-        release( &device );
-        RHICompiledGraphicsStages stages;
-        if ( device.compilePipelineStages( desc, stages ) )
-            _handle = device.createPipelineState( RHIResourceCreateKey{}, stages );
-        return isValid();
+        return RHIOwnerUtil::recreate( *this, _handle, device, [&]
+        {
+            RHICompiledGraphicsStages stages;
+            return device.compilePipelineStages( desc, stages ) ? device.createPipelineState( RHIResourceCreateKey{}, stages ) : RHIPipelineStateHandle{};
+        } );
     }
 
     bool RHIPipelineState::createGraphics( IRHIDevice& device, const RHICompiledGraphicsStages& stages )
     {
-        release( &device );
-        _handle = device.createPipelineState( RHIResourceCreateKey{}, stages );
-        return isValid();
+        return RHIOwnerUtil::recreate( *this, _handle, device, [&]
+        { return device.createPipelineState( RHIResourceCreateKey{}, stages ); } );
     }
 
     bool RHIPipelineState::createCompute( IRHIDevice& device, const RHICompiledShaderStage& stage, string_view label )
     {
-        release( &device );
-        _handle = device.createComputePipelineState( RHIResourceCreateKey{}, stage, label );
-        return isValid();
+        return RHIOwnerUtil::recreate( *this, _handle, device, [&]
+        { return device.createComputePipelineState( RHIResourceCreateKey{}, stage, label ); } );
     }
 
     void RHIPipelineState::release( IRHIDevice* pDevice )

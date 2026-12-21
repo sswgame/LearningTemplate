@@ -72,12 +72,11 @@ namespace sw
         void attachToCurrentThread() { attachToThread( std::this_thread::get_id() ); }
 
         /** @brief @p owner 스레드를 역할의 소유자로 정합니다(다른 스레드가 소유 스레드를 띄우며 정할 때). */
-        void attachToThread( std::thread::id owner )
+        void attachToThread( [[maybe_unused]] std::thread::id owner )
         {
 #if defined( SW_DO_CHECKS )
             _owner.store( owner, std::memory_order_release );
 #else
-            (void)owner;
 #endif
         }
 

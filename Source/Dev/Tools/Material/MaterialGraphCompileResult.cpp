@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Base/EnumUtil.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Hash/Hash.h"
@@ -323,7 +324,7 @@ namespace sw
                 string_view    _lobeDefines; ///< 공백으로 나눈 엽 define(shading_model.hlsli 머리말 표)
 
                 /** @brief 겹 모델인지 봅니다. 겹 모델 목록은 kLayeredModelBits 한 곳이 정한다(덧붙임 핀 표와 같은 비트). */
-                [[nodiscard]] bool isLayered() const { return ( kLayeredModelBits & makeModelBit( _id ) ) != 0; }
+                [[nodiscard]] bool isLayered() const { return ( kLayeredModelBits & EnumUtil::bit<uint32>( _id ) ) != 0; }
             };
             static constexpr ShadingModelEntry kArrShadingModel[] = {
                 {          "Unlit",           ShadingModelID::Unlit,               ShadingModelID::Unlit,                                                    ""},
@@ -345,15 +346,13 @@ namespace sw
             static constexpr size_t kDefaultLitIndex = 1;
             static_assert( kArrShadingModel[kDefaultLitIndex]._id == ShadingModelID::DefaultLit, "설정 ShadingModel 의 기본값은 DefaultLit 이다" );
 
-            [[nodiscard]] static uint32 makeModelBit( ShadingModelID id ) { return 1u << static_cast<uint32>( id ); }
-            // 클래스 안의 constexpr 함수는 클래스가 끝나기 전 상수식에 못 쓴다 — 비트를 시프트로 적는다.
-            static constexpr uint32 kSubsurfaceBit      = 1u << static_cast<uint32>( ShadingModelID::Subsurface );
-            static constexpr uint32 kClothBit           = 1u << static_cast<uint32>( ShadingModelID::Cloth );
-            static constexpr uint32 kEyeBit             = 1u << static_cast<uint32>( ShadingModelID::Eye );
-            static constexpr uint32 kThinTranslucentBit = 1u << static_cast<uint32>( ShadingModelID::ThinTranslucent );
-            static constexpr uint32 kAnisotropicBit     = 1u << static_cast<uint32>( ShadingModelID::Anisotropic );
-            static constexpr uint32 kLayeredModelBits   = kSubsurfaceBit | kClothBit | kEyeBit | kThinTranslucentBit | kAnisotropicBit | ( 1u << static_cast<uint32>( ShadingModelID::ClearCoat ) );
-            static constexpr uint32 kLitModelBits       = kLayeredModelBits | ( 1u << static_cast<uint32>( ShadingModelID::DefaultLit ) );
+            static constexpr uint32 kSubsurfaceBit      = EnumUtil::bit<uint32>( ShadingModelID::Subsurface );
+            static constexpr uint32 kClothBit           = EnumUtil::bit<uint32>( ShadingModelID::Cloth );
+            static constexpr uint32 kEyeBit             = EnumUtil::bit<uint32>( ShadingModelID::Eye );
+            static constexpr uint32 kThinTranslucentBit = EnumUtil::bit<uint32>( ShadingModelID::ThinTranslucent );
+            static constexpr uint32 kAnisotropicBit     = EnumUtil::bit<uint32>( ShadingModelID::Anisotropic );
+            static constexpr uint32 kLayeredModelBits   = kSubsurfaceBit | kClothBit | kEyeBit | kThinTranslucentBit | kAnisotropicBit | EnumUtil::bit<uint32>( ShadingModelID::ClearCoat );
+            static constexpr uint32 kLitModelBits       = kLayeredModelBits | EnumUtil::bit<uint32>( ShadingModelID::DefaultLit );
 
             /**
              * @brief 출력 노드의 덧붙임 핀 하나를 읽는 셰이딩 모델입니다(언리얼은 모델이 쓰지 않는 핀을 흐리게 그린다). 표에 없는 여섯 핀(BaseColor … Alpha)은 모든 모델이 받는다.
@@ -993,7 +992,7 @@ namespace sw
                             report( scope, node._name, "BadValue", std::move( message ) );
                         }
                     }
-                    const uint32 modelBit = makeModelBit( _pShadingModel->_id );
+                    const uint32 modelBit = EnumUtil::bit<uint32>( _pShadingModel->_id );
                     for ( uint32 index = 0; index < kind.getInputCount(); ++index )
                     {
                         const MaterialGraphInputInfo& pin  = kind.getInput( index );
@@ -1578,7 +1577,7 @@ namespace sw
         string text;
         text.append( "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<!-- Generated from " ).append( sourceName ).append( " by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->\n" );
         // 표면 모델은 셰이더 뼈대의 조명 훅과 짝이다(material_graph.hlsli). 후처리는 조명이 없고, Hair 는 포워드 전용을 모델이 낸다. 겹 모델은 셰이딩 훅이 번호를 고르는 Lit 이다.
-        const bool  bLayered      = ( MaterialGraphCompileResultInternal::kLayeredModelBits & MaterialGraphCompileResultInternal::makeModelBit( result._shadingModel ) ) != 0;
+        const bool  bLayered      = ( MaterialGraphCompileResultInternal::kLayeredModelBits & EnumUtil::bit<uint32>( result._shadingModel ) ) != 0;
         const utf8* pSurfaceModel = "Lit";
         if ( result._bPostProcess || result._shadingModel == ShadingModelID::Unlit )
             pSurfaceModel = "Unlit";

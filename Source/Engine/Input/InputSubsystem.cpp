@@ -35,8 +35,8 @@ namespace sw
     {
         struct InputManagerInternal
         {
-            static constexpr uint32 kLeftTriggerBit  = 1u << static_cast<uint32>( GamepadButton::Count );
-            static constexpr uint32 kRightTriggerBit = 1u << ( static_cast<uint32>( GamepadButton::Count ) + 1 );
+            static constexpr uint32 kLeftTriggerBit  = EnumUtil::bit<uint32>( GamepadButton::Count );
+            static constexpr uint32 kRightTriggerBit = kLeftTriggerBit << 1;
 
             /** @brief 컨트롤 하나의 가림 비트입니다(버튼은 열거자 번호, 트리거는 버튼 뒤 두 비트). 모르는 컨트롤은 0 입니다. */
             static uint32 makeGamepadControlBit( uint16 controlIndex )
@@ -1214,7 +1214,7 @@ namespace sw
 
     bool InputSubsystem::markUnsupportedReported( UnsupportedWindowFeature feature )
     {
-        const uint32 featureBit = 1u << static_cast<uint32>( feature );
+        const uint32 featureBit = EnumUtil::bit<uint32>( feature );
         return ( _unsupportedReportedMask.fetch_or( featureBit ) & featureBit ) == 0;
     }
 

@@ -45,11 +45,10 @@ namespace sw::editor
         {
         }
 
-        bool initialize( GenericWindow* pWindow, RHIBackend backendType ) override
+        bool initialize( GenericWindow* pWindow, RHIBackend /*backendType*/ ) override
         {
             if ( pWindow == nullptr )
                 return false;
-            (void)backendType;
 
             // 이 백엔드는 Wayland 창 전용이다 — 다른 창이면 입력 이벤트가 오지 않으므로 오류로 멈춘다.
             if ( pWindow->getSurfaceKind() != NativeSurfaceKind::Wayland )

@@ -63,15 +63,8 @@ namespace sw
             template <typename E>
             [[nodiscard]] static bool parseName( const EnumArray<E, const utf8*>& arrName, string_view text, E& outValue )
             {
-                for ( const E value : EnumRange<E>{} )
-                {
-                    if ( StringUtil::equals( text, arrName[value] ) )
-                    {
-                        outValue = value;
-                        return true;
-                    }
-                }
-                return false;
+                return tryFindEnumIf( [&]( E value )
+                { return StringUtil::equals( text, arrName[value] ); }, outValue );
             }
 
             static AbsolutePath makeCrashFilePath( const AbsolutePath& folder, string_view sessionID, const utf8* pExtension )

@@ -330,10 +330,8 @@ namespace sw
     {
     }
 
-    void Component::onSubTick( uint32 subTickID, TickContext& context )
+    void Component::onSubTick( uint32 /*subTickID*/, TickContext& /*context*/ )
     {
-        (void)subTickID;
-        (void)context;
     }
 
     SubTickHandle Component::registerSubTick( TickGroup group, uint32 subTickID, TickPhase phase, uint8 priority, Duration interval )
@@ -536,9 +534,8 @@ namespace sw
     {
     }
 
-    void Component::onPropertyChanged( hashed_string propertyName )
+    void Component::onPropertyChanged( hashed_string /*propertyName*/ )
     {
-        (void)propertyName;
     }
 
     void Component::notifyStateWritten()

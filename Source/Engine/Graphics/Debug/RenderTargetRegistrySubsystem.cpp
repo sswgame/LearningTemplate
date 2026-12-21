@@ -65,14 +65,14 @@ namespace sw
         {
             case RHIFormat::R8G8B8A8_UNORM:
             case RHIFormat::R8G8B8A8_UNORM_SRGB: // 저장된 sRGB 부호 값을 그대로 보인다(패널은 바이트를 보여 준다)
-            {
-                outValue = float4{ pPixel[0] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[1] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[2] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[3] / RenderTargetReadbackInternal::kUnorm8Max };
-                break;
-            }
             case RHIFormat::B8G8R8A8_UNORM:
             case RHIFormat::B8G8R8A8_UNORM_SRGB:
             {
-                outValue = float4{ pPixel[2] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[1] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[0] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[3] / RenderTargetReadbackInternal::kUnorm8Max };
+                const bool   bBGRA = sourceFormat == RHIFormat::B8G8R8A8_UNORM || sourceFormat == RHIFormat::B8G8R8A8_UNORM_SRGB;
+                const uint32 red   = bBGRA ? 2 : 0;
+                const uint32 blue  = bBGRA ? 0 : 2;
+                outValue           = float4{ pPixel[red] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[1] / RenderTargetReadbackInternal::kUnorm8Max,
+                                   pPixel[blue] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[3] / RenderTargetReadbackInternal::kUnorm8Max };
                 break;
             }
             case RHIFormat::R16G16B16A16_FLOAT:

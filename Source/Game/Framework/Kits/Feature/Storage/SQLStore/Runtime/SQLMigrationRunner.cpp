@@ -254,9 +254,8 @@ namespace sw
         // 이 빌드가 모르는 번호가 적용돼 있으면 더 새 빌드가 올린 스키마다. 그중 하나라도 Breaking 으로 적용됐으면 거절하고, 모두 Backward 면 경고만 남기고 돈다 —
         // 예전에는 모르는 번호면 늘 거절해 순차 배포(새 빌드가 스키마를 올린 뒤 옛 빌드가 다시 뜨는 때)가 막혔다. Flyway 의 future 마이그레이션 무시 + expand/contract 와 같다.
         vector<int32> listUnknownVersion;
-        for ( const auto& [appliedVersion, appliedChecksum] : mapAppliedChecksum )
+        for ( [[maybe_unused]] const auto& [appliedVersion, appliedChecksum] : mapAppliedChecksum )
         {
-            (void)appliedChecksum;
             if ( VectorUtil::findBy<&SQLMigration::_version>( listMigration, appliedVersion ) == nullptr )
                 listUnknownVersion.push_back( appliedVersion );
         }

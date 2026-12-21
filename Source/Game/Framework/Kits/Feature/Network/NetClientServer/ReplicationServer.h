@@ -67,10 +67,8 @@ namespace sw
          *          예산이 늘 차 있어도 낮은 우선도가 쌓여 언젠가는 전송된다(`NetPrioritizer`). 복제 객체 × 연결마다 불리므로 두 답을 한 번에 낸다.
          * @return 관련 있으면 true 이고 @p outPriority 를 채웁니다.
          */
-        virtual bool evaluateNetObject( int32 connectionID, const NetObjectState& netObject, float32& outPriority ) const
+        virtual bool evaluateNetObject( int32 /*connectionID*/, const NetObjectState& /*netObject*/, float32& outPriority ) const
         {
-            (void)connectionID;
-            (void)netObject;
             outPriority = 1.0f;
             return true;
         }
@@ -78,12 +76,12 @@ namespace sw
          * @brief 이번 틱 스냅샷을 보내기 전에 한 번 불립니다(게임 스레드, `ReplicationServer::sendSnapshots` 가 연결을 나눠 돌기 전). 연결이 함께 쓰는 표를 세운다.
          * @param listWorldNetObject 이번 틱 월드 복제 객체(id 오름차순, `ReplicationServer::endTick` 이 정렬했다)
          */
-        virtual void prepareSnapshots( const vector<NetObjectState>& listWorldNetObject ) { (void)listWorldNetObject; }
+        virtual void prepareSnapshots( const vector<NetObjectState>& /*listWorldNetObject*/ ) {}
         /**
          * @brief 복제 객체 상태 밖의 까닭(관찰자 이동 · 자리 지움 등)으로 관련 여부가 바뀐 복제 객체 id 를 @p outListNetObjectID 에 더하고 잊습니다(게임 스레드, `prepareSnapshots` 뒤 한 번).
          * @details 서버는 이 복제 객체를 휴면에서 깨워 연결마다 다시 평가한다. 관련 여부가 복제 객체 상태와 이 알림 말고 다른 것으로 바뀌는 정책은 휴면 복제 객체의 판단이 굳는다.
          */
-        virtual void collectWokenNetObjects( vector<uint32>& outListNetObjectID ) { (void)outListNetObjectID; }
+        virtual void collectWokenNetObjects( vector<uint32>& /*outListNetObjectID*/ ) {}
         /**
          * @brief 연결 하나에 보낼 복제 객체를 @p listCandidate 안에서 골라 월드 목록 차례(번호 오름차순)로 @p outList 에 지우고 채웁니다.
          * @param listCandidate 평가할 복제 객체의 월드 번호(오름차순)입니다. 보통 깨어 있는 복제 객체이고, 새 연결의 첫 스냅샷에는 전부다. 밖의 복제 객체는 묻지 않는다(휴면).

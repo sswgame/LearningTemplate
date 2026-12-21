@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Material/MaterialXML.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
@@ -131,9 +132,9 @@ namespace sw
         const bool bNumericValue = prop._type <= MaterialPropertyKind::Int4 || prop._type == MaterialPropertyKind::Range || prop._type == MaterialPropertyKind::Color;
         if ( bNumericValue == false )
             return true;
-        MaterialProperty probe = prop;
-        vector<uint8>    listScratch;
-        return MaterialPacking::packPropertyIntoBuffer( probe, listScratch );
+        // 값 쓰기 도우미는 프로퍼티를 고치지 않으므로 사본(문자열 열 개)을 뜨지 않는다. 방금 비운 칸이라 크기 · 셰이더 타입은 종류 기본이다(`packPropertyIntoBuffer` 가 채우는 값과 같다).
+        vector<uint8> listScratch;
+        return MaterialPacking::packValueIntoBuffer( prop, prop._value, listScratch );
     }
 
     void MaterialXML::appendReference( XMLNode parent, const utf8* pName, string_view path )
@@ -255,12 +256,8 @@ namespace sw
 
     bool MaterialXML::isRenderStateAttribute( const utf8* pName )
     {
-        for ( const PropertyInfo& prop : FixedRenderState::StaticType()->getPropertiesWithBase() )
-        {
-            if ( XMLNode::isSameName( pName, XMLFields::getAttributeName( prop ).c_str() ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( FixedRenderState::StaticType()->getPropertiesWithBase(), [pName]( const PropertyInfo& prop )
+        { return XMLNode::isSameName( pName, XMLFields::getAttributeName( prop ).c_str() ); } );
     }
 
     bool MaterialXML::parseRenderProperties( XMLNode root, const MaterialRootParams& rootParams, string_view sourceName, MaterialDef& inoutDesc )

@@ -629,7 +629,7 @@ namespace sw
                 return kAnyRoleMask;
             uint64 mask = _inputContract.getRoleMask();
             if ( historyRole != EngineTextureRole::Invalid )
-                mask |= uint64{ 1 } << static_cast<uint32>( historyRole );
+                mask |= EnumUtil::bit<uint64>( historyRole );
             return mask;
         }
 

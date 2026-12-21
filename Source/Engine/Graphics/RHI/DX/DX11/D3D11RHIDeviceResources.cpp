@@ -803,13 +803,13 @@ namespace sw
     {
         // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 바이트코드로 셰이더 객체만 만든다.
         D3D11RHIDevice::D3D11PipelineStateRecord pso{};
-        if ( stages._bHasVertexShader != SW_FALSE )
+        if ( stages._vertex.isPresent() )
         {
             // 셰이더 객체를 만들지 못하면 PSO 도 만들지 않는다(핸들 0). 주의: 실패를 그릴 때 "PS 가 없으면 건너뛴다" 로 삼키면 원래 PS 가 없는
             // 깊이 전용 PSO(그림자, 깊이 프리패스)의 드로우까지 버려진다(bindGraphicsPipelineForDraw 참고).
             const vector<uint8>& vsBytecode            = stages._vertex._bytecode;
             const bool           bShaderCreationFailed = isHrSuccess( _device->CreateVertexShader( vsBytecode.data(), vsBytecode.size(), nullptr, pso._vs.GetAddressOf() ), "CreateVertexShader" ) == false ||
-                                               ( stages._bHasPixelShader != SW_FALSE &&
+                                               ( stages._pixel.isPresent() &&
                                                  isHrSuccess( _device->CreatePixelShader( stages._pixel._bytecode.data(), stages._pixel._bytecode.size(), nullptr, pso._ps.GetAddressOf() ), "CreatePixelShader" ) == false );
             if ( bShaderCreationFailed )
             {
@@ -817,15 +817,15 @@ namespace sw
                 return nullptr;
             }
             const bool bOptionalFailed =
-                ( stages._bHasGeometryShader != SW_FALSE && isHrSuccess( _device->CreateGeometryShader( stages._geometry._bytecode.data(), stages._geometry._bytecode.size(), nullptr, pso._gs.GetAddressOf() ), "CreateGeometryShader" ) == false ) ||
-                ( stages._bHasTessellation != SW_FALSE && ( isHrSuccess( _device->CreateHullShader( stages._hull._bytecode.data(), stages._hull._bytecode.size(), nullptr, pso._hs.GetAddressOf() ), "CreateHullShader" ) == false ||
-                                                            isHrSuccess( _device->CreateDomainShader( stages._domain._bytecode.data(), stages._domain._bytecode.size(), nullptr, pso._ds.GetAddressOf() ), "CreateDomainShader" ) == false ) );
+                ( stages._geometry.isPresent() && isHrSuccess( _device->CreateGeometryShader( stages._geometry._bytecode.data(), stages._geometry._bytecode.size(), nullptr, pso._gs.GetAddressOf() ), "CreateGeometryShader" ) == false ) ||
+                ( stages._hull.isPresent() && ( isHrSuccess( _device->CreateHullShader( stages._hull._bytecode.data(), stages._hull._bytecode.size(), nullptr, pso._hs.GetAddressOf() ), "CreateHullShader" ) == false ||
+                                                isHrSuccess( _device->CreateDomainShader( stages._domain._bytecode.data(), stages._domain._bytecode.size(), nullptr, pso._ds.GetAddressOf() ), "CreateDomainShader" ) == false ) );
             if ( bOptionalFailed )
             {
                 SW_LOG_ERROR_ID( "D3D11.CreatePipelineStateOptionalStageFailed", "createPipelineState: optional stage create failed (%#)", desc._vertexShaderPath.c_str() );
                 return nullptr;
             }
-            pso._topology = stages._bHasTessellation != SW_FALSE ? D3D11_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
+            pso._topology = stages._hull.isPresent() ? D3D11_PRIMITIVE_TOPOLOGY_3_CONTROL_POINT_PATCHLIST : D3D11_PRIMITIVE_TOPOLOGY_TRIANGLELIST;
             // 입력 레이아웃은 메시 정점 형식의 공용 테이블에서 셰이더가 읽는 속성만 골라 만든다(`fillDXGIInputElements` — DX12 와 같은 함수, Vulkan · GL 도 같은 규칙).
             // 정점 입력이 없는 셰이더(SV_VertexID 로 정점을 만든다)는 빈 레이아웃이라 정점 버퍼 없이 그린다.
             D3D11_INPUT_ELEMENT_DESC arrInputElement[constant::render::kVertexAttributeCount]{};
@@ -838,7 +838,7 @@ namespace sw
                 return nullptr;
             }
         }
-        if ( stages._bHasComputeShader != SW_FALSE )
+        if ( stages._compute.isPresent() )
         {
             if ( isHrSuccess( _device->CreateComputeShader( stages._compute._bytecode.data(), stages._compute._bytecode.size(), nullptr, pso._cs.GetAddressOf() ), "CreateComputeShader" ) == false )
             {

@@ -562,9 +562,8 @@ namespace sw
         /** @brief 받았지만 아직 회수하지 않은 작업의 수를 반환합니다. */
         virtual int32 getPendingCount() const = 0;
         /** @brief 끝난 일이 생기거나(또는 남은 일이 없거나) @p deadline 이 지날 때까지 기다린 뒤 `pollCompletions` 합니다. `submit` 안에서 바로 실행하는 구현은 기다릴 것이 없다. */
-        virtual int32 waitCompletions( const Deadline& deadline )
+        virtual int32 waitCompletions( const Deadline& /*deadline*/ )
         {
-            (void)deadline;
             return pollCompletions();
         }
         /** @brief 받은 일(완료가 맡긴 새 일까지)을 모두 실행하고 거둡니다 — 멈추기 전에 부른다. @p deadline 까지 남은 일이 있으면 false 입니다. */

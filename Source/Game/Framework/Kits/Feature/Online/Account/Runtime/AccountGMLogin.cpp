@@ -44,9 +44,9 @@ namespace sw
         return true;
     }
 
-    void AccountGMLogin::onReady( OnlineServiceClient& client )
+    void AccountGMLogin::onReady( OnlineServiceClient& /*client*/ )
     {
-        (void)client; // 계정 클라이언트가 attach 에서 받은 서비스 클라이언트로 보낸다
+        // 계정 클라이언트가 attach 에서 받은 서비스 클라이언트로 보낸다
         const bool bShouldLogIn = _bAttached && _state == AccountGMLoginState::Idle && _loginName.empty() == false && _account.getToken().isEmpty();
         if ( bShouldLogIn == false )
             return; // 토큰이 있으면 다시 연결된 것이고, 재접속은 계정 클라이언트가 스스로 한다

@@ -56,9 +56,8 @@ namespace sw
                                  kNearbyEnemyCountKey, kDashingKey );
     }
 
-    void ArenaAutoBattleAIComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
+    void ArenaAutoBattleAIComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
-        (void)context;
         Blackboard&                   blackboard     = getBlackboard();
         const GameObject*             pOwner         = pawn.getOwner();
         const AbilitySystemComponent* pAbilitySystem = pawn.findSiblingComponent<AbilitySystemComponent>();

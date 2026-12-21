@@ -808,8 +808,8 @@ namespace sw
         // 셰이더 컴파일 · 정점 리플렉션은 앞단(`IRHIDevice::createPipelineState`)이 끝냈다. 여기서는 SPIR-V 를 특수화하고 링크만 한다.
         const RHICompiledShaderStage& vsStage         = stages._vertex;
         const RHICompiledShaderStage& psStage         = stages._pixel;
-        const bool                    bHasPixelShader = stages._bHasPixelShader != SW_FALSE;
-        if ( stages._bHasVertexShader != SW_FALSE )
+        const bool                    bHasPixelShader = stages._pixel.isPresent();
+        if ( stages._vertex.isPresent() )
         {
             if ( hasGlSpirv() == false )
                 return nullptr;
@@ -828,9 +828,9 @@ namespace sw
             bool bStagesReady = addStage( GL_VERTEX_SHADER, vsStage, "vertex", desc._vertexShaderPath );
             if ( bStagesReady && bHasPixelShader )
                 bStagesReady = addStage( GL_FRAGMENT_SHADER, psStage, "pixel", desc._pixelShaderPath );
-            if ( bStagesReady && stages._bHasGeometryShader != SW_FALSE )
+            if ( bStagesReady && stages._geometry.isPresent() )
                 bStagesReady = addStage( GL_GEOMETRY_SHADER, stages._geometry, "geometry", desc._vertexShaderPath );
-            if ( bStagesReady && stages._bHasTessellation != SW_FALSE )
+            if ( bStagesReady && stages._hull.isPresent() )
             {
                 bStagesReady = addStage( GL_TESS_CONTROL_SHADER, stages._hull, "hull", desc._vertexShaderPath ) &&
                                addStage( GL_TESS_EVALUATION_SHADER, stages._domain, "domain", desc._vertexShaderPath );
@@ -859,7 +859,7 @@ namespace sw
         if ( record._program == 0 )
             return nullptr;
 
-        record._topology    = stages._bHasTessellation != SW_FALSE ? RHIPrimitiveTopology::PatchList3 : desc._topology;
+        record._topology    = stages._hull.isPresent() ? RHIPrimitiveTopology::PatchList3 : desc._topology;
         record._renderState = desc._renderState;
 
         return _pipelineStates.insert( record );

@@ -6,9 +6,8 @@
 
 namespace sw
 {
-    HTTPClientResponse NullHTTPClient::send( const HTTPClientRequest& request )
+    HTTPClientResponse NullHTTPClient::send( const HTTPClientRequest& /*request*/ )
     {
-        (void)request;
         HTTPClientResponse response;
         response.setTransportFailed( "network disabled" );
         return response;

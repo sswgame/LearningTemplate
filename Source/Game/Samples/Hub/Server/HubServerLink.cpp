@@ -238,10 +238,8 @@ namespace sw
             sendProgress( agent );
     }
 
-    NetHandleResult HubServerLink::NetEvents::handleNetMessage( const NetMessageContext& context, BitReader& body )
+    NetHandleResult HubServerLink::NetEvents::handleNetMessage( const NetMessageContext& /*context*/, BitReader& /*body*/ )
     {
-        (void)context;
-        (void)body;
         return NetHandleResult::NotMine; // 마스크 0 — 사건만 받는다
     }
 
@@ -251,9 +249,8 @@ namespace sw
             acceptConnection( connectionID, _pPeers->getConnectionPrincipal( connectionID ) );
     }
 
-    void HubServerLink::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
+    void HubServerLink::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
-        (void)reason;
         const auto pendingIt = _mapPendingAccount.find( connectionID );
         if ( pendingIt != _mapPendingAccount.end() )
         {

@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/VFX/VFXGPUSimulation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -284,17 +285,10 @@ namespace sw
     {
         const auto reads = []( const VFXGPUEmitterRequest* pRequest )
         { return pRequest != nullptr && pRequest->_pDef != nullptr && VFXGPUSimulationInternal::usesRainOcclusionDepth( pRequest->_pDef->_collision ); };
-        for ( const GPUParticleBatch& batch : listBatch )
-        {
-            if ( reads( batch.findGPURequest() ) )
-                return true;
-        }
-        for ( const GPUVFXMeshEmitter& emitter : listMeshEmitter )
-        {
-            if ( reads( &emitter._request ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( listBatch, [&reads]( const GPUParticleBatch& batch )
+        { return reads( batch.findGPURequest() ); } ) ||
+               VectorUtil::containsIf( listMeshEmitter, [&reads]( const GPUVFXMeshEmitter& emitter )
+        { return reads( &emitter._request ); } );
     }
 
     const VFXDepthHistoryInput& VFXGPUSimulation::getCollisionDepth( const VFXCollisionDef& collision ) const
@@ -316,9 +310,8 @@ namespace sw
         _listBatchState.assign( listBatch.size(), nullptr );
         _listBatchSorted.assign( listBatch.size(), SW_FALSE );
         _readSlotCount = 0;
-        for ( auto& [runID, pState] : _mapState )
+        for ( [[maybe_unused]] auto& [runID, pState] : _mapState )
         {
-            (void)runID;
             pState->_bSeen      = SW_FALSE;
             pState->_bSimulated = SW_FALSE;
             pState->_frameSlot  = constant::invalid_index::kUint32;
@@ -934,9 +927,8 @@ namespace sw
 
     void VFXGPUSimulation::release( IRHIDevice* pDevice )
     {
-        for ( auto& [runID, pState] : _mapState )
+        for ( [[maybe_unused]] auto& [runID, pState] : _mapState )
         {
-            (void)runID;
             pState->releaseBuffers( pDevice );
         }
         _mapState.clear();

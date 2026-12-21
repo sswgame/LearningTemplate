@@ -86,9 +86,8 @@ namespace sw
         arrangeChild( context, *getChild( 0 ), float2{ padding._x, padding._y }, inner );
     }
 
-    void BorderPanel::paint( CanvasPainter& painter, const UIPaintContext& context ) const
+    void BorderPanel::paint( CanvasPainter& painter, const UIPaintContext& /*context*/ ) const
     {
-        (void)context;
         const float2&     size  = getGeometry()._size;
         const WidgetStyle style = computeEffectiveStyle();
         // 상태 브러시의 나머지 칸(이미지 등)은 그대로 두고, 자기 값과 스타일이 함께 정하는 칸만 겉모습에서 옮긴다.

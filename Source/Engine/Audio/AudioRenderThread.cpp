@@ -87,8 +87,7 @@ namespace sw
     void AudioRenderThread::renderNext()
     {
         _engine.render( _listRender.data(), kRenderFrameCount );
-        const uint32 pushed = _pRing->push( _listRender );
+        [[maybe_unused]] const uint32 pushed = _pRing->push( _listRender );
         SW_ASSERT( pushed == static_cast<uint32>( _listRender.size() ) ); // 콜백은 자리를 늘리기만 하므로 `hasRoom` 이 본 자리가 그대로 있다
-        (void)pushed;
     }
 } // namespace sw

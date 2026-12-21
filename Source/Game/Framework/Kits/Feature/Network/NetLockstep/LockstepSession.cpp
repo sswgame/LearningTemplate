@@ -262,9 +262,8 @@ namespace sw
         }
     }
 
-    void LockstepSession::onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
+    void LockstepSession::onConnectionClosed( int32 connectionID, NetDisconnectReason /*reason*/ )
     {
-        (void)reason;
         const int32 player            = NetLockstepMessage::getConnectionPlayer( connectionID );
         const bool  bIgnoreDisconnect = _pHost == nullptr || _pHost->isServer() == false || player <= 0 || player >= _playerCount || hasLeft( player );
         if ( bIgnoreDisconnect )
@@ -280,9 +279,8 @@ namespace sw
             (void)_messageWriter.send( *_pHost, NetSendTarget::all() );
     }
 
-    NetHandleResult LockstepSession::receive( NetLockstepMessage::Leave, const NetMessageContext& context, const LockstepLeaveBody& body )
+    NetHandleResult LockstepSession::receive( NetLockstepMessage::Leave, const NetMessageContext& /*context*/, const LockstepLeaveBody& body )
     {
-        (void)context;
         const int32  player = body._player;
         const uint32 tick   = body._tick;
         // 이탈은 서버만 정한다.

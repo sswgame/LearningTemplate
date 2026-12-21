@@ -2,6 +2,7 @@
 
 #include "Engine/Object/GameObject/Subsystem/SubsystemSimulationChunks.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/string.h"
 #include "Core/Log/Logger.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -81,15 +82,13 @@ namespace sw
             const SubsystemSimulationState state = listSubsystem[entryIndex]->getSimulationState();
             if ( state.isCarried() == false )
                 continue;
-            const string_view name = listSubsystem[entryIndex]->getSubsystemName();
-            for ( Chunk& chunk : listChunk )
+            const string_view name   = listSubsystem[entryIndex]->getSubsystemName();
+            Chunk* const      pChunk = VectorUtil::findIf( listChunk, [name]( const Chunk& chunk )
+                 { return chunk._bClaimed == false && string_view( chunk._name ) == name; } );
+            if ( pChunk != nullptr )
             {
-                if ( chunk._bClaimed == false && string_view( chunk._name ) == name )
-                {
-                    chunk._bClaimed         = true;
-                    listMatched[entryIndex] = &chunk;
-                    break;
-                }
+                pChunk->_bClaimed       = true;
+                listMatched[entryIndex] = pChunk;
             }
             if ( listMatched[entryIndex] == nullptr )
             {

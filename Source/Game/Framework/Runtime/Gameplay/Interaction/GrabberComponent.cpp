@@ -40,9 +40,8 @@ namespace sw
         return true;
     }
 
-    void RigidBodyGrabPhysics::release( GameObject& holder, GameObject& target, const float3& velocity, PhysicsBodyType bodyType )
+    void RigidBodyGrabPhysics::release( GameObject& /*holder*/, GameObject& target, const float3& velocity, PhysicsBodyType bodyType )
     {
-        (void)holder;
         SceneComponent* pTargetScene = target.getPrimarySceneComponent();
         if ( pTargetScene != nullptr )
             pTargetScene->detachFromComponent( AttachRule::KeepWorld );

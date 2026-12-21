@@ -63,7 +63,7 @@ namespace sw::editor
         /** @brief 창 시스템 입력 이벤트를 ImGui 에 넣습니다. ImGui 가 입력을 가져가면 true 입니다. */
         virtual bool processPlatformEvent( const NativeWindowEvent& event ) = 0;
         /** @brief 이벤트로 오지 않는 입력을 프레임마다 읽습니다(X11 포인터). 기본은 할 일이 없다. */
-        virtual void pollInput( ImGuiIO& io ) { (void)io; }
+        virtual void pollInput( ImGuiIO& /*io*/ ) {}
         /** @brief ImGui 커서 @p cursor(`ImGuiMouseCursor`)를 창에 겁니다. 못 걸었으면 false 이고 다음 프레임에 다시 건다. */
         [[nodiscard]] virtual bool applyMouseCursor( int32 cursor ) = 0;
 

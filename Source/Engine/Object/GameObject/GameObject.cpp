@@ -165,9 +165,8 @@ namespace sw
         }
     }
 
-    void GameObject::onPropertyChanged( hashed_string propertyName )
+    void GameObject::onPropertyChanged( hashed_string /*propertyName*/ )
     {
-        (void)propertyName;
         // 인스펙터는 `_bActive` 를 세터가 아니라 멤버에 직접 쓴다. setActive 가 해 주던 계층 전파를
         // 여기서 해 줘야 자식들의 isActiveInHierarchy 가 따라온다. 렌더 더티도 그 안에서 표시된다.
         refreshActiveInHierarchy();

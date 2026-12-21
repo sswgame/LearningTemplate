@@ -402,10 +402,9 @@ namespace sw
             {
             }
 
-            [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& inoutTransaction,
+            [[nodiscard]] ServiceStoreResult runPage( IServiceStoreConnection& connection, string_view cursor, int32 maxCount, ServiceTransaction& /*inoutTransaction*/,
                                                       ServiceBackfillPage& outPage ) override
             {
-                (void)inoutTransaction;
                 vector<uint64>          listAccountID;
                 const ServiceRecordPage page = Ledger::readDeletedAccounts( connection, cursor, maxCount, listAccountID );
                 if ( page.isOk() == false )

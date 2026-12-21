@@ -174,9 +174,8 @@ namespace sw
         return _bEnterActionsBroken == false;
     }
 
-    bool TriggerComponent::onVolumeActivated( const GameObject& activator )
+    bool TriggerComponent::onVolumeActivated( const GameObject& /*activator*/ )
     {
-        (void)activator;
         return true; // 바탕은 제 일이 없다 — 발동은 진입 동작이 정한다
     }
 
@@ -313,9 +312,9 @@ namespace sw
         return pManager == nullptr || GameplayAuthorityRule::hasAuthority( _authority, *pManager ); // 월드 밖(등록 전)은 넷 링크가 없는 것과 같다
     }
 
-    GameFlags* TriggerComponent::findProgressFlags( const GameObject* pActivator ) const
+    GameFlags* TriggerComponent::findProgressFlags( const GameObject* /*pActivator*/ ) const
     {
-        (void)pActivator;                                               // 바탕은 세션 기록이다 — 플레이어별 기록은 파생이 고른다(`SequenceTriggerComponent::_audience`)
+        // 바탕은 세션 기록이다 — 플레이어별 기록은 파생이 고른다(`SequenceTriggerComponent::_audience`)
         GameFlags* pFlags = IGameFlagsOwner::findOpen( findManager() ); // 감시 값 `Session.Flag` 와 같은 월드 상태(씬에 하나)
         if ( pFlags == nullptr )
         {

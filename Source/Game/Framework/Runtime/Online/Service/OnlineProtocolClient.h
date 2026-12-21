@@ -108,10 +108,8 @@ namespace sw
 
         /** @brief 성공 응답(`OnlineResult::isOk`)마다 콜백 전에 불립니다. 캐시를 고치는 메서드만 파생이 오버로드합니다. */
         template <typename TMethod>
-        void onCallSucceeded( TMethod, const typename TMethod::Request& request, const typename TMethod::Reply& reply )
+        void onCallSucceeded( TMethod, const typename TMethod::Request& /*request*/, const typename TMethod::Reply& /*reply*/ )
         {
-            (void)request;
-            (void)reply;
         }
 
     private:

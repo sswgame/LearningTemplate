@@ -124,18 +124,15 @@ namespace sw
          * @brief 종류 @p kind 를 서버가 한 연결에게서 `poll` 한 번에 받는 상한입니다. 표 기반 처리기는 서술자(`NetLimitedMessageDesc`)에서 저절로 낸다.
          * @details 서버로 갈 수 있는 종류의 상한이 0 이면 라우터가 등록을 거절한다(상한 없는 서버 처리기는 없다).
          */
-        virtual uint32 getMaxPerPoll( uint8 kind ) const
+        virtual uint32 getMaxPerPoll( uint8 /*kind*/ ) const
         {
-            (void)kind;
             return 0;
         }
         /** @brief 연결이 열렸습니다(서버에서는 클라이언트, 클라이언트에서는 서버 = 0). 이 연결 ID의 상태를 새로 시작합니다. */
-        virtual void onConnectionOpened( int32 connectionID ) { (void)connectionID; }
+        virtual void onConnectionOpened( int32 /*connectionID*/ ) {}
         /** @brief 연결이 닫혔습니다. 이 연결 ID의 상태를 버립니다(같은 ID는 다음 연결이 다시 씁니다). */
-        virtual void onConnectionClosed( int32 connectionID, NetDisconnectReason reason )
+        virtual void onConnectionClosed( int32 /*connectionID*/, NetDisconnectReason /*reason*/ )
         {
-            (void)connectionID;
-            (void)reason;
         }
         /** @brief 이 처리기의 메시지가 월드 세대를 싣는가입니다(`NetWorldMessageTable`). 표 기반 처리기는 표에서 저절로 낸다. */
         virtual bool isWorldScoped() const { return false; }
@@ -146,36 +143,29 @@ namespace sw
          * @details 서버의 새 월드는 번호 · 틱을 처음부터 센다 — 월드의 상태를 든 처리기는 앞 월드의 것을 여기서 버린다(같은 씬을 다시 열면 이쪽 씬은 그대로일 수 있다).
          *          세대를 세션 번호로 쓰는 처리기(락스텝 판)가 갈아 끼우는 자리이기도 하다. 서버 쪽에는 부르지 않는다(스스로 열었다).
          */
-        virtual void onWorldOpened( uint32 generation ) { (void)generation; }
+        virtual void onWorldOpened( uint32 /*generation*/ ) {}
         /**
          * @brief 서버 — 연결 @p connectionID 의 클라이언트가 이쪽 월드에 들어왔습니다(씬을 세웠다). 그 연결의 월드 상태를 처음부터 보냅니다.
          * @details 들어온 뒤에 단 처리기에도 다음 `poll` 의 처음에 알린다 — 단 차례와 무관하게 연결마다 한 번이다. 언리얼 `ServerNotifyLoadedWorld` 뒤의 첫 복제 자리다.
          */
-        virtual void onPeerEnteredWorld( int32 connectionID ) { (void)connectionID; }
+        virtual void onPeerEnteredWorld( int32 /*connectionID*/ ) {}
         /** @brief 서버 — 연결 @p connectionID 의 클라이언트가 이쪽 월드를 나갔습니다(다른 씬 · 끊김 · 서버가 새 월드를 열었다). 그 연결의 월드 상태를 버립니다. */
-        virtual void onPeerLeftWorld( int32 connectionID ) { (void)connectionID; }
+        virtual void onPeerLeftWorld( int32 /*connectionID*/ ) {}
         /**
          * @brief 종류 @p kind 를 처리기가 `NotReady` 로 미룰 때 보류하는 시간(밀리초)입니다. 0 이면 보류하지 않습니다. 표 기반 처리기는 서술자(`NetHeldMessageDesc`)에서 저절로 낸다.
          */
-        virtual uint32 getHoldLimit( uint8 kind ) const
+        virtual uint32 getHoldLimit( uint8 /*kind*/ ) const
         {
-            (void)kind;
             return 0;
         }
         /** @brief 보류하는 종류의 열쇠(대상 · 세션 번호)입니다. 같은 연결 · 영역 · 열쇠의 메시지는 앞의 것이 전해질 때까지 순서대로 기다립니다. @p body 는 종류 바이트 다음부터인 사본입니다. */
-        virtual uint64 readMessageHoldKey( uint8 kind, BitReader body ) const
+        virtual uint64 readMessageHoldKey( uint8 /*kind*/, BitReader /*body*/ ) const
         {
-            (void)kind;
-            (void)body;
             return 0;
         }
         /** @brief 이쪽이 보낸 영역 안의 종류 @p kind 메시지를 상대가 보류했다가 끝내 전하지 못했습니다(보류를 선언한 종류만). */
-        virtual void onMessageDeliveryFailed( int32 connectionID, uint8 kind, uint64 key, NetDeliveryFailure reason )
+        virtual void onMessageDeliveryFailed( int32 /*connectionID*/, uint8 /*kind*/, uint64 /*key*/, NetDeliveryFailure /*reason*/ )
         {
-            (void)connectionID;
-            (void)kind;
-            (void)key;
-            (void)reason;
         }
         /**
          * @brief 이번 프레임의 사건 · 메시지를 다 나눠 줬습니다(`NetMessageRouter::poll` 의 끝). 게임 프레임(조종 · 틱)은 이 뒤에 돕니다.
@@ -188,7 +178,7 @@ namespace sw
          */
         virtual uint16 getNotifiedKindMask() const { return 0; }
         /** @brief 이 처리기가 보낸 전달 통지 메시지 하나의 판정입니다(라우터 `poll` 가 사건 뒤, 메시지 앞에 부른다). */
-        virtual void onDeliveryNotification( const NetDeliveryNotification& notification ) { (void)notification; }
+        virtual void onDeliveryNotification( const NetDeliveryNotification& /*notification*/ ) {}
 
         /** @brief @p kind 가 이 처리기의 영역과 마스크 안이면 true 를 반환합니다. */
         bool isMessageKindHandled( uint8 kind ) const;

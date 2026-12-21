@@ -127,10 +127,8 @@ namespace sw
 
     protected:
         /** @brief 감각입니다. 트리가 읽을 값을 블랙보드에 적습니다(없는 값은 지운다 — 트리가 `hasBlackboard` 로 묻는다). 기본은 아무것도 하지 않습니다. */
-        virtual void updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
+        virtual void updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& /*pawn*/ )
         {
-            (void)context;
-            (void)pawn;
         }
         /** @brief 이 조종자는 트리 없이 판단하지 못합니다(파생 생성자가 부른다). 트리 경로가 비었거나 읽지 못하면 오류를 남기고 서 있습니다. */
         void requireBehaviorTree() { _bTreeRequired = SW_TRUE; }

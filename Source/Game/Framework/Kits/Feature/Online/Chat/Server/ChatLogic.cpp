@@ -429,9 +429,8 @@ namespace sw
         class ChatHistoryBackfillSource final : public IServiceTTLBackfillSource
         {
         public:
-            [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& connection, const ServiceRecord& record, string& outIndexKey ) const override
+            [[nodiscard]] bool makeIndexKey( IServiceStoreConnection& /*connection*/, const ServiceRecord& record, string& outIndexKey ) const override
             {
-                (void)connection;
                 ChatHistoryKeyParts parts;
                 if ( parts.tryParse( record._key ) == false )
                     return false;
@@ -1130,9 +1129,8 @@ namespace sw
         return deleteAccount( connection, accountID, now );
     }
 
-    ServiceStoreResult ChatLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now )
+    ServiceStoreResult ChatLogic::deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds /*now*/ )
     {
-        (void)now;
         using Internal                  = ChatLogicInternal;
         bool                     bReady = false;
         const ServiceStoreResult ready  = ServiceBackfillRecord::readDone( connection, Internal::getBackfillTable(), Internal::kParticipantBackfillKey, kWhisperParticipantBackfillVersion, bReady );

@@ -397,9 +397,8 @@ namespace sw
         for ( const TickStageEdge& edge : stage._listEdge )
         {
             // 레지스트리가 DAG 로 지었으니 거절(순환)은 결함이다 — 걸지 못한 간선은 순서가 깨진다.
-            const bool bLinked = listHandle[edge._target].runAfter( listHandle[edge._source] );
+            [[maybe_unused]] const bool bLinked = listHandle[edge._target].runAfter( listHandle[edge._source] );
             SW_ASSERT( bLinked );
-            (void)bLinked;
         }
         for ( TaskHandle& handle : listHandle )
         {

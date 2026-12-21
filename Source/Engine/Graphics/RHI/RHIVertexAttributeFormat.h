@@ -21,9 +21,10 @@ namespace sw
         /// half — 감사 R-15(float4 16 B → 8 B). 8 비트 unorm(언리얼 `FColor`)이 아닌 까닭: 물이 정점 색에 깊이(1 넘음)와 부호 있는 흐름을 싣는다. 색은 half 의 11 비트 가수로 충분하다
         half _arrColor[4];
     };
-    /// @brief Packed 속성 원소 크기(바이트)입니다 — 다섯 백엔드의 입력 레이아웃이 이 보폭을 받는다.
-    inline constexpr uint32 kPackedMeshAttributesBytes = 24;
-    static_assert( sizeof( RHIPackedMeshAttributes ) == kPackedMeshAttributesBytes, "packed mesh attributes are 24 bytes (imported by four backends' layouts)" );
+    // 보폭은 `sizeof` 다(다섯 백엔드의 입력 레이아웃이 받는다). 칸 크기의 합과 같아야 패딩이 없다 — 오프셋을 칸 합으로 읽는 셰이더 쪽 배치와 어긋나지 않는다.
+    static_assert( sizeof( RHIPackedMeshAttributes ) == sizeof( RHIPackedMeshAttributes::_arrNormal ) + sizeof( RHIPackedMeshAttributes::_arrTangent ) + sizeof( RHIPackedMeshAttributes::_arrUV ) +
+                                                            sizeof( RHIPackedMeshAttributes::_arrColor ),
+                   "packed mesh attributes must have no padding" );
 
     /** @brief `MeshVertexFormat::HighPrecision` 의 속성 스트림 원소입니다(슬롯 2). `MeshVertex` 에서 위치를 뺀 모양이다. */
     struct RHIHighPrecisionMeshAttributes
@@ -33,21 +34,13 @@ namespace sw
         float32 _arrColor[4];
         float32 _arrTangent[4];
     };
-    /// @brief HighPrecision 속성 원소 크기(바이트)입니다.
-    inline constexpr uint32 kHighPrecisionMeshAttributesBytes = 52;
-    static_assert( sizeof( RHIHighPrecisionMeshAttributes ) == kHighPrecisionMeshAttributesBytes, "full mesh attributes are 52 bytes" );
+    static_assert( sizeof( RHIHighPrecisionMeshAttributes ) == sizeof( RHIHighPrecisionMeshAttributes::_arrNormal ) + sizeof( RHIHighPrecisionMeshAttributes::_arrUV ) +
+                                                                   sizeof( RHIHighPrecisionMeshAttributes::_arrColor ) + sizeof( RHIHighPrecisionMeshAttributes::_arrTangent ),
+                   "full mesh attributes must have no padding" );
 } // namespace sw
 
 namespace sw
 {
-    /**
-     * @struct RHIVertexAttribute
-     * @brief 정점 속성 하나의 선언입니다. 다섯 백엔드가 같은 테이블을 읽어 각자의 입력 레이아웃을 만듭니다.
-     * @details 백엔드마다 테이블을 손으로 적으면 속성을 추가할 때 한 곳을 빠뜨린 백엔드만 조용히 다른 이미지를 낸다.
-     *          테이블을 하나로 두면 이런 문제가 생기지 않는다.
-     * @note `_location` 은 HLSL 선언 순서와 같아야 한다(Vulkan location, GL 정점 속성 번호).
-     *       DX 는 시맨틱 이름으로 연결하므로 `_pSemanticName` 이 그 역할을 한다.
-     */
     /** @brief 정점 속성 하나의 메모리 형식입니다. 백엔드가 자기 포맷 enum 으로 옮긴다(DXGI · VkFormat · GL 크기 · 형 · 정규화). */
     enum class RHIVertexAttributeFormat : uint8
     {
@@ -60,6 +53,14 @@ namespace sw
         Count,    ///< 형식 수(백엔드 변환 표의 크기)
     };
 
+    /**
+     * @struct RHIVertexAttribute
+     * @brief 정점 속성 하나의 선언입니다. 다섯 백엔드가 같은 테이블을 읽어 각자의 입력 레이아웃을 만듭니다.
+     * @details 백엔드마다 테이블을 손으로 적으면 속성을 추가할 때 한 곳을 빠뜨린 백엔드만 조용히 다른 이미지를 낸다.
+     *          테이블을 하나로 두면 이런 문제가 생기지 않는다.
+     * @note `_location` 은 HLSL 선언 순서와 같아야 한다(Vulkan location, GL 정점 속성 번호).
+     *       DX 는 시맨틱 이름으로 연결하므로 `_pSemanticName` 이 그 역할을 한다.
+     */
     struct RHIVertexAttribute
     {
         const utf8*              _pSemanticName{};          ///< DX 시맨틱 이름. HLSL 의 `: POSITION` 등과 같아야 한다.

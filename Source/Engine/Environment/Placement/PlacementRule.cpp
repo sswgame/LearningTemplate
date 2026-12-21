@@ -2,6 +2,7 @@
 
 #include "Engine/Environment/Placement/PlacementRule.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/DeterministicRandom32.h"
@@ -202,12 +203,8 @@ namespace sw
 
     bool PlacementScatter::isExcluded( const vector<PlacedVolumeShape>& listExclusion, const float3& position )
     {
-        for ( const PlacedVolumeShape& exclusion : listExclusion )
-        {
-            if ( exclusion.contains( position ) )
-                return true;
-        }
-        return false;
+        return VectorUtil::containsIf( listExclusion, [&position]( const PlacedVolumeShape& exclusion )
+        { return exclusion.contains( position ); } );
     }
 
     optional<int32> PlacementScatter::pickEntry( const vector<float32>& listEntryWeight, float32 unit )

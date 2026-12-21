@@ -26,6 +26,8 @@
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
+#include <cstring>
+
 namespace sw
 {
     namespace
@@ -155,9 +157,9 @@ namespace sw
              *         실패입니다).
              */
             [[nodiscard]] static bool readEnumBinary( const EnumInfo& enumInfo, const MutableValueAddress address, const uint8* pData, size_t dataSize, size_t& inoutOffset,
-                                                      BinaryWireVersion wireVersion )
+                                                      BinaryWireVersion /*wireVersion*/ )
             {
-                (void)wireVersion; // 현재 읽는 버전은 하나뿐이다(`BinaryWireVersion`). 버전이 늘면 여기서 분기한다
+                // 현재 읽는 버전은 하나뿐이다(`BinaryWireVersion`). 버전이 늘면 여기서 분기한다
                 int64 value{ 0 };
 
                 bool bKnown = true;
@@ -477,12 +479,7 @@ namespace sw
         if ( pName == nullptr )
             return false;
 
-        for ( const utf8* pCursor = pName; *pCursor != 0; ++pCursor )
-        {
-            if ( *pCursor == '*' )
-                return true;
-        }
-        return false;
+        return std::strchr( pName, '*' ) != nullptr;
     }
 
     bool ValueSerializer::hasBinaryValueCodec( const hashed_string& typeName, const SerializeContext& context )

@@ -35,12 +35,12 @@ namespace sw
     enum class UILayerMask : uint8
     {
         None     = 0,
-        HUD      = BitUtil::bit( static_cast<uint8>( UILayer::HUD ) ),
-        GameMenu = BitUtil::bit( static_cast<uint8>( UILayer::GameMenu ) ),
-        Menu     = BitUtil::bit( static_cast<uint8>( UILayer::Menu ) ),
-        Modal    = BitUtil::bit( static_cast<uint8>( UILayer::Modal ) ),
-        Overlay  = BitUtil::bit( static_cast<uint8>( UILayer::Overlay ) ),
-        Loading  = BitUtil::bit( static_cast<uint8>( UILayer::Loading ) )
+        HUD      = EnumUtil::bit<uint8>( UILayer::HUD ),
+        GameMenu = EnumUtil::bit<uint8>( UILayer::GameMenu ),
+        Menu     = EnumUtil::bit<uint8>( UILayer::Menu ),
+        Modal    = EnumUtil::bit<uint8>( UILayer::Modal ),
+        Overlay  = EnumUtil::bit<uint8>( UILayer::Overlay ),
+        Loading  = EnumUtil::bit<uint8>( UILayer::Loading )
     };
 
     /** @brief 레이어 개수입니다(끝 표식 `UILayer::Count`). */
@@ -49,7 +49,7 @@ namespace sw
     /** @brief 레이어 하나만 든 집합입니다(`UILayerMask` 열거자 값과 같은 식). */
     constexpr UILayerMask toUILayerMask( UILayer layer )
     {
-        return static_cast<UILayerMask>( 1u << static_cast<uint32>( layer ) );
+        return static_cast<UILayerMask>( EnumUtil::bit<uint8>( layer ) );
     }
     /** @brief @p mask 에 @p layer 가 들어 있으면 true 입니다. */
     constexpr bool hasUILayer( UILayerMask mask, UILayer layer )

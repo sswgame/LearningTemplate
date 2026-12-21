@@ -221,9 +221,7 @@ namespace sw
                 const size_t lengthOffset = beginChunk( outBytes, kArrImpostorChunk );
                 ByteOrderCodec::appendUint32( outBytes, impostor._framesPerAxis );
                 ByteOrderCodec::appendUint32( outBytes, impostor._frameResolution );
-                ByteOrderCodec::appendFloat32( outBytes, impostor._center._x );
-                ByteOrderCodec::appendFloat32( outBytes, impostor._center._y );
-                ByteOrderCodec::appendFloat32( outBytes, impostor._center._z );
+                ByteWriter{ outBytes }.writeFloat3( impostor._center );
                 ByteOrderCodec::appendFloat32( outBytes, impostor._radius );
                 finishChunk( outBytes, lengthOffset );
             }
@@ -233,9 +231,7 @@ namespace sw
                 MeshImpostor impostor{};
                 impostor._framesPerAxis    = chunk.readUint32();
                 impostor._frameResolution  = chunk.readUint32();
-                impostor._center._x        = chunk.readFloat32();
-                impostor._center._y        = chunk.readFloat32();
-                impostor._center._z        = chunk.readFloat32();
+                impostor._center           = chunk.readFloat3();
                 impostor._radius           = chunk.readFloat32();
                 const bool bReadWholeChunk = chunk.hasFailed() == false && chunk.isFullyRead();
                 if ( bReadWholeChunk == false || impostor.isValid() == false )
@@ -255,12 +251,9 @@ namespace sw
                 // 정점 하나(32 바이트): 위치 float32 3 · 노멀 옥타헤드럴 4 · 탄젠트 옥타헤드럴 4 · UV unorm16x2 4 · 색 unorm8x4 4 · 플래그 uint32 4.
                 for ( const MeshVertex& vertex : listVertex )
                 {
-                    for ( const float32 value : vertex._arrPosition )
-                    {
-                        ByteOrderCodec::appendFloat32( outBytes, value );
-                    }
+                    ByteWriter{ outBytes }.writeFloat3( vertex.getPosition() );
                     appendOctahedral( outBytes, vertex.getNormal() );
-                    appendOctahedral( outBytes, float3{ vertex._arrTangent[0], vertex._arrTangent[1], vertex._arrTangent[2] } );
+                    appendOctahedral( outBytes, vertex.getTangent() );
                     for ( uint32 axis = 0; axis < 2; ++axis )
                     {
                         ByteOrderCodec::appendUint16( outBytes, packUV( vertex._arrUV[axis], uvBounds._arrMin[axis], uvBounds._arrMax[axis] ) );
@@ -506,10 +499,7 @@ namespace sw
             {
                 return reader.readList( outListVertex, vertexCount, MeshAssetFormat::kVertexSize, [&]( MeshVertex& vertex ) -> bool
                 {
-                    for ( float32& value : vertex._arrPosition )
-                    {
-                        value = reader.readFloat32();
-                    }
+                    vertex.setPosition( reader.readFloat3() );
                     const float3 normal  = readOctahedral( reader );
                     const float3 tangent = readOctahedral( reader );
                     vertex.setNormal( normal );
@@ -531,9 +521,7 @@ namespace sw
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetUnknownVertex", "Mesh asset has unknown vertex flags %# - re-import the model", flags );
                         return false;
                     }
-                    vertex._arrTangent[0]    = tangent._x;
-                    vertex._arrTangent[1]    = tangent._y;
-                    vertex._arrTangent[2]    = tangent._z;
+                    vertex.setTangent( tangent );
                     const float32 handedness = ( flags & kFlagBitangentNegative ) != 0u ? -1.0f : 1.0f;
                     vertex._arrTangent[3]    = bSeam ? MeshVertex::makeSeamTangentW( handedness, ( flags & kSeamEdgeMaskBits ) >> kSeamEdgeMaskShift ) : handedness;
                     return true;
@@ -603,11 +591,9 @@ namespace sw
                     for ( const MeshMorphDelta& delta : target._listDelta )
                     {
                         ByteOrderCodec::appendUint32( outBytes, delta._vertexIndex );
-                        const float32 arrValue[6] = { delta._position._x, delta._position._y, delta._position._z, delta._normal._x, delta._normal._y, delta._normal._z };
-                        for ( const float32 value : arrValue )
-                        {
-                            ByteOrderCodec::appendFloat32( outBytes, value );
-                        }
+                        ByteWriter writer{ outBytes };
+                        writer.writeFloat3( delta._position );
+                        writer.writeFloat3( delta._normal );
                     }
                 }
                 finishChunk( outBytes, lengthOffset );
@@ -623,12 +609,8 @@ namespace sw
                     return chunk.readCountedList( target._listDelta, kMorphDeltaSize, [&]( MeshMorphDelta& delta ) -> bool
                     {
                         delta._vertexIndex = chunk.readUint32();
-                        delta._position._x = chunk.readFloat32();
-                        delta._position._y = chunk.readFloat32();
-                        delta._position._z = chunk.readFloat32();
-                        delta._normal._x   = chunk.readFloat32();
-                        delta._normal._y   = chunk.readFloat32();
-                        delta._normal._z   = chunk.readFloat32();
+                        delta._position    = chunk.readFloat3();
+                        delta._normal      = chunk.readFloat3();
                         return delta._vertexIndex < vertexCount;
                     } );
                 } );
@@ -641,8 +623,7 @@ namespace sw
                 uint32 readChunkBits = 0u; // 이미 읽은 덩어리(`kArrOptionalChunkName` 번호의 비트). 두 번째 덩어리가 앞의 내용을 덮지 않게 여기서 한 번 거른다
                 while ( reader.getRemainingByteCount() > 0 )
                 {
-                    const uint8* pChunkName = nullptr;
-                    pChunkName              = reader.readView( sizeof( kArrMorphChunk ) );
+                    const uint8* pChunkName = reader.readView( sizeof( kArrMorphChunk ) );
                     if ( reader.hasFailed() || reader.getRemainingByteCount() < sizeof( uint32 ) )
                     {
                         SW_LOG_WARNING_ID( "MeshAssetFormat.MeshAssetTruncatedChunk", "Mesh asset has a truncated chunk header" );

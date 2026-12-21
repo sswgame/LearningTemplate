@@ -140,10 +140,9 @@ namespace sw
         return root;
     }
 
-    AbsolutePath ProcessRoots::findInstalledDataFolder( const AbsolutePath& binary, string_view gameName )
+    AbsolutePath ProcessRoots::findInstalledDataFolder( [[maybe_unused]] const AbsolutePath& binary, [[maybe_unused]] string_view gameName )
     {
 #if defined( SW_PLATFORM_WINDOWS ) || defined( SW_PLATFORM_LINUX )
-        (void)binary;
         // 그 게임의 데이터 폴더(`<사용자 데이터 뿌리>/<게임>`)다 — 게임마다 로그 · 캐시가 갈린다(언리얼 `%LOCALAPPDATA%/<프로젝트>/Saved`).
         const AbsolutePath dataFolder = UserDataPath::findDataFolder( gameName );
         if ( dataFolder.empty() )
@@ -153,7 +152,6 @@ namespace sw
         }
         return dataFolder;
 #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-        (void)gameName;
         return binary; // 바이너리 폴더가 앱 전용 쓰기 폴더다(앱 내부 저장소 · MEMFS — 앱 하나가 게임 하나다)
 #else
     #error "Unsupported platform"

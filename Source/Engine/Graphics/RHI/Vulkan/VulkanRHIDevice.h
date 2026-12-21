@@ -797,7 +797,7 @@ namespace sw
         {
             enqueueGPURelease( RHIReleaseQueue::makeKeepAlive( make_shared<std::decay_t<TOwned>>( std::forward<TOwned>( owned ) ) ) );
         }
-        /** @brief 파이프라인용 VkRenderPass 를 확보합니다. 컬러 첨부 수 @p colorCount 는 앞단이 정규화한 값(`RHIGraphicsStageShape::_numRenderTargets`, 첨부 상한으로 자른 것)이다. */
+        /** @brief 파이프라인용 VkRenderPass 를 확보합니다. 컬러 첨부 수 @p colorCount 는 앞단이 정규화한 값(`RHICompiledGraphicsStages::_numRenderTargets`, 첨부 상한으로 자른 것)이다. */
         VkRenderPass ensurePipelineRenderPass( const RHIPipelineStateDesc& desc, uint32 colorCount );
         /** @brief 합성 프레임버퍼를 확보합니다. */
         [[nodiscard]] bool ensureCompositeFramebuffer( const VulkanRHIRenderPassCache::CompositeKey& key, VulkanRHIRenderPassCache::CompositeRecord& outRecord );

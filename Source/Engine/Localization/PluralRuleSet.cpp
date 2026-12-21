@@ -209,10 +209,9 @@ namespace sw
                     return unexpected( Error{ ErrorKind::InvalidArgument, "sample range is not two numbers with the same decimals, in order and short", item } );
                 for ( int64 scaled = start; scaled <= end; ++scaled )
                 {
-                    PluralOperands operands;
-                    const bool     bParsed = PluralOperands::parseSample( formatScaled( scaled, startFraction ), operands );
+                    PluralOperands              operands;
+                    [[maybe_unused]] const bool bParsed = PluralOperands::parseSample( formatScaled( scaled, startFraction ), operands );
                     SW_ASSERT( bParsed ); // 방금 숫자로 쓴 글이다
-                    (void)bParsed;
                     outListSample.push_back( operands );
                 }
                 return {};

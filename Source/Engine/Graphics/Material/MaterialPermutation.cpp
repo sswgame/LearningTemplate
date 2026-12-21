@@ -3,7 +3,7 @@
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Math/BitUtil.h"
+#include "Core/Base/EnumUtil.h"
 
 #include "Engine/Config/MaterialQualityLevel.h"
 #include "Engine/Graphics/Material/Material.h"
@@ -20,11 +20,10 @@ namespace sw
         struct MaterialFeatureRule
         {
             static constexpr uint32 kMaxConflictCount = 7;
-            static constexpr uint32 kAnyAlphaMode     = BitUtil::bit( static_cast<uint32>( MaterialAlphaMode::Opaque ) ) | BitUtil::bit( static_cast<uint32>( MaterialAlphaMode::Mask ) ) |
-                                                    BitUtil::bit( static_cast<uint32>( MaterialAlphaMode::Blend ) );
-            static constexpr uint32 kBlendOnly  = BitUtil::bit( static_cast<uint32>( MaterialAlphaMode::Blend ) );
-            static constexpr uint32 kOpaqueOnly = BitUtil::bit( static_cast<uint32>( MaterialAlphaMode::Opaque ) );
-            static constexpr uint32 kNotBlend   = kAnyAlphaMode & ~kBlendOnly;
+            static constexpr uint32 kBlendOnly        = EnumUtil::bit<uint32>( MaterialAlphaMode::Blend );
+            static constexpr uint32 kOpaqueOnly       = EnumUtil::bit<uint32>( MaterialAlphaMode::Opaque );
+            static constexpr uint32 kAnyAlphaMode     = kOpaqueOnly | EnumUtil::bit<uint32>( MaterialAlphaMode::Mask ) | kBlendOnly;
+            static constexpr uint32 kNotBlend         = kAnyAlphaMode & ~kBlendOnly;
 
             const utf8* _pDefine{ nullptr };
             uint32      _alphaModeMask{ kAnyAlphaMode };         ///< 받는 알파 모드(비트 = `MaterialAlphaMode`)
@@ -56,7 +55,7 @@ namespace sw
         {
             if ( hasDefine( rule._pDefine ) == false )
                 continue;
-            if ( ( rule._alphaModeMask & BitUtil::bit( static_cast<uint32>( desc._alphaMode ) ) ) == 0u )
+            if ( ( rule._alphaModeMask & EnumUtil::bit<uint32>( desc._alphaMode ) ) == 0u )
             {
                 SW_LOG_ERROR_ID( "Material.UnsupportedFeature", "Material '%#' (%#): %# does not work with alphaMode %# - %#", desc._name, sourceLabel, rule._pDefine, getEnumName( desc._alphaMode ), rule._pReason );
                 bSupported = false;

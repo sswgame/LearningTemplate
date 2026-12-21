@@ -351,13 +351,12 @@ namespace sw
 
             /** @brief 응답에 업무 결과를 적고 결과를 돌려줍니다. 결과 칸이 없는 응답(지갑 · 내역)은 결과만 돌려준다. */
             template <typename TReply>
-            static EconomyServiceResult finish( TReply& outReply, EconomyServiceResult result )
+            static EconomyServiceResult finish( [[maybe_unused]] TReply& outReply, EconomyServiceResult result )
             {
                 if constexpr ( OnlineReplyHasResult<TReply>::value )
                     outReply._result = result._result;
                 else
-                    (void)outReply;
-                return result;
+                    return result;
             }
 
             /** @brief 구매 분개를 찾는 요청입니다. 키, 사유, 상품만 담습니다. */

@@ -3,6 +3,7 @@
  * @brief 뷰 하나의 설정 값(보기 모드 · 출력 사각형 · 후처리 값)입니다 — 렌더 스레드 · RHI 형식이 없는 값이라 렌더러를 짓지 않는 구성(전용 서버)의 호스트도 읽습니다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -88,14 +89,8 @@ namespace sw
         /** @brief @p location 자리에 그릴 후처리 머티리얼이 있는지 나타냅니다. 후처리를 끈 뷰는 없다고 답한다(효과 패스와 같은 규칙). */
         bool shouldDrawPostProcessMaterial( PostProcessBlendableLocation location ) const
         {
-            if ( usesPostProcess() == false )
-                return false;
-            for ( const PostProcessMaterialDraw& draw : _listPostProcessMaterial )
-            {
-                if ( draw._location == location && draw._weight > 0.0f )
-                    return true;
-            }
-            return false;
+            return usesPostProcess() && VectorUtil::containsIf( _listPostProcessMaterial, [location]( const PostProcessMaterialDraw& draw )
+            { return draw._location == location && draw._weight > 0.0f; } );
         }
     };
 } // namespace sw

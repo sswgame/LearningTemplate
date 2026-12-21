@@ -579,10 +579,9 @@ namespace sw
     }
     #endif
 
-    void CALLBACK D3D12RHIDevice::onValidationMessage( D3D12_MESSAGE_CATEGORY category, D3D12_MESSAGE_SEVERITY severity, D3D12_MESSAGE_ID id,
+    void CALLBACK D3D12RHIDevice::onValidationMessage( D3D12_MESSAGE_CATEGORY /*category*/, D3D12_MESSAGE_SEVERITY severity, D3D12_MESSAGE_ID id,
                                                        LPCSTR pDescription, void* pContext )
     {
-        (void)category;
         D3D12RHIDevice* pDevice = static_cast<D3D12RHIDevice*>( pContext );
         if ( pDevice == nullptr || severity > D3D12_MESSAGE_SEVERITY_WARNING )
             return;
@@ -1859,9 +1858,8 @@ namespace sw
 
         // 기록 칸을 앞 프레임이 아직 쓰면 그 프레임의 펜스 값(= 시리얼)을 기다린다. 기다리지 못했으면(시한 · 장치 제거) 칸을 GPU 가 아직 읽을 수 있어
         // 얼로케이터 Reset · 상수 버퍼 칸 채우기를 하지 않는다.
-        const bool bSlotFree = _frameFenceRing.waitForRecordingSlot( [this]( uint32 slot, uint64 busySerial )
+        const bool bSlotFree = _frameFenceRing.waitForRecordingSlot( [this]( uint32 /*slot*/, uint64 busySerial )
         {
-            (void)slot;
             return waitForFenceValue( *_fence.Get(), busySerial, "beginFrame: frame ring slot" );
         } );
         if ( bSlotFree == false )

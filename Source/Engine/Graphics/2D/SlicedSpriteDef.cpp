@@ -179,18 +179,8 @@ namespace sw
         float32 bottom = MathUtil::saturate( desc._border._y );
         float32 right  = MathUtil::saturate( desc._border._z );
         float32 top    = MathUtil::saturate( desc._border._w );
-        if ( left + right > 1.0f )
-        {
-            const float32 scale = 1.0f / ( left + right );
-            left *= scale;
-            right *= scale;
-        }
-        if ( bottom + top > 1.0f )
-        {
-            const float32 scale = 1.0f / ( bottom + top );
-            bottom *= scale;
-            top *= scale;
-        }
+        fitBordersToLength( 1.0f, left, right );
+        fitBordersToLength( 1.0f, bottom, top );
 
         vector<Internal::Span> listColumn;
         vector<Internal::Span> listRow;

@@ -29,7 +29,7 @@ namespace sw
     #endif
 
             /** @brief 라이브러리 @p pHandle 이 import 하는 라이브러리 중 지금 로드된 것을 프로세스 끝까지 언로드되지 않게 고정하고, 고정한 수를 반환합니다. 아직 로드되지 않은 것은 로드하지 않는다. */
-            static uint32 pinDependencies( void* pHandle )
+            static uint32 pinDependencies( [[maybe_unused]] void* pHandle )
             {
                 uint32 pinnedCount{ 0 };
     #if defined( SW_PLATFORM_WINDOWS )
@@ -79,8 +79,7 @@ namespace sw
                     ++pinnedCount;
                 }
     #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
-                // 배포 모듈은 정적으로 묶인다. 고정할 의존 라이브러리가 없다(bionic 에는 dlinfo 도 없다).
-                (void)pHandle;
+                    // 배포 모듈은 정적으로 묶인다. 고정할 의존 라이브러리가 없다(bionic 에는 dlinfo 도 없다).
     #else
         #error "Unsupported platform"
     #endif
@@ -301,7 +300,7 @@ namespace sw
 #endif
     }
 
-    const void* DynamicLibrary::findImageNtHeaders( const void* pBase )
+    const void* DynamicLibrary::findImageNtHeaders( [[maybe_unused]] const void* pBase )
     {
 #if defined( SW_PLATFORM_WINDOWS )
         if ( pBase == nullptr )
@@ -313,7 +312,6 @@ namespace sw
         const IMAGE_NT_HEADERS* pNt = reinterpret_cast<const IMAGE_NT_HEADERS*>( pBytes + pDos->e_lfanew );
         return ( pNt->Signature == IMAGE_NT_SIGNATURE ) ? pNt : nullptr;
 #elif defined( SW_PLATFORM_POSIX )
-        (void)pBase;
         return nullptr;
 #else
     #error "Unsupported platform"

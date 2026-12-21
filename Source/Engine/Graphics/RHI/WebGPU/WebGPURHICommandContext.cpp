@@ -85,30 +85,18 @@ namespace sw
 
     void WebGPURHICommandContext::detachFromDevice()
     {
-        endComputePass();
-        if ( _state._renderPass != nullptr )
-        {
-            wgpuRenderPassEncoderEnd( _state._renderPass );
-            wgpuRenderPassEncoderRelease( _state._renderPass );
-            _state._renderPass = nullptr;
-        }
-        if ( _ownEncoder != nullptr )
-        {
-            wgpuCommandEncoderRelease( _ownEncoder );
-            _ownEncoder = nullptr;
-        }
-        if ( _finishedCommandBuffer != nullptr )
-        {
-            wgpuCommandBufferRelease( _finishedCommandBuffer );
-            _finishedCommandBuffer = nullptr;
-        }
+        // 패스 인코더는 놓기가 닫기를 겸한다. 패스 → 인코더 → 커맨드 버퍼 차례다.
+        _state._computePass.reset();
+        _state._renderPass.reset();
+        _ownEncoder.reset();
+        _finishedCommandBuffer.reset();
         _pDevice = nullptr;
     }
 
     WGPUCommandEncoder WebGPURHICommandContext::getEncoder() const
     {
         if ( _bOwnEncoder != SW_FALSE )
-            return _ownEncoder;
+            return _ownEncoder.get();
         if ( _pDevice == nullptr )
             return nullptr;
         _pDevice->markFrameEncoderUsed();
@@ -119,16 +107,12 @@ namespace sw
     {
         if ( _bOwnEncoder == SW_FALSE || _pDevice == nullptr )
             return;
-        if ( _finishedCommandBuffer != nullptr )
-        {
-            // 넘기지 않은 지난 기록이다 — 다시 기록하면 앞 것을 버린다(다른 백엔드도 리스트를 다시 열면 앞 기록을 버린다).
-            wgpuCommandBufferRelease( _finishedCommandBuffer );
-            _finishedCommandBuffer = nullptr;
-        }
+        // 넘기지 않은 지난 기록이 있으면 다시 기록하며 버린다(다른 백엔드도 리스트를 다시 열면 앞 기록을 버린다).
+        _finishedCommandBuffer.reset();
         WGPUCommandEncoderDescriptor desc{};
-        desc.label  = WebGPURHIUtil::toStringView( "SW Command List" );
-        _ownEncoder = wgpuDeviceCreateCommandEncoder( _pDevice->_device, &desc );
-        _state      = WebGPURecordingState{};
+        desc.label = WebGPURHIUtil::toStringView( "SW Command List" );
+        _ownEncoder.reset( wgpuDeviceCreateCommandEncoder( _pDevice->_device.get(), &desc ) );
+        _state = WebGPURecordingState{};
         // 표지 · 미룬 일은 인코더마다다 — 지난 기록에 남은 것은 새 인코더에 짝이 없다.
         _listDebugGroupTarget.clear();
         _listDeferredTimestampSlot.clear();
@@ -142,39 +126,32 @@ namespace sw
             return;
         endComputePass();
         WGPUCommandBufferDescriptor desc{};
-        _finishedCommandBuffer = wgpuCommandEncoderFinish( _ownEncoder, &desc );
-        wgpuCommandEncoderRelease( _ownEncoder );
-        _ownEncoder = nullptr;
+        _finishedCommandBuffer.reset( wgpuCommandEncoderFinish( _ownEncoder.get(), &desc ) );
+        _ownEncoder.reset();
     }
 
-    WGPUCommandBuffer WebGPURHICommandContext::takeFinishedCommandBuffer()
+    WebGPUOwned<WGPUCommandBuffer> WebGPURHICommandContext::takeFinishedCommandBuffer()
     {
-        WGPUCommandBuffer buffer = _finishedCommandBuffer;
-        _finishedCommandBuffer   = nullptr;
-        return buffer;
+        return std::move( _finishedCommandBuffer );
     }
 
     void WebGPURHICommandContext::endComputePass()
     {
-        if ( _state._computePass == nullptr )
-            return;
-        wgpuComputePassEncoderEnd( _state._computePass );
-        wgpuComputePassEncoderRelease( _state._computePass );
-        _state._computePass = nullptr;
+        _state._computePass.reset(); // 놓기가 패스를 닫는다
     }
 
     WGPUComputePassEncoder WebGPURHICommandContext::ensureComputePass()
     {
         if ( _state._computePass != nullptr )
-            return _state._computePass;
+            return _state._computePass.get();
         const WGPUCommandEncoder encoder = getEncoder();
         if ( encoder == nullptr )
             return nullptr;
         WGPUComputePassDescriptor desc{};
-        _state._computePass                                               = wgpuCommandEncoderBeginComputePass( encoder, &desc );
+        _state._computePass.reset( wgpuCommandEncoderBeginComputePass( encoder, &desc ) );
         _state._boundComputePSO                                           = nullptr; // 새 패스 인코더는 파이프라인 · 그룹이 비어 있다
         _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Compute )] = WebGPUBoundGroup{};
-        return _state._computePass;
+        return _state._computePass.get();
     }
 
     // ------------------------------------------------------------------------------
@@ -253,10 +230,10 @@ namespace sw
         }
 
         WGPURenderPassDescriptor passDesc{};
-        passDesc.colorAttachmentCount                                      = colorCount;
-        passDesc.colorAttachments                                          = colorCount > 0 ? arrColor : nullptr;
-        passDesc.depthStencilAttachment                                    = bDepth ? &depth : nullptr;
-        _state._renderPass                                                 = wgpuCommandEncoderBeginRenderPass( encoder, &passDesc );
+        passDesc.colorAttachmentCount   = colorCount;
+        passDesc.colorAttachments       = colorCount > 0 ? arrColor : nullptr;
+        passDesc.depthStencilAttachment = bDepth ? &depth : nullptr;
+        _state._renderPass.reset( wgpuCommandEncoderBeginRenderPass( encoder, &passDesc ) );
         _state._boundRenderPSO                                             = nullptr;
         _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Graphics )] = WebGPUBoundGroup{};
         if ( _state._renderPass == nullptr )
@@ -268,9 +245,7 @@ namespace sw
     {
         if ( _state._renderPass == nullptr )
             return;
-        wgpuRenderPassEncoderEnd( _state._renderPass );
-        wgpuRenderPassEncoderRelease( _state._renderPass );
-        _state._renderPass     = nullptr;
+        _state._renderPass.reset(); // 놓기가 패스를 닫는다
         _state._boundRenderPSO = nullptr;
         // 열어 둔 패스 사이에 온 명령 인코더 일(시각 · 그룹 닫기)을 이제 낸다. 온 차례 그대로다(시각은 그 패스의 그룹 안이었다).
         for ( const uint32 slotIndex : _listDeferredTimestampSlot )
@@ -291,13 +266,13 @@ namespace sw
     void WebGPURHICommandContext::setViewportNative( const RHIViewport& viewport )
     {
         if ( _state._renderPass != nullptr )
-            wgpuRenderPassEncoderSetViewport( _state._renderPass, viewport._x, viewport._y, viewport._width, viewport._height, viewport._minDepth, viewport._maxDepth );
+            wgpuRenderPassEncoderSetViewport( _state._renderPass.get(), viewport._x, viewport._y, viewport._width, viewport._height, viewport._minDepth, viewport._maxDepth );
     }
 
     void WebGPURHICommandContext::setScissorRectNative( const RHIScissorRect& rect )
     {
         if ( _state._renderPass != nullptr )
-            wgpuRenderPassEncoderSetScissorRect( _state._renderPass, rect._x, rect._y, rect._width, rect._height );
+            wgpuRenderPassEncoderSetScissorRect( _state._renderPass.get(), rect._x, rect._y, rect._width, rect._height );
     }
 
     // ------------------------------------------------------------------------------
@@ -327,7 +302,7 @@ namespace sw
         {
             if ( index != kInvalidDescriptorIndex )
                 _pDevice->getDrawDiagnostics().reportDescriptorNotRegistered( "t", slot, index );
-            return _pDevice->_defaultTextureView;
+            return _pDevice->_defaultTextureView.get();
         }
         // 깊이 텍스처의 샘플 뷰는 R32 사본이다 — 깊이를 쓴 뒤 옮기지 않았으면 낡은 깊이(또는 0)를 읽는다. 부르는 쪽이 `prepareTextureForShaderRead` 를 빠뜨렸다.
         if ( pTexture->_depthSampleTexture != nullptr && pTexture->_depthCopySourceWriteCount != pTexture->_depthWriteCount )
@@ -335,7 +310,7 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "WebGPU.DepthSampledWithoutPrepare", "WebGPU: a depth texture (%#x%#) is sampled without prepareTextureForShaderRead after a depth write - its R32 copy is stale",
                                   pTexture->_desc._width, pTexture->_desc._height );
         }
-        return pTexture->_sampleView;
+        return pTexture->_sampleView.get();
     }
 
     // 길이 유지(긴 함수 정리 기준): 바인딩 번호의 띠(b · t · s · u)마다 한 갈래라 나누면 같은 표를 네 번 넘긴다.
@@ -359,13 +334,13 @@ namespace sw
         WebGPUBindGroupMemo&        memo            = _state._arrGroupMemo[static_cast<uint32>( point )];
         const uint64                bindlessSerial  = _pDevice->findBindlessChangeSerial();
         const bool                  bSlotsChanged   = slots.consumeDirty();
-        const bool                  bMemoUsable     = memo._group != nullptr && memo._generation == cache.getGeneration() && memo._layout == pipeline._groupLayout;
+        const bool                  bMemoUsable     = memo._group != nullptr && memo._generation == cache.getGeneration() && memo._layout == pipeline._groupLayout.get();
         const bool                  bReuseResources = bMemoUsable && bSlotsChanged == false && memo._bindlessSerial == bindlessSerial;
         vector<WGPUBindGroupEntry>& listEntry       = _state._listScratchEntry;
         // 버퍼 전체를 건다. 버퍼가 없으면 빈 버퍼다(안 걸린 자리가 읽는 값 — DX11 · GL 의 빈 뷰와 같다).
         const auto makeWholeBufferEntry = [this]( uint32 binding, const WebGPUBufferRecord* pBuffer )
         {
-            return pBuffer != nullptr ? Internal::makeBufferEntry( binding, pBuffer->_buffer, 0, pBuffer->_sizeBytes ) : Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer, 0, WGPU_WHOLE_SIZE );
+            return pBuffer != nullptr ? Internal::makeBufferEntry( binding, pBuffer->_buffer.get(), 0, pBuffer->_sizeBytes ) : Internal::makeBufferEntry( binding, _pDevice->_defaultBuffer.get(), 0, WGPU_WHOLE_SIZE );
         };
         listEntry.clear();
         listEntry.reserve( pipeline._listBinding.size() );
@@ -388,7 +363,7 @@ namespace sw
                     const WebGPUTextureRecord* pTexture = _pDevice->findTexture( entry._texture );
                     if ( pTexture != nullptr && pTexture->_listSliceView.empty() == false )
                     {
-                        listEntry.push_back( Internal::makeTextureEntry( binding, pTexture->_listSliceView[0] ) );
+                        listEntry.push_back( Internal::makeTextureEntry( binding, pTexture->_listSliceView[0].get() ) );
                         continue;
                     }
                 }
@@ -404,7 +379,7 @@ namespace sw
                 const uint32 slot        = binding - wgpu::kSShift;
                 const uint32 staticIndex = slot >= shaderslot::dx11::kStaticSampler0 ? slot - shaderslot::dx11::kStaticSampler0 : 0u;
                 const uint32 safeIndex   = staticIndex < shaderslot::kStaticSamplerArrayCount ? staticIndex : 0u;
-                listEntry.push_back( Internal::makeSamplerEntry( binding, _pDevice->_arrStaticSampler[safeIndex] ) );
+                listEntry.push_back( Internal::makeSamplerEntry( binding, _pDevice->_arrStaticSampler[safeIndex].get() ) );
                 continue;
             }
             if ( binding >= wgpu::kTShift )
@@ -459,7 +434,7 @@ namespace sw
                 else if ( entry._sliceSize != 0 )
                 {
                     // 상수 버퍼 페이지의 구간이면 그 오프셋 · 크기만 건다(감사 R-4). 구간은 팩토리 갱신만 받아 이름 바꾼 칸이 없다.
-                    groupEntry = Internal::makeBufferEntry( binding, pBuffer->_buffer, entry._sliceOffset, entry._sliceSize );
+                    groupEntry = Internal::makeBufferEntry( binding, pBuffer->_buffer.get(), entry._sliceOffset, entry._sliceSize );
                 }
                 else
                 {
@@ -486,8 +461,8 @@ namespace sw
             return bound;
         }
         // 같은 (레이아웃, 항목) 은 한 번만 짓는다(프레임을 넘겨 든다) — 브라우저에서 그룹 하나는 JS 객체 하나라 그리기마다 지으면 GC 압력이 그리기 수만큼 는다.
-        bound._group     = cache.getOrCreate( _pDevice->_device, pipeline._groupLayout, listEntry );
-        memo._layout     = pipeline._groupLayout;
+        bound._group     = cache.getOrCreate( _pDevice->_device.get(), pipeline._groupLayout.get(), listEntry );
+        memo._layout     = pipeline._groupLayout.get();
         memo._group      = bound._group;
         memo._generation = cache.getGeneration();
         std::swap( memo._listEntry, listEntry );
@@ -504,8 +479,8 @@ namespace sw
         { return record._renderPipeline != nullptr; } );
         if ( _state._boundRenderPSO != _bindings._graphicsPSO )
         {
-            wgpuRenderPassEncoderSetPipeline( _state._renderPass, pPipeline->_renderPipeline );
-            wgpuRenderPassEncoderSetStencilReference( _state._renderPass, pPipeline->_stencilRef );
+            wgpuRenderPassEncoderSetPipeline( _state._renderPass.get(), pPipeline->_renderPipeline.get() );
+            wgpuRenderPassEncoderSetStencilReference( _state._renderPass.get(), pPipeline->_stencilRef );
             _state._boundRenderPSO = _bindings._graphicsPSO;
         }
         const bool bBound = _bindings._geometry.bindVertexBuffersForDraw( _pDevice->getDrawDiagnostics(), pPipeline->_vertexLayout, [this]( uint32 slot, const RHIBufferBinding& binding )
@@ -513,7 +488,7 @@ namespace sw
             const WebGPUBufferRecord* pBuffer = _pDevice->findBuffer( binding._buffer );
             if ( pBuffer == nullptr || binding._offset > pBuffer->_sizeBytes ) // 크기에서 시작 바이트를 빼므로 넘는 시작은 uint64 가 감긴다
                 return false;
-            wgpuRenderPassEncoderSetVertexBuffer( _state._renderPass, slot, pBuffer->_buffer, binding._offset, pBuffer->_sizeBytes - binding._offset );
+            wgpuRenderPassEncoderSetVertexBuffer( _state._renderPass.get(), slot, pBuffer->_buffer.get(), binding._offset, pBuffer->_sizeBytes - binding._offset );
             return true;
         } );
         if ( bBound == false )
@@ -523,7 +498,7 @@ namespace sw
         WebGPUBoundGroup& setGroup = _state._arrSetGroup[static_cast<uint32>( RHIBindPoint::Graphics )];
         if ( bound._group != nullptr && bound.isSame( setGroup ) == false )
         {
-            wgpuRenderPassEncoderSetBindGroup( _state._renderPass, 0, bound._group, bound._dynamicOffsetCount, bound._arrDynamicOffset );
+            wgpuRenderPassEncoderSetBindGroup( _state._renderPass.get(), 0, bound._group, bound._dynamicOffsetCount, bound._arrDynamicOffset );
             setGroup = bound;
         }
         return true;
@@ -537,7 +512,7 @@ namespace sw
             if ( pBuffer == nullptr || binding._offset > pBuffer->_sizeBytes ) // 정점 버퍼와 같은 감김
                 return false;
             const WGPUIndexFormat format = binding._stride == 2 ? WGPUIndexFormat_Uint16 : WGPUIndexFormat_Uint32;
-            wgpuRenderPassEncoderSetIndexBuffer( _state._renderPass, pBuffer->_buffer, format, binding._offset, pBuffer->_sizeBytes - binding._offset );
+            wgpuRenderPassEncoderSetIndexBuffer( _state._renderPass.get(), pBuffer->_buffer.get(), format, binding._offset, pBuffer->_sizeBytes - binding._offset );
             return true;
         } );
     }
@@ -546,7 +521,7 @@ namespace sw
     {
         if ( _state._renderPass == nullptr || prepareDraw() == false )
             return;
-        wgpuRenderPassEncoderDraw( _state._renderPass, vertexCount, instanceCount, startVertex, startInstance );
+        wgpuRenderPassEncoderDraw( _state._renderPass.get(), vertexCount, instanceCount, startVertex, startInstance );
     }
 
     void WebGPURHICommandContext::drawIndexedInstancedNative( uint32 indexCount, uint32 instanceCount, uint32 startIndex, int32 baseVertex, uint32 startInstance )
@@ -555,7 +530,7 @@ namespace sw
             return;
         if ( prepareIndexBuffer() == false )
             return;
-        wgpuRenderPassEncoderDrawIndexed( _state._renderPass, indexCount, instanceCount, startIndex, baseVertex, startInstance );
+        wgpuRenderPassEncoderDrawIndexed( _state._renderPass.get(), indexCount, instanceCount, startIndex, baseVertex, startInstance );
     }
 
     void WebGPURHICommandContext::drawIndirectNative( const RHICheckedIndirectArgs& args, bool bIndexed )
@@ -574,9 +549,9 @@ namespace sw
         {
             const uint64 offset = args.getArgumentOffset() + drawIndex * stride;
             if ( bIndexed )
-                wgpuRenderPassEncoderDrawIndexedIndirect( _state._renderPass, pArgs->_buffer, offset );
+                wgpuRenderPassEncoderDrawIndexedIndirect( _state._renderPass.get(), pArgs->_buffer.get(), offset );
             else
-                wgpuRenderPassEncoderDrawIndirect( _state._renderPass, pArgs->_buffer, offset );
+                wgpuRenderPassEncoderDrawIndirect( _state._renderPass.get(), pArgs->_buffer.get(), offset );
         }
     }
 
@@ -593,7 +568,7 @@ namespace sw
             return nullptr;
         if ( _state._boundComputePSO != _bindings._computePSO )
         {
-            wgpuComputePassEncoderSetPipeline( pass, pPipeline->_computePipeline );
+            wgpuComputePassEncoderSetPipeline( pass, pPipeline->_computePipeline.get() );
             _state._boundComputePSO = _bindings._computePSO;
         }
         const WebGPUBoundGroup bound    = findBindGroup( *pPipeline, RHIBindPoint::Compute );
@@ -618,7 +593,7 @@ namespace sw
         const WebGPUBufferRecord*    pArgs = _pDevice->findBuffer( args.getArgumentBuffer() );
         const WGPUComputePassEncoder pass  = pArgs != nullptr ? prepareDispatch() : nullptr;
         if ( pass != nullptr )
-            wgpuComputePassEncoderDispatchWorkgroupsIndirect( pass, pArgs->_buffer, args.getArgumentOffset() );
+            wgpuComputePassEncoderDispatchWorkgroupsIndirect( pass, pArgs->_buffer.get(), args.getArgumentOffset() );
     }
 
     // ------------------------------------------------------------------------------
@@ -637,7 +612,7 @@ namespace sw
                 return pMain != nullptr ? pMain->getCurrentTexture() : nullptr;
             }
             const WebGPUTextureRecord* const pRecord = _pDevice->findTexture( handle );
-            return pRecord != nullptr ? pRecord->_texture : nullptr;
+            return pRecord != nullptr ? pRecord->_texture.get() : nullptr;
         };
         const WGPUTexture sourceTexture      = resolve( blit.getSource() );
         const WGPUTexture destinationTexture = resolve( blit.getDestination() );
@@ -717,11 +692,11 @@ namespace sw
         // 원본 · 도착의 종류(CopySrc · MapRead 읽기 버퍼)는 입구가 봤다(`IRHICommandContext::copyBufferToReadback`). 매핑된 채로는 복사 도착지가 될 수 없다 — 지난 읽기를 놓는다(그 결과는 이미 `readReadbackBuffer` 가 읽었다).
         if ( pTarget->_bReadbackReady != SW_FALSE )
         {
-            wgpuBufferUnmap( pTarget->_buffer );
+            wgpuBufferUnmap( pTarget->_buffer.get() );
             pTarget->_bReadbackReady = SW_FALSE;
         }
         // 크기는 입구가 4 의 배수로 올려 두 버퍼 안에 맞췄다(명세 copyBufferToBuffer).
-        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, 0, pTarget->_buffer, 0, copy.getCopyBytes() );
+        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer.get(), 0, pTarget->_buffer.get(), 0, copy.getCopyBytes() );
         if ( pTarget->_bReadbackQueued == SW_FALSE )
         {
             pTarget->_bReadbackQueued = SW_TRUE;
@@ -744,7 +719,7 @@ namespace sw
         if ( pSource == nullptr || pTarget == nullptr )
             return;
         // 명세의 4 바이트 정렬(오프셋 · 크기)은 RHICheckedBufferCopy 가 다섯 백엔드에 같이 걸렀다.
-        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer, copy.getSourceOffset(), pTarget->_buffer, copy.getDestinationOffset(), copy.getSizeBytes() );
+        wgpuCommandEncoderCopyBufferToBuffer( encoder, pSource->_buffer.get(), copy.getSourceOffset(), pTarget->_buffer.get(), copy.getDestinationOffset(), copy.getSizeBytes() );
     }
 
     void WebGPURHICommandContext::beginEventMarker( const utf8* pName )
@@ -755,13 +730,13 @@ namespace sw
         // (https://developer.mozilla.org/en-US/docs/Web/API/GPURenderPassEncoder/end), 그 구간이 이 패스 인코더에서 끝난다는 보장이 없어 점 표지만 남긴다.
         if ( isRenderPassSuspended() )
         {
-            wgpuRenderPassEncoderInsertDebugMarker( _state._renderPass, WebGPURHIUtil::toStringView( pName ) );
+            wgpuRenderPassEncoderInsertDebugMarker( _state._renderPass.get(), WebGPURHIUtil::toStringView( pName ) );
             _listDebugGroupTarget.push_back( DebugGroupTarget::PointMarker );
             return;
         }
         if ( _state._renderPass != nullptr )
         {
-            wgpuRenderPassEncoderPushDebugGroup( _state._renderPass, WebGPURHIUtil::toStringView( pName ) );
+            wgpuRenderPassEncoderPushDebugGroup( _state._renderPass.get(), WebGPURHIUtil::toStringView( pName ) );
             _listDebugGroupTarget.push_back( DebugGroupTarget::RenderPass );
             return;
         }
@@ -792,7 +767,7 @@ namespace sw
             {
                 // 렌더 패스를 걸쳐 열고 닫은 그룹이면(부르는 쪽의 결함) 패스 인코더가 이미 닫혔다 — 검증 오류로 드러난다.
                 if ( _state._renderPass != nullptr )
-                    wgpuRenderPassEncoderPopDebugGroup( _state._renderPass );
+                    wgpuRenderPassEncoderPopDebugGroup( _state._renderPass.get() );
                 return;
             }
             case DebugGroupTarget::CommandEncoder:
@@ -812,8 +787,7 @@ namespace sw
             wgpuCommandEncoderPopDebugGroup( encoder );
     }
 
-    void WebGPURHICommandContext::writeBreadcrumb( uint32 markerID )
+    void WebGPURHICommandContext::writeBreadcrumb( uint32 /*markerID*/ )
     {
-        (void)markerID;
     }
 } // namespace sw

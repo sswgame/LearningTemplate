@@ -270,9 +270,9 @@ namespace sw
         return best;
     }
 
-    bool ActionPlatformerRespawnWorld::isLocationReady( const float3& position ) const
+    bool ActionPlatformerRespawnWorld::isLocationReady( const float3& /*position*/ ) const
     {
-        (void)position; // 한 판 지형은 스트리밍하지 않는다
+        // 한 판 지형은 스트리밍하지 않는다
         return true;
     }
 } // namespace sw

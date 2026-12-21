@@ -35,9 +35,8 @@ namespace sw
         return true;
     }
 
-    void ArenaEnemyAIComponent::updateBlackboard( const ControlFrameContext& context, const PawnComponent& pawn )
+    void ArenaEnemyAIComponent::updateBlackboard( const ControlFrameContext& /*context*/, const PawnComponent& pawn )
     {
-        (void)context;
         const ArenaGameModeComponent* pGameMode  = ArenaGameModeComponent::findForUnit( pawn );
         const GameObject*             pOwner     = pawn.getOwner();
         Blackboard&                   blackboard = getBlackboard();

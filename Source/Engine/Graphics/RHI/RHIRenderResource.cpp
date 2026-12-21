@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/RHI/RHIRenderResource.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
 #include "Core/Container/unordered_set.h"
@@ -82,15 +83,11 @@ namespace sw
             // 어기면 소멸자가 단언으로 알린다(파생 소멸자가 이미 돌아 기다려도 늦다).
             notify( pResource );
             ScopedLock<mutex>                              lock{ getRegistryInternal()._mutex };
-            vector<RenderResourceRegistry::NotifiedEntry>& listNotified = getRegistryInternal()._listNotified;
-            for ( size_t index = 0; index < listNotified.size(); ++index )
-            {
-                if ( listNotified[index]._pResource != pResource || listNotified[index]._thread != thisThread )
-                    continue;
-                listNotified[index] = listNotified.back();
-                listNotified.pop_back();
-                break;
-            }
+            vector<RenderResourceRegistry::NotifiedEntry>& listNotified  = getRegistryInternal()._listNotified;
+            const optional<size_t>                         notifiedIndex = VectorUtil::findIndexIf( listNotified, [&]( const RenderResourceRegistry::NotifiedEntry& entry )
+                                    { return entry._pResource == pResource && entry._thread == thisThread; } );
+            if ( notifiedIndex.has_value() )
+                VectorUtil::removeAtSwap( listNotified, *notifiedIndex );
         }
 
         /** @brief 레지스트리 전체에 통보를 차례로 밀어 넣습니다. 통보 도중 목록이 바뀌어도 안전합니다(`notifyOneInternal`). */

@@ -803,15 +803,8 @@ namespace sw
         /** @brief cbuffer 이름 @p name 이 엔진 상수 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획 · 굽기 검사가 같은 대조를 쓴다). */
         [[nodiscard]] inline bool findEngineConstantBuffer( string_view name, EngineConstantBuffer& outBuffer )
         {
-            for ( const EngineConstantBuffer buffer : EnumRange<EngineConstantBuffer>{} )
-            {
-                if ( name == string_view( kEngineConstantBuffers[buffer]._pName ) )
-                {
-                    outBuffer = buffer;
-                    return true;
-                }
-            }
-            return false;
+            return tryFindEnumIf( [name]( EngineConstantBuffer buffer )
+            { return name == string_view( kEngineConstantBuffers[buffer]._pName ); }, outBuffer );
         }
 
         /**
@@ -1174,12 +1167,9 @@ namespace sw
             /** @brief @p name 이 컴퓨트 RW 텍스처 칸 이름인지 봅니다(리플렉션 이름 대조). */
             [[nodiscard]] inline bool isRWTextureName( string_view name )
             {
-                for ( const ComputeRWTextureSlot slot : EnumRange<ComputeRWTextureSlot>{} )
-                {
-                    if ( name == string_view( kRWTextureNames[slot] ) )
-                        return true;
-                }
-                return false;
+                ComputeRWTextureSlot found{};
+                return tryFindEnumIf( [name]( ComputeRWTextureSlot slot )
+                { return name == string_view( kRWTextureNames[slot] ); }, found );
             }
 
             /**
@@ -1246,15 +1236,8 @@ namespace sw
         /** @brief 리소스 선언 이름 @p declaredName 이 엔진 구조 버퍼면 그 열거자를 @p outBuffer 에 담고 true 입니다(바인딩 계획과 슬롯 찾기가 같은 대조를 쓴다). */
         [[nodiscard]] inline bool tryFindEngineStructuredBuffer( string_view declaredName, EngineStructuredBuffer& outBuffer )
         {
-            for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
-            {
-                if ( declaredName == string_view( kEngineStructuredBufferNames[buffer] ) )
-                {
-                    outBuffer = buffer;
-                    return true;
-                }
-            }
-            return false;
+            return tryFindEnumIf( [declaredName]( EngineStructuredBuffer buffer )
+            { return declaredName == string_view( kEngineStructuredBufferNames[buffer] ); }, outBuffer );
         }
 
         /**

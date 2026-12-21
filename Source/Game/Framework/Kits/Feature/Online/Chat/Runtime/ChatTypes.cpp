@@ -85,15 +85,8 @@ namespace sw
             { ChatChannelKind::Custom,   &Internal::isNamed<ChatCustomChannelShape>},
             {ChatChannelKind::Whisper,                         &Internal::isWhisper},
         } );
-        for ( const ChatChannelKind kind : EnumRange<ChatChannelKind>{} )
-        {
-            if ( kArrMatch[kind]( channelID ) )
-            {
-                outKind = kind;
-                return true;
-            }
-        }
-        return false;
+        return tryFindEnumIf( [channelID]( ChatChannelKind kind )
+        { return kArrMatch[kind]( channelID ); }, outKind );
     }
 
     bool ChatChannelID::tryParseWhisper( string_view channelID, AccountID& outLow, AccountID& outHigh )

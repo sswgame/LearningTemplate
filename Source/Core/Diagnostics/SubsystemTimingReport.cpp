@@ -9,12 +9,11 @@
 
 namespace sw
 {
-    void SubsystemTimingReport::enableTiming( SubsystemCollection& collection )
+    void SubsystemTimingReport::enableTiming( [[maybe_unused]] SubsystemCollection& collection )
     {
         if constexpr ( build::kShipping == false )
             collection.setTimingEnabled( true );
         else
-            (void)collection;
     }
 
     string SubsystemTimingReport::describe( vector<SubsystemCollection::SubsystemTiming> listTiming )

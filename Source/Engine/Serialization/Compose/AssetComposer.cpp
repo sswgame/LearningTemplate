@@ -690,12 +690,8 @@ namespace sw
             {
                 if ( context._assetID.isEmpty() )
                     return false;
-                for ( const string& root : engine::getSubsystem<AssetComposition>().getLayers() )
-                {
-                    if ( AssetIO::hasAsset( AssetID{ AssetLayers::makeLayerAssetID( root, context._assetID.view() ) } ) )
-                        return true;
-                }
-                return false;
+                return VectorUtil::containsIf( engine::getSubsystem<AssetComposition>().getLayers(), [&context]( const string& root )
+                { return AssetIO::hasAsset( AssetID{ AssetLayers::makeLayerAssetID( root, context._assetID.view() ) } ); } );
             }
 
             /**

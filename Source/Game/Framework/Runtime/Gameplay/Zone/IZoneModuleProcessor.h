@@ -108,29 +108,23 @@ namespace sw
         /** @brief 경우 목록을 받으면 true 입니다. */
         virtual bool supportsCaseList() const { return false; }
         /** @brief 읽은 모듈의 칸 사이 규칙(값 범위 · 칸끼리의 조건)을 봅니다. 열거 칸의 이름은 읽을 때 이미 봤다(`ZoneParamInfo::makeEnum`). 틀리면 까닭을 오류 로그로 남기고 false 입니다(로드 실패). */
-        virtual bool validateModule( const ZoneCompiledModule& module, string_view sourceName ) const
+        virtual bool validateModule( const ZoneCompiledModule& /*module*/, string_view /*sourceName*/ ) const
         {
-            (void)module;
-            (void)sourceName;
             return true;
         }
 
         /** @brief 입력(볼륨 · 표면)이 시작할 때 한 번입니다(대상과 상관없는 일 — 내비 비용). */
-        virtual void onSourceBegin( GameObjectManager& manager, const ZoneCompiledModule& module ) const
+        virtual void onSourceBegin( GameObjectManager& /*manager*/, const ZoneCompiledModule& /*module*/ ) const
         {
-            (void)manager;
-            (void)module;
         }
         /** @brief 대상이 들어왔습니다. */
-        virtual void onEnter( ZoneEventContext& context ) const { (void)context; }
+        virtual void onEnter( ZoneEventContext& /*context*/ ) const {}
         /** @brief 대상이 안에 있는 동안 프레임마다입니다(게임 초 @p deltaTime). */
-        virtual void onStay( ZoneEventContext& context, float32 deltaTime ) const
+        virtual void onStay( ZoneEventContext& /*context*/, float32 /*deltaTime*/ ) const
         {
-            (void)context;
-            (void)deltaTime;
         }
         /** @brief 대상이 나갔습니다(입력이 끝나도 남은 대상마다 불린다). */
-        virtual void onExit( ZoneEventContext& context ) const { (void)context; }
+        virtual void onExit( ZoneEventContext& /*context*/ ) const {}
     };
 
     /** @brief 종류 이름 → 처리기 표입니다. */

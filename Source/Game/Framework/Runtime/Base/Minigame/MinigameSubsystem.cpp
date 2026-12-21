@@ -923,9 +923,8 @@ namespace sw
         }
     }
 
-    void MinigameSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& future )
+    void MinigameSubsystem::onSceneLoadRequested( const string& scenePath, SceneLoadKind kind, const TaskFuture<SceneHandle>& /*future*/ )
     {
-        (void)future;
         if ( kind != SceneLoadKind::Travel || _bRequestingScene == SW_TRUE )
             return; // 도구가 연 씬이거나 이 흐름의 요청이다
         const bool bInMinigame = _stack.isEmpty() == false || isLeaving() || isObserving();

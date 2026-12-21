@@ -251,10 +251,9 @@ namespace sw
         return MemoryBackend::isInCRTHeap();
     }
 
-    Memory::AllocationObserverSubscription Memory::registerAllocationObserver( const MemoryAllocationObserver* pObserver )
+    Memory::AllocationObserverSubscription Memory::registerAllocationObserver( [[maybe_unused]] const MemoryAllocationObserver* pObserver )
     {
 #if defined( SW_SHIPPING )
-        (void)pObserver;
         return {}; // 배포본은 블록 헤더가 없어 알릴 길이 없다
 #else
         return s_allocationObserverSlot.bind( pObserver );

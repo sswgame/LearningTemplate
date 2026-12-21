@@ -263,9 +263,9 @@ namespace sw
 
 namespace sw
 {
-    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 maxInFlightCount )
+    unique_ptr<IAsyncFileIOBackend> IAsyncFileIOBackend::createPlatform( AsyncFileIOQueue& queue, AsyncIOBackendKind kind, uint32 /*maxInFlightCount*/ )
     {
-        (void)maxInFlightCount; // 상한은 큐가 지킨다(`tryPop`)
+        // 상한은 큐가 지킨다(`tryPop`)
         if ( kind != AsyncIOBackendKind::Auto && kind != AsyncIOBackendKind::Iocp )
             return nullptr;
         return make_unique<IocpAsyncFileIOBackend>( queue );

@@ -39,9 +39,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Shop.PurchaseCount` 입니다. 열린 상점 화면에서 끝난 구매 수(성공 · 실패 모두)입니다. */
-            [[nodiscard]] static bool tryGetPurchaseCount( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetPurchaseCount( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                (void)query;
                 const ShopScreen* pShop = findTopShop( outValue );
                 if ( pShop == nullptr )
                     return false;
@@ -50,9 +49,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Shop.LastStatus` 입니다. 마지막 구매 결과 이름(`ShopPurchaseStatus`)이고, 아직 없으면 `none` 입니다. */
-            [[nodiscard]] static bool tryGetLastStatus( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetLastStatus( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                (void)query;
                 const ShopScreen* pShop = findTopShop( outValue );
                 if ( pShop == nullptr )
                     return false;
@@ -64,9 +62,8 @@ namespace sw
             }
 
             /** @brief 감시 값 `Shop.Busy` 입니다. 구매 확인 · 답을 기다리는 동안 1 입니다. */
-            [[nodiscard]] static bool tryGetBusy( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            [[nodiscard]] static bool tryGetBusy( const AutomationWatchQuery& /*query*/, AutomationWatchValue& outValue )
             {
-                (void)query;
                 const ShopScreen* pShop = findTopShop( outValue );
                 if ( pShop == nullptr )
                     return false;

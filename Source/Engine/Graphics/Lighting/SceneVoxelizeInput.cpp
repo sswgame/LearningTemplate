@@ -17,12 +17,8 @@ namespace sw
 
     uint32 SceneVoxelizeInput::findEmissionRank( uint32 packedEmission ) const
     {
-        for ( uint32 index = 0; index < static_cast<uint32>( _listEmissionPalette.size() ); ++index )
-        {
-            if ( _listEmissionPalette[index] == packedEmission )
-                return index + 1u;
-        }
-        return 0;
+        const optional<uint32> index = VectorUtil::findIndex<uint32>( _listEmissionPalette, packedEmission );
+        return index.has_value() ? *index + 1u : 0u;
     }
 
     const vector<SceneVoxelSource>& SceneVoxelizeInput::getStaticSources() const

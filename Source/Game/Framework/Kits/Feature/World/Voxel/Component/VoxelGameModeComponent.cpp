@@ -55,9 +55,9 @@ namespace sw
         GameModeComponent::onEndPlay();
     }
 
-    void VoxelGameModeComponent::updateGame( GameSeconds frameTime )
+    void VoxelGameModeComponent::updateGame( GameSeconds /*frameTime*/ )
     {
-        (void)frameTime; // 상주 갱신은 몸 자리만 본다
+        // 상주 갱신은 몸 자리만 본다
         updateResidency();
         SW_PROFILE_COUNT( "GT.VoxelWorld.residentChunks", _world.getResidentChunkCount() ); // 감사 K-12 전후 비교
         SW_PROFILE_COUNT( "GT.VoxelWorld.storedChunks", _world.getStoredChunkCount() );
@@ -170,9 +170,9 @@ namespace sw
     // ------------------------------------------------------------------------------
     // 청크 상주와 플러시(틱 뒤 게임 스레드)
     // ------------------------------------------------------------------------------
-    void VoxelGameModeComponent::onFlush( GameObjectManager& manager, bool bRespawnViews )
+    void VoxelGameModeComponent::onFlush( GameObjectManager& manager, bool /*bRespawnViews*/ )
     {
-        (void)bRespawnViews; // 스폰하는 것은 자동 플레이 조종자뿐이고 폰을 쥔 조종자로 안다
+        // 스폰하는 것은 자동 플레이 조종자뿐이고 폰을 쥔 조종자로 안다
         PawnComponent* const pPawn = findOn<PawnComponent>( _player );
         if ( _autoPlay.isStale( manager, pPawn, isAutoPlayOn() ) == false )
             return;

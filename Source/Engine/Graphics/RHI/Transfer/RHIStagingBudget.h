@@ -24,7 +24,8 @@ namespace sw
     class SW_API RHIStagingBudget
     {
     public:
-        /// @brief 예산을 통째로 잡아야 하는 요청이 못 받은 뒤 새 작은 요청을 막는 시간의 기본값입니다. 할당기의 `kSoloReservation` 과 같은 추정이다.
+        /// @brief 예산을 통째로 잡아야 하는 요청이 못 받은 뒤 새 작은 요청을 막는 시간의 기본값입니다(할당기의 `kSoloReservation` 도 이 값이다).
+        ///        측정값이 아니라 추정이다: 프레임마다 다시 내는 호출자(10 fps 이상)가 끊김 없이 예약을 이어 가고, 포기한 요청이 작은 요청을 막는 시간은 짧게 둔다.
         static constexpr Duration kWholeReservation = Duration::fromMilliseconds( 250 );
 
         RHIStagingBudget();

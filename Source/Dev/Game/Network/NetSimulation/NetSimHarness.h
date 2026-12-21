@@ -174,38 +174,30 @@ namespace sw
         INetSimSession& operator=( const INetSimSession& ) = delete;
 
         /** @brief 오브젝트 틱 직전에 호출합니다. 받은 메시지는 이미 분배된 상태이며, 서버는 입력을 꺼내고 클라이언트는 받은 상태를 씬에 반영한다. */
-        virtual void onTickBegin( NetSimWorld& world, float32 deltaTime )
+        virtual void onTickBegin( NetSimWorld& /*world*/, float32 /*deltaTime*/ )
         {
-            (void)world;
-            (void)deltaTime;
         }
         /** @brief 오브젝트 틱 직후에 호출합니다. 보낼 스냅샷, 이벤트, 입력을 쌓아 두면 이 틱의 망 단계에서 전송된다. */
-        virtual void onTickEnd( NetSimWorld& world, float32 deltaTime )
+        virtual void onTickEnd( NetSimWorld& /*world*/, float32 /*deltaTime*/ )
         {
-            (void)world;
-            (void)deltaTime;
         }
         /**
          * @brief 호스트 이벤트를 받아 처리합니다. 서버는 클라이언트의 연결과 끊김을, 클라이언트는 서버의 연결과 끊김을 받습니다.
          * @details 틱 직전에 라우터가 핸들러에 이벤트를 알린 바로 뒤에 불린다.
          *          키트의 연결별 상태는 라우터가 `INetMessageHandler::onConnectionOpened` 와 `onConnectionClosed` 로 이미 맞춰 두므로 여기서는 게임 쪽 처리만 한다.
          */
-        virtual void onHostEvent( NetSimWorld& world, const NetEndpointEvent& event )
+        virtual void onHostEvent( NetSimWorld& /*world*/, const NetEndpointEvent& /*event*/ )
         {
-            (void)world;
-            (void)event;
         }
         /** @brief 월드가 종료되기 직전에 호출합니다. 플레이 종료와 씬 파괴보다 앞선다. */
-        virtual void onWorldStopping( NetSimWorld& world ) { (void)world; }
+        virtual void onWorldStopping( NetSimWorld& /*world*/ ) {}
         /**
          * @brief 자동화가 읽을 이 월드의 값입니다(감시 값 `Editor.NetSimValue` — 월드가 여럿이라 게임의 전역 감시 값은 어느 월드인지 모른다). 이름은 게임이 정합니다.
          * @details 수는 `setNumber`, 열거 결과는 `setEnum` 으로 이름을 낸다(시나리오는 `is="<이름>"` 로 비교한다).
          * @return 모르는 이름이면 false 입니다.
          */
-        virtual bool readValue( string_view key, AutomationWatchValue& outValue ) const
+        virtual bool readValue( string_view /*key*/, AutomationWatchValue& /*outValue*/ ) const
         {
-            (void)key;
-            (void)outValue;
             return false;
         }
     };

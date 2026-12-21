@@ -353,7 +353,7 @@ namespace sw
          */
         void reportDeviceLost( const utf8* pCause );
         /** @brief 버퍼 @p buffer 가 놓인 메모리를 나눠 쓰는 · 앞서 쓴 할당을 로그로 남깁니다(개발 진단 — `MeshVertexCheck`). 자리를 아는 백엔드(Vulkan)만 남긴다. */
-        virtual void reportBufferPlacement( RHIBufferHandle buffer ) const { (void)buffer; }
+        virtual void reportBufferPlacement( RHIBufferHandle /*buffer*/ ) const {}
         /** @brief 손실 보고(`reportDeviceLost`)가 처음 한 번 부르는 백엔드 결함 상세 훅입니다(DX12 DRED · Vulkan `VK_EXT_device_fault`). 기본은 없다. */
         virtual void reportDeviceFaultInternal() {}
         /**
@@ -361,12 +361,7 @@ namespace sw
          * @param pOutID   id 를 받을 배열입니다. 0 이 아닌 값만 채운다.
          * @return 채운 개수입니다. GPU 표지를 쓰지 않는 백엔드(DX11 · OpenGL — `RHICapabilities::_bGPUBreadcrumbs` 가 거짓)와 표지가 없었으면 0 입니다.
          */
-        virtual uint32 readLastBreadcrumbs( uint32* pOutID, uint32 capacity )
-        {
-            (void)pOutID;
-            (void)capacity;
-            return 0;
-        }
+        virtual uint32 readLastBreadcrumbs( uint32* /*pOutID*/, uint32 /*capacity*/ ) { return 0; }
         /**
          * @brief 검증 레이어가 이 디바이스에 알린 경고 · 오류 수입니다. Debug 의 DX12 만 셉니다(D3D12 디버그 레이어, 메시지가 난 자리에서 로그로도 남긴다). 다른 백엔드와 배포본은 0 입니다.
          * @details 디버그 레이어의 메시지 큐는 장치 실패 때만 비우므로 평소 로그에 보이지 않는다. 테스트가 "이 그리기는 검증 경고를 내지 않는다" 를 단언할 때 쓴다.
@@ -942,21 +937,9 @@ namespace sw
         FUNCTION( DevOnly )
         [[nodiscard]] virtual RHITextureHandle createTextureNative( const RHITextureDesc& desc ) = 0;
         /** @brief 네이티브 객체에 디버그 이름을 붙입니다. 진단용이라 수단이 없는 백엔드는 할 일이 없다. */
-        virtual void setTextureDebugNameNative( RHITextureHandle texture, const utf8* pName )
-        {
-            (void)texture;
-            (void)pName;
-        }
-        [[nodiscard]] virtual RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& desc )
-        {
-            (void)desc;
-            return {};
-        }
-        [[nodiscard]] virtual RHITransientHeapHandle createTransientHeapNative( uint64 sizeBytes )
-        {
-            (void)sizeBytes;
-            return nullptr;
-        }
+        virtual void                                   setTextureDebugNameNative( RHITextureHandle /*texture*/, const utf8* /*pName*/ ) {}
+        [[nodiscard]] virtual RHITextureAllocationInfo getTextureAllocationInfoNative( const RHITextureDesc& /*desc*/ ) { return {}; }
+        [[nodiscard]] virtual RHITransientHeapHandle   createTransientHeapNative( uint64 /*sizeBytes*/ ) { return nullptr; }
 
         // ------------------------------------------------------------------------------
         // bindless — 백엔드 구현. 부르는 쪽은 공통 입구이고, 감시 · 핸들 · 형태 검사는 거기서 했다. 무효 번호 · false 는 "표가 찼거나 뷰를 만들지 못했다"(등록) · "산 번호가 아니다"(해제 · 다시 묶기)다
@@ -1011,11 +994,7 @@ namespace sw
         /** @brief 파이프라인 상태 객체를 표에서 뺍니다. */
         [[nodiscard]] virtual bool destroyPipelineStateNative( RHIPipelineStateHandle pso, RHIReleasedResource& outReleased ) = 0;
         /** @brief 힙 핸들을 놓습니다. 그 위에 놓인 텍스처는 각자 힙을 붙들므로(텍스처 파괴가 끝날 때까지) 텍스처보다 먼저 불러도 된다. 힙이 없는 백엔드는 핸들을 내지 않는다. */
-        [[nodiscard]] virtual bool destroyTransientHeapNative( RHITransientHeapHandle heap )
-        {
-            (void)heap;
-            return false;
-        }
+        [[nodiscard]] virtual bool destroyTransientHeapNative( RHITransientHeapHandle /*heap*/ ) { return false; }
 
         /**
          * @brief 백엔드의 그래픽스 PSO 생성입니다 — 부르는 쪽은 `createPipelineState` 를 쓴다(컴파일 시계).
@@ -1060,12 +1039,7 @@ namespace sw
          *          Engine 의 `BindlessIndexValidator` 가, 생존 판정(등록 표 읽기)은 백엔드가 한다. `kInvalidDescriptorIndex` 는 묻지 않는다.
          *          병렬 기록 스레드에서 불러도 된다(등록 표를 읽기 잠금으로 읽는다). 등록 표가 없는 디바이스(테스트 목)는 늘 true 다.
          */
-        virtual bool isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
-        {
-            (void)space;
-            (void)index;
-            return true;
-        }
+        virtual bool isBindlessIndexLive( RHIBindlessIndexSpace /*space*/, RHIDescriptorIndex /*index*/ ) const { return true; }
         /**
          * @brief 바인드 시점 bindless 검사의 지금 사슬 바깥입니다. 개발 기능이 감싸지 않았으면 검사하지 않는 바탕이고, 칸이 걸리지 않았으면(RHI 밖에서 선 테스트 목) nullptr 입니다. 병렬 기록 스레드에서 불러도 된다.
          * @details 칸은 RHI 가 들고 디바이스를 만들 때 건다(`setBindlessIndexValidatorSlot`) — 백엔드를 바꿔도 붙은 검사가 남는다.
@@ -1444,7 +1418,7 @@ namespace sw
         virtual void endFrameInternal( bool vsync, bool bPresent ) = 0;
 
         /** @brief 렌더 스레드 역할의 소유자가 바뀌었습니다(`setRenderThreadFlush`). 자기 역할을 따로 든 백엔드 부품(스왑체인)이 같은 소유자로 맞춥니다. 빈 id 면 풀렸다. */
-        virtual void onRenderThreadRoleChanged( std::thread::id owner ) { (void)owner; }
+        virtual void onRenderThreadRoleChanged( std::thread::id /*owner*/ ) {}
 
         /** @brief `createSwapChain` 의 백엔드 훅입니다. 렌더 스레드와 GPU 는 이미 비었습니다. 백엔드가 소유하고 `destroySwapChainInternal` 까지 살립니다. */
         [[nodiscard]] virtual IRHISwapChain* createSwapChainInternal( const RHISwapChainDesc& desc ) = 0;
@@ -1465,7 +1439,7 @@ namespace sw
         /** @brief `submitAsyncCompute` 의 백엔드 몸통입니다. */
         virtual RHIQueueSyncPoint submitAsyncComputeInternal( IRHICommandList* pCmdList );
         /** @brief bindless 등록표의 공간별 점유를 @p out 에 더합니다. 백엔드가 자기 `_bindlessMutex` 아래에서 읽는다. 등록표가 없는 백엔드는 비워 둔다. */
-        virtual void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const { (void)out; }
+        virtual void collectBindlessOccupancy( RHIBindlessSpaceOccupancy& /*out*/ ) const {}
 
         /**
          * @brief `initializeInternal` 안에서 단계 하나가 끝났음을 찍습니다(이름은 문자열 상수). `initialize` 가 끝나면 단계별 ms 를 한 줄(`RHI.InitPhasesMs`)로 남긴다.

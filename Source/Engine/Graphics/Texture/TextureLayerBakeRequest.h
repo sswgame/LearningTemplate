@@ -114,5 +114,7 @@ namespace sw
         /** @brief [minValue, maxValue] 의 값을 16 비트 격자로 바꿉니다(범위 밖은 끝에서 자른다). */
         static uint32  encodeUnorm16( float32 value, float32 minValue, float32 maxValue );
         static float32 decodeUnorm16( uint32 step, float32 minValue, float32 maxValue );
+        /** @brief 두 성분을 `encodeUnorm16` 으로 바꿔 x 가 낮은 16 비트에 오게 묶습니다(Offset · Scale · Region 칸). */
+        static uint32 encodeUnorm16x2( const float2& value, float32 minValue, float32 maxValue );
     };
 } // namespace sw
