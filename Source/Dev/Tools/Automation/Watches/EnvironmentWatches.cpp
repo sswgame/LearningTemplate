@@ -156,25 +156,15 @@ namespace sw
                 return true;
             }
 
-            /** @brief 마지막 발걸음 반응의 소리 이벤트("none" = 조용함)입니다. */
-            template <bool bTarget, bool bByKind = false>
-            [[nodiscard]] static bool tryGetLastSound( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
+            /** @brief 마지막 발걸음 반응의 글 칸 @p kField(소리 이벤트 · 효과 경로)입니다. 빈 칸은 "none" 입니다. */
+            template <auto kField, bool bTarget, bool bByKind = false>
+            [[nodiscard]] static bool tryGetLastText( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
                 const SurfaceFootstepKindStats* pNote = findNote( query, bTarget, bByKind, outValue );
                 if ( pNote == nullptr )
                     return false;
-                outValue.setText( pNote->_lastSound.empty() ? "none" : pNote->_lastSound.c_str() );
-                return true;
-            }
-
-            /** @brief 마지막 발걸음 반응의 효과 경로("none" = 없음)입니다. */
-            template <bool bTarget, bool bByKind = false>
-            [[nodiscard]] static bool tryGetLastEffect( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
-            {
-                const SurfaceFootstepKindStats* pNote = findNote( query, bTarget, bByKind, outValue );
-                if ( pNote == nullptr )
-                    return false;
-                outValue.setText( pNote->_lastEffect.empty() ? "none" : pNote->_lastEffect.c_str() );
+                const auto& text = pNote->*kField;
+                outValue.setText( text.empty() ? "none" : text.c_str() );
                 return true;
             }
 
@@ -350,14 +340,14 @@ namespace sw
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepState, "Surface.ObjectLastFootstepState", "Response the target object's last footstep took: dry or wet",
                                &EnvironmentWatchesInternal::tryGetLastState<true>, true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepSound, "Surface.ObjectLastFootstepSound", "Audio event of the target object's last footstep response (none: silent)",
-                               &EnvironmentWatchesInternal::tryGetLastSound<true>, true, false, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastSound, true>), true, false, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectLastFootstepEffect, "Surface.ObjectLastFootstepEffect", "Effect of the target object's last footstep response (none: no effect)",
-                               &EnvironmentWatchesInternal::tryGetLastEffect<true>, true, false, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastEffect, true>), true, false, Simulation );
     // 종류마다: 두 발이 한 프레임에 다른 종류를 디디면 "마지막 발걸음" 은 나중 것 하나다 — 그 종류를 마지막으로 밟은 반응을 키로 본다.
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepSoundOn, "Surface.ObjectFootstepSoundOn", "Audio event of the target object's last footstep on the surface kind named key (none: silent)",
-                               (&EnvironmentWatchesInternal::tryGetLastSound<true, true>), true, true, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastSound, true, true>), true, true, Simulation );
     SW_AUTOMATION_QUERY_WATCH( surfaceObjectFootstepEffectOn, "Surface.ObjectFootstepEffectOn", "Effect of the target object's last footstep on the surface kind named key (none: no effect)",
-                               (&EnvironmentWatchesInternal::tryGetLastEffect<true, true>), true, true, Simulation );
+                               (&EnvironmentWatchesInternal::tryGetLastText<&SurfaceFootstepKindStats::_lastEffect, true, true>), true, true, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( surfaceDeformDepth, "Surface.DeformDepth", "Depth (m) the surface deform layer sank at key 'x z' (negative: raised)", &EnvironmentWatchesInternal::tryGetDepth, false,
                                true, Render );
