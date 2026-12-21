@@ -194,9 +194,10 @@ namespace sw::editor
             const TileBrush* pBrush = _model.findSelectedBrush();
             if ( pBrush != nullptr )
             {
-                const TileBrush brush = *pBrush; // 편집이 목록을 바꾸므로 사본으로 그린다
-                drawBrushDetail( brush );
-                drawRuleSection( brush );
+                // 참조로 그린다: 이 아래 편집은 브러시 목록의 크기를 바꾸지 않는다(추가 · 지우기는 위 drawBrushList 에서 끝났다).
+                // 규칙 목록을 바꾸는 편집은 drawRuleSection 이 그 뒤에 규칙 · 모습을 다시 찾는다.
+                drawBrushDetail( *pBrush );
+                drawRuleSection( *pBrush );
             }
             ImGui::TableNextColumn();
             drawAtlasGrid();
@@ -353,7 +354,7 @@ namespace sw::editor
         const TileVisual* pVisual = _model.findSelectedVisual();
         if ( pVisual == nullptr )
             return;
-        const TileVisual visual = *pVisual;
+        const TileVisual& visual = *pVisual; // 위 규칙 편집 뒤에 찾았고 아래 편집(프레임 빼기 · fps · 이웃 돌리기)은 제자리라 참조가 산다
         drawVisualRow( visual );
         const optional<int32> selectedRule = _model.getSelectedRule();
         const bool            bRuleInRange = selectedRule.has_value() && 0 <= *selectedRule && *selectedRule < static_cast<int32>( brush._listRule.size() );
