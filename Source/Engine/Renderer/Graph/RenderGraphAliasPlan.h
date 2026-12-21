@@ -26,6 +26,8 @@ namespace sw
         uint32        _firstLevel{ 0 }; ///< 처음 쓰는(쓰기 또는 읽기) 패스의 레벨
         uint32        _lastLevel{ 0 };  ///< 마지막으로 쓰는 패스의 레벨
         uint8         _bPlaceable{ 0 }; ///< 서술이 다른 첨부와 힙 바이트를 나눌 수 있다 — 프레임의 첫 쓰기가 지우기(`_loadOp` Clear)이고 RW 가 아니다
+        /// 파이프라인 선언 첨부 목록에서 이 첨부의 번호입니다. 계획이 후보를 그대로 싣는다(`_listPlaceable` 의 소비자가 이름으로 선언 목록을 찾지 않는다).
+        uint32 _attachmentIndex{ 0 };
     };
 
     /**

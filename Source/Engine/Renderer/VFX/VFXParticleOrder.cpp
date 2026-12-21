@@ -35,9 +35,10 @@ namespace sw
                 VFXParticleOrder range;
                 range._first = static_cast<uint32>( outListOrder.size() );
                 range._count = static_cast<uint32>( count );
+                outListOrder.resize( static_cast<size_t>( range._first ) + count ); // 입자마다 용량 검사를 하는 push_back 대신 한 번에 늘려 덮어쓴다(입자 수천 × 계 × 뷰)
                 for ( uint32 particleIndex = 0; particleIndex < range._count; ++particleIndex )
                 {
-                    outListOrder.push_back( particleIndex );
+                    outListOrder[range._first + particleIndex] = particleIndex;
                 }
                 return range;
             }

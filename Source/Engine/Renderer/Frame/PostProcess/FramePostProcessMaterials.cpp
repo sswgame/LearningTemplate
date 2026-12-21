@@ -157,7 +157,8 @@ namespace sw
         const RenderGraphPassDesc* pPass = _pipeline.findPostProcessMaterialPass( location );
         if ( pPass == nullptr || pPass->_listResolvedColorOutput.empty() )
             return nullptr;
-        return _pipeline.getDesc().findAttachment( pPass->_listResolvedColorOutput[0]._attachment );
+        const optional<uint32>& declaredIndex = pPass->_listResolvedColorOutput[0]._declaredIndex; // 로드 때 정한 선언 번호라 이름을 찾지 않는다
+        return declaredIndex.has_value() ? &_pipeline.getDesc()._listAttachment[*declaredIndex] : nullptr;
     }
 
     void FramePostProcessMaterials::pruneUnused()

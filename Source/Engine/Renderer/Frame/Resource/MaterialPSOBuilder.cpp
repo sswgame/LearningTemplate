@@ -100,14 +100,14 @@ namespace sw
         outDevice         = _pDevice;
         const size_t cap  = maxCount < available ? maxCount : available;
         size_t       left = cap;
-        for ( vector<Job>* pList : { &_listUrgent, &_listLow } )
+        for ( deque<Job>* pList : { &_listUrgent, &_listLow } )
         {
             const size_t take = left < pList->size() ? left : pList->size();
             for ( size_t index = 0; index < take; ++index )
             {
-                outListJob.push_back( std::move( ( *pList )[index] ) );
+                outListJob.push_back( std::move( pList->front() ) );
+                pList->pop_front();
             }
-            pList->erase( pList->begin(), pList->begin() + static_cast<std::ptrdiff_t>( take ) );
             left -= take;
         }
         _inFlight += static_cast<uint32>( cap );
@@ -179,8 +179,8 @@ namespace sw
             return;
         // 새 급한 작업이 먼저 나가야 한다 — 앞단만 지은 미리 만들기 작업을 각자의 줄 앞으로 돌려보낸다(앞단은 다음 꺼낼 때 다시 짓는다).
         const size_t carried = _listCallerJob.size() - _callerCursor;
-        vector<Job>  listUrgent;
-        vector<Job>  listLow;
+        deque<Job>   listUrgent;
+        deque<Job>   listLow;
         for ( size_t index = _callerCursor; index < _listCallerJob.size(); ++index )
         {
             Job& job = _listCallerJob[index];

@@ -340,10 +340,9 @@ namespace sw
         for ( const RenderGraphAliasCandidate& candidate : aliasPlan._listPlaceable )
         {
             // 이번 프레임에 쓰지 않는 첨부(빠진 패스의 출력)는 나중에 그 패스가 처음 돌 때 자기 텍스처로 만든다 — 힙 계획에 넣지 않는다.
-            const optional<uint32> index = _pipeline.getDesc().findAttachmentIndex( candidate._name );
-            if ( index.has_value() == false || _listScratchWrittenAttachment[*index] == SW_FALSE )
+            if ( _listScratchWrittenAttachment[candidate._attachmentIndex] == SW_FALSE )
                 continue;
-            const RenderPassAttachment* pAttachment = &_pipeline.getDesc()._listAttachment[*index];
+            const RenderPassAttachment* pAttachment = &_pipeline.getDesc()._listAttachment[candidate._attachmentIndex];
             if ( RHIFormatInfo::isDepth( pAttachment->_format ) )
                 continue;
             const RHITextureDesc desc = TransientAttachmentPool::makeTextureDesc(
@@ -613,22 +612,20 @@ namespace sw
         // 모듈 확장 패스는 늘 돈다 — 읽는 첨부의 쓰는 쪽이 빠지지 않고, 쓰는 첨부 · 깊이 첨부가 있다. 선언에 없는 이름(모듈 임시 텍스처)은 `FrameExtensionHost::allocateTextures` 가 만든다.
         for ( const ExtensionFramePass& extension : listExtensionPass )
         {
-            for ( const ExtensionPassRead& read : extension._pParams->_listRead )
+            // 선언 첨부 번호는 선언 검사가 한 번 채웠다(`ExtensionPassAttachmentIndex`) — 이름으로 선언 목록을 훑지 않는다.
+            SW_ASSERT( extension._pAttachmentIndex != nullptr );
+            const ExtensionPassAttachmentIndex& attachmentIndex = *extension._pAttachmentIndex;
+            for ( const optional<uint32>& readIndex : attachmentIndex._listRead )
             {
-                Internal::setFlag( pipelineDesc.findAttachmentIndex( read._attachment ), listNeeded );
+                Internal::setFlag( readIndex, listNeeded );
             }
-            for ( const hashed_string& write : extension._pParams->_listWrite )
+            for ( const optional<uint32>& writeIndex : attachmentIndex._listWrite )
             {
-                const optional<uint32> index = pipelineDesc.findAttachmentIndex( write );
-                Internal::setFlag( index, listNeeded );
-                Internal::setFlag( index, _listScratchWrittenAttachment );
+                Internal::setFlag( writeIndex, listNeeded );
+                Internal::setFlag( writeIndex, _listScratchWrittenAttachment );
             }
-            if ( extension._depthTarget.empty() == false )
-            {
-                const optional<uint32> index = pipelineDesc.findAttachmentIndex( extension._depthTarget );
-                Internal::setFlag( index, listNeeded );
-                Internal::setFlag( index, _listScratchWrittenAttachment );
-            }
+            Internal::setFlag( attachmentIndex._depth, listNeeded );
+            Internal::setFlag( attachmentIndex._depth, _listScratchWrittenAttachment );
         }
         // 패스를 빼는 규칙(꺼진 효과 · 숨은 배치 종류 · 출력을 읽는 쪽 없음)은 이 고르기 하나에서 돈다(언리얼 RDG pass culling 자리). 숨은 종류가 없을 때의 "읽힌다" 를
         // 그림자 표(`listNeededIfVisible`)로 함께 세어, 빠진 패스가 숨은 종류 때문인지(`_visibilitySkippedCount`) 읽는 쪽이 없어서인지(`_unreadCulledCount`) 가른다.

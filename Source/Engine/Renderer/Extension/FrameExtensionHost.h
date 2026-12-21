@@ -27,6 +27,21 @@ namespace sw
     class Mesh;
     class RenderExtensionRegistrySubsystem;
     class RenderPipelineAsset;
+    struct RenderPipelineDesc;
+
+    /**
+     * @brief 패스 선언의 읽기 · 쓰기 · 깊이 이름이 파이프라인의 선언 첨부에서 몇 번째인지입니다(선언 밖 이름 — 모듈 임시 텍스처 · 스왑체인 — 은 비어 있다).
+     * @details 선언 검사가 파이프라인 첨부 목록을 읽을 때 한 번 채우고 선언 · 첨부가 같은 동안 프레임을 넘어 쓴다. 패스 고르기가 뷰마다 이름으로 선언 목록을 훑지 않고 번호로 칸을 읽는다.
+     */
+    struct SW_API ExtensionPassAttachmentIndex
+    {
+        vector<optional<uint32>> _listRead{};  ///< `ExtensionPassParams::_listRead` 와 같은 차례
+        vector<optional<uint32>> _listWrite{}; ///< `ExtensionPassParams::_listWrite` 와 같은 차례
+        optional<uint32>         _depth{};     ///< `ExtensionPassParams::_depthAttachment`(없으면 비었다)
+
+        /** @brief @p params 의 이름을 @p pipelineDesc 의 선언 첨부 번호로 바꿉니다. */
+        [[nodiscard]] static ExtensionPassAttachmentIndex make( const ExtensionPassParams& params, const RenderPipelineDesc& pipelineDesc );
+    };
 
     /**
      * @brief 이번 프레임에 모듈 확장이 선언해 검사를 통과한 패스 하나입니다(선언 + 실행 콜백 + 만들어 둔 PSO). 프레임 끝에 비웁니다.
@@ -34,12 +49,14 @@ namespace sw
     struct ExtensionFramePass
     {
         /// 레지스트리가 합쳐 둔 선언의 칸입니다. 모듈 구간 안에서는 바뀌지 않아 사본을 만들지 않는다.
-        const ExtensionPassParams*    _pParams{ nullptr };
-        const ExtensionPassExecuteFn* _pExecute{ nullptr };
-        hashed_string                 _graphName{};   ///< 그래프 노드 이름("Extension.<이름>")
-        hashed_string                 _colorTarget{}; ///< 첫 쓰기 첨부(그리는 컬러 타깃)
-        hashed_string                 _depthTarget{}; ///< 깊이 첨부(없으면 빈 이름)
-        RHIPipelineStateHandle        _pso{ 0 };
+        const ExtensionPassParams* _pParams{ nullptr };
+        /// 선언 검사 결과가 든 선언 첨부 번호입니다(`collectFrame` 이 채운다. 모듈 구간 안에서는 검사 목록이 커지지 않아 가리킴이 유지된다).
+        const ExtensionPassAttachmentIndex* _pAttachmentIndex{ nullptr };
+        const ExtensionPassExecuteFn*       _pExecute{ nullptr };
+        hashed_string                       _graphName{};   ///< 그래프 노드 이름("Extension.<이름>")
+        hashed_string                       _colorTarget{}; ///< 첫 쓰기 첨부(그리는 컬러 타깃)
+        hashed_string                       _depthTarget{}; ///< 깊이 첨부(없으면 빈 이름)
+        RHIPipelineStateHandle              _pso{ 0 };
     };
 
     /**
@@ -92,13 +109,14 @@ namespace sw
          */
         struct PassDeclarationCheck
         {
-            ExtensionPassParams _params{};            ///< 이 결과를 낸 선언(다음 프레임 선언과 맞대 본다)
-            const char*         _pFailure{ nullptr }; ///< 어긋난 이유(문자열 상수, 없으면 받아들일 선언)
-            hashed_string       _graphName{};         ///< 그래프 노드 이름("Extension.<이름>")
-            hashed_string       _colorTarget{};       ///< 첫 쓰기 컬러 첨부
-            hashed_string       _depthTarget{};       ///< 깊이 첨부(없으면 빈 이름)
-            RHIFormat           _colorFormat{ RHIFormat::Unknown };
-            uint64              _declarationHash{ 0 }; ///< 프레임 선언 서명에 넣는 이 선언의 해시
+            ExtensionPassParams          _params{};            ///< 이 결과를 낸 선언(다음 프레임 선언과 맞대 본다)
+            const char*                  _pFailure{ nullptr }; ///< 어긋난 이유(문자열 상수, 없으면 받아들일 선언)
+            hashed_string                _graphName{};         ///< 그래프 노드 이름("Extension.<이름>")
+            hashed_string                _colorTarget{};       ///< 첫 쓰기 컬러 첨부
+            hashed_string                _depthTarget{};       ///< 깊이 첨부(없으면 빈 이름)
+            ExtensionPassAttachmentIndex _attachmentIndex{};   ///< 선언 이름의 선언 첨부 번호(파이프라인 첨부가 바뀌면 검사 결과째 버려진다)
+            RHIFormat                    _colorFormat{ RHIFormat::Unknown };
+            uint64                       _declarationHash{ 0 }; ///< 프레임 선언 서명에 넣는 이 선언의 해시
         };
 
         /** @brief 선언 검사를 통과한 패스 하나와 그 프로그램 정보입니다(`collectFrame` 안에서만 쓴다). */

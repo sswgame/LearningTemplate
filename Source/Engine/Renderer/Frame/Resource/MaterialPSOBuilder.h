@@ -18,6 +18,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Task/DedicatedWorker.h"
 
@@ -142,8 +143,8 @@ namespace sw
         IRHIDevice*                 _pCallerDevice;      ///< `_listCallerJob` 을 꺼낸 디바이스
         vector<Result>              _listCallerResult;   ///< `buildOnCaller` 가 만든 결과(부른 스레드만 쓴다, 용량 재사용)
         mutable mutex               _mutex;
-        vector<Job> _listUrgent     SW_GUARDED_BY( _mutex );
-        vector<Job> _listLow        SW_GUARDED_BY( _mutex );
+        deque<Job> _listUrgent      SW_GUARDED_BY( _mutex ); ///< 앞에서 하나씩 꺼내는 줄이라 deque 다(vector 의 앞 erase 는 남은 서술 · 문자열을 모두 옮겨 꺼낼수록 드레인이 제곱이 된다)
+        deque<Job> _listLow         SW_GUARDED_BY( _mutex );
         vector<Result> _listResult  SW_GUARDED_BY( _mutex );
         IRHIDevice* _pDevice        SW_GUARDED_BY( _mutex ){ nullptr };
         uint32 _inFlight            SW_GUARDED_BY( _mutex ){ 0 };

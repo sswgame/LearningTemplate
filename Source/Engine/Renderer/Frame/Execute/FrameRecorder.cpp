@@ -653,8 +653,8 @@ namespace sw
         const RenderGraphPassDesc* pPass = _pipelineResource.findUniquePass( type );
         if ( pPass == nullptr || pPass->_listResolvedColorOutput.empty() )
             return RenderResolutionSpace::Render;
-        const RenderPassAttachment* pAttachment = _pipelineResource.getDesc().findAttachment( pPass->_listResolvedColorOutput[0]._attachment );
-        return pAttachment != nullptr ? pAttachment->_resolutionSpace : RenderResolutionSpace::Render;
+        const optional<uint32>& declaredIndex = pPass->_listResolvedColorOutput[0]._declaredIndex; // 로드 때 정한 선언 번호라 이름을 찾지 않는다
+        return declaredIndex.has_value() ? _pipelineResource.getDesc()._listAttachment[*declaredIndex]._resolutionSpace : RenderResolutionSpace::Render;
     }
 
     void FrameRecorder::applyViewProjection( FramePassContext& context, FrameViewTarget& view, const float4x4& viewProj )
@@ -984,8 +984,10 @@ namespace sw
         const vector<RenderGraphPassDesc>&   listPass = _pipelineResource.getDesc()._listPass;
         unordered_map<hashed_string, size_t> mapCandidateIndex;
         vector<RenderGraphAliasCandidate>    listCandidate;
-        for ( const RenderPassAttachment& attachment : _pipelineResource.getDesc()._listAttachment )
+        const vector<RenderPassAttachment>&  listAttachment = _pipelineResource.getDesc()._listAttachment;
+        for ( uint32 attachmentIndex = 0; attachmentIndex < static_cast<uint32>( listAttachment.size() ); ++attachmentIndex )
         {
+            const RenderPassAttachment& attachment = listAttachment[attachmentIndex];
             // 나누지 않는 것: 깊이(장면 깊이는 다음 프레임의 깊이 히스토리가 읽는다 · 그림자 맵), 프레임을 넘어 내용을 잇는 첨부(`Load`), 그래프가 모르는 첨부.
             // 메모리 없는 첨부(타일 GPU)는 나눌 바이트가 없고, 나누면 보통 텍스처인 짝이 그 텍스처를 읽게 된다.
             const bool bDepth       = RHIFormatInfo::isDepth( attachment._format );
@@ -1015,7 +1017,7 @@ namespace sw
             // 힙에 겹쳐 놓으려면 프레임의 첫 쓰기가 지우기여야 한다(앞 텍스처가 남긴 바이트가 내용이 된다) — RW(컴퓨트가 처음 쓴다)는 빼고 Clear 만 받는다.
             const uint8 bPlaceable  = attachment._loadOp == RHIRenderPassLoadOp::Clear && arrDescWord[2] == 0u ? 1 : 0;
             mapCandidateIndex[name] = listCandidate.size();
-            listCandidate.push_back( RenderGraphAliasCandidate{ name, descKey, pLife->_firstLevel, pLife->_lastLevel, bPlaceable } );
+            listCandidate.push_back( RenderGraphAliasCandidate{ name, descKey, pLife->_firstLevel, pLife->_lastLevel, bPlaceable, attachmentIndex } );
         }
 
         // 꺼진 효과는 출력 이름이 원본을 가리킨다(`kBypassesToSource`) — 그 출력을 읽는 패스가 원본을 읽으므로 원본의 수명이 출력의 끝까지 늘어난다. 둘을 한 구간으로 묶는다.

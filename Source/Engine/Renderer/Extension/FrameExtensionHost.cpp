@@ -57,6 +57,24 @@ namespace sw
     {
     }
 
+    ExtensionPassAttachmentIndex ExtensionPassAttachmentIndex::make( const ExtensionPassParams& params, const RenderPipelineDesc& pipelineDesc )
+    {
+        ExtensionPassAttachmentIndex result{};
+        result._listRead.reserve( params._listRead.size() );
+        for ( const ExtensionPassRead& read : params._listRead )
+        {
+            result._listRead.push_back( pipelineDesc.findAttachmentIndex( read._attachment ) );
+        }
+        result._listWrite.reserve( params._listWrite.size() );
+        for ( const hashed_string& write : params._listWrite )
+        {
+            result._listWrite.push_back( pipelineDesc.findAttachmentIndex( write ) );
+        }
+        if ( params._depthAttachment.empty() == false )
+            result._depth = pipelineDesc.findAttachmentIndex( params._depthAttachment );
+        return result;
+    }
+
     void FrameExtensionHost::logFailureOnce( const utf8* pKind, string_view name, const char* pReason )
     {
         StringBuilder<constant::buffer::kMax256> key;
@@ -106,6 +124,9 @@ namespace sw
         // 2-1) 선언을 검사해 받아들일 패스를 모은다. 프로그램 PSO 는 아래 2-2 가 셰이더를 한 번에 데운 뒤 2-3 이 차례로 만든다.
         vector<AcceptedPass>&                      listAccepted = _listScratchAccepted;
         const vector<ExtensionPassBuilder::Entry>& listEntry    = builder.getEntries();
+        // 받아들인 패스가 검사 결과의 선언 첨부 번호를 가리키므로, 이 구간 안에서 검사 목록이 자라 옮겨지지 않게 미리 키운다.
+        if ( _listPassCheck.size() < listEntry.size() )
+            _listPassCheck.resize( listEntry.size() );
         for ( size_t entryIndex = 0; entryIndex < listEntry.size(); ++entryIndex )
         {
             const ExtensionPassBuilder::Entry& entry  = listEntry[entryIndex];
@@ -133,14 +154,15 @@ namespace sw
                 continue;
             }
 
-            AcceptedPass& accepted      = listAccepted.emplace_back();
-            accepted._pass._graphName   = check._graphName;
-            accepted._pass._colorTarget = check._colorTarget;
-            accepted._pass._depthTarget = check._depthTarget;
-            accepted._pass._pParams     = &params;
-            accepted._pass._pExecute    = &entry._execute;
-            accepted._colorFormat       = check._colorFormat;
-            accepted._declarationHash   = check._declarationHash;
+            AcceptedPass& accepted           = listAccepted.emplace_back();
+            accepted._pass._graphName        = check._graphName;
+            accepted._pass._colorTarget      = check._colorTarget;
+            accepted._pass._depthTarget      = check._depthTarget;
+            accepted._pass._pParams          = &params;
+            accepted._pass._pAttachmentIndex = &check._attachmentIndex;
+            accepted._pass._pExecute         = &entry._execute;
+            accepted._colorFormat            = check._colorFormat;
+            accepted._declarationHash        = check._declarationHash;
         }
 
         // 2-2) 처음 보는 프로그램의 셰이더를 워커가 한 번에 데운다 — 렌더 스레드가 하나씩 컴파일하지 않는다(`FramePSOManager::createPassPSOS` 와 같은 모양).
@@ -205,8 +227,7 @@ namespace sw
         // 선언은 보통 프레임마다 같은 차례로 온다 — 같은 자리의 지난 결과와 선언이 같으면 그것을 쓴다.
         if ( entryIndex < _listPassCheck.size() && FrameExtensionHostInternal::isSameDeclaration( _listPassCheck[entryIndex]._params, params ) )
             return _listPassCheck[entryIndex];
-        if ( entryIndex >= _listPassCheck.size() )
-            _listPassCheck.resize( entryIndex + 1 );
+        SW_ASSERT( entryIndex < _listPassCheck.size() ); // collectFrame 이 선언 수만큼 미리 키웠다
         PassDeclarationCheck& check = _listPassCheck[entryIndex];
         check                       = validatePassDeclaration( params );
         return check;
@@ -238,7 +259,8 @@ namespace sw
     {
         // 차례는 예전 검사와 같다 — 첫 어긋남이 이유다. 이름 · 중복 · 실행 콜백은 부르는 쪽이 본다(다른 패스 · 이번 프레임 콜백에 기댄다).
         PassDeclarationCheck check{};
-        check._params = params;
+        check._params          = params;
+        check._attachmentIndex = ExtensionPassAttachmentIndex::make( params, _pipeline.getDesc() );
         StringBuilder<constant::buffer::kMax256> graphName;
         graphName.appendFormat( "Extension.%#", params._name );
         check._graphName       = hashed_string( graphName.c_str() );
