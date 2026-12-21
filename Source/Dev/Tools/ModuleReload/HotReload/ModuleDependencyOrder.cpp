@@ -18,6 +18,16 @@ namespace sw
             uniqueVisited.insert( existing );
         }
 
+        // 의존되는 쪽 → 의존하는 쪽. 표를 한 번만 훑어 두고, 꺼낸 모듈마다 표 전체를 다시 훑지 않는다.
+        DependsOnMap mapDependents;
+        for ( const auto& [moduleName, listDependsOn] : mapDependsOn )
+        {
+            for ( const string& dep : listDependsOn )
+            {
+                mapDependents[dep].push_back( moduleName );
+            }
+        }
+
         vector<string> listStack;
         listStack.push_back( string( root ) );
         while ( listStack.empty() == false )
@@ -29,14 +39,9 @@ namespace sw
             if ( mapDependsOn.find( stackTop ) == mapDependsOn.end() )
                 continue;
             outListUnique.push_back( stackTop );
-            for ( const auto& [moduleName, listDependsOn] : mapDependsOn )
-            {
-                for ( const string& dep : listDependsOn )
-                {
-                    if ( dep == stackTop )
-                        listStack.push_back( moduleName );
-                }
-            }
+            const auto dependentsIt = mapDependents.find( stackTop );
+            if ( dependentsIt != mapDependents.end() )
+                listStack.insert( listStack.end(), dependentsIt->second.begin(), dependentsIt->second.end() );
         }
     }
 
