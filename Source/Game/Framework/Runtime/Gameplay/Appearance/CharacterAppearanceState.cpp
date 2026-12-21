@@ -18,6 +18,7 @@ namespace sw
         , _resolvedDatabaseRevision{ 0 }
         , _resolvedEquipmentRevision{ 0 }
         , _resolveCount{ 0 }
+        , _resolvedSerial{ 0 }
     {
     }
 
@@ -32,6 +33,7 @@ namespace sw
         _spec         = spec;
         _resolved     = ResolvedAppearance{};
         _resolveCount = 0;
+        ++_resolvedSerial;
         _listPendingEvent.clear();
         ++_specRevision;
     }
@@ -90,6 +92,7 @@ namespace sw
         _resolvedEquipmentRevision = equipmentRevision;
         _pLastEquipment            = pEquipment;
         ++_resolveCount;
+        ++_resolvedSerial;
         return true;
     }
 

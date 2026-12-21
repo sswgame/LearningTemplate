@@ -66,6 +66,8 @@ namespace sw
         const ResolvedAppearance& getResolved() const { return _resolved; }
         const ExpandedAppearance& getSpec() const { return _spec; }
         uint32                    getResolveCount() const { return _resolveCount; }
+        /** @brief 해석 결과가 바뀔 때마다 오르는 번호입니다(`initialize` 로 비울 때도 오른다 — 줄지 않으므로 결과에서 파생한 값의 캐시 열쇠로 쓴다). */
+        uint32 getResolvedSerial() const { return _resolvedSerial; }
         /** @brief `initialize` 로 받은 데이터베이스가 @p database 와 같은 객체인가(번호 비교 — 주소가 재사용돼도 속지 않는다). 아직 받지 않았으면 false 입니다. */
         bool usesDatabase( const AppearanceDatabase& database ) const;
 
@@ -83,5 +85,6 @@ namespace sw
         uint32                        _resolvedDatabaseRevision;
         uint32                        _resolvedEquipmentRevision;
         uint32                        _resolveCount;
+        uint32                        _resolvedSerial;
     };
 } // namespace sw

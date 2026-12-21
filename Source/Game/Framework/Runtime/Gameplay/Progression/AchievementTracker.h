@@ -10,6 +10,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
@@ -63,6 +64,7 @@ namespace sw
 
     private:
         vector<hashed_string>                            _listUnlocked;
+        unordered_map<hashed_string, vector<uint32>>     _mapWatchers; ///< 통계 id → 그 통계를 보는 업적의 카탈로그 순번(생성 때 한 번 만든다. 변화마다 업적 전부를 훑지 않는다)
         Subscription                                     _statSubscription;
         MulticastDelegate<void( const AchievementDef& )> _unlockMulticast;
         const StatCatalog&                               _catalog;

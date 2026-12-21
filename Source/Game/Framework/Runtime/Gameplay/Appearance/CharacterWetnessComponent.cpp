@@ -23,9 +23,20 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct CharacterWetnessInternal
+        {
+            static constexpr Duration kShelterRecastInterval    = Duration::fromMilliseconds( 250 ); ///< 지붕 판정을 다시 쏘는 가장 긴 간격
+            static constexpr float32  kShelterRecastMoveSquared = 0.0625f;                           ///< 발이 이 거리(0.25 m)의 제곱만큼 움직이면 다시 쏜다
+        };
+    } // namespace
+
     CharacterWetnessComponent::CharacterWetnessComponent()
         : _pendingSeconds{ 0.0f }
         , _waterDepth{ 0.0f }
+        , _bShelterKnown{ SW_FALSE }
+        , _bSheltered{ SW_FALSE }
     {
     }
 
@@ -80,7 +91,23 @@ namespace sw
         const float32 precipitation = MathUtil::max( 0.0f, GameStateComponent::readWeather( manager, _precipitationValue ) );
         bool          bSheltered    = false;
         if ( precipitation > 0.0f && _shelterDistance > 0.0f )
-            bSheltered = WeatherShelter::isSheltered( manager, feet + float3{ 0.0f, _bodyHeight, 0.0f }, _shelterDistance, pOwner->getObjectID() );
+        {
+            // 광선은 프레임마다 쏘지 않는다: 발이 조금 움직이거나 잠깐이면 직전 판정을 쓴다(움직이는 지붕도 이 간격 안에 따라온다).
+            _shelterAge += Duration::fromSeconds( seconds );
+            const bool bStale = _bShelterKnown == SW_FALSE || _shelterAge >= CharacterWetnessInternal::kShelterRecastInterval || float3::getDistanceSquared( _shelterProbedFeet, feet ) >= CharacterWetnessInternal::kShelterRecastMoveSquared;
+            if ( bStale )
+            {
+                _bSheltered        = WeatherShelter::isSheltered( manager, feet + float3{ 0.0f, _bodyHeight, 0.0f }, _shelterDistance, pOwner->getObjectID() ) ? SW_TRUE : SW_FALSE;
+                _bShelterKnown     = SW_TRUE;
+                _shelterProbedFeet = feet;
+                _shelterAge        = Duration::zero();
+            }
+            bSheltered = _bSheltered == SW_TRUE;
+        }
+        else
+        {
+            _bShelterKnown = SW_FALSE; // 비가 멎으면 다음 비는 새로 쏜다
+        }
         _rainExposure = bSheltered ? 0.0f : precipitation;
 
         const float32 wetGain = ( _rainExposure * _rainWetPerSecond + _submersion * _immersionWetPerSecond ) * seconds;
