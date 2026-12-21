@@ -155,7 +155,12 @@ namespace sw
         if ( errorKey.empty() )
             return;
         ++_listErrorCountByAction[actionIndex];
-        ++_mapErrorKeyToCount[string( errorKey )];
+        // 이종 조회(map 기본 비교자 std::less<void>, SortedContainerBase.h 의 find 는 템플릿 키): 있는 키는 임시 string 없이 센다.
+        const auto errorIt = _mapErrorKeyToCount.find( errorKey );
+        if ( errorIt != _mapErrorKeyToCount.end() )
+            ++errorIt->second;
+        else
+            _mapErrorKeyToCount.try_emplace( string( errorKey ), 1 );
     }
 
     void LoadBotMetrics::recordPush( uint16 pushKind )
@@ -320,7 +325,7 @@ namespace sw
 
     int64 LoadBotMetrics::getErrorKeyCount( string_view errorKey ) const
     {
-        const auto errorIt = _mapErrorKeyToCount.find( string( errorKey ) );
+        const auto errorIt = _mapErrorKeyToCount.find( errorKey );
         return errorIt != _mapErrorKeyToCount.end() ? errorIt->second : 0;
     }
 
