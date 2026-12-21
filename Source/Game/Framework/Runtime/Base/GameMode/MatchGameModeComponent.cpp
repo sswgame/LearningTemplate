@@ -73,19 +73,15 @@ namespace sw
             updateMatch( frameTime );
             return;
         }
-        Countdown resultHold;
-        resultHold._remaining = _resultHoldLeft;                // 남은 시간 누적을 이어 받는다(늦음까지)
-        const bool bHeld      = resultHold.update( frameTime ); // 다 된 걸음에 한 번만 true 다
-        _resultHoldLeft       = resultHold._remaining;
-        if ( bHeld )
+        if ( _resultHoldLeft.update( frameTime ) ) // 다 된 걸음에 한 번만 true 다
             finishMinigame();
     }
 
     void MatchGameModeComponent::finishMatch( MatchResult result )
     {
         SW_ASSERT( result != MatchResult::Ongoing && isMatchEnded() == false );
-        _matchResult    = result;
-        _resultHoldLeft = _resultHold.toSecondsFloat32();
+        _matchResult = result;
+        _resultHoldLeft.start( _resultHold );
         getSoundQueue().queueEvent( result == MatchResult::Win ? _wonSound : _lostSound );
         if ( _resultHold <= Duration::zero() )
             finishMinigame();
