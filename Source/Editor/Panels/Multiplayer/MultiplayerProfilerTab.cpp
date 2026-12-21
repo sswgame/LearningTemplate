@@ -20,10 +20,6 @@
 
 namespace sw::editor
 {
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /**
      * @class MultiplayerProfilerTab
      * @brief Profiler 탭 — 고른 대상 프로세스의 연결 · 트래픽 수치를 시간축 그래프로, 받은 메시지를 종류별 비중으로 보입니다(서버 디버깅 S5).
@@ -57,10 +53,7 @@ namespace sw::editor
         uint8                        _bSentKinds;       ///< 비중을 받은 메시지 대신 보낸 메시지(큐에 넣은 것)로 본다
         uint8                        _bRecordHidden;    ///< 다른 탭을 보는 동안에도 `net.stats` 를 묻는다(기본 꺼짐 — 자식 로그에 2 Hz 줄이 쌓인다)
     };
-} // namespace sw::editor
 
-namespace sw::editor
-{
     MultiplayerProfilerTab::MultiplayerProfilerTab()
         : _viewModel{}
         , _viewState{}

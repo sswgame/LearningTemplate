@@ -53,6 +53,7 @@
 namespace sw
 {
     struct EnumInfo;
+    struct ISequenceContainerWrapper;
     struct ObjectSnapshot;
     struct PropertyInfo;
     struct Ray;
@@ -194,25 +195,36 @@ namespace sw::editor
         uint8                                _bChanged;    ///< 잡은 뒤 값이 바뀌었다 — 바뀌지 않은 끌기는 기록하지 않는다
     };
 
+    /** @brief 형식 안에서 선언을 든 구조체 칸 · 구조체 시퀀스 칸 하나입니다(`PropertyShapeHandleSession::collectNestedProperties`). */
+    struct PropertyShapeNestedField
+    {
+        const PropertyInfo*              _pProperty{ nullptr };
+        const ISequenceContainerWrapper* _pSequence{ nullptr }; ///< 구조체 시퀀스면 그 래퍼, 구조체 칸 하나면 nullptr
+        const vector<PropertyShapeInfo>* _pListDecl{ nullptr }; ///< 칸(또는 원소) 형식의 선언 — `_mapDeclaration` 안을 가리킨다
+    };
+
     /**
      * @struct PropertyShapeHandleSession
      * @brief 손잡이 도구 한 벌(명령 순서 · 적용 · 이번 프레임 값)입니다. 도구는 시각화 등록 줄의 정적 함수라 에디터 범위의 상태 저장소가 소유한다(`get`).
      */
     struct SW_EDITOR_API PropertyShapeHandleSession
     {
-        PropertyShapeHandleDragTracker                            _tracker;
-        PropertyShapeHandleViewModel                              _viewModel;
-        PropertyShapeHandleViewState                              _state;
-        vector<PropertyShapeHandleCommand>                        _listCommand;                ///< 이번 프레임에 낸 명령(재사용 버퍼)
-        vector<const TypeInfo*>                                   _listReportedType;           ///< 틀린 선언을 이미 알린 타입 — 프레임마다 같은 오류를 쌓지 않는다
-        unordered_map<const TypeInfo*, vector<PropertyShapeInfo>> _mapDeclaration;             ///< 타입마다 모은 선언 — 메타데이터를 프레임마다 다시 풀지 않는다(타입 표 세대가 바뀌면 비운다)
-        uint32                                                    _declarationGeneration{ 0 }; ///< `_mapDeclaration` 을 모은 타입 표 세대(`TypeRegistry::getGeneration`)
-        uint32                                                    _drawnHandleCount{ 0 };      ///< 지난 프레임에 그린 손잡이 수(감시 값 `Editor.PropertyShapeHandleCount`)
+        PropertyShapeHandleDragTracker                                   _tracker;
+        PropertyShapeHandleViewModel                                     _viewModel;
+        PropertyShapeHandleViewState                                     _state;
+        vector<PropertyShapeHandleCommand>                               _listCommand;                ///< 이번 프레임에 낸 명령(재사용 버퍼)
+        vector<const TypeInfo*>                                          _listReportedType;           ///< 틀린 선언을 이미 알린 타입 — 프레임마다 같은 오류를 쌓지 않는다
+        unordered_map<const TypeInfo*, vector<PropertyShapeInfo>>        _mapDeclaration;             ///< 타입마다 모은 선언 — 메타데이터를 프레임마다 다시 풀지 않는다(타입 표 세대가 바뀌면 비운다)
+        unordered_map<const TypeInfo*, vector<PropertyShapeNestedField>> _mapNestedField;             ///< 타입마다 선언을 든 칸만 추린 목록 — 프레임마다 모든 칸을 형식 표에서 다시 찾지 않는다(`_mapDeclaration` 과 함께 비운다)
+        uint32                                                           _declarationGeneration{ 0 }; ///< `_mapDeclaration` 을 모은 타입 표 세대(`TypeRegistry::getGeneration`)
+        uint32                                                           _drawnHandleCount{ 0 };      ///< 지난 프레임에 그린 손잡이 수(감시 값 `Editor.PropertyShapeHandleCount`)
 
         /** @brief 지금 에디터 범위의 손잡이 도구입니다. */
         static PropertyShapeHandleSession& get();
         /** @brief 타입 @p type 의 선언 목록(캐시 참조)입니다. 틀렸으면 빈 목록이고 그 타입의 첫 오류만 로그로 남긴다. 다음 호출 전까지만 쓴다. */
         const vector<PropertyShapeInfo>& collectDeclarations( const TypeInfo& type );
+        /** @brief 타입 @p type 안에서 선언을 든 구조체 칸 · 구조체 시퀀스 칸 목록(캐시 참조)입니다. 다음 호출 전까지만 쓴다. */
+        const vector<PropertyShapeNestedField>& collectNestedProperties( const TypeInfo& type );
         /**
          * @brief 인스턴스 @p pInstance(타입 @p type)의 선언형 모양 손잡이를 틀 @p frame 위에 모아 @p outListHandle 뒤에 붙입니다(`_componentID` 는 @p componentID).
          * @details 깊이 0 선언과 구조체 시퀀스 원소의 선언을 함께 돈다. 씬 밖 대상(래그돌 미리보기의 바디)이 쓴다. 쓰기는 `PropertyShapeHandleViewModel::applyDragTo`.

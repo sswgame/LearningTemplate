@@ -66,6 +66,7 @@ namespace sw::editor
         }
 
         hashed_string removeName{};
+        AnimationGraphEditModel::collectParameterUseCounts( inoutGraph, _useCount );
         if ( const EditorTableScope table = EditorWidgets::beginHeaderTable( "##parameters",
                                                                              {
                                                                                  EditorTableColumn::stretch( "Name", AnimationGraphParameterEditorInternal::kNameColumnWeight ),
@@ -139,7 +140,8 @@ namespace sw::editor
 
                 // 쓰임 수는 오른쪽 정렬한 숫자다. 쓰는 칸이 있는 파라미터는 지우지 못한다.
                 ImGui::TableNextColumn();
-                const uint32                           useCount = AnimationGraphEditModel::countParameterUses( inoutGraph, entry._name );
+                const auto                             foundCount = _useCount.find( entry._name );
+                const uint32                           useCount   = foundCount != _useCount.end() ? foundCount->second : 0u;
                 fixed_string<constant::buffer::kMax32> useText;
                 useText.assignFormat( "%#", useCount );
                 ImGui::AlignTextToFramePadding();

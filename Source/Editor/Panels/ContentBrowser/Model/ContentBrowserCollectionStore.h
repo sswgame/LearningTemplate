@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/set.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -132,8 +133,8 @@ namespace sw::editor
         vector<ContentBrowserCollection>  _listCollection;
         string                            _localBaseline;     ///< 로컬 파일에서 읽은(쓴) 글 — 쓰기 전에 디스크와 견준다
         string                            _sharedBaseline;    ///< 공유 파일에서 읽은(쓴) 글
-        vector<string>                    _listLocalChanged;  ///< 읽은 뒤 바꾼 로컬 항목(`markChanged` 의 표지)
-        vector<string>                    _listSharedChanged; ///< 읽은 뒤 바꾼 공유 항목
+        set<string>                       _listLocalChanged;  ///< 읽은 뒤 바꾼 로컬 항목(`markChanged` 의 표지). 읽는 동안 줄마다 더하므로 집합이다
+        set<string>                       _listSharedChanged; ///< 읽은 뒤 바꾼 공유 항목
         uint8                             _bLocalUnread  : 1; ///< 로컬 파일을 다 읽지 못했다 — 쓰지 않는다
         uint8                             _bSharedUnread : 1; ///< 공유 파일을 다 읽지 못했다 — 쓰지 않는다
         [[maybe_unused]] uint8            _reserved      : 6;

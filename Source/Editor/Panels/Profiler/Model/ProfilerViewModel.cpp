@@ -121,20 +121,27 @@ namespace sw::editor
 
     void ProfilerViewModel::gatherScene( ProfilerSceneViewState& outState ) const
     {
-        outState._listRow.clear(); // 행 저장소는 다시 쓴다
-        outState._objectCount    = 0;
-        outState._rootCount      = 0;
-        outState._componentCount = 0;
-        outState._bHasScene      = SW_FALSE;
-        Scene* pScene            = editor::getActiveScene();
-        if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
+        Scene*             pScene   = editor::getActiveScene();
+        GameObjectManager* pManager = pScene != nullptr ? pScene->getObjectManager() : nullptr;
+        // 구조 세대는 오브젝트 · 컴포넌트를 붙이고 떼고 지울 때 오른다(`GameObject::addComponent` 등). 같은 세대면 집계가 그대로라 프레임마다 씬 전체를 훑지 않는다.
+        const bool bGathered = outState._bHasScene == SW_TRUE && pManager != nullptr;
+        if ( bGathered && outState._structureGeneration == pManager->getStructureGeneration() )
             return;
-        outState._bHasScene = SW_TRUE;
+        outState._listRow.clear(); // 행 저장소는 다시 쓴다
+        outState._objectCount         = 0;
+        outState._rootCount           = 0;
+        outState._componentCount      = 0;
+        outState._structureGeneration = 0;
+        outState._bHasScene           = SW_FALSE;
+        if ( pManager == nullptr )
+            return;
+        outState._bHasScene           = SW_TRUE;
+        outState._structureGeneration = pManager->getStructureGeneration();
 
         // 타입 이름으로 묶으므로 게임 · 키트의 컴포넌트도 표에 나온다. 한 오브젝트에 같은 타입이 여럿이면 그 수만큼 센다("Active Instances").
         // 키는 타입 포인터다 — 컴포넌트마다 이름 글을 만들어 글 키 맵을 찾지 않고 이름은 타입 수만큼만 만든다.
         unordered_map<const TypeInfo*, uint32> mapTypeToCount;
-        pScene->getObjectManager()->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
+        pManager->forEachGameObject( DevSceneIterationAccess::getKey(), [&]( GameObject* pObject )
         {
             if ( pObject == nullptr )
                 return;

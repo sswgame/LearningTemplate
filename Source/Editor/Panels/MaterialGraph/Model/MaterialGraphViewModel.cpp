@@ -314,19 +314,19 @@ namespace sw::editor
     {
         if ( listNodeID.empty() )
             return;
-        vector<string> listRemoved;
+        unordered_set<string> setRemoved;
         for ( const uint32 nodeID : listNodeID )
         {
             const optional<uint32> nodeIndex = findNodeIndexByID( nodeID );
             if ( nodeIndex.has_value() )
-                listRemoved.push_back( _graph._listNode[*nodeIndex]._name );
+                setRemoved.insert( _graph._listNode[*nodeIndex]._name );
         }
-        VectorUtil::removeIf( _graph._listNode, [&listRemoved]( const MaterialGraphNodeDef& node )
-        { return VectorUtil::contains( listRemoved, node._name ); } );
+        VectorUtil::removeIf( _graph._listNode, [&setRemoved]( const MaterialGraphNodeDef& node )
+        { return setRemoved.count( node._name ) != 0; } );
         for ( MaterialGraphNodeDef& node : _graph._listNode )
         {
-            VectorUtil::removeIf( node._listLink, [&listRemoved]( const MaterialGraphLink& link )
-            { return VectorUtil::contains( listRemoved, link._fromNode ); } );
+            VectorUtil::removeIf( node._listLink, [&setRemoved]( const MaterialGraphLink& link )
+            { return setRemoved.count( link._fromNode ) != 0; } );
         }
         resetCanvasState();
         rebuildPins();

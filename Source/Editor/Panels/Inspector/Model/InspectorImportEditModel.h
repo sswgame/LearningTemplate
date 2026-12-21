@@ -109,5 +109,6 @@ namespace sw::editor
         vector<InspectorImportRow> _listRow{};
         vector<ModelMaterialSlot>  _listMaterialSlot{};
         SourceKind                 _kind{ SourceKind::None };
+        uint64                     _seenContentSerial{ 0 }; ///< `_metaText` 를 읽을 때의 `AssetHotReloadSubsystem::getContentChangeSerial`. 같으면 디스크를 다시 읽지 않는다
     };
 } // namespace sw::editor

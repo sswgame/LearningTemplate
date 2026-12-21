@@ -7,6 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -87,6 +88,8 @@ namespace sw::editor
         static void removeParameter( AnimationGraphAsset& inoutGraph, const DocumentEditRecorder& recorder, const hashed_string& name );
         /** @brief 이름 @p name 을 쓰는 칸 수입니다. */
         [[nodiscard]] static uint32 countParameterUses( const AnimationGraphAsset& graph, const hashed_string& name );
+        /** @brief 이름마다 쓰는 칸 수를 한 번 훑어 @p outCounts 에 채웁니다(비어 있는 이름은 세지 않는다). 파라미터 줄마다 `countParameterUses` 로 그래프를 다시 훑지 않는 표 그리기용입니다. */
+        static void collectParameterUseCounts( const AnimationGraphAsset& graph, unordered_map<hashed_string, uint32>& outCounts );
         /** @brief 선언에 없거나 종류가 맞지 않는 이름을 쓰는 칸 수입니다. 0 이 아니면 저장한 글이 로드 오류다. */
         [[nodiscard]] static uint32 countUndeclaredParameterUses( const AnimationGraphAsset& graph );
         /**

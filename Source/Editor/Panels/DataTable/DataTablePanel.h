@@ -92,15 +92,20 @@ namespace sw::editor
         DataTableViewModel                      _model;
         fixed_string<constant::buffer::kMax128> _localizationFilter;
         string                                  _newKeyBuffer; ///< 새 현지화 키 칸의 글(길이 상한 없음 — 잘린 키가 그대로 더해지지 않게)
-        /** @brief 이번 프레임에 보일 행의 인덱스입니다. 프레임마다 지우고 다시 채우는 재사용 버퍼입니다. */
+        /** @brief 보일 행의 인덱스입니다. 표 판 · 검색어 · 보기가 바뀔 때 지우고 다시 채우는 재사용 버퍼입니다. */
         vector<size_t>                      _listVisibleLocalizationIndex;
-        vector<LocalizationCultureProgress> _listCultureProgress; ///< 이번 프레임의 문화권별 진행도(`collectCultureProgress`)
+        vector<LocalizationCultureProgress> _listCultureProgress; ///< 문화권별 진행도(`collectCultureProgress`). 표 판이 바뀔 때 다시 센다
         vector<string>                      _listCultureHeader;   ///< 표 머리의 문화권 열 글. 열 목록이 가리키므로 표를 그리는 동안 둔다
+        string                              _visibleFilterText;   ///< `_listVisibleLocalizationIndex` 를 거른 검색어
         CatalogTableEditor                  _gameDataTable;
         string                              _gameDataEditError; ///< 마지막으로 거절된 표 편집의 이유. 다음 편집이 되거나 문서를 다시 읽으면 지운다
         /** @brief 표 편집기가 본 모델의 게임 데이터 읽기 횟수입니다. 다르면 표 편집기 상태(고른 칸 · 되돌리기 위치)를 지운다. */
         uint32 _seenGameDataLoadCount;
+        /** @brief 진행도 · 보이는 줄을 센 때의 표 판(`DataTableViewModel::getSheetRevision`)입니다. 0 이면 아직 세지 않았다. 표 전체를 훑으니 판 · 검색어 · 보기가 그대로인 프레임은 다시 세지 않는다. */
+        uint32 _progressRevision;
+        uint32 _visibleRevision;
         uint8  _bGameDataRaw;
-        uint8  _bNeedsWorkOnly; ///< 할 일이 남은 행만 본다
+        uint8  _bNeedsWorkOnly;        ///< 할 일이 남은 행만 본다
+        uint8  _bVisibleNeedsWorkOnly; ///< `_listVisibleLocalizationIndex` 를 거른 때의 `_bNeedsWorkOnly`
     };
 } // namespace sw::editor
