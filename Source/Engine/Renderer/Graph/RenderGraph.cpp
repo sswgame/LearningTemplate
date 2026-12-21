@@ -74,16 +74,15 @@ namespace sw
             /** @brief 생산자에서 소비자로 향하는 인접 목록과 노드별 진입 차수입니다. */
             struct DependencyGraph
             {
-                unordered_map<size_t, vector<size_t>> _adjacency;
-                unordered_map<size_t, uint32>         _mapInDegree;
+                vector<vector<size_t>> _listAdjacent; ///< 노드 번호 → 소비자 번호들(노드 번호가 0 부터 이어져 해시 표 대신 배열이다)
+                vector<uint32>         _listInDegree; ///< 노드 번호 → 진입 차수
 
                 void addEdge( size_t from, size_t to )
                 {
                     if ( from == to )
                         return;
-                    vector<size_t>& listAdjacent = _adjacency[from];
-                    if ( VectorUtil::addUnique( listAdjacent, to ) )
-                        ++_mapInDegree[to];
+                    if ( VectorUtil::addUnique( _listAdjacent[from], to ) )
+                        ++_listInDegree[to];
                 }
             };
 
@@ -101,12 +100,8 @@ namespace sw
                     }
                 }
 
-                outGraph._adjacency.reserve( listNode.size() );
-                outGraph._mapInDegree.reserve( listNode.size() );
-                for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
-                {
-                    outGraph._mapInDegree[nodeIndex] = 0;
-                }
+                outGraph._listAdjacent.assign( listNode.size(), vector<size_t>{} );
+                outGraph._listInDegree.assign( listNode.size(), 0u );
 
                 // 2. 같은 리소스를 잇따라 쓰는 패스들을 사슬로 연결한다(Write-after-Write 순서).
                 for ( const auto& [resource, listWriter] : mapResourceWriter )
@@ -174,7 +169,7 @@ namespace sw
                 deque<size_t> queueReady;
                 for ( size_t nodeIndex = 0; nodeIndex < listNode.size(); ++nodeIndex )
                 {
-                    if ( graph._mapInDegree[nodeIndex] == 0 )
+                    if ( graph._listInDegree[nodeIndex] == 0 )
                         queueReady.push_back( nodeIndex );
                 }
 
@@ -190,13 +185,9 @@ namespace sw
                         queueReady.pop_front();
                         level.push_back( listNode[nodeIndex]._name );
 
-                        const auto adjacentIt = graph._adjacency.find( nodeIndex );
-                        if ( adjacentIt == graph._adjacency.end() )
-                            continue;
-
-                        for ( size_t consumerIndex : adjacentIt->second )
+                        for ( size_t consumerIndex : graph._listAdjacent[nodeIndex] )
                         {
-                            uint32& degree = graph._mapInDegree[consumerIndex];
+                            uint32& degree = graph._listInDegree[consumerIndex];
                             if ( degree > 0 )
                                 --degree;
                             if ( degree == 0 )
@@ -213,13 +204,13 @@ namespace sw
             static void reportCycle( const vector<RenderGraphNode>& listNode, DependencyGraph& graph, size_t scheduledCount, size_t activeCount )
             {
                 StringBuilder<constant::buffer::kMax4096> waits;
-                for ( const auto& [producerIndex, listConsumer] : graph._adjacency )
+                for ( size_t producerIndex = 0; producerIndex < graph._listAdjacent.size(); ++producerIndex )
                 {
-                    if ( graph._mapInDegree[producerIndex] == 0 )
+                    if ( graph._listInDegree[producerIndex] == 0 )
                         continue;
-                    for ( size_t consumerIndex : listConsumer )
+                    for ( size_t consumerIndex : graph._listAdjacent[producerIndex] )
                     {
-                        if ( graph._mapInDegree[consumerIndex] > 0 )
+                        if ( graph._listInDegree[consumerIndex] > 0 )
                             waits.appendFormat( "\n  '%#' waits on '%#'", listNode[consumerIndex]._name.c_str(), listNode[producerIndex]._name.c_str() );
                     }
                 }
@@ -821,7 +812,7 @@ namespace sw
 
         // 수명은 실행 순서가 정해진 뒤에야 의미가 있다. "몇 번째 패스에서 처음 또는 마지막으로 쓰이나" 이기 때문이다.
         computeResourceLifetimes();
-        computeQueuePlan( graph._adjacency );
+        computeQueuePlan( graph._listAdjacent );
 
         Plan fullPlan;
         fullPlan._listLevel.reserve( _listCompiledLevel.size() );
@@ -908,19 +899,19 @@ namespace sw
         return true;
     }
 
-    void RenderGraph::computeQueuePlan( const unordered_map<size_t, vector<size_t>>& mapAdjacency )
+    void RenderGraph::computeQueuePlan( const vector<vector<size_t>>& listAdjacent )
     {
         _listQueueStep.assign( getCompiledPassCount(), RenderGraphQueueStep{} );
         _listFinalJoinBatch.clear();
         _asyncBatchCount = 0;
 
         // 소비자 → 생산자들(간선의 역방향). 그래픽스 패스가 기다릴 묶음은 자기 생산자가 속한 묶음이다.
-        unordered_map<size_t, vector<size_t>> mapProducer;
-        for ( const auto& [producerIndex, listConsumer] : mapAdjacency )
+        vector<vector<size_t>> listProducer( listAdjacent.size() );
+        for ( size_t producerIndex = 0; producerIndex < listAdjacent.size(); ++producerIndex )
         {
-            for ( size_t consumerIndex : listConsumer )
+            for ( size_t consumerIndex : listAdjacent[producerIndex] )
             {
-                mapProducer[consumerIndex].push_back( producerIndex );
+                listProducer[consumerIndex].push_back( producerIndex );
             }
         }
 
@@ -948,10 +939,7 @@ namespace sw
                 listBatchOfNode[nodeIndex] = step._batch;
                 return;
             }
-            const auto producerIt = mapProducer.find( nodeIndex );
-            if ( producerIt == mapProducer.end() )
-                return;
-            for ( size_t producerIndex : producerIt->second )
+            for ( size_t producerIndex : listProducer[nodeIndex] )
             {
                 const uint32 batch = listBatchOfNode[producerIndex];
                 if ( batch == kNoBatch || listBatchJoined[batch] != 0 )
@@ -1191,20 +1179,19 @@ namespace sw
                     passCommand = device.createCommandList();
                 if ( passCommand == nullptr )
                 {
-                    // 디바이스가 죽으면 매 프레임 여기로 온다. 같은 오류를 끝없이 되풀이하지 않는다.
-                    // 프로세스에 한 번이다. 그래프가 둘 이상이고 서로 다른 스레드에서 돌 수 있어 `exchange` 로 한 번만 남긴다.
-                    {
-                        SW_LOG_ERROR_ONCE_ID( "Renderer.GraphCommandListUnavailable", "executeParallel: could not create a command list for pass '%#' - nothing was recorded or submitted this frame",
-                                              node._name.c_str() );
-                    }
+                    // 디바이스가 죽으면 매 프레임 여기로 온다. 같은 오류를 끝없이 되풀이하지 않는다(프로세스에 한 번).
+                    SW_LOG_ERROR_ONCE_ID( "Renderer.GraphCommandListUnavailable", "executeParallel: could not create a command list for pass '%#' - nothing was recorded or submitted this frame",
+                                          node._name.c_str() );
                     return false;
                 }
             }
         }
         // 되돌릴 자원이 있을 수 있으면 그 전이를 담을 리스트도 미리 만든다(마지막 레벨이 병렬이면 이어 기록하던 리스트가 없다).
-        if ( _listImportedResource.empty() == false && scratch._pReturnCommandList == nullptr )
+        if ( _listImportedResource.empty() )
+            return true;
+        if ( scratch._pReturnCommandList == nullptr )
             scratch._pReturnCommandList = device.createCommandList();
-        if ( _listImportedResource.empty() == false && scratch._pReturnCommandList == nullptr )
+        if ( scratch._pReturnCommandList == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "Renderer.GraphReturnListUnavailable", "executeParallel: could not create a command list for the final transitions - nothing was recorded or submitted this frame" );
             return false;

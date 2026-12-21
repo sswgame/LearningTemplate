@@ -264,14 +264,7 @@ namespace sw
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
-        int32 calledCount = 0;
-        for ( FollowOwnerAIControllerComponent* pAI : pManager->getComponentRegistry().getAll<FollowOwnerAIControllerComponent>() )
-        {
-            if ( pAI->getOwnerObject() != _player )
-                continue;
-            pAI->recall();
-            ++calledCount;
-        }
+        const int32 calledCount = FollowOwnerAIControllerComponent::recallFollowers( *pManager, _player );
         SW_LOG_INFO_ID( "WesternGameMode.WhistleHorseComing", "[Western] whistle - %# horse(s) coming", calledCount );
     }
 

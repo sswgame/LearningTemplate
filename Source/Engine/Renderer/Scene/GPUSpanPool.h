@@ -121,6 +121,7 @@ namespace sw
             _listAdded.clear();
             _listRetry.clear();
             _bMarkedChange = SW_FALSE;
+            _seenCount     = 0;
         }
 
         /**
@@ -143,6 +144,7 @@ namespace sw
                 }
                 _listAdded.push_back( key );
                 _bMarkedChange = SW_TRUE;
+                ++_seenCount;
                 return _mapEntry.emplace( key, entry ).first->second;
             }
             Entry& entry = it->second;
@@ -150,6 +152,7 @@ namespace sw
             {
                 entry._seenUpdate = _updateCount;
                 entry._markCount  = 0;
+                ++_seenCount;
                 if ( entry.isPlaced() == false )
                     _listRetry.push_back( key ); // 예산 때문에 못 들어간 항목
             }
@@ -166,10 +169,14 @@ namespace sw
         {
             const uint64 retireFenceValue = getRetireFenceValue();
             _listRemoved.clear();
-            for ( const auto& [key, entry] : _mapEntry )
+            // 이번 갱신에서 본 항목 수가 맵 크기와 같으면 안 본 항목이 없다 — 변하지 않는 씬에서 맵 전체를 매 프레임 훑지 않는다.
+            if ( _seenCount != _mapEntry.size() )
             {
-                if ( entry._seenUpdate != _updateCount )
-                    _listRemoved.push_back( key );
+                for ( const auto& [key, entry] : _mapEntry )
+                {
+                    if ( entry._seenUpdate != _updateCount )
+                        _listRemoved.push_back( key );
+                }
             }
             for ( const Key& key : _listRemoved )
             {
@@ -275,6 +282,7 @@ namespace sw
         void clear()
         {
             _mapEntry.clear();
+            _seenCount = 0;
             for ( SpanAllocator& allocator : _arrAllocator )
             {
                 allocator.reset( 0 );
@@ -365,6 +373,7 @@ namespace sw
         vector<Key> _listRemoved;
         RHIFence    _gpuFence;                  ///< 돌려받은 구간의 대기 키(펜스 값)를 내고 GPU 가 끝낸 값을 안다
         uint64      _updateCount{ 0 };          ///< `beginUpdate` 를 부른 수 — 이번 목록에서 본 항목의 표시(`Entry::_seenUpdate`)다
+        size_t      _seenCount{ 0 };            ///< 이번 갱신에서 표시한 항목 수(`mark` 가 센다, `beginUpdate` 가 0 으로)
         uint8       _bMarkedChange{ SW_FALSE }; ///< 이번 갱신에서 새 키를 표시했다(`sweep` 의 바뀜 판정)
     };
 } // namespace sw

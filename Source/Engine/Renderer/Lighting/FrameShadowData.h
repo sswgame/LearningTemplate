@@ -209,6 +209,9 @@ namespace sw
      */
     struct SW_API FrameShadowData
     {
+        /// @brief 접촉 그림자 채널 수입니다(마스크 첨부 RGBA 한 장 — 한 프레임에 접촉 그림자를 받는 빛의 상한).
+        static constexpr uint32 kContactShadowChannelCount = 4;
+
         ShadowAtlasLayout      _layout{};
         ViewShadowData         _mainView{};
         vector<GPULight>       _listTileElement{};                             ///< 라이트 버퍼의 빛 뒤에 붙는 타일 원소(타일마다 `shaderslot::kShadowTileElementCount` 개)
@@ -216,7 +219,7 @@ namespace sw
         vector<float4>         _listLocalBound{};                              ///< 그림자를 드리우는 점광과 스폿의 경계 구(xyz 중심, w 반경). 그림자 컬링 상자에 더한다
         float4                 _contactShadowLights{ kNoContactShadowLights }; ///< 접촉 그림자 채널 넷의 빛 원소 번호(-1 = 빈 채널) — `g_ContactShadowLights`
         /// @brief 접촉 그림자 채널마다 그 빛이 닿는 구(xyz 중심, w 반경 — 방향광은 -1 로 어디에나 닿는다)입니다. 빈 채널은 0 이다(`hasContactShadowsIn`).
-        float4 _arrContactShadowBound[4]{};
+        float4 _arrContactShadowBound[kContactShadowChannelCount]{};
 
         /** @brief 값을 비웁니다. 저장소는 남깁니다. */
         void clear()
@@ -233,8 +236,6 @@ namespace sw
             }
         }
 
-        /// @brief 접촉 그림자 채널 수입니다(마스크 첨부 RGBA 한 장 — 한 프레임에 접촉 그림자를 받는 빛의 상한).
-        static constexpr uint32 kContactShadowChannelCount = 4;
         /// @brief 빈 채널만 있는 `_contactShadowLights` 입니다.
         static constexpr float4 kNoContactShadowLights{ -1.0f, -1.0f, -1.0f, -1.0f };
 

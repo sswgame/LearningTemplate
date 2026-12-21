@@ -15,13 +15,13 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
 
-#include "Game/Framework/Runtime/Base/Trigger/IOverlapOccupantSource.h"
-
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    class OccupantIndex;
+
     /**
      * @class TriggerWeightOverrideComponent
      * @brief 눌림판이 측정하는 무게입니다. 데이터로 덮어쓸 때 씁니다. 없으면 강체(`RigidBodyComponent`, `RigidBody2DComponent`)의 질량을 쓰고, 그것도 없으면 트리거의 기본 무게를 씁니다.
@@ -72,7 +72,6 @@ namespace sw
     public:
         REFLECT_BODY();
         SW_REGISTERED_COMPONENT( GimmickTriggerComponent );
-        REFLECT_INTERFACE( IOverlapOccupantSource, _occupantSourcePort );
 
         /**
          * @brief 병렬 틱 중 남(회로)이 읽어도 됩니다 — 겹침 목록은 게임 스레드의 겹침 사건만 바꾸고, 충격 · 신호는 원자 값입니다.
@@ -83,9 +82,14 @@ namespace sw
         GimmickTriggerComponent();
         ~GimmickTriggerComponent() override = default;
 
+        /** @brief 이미 든 겹친 것 목록(저장된 PROPERTY)을 겹침 색인(`OccupantIndex`)에 넣습니다. 복원 · 핫 리로드는 겹침 사건을 다시 내지 않는다. */
+        void onBeginPlay() override;
+        /** @brief 겹친 것들을 색인에서 뺍니다. 목록은 남아 다음 `onBeginPlay` 가 다시 넣는다. */
+        void onEndPlay() override;
+
         /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
         bool canAcceptOccupant( const GameObject& object ) const;
-        /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록을 씁니다. */
+        /** @brief 바깥(테스트나 게임 규칙)이 겹친 것을 직접 추가하거나 뺍니다. 겹침 사건과 같은 목록 · 겹침 색인을 씁니다(`_listOccupant` 를 바꾸는 유일한 길). */
         void addOccupant( const GameObject& object );
         void removeOccupant( GameObjectHandle handle );
 
@@ -116,6 +120,7 @@ namespace sw
 
     protected:
         void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
 
     private:
         /** @brief 겹치기 시작한 것(`GameObjectEvents::_overlapBegin`)을 거름에 맞으면 겹친 것 목록에 넣습니다. */
@@ -123,8 +128,12 @@ namespace sw
         /** @brief 겹침이 끝난 것(`GameObjectEvents::_overlapEnd`)을 목록에서 뺍니다. 몸과 트리거를 함께 세면 둘 다 나가야 뺍니다. 상대가 사라졌으면 살아 있지 않은 핸들을 모두 뺍니다. */
         void handleOverlapEnd( const OverlapInfo& overlap );
 
+        /** @brief 겹침 색인입니다(등록된 동안 있다). `_listOccupant` 는 `addOccupant` · `removeOccupant` 로만 바꿔 색인과 같이 간다. */
+        OccupantIndex* findOccupantIndex() const;
+
     private:
         OverlapOccupantSourcePort<GimmickTriggerComponent> _occupantSourcePort;       ///< `REFLECT_INTERFACE` 포트(겹친 것 목록을 오르기 구역처럼 기믹을 모르는 쪽에 낸다)
+        GameObjectHandle                                   _indexSource{};            ///< 색인에 적는 이 원천의 오브젝트 핸들(`onRegister` 가 받는다 — `onUnregister` 때는 소유자가 이미 끊겼을 수 있다)
         Subscription                                       _overlapBeginSubscription; ///< 겹침 진입 구독(`handleOverlapBegin`)
         Subscription                                       _overlapEndSubscription;   ///< 겹침 이탈 구독(`handleOverlapEnd`)
         PROPERTY( Category = "Trigger", DisplayName = "Required Tags", Tooltip = "Only objects with all of these tags count; empty counts everything" )

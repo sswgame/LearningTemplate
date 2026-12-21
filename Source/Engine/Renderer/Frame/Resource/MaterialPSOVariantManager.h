@@ -114,6 +114,11 @@ namespace sw
         /** @brief 확장점이 같은 키를 붙잡고 있으면 지금 바로 빌더 줄에 넣습니다(기본 변형이 같은 키를 물었다). */
         void            releaseHeldPSORequest( const MaterialPSOKey& key );
         GPUMeshBatchPSO resolveBatchPSO( RHIPipelineStateHandle passPSO, const MaterialPSORequest& request, RenderViewMode viewMode ) const;
+        /**
+         * @brief 배치 PSO 표가 읽는 입력을 한 줄로 접어 @p outKey 에 담습니다(보기 모드 집합 · 저장소 · 변경 번호 · 패스 PSO · 요청과 그 퍼뮤테이션 해시).
+         * @details 앞 프레임의 값과 같으면 표의 답도 같다 — 조회가 칸마다 공유 잠금을 잡으므로 같을 때는 표를 다시 짓지 않는다(`buildBatchPSOTable`).
+         */
+        void collectBatchTableKey( uint32 viewModeMask, vector<uint64>& outKey ) const;
 
     private:
         /// @brief `ensureMaterialPSOs` 가 이번 프레임 배치에서 모으는 변형 조건입니다. 중복이 없고, 프레임마다 다시 채웁니다.
@@ -126,6 +131,11 @@ namespace sw
         unordered_map<uint64, uint32> _mapRequestIndexScratch;
         vector<BatchPSORowRange>      _listBatchPSORow;
         vector<GPUMeshBatchPSO>       _listBatchPSO;
+        /// @brief 위 표를 지은 입력(`collectBatchTableKey`)입니다. 다음 프레임의 입력이 같으면 표를 그대로 쓴다. 비어 있으면 표가 없다.
+        vector<uint64> _listBatchTableKey;
+        vector<uint64> _listBatchTableKeyScratch;
+        /// @brief 변형을 마지막으로 다 올린 입력입니다(`ensureMaterialPSOs` 가 올리기 앞에서 접는다). 같으면 다시 올리지 않는다.
+        vector<uint64> _listEnsureKey;
         /// @brief `warmPinnedMaterialPSOs` 가 줄에서 꺼낸 미리 만들기 값입니다(게임 스레드가 머티리얼에서 읽었다). 프레임마다 비운다(저장소만 재사용한다).
         vector<MaterialPSOWarmEntry> _listPSOWarmEntryScratch;
         /// @brief 개발 도구가 건 요청 붙잡기(`-gv_psoVariantDelayFrames`)입니다. 배포 · 전용 서버는 nullptr 입니다.
