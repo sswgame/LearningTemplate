@@ -370,8 +370,8 @@ namespace sw
                     bytes[offset + 2] = blue;
                     bytes[offset + 3] = 255;
                 }
-                // 어느 창에도 속하지 않는 픽셀은 다른 프로그램 화면이 찍혔을 수 있어 지운다(알파 0, 색 0).
-                for ( int32 y = 0; y < height; ++y )
+                // 어느 창에도 속하지 않는 픽셀은 다른 프로그램 화면이 찍혔을 수 있어 지운다(알파 0, 색 0). 사각형이 클라이언트 하나면 경계 상자와 같아 지울 픽셀이 없다(픽셀마다 목록을 도는 비용을 건너뛴다).
+                for ( int32 y = 0; context._listRect.size() > 1 && y < height; ++y )
                 {
                     for ( int32 x = 0; x < width; ++x )
                     {

@@ -804,12 +804,12 @@ namespace sw
             listArgument.emplace_back( argument.view() );
             if ( bTileWindows )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder2;
-                textBuilder2.appendFormat( "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, listChild.size() );
-                listArgument.push_back( textBuilder2.toString() );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
-                listArgument.push_back( textBuilder.toString() );
+                argument.clear();
+                argument.appendFormat( "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, listChild.size() );
+                listArgument.emplace_back( argument.view() );
+                argument.clear();
+                argument.appendFormat( "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
+                listArgument.emplace_back( argument.view() );
             }
             if ( params._shaderRequestLogPath.empty() == false )
             {
