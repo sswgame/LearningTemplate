@@ -292,8 +292,6 @@ namespace sw
         XMLElementReadResult         loadRoot( const XMLCatalogRoot& root, ValidationContext& context );
         [[nodiscard]] bool           loadBuilding( const XMLNode& node, ValidationContext& context );
         [[nodiscard]] bool           loadHouseLevel( const XMLNode& node, ValidationContext& context );
-        /** @brief `<Rules>` 한 줄을 읽습니다. 칸이 빠졌거나 범위 밖이면 false 입니다. */
-        [[nodiscard]] bool loadRules( const XMLNode& node, ValidationContext& context );
 
     private:
         GameCatalog<CityTerrainDef>  _terrainCatalog;
