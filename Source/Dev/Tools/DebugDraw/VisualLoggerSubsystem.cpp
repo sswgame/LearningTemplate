@@ -5,7 +5,6 @@
 #include "Core/Base/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"

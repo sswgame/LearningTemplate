@@ -2,7 +2,6 @@
 
 #include "Core/Base/expected.h"
 #include "Core/Log/DebugReplyLine.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"

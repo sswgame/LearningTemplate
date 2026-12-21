@@ -10,7 +10,6 @@
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"

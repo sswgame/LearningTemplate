@@ -3,7 +3,6 @@
 #include "Dev/Tools/Profiling/FrameHitchInjection.h"
 
 #include "Core/Concurrency/atomic.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"

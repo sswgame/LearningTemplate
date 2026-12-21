@@ -9,7 +9,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/FileWritePolicy.h"
 #include "Core/File/ProcessRoots.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 

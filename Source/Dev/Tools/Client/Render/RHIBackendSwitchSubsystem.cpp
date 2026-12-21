@@ -5,7 +5,6 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Concurrency/DevCounter.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 

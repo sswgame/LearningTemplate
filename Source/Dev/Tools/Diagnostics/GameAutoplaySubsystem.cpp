@@ -7,7 +7,6 @@
 #include "pch.h"
 
 #include "Core/Container/vector.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 

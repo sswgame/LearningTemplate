@@ -1,7 +1,6 @@
 #include "pch.h"
 
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 

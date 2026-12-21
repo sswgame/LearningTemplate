@@ -9,7 +9,6 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Process/Process.h"
 #include "Core/Serialization/JSONWriter.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
