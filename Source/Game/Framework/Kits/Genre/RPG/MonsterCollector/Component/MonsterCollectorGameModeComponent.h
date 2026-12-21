@@ -127,7 +127,6 @@ namespace sw
         int32 getFoeHP() const;
         int32 getRemainingBallCount() const { return _remainingBallCount; }
         int32 getCaptureCount() const { return _captureCount; }
-        int32 getTrainerWinCount() const { return _trainerWinCount; }
         int32 getCaptureGoal() const { return _captureGoal; }
         /** @brief 파티 개체 수입니다. 열린 판에서만 부른다. */
         int32 getPartySize() const { return static_cast<int32>( getStorage().getParty().size() ); }
