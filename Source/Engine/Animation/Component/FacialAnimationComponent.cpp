@@ -81,11 +81,23 @@ namespace sw
         _listLiveWeight.assign( listExpression.size(), 0.0f );
         if ( _pLiveSource == nullptr )
             return;
+        // 표정 이름 → 입력 번호 표는 리그 · 입력 · 입력 세대가 바뀔 때만 다시 짓는다 — 프레임마다는 번호로 값만 읽는다.
+        if ( _bLiveInputReady == SW_FALSE || _liveInputGeneration != _pLiveSource->getGeneration() )
+        {
+            _listLiveInput.clear();
+            for ( const FacialPose& pose : listExpression )
+            {
+                _listLiveInput.push_back( _pLiveSource->findInputIndex( pose._name ) );
+            }
+            _liveInputGeneration = _pLiveSource->getGeneration();
+            _bLiveInputReady     = SW_TRUE;
+        }
+        if ( _pLiveSource->hasFrame() == false )
+            return;
         for ( size_t poseIndex = 0; poseIndex < listExpression.size(); ++poseIndex )
         {
-            float32 weight = 0.0f;
-            if ( _pLiveSource->tryGetChannel( listExpression[poseIndex]._name, weight ) )
-                _listLiveWeight[poseIndex] = weight;
+            if ( _listLiveInput[poseIndex].has_value() )
+                _listLiveWeight[poseIndex] = _pLiveSource->getInputValue( *_listLiveInput[poseIndex] );
         }
     }
 
@@ -123,6 +135,8 @@ namespace sw
         , _listSpeechSample{}
         , _listExpressionWeight{}
         , _listLiveWeight{}
+        , _listLiveInput{}
+        , _liveInputGeneration{ 0 }
         , _pLiveSource{ nullptr }
         , _liveSourceSubscriptions{ SW_DELEGATE_METHOD( SubscriptionList<const LiveLinkFaceSource*>::ReleaseFunction, &FacialAnimationComponent::detachLiveSource, this ) }
         , _listExpressionTarget{}
@@ -157,6 +171,7 @@ namespace sw
         , _bLookAtModelReady{ SW_FALSE }
         , _bSpeaking{ SW_FALSE }
         , _bLipSyncSettingsReady{ SW_FALSE }
+        , _bLiveInputReady{ SW_FALSE }
         , _reserved{ 0 }
     {
     }
@@ -212,6 +227,7 @@ namespace sw
         _listExpressionWeight.assign( getFacialRig().getExpressions().size(), 0.0f );
         _boundMeshID.reset();
         _boundSkeletonID.reset();
+        _bLiveInputReady = SW_FALSE;
         // 말하는 중인 트랙의 비즘 번호를 새 리그로 다시 잇는다.
         remapTrackVisemes();
         linkToUnit();
@@ -257,7 +273,8 @@ namespace sw
     {
         if ( pSource == nullptr )
             return {};
-        _pLiveSource = pSource;
+        _pLiveSource     = pSource;
+        _bLiveInputReady = SW_FALSE;
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
         return _liveSourceSubscriptions.issue( pSource );

@@ -52,6 +52,7 @@ namespace sw
             return;
         pSnapshot->_target  = 1.0f;
         pSnapshot->_bDriven = false;
+        _bDirty             = true;
         // 가장 나중에 켠 것이 마지막에 적용된다.
         const SnapshotState moved = *pSnapshot;
         VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( pSnapshot - _listSnapshot.data() ) );
@@ -66,6 +67,7 @@ namespace sw
             {
                 snapshot._target  = 0.0f;
                 snapshot._bDriven = false;
+                _bDirty           = true;
             }
         }
     }
@@ -75,8 +77,12 @@ namespace sw
         SnapshotState* pSnapshot = getOrCreateSnapshot( mixer, name );
         if ( pSnapshot == nullptr )
             return;
-        pSnapshot->_intensity = MathUtil::clamp( intensity, 0.0f, 1.0f ); // 세기는 데이터 값 사이를 섞는 비율이다 - 1 을 넘으면 데이터에 없는 값으로 나간다
-        pSnapshot->_target    = pSnapshot->_intensity;
+        const float32 clamped = MathUtil::clamp( intensity, 0.0f, 1.0f ); // 세기는 데이터 값 사이를 섞는 비율이다 - 1 을 넘으면 데이터에 없는 값으로 나간다
+        // 존이 같은 값을 프레임마다 넣는다 — 값이 그대로면 다시 구하지 않는다.
+        if ( pSnapshot->_intensity != clamped || pSnapshot->_bDriven == false )
+            _bDirty = true;
+        pSnapshot->_intensity = clamped;
+        pSnapshot->_target    = clamped;
         pSnapshot->_bDriven   = true;
     }
 
@@ -120,6 +126,7 @@ namespace sw
 
     void AudioSnapshotMixer::applyMixer( AudioMixer& mixer )
     {
+        _bDirty = true; // 새 그래프는 데이터 기본값에서 시작한다 — 켜 둔 스냅샷을 다시 입힌다
         for ( const BusUserState& state : _listBusUserState )
         {
             applyBusUserState( mixer, state );
@@ -145,6 +152,7 @@ namespace sw
             SnapshotState& snapshot = _listSnapshot[snapshotIndex];
             if ( snapshot._bDriven == false && snapshot._intensity != snapshot._target )
             {
+                _bDirty               = true;
                 const bool    bRising = snapshot._target > snapshot._intensity;
                 const float32 seconds = ( bRising ? snapshot._pDesc->_fadeIn : snapshot._pDesc->_fadeOut ).toSecondsFloat32();
                 const float32 move    = seconds <= 0.0f ? 1.0f : AudioBlockView::kBlockSeconds / seconds;
@@ -155,10 +163,14 @@ namespace sw
             if ( bSnapshotFinished )
             {
                 VectorUtil::removeAt( _listSnapshot, static_cast<size_t>( snapshotIndex ) );
+                _bDirty = true;
                 continue;
             }
             ++snapshotIndex;
         }
+        if ( _bDirty == false )
+            return;
+        _bDirty = false;
 
         const AudioMixerDef& desc = mixer.getDesc();
 

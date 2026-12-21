@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
@@ -19,11 +20,13 @@ namespace sw
         /** @brief 포즈 이름이 모두 비지 않았고 겹치지 않는지 봅니다. 어긋난 줄마다 오류를 남깁니다. */
         bool hasUniquePoseNames( const vector<FacialPose>& listPose, const utf8* pListName, string_view sourceLabel )
         {
-            bool bValid = true;
+            bool                         bValid = true;
+            unordered_set<hashed_string> setSeen;
+            setSeen.reserve( listPose.size() );
             for ( size_t poseIndex = 0; poseIndex < listPose.size(); ++poseIndex )
             {
                 const hashed_string& name = listPose[poseIndex]._name;
-                if ( name.empty() == false && VectorUtil::findIndexBy<&FacialPose::_name>( listPose, name ) == poseIndex )
+                if ( name.empty() == false && setSeen.insert( name ).second )
                     continue;
                 SW_LOG_ERROR_ID( "FacialRig.FacialRigEntryNeeds", "Facial rig '%#': %# entry %# needs a unique, non-empty _name", sourceLabel, pListName, poseIndex );
                 bValid = false;
@@ -70,8 +73,15 @@ namespace sw
 
     bool FacialRig::validate( const vector<hashed_string>& listMorphTargetName, const Skeleton& skeleton, string_view sourceLabel ) const
     {
-        auto hasTarget = [&listMorphTargetName]( const hashed_string& name )
-        { return VectorUtil::contains( listMorphTargetName, name ); };
+        // 모프 타깃 이름은 한 번 집합으로 만든다 — 포즈 · 타깃마다 목록을 훑지 않는다.
+        unordered_set<hashed_string> setMorphTargetName;
+        setMorphTargetName.reserve( listMorphTargetName.size() );
+        for ( const hashed_string& targetName : listMorphTargetName )
+        {
+            setMorphTargetName.insert( targetName );
+        }
+        auto hasTarget = [&setMorphTargetName]( const hashed_string& name )
+        { return setMorphTargetName.find( name ) != setMorphTargetName.end(); };
         bool bValid          = true;
         auto validateTargets = [&]( const vector<FacialPose>& listPose )
         {

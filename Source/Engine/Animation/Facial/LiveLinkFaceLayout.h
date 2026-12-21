@@ -12,6 +12,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -154,8 +155,12 @@ namespace sw
         /** @brief 받은 프레임이 있는지입니다. */
         bool hasFrame() const { return _bHasFrame; }
 
-        /** @brief 채널 @p channel 의 지금 값(보통 0..1)입니다. 이 입력이 내지 않는 채널이면 false 입니다. */
-        [[nodiscard]] bool tryGetChannel( const hashed_string& channel, float32& outWeight ) const;
+        /** @brief 표정 @p expression 의 입력 번호입니다. 이 입력이 내지 않는 표정이면 비어 있습니다(해시 조회 — 번호는 `getGeneration` 이 같은 동안 유효하다). */
+        [[nodiscard]] optional<uint32> findInputIndex( const hashed_string& expression ) const;
+        /** @brief 입력 @p index(`findInputIndex`)의 지금 값(보통 0..1)입니다. 받은 프레임이 없으면(`hasFrame`) 0 입니다. */
+        float32 getInputValue( uint32 index ) const { return _listExpression[index]._value; }
+        /** @brief `initialize` 를 다시 부를 때마다 오르는 번호입니다. 입력 번호를 캐시한 쪽이 견줘 다시 짓는다. */
+        uint32 getGeneration() const { return _generation; }
 
     private:
         struct ExpressionInput
@@ -166,8 +171,10 @@ namespace sw
             float32         _value{ 0.0f };
         };
 
-        vector<ExpressionInput> _listExpression;
-        uint32                  _channelCount;
-        uint8                   _bHasFrame : 1;
+        vector<ExpressionInput>              _listExpression;
+        unordered_map<hashed_string, uint32> _mapExpressionIndex; ///< 표정 이름 → `_listExpression` 번호
+        uint32                               _channelCount;
+        uint32                               _generation;
+        uint8                                _bHasFrame : 1;
     };
 } // namespace sw

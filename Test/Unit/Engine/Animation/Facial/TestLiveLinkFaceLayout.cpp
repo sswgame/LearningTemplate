@@ -139,22 +139,25 @@ SW_TEST_CASE( LiveLinkFaceTest, SourceSumsScaledChannels )
 
     LiveLinkFaceSource source{};
     source.initialize( layout, mapping );
-    float32 weight{ -1.0f };
     SW_EXPECT_FALSE( source.hasFrame() );
-    SW_EXPECT_FALSE( source.tryGetChannel( hashed_string{ "Smile" }, weight ) );
+    const optional<uint32> smileInput = source.findInputIndex( hashed_string{ "Smile" } );
+    SW_EXPECT_TRUE( smileInput.has_value() );
+    SW_EXPECT_FALSE( source.findInputIndex( hashed_string{ "Frown" } ).has_value() );
 
     source.applyFrame( Util::makeFrame() );
     SW_EXPECT_TRUE( source.hasFrame() );
-    SW_EXPECT_TRUE( source.tryGetChannel( hashed_string{ "Smile" }, weight ) );
-    SW_EXPECT_NEAR( 0.75f, weight, 0.0001f );
-    SW_EXPECT_FALSE( source.tryGetChannel( hashed_string{ "Frown" }, weight ) );
+    SW_EXPECT_NEAR( 0.75f, source.getInputValue( *smileInput ), 0.0001f );
 
     // 값 수가 배치 표와 다른 프레임은 무시한다 — 앞 값이 남는다
     LiveLinkFaceFrame shortFrame{};
     shortFrame._listValue = { 1.0f };
     source.applyFrame( shortFrame );
-    SW_EXPECT_TRUE( source.tryGetChannel( hashed_string{ "Smile" }, weight ) );
-    SW_EXPECT_NEAR( 0.75f, weight, 0.0001f );
+    SW_EXPECT_NEAR( 0.75f, source.getInputValue( *smileInput ), 0.0001f );
+
+    // 다시 초기화하면 세대가 올라 입력 번호를 캐시한 쪽이 다시 짓는다
+    const uint32 generation = source.getGeneration();
+    source.initialize( layout, mapping );
+    SW_EXPECT_TRUE( source.getGeneration() != generation );
 }
 
 /** @brief [LiveLinkFaceTest] 배치 표는 빈 이름 · 겹친 이름 · 빈 목록을 받지 않는다 */
