@@ -102,7 +102,7 @@ namespace sw::editor
                 }
                 result._listLine.push_back( line );
                 ScopedLock<mutex> lock{ pLiveOutput->_mutex };
-                pLiveOutput->_listLine.push_back( line ); // 도는 동안 게임 스레드가 가져간다(`takeLines`)
+                pLiveOutput->_listLine.push_back( std::move( line ) ); // 도는 동안 게임 스레드가 가져간다(`takeLines`). 줄은 다음 읽기가 다시 채운다
             }
             const expected<int32> waited = pProcess->waitForExit();
             if ( waited.has_value() )
