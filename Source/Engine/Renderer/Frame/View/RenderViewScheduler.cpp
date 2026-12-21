@@ -26,6 +26,7 @@ namespace sw
         : _listEntry{}
         , _listScratchListOverdue{}
         , _listScratchRenderCount{}
+        , _listScratchEntryIndex{}
         , _listScratchListOrder{}
         , _listScratchCandidate{}
         , _listScratchCameraOutput{}
@@ -34,15 +35,15 @@ namespace sw
     {
     }
 
-    RenderViewScheduler::Entry& RenderViewScheduler::getOrCreateEntry( uint64 viewID )
+    uint32 RenderViewScheduler::getOrCreateEntryIndex( uint64 viewID )
     {
-        Entry* pFound = VectorUtil::findBy<&Entry::_viewID>( _listEntry, viewID );
+        const Entry* pFound = VectorUtil::findBy<&Entry::_viewID>( _listEntry, viewID );
         if ( pFound != nullptr )
-            return *pFound;
+            return static_cast<uint32>( pFound - _listEntry.data() );
         Entry entry;
         entry._viewID = viewID;
         _listEntry.push_back( entry );
-        return _listEntry.back();
+        return static_cast<uint32>( _listEntry.size() - 1 );
     }
 
     uint32 RenderViewScheduler::schedule( float64 now, const Candidate* pCandidate, uint32 candidateCount, uint32 maxListed, const RenderViewBudget& budget, uint8* pOutListed,
@@ -58,12 +59,15 @@ namespace sw
         _listScratchListOverdue.resize( candidateCount );
         _listScratchListOrder.resize( candidateCount );
         _listScratchRenderCount.resize( candidateCount );
+        _listScratchEntryIndex.resize( candidateCount ); // 기록은 이 반복에서만 늘고 지우기는 맨 끝이라 번호가 끝까지 유효하다
         for ( uint32 index = 0; index < candidateCount; ++index )
         {
-            const Candidate& candidate = pCandidate[index];
-            Entry&           entry     = getOrCreateEntry( candidate._viewID );
-            entry._bSeen               = SW_TRUE;
-            float64 overdue            = RenderViewSchedulerInternal::kNeverRenderedOverdue;
+            const Candidate& candidate    = pCandidate[index];
+            const uint32     entryIndex   = getOrCreateEntryIndex( candidate._viewID );
+            Entry&           entry        = _listEntry[entryIndex];
+            entry._bSeen                  = SW_TRUE;
+            _listScratchEntryIndex[index] = entryIndex;
+            float64 overdue               = RenderViewSchedulerInternal::kNeverRenderedOverdue;
             if ( entry._lastRenderTime >= 0.0 )
             {
                 const float64 interval = candidate._updateRate > 0.0f ? 1.0 / static_cast<float64>( candidate._updateRate ) : 0.0;
@@ -127,7 +131,7 @@ namespace sw
         {
             if ( pOutRender[index] == SW_FALSE )
                 continue;
-            Entry& entry          = getOrCreateEntry( pCandidate[index]._viewID );
+            Entry& entry          = _listEntry[_listScratchEntryIndex[index]];
             entry._lastRenderTime = now;
             ++entry._renderCount;
         }
