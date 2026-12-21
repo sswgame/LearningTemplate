@@ -35,6 +35,12 @@ namespace sw
         return VectorUtil::findBy<&RenderPassAttachment::_name>( _listAttachment, name );
     }
 
+    optional<uint32> RenderPipelineDesc::findAttachmentIndex( const hashed_string& name ) const
+    {
+        const optional<size_t> index = VectorUtil::findIndexBy<&RenderPassAttachment::_name>( _listAttachment, name );
+        return index.has_value() ? optional<uint32>{ static_cast<uint32>( *index ) } : optional<uint32>{};
+    }
+
     bool RenderPipelineAsset::load( const AssetID& assetID, SerializeFormat format )
     {
         if ( format != SerializeFormat::XML )
@@ -1330,13 +1336,16 @@ namespace sw
                     pass._resolvedMaterialFilter._excludedDefine = pass._excludedMaterialDefine;
                 const RenderPassAttachment* pDepth = pass._depthAttachment.empty() ? nullptr : desc.findAttachment( pass._depthAttachment );
                 pass._resolvedDepthRole            = pDepth != nullptr ? pDepth->_resolvedRole : EngineTextureRole::Invalid;
+                pass._resolvedDepthIndex           = pass._depthAttachment.empty() ? optional<uint32>{} : desc.findAttachmentIndex( pass._depthAttachment );
                 pass._listResolvedInput.clear();
                 pass._listResolvedColorOutput.clear();
+                pass._listResolvedOutputIndex.clear();
                 auto resolveAttachment = [&desc]( const hashed_string& attachmentName, string_view passRole ) -> RenderGraphPassDesc::ResolvedAttachment
                 {
                     const RenderPassAttachment*             pAttachment = desc.findAttachment( attachmentName );
                     RenderGraphPassDesc::ResolvedAttachment resolved{};
-                    resolved._attachment = attachmentName;
+                    resolved._attachment    = attachmentName;
+                    resolved._declaredIndex = desc.findAttachmentIndex( attachmentName );
                     // 패스가 적은 역할이 첨부 선언을 덮는다. 모르는 글은 Invalid 로 두고 검증(`validatePassInputRoles`)이 알린다.
                     if ( passRole.empty() == false )
                         (void)tryParseAttachmentRole( passRole, resolved._role ); // 실패하면 쓰지 않는다
@@ -1357,7 +1366,10 @@ namespace sw
                 for ( const hashed_string& outputName : pass._listOutput )
                 {
                     const RenderPassAttachment* pOutput = desc.findAttachment( outputName );
-                    if ( pOutput != nullptr && isDepthAttachment( pOutput ) == false )
+                    if ( pOutput == nullptr )
+                        continue;
+                    pass._listResolvedOutputIndex.push_back( static_cast<uint32>( pOutput - desc._listAttachment.data() ) );
+                    if ( isDepthAttachment( pOutput ) == false )
                         pass._listResolvedColorOutput.push_back( resolveAttachment( outputName, string_view{} ) );
                 }
                 if ( pass._type == RenderPassKind::Fullscreen )

@@ -21,7 +21,7 @@ namespace sw
                 const string_view key( getEnumName( role ) );
                 if ( isFieldOf( key ) )
                 {
-                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineTexture, static_cast<uint32>( role ), key };
+                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineTexture, static_cast<uint32>( role ) };
                     return true;
                 }
             }
@@ -32,7 +32,7 @@ namespace sw
                                             fieldName.substr( declaredName.size() ) == kBindlessIndexFieldSuffix;
                 if ( bFieldOfBuffer )
                 {
-                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ), declaredName };
+                    outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) };
                     return true;
                 }
             }

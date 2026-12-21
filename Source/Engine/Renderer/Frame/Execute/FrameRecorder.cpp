@@ -812,7 +812,7 @@ namespace sw
             SW_LOG_WARNING_ONCE_ID( "FrameRecorder.VisualizedAttachmentMemoryless", "gpu.show: attachment '%#' lives only in tile memory (memoryless) - showing the normal output", attachment.c_str() );
             return;
         }
-        registerPassTexture( context, attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), name );
+        registerPassTexture( context, EngineTextureRole::SourceColor, name );
     }
 
     void FrameRecorder::scanPassOutputsForNan( IRHIDevice* pDevice )
@@ -1443,10 +1443,10 @@ namespace sw
             _disabledInputRoleMask |= bit;
     }
 
-    const hashed_string& FrameRecorder::inputRoleName( EngineTextureRole role ) const
+    EngineTextureRole FrameRecorder::resolveInputRole( EngineTextureRole role )
     {
         // Invalid 는 로드 검증이 첨부 역할로 받지 않는다(tryParseAttachmentRole). 닿으면 원본 색 칸으로 둔다.
-        return attachmentNames().getEngineTexture( role < EngineTextureRole::Count ? role : EngineTextureRole::SourceColor );
+        return role < EngineTextureRole::Count ? role : EngineTextureRole::SourceColor;
     }
 
     void FrameRecorder::registerDeclaredInputs( FramePassContext& context, const RenderGraphPassDesc& passDesc )
@@ -1457,7 +1457,7 @@ namespace sw
             if ( ( _disabledInputRoleMask & ( 1u << static_cast<uint32>( role ) ) ) != 0 )
                 continue;
             // 이 뷰에서 빠진 패스의 출력은 걸리지 않는다(`registerPassTexture`) — 로드 검증 3-7 이 선택 입력만 그렇게 읽게 한다.
-            registerPassTexture( context, inputRoleName( role ), input._attachment );
+            registerPassTexture( context, resolveInputRole( role ), input._attachment );
         }
     }
 } // namespace sw

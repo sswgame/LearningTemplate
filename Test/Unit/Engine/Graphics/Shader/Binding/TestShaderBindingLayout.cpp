@@ -362,7 +362,7 @@ SW_TEST_CASE( ShaderBindingLayoutTest, EngineCbPlansFollowTheDeclaringBuffer )
 }
 
 /**
- * @brief [ShaderBindingLayoutTest] 자동 번호 키: 번호 칸 선언(shaderslot::tryParseBindlessIndexField)에 있는 엔진 텍스처 · 구조 버퍼 칸만이고, 키는 그 선언의 레지스트리 키다
+ * @brief [ShaderBindingLayoutTest] 자동 번호 키: 번호 칸 선언(shaderslot::tryParseBindlessIndexField)에 있는 엔진 텍스처 · 구조 버퍼 칸만이고, 칸은 그 선언의 열거자(역할 · 구조 버퍼)를 든다
  * @details 이름이 Index 로 끝나도 선언에 없으면 대상이 아니다(`g_FooIndex` · `g_Index` · `g_WideIndex`). 변이: 접미사로 가르면 그 셋이 키를 받아 단언이 진다.
  */
 SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
@@ -379,22 +379,37 @@ SW_TEST_CASE( ShaderBindingLayoutTest, AutoIndexKeyRules )
     cb._listVariable.push_back( Util::makeVariable( "g_SwPrevInstanceWorldsIndex", 28, 4 ) );
     cb._listVariable.push_back( Util::makeVariable( "g_FooIndex", 32, 4 ) );
 
-    const ShaderBindingLayout layout    = Util::makeSingleStage( reflection );
-    const auto                expectKey = [&layout]( const utf8* pField, const utf8* pKey )
+    const ShaderBindingLayout layout        = Util::makeSingleStage( reflection );
+    const auto                findMember    = [&layout]( const utf8* pField )
     {
         const ShaderEngineCbMember* pMember = Util::findCbMember( layout, pField );
         SW_REQUIRE_NOT_NULL( pMember );
-        SW_EXPECT_TRUE( pKey != nullptr ? pMember->_autoIndexKey == Util::name( pKey ) : pMember->_autoIndexKey.empty() );
+        return pMember;
     };
+    const auto expectTexture = [&findMember]( const utf8* pField, EngineTextureRole role )
+    {
+        const ShaderEngineCbMember* pMember = findMember( pField );
+        SW_REQUIRE_TRUE( pMember->_autoIndexTexture.has_value() );
+        SW_EXPECT_TRUE( *pMember->_autoIndexTexture == role );
+        SW_EXPECT_FALSE( pMember->_autoIndexBuffer.has_value() );
+    };
+    const auto expectBuffer = [&findMember]( const utf8* pField, EngineStructuredBuffer buffer )
+    {
+        const ShaderEngineCbMember* pMember = findMember( pField );
+        SW_REQUIRE_TRUE( pMember->_autoIndexBuffer.has_value() );
+        SW_EXPECT_TRUE( *pMember->_autoIndexBuffer == buffer );
+        SW_EXPECT_FALSE( pMember->_autoIndexTexture.has_value() );
+    };
+    const auto expectNone = [&findMember]( const utf8* pField ) { SW_EXPECT_FALSE( findMember( pField )->isAutoIndex() ); };
 
-    expectKey( "g_ShadowMapIndex", "ShadowMap" );
-    expectKey( "g_SwPrevInstanceWorldsIndex", "g_SwPrevInstanceWorlds" ); // 구조 버퍼 PreviousInstanceWorlds 의 칸 — 키는 선언 이름 그대로다(레지스트리는 열거자로 찾는다)
-    expectKey( "g_IndexCount", nullptr );
-    expectKey( "g_FirstIndexOffset", nullptr );
-    expectKey( "g_Index", nullptr );
-    expectKey( "g_WideIndex", nullptr );
-    expectKey( "g_FooIndex", nullptr ); // 엔진 텍스처 · 구조 버퍼가 아닌 이름
-    expectKey( "g_Time", nullptr );
+    expectTexture( "g_ShadowMapIndex", EngineTextureRole::ShadowMap );
+    expectBuffer( "g_SwPrevInstanceWorldsIndex", EngineStructuredBuffer::PreviousInstanceWorlds ); // 구조 버퍼의 칸 — 레지스트리는 열거자로 찾는다
+    expectNone( "g_IndexCount" );
+    expectNone( "g_FirstIndexOffset" );
+    expectNone( "g_Index" );
+    expectNone( "g_WideIndex" );
+    expectNone( "g_FooIndex" ); // 엔진 텍스처 · 구조 버퍼가 아닌 이름
+    expectNone( "g_Time" );
 }
 
 /**

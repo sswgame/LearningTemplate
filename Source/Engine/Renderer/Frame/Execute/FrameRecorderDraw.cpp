@@ -348,7 +348,7 @@ namespace sw
         if ( bCacheLayer )
         {
             const TransientAttachmentPool::Attachment& layer = _state._shadowCache.getLayer();
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::LocalShadowMap ), layer._texture, layer._srv );
+            context._resourceRegistry.registerTexture( EngineTextureRole::LocalShadowMap, layer._texture, layer._srv );
         }
         // 캐시한 타일을 먼저 모두 복원한다 — 칸이 겹치지 않아 순서가 그림을 바꾸지 않고, 그 뒤 움직이는 배치 · 모든 배치를 타일 묶음 둘로 그린다.
         const RHIPipelineStateHandle                         restorePSO = _psoManager.getEnginePSO( RenderPassKind::ShadowCacheRestore );
@@ -384,24 +384,24 @@ namespace sw
         return _pActiveView->_shadowCullSlot;
     }
 
-    void FrameRecorder::registerPassTexture( FramePassContext& context, const hashed_string& canonicalName, const hashed_string& attachmentName )
+    void FrameRecorder::registerPassTexture( FramePassContext& context, EngineTextureRole role, const hashed_string& attachmentName )
     {
         // 상태는 옮기지 않는다 — 선언한 입력은 레벨 콜백이 셰이더 읽기로 옮겼다(꺼진 효과가 가리키는 원본은 그 효과 패스의 입력 선언이 옮겼다). 패스 기록 면에는 텍스처 전이가 없다.
         const TransientAttachmentPool::Attachment& attachment = findTransientAttachment( attachmentName );
         // 이 뷰에 없는 첨부(빠진 패스의 출력: 꺼진 SSAO · 데칼 없는 DBuffer · 타일 없는 점광 그림자 아틀라스)는 걸지 않는다. 셰이더는 그 역할의 기본값을 쓴다.
         if ( attachment._texture == nullptr )
             return;
-        context._resourceRegistry.registerTexture( canonicalName, attachment._texture, attachment._srv );
+        context._resourceRegistry.registerTexture( role, attachment._texture, attachment._srv );
         // 원본을 비켜 읽는 효과(블룸)는 그 원본의 텍셀 크기로 비켜야 한다. 반해상도 첨부면 프레임 텍셀의 두 배다. context 는 패스마다 시드의 사본이라 다음 패스로 새지 않는다.
-        const optional<float4> texel = computeRoleTexel( canonicalName, attachment._width, attachment._height );
+        const optional<float4> texel = computeRoleTexel( role, attachment._width, attachment._height );
         if ( texel.has_value() )
             context._passValues.setFloat4( engineConstantNames().get( EngineConstant::SourceTexel ), *texel );
     }
 
-    optional<float4> FrameRecorder::computeRoleTexel( const hashed_string& canonicalName, uint32 width, uint32 height )
+    optional<float4> FrameRecorder::computeRoleTexel( EngineTextureRole role, uint32 width, uint32 height )
     {
         const bool bNoPixels = width == 0 || height == 0;
-        if ( bNoPixels || canonicalName != attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ) )
+        if ( bNoPixels || role != EngineTextureRole::SourceColor )
             return nullopt;
         const float32 widthF  = static_cast<float32>( width );
         const float32 heightF = static_cast<float32>( height );
@@ -425,13 +425,12 @@ namespace sw
             return;
 
         // 역할 하나가 칸 하나라 고를 것이 없다 — 한 패스가 어떤 역할을 함께 읽어도 겹치지 않는다(예전에는 네 칸을 나눠 써 선언 밖에서 거는 쿠키 · 노출이 부딪혔다).
-        // 이 함수는 드로우 루프 안에서 불린다. 이름은 `AttachmentNames` 가 한 번 intern 한 표에서 꺼낸다(드로우마다 intern 하지 않는다).
-        const AttachmentNames& names = attachmentNames();
+        // 이 함수는 드로우 루프 안에서 불린다. 레지스트리는 역할 열거자 배열이라 칸마다 이름 조회가 없다.
         for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
         {
-            const RHIBindlessTexture* pRegistered = context._resourceRegistry.findTexture( names.getEngineTexture( role ) );
-            if ( pRegistered != nullptr && pRegistered->_srv != kInvalidDescriptorIndex )
-                (void)context._pCmd->bindTextureParameter( role, pRegistered->_srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
+            const RHIBindlessTexture& registered = context._resourceRegistry.getTexture( role );
+            if ( registered._srv != kInvalidDescriptorIndex )
+                (void)context._pCmd->bindTextureParameter( role, registered._srv ); // 에뮬 칸을 읽는 셰이더라 번호는 0 이다
         }
     }
 
@@ -514,7 +513,7 @@ namespace sw
     {
         const FrameRainOcclusion& rain = _state._rainOcclusion;
         if ( rain.isDrawn() )
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::RainOcclusion ), rain.getDepth()._texture, rain.getDepth()._srv );
+            context._resourceRegistry.registerTexture( EngineTextureRole::RainOcclusion, rain.getDepth()._texture, rain.getDepth()._srv );
     }
 
     void FrameRecorder::drawRainOcclusion()
@@ -553,7 +552,7 @@ namespace sw
         if ( _state._surfaceDeform._texture.isReady() == false )
             return;
         const Texture2D* pDeform = _state._surfaceDeform._texture.getOperation()->getTexture();
-        context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SurfaceDeform ), pDeform->getHandle(), pDeform->getSRV() );
+        context._resourceRegistry.registerTexture( EngineTextureRole::SurfaceDeform, pDeform->getHandle(), pDeform->getSRV() );
     }
 
     void FrameRecorder::registerInstanceBuffer( FramePassContext& context )
@@ -627,11 +626,11 @@ namespace sw
         // 뷰의 후처리 텍스처는 셋업이 이번 프레임에 읽힌 것만 골라 두었다(`applyViewEngineConstants`). 걸린 것이 없으면 셰이더는 그 효과를 끈 상수를 받았다.
         const FrameViewTarget& view = *_pActiveView;
         if ( view._pColorGradingLUT != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::ColorGradingLUT ), view._pColorGradingLUT->getHandle(), view._pColorGradingLUT->getSRV() );
+            context._resourceRegistry.registerTexture( EngineTextureRole::ColorGradingLUT, view._pColorGradingLUT->getHandle(), view._pColorGradingLUT->getSRV() );
         if ( view._pColorGradingLUTBlend != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::ColorGradingLUTBlend ), view._pColorGradingLUTBlend->getHandle(), view._pColorGradingLUTBlend->getSRV() );
+            context._resourceRegistry.registerTexture( EngineTextureRole::ColorGradingLUTBlend, view._pColorGradingLUTBlend->getHandle(), view._pColorGradingLUTBlend->getSRV() );
         if ( view._pBloomDirtMask != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::BloomDirtMask ), view._pBloomDirtMask->getHandle(), view._pBloomDirtMask->getSRV() );
+            context._resourceRegistry.registerTexture( EngineTextureRole::BloomDirtMask, view._pBloomDirtMask->getHandle(), view._pBloomDirtMask->getSRV() );
     }
 
     void FrameRecorder::registerLightBuffer( FramePassContext& context )
@@ -639,7 +638,7 @@ namespace sw
         // 2D 빛 쿠키 아틀라스 — 쿠키를 쓴 빛이 있는 프레임에만 역할 텍스처로 건다(셰이더는 g_LightCookieAtlasIndex 로 걸렸는지 본다).
         const Texture2D* pCookieAtlas = _state._cookieAtlas.hasCookies() ? _state._cookieAtlas.findAtlas() : nullptr;
         if ( pCookieAtlas != nullptr )
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::LightCookieAtlas ), pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
+            context._resourceRegistry.registerTexture( EngineTextureRole::LightCookieAtlas, pCookieAtlas->getHandle(), pCookieAtlas->getSRV() );
         // 개수는 버퍼가 없어도 채운다. 셰이더는 0 이면 빛을 돌지 않는다(앰비언트만).
         context._passValues.setUint( engineConstantNames().get( EngineConstant::SwLightCount ), _state._lightBuffer.isBindable() ? _state._lightBuffer.getCount() : 0u );
         // 셰이더 읽기 도우미의 범위(빛 · 그림자 타일 · 그리드 · 프로브) — 버퍼의 원소 수다. 걸지 않은 버퍼는 0 이라 아무것도 읽지 않는다.
@@ -737,13 +736,12 @@ namespace sw
         // 그리기마다 바뀌는 값은 루트/푸시 상수로 싣는다. 커맨드 리스트에 값이 그대로 들어가므로 드로우끼리 덮어쓸 수 없고 PassCB 는 패스당 하나면 된다.
         // 그림자 타일 원소 · 첫 슬롯은 비워 둔다. 타일을 묶어 그리는 묶음만 그 뒤에 덮는다(`drawBatchGroup`). 화면 회전 수는 미리 돌린 백버퍼에 쓰는 풀스크린 그리기만 0 이 아니다.
         // 원본(SourceColor) 번호도 루트로 싣는다(binding.hlsli g_SwDrawSource). 쿠키 칸 · 이어 그린 후처리처럼 원본만 바뀌는 그리기가 PassCB 칸을 새로 잡지 않는다.
-        const hashed_string&      sourceName = attachmentNames().getEngineTexture( EngineTextureRole::SourceColor );
-        const RHIBindlessTexture* pSource    = context._resourceRegistry.findTexture( sourceName );
-        DrawRootConstants         root       = context._drawRoot;
-        root._shadowTileEntry                = constant::invalid_index::kUint32;
-        root._shadowTileFirstSlot            = 0u;
-        root._surfaceQuarterTurns            = surfaceQuarterTurns;
-        root._source                         = pSource != nullptr ? static_cast<uint32>( pSource->_srv ) : constant::invalid_index::kUint32;
+        const RHIBindlessTexture& source = context._resourceRegistry.getTexture( EngineTextureRole::SourceColor );
+        DrawRootConstants         root   = context._drawRoot;
+        root._shadowTileEntry            = constant::invalid_index::kUint32;
+        root._shadowTileFirstSlot        = 0u;
+        root._surfaceQuarterTurns        = surfaceQuarterTurns;
+        root._source                     = static_cast<uint32>( source._srv );
         context._pCmd->setGraphicsRootConstants( context._lastLayoutRootDwords, &root, 0 );
 
         // 앞 드로우가 이미 올린 슬롯에 다른 값을 다시 쓰지 않는다 — GPU 가 나중에 읽는 DX12 · Vulkan 에서는 그 패스의 모든 드로우가 마지막 값을 본다
@@ -758,8 +756,8 @@ namespace sw
         const bool                bVersionsSame   = context._lastCbValuesVersion == valuesVersion && context._lastCbRegistryVersion == registryVersion && context._lastCbLayoutHash == cbLayoutHash;
         const uint64              cbBytesHash     = bVersionsSame ? context._lastCbBytesHash
                                                                   : ShaderParameterBinder::hashPassConstantBuffer( passPlan, context._resourceRegistry, context._passValues,
-                                                                                                  context._bLastLayoutReadsRootSource != SW_FALSE ? &sourceName : nullptr );
-        const bool                bBytesSame      = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
+                                                                                                  context._bLastLayoutReadsRootSource != SW_FALSE ? optional<EngineTextureRole>{ EngineTextureRole::SourceColor } : optional<EngineTextureRole>{} );
+        const bool bBytesSame = bVersionsSame || ( context._lastCbLayoutHash == cbLayoutHash && context._lastCbBytesHash == cbBytesHash );
         // 버퍼의 바이트가 이미 맞나(올리기를 건너뛴다)와, 슬롯 상태까지 그대로인가(리소스 재바인딩을 건너뛴다)는 따로다. 후자는 레지스트리가 그대로이고 PSO 도 같아야 한다 —
         // 슬롯 상태는 PSO 가 바뀌거나 패스를 여는 순간 비고(FramePassContext::_lastBindPSO), 에뮬 백엔드는 원본 같은 엔진 텍스처를 레지스트리대로 칸에 건다.
         // 올려야 하면 늘 새 슬롯을 받는다 — 슬롯은 받은 문맥이 한 번만 쓴다. 문맥은 값으로 복사되므로(프레임 시드 · 패스 진입) "아직 그리지 않은 슬롯" 을 문맥으로 가를 수 없고,
@@ -1188,7 +1186,7 @@ namespace sw
             LightCookieAtlas::computeCellRect( draw._cell, cellX, cellY, cellSize );
             _pCmd->setViewport( FrameRecorderDrawInternal::makeCellViewport( cellX, cellY, cellSize ) );
             context._resourceRegistry.reset();
-            context._resourceRegistry.registerTexture( attachmentNames().getEngineTexture( EngineTextureRole::SourceColor ), draw._pTexture->getHandle(), draw._pTexture->getSRV() );
+            context._resourceRegistry.registerTexture( EngineTextureRole::SourceColor, draw._pTexture->getHandle(), draw._pTexture->getSRV() );
             drawFullscreen( context, pso );
         }
         _pCmd->endRenderPass();

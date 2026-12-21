@@ -62,71 +62,54 @@ namespace sw
     {
         struct FrameViewResourcesInternal
         {
-            /** @brief 파이프라인이 선언한 첨부 가운데 @p name 의 자리입니다. 선언되지 않은 이름(Swapchain)이면 비어 있습니다. */
-            static optional<size_t> findAttachmentIndex( const RenderPipelineDesc& pipelineDesc, const hashed_string& name )
+            /** @brief 선언한 첨부 @p index 의 칸을 올립니다. 칸은 선언한 첨부 자리마다 하나다(선언 밖 이름은 번호가 없어 적지 않는다). */
+            static void setFlag( const optional<uint32>& index, vector<uint8>& outListFlag )
             {
-                return VectorUtil::findIndexBy<&RenderPassAttachment::_name>( pipelineDesc._listAttachment, name );
+                if ( index.has_value() )
+                    outListFlag[*index] = SW_TRUE;
             }
 
-            /** @brief @p name 을 이번 프레임에 "읽힌다" 로 적습니다. 플래그는 선언한 첨부 자리마다 하나다(선언 밖 이름은 적지 않는다). */
-            static void markNeeded( const RenderPipelineDesc& pipelineDesc, const hashed_string& name, vector<uint8>& outListNeeded )
+            /** @brief 첨부 하나가 이번 프레임에 "읽힌다" 로 적혀 있으면 true 입니다. */
+            static bool isNeeded( const RenderGraphPassDesc::ResolvedAttachment& attachment, const vector<uint8>& listNeeded )
             {
-                const optional<size_t> index = findAttachmentIndex( pipelineDesc, name );
-                if ( index.has_value() && *index < outListNeeded.size() )
-                    outListNeeded[*index] = SW_TRUE;
+                return attachment._declaredIndex.has_value() && listNeeded[*attachment._declaredIndex] == SW_TRUE;
             }
 
-            /** @brief @p name 이 이번 프레임에 "읽힌다" 로 적혀 있으면 true 입니다. */
-            static bool isNeeded( const RenderPipelineDesc& pipelineDesc, const hashed_string& name, const vector<uint8>& listNeeded )
-            {
-                const optional<size_t> index = findAttachmentIndex( pipelineDesc, name );
-                return index.has_value() && *index < listNeeded.size() && listNeeded[*index] == SW_TRUE;
-            }
-
-            /** @brief 도는 패스가 읽는 첨부를 "읽힌다" 로 적습니다. @p bIncludeOutputs 면 쓰는 첨부도 적는다(늘 도는 패스는 앞 판을 불러 이어 그릴 수 있다). */
-            static void markReads( const RenderPipelineDesc& pipelineDesc, const RenderGraphPassDesc& pass, bool bIncludeOutputs, vector<uint8>& outListNeeded,
-                                   bool bSkipSceneCopyInputs = false )
+            /** @brief 도는 패스가 읽는 첨부를 "읽힌다" 로 적습니다. @p bIncludeOutputs 면 쓰는 첨부도 적는다(늘 도는 패스는 앞 판을 불러 이어 그릴 수 있다). 선언 번호는 로드가 패스마다 채웠다. */
+            static void markReads( const RenderGraphPassDesc& pass, bool bIncludeOutputs, vector<uint8>& outListNeeded, bool bSkipSceneCopyInputs = false )
             {
                 for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
                     if ( bSkipSceneCopyInputs && isSceneCopyInput( input ) )
                         continue;
-                    markNeeded( pipelineDesc, input._attachment, outListNeeded );
+                    setFlag( input._declaredIndex, outListNeeded );
                 }
-                if ( pass._depthAttachment.empty() == false )
-                    markNeeded( pipelineDesc, pass._depthAttachment, outListNeeded );
+                setFlag( pass._resolvedDepthIndex, outListNeeded );
                 if ( bIncludeOutputs == false )
                     return;
-                for ( const hashed_string& output : pass._listOutput )
+                for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
                 {
-                    markNeeded( pipelineDesc, output, outListNeeded );
+                    outListNeeded[outputIndex] = SW_TRUE;
                 }
             }
 
-            /** @brief @p name 을 이번 프레임에 도는 패스가 쓰는 첨부 목록에 한 번 넣습니다. */
-            static void addWritten( const hashed_string& name, vector<hashed_string>& outListWritten )
+            /** @brief 도는 패스가 쓰는 첨부(모든 출력과 깊이 첨부 — 깊이는 읽기만 해도 렌더 패스에 걸린다)를 쓴 칸에 올립니다. */
+            static void addWrites( const RenderGraphPassDesc& pass, vector<uint8>& outListWritten )
             {
-                if ( name.empty() == false )
-                    VectorUtil::addUnique( outListWritten, name );
-            }
-
-            /** @brief 도는 패스가 쓰는 첨부(모든 출력과 깊이 첨부 — 깊이는 읽기만 해도 렌더 패스에 걸린다)를 넣습니다. */
-            static void addWrites( const RenderGraphPassDesc& pass, vector<hashed_string>& outListWritten )
-            {
-                for ( const hashed_string& output : pass._listOutput )
+                for ( const uint32 outputIndex : pass._listResolvedOutputIndex )
                 {
-                    addWritten( output, outListWritten );
+                    outListWritten[outputIndex] = SW_TRUE;
                 }
-                addWritten( pass._depthAttachment, outListWritten );
+                setFlag( pass._resolvedDepthIndex, outListWritten );
             }
 
             /** @brief 패스의 원본(SourceColor 입력)입니다. 없으면 nullptr 입니다(꺼지면 원본을 가리키는 타입은 로드가 막는다). */
-            static const hashed_string* findSource( const RenderGraphPassDesc& pass )
+            static const RenderGraphPassDesc::ResolvedAttachment* findSource( const RenderGraphPassDesc& pass )
             {
                 for ( const RenderGraphPassDesc::ResolvedAttachment& input : pass._listResolvedInput )
                 {
                     if ( input._role == EngineTextureRole::SourceColor )
-                        return &input._attachment;
+                        return &input;
                 }
                 return nullptr;
             }
@@ -300,7 +283,6 @@ namespace sw
         , _listScratchNeededAttachment{}
         , _listScratchNeededIfVisible{}
         , _listScratchWrittenAttachment{}
-        , _listScratchAgedAttachment{}
     {
     }
 
@@ -358,10 +340,11 @@ namespace sw
         for ( const RenderGraphAliasCandidate& candidate : aliasPlan._listPlaceable )
         {
             // 이번 프레임에 쓰지 않는 첨부(빠진 패스의 출력)는 나중에 그 패스가 처음 돌 때 자기 텍스처로 만든다 — 힙 계획에 넣지 않는다.
-            if ( VectorUtil::contains( _listScratchWrittenAttachment, candidate._name ) == false )
+            const optional<uint32> index = _pipeline.getDesc().findAttachmentIndex( candidate._name );
+            if ( index.has_value() == false || _listScratchWrittenAttachment[*index] == SW_FALSE )
                 continue;
-            const RenderPassAttachment* pAttachment = _pipeline.getDesc().findAttachment( candidate._name );
-            if ( pAttachment == nullptr || RHIFormatInfo::isDepth( pAttachment->_format ) )
+            const RenderPassAttachment* pAttachment = &_pipeline.getDesc()._listAttachment[*index];
+            if ( RHIFormatInfo::isDepth( pAttachment->_format ) )
                 continue;
             const RHITextureDesc desc = TransientAttachmentPool::makeTextureDesc(
                 pAttachment->_format, false, pAttachment->getOps(), TransientAttachmentPool::computeScaledExtent( pool.getExtent( pAttachment->_resolutionSpace, true ), pAttachment->_resolutionDivisor ),
@@ -536,18 +519,16 @@ namespace sw
         // 앨리어싱 계획의 별칭은 주인의 텍스처를 함께 쓴다(레벨 수명이 겹치지 않고 서술이 같다) — 주인을 먼저 만든다. 주인이 이번 프레임에 없으면 자기 텍스처로 만든다.
         for ( const bool bAliasTurn : { false, true } )
         {
-            for ( const hashed_string& name : _listScratchWrittenAttachment )
+            // 쓴 칸은 선언한 첨부 자리마다 하나다 — 선언 밖 이름(Swapchain)은 첨부가 아니다. 선언하지 않은 입출력은 파이프라인 로드가 거절한다(코드가 이름으로 포맷 · 클리어 색을 짐작해 첨부를 더 만드는 길이 없다).
+            for ( size_t attachmentIndex = 0; attachmentIndex < pipelineDesc._listAttachment.size(); ++attachmentIndex )
             {
-                // 이미 만든 첨부(정상 상태의 거의 모두)는 해시 한 번으로 빠진다 — 아래 선언 목록 훑기는 새로 만들 때만 돈다.
-                if ( pool.contains( name ) )
+                const RenderPassAttachment& attachment = pipelineDesc._listAttachment[attachmentIndex];
+                const hashed_string&        name       = attachment._name;
+                if ( _listScratchWrittenAttachment[attachmentIndex] == SW_FALSE || pool.contains( name ) )
                     continue;
-                const hashed_string    aliasOwner = aliasPlan.findOwner( name );
-                const optional<size_t> index      = FrameViewResourcesInternal::findAttachmentIndex( pipelineDesc, name );
-                // 선언 밖 이름(Swapchain)은 첨부가 아니다. 선언하지 않은 입출력은 파이프라인 로드가 거절한다 — 코드가 이름으로 포맷 · 클리어 색을 짐작해 첨부를 더 만드는 길이 없다.
-                const bool bNotThisTurn = index.has_value() == false || aliasOwner.empty() == bAliasTurn;
-                if ( bNotThisTurn )
+                const hashed_string aliasOwner = aliasPlan.findOwner( name );
+                if ( aliasOwner.empty() == bAliasTurn )
                     continue;
-                const RenderPassAttachment& attachment = pipelineDesc._listAttachment[*index];
                 if ( bAliasTurn && pool.allocateAlias( name, aliasOwner, attachment.getOps() ) )
                 {
                     bAllocated = true;
@@ -590,27 +571,13 @@ namespace sw
 
     bool FrameViewResources::ageAttachments( TransientAttachmentPool& pool )
     {
-        bool bReleased = false;
-        for ( const hashed_string& name : _listScratchWrittenAttachment )
+        // 선언한 첨부마다 프레임에 한 번 나아간다 — 쓰는 패스가 여럿인 첨부도 한 번이다. 풀에 없는 첨부는 건너뛴다.
+        bool                                bReleased      = false;
+        const vector<RenderPassAttachment>& listAttachment = _pipeline.getDesc()._listAttachment;
+        for ( size_t index = 0; index < listAttachment.size(); ++index )
         {
-            (void)pool.releaseIfIdle( _pDevice, name, true );
-        }
-        // 이름마다 프레임에 한 번만 나아가게 한다 — 쓰는 패스가 여럿인 첨부도 한 번이다.
-        _listScratchAgedAttachment.clear();
-        auto ageIdle = [&]( const hashed_string& name )
-        {
-            const bool bWritten = name.empty() || VectorUtil::contains( _listScratchWrittenAttachment, name );
-            if ( bWritten || VectorUtil::addUnique( _listScratchAgedAttachment, name ) == false )
-                return;
-            bReleased = pool.releaseIfIdle( _pDevice, name, false ) || bReleased;
-        };
-        for ( const RenderGraphPassDesc& pass : _pipeline.getDesc()._listPass )
-        {
-            for ( const hashed_string& output : pass._listOutput )
-            {
-                ageIdle( output );
-            }
-            ageIdle( pass._depthAttachment );
+            const bool bWritten = _listScratchWrittenAttachment[index] == SW_TRUE;
+            bReleased           = pool.releaseIfIdle( _pDevice, listAttachment[index]._name, bWritten ) || bReleased;
         }
         return bReleased;
     }
@@ -630,7 +597,7 @@ namespace sw
         vector<uint8>& listNeeded = _listScratchNeededAttachment;
         listNeeded.assign( pipelineDesc._listAttachment.size(), SW_FALSE );
         view._listPassDisabled.assign( listPass.size(), SW_FALSE );
-        _listScratchWrittenAttachment.clear();
+        _listScratchWrittenAttachment.assign( pipelineDesc._listAttachment.size(), SW_FALSE );
         bool bForwardSet = false;
         // 기록을 쓰는지는 이 고르기 하나가 정한다 — 기록 첨부(`_history`)를 쓰는 패스가 돌면 그 기록이 쌓인다(패스 종류를 보지 않는다). 다음 프레임의 `beginViewHistory` 가 읽는다.
         syncAttachmentHistories( view );
@@ -648,16 +615,20 @@ namespace sw
         {
             for ( const ExtensionPassRead& read : extension._pParams->_listRead )
             {
-                Internal::markNeeded( pipelineDesc, read._attachment, listNeeded );
+                Internal::setFlag( pipelineDesc.findAttachmentIndex( read._attachment ), listNeeded );
             }
             for ( const hashed_string& write : extension._pParams->_listWrite )
             {
-                Internal::markNeeded( pipelineDesc, write, listNeeded );
-                Internal::addWritten( write, _listScratchWrittenAttachment );
+                const optional<uint32> index = pipelineDesc.findAttachmentIndex( write );
+                Internal::setFlag( index, listNeeded );
+                Internal::setFlag( index, _listScratchWrittenAttachment );
             }
             if ( extension._depthTarget.empty() == false )
-                Internal::markNeeded( pipelineDesc, extension._depthTarget, listNeeded );
-            Internal::addWritten( extension._depthTarget, _listScratchWrittenAttachment );
+            {
+                const optional<uint32> index = pipelineDesc.findAttachmentIndex( extension._depthTarget );
+                Internal::setFlag( index, listNeeded );
+                Internal::setFlag( index, _listScratchWrittenAttachment );
+            }
         }
         // 패스를 빼는 규칙(꺼진 효과 · 숨은 배치 종류 · 출력을 읽는 쪽 없음)은 이 고르기 하나에서 돈다(언리얼 RDG pass culling 자리). 숨은 종류가 없을 때의 "읽힌다" 를
         // 그림자 표(`listNeededIfVisible`)로 함께 세어, 빠진 패스가 숨은 종류 때문인지(`_visibilitySkippedCount`) 읽는 쪽이 없어서인지(`_unreadCulledCount`) 가른다.
@@ -694,13 +665,13 @@ namespace sw
                     if ( bKindHidden )
                     {
                         ++result._visibilitySkippedCount;
-                        Internal::markReads( pipelineDesc, pass, true, listNeededIfVisible, bSkipCopies );
+                        Internal::markReads( pass, true, listNeededIfVisible, bSkipCopies );
                     }
                     continue;
                 }
                 markOutputHistories( pass );
-                Internal::markReads( pipelineDesc, pass, true, listNeeded, bSkipCopies || ( bTransparent && bRefractionHidden ) );
-                Internal::markReads( pipelineDesc, pass, true, listNeededIfVisible, bSkipCopies );
+                Internal::markReads( pass, true, listNeeded, bSkipCopies || ( bTransparent && bRefractionHidden ) );
+                Internal::markReads( pass, true, listNeededIfVisible, bSkipCopies );
                 Internal::addWrites( pass, _listScratchWrittenAttachment );
                 continue;
             }
@@ -708,26 +679,26 @@ namespace sw
             const auto isOutputNeeded = [&]( const vector<uint8>& listFlag )
             {
                 return VectorUtil::containsIf( pass._listResolvedColorOutput, [&]( const RenderGraphPassDesc::ResolvedAttachment& output )
-                { return Internal::isNeeded( pipelineDesc, output._attachment, listFlag ); } );
+                { return Internal::isNeeded( output, listFlag ); } );
             };
-            const bool           bOutputNeeded          = isOutputNeeded( listNeeded );
-            const bool           bOutputNeededIfVisible = isOutputNeeded( listNeededIfVisible );
-            const bool           bConsumed              = pass._bConsumed == SW_TRUE;
-            const hashed_string* pSource                = Internal::findSource( pass );
-            const bool           bForwards              = bOff && info.shouldBypassToSource() && pSource != nullptr;
+            const bool                                           bOutputNeeded          = isOutputNeeded( listNeeded );
+            const bool                                           bOutputNeededIfVisible = isOutputNeeded( listNeededIfVisible );
+            const bool                                           bConsumed              = pass._bConsumed == SW_TRUE;
+            const RenderGraphPassDesc::ResolvedAttachment* const pSource                = Internal::findSource( pass );
+            const bool                                           bForwards              = bOff && info.shouldBypassToSource() && pSource != nullptr;
             // 숨은 종류가 없었다면 돌았을 패스다 — 그때의 읽기를 그림자 표에 적는다.
             const bool bRunsIfVisible = bEffectOff == false && ( bOutputNeededIfVisible || bConsumed == false );
             if ( bRunsIfVisible )
-                Internal::markReads( pipelineDesc, pass, false, listNeededIfVisible );
+                Internal::markReads( pass, false, listNeededIfVisible );
             if ( bForwards )
             {
                 // 꺼진 효과의 출력은 원본을 가리킨다 — 출력을 읽는 쪽이 원본을 읽는다.
-                bForwardSet                       = pool.forward( pass._listResolvedColorOutput[0]._attachment, *pSource ) || bForwardSet;
+                bForwardSet                       = pool.forward( pass._listResolvedColorOutput[0]._attachment, pSource->_attachment ) || bForwardSet;
                 view._listPassDisabled[passIndex] = SW_TRUE;
                 if ( bOutputNeeded )
-                    Internal::markNeeded( pipelineDesc, *pSource, listNeeded );
+                    Internal::setFlag( pSource->_declaredIndex, listNeeded );
                 if ( bOutputNeededIfVisible )
-                    Internal::markNeeded( pipelineDesc, *pSource, listNeededIfVisible );
+                    Internal::setFlag( pSource->_declaredIndex, listNeededIfVisible );
                 result._visibilitySkippedCount += bKindHidden ? 1u : 0u;
                 continue;
             }
@@ -759,7 +730,7 @@ namespace sw
             {
                 bForwardSet = pool.stopForward( output._attachment ) || bForwardSet;
             }
-            Internal::markReads( pipelineDesc, pass, false, listNeeded );
+            Internal::markReads( pass, false, listNeeded );
             Internal::addWrites( pass, _listScratchWrittenAttachment );
         }
         // 구웠거나 남은 내용을 읽은 패스만 이번 값으로 맞다. 빠진 패스의 첨부는 곧 놓일 수 있어 칸이 내린 채다(다시 켜지는 프레임에 굽는다).
