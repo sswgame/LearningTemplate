@@ -108,11 +108,6 @@ namespace sw
         logFarmStatus( true );
     }
 
-    bool FarmGameModeComponent::HourOfDayPort::readHourOfDay( float32& outHourOfDay ) const
-    {
-        return getPortOwner<const FarmGameModeComponent>( *this, offsetof( FarmGameModeComponent, _hourOfDayPort ) ).readHourOfDay( outHourOfDay );
-    }
-
     void FarmGameModeComponent::collectMinigameResult( vector<MinigameResultValue>& outListValue ) const
     {
         const GameObject* const      pPlayerState = findPlayerState();

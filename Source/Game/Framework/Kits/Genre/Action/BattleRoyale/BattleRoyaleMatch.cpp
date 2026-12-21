@@ -20,6 +20,23 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct BattleRoyaleMatchInternal
+        {
+            /** @brief @p instigator 가 이 판의 사람이고 @p victimTeam 의 적이면 그 사람의 처치 · 기절 수(@p pCounter)를 하나 올립니다. 자기편이나 환경(없는 번호)은 세지 않는다. */
+            static void creditHostile( BattleRoyaleMatch& match, optional<int32> instigator, int32 victimTeam, int32 BattleRoyalePlayer::* pCounter )
+            {
+                BattleRoyalePlayer* pInstigator = instigator.has_value() ? match.findPlayerMutable( *instigator ) : nullptr;
+                if ( pInstigator != nullptr && isHostileTeam( pInstigator->_team, victimTeam ) )
+                    ++( pInstigator->*pCounter );
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
     BattleRoyaleMatch::BattleRoyaleMatch( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog )
         : _listPlayer{}
         , _eventBuffer{}
@@ -120,8 +137,8 @@ namespace sw
 
     void BattleRoyaleMatch::setPlayerPosition( int32 player, const float2& position )
     {
-        if ( VectorUtil::isValidIndex( _listPlayer, player ) )
-            _listPlayer[static_cast<size_t>( player )]._position = position;
+        if ( BattleRoyalePlayer* pPlayer = findPlayerMutable( player ) )
+            pPlayer->_position = position;
     }
 
     float32 BattleRoyaleMatch::applyDamage( int32 victim, int32 attacker, float32 damage, BattleRoyaleHitZone hitZone )
@@ -303,9 +320,7 @@ namespace sw
         target._revive.reset();
         endRevive( player ); // 살리던 사람이 기절하면 그만둔다
         // 처치(`handleDeath`)와 같은 규칙이다. 자기 자신을 기절시킨 것은 세지 않는다.
-        const bool bValidInstigator = instigator.has_value() && VectorUtil::isValidIndex( _listPlayer, *instigator );
-        if ( bValidInstigator && isHostileTeam( _listPlayer[static_cast<size_t>( *instigator )]._team, target._team ) )
-            ++_listPlayer[static_cast<size_t>( *instigator )]._knocks;
+        BattleRoyaleMatchInternal::creditHostile( *this, instigator, target._team, &BattleRoyalePlayer::_knocks );
         pushEvent( BattleRoyaleEvent::Kind::PlayerDowned, player, instigator, target._team, 0 );
         resolveTeamWipe( target._team );
     }
@@ -318,9 +333,7 @@ namespace sw
         endRevive( player );
         (void)releaseRevivers( player );
         target._revive.reset();
-        const bool bValidKiller = killer.has_value() && VectorUtil::isValidIndex( _listPlayer, *killer );
-        if ( bValidKiller && isHostileTeam( _listPlayer[static_cast<size_t>( *killer )]._team, target._team ) )
-            ++_listPlayer[static_cast<size_t>( *killer )]._kills;
+        BattleRoyaleMatchInternal::creditHostile( *this, killer, target._team, &BattleRoyalePlayer::_kills );
         _matchState.reportKill( player, killer );
         pushEvent( BattleRoyaleEvent::Kind::PlayerKilled, player, killer, target._team, countRemainingPlayers() );
         collectMatchEvents();

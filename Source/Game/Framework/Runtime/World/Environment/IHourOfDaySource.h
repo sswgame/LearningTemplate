@@ -29,4 +29,24 @@ namespace sw
         /** @brief 지금 시각(0~24)을 답합니다. @p outHourOfDay 는 true 일 때만 채운다. */
         [[nodiscard]] virtual bool readHourOfDay( float32& outHourOfDay ) const = 0;
     };
+
+    struct HourOfDayPortAccessTag;
+
+    /** @brief `HourOfDayPort` 가 주인의 private 포트 멤버에 닿는 통로입니다(`REFLECT_BODY()` 가 `ReflectAccess` 를 친구로 연다). */
+    template <>
+    struct ReflectAccess<HourOfDayPortAccessTag>
+    {
+        template <typename TOwner>
+        static bool readOwnerHour( const IHourOfDaySource& port, float32& outHourOfDay )
+        {
+            return getPortOwner<const TOwner>( port, offsetof( TOwner, _hourOfDayPort ) ).readHourOfDay( outHourOfDay );
+        }
+    };
+
+    /** @brief 주인 @p TOwner 의 `readHourOfDay` 로 시각 계약을 넘기는 포트입니다. 주인은 `REFLECT_INTERFACE( IHourOfDaySource, _hourOfDayPort )` 와 `HourOfDayPort<TOwner> _hourOfDayPort;` 를 둔다. */
+    template <typename TOwner>
+    struct HourOfDayPort final : IHourOfDaySource
+    {
+        [[nodiscard]] bool readHourOfDay( float32& outHourOfDay ) const override { return ReflectAccess<HourOfDayPortAccessTag>::readOwnerHour<TOwner>( *this, outHourOfDay ); }
+    };
 } // namespace sw
