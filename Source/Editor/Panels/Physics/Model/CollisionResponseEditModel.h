@@ -14,6 +14,7 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
+#include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Physics/PhysicsSettings.h"
 
 namespace sw::editor
@@ -27,6 +28,7 @@ namespace sw::editor
     {
         string          _text{};
         PhysicsSettings _physicsSettings{};
+        CollisionLayers _layers{}; ///< `_physicsSettings` 에서 한 번 만든 프로필 쌍 응답(표를 읽을 때만 다시 만든다)
     };
 
     /** @class CollisionResponseEditModel @brief 파일 머리말 참고. 문서 읽기는 기반의 `loadDocument( 에셋 id )` 다. 파일이 없으면 `Missing`(빈 표), 물리 설정으로 틀리면 `Malformed`(열린 표 그대로)이다. */
@@ -46,6 +48,8 @@ namespace sw::editor
 
         const PhysicsSettings& getPhysicsSettings() const { return _physicsSettings; }
         const string&          getText() const { return _text; }
+        /** @brief 프로필 쌍의 응답 표입니다. 문서를 읽을 때 한 번 만들어 프레임마다 다시 만들지 않는다. */
+        const CollisionLayers& getCollisionLayers() const { return _layers; }
 
         /** @brief 프로필 @p profileIndex 가 채널 @p channelIndex 에 주는 응답입니다(적지 않았으면 채널 기본). */
         CollisionResponse getResponse( uint32 profileIndex, uint32 channelIndex ) const;
@@ -75,5 +79,6 @@ namespace sw::editor
     private:
         string          _text;
         PhysicsSettings _physicsSettings;
+        CollisionLayers _layers;
     };
 } // namespace sw::editor

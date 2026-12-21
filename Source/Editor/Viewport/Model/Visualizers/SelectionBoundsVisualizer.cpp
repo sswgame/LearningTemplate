@@ -28,17 +28,19 @@ namespace sw::editor
             /** @brief 선택 상자의 그리기 기록입니다. 에디터 범위의 상태 저장소가 소유한다. */
             struct DrawState
             {
-                uint32 _drawnBoxCount{ 0 };   ///< 지난 프레임에 그린 선택 상자 수(감시 값 `Editor.SelectionOutlineBoxes`)
-                uint64 _hoveredObjectID{ 0 }; ///< 호버 중인 오브젝트(0 이면 없음)
+                uint32              _drawnBoxCount{ 0 };   ///< 지난 프레임에 그린 선택 상자 수(감시 값 `Editor.SelectionOutlineBoxes`)
+                uint64              _hoveredObjectID{ 0 }; ///< 호버 중인 오브젝트(0 이면 없음)
+                vector<GameObject*> _listSelected;         ///< 프레임마다 채우는 선택 목록(저장 공간을 다시 쓴다)
             };
 
             static DrawState& getDrawState() { return getEditorState<DrawState>(); }
 
             static void gather( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
             {
-                DrawState& drawState     = getDrawState();
-                drawState._drawnBoxCount = 0;
-                vector<GameObject*> listSelected;
+                DrawState& drawState              = getDrawState();
+                drawState._drawnBoxCount          = 0;
+                vector<GameObject*>& listSelected = drawState._listSelected;
+                listSelected.clear();
                 editor::getMainSceneSelection().getSelectedObjects( listSelected );
                 // 주황(유니티 선택 외곽선 색) — 테마 강조색은 파랑 계열이라 격자 · 카메라 프러스텀과 섞인다.
                 EditorVisualizerLine selected{};
