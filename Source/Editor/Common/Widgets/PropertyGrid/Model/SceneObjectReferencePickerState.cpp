@@ -121,10 +121,20 @@ namespace sw::editor
                 break;
             }
         }
-        outChoices._preview     = preview.c_str();
-        outChoices._currentText = Internal::formatValue( *pValue, prop );
-        outChoices._noneText    = Internal::formatValue( SceneObjectReference{}, prop );
-        outChoices._bWarn       = state == SceneObjectResolveResult::ObjectMissing ? SW_TRUE : SW_FALSE;
+        outChoices._preview = preview.c_str();
+        outChoices._bWarn   = state == SceneObjectResolveResult::ObjectMissing ? SW_TRUE : SW_FALSE;
+        return true;
+    }
+
+    bool SceneObjectReferencePickerState::gatherValueTexts( const PropertyGridViewModel& model, uint32 rowID, SceneObjectReferencePickerState& outChoices )
+    {
+        using Internal                     = SceneObjectReferencePickerStateInternal;
+        const PropertyInfo*         pProp  = nullptr;
+        const SceneObjectReference* pValue = Internal::findRowReference( model, rowID, pProp );
+        if ( pValue == nullptr )
+            return false;
+        outChoices._currentText = Internal::formatValue( *pValue, *pProp );
+        outChoices._noneText    = Internal::formatValue( SceneObjectReference{}, *pProp );
         return true;
     }
 

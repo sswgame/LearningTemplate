@@ -52,6 +52,8 @@ namespace sw::editor
                     acceptReferenceDrop( row, model );
                     if ( combo.isOpen() == false )
                         return true;
+                    if ( SceneObjectReferencePickerState::gatherValueTexts( model, row._rowID, _choices ) == false )
+                        return true;
 
                     const bool bSet = _choices._currentText != _choices._noneText;
                     if ( EditorWidgets::drawSelectable( { SW_LOCKEY( "EdCommon", "NoneChoice" ), bSet == false } ) && bSet )
@@ -81,7 +83,7 @@ namespace sw::editor
              * @brief 계층 행(`GameObject` 페이로드)을 콤보에 놓으면 그 오브젝트를 가리키게 씁니다(유니티 · 언리얼의 오브젝트 칸 끌어 놓기).
              * @details 참조를 만들 수 없는 오브젝트(저장한 적 없는 씬)는 놓을 자리를 열지 않는다(R11). 참조는 놓은 순간에만 만든다 — 끄는 동안 지나간 오브젝트에 파일 id 를 주지 않는다.
              */
-            void acceptReferenceDrop( const PropertyValueRow& row, PropertyGridViewModel& model ) const
+            void acceptReferenceDrop( const PropertyValueRow& row, PropertyGridViewModel& model )
             {
                 const EditorPayloadKindSet kinds{ EditorPayloadKind::GameObject };
                 EditorDragPayload          dragged{};
@@ -89,8 +91,10 @@ namespace sw::editor
                 const bool                 bDropped = EditorInputGUI::peekPayload( kinds, dragged ) && SceneObjectReferencePickerState::canReferenceObject( dragged._id ) && EditorInputGUI::acceptDrop( EditorDropTargetDesc{ kinds }, drop );
                 if ( bDropped == false )
                     return;
-                string valueText;
-                if ( SceneObjectReferencePickerState::makeObjectValueText( model, row._rowID, drop._payload._id, valueText ) && valueText != _choices._currentText )
+                string     valueText;
+                const bool bMade     = SceneObjectReferencePickerState::makeObjectValueText( model, row._rowID, drop._payload._id, valueText );
+                const bool bGathered = bMade && SceneObjectReferencePickerState::gatherValueTexts( model, row._rowID, _choices );
+                if ( bGathered && valueText != _choices._currentText )
                     model.setPropertyText( row._rowID, valueText, "Pick Scene Object" );
             }
 
