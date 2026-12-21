@@ -90,6 +90,12 @@ namespace sw
         /** @brief 값 하나의 상한입니다. 개수는 배열 원소, 바이트는 벌크 문자열 하나, 깊이는 배열 중첩(맨 위 값이 0)이다. */
         static constexpr ReadLimits kValueLimits{ 1 << 20, constant::memory::kBytesPerMegabyte, 8 };
         static constexpr int64      kMaxLineSize = 64ll * 1024;
+        /**
+         * @brief 값 하나가 다 오기 전에 쌓아 두는 바이트의 상한입니다. 넘으면 파서가 실패합니다.
+         * @details 위 상한은 원소 수와 벌크 하나만 묶어, 원소 2^20 개 × 벌크 1 MB 까지 한 값이 커질 수 있다. 서버나 중간 장치가 보내는 답 하나가 메모리를 다 쓰지 못하게 한다.
+         *          가장 큰 정상 답은 `ZREVRANGE` 의 (멤버 256 바이트 이하, 점수) 쌍 목록이라 이 값은 쌍 5 만 개 이상을 담는다.
+         */
+        static constexpr size_t kMaxPendingBytes = 16 * constant::memory::kBytesPerMegabyte;
 
         RESPParser();
 

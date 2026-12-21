@@ -254,6 +254,9 @@ namespace
             noteList( listLine, connection, "second page", "k/", "k/2", 2, SortOrder::Ascending );
             noteList( listLine, connection, "last two", "k/", "", 2, SortOrder::Descending );
             noteList( listLine, connection, "before cursor", "k/", "k/2", 5, SortOrder::Descending );
+            // 커서가 접두어 범위 밖이어도 읽기는 접두어를 떠나지 않는다(클라이언트가 보낸 커서가 다른 계정 · 채널의 행을 읽는 길이었다). "k0" 은 "k/3" 과 "l/1" 사이의 다른 접두어 키다.
+            noteList( listLine, connection, "cursor above prefix", "k/", "l/1", 5, SortOrder::Descending );
+            noteList( listLine, connection, "cursor below prefix", "k/", "a", 5, SortOrder::Descending );
             noteList( listLine, connection, "no match", "zzz/", "", 5, SortOrder::Ascending );
             noteList( listLine, connection, "no match down", "zzz/", "", 5, SortOrder::Descending );
             noteList( listLine, connection, "other table", "", "", 5, SortOrder::Ascending, hashed_string{ "paritytwo" } );

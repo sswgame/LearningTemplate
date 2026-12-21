@@ -146,6 +146,12 @@ namespace sw
     {
         if ( _bFailed == SW_TRUE || size == 0 )
             return;
+        const size_t pendingBytes = _buffer.size() - _readOffset;
+        if ( pendingBytes > kMaxPendingBytes || size > kMaxPendingBytes - pendingBytes )
+        {
+            (void)fail( "RESP reply exceeds the buffered size limit" ); // 다음 `next` 가 Failed 를 돌려주고 연결이 끊긴다
+            return;
+        }
         // 앞쪽에 다 읽은 바이트가 쌓이면 뒤의 바이트를 앞으로 당겨 온다. 버퍼가 끝없이 커지지 않게 하려는 것이다.
         const bool bShouldCompact = _readOffset > 4096 && _readOffset * 2 > _buffer.size();
         if ( bShouldCompact )

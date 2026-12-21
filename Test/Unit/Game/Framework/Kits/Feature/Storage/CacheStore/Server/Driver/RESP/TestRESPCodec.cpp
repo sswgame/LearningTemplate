@@ -156,6 +156,30 @@ SW_TEST_CASE( RESPCodecTest, LimitsAreEnforced )
     SW_EXPECT_TRUE( Util::parseOne( nested.view(), value ) == StreamParseResult::Failed );
 }
 
+// 결함: 벌크 하나 · 배열 원소 수의 상한만 있어, 끝나지 않는 큰 배열이 값 하나로 메모리를 끝없이 쌓았다. 끝나기 전에 쌓는 바이트에도 상한이 있다.
+SW_TEST_CASE( RESPCodecTest, PendingBytesOfOneValueAreCapped )
+{
+    string element( "$1048576\r\n" );
+    const string body( constant::memory::kBytesPerMegabyte, 'x' );
+    element.append( body.data(), body.size() );
+    element.append( "\r\n", 2 );
+
+    RESPParser parser;
+    RESPValue  value;
+    Util::append( parser, "*100\r\n" );
+    StreamParseResult last          = StreamParseResult::NeedMore;
+    int32             appendedCount = 0;
+    while ( last == StreamParseResult::NeedMore && appendedCount < 100 )
+    {
+        Util::append( parser, string_view( element ) );
+        last = parser.next( value );
+        ++appendedCount;
+    }
+    SW_EXPECT_TRUE( last == StreamParseResult::Failed );
+    SW_EXPECT_TRUE( appendedCount * static_cast<int32>( element.size() ) > static_cast<int32>( RESPParser::kMaxPendingBytes ) );
+    SW_EXPECT_TRUE( parser.hasFailed() );
+}
+
 // 결함: 줄 상한이 줄 끝을 아직 못 봤을 때만 적용돼, 같은 바이트가 조각으로 오면 오류이고 한 번에 오면 통과했다.
 SW_TEST_CASE( RESPCodecTest, LineLimitDoesNotDependOnChunking )
 {

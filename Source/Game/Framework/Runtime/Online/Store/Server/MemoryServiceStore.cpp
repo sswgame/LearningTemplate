@@ -125,9 +125,9 @@ namespace sw
             }
             return;
         }
-        // 내림차순 — 커서 바로 앞(커서가 없으면 접두어 범위 끝)에서 거꾸로 순회한다.
-        const string upperKey = ServiceKeyUtil::makePrefixUpperBound( keyPrefix );
-        auto         it       = cursorKey.empty() ? entries.upper_bound( string_view{ upperKey } ) : entries.lower_bound( cursorKey );
+        // 내림차순 — 커서 바로 앞(커서가 없거나 범위 끝 위면 접두어 범위 끝)에서 거꾸로 순회한다. SQL 구현과 같은 상한이다(키는 ASCII 라 범위 끝과 같은 키는 없다).
+        const string upperKey = ServiceKeyUtil::makeDescendingUpperBound( keyPrefix, cursorKey );
+        auto         it       = entries.lower_bound( string_view{ upperKey } );
         while ( it != entries.begin() && addedCount < maxCount )
         {
             --it;
