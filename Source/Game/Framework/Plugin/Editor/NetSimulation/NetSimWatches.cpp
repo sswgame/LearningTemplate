@@ -148,14 +148,8 @@ namespace sw::editor
                 if ( StringUtil::parseInt( listArgument.front(), clientCount ) == false )
                     return DevCommandFailure::invalidArguments();
                 EditorNetSimDesc settings;
-                settings._clientCount = clientCount;
-                StringBuilder<constant::buffer::kMax256> gameName;
-                gameName.append( listArgument[1] );
-                for ( size_t index = 2; index < listArgument.size(); ++index )
-                {
-                    gameName.appendFormat( " %#", listArgument[index] );
-                }
-                settings._gameName             = gameName.toString();
+                settings._clientCount          = clientCount;
+                settings._gameName             = StringUtil::join( span<const string>( listArgument ).subspan( 1 ), " " );
                 NetSimEditorSubsystem& session = editor::getSubsystem<NetSimEditorSubsystem>();
                 const expected<void>   started = session.start( settings );
                 if ( started.has_value() == false )

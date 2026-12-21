@@ -209,11 +209,8 @@ namespace sw
                 }
                 else
                 {
-                    replyBuilder.appendFormat( "%# object(s) differ:", listName.size() );
-                    for ( const string& name : listName )
-                    {
-                        replyBuilder.appendFormat( " %#", name.c_str() );
-                    }
+                    replyBuilder.appendFormat( "%# object(s) differ: ", listName.size() );
+                    StringUtil::appendJoined( replyBuilder, listName, " " );
                 }
                 replyBuilder.append( ". The scene now stands at that tick of the second record" );
                 return DevCommandReply::ok( replyBuilder.toString() );
