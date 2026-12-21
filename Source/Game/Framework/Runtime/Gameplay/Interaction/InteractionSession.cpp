@@ -3,10 +3,10 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionSession.h"
 
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {

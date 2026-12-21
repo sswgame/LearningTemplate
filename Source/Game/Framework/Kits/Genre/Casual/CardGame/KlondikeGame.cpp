@@ -2,13 +2,13 @@
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/KlondikeGame.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {

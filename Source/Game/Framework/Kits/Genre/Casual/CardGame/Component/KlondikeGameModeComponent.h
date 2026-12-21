@@ -11,13 +11,13 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/KlondikeGame.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

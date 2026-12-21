@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Time/Countdown.h"

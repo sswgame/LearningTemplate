@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
@@ -15,6 +16,7 @@
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {

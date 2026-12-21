@@ -11,6 +11,7 @@
 #include "Core/Container/IDAllocator.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -23,7 +24,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

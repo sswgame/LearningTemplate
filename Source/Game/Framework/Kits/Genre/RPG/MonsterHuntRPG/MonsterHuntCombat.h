@@ -6,12 +6,12 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"

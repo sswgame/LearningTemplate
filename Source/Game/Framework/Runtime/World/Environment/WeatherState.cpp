@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 

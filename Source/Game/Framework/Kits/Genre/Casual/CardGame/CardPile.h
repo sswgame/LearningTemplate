@@ -11,6 +11,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 

@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

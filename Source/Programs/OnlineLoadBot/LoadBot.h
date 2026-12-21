@@ -13,6 +13,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/ConsumerLock.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
@@ -26,7 +27,6 @@
 #include "Game/Framework/Kits/Feature/Online/ServerDirectory/Runtime/ServerDirectoryClient.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Runtime/SocialClient.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Runtime/TradeClient.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineServiceClient.h"
 

@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
@@ -8,7 +9,6 @@
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterBattle.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterCollectorCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterCollector/MonsterInstance.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Damage/ElementChart.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"

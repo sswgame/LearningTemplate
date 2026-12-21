@@ -2,12 +2,12 @@
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleSkydiver.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {

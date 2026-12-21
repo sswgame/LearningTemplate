@@ -2,11 +2,10 @@
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerQuota.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
-
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 namespace sw
 {

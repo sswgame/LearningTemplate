@@ -10,6 +10,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/Name/hashed_string.h"
@@ -17,7 +18,6 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/TacticsSRPG/SRPGCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Match/TurnOrder.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/LevelProgress.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"

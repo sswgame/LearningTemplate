@@ -1,16 +1,12 @@
 /**
  * @file WorldSeed.h
  * @brief 서버가 숨기는 난수 씨앗(`WorldSeed`)입니다. 게임 규칙의 결정적 난수는 Core `DeterministicRandom32` 를 그대로 쓴다(수열 · 가중치 고르기 · 섞기 · 씨앗 0 거절). 좌표 해시는 `RandomMix::hashCoord`(Core) 입니다.
- * @details 규칙 코드가 이 헤더 하나로 씨앗 · 난수 · 좌표 해시를 받는 입구라 `DeterministicRandom32.h` · `RandomMix.h` 를 함께 내보낸다.
+ * @details 난수 · 해시 헤더(`DeterministicRandom32.h` · `RandomMix.h`)는 내보내지 않는다. 쓰는 파일이 직접 include 한다.
  */
 #pragma once
-#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/Base/expected.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Hash/RandomMix.h"
-#include "Core/Math/DeterministicRandom32.h"
 
 namespace sw
 {

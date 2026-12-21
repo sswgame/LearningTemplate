@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -9,7 +10,6 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 

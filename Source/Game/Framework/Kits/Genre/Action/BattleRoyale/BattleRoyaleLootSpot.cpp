@@ -4,9 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/RandomMix.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 

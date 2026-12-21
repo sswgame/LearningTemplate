@@ -14,6 +14,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/Countdown.h"
@@ -27,7 +28,6 @@
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 #include "Game/Framework/Runtime/Character/Combat/MoveFrameData.h"
 

@@ -21,6 +21,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
@@ -34,7 +35,6 @@
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartAIDriver.h"
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartItemCatalog.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Character/Combat/Projectile/ProjectileSimulation.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 #include "Game/Framework/Runtime/Gameplay/Match/MatchPhase.h"

@@ -12,6 +12,7 @@
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
+#include "Core/Math/DeterministicRandom32.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 

@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/Math/DeterministicRandom32.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -7,7 +9,6 @@
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDeathRestState.h"
 #include "Game/Framework/Kits/Genre/Action/Metroidvania/MetroidvaniaDuelist.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"

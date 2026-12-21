@@ -1,6 +1,7 @@
 #include "pch.h"
 
 #include "Core/Base/Duration.h"
+#include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 

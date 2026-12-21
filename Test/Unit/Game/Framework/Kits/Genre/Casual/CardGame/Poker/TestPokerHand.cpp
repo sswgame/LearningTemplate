@@ -1,11 +1,12 @@
 #include "pch.h"
 
+#include "Core/Math/DeterministicRandom32.h"
+
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/CardGame/CardPile.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Poker/PokerTable.h"
-#include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"

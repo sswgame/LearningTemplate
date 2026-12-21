@@ -29,6 +29,7 @@ namespace sw
     class ActionPlatformerCatalog;
     class Archive;
     class PlatformTileMap;
+    class WorldSeed;
 } // namespace sw
 
 namespace sw
