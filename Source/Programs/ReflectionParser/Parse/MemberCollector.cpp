@@ -1055,22 +1055,21 @@ namespace sw
 
     bool MemberCollector::isDerivedFromAny( const CXCursor cursor, const vector<string>& listBaseType )
     {
-        // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 열쇠는 (기반 목록, FQN) — 목록마다 답이 다르다.
-        thread_local unordered_map<string, bool> s_mapFqnToDerives;
+        // 같은 중간 베이스 클래스를 거듭 재귀 탐색하지 않게 한다(스레드마다 한 벌). 목록마다 답이 다르니 기반 목록(설정의 멤버라 주소가 곧 정체)별로 FQN 표를 둔다.
+        // 목록 첫 원소로 키를 만들던 옛 꼴은 첫 원소가 같은 두 목록의 답을 섞었고 호출마다 키 글을 새로 이었다.
+        thread_local unordered_map<const vector<string>*, unordered_map<string, bool>> s_mapListToDerives;
 
         const string fqn = CursorReader::makeFullyQualifiedName( cursor );
         if ( VectorUtil::contains( listBaseType, fqn ) )
             return true;
 
-        StringBuilder<constant::buffer::kMax512> cacheKeyText;
-        cacheKeyText.appendFormat( "%#|%#", listBaseType.empty() ? string_view() : string_view( listBaseType.front() ), fqn );
-        const string cacheKey = cacheKeyText.toString();
-        const auto   cacheIt  = s_mapFqnToDerives.find( cacheKey );
-        if ( cacheIt != s_mapFqnToDerives.end() )
+        unordered_map<string, bool>& mapFqnToDerives = s_mapListToDerives[&listBaseType];
+        const auto                   cacheIt         = mapFqnToDerives.find( fqn );
+        if ( cacheIt != mapFqnToDerives.end() )
             return cacheIt->second;
 
         // 캐시 미스. 순환 참조를 막으려고 먼저 false 로 넣는다
-        s_mapFqnToDerives[cacheKey] = false;
+        mapFqnToDerives[fqn] = false;
 
         bool bDerives = false;
         for ( const CXCursor baseDecl : CursorReader::collectBaseDeclarations( cursor ) )
@@ -1081,7 +1080,7 @@ namespace sw
                 break;
             }
         }
-        s_mapFqnToDerives[cacheKey] = bDerives;
+        s_mapListToDerives[&listBaseType][fqn] = bDerives; // 재귀가 표를 늘렸을 수 있어 다시 찾는다
         return bDerives;
     }
 
