@@ -81,23 +81,34 @@ namespace sw
         }
         root    = std::move( *built );
         outDesc = document->_screenDesc;
-        // 스타일 시트: 문서의 것 다음에 조각의 것(너비 우선, 이미 본 문서와 시트는 건너뛴다). 조각은 생성 단계에서 이미 캐시에 올라가 있다.
-        vector<string> listDocument{ document->_path };
-        for ( size_t index = 0; index < listDocument.size(); ++index )
+        // 스타일 시트: 문서의 것 다음에 조각의 것. 조각은 생성 단계에서 이미 캐시에 올라가 있다.
+        const DocumentChain chain = collectDocumentChain( document->_path, tagOverride );
+        for ( const string& sheet : chain._listStyleSheet )
         {
-            const expected<shared_ptr<const UIDocumentAsset>> current = _pDocumentCache->acquireDocument( listDocument[index], tagOverride );
-            if ( current.has_value() == false )
-                continue;
-            for ( const string& sheet : ( *current )->_listStyleSheet )
-            {
-                VectorUtil::addUnique( outListStyleSheet, sheet );
-            }
-            for ( const string& fragment : ( *current )->_listFragment )
-            {
-                VectorUtil::addUnique( listDocument, fragment );
-            }
+            VectorUtil::addUnique( outListStyleSheet, sheet );
         }
         return root;
+    }
+
+    UIScreenDocuments::DocumentChain UIScreenDocuments::collectDocumentChain( string_view rootPath, const AssetTagSet& tagOverride ) const
+    {
+        DocumentChain chain{};
+        chain._listDocument.push_back( string( rootPath ) );
+        for ( size_t index = 0; index < chain._listDocument.size(); ++index )
+        {
+            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->acquireDocument( chain._listDocument[index], tagOverride );
+            if ( document.has_value() == false )
+                continue;
+            for ( const string& sheet : ( *document )->_listStyleSheet )
+            {
+                VectorUtil::addUnique( chain._listStyleSheet, sheet );
+            }
+            for ( const string& fragment : ( *document )->_listFragment )
+            {
+                VectorUtil::addUnique( chain._listDocument, fragment );
+            }
+        }
+        return chain;
     }
 
     void UIScreenDocuments::assignDocument( UIScreen& screen, string_view documentPath, vector<UIBindingDef> listBinding, vector<string> listStyleSheet )
@@ -133,20 +144,8 @@ namespace sw
 
     bool UIScreenDocuments::isDocumentUsing( const UIScreen& screen, string_view usedPath ) const
     {
-        vector<string> listDocument{ screen._documentPath };
-        for ( size_t index = 0; index < listDocument.size(); ++index )
-        {
-            if ( listDocument[index] == usedPath )
-                return true;
-            const expected<shared_ptr<const UIDocumentAsset>> document = _pDocumentCache->acquireDocument( listDocument[index], screen._assetTagOverride );
-            if ( document.has_value() == false )
-                continue;
-            for ( const string& fragment : ( *document )->_listFragment )
-            {
-                VectorUtil::addUnique( listDocument, fragment );
-            }
-        }
-        return false;
+        const DocumentChain chain = collectDocumentChain( screen._documentPath, screen._assetTagOverride );
+        return VectorUtil::contains( chain._listDocument, string( usedPath ) );
     }
 
     bool UIScreenDocuments::setAssetTagOverride( UIScreen& screen, const AssetTagSet& tagOverride )
