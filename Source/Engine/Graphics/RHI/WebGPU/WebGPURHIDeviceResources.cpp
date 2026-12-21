@@ -43,7 +43,7 @@ namespace sw
             /**
              * @brief 큐 쓰기(크기는 4 의 배수)로 @p pData 의 @p writeBytes 를 @p buffer 의 @p offset 에 씁니다.
              * @details 4 B 배수 앞부분은 원본에서 바로 쓰고, 남는 꼬리만 0 채운 스택 4 B 로 쓴다 — 원본 뒤를 읽지 않고 사본도 만들지 않는다.
-             *          꼬리 쓰기가 @p offset 부터 남은 바이트 @p capacityBytes 안에 들 때만 한다. 크기 · 오프셋 4 의 배수: https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
+             *          꼬리 쓰기는 @p offset 부터 남은 바이트 @p capacityBytes 안에 들어야 한다(단언). 크기 · 오프셋 4 의 배수: https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
              */
             static void writeQueueBuffer( WGPUQueue queue, WGPUBuffer buffer, uint64 offset, const void* pData, uint64 writeBytes, uint64 capacityBytes )
             {
@@ -51,8 +51,10 @@ namespace sw
                 const uint64 tailBytes = writeBytes - bodyBytes;
                 if ( bodyBytes != 0 )
                     wgpuQueueWriteBuffer( queue, buffer, offset, pData, static_cast<size_t>( bodyBytes ) );
-                if ( tailBytes != 0 && bodyBytes + kCopyAlignment <= capacityBytes )
+                if ( tailBytes != 0 )
                 {
+                    // 꼬리가 칸을 넘으면 호출자의 결함이다 — 버퍼 크기 · 구간 오프셋이 4 의 배수면 `capacityBytes >= writeBytes` 에서 늘 들어간다(조용히 건너뛰지 않는다).
+                    SW_ASSERT( bodyBytes + kCopyAlignment <= capacityBytes );
                     uint8 arrTail[kCopyAlignment]{};
                     Memory::copy( arrTail, static_cast<const uint8*>( pData ) + bodyBytes, static_cast<size_t>( tailBytes ) );
                     wgpuQueueWriteBuffer( queue, buffer, offset + bodyBytes, arrTail, static_cast<size_t>( kCopyAlignment ) );
@@ -588,12 +590,13 @@ namespace sw
         WebGPUBufferRecord* const pRecord = findBuffer( write.getBuffer() );
         if ( pRecord == nullptr )
             return;
-        const void* const pData  = write.getData();
-        const uint32      offset = write.getOffset();
+        const void* const pData = write.getData();
         // 큐 쓰기는 이번 프레임이 기록했지만 아직 내지 않은 명령보다 먼저 실행된다 — 새로 받은 구간이라 그 명령이 읽지 않으므로 앞 기록을 먼저 낼 까닭이 없다(`submitRecordedBeforeQueueWrite` 는
         // 같은 버퍼를 다시 쓰는 구조 버퍼 갱신의 것이다). https://www.w3.org/TR/webgpu/#dom-gpuqueue-writebuffer
         // 꼬리(머티리얼 바이트는 256 B 정렬이라 보통 없다)는 구간 오프셋이 256 배수라 구간 안에서만 쓴다.
-        WebGPURHIDeviceResourcesInternal::writeQueueBuffer( _queue.get(), pRecord->_buffer.get(), offset, pData, write.getSize(), write.getCapacity() );
+        // uint32 → uint64 확장은 모두 명시한다(`writeQueueBuffer` 의 인자는 모두 64 비트다).
+        WebGPURHIDeviceResourcesInternal::writeQueueBuffer( _queue.get(), pRecord->_buffer.get(), static_cast<uint64>( write.getOffset() ), pData, static_cast<uint64>( write.getSize() ),
+                                                            static_cast<uint64>( write.getCapacity() ) );
     }
 
     RHISubmitResult WebGPURHIDevice::updateBufferRegionsNative( const RHICheckedBufferRegions& regions )
