@@ -15,13 +15,21 @@ namespace sw
 {
     namespace
     {
+        /** @brief 반복 일정의 회차 계산용 값입니다. 작업 id(`_jobID`)는 비운다 — 회차 계산은 읽지 않고, 열린 창을 매 틱 · 요청마다 찾으므로 이벤트 id 를 복사하지 않는다. */
         ScheduleDef makeSchedule( const LiveEventDef& definition )
         {
             ScheduleDef schedule;
-            schedule._jobID       = definition._eventID;
             schedule._kind        = definition._recurrence == LiveEventRecurrence::Daily ? ScheduleKind::Daily : ScheduleKind::Weekly;
             schedule._minuteOfDay = definition._activeMinuteOfDay;
             schedule._dayOfWeek   = definition._activeDayOfWeek;
+            return schedule;
+        }
+
+        /** @brief 검사용입니다. 작업 id 규칙(`ServiceScheduler::isValidDefinition`)도 이벤트 id 에 적용되도록 id 를 채운다. */
+        ScheduleDef makeNamedSchedule( const LiveEventDef& definition )
+        {
+            ScheduleDef schedule = makeSchedule( definition );
+            schedule._jobID      = definition._eventID;
             return schedule;
         }
     } // namespace
@@ -67,7 +75,7 @@ namespace sw
         const bool bIDOk     = LiveOpsLimit::isValidKey( definition._eventID, LiveOpsLimit::kMaxIDSize ) && definition._kind.size() <= static_cast<size_t>( LiveOpsLimit::kMaxKindSize );
         const bool bTimeOk   = definition._end > definition._start;
         const bool bRepeatOk = definition._recurrence == LiveEventRecurrence::Once ||
-                               ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeSchedule( definition ) ) );
+                               ( definition._activeDuration > Duration::zero() && ServiceScheduler::isValidDefinition( makeNamedSchedule( definition ) ) );
         const bool bRolloutOk = 0 <= definition._rolloutBasisPoints && definition._rolloutBasisPoints <= RemoteConfigValue::kFullRolloutPoints;
         const bool bCountOk   = static_cast<int32>( definition._listParameter.size() ) <= LiveOpsLimit::kMaxParameterCount &&
                               static_cast<int32>( definition._listRegion.size() ) <= LiveOpsLimit::kMaxRegionCount;

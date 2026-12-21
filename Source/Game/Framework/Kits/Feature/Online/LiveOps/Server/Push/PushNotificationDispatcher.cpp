@@ -349,6 +349,7 @@ namespace sw
                 continue;
             const uint64 deliveryID      = _deliveryIDAllocator.allocate();
             Delivery&    delivery        = _mapDelivery[deliveryID];
+            delivery._pProvider          = pProvider;
             delivery._message            = message;
             delivery._topic              = string( topic );
             delivery._device._providerID = string( pProvider->getProviderID() );
@@ -388,10 +389,12 @@ namespace sw
     {
         for ( PushDeviceRegistration& device : listDevice )
         {
-            if ( findProvider( device._providerID ) == nullptr )
+            IPushNotificationProvider* const pProvider = findProvider( device._providerID );
+            if ( pProvider == nullptr )
                 continue; // 이 서버 빌드에 없는 제공자이다
             const uint64 deliveryID = _deliveryIDAllocator.allocate();
             Delivery&    delivery   = _mapDelivery[deliveryID];
+            delivery._pProvider     = pProvider;
             delivery._message       = message;
             delivery._device        = std::move( device );
             delivery._accountID     = accountID;
@@ -404,7 +407,7 @@ namespace sw
     {
         delivery._bInFlight = SW_TRUE;
         ++_stats._sentCount;
-        IPushNotificationProvider* pProvider = findProvider( delivery._device._providerID );
+        IPushNotificationProvider* const pProvider = delivery._pProvider;
         if ( delivery._bTopic != SW_FALSE )
             pProvider->sendToTopic( deliveryID, delivery._topic, delivery._message, now );
         else
