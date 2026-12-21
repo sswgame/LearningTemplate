@@ -199,7 +199,7 @@ namespace sw
                 inoutAudit._after  = formatSanction( state );
                 outReply._sanction = state;
                 // 저장한 값으로 본다 - 영구 정지는 요청의 시각이 지났어도 영구로 남는다
-                const bool bLocksAccount  = request._sanctionKind != ServiceSanctionKind::ChatMute && state._arrUntil[request._sanctionKind] > command._now;
+                const bool bLocksAccount  = request._sanctionKind != ServiceSanctionKind::ChatMute && ServiceSanction::isActive( state, request._sanctionKind, command._now );
                 outReply._bRevokeSessions = bLocksAccount ? SW_TRUE : SW_FALSE;
                 return AdminResult::Ok;
             }

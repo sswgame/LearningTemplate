@@ -970,9 +970,16 @@ namespace sw
             {
                 input._credential._password.secureZero(); // 확인할 비밀번호가 없다
                 if ( input._operation == LoginOperation::LinkPlatform )
-                    resumeLinkPlatform( input );
+                {
+                    // 제공자 확인은 바깥 HTTP 호출이라 외부 로그인(`platformLogin`)과 같은 주소 단위 제한을 지난다. 세션 하나로 제공자 호출을 쏟지 못하게 한다.
+                    const uint64 requestTag = input._requestTag;
+                    acceptAttempt( clientKey, LoginOperation::LinkPlatform, requestTag, LoginGrant{}, [this, input = std::move( input )]( LoginGrant&& )
+                    { resumeLinkPlatform( input ); } );
+                }
                 else
+                {
                     submitCall( std::move( input ) );
+                }
                 return;
             }
             acceptCredentialAttempt( clientKey, read._challenge._nameKey, LoginGrant{}, std::move( input ) );
