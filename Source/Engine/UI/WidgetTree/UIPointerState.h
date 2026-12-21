@@ -44,8 +44,12 @@ namespace sw
         UIPointerState( const UIPointerState& );
         UIPointerState& operator=( const UIPointerState& );
 
-        /** @brief 포인터 이벤트 하나를 @p tree 로 보냅니다(호버와 잡기 갱신 포함). */
-        UIPointerResult process( WidgetTree& tree, const UIPointerEvent& event );
+        /**
+         * @brief 포인터 이벤트 하나를 @p tree 로 보냅니다(호버와 잡기 갱신 포함).
+         * @param pHitPath 같은 점을 같은 트리에서 `UIWidgetPath::hitTest` 한 결과(화면을 고르며 이미 찾은 경로)입니다. 비어 있지 않고 잡은 위젯이 없고 터치 확장(`_touchTargetSize`)이 없으면
+         *                 다시 찾지 않고 가져가며 내용이 비워집니다. 없으면 여기서 찾습니다.
+         */
+        UIPointerResult process( WidgetTree& tree, const UIPointerEvent& event, UIWidgetPath* pHitPath = nullptr );
         /** @brief 호버를 모두 해제합니다(포인터가 창을 떠났거나 이 트리가 입력을 받지 못하게 됐을 때. 예를 들어 모달이 덮은 경우). */
         void clearHover();
         /** @brief 잡은 위젯이 있으면 잡기를 끝내고 그 위젯에 알립니다(`Widget::onPointerCaptureLost`). 뗌을 전할 수 없게 됐을 때 부릅니다(게임이 마우스를 잠갔을 때). */

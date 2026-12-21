@@ -70,7 +70,10 @@ namespace sw
         , _listRow{}
         , _pSettings{ nullptr }
         , _promptScreen{ kInvalidUIScreenHandle }
+        , _settingsSubscription{}
         , _selectedTab{ 0 }
+        , _seenGlyphRevision{ 0 }
+        , _bRowsDirty{ SW_TRUE }
     {
     }
 
@@ -89,7 +92,8 @@ namespace sw
         OptionsMenuScreen* const pScreen = ui.findOpenScreen<OptionsMenuScreen>( handle );
         if ( pScreen == nullptr )
             return kInvalidUIScreenHandle;
-        pScreen->_pSettings = pSettings;
+        pScreen->_pSettings            = pSettings;
+        pScreen->_settingsSubscription = pSettings->registerEventListener( SW_DELEGATE_METHOD( UserSettingEventListener, &OptionsMenuScreen::onSettingEvent, pScreen ) );
         pScreen->rebuild();
         return handle;
     }
@@ -299,6 +303,7 @@ namespace sw
         {
             (void)createRow( *pRows, *pSetting ); // 실패는 createRow 가 오류로 남기고, 남은 행은 계속 만든다
         }
+        _bRowsDirty = SW_TRUE;
     }
 
     bool OptionsMenuScreen::createRow( PanelWidget& rows, const UserSettingDef& setting )
@@ -362,6 +367,12 @@ namespace sw
         UISubsystem* pUI = getUISystem();
         if ( _pSettings == nullptr || pUI == nullptr )
             return;
+        // 글리프는 입력 장치 종류 · 키 재배치(UI 글리프 번호)와 설정 값에, 사용 가능 여부는 설정 값에만 기댄다 — 둘 다 안 바뀐 틱은 행마다 해석하지 않는다.
+        const uint32 glyphRevision = pUI->getGlyphRevision();
+        if ( _bRowsDirty == SW_FALSE && glyphRevision == _seenGlyphRevision )
+            return;
+        _bRowsDirty                 = SW_FALSE;
+        _seenGlyphRevision          = glyphRevision;
         const InputGlyphStyle style = pUI->getInputManager() != nullptr ? pUI->getInputManager()->getActiveGlyphStyle() : InputGlyphStyle::KeyboardMouse;
         for ( const RowEntry& row : _listRow )
         {
@@ -375,6 +386,12 @@ namespace sw
             if ( pValue != nullptr )
                 pValue->setEnabled( _pSettings->isSettingEnabled( row._settingID ) );
         }
+    }
+
+    void OptionsMenuScreen::onSettingEvent( const UserSettingEvent& event )
+    {
+        (void)event;
+        _bRowsDirty = SW_TRUE;
     }
 
     void OptionsMenuScreen::refreshRestartNotification()

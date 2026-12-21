@@ -56,7 +56,8 @@ namespace sw
 
     float4 BorderPanel::computeEffectivePadding() const
     {
-        return computeEffectiveStyle()._padding;
+        // `computeEffectiveStyle()._padding` 와 같은 값이다(자기 칸을 스타일이 덮는다). 글꼴 · 전환 글이 든 스타일 전체를 만들지 않는다 — 측정과 배치가 각각 부른다.
+        return UIComputedStyle::pick<UIStyleField::Padding>( getComputedStyle(), _contentPadding );
     }
 
     UIBrush BorderPanel::computeEffectiveBrush() const

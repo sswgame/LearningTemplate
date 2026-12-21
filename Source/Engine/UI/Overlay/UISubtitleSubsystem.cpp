@@ -38,19 +38,21 @@ namespace sw
                 bool isComplete() const { return _pBack != nullptr && _pSpeaker != nullptr && _pText != nullptr; }
             };
 
-            /** @brief 줄 슬롯 @p slot 의 위젯 이름 `<prefix><slot>` 입니다. */
-            static hashed_string makeSlotName( const utf8* pPrefix, uint32 slot )
+            /** @brief 슬롯 하나의 이름 수입니다(`Line<n>` · `Speaker<n>` · `Text<n>`). `_listSlotName` 은 슬롯마다 이 순서로 잇는다. */
+            static constexpr uint32 kSlotNameCount = 3;
+
+            /** @brief `<prefix><slot>` 이름을 `outList` 뒤에 붙입니다(해시는 이때 한 번만 센다). */
+            static void appendSlotName( vector<hashed_string>& outList, const utf8* pPrefix, uint32 slot )
             {
                 StringBuilder<constant::buffer::kMax64> name;
                 name.appendFormat( "%#%#", pPrefix, slot );
-                return hashed_string( name.c_str() );
+                outList.push_back( hashed_string( name.c_str() ) );
             }
 
-            /** @brief @p tree 에서 줄 슬롯 @p slot 의 위젯을 찾습니다. 없는 칸은 nullptr 입니다. */
-            static SlotWidgets findSlot( const WidgetTree& tree, uint32 slot )
+            /** @brief @p tree 에서 줄 슬롯의 위젯을 찾습니다. @p pSlotName 은 그 슬롯의 이름 셋(`_listSlotName` 의 `slot * kSlotNameCount` 부터)입니다. 없는 칸은 nullptr 입니다. */
+            static SlotWidgets findSlot( const WidgetTree& tree, const hashed_string* pSlotName )
             {
-                return SlotWidgets{ tree.findWidget<BorderPanel>( makeSlotName( "Line", slot ) ), tree.findWidget<TextWidget>( makeSlotName( "Speaker", slot ) ),
-                                    tree.findWidget<TextWidget>( makeSlotName( "Text", slot ) ) };
+                return SlotWidgets{ tree.findWidget<BorderPanel>( pSlotName[0] ), tree.findWidget<TextWidget>( pSlotName[1] ), tree.findWidget<TextWidget>( pSlotName[2] ) };
             }
         };
     } // namespace
@@ -61,6 +63,7 @@ namespace sw
     UISubtitleSubsystem::UISubtitleSubsystem()
         : _subtitleSink{ *this }
         , _config{}
+        , _listSlotName{}
         , _pUI{ nullptr }
         , _updateSubscription{}
         , _listActive{}
@@ -115,6 +118,13 @@ namespace sw
             return false;
         }
         _config = config;
+        _listSlotName.clear();
+        for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
+        {
+            UISubtitleSubsystemInternal::appendSlotName( _listSlotName, "Line", slot );
+            UISubtitleSubsystemInternal::appendSlotName( _listSlotName, "Speaker", slot );
+            UISubtitleSubsystemInternal::appendSlotName( _listSlotName, "Text", slot );
+        }
         return true;
     }
 
@@ -240,7 +250,7 @@ namespace sw
         const uint32      visibleCount  = MathUtil::min( static_cast<uint32>( _listActive.size() ), _config._maxVisibleLineCount );
         for ( uint32 slot = 0; slot < visibleCount; ++slot )
         {
-            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, slot );
+            const Internal::SlotWidgets slotWidgets = Internal::findSlot( tree, &_listSlotName[slot * Internal::kSlotNameCount] );
             const BorderPanel*          pBack       = slotWidgets._pBack;
             const TextWidget*           pText       = slotWidgets._pText;
             if ( pBack == nullptr || pText == nullptr )
@@ -270,7 +280,7 @@ namespace sw
         const WidgetTree& tree = pScreen->getTree();
         for ( uint32 slot = 0; slot < _config._maxVisibleLineCount; ++slot )
         {
-            if ( Internal::findSlot( tree, slot ).isComplete() == false )
+            if ( Internal::findSlot( tree, &_listSlotName[slot * Internal::kSlotNameCount] ).isComplete() == false )
             {
                 SW_LOG_ERROR_ID( "UISubtitle.SubtitleScreenLacksLineSlot", "[UI] Subtitle screen '%#' lacks Line%# / Speaker%# / Text%# for %# visible lines (EngineConfig _subtitles) - subtitles are not shown",
                                  _pUI->getEngineDefaultAssets()._uiSubtitles.get().c_str(), slot, slot, slot, _config._maxVisibleLineCount );
@@ -279,7 +289,7 @@ namespace sw
             }
         }
         // 문서에 적힌 크기와 바탕이 기준이다(설정이 곱하고 알파를 바꾼다). 슬롯 0 의 값을 모든 슬롯에 쓴다.
-        const Internal::SlotWidgets first = Internal::findSlot( tree, 0 );
+        const Internal::SlotWidgets first = Internal::findSlot( tree, _listSlotName.data() );
         _authoredBackground               = first._pBack->getBackground();
         _authoredSpeakerFontSize          = first._pSpeaker->getTextStyle()._fontSize;
         _authoredTextFontSize             = first._pText->getTextStyle()._fontSize;
@@ -288,7 +298,7 @@ namespace sw
 
     void UISubtitleSubsystem::applySlot( UIScreen& screen, uint32 slot, const UISubtitleLine* pLine, float32 sizeScale, float32 backgroundOpacity )
     {
-        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), slot );
+        const UISubtitleSubsystemInternal::SlotWidgets slotWidgets = UISubtitleSubsystemInternal::findSlot( screen.getTree(), &_listSlotName[slot * UISubtitleSubsystemInternal::kSlotNameCount] );
         if ( slotWidgets.isComplete() == false )
             return;
         BorderPanel* pBack = slotWidgets._pBack;

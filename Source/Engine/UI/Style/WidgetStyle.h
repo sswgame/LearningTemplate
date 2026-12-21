@@ -212,6 +212,15 @@ namespace sw
         uint32      _setMask{ 0 };
 
         bool has( UIStyleField field ) const { return ( _setMask & UIStyleFieldTable::makeBit( field ) ) != 0; }
+        /**
+         * @brief 필드 @p Field 의 겉모습 값입니다: @p pStyle 이 정했으면 그 값, 아니면 위젯 자기 값 @p own(`Widget::fillOwnStyle` 이 내는 값).
+         * @details `Widget::computeEffectiveStyle` 의 필드별 규칙과 같다. 몇 칸만 읽는 측정 · 칠하기 · 배치가 `WidgetStyle` 전체(글 사본 둘)를 만들지 않게 한다.
+         */
+        template <UIStyleField Field>
+        static const typename UIStyleFieldMember<Field>::Type& pick( const UIComputedStyle* pStyle, const typename UIStyleFieldMember<Field>::Type& own )
+        {
+            return pStyle != nullptr && pStyle->has( Field ) ? pStyle->_value.*UIStyleFieldMember<Field>::kMember : own;
+        }
         /** @brief 두 스타일에서 값이나 정함이 다른 필드 비트입니다(nullptr 은 아무 필드도 정하지 않은 것). */
         static uint32 computeChangedProperties( const UIComputedStyle* pOld, const UIComputedStyle* pNew );
     };

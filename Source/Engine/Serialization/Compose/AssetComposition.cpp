@@ -396,6 +396,7 @@ namespace sw
         };
 
         unordered_map<int32, unordered_map<string, Line>> _mapPeer{};
+        bool                                              _bMaySuspect{ false }; ///< 어긋남을 본 줄이 있을 수 있다. 줄을 지우면 참으로 남을 수 있고(검사가 한 번 돌며 다시 정한다), 거짓이면 어긋난 줄이 없다
     };
 
     AssetDigestComparer::AssetDigestComparer( const AssetComposition& composition )
@@ -419,6 +420,8 @@ namespace sw
         }
         it->second._hash             = entry._hash;
         it->second._suspectStartTime = _composition.isDigestMismatch( entry ) ? optional<MonotonicNanoseconds>{ now } : nullopt;
+        if ( it->second._suspectStartTime.has_value() )
+            _pTable->_bMaySuspect = true;
         return true;
     }
 
@@ -431,7 +434,11 @@ namespace sw
     {
         vector<AssetDigestEntry> listChanged;
         _composition.collectAllChanges( _revision, listChanged ); // id 순이다 - 줄마다 이분 탐색한다
-        const auto isChanged = [&listChanged]( const string& assetID )
+        // 프레임마다 도는 자리다 — 합성이 그대로이고 어긋난 줄도 없으면 모든 상대의 줄(상대마다 4096 까지)을 훑지 않는다.
+        if ( listChanged.empty() && _pTable->_bMaySuspect == false )
+            return;
+        bool       bAnySuspect = false;
+        const auto isChanged   = [&listChanged]( const string& assetID )
         {
             const auto it = std::lower_bound( listChanged.begin(), listChanged.end(), assetID, []( const AssetDigestEntry& changed, const string& id )
             { return changed._assetID < id; } );
@@ -458,8 +465,10 @@ namespace sw
                     mismatch._assetID             = assetID;
                     line._suspectStartTime        = nullopt;
                 }
+                bAnySuspect = bAnySuspect || line._suspectStartTime.has_value();
             }
         }
+        _pTable->_bMaySuspect = bAnySuspect;
         // 해시 표 순서는 실행마다 다르다 - 끊는 순서 · 로그가 갈리지 않게 상대 · id 순으로 낸다.
         VectorUtil::sortRange( outListMismatch.begin() + static_cast<ptrdiff_t>( firstNew ), outListMismatch.end(), []( const AssetDigestMismatch& lhs, const AssetDigestMismatch& rhs )
         { return lhs._peer != rhs._peer ? lhs._peer < rhs._peer : lhs._assetID < rhs._assetID; } );

@@ -204,6 +204,8 @@ namespace sw
             _worldPointer.releaseHover();
             return;
         }
+        if ( input.getFramePointerEvents().empty() )
+            return; // 포인터가 가만히 있는 프레임은 광선이 없다 — 행렬 역을 구하지 않는다
         const float4x4 inverseViewProjection = pCamera->getViewProjectionMatrix( viewport._physicalSize._x / viewport._physicalSize._y ).inverse();
         for ( const UIRoutedPointerEvent& routed : input.getFramePointerEvents() )
         {

@@ -116,9 +116,8 @@ namespace sw
 
     bool FileServeContentSource::downloadFile( const string& relative, uint64 sizeBytes, const AbsolutePath& mirrorPath ) const
     {
-        AtomicFileWriter   writer;
-        const AbsolutePath mirrorDiskPath = mirrorPath;
-        if ( writer.open( mirrorDiskPath ).has_value() == false )
+        AtomicFileWriter writer;
+        if ( writer.open( mirrorPath ).has_value() == false )
             return false;
         vector<uint8> chunk;
         for ( uint64 offset = 0; offset < sizeBytes; offset += kChunkBytes )

@@ -83,10 +83,11 @@ namespace sw
                 const string text = value.toText();
                 if ( builtinIndex == ReflectBuiltinIndex::khashed_string )
                 {
-                    hashed_string& field = *static_cast<hashed_string*>( target.get() );
-                    if ( field.isEqual( hashed_string( text ), TextCase::Exact ) )
+                    hashed_string&      field = *static_cast<hashed_string*>( target.get() );
+                    const hashed_string interned( text ); // 이름 풀 조회를 한 번만 한다
+                    if ( field.isEqual( interned, TextCase::Exact ) )
                         return false;
-                    field = hashed_string( text );
+                    field = interned;
                     return true;
                 }
                 string& field = *static_cast<string*>( target.get() );

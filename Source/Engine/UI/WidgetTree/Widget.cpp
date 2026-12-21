@@ -392,8 +392,9 @@ namespace sw
         const WidgetPropertyDirty* pFound = nullptr;
         for ( const WidgetPropertyDirty& row : listRow )
         {
-            SW_ASSERT( getTypeInfo()->findPropertyInHierarchy( hashed_string( row._pPropertyName ) ) != nullptr && "Widget::findBoundPropertyDirty: 표의 칸 이름이 이 형식의 PROPERTY 가 아니다" );
-            if ( pFound == nullptr && property._name == hashed_string( row._pPropertyName ) )
+            const hashed_string rowName{ row._pPropertyName };
+            SW_ASSERT( getTypeInfo()->findPropertyInHierarchy( rowName ) != nullptr && "Widget::findBoundPropertyDirty: 표의 칸 이름이 이 형식의 PROPERTY 가 아니다" );
+            if ( pFound == nullptr && property._name == rowName )
                 pFound = &row;
         }
         return pFound;

@@ -56,8 +56,7 @@ namespace sw
             return 0;
         // 등록 순서가 아니라 (역할, 번호) 순이다 — 두 빌드가 같은 것을 다른 순서로 등록해도 같은 값이다.
         vector<Entry> listSorted = _listEntry;
-        VectorUtil::sort( listSorted, []( const Entry& left, const Entry& right )
-        { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
+        VectorUtil::sort( listSorted, Entry::isBefore );
         Hasher hasher;
         for ( const Entry& entry : listSorted )
         {
@@ -75,8 +74,7 @@ namespace sw
             return false;
         }
         // 등록 순서가 아니라 종류 순이다 — 두 빌드가 같은 메시지를 다른 순서로 등록해도 같은 버전이 된다.
-        VectorUtil::sort( _listEntry, []( const Entry& left, const Entry& right )
-        { return left._role != right._role ? left._role < right._role : left._kind < right._kind; } );
+        VectorUtil::sort( _listEntry, Entry::isBefore );
         Hasher hasher;
         hasher.add( static_cast<uint32>( baseSettings._wireVersion ) );
         for ( const Entry& entry : _listEntry )

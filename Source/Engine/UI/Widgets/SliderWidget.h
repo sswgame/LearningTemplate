@@ -63,6 +63,8 @@ namespace sw
         float32 computeValueAt( const float2& screenPoint ) const;
         /** @brief 지금 값의 트랙 위 비율(0..1)입니다. */
         float32 computeFraction() const;
+        /** @brief 좌우 액션 한 번의 변화량입니다. `_step` 이 0 이면 범위의 5% 입니다(스크린 리더에 알리는 값도 같다). */
+        float32 computeEffectiveStep() const;
 
     private:
         ValueChangedDelegate _onValueChanged;

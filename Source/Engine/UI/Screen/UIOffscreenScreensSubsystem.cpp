@@ -220,8 +220,7 @@ namespace sw
                 continue;
             CanvasTargetDrawList& target = inoutListTarget.emplace_back();
             target._targetPath           = offscreen._targetPath;
-            target._list                 = offscreen._output.getCanvas();
-            target._list._targetSize     = offscreen._viewport._physicalSize;
+            target._pList                = offscreen._output.getSharedCanvas(); // 칠할 때 대상 크기를 이 뷰포트로 정했다(`beginPaint`)
             target._clearColor           = float4{ 0.06f, 0.07f, 0.09f, 1.0f };
             target._contentRevision      = offscreen._output.getRevision();
         }

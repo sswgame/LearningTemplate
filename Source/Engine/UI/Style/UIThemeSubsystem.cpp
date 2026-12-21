@@ -143,10 +143,10 @@ namespace sw
     void UIThemeSubsystem::syncSetting()
     {
         // 실행 중에 바꾼 값: 모르는 이름이면 setTheme 이 경고하고 지금 테마를 유지한다(게임 테마 목록에 그 이름이 없는 경우).
-        string setting = gv_uiTheme.get();
-        if ( setting == _setting )
+        if ( gv_uiTheme.equals( _setting ) ) // 프레임마다 부른다 — 같을 때는 사본을 만들지 않는다
             return;
-        _setting = setting;
+        const string setting = gv_uiTheme.get();
+        _setting             = setting;
         if ( setting.empty() || _catalog._listTheme.empty() )
             return;
         (void)setTheme( hashed_string( setting ) );

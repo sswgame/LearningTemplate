@@ -164,6 +164,7 @@ namespace sw
     private:
         SubtitleSink           _subtitleSink;
         SubtitleSettings       _config;                  ///< 표시 규칙(`configure` — 기동은 엔진 설정에서)
+        vector<hashed_string>  _listSlotName;            ///< 줄 슬롯마다 `Line<n>` · `Speaker<n>` · `Text<n>` 이름입니다(`configure` 가 만든다 — 프레임마다 이름을 짓고 해시하지 않는다).
         UISubsystem*           _pUI;                     ///< 화면 스택(기동이 찾는다, 그 전 · 종료 뒤에는 nullptr — `post` 는 쌓기만 한다)
         Subscription           _updateSubscription;      ///< UI 갱신 칸(`UISubsystem::onUpdateBeforeScreens`) 구독
         vector<UISubtitleLine> _listActive;              ///< 보이는 줄입니다(오래된 것이 앞).

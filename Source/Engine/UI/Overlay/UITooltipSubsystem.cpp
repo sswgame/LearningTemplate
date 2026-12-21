@@ -26,8 +26,9 @@ namespace sw
     {
         struct UITooltipSubsystemInternal
         {
-            static constexpr const utf8* kBodyName = "Body";
-            static constexpr const utf8* kTextName = "Text";
+            // 배열이라야 `hashed_string( kBodyName )` 이 컴파일 때 해시가 된다(포인터는 `show` 가 매 프레임 글을 해시하고 이름 표를 뒤진다).
+            static constexpr utf8 kBodyName[] = "Body";
+            static constexpr utf8 kTextName[] = "Text";
         };
     } // namespace
 

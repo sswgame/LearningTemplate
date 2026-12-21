@@ -24,6 +24,8 @@ namespace sw
     struct UIWidgetPath
     {
         vector<WidgetID> _listWidget{};
+        /** @brief `hitTest` 의 z 순서 패널 그리기 순서 스크래치입니다(칸 하나가 패널 겹침 한 단계). 경로를 다시 쓰면 용량이 남아 이벤트마다 할당하지 않습니다. 내용은 호출 사이에 의미가 없습니다. */
+        vector<vector<uint32>> _listPaintOrderScratch{};
 
         bool     isEmpty() const { return _listWidget.empty(); }
         WidgetID getLeaf() const { return _listWidget.empty() ? kInvalidWidgetID : _listWidget.back(); }

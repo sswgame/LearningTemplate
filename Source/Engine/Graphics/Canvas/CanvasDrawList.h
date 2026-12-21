@@ -138,14 +138,14 @@ namespace sw
 {
     /**
      * @brief 렌더 텍스처 하나에 그리는 목록입니다(월드 공간 UI인 `WidgetComponent` World). 렌더러가 장면 앞에서 그 텍스처를 지우고 그립니다.
-     * @details 텍스처는 `TextureCache` 의 렌더 타깃 경로(`rendertarget/...`)라 머티리얼이 같은 경로로 읽는다. 크기는 `_list._targetSize` 다.
+     * @details 텍스처는 `TextureCache` 의 렌더 타깃 경로(`rendertarget/...`)라 머티리얼이 같은 경로로 읽는다. 크기는 `_pList->_targetSize` 다.
      */
     struct SW_API CanvasTargetDrawList
     {
-        hashed_string  _targetPath{};         ///< 렌더 텍스처 경로
-        CanvasDrawList _list{};               ///< 대상 픽셀 크기는 `_list._targetSize` 다.
-        float4         _clearColor{};         ///< 그리기 전에 지우는 색(프리멀티플라이이며 투명이면 0)
-        uint64         _contentRevision{ 0 }; ///< 내용이 바뀔 때만 오른다. 같으면 렌더러가 텍스처를 다시 그리지 않는다(0이면 항상 그린다).
+        hashed_string                    _targetPath{};         ///< 렌더 텍스처 경로
+        shared_ptr<const CanvasDrawList> _pList{};              ///< 늘 있다(만드는 쪽이 채운다). 불변 공유 값이라 프레임마다 목록을 베끼지 않는다(`CanvasFrameData::_pMainOutput` 과 같다). 대상 픽셀 크기는 `_pList->_targetSize` 다.
+        float4                           _clearColor{};         ///< 그리기 전에 지우는 색(프리멀티플라이이며 투명이면 0)
+        uint64                           _contentRevision{ 0 }; ///< 내용이 바뀔 때만 오른다. 같으면 렌더러가 텍스처를 다시 그리지 않는다(0이면 항상 그린다).
     };
 } // namespace sw
 

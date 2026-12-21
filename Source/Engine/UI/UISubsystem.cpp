@@ -163,6 +163,7 @@ namespace sw
         , _scaleSettings{}
         , _viewport{}
         , _screenTags{}
+        , _screenTagInput{}
         , _paintState{}
         , _activeScreen{ kInvalidUIScreenHandle }
         , _listTickScratch{}
@@ -179,6 +180,7 @@ namespace sw
         , _bTextRevisionKnown{ SW_FALSE }
         , _bGlyphStyleKnown{ SW_FALSE }
         , _bOnScreenSuppressed{ SW_FALSE }
+        , _bScreenTagInputKnown{ SW_FALSE }
         , _pauseRequest{}
         , _screenCloseSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseOwnedScreen, this ) ) }
         , _layerHideSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &UISubsystem::releaseLayerHideRequest, this ) ) }
@@ -840,11 +842,18 @@ namespace sw
 
     void UISubsystem::syncScreenTags( const UIViewport& viewport )
     {
+        // 태그는 글 집합이라 프레임마다 만들지 않는다 — 가르는 값(물리 너비 · UI 크기 · 창 배율)이 그대로면 지난 결과가 그대로다.
+        const float4 input{ viewport._physicalSize._x, viewport._size._x, viewport._size._y, viewport._contentScale };
+        if ( _bScreenTagInputKnown == SW_TRUE && input == _screenTagInput )
+            return;
         const optional<AssetTagSet> tags = _scaleSettings.makeScreenTags( viewport );
-        if ( tags.has_value() == false || *tags == _screenTags )
+        if ( tags.has_value() == false )
             return; // 최소화는 등급을 바꾸지 않는다(돌아오면 같은 등급이라 다시 읽지 않는다)
-        if ( engine::getSubsystem<AssetTags>().setAxisTags( *tags ) )
-            _screenTags = *tags;
+        if ( *tags != _screenTags && engine::getSubsystem<AssetTags>().setAxisTags( *tags ) == false )
+            return; // 올리지 못했으면 다음 프레임에 다시 해 본다
+        _screenTags           = *tags;
+        _screenTagInput       = input;
+        _bScreenTagInputKnown = SW_TRUE;
     }
 
     UIViewport UISubsystem::computeViewport( const float2& physicalSize, float32 contentScale, const float4& platformSafeInsets ) const

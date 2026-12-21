@@ -43,12 +43,12 @@ namespace sw
                 continue;
             uint32 width  = 0;
             uint32 height = 0;
-            if ( toTargetExtent( target._list._targetSize._x, target._list._targetSize._y, width, height ) == false )
+            if ( toTargetExtent( target._pList->_targetSize._x, target._pList->_targetSize._y, width, height ) == false )
             {
                 if ( bNew ) // 대상마다 한 번만 남긴다. 크기가 맞을 때까지 빌리지도 그리지도 않는다
                 {
                     SW_LOG_ERROR_ID( "Canvas.CanvasTargetSizeInvalid", "Canvas target '%#' has size %#x%# outside 1..%# - it is not drawn", target._targetPath.c_str(),
-                                     target._list._targetSize._x, target._list._targetSize._y, constant::texture::kMaxDimension2D );
+                                     target._pList->_targetSize._x, target._pList->_targetSize._y, constant::texture::kMaxDimension2D );
                 }
                 continue;
             }

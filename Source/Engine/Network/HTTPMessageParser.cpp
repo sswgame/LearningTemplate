@@ -353,7 +353,7 @@ namespace sw
         const size_t question  = _target.find( '?' );
         outRequest._method     = _method;
         outRequest._path       = _target.substr( 0, question );
-        outRequest._listHeader = _listHeader;
+        outRequest._listHeader = std::move( _listHeader ); // 옮긴 뒤 목록은 비어 있고 글은 `~HTTPHeader` 가 지운다(reset 이 비운다)
         outRequest._bodyBytes  = std::move( _bodyBytes );
         return question == string::npos || HTTPHeader::decodeForm( string_view( _target ).substr( question + 1 ), outRequest._listQuery );
     }

@@ -51,7 +51,20 @@ namespace sw
         template <typename T>
         [[nodiscard]] static bool writeFull( const T& object, BitWriter& writer )
         {
-            return LayoutSerializer::writeBodyWithSchema( requireSchema<T>(), &object, writer );
+            return writeFull( requireSchema<T>(), object, writer );
+        }
+        /** @brief 스키마를 이미 찾은 호출자(`NetMessageChannel` 이 등록 확인에 같은 스키마를 쓴다)가 레지스트리를 다시 찾지 않게 한다. */
+        template <typename T>
+        [[nodiscard]] static bool writeFull( const LayoutSchema& schema, const T& object, BitWriter& writer )
+        {
+            return LayoutSerializer::writeBodyWithSchema( schema, &object, writer );
+        }
+
+        /** @brief 복제 스키마를 이름으로 찾습니다. 없으면 이유를 남기고 멈춥니다. 스키마를 여러 번 쓰는 호출자가 한 번만 찾도록 연다. */
+        template <typename T>
+        static const LayoutSchema& requireSchema()
+        {
+            return LayoutSerializer::requireSchemaWith<T>( &ReplicatedLayout::findSchema );
         }
 
         /**
@@ -61,7 +74,11 @@ namespace sw
         template <typename T>
         [[nodiscard]] static LayoutReadResult readFull( BitReader& reader, T& inoutObject, DynamicBitset* pOutChanged )
         {
-            const LayoutSchema&    schema    = requireSchema<T>();
+            return readFull( requireSchema<T>(), reader, inoutObject, pOutChanged );
+        }
+        template <typename T>
+        [[nodiscard]] static LayoutReadResult readFull( const LayoutSchema& schema, BitReader& reader, T& inoutObject, DynamicBitset* pOutChanged )
+        {
             T                      temporary = inoutObject; // 스키마에 없는 칸은 이 복사본에서 이어진다
             const LayoutReadResult result    = LayoutSerializer::readPropertiesWithSchema( schema, reader, &temporary );
             if ( result != LayoutReadResult::Ok )
@@ -81,13 +98,18 @@ namespace sw
         template <typename T>
         [[nodiscard]] static LayoutReadResult readFullNotify( BitReader& reader, T& inoutObject, DynamicBitset* pOutChanged )
         {
+            return readFullNotify( requireSchema<T>(), reader, inoutObject, pOutChanged );
+        }
+        template <typename T>
+        [[nodiscard]] static LayoutReadResult readFullNotify( const LayoutSchema& schema, BitReader& reader, T& inoutObject, DynamicBitset* pOutChanged )
+        {
             const TypeInfo* pType = T::StaticType();
             if ( pType == nullptr || hasRepNotify( *pType ) == false )
-                return readFull( reader, inoutObject, pOutChanged );
+                return readFull( schema, reader, inoutObject, pOutChanged );
             const T                before = inoutObject;
             DynamicBitset          localChanged;
             DynamicBitset&         changed = pOutChanged != nullptr ? *pOutChanged : localChanged;
-            const LayoutReadResult result  = readFull( reader, inoutObject, &changed );
+            const LayoutReadResult result  = readFull( schema, reader, inoutObject, &changed );
             if ( result == LayoutReadResult::Ok )
                 notifyChanged( *pType, changed, &before, &inoutObject );
             return result;
@@ -113,11 +135,6 @@ namespace sw
         }
 
     private:
-        template <typename T>
-        static const LayoutSchema& requireSchema()
-        {
-            return LayoutSerializer::requireSchemaWith<T>( &ReplicatedLayout::findSchema );
-        }
         static void collectChangedProperties( const LayoutSchema& schema, const void* pBefore, const void* pAfter, DynamicBitset& outChanged );
         /** @brief 이 타입이 선언한 `Replicated` 칸 가운데 `RepNotify` 가 있는 칸이 있으면 true 입니다. */
         static bool hasRepNotify( const TypeInfo& type );

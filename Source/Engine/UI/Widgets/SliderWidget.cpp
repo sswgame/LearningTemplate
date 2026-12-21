@@ -108,6 +108,11 @@ namespace sw
         return range > 0.0f ? ( _value - _minValue ) / range : 0.0f;
     }
 
+    float32 SliderWidget::computeEffectiveStep() const
+    {
+        return _step > 0.0f ? _step : ( _maxValue - _minValue ) * SliderWidgetInternal::kDefaultStepFraction;
+    }
+
     float32 SliderWidget::computeValueAt( const float2& screenPoint ) const
     {
         float2 local{};
@@ -164,7 +169,7 @@ namespace sw
         const bool bRight = event._action == hashed_string( UIActionName::kNavigateRight );
         if ( bLeft == false && bRight == false )
             return UIReply::makeUnhandled();
-        const float32 step = _step > 0.0f ? _step : ( _maxValue - _minValue ) * SliderWidgetInternal::kDefaultStepFraction;
+        const float32 step = computeEffectiveStep();
         // 화면 왼쪽이 최소다(오른쪽에서 왼쪽이면 최대). 액션 방향은 화면 기준이다.
         const bool bDecrease = bLeft != isRightToLeft();
         setValueFromUser( _value + ( bDecrease ? -step : step ) );
@@ -297,7 +302,7 @@ namespace sw
         outInfo._rangeMin   = _minValue;
         outInfo._rangeMax   = _maxValue;
         outInfo._rangeValue = _value;
-        outInfo._rangeStep  = _step > 0.0f ? _step : ( _maxValue - _minValue ) * SliderWidgetInternal::kDefaultStepFraction; // 0 은 범위의 5% (좌우 액션과 같은 규칙)
+        outInfo._rangeStep  = computeEffectiveStep();
     }
 
     void ProgressBarWidget::describeAccessible( AccessibleInfo& outInfo )
