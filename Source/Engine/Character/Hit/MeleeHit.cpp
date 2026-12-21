@@ -18,13 +18,14 @@ namespace sw
     {
         /** @brief 토막 하나를 쓸어 새로 걸린 오브젝트를 맞음으로 붙입니다(전달은 하지 않는다). */
         void sweepMeleeSegment( GameObject& attacker, const float3& from, const float3& to, const MeleeHitParams& params, vector<GameObjectHandle>& inoutListHitTarget,
-                                vector<CharacterRayHit>& inoutListRayHit, vector<MeleeHit>& outListHit )
+                                MeleeSweepScratch& inoutScratch )
         {
-            inoutListRayHit.clear();
+            vector<CharacterRayHit>& listRayHit = inoutScratch._listRayHit;
+            listRayHit.clear();
             const GameObjectManager& manager = *attacker.getManager();
-            if ( CharacterRayHit::sweepAll( manager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, inoutListRayHit ) == 0 )
+            if ( CharacterRayHit::sweepAll( manager, from, to, params._radius, params._layerMask, attacker.getObjectID(), params._bIs2D, inoutScratch._cast, listRayHit ) == 0 )
                 return;
-            for ( const CharacterRayHit& rayHit : inoutListRayHit )
+            for ( const CharacterRayHit& rayHit : listRayHit )
             {
                 const GameObject* pTarget = rayHit._pObject;
                 if ( pTarget == nullptr )
@@ -33,7 +34,7 @@ namespace sw
                 const GameObjectHandle target = pTarget->getHandle();
                 if ( pTarget->isDescendantOf( &attacker ) || VectorUtil::addUnique( inoutListHitTarget, target ) == false )
                     continue;
-                MeleeHit& melee  = outListHit.emplace_back();
+                MeleeHit& melee  = inoutScratch._listHit.emplace_back();
                 melee._target    = target;
                 melee._hit       = CharacterRayHit::makeHitInfo( rayHit, &attacker, to - from, params._damage, params._impulse );
                 melee._hit._kind = params._kind;
@@ -66,8 +67,9 @@ namespace sw
     }
 
     uint32 MeleeHit::sweep( GameObject& attacker, vector_reference<const float3> listPrevious, vector_reference<const float3> listCurrent, const MeleeHitParams& params,
-                            MeleeHitAuthority authority, vector<GameObjectHandle>& inoutListHitTarget, vector<MeleeHit>& outListHit )
+                            MeleeHitAuthority authority, vector<GameObjectHandle>& inoutListHitTarget, MeleeSweepScratch& inoutScratch )
     {
+        inoutScratch._listHit.clear();
         GameObjectManager* pManager = attacker.getMutableManager();
         if ( pManager == nullptr )
             return 0;
@@ -78,21 +80,20 @@ namespace sw
             if ( pLedger != nullptr )
                 pLedger->record( attacker.getObjectID(), params, listPrevious, listCurrent );
         }
-        const size_t            first = outListHit.size();
-        vector<CharacterRayHit> inoutListRayHit;
         forEachBladeSegment( listPrevious, listCurrent, [&]( const float3& from, const float3& to )
-        { sweepMeleeSegment( attacker, from, to, params, inoutListHitTarget, inoutListRayHit, outListHit ); } );
+        { sweepMeleeSegment( attacker, from, to, params, inoutListHitTarget, inoutScratch ); } );
 
         // 서버 권위: 클라이언트는 찾기만 한다. 전달은 모든 토막을 쓴 뒤에 한다(받는 쪽이 오브젝트를 만들고 지워도 된다).
+        const vector<MeleeHit>& listHit = inoutScratch._listHit;
         if ( authority == MeleeHitAuthority::Authority )
         {
-            for ( size_t hitIndex = first; hitIndex < outListHit.size(); ++hitIndex )
+            for ( size_t hitIndex = 0; hitIndex < listHit.size(); ++hitIndex )
             {
-                GameObject* pTarget = pManager->resolveGameObject( outListHit[hitIndex]._target );
+                GameObject* pTarget = pManager->resolveGameObject( listHit[hitIndex]._target );
                 if ( pTarget != nullptr )
-                    CharacterRayHit::deliverHit( *pTarget, outListHit[hitIndex]._hit );
+                    CharacterRayHit::deliverHit( *pTarget, listHit[hitIndex]._hit );
             }
         }
-        return static_cast<uint32>( outListHit.size() - first );
+        return static_cast<uint32>( listHit.size() );
     }
 } // namespace sw

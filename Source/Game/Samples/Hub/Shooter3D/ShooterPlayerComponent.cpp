@@ -105,7 +105,7 @@ namespace sw
              *        면 법선이 없으면 오류를 한 번 남기고 세우지 않는다(폴백 없음). 몸 뒤 · 아래에 면이 없으면(허공) 조용히 세우지 않는다.
              */
             static void placeHitDecal( GameObjectManager& manager, const SurfaceReactionDef& reaction, const float3& point, const float3& normal, uint64 bodyID, const float3& direction,
-                                       float32 reach )
+                                       float32 reach, vector<PhysicsCastHit3D>& inoutCastScratch )
             {
                 float3 surfacePoint  = point;
                 float3 surfaceNormal = normal;
@@ -115,7 +115,7 @@ namespace sw
                     hit._point     = point;
                     hit._direction = direction;
                     CharacterRayHit surface;
-                    if ( HitDecalComponent::findSurface( manager, hit, reach, bodyID, surface ) == false )
+                    if ( HitDecalComponent::findSurface( manager, hit, reach, bodyID, inoutCastScratch, surface ) == false )
                         return;
                     surfacePoint  = surface._point;
                     surfaceNormal = surface._normal;
@@ -161,6 +161,8 @@ namespace sw
         , _listPendingShot{}
         , _listPendingSwing{}
         , _listMeleeCurrent{}
+        , _meleeScratch{}
+        , _listDecalCastScratch{}
         , _listMeleeHitTarget{}
         , _listPendingEffect{}
         , _listPendingTracer{}
@@ -861,7 +863,7 @@ namespace sw
                     effect._lifetime = _hitEffectLifetime;
                     _listPendingEffect.push_back( effect );
                     if ( pImpact->_decal.empty() == false )
-                        Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach );
+                        Internal::placeHitDecal( manager, *pImpact, end, hitNormal, bHitBody ? hitBodyID : 0, shot._ray._direction, _bodyDecalReach, _listDecalCastScratch );
                 }
                 if ( distance < shot._range )
                     bHitCover = bHitCover || ( bHitBody == false && manager.getWorldOrigin().toAbsolute( end )._y > 0.05f );
@@ -903,15 +905,14 @@ namespace sw
             MeleeHit::makeBlade( swing._eye + forward * ( _meleeReach * 0.25f ), swing._eye + forward * _meleeReach, Internal::kMeleeBladeSamples, _listMeleeCurrent );
 
             MeleeHitParams params;
-            params._kind      = hashed_string( Internal::kMeleeButton );
-            params._radius    = _meleeRadius;
-            params._damage    = _meleeDamage;
-            params._impulse   = _meleeImpulse;
-            params._layerMask = *foundHitboxMask;
-            params._step      = swing._step;
-            vector<MeleeHit> listHit;
-            const uint32     hitCount = MeleeHit::sweep( *pOwner, _listMeleePrevious, _listMeleeCurrent, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _listMeleeHitTarget, listHit );
-            for ( const MeleeHit& hit : listHit )
+            params._kind          = hashed_string( Internal::kMeleeButton );
+            params._radius        = _meleeRadius;
+            params._damage        = _meleeDamage;
+            params._impulse       = _meleeImpulse;
+            params._layerMask     = *foundHitboxMask;
+            params._step          = swing._step;
+            const uint32 hitCount = MeleeHit::sweep( *pOwner, _listMeleePrevious, _listMeleeCurrent, params, bPredicted ? MeleeHitAuthority::Predicted : MeleeHitAuthority::Authority, _listMeleeHitTarget, _meleeScratch );
+            for ( const MeleeHit& hit : _meleeScratch._listHit )
             {
                 // 예측이다 — 맞은 것을 서버에 주장하고 표시는 서버가 인정한 뒤에 낸다(`applyServerReport`).
                 const GameObject*            pTarget = manager.resolveGameObject( hit._target );

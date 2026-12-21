@@ -285,9 +285,8 @@ namespace sw
                     params._impulse   = context._entry.getFloatParam( s_impulse );
                     params._layerMask = CharacterRayHit::kAllLayers;
                     params._bIs2D     = context._component.is2D();
-                    vector<MeleeHit> listHit;
                     (void)MeleeHit::sweep( context._owner, state._listPreviousPoint, listCurrent, params, MeleeHit::getProcessAuthority(),
-                                           state._listHitTarget, listHit );
+                                           state._listHitTarget, state._sweepScratch );
                     // 칼날이 지난 풀을 벤다 — 보이는 효과라 권위와 상관없이 각자의 씬에서 벤다.
                     const float32            foliageRadius = context._entry.getFloatParam( s_foliage );
                     GameObjectManager* const pManager      = context._owner.getMutableManager();
@@ -295,7 +294,7 @@ namespace sw
                     {
                         (void)FoliageComponent::cutAll( *pManager, listCurrent[pointIndex], foliageRadius );
                     }
-                    for ( const MeleeHit& melee : listHit )
+                    for ( const MeleeHit& melee : state._sweepScratch._listHit )
                     {
                         record( context, melee._hit._zone, melee._hit._point, melee._target.objectID(), context._fired._phase );
                     }
