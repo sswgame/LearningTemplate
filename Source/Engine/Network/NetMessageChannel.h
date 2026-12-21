@@ -89,9 +89,11 @@ namespace sw
         template <typename T>
         [[nodiscard]] bool writeMessage( NetMessageKindID kind, const T& value, NetMessageWriter& outWriter ) const
         {
-            if ( isRegisteredForUse( EntryRole::Message, kind.getValue(), LayoutSerializer::getSchemaHash<T>() ) == false )
+            // 스키마는 메시지마다 한 번만 찾는다 — 해시용 찾기와 본문용 찾기를 따로 하면 레지스트리 잠금 조회가 두 번이다.
+            const LayoutSchema& schema = LayoutSerializer::requireSchema<T>();
+            if ( isRegisteredForUse( EntryRole::Message, kind.getValue(), LayoutSerializer::getSchemaHash( schema ) ) == false )
                 return false;
-            return LayoutSerializer::writeBody( value, outWriter.begin( kind.getValue() ) );
+            return LayoutSerializer::writeBodyWithSchema( schema, &value, outWriter.begin( kind.getValue() ) );
         }
 
         /**
@@ -107,18 +109,20 @@ namespace sw
         template <typename T>
         [[nodiscard]] LayoutReadResult readMessage( NetMessageKindID kind, BitReader& body, T& inoutValue ) const
         {
-            if ( isRegisteredForUse( EntryRole::Message, kind.getValue(), LayoutSerializer::getSchemaHash<T>() ) == false )
+            const LayoutSchema& schema = LayoutSerializer::requireSchema<T>();
+            if ( isRegisteredForUse( EntryRole::Message, kind.getValue(), LayoutSerializer::getSchemaHash( schema ) ) == false )
                 return LayoutReadResult::SchemaMismatch;
-            return LayoutSerializer::readBody( body, inoutValue );
+            return LayoutSerializer::readBody( schema, body, inoutValue );
         }
 
         /** @brief 씬 오브젝트 타입 @p kind 의 복제 상태(`Replicated` 칸)를 씁니다. 봉인 전이거나, 그 번호에 @p T 를 등록하지 않았거나, 범위 밖 값이면 false 입니다. */
         template <typename T>
         [[nodiscard]] bool writeReplicated( NetObjectTypeID kind, const T& value, BitWriter& outWriter ) const
         {
-            if ( isRegisteredForUse( EntryRole::Replicated, static_cast<uint8>( kind.getValue() ), ReplicatedLayout::getSchemaHash<T>() ) == false )
+            const LayoutSchema& schema = ReplicatedLayout::requireSchema<T>();
+            if ( isRegisteredForUse( EntryRole::Replicated, static_cast<uint8>( kind.getValue() ), ReplicatedLayout::getSchemaHash( schema ) ) == false )
                 return false;
-            return ReplicatedLayout::writeFull( value, outWriter );
+            return ReplicatedLayout::writeFull( schema, value, outWriter );
         }
 
         /**
@@ -128,9 +132,10 @@ namespace sw
         template <typename T>
         [[nodiscard]] LayoutReadResult readReplicated( NetObjectTypeID kind, BitReader& body, T& inoutValue, DynamicBitset* pOutChanged ) const
         {
-            if ( isRegisteredForUse( EntryRole::Replicated, static_cast<uint8>( kind.getValue() ), ReplicatedLayout::getSchemaHash<T>() ) == false )
+            const LayoutSchema& schema = ReplicatedLayout::requireSchema<T>();
+            if ( isRegisteredForUse( EntryRole::Replicated, static_cast<uint8>( kind.getValue() ), ReplicatedLayout::getSchemaHash( schema ) ) == false )
                 return LayoutReadResult::SchemaMismatch;
-            return ReplicatedLayout::readFullNotify( body, inoutValue, pOutChanged );
+            return ReplicatedLayout::readFullNotify( schema, body, inoutValue, pOutChanged );
         }
 
     private:
@@ -146,6 +151,9 @@ namespace sw
             uint64    _schemaHash{ 0 };
             uint8     _kind{ 0 };
             EntryRole _role{ EntryRole::Message };
+
+            /** @brief (역할, 번호) 순입니다. 등록 순서와 무관한 해시 · 와이어 버전이 이 순서로 접힌다. */
+            static bool isBefore( const Entry& left, const Entry& right ) { return left._role != right._role ? left._role < right._role : left._kind < right._kind; }
         };
 
         [[nodiscard]] bool addEntry( EntryRole role, uint8 kind, uint64 schemaHash );

@@ -267,7 +267,12 @@ namespace sw
         template <typename T>
         [[nodiscard]] static LayoutReadResult readBody( BitReader& reader, T& inoutObject )
         {
-            const LayoutSchema&    schema    = requireSchema<T>();
+            return readBody( requireSchema<T>(), reader, inoutObject );
+        }
+        /** @brief 스키마를 이미 찾은 호출자(`NetMessageChannel` 이 등록 확인에 같은 스키마를 쓴다)가 레지스트리를 다시 찾지 않게 한다. */
+        template <typename T>
+        [[nodiscard]] static LayoutReadResult readBody( const LayoutSchema& schema, BitReader& reader, T& inoutObject )
+        {
             T                      temporary = inoutObject;
             const LayoutReadResult result    = readBodyWithSchema( schema, typeFqn<T>(), reader, &temporary );
             if ( result == LayoutReadResult::Ok )
