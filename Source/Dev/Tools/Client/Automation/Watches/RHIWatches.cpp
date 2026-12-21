@@ -40,15 +40,23 @@ namespace sw
                 return pRHI != nullptr && pRHI->hasDevice() ? &pRHI->getDevice() : nullptr;
             }
 
-            /** @brief 감시 값 `RHI.GeometryStage` · `RHI.TessellationStages` · `RHI.MaterialTessellation` · `RHI.CopyQueue` 입니다. 패스 XML 의 선택 스테이지를 붙일 수 있는 장치면 1 입니다(`RHICapabilities` 의 같은 이름 칸). */
-            template <uint8 RHICapabilities::* kField>
-            [[nodiscard]] static bool tryGetCapability( const GameObjectManager* /*pManager*/, float64& outValue )
+            /** @brief 장치 감시 값의 공통 몸통입니다 — 장치가 없으면 false, 있으면 @p read( 장치 ) 의 float64 를 @p outValue 에 씁니다. */
+            template <typename TRead>
+            [[nodiscard]] static bool readFromDevice( float64& outValue, TRead read )
             {
                 const IRHIDevice* const pDevice = findDevice();
                 if ( pDevice == nullptr )
                     return false;
-                outValue = pDevice->getCapabilities().*kField != SW_FALSE ? 1.0 : 0.0;
+                outValue = read( *pDevice );
                 return true;
+            }
+
+            /** @brief 감시 값 `RHI.GeometryStage` · `RHI.TessellationStages` · `RHI.MaterialTessellation` · `RHI.CopyQueue` 입니다. 패스 XML 의 선택 스테이지를 붙일 수 있는 장치면 1 입니다(`RHICapabilities` 의 같은 이름 칸). */
+            template <uint8 RHICapabilities::* kField>
+            [[nodiscard]] static bool tryGetCapability( const GameObjectManager* /*pManager*/, float64& outValue )
+            {
+                return readFromDevice( outValue, []( const IRHIDevice& device )
+                { return device.getCapabilities().*kField != SW_FALSE ? 1.0 : 0.0; } );
             }
 
             /** @brief 감시 값 `Texture.FormatVariantActive` 입니다. 이 장치가 임포트한 DDS 가 아닌 쿠킹 변형을 읽으면 1 입니다(데스크톱 대상은 0 — 그림이 바뀌지 않는다는 뜻이다). */
@@ -64,52 +72,37 @@ namespace sw
             /** @brief 감시 값 `RHI.GPUIdleWaits` 입니다. 장치가 없으면(전용 서버 · 헤드리스) 읽지 못합니다. */
             [[nodiscard]] static bool tryGetGPUIdleWaits( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const IRHIDevice* const pDevice = findDevice();
-                if ( pDevice == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pDevice->getGPUIdleWaitCount().get() );
-                return true;
+                return readFromDevice( outValue, []( const IRHIDevice& device )
+                { return static_cast<float64>( device.getGPUIdleWaitCount().get() ); } );
             }
 
             /** @brief 감시 값 `RHI.CopyQueueSubmits` 입니다. 업로드를 복사 큐에 낸 누적 횟수다(`_bCopyQueue` 가 거짓인 장치는 늘 0). */
             [[nodiscard]] static bool tryGetCopyQueueSubmitCount( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const IRHIDevice* const pDevice = findDevice();
-                if ( pDevice == nullptr )
-                    return false;
-                outValue = static_cast<float64>( pDevice->getCopyQueueSubmitCount().get() );
-                return true;
+                return readFromDevice( outValue, []( const IRHIDevice& device )
+                { return static_cast<float64>( device.getCopyQueueSubmitCount().get() ); } );
             }
 
             /** @brief 감시 값 `RHI.ForcedSurfaceTransform` · `RHI.ForcedHDROutput` 입니다. 개발 강제 회전(`-gv_forceScreenRotation`) · 강제 HDR 출력(`-gv_forceHDROutput`)을 받는 장치면 1 입니다. */
             template <bool ( IRHIDevice::*kQuery )() const>
             [[nodiscard]] static bool tryGetDeviceSupport( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const IRHIDevice* const pDevice = findDevice();
-                if ( pDevice == nullptr )
-                    return false;
-                outValue = ( pDevice->*kQuery )() ? 1.0 : 0.0;
-                return true;
+                return readFromDevice( outValue, []( const IRHIDevice& device )
+                { return ( device.*kQuery )() ? 1.0 : 0.0; } );
             }
 
             /** @brief 감시 값 `RHI.SupportsBC7` 입니다. 네 데스크톱 백엔드가 모두 1 이어야 합니다(`IRHIDevice::supportsTextureFormat` 의 실제 장치 답). */
             [[nodiscard]] static bool tryGetSupportsBC7( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const IRHIDevice* const pDevice = findDevice();
-                if ( pDevice == nullptr )
-                    return false;
-                outValue = pDevice->supportsTextureFormat( RHIFormat::BC7_UNORM ) ? 1.0 : 0.0;
-                return true;
+                return readFromDevice( outValue, []( const IRHIDevice& device )
+                { return device.supportsTextureFormat( RHIFormat::BC7_UNORM ) ? 1.0 : 0.0; } );
             }
 
             /** @brief 감시 값 `Display.HDROutput` 입니다. 주 스왑체인이 HDR 색 공간(HDR10 · scRGB)이라 `FrameDisplayEncode` 가 화면에 쓰면 1 입니다. */
             [[nodiscard]] static bool tryGetHDROutput( const GameObjectManager* /*pManager*/, float64& outValue )
             {
-                const IRHIDevice* const pDevice = findDevice();
-                if ( pDevice == nullptr )
-                    return false;
-                outValue = pDevice->getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear ? 1.0 : 0.0;
-                return true;
+                return readFromDevice( outValue, []( const IRHIDevice& device )
+                { return device.getBackBufferColorSpace() != RHIColorSpace::SRGBNonLinear ? 1.0 : 0.0; } );
             }
 
             /** @brief 감시 값 `RHI.BindlessValidatorLayers` 입니다. RHI bindless 검사 칸에 든 데코레이터 수다(검증 개발 기능 `DevFeature_RHIValidation` 이 붙으면 1, 바꾼 다음 프레임에 든다). 장치가 없어도 읽는다. */
