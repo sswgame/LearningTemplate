@@ -275,7 +275,7 @@ namespace sw::editor
                 continue;
             }
             pPanel->setOpen( true );
-            const string windowID = EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ); // 창 이름은 인스턴스의 제목이다(`EditorPanel::draw`)
+            const EditorWindowName windowID = EditorPanelTitles::makeWindowID( pPanel->getPanelTitle() ); // 창 이름은 인스턴스의 제목이다(`EditorPanel::draw`)
             ImGui::SetWindowFocus( windowID.c_str() );
             if ( request._bFloat == false )
                 continue;
