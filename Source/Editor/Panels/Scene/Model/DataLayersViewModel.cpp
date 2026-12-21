@@ -127,7 +127,10 @@ namespace sw::editor
         unordered_set<uint64> setStillCovered;
         for ( const auto& [layerName, listOtherID] : _mapLayerCovered )
         {
-            setStillCovered.insert( listOtherID.begin(), listOtherID.end() );
+            for ( const uint64 otherID : listOtherID )
+            {
+                setStillCovered.insert( otherID );
+            }
         }
         unordered_set<uint64> setReleased;
         for ( const uint64 objectID : listCoveredID )

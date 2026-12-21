@@ -34,7 +34,7 @@ SW_TEST_CASE( ContentBrowserViewModelTest, TypeFilterRevisionTracksChanges, ._ta
 SW_TEST_CASE( ContentBrowserViewModelTest, VisibleEntriesAreReusedForTheSameInput, ._tags = "editorApp" )
 {
     ContentBrowserViewModel          model;
-    const vector<const AssetEntry*>& first = model.collectVisibleEntries( "abc" );
+    const vector<const EditorFolderListingEntry*>& first = model.collectVisibleEntries( "abc" );
     SW_EXPECT_TRUE( first.empty() );
     SW_EXPECT_EQUAL( uint32{ 0 }, model.getVisibleSubAssetCount() );
     SW_EXPECT_TRUE( &model.collectVisibleEntries( "abc" ) == &first );

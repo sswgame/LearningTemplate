@@ -97,12 +97,12 @@ namespace sw::editor
     /** @brief `ContentBrowserViewModel::collectVisibleEntries` 의 지난 입력과 결과입니다. 입력이 모두 같으면 결과를 다시 짓지 않습니다. */
     struct ContentBrowserVisibleCache
     {
-        string                    _searchText;
-        uint64                    _inputRevision{ 0 };      ///< `ContentBrowserViewModel::_visibleInputRevision`. 0 은 아직 짓지 않음
-        uint64                    _typeRevision{ 0 };       ///< `ContentBrowserTypeFilter::getRevision`
-        uint32                    _registryGeneration{ 0 }; ///< `EditorAssetTypeRegistry::getGeneration`(종류 판정이 바뀐다)
-        uint32                    _subAssetCount{ 0 };
-        vector<const AssetEntry*> _listVisible;
+        string                                  _searchText;
+        uint64                                  _inputRevision{ 0 };      ///< `ContentBrowserViewModel::_visibleInputRevision`. 0 은 아직 짓지 않음
+        uint64                                  _typeRevision{ 0 };       ///< `ContentBrowserTypeFilter::getRevision`
+        uint32                                  _registryGeneration{ 0 }; ///< `EditorAssetTypeRegistry::getGeneration`(종류 판정이 바뀐다)
+        uint32                                  _subAssetCount{ 0 };
+        vector<const EditorFolderListingEntry*> _listVisible;
     };
 
     /**

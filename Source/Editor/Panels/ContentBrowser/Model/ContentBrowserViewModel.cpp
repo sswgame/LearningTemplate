@@ -452,7 +452,7 @@ namespace sw::editor
             selectFolder( pEntry->_folderPathAbs, pEntry->_listBreadcrumb, false );
     }
 
-    const vector<const AssetEntry*>& ContentBrowserViewModel::collectVisibleEntries( string_view searchText )
+    const vector<const EditorFolderListingEntry*>& ContentBrowserViewModel::collectVisibleEntries( string_view searchText )
     {
         ContentBrowserVisibleCache& cache              = _visibleCache;
         const uint32                registryGeneration = EditorAssetTypeRegistry::getGeneration();

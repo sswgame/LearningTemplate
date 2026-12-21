@@ -124,7 +124,8 @@ namespace
     constexpr const utf8* kAngerField      = "_anger";
 
     float32 readAdrenaline( const sw::MonsterHuntCombat& combat ) { return sw::test::ReflectedFieldRead::read<float32>( combat, kAdrenalineField ); }
-    float32 readAnger( const sw::MonsterHuntInvestigation& investigation ) { return sw::test::ReflectedFieldRead::read<float32>( investigation, kAngerField ); }
+    template<typename T>
+    float32 readAnger( const T& owner ) { return sw::test::ReflectedFieldRead::read<float32>( owner, kAngerField ); }
 
     /** @brief 카탈로그 · 인벤토리 · 연금술을 갖춘 판입니다. 재료는 넉넉합니다. */
     struct MonsterHuntAlchemyTest
