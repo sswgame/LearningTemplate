@@ -603,6 +603,12 @@ SW_TEST_CASE_F( PartyArenaRulesTest, InputPressesAccumulateAndBitsRoundTrip )
     SW_EXPECT_EQUAL( SW_FALSE, decoded._bJumpPressed );
     SW_EXPECT_EQUAL( SW_TRUE, decoded._bAttackPressed );
     SW_EXPECT_EQUAL( SW_FALSE, decoded._bPoundPressed );
+    const TrampolineInput quantized = TrampolineArena::quantizeInput( input ); // 와이어를 건넌 값과 같다(할당 없는 길)
+    SW_EXPECT_EQUAL( decoded._moveX, quantized._moveX );
+    SW_EXPECT_EQUAL( decoded._moveZ, quantized._moveZ );
+    SW_EXPECT_EQUAL( decoded._bAttackPressed, quantized._bAttackPressed );
+    SW_EXPECT_EQUAL( decoded._bJumpPressed, quantized._bJumpPressed );
+    SW_EXPECT_EQUAL( decoded._bPoundPressed, quantized._bPoundPressed );
 
     BitWriter centerWriter;
     TrampolineArena::writeInput( centerWriter, TrampolineInput{} );

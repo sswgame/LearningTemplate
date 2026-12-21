@@ -115,6 +115,12 @@ namespace sw
         PROPERTY( Transient )
         vector<float32> _listBarBeat; ///< 채보 끝까지 마디선의 박(`RhythmChart::fillMeasureLineBeats`) — 곡을 열 때 한 번 채운다
         PROPERTY( Transient )
+        uint32 _firstBarIndex; ///< `_listBarBeat` 에서 판정선 아래로 지나지 않은 첫 마디선 — 지난 선을 프레임마다 다시 계산하지 않는다
+        PROPERTY( Transient )
+        uint32 _firstNoteIndex; ///< 채보 노트에서 판정선 아래로 모두 지나지 않은 첫 노트(`_firstBarIndex` 와 같은 까닭)
+        PROPERTY( Transient )
+        float32 _lastShownTime; ///< 지난 프레임에 보인 곡 시각 — 시각이 뒤로 가면(되살림) 두 위치를 처음으로 되돌린다
+        PROPERTY( Transient )
         float32 _musicStart; ///< 음악을 튼 때의 곡 시각(초) — 되살린 판은 그 자리부터 흐른다
         PROPERTY( Transient )
         MusicPhase _musicPhase; ///< 음악의 단계
@@ -130,6 +136,9 @@ namespace sw
         , _hudViewModel{ nullptr }
         , _listLaneHeld{}
         , _listBarBeat{}
+        , _firstBarIndex{ 0 }
+        , _firstNoteIndex{ 0 }
+        , _lastShownTime{ MathUtil::kMinFloat }
         , _musicStart{ 0.0f }
         , _musicPhase{ MusicPhase::Idle }
         , _bMusicPaused{ SW_FALSE }
@@ -144,7 +153,10 @@ namespace sw
         GameModeViewComponent::onBeginPlay();
         _listLaneHeld.assign( _listLaneAction.size(), SW_FALSE );
         _listBarBeat.clear();
-        _musicPhase = MusicPhase::Idle;
+        _firstBarIndex  = 0;
+        _firstNoteIndex = 0;
+        _lastShownTime  = MathUtil::kMinFloat;
+        _musicPhase     = MusicPhase::Idle;
     }
 
     void RhythmViewComponent::destroyViews( GameObjectManager& manager )
@@ -233,6 +245,13 @@ namespace sw
         const float32            now       = director.getMusicTime();
         if ( _listBarBeat.empty() )
             pChart->fillMeasureLineBeats( pChart->convertSecondsToBeat( pChart->getEndTime() ), _listBarBeat );
+        // 박 순서가 곧 시각 순서라 지나간 앞쪽은 다시 지나지 않는다. 시각이 뒤로 가면 처음부터 다시 본다.
+        if ( now < _lastShownTime )
+        {
+            _firstBarIndex  = 0;
+            _firstNoteIndex = 0;
+        }
+        _lastShownTime = now;
         _laneViews.begin();
         for ( int32 lane = 0; lane < laneCount; ++lane )
         {
@@ -248,13 +267,16 @@ namespace sw
         },
                                float3{ _laneWidth * static_cast<float32>( laneCount ), kLaneThickness, kLineLength }, 0.0f, _heldColor );
         // 마디선은 노트와 같은 자리 계산(`computeNoteY`)이다. 박 순서가 곧 시각 순서라 화면 위로 벗어난 첫 선에서 멈춘다.
-        for ( const float32 barBeat : _listBarBeat )
+        for ( size_t barIndex = _firstBarIndex; barIndex < _listBarBeat.size(); ++barIndex )
         {
-            const float32 barZ = session.computeNoteY( barBeat, now, _hiSpeed );
+            const float32 barZ = session.computeNoteY( _listBarBeat[barIndex], now, _hiSpeed );
             if ( barZ > _viewLength )
                 break;
             if ( barZ < 0.0f )
+            {
+                _firstBarIndex = static_cast<uint32>( barIndex + 1 ); // 앞의 선이 모두 지났다면 다음 프레임은 여기서 시작한다
                 continue;
+            }
             (void)_laneViews.show( manager, _notePrefab, AbsolutePosition{
                                                              float3{ 0.0f, 0.0f, barZ }
             },
@@ -265,14 +287,22 @@ namespace sw
         // 노트는 시각 순이라 화면 위로 벗어난 첫 노트에서 멈춘다. 지나간 노트는 판정선 아래로 잠깐 보이고 사라진다.
         // 자리는 판이 정한다(스크롤 방식 · 전역 오프셋을 판정과 같게 쓴다).
         _noteViews.begin();
-        for ( const RhythmNote& note : pChart->getNotes() )
+        const vector<RhythmNote>& listNote     = pChart->getNotes();
+        bool                      bLeadingPast = true; // 앞에서부터 이어 지난 노트만 커서를 민다(긴 노트는 뒤 노트보다 늦게 지난다)
+        for ( size_t noteIndex = _firstNoteIndex; noteIndex < listNote.size(); ++noteIndex )
         {
-            const float32 startZ = session.computeNoteY( note._beat, now, _hiSpeed );
+            const RhythmNote& note   = listNote[noteIndex];
+            const float32     startZ = session.computeNoteY( note._beat, now, _hiSpeed );
             if ( startZ > _viewLength )
                 break;
             const float32 endZ = note._bLong == SW_TRUE ? MathUtil::min( session.computeNoteY( note._endBeat, now, _hiSpeed ), _viewLength ) : startZ + kNoteLength;
             if ( endZ < 0.0f )
+            {
+                if ( bLeadingPast )
+                    _firstNoteIndex = static_cast<uint32>( noteIndex + 1 );
                 continue;
+            }
+            bLeadingPast        = false;
             const float32 fromZ = MathUtil::max( startZ, 0.0f );
             const float32 x     = firstX + _laneWidth * static_cast<float32>( note._lane );
             (void)_noteViews.show( manager, _notePrefab, AbsolutePosition{

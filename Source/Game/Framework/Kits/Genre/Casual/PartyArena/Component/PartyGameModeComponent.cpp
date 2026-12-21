@@ -88,11 +88,11 @@ namespace sw
 
     bool PartyGameModeComponent::submitPlayerInput( const TrampolineInput& input )
     {
-        // 사람의 입력도 락스텝 와이어(`TrampolineArena::writeInput`)를 거쳐 들인다 — 다른 자리가 받는 바이트와 이 자리가 쓰는 값이 같아야 두 판이 같다.
-        BitWriter writer;
-        TrampolineArena::writeInput( writer, input );
-        writer.alignToByte();
-        return submitEncodedInput( kLocalPlayer, writer.getBytes() );
+        // 사람의 입력도 락스텝 와이어가 나르는 값(`TrampolineArena::quantizeInput`)으로 들인다 — 다른 자리가 받는 값과 이 자리가 쓰는 값이 같아야 두 판이 같다. 프레임마다 바이트 버퍼를 잡지 않는다.
+        if ( isAcceptingInput() == false )
+            return false;
+        _arena.setInput( kLocalPlayer, TrampolineArena::quantizeInput( input ) );
+        return true;
     }
 
     bool PartyGameModeComponent::submitEncodedInput( int32 player, const vector<uint8>& bytes )
