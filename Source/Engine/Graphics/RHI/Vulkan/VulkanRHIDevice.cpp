@@ -1125,14 +1125,9 @@ namespace sw
             if ( hasRequiredDeviceExtensions( device, candidateProperties.deviceName ) == false || hasRequiredColorAttachments( device, candidateProperties.deviceName ) == false )
                 continue;
 
-            uint32 queueFamilyCount{ 0 };
-            vkGetPhysicalDeviceQueueFamilyProperties( device, &queueFamilyCount, nullptr );
-            vector<VkQueueFamilyProperties> queueFamilies( queueFamilyCount );
-            vkGetPhysicalDeviceQueueFamilyProperties( device, &queueFamilyCount, queueFamilies.data() );
-
             uint32 queueFamilyIndex{ 0 };
             bool   bFound{ false };
-            for ( const VkQueueFamilyProperties& queueFamily : queueFamilies )
+            for ( const VkQueueFamilyProperties& queueFamily : VulkanRHIUtil::listQueueFamilies( device ) )
             {
                 // 프레임의 컴퓨트 패스를 그래픽스 큐에 내므로 둘 다 되는 패밀리여야 한다(명세: 그래픽스를 하는 장치에 둘 다 되는 패밀리가 하나 이상 있지만, 모든 그래픽스 패밀리가 그런 것은 아니다).
                 // https://docs.vulkan.org/spec/latest/chapters/devsandqueues.html#VkQueueFlagBits
@@ -1297,14 +1292,12 @@ namespace sw
     bool VulkanRHIDevice::createLogicalDevice()
     {
         // 비동기 컴퓨트는 그래픽스 패밀리의 두 번째 큐다(같은 패밀리라 소유권 이전이 없다). 큐가 하나뿐인 패밀리(일부 AMD · 모바일)는 능력이 거짓이다.
-        uint32 familyCount{ 0 };
-        vkGetPhysicalDeviceQueueFamilyProperties( _physicalDevice, &familyCount, nullptr );
-        vector<VkQueueFamilyProperties> listFamily( familyCount );
-        vkGetPhysicalDeviceQueueFamilyProperties( _physicalDevice, &familyCount, listFamily.data() );
-        const bool              bFamilyKnown       = _graphicsQueueFamilyIndex < familyCount;
-        const bool              bSecondQueue       = bFamilyKnown && listFamily[_graphicsQueueFamilyIndex].queueCount >= 2 && ( listFamily[_graphicsQueueFamilyIndex].queueFlags & VK_QUEUE_COMPUTE_BIT ) != 0;
-        const float32           arrQueuePriority[] = { 1.0f, 1.0f };
-        VkDeviceQueueCreateInfo queueCreateInfo{};
+        const vector<VkQueueFamilyProperties> listFamily         = VulkanRHIUtil::listQueueFamilies( _physicalDevice );
+        const uint32                          familyCount        = static_cast<uint32>( listFamily.size() );
+        const bool                            bFamilyKnown       = _graphicsQueueFamilyIndex < familyCount;
+        const bool                            bSecondQueue       = bFamilyKnown && listFamily[_graphicsQueueFamilyIndex].queueCount >= 2 && ( listFamily[_graphicsQueueFamilyIndex].queueFlags & VK_QUEUE_COMPUTE_BIT ) != 0;
+        const float32                         arrQueuePriority[] = { 1.0f, 1.0f };
+        VkDeviceQueueCreateInfo               queueCreateInfo{};
         queueCreateInfo.sType            = VK_STRUCTURE_TYPE_DEVICE_QUEUE_CREATE_INFO;
         queueCreateInfo.queueFamilyIndex = _graphicsQueueFamilyIndex;
         queueCreateInfo.queueCount       = bSecondQueue ? 2u : 1u;
@@ -2459,11 +2452,8 @@ namespace sw
         // 쓰는 큐 가족(그래픽스 · 같은 가족의 비동기 컴퓨트 큐)의 유효 비트가 0 이면 그 큐에서 타임스탬프를 쓸 수 없다
         // (https://docs.vulkan.org/refpages/latest/refpages/source/VkQueueFamilyProperties.html — "a value of 0, indicating no support for timestamps",
         // vkCmdWriteTimestamp VUID-00829). 유효 범위 밖 비트는 0 이 보장되므로 값을 가릴 필요는 없다.
-        uint32 familyCount{ 0 };
-        vkGetPhysicalDeviceQueueFamilyProperties( _physicalDevice, &familyCount, nullptr );
-        vector<VkQueueFamilyProperties> listFamily( familyCount );
-        vkGetPhysicalDeviceQueueFamilyProperties( _physicalDevice, &familyCount, listFamily.data() );
-        if ( _graphicsQueueFamilyIndex >= familyCount || listFamily[_graphicsQueueFamilyIndex].timestampValidBits == 0 )
+        const vector<VkQueueFamilyProperties> listFamily = VulkanRHIUtil::listQueueFamilies( _physicalDevice );
+        if ( _graphicsQueueFamilyIndex >= listFamily.size() || listFamily[_graphicsQueueFamilyIndex].timestampValidBits == 0 )
         {
             SW_LOG_INFO_ID( "Vulkan.TimestampValidBitsZero", "GPU pass timings are off: queue family %# has no timestamp valid bits", _graphicsQueueFamilyIndex );
             return;
