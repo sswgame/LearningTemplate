@@ -93,9 +93,8 @@ namespace sw::editor
         appendHashField( text, _animationCodec );
         text += ";root=";
         appendHashField( text, _rootMotionBone );
-        StringBuilder<constant::buffer::kMax256> resultBuilder;
-        resultBuilder.appendFormat( ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ), BitUtil::floatToBits( _animationShellDistance ) );
-        text += resultBuilder.view();
+        StringBuilder<>::appendFormatTo( text, ";rate=%#;precision=%#;shell=%#", BitUtil::floatToBits( _animationSampleRate ), BitUtil::floatToBits( _animationPrecision ),
+                                         BitUtil::floatToBits( _animationShellDistance ) );
         return text;
     }
 
@@ -108,9 +107,7 @@ namespace sw::editor
         text += getEnumName( _fracture._pattern );
         text += ";volume=";
         text += getEnumName( _fracture._volume );
-        StringBuilder<constant::buffer::kMax256> textPart2;
-        textPart2.appendFormat( ";pieces=%#;seed=%#;hull=%#;levels=", _fracture._pieceCount, _fracture._seed, _fracture._maxHullPoint );
-        text += textPart2.c_str();
+        StringBuilder<>::appendFormatTo( text, ";pieces=%#;seed=%#;hull=%#;levels=", _fracture._pieceCount, _fracture._seed, _fracture._maxHullPoint );
         for ( const uint32 count : _fracture._listLevelCount )
         {
             StringUtil::appendNumber( text, count );

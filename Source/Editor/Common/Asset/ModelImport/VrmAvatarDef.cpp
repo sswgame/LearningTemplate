@@ -425,11 +425,7 @@ namespace sw::editor
                             spring._name = nameBuilder.toString();
                         }
                         if ( listRoot.size() > 1 )
-                        {
-                            StringBuilder<constant::buffer::kMax256> namePart;
-                            namePart.appendFormat( "_%#", static_cast<uint64>( rootIndex ) );
-                            spring._name += namePart.c_str();
-                        }
+                            StringBuilder<>::appendFormatTo( spring._name, "_%#", static_cast<uint64>( rootIndex ) );
                         spring._centerBone        = centerBone;
                         spring._listColliderGroup = listColliderGroupIndex;
                         collectDescendants( names, *rootNode, listChain );

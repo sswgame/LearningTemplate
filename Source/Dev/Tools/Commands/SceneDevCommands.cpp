@@ -264,10 +264,8 @@ namespace sw
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 vector<SceneStreamingSubsystem::LoadQueueEntry> listCell;
                 streaming.collectLoadQueue( listCell );
-                StringBuilder<constant::buffer::kMax256> lineBuilder;
-                lineBuilder.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(),
-                                          streaming.getLoadedCellCount(), streaming.getShownHLODCount(), streaming.getHLODCount() );
-                reply = lineBuilder.toString();
+                StringBuilder<>::appendFormatTo( reply, "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(), streaming.getLoadedCellCount(),
+                                                 streaming.getShownHLODCount(), streaming.getHLODCount() );
                 for ( size_t index = 0; index < listCell.size() && index < kMaxListedEntries; ++index )
                 {
                     const SceneStreamingSubsystem::LoadQueueEntry& entry = listCell[index];
@@ -277,24 +275,17 @@ namespace sw
                         layers.append( layers.empty() ? " [" : "," ).append( layer );
                     }
                     layers.append( layers.empty() ? "" : "]" );
-                    lineBuilder.clear();
-                    lineBuilder.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
-                    reply.append( lineBuilder.view() );
+                    StringBuilder<>::appendFormatTo( reply, "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
                 }
                 AssetManager* pAssets = pScene->getObjectManager()->getSceneEngineSubsystems()._pAssetManager;
                 if ( pAssets == nullptr )
                     return DevCommandReply::ok( reply ); // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
                 const TextureStreamingQueueSnapshot textures = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
-                lineBuilder.clear();
-                lineBuilder.appendFormat( "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount,
-                                          textures._uploadingCount );
-                reply.append( lineBuilder.view() );
+                StringBuilder<>::appendFormatTo( reply, "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount, textures._uploadingCount );
                 for ( size_t index = 0; index < textures._listWaiting.size() && index < kMaxListedEntries; ++index )
                 {
                     const TextureMipRequest& request = textures._listWaiting[index];
-                    lineBuilder.clear();
-                    lineBuilder.appendFormat( "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
-                    reply.append( lineBuilder.view() );
+                    StringBuilder<>::appendFormatTo( reply, "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
                 }
                 return DevCommandReply::ok( reply );
             }

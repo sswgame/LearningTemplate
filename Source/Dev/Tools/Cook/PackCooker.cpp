@@ -1572,11 +1572,7 @@ namespace sw
         if ( chunk.empty() == false )
             name.append( "." ).append( chunk );
         if ( chunk.empty() == false || number > 0 )
-        {
-            StringBuilder<constant::buffer::kMax32> numberText;
-            numberText.appendFormat( ".%#", number );
-            name.append( numberText.view() );
-        }
+            StringBuilder<>::appendFormatTo( name, ".%#", number );
         name += ".pack";
         return name;
     }

@@ -278,11 +278,7 @@ namespace sw
                     return;
                 const uint32 fieldCount = static_cast<uint32>( setShownName.size() );
                 if ( fieldCount > kMaxListedNames )
-                {
-                    StringBuilder<constant::buffer::kMax64> more;
-                    more.appendFormat( " and %# more", fieldCount - kMaxListedNames );
-                    names += more.view();
-                }
+                    StringBuilder<>::appendFormatTo( names, " and %# more", fieldCount - kMaxListedNames );
                 SW_LOG_WARNING_ID( "Schema.FieldsDropped", "%#: dropped %# saved field(s) that the type does not have or could not read: %#", typeInfo._name.c_str(), fieldCount, names );
             }
         };

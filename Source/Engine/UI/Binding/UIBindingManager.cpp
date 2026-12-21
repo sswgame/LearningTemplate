@@ -215,11 +215,9 @@ namespace sw
             const expected<void> bound = bindOne( desc, context );
             if ( bound.has_value() )
                 continue;
-            const string&                            documentPath = _pScreen->getDocumentPath();
-            string                                   message      = documentPath.empty() ? string( "(code)" ) : documentPath;
-            StringBuilder<constant::buffer::kMax256> messagePart;
-            messagePart.appendFormat( ":%#: binding '%#' on %#: %#", desc._sourceLine, desc._expression, desc._propertyPath, bound.error() );
-            message += messagePart.c_str();
+            const string& documentPath = _pScreen->getDocumentPath();
+            string        message      = documentPath.empty() ? string( "(code)" ) : documentPath;
+            StringBuilder<>::appendFormatTo( message, ":%#: binding '%#' on %#: %#", desc._sourceLine, desc._expression, desc._propertyPath, bound.error() );
             SW_LOG_ERROR_ID( "UIBindingManager.BindingInvalid", "[UI] %#", message.c_str() );
             _listError.push_back( std::move( message ) );
         }

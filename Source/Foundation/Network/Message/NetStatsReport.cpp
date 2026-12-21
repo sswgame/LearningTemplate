@@ -38,9 +38,7 @@ namespace sw
                     const NetStatsKindEntry& entry = listEntry[index];
                     if ( index > 0 )
                         inoutText += ',';
-                    StringBuilder<constant::buffer::kMax256> textPart;
-                    textPart.appendFormat( "%#:%#:%#", static_cast<int32>( entry._kind ), entry._messageCount, entry._byteCount );
-                    inoutText += textPart.c_str();
+                    StringBuilder<>::appendFormatTo( inoutText, "%#:%#:%#", static_cast<int32>( entry._kind ), entry._messageCount, entry._byteCount );
                 }
             }
 

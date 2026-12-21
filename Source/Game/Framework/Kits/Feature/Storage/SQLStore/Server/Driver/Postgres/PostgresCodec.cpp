@@ -71,9 +71,7 @@ namespace sw
                 continue;
             }
             ++outParamCount;
-            StringBuilder<constant::buffer::kMax16> placeholder;
-            placeholder.appendFormat( "$%#", outParamCount );
-            text.append( placeholder.c_str() );
+            StringBuilder<>::appendFormatTo( text, "$%#", outParamCount );
         }
         return text;
     }
