@@ -54,7 +54,7 @@ namespace sw
             return;
         _pDevice->_liveCommandLists.remove( this );
         _pDevice->releaseOnlineBlocksDeferred( _ownState );
-        _pDevice->recycleCommandListEntryDeferred( _entry );
+        _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
     }
 
     void D3D12RHICommandContext::writeTimestamp( uint32 slotIndex )
@@ -97,7 +97,7 @@ namespace sw
         // 새 쌍은 이미 펜스를 통과한 것만 들어 있는 풀에서 빌린다. 풀은 in-flight 깊이만큼만 늘어난다.
         if ( _bEntryDirty != SW_FALSE )
         {
-            _pDevice->recycleCommandListEntryDeferred( _entry );
+            _pDevice->recycleCommandListEntryDeferred( std::move( _entry ) );
             _entry        = _pDevice->acquireCommandListEntry( _type );
             _pCommandList = _entry._list.Get();
             _bEntryDirty  = SW_FALSE;

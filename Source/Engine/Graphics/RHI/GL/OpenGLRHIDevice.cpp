@@ -190,18 +190,8 @@ namespace sw
 
         constexpr GLsizeiptr kBlockBytes = static_cast<GLsizeiptr>( shaderslot::kRootConstantDwords * sizeof( uint32 ) );
         GLuint               ubo{ 0 };
-        if ( glad_glCreateBuffers != nullptr )
-        {
-            glCreateBuffers( 1, &ubo );
-            glNamedBufferStorage( ubo, kBlockBytes, nullptr, GL_DYNAMIC_STORAGE_BIT );
-        }
-        else
-        {
-            glGenBuffers( 1, &ubo );
-            glBindBuffer( GL_UNIFORM_BUFFER, ubo );
-            glBufferData( GL_UNIFORM_BUFFER, kBlockBytes, nullptr, GL_DYNAMIC_DRAW );
-            glBindBuffer( GL_UNIFORM_BUFFER, 0 );
-        }
+        glCreateBuffers( 1, &ubo ); // 초기화가 GL 4.5 함수를 확인했다
+        glNamedBufferStorage( ubo, kBlockBytes, nullptr, GL_DYNAMIC_STORAGE_BIT );
         outUbo = ubo;
         return outUbo != 0;
     }
@@ -437,9 +427,12 @@ namespace sw
             // 가능 여부는 함수 포인터로 본다(`GL_CLIP_CONTROL` 이라는 토큰은 없어 `#ifdef` 로 가리면 블록이 통째로 빠진다). 걸렸는지는 GL 에 되물어 확인한다.
             // 필수 기능이 없으면 정책은 하나다: 경고를 남기고 `DriverUnsupported` 로 물러나 다른 백엔드로 넘어간다(아래 한도 · 유닛 · SPIR-V 와 같다).
             // 로그만 남기고 이어 가면 뒤집힌 화면 · 다른 flat 값 · 틀린 SSBO 읽기를 정상 실행으로 낸다.
-            if ( glad_glClipControl == nullptr )
+            // 같은 자리에서 GL 4.5 직접 상태 접근(DSA) 함수도 확인한다. 이 뒤의 버퍼 · 텍스처 코드는 DSA 를 폴백 없이 쓴다(ARB_clip_control 만 내놓는 4.4 드라이버는 받지 않는다).
+            const bool bHasGL45Functions = glad_glClipControl != nullptr && glad_glCreateBuffers != nullptr && glad_glNamedBufferSubData != nullptr && glad_glCopyNamedBufferSubData != nullptr &&
+                                           glad_glGetNamedBufferSubData != nullptr && glad_glBindTextureUnit != nullptr && glad_glTextureSubImage3D != nullptr && glad_glDispatchComputeIndirect != nullptr;
+            if ( bHasGL45Functions == false )
             {
-                SW_LOG_WARNING_ID( "OpenGL.GlClipControlUnavailableNeedsGL", "The OpenGL backend is unusable - glClipControl is unavailable (needs GL 4.5 / ARB_clip_control)." );
+                SW_LOG_WARNING_ID( "OpenGL.GlClipControlUnavailableNeedsGL", "The OpenGL backend is unusable - GL 4.5 functions (glClipControl, direct state access, glDispatchComputeIndirect) are unavailable (needs GL 4.5)." );
                 _initResult = RHIInitResult::DriverUnsupported;
                 return false;
             }
@@ -1285,8 +1278,6 @@ namespace sw
         }
 
         presentRotatedBackBuffer(); // 위에서 메인 창을 걸었다 — 기본 프레임버퍼는 메인 창의 것이다
-        // 스왑 직전 컨텍스트 되찾기는 플랫폼이 필요할 때만 한다(WGL 은 ImGui 멀티 뷰포트 때문에
-        // 반드시 필요하고, GLX 는 하지 않는다).
         if ( _platformContext != nullptr )
             _platformContext->present();
         retireFrameOnGPU();

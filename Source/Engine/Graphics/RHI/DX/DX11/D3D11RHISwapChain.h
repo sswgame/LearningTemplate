@@ -19,9 +19,10 @@ namespace sw
      *          태어납니다. 그래서 메인 창은 `attach` 로 넘겨받아 소유하고, 다른 창(`IRHIDevice::createSwapChain`)은 `createLike` 가
      *          메인 창의 서술을 그대로 따라 만듭니다(포맷 · 버퍼 수 · 티어링 플래그가 같아야 같은 Present 경로를 쓴다).
      *          `resize` · `setColorSpace` 전에 RTV 를 놓고 컨텍스트 상태를 비워야 합니다.
-     * @note 백버퍼 RTV 를 매 프레임 다시 잡습니다. `DXGI_SWAP_EFFECT_FLIP_DISCARD` 는 백버퍼를
-     *       돌려 쓰기 때문에, 지난 프레임의 RTV 를 그대로 쓰면 Present 가 보여 줄 버퍼와 다른 버퍼에
-     *       그리게 됩니다.
+     * @note 백버퍼 RTV 는 한 번 잡아 크기 · 색 공간이 바뀔 때까지 씁니다. 플립 모델은 런타임이 버퍼 0 의 핸들을 돌려 주므로
+     *       뷰가 유효하고, Present 뒤에 컨텍스트에 다시 바인딩하면 됩니다(패스가 열릴 때마다 바인딩한다).
+     *       출처: https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/dxgi-flip-model ,
+     *       https://learn.microsoft.com/en-us/windows/win32/direct3ddxgi/for-best-performance--use-dxgi-flip-model
      */
     class D3D11RHISwapChain final : public DXGISwapChain<IDXGISwapChain>
     {
@@ -42,8 +43,8 @@ namespace sw
         /** @brief 백버퍼 RTV 와 스왑체인을 모두 놓습니다. */
         void shutdown();
 
-        /** @brief 이번 프레임이 그릴 백버퍼의 RTV 를 새로 잡습니다. */
-        void acquireNextImage( ID3D11Device* pDevice );
+        /** @brief 백버퍼 RTV 가 없으면 잡습니다(있으면 그대로 둡니다). */
+        void ensureBackBufferRTV( ID3D11Device* pDevice );
 
         /** @brief 백버퍼 RTV 를 놓습니다. */
         void releaseBackBufferRTV();

@@ -181,7 +181,7 @@ namespace sw
 
     void WGLPlatformContext::reacquireForFrame()
     {
-        // 다른 창(`makeCurrentOnWindowSurface`)이 DC 를 바꿔 놓을 수 있어 매 프레임 다시 가져온다.
+        // 프레임을 넘어 다른 스레드가 문맥을 쥐었다 놓을 수 있어 프레임 시작에 한 번 다시 가져온다.
         if ( _pDeviceContext != nullptr && _pRenderContext != nullptr )
             wglMakeCurrent( static_cast<HDC>( _pDeviceContext ), static_cast<HGLRC>( _pRenderContext ) );
     }
@@ -191,8 +191,7 @@ namespace sw
         if ( _pDeviceContext == nullptr )
             return;
 
-        // 다른 창이 DC 를 바꿨을 수 있으니 스왑 직전에 한 번 더 다시 가져온다.
-        reacquireForFrame();
+        // DC 를 바꾸는 길은 `OpenGLRHIDevice::bindSwapChain` 하나이고 부르는 쪽이 스왑 직전에 메인 창을 걸어 두었다 — 여기서 다시 `wglMakeCurrent` 하지 않는다.
         SwapBuffers( static_cast<HDC>( _pDeviceContext ) );
     }
 

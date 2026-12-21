@@ -63,6 +63,8 @@ namespace sw
         uint32                 _currentProgram{ 0 };                            ///< `glUseProgram` 으로 마지막에 건 프로그램(0 이면 모름). 컨텍스트 하나에 프로그램 하나라 그래픽스 · 컴퓨트가 함께 쓴다
         /// @brief 지금 렌더 패스 타깃의 높이(px)입니다. 기본 프레임버퍼에서는 뷰포트의 y 를 아래 원점으로 뒤집는 데 씁니다(`setViewportNative`).
         uint32 _renderTargetHeight{ 0 };
+        /// @brief 지금 렌더 패스가 연 컬러 첨부 수입니다. PSO 의 렌더 상태는 이 수만큼의 쓰기 마스크 · 블렌드만 겁니다(패스가 열릴 때마다 렌더 상태를 다시 걸므로 남는 칸이 새지 않는다).
+        uint32 _boundColorCount{ 0 };
         /// @brief 지금 렌더 패스가 기본 프레임버퍼(창의 백버퍼, GL_LOWER_LEFT)에 그리는지 나타냅니다.
         uint8 _bDefaultFramebuffer{ SW_FALSE };
         /// @brief GL_SCISSOR_TEST 를 켜 두었는지 나타냅니다. 렌더 패스 안에서만 켜지고, blitTexture 는 그동안만 끕니다.

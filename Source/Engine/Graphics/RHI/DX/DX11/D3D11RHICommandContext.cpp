@@ -823,20 +823,32 @@ namespace sw
 
     void D3D11RHICommandContext::transitionTexturesNative( const RHITextureTransition* pTransition, uint32 count )
     {
+        // 읽기 전이는 컨텍스트 전체의 SRV · CS UAV 를 한 번에 떼므로 묶음당 한 번이면 된다(렌더 타깃 전이는 PS SRV 만 보고, 뗀 뒤에는 할 일이 없다).
+        bool bUnboundForShaderRead{ false };
         for ( uint32 index = 0; index < count; ++index )
         {
             const RHITextureTransition& transition = pTransition[index];
             switch ( transition._state )
             {
                 case RHITextureState::ShaderResource:
-                    unbindForShaderRead();
+                {
+                    if ( bUnboundForShaderRead == false )
+                    {
+                        unbindForShaderRead();
+                        bUnboundForShaderRead = true;
+                    }
                     break;
+                }
                 case RHITextureState::RenderTarget:
+                {
                     unbindForRenderTarget( transition._texture );
                     break;
+                }
                 case RHITextureState::UnorderedAccess: // 런타임이 UAV 해저드를 푼다
                 case RHITextureState::Count:           // 끝 표식이라 상태가 아니다
+                {
                     break;
+                }
             }
         }
     }

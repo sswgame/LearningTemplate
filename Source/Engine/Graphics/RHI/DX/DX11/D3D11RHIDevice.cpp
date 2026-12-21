@@ -621,7 +621,7 @@ namespace sw
                 return false;
         }
 
-        _swapChain.acquireNextImage( _device.Get() );
+        _swapChain.ensureBackBufferRTV( _device.Get() );
 
         {
             // 깊이 상태는 PSO 마다 만든다(createPipelineState). 장치 전역 깊이 상태는 두지 않는다 — PSO 없는 드로우를 대신 그리는 길이 된다.
@@ -743,7 +743,7 @@ namespace sw
             return _swapChain;
         D3D11RHISwapChain& swapChain = static_cast<D3D11RHISwapChain&>( *pSwapChain ); // 이 디바이스가 만든 것만 들어온다(`createSwapChain`)
         if ( _windowSwapChains.markUsedThisFrame( swapChain ) )
-            swapChain.acquireNextImage( _device.Get() );
+            swapChain.ensureBackBufferRTV( _device.Get() );
         return swapChain;
     }
 
@@ -754,7 +754,7 @@ namespace sw
         // 크기 바꿈과 같은 길 — 백버퍼 참조를 모두 놓고 포맷만 바꿔 `ResizeBuffers` 한 뒤 RTV 를 다시 잡는다.
         releaseSwapChainReferences( _swapChain );
         const bool bChanged = _swapChain.setColorSpace( colorSpace, metadata );
-        _swapChain.acquireNextImage( _device.Get() );
+        _swapChain.ensureBackBufferRTV( _device.Get() );
         return bChanged;
     }
 
@@ -763,7 +763,7 @@ namespace sw
         releaseSwapChainReferences( swapChain );
         // 실패해도 백 버퍼 뷰는 옛 크기로 다시 잡는다(색 공간 바꿈과 같은 길). 놓은 채 돌아가면 다음 크기 변경까지 백버퍼 패스가 모두 버려진다.
         const bool bResized = swapChain.resize( rotation );
-        swapChain.acquireNextImage( _device.Get() );
+        swapChain.ensureBackBufferRTV( _device.Get() );
         return bResized;
     }
 
@@ -1024,8 +1024,8 @@ namespace sw
             _bTimestampFrameOpen = SW_TRUE;
         }
 
-        // FLIP_DISCARD 는 백버퍼를 돌려 쓴다. Present 가 보여 줄 그 버퍼에 그리도록 매 프레임 다시 잡는다.
-        _swapChain.acquireNextImage( _device.Get() );
+        // 백버퍼 뷰는 잡아 둔 것을 쓴다(없을 때만 만든다 — D3D11RHISwapChain.h 의 플립 모델 설명). 컨텍스트 바인딩은 패스가 열릴 때마다 다시 한다.
+        _swapChain.ensureBackBufferRTV( _device.Get() );
         _frameStreamContext->beginRecording(); // 프레임 스트림은 프레임마다 새 기록이다(다른 백엔드의 새 커맨드 버퍼와 같다)
         // 정적 샘플러 세트는 컨텍스트 상태라 ClearState 로 사라질 수 있다. 프레임마다 다시 건다(값싸다).
         bindStaticSamplers( context.get() );
@@ -1076,11 +1076,9 @@ namespace sw
         if ( _swapChain.isValid() == false )
             return;
 
-        _swapChain.releaseBackBufferRTV();
         // 이 프레임에 그린 다른 창을 메인 창과 같은 규칙으로 표시한다(무인 실행은 내보내지 않는다).
         for ( D3D11RHISwapChain* pWindow : _windowSwapChains.getFrameList() )
         {
-            pWindow->releaseBackBufferRTV();
             if ( bPresent )
             {
                 const HRESULT windowHr = pWindow->present( vsync );
