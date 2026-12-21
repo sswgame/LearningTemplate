@@ -158,7 +158,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         updateHUD( director );
-        drawFrame( _bodies, _markers, manager, &MonsterCollectorAvatarComponent::draw, director, manager );
+        drawFrame( std::tie( _bodies, _markers ), manager, &MonsterCollectorAvatarComponent::draw, director, manager );
     }
 
     void MonsterCollectorAvatarComponent::submitInput( const GameModeInput& input, MonsterCollectorGameModeComponent& director )

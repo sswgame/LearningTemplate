@@ -139,7 +139,7 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         dispatchInput( manager, director );
-        drawFrame( _markers, manager, &GhostHuntAvatarComponent::drawGame, manager, director );
+        drawFrame( std::tie( _markers ), manager, &GhostHuntAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
     }

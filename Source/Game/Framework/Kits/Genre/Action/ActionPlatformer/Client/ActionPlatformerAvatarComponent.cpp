@@ -134,7 +134,7 @@ namespace sw
     void ActionPlatformerAvatarComponent::updateAvatar( GameObjectManager& manager, ActionPlatformerGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        showStage( director, manager );
+        drawFrame( std::tie( _cubeViews, _secretViews ), manager, &ActionPlatformerAvatarComponent::showStage, director, manager );
     }
 
     void ActionPlatformerAvatarComponent::submitInput( const GameModeInput& input, ActionPlatformerGameModeComponent& director )
@@ -190,7 +190,6 @@ namespace sw
             }
             _tileRevision = map.getRevision();
         }
-        _cubeViews.begin();
         for ( const float3& run : _listTileRun )
         {
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3( run._x, run._y, 0.0f ) }, float3( run._z, size, size ), 0.0f, _tileColor );
@@ -209,13 +208,11 @@ namespace sw
                 continue;
             (void)_cubeViews.show( manager, _cubePrefab, AbsolutePosition{ float3::fromPlanar( enemy._position ) }, _enemyHalfExtent * 2.0f, 0.0f, _enemyColor );
         }
-        _cubeViews.end( manager );
 
         const ActionStageRun& run            = director.getRun();
         const ActionStageDef* pStage         = run.getStage();
         const vector<float2>& listSecretSpot = director.getSecretPositions();
         const float3          secretScale{ _secretRadius * 2.0f };
-        _secretViews.begin();
         for ( size_t secretIndex = 0; pStage != nullptr && secretIndex < listSecretSpot.size(); ++secretIndex )
         {
             if ( run.isSecretFound( pStage->_listSecret[secretIndex] ) )
@@ -230,7 +227,6 @@ namespace sw
                                          _projectileColor );
             }
         }
-        _secretViews.end( manager );
     }
 } // namespace sw
 

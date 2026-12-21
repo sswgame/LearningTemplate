@@ -161,7 +161,7 @@ namespace sw
     {
         updateMusic( director );
         dispatchInput( manager, director );
-        showNotes( manager, director );
+        drawFrame( std::tie( _laneViews, _noteViews ), manager, &RhythmViewComponent::showNotes, manager, director );
         updateHUD( director );
     }
 
@@ -233,7 +233,6 @@ namespace sw
         const float32            now       = director.getMusicTime();
         if ( _listBarBeat.empty() )
             pChart->fillMeasureLineBeats( pChart->convertSecondsToBeat( pChart->getEndTime() ), _listBarBeat );
-        _laneViews.begin();
         for ( int32 lane = 0; lane < laneCount; ++lane )
         {
             const bool    bHeld = static_cast<size_t>( lane ) < _listLaneHeld.size() && _listLaneHeld[static_cast<size_t>( lane )] == SW_TRUE;
@@ -260,11 +259,9 @@ namespace sw
             },
                                    float3{ _laneWidth * static_cast<float32>( laneCount ), kLaneThickness, kBarLength }, 0.0f, _barColor );
         }
-        _laneViews.end( manager );
 
         // 노트는 시각 순이라 화면 위로 벗어난 첫 노트에서 멈춘다. 지나간 노트는 판정선 아래로 잠깐 보이고 사라진다.
         // 자리는 판이 정한다(스크롤 방식 · 전역 오프셋을 판정과 같게 쓴다).
-        _noteViews.begin();
         for ( const RhythmNote& note : pChart->getNotes() )
         {
             const float32 startZ = session.computeNoteY( note._beat, now, _hiSpeed );
@@ -280,7 +277,6 @@ namespace sw
             },
                                    float3{ _laneWidth * kNoteGap, kNoteHeight, MathUtil::max( endZ - fromZ, kLineLength ) }, 0.0f, _noteColor );
         }
-        _noteViews.end( manager );
     }
 
     void RhythmViewComponent::updateHUD( const RhythmGameModeComponent& director )

@@ -123,7 +123,7 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         dispatchInput( manager, director );
-        drawFrame( _markers, manager, &SurvivalHorrorAvatarComponent::drawGame, manager, director );
+        drawFrame( std::tie( _markers ), manager, &SurvivalHorrorAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
     }

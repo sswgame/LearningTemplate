@@ -137,7 +137,7 @@ namespace sw
         if ( pOwner == nullptr )
             return;
         dispatchInput( manager, director );
-        drawFrame( _markers, manager, &ScavengerAvatarComponent::drawGame, manager, director );
+        drawFrame( std::tie( _markers ), manager, &ScavengerAvatarComponent::drawGame, manager, director );
         (void)ensureHUDViewModel( _hudViewModel );
         fillHUD( *_hudViewModel, director );
     }

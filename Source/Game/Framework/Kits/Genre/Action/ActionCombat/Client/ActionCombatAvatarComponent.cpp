@@ -112,7 +112,7 @@ namespace sw
     {
         dispatchInput( manager, director );
         pushPlayerHealthView( manager, director ); // 시간이 멈춘 프레임 · 복원 직후에도 넣는다
-        showRoom( director, manager );
+        drawFrame( std::tie( _sphereViews ), manager, &ActionCombatAvatarComponent::showRoom, director, manager );
     }
 
     void ActionCombatAvatarComponent::submitInput( const GameModeInput& input, ActionCombatGameModeComponent& director )
@@ -146,7 +146,6 @@ namespace sw
     {
         const ActionCombatRoom& room  = director.getRoom();
         const ActionCombatPhase phase = director.getCombatPhase();
-        _sphereViews.begin();
         (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( director.getPlayerPosition(), _playerHeight ), float3{ room.getSettings()._playerRadius * 2.0f }, 0.0f,
                                  room.isPlayerInvulnerable() ? _invulnerableColor : _playerColor );
         if ( phase == ActionCombatPhase::Hall || phase == ActionCombatPhase::Boss )
@@ -154,7 +153,6 @@ namespace sw
             _roomLook.forEachSphere( room, [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color, const AssetRef<PrefabAsset>& prefab )
             { (void)_sphereViews.show( manager, prefab.empty() ? _spherePrefab : prefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
         }
-        _sphereViews.end( manager );
     }
 } // namespace sw
 

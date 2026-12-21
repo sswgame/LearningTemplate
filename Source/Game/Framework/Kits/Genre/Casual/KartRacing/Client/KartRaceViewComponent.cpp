@@ -139,8 +139,8 @@ namespace sw
     void KartRaceViewComponent::updateView( GameObjectManager& manager, KartGameModeComponent& director )
     {
         dispatchInput( manager, director );
-        showTrack( manager, director );
-        showRace( manager, director );
+        drawFrame( std::tie( _trackViews ), manager, &KartRaceViewComponent::showTrack, manager, director );
+        drawFrame( std::tie( _kartViews, _itemViews ), manager, &KartRaceViewComponent::showRace, manager, director );
         updateHUD( director );
     }
 
@@ -183,7 +183,6 @@ namespace sw
             _listPieceLength.push_back( kFinishLength );
             _trackRevision = track.getRevision();
         }
-        _trackViews.begin();
         const size_t pieceCount = director.isRoadDrawnByScene() ? 0 : _listPiecePose.size() - 1; // 씬의 길 메시가 그리면 결승선만 세운다
         for ( size_t pieceIndex = 0; pieceIndex < pieceCount; ++pieceIndex )
         {
@@ -199,14 +198,12 @@ namespace sw
                                                            float3{ finishPose._x, finishPose._y, finishPose._z }
         },
                                 float3{ track.getWidth(), kTrackThickness, _listPieceLength.back() }, finishPose._w, _finishColor );
-        _trackViews.end( manager );
     }
 
     void KartRaceViewComponent::showRace( GameObjectManager& manager, const KartGameModeComponent& director )
     {
         const KartRace& race = director.getRace();
         const float3    unitScale{ 1.0f, 1.0f, 1.0f };
-        _kartViews.begin();
         for ( int32 racer = 0; racer < race.getRacerCount(); ++racer )
         {
             const bool bPlayer = racer == KartGameModeComponent::kPlayerRacer;
@@ -215,9 +212,7 @@ namespace sw
         const KinematicVehicleMotor* const pGhost = director.findGhostMotor();
         if ( pGhost != nullptr )
             (void)_kartViews.show( manager, _kartPrefab, AbsolutePosition{ pGhost->getPosition() }, unitScale, pGhost->getYaw(), _ghostColor );
-        _kartViews.end( manager );
 
-        _itemViews.begin();
         const vector<float3>& listBox = director.getTrack().getItemBoxPositions();
         for ( size_t boxIndex = 0; boxIndex < listBox.size(); ++boxIndex )
         {
@@ -228,7 +223,6 @@ namespace sw
         {
             (void)_itemViews.show( manager, _itemPrefab, AbsolutePosition{ projectile._position } + float3{ 0.0f, kItemLift, 0.0f }, unitScale, 0.0f, _opponentColor );
         }
-        _itemViews.end( manager );
     }
 
     void KartRaceViewComponent::updateHUD( const KartGameModeComponent& director )
