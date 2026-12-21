@@ -48,6 +48,8 @@ namespace sw
 
         void onScheduledRun( const ScheduledRun& run );
 
+        bool isRunning() const { return _sweepJob.isRunning(); }
+
     private:
         void onSweepCompleted( vector<ServiceTTLRule> listRule, ServiceStoreResult result, int64 deletedCount );
 
