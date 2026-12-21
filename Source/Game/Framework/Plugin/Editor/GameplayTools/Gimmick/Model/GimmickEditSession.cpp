@@ -45,8 +45,6 @@ namespace sw::editor
             static void load( GimmickComponent& component, GimmickGraphEditModel& outModel );
             /** @brief 모델의 목록을 컴포넌트에 쓰고 회로를 다시 짓습니다. */
             static void apply( GimmickComponent& component, const GimmickGraphEditModel& model );
-            /** @brief 컴포넌트가 저장한 내용의 서명입니다(`GimmickGraphEditModel::computeSignature` 와 같은 값). 에디터가 바깥 변경(되돌리기 · 인스펙터)을 알아볼 때 부릅니다. */
-            static uint64 computeSignature( GimmickComponent& component );
         };
     } // namespace
 } // namespace sw::editor
@@ -77,7 +75,7 @@ namespace sw::editor
         };
     } // namespace
 
-    GimmickSync GimmickEditSession::sync( GimmickGraphEditModel& outModel, uint64 signature )
+    GimmickSync GimmickEditSession::sync( GimmickGraphEditModel& outModel )
     {
         // 선택에 회로가 없으면 보던 회로를 이어서 본다 - 대상 오브젝트를 고르려고 다른 오브젝트를 고른 경우다
         GimmickComponent* pCircuit = GimmickEditSessionInternal::findSelectedCircuit();
@@ -93,12 +91,13 @@ namespace sw::editor
         GimmickSync            result = GimmickSync::Unchanged;
         if ( handle != _ownerHandle )
             result = GimmickSync::OwnerChanged;
-        else if ( GimmickGraphBridge::computeSignature( *pCircuit ) != signature )
-            result = GimmickSync::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다
+        else if ( pCircuit->getEditGeneration() != _loadedGeneration )
+            result = GimmickSync::Reloaded; // 되돌리기나 인스펙터가 바깥에서 바꿨다(우리 쓰기는 `commit` 이 번호를 받아 둔다)
         if ( result == GimmickSync::Unchanged )
             return result;
 
-        _ownerHandle = handle;
+        _ownerHandle      = handle;
+        _loadedGeneration = pCircuit->getEditGeneration();
         GimmickGraphBridge::load( *pCircuit, outModel );
         return result;
     }
@@ -131,11 +130,14 @@ namespace sw::editor
         if ( pCircuit == nullptr || pCircuit->getOwner() == nullptr )
             return false;
         EditorTransaction transaction; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
-        return transaction.modify( pCircuit->getOwner(), pLabel, [pCircuit, &model]()
-        {
+        const bool        bCommitted = transaction.modify( pCircuit->getOwner(), pLabel, [pCircuit, &model]()
+               {
             GimmickGraphBridge::apply( *pCircuit, model );
             return true;
         } );
+        if ( bCommitted )
+            _loadedGeneration = pCircuit->getEditGeneration(); // 방금 쓴 내용은 창의 모델과 같다 - 다음 `sync` 가 바깥 변경으로 읽지 않는다
+        return bCommitted;
     }
 } // namespace sw::editor
 
@@ -160,13 +162,6 @@ namespace sw::editor
     {
         const Lists lists = requireLists( component );
         outModel.populate( *lists._pListNode, *lists._pListTarget, *lists._pListWire, *lists._pListComment );
-    }
-
-    uint64 GimmickGraphBridge::computeSignature( GimmickComponent& component )
-    {
-        GimmickGraphEditModel scratch( game::getSubsystem<GimmickNodeRegistrySubsystem>().getRegistry() );
-        load( component, scratch );
-        return scratch.computeSignature();
     }
 
     void GimmickGraphBridge::apply( GimmickComponent& component, const GimmickGraphEditModel& model )

@@ -147,11 +147,7 @@ namespace sw::editor
                 NetSimEditorSubsystem& session = editor::getSubsystem<NetSimEditorSubsystem>();
                 const expected<void>   started = session.start( settings );
                 if ( started.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax512> errorBuilder;
-                    errorBuilder.appendFormat( "netsim.start: %#", started.error() );
-                    return DevCommandFailure::make( errorBuilder.view() );
-                }
+                    return DevCommandFailure::make( started.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netsim.start: %# with %# client(s)", settings._gameName, clientCount );
                 return DevCommandReply::ok( replyBuilder.toString() );
@@ -165,11 +161,7 @@ namespace sw::editor
                     return DevCommandFailure::make( "netsim.addclient: no in-process play session is running" );
                 const expected<int32> client = pSession->addClient();
                 if ( client.has_value() == false )
-                {
-                    StringBuilder<constant::buffer::kMax512> errorBuilder;
-                    errorBuilder.appendFormat( "netsim.addclient: %#", client.error() );
-                    return DevCommandFailure::make( errorBuilder.view() );
-                }
+                    return DevCommandFailure::make( client.error() );
                 StringBuilder<constant::buffer::kMax256> replyBuilder;
                 replyBuilder.appendFormat( "netsim.addclient: client world %# joined", *client );
                 return DevCommandReply::ok( replyBuilder.toString() );

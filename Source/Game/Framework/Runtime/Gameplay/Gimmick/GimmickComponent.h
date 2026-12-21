@@ -134,6 +134,13 @@ namespace sw
          */
         [[nodiscard]] bool restoreState( const GimmickState& state, const GimmickState& checkpoint );
 
+        /**
+         * @brief 저장 목록(노드 · 대상 · 배선 · 주석)이 마지막으로 바뀐 때의 번호입니다. 0 은 아직 없다.
+         * @details 번호는 모든 기믹 컴포넌트가 하나의 계수기에서 받으므로 다른 컴포넌트 · 다시 만든 컴포넌트와 겹치지 않는다. 인스펙터 · 되돌리기 · 복제 · 에디터 쓰기는 모두 `rebuild` 를 지나 올린다.
+         *          기믹 그래프 창이 프레임마다 저장 내용을 직렬화해 비교하던 것을 이 번호 비교로 대신한다.
+         */
+        uint64 getEditGeneration() const { return _editGeneration; }
+
         const Gimmick& getCircuit() const { return _circuit; }
         Gimmick&       getCircuit() { return _circuit; }
         /** @brief 지난 `rebuild` · 노드 연결 · 저장 상태 적용의 문제입니다. 노드의 문제는 출처 id 가 그 노드 id 의 해시입니다(`Gimmick::populate`). */
@@ -193,6 +200,8 @@ namespace sw
             Binding                                   _binding{ Binding::None };
         };
 
+        /** @brief 저장 목록이 바뀌었다고 `_editGeneration` 을 새 번호로 올립니다. */
+        void markEdited();
         void resolveNodeBindings();
         /** @brief 트리거 노드에 대상 트리거 값을 넣습니다 — 읽기만 한다. 충격(피해 · 사용)은 @p bFirstStep 에서만 읽고 `_listTriggerRead` 에 적는다. */
         void pullTriggers( const GameObjectManager& manager, bool bFirstStep );
@@ -257,6 +266,8 @@ namespace sw
         PROPERTY( Category = "Circuit", DisplayName = "Step Time", Min = 0.001, Tooltip = "Fixed simulation step", Units = s )
         float32 _stepTime{ constant::time::kDefaultFixedStepSeconds };
 
+        PROPERTY( Transient )
+        uint64 _editGeneration{ 0 }; ///< `getEditGeneration`. 저장 목록을 바꾸는 `rebuild` · `addNode` · `addWire` · `clearCircuit` 만 올린다
         PROPERTY( Transient )
         Gimmick _circuit;
         PROPERTY( CustomState )

@@ -149,7 +149,7 @@ namespace sw::editor
     {
         const optional<uint32> selectedIndex = _model.findNodeIndex( _selectedNode );
         const hashed_string    selectedID    = selectedIndex.has_value() ? _model.getNodes()[*selectedIndex]._id : hashed_string{};
-        const GimmickSync      sync          = _session.sync( _model, _signature );
+        const GimmickSync      sync          = _session.sync( _model );
         if ( sync == GimmickSync::NoCircuit )
         {
             _model.clear();
