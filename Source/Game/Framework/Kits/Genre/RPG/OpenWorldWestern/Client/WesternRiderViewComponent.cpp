@@ -3,6 +3,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringBuilder.h"
@@ -64,6 +65,39 @@ namespace sw
         /** @brief 같은 오브젝트의 HUD 에 탑승 상태 한 줄과 말 스태미나, 무법자 글을 씁니다. */
         void updateHUD( const WesternGameModeComponent& director, const PawnComponent& playerPawn );
 
+        /** @brief 무법자 글을 만드는 값들입니다. 같으면 글도 같아서 프레임마다 지역화 글을 다시 짜지 않습니다. */
+        struct OutlawStatusKey
+        {
+            int32         _honor{ 0 };
+            hashed_string _tier{};
+            int32         _wanted{ 0 };
+            int32         _bounty{ 0 };
+            int32         _carcass{ 0 };
+            int32         _pelt{ 0 };
+            int64         _money{ 0 };
+            bool          _bPresent{ false };
+            bool          _bLowCore{ false };
+
+            bool operator==( const OutlawStatusKey& other ) const
+            {
+                return _honor == other._honor && _tier == other._tier && _wanted == other._wanted && _bounty == other._bounty && _carcass == other._carcass && _pelt == other._pelt && _money == other._money && _bPresent == other._bPresent && _bLowCore == other._bLowCore;
+            }
+        };
+        /** @brief 탑승 글을 만드는 값들입니다(속도는 글이 보이는 소수 한 자리). */
+        struct RideStatusKey
+        {
+            static constexpr float32 kSpeedScale = 10.0f; ///< 글에 보이는 소수 한 자리
+
+            hashed_string _horse{};
+            MountGait     _gait{ MountGait::Idle };
+            int32         _scaledSpeed{ 0 };
+
+            bool operator==( const RideStatusKey& other ) const { return _horse == other._horse && _gait == other._gait && _scaledSpeed == other._scaledSpeed; }
+        };
+
+        /** @brief 무법자 글입니다. 값이 바뀐 프레임에만 다시 만듭니다(`formatOutlawStatus`). */
+        const string& refreshOutlawStatus( const WesternGameModeComponent& director );
+
     private:
         PROPERTY( Category = "Scene", DisplayName = "Camera Rig", Tooltip = "Object with the CameraDirectorComponent that follows the rider" )
         GameObjectHandle _cameraRig{};
@@ -72,11 +106,29 @@ namespace sw
 
         PROPERTY( Transient )
         unique_ptr<WesternHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다 — 먼저 지워지면 HUD 가 스스로 뗀다)
+        PROPERTY( Transient )
+        OutlawStatusKey _outlawKey; ///< `_outlawText` 를 만든 값
+        PROPERTY( Transient )
+        string _outlawText; ///< 마지막으로 만든 무법자 글(뷰모델이 새로 생겨도 이 글을 다시 쓴다)
+        PROPERTY( Transient )
+        RideStatusKey _rideKey; ///< `_rideText` 를 만든 값
+        PROPERTY( Transient )
+        string _rideText; ///< 마지막으로 만든 탑승 글
+        PROPERTY( Transient )
+        uint8 _bOutlawCached : 1;
+        PROPERTY( Transient )
+        uint8 _bRideCached : 1;
     };
 
     WesternRiderViewComponent::WesternRiderViewComponent()
         : GameModeViewComponent( GameModeViewBinding::of<&WesternRiderViewComponent::updateView>() )
         , _hudViewModel{}
+        , _outlawKey{}
+        , _outlawText{}
+        , _rideKey{}
+        , _rideText{}
+        , _bOutlawCached{ SW_FALSE }
+        , _bRideCached{ SW_FALSE }
     {
     }
 
@@ -139,13 +191,39 @@ namespace sw
         return LocalizedMessage::join( " - ", listPart );
     }
 
+    const string& WesternRiderViewComponent::refreshOutlawStatus( const WesternGameModeComponent& director )
+    {
+        OutlawStatusKey      key;
+        const WesternOutlaw* pOutlaw = director.findOutlaw();
+        if ( pOutlaw != nullptr )
+        {
+            const WesternSurvival& survival = pOutlaw->getSurvival();
+            key._bPresent                   = true;
+            key._honor                      = pOutlaw->getHonorValue();
+            key._tier                       = pOutlaw->getHonorTierName();
+            key._wanted                     = pOutlaw->getWantedLevel();
+            key._bounty                     = pOutlaw->getBounty();
+            key._carcass                    = pOutlaw->getCarcassCount();
+            key._pelt                       = pOutlaw->getPeltCount();
+            key._money                      = pOutlaw->getMoney();
+            key._bLowCore                   = survival.getCore( WesternCore::Health ) < _lowCoreWarning || survival.getCore( WesternCore::Stamina ) < _lowCoreWarning;
+        }
+        if ( _bOutlawCached == SW_FALSE || ( key == _outlawKey ) == false )
+        {
+            _outlawText    = formatOutlawStatus( director );
+            _outlawKey     = key;
+            _bOutlawCached = SW_TRUE;
+        }
+        return _outlawText;
+    }
+
     void WesternRiderViewComponent::updateHUD( const WesternGameModeComponent& director, const PawnComponent& playerPawn )
     {
         GameObject* const pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
         WesternHUDViewModel* const pViewModel = &ensureHUDViewModel( _hudViewModel );
-        pViewModel->setOutlawStatus( formatOutlawStatus( director ) );
+        pViewModel->setOutlawStatus( refreshOutlawStatus( director ) );
         const VehicleSeatComponent* pSeat        = VehicleSeatComponent::findSeatOf( playerPawn );
         const GameObject*           pHorseObject = pSeat != nullptr ? pSeat->getOwner() : nullptr;
         if ( pHorseObject == nullptr )
@@ -159,7 +237,17 @@ namespace sw
         const WesternHorse*           pHorse          = pHorseComponent != nullptr ? pHorseComponent->findHorse() : nullptr;
         const MountGait               gait            = pMovement != nullptr ? pMovement->getGait() : MountGait::Idle;
         const float32                 speed           = pMovement != nullptr ? pMovement->getForwardSpeed() : 0.0f;
-        pViewModel->setRideStatus( SW_LOCALIZED_MESSAGE( "Western", "Riding" ).addText( "horse", pHorseObject->getName().c_str() ).addKey( "gait", LocalizedText::makeEnumKey( gait ) ).addDecimal( "speed", static_cast<float64>( speed ), 1 ).str() );
+        RideStatusKey                 rideKey;
+        rideKey._horse       = pHorseObject->getName();
+        rideKey._gait        = gait;
+        rideKey._scaledSpeed = MathUtil::roundToIntClamped<int32>( speed * RideStatusKey::kSpeedScale );
+        if ( _bRideCached == SW_FALSE || ( rideKey == _rideKey ) == false )
+        {
+            _rideText    = SW_LOCALIZED_MESSAGE( "Western", "Riding" ).addText( "horse", pHorseObject->getName().c_str() ).addKey( "gait", LocalizedText::makeEnumKey( gait ) ).addDecimal( "speed", static_cast<float64>( speed ), 1 ).str();
+            _rideKey     = rideKey;
+            _bRideCached = SW_TRUE;
+        }
+        pViewModel->setRideStatus( _rideText );
         pViewModel->setStamina( pHorse != nullptr ? pHorse->getStamina().getValue() : 0.0f, pHorse != nullptr ? pHorse->getStamina().getRatio() : 0.0f );
     }
 } // namespace sw
