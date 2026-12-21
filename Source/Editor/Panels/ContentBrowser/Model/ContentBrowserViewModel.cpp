@@ -813,9 +813,13 @@ namespace sw::editor
         return getInEditorScope<EditorSourceControlSubsystem>().describeStatus( entry._absolutePath, entry._bReadOnly );
     }
 
-    bool ContentBrowserViewModel::isLocked( const AssetEntry& entry )
+    ContentBrowserViewModel::SourceControlBadge ContentBrowserViewModel::getSourceControlBadge( const AssetEntry& entry )
     {
-        return getInEditorScope<EditorSourceControlSubsystem>().findLock( entry._absolutePath ) != nullptr;
+        if ( entry._bIsFolder )
+            return SourceControlBadge::None;
+        if ( getInEditorScope<EditorSourceControlSubsystem>().findLock( entry._absolutePath ) != nullptr )
+            return SourceControlBadge::Locked;
+        return entry._bReadOnly ? SourceControlBadge::ReadOnly : SourceControlBadge::None;
     }
 
     bool ContentBrowserViewModel::openAsset( string_view assetPath )

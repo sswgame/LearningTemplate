@@ -330,10 +330,17 @@ namespace sw::editor
         /** @brief 역색인 스캔이 워커에서 진행 중이면 true 입니다. */
         static bool isReferenceScanPending();
 
-        /** @brief 항목의 버전 관리 상태 문자열입니다. 잠금이나 읽기 전용이 아니면(폴더 포함) 빈 문자열입니다. */
+        /** @brief 항목 옆에 그릴 버전 관리 표지입니다. 잠금(누가 걸었든)이 읽기 전용보다 먼저다. */
+        enum class SourceControlBadge : uint8
+        {
+            None,
+            ReadOnly,
+            Locked
+        };
+        /** @brief 항목의 표지를 돌려줍니다. 글을 짓지 않아 보이는 카드마다 프레임마다 불러도 된다(폴더는 `None`). */
+        static SourceControlBadge getSourceControlBadge( const AssetEntry& entry );
+        /** @brief 표지의 이유 글입니다. 문자열을 지으니 툴팁이 뜰 때만 부른다. 표지가 `None` 이면 빈 문자열입니다. */
         static string describeSourceControlStatus( const AssetEntry& entry );
-        /** @brief 항목이 잠겨 있으면 true 입니다(누가 걸었든). */
-        static bool isLocked( const AssetEntry& entry );
 
     private:
         /** @brief 루트 목록을 다시 구성합니다. 지금 폴더가 숨긴 팩 안이면 첫 루트로 옮긴다. */

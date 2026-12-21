@@ -1140,6 +1140,11 @@ namespace sw::editor
         return choice;
     }
 
+    bool EditorWidgets::isTooltipHovered()
+    {
+        return EditorWidgetsInternal::isTooltipHovered();
+    }
+
     void EditorWidgets::drawTooltip( const utf8* pText )
     {
         if ( StringUtil::isNullOrEmpty( pText ) == false && EditorWidgetsInternal::isTooltipHovered() )

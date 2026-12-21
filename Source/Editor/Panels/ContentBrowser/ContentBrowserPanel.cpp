@@ -77,6 +77,8 @@ namespace sw::editor
             static constexpr float32 kFallbackGlyphSizeRatio = 0.5f;
             /** @brief 참조 결과 테이블이 스크롤 없이 보이는 최대 행 수입니다. */
             static constexpr size_t kReferenceVisibleRowCount = 12;
+            /** @brief 이미지 미리보기 경로 캐시(`_mapPreviewPath`)의 상한입니다. 넘으면 비우고 보이는 카드부터 다시 채운다. */
+            static constexpr size_t kPreviewPathCacheLimit = 4096;
 
             /** @brief 감시 값 `Editor.ReferenceIndexReady` — 색인은 에디터 전역(`AssetHotReloadSubsystem`)이라 패널이 닫혀 있어도 값을 낸다. 에디터 범위가 없으면 값이 없다. */
             [[nodiscard]] static bool tryGetReferenceIndexReady( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -171,13 +173,13 @@ namespace sw::editor
         {
             // 종류별 그림은 그 종류의 동작(`IEditorAssetTypeActions`)이 그린다. 이미지 미리보기가 있는 종류(텍스처)는 썸네일 캐시의 이미지가 우선한다.
             // 둘 다 없으면 종류 아이콘을 종류 색으로 가운데에 그린다.
-            const IEditorAssetTypeActions* pActions    = EditorAssetTypeRegistry::findActionsForPath( pPath );
-            bool                           bDrawn      = false;
-            const string                   previewPath = pActions != nullptr ? pActions->findImagePreviewPath( entry._relativePath ) : string{};
-            if ( previewPath.empty() == false )
+            const IEditorAssetTypeActions* pActions     = EditorAssetTypeRegistry::findActionsForPath( pPath );
+            bool                           bDrawn       = false;
+            const string*                  pPreviewPath = pActions != nullptr ? &acquirePreviewPath( *pActions, entry ) : nullptr;
+            if ( pPreviewPath != nullptr && pPreviewPath->empty() == false )
             {
                 float32 aspect     = 1.0f;
-                void*   pTextureID = _thumbnailCache.findTexture( previewPath, &aspect );
+                void*   pTextureID = _thumbnailCache.findTexture( *pPreviewPath, &aspect );
                 if ( pTextureID != nullptr )
                 {
                     // 텍스처 비율을 지켜 영역 안에 가장 크게 가운데에 그린다(레터박스 — 언리얼 · 유니티 썸네일과 같다). 남는 칸은 배경색이다.
@@ -204,6 +206,20 @@ namespace sw::editor
 
         // 안쪽 테두리
         pDrawList->AddRect( minVector, maxVector, EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "Border" ) ), 4.0f );
+    }
+
+    const string& ContentBrowserPanel::acquirePreviewPath( const IEditorAssetTypeActions& actions, const AssetEntry& entry )
+    {
+        const uint32 generation = EditorAssetTypeRegistry::getGeneration();
+        if ( generation != _previewPathGeneration || _mapPreviewPath.size() > ContentBrowserPanelInternal::kPreviewPathCacheLimit )
+        {
+            _mapPreviewPath.clear(); // 종류가 바뀌면 같은 경로의 미리보기도 바뀐다. 폴더를 오래 돌아다닌 뒤의 부풀음도 같은 길로 비운다
+            _previewPathGeneration = generation;
+        }
+        const auto found = _mapPreviewPath.find( entry._relativePath );
+        if ( found != _mapPreviewPath.end() )
+            return found->second;
+        return _mapPreviewPath.emplace( entry._relativePath, actions.findImagePreviewPath( entry._relativePath ) ).first->second;
     }
 
     void ContentBrowserPanel::drawFolderThumbnail( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition )
@@ -250,15 +266,22 @@ namespace sw::editor
 
     void ContentBrowserPanel::drawSourceControlBadge( ImDrawList* pDrawList, const float2& topRight, const AssetEntry& entry )
     {
-        const string statusText = ContentBrowserViewModel::describeSourceControlStatus( entry );
-        if ( statusText.empty() )
+        const ContentBrowserViewModel::SourceControlBadge badge = ContentBrowserViewModel::getSourceControlBadge( entry );
+        if ( badge == ContentBrowserViewModel::SourceControlBadge::None )
             return;
         // 잠금은 누가 걸었든 주황 자물쇠로, 읽기 전용(잠그기 전)은 회색 자물쇠로 그린다. 바로 아래 버튼의 툴팁이 이유를 설명한다.
-        const bool   bLocked  = ContentBrowserViewModel::isLocked( entry );
+        const bool   bLocked  = badge == ContentBrowserViewModel::SourceControlBadge::Locked;
         const ImU32  color    = bLocked ? EditorColorUtil::toImU32( SW_THEME_COLOR( "Signal", "Warning" ) ) : EditorColorUtil::toImU32( SW_THEME_COLOR( "Base", "TextMuted" ) );
         const ImVec2 textSize = ImGui::CalcTextSize( SW_EDITOR_ICON( "Lock" ) );
         pDrawList->AddText( ImVec2( topRight._x - textSize.x, topRight._y ), color, SW_EDITOR_ICON( "Lock" ) );
-        EditorWidgets::drawTooltip( statusText.c_str() );
+        drawSourceControlTooltip( entry );
+    }
+
+    void ContentBrowserPanel::drawSourceControlTooltip( const AssetEntry& entry )
+    {
+        // 이유 글은 잠금 소유자 서식을 짓는 문자열이라 툴팁이 뜰 때만 만든다(표지는 카드마다 프레임마다 그린다)
+        if ( EditorWidgets::isTooltipHovered() )
+            EditorWidgets::showTooltip( ContentBrowserViewModel::describeSourceControlStatus( entry ) );
     }
 
     void ContentBrowserPanel::drawAssetContextMenu( const AssetEntry& entry )
@@ -278,9 +301,11 @@ namespace sw::editor
         : _model{}
         , _listVisibleEntry{}
         , _thumbnailCache{}
+        , _mapPreviewPath{}
         , _searchBuffer{}
         , _renameBuffer{}
         , _tileSize{ 96.0f }
+        , _previewPathGeneration{ 0 }
         , _fallbackGlyphCount{ 0 }
         , _lastFallbackGlyphCount{ 0 }
         , _visibleSubAssetCount{ 0 }
@@ -1296,9 +1321,9 @@ namespace sw::editor
                     ImGui::TableSetColumnIndex( 0 );
                     const utf8*                             pAssetIcon = EditorThemeUtil::getAssetIconForPath( entry._name, entry._bIsFolder );
                     const Color                             assetColor = EditorThemeUtil::getAssetColorForPath( entry._name, entry._bIsFolder );
-                    const string                            statusText = ContentBrowserViewModel::describeSourceControlStatus( entry );
+                    const bool                              bHasBadge  = ContentBrowserViewModel::getSourceControlBadge( entry ) != ContentBrowserViewModel::SourceControlBadge::None;
                     fixed_string<constant::buffer::kMax256> nameWithIcon;
-                    nameWithIcon.assignFormatTruncated( "%#  %#%#%#", pAssetIcon, entry._name, statusText.empty() ? "" : "  ", statusText.empty() ? "" : SW_EDITOR_ICON( "Lock" ) );
+                    nameWithIcon.assignFormatTruncated( "%#  %#%#%#", pAssetIcon, entry._name, bHasBadge ? "  " : "", bHasBadge ? SW_EDITOR_ICON( "Lock" ) : "" );
                     // 원본은 펼침 화살표를 앞에 두고(행보다 먼저 그려 누름을 먼저 받는다), 하위 에셋은 들여 쓴다(스타일의 들여쓰기 폭)
                     drawSubAssetToggle( entry ); // 이름 칸은 늘어나므로 화살표 폭을 빼지 않는다
                     const auto drawNameRow = [&]()
@@ -1318,7 +1343,7 @@ namespace sw::editor
                         const EditorChromeScope indentScope = EditorChrome::beginIndent( EditorPx{ 0.0f } );
                         bSelected                           = drawNameRow();
                     }
-                    EditorWidgets::drawTooltip( statusText.c_str() );
+                    drawSourceControlTooltip( entry );
                     handleEntryInteraction( entry, bSelected, EditorDragItemID::Required );
                     if ( _model.isRenaming( entry ) )
                     {

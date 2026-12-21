@@ -869,6 +869,8 @@ namespace sw::editor
          * @details 단추 · 토글 툴팁과 같은 판정 · 줄바꿈 폭이다. 여러 줄 · 꾸민 툴팁은 `EditorInputGUI::beginItemTooltip` 범위 안에 그린다.
          */
         static void drawTooltip( const utf8* pText );
+        /** @brief 직전 항목 위에 포인터가 머물러 툴팁을 띄울 때(`drawTooltip` 과 같은 판정)면 true 입니다. 글이 비싼 항목은 `if ( isTooltipHovered() ) showTooltip( 글 )` 로 호버 때만 글을 짓는다. */
+        [[nodiscard]] static bool isTooltipHovered();
         /** @brief 호버 판정 없이 이번 프레임에 글 툴팁을 띄웁니다. 캔버스처럼 부르는 쪽이 자리를 직접 판정할 때 씁니다(`ImGui::SetTooltip` 자리). */
         static void showTooltip( string_view text );
 
