@@ -148,7 +148,6 @@ namespace sw
         /** @brief 그 순위가 쓰는 테이블을 반환합니다. 없으면 nullptr 입니다. */
         const KartRankTable* findRankTable( int32 place, int32 racerCount ) const;
 
-        const LootCatalog& getLootCatalog() const { return _lootCatalog; }
         /** @brief 표들이 가리키는 아이템 id 입니다(겹침 없이 처음 나온 순서). 경기를 열 때 아이템 카탈로그와 대조한다(`KartRace::initialize`). */
         const vector<hashed_string>& getItemIDs() const { return _listItemID; }
 

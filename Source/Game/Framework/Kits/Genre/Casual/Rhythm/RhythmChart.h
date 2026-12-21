@@ -189,13 +189,12 @@ namespace sw
         /** @brief 박 0 부터 @p endBeat 까지 마디선의 박을 채웁니다(변박을 반영하며 기본은 4박입니다). */
         void fillMeasureLineBeats( float32 endBeat, vector<float32>& outListBeat ) const;
 
-        const vector<RhythmNote>&          getNotes() const { return _listNote; }
-        const vector<RhythmMeasureChange>& getMeasureChanges() const { return _listMeasureChange; }
-        const string&                      getTitle() const { return _title; }
-        const string&                      getArtist() const { return _artist; }
-        float32                            getOffset() const { return _offset; }
-        int32                              getLevel() const { return _level; }
-        int32                              getLaneCount() const { return _laneCount; }
+        const vector<RhythmNote>& getNotes() const { return _listNote; }
+        const string&             getTitle() const { return _title; }
+        const string&             getArtist() const { return _artist; }
+        float32                   getOffset() const { return _offset; }
+        int32                     getLevel() const { return _level; }
+        int32                     getLaneCount() const { return _laneCount; }
         /** @brief 판정 수를 반환합니다. 노트마다 하나이고, 롱노트는 머리와 끝으로 둘입니다. */
         int32 getJudgmentCount() const { return _judgmentCount; }
         /** @brief 마지막 노트(롱노트는 끝)의 시각을 반환합니다. */

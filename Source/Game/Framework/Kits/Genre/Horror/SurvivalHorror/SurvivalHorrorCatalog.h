@@ -284,7 +284,6 @@ namespace sw
         const vector<SurvivalHorrorSequenceDef>& getSequenceDefs() const { return _sequenceCatalog.getAll(); }
         const SurvivalHorrorDocumentDef*         findDocument( const hashed_string& id ) const { return _documentCatalog.find( id ); }
         const SurvivalHorrorDeductionDef*        findDeduction( const hashed_string& id ) const { return _deductionCatalog.find( id ); }
-        const RecipeCatalog&                     getRecipeCatalog() const { return _recipeCatalog; }
         const SurvivalHorrorRules&               getRules() const { return _rules; }
         void                                     setRules( const SurvivalHorrorRules& rules ) { _rules = rules; }
 

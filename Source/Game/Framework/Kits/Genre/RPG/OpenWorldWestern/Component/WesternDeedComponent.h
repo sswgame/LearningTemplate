@@ -88,8 +88,7 @@ namespace sw
         /** @brief 씬의 @p kind 자리를 지금까지 쓴 횟수의 합입니다(사냥 수 — 데드아이 단계가 오르는 기준). 사용 횟수는 씬 상태에 실려 불러와도 그대로다. */
         static int32 countUses( const GameObjectManager& manager, WesternDeedKind kind );
 
-        bool  canUse() const { return _bOnce == false || _useCount == 0; }
-        int32 getUseCount() const { return _useCount; }
+        bool canUse() const { return _bOnce == false || _useCount == 0; }
         /** @brief 이 자리를 쓰면 놀라는 말의 놀람 세기(0..1)입니다. 0 이면 말이 놀라지 않습니다. */
         float32 getFright() const { return _fright; }
         /** @brief 놀람이 닿는 거리(m)입니다. */
