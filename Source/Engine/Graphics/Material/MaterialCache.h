@@ -18,7 +18,6 @@
 #include "Engine/GraphicsCore/RenderState.h"
 
 namespace sw
-
 {
     class IRHIDevice;
     enum class MaterialQualityLevel : uint8;
@@ -239,8 +238,6 @@ namespace sw
 
 namespace sw
 {
-    class Material;
-
     /** @brief `AssetRef<Material>` 은 머티리얼 캐시로 간다. 소유권은 캐시가 갖고 받은 쪽이 `release` 한다. 비동기 요청은 없다(GPU 초기화를 게임 스레드가 한다 — `MaterialCache`). */
     template <>
     struct SW_API AssetRefCache<Material>
