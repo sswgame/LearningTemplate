@@ -56,13 +56,7 @@ namespace sw
             DXGI_QUERY_VIDEO_MEMORY_INFO nonLocalInfo{};
             const bool                   bNonLocal = SUCCEEDED( pAdapter->QueryVideoMemoryInfo( 0, DXGI_MEMORY_SEGMENT_GROUP_NON_LOCAL, &nonLocalInfo ) );
 
-            outBudget._usageBytes      = localInfo.CurrentUsage + ( bNonLocal ? nonLocalInfo.CurrentUsage : 0 );
-            outBudget._budgetBytes     = localInfo.Budget;
-            outBudget._availableBytes  = localInfo.Budget > localInfo.CurrentUsage ? localInfo.Budget - localInfo.CurrentUsage : 0;
-            outBudget._scope           = RHIMemoryScope::Process;
-            outBudget._bUsageKnown     = SW_TRUE;
-            outBudget._bBudgetKnown    = SW_TRUE;
-            outBudget._bAvailableKnown = SW_TRUE;
+            outBudget = RHIMemoryBudget::makeProcessScope( localInfo.CurrentUsage + ( bNonLocal ? nonLocalInfo.CurrentUsage : 0 ), localInfo.CurrentUsage, localInfo.Budget );
             return true;
         }
 
