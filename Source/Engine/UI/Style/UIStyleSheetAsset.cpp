@@ -263,7 +263,7 @@ namespace sw
             static bool hasStyleClass( const string& styleClass, const hashed_string& className )
             {
                 // 고르기마다 불려 할당하지 않는 토큰 순회를 쓴다.
-                const string_view wanted( className.c_str() );
+                const string_view wanted = className.view(); // c_str 로 만들면 선택자 비교마다 길이를 다시 센다
                 bool              bFound = false;
                 StringUtil::forEachToken( styleClass, " ", [&wanted, &bFound]( string_view token )
                 {
