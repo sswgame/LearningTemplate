@@ -3,6 +3,7 @@
  * @brief AI 의 메모장입니다. 이름으로 값(실수, 정수, 참거짓, 위치, 오브젝트 id)을 저장하고, 행동 트리의 조건과 작업이 읽고 씁니다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -11,6 +12,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/fixed_string.h"
 
 #include "Engine/Serialization/Serializer/StateIO.h"
 
@@ -44,7 +46,7 @@ namespace sw
         /** @brief 값이 있으면 true 입니다. 오브젝트는 0(없음)이면, 참거짓은 false 면 없는 것으로 본다(언리얼 Is Set). */
         bool isSet() const;
         /** @brief 디버거가 보이는 글입니다(종류에 맞는 값 — `1.5` · `true` · `(1, 2, 3)` · `#id`). */
-        string formatText() const;
+        fixed_string<constant::buffer::kMax128> formatText() const;
         /** @brief 수로 읽고 쓰는 종류(실수 · 정수 · 참거짓)이면 true 입니다(`Blackboard::setNumberByName` · 트리의 수 키 검사). */
         static bool isNumberKind( BlackboardValueKind kind ) { return kind == BlackboardValueKind::Float || kind == BlackboardValueKind::Int || kind == BlackboardValueKind::Bool; }
     };

@@ -479,12 +479,16 @@ namespace sw
 
     void NetSimHarness::updateNetwork()
     {
-        // 1) 송신: 이번 틱에 쌓인 메시지가 패킷이 되어 흉내 큐로 간다.
-        _pServer->_host.update( _time );
-        for ( unique_ptr<NetSimWorld>& pWorld : _listClient )
+        const auto updateEndpoints = [this]()
         {
-            pWorld->_host.update( _time );
-        }
+            _pServer->_host.update( _time );
+            for ( unique_ptr<NetSimWorld>& pWorld : _listClient )
+            {
+                pWorld->_host.update( _time );
+            }
+        };
+        // 1) 송신: 이번 틱에 쌓인 메시지가 패킷이 되어 흉내 큐로 간다.
+        updateEndpoints();
         // 2) 흉내 큐에서 전달 시각이 된 패킷을 망에 싣고 망이 배달한다. 떠난 클라이언트의 엔드포인트도 처리한다. 끊김 알림이 아직 큐에 있을 수 있기 때문이다.
         for ( unique_ptr<Link>& pLink : _listLink )
         {
@@ -492,11 +496,7 @@ namespace sw
         }
         _pNetwork->deliverInFlight();
         // 3) 수신: 같은 시각이므로 송신 간격에 막혀 다시 보내지는 않는다.
-        _pServer->_host.update( _time );
-        for ( unique_ptr<NetSimWorld>& pWorld : _listClient )
-        {
-            pWorld->_host.update( _time );
-        }
+        updateEndpoints();
     }
 
     void NetSimHarness::stepTicks( uint32 tickCount )
