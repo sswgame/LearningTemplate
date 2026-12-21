@@ -408,12 +408,8 @@ namespace sw
         io.value( _flags );
         io.value( _bag );
         io.value( *_itemBox ); // 세션이 있으면 상자도 있다(`initializeSession`)
-        vector<hashed_string> listVisited;
-        vector<hashed_string> listDiscovered;
-        _graph.fillVisitedAreas( listVisited );
-        _graph.fillDiscoveredAreas( listDiscovered );
-        io.list( listVisited );
-        io.list( listDiscovered );
+        AreaGraphProgress progress = _graph.captureProgress();
+        progress.serializeLists( io );
         io.value( *_session ); // 자리 · 전투 자리 · 쓴 자리 · 차례 시계 · 결과는 상태 칸이다(`GameModeComponent::serializeState`)
         // 칸 사이 검사 — 쓴 자리는 씬 데이터의 자리마다 하나이고(연 판은 `startGame` 이 맞춘다) 0 · 1 이다.
         if ( io.check( isStarted() == false || _listUsedSpot.size() == _stage._listSpot.size() ) == false )
@@ -438,6 +434,6 @@ namespace sw
         io.end();
         if ( io.isWriting() || io.isOk() == false )
             return;
-        _graph.restoreState( listVisited, listDiscovered );
+        _graph.restoreProgress( progress );
     }
 } // namespace sw
