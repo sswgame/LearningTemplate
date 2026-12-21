@@ -3,8 +3,8 @@
 #include "Dev/Tools/ModuleReload/HotReload/ModuleDependencyOrder.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/String/StringBuilder.h"
 
@@ -49,12 +49,13 @@ namespace sw
     {
         outListOrdered.clear();
         // 고른 이름 가운데 표에 든 것만 중복 없이 노드가 된다. 정렬은 이름으로 동점을 깨므로 이 목록의 차례는 결과에 뜻이 없다.
-        vector<string_view> listSubgraph;
+        vector<string_view>                listSubgraph;
+        unordered_map<string_view, uint32> mapNodeIndex; // 노드 찾기가 선형이면 모듈 수의 제곱이다
         listSubgraph.reserve( listModuleName.size() );
         for ( const string& name : listModuleName )
         {
-            if ( ContainerUtil::contains( mapDependsOn, name ) )
-                VectorUtil::addUnique( listSubgraph, string_view{ name } );
+            if ( ContainerUtil::contains( mapDependsOn, name ) && mapNodeIndex.emplace( string_view{ name }, static_cast<uint32>( listSubgraph.size() ) ).second )
+                listSubgraph.push_back( string_view{ name } );
         }
         if ( listSubgraph.empty() )
             return true;
@@ -64,9 +65,9 @@ namespace sw
         {
             for ( const string& dependency : mapDependsOn.find( string{ listSubgraph[nodeIndex] } )->second )
             {
-                const optional<size_t> dependencyIndex = VectorUtil::findIndex( listSubgraph, string_view{ dependency } );
-                if ( dependencyIndex.has_value() )
-                    graph.addDependency( nodeIndex, static_cast<uint32>( *dependencyIndex ) );
+                const auto dependencyIt = mapNodeIndex.find( string_view{ dependency } );
+                if ( dependencyIt != mapNodeIndex.end() )
+                    graph.addDependency( nodeIndex, dependencyIt->second );
             }
         }
 
