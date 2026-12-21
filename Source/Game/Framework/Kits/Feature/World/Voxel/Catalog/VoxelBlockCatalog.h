@@ -77,8 +77,8 @@ namespace sw
         hashed_string _id{};
         PROPERTY( Required )
         string          _name{};
-        VoxelBlockIndex _index{ kVoxelAirBlock };                          ///< 카탈로그가 붙인다(읽은 순서)
-        int32           _arrFaceTile[kVoxelFaceCount]{ 0, 0, 0, 0, 0, 0 }; ///< `tile` 하나 또는 `top` · `bottom` · `side` 셋을 손으로 읽는다
+        VoxelBlockIndex _index{ kVoxelAirBlock };        ///< 카탈로그가 붙인다(읽은 순서)
+        int32           _arrFaceTile[kVoxelFaceCount]{}; ///<`tile` 하나 또는 `top` · `bottom` · `side` 셋을 손으로 읽는다
         // 면 타일 속성 넷은 서로 배타라(`tile` 하나 또는 나머지 셋) 카탈로그가 손으로 읽어 `_arrFaceTile` 에 편다. 아래 칸은 그 속성 이름의 선언이다.
         PROPERTY( HandRead )
         int32 _tile{ 0 };
