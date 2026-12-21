@@ -202,11 +202,10 @@ namespace sw
             D3D11_MESSAGE* pMessage = reinterpret_cast<D3D11_MESSAGE*>( bytes.data() );
             if ( FAILED( queue->GetMessage( messageIndex, pMessage, &length ) ) )
                 continue;
-            const bool bHazard            = isHazardMessage( pMessage->ID );
-            const bool bReportableMessage = pMessage->Severity == D3D11_MESSAGE_SEVERITY_CORRUPTION || pMessage->Severity == D3D11_MESSAGE_SEVERITY_ERROR || bHazard;
-            if ( bReportableMessage && bHazard )
+            const bool bSevere = pMessage->Severity == D3D11_MESSAGE_SEVERITY_CORRUPTION || pMessage->Severity == D3D11_MESSAGE_SEVERITY_ERROR;
+            if ( isHazardMessage( pMessage->ID ) )
                 SW_LOG_ERROR_ID( "RHI.ValidationHazard", "[%#] %#", pStage, pMessage->pDescription );
-            else if ( bReportableMessage )
+            else if ( bSevere )
                 SW_LOG_ERROR_ID( "RHI.ValidationMessage", "[%#] %#", pStage, pMessage->pDescription );
         }
         queue->ClearStoredMessages();
@@ -903,9 +902,8 @@ namespace sw
 
     void D3D11RHIDevice::writeTimestampSlot( ID3D11DeviceContext* pContext, uint32 slotIndex )
     {
-        const bool bCannotWriteTimestamp = pContext == nullptr || _bTimestampEnabled.load( std::memory_order_relaxed ) == SW_FALSE ||
-                                           _bTimestampReady.load( std::memory_order_acquire ) == SW_FALSE || slotIndex >= constant::render::kMaxGPUTimestampSlot;
-        if ( bCannotWriteTimestamp )
+        // 계측이 꺼졌거나 준비 전이면 칸 수가 0 이라 칸 검사 하나로 모두 걸러진다.
+        if ( pContext == nullptr || slotIndex >= getTimestampSlotCount() )
             return;
 
         // 이 프레임 묶음의 칸 하나. Deferred Context 마다 다른 칸이라 같은 쿼리 객체가 겹치지 않는다.
