@@ -70,9 +70,10 @@ namespace sw
 
         /**
          * @brief 씬 @p scene 의 레이어와 레이어가 붙은 씬 오브젝트를 받고, 켜져 있는 묶음을 지금 짓습니다(`Scene::instantiate`). 레이어가 없거나 선언하지 않은 레이어에 붙은 씬 오브젝트는 오류를 남기고 받지 않습니다.
+         * @param listLayeredNode 값으로 받아 묶음으로 옮겨 담는다(부르는 쪽이 더 안 쓰면 `std::move` — 씬 오브젝트 사본이 하나 줄어든다).
          * @param bActivateAll 선언한 레이어를 모두 켭니다(쿠커 — 모든 씬 오브젝트를 지어 봐야 한다).
          */
-        void beginScene( Scene& scene, const SceneSettings& settings, const vector<SceneDocument::SceneObjectNode>& listLayeredNode, bool bActivateAll );
+        void beginScene( Scene& scene, const SceneSettings& settings, vector<SceneDocument::SceneObjectNode> listLayeredNode, bool bActivateAll );
 
         /** @brief 씬을 내립니다(`Scene::shutdown`) — 묶음을 버리고 켜진 레이어 태그를 비웁니다. 받은 씬이 없으면 아무것도 하지 않습니다(다른 씬의 태그를 지우지 않게). */
         void endScene();

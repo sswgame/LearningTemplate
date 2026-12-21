@@ -2194,11 +2194,13 @@ namespace sw
         vector<MovedJoint> listMovedJoint;
         if ( listMove.empty() == false )
         {
-            const auto isMoved = [&listLive, &listMove]( PhysicsBodyHandle body )
+            unordered_set<uint64> setMovedBody; // 관절마다 옮길 바디 목록을 훑지 않는다(관절 수 x 옮길 바디 수)
+            for ( const size_t index : listMove )
             {
-                return body.isValid() && VectorUtil::containsIf( listMove, [&listLive, body]( size_t index )
-                { return listLive[index]._body == body; } );
-            };
+                setMovedBody.insert( listLive[index]._body.packed() );
+            }
+            const auto isMoved = [&setMovedBody]( PhysicsBodyHandle body )
+            { return body.isValid() && setMovedBody.count( body.packed() ) != 0; };
             _joints.forEachHandle( [&listMovedJoint, &isMoved]( SlotHandle slot, const JointRecord& record )
             {
                 if ( isMoved( record._bodyA ) || isMoved( record._bodyB ) )

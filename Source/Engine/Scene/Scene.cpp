@@ -536,7 +536,7 @@ namespace sw
         if ( instantiateNodes( doc._sceneSettings._listDataLayer.empty() ? doc._listSceneObjectNode : listAlways, NodeBuild::Document, nullptr, stopToken ) == false )
             return false;
         if ( doc._sceneSettings._listDataLayer.empty() == false )
-            dataLayers.beginScene( *this, doc._sceneSettings, listLayered, _bBuildAllDataLayers );
+            dataLayers.beginScene( *this, doc._sceneSettings, std::move( listLayered ), _bBuildAllDataLayers );
         // 셀로 나눈 쿠킹본이면 셀은 지금 짓지 않는다 — 스트리밍 원점이 다가올 때 서비스가 나눠 짓는다(`beginCellBuild`).
         if ( doc._listStreamingCell.empty() )
             return true;

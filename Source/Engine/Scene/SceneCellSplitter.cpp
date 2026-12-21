@@ -307,16 +307,43 @@ namespace sw
                 vector<float3>       _listPosition; ///< 인스턴스마다 월드 위치(합칠 때 중심을 뺀다)
             };
 
+            /** @brief 조각 하나의 묶음 목록과, 메시 글로 묶음을 찾는 색인입니다(오브젝트마다 묶음 목록을 훑지 않는다). 색인은 목록에서 파생되므로 `getOrCreateGroup` 한 곳에서만 채운다. */
+            struct HLODGroupSet
+            {
+                vector<HLODGroup>                     _listGroup;
+                unordered_map<string, vector<size_t>> _mapMeshGroupIndex; ///< 메시 글 → 그 메시의 묶음 자리(머티리얼 · 구간 · 패스가 다른 묶음 몇 개)
+
+                void clear()
+                {
+                    _listGroup.clear();
+                    _mapMeshGroupIndex.clear();
+                }
+                /** @brief 메시 · 머티리얼 · 구간 · 패스와 레이어가 모두 같은 묶음을 찾고, 없으면 만듭니다. */
+                HLODGroup& getOrCreateGroup( const string& meshText, const string& materialText, const string& sectionText, const PrimitiveRenderFlags& renderFlags )
+                {
+                    vector<size_t>& listIndex = _mapMeshGroupIndex[meshText];
+                    for ( const size_t index : listIndex )
+                    {
+                        HLODGroup& group         = _listGroup[index];
+                        const bool bSameMaterial = group._materialText == materialText && group._sectionText == sectionText;
+                        if ( bSameMaterial && group._renderFlags == renderFlags )
+                            return group;
+                    }
+                    listIndex.push_back( _listGroup.size() );
+                    return _listGroup.emplace_back( HLODGroup{ meshText, materialText, sectionText, renderFlags, {}, {} } );
+                }
+            };
+
             /**
-             * @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)의 정적 메시 · 인스턴스 메시를 @p inoutListGroup 에 모읍니다.
+             * @brief 오브젝트 @p pObject 와 그 부품(`forEachPartObject`)의 정적 메시 · 인스턴스 메시를 @p inoutGroupSet 에 모읍니다.
              * @details 자리는 월드 행렬을 나눠 쓴다 — 대리는 원점에 있다. 규칙 식생(`FoliageComponent`) · 흩뿌린 소품은 실행 때 짓고 제 페이드 거리에서 사라지므로 넣지 않는다
              *          (언리얼도 런타임 생성 PCG · 랜드스케이프 잔디는 HLOD 에 없다).
              */
             static void collectHLODMeshes( const GameObject* pObject, const unordered_set<const GameObject*>& uniqueSceneObject, const HLODMeshTypes& types,
-                                           vector<HLODGroup>& inoutListGroup )
+                                           HLODGroupSet& inoutGroupSet )
             {
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
-                (void)forEachPartObject( pObject, uniqueSceneObject, [&context, &types, &inoutListGroup]( const GameObject* pPart )
+                (void)forEachPartObject( pObject, uniqueSceneObject, [&context, &types, &inoutGroupSet]( const GameObject* pPart )
                 {
                     for ( const Component* pComponent : pPart->getComponents() )
                     {
@@ -341,14 +368,8 @@ namespace sw
                         if ( arrText[HLODMeshTypes::kStatic] != "true" || arrText[HLODMeshTypes::kVisible] != "true" )
                             continue;
                         const PrimitiveRenderFlags& renderFlags = *static_cast<const PrimitiveRenderFlags*>( pSource->_pRenderFlagsProp->getRawPointer( pComponent ) );
-                        HLODGroup*                  pGroup      = nullptr;
-                        for ( HLODGroup& group : inoutListGroup )
-                        {
-                            const bool bSame = group._meshText == arrText[HLODMeshTypes::kMesh] && group._materialText == arrText[HLODMeshTypes::kMaterial] &&
-                                               group._sectionText == arrText[HLODMeshTypes::kSection] && group._renderFlags == renderFlags;
-                            pGroup = pGroup == nullptr && bSame ? &group : pGroup;
-                        }
-                        vector<float4x4> listWorld;
+                        HLODGroup*                  pGroup      = nullptr; // 그릴 것이 있는 첫 변환에서 만든다(없는 묶음을 남기지 않는다)
+                        vector<float4x4>            listWorld;
                         static_cast<const SceneComponent*>( pComponent )->collectDrawnTransforms( listWorld );
                         for ( const float4x4& world : listWorld )
                         {
@@ -359,7 +380,7 @@ namespace sw
                                 continue; // 스케일 0 — 그릴 것이 없다
                             const float3 euler = rotation.getEulerAngles();
                             if ( pGroup == nullptr )
-                                pGroup = &inoutListGroup.emplace_back( HLODGroup{ arrText[HLODMeshTypes::kMesh], arrText[HLODMeshTypes::kMaterial], arrText[HLODMeshTypes::kSection], renderFlags, {}, {} } );
+                                pGroup = &inoutGroupSet.getOrCreateGroup( arrText[HLODMeshTypes::kMesh], arrText[HLODMeshTypes::kMaterial], arrText[HLODMeshTypes::kSection], renderFlags );
                             pGroup->_listPosition.push_back( position );
                             pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &position }, types._vectorTypeName, context ) );
                             pGroup->_listTransformText.push_back( ValueSerializer::formatValueText( ValueAddress{ &euler }, types._vectorTypeName, context ) );
@@ -380,34 +401,53 @@ namespace sw
             {
                 const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 vector<uint8>           listMerged( listGroup.size(), 0 );
-                for ( size_t firstIndex = 0; firstIndex < listGroup.size(); ++firstIndex )
+                // 같은 머티리얼 · 같은 패스와 레이어의 합칠 수 있는 묶음을 한 번 훑어 상자에 모은다(상자는 첫 묶음 차례 — 결정적). 합친 메시 하나는 값 하나로 그린다.
+                struct MergeBucket
                 {
-                    // 첫 묶음이 이미 합쳤거나 합칠 수 없으면 아래 훑기가 `listMember.front() != firstIndex` 로 버릴 것이라 훑지 않는다(묶음 수의 제곱 가운데 절반 이상).
-                    if ( listMerged[firstIndex] != 0 || listGroup[firstIndex]._listPosition.size() > maxInstanceCount )
+                    size_t         _firstIndex{ 0 };
+                    vector<size_t> _listMember;
+                    float3         _sum{};
+                    uint32         _partCount{ 0 };
+                };
+                vector<MergeBucket>                        listBucket;
+                unordered_map<string_view, vector<size_t>> mapMaterialBucket; // 머티리얼 글 → 상자 자리(패스와 레이어가 다른 상자는 같은 머티리얼에 몇 개뿐이다)
+                for ( size_t groupIndex = 0; groupIndex < listGroup.size(); ++groupIndex )
+                {
+                    const HLODGroup& group = listGroup[groupIndex];
+                    if ( group._listPosition.size() > maxInstanceCount )
                         continue;
-                    // 같은 머티리얼 · 같은 패스와 레이어의 아직 합치지 않은 묶음을 모은다(묶음 차례 — 결정적). 합친 메시 하나는 값 하나로 그린다.
-                    vector<size_t> listMember;
-                    float3         center{};
-                    uint32         partCount = 0;
-                    for ( size_t groupIndex = firstIndex; groupIndex < listGroup.size(); ++groupIndex )
+                    vector<size_t>& listCandidate = mapMaterialBucket[string_view( group._materialText )];
+                    MergeBucket*    pBucket       = nullptr;
+                    for ( const size_t bucketIndex : listCandidate )
                     {
-                        const HLODGroup& group  = listGroup[groupIndex];
-                        const bool       bMerge = listMerged[groupIndex] == 0 && group._materialText == listGroup[firstIndex]._materialText &&
-                                            group._renderFlags == listGroup[firstIndex]._renderFlags && group._listPosition.size() <= maxInstanceCount;
-                        if ( bMerge == false )
-                            continue;
-                        listMember.push_back( groupIndex );
-                        for ( const float3& position : group._listPosition )
+                        if ( listGroup[listBucket[bucketIndex]._firstIndex]._renderFlags == group._renderFlags )
                         {
-                            center = center + position;
-                            ++partCount;
+                            pBucket = &listBucket[bucketIndex];
+                            break;
                         }
                     }
-                    // 첫 묶음이 많이 놓인 메시면 그 머티리얼의 나머지는 뒤 차례가 모은다.
-                    if ( partCount < 2 || listMember.front() != firstIndex )
+                    if ( pBucket == nullptr )
+                    {
+                        listCandidate.push_back( listBucket.size() );
+                        listBucket.push_back( MergeBucket{} );
+                        pBucket              = &listBucket.back();
+                        pBucket->_firstIndex = groupIndex;
+                    }
+                    pBucket->_listMember.push_back( groupIndex );
+                    for ( const float3& position : group._listPosition )
+                    {
+                        pBucket->_sum = pBucket->_sum + position;
+                        ++pBucket->_partCount;
+                    }
+                }
+                for ( const MergeBucket& bucket : listBucket )
+                {
+                    const size_t firstIndex = bucket._firstIndex;
+                    if ( bucket._partCount < 2 )
                         continue;
-                    center            = center * ( 1.0f / static_cast<float32>( partCount ) );
-                    XMLNode component = appendComponent( SceneMeshTypeNames::kInstancedMesh );
+                    const float3          center     = bucket._sum * ( 1.0f / static_cast<float32>( bucket._partCount ) );
+                    const vector<size_t>& listMember = bucket._listMember;
+                    XMLNode               component  = appendComponent( SceneMeshTypeNames::kInstancedMesh );
                     component.setAttribute( "_materialPath", string_view( listGroup[firstIndex]._materialText ) );
                     SceneCellSplitter::appendRenderFlags( component, listGroup[firstIndex]._renderFlags );
                     const XMLNode instance = component.appendChild( "_listInstance" ).appendChild( SceneMeshTypeNames::kInstanceTransform );
@@ -453,17 +493,18 @@ namespace sw
                 }
                 nextFileID += 1;
 
-                uint32            proxyCount = 0;
-                vector<HLODGroup> listGroup;
+                uint32       proxyCount = 0;
+                HLODGroupSet groupSet;
                 for ( SceneDocument::StreamingCell& cell : inoutDoc._listStreamingCell )
                 {
-                    listGroup.clear();
+                    groupSet.clear();
                     for ( const SceneDocument::SceneObjectNode& node : cell._listSceneObjectNode )
                     {
                         const auto objectIt = mapObjectByFileID.find( node._fileID );
                         if ( objectIt != mapObjectByFileID.end() )
-                            collectHLODMeshes( objectIt->second, uniqueSceneObject, types, listGroup );
+                            collectHLODMeshes( objectIt->second, uniqueSceneObject, types, groupSet );
                     }
+                    const vector<HLODGroup>& listGroup = groupSet._listGroup;
                     if ( listGroup.empty() )
                         continue;
 

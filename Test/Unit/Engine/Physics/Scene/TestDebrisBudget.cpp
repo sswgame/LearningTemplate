@@ -53,4 +53,37 @@ SW_TEST_CASE( DebrisBudgetTest, GlobalBudgetEvictsOldestAcrossObjects )
     SW_EXPECT_EQUAL( 1u, budget.getBodyCount() );
 }
 
+/**
+ * @brief [DebrisBudgetTest] 장부는 (주인, 그룹) 키 순으로 하나만 든다 — 올린 차례가 키 순과 달라도 `removeBody` · `removeOwner` · `takeRemovals` 가 제 주인의 몫만 찾는다.
+ */
+SW_TEST_CASE( DebrisBudgetTest, LookupIgnoresInsertionOrder )
+{
+    DebrisBudget        budget;
+    const DebrisOwnerID first  = budget.addOwner();
+    const DebrisOwnerID second = budget.addOwner();
+    budget.addBody( second, 5, false );
+    budget.addBody( first, 9, false );
+    budget.addBody( second, 1, false );
+    budget.addBody( first, 3, true );
+
+    budget.removeBody( second, 5 );
+    budget.removeBody( second, 5 ); // 이미 없는 것은 아무것도 하지 않는다
+    SW_EXPECT_EQUAL( 3u, budget.getBodyCount() );
+
+    budget.planRemovals( 0 );
+    vector<uint32> listSecond;
+    budget.takeRemovals( second, listSecond );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, listSecond.size() );
+    SW_EXPECT_EQUAL( 1u, listSecond[0] );
+    vector<uint32> listFirst;
+    budget.takeRemovals( first, listFirst );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
+    SW_EXPECT_EQUAL( 3u, listFirst[0] ); // 키(그룹 번호) 순으로 나온다
+
+    budget.removeOwner( second );
+    SW_EXPECT_EQUAL( 2u, budget.getBodyCount() );
+    budget.removeOwner( first );
+    SW_EXPECT_EQUAL( 0u, budget.getBodyCount() );
+}
+
 SW_TEST_FILE_END()
