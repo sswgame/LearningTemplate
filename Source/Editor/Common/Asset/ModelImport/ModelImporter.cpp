@@ -891,10 +891,8 @@ namespace sw::editor
                 AbsolutePath sharedSkeletonPath;
                 if ( writeSharedSkeleton( result._skeleton, contentRoot, sourcePath, sharedSkeletonPath ) == false )
                     return false;
-                skeletonFileData._base = assetPaths.toAssetID( sharedSkeletonPath );
-                StringBuilder<constant::buffer::kMax256> skeletonNameBuilder;
-                skeletonNameBuilder.appendFormat( "%#%#", stem, Skeleton::kExtension );
-                const AbsolutePath skeletonPath = sideFolder.join( skeletonNameBuilder.view() );
+                skeletonFileData._base          = assetPaths.toAssetID( sharedSkeletonPath );
+                const AbsolutePath skeletonPath = ModelImportUtil::makeSidePath( sideFolder, stem, Skeleton::kExtension );
                 if ( ImportedAssetStore::writeResultText( skeletonPath, skeletonFileData.toXML() ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteSkeleton", "Failed to write skeleton %#", skeletonPath.c_str() );
@@ -953,9 +951,7 @@ namespace sw::editor
             {
                 for ( const ModelImportAttachment& attachment : result._listAttachment )
                 {
-                    StringBuilder<constant::buffer::kMax256> partNameBuilder;
-                    partNameBuilder.appendFormat( "%#%#", attachment._fileStem, MeshAssetFormat::kExtension );
-                    const AbsolutePath partPath = sideFolder.join( ModelImportUtil::kPartFolder ).join( partNameBuilder.view() );
+                    const AbsolutePath partPath = ModelImportUtil::makeSidePath( sideFolder.join( ModelImportUtil::kPartFolder ), attachment._fileStem, MeshAssetFormat::kExtension );
                     if ( MeshAssetFormat::saveToFile( partPath, attachment._mesh ) == false )
                     {
                         SW_LOG_ERROR_ID( "ModelImporter.FailedWriteAttachmentMesh", "Failed to write attachment mesh %#", partPath.c_str() );
@@ -1042,9 +1038,7 @@ namespace sw::editor
                                     imported._clip.getDuration().toSeconds(), imported._stats._rawByteCount, imported._stats._compressedByteCount, imported._stats.computeRatio(),
                                     imported._stats._maxError * 1000.0f );
                 }
-                StringBuilder<constant::buffer::kMax256> setNameBuilder;
-                setNameBuilder.appendFormat( "%#%#", stem, AnimationSet::kExtension );
-                const AbsolutePath setPath = sideFolder.join( setNameBuilder.view() );
+                const AbsolutePath setPath = ModelImportUtil::makeSidePath( sideFolder, stem, AnimationSet::kExtension );
                 if ( ImportedAssetStore::writeResultText( setPath, animationSet.saveToString() ) == false )
                 {
                     SW_LOG_ERROR_ID( "ModelImporter.FailedWriteAnimationSet", "Failed to write animation set %#", setPath.c_str() );

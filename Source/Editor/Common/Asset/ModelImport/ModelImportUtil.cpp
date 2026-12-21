@@ -244,6 +244,13 @@ namespace sw::editor
         return stem.empty() ? string( "unnamed" ) : stem;
     }
 
+    AbsolutePath ModelImportUtil::makeSidePath( const AbsolutePath& sideFolder, string_view stem, string_view extension )
+    {
+        string fileName( stem );
+        fileName.append( extension );
+        return sideFolder.join( fileName );
+    }
+
     string ModelImportUtil::makeUniqueStem( string_view baseStem, unordered_set<string>& inoutUsedStem )
     {
         // 파일 이름이라 대소문자를 접어 견준다(Windows 에서 `A` 와 `a` 는 한 파일이다).
