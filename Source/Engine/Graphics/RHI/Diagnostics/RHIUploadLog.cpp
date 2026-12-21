@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/RHI/Diagnostics/RHIUploadLog.h"
 
+#include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 
 namespace sw

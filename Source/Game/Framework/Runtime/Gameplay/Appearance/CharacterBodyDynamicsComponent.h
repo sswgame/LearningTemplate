@@ -149,7 +149,8 @@ namespace sw
         vector<float32> _listSmearResistance;
         Subscription    _hitSubscription;    ///< 맞음 사건 구독(`handleHit`)
         Subscription    _notifySubscription; ///< 애니메이션 알림 사건 구독(`handleAnimationNotify`)
-        Countdown       _luminanceHold;      ///< 켜져 있는 동안은 눈 밝기를 다시 재지 않는다(`updatePupil`)
+        PROPERTY( Transient )
+        Countdown _luminanceHold; ///< 켜져 있는 동안은 눈 밝기를 다시 재지 않는다(`updatePupil`)
         PROPERTY( Transient )
         float3 _pendingImpulse;
         PROPERTY( Transient )

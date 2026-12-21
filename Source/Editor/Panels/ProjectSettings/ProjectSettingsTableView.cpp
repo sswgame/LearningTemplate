@@ -130,7 +130,7 @@ namespace sw::editor
                 _pendingEdit = PendingEdit::AddItem;
                 _pendingNode = node;
             }
-            EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", path );
+            EditorAutomationMarks::recordFormat( "projectsettings.table.%#.add", _path );
         }
         else
         {
