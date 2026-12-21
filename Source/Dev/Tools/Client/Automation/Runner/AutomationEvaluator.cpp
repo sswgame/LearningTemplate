@@ -213,6 +213,13 @@ namespace sw
             builder.appendFormat( pFormat, args... );
             outMessage = builder.toString();
         };
+        // 글 비교 규칙의 설명(`is '…'`)을 `rule` 에 짓는다.
+        const auto setRule = [&rule]( const utf8* pFormat, const string& operandText )
+        {
+            StringBuilder<constant::buffer::kMax256> ruleText;
+            ruleText.appendFormat( pFormat, operandText );
+            rule = ruleText.toString();
+        };
         if ( Internal::isTextComparison( comparison->_rule ) == false && value._bText )
         {
             if ( bBuild )
@@ -310,11 +317,7 @@ namespace sw
             {
                 bOk = valueText == operand;
                 if ( bBuild )
-                {
-                    StringBuilder<constant::buffer::kMax256> ruleText;
-                    ruleText.appendFormat( "is '%#'", operand );
-                    rule = ruleText.toString();
-                }
+                    setRule( "is '%#'", operand );
                 break;
             }
             case Rule::IsAsset:
@@ -330,11 +333,7 @@ namespace sw
                 }
                 bOk = valueText == *asset;
                 if ( bBuild )
-                {
-                    StringBuilder<constant::buffer::kMax256> ruleText;
-                    ruleText.appendFormat( "is asset '%#'", *asset );
-                    rule = ruleText.toString();
-                }
+                    setRule( "is asset '%#'", *asset );
                 break;
             }
             case Rule::IsOneOf:
@@ -346,11 +345,7 @@ namespace sw
                     bOk = bOk || string_view{ valueText } == choice;
                 }
                 if ( bBuild )
-                {
-                    StringBuilder<constant::buffer::kMax256> ruleText;
-                    ruleText.appendFormat( "is one of '%#'", operand );
-                    rule = ruleText.toString();
-                }
+                    setRule( "is one of '%#'", operand );
                 break;
             }
             case Rule::Equals:
