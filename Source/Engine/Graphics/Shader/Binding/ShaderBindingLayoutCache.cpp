@@ -136,15 +136,8 @@ namespace sw
         ++_invalidateSerial;
         for ( auto it = _mapEntry.begin(); it != _mapEntry.end(); )
         {
-            bool bMatch = false;
-            for ( const string& source : it->second->_listSourcePath )
-            {
-                if ( matchesShaderPath( source, shaderRelativePath ) )
-                {
-                    bMatch = true;
-                    break;
-                }
-            }
+            const bool bMatch = VectorUtil::containsIf( it->second->_listSourcePath, [&]( const string& source )
+            { return matchesShaderPath( source, shaderRelativePath ); } );
             if ( bMatch == false )
             {
                 ++it;

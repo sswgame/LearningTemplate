@@ -10,16 +10,15 @@ namespace sw
     {
         bool tryParseBindlessIndexField( string_view fieldName, BindlessIndexField& outField )
         {
-            const auto isFieldOf = [fieldName]( string_view key )
+            // 필드 이름은 prefix + key + suffix 다(텍스처 역할은 prefix 가 있고, 구조 버퍼는 선언 이름 + suffix 뿐이다).
+            const auto isFieldOf = [fieldName]( string_view prefix, string_view key )
             {
-                const size_t keyBegin = kBindlessIndexFieldPrefix.size();
-                return fieldName.size() == keyBegin + key.size() + kBindlessIndexFieldSuffix.size() && fieldName.substr( 0, keyBegin ) == kBindlessIndexFieldPrefix &&
-                       fieldName.substr( keyBegin, key.size() ) == key && fieldName.substr( keyBegin + key.size() ) == kBindlessIndexFieldSuffix;
+                return fieldName.size() == prefix.size() + key.size() + kBindlessIndexFieldSuffix.size() && fieldName.substr( 0, prefix.size() ) == prefix &&
+                       fieldName.substr( prefix.size(), key.size() ) == key && fieldName.substr( prefix.size() + key.size() ) == kBindlessIndexFieldSuffix;
             };
             for ( const EngineTextureRole role : EnumRange<EngineTextureRole>{} )
             {
-                const string_view key( getEnumName( role ) );
-                if ( isFieldOf( key ) )
+                if ( isFieldOf( kBindlessIndexFieldPrefix, string_view( getEnumName( role ) ) ) )
                 {
                     outField = BindlessIndexField{ BindlessIndexField::Source::EngineTexture, static_cast<uint32>( role ) };
                     return true;
@@ -27,10 +26,7 @@ namespace sw
             }
             for ( const EngineStructuredBuffer buffer : EnumRange<EngineStructuredBuffer>{} )
             {
-                const string_view declaredName( kEngineStructuredBufferNames[buffer] );
-                const bool        bFieldOfBuffer = fieldName.size() == declaredName.size() + kBindlessIndexFieldSuffix.size() && fieldName.substr( 0, declaredName.size() ) == declaredName &&
-                                            fieldName.substr( declaredName.size() ) == kBindlessIndexFieldSuffix;
-                if ( bFieldOfBuffer )
+                if ( isFieldOf( string_view{}, string_view( kEngineStructuredBufferNames[buffer] ) ) )
                 {
                     outField = BindlessIndexField{ BindlessIndexField::Source::EngineStructuredBuffer, static_cast<uint32>( buffer ) };
                     return true;
