@@ -19,6 +19,8 @@
 
 #include "Foundation/Reflection/TypeFqn.h"
 
+#include <algorithm>
+
 namespace sw
 {
     namespace
@@ -345,7 +347,10 @@ namespace sw
         const bool bRepeatedLine = VectorUtil::findDuplicateBy<&MenuEntry::_dishID>( _listMenu ) != nullptr || VectorUtil::findDuplicateBy<&StationSlot::_station>( _listStation ) != nullptr;
         // 별점 창보다 많은 만족도는 `pushSatisfaction` 이 남기지 않는다.
         const bool bTooManySatisfaction = _listSatisfaction.size() > static_cast<size_t>( _pCatalog->getRatingWindow() );
-        const bool bListsInvalid        = bRepeatedLine || bTooManySatisfaction || VectorUtil::findDuplicateBy<&RestaurantCustomer::_id>( _listCustomer ) != nullptr;
+        // 손님 id 는 엄격한 오름차순이다(중복도 걸러지고, `findCustomerIndex` 의 이분 탐색이 기댄다).
+        const bool bCustomerOrderBroken = std::adjacent_find( _listCustomer.begin(), _listCustomer.end(), []( const RestaurantCustomer& left, const RestaurantCustomer& right )
+        { return left._id >= right._id; } ) != _listCustomer.end();
+        const bool bListsInvalid        = bRepeatedLine || bTooManySatisfaction || bCustomerOrderBroken;
         if ( bListsInvalid )
             return false;
 
@@ -847,7 +852,12 @@ namespace sw
 
     optional<int32> RestaurantSimulation::findCustomerIndex( uint32 customerID ) const
     {
-        return VectorUtil::findIndexBy<&RestaurantCustomer::_id, int32>( _listCustomer, customerID );
+        // 손님은 id 오름차순으로만 쌓이고(`_nextCustomerID` 가 늘기만 한다) 읽을 때도 그 순서를 검사하므로 이분 탐색이다.
+        const auto customerIter = std::lower_bound( _listCustomer.begin(), _listCustomer.end(), customerID, []( const RestaurantCustomer& customer, uint32 id )
+        { return customer._id < id; } );
+        if ( customerIter == _listCustomer.end() || customerIter->_id != customerID )
+            return nullopt;
+        return static_cast<int32>( customerIter - _listCustomer.begin() );
     }
 
     optional<int32> RestaurantSimulation::findIdleStaff( StaffRole role ) const
