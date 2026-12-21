@@ -199,6 +199,26 @@ SW_TEST_CASE( LedgerTypesTest, AssetKindFollowsThePrefixTable )
     SW_EXPECT_TRUE( LedgerAssetID::makeItemInstance( Util::repeat( LedgerAssetID::kMaxItemDefIDSize, 'd' ), 1 ).has_value() );
 }
 
+/** @brief [LedgerTypesTest] 이동 수량 규칙 — 빈 id 는 거절, 인스턴스 아이템은 1 만, 그 밖은 1..상한이다 */
+SW_TEST_CASE( LedgerTypesTest, AssetAmountFollowsTheAssetKind )
+{
+    SW_EXPECT_FALSE( LedgerAssetID{}.isValidAmount( 1 ) );
+
+    const optional<LedgerAssetID> instance = LedgerAssetID::makeItemInstance( "sword", 0x1234 );
+    SW_REQUIRE_TRUE( instance.has_value() );
+    SW_EXPECT_TRUE( instance->isValidAmount( 1 ) );
+    SW_EXPECT_FALSE( instance->isValidAmount( 2 ) );
+    SW_EXPECT_FALSE( instance->isValidAmount( 0 ) );
+
+    const optional<LedgerAssetID> gold = LedgerAssetID::tryParse( "cur.gold" );
+    SW_REQUIRE_TRUE( gold.has_value() );
+    SW_EXPECT_FALSE( gold->isValidAmount( 0 ) );
+    SW_EXPECT_FALSE( gold->isValidAmount( -1 ) );
+    SW_EXPECT_TRUE( gold->isValidAmount( 1 ) );
+    SW_EXPECT_TRUE( gold->isValidAmount( LedgerConstant::kMaxAmount ) );
+    SW_EXPECT_FALSE( gold->isValidAmount( LedgerConstant::kMaxAmount + 1 ) );
+}
+
 /** @brief [LedgerTypesTest] 유효성 · 같음은 종류가 쓰는 칸만 본다 — 계정 0, 규칙 밖 에스크로, Count 종류는 무효이다 */
 SW_TEST_CASE( LedgerTypesTest, HolderValidityAndEqualityLookOnlyAtTheirKindProperties )
 {

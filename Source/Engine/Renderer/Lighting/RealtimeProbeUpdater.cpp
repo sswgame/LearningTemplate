@@ -49,7 +49,7 @@ namespace sw
         {
             const uint64 volumeID = it->first;
             const uint32 count    = it->second._count;
-            const bool   bStays   = VectorUtil::containsIf( listRequest, [volumeID, count]( const RealtimeProbeRequest& request )
+            const bool   bStays   = ContainerUtil::containsIf( listRequest, [volumeID, count]( const RealtimeProbeRequest& request )
                 { return request._volumeID == volumeID && request._probeCount * kFloat4PerProbe == count; } );
             if ( bStays )
             {

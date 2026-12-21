@@ -50,7 +50,7 @@ namespace sw
         /** @brief @p assetID 가 @p listPackRoot 가운데 한 팩 아래이면 true 입니다. */
         static bool isUnderAny( string_view assetID, const vector<string>& listPackRoot )
         {
-            return VectorUtil::containsIf( listPackRoot, [assetID]( const string& packRoot )
+            return ContainerUtil::containsIf( listPackRoot, [assetID]( const string& packRoot )
             { return isUnder( assetID, packRoot ); } );
         }
     };

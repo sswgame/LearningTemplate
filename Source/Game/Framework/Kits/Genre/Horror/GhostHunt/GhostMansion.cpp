@@ -314,7 +314,7 @@ namespace sw
         {
             if ( ( furniture._room == boo._room ) == false )
                 continue;
-            const bool bTaken = VectorUtil::containsIf( _listBoo, [&furniture]( const HidingGhostInstance& other )
+            const bool bTaken = ContainerUtil::containsIf( _listBoo, [&furniture]( const HidingGhostInstance& other )
             { return other._state == HidingGhostState::Hiding && other._furniture == furniture._id; } );
             if ( bTaken == false )
                 listHideout.push_back( furniture._id );
@@ -373,16 +373,10 @@ namespace sw
                 const GhostRoomDef* const pRoom = _pCatalog->findRoom( caught._room );
                 if ( io.check( pRoom != nullptr ) == false )
                     return;
-                int32 recordCount = 0;
-                for ( const CaughtRoomGhost& other : _listCaughtRoomGhost )
-                {
-                    recordCount += other._room == caught._room && other._ghost == caught._ghost ? 1 : 0;
-                }
-                int32 slotCount = 0;
-                for ( const hashed_string& ghostID : pRoom->_listGhost )
-                {
-                    slotCount += ghostID == caught._ghost ? 1 : 0;
-                }
+                const int32 recordCount = ContainerUtil::countIf( _listCaughtRoomGhost, [&caught]( const CaughtRoomGhost& other )
+                { return other._room == caught._room && other._ghost == caught._ghost; } );
+                const int32 slotCount   = ContainerUtil::countIf( pRoom->_listGhost, [&caught]( const hashed_string& ghostID )
+                  { return ghostID == caught._ghost; } );
                 io.check( recordCount <= slotCount );
             }
             _eventBuffer.clear();

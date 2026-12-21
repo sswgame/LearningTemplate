@@ -60,7 +60,7 @@ namespace sw
             VectorUtil::addUnique( inboxIt->second._listTopic, topic );
         }
 
-        void unsubscribe( [[maybe_unused]] uint64 inboxID, string_view topic )
+        void unsubscribe( uint64 inboxID, string_view topic )
         {
             ScopedLock<mutex> lock{ _mutex };
             const auto        inboxIt = _mapInbox.find( inboxID );

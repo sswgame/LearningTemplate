@@ -285,9 +285,9 @@ namespace sw
     {
         const auto reads = []( const VFXGPUEmitterRequest* pRequest )
         { return pRequest != nullptr && pRequest->_pDef != nullptr && VFXGPUSimulationInternal::usesRainOcclusionDepth( pRequest->_pDef->_collision ); };
-        return VectorUtil::containsIf( listBatch, [&reads]( const GPUParticleBatch& batch )
+        return ContainerUtil::containsIf( listBatch, [&reads]( const GPUParticleBatch& batch )
         { return reads( batch.findGPURequest() ); } ) ||
-               VectorUtil::containsIf( listMeshEmitter, [&reads]( const GPUVFXMeshEmitter& emitter )
+               ContainerUtil::containsIf( listMeshEmitter, [&reads]( const GPUVFXMeshEmitter& emitter )
         { return reads( &emitter._request ); } );
     }
 

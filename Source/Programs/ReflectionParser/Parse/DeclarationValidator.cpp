@@ -93,7 +93,7 @@ namespace sw
             /** @brief @p type 이 부모를 가리키는 칸(`InheritParent`)을 선언했는지 봅니다. */
             static bool hasInheritParent( const ParsedTypeInfo& type )
             {
-                return VectorUtil::containsIf( type._listProperty, []( const ParsedPropertyInfo& prop )
+                return ContainerUtil::containsIf( type._listProperty, []( const ParsedPropertyInfo& prop )
                 { return prop._bInheritParent == SW_TRUE; } );
             }
         };

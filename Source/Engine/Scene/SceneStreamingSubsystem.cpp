@@ -90,7 +90,7 @@ namespace sw
         {
             const SceneDocument::StreamingCell& cell           = listCell[cellIndex];
             vector<uint32>&                     listSeenIndex  = mapSeen[makeCellKey( cell._cell )];
-            const bool                          bRepeated      = VectorUtil::containsIf( listSeenIndex, [&listCell, &cell]( const uint32 seenIndex )
+            const bool                          bRepeated      = ContainerUtil::containsIf( listSeenIndex, [&listCell, &cell]( const uint32 seenIndex )
                                           { return listCell[seenIndex]._listDataLayer == cell._listDataLayer; } );
             const bool                          bNoContentFile = cell.hasFileContent() && contentPath.empty();
             if ( bRepeated || bNoContentFile )
@@ -317,13 +317,13 @@ namespace sw
 
     uint32 SceneStreamingSubsystem::getLoadedCellCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listActive, [this]( const uint32 slotIndex )
+        return static_cast<uint32>( ContainerUtil::countIf( _listActive, [this]( const uint32 slotIndex )
         { return getSlot( slotIndex )._state == CellState::Loaded; } ) );
     }
 
     uint32 SceneStreamingSubsystem::getLoadingCellCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listActive, [this]( const uint32 slotIndex )
+        return static_cast<uint32>( ContainerUtil::countIf( _listActive, [this]( const uint32 slotIndex )
         { return getSlot( slotIndex )._state == CellState::Loading; } ) );
     }
 
@@ -333,7 +333,7 @@ namespace sw
         const auto indexIt = _mapCellIndex.find( makeCellKey( cell ) );
         if ( indexIt == _mapCellIndex.end() )
             return false;
-        return VectorUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
+        return ContainerUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
         { return getSlot( slotIndex )._state == CellState::Loaded; } );
     }
 
@@ -359,7 +359,7 @@ namespace sw
         const auto indexIt = _pScene != nullptr ? _mapCellIndex.find( makeCellKey( cell ) ) : _mapCellIndex.end();
         if ( indexIt == _mapCellIndex.end() )
             return true; // 스트리밍하지 않거나 씬 오브젝트가 없는 셀이다 — 기다릴 것이 없다
-        return VectorUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
+        return ContainerUtil::containsIf( indexIt->second, [this]( const uint32 slotIndex )
         { return isSlotUnfinished( getSlot( slotIndex ) ); } ) == false;
     }
 
@@ -593,13 +593,13 @@ namespace sw
 
     uint32 SceneStreamingSubsystem::getHLODCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listCell, []( const unique_ptr<CellSlot>& pSlot )
+        return static_cast<uint32>( ContainerUtil::countIf( _listCell, []( const unique_ptr<CellSlot>& pSlot )
         { return pSlot->_hlodFileID != 0; } ) );
     }
 
     uint32 SceneStreamingSubsystem::getShownHLODCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listCell, [this]( const unique_ptr<CellSlot>& pSlot )
+        return static_cast<uint32>( ContainerUtil::countIf( _listCell, [this]( const unique_ptr<CellSlot>& pSlot )
         {
             const GameObject* pProxy = pSlot->_hlodObjectID != 0 && _pScene != nullptr ? _pScene->getObjectManager()->findGameObjectByID( pSlot->_hlodObjectID ) : nullptr;
             return pProxy != nullptr && pProxy->isActiveSelf();
@@ -668,7 +668,7 @@ namespace sw
 
     bool SceneStreamingSubsystem::isWithinSources( const StreamingCellBounds& bounds, const float32 margin ) const
     {
-        return VectorUtil::containsIf( getActiveSources(), [&bounds, margin]( const StreamingSource& source )
+        return ContainerUtil::containsIf( getActiveSources(), [&bounds, margin]( const StreamingSource& source )
         { return StreamingCellGrid::isWithinRadius( bounds.computeDistanceSquared( source._position ), source._loadingRadius, margin ); } );
     }
 
@@ -868,7 +868,7 @@ namespace sw
         const auto coverIt = _mapCoverIndex.find( makeCellKey( cell ) );
         if ( coverIt == _mapCoverIndex.end() )
             return false;
-        return VectorUtil::containsIf( coverIt->second, [this, &absolute]( const uint32 slotIndex )
+        return ContainerUtil::containsIf( coverIt->second, [this, &absolute]( const uint32 slotIndex )
         {
             const CellSlot& slot = getSlot( slotIndex );
             return slot._bounds.contains( absolute ) && isSlotUnfinished( slot );

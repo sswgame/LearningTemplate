@@ -50,7 +50,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     const vector<string> listGIPipeline{ "engine/pipeline/deferredpipeline_gi.xml" };
     const vector<string> listDefaultAssets{ "engine/data/enginedefaultassets.xml" };
     const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
-    { return VectorUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
+    { return ContainerUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
       { return *pOrigin == listAsset; } ); };
     for ( const ShaderCookRequest& request : listRequest )
     {
@@ -82,7 +82,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             if ( bNeedsPixel == false )
                 continue;
             ++discardVariantCount;
-            const bool                              bHasPixel = VectorUtil::containsIf( listRequest, [&request]( const ShaderCookRequest& other )
+            const bool                              bHasPixel = ContainerUtil::containsIf( listRequest, [&request]( const ShaderCookRequest& other )
                                          { return other._stage == ShaderStage::Pixel && other._permutationHash == request._permutationHash && other._shaderPath == request._shaderPath; } );
             fixed_string<constant::buffer::kMax512> message;
             message.assignFormatTruncated( "%# depth variant of %# has no pixel shader request", passDefine, request._shaderPath );
@@ -151,11 +151,11 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
     const AbsolutePath        displacementRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "game/testbed/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     const auto isMaterialOrigin = []( const ShaderCookRequest::OriginAssets& pOrigin )
-    { return VectorUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".material" ); } ); };
+    { return ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".material" ); } ); };
     uint32 materialRequestCount = 0;
     for ( const ShaderCookRequest& request : listRequest )
     {
-        if ( VectorUtil::containsIf( request._listOrigin, isMaterialOrigin ) == false )
+        if ( ContainerUtil::containsIf( request._listOrigin, isMaterialOrigin ) == false )
             continue;
         ++materialRequestCount;
         fixed_string<constant::buffer::kMax512> message;
@@ -174,7 +174,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
         if ( material->getShaderPath().empty() )
             continue;
         const vector<string> listLayoutDefine = material->getShaderLayoutDefines();
-        const bool           bLayoutCooked    = VectorUtil::containsIf( listRequest, [&material, &listLayoutDefine]( const ShaderCookRequest& request )
+        const bool           bLayoutCooked    = ContainerUtil::containsIf( listRequest, [&material, &listLayoutDefine]( const ShaderCookRequest& request )
                                                                { return request._shaderPath == material->getShaderPath() && request._stage == ShaderStage::Pixel && request._listPermutation == listLayoutDefine; } );
         SW_EXPECT_TRUE_MSG( bLayoutCooked, materialFile.str().c_str() );
     }

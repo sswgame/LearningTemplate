@@ -43,7 +43,7 @@ namespace sw
     {
         for ( uint32 cell = 0; cell < shaderslot::kLightCookieCellCount; ++cell )
         {
-            if ( VectorUtil::containsIf( _listEntry, [cell]( const Entry& entry )
+            if ( ContainerUtil::containsIf( _listEntry, [cell]( const Entry& entry )
             { return entry._cell == cell; } ) == false )
                 return cell;
         }

@@ -110,12 +110,6 @@ namespace sw
         }
     }
 
-    int64 LocalPlatformServices::getStat( string_view statID ) const
-    {
-        const auto mapIter = _mapStat.find( statID );
-        return mapIter == _mapStat.end() ? 0 : mapIter->second;
-    }
-
     LocalStoreCompletion LocalPlatformServices::readSlot( string_view slot )
     {
         const uint64                 requestID = _store->submitRead( slot, LocalStoreSeal::None );

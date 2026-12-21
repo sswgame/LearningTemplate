@@ -175,7 +175,7 @@ namespace sw
 
     bool ContentPackManifest::hasDependency( string_view packRoot ) const
     {
-        return VectorUtil::containsIf( _listDependency, [packRoot]( const ContentPackDependency& dependency )
+        return ContainerUtil::containsIf( _listDependency, [packRoot]( const ContentPackDependency& dependency )
         { return isSamePackRoot( dependency._pack, packRoot ); } );
     }
 
@@ -264,13 +264,13 @@ namespace sw
 
     bool ContentPackList::isSharedPack( string_view packRoot )
     {
-        return VectorUtil::containsIf( constant::path::kArrSharedPack, [packRoot]( const utf8* pShared )
+        return ContainerUtil::containsIf( constant::path::kArrSharedPack, [packRoot]( const utf8* pShared )
         { return ContentPackManifest::isSamePackRoot( packRoot, pShared ); } );
     }
 
     bool ContentPackList::contains( string_view packRoot ) const
     {
-        return VectorUtil::containsIf( _listPack, [packRoot]( const ContentPackListEntry& pack )
+        return ContainerUtil::containsIf( _listPack, [packRoot]( const ContentPackListEntry& pack )
         { return ContentPackManifest::isSamePackRoot( pack._packRoot, packRoot ); } );
     }
 

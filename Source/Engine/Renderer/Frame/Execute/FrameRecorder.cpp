@@ -1414,7 +1414,7 @@ namespace sw
         {
             if ( isPassDisabledInView( passIndex ) == false )
                 continue;
-            const bool bForwarded            = VectorUtil::containsIf( listPass[passIndex]._listResolvedColorOutput, [&pool]( const RenderGraphPassDesc::ResolvedAttachment& output )
+            const bool bForwarded            = ContainerUtil::containsIf( listPass[passIndex]._listResolvedColorOutput, [&pool]( const RenderGraphPassDesc::ResolvedAttachment& output )
                        { return pool.isForwarded( output._attachment ) && pool.resolveName( output._attachment ).empty() == false; } );
             _listScratchPassState[passIndex] = bForwarded ? kForwarded : kOmitted;
         }

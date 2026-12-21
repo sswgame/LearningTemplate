@@ -53,7 +53,7 @@ namespace sw
         const XMLElementReadResult result = XMLCatalogLoader::readInTableOrder( *this, root, context, kArrElement );
         resetState();
         // 컴파일하지 못한 연결 조건(선언하지 않은 이름 포함)은 그래프 읽기 실패다. 잠긴 연결로 남기면 오타가 영영 열리지 않는 문이 된다.
-        const bool bConditionInvalid = VectorUtil::containsIf( _listLink, []( const AreaLink& link )
+        const bool bConditionInvalid = ContainerUtil::containsIf( _listLink, []( const AreaLink& link )
         { return link._bInvalidCondition == SW_TRUE; } );
         return bConditionInvalid ? XMLElementReadResult::makeFailed() : result;
     }

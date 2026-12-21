@@ -29,17 +29,6 @@ namespace sw
         PartialRefundFirst ///< 지급 전에 부분 환불이 왔다. 줄에 돌려준 수만 있고, 뒤에 온 지급이 그 수를 빼고 준다
     };
 
-    /** @brief 영수증 줄 하나가 한 개마다 준 자산과 양입니다. */
-    REFLECT()
-    struct EconomyReceiptGrant
-    {
-        REFLECT_BODY();
-        PROPERTY()
-        LedgerAssetID _assetID{}; ///< 규칙 밖 글은 레코드 읽기가 거절한다(`LedgerAssetID::validateRead`)
-        PROPERTY( Min = 1 )
-        int64 _amountPerUnit{ 0 };
-    };
-
     /** @brief 처리한 부분 환불 하나입니다(`ReceiptRefundNotification::_refundID`). */
     REFLECT()
     struct EconomyReceiptRefundMark
@@ -65,7 +54,7 @@ namespace sw
         PROPERTY( Min = 0 )
         int64 _refundedQuantity{ 0 };
         PROPERTY( MaxCount = LedgerConstant::kMaxPostingCount )
-        vector<EconomyReceiptGrant> _listGrant{};
+        vector<LedgerAssetAmount> _listGrant{}; ///< 한 개마다 준 자산과 양이다(양은 1 이상, `EconomyStoreLogic` 의 줄 검사가 본다). 규칙 밖 자산 id 는 레코드 읽기가 거절한다(`LedgerAssetID::validateRead`)
     };
 
     /**
@@ -120,8 +109,8 @@ namespace sw
     struct EconomyRefundCursorRecord
     {
         REFLECT_BODY();
-        PROPERTY( Min = 0 )
-        int64 _lastReadMs{ 0 };
+        PROPERTY( Name = "_lastReadMs" )
+        UnixMilliseconds _lastRead{}; ///< 저장 이름은 그대로다. 음수는 `EconomyStoreLogic::readRefundCursor` · `writeRefundCursor` 가 거절한다
 
         ServiceRecordUnknownFields _unknownProperties{};
     };

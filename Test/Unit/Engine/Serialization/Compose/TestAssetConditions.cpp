@@ -310,9 +310,9 @@ SW_TEST_CASE( AssetCompositionTest, LoadTagDependentsAreReloadedAndDigested )
     vector<AssetDigestEntry> listEntry;
     uint64 digestRevision{ 0 }; // 0 부터 모으면 지금 기록 모두다
     engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
-    const bool bDependentListed = VectorUtil::containsIf( listEntry, [&dependent]( const AssetDigestEntry& entry )
+    const bool bDependentListed = ContainerUtil::containsIf( listEntry, [&dependent]( const AssetDigestEntry& entry )
     { return entry._assetID == dependent.str(); } );
-    const bool bPlainListed     = VectorUtil::containsIf( listEntry, [&plain]( const AssetDigestEntry& entry )
+    const bool bPlainListed     = ContainerUtil::containsIf( listEntry, [&plain]( const AssetDigestEntry& entry )
         { return entry._assetID == plain.str(); } );
     SW_EXPECT_TRUE( bDependentListed );
     SW_EXPECT_FALSE( bPlainListed );
@@ -389,7 +389,7 @@ SW_TEST_CASE( AssetCompositionTest, PerClientAxesAreNotCompared )
     engine::getSubsystem<AssetComposition>().collectTagDependentChanges( digestRevision, listEntry );
     const auto hasEntry = [&listEntry]( const AssetID& assetID )
     {
-        return VectorUtil::containsIf( listEntry, [&assetID]( const AssetDigestEntry& entry )
+        return ContainerUtil::containsIf( listEntry, [&assetID]( const AssetDigestEntry& entry )
         { return entry._assetID == assetID.str(); } );
     };
     SW_EXPECT_FALSE( hasEntry( localOnly ) );

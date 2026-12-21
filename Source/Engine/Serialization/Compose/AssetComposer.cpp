@@ -361,7 +361,7 @@ namespace sw
                 const string_view name           = source.getName();
                 const string_view parentName     = sourceParent.getName();
                 const uint32      sameNamed      = sourceParent.children( source.getName() ).count();
-                const bool        bTargetHasSame = VectorUtil::containsIf( listTarget, [name]( const XMLNode& target )
+                const bool        bTargetHasSame = ContainerUtil::containsIf( listTarget, [name]( const XMLNode& target )
                        { return string_view( target.getName() ) == name; } );
                 return sameNamed <= 1u && bTargetHasSame == false && StringUtil::startsWith( parentName, "_list" ) == false;
             }
@@ -449,7 +449,7 @@ namespace sw
                         return false;
                     SourceChild& entry = listSource.emplace_back();
                     entry._node        = child;
-                    entry._bRemoved    = VectorUtil::containsIf( listChildWhen, []( const When& when )
+                    entry._bRemoved    = ContainerUtil::containsIf( listChildWhen, []( const When& when )
                        { return when._bTrue == SW_TRUE && when._bRemove == SW_TRUE; } )
                                            ? SW_TRUE
                                            : SW_FALSE;
@@ -690,7 +690,7 @@ namespace sw
             {
                 if ( context._assetID.isEmpty() )
                     return false;
-                return VectorUtil::containsIf( engine::getSubsystem<AssetComposition>().getLayers(), [&context]( const string& root )
+                return ContainerUtil::containsIf( engine::getSubsystem<AssetComposition>().getLayers(), [&context]( const string& root )
                 { return AssetIO::hasAsset( AssetID{ AssetLayers::makeLayerAssetID( root, context._assetID.view() ) } ); } );
             }
 

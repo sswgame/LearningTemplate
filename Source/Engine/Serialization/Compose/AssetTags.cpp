@@ -146,7 +146,7 @@ namespace sw
 
     bool AssetTagSet::contains( string_view tag ) const
     {
-        return VectorUtil::containsIf( _listTag, [tag]( const string& existing )
+        return ContainerUtil::containsIf( _listTag, [tag]( const string& existing )
         { return existing == tag; } );
     }
 

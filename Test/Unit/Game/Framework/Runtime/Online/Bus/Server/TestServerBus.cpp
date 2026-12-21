@@ -15,6 +15,7 @@
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestServerBus )
@@ -27,6 +28,21 @@ namespace
 {
     constexpr uint64 kServerA = 11;
     constexpr uint64 kServerB = 22;
+
+    /** @brief 버스의 반사 개발 칸을 읽습니다. */
+    struct CacheServerBusTestAccess
+    {
+        static constexpr const utf8* kDroppedCountField = "_droppedCount";
+
+        /** @brief 버린 봉투(깨진 것, 버전이 다른 것)의 수입니다. */
+        static uint64 getDroppedCount( const sw::CacheServerBus& bus ) { return sw::test::ReflectedFieldRead::read<uint64>( bus, kDroppedCountField ); }
+    };
+
+    /** @brief 조립 레지스트리의 거절 지표 `server_bus_rejected_total` 값입니다(읽기 기록이 올린 카운터와 같은 것이다). */
+    uint64 getRejectedCount( sw::MetricRegistry& registry )
+    {
+        return registry.registerCounter( "server_bus_rejected_total", "Server bus messages this process could not read (semantic version, unknown field, range)" )->getValue();
+    }
 
     constexpr sw::ServerBusTopic<sw::ServiceSanctionChanged>       kTestTopic{ "test.bus.sanction" };
     constexpr sw::ServerBusTopic<sw::ServiceSanctionChanged>       kOtherTopic{ "test.bus.other" };
@@ -176,7 +192,7 @@ SW_TEST_CASE( ServerBusTest, TopicPublishReadRoundTripsAndIgnoresOtherTopic )
     SW_EXPECT_FALSE( kTestTopic.matches( listMessage[1] ) );
     SW_EXPECT_TRUE( kTestTopic.read( bus, listMessage[1], read ) == sw::ServerBusReadResult::OtherTopic );
     SW_EXPECT_EQUAL( uint64( 4242 ), read._accountID );
-    SW_EXPECT_EQUAL( uint64( 0 ), readLog.getRejectedCount() ); // 다른 주제는 거절이 아니다
+    SW_EXPECT_EQUAL( uint64( 0 ), getRejectedCount( registry ) ); // 다른 주제는 거절이 아니다
 }
 
 /**
@@ -200,10 +216,7 @@ SW_TEST_CASE( ServerBusTest, TopicRejectsVersionMismatchAndBrokenBytes )
     SW_EXPECT_TRUE( kTestTopic.read( bus, newer, read ) == sw::ServerBusReadResult::VersionMismatch ); // 로그는 한 번, 셈은 매번
     SW_EXPECT_TRUE( kTestTopic.read( bus, broken, read ) == sw::ServerBusReadResult::Unreadable );
     SW_EXPECT_EQUAL( uint64( 5 ), read._accountID );
-    SW_EXPECT_EQUAL( uint64( 3 ), readLog.getRejectedCount() );
-    const sw::MetricCounter* pCounter = registry.registerCounter( "server_bus_rejected_total", "Server bus messages this process could not read (semantic version, unknown field, range)" );
-    SW_REQUIRE_TRUE( pCounter != nullptr );
-    SW_EXPECT_EQUAL( uint64( 3 ), pCounter->getValue() ); // 로그 백엔드와 상관없이 레지스트리의 카운터가 센다
+    SW_EXPECT_EQUAL( uint64( 3 ), getRejectedCount( registry ) ); // 로그 백엔드와 상관없이 레지스트리의 카운터가 센다
 
     // 같은 바이트를 맞는 버전으로 쓰면 읽힌다 — 거절은 버전 머리 때문이다
     sw::vector<uint8> listCurrentBytes;
@@ -235,9 +248,9 @@ SW_TEST_CASE( ServerBusTest, ReadFromPeerSkipsOwnMessagesAndOtherTopics )
     SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, fromSelf, read ) );
     SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, otherTopic, read ) );
     SW_EXPECT_EQUAL( uint64( 0 ), read._accountID );
-    SW_EXPECT_EQUAL( uint64( 0 ), readLog.getRejectedCount() );
+    SW_EXPECT_EQUAL( uint64( 0 ), getRejectedCount( registry ) );
     SW_EXPECT_FALSE( kTestTopic.readFromPeer( bus, broken, read ) );
-    SW_EXPECT_EQUAL( uint64( 1 ), readLog.getRejectedCount() );
+    SW_EXPECT_EQUAL( uint64( 1 ), getRejectedCount( registry ) );
     SW_REQUIRE_TRUE( kTestTopic.readFromPeer( bus, fromPeer, read ) );
     SW_EXPECT_EQUAL( uint64( 11 ), read._accountID );
 }
@@ -337,7 +350,7 @@ SW_TEST_CASE( ServerBusTest, CacheBusCarriesEnvelopeAcrossServers )
     listWrongVersion[0] = 2;
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "bus:test.cache", listWrongVersion ) );
     (void)routerB.poll();
-    SW_EXPECT_EQUAL( uint64( 2 ), busB.getDroppedCount() );
+    SW_EXPECT_EQUAL( uint64( 2 ), CacheServerBusTestAccess::getDroppedCount( busB ) );
     sw::vector<sw::ServerBusMessage> listAfterDrop;
     SW_EXPECT_EQUAL( 0, busB.pollMessages( listAfterDrop ) );
 

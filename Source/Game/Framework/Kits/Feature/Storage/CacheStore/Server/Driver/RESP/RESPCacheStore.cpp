@@ -54,8 +54,6 @@ namespace sw
         , _commandConnection{ false, clock }
         , _subscribeConnection{ true, clock }
         , _messageBuffer{}
-        , _listRecordScratch{}
-        , _listPushScratch{}
         , _listChannel{}
         , _listOperation{}
         , _transport{}

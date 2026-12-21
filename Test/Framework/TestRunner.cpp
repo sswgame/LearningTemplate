@@ -205,7 +205,7 @@ namespace sw::test
                     return false;
                 CaseState&        state = *pState;
                 ScopedLock<mutex> lock{ state._mutex };
-                return state._bActive && VectorUtil::containsIf( state._listExpectedLog, [&]( const ExpectedLog& expected )
+                return state._bActive && ContainerUtil::containsIf( state._listExpectedLog, [&]( const ExpectedLog& expected )
                 { return expected._id == pLogID; } );
             }
 
@@ -598,7 +598,7 @@ namespace sw::test
             ScopedLock<mutex> lock{ state._mutex };
             ++state._assertionCount; // 선언 자체가 확인이다(끝까지 나오지 않으면 실패)
             // 선언은 그 뒤에 나온 로그만 센다. 이미 나온 id 면 "unexpected" 와 "never appeared" 가 함께 지는데 까닭이 안 보여 여기서 알린다.
-            bLate = VectorUtil::containsIf( state._listUndeclaredLogID, [&]( const string& id )
+            bLate = ContainerUtil::containsIf( state._listUndeclaredLogID, [&]( const string& id )
             { return id == pLogID; } );
             state._listExpectedLog.push_back( TestRunnerInternal::ExpectedLog{ string( pLogID ), pFile, line, 0, bLate } );
         }

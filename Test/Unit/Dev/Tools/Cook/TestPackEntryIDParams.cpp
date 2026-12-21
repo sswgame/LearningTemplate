@@ -265,7 +265,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
         scan._setAllowed.insert( field._field );
         fixed_string<constant::buffer::kMax256> text;
         text.assignFormatTruncated( "_listEntryIDField row '%#' names unknown kind '%#'", field._field, field._kind );
-        SW_EXPECT_TRUE_MSG( VectorUtil::containsIf( rules._listEntryCatalog, [&field]( const PackEntryCatalog& rule )
+        SW_EXPECT_TRUE_MSG( ContainerUtil::containsIf( rules._listEntryCatalog, [&field]( const PackEntryCatalog& rule )
         { return rule._kind == field._kind; } ),
                             text );
     }

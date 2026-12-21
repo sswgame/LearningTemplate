@@ -162,7 +162,7 @@ namespace sw::editor
             const bool bLive = pObject != nullptr && pObject->isPendingDestroy() == false;
             if ( bLive == false || ContainerUtil::contains( uniqueHeldID, pObject->getObjectID() ) )
                 continue;
-            const bool bOwned = VectorUtil::containsIf( pObject->getComponents(), [hashModule]( const Component* pComponent )
+            const bool bOwned = ContainerUtil::containsIf( pObject->getComponents(), [hashModule]( const Component* pComponent )
             { return pComponent != nullptr && pComponent->getTypeInfo() != nullptr && pComponent->getTypeInfo()->_moduleName == hashModule; } );
             if ( bOwned == false )
                 continue;

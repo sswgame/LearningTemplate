@@ -717,7 +717,7 @@ namespace sw
             /** @brief 폴더 성분 가운데 @p name 이 있으면 true 입니다(대소문자 무시). */
             static bool containsFolder( const vector<string_view>& listFolder, string_view name )
             {
-                return VectorUtil::containsIf( listFolder, [name]( string_view directory )
+                return ContainerUtil::containsIf( listFolder, [name]( string_view directory )
                 { return StringUtil::equals( directory, name, TextCase::IgnoreCase ); } );
             }
 
@@ -807,7 +807,7 @@ namespace sw
                 for ( const GameConfig& gameConfig : listGameConfig )
                 {
                     const PathKey packRoot = PathText::normalizePath( gameConfig._packRoot.get() );
-                    const bool    bCooked  = VectorUtil::containsIf( listDomain, [&packRoot]( const string& domain )
+                    const bool    bCooked  = ContainerUtil::containsIf( listDomain, [&packRoot]( const string& domain )
                         { return PathText::normalizePath( domain ) == packRoot; } );
                     if ( bCooked == false )
                         continue;

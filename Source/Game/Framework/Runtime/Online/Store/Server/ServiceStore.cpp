@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/String/StringUtil.h"
 
@@ -82,11 +83,8 @@ namespace sw
 
     bool ServiceTransaction::isWellFormed() const
     {
-        int32 conditionCount = 0;
-        for ( const ServiceWrite& write : _listWrite )
-        {
-            conditionCount += write._kind == ServiceWrite::Kind::Require || write._kind == ServiceWrite::Kind::RequireRange ? 1 : 0;
-        }
+        const int32 conditionCount = ContainerUtil::countIf( _listWrite, []( const ServiceWrite& write )
+        { return write._kind == ServiceWrite::Kind::Require || write._kind == ServiceWrite::Kind::RequireRange; } );
         const int32 writeCount     = static_cast<int32>( _listWrite.size() ) - conditionCount;
         const bool  bHasWrites     = _bMalformed != SW_TRUE && _listWrite.empty() == false;
         const bool  bCountsInLimit = writeCount <= kMaxWriteCount && conditionCount <= kMaxConditionCount;

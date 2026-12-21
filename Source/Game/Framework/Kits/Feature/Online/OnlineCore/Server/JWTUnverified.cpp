@@ -266,6 +266,34 @@ namespace sw
         return true;
     }
 
+    bool JWTClaims::trySign( INetSecurityProvider& provider, NetSignatureAlgorithm algorithm, string_view keyID, string_view privateKeyPem, string& outCompact ) const
+    {
+        JSONWriter writer;
+        writer.beginObject();
+        writer.key( "iss" );
+        writer.valueString( _issuer );
+        writer.key( "iat" );
+        writer.valueInt( _issuedAt.toSeconds() );
+        if ( _expires.has_value() )
+        {
+            writer.key( "exp" );
+            writer.valueInt( _expires->toSeconds() );
+        }
+        if ( _audience.empty() == false )
+        {
+            writer.key( "aud" );
+            writer.valueString( _audience );
+        }
+        if ( _extraName.empty() == false )
+        {
+            writer.key( _extraName );
+            writer.valueString( _extraValue );
+        }
+        writer.endObject();
+        const auto payload = writer.finish();
+        return payload.has_value() && JWTUtil::makeSigned( provider, algorithm, keyID, *payload, privateKeyPem, outCompact );
+    }
+
     string JWKSKeyCache::writeJwk( const NetPublicKey& publicKey, string_view keyID )
     {
         string     jwk;

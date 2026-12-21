@@ -18,12 +18,7 @@ namespace sw
 
     int32 MailboxClient::countUnread() const
     {
-        int32 unreadCount = 0;
-        for ( const MailView& mail : _listMail )
-        {
-            unreadCount += mail._state == ServiceMailState::Unread ? 1 : 0;
-        }
-        return unreadCount;
+        return VectorUtil::countBy<&MailView::_state>( _listMail, ServiceMailState::Unread );
     }
 
     optional<int32> MailboxClient::findMailIndex( const string& mailKey ) const

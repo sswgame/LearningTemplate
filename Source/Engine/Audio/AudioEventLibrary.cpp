@@ -294,7 +294,7 @@ namespace sw
     string AudioEventLibrary::saveToString() const
     {
         const string fullText = XMLSerializer::serialize( this, *StaticType() );
-        const bool   bPreset  = VectorUtil::containsIf( _listEvent, []( const AudioEventDef& event )
+        const bool   bPreset  = ContainerUtil::containsIf( _listEvent, []( const AudioEventDef& event )
            { return event._parentEvent.empty() == false; } );
         if ( bPreset == false )
             return fullText;

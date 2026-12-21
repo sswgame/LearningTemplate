@@ -8,7 +8,6 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Game/Framework/Runtime/Online/Ledger/Server/LedgerItemInstance.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceCommitRunner.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordReader.h"
@@ -234,7 +233,7 @@ namespace sw
                     const LedgerPosting& posting     = request._listPosting[static_cast<size_t>( postingIndex )];
                     const bool           bHolderOk   = posting._from.isValid() && posting._to.isValid() && posting._from != posting._to;
                     const bool           bSystemOnly = posting._from.isSystem() && posting._to.isSystem();
-                    const bool           bAmountOk   = LedgerItemInstance::isValidAmount( posting._assetID.getText(), posting._amount );
+                    const bool           bAmountOk   = posting._assetID.isValidAmount( posting._amount );
                     // 정책 없이 만든 요청(`makeWithoutPolicy`)은 계정에 넣지 못한다. 인스턴스 아이템은 상한이 1 로 정해져 있어 정책을 보지 않는다
                     const bool bPolicyMissing = request.findPolicy() == nullptr && posting._to._kind == LedgerHolderKind::Account &&
                                                 posting._assetID.getKind() != LedgerAssetKind::ItemInstance;

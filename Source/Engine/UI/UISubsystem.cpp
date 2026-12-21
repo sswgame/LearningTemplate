@@ -129,7 +129,7 @@ namespace sw
                     return true;
                 vector<Widget*> listWidget;
                 screen.getTree().collectWidgetsInDocumentOrder( listWidget );
-                return VectorUtil::containsIf( listWidget, [moduleName]( const Widget* pWidget )
+                return ContainerUtil::containsIf( listWidget, [moduleName]( const Widget* pWidget )
                 { return isTypeOfModule( pWidget->getTypeInfo(), moduleName ); } );
             }
         };
@@ -483,13 +483,13 @@ namespace sw
 
     bool UISubsystem::isGameInputBlocked() const
     {
-        return VectorUtil::containsIf( _screens->getScreens(), []( const unique_ptr<UIScreen>& screen )
+        return ContainerUtil::containsIf( _screens->getScreens(), []( const unique_ptr<UIScreen>& screen )
         { return screen->isClosing() == false && screen->shouldBlockLowerInput(); } );
     }
 
     bool UISubsystem::isLoadingScreenShown() const
     {
-        return VectorUtil::containsIf( _screens->getScreens(), []( const unique_ptr<UIScreen>& screen )
+        return ContainerUtil::containsIf( _screens->getScreens(), []( const unique_ptr<UIScreen>& screen )
         { return screen->isClosing() == false && screen->getDesc()._layer == UILayer::Loading; } );
     }
 

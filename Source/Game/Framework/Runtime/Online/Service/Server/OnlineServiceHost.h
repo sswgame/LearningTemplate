@@ -286,10 +286,8 @@ namespace sw
 
         RemoteConfig* getRemoteConfig() const { return _settings._pRemoteConfig; }
         /** @brief 버스의 타입 있는 앞입니다. 버스가 없으면(서버 한 대) nullptr 입니다. `initialize` 뒤부터 있습니다. */
-        ServerBus*    getServerBus() const { return _pServerBus.get(); }
-        ServiceStore* getServiceStore() const { return _settings._pServiceStore; }
-        ICacheStore*  getCacheStore() const { return _settings._pCacheStore; }
-        uint16        getListenPort() const;
+        ServerBus* getServerBus() const { return _pServerBus.get(); }
+        uint16     getListenPort() const;
         /** @brief 서비스 하나가 응답을 기다리게 둘 호출 상한입니다(`OnlineServiceHostDesc::_maxPendingCallsPerService`). */
         int32 getMaxPendingCallsPerService() const { return _settings._maxPendingCallsPerService; }
         /** @brief GM 리슨의 포트입니다. GM 리슨이 없으면 0 입니다. */

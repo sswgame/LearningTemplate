@@ -145,26 +145,10 @@ namespace sw
         using Internal = AppleReceiptValidatorInternal;
         if ( _authorization._value.empty() == false && now + Internal::kAuthRefreshMargin < _authExpires )
             return &_authorization;
-        const int64            issuedAtSec = now.toSeconds();
-        const UnixMilliseconds expires     = now + Internal::kAuthLifetime;
-        JSONWriter             writer;
-        writer.beginObject();
-        writer.key( "iss" );
-        writer.valueString( _settings._issuerID );
-        writer.key( "iat" );
-        writer.valueInt( issuedAtSec );
-        writer.key( "exp" );
-        writer.valueInt( expires.toSeconds() );
-        writer.key( "aud" );
-        writer.valueString( AppleReceiptSettings::kAudience );
-        writer.key( "bid" );
-        writer.valueString( _settings._bundleID );
-        writer.endObject();
-        const auto payload = writer.finish();
-        string     token;
-        const bool bSigned =
-            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, *payload, _settings._privateKeyPem.reveal(), token );
-        if ( bSigned == false )
+        const UnixMilliseconds expires = now + Internal::kAuthLifetime;
+        const JWTClaims        claims{ _settings._issuerID, now, expires, AppleReceiptSettings::kAudience, "bid", _settings._bundleID };
+        string                 token;
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._keyID, _settings._privateKeyPem.reveal(), token ) == false )
         {
             SW_LOG_ERROR_ID( "AppleReceiptValidator.CouldNotSignApp", "Could not sign the App Store Server API token with the key '%#'", _settings._keyID.c_str() );
             _authorization = HTTPHeader{ "Authorization", "" }; // 빈 값이면 다음 요청이 다시 서명한다

@@ -23,12 +23,23 @@ SW_TEST_FILE_BEGIN( TestServiceScheduler )
 
 using namespace sw;
 
-/** @brief 지운 수를 `PROPERTY( Transient )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
+/** @brief 지운 수와 쓸기 작업의 도는 중 표시를 `PROPERTY( Transient )` 개발 구성 칸으로 읽는 테스트 창구입니다. */
 struct ServiceTTLMonitorTestAccess
 {
     static constexpr const utf8* kLastDeletedCountField = "_lastDeletedCount";
 
+    static constexpr const utf8* kSweepJobField = "_sweepJob";
+
     static int64 getLastDeletedCount( const ServiceTTLMonitor& monitor ) { return test::ReflectedFieldRead::read<int64>( monitor, kLastDeletedCountField ); }
+    static bool  isRunning( const ServiceTTLMonitor& monitor ) { return test::ReflectedFieldRead::readReference<ServicePeriodicJob>( monitor, kSweepJobField ).isRunning(); }
+};
+
+/** @brief 저장소에 맡기고 아직 회수하지 않은 작업 수를 `PROPERTY( Transient )` 개발 구성 칸 `_store` 로 읽는 테스트 창구입니다. */
+struct ServiceSchedulerTestAccess
+{
+    static constexpr const utf8* kStoreField = "_store";
+
+    static int32 getPendingJobCount( const ServiceScheduler& scheduler ) { return test::ReflectedFieldRead::readReference<ServiceStoreTracker>( scheduler, kStoreField ).getOpenCount(); }
 };
 
 namespace
@@ -256,7 +267,7 @@ SW_TEST_CASE( ServiceSchedulerTest, ExactlyOneServerRunsAnOccurrence )
 
     rig._first.completeRun( run, true );
     rig.poll();
-    SW_EXPECT_EQUAL( 0, rig._first.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( rig._first ) );
 
     const UnixMilliseconds afterLease = kNow + ScheduleDef{}._lease + Duration::fromMilliseconds( 1 );
     rig.updateBoth( afterLease );
@@ -318,12 +329,12 @@ SW_TEST_CASE( ServiceSchedulerTest, StoreFailureRetriesLater )
 
     rig._database.armFault( ServiceStoreFault::RejectCommit );
     rig._first.update( now + kFirstDelay );
-    SW_EXPECT_EQUAL( 1, rig._first.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 1, ServiceSchedulerTestAccess::getPendingJobCount( rig._first ) );
     rig.poll();
     SW_EXPECT_TRUE( rig._firstSink._listRun.empty() );
 
     rig._first.update( now + kFirstDelay + kFirstDelay / 2 - Duration::fromMilliseconds( 1 ) );
-    SW_EXPECT_EQUAL( 0, rig._first.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( rig._first ) );
 
     rig._first.update( now + kFirstDelay * 2 );
     rig.poll();
@@ -722,10 +733,10 @@ SW_TEST_CASE( ServiceTTLTest, JobSweepsOnSchedule )
     while ( store.pollCompletions() > 0 )
     {
     }
-    SW_EXPECT_FALSE( job.isRunning() );
+    SW_EXPECT_FALSE( ServiceTTLMonitorTestAccess::isRunning( job ) );
     SW_EXPECT_EQUAL( int64( 1 ), ServiceTTLMonitorTestAccess::getLastDeletedCount( job ) );
     SW_EXPECT_EQUAL( 1, rig.count() );
-    SW_EXPECT_EQUAL( 0, scheduler.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 0, ServiceSchedulerTestAccess::getPendingJobCount( scheduler ) );
 
     scheduler.update( kNow + Duration::fromMilliseconds( 1 ) ); // 끝낸 회차는 다시 돌지 않는다
     while ( store.pollCompletions() > 0 )

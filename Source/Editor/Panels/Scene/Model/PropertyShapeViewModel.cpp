@@ -65,9 +65,9 @@ namespace sw::editor
              */
             static bool isEveryKindEnumerator( const EnumInfo& info, const vector<PropertyShapeKind>& listKind )
             {
-                return VectorUtil::containsIf( listKind, [&]( PropertyShapeKind kind )
+                return ContainerUtil::containsIf( listKind, [&]( PropertyShapeKind kind )
                 {
-                    return VectorUtil::containsIf( info._listEnumerator, [&]( const EnumeratorInfo& enumerator )
+                    return ContainerUtil::containsIf( info._listEnumerator, [&]( const EnumeratorInfo& enumerator )
                     { return tryParseEnum<PropertyShapeKind>( enumerator._name.view() ) == kind; } ) == false;
                 } ) == false;
             }
@@ -456,7 +456,7 @@ namespace sw::editor
                 return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=A|B needs ShapeSelector=<enum property>", prop._name.view() } );
             }
             const bool    bSelected = decl._pSelectorProperty != nullptr;
-            const bool    bRange    = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind )
+            const bool    bRange    = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
                   { return Internal::usesRange( kind ); } );
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange )
@@ -508,11 +508,11 @@ namespace sw::editor
             if ( pScale != nullptr )
             {
                 const optional<PropertyShapeScaleRule> rule      = tryParseEnum<PropertyShapeScaleRule>( *pScale );
-                const bool                             bScalable = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
+                const bool                             bScalable = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind ) // 반각 · 방향은 배율과 상관없다
                                             { return kind == PropertyShapeKind::Cone || kind == PropertyShapeKind::Arrow; } ) == false;
                 const bool                             bPoints   = VectorUtil::contains( listKind, PropertyShapeKind::Points );
                 // 월드 행렬 그대로(Transform)는 축마다 배율을 받을 수 있는 모양만이다 — 원 · 캡슐은 쓰는 쪽(물리)이 한 배율만 먹인다.
-                const bool bPerAxisScale = VectorUtil::containsIf( listKind, []( PropertyShapeKind kind )
+                const bool bPerAxisScale = ContainerUtil::containsIf( listKind, []( PropertyShapeKind kind )
                 { return kind != PropertyShapeKind::Points && kind != PropertyShapeKind::Box && kind != PropertyShapeKind::Sphere &&
                          kind != PropertyShapeKind::Cylinder; } ) == false;
                 const bool bFits         = rule.has_value() &&

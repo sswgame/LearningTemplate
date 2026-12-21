@@ -2,6 +2,7 @@
 
 #include "Foundation/File/IContentFileSource.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
@@ -94,12 +95,8 @@ namespace sw
     bool MemoryContentFileSource::isFolder( const DiskPath& path ) const
     {
         const string folderKey = ContentFileSourceInternal::makeFolderKey( path.str() );
-        for ( const auto& [key, pBytes] : _mapFile )
-        {
-            if ( ContentFileSourceInternal::findUnderFolder( key.str(), folderKey ).empty() == false )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _mapFile, [&folderKey]( const auto& entry )
+        { return ContentFileSourceInternal::findUnderFolder( entry.first.str(), folderKey ).empty() == false; } );
     }
 
     bool MemoryContentFileSource::collectFiles( const DiskPath& folder, vector<DiskPath>& outListPath ) const

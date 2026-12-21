@@ -41,22 +41,14 @@ namespace sw
 
     bool ReceiptValidatorRegistry::hasDevelopmentValidator() const
     {
-        for ( const IReceiptValidator* pValidator : _listValidator )
-        {
-            if ( pValidator->isDevelopmentOnly() )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        { return pValidator->isDevelopmentOnly(); } );
     }
 
     bool ReceiptValidatorRegistry::needsExternalLinks() const
     {
-        for ( const IReceiptValidator* pValidator : _listValidator )
-        {
-            if ( pValidator->getBuyerRule()._binding == ReceiptBuyerBinding::LinkedLogin )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        { return pValidator->getBuyerRule()._binding == ReceiptBuyerBinding::LinkedLogin; } );
     }
 
     ReceiptSubmitStatus ReceiptValidatorRegistry::submitValidation( string_view storeName, string_view payload, uint64 accountID, UnixMilliseconds now, uint64& outTicket )
@@ -65,11 +57,7 @@ namespace sw
         IReceiptValidator* pValidator = findValidator( storeName );
         if ( pValidator == nullptr )
             return ReceiptSubmitStatus::UnknownStore;
-        int32 accountPending = 0;
-        for ( const PendingTicket& pending : _listPending )
-        {
-            accountPending += pending._accountID == accountID ? 1 : 0;
-        }
+        const int32 accountPending = VectorUtil::countBy<&PendingTicket::_accountID>( _listPending, accountID );
         if ( accountPending >= kMaxPendingPerAccount || static_cast<int32>( _listPending.size() ) >= kMaxPending )
             return ReceiptSubmitStatus::Busy;
         ReceiptValidationRequest request;
@@ -160,12 +148,8 @@ namespace sw
 
     bool ReceiptValidatorRegistry::usesDeliveryConfirmation() const
     {
-        for ( const IReceiptValidator* pValidator : _listValidator )
-        {
-            if ( pValidator->usesDeliveryConfirmation() )
-                return true;
-        }
-        return false;
+        return ContainerUtil::containsIf( _listValidator, []( const IReceiptValidator* pValidator )
+        { return pValidator->usesDeliveryConfirmation(); } );
     }
 
     bool ReceiptValidatorRegistry::confirmDelivery( const ReceiptDeliveryTask& task, UnixMilliseconds now ) const

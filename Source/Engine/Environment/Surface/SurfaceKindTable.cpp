@@ -81,7 +81,7 @@ namespace sw
         const bool bNeedsWetGround = _bWet && bGroundWet == false;
         if ( _event != event || bNeedsWetGround )
             return false;
-        return VectorUtil::containsIf( _listRequiredTag, [&tags]( const TagID& tag )
+        return ContainerUtil::containsIf( _listRequiredTag, [&tags]( const TagID& tag )
         { return tags.hasTag( tag ) == false; } ) == false;
     }
 

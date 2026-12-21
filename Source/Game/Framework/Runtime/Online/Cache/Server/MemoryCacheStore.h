@@ -19,22 +19,43 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Event/InboxHub.h"
-#include "Core/Time/IClock.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
+    class IClock;
+
     /**
      * @class MemoryCacheDatabase
      * @brief 키별 값과 만료, 정렬 집합, 채널 구독과 받은편지함입니다. 프런트 여럿이 같이 쓴다.
      * @details 값 · 정렬 집합은 데이터 잠금(`_mutex`) 하나로, 채널 구독 · 받은편지함은 허브(`_inboxHub`)의 잎 잠금으로 직렬화한다.
      *          발행은 데이터 잠금을 쥔 채 허브 잠금을 잡는다(이 순서 하나뿐이다).
      */
+    REFLECT( DevOnly )
     class SW_GAME_API MemoryCacheDatabase
     {
     public:
+        REFLECT_DEV_BODY();
+
         static constexpr size_t kMinSweepThreshold = 4096; ///< 만료 청소를 시작하는 가장 작은 키 수. 청소 뒤 문턱은 max(이 값, 남은 키 수 × 2) 라 상각 O(1) 이다
+
+        /** @brief 키 하나의 값입니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_mapValue` 의 원소 형식을 이름으로 쓴다. */
+        struct ValueEntry
+        {
+            SecretBytes           _bytes{};     ///< `CacheValue::_bytes` 와 같다 — 세션 자료가 실려 덮이거나 지워질 때 지운다
+            MonotonicMilliseconds _expiresAt{}; ///< 기준점(0) = 만료 없음
+        };
+
+        /** @brief 정렬 집합 하나입니다. `ValueEntry` 와 같은 까닭으로 공개한다(`_mapScoreSet` 의 원소 형식). */
+        struct ScoreSetEntry
+        {
+            map<string, int64>    _mapMemberToScore{};
+            MonotonicMilliseconds _expiresAt{};
+        };
 
         /**
          * @param clock 만료를 계산하는 시계입니다(운영 `SystemMonotonicClock`, 가짜 시각으로 도는 서버 · 테스트는 `ManualClock`). 데이터보다 오래 살아야 합니다(참조만 든다).
@@ -51,42 +72,23 @@ namespace sw
         /** @brief @p inboxID 에 온 메시지를 @p outListMessage 뒤에 붙이고 비웁니다. 붙인 수입니다. */
         int32 takeMessages( uint64 inboxID, vector<CacheMessage>& outListMessage ) { return _inboxHub.takeMessages( inboxID, outListMessage ); }
 
-        /** @brief 받은 시계의 지금 시각(밀리초)입니다. */
-        MonotonicMilliseconds getNow() const { return _clock.nowMilliseconds(); }
-        /** @brief 들고 있는 값 · 정렬 집합 키 수입니다(만료됐지만 아직 지우지 않은 키도 센다). */
-        size_t getStoredKeyCount() const;
-        /** @brief 값과 정렬 집합을 모두 지웁니다(구독은 남긴다). 테스트의 "캐시 서버가 재시작해 비었다" 에 씁니다. */
-        void clearData();
-
     private:
-        struct ValueEntry
-        {
-            SecretBytes           _bytes{};     ///< `CacheValue::_bytes` 와 같다 — 세션 자료가 실려 덮이거나 지워질 때 지운다
-            MonotonicMilliseconds _expiresAt{}; ///< 기준점(0) = 만료 없음
-        };
-
-        struct ScoreSetEntry
-        {
-            map<string, int64>    _mapMemberToScore{};
-            MonotonicMilliseconds _expiresAt{};
-        };
-
         /** @brief 만료됐으면 지우고, 살아 있는 값이면 그것입니다. */
         ValueEntry*    findValue( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
         ScoreSetEntry* findScoreSet( const string& key, MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 만료된 값 · 정렬 집합을 모두 지우고 다음 청소 문턱을 정합니다. */
         void removeExpired( MonotonicMilliseconds now ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 정렬 집합을 점수 내림차순 · 같은 점수는 멤버 바이트 내림차순으로 펼칩니다. */
-        static vector<CacheScoredMember> makeRanking( const ScoreSetEntry& entry );
-
         void executeValue( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
         void executeScore( const CacheRequest& request, MonotonicMilliseconds now, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
         void executePublish( const CacheRequest& request, CacheReply& outReply ) SW_REQUIRES_LOCK( _mutex );
 
     private:
-        const IClock&                                     _clock;
-        mutable mutex                                     _mutex;
-        unordered_map<string, ValueEntry> _mapValue       SW_GUARDED_BY( _mutex );
+        const IClock& _clock;
+        PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 키 수를 읽는다(개발 구성 칸)
+        mutable mutex _mutex;
+        PROPERTY( Transient )
+        unordered_map<string, ValueEntry> _mapValue SW_GUARDED_BY( _mutex );
+        PROPERTY( Transient )
         unordered_map<string, ScoreSetEntry> _mapScoreSet SW_GUARDED_BY( _mutex );
         size_t _sweepThreshold                            SW_GUARDED_BY( _mutex ); ///< 값 · 정렬 집합 키 수가 이 수에 닿으면 만료된 키를 청소한다
         InboxHub<CacheMessage>                            _inboxHub;               ///< 채널 구독과 받은편지함. 제 잎 잠금을 든다(맨 끝 멤버라 구독을 먼저 무효화한다)

@@ -92,7 +92,7 @@ namespace sw
     void SubsystemCollection::addDependency( const Subsystem& dependent, const Subsystem& dependency )
     {
         const auto isOwned = [this]( const Subsystem& subsystem )
-        { return VectorUtil::containsIf( _listOwned, [&subsystem]( const OwnedSubsystem& owned )
+        { return ContainerUtil::containsIf( _listOwned, [&subsystem]( const OwnedSubsystem& owned )
           { return owned._pSubsystem == &subsystem; } ); };
         const bool bBothOwned = isOwned( dependent ) && isOwned( dependency );
         if ( &dependent == &dependency || bBothOwned == false )
@@ -123,7 +123,7 @@ namespace sw
                 }
             }
             const string_view dependencyName{ added._pDependency->getSubsystemName() };
-            if ( VectorUtil::containsIf( listName, [dependencyName]( const utf8* pName )
+            if ( ContainerUtil::containsIf( listName, [dependencyName]( const utf8* pName )
             { return string_view{ pName } == dependencyName; } ) == false )
                 listName.push_back( added._pDependency->getSubsystemName() );
         }

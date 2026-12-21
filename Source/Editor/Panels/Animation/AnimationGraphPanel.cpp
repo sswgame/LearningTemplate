@@ -811,7 +811,7 @@ namespace sw::editor
             EditorAutomationMarks::record( "animationGraph.pose.addSection" );
         }
 
-        const bool bBranchIncomplete = VectorUtil::containsIf( edited._listSection, []( const AnimationMontageSection& section )
+        const bool bBranchIncomplete = ContainerUtil::containsIf( edited._listSection, []( const AnimationMontageSection& section )
         { return section._branch.empty() != section._branchParameter.empty(); } );
         if ( bEdited == false && bDraftChanged == false )
             return;

@@ -218,7 +218,7 @@ namespace sw
 
     bool RenderGraphPassDesc::isUnorderedAccessAttachment( const vector<RenderGraphPassDesc>& listPass, const hashed_string& attachmentName, bool bNativeBindless )
     {
-        return VectorUtil::containsIf( listPass, [&attachmentName, bNativeBindless]( const RenderGraphPassDesc& pass )
+        return ContainerUtil::containsIf( listPass, [&attachmentName, bNativeBindless]( const RenderGraphPassDesc& pass )
         {
             const bool bWritesUAV = pass.usesUAVOutputs( bNativeBindless ) && VectorUtil::contains( pass._listOutput, attachmentName );
             const bool bReadsUAV  = pass.usesUAVInputs() && VectorUtil::contains( pass._listInput, attachmentName );

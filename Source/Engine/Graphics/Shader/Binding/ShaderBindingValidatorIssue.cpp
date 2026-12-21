@@ -501,7 +501,7 @@ namespace sw
                         if ( EngineConstantInfo::getBuffer( constant ) != engineBuffer )
                             continue;
                         const string_view name( shaderslot::kEngineConstants[constant]._pName );
-                        const bool        bFound = VectorUtil::containsIf( buffer._listVariable, [&]( const ShaderVariableInfo& variable )
+                        const bool        bFound = ContainerUtil::containsIf( buffer._listVariable, [&]( const ShaderVariableInfo& variable )
                                { return string_view( variable._name ) == name; } );
                         if ( bFound )
                             continue;

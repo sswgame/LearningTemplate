@@ -231,7 +231,7 @@ namespace sw
             /** @brief 여러 프로세스를 합친 파일이면 같은 스레드 이름("Game Thread")이 프로세스마다 있으니 줄 이름 앞에 프로세스를 붙입니다. */
             void prefixProcessNames( ProfilerLoadedTrace& inoutTrace ) const
             {
-                const bool bMultiProcess = VectorUtil::containsIf( _listKey, [this]( const ThreadKey& key )
+                const bool bMultiProcess = ContainerUtil::containsIf( _listKey, [this]( const ThreadKey& key )
                 { return key._pid != _listKey[0]._pid; } );
                 if ( bMultiProcess == false )
                     return;

@@ -163,7 +163,7 @@ namespace sw
         if ( _element.isValid() )
         {
             const auto isUsedKey = [this]( const utf8* pWritten )
-            { return VectorUtil::containsIf( _listUsedKey, [pWritten]( const string& used )
+            { return ContainerUtil::containsIf( _listUsedKey, [pWritten]( const string& used )
               { return hashed_string::matchesWrittenName( pWritten, used ); } ); };
             for ( XMLAttribute attribute = _element.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
             {

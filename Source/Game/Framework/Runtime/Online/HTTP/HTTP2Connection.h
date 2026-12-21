@@ -119,13 +119,9 @@ namespace sw
 
         /** @brief 새 요청을 받을 수 있는가 — 시작했고 GOAWAY · 연결 오류가 없고 스트림 id 가 남았다. */
         bool isUsable() const;
-        bool isStarted() const { return _bStarted == SW_TRUE; }
         bool hasGoneAway() const { return _bGoAway == SW_TRUE; }
         /** @brief 열린 스트림과 줄 선 요청의 합입니다. */
         int32 getActiveCount() const { return static_cast<int32>( _mapStream.size() + _listQueued.size() ); }
-        /** @brief 지금 보낼 수 있는 연결 창(상대가 허락한 남은 바이트)입니다. */
-        int64  getConnectionSendWindow() const { return _connectionSendWindow; }
-        uint32 getPeerMaxFrameSize() const { return _peerMaxFrameSize; }
 
     private:
         struct Stream

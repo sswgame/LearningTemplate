@@ -540,7 +540,7 @@ namespace sw
 
     bool SurvivalHorrorSession::isLinked( const hashed_string& firstClue, const hashed_string& secondClue ) const
     {
-        return VectorUtil::containsIf( _listClueLink, [&]( const SurvivalHorrorClueLink& link )
+        return ContainerUtil::containsIf( _listClueLink, [&]( const SurvivalHorrorClueLink& link )
         { return link.isSame( firstClue, secondClue ); } );
     }
 

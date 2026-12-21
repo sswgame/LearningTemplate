@@ -248,7 +248,7 @@ namespace sw
     {
         const auto validateTexts = [&context]( const vector<string>& listText, const utf8* pKey )
         {
-            if ( VectorUtil::containsIf( listText, []( const string& text )
+            if ( ContainerUtil::containsIf( listText, []( const string& text )
             { return text.empty(); } ) )
                 context.addError( "AssetReferenceFields.ElementNotText", "'%#' has an empty entry", pKey );
         };
@@ -434,7 +434,7 @@ namespace sw
 
     bool AssetReferenceFields::isWriteTarget( string_view field ) const
     {
-        return VectorUtil::containsIf( _listWriteTargetField, [field]( const string& target )
+        return ContainerUtil::containsIf( _listWriteTargetField, [field]( const string& target )
         { return field == target; } );
     }
 
@@ -889,7 +889,7 @@ namespace sw
             }
             // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다. 두 줄이 같은 원본을 내면(`.vrm`) 같은 규칙이라 한 번만 둔다.
             AssetReferenceRewriteRule rule{ AssetPaths::normalizeAssetID( oldBody ), AssetPaths::normalizeAssetID( newBody ), true };
-            const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && VectorUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
+            const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
                            { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
             if ( bNewRule )
                 listRule.push_back( std::move( rule ) );

@@ -328,6 +328,15 @@ namespace sw
         return definition;
     }
 
+    bool LedgerAssetID::isValidAmount( int64 amount ) const
+    {
+        if ( _text.empty() )
+            return false;
+        if ( getKind() == LedgerAssetKind::ItemInstance )
+            return amount == 1;
+        return 1 <= amount && amount <= LedgerConstant::kMaxAmount;
+    }
+
     bool LedgerAssetID::isValid( string_view text )
     {
         return StringUtil::isTokenText( text, LedgerConstant::kMaxAssetIDSize, "_.-" );

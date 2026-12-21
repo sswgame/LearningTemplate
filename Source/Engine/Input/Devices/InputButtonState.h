@@ -27,7 +27,7 @@ namespace sw
         /** @brief 이번 프레임에 어느 버튼이든 새로 눌렸으면 true 입니다(입력 글리프 감지). */
         bool wasAnyPressed() const
         {
-            return VectorUtil::containsIf( _arrPressed, []( const uint64 word )
+            return ContainerUtil::containsIf( _arrPressed, []( const uint64 word )
             { return word != 0; } );
         }
 

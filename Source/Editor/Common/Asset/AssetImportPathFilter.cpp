@@ -54,7 +54,7 @@ namespace sw::editor
             /** @brief 다듬은 경로 목록(`/마디/`) 중 하나가 디렉터리 안에 마디 경계로 들어 있는지 봅니다. @p dirHaystack 은 앞뒤에 `/` 를 붙인 디렉터리입니다. */
             static bool containsAnyPath( const vector<string>& listCanonicalPath, string_view dirHaystack )
             {
-                return VectorUtil::containsIf( listCanonicalPath, [&]( const string& path )
+                return ContainerUtil::containsIf( listCanonicalPath, [&]( const string& path )
                 { return StringUtil::contains( dirHaystack, path, TextCase::IgnoreCase ); } );
             }
         };

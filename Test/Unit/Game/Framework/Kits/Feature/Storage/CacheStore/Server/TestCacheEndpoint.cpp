@@ -66,6 +66,23 @@ SW_TEST_CASE( CacheEndpointTest, RemoteHostNeedsTLS )
     SW_EXPECT_TRUE( CacheEndpoint::parseEndpoint( "[::1]:7000", endpoint ).has_value() );
 }
 
+/** @brief [CacheEndpointTest] 이 기계 밖 host 는 AUTH 비밀번호 없이 받지 않는다(TLS 가 있어도). 루프백 개발 흐름은 비밀번호 없이 붙는다 */
+SW_TEST_CASE( CacheEndpointTest, RemoteHostNeedsPassword )
+{
+    CacheEndpoint remote;
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "10.0.0.7:7000?tls=1", remote ).has_value() );
+    SW_EXPECT_FALSE( remote.validateSecret( "" ).has_value() );
+    SW_EXPECT_TRUE( remote.validateSecret( "s3cret" ).has_value() );
+    CacheEndpoint remoteWithUser;
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "[2001:db8::7]:7000?tls=1&user=game", remoteWithUser ).has_value() );
+    SW_EXPECT_FALSE( remoteWithUser.validateSecret( "" ).has_value() ); // ACL 사용자 이름만으로는 인증이 아니다
+    CacheEndpoint loopback;
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "127.0.0.1:7000", loopback ).has_value() );
+    SW_EXPECT_TRUE( loopback.validateSecret( "" ).has_value() );
+    SW_REQUIRE_TRUE( CacheEndpoint::parseEndpoint( "[::1]:7000", loopback ).has_value() );
+    SW_EXPECT_TRUE( loopback.validateSecret( "" ).has_value() );
+}
+
 /** @brief [CacheEndpointTest] IPv6 주소는 대괄호 없이 호스트(TLS 서버 이름)가 되고 포트는 대괄호 뒤에서만 읽는다 */
 SW_TEST_CASE( CacheEndpointTest, ReadsIpv6Addresses )
 {

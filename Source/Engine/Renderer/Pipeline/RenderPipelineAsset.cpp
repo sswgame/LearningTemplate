@@ -192,7 +192,7 @@ namespace sw
     const utf8* RenderPipelineAsset::findMissingMaterialPass( const vector<string>& listMaterialDefine ) const
     {
         const bool bTranslucent = VectorUtil::contains( listMaterialDefine, kMaterialTranslucentDefine );
-        const bool bSceneColor  = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+        const bool bSceneColor  = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
          {
             const RenderPassKindInfo& info = RenderPassKindInfo::find( pass._type );
             return info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() && info.usesTransparentBatch() == bTranslucent &&
@@ -208,7 +208,7 @@ namespace sw
             const bool bSceneColorPass = pFeatureDefine != nullptr && info.shouldDrawSceneMeshes() && info.shouldApplyViewMode() == false;
             if ( bSceneColorPass == false || VectorUtil::contains( listMaterialDefine, pFeatureDefine ) == false )
                 continue;
-            const bool bFeaturePass = VectorUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
+            const bool bFeaturePass = ContainerUtil::containsIf( _desc._listPass, [&]( const RenderGraphPassDesc& pass )
             { return string_view( pass._resolvedMaterialFilter._requiredDefine ) == string_view( pFeatureDefine ) && pass._resolvedMaterialFilter.shouldDraw( &listMaterialDefine ); } );
             if ( bFeaturePass == false )
                 return pFeatureDefine;
@@ -236,10 +236,10 @@ namespace sw
             case RenderViewScreenBuffer::ExposureFalseColor:
                 break;
         }
-        return VectorUtil::containsIf( _desc._listPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
+        return ContainerUtil::containsIf( _desc._listPass, [&info, requiredInput]( const RenderGraphPassDesc& pass )
         {
             const bool bPass = info._requiredPass == RenderViewModePass::Tonemap ? pass.usesTonemap() : pass.supportsScreenBufferView();
-            return bPass && ( requiredInput == EngineTextureRole::Invalid || VectorUtil::containsIf( pass._listResolvedInput, [requiredInput]( const RenderGraphPassDesc::ResolvedAttachment& input )
+            return bPass && ( requiredInput == EngineTextureRole::Invalid || ContainerUtil::containsIf( pass._listResolvedInput, [requiredInput]( const RenderGraphPassDesc::ResolvedAttachment& input )
             { return input._role == requiredInput; } ) );
         } );
     }
@@ -576,7 +576,7 @@ namespace sw
             /** @brief @p pass 가 @p listAttachment 중 하나를 텍스처로 읽으면 true 입니다(자기가 첨부로 여는 이름의 입력 선언은 읽기 · 쓰기 순서일 뿐이다 — 그래프가 쓰기 하나로 합친다). */
             static bool usesAnyAttachmentAsTexture( const RenderGraphPassDesc& pass, const vector<hashed_string>& listAttachment )
             {
-                return VectorUtil::containsIf( pass._listResolvedInput, [&pass, &listAttachment]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                return ContainerUtil::containsIf( pass._listResolvedInput, [&pass, &listAttachment]( const RenderGraphPassDesc::ResolvedAttachment& input )
                 { return isOpenedAttachment( pass, input._attachment ) == false && VectorUtil::contains( listAttachment, input._attachment ); } );
             }
 
@@ -598,7 +598,7 @@ namespace sw
                 {
                     const RenderPassKindInfo& info                = RenderPassKindInfo::find( pass._type );
                     const bool                bEffectType         = info.isGenericFullscreen() || info.shouldBypassToSource() || info.shouldCullWhenUnconsumed();
-                    const bool                bWritesHistory      = VectorUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
+                    const bool                bWritesHistory      = ContainerUtil::containsIf( pass._listResolvedColorOutput, []( const RenderGraphPassDesc::ResolvedAttachment& output )
                                         { return output._historyResource.empty() == false; } );
                     const bool                bSideEffects        = info.hasSideEffects() || info.isOutputPass() || info.writesDepth() || bWritesHistory;
                     const bool                bKeptForSideEffects = bEffectType == false && bSideEffects;
@@ -612,7 +612,7 @@ namespace sw
                     {
                         for ( const RenderGraphPassDesc& other : desc._listPass )
                         {
-                            const bool bReads = VectorUtil::containsIf( other._listResolvedInput, [&output]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            const bool bReads = ContainerUtil::containsIf( other._listResolvedInput, [&output]( const RenderGraphPassDesc::ResolvedAttachment& input )
                             { return input._attachment == output._attachment; } );
                             bConsumed         = bConsumed || ( &other != &pass && bReads );
                         }
@@ -702,7 +702,7 @@ namespace sw
                         }
                         else
                         {
-                            bRead = VectorUtil::containsIf( pass._listResolvedInput, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                            bRead = ContainerUtil::containsIf( pass._listResolvedInput, [&name]( const RenderGraphPassDesc::ResolvedAttachment& input )
                             { return input._attachment == name; } );
                         }
                     }
@@ -1173,7 +1173,7 @@ namespace sw
                                          sourcePath, pass._name );
                         ++issueCount;
                     }
-                    const bool bInputRole = VectorUtil::containsIf( pass._listResolvedInput, [historyRole]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                    const bool bInputRole = ContainerUtil::containsIf( pass._listResolvedInput, [historyRole]( const RenderGraphPassDesc::ResolvedAttachment& input )
                     { return input._role == historyRole; } );
                     if ( historyRole != EngineTextureRole::Invalid && bInputRole )
                     {
@@ -1191,7 +1191,7 @@ namespace sw
                 // @p fnPassMatches 를 만족하는 패스의 첫 컬러 출력이 @p attachment 면 true 입니다.
                 const auto isFirstOutputOfPass = [&desc]( const RenderPassAttachment& attachment, bool ( *fnPassMatches )( const RenderGraphPassDesc& ) )
                 {
-                    return VectorUtil::containsIf( desc._listPass, [&attachment, fnPassMatches]( const RenderGraphPassDesc& pass )
+                    return ContainerUtil::containsIf( desc._listPass, [&attachment, fnPassMatches]( const RenderGraphPassDesc& pass )
                     { return fnPassMatches( pass ) && pass._listResolvedColorOutput.empty() == false && pass._listResolvedColorOutput[0]._attachment == attachment._name; } );
                 };
                 const auto isTemporalPass = []( const RenderGraphPassDesc& pass )
@@ -1220,7 +1220,7 @@ namespace sw
                     uint32 writerCount{ 0 };
                     for ( const RenderGraphPassDesc& pass : desc._listPass )
                     {
-                        writerCount += VectorUtil::containsIf( pass._listResolvedColorOutput, [&attachment]( const RenderGraphPassDesc::ResolvedAttachment& output )
+                        writerCount += ContainerUtil::containsIf( pass._listResolvedColorOutput, [&attachment]( const RenderGraphPassDesc::ResolvedAttachment& output )
                         { return output._attachment == attachment._name; } )
                                          ? 1u
                                          : 0u;
@@ -1788,7 +1788,7 @@ namespace sw
                     for ( uint32 requiredIndex = 0; requiredIndex < pContract->_requiredCount; ++requiredIndex )
                     {
                         const EngineTextureRole required = pContract->_arrRequired[requiredIndex];
-                        const bool              bFound   = VectorUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
+                        const bool              bFound   = ContainerUtil::containsIf( pass._listResolvedInput, [required]( const RenderGraphPassDesc::ResolvedAttachment& input )
                                        { return input._role == required; } );
                         if ( bFound )
                             continue;
@@ -2102,7 +2102,7 @@ namespace sw
                 {
                     if ( pass._type != RenderPassKind::SSAO )
                         continue;
-                    const bool bGBufferNormal = VectorUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
+                    const bool bGBufferNormal = ContainerUtil::containsIf( pass._listResolvedInput, []( const RenderGraphPassDesc::ResolvedAttachment& input )
                     { return input._role == EngineTextureRole::GBufferNormal; } );
                     const bool bFromDepth     = VectorUtil::contains( pass._listPermutation, kAmbientOcclusionNormalFromDepthDefine );
                     if ( bGBufferNormal != bFromDepth )

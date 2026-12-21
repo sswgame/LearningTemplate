@@ -127,7 +127,7 @@ namespace sw
 
     bool MaterialPermutationDef::hasAlwaysDefine( string_view define ) const
     {
-        return VectorUtil::containsIf( _listAlwaysDefine, [define]( const string& item )
+        return ContainerUtil::containsIf( _listAlwaysDefine, [define]( const string& item )
         { return string_view( item ) == define; } );
     }
 
@@ -147,7 +147,7 @@ namespace sw
         vector<size_t> listRuntimeSwitch;
         if ( collectCookedRuntimeSwitches( listRuntimeSwitch ) == false )
             return false;
-        return VectorUtil::containsIf( listRuntimeSwitch, [this]( const size_t switchIndex )
+        return ContainerUtil::containsIf( listRuntimeSwitch, [this]( const size_t switchIndex )
         { return _listStaticSwitch[switchIndex]._bEnabled != SW_FALSE; } );
     }
 
@@ -355,7 +355,7 @@ namespace sw
 
     bool Material::hasTextureAwaitingColorSpace() const
     {
-        return VectorUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
+        return ContainerUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
         { return slot.hasOwnLoad() && Texture2D::isAwaitingColorSpace( slot._acquiredPath, slot._load.getOperation()->getTexture() ); } );
     }
 
@@ -405,7 +405,7 @@ namespace sw
 
     void Material::releaseTextureAssets()
     {
-        if ( VectorUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
+        if ( ContainerUtil::containsIf( _listTextureSlot, []( const TextureSlot& slot )
         { return slot._acquiredPath.empty() == false; } ) == false )
             return;
         TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );

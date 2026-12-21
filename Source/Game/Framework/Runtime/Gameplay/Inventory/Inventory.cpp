@@ -425,12 +425,8 @@ namespace sw
 
     int32 Inventory::countEmptySlots() const
     {
-        int32 count = 0;
-        for ( const InventorySlot& slot : _listSlot )
-        {
-            count += slot.isEmpty() ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _listSlot, []( const InventorySlot& slot )
+        { return slot.isEmpty(); } );
     }
 
     float32 Inventory::computeWeight() const

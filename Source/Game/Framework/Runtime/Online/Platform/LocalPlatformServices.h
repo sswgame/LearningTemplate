@@ -21,15 +21,20 @@
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Online/Platform/IPlatformServices.h"
 
+#include "Foundation/Reflection/ReflectionMacros.h"
+
 namespace sw
 {
     /**
      * @class LocalPlatformServices
      * @brief 로컬 저장소 하나에 플랫폼 상태를 두는 `IPlatformServices` 입니다. 게임 스레드에서 씁니다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API LocalPlatformServices final : public IPlatformServices
     {
     public:
+        REFLECT_DEV_BODY();
+
         static constexpr const utf8* kAchievementsSlot = "platform/achievements"; ///< 푼 업적 id 목록(바이너리, 틀 `SWPA`)
         static constexpr const utf8* kStatsSlot        = "platform/stats";        ///< 통계 이름 · int64 값 목록(바이너리, 틀 `SWPS`)
         static constexpr const utf8* kCloudSlotPrefix  = "cloud/";
@@ -49,8 +54,6 @@ namespace sw
         void update() override;
 
         const vector<string>& getUnlockedAchievements() const { return _listUnlocked; }
-        /** @brief 플랫폼이 가진 통계 값입니다. 없으면 0 입니다. */
-        int64 getStat( string_view statID ) const;
 
     private:
         /** @brief 슬롯 하나를 읽고 완료를 기다립니다. 그동안 온 쓰기 완료는 `handleWriteCompletion` 으로 넘긴다. 저장소가 요청을 잃었거나 시한이 지나면 IOError 완료입니다. */
@@ -73,12 +76,13 @@ namespace sw
     private:
         unique_ptr<ILocalStore> _store;
         vector<string>          _listUnlocked;
-        map<string, int64>      _mapStat;
-        uint8                   _bAchievementsDirty : 1;
-        uint8                   _bStatsDirty        : 1;
-        uint8                   _bAchievementsKept  : 1; ///< 업적 슬롯을 읽었거나 없었다(0 이면 있는데 읽지 못해 쓰지 않는다)
-        uint8                   _bStatsKept         : 1; ///< 통계 슬롯을 읽었거나 없었다(0 이면 있는데 읽지 못해 쓰지 않는다)
-        [[maybe_unused]] uint8  _reserved           : 4;
-        uint8                   _failedWriteStreak; ///< 성공 없이 잇단 쓰기 실패 수(`kMaxWriteRetries` 에서 멈춘다)
+        PROPERTY( Transient ) ///< 통계 이름 → 값. 테스트만 개발 구성 칸으로 읽는다
+        map<string, int64>     _mapStat;
+        uint8                  _bAchievementsDirty : 1;
+        uint8                  _bStatsDirty        : 1;
+        uint8                  _bAchievementsKept  : 1; ///< 업적 슬롯을 읽었거나 없었다(0 이면 있는데 읽지 못해 쓰지 않는다)
+        uint8                  _bStatsKept         : 1; ///< 통계 슬롯을 읽었거나 없었다(0 이면 있는데 읽지 못해 쓰지 않는다)
+        [[maybe_unused]] uint8 _reserved           : 4;
+        uint8                  _failedWriteStreak; ///< 성공 없이 잇단 쓰기 실패 수(`kMaxWriteRetries` 에서 멈춘다)
     };
 } // namespace sw

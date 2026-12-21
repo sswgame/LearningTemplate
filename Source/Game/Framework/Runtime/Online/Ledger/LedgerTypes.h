@@ -43,7 +43,7 @@ namespace sw
     {
         Currency = 0, ///< `cur.<이름>`. 지갑 화폐
         Item,         ///< `item.<이름>`. 개수로 쌓이는 아이템
-        ItemInstance, ///< `item.<정의>-<16 진 16>`. 한 개마다 상태가 있는 아이템(`LedgerItemInstance`)
+        ItemInstance, ///< `item.<정의>-<16 진 16>`. 한 개마다 상태가 있는 아이템. 수량은 1 이다(`LedgerAssetID::isValidAmount`)
         Custom,       ///< 위 꼴이 아닌 게임 고유 자산. 지갑 · 인벤토리에 비추지 않는다. `getKind` 가 앞 종류부터 맞춰 보므로 끝에 둔다
         Count
     };
@@ -101,7 +101,7 @@ namespace sw
      * @brief 원장 글자 규칙(`[0-9a-z_.-]`, 1..`LedgerConstant::kMaxAssetIDSize`)을 지난 자산 id 이거나 빈 id 입니다. 규칙 밖 글로는 만들 수 없습니다(`tryParse`).
      * @details 언리얼 `FUniqueNetIdRepl` · 유니티 Services `PlayerId` 처럼 식별자를 검증된 값 형식으로 둔다. 원장 잔액 질의(`Ledger::readBalance` · `listBalancePage`)와
      *          이동 다리(`LedgerPosting`) · 거래 항목(`LedgerAssetAmount`) · 와이어 요청 칸(`GuildAssetRequest` · `GuildWithdrawalGrantRequest` · `AdminRequest`)이 이 형식이라,
-     *          글을 넘기는 쪽이 검사를 빼먹으면 컴파일에서 멈춘다. 상점 카탈로그(`OfferGrant` · `OfferPrice` · 재원 목록)와 영수증 줄도 이 형식이다.
+     *          글을 넘기는 쪽이 검사를 빼먹으면 컴파일에서 멈춘다. 상점 카탈로그(가격 · 지급은 `LedgerAssetAmount`, 재원 목록)와 영수증 줄도 이 형식이다.
      *          와이어 · 저장소 읽기는 읽기 검사(`validateRead`)가 규칙 밖 글을 거절한다 — 스키마 결합형 읽기(`LayoutSerializer::read`)와 이진 · 글 읽기 공통 끝이
      *          그 검사를 부른다(`PropertyConstraints::isReadAccepted`). 빈 id 는 "적지 않음" 이다(명령마다 쓰는 칸만 채우는 요청) — 원장 · 자산이 필요한 처리기는 빈 id 를 거절한다.
      *          우편 첨부(`LedgerAssetAmount`)도 이 형식이다. 잔액(`LedgerBalance`) · 길드 창고 · 거래 잔액 · 리더보드 보상 · 감사 보고서 · 분개 레코드도 이 형식이다.
@@ -136,6 +136,8 @@ namespace sw
         [[nodiscard]] string_view getName() const;
         /** @brief 정의 id 입니다. 인스턴스 아이템은 `item.<정의>`, 그 밖은 자기 자신입니다. */
         [[nodiscard]] LedgerAssetID getDefinitionID() const;
+        /** @brief @p amount 가 이 자산의 이동 수량으로 맞으면 true 입니다. 빈 id 는 false, 인스턴스 아이템은 1 만, 그 밖은 1..`LedgerConstant::kMaxAmount` 입니다. */
+        [[nodiscard]] bool isValidAmount( int64 amount ) const;
 
         bool operator==( const LedgerAssetID& other ) const { return _text == other._text; }
         bool operator!=( const LedgerAssetID& other ) const { return _text != other._text; }
@@ -172,12 +174,13 @@ namespace sw
     };
 
     /**
-     * @brief 자산 하나와 그 수량(1 이상)입니다. 거래 항목 · 우편 첨부가 이 형식이다. 온라인 메시지 · 레코드에 스키마 결합형으로 실린다.
-     * @details 규칙 밖 자산 id 는 읽기가 거절하고(`LedgerAssetID::validateRead`), 빈 id · 0 이하 수량은 쓰는 쪽 검사(거래 상태 기계 · `ServiceMail::isValidMessage`)가 거절한다.
+     * @brief 자산 하나와 그 수량(1 이상)입니다. 거래 항목 · 우편 첨부 · 상점 상품의 가격 · 지급(`<Price asset amount>` · `<Grant asset amount>`)이 이 형식이다. 온라인 메시지 · 레코드에 스키마 결합형으로 실린다.
+     * @details 규칙 밖 자산 id 는 읽기가 거절하고(`LedgerAssetID::validateRead`), 빈 id · 0 이하 수량은 쓰는 쪽 검사(거래 상태 기계 · `ServiceMail::isValidMessage` · 상품 카탈로그 읽기)가 거절한다.
      *          계정 잔액은 음수(빚)가 될 수 있고 레코드 판을 들어 따로 `LedgerBalance` 다.
+     *          상품 카탈로그 읽기(`OfferCatalog`)가 `XMLFields::readProperties` 로 읽어 키트 DLL 이 `StaticType()` 을 부르므로 내보낸다.
      */
     REFLECT()
-    struct LedgerAssetAmount
+    struct SW_GAME_API LedgerAssetAmount
     {
         REFLECT_BODY();
         PROPERTY()

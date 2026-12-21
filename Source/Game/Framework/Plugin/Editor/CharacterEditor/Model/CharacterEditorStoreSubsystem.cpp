@@ -58,7 +58,7 @@ namespace sw::editor
         // 프리셋 수 + 1 개의 번호 가운데 하나는 반드시 비어 있다.
         return EditorNaming::makeNumbered( CharacterEditorStoreSubsystemInternal::kThumbnailSlotPrefix, "", 0, [&listPreset]( string_view slot )
         {
-            return VectorUtil::containsIf( listPreset, [slot]( const UserAppearancePresetRecord& preset )
+            return ContainerUtil::containsIf( listPreset, [slot]( const UserAppearancePresetRecord& preset )
             { return string_view( preset._thumbnailSlot.c_str() ) == slot; } );
         } );
     }

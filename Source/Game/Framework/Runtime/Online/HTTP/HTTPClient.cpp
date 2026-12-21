@@ -436,7 +436,7 @@ namespace sw
         session._mapDeadline.clear();
     }
 
-    void HTTPClient::removeSessionLocked( [[maybe_unused]] uint64 sessionID )
+    void HTTPClient::removeSessionLocked( uint64 sessionID )
     {
         const auto sessionIt = _mapSession.find( sessionID );
         if ( sessionIt == _mapSession.end() )
@@ -450,7 +450,7 @@ namespace sw
         _mapSession.erase( sessionIt );
     }
 
-    void HTTPClient::failImmediately( [[maybe_unused]] uint64 requestID, const utf8* pFailure )
+    void HTTPClient::failImmediately( uint64 requestID, const utf8* pFailure )
     {
         addDoneLocked( HTTPClientResponse::makeTransportFailed( requestID, pFailure ) );
     }
@@ -602,12 +602,6 @@ namespace sw
         return static_cast<int32>( _doneBuffer.moveAllTo( outListResponse ) );
     }
 
-    int32 HTTPClient::getPendingCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return countPendingLocked();
-    }
-
     int32 HTTPClient::countPendingLocked() const
     {
         int32 count = 0;
@@ -616,12 +610,6 @@ namespace sw
             count += static_cast<int32>( session->_mapDeadline.size() );
         }
         return count;
-    }
-
-    int32 HTTPClient::getSessionCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return static_cast<int32>( _mapSession.size() );
     }
 
     void HTTPClient::onStreamOpened( StreamConnectionHandle handle, const NetAddress& /*remote*/, StreamOpenOrigin /*origin*/ )

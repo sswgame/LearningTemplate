@@ -13,6 +13,7 @@
  *          정렬 비교자는 `CompareUtil.h`(`Ascending<&T::_member>`)에 있습니다.
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
@@ -186,18 +187,6 @@ namespace sw
                     return std::addressof( list[index] );
             }
             return nullptr;
-        }
-
-        /** @brief `predicate` 가 true 인 원소가 있으면 true 입니다(언리얼 `TArray::ContainsByPredicate`). */
-        template <typename TVector, typename TPredicate>
-        [[nodiscard]] static bool containsIf( const TVector& list, TPredicate predicate )
-        {
-            for ( const auto& element : list )
-            {
-                if ( predicate( element ) )
-                    return true;
-            }
-            return false;
         }
 
         /**
@@ -378,20 +367,8 @@ namespace sw
         template <auto Member, typename TVector, typename TValue>
         [[nodiscard]] static int32 countBy( const TVector& list, const TValue& value )
         {
-            return countIf( list, [&value]( const auto& element )
+            return ContainerUtil::countIf( list, [&value]( const auto& element )
             { return std::invoke( Member, element ) == value; } ); // 다른 `…By` 와 같이 멤버 함수 키도 받는다
-        }
-
-        /** @brief `predicate` 가 true 인 원소 수입니다(언리얼 `Algo::CountIf`). 키가 비트 필드라 멤버 포인터로 못 넘기거나 조건이 둘 이상이면 `countBy` 대신 씁니다. */
-        template <typename TVector, typename TPredicate>
-        [[nodiscard]] static int32 countIf( const TVector& list, TPredicate predicate )
-        {
-            int32 count = 0;
-            for ( const auto& element : list )
-            {
-                count += predicate( element ) ? 1 : 0;
-            }
-            return count;
         }
 
         /**
@@ -573,7 +550,7 @@ namespace sw
         {
             std::reverse( std::begin( list ), std::end( list ) );
         }
-        /** @brief 모든 원소가 `predicate` 를 만족하면 true 입니다. 빈 목록은 true 입니다(`containsIf` 는 빈 목록에서 false). 앞에서부터 보다가 첫 false 에서 멈춥니다. */
+        /** @brief 모든 원소가 `predicate` 를 만족하면 true 입니다. 빈 목록은 true 입니다(`ContainerUtil::containsIf` 는 빈 목록에서 false). 앞에서부터 보다가 첫 false 에서 멈춥니다. */
         template <typename TVector, typename TPredicate>
         [[nodiscard]] static bool allOf( const TVector& list, TPredicate predicate )
         {

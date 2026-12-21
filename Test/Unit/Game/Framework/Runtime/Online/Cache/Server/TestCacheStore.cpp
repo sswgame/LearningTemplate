@@ -9,6 +9,7 @@
 #include "Game/Framework/Runtime/Online/Service/OnlineLimit.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/CacheStoreTestAccess.h"
 #include "Unit/Game/Framework/Runtime/Online/Cache/Server/MemoryCacheRig.h"
 
@@ -29,6 +30,22 @@ namespace
     {
         return sw::CacheStoreTestAccess::makeTextValue( text );
     }
+
+    /** @brief 데이터의 반사 개발 칸을 잠금을 쥐고 읽습니다. */
+    struct MemoryCacheDatabaseTestAccess
+    {
+        static constexpr const utf8* kMutexField    = "_mutex";
+        static constexpr const utf8* kMapValueField = "_mapValue";
+        static constexpr const utf8* kMapScoreField = "_mapScoreSet";
+
+        /** @brief 들고 있는 값 · 정렬 집합 키 수입니다(만료됐지만 아직 지우지 않은 키도 센다). */
+        static size_t getStoredKeyCount( sw::MemoryCacheDatabase& database )
+        {
+            sw::ScopedLock<sw::mutex> lock{ sw::test::reflectedField<sw::mutex>( database, kMutexField ) };
+            return sw::test::reflectedField<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ValueEntry>>( database, kMapValueField ).size()
+                 + sw::test::reflectedField<sw::unordered_map<sw::string, sw::MemoryCacheDatabase::ScoreSetEntry>>( database, kMapScoreField ).size();
+        }
+    };
 
     /** @brief 데이터 하나 + 앞 하나입니다. 시각은 1000 ms 에서 시작합니다. 리그의 라우터는 `poll` 하지 않아 앞의 답을 가져가지 않는다. */
     struct CacheFixture : sw::test::MemoryCacheRig
@@ -245,6 +262,11 @@ SW_TEST_CASE( CacheStoreTest, ScoreSetOrdersDescendingWithMemberTieBreak )
     SW_EXPECT_EQUAL( int64( 10 ), rank._score );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeScoreRank( "board", "zed" ) ) == sw::ServiceStoreResult::NotFound );
 
+    const sw::CacheReply tiePage = rig.run( sw::CacheRequest::makeScoreRange( "board", 1, 2 ) ); // 같은 10 점의 둘이 쪽 안에 있다: 부분 정렬이 전체 정렬과 같은 순서를 낸다
+    SW_REQUIRE_EQUAL( size_t( 2 ), tiePage._listMember.size() );
+    SW_EXPECT_EQUAL( sw::string( "carol" ), tiePage._listMember[0]._member );
+    SW_EXPECT_EQUAL( sw::string( "alice" ), tiePage._listMember[1]._member );
+
     const sw::CacheReply page = rig.run( sw::CacheRequest::makeScoreRange( "board", 3, 10 ) );
     SW_REQUIRE_EQUAL( size_t( 1 ), page._listMember.size() );
     SW_EXPECT_EQUAL( sw::string( "dave" ), page._listMember[0]._member );
@@ -338,11 +360,11 @@ SW_TEST_CASE( CacheStoreTest, UnreadExpiredKeysAreSweptAtThreshold )
         key.appendFormat( "attempt/%#", index );
         SW_REQUIRE_TRUE( rig.result( sw::CacheRequest::makeIncrement( key.view(), 1, sw::Duration::fromMilliseconds( 100 ) ) ) == sw::ServiceStoreResult::Ok );
     }
-    SW_EXPECT_EQUAL( sw::MemoryCacheDatabase::kMinSweepThreshold, rig._database.getStoredKeyCount() ); // 문턱에 닿았지만 아직 아무것도 만료되지 않았다
+    SW_EXPECT_EQUAL( sw::MemoryCacheDatabase::kMinSweepThreshold, MemoryCacheDatabaseTestAccess::getStoredKeyCount( rig._database ) ); // 문턱에 닿았지만 아직 아무것도 만료되지 않았다
 
     rig._clock.advance( sw::Duration::fromMilliseconds( 100 ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "missing" ) ) == sw::ServiceStoreResult::NotFound ); // 어느 요청이든 청소를 부른다
-    SW_EXPECT_EQUAL( size_t( 2 ), rig._database.getStoredKeyCount() );
+    SW_EXPECT_EQUAL( size_t( 2 ), MemoryCacheDatabaseTestAccess::getStoredKeyCount( rig._database ) );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "keep" ) ) == sw::ServiceStoreResult::Ok );
     SW_EXPECT_TRUE( rig.result( sw::CacheRequest::makeGet( "late" ) ) == sw::ServiceStoreResult::Ok );
 }
@@ -368,7 +390,7 @@ SW_TEST_CASE( CacheStoreTest, RepliesAndMessagesMoveButDoNotCopy )
 }
 
 /**
- * @brief [CacheStoreTest] 발행/구독: 구독한 앞마다 한 번 받고(받은 수가 답), 구독 전 · 해제 뒤의 메시지는 없으며, 데이터를 비워도 구독은 남는다
+ * @brief [CacheStoreTest] 발행/구독: 구독한 앞마다 한 번 받고(받은 수가 답), 구독 전 · 해제 뒤의 메시지는 없고, 한 앞이 해제해도 다른 앞의 구독은 남는다
  */
 SW_TEST_CASE( CacheStoreTest, PublishReachesEachSubscribedFrontOnce )
 {
@@ -395,11 +417,10 @@ SW_TEST_CASE( CacheStoreTest, PublishReachesEachSubscribedFrontOnce )
     SW_EXPECT_EQUAL( 1, storeA.pollMessages( listMessage ) ); // 보낸 앞도 구독했으면 받는다
 
     storeB.unsubscribe( "chan" );
-    database.clearData();
     (void)storeA.submit( sw::CacheStoreTestAccess::makePublish( "chan", makeBytes( "after" ) ) );
     listReply.clear();
     SW_REQUIRE_EQUAL( 1, storeA.pollReplies( listReply ) );
-    SW_EXPECT_EQUAL( int64( 1 ), listReply[0]._integer ); // clearData 뒤에도 A 의 구독은 남았다
+    SW_EXPECT_EQUAL( int64( 1 ), listReply[0]._integer ); // B 가 해제해도 A 의 구독은 남았다
     listMessage.clear();
     SW_EXPECT_EQUAL( 0, storeB.pollMessages( listMessage ) );
 }

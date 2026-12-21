@@ -118,7 +118,7 @@ namespace sw
     {
         const auto validateTexts = [&context]( const vector<string>& listText, const utf8* pKey )
         {
-            if ( VectorUtil::containsIf( listText, []( const string& text )
+            if ( ContainerUtil::containsIf( listText, []( const string& text )
             { return text.empty(); } ) )
                 context.addError( "AssetIdentityRules.EmptyEntry", "'%#' has an empty entry", pKey );
         };

@@ -95,7 +95,7 @@ namespace sw
 {
     int32 HabitatDef::countClaimedCells() const
     {
-        return VectorUtil::countIf( _listCell, []( const HabitatCell& cell )
+        return ContainerUtil::countIf( _listCell, []( const HabitatCell& cell )
         { return cell._bAny == SW_FALSE; } );
     }
 
@@ -111,13 +111,13 @@ namespace sw
 
     bool CreatureSpeciesDef::isFavoriteFood( const hashed_string& itemID ) const
     {
-        return VectorUtil::containsIf( _listFood, [&itemID]( const CatalogKey<ItemDef>& key )
+        return ContainerUtil::containsIf( _listFood, [&itemID]( const CatalogKey<ItemDef>& key )
         { return key.key() == itemID; } );
     }
 
     bool CreatureSpeciesDef::isFavoriteGift( const hashed_string& itemID ) const
     {
-        return VectorUtil::containsIf( _listGift, [&itemID]( const CatalogKey<ItemDef>& key )
+        return ContainerUtil::containsIf( _listGift, [&itemID]( const CatalogKey<ItemDef>& key )
         { return key.key() == itemID; } );
     }
 

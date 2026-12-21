@@ -252,7 +252,7 @@ namespace sw
             bValid = applyBoneOverride( boneOverride, sourceLabel ) && bValid;
         }
         rebuildReferenceModel(); // 고친 본의 자손까지 모델 공간이 바뀐다 — 아래 `addBone` 이 이어 붙이기 전에 다시 쌓는다
-        const bool bScalesByPelvis = VectorUtil::containsIf( variant._listBoneOverride, []( const SkeletonBoneOverride& boneOverride )
+        const bool bScalesByPelvis = ContainerUtil::containsIf( variant._listBoneOverride, []( const SkeletonBoneOverride& boneOverride )
         { return boneOverride._translationMode == RetargetTranslationMode::ScaleByPelvisHeight; } );
         if ( bValid && bScalesByPelvis )
         {

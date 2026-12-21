@@ -132,6 +132,9 @@ namespace sw
         expected<void> endpointRead = CacheEndpoint::parseEndpoint( endpoint, parsed );
         if ( endpointRead.has_value() == false )
             return unexpected( endpointRead.error() );
+        const expected<void> secretChecked = parsed.validateSecret( secret );
+        if ( secretChecked.has_value() == false )
+            return unexpected( secretChecked.error() );
         unique_ptr<ITLSContext> tlsContext;
         if ( parsed._bTLS == SW_TRUE )
         {
@@ -196,5 +199,12 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "cache endpoint: ca needs tls=1, the trust file is ignored without TLS" } );
         const TransportProtection protection = outEndpoint._bTLS == SW_TRUE ? TransportProtection::VerifiedTLS : TransportProtection::Plaintext;
         return TransportSecurity::validate( outEndpoint._host, protection, "a cache host off this machine needs tls=1 in the cache endpoint" );
+    }
+
+    expected<void> CacheEndpoint::validateSecret( string_view secret ) const
+    {
+        if ( secret.empty() && TransportSecurity::isLocalHost( _host ) == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "a cache host off this machine needs an AUTH password (the cache secret is empty)", _host } );
+        return {};
     }
 } // namespace sw

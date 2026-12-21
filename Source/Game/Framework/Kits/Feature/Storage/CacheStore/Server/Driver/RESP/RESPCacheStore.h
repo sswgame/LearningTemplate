@@ -155,8 +155,6 @@ namespace sw
         RESPConnection _commandConnection           SW_GUARDED_BY( _mutex );
         RESPConnection _subscribeConnection         SW_GUARDED_BY( _mutex );
         EventBuffer<CacheMessage>                   _messageBuffer;
-        vector<RESPReplyRecord>                     _listRecordScratch;
-        vector<RESPValue>                           _listPushScratch;
         vector<string> _listChannel                 SW_GUARDED_BY( _mutex ); ///< 구독 중인 채널이다. 접두어가 없는 이름이며 다시 연결하면 다시 구독한다
         deque<Operation>                            _listOperation;
         OnceInit<unique_ptr<IStreamTransport>>      _transport;

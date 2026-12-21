@@ -10,6 +10,7 @@
 #include "Game/Framework/Runtime/Online/Platform/LocalPlatformServices.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/LocalStoreContract.h"
 
 SW_TEST_FILE_BEGIN( TestLocalPlatformServices )
@@ -18,6 +19,20 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 플랫폼이 가진 통계 값을 반사 개발 칸 `_mapStat` 으로 읽습니다. */
+    struct LocalPlatformServicesTestAccess
+    {
+        static constexpr const utf8* kStatMapField = "_mapStat";
+
+        /** @brief @p statID 의 값입니다. 없으면 0 입니다. */
+        static int64 getStat( const LocalPlatformServices& platform, string_view statID )
+        {
+            const map<string, int64>& mapStat = test::ReflectedFieldRead::readReference<map<string, int64>>( platform, kStatMapField );
+            const auto                statIt  = mapStat.find( string( statID ) );
+            return statIt == mapStat.end() ? 0 : statIt->second;
+        }
+    };
+
     /** @brief 폴더 @p root 의 파일 저장소를 연 플랫폼입니다(게임이 여는 것과 같은 바닥). */
     struct LocalPlatformFixture
     {
@@ -140,8 +155,8 @@ SW_TEST_CASE( LocalPlatformServicesTest, ProgressSurvivesARestart )
     SW_REQUIRE_EQUAL( size_t{ 2 }, restarted->getUnlockedAchievements().size() );
     SW_EXPECT_EQUAL( string( "first_blood" ), restarted->getUnlockedAchievements()[0] );
     SW_EXPECT_EQUAL( string( "long run" ), restarted->getUnlockedAchievements()[1] );
-    SW_EXPECT_EQUAL( int64{ -3 }, restarted->getStat( "kills" ) );
-    SW_EXPECT_EQUAL( int64{ 0 }, restarted->getStat( "deaths" ) );
+    SW_EXPECT_EQUAL( int64{ -3 }, LocalPlatformServicesTestAccess::getStat( *restarted, "kills" ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, LocalPlatformServicesTestAccess::getStat( *restarted, "deaths" ) );
 }
 
 /** @brief [LocalPlatformServicesTest] 통계 슬롯을 두 번 쓰고 지금 파일을 깨뜨리면 다음 실행은 첫 세대 값으로 잇는다(예전 글 파일 쓰기는 봉투가 없어 깨진 파일을 잡지 못했다) */
@@ -162,7 +177,7 @@ SW_TEST_CASE( LocalPlatformServicesTest, CorruptSlotLoadsThePreviousGeneration )
         SW_EXPECT_LOG( "LocalStore.ReadPreviousGeneration" );
         restarted = fixture.makePlatform();
     }
-    SW_EXPECT_EQUAL( int64{ 3 }, restarted->getStat( "kills" ) );
+    SW_EXPECT_EQUAL( int64{ 3 }, LocalPlatformServicesTestAccess::getStat( *restarted, "kills" ) );
 }
 
 /** @brief [LocalPlatformServicesTest] 빈 이름은 거절하고, 줄바꿈 · `=` · 앞뒤 공백이 든 이름도 바이너리 슬롯이라 그대로 왕복한다(글 줄 형식은 다른 이름으로 읽었다) */
@@ -182,7 +197,7 @@ SW_TEST_CASE( LocalPlatformServicesTest, RefusesEmptyNamesAndKeepsOtherNamesVerb
     SW_REQUIRE_EQUAL( size_t{ 2 }, restarted->getUnlockedAchievements().size() );
     SW_EXPECT_EQUAL( string( "a\nb" ), restarted->getUnlockedAchievements()[0] );
     SW_EXPECT_EQUAL( string( " padded" ), restarted->getUnlockedAchievements()[1] );
-    SW_EXPECT_EQUAL( int64{ 5 }, restarted->getStat( "kills=99" ) );
+    SW_EXPECT_EQUAL( int64{ 5 }, LocalPlatformServicesTestAccess::getStat( *restarted, "kills=99" ) );
 }
 
 /** @brief [LocalPlatformServicesTest] 클라우드 파일은 왕복하고, 슬롯 이름 규칙 밖(폴더 밖 · 드라이브 · 대체 스트림 · 대문자)은 읽기 · 쓰기 모두 거절한다 */
@@ -219,7 +234,7 @@ SW_TEST_CASE( LocalPlatformServicesTest, RefusesSlotBytesOfAnotherFormat )
     }
     SW_EXPECT_LOG( "Format.HeadRefused" );
     const unique_ptr<LocalPlatformServices> platform = fixture.makePlatform();
-    SW_EXPECT_EQUAL( int64{ 0 }, platform->getStat( "wins" ) );
+    SW_EXPECT_EQUAL( int64{ 0 }, LocalPlatformServicesTestAccess::getStat( *platform, "wins" ) );
     SW_EXPECT_TRUE( platform->getUnlockedAchievements().empty() );
 }
 

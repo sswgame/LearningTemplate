@@ -187,11 +187,19 @@ namespace sw
         void revokeAccountSessions( uint64 accountID, LoginRevokeReason reason, UnixMilliseconds now, uint64 requestTag );
         /** @brief 세션 계정에 이름 · 비밀번호를 잇습니다. 해시를 돌리므로 @p clientKey 는 가입 · 로그인과 같은 시도 제한의 단위입니다(로그인한 사용자도 해시 줄을 제한 없이 잡지 못한다). */
         void linkCredential( const LoginSessionToken& token, const LoginCredential& credential, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
-        void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, UnixMilliseconds now, uint64 requestTag );
+        /**
+         * @brief 세션 계정에 외부 계정을 잇습니다. 비밀번호가 있는 계정은 제공자 확인 앞에서 @p password 를 다시 확인한다(탈퇴와 같은 시도 창 · 해시 줄). 틀리면 `WrongCredentials` 이고 제공자에 묻지 않는다.
+         * @details 비밀번호가 없는 계정(게스트 · 외부 로그인만)은 @p password 를 보지 않는다. @p clientKey 는 로그인과 같은 시도 제한의 단위다.
+         */
+        void linkPlatform( const LoginSessionToken& token, string_view provider, const SecretBytes& ticketBytes, const SecretText& password, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         void unlinkPlatform( const LoginSessionToken& token, string_view provider, UnixMilliseconds now, uint64 requestTag );
         void listLinks( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
-        /** @brief 탈퇴를 예약합니다. 유예 시간이 지나면 계정을 지우고 세션을 끊습니다. 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다. */
-        void requestDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
+        /**
+         * @brief 탈퇴를 예약합니다. 유예 시간이 지나면 계정을 지우고 세션을 끊습니다. 유예 안에 다시 로그인해 `cancelDeletion` 으로 취소할 수 있습니다.
+         * @details 비밀번호가 있는 계정은 @p password 를 다시 확인한다(세션 토큰만 훔쳐도 계정을 지우지 못하게). 로그인과 같은 시도 창(`acceptCredentialAttempt`)과 해시 줄을 지나므로
+         *          @p clientKey 는 로그인과 같은 단위다. 틀리면 `WrongCredentials` 이다. 비밀번호가 없는 계정(게스트 · 외부 로그인만)은 확인할 비밀이 없어 @p password 를 보지 않는다.
+         */
+        void requestDeletion( const LoginSessionToken& token, const SecretText& password, uint64 clientKey, UnixMilliseconds now, uint64 requestTag );
         void cancelDeletion( const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /** @brief 예약 시각이 지난 탈퇴 계정을 @p maxCount 개까지 지웁니다. 예약 작업이 분마다 부르며 완료는 없습니다. */
         void deleteDueAccounts( UnixMilliseconds now, int32 maxCount );
@@ -273,6 +281,11 @@ namespace sw
          * @details 그 (이름, 주소) 의 낯익은 곳 표지가 있으면 `login/familiar-account/`, 없으면 `login/account/` 를 센다(Microsoft Entra 스마트 잠금). 표지를 읽지 못하면 `kUnavailable` 이다.
          */
         void acceptAccountAttempt( const PasswordHashAdmission& admission, LoginGrant&& grant, uint64 requestTag, LoginCallInput&& input );
+        /**
+         * @brief 이미 있는 비밀번호를 확인하는 요청(로그인 · 탈퇴 재인증)의 시도 창을 차례로 세고, 모두 허용이면 해시를 맡깁니다. @p nameKey 는 정규화한 이름 키이고 규칙 밖 이름이면 비어 있습니다.
+         * @details 주소 짧은 창 · 긴 창 → (이름, 주소) 쌍 → 주소 → 계정 창 순서다. 거절은 `input._operation` 의 완료로 쌓는다.
+         */
+        void acceptCredentialAttempt( uint64 clientKey, const string& nameKey, LoginGrant&& grant, LoginCallInput&& input );
         /** @brief 시도 창을 지난 nonce 발급입니다. nonce 를 만들어 휘발 저장소에 없을 때만 씁니다. */
         void submitLoginNonce( uint64 requestTag );
         /** @brief 가입의 해시 · 커밋을 맡깁니다(`registerAccount` · `seedAccount`). */
@@ -308,10 +321,17 @@ namespace sw
         /** @brief 세션 토큰만 싣는 요청을 맡깁니다. */
         void submitTokenCall( LoginOperation operation, const LoginSessionToken& token, UnixMilliseconds now, uint64 requestTag );
         /**
-         * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
-         * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`).
+         * @brief 비밀번호를 해시하는 요청(가입 · 로그인 · 이름 연동 · 탈퇴 재인증)을 맡깁니다. 해시 줄 자리(티켓)를 먼저 잡고, 없으면 `kBusy` 로 끝내고 false 입니다.
+         * @details 가입 · 연동: 형식 확인 → 해시(새 솔트) → 커밋. 로그인: 읽기(`readLoginChallenge`) → 해시 → 커밋(`passwordLogin`). 탈퇴 · 외부 연동 재인증: 읽기(`readSessionChallenge`) → 해시 → 커밋(`requestDeletion` · `confirmPassword`).
          */
         bool submitPasswordCall( const PasswordHashAdmission& admission, LoginCallInput&& input );
+        /**
+         * @brief 세션의 비밀번호 재인증이 필요한 요청(탈퇴 · 외부 연동)을 시작합니다. 먼저 계정에 비밀번호가 있는지 읽고(`readSessionChallenge`), 있으면 시도 창 · 해시 줄 · 확인으로 보내고(`acceptCredentialAttempt`),
+         * 없으면 바로 이어 갑니다(탈퇴는 예약, 외부 연동은 제공자 확인).
+         */
+        void submitSessionChallengeRead( uint64 clientKey, LoginCallInput&& input );
+        /** @brief 비밀번호 확인을 마친(또는 필요 없는) 외부 연동을 제공자 확인으로 잇습니다. */
+        void resumeLinkPlatform( const LoginCallInput& input );
         /** @brief 로그인의 읽기 단계를 맡깁니다. */
         void submitLoginRead( uint64 callID );
         /** @brief 비밀번호 요청 @p callID 의 해시를 줄에 맡깁니다(자리는 요청이 든 티켓). */
@@ -344,26 +364,25 @@ namespace sw
         vector<PlatformLoginRevocation>                                    _listRevocationScratch;
         PendingRequestTable<ProviderRequestKey, PlatformLoginRevocation>   _revocations; ///< 제공자에 맡긴 연동 철회(완료가 대기열 항목을 지운다)
         PROPERTY( Transient )
-        unordered_map<uint64, uint64>          _mapAccountToSession;  ///< 이 프로세스에 접속해 있는 계정에서 세션으로 가는 맵이다
-        unordered_map<uint64, AccountIdentity> _mapAccountToIdentity; ///< 접속해 있는 계정의 신원이다. 디렉터리가 쓴다
-        unordered_map<string, uint64>          _mapNameKeyToAccount;  ///< 소문자 이름에서 계정으로 가는 맵이다. 접속해 있는 계정만 담는다
-        ILoginCrypto*                          _pCrypto;
-        const RemoteConfig*                    _pRemoteConfig;
-        const LoginSecretVault*                _pSecretVault;
-        size_t                                 _refreshCursor;
-        ServicePeriodicJob                     _revocationScanJob;          ///< 철회 대기열 읽기이다(`_revocationScan` 주기)
-        string                                 _revocationScanCursor;       ///< 다음 철회 대기열 읽기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
-        ServiceBackfillJob                     _afterDeleteReplay;          ///< 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAfterDeleteAccount`)
-        Duration                               _afterDeleteReplayRollout{}; ///< 다시 돌기의 순차 배포 창(`setAfterDeleteAccount`)
-        ServiceStoreTracker                    _store;                      ///< 저장소에 맡긴 일의 앞이다
-        Subscription                           _cacheReplyOwner;            ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
-        CacheStoreRouter*                      _pRouter{ nullptr };         ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
-        SharedWindowCounter                    _sharedWindow;               ///< 서버 전체 시도 창(주소의 짧은 창 · 긴 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
-        vector<AfterDeleteAccountEntry>        _listAfterDeleteAccount;     ///< 탈퇴 뒤 키트 정리 훅(`setAfterDeleteAccount`)
-        PROPERTY( Transient )
-        PasswordHashQueue                                    _hashQueue;        ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
-        unordered_map<uint64, unique_ptr<LoginPasswordCall>> _mapPasswordCall;  ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
-        unordered_map<uint64, uint64>                        _mapHashJobToCall; ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
+        unordered_map<uint64, uint64>                        _mapAccountToSession;  ///< 이 프로세스에 접속해 있는 계정에서 세션으로 가는 맵이다
+        unordered_map<uint64, AccountIdentity>               _mapAccountToIdentity; ///< 접속해 있는 계정의 신원이다. 디렉터리가 쓴다
+        unordered_map<string, uint64>                        _mapNameKeyToAccount;  ///< 소문자 이름에서 계정으로 가는 맵이다. 접속해 있는 계정만 담는다
+        ILoginCrypto*                                        _pCrypto;
+        const RemoteConfig*                                  _pRemoteConfig;
+        const LoginSecretVault*                              _pSecretVault;
+        size_t                                               _refreshCursor;
+        ServicePeriodicJob                                   _revocationScanJob;          ///< 철회 대기열 읽기이다(`_revocationScan` 주기)
+        string                                               _revocationScanCursor;       ///< 다음 철회 대기열 읽기가 이 키 뒤에서 잇는다. 비면 처음부터 읽는다
+        ServiceBackfillJob                                   _afterDeleteReplay;          ///< 판이 오른 탈퇴 훅 다시 돌기(`LoginStoreLogic::replayAfterDeleteAccount`)
+        Duration                                             _afterDeleteReplayRollout{}; ///< 다시 돌기의 순차 배포 창(`setAfterDeleteAccount`)
+        ServiceStoreTracker                                  _store;                      ///< 저장소에 맡긴 일의 앞이다
+        Subscription                                         _cacheReplyOwner;            ///< 라우터 답의 주인 몫(`attachCache` 가 열고 `shutdown` 이 놓는다)
+        CacheStoreRouter*                                    _pRouter{ nullptr };         ///< 서버 사이에 나누는 휘발 저장소이다(빌려 쓴다, `attachCache`)
+        SharedWindowCounter                                  _sharedWindow;               ///< 서버 전체 시도 창(주소의 짧은 창 · 긴 창 · (이름, 주소) 쌍 창)을 센다. `attachCache` 가 붙이고 `shutdown` 이 뗀다
+        vector<AfterDeleteAccountEntry>                      _listAfterDeleteAccount;     ///< 탈퇴 뒤 키트 정리 훅(`setAfterDeleteAccount`)
+        PasswordHashQueue                                    _hashQueue;                  ///< 비밀번호 해시 줄(작업 풀 위, 상한 있음). 아래 요청 표보다 먼저 선다 — 요청이 든 티켓이 먼저 사라진다
+        unordered_map<uint64, unique_ptr<LoginPasswordCall>> _mapPasswordCall;            ///< 진행 중인 비밀번호 요청(단계 사이에 입력 · 티켓 · 문제를 든다)
+        unordered_map<uint64, uint64>                        _mapHashJobToCall;           ///< 해시 줄의 일 번호 → 비밀번호 요청 번호
         vector<PasswordHashCompletion>                       _listHashCompletionScratch;
         unordered_set<uint64>                                _uniqueSetAbandonedTag; ///< 연결이 닫혀 커밋하지 않을 요청 태그(완료를 쌓을 때 뺀다)
         IDAllocator<uint64>                                  _passwordCallIDAllocator;

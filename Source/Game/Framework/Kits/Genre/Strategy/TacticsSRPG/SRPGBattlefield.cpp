@@ -315,7 +315,7 @@ namespace sw
 
     bool SRPGBattlefield::isPhaseFinished() const
     {
-        const bool bAnyPending = VectorUtil::containsIf( _listUnit, [this]( const SRPGUnit& unit )
+        const bool bAnyPending = ContainerUtil::containsIf( _listUnit, [this]( const SRPGUnit& unit )
         { return unit._team == _phaseTeam && unit._bAlive == SW_TRUE && unit._bActed == SW_FALSE; } );
         return bAnyPending == false;
     }
@@ -660,12 +660,8 @@ namespace sw
 
     int32 SRPGBattlefield::countAlive( int32 team ) const
     {
-        int32 count = 0;
-        for ( const SRPGUnit& unit : _listUnit )
-        {
-            count += unit._team == team && unit._bAlive == SW_TRUE ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _listUnit, [team]( const SRPGUnit& unit )
+        { return unit._team == team && unit._bAlive == SW_TRUE; } );
     }
 
     SRPGUnit* SRPGBattlefield::editUnit( int32 unitIndex )

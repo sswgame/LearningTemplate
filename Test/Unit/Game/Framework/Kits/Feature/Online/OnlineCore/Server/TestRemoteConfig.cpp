@@ -4,9 +4,10 @@
 #include "Game/Framework/Runtime/Online/Config/Server/RemoteConfig.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 
-#include <limits>
-
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+
+#include <limits>
 
 SW_TEST_FILE_BEGIN( TestRemoteConfig )
 
@@ -17,6 +18,14 @@ using namespace sw;
 
 namespace
 {
+    /** @brief 저장소에 맡기고 아직 회수하지 않은 작업 수를 `PROPERTY( Transient )` 개발 구성 칸 `_store` 로 읽는 테스트 창구입니다. */
+    struct RemoteConfigTestAccess
+    {
+        static constexpr const utf8* kStoreField = "_store";
+
+        static int32 getPendingJobCount( const RemoteConfig& config ) { return test::ReflectedFieldRead::readReference<ServiceStoreTracker>( config, kStoreField ).getOpenCount(); }
+    };
+
     ServiceAuditEntry makeAudit( int64 timeMs )
     {
         ServiceAuditEntry audit;
@@ -76,9 +85,9 @@ SW_TEST_CASE( RemoteConfigTest, ReloadReadsValuesAndTheSnapshotHash )
 
     RemoteConfig reader; // 다른 서버 — 다시 읽어야 안다
     reader.requestReload( front );
-    SW_EXPECT_EQUAL( 1, reader.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 1, RemoteConfigTestAccess::getPendingJobCount( reader ) );
     (void)front.pollCompletions();
-    SW_EXPECT_EQUAL( 0, reader.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 0, RemoteConfigTestAccess::getPendingJobCount( reader ) );
     int64 minimumBuild = 0;
     SW_EXPECT_TRUE( reader.findInteger( "account.minimum_build.windows", minimumBuild ) );
     SW_EXPECT_EQUAL( int64( 42 ), minimumBuild );
@@ -201,11 +210,11 @@ SW_TEST_CASE( RemoteConfigTest, ReloadIsNotQueuedWhileOneIsInFlight )
     RemoteConfig          config;
     config.requestReload( front );
     config.requestReload( front );
-    SW_EXPECT_EQUAL( 1, config.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 1, RemoteConfigTestAccess::getPendingJobCount( config ) );
     (void)front.pollCompletions();
-    SW_EXPECT_EQUAL( 0, config.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 0, RemoteConfigTestAccess::getPendingJobCount( config ) );
     config.requestReload( front ); // 끝난 뒤에는 다시 맡긴다
-    SW_EXPECT_EQUAL( 1, config.getPendingJobCount() );
+    SW_EXPECT_EQUAL( 1, RemoteConfigTestAccess::getPendingJobCount( config ) );
     (void)front.pollCompletions();
     SW_EXPECT_TRUE( config.getLastReloadResult() == ServiceStoreResult::Ok );
     front.shutdown();

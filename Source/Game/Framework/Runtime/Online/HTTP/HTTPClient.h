@@ -43,6 +43,7 @@
 #include "Foundation/Network/NetAddress.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/StreamPeer.h"
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
@@ -53,9 +54,12 @@ namespace sw
      * @class HTTPClient
      * @brief HTTP 클라이언트 하나입니다. `submitRequest`, `pollResponses`, `update`, `waitForProgress` 는 한 스레드(주인)에서 부른다.
      */
+    REFLECT( DevOnly )
     class SW_GAME_API HTTPClient final : public IStreamHandler
     {
     public:
+        REFLECT_DEV_BODY();
+
         static constexpr const utf8* kHTTP2ProtocolID = "h2";       ///< HTTP/2 의 ALPN 프로토콜 식별자(RFC 9113 3.1)
         static constexpr const utf8* kHTTP1ProtocolID = "http/1.1"; ///< HTTP/1.1 의 ALPN 프로토콜 식별자(RFC 7301 6)
 
@@ -90,10 +94,6 @@ namespace sw
         void waitForProgress( Duration maxWait );
         /** @brief 끝난 응답을 @p outListResponse 뒤에 붙입니다. 붙인 수입니다. */
         int32 pollResponses( vector<HTTPClientResponse>& outListResponse );
-        /** @brief 끝나지 않은 요청 수(기다리는 것 + 날아가는 것)입니다. */
-        int32 getPendingCount() const;
-        /** @brief 열려 있는 연결의 수입니다(테스트가 연결 재사용을 봅니다). */
-        int32 getSessionCount() const;
 
         // IStreamHandler: I/O 스레드
         void onStreamOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
@@ -122,7 +122,8 @@ namespace sw
             HTTPProtocolMode    _protocolMode{ HTTPProtocolMode::Negotiated };
         };
 
-        /** @brief 연결 하나입니다. */
+    public:
+        /** @brief 연결 하나입니다. 값 구조체뿐이라 공개하고, 테스트가 반사 개발 칸 `_mapSession` 의 원소 형식을 이름으로 쓴다. */
         struct Session
         {
             unique_ptr<StreamPeer>                       _link{};        ///< 연결을 맺은 뒤에 연다(`connectSessionLocked`). 연결 핸들은 링크만 든다
@@ -145,6 +146,7 @@ namespace sw
             StreamConnectionHandle getHandle() const { return _link != nullptr ? _link->getHandle() : StreamConnectionHandle{}; }
         };
 
+    private:
         /** @brief 잠금 안에서 부릅니다. 연결 칸을 만들어 표에 넣습니다(아직 연결하지 않는다). */
         Session& addSessionLocked( ITLSContext* pTLSContext, string_view key ) SW_REQUIRES_LOCK( _mutex );
         /** @brief 잠금 안에서 부릅니다. 호스트의 연결을 만들고(숫자 주소면 바로 연결, 이름이면 해석을 맡긴다) 돌려줍니다. 연결하지 못하면 nullptr. */
@@ -183,12 +185,15 @@ namespace sw
         /** @brief 잠금 안에서 부릅니다. 끝난 응답을 쌓고 기다리는 주인(`waitForProgress`)을 깨웁니다. */
         void     addDoneLocked( HTTPClientResponse&& response ) SW_REQUIRES_LOCK( _mutex );
         Session* findByHandleLocked( StreamConnectionHandle handle ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 잠금 안에서 부릅니다. 끝나지 않은 요청 수입니다. 동시 상한(`_maxConcurrentRequests`)과 `getPendingCount` 가 함께 씁니다. */
+        /** @brief 잠금 안에서 부릅니다. 끝나지 않은 요청 수(기다리는 것 + 날아가는 것)입니다. 동시 상한(`_maxConcurrentRequests`)이 쓰고, 테스트는 개발 메서드로 부른다. */
+        FUNCTION( DevOnly )
         int32 countPendingLocked() const SW_REQUIRES_LOCK( _mutex );
 
     private:
-        const IClock&                                            _clock;
-        mutable mutex                                            _mutex;
+        const IClock& _clock;
+        PROPERTY( Transient ) ///< 테스트가 잠금을 쥐고 연결 수 · 끝나지 않은 요청 수를 읽는다(개발 구성 칸)
+        mutable mutex _mutex;
+        PROPERTY( Transient )
         unordered_map<uint64, unique_ptr<Session>> _mapSession   SW_GUARDED_BY( _mutex ); ///< 연결 id → 연결
         unordered_map<string, uint64> _mapKeyToSession           SW_GUARDED_BY( _mutex ); ///< 새 요청을 받는 연결(호스트:포트). 프로토콜이 정해지기 전이거나 HTTP/2 인 것만 든다
         unordered_map<uint64, uint64> _mapHandleToSession        SW_GUARDED_BY( _mutex ); ///< 스트림 연결(packed) → 연결 id

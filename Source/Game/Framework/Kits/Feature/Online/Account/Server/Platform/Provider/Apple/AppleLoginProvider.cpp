@@ -3,7 +3,6 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
 
 #include "Core/Base/ReadResult.h"
-#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Config/Server/ServerSecret.h"
@@ -72,32 +71,21 @@ namespace sw
         return settings._revokeURL.empty() ? SecureURL::parse( kDefaultRevokeURL ).value() : settings._revokeURL;
     }
 
+    const string& AppleLoginProvider::getClientID() const
+    {
+        SW_ASSERT( _settings._listClientID.empty() == false && "the apple provider settings need a client id (PlatformLoginProviderConfig::isValidSettings)" );
+        return _settings._listClientID.front();
+    }
+
     SecretText AppleLoginProvider::makeClientSecret( UnixMilliseconds now )
     {
         using Internal = AppleLoginProviderInternal;
         if ( _clientSecret.empty() == false && now + Internal::kSecretRefreshMargin < _secretExpires )
             return _clientSecret;
-        const int64            issuedAtSec = now.toSeconds();
-        const UnixMilliseconds expiresAt   = now + Internal::kSecretLifetime;
-        const string           clientID    = _settings._listClientID.empty() ? string() : _settings._listClientID.front();
-        JSONWriter             writer;
-        writer.beginObject();
-        writer.key( "iss" );
-        writer.valueString( _settings._teamID );
-        writer.key( "iat" );
-        writer.valueInt( issuedAtSec );
-        writer.key( "exp" );
-        writer.valueInt( expiresAt.toSeconds() );
-        writer.key( "aud" );
-        writer.valueString( kAudience );
-        writer.key( "sub" );
-        writer.valueString( clientID );
-        writer.endObject();
-        const auto payload = writer.finish();
-        string     secret;
-        const bool bSigned =
-            payload.has_value() && JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, *payload, _signingKeyPem.reveal(), secret );
-        if ( bSigned == false )
+        const UnixMilliseconds expiresAt = now + Internal::kSecretLifetime;
+        const JWTClaims        claims{ _settings._teamID, now, expiresAt, kAudience, "sub", getClientID() };
+        string                 secret;
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::EcdsaP256Sha256, _settings._signingKeyID, _signingKeyPem.reveal(), secret ) == false )
         {
             SW_LOG_ERROR_ID( "AppleLoginProvider.CouldNotSignClient", "Could not sign the client secret of login provider '%#' with its key", _settings._name.c_str() );
             return {};
@@ -108,7 +96,7 @@ namespace sw
         return _clientSecret;
     }
 
-    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm, UnixMilliseconds /*now*/ )
+    uint64 AppleLoginProvider::submitForm( const SecureURL& url, const vector<HTTPHeader>& listForm )
     {
         HTTPClientRequest request;
         request._method  = HTTPMethod::Post;
@@ -156,11 +144,11 @@ namespace sw
             return;
         }
         vector<HTTPHeader> listForm;
-        listForm.push_back( HTTPHeader{ "client_id", _settings._listClientID.front() } );
+        listForm.push_back( HTTPHeader{ "client_id", getClientID() } );
         listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } ); // 폼 칸은 사라질 때 지운다(`HTTPHeader`)
         listForm.push_back( HTTPHeader{ "code", string( code.reveal() ) } );
         listForm.push_back( HTTPHeader{ "grant_type", "authorization_code" } );
-        (void)_exchangeTable.track( submitForm( _tokenURL, listForm, _now ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
+        (void)_exchangeTable.track( submitForm( _tokenURL, listForm ), 0, [this, verified = std::move( verified )]( const HTTPClientResponse& response )
         { finishExchange( verified, response ); } ); // 요청 번호는 겹치지 않는다
     }
 
@@ -219,11 +207,11 @@ namespace sw
             return revocationID;
         }
         vector<HTTPHeader> listForm;
-        listForm.push_back( HTTPHeader{ "client_id", _settings._listClientID.front() } );
+        listForm.push_back( HTTPHeader{ "client_id", getClientID() } );
         listForm.push_back( HTTPHeader{ "client_secret", string( clientSecret.reveal() ) } );
         listForm.push_back( HTTPHeader{ "token", string( linkSecret ) } );
         listForm.push_back( HTTPHeader{ "token_type_hint", "refresh_token" } );
-        (void)_exchangeTable.track( submitForm( _revokeURL, listForm, now ), 0, [this, revocationID]( const HTTPClientResponse& response )
+        (void)_exchangeTable.track( submitForm( _revokeURL, listForm ), 0, [this, revocationID]( const HTTPClientResponse& response )
         { finishRevocation( revocationID, response ); } ); // 요청 번호는 겹치지 않는다
         return revocationID;
     }

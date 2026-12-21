@@ -18,14 +18,8 @@ namespace
     {
         OfferDef def{};
         def._id = "gem_from_gold";
-        OfferPrice price{};
-        price._currencyID = LedgerAssetID::parseOrEmpty( "cur.gold" );
-        price._amount     = 100;
-        def._listPrice.push_back( price );
-        OfferGrant grant{};
-        grant._assetID = LedgerAssetID::parseOrEmpty( "cur.gem" );
-        grant._amount  = 1;
-        def._listGrant.push_back( grant );
+        def._listPrice.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 100 } );
+        def._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gem" ), 1 } );
         def._maxCountPerPurchase = 5;
         return def;
     }

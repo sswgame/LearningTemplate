@@ -202,7 +202,7 @@ namespace sw
         }
         bool isTileInFlight( const int2& tile ) const
         {
-            return VectorUtil::containsIf( _listJob, [&tile]( const unique_ptr<NavTileBakeJob>& pJob )
+            return ContainerUtil::containsIf( _listJob, [&tile]( const unique_ptr<NavTileBakeJob>& pJob )
             { return pJob->_tileX == tile._x && pJob->_tileZ == tile._y; } );
         }
 

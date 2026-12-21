@@ -345,12 +345,8 @@ namespace sw
 
     int32 JRPGParty::countAlive() const
     {
-        int32 count = 0;
-        for ( const JRPGMember& member : _listMember )
-        {
-            count += member.isAlive() ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _listMember, []( const JRPGMember& member )
+        { return member.isAlive(); } );
     }
 
     optional<int32> JRPGParty::findMemberIndex( const hashed_string& memberID ) const

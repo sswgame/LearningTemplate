@@ -642,7 +642,7 @@ namespace sw
         shapeText( text, style, chain, pListSpan );
         const uint32 glyphCount = static_cast<uint32>( _listShapedScratch.size() );
         resolveGlyphLevels( text, style._paragraphDirection );
-        const bool                 bReorder       = VectorUtil::containsIf( _listGlyphLevelScratch, []( uint8 level )
+        const bool                 bReorder       = ContainerUtil::containsIf( _listGlyphLevelScratch, []( uint8 level )
                               { return level != 0; } ); // 모두 0 이면 줄 안 재배열을 건너뛴다
         const uint8                paragraphLevel = TextBidi::getParagraphLevel( style._paragraphDirection );
         const bool                 bWrap          = style._bWrap && maxWidth > 0.0f;

@@ -484,7 +484,7 @@ namespace sw
         return sendPushToConnection( connection, kind, body );
     }
 
-    bool OnlineServiceHost::sendPushFrom( AccountID senderID, [[maybe_unused]] AccountID accountID, uint16 kind, const BitWriter& body )
+    bool OnlineServiceHost::sendPushFrom( AccountID senderID, AccountID accountID, uint16 kind, const BitWriter& body )
     {
         StreamConnectionHandle connection;
         if ( findConnection( accountID, connection ) == false )
@@ -559,7 +559,7 @@ namespace sw
             return;
         const string topic = _listBusSubscription[*index]._topic;
         VectorUtil::removeAt( _listBusSubscription, static_cast<size_t>( *index ) );
-        const bool bTopicStillOpen = VectorUtil::containsIf( _listBusSubscription, [&topic]( const BusSubscription& subscription )
+        const bool bTopicStillOpen = ContainerUtil::containsIf( _listBusSubscription, [&topic]( const BusSubscription& subscription )
         { return subscription._topic == topic; } );
         if ( bTopicStillOpen == false )
             _settings._pServerBusTransport->unsubscribe( topic );

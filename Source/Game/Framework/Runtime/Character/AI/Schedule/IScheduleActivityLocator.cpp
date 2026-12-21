@@ -33,7 +33,7 @@ namespace sw
 
     int32 ScheduleReservationList::countOthersOverlapping( const hashed_string& npc, const ScheduleSlotKey& slot, int32 day, int32 startMinute, int32 endMinute ) const
     {
-        return VectorUtil::countIf( _listReservation, [&]( const ScheduleReservation& reservation )
+        return ContainerUtil::countIf( _listReservation, [&]( const ScheduleReservation& reservation )
         {
             return reservation._npc != npc && reservation._slot == slot && reservation._day == day && reservation.overlaps( startMinute, endMinute );
         } );

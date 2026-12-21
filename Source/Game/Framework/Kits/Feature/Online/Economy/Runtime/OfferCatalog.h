@@ -1,6 +1,6 @@
 /**
  * @file OfferCatalog.h
- * @brief 상품(가격표)입니다. 형식은 `<OfferCatalog><Offer id="starter_pack" limit="1" maxCount="1" startMs="0" endMs="0"><Price currency="cur.gem" amount="100"/>
+ * @brief 상품(가격표)입니다. 형식은 `<OfferCatalog><Offer id="starter_pack" limit="1" maxCount="1" startMs="0" endMs="0"><Price asset="cur.gem" amount="100"/>
  *        <Grant asset="item.sword" amount="1"/><Grant asset="cur.gold" amount="500"/></Offer><Offer id="gem_100"><Product store="apple" id="com.x.gem100"/>
  *        <Grant asset="cur.gem_paid" amount="100"/></Offer></OfferCatalog>` 입니다.
  * @details 상품은 가격(`<Price>`, 화폐로 산다)과 스토어 상품(`<Product>`, 결제 영수증으로 받는다) 중 하나만 가진다. 지급은 하나 이상이다.
@@ -29,36 +29,6 @@ namespace sw
     class ItemCatalog;
     class XMLNode;
 
-    /** @brief 가격 항목 하나입니다. 화폐(가상이면 재원 순서로)와 양을 가집니다. 양의 상한은 원장 다리 하나(`LedgerConstant::kMaxAmount`, 읽는 쪽이 확인한다)입니다. */
-    REFLECT()
-    struct OfferPrice
-    {
-        REFLECT_BODY();
-
-        PROPERTY( HandRead, Name = "currency" )
-        LedgerAssetID _currencyID{}; ///< `currency` 속성. 원장 형식 검증과 함께 카탈로그 읽기(`OfferCatalog::loadOffer`)가 손으로 넣는다
-        PROPERTY( Required, Min = 1 )
-        int64 _amount{ 0 };
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 지급 항목 하나입니다. 자산과 양을 가집니다. 양의 상한은 원장 다리 하나(`LedgerConstant::kMaxAmount`, 읽는 쪽이 확인한다)입니다. */
-    REFLECT()
-    struct OfferGrant
-    {
-        REFLECT_BODY();
-
-        PROPERTY( HandRead, Name = "asset" )
-        LedgerAssetID _assetID{}; ///< `asset` 속성. 원장 형식 검증과 함께 카탈로그 읽기(`OfferCatalog::loadOffer`)가 손으로 넣는다
-        PROPERTY( Required, Min = 1 )
-        int64 _amount{ 0 };
-    };
-} // namespace sw
-
-namespace sw
-{
     /** @brief 스토어 상품 하나입니다. 스토어 이름과 스토어의 상품 id 를 가집니다. */
     REFLECT()
     struct OfferProduct
@@ -80,9 +50,9 @@ namespace sw
     {
         REFLECT_BODY();
 
-        vector<OfferPrice>   _listPrice{};   ///< `<Price>` 자식에서 읽는다
-        vector<OfferGrant>   _listGrant{};   ///< `<Grant>` 자식에서 읽는다
-        vector<OfferProduct> _listProduct{}; ///< `<Product>` 자식에서 읽는다
+        vector<LedgerAssetAmount> _listPrice{};   ///< `<Price asset amount>` 자식에서 읽는다. 화폐(가상이면 재원 순서로)와 양이다
+        vector<LedgerAssetAmount> _listGrant{};   ///< `<Grant asset amount>` 자식에서 읽는다
+        vector<OfferProduct>      _listProduct{}; ///< `<Product>` 자식에서 읽는다
         PROPERTY( Required )
         string _id{};
         PROPERTY( Name = "startMs" )

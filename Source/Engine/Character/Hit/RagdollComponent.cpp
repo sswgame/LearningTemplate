@@ -49,7 +49,7 @@ namespace sw
     {
         if ( _state != RagdollState::Animated || _flinchLayer.has_value() )
             return true;
-        return VectorUtil::containsIf( _listReactionTime, []( const float32 reactionTime )
+        return ContainerUtil::containsIf( _listReactionTime, []( const float32 reactionTime )
         { return reactionTime > 0.0f; } );
     }
 

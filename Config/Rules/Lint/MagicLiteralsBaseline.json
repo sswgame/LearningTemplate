@@ -445,7 +445,6 @@
     "Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp": {"integer": 6},
     "Source/Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.cpp": {"integer": 12},
-    "Source/Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsTypes.h": {"minus-one": 1},
     "Source/Game/Framework/Kits/Feature/Online/Social/Server/SocialCounts.cpp": {"minus-one": 3},
     "Source/Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPParser.cpp": {"minus-one": 4, "integer": 1},
     "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresCodec.cpp": {"integer": 1},

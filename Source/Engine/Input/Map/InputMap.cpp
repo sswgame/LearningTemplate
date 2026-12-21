@@ -526,7 +526,7 @@ namespace sw
         const ActionEntry* pEntry = findAction( action );
         if ( pEntry == nullptr )
             return false;
-        return VectorUtil::containsIf( pEntry->_listBinding, []( const BindingEntry& entry )
+        return ContainerUtil::containsIf( pEntry->_listBinding, []( const BindingEntry& entry )
         { return entry._binding.hasSameDefinition( entry._defaultBinding ) == false; } );
     }
 

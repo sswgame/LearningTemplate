@@ -82,7 +82,7 @@ namespace sw
 
     uint32 PairedAnimationSession::getPlayingRoleCount() const
     {
-        return static_cast<uint32>( VectorUtil::countIf( _listRole, []( const RoleState& role )
+        return static_cast<uint32>( ContainerUtil::countIf( _listRole, []( const RoleState& role )
         { return role._stage == PairedAnimationRoleStage::Playing; } ) );
     }
 

@@ -34,16 +34,16 @@ namespace
 
     const utf8* const kOfferXML = R"(<OfferCatalog>
   <Offer id="starter_pack" limit="1">
-    <Price currency="cur.gem" amount="100"/>
+    <Price asset="cur.gem" amount="100"/>
     <Grant asset="item.sword" amount="1"/>
     <Grant asset="cur.gold" amount="500"/>
   </Offer>
   <Offer id="castle">
-    <Price currency="cur.gem" amount="100000"/>
+    <Price asset="cur.gem" amount="100000"/>
     <Grant asset="item.castle" amount="1"/>
   </Offer>
   <Offer id="expired" endMs="1000">
-    <Price currency="cur.gold" amount="1"/>
+    <Price asset="cur.gold" amount="1"/>
     <Grant asset="item.hat" amount="1"/>
   </Offer>
 </OfferCatalog>)";
@@ -117,7 +117,7 @@ SW_TEST_CASE( EconomyPurchaseTest, ReplayComesBeforeOfferChecks )
     SW_REQUIRE_TRUE( buy( fixture.database, fixture.currencies, fixture.offers, "starter_pack", 1 ) == EconomyResult::Ok );
     const uint64 hashAfterFirst = fixture.database.computeContentHash();
     OfferCatalog withoutOffer;
-    SW_REQUIRE_TRUE( withoutOffer.loadFromDetachedText( R"(<OfferCatalog><Offer id="other"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( withoutOffer.loadFromDetachedText( R"(<OfferCatalog><Offer id="other"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
     EconomyPurchaseInput input;
     input._offerID    = "starter_pack";
     input._journalKey = LedgerJournalKey::makeFromIdempotency( LedgerJournalKey::makeAccountScope( kBuyer ), 7, 1 );
@@ -176,10 +176,10 @@ SW_TEST_CASE( EconomyPurchaseTest, CatalogRejectsAssetIDsOutsideTheLedgerRule )
     SW_EXPECT_LOG( "OfferCatalog.LegAssetInvalid" );
     OfferCatalog offers;
     SW_EXPECT_FALSE( offers.loadFromDetachedText( R"(<OfferCatalog>
-  <Offer id="good"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer>
-  <Offer id="bad_grant"><Price currency="cur.gold" amount="1"/><Grant asset="Item.Hat" amount="1"/></Offer>
-  <Offer id="bad_price"><Price currency="" amount="1"/><Grant asset="item.hat" amount="1"/></Offer>
-  <Offer id="no_asset"><Price currency="cur.gold" amount="1"/><Grant amount="1"/></Offer>
+  <Offer id="good"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer>
+  <Offer id="bad_grant"><Price asset="cur.gold" amount="1"/><Grant asset="Item.Hat" amount="1"/></Offer>
+  <Offer id="bad_price"><Price asset="" amount="1"/><Grant asset="item.hat" amount="1"/></Offer>
+  <Offer id="no_asset"><Price asset="cur.gold" amount="1"/><Grant amount="1"/></Offer>
 </OfferCatalog>)",
                                                   "test" ) );
     SW_EXPECT_TRUE( offers.getOffers().empty() );
@@ -201,7 +201,7 @@ SW_TEST_CASE( EconomyPurchaseTest, OfferWithUndefinedAssetFailsTheStartupCheck )
     ItemCatalog items;
     SW_REQUIRE_TRUE( items.loadFromDetachedText( R"(<ItemCatalog><Item id="hat"/></ItemCatalog>)", "test" ) );
     OfferCatalog defined;
-    SW_REQUIRE_TRUE( defined.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price currency="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( defined.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price asset="cur.gold" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
     SW_EXPECT_FALSE( defined.findUndefinedAsset( currencies, &items ).has_value() );
     SW_EXPECT_TRUE( defined.findUndefinedAsset( currencies, nullptr ).has_value() ); // 아이템 카탈로그 없이는 대조할 수 없다
 
@@ -213,11 +213,11 @@ SW_TEST_CASE( EconomyPurchaseTest, OfferWithUndefinedAssetFailsTheStartupCheck )
     SW_EXPECT_TRUE( description->find( "gems" ) != string::npos && description->find( "cur.gem_paid" ) != string::npos );
 
     OfferCatalog undefinedPrice;
-    SW_REQUIRE_TRUE( undefinedPrice.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price currency="cur.gem" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( undefinedPrice.loadFromDetachedText( R"(<OfferCatalog><Offer id="hat"><Price asset="cur.gem" amount="1"/><Grant asset="item.hat" amount="1"/></Offer></OfferCatalog>)", "test" ) );
     SW_EXPECT_TRUE( undefinedPrice.findUndefinedAsset( currencies, &items ).has_value() );
 
     OfferCatalog undefinedItem;
-    SW_REQUIRE_TRUE( undefinedItem.loadFromDetachedText( R"(<OfferCatalog><Offer id="crown"><Price currency="cur.gold" amount="1"/><Grant asset="item.crown" amount="1"/></Offer></OfferCatalog>)", "test" ) );
+    SW_REQUIRE_TRUE( undefinedItem.loadFromDetachedText( R"(<OfferCatalog><Offer id="crown"><Price asset="cur.gold" amount="1"/><Grant asset="item.crown" amount="1"/></Offer></OfferCatalog>)", "test" ) );
     const optional<string> itemDescription = undefinedItem.findUndefinedAsset( currencies, &items );
     SW_REQUIRE_TRUE( itemDescription.has_value() );
     SW_EXPECT_TRUE( itemDescription->find( "item.crown" ) != string::npos );

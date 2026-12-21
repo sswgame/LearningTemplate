@@ -62,7 +62,7 @@ namespace sw
 
             static bool hasAnyLimit( span<const RigJointLimit> listLimit )
             {
-                return VectorUtil::containsIf( listLimit, []( const RigJointLimit& limit )
+                return ContainerUtil::containsIf( listLimit, []( const RigJointLimit& limit )
                 { return limit._type != RigJointLimitKind::None; } );
             }
         };

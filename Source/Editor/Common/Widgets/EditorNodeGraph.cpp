@@ -453,7 +453,7 @@ namespace sw::editor
     {
         if ( inoutUniqueSeeded.size() == listComment.size() )
         {
-            const bool bAllPresent = VectorUtil::containsIf( listComment, [&inoutUniqueSeeded]( const GraphCommentBox& comment )
+            const bool bAllPresent = ContainerUtil::containsIf( listComment, [&inoutUniqueSeeded]( const GraphCommentBox& comment )
             { return ContainerUtil::contains( inoutUniqueSeeded, comment._id ) == false; } ) == false;
             if ( bAllPresent )
                 return; // 거의 모든 프레임 — 지운 상자가 없다

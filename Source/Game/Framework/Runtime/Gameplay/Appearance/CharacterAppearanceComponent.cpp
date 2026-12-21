@@ -820,7 +820,7 @@ namespace sw
 
     bool CharacterAppearanceComponent::hasMergedParts() const
     {
-        return VectorUtil::containsIf( _listSpawnedPart, []( const SpawnedPart& spawned )
+        return ContainerUtil::containsIf( _listSpawnedPart, []( const SpawnedPart& spawned )
         { return spawned._bMerged == SW_TRUE; } );
     }
 
@@ -1799,7 +1799,7 @@ namespace sw
     {
         if ( _fitTablesLoad.isLoading() )
             return true;
-        return VectorUtil::containsIf( _listMeshAssemblyLoad, []( const MeshAssemblyLoad& load )
+        return ContainerUtil::containsIf( _listMeshAssemblyLoad, []( const MeshAssemblyLoad& load )
         { return load._mesh.isLoading() || load._fit.isLoading(); } );
     }
 
@@ -1807,7 +1807,7 @@ namespace sw
     {
         if ( static_cast<int32>( partIndex ) == _bodyPart )
             return true;
-        return VectorUtil::containsIf( _listSpawnedPart, [partIndex]( const SpawnedPart& spawned )
+        return ContainerUtil::containsIf( _listSpawnedPart, [partIndex]( const SpawnedPart& spawned )
         { return spawned._bMerged == SW_TRUE && spawned._partIndex == partIndex; } );
     }
 

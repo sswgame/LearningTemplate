@@ -341,7 +341,7 @@ namespace sw::editor
 
     void CatalogInheritanceView::addParentFile( string_view assetID )
     {
-        if ( VectorUtil::containsIf( _listParentFile, [assetID]( const ParentFile& file )
+        if ( ContainerUtil::containsIf( _listParentFile, [assetID]( const ParentFile& file )
         { return string_view( file._assetID ) == assetID; } ) )
             return;
         string     text;

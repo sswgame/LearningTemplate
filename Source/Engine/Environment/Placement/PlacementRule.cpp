@@ -203,7 +203,7 @@ namespace sw
 
     bool PlacementScatter::isExcluded( const vector<PlacedVolumeShape>& listExclusion, const float3& position )
     {
-        return VectorUtil::containsIf( listExclusion, [&position]( const PlacedVolumeShape& exclusion )
+        return ContainerUtil::containsIf( listExclusion, [&position]( const PlacedVolumeShape& exclusion )
         { return exclusion.contains( position ); } );
     }
 

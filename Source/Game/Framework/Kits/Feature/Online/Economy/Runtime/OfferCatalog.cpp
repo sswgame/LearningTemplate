@@ -19,31 +19,31 @@ namespace sw
 {
     namespace
     {
-        /** @brief 자산 id 가 있고 양이 1 ~ 원장 다리 하나(`LedgerConstant::kMaxAmount`)이면 true 입니다. */
-        bool isValidOfferLeg( const LedgerAssetID& assetID, int64 amount )
-        {
-            const bool bAmountOk = 1 <= amount && amount <= LedgerConstant::kMaxAmount;
-            return bAmountOk && assetID.isEmpty() == false;
-        }
+        constexpr const utf8* kAssetAttribute = "asset";
 
         /**
-         * @brief 가격 · 지급 원소 하나를 읽습니다. 자산 속성 @p pAssetAttribute 는 원장 형식(`LedgerAssetID`)이라 손으로 읽어 검증합니다.
-         * @details 빠졌거나 규칙 밖이면 오류다. 빈 id 로 넣어 두면 구매 · 영수증 지급 때에야 원장 거절로 드러난다.
+         * @brief 가격 · 지급 원소 하나(자산과 양)를 읽습니다. 양은 반사 읽기이고, 자산 속성은 원장 형식(`LedgerAssetID`)이라 손으로 읽어 검증합니다.
+         * @details 자산이 빠졌거나 규칙 밖이면 오류다. 빈 id 로 넣어 두면 구매 · 영수증 지급 때에야 원장 거절로 드러난다.
+         *          양의 상한(원장 다리 하나, `LedgerConstant::kMaxAmount`)은 float32 로 정확히 적을 수 없어 `PROPERTY( Max )` 대신 여기서 원장 상수로 본다.
          */
-        template <typename TLeg>
-        PropertyReadResult<TLeg> readOfferLeg( const XMLNode& node, const utf8* pAssetAttribute, LedgerAssetID TLeg::* pAssetID, ValidationContext& context )
+        PropertyReadResult<LedgerAssetAmount> readOfferLeg( const XMLNode& node, ValidationContext& context )
         {
-            PropertyReadResult<TLeg>      read    = XMLFields::readProperties<TLeg>( node, context );
-            const utf8* const             pText   = node.findAttribute( pAssetAttribute );
-            const optional<LedgerAssetID> assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
-            if ( assetID.has_value() == false )
+            PropertyReadResult<LedgerAssetAmount> read    = XMLFields::readProperties<LedgerAssetAmount>( node, context, []( const utf8* pName )
+               { return XMLNode::isSameName( pName, kAssetAttribute ); } );
+            const utf8* const                     pText   = node.findAttribute( kAssetAttribute );
+            const optional<LedgerAssetID>         assetID = pText != nullptr ? LedgerAssetID::tryParse( pText ) : nullopt;
+            if ( assetID.has_value() == false || assetID->isEmpty() )
             {
-                context.addError( "OfferCatalog.LegAssetInvalid", "<%# %#=\"%#\"> needs a ledger asset id ([0-9a-z_.-], lowercase)", node.getName(), pAssetAttribute,
+                context.addError( "OfferCatalog.LegAssetInvalid", "<%# %#=\"%#\"> needs a ledger asset id ([0-9a-z_.-], lowercase)", node.getName(), kAssetAttribute,
                                   pText != nullptr ? pText : "" );
                 read._bValid = false;
                 return read;
             }
-            read._value.*pAssetID = *assetID;
+            read._value._assetID = *assetID;
+            if ( 1 <= read._value._amount && read._value._amount <= LedgerConstant::kMaxAmount )
+                return read;
+            context.addError( "OfferCatalog.LegAmountInvalid", "<%# amount=\"%#\"> needs an amount in 1..%#", node.getName(), read._value._amount, LedgerConstant::kMaxAmount );
+            read._bValid = false;
             return read;
         }
     } // namespace
@@ -59,17 +59,6 @@ namespace sw
         const bool bInvalidOffer    = bShapeOk == false || LedgerAssetID::isValid( def._id ) == false || findOffer( def._id ) != nullptr;
         if ( bInvalidOffer )
             return false;
-        // 양의 상한(원장 다리 하나)은 float32 로 정확히 적을 수 없어 `PROPERTY( Max )` 대신 여기서 원장 상수로 본다.
-        for ( const OfferGrant& grant : def._listGrant )
-        {
-            if ( isValidOfferLeg( grant._assetID, grant._amount ) == false )
-                return false;
-        }
-        for ( const OfferPrice& price : def._listPrice )
-        {
-            if ( isValidOfferLeg( price._currencyID, price._amount ) == false )
-                return false;
-        }
         _listOffer.push_back( def );
         return true;
     }
@@ -105,15 +94,13 @@ namespace sw
         for ( const OfferDef& def : _listOffer )
         {
             const LedgerAssetID* pUndefined = nullptr;
-            for ( const OfferPrice& price : def._listPrice )
+            for ( const vector<LedgerAssetAmount>* pListLeg : { &def._listPrice, &def._listGrant } )
             {
-                if ( pUndefined == nullptr && isUndefined( price._currencyID ) )
-                    pUndefined = &price._currencyID;
-            }
-            for ( const OfferGrant& grant : def._listGrant )
-            {
-                if ( pUndefined == nullptr && isUndefined( grant._assetID ) )
-                    pUndefined = &grant._assetID;
+                for ( const LedgerAssetAmount& leg : *pListLeg )
+                {
+                    if ( pUndefined == nullptr && isUndefined( leg._assetID ) )
+                        pUndefined = &leg._assetID;
+                }
             }
             if ( pUndefined == nullptr )
                 continue;
@@ -138,18 +125,16 @@ namespace sw
     bool OfferCatalog::loadOffer( const XMLNode& node, ValidationContext& context )
     {
         auto [def, bValid] = XMLFields::readProperties<OfferDef>( node, context );
-        bValid             = GameDataXML::readChildrenInto( node, "Price", def._listPrice, [&context]( const XMLNode& child )
-                    { return readOfferLeg( child, "currency", &OfferPrice::_currencyID, context ); } ) &&
-                 bValid;
-        bValid = GameDataXML::readChildrenInto( node, "Grant", def._listGrant, [&context]( const XMLNode& child )
-        { return readOfferLeg( child, "asset", &OfferGrant::_assetID, context ); } ) &&
-                 bValid;
+        const auto readLeg = [&context]( const XMLNode& child )
+        { return readOfferLeg( child, context ); };
+        bValid = GameDataXML::readChildrenInto( node, "Price", def._listPrice, readLeg ) && bValid;
+        bValid = GameDataXML::readChildrenInto( node, "Grant", def._listGrant, readLeg ) && bValid;
         bValid = GameDataXML::readChildrenInto( node, "Product", context, def._listProduct ) && bValid;
         if ( bValid == false )
             return false;
         if ( addOffer( def ) == false )
         {
-            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants and either prices or products, amounts 1..1e15, lowercase ids, a unique id, a sale window not before 1970)", def._id );
+            context.addError( "OfferCatalog.OfferMalformedNeedsGrants", "offer '%#' is malformed (needs grants and either prices or products, a lowercase offer id, a unique id, a sale window not before 1970)", def._id );
             return false;
         }
         return true;

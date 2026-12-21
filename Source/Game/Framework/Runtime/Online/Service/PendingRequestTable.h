@@ -14,6 +14,7 @@
  * @endcode
  */
 #pragma once
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/unordered_map.h"
@@ -60,7 +61,7 @@ namespace sw
         }
 
         /** @brief 요청 @p key 의 답 @p result 로 완료를 부릅니다. 모르는 열쇠(취소했거나 남의 답)면 false 입니다. */
-        bool answer( [[maybe_unused]] const TKey& key, const TResult& result )
+        bool answer( const TKey& key, const TResult& result )
         {
             const auto entryIt = _mapKeyToEntry.find( key );
             if ( entryIt == _mapKeyToEntry.end() )
@@ -131,12 +132,8 @@ namespace sw
         /** @brief 주인 @p ownerTag 가 답을 기다리는 요청 수입니다. */
         int32 getOpenCountOf( uint64 ownerTag ) const
         {
-            int32 count = 0;
-            for ( const auto& [key, entry] : _mapKeyToEntry )
-            {
-                count += entry._ownerTag == ownerTag ? 1 : 0;
-            }
-            return count;
+            return ContainerUtil::countIf( _mapKeyToEntry, [ownerTag]( const auto& keyAndEntry )
+            { return keyAndEntry.second._ownerTag == ownerTag; } );
         }
         /** @brief 답을 기다리는 요청 수입니다. */
         int32 getOpenCount() const { return static_cast<int32>( _mapKeyToEntry.size() ); }

@@ -384,7 +384,7 @@ namespace sw
 
     bool MonsterStorage::hasUsableMonster() const
     {
-        return VectorUtil::containsIf( _listParty, [&]( const MonsterInstance& monster )
+        return ContainerUtil::containsIf( _listParty, [&]( const MonsterInstance& monster )
         { return monster.isFainted() == false; } );
     }
 

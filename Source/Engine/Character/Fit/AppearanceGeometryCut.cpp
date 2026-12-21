@@ -307,7 +307,7 @@ namespace sw
         uint32     cappedCount = 0;
         for ( const vector<uint32>& loop : listLoop )
         {
-            const bool bOffSeam = pVertexOnSeam != nullptr && VectorUtil::containsIf( loop, [pVertexOnSeam]( uint32 vertex )
+            const bool bOffSeam = pVertexOnSeam != nullptr && ContainerUtil::containsIf( loop, [pVertexOnSeam]( uint32 vertex )
             { return vertex < pVertexOnSeam->size() && ( *pVertexOnSeam )[vertex] != 0; } ) == false;
             if ( bOffSeam )
                 continue;

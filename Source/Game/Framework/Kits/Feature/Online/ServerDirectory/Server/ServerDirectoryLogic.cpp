@@ -147,7 +147,7 @@ namespace sw
         ScopedLock<mutex>      lock{ _mutex };
         if ( _bLoaded == SW_FALSE )
             return false;
-        return VectorUtil::containsIf( _listWindow, [this, accountID, now]( const MaintenanceWindow& window )
+        return ContainerUtil::containsIf( _listWindow, [this, accountID, now]( const MaintenanceWindow& window )
         { return window.isBlocking( _kind, accountID, now ); } ) == false;
     }
 
@@ -350,7 +350,7 @@ namespace sw
             return assignment;
         }
         // 막히지 않았는데 이 종류에 점검이 걸려 있다면 허용 계정이다. 이때는 점검 상태의 서버도 후보가 된다.
-        const bool bAllowedDuringMaintenance = VectorUtil::containsIf( _listMaintenance, [&request, now]( const MaintenanceWindow& active )
+        const bool bAllowedDuringMaintenance = ContainerUtil::containsIf( _listMaintenance, [&request, now]( const MaintenanceWindow& active )
         { return active.isActive( now ) && active.isApplicableTo( request._kind ); } );
 
         ServerSelectionQuery query;

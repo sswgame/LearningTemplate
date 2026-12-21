@@ -2,7 +2,6 @@
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/ServiceAccountTokenSource.h"
 
-#include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
@@ -84,26 +83,9 @@ namespace sw
     {
         if ( _requestID != 0 )
             return true;
-        const int64 issuedAtSec = now.toSeconds();
-        const int64 expiresSec  = ( now + kJWTLifetime ).toSeconds();
-        JSONWriter  writer;
-        writer.beginObject();
-        writer.key( "iss" );
-        writer.valueString( _credentials._clientEmail );
-        writer.key( "scope" );
-        writer.valueString( _scope );
-        writer.key( "aud" );
-        writer.valueString( _credentials._tokenURL.str() );
-        writer.key( "iat" );
-        writer.valueInt( issuedAtSec );
-        writer.key( "exp" );
-        writer.valueInt( expiresSec );
-        writer.endObject();
-        const auto payload = writer.finish();
-        string     assertion;
-        const bool bSigned = payload.has_value() &&
-                             JWTUtil::makeSigned( *_pSecurity, NetSignatureAlgorithm::RsaPkcs1SHA256, _credentials._keyID, *payload, _credentials._privateKeyPem.reveal(), assertion );
-        if ( bSigned == false )
+        const JWTClaims claims{ _credentials._clientEmail, now, now + kJWTLifetime, _credentials._tokenURL.str(), "scope", _scope };
+        string          assertion;
+        if ( claims.trySign( *_pSecurity, NetSignatureAlgorithm::RsaPkcs1SHA256, _credentials._keyID, _credentials._privateKeyPem.reveal(), assertion ) == false )
         {
             SW_LOG_ERROR_ID( "ServiceAccountTokenSource.CouldNotSignToken", "Could not sign the token request of service account '%#' with its key", _credentials._clientEmail.c_str() );
             return false;

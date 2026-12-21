@@ -101,7 +101,7 @@ namespace sw
     bool DerivedSpawnLedger::hasRestoredState( ComponentHandle spawner, DerivedKey key ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return VectorUtil::containsIf( _listRestored, [spawner, key]( const RestoredState& restored )
+        return ContainerUtil::containsIf( _listRestored, [spawner, key]( const RestoredState& restored )
         { return restored._spawner == spawner && restored._state._key == key; } );
     }
 

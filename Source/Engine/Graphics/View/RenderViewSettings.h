@@ -89,7 +89,7 @@ namespace sw
         /** @brief @p location 자리에 그릴 후처리 머티리얼이 있는지 나타냅니다. 후처리를 끈 뷰는 없다고 답한다(효과 패스와 같은 규칙). */
         bool shouldDrawPostProcessMaterial( PostProcessBlendableLocation location ) const
         {
-            return usesPostProcess() && VectorUtil::containsIf( _listPostProcessMaterial, [location]( const PostProcessMaterialDraw& draw )
+            return usesPostProcess() && ContainerUtil::containsIf( _listPostProcessMaterial, [location]( const PostProcessMaterialDraw& draw )
             { return draw._location == location && draw._weight > 0.0f; } );
         }
     };

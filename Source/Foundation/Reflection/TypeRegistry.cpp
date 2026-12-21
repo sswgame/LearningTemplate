@@ -409,7 +409,7 @@ namespace sw
             inoutClash = string( assigned.error().detail() );
     }
 
-    bool TypeRegistry::eraseWireTypeNameLocked( [[maybe_unused]] const hashed_string& name, const WireTypeKind kind )
+    bool TypeRegistry::eraseWireTypeNameLocked( const hashed_string& name, const WireTypeKind kind )
     {
         const WireTypeEntry* const pExisting = _wireTypeNameIndex.find( name.getHash() );
         const bool                 bSameKind = pExisting != nullptr && pExisting->_kind == kind;

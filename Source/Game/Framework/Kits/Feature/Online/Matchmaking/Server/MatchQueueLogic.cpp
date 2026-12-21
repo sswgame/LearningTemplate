@@ -450,17 +450,15 @@ namespace sw
     {
         if ( _partyLookupTable.hasOwnedBy( accountID ) )
             return true;
-        for ( const RatingWait& wait : _listRatingWait )
+        const bool bRatingWait = ContainerUtil::containsIf( _listRatingWait, [accountID]( const RatingWait& wait )
+        { return VectorUtil::contains( wait._listAccount, accountID ); } );
+        if ( bRatingWait )
+            return true;
+        return ContainerUtil::containsIf( _mapTicketToReservation, [accountID]( const auto& entry )
         {
-            if ( VectorUtil::contains( wait._listAccount, accountID ) )
-                return true;
-        }
-        for ( const auto& [ticketID, reservation] : _mapTicketToReservation )
-        {
-            if ( reservation._bDropped == SW_FALSE && VectorUtil::containsBy<&MatchMember::_accountID>( reservation._ticket._listMember, accountID ) )
-                return true;
-        }
-        return false;
+            const auto& reservation = entry.second;
+            return reservation._bDropped == SW_FALSE && VectorUtil::containsBy<&MatchMember::_accountID>( reservation._ticket._listMember, accountID );
+        } );
     }
 
     bool MatchQueueLogic::isRatingLoaded( const MatchModeDef& mode, AccountID accountID ) const

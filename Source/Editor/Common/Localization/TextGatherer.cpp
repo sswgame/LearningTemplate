@@ -801,7 +801,7 @@ namespace sw
 {
     bool TextGatherReport::hasErrors() const
     {
-        return VectorUtil::containsIf( _listIssue, [&]( const TextGatherIssue& issue )
+        return ContainerUtil::containsIf( _listIssue, [&]( const TextGatherIssue& issue )
         { return issue._severity == LogLevel::Error; } );
     }
 
@@ -986,7 +986,7 @@ namespace sw
         }
 
         // 수집이 진 파일(읽기 · 파싱 실패, 깊이 초과)의 키는 "이번에 안 나온 키" 와 가를 수 없다. 수집 오류가 하나라도 있으면 지우지 않는다.
-        const bool bGatherFailed = VectorUtil::containsIf( _listIssue, []( const TextGatherIssue& issue )
+        const bool bGatherFailed = ContainerUtil::containsIf( _listIssue, []( const TextGatherIssue& issue )
         { return issue._severity == LogLevel::Error; } );
         if ( bGatherFailed )
         {

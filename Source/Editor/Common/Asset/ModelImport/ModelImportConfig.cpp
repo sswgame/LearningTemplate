@@ -341,7 +341,7 @@ namespace sw::editor
             const ModelImportRule& rule = _listRule[ruleIndex];
             if ( rule._filter.isCatchAll() )
                 continue;
-            const bool bMatchesSome = VectorUtil::containsIf( listAssetPath, [&rule]( const string& assetPath )
+            const bool bMatchesSome = ContainerUtil::containsIf( listAssetPath, [&rule]( const string& assetPath )
             { return rule._filter.matchesPath( assetPath ); } );
             if ( bMatchesSome == false )
                 listDead.push_back( describeRuleInternal( rule._name, ruleIndex ) );

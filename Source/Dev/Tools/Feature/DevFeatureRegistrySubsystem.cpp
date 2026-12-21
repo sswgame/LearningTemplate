@@ -107,7 +107,7 @@ namespace sw
             }
             for ( const DevFeatureRegistration* const pRegistration : _registration.getItems() )
             {
-                const bool bTracked = VectorUtil::containsIf( _listAttached, [pRegistration]( const Attached& attached )
+                const bool bTracked = ContainerUtil::containsIf( _listAttached, [pRegistration]( const Attached& attached )
                 { return attached._pRegistration == pRegistration; } );
                 if ( bTracked == false && bRunning )
                     listToAttach.push_back( pRegistration );
@@ -143,19 +143,15 @@ namespace sw
     bool DevFeatureRegistrySubsystem::isAttached( string_view name ) const
     {
         ScopedLock<mutex> lock{ _mutex };
-        return VectorUtil::containsIf( _listAttached, [name]( const Attached& attached )
+        return ContainerUtil::containsIf( _listAttached, [name]( const Attached& attached )
         { return attached._bSucceeded == SW_TRUE && StringUtil::equals( attached._pRegistration->_pName, name, TextCase::IgnoreCase ); } );
     }
 
     size_t DevFeatureRegistrySubsystem::getAttachedCount() const
     {
         ScopedLock<mutex> lock{ _mutex };
-        size_t            count = 0;
-        for ( const Attached& attached : _listAttached )
-        {
-            count += attached._bSucceeded == SW_TRUE ? 1 : 0;
-        }
-        return count;
+        return static_cast<size_t>( ContainerUtil::countIf( _listAttached, []( const Attached& attached )
+        { return attached._bSucceeded == SW_TRUE; } ) );
     }
 
     size_t DevFeatureRegistrySubsystem::getHeldTokenCount() const

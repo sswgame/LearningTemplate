@@ -695,8 +695,8 @@ SW_TEST_CASE( EconomyReceiptsTest, AccountDeletionKeepsAuditBalancedAndReceiptAn
     EconomyReceiptLine& line = expectedRecord._listLine.emplace_back();
     line._productID          = "com.x.gem100";
     line._quantity           = 1;
-    line._listGrant.push_back( EconomyReceiptGrant{ LedgerAssetID::parseOrEmpty( "cur.gem_paid" ), 100 } );
-    line._listGrant.push_back( EconomyReceiptGrant{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 } );
+    line._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gem_paid" ), 100 } );
+    line._listGrant.push_back( LedgerAssetAmount{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 10 } );
     SecretBytes expected;
     SW_REQUIRE_TRUE( EconomyStoreLogic::getReceiptTable().encode( expectedRecord, expected ) );
     SW_EXPECT_TRUE( ServiceStoreTestAccess::getBytes( listMark[0] ) == expected.reveal() );

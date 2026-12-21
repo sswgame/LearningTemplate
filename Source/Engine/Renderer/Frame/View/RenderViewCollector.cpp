@@ -267,7 +267,7 @@ namespace sw
         // 렌더 텍스처 뷰 너머로 보이는 모니터는 세지 않는다.
         // 보임을 재는 후보가 없으면(모니터 없는 카메라만) 화면 목록을 짓지 않는다 — 프레임마다 힙을 잡지 않게 한다.
         vector<LODView> listVisibilityView;
-        const bool      bAnyVisibilityObject = VectorUtil::containsIf( listCameraOutput, []( const CameraRenderOutput* pOutput )
+        const bool      bAnyVisibilityObject = ContainerUtil::containsIf( listCameraOutput, []( const CameraRenderOutput* pOutput )
              { return pOutput->_visibilityObject.isValid(); } );
         if ( bAnyVisibilityObject )
         {

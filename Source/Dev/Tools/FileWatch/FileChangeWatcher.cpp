@@ -636,7 +636,7 @@ namespace sw
 
         // 접미사로 본다. `hasExtension` 은 마지막 점 뒤만 보므로 `.prefab.xml` 같은 복합
         // 접미사가 걸리지 않는다(프리팹 핫 리로드가 등록은 되는데 이벤트를 받지 못한다).
-        return VectorUtil::containsIf( entry._listExtension, [filename]( const string& allowed )
+        return ContainerUtil::containsIf( entry._listExtension, [filename]( const string& allowed )
         { return StringUtil::endsWith( filename, allowed, TextCase::IgnoreCase ); } );
     }
 } // namespace sw

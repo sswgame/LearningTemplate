@@ -308,12 +308,8 @@ namespace sw
 
     int32 AsymmetricHorrorMatch::countStandingSurvivors() const
     {
-        int32 count = 0;
-        for ( const AsymmetricHorrorSurvivor& survivor : _listSurvivor )
-        {
-            count += survivor.isStanding() ? 1 : 0;
-        }
-        return count;
+        return ContainerUtil::countIf( _listSurvivor, []( const AsymmetricHorrorSurvivor& survivor )
+        { return survivor.isStanding(); } );
     }
 
     void AsymmetricHorrorMatch::pollEvents( vector<AsymmetricHorrorEvent>& outListEvent )
@@ -1053,13 +1049,8 @@ namespace sw
     {
         if ( _bEndReported == SW_TRUE || countStandingSurvivors() > 0 )
             return;
-        int32 sacrificed = 0;
-        int32 escaped    = 0;
-        for ( const AsymmetricHorrorSurvivor& survivor : _listSurvivor )
-        {
-            sacrificed += survivor._state == SurvivorState::Sacrificed ? 1 : 0;
-            escaped += survivor._state == SurvivorState::Escaped ? 1 : 0;
-        }
+        const int32 sacrificed = VectorUtil::countBy<&AsymmetricHorrorSurvivor::_state>( _listSurvivor, SurvivorState::Sacrificed );
+        const int32 escaped    = VectorUtil::countBy<&AsymmetricHorrorSurvivor::_state>( _listSurvivor, SurvivorState::Escaped );
         // 희생이 많으면 살인마, 탈출이 많으면 생존자가 이기고, 같으면 무승부이다.
         const optional<int32> winner = sacrificed > escaped ? optional<int32>( _killerTeam ) : ( escaped > sacrificed ? optional<int32>( _survivorTeam ) : nullopt );
         _bEndReported                = SW_TRUE;

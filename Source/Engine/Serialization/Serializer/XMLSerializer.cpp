@@ -69,7 +69,7 @@ namespace sw
             {
                 if ( tryName( prop._name.c_str() ) )
                     return true;
-                return VectorUtil::containsIf( prop._listAlias, [&tryName]( const hashed_string& alias )
+                return ContainerUtil::containsIf( prop._listAlias, [&tryName]( const hashed_string& alias )
                 { return alias.empty() == false && tryName( alias.c_str() ); } );
             }
 

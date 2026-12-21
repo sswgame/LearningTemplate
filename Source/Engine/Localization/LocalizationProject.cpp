@@ -46,7 +46,7 @@ namespace sw
                 for ( XMLAttribute attribute = node.getFirstAttribute(); attribute.isValid(); attribute = attribute.getNext() )
                 {
                     const utf8* const pName = attribute.getName();
-                    if ( VectorUtil::containsIf( listKnown, [pName]( string_view known )
+                    if ( ContainerUtil::containsIf( listKnown, [pName]( string_view known )
                     { return hashed_string::matchesWrittenName( pName, known ); } ) == false )
                         bKnown = source.addErrorFormat( context, "Xml.UnknownAttribute", node, "<%#> has unknown attribute '%#'", node.getName(), pName );
                 }

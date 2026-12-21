@@ -226,7 +226,7 @@ namespace sw
         /** @brief 표면이 어느 출력 위에 올라 있는지입니다(`wl_surface.enter`) — 첫 버퍼를 붙이기 전의 표면은 화면에 없다. */
         bool isOnAnyOutput() const
         {
-            return VectorUtil::containsIf( _listOutput, []( const WaylandOutput& output )
+            return ContainerUtil::containsIf( _listOutput, []( const WaylandOutput& output )
             { return output._bEntered; } );
         }
 

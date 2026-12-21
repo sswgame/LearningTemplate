@@ -11,6 +11,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Game/Framework/Kits/Feature/Online/Account/Server/FakeLoginCrypto.h"
 
 SW_TEST_FILE_BEGIN( TestPasswordHashQueue )
 
@@ -90,11 +91,10 @@ SW_TEST_CASE( PasswordHashQueueTest, TicketBoundsInFlightAndQueued )
     SW_EXPECT_FALSE( queue.tryReserve().has_value() );
 
     vector<PasswordHashCompletion> listCompletion;
-    for ( int32 round = 0; round < 4 && listCompletion.size() < 2; ++round )
-    {
-        SW_EXPECT_TRUE( queue.waitForRunning( Internal::kWait ) );
-        (void)queue.pollCompletions( listCompletion ); // 끝난 것을 거두고 기다리던 것을 올린다
-    }
+    SW_REQUIRE_TRUE( test::LoginTestUtil::waitForPasswordHashes( *pTaskManager, Internal::kWait ) );
+    SW_EXPECT_EQUAL( 1, queue.pollCompletions( listCompletion ) ); // 동시 상한 1 — 둘째는 첫째가 끝난 뒤에야 돌 자리에 올라온다
+    SW_REQUIRE_TRUE( test::LoginTestUtil::waitForPasswordHashes( *pTaskManager, Internal::kWait ) );
+    SW_EXPECT_EQUAL( 1, queue.pollCompletions( listCompletion ) );
     SW_REQUIRE_EQUAL( size_t( 2 ), listCompletion.size() );
     SW_EXPECT_EQUAL( firstJob, listCompletion[0]._jobID );
     SW_EXPECT_EQUAL( thirdJob, listCompletion[1]._jobID );

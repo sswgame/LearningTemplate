@@ -271,7 +271,7 @@ namespace sw
         }
 
         /** @brief 이름을 값으로 바꿉니다. 철자는 열거자 이름 그대로여야 하고(대소문자가 다르면 모르는 이름), 비트플래그는 `A|B` 도 허용합니다. */
-        [[nodiscard]] bool tryParse( [[maybe_unused]] string_view name, int64& outValue ) const
+        [[nodiscard]] bool tryParse( string_view name, int64& outValue ) const
         {
             if ( name.empty() )
                 return false;
