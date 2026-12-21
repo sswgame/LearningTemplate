@@ -402,15 +402,21 @@ namespace sw::editor
     {
         const size_t  nodeCount = _listNode.size();
         vector<int32> listLevel( nodeCount, 0 );
+        // 배선 끝의 자리는 패스마다 다시 찾지 않고 한 번만 찾는다(패스 수 × 배선 수 × 선형 탐색을 피한다)
+        vector<uint32> listFromIndex( _listWire.size(), 0 );
+        vector<uint32> listToIndex( _listWire.size(), 0 );
+        for ( size_t wireIndex = 0; wireIndex < _listWire.size(); ++wireIndex )
+        {
+            findWireEnds( _listWire[wireIndex], listFromIndex[wireIndex], listToIndex[wireIndex] );
+        }
         // 층 = 출력에서 입력으로 가는 가장 긴 길이. 순환은 노드 수만큼만 돌아서 끊는다
         for ( size_t pass = 0; pass < nodeCount; ++pass )
         {
             bool bChanged = false;
-            for ( const GimmickGraphWire& wire : _listWire )
+            for ( size_t wireIndex = 0; wireIndex < listFromIndex.size(); ++wireIndex )
             {
-                uint32 fromIndex = 0;
-                uint32 toIndex   = 0;
-                findWireEnds( wire, fromIndex, toIndex );
+                const uint32 fromIndex = listFromIndex[wireIndex];
+                const uint32 toIndex   = listToIndex[wireIndex];
                 if ( fromIndex == toIndex )
                     continue;
                 const int32 wanted = listLevel[fromIndex] + 1;

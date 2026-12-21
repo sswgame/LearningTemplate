@@ -243,17 +243,14 @@ namespace sw::editor
             collectSubtree( _rootID, outListID );
     }
 
-    string BehaviorTreeEditModel::makeDisplayName( uint32 id ) const
+    string_view BehaviorTreeEditModel::getDisplayName( const BehaviorTreeEditNode& node )
     {
-        const BehaviorTreeEditNode* pNode = find( id );
-        if ( pNode == nullptr )
-            return {};
-        if ( pNode->_name.empty() == false )
-            return pNode->_name;
-        const BehaviorActionParams* pAction = pNode->_params.find<BehaviorActionParams>();
+        if ( node._name.empty() == false )
+            return node._name;
+        const BehaviorActionParams* pAction = node._params.find<BehaviorActionParams>();
         if ( pAction != nullptr && pAction->_task.empty() == false )
             return pAction->_task;
-        return string{ getEnumName( pNode->_type ) };
+        return getEnumName( node._type );
     }
 
     void BehaviorTreeEditModel::validate( ValidationContext& context ) const

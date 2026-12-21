@@ -40,25 +40,20 @@ namespace sw::editor
             /** @brief @p name 이 스켈레톤에 있는지 보고, 없으면 까닭을 한 줄 남깁니다. */
             static void validateBone( const Skeleton& skeleton, const hashed_string& name, string_view where, const utf8* pSide, vector<string>& outListProblem )
             {
-                StringBuilder<constant::buffer::kMax256> line;
                 if ( name.empty() )
                 {
-                    line.appendFormat( "%#: no %# bone is set", where, pSide );
-                    outListProblem.push_back( line.toString() );
+                    StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outListProblem, "%#: no %# bone is set", where, pSide );
                     return;
                 }
                 if ( skeleton.findBoneIndex( name ).has_value() )
                     return;
-                line.appendFormat( "%#: the %# skeleton has no bone '%#'", where, pSide, name.c_str() );
-                outListProblem.push_back( line.toString() );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outListProblem, "%#: the %# skeleton has no bone '%#'", where, pSide, name.c_str() );
             }
 
             /** @brief 사슬 문제 한 줄(`Chain '<이름>': <내용>`)을 목록에 더합니다. */
             static void addChainLine( const RetargetChain& chain, const utf8* pText, vector<string>& outList )
             {
-                StringBuilder<constant::buffer::kMax256> line;
-                line.appendFormat( "Chain '%#': %#", chain._name.c_str(), pText );
-                outList.push_back( line.toString() );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outList, "Chain '%#': %#", chain._name.c_str(), pText );
             }
 
             /** @brief 런타임 묶기가 거절할 이름을 모두 모읍니다(리타기터는 첫 하나에서 멈추고 로그만 남긴다). */
@@ -128,9 +123,7 @@ namespace sw::editor
             {
                 if ( VectorUtil::addUnique( inoutListClaimed, name ) )
                     return;
-                StringBuilder<constant::buffer::kMax256> line;
-                line.appendFormat( "Target bone '%#' is mapped more than once - the first mapping wins", name.c_str() );
-                outListWarning.push_back( line.toString() );
+                StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( outListWarning, "Target bone '%#' is mapped more than once - the first mapping wins", name.c_str() );
             }
 
             /** @brief 이름이 다 맞은 프로필에서 묶이지만 뜻대로 돌지 않을 곳을 모읍니다. */
