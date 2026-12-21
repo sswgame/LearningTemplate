@@ -69,6 +69,25 @@ namespace sw
         uint64 _packed{ 0 };
     };
 
+    class IRHIDevice;
+
+    /**
+     * @struct RHIOwnerUtil
+     * @brief 핸들 하나를 든 소유자(`RHIGeometryBuffer` · `RHIPipelineState`)의 "앞 자원을 놓고 다시 만들기" 몸통입니다.
+     * @details 놓기가 만들기보다 먼저여야(실패하면 빈 채로 둔다) 해서 만들기 호출은 람다로 받는다. 소유자는 `release( IRHIDevice* )` 와 `isValid()` 를 가져야 한다.
+     */
+    struct RHIOwnerUtil
+    {
+        /** @brief @p owner 의 앞 자원을 놓고 @p slot 을 @p make 가 돌려준 핸들로 채웁니다. 만들었으면 true 입니다. */
+        template <typename Owner, typename Handle, typename Make>
+        [[nodiscard]] static bool recreate( Owner& owner, Handle& slot, IRHIDevice& device, Make&& make )
+        {
+            owner.release( &device );
+            slot = make();
+            return owner.isValid();
+        }
+    };
+
     struct RHIBufferHandleTag;
     struct RHITextureHandleTag;
     struct RHITransientHeapHandleTag;

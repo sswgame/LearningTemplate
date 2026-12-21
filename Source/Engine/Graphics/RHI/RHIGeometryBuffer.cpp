@@ -13,13 +13,12 @@ namespace sw
             /** @brief 앞 버퍼를 놓고 @p kind 로 다시 만듭니다. 세 만들기 함수의 같은 몸통입니다. */
             static bool recreate( RHIGeometryBuffer& slot, IRHIDevice& device, RHIBufferKind kind, const void* pData, uint32 sizeBytes )
             {
-                slot.release( &device );
                 RHIBufferDesc desc{};
                 desc._kind         = kind;
                 desc._sizeBytes    = sizeBytes;
                 desc._pInitialData = pData;
-                slot._buffer       = device.createBuffer( RHIResourceCreateKey{}, desc );
-                return slot.isValid();
+                return RHIOwnerUtil::recreate( slot, slot._buffer, device, [&]
+                { return device.createBuffer( RHIResourceCreateKey{}, desc ); } );
             }
         };
     } // namespace
