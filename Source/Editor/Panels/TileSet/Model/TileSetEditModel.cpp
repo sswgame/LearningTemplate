@@ -121,6 +121,8 @@ namespace sw::editor
     {
         if ( _issues.getIssues().empty() )
             return false; // 대부분의 프레임은 위반이 없다 — 브러시마다 경로 글을 짓지 않는다
+        if ( _issues.getIssues().empty() )
+            return false; // 위반이 없는 평소에는 브러시마다 경로 글을 짓지 않는다
         const string brushPath = TileSetContent::makeIssuePath( brushIndex, nullopt );
         for ( const ValidationIssue& issue : _issues.getIssues() )
         {
@@ -137,6 +139,8 @@ namespace sw::editor
     {
         if ( _issues.getIssues().empty() )
             return; // 대부분의 프레임은 위반이 없다 — 규칙마다 경로 글을 짓지 않는다
+        if ( _issues.getIssues().empty() )
+            return; // 규칙마다 프레임마다 부르는 길이다 — 위반이 없으면 경로 글을 짓지 않는다
         const string path = TileSetContent::makeIssuePath( brushIndex, ruleIndex );
         for ( const ValidationIssue& issue : _issues.getIssues() )
         {

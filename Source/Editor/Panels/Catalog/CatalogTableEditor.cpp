@@ -183,7 +183,8 @@ namespace sw::editor
             _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::RemoveRow, elementIndex, string(), string() };
         if ( rowPosition == 0 && bFirstGroup )
             EditorAutomationMarks::record( "catalog.row.remove.first" );
-        if ( document.canCreateVariant( elementIndex ) )
+        const bool bCanCreateVariant = document.canCreateVariant( elementIndex );
+        if ( bCanCreateVariant )
         {
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdLabel", "CreateVariant" ) } ) )
                 _pending = CatalogTableEditModel{ CatalogTableEditModel::Kind::CreateVariant, elementIndex, string(), string() };
@@ -216,7 +217,7 @@ namespace sw::editor
             ImGui::TextDisabled( "-" );
         else
             ImGui::Text( "%d", static_cast<int32>( element._listChild.size() ) );
-        const bool bHovered = document.canCreateVariant( elementIndex ) == false && element._listChild.empty() == false && ImGui::IsItemHovered();
+        const bool bHovered = bCanCreateVariant == false && element._listChild.empty() == false && ImGui::IsItemHovered();
         if ( element._listChild.empty() == false && acquireRowHasCurve( document, elementIndex ) )
         {
             if ( EditorWidgets::drawInlineButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdText", "Curves" ) } ) )
