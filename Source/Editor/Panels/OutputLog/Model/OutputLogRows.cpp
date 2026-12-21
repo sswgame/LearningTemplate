@@ -20,11 +20,7 @@ namespace sw::editor
     {
         string full = formatEntryLine( entry );
         if ( entry._file.empty() == false )
-        {
-            StringBuilder<constant::buffer::kMax256> fullPart;
-            fullPart.appendFormat( " (%#:%#)", entry._file, entry._line );
-            full += fullPart.c_str();
-        }
+            StringBuilder<>::appendFormatTo( full, " (%#:%#)", entry._file, entry._line );
         return full;
     }
 

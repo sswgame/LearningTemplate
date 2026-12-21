@@ -110,9 +110,7 @@ namespace sw
                     text += ServiceKeyUtil::makeHex64( side._accountID );
                     for ( const LedgerAssetAmount& leg : side._listLeg )
                     {
-                        StringBuilder<constant::buffer::kMax256> textPart;
-                        textPart.appendFormat( ",%#x%#", leg._assetID.getText(), leg._amount );
-                        text += textPart.c_str();
+                        StringBuilder<>::appendFormatTo( text, ",%#x%#", leg._assetID.getText(), leg._amount );
                     }
                 }
                 return text;

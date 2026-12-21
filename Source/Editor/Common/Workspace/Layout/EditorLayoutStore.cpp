@@ -5,7 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
@@ -18,14 +17,6 @@ namespace sw::editor
         bool isAllowedChar( utf8 ch )
         {
             return ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' ) || ( '0' <= ch && ch <= '9' ) || ch == ' ' || ch == '_' || ch == '-';
-        }
-
-        // 이름 길이는 부르는 쪽이 지킨다(`sanitizeName`) — 지키지 않은 이름도 잘린 파일에 쓰지 않게 힙으로 늘린다
-        AbsolutePath joinFileName( const AbsolutePath& folder, string_view name, string_view suffix )
-        {
-            StringBuilder<constant::buffer::kMax256> fileName;
-            fileName.appendFormat( "%#%#", name, suffix );
-            return folder.join( fileName.view() );
         }
     } // namespace
 } // namespace sw::editor
@@ -56,12 +47,12 @@ namespace sw::editor
 
     AbsolutePath EditorLayoutStore::makeImguiINIPath( const AbsolutePath& folder, string_view name )
     {
-        return joinFileName( folder, name, kImguiSuffix );
+        return folder.join( name ).appendSuffix( kImguiSuffix );
     }
 
     AbsolutePath EditorLayoutStore::makeVisibilityPath( const AbsolutePath& folder, string_view name )
     {
-        return joinFileName( folder, name, kVisibilitySuffix );
+        return folder.join( name ).appendSuffix( kVisibilitySuffix );
     }
 
     void EditorLayoutStore::collectNames( const AbsolutePath& folder, vector<string>& outListName )

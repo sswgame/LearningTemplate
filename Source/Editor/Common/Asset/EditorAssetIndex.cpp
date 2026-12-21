@@ -6,6 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/DependencyGraph.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Serialization/ByteReader.h"
 #include "Core/String/StringUtil.h"
@@ -94,6 +95,50 @@ namespace sw::editor
             /** @brief 원본 @p absPath 곁의 `.meta` 를 읽습니다. 없거나 읽지 못하면 false 입니다(정체성 없음 — 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다). */
             static bool readMetaText( const AbsolutePath& absPath, string& outText ) { return FileUtil::readOptionalTextFile( AssetMeta::makePath( absPath ), outText ) == ReadResult::Read; }
 
+            /**
+             * @brief 파일 @p absPath 의 내용을 종류에 맞게 읽어 @p outContent 에 씁니다 — 텍스트 에셋(@p bTextAsset)은 제 글, 원본은 곁 `.meta`.
+             * @return 글을 읽었으면 true 입니다(없는 파일 · 곁 서술이 없는 원본은 false 이고 @p outContent 는 그대로).
+             */
+            static bool readContent( const AbsolutePath& absPath, const bool bTextAsset, EditorAssetContent& outContent )
+            {
+                string     text;
+                const bool bRead = bTextAsset ? FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read : readMetaText( absPath, text );
+                if ( bRead )
+                    outContent = EditorAssetIndex::makeContent( bTextAsset ? &text : nullptr, bTextAsset ? nullptr : &text );
+                return bRead;
+            }
+
+            /**
+             * @brief 대상 @p targetID 를 적은 링크마다 @p visit( 참조자 id, 링크 )를 부릅니다 — 경로로 적은 참조와 GUID(@p guid)로 적은 참조 모두. 색인에 없는 대상이면 부르지 않는다.
+             * @details `findReferrers`(목록) 와 `countReferrerFiles`(개수만, 프레임마다) 가 같은 걷기를 쓴다.
+             */
+            template <typename Visit>
+            static void forEachReferrerLink( const EditorAssetIndexData& data, const string& targetID, const optional<AssetGUID>& guid, Visit&& visit )
+            {
+                if ( ContainerUtil::contains( data._mapEntry, targetID ) == false )
+                    return;
+                string arrKey[2] = { targetID, {} };
+                if ( guid.has_value() )
+                    arrKey[1] = AssetIndex::makeReferenceText( *guid );
+                for ( const string& key : arrKey )
+                {
+                    const auto itReferrer = key.empty() ? data._mapReferrer.end() : data._mapReferrer.find( key );
+                    if ( itReferrer == data._mapReferrer.end() )
+                        continue;
+                    for ( const string& referrerID : itReferrer->second )
+                    {
+                        const auto itEntry = data._mapEntry.find( referrerID );
+                        if ( itEntry == data._mapEntry.end() )
+                            continue;
+                        for ( const EditorAssetLink& link : itEntry->second._listLink )
+                        {
+                            if ( link._target == key )
+                                visit( referrerID, link );
+                        }
+                    }
+                }
+            }
+
             static bool lessByReferrerLine( const EditorAssetReference& left, const EditorAssetReference& right )
             {
                 if ( left._referrerPath != right._referrerPath )
@@ -140,13 +185,10 @@ namespace sw::editor
                     if ( outRead._bCached == SW_TRUE || _stopToken.isStopRequested() )
                         return; // 멈추면 결과는 불완전하니 부른 쪽이 신호를 다시 읽고 버린다
                     const AbsolutePath absPath = AssetPaths::joinContentPath( _contentRoot, _pFile[index]._displayPath );
-                    string             text;
                     // 목록을 모은 뒤 지워진 파일(에디터가 옮기는 중)은 읽지 않는다 — readTextFile 은 없는 파일을 오류로 남긴다.
                     const bool bText = outRead._bTextAsset == SW_TRUE;
-                    const bool bRead = bText ? FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read : readMetaText( absPath, text );
-                    if ( bRead )
-                        outRead._content = EditorAssetIndex::makeContent( bText ? &text : nullptr, bText ? nullptr : &text );
-                    outRead._bRead = bRead || bText == false ? SW_TRUE : SW_FALSE; // 원본은 `.meta` 가 없어도 정체성이 없는 파일로 안다
+                    const bool bRead = readContent( absPath, bText, outRead._content );
+                    outRead._bRead   = bRead || bText == false ? SW_TRUE : SW_FALSE; // 원본은 `.meta` 가 없어도 정체성이 없는 파일로 안다
                 }
             };
 
@@ -352,17 +394,8 @@ namespace sw::editor
         const bool bUnchanged = bKnownFile && pKnown->_knownStat == change._fileStat && pKnown->_knownDisplayPath == displayPath;
         if ( bUnchanged )
             return; // 크기 · 시각 · 표기가 같다 — 열지 않는다
-        string text;
-        if ( isTextAsset( displayPath ) ) // 안에서 소문자 경로로 다듬는다
-        {
-            const bool bRead = FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read;
-            change._content  = makeContent( bRead ? &text : nullptr, nullptr ); // 읽지 못한 글은 참조가 없는 것과 같다
-        }
-        else
-        {
-            const bool bMeta = EditorAssetIndexInternal::readMetaText( absPath, text );
-            change._content  = makeContent( nullptr, bMeta ? &text : nullptr );
-        }
+        // 읽지 못한 글은 참조가 없는 것과 같다. isTextAsset 은 안에서 소문자 경로로 다듬는다.
+        (void)EditorAssetIndexInternal::readContent( absPath, isTextAsset( displayPath ), change._content );
         outListChange.push_back( std::move( change ) );
     }
 
@@ -461,8 +494,8 @@ namespace sw::editor
                 request._knownDisplayPath = itEntry->second._displayPath;
             }
             // `.meta` 가 바뀌면 원본을 다시 읽는다 — 색인이 원본을 알 때만(목록 밖의 원본은 줄이 없다).
-            if ( StringUtil::endsWith( assetID, AssetMeta::kExtension, TextCase::IgnoreCase ) )
-                request._bSourceKnown = ContainerUtil::contains( _data._mapEntry, assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ) ) ? SW_TRUE : SW_FALSE;
+            if ( AssetMeta::isSidecarPath( assetID ) )
+                request._bSourceKnown = ContainerUtil::contains( _data._mapEntry, string( AssetMeta::getSourcePath( assetID ) ) ) ? SW_TRUE : SW_FALSE;
             outListRequest.push_back( std::move( request ) );
         }
     }
@@ -489,10 +522,9 @@ namespace sw::editor
             if ( EditorContentScan::isListedFile( displayPath ) == false )
             {
                 // `.meta` 가 바뀌었으면 그 원본의 정체성만 다시 읽는다(원본의 크기 · 시각은 그대로라 억지로).
-                const bool bMeta = StringUtil::endsWith( displayPath, AssetMeta::kExtension, TextCase::IgnoreCase );
-                if ( bMeta && request._bSourceKnown )
+                if ( AssetMeta::isSidecarPath( displayPath ) && request._bSourceKnown )
                 {
-                    const string sourceDisplayPath = displayPath.substr( 0, displayPath.size() - AssetMeta::kExtension.size() );
+                    const string sourceDisplayPath( AssetMeta::getSourcePath( displayPath ) );
                     if ( EditorContentScan::isListedFile( sourceDisplayPath ) )
                         readFromDisk( contentRoot, sourceDisplayPath, nullptr, outListChange );
                 }
@@ -567,30 +599,8 @@ namespace sw::editor
     {
         outListReference.clear();
         const string targetID = PathText::normalizePath( targetPath ).str();
-        if ( ContainerUtil::contains( _data._mapEntry, targetID ) == false )
-            return;
-        // 경로로 적은 참조와 GUID 로 적은 참조 — 열쇠 둘을 본다.
-        string                    arrKey[2] = { targetID, {} };
-        const optional<AssetGUID> guid      = findGUID( targetID );
-        if ( guid.has_value() )
-            arrKey[1] = AssetIndex::makeReferenceText( *guid );
-        for ( const string& key : arrKey )
-        {
-            const auto itReferrer = key.empty() ? _data._mapReferrer.end() : _data._mapReferrer.find( key );
-            if ( itReferrer == _data._mapReferrer.end() )
-                continue;
-            for ( const string& referrerID : itReferrer->second )
-            {
-                const auto itEntry = _data._mapEntry.find( referrerID );
-                if ( itEntry == _data._mapEntry.end() )
-                    continue;
-                for ( const EditorAssetLink& link : itEntry->second._listLink )
-                {
-                    if ( link._target == key )
-                        outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetIndex::isReferenceText( key ) } );
-                }
-            }
-        }
+        EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&outListReference, &targetID]( const string& referrerID, const EditorAssetLink& link )
+        { outListReference.push_back( EditorAssetReference{ referrerID, targetID, link._line, link._bInlined, AssetIndex::isReferenceText( link._target ) } ); } );
         VectorUtil::sort( outListReference, &EditorAssetIndexInternal::lessByReferrerLine );
     }
 
@@ -619,17 +629,12 @@ namespace sw::editor
 
     uint32 EditorAssetIndex::countReferrerFiles( string_view targetPath ) const
     {
-        vector<EditorAssetReference> listReference;
-        findReferrers( targetPath, listReference );
-        uint32        fileCount{ 0 };
-        const string* pPrevious = nullptr;
-        for ( const EditorAssetReference& reference : listReference )
-        {
-            if ( pPrevious == nullptr || *pPrevious != reference._referrerPath )
-                ++fileCount;
-            pPrevious = &reference._referrerPath;
-        }
-        return fileCount;
+        // 삭제 확인 창이 열린 동안 프레임마다 부른다 — 참조 목록을 만들고 정렬하지 않고 참조자 id 만 모은다.
+        unordered_set<string_view> uniqueReferrer;
+        const string               targetID = PathText::normalizePath( targetPath ).str();
+        EditorAssetIndexInternal::forEachReferrerLink( _data, targetID, findGUID( targetID ), [&uniqueReferrer]( const string& referrerID, const EditorAssetLink& )
+        { uniqueReferrer.insert( referrerID ); } );
+        return static_cast<uint32>( uniqueReferrer.size() );
     }
 
     void EditorAssetIndex::collectDisplayPaths( vector<string>& outListPath ) const

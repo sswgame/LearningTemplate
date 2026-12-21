@@ -50,28 +50,29 @@ namespace sw::editor
             /** @brief 결과를 이만큼만 들고 오래된 것부터 버립니다. 시나리오는 요청 직후 결과를 읽는다. */
             static constexpr size_t kMaxResultCount = 64;
 
-            /** @brief `-gv_screenshotEditor` 를 찍겠다고 개발 도구의 장부에 알립니다. 장부가 없으면(렌더러 없음) 오류로 알린다 — `-gv_screenshotQuit` 이 끝낼 근거를 잃는다. */
-            static void expectStartupCapture()
+            /** @brief 개발 도구의 시작 인자 사진 장부입니다. 없으면(렌더러 없음) @p what 을 적은 오류를 남기고 nullptr 입니다 — `-gv_screenshotQuit` 이 끝낼 근거를 잃는다. */
+            static StartupCaptureSubsystem* findStartupLedger( string_view what )
             {
                 StartupCaptureSubsystem* const pStartupCapture = editor::findSubsystem<StartupCaptureSubsystem>();
                 if ( pStartupCapture == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.StartupCaptureNotAnnounced", "Editor UI capture was announced but this host has no startup capture ledger (no renderer)" );
-                    return;
-                }
-                pStartupCapture->expectCapture( StartupCaptureKind::EditorUI );
+                    SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.StartupLedgerMissing", "Editor UI capture %# but this host has no startup capture ledger (no renderer)", what );
+                return pStartupCapture;
+            }
+
+            /** @brief `-gv_screenshotEditor` 를 찍겠다고 장부에 알립니다. */
+            static void expectStartupCapture()
+            {
+                StartupCaptureSubsystem* const pStartupCapture = findStartupLedger( "was announced" );
+                if ( pStartupCapture != nullptr )
+                    pStartupCapture->expectCapture( StartupCaptureKind::EditorUI );
             }
 
             /** @brief 읽지 못한 `-gv_screenshotEditor` 건의 끝(쓰지 못함)을 장부에 알립니다. 렌더 스레드에서 부른다. */
             static void reportStartupCaptureFailed()
             {
-                StartupCaptureSubsystem* const pStartupCapture = editor::findSubsystem<StartupCaptureSubsystem>();
-                if ( pStartupCapture == nullptr )
-                {
-                    SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.StartupCaptureNotReported", "Editor UI capture finished but this host has no startup capture ledger (no renderer)" );
-                    return;
-                }
-                pStartupCapture->reportCaptureFinished( StartupCaptureKind::EditorUI, false );
+                StartupCaptureSubsystem* const pStartupCapture = findStartupLedger( "finished" );
+                if ( pStartupCapture != nullptr )
+                    pStartupCapture->reportCaptureFinished( StartupCaptureKind::EditorUI, false );
             }
             /** @brief 마젠타 판정 임계값입니다(0..255). 보라색 머티리얼 썸네일(약 160,60,220)은 걸리지 않는다. */
             static constexpr uint8 kMagentaMinRedBlue = 230;
@@ -216,11 +217,7 @@ namespace sw::editor
         {
             // 시작 인자 건의 끝 알림은 워커가 다 쓴 뒤 한다 - 장부는 서브시스템이라 여기(UI 스레드)서 찾아 넘긴다. 에디터 범위 종료가 에디터 잡 단계를 기다리므로 장부(엔진 기동 범위)보다 먼저 끝난다.
             if ( write._job._bFromStartupArgument )
-            {
-                write._pStartupCapture = editor::findSubsystem<StartupCaptureSubsystem>();
-                if ( write._pStartupCapture == nullptr )
-                    SW_LOG_ERROR_ID( "EditorUICaptureSubsystem.EditorUICaptureCannot", "Editor UI capture '%#' cannot report its end - this host has no startup capture ledger (no renderer)", write._job._path.c_str() );
-            }
+                write._pStartupCapture = EditorUICaptureSubsystemInternal::findStartupLedger( "cannot report its end" );
             // 같은 파일의 쓰기는 낸 차례대로 잇는다. 워커가 여럿이라 나란히 돌면 먼저 찍은 장이 나중에 끝나 새 장을 덮거나, 두 쓰기가 한 파일에 섞인다.
             TaskHandle& lastWrite = _mapLastWriteByPath[string( write._job._path.c_str() )];
             lastWrite             = submitEditorBackgroundJobAfter( "EditorUICaptureWrite", SW_DELEGATE_FUNCTION( TaskArgsDelegate, EditorUICaptureSubsystemInternal::runWriteJob ),
@@ -282,15 +279,9 @@ namespace sw::editor
         const uint32              width   = static_cast<uint32>( drawData.DisplaySize.x * drawData.FramebufferScale.x );
         const uint32              height  = static_cast<uint32>( drawData.DisplaySize.y * drawData.FramebufferScale.y );
         const bool                bUsable = pStream != nullptr && width > 0u && height > 0u;
-        if ( bUsable == false )
-        {
-            EditorUICaptureResult failed{};
-            failed._job = job;
-            addResult( failed );
-            return;
-        }
-        ensureTexture( device, width, height );
-        if ( _texture.isValid() == false )
+        if ( bUsable )
+            ensureTexture( device, width, height );
+        if ( bUsable == false || _texture.isValid() == false )
         {
             EditorUICaptureResult failed{};
             failed._job = job;
@@ -351,8 +342,8 @@ namespace sw::editor
 
     void EditorUICaptureSubsystem::ensureTexture( IRHIDevice& device, uint32 width, uint32 height )
     {
-        const uint32 clampedWidth  = width < EditorUICaptureSubsystemInternal::kMaxTextureSide ? width : EditorUICaptureSubsystemInternal::kMaxTextureSide;
-        const uint32 clampedHeight = height < EditorUICaptureSubsystemInternal::kMaxTextureSide ? height : EditorUICaptureSubsystemInternal::kMaxTextureSide;
+        const uint32 clampedWidth  = MathUtil::min( width, EditorUICaptureSubsystemInternal::kMaxTextureSide );
+        const uint32 clampedHeight = MathUtil::min( height, EditorUICaptureSubsystemInternal::kMaxTextureSide );
 
         // ImGui 렌더러 백엔드의 파이프라인은 백버퍼 포맷으로 만들어져 있다. 같은 포맷이어야 Vulkan 렌더 패스가 호환되고 DX12 PSO 의 RTV 포맷이 맞는다.
         // 에디터 UI PSO 와 같은 포맷이어야 그 PSO 로 그린다

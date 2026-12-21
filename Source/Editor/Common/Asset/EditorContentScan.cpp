@@ -45,7 +45,7 @@ namespace sw::editor
                     if ( EditorContentScan::isListedFile( entry._path ) )
                         outListFile.push_back( EditorContentFile{ string( entry._path ), entry._fileStat, {}, entry._bReadOnly } );
                     else
-                        mapSidecarStat.emplace( string( entry._path.substr( 0, entry._path.size() - AssetMeta::kExtension.size() ) ), entry._fileStat );
+                        mapSidecarStat.emplace( string( AssetMeta::getSourcePath( entry._path ) ), entry._fileStat );
                     return true;
                 };
                 const bool bListed = FileUtil::forEachFolderEntry( folder, depth, collectEntry );
@@ -74,7 +74,7 @@ namespace sw::editor
     bool EditorContentScan::isListedFile( string_view assetID )
     {
         // 원본 곁의 정체성 서술(`<파일>.meta`)은 에셋이 아니다 — 브라우저 · 빠른 열기 · 에셋 색인 · 임포트 훑기가 모두 이 규칙을 지난다(유니티도 .meta 를 보이지 않는다).
-        return StringUtil::endsWith( assetID, AssetMeta::kExtension, TextCase::IgnoreCase ) == false;
+        return AssetMeta::isSidecarPath( assetID ) == false;
     }
 
     bool EditorContentScan::collectFiles( const AbsolutePath& folder, string_view extension, vector<AbsolutePath>& outListFilePath, const ScanDepth depth, const StopToken& stopToken )

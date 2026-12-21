@@ -52,10 +52,13 @@ namespace sw::editor
             {               TextureImportFormat::R8, 61, 61,    TextureFormatUsage::Raw},
         };
 
-        /** @brief 규칙 @p rule 이 sRGB 로 읽는데 형식에 sRGB 짝이 없는지입니다. 그런 규칙은 읽기 오류다(선형으로 조용히 굽지 않는다). */
-        [[nodiscard]] bool isSRGBWithoutPairInternal( const TextureImportRule& rule )
+        /** @brief 규칙 @p rule 이 sRGB 로 읽는데 형식에 sRGB 짝이 없으면 그 오류 글이고, 아니면 빈 글입니다. 그런 규칙은 읽기 오류다(선형으로 조용히 굽지 않는다). */
+        [[nodiscard]] string makeSRGBWithoutPairErrorInternal( string_view label, const TextureImportRule& rule )
         {
-            return rule._bSRGB == SW_TRUE && TextureImportFormatTable::hasSRGBPair( rule._format ) == false;
+            string error;
+            if ( rule._bSRGB == SW_TRUE && TextureImportFormatTable::hasSRGBPair( rule._format ) == false )
+                StringBuilder<>::appendFormatTo( error, "%#: sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", label, TextureImportFormatTable::getName( rule._format ) );
+            return error;
         }
 
         /** @brief @p format 의 표 줄입니다. 표는 열거자를 모두 담는다. */
@@ -162,9 +165,10 @@ namespace sw::editor
                 SW_LOG_ERROR_ID( "TextureImportConfig.FileSettingInKind", "%#: normalRoughnessSource · channelSources 는 원본 곁 파일을 적는 칸이라 그 원본 .meta 에 둡니다.", label.view() );
                 return false;
             }
-            if ( isSRGBWithoutPairInternal( rule ) )
+            const string srgbError = makeSRGBWithoutPairErrorInternal( label.view(), rule );
+            if ( srgbError.empty() == false )
             {
-                SW_LOG_ERROR_ID( "TextureImportConfig.SRGBWithoutPair", "%#: sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", label.view(), TextureImportFormatTable::getName( rule._format ) );
+                SW_LOG_ERROR_ID( "TextureImportConfig.SRGBWithoutPair", "%#", srgbError );
                 return false;
             }
             listRead[index] = 1;
@@ -228,24 +232,14 @@ namespace sw::editor
         const optional<TextureKind> kind      = kindValue.isString() ? tryParseEnum<TextureKind>( kindValue.asString() ) : nullopt;
         if ( kind.has_value() == false || static_cast<size_t>( *kind ) >= _listKindRule.size() )
         {
-            StringBuilder<constant::buffer::kMax512> errorBuilder;
-            errorBuilder.appendFormat( "%#: .meta 가 텍스처 쓰임을 선언하지 않았거나 모르는 쓰임입니다. 임포트 예외 \"%#\" 에 다음 가운데 하나를 적습니다: %#", label, kKindKey, makeKindListInternal() );
-            match._error = errorBuilder.toString();
+            StringBuilder<>::appendFormatTo( match._error, "%#: .meta 가 텍스처 쓰임을 선언하지 않았거나 모르는 쓰임입니다. 임포트 예외 \"%#\" 에 다음 가운데 하나를 적습니다: %#", label, kKindKey, makeKindListInternal() );
             return match;
         }
         match._rule = getKindRule( *kind );
         if ( JSONFields::overlayProperties( doc.getRoot(), match._rule, label ) == false )
-        {
-            StringBuilder<constant::buffer::kMax512> errorBuilder;
-            errorBuilder.appendFormat( "%#: an import override in the .meta is not a texture rule setting or its value cannot be read (see the error above).", label );
-            match._error = errorBuilder.toString();
-        }
-        else if ( isSRGBWithoutPairInternal( match._rule ) )
-        {
-            StringBuilder<constant::buffer::kMax512> errorBuilder;
-            errorBuilder.appendFormat( "%#: sRGB is true but format %# has no sRGB pair. Set \"sRGB\": false.", label, TextureImportFormatTable::getName( match._rule._format ) );
-            match._error = errorBuilder.toString();
-        }
+            StringBuilder<>::appendFormatTo( match._error, "%#: an import override in the .meta is not a texture rule setting or its value cannot be read (see the error above).", label );
+        else
+            match._error = makeSRGBWithoutPairErrorInternal( label, match._rule );
         match._bMatched = match.hasError() == false;
         return match;
     }

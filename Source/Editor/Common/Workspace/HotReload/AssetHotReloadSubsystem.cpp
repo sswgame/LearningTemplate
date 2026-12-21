@@ -453,8 +453,7 @@ namespace sw::editor
         if ( _pIdentityRules == nullptr )
             return;
         // 원본 곁의 서술이 바뀌면 정체성은 원본의 것이다.
-        const bool   bSidecar = StringUtil::endsWith( assetID, AssetMeta::kExtension );
-        const string targetID = bSidecar ? assetID.substr( 0, assetID.size() - AssetMeta::kExtension.size() ) : assetID;
+        const string targetID = AssetMeta::isSidecarPath( assetID ) ? string( AssetMeta::getSourcePath( assetID ) ) : assetID;
         (void)_pendingIdentity.add( targetID );
     }
 

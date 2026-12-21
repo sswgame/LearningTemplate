@@ -12,6 +12,7 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
@@ -393,16 +394,10 @@ namespace sw::editor
                     return DevCommandFailure::invalidArguments();
                 const TypeInfo* pType = editor::getSubsystem<TypeRegistry>().findType( hashed_string( listArgument[0] ) );
                 if ( pType == nullptr )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "unknown type '%#'", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
+                    return DevCommandFormat::fail( "unknown type '%#'", listArgument[0] );
                 vector<GameObject*> listObject;
                 EditorSceneCommands::collectObjectsWithComponent( *pManager, pType, listObject );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandFormat::ok( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
             }
 
             /** @brief 고른 오브젝트마다 컴포넌트 하나를 추가하고 되돌리기를 하나씩 남깁니다. 시나리오가 테스트 컴포넌트를 추가하므로 "Add Component" 메뉴에서 숨긴 타입(`HideInMenu`)도 받습니다. */
@@ -416,11 +411,10 @@ namespace sw::editor
                     if ( EditorSceneCommands::addComponent( transaction, pObject, hashed_string( listArgument[0] ) ) != nullptr )
                         ++addedCount;
                 }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "added %# to %# object(s)", listArgument[0], addedCount );
+                constexpr string_view kReplyFormat = "added %# to %# object(s)";
                 if ( addedCount == 0 )
-                    return DevCommandFailure::make( replyBuilder.view() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFormat::fail( kReplyFormat, listArgument[0], addedCount );
+                return DevCommandFormat::ok( kReplyFormat, listArgument[0], addedCount );
             }
 
             static DevCommandResult runSelectTag( const vector<string>& listArgument )
@@ -433,11 +427,11 @@ namespace sw::editor
                 vector<GameObject*>   listObject;
                 if ( tag.has_value() )
                     EditorSceneCommands::collectObjectsWithTag( *pManager, *tag, listObject );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "selected %#", EditorSceneCommands::selectObjects( listObject ) );
+                string reply;
+                StringBuilder<>::appendFormatTo( reply, "selected %#", EditorSceneCommands::selectObjects( listObject ) );
                 if ( tag.has_value() == false )
-                    replyBuilder.appendFormat( " (tag '%#' is not declared in the tag table)", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    StringBuilder<>::appendFormatTo( reply, " (tag '%#' is not declared in the tag table)", listArgument[0] );
+                return DevCommandReply::ok( std::move( reply ) );
             }
         };
     } // namespace

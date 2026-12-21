@@ -260,9 +260,7 @@ namespace sw
     {
         string text;
         text.append( "msgid \"\"\nmsgstr \"\"\n" );
-        StringBuilder<constant::buffer::kMax256> headerBuilder;
-        headerBuilder.appendFormat( "\"Language: %#\\n\"\n\"X-Localization-Project: %#\\n\"\n", escapeText( _language ), escapeText( _projectName ) );
-        text += headerBuilder.view();
+        StringBuilder<>::appendFormatTo( text, "\"Language: %#\\n\"\n\"X-Localization-Project: %#\\n\"\n", escapeText( _language ), escapeText( _projectName ) );
         text.append( "\"MIME-Version: 1.0\\n\"\n\"Content-Type: text/plain; charset=UTF-8\\n\"\n\"Content-Transfer-Encoding: 8bit\\n\"\n" );
         text.append( "\"X-Message-Format: ICU\\n\"\n\"X-Generator: SWEngine LocalizationTools\\n\"\n" );
         for ( const PortableObjectEntry& entry : _listEntry )

@@ -12,6 +12,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
+#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Commands/EditorCommandInfo.h"
@@ -458,14 +459,8 @@ namespace sw::editor
                 if ( pCommands == nullptr )
                     return DevCommandFailure::invalidArguments();
                 if ( pCommands->execute( listArgument[0], EditorCommandTarget::none() ) == false )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "no enabled editor command '%#'", listArgument[0] );
-                    return DevCommandFailure::make( replyBuilder.view() );
-                }
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "ran %#", listArgument[0] );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFormat::fail( "no enabled editor command '%#'", listArgument[0] );
+                return DevCommandFormat::ok( "ran %#", listArgument[0] );
             }
         };
     } // namespace

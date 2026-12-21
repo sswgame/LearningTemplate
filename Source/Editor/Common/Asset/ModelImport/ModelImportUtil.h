@@ -160,6 +160,8 @@ namespace sw::editor
          */
         [[nodiscard]] static bool unpackFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, vector<float32>& outListValue );
 
+        /** @brief glTF 객체(노드 · 메시 · 머티리얼 · 이미지)의 이름입니다. @p pName 이 없거나 비면 "<@p prefix><@p index>" 입니다. */
+        static string makeNameOrNumbered( const utf8* pName, string_view prefix, uint64 index );
         /** @brief 노드 이름을 만듭니다. 이름이 없으면 "node<번호>" 입니다. */
         static string makeNodeName( const cgltf_data& data, const cgltf_node& node );
         /** @brief 메시 이름을 만듭니다. 이름이 없으면 "mesh<번호>" 입니다(VRM 1인칭 주석이 메시를 이 이름으로 가리킨다). */
@@ -167,6 +169,9 @@ namespace sw::editor
 
         /** @brief 파일 이름으로 쓸 소문자 문자열을 만듭니다. 에셋 이름 규칙 `[a-z0-9_.-]` 밖의 글자는 '_' 로 바꿉니다. */
         static string makeFileStem( string_view name );
+
+        /** @brief 곁 폴더 안의 `<stem><extension>` 경로입니다(스켈레톤 · 클립 표 · 얼굴 리그 · 리그 · 프리팹이 같은 이름 규칙을 쓴다). */
+        static AbsolutePath makeSidePath( const AbsolutePath& sideFolder, string_view stem, string_view extension );
 
         /**
          * @brief 이미 쓴 이름(@p inoutUsedStem)과 겹치지 않는 파일 이름을 고르고 그 집합에 더합니다. 처음이면 @p baseStem, 쓰였으면 `_1` 부터 번호를 붙인다("sword", "sword_1").

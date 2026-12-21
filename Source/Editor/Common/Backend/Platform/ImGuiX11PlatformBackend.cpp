@@ -219,52 +219,32 @@ namespace sw::editor
                     static constexpr uint32 kX11ButtonWheelRight = 7;
                     static constexpr uint32 kX11ButtonBack       = 8;
                     static constexpr uint32 kX11ButtonForward    = 9;
+                    /** @brief X11 단추 번호를 `mapButton` 이 받는 DOM 순서(왼쪽 · 가운데 · 오른쪽 · 뒤로 · 앞으로)로 늘어놓은 표입니다. */
+                    static constexpr uint32 kArrX11PointerButton[] = { Button1, Button2, Button3, kX11ButtonBack, kX11ButtonForward };
 
-                    const bool bIsDown = ( pEvent->type == ButtonPress );
-                    int32      button  = ImGuiMouseButton_Left;
-                    if ( pEvent->xbutton.button == Button1 )
-                    {
-                        button = ImGuiMouseButton_Left;
-                    }
-                    else if ( pEvent->xbutton.button == Button3 )
-                    {
-                        button = ImGuiMouseButton_Right;
-                    }
-                    else if ( pEvent->xbutton.button == Button2 )
-                    {
-                        button = ImGuiMouseButton_Middle;
-                    }
-                    else if ( pEvent->xbutton.button == Button4 )
+                    const bool   bIsDown = ( pEvent->type == ButtonPress );
+                    const uint32 xButton = pEvent->xbutton.button;
+                    // 휠은 단추 번호로 온다: 4 · 5 세로, 6 · 7 가로. 누를 때만 한 번 굴리고 뗌은 버린다. ImGui 의 가로 휠은 + 가 왼쪽이다(GLFW 백엔드도 6 = +1, 7 = -1).
+                    const bool bVerticalWheel   = xButton == Button4 || xButton == Button5;
+                    const bool bHorizontalWheel = xButton == kX11ButtonWheelLeft || xButton == kX11ButtonWheelRight;
+                    if ( bVerticalWheel || bHorizontalWheel )
                     {
                         if ( bIsDown )
-                            io.AddMouseWheelEvent( 0, 1.0f );
+                        {
+                            const float32 wheel = ( xButton == Button4 || xButton == kX11ButtonWheelLeft ) ? 1.0f : -1.0f;
+                            io.AddMouseWheelEvent( bHorizontalWheel ? wheel : 0.0f, bVerticalWheel ? wheel : 0.0f );
+                        }
                         return io.WantCaptureMouse;
                     }
-                    else if ( pEvent->xbutton.button == Button5 )
+                    uint8 domButton = static_cast<uint8>( SW_COUNT_OF( kArrX11PointerButton ) ); // 표에 없으면 `mapButton` 이 -1 로 거른다
+                    for ( uint8 index = 0; index < SW_COUNT_OF( kArrX11PointerButton ); ++index )
                     {
-                        if ( bIsDown )
-                            io.AddMouseWheelEvent( 0, -1.0f );
-                        return io.WantCaptureMouse;
+                        if ( kArrX11PointerButton[index] == xButton )
+                            domButton = index;
                     }
-                    else if ( pEvent->xbutton.button == kX11ButtonWheelLeft || pEvent->xbutton.button == kX11ButtonWheelRight )
-                    {
-                        // ImGui 의 가로 휠은 + 가 왼쪽이다(GLFW 백엔드도 6 = +1, 7 = -1).
-                        if ( bIsDown )
-                            io.AddMouseWheelEvent( pEvent->xbutton.button == kX11ButtonWheelLeft ? 1.0f : -1.0f, 0 );
-                        return io.WantCaptureMouse;
-                    }
-                    else if ( pEvent->xbutton.button == kX11ButtonBack )
-                    {
-                        button = kImGuiMouseBack;
-                    }
-                    else if ( pEvent->xbutton.button == kX11ButtonForward )
-                    {
-                        button = kImGuiMouseForward;
-                    }
-                    else
-                    {
-                        return false; // 모르는 버튼을 왼쪽 단추로 알리지 않는다(Wayland `mapButton` 과 같다)
-                    }
+                    const int32 button = mapButton( domButton );
+                    if ( button < 0 )
+                        return false; // 모르는 버튼을 왼쪽 단추로 알리지 않는다
                     io.AddMouseButtonEvent( button, bIsDown );
 
                     return io.WantCaptureMouse;
@@ -385,10 +365,7 @@ namespace sw::editor
             XSetWMNormalHints( _pDisplay, window, &sizeHints );
 
             applyDecorationHint( viewport.Flags, window );
-            Atom        arrState[3]{};
-            const int32 stateCount = collectWindowStates( viewport.Flags, arrState );
-            if ( stateCount > 0 )
-                XChangeProperty( _pDisplay, window, XInternAtom( _pDisplay, "_NET_WM_STATE", 0 ), XA_ATOM, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( arrState ), stateCount );
+            writeWindowStates( viewport.Flags, window );
             data._hintFlags = viewport.Flags & kHintFlags;
 
             // 부모(팝업을 연 창) 위에 머문다 - Win32 의 소유 창 자리다.
@@ -412,18 +389,19 @@ namespace sw::editor
             XChangeProperty( _pDisplay, window, motifHints, motifHints, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( arrMotifHints ), 5 );
         }
 
-        /** @brief 깃발이 켜는 `_NET_WM_STATE` 원자들을 @p arrOutState 에 채우고 수를 돌려줍니다(최대 3). */
-        int32 collectWindowStates( ImGuiViewportFlags flags, Atom ( &arrOutState )[3] ) const
+        /** @brief 아직 매핑하지 않은 창의 `_NET_WM_STATE` 를 @p flags 가 켜는 원자들로 통째로 씁니다(없으면 빈 목록 — 매핑 전에는 속성으로 쓰고 매핑 뒤에는 `sendStateChange`). */
+        void writeWindowStates( ImGuiViewportFlags flags, Window window ) const
         {
+            Atom  arrState[3]{};
             int32 stateCount = 0;
             if ( ( flags & ImGuiViewportFlags_NoTaskBarIcon ) != 0 )
             {
-                arrOutState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_SKIP_TASKBAR", 0 );
-                arrOutState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_SKIP_PAGER", 0 );
+                arrState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_SKIP_TASKBAR", 0 );
+                arrState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_SKIP_PAGER", 0 );
             }
             if ( ( flags & ImGuiViewportFlags_TopMost ) != 0 )
-                arrOutState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_ABOVE", 0 );
-            return stateCount;
+                arrState[stateCount++] = XInternAtom( _pDisplay, "_NET_WM_STATE_ABOVE", 0 );
+            XChangeProperty( _pDisplay, window, XInternAtom( _pDisplay, "_NET_WM_STATE", 0 ), XA_ATOM, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( arrState ), stateCount );
         }
 
         /** @brief 매핑된 창의 `_NET_WM_STATE` 하나를 켜거나 끕니다 — EWMH 는 매핑 뒤에는 속성이 아니라 루트로 보내는 요청으로 바꾸게 한다. */
@@ -469,9 +447,7 @@ namespace sw::editor
             }
             else
             {
-                Atom        arrState[3]{};
-                const int32 stateCount = collectWindowStates( flags, arrState );
-                XChangeProperty( _pDisplay, window, XInternAtom( _pDisplay, "_NET_WM_STATE", 0 ), XA_ATOM, kPropertyFormat32, PropModeReplace, reinterpret_cast<const uint8*>( arrState ), stateCount );
+                writeWindowStates( flags, window );
             }
             pData->_hintFlags = flags;
             XFlush( _pDisplay );

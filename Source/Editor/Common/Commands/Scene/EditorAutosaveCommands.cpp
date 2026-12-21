@@ -14,6 +14,7 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Commands/Asset/EditorDocumentAutosaveWriteJob.h"
@@ -111,9 +112,9 @@ namespace sw::editor
             static AbsolutePath makeMetaPath( const AbsolutePath& slotFolder, uint32 generation ) { return makeGenerationPath( slotFolder, generation, kMetaSuffix ); }
             static AbsolutePath makeGenerationPath( const AbsolutePath& slotFolder, uint32 generation, string_view suffix )
             {
-                StringBuilder<constant::buffer::kMax64> fileName; // 파일 경로라 잘리면 다른 세대 파일을 덮는다. 꼬리는 글 인자라 힙으로 늘린다
-                fileName.appendFormat( "%#%#", generation, suffix );
-                return slotFolder.join( fileName.view() );
+                string generationText;
+                StringUtil::appendNumber( generationText, generation );
+                return slotFolder.join( generationText ).appendSuffix( suffix );
             }
 
             /**
@@ -373,9 +374,7 @@ namespace sw::editor
 
             static DevCommandResult runRescan( const vector<string>& /*listArgument*/ )
             {
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandFormat::ok( "%# recoverable scene copy(ies)", EditorAutosaveCommands::refreshRecoverable() );
             }
 
             /** @brief 자동 저장 상태의 칸 @p TField 를 수로 씁니다(목록 칸은 항목 수). 상태 저장소가 없는 실행에서는 값이 없습니다(감시 값 `Editor.Autosave*`). */

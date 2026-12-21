@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
 
@@ -129,15 +130,6 @@ namespace sw::editor
                 return true;
             }
 
-            /** @brief 개발 명령 실패 글입니다. 명령 이름을 앞에 붙여 다른 명령의 실패 글과 가린다. */
-            static unexpected<DevCommandFailure> makeFailure( string_view commandName, const Error& error )
-            {
-                string reason( commandName );
-                reason += ": ";
-                reason += toString( error );
-                return DevCommandFailure::make( reason );
-            }
-
             /** @brief `netsim.start <clients> <game name>` — 게임 목록에서 이름으로 골라 시작합니다. 창의 콤보를 누르지 않고 시나리오가 게임을 고릅니다. 첫 클라이언트가 입력을 받습니다(창의 시작 단추와 같다). */
             static DevCommandResult runStart( const vector<string>& listArgument )
             {
@@ -156,10 +148,8 @@ namespace sw::editor
                 NetSimEditorSubsystem& session = editor::getSubsystem<NetSimEditorSubsystem>();
                 const expected<void>   started = session.start( settings );
                 if ( started.has_value() == false )
-                    return makeFailure( "netsim.start", started.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "netsim.start: %# with %# client(s)", settings._gameName, clientCount );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFormat::fail( "netsim.start: %#", started.error() );
+                return DevCommandFormat::ok( "netsim.start: %# with %# client(s)", settings._gameName, clientCount );
             }
 
             /** @brief `netsim.addclient` — 돌고 있는 세션에 클라이언트 하나를 늦게 붙입니다(늦은 참가 시나리오). 입력 초점은 그대로 둔다. */
@@ -170,10 +160,8 @@ namespace sw::editor
                     return DevCommandFailure::make( "netsim.addclient: no in-process play session is running" );
                 const expected<int32> client = pSession->addClient();
                 if ( client.has_value() == false )
-                    return makeFailure( "netsim.addclient", client.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "netsim.addclient: client world %# joined", *client );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                    return DevCommandFormat::fail( "netsim.addclient: %#", client.error() );
+                return DevCommandFormat::ok( "netsim.addclient: client world %# joined", *client );
             }
 
             [[nodiscard]] static bool tryGetObjectX( const AutomationWatchQuery& query, AutomationWatchValue& outValue ) { return tryGetObjectAxis( query, outValue, true ); }

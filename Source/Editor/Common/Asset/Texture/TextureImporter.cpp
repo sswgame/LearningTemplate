@@ -1005,14 +1005,13 @@ namespace sw::editor
         if ( contentHash == 0 )
             return 0;
 
-        StringBuilder<constant::buffer::kMax1024> ruleText;
-        ruleText.append( makeRuleText( rule ) );
+        string ruleText = makeRuleText( rule );
         Hasher inputHasher;
         inputHasher.add( contentHash );
         for ( size_t channel = 0; channel < rule._listChannelSource.size(); ++channel )
         {
             const string& name = rule._listChannelSource[channel];
-            ruleText.appendFormat( ";channel%#=%#", channel, name );
+            StringBuilder<>::appendFormatTo( ruleText, ";channel%#=%#", channel, name );
             if ( name.empty() )
                 continue;
             const AbsolutePath channelPath = channelSourcePathInternal( sourcePath, name );
@@ -1031,11 +1030,11 @@ namespace sw::editor
             const uint64 normalHash = AssetSourceLocator::computeHash( normalPath );
             if ( normalHash == 0 )
                 return 0;
-            ruleText.appendFormat( ";normalRoughness=%#;roughnessChannel=%#", PathText::getFileNamePart( normalPath.str() ), static_cast<uint32>( rule._normalRoughnessChannel ) );
+            StringBuilder<>::appendFormatTo( ruleText, ";normalRoughness=%#;roughnessChannel=%#", PathText::getFileNamePart( normalPath.str() ), static_cast<uint32>( rule._normalRoughnessChannel ) );
             inputHasher.add( normalHash );
         }
 
-        return inputHasher.add( ruleText.view(), TextCase::Exact ).finish();
+        return inputHasher.add( string_view( ruleText ), TextCase::Exact ).finish();
     }
 
     string TextureImporter::makeRuleText( const TextureImportRule& rule )

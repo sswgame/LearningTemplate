@@ -7,9 +7,9 @@
 #include "pch.h"
 
 #include "Core/Base/Macros.h"
-#include "Core/String/StringBuilder.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Console/DevCommandFormat.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Config/EditorPreferences.h"
@@ -45,9 +45,7 @@ namespace sw::editor
 #if defined( SW_DO_CHECKS )
                 ::sw::internal::clearIgnoredAssertSites();
 #endif
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "forgot %# ignored assert site(s)", count );
-                return DevCommandReply::ok( replyBuilder.toString() );
+                return DevCommandFormat::ok( "forgot %# ignored assert site(s)", count );
             }
 
             /** @brief 감시 값 `Editor.AssertDialogShown` — 걸린 대화상자를 띄우는 설정이면 1 입니다. */

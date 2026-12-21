@@ -77,26 +77,6 @@ namespace sw::editor
         return transform;
     }
 
-    const cgltf_node* ModelImportAnimation::findJointAncestor( const cgltf_node& node, const unordered_map<const cgltf_node*, int32>& mapJointBone )
-    {
-        for ( const cgltf_node* pParent = node.parent; pParent != nullptr; pParent = pParent->parent )
-        {
-            if ( mapJointBone.find( pParent ) != mapJointBone.end() )
-                return pParent;
-        }
-        return nullptr;
-    }
-
-    const cgltf_node* ModelImportAnimation::findJointAncestorBySlot( const cgltf_node& node, const unordered_map<const cgltf_node*, uint32>& mapJointSlot )
-    {
-        for ( const cgltf_node* pParent = node.parent; pParent != nullptr; pParent = pParent->parent )
-        {
-            if ( mapJointSlot.find( pParent ) != mapJointSlot.end() )
-                return pParent;
-        }
-        return nullptr;
-    }
-
     bool ModelImportAnimation::isValidNextKeyTime( const float32* pPrevious, float32 time )
     {
         const bool bInRange = MathUtil::isFinite( time ) && 0.0f <= time && time <= kMaxKeyTime.toSecondsFloat32();

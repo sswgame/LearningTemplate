@@ -28,14 +28,6 @@ namespace sw::editor
      */
     class ImGuiWaylandPlatformBackend : public ImGuiLinuxPlatformBackendBase
     {
-    private:
-        /** @brief `PlatformInputEvent::_button`(DOM 순서 — 0 왼쪽 · 1 가운데 · 2 오른쪽 · 3 뒤로 · 4 앞으로)를 ImGui 마우스 버튼 번호로 바꿉니다. 모르는 버튼은 -1 입니다. keysym 은 X11 KeySym 과 번호가 같아 키 표는 `InputKeyTable` 하나를 쓴다. */
-        static int32 mapButton( uint8 button )
-        {
-            static constexpr int32 kArrImGuiMouseButton[]{ ImGuiMouseButton_Left, ImGuiMouseButton_Middle, ImGuiMouseButton_Right, kImGuiMouseBack, kImGuiMouseForward };
-            return button < SW_COUNT_OF( kArrImGuiMouseButton ) ? kArrImGuiMouseButton[button] : -1;
-        }
-
     public:
         /** @brief `ImGuiIO::BackendPlatformName` 에 거는 이름입니다. */
         static constexpr const utf8* kPlatformName = "imgui_impl_wayland";
