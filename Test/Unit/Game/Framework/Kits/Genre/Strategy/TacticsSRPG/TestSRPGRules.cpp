@@ -107,7 +107,7 @@ namespace
             return count;
         }
 
-        sw::SRPGUnit& unit( int32 index ) { return *_field->findUnit( index ); }
+        sw::SRPGUnit& unit( int32 index ) { return *_field->modifyUnit( index ); }
 
         /**
          * @brief 유닛 하나인 1x1 전장의 상태를 읽습니다. 형식이 맞으면 결과는 값의 범위만 가른다.
@@ -120,7 +120,7 @@ namespace
             const sw::expected<int32> unitIndex = source.addUnit( "dummy", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 0 } );
             if ( unitIndex.has_value() == false )
                 return false; // 맞는 값을 읽는 첫 검사가 드러낸다
-            sw::SRPGUnit& broken = *source.findUnit( *unitIndex );
+            sw::SRPGUnit& broken = *source.modifyUnit( *unitIndex );
             broken._hp           = hp;
             broken._en           = en;
             broken._morale       = morale;
@@ -499,7 +499,7 @@ SW_TEST_CASE_F( SRPGRulesTest, SyncAttack )
     (void)second.addUnit( "striker", "rookie", sw::kSRPGPlayerTeam, sw::int2{ 0, 2 } );
     const int32 victim = second.addUnit( "dummy", "rookie", sw::kSRPGEnemyTeam, sw::int2{ 1, 0 } ).value();
     second.startBattle();
-    second.findUnit( victim )->_hp = 1;
+    second.modifyUnit( victim )->_hp = 1;
     SW_REQUIRE_EQUAL( sw::SRPGWeaponStatus::Ok, second.executeAttack( killer, 0, victim, result ) );
     SW_EXPECT_EQUAL( size_t( 1 ), result._listStrike.size() );
 }
@@ -687,7 +687,7 @@ SW_TEST_CASE_F( SRPGRulesTest, MovementRange )
     SW_EXPECT_TRUE( blocked.moveUnit( walker, sw::int2{ 2, 0 } ) );
 
     sw::GridReachability deadReach;
-    blocked.findUnit( walker )->_bAlive = SW_FALSE;
+    blocked.modifyUnit( walker )->_bAlive = SW_FALSE;
     blocked.computeMoveRange( walker, deadReach );
     SW_EXPECT_FALSE( deadReach.isReachable( sw::int2{ 2, 0 } ) );
 }
@@ -1552,7 +1552,7 @@ SW_TEST_CASE_F( SRPGRulesTest, CommanderMovesTowardEnemy )
     SW_EXPECT_FALSE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 3, 0 } ) );
 
-    distant.findUnit( walker )->_bAttacked = SW_TRUE;
+    distant.modifyUnit( walker )->_bAttacked = SW_TRUE;
     SW_REQUIRE_TRUE( ai.makePlan( distant, walker, plan ) );
     SW_EXPECT_FALSE( plan._attack.has_value() );
     SW_EXPECT_TRUE( plan._moveCell == ( sw::int2{ 0, 0 } ) );

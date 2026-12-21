@@ -132,7 +132,7 @@ namespace sw
             ++cellIndex;
             if ( unitIndex.has_value() == false )
                 continue;
-            SRPGUnit* pUnit = field.findUnit( *unitIndex );
+            SRPGUnit* pUnit = field.modifyUnit( *unitIndex );
             if ( pUnit == nullptr )
                 continue;
             field.setCommander( *unitIndex, entry._bCommander == SW_TRUE );
