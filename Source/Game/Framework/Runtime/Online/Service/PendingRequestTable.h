@@ -51,9 +51,11 @@ namespace sw
         template <typename TComplete>
         bool track( const TKey& key, uint64 ownerTag, TComplete&& complete )
         {
-            if ( _mapKeyToEntry.find( key ) != _mapKeyToEntry.end() )
+            const auto [entryIt, bInserted] = _mapKeyToEntry.try_emplace( key ); // 조회와 삽입을 한 번에 — 열린 열쇠면 완료를 만들지 않는다
+            if ( bInserted == false )
                 return false;
-            _mapKeyToEntry.emplace( key, Entry{ make_unique<Completion<std::decay_t<TComplete>>>( std::forward<TComplete>( complete ) ), ownerTag } );
+            entryIt->second._pCompletion = make_unique<Completion<std::decay_t<TComplete>>>( std::forward<TComplete>( complete ) );
+            entryIt->second._ownerTag    = ownerTag;
             return true;
         }
 

@@ -178,14 +178,22 @@ namespace sw
         void requireRange( const hashed_string& table, const ServiceListQuery& query, uint64 digest );
         /** @brief 이 트랜잭션을 커밋하지 못하게 합니다(`Invalid`). 넣으려던 값이 규칙을 어겨 일부만 쓰면 안 될 때 — 빈 키 같은 가짜 쓰기로 대신하지 않는다. */
         void markMalformed() { _bMalformed = SW_TRUE; }
-        /** @brief 쓰기 하나를 그대로 덧붙입니다(조건을 고친 사본을 다시 짤 때 — 읽기 집합 연결 · 운영 쓰기). */
-        void addWrite( const ServiceWrite& write ) { _listWrite.push_back( write ); }
+        /** @brief 쓰기 하나를 그대로 덧붙입니다(조건을 고친 사본을 다시 짤 때 — 읽기 집합 연결 · 운영 쓰기). 값으로 받아 사본을 옮겨 넣는다(값 바이트 복사 · 지우기가 한 번 더 들지 않는다). */
+        void addWrite( ServiceWrite write ) { _listWrite.push_back( std::move( write ) ); }
         /** @brief 다른 트랜잭션의 쓰기를 모두 덧붙입니다. 그 트랜잭션이 커밋하지 못하는 것이었으면(`markMalformed`) 이것도 그렇다 — 쓰지 못한 값을 빈 값으로 옮기지 않는다. */
         void append( const ServiceTransaction& source )
         {
             _listWrite.insert( _listWrite.end(), source._listWrite.begin(), source._listWrite.end() );
             if ( source._bMalformed == SW_TRUE )
                 _bMalformed = SW_TRUE;
+        }
+        /** @brief `append` 의 임시 트랜잭션판입니다. 쓰기(값 바이트 포함)를 복사하지 않고 옮긴다 — 모아 만든 `pending` 을 본 트랜잭션에 붙일 때. */
+        void append( ServiceTransaction&& source )
+        {
+            _listWrite.insert( _listWrite.end(), std::make_move_iterator( source._listWrite.begin() ), std::make_move_iterator( source._listWrite.end() ) );
+            if ( source._bMalformed == SW_TRUE )
+                _bMalformed = SW_TRUE;
+            source.clear();
         }
         /** @brief 표 형식으로 쓰지 못한 값이 있었는지입니다(`markMalformed`). 사본을 다시 짜는 쪽이 본다. */
         bool isMalformed() const { return _bMalformed == SW_TRUE; }
