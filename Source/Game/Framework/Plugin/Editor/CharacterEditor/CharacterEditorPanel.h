@@ -254,6 +254,8 @@ namespace sw::editor
 
     private:
         CharacterEditorViewModel   _document;                 ///< 상태와 명령. 이 패널은 그리기와 미리보기 동기화만 한다
+        vector<int32>              _listBoneFirstChild;       ///< 본 트리: 본마다 첫 자식(없으면 -1). 그리기마다 `drawSkeletonTab` 이 저장 공간을 다시 쓰며 채운다
+        vector<int32>              _listBoneNextSibling;      ///< 본 트리: 본마다 다음 형제(없으면 -1)
         string                     _newName;                  ///< 새 소켓 · 칸 이름 입력칸
         string                     _renameBuffer;             ///< 고른 소켓의 새 이름 입력칸
         uint8                      _bClipLoop;                ///< 고른 클립을 반복 재생하는지
