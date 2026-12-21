@@ -275,11 +275,9 @@ namespace sw::editor
             if ( EditorAutomationMarks::isEnabled() )
             {
                 // 캔버스 안의 위젯 좌표는 캔버스 좌표다 — 화면 좌표로 바꿔 적는다(시나리오가 노드를 누르고 Ctrl 로 둘째를 고른다).
-                const ImVec2                             nameMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
-                const ImVec2                             nameMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
-                StringBuilder<constant::buffer::kMax256> nodeMark;
-                nodeMark.appendFormat( "animationGraph.node.%#", node._name );
-                EditorAutomationMarks::recordRect( nodeMark.c_str(), float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y } );
+                const ImVec2 nameMin = ed::CanvasToScreen( ImGui::GetItemRectMin() );
+                const ImVec2 nameMax = ed::CanvasToScreen( ImGui::GetItemRectMax() );
+                EditorAutomationMarks::recordRectFormat( float2{ nameMin.x, nameMin.y }, float2{ nameMax.x, nameMax.y }, "animationGraph.node.%#", node._name );
             }
             _nodeGraph.beginPin( AnimationGraphPanelInternal::pinIn( node._id ), EditorPinKind::Input );
             _nodeGraph.drawPinIcon( 0, ContainerUtil::contains( _uniqueLinkedIn, node._id ) );

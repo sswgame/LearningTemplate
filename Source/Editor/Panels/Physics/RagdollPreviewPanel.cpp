@@ -65,12 +65,8 @@ namespace sw::editor
         /** @brief 시나리오가 손잡이를 누를 수 있도록 화면 사각형을 기록합니다(`ragdoll.shapeHandle.<자리>`). */
         static void recordHandle( size_t handleIndex, const ImVec2& screen )
         {
-            if ( EditorAutomationMarks::isEnabled() == false )
-                return;
-            StringBuilder<constant::buffer::kMax64> key;
-            key.appendFormat( "ragdoll.shapeHandle.%#", handleIndex );
-            const string keyText = key.toString();
-            EditorAutomationMarks::recordRect( keyText.c_str(), float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize } );
+            EditorAutomationMarks::recordRectFormat( float2{ screen.x - kHandleHalfSize, screen.y - kHandleHalfSize }, float2{ screen.x + kHandleHalfSize, screen.y + kHandleHalfSize }, "ragdoll.shapeHandle.%#",
+                                                     handleIndex );
         }
 
     public:

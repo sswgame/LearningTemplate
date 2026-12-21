@@ -53,9 +53,7 @@ namespace sw::editor
             /** @brief 화면 밖 행의 자체 테스트 표식을 그 자리 사각형으로 남깁니다 — 시나리오가 요청하면 그 창이 스크롤해 행이 보이게 되고, 다음 프레임에 값이 채워진다. */
             static void recordSkippedMark( const utf8* pHead, const string& tail, float32 minX, float32 minY, float32 maxX, float32 maxY )
             {
-                StringBuilder<constant::buffer::kMax128> mark;
-                mark.appendFormat( "%#.%#", pHead, tail.c_str() );
-                EditorAutomationMarks::recordRect( mark.c_str(), float2{ minX, minY }, float2{ maxX, maxY } );
+                EditorAutomationMarks::recordRectFormat( float2{ minX, minY }, float2{ maxX, maxY }, "%#.%#", pHead, tail );
             }
 
             /** @brief 비트 플래그 열거형을 콤보로 그립니다. 전체 선택 · 해제 · 항목 체크는 @p inoutEditedValue 만 바꿉니다. 읽기 전용 행은 부른 쪽(`drawEnumRow`)이 그린다. */
