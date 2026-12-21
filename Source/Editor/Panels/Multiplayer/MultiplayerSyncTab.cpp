@@ -7,6 +7,7 @@
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
@@ -198,9 +199,14 @@ namespace sw::editor
             ImGui::TextUnformatted( text.c_str() );
             if ( _viewState._listDifferingObject.empty() )
                 ImGui::TextUnformatted( "every named object matches" );
-            for ( const string& name : _viewState._listDifferingObject )
+            // 어긋난 오브젝트는 서버 오브젝트 수만큼 길 수 있다 — 보이는 줄만 그린다.
+            EditorVirtualList virtualList( static_cast<int32>( _viewState._listDifferingObject.size() ) );
+            while ( virtualList.step() )
             {
-                ImGui::BulletText( "%s", name.c_str() );
+                for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+                {
+                    ImGui::BulletText( "%s", _viewState._listDifferingObject[static_cast<size_t>( rowIndex )].c_str() );
+                }
             }
         }
     }

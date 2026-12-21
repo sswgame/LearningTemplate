@@ -284,25 +284,10 @@ namespace sw::editor
         {
             drawCanvasNode( nodeIndex );
         }
-        // 링크는 받는 노드의 입력 목록을 그린 것이다. 링크 id 는 입력 핀 id 다(입력 핀 하나에 링크 하나).
-        for ( uint32 readerIndex = 0; readerIndex < nodeCount; ++readerIndex )
+        // 링크는 받는 노드의 입력 목록을 그린 것이다(모델이 표로 든다). 링크 id 는 입력 핀 id 다(입력 핀 하나에 링크 하나).
+        for ( const MaterialGraphCanvasLink& link : _model.getCanvasLinks() )
         {
-            const vector<MaterialGraphPinInfo>& listInput = _model.getInputPins( readerIndex );
-            for ( uint32 slot = 0; slot < static_cast<uint32>( listInput.size() ); ++slot )
-            {
-                const MaterialGraphLink* pLink = graph._listNode[readerIndex].findLink( listInput[slot]._name );
-                const optional<uint32>   from  = pLink != nullptr ? graph.findNodeIndex( pLink->_fromNode ) : nullopt;
-                if ( from.has_value() == false )
-                    continue;
-                const vector<MaterialGraphPinInfo>& listOutput = _model.getOutputPins( *from );
-                for ( uint32 outputSlot = 0; outputSlot < static_cast<uint32>( listOutput.size() ); ++outputSlot )
-                {
-                    if ( listOutput[outputSlot]._name != pLink->_fromPin )
-                        continue;
-                    const uint32 inputPin = _model.makeInputPinID( readerIndex, slot );
-                    ed::Link( EditorNodeGraphID::toLinkID( inputPin ), EditorNodeGraphID::toPinID( _model.makeOutputPinID( *from, outputSlot ) ), EditorNodeGraphID::toPinID( inputPin ) );
-                }
-            }
+            ed::Link( EditorNodeGraphID::toLinkID( link._inputPin ), EditorNodeGraphID::toPinID( link._outputPin ), EditorNodeGraphID::toPinID( link._inputPin ) );
         }
 
         vector<EditorGraphNodeIssue> listIssue;

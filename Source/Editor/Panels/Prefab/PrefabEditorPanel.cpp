@@ -8,6 +8,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -120,14 +121,20 @@ namespace sw::editor
 
     void PrefabEditorPanel::drawChildRows()
     {
-        for ( const PrefabEditorChildRow& row : _viewState._listChildRow )
+        // 프리팹 하위는 오브젝트 수천 개일 수 있다 — 보이는 줄만 그린다(줄 높이가 같다).
+        EditorVirtualList virtualList( static_cast<int32>( _viewState._listChildRow.size() ) );
+        while ( virtualList.step() )
         {
-            const EditorPx          indent{ PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth ) };
-            const EditorIDScope     idScope( static_cast<int32>( row._objectID ) );
-            const EditorChromeScope indentScope = EditorChrome::beginIndent( indent );
-            if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
-                _viewModel.selectObject( getPreviewScene(), getPreviewSelection(), row._objectID );
-            EditorAutomationMarks::recordFormat( "prefabwindow.child.%#", row._name );
+            for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
+            {
+                const PrefabEditorChildRow& row = _viewState._listChildRow[static_cast<size_t>( rowIndex )];
+                const EditorPx              indent{ PrefabEditorPanelInternal::kChildIndent * static_cast<float32>( row._depth ) };
+                const EditorIDScope         idScope( static_cast<int32>( row._objectID ) );
+                const EditorChromeScope     indentScope = EditorChrome::beginIndent( indent );
+                if ( EditorWidgets::drawSelectable( { row._name.c_str(), row._bSelected != SW_FALSE } ) )
+                    _viewModel.selectObject( getPreviewScene(), getPreviewSelection(), row._objectID );
+                EditorAutomationMarks::recordFormat( "prefabwindow.child.%#", row._name );
+            }
         }
     }
 
