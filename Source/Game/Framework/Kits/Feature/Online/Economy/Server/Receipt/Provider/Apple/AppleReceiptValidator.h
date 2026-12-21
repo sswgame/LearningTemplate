@@ -26,6 +26,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
+#include "Game/Framework/Runtime/Online/Platform/IPlatformServices.h"
 
 namespace sw
 {
@@ -75,7 +76,7 @@ namespace sw
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. */
         AppleReceiptValidator( AppleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
 
-        const utf8* getStoreName() const override { return "apple"; }
+        const utf8* getStoreName() const override { return PlatformStoreName::kApple; }
 
         /** @brief JWS 를 확인합니다 — `x5c` 사슬이 애플 루트까지 이어지고 리프 키로 서명이 맞아야 본문이 담긴 값이고, 아니면 비어 있다. */
         [[nodiscard]] optional<JWTVerified> verifyJws( string_view compact, int64 unixSeconds ) const;

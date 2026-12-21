@@ -28,10 +28,6 @@ namespace sw
     {
         struct ReceiptProviderConfigInternal
         {
-            static constexpr const utf8* kKindSteam  = "steam";
-            static constexpr const utf8* kKindGoogle = "google";
-            static constexpr const utf8* kKindApple  = "apple";
-
             static constexpr const utf8* kBuyerNone         = "none";
             static constexpr const utf8* kBuyerLinkedLogin  = "linkedLogin";
             static constexpr const utf8* kBuyerAccountToken = "accountToken";
@@ -173,11 +169,12 @@ namespace sw
         outConfig._kind = OnlineProviderFile::readText( entry, "kind" ); // 어느 구조체로 읽을지 정하는 키라 먼저 손으로 읽는다
         if ( DevOnlineExtension<EconomyDevExtension>::findFakeKind( outConfig._kind ) != nullptr )
             return OnlineProviderFile::validateKindOnly( entry, outConfig._kind ); // 가짜 스토어는 키가 없다. 구매자 규칙은 검증기가 정한다
-        if ( outConfig._kind == Internal::kKindSteam )
+        // 종류 이름은 스토어 이름이다(`PlatformStoreName`) — 검증기의 `getStoreName` 과 값을 따로 적지 않는다.
+        if ( outConfig._kind == PlatformStoreName::kSteam )
             return Internal::readSteamEntry( entry, outConfig );
-        if ( outConfig._kind == Internal::kKindApple )
+        if ( outConfig._kind == PlatformStoreName::kApple )
             return Internal::readAppleEntry( entry, outConfig );
-        if ( outConfig._kind == Internal::kKindGoogle )
+        if ( outConfig._kind == PlatformStoreName::kGoogle )
             return Internal::readGoogleEntry( entry, outConfig );
         return unexpected( Error{ ErrorKind::InvalidArgument, "the receipt provider kind is unknown (steam, google, apple)", outConfig._kind } );
     }

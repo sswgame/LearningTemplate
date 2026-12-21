@@ -22,6 +22,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/ServiceAccountTokenSource.h"
+#include "Game/Framework/Runtime/Online/Platform/IPlatformServices.h"
 
 namespace sw
 {
@@ -62,7 +63,7 @@ namespace sw
         GoogleReceiptValidator( GoogleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient );
         ~GoogleReceiptValidator() override;
 
-        const utf8* getStoreName() const override { return "google"; }
+        const utf8* getStoreName() const override { return PlatformStoreName::kGoogle; }
         bool        usesDeliveryConfirmation() const override { return true; }
 
         /** @brief 영수증 `<상품 id>|<구매 토큰>` 을 나눕니다. 두 부분이 `[A-Za-z0-9._-]`(토큰은 `_` · `-` 포함, 1~512 자)가 아니면 false 입니다. */
