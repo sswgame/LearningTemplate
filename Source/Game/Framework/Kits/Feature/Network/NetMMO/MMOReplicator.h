@@ -342,7 +342,7 @@ namespace sw
 
     private:
         unordered_map<uint32, MMONetObject> _mapNetObject;
-        unordered_set<uint32>               _setAlwaysRelevant; ///< `_bAlwaysRelevant` 인 복제 객체 id. `setNetObject` · `removeNetObject` 가 갱신하고, 관찰자마다 이것만 정책에 묻는다(월드 전체를 훑지 않는다)
+        unordered_set<uint32>               _uniqueAlwaysRelevant; ///< `_bAlwaysRelevant` 인 복제 객체 id. `setNetObject` · `removeNetObject` 가 갱신하고, 관찰자마다 이것만 정책에 묻는다(월드 전체를 훑지 않는다)
         NetConnectionTable<Observer>        _observerTable;
         NetInterestGrid                     _interest;          ///< 복제 객체 위치(XZ 평면의 점)와 두 반경. 칸은 `initialize` 가 받은 월드 격자의 셀 크기, 키는 `NetInterestGrid::makeKey`
         vector<StreamingSource>             _listScratchSource; ///< `feedStreamingSources` 가 틱마다 다시 쓴다

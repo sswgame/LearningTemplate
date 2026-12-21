@@ -73,11 +73,11 @@ namespace sw
          */
         bool contains( string_view assetID ) const;
         /** @brief 넣은 파일 에셋 id(소문자)입니다. 설정 파일의 glob 패턴이 맞는 에셋이 있는지 훑는다(`AssetReferenceFields::findUnmatchedPatterns`). */
-        const unordered_set<string>& getFiles() const { return _setFile; }
+        const unordered_set<string>& getFiles() const { return _uniqueFile; }
 
     private:
-        unordered_set<string> _setFile;
-        unordered_set<string> _setFolder;
+        unordered_set<string> _uniqueFile;
+        unordered_set<string> _uniqueFolder;
     };
 
     /**
@@ -271,7 +271,7 @@ namespace sw
         vector<string>                      _listDomain;
         vector<string>                      _listUncheckedDomain;
         vector<string>                      _listTextExtension;
-        unordered_set<string>               _setField;
+        unordered_set<string>               _uniqueField;
         AssetIdentityRules                  _identityRules; ///< 임포트 산출물 폴더(`AssetIdentityRules::_listImportedFolder`)
         vector<string>                      _listCMakeFile;
         vector<string>                      _listCMakeArgument;

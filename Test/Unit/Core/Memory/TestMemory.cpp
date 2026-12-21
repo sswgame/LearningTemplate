@@ -1,10 +1,10 @@
 #include "pch.h"
-#include "Core/Container/unordered_set.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/LinearAllocator.h"
 #include "Core/Memory/Memory.h"
@@ -491,16 +491,16 @@ SW_TEST_CASE( MemoryTest, PoolFreeListDoesNotLoopAfterChurn )
         pool.free( pBlock );
     }
 
-    sw::unordered_set<void*> setFresh;
+    sw::unordered_set<void*> uniqueFresh;
     for ( uint32 index = 0; index < kBlockCount; ++index )
     {
         void* pBlock = pool.allocate();
         SW_REQUIRE_NOT_NULL( pBlock );
-        setFresh.insert( pBlock );
+        uniqueFresh.insert( pBlock );
     }
 
     // 고리가 생겼으면 여기가 1 이 된다.
-    SW_EXPECT_EQUAL( size_t( kBlockCount ), setFresh.size() );
+    SW_EXPECT_EQUAL( size_t( kBlockCount ), uniqueFresh.size() );
 }
 
 namespace

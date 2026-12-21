@@ -461,7 +461,7 @@ namespace sw
         , _listContactReport{}
         , _listMovedBody{}
         , _listActiveBodyID{}
-        , _setDestroyScratch{}
+        , _uniqueDestroyScratch{}
         , _listRemoveIDScratch{}
         , _listDestroyIDScratch{}
         , _listDestroyedScratch{}
@@ -1015,7 +1015,7 @@ namespace sw
         destroyBodies( span<const PhysicsBodyHandle>{ &body, 1 } );
     }
 
-    void JoltPhysicsScene::destroyJoints( const unordered_set<uint64>& setBody )
+    void JoltPhysicsScene::destroyJoints( const unordered_set<uint64>& uniqueBody )
     {
         // 관절 · 차가 없으면 표를 훑지 않는다 — 바디 하나씩 지우는 길(`destroyBody`)이 바디 수만큼 부른다.
         if ( _joints.empty() && _vehicles.empty() )
@@ -1024,7 +1024,7 @@ namespace sw
         _joints.forEachHandle( [&]( SlotHandle slot, const JointRecord& joint )
         {
             // 관절마다 집합 조회 둘이다 — 지우는 바디 수만큼 관절을 다시 훑지 않는다.
-            if ( setBody.count( joint._bodyA.packed() ) != 0 || setBody.count( joint._bodyB.packed() ) != 0 )
+            if ( uniqueBody.count( joint._bodyA.packed() ) != 0 || uniqueBody.count( joint._bodyB.packed() ) != 0 )
                 listPendingDestroy.push_back( PhysicsJointHandle::fromSlot( slot ) );
         } );
         for ( const PhysicsJointHandle& joint : listPendingDestroy )
@@ -1032,19 +1032,19 @@ namespace sw
             destroyJoint( joint );
         }
         // 차체가 지워지는 바퀴 차도 함께.
-        _vehicles.destroyAttachedTo( setBody );
+        _vehicles.destroyAttachedTo( uniqueBody );
     }
 
     void JoltPhysicsScene::destroyBodies( span<const PhysicsBodyHandle> listBody )
     {
         if ( listBody.empty() )
             return;
-        _setDestroyScratch.clear();
+        _uniqueDestroyScratch.clear();
         for ( const PhysicsBodyHandle& body : listBody )
         {
-            _setDestroyScratch.insert( body.packed() );
+            _uniqueDestroyScratch.insert( body.packed() );
         }
-        destroyJoints( _setDestroyScratch );
+        destroyJoints( _uniqueDestroyScratch );
         vector<JPH::BodyID>&       listRemoveID  = _listRemoveIDScratch;
         vector<JPH::BodyID>&       listDestroyID = _listDestroyIDScratch;
         vector<PhysicsBodyHandle>& listDestroyed = _listDestroyedScratch;
@@ -2085,8 +2085,8 @@ namespace sw
         vector<uint32>        listLiveIndex( savedCount ); // 짝 표 자리 → 산 바디 자리
         vector<uint8>         listLiveMatched( listLive.size(), uint8{ 0 } );
         vector<uint32>        listRebuildTarget; // 다시 지을 바디가 받을 Jolt 번호의 자리
-        unordered_set<uint64> setJointed;        // 관절 · 차가 걸린 바디 — 바디마다 관절 표를 훑지 않는다
-        collectJointedBodies( setJointed );
+        unordered_set<uint64> uniqueJointed;     // 관절 · 차가 걸린 바디 — 바디마다 관절 표를 훑지 않는다
+        collectJointedBodies( uniqueJointed );
         for ( uint32 index = 0; index < savedCount; ++index )
         {
             const SavedSimulationBody& saved        = listSaved[index];
@@ -2095,7 +2095,7 @@ namespace sw
             listLiveMatched[listMatchedLive[index]] = 1;
             if ( live._bodyID == saved._bodyID )
                 continue;
-            if ( setJointed.count( live._body.packed() ) != 0 )
+            if ( uniqueJointed.count( live._body.packed() ) != 0 )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.SimulationStateJointBody", "restoreSimulationState: body of user data %# got another id and has a joint or vehicle - it cannot be rebuilt with the saved id", saved._userData );
                 return false;
@@ -2194,13 +2194,13 @@ namespace sw
         vector<MovedJoint> listMovedJoint;
         if ( listMove.empty() == false )
         {
-            unordered_set<uint64> setMovedBody; // 관절마다 옮길 바디 목록을 훑지 않는다(관절 수 x 옮길 바디 수)
+            unordered_set<uint64> uniqueMovedBody; // 관절마다 옮길 바디 목록을 훑지 않는다(관절 수 x 옮길 바디 수)
             for ( const size_t index : listMove )
             {
-                setMovedBody.insert( listLive[index]._body.packed() );
+                uniqueMovedBody.insert( listLive[index]._body.packed() );
             }
-            const auto isMoved = [&setMovedBody]( PhysicsBodyHandle body )
-            { return body.isValid() && setMovedBody.count( body.packed() ) != 0; };
+            const auto isMoved = [&uniqueMovedBody]( PhysicsBodyHandle body )
+            { return body.isValid() && uniqueMovedBody.count( body.packed() ) != 0; };
             _joints.forEachHandle( [&listMovedJoint, &isMoved]( SlotHandle slot, const JointRecord& record )
             {
                 if ( isMoved( record._bodyA ) || isMoved( record._bodyB ) )

@@ -46,7 +46,7 @@ namespace sw
         , _listKind{}
         , _listSlowest{}
         , _syncLoadTotal{}
-        , _setSyncLoadPath{}
+        , _uniqueSyncLoadPath{}
         , _bEnabled{ SW_TRUE }
         , _bSceneUpdateActive{ SW_FALSE }
         , _engineView{ *this }
@@ -91,7 +91,7 @@ namespace sw
             ScopedLock<mutex> lock{ _mutex };
             ++_syncLoadTotal._count;
             _syncLoadTotal._nanoseconds += elapsedNanoseconds;
-            bReport = elapsedNanoseconds >= kSyncLoadLogNanoseconds && _setSyncLoadPath.insert( string( path ) ).second;
+            bReport = elapsedNanoseconds >= kSyncLoadLogNanoseconds && _uniqueSyncLoadPath.insert( string( path ) ).second;
         }
         if ( bReport )
         {
@@ -241,7 +241,7 @@ namespace sw
         }
         _listSlowest.clear();
         _syncLoadTotal = SyncLoadTotal{};
-        _setSyncLoadPath.clear();
+        _uniqueSyncLoadPath.clear();
     }
 } // namespace sw
 

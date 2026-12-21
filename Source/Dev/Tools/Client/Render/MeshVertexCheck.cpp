@@ -111,13 +111,13 @@ namespace sw
         _listExpected.clear();
         const vector<GPUMeshBatch>&        listBatch   = scene.getAllBatches();
         const vector<GPUMeshBatchBinding>& listBinding = scene.getBatchBindings();
-        unordered_set<const Mesh*>         setSeen; // 배치마다 찾으므로 선형 목록이면 배치 수 × 메시 수다
+        unordered_set<const Mesh*>         uniqueSeen; // 배치마다 찾으므로 선형 목록이면 배치 수 × 메시 수다
         uint32                             skippedCount = 0;
         for ( size_t batchIndex = 0; batchIndex < listBatch.size(); ++batchIndex )
         {
             const Mesh* const pMesh       = listBatch[batchIndex]._mesh.get();
             const bool        bComparable = pMesh != nullptr && pMesh->getCPUAccess() == MeshCPUAccess::Keep && pMesh->getRenderData().isRHIValid() && listBinding[batchIndex]._vertexBuffer != nullptr;
-            if ( bComparable == false || setSeen.insert( pMesh ).second == false )
+            if ( bComparable == false || uniqueSeen.insert( pMesh ).second == false )
                 continue;
             const MeshCPUView         cpu         = pMesh->getCPUView();
             const vector<MeshVertex>& listVertex  = cpu.getVertices();

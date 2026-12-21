@@ -579,11 +579,11 @@ namespace sw
              * @brief 출처가 하나도 닿지 않은 요청을 @p inoutListRequest 에서 빼고 뺀 수를 로그로 남깁니다(`ShaderCookRequest::isAnyOriginReached`).
              * @details 팩이 그 변형을 싣지 않으므로(`PackCooker::isStrippedShaderVariant`) 굽지 않는다. 유니티 variant stripping · 언리얼 쿠커가 쿠킹하는 머티리얼의 셰이더 맵만 컴파일하는 자리다.
              */
-            static void removeUnreachedRequests( const unordered_set<string>& setReachedAsset, vector<ShaderCookRequest>& inoutListRequest )
+            static void removeUnreachedRequests( const unordered_set<string>& uniqueReachedAsset, vector<ShaderCookRequest>& inoutListRequest )
             {
                 const size_t requestCount   = inoutListRequest.size();
-                const size_t unreachedCount = VectorUtil::removeIf( inoutListRequest, [&setReachedAsset]( const ShaderCookRequest& request )
-                { return ShaderCookRequest::isAnyOriginReached( request._listOrigin, setReachedAsset ) == false; } );
+                const size_t unreachedCount = VectorUtil::removeIf( inoutListRequest, [&uniqueReachedAsset]( const ShaderCookRequest& request )
+                { return ShaderCookRequest::isAnyOriginReached( request._listOrigin, uniqueReachedAsset ) == false; } );
                 if ( unreachedCount > 0 )
                     SW_LOG_INFO_ID( "ShaderCooker.UnreachedVariantsNotCooked", "Shader cook: %# of %# requests come only from pipelines and materials the packs do not reach - not cooked", unreachedCount, requestCount );
             }
@@ -738,7 +738,7 @@ namespace sw
         return cookRequests( cookedDir, listRequest, listTargetFormat );
     }
 
-    bool ShaderBatchCooker::cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& setReachedAsset,
+    bool ShaderBatchCooker::cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& uniqueReachedAsset,
                                                 PackShaderBinaryMap& outMapBinaryOrigin, vector<string>& outListProblem )
     {
         using Internal = ShaderBatchCookerInternal;
@@ -747,7 +747,7 @@ namespace sw
             return false;
         // 바이너리 표는 닿지 않은 요청까지 담는다. 팩 쿠커가 이 표로 싣지 않을 변형을 가른다(`PackCooker::isStrippedShaderVariant`).
         Internal::collectRequestedBinaries( listRequest, targetFormat, outMapBinaryOrigin );
-        Internal::removeUnreachedRequests( setReachedAsset, listRequest );
+        Internal::removeUnreachedRequests( uniqueReachedAsset, listRequest );
         const vector<RHIBackend> listTargetFormat{ targetFormat };
         if ( cookRequests( cookedDir, listRequest, listTargetFormat ).isClean() == false )
             return false;

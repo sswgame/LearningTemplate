@@ -262,21 +262,21 @@ namespace sw
             static void warnDroppedOrphans( const TypeInfo& typeInfo, const vector<SchemaOrphanValue>& listOrphan )
             {
                 constexpr uint32      kMaxListedNames = 16;
-                unordered_set<string> setShownName;
+                unordered_set<string> uniqueShownName;
                 string                names;
                 for ( const SchemaOrphanValue& orphan : listOrphan )
                 {
                     string     shownName = orphan.getDisplayName();
-                    const bool bListed   = setShownName.size() < kMaxListedNames;
-                    if ( setShownName.insert( shownName ).second == false || bListed == false )
+                    const bool bListed   = uniqueShownName.size() < kMaxListedNames;
+                    if ( uniqueShownName.insert( shownName ).second == false || bListed == false )
                         continue;
                     if ( names.empty() == false )
                         names += ", ";
                     names += shownName;
                 }
-                if ( setShownName.empty() )
+                if ( uniqueShownName.empty() )
                     return;
-                const uint32 fieldCount = static_cast<uint32>( setShownName.size() );
+                const uint32 fieldCount = static_cast<uint32>( uniqueShownName.size() );
                 if ( fieldCount > kMaxListedNames )
                     StringBuilder<>::appendFormatTo( names, " and %# more", fieldCount - kMaxListedNames );
                 SW_LOG_WARNING_ID( "Schema.FieldsDropped", "%#: dropped %# saved field(s) that the type does not have or could not read: %#", typeInfo._name.c_str(), fieldCount, names );

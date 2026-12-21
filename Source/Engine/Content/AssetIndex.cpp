@@ -24,22 +24,22 @@ namespace sw
             /** @brief 한 층 안에 GUID · 경로(대소문자 무시) · 대체 줄의 옛 GUID 가 겹치지 않고 자기 자신으로 가는 대체 줄이 없으면 빈 결과, 아니면 그 까닭입니다. */
             [[nodiscard]] static expected<void> validateLayer( const AssetIndexLayer& layer )
             {
-                unordered_set<AssetGUID>  setGUID;
-                unordered_set<AssetIDKey> setPath;
+                unordered_set<AssetGUID>  uniqueGUID;
+                unordered_set<AssetIDKey> uniquePath;
                 for ( const AssetIndexEntry& entry : layer._listEntry )
                 {
-                    if ( setGUID.insert( entry._guid ).second == false )
+                    if ( uniqueGUID.insert( entry._guid ).second == false )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "two assets of one index layer carry the same GUID", entry._assetID } );
-                    if ( entry._assetID.empty() || setPath.insert( AssetIDKey( entry._assetID ) ).second == false )
+                    if ( entry._assetID.empty() || uniquePath.insert( AssetIDKey( entry._assetID ) ).second == false )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "an index layer has an empty or repeated asset id", entry._assetID } );
                 }
                 // 같은 옛 GUID 의 두 줄을 합치기(`insert_or_assign`)에 맡기면 뒤 줄이 조용히 이긴다.
-                unordered_set<AssetGUID> setFrom;
+                unordered_set<AssetGUID> uniqueFrom;
                 for ( const AssetIdentityRedirect& redirect : layer._listRedirect )
                 {
                     if ( redirect._from == redirect._to )
                         return unexpected( Error{ ErrorKind::InvalidArgument, "an identity redirect of one index layer points at itself", redirect._from.toString() } );
-                    if ( setFrom.insert( redirect._from ).second == false )
+                    if ( uniqueFrom.insert( redirect._from ).second == false )
                         return unexpected( Error{ ErrorKind::AlreadyExists, "two identity redirects of one index layer start at the same GUID", redirect._from.toString() } );
                 }
                 return {};

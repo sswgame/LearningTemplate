@@ -247,12 +247,12 @@ namespace sw
         validateFrameLimit( _frameMin, context, "_frameMin" );
         validateFrameLimit( _frameMax, context, "_frameMax" );
         validateFrameLimit( _cameraPrerollFrames, context, "_cameraPrerollFrames" );
-        unordered_set<uint32> setBindingID;
-        validateBindings( *this, context, setBindingID );
+        unordered_set<uint32> uniqueBindingID;
+        validateBindings( *this, context, uniqueBindingID );
         if ( _frameMax <= _frameMin )
             context.addError( "Sequence.FrameOrder", "_frameMax %# must be after _frameMin %#", _frameMax, _frameMin );
-        const auto isKnownBinding = [&setBindingID]( uint32 bindingID )
-        { return setBindingID.find( bindingID ) != setBindingID.end(); };
+        const auto isKnownBinding = [&uniqueBindingID]( uint32 bindingID )
+        { return uniqueBindingID.find( bindingID ) != uniqueBindingID.end(); };
         for ( const SequenceTrackItem& item : _listItem )
         {
             validateItemFrames( *this, item, context );
@@ -283,14 +283,14 @@ namespace sw
                 context.addError( "SequenceAsset.ItemBindingUnknown", "item '%#' refers to binding %# that the sequence does not have", item._name, item._binding );
         }
         // 스폰 바인딩은 시퀀스가 채운다 — 둘이 같은 바인딩을 스폰하면 어느 오브젝트가 그 바인딩인지 정할 수 없다.
-        unordered_set<uint32> setSpawned;
+        unordered_set<uint32> uniqueSpawned;
         for ( const SequenceTrackItem& item : _listItem )
         {
             const SequenceItemKindInfo* pInfo    = findItemKindInfo( item._kind );
             const bool                  bNoSpawn = pInfo == nullptr || pInfo->_bSpawns == false;
             if ( bNoSpawn || item._binding == kSequenceNoBinding )
                 continue;
-            if ( setSpawned.insert( item._binding ).second == false )
+            if ( uniqueSpawned.insert( item._binding ).second == false )
                 context.addError( "SequenceAsset.SpawnBindingTwice", "two spawn items fill binding %# - each spawned object needs its own binding", item._binding );
         }
         for ( const SequenceKeyTrack& track : _listTrack )

@@ -56,14 +56,14 @@ struct GPUSceneBuilderTestAccess
     static bool canSwapMeshInPlace( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot, uint32 entryIndex, const shared_ptr<Mesh>& pNewMesh,
                                     bool& outFreshKeepsOrder )
     {
-        const vector<uint32> listBefore = partitionOpaque( builder, listMeshPerSlot );
+        const vector<uint32> listBefore                                                                                               = partitionOpaque( builder, listMeshPerSlot );
         test::reflectedField<vector<GPUSceneBuilder::DrawCandidate>>( builder, kScratchCandidateField )[listBefore[entryIndex]]._mesh = pNewMesh;
-        const bool bKeeps = test::ReflectedMethod<bool( uint32 )>::call( builder, kCanSwapMeshInPlace, entryIndex );
+        const bool bKeeps                                                                                                             = test::ReflectedMethod<bool( uint32 )>::call( builder, kCanSwapMeshInPlace, entryIndex );
         test::ReflectedMethod<void()>::call( builder, kRebuildPartitionTables );
         outFreshKeepsOrder = test::reflectedField<vector<uint32>>( builder, kScratchOpaqueIndexField ) == listBefore;
         return bKeeps;
     }
-    /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_setRankTieAddress`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */
+    /** @brief 지난 나누기에서 순위가 차례를 가른 주소(`_uniqueRankTieAddress`)에 @p pMesh 가 있으면 true 입니다. 구성원 고치기는 이 메시의 칸이 드나들면 다시 나눈다. */
     static bool isRankTieMesh( const GPUSceneBuilder& builder, Mesh* pMesh )
     {
         GPUSceneBuilder::SortKey key;

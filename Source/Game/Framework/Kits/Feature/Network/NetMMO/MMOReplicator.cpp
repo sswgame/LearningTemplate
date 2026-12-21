@@ -110,7 +110,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     MMOReplicator::MMOReplicator()
         : _mapNetObject{}
-        , _setAlwaysRelevant{}
+        , _uniqueAlwaysRelevant{}
         , _observerTable{}
         , _interest{}
         , _settings{}
@@ -160,7 +160,7 @@ namespace sw
         _cellLoadingRadius = cellGrid.getLoadingRadius();
         _pPolicy           = pPolicy != nullptr ? pPolicy : &_defaultPolicy;
         _mapNetObject.clear();
-        _setAlwaysRelevant.clear(); // 복제 객체 표와 함께 비운다 — 남은 id 를 다음 틱의 sendEnters 가 없는 복제 객체로 찾는다(getNetObject)
+        _uniqueAlwaysRelevant.clear(); // 복제 객체 표와 함께 비운다 — 남은 id 를 다음 틱의 sendEnters 가 없는 복제 객체로 찾는다(getNetObject)
         _observerTable.clear();
         _sentUpdateCount = 0;
         _tick            = 0;
@@ -194,16 +194,16 @@ namespace sw
         _mapNetObject.insert_or_assign( netObject._netObjectID, netObject );
         _interest.setPoint( netObject._netObjectID, netObject._position._value );
         if ( netObject._bAlwaysRelevant )
-            _setAlwaysRelevant.insert( netObject._netObjectID );
+            _uniqueAlwaysRelevant.insert( netObject._netObjectID );
         else
-            _setAlwaysRelevant.erase( netObject._netObjectID );
+            _uniqueAlwaysRelevant.erase( netObject._netObjectID );
     }
 
     void MMOReplicator::removeNetObject( uint32 netObjectID )
     {
         _mapNetObject.erase( netObjectID );
         _interest.removePoint( netObjectID );
-        _setAlwaysRelevant.erase( netObjectID );
+        _uniqueAlwaysRelevant.erase( netObjectID );
     }
 
     void MMOReplicator::setObserver( int32 connectionID, uint32 netObjectID )
@@ -420,7 +420,7 @@ namespace sw
         vector<SlotHandle>& listNear = scratch._listNear;
         _interest.queryEntering( center, listNear );
         // 후보 집합만 묻는다 — 관찰자 × 월드 전체 복제 객체가 아니라 관찰자 × 후보 수이다(언리얼 Replication Graph 의 AlwaysRelevant 노드가 미리 만든 목록을 주는 것과 같다).
-        for ( const uint32 netObjectID : _setAlwaysRelevant )
+        for ( const uint32 netObjectID : _uniqueAlwaysRelevant )
         {
             if ( _pPolicy->isAlwaysRelevant( connectionID, getNetObject( netObjectID ) ) )
                 listNear.push_back( NetInterestGrid::makeKey( netObjectID ) );

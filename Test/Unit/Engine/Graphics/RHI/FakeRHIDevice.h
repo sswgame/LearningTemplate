@@ -229,7 +229,7 @@ namespace sw::test
         uint64             _asyncSubmitCount{ 0 }; /**< 지금까지 낸 비동기 제출 수(포크 번호) */
         // 자원 몸이 낼 값과 센 수(상수 버퍼만 CPU 메모리에 내용을 받고, 나머지 버퍼는 핸들만 낸다)
         uint64                         _nextBuffer{ 1 };     /**< 다음에 낼 버퍼 핸들의 packed 값 */
-        unordered_set<RHIBufferHandle> _setLiveBuffer;       /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
+        unordered_set<RHIBufferHandle> _uniqueLiveBuffer;    /**< 만들고 아직 놓지 않은 버퍼 — 놓기가 산 핸들이었는지 답한다(장치의 두 번 해제 단언) */
         vector<RHIBufferHandle>        _listDestroyedBuffer; /**< 백엔드 파괴(`destroyBufferNative`)에 닿은 버퍼(닿은 순서) */
         uint32                         _gpuVertexBufferCount{ 0 };
         uint32                         _bufferUpdateCount{ 0 };                          /**< 백엔드에 닿은 `updateBufferRegions` 수(한 조각 갱신 · 만들 때의 초기 내용도 이 길이다) */
@@ -439,7 +439,7 @@ namespace sw::test
         RHIBufferHandle makeBuffer( RHIBufferKind kind = RHIBufferKind::Structured )
         {
             const RHIBufferHandle buffer{ _nextBuffer++ };
-            _setLiveBuffer.insert( buffer );
+            _uniqueLiveBuffer.insert( buffer );
             recordBufferKind( buffer, kind );
             return buffer;
         }
@@ -620,7 +620,7 @@ namespace sw::test
             _listLiveConstantBuffer.erase( std::remove_if( _listLiveConstantBuffer.begin(), _listLiveConstantBuffer.end(), [buffer]( const FakeConstantBuffer& constant )
             { return constant._handle == buffer; } ),
                                            _listLiveConstantBuffer.end() );
-            return _setLiveBuffer.erase( buffer ) != 0;
+            return _uniqueLiveBuffer.erase( buffer ) != 0;
         }
         [[nodiscard]] bool destroyTextureNative( RHITextureHandle, RHIReleasedResource& outReleased ) override
         {

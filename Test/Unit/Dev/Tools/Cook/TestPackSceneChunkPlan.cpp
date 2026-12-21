@@ -33,10 +33,10 @@ namespace
         static vector<PackSceneReach> makeScenes()
         {
             vector<PackSceneReach> listScene( 2 );
-            listScene[0]._sceneID    = kSceneA;
-            listScene[0]._setReached = { kSceneA, "game/testbed/textures/alpha.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
-            listScene[1]._sceneID    = kSceneB;
-            listScene[1]._setReached = { kSceneB, "game/testbed/textures/beta.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
+            listScene[0]._sceneID       = kSceneA;
+            listScene[0]._uniqueReached = { kSceneA, "game/testbed/textures/alpha.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
+            listScene[1]._sceneID       = kSceneB;
+            listScene[1]._uniqueReached = { kSceneB, "game/testbed/textures/beta.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
             return listScene;
         }
 
@@ -127,7 +127,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, UncoveredAssetsAreReported )
     SW_EXPECT_TRUE( PackSceneChunkPlan::findUncovered( listScene, mapPlaced, listSceneChunks ).empty() );
 
     // 알파만 쓰는 텍스처가 베타의 청크에 놓였다(잘못 놓음) · 공유 메시가 팩에서 빠졌다.
-    unordered_map<string, string> mapWrong         = mapPlaced;
+    unordered_map<string, string> mapWrong      = mapPlaced;
     mapWrong["game/testbed/textures/alpha.dds"] = "scene_hub_beta";
     mapWrong.erase( "common/meshes/rock.mesh" );
     const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( listScene, mapWrong, listSceneChunks );
@@ -162,7 +162,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, SplitFollowsSceneChunksDeterministically )
         { "maps/alpha.scene.xml", "scene_hub_alpha"},
         { "maps/alpha.scene.bin", "scene_hub_alpha"},
         {   "textures/alpha.dds", "scene_hub_alpha"},
-        {    "textures/rock.dds",                 "shared"},
+        {    "textures/rock.dds",          "shared"},
         {"audio/music/alpha.ogg", "scene_hub_alpha"}
     };
     const expected<vector<PackPart>> parts = PackCooker::splitIntoParts( listEntry, split, mapAssigned );
@@ -202,9 +202,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     PackChunkManifest gameManifest;
     SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_hub.scene_hub_alpha", { { "game_hub.scene_hub_alpha.0.pack", 4096, digest, indexDigest } } }, "test" ) );
     SW_REQUIRE_TRUE( gameManifest.addScene( PackSceneEntry{
-        "game/hub/maps/alpha.scene.xml",
-        { "common.shared", "game_hub.scene_hub_alpha" }
-    }, "test" ) );
+                                                "game/hub/maps/alpha.scene.xml",
+                                                { "common.shared", "game_hub.scene_hub_alpha" }
+    },
+                                            "test" ) );
     PackChunkManifest commonManifest;
     SW_REQUIRE_TRUE( commonManifest.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
 
@@ -270,9 +271,9 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 SW_TEST_CASE( PackSceneChunkPlanTest, ChunkPackBytesMustMatchTheManifest )
 {
     test::FakeNetSecurityProvider provider;
-    provider._bHashOk                       = SW_TRUE;
-    const uint8                   arrByte[] = { 1, 2, 3 };
-    PackChunkPackFile             pack{ "a.pack", sizeof( arrByte ), {} };
+    provider._bHashOk           = SW_TRUE;
+    const uint8       arrByte[] = { 1, 2, 3 };
+    PackChunkPackFile pack{ "a.pack", sizeof( arrByte ), {} };
     SW_REQUIRE_TRUE( PackReader::tryComputeDigest( provider, arrByte, sizeof( arrByte ), pack._sha256 ) );
     SW_EXPECT_TRUE( pack.matchesBytes( provider, arrByte, sizeof( arrByte ), "test" ) );
 
@@ -330,9 +331,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
     SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "game_a.scene_a_one", { { "game_a.scene_a_one.0.pack" } } }, "test" ) );
     SW_REQUIRE_TRUE( cookA.addScene( PackSceneEntry{
-        "game/a/maps/one.scene.xml",
-        { "common.shared", "game_a.scene_a_one" }
-    }, "test" ) );
+                                         "game/a/maps/one.scene.xml",
+                                         { "common.shared", "game_a.scene_a_one" }
+    },
+                                     "test" ) );
     SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/a" }, cookA, nullptr ) );
 
     PackChunkManifest cookB;

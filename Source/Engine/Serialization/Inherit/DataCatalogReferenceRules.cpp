@@ -683,10 +683,10 @@ namespace sw
         {
             listID.clear();
             DataCatalogReferenceRules::collectEntryIDs( root, target, listID );
-            unordered_set<string>& setID = _mapTagID[target._tag];
+            unordered_set<string>& uniqueID = _mapTagID[target._tag];
             for ( const string_view id : listID )
             {
-                setID.insert( string( id ) );
+                uniqueID.insert( string( id ) );
             }
         }
         vector<DataCatalogKeyUse> listUse;

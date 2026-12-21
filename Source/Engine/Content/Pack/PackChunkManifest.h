@@ -91,9 +91,9 @@ namespace sw
         /** @brief 씬 하나를 id(정규화한다) 순 자리에 넣습니다. 같은 씬이 이미 있으면 오류를 남기고 false 입니다. */
         [[nodiscard]] bool addScene( PackSceneEntry entry, string_view sourceName );
         /** @brief 청크들입니다(이름순, 같은 이름 없음). */
-        const ChunkSet& getChunks() const { return _setChunk; }
+        const ChunkSet& getChunks() const { return _uniqueChunk; }
         /** @brief 씬들입니다(id 순, 같은 id 없음). */
-        const SceneSet& getScenes() const { return _setScene; }
+        const SceneSet& getScenes() const { return _uniqueScene; }
 
         /** @brief 도메인(`game/hub`)의 줄기(`game_hub` — 팩 파일 이름과 같은 납작한 이름)입니다. */
         static string makeDomainStem( string_view domain );
@@ -119,7 +119,7 @@ namespace sw
 
     private:
         // 겹친 이름은 넣는 길(`addChunk` · `addScene` · `merge`)이 오류로 거절한다. 같은 이름 둘 가운데 하나를 조용히 고르는 일이 없다.
-        ChunkSet _setChunk;
-        SceneSet _setScene;
+        ChunkSet _uniqueChunk;
+        SceneSet _uniqueScene;
     };
 } // namespace sw

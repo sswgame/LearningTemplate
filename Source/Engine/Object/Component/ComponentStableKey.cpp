@@ -78,11 +78,11 @@ namespace sw
 
     void ComponentStableKey::resolveLocalIDs( vector<ComponentLocalIDSlot>& inoutListSlot )
     {
-        unordered_set<uint64> setTaken;
+        unordered_set<uint64> uniqueTaken;
         for ( const ComponentLocalIDSlot& slot : inoutListSlot )
         {
             if ( slot._storedID != 0 )
-                setTaken.insert( slot._storedID );
+                uniqueTaken.insert( slot._storedID );
         }
         unordered_map<string, int32> mapOccurrence;
         for ( ComponentLocalIDSlot& slot : inoutListSlot )
@@ -97,11 +97,11 @@ namespace sw
             const string occurrenceText = ComponentStableKeyInternal::makeOccurrenceText( slot._baseName, occurrence );
             ++occurrence;
             uint64 id = Hash::compute( occurrenceText.data(), occurrenceText.size(), TextCase::Exact );
-            while ( id == 0 || ContainerUtil::contains( setTaken, id ) )
+            while ( id == 0 || ContainerUtil::contains( uniqueTaken, id ) )
             {
                 id = Hasher{}.add( id ).add( occurrenceText, TextCase::Exact ).finish(); // 결정적으로 다시 섞는다 — 같은 목록은 같은 답
             }
-            setTaken.insert( id );
+            uniqueTaken.insert( id );
             slot._resolved = id;
         }
     }
@@ -144,14 +144,14 @@ namespace sw
             return;
         // 형제를 굳히지 않는다 — 로드 중(모르는 타입 보관 `MissingComponent`)에도 불리고, 끝에 붙은 컴포넌트는 앞 형제의 순번을 바꾸지 않는다.
         const GameObject&     owner = *pComp->getOwner();
-        unordered_set<uint64> setTaken;
+        unordered_set<uint64> uniqueTaken;
         for ( const Component* pOther : owner.getComponents() )
         {
             if ( pOther != nullptr && pOther != pComp )
-                setTaken.insert( pOther->getStoredLocalID() );
+                uniqueTaken.insert( pOther->getStoredLocalID() );
         }
         uint64 id = ComponentStableKeyInternal::makeRandomID();
-        while ( ContainerUtil::contains( setTaken, id ) )
+        while ( ContainerUtil::contains( uniqueTaken, id ) )
         {
             id = ComponentStableKeyInternal::makeRandomID();
         }

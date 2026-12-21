@@ -115,12 +115,12 @@ namespace sw
         /**
          * @brief 팩 쿠킹의 셰이더 일입니다. 요청을 한 번 모아 @p targetFormat 으로 굽고(`cookAllShaders`) 판정하며(`validateCookedShaders`), 요청이 만드는 바이너리의 스테이징 기준 id
          *        (`engine/shaders/bin/dx12/<파일>`, `PathText::normalizePath`)와 그 원본 · 출처 묶음을 @p outMapBinaryOrigin 에 모읍니다(`PackCookParams::_mapRequestedShaderBinary`).
-         * @details 팩이 담을 원본(@p setReachedAsset — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 요청은 굽지도 판정하지도 않는다(스테이징에서도 지워진다).
+         * @details 팩이 담을 원본(@p uniqueReachedAsset — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 요청은 굽지도 판정하지도 않는다(스테이징에서도 지워진다).
          *          바이너리 표는 그런 요청까지 담는다. 팩 쿠커가 이 표로 "닿은 출처가 요청했는데 팩에서 버리는" 바이너리를 경고로 가르고 닿지 않은 변형을 싣지 않는다.
          *          굽기 · 판정 · 표가 따로 모으면 요청 열거(전체 콘텐츠 51 초)를 세 번 한다.
          * @return 요청을 모으지 못했거나 굽기가 깨끗하지 않거나 판정 문제(@p outListProblem 에 적힌다)가 있으면 false 입니다.
          */
-        [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& setReachedAsset,
+        [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& uniqueReachedAsset,
                                                       PackShaderBinaryMap& outMapBinaryOrigin, vector<string>& outListProblem );
 
         /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game/<팩>`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */

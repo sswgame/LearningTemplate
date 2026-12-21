@@ -64,16 +64,16 @@ namespace sw
         uint8 _bMaterialTessellation{ SW_FALSE };
 
         /**
-         * @brief 출처 묶음 @p listOrigin 가운데 에셋이 모두 @p setReachedAsset 에 든 묶음이 있으면 true 입니다(빈 묶음은 늘 든다).
+         * @brief 출처 묶음 @p listOrigin 가운데 에셋이 모두 @p uniqueReachedAsset 에 든 묶음이 있으면 true 입니다(빈 묶음은 늘 든다).
          * @details 거짓이면 팩에 싣지 않는 변형이다. 굽기(`ShaderBatchCooker` — 닿은 에셋을 받았을 때)와 팩(`PackCooker::isRequestedByReachedOrigin`)이 이 판정 하나를 본다.
          *          팩의 바이너리 표(`PackCookParams::_mapRequestedShaderBinary`)도 요청의 묶음을 복사하지 않고 같이 든다.
          */
-        [[nodiscard]] static bool isAnyOriginReached( const vector<OriginAssets>& listOrigin, const unordered_set<string>& setReachedAsset )
+        [[nodiscard]] static bool isAnyOriginReached( const vector<OriginAssets>& listOrigin, const unordered_set<string>& uniqueReachedAsset )
         {
-            return ContainerUtil::containsIf( listOrigin, [&setReachedAsset]( const OriginAssets& pGroup )
+            return ContainerUtil::containsIf( listOrigin, [&uniqueReachedAsset]( const OriginAssets& pGroup )
             {
-                return VectorUtil::allOf( *pGroup, [&setReachedAsset]( const string& originAsset )
-                { return ContainerUtil::contains( setReachedAsset, originAsset ); } );
+                return VectorUtil::allOf( *pGroup, [&uniqueReachedAsset]( const string& originAsset )
+                { return ContainerUtil::contains( uniqueReachedAsset, originAsset ); } );
             } );
         }
     };

@@ -490,21 +490,21 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         { return record._owner == owner; } );
     };
     // 키를 든 형식: 키 칸이 있거나 `<Struct>` 줄의 주인이다(구조체 안의 구조체).
-    unordered_set<string> setKeyHolder;
-    unordered_set<string> setComponent;
-    unordered_set<string> setSequenceElement;
+    unordered_set<string> uniqueKeyHolder;
+    unordered_set<string> uniqueComponent;
+    unordered_set<string> uniqueSequenceElement;
     for ( const PropertyRecord& record : listRecord )
     {
         if ( isKey( record ) )
-            setKeyHolder.insert( record._owner );
+            uniqueKeyHolder.insert( record._owner );
         if ( record._bComponentOwner )
-            setComponent.insert( record._owner );
+            uniqueComponent.insert( record._owner );
         if ( record._bContainer && record._elementTypeName.empty() == false )
-            setSequenceElement.insert( record._elementTypeName );
+            uniqueSequenceElement.insert( record._elementTypeName );
     }
     for ( const DataCatalogKeyStruct& row : rules.getStructRows() )
     {
-        setKeyHolder.insert( row._owner );
+        uniqueKeyHolder.insert( row._owner );
     }
     vector<string>                           listProblem;
     StringBuilder<constant::buffer::kMax512> problem;
@@ -514,12 +514,12 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         bGrown = false;
         for ( const auto& [typeName, parentName] : listParent )
         {
-            if ( ContainerUtil::contains( setKeyHolder, parentName ) == false )
+            if ( ContainerUtil::contains( uniqueKeyHolder, parentName ) == false )
                 continue;
             const DataCatalogKeyDerived* pRow = rules.findKeyDerived( typeName );
-            if ( ContainerUtil::contains( setKeyHolder, typeName ) == false )
+            if ( ContainerUtil::contains( uniqueKeyHolder, typeName ) == false )
             {
-                setKeyHolder.insert( typeName );
+                uniqueKeyHolder.insert( typeName );
                 bGrown = true;
             }
             else if ( pRow != nullptr )
@@ -548,7 +548,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
                 listProblem.push_back( string( problem.view() ) );
             continue;
         }
-        if ( record._bContainer == false && ContainerUtil::contains( setKeyHolder, record._typeName ) )
+        if ( record._bContainer == false && ContainerUtil::contains( uniqueKeyHolder, record._typeName ) )
         {
             const DataCatalogKeyStruct* pRow = rules.findKeyStruct( record._owner, record._field );
             problem.clear();
@@ -575,7 +575,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
         const bool                   bStructType = std::any_of( rules.getStructRows().begin(), rules.getStructRows().end(), [&row]( const DataCatalogKeyStruct& structRow )
                           { return structRow._type == row._owner; } );
         const DataCatalogKeyElement* pElement    = rules.findKeyElement( row._owner );
-        const bool                   bKnownOwner = ContainerUtil::contains( setComponent, row._owner ) || ContainerUtil::contains( setSequenceElement, row._owner ) || bStructType || pElement != nullptr;
+        const bool                   bKnownOwner = ContainerUtil::contains( uniqueComponent, row._owner ) || ContainerUtil::contains( uniqueSequenceElement, row._owner ) || bStructType || pElement != nullptr;
         if ( bKnownOwner == false )
         {
             problem.clear();
@@ -605,7 +605,7 @@ SW_TEST_CASE( DataCatalogReferencesTest, FieldTableMatchesReflection )
     {
         if ( isLoadedType( row._owner ) == false )
             continue;
-        const PropertyRecord* pRecord = findRecord( row._owner, row._field );
+        const PropertyRecord* pRecord         = findRecord( row._owner, row._field );
         const bool            bNoScalarRecord = pRecord == nullptr || pRecord->_bContainer;
         if ( bNoScalarRecord || pRecord->_typeName != row._type )
         {

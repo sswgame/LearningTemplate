@@ -189,17 +189,17 @@ namespace sw
              * @brief 팩에 담을 셰이더를 쿠킹 스테이징에 굽고(바뀐 것만 — 내용 해시) 소스와 맞는지 판정합니다. 맞지 않으면 false 입니다.
              * @details 쿠킹본은 소스 트리가 아니라 스테이징에만 있으므로 팩을 구울 때 늘 굽는다 — 굽지 않은 채 팩을 만들면 셰이더 없는 팩이 된다.
              *          `CookSession` 을 열기 전에 부른다 — 셰이더 쿠커는 엔진 기본 에셋 같은 에셋을 `CookJob` 밖에서 읽는데, 세션 안에서는 그 읽기가 실패한다.
-             *          팩이 담을 원본(@p setReachedAsset — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 변형은 굽지 않는다(팩 단계의 `isStrippedShaderVariant` 와 같은 판정).
+             *          팩이 담을 원본(@p uniqueReachedAsset — `PackCooker::collectReachedAssets`)에 출처가 하나도 닿지 않은 변형은 굽지 않는다(팩 단계의 `isStrippedShaderVariant` 와 같은 판정).
              *          쿠킹 요청이 만드는 바이너리와 그 출처도 같은 까닭으로 여기서 모아 @p outMapRequestedBinary 로 돌려준다(팩 단계는 받기만 한다).
              */
-            [[nodiscard]] static bool cookShadersForPack( const CommandLine& commandLine, const unordered_set<string>& setReachedAsset, const AbsolutePath& cookedDir,
+            [[nodiscard]] static bool cookShadersForPack( const CommandLine& commandLine, const unordered_set<string>& uniqueReachedAsset, const AbsolutePath& cookedDir,
                                                           PackShaderBinaryMap& outMapRequestedBinary )
             {
                 // 셰이더 쿠커는 렌더러에 있다 — 렌더러를 짓지 않는 구성(전용 서버)의 팩에는 셰이더 바이너리가 없어 할 일이 없다.
                 IShaderCookProvider* const pService = IShaderCookProvider::find();
                 if ( pService == nullptr )
                     return true;
-                if ( pService->cookShadersForPack( cookedDir, resolveShaderTarget( commandLine ), setReachedAsset, outMapRequestedBinary ) == false )
+                if ( pService->cookShadersForPack( cookedDir, resolveShaderTarget( commandLine ), uniqueReachedAsset, outMapRequestedBinary ) == false )
                 {
                     SW_LOG_ERROR_ID( "Headless.CookedShadersDoNot", "Cooked shaders do not match their sources - a Shipping build has no runtime compiler, so packing stops" );
                     return false;
@@ -406,12 +406,12 @@ namespace sw
                     packParams._pSigner = chunkSigner.findValue();
                 }
                 // 팩이 담을 원본은 세션 밖에서 한 번 모아 셰이더 굽기와 씬 · 프리팹 · 데이터 파일의 렌더 기능 대조가 함께 쓴다.
-                unordered_set<string> setReachedAsset;
-                if ( bCooksPacks && PackCooker::collectReachedAssets( packConfig, packParams, setReachedAsset ) == false )
+                unordered_set<string> uniqueReachedAsset;
+                if ( bCooksPacks && PackCooker::collectReachedAssets( packConfig, packParams, uniqueReachedAsset ) == false )
                     return false;
                 // 셰이더 굽기 · 판정은 세션 밖에서(`cookShadersForPack` 설명). 씬 단계보다 먼저 하므로 깨진 셰이더로 씬을 굽는 시간을 쓰지 않는다.
                 // 모은 요청 바이너리는 셰이더 쿠커가 없는 구성(전용 서버)이면 빈 목록이다.
-                if ( bCooksPacks && cookShadersForPack( commandLine, setReachedAsset, cookedDir, packParams._mapRequestedShaderBinary ) == false )
+                if ( bCooksPacks && cookShadersForPack( commandLine, uniqueReachedAsset, cookedDir, packParams._mapRequestedShaderBinary ) == false )
                     return false;
                 // 팩 저장 방식은 세션 밖에서 읽는다 — 모드 팩 빌더와 같은 파일(배포본에는 `Config/` 가 없어 엔진 데이터에 둔다)이고, 값은 팩 작업 키의 설정 해시에 든다(`PackCooker` computeSettingsHash).
                 if ( bCooksPacks )
@@ -426,7 +426,7 @@ namespace sw
                 const uint64 reflectionDigest = bCooksScenes ? CookReflectionDigest::compute( engine::getSubsystem<TypeRegistry>() ) : 0;
                 // 렌더 기능 대조의 자리 · 범위도 세션 밖에서 한 번 — 설정 층 · 파이프라인을 읽는다. 데이터 파일 출처(카메라 프리셋 렌즈 …)는 구울 출력이 없어 여기서 바로 대조한다.
                 ShippedRenderFeatureCheck featureCheck;
-                const bool                bFeatureCheckFailed = bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &setReachedAsset : nullptr ) == false ||
+                const bool                bFeatureCheckFailed = bCooksScenes && ( featureCheck.collectShipped( bCooksPacks ? &uniqueReachedAsset : nullptr ) == false ||
                                                                    featureCheck.validateDataSources( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) == false );
                 if ( bFeatureCheckFailed )
                     return false;

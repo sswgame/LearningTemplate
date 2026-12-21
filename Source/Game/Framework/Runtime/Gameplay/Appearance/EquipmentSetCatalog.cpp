@@ -43,12 +43,12 @@ namespace sw
             struct VariantReader
             {
                 EquipmentSetVariantDef& _variant;
-                const hashed_string&    _setID;
+                const hashed_string&    _uniqueID;
                 const XMLSourceText&    _source;
 
                 bool readPiece( const XMLNode& node, ValidationContext& context )
                 {
-                    EquipmentSetCatalogInternal::readPieceInto( node, _variant._listPiece, context, _source, _setID );
+                    EquipmentSetCatalogInternal::readPieceInto( node, _variant._listPiece, context, _source, _uniqueID );
                     return true;
                 }
             };

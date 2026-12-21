@@ -246,7 +246,7 @@ namespace sw
     {
         _stats.add( result );
         if ( result != CookResult::Skipped )
-            _setRequestedID.insert( string( outputID ) );
+            _uniqueRequestedID.insert( string( outputID ) );
         return result;
     }
 
@@ -273,7 +273,7 @@ namespace sw
             if ( normalized.size() <= recordRoot.str().size() + 1 + kRecordSuffix.size() )
                 continue;
             const string outputID = normalized.substr( recordRoot.str().size() + 1, normalized.size() - recordRoot.str().size() - 1 - kRecordSuffix.size() );
-            if ( ContainerUtil::contains( _setRequestedID, outputID ) )
+            if ( ContainerUtil::contains( _uniqueRequestedID, outputID ) )
                 continue;
             const AbsolutePath outputPath = cookedDir.join( outputID );
             if ( FileUtil::isRegularFile( outputPath ) == false ) // 팩 기록처럼 쿠킹 폴더에 출력이 없는 것은 이 정리의 몫이 아니다

@@ -67,13 +67,13 @@ SW_TEST_CASE( ID128Test, OtherSpellingsAreRejected )
 /** @brief [ID128Test] 해시 컨테이너의 키로 쓴다(`computeHash` — `DefaultHash`) */
 SW_TEST_CASE( ID128Test, HashContainerKey )
 {
-    unordered_set<sw::GUID> setGUID;
+    unordered_set<sw::GUID> uniqueGUID;
     constexpr int32         kCount = 100;
     for ( int32 index = 0; index < kCount; ++index )
     {
-        SW_EXPECT_TRUE( setGUID.insert( sw::GUID::create() ).second );
+        SW_EXPECT_TRUE( uniqueGUID.insert( sw::GUID::create() ).second );
     }
-    SW_EXPECT_EQUAL( static_cast<size_t>( kCount ), setGUID.size() );
+    SW_EXPECT_EQUAL( static_cast<size_t>( kCount ), uniqueGUID.size() );
 }
 
 SW_TEST_FILE_END()

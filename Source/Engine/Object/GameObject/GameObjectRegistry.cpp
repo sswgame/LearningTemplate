@@ -586,7 +586,7 @@ namespace sw
         if ( _listProcessingDestroyObject.empty() == false )
         {
             UniqueLock<shared_mutex>   lock{ _mutex };
-            unordered_set<GameObject*> setUnmerged;
+            unordered_set<GameObject*> uniqueUnmerged;
             for ( GameObject* pTarget : _listProcessingDestroyObject )
             {
                 if ( pTarget != nullptr )
@@ -603,7 +603,7 @@ namespace sw
                     {
                         // 본 목록에 없으면 이번 프레임에 만들어져 아직 병합되지 않은 것이다(나눠 짓는 셀의 드러나지 않은 오브젝트면 `_listStagedObject`).
                         // 모아 두었다가 아래에서 두 대기 목록을 한 번씩만 훑는다 — 오브젝트마다 훑으면 만들고 바로 지운 수의 제곱이다.
-                        setUnmerged.insert( pTarget );
+                        uniqueUnmerged.insert( pTarget );
                     }
                     const auto nameIt = _mapNameToObject.find( pTarget->getName() );
                     if ( nameIt != _mapNameToObject.end() && nameIt->second._pObject == pTarget )
@@ -616,10 +616,10 @@ namespace sw
                     outListDestroyedID.push_back( pTarget->getObjectID() );
                 }
             }
-            if ( setUnmerged.empty() == false )
+            if ( uniqueUnmerged.empty() == false )
             {
-                const auto isUnmerged = [&setUnmerged]( GameObject* pTarget )
-                { return setUnmerged.find( pTarget ) != setUnmerged.end(); };
+                const auto isUnmerged = [&uniqueUnmerged]( GameObject* pTarget )
+                { return uniqueUnmerged.find( pTarget ) != uniqueUnmerged.end(); };
                 (void)VectorUtil::removeIf( _listPendingAdd, isUnmerged );
                 (void)VectorUtil::removeIf( _listStagedObject, isUnmerged ); // 둘 다에 없으면 이미 빠진 것이다
             }
@@ -723,26 +723,26 @@ namespace sw
     {
         outListMoved.clear();
         // 셀 하나가 오브젝트 수천 개를 한 번에 숨기고 드러낸다 — id 마다 목록을 훑으면 (id 수 × 목록 길이)라 한 번 훑어 집합으로 거른다.
-        unordered_set<GameObject*> setListed;
+        unordered_set<GameObject*> uniqueListed;
         for ( const uint64 objectID : listObjectID )
         {
             GameObject* const pTarget = findRegisteredLocked( objectID );
             if ( pTarget != nullptr )
-                setListed.insert( pTarget );
+                uniqueListed.insert( pTarget );
         }
-        unordered_set<GameObject*> setFound;
-        (void)VectorUtil::removeIf( inoutFrom, [&setListed, &setFound]( GameObject* pTarget )
+        unordered_set<GameObject*> uniqueFound;
+        (void)VectorUtil::removeIf( inoutFrom, [&uniqueListed, &uniqueFound]( GameObject* pTarget )
         {
-            if ( setListed.find( pTarget ) == setListed.end() )
+            if ( uniqueListed.find( pTarget ) == uniqueListed.end() )
                 return false;
-            setFound.insert( pTarget );
+            uniqueFound.insert( pTarget );
             return true;
         } );
         // 옮긴 차례는 부르는 쪽 id 차례다(같은 id 가 두 번 와도 한 번만).
         for ( const uint64 objectID : listObjectID )
         {
             GameObject* const pTarget = findRegisteredLocked( objectID );
-            if ( pTarget == nullptr || setFound.erase( pTarget ) == 0 )
+            if ( pTarget == nullptr || uniqueFound.erase( pTarget ) == 0 )
                 continue;
             inoutTo.push_back( pTarget );
             outListMoved.push_back( pTarget );

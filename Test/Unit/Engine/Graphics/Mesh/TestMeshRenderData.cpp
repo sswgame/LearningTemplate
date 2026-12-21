@@ -47,7 +47,7 @@ SW_TEST_CASE( MeshRenderDataTest, ProxyLivesAndDiesWithTheMesh )
     SW_EXPECT_FALSE( pRenderData->initRHI( &failing ) );
     SW_EXPECT_FALSE( pRenderData->isRHIValid() );
     SW_EXPECT_EQUAL( size_t{ 1 }, failing._listDestroyedBuffer.size() ); // 렌더 스레드가 없으니 놓기가 바로 백엔드 파괴까지 간다
-    SW_EXPECT_TRUE( failing._setLiveBuffer.empty() );
+    SW_EXPECT_TRUE( failing._uniqueLiveBuffer.empty() );
 
     // 만들 수 있는 장치에는 올라가고, 놓으면 다시 비어 있다.
     sw::test::FakeRHIDevice device;

@@ -52,13 +52,13 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p setRight 의 원소 가운데 열쇠 @p pKey 가 @p setLeft 에도 있는 첫 원소의 열쇠입니다. 없으면 nullptr 입니다. */
+            /** @brief @p uniqueRight 의 원소 가운데 열쇠 @p pKey 가 @p uniqueLeft 에도 있는 첫 원소의 열쇠입니다. 없으면 nullptr 입니다. */
             template <typename TSet, typename T>
-            [[nodiscard]] static const string* findSharedKey( const TSet& setLeft, const TSet& setRight, string T::* pKey )
+            [[nodiscard]] static const string* findSharedKey( const TSet& uniqueLeft, const TSet& uniqueRight, string T::* pKey )
             {
-                for ( const T& element : setRight )
+                for ( const T& element : uniqueRight )
                 {
-                    if ( setLeft.count( string_view{ element.*pKey } ) != 0 )
+                    if ( uniqueLeft.count( string_view{ element.*pKey } ) != 0 )
                         return &( element.*pKey );
                 }
                 return nullptr;
@@ -90,8 +90,8 @@ namespace sw
         outBytes.clear();
         kFormat.write( outBytes );
         ByteWriter writer{ outBytes };
-        writer.writeUint32( static_cast<uint32>( _setChunk.size() ) );
-        for ( const PackChunkFiles& files : _setChunk )
+        writer.writeUint32( static_cast<uint32>( _uniqueChunk.size() ) );
+        for ( const PackChunkFiles& files : _uniqueChunk )
         {
             writer.writeString( files._name );
             writer.writeUint32( static_cast<uint32>( files._listPack.size() ) );
@@ -103,8 +103,8 @@ namespace sw
                 writer.writeBytes( pack._indexSHA256._arrByte, kPackDigestSize );
             }
         }
-        writer.writeUint32( static_cast<uint32>( _setScene.size() ) );
-        for ( const PackSceneEntry& entry : _setScene )
+        writer.writeUint32( static_cast<uint32>( _uniqueScene.size() ) );
+        for ( const PackSceneEntry& entry : _uniqueScene )
         {
             writer.writeString( entry._sceneID );
             writer.writeUint32( static_cast<uint32>( entry._listChunk.size() ) );
@@ -157,7 +157,7 @@ namespace sw
     bool PackChunkManifest::addChunk( PackChunkFiles files, string_view sourceName )
     {
         // 겹치면 넣지 않고 있던 원소를 가리킨다. 로그는 그 원소의 이름을 적는다(넘긴 값은 옮겨졌을 수 있다).
-        const auto inserted = _setChunk.insert( std::move( files ) );
+        const auto inserted = _uniqueChunk.insert( std::move( files ) );
         if ( inserted.second == false )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' twice", sourceName, inserted.first->_name );
@@ -169,7 +169,7 @@ namespace sw
     bool PackChunkManifest::addScene( PackSceneEntry entry, string_view sourceName )
     {
         entry._sceneID      = PathText::normalizePath( entry._sceneID ).str();
-        const auto inserted = _setScene.insert( std::move( entry ) );
+        const auto inserted = _uniqueScene.insert( std::move( entry ) );
         if ( inserted.second == false )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' twice", sourceName, inserted.first->_sceneID );
@@ -182,18 +182,18 @@ namespace sw
     {
         // 겹침을 모두 본 뒤에 넣는다. 하나라도 겹치면 이 목록은 그대로다.
         using Internal = PackChunkManifestInternal;
-        if ( const string* pDuplicate = Internal::findSharedKey( _setChunk, other._setChunk, &PackChunkFiles::_name ) )
+        if ( const string* pDuplicate = Internal::findSharedKey( _uniqueChunk, other._uniqueChunk, &PackChunkFiles::_name ) )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' that another manifest in the folder also lists", sourceName, *pDuplicate );
             return false;
         }
-        if ( const string* pDuplicate = Internal::findSharedKey( _setScene, other._setScene, &PackSceneEntry::_sceneID ) )
+        if ( const string* pDuplicate = Internal::findSharedKey( _uniqueScene, other._uniqueScene, &PackSceneEntry::_sceneID ) )
         {
             SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' that another manifest in the folder also lists", sourceName, *pDuplicate );
             return false;
         }
-        _setChunk.insert( other._setChunk.begin(), other._setChunk.end() );
-        _setScene.insert( other._setScene.begin(), other._setScene.end() );
+        _uniqueChunk.insert( other._uniqueChunk.begin(), other._uniqueChunk.end() );
+        _uniqueScene.insert( other._uniqueScene.begin(), other._uniqueScene.end() );
         return true;
     }
 
@@ -217,7 +217,7 @@ namespace sw
     const PackChunkPackFile* PackChunkManifest::findPackFile( string_view packFileName ) const
     {
         // 팩 파일 이름으로 찾는다. 청크마다 팩 몇 개뿐이고 기동 때 팩 하나에, 청크를 마운트할 때 팩 하나에 한 번 묻는다.
-        for ( const PackChunkFiles& files : _setChunk )
+        for ( const PackChunkFiles& files : _uniqueChunk )
         {
             for ( const PackChunkPackFile& pack : files._listPack )
             {
@@ -231,13 +231,13 @@ namespace sw
     bool PackChunkManifest::appendScenePackFiles( string_view sceneID, vector<PackChunkPackFile>& outListPack ) const
     {
         const string normalized = PathText::normalizePath( sceneID ).str();
-        const auto   sceneIter  = _setScene.find( string_view{ normalized } );
-        if ( sceneIter == _setScene.end() )
+        const auto   sceneIter  = _uniqueScene.find( string_view{ normalized } );
+        if ( sceneIter == _uniqueScene.end() )
             return true;
         for ( const string& chunkName : sceneIter->_listChunk )
         {
-            const auto chunkIter = _setChunk.find( string_view{ chunkName } );
-            if ( chunkIter == _setChunk.end() )
+            const auto chunkIter = _uniqueChunk.find( string_view{ chunkName } );
+            if ( chunkIter == _uniqueChunk.end() )
             {
                 SW_LOG_ERROR_ID( "PackChunkManifest.UnknownChunk", "Scene '%#' needs pack chunk '%#' that no chunk manifest in the pack folder lists - cook its domain again", normalized, chunkName );
                 return false;

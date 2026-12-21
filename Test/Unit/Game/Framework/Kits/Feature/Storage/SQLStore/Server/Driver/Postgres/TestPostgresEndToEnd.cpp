@@ -180,7 +180,7 @@ namespace
             ScopedLock<mutex> lock{ _mutex };
             _mapMigration[version] = "from a newer build";
             if ( bBreaking )
-                (void)_setBreaking.insert( version );
+                (void)_uniqueBreaking.insert( version );
         }
         vector<string> getUnknownStatements() const
         {
@@ -408,11 +408,11 @@ namespace
             string tag = "OK";
             if ( StringUtil::startsWith( script, "BEGIN" ) )
             {
-                peer._bInTransaction = SW_TRUE;
-                _mapRowAtBegin       = _mapRow;
-                _mapMigrationAtBegin = _mapMigration;
-                _setBreakingAtBegin  = _setBreaking;
-                tag                  = "BEGIN";
+                peer._bInTransaction   = SW_TRUE;
+                _mapRowAtBegin         = _mapRow;
+                _mapMigrationAtBegin   = _mapMigration;
+                _uniqueBreakingAtBegin = _uniqueBreaking;
+                tag                    = "BEGIN";
             }
             else if ( script == "COMMIT" )
             {
@@ -423,9 +423,9 @@ namespace
             {
                 if ( peer._bInTransaction == SW_TRUE )
                 {
-                    _mapRow       = _mapRowAtBegin;
-                    _mapMigration = _mapMigrationAtBegin;
-                    _setBreaking  = _setBreakingAtBegin;
+                    _mapRow         = _mapRowAtBegin;
+                    _mapMigration   = _mapMigrationAtBegin;
+                    _uniqueBreaking = _uniqueBreakingAtBegin;
                 }
                 peer._bInTransaction = SW_FALSE;
                 tag                  = "ROLLBACK";
@@ -595,12 +595,12 @@ namespace
             }
             else if ( StringUtil::startsWith( sql, "INSERT INTO sw_schema_breaking" ) )
             {
-                (void)_setBreaking.insert( static_cast<int32>( parseInt( listParam[0] ) ) );
+                (void)_uniqueBreaking.insert( static_cast<int32>( parseInt( listParam[0] ) ) );
                 result._tag = "INSERT 0 1";
             }
             else if ( isSelectOf( sql, "version FROM sw_schema_breaking" ) )
             {
-                for ( const int32 version : _setBreaking )
+                for ( const int32 version : _uniqueBreaking )
                 {
                     result._listRow.push_back( { encodeInt( version, 4 ) } );
                 }
@@ -710,8 +710,8 @@ namespace
         map<string, Row>                        _mapRowAtBegin{};
         map<int32, string>                      _mapMigration{};
         map<int32, string>                      _mapMigrationAtBegin{};
-        set<int32>                              _setBreaking{}; ///< Breaking 으로 적용한 번호(`sw_schema_breaking`)
-        set<int32>                              _setBreakingAtBegin{};
+        set<int32>                              _uniqueBreaking{}; ///< Breaking 으로 적용한 번호(`sw_schema_breaking`)
+        set<int32>                              _uniqueBreakingAtBegin{};
         vector<string>                          _listScript{};
         vector<string>                          _listUnknown{};
         string                                  _password{};

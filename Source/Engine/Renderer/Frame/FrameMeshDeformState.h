@@ -55,7 +55,7 @@ namespace sw
         /// @brief 이번 프레임 VAT 메시 목록입니다. 프레임마다 재사용합니다.
         vector<Mesh*> _listScratchVertexAnimationMesh{};
         /// @brief 이번 프레임에 이미 분류한 메시입니다. 배치마다 세 목록을 선형 탐색하지 않으려고 둡니다. clear 는 버킷을 남기므로 프레임마다 할당하지 않습니다.
-        unordered_set<const Mesh*> _setScratchSeenMesh{};
+        unordered_set<const Mesh*> _uniqueScratchSeenMesh{};
         /// @brief 진단(`-gv_meshMorphDebugMode=SkipDispatch`)으로 변형 컴퓨트를 건너뛰었는지 여부입니다 — 스킨 결과가 없어 칸 표를 걸지 않는다.
         uint8 _bDeformDispatchSkipped{ SW_FALSE };
 

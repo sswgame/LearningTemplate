@@ -750,7 +750,7 @@ namespace sw
         bool bRewrite = false;
         {
             ScopedLock<mutex> lock{ _uploadedTextureMutex };
-            bRewrite = _setUploadedTexture.count( texture ) != 0;
+            bRewrite = _uniqueUploadedTexture.count( texture ) != 0;
         }
         return acceptTextureUpload( texture, bRewrite, pWhat );
     }
@@ -761,7 +761,7 @@ namespace sw
         if ( submit.isAccepted() && _bResourceFrontBound != SW_FALSE )
         {
             ScopedLock<mutex> lock{ _uploadedTextureMutex };
-            (void)_setUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
+            (void)_uniqueUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
         }
         return IRHIDeviceResourcesInternal::chargeAccepted( _bResourceFrontBound != SW_FALSE ? this : nullptr, bytes, submit );
     }
@@ -769,7 +769,7 @@ namespace sw
     void IRHIDevice::removeUploadedTexture( RHITextureHandle texture )
     {
         ScopedLock<mutex> lock{ _uploadedTextureMutex };
-        (void)_setUploadedTexture.erase( texture ); // 올린 적 없는 텍스처(렌더 타깃)면 지울 것이 없다
+        (void)_uniqueUploadedTexture.erase( texture ); // 올린 적 없는 텍스처(렌더 타깃)면 지울 것이 없다
     }
 
     RHITransferSubmit IRHIDevice::submitTextureReadback( RHITextureHandle texture, uint32 mip, uint32 arraySlice, RHITextureMipSpan& outLayout )

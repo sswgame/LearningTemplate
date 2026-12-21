@@ -338,8 +338,8 @@ namespace sw
             for ( const EquipmentCondition& condition : item._listEquipCondition )
             {
                 const bool bSetCondition = condition._kind == EquipmentConditionKind::SetComplete || condition._kind == EquipmentConditionKind::SetPieces;
-                if ( bSetCondition && _content._sets.hasSet( condition._setID ) == false )
-                    _content._loadIssues.addError( "Appearance.SetUnknown", "item '%#' requires unknown set '%#'", item._id.c_str(), condition._setID.c_str() );
+                if ( bSetCondition && _content._sets.hasSet( condition._uniqueID ) == false )
+                    _content._loadIssues.addError( "Appearance.SetUnknown", "item '%#' requires unknown set '%#'", item._id.c_str(), condition._uniqueID.c_str() );
             }
         }
         vector<hashed_string> listCycle;

@@ -68,10 +68,10 @@ namespace sw
                     return false;
                 }
                 // 모으는 것은 `.hlsli` 뿐이라 쿠킹 바이너리(`shaders/bin`)는 섞이지 않는다. 절대 경로 글로 거르면 저장소 경로의 `bin` 폴더가 헤더를 통째로 뺀다.
-                unordered_set<string> setOwnKey;
+                unordered_set<string> uniqueOwnKey;
                 for ( const DiskPath& ownPath : listOwn )
                 {
-                    setOwnKey.insert( makeRelativeKey( ownPath.str(), shadersDir.str() ) );
+                    uniqueOwnKey.insert( makeRelativeKey( ownPath.str(), shadersDir.str() ) );
                 }
 
                 const string ownDirLower = StringUtil::toLower( shadersDir.c_str() );
@@ -91,7 +91,7 @@ namespace sw
                     for ( const DiskPath& headerPath : listRootHeader )
                     {
                         const string key = makeRelativeKey( headerPath.str(), rootDir.str() );
-                        if ( key.empty() == false && setOwnKey.find( key ) != setOwnKey.end() )
+                        if ( key.empty() == false && uniqueOwnKey.find( key ) != uniqueOwnKey.end() )
                         {
                             appendProblem( outListProblem, "%#: header '%#' has the same name as '%#/shaders/%#' and would hide it (rename it)", shadersDir.str(), key, rootDomain._domain, key );
                             bClean = false;

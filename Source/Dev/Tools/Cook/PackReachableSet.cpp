@@ -77,28 +77,28 @@ namespace sw
             struct ReachTraversal
             {
                 PackReachGraph&                             _graph;
-                const unordered_set<string>&                _setDeferredRoot;
-                unordered_set<string>&                      _setIncluded;
-                unordered_set<string>&                      _setReferencedExcluded;
-                vector<string>                              _listPending;     ///< 담았고 아직 걷지 않은 파일
-                unordered_set<string>                       _setWholeCatalog; ///< 모든 항목이 쓰이는 카탈로그 파일
-                unordered_set<string>                       _setNamedKey;     ///< 불린 항목(`<이름 공간>\t<id>`)
-                vector<string>                              _listPendingKey;  ///< 불렸고 아직 찾아보지 않은 항목
-                unordered_set<const PackReachEntry*>        _setVisitedEntry;
+                const unordered_set<string>&                _uniqueDeferredRoot;
+                unordered_set<string>&                      _uniqueIncluded;
+                unordered_set<string>&                      _uniqueReferencedExcluded;
+                vector<string>                              _listPending;        ///< 담았고 아직 걷지 않은 파일
+                unordered_set<string>                       _uniqueWholeCatalog; ///< 모든 항목이 쓰이는 카탈로그 파일
+                unordered_set<string>                       _uniqueNamedKey;     ///< 불린 항목(`<이름 공간>\t<id>`)
+                vector<string>                              _listPendingKey;     ///< 불렸고 아직 찾아보지 않은 항목
+                unordered_set<const PackReachEntry*>        _uniqueVisitedEntry;
                 unordered_map<string, vector<OpenEntry>>    _mapOpenEntry;   ///< 항목 열쇠 → 열린 카탈로그의 그 항목들(연 순서)
                 unordered_map<string, const PackReachFile*> _mapOpenCatalog; ///< 카탈로그 파일 id → 그 사실(주소는 그래프가 고정한다)
                 uint8                                       _bFailed : 1;
 
-                ReachTraversal( PackReachGraph& graph, const unordered_set<string>& setDeferredRoot, unordered_set<string>& setIncluded, unordered_set<string>& setReferencedExcluded )
+                ReachTraversal( PackReachGraph& graph, const unordered_set<string>& uniqueDeferredRoot, unordered_set<string>& uniqueIncluded, unordered_set<string>& uniqueReferencedExcluded )
                     : _graph{ graph }
-                    , _setDeferredRoot{ setDeferredRoot }
-                    , _setIncluded{ setIncluded }
-                    , _setReferencedExcluded{ setReferencedExcluded }
+                    , _uniqueDeferredRoot{ uniqueDeferredRoot }
+                    , _uniqueIncluded{ uniqueIncluded }
+                    , _uniqueReferencedExcluded{ uniqueReferencedExcluded }
                     , _listPending{}
-                    , _setWholeCatalog{}
-                    , _setNamedKey{}
+                    , _uniqueWholeCatalog{}
+                    , _uniqueNamedKey{}
                     , _listPendingKey{}
-                    , _setVisitedEntry{}
+                    , _uniqueVisitedEntry{}
                     , _mapOpenEntry{}
                     , _mapOpenCatalog{}
                     , _bFailed{ SW_FALSE }
@@ -110,7 +110,7 @@ namespace sw
                 {
                     for ( const string& key : text._listNamedKey )
                     {
-                        if ( _setNamedKey.insert( key ).second )
+                        if ( _uniqueNamedKey.insert( key ).second )
                             _listPendingKey.push_back( key );
                     }
                     for ( const PackReachReference& reference : text._listReference )
@@ -122,7 +122,7 @@ namespace sw
                 /** @brief 항목 하나를 따라갑니다(한 번만). */
                 void visitEntry( const PackReachEntry& entry, const string& catalogID )
                 {
-                    if ( _setVisitedEntry.insert( &entry ).second )
+                    if ( _uniqueVisitedEntry.insert( &entry ).second )
                         follow( entry._text, catalogID );
                 }
 
@@ -131,10 +131,10 @@ namespace sw
                 {
                     _mapOpenCatalog[file._assetID] = &file;
                     follow( file._text, file._assetID );
-                    const bool bWhole = ContainerUtil::contains( _setWholeCatalog, file._assetID );
+                    const bool bWhole = ContainerUtil::contains( _uniqueWholeCatalog, file._assetID );
                     for ( const PackReachEntry& entry : file._listEntry )
                     {
-                        if ( bWhole || ContainerUtil::contains( _setNamedKey, entry._key ) )
+                        if ( bWhole || ContainerUtil::contains( _uniqueNamedKey, entry._key ) )
                             visitEntry( entry, file._assetID );
                     }
                     for ( const PackReachEntry& entry : file._listEntry )
@@ -143,7 +143,7 @@ namespace sw
                     }
                 }
 
-                /** @brief 불린 항목을 열린 카탈로그에서 찾아 따라갑니다. 아직 열지 않은 파일은 열 때 `_setNamedKey` 로 본다. 없는 id 는 담을 것이 없다. */
+                /** @brief 불린 항목을 열린 카탈로그에서 찾아 따라갑니다. 아직 열지 않은 파일은 열 때 `_uniqueNamedKey` 로 본다. 없는 id 는 담을 것이 없다. */
                 void visitNamedKey( const string& key )
                 {
                     const auto entryIter = _mapOpenEntry.find( key );
@@ -159,7 +159,7 @@ namespace sw
                 /** @brief 통째로 쓰게 된 카탈로그를 표시합니다. 이미 열었으면 모든 항목을 따라간다. */
                 void markWholeCatalog( const string& assetID )
                 {
-                    if ( _setWholeCatalog.insert( assetID ).second == false )
+                    if ( _uniqueWholeCatalog.insert( assetID ).second == false )
                         return;
                     const auto catalogIter = _mapOpenCatalog.find( assetID );
                     if ( catalogIter == _mapOpenCatalog.end() )
@@ -176,7 +176,7 @@ namespace sw
                 {
                     if ( reach == PackCatalogReach::Whole && _graph.findCatalogRule( assetID ) != nullptr )
                         markWholeCatalog( assetID );
-                    if ( _setIncluded.insert( assetID ).second )
+                    if ( _uniqueIncluded.insert( assetID ).second )
                         _listPending.push_back( assetID );
                 }
 
@@ -187,15 +187,15 @@ namespace sw
                  */
                 void resolve( const string& path, string_view referrer, string_view field, PackCatalogReach reach )
                 {
-                    if ( ContainerUtil::contains( _graph.getFiles()._setPackable, path ) )
+                    if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, path ) )
                     {
                         include( path, reach );
                         return;
                     }
                     // 제외 규칙이 뺀 원본(백엔드 쿠킹본이 스테이징에 있는 셰이더 원본, 생성 머티리얼이 담기는 머티리얼 그래프 원본)은 빠진 것이 아니다.
-                    if ( ContainerUtil::contains( _graph.getFiles()._setExisting, path ) )
+                    if ( ContainerUtil::contains( _graph.getFiles()._uniqueExisting, path ) )
                     {
-                        _setReferencedExcluded.insert( path );
+                        _uniqueReferencedExcluded.insert( path );
                         return;
                     }
                     const vector<string>* const pListUnder = _graph.findPackableUnder( path );
@@ -248,15 +248,15 @@ namespace sw
                 uint32 addAlwaysCookRoots()
                 {
                     uint32 rootCount = 0;
-                    for ( const string& assetID : _graph.getFiles()._setExisting )
+                    for ( const string& assetID : _graph.getFiles()._uniqueExisting )
                     {
-                        if ( matchesAlwaysCook( assetID ) == false || ContainerUtil::contains( _setDeferredRoot, assetID ) )
+                        if ( matchesAlwaysCook( assetID ) == false || ContainerUtil::contains( _uniqueDeferredRoot, assetID ) )
                             continue;
                         ++rootCount;
-                        if ( ContainerUtil::contains( _graph.getFiles()._setPackable, assetID ) )
+                        if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, assetID ) )
                             include( assetID, PackCatalogReach::Whole );
                         else
-                            _setReferencedExcluded.insert( assetID );
+                            _uniqueReferencedExcluded.insert( assetID );
                     }
                     return rootCount;
                 }
@@ -292,18 +292,18 @@ namespace sw
                     uint32 rootCount = 0;
                     // 디스크에 있는 도메인 표를 본다 — 담을 수 있는 집합만 보면 제외 규칙(`PackConfig.json`)이 뺀 표가 조용히 빠지고, 색인은 "표가 없는 도메인" 을
                     // 정상으로 본다(설계 2026-11-17 X1). 그 표는 쿠킹 오류다.
-                    for ( const string& assetID : _graph.getFiles()._setExisting )
+                    for ( const string& assetID : _graph.getFiles()._uniqueExisting )
                     {
                         if ( AssetRedirect::isTable( assetID ) == false || AssetRedirect::makeTableID( assetID, AssetIdentityRules::getProjectRules()._listPackDomain ) != assetID )
                             continue;
-                        if ( ContainerUtil::contains( _graph.getFiles()._setPackable, assetID ) == false )
+                        if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, assetID ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackCooker.RedirectTableExcluded", "Pack cook: the redirect table '%#' is excluded by the pack rules - replaced GUIDs would not resolve at runtime (keep it in the pack)",
                                              assetID );
                             _bFailed = SW_TRUE;
                             continue;
                         }
-                        _setIncluded.insert( assetID );
+                        _uniqueIncluded.insert( assetID );
                         ++rootCount;
                     }
                     return rootCount;
@@ -338,7 +338,7 @@ namespace sw
                             const string tableID = makeEntryID( domain, *pEntry );
                             if ( tableID.empty() )
                                 continue;
-                            if ( ContainerUtil::contains( _graph.getFiles()._setPackable, tableID ) == false )
+                            if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, tableID ) == false )
                             {
                                 SW_LOG_ERROR_ID( "PackReachability.DeclarationTableExcluded", "Pack cook: the declaration table '%#' is excluded by the pack rules - a shipped build would not know its names (keep it in the pack)",
                                                  tableID );
@@ -394,7 +394,7 @@ namespace sw
                 /** @brief 매니페스트 @p manifestID 를 담습니다. 담는 규칙이 빼면 오류를 남기고 false 다(배포본이 그 팩의 데이터를 찾지 못한다). */
                 bool includeManifest( const string& manifestID )
                 {
-                    if ( ContainerUtil::contains( _graph.getFiles()._setPackable, manifestID ) == false )
+                    if ( ContainerUtil::contains( _graph.getFiles()._uniquePackable, manifestID ) == false )
                     {
                         SW_LOG_ERROR_ID( "PackReachability.ManifestExcluded", "Pack cook: the pack manifest '%#' is excluded by the pack rules - a shipped build could not find its data (keep it in the pack)", manifestID );
                         _bFailed = SW_TRUE;
@@ -408,7 +408,7 @@ namespace sw
                 optional<ContentPackManifest> loadManifest( string_view packRoot, ManifestNeed need = ManifestNeed::Required )
                 {
                     const string manifestID = makeManifestID( packRoot );
-                    if ( need == ManifestNeed::Optional && ContainerUtil::contains( _graph.getFiles()._setExisting, manifestID ) == false )
+                    if ( need == ManifestNeed::Optional && ContainerUtil::contains( _graph.getFiles()._uniqueExisting, manifestID ) == false )
                         return nullopt;
                     expected<ContentPackManifest> manifest = readManifest( packRoot );
                     if ( manifest.has_value() == false )
@@ -617,27 +617,27 @@ namespace sw
         , _rules{ rules }
         , _files{ files }
         , _source{ source }
-        , _setUnfollowedField{}
+        , _uniqueUnfollowedField{}
         , _mapIDFieldKind{}
         , _mapTagKind{}
         , _mapPackableUnder{}
-        , _setExistingFolder{}
+        , _uniqueExistingFolder{}
         , _mapFile{}
     {
         // 파일마다 조상 폴더(`a/b/c.x` → `a/b` · `a`)를 한 번 색인한다 — 폴더 참조마다 파일 목록 전체를 훑지 않는다.
-        for ( const string& assetID : files._setPackable )
+        for ( const string& assetID : files._uniquePackable )
         {
             PathRules::forEachAncestorFolder( assetID, [this, &assetID]( string_view folder )
             { _mapPackableUnder[string( folder )].push_back( assetID ); } );
         }
-        for ( const string& assetID : files._setExisting )
+        for ( const string& assetID : files._uniqueExisting )
         {
             PathRules::forEachAncestorFolder( assetID, [this]( string_view folder )
-            { _setExistingFolder.insert( string( folder ) ); } );
+            { _uniqueExistingFolder.insert( string( folder ) ); } );
         }
         for ( const string& field : rules._listUnfollowedField )
         {
-            _setUnfollowedField.insert( field );
+            _uniqueUnfollowedField.insert( field );
         }
         for ( const PackEntryIDField& idField : rules._listEntryIDField )
         {
@@ -733,7 +733,7 @@ namespace sw
         _params.extract( text, AssetReferenceFields::getSyntaxOf( assetID ), listReference );
         for ( AssetReference& reference : listReference )
         {
-            if ( ContainerUtil::contains( _setUnfollowedField, reference._field ) || _params.isChecked( reference._path ) == false )
+            if ( ContainerUtil::contains( _uniqueUnfollowedField, reference._field ) || _params.isChecked( reference._path ) == false )
                 continue;
             const size_t after  = reference._offset + reference._length;
             const bool   bEntry = after < text.size() && text[after] == '#';
@@ -757,7 +757,7 @@ namespace sw
         for ( const string& companion : listCompanion )
         {
             string normalized = PathText::normalizePath( companion ).str();
-            if ( ContainerUtil::contains( _files._setPackable, normalized ) )
+            if ( ContainerUtil::contains( _files._uniquePackable, normalized ) )
                 outFile._listCompanion.push_back( std::move( normalized ) ); // 곁 파일은 선택 파일이다 — 없으면 넘어간다
         }
         if ( _params.isTextAsset( assetID ) == false )
@@ -864,12 +864,12 @@ namespace sw
     // ------------------------------------------------------------------------------
     // PackReachableSet
     // ------------------------------------------------------------------------------
-    bool PackReachableSet::collect( PackReachGraph& graph, const unordered_set<string>& setDeferredRoot, PackReachableSet& outResult )
+    bool PackReachableSet::collect( PackReachGraph& graph, const unordered_set<string>& uniqueDeferredRoot, PackReachableSet& outResult )
     {
-        outResult._setIncluded.clear();
-        outResult._setReferencedExcluded.clear();
+        outResult._uniqueIncluded.clear();
+        outResult._uniqueReferencedExcluded.clear();
         outResult._rootCount = 0;
-        PackReachableSetInternal::ReachTraversal traversal( graph, setDeferredRoot, outResult._setIncluded, outResult._setReferencedExcluded );
+        PackReachableSetInternal::ReachTraversal traversal( graph, uniqueDeferredRoot, outResult._uniqueIncluded, outResult._uniqueReferencedExcluded );
         outResult._rootCount += traversal.addCodeRoots();
         outResult._rootCount += traversal.addConfigRoots();
         outResult._rootCount += traversal.addAlwaysCookRoots();
@@ -883,11 +883,11 @@ namespace sw
 
     bool PackReachableSet::collectFromRoots( PackReachGraph& graph, const vector<string>& listRoot, PackReachableSet& outResult )
     {
-        outResult._setIncluded.clear();
-        outResult._setReferencedExcluded.clear();
+        outResult._uniqueIncluded.clear();
+        outResult._uniqueReferencedExcluded.clear();
         outResult._rootCount = static_cast<uint32>( listRoot.size() );
-        const unordered_set<string>              setNoDeferredRoot{};
-        PackReachableSetInternal::ReachTraversal traversal( graph, setNoDeferredRoot, outResult._setIncluded, outResult._setReferencedExcluded );
+        const unordered_set<string>              uniqueNoDeferredRoot{};
+        PackReachableSetInternal::ReachTraversal traversal( graph, uniqueNoDeferredRoot, outResult._uniqueIncluded, outResult._uniqueReferencedExcluded );
         for ( const string& root : listRoot )
         {
             traversal.resolve( root, "PackSceneChunk", root, PackCatalogReach::Whole );
@@ -907,9 +907,9 @@ namespace sw
     void PackStagedSelection::build( const vector<PackDomainSources>& listSources, const PackReachableSet& reach, const PackShaderBinaryMap& mapShaderBinary )
     {
         const auto isUsed = [&reach]( const string& assetID )
-        { return ContainerUtil::contains( reach._setIncluded, assetID ) || ContainerUtil::contains( reach._setReferencedExcluded, assetID ); };
+        { return ContainerUtil::contains( reach._uniqueIncluded, assetID ) || ContainerUtil::contains( reach._uniqueReferencedExcluded, assetID ); };
         _mapSourceStem.clear();
-        _setUnusedShaderBinary.clear();
+        _uniqueUnusedShaderBinary.clear();
         for ( const PackDomainSources& sources : listSources )
         {
             for ( const string& assetID : sources._listExistingID )
@@ -921,7 +921,7 @@ namespace sw
         for ( const auto& [binaryID, binary] : mapShaderBinary )
         {
             if ( isUsed( binary._sourceID ) == false )
-                _setUnusedShaderBinary.insert( binaryID );
+                _uniqueUnusedShaderBinary.insert( binaryID );
         }
     }
 
@@ -929,7 +929,7 @@ namespace sw
     {
         const string assetID = AssetPaths::makeAssetID( domain, relativePath );
         if ( ShaderBinaryLocation::findBinaryFormat( assetID ).has_value() )
-            return ContainerUtil::contains( _setUnusedShaderBinary, assetID ) == false; // 요청 밖(스탬프 · 반사 목록)은 담는다
+            return ContainerUtil::contains( _uniqueUnusedShaderBinary, assetID ) == false; // 요청 밖(스탬프 · 반사 목록)은 담는다
         const auto itSource = _mapSourceStem.find( makeStemKey( assetID ) );
         return itSource == _mapSourceStem.end() || itSource->second;
     }

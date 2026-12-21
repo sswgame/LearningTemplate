@@ -54,8 +54,8 @@ namespace sw
         {
             if ( ClientOnlyTypeTableInternal::isServerHost() == false )
                 return false; // 클라이언트 호스트는 그 모듈을 올렸다 — 모르면 진짜 모르는 형식이다
-            const unordered_set<string>& setName = ClientOnlyTypeNames::get();
-            return ContainerUtil::contains( setName, typeName );
+            const unordered_set<string>& uniqueName = ClientOnlyTypeNames::get();
+            return ContainerUtil::contains( uniqueName, typeName );
         }
     }
 } // namespace sw

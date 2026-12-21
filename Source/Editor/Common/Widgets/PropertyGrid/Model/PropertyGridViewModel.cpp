@@ -419,8 +419,8 @@ namespace sw::editor
         , _listFilteredGroup{}
         , _listBinding{}
         , _mapRowHeight{}
-        , _setFlippedKey{}
-        , _setReportedHandle{}
+        , _uniqueFlippedKey{}
+        , _uniqueReportedHandle{}
         , _targetSalt{ 0 }
         , _targetObjectID{ 0 }
         , _targetComponentID{ 0 }
@@ -952,7 +952,7 @@ namespace sw::editor
             {
                 // 활성 씬이나 모든 컴포넌트로 넓히는 것은 폴백이다 — 오류 글과 한 번의 로그로 멈춘다.
                 row._bHandleUnavailable = SW_TRUE;
-                if ( _setReportedHandle.insert( row._key ).second )
+                if ( _uniqueReportedHandle.insert( row._key ).second )
                     SW_LOG_ERROR_ID( "PropertyGridViewModel.InspectorComponentHandleCannot", "Inspector: component handle '%#' cannot be edited: %#", prop._name.c_str(), row._valueText.c_str() );
             }
             return;
@@ -1004,15 +1004,15 @@ namespace sw::editor
 
     bool PropertyGridViewModel::isExpanded( uint64 key, bool bDefaultOpen ) const
     {
-        return ( _setFlippedKey.find( key ) != _setFlippedKey.end() ) != bDefaultOpen;
+        return ( _uniqueFlippedKey.find( key ) != _uniqueFlippedKey.end() ) != bDefaultOpen;
     }
 
     void PropertyGridViewModel::storeExpanded( uint64 key, bool bDefaultOpen, bool bExpanded )
     {
         if ( bExpanded == bDefaultOpen )
-            _setFlippedKey.erase( key );
+            _uniqueFlippedKey.erase( key );
         else
-            _setFlippedKey.insert( key );
+            _uniqueFlippedKey.insert( key );
     }
 
     float32 PropertyGridViewModel::findRowHeight( uint64 key, float32 defaultHeight ) const

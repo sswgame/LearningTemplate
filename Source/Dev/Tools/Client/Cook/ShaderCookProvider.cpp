@@ -33,11 +33,11 @@ namespace sw
                 return logProblems( listProblem );
             }
 
-            bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend format, const unordered_set<string>& setReachedAsset,
+            bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend format, const unordered_set<string>& uniqueReachedAsset,
                                      PackShaderBinaryMap& outMapRequestedBinary ) override
             {
                 vector<string> listProblem;
-                const bool     bClean = ShaderBatchCooker::cookShadersForPack( cookedDir, format, setReachedAsset, outMapRequestedBinary, listProblem );
+                const bool     bClean = ShaderBatchCooker::cookShadersForPack( cookedDir, format, uniqueReachedAsset, outMapRequestedBinary, listProblem );
                 return logProblems( listProblem ) && bClean;
             }
 

@@ -23,7 +23,7 @@ namespace sw
     struct PackSceneReach
     {
         string                _sceneID;
-        unordered_set<string> _setReached;
+        unordered_set<string> _uniqueReached;
     };
 
     /** @brief 확인에서 빠진 것 하나 — 씬이 닿는 에셋이 기동 필수도 그 씬의 청크도 아닌 곳에 있다. */
@@ -47,10 +47,10 @@ namespace sw
         /** @brief 씬 id 의 청크 이름입니다(`scene_` + 게임 팩 · 폴더 · 줄기, 글자 · 숫자 · `_` 만 — 팩 파일 이름의 한 마디). */
         static string makeSceneChunkName( string_view sceneID );
         /**
-         * @brief 기동 필수 @p setStartup 밖에서 씬들이 닿는 에셋을 청크에 놓습니다.
+         * @brief 기동 필수 @p uniqueStartup 밖에서 씬들이 닿는 에셋을 청크에 놓습니다.
          * @return 두 씬이 같은 청크 이름이 되면(줄기가 같은 다른 폴더 등) 오류입니다.
          */
-        [[nodiscard]] static expected<PackSceneChunkPlan> plan( const unordered_set<string>& setStartup, const vector<PackSceneReach>& listScene );
+        [[nodiscard]] static expected<PackSceneChunkPlan> plan( const unordered_set<string>& uniqueStartup, const vector<PackSceneReach>& listScene );
         /**
          * @brief 실제로 놓인 청크(@p mapAssetChunk — 팩에 담긴 모든 에셋, 기본 청크는 빈 글)로 씬마다 마운트할 청크 목록을 만듭니다(기동 때 마운트하는 기본 청크는 뺀다, 이름순).
          */

@@ -342,19 +342,19 @@ namespace sw::editor
             {
                 const vector<string>* pSceneObjectLayer = pScene->findSceneObjectDataLayers( shownObjectID );
                 // 레이어마다 오브젝트의 레이어 목록을 훑으면 레이어 수의 제곱이다 — 한 번 집합으로 만든다.
-                unordered_set<string_view> setObjectLayer;
+                unordered_set<string_view> uniqueObjectLayer;
                 if ( pSceneObjectLayer != nullptr )
                 {
                     for ( const string& objectLayer : *pSceneObjectLayer )
                     {
-                        setObjectLayer.insert( string_view{ objectLayer } );
+                        uniqueObjectLayer.insert( string_view{ objectLayer } );
                     }
                 }
                 for ( const SceneDataLayerDef& layer : pScene->getSceneSettings()._listDataLayer )
                 {
                     InspectorDataLayerRow row;
                     row._name = layer._name;
-                    row._bOn  = setObjectLayer.find( string_view{ layer._name } ) != setObjectLayer.end() ? SW_TRUE : SW_FALSE;
+                    row._bOn  = uniqueObjectLayer.find( string_view{ layer._name } ) != uniqueObjectLayer.end() ? SW_TRUE : SW_FALSE;
                     outState._listDataLayer.push_back( std::move( row ) );
                 }
             }
