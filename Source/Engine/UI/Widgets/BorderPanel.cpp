@@ -42,7 +42,7 @@ namespace sw
     void BorderPanel::fillOwnStyle( uint32 styleStates, UIOwnStyle& outStyle ) const
     {
         PanelWidget::fillOwnStyle( styleStates, outStyle );
-        // 칠하는 쪽(`computeEffectiveBrush`)과 같은 상태 브러시를 읽는다 — 기본 브러시를 읽으면 버튼의 호버 · 누름 · 꺼짐 색으로 옮겨 가지 않고 끝에 튄다.
+        // 칠하는 쪽(`paint`)과 같은 상태 브러시를 읽는다 — 기본 브러시를 읽으면 버튼의 호버 · 누름 · 꺼짐 색으로 옮겨 가지 않고 끝에 튄다.
         const UIBrush& background = selectBackgroundBrush( styleStates );
         outStyle.set<UIStyleField::BackgroundColor>( background._color );
         outStyle.set<UIStyleField::CornerRadius>( background._cornerRadius );
@@ -58,22 +58,6 @@ namespace sw
     {
         // `computeEffectiveStyle()._padding` 와 같은 값이다(자기 칸을 스타일이 덮는다). 글꼴 · 전환 글이 든 스타일 전체를 만들지 않는다 — 측정과 배치가 각각 부른다.
         return UIComputedStyle::pick<UIStyleField::Padding>( getComputedStyle(), _contentPadding );
-    }
-
-    UIBrush BorderPanel::computeEffectiveBrush() const
-    {
-        return makeBrush( computeEffectiveStyle() );
-    }
-
-    UIBrush BorderPanel::makeBrush( const WidgetStyle& style ) const
-    {
-        // 상태 브러시의 나머지 칸(이미지 등)은 그대로 두고, 자기 값과 스타일이 함께 정하는 칸만 겉모습에서 옮긴다.
-        UIBrush brush       = getBackgroundBrush();
-        brush._color        = style._backgroundColor;
-        brush._cornerRadius = style._cornerRadius;
-        brush._borderWidth  = style._borderWidth;
-        brush._borderColor  = style._borderColor;
-        return brush;
     }
 
     float2 BorderPanel::computeDesiredSize( const UILayoutContext& context, const float2& availableSize ) const
@@ -107,7 +91,12 @@ namespace sw
         (void)context;
         const float2&     size  = getGeometry()._size;
         const WidgetStyle style = computeEffectiveStyle();
-        const UIBrush     brush = makeBrush( style );
+        // 상태 브러시의 나머지 칸(이미지 등)은 그대로 두고, 자기 값과 스타일이 함께 정하는 칸만 겉모습에서 옮긴다.
+        UIBrush brush       = getBackgroundBrush();
+        brush._color        = style._backgroundColor;
+        brush._cornerRadius = style._cornerRadius;
+        brush._borderWidth  = style._borderWidth;
+        brush._borderColor  = style._borderColor;
         if ( style._shadowColor._w > 0.0f )
             painter.drawShadow( float2{}, size, brush._cornerRadius, style._shadowColor, style._shadowBlur, style._shadowOffset );
         if ( brush.isInvisible() == false )
