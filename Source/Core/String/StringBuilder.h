@@ -238,6 +238,18 @@ namespace sw
             inoutText.append( part.view() );
         }
 
+        /**
+         * @brief 서식 글 한 줄을 @p outListText(`vector<string>` 류) 뒤에 더합니다. 줄 목록(문제 · 실패 · 인자)을 짓는 호출부가 임시 빌더 · `appendFormat` · `emplace_back( view() )` 세 줄을 쓰지 않게 한다.
+         * @details 부르는 모양: `StringBuilder<>::emplaceFormatTo( listProblem, "%#: %#", label, name )`.
+         */
+        template <typename TTextList, typename... Args>
+        static void emplaceFormatTo( TTextList& outListText, string_view format, Args&&... args )
+        {
+            StringBuilder line;
+            line.appendFormat( format, args... );
+            outListText.emplace_back( line.view() );
+        }
+
         /** @brief 널 종료 C 문자열 포인터를 반환합니다. */
         SW_INLINE const utf8* c_str() const noexcept { return _pBuffer; }
 

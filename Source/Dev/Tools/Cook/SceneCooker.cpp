@@ -210,31 +210,44 @@ namespace sw
                 {
                     mapNodeByFileID.emplace( sceneObject._fileID, &sceneObject );
                 }
+                bool                               bValid = true;
                 unordered_map<uint64, GameObject*> mapObjectByFileID;
-                placement.collectObjectsByFileID( mapObjectByFileID );
-                ObjectSavedIDMap mapSavedID;
-                placement.collectSavedIDMap( mapSavedID );
-
-                bool           bValid = true;
-                vector<uint64> listReferencedID;
-                for ( const SceneDocument::SceneObjectNode& sceneObject : doc._listSceneObjectNode )
+                forEachReference( placement, doc, mapObjectByFileID, [&]( const SceneDocument::SceneObjectNode& sceneObject, uint64 targetFileID )
                 {
-                    const auto objectIt = mapObjectByFileID.find( sceneObject._fileID );
-                    if ( objectIt == mapObjectByFileID.end() )
+                    const auto targetIt = mapNodeByFileID.find( targetFileID );
+                    if ( targetIt == mapNodeByFileID.end() || containsLayers( sceneObject._listDataLayer, targetIt->second->_listDataLayer ) )
+                        return;
+                    SW_LOG_ERROR_ID( "SceneCooker.DataLayerCrossReference", "Scene cook: '%#' - entity '%#' refers to '%#' on a data layer it is not on; put the referrer on that layer too or move the target", scenePath, sceneObject._name, targetIt->second->_name );
+                    bValid = false;
+                } );
+                return bValid;
+            }
+
+            /**
+             * @brief @p doc 의 씬 오브젝트마다, 그 오브젝트가 가리키는 씬 오브젝트(파일 id)를 @p onReference 에 넘깁니다. @p scene 은 @p doc 으로 지은 씬이고 @p outMapObjectByFileID 에 파일 id → 산 오브젝트를 돌려줍니다.
+             * @details 레이어 · 셀 · 묶기가 같은 참조 읽기를 쓴다(저장 id → 파일 id 변환 포함). 참조만 모으고 상태는 쓰지 않는다.
+             */
+            template <typename TOnReference>
+            static void forEachReference( Scene& scene, const SceneDocument& doc, unordered_map<uint64, GameObject*>& outMapObjectByFileID, const TOnReference& onReference )
+            {
+                scene.collectObjectsByFileID( outMapObjectByFileID );
+                ObjectSavedIDMap mapSavedID;
+                scene.collectSavedIDMap( mapSavedID );
+                vector<uint64> listReferencedID;
+                for ( const SceneDocument::SceneObjectNode& node : doc._listSceneObjectNode )
+                {
+                    const auto objectIt = outMapObjectByFileID.find( node._fileID );
+                    if ( objectIt == outMapObjectByFileID.end() )
                         continue;
                     listReferencedID.clear();
                     (void)ObjectStateSerializer::collectReferencedIDs( objectIt->second, &mapSavedID, listReferencedID ); // 참조만 모은다
                     for ( const uint64 referencedObjectID : listReferencedID )
                     {
-                        const auto targetIDIt = mapSavedID.find( referencedObjectID );
-                        const auto targetIt   = targetIDIt != mapSavedID.end() ? mapNodeByFileID.find( targetIDIt->second ) : mapNodeByFileID.end();
-                        if ( targetIt == mapNodeByFileID.end() || containsLayers( sceneObject._listDataLayer, targetIt->second->_listDataLayer ) )
-                            continue;
-                        SW_LOG_ERROR_ID( "SceneCooker.DataLayerCrossReference", "Scene cook: '%#' - entity '%#' refers to '%#' on a data layer it is not on; put the referrer on that layer too or move the target", scenePath, sceneObject._name, targetIt->second->_name );
-                        bValid = false;
+                        const auto targetIt = mapSavedID.find( referencedObjectID );
+                        if ( targetIt != mapSavedID.end() )
+                            onReference( node, targetIt->second );
                     }
                 }
-                return bValid;
             }
 
             /**
@@ -784,28 +797,14 @@ namespace sw
             SW_LOG_ERROR_ID( "SceneCooker.PackCouldNotBuild", "Scene cook: '%#' could not be built to pack its static meshes", scenePath );
             return false;
         }
-        unordered_map<uint64, GameObject*> mapObjectByFileID;
-        packing.collectObjectsByFileID( mapObjectByFileID );
-        ObjectSavedIDMap mapSavedID;
-        packing.collectSavedIDMap( mapSavedID );
-
         // 가리켜지는 씬 오브젝트는 묶지 않는다 — 묶으면 그 오브젝트가 사라져 참조가 빈다(부착된 자식도 부모를 가리킨다).
-        unordered_set<uint64> uniqueReferenced;
-        vector<uint64>        listReferencedID;
-        for ( const SceneDocument::SceneObjectNode& node : inoutDoc._listSceneObjectNode )
+        unordered_map<uint64, GameObject*> mapObjectByFileID;
+        unordered_set<uint64>              uniqueReferenced;
+        SceneCookerInternal::forEachReference( packing, inoutDoc, mapObjectByFileID, [&uniqueReferenced]( const SceneDocument::SceneObjectNode& node, uint64 targetFileID )
         {
-            const auto objectIt = mapObjectByFileID.find( node._fileID );
-            if ( objectIt == mapObjectByFileID.end() )
-                continue;
-            listReferencedID.clear();
-            (void)ObjectStateSerializer::collectReferencedIDs( objectIt->second, &mapSavedID, listReferencedID ); // 참조만 모은다
-            for ( const uint64 referencedObjectID : listReferencedID )
-            {
-                const auto targetIt = mapSavedID.find( referencedObjectID );
-                if ( targetIt != mapSavedID.end() && targetIt->second != node._fileID )
-                    uniqueReferenced.insert( targetIt->second );
-            }
-        }
+            if ( targetFileID != node._fileID )
+                uniqueReferenced.insert( targetFileID );
+        } );
 
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         const float4            zeroData{};

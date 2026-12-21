@@ -384,11 +384,7 @@ namespace sw
                         if ( stageReport.has_value() == false )
                         {
                             if ( child._exitCode == 0 )
-                            {
-                                StringBuilder<constant::buffer::kMax512> textBuilder;
-                                textBuilder.appendFormat( "%#: %# report unreadable - %#", listPath[stage], child._backend, stageReport.error() );
-                                listProblem.push_back( textBuilder.toString() );
-                            }
+                                StringBuilder<>::emplaceFormatTo( listProblem, "%#: %# report unreadable - %#", listPath[stage], child._backend, stageReport.error() );
                             continue;
                         }
                         if ( stageReport->_exitCode != 0 )
@@ -405,9 +401,7 @@ namespace sw
                 {
                     for ( const string& mismatch : AutomationPerBackend::findRecordMismatches( listRecords ) )
                     {
-                        StringBuilder<constant::buffer::kMax256> problem;
-                        problem.appendFormat( "%#: %#", path, mismatch );
-                        listProblem.emplace_back( problem.view() );
+                        StringBuilder<>::emplaceFormatTo( listProblem, "%#: %#", path, mismatch );
                     }
                 }
                 return listProblem;
@@ -569,9 +563,7 @@ namespace sw
             if ( std::any_of( listGivenArgument.begin(), listGivenArgument.end(), [&variable]( const string& given )
             { return CommandLine::getArgumentName( given ) == string_view{ variable._name }; } ) )
                 continue;
-            StringBuilder<constant::buffer::kMax256> argument;
-            argument.appendFormat( "-%#=%#", variable._name, variable._value );
-            listArgument.push_back( argument.toString() );
+            StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", variable._name, variable._value );
         }
         return listArgument;
     }
@@ -643,9 +635,7 @@ namespace sw
         vector<string> listLine;
         for ( const FoldedFailure& folded : listFolded )
         {
-            StringBuilder<constant::buffer::kMax256> line;
-            line.appendFormat( "%#: %# %# - %#", folded._pFirst->_stage, folded._pFirst->_kind, folded._backends, folded._pFirst->_reason );
-            listLine.emplace_back( line.view() );
+            StringBuilder<>::emplaceFormatTo( listLine, "%#: %# %# - %#", folded._pFirst->_stage, folded._pFirst->_kind, folded._backends, folded._pFirst->_reason );
         }
         return listLine;
     }
@@ -789,34 +779,18 @@ namespace sw
             vector<uint8> listReportRemoved;
             (void)engine::removePaths( listStaleReport, engine::PathRemoval::File, listReportRemoved );
 
-            vector<string>                            listArgument;
-            StringBuilder<constant::buffer::kMax1024> argument;
-            argument.appendFormat( "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioList );
-            listArgument.emplace_back( argument.view() );
-            argument.clear();
-            argument.appendFormat( "-%#", backend );
-            listArgument.emplace_back( argument.view() );
-            argument.clear();
-            argument.appendFormat( "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::LOG_FILE ), pChild->_logPath.str() );
-            listArgument.emplace_back( argument.view() );
-            argument.clear();
-            argument.appendFormat( "-%#=%#", DevToolsArguments::kScenarioReport._pSpelling, pChild->_reportPath.str() );
-            listArgument.emplace_back( argument.view() );
+            vector<string> listArgument;
+            StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kScenario._pSpelling, scenarioList );
+            StringBuilder<>::emplaceFormatTo( listArgument, "-%#", backend );
+            StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", CommandLine::getArgumentSpelling( CommandLineArgument::LOG_FILE ), pChild->_logPath.str() );
+            StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", DevToolsArguments::kScenarioReport._pSpelling, pChild->_reportPath.str() );
             if ( bTileWindows )
             {
-                argument.clear();
-                argument.appendFormat( "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, listChild.size() );
-                listArgument.emplace_back( argument.view() );
-                argument.clear();
-                argument.appendFormat( "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
-                listArgument.emplace_back( argument.view() );
+                StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kWindowTile._pSpelling, listChild.size() );
+                StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kWindowTileColumns._pSpelling, Internal::kTileColumnCount );
             }
             if ( params._shaderRequestLogPath.empty() == false )
-            {
-                StringBuilder<constant::buffer::kMax256> requestLogArgument;
-                requestLogArgument.appendFormat( "-%#=%#", EngineDevArguments::kShaderRequestLog._pSpelling, insertBackendSuffix( params._shaderRequestLogPath, backend ).str() );
-                listArgument.push_back( requestLogArgument.toString() );
-            }
+                StringBuilder<>::emplaceFormatTo( listArgument, "-%#=%#", EngineDevArguments::kShaderRequestLog._pSpelling, insertBackendSuffix( params._shaderRequestLogPath, backend ).str() );
             listArgument.insert( listArgument.end(), params._listPassThroughArgument.begin(), params._listPassThroughArgument.end() );
             for ( string& launchArgument : makeLaunchArguments( scenarioList, scenarioTable, params._listPassThroughArgument ) )
             {
@@ -883,23 +857,15 @@ namespace sw
                 string where;
                 if ( FileUtil::ensureFolderExists( child._runRoot ).has_value() == false )
                 {
-                    StringBuilder<constant::buffer::kMax1024> text;
-                    text.appendFormat( "could not create the run root %#", child._runRoot.str() );
-                    where = text.toString();
+                    StringBuilder<>::appendFormatTo( where, "could not create the run root %#", child._runRoot.str() );
                 }
                 else
                 {
                     const expected<string> dump = Internal::requestChildDump( child._process, child._runRoot.join( Internal::kKillDumpFileName ).str() );
                     if ( dump.has_value() )
-                    {
                         where = *dump;
-                    }
                     else
-                    {
-                        StringBuilder<constant::buffer::kMax1024> text;
-                        text.appendFormat( "%#", dump.error() );
-                        where = text.toString();
-                    }
+                        StringBuilder<>::appendFormatTo( where, "%#", dump.error() );
                 }
                 // POSIX 는 덤프 요청(SIGABRT)으로 이미 끝났을 수 있다 — 그때는 죽일 것이 없다
                 const bool bTaken = child._process.isRunning() == false || child._process.terminate( getAutomationExitStatus( AutomationResult::TimedOut ) );

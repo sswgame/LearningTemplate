@@ -296,15 +296,6 @@ namespace sw
                 return bAllRemoved;
             }
 
-            /** @brief 문제 한 줄을 서식으로 만들어 더합니다. */
-            template <typename... Args>
-            static void appendProblem( vector<string>& outListProblem, const utf8* pFormat, const Args&... args )
-            {
-                StringBuilder<constant::buffer::kMax512> builder;
-                builder.appendFormat( pFormat, args... );
-                outListProblem.emplace_back( builder.view() );
-            }
-
             /**
              * @brief 도메인 하나의 쿠킹본 폴더 @p binFolder 를 판정합니다 — 바이너리마다 그것을 만드는 요청의 컴파일 기록이 지금도 새것이고 내용이 기록과 같은지, 매니페스트가 모두 덮는지,
              *        요청의 소스마다 바이너리가 하나라도 있는지.
@@ -316,14 +307,14 @@ namespace sw
                 vector<AbsolutePath> listFile;
                 if ( FileUtil::isFolder( binFolder ) == false || FileUtil::collectFiles( binFolder, "", listFile, ScanDepth::TopOnly ) == false )
                 {
-                    appendProblem( outListProblem, "%#: no binary folder, or its files could not all be listed (never cooked?)", label );
+                    StringBuilder<>::emplaceFormatTo( outListProblem, "%#: no binary folder, or its files could not all be listed (never cooked?)", label );
                     return;
                 }
                 const AbsolutePath                manifestPath = binFolder.join( ShaderReflectionLibrary::getManifestFileName() );
                 ShaderReflectionLibrary::EntryMap mapManifest;
                 if ( FileUtil::isRegularFile( manifestPath ) == false || ShaderReflectionLibrary::loadManifestFile( manifestPath, mapManifest ) == false )
                 {
-                    appendProblem( outListProblem, "%#: no readable reflection manifest - cook again", label );
+                    StringBuilder<>::emplaceFormatTo( outListProblem, "%#: no readable reflection manifest - cook again", label );
                     return;
                 }
                 unordered_set<string> uniqueCookedSource;
@@ -335,29 +326,29 @@ namespace sw
                     const auto requestIt = mapRequest.find( fileName );
                     if ( requestIt == mapRequest.end() )
                     {
-                        appendProblem( outListProblem, "%#: '%#' is made by no cook request", label, fileName );
+                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: '%#' is made by no cook request", label, fileName );
                         continue;
                     }
                     const ShaderCookRequest& request = *requestIt->second;
                     uniqueCookedSource.insert( request._shaderPath );
                     // 리플렉션 없이 바인딩한 DX12 가 DEVICE_HUNG 으로 죽었다 — 매니페스트 키는 바이너리 파일 이름이다.
                     if ( mapManifest.find( fileName ) == mapManifest.end() )
-                        appendProblem( outListProblem, "%#: the manifest misses '%#' - cook again", label, fileName );
+                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: the manifest misses '%#' - cook again", label, fileName );
                     const auto hashIt = mapBytecodeHash.find( &request );
                     if ( hashIt == mapBytecodeHash.end() )
                     {
-                        appendProblem( outListProblem, "%#: '%#' (%#) was not cooked again after its source, a header or the toolchain changed", label, fileName, request._shaderPath );
+                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: '%#' (%#) was not cooked again after its source, a header or the toolchain changed", label, fileName, request._shaderPath );
                         continue;
                     }
                     const expected<uint64> fileHash = ContentHash::computeFile( filePath );
                     if ( fileHash.has_value() == false || *fileHash != hashIt->second )
-                        appendProblem( outListProblem, "%#: '%#' is not the bytecode of its compile record (or cannot be read) - cook again", label, fileName );
+                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: '%#' is not the bytecode of its compile record (or cannot be read) - cook again", label, fileName );
                 }
                 unordered_set<string> uniqueMissingSource;
                 for ( const auto& [fileName, pRequest] : mapRequest )
                 {
                     if ( ContainerUtil::contains( uniqueCookedSource, pRequest->_shaderPath ) == false && uniqueMissingSource.insert( pRequest->_shaderPath ).second )
-                        appendProblem( outListProblem, "%#: '%#' was never cooked", label, pRequest->_shaderPath );
+                        StringBuilder<>::emplaceFormatTo( outListProblem, "%#: '%#' was never cooked", label, pRequest->_shaderPath );
                 }
             }
 
@@ -802,9 +793,7 @@ namespace sw
                     }
                     case ShaderCookSampleAxis::EntryPoint:
                     {
-                        StringBuilder<constant::buffer::kMax256> valueBuilder;
-                        valueBuilder.appendFormat( "%#|%#", request._shaderPath, request._entryPoint );
-                        listValue.emplace_back( valueBuilder.view() );
+                        StringBuilder<>::emplaceFormatTo( listValue, "%#|%#", request._shaderPath, request._entryPoint );
                         break;
                     }
                     case ShaderCookSampleAxis::Stage:
