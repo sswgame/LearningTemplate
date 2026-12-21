@@ -5,6 +5,7 @@
 #include "Engine/Animation/Rig/RigBodyInput.h"
 #include "Engine/Animation/Rig/RigIKSolver.h"
 #include "Engine/Animation/Rig/RigJiggleNode.h"
+#include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
 #include "Engine/Animation/Rig/RigSpringChain.h"
 #include "Engine/Animation/Skeletal/Pose.h"
@@ -27,6 +28,18 @@ namespace
         pose.setBoneTransform( 0, sw::BoneTransform{} );
         pose.setBoneTransform( 1, tip );
         outBuffer.initialize( pose, { -1, 0 } );
+    }
+
+    /** @brief 단위 행렬 · 중력 0 의 평가 문맥입니다(포즈와 풀이 공간은 빌린다). */
+    sw::RigEvaluateContext makeContext( sw::RigPoseBuffer& buffer, const sw::RigSolveSpace& space, float32 deltaSeconds )
+    {
+        sw::RigEvaluateContext context{};
+        context._pPose          = &buffer;
+        context._pSpace         = &space;
+        context._worldFromModel = sw::float4x4::Identity;
+        context._worldGravity   = sw::float3{};
+        context._deltaSeconds   = deltaSeconds;
+        return context;
     }
 
     /** @brief 끝 입자가 애니메이션 방향(+z)에서 벌어진 각(도)입니다. */
@@ -64,22 +77,22 @@ SW_TEST_CASE( RigJiggleTest, ImpulseDisplacesThenSettles )
     const uint32                arrBone[] = { 0, 1 };
     sw::RigSpringChain          chain;
     sw::RigSolveSpace           space;
-    const float32               delta = 1.0f / 60.0f;
-    chain.simulate( buffer, arrBone, settings, {}, sw::float4x4::Identity, sw::float4x4::Identity, sw::float3{}, delta, space );
+    const sw::RigEvaluateContext context = makeContext( buffer, space, 1.0f / 60.0f );
+    chain.simulate( arrBone, settings, {}, context );
     chain.addVelocity( sw::float3{ 0.0f, 3.0f, 0.0f }, settings._fixedStep.toSecondsFloat32() );
     float32 peak = 0.0f;
     // 리그 평가는 프레임마다 애니메이션 자세에서 다시 시작한다 — 사슬이 돌린 본을 다음 프레임의 목표로 쓰지 않게 자세를 다시 세운다.
     for ( int32 frame = 0; frame < 10; ++frame )
     {
         makeBustPose( buffer );
-        chain.simulate( buffer, arrBone, settings, {}, sw::float4x4::Identity, sw::float4x4::Identity, sw::float3{}, delta, space );
+        chain.simulate( arrBone, settings, {}, context );
         peak = sw::MathUtil::max( peak, measureSwingDegrees( chain ) );
     }
     SW_EXPECT_TRUE( peak > 5.0f );
     for ( int32 frame = 0; frame < 240; ++frame )
     {
         makeBustPose( buffer );
-        chain.simulate( buffer, arrBone, settings, {}, sw::float4x4::Identity, sw::float4x4::Identity, sw::float3{}, delta, space );
+        chain.simulate( arrBone, settings, {}, context );
     }
     SW_EXPECT_TRUE( measureSwingDegrees( chain ) < 1.0f );
 }
@@ -98,12 +111,13 @@ SW_TEST_CASE( RigJiggleTest, MaxSwingClampsDisplacement )
     const uint32                arrBone[] = { 0, 1 };
     sw::RigSpringChain          chain;
     sw::RigSolveSpace           space;
-    chain.simulate( buffer, arrBone, settings, {}, sw::float4x4::Identity, sw::float4x4::Identity, sw::float3{}, 1.0f / 60.0f, space );
+    const sw::RigEvaluateContext context = makeContext( buffer, space, 1.0f / 60.0f );
+    chain.simulate( arrBone, settings, {}, context );
     chain.addVelocity( sw::float3{ 0.0f, 50.0f, 0.0f }, settings._fixedStep.toSecondsFloat32() );
     for ( int32 frame = 0; frame < 30; ++frame )
     {
         makeBustPose( buffer ); // 목표는 프레임마다 애니메이션 자세다
-        chain.simulate( buffer, arrBone, settings, {}, sw::float4x4::Identity, sw::float4x4::Identity, sw::float3{}, 1.0f / 60.0f, space );
+        chain.simulate( arrBone, settings, {}, context );
         SW_EXPECT_TRUE( measureSwingDegrees( chain ) <= 10.0f + 0.05f );
     }
 }

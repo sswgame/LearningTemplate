@@ -5,6 +5,7 @@
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Animation/Rig/RigIKSolver.h"
+#include "Engine/Animation/Rig/RigNode.h"
 #include "Engine/Animation/Rig/RigPoseBuffer.h"
 
 namespace sw
@@ -155,12 +156,16 @@ namespace sw
         _lastRootPosition += delta;
     }
 
-    void RigSpringChain::simulate( RigPoseBuffer& pose, span<const uint32> listBone, const RigSpringSettings& settings, span<const RigSpringCollider> listCollider,
-                                   const float4x4& worldFromModel, const float4x4& modelFromWorld, const float3& worldGravity, float32 deltaSeconds, const RigSolveSpace& space )
+    void RigSpringChain::simulate( span<const uint32> listBone, const RigSpringSettings& settings, span<const RigSpringCollider> listCollider, const RigEvaluateContext& context )
     {
         const uint32 count = static_cast<uint32>( listBone.size() );
         if ( count < 2 )
             return;
+        RigPoseBuffer&       pose           = *context._pPose;
+        const RigSolveSpace& space          = *context._pSpace;
+        const float4x4&      worldFromModel = context._worldFromModel;
+        const float3&        worldGravity   = context._worldGravity;
+        const float32        deltaSeconds   = context._deltaSeconds;
         _listAnimated.resize( count );
         _listLength.resize( count );
         for ( uint32 index = 0; index < count; ++index )
@@ -236,6 +241,7 @@ namespace sw
         _lastStep         = step;
 
         // 본을 루트부터 입자 쪽으로 돌린다(부모를 돌리면 자식 위치가 바뀌므로 차례로 돌린다).
+        const float4x4& modelFromWorld = context.getModelFromWorld();
         for ( uint32 index = 0; index + 1 < count; ++index )
         {
             pose.aimBoneAt( listBone[index], listBone[index + 1], float3::transform( _listPosition[index + 1], modelFromWorld ) );
