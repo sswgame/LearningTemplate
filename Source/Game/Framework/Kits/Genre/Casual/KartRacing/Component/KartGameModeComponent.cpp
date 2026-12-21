@@ -234,12 +234,6 @@ namespace sw
         return AbsolutePosition{ pRacer != nullptr ? pRacer->_motor.getPosition() : float3{} };
     }
 
-    int32 KartGameModeComponent::getPlayerPlace() const
-    {
-        const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );
-        return pPlayer != nullptr ? pPlayer->_place : 0;
-    }
-
     int32 KartGameModeComponent::getPlayerFinishPlace() const
     {
         const KartRacer* const pPlayer = _race.findRacer( kPlayerRacer );

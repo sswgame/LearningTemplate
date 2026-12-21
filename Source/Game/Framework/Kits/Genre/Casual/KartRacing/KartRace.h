@@ -150,8 +150,6 @@ namespace sw
 namespace sw
 {
     class Archive;
-    class KartGhost;
-    class KartTrack;
     class ProjectileCatalog;
     struct ProjectileDef;
 

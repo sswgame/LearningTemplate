@@ -126,7 +126,7 @@ SW_TEST_CASE( KartGameModeTest, CommandsBeforeTheRaceOpensAreRefused )
     SW_REQUIRE_NOT_NULL( pGameMode );
     SW_EXPECT_FALSE( pGameMode->isAcceptingInput() );
     SW_EXPECT_FALSE( pGameMode->submitDriverInput( KartRacerInput{} ) );
-    SW_EXPECT_EQUAL( 0, pGameMode->getPlayerPlace() );
+    SW_EXPECT_NULL( pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer ) );
     SW_EXPECT_EQUAL( 0, pGameMode->getFinishedCount() );
 }
 
@@ -169,12 +169,12 @@ SW_TEST_CASE_F( KartGameModeTest, DriverCommandsMoveTheKartAndTheStateRoundTrips
     SW_EXPECT_TRUE( _pGameMode->getPlayerSpeed() > 2.0f );
 
     vector<uint8> bytes = StateIOTestUtil::computeStateBytes( *_pGameMode );
-    const int32   place = _pGameMode->getPlayerPlace();
+    const int32   place = _pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer )->_place;
     advance( 30 );
     SW_EXPECT_TRUE( float3::getDistance( driven, _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value ) > 0.1f );
     sw::ComponentStateCodec::restoreComponent( *_pGameMode, std::move( bytes ) );
     SW_EXPECT_NEAR( 0.0f, float3::getDistance( driven, _pGameMode->getRacerPosition( KartGameModeComponent::kPlayerRacer )._value ), 1.0e-4f );
-    SW_EXPECT_EQUAL( place, _pGameMode->getPlayerPlace() );
+    SW_EXPECT_EQUAL( place, _pGameMode->getRace().findRacer( KartGameModeComponent::kPlayerRacer )->_place );
     _manager.endPlay();
 }
 

@@ -603,6 +603,12 @@ SW_TEST_CASE_F( PartyArenaRulesTest, InputPressesAccumulateAndBitsRoundTrip )
     SW_EXPECT_EQUAL( SW_FALSE, decoded._bJumpPressed );
     SW_EXPECT_EQUAL( SW_TRUE, decoded._bAttackPressed );
     SW_EXPECT_EQUAL( SW_FALSE, decoded._bPoundPressed );
+    const TrampolineInput quantized = TrampolineArena::quantizeInput( input ); // 와이어를 건넌 값과 같다(할당 없는 길)
+    SW_EXPECT_EQUAL( decoded._moveX, quantized._moveX );
+    SW_EXPECT_EQUAL( decoded._moveZ, quantized._moveZ );
+    SW_EXPECT_EQUAL( decoded._bAttackPressed, quantized._bAttackPressed );
+    SW_EXPECT_EQUAL( decoded._bJumpPressed, quantized._bJumpPressed );
+    SW_EXPECT_EQUAL( decoded._bPoundPressed, quantized._bPoundPressed );
 
     BitWriter centerWriter;
     TrampolineArena::writeInput( centerWriter, TrampolineInput{} );
@@ -1055,8 +1061,8 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     PartyRoundSeries series;
     SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries winScore="9" placementPoints="4,2"><Round id="a" timeLimit="60" scoreLimit="5"/><Round id="b"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
-    SW_REQUIRE_EQUAL( size_t( 2 ), series.getPlacementPoints().size() );
-    SW_EXPECT_EQUAL( 4, series.getPlacementPoints()[0] );
+    SW_REQUIRE_EQUAL( size_t( 2 ), series.getSettings()._listPlacementPoint.size() );
+    SW_EXPECT_EQUAL( 4, series.getSettings()._listPlacementPoint[0] );
     SW_REQUIRE_EQUAL( size_t( 2 ), series.getRounds().size() );
     SW_EXPECT_TRUE( series.getRounds()[0]._timeLimit == Duration::fromSeconds( 60 ) );
     SW_EXPECT_EQUAL( 5, series.getRounds()[0]._scoreLimit );
@@ -1068,7 +1074,7 @@ SW_TEST_CASE( PartyArenaTest, SeriesLoadsXMLAllOrNothing )
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="1,x"><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
     SW_EXPECT_FALSE( series.loadFromDetachedText( R"(<PartySeries winScore="3" placementPoints="7"/>)", "PartyArenaTest" ) );
     SW_EXPECT_EQUAL( 9, series.getWinScore() );
-    SW_EXPECT_EQUAL( 4, series.getPlacementPoints()[0] );
+    SW_EXPECT_EQUAL( 4, series.getSettings()._listPlacementPoint[0] );
     SW_EXPECT_EQUAL( size_t( 2 ), series.getRounds().size() );
 
     SW_REQUIRE_TRUE( series.loadFromDetachedText( R"(<PartySeries><Round id="c"/></PartySeries>)", "PartyArenaTest" ) );
