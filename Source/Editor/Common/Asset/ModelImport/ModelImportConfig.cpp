@@ -43,6 +43,14 @@ namespace sw::editor
             }
         }
 
+        /** @brief 해시 글에 수 하나를 `<앞><수><뒤>` 로 덧붙입니다. 실수는 `BitUtil::floatToBits` 로 비트 그대로 넘긴다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다. */
+        void appendHashNumber( string& inoutText, string_view prefix, uint64 value, string_view suffix = {} )
+        {
+            StringBuilder<constant::buffer::kMax64> numberBuilder;
+            numberBuilder.appendFormat( "%#%#%#", prefix, value, suffix );
+            inoutText += numberBuilder.view();
+        }
+
         /** @brief 오류 문장에 쓰는 규칙 이름입니다. 이름이 없으면 목록 번호입니다. */
         string describeRuleInternal( const string& name, size_t ruleIndex )
         {
@@ -77,13 +85,10 @@ namespace sw::editor
         }
         text += ";body=";
         appendHashField( text, _bodySurface );
-        // 실수는 비트 그대로 섞는다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다.
         const float32 arrValue[4] = { _animationSampleRate, _animationPrecision, _animationShellDistance, _bodySurfaceDistance };
         for ( const float32 value : arrValue )
         {
-            StringBuilder<constant::buffer::kMax256> textPart;
-            textPart.appendFormat( ";%#", BitUtil::floatToBits( value ) );
-            text += textPart.c_str();
+            appendHashNumber( text, ";", BitUtil::floatToBits( value ) );
         }
         return text;
     }
@@ -114,25 +119,19 @@ namespace sw::editor
         text += textPart2.c_str();
         for ( const uint32 count : _fracture._listLevelCount )
         {
-            StringBuilder<constant::buffer::kMax256> textPart;
-            textPart.appendFormat( "%#,", count );
-            text += textPart.c_str();
+            appendHashNumber( text, "", count, "," );
         }
         text += ";slices=";
         for ( const uint32 count : _fracture._arrSliceCount )
         {
-            StringBuilder<constant::buffer::kMax256> textPart;
-            textPart.appendFormat( "%#,", count );
-            text += textPart.c_str();
+            appendHashNumber( text, "", count, "," );
         }
         const float32 arrValue[11] = { _fracture._impactPoint._x, _fracture._impactPoint._y, _fracture._impactPoint._z, _fracture._clusterRadius,
                                        _fracture._clusterFraction, _fracture._sliceJitter, _fracture._interiorUvScale, _fracture._interiorColor._r,
                                        _fracture._interiorColor._g, _fracture._interiorColor._b, _fracture._interiorColor._a };
         for ( const float32 value : arrValue )
         {
-            StringBuilder<constant::buffer::kMax256> textPart;
-            textPart.appendFormat( ";%#", BitUtil::floatToBits( value ) );
-            text += textPart.c_str();
+            appendHashNumber( text, ";", BitUtil::floatToBits( value ) );
         }
         return text;
     }
@@ -286,13 +285,10 @@ namespace sw::editor
         string text = "lods=";
         for ( const ModelImportLODRule& lod : _listLOD )
         {
-            // 실수는 비트 그대로 섞는다 — 글자로 반올림하면 작은 변경이 같은 해시가 된다.
             const float32 arrValue[2] = { lod._triangleRatio, lod._maxError };
             for ( const float32 value : arrValue )
             {
-                StringBuilder<constant::buffer::kMax256> textPart;
-                textPart.appendFormat( "%#,", BitUtil::floatToBits( value ) );
-                text += textPart.c_str();
+                appendHashNumber( text, "", BitUtil::floatToBits( value ), "," );
             }
             text += ";";
         }

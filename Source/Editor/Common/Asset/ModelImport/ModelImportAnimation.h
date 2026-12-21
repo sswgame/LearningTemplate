@@ -59,11 +59,17 @@ namespace sw::editor
         /** @brief 노드의 로컬 TRS 를 glTF 공간으로 읽습니다. 행렬로 적힌 노드는 분해합니다. */
         static BoneTransform readNodeLocal( const cgltf_node& node );
 
-        /** @brief 노드에서 가장 가까운 조상 중 관절 집합에 속한 것을 찾습니다(자기 자신은 제외). 없으면 nullptr 입니다. */
-        static const cgltf_node* findJointAncestor( const cgltf_node& node, const unordered_map<const cgltf_node*, int32>& mapJointBone );
-
-        /** @brief 노드에서 가장 가까운 관절 조상을 관절 슬롯 테이블 기준으로 찾습니다(자기 자신은 제외). */
-        static const cgltf_node* findJointAncestorBySlot( const cgltf_node& node, const unordered_map<const cgltf_node*, uint32>& mapJointSlot );
+        /** @brief 노드에서 가장 가까운 조상 중 관절 표(@p mapJoint — 본 번호 · 슬롯 번호 어느 쪽이든 키만 본다)에 든 것을 찾습니다(자기 자신은 제외). 없으면 nullptr 입니다. */
+        template <typename TJointValue>
+        static const cgltf_node* findJointAncestor( const cgltf_node& node, const unordered_map<const cgltf_node*, TJointValue>& mapJoint )
+        {
+            for ( const cgltf_node* pParent = node.parent; pParent != nullptr; pParent = pParent->parent )
+            {
+                if ( mapJoint.find( pParent ) != mapJoint.end() )
+                    return pParent;
+            }
+            return nullptr;
+        }
 
         /** @brief 키 시각의 상한입니다. 리샘플 · 곡선 길이가 이 값을 넘는 원본은 손상으로 보고 거절한다(큰 시각 하나가 표본 수만큼 할당한다). */
         static constexpr Duration kMaxKeyTime = Duration::fromSeconds( 3600 );

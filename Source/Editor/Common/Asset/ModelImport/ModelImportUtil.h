@@ -160,6 +160,8 @@ namespace sw::editor
          */
         [[nodiscard]] static bool unpackFloats( const cgltf_accessor* pAccessor, cgltf_size componentCount, vector<float32>& outListValue );
 
+        /** @brief glTF 객체(노드 · 메시 · 머티리얼 · 이미지)의 이름입니다. @p pName 이 없거나 비면 "<@p prefix><@p index>" 입니다. */
+        static string makeNameOrNumbered( const utf8* pName, string_view prefix, uint64 index );
         /** @brief 노드 이름을 만듭니다. 이름이 없으면 "node<번호>" 입니다. */
         static string makeNodeName( const cgltf_data& data, const cgltf_node& node );
         /** @brief 메시 이름을 만듭니다. 이름이 없으면 "mesh<번호>" 입니다(VRM 1인칭 주석이 메시를 이 이름으로 가리킨다). */

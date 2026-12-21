@@ -203,7 +203,7 @@ namespace sw::editor
                 for ( size_t jointIndex = listJoint.size(); jointIndex > 0; --jointIndex )
                 {
                     const cgltf_node* pJoint = listJoint[jointIndex - 1];
-                    if ( ModelImportAnimation::findJointAncestorBySlot( *pJoint, mapJointSlot ) == nullptr )
+                    if ( ModelImportAnimation::findJointAncestor( *pJoint, mapJointSlot ) == nullptr )
                         listStack.push_back( pJoint );
                 }
                 while ( listStack.empty() == false )
@@ -213,7 +213,7 @@ namespace sw::editor
                     const auto itSlot = mapJointSlot.find( pNode );
                     if ( itSlot != mapJointSlot.end() && outMapJointBone.find( pNode ) == outMapJointBone.end() )
                     {
-                        const cgltf_node* pParentJoint = ModelImportAnimation::findJointAncestorBySlot( *pNode, mapJointSlot );
+                        const cgltf_node* pParentJoint = ModelImportAnimation::findJointAncestor( *pNode, mapJointSlot );
                         const auto        itParent     = pParentJoint != nullptr ? outMapJointBone.find( pParentJoint ) : outMapJointBone.end();
                         if ( pParentJoint != nullptr && itParent == outMapJointBone.end() )
                         {
