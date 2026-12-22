@@ -3,9 +3,9 @@
  * @brief bindless 번호 공간 하나의 등록표입니다 — 번호 발급 · 생존 · 해제 대기(GPU 펜스 뒤 재사용) · 이중 해제 거절을 한 곳에서 지킵니다.
  * @details 다섯 백엔드가 같은 표(값 배열 + `IDAllocator<uint32, IDPolicy::Reuse>` + 손으로 쓴 해제 대기 상태)를 따로 쓰던 것을 모은다. 백엔드는 값의 뜻(어느 자원인가)과
  *          디스크립터 쓰기 훅(Vulkan `writeBindlessTextureSlot` · DX12 `CreateShaderResourceView`)만 맡는다.
- *          잠금은 갖지 않는다 — `RetireList` 처럼 쓰는 쪽이 자기 `_bindlessMutex` 아래에서 부른다(그 잠금이 상수 버퍼 크기 표 같은 이웃 상태도 함께 지킨다).
+ *          잠금은 갖지 않는다 — `RetireList` 처럼 쓰는 쪽(`RHIBindlessState`)의 `_mutex` 아래에서 부른다(그 잠금이 상수 버퍼 크기 표 같은 이웃 상태도 함께 지킨다).
  *          언리얼 `FD3D12BindlessDescriptorAllocator`(번호 할당 + 펜스 뒤 반납)와 Godot `RID_Owner` 의 빈 칸 재사용과 같은 자리다(기억에 의존한 비교).
- *          번호 발급기(`RHIBindlessIndexAllocator`)는 따로 둔다 — DX12 처럼 한 힙 번호 공간을 SRV · UAV 표 둘이 나누면 두 등록표가 발급기 하나를 함께 쓴다.
+ *          번호 발급기(`RHIBindlessIndexAllocator`)는 따로 둔다 — DX12 처럼 한 힙 번호 공간을 텍스처 · 버퍼 · UAV 표 셋이 나누면 세 등록표가 발급기 하나를 함께 쓴다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -29,11 +29,11 @@ namespace sw
     inline constexpr const utf8* kBindlessLockWaitScope = "RT.Bindless.lockWait";
 
 #if defined( SW_SHIPPING )
-    /** @brief 백엔드 `_bindlessMutex` 의 잠금 형식입니다. 배포는 `shared_mutex` 그대로이고 대기를 재지 않는다. */
+    /** @brief 백엔드 `_bindless._mutex` 의 잠금 형식입니다. 배포는 `shared_mutex` 그대로이고 대기를 재지 않는다. */
     using RHIBindlessMutex = shared_mutex;
 #else
     /**
-     * @brief 백엔드 `_bindlessMutex` 의 잠금 형식입니다. 먼저 한 번 시도하고, 못 얻어 기다린 시간만 `RT.Bindless.lockWait` 구간에 쌓는다(배포는 `shared_mutex` 별칭).
+     * @brief 백엔드 `_bindless._mutex` 의 잠금 형식입니다. 먼저 한 번 시도하고, 못 얻어 기다린 시간만 `RT.Bindless.lockWait` 구간에 쌓는다(배포는 `shared_mutex` 별칭).
      * @details 잠금 자리 90 여 곳에 계측을 붙이지 않고 형식 하나에서 잰다. Tracy `TracyLockable` 도 잠금 형식이 경합을 잰다. 기다리지 않은 잠금은 구간을 열지 않는다.
      *          시도가 지면 안의 `shared_mutex::lock` 이 교착 검출기에 대기를 알린다. 시도는 기다리지 않으므로 알리지 않아도 검출이 같다.
      */
@@ -90,7 +90,7 @@ namespace sw
 
     /**
      * @brief 번호 공간 하나의 산 칸 수와 그 최고 수입니다. 디스크립터 배열 크기를 정할 근거다.
-     * @details 배포에도 센다. 이미 쥔 `_bindlessMutex` 아래의 정수 몇 개라 값이 싸고, 카운터로 내는 자리(`IRHIDevice::reportResourceCounts`)만 개발 구성이다.
+     * @details 배포에도 센다. 이미 쥔 `_bindless._mutex` 아래의 정수 몇 개라 값이 싸고, 카운터로 내는 자리(`IRHIDevice::reportResourceCounts`)만 개발 구성이다.
      */
     struct RHIBindlessOccupancy
     {
@@ -252,15 +252,15 @@ namespace sw
      * @details 칸의 상태는 셋이다: 빈 칸(빈 목록에 있다) · 산 칸(값이 있다) · 해제 대기(값은 비었지만 빈 목록에 아직 없다 — `finishRelease` 가 넣는다).
      *          해제 대기 칸은 아무에게도 다시 나가지 않으므로 GPU 가 아직 읽는 디스크립터를 새 자원이 덮지 않는다.
      *          산 칸은 주인(`TOwnerOf` 가 값에서 푼 버퍼 · 텍스처 핸들)별 번호 목록에도 오른다. 자원을 부술 때 `releaseBuffer` · `releaseTexture` 가 그 자원의
-     *          번호만 놓는다 — 칸 전체를 술어로 훑던 순회를 없앤 자리다(레벨 언로드로 1 만 개를 부수면 1 만 × 칸 수 비교가 `_bindlessMutex` 아래에서 돌았다).
+     *          번호만 놓는다 — 칸 전체를 술어로 훑던 순회를 없앤 자리다(레벨 언로드로 1 만 개를 부수면 1 만 × 칸 수 비교가 `_bindless._mutex` 아래에서 돌았다).
      *          언리얼은 뷰가 자기 bindless 핸들(`FRHIDescriptorHandle`)을 들고 해제 때 그 번호만 돌려준다. 여기서는 그 목록을 등록표가 들어, 백엔드마다 자원
      *          레코드가 따로 목록을 들다 한 표(텍스처 UAV)를 빠뜨리는 일이 생길 수 없다.
      * @code
-     *     UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
-     *     const RHIDescriptorIndex index = _textureRegistry.allocate( texture );     // 꽉 차면 kInvalidDescriptorIndex
-     *     if ( _textureRegistry.release( index, RHIBindlessReuse::AfterFence ) )   // 비었으면 false(이중 해제)
-     *         enqueueGPURelease( [=] { lock; _textureRegistry.finishRelease( index ); }, key );
-     *     _textureRegistry.releaseTexture( RHIBindlessReuse::AfterFence, texture, fnDefer ); // 텍스처를 부술 때 그 번호만
+     *     UniqueLock<RHIBindlessMutex> lock{ _bindless._mutex };
+     *     const RHIDescriptorIndex index = _bindless._texture.allocate( texture );     // 꽉 차면 kInvalidDescriptorIndex
+     *     if ( _bindless._texture.release( index, RHIBindlessReuse::AfterFence ) )   // 비었으면 false(이중 해제)
+     *         enqueueGPURelease( [=] { lock; _bindless._texture.finishRelease( index ); }, key );
+     *     _bindless._texture.releaseTexture( RHIBindlessReuse::AfterFence, texture, fnDefer ); // 텍스처를 부술 때 그 번호만
      * @endcode
      */
     template <typename TEntry, typename TOwnerOf = RHIBindlessOwnerOf<TEntry>>
@@ -424,7 +424,7 @@ namespace sw
         TEntry get( RHIDescriptorIndex index ) const { return isLive( index ) ? _listSlot[index]._entry : TEntry{}; }
         /** @brief 칸 값이 바뀐 횟수입니다(넣기 · 다시 묶기 · 비우기마다 오른다). 같으면 그 사이 어느 번호도 다른 자원을 가리키게 되지 않았다 — 기록 쪽 메모가 이것으로 다시 풀지 정한다. */
         uint64 getChangeSerial() const { return _changeSerial; }
-        /** @brief 주인 종류별 산 칸 수와 최고 수입니다. 장치가 `_bindlessMutex` 아래에서 읽어 프레임마다 카운터로 낸다(`IRHIDevice::reportResourceCounts`). */
+        /** @brief 주인 종류별 산 칸 수와 최고 수입니다. 장치가 `_bindless._mutex` 아래에서 읽어 프레임마다 카운터로 낸다(`IRHIDevice::reportResourceCounts`). */
         const RHIBindlessRegistryOccupancy& getOccupancy() const { return _occupancy; }
 
     private:

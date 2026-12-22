@@ -140,15 +140,13 @@ namespace sw
         , _pBreadcrumbMapped{ nullptr }
         , _gpuBuffers{ _frameFenceRing }
         , _constantBufferMirror{}
-        , _bufferRegistry{ kBindlessBufferCapacity }
-        , _uavRegistry{ kBindlessBufferCapacity, kBindlessStorageImageCount }
-        , _textureUAVRegistry{ kBindlessStorageImageCount }
+        , _bindless{ kBindlessTextureCount, kBindlessBufferCapacity, kBindlessBufferCapacity, kBindlessStorageImageCount }
+        , _textureUAVIndexAllocator{ kBindlessStorageImageCount }
         , _arrBufferReadSlot{ makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>() }
         , _arrUAVBufferReadSlot{ makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>() }
         , _arrBufferReadSlice{ makeFixedCountArray<atomic<uint64>, kBindlessBufferCapacity>() }
         , _gpuTextures{ _frameFenceRing }
         , _renderPassCache{}
-        , _textureRegistry{ kBindlessTextureCount }
         , _arrTextureSet{}
         , _arrFrameDescriptorPoolSet{}
         , _listCmdListDescriptorPoolSet{}
@@ -430,23 +428,23 @@ namespace sw
             // 힙 핸들 표를 텍스처 표보다 먼저 비운다 — 이미지는 위에서 모두 지웠고, 남은 참조(레코드 · 해제 대리자)가 놓일 때 장치가 아직 살아 있다.
             _transientHeaps.clear();
             _gpuTextures.clear();
-            _bufferRegistry.clear(); // 빈 목록도 함께 — 남기면 다음 장치가 표 밖 번호를 낸다
-            _uavRegistry.clear();
-            _textureUAVRegistry.clear();
+            _bindless._buffer.clear(); // 빈 목록도 함께 — 남기면 다음 장치가 표 밖 번호를 낸다
+            _bindless._uav.clear();
+            _textureUAVIndexAllocator.reset( 0 );
             // 기록 쪽은 `detachCommandRecordingInternal` 에서 이미 뗐다 — 읽는 쪽이 없어 표를 새로 만든다.
             _arrBufferReadSlot    = makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>();
             _arrUAVBufferReadSlot = makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>();
             _arrBufferReadSlice   = makeFixedCountArray<atomic<uint64>, kBindlessBufferCapacity>();
             // 합성 프레임버퍼 · PSO 호환 RP · desc RP 는 캐시가 한 번에 놓는다. 스왑체인 RP 는 아래에서 스왑체인이 놓는다.
             _renderPassCache.destroyAll();
-            _textureRegistry.clear();
+            _bindless._texture.clear();
 
             for ( VkDescriptorSet& textureSet : _arrTextureSet )
             {
                 textureSet = VK_NULL_HANDLE; // 디스크립터 풀이 소유한다
             }
             {
-                UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+                UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
                 _bindlessRingMirror.clear();
                 _storageRingMirror.clear();
             }
@@ -2506,11 +2504,7 @@ namespace sw
 
     void VulkanRHIDevice::collectBindlessOccupancy( RHIBindlessSpaceOccupancy& out ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        out.addReadRegistry( _textureRegistry.getOccupancy() );
-        out.addReadRegistry( _bufferRegistry.getOccupancy() );
-        out.addUAVRegistry( _uavRegistry.getOccupancy() ); // UAV 번호 공간 하나를 버퍼 · 텍스처 표 둘이 나눈다
-        out.addUAVRegistry( _textureUAVRegistry.getOccupancy() );
+        _bindless.collectOccupancy( out );
     }
 
     // 길이 유지(긴 함수 정리 기준): 펜스 대기 · 이미지 획득 · 기록 시작의 프레임 순서가 곧 의미라 나누지 않는다.
@@ -3699,11 +3693,8 @@ namespace sw
 
     bool VulkanRHIDevice::isBindlessIndexLive( RHIBindlessIndexSpace space, RHIDescriptorIndex index ) const
     {
-        ScopedSharedLock<RHIBindlessMutex> lock{ _bindlessMutex };
-        if ( space == RHIBindlessIndexSpace::Buffer )
-            return _bufferRegistry.isLive( index );
         // 해제 대기 칸은 살아 있지 않다 — 원소가 아직 옛 이미지를 가리키지만 그 이미지는 같은 펜스 뒤에 파괴된다.
-        return _textureRegistry.isLive( index );
+        return _bindless.isLive( space, index );
     }
 
     RHIBufferHandle VulkanRHIDevice::uavSourceBufferAt( RHIDescriptorIndex index ) const
@@ -4011,7 +4002,7 @@ namespace sw
     void VulkanRHIDevice::writeBindlessTextureSlot( RHIDescriptorIndex index, VkImageView view, uint32 imageLayout )
     {
         // 새 번호(등록) · 펜스 뒤 더미 되돌리기다. 기능이 있으면 모든 링 슬롯 세트에 바로 쓴다 — 진행 중 커맨드가 그 원소를 쓰지 않는다(UPDATE_UNUSED_WHILE_PENDING).
-        // 없으면 지금 기록 슬롯 세트(아직 제출 전 — UPDATE_AFTER_BIND)만 쓰고 나머지 슬롯은 그 차례에 등록표 값으로 쓴다. 부르는 쪽이 `_bindlessMutex` 를 쥐었다.
+        // 없으면 지금 기록 슬롯 세트(아직 제출 전 — UPDATE_AFTER_BIND)만 쓰고 나머지 슬롯은 그 차례에 등록표 값으로 쓴다. 부르는 쪽이 `_bindless._mutex` 를 쥐었다.
         if ( _bWriteAllRingSetsNow == SW_TRUE )
         {
             for ( uint32 slot = 0; slot < constant::render::kMaxFrameCountInFlight; ++slot )
@@ -4102,20 +4093,20 @@ namespace sw
     void VulkanRHIDevice::flushBindlessRingSlot( uint32 slot )
     {
         const ScopedDeferredLog      deferredLog;
-        UniqueLock<RHIBindlessMutex> registryLock{ _bindlessMutex };
+        UniqueLock<RHIBindlessMutex> registryLock{ _bindless._mutex };
         _bindlessRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
             // 산 번호는 등록표의 지금 값으로, 그 사이 놓인 번호는 더미로 쓴다(지금 슬롯만 바로 쓰는 장치는 놓인 번호의 다른 세트가 옛 뷰를 든다).
             VkImageView view{ _objects._bindlessDummyView.get() };
             uint32      layout{ static_cast<uint32>( VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL ) };
-            if ( _textureRegistry.isLive( index ) && findBindlessSampleView( _textureRegistry.get( index ), view, layout ) == false )
+            if ( _bindless._texture.isLive( index ) && findBindlessSampleView( _bindless._texture.get( index ), view, layout ) == false )
                 return;
             writeBindlessTextureSlotAt( slot, index, view, layout );
             SW_PROFILE_COUNT( "RT.Bindless.mirrorWrites", 1 );
         } );
         _storageRingMirror.flushSlot( slot, [this, slot]( RHIDescriptorIndex index )
         {
-            const RHIBindlessResourceEntry* const pEntry   = _textureUAVRegistry.find( index ); // RW 텍스처 배열 원소만 온다
+            const RHIBindlessResourceEntry* const pEntry   = _bindless._uav.find( index ); // RW 텍스처 배열 원소만 온다
             const VulkanTextureRecord* const      pTexture = pEntry != nullptr && pEntry->_texture != nullptr ? resolveTexture( pEntry->_texture ) : nullptr;
             // 놓인 RW 원소는 쓰지 않는다(빈 뷰는 안에서 거른다) — PARTIALLY_BOUND 라 동적으로 쓰지 않는 원소는 무효여도 된다
             if ( pTexture != nullptr )
@@ -4297,11 +4288,6 @@ namespace sw
             VulkanRHIBarrier::narrowToSubresource( barrier, subresource, mipLevels );
             batch.add( record._image, subresource, transition, barrier );
         } );
-    }
-
-    RHIBindlessRegistry<RHIBindlessResourceEntry>& VulkanRHIDevice::findUAVRegistry( RHIDescriptorIndex index )
-    {
-        return index < kBindlessStorageImageCount ? _textureUAVRegistry : _uavRegistry;
     }
 
     void VulkanRHIDevice::recordHostReadBarrier( VkCommandBuffer cmd, VkBuffer readback, uint64 offset, uint64 size )

@@ -23,7 +23,7 @@ namespace sw
      * @brief 기록 경로가 bindless 번호로 읽는 값입니다(`D3D12RHICommandContext::resolveBufferAddress` · `resolveOfflineView`, 진단 `isBindlessIndexLive`).
      * @details 쓰기(`publish` · `retire`)는 쓰는 쪽의 배타 락 아래에서 하고, 읽기는 락 없이 `_registry` 를 acquire 로 본 뒤 값을 읽는다. 해제는 `_registry` 만 비운다 —
      *          주소 · 뷰는 번호가 펜스 뒤 다시 나갈 때까지 그대로라 해제와 겹친 읽기가 옛 값을 받아도 그 자원과 디스크립터는 GPU 펜스까지 살아 있다.
-     *          진단(`BindlessIndexValidator`)이 드로우마다 묻던 생존 확인도 이 칸만 본다 — 예전엔 `_bindlessMutex` 읽기 락과 등록표 찾기를 거쳤다(L-1).
+     *          진단(`BindlessIndexValidator`)이 드로우마다 묻던 생존 확인도 이 칸만 본다 — 예전엔 `_bindless._mutex` 읽기 락과 등록표 찾기를 거쳤다(L-1).
      *          언리얼 `FD3D12BindlessDescriptorAllocator` 도 고정 힙 번호를 락 없이 쓴다(기억에 의존한 비교).
      */
     class RHIBindlessReadSlot
