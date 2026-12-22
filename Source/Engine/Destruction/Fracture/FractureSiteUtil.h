@@ -1,6 +1,6 @@
 /**
  * @file FractureSiteUtil.h
- * @brief 파쇄 시드 점(Voronoi 사이트)을 놓는 두 파일(`MeshFracture` 3D, `PolygonFracture` 2D)이 함께 쓰는 상수와 점 더하기입니다.
+ * @brief 파쇄 시드 점(Voronoi 사이트)을 놓는 두 파일(`MeshFractureUtil` 3D, `PolygonFractureUtil` 2D)이 함께 쓰는 상수와 점 더하기입니다.
  * @details 점 종류(`float3` · `float2`)와 안쪽 판정만 다르고 나머지는 같다 — 이미 놓인 점과 겹치면 버리고, 안이 아니면 버리고, 아니면 더한다.
  */
 #pragma once

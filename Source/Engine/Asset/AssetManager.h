@@ -1,6 +1,6 @@
 /**
  * @file AssetManager.h
- * @brief 팩 에셋(스키마, Material, Texture, Prefab, Mesh)을 한곳에서 관리하는 파사드입니다. `Engine` 가 `EngineServiceCollection` 으로 소유합니다.
+ * @brief 팩 에셋(스키마, Material, Texture, Prefab, Mesh)을 한곳에서 관리하는 파사드입니다. 기동 단계의 엔진 서브시스템입니다(`SW_ENGINE_SUBSYSTEM`).
  * @note
  *   포함: PackManager, 에셋 캐시 레지스트리, 런타임 GUID 색인을 거는 일(`AssetIndex` — 마운트한 팩의 `assetindex.xml` · 소스 트리의 저작 색인).
  *   기능 캐시(Material, Texture, Prefab, Mesh, Skeleton, Fracture 등)는 각 기능 폴더가 등록합니다(`SW_BUILT_IN_ASSET_CACHE`, `Cache/BuiltInAssetCacheRegistration.h`).

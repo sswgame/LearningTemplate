@@ -97,7 +97,7 @@ namespace sw
      * @class AudioSubsystem
      * @brief 오디오 재생과 관리를 위한 서비스입니다. 플랫폼 장치(XAudio2 · ALSA · AAudio · AudioWorklet)는 멤버 `IAudioOutputDevice` 이고, 장치가 없으면(전용 서버 · 테스트) 그 칸이 빈다.
      * @details 오디오 밖(엔진 루프 · 애니메이션 · 시퀀서 · 게임 코드)은 이 클래스를 모르고 창구로 부른다 — 프레임은 `IEngineAudio`, 소리는 `ISoundPlayer`(멤버 `AudioSoundPlayer`),
-     *          볼륨 · 음소거 · 스피커 모드는 사용자 설정 핸들러(`AudioUserSettingsHandlers`). 전용 서버는 오디오 폴더를 짓지 않아 칸이 모두 빈다.
+     *          볼륨 · 음소거 · 스피커 모드는 사용자 설정 핸들러 묶음(`SW_USER_SETTINGS_HANDLER_SET( Audio, … )`). 전용 서버는 오디오 폴더를 짓지 않아 칸이 모두 빈다.
      */
     class SW_API AudioSubsystem final : public Subsystem
     {

@@ -1,8 +1,7 @@
 /**
  * @file AssetTypeRegistry.h
  * @brief 에셋 종류 하나의 정의(`AssetTypeDef`)와 그 등록표입니다. 종류를 더하는 일은 등록 줄(`SW_ASSET_TYPE`, `AssetTypeRegistrar.h`) 하나입니다.
- * @details 한 종류의 사실(접미사 · 쿠킹 역할 · 판 · 경로 규칙 · 로더 · 메모리 태그)을 여러 표에 따로 적으면 한쪽만 늘어난다 — 예전에는 `AssetKind` 열거 · 판 상수 표 ·
- *          쿠킹 표의 `cook_suffixes`(JSON) · 데이터 종류 표(`AssetDataKind`) · 캐시 특성 표(이름 · 로더)가 같은 종류를 따로 적었다(캐시 이름 `Rig` 과 종류 이름 `RigAsset` 처럼 갈라졌다). 지금은 파생하는 쪽(쿠킹 경로 `AssetCookPath`,
+ * @details 한 종류의 사실(접미사 · 쿠킹 역할 · 판 · 경로 규칙 · 로더 · 메모리 태그)을 여러 표에 따로 적으면 한쪽만 늘어난다. 그래서 파생하는 쪽(쿠킹 경로 `AssetCookPath`,
  *          판 검사, 팩 쿠커의 잔재 판정, 카탈로그 편집기, 공유 캐시)이 모두 이 표를 읽는다. 언리얼 `UAssetManager` 의 Primary Asset Type 설정 · 유니티 `ScriptableObject` 타입 목록에 해당한다(기억에 의존).
  *          - 경로 규칙은 접미사 표와 다르다: 접미사는 쿠킹 역할을 정하고, 경로 규칙(`AssetPathRule`)은 접미사로 가를 수 없는 엔진 설정 파일(`uiscale.xml`)을 가른다.
  *            게임 팩 데이터(카탈로그 · 게임 설정)는 경로 규칙 대신 팩 매니페스트가 선언한다(`_bPackDeclared` — 판정은 `IAssetKindSource` 칸). 두 갈래가 있는 종류만 카탈로그 편집기에 나온다.
