@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Core/Log/Backend/AsyncLogBackend.h"
-#include "Core/Log/ParsedLogLine.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/String/StringUtil.h"
 
 #include "Framework/TestCaseRegistration.h"

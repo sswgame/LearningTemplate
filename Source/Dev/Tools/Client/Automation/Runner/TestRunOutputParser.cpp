@@ -5,7 +5,7 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Log/ParsedLogLine.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

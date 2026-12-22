@@ -11,7 +11,6 @@
 #include "Core/Log/Output/FileLogOutput.h"
 #include "Core/Log/Output/ILogOutput.h"
 #include "Core/Log/Output/JSONLinesLogOutput.h"
-#include "Core/Log/ParsedLogLine.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringUtil.h"

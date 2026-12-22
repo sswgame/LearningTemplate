@@ -893,7 +893,7 @@ namespace sw
             const float64 degrees = static_cast<float64>( value.radians() ) * Radians::kDegreesPerRadian;
             PackedFloats  result{};
             result._arrValue[0]     = static_cast<float32>( degrees );
-            const bool bSearchShort = std::isfinite( degrees ) && degrees != 0.0;
+            const bool bSearchShort = MathUtil::isFinite( degrees ) && degrees != 0.0;
             if ( bSearchShort == false )
                 return result;
             const float64 magnitude = std::floor( std::log10( std::fabs( degrees ) ) );

@@ -1,6 +1,6 @@
 /**
  * @file LogRecord.h
- * @brief 로그 한 줄을 나타내는 값 타입들입니다(`LogContext` · `LogLevel` · `LogEvent` · `LogEntry` · `LogRecord`).
+ * @brief 로그 한 줄을 나타내는 값 타입들입니다(`LogContext` · `LogLevel` · `ParsedLogLine` · `LogEvent` · `LogEntry` · `LogRecord`).
  *
  * `Logger`(파사드)와 `ILogOutput`(출력 장치)이 둘 다 이 타입들을 쓰므로 따로 둡니다. 한쪽 헤더에 두면 장치 헤더가
  * 파사드를 include 하게 되어 의존 방향이 뒤집힙니다. `Logger.h` 가 이 헤더를 include 합니다.
@@ -98,6 +98,24 @@ namespace sw
     {
         static constexpr string_view kOpen  = "[id:";
         static constexpr string_view kClose = "] ";
+    };
+
+    // 텍스트 줄 모양: `[시각] [태그] [수준] [tick=N] 문맥 - [id:영역.사건] 본문`(tick · 문맥 · id 칸은 없을 수 있다). 쓰는 쪽은 `AsyncLogBackend`, 읽는 쪽은
+    // 자식 프로세스의 출력만 보는 곳(에디터 멀티플레이 중계 · 테스트 실행 창)이라 읽고 쓰는 정의를 여기 하나로 둔다.
+    /** @brief 텍스트 로그 줄 하나를 읽은 결과입니다. 글 조각은 읽은 줄을 가리킨다(줄보다 오래 들지 않는다). */
+    struct SW_API ParsedLogLine
+    {
+        LogLevel    _level{ LogLevel::Info };
+        string_view _id{};      ///< 종류 id(`[id:…]` 꼬리표). 꼬리표가 없으면 빈 글이다
+        string_view _message{}; ///< ` - ` 뒤의 본문
+
+        /** @brief 머리와 본문을 가르는 글입니다. 쓰는 쪽(`AsyncLogBackend::formatLine`)도 이 값을 잇는다. */
+        static constexpr string_view kMessageSeparator = "- ";
+
+        /** @brief 줄 머리의 수준 이름표(`Error` · `Warning` · `Info` · `Trace`)입니다. */
+        static const utf8* getLevelLabel( LogLevel level );
+        /** @brief @p line 이 로그 줄 모양이면 수준 · id · 본문을 @p outLine 에 담고 true 입니다. 로그 줄이 아니면(소스 위치 줄 ` -> `, 맨 출력) false 입니다. */
+        [[nodiscard]] static bool tryParse( string_view line, ParsedLogLine& outLine );
     };
 } // namespace sw
 

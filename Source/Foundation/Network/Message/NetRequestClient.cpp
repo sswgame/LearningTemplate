@@ -144,7 +144,7 @@ namespace sw
             return false;
         BitReader              reader( pBody, bodySize );
         const uint64           requestID = reader.readVarUint();
-        const NetRequestStatus status    = static_cast<NetRequestStatus>( reader.readBits( 8 ) );
+        const NetRequestStatus status    = static_cast<NetRequestStatus>( reader.readBits( NetRequestWire::kStatusBits ) );
         if ( reader.hasFailed() || status >= NetRequestStatus::Count )
             return true; // 깨진 응답 — 그 요청은 시한으로 끝난다
         Pending pending;

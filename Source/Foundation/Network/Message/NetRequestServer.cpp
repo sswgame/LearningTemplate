@@ -137,7 +137,7 @@ namespace sw
         _writer.clear();
         _writer.writeVarUint( requestID );
         const int32 statusBit = _writer.getBitCount();
-        _writer.writeBits( static_cast<uint32>( status ), 8 );
+        _writer.writeBits( static_cast<uint32>( status ), NetRequestWire::kStatusBits );
         _writer.alignToByte();
         if ( bodySize > 0 )
             _writer.writeBytes( pBody, bodySize );
@@ -146,7 +146,7 @@ namespace sw
             return; // 닫혔으면 클라이언트도 닫힘으로 끝낸다
         // 응답이 프레임 상한을 넘었다 — 버리면 클라이언트는 시한까지 기다린다. 상태부터 다시 써 본문 없는 TooLarge 로 바로 끝낸다(gRPC RESOURCE_EXHAUSTED 자리).
         _writer.truncate( statusBit );
-        _writer.writeBits( static_cast<uint32>( NetRequestStatus::TooLarge ), 8 );
+        _writer.writeBits( static_cast<uint32>( NetRequestStatus::TooLarge ), NetRequestWire::kStatusBits );
         _writer.alignToByte();
         (void)_pEndpoint->sendFrame( handle, StreamFrameKind::Response, _writer.getBytes().data(), _writer.getByteCount() );
     }

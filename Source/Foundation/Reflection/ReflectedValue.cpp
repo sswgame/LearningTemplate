@@ -403,7 +403,7 @@ namespace sw
              */
             void setFloatNumber( const float64 value )
             {
-                if ( std::isfinite( value ) == false )
+                if ( MathUtil::isFinite( value ) == false )
                     return;
                 if ( isInIntegerRange<int64>( value ) )
                 {
@@ -601,7 +601,7 @@ namespace sw
                 }
                 else
                 {
-                    const bool bOutOfRange = std::isfinite( value ) && std::fabs( value ) > static_cast<float64>( std::numeric_limits<T>::max() );
+                    const bool bOutOfRange = MathUtil::isFinite( value ) && std::fabs( value ) > static_cast<float64>( std::numeric_limits<T>::max() );
                     if ( bOutOfRange )
                         return false;
                     *static_cast<T*>( pValue ) = static_cast<T>( value );
@@ -622,7 +622,7 @@ namespace sw
                 }
                 else
                 {
-                    if ( std::isfinite( value ) == false )
+                    if ( MathUtil::isFinite( value ) == false )
                         return false;
                     T& field = *static_cast<T*>( pValue );
                     if constexpr ( kIsPackedValue<T> )

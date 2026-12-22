@@ -16,6 +16,7 @@ namespace sw
         static constexpr uint32 kWordBits      = 32; ///< 와이어의 단어 — 64 비트 값은 위 단어가 먼저다
         static constexpr int32  kHalfID128Bits = 64;
         static constexpr int32  kMethodBits    = 16; ///< 요청 머리의 메서드 번호(`uint16`)
+        static constexpr int32  kStatusBits    = 8;  ///< 응답 머리의 상태(`NetRequestStatus`)
 
         /** @brief 바이트 정렬한 뒤의 몸 — 읽은 비트를 바이트로 올림한 위치부터 끝까지입니다. */
         static void findPayload( const BitReader& reader, const uint8* pBody, int32 bodySize, const uint8*& pOutPayload, int32& outPayloadSize )

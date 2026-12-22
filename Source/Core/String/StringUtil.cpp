@@ -3,6 +3,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Core/Base/CharUtil.h"
+#include "Core/Math/MathUtil.h"
 
 namespace sw
 {
@@ -331,7 +332,7 @@ namespace sw
 
                 TFloat value{ 0 };
                 const auto [ptr, ec]         = std::from_chars( trimmed.data(), trimmed.data() + trimmed.size(), value );
-                const bool bFloatParseFailed = ec != std::errc{} || ptr != trimmed.data() + trimmed.size() || std::isfinite( value ) == false;
+                const bool bFloatParseFailed = ec != std::errc{} || ptr != trimmed.data() + trimmed.size() || MathUtil::isFinite( value ) == false;
                 if ( bFloatParseFailed )
                     return false;
                 outValue = value;
