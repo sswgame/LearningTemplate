@@ -44,8 +44,7 @@ endfunction()
 # sw_copy_vcpkg_shared_lib: 플랫폼별 .dll / .so
 # ------------------------------------------------------------------------------
 # vcpkg bin의 지정 파일을 런타임 복사 큐에 넣습니다. 못 찾으면 구성 오류.
-function(sw_copy_vcpkg_file TARGET_NAME FILE_NAME)
-	set(subdir "${ARGV2}")   # 실행 파일 폴더 아래 하위 폴더(선택, `sw_queue_runtime_copy`)
+function(sw_copy_vcpkg_file TARGET_NAME FILE_NAME SUBDIR)
 	sw_get_vcpkg_paths(inc_dirs bin_dirs)
 	set(found_file "")
 
@@ -57,17 +56,17 @@ function(sw_copy_vcpkg_file TARGET_NAME FILE_NAME)
 	endforeach()
 
 	if(found_file)
-		sw_queue_runtime_copy(${TARGET_NAME} "${found_file}" "${subdir}")
+		sw_queue_runtime_copy(${TARGET_NAME} "${found_file}" "${SUBDIR}")
 	else()
 		message(FATAL_ERROR "sw_copy_vcpkg_file: ${FILE_NAME} for ${TARGET_NAME} not found in vcpkg bin folders (${bin_dirs}) - check vcpkg.json for ${VCPKG_TARGET_TRIPLET}")
 	endif()
 endfunction()
 
 # 플랫폼 접두사/접미사를 붙여 sw_copy_vcpkg_file에 위임합니다.
-function(sw_copy_vcpkg_shared_lib TARGET_NAME LIB_BASE_NAME)
+function(sw_copy_vcpkg_shared_lib TARGET_NAME LIB_BASE_NAME SUBDIR)
 	set(lib_name "${CMAKE_SHARED_LIBRARY_PREFIX}${LIB_BASE_NAME}${CMAKE_SHARED_LIBRARY_SUFFIX}")
 
-	sw_copy_vcpkg_file(${TARGET_NAME} "${lib_name}" "${ARGV2}")
+	sw_copy_vcpkg_file(${TARGET_NAME} "${lib_name}" "${SUBDIR}")
 endfunction()
 
 # ------------------------------------------------------------------------------

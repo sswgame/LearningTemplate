@@ -3,6 +3,7 @@
 # @brief 타깃 하나의 컴파일 규칙 — 내보내기 매크로 짝 · PCH(진입 헤더 include 경로 · 소스 폴더 include 경로 금지) · 결정성 TU(부동소수점 축약 끄기)
 # ==============================================================================
 include("${CMAKE_CURRENT_LIST_DIR}/../Environment/WriteFileIfChanged.cmake")
+include("${CMAKE_CURRENT_LIST_DIR}/FileScanCache.cmake")
 
 # ------------------------------------------------------------------------------
 # 내보내기 매크로 — DLL 마다 `<X>_API` 를 CMake 가 정의한다(언리얼 UBT 가 모듈마다 `<MODULE>_API` 를 DLLEXPORT · DLLIMPORT 로 주는 자리).
@@ -303,9 +304,8 @@ function(sw_collect_rollback_contract TARGET_NAME)
 		if(NOT IS_ABSOLUTE "${src}")
 			set(src "${CMAKE_CURRENT_SOURCE_DIR}/${src}")
 		endif()
-		file(STRINGS "${src}" list_save_state_line ENCODING UTF-8 REGEX "void[ \t]+saveState[ \t]*\\([ \t]*vector<uint8>[ \t]*&")
-		list(FILTER list_save_state_line EXCLUDE REGEX "=[ \t]*0[ \t]*;")
-		if(list_save_state_line)
+		sw_file_has_line(implements_contract "${src}" "void[ \t]+saveState[ \t]*\\([ \t]*vector<uint8>[ \t]*&" "=[ \t]*0[ \t]*;")
+		if(implements_contract)
 			list(APPEND list_rollback_header "${src}")
 		endif()
 	endforeach()
