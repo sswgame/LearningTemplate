@@ -83,9 +83,9 @@ namespace sw
         int32                  _localPlayer;
         float32                _accumulator;
         int32                  _arrAppliedCount[kPlayerCount];
+        NetLockstepPeerWatch   _peerWatch;
         uint8                  _bPendingInput   : 1;
         uint8                  _bReportedDesync : 1;
-        uint8                  _bPeerJoined     : 1; ///< 상대가 판의 월드에 들어온 적이 있다 — 그 뒤 없으면 나간 것이다
-        [[maybe_unused]] uint8 _reserved        : 5;
+        [[maybe_unused]] uint8 _reserved        : 6;
     };
 } // namespace sw

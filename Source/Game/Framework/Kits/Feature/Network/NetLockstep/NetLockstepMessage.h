@@ -11,6 +11,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
+#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -91,5 +92,34 @@ namespace sw
         static constexpr int32 getConnectionPlayer( int32 connectionID ) { return connectionID + 1; }
         /** @brief 서버(@p bServer)가 받은 메시지의 플레이어 번호가 보낸 연결의 번호가 아니면 true 입니다(남의 입력 위조). 클라이언트는 서버가 나눈 메시지를 받으므로 보지 않습니다. */
         static constexpr bool isSpoofedPlayer( bool bServer, int32 connectionID, int32 player ) { return bServer && player != getConnectionPlayer( connectionID ); }
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @struct NetLockstepPeerWatch
+     * @brief 2 인 대전의 상대가 판의 월드(씬)에 있는지, 들어왔다가 나갔는지 봅니다. 락스텝 · 롤백 세션을 쓰는 쪽이 함께 씁니다.
+     */
+    struct NetLockstepPeerWatch
+    {
+        bool _bJoined{ false }; ///< 상대가 판의 월드에 들어온 적이 있다
+
+        /** @brief 상대가 판 @p matchID 의 월드에 들어와 있으면 true 입니다. 붙기만 하고 씬을 읽는 상대에게 낸 입력은 받을 처리기가 없어 사라집니다. */
+        [[nodiscard]] static bool isPeerInWorld( const INetPeers& peers, uint32 matchID )
+        {
+            if ( peers.isServer() )
+                return peers.getInWorldCount() > 0;
+            // 서버가 다음 씬을 열면 세대가 달라진다 — 그 뒤의 입력은 지난 판의 것이라 서버가 받지 않는다.
+            return peers.getConnectedCount() > 0 && peers.isInWorld( 0 ) && peers.getWorldGeneration() == matchID;
+        }
+
+        /** @brief 이번에 본 상태 @p bPeerInWorld 를 적고, 들어왔던 상대가 지금 없으면 true 를 돌려줍니다. */
+        [[nodiscard]] bool observe( bool bPeerInWorld )
+        {
+            const bool bLeft = _bJoined && bPeerInWorld == false;
+            _bJoined         = _bJoined || bPeerInWorld;
+            return bLeft;
+        }
     };
 } // namespace sw

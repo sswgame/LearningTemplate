@@ -86,8 +86,8 @@ namespace sw
         FightingMatch*         _pMatch; ///< `advance` 가 도는 동안만 판을 가리킨다(롤백이 저장 · 불러오기 · 진행을 부르는 때)
         int32                  _localPlayer;
         int32                  _nextFrame; ///< 다음에 돌릴 프레임 번호(세션의 프레임과 같다)
-        uint8                  _bFault      : 1;
-        uint8                  _bPeerJoined : 1; ///< 상대가 판의 월드에 들어온 적이 있다 — 그 뒤 없으면 나간 것이다
-        [[maybe_unused]] uint8 _reserved    : 6;
+        NetLockstepPeerWatch   _peerWatch;
+        uint8                  _bFault   : 1;
+        [[maybe_unused]] uint8 _reserved : 7;
     };
 } // namespace sw
