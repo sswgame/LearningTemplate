@@ -17,14 +17,13 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Graphics/RHI/Backend/RHIFrameFenceRing.h"
+#include "Engine/Graphics/RHI/ConstantBufferPoolSlice.h"
 #include "Engine/Graphics/RHI/ConstantBufferSlotAllocator.h"
-#include "Engine/Graphics/RHI/RHIBufferSlice.h"
 #include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIHandle.h"
 
 namespace sw
 {
-    class ConstantBufferPoolSlice;
     class IRHIDevice;
 
     /**

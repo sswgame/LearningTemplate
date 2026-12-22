@@ -118,9 +118,9 @@ namespace sw
                 uint64 total = 0;
                 for ( uint32 mip = 0; mip < mipCount; ++mip )
                 {
-                    const uint64 mipWidth  = ( width >> mip ) > 0 ? ( width >> mip ) : 1;
-                    const uint64 mipHeight = ( height >> mip ) > 0 ? ( height >> mip ) : 1;
-                    const uint64 mipDepth  = ( depth >> mip ) > 0 ? ( depth >> mip ) : 1;
+                    const uint64 mipWidth  = MathUtil::getMipExtent( width, mip );
+                    const uint64 mipHeight = MathUtil::getMipExtent( height, mip );
+                    const uint64 mipDepth  = MathUtil::getMipExtent( depth, mip );
                     const uint64 blocksX   = ( mipWidth + size._blockWidth - 1 ) / size._blockWidth;
                     const uint64 blocksY   = ( mipHeight + size._blockHeight - 1 ) / size._blockHeight;
                     uint64       mipBytes  = 0;
@@ -321,7 +321,7 @@ namespace sw
 
     uint64 DDSHeaderInfo::computeMipBytes( uint32 mip ) const
     {
-        return DDSLoaderInternal::computeLayerBytes( _formatRow, MathUtil::max( _width >> mip, 1u ), MathUtil::max( _height >> mip, 1u ), MathUtil::max( _depth >> mip, 1u ), 1 );
+        return DDSLoaderInternal::computeLayerBytes( _formatRow, MathUtil::getMipExtent( _width, mip ), MathUtil::getMipExtent( _height, mip ), MathUtil::getMipExtent( _depth, mip ), 1 );
     }
 
     uint64 DDSHeaderInfo::computePayloadBytes() const

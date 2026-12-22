@@ -4459,8 +4459,8 @@ namespace sw
             fbInfo.renderPass      = record._renderPass;
             fbInfo.attachmentCount = 1;
             fbInfo.pAttachments    = &attachment;
-            fbInfo.width           = MathUtil::max( record._width >> mip, 1u );
-            fbInfo.height          = MathUtil::max( record._height >> mip, 1u );
+            fbInfo.width           = MathUtil::getMipExtent( record._width, mip );
+            fbInfo.height          = MathUtil::getMipExtent( record._height, mip );
             fbInfo.layers          = 1;
             VkFramebuffer framebuffer{ VK_NULL_HANDLE };
             if ( isVkSuccess( vkCreateFramebuffer( _device.get(), &fbInfo, nullptr, &framebuffer ), "vkCreateFramebuffer" ) == false )
@@ -4537,7 +4537,7 @@ namespace sw
             if ( bInvalidColorAttachment )
                 return false;
             arrFbAttachment[colorIndex] = pTextureRecord->findAttachmentView( key._arrColorSlice[colorIndex], mip );
-            if ( extent.addColor( MathUtil::max( pTextureRecord->_width >> mip, 1u ), MathUtil::max( pTextureRecord->_height >> mip, 1u ) ) == false )
+            if ( extent.addColor( MathUtil::getMipExtent( pTextureRecord->_width, mip ), MathUtil::getMipExtent( pTextureRecord->_height, mip ) ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeColorSizeMismatch", "Composite framebuffer color attachment %# differs in size from the first (%#x%#)", colorIndex, extent._width,
                                       extent._height );
@@ -4557,7 +4557,7 @@ namespace sw
                 return false;
             arrFbAttachment[attachCount] = pTextureRecord->findAttachmentView( key._depthSlice, key._depthMip );
             ++attachCount;
-            if ( extent.addDepth( MathUtil::max( pTextureRecord->_width >> key._depthMip, 1u ), MathUtil::max( pTextureRecord->_height >> key._depthMip, 1u ) ) == false )
+            if ( extent.addDepth( MathUtil::getMipExtent( pTextureRecord->_width, key._depthMip ), MathUtil::getMipExtent( pTextureRecord->_height, key._depthMip ) ) == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "Vulkan.CompositeDepthTooSmall", "Composite framebuffer depth attachment is smaller than its color attachments (%#x%#)", extent._width, extent._height );
                 return false;

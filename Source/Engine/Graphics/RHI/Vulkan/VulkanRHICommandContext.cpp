@@ -6,6 +6,7 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
 #include "Engine/Graphics/RHI/Backend/RHIIndirectDrawPath.h"
@@ -367,7 +368,7 @@ namespace sw
                 _pDevice->transitionTextureLayout( cmd, *pTexture, VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL, aspect, RHISubresourceRange{ static_cast<uint16>( mip ), 1u, 0u, RHISubresourceRange::kAll } );
                 renderPass  = pTexture->_renderPass;
                 framebuffer = pTexture->findSliceFramebuffer( beginInfo._arrColorTargetSlice[0], mip );
-                extent      = { MathUtil::max( pTexture->_width >> mip, 1u ), MathUtil::max( pTexture->_height >> mip, 1u ) };
+                extent      = { MathUtil::getMipExtent( pTexture->_width, mip ), MathUtil::getMipExtent( pTexture->_height, mip ) };
             }
             else
             {

@@ -175,9 +175,6 @@ namespace sw
         uint32       _height{ 0 };
         uint32       _mip{ 0 };
 
-        /** @brief 밉 @p mip 에서 한 변 @p size 의 길이입니다(1 아래로 내려가지 않는다). 밉 크기를 세는 곳이 같은 식을 따로 적지 않게 모았다. */
-        [[nodiscard]] static constexpr uint32 getMipDimension( uint32 size, uint32 mip ) { return ( size >> mip ) > 1u ? ( size >> mip ) : 1u; }
-
         /**
          * @brief 텍스처 밉 하나의 크기와 행 바이트를 계산합니다. 업로드(빈틈없는 행)와 읽기(readback)가 같은 배치를 씁니다.
          * @details BC 는 행 하나가 블록 한 줄(ceil(w/4) 블록)이고, 밉 크기가 4 미만이어도 블록 하나를 차지한다.

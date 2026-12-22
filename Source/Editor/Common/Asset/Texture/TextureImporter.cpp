@@ -845,8 +845,8 @@ namespace sw::editor
         vector<uint8> payload;
         for ( size_t mip = 0; mip < listMip.size(); ++mip )
         {
-            const uint32 mipWidth  = MathUtil::max( 1u, width >> mip );
-            const uint32 mipHeight = MathUtil::max( 1u, height >> mip );
+            const uint32 mipWidth  = MathUtil::getMipExtent( width, static_cast<uint32>( mip ) );
+            const uint32 mipHeight = MathUtil::getMipExtent( height, static_cast<uint32>( mip ) );
             if ( TextureBlockEncoder::encodeMip( format, listMip[mip], mipWidth, mipHeight, payload, pTaskManager ) == false )
                 return false;
         }

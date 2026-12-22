@@ -10,6 +10,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
@@ -197,7 +198,7 @@ namespace sw
         outView._format                      = record._format;
         outView._bHasRTV                     = record._bHasRTV;
         outView._bHasDSV                     = record._bHasDSV;
-        outView._extent                      = RHIPhysicalExtent{ MathUtil::max( record._width >> mip, 1u ), MathUtil::max( record._height >> mip, 1u ) };
+        outView._extent                      = RHIPhysicalExtent{ MathUtil::getMipExtent( record._width, mip ), MathUtil::getMipExtent( record._height, mip ) };
         if ( slice >= record._arraySize || mip >= record._mipLevels )
             return true;
 

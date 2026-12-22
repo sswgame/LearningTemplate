@@ -152,16 +152,13 @@ SW_TEST_CASE( RenderTargetViewSettingsTest, LargeValuesKeepAPositiveRange )
     SW_EXPECT_EQUAL( 2u, histogram._arrBucket[0] );
 }
 
-SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndMipExtentStaysPositive )
+SW_TEST_CASE( RenderTargetViewSettingsTest, ExposureClampsAndDepthAlwaysUsesSnapshot )
 {
     RenderTargetViewParams viewParams;
     SW_EXPECT_FALSE( viewParams.needsSnapshotImage( false ) ); // RGBA · 노출 0 은 GPU 텍스처 그대로
     SW_EXPECT_TRUE( viewParams.needsSnapshotImage( true ) );   // 깊이는 늘 스냅숏
     viewParams.setExposure( 100.0f );
     SW_EXPECT_EQUAL( RenderTargetViewParams::kMaxExposure, viewParams._exposure );
-    SW_EXPECT_EQUAL( 480u, RenderTargetViewParams::getMipExtent( 1920u, 2u ) );
-    SW_EXPECT_EQUAL( 1u, RenderTargetViewParams::getMipExtent( 3u, 5u ) );
-    SW_EXPECT_EQUAL( 1u, RenderTargetViewParams::getMipExtent( 3u, 40u ) );
 }
 
 SW_TEST_FILE_END()

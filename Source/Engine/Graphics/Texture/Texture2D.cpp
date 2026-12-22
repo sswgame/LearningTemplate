@@ -3,6 +3,7 @@
 #include "Engine/Graphics/Texture/Texture2D.h"
 
 #include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Asset/AssetLoadScope.h"
@@ -124,8 +125,8 @@ namespace sw
         const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( format );
         while ( static_cast<int32>( drop._mipCount ) < requestedDrop && drop._mipCount + 1 < mipCount )
         {
-            const uint32 nextWidth     = width >> ( drop._mipCount + 1 );
-            const uint32 nextHeight    = height >> ( drop._mipCount + 1 );
+            const uint32 nextWidth     = MathUtil::getMipExtent( width, drop._mipCount + 1 );
+            const uint32 nextHeight    = MathUtil::getMipExtent( height, drop._mipCount + 1 );
             const bool   bLargeEnough  = nextWidth >= kMinMipDropExtent && nextHeight >= kMinMipDropExtent;
             const bool   bBlockAligned = nextWidth % block._blockWidth == 0 && nextHeight % block._blockHeight == 0;
             if ( bLargeEnough == false || bBlockAligned == false )
@@ -486,8 +487,8 @@ namespace sw
             return Texture2DUploadStep::Failed;
         }
         outDesc                    = RHITextureDesc{};
-        outDesc._width             = image._width >> drop._mipCount;
-        outDesc._height            = image._height >> drop._mipCount;
+        outDesc._width             = MathUtil::getMipExtent( image._width, drop._mipCount );
+        outDesc._height            = MathUtil::getMipExtent( image._height, drop._mipCount );
         outDesc._mipLevels         = fileMipCount - drop._mipCount;
         outDesc._format            = format;
         outDesc._bIsShaderResource = SW_TRUE;

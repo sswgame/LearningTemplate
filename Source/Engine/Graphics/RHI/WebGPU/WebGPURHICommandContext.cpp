@@ -190,7 +190,7 @@ namespace sw
                     if ( view == nullptr )
                         return RHIRenderPassBeginResult::Failed;
                     if ( attachment == 0 )
-                        outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pTexture->_desc._width >> mip, 1u ), MathUtil::max( pTexture->_desc._height >> mip, 1u ) };
+                        outTargetExtent = RHIPhysicalExtent{ MathUtil::getMipExtent( pTexture->_desc._width, mip ), MathUtil::getMipExtent( pTexture->_desc._height, mip ) };
                 }
                 WGPURenderPassColorAttachment& color = arrColor[colorCount++];
                 const float4&                  clear = beginInfo._arrClearColor[attachment];
@@ -226,7 +226,7 @@ namespace sw
                 depth.stencilStoreOp = WGPUStoreOp_Undefined;
             }
             if ( colorCount == 0 )
-                outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pDepth->_desc._width >> beginInfo._depthTargetMip, 1u ), MathUtil::max( pDepth->_desc._height >> beginInfo._depthTargetMip, 1u ) };
+                outTargetExtent = RHIPhysicalExtent{ MathUtil::getMipExtent( pDepth->_desc._width, beginInfo._depthTargetMip ), MathUtil::getMipExtent( pDepth->_desc._height, beginInfo._depthTargetMip ) };
         }
 
         WGPURenderPassDescriptor passDesc{};
