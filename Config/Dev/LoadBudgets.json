@@ -11,7 +11,21 @@
     ],
     "_scenarios": {
         "editor.load.hierarchy8000": {
-            "_p95FrameMilliseconds": 99.95,
+            "_p95FrameMilliseconds": 5.75,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 0.0
+            }
+        },
+        "editor.load.panels8000": {
+            "_p95FrameMilliseconds": 24.05,
             "_peakMegabytes": {
                 "Animation": 0.0,
                 "Audio": 0.0,
@@ -95,7 +109,7 @@
             }
         },
         "game.testbed.load.housingbulk": {
-            "_p95FrameMilliseconds": 3.55,
+            "_p95FrameMilliseconds": 3.15,
             "_peakMegabytes": {
                 "Animation": 0.0,
                 "Audio": 0.0,
@@ -120,6 +134,20 @@
                 "Script": 0.0,
                 "Texture": 0.0,
                 "UI": 0.0
+            }
+        },
+        "game.testbed.load.kitround": {
+            "_p95FrameMilliseconds": 2.75,
+            "_peakMegabytes": {
+                "Animation": 0.3,
+                "Audio": 0.0,
+                "Mesh": 21.0,
+                "Navigation": 16.2,
+                "Physics": 34.9,
+                "Scene": 41.2,
+                "Script": 0.0,
+                "Texture": 0.5,
+                "UI": 0.3
             }
         },
         "game.testbed.load.locomotion2d": {
@@ -260,6 +288,20 @@
                 "Script": 0.0,
                 "Texture": 0.0,
                 "UI": 0.0
+            }
+        },
+        "game.testbed.load.uiwidgets": {
+            "_p95FrameMilliseconds": 10.35,
+            "_peakMegabytes": {
+                "Animation": 0.0,
+                "Audio": 0.0,
+                "Mesh": 0.0,
+                "Navigation": 0.0,
+                "Physics": 0.0,
+                "Scene": 0.0,
+                "Script": 0.0,
+                "Texture": 0.0,
+                "UI": 4.4
             }
         }
     }
