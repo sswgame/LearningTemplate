@@ -446,7 +446,7 @@ namespace sw
                 listEnter.push_back( ranked._pNetObject );
             }
             writer.writeBool( false );
-            if ( listEnter.empty() == false && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull() ) )
+            if ( listEnter.empty() == false && scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::failOnFull().barrier() ) )
             {
                 for ( const MMONetObject* const pNetObject : listEnter )
                 {
@@ -499,7 +499,8 @@ namespace sw
         if ( listSent.empty() )
             return;
         // 갱신이 새로 보임(신뢰)을 앞지르면 받는 쪽은 버리는데 패킷은 확인돼 전달로 친다. 갱신마다 골라 달면 붙잡힌 것보다 새 갱신이 먼저 지나가 옛 것이 버려지므로 모두 단다.
-        // shortcut: 상관없는 신뢰 메시지를 잃어도 재전송까지 갱신이 늦는다, 그 지연이 문제가 되면 흐름별 순서 표시를 둔다
+        // 기준은 마지막 등장 메시지(`barrier`)라 다른 신뢰 메시지를 잃어도 늦지 않는다.
+        // shortcut: 등장 메시지를 잃으면 이미 보이는 객체의 갱신도 재전송까지 늦는다, 그 지연이 문제가 되면 객체별 순서 표시를 둔다
         if ( scratch._messageWriter.send( *_pHost, NetSendTarget::connection( connectionID ), NetSendMode::notified( _tick ).afterReliable() ) == 0 )
             return; // 연결이 없다 — 보낸 것으로 적지 않으므로 우선도가 남는다
         for ( const MMONetObject* const pNetObject : listSent )

@@ -8,6 +8,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorPopup.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
+#include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/Model/BoneHierarchyViewModel.h"
@@ -46,6 +47,8 @@ namespace sw::editor
         void drawTree();
 
     private:
+        static constexpr float32 kRootIndent = 0.001f; ///< 들여쓰기 0 은 ImGui 가 기본 폭으로 읽어 깊이 0 에도 주는 값
+
         BoneHierarchyViewModel _viewModel;
         BoneHierarchyViewState _viewState; ///< 프레임마다 `gather` 가 채운다
     };
@@ -92,16 +95,14 @@ namespace sw::editor
 
     void BoneHierarchyPopup::drawTree()
     {
-        const float32     indentWidth = ImGui::GetStyle().IndentSpacing;
+        const float32     indentWidth = SW_THEME_METRIC( "Spacing", "Indent" ) * SW_THEME_METRIC( "Layout", "Density" ); // 논리 px(스타일 IndentSpacing 의 DPI 곱하기 전 값)
         EditorVirtualList list( static_cast<int32>( _viewState._listRow.size() ) );
         while ( list.step() )
         {
             for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                const BoneHierarchyRow& row    = _viewState._listRow[static_cast<size_t>( rowIndex )];
-                const float32           indent = static_cast<float32>( row._depth ) * indentWidth;
-                if ( row._depth > 0 ) // Indent( 0 ) 은 기본 폭만큼 들여쓴다
-                    ImGui::Indent( indent );
+                const BoneHierarchyRow& row         = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const EditorChromeScope indentScope = EditorChrome::beginIndent( EditorPx{ indentWidth * static_cast<float32>( row._depth ) + kRootIndent } );
 
                 // 컴포넌트 id 와 오브젝트 id 는 겹칠 수 있어 노드 id 글을 나눈다
                 const EditorIDScope idScope( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
@@ -116,9 +117,6 @@ namespace sw::editor
                 const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
                 if ( desc._bLeaf == false && node.isOpen() != ( row._bExpanded != SW_FALSE ) )
                     _viewModel.setExpanded( row._id, node.isOpen() ); // 줄은 다음 `gather` 가 다시 편다
-
-                if ( row._depth > 0 )
-                    ImGui::Unindent( indent );
             }
         }
     }

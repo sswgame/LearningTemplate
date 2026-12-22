@@ -187,7 +187,7 @@ namespace sw
                 result->_kind = LayoutValueKind::Integer;
                 return result;
             }
-            // 남은 시간은 메모리가 float32 초 하나라(`Countdown.h` 의 static_assert) 칸 자리의 float32 칸으로 싣는다. 경계는 초로 적고, 음수 늦음을 실을 칸은 Min 을 적지 않는다.
+            // 남은 시간은 메모리가 float32 초 하나라(`Countdown.h` 의 static_assert) 칸 자리의 float32 칸으로 싣는다. 형식 등록의 범위 검사가 Countdown 을 읽지 못해 Min · Max 를 적으면 등록에서 멈춘다.
             if ( identity == typeidentity::kCountdown )
             {
                 result->_kind = LayoutValueKind::Float32;

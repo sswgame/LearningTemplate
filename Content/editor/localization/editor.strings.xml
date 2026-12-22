@@ -5005,10 +5005,8 @@
 				<item>Source/Editor/Common/Widgets/EditorWidgets.cpp</item>
 				<item>Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp</item>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerSyncTab.cpp</item>
-				<item>Source/Editor/Panels/Prefab/PrefabEditorPanel.cpp</item>
 				<item>Source/Editor/Panels/Profiler/ProfilerPanel.cpp</item>
 				<item>Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp</item>
-				<item>Source/Editor/Panels/TileSet/TileSetPanel.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EdVerb.Stop" source="Stop">

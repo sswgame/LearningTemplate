@@ -22,34 +22,28 @@
   - `RT.Deform.preparePool` 1.1 ms(고쳤다. 다시 잰다)
   - `GT.TextureStreaming.recordScreenSize` 1.1 ms(고쳤다. 다시 잰다)
   - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 는 따로 잰다.
-- 단일화(`e12595caf2` 조사): 열거 옆 이름 · 행 표를 키 표로(24 곳), XML 자식 손 루프를 `XMLNode::children` 으로(18 곳), 글자 범위 판정을 `CharUtil` 로(19 파일), 정렬 벡터 키 찾기 도우미(37 곳), 시선 방향, 컬링 통계, Hub 세션, 승패 표시, 등록 이름 목록, 에셋 저장, 테스트만 구현하는 확장점, BOM 제거 읽기.
 - 참조 없는 함수 남은 후보(`Source/Dev` 7 개 · `FUNCTION` 지정 181 개)를 `CppStyle.md` 의 남김 기준으로 판정한다: 연결이 빠진 기능은 잇고, 게임이 쓸 API 는 남기고, 같은 일의 사본은 합친다.
 - 리플렉션 옵션은 매크로를 늘리지 않고 지정자로 쓴다(사용자 지시 2026-12-22).
 - friend TestAccess 는 Core 6 파일만 남긴다(사용자 결정 2026-12-20).
 - 파일을 나누지 않고 새 헤더를 만들지 않는다. 작은 파일을 합치는 것만 한다(사용자 지시 2026-12-22).
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부(제품 사용 0 곳).
-- 12-15~16 감사에서만 읽은 1089 파일(Engine 353 · Editor 283 · Core 276 · Foundation 139 외 38)을 ③ 갈래에서 다시 읽는다.
+- 12-15~16 감사에서만 읽은 파일을 마저 읽는다. w3 갈래 보고 기준으로 아직 읽지 않은 곳(2026-12-22, `git ls-files` 의 cpp · h · inl 수):
+  - `Source/Engine` 1679 / 2109: Graphics 358 · Renderer 225 · UI 172 · Animation 100 · Serialization 95 · Window 81 · Character 59 · Visual 55 · Base 52 · Content 47 · Input 46 · Config 40 · 그 밖 349(Asset · Object · Physics · Navigation · Audio · Environment 는 읽었다).
+  - `Source/Editor`: Common 265 / 473(Workspace 102 · Commands 70 · Asset 59 · Backend 27 · 뿌리 7), Viewport 82, AssetTypeActions 11, Automation 16, 뿌리 10. Panels 는 37 폴더를 훑었지만 Scene 의 Hierarchy · SceneView · PropertyShape · ViewportWatches · GameViewPanel 계열은 일부만 읽었다.
+  - `Source/Game` 1896(프레임 비용 자리만 훑었고 키트 비용은 재지 않았다) · Dev 452 · Programs 43 · Host 16 · Core/Memory 11.
 - 폴더별 `code-simplifier` 를 `Source` 전체에 다시 돌린다(폴더가 겹치지 않게, 하위 폴더 60 파일 안팎).
-- 참조 없는 에셋 분류에서 확신이 없던 53 개(기믹 프리팹 39 등)를 읽는 코드와 대조해 지우거나 남긴다.
-- Content 배치 ④: 옮긴 원본 149 개의 산출물을 원본 장부와 대조하고 빠진 것을 다시 임포트한다.
 
 ## 0. 감사에서 남은 것
 
-- 감사 104-11 `ReflectionMacroScan.cmake`: cmake/Modules/Build/ReflectionMacroScan.cmake:16-24, ReflectionCodeGen.cmake:24-71 — configure 마다 리플렉션 입력 파일 전부를 읽는다(mtime 캐시 없음). "측정 후" 항목인데 cmake 실행 금지라 측정하지 못해 고치지 않았다.
 - 감사 020-9 `AssetImportDigestUtil.cpp`: -gv_profileFrames 대신 전체 임포트 시간을 재고 묶음 트랜잭션 검토.
 
 ## 0.5 지시 대조에서 빠졌던 것(2026-12-22)
 
-- `shared_ptr` · `unique_ptr` · `weak_ptr` 를 자체 구현한다(`Core/Memory/Memory.h` 의 `std::` 별칭, 지시 2026-12-05).
 - 주석을 전부 지우고 전수조사해 다시 단다(지시 2026-12-05).
 - Engine DLL: 런타임 분리와 유지를 상용 엔진과 견줘 정하고 처리한다(지시 2026-12-11).
-- CMake configure 시간을 재고 리플렉션 입력 전체 읽기(감사 104-11)를 고친다.
-- `subtick` 활용처를 넓히고 `TickRegistry` 의 구조체 9 개를 정리한다.
 - 컴포넌트 공통화 후보를 조사해 합친다(`*Component.h` 256 개).
 - 캐시 · 메모리 레이아웃 최적화를 1 ms 표와 함께 잰다.
-- 개발 구성 `Bin/Modules` 로 복사하는 `*.module.json` 을 없앤다(`ModuleManifest.cmake:35`).
 
-- 네트워크: 시한 있는 참가자 공용 배리어, 보내는 쪽 신뢰 전송 시한, 채널 간 순서의 일반 장치를 만든다(지시 2026-11-24).
 - `auto x = <식>` 가운데 형식이 안 보이는 약 277 곳을 규칙(`CppStyle.md` 의 auto)에 맞춘다.
 - codegraph 를 1.6.7 로 올리고 인덱스 반영 시간을 다시 잰다(지금 1.6.4).
 - `cmake --build --preset Ninja-Debug -- -k 0` 으로 Debug 경고 0 을 확인한다.

@@ -281,7 +281,7 @@ namespace sw
         // 틱 중의 세터가 쓴 것(대기 칸 · 쓰기 큐)을 적용한다. 구조 변경(위의 지연 attach · detach)이 끝난 뒤라 부모 사슬이 안정됐다.
         {
             SW_PROFILE_SCOPE( "GT.Scene.tick.queuedTransforms" );
-            manager.getTransformHierarchy().applyTickWrites( manager, manager.getPrimitiveRegistry() );
+            manager.getTransformHierarchy().applyTickWrites( manager.getPrimitiveRegistry() );
         }
 
         // 병렬 onTick 이 미룬 스폰 · 데미지 · 태그, 그리고 그것이 만든 오브젝트의 병합.

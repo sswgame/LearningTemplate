@@ -26,8 +26,8 @@
  *          그래야 한가할 때 양쪽이 확인에 확인으로 끝없이 주고받지 않고 `NetEndpointDesc::_keepAliveInterval` 마다만 오간다.
  *          RTT와 손실률도 이 비트를 켠 패킷으로만 측정한다.
  *
- *          채널 간 순서(`NetReliableOrder::AfterReliable`). 비신뢰 메시지에 "먼저 넣은 신뢰 메시지" 의 끝 ID 를 달아, 받는 쪽이 그 신뢰 메시지를 모두 넘긴 뒤에 넘긴다.
- *          생성(신뢰)보다 갱신(비신뢰)이 먼저 닿아 버려지는데 패킷은 확인되는 어긋남을 막는다. 앞 신뢰 메시지가 이미 모두 확인됐으면 ID 를 싣지 않는다.
+ *          채널 간 순서(`NetReliableOrder::AfterReliable`). 비신뢰 메시지에 마지막 장벽(`NetReliableOrder::Barrier` 신뢰 메시지)의 끝 ID 를 달아, 받는 쪽이 거기까지의 신뢰 메시지를 모두 넘긴 뒤에 넘긴다.
+ *          생성(신뢰)보다 갱신(비신뢰)이 먼저 닿아 버려지는데 패킷은 확인되는 어긋남을 막는다. 장벽이 아닌 뒤 신뢰 메시지를 잃어도 갱신은 늦지 않고, 장벽이 확인됐으면 ID 를 싣지 않는다.
  *
  *          전달 통지(`sendNotifiedMessage`)는 비신뢰 메시지에 값 하나를 달아 보내고, 실린 패킷의 판정을 메시지 단위로 돌려준다(`pollDeliveryNotifications`).
  *          판정은 메시지마다 한 번이다 — 패킷이 확인되면 Delivered, 빠른 재전송이 잃은 것으로 보거나 확인 없이 패킷 창(`kPacketWindow`) 밖으로 밀려나거나
@@ -74,11 +74,12 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 비신뢰 메시지와 앞서 넣은 신뢰 메시지 사이의 순서입니다. */
+    /** @brief 비신뢰 메시지와 앞서 넣은 신뢰 메시지 사이의 순서입니다. 보내는 쪽만 알고 와이어에는 ID 만 실립니다. */
     enum class NetReliableOrder : uint8
     {
         Independent = 0, ///< 닿는 대로 넘긴다
-        AfterReliable    ///< 먼저 넣은 신뢰 메시지를 모두 넘긴 뒤에 넘긴다(`NetChannelKind::Unreliable` 만)
+        AfterReliable,   ///< 마지막 장벽까지의 신뢰 메시지를 모두 넘긴 뒤에 넘긴다(`NetChannelKind::Unreliable` 만)
+        Barrier          ///< 뒤에 넣는 `AfterReliable` 메시지가 앞지르지 못하는 신뢰 메시지(신뢰 채널만)
     };
 } // namespace sw
 
@@ -398,6 +399,7 @@ namespace sw
         uint16                                                                                 _nextReliableSendID;
         uint16                                                                                 _oldestUnackedReliableID;
         uint16                                                                                 _nextReliableReceiveID;
+        optional<uint16>                                                                       _barrierEndID;        ///< 확인을 기다리는 마지막 장벽 바로 다음 신뢰 ID. 확인되면 비운다(오래 남으면 16비트 번호가 한 바퀴 돈다)
         uint8                                                                                  _bAckPending;         ///< 받은 패킷이 있어 확인을 돌려줘야 한다.
         uint8                                                                                  _bDiscardingAssembly; ///< 모으던 메시지가 상한을 넘었다(상대의 규약 위반). 마지막 조각까지 버린다.
         uint8                                                                                  _bUnreliableFirst;    ///< 다음 패킷은 순서만과 비신뢰 메시지부터 싣는다(앞 패킷의 조각이 그쪽을 남겼다).

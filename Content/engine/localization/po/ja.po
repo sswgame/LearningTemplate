@@ -9,6 +9,12 @@ msgstr ""
 "X-Generator: SWEngine LocalizationTools\n"
 
 #. Context: TextWidget._text
+#: engine/ui/replaybar.ui.xml
+msgctxt "-1s"
+msgid "-1s"
+msgstr "-1秒"
+
+#. Context: TextWidget._text
 #: engine/ui/key_rebind.ui.xml
 msgctxt "Already used by"
 msgid "Already used by"
@@ -37,6 +43,7 @@ msgstr "キャンセル"
 
 #. Context: TextWidget._text
 #: engine/ui/options.ui.xml
+#: engine/ui/replaybar.ui.xml
 msgctxt "Close"
 msgid "Close"
 msgstr "閉じる"
@@ -409,6 +416,12 @@ msgid "unknown"
 msgstr "不明"
 
 #. Context: TextWidget._text
+#: engine/ui/replaybar.ui.xml
+msgctxt "Free camera"
+msgid "Free camera"
+msgstr "フリーカメラ"
+
+#. Context: TextWidget._text
 #: engine/ui/confirm_countdown.ui.xml
 msgctxt "Keep"
 msgid "Keep"
@@ -425,6 +438,12 @@ msgstr "この表示設定を維持しますか?"
 msgctxt "Leave Minigame"
 msgid "Leave Minigame"
 msgstr "ミニゲームをやめる"
+
+#. Context: TextWidget._text
+#: engine/ui/replaybar.ui.xml
+msgctxt "Load"
+msgid "Load"
+msgstr "読み込み"
 
 #. Context: TextWidget._text
 #: engine/ui/loading.ui.xml
@@ -463,6 +482,12 @@ msgid "Options"
 msgstr "オプション"
 
 #. Context: TextWidget._text
+#: engine/ui/replaybar.ui.xml
+msgctxt "Pause"
+msgid "Pause"
+msgstr "一時停止"
+
+#. Context: TextWidget._text
 #: engine/ui/pause.ui.xml
 msgctxt "Paused"
 msgid "Paused"
@@ -480,6 +505,12 @@ msgstr "キーを押してください。Esc でキャンセル、Esc を 1 秒�
 msgctxt "Quit Game"
 msgid "Quit Game"
 msgstr "ゲームを終了"
+
+#. Context: TextInputWidget._hintText
+#: engine/ui/replaybar.ui.xml
+msgctxt "Replay file (.swreplay, absolute path)"
+msgid "Replay file (.swreplay, absolute path)"
+msgstr "リプレイファイル(.swreplay、絶対パス)"
 
 #. Context: TextWidget._text
 #: engine/ui/pause.ui.xml
@@ -1158,6 +1189,12 @@ msgctxt "settings.privacy.crashReports.ask"
 msgid "Ask Each Time"
 msgstr "毎回確認する"
 
+#. Context: Options menu description
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.crashReports.description"
+msgid "Keep crash reports on this computer, ask each time, or send them automatically."
+msgstr "クラッシュレポートをこのコンピューターにのみ保存するか、毎回確認するか、自動で送信します。"
+
 #. Context: Options menu label
 #. Max length: 32
 #: engine/settings/engine.settings.xml
@@ -1178,3 +1215,15 @@ msgstr "自動で送信"
 msgctxt "settings.privacy.telemetry"
 msgid "Share Usage Data"
 msgstr "使用状況データを共有"
+
+#. Context: Options menu description
+#: engine/settings/engine.settings.xml
+msgctxt "settings.privacy.telemetry.description"
+msgid "Send usage data to help improve the game."
+msgstr "ゲームの改善に役立てるため、利用データを送信します。"
+
+#. Context: TextWidget._text
+#: engine/ui/replaybar.ui.xml
+msgctxt "x1"
+msgid "x1"
+msgstr "x1"

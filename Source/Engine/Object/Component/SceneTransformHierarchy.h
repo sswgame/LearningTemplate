@@ -134,7 +134,7 @@ namespace sw
          *          쓰기 큐를 스레드 슬롯 단위로 잡에 주면 두 오브젝트의 틱이 같은 컴포넌트를 쓸 때 두 워커가 그 슬롯을 동시에 쓰므로 안 된다.
          * @return 실제로 값이 바뀐 건수입니다.
          */
-        uint32 applyTickWrites( GameObjectManager& manager, PrimitiveRegistry& registry );
+        uint32 applyTickWrites( PrimitiveRegistry& registry );
         /**
          * @brief 바깥에서 준 쓰기 여럿을 적용합니다(`GameObjectManager::applyTransformBatch`). 건수가 임계값을 넘으면 워커에 나눕니다.
          * @details 틱 중이면 건마다 세터로 돌린다. 세터가 틱 중 쓰기 경로를 탄다. 배치의 병렬 적용은 구조 변경이 없는 틱 밖에서만 안전하다.

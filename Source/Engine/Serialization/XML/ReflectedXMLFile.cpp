@@ -72,7 +72,10 @@ namespace sw
     bool ReflectedXMLFile::saveCompleteText( const AbsolutePath& absPath, const string& xmlText )
     {
         if ( absPath.str().empty() )
+        {
+            SW_LOG_ERROR_ID( "AssetSave.EmptyPath", "저장 경로가 비어 있어 에셋을 저장하지 않는다" );
             return false;
+        }
         return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( xmlText ) );
     }
 

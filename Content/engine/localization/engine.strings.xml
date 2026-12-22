@@ -1028,6 +1028,13 @@
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>
 		</entry>
+		<entry key="settings.privacy.crashReports.description"
+		       source="Keep crash reports on this computer, ask each time, or send them automatically."
+		       context="Options menu description">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
 		<entry key="settings.privacy.crashReports.local" source="Keep Local" context="Options menu label" maxLength="32">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>
@@ -1042,6 +1049,13 @@
 			</origins>
 		</entry>
 		<entry key="settings.privacy.telemetry" source="Share Usage Data" context="Options menu label" maxLength="32">
+			<origins>
+				<item>engine/settings/engine.settings.xml</item>
+			</origins>
+		</entry>
+		<entry key="settings.privacy.telemetry.description"
+		       source="Send usage data to help improve the game."
+		       context="Options menu description">
 			<origins>
 				<item>engine/settings/engine.settings.xml</item>
 			</origins>

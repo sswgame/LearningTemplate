@@ -365,8 +365,29 @@ SW_TEST_CASE( NetConnectionTest, UnacknowledgedReliableMessageTimesOutFromItsFir
     SW_EXPECT_FALSE( sender.hasReliableSendTimedOut( kStart + Duration::fromSeconds( 9 ), limit ) );
 }
 
+/** @brief [NetConnectionTest] 장벽이 아닌 신뢰 메시지를 잃어도 `AfterReliable` 비신뢰 메시지는 늦지 않는다 */
+SW_TEST_CASE( NetConnectionTest, AfterReliableIgnoresLossOfNonBarrierReliable )
+{
+    NetConnection       sender;
+    NetConnection       receiver;
+    const vector<uint8> plain = NetTestUtil::makeMessage( 1 );
+    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::ReliableOrdered, plain.data(), static_cast<int32>( plain.size() ) ) );
+    BitWriter lost;
+    sender.writePacket( kStart, lost, 300 );
+
+    const vector<uint8> update = NetTestUtil::makeMessage( 2 );
+    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::Unreliable, update.data(), static_cast<int32>( update.size() ), NetReliableOrder::AfterReliable ) );
+    BitWriter packet;
+    sender.writePacket( kStart + Duration::fromMilliseconds( 10 ), packet, 300 );
+    BitReader reader( packet.getBytes().data(), packet.getByteCount() );
+    SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 20 ), reader ) );
+    SecretBuffer buffer;
+    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+    SW_EXPECT_EQUAL( 2, NetTestUtil::readMessageValue( buffer ) );
+}
+
 /**
- * @brief [NetConnectionTest] `AfterReliable` 비신뢰 메시지는 앞선 신뢰 메시지를 잃으면 받는 쪽이 붙잡고, 재전송이 닿으면 내준다. 표시 없는 메시지는 바로 지나간다.
+ * @brief [NetConnectionTest] `AfterReliable` 비신뢰 메시지는 앞선 장벽 메시지를 잃으면 받는 쪽이 붙잡고, 재전송이 닿으면 내준다. 표시 없는 메시지는 바로 지나간다.
  * @details 붙잡지 않으면 갱신이 등장(신뢰)보다 먼저 닿아 버려지는데 패킷은 확인돼 보낸 쪽이 전달된 것으로 안다.
  */
 SW_TEST_CASE( NetConnectionTest, AfterReliableUnreliableWaitsForLostReliableMessage )
@@ -374,7 +395,7 @@ SW_TEST_CASE( NetConnectionTest, AfterReliableUnreliableWaitsForLostReliableMess
     NetConnection       sender;
     NetConnection       receiver;
     const vector<uint8> first = NetTestUtil::makeMessage( 1 );
-    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::ReliableOrdered, first.data(), static_cast<int32>( first.size() ) ) );
+    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::ReliableOrdered, first.data(), static_cast<int32>( first.size() ), NetReliableOrder::Barrier ) );
     BitWriter lost;
     sender.writePacket( kStart, lost, 300 );
 

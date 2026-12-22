@@ -249,9 +249,15 @@
 		<entry key="settings.language.text" text="テキストの言語" sourceHash="8b38f66b7ca61de8" />
 		<entry key="settings.privacy.crashReports" text="クラッシュレポート" sourceHash="b4a986fd6964c2d3" />
 		<entry key="settings.privacy.crashReports.ask" text="毎回確認する" sourceHash="44254bb1ef85bac8" />
+		<entry key="settings.privacy.crashReports.description"
+		       text="クラッシュレポートをこのコンピューターにのみ保存するか、毎回確認するか、自動で送信します。"
+		       sourceHash="6e1609362f3cc9f7" />
 		<entry key="settings.privacy.crashReports.local" text="ローカルに保存" sourceHash="8b3c1bab8e4d3093" />
 		<entry key="settings.privacy.crashReports.send" text="自動で送信" sourceHash="9fa9bb8c8057dbfa" />
 		<entry key="settings.privacy.telemetry" text="使用状況データを共有" sourceHash="35369209785d4d0d" />
+		<entry key="settings.privacy.telemetry.description"
+		       text="ゲームの改善に役立てるため、利用データを送信します。"
+		       sourceHash="f19fc70211dc0b17" />
 		<entry key="x1" text="x1" sourceHash="08f10707b58d70c2" />
 	</entries>
 </TranslationTable>

@@ -83,7 +83,7 @@ namespace sw
         }
         // 서버는 점수를 배정밀도 문자열로 준다("1e+16", "2.5"). 정수이고 정확히 표현되는 범위 안일 때만 받는다.
         float64 floatValue = 0.0;
-        if ( StringUtil::parseDouble( text, floatValue ) == false || std::isfinite( floatValue ) == false )
+        if ( StringUtil::parseDouble( text, floatValue ) == false || MathUtil::isFinite( floatValue ) == false )
             return false;
         const bool bInRange = -RESPCodecInternal::kMaxExactScoreFloat <= floatValue && floatValue <= RESPCodecInternal::kMaxExactScoreFloat;
         if ( bInRange == false || std::floor( floatValue ) != floatValue )

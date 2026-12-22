@@ -61,6 +61,12 @@ namespace sw
     int32 INetPeers::send( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
     {
         const bool bUnreliableOnly = mode._kind == NetSendMode::Kind::Notified || mode._order == NetReliableOrder::AfterReliable;
+        const bool bReliable       = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
+        if ( mode._order == NetReliableOrder::Barrier && bReliable == false )
+        {
+            SW_LOG_ERROR_ID( "Net.BarrierNeedsReliable", "INetPeers: 장벽은 신뢰 메시지에만 답니다(종류 0x%02x)", size > 0 && pData != nullptr ? static_cast<int32>( pData[0] ) : constant::invalid_index::kInt32 );
+            return 0;
+        }
         if ( bUnreliableOnly && channel != NetChannelKind::Unreliable )
         {
             SW_LOG_ERROR_ID( "Net.MessageNotifiedNeedsUnreliable", "INetPeers: message kind 0x%02x is not an unreliable message - delivery notices and after-reliable order only ride unreliable messages",

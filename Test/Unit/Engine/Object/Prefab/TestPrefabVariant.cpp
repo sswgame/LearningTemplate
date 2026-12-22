@@ -5,6 +5,10 @@
 
 #include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
 #include "Engine/Object/Prefab/PrefabAsset.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Object/Prefab/PrefabOverrides.h"
@@ -145,6 +149,37 @@ SW_TEST_CASE( PrefabVariantTest, SaveOmitsDefaultValues )
     SW_REQUIRE_TRUE( asset.makeBaseState( before ) );
     SW_REQUIRE_TRUE( reread.makeBaseState( after ) );
     SW_EXPECT_EQUAL( before, after );
+}
+
+/** @brief [PrefabVariantTest] JSON 상태의 프리팹을 XML 원본으로 쓰면 바깥 오브젝트를 가리키는 핸들은 빠진다 — 저장한 실행의 런타임 id 가 파일에 남지 않는다 */
+SW_TEST_CASE( PrefabVariantTest, JSONStateSavedAsXMLDropsOutsideReference )
+{
+    const test::ScopedScratchDomain domain;
+    GameObjectManager               manager;
+    GameObject*                     pOutside = manager.createGameObject( hashed_string( "Outside" ) );
+    GameObject*                     pMonitor = manager.createGameObject( hashed_string( "Monitor" ) );
+    SW_REQUIRE_TRUE( pOutside != nullptr && pMonitor != nullptr );
+    CameraComponent* pCamera = pMonitor->addComponent<CameraComponent>();
+    SW_REQUIRE_TRUE( pCamera != nullptr );
+    CameraRenderOutput output  = pCamera->getRenderOutput();
+    output._visibilityObject = pOutside->getHandle();
+    pCamera->setRenderOutput( output );
+    const expected<string> state = ObjectStateSerializer::save( pMonitor, SerializeFormat::JSON, ObjectSaveParams{ SerializePurpose::Authoring } );
+    SW_REQUIRE_TRUE( state.has_value() );
+    SW_REQUIRE_TRUE( state->find( "_visibilityObject" ) != string::npos ); // 원본 상태에는 참조가 있다
+
+    PrefabAsset asset;
+    SW_REQUIRE_TRUE( asset.setNameAndState( "Monitor", *state, SerializeFormat::JSON ) );
+    const AbsolutePath savedPath = domain.makeDiskPath( "monitor.prefab.xml" );
+    SW_REQUIRE_TRUE( asset.saveToFile( Util::makeAbsolute( savedPath.str() ) ) );
+
+    PrefabAsset reread;
+    SW_REQUIRE_TRUE( reread.loadFromDiskFile( savedPath ) );
+    GameObject* pSpawned = manager.createGameObject( hashed_string( "Spawned" ) );
+    SW_REQUIRE_TRUE( reread.applyStateTo( pSpawned ) );
+    const CameraComponent* pSpawnedCamera = pSpawned->getComponent<CameraComponent>();
+    SW_REQUIRE_TRUE( pSpawnedCamera != nullptr );
+    SW_EXPECT_TRUE( pSpawnedCamera->getRenderOutput()._visibilityObject == GameObjectHandle{} );
 }
 
 /** @brief [PrefabVariantTest] 없는 부모 · 순환 · 없는 대상은 로드 오류다. 본문과 부모를 함께 적은 파일도 오류다 */

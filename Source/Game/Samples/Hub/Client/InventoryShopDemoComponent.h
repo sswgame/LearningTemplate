@@ -95,7 +95,8 @@ namespace sw
         hashed_string _restockedSound{};
 
         BoundAssetRef<ShopCatalog> _pShops;
-        GameplayContext            _shopContext; ///< 가게가 주소를 빌려 조건을 평가하는 문맥(`requireShop`)
+        PROPERTY( Transient )
+        GameplayContext _shopContext; ///< 가게가 주소를 빌려 조건을 평가하는 문맥(`requireShop`)
         PROPERTY( CustomState )
         optional<ShopManager> _shop; ///< 비어 있으면 열리지 않은 판이다(카탈로그를 받아야 만들 수 있다)
         PROPERTY( Transient )

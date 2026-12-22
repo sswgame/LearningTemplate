@@ -28,5 +28,10 @@
 				<item>Option</item>
 			</elements>
 		</rule>
+		<rule files=".settings.xml" attribute="description" kind="Key">
+			<elements>
+				<item>Setting</item>
+			</elements>
+		</rule>
 	</assetRules>
 </LocalizationProject>

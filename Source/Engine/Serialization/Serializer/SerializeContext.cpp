@@ -10,6 +10,7 @@
 #include "Core/Container/array.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Color.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
@@ -35,8 +36,6 @@
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectedValue.h"
 #include "Foundation/Reflection/TypeRegistry.h"
-
-#include <cmath>
 
 namespace sw
 {
@@ -75,7 +74,7 @@ namespace sw
                     // 텍스트 읽기(`parseFloat`)와 `Archive::operator>>` 가 NaN · 무한대를 거절한다 — 바이너리 칸만 지나가면 형식에 따라 값의 규칙이 달라진다.
                     T value{};
                     Memory::copy( &value, pData + offset, sizeof( T ) );
-                    if ( std::isfinite( value ) == false )
+                    if ( MathUtil::isFinite( value ) == false )
                         return false;
                     *static_cast<T*>( pPointer ) = value;
                 }
@@ -89,7 +88,7 @@ namespace sw
                     Memory::copy( arrComponent, pData + offset, sizeof( T ) );
                     for ( size_t index = 0; index < kCount; ++index )
                     {
-                        if ( std::isfinite( arrComponent[index] ) == false )
+                        if ( MathUtil::isFinite( arrComponent[index] ) == false )
                             return false;
                     }
                     Memory::copy( pPointer, arrComponent, sizeof( T ) );

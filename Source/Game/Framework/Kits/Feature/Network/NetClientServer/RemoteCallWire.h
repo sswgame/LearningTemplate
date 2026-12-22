@@ -21,7 +21,6 @@
 #include "Foundation/Reflection/TypeLookupCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-#include <cmath>
 #include <limits>
 
 namespace sw
@@ -122,7 +121,7 @@ namespace sw
                 case ArgumentKind::Float32:
                 {
                     float64 number = 0.0;
-                    if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPointer(), number ) == false || std::isfinite( number ) == false )
+                    if ( ReflectBuiltinInfo::readNumber( builtinIndex, value.getRawPointer(), number ) == false || MathUtil::isFinite( number ) == false )
                         return false;
                     writer.writeFloat( static_cast<float32>( number ) );
                     return true;
@@ -130,7 +129,7 @@ namespace sw
                 case ArgumentKind::Float64:
                 {
                     const float64 number = *value.getPointer<float64>();
-                    if ( std::isfinite( number ) == false )
+                    if ( MathUtil::isFinite( number ) == false )
                         return false;
                     uint64 bits = 0;
                     Memory::copy( &bits, &number, sizeof( bits ) );
@@ -195,7 +194,7 @@ namespace sw
                     float64      number = 0.0;
                     Memory::copy( &number, &bits, sizeof( number ) );
                     outValue = ReflectedValue::make( number );
-                    return reader.hasFailed() == false && std::isfinite( number );
+                    return reader.hasFailed() == false && MathUtil::isFinite( number );
                 }
                 case ArgumentKind::Text:
                 {

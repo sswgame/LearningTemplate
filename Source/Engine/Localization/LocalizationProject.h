@@ -55,7 +55,14 @@ namespace sw
             return it != _mapEntry.end() ? &it->second : nullptr;
         }
         TEntry&            getOrCreateEntry( string_view key ) { return _mapEntry[string( key )]; }
-        [[nodiscard]] bool removeEntry( string_view key ) { return _mapEntry.erase( key ) > 0; }
+        [[nodiscard]] bool removeEntry( string_view key )
+        {
+            const auto it = _mapEntry.find( key ); // std::map 의 다른 형식 키 erase 는 C++23 이다
+            if ( it == _mapEntry.end() )
+                return false;
+            _mapEntry.erase( it );
+            return true;
+        }
 
         const string&              getCulture() const { return _culture; }
         const map<string, TEntry>& getEntries() const { return _mapEntry; }

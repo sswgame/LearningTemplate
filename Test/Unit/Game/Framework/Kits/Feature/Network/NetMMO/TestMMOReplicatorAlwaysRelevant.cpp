@@ -7,6 +7,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
 #include "Unit/Game/Framework/Kits/Feature/Network/NetMMO/MMOTestKind.h"
 
@@ -171,6 +172,48 @@ SW_TEST_CASE( MMOReplicatorAlwaysRelevantTest, ReinitializeForgetsOldCandidates 
     server.setObserver( 0, 1000 );
     Internal::runTicks( server, cluster, 3 );
     SW_EXPECT_EQUAL( 1, server.getVisibleCount( 0 ) ); // 자기 자신뿐이다
+}
+
+/** @brief [MMOReplicatorTest] 새로 보임은 장벽이고 갱신은 그 장벽 뒤에 전달 통지와 함께 나간다 — 갱신이 등장보다 먼저 닿아 버려지는데 전달로 치는 어긋남을 막는다 */
+SW_TEST_CASE( MMOReplicatorTest, EnterIsABarrierAndUpdatesFollowIt )
+{
+    using Internal = MMOReplicatorAlwaysRelevantTestInternal;
+
+    test::FakeNetPeers peers( NetPeerRole::Server );
+    peers.connectInWorld( 0 );
+    MMOReplicatorDesc mmoSettings;
+    mmoSettings._enterRadius = 50.0f;
+    mmoSettings._leaveRadius = 60.0f;
+    StreamingCellGridDef cellGridDef;
+    cellGridDef._cellSize      = 32.0f;
+    cellGridDef._loadingRadius = 100.0f;
+    StreamingCellGrid cellGrid;
+    SW_REQUIRE_TRUE( StreamingCellGrid::tryCreate( cellGridDef, cellGrid ) );
+    MMOReplicator server;
+    SW_REQUIRE_TRUE( server.initialize( &peers, mmoSettings, cellGrid, nullptr ) );
+    server.setNetObject( Internal::makeNetObject( 1000, float3{ 0.0f, 0.0f, 0.0f }, false ) );
+    server.setObserver( 0, 1000 );
+    server.update( 1.0f / 20.0f );
+
+    int32 enterCount  = 0;
+    int32 updateCount = 0;
+    for ( const test::FakeNetPeers::Sent& sent : peers.takeSent() )
+    {
+        SW_REQUIRE_TRUE( sent._bytes.empty() == false );
+        if ( sent._bytes[0] == NetMMOMessage::kEnter )
+        {
+            ++enterCount;
+            SW_EXPECT_TRUE( sent._mode._order == NetReliableOrder::Barrier );
+        }
+        else if ( sent._bytes[0] == NetMMOMessage::kUpdate )
+        {
+            ++updateCount;
+            SW_EXPECT_TRUE( sent._mode._order == NetReliableOrder::AfterReliable );
+            SW_EXPECT_TRUE( sent._mode._kind == NetSendMode::Kind::Notified );
+        }
+    }
+    SW_EXPECT_EQUAL( 1, enterCount );
+    SW_EXPECT_EQUAL( 1, updateCount );
 }
 
 namespace

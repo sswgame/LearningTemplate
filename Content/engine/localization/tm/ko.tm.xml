@@ -273,6 +273,8 @@
 		<entry source="Jiggle (m)" text="흔들림(m)" />
 		<entry source="Keep" text="유지" />
 		<entry source="Keep Local" text="로컬에만 보관" />
+		<entry source="Keep crash reports on this computer, ask each time, or send them automatically."
+		       text="크래시 보고를 이 컴퓨터에만 보관하거나, 매번 묻거나, 자동으로 보냅니다." />
 		<entry source="Keep these display settings?" text="이 디스플레이 설정을 유지할까요?" />
 		<entry source="Keep these settings? Reverting in {seconds, plural, one {# second} other {# seconds}}."
 		       text="이 설정을 유지할까요? {seconds}초 뒤에 되돌립니다." />
@@ -559,6 +561,8 @@
 		<entry source="Selection (base preset, body, slots, customization values)"
 		       text="선택(기준 프리셋 · 몸 · 칸 · 꾸미기 값)" />
 		<entry source="Send Automatically" text="자동으로 보내기" />
+		<entry source="Send usage data to help improve the game."
+		       text="게임 개선에 쓰도록 사용 데이터를 보냅니다." />
 		<entry source="Set the source and target skeletons to see them overlaid here."
 		       text="원본 · 대상 스켈레톤을 정하면 여기서 겹쳐 보입니다." />
 		<entry source="Shade the target mesh with the stack result. Runs on a compute shader when every enabled modifier supports it, otherwise the CPU result is uploaded as vertices. Off leaves the original mesh and the wire preview."

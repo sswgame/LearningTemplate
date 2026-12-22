@@ -279,8 +279,10 @@ namespace sw
 
         static constexpr NetSendMode failOnFull() { return NetSendMode{ 0, Kind::FailOnFull }; }
         static constexpr NetSendMode notified( uint32 tag ) { return NetSendMode{ tag, Kind::Notified }; }
-        /** @brief 같은 방식에 채널 간 순서를 더합니다 — 앞서 넣은 신뢰 메시지 뒤에 넘긴다. `NetChannelKind::Unreliable` 로만 보낸다. */
+        /** @brief 같은 방식에 채널 간 순서를 더합니다 — 앞서 넣은 마지막 장벽(`barrier`) 뒤에 넘긴다. `NetChannelKind::Unreliable` 로만 보낸다. */
         constexpr NetSendMode afterReliable() const { return NetSendMode{ _notifyTag, _kind, NetReliableOrder::AfterReliable }; }
+        /** @brief 같은 방식의 신뢰 메시지를 장벽으로 표시합니다 — 뒤의 `afterReliable` 메시지가 앞지르지 못한다. 신뢰 채널로만 보낸다. */
+        constexpr NetSendMode barrier() const { return NetSendMode{ _notifyTag, _kind, NetReliableOrder::Barrier }; }
     };
 
     /**
@@ -301,7 +303,7 @@ namespace sw
 
         /**
          * @brief @p target 에 메시지를 넣습니다. 반환값은 넣은 연결 수입니다(한 연결이면 0 또는 1).
-         * @details `Peers` 는 여기서 역할에 맞게 바꾼다. `Notified` 와 `afterReliable` 은 `NetChannelKind::Unreliable` 로만 보낸다 — 다른 채널이면 오류 로그와 0 이다.
+         * @details `Peers` 는 여기서 역할에 맞게 바꾼다. `Notified` 와 `afterReliable` 은 `NetChannelKind::Unreliable` 로만, `barrier` 는 신뢰 채널로만 보낸다 — 다른 채널이면 오류 로그와 0 이다.
          *          연결이 없거나 메시지가 틀리면 0 이고 통지도 나지 않는다.
          */
         [[nodiscard]] int32 send( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode = NetSendMode{} );

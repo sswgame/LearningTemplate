@@ -264,6 +264,8 @@
 		<entry source="Jiggle (m)" text="揺れ(m)" />
 		<entry source="Keep" text="維持" />
 		<entry source="Keep Local" text="ローカルに保存" />
+		<entry source="Keep crash reports on this computer, ask each time, or send them automatically."
+		       text="クラッシュレポートをこのコンピューターにのみ保存するか、毎回確認するか、自動で送信します。" />
 		<entry source="Keep these display settings?" text="この表示設定を維持しますか?" />
 		<entry source="Keep these settings? Reverting in {seconds, plural, one {# second} other {# seconds}}."
 		       text="この設定を維持しますか? {seconds} 秒後に元に戻ります。" />
@@ -553,6 +555,8 @@
 		<entry source="Selection (base preset, body, slots, customization values)"
 		       text="選択(基準プリセット・体・スロット・カスタマイズ値)" />
 		<entry source="Send Automatically" text="自動で送信" />
+		<entry source="Send usage data to help improve the game."
+		       text="ゲームの改善に役立てるため、利用データを送信します。" />
 		<entry source="Set the source and target skeletons to see them overlaid here."
 		       text="ソースとターゲットのスケルトンを設定するとここに重ねて表示されます。" />
 		<entry source="Shade the target mesh with the stack result. Runs on a compute shader when every enabled modifier supports it, otherwise the CPU result is uploaded as vertices. Off leaves the original mesh and the wire preview."

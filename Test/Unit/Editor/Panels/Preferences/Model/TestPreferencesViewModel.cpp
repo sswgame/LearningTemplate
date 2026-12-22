@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Preferences/Model/PreferencesViewModel.h"
 

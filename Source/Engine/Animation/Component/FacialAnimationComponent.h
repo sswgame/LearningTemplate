@@ -164,9 +164,10 @@ namespace sw
         PROPERTY( Category = "Facial", DisplayName = "Facial Rig", Tooltip = "Facial rig (.facial.xml): expressions, visemes, blink, gaze" )
         AssetRef<FacialRig> _facialRigPath;
 
-        SharedAssetRef<FacialRig>       _pRig;         ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
-        SharedAssetRef<LipSyncSettings> _pLipSync;     ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
-        shared_ptr<VoiceDecodeJob>      _pVoiceDecode; ///< 푸는 중인 음성. 없으면 nullptr
+        SharedAssetRef<FacialRig>       _pRig;     ///< 쥔 얼굴 리그(경로로 받았으면 공유 캐시의 한 벌). 없으면 nullptr
+        SharedAssetRef<LipSyncSettings> _pLipSync; ///< 쥔 립싱크 표(공유 캐시의 한 벌). 받지 못했으면 nullptr — 진폭 립싱크를 하지 않는다
+        PROPERTY( Transient )
+        shared_ptr<VoiceDecodeJob> _pVoiceDecode; ///< 푸는 중인 음성. 없으면 nullptr
         PROPERTY( Transient )
         VisemeTrack _speechTrack;
         PROPERTY( Transient )

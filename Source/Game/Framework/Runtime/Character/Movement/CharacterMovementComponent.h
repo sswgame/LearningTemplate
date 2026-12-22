@@ -48,8 +48,8 @@ namespace sw
         PROPERTY( Replicated, Min = -10000, Max = 10000 )
         float3 _velocity{}; ///< 이동기의 수평 속도(가감속)
 
-        PROPERTY( Replicated, Max = 1000 )
-        Countdown _climbReleaseLeft{}; ///< 끝난 걸음의 늦음은 음수라 Min 을 적지 않는다
+        PROPERTY( Replicated )
+        Countdown _climbReleaseLeft{}; ///< 범위 검사는 Countdown 을 읽지 못해 Min · Max 를 적지 않는다(적으면 형식 등록이 멈춘다)
 
         PROPERTY( Replicated, Min = -3.2, Max = 3.2 )
         float32 _facingYaw{ 0.0f }; ///< 몸의 요([-π, π] 로 감은 값)

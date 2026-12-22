@@ -26,6 +26,7 @@ namespace sw::test
             vector<uint8>  _bytes{};
             int32          _connectionID{ -1 };
             NetChannelKind _channel{ NetChannelKind::Unreliable };
+            NetSendMode    _mode{}; ///< 순서 표시를 보는 테스트가 읽는다
         };
 
         vector<Sent>    _listSent{};             ///< 보내고 상대가 아직 받지 않은 메시지
@@ -156,13 +157,13 @@ namespace sw::test
                 disconnect( connectionID, NetLinger::none() );
                 return false;
             }
-            return queue( connectionID, channel, pData, size );
+            return queue( connectionID, channel, pData, size, mode );
         }
-        bool queue( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size )
+        bool queue( int32 connectionID, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
         {
             if ( findLink( connectionID ) == nullptr || VectorUtil::contains( _listRejected, connectionID ) )
                 return false;
-            _listSent.push_back( Sent{ vector<uint8>( pData, pData + size ), connectionID, channel } );
+            _listSent.push_back( Sent{ vector<uint8>( pData, pData + size ), connectionID, channel, mode } );
             return true;
         }
 

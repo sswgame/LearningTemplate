@@ -233,9 +233,15 @@
 		<entry key="settings.language.text" text="표시 언어" sourceHash="8b38f66b7ca61de8" />
 		<entry key="settings.privacy.crashReports" text="크래시 보고" sourceHash="b4a986fd6964c2d3" />
 		<entry key="settings.privacy.crashReports.ask" text="매번 묻기" sourceHash="44254bb1ef85bac8" />
+		<entry key="settings.privacy.crashReports.description"
+		       text="크래시 보고를 이 컴퓨터에만 보관하거나, 매번 묻거나, 자동으로 보냅니다."
+		       sourceHash="6e1609362f3cc9f7" />
 		<entry key="settings.privacy.crashReports.local" text="로컬에만 보관" sourceHash="8b3c1bab8e4d3093" />
 		<entry key="settings.privacy.crashReports.send" text="자동으로 보내기" sourceHash="9fa9bb8c8057dbfa" />
 		<entry key="settings.privacy.telemetry" text="사용 데이터 공유" sourceHash="35369209785d4d0d" />
+		<entry key="settings.privacy.telemetry.description"
+		       text="게임 개선에 쓰도록 사용 데이터를 보냅니다."
+		       sourceHash="f19fc70211dc0b17" />
 		<entry key="x1" text="x1" sourceHash="08f10707b58d70c2" />
 	</entries>
 </TranslationTable>

@@ -485,7 +485,7 @@ namespace sw
         return job._changedCount.load( std::memory_order_relaxed );
     }
 
-    uint32 SceneTransformHierarchy::applyTickWrites( GameObjectManager& manager, PrimitiveRegistry& registry )
+    uint32 SceneTransformHierarchy::applyTickWrites( PrimitiveRegistry& registry )
     {
         // 워커가 올리는 더티 루트(계층이 있는 칸)는 슬롯별 스크래치로 간다. 앞에서 슬롯 수만큼 잡아 두고, 끝나면 본 목록으로 합친다.
         mergeQueuedDirtyRoots();

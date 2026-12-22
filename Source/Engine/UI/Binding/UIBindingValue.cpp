@@ -62,7 +62,7 @@ namespace sw
                     return false;
                 const float64 number  = value.toNumber();
                 float64       current = 0.0;
-                if ( std::isfinite( number ) == false || leaf.readNumber( builtinIndex, target.get(), current ) == false )
+                if ( MathUtil::isFinite( number ) == false || leaf.readNumber( builtinIndex, target.get(), current ) == false )
                     return false;
                 // 바인딩 값은 뷰모델 · 설정 · 변환기에서 와 필드 형식의 범위를 넘을 수 있어, 내장 숫자는 끝 값으로 잘라 쓴다. 시간 길이는 칸 단위 변환이 맡는다.
                 const bool bWritten = ReflectBuiltinInfo::getBuiltinClass( builtinIndex ) == ReflectBuiltinClass::Number ? ReflectBuiltinInfo::writeNumberClamped( builtinIndex, target.get(), number )

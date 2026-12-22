@@ -80,6 +80,7 @@ namespace sw
         , _nextReliableSendID{ 0 }
         , _oldestUnackedReliableID{ 0 }
         , _nextReliableReceiveID{ 0 }
+        , _barrierEndID{}
         , _bAckPending{ SW_FALSE }
         , _bDiscardingAssembly{ SW_FALSE }
         , _bUnreliableFirst{ SW_FALSE }
@@ -119,10 +120,11 @@ namespace sw
         _nextReliableSendID      = 0;
         _oldestUnackedReliableID = 0;
         _nextReliableReceiveID   = 0;
-        _bAckPending             = SW_FALSE;
-        _bDiscardingAssembly     = SW_FALSE;
-        _bUnreliableFirst        = SW_FALSE;
-        _bReceiveOverflowed      = SW_FALSE;
+        _barrierEndID.reset();
+        _bAckPending         = SW_FALSE;
+        _bDiscardingAssembly = SW_FALSE;
+        _bUnreliableFirst    = SW_FALSE;
+        _bReceiveOverflowed  = SW_FALSE;
     }
 
     int32 NetConnection::getPendingReliableCount() const
@@ -143,7 +145,8 @@ namespace sw
     bool NetConnection::sendMessage( NetChannelKind channel, const uint8* pData, int32 size, NetReliableOrder order )
     {
         const bool bInvalidMessage = size < 0 || ( size > 0 && pData == nullptr ) || channel == NetChannelKind::Count;
-        const bool bInvalidOrder   = order == NetReliableOrder::AfterReliable && channel != NetChannelKind::Unreliable;
+        const bool bReliable       = channel == NetChannelKind::ReliableOrdered || channel == NetChannelKind::ReliableUnordered;
+        const bool bInvalidOrder   = ( order == NetReliableOrder::AfterReliable && channel != NetChannelKind::Unreliable ) || ( order == NetReliableOrder::Barrier && bReliable == false );
         if ( bInvalidMessage || bInvalidOrder )
             return false;
         if ( reportOversizeMessage( channel, size ) )
@@ -153,7 +156,11 @@ namespace sw
             case NetChannelKind::ReliableOrdered:
             case NetChannelKind::ReliableUnordered:
             {
-                return queueReliable( channel, pData, size );
+                if ( queueReliable( channel, pData, size ) == false )
+                    return false;
+                if ( order == NetReliableOrder::Barrier )
+                    _barrierEndID = _nextReliableSendID;
+                return true;
             }
             case NetChannelKind::UnreliableSequenced:
             {
@@ -178,7 +185,7 @@ namespace sw
                 queued._buffer           = allocateBuffer();
                 queued._buffer.assign( pData, static_cast<size_t>( size ) );
                 if ( order == NetReliableOrder::AfterReliable )
-                    queued._afterReliableID = _nextReliableSendID;
+                    queued._afterReliableID = _barrierEndID;
                 return true;
             }
             case NetChannelKind::Count:
@@ -204,7 +211,7 @@ namespace sw
         queued._notificationTag = tag;
         queued._bNotified       = SW_TRUE;
         if ( order == NetReliableOrder::AfterReliable )
-            queued._afterReliableID = _nextReliableSendID;
+            queued._afterReliableID = _barrierEndID;
         return true;
     }
 
@@ -856,6 +863,8 @@ namespace sw
         {
             ++_oldestUnackedReliableID;
         }
+        if ( _barrierEndID.has_value() && NetSequence::isGreater( *_barrierEndID, _oldestUnackedReliableID ) == false )
+            _barrierEndID.reset();
     }
 
     void NetConnection::detectLostPackets( uint16 ack )

@@ -461,7 +461,7 @@ namespace sw
                 bool                       bFinite{ true };
                 for ( uint32 index = 0; index < count; ++index )
                 {
-                    bFinite = bFinite && std::isfinite( pValue[index] );
+                    bFinite = bFinite && MathUtil::isFinite( pValue[index] );
                 }
                 const bool bPlainFloats = isNumericPropertyType( prop._type ) && isFloatShaderType( shaderType );
                 const bool bRange       = prop._type == MaterialPropertyKind::Range && count == 1;
