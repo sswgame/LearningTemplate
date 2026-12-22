@@ -17,16 +17,12 @@
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
-- `615899a010` 기준(Release · D3D12, load 시나리오):
-  - `GT.Editor.step.panels` 146 ms(8000 선택. 혼합 값 판정 · 하이어라키. 안 바뀐 프레임을 건너뛰게 고쳤다. 다시 잰다)
-  - `GT.GPUScene.build` 17.5 ms(인스턴스 20 만. `patchBatchMembership` 13.1 · `publishInstances` 4.3. 바뀐 배치만 다루게 돼 있다. 다시 잰다)
-  - `GT.Animation.evaluate` 14.6 ms(외형 교체 50 명. 같은 메시 재바인딩을 없앴다. 다시 잰다)
-  - `GT.Editor.commandEnabledState` 8.1 ms(캐시를 넣었다. 다시 잰다)
-  - `CharacterAppearanceComponent` 틱 6.7 ms CPU 합(400 명, 리로드 폴링 제거)
-  - `GT.Navigation.writeAgents` 3.0 ms · `GT.Physics.moveCharacters` 2.35 ms(개수 비례, 감시)
-  - `RT.Packet.submitGraph` 1.3 ~ 2.2 ms(안쪽 스코프로 다시 잰다) · `RT.PrepareHook` 1.9 ms(스코프부터)
-  - `RT.Deform.preparePool` 1.1 ms(고쳤다. 다시 잰다)
-  - `GT.TextureStreaming.recordScreenSize` 1.1 ms(고쳤다. 다시 잰다)
+- 1 ms 를 넘는 구간(Release · D3D12, load 시나리오, 2026-12-23 재측정):
+  - `GT.Animation.evaluate` 1.4 ms(`appearance_churn` 50 명)
+  - `GT.Editor.step.panels` 1.1 ms(`panels8000`)
+  - `GT.Physics.moveCharacters` 2.3 ms(`character_move`, 개수 비례, 감시)
+  - `RT.Packet.submitGraph` 1.4 ~ 1.7 ms(안쪽 스코프로 나눠 본다)
+  - `CharacterAppearanceComponent` 틱: 400 명 시나리오에서 다시 잰다(50 명 churn 은 틱당 32 us)
 - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - 캐시 · 메모리 레이아웃 최적화를 측정과 함께 본다.
 - 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
