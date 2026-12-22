@@ -11,28 +11,10 @@
 namespace sw
 {
     template <typename TDimension>
-    typename TDimension::Scene* JointBaseComponent::findScene( const ScenePhysicsSubsystem& physics )
-    {
-        if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
-            return physics.findScene3D();
-        else
-            return physics.findScene2D();
-    }
-
-    template <typename TDimension>
-    typename TDimension::Scene* JointBaseComponent::getScene( ScenePhysicsSubsystem& physics )
-    {
-        if constexpr ( std::is_same_v<TDimension, PhysicsDimension3D> )
-            return physics.getScene3D();
-        else
-            return physics.getScene2D();
-    }
-
-    template <typename TDimension>
     float32 JointBaseComponent::getSceneJointPosition() const
     {
         const ScenePhysicsSubsystem* const      pPhysics = getScenePhysics();
-        const typename TDimension::Scene* const pScene   = pPhysics != nullptr ? findScene<TDimension>( *pPhysics ) : nullptr;
+        const typename TDimension::Scene* const pScene   = pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
         return pScene != nullptr ? pScene->getJointPosition( _joint ) : 0.0f;
     }
 
@@ -43,7 +25,7 @@ namespace sw
         _motorTarget                                = target;
         _motorMaxForce                              = maxForce;
         const ScenePhysicsSubsystem* const pPhysics = getScenePhysics();
-        typename TDimension::Scene* const  pScene   = pPhysics != nullptr ? findScene<TDimension>( *pPhysics ) : nullptr;
+        typename TDimension::Scene* const  pScene   = pPhysics != nullptr ? pPhysics->findScene<TDimension>() : nullptr;
         if ( pScene != nullptr && _joint.isValid() )
             pScene->setJointMotor( _joint, PhysicsJointMotor{ target, maxForce, mode } );
     }
@@ -53,7 +35,7 @@ namespace sw
     {
         if ( _joint.isValid() )
         {
-            typename TDimension::Scene* const pScene = findScene<TDimension>( physics );
+            typename TDimension::Scene* const pScene = physics.findScene<TDimension>();
             if ( pScene != nullptr )
                 pScene->destroyJoint( _joint );
         }
@@ -84,7 +66,7 @@ namespace sw
             releasePhysics( physics );
             return;
         }
-        typename TDimension::Scene* const pScene = getScene<TDimension>( physics );
+        typename TDimension::Scene* const pScene = physics.getScene<TDimension>();
         if ( pScene == nullptr )
             return;
         if ( consumeRebuild() )

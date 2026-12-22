@@ -22,8 +22,6 @@
 namespace sw
 {
     struct CharacterCommand3D;
-
-    class ValidationContext;
 } // namespace sw
 
 namespace sw
@@ -243,10 +241,11 @@ namespace sw
          */
         [[nodiscard]] bool isSpotFree( const float3& feet ) const;
         /** @brief @p feet 가 비었으면 그 자리, 아니면 @p searchRadius 안의 가까운 고리부터 본 빈 자리입니다(언리얼 `FindTeleportSpot`). 없으면 비어 있습니다. */
-        [[nodiscard]] optional<float3> findFreeSpot( const float3& feet, float32 searchRadius ) const; /**
-                                                                                                        * @brief 몸의 치수 · 이동 튜닝(반지름 · 키 · 턱 · 비탈 · 중력 · 질량 · 충돌 프로파일)을 @p source 에서 옮깁니다.
-                                                                                                        * @details 같은 걸음을 내야 하는 다른 몸(서버가 접속마다 세운 폰)이 데이터를 두 벌 두지 않게 한다. 다음 물리 프레임에 캐릭터를 다시 짓는다.
-                                                                                                        */
+        [[nodiscard]] optional<float3> findFreeSpot( const float3& feet, float32 searchRadius ) const;
+        /**
+         * @brief 몸의 치수 · 이동 튜닝(반지름 · 키 · 턱 · 비탈 · 중력 · 질량 · 충돌 프로파일)을 @p source 에서 옮깁니다.
+         * @details 같은 걸음을 내야 하는 다른 몸(서버가 접속마다 세운 폰)이 데이터를 두 벌 두지 않게 한다. 다음 물리 프레임에 캐릭터를 다시 짓는다.
+         */
         void copyTuning( const CharacterControllerComponent& source );
         /** @brief 보간하는 두 자리와 백엔드 캐릭터를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
