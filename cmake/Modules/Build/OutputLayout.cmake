@@ -52,7 +52,7 @@ sw_write_source_tree_file("${CMAKE_BINARY_DIR}/Bin")
 # 찾아 섀도 복사본 옆에 복사한다.
 # `Bin` 최상위에는 실행 파일만 둔다. 이 트리의 DLL(모듈 · 프로그램 모듈 · Engine 계열 · 호스트 코드 이미지)은 `Bin/Modules/`(`sw_get_module_output_dir`),
 # 서드파티 DLL 은 `Bin/ThirdParty/`(`sw_deploy_module_runtime_dlls` · `sw_deploy_runtime_dependencies`)다 — 배치 규칙은 ModuleOutputs.cmake 머리말.
-# 검증 레이어(DLL + JSON)는 `Bin/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
+# 검증 레이어(DLL + JSON)는 `Bin/ThirdParty/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
 if(SW_SHIPPING_BUILD)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Symbols")
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Symbols")
@@ -210,7 +210,7 @@ endif()
 # ------------------------------------------------------------------------------
 # 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
 # ------------------------------------------------------------------------------
-# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
+# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어 `ThirdParty/VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
 function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
 	if(NOT TARGET ${TARGET_NAME})
 		message(FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")

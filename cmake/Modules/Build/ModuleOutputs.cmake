@@ -21,7 +21,7 @@ set(SW_ENGINE_LIBRARY_NAMES Engine ModuleManager DevTools EngineDev AppMain Serv
 # 빌드가 더는 만들지 않는 `Bin` 최상위 파일(옛 자리) — configure 때 지운다. 팩 밖 JSON 이 산출 폴더에 남지 않게 한다.
 #   ClientOnlyTypes.json : 표를 Engine 이미지에 굽는 방식(`ClientOnlyTypeNames.gen.h`)으로 바뀐 뒤 아무도 쓰지 않는다.
 #   NodeEditor.json      : imgui-node-editor `Config` 의 기본 설정 파일 이름(작업 폴더에 쓴다). 지금은 `EditorNodeGraph::ensureContext` 가 늘 끈다.
-#   VkLayer_khronos_validation.(json|dll) : `Bin/VulkanLayers/` 로 옮겼다(`sw_copy_vulkan_validation_runtime`).
+#   VkLayer_khronos_validation.(json|dll) : `Bin/ThirdParty/VulkanLayers/` 로 옮겼다(`sw_copy_vulkan_validation_runtime`).
 #   libdxcompiler.so · libdxil.so · tint · tint.exe : `Bin/ThirdParty/` 로 옮겼다. Windows 의 `Bin` 최상위 DLL 은 이름을 적지 않고 모두 옛 자리로 본다(`sw_find_stale_module_outputs`).
 set(SW_RETIRED_BIN_FILES ClientOnlyTypes.json NodeEditor.json VkLayer_khronos_validation.json VkLayer_khronos_validation.dll
 	libdxcompiler.so libdxil.so tint tint.exe)

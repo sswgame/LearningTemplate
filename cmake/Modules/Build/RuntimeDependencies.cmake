@@ -73,11 +73,11 @@ endfunction()
 # 4) sw_copy_vulkan_validation_runtime — Khronos validation(mimalloc 은 레이어에 정적으로 들어 있다 — ThirdParty/mimalloc/vcpkg-port)
 # 레이어는 vcpkg.json 이 Windows 에서만 받는다(Linux · Android · 웹은 시스템 · 없음) — 그 밖에서는 부르지 않는다.
 # ------------------------------------------------------------------------------
-# 매니페스트(.json)와 DLL 은 `Bin/VulkanLayers/` 한 폴더에 둔다 — 로더는 매니페스트를 `VK_LAYER_PATH` 폴더에서 찾고 그 안 `library_path` 가 매니페스트 옆 DLL 을 가리킨다.
+# 매니페스트(.json)와 DLL 은 `Bin/ThirdParty/VulkanLayers/` 한 폴더에 둔다 — 로더는 매니페스트를 `VK_LAYER_PATH` 폴더에서 찾고 그 안 `library_path` 가 매니페스트 옆 DLL 을 가리킨다.
 # 폴더 이름은 `VulkanRHIDevice.cpp` 의 `kValidationLayerFolder` 와 같아야 한다. `Bin` 최상위에는 JSON 을 두지 않는다.
 function(sw_copy_vulkan_validation_runtime TARGET_NAME)
-	sw_copy_vcpkg_shared_lib(${TARGET_NAME} "VkLayer_khronos_validation" VulkanLayers)
-	sw_copy_vcpkg_file(${TARGET_NAME} "VkLayer_khronos_validation.json" VulkanLayers)
+	sw_copy_vcpkg_shared_lib(${TARGET_NAME} "VkLayer_khronos_validation" ${SW_THIRD_PARTY_FOLDER_NAME}/VulkanLayers)
+	sw_copy_vcpkg_file(${TARGET_NAME} "VkLayer_khronos_validation.json" ${SW_THIRD_PARTY_FOLDER_NAME}/VulkanLayers)
 endfunction()
 
 # ------------------------------------------------------------------------------
@@ -103,7 +103,7 @@ function(sw_copy_tracy_runtime TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 실행 파일 폴더 아래(`Bin/ThirdParty` · 검증 레이어는 `Bin/VulkanLayers`)에 놓을 런타임 DLL — 구성마다 실제로 쓰는 것만. `Bin` 최상위에는 두지 않는다(ModuleOutputs.cmake 머리말).
+# 실행 파일 폴더 아래(`Bin/ThirdParty` · 검증 레이어는 `Bin/ThirdParty/VulkanLayers`)에 놓을 런타임 DLL — 구성마다 실제로 쓰는 것만. `Bin` 최상위에는 두지 않는다(ModuleOutputs.cmake 머리말).
 #   DXC        : 개발 구성만 — 런타임 HLSL 컴파일 · DXIL 리플렉션 · 셰이더 쿠킹(배포 팩도 호스트 개발 빌드가 굽는다). 배포 구성은 컴파일러를 쓰지 않는다(언리얼도 셰이더 컴파일러는 쿠커 쪽에만 둔다).
 #   검증 레이어 : SW_VULKAN_VALIDATION 인 Windows 구성만(OutputLayout.cmake 의 정의 하나를 VulkanRHIDevice 도 매크로로 읽는다)
 #   Tracy      : 개발 빌드 · Windows · SW_ENABLE_TRACY (함수 안에서 거른다)
