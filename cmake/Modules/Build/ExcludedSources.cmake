@@ -61,8 +61,11 @@ endif()
 # 전용 서버 구성이 짓지 않는 소스 — 클라이언트 전용 폴더와 서버가 짓지 않는 엔진 폴더.
 # 전용 서버 구성의 표(아래)와 클라이언트 전용 형식 표(Source/Host/Server/CMakeLists.txt — Game 구성의 Server 도 만든다)가 이 목록 하나를 읽는다.
 set(SW_SERVER_EXCLUDED_SOURCE_PATTERNS ${SW_CLIENT_ONLY_SOURCE_PATTERNS})
+# 그 폴더의 `Interface/`(서버가 보는 창구, FolderLayout 4 절)는 서버도 짓는다. CMake 정규식에는 부정 전방 탐색이 없어 "바로 아래 파일이거나 이름이
+# `Interface` 가 아닌 하위 폴더" 를 글자마다 갈라 적는다. 판정 짝은 `Scripts/common/target_rules.py` 의 `is_blocked_by` 다.
+set(not_interface_path "([^/]+$|[^I/][^/]*/|I[^n/][^/]*/|In[^t/][^/]*/|Int[^e/][^/]*/|Inte[^r/][^/]*/|Inter[^f/][^/]*/|Interf[^a/][^/]*/|Interfa[^c/][^/]*/|Interfac[^e/][^/]*/|Interface[^/]+/)")
 foreach(engine_folder IN LISTS SW_SERVER_EXCLUDED_ENGINE_FOLDERS)
-	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/")
+	list(APPEND SW_SERVER_EXCLUDED_SOURCE_PATTERNS "/Source/Engine/${engine_folder}/${not_interface_path}")
 endforeach()
 # 창 없는 서버의 창 · 입력(`Headless/`)은 전용 서버 구성(Server 대상)만 짓는다 — Game 대상도 짓지 않는다(플랫폼 폴더가 같은 함수를 정의한다).
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _dedicatedServerOnlyFolders Headless "/" SW_DEDICATED_SERVER_ONLY_SOURCE_PATTERNS)

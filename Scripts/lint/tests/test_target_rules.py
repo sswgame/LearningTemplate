@@ -17,7 +17,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.config_file import ConfigError, require_config  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from common.target_rules import (MODULE_GUARD_GROUP, TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, collect_dev_allow_headers, collect_guards,  # noqa: E402
-                                      find_target_problems, read_guard_rules, read_target_rules)
+                                      find_target_problems, is_blocked_by, read_guard_rules, read_target_rules)
 
 DEBUG_DRAW = "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
 MONOTONIC_CLOCK = "Core/Time/MonotonicClock.h"
@@ -99,6 +99,12 @@ class TargetRuleTest(unittest.TestCase):
         self.require_none(f"Source/{server.rsplit('/', 1)[0]}/Fake.cpp", server)
         self.require_none("Source/Host/App/Fake.cpp", client)   # 전용 서버 구성이 타깃째 짓지 않는다([notBuilt])
         self.require_none("Test/Unit/Engine/Fake.cpp", server)   # 클라이언트 구성은 테스트를 짓지 않는다
+
+    def test_server_builds_interface_of_excluded_engine_folder(self) -> None:
+        self.assertTrue(is_blocked_by("Engine/Audio/Scene/Fake.h", "serverbuild", "Engine/Audio"))
+        self.assertTrue(is_blocked_by("Engine/Audio/Interfaces/Fake.h", "serverbuild", "Engine/Audio"))
+        self.assertFalse(is_blocked_by("Engine/Audio/Interface/Fake.h", "serverbuild", "Engine/Audio"))
+        self.assertTrue(is_blocked_by("Engine/Audio/Interface/Fake.h", "core", "Engine/Audio"))
 
     def test_allowed_header_is_the_only_exception(self) -> None:
         folder = self.find_kind_folder("EditorExtension")
