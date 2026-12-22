@@ -439,14 +439,10 @@ namespace sw::editor
     class EditorChromeScope; // Common/GUI/EditorChrome.h
     class EditorPopupScope;  // Common/Input/EditorInputGUI.h
 
-    // ------------------------------------------------------------------------------
-    // 1) 공유 위젯 클래스(색 타입은 Core 의 Color). 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)이다
-    // ------------------------------------------------------------------------------
-    // 2) 공유 위젯 클래스: Vec3, 컴포넌트 카드, 헤더, 칩, 프로퍼티 행
-    // ------------------------------------------------------------------------------
     class EditorTabScope;
     class EditorStyleScope;
 
+    /** @brief 에디터 창이 함께 쓰는 위젯 입구입니다. 색 타입은 Core 의 `Color` 이고, 에셋 끌어 놓기는 `{Asset, id}` 한 형식(`EditorInputGUI`)입니다. */
     class SW_EDITOR_API EditorWidgets
     {
     public:
