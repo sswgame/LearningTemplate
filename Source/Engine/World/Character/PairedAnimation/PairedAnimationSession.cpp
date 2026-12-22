@@ -362,24 +362,23 @@ namespace sw
             RoleState& role = _listRole[roleIndex];
             if ( role._stage == PairedAnimationRoleStage::Unbound || snapshot._listRole[roleIndex]._stage == PairedAnimationRoleStage::Waiting )
                 continue; // 기다리는 역할은 다음 갱신이 `start` 를 보고 들여보낸다
-            SkeletalAnimatorComponent* pAnimator = resolveAnimator( manager, role );
-            if ( pAnimator == nullptr ) // `assignParticipants` 가 해석했다
-                ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
-            const bool    bAnchor   = roleIndex == anchorIndex;
-            const float32 entryTime = bAnchor ? 0.0f : snapshot._listRole[roleIndex]._entryAnchorTime;
-            const float32 roleTime  = MathUtil::max( snapshot._anchorTime - entryTime, 0.0f );
+            // `assignParticipants` 가 해석했다.
+            SkeletalAnimatorComponent& animator  = internal::requireNonNull( resolveAnimator( manager, role ), SW_FUNCTION_SIGNATURE );
+            const bool                 bAnchor   = roleIndex == anchorIndex;
+            const float32              entryTime = bAnchor ? 0.0f : snapshot._listRole[roleIndex]._entryAnchorTime;
+            const float32              roleTime  = MathUtil::max( snapshot._anchorTime - entryTime, 0.0f );
             // 앵커는 끝나지 않았다(앵커 시각 < 타임라인 길이). 다른 역할은 클립이 이미 끝났거나 서버가 내보낸 것이다.
             const bool bClipDone = snapshot._listRole[roleIndex]._stage == PairedAnimationRoleStage::Exited || roleTime + MathUtil::kCoarseEpsilon >= role._clipLength.toSecondsFloat32();
             if ( bAnchor == false && bClipDone )
             {
                 role._stage = PairedAnimationRoleStage::Exited;
-                (void)pAnimator->crossfade( listRoleDef[roleIndex]._exitState, LoopMode::Loop, Duration::zero() ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
+                (void)animator.crossfade( listRoleDef[roleIndex]._exitState, LoopMode::Loop, Duration::zero() ); // 못 찾은 종료 상태는 `play` 가 오류로 남긴다
                 continue;
             }
-            startRolePlayback( *pAnimator, static_cast<uint32>( roleIndex ), Duration::zero() );
+            startRolePlayback( animator, static_cast<uint32>( roleIndex ), Duration::zero() );
             role._entryAnchorTime = entryTime;
             // 앵커 클립 길이는 타임라인 길이와 허용치 안에서 같다. 그 안에서 클립 끝을 넘는 시각만 끝으로 맞춘다.
-            [[maybe_unused]] const bool bSought = pAnimator->seekCurrentTime( MathUtil::min( roleTime, role._clipLength.toSecondsFloat32() ) );
+            [[maybe_unused]] const bool bSought = animator.seekCurrentTime( MathUtil::min( roleTime, role._clipLength.toSecondsFloat32() ) );
             SW_ASSERT( bSought ); // 시각은 0 이상이고 클립 길이를 넘지 않는다
         }
         return PairedAnimationStartResult::Started;
