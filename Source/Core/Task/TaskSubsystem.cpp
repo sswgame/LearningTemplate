@@ -322,7 +322,7 @@ namespace sw
         {
             // 디버거 · 프로파일러(Tracy)가 같은 이름을 본다. 번호는 워커 슬롯 번호다.
             fixed_string<constant::buffer::kMax32> threadName;
-            threadName.assignFormat( "Worker %#", workerIndex );
+            formatstring( threadName, "Worker %#", workerIndex );
             // 워커가 이미 목록을 읽고 있으므로 const 로 꺼낸다(비 const 첨자는 레이스 탐지기에 쓰기로 잡힌다).
             std::as_const( _listWorkerSlot )[workerIndex]->_thread = sw::thread( ThreadCreationKey{}, threadName.c_str(), &TaskSubsystem::workerLoop, this, workerIndex );
         }

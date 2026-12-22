@@ -75,7 +75,7 @@ SW_TEST_CASE( LightGridTest, PointsInsideALightSphereSeeThatLight )
                     const sw::float3 point = sw::float3{ sphere._x, sphere._y, sphere._z } + scaled;
                     grid.collectLights( point, listFound );
                     sw::fixed_string<sw::constant::buffer::kMax128> message;
-                    message.assignFormat( "light %# missing at cluster %#", lightIndex, grid.computeClusterIndex( point ) );
+                    formatstring( message, "light %# missing at cluster %#", lightIndex, grid.computeClusterIndex( point ) );
                     SW_EXPECT_TRUE_MSG( Internal::containsLight( listFound, lightIndex ), message );
                     SW_EXPECT_TRUE( Internal::containsLight( listFound, 0u ) );
                 }
@@ -110,7 +110,7 @@ SW_TEST_CASE( LightGridTest, FarClustersAndHiddenLightsAreCulled )
     }
     SW_EXPECT_TRUE( entryCount > 0u );
     sw::fixed_string<sw::constant::buffer::kMax128> message;
-    message.assignFormat( "작은 점광 하나가 클러스터 %# 개를 덮는다", entryCount );
+    formatstring( message, "작은 점광 하나가 클러스터 %# 개를 덮는다", entryCount );
     SW_EXPECT_TRUE_MSG( entryCount < sw::shaderslot::lightgrid::kClusterCount / 8u, message );
     const sw::vector<uint32>& listWord  = grid.getWords();
     const uint32              indexBase = listWord[sw::shaderslot::lightgrid::kWordIndexBase];

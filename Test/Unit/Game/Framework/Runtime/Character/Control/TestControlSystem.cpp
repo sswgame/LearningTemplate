@@ -549,13 +549,13 @@ SW_TEST_CASE( ControlSystemTest, SchemaNamesPastTheIntentSlotsAreNotFound )
     vector<hashed_string>                  listButton;
     for ( int32 index = 0; index <= ControlIntent::kButtonCount; ++index )
     {
-        name.assignFormat( "B%#", index );
+        formatstring( name, "B%#", index );
         listButton.push_back( hashed_string( name.c_str() ) );
     }
     vector<hashed_string> listAnalog;
     for ( int32 index = 0; index <= ControlIntent::kAnalogCount; ++index )
     {
-        name.assignFormat( "A%#", index );
+        formatstring( name, "A%#", index );
         listAnalog.push_back( hashed_string( name.c_str() ) );
     }
     rig._pPawn->setButtonNames( listButton );

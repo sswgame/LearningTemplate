@@ -615,7 +615,7 @@ namespace sw
             if ( bBaseField == false && AnimationNotifyTableInternal::findParamDef( listDef, pName ) == nullptr )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                message.assignFormatTruncated( "has unknown argument '%#' for handler '%#'", pName, entry._handlerName.c_str() );
+                formatTruncated( message, "has unknown argument '%#' for handler '%#'", pName, entry._handlerName.c_str() );
                 reader.addError( "Character.NotifyArgumentUnknown", node, message );
             }
         }
@@ -629,7 +629,7 @@ namespace sw
             else if ( def._bRequired )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                message.assignFormatTruncated( "needs argument '%#' for handler '%#'", def._pName, entry._handlerName.c_str() );
+                formatTruncated( message, "needs argument '%#' for handler '%#'", def._pName, entry._handlerName.c_str() );
                 reader.addError( "Character.NotifyArgumentMissing", node, message );
             }
             else

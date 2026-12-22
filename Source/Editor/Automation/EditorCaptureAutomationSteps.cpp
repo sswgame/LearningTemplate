@@ -159,7 +159,7 @@ namespace sw::editor
                         // 까닭 글은 실행기가 글을 쓸 차례(`isWaitingForDue`)에만 짓는다 - 나머지 프레임은 앞 글이 남는다.
                         fixed_string<constant::buffer::kMax512> waitingFor;
                         if ( runner.isWaitingForDue() )
-                            waitingFor.assignFormatTruncated( "%# before the UI capture", pPending->_stability.describeWait() );
+                            formatTruncated( waitingFor, "%# before the UI capture", pPending->_stability.describeWait() );
                         return runner.holdUntilReady( step, input, false, std::numeric_limits<uint32>::max(), waitingFor );
                     }
                     pPending->_bStable = true;

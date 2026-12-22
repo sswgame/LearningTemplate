@@ -35,7 +35,7 @@ namespace sw
     hashed_string SurfaceParameterNames::makeRegion( uint32 region, uint32 chunk )
     {
         fixed_string<constant::buffer::kMax256> text;
-        text.assignFormat( "_surfaceRegion%#Chunk%#", region, chunk );
+        formatstring( text, "_surfaceRegion%#Chunk%#", region, chunk );
         return hashed_string( text.c_str() );
     }
 

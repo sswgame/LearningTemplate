@@ -65,7 +65,7 @@ namespace sw::editor
             static void drawNumberCell( int32 value )
             {
                 fixed_string<constant::buffer::kMax32> text;
-                text.assignFormat( "%#", value );
+                formatstring( text, "%#", value );
                 drawRightAligned( text.c_str(), false );
             }
 

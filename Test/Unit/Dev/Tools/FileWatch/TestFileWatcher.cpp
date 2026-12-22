@@ -102,7 +102,7 @@ SW_TEST_CASE( FileWatcherTest, QueueCapCollapsesIntoSingleRescan )
     for ( uint32 pushIndex = 0; pushIndex < kPushCount; ++pushIndex )
     {
         sw::fixed_string<sw::constant::buffer::kMax32> filename;
-        filename.assignFormat( "file%#", pushIndex );
+        formatstring( filename, "file%#", pushIndex );
         watcher.push( sw::FileWatcherAction::Modified, filename.view() );
     }
 

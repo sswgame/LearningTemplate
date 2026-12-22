@@ -86,7 +86,7 @@ namespace sw
             static hashed_string makeOptionName( uint32 index )
             {
                 fixed_string<constant::buffer::kMax32> name;
-                name.assignFormat( "option%#", index );
+                formatstring( name, "option%#", index );
                 return hashed_string( name.c_str() );
             }
         };

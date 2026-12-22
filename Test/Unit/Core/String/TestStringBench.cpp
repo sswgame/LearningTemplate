@@ -1,6 +1,6 @@
 /**
  * @file TestStringBench.cpp
- * @brief `hashed_string` 읽기 · 리터럴 생성, `StringBuilder` 이어 붙이기(`ensureCapacity`), `formatTruncated` 리터럴 구간 쓰기, 서식 쓰기(`appendFormat` · `assignFormat`) 한 번의 비용입니다. 값을 로그(`StringBenchTest.*`)로 남긴다.
+ * @brief `hashed_string` 읽기 · 리터럴 생성, `StringBuilder` 이어 붙이기(`ensureCapacity`), `formatTruncated` 리터럴 구간 쓰기, 서식 쓰기(`appendFormat` · `formatstring`) 한 번의 비용입니다. 값을 로그(`StringBenchTest.*`)로 남긴다.
  * @details 재는 법: 검사를 끈 Release(`Ninja-Release-NoChecks`)와 같은 구성에 `SW_ENABLE_STL_CONTAINER=ON` 을 더한 빌드에서 `App --test --test-run-disabled --test-filter=StringBenchTest.*` 5 번, 줄마다 중앙값.
  *          값은 연산 1000 번의 ns 다. 결과 합(`checksum`)을 함께 찍어 최적화가 루프를 지우지 못하게 한다.
  */
@@ -193,7 +193,7 @@ SW_TEST_CASE( StringBenchTest, FormatPrefixCost, ._tags = "bench", ._disabledRea
 
 /**
  * @brief [StringBenchTest] 서식 쓰기 한 번의 비용입니다 — `StringBuilder<256>::appendFormat`(스택 안), 넘쳐 힙으로 한 번 늘려 다시 쓰는 `StringBuilder<16>`,
- *        `fixed_string::assignFormat`. C14 관문(10 % 넘게 느려지면 멈춤)의 기준 줄입니다.
+ *        `formatstring( fixed_string& )`. C14 관문(10 % 넘게 느려지면 멈춤)의 기준 줄입니다.
  */
 SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._tags = "bench", ._disabledReason = "bench - Release 에서 --test-run-disabled 로 돌린다", ._timeout = Duration::fromSeconds( 600 ) )
 {
@@ -221,10 +221,10 @@ SW_TEST_CASE( StringBenchTest, FormatAppendCost, ._tags = "bench", ._disabledRea
     const Stopwatch  fixedWatch;
     for ( uint32 round = 0; round < Internal::kRepeatCount; ++round )
     {
-        text.assignFormat( kFormat, round, 1.5f, -2.25f, "Idle" );
+        formatstring( text, kFormat, round, 1.5f, -2.25f, "Idle" );
         checksum += text.size();
     }
-    SW_LOG_INFO_ID( "StringBenchTest.FormatAppendCost", "format: StringBuilder stack %# / StringBuilder heap retry %# / fixed_string assignFormat %# ns per 1000 (checksum %#)",
+    SW_LOG_INFO_ID( "StringBenchTest.FormatAppendCost", "format: StringBuilder stack %# / StringBuilder heap retry %# / fixed_string formatstring %# ns per 1000 (checksum %#)",
                     Internal::toNanosPer1000( stackNanos, Internal::kRepeatCount ), Internal::toNanosPer1000( growNanos, Internal::kRepeatCount ),
                     Internal::toNanosPer1000( fixedWatch.getElapsed().toNanoseconds(), Internal::kRepeatCount ), checksum );
     SW_EXPECT_TRUE( checksum > 0 );

@@ -85,7 +85,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             const bool                              bHasPixel = ContainerUtil::containsIf( listRequest, [&request]( const ShaderCookRequest& other )
                                          { return other._stage == ShaderStage::Pixel && other._permutationHash == request._permutationHash && other._shaderPath == request._shaderPath; } );
             fixed_string<constant::buffer::kMax512> message;
-            message.assignFormatTruncated( "%# depth variant of %# has no pixel shader request", passDefine, request._shaderPath );
+            formatTruncated( message, "%# depth variant of %# has no pixel shader request", passDefine, request._shaderPath );
             SW_EXPECT_TRUE_MSG( bHasPixel, message );
         }
         SW_EXPECT_TRUE( discardVariantCount > 0u ); // 불투명 머티리얼마다 등장 디더 변형을 굽는다(4 단계)
@@ -107,7 +107,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
             bCooked = bCooked || request._shaderPath == normPath;
         }
         fixed_string<constant::buffer::kMax512> message;
-        message.assignFormatTruncated( "%# (%#) is not in the shader cook requests", name, normPath );
+        formatTruncated( message, "%# (%#) is not in the shader cook requests", name, normPath );
         SW_EXPECT_TRUE_MSG( bCooked, message );
     }
     SW_EXPECT_TRUE( shaderFieldCount > 10u );
@@ -159,7 +159,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
             continue;
         ++materialRequestCount;
         fixed_string<constant::buffer::kMax512> message;
-        message.assignFormatTruncated( "%# [%#] is requested for a material without %#", request._shaderPath, request._entryPoint, kMaterialTextureCountDefine );
+        formatTruncated( message, "%# [%#] is requested for a material without %#", request._shaderPath, request._entryPoint, kMaterialTextureCountDefine );
         SW_EXPECT_TRUE_MSG( MaterialPermutation::hasDefineName( request._listPermutation, kMaterialTextureCountDefine ), message );
     }
     SW_EXPECT_TRUE( materialRequestCount > 0u );

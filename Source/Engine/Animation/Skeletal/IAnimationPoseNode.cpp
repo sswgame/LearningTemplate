@@ -509,7 +509,7 @@ namespace sw
         for ( uint32 inputIndex = 0; inputIndex < pType->_inputCount; ++inputIndex )
         {
             fixed_string<constant::buffer::kMax32> inputName;
-            inputName.assignFormat( "Input%#", inputIndex + 1u );
+            formatstring( inputName, "Input%#", inputIndex + 1u );
             outDef._listInput.push_back( hashed_string( inputName.view() ) );
         }
         if ( pType->_fillDefault != nullptr )

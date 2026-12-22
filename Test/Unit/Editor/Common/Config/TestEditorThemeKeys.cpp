@@ -170,13 +170,13 @@ SW_TEST_CASE( EditorThemeKeys, EveryCodeKeyIsInEveryTheme )
         for ( const string& key : scan._uniqueColorKey )
         {
             fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "%# has no _color %#", theme._name, key );
+            formatTruncated( message, "%# has no _color %#", theme._name, key );
             SW_EXPECT_TRUE_MSG( theme.findColor( hashed_string( string_view( key ) ) ) != nullptr, message.c_str() );
         }
         for ( const string& key : scan._uniqueMetricKey )
         {
             fixed_string<constant::buffer::kMax256> message;
-            message.assignFormatTruncated( "%# has no _metric %#", theme._name, key );
+            formatTruncated( message, "%# has no _metric %#", theme._name, key );
             SW_EXPECT_TRUE_MSG( theme.findMetric( hashed_string( string_view( key ) ) ) != nullptr, message.c_str() );
         }
     }
@@ -192,26 +192,26 @@ SW_TEST_CASE( EditorThemeKeys, EveryThemeKeyIsUsedAndEveryThemeHasTheSameKeys )
         string                                  mismatchKey;
         const bool                              bMismatch = EditorThemeTokens::findKeyMismatch( listTheme.front(), theme, mismatchKey );
         fixed_string<constant::buffer::kMax256> message;
-        message.assignFormatTruncated( "%# differs in key %#", theme._name, mismatchKey );
+        formatTruncated( message, "%# differs in key %#", theme._name, mismatchKey );
         SW_EXPECT_FALSE_MSG( bMismatch, message.c_str() );
     }
     // 남은 키: 매크로로도, 키 글자로도(`"Typography.FontSize"` — 테마 서브시스템보다 먼저 읽는 곳) 쓰지 않는 토큰은 지운다.
     const auto isUsed = [&scan]( const string& key, const unordered_set<string>& uniqueMacroKey )
     {
         fixed_string<constant::buffer::kMax128> quotedKey;
-        quotedKey.assignFormatTruncated( "\"%#\"", key );
+        formatTruncated( quotedKey, "\"%#\"", key );
         return uniqueMacroKey.count( key ) > 0 || scan._allText.find( quotedKey.view() ) != string::npos;
     };
     for ( const auto& [key, color] : listTheme.front()._mapColor )
     {
         fixed_string<constant::buffer::kMax256> message;
-        message.assignFormatTruncated( "_color %# is in the theme but no code uses it", key.c_str() );
+        formatTruncated( message, "_color %# is in the theme but no code uses it", key.c_str() );
         SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._uniqueColorKey ), message.c_str() );
     }
     for ( const auto& [key, value] : listTheme.front()._mapMetric )
     {
         fixed_string<constant::buffer::kMax256> message;
-        message.assignFormatTruncated( "_metric %# is in the theme but no code uses it", key.c_str() );
+        formatTruncated( message, "_metric %# is in the theme but no code uses it", key.c_str() );
         SW_EXPECT_TRUE_MSG( isUsed( key.c_str(), scan._uniqueMetricKey ), message.c_str() );
     }
 }

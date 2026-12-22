@@ -307,20 +307,20 @@ SW_TEST_CASE( DDSLoaderTest, FormatSizeTableCoversTheLegacyTables )
     for ( const auto& [dxgiFormat, row] : DDSFormat::getFormatTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
-        text.assignFormat( "DXGI %# has a bad block", dxgiFormat );
+        formatstring( text, "DXGI %# has a bad block", dxgiFormat );
         SW_EXPECT_TRUE_MSG( row._blockBytes > 0, text );
         SW_EXPECT_TRUE_MSG( ( row._blockWidth == 1 && row._blockHeight == 1 ) || ( row._blockWidth == 4 && row._blockHeight == 4 ), text );
     }
     for ( const DDSLegacyFourCC& row : DDSLoader::getLegacyFourCCTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
-        text.assignFormat( "legacy FourCC maps to DXGI %# which has no size", row._dxgiFormat );
+        formatstring( text, "legacy FourCC maps to DXGI %# which has no size", row._dxgiFormat );
         SW_EXPECT_TRUE_MSG( DDSFormat::findRow( row._dxgiFormat ) != nullptr, text );
     }
     for ( const DDSLegacyRGBMask& row : DDSLoader::getLegacyRGBMaskTable() )
     {
         fixed_string<constant::buffer::kMax64> text;
-        text.assignFormat( "legacy RGB mask maps to DXGI %# which has no size", row._dxgiFormat );
+        formatstring( text, "legacy RGB mask maps to DXGI %# which has no size", row._dxgiFormat );
         SW_EXPECT_TRUE_MSG( DDSFormat::findRow( row._dxgiFormat ) != nullptr, text );
     }
 }

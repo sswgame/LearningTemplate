@@ -34,14 +34,14 @@ namespace sw::editor
             static string formatDistanceRange( float64 minDistance, float64 maxDistance )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                text.assignFormat( "%# .. %# m", Fmt( minDistance, Format().precision( 2 ) ), Fmt( maxDistance, Format().precision( 2 ) ) );
+                formatstring( text, "%# .. %# m", Fmt( minDistance, Format().precision( 2 ) ), Fmt( maxDistance, Format().precision( 2 ) ) );
                 return text.toString();
             }
 
             static string formatFade( Duration fadeInSeconds, Duration fadeOutSeconds )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                text.assignFormat( "in %# s / out %# s", Fmt( fadeInSeconds.toSeconds(), Format().precision( 2 ) ), Fmt( fadeOutSeconds.toSeconds(), Format().precision( 2 ) ) );
+                formatstring( text, "in %# s / out %# s", Fmt( fadeInSeconds.toSeconds(), Format().precision( 2 ) ), Fmt( fadeOutSeconds.toSeconds(), Format().precision( 2 ) ) );
                 return text.toString();
             }
 
@@ -49,9 +49,9 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax128> text;
                 if ( low == high )
-                    text.assignFormatTruncated( "%# %#", Fmt( low, Format().precision( 2 ) ), pUnit );
+                    formatTruncated( text, "%# %#", Fmt( low, Format().precision( 2 ) ), pUnit );
                 else
-                    text.assignFormatTruncated( "%# .. %# %#", Fmt( low, Format().precision( 2 ) ), Fmt( high, Format().precision( 2 ) ), pUnit );
+                    formatTruncated( text, "%# .. %# %#", Fmt( low, Format().precision( 2 ) ), Fmt( high, Format().precision( 2 ) ), pUnit );
                 return text.toString();
             }
 
@@ -258,7 +258,7 @@ namespace sw::editor
         if ( seconds < 0.0f )
             return string{ SW_LOCKEY( "EditorAudioEvents", "RemainingLoop" ) };
         fixed_string<constant::buffer::kMax32> text;
-        text.assignFormat( "%# s", Fmt( seconds, Format().precision( 2 ) ) );
+        formatstring( text, "%# s", Fmt( seconds, Format().precision( 2 ) ) );
         return text.toString();
     }
 

@@ -68,9 +68,9 @@ namespace sw
                     }
                     fixed_string<constant::buffer::kMax256> label;
                     if ( pDef != nullptr )
-                        label.assignFormatTruncated( "use %# (%#)", pObject->getName().c_str(), pDef->_id.c_str() );
+                        formatTruncated( label, "use %# (%#)", pObject->getName().c_str(), pDef->_id.c_str() );
                     else
-                        label.assignFormatTruncated( "use %#", pObject->getName().c_str() );
+                        formatTruncated( label, "use %#", pObject->getName().c_str() );
                     writer.addLine( label.view(), value.view() );
                 }
                 for ( const ZoneVolumeComponent* pVolume : registry.getAll<ZoneVolumeComponent>() )
@@ -79,7 +79,7 @@ namespace sw
                     if ( pObject == nullptr )
                         continue;
                     fixed_string<constant::buffer::kMax256> label;
-                    label.assignFormatTruncated( "volume %#", pObject->getName().c_str() );
+                    formatTruncated( label, "volume %#", pObject->getName().c_str() );
                     writer.addLineFormat( label.view(), "%# inside", static_cast<uint64>( pVolume->getTracker().getOccupants().size() ) );
                 }
             }

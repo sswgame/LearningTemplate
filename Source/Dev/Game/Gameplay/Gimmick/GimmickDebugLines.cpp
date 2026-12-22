@@ -47,7 +47,7 @@ namespace sw
             if ( kind._floatStateCount > 0 )
                 value.appendFormat( "  value %#", circuit.getActuatorValue( node ) );
             fixed_string<constant::buffer::kMax128> label;
-            label.assignFormatTruncated( "%# (%#)", circuit.getNodeID( node ).c_str(), kind._name.c_str() );
+            formatTruncated( label, "%# (%#)", circuit.getNodeID( node ).c_str(), kind._name.c_str() );
             writer.addLine( label.view(), value.view() );
         }
         vector<GimmickOutputTransition> listTransition;
@@ -56,7 +56,7 @@ namespace sw
         {
             const GimmickNodeKind&                 kind = circuit.getKind( it->_node );
             fixed_string<constant::buffer::kMax32> label;
-            label.assignFormat( "step %#", it->_stepIndex );
+            formatstring( label, "step %#", it->_stepIndex );
             StringBuilder<constant::buffer::kMax256> value;
             value.appendFormat( "%# ", circuit.getNodeID( it->_node ).c_str() );
             appendPortNames( value, kind._listOutput, it->_beforeBits );

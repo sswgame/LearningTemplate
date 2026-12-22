@@ -94,7 +94,7 @@ namespace sw::editor
                     {
                         ImGui::TableNextColumn();
                         fixed_string<constant::buffer::kMax32> copies;
-                        copies.assignFormat( "%#", row._copyCount );
+                        formatstring( copies, "%#", row._copyCount );
                         EditorChrome::alignNextRight( ImGui::CalcTextSize( copies.c_str() ).x );
                         ImGui::TextUnformatted( copies.c_str() );
                     }

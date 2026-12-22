@@ -348,7 +348,7 @@ namespace
                 {
                     hashed_string&                          label = *static_cast<hashed_string*>( pValue );
                     fixed_string<constant::buffer::kMax256> text;
-                    text.assignFormatTruncated( "%#x", label.c_str() );
+                    formatTruncated( text, "%#x", label.c_str() );
                     label = hashed_string( text.c_str() );
                     return true;
                 }

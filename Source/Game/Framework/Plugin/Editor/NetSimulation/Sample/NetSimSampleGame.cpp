@@ -62,7 +62,7 @@ namespace sw
             static hashed_string makeAvatarName( uint32 netObjectID )
             {
                 fixed_string<constant::buffer::kMax32> name;
-                name.assignFormat( "Avatar%#", netObjectID );
+                formatstring( name, "Avatar%#", netObjectID );
                 return hashed_string( name.view() );
             }
 

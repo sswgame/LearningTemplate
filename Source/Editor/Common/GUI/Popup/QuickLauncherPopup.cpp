@@ -84,7 +84,7 @@ namespace sw::editor
             static void measureBadge( const utf8* pCategory, float32& inoutWidest )
             {
                 fixed_string<constant::buffer::kMax32> badge;
-                badge.assignFormatTruncated( "[%#]", pCategory );
+                formatTruncated( badge, "[%#]", pCategory );
                 inoutWidest = MathUtil::max( inoutWidest, ImGui::CalcTextSize( badge.c_str() ).x );
             }
 
@@ -129,7 +129,7 @@ namespace sw::editor
 
                 const Color                            categoryColor = getCategoryColor( item );
                 fixed_string<constant::buffer::kMax32> badge;
-                badge.assignFormatTruncated( "[%#]", item._category.c_str() );
+                formatTruncated( badge, "[%#]", item._category.c_str() );
 
                 pDrawList->AddText( ImVec2( cursor.x + layout._badgeX, textY ), EditorColorUtil::toImU32( categoryColor ), badge.c_str() );
 
@@ -346,7 +346,7 @@ namespace sw::editor
             [bEnterPressed]( const EditorSearchItem& item, bool bSelected, float32 detailX )
         {
             fixed_string<constant::buffer::kMax256> labelBuffer;
-            labelBuffer.assignFormatTruncated( "[%#] %#", item._category.c_str(), item._title.c_str() );
+            formatTruncated( labelBuffer, "[%#] %#", item._category.c_str(), item._title.c_str() );
             const bool bEnterOnSelected = bSelected && bEnterPressed;
             const bool bChosen          = EditorWidgets::drawSelectable( { labelBuffer.c_str(), bSelected } ) || bEnterOnSelected;
             if ( item._detail.empty() == false )

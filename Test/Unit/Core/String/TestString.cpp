@@ -178,7 +178,7 @@ SW_TEST_CASE( StringTest, HashedString )
     SW_EXPECT_EQUAL( defaultString.getHash(), sw::hashed_string( "None" ).getHash() );
     // 로그 포매터는 이름을 표시 글로 쓴다
     sw::fixed_string<64> formatted;
-    formatted.assignFormatTruncated( "[%#][%#]", defaultString, str1 );
+    formatTruncated( formatted, "[%#][%#]", defaultString, str1 );
     SW_EXPECT_EQUAL( sw::string_view( "[None][TestKey]" ), sw::string_view( formatted.c_str() ) );
 }
 
@@ -189,9 +189,9 @@ SW_TEST_CASE( StringTest, HashedString )
 SW_TEST_CASE( StringTest, ErrorFormatsAsMessageAndDetail )
 {
     sw::fixed_string<sw::constant::buffer::kMax64> text;
-    text.assignFormatTruncated( "[%#]", sw::Error{ sw::ErrorKind::NotFound, "no such file", "a/b.xml" } );
+    formatTruncated( text, "[%#]", sw::Error{ sw::ErrorKind::NotFound, "no such file", "a/b.xml" } );
     SW_EXPECT_EQUAL( sw::string_view( "[no such file: a/b.xml]" ), text.view() );
-    text.assignFormatTruncated( "[%#]", sw::Error{ sw::ErrorKind::InvalidArgument, "not a boolean" } );
+    formatTruncated( text, "[%#]", sw::Error{ sw::ErrorKind::InvalidArgument, "not a boolean" } );
     SW_EXPECT_EQUAL( sw::string_view( "[not a boolean]" ), text.view() );
 }
 
@@ -720,13 +720,13 @@ SW_TEST_CASE( StringTest, FixedStringExtendedOperations )
 }
 
 /**
- * @brief [StringTest] fixed_string 에 assignFormat · data() 로 쓴 뒤 size() 와 뷰가 맞다
+ * @brief [StringTest] fixed_string 에 formatstring · data() 로 쓴 뒤 size() 와 뷰가 맞다
  */
 SW_TEST_CASE( StringTest, FixedStringFormatAndAutoSync )
 {
-    // 1) assignFormat 동작 및 자동 길이 동기화
+    // 1) formatstring 동작 및 자동 길이 동기화
     sw::fixed_string<sw::constant::buffer::kMax64> stringFormat;
-    stringFormat.assignFormat( "Item #%#: %# (%#)", 42, "Potion", sw::Fmt( 12.5, sw::Format( 2 ) ) );
+    formatstring( stringFormat, "Item #%#: %# (%#)", 42, "Potion", sw::Fmt( 12.5, sw::Format( 2 ) ) );
     SW_EXPECT_FALSE( stringFormat.empty() );
     SW_EXPECT_EQUAL( sw::string_view( "Item #42: Potion (12.50)" ), sw::string_view( stringFormat.c_str() ) );
     SW_EXPECT_EQUAL( sw::StringUtil::strlen( "Item #42: Potion (12.50)" ), stringFormat.size() );
@@ -895,9 +895,9 @@ SW_TEST_CASE( StringTest, FixedStringBoundaryAndMaxCapacity )
 
     // 서식 글도 용량 16 을 다 쓴다. 넘치면 자르는 이름에서만 끝 세 칸을 잘림 표지로 바꾼다
     sw::fixed_string<16> fmtMax;
-    fmtMax.assignFormat( "%#", "0123456789ABCDEF" );
+    formatstring( fmtMax, "%#", "0123456789ABCDEF" );
     SW_EXPECT_EQUAL( sw::string_view( "0123456789ABCDEF" ), fmtMax.view() );
-    fmtMax.assignFormatTruncated( "%#", "0123456789ABCDEFG" );
+    formatTruncated( fmtMax, "%#", "0123456789ABCDEFG" );
     SW_EXPECT_EQUAL( 16u, fmtMax.size() );
     SW_EXPECT_EQUAL( sw::string_view( "0123456789ABC..." ), sw::string_view( fmtMax.c_str() ) );
     SW_EXPECT_EQUAL( '\0', fmtMax.data()[16] );
@@ -1438,65 +1438,56 @@ SW_TEST_CASE( StringTest, FormatIntoReportsLengthAndTruncation )
 
 namespace
 {
-    /** @brief `TText::assignFormat( 서식, Args... )` 가 컴파일되면 true 입니다(인자 형식이 넘침 정책을 고르는지 컴파일 때 본다). */
+    /** @brief `formatstring( TText&, 서식, Args... )` 가 컴파일되면 true 입니다(인자 형식이 넘침 정책을 고르는지 컴파일 때 본다). */
     template <typename TVoid, typename TText, typename... Args>
-    struct CanAssignFormatInternal : std::false_type
+    struct CanFormatstringInternal : std::false_type
     {
     };
 
     template <typename TText, typename... Args>
-    struct CanAssignFormatInternal<std::void_t<decltype( std::declval<TText&>().assignFormat( std::declval<sw::string_view>(), std::declval<Args>()... ) )>, TText, Args...>
+    struct CanFormatstringInternal<std::void_t<decltype( formatstring( std::declval<TText&>(), std::declval<sw::string_view>(), std::declval<Args>()... ) )>, TText, Args...>
         : std::true_type
     {
     };
 
     template <typename... Args>
-    constexpr bool kCanAssignFormatInternal = CanAssignFormatInternal<void, sw::fixed_string<8>, Args...>::value;
+    constexpr bool kCanFormatstringInternal = CanFormatstringInternal<void, sw::fixed_string<8>, Args...>::value;
 } // namespace
 
 /**
- * @brief [StringTest] `fixed_string` 서식의 넘침은 인자 형식이 정한다. 수 · 글자 상수만 받는 `assignFormat`, 잘라 표지를 붙이는 `*Truncated`, 넘치면 빈 글과 잘림 결과를 주는 `tryAssignFormat`
+ * @brief [StringTest] `fixed_string` 서식의 넘침은 인자 형식이 정한다. 수 · 글자 상수만 받는 `formatstring`, 잘라 표지를 붙이는 `formatTruncated`, 넘치면 빈 글과 잘림 결과를 주는 `formatInto`
  * @details 대입은 앞 글보다 짧아도 꼬리를 0 으로 채운다(`data()` 로 직접 쓴 뒤 `size()` 가 맞아야 한다). 길이를 아는 서식이 넘치면 멈추므로 여기서 부르지 않는다.
  */
 SW_TEST_CASE( StringTest, FixedStringFormatOverflowFollowsArgumentTypes )
 {
     sw::fixed_string<8> text;
-    text.assignFormat( "%#-%#", 1234, "xyz" );
+    formatstring( text, "%#-%#", 1234, "xyz" );
     SW_EXPECT_EQUAL( sw::string_view( "1234-xyz" ), text.view() );
 
-    text.assignFormat( "%#", 7 );
+    formatstring( text, "%#", 7 );
     SW_EXPECT_EQUAL( sw::string_view( "7" ), text.view() );
     SW_EXPECT_EQUAL( utf8{ 0 }, text.c_str()[2] );
 
     // 글 인자(이름 · 경로 · 까닭)는 실행 때에야 길이를 알아 넘치면 멈추는 이름으로는 컴파일되지 않는다. 용량보다 긴 글자 배열도 거른다.
-    static_assert( kCanAssignFormatInternal<int32, const utf8 ( & )[4], float32, bool, sw::Format::Base, const void*, decltype( sw::Fmt( 255, sw::Format().hex() ) )> );
-    static_assert( kCanAssignFormatInternal<sw::string_view> == false );
-    static_assert( kCanAssignFormatInternal<const utf8*> == false );
-    static_assert( kCanAssignFormatInternal<const sw::string&> == false );
-    static_assert( kCanAssignFormatInternal<const sw::fixed_string<4>&> == false );
-    static_assert( kCanAssignFormatInternal<const utf8 ( & )[16]> == false );
+    static_assert( kCanFormatstringInternal<int32, const utf8 ( & )[4], float32, bool, sw::Format::Base, const void*, decltype( sw::Fmt( 255, sw::Format().hex() ) )> );
+    static_assert( kCanFormatstringInternal<sw::string_view> == false );
+    static_assert( kCanFormatstringInternal<const utf8*> == false );
+    static_assert( kCanFormatstringInternal<const sw::string&> == false );
+    static_assert( kCanFormatstringInternal<const sw::fixed_string<4>&> == false );
+    static_assert( kCanFormatstringInternal<const utf8 ( & )[16]> == false );
 
     // (b) 표시 · 로그 · 보고 글: 넘치면 글자 경계에서 잘라 끝에 표지를 붙인다. 꼬리는 0 이다.
-    text.assignFormatTruncated( "%#/%#", 7, sw::string_view( "abcdefgh" ) );
+    formatTruncated( text, "%#/%#", 7, sw::string_view( "abcdefgh" ) );
     SW_EXPECT_EQUAL( sw::string_view( "7/abc..." ), text.view() );
-    text.assignFormatTruncated( "%#", sw::string_view( "가나다" ) ); // 9 바이트 — 표지 자리 3 바이트를 비우면 "가" 까지만 든다
+    formatTruncated( text, "%#", sw::string_view( "가나다" ) ); // 9 바이트 — 표지 자리 3 바이트를 비우면 "가" 까지만 든다
     SW_EXPECT_EQUAL( sw::string_view( "가..." ), text.view() );
     SW_EXPECT_EQUAL( utf8{ 0 }, text.c_str()[7] );
 
-    // 이어 붙이기는 남은 칸이 표지보다 작으면 앞 글을 물려 표지 자리를 낸다.
-    text.assignFormat( "%#", 123456 );
-    text.appendFormatTruncated( "%#", sw::string_view( "xyz" ) );
-    SW_EXPECT_EQUAL( sw::string_view( "12345..." ), text.view() );
-    text.assignFormat( "%#", 7 );
-    text.appendFormatTruncated( "/%#", 8 );
-    text.appendFormatTruncated( "%03d", 5 );
-    SW_EXPECT_EQUAL( sw::string_view( "7/8005" ), text.view() );
-
     // (a) 잘리면 안 되는 글(키 · 경로): 넘치면 빈 글로 두고 잘림을 담은 결과를 돌려준다. 잘린 앞부분을 키로 쓰지 않게 한다.
-    const sw::FormatResult fitted = text.tryAssignFormat( "k/%#", sw::string_view( "ab" ) );
+    const sw::FormatResult fitted = formatInto( text, "k/%#", sw::string_view( "ab" ) );
     SW_EXPECT_FALSE( fitted.isTruncated() );
     SW_EXPECT_EQUAL( sw::string_view( "k/ab" ), text.view() );
-    const sw::FormatResult overflowed = text.tryAssignFormat( "k/%#", sw::string_view( "abcdefgh" ) );
+    const sw::FormatResult overflowed = formatInto( text, "k/%#", sw::string_view( "abcdefgh" ) );
     SW_EXPECT_TRUE( overflowed.isTruncated() );
     SW_EXPECT_EQUAL( 10u, overflowed.getRequiredLength() );
     SW_EXPECT_TRUE( text.empty() );
@@ -1515,7 +1506,7 @@ SW_TEST_CASE( StringTest, FixedStringFormatOverflowFollowsArgumentTypes )
 
 /**
  * @brief [StringTest] 길이에 끝이 없는 진행 글을 고정 버퍼 대기 글에 담아도 멈추지 않고 잘려 표지가 붙는다(에디터 자체 테스트 대기 글 282 자 넘침 멈춤의 꼴)
- * @details 2e67c1b64a 전에는 `fixed_string<256>::assignFormat( "editor self tests (%#)", 진행 글 )` 이 넘침 멈춤으로 에디터를 네 백엔드에서 죽였다.
+ * @details 2e67c1b64a 전에는 `fixed_string<256>` 에 `"editor self tests (%#)"` 과 진행 글을 넣는 서식이 넘침 멈춤으로 에디터를 네 백엔드에서 죽였다.
  *          지금은 그 호출이 컴파일되지 않고, 표시 글 이름은 잘라 표지를 붙인다. 실패 보고(`self test %#: %#`)도 같다.
  */
 SW_TEST_CASE( StringTest, UnknownLengthWaitTextIsTruncatedNotHalted )
@@ -1525,10 +1516,10 @@ SW_TEST_CASE( StringTest, UnknownLengthWaitTextIsTruncatedNotHalted )
     {
         progress += "Inspector.ReorderComponentsKeepsSelection";
     }
-    static_assert( CanAssignFormatInternal<void, sw::fixed_string<sw::constant::buffer::kMax256>, const sw::string&>::value == false );
+    static_assert( CanFormatstringInternal<void, sw::fixed_string<sw::constant::buffer::kMax256>, const sw::string&>::value == false );
 
     sw::fixed_string<sw::constant::buffer::kMax256> waitingFor;
-    waitingFor.assignFormatTruncated( "editor self tests (%#)", progress );
+    formatTruncated( waitingFor, "editor self tests (%#)", progress );
     SW_EXPECT_EQUAL( sw::constant::buffer::kMax256, waitingFor.size() );
     SW_EXPECT_TRUE( sw::StringUtil::startsWith( waitingFor.view(), "editor self tests (12 case(s) finished" ) );
     SW_EXPECT_TRUE( sw::StringUtil::endsWith( waitingFor.view(), sw::FormatString::kEllipsis ) );
@@ -1536,7 +1527,7 @@ SW_TEST_CASE( StringTest, UnknownLengthWaitTextIsTruncatedNotHalted )
     sw::string reason = progress;
     reason += progress;
     sw::fixed_string<sw::constant::buffer::kMax512> failure;
-    failure.assignFormatTruncated( "self test %#: %#", "Editor.Panels.Inspector", reason );
+    formatTruncated( failure, "self test %#: %#", "Editor.Panels.Inspector", reason );
     SW_EXPECT_EQUAL( sw::constant::buffer::kMax512, failure.size() );
     SW_EXPECT_TRUE( sw::StringUtil::isValidUTF8( failure.c_str() ) );
     SW_EXPECT_TRUE( sw::StringUtil::endsWith( failure.view(), sw::FormatString::kEllipsis ) );
@@ -1764,10 +1755,10 @@ namespace
 SW_TEST_CASE( StringTest, FormatSignPaddingSignedEnumAndUTF8Truncation )
 {
     sw::fixed_string<sw::constant::buffer::kMax64> text;
-    text.assignFormat( "%05d", -42 );
+    formatstring( text, "%05d", -42 );
     SW_EXPECT_EQUAL( sw::string_view( "-0042" ), sw::string_view( text.c_str() ) );
 
-    text.assignFormat( "%#", SignedCodeInternal::Negative );
+    formatstring( text, "%#", SignedCodeInternal::Negative );
     SW_EXPECT_EQUAL( sw::string_view( "-1" ), sw::string_view( text.c_str() ) );
 
     // 버퍼 5 바이트(글자 4 바이트 + 종료) 에 "가나"(6 바이트) — "가" 3 바이트만 남아야 한다.

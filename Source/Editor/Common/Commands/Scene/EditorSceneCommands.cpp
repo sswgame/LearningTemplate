@@ -264,7 +264,7 @@ namespace sw::editor
         if ( listRoot.size() == 1 )
             transactionLabel = "Destroy GameObject";
         else
-            transactionLabel.assignFormat( "Destroy %# GameObjects", listRoot.size() );
+            formatstring( transactionLabel, "Destroy %# GameObjects", listRoot.size() );
         const EditorTransaction group( transactionLabel );
         size_t                  first = 0;
         for ( const size_t last : listSubtreeEnd )
@@ -299,7 +299,7 @@ namespace sw::editor
         if ( listRoot.size() == 1 )
             transactionLabel = "Duplicate GameObject";
         else
-            transactionLabel.assignFormat( "Duplicate %# GameObjects", listRoot.size() );
+            formatstring( transactionLabel, "Duplicate %# GameObjects", listRoot.size() );
         const EditorTransaction group( transactionLabel );
         for ( GameObject* pSource : listRoot )
         {

@@ -36,7 +36,7 @@ namespace sw
         hashed_string makePawnName( int32 playerNumber )
         {
             fixed_string<constant::buffer::kMax32> name;
-            name.assignFormat( "Pawn%#", playerNumber );
+            formatstring( name, "Pawn%#", playerNumber );
             return hashed_string( name.view() );
         }
 
@@ -44,7 +44,7 @@ namespace sw
         hashed_string makeControllerName( int32 playerNumber )
         {
             fixed_string<constant::buffer::kMax32> name;
-            name.assignFormat( "Controller%#", playerNumber );
+            formatstring( name, "Controller%#", playerNumber );
             return hashed_string( name.view() );
         }
 

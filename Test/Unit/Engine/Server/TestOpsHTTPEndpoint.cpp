@@ -241,7 +241,7 @@ SW_TEST_CASE( OpsHTTPEndpointTest, ContentLengthMatchesTheBody )
     SW_REQUIRE_TRUE( headEnd != string::npos );
     const string                           body = response.substr( headEnd + 4 );
     fixed_string<constant::buffer::kMax64> expected;
-    expected.assignFormat( "Content-Length: %#\r\n", body.size() );
+    formatstring( expected, "Content-Length: %#\r\n", body.size() );
     SW_EXPECT_TRUE( response.find( expected.c_str() ) != string::npos );
     SW_EXPECT_TRUE( response.find( "Connection: close\r\n" ) != string::npos );
 }

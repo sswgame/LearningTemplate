@@ -588,7 +588,7 @@ namespace sw
                 continue;
             }
             fixed_string<constant::buffer::kMax256> where;
-            where.assignFormatTruncated( "preset '%#'", preset._id.c_str() );
+            formatTruncated( where, "preset '%#'", preset._id.c_str() );
             if ( preset._schema.empty() == false && _content._schemas.findSchema( preset._schema ) == nullptr )
                 _content._loadIssues.addError( "Appearance.SchemaUnknown", "%# names unknown schema '%#'", where, preset._schema.c_str() );
             if ( preset._bodyProfile.empty() == false && _content._bodyProfiles.findProfile( preset._bodyProfile ) == nullptr )

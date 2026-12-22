@@ -98,11 +98,11 @@ namespace sw::editor
             EditorAutomationInput::moveMouseAway();
             fixed_string<constant::buffer::kMax256> what;
             if ( hit == EditorMarkHit::Missing )
-                what.assignFormatTruncated( "could not press '%#': it left no mark", pKey );
+                formatTruncated( what, "could not press '%#': it left no mark", pKey );
             else if ( hit == EditorMarkHit::Covered )
-                what.assignFormatTruncated( "could not press '%#': it is covered by window '%#'", pKey, coverName );
+                formatTruncated( what, "could not press '%#': it is covered by window '%#'", pKey, coverName );
             else
-                what.assignFormatTruncated( "could not press '%#': the pointer never settled on it", pKey );
+                formatTruncated( what, "could not press '%#': the pointer never settled on it", pKey );
             (void)context.expect( false, what.c_str() );
             return PressStep::Failed;
         }

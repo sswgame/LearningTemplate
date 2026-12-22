@@ -39,7 +39,7 @@ namespace sw
                 writer.addLine( "target", pPlayer->getOwner()->getName().view() );
                 writer.addLine( "state", pPlayer->isPlaying() ? "playing" : "stopped" );
                 fixed_string<constant::buffer::kMax64> frameText;
-                frameText.assignFormat( "%# (%#..%#)", pPlayer->getCurrentFrame(), asset._frameMin, asset._frameMax );
+                formatstring( frameText, "%# (%#..%#)", pPlayer->getCurrentFrame(), asset._frameMin, asset._frameMax );
                 writer.addLine( "frame", frameText.c_str() );
 
                 writer.setRemainingLineLimit( GameplayDebugTarget::kMaxLines - writer.getLineCount() );
@@ -57,9 +57,9 @@ namespace sw
                 }
                 fixed_string<constant::buffer::kMax64> bindings;
                 if ( unboundCount > 0 )
-                    bindings.assignFormat( "%#, %# unbound", static_cast<uint64>( asset._listBinding.size() ), unboundCount );
+                    formatstring( bindings, "%#, %# unbound", static_cast<uint64>( asset._listBinding.size() ), unboundCount );
                 else
-                    bindings.assignFormat( "%#", static_cast<uint64>( asset._listBinding.size() ) );
+                    formatstring( bindings, "%#", static_cast<uint64>( asset._listBinding.size() ) );
                 writer.addLine( "bindings", bindings.view(), unboundCount > 0 ? DebugHUDLineStyle::Warning : DebugHUDLineStyle::Neutral );
 
                 // 키트의 해석 — 그 키트 모듈이 올라와 있을 때만 제공자가 목록에 있다(창과 같은 등록표).

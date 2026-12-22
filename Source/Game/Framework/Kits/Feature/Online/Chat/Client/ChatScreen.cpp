@@ -140,7 +140,7 @@ namespace sw
                 continue;
             // 보낸 이름(32 바이트)과 본문(ChatLimit::kMaxTextSize = 512 바이트)이 다 들어가는 크기다.
             fixed_string<constant::buffer::kMax1024> rowText;
-            rowText.assignFormatTruncated( "[%#] %#", line._senderName, line._text );
+            formatTruncated( rowText, "[%#] %#", line._senderName, line._text );
             _listRowText.emplace_back( rowText.view() );
         }
         pLines->setRowFactory( SW_DELEGATE_LAMBDA( ListViewWidget::RowFactoryDelegate, []()

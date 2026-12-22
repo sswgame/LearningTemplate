@@ -186,8 +186,8 @@ namespace sw
                 {
                     // 실패 원인을 크래시 출력에 남긴다(stdio 를 거치지 않는다 — reportCrash 의 시한 메시지와 같은 이유).
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormat( "\n[CrashHandler] MiniDumpWriteDump failed (snapshot %#, error 0x%#)\n", bSnapshot ? 1 : 0,
-                                          Fmt( static_cast<uint32>( dumpError ), Format( 8, Format::Padding::Zero ).hex() ) );
+                    formatstring( message, "\n[CrashHandler] MiniDumpWriteDump failed (snapshot %#, error 0x%#)\n", bSnapshot ? 1 : 0,
+                                  Fmt( static_cast<uint32>( dumpError ), Format( 8, Format::Padding::Zero ).hex() ) );
                     DWORD written = 0;
                     WriteFile( GetStdHandle( STD_ERROR_HANDLE ), message.c_str(), static_cast<DWORD>( message.size() ), &written, nullptr );
                 }

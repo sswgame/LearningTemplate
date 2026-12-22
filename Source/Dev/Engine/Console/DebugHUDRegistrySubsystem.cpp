@@ -84,7 +84,7 @@ namespace sw
         // 넘친 줄은 상한 바로 뒤 한 칸에 남은 수로 다시 적는다
         ++_skippedLineCount;
         fixed_string<constant::buffer::kMax32> more;
-        more.assignFormat( "%# more", _skippedLineCount );
+        formatstring( more, "%# more", _skippedLineCount );
         _lineCount = _lineLimit;
         storeLine( "...", more.view(), DebugHUDLineStyle::Neutral );
     }

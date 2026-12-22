@@ -29,7 +29,7 @@ namespace
         [[nodiscard]] static AbsolutePath writeTheme( string_view name, string_view text )
         {
             fixed_string<constant::buffer::kMax256> fileName;
-            fileName.assignFormatTruncated( "%#%#", name, EditorThemeTokens::kExtension );
+            formatTruncated( fileName, "%#%#", name, EditorThemeTokens::kExtension );
             const AbsolutePath path = test::makeScratchPath( fileName );
             return FileUtil::writeFile( path, text ).has_value() ? path : AbsolutePath{};
         }

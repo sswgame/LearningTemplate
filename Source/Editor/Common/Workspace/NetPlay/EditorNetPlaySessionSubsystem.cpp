@@ -486,7 +486,7 @@ namespace sw::editor
             if ( playParams._traceFolder.empty() )
             {
                 fixed_string<constant::buffer::kMax64> folderName;
-                folderName.assignFormat( "netplay_%#", WallClock::nowUnixMilliseconds().count() );
+                formatstring( folderName, "netplay_%#", WallClock::nowUnixMilliseconds().count() );
                 _traceFolder = ProcessRoots::get()._saved.join( "Traces" ).join( folderName.view() );
             }
             else

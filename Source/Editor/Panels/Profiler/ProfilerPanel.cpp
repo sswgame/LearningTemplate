@@ -131,8 +131,8 @@ namespace sw::editor
                 }
 
                 fixed_string<constant::buffer::kMax128> summary;
-                summary.assignFormat( "%# B in %# blocks, %# rounds (%# blocks from other threads)", inoutReport._totalBytes, inoutReport._totalBlockCount,
-                                      inoutReport._roundCount, inoutReport._foreignThreadBlockCount );
+                formatstring( summary, "%# B in %# blocks, %# rounds (%# blocks from other threads)", inoutReport._totalBytes, inoutReport._totalBlockCount,
+                              inoutReport._roundCount, inoutReport._foreignThreadBlockCount );
                 ImGui::TextUnformatted( summary.c_str() );
                 const EditorTableScope table = EditorWidgets::beginHeaderTable( "LeakWindowTable", { { "Bytes (Blocks)" }, { "Round" }, { "Tag" }, { "First Frame" } },
                                                                                 ImGuiTableFlags_Borders | ImGuiTableFlags_RowBg | ImGuiTableFlags_Resizable );
@@ -146,7 +146,7 @@ namespace sw::editor
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     fixed_string<constant::buffer::kMax64> sizeBuffer;
-                    sizeBuffer.assignFormat( "%# B (%# blocks)", entry._bytes, entry._blockCount );
+                    formatstring( sizeBuffer, "%# B (%# blocks)", entry._bytes, entry._blockCount );
                     ImGui::TextUnformatted( sizeBuffer.c_str() );
                     ImGui::TableNextColumn();
                     ImGui::Text( "%u", static_cast<uint32>( entry._bornRound ) );
@@ -178,7 +178,7 @@ namespace sw::editor
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
                     fixed_string<constant::buffer::kMax64> allocBuffer;
-                    allocBuffer.assignFormat( "%# B (%# allocs)", info._currentBytes, info._currentCount );
+                    formatstring( allocBuffer, "%# B (%# allocs)", info._currentBytes, info._currentCount );
                     ImGui::TextUnformatted( allocBuffer.c_str() );
 
                     ImGui::TableNextColumn();
@@ -365,7 +365,7 @@ namespace sw::editor
         for ( const uint32 frameChoice : ProfilerTimelineViewModel::kArrFrameChoice )
         {
             fixed_string<constant::buffer::kMax16> label;
-            label.assignFormat( "%#", frameChoice );
+            formatstring( label, "%#", frameChoice );
             EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( label.c_str() ) );
             if ( EditorWidgets::drawToggle( { EditorToggleShape::Radio, label.c_str(), nullptr, _timeline.getFrameCount() == frameChoice } ) )
                 _timeline.setFrameCount( frameChoice );
@@ -599,8 +599,8 @@ namespace sw::editor
                 value /= 1000.0f;
             }
             fixed_string<constant::buffer::kMax64> overlay;
-            overlay.assignFormatTruncated( "%# %# ms", pSeriesName,
-                                           Fmt( static_cast<float64>( _listScratchSeries.back() ), Format().precision( 2 ) ) );
+            formatTruncated( overlay, "%# %# ms", pSeriesName,
+                             Fmt( static_cast<float64>( _listScratchSeries.back() ), Format().precision( 2 ) ) );
             // 이름은 그래프 안 머리글(overlay)에만 둔다 — ImGui 이름표를 주면 오른쪽에 같은 이름이 한 번 더 붙고 그래프가 창 폭의 2/3 에서 멈췄다.
             StringBuilder<constant::buffer::kMax64> plotID; // 이름이 곧 ImGui id 라 자르지 않는다
             plotID.append( "##" );
@@ -647,11 +647,11 @@ namespace sw::editor
         fixed_string<constant::buffer::kMax32> p50Header;
         fixed_string<constant::buffer::kMax32> p99Header;
         fixed_string<constant::buffer::kMax32> maxHeader;
-        lastHeader.assignFormatTruncated( "Last%#", pUnit );
-        averageHeader.assignFormatTruncated( "Avg%#", pUnit );
-        p50Header.assignFormatTruncated( "p50%#", pUnit );
-        p99Header.assignFormatTruncated( "p99%#", pUnit );
-        maxHeader.assignFormatTruncated( "Max%#", pUnit );
+        formatTruncated( lastHeader, "Last%#", pUnit );
+        formatTruncated( averageHeader, "Avg%#", pUnit );
+        formatTruncated( p50Header, "p50%#", pUnit );
+        formatTruncated( p99Header, "p99%#", pUnit );
+        formatTruncated( maxHeader, "Max%#", pUnit );
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##profilerScopes",
                                                                         { EditorTableColumn::stretch( "Scope", 3.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Name ) ),
                                                                           EditorTableColumn::stretch( lastHeader.c_str(), 1.0f ).withUserID( static_cast<uint32>( ProfilerSortColumn::Last ) ),

@@ -231,7 +231,7 @@ namespace sw::editor
                     if ( VectorUtil::contains( kArrHumanBone, humanBone ) == false )
                         return unexpected( makeError( ErrorKind::InvalidArgument, "unknown human bone", "VRM 0.x humanoid", humanBone ) );
                     fixed_string<constant::buffer::kMax256> boneContext;
-                    boneContext.assignFormatTruncated( "VRM 0.x humanoid bone '%#'", humanBone );
+                    formatTruncated( boneContext, "VRM 0.x humanoid bone '%#'", humanBone );
                     const expected<string> node = resolveNode( names, entry.get( "node" ), boneContext.view() );
                     if ( node.has_value() == false )
                         return unexpected( node.error() );
@@ -279,12 +279,12 @@ namespace sw::editor
                         if ( bKnown == false )
                         {
                             fixed_string<constant::buffer::kMax256> unknownContext;
-                            unknownContext.assignFormatTruncated( "VRM 0.x blend shape group '%#'", expression._name );
+                            formatTruncated( unknownContext, "VRM 0.x blend shape group '%#'", expression._name );
                             return unexpected( makeError( ErrorKind::InvalidArgument, "unknown presetName", unknownContext.view(), presetName ) );
                         }
                     }
                     fixed_string<constant::buffer::kMax256> groupContext;
-                    groupContext.assignFormatTruncated( "VRM 0.x blend shape group '%#'", expression._name );
+                    formatTruncated( groupContext, "VRM 0.x blend shape group '%#'", expression._name );
                     const JSONValue listBind = group.get( "binds" );
                     for ( size_t bindIndex = 0; bindIndex < listBind.size(); ++bindIndex )
                     {
@@ -391,7 +391,7 @@ namespace sw::editor
                     if ( bHasCenter )
                     {
                         fixed_string<constant::buffer::kMax256> centerContext;
-                        centerContext.assignFormatTruncated( "%# center", context );
+                        formatTruncated( centerContext, "%# center", context );
                         const expected<string> centerNode = resolveNode( names, center, centerContext );
                         if ( centerNode.has_value() == false )
                             return unexpected( centerNode.error() );
@@ -412,7 +412,7 @@ namespace sw::editor
                     for ( size_t rootIndex = 0; rootIndex < listRoot.size(); ++rootIndex )
                     {
                         fixed_string<constant::buffer::kMax256> boneContext;
-                        boneContext.assignFormatTruncated( "%# bone", context );
+                        formatTruncated( boneContext, "%# bone", context );
                         const expected<uint32> rootNode = readIndex( listRoot.at( rootIndex ), names._listNodeName.size(), boneContext, "node", "is not a node of the model" );
                         if ( rootNode.has_value() == false )
                             return unexpected( rootNode.error() );
@@ -498,7 +498,7 @@ namespace sw::editor
                 StringBuilder<constant::buffer::kMax256> expressionKey;
                 expressionKey.appendFormat( "VRMC_vrm.expressions.%#", name );
                 fixed_string<constant::buffer::kMax256> context;
-                context.assignFormatTruncated( "VRM 1.0 expression '%#'", name );
+                formatTruncated( context, "VRM 1.0 expression '%#'", name );
                 Vrm1ExpressionParams expressionParams;
                 const expected<void> expressionRead =
                     ModelImportJSON::overlayExternal( value, expressionKey.view(), context.view(), expressionParams, pOutListIgnored,
@@ -623,7 +623,7 @@ namespace sw::editor
                     for ( size_t refIndex = 0; refIndex < listColliderRef.size(); ++refIndex )
                     {
                         fixed_string<constant::buffer::kMax256> groupContext;
-                        groupContext.assignFormatTruncated( "VRM 1.0 collider group '%#'", group._name );
+                        formatTruncated( groupContext, "VRM 1.0 collider group '%#'", group._name );
                         const expected<uint32> ref =
                             readIndex( listColliderRef.at( refIndex ), inoutDef._listCollider.size(), groupContext, "collider", "the collider does not exist" );
                         if ( ref.has_value() == false )
@@ -650,12 +650,12 @@ namespace sw::editor
                     VrmSpring spring;
                     spring._name = springParams._name;
                     fixed_string<constant::buffer::kMax256> context;
-                    context.assignFormatTruncated( "VRM 1.0 spring '%#'", spring._name );
+                    formatTruncated( context, "VRM 1.0 spring '%#'", spring._name );
                     const JSONValue center = springValue.get( "center" );
                     if ( center.isValid() )
                     {
                         fixed_string<constant::buffer::kMax256> centerContext;
-                        centerContext.assignFormatTruncated( "%# center", context );
+                        formatTruncated( centerContext, "%# center", context );
                         const expected<string> centerNode = resolveNode( names, center, centerContext );
                         if ( centerNode.has_value() == false )
                             return unexpected( centerNode.error() );
@@ -674,7 +674,7 @@ namespace sw::editor
                     {
                         const JSONValue                         jointValue = listJoint.at( jointIndex );
                         fixed_string<constant::buffer::kMax256> jointContext;
-                        jointContext.assignFormatTruncated( "%# joint", context );
+                        formatTruncated( jointContext, "%# joint", context );
                         // 적지 않은 칸은 `VrmSpringJoint` 의 초기값(1.0 명세의 기본값)이다. 중력 방향은 원본 공간에서 읽고 옮긴다.
                         VrmSpringJoint  joint;
                         Vrm1JointParams jointParams;
@@ -880,7 +880,7 @@ namespace sw::editor
             StringBuilder<constant::buffer::kMax256> boneKey;
             boneKey.appendFormat( "VRMC_vrm.humanoid.humanBones.%#", humanBone );
             fixed_string<constant::buffer::kMax256> boneContext;
-            boneContext.assignFormatTruncated( "VRM 1.0 humanoid bone '%#'", humanBone );
+            formatTruncated( boneContext, "VRM 1.0 humanoid bone '%#'", humanBone );
             const expected<void> entryRead = ModelImportJSON::overlayExternal( entry, boneKey.view(), boneContext.view(), keysOnly, pOutListIgnored, { "node" } );
             if ( entryRead.has_value() == false )
                 return unexpected( entryRead.error() );

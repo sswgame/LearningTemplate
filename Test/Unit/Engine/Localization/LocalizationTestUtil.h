@@ -50,7 +50,7 @@ namespace sw::test
             if ( params.parse( json.view(), "test project fields" ) == false )
             {
                 fixed_string<constant::buffer::kMax1024> message;
-                message.assignFormatTruncated( "test project fields are not JSON: %#", json.view() );
+                formatTruncated( message, "test project fields are not JSON: %#", json.view() );
                 reportFailure( __FILE__, __LINE__, message );
                 return projectPath;
             }
@@ -70,7 +70,7 @@ namespace sw::test
             if ( FileUtil::ensureFolderExists( folder ).has_value() == false || FileUtil::writeFile( projectPath, document.saveToString() ).has_value() == false )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                message.assignFormatTruncated( "could not write %#", projectPath.str() );
+                formatTruncated( message, "could not write %#", projectPath.str() );
                 reportFailure( __FILE__, __LINE__, message );
             }
             return projectPath;
@@ -130,7 +130,7 @@ namespace sw::test
                 if ( hash.isValid() && Hash::tryParseText( hash.asString(), entry._sourceHash ) == false )
                 {
                     fixed_string<constant::buffer::kMax256> message;
-                    message.assignFormatTruncated( "test translation has a bad sourceHash: %#", hash.asString() );
+                    formatTruncated( message, "test translation has a bad sourceHash: %#", hash.asString() );
                     reportFailure( __FILE__, __LINE__, message );
                 }
             }
@@ -150,7 +150,7 @@ namespace sw::test
             if ( bSaved == false )
             {
                 fixed_string<constant::buffer::kMax512> message;
-                message.assignFormatTruncated( "could not write %#", path.str() );
+                formatTruncated( message, "could not write %#", path.str() );
                 reportFailure( __FILE__, __LINE__, message );
             }
         }

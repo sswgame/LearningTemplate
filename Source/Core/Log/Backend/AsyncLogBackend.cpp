@@ -97,7 +97,7 @@ namespace sw
                     cache._hour        = localTime._hour;
                 }
                 // 밀리초는 줄마다 다르다 — 미룬 줄이 같은 초 안의 다른 줄보다 먼저 남았는지 글에서도 보인다(언리얼 로그 줄의 밀리초와 같다).
-                dateText._text.assignFormatTruncated( "%#.%03d", cache._arrDate, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
+                formatTruncated( dateText._text, "%#.%03d", cache._arrDate, static_cast<int32>( time.count() % constant::time::kMillisecondsPerSecond ) );
                 dateText._year  = cache._year;
                 dateText._month = cache._month;
                 dateText._day   = cache._day;
@@ -110,7 +110,7 @@ namespace sw
             {
                 fixed_string<32> tickTag{};
                 if ( metadata._bHasClock )
-                    tickTag.assignFormatTruncated( ( metadata._clock == LogClock::Frame ) ? "[frame=%#] " : "[tick=%#] ", metadata._clockNumber );
+                    formatTruncated( tickTag, ( metadata._clock == LogClock::Frame ) ? "[frame=%#] " : "[tick=%#] ", metadata._clockNumber );
                 return tickTag;
             }
 
@@ -122,7 +122,7 @@ namespace sw
             {
                 fixed_string<128> idTag{};
                 if ( StringUtil::isNullOrEmpty( pID ) == false )
-                    idTag.assignFormatTruncated( "%#%#%#", LogIDTag::kOpen, pID, LogIDTag::kClose );
+                    formatTruncated( idTag, "%#%#%#", LogIDTag::kOpen, pID, LogIDTag::kClose );
                 return idTag;
             }
 

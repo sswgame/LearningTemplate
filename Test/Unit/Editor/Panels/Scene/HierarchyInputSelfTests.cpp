@@ -180,7 +180,7 @@ namespace sw::editor
                 const bool                              bHasMark       = EditorAutomationMarks::find( pMarkKey, mark );
                 const ImGuiWindow*                      pHoveredWindow = imguiContext.HoveredWindow;
                 fixed_string<constant::buffer::kMax512> text;
-                text.assignFormatTruncated( "active=%# field=%# hoveredID=%# hoveredWindow=%# wantTextInput=%#",
+                formatTruncated( text, "active=%# field=%# hoveredID=%# hoveredWindow=%# wantTextInput=%#",
                               static_cast<uint32>( imguiContext.ActiveId ), bHasMark ? mark._itemID : 0u, static_cast<uint32>( imguiContext.HoveredId ),
                               pHoveredWindow != nullptr && pHoveredWindow->Name != nullptr ? pHoveredWindow->Name : "(none)",
                               ImGui::GetIO().WantTextInput ? 1 : 0 );
@@ -279,9 +279,9 @@ namespace sw::editor
                     EditorAutomationMark                    row{};
                     EditorAutomationMark                    toggle{};
                     fixed_string<constant::buffer::kMax128> rowKey;
-                    rowKey.assignFormatTruncated( "hierarchy.row.%#", kRowTestObjectName );
+                    formatTruncated( rowKey, "hierarchy.row.%#", kRowTestObjectName );
                     fixed_string<constant::buffer::kMax128> toggleKey;
-                    toggleKey.assignFormatTruncated( "hierarchy.toggle.%#", kRowTestObjectName );
+                    formatTruncated( toggleKey, "hierarchy.toggle.%#", kRowTestObjectName );
                     const bool bMarked = EditorAutomationMarks::find( rowKey, row ) && EditorAutomationMarks::find( toggleKey, toggle );
                     if ( bMarked == false && stepIndex < kMaxMarkWaitStep )
                         return test::TestStep::Continue;

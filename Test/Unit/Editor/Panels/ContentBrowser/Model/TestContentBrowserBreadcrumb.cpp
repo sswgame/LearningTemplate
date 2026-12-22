@@ -228,7 +228,7 @@ SW_TEST_CASE( ContentBrowserHistoryTest, OldestVisitsFallOffTheEnd )
     for ( size_t index = 0; index < ContentBrowserHistory::kMaxEntryCount + 10; ++index )
     {
         fixed_string<constant::buffer::kMax32> folderPath;
-        folderPath.assignFormat( "f%#", static_cast<uint64>( index ) );
+        formatstring( folderPath, "f%#", static_cast<uint64>( index ) );
         history.record( Util::makePath( folderPath ), {} );
     }
     size_t                            backCount = 0;

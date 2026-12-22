@@ -244,7 +244,7 @@ namespace sw::editor
     bool ModelImportConfig::parseLODKeys( const JSONValue& lodsValue, ModelImportRule& inoutRule )
     {
         fixed_string<constant::buffer::kMax256> context;
-        context.assignFormatTruncated( "ModelImportConfig rule '%#' lods", inoutRule._name );
+        formatTruncated( context, "ModelImportConfig rule '%#' lods", inoutRule._name );
         if ( lodsValue.isArray() == false )
         {
             SW_LOG_ERROR_ID( "ModelImportConfig.MustArrayObjects", "%#: must be an array of objects.", context.c_str() );

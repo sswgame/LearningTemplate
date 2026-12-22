@@ -41,7 +41,7 @@ namespace sw
                 return false;
             }
             fixed_string<constant::buffer::kMax128> text;
-            text.assignFormatTruncated( "no schedule NPC '%#'", npcID );
+            formatTruncated( text, "no schedule NPC '%#'", npcID );
             outValue.setText( text.view() );
             return false;
         }
@@ -79,7 +79,7 @@ namespace sw
             if ( pPlace == nullptr )
             {
                 fixed_string<constant::buffer::kMax128> text;
-                text.assignFormatTruncated( "no schedule place '%#'", query._key );
+                formatTruncated( text, "no schedule place '%#'", query._key );
                 outValue.setText( text.view() );
                 return false;
             }

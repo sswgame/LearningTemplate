@@ -152,7 +152,7 @@ namespace sw::editor
         if ( _document.getPackDataState() == PackDataState::Missing )
         {
             fixed_string<constant::buffer::kMax512> hint;
-            hint.assignFormatTruncated( "This game has no character editor data (%#)", _document.getPackDataPath() );
+            formatTruncated( hint, "This game has no character editor data (%#)", _document.getPackDataPath() );
             EditorWidgets::drawEmptyHint( hint.c_str() );
             return;
         }

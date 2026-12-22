@@ -105,14 +105,14 @@ namespace sw::editor
 
         bool                                   bShowErrors = _viewModel.isShowingErrors();
         fixed_string<constant::buffer::kMax64> errorLabel;
-        errorLabel.assignFormat( "Errors (%#)", _viewState._counts._errorCount );
+        formatstring( errorLabel, "Errors (%#)", _viewState._counts._errorCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( errorLabel.c_str() ) );
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, errorLabel.c_str(), &bShowErrors } ) )
             _viewModel.setShowErrors( bShowErrors );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMapCheck", "ShowErrors" ) );
         bool                                   bShowWarnings = _viewModel.isShowingWarnings();
         fixed_string<constant::buffer::kMax64> warningLabel;
-        warningLabel.assignFormat( "Warnings (%#)", _viewState._counts._warningCount );
+        formatstring( warningLabel, "Warnings (%#)", _viewState._counts._warningCount );
         EditorChrome::sameLineIfFits( EditorChrome::measureCheckbox( warningLabel.c_str() ) );
         if ( EditorWidgets::drawToggle( { EditorToggleShape::Checkbox, warningLabel.c_str(), &bShowWarnings } ) )
             _viewModel.setShowWarnings( bShowWarnings );

@@ -109,7 +109,7 @@ namespace sw
                     // 값이 없으면 종류 None 인 빈 값이 "-" 로 서식된다.
                     const fixed_string<constant::buffer::kMax128> text = ( pValue != nullptr ? *pValue : BlackboardValue{} ).formatText();
                     fixed_string<constant::buffer::kMax128>       label;
-                    label.assignFormatTruncated( "bb %#", key.c_str() );
+                    formatTruncated( label, "bb %#", key.c_str() );
                     writer.addLine( label.view(), text.view() );
                 }
             }

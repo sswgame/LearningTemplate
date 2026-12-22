@@ -717,7 +717,7 @@ namespace sw::editor
     string UIPreviewLogic::makeTimeLabel( float32 time, Duration duration )
     {
         fixed_string<constant::buffer::kMax64> label;
-        label.assignFormat( "%.2f / %.2f s", static_cast<float64>( time ), duration.toSeconds() );
+        formatstring( label, "%.2f / %.2f s", static_cast<float64>( time ), duration.toSeconds() );
         return string( label.c_str() );
     }
 } // namespace sw::editor

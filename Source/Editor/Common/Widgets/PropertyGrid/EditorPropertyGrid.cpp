@@ -1100,9 +1100,9 @@ namespace sw::editor
             const FunctionParameterInfo&           parameter = method._listParameter[paramIndex];
             fixed_string<constant::buffer::kMax64> label;
             if ( parameter._name.empty() )
-                label.assignFormatTruncated( "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
+                formatTruncated( label, "arg%# (%#)", paramIndex, parameter._typeName.c_str() );
             else
-                label.assignFormatTruncated( "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
+                formatTruncated( label, "%# (%#)", parameter._name.c_str(), parameter._typeName.c_str() );
             PropertyDrawerSubsystem::drawMethodArgumentSlot( label.c_str(), inoutListSlot[paramIndex], parameter, _model, _listMethodArgumentChoice, _methodArgumentTagCombo );
             if ( EditorAutomationMarks::isEnabled() )
             {

@@ -117,7 +117,7 @@ namespace sw
                 pOutExpected = nullptr;
                 pOutActual   = nullptr;
                 // 기호 이름은 잘리면 다른 기호를 찾는다. 넘치면 결속을 가리지 못하니 어긋남으로 보고 다시 읽기를 막는다.
-                if ( digestSymbolName.tryAssignFormat( "sw_moduleEngineABIDigest_%#", dependencyName ).isTruncated() )
+                if ( formatInto( digestSymbolName, "sw_moduleEngineABIDigest_%#", dependencyName ).isTruncated() )
                 {
                     SW_LOG_ERROR_ID( "ModuleHotReloadManager.DigestSymbolNameTooLong", "의존 '%#' 의 다이제스트 기호 이름이 %# 바이트를 넘는다", dependencyName, constant::buffer::kMax256 );
                     return false;

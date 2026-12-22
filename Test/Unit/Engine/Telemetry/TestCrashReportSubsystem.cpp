@@ -347,7 +347,7 @@ SW_TEST_CASE_F( CrashReportSubsystemTest, ReportCapRemovesTheExtraReports )
     for ( uint32 index = 0; index < count; ++index )
     {
         fixed_string<constant::buffer::kMax32> sessionID;
-        sessionID.assignFormat( "s%#", index );
+        formatstring( sessionID, "s%#", index );
         placeCrash( sessionID );
     }
 

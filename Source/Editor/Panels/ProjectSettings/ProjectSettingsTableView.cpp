@@ -116,7 +116,7 @@ namespace sw::editor
         EditorAutomationMarks::recordFormat( "projectsettings.table.%#", _path );
         ImGui::SameLine();
         fixed_string<constant::buffer::kMax32> countText;
-        countText.assignFormat( value._type == JSONType::Array ? "%# items" : "%# keys", value._listChild.size() );
+        formatstring( countText, value._type == JSONType::Array ? "%# items" : "%# keys", value._listChild.size() );
         EditorThemeUtil::textMuted( countText.c_str() );
         ImGui::SameLine();
         drawRemoveButton( document, parentNode, childIndex );
@@ -151,8 +151,8 @@ namespace sw::editor
             {
                 fixed_string<constant::buffer::kMax32> indexText;
                 fixed_string<constant::buffer::kMax32> label;
-                indexText.assignFormat( "%#", index );
-                label.assignFormat( "[%#]", index );
+                formatstring( indexText, "%#", index );
+                formatstring( label, "[%#]", index );
                 drawNode( document, child, label.c_str(), indexText.c_str(), node, index );
             }
             else

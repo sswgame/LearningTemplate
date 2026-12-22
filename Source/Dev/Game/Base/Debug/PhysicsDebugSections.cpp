@@ -88,7 +88,7 @@ namespace sw
                         appendVector( value, it->_normal );
                     }
                     fixed_string<constant::buffer::kMax64> label;
-                    label.assignFormatTruncated( "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
+                    formatTruncated( label, "step %#%#", it->_stepIndex, it->_bIs2D == SW_TRUE ? " 2D" : "" );
                     writer.addLine( label.view(), value.view() );
                 }
                 if ( bAnyContact == false )
@@ -140,7 +140,7 @@ namespace sw
                     appendVector( value, it->_result._velocity );
                     value.append( it->_result._bGrounded ? " grounded" : " air" );
                     fixed_string<constant::buffer::kMax32> label;
-                    label.assignFormat( "step %#", age );
+                    formatstring( label, "step %#", age );
                     writer.addLine( label.view(), value.view() );
                 }
             }

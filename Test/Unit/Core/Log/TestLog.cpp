@@ -544,7 +544,7 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
     sw::LocalCalendarTime calendar;
     SW_REQUIRE_TRUE( sw::WallClock::toLocalCalendar( event._metadata._time.toSeconds(), calendar ) );
     sw::fixed_string<sw::constant::buffer::kMax64> expectedTime;
-    expectedTime.assignFormat( "%04d-%02d-%02d %02d:%02d:%02d.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
+    formatstring( expectedTime, "%04d-%02d-%02d %02d:%02d:%02d.042", calendar._year, calendar._month, calendar._day, calendar._hour, calendar._minute, calendar._second );
     SW_EXPECT_EQUAL( sw::string_view( expectedTime.c_str() ), sw::string_view( listEntry[0]._timeText ) );
 }
 
@@ -754,7 +754,7 @@ namespace
         static sw::AbsolutePath makeProbeLogPath( const sw::FileLogOutput& output, int32 hour )
         {
             sw::fixed_string<sw::constant::buffer::kMax256> fileName;
-            fileName.assignFormatTruncated( "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
+            formatTruncated( fileName, "LOG_2099-1-2-%#_%#.txt", hour, sw::Process::getSessionID() );
             return output.getLogFolderPath().join( fileName.view() );
         }
     };
@@ -964,7 +964,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
     else
     {
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        message.assignFormatTruncated( "unknown deadlock scenario %#", scenario );
+        formatTruncated( message, "unknown deadlock scenario %#", scenario );
         SW_EXPECT_TRUE_MSG( false, message.view() );
     }
 }
@@ -1042,7 +1042,7 @@ SW_TEST_CHILD_ROLE( LogTest, StderrChildWritesMarkers )
     else
     {
         sw::fixed_string<sw::constant::buffer::kMax256> message;
-        message.assignFormatTruncated( "unknown stderr role %#", role );
+        formatTruncated( message, "unknown stderr role %#", role );
         SW_EXPECT_TRUE_MSG( false, message.view() );
     }
 }

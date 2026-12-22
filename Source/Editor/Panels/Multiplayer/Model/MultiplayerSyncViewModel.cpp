@@ -323,7 +323,7 @@ namespace sw::editor
     void MultiplayerSyncViewModel::stepServer( int32 tickCount )
     {
         fixed_string<constant::buffer::kMax32> command;
-        command.assignFormat( "step %#", tickCount );
+        formatstring( command, "step %#", tickCount );
         if ( MultiplayerSessionViewModel::getSession().sendServerCommand( command.view() ) == false )
             _pClientQuery->setError( "The server did not take the step command" );
     }

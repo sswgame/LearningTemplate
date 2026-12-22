@@ -82,7 +82,7 @@ namespace sw::editor
             static void drawLevelChip( bool& inoutEnabled, const utf8* pName, size_t count, const Color* pSignalColor, const utf8* pTooltip, const utf8* pMark )
             {
                 fixed_string<constant::buffer::kMax32> label;
-                label.assignFormatTruncated( "%# (%#)", pName, static_cast<uint64>( count ) );
+                formatTruncated( label, "%# (%#)", pName, static_cast<uint64>( count ) );
                 bool bClicked = false;
                 {
                     EditorStyleScope textColor;
@@ -553,7 +553,7 @@ namespace sw::editor
             ImGui::SetClipboardText( full.c_str() );
         }
         fixed_string<constant::buffer::kMax64> copySelectedLabel;
-        copySelectedLabel.assignFormat( "Copy Selected (%# lines)", _selection.getCount() );
+        formatstring( copySelectedLabel, "Copy Selected (%# lines)", _selection.getCount() );
         if ( EditorWidgets::drawMenuItem( { copySelectedLabel.c_str(), false, _selection.isSet() ? nullptr : "", EditorButtonShortcut::ofText( "Ctrl+C" ) } ) )
             copySelectedRows();
     }

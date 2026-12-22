@@ -396,8 +396,8 @@ namespace sw
                 if ( selected == index )
                     continue;
                 fixed_string<constant::buffer::kMax128> detail;
-                detail.assignFormatTruncated( "n=%# (v=%#, e=%#) of %# selects %#", sample._absoluteValue, sample._visibleFractionCount, sample._exponent,
-                                              CultureInfo::getPluralKeyword( static_cast<PluralCategory>( index ) ), CultureInfo::getPluralKeyword( static_cast<PluralCategory>( selected ) ) );
+                formatTruncated( detail, "n=%# (v=%#, e=%#) of %# selects %#", sample._absoluteValue, sample._visibleFractionCount, sample._exponent,
+                                 CultureInfo::getPluralKeyword( static_cast<PluralCategory>( index ) ), CultureInfo::getPluralKeyword( static_cast<PluralCategory>( selected ) ) );
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a sample selects another category - the rule text does not match its CLDR samples", detail.c_str() } );
             }
         }

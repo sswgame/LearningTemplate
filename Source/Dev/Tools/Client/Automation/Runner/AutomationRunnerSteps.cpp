@@ -608,13 +608,13 @@ namespace sw
             const utf8*                             pBlocker = runner._run.hasPendingScreenshot() ? "Screenshot" : AutomationBlocker::findWaiting( AutomationBlockScope::Finish )._pName;
             fixed_string<constant::buffer::kMax256> waitingFor;
             if ( runner.isWaitingForDue() ) // 대기 까닭 글은 실행기가 글을 쓸 차례에만 짓는다 — 나머지 프레임은 앞 글이 남는다
-                waitingFor.assignFormatTruncated( "background work to finish before <Pass/> (%#)", pBlocker != nullptr ? pBlocker : "none" );
+                formatTruncated( waitingFor, "background work to finish before <Pass/> (%#)", pBlocker != nullptr ? pBlocker : "none" );
             const AutomationStepHold hold = runner.holdUntilReady( step, input, pBlocker == nullptr, AutomationTimeLimits::kMaxFinishWaitFrames, waitingFor.view() );
             runner._run._bFinishWaiting   = hold == AutomationStepHold::Hold;
             if ( hold == AutomationStepHold::Run && pBlocker != nullptr )
             {
                 fixed_string<constant::buffer::kMax256> failure;
-                failure.assignFormatTruncated( "background work did not finish before the scenario ended (%#)", pBlocker );
+                formatTruncated( failure, "background work did not finish before the scenario ended (%#)", pBlocker );
                 runner._evaluator.addFailure( step, failure.view(), AutomationFailureKind::WaitTimeout );
             }
             return hold;
@@ -836,9 +836,9 @@ namespace sw
             if ( runner.isWaitingForDue() )
             {
                 if ( cover.isWaiting() )
-                    waitingFor.assignFormatTruncated( "the screen to settle before the screenshot (covered by %#)", cover._pName );
+                    formatTruncated( waitingFor, "the screen to settle before the screenshot (covered by %#)", cover._pName );
                 else
-                    waitingFor.assignFormatTruncated( "the screen to settle before the screenshot (%#)", bStable ? "trailing frames" : "assets pending" );
+                    formatTruncated( waitingFor, "the screen to settle before the screenshot (%#)", bStable ? "trailing frames" : "assets pending" );
             }
             const AutomationStepHold hold = runner.holdUntilReady( step, input, bReady, firstFrame + AutomationTimeLimits::kMaxAssetStabilityFrames, waitingFor.view() );
             if ( hold == AutomationStepHold::Hold )
@@ -847,9 +847,9 @@ namespace sw
             {
                 fixed_string<constant::buffer::kMax256> reason;
                 if ( cover.isWaiting() )
-                    reason.assignFormatTruncated( "the screen did not settle before the screenshot was due (still covered by %#)", cover._pName );
+                    formatTruncated( reason, "the screen did not settle before the screenshot was due (still covered by %#)", cover._pName );
                 else
-                    reason.assignFormat( "assets were still loading when the screenshot was due (Assets.Pending never reached 0)" );
+                    formatstring( reason, "assets were still loading when the screenshot was due (Assets.Pending never reached 0)" );
                 runner.giveUpWait( step, AutomationFailureKind::WaitTimeout, cover.isWaiting() ? cover._pName : "Assets.Pending", reason.view() );
                 return AutomationStepHold::Skip;
             }

@@ -154,7 +154,7 @@ namespace
     string makeFileName( uint32 number )
     {
         fixed_string<constant::buffer::kMax32> name;
-        name.assignFormat( "file%#.txt", number );
+        formatstring( name, "file%#.txt", number );
         return string{ name.view() };
     }
 

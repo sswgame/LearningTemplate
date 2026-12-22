@@ -154,7 +154,7 @@ namespace sw::editor
             }
             ImGui::SameLine();
             fixed_string<constant::buffer::kMax256> label;
-            label.assignFormatTruncated( "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
+            formatTruncated( label, "%# (%#)", track._name.empty() ? "Track" : track._name.c_str(), _panel.findBindingName( track._binding ) );
             const float32 labelWidth = MathUtil::max( width - ( ImGui::GetCursorScreenPos().x - startX ), 1.0f );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedTrack(), EditorSelectableFlags::None, EditorWidth::measured( labelWidth ) } ) )
                 document.selectTrack( row );
@@ -209,7 +209,7 @@ namespace sw::editor
             SequenceEditModel&                      document = _panel._document;
             const SequenceTrackItem&                item     = document._asset._listItem[static_cast<size_t>( row )];
             fixed_string<constant::buffer::kMax256> label;
-            label.assignFormatTruncated( "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._kind ) );
+            formatTruncated( label, "%# (%#)", item._name.empty() ? "Item" : item._name.c_str(), getEnumName( item._kind ) );
             if ( EditorWidgets::drawSelectable( { label.c_str(), row == document.getSelectedItem(), EditorSelectableFlags::None, EditorWidth::measured( width ) } ) )
                 document.selectItem( row );
         }
@@ -565,7 +565,7 @@ namespace sw::editor
                 {
                     ImGui::TableNextColumn();
                     fixed_string<constant::buffer::kMax32> text;
-                    text.assignFormat( "%#", value );
+                    formatstring( text, "%#", value );
                     EditorChrome::alignNextRight( ImGui::CalcTextSize( text.c_str() ).x );
                     ImGui::TextUnformatted( text.c_str() );
                 }
@@ -800,7 +800,7 @@ namespace sw::editor
                 if ( pInfo == nullptr )
                     continue;
                 fixed_string<constant::buffer::kMax64> label;
-                label.assignFormatTruncated( "+ %# Track", pInfo->_pNamePrefix );
+                formatTruncated( label, "+ %# Track", pInfo->_pNamePrefix );
                 const EditorButtonDesc addDesc{ EditorButtonShape::Text, label.c_str() };
                 const bool             bAdd = kindIndex > 0 ? EditorWidgets::drawInlineButton( addDesc ) : EditorWidgets::drawButton( addDesc ); // 첫 단추는 새 줄에서 시작한다
                 if ( bAdd )

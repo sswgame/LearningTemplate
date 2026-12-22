@@ -55,7 +55,7 @@ namespace sw::editor
             currentY -= toastSlotHeight;
 
             fixed_string<constant::buffer::kMax32> windowID;
-            windowID.assignFormat( "##Toast_%#", static_cast<uint64>( notificationIndex ) );
+            formatstring( windowID, "##Toast_%#", static_cast<uint64>( notificationIndex ) );
 
             editor::EditorOverlayDesc toastDesc{};
             toastDesc._pID            = windowID.c_str();

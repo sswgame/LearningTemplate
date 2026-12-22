@@ -189,7 +189,7 @@ namespace sw
         if ( pTime != nullptr )
         {
             fixed_string<constant::buffer::kMax64> text;
-            text.assignFormat( "%.1f / %.1f s", pPlayer->findTimeAtTick( tick ).toSecondsFloat32(), pPlayer->findTimeAtTick( pPlayer->getEndTick() ).toSecondsFloat32() );
+            formatstring( text, "%.1f / %.1f s", pPlayer->findTimeAtTick( tick ).toSecondsFloat32(), pPlayer->findTimeAtTick( pPlayer->getEndTick() ).toSecondsFloat32() );
             pTime->setText( text.c_str() );
         }
     }
@@ -295,7 +295,7 @@ namespace sw
         if ( pSpeedLabel != nullptr )
         {
             fixed_string<constant::buffer::kMax64> text;
-            text.assignFormat( "x%#", _ticksPerFrame );
+            formatstring( text, "x%#", _ticksPerFrame );
             pSpeedLabel->setText( text.c_str() );
         }
     }
