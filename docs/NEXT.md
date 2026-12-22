@@ -10,7 +10,8 @@
 - 폴더별 `code-simplifier` 를 `Source` 전체에 다시 돌린다(폴더가 겹치지 않게, 하위 폴더 60 파일 안팎).
 - 컴포넌트 공통화 후보를 조사해 합친다(`*Component.h` 256 개).
 - `auto` 가 `CppStyle.md` 규칙을 벗어난 곳만 고친다(규칙대로 쓴 곳은 바꾸지 않는다).
-- clang-tidy 진단 362 건(`615899a010` 기준)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
+- 리플렉션 이름 조회의 범위를 이름에 맞춘다. `findProperty` 는 자기 형식 칸만(기반 · 개발 칸 제외), `findPropertyInHierarchy` 는 기반까지, `requireProperty` 는 개발 칸까지 찾아, "없으면 멈추는 `findProperty`" 로 읽으면 틀린다(사용자 지적 2026-12-22). 데이터 이름 조회(저장 칸, 기반 포함)와 코드 이름 조회(개발 칸 포함)를 각각 find / require 짝으로 두어 짝의 범위를 같게 하고, 자기 칸만 보는 것은 `findOwnProperty` 로 바꾼다. `findProperty` 호출 49 곳을 함께 옮긴다.
+- clang-tidy 진단(`0ac0f77891` 의 preflight 비동기 tidy 에서 1234 건, `615899a010` 때 362 건)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
 - 감사 020-9 `AssetImportDigestUtil.cpp`: 전체 임포트 시간을 잰다.
 - codegraph 를 1.6.7 로 올리고 인덱스 반영 시간을 다시 잰다(지금 1.6.4).
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
