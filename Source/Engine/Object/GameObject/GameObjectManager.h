@@ -160,12 +160,6 @@ namespace sw
         const GameObject* findGameObjectByID( uint64 objectID ) const;
 
         /**
-         * @brief 락 없는 id 표(`SlotKeyedBy` 특수화)의 칸을 다른 오브젝트가 써서 맵에 든 오브젝트 수입니다. 진단 · 회귀 테스트용입니다(보통 0).
-         * @details 칸 수만큼 떨어진 id 둘이 함께 살아 있을 때만 뒤에 온 것이 맵(잠금 + 해시)으로 갑니다.
-         */
-        uint32 getOverflowObjectCount() const;
-
-        /**
          * @brief 살아 있는 오브젝트를 outList 에 채웁니다(부르는 쪽 버퍼 재사용).
          * @details 받은 목록은 잠금 밖에서 돌므로 순회 중에 만들고 지워도 된다. 순회만 하는 곳은 복사하지 않는 forEachGameObject 를 씁니다.
          * @note 씬 전체 순회는 열쇠(`SceneIterationKey`)를 받는다 — 컴포넌트 틱은 열쇠가 없다(찾기는 `getComponentRegistry`, 이름은 `findGameObjectsByBaseName`).
@@ -209,9 +203,6 @@ namespace sw
         void forEachComponentOfType( const SceneIterationKey& key, const TypeInfo* pToType, Func&& func );
         template <typename Func>
         void forEachComponentOfType( const SceneIterationKey& key, const TypeInfo* pToType, Func&& func ) const;
-
-        /** @brief 비어 있지 않은 타입별 버킷 수입니다. 진단과 회귀 테스트(모듈 언로드 뒤 묘비)용입니다. */
-        uint32 getTypedComponentBucketCount() const;
 
         /**
          * @brief 태그 → 오브젝트 색인입니다. 태그로 오브젝트를 찾는 곳은 씬을 훑지 않고 `getTagIndex().findObjectsWithTags( required, 버퍼 )` 를 씁니다.

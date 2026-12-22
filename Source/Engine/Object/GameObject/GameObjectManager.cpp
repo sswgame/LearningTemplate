@@ -454,19 +454,9 @@ namespace sw
         return _pState->_registry.findGameObjectByID( objectID );
     }
 
-    uint32 GameObjectManager::getOverflowObjectCount() const
-    {
-        return _pState->_registry.getOverflowObjectCount();
-    }
-
     void GameObjectManager::getAllGameObjects( const SceneIterationKey& /*key*/, vector<GameObject*>& outListGameObject ) const
     {
         _pState->_registry.getAllGameObjects( outListGameObject );
-    }
-
-    uint32 GameObjectManager::getTypedComponentBucketCount() const
-    {
-        return _pState->_registry.getTypedComponentBucketCount();
     }
 
     uint64 GameObjectManager::getStructureGeneration() const

@@ -99,8 +99,6 @@ namespace sw
         void removeFromBucket( Component* pComp );
         /** @brief 항목을 처음 나온 순서로 돌려줍니다. 타입별 순회(`forEachComponentOfType`)가 이 목록을 돈다. */
         const vector<ComponentPoolEntry*>& getEntries() const { return _listEntry; }
-        /** @brief 버킷이 비어 있지 않은 항목 수입니다. 진단과 회귀 테스트(묘비)용입니다. */
-        uint32 getTypedBucketCount() const;
         /** @brief 모든 항목의 풀을 비웁니다. 항목 · 버킷 용량은 남긴다(같은 타입을 다시 스폰할 때 할당하지 않게). 버킷은 이미 비어 있어야 합니다. */
         void clearPools();
 
@@ -207,9 +205,6 @@ namespace sw
         GameObject* resolveGameObject( GameObjectHandle handle ) const;
         /** @brief 핸들이 가리키는 컴포넌트를 찾습니다. 파괴됐으면 nullptr 이고, 삭제 대기 중이어도 돌려주므로 호출부가 `isPendingDestroy()` 를 봅니다. */
         Component* resolveComponent( ComponentHandle handle ) const;
-        /** @brief id 표의 칸을 다른 오브젝트가 써서 넘침 맵에 들어간 오브젝트 수입니다. 진단과 회귀 테스트용이며, 보통 0 입니다. */
-        uint32 getOverflowObjectCount() const { return _objectIDTable.getOverflowCount(); }
-
         /** @brief 살아 있는 오브젝트를 outList 에 채웁니다(부르는 쪽 버퍼 재사용). */
         void getAllGameObjects( vector<GameObject*>& outListGameObject ) const;
         /**
@@ -263,9 +258,6 @@ namespace sw
             visitComponentsOfType( pToType, []( void* pContext, Component* pComp )
             { ( *static_cast<std::remove_reference_t<Func>*>( pContext ) )( pComp ); }, const_cast<void*>( static_cast<const void*>( std::addressof( func ) ) ) );
         }
-
-        /** @brief 버킷의 타입 포인터를 가진 항목 수(비어 있지 않은 버킷 수)입니다. 진단과 회귀 테스트(묘비)용입니다. */
-        uint32 getTypedComponentBucketCount() const;
 
         /** @brief 플레이를 시작합니다(`GameObjectManager::beginPlay`). */
         void beginPlay();

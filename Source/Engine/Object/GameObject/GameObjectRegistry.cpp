@@ -913,12 +913,6 @@ namespace sw
         _componentPoolTable.addToBucket( pComp );
     }
 
-    uint32 GameObjectRegistry::getTypedComponentBucketCount() const
-    {
-        const RegistryReadLock lock{ _mutex, IterationScope::isIterating( *this ) };
-        return _componentPoolTable.getTypedBucketCount();
-    }
-
     ComponentPoolEntry* ComponentPoolTable::getOrCreate( const TypeInfo* pTypeInfo, size_t typeSize, size_t alignment )
     {
         if ( pTypeInfo == nullptr || pTypeInfo->_fullyQualifiedName.empty() )
@@ -958,17 +952,6 @@ namespace sw
         // 비면 타입 포인터를 놓는다(묘비). 모듈 언로드 뒤에 남은 버킷이 해제된 `TypeInfo` 를 가리키지 않는다.
         if ( listBucket.empty() )
             pEntry->_pType = nullptr;
-    }
-
-    uint32 ComponentPoolTable::getTypedBucketCount() const
-    {
-        uint32 count{ 0 };
-        for ( const ComponentPoolEntry* pEntry : _listEntry )
-        {
-            if ( pEntry->_pType != nullptr )
-                ++count;
-        }
-        return count;
     }
 
     void ComponentPoolTable::clearPools()
