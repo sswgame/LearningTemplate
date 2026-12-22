@@ -80,12 +80,6 @@ namespace sw
         return false;
     }
 
-    uint32 PairedAnimationSession::getPlayingRoleCount() const
-    {
-        return static_cast<uint32>( ContainerUtil::countIf( _listRole, []( const RoleState& role )
-        { return role._stage == PairedAnimationRoleStage::Playing; } ) );
-    }
-
     bool PairedAnimationSession::isRolePlaying( const hashed_string& roleName ) const
     {
         // 묻는 함수다 — 없는 역할은 "재생 중 아님" 이 답이다.

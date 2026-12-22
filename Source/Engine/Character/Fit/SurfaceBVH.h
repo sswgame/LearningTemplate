@@ -52,8 +52,6 @@ namespace sw
 
         /** @brief 만든 삼각형 수를 반환합니다. */
         uint32 getTriangleCount() const { return static_cast<uint32>( _listTriangleSurface.size() ); }
-        /** @brief 표면 수입니다. */
-        uint32 getSurfaceCount() const { return static_cast<uint32>( _listSurface.size() ); }
 
     private:
         struct Surface

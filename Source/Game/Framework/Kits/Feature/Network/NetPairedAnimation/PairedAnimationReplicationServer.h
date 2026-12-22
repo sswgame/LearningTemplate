@@ -5,7 +5,7 @@
  *
  *          - 시작은 서버가 결정한다. 서버는 재생 중인 세션을 처음 본 갱신에 상태 메시지 하나(`kSessionState`)를 모두에게 보낸다. 메시지는 에셋 경로,
  *            역할마다 참가 오브젝트 번호, 세션 스냅숏(`PairedAnimationSession::captureSnapshot` — 서버의 실제 진입 시각)이다. 클라이언트는 그것으로
- *            바인딩을 만들어 `PairedAnimationSystem::restoreSession` 을 부른다. 시작 틱만 보내고 클라이언트가 진입 시각을 추정하는 길(`makeAtElapsedTime`)은 쓰지 않는다
+ *            바인딩을 만들어 `PairedAnimationSystem::restoreSession` 을 부른다. 시작 틱만 보내고 클라이언트가 진입 시각을 추정하는 방식은 쓰지 않는다
  *            — 서버의 진입은 프레임 단위라 추정은 최대 한 프레임 틀린다.
  *          - 늦은 참가. 연결이 월드에 들어오면 다음 갱신에서 재생 중인 세션마다 그때의 상태를 그 연결에만 보낸다(같은 메시지). 끝 · 늦은 참가 · 새 세션의 차례는
  *            `NetLiveItemList` 가 정한다(`Game_NetSequence` 와 같은 부품).

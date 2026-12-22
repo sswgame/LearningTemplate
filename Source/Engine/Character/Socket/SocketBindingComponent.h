@@ -121,8 +121,6 @@ namespace sw
         const GameObjectHandle& getHolder() const { return _holder; }
         /** @brief 되돌아가기 진행(0..1)입니다. 되돌아가는 중이 아니면 0 입니다. */
         float32 getReturnProgress() const;
-        /** @brief 되돌아가기 곡선과 길이를 반환합니다. */
-        const BlendCurveDef& getReturnBlend() const { return _returnBlend; }
         /** @brief 되돌아가기 곡선과 길이를 정합니다. */
         void setReturnBlend( const BlendCurveDef& blend ) { _returnBlend = blend; }
 

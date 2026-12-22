@@ -109,7 +109,7 @@ namespace sw
          */
         [[nodiscard]] PairedAnimationStartResult start( GameObjectManager& manager, const vector<PairedAnimationBinding>& listBinding );
         /**
-         * @brief 스냅샷(`captureSnapshot` 이나 `PairedAnimationSessionSnapshot::makeAtElapsedTime`)의 상태로 이어 받습니다(게임 스레드, 틱 밖). `start` 와 같이 모두 검사한 뒤에 바꿉니다.
+         * @brief 스냅샷(`captureSnapshot`)의 상태로 이어 받습니다(게임 스레드, 틱 밖). `start` 와 같이 모두 검사한 뒤에 바꿉니다.
          * @details 서버의 상태에 맞추는 일이라 진입 블렌드 없이(0 초) 재생하고 앵커 시각으로 옮긴 뒤, 들어와 있는 역할은 `snapshot` 의 진입 시각에 맞는 클립 시각으로 옮깁니다.
          *          이미 나간 역할은 종료 상태로 보냅니다. 트랜스폼은 서버 권위라 정렬(`Snap` · `Warp`)과 진입 거리 검사를 하지 않습니다.
          *          아직 들어오지 않은 역할은 다음 갱신이 `start` 를 보고 들여보냅니다. 바인딩이 없는 선택 역할은 비워 둡니다.
@@ -142,8 +142,6 @@ namespace sw
         bool hasParticipant( const TComponentHandle<SkeletalAnimatorComponent>& animator ) const;
         /** @brief 역할(에셋의 역할 인덱스)에 묶인 애니메이터입니다. 바인딩이 없는 선택 역할이면 빈 핸들입니다. 네트워크 복제가 역할 → 오브젝트 대응을 보낼 때 씁니다. */
         const TComponentHandle<SkeletalAnimatorComponent>& getRoleAnimator( uint32 roleIndex ) const { return _listRole[roleIndex]._animator; }
-        /** @brief 지금 재생 중인(들어왔고 나가지 않은) 역할 수입니다. */
-        uint32 getPlayingRoleCount() const;
         /** @brief 이름의 역할이 지금 재생 중이면 true 입니다. */
         bool isRolePlaying( const hashed_string& roleName ) const;
 

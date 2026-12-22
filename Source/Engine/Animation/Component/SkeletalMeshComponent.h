@@ -168,8 +168,7 @@ namespace sw
         void holdUntilAnimationAssetsReady() { holdAppearanceUntilReady(); }
 
         /** @brief 포즈를 만드는 주기(프레임 수)입니다. 1 이면 매 프레임입니다. */
-        void   setUpdateRateDivisor( uint32 divisor );
-        uint32 getUpdateRateDivisor() const { return _updateRateDivisor; }
+        void setUpdateRateDivisor( uint32 divisor );
         /** @brief 화면에 보이는지 알려 주는 훅입니다(가시성 판정 쪽이 부르며, 기본은 보임입니다). */
         void setVisibleHint( bool bVisible ) { _bVisibleHint = bVisible ? SW_TRUE : SW_FALSE; }
         bool isVisibleHint() const { return _bVisibleHint == SW_TRUE; }
@@ -221,8 +220,6 @@ namespace sw
          * @details 표가 다시 읽히거나 스켈레톤이 바뀌면 그 자리에서 다시 만든다(애니메이터가 샘플할 때 부른다 — 워커, 이 유닛만의 칸이다).
          */
         const vector<uint32>* findMirroredBones() { return _mirrorBoneMap.find( *_skeleton, _skeletonPath.path() ); }
-        /** @brief LOD 판정을 받는 인터페이스 구현을 반환합니다. */
-        SkeletalMeshLODClient& getLODClient() { return _lodClient; }
 
         // --- 모프 타깃(블렌드 셰이프) 가중치 ---
         /**
@@ -253,8 +250,6 @@ namespace sw
         bool shouldShareCrowdPose() const { return _bShareCrowdPose == SW_TRUE; }
         /** @brief 지금 군중 공유 상태를 반환합니다. */
         AnimationCrowdMode getCrowdMode() const { return _crowdMode; }
-        /** @brief 나누는 묶음을 반환합니다(나누지 않으면 nullptr). */
-        const AnimationCrowdBucket* findCrowdBucket() const { return _pCrowdBucket; }
         /**
          * @brief 이 유닛이 그리는 스킨 결과의 칸입니다 — 묶음을 나누면 묶음의 칸, VAT 이거나 스킨 메시가 없으면 무효, 아니면 자기 칸입니다.
          * @details 팔레트를 싣는 쪽(`GPUSkinPaletteCollector`)이 같은 규칙으로 칸을 고른다 — 나누는 유닛과 VAT 유닛은 자기 팔레트가 없다.

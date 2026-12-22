@@ -59,8 +59,6 @@ namespace sw
 
         /** @brief 재생 배율로 못 맞춘 보폭 배율입니다(1 = 맞음). 발 IK 가 읽을 자리입니다. */
         float32 getStrideScale() const { return _strideScale; }
-        /** @brief 마지막으로 측정한 수평 속도(월드, m/s)입니다. */
-        const float3& getMeasuredVelocity() const { return _measuredVelocity; }
         /**
          * @brief 이번 프레임 후처리가 뼈를 돌릴지 반환합니다(방향 보정이 켜졌고 각이 0 이 아니며 뼈가 있다). 포즈 접근 선언과 `applyOrientation` 이 같은 판정을 쓴다.
          * @details 각은 지난 프레임의 마무리(`finishAnimationFrame`)에서 정해져 이번 프레임 안에서는 바뀌지 않으므로 군중 공유가 시간 단계 뒤에 읽어도 후처리와 같다.
