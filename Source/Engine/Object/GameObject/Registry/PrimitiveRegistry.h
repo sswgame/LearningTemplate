@@ -138,7 +138,7 @@ namespace sw
         /**
          * @brief 프리미티브 집합이 바뀌었음을 표시합니다(등록 · 해제가 스스로 부르고, 정적 여부를 바꾼 메시도 부른다). 오브젝트 활성 토글은 여기가 아니라
          *        그 오브젝트의 메시가 자기 슬롯을 더티로 표시합니다(`Component::onOwnerActiveInHierarchyChanged`).
-         * @details 집합 전체를 보는 소비자(정적 그림자 지문, 실시간 프로브의 복셀 격자)가 이 세대로 캐시를 버린다. 칸 번호는 바뀌지 않으므로 GPUScene 은
+         * @details 집합 전체를 보는 소비자(실시간 프로브의 복셀 격자)가 이 세대로 캐시를 버린다. 칸 번호는 바뀌지 않으므로 GPUScene 은
          *          이 세대로 전체 수집을 하지 않는다 — 바뀐 칸은 더티 비트로 받는다(`getLayoutGeneration`).
          */
         void markSetDirty() { _setGeneration.fetch_add( 1, std::memory_order_relaxed ); }
@@ -287,7 +287,7 @@ namespace sw
         static bool takeWordBit( atomic<uint64>* pArrWord, uint32 slot );
         /**
          * @brief 이 레지스트리의 세대가 시작할 값입니다 — 레지스트리마다 겹치지 않는 2^32 구간의 첫 값이다.
-         * @details 세대를 견주는 캐시(GPUScene 빌더 · 정적 그림자 지문 · 프로브 격자)는 장면이 바뀌어 레지스트리가 새로 생겨도 같은 객체를 붙든다.
+         * @details 세대를 견주는 캐시(GPUScene 빌더 · 정적 그림자 기록 · 프로브 격자)는 장면이 바뀌어 레지스트리가 새로 생겨도 같은 객체를 붙든다.
          *          세대가 모두 1 에서 시작하면 새 레지스트리의 값이 지난 레지스트리 값과 같아 "그대로" 로 보고 지난 장면의 칸을 남긴다(체인에서 앞 단계 메시가 그려졌다).
          *          언리얼은 월드마다 FScene 과 GPUScene 을 새로 만들어 캐시가 넘어가지 않는다 — 여기서는 세대 값 자체가 레지스트리를 가린다.
          */

@@ -196,7 +196,7 @@ namespace sw::editor
         RHIPipelineState                           _pso{};                           ///< UI 대상 포맷의 PSO(캡처 텍스처 · 보조 창도 같은 포맷이다)
         RHIFormat                                  _psoFormat{ RHIFormat::Unknown }; ///< `_pso` 를 만든 포맷 — 스왑체인을 다시 만들어 UI 대상 포맷이 바뀌면 `prepareFrame` 이 다시 만든다
         RHIStructuredBuffer                        _wordBuffer{};                    ///< 이번 프레임의 정점 · 인덱스(uint 칸)
-        vector<uint32>                             _listWord;                        ///< 올릴 칸 모으기(프레임마다 비운다)
+        vector<uint32>                             _listWord;                        ///< 올릴 칸 모으기(프레임마다 크기를 맞추고 덮어쓴다)
         unordered_map<const ImDrawList*, ListBase> _mapListBase;                     ///< 이번 프레임에 올린 목록의 시작 칸
         vector<FrameTexture>                       _listFrameTexture;                ///< 이번 프레임의 칸별 bindless 번호 · sRGB 여부(그리기가 잠금 없이 읽는다 — `prepareFrame` 이 채운다)
         /// @brief 패널이 등록한(이 렌더러가 만들지 않은) 텍스처마다 한 번 받은 bindless 번호입니다(렌더 스레드 전용). 번호는 텍스처 주인의 파괴가 놓는다 — 이 렌더러는
@@ -356,21 +356,23 @@ namespace sw::editor
         (void)impl.ensurePSO( device );
         // 1) UI 스레드가 낸 ImGui 동적 텍스처 연산(글꼴 아틀라스) — 낸 순서로, 그리기 전에 적용한다. 그 ID 를 그리는 스냅샷은 연산보다 늦게 나왔다.
         {
-            SW_EDITOR_PROFILE_SCOPE( "RT.Editor.textureOps" );
-            ScopedLock<mutex> lock{ impl._textureMutex };
-            impl._listApplyingOp.swap( impl._listTextureOp );
+            SW_EDITOR_PROFILE_SCOPE( "RT.Editor.textureOps" ); // 만들기의 올리기 대기(`uploadTexture2DAndWait`)까지 잰다
+            {
+                ScopedLock<mutex> lock{ impl._textureMutex };
+                impl._listApplyingOp.swap( impl._listTextureOp );
+            }
+            for ( size_t index = 0; index < impl._listApplyingOp.size(); ++index )
+            {
+                if ( impl.applyTextureOp( device, impl._listApplyingOp[index] ) )
+                    continue;
+                // 스테이징이 찼다 — 남은 연산은 낸 순서를 지켜 다음 프레임에 다시 낸다(같은 칸의 갱신 · 파괴가 앞지르지 않게). 그사이 UI 스레드가 낸 것은 그 뒤다.
+                ScopedLock<mutex> lock{ impl._textureMutex };
+                impl._listTextureOp.insert( impl._listTextureOp.begin(), std::make_move_iterator( impl._listApplyingOp.begin() + static_cast<ptrdiff_t>( index ) ),
+                                            std::make_move_iterator( impl._listApplyingOp.end() ) );
+                break;
+            }
+            impl._listApplyingOp.clear();
         }
-        for ( size_t index = 0; index < impl._listApplyingOp.size(); ++index )
-        {
-            if ( impl.applyTextureOp( device, impl._listApplyingOp[index] ) )
-                continue;
-            // 스테이징이 찼다 — 남은 연산은 낸 순서를 지켜 다음 프레임에 다시 낸다(같은 칸의 갱신 · 파괴가 앞지르지 않게). 그사이 UI 스레드가 낸 것은 그 뒤다.
-            ScopedLock<mutex> lock{ impl._textureMutex };
-            impl._listTextureOp.insert( impl._listTextureOp.begin(), std::make_move_iterator( impl._listApplyingOp.begin() + static_cast<ptrdiff_t>( index ) ),
-                                        std::make_move_iterator( impl._listApplyingOp.end() ) );
-            break;
-        }
-        impl._listApplyingOp.clear();
 
         // 2) 칸의 bindless 번호 — 패스 기록 밖(present 훅)이라 등록할 수 있다. 패널이 넘긴 텍스처는 내력을 모르므로 첫 업로드가 끝났는지 묻고, 끝나지 않았으면 이번 프레임은
         //    그 텍스처를 그리지 않고 다음 프레임에 다시 묻는다(뒤의 구간 갱신은 막지 않는다 — `RHITextureTransferSerials`). 이 렌더러가 만든 텍스처는 연산을 적용할 때 등록했다.
@@ -419,28 +421,40 @@ namespace sw::editor
 
         // 3) 그리기 목록 — 정점(uint 다섯) 다음에 16비트 인덱스를 그대로(uint 하나에 둘, 홀수면 반 칸을 비운다) 목록마다 잇는다.
         SW_EDITOR_PROFILE_SCOPE( "RT.Editor.drawListUpload" );
-        impl._listWord.clear();
         impl._mapListBase.clear();
+        size_t wordTotal = 0;
         for ( const ImDrawData* pDrawData : listDrawData )
         {
             if ( pDrawData == nullptr )
                 continue;
             for ( const ImDrawList* pList : pDrawData->CmdLists )
             {
-                Impl::ListBase base{};
-                base._vertexWord             = static_cast<uint32>( impl._listWord.size() );
-                const size_t vertexWordCount = static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords;
-                const size_t indexWordCount  = ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
-                base._indexHalf              = static_cast<uint32>( ( impl._listWord.size() + vertexWordCount ) * 2u );
-                impl._listWord.resize( impl._listWord.size() + vertexWordCount + indexWordCount );
-                Memory::copy( impl._listWord.data() + base._vertexWord, pList->VtxBuffer.Data, vertexWordCount * sizeof( uint32 ) );
-                Memory::copy( impl._listWord.data() + base._vertexWord + vertexWordCount, pList->IdxBuffer.Data, static_cast<size_t>( pList->IdxBuffer.Size ) * sizeof( ImDrawIdx ) );
-                impl._mapListBase[pList] = base;
+                wordTotal += static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords + ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
             }
         }
-        if ( impl._listWord.empty() )
+        if ( wordTotal == 0 )
             return;
-        const uint32 wordCount = static_cast<uint32>( impl._listWord.size() );
+        // 비우지 않고 크기만 맞춘다 — 늘어난 만큼만 0 으로 채운다. 곧 덮어쓰고, 홀수 인덱스의 남는 반 칸은 읽지 않는다.
+        impl._listWord.resize( wordTotal );
+        size_t wordOffset = 0;
+        for ( const ImDrawData* pDrawData : listDrawData )
+        {
+            if ( pDrawData == nullptr )
+                continue;
+            for ( const ImDrawList* pList : pDrawData->CmdLists )
+            {
+                const size_t   vertexWordCount = static_cast<size_t>( pList->VtxBuffer.Size ) * Internal::kVertexWords;
+                const size_t   indexWordCount  = ( static_cast<size_t>( pList->IdxBuffer.Size ) + 1u ) / 2u;
+                Impl::ListBase base{};
+                base._vertexWord = static_cast<uint32>( wordOffset );
+                base._indexHalf  = static_cast<uint32>( ( wordOffset + vertexWordCount ) * 2u );
+                Memory::copy( impl._listWord.data() + wordOffset, pList->VtxBuffer.Data, vertexWordCount * sizeof( uint32 ) );
+                Memory::copy( impl._listWord.data() + wordOffset + vertexWordCount, pList->IdxBuffer.Data, static_cast<size_t>( pList->IdxBuffer.Size ) * sizeof( ImDrawIdx ) );
+                impl._mapListBase[pList] = base;
+                wordOffset += vertexWordCount + indexWordCount;
+            }
+        }
+        const uint32 wordCount = static_cast<uint32>( wordTotal );
         // 버퍼 늘리기 · 올리기를 `drawListUpload` 의 칸 모으기와 나눠 잰다.
         SW_EDITOR_PROFILE_SCOPE( "RT.Editor.drawListSubmit" );
         // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다).

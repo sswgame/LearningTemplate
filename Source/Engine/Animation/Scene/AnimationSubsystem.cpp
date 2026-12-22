@@ -779,7 +779,10 @@ namespace sw
     void AnimationSubsystem::evaluate( float32 deltaSeconds )
     {
         SW_PROFILE_SCOPE( "GT.Animation.evaluate" );
-        flushSingletonRemoval();
+        {
+            SW_PROFILE_SCOPE( "GT.Animation.flushRemoval" );
+            flushSingletonRemoval();
+        }
         // 관찰자(개발 도구 — 되감기)가 이번 프레임을 대신했으면 평가하지 않는다. 관찰자마다 한 번씩 묻는다(앞의 것이 대신해도 뒤의 것이 자기 프레임 일을 한다).
         bool bReplaced = false;
         {
@@ -799,7 +802,10 @@ namespace sw
         if ( deltaSeconds > 0.0f )
             ++_updateFrame;
         _deltaSeconds = deltaSeconds;
-        _crowd.beginFrame( deltaSeconds );
+        {
+            SW_PROFILE_SCOPE( "GT.Animation.crowdBeginFrame" );
+            _crowd.beginFrame( deltaSeconds );
+        }
 
         collectActiveMeshes( deltaSeconds );
         const vector<SkeletalMeshComponent*>& listActive = _componentActive.getSkeletalMeshes();
