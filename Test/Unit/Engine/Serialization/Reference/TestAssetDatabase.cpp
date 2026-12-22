@@ -26,7 +26,6 @@ namespace
         static AssetIdentityRules makeRules()
         {
             AssetIdentityRules rules;
-            rules._listHeaderSuffix   = { ".xml", ".material" };
             rules._listSkipPattern    = { "*.md", "*/shared_imports/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
             rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
@@ -37,7 +36,12 @@ namespace
             return rules;
         }
 
-        static string makeHeaderText( const AssetGUID& guid ) { return AssetGUIDHeader::write( "<Prefab formatVersion=\"0\"/>\n", guid ).value(); }
+        /** @brief 글 에셋 @p assetID 와 그 GUID @p guid 를 든 곁 `.meta` 를 목록에 더합니다. */
+        static void addAsset( vector<AssetIdentityFile>& listFile, const string& assetID, const AssetGUID& guid, string_view text = "<Prefab formatVersion=\"0\"/>\n" )
+        {
+            listFile.push_back( AssetIdentityFile{ assetID, string( text ) } );
+            listFile.push_back( AssetIdentityFile{ AssetMeta::makePath( assetID ), AssetMeta::makeText( assetID, guid ) } );
+        }
 
         /** @brief 내용 주소 글(`store:<@p hashDigit 64 자><tail>`)입니다. */
         static string makeStoredText( utf8 hashDigit, string_view tail )
@@ -89,12 +93,12 @@ SW_TEST_CASE( AssetDatabaseTest, PackedSourceFolderKeepsOnlySourceFiles )
 SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
 {
     const AssetIdentityRules rules = AssetDatabaseTestUtil::makeRules();
-    SW_EXPECT_TRUE( rules.classify( "common/prefabs/bow.prefab.xml" ) == AssetIdentityKind::Header );
-    SW_EXPECT_TRUE( rules.classify( "engine/materials/grass.material" ) == AssetIdentityKind::Header );
+    SW_EXPECT_TRUE( rules.classify( "common/prefabs/bow.prefab.xml" ) == AssetIdentityKind::Source );
+    SW_EXPECT_TRUE( rules.classify( "engine/materials/grass.material" ) == AssetIdentityKind::Source );
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg" ) == AssetIdentityKind::Source );
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityKind::Sidecar );
     SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
-    SW_EXPECT_TRUE( rules.classify( "common/models/bow.prefab.xml" ) == AssetIdentityKind::Header ); // 산출물도 접미사로 가른다 — 산출물인지는 머리 · 곁 `.meta` 가 없는 것으로 안다
+    SW_EXPECT_TRUE( rules.classify( "common/models/bow.prefab.xml" ) == AssetIdentityKind::Source ); // 산출물도 `Source` 다 — 산출물인지는 곁 `.meta` 가 없는 것으로 안다
     SW_EXPECT_TRUE( rules.classify( "common/shared_imports/materials/a.material" ) == AssetIdentityKind::Skipped ); // 여러 원본이 나눠 쓰는 산출물은 경로로 가리킨다
     SW_EXPECT_TRUE( rules.classify( "game/x/shared_imports/skeletons/skeleton_1.skeleton.xml" ) == AssetIdentityKind::Skipped );
 }
@@ -118,17 +122,17 @@ SW_TEST_CASE( AssetDatabaseTest, OutputsRideTheirSourcePack )
     SW_EXPECT_EQUAL( string( "game/x/models/a.mesh" ), AssetPaths::makeAssetID( "game/x", "models/a.mesh" ) );
 }
 
-SW_TEST_CASE( AssetDatabaseTest, IndexesHeadersAndSidecarsBothWays )
+SW_TEST_CASE( AssetDatabaseTest, IndexesSidecarsBothWays )
 {
     const AssetIdentityRules        rules  = AssetDatabaseTestUtil::makeRules();
     const AssetGUID                 prefab = AssetGUID::create();
     const AssetGUID                 sound  = AssetGUID::create();
-    const vector<AssetIdentityFile> listFile{
-        { "common/prefabs/bow.prefab.xml", AssetDatabaseTestUtil::makeHeaderText( prefab ) },
+    vector<AssetIdentityFile>       listFile{
         { "common/audio/hit.ogg", {} },
         { "common/audio/hit.ogg.meta", AssetMeta::makeText( "common/audio/hit.ogg", sound ) },
         { "common/credits.md", {} },
     };
+    AssetDatabaseTestUtil::addAsset( listFile, "common/prefabs/bow.prefab.xml", prefab );
     vector<AssetIdentityIssue> listIssue;
     const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
     SW_EXPECT_TRUE( listIssue.empty() );
@@ -141,7 +145,7 @@ SW_TEST_CASE( AssetDatabaseTest, IndexesHeadersAndSidecarsBothWays )
 }
 
 /**
- * @brief [AssetDatabaseTest] 임포트 산출물(머리 · 곁 `.meta` 없는 파일)은 원본 `.meta` 표의 줄을 갖는다 — 원본을 옮겨도 산출물의 GUID 는 그대로고, 같은 폴더의 손 파일(머리)은 자기 정체성, 원본 없는 공유 결과는 줄이 없다
+ * @brief [AssetDatabaseTest] 임포트 산출물(곁 `.meta` 없는 파일)은 원본 `.meta` 표의 줄을 갖는다 — 원본을 옮겨도 산출물의 GUID 는 그대로고, 같은 폴더의 손 파일(곁 `.meta`)은 자기 정체성, 원본 없는 공유 결과는 줄이 없다
  */
 SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
 {
@@ -164,14 +168,14 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
             builder.appendFormat( "%#common/models/%#%#", pPrefix, pStem, pTail );
             return string( builder.view() );
         };
-        const vector<AssetIdentityFile> listFile{
+        vector<AssetIdentityFile> listFile{
             { makeID( "raw/", ".glb" ), {} },
             { makeID( "raw/", ".glb.meta" ), AssetMeta::makeText( makeID( "raw/", ".glb" ), source, {}, listOutput ) },
             { makeID( "", ".mesh" ), {} },
             { makeID( "", "/materials/mi_eyes.material" ), "<MaterialDef/>" },
-            { makeID( "", "/mirrors.xml" ), AssetDatabaseTestUtil::makeHeaderText( mirror ) },
             { "common/shared_imports/materials/00ff.material", "<MaterialDef/>" },
         };
+        AssetDatabaseTestUtil::addAsset( listFile, makeID( "", "/mirrors.xml" ), mirror );
         return AssetDatabase::build( listFile, rules, outListIssue );
     };
     vector<AssetIdentityIssue> listIssue;
@@ -220,21 +224,17 @@ SW_TEST_CASE( AssetDatabaseTest, IdentityRedirectRowsJoinTheIndexLayer )
     StringBuilder<constant::buffer::kMax256> table;
     table.appendFormat( "<Redirects><IdentityRedirect from=\"%#\" to=\"%#\"/></Redirects>", from.toString(), to.toString() );
     vector<AssetIdentityIssue> listIssue;
-    const AssetIndexLayer      layer =
-        AssetDatabase::build( vector<AssetIdentityFile>{
-                                  { "common/redirects.xml", AssetGUIDHeader::write( table.view(), AssetGUID::create() ).value() }
-    },
-                              rules, listIssue )
-            .makeIndexLayer( "test" );
+    vector<AssetIdentityFile>  listFile;
+    AssetDatabaseTestUtil::addAsset( listFile, "common/redirects.xml", AssetGUID::create(), table.view() );
+    const AssetIndexLayer layer = AssetDatabase::build( listFile, rules, listIssue ).makeIndexLayer( "test" );
     SW_EXPECT_TRUE( listIssue.empty() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, layer._listRedirect.size() );
     SW_EXPECT_TRUE( layer._listRedirect[0]._from == from && layer._listRedirect[0]._to == to );
 
     SW_EXPECT_LOG( "AssetRedirect.IdentityRowInvalid" );
-    (void)AssetDatabase::build( vector<AssetIdentityFile>{
-                                    { "game/x/redirects.xml", AssetGUIDHeader::write( "<Redirects><IdentityRedirect from=\"x\" to=\"y\"/></Redirects>", AssetGUID::create() ).value() }
-    },
-                                rules, listIssue );
+    vector<AssetIdentityFile> listBroken;
+    AssetDatabaseTestUtil::addAsset( listBroken, "game/x/redirects.xml", AssetGUID::create(), "<Redirects><IdentityRedirect from=\"x\" to=\"y\"/></Redirects>" );
+    (void)AssetDatabase::build( listBroken, rules, listIssue );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidRedirect, "game/x/redirects.xml" ) );
 }
 
@@ -313,19 +313,19 @@ SW_TEST_CASE( AssetDatabaseTest, ReportsBrokenPairsAndCopiesWithoutGuessing )
 {
     const AssetIdentityRules        rules  = AssetDatabaseTestUtil::makeRules();
     const AssetGUID                 shared = AssetGUID::create();
-    const vector<AssetIdentityFile> listFile{
-        { "common/prefabs/a.prefab.xml", AssetDatabaseTestUtil::makeHeaderText( shared ) },
-        { "common/prefabs/b.prefab.xml", AssetDatabaseTestUtil::makeHeaderText( shared ) }, // 복사본
-        { "common/prefabs/c.prefab.xml", "<Prefab/>" }, // 머리 없음
+    vector<AssetIdentityFile>       listFile{
+        { "common/prefabs/c.prefab.xml", "<Prefab/>" }, // .meta 없음
         { "common/audio/lonely.ogg", {} }, // .meta 없음
         { "common/audio/moved.ogg.meta", AssetMeta::makeText( "common/audio/moved.ogg", AssetGUID::create() ) }, // 원본만 옮겼다
         { "common/audio/wrong.ogg", {} },
         { "common/audio/wrong.ogg.meta", AssetMeta::makeText( "common/audio/other.ogg", AssetGUID::create() ) }, // 다른 원본을 적었다
     };
+    AssetDatabaseTestUtil::addAsset( listFile, "common/prefabs/a.prefab.xml", shared );
+    AssetDatabaseTestUtil::addAsset( listFile, "common/prefabs/b.prefab.xml", shared ); // 복사본
     vector<AssetIdentityIssue> listIssue;
     const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::DuplicateGUID, "common/prefabs/b.prefab.xml" ) );
-    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::MissingHeader, "common/prefabs/c.prefab.xml" ) );
+    SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::MissingMeta, "common/prefabs/c.prefab.xml" ) );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::MissingMeta, "common/audio/lonely.ogg" ) );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::OrphanMeta, "common/audio/moved.ogg.meta" ) );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::InvalidMeta, "common/audio/wrong.ogg.meta" ) );
@@ -343,30 +343,32 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     const AbsolutePath       newTextAbs = sw::test::makeScratchPath( "incoming.xml" );
     const AbsolutePath       newBytes   = sw::test::makeScratchPath( "incoming.ogg" );
     const AssetGUID          original   = AssetGUID::create();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( prefabAbs, AssetDatabaseTestUtil::makeHeaderText( original ) ).has_value() ); // 베낀 글 — 원본의 머리를 든다
+    SW_REQUIRE_TRUE( FileUtil::writeFile( prefabAbs, "<Prefab formatVersion=\"0\"/>\n" ).has_value() );
+    SW_REQUIRE_TRUE( AssetMeta::saveBeside( prefabAbs, original ) ); // 베낀 서술 — 원본의 GUID 를 든다
     SW_REQUIRE_TRUE( FileUtil::writeFile( soundAbs, "ogg" ).has_value() );
 
-    // 복사본은 새 에셋이다 — 머리는 새 GUID, 원본에는 새 .meta
+    // 복사본은 새 에셋이다 — 곁 .meta 가 새 GUID 를 받는다
     SW_REQUIRE_TRUE( rules.assignNewIdentity( prefabAbs, "a/copy.prefab.xml" ) );
     SW_REQUIRE_TRUE( rules.assignNewIdentity( soundAbs, "a/copy.ogg" ) );
-    string prefabText;
+    string prefabMetaText;
     string metaText;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( prefabAbs ), prefabMetaText ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaText ).has_value() );
-    const AssetGUIDHeader copied = AssetGUIDHeader::read( prefabText );
-    SW_REQUIRE_TRUE( copied._state == AssetGUIDHeaderState::Found );
-    SW_EXPECT_TRUE( *copied._guid != original );
+    AssetMeta                 prefabMeta;
+    const optional<AssetGUID> copiedGUID = prefabMeta.parseXML( prefabMetaText, "copy.prefab.xml.meta" );
+    SW_REQUIRE_TRUE( copiedGUID.has_value() );
+    SW_EXPECT_TRUE( *copiedGUID != original );
     AssetMeta                 meta;
     const optional<AssetGUID> soundGUID = meta.parseXML( metaText, "copy.ogg.meta" );
     SW_REQUIRE_TRUE( soundGUID.has_value() );
 
-    // 내용 바꾸기는 GUID 를 지킨다 — 새 글에 머리가 없어도, 원본은 .meta 를 건드리지 않는다
+    // 내용 바꾸기는 GUID 를 지킨다 — 곁의 .meta 를 건드리지 않는다
     SW_REQUIRE_TRUE( FileUtil::writeFile( newTextAbs, "<Prefab formatVersion=\"0\" name=\"New\"/>\n" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( newBytes, "new ogg" ).has_value() );
     SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( prefabAbs, "a/copy.prefab.xml", newTextAbs ) );
     SW_REQUIRE_TRUE( rules.replaceContentKeepingIdentity( soundAbs, "a/copy.ogg", newBytes ) );
+    string prefabText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( prefabAbs, prefabText ).has_value() );
-    SW_EXPECT_TRUE( *AssetGUIDHeader::read( prefabText )._guid == *copied._guid );
     SW_EXPECT_TRUE( StringUtil::contains( prefabText, "name=\"New\"" ) );
     string soundText;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( soundAbs, soundText ).has_value() );
@@ -374,94 +376,97 @@ SW_TEST_CASE( AssetDatabaseTest, WriterGivesCopiesNewIdentityAndReplaceKeepsIt )
     string metaAfter;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( soundAbs ), metaAfter ).has_value() );
     SW_EXPECT_EQUAL( metaText, metaAfter );
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( prefabAbs ), metaAfter ).has_value() );
+    SW_EXPECT_EQUAL( prefabMetaText, metaAfter );
 }
 
-SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextGivesNewFileIdentityAndKeepsIt )
+SW_TEST_CASE( AssetDatabaseTest, WriteAssetTextGivesNewFileIdentityAndKeepsIt )
 {
     const AssetIdentityRules rules       = AssetDatabaseTestUtil::makeRules();
     const AbsolutePath       materialAbs = sw::test::makeScratchPath( "written.material" );
     const AbsolutePath       shaderAbs   = sw::test::makeScratchPath( "written.hlsl" );
     (void)FileUtil::tryRemoveFile( materialAbs ); // 앞선 실행이 남긴 파일이 있어도 새 파일부터 본다
+    (void)FileUtil::tryRemoveFile( AssetMeta::makePath( materialAbs ) );
     (void)FileUtil::tryRemoveFile( shaderAbs );
     const string_view firstText  = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MaterialDef formatVersion=\"0\" name=\"A\"/>\n";
     const string_view secondText = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<MaterialDef formatVersion=\"0\" name=\"B\"/>\n";
 
-    // 새 파일: 머리 자리의 글은 새 GUID 를 받고, 머리 자리가 아닌 파일(.hlsl)은 글 그대로다
+    // 새 파일: 글은 그대로 쓰고 곁 .meta 가 새 GUID 를 받는다. id 가 비면(정체성을 따로 정하는 호출) .meta 를 만들지 않는다
     bool bWritten = false;
-    SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", firstText, &bWritten ) );
+    SW_REQUIRE_TRUE( rules.writeAssetText( materialAbs, "a/written.material", firstText, &bWritten ) );
     SW_EXPECT_TRUE( bWritten );
-    SW_REQUIRE_TRUE( rules.writeHeaderText( shaderAbs, "a/written.hlsl", "float4 f;\n", &bWritten ) );
+    SW_REQUIRE_TRUE( rules.writeAssetText( shaderAbs, {}, "float4 f;\n", &bWritten ) );
+    SW_EXPECT_FALSE( FileUtil::isRegularFile( AssetMeta::makePath( shaderAbs ) ) );
     string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( shaderAbs, text ).has_value() );
-    SW_EXPECT_EQUAL( string( "float4 f;\n" ), text );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( materialAbs, text ).has_value() );
-    const AssetGUIDHeader first = AssetGUIDHeader::read( text );
-    SW_REQUIRE_TRUE( first._state == AssetGUIDHeaderState::Found );
+    SW_EXPECT_EQUAL( string( firstText ), text );
+    string metaText;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( materialAbs ), metaText ).has_value() );
 
-    // 있던 파일: 머리 없이 다시 만든 글도 있던 GUID 를 지킨다
-    SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", secondText, &bWritten ) );
+    // 있던 파일: 다시 써도 .meta 는 그대로다
+    SW_REQUIRE_TRUE( rules.writeAssetText( materialAbs, "a/written.material", secondText, &bWritten ) );
     SW_EXPECT_TRUE( bWritten );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( materialAbs, text ).has_value() );
-    SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._guid == first._guid );
-    SW_EXPECT_TRUE( StringUtil::contains( text, "name=\"B\"" ) );
+    SW_EXPECT_EQUAL( string( secondText ), text );
+    string metaAfter;
+    SW_REQUIRE_TRUE( FileUtil::readTextFile( AssetMeta::makePath( materialAbs ), metaAfter ).has_value() );
+    SW_EXPECT_EQUAL( metaText, metaAfter );
 
     // 줄 끝만 다른 같은 내용(체크아웃이 CRLF 로 바꾼 파일)은 쓰지 않는다
     const string_view secondTextCRLF = "<?xml version=\"1.0\" encoding=\"utf-8\"?>\r\n<MaterialDef formatVersion=\"0\" name=\"B\"/>\r\n";
-    SW_REQUIRE_TRUE( FileUtil::writeFile( materialAbs, AssetGUIDHeader::write( secondTextCRLF, *first._guid ).value() ).has_value() );
-    SW_REQUIRE_TRUE( rules.writeHeaderText( materialAbs, "a/written.material", secondText, &bWritten ) );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( materialAbs, secondTextCRLF ).has_value() );
+    SW_REQUIRE_TRUE( rules.writeAssetText( materialAbs, "a/written.material", secondText, &bWritten ) );
     SW_EXPECT_FALSE( bWritten );
 }
 
 /**
- * @brief [AssetDatabaseTest] 원본이 있는 산출물 자리에 처음 쓰는 글은 머리를 받지 않는다. 머리를 든 파일은 손 에셋이라 머리를 지킨다. 정체성은 원본 `.meta` 의 산출물 표 줄이다
- * @details 음성 대조: 저장 입구가 새 파일에 GUID 를 주면 립싱크 임포트의 `.visemes.xml` 이 머리를 받아, 표 줄과 함께 한 에셋 id 에 GUID 가 둘이 된다.
+ * @brief [AssetDatabaseTest] 원본이 있는 산출물 자리에 처음 쓰는 글은 `.meta` 를 받지 않는다. 곁 `.meta` 를 든 파일은 손 에셋이라 그것을 지킨다. 산출물의 정체성은 원본 `.meta` 의 산출물 표 줄이다
+ * @details 음성 대조: 저장 입구가 새 파일에 GUID 를 주면 립싱크 임포트의 `.visemes.xml` 이 `.meta` 를 받아, 표 줄과 함께 한 에셋 id 에 GUID 가 둘이 된다.
  */
-SW_TEST_CASE( AssetDatabaseTest, WriteHeaderTextLeavesImportOutputsWithoutIdentity )
+SW_TEST_CASE( AssetDatabaseTest, WriteAssetTextLeavesImportOutputsWithoutIdentity )
 {
     const AssetIdentityRules rules     = AssetDatabaseTestUtil::makeRules();
     const string_view        outputID  = "common/models/tree.skeleton.xml";
     const AbsolutePath       outputAbs = sw::test::makeScratchPath( "Content/common/models/tree.skeleton.xml" );
     SW_REQUIRE_TRUE( FileUtil::writeFile( sw::test::makeScratchPath( "Content_Raw/common/models/tree.glb" ), "glb" ).has_value() );
     (void)FileUtil::tryRemoveFile( outputAbs );
+    (void)FileUtil::tryRemoveFile( AssetMeta::makePath( outputAbs ) );
     bool bWritten = false;
-    SW_REQUIRE_TRUE( rules.writeHeaderText( outputAbs, outputID, "<Skeleton/>\n", &bWritten ) );
+    SW_REQUIRE_TRUE( rules.writeAssetText( outputAbs, outputID, "<Skeleton/>\n", &bWritten ) );
     SW_EXPECT_TRUE( bWritten );
-    string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( outputAbs, text ).has_value() );
-    SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Missing );
+    SW_EXPECT_FALSE( FileUtil::isRegularFile( AssetMeta::makePath( outputAbs ) ) );
 
     const AssetGUID own = AssetGUID::create();
-    SW_REQUIRE_TRUE( FileUtil::writeFile( outputAbs, AssetGUIDHeader::write( "<Skeleton/>\n", own ).value() ).has_value() );
-    SW_REQUIRE_TRUE( rules.writeHeaderText( outputAbs, outputID, "<Skeleton name=\"b\"/>\n", &bWritten ) );
+    SW_REQUIRE_TRUE( AssetMeta::saveBeside( outputAbs, own ) );
+    SW_REQUIRE_TRUE( rules.writeAssetText( outputAbs, outputID, "<Skeleton name=\"b\"/>\n", &bWritten ) );
     SW_EXPECT_TRUE( bWritten );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( outputAbs, text ).has_value() );
-    SW_EXPECT_TRUE( AssetGUIDHeader::read( text )._guid == own );
+    SW_EXPECT_TRUE( rules.readIdentity( outputAbs, outputID ) == own );
 }
 
 /**
- * @brief [AssetDatabaseTest] 산출물 자리의 파일이 머리를 들면 그 머리가 정체성이다 — 원본 `.meta` 의 표 줄은 그 id 를 색인 층에 다시 넣지 않는다
- * @details 음성 대조: 두 길을 모두 올리면 층에 같은 id 가 두 번 들어 `AssetIndex::merge` 가 지고 엔진 기동이 멈춘다(`testline.visemes.xml` 머리 + `testline.wav.meta` 표 줄).
+ * @brief [AssetDatabaseTest] 산출물 자리의 파일이 곁 `.meta` 를 들면 그것이 정체성이다 — 원본 `.meta` 의 표 줄은 그 id 를 색인 층에 다시 넣지 않는다
+ * @details 음성 대조: 두 길을 모두 올리면 층에 같은 id 가 두 번 들어 `AssetIndex::merge` 가 지고 엔진 기동이 멈춘다.
  */
-SW_TEST_CASE( AssetDatabaseTest, OutputHeaderDoesNotRepeatTheTableRowInTheLayer )
+SW_TEST_CASE( AssetDatabaseTest, OutputMetaDoesNotRepeatTheTableRowInTheLayer )
 {
     const AssetIdentityRules        rules  = AssetDatabaseTestUtil::makeRules();
     const AssetGUID                 source = AssetGUID::create();
     const AssetGUID                 row    = AssetGUID::create();
-    const AssetGUID                 header = AssetGUID::create();
+    const AssetGUID                 own    = AssetGUID::create();
     const vector<AssetImportOutput> listOutput{
         { ".skeleton.xml", row.toString() }
     };
-    const vector<AssetIdentityFile> listFile{
-        { "common/models/tree.skeleton.xml", AssetGUIDHeader::write( "<Skeleton/>\n", header ).value() },
+    vector<AssetIdentityFile> listFile{
         { "raw/common/models/tree.glb", {} },
         { "raw/common/models/tree.glb.meta", AssetMeta::makeText( "raw/common/models/tree.glb", source, {}, listOutput ) },
     };
+    AssetDatabaseTestUtil::addAsset( listFile, "common/models/tree.skeleton.xml", own, "<Skeleton/>\n" );
     vector<AssetIdentityIssue> listIssue;
     const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
     SW_EXPECT_TRUE( listIssue.empty() );
     const optional<AssetGUID> guid = database.findGUID( "common/models/tree.skeleton.xml" );
     SW_REQUIRE_TRUE( guid.has_value() );
-    SW_EXPECT_TRUE( *guid == header );
+    SW_EXPECT_TRUE( *guid == own );
     SW_EXPECT_FALSE( database.findPath( row ).has_value() );
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( database.makeIndexLayer( "test" ) );
@@ -636,8 +641,11 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
     const int64              stable     = FileUtil::getCurrentFileWriteTime() - 3600 * FileUtil::kFileTimeTicksPerSecond;
     const auto               write      = []( const AbsolutePath& path, const AssetGUID& guid, int64 ticks )
     {
-        SW_REQUIRE_TRUE( FileUtil::writeFile( path, AssetDatabaseTestUtil::makeHeaderText( guid ) ).has_value() );
+        const AbsolutePath metaPath = AssetMeta::makePath( path );
+        SW_REQUIRE_TRUE( FileUtil::writeFile( path, "<Prefab formatVersion=\"0\"/>\n" ).has_value() );
+        SW_REQUIRE_TRUE( AssetMeta::saveBeside( path, guid ) );
         SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( path, ticks ).has_value() );
+        SW_REQUIRE_TRUE( FileUtil::setFileWriteTime( metaPath, ticks ).has_value() );
     };
     const auto scan = [&rules, &root, &cachePath]()
     {
@@ -655,6 +663,7 @@ SW_TEST_CASE( AssetDatabaseTest, ScanCacheReopensOnlyChangedFiles )
 
     write( prefabPath, second, stable ); // 크기 · 시각이 같다 — 열지 않았으니 앞 정체성이 보인다
     SW_REQUIRE_TRUE( FileUtil::removeFile( gonePath ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::removeFile( AssetMeta::makePath( gonePath ) ).has_value() );
     const AssetDatabase cached = scan();
     SW_EXPECT_EQUAL( size_t{ 1 }, cached.getCount() );
     SW_EXPECT_TRUE( cached.findPath( first ).has_value() );
@@ -793,10 +802,6 @@ namespace
             {
                 case AssetIdentityIssueKind::DuplicateGUID:
                     return "duplicate";
-                case AssetIdentityIssueKind::MissingHeader:
-                    return "missing-header";
-                case AssetIdentityIssueKind::InvalidHeader:
-                    return "invalid-header";
                 case AssetIdentityIssueKind::MissingMeta:
                     return "missing-meta";
                 case AssetIdentityIssueKind::OrphanMeta:

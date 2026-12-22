@@ -1,4 +1,3 @@
-<?asset guid="f333ea0ee2e2d9842ea2da383df2da80"?>
 <Scene formatVersion="0" name="SkySunset">
 	<!-- 해 질 녘 대기 하늘(automation/skysunset)의 무대 — skyshowcase 와 같은 대기에 해만 수평선 위 약 4.6°(피치 0.08 rad)로 눕히고, 카메라가 해 쪽 지평선을 본다.
 	     다중 산란 LUT 가 해 반대쪽 · 위쪽 하늘을 밝히는 자리다(단일 산란만이면 검붉게 어둡다 — SkyTest.MultiScatteringBrightensTheSunsetSky). 구름은 없다(대기만 본다). -->

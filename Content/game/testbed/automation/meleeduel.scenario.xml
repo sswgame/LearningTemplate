@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="b60ffe60257199e061686a73c2c8021f"?>
 <!--
   근접 판정 · 체력(MeleeHitboxComponent · AbilitySystemComponent 의 전투 세트, maps/meleeduel) — 값으로 판정한다(골든 없음).
   ① 휘두르기(개발 명령 exec … beginAttack — 게임의 공격 입력 · AI 가 부르는 beginAttack 과 같은 함수)가 칼날 안의 Dummy 를 한 번 맞혀 HP 30 → 20(방어 0).

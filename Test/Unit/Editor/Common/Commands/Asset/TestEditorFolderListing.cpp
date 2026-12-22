@@ -19,7 +19,6 @@ namespace
         static AssetIdentityRules makeRules()
         {
             AssetIdentityRules rules;
-            rules._listHeaderSuffix   = { ".xml", ".material" };
             rules._listPackDomain     = { "game", "dlc" };
             rules._listImportedFolder = {
                 AssetImportedFolder{  "models", { ".glb" }, { ".mesh", ".material" },  true},

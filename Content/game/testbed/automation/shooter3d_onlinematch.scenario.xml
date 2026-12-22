@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e5ae2dfa3c63d559c560c62c499bd64f"?>
 <!--
   사격장 온라인 매치(K4)의 거절 길 — 프로세스 안 서버(Config/Server/Online/Hub.json, 전용 서버와 같은 파일)에 붙어 값으로 본다. 판을 끝까지 도는 길은 두 · 세 프로세스가 본다
   (py -3 -m Scripts online-service-session run 은 매치 서버 하나, login-connect-session match 는 접속한 허브 → 매치 서버 → 허브).

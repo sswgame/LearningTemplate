@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="05d09666eca6f1a479e88af7914c79bb"?>
 <!--
   에디터 시나리오 — 오디오 이벤트 창(audioevents). 허브의 이벤트 라이브러리(game/hub/audio/hub.audioevents.xml)로 본다 — 라이브러리의 이벤트 수를 박지 않고 앞뒤를 견준다.
   ① 창을 열면 이벤트가 목록에 뜨고 테마파크의 ParkBuilt 를 고른다. ② Post Event 를 누르면 오디오 스레드가 이벤트를 받아들인다(받은 수가 는다 — 벽시계로 기다린다).

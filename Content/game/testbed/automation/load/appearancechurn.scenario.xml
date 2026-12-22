@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="730bf631f931420699ba3e5e3985e2a6"?>
 <!--
   부하 시나리오 — 게임 중 꾸미기의 수명 · 비용: 부품을 합친 Quaternius 마을 사람 50 명(townsfolk_merged)이 10 프레임마다 외형 씨앗을 바꿔 다시 입는다
   (-gv_stressTestAppearanceChurn — 씨앗 여덟 개를 돌린다, 측정 창 15 초에 캐릭터마다 약 90 번 · 모두 4500 번 교체).

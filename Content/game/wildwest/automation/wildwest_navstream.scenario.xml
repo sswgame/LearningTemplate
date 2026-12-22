@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="b9ed88f45e8f4c27b74bba743d84f0cf"?>
 <!--
   스트리밍 월드 길찾기(maps/prairie — 16 m 셀 · 32 m 반경, 시작 카메라 뒤의 길찾기 띠). 값으로 판정한다(골든 없음).
   ① 셀 경계(x 0)를 넘는 JumpLink 하나를 지나야 단(PlatformGoal)에 오른다 — 경로가 링크 하나를 건너고, Climber 가 단 위에 닿는다.

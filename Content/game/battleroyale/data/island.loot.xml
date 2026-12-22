@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="cff2a95cb23b4e2d97cd246c4db605a1"?>
 <!--
   배틀로얄 미니게임의 전리품 표 — 상자(crate)와 보급 상자(airdrop). 아이템 id 는 방어구 · 가방(data/battleroyale.xml)과 총 · 탄(data/weapons.xml 의 item · ammo)이다.
 -->

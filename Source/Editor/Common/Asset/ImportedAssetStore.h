@@ -48,7 +48,7 @@ namespace sw::editor
 
         /**
          * @brief 임포트 결과 글 @p text 를 @p diskPath 에 씁니다(부모 폴더를 만든다). 실패하면 false 입니다 — 쓰기 실패 오류는 부르는 쪽이 자기 결과 이름으로 남긴다.
-         * @details 결과에는 정체성 머리를 쓰지 않는다 — 결과의 GUID 는 원본 GUID 와 결과 이름에서 나오고(`AssetGUID::fromName`), 색인이 산출물마다 줄을 적는다(`AssetDatabase::build`).
+         * @details 결과에는 곁 `.meta` 를 쓰지 않는다 — 결과의 GUID 는 원본 GUID 와 결과 이름에서 나오고(`AssetGUID::fromName`), 색인이 산출물마다 줄을 적는다(`AssetDatabase::build`).
          *          글에 적으면 원본을 옮길 때 글의 GUID 와 색인의 GUID 가 갈린다(유니티 Library · Godot `.godot/imported` 의 산출물도 자기 정체성이 없다).
          */
         [[nodiscard]] static bool writeResultText( const AbsolutePath& diskPath, string_view text );

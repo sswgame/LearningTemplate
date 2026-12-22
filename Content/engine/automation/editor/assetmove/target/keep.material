@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="45a32886090c2b67f0163fae76e730f3"?>
 <!-- Scalars as XML attributes; nested lists remain child elements. -->
 <MaterialDef formatVersion="0" name="Keep" shaderPath="guid:137c80752dda756ff708a4ba404475d6" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>

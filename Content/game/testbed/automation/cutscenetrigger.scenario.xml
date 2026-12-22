@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="2992dbf4d8aeb51e26b1f34096e82e4c"?>
 <!--
   지역 진입 컷씬 — 트리거 계약(docs/agents/Gameplay.md "트리거 · 물리")의 오브젝트 쌍 진입이 SequenceTriggerComponent 로 컷씬을 튼다. 무대 maps/cutscenetrigger.
   재생 정책은 씬 데이터다: 볼륨의 _bOnce(한 번만 · 다시 재생 — 블루프린트 DoOnce 자리), 디렉터의 _playerMovement · _bHideHUD · _bSkippable · _bAllowFastForward.

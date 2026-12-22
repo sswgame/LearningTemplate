@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="d3e67e26bf8e0ea689eb0d1772a25673"?>
 <!-- Generated from game/testbed/materials/matgraph/clearcoat_paint.matgraph.xml by MaterialGraphCompiler - edit the graph; change values in a child material with _base. -->
 <MaterialDef formatVersion="0" name="matgraph_clearcoat_paint" shaderPath="guid:b4d00f5a19d53ceb5009df222138fdd7" surfaceModel="Lit" alphaMode="Opaque">
 	<_properties>

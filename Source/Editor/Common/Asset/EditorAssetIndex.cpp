@@ -96,15 +96,17 @@ namespace sw::editor
             static bool readMetaText( const AbsolutePath& absPath, string& outText ) { return FileUtil::readOptionalTextFile( AssetMeta::makePath( absPath ), outText ) == ReadResult::Read; }
 
             /**
-             * @brief 파일 @p absPath 의 내용을 종류에 맞게 읽어 @p outContent 에 씁니다 — 텍스트 에셋(@p bTextAsset)은 제 글, 원본은 곁 `.meta`.
-             * @return 글을 읽었으면 true 입니다(없는 파일 · 곁 서술이 없는 원본은 false 이고 @p outContent 는 그대로).
+             * @brief 파일 @p absPath 의 내용을 읽어 @p outContent 에 씁니다 — 정체성은 곁 `.meta`, 참조는 텍스트 에셋(@p bTextAsset)의 글에서.
+             * @return 읽었으면 true 입니다(텍스트 에셋은 제 글, 원본은 곁 `.meta`. 지면 @p outContent 는 그대로).
              */
             static bool readContent( const AbsolutePath& absPath, const bool bTextAsset, EditorAssetContent& outContent )
             {
                 string     text;
-                const bool bRead = bTextAsset ? FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read : readMetaText( absPath, text );
+                string     metaText;
+                const bool bMetaRead = readMetaText( absPath, metaText );
+                const bool bRead     = bTextAsset ? FileUtil::readOptionalTextFile( absPath, text ) == ReadResult::Read : bMetaRead;
                 if ( bRead )
-                    outContent = EditorAssetIndex::makeContent( bTextAsset ? &text : nullptr, bTextAsset ? nullptr : &text );
+                    outContent = EditorAssetIndex::makeContent( bTextAsset ? &text : nullptr, bMetaRead ? &metaText : nullptr );
                 return bRead;
             }
 
@@ -347,14 +349,9 @@ namespace sw::editor
     {
         EditorAssetContent content;
         if ( pText != nullptr )
-        {
-            content._guid = AssetGUIDHeader::read( *pText )._guid;
             extractLinks( *pText, content._listLink, listMountedDomain );
-        }
-        else if ( pMetaText != nullptr )
-        {
+        if ( pMetaText != nullptr )
             content._guid = AssetMeta::findGUID( *pMetaText ); // 엄격한 읽기 · 결함 알림은 `asset-ids` · `AssetDatabase` 가 한다
-        }
         return content;
     }
 
@@ -570,7 +567,9 @@ namespace sw::editor
         // 붙인 디스크 도메인(테스트 · 도구)의 글도 넣으므로 그 도메인 이름을 참조 앞머리로 함께 본다 — 이 함수는 에디터 스레드에서만 부른다.
         vector<string> listMountedDomain;
         editor::getSubsystem<AssetPaths>().collectMountedDiskDomains( listMountedDomain );
-        insertEntry( _data, displayPath, fileStat, makeContent( isTextAsset( displayPath ) ? &copy : nullptr, nullptr, listMountedDomain ) );
+        EditorAssetContent content = makeContent( isTextAsset( displayPath ) ? &copy : nullptr, nullptr, listMountedDomain );
+        content._guid              = findGUID( displayPath ); // 글만 바뀐다 — 정체성은 곁 `.meta` 의 것이라 있던 값을 지킨다
+        insertEntry( _data, displayPath, fileStat, std::move( content ) );
     }
 
     const EditorAssetEntry* EditorAssetIndex::find( string_view assetID ) const

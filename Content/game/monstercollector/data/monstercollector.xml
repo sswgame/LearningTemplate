@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="0d1484824d7f473c91cb747fad2e976c"?>
 <!--
   풀밭 수집 미니게임(monstercollector/maps/glade)의 기술 · 종 · 조우 표. 명중 0 은 반드시 맞는다.
   수치가 시나리오(automation/monstercollector_slice)의 바탕이다: 시작 개체(레벨 10)는 늘 먼저 움직이고 야생(레벨 3)을 한 번에 쓰러뜨려 경험치 56 × 3 / 7 = 24 를 받는다.

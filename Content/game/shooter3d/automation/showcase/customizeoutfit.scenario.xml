@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f04e128a602f402daca0449bbb74d078"?>
 <!--
   게임 중 꾸미기 ② 머리 모양 · 장비 — 무대 maps/customizationshowcase 의 Hero(UBC 마을 사람, 부품을 몸 메시에 합침)와 Twin(같은 프리셋, 부품 그대로).
   ⑴ 머리 모양 교체(SimpleParted → Bearded — 수염 부품이 더해진다), ⑵ 투구가 머리카락만 감춘다(규칙 HelmetHidesHair — 눈썹 · 수염은 남는다),

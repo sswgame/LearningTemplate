@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="0a7bc354c6114f2c887224a93b4d8810"?>
 <!--
   편집기 부하 시나리오 — 첫 패널 멈춤: 편집기가 뜬 뒤 첫 그리기에서 패널이 동기로 준비하는 시간(약 1 초로 보고됨)을 잰다.
   느린 프레임(100 ms 넘는 것)은 트레이스로 남고(gv_traceSlowTickMs), 측정 창(<Load>)이 프레임 시간을 남긴다. 시나리오의 판정은 기능만이고, 측정 창의 p95 · 메모리는 묶음 검증의 load 단계가 예산(Config/Dev/LoadBudgets.json) 대비 비율로 본다.

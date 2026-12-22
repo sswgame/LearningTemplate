@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="5f686ca24dc648d59771a5d1c1bf01ac"?>
 <!--
   생존 공포 미니게임(minigames/survivalhorror)의 규칙 · 조합 · 괴물 · 자물쇠 · 문서(SurvivalHorrorCatalog — 게임 기능 SurvivalHorror 가 미니게임 범위에 건다).
   아이템(keyRed · herbGreen · herbMix · ribbon · bullet)은 common/data/items.xml 의 <SurvivalHorrorItem> 조각이다.

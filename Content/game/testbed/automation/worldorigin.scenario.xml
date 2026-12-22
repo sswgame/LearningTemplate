@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="98edf51d68a740d5b09e860e7d46ac22"?>
 <!--
   월드 원점 이동 — 데이터 레이어 무대(datalayer.scene.xml)에서 `world.origin` 으로 원점을 절대 (100, 40) 으로 옮긴다(언리얼 World Origin Rebasing · 유니티 floating origin).
   ① 모든 루트(카메라 포함)가 -100 만큼 옮아 화면은 그대로이고 자리 감시 값은 로컬이다. ② 원점을 옮긴 뒤 켠 레이어 · 더한 하위 레벨은 절대 자리에 선다(Snow · Shop/Box 의 로컬 X -100).

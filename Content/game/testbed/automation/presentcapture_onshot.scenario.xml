@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="d7681d30c7c7c150d7af846a6c9ce42a"?>
 <!--
   Present 캡처를 켜 두지 않는 실행(루트 presentCapture="false" — 사진 모드처럼 시나리오 깃발 없이 패킷 사진을 맡기는 길)에서도 <Screenshot> 이 그 프레임의 그림을 찍는다.
   캡처를 켤지는 렌더 스레드의 판정 하나가 시나리오 깃발 · 실행 중 요청 · 패킷이 실은 사진을 모두 본다(RenderThread::executeFrameBody). 패킷 사진을 빼면 캡처 텍스처가 없어

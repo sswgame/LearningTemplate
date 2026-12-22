@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Asset/LipSyncImporter.h"
 
+#include "Core/File/FileUtil.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -118,8 +119,8 @@ namespace sw::editor
                 }
                 VisemeTrack track;
                 VisemeTrack::analyze( listSample, sampleRate, _table, track );
-                // 산출물은 문서 저장 입구(`saveToFile`)가 아니라 산출물 쓰기 입구로 쓴다(머리 없음 · DDC 풀기와 같은 길).
-                if ( AssetIdentityRules::writeImportOutput( importedPath, track.toXML() ) )
+                // 산출물은 문서 저장 입구(`saveToFile`)가 아니라 산출물 쓰기 입구로 쓴다(`.meta` 없음 · DDC 풀기와 같은 길).
+                if ( FileUtil::writeFile( importedPath, track.toXML() ).has_value() )
                     return true;
                 SW_LOG_ERROR_ID( "LipSyncImporter.WriteFailed", "Lip sync import could not write '%#'", importedPath.c_str() );
                 return false;

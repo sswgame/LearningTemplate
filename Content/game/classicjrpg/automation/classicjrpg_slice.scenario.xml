@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="ebe1ee0199aa4bc9aed8f95ba4b08090"?>
 <!--
   장르 완결 루프 — 클래식 JRPG 미니게임(classicjrpg)의 한 판: 장비 → 걸음 조우 전투(멤버마다 명령) → 저장 · 불러오기 → 둘째 전투(주문) → 쉼터 · 전직 → 보스(타이밍 공격 · 방어) → 승리 → 결과를 들고 허브로.
   플레이어와 같은 입력 맵 액션(Move · JRPG.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다.

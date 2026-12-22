@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="0d31f3fd684a4484a1bef3f23c44107f"?>
 <!--
   사격장 게임 중 카메라 프리셋 전환 — 값(감시 값 CameraDirector.*)으로 본다. 골든 사진은 없다.
   ① 순환(C = CycleCamera): firstperson(시야각 75°, 눈 자리) → thirdperson(70°, 암 약 3.9 m)이 기본 블렌드(EaseInOut 0.6 s)로 섞인다 — 중간 프레임의 시야각 · 대상 거리가 두 값 사이, 끝에서 thirdperson 값.

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="a94b5324a1f94d2a8be20d3a5b200669"?>
 <!--
   상자 · 줍기 · 나무 베기 · 낚시(maps/outdoors). 플레이어가 상호작용 키(Interact E)만 누른다 — 아이템은 조종자의 가방(InventoryComponent)으로 간다.
   ① 보물 상자: 한 번 열려 물약 둘, 다시 눌러도 더 주지 않는다(상호작용이 꺼졌다). ② 줍기: 쓰면 줍고(물약 +1) 사라진다, 닿는 것(Coin)은 밟으면 줍는다(약초 3).

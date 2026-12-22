@@ -28,8 +28,8 @@ class ImportOutputsTest(unittest.TestCase):
             "game/x/models/rock/rock.mesh": "",                        # 표에 있다
             "game/x/models/rock/old.mesh": "",                         # 표에 없다
             "game/x/models/lost/lost.mesh": "",                        # 원본 후보가 없다
-            "game/x/models/hand.prefab.xml": '<?xml version="1.0"?><?asset guid="33333333333333333333333333333333"?><Prefab/>',   # 머리를 든 손 에셋
-            "game/x/models/rock/rock.mirrortable.xml": "<Mirror/>",    # 원본에서 나오지 않는 종류(머리가 빠진 것은 asset-ids 몫)
+            "game/x/models/hand.prefab.xml": "", "game/x/models/hand.prefab.xml.meta": make_meta_text("hand.prefab.xml", "3" * 32),   # .meta 를 든 손 에셋
+            "game/x/models/rock/rock.mirrortable.xml": "<Mirror/>",    # 원본에서 나오지 않는 종류(.meta 가 빠진 것은 asset-ids 몫)
             "raw/game/x/models/bare.glb": "", "game/x/models/bare/bare.mesh": "",   # .meta 없는 원본(asset-ids 몫)
         }
         found = find_mismatches(map_text, load_rules(get_project_root()))

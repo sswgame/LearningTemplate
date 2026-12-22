@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="aa75162de9f54fb9a9da0699004f398f"?>
 <!--
   게임 중 꾸미기 ① 몸(본 커마) — 무대 maps/customizationshowcase 의 Brute(해골 전사, 스키마 SkeletonBody — 어깨 · 허리 폭 슬라이더, 몸 채널 매핑 skeleton_warrior.bodyshape.xml).
   상용 캐릭터 생성기가 깨지는 자리: 체형을 극값으로 밀면 ⑴ 손 소켓이 새 뼈 자리를 따라가는가(소켓 · 든 도끼의 자리 — 옛 자리에 남으면 손에서 뜬다),

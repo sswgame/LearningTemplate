@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="c9af8efa8d9ae611e85c423caa3f34e1"?>
 <!--
   벨모라의 몬스터 정의(MonsterCatalog). 게임 기능 ActionCombat 가 미니게임 velmora 범위에 걸고, 지역 전투(data/regions.xml)가 종 id 로 찾는다.
   prefab 은 그 종의 모습이다(적지 않으면 뷰의 공통 공 프리팹) — 파수꾼은 상자 모양(common/prefabs/ruleviews/cube)이다.

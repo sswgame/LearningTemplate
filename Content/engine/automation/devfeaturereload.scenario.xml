@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="07fed5c6cd709fee5161b633fbbdd8dc"?>
 <!--
   엔진 시나리오 — 개발 기능 DLL 핫 리로드: RHI 검증 기능(DevFeature_RHIValidation)이 붙인 개발 명령 · bindless 검사 데코레이터가 module.reload 뒤에 다시 붙는지 본다.
   리로드는 옛 이미지의 등록을 먼저 걷고(렌더 스레드를 비운 뒤 데코레이터가 풀린다) 새 이미지를 올린다(다시 붙는다). 데코레이터 사슬은 다음 프레임 시작에 다시 짓는다.

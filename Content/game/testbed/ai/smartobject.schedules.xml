@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="cd6f6a69c818c5a9a1619347c10526e2"?>
 <!-- 스마트 오브젝트 시나리오(automation/smartobject)의 하루 — 두 사람이 같은 시간에 벤치(스마트 오브젝트 정의 Bench) 자리를 하나씩 예약한다. -->
 <Schedules>
 	<Calendar days="Mon,Tue,Wed,Thu,Fri,Sat,Sun"/>

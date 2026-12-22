@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="70e055a5cdac4a4496f96c059e6fc2bb"?>
 <!--
   Packed Level — 정적 메시를 묶는 씬(packedlevel_props.scene.xml, _packing="StaticMeshes")을 하위 레벨로 더한다(언리얼 Packed Level Actor).
   소스 실행(기본)은 원본 엔티티를 짓는다 — Rock1 · Rock2 · Lamp 가 엔티티로 서고 묶은 엔티티는 없다. 쿠킹본(-cooked-content)에서는 쿠커가 정적 Rock1 · Rock2 를 인스턴스 메시

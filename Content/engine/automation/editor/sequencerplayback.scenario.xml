@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="77ade28525fb40e48c04b96d595a6164"?>
 <!--
   에디터 시나리오 — Sequencer 재생 단추: 테스트 씬(sequencerkeys/sequencerkeys.scene.xml — Director 의 플레이어가 바인딩 1 을 Mover 에 묶는다)에서 테스트 시퀀스를 열고
   Mover 의 위치 X 를 프레임 0 에 0, 100 에 10 으로 키 찍은 뒤(sequencerkeys 와 같은 손놀림) 단추마다 시간 표시(Editor.SequencerFrame)와 뷰포트(Editor.ObjectPositionX)가 바뀌는지 본다.

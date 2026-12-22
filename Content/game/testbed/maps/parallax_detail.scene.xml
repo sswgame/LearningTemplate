@@ -1,4 +1,3 @@
-<?asset guid="cf315b7a9174e83757df5063615316a2"?>
 <Scene formatVersion="0" name="Parallax_detail">
 	<!-- 시나리오 automation/parallax_detail — 체커 칸이 시차 오클루전으로 판 안에 패이고 모래 디테일 맵이 결을 더한 5 m 판. parallax_flat.scene.xml 과 판의 머티리얼만 다르다. -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">

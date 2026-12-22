@@ -1,4 +1,3 @@
-<?asset guid="46c119923c40cef1d78d14185507d7c8"?>
 <UIDocument _schemaVersion="0">
 	<!--
 		리플레이 막대(ReplayBar 가 연다). 이름 Scrub(슬라이더, 값 = 재생 틱) · TimeText(지금 / 기록 길이) · PlayPauseLabel · SpeedLabel(프레임당 기록 틱 수)은 코드가 맞추고,

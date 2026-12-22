@@ -966,12 +966,12 @@ namespace sw
             }
             case ReadResult::Missing:
             {
-                return AssetIdentityRules::getProjectRules().writeHeaderText( absPath, text.getText() ); // 머리 자리의 새 파일은 새 GUID 를 받는다
+                return AssetIdentityRules::getProjectRules().writeAssetText( absPath, text.getText() ); // 새 파일은 새 GUID 의 `.meta` 를 받는다
             }
             case ReadResult::Invalid:
             {
-                // 있는 파일을 읽지 못했다(잠김 · 디스크). 없는 파일처럼 쓰면 그 파일의 조건과 정체성(GUID)이 사라진다.
-                SW_LOG_ERROR_ID( "AssetSave.SourceNotRead", "'%#' could not be read - not saved, its conditions and asset guid would be lost", string{ absPath.str() }.c_str() );
+                // 있는 파일을 읽지 못했다(잠김 · 디스크). 없는 파일처럼 쓰면 그 파일의 조건이 사라진다.
+                SW_LOG_ERROR_ID( "AssetSave.SourceNotRead", "'%#' could not be read - not saved, its conditions would be lost", string{ absPath.str() }.c_str() );
                 return false;
             }
         }
@@ -980,8 +980,7 @@ namespace sw
         const AssetTagSet tags       = pTagOverride != nullptr ? engineTags.captureWith( *pTagOverride ) : engineTags.capture();
         if ( restoreConditions( text, sourceText, absPath.str(), tags, restoredText ) == false )
             return false;
-        // 정체성 머리(`<?asset guid?>`)는 문서 밖의 처리 지시라 다시 쓴 글에 없다. 쓰기 입구가 있던 파일의 머리를 옮겨 쓴다(고쳐 저장해도 GUID 는 그대로).
-        return AssetIdentityRules::getProjectRules().writeHeaderText( absPath, restoredText );
+        return AssetIdentityRules::getProjectRules().writeAssetText( absPath, restoredText );
     }
 
     expected<void> AssetComposer::validateDeltaReadsBack( const string& deltaText, const string_view fullText, const string_view baseID, const AssetRereadFunction& reread )

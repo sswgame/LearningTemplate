@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="fe2e2326e6b7467b97272a1ee653f257"?>
 <!--
   가시성으로 패스 빼기. 주 시점 GPU 컬링 결과(배치마다 그린 수)를 몇 프레임 늦게 되읽어(PassVisibilityReadback) 굴절(물 · 유리) · 왜곡 배치가 유지 프레임
   (EngineConfig _render._passVisibilityHoldFrames, 30) 동안 안 보였고 이번 프레임 절두체에도 없으면 그 배치만 쓰는 패스를 뺀다. 굴절이 숨으면 반투명 패스가 장면 색 · 깊이 사본을 읽지 않아 두 사본 패스가 빠진다.

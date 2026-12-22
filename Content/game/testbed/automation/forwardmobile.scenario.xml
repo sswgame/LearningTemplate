@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="10a970804441edbee18c22eecb6504f6"?>
 <!--
   모바일 포워드 파이프라인(engine/pipeline/forwardmobilepipeline.xml, Android 기본)을 데스크톱에서 띄운다. 무대는 outdoors(하늘 · 물 · 미니맵 캡처 뷰).
   사본 · 왜곡 · 볼륨 효과 · 화면 속도를 뺀 파이프라인이 읽기 검증을 지나고, 오류 · 경고 줄 없이(UnhandledLog 가 실패로 센다) 그림을 내는지 본다. 블룸은 1/4 밝은 부분을 Present 가 업샘플한다.

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="3a73da4cbbb4ed8b6d5cf321294aebb2"?>
 <!--
   런타임 인벤토리 화면(InventoryScreen) — 무대 maps/inventorydemo 의 Player(장비 컴포넌트: 가방 4 칸 · 무게 3), 바닥의 포션 더미 · 투구 · 장화 · 망토.
   ⑴ 줍기 → 칸 증가, ⑵ 패드만으로 동작 메뉴(X) → 나누기(수량 대화 상자 — 오른쪽으로 2) → 칸 둘, ⑶ 집기(A) · 옆 칸에 놓기(A) → 겹치기, 버리기(수량 2) → 월드 아이템 → 상호작용(E)으로 줍기,

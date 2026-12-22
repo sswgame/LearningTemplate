@@ -18,7 +18,7 @@
         {
             "_syntax": "XML",
             "_path": "Content/game/x/a.prefab.xml",
-            "_text": "<?asset guid=\"0123456789abcdef0000000000000001\"?>\n<Prefab formatVersion=\"0\">\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" _note=\"common/textures/not_a_field.dds\" />\n\t<!-- <Mesh _albedoTexture=\"common/textures/commented.dds\" /> -->\n\t<_listCliffPrefab>\n\t\t<item>game/x/prefabs/cliff_a.prefab.xml</item>\n\t\t<item>GAME/X/Prefabs/Cliff_B.prefab.xml</item>\n\t</_listCliffPrefab>\n\t<Spawn _defaultMap=\"game/x/scenes/hub.scene.xml; game/x/scenes/arena.scene.xml\" />\n\t<Spawn _defaultMap=\"guid:0123456789abcdef0000000000000002\" />\n</Prefab>\n",
+            "_text": "<?xml version=\"1.0\" encoding=\"utf-8\"           ?>\n<Prefab formatVersion=\"0\">\n\t<Mesh _albedoTexture=\"common/textures/rock.dds\" _note=\"common/textures/not_a_field.dds\" />\n\t<!-- <Mesh _albedoTexture=\"common/textures/commented.dds\" /> -->\n\t<_listCliffPrefab>\n\t\t<item>game/x/prefabs/cliff_a.prefab.xml</item>\n\t\t<item>GAME/X/Prefabs/Cliff_B.prefab.xml</item>\n\t</_listCliffPrefab>\n\t<Spawn _defaultMap=\"game/x/scenes/hub.scene.xml; game/x/scenes/arena.scene.xml\" />\n\t<Spawn _defaultMap=\"guid:0123456789abcdef0000000000000002\" />\n</Prefab>\n",
             "_listReference": [
                 {
                     "_line": 3,

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e9fdd69f3ba62632023f9d6910f325b3"?>
 <!--
   에디터 시나리오 — 에셋 → 노드 그래프(EditorUI R11 · 에셋 → 노드 종류 표 EditorGraphAssetNodeRule). 머티리얼 그래프 패널을 열고 콘텐츠 브라우저의 텍스처(.png) 타일을
   캔버스(materialGraph.canvas)에 놓으면 텍스처 샘플 노드가 하나 생기고(Editor.GraphNodeCount 가 바뀐다) Undo 한 번에 사라진다. 표에 없는 에셋(머티리얼)은 놓아도 노드가 생기지 않는다.

@@ -1,4 +1,3 @@
-<?asset guid="11b166264db4bb0aaed890d67da418b9"?>
 <AnimationGraphAsset entry="Idle">
 	<nodes>
 		<node id="1" name="Idle" x="40" y="80" loopMode="Loop" />

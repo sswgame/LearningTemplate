@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e03622eb48c5c51bb4cac6ccc2763f02"?>
 <!--
   에디터 시나리오 — 휠클릭 = 기본값으로(EditorUI R10). GameCamera 의 _priority 는 기본(0)과 같을 때 휠클릭해도 아무 일이 없고(되돌리기 없음),
   4 로 바꾼 뒤 값 칸(inspector.property.CameraComponent._priority)을 휠클릭하면 0 으로 돌아오며 되돌리기 한 단계가 쌓인다. Undo 한 번에 4 로 돌아온다.

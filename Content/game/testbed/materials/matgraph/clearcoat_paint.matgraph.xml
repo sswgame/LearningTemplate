@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="fc419bf6adca49bf8418a7ee1d0ebcc5"?>
 <!-- 겹 셰이딩 모델 견본: 자동차 도장(언리얼 Clear Coat). 금속 조각이 든 거친 밑칠 위에 매끈한 코트 한 겹을 얹는다. 생성물: clearcoat_paint.gen.material · shaders/matgraph/matgraph_clearcoat_paint_<해시>.hlsl. -->
 <MaterialGraphDef formatVersion="0">
 	<_listNode>

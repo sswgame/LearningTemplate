@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f813057bdc3a4c8c8920a208c511e7e1"?>
 <!--
   기체 대전 미니게임(minigames/mecharena)의 기체 — 게임 기능 MechArena 가 미니게임 범위에 건다. 무기는 data/weapons.xml · 탄은 data/projectiles.xml(mech_ 접두), 근접 기술은 mecharena/data/mecharena.moves.xml.
   팀 게이지는 씬 규칙(_rules _teamGauge)이고 격추될 때마다 그 기체의 코스트가 빠진다.

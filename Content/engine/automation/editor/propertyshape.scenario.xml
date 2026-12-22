@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="371505d8d8a54d73b51dec72e96ba7cf"?>
 <!--
   에디터 시나리오 — 선언형 모양 손잡이: TestMesh 에 PointLightComponent 를 붙이면 반경 프로퍼티의 메타(`Shape=Sphere`)만으로 Shapes(property_shapes, 기본 켜짐)가
   반경 구와 손잡이 여섯 개를 세운다(표식 propertyshape.handle.<프로퍼티>.<축><부호>). +X 손잡이를 끌면 반경이 바뀌고 되돌리기 하나가 남으며

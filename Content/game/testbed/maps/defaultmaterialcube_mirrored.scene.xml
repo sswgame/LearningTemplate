@@ -1,4 +1,3 @@
-<?asset guid="184f4df8297e9eaf34084564481be7c9"?>
 <Scene formatVersion="0" name="DefaultMaterialCubeMirrored">
 	<!-- defaultmaterialcube 와 같은 무대에 큐브만 X 로 뒤집었다(_localScale -1.5) — 컬 반전 변형이 필요한 퍼뮤테이션 없는 배치다(automation/defaultmaterialmirror).
 	     큐브가 X 축에 대칭이라 컬을 맞게 뒤집으면 뒤집지 않은 판과 같은 그림이다. 패스 PSO 를 그대로 쓰면 앞면이 버려져 안쪽 면이 보인다. -->

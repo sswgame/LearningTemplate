@@ -32,6 +32,13 @@ namespace
             SW_EXPECT_TRUE( FileUtil::writeFile( absPath, text ).has_value() ); // 도우미라 REQUIRE(케이스 본문 전용)를 쓰지 않는다
         }
 
+        /** @brief 글 에셋과 그 GUID @p guid 를 든 곁 `.meta` 를 씁니다. */
+        static void writeAsset( const AbsolutePath& root, const string& assetID, string_view text, const AssetGUID& guid )
+        {
+            write( root, assetID, text );
+            write( root, AssetMeta::makePath( assetID ), AssetMeta::makeText( assetID, guid ) );
+        }
+
         static void remove( const AbsolutePath& root, string_view assetID ) { SW_EXPECT_TRUE( FileUtil::removeFile( root.join( assetID ) ).has_value() ); }
 
         static EditorAssetIndex scan( const AbsolutePath& root )
@@ -97,7 +104,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     const AbsolutePath root = sw::test::makeScratchPath( "removed" );
     const AssetGUID    guid = AssetGUID::create();
     Internal::write( root, "game/a/target.png", "png" );
-    Internal::write( root, "game/a/referrer.prefab.xml", AssetGUIDHeader::write( "<Prefab>\n  <Sprite _texture=\"game/a/target.png\"/>\n</Prefab>\n", guid ).value() );
+    Internal::writeAsset( root, "game/a/referrer.prefab.xml", "<Prefab>\n  <Sprite _texture=\"game/a/target.png\"/>\n</Prefab>\n", guid );
     Internal::write( root, "game/b/one.png", "png" );
     Internal::write( root, "game/b/two.png", "png" );
     EditorAssetIndex index = Internal::scan( root );
@@ -105,7 +112,8 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
     SW_REQUIRE_TRUE( index.findPath( guid ).has_value() );
 
     Internal::remove( root, "game/a/referrer.prefab.xml" );
-    index.applyChanges( root, { "game/a/referrer.prefab.xml" } );
+    Internal::remove( root, "game/a/referrer.prefab.xml.meta" );
+    index.applyChanges( root, { "game/a/referrer.prefab.xml", "game/a/referrer.prefab.xml.meta" } );
     SW_EXPECT_FALSE( index.containsFile( "game/a/referrer.prefab.xml" ) );
     SW_EXPECT_EQUAL( 0u, index.countReferrerFiles( "game/a/target.png" ) );
     SW_EXPECT_FALSE( index.findPath( guid ).has_value() );
@@ -127,7 +135,7 @@ SW_TEST_CASE( EditorAssetIndexTest, RemovedFileDropsItsReferences )
 }
 
 /**
- * @brief [EditorAssetIndexTest] GUID 로 적은 참조는 대상을 옮겨도(옛 id 삭제 + 새 id 생김) 참조자를 다시 읽지 않고 새 자리를 가리킨다 — 머리 글과 `.meta` 원본 모두.
+ * @brief [EditorAssetIndexTest] GUID 로 적은 참조는 대상을 옮겨도(옛 id 삭제 + 새 id 생김) 참조자를 다시 읽지 않고 새 자리를 가리킨다 — 글 에셋과 바이너리 원본 모두.
  */
 SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
 {
@@ -135,8 +143,7 @@ SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
     const AbsolutePath root       = sw::test::makeScratchPath( "moved" );
     const AssetGUID    prefabGUID = AssetGUID::create();
     const AssetGUID    soundGUID  = AssetGUID::create();
-    const string       prefabText = AssetGUIDHeader::write( "<Prefab/>\n", prefabGUID ).value();
-    Internal::write( root, "game/a/hero.prefab.xml", prefabText );
+    Internal::writeAsset( root, "game/a/hero.prefab.xml", "<Prefab/>\n", prefabGUID );
     Internal::write( root, "game/a/hit.ogg", "ogg" );
     Internal::write( root, "game/a/hit.ogg.meta", AssetMeta::makeText( "game/a/hit.ogg", soundGUID ) );
     StringBuilder<constant::buffer::kMax256> sceneText;
@@ -146,14 +153,15 @@ SW_TEST_CASE( EditorAssetIndexTest, MoveKeepsReferrers )
     SW_EXPECT_EQUAL( 1u, index.countReferrerFiles( "game/a/hero.prefab.xml" ) );
     SW_EXPECT_EQUAL( 1u, index.countReferrerFiles( "game/a/hit.ogg" ) );
 
-    Internal::write( root, "game/b/hero.prefab.xml", prefabText );
+    Internal::writeAsset( root, "game/b/hero.prefab.xml", "<Prefab/>\n", prefabGUID );
     Internal::remove( root, "game/a/hero.prefab.xml" );
+    Internal::remove( root, "game/a/hero.prefab.xml.meta" );
     Internal::write( root, "game/b/hit.ogg", "ogg" );
     Internal::write( root, "game/b/hit.ogg.meta", AssetMeta::makeText( "game/b/hit.ogg", soundGUID ) );
     Internal::remove( root, "game/a/hit.ogg" );
     Internal::remove( root, "game/a/hit.ogg.meta" );
     // 새 자리가 먼저 와도 옛 자리를 빼는 일이 새 줄을 지우지 않는다.
-    index.applyChanges( root, { "game/b/hero.prefab.xml", "game/a/hero.prefab.xml", "game/b/hit.ogg", "game/b/hit.ogg.meta", "game/a/hit.ogg", "game/a/hit.ogg.meta" } );
+    index.applyChanges( root, { "game/b/hero.prefab.xml", "game/b/hero.prefab.xml.meta", "game/a/hero.prefab.xml", "game/a/hero.prefab.xml.meta", "game/b/hit.ogg", "game/b/hit.ogg.meta", "game/a/hit.ogg", "game/a/hit.ogg.meta" } );
 
     SW_EXPECT_EQUAL( string( "game/b/hero.prefab.xml" ), index.findPath( prefabGUID ).value_or( string{} ) );
     SW_EXPECT_EQUAL( string( "game/b/hit.ogg" ), index.findPath( soundGUID ).value_or( string{} ) );
@@ -232,22 +240,20 @@ SW_TEST_CASE( EditorAssetIndexTest, CopiedIdentityDoesNotLoseTheOriginal )
     using Internal             = EditorAssetIndexTestInternal;
     const AbsolutePath root    = sw::test::makeScratchPath( "copied" );
     const AssetGUID    guid    = AssetGUID::create();
-    const string       text    = AssetGUIDHeader::write( "<Prefab/>\n", guid ).value();
-    const string       newText = AssetGUIDHeader::write( "<Prefab>\n</Prefab>\n", AssetGUID::create() ).value();
-    Internal::write( root, "game/a/hero.prefab.xml", text );
+    Internal::writeAsset( root, "game/a/hero.prefab.xml", "<Prefab/>\n", guid );
     StringBuilder<constant::buffer::kMax256> sceneText;
     sceneText.appendFormat( "<Scene>\n  <Spawn _prefab=\"%#\"/>\n</Scene>\n", AssetIndex::makeReferenceText( guid ) );
     Internal::write( root, "game/a/map.scene.xml", sceneText.view() );
     EditorAssetIndex index = Internal::scan( root );
 
     // 탐색기에서 복사한 파일은 같은 GUID 를 든다 — 주인은 원본이다.
-    Internal::write( root, "game/a/copy.prefab.xml", text );
-    index.applyChanges( root, { "game/a/copy.prefab.xml" } );
+    Internal::writeAsset( root, "game/a/copy.prefab.xml", "<Prefab/>\n", guid );
+    index.applyChanges( root, { "game/a/copy.prefab.xml", "game/a/copy.prefab.xml.meta" } );
     SW_EXPECT_EQUAL( string( "game/a/hero.prefab.xml" ), index.findPath( guid ).value_or( string{} ) );
 
     // 복사본이 새 GUID 를 받는다(글이 길어 갱신이 보인다).
-    Internal::write( root, "game/a/copy.prefab.xml", newText );
-    index.applyChanges( root, { "game/a/copy.prefab.xml" } );
+    Internal::writeAsset( root, "game/a/copy.prefab.xml", "<Prefab>\n</Prefab>\n", AssetGUID::create() );
+    index.applyChanges( root, { "game/a/copy.prefab.xml", "game/a/copy.prefab.xml.meta" } );
     SW_EXPECT_EQUAL( string( "game/a/hero.prefab.xml" ), index.findPath( guid ).value_or( string{} ) );
     vector<EditorAssetReference> listDependency;
     index.findDependencies( "game/a/map.scene.xml", listDependency );

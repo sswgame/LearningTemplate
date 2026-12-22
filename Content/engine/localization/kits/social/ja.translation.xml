@@ -1,4 +1,3 @@
-<?asset guid="4365eb21486c4493a673f485c5202fb5"?>
 <TranslationTable culture="ja">
 	<entries>
 		<entry key="Enum.SocialPresenceStatus.Away" text="離席中" sourceHash="6f3fb3842ffa02bb" />

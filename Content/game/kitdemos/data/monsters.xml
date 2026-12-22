@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="2d8239c0234a97a081b630eb393519e0"?>
 <!--
   액션 전투 시연 룸(maps/kitdemo_actioncombat)의 몬스터 정의(MonsterCatalog). 게임 기능 ActionCombat 가 미니게임 kitdemo_actioncombat 범위에 건다.
   수치는 시연 시나리오(testbed 의 automation/kitdemo_actioncombat)가 기대는 값이다. 플레이어 공격 34 - 방어 4 = 30 이라 졸개(HP 50)는 두 번, 보스(HP 120)는 네 번에 쓰러진다.

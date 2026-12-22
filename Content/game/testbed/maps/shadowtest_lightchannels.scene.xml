@@ -1,4 +1,3 @@
-<?asset guid="cad79e2779bd485c972b46e5fe518aeb"?>
 <Scene formatVersion="0" _base="guid:921ab96a899c233cc3795e7d73dd2f90" name="ShadowTestLightChannels">
 	<!-- 시나리오 automation/light_channels 의 무대. shadowtest 를 물려받아 점광을 조명 채널 1 에만 두고(_lightingChannels 2),
 	     상자만 조명 채널 0 · 1 에 둔다(_renderFlags _lightingChannels 3). 점광은 상자만 비추고 바닥 · 기둥(채널 0)은 해만 받는다. 기둥은 점광 그림자도 드리우지 않는다.

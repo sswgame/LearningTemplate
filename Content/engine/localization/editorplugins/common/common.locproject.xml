@@ -1,4 +1,3 @@
-<?asset guid="469ac742b52a41209da4721f60423066"?>
 <LocalizationProject name="editorplugincommon" sourceCulture="en">
 	<!-- 에디터 확장이 함께 쓰는 키(SW_LOCKEY 로만 부르는 EdPlugin.* · EdPluginWidget.*) — 에디터 모듈이 올라온 동안 붙는다(SW_LOCALIZATION_PROJECT). 코드 루트가 없어 수집이 이 줄을 지우지 않는다. 배포 팩에 담지 않는다. -->
 	<cultures>

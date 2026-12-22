@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="854660f23a1e9aa057af1146fd721168"?>
 <!--
   먼 숲의 팔면체 임포스터(maps/impostorforest) — 같은 규칙 · 시드의 숲 둘(ForestMesh: 임포스터 끔, ForestImpostor: 60 m 밖 셀을 임포스터로)을 오브젝트 켜기로 바꿔 견준다.
   카메라는 숲 가장자리에서 70 m 넘게 떨어져 있어 임포스터 숲은 모든 셀이 임포스터다(Foliage.ImpostorBatches). 볼 값: 보이는 삼각형(Foliage.VisibleTriangles)이 크게 줄고,

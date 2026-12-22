@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e0a6a3fd1b9c4f1c8c7d2e95b40f6a18"?>
 <!--
   에디터 시나리오 — 스플라인 조절점 손잡이: 조절점 셋짜리 스플라인(splinehandle/splinehandle.scene.xml)을 고르면 프로퍼티 선언(`Shape=Points`)만으로 점마다 손잡이가 선다
   (표식 propertyshape.handle._listControlPoint.<자리>). 가운데 점을 끌면 되돌리기 하나가 남고(Editor.PropertyShapeCommitCount) Ctrl+Z 로 점이 처음 자리로 돌아온다.

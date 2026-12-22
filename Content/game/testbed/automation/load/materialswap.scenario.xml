@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e80d49de23284d3d9063f1d267b6cef1"?>
 <!--
   부하 시나리오 — 메시 컴포넌트의 머티리얼 교체. 큐브 512 개가 저마다 머티리얼 인스턴스를 들고(배치 512 개), 프레임마다 16 개가 이미 있는 다른 인스턴스로 바꾸고(-gv_stressTestMaterialChurnSwap)
   2 개가 새 인스턴스를 받거나 놓는다(-gv_stressTestMaterialChurnAdd — 처음 보는 배치 키). 언리얼 GPUScene(바뀐 프리미티브의 드로우 명령만 다시 캐시) ·

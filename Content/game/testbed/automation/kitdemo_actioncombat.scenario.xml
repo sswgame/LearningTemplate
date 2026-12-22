@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e560501ee9900b0a6b1bab1cba9eebe2"?>
 <!--
   장르 완결 루프 — 액션 컴뱃 키트(Game_ActionCombat)의 한 판: 입구 전투 → 홀 전투 → 보스 룸 → 승리. 플레이어와 같은 입력 맵 액션(Move · KitDemo.Attack)으로만 움직이고 테스트 전용 경로를 쓰지 않는다.
   디렉터는 키트 ActionCombatGameModeComponent, 입력 · 그리기 · HP 바는 클라이언트 모듈 Game_Client_ActionCombat 의 ActionCombatAvatarComponent.

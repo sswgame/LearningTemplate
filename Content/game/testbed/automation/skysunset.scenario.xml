@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="c9ea2d5de22976f308cd153c87ed55be"?>
 <!--
   해 질 녘 대기 하늘(maps/skysunset — 해가 수평선 위 약 4.6°) — 대기 LUT 넷(전달률 · 다중 산란 · 하늘 보기 · 공중 원근, sky.hlsl)이 해 높이를 따라 하늘을 다시 굽는다.
   ① 해 질 녘: 골든과 견준다. 다중 산란이 단일 산란보다 밝힌다는 판정은 CPU 거울의 같은 식이 본다(SkyTest.MultiScatteringBrightensTheSunsetSky — 켬 · 끔 스위치를 두지 않는다).

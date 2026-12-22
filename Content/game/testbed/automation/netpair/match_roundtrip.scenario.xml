@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="80d5c48fedbd2bfe2841d6555f11f229"?>
 <!--
   접속한 허브 → 매치 서버 → 허브(클라이언트). 허브 서버 · 매치 서버와 함께 세 프로세스로 돈다(`py -3 -m Scripts login-connect-session match`).
   ① 로그인(허브의 서비스 포트) → 허브 티켓 → 허브 접속(Hub.AvatarID).

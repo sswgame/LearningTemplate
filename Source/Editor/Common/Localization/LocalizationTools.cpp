@@ -26,7 +26,6 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Dialogue/DialogueGraphAsset.h"
 #include "Engine/Localization/CultureInfo.h"
@@ -740,7 +739,7 @@ namespace sw
         outResult._report    = gatherer.mergeInto( gatherTable, listOtherTable );
         const string newText = gatherTable.saveToString();
         string       diskText;
-        const bool   bSameOnDisk = FileUtil::readOptionalTextFile( outResult._gatherTablePath, diskText ) == ReadResult::Read && AssetGUIDHeader::isSameAfterCarryOver( diskText, newText ); // 머리는 글 수집의 것이 아니다
+        const bool   bSameOnDisk = FileUtil::readOptionalTextFile( outResult._gatherTablePath, diskText ) == ReadResult::Read && StringUtil::replace( diskText, "\r", "" ) == newText;
         if ( bSameOnDisk == false )
         {
             if ( mode == WriteMode::Apply )

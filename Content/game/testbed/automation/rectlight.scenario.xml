@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="4eb341169a0b4b8ab3b4413dffe3ff20"?>
 <!--
   사각형 면광원(RectLightComponent · lighting.hlsli LightData::evaluateRectLight, LTC 표 LTCTable) — 포워드(기본 파이프라인).
   ① 면광원이 없는 무대와 있는 무대를 견준다 — 바닥 · 상자가 밝아진다(켬 · 끔 차이).

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f5e96fbb75164edf8d022b13a2b350be"?>
 <!--
   충돌 채널 · 응답 · 프로필 — 무대 maps/collisionprofiles.
   ① 투사체(Bolt, 프로필 Projectile)를 켜면 날아가 트리거(Gate, Trigger)는 겹침만 내며 지나가고(Physics.OverlapCount 1 → 0), Pawn(Guard, Character)에 막혀 선다.

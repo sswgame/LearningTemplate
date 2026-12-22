@@ -1,4 +1,3 @@
-<?asset guid="93848841e4b9069dc60653a33118413b"?>
 <!--
 	사격장 카메라 프리셋 — 시점 카메라(ViewCamera)의 CameraDirectorComponent 가 읽는다. 대상은 플레이어(카메라가 루트라 대상의 자리 = 눈, 보는 쪽 = 시점).
 	C 키가 이 순서로 돌리고(상황 프리셋은 건너뛴다, 고른 시점은 사용자 설정 gameplay.cameraPreset 에 남는다), 개발 명령 `camera.preset <id>` 가 그 프리셋으로 자른다(스크린샷용). 각은 도, 거리는 m, 시간은 s 다.

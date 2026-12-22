@@ -1,8 +1,4 @@
 {
-  "_listHeaderSuffix": [
-    ".xml",
-    ".material"
-  ],
   "_listSkipPattern": [
     "*.md",
     ".clang-format",

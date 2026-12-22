@@ -168,7 +168,7 @@ namespace sw::editor
         if ( listPending.empty() )
             return uint32{ 0 };
 
-        // 새 파일과 서술을 한 저널로 묶는다 — 도중에 지면(GUID 머리 쓰기 · 서술 비교 쓰기) 만든 파일을 지우고 서술을 되돌린다. 프로세스가 죽으면 다음 기동이 되돌린다.
+        // 새 파일과 서술을 한 저널로 묶는다 — 도중에 지면(새 머티리얼 · `.meta` 쓰기 · 서술 비교 쓰기) 만든 파일을 지우고 서술을 되돌린다. 프로세스가 죽으면 다음 기동이 되돌린다.
         EditorFileTransaction transaction{ EditorFileTransaction::getDefaultJournalRoot(), "extract materials" };
         if ( transaction.begin() == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the file journal for extracting materials could not be opened", sourcePath.str() } );
@@ -178,9 +178,10 @@ namespace sw::editor
         {
             const Internal::PendingMaterial& pending = listPending[index];
             const string                     assetID = AssetPaths::toContentAssetID( contentRoot, pending._path.str() );
-            bWritten                                 = transaction.setAside( pending._path ) && FileUtil::ensureParentFolderExists( pending._path ).has_value() && rules.writeHeaderText( pending._path, assetID, pending._text );
-            const optional<AssetGUID> guid           = bWritten ? rules.readIdentity( pending._path, assetID ) : nullopt;
-            bWritten                                 = guid.has_value();
+            bWritten                                 = transaction.setAside( pending._path ) && transaction.setAside( AssetMeta::makePath( pending._path ) ) &&
+                       FileUtil::ensureParentFolderExists( pending._path ).has_value() && rules.writeAssetText( pending._path, assetID, pending._text );
+            const optional<AssetGUID> guid = bWritten ? rules.readIdentity( pending._path, assetID ) : nullopt;
+            bWritten                       = guid.has_value();
             if ( bWritten )
             {
                 AssetMaterialRemap remap;

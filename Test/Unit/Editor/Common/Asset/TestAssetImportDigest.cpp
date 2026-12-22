@@ -90,20 +90,6 @@ namespace
         mutable atomic<uint32> _importCount{ 0 }; ///< 테스트 계수 — 임포터가 불린 수(병렬 임포트에서도 센다)
     };
 
-    /** @brief 머리를 벗기기 전 판처럼 결과 글 맨 앞에 정체성 머리를 붙여 쓰는 임포터입니다(산출물 쓰기 입구를 지나지 않는다). */
-    class IdentityHeaderThingImporter final : public FakeThingImporter
-    {
-    public:
-        using FakeThingImporter::FakeThingImporter;
-        bool importSource( const AbsolutePath& sourcePath, const AbsolutePath& importedPath, string_view assetPath ) const override
-        {
-            if ( FakeThingImporter::importSource( sourcePath, importedPath, assetPath ) == false )
-                return false;
-            string text;
-            return FileUtil::readTextFile( importedPath, text ).has_value() && writeText( importedPath, AssetGUIDHeader::write( text, AssetGUID::create() ).value() );
-        }
-    };
-
     /** @brief 다른 에셋 하나(몸 메시의 자리)를 입력으로 읽는다고 적는 임포터입니다. */
     class AssetInputImporter final : public FakeThingImporter
     {
@@ -384,40 +370,6 @@ SW_TEST_CASE( AssetImportDigestTest, MissingUnlistedOutputImportsAgain )
     SW_EXPECT_TRUE( FileUtil::exists( makeOutputPath( root, "pack/things/a.unlisted" ) ) );
     SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( root, importer, WriteMode::CheckOnly, nullptr, cache ).isClean() );
     SW_EXPECT_TRUE( FileUtil::removeFolder( root.getParent() ).has_value() );
-}
-
-/**
- * @brief [AssetImportDigestTest] 정체성 머리가 붙은 결과(머리를 벗기기 전 판)가 DDC · 디스크에 남아도 다음 임포트가 머리 없이 쓴다
- * @details 음성 대조: DDC 풀기가 바이트를 그대로 쓰던 때 `testline.visemes.xml` 이 수정 뒤 임포트에서도 머리째 풀려 쿡의 색인 검사가 멈췄다.
- *          설정 글에 새 GUID 를 섞어 이 실행만의 DDC 키를 쓴다(앞 실행 · 다른 테스트의 항목을 받지 않는다).
- */
-SW_TEST_CASE( AssetImportDigestTest, OutputsWithIdentityHeaderAreRewrittenFromCacheAndDisk )
-{
-    const DerivedDataCache            cache     = DerivedDataCacheTestAccess::make( vector<DerivedDataLayer>{
-        DerivedDataLayer{ test::makeScratchPath( "ImportDDCIdentityHeader" ), DerivedDataAccess::ReadWrite }
-    } );
-    const string                      params    = AssetGUID::create().toString();
-    const AbsolutePath                firstRoot = makeCheckout( "ImportIdentityHeaderFirst" );
-    const IdentityHeaderThingImporter old{ params };
-    (void)AssetImportDigestUtil::importAll( firstRoot, old, WriteMode::Apply, nullptr, cache );
-    string text;
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeOutputPath( firstRoot, "pack/things/a.out" ), text ).has_value() );
-    SW_REQUIRE_TRUE( AssetGUIDHeader::read( text )._state == AssetGUIDHeaderState::Found ); // 디스크와 DDC 항목에 머리가 붙었다
-
-    StringBuilder<constant::buffer::kMax128> expected;
-    expected.appendFormat( "out:%#", params );
-    const AbsolutePath      secondRoot = makeCheckout( "ImportIdentityHeaderSecond" );
-    const FakeThingImporter current{ params };
-    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( secondRoot, current, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_EXPECT_EQUAL( 0u, current.getImportCount() ); // DDC 에서 풀었다
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeOutputPath( secondRoot, "pack/things/a.out" ), text ).has_value() );
-    SW_EXPECT_EQUAL( string( expected.view() ), text );
-
-    // 머리 붙은 결과가 디스크에 남은 체크아웃도 다음 임포트가 고친다
-    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( firstRoot, current, WriteMode::Apply, nullptr, cache ).isClean() );
-    SW_REQUIRE_TRUE( FileUtil::readTextFile( makeOutputPath( firstRoot, "pack/things/a.out" ), text ).has_value() );
-    SW_EXPECT_EQUAL( string( expected.view() ), text );
-    SW_EXPECT_TRUE( AssetImportDigestUtil::importAll( firstRoot, current, WriteMode::CheckOnly, nullptr, cache ).isClean() );
 }
 
 /**

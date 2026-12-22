@@ -18,7 +18,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
-from assets.asset_guid import RULES_PATH, find_staged_asset_guid_problems, write_header  # noqa: E402
+from assets.asset_guid import RULES_PATH, find_staged_asset_guid_problems, make_meta_text  # noqa: E402
 from common.fixture_files import run_fixture_git, write_fixture_file  # noqa: E402
 from common.project_constants import DIR_DERIVED_DATA, DIR_LOCAL_STATE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
@@ -29,14 +29,19 @@ MOVED_GUID = "0123456789abcdef0011223344556677"
 OTHER_GUID = "fedcba98765432100011223344556677"
 
 
+def write_asset(root: Path, path: str, text: str, guid: str) -> None:
+    write_fixture_file(root / path, text)
+    write_fixture_file(root / f"{path}.meta", make_meta_text(path, guid))
+
+
 def make_repository(root: Path) -> None:
     """옮길 애니 그래프 하나와 그것을 GUID 로 가리키는 씬 · 프리팹, 그리고 커밋."""
     run_fixture_git(root, "init", "-q")
     write_fixture_file(root / RULES_PATH, (get_project_root() / RULES_PATH).read_text(encoding="utf-8"))
-    write_fixture_file(root / "Content/common/data/anim/hero.animgraph.xml", write_header("<AnimGraph/>\n", MOVED_GUID))
-    write_fixture_file(root / "Content/common/prefabs/hero.prefab.xml", write_header(f'<Prefab _animGraph="guid:{MOVED_GUID}"/>\n', OTHER_GUID))
+    write_asset(root, "Content/common/data/anim/hero.animgraph.xml", "<AnimGraph/>\n", MOVED_GUID)
+    write_asset(root, "Content/common/prefabs/hero.prefab.xml", f'<Prefab _animGraph="guid:{MOVED_GUID}"/>\n', OTHER_GUID)
     for index in range(3):
-        write_fixture_file(root / f"Content/game/p/maps/m{index}.scene.xml", write_header(f'<Scene _animGraph="guid:{MOVED_GUID}"/>\n', f"{index + 1:031x}a"))
+        write_asset(root, f"Content/game/p/maps/m{index}.scene.xml", f'<Scene _animGraph="guid:{MOVED_GUID}"/>\n', f"{index + 1:031x}a")
     run_fixture_git(root, "add", "-A")
     run_fixture_git(root, "commit", "-q", "-m", "t")
 
@@ -79,10 +84,11 @@ class AssetIdentityReadsTest(unittest.TestCase):
             old, new = "Content/common/data/anim/hero.animgraph.xml", "Content/common/animation/hero.animgraph.xml"
             (root / new).parent.mkdir(parents=True)
             shutil.move(root / old, root / new)
+            shutil.move(root / f"{old}.meta", root / f"{new}.meta")
             run_fixture_git(root, "add", "-A")
-            list_problem, list_opened = count_reads(root, LintScope((new,), (old,), False))
+            list_problem, list_opened = count_reads(root, LintScope((new, f"{new}.meta"), (old, f"{old}.meta"), False))
             self.assertEqual(list_problem, [])
-            self.assertEqual(list_opened, [new], "옮긴 에셋 하나의 커밋이 그 파일만 한 번 읽어야 한다(GUID 로 가리키는 씬 · 프리팹을 열었다)")
+            self.assertEqual(list_opened, [f"{new}.meta"], "옮긴 에셋 하나의 커밋이 그 .meta 만 한 번 읽어야 한다(GUID 로 가리키는 씬 · 프리팹을 열었다)")
 
     def test_copied_guid_is_still_found(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
@@ -90,8 +96,9 @@ class AssetIdentityReadsTest(unittest.TestCase):
             make_repository(root)
             copy = "Content/common/animation/hero_copy.animgraph.xml"
             write_fixture_file(root / copy, (root / "Content/common/data/anim/hero.animgraph.xml").read_text(encoding="utf-8"))
+            write_fixture_file(root / f"{copy}.meta", (root / "Content/common/data/anim/hero.animgraph.xml.meta").read_text(encoding="utf-8").replace("hero.animgraph.xml", "hero_copy.animgraph.xml"))
             run_fixture_git(root, "add", "-A")
-            list_problem, _ = count_reads(root, LintScope((copy,), (), False))
+            list_problem, _ = count_reads(root, LintScope((copy, f"{copy}.meta"), (), False))
             self.assertEqual(len(list_problem or []), 1, list_problem)
             self.assertIn("common/data/anim/hero.animgraph.xml", list_problem[0])
 

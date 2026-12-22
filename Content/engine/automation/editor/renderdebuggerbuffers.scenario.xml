@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="3761759e66e64e1918dcf7768f674ce1"?>
 <!--
   에디터 시나리오 — 렌더 디버거 창의 버퍼 탭(그래프 밖 구조 버퍼 RenderGraphImportedResourceTable 을 CPU 로 읽어 표로 본다).
   가림 판정을 켜면 프레임 그래프가 HZB 피라미드 · 가림 타일 버퍼를 크기와 함께 등록한다(HZBOcclusion::registerFrameResources). 목록이 서면 첫 버퍼를 골라 읽고

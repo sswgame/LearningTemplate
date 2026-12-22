@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="d27a6114e931de895eeaef57cd70c619"?>
 <!--
   체크포인트 · 리스폰 공통 장치(GameFramework Runtime/Gameplay/Respawn — CheckpointState · RespawnFlow)를 액션 플랫포머 시연으로 끝까지 돈다.
   스테이지 respawn-1 의 <Respawn delay="0.5">: 제자리(두 번까지, 낭떠러지면 5 m 안 가장 가까운 설 자리) → 지난 체크포인트 → 시작 지점.

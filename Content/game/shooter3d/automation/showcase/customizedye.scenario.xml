@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="5bc2cf1a09a943aca535de4db4ab82aa"?>
 <!--
   게임 중 꾸미기 ③ 염색 · 프리셋 저장 — 무대 maps/customizationshowcase 의 Hero(부품을 합침)와 Twin(부품 그대로)이 같은 머리 모양 · 같은 머티리얼(hair_1)을 입는다.
   ⑴ 같은 아이템을 두 캐릭터가 다른 색으로(머티리얼 인스턴스가 공유돼 서로 번지지 않는가 — 머리 영역 두 곳이 다르고 값도 따로다),

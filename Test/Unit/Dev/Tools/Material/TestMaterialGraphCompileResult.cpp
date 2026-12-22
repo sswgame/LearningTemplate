@@ -14,6 +14,7 @@
 
 #include "Engine/Content/AssetGUID.h"
 #include "Engine/Content/AssetIO.h"
+#include "Engine/Content/AssetIndex.h"
 #include "Engine/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -749,10 +750,10 @@ SW_TEST_CASE( MaterialGraphCompilerTest, SampleGeneratedAssetsAreCurrent )
         SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ shaderPath }, shaderText ) );
         SW_REQUIRE_TRUE( AssetIO::readTextAsset( AssetID{ paths._materialPath }, materialText ) );
         SW_EXPECT_EQUAL( result._hlsl, MaterialGraphTestUtil::withoutCarriageReturns( shaderText ) );
-        // 생성기 쓰기(`MaterialGraphGeneratedPaths`)는 있던 파일의 정체성 머리를 옮겨 쓴다 — 같은 길로 만든 글과 견준다.
+        // 생성기가 쓴 글은 컴파일 결과의 글 그대로고, 정체성은 곁 `.meta` 다(`ensureMaterialIdentity`).
         const string fileText = MaterialGraphTestUtil::withoutCarriageReturns( materialText );
-        SW_EXPECT_TRUE( AssetGUIDHeader::read( fileText )._state == AssetGUIDHeaderState::Found ); // 생성기가 처음 쓸 때 GUID 를 준다(`ensureMaterialIdentity`)
-        SW_EXPECT_TRUE( AssetGUIDHeader::isSameAfterCarryOver( fileText, MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, pGraphID ) ) );
+        SW_EXPECT_EQUAL( MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, pGraphID ), fileText );
+        SW_EXPECT_TRUE( AssetIndex::resolveGUID( paths._materialPath ).has_value() );
     }
 }
 

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="985ffae3588b4a6c541fcaf736c01c9b"?>
 <!--
   장벽 누락 찾기 스위치(-gv_serializePasses, 언리얼 r.RDG.ImmediateMode 자리). 켜면 렌더 그래프가 패스마다 앞에 전역 장벽(IRHICommandList::fullBarrier)을 넣어
   GPU 가 패스를 하나씩 끝낸다. 그래프가 추론한 장벽이 모두 맞으면 켠 그림과 끈 그림이 같다. 다르면 장벽이 빠진 패스가 있다(켠 쪽이 맞는 그림이다).

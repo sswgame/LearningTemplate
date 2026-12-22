@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="0e186acbbec741b7b640cf5cec5902c1"?>
 <!--
   클론다이크 미니게임(Game_CardGame 디렉터 KlondikeGameModeComponent · Game_Client_CardGame 의 KlondikeViewComponent) — 섞인 순서와 상관없이 같은 값만 본다:
   새 판은 스톡 24 · 웨이스트 0 · 파운데이션 0 → 뽑기 하나로 스톡 23 · 웨이스트 1 · 되돌리기 1 → 되돌리면 스톡 24 · 옮긴 수 0 → Move 축을 한 번 기울이면 출발 자리가 웨이스트(0)에서 첫 열(1)로 옮겨 간다.

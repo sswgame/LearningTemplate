@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="46ad537a62c64535a10e9632deb337fe"?>
 <!--
   사격장 탄흔 데칼 — 상자 · 바닥 맞음(표면 종류 Default 의 ProjectileHit 줄 _decal = prefabs/scuff_decal)이 맞은 면의 법선에 데칼을 세운다.
   적 없는 판(gv_shooterNoEnemies)에서 cheat.shooter.aim 으로 겨누고 한 발씩 쏜다. 사진은 섬광 · 탄도선이 사라진 뒤(Shooter.EffectsShowing 0)

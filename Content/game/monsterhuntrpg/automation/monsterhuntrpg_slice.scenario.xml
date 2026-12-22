@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="af4c23a2723342afa64e08d6ea6a3d49"?>
 <!--
   장르 완결 루프 — 몬스터 사냥 미니게임(monsterhuntrpg)의 한 판: 보상 흥정 → 스킬 · 변이원 → 단서 셋 → 괴물 사냥(대체 표식 · 오일 · 물약 · 공격) → 승리 → 결과를 들고 허브로.
   플레이어와 같은 입력 맵 액션(Move · MonsterHunt.*)만 쓴다.

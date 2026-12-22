@@ -1,4 +1,3 @@
-<?asset guid="dd51a9dc410c491e86d7bdbab3a99fe5"?>
 <!--
 	엔진 팩의 태그 표 — 엔진 콘텐츠(자동화 시나리오 · 편집기 자동화 데이터)가 쓰는 태그다. DeclarationTableSubsystem 이 기동 때 읽고, 없거나 틀리면 기동이 멈춘다.
 	다른 팩의 태그는 그 팩의 data/tags.xml 에 적는다(에디터 editor · 게임 프레임워크와 공용 콘텐츠 common · 게임 game/<팩>). 같은 이름은 어느 표든 같은 철자로 적는다.

@@ -23,6 +23,7 @@
 #include "Engine/Graphics/Material/MaterialDef.h"
 #include "Engine/Graphics/Material/MaterialTagIndex.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
+#include "Engine/Serialization/Reference/AssetDatabase.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModPackBuilder.h"
@@ -76,6 +77,12 @@ namespace
         static bool writeText( const AbsolutePath& path, string_view text )
         {
             return FileUtil::writeFile( path, text ).has_value();
+        }
+
+        /** @brief 글 에셋과 그 GUID @p guidText 를 든 곁 `.meta` 를 씁니다. */
+        static bool writeAsset( const AbsolutePath& path, string_view guidText, string_view text )
+        {
+            return writeText( path, text ) && AssetMeta::saveBeside( path, *AssetGUID::tryParse( guidText ) );
         }
 
         /** @brief 설치 폴더에 매니페스트를 씁니다(덮어쓰기는 기본 에셋 하나). */
@@ -140,20 +147,20 @@ SW_TEST_CASE( ModSessionTest, SourceModOverridesAndReleases )
 }
 
 /**
- * @brief [ModSessionTest] 덮어쓰는 파일이 기본 에셋의 머리 GUID(`<?asset guid?>`)를 그대로 지녀도 모드가 켜진다
+ * @brief [ModSessionTest] 덮어쓰는 파일이 기본 에셋의 `.meta` 를 함께 베껴 와도 모드가 켜진다
  * @details 옛 빌더는 덮어쓰기 파일의 정체성까지 팩 색인에 실어, 마운트 검사가 `mods/<id>/` 밖 줄(`ModSession.IndexOutsideMod`)로 모드 전체를 거절했다.
  */
-SW_TEST_CASE( ModSessionTest, OverrideKeepingTheBaseGUIDHeaderApplies )
+SW_TEST_CASE( ModSessionTest, OverrideKeepingTheBaseMetaApplies )
 {
     using Internal = TestModSessionInternal;
     test::ScopedScratchDomain domain;
-    SW_REQUIRE_TRUE( Internal::writeText( domain.makeDiskPath( "data/welcome.xml" ), R"(<?asset guid="5b0f3c1e2d6a4f7e9c8b1a2d3e4f5a6b"?>base)" ) );
+    SW_REQUIRE_TRUE( Internal::writeAsset( domain.makeDiskPath( "data/welcome.xml" ), "5b0f3c1e2d6a4f7e9c8b1a2d3e4f5a6b", "base" ) );
     const AbsolutePath      root    = test::makeScratchPath( "ModGUIDRoot" );
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     const AbsolutePath content = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
-    SW_REQUIRE_TRUE( Internal::writeText( content.join( Internal::kBasePath ), R"(<?asset guid="5b0f3c1e2d6a4f7e9c8b1a2d3e4f5a6b"?>modded)" ) );
-    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/flags.xml" ), R"(<?asset guid="6c1a4d2f3e7b4a8f0d9c2b3e4f5a6b7c"?><Flags/>)" ) ); // 색인이 생기는 모드 자기 에셋
+    SW_REQUIRE_TRUE( Internal::writeAsset( content.join( Internal::kBasePath ), "5b0f3c1e2d6a4f7e9c8b1a2d3e4f5a6b", "modded" ) );
+    SW_REQUIRE_TRUE( Internal::writeAsset( content.join( "mods/lantern/data/flags.xml" ), "6c1a4d2f3e7b4a8f0d9c2b3e4f5a6b7c", R"(<Flags/>)" ) ); // 색인이 생기는 모드 자기 에셋
 
     ModSession session( engine::getSubsystem<AssetManager>() );
     SW_REQUIRE_TRUE( session.apply( ContentPreparationTestAccess::getToken(), request, Internal::makeSettings() ) );
@@ -172,10 +179,10 @@ SW_TEST_CASE( ModSessionTest, ModDeclarationTablesLastWhileApplied )
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     const AbsolutePath content = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
-    // 선언 표는 팩 매니페스트(`mods/<id>/<id>.pack.xml`)가 GUID 로 적은 것만 읽힌다(`DeclarationTableSubsystem::declarePack`) — 표 머리와 매니페스트를 함께 쓴다
-    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/flags.xml" ),
-                                          R"(<?asset guid="3d222b2018984a0da9b8133581c56c1f"?><Flags><Flag name="modSessionTest.lit"/><Flag name="modSessionTest.shared"/></Flags>)" ) );
-    SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/data/tags.xml" ), R"(<?asset guid="40f758a563414b3a84b901ae4e14d56b"?><Tags><Tag name="ModSessionTest"><Tag name="Glow"/></Tag></Tags>)" ) );
+    // 선언 표는 팩 매니페스트(`mods/<id>/<id>.pack.xml`)가 GUID 로 적은 것만 읽힌다(`DeclarationTableSubsystem::declarePack`) — 표의 `.meta` 와 매니페스트를 함께 쓴다
+    SW_REQUIRE_TRUE( Internal::writeAsset( content.join( "mods/lantern/data/flags.xml" ), "3d222b2018984a0da9b8133581c56c1f",
+                                          R"(<Flags><Flag name="modSessionTest.lit"/><Flag name="modSessionTest.shared"/></Flags>)" ) );
+    SW_REQUIRE_TRUE( Internal::writeAsset( content.join( "mods/lantern/data/tags.xml" ), "40f758a563414b3a84b901ae4e14d56b", R"(<Tags><Tag name="ModSessionTest"><Tag name="Glow"/></Tag></Tags>)" ) );
     SW_REQUIRE_TRUE( Internal::writeText( content.join( "mods/lantern/lantern.pack.xml" ),
                                           R"(<ContentPack><Data kind="tags" asset="40f758a563414b3a84b901ae4e14d56b"/><Data kind="flags" asset="3d222b2018984a0da9b8133581c56c1f"/></ContentPack>)" ) );
     (void)test::declareTestFlag( "modSessionTest.shared" ); // 기본 팩이 선언한 이름의 자리
@@ -440,7 +447,7 @@ SW_TEST_CASE( ModSessionTest, ModAssetsResolveByGUIDWhileApplied )
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     const AbsolutePath      source  = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
-    SW_REQUIRE_TRUE( Internal::writeText( source.join( "mods/lantern/data/lamp.xml" ), R"(<?asset guid="0000000000000000000000000000c0de"?><Lamp/>)" ) );
+    SW_REQUIRE_TRUE( Internal::writeAsset( source.join( "mods/lantern/data/lamp.xml" ), "0000000000000000000000000000c0de", R"(<Lamp/>)" ) );
     const AssetGUID guid = *AssetGUID::tryParse( "0000000000000000000000000000c0de" );
 
     AssetManager& assets = engine::getSubsystem<AssetManager>();
@@ -465,7 +472,7 @@ SW_TEST_CASE( ModSessionTest, ModIndexCannotRedirectAKnownGUID )
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     const AbsolutePath      source  = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
-    SW_REQUIRE_TRUE( Internal::writeText( source.join( "mods/lantern/data/lamp.xml" ), R"(<?asset guid="0000000000000000000000000000beef"?><Lamp/>)" ) );
+    SW_REQUIRE_TRUE( Internal::writeAsset( source.join( "mods/lantern/data/lamp.xml" ), "0000000000000000000000000000beef", R"(<Lamp/>)" ) );
     const AssetGUID guid = *AssetGUID::tryParse( "0000000000000000000000000000beef" );
 
     AssetManager& assets = engine::getSubsystem<AssetManager>();
@@ -492,9 +499,9 @@ SW_TEST_CASE( ModSessionTest, TwoModsCannotClaimOneGUID )
     const AbsolutePath      torch   = request._installFolder.join( "torch" );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
     SW_REQUIRE_TRUE( Internal::writeText( torch.join( ModManifest::kFileName ), R"(<Mod id="torch" version="1.0.0" minContentVersion="1" maxContentVersion="1" priority="1"/>)" ) );
-    const string_view assetText = R"(<?asset guid="0000000000000000000000000000c1a1"?><Lamp/>)";
-    SW_REQUIRE_TRUE( Internal::writeText( request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName ).join( "mods/lantern/data/lamp.xml" ), assetText ) );
-    SW_REQUIRE_TRUE( Internal::writeText( torch.join( ModPackBuilder::kSourceFolderName ).join( "mods/torch/data/lamp.xml" ), assetText ) );
+    const string_view assetText = R"(<Lamp/>)";
+    SW_REQUIRE_TRUE( Internal::writeAsset( request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName ).join( "mods/lantern/data/lamp.xml" ), "0000000000000000000000000000c1a1", assetText ) );
+    SW_REQUIRE_TRUE( Internal::writeAsset( torch.join( ModPackBuilder::kSourceFolderName ).join( "mods/torch/data/lamp.xml" ), "0000000000000000000000000000c1a1", assetText ) );
 
     AssetManager& assets = engine::getSubsystem<AssetManager>();
     ModSession    session( assets );
@@ -517,7 +524,7 @@ SW_TEST_CASE( ModSessionTest, ModMaterialsJoinTheTagIndexWhileApplied )
     const ModSessionRequest request = Internal::makeRequest( root, { "lantern" } );
     const AbsolutePath      source  = request._installFolder.join( "lantern" ).join( ModPackBuilder::kSourceFolderName );
     SW_REQUIRE_TRUE( Internal::writeSourceMod( request._installFolder, "lantern" ) );
-    SW_REQUIRE_TRUE( Internal::writeText( source.join( "mods/lantern/materials/glow.material" ), R"(<?asset guid="0000000000000000000000000000c0ff"?>
+    SW_REQUIRE_TRUE( Internal::writeAsset( source.join( "mods/lantern/materials/glow.material" ), "0000000000000000000000000000c0ff", R"(
 <MaterialDef formatVersion="0" name="Glow" shaderPath="engine/shaders/pbr_lit.hlsl" surfaceModel="Lit" alphaMode="Opaque">
 	<_permutations quality="High" shaderLOD="300" usage="StaticMesh">
 		<_staticSwitches>

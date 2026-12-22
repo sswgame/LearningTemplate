@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="46ad7d46077d2a7625d4253c2efec39e"?>
 <!--
   립싱크(VisemeTrack · FacialAnimationComponent::speak) — 무대 maps/facial. 음성(voice/testline.wav)의 비즘 트랙이 입을 연다. 그리는 메시의 모프 가중치로 판정한다(골든 없음).
   ① 말하기 전 입은 닫혀 있다 ② 말하면 턱이 열린다(AA 구간) ③ 트랙이 끝나면 말하기가 끝나고 입이 닫힌다

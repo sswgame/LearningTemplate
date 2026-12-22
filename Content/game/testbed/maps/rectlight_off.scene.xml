@@ -1,4 +1,3 @@
-<?asset guid="dee2a4ea284449e7b53c66279d9bdc56"?>
 <Scene formatVersion="0" name="RectLightOff">
 	<!-- 시나리오 automation/rectlight 의 대조 무대. rectlight.scene.xml 과 같고 면광원이 없다(앰비언트만). -->
 	<SceneSettings _bStreaming="false" _unloadMargin="0" _maxCellLoadsPerFrame="0" _addToWorldBudgetMicroseconds="0">

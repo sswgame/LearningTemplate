@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f86da3eb189142dc9eef117114e2ae28"?>
 <!--
   PSO 대신 그리기 — 변형 PSO 가 만들어지는 동안 그 배치를 기본 변형(런타임 스위치를 끈 0 번 조합, GPUShaderPermutation::_basePermutation)으로 그리는지 본다.
   무대: 툰 쇼케이스(toonshowcase.scene.xml). 툰 구의 외곽선 스위치(Outline, bShaderFeature="0")가 켜져 있어 에셋 상태와 기본 변형이 다르다.

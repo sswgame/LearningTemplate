@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="74413c1f86304f9cbab47df3510870fd"?>
 <!--
   시네마틱 재생 방식(SequencePlayerComponent · SequencePlayer) — 같은 씬(maps/cinematic.scene.xml)과 시퀀스(data/cinematic.seq.xml: CutA 30..59 · CutB 60..86 · 끝 100, 30 fps)를
   재생 방식만 바꿔 다시 튼다. 고정 60 Hz 라 1 배속은 시퀀스 한 프레임이 틱 둘이다. 판정은 감시 값이다(사진 없음).

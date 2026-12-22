@@ -1,4 +1,3 @@
-<?asset guid="042b85753eff4fecac75ee6f9b24a267"?>
 <TranslationTable culture="ko">
 	<entries>
 		<entry key="Enum.InventoryCommandResult.EmptySlot" text="빈 칸입니다." sourceHash="b56cc9d513099dfd" />

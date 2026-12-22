@@ -1,4 +1,3 @@
-<?asset guid="35229bdc0ca743ea991af9caefc1a311"?>
 <TranslationMemory culture="ja">
 	<entries>
 		<entry source="''{path}'' is not well-formed XML: {reason}"

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="77e44b850c369e94fcd29d4654c65a63"?>
 <!--
   엔진 시나리오 — 데스크톱 화면 회전: gv_forceScreenRotation 으로 주 스왑체인 이미지를 90 · 180 · 270 도 미리 돌린 크기로 만들어
   Android 회전 화면과 같은 길(Present · Canvas · 개발 겹치기가 정점 단계에서 클립 위치를 돌려 스왑체인에 바로 쓴다)로 그린다. 받는 백엔드는 DX11 · DX12 · OpenGL(돌린 크기의 FBO 가 백버퍼)이고, Vulkan · WebGPU 는 건너뛴다.

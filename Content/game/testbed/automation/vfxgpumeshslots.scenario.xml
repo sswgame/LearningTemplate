@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f2a9534ddbde416f893383d9407abb02"?>
 <!--
   GPU 메시 입자의 빈 칸 스택(dead list) — 큐브 파편(engine/vfx/gpudebrisburst, 풀 64 에 24 개)이 터진 동안과 모두 죽은 뒤에 GPU 가 센 값을 본다.
   값은 렌더 스레드가 프레임 끝에 되읽은 것이다(VFXGPUMeshReadback — 방출기 인자 버퍼의 살아 있는 수, 그 배치의 주 시점 간접 인스턴스 수). 몇 프레임 늦으므로 조건 대기로 받는다.

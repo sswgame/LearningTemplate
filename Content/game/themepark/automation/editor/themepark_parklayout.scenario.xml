@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="d3e28d1ecfc8ad52d8f16d1a9bb1183f"?>
 <!--
   에디터 시나리오 — 공원 배치 창(themepark.layout, ThemePark 키트의 에디터 확장). 배치 파일은 팩의 data/rides.xml 이다.
   ① 공원 맵을 열고 창을 열면 배치의 놀이기구(평지 셋 + 코스터 셋)가 표에 뜬다. ② Reload 는 파일을 다시 읽는다(로그 한 줄, 놀이기구 수는 그대로).

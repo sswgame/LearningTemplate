@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="6d1f0b8e3a7c4f52b9e4c07a5d2e8143"?>
 <!--
   편집기 부하 시나리오 — 큐브 8000 을 모두 고른 채 패널을 하나씩 앞으로 가져와 그린다. 읽을 구간은 패널마다 `GT.Editor.panel.<id>`(전체 `GT.Editor.step.panels`).
   씬은 빈 씬에서 명령으로 짓고(hierarchy8000 ① 과 같은 복제 사슬), 측정 창은 다 고른 자리(<BeginLoadWindow/>)에서 연다. 창이 닫힌 뒤에 그린 패널은 보고에 없으므로

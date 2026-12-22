@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f0817ff86e5a4f9891cd360084f78ba7"?>
 <!--
   장르 완결 루프 — 몬스터 수집 미니게임(monstercollector)의 한 판: 걷기 → 조우 → 볼 포획 → 저장 · 불러오기 → 기술 승리(경험치) → 쉼터 → 둘째 포획 → 목표 달성 → 결과를 들고 허브로.
   플레이어와 같은 입력 맵 액션(Move · MonsterCollector.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다.

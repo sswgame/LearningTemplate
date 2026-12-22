@@ -1,4 +1,3 @@
-<?asset guid="a5f71cf8683249b9b64d395274150921"?>
 <LocalizationProject name="admin" sourceCulture="en">
 	<!-- 키트 Feature/Online/Admin 의 글 — 키트 모듈이 실행 중에 붙인다(SW_LOCALIZATION_PROJECT). 엔진 키는 의존 프로젝트에서 빌려 쓴다. -->
 	<cultures>

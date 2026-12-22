@@ -1,4 +1,3 @@
-<?asset guid="57bd09488b11feda78cbced691b416fe"?>
 <!-- 장면 깊이와 그림자 맵 둘(방향광 · 점광 스폿) — 파이프라인이 `_listRenderFeatureRef` 로 가져오는 첨부 묶음이다. 여기를 고치면 가져오는 모든 파이프라인의 첨부가 바뀐다. -->
 <RenderFeatureDesc _name="DefaultMainPass">
 	<_listAttachment>

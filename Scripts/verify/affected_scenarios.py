@@ -34,7 +34,6 @@ COMMENT = re.compile(r"<!--.*?-->|/\*.*?\*/", re.S)
 # 길이의 제곱으로 느려진다(Content 2053 개에 2.6 초). 찾는 낱말은 같다.
 PATH_TOKEN = re.compile(r"(?<![A-Za-z0-9_\-])[A-Za-z0-9_\-]++(?:/[A-Za-z0-9_.\-]+)+")
 GUID_TOKEN = re.compile(r"\b[0-9a-f]{32}\b")
-OWN_GUID = re.compile(r'<\?asset guid="([0-9a-f]{32})"\?>')
 WATCH_DEFINITION = re.compile(r'\bSW_AUTOMATION_(?:\w+_)?WATCH\(\s*\w+,\s*"([^"]+)"')
 REFLECTED_WATCH_DEFINITION = re.compile(r'\bFUNCTION\([^)]*\bWatch\s*=\s*"([^"]+)"')  # 반사 감시 값은 런타임 헤더의 `FUNCTION( Watch = "…" )` 다(`ReflectedDevEntrySubsystem`)
 STEP_DEFINITION = re.compile(r'\bSW_AUTOMATION_STEP\(\s*\w+,\s*"([^"]+)"')
@@ -217,7 +216,5 @@ def read_reference_map(project_root: Path, list_content: Sequence[str]) -> tuple
     for path in list_id:
         if path.endswith(META_EXTENSION):
             map_guid.update(map_meta_identities(path, read(path)))
-        elif path in map_text and (match := OWN_GUID.search(map_text[path][:400])) is not None:
-            map_guid[match.group(1)] = path
     list_imported = load_rules(project_root).list_imported
     return map_text, {path: collect_references(path, text, set_content, map_guid, list_imported) for path, text in map_text.items()}

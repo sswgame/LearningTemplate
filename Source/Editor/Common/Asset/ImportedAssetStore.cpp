@@ -83,7 +83,7 @@ namespace sw::editor
 
     bool ImportedAssetStore::writeResultText( const AbsolutePath& diskPath, string_view text )
     {
-        return AssetIdentityRules::writeImportOutput( diskPath, text );
+        return FileUtil::writeFile( diskPath, text ).has_value();
     }
 
     AbsolutePath ImportedAssetStore::findDomainFolder( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath )

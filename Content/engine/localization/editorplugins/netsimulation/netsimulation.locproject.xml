@@ -1,4 +1,3 @@
-<?asset guid="b5a471f6b8df40ba9228822876855ac0"?>
 <LocalizationProject name="netsimulation" sourceCulture="en">
 	<!-- 에디터 확장 Plugin/Editor/NetSimulation 의 글 — 확장 모듈이 실행 중에 붙인다(SW_LOCALIZATION_PROJECT). 엔진 키는 의존 프로젝트에서 빌려 쓴다. -->
 	<cultures>

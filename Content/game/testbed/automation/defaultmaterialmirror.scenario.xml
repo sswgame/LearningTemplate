@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f13848ff4a94c426b3f2b6ceddefc47d"?>
 <!--
   퍼뮤테이션 없는 배치(머티리얼을 적지 않은 큐브 — 씬 기본 머티리얼)의 "패스 PSO 그대로" 판정(FramePSOManager::usesPassPSOAsIs).
   Lit · 기본 정점 형식 · 거울 아님이면 패스 PSO 그대로고, X 로 뒤집은 큐브는 컬 반전 변형이 있어야 한다. 만드는 쪽과 읽는 쪽이 판정을 따로 하면 뒤집은 큐브가

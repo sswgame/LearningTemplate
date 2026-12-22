@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="aa3a1d7454c847818c3635f7896a21c8"?>
 <!--
   서부극 도착 컷씬의 입력 정책 — 기수가 마을 앞(TownArrival)에 닿아 ArrivalDirector 의 시퀀스가 게임 흐름(시퀀스 트리거)에서 튼다. 씬 데이터가 컷씬 옵션을 고른다
   (_playerMovement Blocked · _bHideHUD · _bSkippable · _bAllowFastForward — 언리얼 FMovieSceneSequencePlaybackSettings 의 bDisableMovementInput · bHideHud 자리).

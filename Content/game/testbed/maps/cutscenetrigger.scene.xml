@@ -1,4 +1,3 @@
-<?asset guid="451c9481da1ca4d1e544edbfd659bec8"?>
 <Scene formatVersion="0" name="CutsceneTrigger">
 	<!-- 지역 진입 컷씬 무대(automation/cutscenetrigger) — 트리거 볼륨(물리 센서, 트리거 계약의 오브젝트 쌍 진입)이 SequenceTriggerComponent 로 디렉터의 시퀀스를 튼다.
 	     Landing(z 0)은 플레이어가 태어나는 자리를 덮는 다시 재생 볼륨(_bOnce false)이고 LandingDirector 의 빈 짧은 시퀀스를 튼다(입력 · 화면 그대로).

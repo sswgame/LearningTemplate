@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="5c95c7b48804b1067086a9ac1430342f"?>
 <!-- 외형 라이브러리 프리셋(cloth): 데님(인디고 날실 · 흰 씨실 능직). 값만 바꾼다 — 셰이더 변형은 갈래 바탕과 같다. -->
 <MaterialDef formatVersion="0" name="Denim" _base="guid:fbe0dba01e63d4fee9bb3fb59e2d4011">
 	<_properties>

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="4501a43ba0424a938895ce50c443eeda"?>
 <!--
   조명 채널의 디퍼드 길 — light_channels 와 같은 두 무대를 디퍼드로 찍는다. 받는 쪽 조명 채널은 G버퍼 알베도 알파의 위 4 비트로 넘어가
   디퍼드 조명(deferred_lighting.hlsl)이 같은 커서로 빛을 거른다. 상자는 채널 0 · 1 이다.

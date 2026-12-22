@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="251c7cca4aba4d00904c28f400a6af88"?>
 <!--
   기체 대전 미니게임의 근접 기술(60 Hz). 기체(data/mechs.xml)의 Melee 슬롯이 콤보 단으로 가리킨다 — 닿는 거리는 슬롯의 range 다.
   startSound · hitSound 는 game/hub/audio/hub.audioevents.xml 의 이벤트다(기체는 막지 않아 blockSound 가 없다).

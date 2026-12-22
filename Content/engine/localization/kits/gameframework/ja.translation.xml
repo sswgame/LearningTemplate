@@ -1,4 +1,3 @@
-<?asset guid="6127f52c84d94d848229ce0d8e7c2bc4"?>
 <TranslationTable culture="ja">
 	<entries>
 		<entry key="Enum.InventoryCommandResult.EmptySlot" text="空きスロットです。" sourceHash="b56cc9d513099dfd" />

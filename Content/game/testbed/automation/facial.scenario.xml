@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="75fbd32bbdbddc1f880216e2fd3cc32d"?>
 <!--
   표정(FacialAnimationComponent · FacialRig) — 무대 maps/facial. 그리는 메시의 모프 가중치로 판정한다(골든 없음).
   ① 쉬는 얼굴은 모든 모프가 0 ② Happy 0.5 → 리그 데이터대로 smile 0.5 · mouthWide 0.15 ③ Surprised 1 을 더하면 타깃마다 더해진다 ④ 표정을 0 으로 되돌리면 모프도 0 ⑤ 리그에 없는 표정은 거절한다.

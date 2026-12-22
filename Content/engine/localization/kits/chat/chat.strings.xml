@@ -1,4 +1,3 @@
-<?asset guid="f60892df1a314832b31eea29c743b1b6"?>
 <SourceStringTable culture="en">
 	<entries>
 		<entry key="Chat.InvalidMessage" source="Message is empty or not valid">

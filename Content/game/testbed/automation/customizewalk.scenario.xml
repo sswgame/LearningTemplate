@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="7a037ddb2fa741ebbcd79a23c64e2558"?>
 <!--
   게임 중 꾸미기 ⑥ 걷는 동안 체형 · 굽 신발 — 무대 maps/bodycustomization 의 Dancer(해골 전사, 발 디딤 리그 skeleton_bodydemo). customizeheels 와 같은 몸(CustomizeDancer)을
   개발 명령 exec … play 로 제자리 걷기(Walking_A)에 두고, 다리 길이 극값(LegLength ±1) · 굽(heels_high)에서 발바닥이 땅에 서는지 값으로 본다.

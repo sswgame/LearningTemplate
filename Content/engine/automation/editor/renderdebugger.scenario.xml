@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="05384884064ac3efb6a8a9f9c17399c4"?>
 <!--
   에디터 시나리오 — 렌더 디버거 창(렌더링 런타임 디버그).
   1) 프레임 디버거: 켜면 주 시점(게임 뷰) 씬 드로우를 기록한다(Editor.RenderDebuggerEvents). 다음을 세 번 누르면 멈춤 지점이 0 → 1 → 2 번 기록이다.

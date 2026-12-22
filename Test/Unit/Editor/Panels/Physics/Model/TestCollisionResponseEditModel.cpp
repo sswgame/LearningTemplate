@@ -35,8 +35,7 @@ namespace
     {
         static const utf8* getText()
         {
-            return R"(<?asset guid="00000000000000000000000000000001"?>
-<!-- 시험 표 -->
+            return R"(<!-- 시험 표 -->
 <PhysicsSettings _maxBodyCount="64" _maxBodyPairCount="64" _maxContactCount="64" _tempAllocatorBytes="65536" _maxDebrisBodyCount="8" _streamingFloorProbeDistance="1" _defaultMaterial="Default">
 	<_listChannel>
 		<CollisionChannelDef _name="Solid" _kind="Object" _defaultResponse="Block" />
@@ -62,7 +61,7 @@ namespace
     };
 } // namespace
 
-/** @brief [CollisionResponseEditModelTest] 줄 없는 프로필의 칸을 고치면 응답 목록과 줄을 더하고, 기본으로 돌리면 줄을 빼며, 주석 · 자산 줄은 그대로다 */
+/** @brief [CollisionResponseEditModelTest] 줄 없는 프로필의 칸을 고치면 응답 목록과 줄을 더하고, 기본으로 돌리면 줄을 빼며, 주석은 그대로다 */
 SW_TEST_CASE( CollisionResponseEditModelTest, CellEditWritesOnlyNonDefaultLines )
 {
     CollisionResponseEditModel model;
@@ -76,7 +75,6 @@ SW_TEST_CASE( CollisionResponseEditModelTest, CellEditWritesOnlyNonDefaultLines 
     SW_EXPECT_FALSE( model.isDefaultResponse( 0, 0 ) );
     SW_EXPECT_TRUE( model.getPhysicsSettings().makeCollisionLayers().getResponse( 0, 1 ) == CollisionResponse::Overlap ); // Wall 이 Solid 에 겹침 — Glass 와의 쌍도 약한 쪽
     SW_EXPECT_TRUE( model.getText().find( "<!-- 시험 표 -->" ) != string::npos );
-    SW_EXPECT_TRUE( model.getText().find( "<?asset guid=" ) == 0 );
 
     SW_EXPECT_FALSE( model.setResponse( 0, 0, CollisionResponse::Overlap ) ); // 같은 값
     SW_REQUIRE_TRUE( model.setResponse( 1, 1, CollisionResponse::Ignore ) );  // 기본으로 — 줄을 뺀다

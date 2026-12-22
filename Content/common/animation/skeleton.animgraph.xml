@@ -1,4 +1,3 @@
-<?asset guid="8d5a84b9050b8cadf1d06d0d49363c85"?>
 <AnimationGraphAsset entry="Spawn_Ground_Skeletons">
 	<parameters>
 		<parameter name="Move" kind="Float" />

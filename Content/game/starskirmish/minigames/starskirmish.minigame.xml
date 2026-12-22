@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="e1bc8ef1daa8bee8c0310c1f3c62b87f"?>
 <!--
   RTS 매치 미니게임(1 대 1 — 혼자 하면 컴퓨터 상대, 넷 세션이 열리면 명령만 나누는 락스텝 2 인 대전) — RealTimeStrategy 키트. 옛 게임 StarSkirmish 를 미니게임으로 흡수했다.
   키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(starskirmish/data/units.xml)는 맵의 디렉터가 씬 참조로 받는다(개척 마을 미니게임은 다른 카탈로그를 쓴다).

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="2eb0a7eade6433ec2da8d5e76c7bfe57"?>
 <!--
   AI 인지(AIPerception · AIStimulusSourceComponent) — 무대 maps/guarddemo. 값으로 판정한다(골든 없음). 대상 이름 칸은 없으면 빈 이름이다.
   ① 등 뒤 9 m 의 Runner 는 보이지 않고 같은 팀 Friend 는 앞에 있어도 기억에 들지 않는다 ② 앞 6 m 로 옮기면 보인다 ③ 벽 뒤(10 m, 시야각 안)로 옮기면 안 보이지만 기억에 남고,

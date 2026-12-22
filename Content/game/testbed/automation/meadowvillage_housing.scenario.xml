@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f2536fcf11884abbbdebf6868d22d4a1"?>
 <!--
   초원 마을 미니게임(meadowvillage — 옛 게임 MeadowVillage) 집 — 판 상태(VillageState)와 한 오브젝트인 하우징 부지(6 x 6 칸, 시작 200 골드)가 공유 땅(40 x 40 칸)에서 칸을 차지하고,
   자동 플레이(gv_hubAutoPlay)의 집 디렉터(MeadowHomeGameModeComponent)가 부지 API 로 바닥 6 · 벽 · 문(벽 끝 소켓에 붙는다) · 탁자를 0.25 초마다 하나씩 놓는다(90 골드).

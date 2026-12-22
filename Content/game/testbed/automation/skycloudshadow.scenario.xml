@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="d345564eb9c58524efdef834456824f4"?>
 <!--
   구름 그림자 맵(maps/skycloudshadow) — CloudShadow 패스가 볼륨 구름의 밀도로 해 쪽 전달률을 굽고, 바닥의 방향광이 그것을 곱한다(lighting.hlsli LightData::computeShadow).
   ① 켬(기본): 바닥에 구름 그늘 얼룩. 골든과 견준다(기록이 쌓인 뒤 — 사진의 기본 정착이 구름 기록도 본다).

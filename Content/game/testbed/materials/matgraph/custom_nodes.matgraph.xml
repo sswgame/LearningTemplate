@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="1854dfc1f71be60e2d4c1e11a25f9dda"?>
 <!-- 손으로 쓴 HLSL 견본 — CustomFunction(shaders/custom/wave_bands.hlsli 의 computeWaveBands)이 띠를 내고, Custom 본문이 두 색을 섞고, 팩 노드 HeightTint(testbed.matnodes.xml)가 밝기를 더한다. 띠 수는 칸 _frequency 라 자식 머티리얼이 값만 바꾼다. 생성물: custom_nodes.gen.material · shaders/matgraph/matgraph_custom_nodes_<해시>.hlsl. -->
 <MaterialGraphDef formatVersion="0">
 	<_listNode>

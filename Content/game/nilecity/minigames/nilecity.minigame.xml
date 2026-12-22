@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="96d9f1fb19074e8094fe8675916f173d"?>
 <!--
   나일 도시 미니게임(파라오 장르 — 나일 강 범람원에 농장을 두고 도로 · 우물 · 창고 · 시장 · 집을 지어 도시를 키운다) — CityBuilder 키트. 옛 게임 NileCity 를 미니게임으로 흡수했다.
   키트는 게임 기능으로 걸 것이 없다(등록하지 않는다) — 카탈로그(nilecity/data/city.xml)와 자동 계획(nilecity/data/autoplan.xml)은 맵의 디렉터가 씬 참조로 받는다.

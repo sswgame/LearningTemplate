@@ -1,4 +1,3 @@
-<?asset guid="46020303de234efab657c1da11224cea"?>
 <!-- 기체 대전 미니게임의 탄 모습 — MechArenaViewComponent 가 풀에서 꺼내 탄 자리에 둔다. -->
 <Prefab formatVersion="0" name="MechArenaProjectile">
 	<GameObject _schemaVersion="0" _name="MechArenaProjectile" _bActive="true">

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="2cefe6d438cb953958665d1df4be8a5d"?>
 <!--
   에디터 시나리오 — 에셋을 인스펙터 칸에 끌어 놓기(EditorUI R11). 콘텐츠 브라우저에서 assetmove/pack 폴더를 열고 probe.material 타일을 TestMesh 의
   머티리얼 칸(MeshComponent._materialPath, AssetRef<Material>)에 놓으면 값이 기본과 달라지고(Editor.SelectedPropertyModified 0 → 1) 되돌리기 한 단계가 쌓인다.

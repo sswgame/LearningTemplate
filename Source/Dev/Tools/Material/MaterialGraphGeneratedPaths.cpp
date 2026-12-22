@@ -39,8 +39,8 @@ namespace sw
             static constexpr uint32      kPreviewHashDigitCount = 16; ///< 미리보기 줄기에 붙이는 그래프 경로 해시(FNV1a64) 자릿수
 
             /**
-             * @brief 디스크의 글이 @p text 와 다르면 씁니다. 생성 머티리얼의 GUID 머리는 있던 것을 옮기고 처음이면 새로 받는다(`AssetIdentityRules::writeHeaderText`).
-             *        셰이더(.hlsl)는 머리 자리가 아니라 글 그대로 쓰고, 정체성은 `ensureShaderIdentity` 가 곁의 `.meta` 로 준다.
+             * @brief 디스크의 글이 @p text 와 다르면 씁니다. 처음 쓰는 생성 머티리얼은 곁 `.meta` 를 함께 받는다(`AssetIdentityRules::writeAssetText`).
+             *        셰이더(.hlsl)는 글만 쓰고 정체성은 `ensureShaderIdentity` 가 준다 — 여기서 새 `.meta` 를 만들면 옛 해시 셰이더의 GUID 를 옮기지 못한다.
              */
             [[nodiscard]] static bool writeIfChanged( const optional<AbsolutePath>& diskPath, string_view assetID, string_view text, uint32* pOutWrittenCount )
             {
@@ -49,22 +49,22 @@ namespace sw
                     SW_LOG_ERROR_ID( "MaterialGraph.GeneratedPathUnresolved", "Generated material graph file '%#' has no disk path", assetID );
                     return false;
                 }
-                bool bWritten = false;
-                if ( AssetIdentityRules::getProjectRules().writeHeaderText( *diskPath, assetID, text, &bWritten ) == false )
+                bool              bWritten   = false;
+                const string_view identityID = StringUtil::endsWith( assetID, kShaderSuffix ) ? string_view{} : assetID;
+                if ( AssetIdentityRules::getProjectRules().writeAssetText( *diskPath, identityID, text, &bWritten ) == false )
                     return false; // 까닭은 쓰기가 남겼다
                 if ( bWritten && pOutWrittenCount != nullptr )
                     ++*pOutWrittenCount;
                 return true;
             }
 
-            /** @brief 디스크의 글이 `writeIfChanged` 가 쓸 글과 같으면 true 입니다(줄 끝을 무시하고 있던 GUID 머리를 옮겨 견준다 — `writeHeaderText` 의 비교). 없거나 읽지 못하면 다르다. */
+            /** @brief 디스크의 글이 `writeIfChanged` 가 쓸 글과 같으면 true 입니다(줄 끝은 무시한다 — `writeAssetText` 의 비교). 없거나 읽지 못하면 다르다. */
             [[nodiscard]] static bool isCurrent( const optional<AbsolutePath>& diskPath, string_view text )
             {
                 string existing;
                 if ( diskPath.has_value() == false || FileUtil::readOptionalTextFile( *diskPath, existing ) != ReadResult::Read )
                     return false;
-                const string existingLF = StringUtil::replace( existing, "\r", "" );
-                return AssetGUIDHeader::isSameAfterCarryOver( existingLF, text );
+                return StringUtil::replace( existing, "\r", "" ) == text;
             }
 
             /** @brief 파일 이름이 같은 줄기의 해시 셰이더(`<줄기>_<16 진 8 자>.hlsl`)이면 true 입니다 — 줄기가 `a` 일 때 `a_b.hlsl` 을 지우지 않게 모양까지 본다. */
@@ -85,7 +85,7 @@ namespace sw
 
             /**
              * @brief 옛 셰이더 곁의 서술(`.meta`)을 지금 셰이더로 옮깁니다 — 생성 셰이더의 정체성(GUID)은 해시 이름이 바뀌어도 그 그래프의 셰이더 하나로 남는다
-             *        (생성 머티리얼이 머리를 옮겨 쓰는 것과 같은 규칙). 지금 셰이더에 서술이 이미 있으면 옛 것만 지운다.
+             *        (생성 머티리얼이 `.meta` 를 지키는 것과 같은 규칙). 지금 셰이더에 서술이 이미 있으면 옛 것만 지운다.
              */
             static void carryStaleMeta( const AbsolutePath& staleShaderPath, const AbsolutePath& currentShaderPath )
             {
@@ -288,7 +288,7 @@ namespace sw
         const string         materialText = MaterialGraphCompileResult::makeMaterialText( result, paths._stem, shaderPath, graphID );
         vector<AbsolutePath> listStale;
         Internal::collectStaleShaders( openForWrite( assetPaths, paths._shadersFolder ), paths, shaderPath, listStale );
-        // shortcut: 정체성(셰이더 곁 .meta, 머리 없는 .gen.material 에 쓰기 모드가 붙일 GUID)은 보지 않는다, 그 누락이 실제로 커밋되면 `ensureShaderIdentity` 의 판정을 여기서도 부른다.
+        // shortcut: 정체성(셰이더 곁 .meta, .meta 없는 .gen.material 에 쓰기 모드가 붙일 GUID)은 보지 않는다, 그 누락이 실제로 커밋되면 `ensureShaderIdentity` 의 판정을 여기서도 부른다.
         const bool bCurrent = listStale.empty() && Internal::isCurrent( openForWrite( assetPaths, shaderPath ), result._hlsl ) &&
                               Internal::isCurrent( openForWrite( assetPaths, paths._materialPath ), materialText );
         if ( bCurrent == false )

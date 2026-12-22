@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="5f515df729324dfb86385645813ea537"?>
 <!--
   엔진 시나리오 — 메모리 스냅숏 개발 명령(어느 게임 프리셋에서나 돈다): memory.snapshot 이 전송 글(swmem 1)로 답하고, memory.export 가 Saved/MemorySnapshots/<시각>/ 에
   시트별 CSV 를 워커에서 쓰며, 쓰기가 끝난 뒤 memory.exportinfo 가 읽은 Tags.csv 가 BOM · 머리말 · 이 빌드의 태그마다 한 행을 가졌는지(tags=all) 본다.

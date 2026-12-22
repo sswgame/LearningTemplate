@@ -1,4 +1,3 @@
-<?asset guid="289d5620c20d4c35a8627ce623aa2501"?>
 <!-- 배틀로얄 미니게임의 바닥 무더기 모습 — BattleRoyaleViewComponent 가 풀에서 꺼내 무더기 자리에 둔다. -->
 <Prefab formatVersion="0" name="BattleRoyaleItem">
 	<GameObject _schemaVersion="0" _name="BattleRoyaleItem" _bActive="true">

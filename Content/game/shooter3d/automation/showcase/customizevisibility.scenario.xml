@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="ee108b20f6b4471282d02a53b936b2fa"?>
 <!--
   게임 중 꾸미기 ⑥ 부품 가시성 규칙 — 무대 maps/customizationshowcase 의 Hero(부품 합침) · Twin. 규칙은 데이터(rules.xml)다:
   CapeHidesPauldron(5, 망토 → 어깨받이) · SlimHidesPauldron(3, 캐릭터 태그 Build.Slim) · ShieldHidesPauldron(1, 방패) · HelmetHidesHair(5) · RangerHoodHidesHair(10).

@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="f41b44d06fd445b0800c53d9a3c5309d"?>
 <!--
   에디터 시나리오 — 물려받은 효과(_base)의 편집: 변형 사본을 열면 방출기는 부모를 펼친 하나이고, 고른 방출기의 Spawn Rate 를 고치면 저장 전에도 미리보기가 그 편집을 재생한다.
   저장하면 부모와 다른 칸만 파일에 남고(ReflectedXMLDocumentTest 가 글을 본다), 다시 읽어도 방출기는 하나다.

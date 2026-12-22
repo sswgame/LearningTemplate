@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="94daa5dce578ffa6b6f031d82a7f632e"?>
 <!--
   온라인 매치에서 두 사람이 동시에 두고 서로 쓰러뜨린다(둘째 사람) — match_respawn_first 의 짝. 첫 사람이 두고 있는 매치 서버의 빈 자리로 들어간다.
   ① 첫 사람이 보이면(Shooter.RemotePawnCount) 바라보고 쏜다 — 서버가 되감아 판정하고 처치 수가 오른다.

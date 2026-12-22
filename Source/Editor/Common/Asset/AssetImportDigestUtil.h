@@ -41,7 +41,7 @@ namespace sw::editor
     struct AssetOverwriteRefusal
     {
         string               _assetPath;  ///< 원본 에셋 id
-        vector<AbsolutePath> _listTarget; ///< 덮게 될 파일(머리 · 곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)
+        vector<AbsolutePath> _listTarget; ///< 덮게 될 파일(곁 `.meta` 를 든 손 에셋, `AssetIdentityRules::hasOwnIdentity`)
     };
 
     /**
@@ -254,7 +254,7 @@ namespace sw::editor
          */
         virtual uint64 computeSourceHash( const AbsolutePath& sourcePath, string_view assetPath, AssetImportInputList& outInput ) const = 0;
         /**
-         * @brief 임포트 결과의 해시입니다. 결과 파일(`makeImportedPath`)이 없거나, 그 맨 앞에 정체성 머리가 있거나(다음 임포트가 머리 없이 다시 쓴다), `hasAllOutputs` 가 false 면 0 입니다.
+         * @brief 임포트 결과의 해시입니다. 결과 파일(`makeImportedPath`)이 없거나 `hasAllOutputs` 가 false 면 0 입니다.
          * @details 결과 목록(`collectImportedFiles`)의 파일을 모두 이름과 바이트로 섞는다. 해시 · DDC 덩어리 · 고아 거두기가 같은 목록을 보므로 임포터가 쓴 파일이 해시에서 빠지지 않는다.
          *          결과가 파일 하나면 그 파일의 바이트 해시 그대로다. 임포터는 이 함수를 덮어쓰지 않고 목록과 `hasAllOutputs` 로만 답한다.
          */

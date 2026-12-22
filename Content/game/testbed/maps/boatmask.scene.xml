@@ -1,4 +1,3 @@
-<?asset guid="31d0cdb800db4224b0aa0137ca00158c"?>
 <Scene formatVersion="0" name="BoatMask">
 	<!-- 선체 마스크 시나리오(automation/boatmask)의 무대. 파도 없는 바다(수면 y 0) 아래로 가라앉힌 노 젓는 배 Sunk(정적 바디, 선체 윗면 y -0.15, 물 위로 나오는 조타륜은 감춘다)와,
 	     같은 깊이 · 같은 크기 · 같은 머티리얼에 마스크 볼륨이 없는 상자 PlainHull(x 40)을 둔다. 배 프리팹의 선체 마스크(MaskVolumeComponent)가 물 표면을 끄면

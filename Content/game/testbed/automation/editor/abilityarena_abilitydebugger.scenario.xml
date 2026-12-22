@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="8a9896d5ee8fe4475a0dd81d367eb4d1"?>
 <!--
   에디터 시나리오 — 어빌리티 디버거 창(ability_debugger). 아레나 미니게임(abilityarena)의 유닛이 대상이다 — 어빌리티 클래스 · 탄을 거는 게임 기능이 켜지게 미니게임으로 들어간다.
   엔진 에디터 체인(engine/automation/editor)에서는 대상이 없다.

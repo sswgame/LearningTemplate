@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="d9b5e92abaa741bda3122cc8b05417b9"?>
 <!--
   컷씬 재생 복제(Game_NetSequence) — 한 프로세스 재생(서버 월드 0 · 클라이언트 월드 1 · 2, 뒤에 늦게 붙는 클라이언트 월드 3)에서 값으로 본다. 그림은 판정하지 않는다.
   본보기 게임 `Sample: cutscene`(Game_EditorPlugin_NetSequence)의 서버가 클라이언트 둘이 붙은 뒤 Pawn1 으로 두 트리거(EveryoneTrigger 전원 · PlayerTrigger 그 플레이어만)를 열고,

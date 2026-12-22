@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="bd16db3ade924659a3d3f3889e107330"?>
 <!--
   협동 수집 공포 미니게임(위성에 내려 고철을 싣고 회사에 팔아 할당량을 채운다) — CoopScavenger 키트. 할당량 · 위성 · 고철(data/scavenger.xml)은 게임 기능 CoopScavenger 가 미니게임 범위에 걸고,
   위협 표(coopscavenger/data/threats.spawns.xml)와 날씨(moon.weather.xml) · 터미널 가게(terminal.shops.xml)는 맵의 디렉터가 씬 참조로 받는다.

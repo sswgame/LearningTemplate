@@ -1,5 +1,4 @@
 <?xml version="1.0" encoding="utf-8"?>
-<?asset guid="78d54455d1994220b3669e029d6f1284"?>
 <!--
   장르 완결 루프 — 식당 경영 미니게임(restaurantsim)의 한 판: 장보기 · 가격 → 영업 → 저장 · 불러오기 → 결산 → 다음 날 → 목표 달성 → 결과를 들고 허브로.
   플레이어와 같은 입력 맵 액션(Move · Restaurant.*)과 세이브 메뉴 자리의 개발 명령(game.save · game.load)만 쓴다.

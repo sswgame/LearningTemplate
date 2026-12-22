@@ -179,7 +179,7 @@ namespace sw::editor
         struct OverwriteQuestion
         {
             EditorAssetImportItem _item;       ///< 멈춘 원본과 다시 올릴 임포터
-            vector<AbsolutePath>  _listTarget; ///< 덮게 될 파일(머리 · 곁 `.meta` 를 든 손 에셋)
+            vector<AbsolutePath>  _listTarget; ///< 덮게 될 파일(곁 `.meta` 를 든 손 에셋)
         };
         /** @brief 답을 기다리는 덮어쓰기 질문입니다(상태줄의 확인 창이 보인다). 자동 실행(`-unattended`)은 묻지 않아 늘 비어 있다 — 그 실행에서는 임포트 실패로 남는다. */
         [[nodiscard]] const vector<OverwriteQuestion>& getOverwriteQuestionList() const { return _listOverwriteQuestion; }
