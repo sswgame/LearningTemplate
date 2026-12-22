@@ -647,7 +647,6 @@ namespace sw
     // 길이 유지(긴 함수 정리 기준): 형식 · 용도 · 생성 · 샘플 뷰 · 면 뷰의 순서가 곧 의미라 나누지 않는다.
     RHITextureHandle WebGPURHIDevice::createTextureNative( const RHITextureDesc& desc )
     {
-        using Internal                 = WebGPURHIDeviceResourcesInternal;
         const WGPUTextureFormat format = toTextureFormat( desc._format );
         if ( format == WGPUTextureFormat_Undefined )
         {
