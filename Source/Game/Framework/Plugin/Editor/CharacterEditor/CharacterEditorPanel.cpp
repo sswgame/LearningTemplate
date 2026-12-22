@@ -1213,15 +1213,15 @@ namespace sw::editor
                                                               [&database, &def]( vector<hashed_string>& outListName )
             { AppearanceEditModel::collectSlotItems( database, def._name, outListName ); }, picked ) )
                 (void)appearance.setSlotItem( def._name, picked );
-            // 비움(빈 아이템)과 달리 요청 자체를 빼서 기본 프리셋의 것이 다시 보이게 한다. 요청이 있는 칸에만 버튼을 둔다.
-            if ( VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, def._name ) != nullptr &&
-                 EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
-                (void)appearance.removeSlot( def._name );
             if ( bFirstSlot )
             {
                 EditorAutomationMarks::record( "charactereditor.slot.first" );
                 bFirstSlot = false;
             }
+            // 비움(빈 아이템)과 달리 요청 자체를 빼서 기본 프리셋의 것이 다시 보이게 한다. 요청이 있는 칸에만 버튼을 둔다.
+            if ( VectorUtil::findBy<&AppearanceSlotRequest::_slot>( selection._listSlot, def._name ) != nullptr &&
+                 EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "Remove" ) } ) )
+                (void)appearance.removeSlot( def._name );
         }
     }
 
