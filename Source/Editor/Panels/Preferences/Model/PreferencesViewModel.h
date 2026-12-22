@@ -75,8 +75,6 @@ namespace sw::editor
         void savePendingChanges( bool bForce );
         /** @brief 창이 닫힐 때 부릅니다. 닫힌 창은 그리지 않아 지연 저장이 돌지 않으므로 쥔 편집을 한 단계로 올리고 바로 씁니다. */
         void closeView();
-        /** @brief 파일에 쓰기를 기다리는 편집이 있으면 true 입니다. */
-        bool hasPendingSave() const { return _pendingSaveTime.has_value(); }
 
         /** @brief 첫 편집 뒤 저장까지 기다리는 시간입니다. 끌기 한 번에 파일을 수십 번 쓰지 않게 묶는다. */
         static constexpr Duration kSaveDelay = Duration::fromMilliseconds( 500 );
