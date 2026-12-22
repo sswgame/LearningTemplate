@@ -497,7 +497,7 @@ namespace sw
         }
 
         // 3) 그 모듈이 정의한 어트리뷰트 세트: 값도 함께 사라진다. 모듈을 다시 로드하면 게임이 세트를 다시 준다.
-        VectorUtil::removeIf( _listAttributeSet, [&isOfModule]( const auto& pSet )
+        VectorUtil::removeIf( _listAttributeSet, [&isOfModule]( const unique_ptr<AttributeSet>& pSet )
         { return isOfModule( pSet->getTypeInfo() ); } );
     }
 

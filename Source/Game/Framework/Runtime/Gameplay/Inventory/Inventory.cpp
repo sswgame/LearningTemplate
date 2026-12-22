@@ -387,7 +387,7 @@ namespace sw
 
     bool Inventory::hasItems( const ItemStackList& items ) const
     {
-        for ( const auto& item : items.getItems() )
+        for ( const ItemStack& item : items.getItems() )
         {
             if ( getItemCount( item._itemID ) < item._count )
                 return false;
