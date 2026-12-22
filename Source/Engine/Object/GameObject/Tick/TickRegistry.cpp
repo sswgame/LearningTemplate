@@ -237,7 +237,7 @@ namespace sw
         if ( _bBatchPathEnabled == newValue )
             return;
         _bBatchPathEnabled = newValue;
-        _pStageGraph->markAllDirty(); // 스테이지 자리 키가 바뀐다(`TickStageOrder`) — 증분 끼움이 옛 키의 항목 사이에 들지 않게 다시 짓는다
+        _pStageGraph->markAllDirty(); // 스테이지 자리 키가 바뀐다(`TickStageItem`) — 증분 끼움이 옛 키의 항목 사이에 들지 않게 다시 짓는다
         _bAllDirty.store( SW_TRUE, std::memory_order_release );
     }
 
@@ -262,7 +262,6 @@ namespace sw
         {
             TickObjectEntry entry{};
             entry._pObject                = pObject;
-            entry._firstItem              = listItem[begin];
             entry._pItem                  = listItem.data() + begin;
             entry._itemCount              = end - begin;
             vector<TickObjectEntry>& list = objectMode == TickMode::Main ? _arrListMainEntry[group] : _arrListEntry[group];
@@ -277,13 +276,11 @@ namespace sw
             const TickBatchFunction pFunction  = _typeDispatchCache.resolve( pBatchRegistry, item._pComponent )._pFunction;
             TickWave&               wave       = getOrCreateWave( group, item._orderKey, item._waveOrdinal );
             TickBatchList*          pBatchList = VectorUtil::findIf( wave._listBatch, [pFunction, &item]( const TickBatchList& batchList )
-                     { return batchList._pFunction == pFunction && batchList._subTickID == item._subTickID && batchList._interval == item._interval; } );
+                     { return batchList.isKeyOf( pFunction, item ); } );
             if ( pBatchList == nullptr )
             {
-                pBatchList             = &wave._listBatch.emplace_back();
-                pBatchList->_pFunction = pFunction;
-                pBatchList->_subTickID = item._subTickID;
-                pBatchList->_interval  = item._interval;
+                pBatchList = &wave._listBatch.emplace_back();
+                pBatchList->setKey( pFunction, item );
                 // 목록마다 구간 하나 — 워커 합인 `GT.Scene.tick.waveRange` 가 어느 타입의 몫인지 가른다. 가상 호출 목록은 타입이 섞여 `virtual` 로 적는다. 목록 키는 함수라, 기반의 일괄 함수를 물려 쓰는 파생 타입은 목록을 처음 만든 타입의 이름에 합쳐진다.
                 const hashed_string typeName  = item._pComponent->getTypeName();
                 const utf8* const   pTypeName = pFunction == &tickBatchVirtual ? "virtual" : typeName.c_str();

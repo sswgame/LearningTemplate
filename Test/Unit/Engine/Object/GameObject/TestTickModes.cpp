@@ -474,6 +474,60 @@ SW_TEST_CASE( TickModesTest, StageNeighborBatchesMatchOldOrder )
     SW_EXPECT_EQUAL( size_t{ 2 }, pBatchedStage->_listBatch.size() );
 }
 
+/**
+ * @brief [TickModesTest] 한 오브젝트의 같은 순서 키 선행 조건 항목 둘은 타입과 무관하게 컴포넌트 순서대로 앞 · 뒤 스테이지에 든다 — 증분 끼움과 전체 재구축이 같다
+ * @details 두 타입의 등록 번호 순서는 정해져 있지 않으므로 붙이는 순서를 둘 다 본다. 타입 순으로 칸을 고르면 둘 중 하나가 뒤집힌다.
+ */
+SW_TEST_CASE( TickModesTest, StageSlotsFollowComponentOrder )
+{
+    const SceneEngineSubsystems services = SceneEngineSubsystems::makeFromBoundEngine();
+
+    const auto findStageIndex = []( const TickRegistry& registry, const Component* pComponent )
+    {
+        const vector<TickStage>& listStage = registry.getStages();
+        for ( size_t index = 0; index < listStage.size(); ++index )
+        {
+            for ( const TickStageItem& entry : listStage[index]._listItem )
+            {
+                if ( entry._item._pComponent == pComponent )
+                    return index;
+            }
+        }
+        return listStage.size();
+    };
+
+    for ( const bool bAltFirst : { false, true } )
+    {
+        // 리더는 틱 중에 소속을 바꾸지 않는 것을 쓴다 — 가리켜진 오브젝트가 바뀌면 끼우지 않고 다시 짓는다.
+        GameObjectManager                manager{ services };
+        const TickModeMainTestComponent* pLeader = manager.createGameObject( hashed_string( "Leader" ) )->addComponent<TickModeMainTestComponent>();
+        manager.beginPlay();
+        manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+
+        GameObject*                    pObject = manager.createGameObject( hashed_string( "Pair" ) );
+        TickModeFollowerTestComponent* pFirst  = bAltFirst ? pObject->addComponent<TickModeFollowerAltTestComponent>() : pObject->addComponent<TickModeFollowerTestComponent>();
+        TickModeFollowerTestComponent* pSecond = bAltFirst ? pObject->addComponent<TickModeFollowerTestComponent>() : pObject->addComponent<TickModeFollowerAltTestComponent>();
+        manager.update( GameSeconds{ TickModeRig::kDeltaTime } ); // beginPlay 가 서브틱을 등록한다
+
+        // 선행 조건을 걸면 말단 오브젝트의 항목만 끼운다 — 증분
+        for ( TickModeFollowerTestComponent* pFollower : { pFirst, pSecond } )
+        {
+            SW_REQUIRE_TRUE( pFollower->addTickPrerequisite( pFollower->_followSubTickID, pLeader->getTickHandle(), TickPrerequisiteKind::OrderOnly ) );
+        }
+        manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+        const TickRegistry& registry = manager.getTickRegistry();
+        SW_EXPECT_TRUE( findStageIndex( registry, pSecond ) < registry.getStages().size() );
+        SW_EXPECT_TRUE( findStageIndex( registry, pFirst ) < findStageIndex( registry, pSecond ) );
+
+        // 일괄 경로를 껐다 켜면 처음부터 다시 짓는다 — 전체 재구축
+        manager.getTickRegistry().setBatchPathEnabled( false );
+        manager.getTickRegistry().setBatchPathEnabled( true );
+        manager.update( GameSeconds{ TickModeRig::kDeltaTime } );
+        SW_EXPECT_TRUE( findStageIndex( registry, pSecond ) < registry.getStages().size() );
+        SW_EXPECT_TRUE( findStageIndex( registry, pFirst ) < findStageIndex( registry, pSecond ) );
+    }
+}
+
 namespace
 {
     /** @brief 고리 값이 이번 프레임에 사슬 순서대로 계산된 값과 같은지 봅니다(앞 고리보다 먼저 돈 고리는 지난 프레임 값을 읽어 어긋난다). 서브틱 · 주 틱 사슬이 함께 쓴다. */
