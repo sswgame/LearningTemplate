@@ -7,6 +7,7 @@
  *          언리얼 Mutable 의 런타임 조립(부품 → 체형 → 병합 → LOD, 결과 캐시)과 같은 단계이고, 외형 컴포넌트는 입력을 모아 워커에 넘기고 결과를 걸기만 한다.
  */
 #pragma once
+#include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
@@ -16,6 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/String/formatString.h"
 
 namespace sw
 {
@@ -71,6 +73,18 @@ namespace sw
          */
         [[nodiscard]] static expected<shared_ptr<Mesh>> mergeParts( vector_reference<const MeshMergePart> listMergePart, const CharacterLODSettings& lodSettings,
                                                                     const vector<CharacterLODSectionRule>& listLODRule );
+
+        /** @brief 조립 보고에 @p line 을 한 줄로 덧붙입니다. */
+        static void appendReportLine( string& inoutReport, string_view line );
+
+        /** @brief 조립 보고에 서식을 채운 한 줄을 덧붙입니다(`constant::buffer::kMax512` 에서 자른다). */
+        template <typename... Args>
+        static void appendReport( string& inoutReport, string_view format, Args&&... args )
+        {
+            utf8 arrMessage[constant::buffer::kMax512]{};
+            formatTruncated( arrMessage, constant::buffer::kMax512, format, std::forward<Args>( args )... );
+            appendReportLine( inoutReport, arrMessage );
+        }
     };
 } // namespace sw
 

@@ -77,21 +77,6 @@ namespace sw
                 return static_cast<uint64>( pMesh->getDrawVertexCount() ) * sizeof( MeshVertex ) + static_cast<uint64>( pMesh->getDrawIndexCount() ) * sizeof( uint32 );
             }
 
-            static void appendReport( string& inoutReport, string_view message )
-            {
-                if ( inoutReport.empty() == false )
-                    inoutReport += "\n";
-                inoutReport += message;
-            }
-
-            template <typename... Args>
-            static void appendReportFormat( string& inoutReport, string_view format, Args&&... args )
-            {
-                utf8 arrMessage[constant::buffer::kMax512]{};
-                formatTruncated( arrMessage, constant::buffer::kMax512, format, std::forward<Args>( args )... );
-                appendReport( inoutReport, arrMessage );
-            }
-
             /** @brief 몸 모프(주인이 빈 것) 위에 그 주인의 모프를 얹은 가중치입니다. 같은 이름이면 주인의 것이 이긴다. */
             static void collectMorphWeights( const ResolvedAppearance& resolved, const hashed_string& owner, vector<BodyMorphWeight>& outListWeight )
             {
@@ -143,7 +128,7 @@ namespace sw
                     const optional<uint32> regionIndex = tables.findRegionIndex( region );
                     if ( regionIndex.has_value() == false )
                     {
-                        appendReportFormat( inoutReport, "hidden region '%#' is not in the body's fit tables", region.c_str() );
+                        AppearanceMeshPart::appendReport( inoutReport, "hidden region '%#' is not in the body's fit tables", region.c_str() );
                         bValid = false;
                         continue;
                     }
@@ -154,7 +139,7 @@ namespace sw
                 const vector<uint16>& listVertexRegion = inoutResult._listVertexRegion;
                 if ( listVertexRegion.size() != body.getVertexCount() )
                 {
-                    appendReportFormat( inoutReport, "fit result has %# vertex regions for %# body vertices", static_cast<uint32>( listVertexRegion.size() ), body.getVertexCount() );
+                    AppearanceMeshPart::appendReport( inoutReport, "fit result has %# vertex regions for %# body vertices", static_cast<uint32>( listVertexRegion.size() ), body.getVertexCount() );
                     return false;
                 }
                 vector<uint8> listTriangleHidden( body.getTriangleCount(), SW_FALSE );
@@ -251,6 +236,13 @@ namespace sw
 
 namespace sw
 {
+    void AppearanceMeshPart::appendReportLine( string& inoutReport, string_view line )
+    {
+        if ( inoutReport.empty() == false )
+            inoutReport += "\n";
+        inoutReport += line;
+    }
+
     bool AppearanceMeshPart::assemble( const ResolvedAppearance& resolved, vector_reference<const AppearanceMeshPart> listPart, const FitTables* pTables,
                                        const CharacterBoneArray& bindBones, vector<shared_ptr<Mesh>>& outListMesh, string& outReport, FitResult* pOutFitResult )
     {
@@ -273,7 +265,7 @@ namespace sw
             Internal::collectMorphWeights( resolved, part._owner, listPartWeight[partIndex] );
             if ( part._pMesh == nullptr )
             {
-                Internal::appendReportFormat( outReport, "part '%#' has no mesh", part._name.c_str() );
+                appendReport( outReport, "part '%#' has no mesh", part._name.c_str() );
                 bValid = false;
                 continue;
             }
@@ -281,14 +273,14 @@ namespace sw
                 continue;
             if ( pTables == nullptr )
             {
-                Internal::appendReportFormat( outReport, "part '%#' has fit data but the body has no fit tables", part._name.c_str() );
+                appendReport( outReport, "part '%#' has fit data but the body has no fit tables", part._name.c_str() );
                 bValid = false;
                 continue;
             }
             ValidationContext nameIssues;
             if ( part._pFitData->validateNames( *pTables, nameIssues ) == false )
             {
-                Internal::appendReportFormat( outReport, "part '%#' fit data %#", part._name.c_str(), nameIssues.joinMessages().c_str() );
+                appendReport( outReport, "part '%#' fit data %#", part._name.c_str(), nameIssues.joinMessages().c_str() );
                 bValid = false;
                 continue;
             }
@@ -301,7 +293,7 @@ namespace sw
             ValidationContext fitIssues;
             if ( part._pFitData->validate( &bindBones, &listMorphed[partIndex], fitIssues ) == false )
             {
-                Internal::appendReportFormat( outReport, "part '%#' fit data %#", part._name.c_str(), fitIssues.joinMessages().c_str() );
+                appendReport( outReport, "part '%#' fit data %#", part._name.c_str(), fitIssues.joinMessages().c_str() );
                 bValid = false;
                 continue;
             }
@@ -320,7 +312,7 @@ namespace sw
             {
                 for ( const string& message : result._report._listMessage )
                 {
-                    Internal::appendReport( outReport, message );
+                    appendReportLine( outReport, message );
                 }
                 return false;
             }
@@ -350,7 +342,7 @@ namespace sw
             outListMesh[partIndex] = CharacterMeshUtil::createBakedMesh( *part._pMesh, weights, bFitted ? &listMorphed[partIndex] : nullptr, pFit );
             if ( outListMesh[partIndex] == nullptr )
             {
-                Internal::appendReportFormat( outReport, "part '%#' could not be baked", part._name.c_str() );
+                appendReport( outReport, "part '%#' could not be baked", part._name.c_str() );
                 outListMesh.clear();
                 return false;
             }
