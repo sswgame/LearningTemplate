@@ -142,6 +142,22 @@
 - 감사 074-14 `RemotePawnTable.h`: id 정렬 목록 + `lower_bound`(폰 수가 작으면 그대로 둬도 된다).
 - 감사 074-16 `GimmickSnapshotCodec.cpp`: 회로 상태의 갱신 번호가 그대로면 지난 조각 바이트를 다시 쓴다.
 
+## 0.5 지시 대조에서 빠졌던 것(2026-12-22)
+
+- `shared_ptr` · `unique_ptr` · `weak_ptr` 를 자체 구현한다(`Core/Memory/Memory.h` 의 `std::` 별칭, 지시 2026-12-05).
+- 주석을 전부 지우고 전수조사해 다시 단다(지시 2026-12-05).
+- `collectMinigameResult` 가 `GameModeComponent` 에 되돌아온 것을 다시 뺀다(`7ed5c2bba5` 가 `ff7719f670` 을 되돌림).
+- Engine DLL: 런타임 분리와 유지를 상용 엔진과 견줘 정하고 처리한다(지시 2026-12-11).
+- CMake configure 시간을 재고 리플렉션 입력 전체 읽기(감사 104-11)를 고친다.
+- `subtick` 활용처를 넓히고 `TickRegistry` 의 구조체 9 개를 정리한다.
+- 컴포넌트 공통화 후보를 조사해 합친다(`*Component.h` 256 개).
+- 캐시 · 메모리 레이아웃 최적화를 1 ms 표와 함께 잰다.
+- Content 의 빈 폴더 `common/models/_retargeted` · `_shared` · `_skeletons` 와 `scratch` 특례(`EditorContentScan.cpp:23`, `ModelImporter.cpp:1312`)를 지운다.
+- 개발 구성 `Bin/Modules` 로 복사하는 `*.module.json` 을 없앤다(`ModuleManifest.cmake:35`).
+- ASan 을 `preflight` 판정에서 뺀다(지시 2026-12-13).
+- 헤더에 남은 `…Internal` 5 곳을 cpp 안으로 넣거나 없앤다.
+- `__FILE__` · `__LINE__` 를 `SourceLocation` 으로 바꾸고, `.xxx` 11 개를 리플렉션으로 바꿀 수 있는지 확인해 바꾼다.
+
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
 시나리오는 `App -scenario=<Content 기준 경로> -unattended -scenario-keep-going`(`engine/automation/editor/` 는 `-EnableEditor`)로 돌리고, 아래 짧은 이름은 `game/testbed/automation/<이름>.scenario.xml` 이다.
