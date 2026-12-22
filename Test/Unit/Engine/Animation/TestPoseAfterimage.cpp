@@ -6,6 +6,7 @@
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
@@ -24,6 +25,23 @@ namespace
     // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
     constexpr const utf8* kCapturingField    = "_bCapturing";
     constexpr const utf8* kCaptureCountField = "_captureCount";
+
+    /** @brief 본 0 에 모두 매인 삼각형 스킨 메시입니다. */
+    shared_ptr<Mesh> makeSkinnedMesh()
+    {
+        vector<MeshVertex>     listVertex( 3 );
+        vector<MeshSkinVertex> listSkin( 3 );
+        for ( uint32 index = 0; index < 3; ++index )
+        {
+            listVertex[index]._arrPosition[0] = static_cast<float32>( index );
+            listVertex[index]._arrNormal[2]   = 1.0f;
+            listSkin[index]._arrWeight[0]     = 1.0f;
+        }
+        shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+        mesh->setVertices( std::move( listVertex ) );
+        SW_EXPECT_TRUE( mesh->setSkin( std::move( listSkin ), MeshSkinBinding::makeIdentity( 2u ) ) );
+        return mesh;
+    }
 } // namespace
 
 /** @brief [PoseAfterimageTest] 투명도는 수명 비율 곡선 × 색 알파이고 0..1 로 자르며, 키가 없으면 0 이다 */
@@ -100,6 +118,37 @@ SW_TEST_CASE( PoseAfterimageTest, FrozenPoseSurvivesTheNextEvaluation )
     pMesh->finishAnimationFrame();
     SW_EXPECT_NEAR( 0.7f, pMesh->getLocalPose().getBoneTransform( 1 )._translation._y, 1e-6f );
     SW_EXPECT_FALSE( pMesh->beginAnimationFrame( 0.016f, 2 ) ); // 더러움이 풀려 다음 프레임은 쉰다
+}
+
+/**
+ * @brief [PoseAfterimageTest] 이미 그리는 스킨 원본을 다시 넘기면 포즈를 다시 만들지 않고, 다른 메시를 넘기면 다시 만든다
+ * @details 외형 재조립이 같은 차림의 구운 메시를 다시 건넨다. 다시 묶으면 군중 묶음 · 팔로워 · 메시 사건이 함께 다시 돈다.
+ */
+SW_TEST_CASE( PoseAfterimageTest, SameSkinSourceDoesNotRebind )
+{
+    shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
+    (void)skeleton->addBone( hashed_string( "arm" ), 0, BoneTransform{} );
+    GameObjectManager manager;
+    GameObject*       pObject = manager.createGameObject( hashed_string( "Unit" ) );
+    SW_REQUIRE_NOT_NULL( pObject );
+    SkeletalMeshComponent* pMesh = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( skeleton );
+    const shared_ptr<Mesh> source = makeSkinnedMesh();
+
+    pMesh->setSkinSourceMesh( source );
+    SW_REQUIRE_TRUE( pMesh->beginAnimationFrame( 0.016f, 1 ) );
+    for ( const AnimationPhase animationPhase : EnumRange<AnimationPhase>{} )
+    {
+        pMesh->runAnimationPhase( animationPhase );
+    }
+    pMesh->finishAnimationFrame();
+
+    pMesh->setSkinSourceMesh( source );
+    SW_EXPECT_FALSE( pMesh->beginAnimationFrame( 0.016f, 2 ) );
+    pMesh->setSkinSourceMesh( makeSkinnedMesh() );
+    SW_EXPECT_TRUE( pMesh->beginAnimationFrame( 0.016f, 3 ) );
 }
 
 SW_TEST_FILE_END()

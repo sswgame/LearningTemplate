@@ -320,6 +320,10 @@ namespace sw
 
     void SkeletalMeshComponent::setSkinSourceMesh( shared_ptr<Mesh> source )
     {
+        // 같은 원본 · 같은 내용을 이미 그리고 있으면 다시 걸지 않는다 — 외형 재조립이 같은 차림의 구운 메시를 다시 건네면 군중 묶음 · 팔로워 메시 · 메시 사건(절단)을 다시 묶었다.
+        const bool bDrawing = source != nullptr && source == _skinSourceMesh && source == getMesh() && isMeshLoading() == false;
+        if ( bDrawing && source->getContentID() == _skinSourceContentID )
+            return;
         leaveCrowd();
         _skinSourceMesh = nullptr;
         _skinSourceContentID.reset();

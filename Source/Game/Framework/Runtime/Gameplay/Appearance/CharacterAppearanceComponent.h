@@ -583,6 +583,8 @@ namespace sw
         PROPERTY( Transient )
         AssetReloadWatch<FitPartDef> _fitPartReload; ///< 마지막으로 구울 때 본 피팅 데이터 캐시의 다시 읽기(굽기 키에 든다)
         PROPERTY( Transient )
+        uint32 _checkedReloadEpoch; ///< 낡지 않다고 확인한 다시 읽기 판 — 판이 그대로면 틱이 대조하지 않는다
+        PROPERTY( Transient )
         int32 _bodyPart;
         PROPERTY( Transient )
         uint8 _bPartsVisible : 1;

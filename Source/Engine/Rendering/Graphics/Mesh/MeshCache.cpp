@@ -12,6 +12,7 @@
 #include "Engine/Data/Asset/AssetManager.h"
 #include "Engine/Data/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Data/Asset/Cache/BuiltInAssetCacheRegistration.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 #include "Engine/Rendering/Graphics/Mesh/IMeshDerivedCache.h"
@@ -254,7 +255,10 @@ namespace sw
         IRHIDevice* const pDevice = MeshCacheInternal::getCache().getState()._pBoundDevice.load( std::memory_order_acquire );
         if ( pDevice != nullptr )
             pDevice->flushRenderThread();
-        return live->replaceContent( std::move( data ) );
+        if ( live->replaceContent( std::move( data ) ) == false )
+            return false;
+        SharedAssetCacheLookup::advanceReloadEpoch(); // 내용 토큰이 바뀐 뒤다 — 판이 그대로면 쥔 쪽(외형 조립)은 다시 대조하지 않는다
+        return true;
     }
 
     void MeshCache::linkDevice( IRHIDevice* pDevice )
