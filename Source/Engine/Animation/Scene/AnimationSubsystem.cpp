@@ -542,6 +542,8 @@ namespace sw
         const uint32                          skeletalMeshCount = static_cast<uint32>( listSkeletalMesh.size() );
         if ( skeletalMeshCount == 0 )
             return;
+        // 유닛이 들고 날 때마다 전부 다시 짓는 직렬 구간이다
+        SW_PROFILE_SCOPE( "GT.Animation.rebuild" );
 
         // 단계 사이로 넘기는 값은 `_listScratch*` 멤버다. 모든 유닛이 자기 위 유닛보다 뒤에 오는 순서(`_listScratchOrder`)를 만든 뒤 성분으로 묶는다.
         collectDependencyEdges( listSkeletalMesh );
@@ -698,6 +700,7 @@ namespace sw
         // 성분 순서(성분 안은 위 유닛이 먼저)로 유닛마다 이번 프레임을 시작한다. 일하는 유닛만 일하는 성분 구간에 담고, 일하는 유닛이 없는 성분은 빠진다.
         _componentActive.clear();
         const uint32 componentCount = _componentAll.getComponentCount();
+        SW_PROFILE_SCOPE( "GT.Animation.collect" );
         for ( uint32 componentIndex = 0; componentIndex < componentCount; ++componentIndex )
         {
             const uint32 activeStart = static_cast<uint32>( _componentActive._listSkeletalMesh.size() );
@@ -823,6 +826,7 @@ namespace sw
         runPosePhases();
 
         {
+            SW_PROFILE_SCOPE( "GT.Animation.finish" );
             // 알림 처리(게임 코드)가 다른 메시를 지워도 이 목록의 날 포인터가 파괴 단계까지 살아 있게 콜백 동결을 쥔다.
             const StructuralFreezeScope freeze = _pManager->freezeComponentDestroy();
             for ( SkeletalMeshComponent* pSkeletalMesh : listActive )
