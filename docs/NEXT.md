@@ -18,26 +18,10 @@
 
 ## 00a. 빌드 산출물 구조 정리(사용자 지시 2026-12-23)
 
-- 런타임 모듈 표 하나: 빌드(`resolve-modules`)가 한 번만 해석해 모듈마다 상대 경로 · 적재 순서 · 호스트 / 타깃 · 꺼진 이유를 담은 파일 하나를 쓴다. `Bin/Modules` 의 매니페스트 사본 · `ResolvedModules.txt` · `ActiveGame.txt` · C++ 해석(`ModuleCatalog`) · `BuildAndRuntimeAgree` 를 지운다. `SourceTree.txt` 의 소스 루트도 이 파일에 합친다. 모듈 창의 켜기 / 끄기 미리 보기가 C++ 해석에 기대는지 먼저 본다. 원본 `Source/**/*.module.json` 은 남긴다.
-- `Bin/Modules` · `Bin/Symbols` · `Lib` 를 같은 하위 폴더 규칙(Engine · RHI · Editor · Dev · Game 성격별)으로 나눈다. CMake 함수 하나가 정하고, DLL 검색 폴더(`WindowsHostBootstrap.cpp.in` · Linux RPATH) · 낡은 산출물 지우기 · 핫 리로드 · 쿠커 · 패키징 · 크래시 심볼을 함께 옮긴다.
-- `Bin/VulkanLayers` 를 `Bin/ThirdParty/VulkanLayers` 로 옮긴다(JSON 과 DLL 은 한 폴더).
-- `ImportLibraryStage/` 를 최상위에서 없애고 타깃별 중간 폴더에 둔다(재링크를 막는 기능은 남긴다).
-- `Bin/Packs` 를 하위 폴더(engine · common · game, 씬 청크)로 나눈다. 데스크톱 · Android(`assets/Packs`) · 웹의 팩 훑기 · 패키징 · 서명을 함께 옮긴다.
-- `<빌드>/guards/`(파일 13,283 개)를 없애고 직접 include 를 보는 린트로 바꾼다. 같은 위반(층 · 타깃 · 모듈 의존 · 개발 전용)을 모두 잡는지 음성 테스트로 확인하고, 바꾸기 전후의 configure · 전체 빌드 시간을 잰다.
-- `<빌드>/Saved/Culprit` 처럼 `Bin/Saved` 밖에 실행 산출물을 쓰는 도구를 `Bin/Saved` 로 옮긴다.
-- `<빌드>/generated/` 최상위의 `.list` · `.stamp` 와 타깃 폴더 안의 `.stamp` · `.list` · `.rsp` 를 빌드 중간 폴더로 옮겨, `generated/` 에는 컴파일되는 `.h` · `.inl` · `.cpp` 만 남긴다. 타깃 폴더 120 여 개는 종류별(Engine · Game · Kits · EditorPlugin)로 묶는다.
-- `<도메인>.packchunks`(+ `.sig`)를 도메인 기본 팩 안의 항목으로 넣어 파일을 없앤다. 팩 서명이 그 항목까지 덮는지와 받기 전에 목록을 읽을 수 있는지(데스크톱 · Android · 웹)를 먼저 확인한다. `.packbuild` · `.packpatch` 도 같은 기준으로 본다.
-- 내용이 빈 `.gen.h`(1,387 개 중 1,257 개)를 만들지 않는다. 헤더가 `.gen.h` 를 include 하는 경우에만 출력으로 선언한다.
 - Content 를 `<레이어>/<형식>/<상대 경로>` 로 옮긴다(FolderLayout 5 "목표 구조"). `game/<게임>/` 층, `models/…/materials`(148 개, 같은 `colormap.material` 은 하나로), `shared_imports`(478 개)를 없앤다. 임포터 출력 자리 · 팩 굽기 단위(매니페스트) · 참조 린트를 함께 바꾼다.
 - `automation/`(709 개)을 `Content/` 밖 개발 전용 콘텐츠 뿌리로 옮긴다.
 - `data/` 의 접미사 없는 카탈로그에 형식 접미사를 붙여 형식 폴더로 옮긴다.
-- git 이 무시하는 Content 의 scratch 도메인 잔여물을 만든 쪽을 확인한다.
-- 에셋 GUID 자리를 곁 `<파일>.meta` 하나로 통일한다(사용자 결정 2026-12-23: 확장자마다 자리가 다르면 안 된다). `.xml` · `.material` 머리의 `<?asset guid?>`(파일 약 2,200 개)를 `.meta` 로 옮기고 `_listHeaderSuffix` · 머리 읽기 / 쓰기 · 파이썬 거울(`asset_guid.py`)을 지운다. 임포트 산출물은 지금처럼 원본 `.meta` 의 산출물 표가 든다.
 - Content 파일 · 폴더 이름의 낱말을 `_` 로 나눈다(`framecomputerenderfeature` → `frame_compute.renderfeature…`). 붙여 쓴 이름을 `move-asset` 으로 바꾸고 린트 `assets` 로 막는다.
-- `render/`(1 개) · `renderfeature/`(4 개) · `renderstate/`(1 개)를 `render/` 하나로 합치고 파일에 형식 접미사를 붙인다. `ContentFolders.json` 과 읽는 쪽을 함께 바꾼다.
-- 쿠커 · 도구의 규칙표(`datacatalogreferences` · `datacataloginheritance` · `packstorage`)를 `Content/engine/settings/` 에서 `Config/` 로 옮긴다. 쿠커 · 에디터 · `create_kit.py` 의 읽는 경로를 함께 바꾼다.
-- `vfx/`(30 개)의 접두어 묶음(`footstep_` · `precipitation_` · `vfxsort_` · `gpu` · `sparks`)을 하위 폴더로 나눈다. 다른 형식 폴더의 같은 모양도 본다.
-- `cmake/Templates/WindowsHostBootstrap.cpp.in` 의 `std::wstring` · `std::string` · `std::snprintf` · `std::fputs` 를 고정 버퍼와 Win32 API 로 바꾼다(DLL 검색 폴더 등록 전에 도는 진입점).
 - `Config/` 정리: 파일 이름 표기를 `PascalCase` 하나로 맞추고(`android_package.json` · `parser_config*.json` · `search_paths*.json` · `toolchain_config.json` · `editortooldefaults.json`), `Config/Build/` 와 `Config/Rules/Build/` 를 한 곳으로 모은다. `Config/` 에는 손으로 적는 파일만 둔다.
 - `AssetReferenceFields.generated.json` 은 커밋하지 않고 `build/` 에만 만든다(사용자 결정 2026-12-23). 린트 · `move-asset` 은 빌드 폴더의 표를 읽고 워크트리는 메인 폴더 빌드의 것을 읽는다. 표가 없으면 그 검사만 건너뛰었다고 알리고 preflight 는 빌드 뒤에 반드시 돌린다.
 - 결정성 표 `Config/Build/DeterministicSources.json` 을 없앤다: `-ffp-contract=off` 를 프로젝트 전체에 걸고 표 · 적용 함수 · 유니티 제외 · 관련 주석을 지운다. Release 프레임 시간을 전후로 재고 차이가 잡음보다 크면 되돌린다.
