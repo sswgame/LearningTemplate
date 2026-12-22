@@ -105,7 +105,7 @@ def remove_empty_folders(root: Path, set_candidate: set[str], remove_root: bool)
             os.rmdir(folder)
         except OSError:
             continue
-        pending.add(os.path.dirname(folder))
+        pending.add(str(Path(folder).parent))
 
 
 def evict_folder(folder: Path, policy: EvictionPolicy | None, now: float, dry_run: bool) -> EvictionResult:
@@ -131,7 +131,7 @@ def evict_folder(folder: Path, policy: EvictionPolicy | None, now: float, dry_ru
             except PermissionError:
                 result.skipped_files += 1   # 다른 프로세스가 열었다
                 continue
-            set_touched.add(os.path.dirname(path))
+            set_touched.add(str(Path(path).parent))
         total -= size
         result.removed_files += 1
         result.removed_bytes += size

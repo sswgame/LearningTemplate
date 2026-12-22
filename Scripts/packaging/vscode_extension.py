@@ -57,7 +57,8 @@ def find_code_executable(explicit_path: str | None) -> Path:
     if os.environ.get("VSCODE_EXECUTABLE"):
         list_candidate.append(Path(os.environ["VSCODE_EXECUTABLE"]))
     if is_windows_host():
-        for base in (os.environ.get("LOCALAPPDATA", "") + "/Programs", os.environ.get("ProgramFiles", ""), os.environ.get("ProgramFiles(x86)", "")):
+        local_app_data = os.environ.get("LOCALAPPDATA")
+        for base in (Path(local_app_data) / "Programs" if local_app_data else None, os.environ.get("ProgramFiles"), os.environ.get("ProgramFiles(x86)")):
             if base:
                 list_candidate.append(Path(base) / "Microsoft VS Code" / "Code.exe")
     else:

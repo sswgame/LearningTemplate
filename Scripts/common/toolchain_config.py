@@ -155,5 +155,5 @@ def auto_bootstrap_enabled(force: bool,
     search_config = search if search is not None else load_search_paths()
     if bool(search_config[config_key]):   # search_paths.defaults 의 필수 키
         return True
-    flag = os.environ.get(env_key, "").strip().lower()
-    return flag in ("1", "true", "on", "yes")
+    flag = os.environ.get(env_key)
+    return flag is not None and flag.strip().lower() in ("1", "true", "on", "yes")

@@ -141,7 +141,7 @@ def make_scenario_arguments(scenario: str) -> list[str]:
 def find_browser() -> str | None:
     for candidate in BROWSER_CANDIDATES:
         path = os.path.expandvars(candidate)
-        if os.path.isfile(path):
+        if Path(path).is_file():
             return path
     return None
 

@@ -240,6 +240,7 @@ def read_bytes(path: Path | str) -> bytes | None:
     규칙 스물 몇 개가 같은 스테이지 파일을 보므로 한 번 읽어 함께 쓴다. `lint.find_read_bound_problems` 가 스테이지 파일 하나에 모든 규칙이 연 파일이 그 파일
     한 번뿐인지 본다(직접 `read_text` 하면 두 번째 열기로 걸린다). 크기 한도는 `--all` 이 저장소 전체를 붙잡지 않게 둔다(커밋 훅의 스테이지는 다 담는다).
     """
+    # 규칙마다 부르는 자리라 abspath 로 둔다(pathlib 은 4 배: 1.6 만 경로 23 → 93 ms).
     return _read_bytes(os.path.normcase(os.path.abspath(path)))
 
 

@@ -36,6 +36,7 @@ class IncludeClosure:
 
     def _is_file(self, directory: str, spec: str) -> bool:
         """포함 폴더 @p directory 에 @p spec 이 있나. 헤더 · 포함 폴더 목록마다 같은 (폴더, 글) 을 다시 물어, tidy 키 계산 시간의 절반 가까이가 파일 존재 확인이었다(TU 221 개에 72 만 번)."""
+        # 이 클래스의 join · isfile · dirname 은 os.path 로 둔다 — pathlib 은 존재 확인이 1.7 배(3 천 헤더 21 → 35 ms), 이어 붙이기가 4 배다.
         key = (directory, spec)
         if key not in self._map_is_file:
             self._map_is_file[key] = os.path.isfile(os.path.join(directory, spec))

@@ -162,8 +162,8 @@ def find_compiler(entry: dict) -> str:
 def make_cache_material(entry: dict, closure: IncludeClosure, cache: ResultCache) -> str | None:
     """TU 하나의 키 재료(명령 · 포함 닫힘의 경로와 해시)를 경로 자리표시자 꼴로. 같은 내용의 두 트리는 같은 글을 낸다. 닫힘을 풀 수 없으면 None."""
     command, directory = entry["command"], entry["directory"]
-    include_dirs = tuple(normalize_path(os.path.join(directory, unquote_argument(d))) for d in INCLUDE_DIR_PATTERN.findall(command))
-    list_forced = [os.path.join(directory, unquote_argument(f)) for f in FORCED_INCLUDE_PATTERN.findall(command)]
+    include_dirs = tuple(normalize_path(str(Path(directory, unquote_argument(d)))) for d in INCLUDE_DIR_PATTERN.findall(command))
+    list_forced = [str(Path(directory, unquote_argument(f))) for f in FORCED_INCLUDE_PATTERN.findall(command)]
     list_file = closure.collect(entry["file"], list_forced, include_dirs)
     if list_file is None:
         return None

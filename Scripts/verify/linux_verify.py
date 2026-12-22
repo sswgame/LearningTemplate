@@ -58,7 +58,7 @@ REPO = get_project_root()
 # 저장소의 WSL 경로 — WSL 안에서는 이 파일의 자리가 곧 그 경로다(/mnt/<드라이브>/…, 체크아웃 위치를 고정하지 않는다).
 # Windows 쪽은 쓰지 않고 다시 띄울 때 `wslpath -a` 로 구해 넘긴다(run_in_wsl). 예전에는 /mnt/d/… 로 고정해 다른 드라이브 · 위치의 클론에서 다른 트리를 가리켰다.
 WSL_REPO = None if is_windows_host() else REPO.as_posix()
-HOME = os.path.expanduser('~')
+HOME = str(pathlib.Path.home())
 CLONE = f'{HOME}/LT-linux'
 RELEASE = f'{CLONE}/build/Linux-Release'
 LOGS = f'{RELEASE}/Testing/Logs'
@@ -139,7 +139,7 @@ def record_failure(run, item, kind, reason, log='', rerun=''):
 
 
 def read_log(path):
-    return pathlib.Path(path).read_text(encoding='utf-8', errors='replace') if os.path.exists(path) else ''
+    return pathlib.Path(path).read_text(encoding='utf-8', errors='replace') if pathlib.Path(path).exists() else ''
 
 
 def record_unit_failures(run, title, log, rerun_case):
@@ -242,9 +242,9 @@ class Xvfb:
         self.display = display
 
     def __enter__(self):
-        if not os.path.exists(f'{XVFB_ROOT}/usr/bin/Xvfb.p'):
+        if not pathlib.Path(f'{XVFB_ROOT}/usr/bin/Xvfb.p').exists():
             sys.exit('Xvfb 가 없다 - setup 을 먼저 돌린다')
-        if not os.path.exists(f'{FONT_DIR}/{FONT_FILE}'):
+        if not pathlib.Path(f'{FONT_DIR}/{FONT_FILE}').exists():
             sys.exit('글꼴이 없다 - setup 을 먼저 돌린다')
         try:
             os.symlink(f'{XVFB_ROOT}/usr/bin', '/tmp/xkb')
@@ -305,7 +305,7 @@ def require_current_build():
     (preflight.sh --from 과 같은 틈). 어긋나는 경우: 커밋한 뒤 build 없이 chain, sanitize 가 클론만 새 커밋으로 옮김, 지다 만 build_clone(ninja -k 0 이 일부만 다시 지음).
     스스로 다시 짓지는 않는다 — build 는 클론을 clean 해 옮기지 않은 기록 골든을 지운다.
     """
-    built = pathlib.Path(BUILT_COMMIT).read_text(encoding='utf-8').strip() if os.path.exists(BUILT_COMMIT) else '없음'
+    built = pathlib.Path(BUILT_COMMIT).read_text(encoding='utf-8').strip() if pathlib.Path(BUILT_COMMIT).exists() else '없음'
     clone_head = read_head_commit(pathlib.Path(CLONE))
     head = os.environ.get(HEAD_ENV) or read_head_commit(pathlib.Path(WSL_REPO))
     if built != clone_head or built != head:
@@ -411,7 +411,7 @@ def print_chain_failures(parent_path):
 def print_failure_report(name, chain_command):
     """체인 하나의 진 단계를 낸다. 부모 로그가 있으면 끝 줄(SCENARIO_RESULT=)도 찍는다(판정에는 쓰지 않는다)."""
     parent_log = f'{LOGS}/Scenario.{name}.log'
-    if os.path.exists(parent_log):
+    if pathlib.Path(parent_log).exists():
         result = read_last_result_line(pathlib.Path(parent_log).read_text(encoding='utf-8', errors='replace'))
         if result:
             print(' ', result)
@@ -600,9 +600,9 @@ def goldens():
         for name in files:
             golden = parse_golden_image(name)
             if golden is not None and golden.platform == 'Linux':
-                source = os.path.join(root, name)
+                source = str(pathlib.Path(root, name))
                 target = source.replace(f'{CLONE}/{GOLDEN_ROOT}', f'{WSL_REPO}/{GOLDEN_ROOT}')
-                os.makedirs(os.path.dirname(target), exist_ok=True)
+                pathlib.Path(target).parent.mkdir(parents=True, exist_ok=True)
                 shutil.copyfile(source, target)
                 count += 1
                 width, height, colors = read_ppm_colors(source)
@@ -867,7 +867,7 @@ def setup_dzn():
             print('내려받지 못함:', package)
     run_in_shell(f'cd {DZN}/deb && mkdir -p {DZN}/root && for d in *.deb; do dpkg -x "$d" {DZN}/root; done', check=True)
     source = f'{DZN}/src/mesa-{DZN_MESA_VERSION}'
-    if not os.path.isdir(source):
+    if not pathlib.Path(source).is_dir():
         run_in_shell(f'mkdir -p {DZN}/src && cd {DZN}/src && curl -sSLO https://archive.mesa3d.org/mesa-{DZN_MESA_VERSION}.tar.xz && tar xf mesa-{DZN_MESA_VERSION}.tar.xz', check=True)
     root = f'{DZN}/root/usr'
     env = dict(os.environ, PATH=f'{root}/bin:{PATH_LINUX}', PYTHONPATH=f'{root}/lib/python3/dist-packages',

@@ -54,10 +54,10 @@ def resolve_request_path(root: Path, relative: str) -> Path:
     parts = [part for part in relative.split("/") if part != ""]
     if any(part in (".", "..") or part.split(".")[0].upper() in _WINDOWS_DEVICE_NAMES for part in parts):
         raise FileServerError(400, "bad path")
-    real_root = os.path.realpath(root)
-    candidate = os.path.realpath(os.path.join(real_root, *parts)) if parts else real_root
+    real_root = str(Path(root).resolve())
+    candidate = str(Path(real_root, *parts).resolve()) if parts else real_root
     # 심볼릭 링크를 따른 뒤에도 루트 아래여야 한다 — 링크로 루트 밖을 가리키면 없는 것이다.
-    # Windows 예약 이름(NUL · CON)은 realpath 가 장치 경로(\\.\NUL)로 바꿔 commonpath 가 ValueError 를 낸다 — 없는 것으로 본다.
+    # Windows 예약 이름(NUL · CON)은 resolve 가 장치 경로(\\.\NUL)로 바꿔 commonpath 가 ValueError 를 낸다 — 없는 것으로 본다.
     try:
         inside = os.path.commonpath([real_root, candidate]) == real_root
     except ValueError:
