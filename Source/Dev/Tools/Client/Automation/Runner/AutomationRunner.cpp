@@ -245,22 +245,16 @@ namespace sw
             finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, error, {} ) );
             return;
         }
-        (void)startLoaded( scenarioPath ); // false 면 건너뜀 · 사본 실패로 이미 끝났다
-    }
-
-    bool AutomationRunner::startLoaded( string_view sourceText )
-    {
         _outputFolder = AutomationRunnerInternal::makeOutputFolder( _scenario.getName() );
         _wallLimit    = computeWallLimit( _scenario );
         if ( skipIfThisBuildCannotRun() || prepareScratchFolders() == false )
-            return false;
-        SW_LOG_INFO_ID( "Automation.LoadedStepFixedDelta", "[Scenario] %# loaded from %# (%# step(s), fixed delta %#)", _scenario.getName().c_str(), sourceText,
+            return; // 건너뜀 · 사본 실패로 이미 끝났다
+        SW_LOG_INFO_ID( "Automation.LoadedStepFixedDelta", "[Scenario] %# loaded from %# (%# step(s), fixed delta %#)", _scenario.getName().c_str(), scenarioPath,
                         static_cast<uint32>( _scenario.getSteps().size() ), _scenario.getFixedDelta() );
         if ( _scenario.getInputMode() == VirtualInputMode::Mixed )
             SW_LOG_WARNING_ID( "Automation.UsesMixedInputDo", "[Scenario] %# uses mixed input - do not touch the keyboard or mouse while it runs", _scenario.getName().c_str() );
         _evaluator.startLogCapture(); // 시작을 기다리는 동안(시작 씬 로드)의 줄도 이 시나리오의 것이다 — 위의 실행기 자신의 안내는 빼고
         startHangWatchdog();
-        return true;
     }
 
     void AutomationRunner::requireStartScene( string_view scenePath )
@@ -304,19 +298,6 @@ namespace sw
             return true; // 전환이 끝나기를 기다린다
         _startScenePath.clear();
         return false;
-    }
-
-    bool AutomationRunner::startFromText( string_view xmlText, const AbsolutePath& reportPath )
-    {
-        markWallStart();
-        _reportPath                 = reportPath;
-        const expected<void> parsed = _scenario.parse( xmlText, "<text>" );
-        if ( parsed.has_value() == false )
-        {
-            finish( AutomationRunResult::failed( AutomationFailureKind::LoadError, toString( parsed.error() ), {} ) );
-            return false;
-        }
-        return startLoaded( "<text>" );
     }
 
     bool AutomationRunner::prepareScratchFolders()

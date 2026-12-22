@@ -716,8 +716,6 @@ namespace sw
         void destroyDescriptorPoolSet( VulkanDescriptorPoolSet& poolSet );
         /** @brief 디바이스 프레임 스트림이 이번 링 슬롯에서 쓰는 풀 묶음입니다. */
         VulkanDescriptorPoolSet& currentFrameDescriptorPoolSet() { return _arrFrameDescriptorPoolSet[getFrameSlot() % constant::render::kMaxFrameCountInFlight]; }
-        /** @brief SRV/CB 번호의 원본 버퍼입니다(없으면 0). 락 없이 고정 읽기 표를 본다(`_arrBufferReadSlot`). */
-        RHIBufferHandle bindlessSourceBufferAt( RHIDescriptorIndex index ) const;
         /** @brief SRV/CB 번호의 원본 버퍼와 구간입니다(구간 등록이 아니면 오프셋 · 크기 0 — 버퍼 전체). 락 없이 고정 읽기 표를 본다(`_arrBufferReadSlice`). */
         RHIBufferSlice bindlessSourceSliceAt( RHIDescriptorIndex index ) const;
         /** @brief UAV 번호의 원본 버퍼입니다(없거나 RW 텍스처면 0). 락 없이 고정 읽기 표를 본다(`_arrUAVBufferReadSlot`). */

@@ -129,8 +129,6 @@ namespace sw
          * @details 로드 워커 · 렌더 스레드(업로드 펌프 · 스트리밍)는 변수 대신 이 사본을 읽는다. 만들 때 한 번, 그 뒤 게임 스레드가 패킷을 짓기 시작할 때마다 부른다(`RenderPacketBuilder::beginPacket`).
          */
         void refreshQualitySettings();
-        /** @brief 텍스처 품질이 버리는 위쪽 밉 수(사본)입니다. 어느 스레드에서든 부른다. */
-        [[nodiscard]] int32 getQualityMipDrop() const;
         /** @brief 이 캐시가 다루는 에셋 종류의 이름입니다. */
         const utf8* getAssetKindName() const override { return kAssetKindName; }
 
@@ -211,8 +209,6 @@ namespace sw
         void recordStreamingDemand( const vector<string_view>& listCacheKey, const TextureStreamingDemand& demand );
         /** @brief 밉 스트리밍 줄의 사본입니다(게임 스레드 · 개발 도구 — 잠금 하나 동안 복사한다). */
         [[nodiscard]] TextureStreamingQueueSnapshot captureStreamingQueue() const;
-        /** @brief 위쪽 밉을 기다리는 텍스처가 있으면 true 입니다(게임 스레드가 화면 크기를 알릴 필요가 있는지 싸게 묻는다). */
-        bool hasPendingStreamingUpgrades() const;
         /**
          * @brief 스트리밍이 바꿔 끼운 옛 GPU 자원을 해제합니다(게임 스레드, 프레임마다 — `Engine`). `releaseHandle` 이 이미 만든 패킷이 끝날 때까지 미룬다.
          * @details 렌더 스레드에서 바로 해제하면 옛 SRV 번호를 값으로 가진(게임 스레드가 이미 만든) 패킷이 끝나기 전에 그 번호가 다른 텍스처에 다시 쓰인다.

@@ -47,8 +47,7 @@ namespace sw
         /** @brief 읽기 버퍼를 지우고 대기 중인 콜백이 더는 읽지 않게 합니다. 여러 번 불러도 안전합니다. 렌더 스레드에서 부릅니다. */
         void shutdown();
         bool isInitialized() const { return _pState != nullptr; }
-        /** @brief 만들 때 받은 크기입니다. 원본 크기가 바뀌었는지 비교해 다시 만드는 데 씁니다. */
-        uint32 getElementSize() const { return _elementSize; }
+        /** @brief 만들 때 받은 원소 수입니다. 원본 크기가 바뀌었는지 비교해 다시 만드는 데 씁니다. */
         uint32 getElementCount() const { return _elementCount; }
 
         /**
@@ -69,7 +68,6 @@ namespace sw
     private:
         struct State;
         shared_ptr<State> _pState;
-        uint32            _elementSize{ 0 };
         uint32            _elementCount{ 0 };
     };
 

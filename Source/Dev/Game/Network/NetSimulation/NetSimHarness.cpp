@@ -116,7 +116,6 @@ namespace sw
         , _pSceneSource{ pBorrowedScene != nullptr ? pSceneSource : nullptr }
         , _pScene{ pBorrowedScene != nullptr ? pBorrowedScene : _pOwnedScene.get() }
         , _pSession{}
-        , _listUnhandled{}
         , _listEvent{}
         , _worldIndex{ worldIndex }
         , _localTick{ 0 }
@@ -178,9 +177,9 @@ namespace sw
 
     void NetSimWorld::update( float32 deltaTime )
     {
-        _listUnhandled.clear();
         _listEvent.clear();
-        (void)_router.poll( _host, &_listUnhandled, &_listEvent );
+        vector<NetReceivedMessage> listDiscarded; // 받아 가면 라우터가 처리기 없는 메시지를 보류하지 않는다(같은 영역의 뒤 메시지가 막히지 않게)
+        (void)_router.poll( _host, &listDiscarded, &_listEvent );
         if ( _pSession != nullptr )
         {
             for ( const NetEndpointEvent& event : _listEvent )
@@ -448,16 +447,6 @@ namespace sw
                 return false;
         }
         return true;
-    }
-
-    uint64 NetSimHarness::getDroppedPacketCount() const
-    {
-        uint64 droppedCount = _pNetwork != nullptr ? _pNetwork->getDroppedCount() : 0u;
-        for ( const unique_ptr<Link>& pLink : _listLink )
-        {
-            droppedCount += pLink->_pEmulation->getStats()._droppedCount;
-        }
-        return droppedCount;
     }
 
     void NetSimHarness::step()

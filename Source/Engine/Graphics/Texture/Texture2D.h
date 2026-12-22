@@ -97,7 +97,7 @@ namespace sw
          * @details 머리를 다시 풀지 않고 업로드와 같은 밉 배치(`RHITextureMipSpan::computeLayout`)로 센다 — 업로드가 읽는 구간과 어긋날 수 없다.
          */
         [[nodiscard]] static TextureMipLayout makeMipLayout( const DDSImageData& image );
-        /** @brief 위쪽 밉 올리기가 읽기 시작할 밉입니다 — 텍스처 품질 @p qualityMipDrop(`TextureCache::getQualityMipDrop`)이 버리는 밉 수다(`beginUploadFromImage` 의 품질 버리기와 같은 식). */
+        /** @brief 위쪽 밉 올리기가 읽기 시작할 밉입니다 — 텍스처 품질 @p qualityMipDrop(`gv_textureMipDrop` 의 `TextureCache` 사본)이 버리는 밉 수다(`beginUploadFromImage` 의 품질 버리기와 같은 식). */
         [[nodiscard]] static uint32 computeUpgradeFirstMip( const TextureMipLayout& layout, int32 qualityMipDrop );
         /** @brief 스트리밍 기반(`StreamingBase`)이 처음 올리는 가장 큰 밉입니다 — 버릴 수 있는 만큼 버린 밉(`beginUploadFromImage` 의 같은 식). 첫 로드는 이 밉부터 끝까지(꼬리)만 읽는다(MR-3). */
         [[nodiscard]] static uint32 computeResidentFirstMip( const TextureMipLayout& layout );
@@ -116,7 +116,7 @@ namespace sw
          * @brief 새 업로드의 1단계입니다 — GPU 텍스처를 만들고 밉 사슬 업로드를 제출합니다. `Poll` 이면 기다리지 않습니다. 디바이스를 쓰는 스레드에서만 부릅니다.
          * @details 세 단계(워커 읽기 → `beginUploadFromImage` → 이후 프레임의 `finishUpload`)의 가운데다(RHIAsyncUploads U8). 제출한 텍스처는 `finishUpload` 가 `Ready` 를 돌려주기 전에는
          *          bindless 에 등록하지 않는다(전송 계약 1 · 8) — 그 사이 `isRHIValid` 는 거짓이다.
-         * @param qualityMipDrop 텍스처 품질이 버리는 위쪽 밉 수(`TextureCache::getQualityMipDrop` — 기동 때 뜬 사본, 다시 시작해야 바뀐다).
+         * @param qualityMipDrop 텍스처 품질이 버리는 위쪽 밉 수(`TextureCache` 가 기동 때 뜬 `gv_textureMipDrop` 사본, 다시 시작해야 바뀐다).
          * @param asyncWait `Block` 이면 `Busy` 를 기다려 넘긴다(블로킹 헬퍼, 동기 `acquire` 의 `wait()`). `Poll` 이면 `Busy` 를 그대로 돌려준다.
          */
         [[nodiscard]] Texture2DUploadStep beginUploadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& sourceImage, TextureResidency residency, int32 qualityMipDrop,

@@ -143,8 +143,6 @@ namespace sw
         void pushOpacity( float32 opacity );
         void popOpacity();
 
-        /** @brief UI 단위에서 물리 픽셀로의 배율입니다. */
-        float32 getUIScale() const { return _uiScale; }
         /**
          * @brief 이제부터 내는 사각형에 붙일 화면 앵커 번호입니다(`CanvasQuad::_anchor`). 없으면 constant::invalid_index::kUint32 입니다.
          * @details 앵커 아래 사각형의 위치는 앵커 점 기준이라 자르기(가위)와 함께 쓸 수 없다. 앵커를 거는 쪽(위젯 그리기)이 자르기 없이 칠한다.
@@ -162,8 +160,7 @@ namespace sw
          * @brief 칠할 목록을 바꿉니다. 변환, 자르기, 불투명도 스택은 그대로입니다(위젯 그리기가 위젯마다 자기 이미지 캐시로 바꿉니다).
          * @details 가위를 대상 안으로 자르는 크기(`_targetSize`)는 새 목록의 것을 쓴다.
          */
-        void            setDrawList( CanvasDrawList& outCanvas ) { _pDrawList = &outCanvas; }
-        CanvasDrawList& getDrawList() const { return *_pDrawList; }
+        void setDrawList( CanvasDrawList& outCanvas ) { _pDrawList = &outCanvas; }
 
     private:
         /** @brief 자르기 스택의 항목 하나입니다(물리 픽셀). */

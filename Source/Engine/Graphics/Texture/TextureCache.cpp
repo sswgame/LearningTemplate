@@ -461,11 +461,6 @@ namespace sw
         _impl->_qualityMipDrop.store( gv_textureMipDrop, std::memory_order_relaxed );
     }
 
-    int32 TextureCache::getQualityMipDrop() const
-    {
-        return _impl->_qualityMipDrop.load( std::memory_order_relaxed );
-    }
-
     TextureCache::~TextureCache() = default;
 
     void TextureCache::linkDevice( IRHIDevice* pDevice )
@@ -1242,12 +1237,6 @@ namespace sw
         snapshot._readingCount   = static_cast<uint32>( _impl->_listReading.size() );
         snapshot._uploadingCount = static_cast<uint32>( _impl->_listUpgrading.size() );
         return snapshot;
-    }
-
-    bool TextureCache::hasPendingStreamingUpgrades() const
-    {
-        ScopedLock<mutex> lock{ _impl->_streamingMutex };
-        return _impl->_listStreamingUpgrade.empty() == false || _impl->_listReading.empty() == false || _impl->_listUpgrading.empty() == false;
     }
 
     void TextureCache::releaseRetiredTextures( IRHIDevice* pDevice )

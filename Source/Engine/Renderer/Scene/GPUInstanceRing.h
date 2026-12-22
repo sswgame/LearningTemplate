@@ -45,8 +45,6 @@ namespace sw
         vector<GPUInstance>& acquireWrite();
         /** @brief 쓰기 슬롯을 잡았거나 잡을 수 있으면 true 입니다. 모든 슬롯이 읽히는 중이고 상한에 닿았으면 false 입니다. */
         [[nodiscard]] bool canAcquireWrite() const;
-        /** @brief 쓰기 슬롯이 잡혀 있으면 true 를 반환합니다(발행하면 놓습니다). */
-        bool hasWrite() const { return _pWrite != nullptr; }
         /** @brief 마지막 발행본을 반환합니다. 한 번도 발행하지 않았으면 nullptr 입니다. 읽기만 합니다. */
         const vector<GPUInstance>* getPublished() const { return _pPublished.get(); }
 

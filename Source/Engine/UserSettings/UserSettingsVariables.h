@@ -14,7 +14,7 @@ SW_EXTERN_GLOBAL_VARIABLE( float32, gv_renderScale ); ///< 3D 렌더 해상도 �
 // 렌더 스레드가 쓰는 그래픽 설정(업스케일 필터 · 그림자 맵 크기 · 그림자 필터 · 후처리 품질 · 모션 블러)은 여기 없다 — `RenderFrameSettings.cpp` 의 익명 이름공간에 두고
 // 게임 스레드가 프레임마다 뜬 사본(`RenderFrameSettings`)으로만 렌더러에 간다(렌더 쪽이 변수를 직접 읽을 수 없게).
 // 아래 층이 읽는 설정 변수는 읽는 쪽에 있다(그 층은 이 헤더를 include 하지 못한다): 시야 거리 `gv_viewDistanceScale`(CameraComponent.cpp),
-// 텍스처 품질 `gv_textureMipDrop`(TextureCache.cpp — 사본 `TextureCache::getQualityMipDrop`), 이펙트 품질 `gv_effectsSpawnScale`(VFXComponent.cpp). 단계마다의 값은 스키마 선택지의 `targetValue` 다.
+// 텍스처 품질 `gv_textureMipDrop`(TextureCache.cpp — `TextureCache` 가 뜬 사본을 로드 · 렌더 스레드가 읽는다), 이펙트 품질 `gv_effectsSpawnScale`(VFXComponent.cpp). 단계마다의 값은 스키마 선택지의 `targetValue` 다.
 
 // 게임플레이와 카메라
 SW_EXTERN_GLOBAL_VARIABLE( float32, gv_cameraFieldOfView );     ///< 1 인칭과 3 인칭 카메라 시야각(도)입니다. 카메라가 읽습니다.

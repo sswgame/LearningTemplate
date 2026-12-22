@@ -806,12 +806,6 @@ namespace sw
         return _window.isHeld();
     }
 
-    void DebugHUDSubsystem::closeWindow()
-    {
-        if ( UIScreen* const pWindow = _window.find() )
-            pWindow->close(); // 다음 갱신이 닫힌 것을 보고 보류 값을 확정한다
-    }
-
     bool DebugHUDSubsystem::isWindowOpen() const
     {
         return _window.find() != nullptr;

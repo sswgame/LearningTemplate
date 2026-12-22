@@ -47,8 +47,6 @@ namespace sw
         const RHIStructuredBuffer& getBuffer() const { return _table; }
         /** @brief 테이블의 단어(uint32) 수(구간 할당기 용량)입니다. 셰이더의 범위 검사 값입니다. */
         uint32 getWordCount() const { return _spans.getAllocator( 0 ).getCapacity(); }
-        /** @brief 업로드한 테이블 수입니다(같은 테이블을 나누는 메시는 하나로 셉니다). */
-        uint32 getAnimationCount() const { return static_cast<uint32>( _spans.getEntries().size() ); }
         /** @brief 버퍼를 놓습니다. */
         void release( IRHIDevice* pDevice );
 
