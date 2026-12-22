@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Editor/Common/Commands/Asset/EditorFolderListingEntry.h"
+#include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
 
 namespace sw
 {
