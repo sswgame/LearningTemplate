@@ -112,7 +112,7 @@ namespace sw::editor
         if ( bOpenRequested )
         {
             bool                        bSelectOnlyHovered = false;
-            static const vector<uint64> s_listNone;
+            static const vector<uint64> s_listNone{};
             const vector<uint64>&       listSelectedID = subject._pListSelectedID != nullptr ? *subject._pListSelectedID : s_listNone;
             EditorCommandTarget         target         = EditorCommandTarget::makeMenuTarget( subject._kind, subject._hoveredID, listSelectedID, bSelectOnlyHovered );
             target._worldPosition                      = subject._worldPosition;
