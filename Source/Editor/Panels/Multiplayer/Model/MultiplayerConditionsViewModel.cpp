@@ -5,7 +5,6 @@
 #include "Core/Container/span.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
@@ -104,13 +103,11 @@ namespace sw::editor
             }
 
             /** @brief `netplay stats from <답한 수> of <물은 수> process(es): ...` 답 줄입니다. 시나리오가 이 앞머리를 로그에서 찾습니다. */
-            static string makeStatsReply( const EditorNetPlaySessionSubsystem& session, int32 answeredCount, int32 askedCount )
+            static DevCommandReply makeStatsReply( const EditorNetPlaySessionSubsystem& session, int32 answeredCount, int32 askedCount )
             {
-                const NetEmulationReport                 total = sumReports( session );
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "netplay stats from %# of %# process(es): resent %#, dropped %#, measured loss %#%%", answeredCount, askedCount, total._resentMessageCount,
-                                          total._droppedPacketCount, static_cast<int32>( total._measuredLossPercent ) );
-                return textBuilder.toString();
+                const NetEmulationReport total = sumReports( session );
+                return DevCommandReply::okFormat( "netplay stats from %# of %# process(es): resent %#, dropped %#, measured loss %#%%", answeredCount, askedCount, total._resentMessageCount,
+                                                  total._droppedPacketCount, static_cast<int32>( total._measuredLossPercent ) );
             }
 
             /**
@@ -129,7 +126,7 @@ namespace sw::editor
                 int32       askedCount    = 0;
                 const int32 answeredCount = askStats( *pSession, Duration::fromSeconds( seconds ), askedCount );
                 // 시한 안에 모두 답하지 않았으면 실패다
-                return DevCommandReply::okOrFailure( askedCount != 0 && answeredCount >= askedCount, makeStatsReply( *pSession, answeredCount, askedCount ) );
+                return DevCommandReply::okOrFailure( askedCount != 0 && answeredCount >= askedCount, makeStatsReply( *pSession, answeredCount, askedCount ).toString() );
             }
 
             /**
@@ -161,7 +158,7 @@ namespace sw::editor
                     pSession->updateUntil( kResentPoll, []()
                     { return false; } );
                 }
-                const string stats = makeStatsReply( *pSession, answeredCount, askedCount );
+                const DevCommandReply stats = makeStatsReply( *pSession, answeredCount, askedCount );
                 if ( bReached )
                     return DevCommandReply::okFormat( "%# (resent reached %#)", stats, wantedCount );
                 return DevCommandFailure::makeFormat( "%# (resent stayed below %# for %# s)", stats, wantedCount, seconds );

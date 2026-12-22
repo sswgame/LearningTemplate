@@ -24,21 +24,12 @@ namespace sw::editor
             /** @brief `sourcecontrol.history <저장소 기준 경로>`: 파일 하나의 최근 커밋을 읽는다(History 단추와 같다. 바뀌지 않은 파일도 된다). */
             static DevCommandResult runHistory( const vector<string>& listArgument )
             {
-                string                              reply;
                 EditorSourceControlSubsystem* const pSourceControl = findInEditorScope<EditorSourceControlSubsystem>();
                 if ( pSourceControl == nullptr )
                     return DevCommandFailure::invalidArguments();
-                if ( pSourceControl->requestHistory( listArgument[0] ) )
-                {
-                    StringBuilder<constant::buffer::kMax256> replyBuilder;
-                    replyBuilder.appendFormat( "reading history of %#", listArgument[0] );
-                    reply = replyBuilder.toString();
-                }
-                else
-                {
+                if ( pSourceControl->requestHistory( listArgument[0] ) == false )
                     return DevCommandFailure::make( "source control does not track changes (no git)" );
-                }
-                return DevCommandReply::ok( reply );
+                return DevCommandReply::okFormat( "reading history of %#", listArgument[0] );
             }
         };
     } // namespace
