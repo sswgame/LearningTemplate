@@ -147,9 +147,6 @@ namespace sw::editor
         void drawImage( UIScreen& screen );
         /** @brief 이번 프레임의 에디터 포인터를 UI 단위로 옮겨 모델의 입력 흉내에 넣습니다. */
         void feedPointer( UIScreen& screen, const float2& drawSize, const float2& origin, bool bHovered );
-        /** @brief 그리드가 프로퍼티 하나를 고쳤다고 알립니다(모델이 되돌리기 항목을 남긴다). */
-        void onPropertyEdited( const PropertyInfo& prop );
-
         // --- 디자이너: 팔레트 · 끌어 놓기 · 슬롯 손잡이 ---------------------------------------------------------------
         /** @brief 팔레트(위젯 타입 목록)를 그립니다. 항목을 끌어 트리 줄이나 이미지에 놓거나, 고른 뒤 Add 로 고른 위젯에 붙입니다. */
         void drawPalette( UIScreen& screen );
@@ -181,7 +178,7 @@ namespace sw::editor
     private:
         UIPreviewViewModel                     _model;               ///< 상태와 명령(ImGui 없음)
         EditorPropertyGrid                     _grid;                ///< 고른 위젯의 프로퍼티 그리드
-        string                                 _paletteFilter;       ///< 팔레트 검색어
+        fixed_string<constant::buffer::kMax64> _paletteFilter;       ///< 팔레트 검색어
         vector<uint32>                         _listTreeRow;         ///< 위젯 목록에 보이는 줄 번호(그릴 때마다 채운다)
         vector<UIRect>                         _listLayoutRect;      ///< 레이아웃 사각형(그릴 때마다 채운다)
         fixed_string<constant::buffer::kMax64> _treeFilter;          ///< 위젯 목록 검색어
@@ -302,11 +299,6 @@ namespace sw::editor
     string UIPreviewPanel::getDefaultDocumentPath() const
     {
         return UIPreviewViewModel::getDefaultDocument().get();
-    }
-
-    void UIPreviewPanel::onPropertyEdited( const PropertyInfo& prop )
-    {
-        _model.onPropertyEdited( prop );
     }
 
     void UIPreviewPanel::flushDocumentInteraction()
@@ -575,11 +567,9 @@ namespace sw::editor
             EditorWidgets::drawTooltip( button._pTip );
         }
         ImGui::SameLine();
-        EditorWidth::fill().applyToNextItem();
-        (void)EditorWidgets::drawTextField( "##uipreviewpalettefilter", _paletteFilter );
-        EditorAutomationMarks::record( "uipreview.palette.filter" );
+        (void)EditorWidgets::drawSearchField( "##uipreviewpalettefilter", _paletteFilter, nullptr, EditorWidth::fill(), true, "uipreview.palette.filter" );
 
-        const EditorListFilter paletteFilter{ string_view{ _paletteFilter } };
+        const EditorListFilter paletteFilter{ _paletteFilter.c_str() };
         const EditorChildScope childScope = EditorWidgets::beginChild( "##uipreviewpalettelist", EditorSize::inherit(), ImGuiChildFlags_None );
         uint32                 shownCount{ 0 };
         for ( const TypeInfo* pType : _model.getPaletteTypes() )
@@ -908,7 +898,7 @@ namespace sw::editor
         EditorPropertyGridTarget target{};
         target._pInstance = pWidget;
         target._pType     = pWidget->getTypeInfo();
-        target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &UIPreviewPanel::onPropertyEdited, this );
+        target._onEdited  = SW_DELEGATE_METHOD( Delegate<void( const PropertyInfo& )>, &UIPreviewViewModel::onPropertyEdited, &_model );
         _grid.drawProperties( target, nullptr, vector<hashed_string>{} );
     }
 
