@@ -90,7 +90,10 @@ namespace sw::editor
         float2  _pan;  ///< 캔버스 왼쪽 위에서 격자 왼쪽 위까지의 거리(px)
         float32 _zoom; ///< 칸 크기 배율
     };
+} // namespace sw::editor
 
+namespace sw::editor
+{
     /**
      * @class TileMapViewModel
      * @brief 타일맵 페인터의 상태와 명령입니다. 파일 머리말 참고.
