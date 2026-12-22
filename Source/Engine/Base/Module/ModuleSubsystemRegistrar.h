@@ -60,7 +60,7 @@ namespace sw
     /**
      * @class ModuleSubsystemRegistration
      * @brief 서브시스템 @p TSubsystem 하나의 등록입니다. 기본 생성하고 @p TPublished 타입마다 공개합니다(제 타입을 공개하려면 목록에 넣는다).
-     * @details 상속하지 않은 타입은 서브시스템이 멤버로 든 부분(`getPublishedPart()`)으로 공개한다 — 수명 짝만 맡는 서브시스템이 구현 객체를 멤버로 든다(`OpenSSLNetSecuritySubsystem`).
+     * @details 상속하지 않은 타입은 서브시스템이 멤버로 든 부분(`getPublishedProvider()`)으로 공개한다 — 수명 짝만 맡는 서브시스템이 구현 객체를 멤버로 든다(`OpenSSLNetSecuritySubsystem`).
      */
     template <class TSubsystem, class... TPublished>
     class ModuleSubsystemRegistration final : public ModuleSubsystemRegistrar
@@ -88,28 +88,28 @@ namespace sw
             if constexpr ( std::is_base_of_v<TOne, TSubsystem> )
                 return moduleScope.template publish<TOne>( subsystem );
             else
-                return moduleScope.template publishPart<TOne>( subsystem, subsystem.getPublishedPart() );
+                return moduleScope.template publishPart<TOne>( subsystem, subsystem.getPublishedProvider() );
         }
     };
 
     /**
-     * @class ModulePartSubsystem
-     * @brief 세울 일이 없는 창구 구현 @p TPart 하나를 멤버로 들고 공개하는 모듈 서브시스템입니다(`SW_MODULE_PART`). 이름은 @p TPart 의 `kModulePartName` 입니다.
+     * @class ModuleProviderSubsystem
+     * @brief 세울 일이 없는 창구 구현 @p TProvider 하나를 멤버로 들고 공개하는 모듈 서브시스템입니다(`SW_MODULE_PROVIDER`). 이름은 @p TProvider 의 `kModuleProviderName` 입니다.
      *        수명은 늘 `Process` 다 — 게임 인스턴스 상태를 들게 되면 제 서브시스템(`SW_MODULE_SUBSYSTEM`)으로 옮긴다.
      * @details 창구 구현이 `Subsystem` 과 인터페이스를 함께 상속하지 않게(다중 상속 금지 — 린트 `cpp-style`) 수명 짝을 맡는다. 세우거나 내릴 일이 있으면 제 서브시스템을 두고
-     *          `getPublishedPart` 로 구현을 낸다(`OpenSSLNetSecuritySubsystem`).
+     *          `getPublishedProvider` 로 구현을 낸다(`OpenSSLNetSecuritySubsystem`).
      */
-    template <class TPart>
-    class ModulePartSubsystem final : public Subsystem
+    template <class TProvider>
+    class ModuleProviderSubsystem final : public Subsystem
     {
     public:
-        SW_SUBSYSTEM_NAME( TPart::kModulePartName );
+        SW_SUBSYSTEM_NAME( TProvider::kModuleProviderName );
 
         /** @brief 공개할 구현입니다(`ModuleSubsystemRegistration::publishOne`). */
-        TPart& getPublishedPart() { return _part; }
+        TProvider& getPublishedProvider() { return _provider; }
 
     private:
-        TPart _part;
+        TProvider _provider;
     };
 } // namespace sw
 
@@ -128,11 +128,11 @@ namespace sw
     }
 
 /**
- * @brief 창구 구현 @p TPart(서브시스템이 아니다 — 인터페이스 하나만 잇는다)를 이 이미지의 모듈 서브시스템으로 등록하고 나머지 타입으로 공개합니다(`ModulePartSubsystem`).
- * @details 예: `SW_MODULE_PART( Engine, HUDViewModelBinder, IHUDViewModelBinder );` — .cpp 의 `namespace sw` 안(함수 밖)에 둔다.
+ * @brief 창구 구현 @p TProvider(서브시스템이 아니다 — 인터페이스 하나만 잇는다)를 이 이미지의 모듈 서브시스템으로 등록하고 나머지 타입으로 공개합니다(`ModuleProviderSubsystem`).
+ * @details 예: `SW_MODULE_PROVIDER( Engine, HUDViewModelBinder, IHUDViewModelBinder );` — .cpp 의 `namespace sw` 안(함수 밖)에 둔다.
  */
-#define SW_MODULE_PART( targetScope, TPart, ... )                                                                       \
-    static const ::sw::ModuleSubsystemRegistration<::sw::ModulePartSubsystem<TPart>, __VA_ARGS__> sw_modulePart_##TPart \
-    {                                                                                                                   \
-        ::sw::ModuleSubsystemScope::targetScope                                                                         \
+#define SW_MODULE_PROVIDER( targetScope, TProvider, ... )                                                                               \
+    static const ::sw::ModuleSubsystemRegistration<::sw::ModuleProviderSubsystem<TProvider>, __VA_ARGS__> sw_moduleProvider_##TProvider \
+    {                                                                                                                                   \
+        ::sw::ModuleSubsystemScope::targetScope                                                                                         \
     }

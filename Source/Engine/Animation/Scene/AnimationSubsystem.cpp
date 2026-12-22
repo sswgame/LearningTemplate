@@ -260,7 +260,7 @@ namespace sw
         , _groupSyncScratch{}
         , _lodSettings{}
         , _crowd{}
-        , _listFrameObserver{}
+        , _listFrameHook{}
         , _pManager{ &manager }
         , _lodViewPosition{}
         , _frameIndex{ 0 }
@@ -279,7 +279,7 @@ namespace sw
         , _bLODApplied{ SW_FALSE }
         , _bHasLODViewPosition{ SW_FALSE }
     {
-        AnimationFrameObserverRegistry::createAll( _listFrameObserver );
+        AnimationFrameHookRegistry::createAll( _listFrameHook );
     }
 
     void AnimationSubsystem::setLODViewPosition( const float3& position )
@@ -751,26 +751,26 @@ namespace sw
     {
         SW_PROFILE_SCOPE( "GT.Animation.endFrame" );
         _crowd.endFrame();
-        for ( const unique_ptr<IAnimationFrameObserver>& pObserver : _listFrameObserver )
+        for ( const unique_ptr<IAnimationFrameHook>& pHook : _listFrameHook )
         {
-            pObserver->onEvaluated( *this, deltaSeconds );
+            pHook->onEvaluated( *this, deltaSeconds );
         }
     }
 
-    IAnimationFrameObserver* AnimationSubsystem::findFrameObserver( string_view name ) const
+    IAnimationFrameHook* AnimationSubsystem::findFrameHook( string_view name ) const
     {
-        for ( const unique_ptr<IAnimationFrameObserver>& pObserver : _listFrameObserver )
+        for ( const unique_ptr<IAnimationFrameHook>& pHook : _listFrameHook )
         {
-            if ( name == pObserver->getObserverName() )
-                return pObserver.get();
+            if ( name == pHook->getHookName() )
+                return pHook.get();
         }
         return nullptr;
     }
 
     bool AnimationSubsystem::isEvaluationReplaced() const
     {
-        return ContainerUtil::containsIf( _listFrameObserver, []( const unique_ptr<IAnimationFrameObserver>& pObserver )
-        { return pObserver->isReplacingEvaluation(); } );
+        return ContainerUtil::containsIf( _listFrameHook, []( const unique_ptr<IAnimationFrameHook>& pHook )
+        { return pHook->isReplacingEvaluation(); } );
     }
 
     void AnimationSubsystem::evaluate( float32 deltaSeconds )
@@ -784,9 +784,9 @@ namespace sw
         bool bReplaced = false;
         {
             SW_PROFILE_SCOPE( "GT.Animation.observers" );
-            for ( const unique_ptr<IAnimationFrameObserver>& pObserver : _listFrameObserver )
+            for ( const unique_ptr<IAnimationFrameHook>& pHook : _listFrameHook )
             {
-                bReplaced = pObserver->replaceEvaluation( *this ) || bReplaced;
+                bReplaced = pHook->replaceEvaluation( *this ) || bReplaced;
             }
         }
         if ( bReplaced )

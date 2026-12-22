@@ -115,7 +115,7 @@ namespace sw::editor
         using Internal                = AnimationRewindViewModelInternal;
         outState._content             = AnimationRewindContent::NoActiveScene;
         outState._bRecordingRequested = AnimationRewindRecorder::isRecordingRequested() ? SW_TRUE : SW_FALSE;
-        outState._requestedWindow     = AnimationRewindRecorder::getRequestedWindowSeconds();
+        outState._requestedSpan       = AnimationRewindRecorder::getRequestedWindowSeconds();
         outState._trackLabel.clear();
         outState._frameState.reset();
 

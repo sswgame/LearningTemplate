@@ -335,7 +335,7 @@ namespace sw
     SW_ENGINE_SUBSYSTEM( VisualLoggerSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         VisualLoggerSubsystem&      logger   = scope.emplaceSubsystem<VisualLoggerSubsystem>();
-        [[maybe_unused]] const bool bExposed = scope.exposeMember<IVisualLogger>( logger, logger.getEngineView() );
+        [[maybe_unused]] const bool bExposed = scope.exposeMember<IVisualLogger>( logger, logger.getEngineVisualLogger() );
         SW_ASSERT( bExposed );
     } );
 } // namespace sw

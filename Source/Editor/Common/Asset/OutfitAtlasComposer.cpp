@@ -87,7 +87,7 @@ namespace sw
 
 namespace sw
 {
-    OutfitAtlasHooks::OutfitAtlasHooks( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> listRect )
+    OutfitAtlasMergeHook::OutfitAtlasMergeHook( const hashed_string& groupName, uint32 atlasSize, vector<OutfitAtlasRect> listRect )
         : _groupName{ groupName }
         , _atlasSize{ static_cast<float32>( atlasSize ) }
         , _listRect{ std::move( listRect ) }
@@ -95,17 +95,17 @@ namespace sw
     {
     }
 
-    const OutfitAtlasRect* OutfitAtlasHooks::findRect( const hashed_string& part ) const
+    const OutfitAtlasRect* OutfitAtlasMergeHook::findRect( const hashed_string& part ) const
     {
         return VectorUtil::findBy<&OutfitAtlasRect::_part>( _listRect, part );
     }
 
-    hashed_string OutfitAtlasHooks::getMaterialGroup( const MeshMergeSource& source ) const
+    hashed_string OutfitAtlasMergeHook::getMaterialGroup( const MeshMergeSource& source ) const
     {
         return findRect( source._name ) != nullptr ? _groupName : source._name;
     }
 
-    float2 OutfitAtlasHooks::remapUV( const MeshMergeSource& source, const float2& uv ) const
+    float2 OutfitAtlasMergeHook::remapUV( const MeshMergeSource& source, const float2& uv ) const
     {
         const OutfitAtlasRect* pRect = findRect( source._name );
         if ( pRect == nullptr || _atlasSize <= 0.0f )

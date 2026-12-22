@@ -19,7 +19,7 @@
 #include "Core/Subsystem/DelegateSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Launch/Engine.h"
 #include "Engine/Module/ModuleCatalog.h"
@@ -72,10 +72,10 @@ namespace sw
          * @brief 호스트 범위를 세웁니다 — 개발 계층(개발 구성만)을 더하고 모듈 라이브러리 창구를 걸어 범위를 초기화합니다. 엔진을 세우기 전에 부릅니다.
          * @details 호스트가 더 넣을 서브시스템은 이 함수 전에 `getHostScope` 로 더합니다.
          * @param moduleTypeLoader 엔진의 `ModuleLoadStage` 가 부르는 호스트 로더입니다. 안에서 `loadModuleLibraries` 를 부릅니다.
-         * @param pDevLayer 개발 계층입니다(호스트가 `createHostDevLayer` 로 만든다 — 구현은 DevTools.dll). 개발 구성은 반드시 주고 배포는 nullptr 입니다.
+         * @param pDevToolsModule 개발 계층입니다(호스트가 `createDevToolsModule` 로 만든다 — 구현은 DevTools.dll). 개발 구성은 반드시 주고 배포는 nullptr 입니다.
          * @return 서지 못하면 false 입니다.
          */
-        [[nodiscard]] bool initializeHostScope( ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName, unique_ptr<IHostDevLayer> pDevLayer );
+        [[nodiscard]] bool initializeHostScope( ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName, unique_ptr<IDevToolsModule> pDevToolsModule );
         /** @brief 엔진을 호스트 @p host(`EngineSubsystemHost::kClient` · `kServer`)로 세우고 개발 도구의 프레임 훅을 붙입니다. 헤드리스 작업은 이 안에서 끝납니다. */
         [[nodiscard]] HostEngineStart initializeEngine( int32 argc, utf8* pArgv[], SubsystemHostMask host );
         /**
@@ -105,7 +105,7 @@ namespace sw
         }
         /** @brief 게임 호스트 서브시스템의 이름입니다. 게임 뒤에 서야 하는 호스트 서비스(개발 콘솔)가 의존으로 적는다. */
         static constexpr const utf8* kGameHostSubsystemName = "Game";
-        /** @brief 개발 콘솔을 게임 호스트 서브시스템 뒤의 호스트 서비스로 더합니다(`IHostDevLayer::addConsoleHostService`). 개발 계층이 없으면(배포) 아무것도 하지 않는다. */
+        /** @brief 개발 콘솔을 게임 호스트 서브시스템 뒤의 호스트 서비스로 더합니다(`IDevToolsModule::addConsoleHostService`). 개발 계층이 없으면(배포) 아무것도 하지 않는다. */
         void addDevConsoleHostSubsystem();
         /**
          * @brief 게임(과 에디터) 인스턴스를 세우는 호스트 서브시스템 `Game` 을 더합니다 — App · Server 공통입니다.
@@ -135,14 +135,14 @@ namespace sw
         Engine&              getEngine() { return _engine; }
         const Engine&        getEngine() const { return _engine; }
         /**
-         * @brief 개발 계층입니다. 배포는 상수 nullptr 이다(`build::kShipping`) — 호스트의 `if ( pDevLayer != nullptr )` 갈래가 배포에서 버려져 개발 계층을 부르는 코드가 남지 않는다.
+         * @brief 개발 계층입니다. 배포는 상수 nullptr 이다(`build::kShipping`) — 호스트의 `if ( pDevToolsModule != nullptr )` 갈래가 배포에서 버려져 개발 계층을 부르는 코드가 남지 않는다.
          */
-        IHostDevLayer* findDevLayer() const
+        IDevToolsModule* findDevToolsModule() const
         {
             if constexpr ( build::kShipping )
                 return nullptr;
             else
-                return _pDevLayer.get();
+                return _pDevToolsModule.get();
         }
         /** @brief 게임 호스트 루프입니다. 호스트 로더가 돌기 전과 `stopHostSubsystems` 뒤에는 nullptr 입니다. */
         GameHostLoop* getHostLoop() const { return _hostLoop.get(); }
@@ -165,9 +165,9 @@ namespace sw
         /** @brief 모듈이 리로드 · 인스턴스 재생성 사이에 데이터를 맡기는 칸입니다(편집기의 되돌리기 기록 · 선택, 키트의 실행 상태). 호스트 범위에 `IModuleStateTable` 로 건다. */
         ModuleStateTable _stateStore;
         /** @brief 개발 계층입니다. 멤버 선언 순서로 엔진보다 나중에 해제됩니다. */
-        unique_ptr<IHostDevLayer> _pDevLayer;
-        Engine                    _engine;
-        unique_ptr<GameHostLoop>  _hostLoop;
+        unique_ptr<IDevToolsModule> _pDevToolsModule;
+        Engine                      _engine;
+        unique_ptr<GameHostLoop>    _hostLoop;
         /** @brief 모듈 매니페스트(`Bin/Modules`)와 그 해석입니다. 무엇을 어떤 순서로 로드할지 정합니다(개발 구성). */
         ModuleCatalog    _moduleCatalog;
         ModuleResolution _moduleResolution;

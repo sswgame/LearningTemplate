@@ -138,14 +138,14 @@ namespace sw
         [[nodiscard]] bool loadFromFile( const AbsolutePath& diskPath );
 
         /** @brief 엔진 쓰기 창구(`IVisualLogger` — 게임 코드가 적는다)로 이 기록을 봅니다. 등록이 이것을 그 칸에 건다. */
-        IVisualLogger& getEngineView() { return _engineView; }
+        IVisualLogger& getEngineVisualLogger() { return _engineVisualLogger; }
 
     private:
         /** @brief 엔진 창구 구현입니다 — 이 기록으로 넘겨 주기만 한다(다중 상속 대신 멤버로 건다). */
-        class EngineView final : public IVisualLogger
+        class EngineVisualLogger final : public IVisualLogger
         {
         public:
-            explicit EngineView( VisualLoggerSubsystem& owner )
+            explicit EngineVisualLogger( VisualLoggerSubsystem& owner )
                 : _owner{ owner }
             {
             }
@@ -187,7 +187,7 @@ namespace sw
         mutable mutex                    _mutex;
         deque<VisualLogEntry> _listEntry SW_GUARDED_BY( _mutex );
         uint64 _frame                    SW_GUARDED_BY( _mutex );
-        EngineView                       _engineView{ *this };
+        EngineVisualLogger               _engineVisualLogger{ *this };
 
         SW_SUBSYSTEM_SLOT( VisualLoggerSubsystem, Required, GameVisible );
     };

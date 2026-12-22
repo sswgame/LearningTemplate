@@ -34,7 +34,7 @@ namespace sw
             }
             static constexpr int32    kMessageCountMax = 255;
             static constexpr Duration kMinLostAge      = Duration::fromMilliseconds( 500 ); ///< 확인이 이보다 늦으면 잃은 것으로 센다. 유지 간격(0.25초)보다 길게 잡는다(답을 잃으면 다음 교환의 ack 비트가 확인한다).
-            static constexpr Duration kBandwidthWindow = Duration::fromSeconds( 1 );        ///< 대역폭 통계의 윈도우.
+            static constexpr Duration kBandwidthSpan   = Duration::fromSeconds( 1 );        ///< 대역폭 통계의 윈도우.
 
             /** @brief 메시지 하나가 차지하는 비트 수입니다(채널, ID, 조각 비트, 비신뢰의 순서 비트와 ID, 길이, 본문). */
             static int32 computeMessageBits( NetChannelKind channel, int32 size, bool bAfterReliable )
@@ -914,13 +914,13 @@ namespace sw
         for ( int32 offset = 1; offset <= _sentPackets.getCapacity(); ++offset )
         {
             const SentPacket* pSent = _sentPackets.find( static_cast<uint16>( _nextPacketSequence - offset ) );
-            if ( pSent != nullptr && time - pSent->_time < NetConnectionInternal::kBandwidthWindow )
+            if ( pSent != nullptr && time - pSent->_time < NetConnectionInternal::kBandwidthSpan )
                 sentBytes += pSent->_byteCount;
         }
         for ( int32 offset = 0; offset < _receivedPackets.getCapacity() && _receivedPackets.hasNewest(); ++offset )
         {
             const ReceivedPacket* pReceived = _receivedPackets.find( static_cast<uint16>( _receivedPackets.getNewest() - offset ) );
-            if ( pReceived != nullptr && time - pReceived->_time < NetConnectionInternal::kBandwidthWindow )
+            if ( pReceived != nullptr && time - pReceived->_time < NetConnectionInternal::kBandwidthSpan )
                 recvBytes += pReceived->_byteCount;
         }
         if ( sentCount > 0 )

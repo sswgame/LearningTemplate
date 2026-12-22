@@ -176,7 +176,7 @@ namespace sw
         match._timeLimit    = roundTime;
         match._scoreLimit   = scoreLimit;
         match._respawnDelay = _settings._respawnDelay;
-        match._assistWindow = _settings._creditWindow;
+        match._assistSpan   = _settings._creditSpan;
         match._scorePerKill = _settings._ringOutScore;
         _match.initialize( match, StepSeconds{ _settings._step } );
         _listPlayer.clear();
@@ -631,7 +631,7 @@ namespace sw
     {
         TrampolinePlayer& body    = _listPlayer[static_cast<size_t>( player )];
         const bool        bCredit = body._lastHitter >= 0 && body._lastHitStep.has_value() &&
-                             _stepCount.getElapsedSince( *body._lastHitStep, StepSeconds{ _settings._step } ).count() <= _settings._creditWindow.toSecondsFloat32();
+                             _stepCount.getElapsedSince( *body._lastHitStep, StepSeconds{ _settings._step } ).count() <= _settings._creditSpan.toSecondsFloat32();
         const optional<int32> credit = bCredit ? optional<int32>( body._lastHitter ) : nullopt;
         _match.reportKill( player, credit );
         if ( credit.has_value() == false && _settings._selfOutPenalty > 0 )

@@ -84,7 +84,7 @@ namespace sw
          */
         static HitInfo makeHitInfo( const CharacterRayHit& rayHit, GameObject* pInstigator, const float3& direction, float32 damage, float32 impulse );
         /**
-         * @brief 맞은 오브젝트에 맞음을 넘깁니다. 피해는 받는 쪽(`IHitReceiver`, 체력 원천) 하나가 먼저 받고, 그 다음 반응(래그돌 · 몸 흔들림 · 데칼)이 맞음 사건
+         * @brief 맞은 오브젝트에 맞음을 넘깁니다. 피해는 받는 쪽(`IHittable`, 체력 원천) 하나가 먼저 받고, 그 다음 반응(래그돌 · 몸 흔들림 · 데칼)이 맞음 사건
          *        (`GameObjectEvents::_hitReceived`)을 받습니다 — 구독한 켜진 컴포넌트만 받습니다(처리 중에 컴포넌트를 붙이고 떼도 됩니다).
          */
         static void deliverHit( GameObject& target, const HitInfo& hit );

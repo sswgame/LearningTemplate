@@ -65,7 +65,7 @@ namespace sw
         : _listOccupancy{}
         , _listSpawnHeld{}
         , _listSpawnHeldNext{}
-        , _spawnWindow{}
+        , _spawnInterval{}
         , _listTargetScratch{}
         , _listKeyScratch{}
         , _listCandidateScratch{}
@@ -77,7 +77,7 @@ namespace sw
 
     void ZoneTracker::markAppeared( const GameObjectManager& manager )
     {
-        _spawnWindow.markAppeared( manager );
+        _spawnInterval.markAppeared( manager );
         _listSpawnHeld.clear();
         _listSpawnHeldNext.clear();
     }
@@ -88,7 +88,7 @@ namespace sw
         const GameObjectManager* pManager = target.getManager();
         bool                     bHeld    = VectorUtil::contains( _listSpawnHeld, handle );
         // 이미 대상인 것(걸어 들어와 안에 있다)은 빼지 않는다 — 새로 안에 든 것만 나타남인지 본다.
-        bHeld = bHeld || ( findOccupancy( handle ) == nullptr && pManager != nullptr && _spawnWindow.isSampledSpawnEntry( *pManager, target ) ); // 지역은 프레임마다 재는 표본(touch)이다 — 물리 겹침 사건이 아니다
+        bHeld = bHeld || ( findOccupancy( handle ) == nullptr && pManager != nullptr && _spawnInterval.isSampledSpawnEntry( *pManager, target ) ); // 지역은 프레임마다 재는 표본(touch)이다 — 물리 겹침 사건이 아니다
         if ( bHeld )
             _listSpawnHeldNext.push_back( handle );
         return bHeld;
@@ -127,7 +127,7 @@ namespace sw
         _listSpawnHeld.swap( _listSpawnHeldNext );
         _listSpawnHeldNext.clear();
         if ( _bIgnoreSpawnInside )
-            _spawnWindow.advance( manager );
+            _spawnInterval.advance( manager );
         // 알리지 않은 대상은 나갔다. 사라진 대상(파괴 · 씬 전환)도 나간 것으로 친다 — 대상이 없으면 처리기는 부르지 않고 기록만 버린다.
         for ( size_t index = _listOccupancy.size(); index > 0; --index )
         {

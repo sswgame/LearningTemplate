@@ -14,9 +14,9 @@ SW_TEST_CASE( HubOnlineFlowTest, ReconnectsTheHubOnlyWhenTheServerComesBack )
 {
     const auto makeNotification = []( GameShutdownReason reason )
     {
-        GameShutdownNotice notification;
+        GameShutdownNotification notification;
         notification._reason = reason;
-        return optional<GameShutdownNotice>{ notification };
+        return optional<GameShutdownNotification>{ notification };
     };
     SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::Timeout, nullopt ) );
     SW_EXPECT_TRUE( HubOnlineFlow::shouldReconnectHub( NetDisconnectReason::ReceiveOverflow, nullopt ) ); // 앱이 멈춘 동안 신뢰 메시지가 넘쳤다

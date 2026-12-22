@@ -360,7 +360,7 @@ SW_TEST_CASE( ReceiptKitAssemblyTest, KitParamsSelectTheProviders )
             "_currencyCatalog": "%#/e2e.currencies.xml",
             "_offerCatalog": "%#/e2e.offers.xml",
             "_refundRecovery": "Debt",
-            "_policy": { "_withdrawalWindow": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemWindow": 60000 },
+            "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000 },
             "_receiptProvidersFile": "%#"%# } } })",
                                     test::ScopedScratchDomain::kDomain, test::ScopedScratchDomain::kDomain, providersFile, trustOption );
         return test::OnlineRuntimeFixture::withBaseSettings( resultBuilder.view() );

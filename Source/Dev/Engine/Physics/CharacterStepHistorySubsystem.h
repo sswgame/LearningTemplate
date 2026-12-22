@@ -1,6 +1,6 @@
 /**
  * @file CharacterStepHistorySubsystem.h
- * @brief 캐릭터 이동 디버거의 스텝 기록입니다. 엔진 창구 `ICharacterStepObserver` 에 걸려 캐릭터마다 최근 스텝(넘긴 속도 · 결과)을 고정 용량 고리에 적는다.
+ * @brief 캐릭터 이동 디버거의 스텝 기록입니다. 엔진 창구 `ICharacterStepListener` 에 걸려 캐릭터마다 최근 스텝(넘긴 속도 · 결과)을 고정 용량 고리에 적는다.
  * @details EngineDev 에 있어 배포 구성에는 없다(배포 엔진의 칸은 비어 스텝마다 칸 읽기 하나다). 켜고 끄기는 개발 명령 `movement.history`, 읽기는 HUD 섹션 `movement` 다.
  *          언리얼 CharacterMovement 의 `p.VisualizeMovement` 처럼 전역 스위치다.
  */
@@ -51,8 +51,8 @@ namespace sw
         void record( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result );
         /** @brief @p character 의 최근 스텝(오래된 것부터)을 @p outListRecord 에 채웁니다(먼저 비운다). 적은 적이 없으면 비어 있다. */
         void collect( const CharacterControllerComponent& character, vector<StepRecord>& outListRecord ) const;
-        /** @brief 엔진 창구(`ICharacterStepObserver`)로 이 기록을 봅니다. 등록이 이것을 그 칸에 건다. */
-        ICharacterStepObserver& getEngineView() { return _engineView; }
+        /** @brief 엔진 창구(`ICharacterStepListener`)로 이 기록을 봅니다. 등록이 이것을 그 칸에 건다. */
+        ICharacterStepListener& getCharacterStepListener() { return _characterStepListener; }
 
     private:
         /** @brief 캐릭터 하나의 열쇠입니다(컴포넌트 핸들의 두 id — 해시는 버킷만 고르고 같은지는 두 값이 가린다). */
@@ -66,10 +66,10 @@ namespace sw
         };
 
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
-        class EngineView final : public ICharacterStepObserver
+        class CharacterStepListener final : public ICharacterStepListener
         {
         public:
-            explicit EngineView( CharacterStepHistorySubsystem& owner )
+            explicit CharacterStepListener( CharacterStepHistorySubsystem& owner )
                 : _owner{ owner }
             {
             }
@@ -89,7 +89,7 @@ namespace sw
     private:
         mutable mutex                                                                _mutex;
         unordered_map<CharacterKey, RingBuffer<StepRecord, kCapacity>> _mapKeyToRing SW_GUARDED_BY( _mutex ); ///< 캐릭터마다 최근 스텝 고리
-        EngineView                                                                   _engineView;
+        CharacterStepListener                                                        _characterStepListener;
 
         SW_SUBSYSTEM_SLOT( CharacterStepHistorySubsystem, Required, GameVisible );
     };

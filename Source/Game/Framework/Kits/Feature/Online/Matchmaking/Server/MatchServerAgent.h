@@ -46,7 +46,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 명단에서 읽은 계정 하나의 자리입니다. 나가면 이 자리를 채워 달라고 맡긴다(`MatchBackfillSender::submitPlayerLeft`). */
+    /** @brief 명단에서 읽은 계정 하나의 자리입니다. 나가면 이 자리를 채워 달라고 맡긴다(`MatchBackfillSink::submitPlayerLeft`). */
     struct MatchSeat
     {
         string           _modeID{};

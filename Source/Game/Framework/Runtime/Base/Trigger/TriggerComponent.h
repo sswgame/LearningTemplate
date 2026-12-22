@@ -27,14 +27,14 @@ namespace sw
     class GameFlags;
 
     /**
-     * @class TriggerSpawnWindow
+     * @class TriggerSpawnInterval
      * @brief "안에서 나타남" 판정 한 벌입니다 — 진입이 나타남(활성자가 막 생겼거나 볼륨이 막 생겼거나 켜짐)에서 왔는지 가립니다. 활성자 볼륨과 지역 볼륨(`ZoneVolumeComponent`)이 같이 쓴다.
      * @details 볼륨 쪽 나타남은 진입 길마다 첫 판정 한 번이다 — 물리 겹침 사건은 볼륨이 나타난 뒤 첫 물리 스텝(그때 안에 있던 몸의 겹침 시작이 그 스텝에 온다), 프레임 표본(거리 · 지역)은 첫 표본 프레임.
      *          활성자 쪽 나타남: 겹침 길은 물리가 표시한다(`OverlapInfo::_bOtherSpawnedInside` — 상대 첫 바디의 첫 스텝 진입). 스텝으로 재므로 스텝 없는 프레임(높은 프레임률)이 몇이 끼어도 맞다.
      *          표본 길은 오브젝트 id 창이다 — id 는 만든 차례로 오르므로 창 전에 적어 둔 다음 id 보다 크거나 같으면 그 뒤에 생긴 오브젝트다. 불러오기는 저장된 id 를 되살리지만 볼륨도 함께 다시 서므로 볼륨 쪽이 덮는다.
      *          프레임 수 창으로 볼륨 쪽을 재면 나타난 직후 몇 프레임 안에 걸어 들어온 활성자까지 나타남으로 걸렀다(허브 입구 — 씬이 선 지 4 프레임에 들어온 플레이어).
      */
-    class SW_GAME_API TriggerSpawnWindow
+    class SW_GAME_API TriggerSpawnInterval
     {
     public:
         /**
@@ -189,7 +189,7 @@ namespace sw
         PROPERTY( Category = "Volume", DisplayName = "Progress Flag", Tooltip = "Session flag that records the activation (saved with the session, shared by volumes with the same flag, read by conditions); empty: this volume's fire count" )
         FlagName _progressFlag{};
         PROPERTY( Transient )
-        TriggerSpawnWindow _spawnWindow; ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)
+        TriggerSpawnInterval _spawnInterval; ///< 나타남 판정(`_bIgnoreSpawnInside` 가 참일 때 쓴다)
         PROPERTY( Transient )
         GameplayAuthority _authority; ///< 판정 자리(파생이 정한다)
         PROPERTY( Transient )

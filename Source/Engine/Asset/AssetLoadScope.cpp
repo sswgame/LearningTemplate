@@ -21,7 +21,7 @@ namespace sw
     }
 
     AssetLoadScope::AssetLoadScope( const utf8* pKind, string_view path )
-        : _pObserver{ engine::findSubsystem<IAssetLoadObserver>() }
+        : _pObserver{ engine::findSubsystem<IAssetLoadListener>() }
         , _record{}
         , _phaseStart{}
         , _phase{ AssetLoadPhase::IO }
@@ -60,5 +60,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_SLOT( IAssetLoadObserver );
+    SW_ENGINE_SUBSYSTEM_SLOT( IAssetLoadListener );
 } // namespace sw

@@ -158,14 +158,14 @@ namespace sw
          */
         void appendVisibleSegments( ViewDimension dimension, vector<DebugLine>& outListLine ) const;
         /** @brief 엔진 창구(`IDebugDrawQueue` — 엔진 루프 · 원점 이동 · HUD 범주 · 물리 · 내비 선이 넣는다)로 이 큐를 봅니다. 등록이 이것을 그 칸에 건다. */
-        IDebugDrawQueue& getEngineView() { return _engineView; }
+        IDebugDrawQueue& getEngineDebugDrawQueue() { return _engineDebugDrawQueue; }
 
     private:
         /** @brief 엔진 창구 구현입니다 — 이 큐로 넘겨 주기만 한다(다중 상속 대신 멤버로 건다, `GameAutoplaySubsystem` 과 같은 꼴). */
-        class EngineView final : public IDebugDrawQueue
+        class EngineDebugDrawQueue final : public IDebugDrawQueue
         {
         public:
-            explicit EngineView( DebugDrawQueueSubsystem& owner )
+            explicit EngineDebugDrawQueue( DebugDrawQueueSubsystem& owner )
                 : _owner{ owner }
             {
             }
@@ -220,7 +220,7 @@ namespace sw
         size_t _carriedTextCount                     SW_GUARDED_BY( _mutex ); ///< 앞 `endFrame` 이 남긴 글자 수
         /// @brief 끈 카테고리 — 씬 뷰 창 · `debugdraw.category` 가 끄는 도구 상태다. 처음 보는 카테고리는 켜져 있다.
         ToolState<unordered_set<hashed_string>> _uniqueDisabledCategory SW_GUARDED_BY( _mutex ){ *this, unordered_set<hashed_string>{}, &_mutex };
-        EngineView                                                      _engineView{ *this };
+        EngineDebugDrawQueue                                            _engineDebugDrawQueue{ *this };
 
         SW_SUBSYSTEM_SLOT( DebugDrawQueueSubsystem, Required, GameVisible );
     };

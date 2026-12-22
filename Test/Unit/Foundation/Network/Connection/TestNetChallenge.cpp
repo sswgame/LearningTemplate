@@ -44,10 +44,10 @@ SW_TEST_CASE( NetChallengeTest, TokenIsBoundToAddressSaltAndWindow )
     SW_EXPECT_FALSE( challenge.isTokenValid( address, 6, token, now ) );
 
     // 만든 윈도우의 다음 윈도우까지만 유효하다.
-    SW_EXPECT_TRUE( challenge.isTokenValid( address, 5, token, now + NetChallenge::kWindow ) );
-    SW_EXPECT_FALSE( challenge.isTokenValid( address, 5, token, now + NetChallenge::kWindow * 2 ) );
-    SW_EXPECT_FALSE( challenge.isTokenValid( address, 5, token, now - NetChallenge::kWindow ) );
-    SW_EXPECT_EQUAL( static_cast<int64>( 2 ), NetChallenge::computeWindow( now ) );
+    SW_EXPECT_TRUE( challenge.isTokenValid( address, 5, token, now + NetChallenge::kTimeStep ) );
+    SW_EXPECT_FALSE( challenge.isTokenValid( address, 5, token, now + NetChallenge::kTimeStep * 2 ) );
+    SW_EXPECT_FALSE( challenge.isTokenValid( address, 5, token, now - NetChallenge::kTimeStep ) );
+    SW_EXPECT_EQUAL( static_cast<int64>( 2 ), NetChallenge::computeTimeStep( now ) );
 }
 
 SW_TEST_CASE( NetChallengeTest, ZeroSeedDrawsAnUnpredictableSecret )

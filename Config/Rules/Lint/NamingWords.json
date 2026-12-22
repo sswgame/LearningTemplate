@@ -54,7 +54,6 @@
     "WorkWidth",
     "rcWork",
     "FireAndForget",
-    "ShutdownNotice",
     "ThirdPartyNotices",
     "CertificateBundle",
     "BundleID",
@@ -135,6 +134,7 @@
     "DummyType": "리플렉션 테스트의 형식 이름 표본(열거형 끝말 kind 규칙의 예외)",
     "LayoutScalarType": "C++ 수 형식(int32 · float32 …)을 가리킨다 — 값의 갈래가 아니라 형식이다(kind 규칙의 예외)",
     "GlobalVariable": "ConsoleVariable 로 바꾸지 않는다 — 첫 커밋(709739486a)부터 쓴 이름이고 NamingCpp 의 `gv_` 규칙과 묶여 있다",
+    "IDirectoryWatcher": "언리얼 고유명 `IDirectoryWatcher`(folder 낱말 통일의 예외)",
     "GlobalVariableType": "전역 변수의 C++ 형식을 가리킨다(kind 규칙의 예외)",
     "PredefinedNameType": "미리 정한 이름 번호표 — 형식 이름 표다(kind 규칙의 예외)",
     "GamepadBatteryType": "XInput XINPUT_BATTERY_TYPE 의 자기 용어(kind 규칙의 예외)",
@@ -819,6 +819,7 @@
       "bool",
       "boolean",
       "boost",
+      "boostable",
       "boosted",
       "booster",
       "boosting",
@@ -2975,6 +2976,7 @@
       "histories",
       "history",
       "hit",
+      "hittable",
       "hitbox",
       "hitboxes",
       "hitch",
@@ -7805,7 +7807,7 @@
         "Scripts/generators/third_party_notices.py",
         "Scripts/packaging/build_package.py"
       ],
-      "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄). 관용구 ShutdownNotice 는 _keepTerms"
+      "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },
     "noticed": {
       "paths": [
@@ -7813,7 +7815,7 @@
         "Scripts/generators/third_party_notices.py",
         "Scripts/packaging/build_package.py"
       ],
-      "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄). 관용구 ShutdownNotice 는 _keepTerms"
+      "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },
     "notices": {
       "paths": [
@@ -7821,7 +7823,7 @@
         "Scripts/generators/third_party_notices.py",
         "Scripts/packaging/build_package.py"
       ],
-      "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄). 관용구 ShutdownNotice 는 _keepTerms"
+      "hint": "libpq NOTICE · 라이선스 NOTICE 파일(Apache NOTICE)만 — 운영 공지는 Announcement, 플레이어 알림은 Notification, 엔진 · 망 사건 값은 Event(NamingCpp.md 알림 줄)."
     },
     "park": {
       "paths": [

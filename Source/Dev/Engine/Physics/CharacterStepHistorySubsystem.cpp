@@ -18,7 +18,7 @@ namespace sw
     CharacterStepHistorySubsystem::CharacterStepHistorySubsystem()
         : _mutex{}
         , _mapKeyToRing{}
-        , _engineView{ *this }
+        , _characterStepListener{ *this }
     {
     }
 
@@ -94,12 +94,12 @@ namespace sw
 
 namespace sw
 {
-    // 기록은 개발 도구가 들고, 엔진 창구 칸(`ICharacterStepObserver` — 정의는 CharacterControllerComponent.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
+    // 기록은 개발 도구가 들고, 엔진 창구 칸(`ICharacterStepListener` — 정의는 CharacterControllerComponent.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( CharacterStepHistorySubsystem );
     SW_ENGINE_SUBSYSTEM( CharacterStepHistorySubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         CharacterStepHistorySubsystem& history  = scope.emplaceSubsystem<CharacterStepHistorySubsystem>();
-        [[maybe_unused]] const bool    bExposed = scope.exposeMember<ICharacterStepObserver>( history, history.getEngineView() );
+        [[maybe_unused]] const bool    bExposed = scope.exposeMember<ICharacterStepListener>( history, history.getCharacterStepListener() );
         SW_ASSERT( bExposed );
     } );
 } // namespace sw

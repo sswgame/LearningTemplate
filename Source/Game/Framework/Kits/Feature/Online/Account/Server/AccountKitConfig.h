@@ -72,7 +72,7 @@ namespace sw
         int32 _sharedAttemptLimit{ 0 };
         /** @brief 위 시도 창의 길이(초)입니다. 0 이면 `LoginLogic::initialize` 가 거절한다. */
         PROPERTY( Required, Min = 1, Max = 86400, Units = s )
-        Duration _sharedAttemptWindow{};
+        Duration _sharedAttemptSpan{};
         /** @brief 서버가 낸 외부 로그인 nonce 의 수명(초)입니다. 이 안에 제공자 로그인을 마쳐야 합니다(감사 O-13). 0 이면 nonce 를 내지 못한다(Unavailable). */
         PROPERTY( Required, Min = 1, Max = 3600, Units = s )
         Duration _loginNonceLifetime{};

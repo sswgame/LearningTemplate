@@ -25,7 +25,7 @@ namespace sw
         : _mutex{}
         , _listEntry{}
         , _recordedCount{ 0 }
-        , _engineView{ *this }
+        , _actionCallListener{ *this }
     {
     }
 
@@ -143,12 +143,12 @@ namespace sw
 
 namespace sw
 {
-    // 추적은 개발 도구가 들고, 엔진 창구 칸(`IActionCallObserver` — 정의는 ActionRegistry.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
+    // 추적은 개발 도구가 들고, 엔진 창구 칸(`IActionCallListener` — 정의는 ActionRegistry.cpp)에 엔진이 보는 면을 건다. 배포 구성은 이 줄이 없어 칸이 빈다.
     SW_ENGINE_SUBSYSTEM_SLOT( ActionTraceSubsystem );
     SW_ENGINE_SUBSYSTEM( ActionTraceSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         ActionTraceSubsystem&       trace    = scope.emplaceSubsystem<ActionTraceSubsystem>();
-        [[maybe_unused]] const bool bExposed = scope.exposeMember<IActionCallObserver>( trace, trace.getEngineView() );
+        [[maybe_unused]] const bool bExposed = scope.exposeMember<IActionCallListener>( trace, trace.getActionCallListener() );
         SW_ASSERT( bExposed );
     } );
 } // namespace sw

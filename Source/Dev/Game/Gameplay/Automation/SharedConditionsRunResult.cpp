@@ -34,16 +34,16 @@ namespace sw
     /**
      * @struct SharedConditionsRunResult
      * @brief 마지막 `sharedconditions.run` 의 플래그 표입니다. 감시 값이 읽는다(게임 스레드만).
-     * @details GameFramework 의 모듈 부분(`SW_MODULE_PART( Engine, … )`)이라 엔진 범위와 함께 생기고 사라진다 — 정적 칸이면 엔진을 다시 세워도 지난 점검이 남는다.
+     * @details GameFramework 의 모듈 부분(`SW_MODULE_PROVIDER( Engine, … )`)이라 엔진 범위와 함께 생기고 사라진다 — 정적 칸이면 엔진을 다시 세워도 지난 점검이 남는다.
      */
     struct SharedConditionsRunResult
     {
-        static constexpr const utf8* kModulePartName = "SharedConditionsRunResult";
+        static constexpr const utf8* kModuleProviderName = "SharedConditionsRunResult";
 
         GameFlags _flags;
     };
 
-    SW_MODULE_PART( Engine, SharedConditionsRunResult, SharedConditionsRunResult );
+    SW_MODULE_PROVIDER( Engine, SharedConditionsRunResult, SharedConditionsRunResult );
 
     namespace
     {

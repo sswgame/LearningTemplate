@@ -147,7 +147,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 서버가 클라이언트에 알리는 끊김 사유입니다(`NetSessionSubsystem::sendShutdownNotice`). 선 형식이라 등록 열거자 밖 값은 본문 읽기가 거절한다. */
+    /** @brief 서버가 클라이언트에 알리는 끊김 사유입니다(`NetSessionSubsystem::sendShutdownNotification`). 선 형식이라 등록 열거자 밖 값은 본문 읽기가 거절한다. */
     ENUM()
     enum class GameShutdownReason : uint8
     {
@@ -156,9 +156,9 @@ namespace sw
         ServerStopped      ///< 운영자가 내렸다(콘솔 · 관리 채널)
     };
 
-    /** @brief 서버 종료 통지입니다. @p _graceSeconds 는 서버가 남은 접속을 기다려 주는 최대 시간으로 0 이면 바로 내려간다. 메시지 본문(`NetSessionMessage::ShutdownNotice`)이기도 하다. */
+    /** @brief 서버 종료 통지입니다. @p _graceSeconds 는 서버가 남은 접속을 기다려 주는 최대 시간으로 0 이면 바로 내려간다. 메시지 본문(`NetSessionMessage::ShutdownNotification`)이기도 하다. */
     REFLECT()
-    struct GameShutdownNotice
+    struct GameShutdownNotification
     {
         REFLECT_BODY();
         PROPERTY()
@@ -207,8 +207,8 @@ namespace sw
     {
         static constexpr uint32 kMaxDigestPerPoll = 4096; ///< 한 연결이 `poll` 한 번에 보내는 합성 줄 상한 — 접속하자마자 모두 보내므로 연결의 총 상한(`AssetDigestComparer::kMaxLinesPerPeer`)과 같다
 
-        using ServerTick     = NetMessageBodyDesc<0x00, NetMessageDirection::ToClient, NetChannelKind::UnreliableSequenced, GameServerTickBody>; ///< 서버 → 모두. 방금 끝낸 서버 틱 번호
-        using ShutdownNotice = NetMessageBodyDesc<0x01, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, GameShutdownNotice>;     ///< 서버 → 모두. 서버가 내려가기 시작한다 — 사유 + 기다려 주는 시간(초)
+        using ServerTick           = NetMessageBodyDesc<0x00, NetMessageDirection::ToClient, NetChannelKind::UnreliableSequenced, GameServerTickBody>;   ///< 서버 → 모두. 방금 끝낸 서버 틱 번호
+        using ShutdownNotification = NetMessageBodyDesc<0x01, NetMessageDirection::ToClient, NetChannelKind::ReliableOrdered, GameShutdownNotification>; ///< 서버 → 모두. 서버가 내려가기 시작한다 — 사유 + 기다려 주는 시간(초)
         /**
          * @brief 클라이언트 → 서버(신뢰 순서). 로드 축 조건 · 덮어쓰기 층에 기댄 합성 한 줄씩 — 에셋 GUID(varuint 둘) + 합성 결과 해시(varuint,`Hash::compute( 글, TextCase::Exact )`). 접속하자마자 모두 보내고, 붙은 뒤 새로 읽거나 바뀐 합성을 그때마다 보낸다.
          * @details 서버가 같은 에셋을 다르게 합성했고 유예(`gv_netAssetDigestGraceSeconds`)가 지나도 다르면(품질 축이 시뮬레이션 값을 건드렸다 · 다른 모드 층) 그 연결을 끊는다. 일관성 검사이지 부정행위 방지가 아니다(클라이언트가 거짓을 보낼 수 있다).
@@ -220,12 +220,12 @@ namespace sw
          *          0x0F 는 라우터의 판 알림 종류다(`NetMessageRange::kRouterWireVersionKind`) — 예전에 여기 있어 받는 라우터가 부하 메시지를 판 알림으로 읽었다(표가 이제 컴파일 오류로 막는다).
          */
         using Traffic = NetMessageDesc<0x0E, NetMessageDirection::Both, NetChannelKind::ReliableOrdered>;
-        using Table   = NetMessageTable<NetMessageRange::kEngine, ServerTick, ShutdownNotice, AssetDigest, Traffic>;
+        using Table   = NetMessageTable<NetMessageRange::kEngine, ServerTick, ShutdownNotification, AssetDigest, Traffic>;
 
-        static constexpr uint8 kServerTick     = Table::getKindOf<ServerTick>();
-        static constexpr uint8 kShutdownNotice = Table::getKindOf<ShutdownNotice>();
-        static constexpr uint8 kAssetDigest    = Table::getKindOf<AssetDigest>();
-        static constexpr uint8 kTraffic        = Table::getKindOf<Traffic>();
+        static constexpr uint8 kServerTick           = Table::getKindOf<ServerTick>();
+        static constexpr uint8 kShutdownNotification = Table::getKindOf<ShutdownNotification>();
+        static constexpr uint8 kAssetDigest          = Table::getKindOf<AssetDigest>();
+        static constexpr uint8 kTraffic              = Table::getKindOf<Traffic>();
     };
 } // namespace sw
 
@@ -365,7 +365,7 @@ namespace sw
         bool hasConnectFailed() const { return _state._bConnectFailureReported == SW_TRUE; }
         /**
          * @brief 서버가 없어진 까닭입니다 — 붙어 있던 서버를 잃었거나 서버가 거절했다. 붙는 중이거나(시간 초과는 다시 시도한다) 붙어 있으면 비어 있습니다.
-         * @details 저절로 다시 붙지 않으므로 게임이 보고 정한다(`tryGetShutdownNotice` 의 사유와 함께). 남은 월드는 서버의 것이다(`SceneNetLinkSubsystem::isServerWorld`).
+         * @details 저절로 다시 붙지 않으므로 게임이 보고 정한다(`tryGetShutdownNotification` 의 사유와 함께). 남은 월드는 서버의 것이다(`SceneNetLinkSubsystem::isServerWorld`).
          */
         const optional<NetDisconnectReason>& getLostReason() const { return _state._lostReason; }
         /** @brief 서버면 첫 샤드가 연 UDP 포트를 반환합니다(샤드 `n` 은 이 포트 + n, 한 포트를 나누면 모두 이 포트). 포트로 0 을 줬으면 운영체제가 고른 포트입니다. 클라이언트면 0 입니다. */
@@ -417,11 +417,11 @@ namespace sw
         void finishServerTick( uint64 tick );
         /**
          * @brief 서버가 내려가기 시작함을 모든 클라이언트에 알립니다(신뢰 순서 — 서버 종료 드레인 O3). 서버가 아니면 아무 일도 없습니다.
-         * @details 연결이 끊기기 전에 "왜" 를 전하는 길이다 — 끊김 패킷에는 사유가 실리지 않는다. 클라이언트는 `tryGetShutdownNotice` 로 읽고 사유에 맞게(재접속 · 점검 안내) 움직인다.
+         * @details 연결이 끊기기 전에 "왜" 를 전하는 길이다 — 끊김 패킷에는 사유가 실리지 않는다. 클라이언트는 `tryGetShutdownNotification` 로 읽고 사유에 맞게(재접속 · 점검 안내) 움직인다.
          */
-        void sendShutdownNotice( const GameShutdownNotice& notification );
+        void sendShutdownNotification( const GameShutdownNotification& notification );
         /** @brief 클라이언트가 받은 서버 종료 통지입니다. 받지 못했거나 클라이언트가 아니면 false 입니다. 다시 접속하면 지워집니다. */
-        [[nodiscard]] bool tryGetShutdownNotice( GameShutdownNotice& outNotification ) const;
+        [[nodiscard]] bool tryGetShutdownNotification( GameShutdownNotification& outNotification ) const;
         /** @brief 가장 새 서버 틱 번호입니다. 전용 서버는 끝낸 틱(`finishServerTick`), 클라이언트는 받은 틱입니다. 아직 모르면 false 입니다. */
         [[nodiscard]] bool tryGetServerTick( uint64& outTick ) const;
         /**
@@ -484,18 +484,18 @@ namespace sw
             optional<NetSessionParams>    _deferredListen{};                                          ///< 서버 — `startListening` 을 기다리는 인자(와이어 판을 섞은 것). 받기 시작하거나 닫으면 비운다
             NetSessionWireContent         _wireContent{};                                             ///< 열린 세션에 섞은 와이어 내용
             Subscription                  _worldTimeShare{};                                          ///< 열려 있는 동안 이 기계의 시간을 상대와 함께 쓴다(`GameTimeScaleSubsystem::shareWorldTime`)
-            GameShutdownNotice            _shutdownNotice{};                                          ///< 클라이언트 — 받은 서버 종료 통지(`_bShutdownNoticeKnown` 일 때만 뜻이 있다)
+            GameShutdownNotification      _shutdownNotification{};                                    ///< 클라이언트 — 받은 서버 종료 통지(`_bShutdownNotificationKnown` 일 때만 뜻이 있다)
             optional<NetDisconnectReason> _lostReason{};                                              ///< 클라이언트 — 서버를 잃었거나 거절당한 까닭
             uint64                        _digestSentRevision{ 0 };                                   ///< 클라이언트 — 합성 줄을 어디까지 보냈는가
             int32                         _digestServerConnection{ constant::invalid_index::kInt32 }; ///< 클라이언트 — 합성 줄을 보낼 연결. 음수면 붙어 있지 않다
             uint16                        _listenPort{ 0 };
             NetSessionRole                _role{ NetSessionRole::None };
-            uint8                         _bTicketBound{ SW_FALSE };            ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
-            uint8                         _bConnectFailureReported{ SW_FALSE }; ///< 클라이언트 — 연결 실패를 한 번 알렸다(다시 시도하는 시간 초과는 처음만 알린다)
-            uint8                         _bServerJoined{ SW_FALSE };           ///< 클라이언트 — 서버에 붙어 있다(`update` 가 본 사건으로)
-            uint8                         _bShutdownNoticeKnown{ SW_FALSE };    ///< 클라이언트 — 서버 종료 통지를 받았다
-            uint8                         _bServerTickKnown{ SW_FALSE };        ///< 서버 틱을 한 번이라도 끝냈거나(전용 서버) 받았다(클라이언트)
-            uint8                         _bFrameClockShown{ SW_FALSE };        ///< 클라이언트 호스트 — 로그 꼬리표를 붙여 두었다(서버가 아니게 되면 뗀다)
+            uint8                         _bTicketBound{ SW_FALSE };               ///< 티켓에 묶인 세션이다 — 서버는 모든 연결에 티켓을 요구하고, 클라이언트는 티켓을 내민다(티켓이 지워진 뒤에는 새 티켓 없이 다시 붙지 않는다)
+            uint8                         _bConnectFailureReported{ SW_FALSE };    ///< 클라이언트 — 연결 실패를 한 번 알렸다(다시 시도하는 시간 초과는 처음만 알린다)
+            uint8                         _bServerJoined{ SW_FALSE };              ///< 클라이언트 — 서버에 붙어 있다(`update` 가 본 사건으로)
+            uint8                         _bShutdownNotificationKnown{ SW_FALSE }; ///< 클라이언트 — 서버 종료 통지를 받았다
+            uint8                         _bServerTickKnown{ SW_FALSE };           ///< 서버 틱을 한 번이라도 끝냈거나(전용 서버) 받았다(클라이언트)
+            uint8                         _bFrameClockShown{ SW_FALSE };           ///< 클라이언트 호스트 — 로그 꼬리표를 붙여 두었다(서버가 아니게 되면 뗀다)
         };
         /** @brief 올린 복제 셈과 지난 보고에 실은 바이트입니다(늘어난 양 = 지금 − 지난 보고 때). */
         struct ReplicaStat
@@ -562,7 +562,7 @@ namespace sw
         friend struct NetMessageDelivery; // 표 처리기가 본문을 다 읽은 뒤 아래 receive 를 부른다
         // 엔진 영역 메시지(`EngineMessageHandler::handleNetMessage` 가 표로 나눈다). 부하 메시지(`Traffic`)는 받는 처리기가 없다
         NetHandleResult receive( NetSessionMessage::ServerTick, const NetMessageContext& context, const GameServerTickBody& body );
-        NetHandleResult receive( NetSessionMessage::ShutdownNotice, const NetMessageContext& context, const GameShutdownNotice& body );
+        NetHandleResult receive( NetSessionMessage::ShutdownNotification, const NetMessageContext& context, const GameShutdownNotification& body );
         NetHandleResult receive( NetSessionMessage::AssetDigest, const NetMessageContext& context, const GameAssetDigestBody& body );
         NetHandleResult receive( NetSessionMessage::Traffic, const NetMessageContext& context, BitReader& body );
         /** @brief 지난번 뒤에 바뀐 로드 축 조건 · 층 합성(`AssetComposition::collectTagDependentChanges`)을 한 줄씩 서버에 보냅니다(클라이언트). 접속 때는 번호를 0 으로 돌려 모두 보낸다. */

@@ -5,7 +5,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Character/Hit/IHitReceiver.h"
+#include "Engine/Character/Hit/IHittable.h"
 #include "Engine/Character/Hit/RagdollComponent.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -250,7 +250,7 @@ namespace sw
         if ( target.isPendingDestroy() || target.isActiveInHierarchy() == false )
             return;
         // 피해는 받는 쪽 하나가 먼저 정한다(쓰러지면 그 안에서 치명 사건을 낸다). 반응이 체력보다 먼저 돌지 않는다(언리얼 TakeDamage → OnTakeAnyDamage).
-        if ( IHitReceiver* const pReceiver = target.findInterface<IHitReceiver>() )
+        if ( IHittable* const pReceiver = target.findInterface<IHittable>() )
             pReceiver->receiveHit( hit );
         GameObjectEvents::broadcast( target, &GameObjectEvents::_hitReceived, hit );
     }

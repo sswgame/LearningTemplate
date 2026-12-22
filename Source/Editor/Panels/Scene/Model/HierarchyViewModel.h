@@ -76,7 +76,7 @@ namespace sw::editor
     };
 
     /** @brief 창이 gather 에 넘기는 트리 영역의 모양입니다(이번 프레임의 스크롤 — 세부를 채울 행 범위를 정한다). */
-    struct HierarchyRowWindow
+    struct HierarchyRowVisibleRange
     {
         HierarchyRowMetrics _stride{};                      ///< 행 높이(스타일)
         float32             _scrollY{ 0.0f };               ///< 트리 영역의 스크롤 위치
@@ -144,7 +144,7 @@ namespace sw::editor
          * @param filterText 검색 칸의 글(이번 프레임에 친 글이 이번 트리에 닿는다).
          * @details 주 선택이 밖(뷰포트 · 다른 창)에서 바뀌었으면 그 조상을 펼치고 그 행으로 스크롤하게 한다. 세부는 보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상에만 채운다.
          */
-        void gather( string_view filterText, const HierarchyRowWindow& window, HierarchyViewState& outState );
+        void gather( string_view filterText, const HierarchyRowVisibleRange& window, HierarchyViewState& outState );
 
         // ------------------------------------------------------------------------------
         // 보기만 바꾸는 명령 — 되돌리기 · 씬 dirty 에 남지 않는다
@@ -218,7 +218,7 @@ namespace sw::editor
         /** @brief 주 선택이 밖에서 바뀌었으면 그 조상을 펼치고 따라갈 행으로 둡니다. */
         void revealExternalSelection();
         /** @brief 세부를 채울 행 번호를 모읍니다(보이는 범위 · 이름 바꾸는 행 · 스크롤할 행과 그 조상, 정렬 · 겹침 없이). */
-        void collectDetailRows( const HierarchyRowWindow& window, vector<uint32>& outListRow ) const;
+        void collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outListRow ) const;
         /** @brief @p row 행의 세부를 @p outEntry 에 채웁니다. */
         void fillRowDetail( uint32 row, HierarchyRowEntry& outEntry ) const;
         /** @brief 행 [@p firstRow, @p endRow) 를 묶음 하나로 더합니다. 비면 더하지 않는다. */

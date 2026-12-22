@@ -37,7 +37,7 @@ namespace sw
     class AccountPresence;
     class IBalanceChangedListener;
     class ILedgerPolicy;
-    class IOfflinePushSender;
+    class IOfflinePushSink;
     class ServiceStore;
     class MetricCounter;
     class MetricRegistry;
@@ -53,7 +53,7 @@ namespace sw
         ServiceScheduler*        _pScheduler{ nullptr };           ///< 필수. 서버 조립의 예약 테이블이다. 없으면 기동 실패다
         AccountPresence*         _pPresence{ nullptr };            ///< 다른 서버에 붙은 계정을 찾고 알림을 넘긴다. 서버 한 대 구성(`OnlineServerTopology`)에서만 null 이다
         IBalanceChangedListener* _pBalanceNotification{ nullptr }; ///< 수령 · 만료 반환으로 바뀐 잔액을 그 계정에 알린다. 경제 키트가 없으면 null 이다
-        IOfflinePushSender*      _pOfflinePush{ nullptr };         ///< 접속하지 않은 계정의 기기 푸시이다(라이브 운영 키트). 없으면 오프라인 계정에는 알리지 않는다
+        IOfflinePushSink*        _pOfflinePush{ nullptr };         ///< 접속하지 않은 계정의 기기 푸시이다(라이브 운영 키트). 없으면 오프라인 계정에는 알리지 않는다
     };
 } // namespace sw
 

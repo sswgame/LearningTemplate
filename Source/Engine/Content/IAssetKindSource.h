@@ -36,7 +36,7 @@ namespace sw
         [[nodiscard]] virtual expected<string> resolveKind( string_view packRoot, string_view kind, string_view owner ) const = 0;
         /**
          * @brief 표를 다시 짓게 합니다. 팩을 붙이거나 떼고 색인을 다시 지은 뒤(`AssetManager::installAssetIndex`) 부른다. 다음 판정이 매니페스트를 한 번 다시 읽는다.
-         * @details 개발 구성이면 이때 팩마다 매니페스트 파일 감시를 다시 건다(`IContentFolderWatch`) — 에디터가 매니페스트를 고치면 표가 다시 지어진다. 게임 스레드에서 부른다.
+         * @details 개발 구성이면 이때 팩마다 매니페스트 파일 감시를 다시 건다(`IDirectoryWatcher`) — 에디터가 매니페스트를 고치면 표가 다시 지어진다. 게임 스레드에서 부른다.
          */
         virtual void invalidate() = 0;
         /** @brief 콘텐츠 팩 목록 밖에서 붙인 팩(모드 `mods/<id>`)을 표의 팩으로 더합니다. 붙인 쪽이 색인을 다시 짓기 전에 부른다(그 뒤의 `invalidate` 가 넣는다). */

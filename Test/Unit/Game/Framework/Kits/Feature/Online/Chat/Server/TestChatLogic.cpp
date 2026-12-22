@@ -19,8 +19,8 @@
 #include "Game/Framework/Runtime/Online/Bus/ServerBusTopic.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/MemoryCacheStore.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Report/Server/ServiceReportStore.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
@@ -123,7 +123,7 @@ namespace
     {
         ChatLogicDesc settings;
         settings._spam._refillInterval    = Duration::fromMilliseconds( 1000 );
-        settings._spam._repeatWindow      = Duration::fromMilliseconds( 10000 );
+        settings._spam._repeatSpan        = Duration::fromMilliseconds( 10000 );
         settings._spam._burstCount        = 10;
         settings._spam._maxRepeatCount    = 2;
         settings._maxChannelPerMember     = kChannelLimit;
@@ -348,7 +348,7 @@ SW_TEST_CASE( ChatLogicTest, InitializeNeedsDependenciesAndFiles )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
-    test::MemoryCacheRig            cache;
+    test::MemoryCacheRig  cache;
     ChatLogic             service;
     SW_EXPECT_FALSE( service.initialize( ChatLogicDependencies{}, ChatLogicDesc{} ) );
 
@@ -423,7 +423,7 @@ SW_TEST_CASE( ChatLogicTest, SendDeliversToMembers )
     SW_EXPECT_EQUAL( kServerA, sent._message._serverID );
     SW_EXPECT_TRUE( sent._message._kind == ChatChannelKind::World );
 
-    const vector<ChatTestDelivery>listDelivery = rig.takeDeliveries();
+    const vector<ChatTestDelivery> listDelivery = rig.takeDeliveries();
     SW_REQUIRE_EQUAL( size_t( 2 ), listDelivery.size() ); // 보낸 사람도 받는다 — 다른 창이 같은 채널을 볼 수 있다
     SW_EXPECT_EQUAL( string( "hello" ), listDelivery[1]._message._text );
 
@@ -583,7 +583,7 @@ SW_TEST_CASE( ChatLogicTest, BlockedSenderIsSilentlyDropped )
     SW_EXPECT_TRUE( rig.join( kBob ) == ChatResult::Ok );
 
     SW_EXPECT_TRUE( rig.send( kAlice, "hi" )._result == ChatResult::Ok );
-    const vector<ChatTestDelivery>listChannel = rig.takeDeliveries();
+    const vector<ChatTestDelivery> listChannel = rig.takeDeliveries();
     SW_REQUIRE_EQUAL( size_t( 1 ), listChannel.size() );
     SW_EXPECT_EQUAL( kAlice, listChannel[0]._recipientID );
 
@@ -654,7 +654,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperOnOneServer )
     SW_EXPECT_TRUE( whispered._result == ChatResult::Ok );
     SW_EXPECT_EQUAL( ChatMethod::Whisper::kID, whispered._method );
     SW_EXPECT_TRUE( whispered._message._kind == ChatChannelKind::Whisper );
-    const vector<ChatTestDelivery>listDelivery = rig.takeDeliveries();
+    const vector<ChatTestDelivery> listDelivery = rig.takeDeliveries();
     SW_REQUIRE_EQUAL( size_t( 1 ), listDelivery.size() );
     SW_EXPECT_EQUAL( kBob, listDelivery[0]._recipientID );
 
@@ -679,8 +679,8 @@ SW_TEST_CASE( ChatLogicTest, ChannelMessagesCrossServers )
 
     SW_EXPECT_TRUE( rigA.send( kAlice, "hello" )._result == ChatResult::Ok );
     rigA.poll();
-    const vector<ChatTestDelivery>listA = rigA.takeDeliveries();
-    const vector<ChatTestDelivery>listB = rigB.takeDeliveries();
+    const vector<ChatTestDelivery> listA = rigA.takeDeliveries();
+    const vector<ChatTestDelivery> listB = rigB.takeDeliveries();
     SW_REQUIRE_EQUAL( size_t( 1 ), listA.size() ); // 자기 서버의 것을 두 번 받지 않는다
     SW_REQUIRE_EQUAL( size_t( 1 ), listB.size() );
     SW_EXPECT_EQUAL( kBob, listB[0]._recipientID );
@@ -711,7 +711,7 @@ SW_TEST_CASE( ChatLogicTest, WhisperCrossesServers )
     SW_EXPECT_EQUAL( 1, rigA._service.getPendingCount() );
     rigA._presence.answer( kServerB );
     SW_EXPECT_TRUE( rigA.take( 1 )._result == ChatResult::Ok );
-    const vector<ChatTestDelivery>listB = rigB.takeDeliveries();
+    const vector<ChatTestDelivery> listB = rigB.takeDeliveries();
     SW_REQUIRE_EQUAL( size_t( 1 ), listB.size() );
     SW_EXPECT_EQUAL( kBob, listB[0]._recipientID );
 
@@ -1011,7 +1011,7 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesSentHistory )
 
 /**
  * @brief [ChatLogicTest] 채팅 탈퇴 훅(판 2)은 받기만 한 귓속말 채널도 지운다. 지운 계정이 작은 쪽인 채널(Alice-Bob)과 큰 쪽인 채널(Alice-Carol)이 모두 사라지고 남의 채널(Bob-Carol)은 남는다
- * @details 판이 1 보다 커서 계정 키트가 이 수정 전에 탈퇴한 계정에도 한 번 다시 부른다(`LoginStoreLogicTest.RaisedAfterDeleteHookRunsAgainForDeletedAccounts`). 다시 불러도 같다.
+ * @details 판이 1 보다 커서 계정 키트가 이 수정 전에 탈퇴한 계정에도 한 번 다시 부른다(`LoginStoreLogicTest.RaisedDeletionHookRunsAgainForDeletedAccounts`). 다시 불러도 같다.
  *          참여자 색인은 Alice 의 줄과 상대 쪽 짝 줄이 함께 지워져 Bob-Carol 의 줄 둘만 남는다.
  *          변이: 귓속말 채널을 보낸 사람 색인으로만 고르면 Alice 가 보낸 줄이 없어 두 채널이 남고, 판을 1 로 두면 지난 탈퇴 계정의 채널이 남는다.
  */
@@ -1029,11 +1029,11 @@ SW_TEST_CASE( ChatLogicTest, AccountDeletionErasesReceivedOnlyWhispers )
     SW_REQUIRE_EQUAL( 6, database.countRecords( participantTable ) ); // 채널 셋 × 참여자 둘을 기록과 같은 트랜잭션에 넣었다
 
     ChatTestUtil::finishParticipantBackfill( database );
-    const AfterDeleteAccountMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAfterDeleteAccountVersion> hook{ &rig._service }; // 키트가 등록하는 훅과 같은 꼴
-    SW_EXPECT_TRUE( hook.getVersion() > IAfterDeleteAccount::kFirstVersion );
+    const AccountDeletionHookMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAccountDeletionHookVersion> hook{ &rig._service }; // 키트가 등록하는 훅과 같은 꼴
+    SW_EXPECT_TRUE( hook.getVersion() > IAccountDeletionHook::kFirstVersion );
     for ( int32 callIndex = 0; callIndex < 2; ++callIndex )
     {
-        SW_REQUIRE_TRUE( hook.afterDeleteAccount( database, kAlice, kNow ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( hook.accountDeletionHook( database, kAlice, kNow ) == ServiceStoreResult::Ok );
         SW_EXPECT_EQUAL( 1, database.countRecords( historyTable ) );
         SW_EXPECT_EQUAL( 2, database.countRecords( participantTable ) );
         SW_EXPECT_TRUE( rig.history( kBob, ChatChannelID::makeWhisper( kAlice, kBob ) )._listHistory.empty() );
@@ -1116,7 +1116,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     entry._name     = "chat";
     entry._settings = R"({ "_bannedWordsFile": "", "_ignoredCharactersFile": "Config/Server/chat_ignored_characters.txt",
 "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
-"_spam": { "_refillInterval": 1000, "_repeatWindow": 10000, "_burstCount": 5, "_maxRepeatCount": 2 } })";
+"_spam": { "_refillInterval": 1000, "_repeatSpan": 10000, "_burstCount": 5, "_maxRepeatCount": 2 } })";
     ChatKitConfig kitConfig;
     SW_EXPECT_FALSE( entry.readSettings( kitConfig ) );
 
@@ -1125,7 +1125,7 @@ SW_TEST_CASE( ChatLogicTest, ChannelAndReportLimitsAreRequired )
     MemoryServiceStore    store( &database );
     ServiceScheduler      scheduler;
     FakeDirectory         directory;
-    test::MemoryCacheRig            cache;
+    test::MemoryCacheRig  cache;
     ChatLogic             service;
     scheduler.initialize( store, 1 );
     ChatLogicDependencies dependencies;

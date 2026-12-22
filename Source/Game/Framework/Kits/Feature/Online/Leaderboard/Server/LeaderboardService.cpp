@@ -5,7 +5,7 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
-#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSender.h"
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSink.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlinePushRelay.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
@@ -149,7 +149,7 @@ namespace sw
         _pService->takeCompletions( _listCompletionScratch );
         for ( LeaderboardCompletion& completion : _listCompletionScratch )
         {
-            if ( completion._requestTag == LeaderboardScoreSender::kRequestTag )
+            if ( completion._requestTag == LeaderboardScoreSink::kRequestTag )
             {
                 // 게임 서버의 제출이라 답할 호출이 없다 — 남지 못한 점수를 소리 없이 잃지 않게 로그에 남긴다.
                 if ( completion._result == LeaderboardResult::Ok )

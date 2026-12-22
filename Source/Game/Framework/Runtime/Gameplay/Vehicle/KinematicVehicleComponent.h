@@ -18,7 +18,7 @@
 #include "Engine/Object/Component/SceneTeleportCursor.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Character/Movement/IBoostReceiver.h"
+#include "Game/Framework/Runtime/Character/Movement/IBoostable.h"
 #include "Game/Framework/Runtime/Character/Movement/KinematicVehicleMotor.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
@@ -55,7 +55,7 @@ namespace sw
         void onTick( TickContext& context ) override;
         /** @brief 모터의 자리를 옮깁니다 — 모터가 자리를 정하고 트랜스폼은 따라간다. */
         void onWorldOriginShifted( const float3& delta ) override;
-        /** @brief `IBoostReceiver` 포트의 몸통입니다 — @p duration 동안 모터의 부스트(`KinematicVehicleMotor::startBoost`)를 겁니다. 시간이 0 이하이거나 튜닝이 부스트 모듈을 쓰지 않으면 false 입니다. */
+        /** @brief `IBoostable` 포트의 몸통입니다 — @p duration 동안 모터의 부스트(`KinematicVehicleMotor::startBoost`)를 겁니다. 시간이 0 이하이거나 튜닝이 부스트 모듈을 쓰지 않으면 false 입니다. */
         [[nodiscard]] bool receiveBoost( Duration duration );
         /** @brief 모터 상태(속도 · 드리프트 · 부스트 …, 자리는 절대)입니다. 튜닝을 읽은 뒤(`onBeginPlay`)에 되돌린다. */
         SW_DECLARE_STATE_IO_IN_PLACE();
@@ -134,7 +134,7 @@ namespace sw
         PROPERTY( Transient )
         uint8 _bReady : 1; ///< 튜닝 · 땅 · 레일을 갖춰 달리는 중이다(시작이 오류였으면 꺼짐). 런타임만 읽어 getter 가 없고 테스트는 반사 칸으로 읽는다
 
-        PROPERTY( Interface = IBoostReceiver )
+        PROPERTY( Interface = IBoostable )
         BoostReceiverPort<KinematicVehicleComponent> _boostReceiverPort{ *this };
     };
 } // namespace sw

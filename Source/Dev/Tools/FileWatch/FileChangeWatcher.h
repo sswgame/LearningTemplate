@@ -56,12 +56,12 @@ namespace sw
 
     /**
      * @class FileChangeWatcher
-     * @brief 파일 머리말 참고. 호스트 개발 계층(`HostDevLayer`)이 값으로 들고, 개발 도구가 프레임 끝에 `update` 를 한 번 부른다. 게임 스레드에서만 씁니다.
+     * @brief 파일 머리말 참고. 호스트 개발 계층(`DevToolsModule`)이 값으로 들고, 개발 도구가 프레임 끝에 `update` 를 한 번 부른다. 게임 스레드에서만 씁니다.
      */
     class SW_DEV_TOOLS_API FileChangeWatcher
     {
     public:
-        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 에셋 리로드가 찾는다(개발 계층 `HostDevLayer` 가 호스트 범위에 드러낸다)
+        static constexpr SubsystemModuleVisibility kModuleVisibility = SubsystemModuleVisibility::HostModules; ///< 에디터의 에셋 리로드가 찾는다(개발 계층 `DevToolsModule` 가 호스트 범위에 드러낸다)
 
         /** @brief 루트 하나를 볼 감시자를 만드는 함수입니다(없으면 nullptr). 테스트가 OS 없는 감시자를 준다. */
         using CreateWatcherDelegate = Delegate<unique_ptr<FileWatcher>()>;

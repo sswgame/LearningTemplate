@@ -24,7 +24,7 @@
 #include "Dev/Tools/Diagnostics/FileReadDiagnostics.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
 #include "Dev/Tools/FileWatch/FileChangeWatcher.h"
-#include "Dev/Tools/IDevToolsClientPart.h"
+#include "Dev/Tools/IDevToolsClientSubsystem.h"
 #include "Dev/Tools/Maintenance/SavedCleanupSubsystem.h"
 #include "Dev/Tools/Network/NetEmulationSubsystem.h"
 #include "Dev/Tools/Network/NetListenLaunchSubsystem.h"
@@ -108,7 +108,7 @@ namespace sw
         struct DevToolsHostSubsystemInternal
         {
             /** @brief 누수 기준선 질의의 답입니다 — 스위치를 그 자리에서 읽는다(`MemoryProfiler::registerLeakBaselineDetailQuery`). */
-            static LeakWindowDetail queryLeakBaselineDetail() { return gv_leakWindowFullStacks ? LeakWindowDetail::FullStacks : LeakWindowDetail::TagTotals; }
+            static LeakSpanDetail queryLeakBaselineDetail() { return gv_leakWindowFullStacks ? LeakSpanDetail::FullStacks : LeakSpanDetail::TagTotals; }
 
             /** @brief `-gv_dumpReflection` 요청이 있으면 그 이름들의 등록 내용을 로그로 남기고 요청을 비웁니다. */
             static void dumpPendingReflection()
@@ -134,7 +134,7 @@ namespace sw
     DevToolsHostSubsystem::DevToolsHostSubsystem( FileChangeWatcher& fileWatch )
         : _fileWatch{ fileWatch }
         , _pConsole{}
-        , _pContentFolderWatch{ make_unique<ContentFolderWatcher>( fileWatch ) }
+        , _pContentFolderWatcher{ make_unique<ContentFolderWatcher>( fileWatch ) }
         , _pFileReadDiagnostics{ make_unique<FileReadDiagnostics>() }
         , _leakBaselineDetailQuery{ MemoryProfiler::registerLeakBaselineDetailQuery( &DevToolsHostSubsystemInternal::queryLeakBaselineDetail ) } // 기동 기준선(엔진 초기화 끝 · 헤드리스 진입)보다 먼저다 — 호스트 범위가 엔진보다 먼저 선다
         , _frameHitchInjection{}
@@ -244,7 +244,7 @@ namespace sw
             RenderDocCapture::initialize( pCommandLine != nullptr && pCommandLine->isArgumentProvided( DevToolsArguments::kRenderdoc ) );
         // 오래된 실행 산출물(`Saved` — 자동화 실행 · 로그 · 스크린샷 · 트레이스 …)을 자기 스레드에서 지운다.
         (void)startup.emplaceSubsystem<SavedCleanupSubsystem>();
-        // 리로드 결과 집계 — 설정 · 셰이더 · 에디터 에셋 리로드가 결과를 적는다(`reload.status`). 리로드 주인보다 먼저 선다(셰이더 라이브 리로드는 클라이언트 부분 `IDevToolsClientPart` 가 세운다).
+        // 리로드 결과 집계 — 설정 · 셰이더 · 에디터 에셋 리로드가 결과를 적는다(`reload.status`). 리로드 주인보다 먼저 선다(셰이더 라이브 리로드는 클라이언트 부분 `IDevToolsClientSubsystem` 가 세운다).
         (void)startup.emplaceSubsystem<HotReloadTrackerSubsystem>();
         // 설정 파일 리로드는 서버에도 선다. 헤드리스 작업은 프레임을 돌지 않아 리로드할 자리가 없다 — `Config/` 감시를 걸지 않는다.
         const bool             bHeadless      = pCommandLine != nullptr && CommandletRegistration::isAnyRequested( *pCommandLine );
@@ -277,8 +277,8 @@ namespace sw
                 pUserSettings->setUserFilePath( gv_userSettingsFile.getPath() );
         }
         // 클라이언트 전용 부분(셰이더 라이브 리로드 · 디버그 HUD) — 전용 서버는 그 소스를 짓지 않아 창구가 없다.
-        if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
-            pClientPart->addStartupSubsystems( startup );
+        if ( IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find() )
+            pClientSubsystem->addStartupSubsystems( startup );
     }
 
     void DevToolsHostSubsystem::onAfterSceneTick( [[maybe_unused]] const EngineFrameContext& context )
@@ -293,8 +293,8 @@ namespace sw
                 pServerPose->update( pSceneManager->getActiveScene(), engine::getSubsystem<DebugDrawQueueSubsystem>() );
         }
         InputMap* const pShellMap = engine::getSubsystem<DebugKeyActionsSubsystem>().getInputMap(); // 호스트 루프가 처음 돌리기 전에는 nullptr
-        if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
-            pClientPart->onAfterSceneTick( pShellMap ); // 디버그 HUD(클라이언트 전용)
+        if ( IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find() )
+            pClientSubsystem->onAfterSceneTick( pShellMap ); // 디버그 HUD(클라이언트 전용)
         // 게임 창 콘솔 — 호스트가 이번 프레임의 디버그 키 액션을 갱신한 뒤다(App 루프가 `beginFrame` 뒤에 갱신한다).
         if ( _pConsole != nullptr )
             _pConsole->update( pShellMap );
@@ -315,11 +315,11 @@ namespace sw
         if ( ProfilerLaunchSubsystem* const pProfilerSwitches = engine::findSubsystem<ProfilerLaunchSubsystem>() )
             pProfilerSwitches->onFrameEnd(); // 느린 프레임 자동 캡처(`-gv_traceSlowTickMs`)
         // 셰이더 재컴파일 · 강제 리로드 단축키(`gv_shaderHotReload`) · 시작 인자 사진 — 클라이언트 전용 부분이 한다. 먼저 끝난 쪽의 종료 코드를 돌려준다.
-        if ( IDevToolsClientPart* const pClientPart = IDevToolsClientPart::find() )
-            exitCode = EngineFrameHookList::keepFirstExit( exitCode, pClientPart->onFrameEnd() );
+        if ( IDevToolsClientSubsystem* const pClientSubsystem = IDevToolsClientSubsystem::find() )
+            exitCode = EngineFrameHookList::keepFirstExit( exitCode, pClientSubsystem->onFrameEnd() );
         // 파일 감시 — 프로세스의 감시(설정 · 데이터 폴더 · 에디터 에셋 · 모듈 빌드 스탬프)를 여기서 한 번 나눠 준다.
         _fileWatch.update( MonotonicClock::now() );
-        _pContentFolderWatch->update(); // 기능 · 게임이 건 데이터 폴더 감시(외형 데이터 등)
+        _pContentFolderWatcher->update(); // 기능 · 게임이 건 데이터 폴더 감시(외형 데이터 등)
         // 부모 프로세스(에디터의 멀티 프로세스 재생)가 표준 입력으로 보낸 줄 — 프레임마다 처리하고(종료 아닌 줄은 콘솔 명령), 종료 낱말은 정상 종료다. 먼저 낸 코드(측정 실패)를 덮지 않는다.
         const bool bQuitRequested = _pConsole != nullptr && _pConsole->pollStandardInputCommands();
         return EngineFrameHookList::keepFirstExit( exitCode, bQuitRequested ? EngineFrameExit{ ProcessExitCode::Passed } : kEngineFrameRunning );

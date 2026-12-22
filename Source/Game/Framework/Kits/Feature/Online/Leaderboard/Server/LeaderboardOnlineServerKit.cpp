@@ -7,13 +7,13 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
-#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSender.h"
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSink.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardService.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
@@ -37,8 +37,8 @@ namespace sw
                 : _pCatalog{}
                 , _service{}
                 , _server{}
-                , _scoreSender{ _service }
-                , _afterDeleteAccount{ &_service }
+                , _scoreSink{ _service }
+                , _accountDeletionHook{ &_service }
             {
             }
 
@@ -68,7 +68,7 @@ namespace sw
                     .and_then( [&]
                 { return exposeInterface<IAccountStatSource>( context, entry, _service ); } )
                     .and_then( [&]
-                { return exposeInterface<ILeaderboardScoreSender>( context, entry, _scoreSender ); } ) // 전용 서버의 게임이 판의 점수를 낸다
+                { return exposeInterface<ILeaderboardScoreSink>( context, entry, _scoreSink ); } ) // 전용 서버의 게임이 판의 점수를 낸다
                     .and_then( [&]
                 { return addTTLRule( context, entry, scoreRule, kitConfig._pastScoreTTL ); } )
                     .and_then( [&]
@@ -98,7 +98,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 통계 · 업적 · 점수 · 시즌 결과와 캐시 순위 · 이름을 지운다(`LeaderboardLogic::deleteAccount`). */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 기록 쓰기. */
             int32 getOpenJobCount() const override { return _service.getPendingCount(); }
@@ -138,11 +138,11 @@ namespace sw
             }
 
         private:
-            SharedAssetRef<LeaderboardCatalog>                                                                               _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
-            LeaderboardLogic                                                                                                 _service;
-            LeaderboardService                                                                                               _server;
-            LeaderboardScoreSender                                                                                           _scoreSender;        ///< `_service` 를 빌린다(뒤에 선언)
-            AfterDeleteAccountMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount; ///< `_service` 를 빌린다(뒤에 선언)
+            SharedAssetRef<LeaderboardCatalog>                                                                                 _pCatalog; ///< 설정 `_catalog` 의 공유 캐시 한 벌(없으면 nullptr)
+            LeaderboardLogic                                                                                                   _service;
+            LeaderboardService                                                                                                 _server;
+            LeaderboardScoreSink                                                                                               _scoreSink;           ///< `_service` 를 빌린다(뒤에 선언)
+            AccountDeletionHookMember<LeaderboardLogic, &LeaderboardLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook; ///< `_service` 를 빌린다(뒤에 선언)
         };
     } // namespace
 } // namespace sw

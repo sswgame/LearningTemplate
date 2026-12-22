@@ -268,7 +268,7 @@ namespace sw::editor
         if ( pIdentityRules->load( ProcessRoots::get()._project ) )
             _pIdentityRules = pIdentityRules; // 못 읽으면 이유는 load 가 남겼다 — 색인은 기동 때 것 그대로다
 
-        FileChangeWatcher&       fileWatch = getSubsystem<FileChangeWatcher>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`HostDevLayer`)을 세운다. 없으면 호스트 결함이라 멈춘다
+        FileChangeWatcher&       fileWatch = getSubsystem<FileChangeWatcher>(); // 필수 — 에디터가 서는 호스트는 늘 개발 계층(`DevToolsModule`)을 세운다. 없으면 호스트 결함이라 멈춘다
         const FileChangeDelegate fileWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetFileChanged, this ) };
         const FileChangeDelegate treeWatchDelegate{ SW_DELEGATE_METHOD( FileChangeDelegate, &AssetHotReloadSubsystem::onAssetTreeChanged, this ) };
         const AbsolutePath&      rootFolder = editor::getSubsystem<AssetPaths>().getRootFolderPath();

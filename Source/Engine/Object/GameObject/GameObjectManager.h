@@ -85,7 +85,7 @@ namespace sw
         friend class Component;                 ///< 파생 기록은 주인 자신만 적는다(`Component::recordDerived`)
 
         /**
-         * @brief @p derived 를 @p spawner 가 @p key 로 세운 파생으로 적습니다(`DerivedSpawnLedger::record`). 이미 적힌 것이면 주인과 열쇠를 새로 적습니다(풀에서 다시 꺼냄).
+         * @brief @p derived 를 @p spawner 가 @p key 로 세운 파생으로 적습니다(`DerivedObjectRegistry::record`). 이미 적힌 것이면 주인과 열쇠를 새로 적습니다(풀에서 다시 꺼냄).
          * @details 남의 컴포넌트를 주인으로 적는 길을 막으려고 비공개로 둔다. 적는 길은 `Component::recordDerived` · `Component::spawnDerived` 다.
          */
         void recordDerivedSpawn( GameObject& derived, const Component& spawner, DerivedKey key );

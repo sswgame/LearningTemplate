@@ -11,9 +11,9 @@
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStoreDriver.h"
 #include "Game/Framework/Runtime/Online/Directory/ServerRecord.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -102,9 +102,9 @@ namespace
             addKitEvent( kName, context._pRouter != nullptr ? "start" : "start-without-router" );
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override { addKitEvent( kName, "stop" ); }
-        void                           shutdown() override { addKitEvent( kName, "shutdown" ); }
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override { addKitEvent( kName, "stop" ); }
+        void                            shutdown() override { addKitEvent( kName, "shutdown" ); }
 
     private:
         TestDirectory _directory;
@@ -142,9 +142,9 @@ namespace
             addKitEvent( kName, interfaces.get<ITestDirectory>().isAccountOnline( 7 ) ? "start" : "start-without-directory" );
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override { addKitEvent( kName, isStarted() ? "stop" : "stop-unstarted" ); }
-        void                           shutdown() override { addKitEvent( kName, "shutdown" ); }
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override { addKitEvent( kName, isStarted() ? "stop" : "stop-unstarted" ); }
+        void                            shutdown() override { addKitEvent( kName, "shutdown" ); }
 
     private:
         uint8 _bFailStart : 1;
@@ -168,9 +168,9 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override { addKitEvent( kName, "stop" ); }
-        void                           shutdown() override { addKitEvent( kName, "shutdown" ); }
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override { addKitEvent( kName, "stop" ); }
+        void                            shutdown() override { addKitEvent( kName, "shutdown" ); }
     };
 
     /** @brief 걸리지 않은 인터페이스를 필수로 받는 키트입니다. 런타임이 이 키트의 `initialize` 를 부르면 안 된다. */
@@ -191,8 +191,8 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override { addKitEvent( kName, "stop" ); }
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override { addKitEvent( kName, "stop" ); }
     };
 
     /** @brief 서버끼리 나누는 인터페이스(`ITestSilent`)를 선택으로 받는 키트입니다. 서버 한 대에서는 없어도 서고, 여러 대에서는 서지 않아야 한다. */
@@ -213,8 +213,8 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override {}
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override {}
     };
 
     /** @brief 디렉터리를 순서 없이 받는 키트입니다. 의존이 아니어도 `start` 는 모든 키트의 `initialize` 뒤라 찾는다. */
@@ -236,8 +236,8 @@ namespace
             addKitEvent( kName, unordered.find<ITestDirectory>() != nullptr ? "start" : "start-without-directory" );
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override {}
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override {}
     };
 
     /**
@@ -245,7 +245,7 @@ namespace
      * @details 선언하지 않은 형식을 꺼내면(`interfaces.find<AccountPresence>()`) `static_assert` 로 컴파일이 멈추므로 실행 테스트로는 재지 않는다.
      */
     class TypeListTestKit final
-        : public OnlineServerKit<OnlineKitRequired<ITestDirectory, IAccountDirectory>, OnlineKitOptional<const IAccountBlockList, IOfflinePushSender>, OnlineKitUnordered<const ILedgerPolicy>>
+        : public OnlineServerKit<OnlineKitRequired<ITestDirectory, IAccountDirectory>, OnlineKitOptional<const IAccountBlockList, IOfflinePushSink>, OnlineKitUnordered<const ILedgerPolicy>>
     {
     public:
         [[nodiscard]] expected<void> initialize( OnlineServerKitContext& context, const OnlineServerKitEntry& entry, const Dependencies& ) override
@@ -259,8 +259,8 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override {}
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override {}
     };
 
     /** @brief 여러 키트가 저마다 하나씩 내는 인터페이스입니다(`IConnectAdmission` 의 모양). 목록 밖 키트(`test.other`)는 걸지 못한다. */
@@ -306,8 +306,8 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override {}
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override {}
 
     private:
         ITestImplementation _implementation;
@@ -333,8 +333,8 @@ namespace
             (void)context;
             return {};
         }
-        const sw::IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; } // 테스트 키트는 표가 없다
-        void                           stop() override {}
+        const sw::IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; } // 테스트 키트는 표가 없다
+        void                            stop() override {}
     };
 
     /** @brief 서버 색인 읽기의 답을 받아 둡니다(라우터 델리게이트는 멤버 함수다). */

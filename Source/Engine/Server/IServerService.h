@@ -50,12 +50,12 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct ServerShutdownNotice
+     * @struct ServerShutdownNotification
      * @brief 서버가 종료 드레인에 들어가며 서비스 · 키트에 알리는 것입니다(`IServerService::beginShutdown`, 온라인 키트의 `IOnlineServerKit::beginShutdown`).
      * @details 언리얼 `AGameModeBase::HandleDisconnect` · 유니티 Multiplay 의 "서버가 곧 내려간다" 통지처럼, 키트가 진행 중인 매치 · 거래를 마무리하고 클라이언트에 끊김 사유를
      *          알릴 기회다. 기다림은 `_graceSeconds` 안에서 `getOpenJobCount` 가 0 이 될 때까지다. 0 이면 알리기만 하고 바로 내려간다.
      */
-    struct ServerShutdownNotice
+    struct ServerShutdownNotification
     {
         ShutdownCause _cause{ ShutdownCause::None };
         uint32        _graceSeconds{ 0 }; ///< 접속이 비기를 기다릴 최대 시간(서버 설정 `_drainWait`)
@@ -95,6 +95,6 @@ namespace sw
          */
         virtual int32 getOpenJobCount() const = 0;
         /** @brief 종료 드레인이 시작될 때 한 번 불립니다. 새 일을 받지 않고 진행 중인 일을 마무리하며 클라이언트에 사유를 알립니다. */
-        virtual void beginShutdown( const ServerShutdownNotice& notification ) = 0;
+        virtual void beginShutdown( const ServerShutdownNotification& notification ) = 0;
     };
 } // namespace sw

@@ -1095,7 +1095,7 @@ namespace sw
         void shutdownSubsystem() override { _provider.retire(); }
 
         /** @brief 공개할 제공자입니다(`ModuleSubsystemRegistration` 이 `INetSecurityProvider` 로 공개한다). 이 서브시스템과 수명이 같습니다. */
-        OpenSSLNetSecurityProvider& getPublishedPart() { return _provider; }
+        OpenSSLNetSecurityProvider& getPublishedProvider() { return _provider; }
 
     private:
         OpenSSLNetSecurityProvider _provider;

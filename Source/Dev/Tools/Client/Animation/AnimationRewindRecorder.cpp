@@ -16,7 +16,7 @@
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Animation/Scene/IAnimationFrameObserver.h"
+#include "Engine/Animation/Scene/IAnimationFrameHook.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -41,8 +41,8 @@ namespace sw
         struct AnimationRewindRecorderInternal
         {
             /** @brief 기록 창 길이의 하한입니다. 기본값은 `gv_animationRewindSeconds` 하나다. */
-            static constexpr Duration kMinWindow = Duration::fromMilliseconds( 100 );
-            static Duration           clampWindow( Duration window ) { return window < kMinWindow ? kMinWindow : window; }
+            static constexpr Duration kMinRecordSpan = Duration::fromMilliseconds( 100 );
+            static Duration           clampSpan( Duration window ) { return window < kMinRecordSpan ? kMinRecordSpan : window; }
 
             /** @brief 본 하나가 차지하는 바이트입니다(회전 넷 + 이동 셋, 스케일을 실으면 셋 더 — 모두 int16). */
             static constexpr uint32 kRotationTranslationBytes = 7 * sizeof( int16 );
@@ -177,16 +177,16 @@ namespace sw
         };
 
         /**
-         * @class AnimationRewindObserver
-         * @brief 애니메이션 시스템 하나에 붙는 되감기 관찰자입니다(`SW_ANIMATION_FRAME_OBSERVER`). 평가 앞에서 요청을 따르고 되감는 동안에는 평가 대신 기록된 포즈 · 상태를 걸며,
+         * @class AnimationRewindHook
+         * @brief 애니메이션 시스템 하나에 붙는 되감기 관찰자입니다(`SW_ANIMATION_FRAME_HOOK`). 평가 앞에서 요청을 따르고 되감는 동안에는 평가 대신 기록된 포즈 · 상태를 걸며,
          *        평가 뒤에 이번 프레임을 기록합니다.
          */
-        class AnimationRewindObserver final : public IAnimationFrameObserver
+        class AnimationRewindHook final : public IAnimationFrameHook
         {
         public:
-            static constexpr const utf8* kObserverName = "AnimationRewind";
+            static constexpr const utf8* kHookName = "AnimationRewind";
 
-            AnimationRewindObserver()
+            AnimationRewindHook()
                 : _recorder{}
                 , _scratchPose{}
                 , _listHandleScratch{}
@@ -194,7 +194,7 @@ namespace sw
             {
             }
 
-            const utf8* getObserverName() const override { return kObserverName; }
+            const utf8* getHookName() const override { return kHookName; }
 
             bool replaceEvaluation( AnimationSubsystem& system ) override
             {
@@ -282,9 +282,9 @@ namespace sw
             uint8                   _bApplied : 1;      ///< 지난 프레임에 되감기 포즈를 적용했다는 표시다. 되감기가 끝나면 다시 평가하게 한다
         };
 
-        unique_ptr<IAnimationFrameObserver> createRewindObserver()
+        unique_ptr<IAnimationFrameHook> createRewindHook()
         {
-            return make_unique<AnimationRewindObserver>();
+            return make_unique<AnimationRewindHook>();
         }
     } // namespace
 
@@ -306,12 +306,12 @@ namespace sw
         return &getFrame( low > 0 ? low - 1 : 0 );
     }
 
-    SW_ANIMATION_FRAME_OBSERVER( AnimationRewind, AnimationRewindObserver::kObserverName, &createRewindObserver );
+    SW_ANIMATION_FRAME_HOOK( AnimationRewind, AnimationRewindHook::kHookName, &createRewindHook );
 
     AnimationRewindRecorder* AnimationRewindRecorder::find( AnimationSubsystem& system )
     {
-        IAnimationFrameObserver* const pObserver = system.findFrameObserver( AnimationRewindObserver::kObserverName );
-        return pObserver != nullptr ? &static_cast<AnimationRewindObserver*>( pObserver )->getRecorder() : nullptr; // 이 이름은 이 파일의 등록만 쓴다
+        IAnimationFrameHook* const pHook = system.findFrameHook( AnimationRewindHook::kHookName );
+        return pHook != nullptr ? &static_cast<AnimationRewindHook*>( pHook )->getRecorder() : nullptr; // 이 이름은 이 파일의 등록만 쓴다
     }
 
     const AnimationRewindRecorder* AnimationRewindRecorder::find( const AnimationSubsystem& system )
@@ -325,7 +325,7 @@ namespace sw
         , _byteCount{ 0 }
         , _clock{ 0.0 }
         , _scrubTime{ 0.0 }
-        , _window{ AnimationRewindRecorderInternal::clampWindow( getRequestedWindowSeconds() ) }
+        , _window{ AnimationRewindRecorderInternal::clampSpan( getRequestedWindowSeconds() ) }
         , _bEnabled{ SW_FALSE }
         , _bScrubbing{ SW_FALSE }
         , _reserved{ 0 }
@@ -344,7 +344,7 @@ namespace sw
 
     void AnimationRewindRecorder::setRequestedWindowSeconds( Duration seconds )
     {
-        gv_animationRewindSeconds = AnimationRewindRecorderInternal::clampWindow( seconds ).toSecondsFloat32();
+        gv_animationRewindSeconds = AnimationRewindRecorderInternal::clampSpan( seconds ).toSecondsFloat32();
     }
 
     Duration AnimationRewindRecorder::getRequestedWindowSeconds()
@@ -357,7 +357,7 @@ namespace sw
         const bool bRequested = isRecordingRequested();
         if ( bRequested != isEnabled() )
             setEnabled( bRequested );
-        const Duration requestedSeconds = AnimationRewindRecorderInternal::clampWindow( getRequestedWindowSeconds() );
+        const Duration requestedSeconds = AnimationRewindRecorderInternal::clampSpan( getRequestedWindowSeconds() );
         if ( requestedSeconds != _window )
             setWindowSeconds( requestedSeconds );
     }
@@ -366,7 +366,7 @@ namespace sw
     {
         if ( _bEnabled == SW_FALSE )
             return;
-        trimToWindow();
+        trimToSpan();
         _clock += static_cast<float64>( deltaSeconds );
     }
 
@@ -379,8 +379,8 @@ namespace sw
 
     void AnimationRewindRecorder::setWindowSeconds( Duration seconds )
     {
-        _window = AnimationRewindRecorderInternal::clampWindow( seconds );
-        trimToWindow();
+        _window = AnimationRewindRecorderInternal::clampSpan( seconds );
+        trimToSpan();
     }
 
     AnimationRewindTrack& AnimationRewindRecorder::acquireTrack( const Component& target, AnimationRewindKind kind )
@@ -457,7 +457,7 @@ namespace sw
         _byteCount += AnimationRewindRecorderInternal::computeFrameBytes( frame );
     }
 
-    void AnimationRewindRecorder::trimToWindow()
+    void AnimationRewindRecorder::trimToSpan()
     {
         const float64 oldest = _clock - _window.toSeconds();
         for ( AnimationRewindTrack& track : _listTrack )

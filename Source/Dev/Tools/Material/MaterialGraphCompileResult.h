@@ -10,7 +10,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Dev/Tools/Material/MaterialGraphDef.h"
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
 #include "Engine/Config/ConfigFileID.h"
@@ -20,6 +19,9 @@
 
 namespace sw
 {
+    struct MaterialGraphDef;
+    struct MaterialGraphNodeDef;
+
     /** @struct MaterialGraphLayerLimits @brief 머티리얼 층의 상한입니다. 층마다 칸 · 텍스처 표본 · 섞기 줄이 늘어 셰이더 비용의 상한을 데이터로 둔다. */
     REFLECT()
     struct SW_DEV_TOOLS_API MaterialGraphLayerLimits

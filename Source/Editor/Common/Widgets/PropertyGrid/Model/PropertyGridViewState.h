@@ -113,7 +113,7 @@ namespace sw::editor
     };
 
     /** @brief 그리드가 gather 에 넘기는 그리기 영역입니다(이번 프레임의 스크롤 — 값을 채울 행을 정한다). 화면 좌표입니다. */
-    struct PropertyGridRowWindow
+    struct PropertyGridRowVisibleRange
     {
         float32 _originY{ 0.0f };      ///< 그리드가 그리기 시작하는 높이(커서)
         float32 _clipMinY{ 0.0f };     ///< 보이는 영역의 위
@@ -123,7 +123,7 @@ namespace sw::editor
         uint8   _bSkipOffscreen   : 1; ///< 화면 밖 행을 `Skipped` 로 넘긴다(끄면 모든 행에 값을 채운다)
         uint8   _bNameSkippedRows : 1; ///< `Skipped` 행에도 `_markName` 을 채운다(자체 테스트가 화면 밖 표식으로 스크롤해 오게)
 
-        PropertyGridRowWindow();
+        PropertyGridRowVisibleRange();
     };
 
     /** @brief 이번 프레임의 모두 펼치기 · 접기 요청입니다(보기 옵션 메뉴). */
@@ -137,7 +137,7 @@ namespace sw::editor
     /** @brief gather 한 번의 입력입니다. */
     struct PropertyGridGatherParams
     {
-        PropertyGridRowWindow        _window{};
+        PropertyGridRowVisibleRange  _window{};
         string_view                  _filterText{};                           ///< 검색 글
         const vector<hashed_string>* _pListDrawnName{ nullptr };              ///< 인스펙터 확장이 이미 그린 이름(다시 그리지 않는다). nullptr 이면 없다
         OpenAllRequest               _openAllRequest{ OpenAllRequest::None }; ///< 모두 펼치기 · 접기 요청

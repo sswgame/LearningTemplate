@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
 {
@@ -78,7 +78,7 @@ namespace sw
         {
             const InteractionCandidate& candidate = listCandidate[static_cast<size_t>( reachable._index )];
             const bool                  bVisible  = pLineOfSightScene == nullptr || candidate._bRequiresLineOfSight == SW_FALSE ||
-                                  ScenePhysicsWorldQuery{ *pLineOfSightScene }.hasLineOfSight( viewer._position, candidate._position, viewer._objectID, candidate._objectID );
+                                  ScenePhysicsRaycastQuery{ *pLineOfSightScene }.hasLineOfSight( viewer._position, candidate._position, viewer._objectID, candidate._objectID );
             if ( bVisible )
                 return reachable._index;
         }

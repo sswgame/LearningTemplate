@@ -34,7 +34,7 @@ CTEST_ITEMS = (_RUN_ITEM,)
 
 _TELEMETRY_LINKED_ID = "TelemetryUploadSubsystem.TelemetryLinked"
 _CRASH_SENT_ID = "TelemetryUploadSubsystem.CrashReportsSent"  # 본문 JSON: sent · folder
-_MAIN_LOOP_ID = "App.EnteringAppMainLoop"  # 기동을 마치고 프레임 루프에 들었다(`HostDevLayer::onMainLoopEntered`) — 무인 실행은 주 창을 띄우지 않아 창 줄이 없다
+_MAIN_LOOP_ID = "App.EnteringAppMainLoop"  # 기동을 마치고 프레임 루프에 들었다(`DevToolsModule::onMainLoopEntered`) — 무인 실행은 주 창을 띄우지 않아 창 줄이 없다
 _CONSENT_GIVEN_ID = "Telemetry.TelemetryConsentGivenSession"
 _FAKE_SESSION = "telemetrylocalrun"
 

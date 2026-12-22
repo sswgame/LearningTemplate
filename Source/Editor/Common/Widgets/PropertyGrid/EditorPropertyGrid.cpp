@@ -301,12 +301,12 @@ namespace sw::editor
         _skippedRowCount        = 0;
     }
 
-    PropertyGridRowWindow EditorPropertyGrid::makeRowWindow()
+    PropertyGridRowVisibleRange EditorPropertyGrid::makeRowVisibleRange()
     {
         // 보이는 영역은 그리는 창의 자르기 사각형이다(스크롤 · 도킹 · 팝업 모두 같다). 잰 적 없는 행은 한 줄 위젯 높이로 셈한다.
-        const ImGuiWindow*    pWindow = ImGui::GetCurrentWindowRead();
-        const ImGuiStyle&     style   = ImGui::GetStyle();
-        PropertyGridRowWindow window{};
+        const ImGuiWindow*          pWindow = ImGui::GetCurrentWindowRead();
+        const ImGuiStyle&           style   = ImGui::GetStyle();
+        PropertyGridRowVisibleRange window{};
         window._originY          = ImGui::GetCursorScreenPos().y;
         window._clipMinY         = pWindow->ClipRect.Min.y;
         window._clipMaxY         = pWindow->ClipRect.Max.y;
@@ -321,7 +321,7 @@ namespace sw::editor
     {
         resetFrameCounts();
         PropertyGridGatherParams params{};
-        params._window         = makeRowWindow();
+        params._window         = makeRowVisibleRange();
         params._filterText     = _propertyFilter.c_str();
         params._pListDrawnName = &listDrawnName;
         params._openAllRequest = _openAllRequest;

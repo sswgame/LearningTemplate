@@ -2,7 +2,7 @@
  * @file Engine/Presentation/UIViewModel.h
  * @brief 화면이 보여 주는 데이터(뷰모델)입니다. 게임 코드가 값을 넣고 바뀐 필드를 알립니다(UE5 MVVM 의 ViewModel 과 FieldNotify 에 해당).
  * @details UI 폴더가 아니라 표현 폴더(`Engine/Presentation`)에 둔다 — 게임 코드가 뷰모델을 들고 값을 넣는데, 그 게임 코드는 UI 를 짓지 않는 전용 서버도 짓는다.
- *          언리얼도 필드 통지(`INotifyFieldValueChanged`)는 UMG 가 아니라 CoreUObject 에 있다(기억). 관찰자(UI 의 바인딩 집합)는 `IUIViewModelObserver` 로 단다.
+ *          언리얼도 필드 통지(`INotifyFieldValueChanged`)는 UMG 가 아니라 CoreUObject 에 있다(기억). 관찰자(UI 의 바인딩 집합)는 `IUIViewModelListener` 로 단다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
@@ -33,11 +33,11 @@ namespace sw
 
     class UIViewModel;
 
-    /** @class IUIViewModelObserver @brief 뷰모델을 보는 쪽(UI 의 바인딩 집합)입니다. 뷰모델이 먼저 지워지면 알림을 받습니다. */
-    class IUIViewModelObserver
+    /** @class IUIViewModelListener @brief 뷰모델을 보는 쪽(UI 의 바인딩 집합)입니다. 뷰모델이 먼저 지워지면 알림을 받습니다. */
+    class IUIViewModelListener
     {
     public:
-        virtual ~IUIViewModelObserver() = default;
+        virtual ~IUIViewModelListener() = default;
 
         /** @brief @p viewModel 이 지워집니다. 묶은 것을 풉니다. */
         virtual void onViewModelDestroyed( UIViewModel& viewModel ) = 0;
@@ -103,9 +103,9 @@ namespace sw
         uint64 findFieldChangeSerial( const hashed_string& field ) const;
 
         /** @brief 이 뷰모델을 보는 쪽(바인딩 집합 · HUD)을 등록하고 그 구독을 돌려줍니다(지울 때 알립니다). 관찰자 하나에 구독 하나입니다. 구독이 사라지면 빠진다. */
-        [[nodiscard]] Subscription registerObserver( IUIViewModelObserver& observer )
+        [[nodiscard]] Subscription registerObserver( IUIViewModelListener& observer )
         {
-            return _onDestroyed.add( SW_DELEGATE_METHOD( DestroyedFunction, &IUIViewModelObserver::onViewModelDestroyed, &observer ) );
+            return _onDestroyed.add( SW_DELEGATE_METHOD( DestroyedFunction, &IUIViewModelListener::onViewModelDestroyed, &observer ) );
         }
 
     protected:

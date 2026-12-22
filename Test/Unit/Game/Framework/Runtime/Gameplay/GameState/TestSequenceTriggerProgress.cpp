@@ -249,7 +249,7 @@ SW_TEST_CASE( SequenceTriggerProgressTest, SpawnInsideIgnoreSkipsABodyBornInside
         manager.update( GameSeconds{ kFrame / 64.0f } ); // 고정 스텝보다 훨씬 짧은 프레임
         ++frameCount;
     }
-    SW_REQUIRE_TRUE( frameCount > static_cast<uint32>( TriggerSpawnWindow::kFrames ) );
+    SW_REQUIRE_TRUE( frameCount > static_cast<uint32>( TriggerSpawnInterval::kFrames ) );
     manager.update( GameSeconds{ kFrame } );
     SW_REQUIRE_EQUAL( 1u, physics.getOverlapTracker().getOverlapCount( pRider->getObjectID() ) ); // 진입은 왔다
     SW_EXPECT_FALSE( pTrigger->hasFired() );

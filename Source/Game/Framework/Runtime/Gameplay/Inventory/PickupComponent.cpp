@@ -12,7 +12,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 
@@ -68,7 +68,7 @@ namespace sw
 
     bool PickupComponent::onVolumeActivated( const GameObject& activator )
     {
-        if ( _bPickUpOnTouch == false || IItemReceiver::findForTarget( activator ) == nullptr )
+        if ( _bPickUpOnTouch == false || IItemCollector::findForTarget( activator ) == nullptr )
             return false;
         return giveTo( activator );
     }
@@ -77,7 +77,7 @@ namespace sw
     {
         if ( _item.isEmpty() )
             return false;
-        IItemReceiver* const pReceiver = IItemReceiver::findForTarget( target );
+        IItemCollector* const pReceiver = IItemCollector::findForTarget( target );
         if ( pReceiver == nullptr || pReceiver->receiveStack( _item ) != ItemGrantResult::Granted )
         {
             SW_LOG_WARNING_ID( "Pickup.NotGranted", "'%#' could not pick up %# x%# (%#) - it stays", target.getName().c_str(), _item._itemID.c_str(), _item._count,

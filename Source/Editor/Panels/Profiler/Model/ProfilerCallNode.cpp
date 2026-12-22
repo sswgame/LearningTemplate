@@ -47,7 +47,7 @@ namespace sw::editor
         } );
     }
 
-    void ProfilerCallTreeWindow::reset( uint32 frameCapacity )
+    void ProfilerCallTreeVisibleRange::reset( uint32 frameCapacity )
     {
         _frameCapacity = MathUtil::max( frameCapacity, 1u );
         _listNode.clear();
@@ -58,7 +58,7 @@ namespace sw::editor
         _listNodeContribution.clear();
     }
 
-    void ProfilerCallTreeWindow::addFrame( const vector<ProfilerTimelineThread>& listThread )
+    void ProfilerCallTreeVisibleRange::addFrame( const vector<ProfilerTimelineThread>& listThread )
     {
         constexpr uint32     kNoParent = ProfilerCallNode::kNoParent;
         vector<Contribution> listContribution;     // 창이 프레임별로 보관하므로 이동해 넘긴다(재사용하지 않는다)
@@ -110,7 +110,7 @@ namespace sw::editor
         }
     }
 
-    uint32 ProfilerCallTreeWindow::getOrCreateContribution( vector<Contribution>& inoutListContribution, uint32 node )
+    uint32 ProfilerCallTreeVisibleRange::getOrCreateContribution( vector<Contribution>& inoutListContribution, uint32 node )
     {
         if ( _listNodeContribution.size() < _listNode.size() )
             _listNodeContribution.resize( _listNode.size(), ProfilerCallNode::kNoParent );
@@ -122,13 +122,13 @@ namespace sw::editor
         return _listNodeContribution[node];
     }
 
-    void ProfilerCallTreeWindow::refreshOrder()
+    void ProfilerCallTreeVisibleRange::refreshOrder()
     {
         ProfilerCallNode::sortChildrenByTotal( _listNode );
         ProfilerCallNode::collectRoots( _listNode, _listRoot );
     }
 
-    uint32 ProfilerCallTreeWindow::countLiveNodes() const
+    uint32 ProfilerCallTreeVisibleRange::countLiveNodes() const
     {
         uint32 count{ 0 };
         for ( const ProfilerCallNode& node : _listNode )
@@ -139,7 +139,7 @@ namespace sw::editor
         return count;
     }
 
-    uint32 ProfilerCallTreeWindow::getOrCreateNode( uint32 parent, uint32 threadIndex, uint32 slot, uint16 depth )
+    uint32 ProfilerCallTreeVisibleRange::getOrCreateNode( uint32 parent, uint32 threadIndex, uint32 slot, uint16 depth )
     {
         uint32 lastChild = ProfilerCallNode::kNoParent;
         if ( parent == ProfilerCallNode::kNoParent )
@@ -177,7 +177,7 @@ namespace sw::editor
         return nodeIndex;
     }
 
-    uint32 ProfilerCallTreeWindow::getOrCreateThread( const string& name )
+    uint32 ProfilerCallTreeVisibleRange::getOrCreateThread( const string& name )
     {
         const optional<uint32> found = VectorUtil::findIndex<uint32>( _listThreadName, name );
         if ( found.has_value() )

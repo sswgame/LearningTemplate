@@ -43,14 +43,14 @@ namespace
     EconomyPolicy makeEconomyPolicy()
     {
         EconomyPolicy policy;
-        policy._withdrawalWindow     = Duration::fromMilliseconds( 604800000 );
+        policy._withdrawalSpan       = Duration::fromMilliseconds( 604800000 );
         policy._refundCursorRetry    = Duration::fromMilliseconds( 30000 );
         policy._deliveryScanInterval = Duration::fromMilliseconds( 300000 );
         policy._deliveryAlarmMargin  = Duration::fromMilliseconds( 86400000 );
         policy._deliveryScanMaxCount = 200;
         policy._auditMinuteOfDay     = 270;
         policy._receiptRedeemLimit   = 1000; // 한 픽스처가 같은 계정으로 여러 번 지급한다. 창 한도는 `RedeemWindowIsPerAccount` 가 좁혀 본다
-        policy._receiptRedeemWindow  = Duration::fromMilliseconds( 60000 );
+        policy._receiptRedeemSpan    = Duration::fromMilliseconds( 60000 );
         return policy;
     }
 

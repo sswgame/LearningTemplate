@@ -6,8 +6,8 @@
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushNotificationDispatcher.h"
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
@@ -21,7 +21,7 @@ namespace sw
     namespace
     {
         /** @brief 푸시 발송기를 기반의 오프라인 푸시 창으로 내놓습니다. 우편함 키트가 접속하지 않은 계정의 새 우편에 부릅니다. */
-        class LiveOpsOfflinePush final : public IOfflinePushSender
+        class LiveOpsOfflinePush final : public IOfflinePushSink
         {
         public:
             explicit LiveOpsOfflinePush( PushNotificationDispatcher* pDispatcher )
@@ -55,7 +55,7 @@ namespace sw
                 , _dispatcher{}
                 , _offlinePush{ &_dispatcher }
                 , _providerSet{}
-                , _afterDeleteAccount{ &_dispatcher }
+                , _accountDeletionHook{ &_dispatcher }
             {
             }
 
@@ -72,7 +72,7 @@ namespace sw
                                                .and_then( [&]
                 { return registerServerService( context, entry, &_server ); } )
                                                .and_then( [&]
-                { return exposeInterface<IOfflinePushSender>( context, entry, _offlinePush ); } )
+                { return exposeInterface<IOfflinePushSink>( context, entry, _offlinePush ); } )
                                                .and_then( [&]
                 { return exposeInterface<ILiveEventControl>( context, entry, _service ); } )
                                                .and_then( [&]
@@ -97,7 +97,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 기기 푸시 토큰과 메모리에 남은 재시도 배달을 지운다(`PushNotificationDispatcher::deleteAccountWithDeliveries`). 운영 이벤트 정의 · 토픽 알림 표에는 계정이 없다. */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 요청. */
             int32 getOpenJobCount() const override { return _service.getPendingCount(); }
@@ -133,12 +133,12 @@ namespace sw
             }
 
         private:
-            LiveOpsLogic                                                                                                                                       _service;
-            LiveOpsService                                                                                                                                     _server;
-            PushNotificationDispatcher                                                                                                                         _dispatcher;
-            LiveOpsOfflinePush                                                                                                                                 _offlinePush; ///< 발송기를 빌려 쓰므로 뒤에 선언한다
-            OnlineProviderGroup<PushProviderConfig>                                                                                                            _providerSet;
-            AfterDeleteAccountMember<PushNotificationDispatcher, &PushNotificationDispatcher::deleteAccountWithDeliveries, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
+            LiveOpsLogic                                                                                                                                         _service;
+            LiveOpsService                                                                                                                                       _server;
+            PushNotificationDispatcher                                                                                                                           _dispatcher;
+            LiveOpsOfflinePush                                                                                                                                   _offlinePush; ///< 발송기를 빌려 쓰므로 뒤에 선언한다
+            OnlineProviderGroup<PushProviderConfig>                                                                                                              _providerSet;
+            AccountDeletionHookMember<PushNotificationDispatcher, &PushNotificationDispatcher::deleteAccountWithDeliveries, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
 } // namespace sw

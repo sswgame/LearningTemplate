@@ -148,7 +148,7 @@ namespace sw
             static constexpr uint32   kBakeAfterStillFrames = 30;
             static constexpr Duration kSpawnGraceTime       = Duration::fromMilliseconds( 300 ); ///< 갓 생성된 조각끼리의 충돌을 피해로 보지 않는 시간(초)이다.
             /// 미리 짓기 예산을 다시 채우는 창이다. 한 프레임(60 Hz 16.7 ms · 240 Hz 4.2 ms)보다 짧아 보통 프레임마다 채워지고, 아주 빠른 프레임에서는 몇 프레임에 한 번이 된다.
-            static constexpr Duration kLeafWarmWindow = Duration::fromMilliseconds( 4 );
+            static constexpr Duration kLeafWarmInterval = Duration::fromMilliseconds( 4 );
 
             /**
              * @brief 온전한 동안 잎 셰이프를 예산 안에서 미리 짓습니다. 다 짓지 못한 잎은 처음 깨질 때 바디를 만들며 짓습니다.
@@ -161,7 +161,7 @@ namespace sw
                     return;
                 // 창을 다시 여는 때만 벽시계다. 무엇을 지을지는 예산이 정하고, 결정적 실행이면 예산이 무제한이라 창과 무관하게 다 짓는다.
                 const MonotonicNanoseconds now = MonotonicClock::now();
-                if ( now - s_leafWarmBudget._windowStart >= kLeafWarmWindow )
+                if ( now - s_leafWarmBudget._windowStart >= kLeafWarmInterval )
                 {
                     s_leafWarmBudget._windowStart = now;
                     s_leafWarmBudget._budget      = FrameTimeBudget::fromMicroseconds( gv_fractureShapeWarmMicroseconds );

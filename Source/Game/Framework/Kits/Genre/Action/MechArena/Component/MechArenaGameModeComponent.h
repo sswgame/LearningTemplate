@@ -48,9 +48,9 @@ namespace sw
         float3 _position{ 0.0f, 0.0f, 0.0f };
     };
 
-    /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`MechArenaGameModeComponent::_listBotHand`) 원소로 실린다. */
+    /** @brief 컴퓨터 조종사의 손놀림입니다. 생각할 때 고른 옆걸음 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`MechArenaGameModeComponent::_listAIState`) 원소로 실린다. */
     REFLECT()
-    struct MechArenaBotHand
+    struct MechArenaAIState
     {
         REFLECT_BODY();
 
@@ -182,7 +182,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        vector<MechArenaBotHand> _listBotHand{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
+        vector<MechArenaAIState> _listAIState{}; ///< 조종사마다 하나(개수는 손 본문이 판과 견준다)
         PROPERTY( Transient )
         vector<MechArenaEvent> _listEvent;
         PROPERTY( RuntimeState )

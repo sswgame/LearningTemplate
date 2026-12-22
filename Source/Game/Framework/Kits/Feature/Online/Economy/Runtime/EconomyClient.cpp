@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClientState.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
 
 namespace sw
@@ -43,7 +43,7 @@ namespace sw
 
     void EconomyClient::applyLedgerBalances( Wallet& inoutWallet ) const
     {
-        EconomyMirror::applyToWallet( _listBalance, true, inoutWallet );
+        EconomyClientState::applyToWallet( _listBalance, true, inoutWallet );
     }
 
     int64 EconomyClient::getBalance( string_view assetID ) const

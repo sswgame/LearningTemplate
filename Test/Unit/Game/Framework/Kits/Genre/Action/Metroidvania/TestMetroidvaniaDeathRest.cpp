@@ -32,12 +32,12 @@ namespace
 {
     constexpr const utf8* kKillListField      = "_listKill";       ///< `MetroidvaniaDeathRestState` 의 `PROPERTY( RuntimeState )` 칸
     constexpr const utf8* kLostCurrencyField  = "_lostCurrency";
-    constexpr const utf8* kRiposteWindowField = "_riposteWindow";  ///< `MetroidvaniaDuelist` 의 칸
+    constexpr const utf8* kRiposteSpanField = "_riposteSpan";  ///< `MetroidvaniaDuelist` 의 칸
     constexpr const utf8* kGuardingField      = "_bGuarding";
 
     size_t countKills( const sw::MetroidvaniaDeathRestState& state ) { return sw::test::ReflectedFieldRead::readReference<sw::vector<sw::MetroidvaniaKillRecord>>( state, kKillListField ).size(); }
     int32  getLostCurrency( const sw::MetroidvaniaDeathRestState& state ) { return sw::test::ReflectedFieldRead::read<int32>( state, kLostCurrencyField ); }
-    bool   isRiposteReady( const sw::MetroidvaniaDuelist& duelist ) { return sw::test::ReflectedFieldRead::readReference<sw::Countdown>( duelist, kRiposteWindowField ).isActive(); }
+    bool   isRiposteReady( const sw::MetroidvaniaDuelist& duelist ) { return sw::test::ReflectedFieldRead::readReference<sw::Countdown>( duelist, kRiposteSpanField ).isActive(); }
     bool   isGuarding( const sw::MetroidvaniaDuelist& duelist ) { return sw::test::ReflectedFieldRead::read<uint8>( duelist, kGuardingField ) == SW_TRUE; }
 
     // 시간은 2 의 거듭제곱 분수라 float 오차가 없다.

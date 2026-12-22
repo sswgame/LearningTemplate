@@ -28,17 +28,20 @@ namespace
     constexpr float32 kMapSize       = 1000.0f;
 
     /** @brief 지금 단계 번호입니다(`_phaseIndex` 는 `PROPERTY( RuntimeState )` 칸). */
-    int32 getPhaseIndex( const sw::BattleRoyaleZone& zone ) { return sw::test::ReflectedFieldRead::read<int32>( zone, "_phaseIndex" ); }
+    int32 getPhaseIndex( const sw::BattleRoyaleZone& zone )
+    {
+        return sw::test::ReflectedFieldRead::read<int32>( zone, "_phaseIndex" );
+    }
 
     const sw::AllowAllTerrain kOpenTerrain{};
 
-    class DenyAllTerrain final : public sw::IBrZoneTerrain
+    class DenyAllTerrain final : public sw::IBattleRoyaleZoneQuery
     {
     public:
         bool isZoneCenterAllowed( const sw::float2& ) const override { return false; }
     };
 
-    class RightSideTerrain final : public sw::IBrZoneTerrain
+    class RightSideTerrain final : public sw::IBattleRoyaleZoneQuery
     {
     public:
         bool isZoneCenterAllowed( const sw::float2& position ) const override { return position._x > 500.0f; }

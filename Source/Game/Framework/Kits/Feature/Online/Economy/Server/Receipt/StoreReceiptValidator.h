@@ -5,7 +5,7 @@
  *          - 응답 분류(`classifyResponse`): 전송 실패 · 429 · 5xx 는 Retry, 401 · 403 은 우리 자격 문제라 Retry(오류 로그는 스토어가 남긴다), 그 밖의 4xx 는 Invalid, 2xx 인데 JSON 이 아니면 Retry 다.
  *            "스토어가 없다고 답했다" 만 Invalid 이다 — 읽지 못한 답을 Invalid 로 하면 결제한 사람의 영수증이 버려진다.
  *          - 요청과의 대조(`applyOrderInfo`): 물은 거래 · 상품 · 키와 답이 다르면 Invalid, 판정에 필요한 거래 id · 상품 · 산 수가 없으면 Invalid 이다. 스토어는 답이 말한 값을 옮겨 적기만 한다.
- *          - 조회 구간(`ReceiptPollWindow`): 끝까지 읽은 조회만 구간을 옮긴다. 실패 · 읽지 못한 항목 · 잇지 못한 잘림은 그대로 둬 다음 조회가 다시 읽는다 — 구간을 지나치면 그 환불을 영영 놓친다.
+ *          - 조회 구간(`ReceiptPollSpan`): 끝까지 읽은 조회만 구간을 옮긴다. 실패 · 읽지 못한 항목 · 잇지 못한 잘림은 그대로 둬 다음 조회가 다시 읽는다 — 구간을 지나치면 그 환불을 영영 놓친다.
  *            기준 시각은 서비스가 저장소(`econ_refund_cursor`)에 남긴다. 받기 전(`restoreRefundCursor`)에는 조회하지 않아 재시작이 구간을 비우지 않고, 스토어의 한계를 넘겨 멈춘 동안 놓친 구간은 경고한다.
  *          - 지급 알림(`confirmDelivery`): 답이 "지급 뒤에 알려라" 고 하면(`_bNeedsDeliveryConfirm`) 결과에 키만 실어 내고, 알림은 서비스가 지급을 커밋한 뒤에 맡긴다. 2xx Confirmed, 그 밖의 4xx Refused, 닿지 못함 · 자격 거절 Retry 다.
  *          - 결과 · 환불 알림의 큐, 겹친 알림 거름, 종료 때 Retry 로 끝내기, 자격이 준비될 때까지 호출을 기다리게 하기.
@@ -101,15 +101,15 @@ namespace sw
 namespace sw
 {
     /**
-     * @class ReceiptPollWindow
+     * @class ReceiptPollSpan
      * @brief 환불 조회의 구간과 주기입니다. 끝까지 읽은 조회만 시작점을 옮깁니다.
      * @details 저장소에 남은 기준이 없으면 첫 조회의 시각이 기준이 된다(첫 조회들이 실패해도 시작점이 뒤로 밀리지 않는다). 시작점은 `기준 - 겹침` 이고 스토어가 받는 가장 오랜 시각(`maxAge`, 0 이면 제한 없음)으로 자른다.
      *          잘린 만큼은 스토어에 물을 길이 없는 구간이다(`getLost`).
      */
-    class SW_KIT_SERVER_API ReceiptPollWindow
+    class SW_KIT_SERVER_API ReceiptPollSpan
     {
     public:
-        ReceiptPollWindow( Duration interval, Duration lookback, Duration maxAge );
+        ReceiptPollSpan( Duration interval, Duration lookback, Duration maxAge );
 
         /** @brief 저장소에 남은 기준 시각을 넣습니다. 유닉스 시각 0 이면 기준이 없는 것입니다. */
         void restore( UnixMilliseconds lastRead ) { _last = lastRead; }
@@ -190,7 +190,7 @@ namespace sw
         };
 
         /** @brief @p pHTTPClient 는 빌려 쓰며 이 제공자만 응답을 회수합니다. */
-        StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollWindow refundWindow, HTTPClient* pHTTPClient );
+        StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollSpan refundPollSpan, HTTPClient* pHTTPClient );
         ~StoreReceiptValidator() override;
 
         /** @brief 영수증 글을 읽어 @p outQuery 를 채웁니다. 요청에 실을 수 없는 글이면 그 까닭(문장이 실패 글이다)입니다 — 스토어에 묻지 않고 Invalid 로 끝납니다. */
@@ -217,8 +217,8 @@ namespace sw
         /** @brief 기다리던 호출을 보냅니다. @p bGranted 가 false 면 검증은 Retry 로, 환불 조회는 다음 주기로 넘깁니다. */
         void flushWaiting( bool bGranted, UnixMilliseconds now );
         /** @brief 환불 하나를 알립니다(스토어 이름은 `ReceiptRefundNotification::make*` 에 `getStoreName()` 으로 준다). 겹친 조회의 같은 환불(거래 id + 환불 id)은 한 번만 알리고, 처리할 수 없는 알림(`isValid`)은 버립니다. */
-        void                     addRefund( ReceiptRefundNotification notification );
-        const ReceiptPollWindow& getRefundWindow() const { return _refundWindow; }
+        void                   addRefund( ReceiptRefundNotification notification );
+        const ReceiptPollSpan& getRefundPollSpan() const { return _refundPollSpan; }
 
     private:
         void                    dispatch( ReceiptCall call, UnixMilliseconds now );
@@ -233,7 +233,7 @@ namespace sw
 
     private:
         ReceiptBuyerRule                       _buyerRule;
-        ReceiptPollWindow                      _refundWindow;
+        ReceiptPollSpan                        _refundPollSpan;
         unordered_map<uint64, ReceiptCall>     _mapRequestToCall;
         vector<ReceiptCall>                    _listWaiting;
         EventBuffer<ReceiptValidationResult>   _completionBuffer;     ///< 끝난 검증 — `pollCompletions` 가 가져간다

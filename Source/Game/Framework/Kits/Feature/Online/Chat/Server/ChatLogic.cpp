@@ -793,7 +793,7 @@ namespace sw
         }
         if ( _spamGuard.acceptRepeat( accountID, text, now ) == false )
         {
-            outRetryAfter = _settings._spam._repeatWindow;
+            outRetryAfter = _settings._spam._repeatSpan;
             return ChatResult::Repeated;
         }
         return ChatResult::Ok;

@@ -13,7 +13,7 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Character/Hit/IHitReceiver.h"
+#include "Engine/Character/Hit/IHittable.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
@@ -111,7 +111,7 @@ namespace sw
         /** @brief 체력 원천의 읽기입니다 — 쓰러짐은 `isDead()`. */
         HealthReading getHealthReading() const;
         /**
-         * @brief 무기 판정이 맞혔습니다(`IHitReceiver` 포트의 몸통, 틱 밖 · 게임 스레드). 기본 피해 × 히트 존 배율을 깎고, 쓰러지면 치명 사건을 내 래그돌로 넘깁니다.
+         * @brief 무기 판정이 맞혔습니다(`IHittable` 포트의 몸통, 틱 밖 · 게임 스레드). 기본 피해 × 히트 존 배율을 깎고, 쓰러지면 치명 사건을 내 래그돌로 넘깁니다.
          */
         void receiveHit( const HitInfo& hit );
         /** @brief 쓰러진 뒤 시체 시간이 지나 걷어도 되면 true 입니다. */
@@ -234,7 +234,7 @@ namespace sw
     private:
         PROPERTY( Interface = IHealthSource )
         HealthSourcePort<ShooterEnemyComponent> _healthSourcePort{ *this };
-        PROPERTY( Interface = IHitReceiver )
+        PROPERTY( Interface = IHittable )
         HitReceiverPort<ShooterEnemyComponent> _hitReceiverPort{ *this };
     };
 } // namespace sw

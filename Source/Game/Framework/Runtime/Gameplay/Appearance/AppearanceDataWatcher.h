@@ -22,7 +22,7 @@ namespace sw
      * @details 감시 묶음 하나에 파일이 몇이든 읽기는 한 번이다. 읽는 동안 또 바뀌면 그 읽기가 끝난 뒤 한 번 더 읽는다. 파일 읽기는 게임 스레드에서 돌지 않는다(언리얼 에셋 레지스트리의 배경 수집과 같은 나눔).
      *          다시 읽은 데이터는 구독한 외형 컴포넌트가 다시 조립한다(`CharacterAppearanceComponent`). 검사를 통과하지 못한 다시 읽기는 오류로 알리고 지금 데이터를 둔다.
      *          팩 빌드처럼 폴더가 디스크에 없으면 감시할 것이 없다 — `initialize` 가 false 를 돌려주고 그 까닭을 정보로 남긴다(오류가 아니다).
-     *          감시는 범위의 콘텐츠 폴더 감시 창구(`IContentFolderWatch` — 개발 도구가 건다)로 한다. 창구가 없으면(배포) 감시하지 않는다(`initialize` 가 false).
+     *          감시는 범위의 콘텐츠 폴더 감시 창구(`IDirectoryWatcher` — 개발 도구가 건다)로 한다. 창구가 없으면(배포) 감시하지 않는다(`initialize` 가 false).
      */
     class SW_GAME_API AppearanceDataWatcher
     {

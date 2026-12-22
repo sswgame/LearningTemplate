@@ -78,7 +78,7 @@ namespace sw
      * @details 서버만 씁니다. 저장소 레코드는 자기 기술형이며 와이어에는 싣지 않습니다. 클라이언트에는 `MaintenanceView` 로 보냅니다.
      */
     REFLECT()
-    struct SW_KIT_API MaintenanceWindow
+    struct SW_KIT_API MaintenanceSpan
     {
         REFLECT_BODY();
         static constexpr const utf8* kScopeAll = "all";

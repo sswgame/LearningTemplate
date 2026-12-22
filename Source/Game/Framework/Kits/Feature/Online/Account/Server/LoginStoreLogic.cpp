@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Game/Framework/Runtime/Online/Audit/Server/ServiceAuditLog.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Sanction/Server/ServiceSanction.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceBackfillRecord.h"
@@ -130,14 +130,14 @@ namespace sw
                 return s_table;
             }
 
-            static const ServiceIndexTable& getAfterDeleteTable()
+            static const ServiceIndexTable& getDeletionHookTable()
             {
                 static const ServiceIndexTable s_table{ "account_after_delete" };
                 return s_table;
             }
 
             /** @brief 판이 오른 탈퇴 훅의 다시 돌기 진행입니다. 키는 키트 이름이다. */
-            static const ServiceRecordTable<ServiceBackfillRecord>& getAfterDeleteReplayTable()
+            static const ServiceRecordTable<ServiceBackfillRecord>& getDeletionReplayTable()
             {
                 static const ServiceRecordTable<ServiceBackfillRecord> s_table{ "account_after_delete_replay" };
                 return s_table;
@@ -470,10 +470,10 @@ namespace sw
         };
 
         /** @brief 탈퇴 훅 다시 돌기의 쪽 하나입니다. 묘비 한 쪽의 계정마다 훅을 부른다. 훅은 스스로 커밋하므로 트랜잭션에는 진행 줄만 들어간다. */
-        class LoginAfterDeleteReplayStep final : public IServiceBackfillStep
+        class LoginDeletionReplayStep final : public IServiceBackfillStep
         {
         public:
-            LoginAfterDeleteReplayStep( const IAfterDeleteAccount& hook, UnixMilliseconds now )
+            LoginDeletionReplayStep( const IAccountDeletionHook& hook, UnixMilliseconds now )
                 : _pHook{ &hook }
                 , _now{ now }
             {
@@ -488,7 +488,7 @@ namespace sw
                     return page._result;
                 for ( const uint64 accountID : listAccountID )
                 {
-                    const ServiceStoreResult called = _pHook->afterDeleteAccount( connection, accountID, _now );
+                    const ServiceStoreResult called = _pHook->accountDeletionHook( connection, accountID, _now );
                     if ( called != ServiceStoreResult::Ok )
                         return called;
                 }
@@ -499,8 +499,8 @@ namespace sw
             }
 
         private:
-            const IAfterDeleteAccount* _pHook;
-            UnixMilliseconds           _now;
+            const IAccountDeletionHook* _pHook;
+            UnixMilliseconds            _now;
         };
     } // namespace
 } // namespace sw
@@ -1191,7 +1191,7 @@ namespace sw
         } );
     }
 
-    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount )
+    int32 LoginStoreLogic::deleteDueAccounts( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook )
     {
         using Internal = LoginStoreLogicInternal;
         if ( maxCount <= 0 )
@@ -1215,65 +1215,65 @@ namespace sw
             deletedCount += deleted == LoginResult::Ok ? 1 : 0;
             return deletedCount < maxCount;
         } ); // 읽기 실패면 이번 회차는 여기까지다 — 대기열은 그대로 남아 다음 회차가 다시 본다
-        runAfterDeleteAccount( now, maxCount, listAfterDeleteAccount );
+        runAccountDeletionHook( now, maxCount, listAccountDeletionHook );
         // 지운 계정의 잔액을 소각한다. 이번 회차에 지운 계정과 지난 회차에 다 태우지 못한 계정을 함께 본다
         int32 burnedCount = 0;
         (void)Ledger::burnDeletedAccounts( _connection, now.count(), maxCount, burnedCount ); // 저장소 문제면 소각 대기에 남아 다음 회차에 다시 본다
         return deletedCount;
     }
 
-    ServiceStoreResult LoginStoreLogic::replayAfterDeleteAccount( IServiceStoreConnection& connection, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount, int32 maxCount,
-                                                                  Duration rollout, UnixMilliseconds now, bool& outbDone )
+    ServiceStoreResult LoginStoreLogic::replayAccountDeletionHook( IServiceStoreConnection& connection, const vector<AccountDeletionHookEntry>& listAccountDeletionHook, int32 maxCount,
+                                                                   Duration rollout, UnixMilliseconds now, bool& outbDone )
     {
         using Internal = LoginStoreLogicInternal;
         outbDone       = false;
         bool bPageRead = false;
-        for ( const AfterDeleteAccountEntry& entry : listAfterDeleteAccount )
+        for ( const AccountDeletionHookEntry& entry : listAccountDeletionHook )
         {
             const uint32 version = entry._pHook->getVersion();
-            if ( version <= IAfterDeleteAccount::kFirstVersion )
+            if ( version <= IAccountDeletionHook::kFirstVersion )
                 continue; // 판 1 은 탈퇴 때 대기열로만 돈다
             if ( bPageRead )
             {
                 // 한 호출은 쪽 하나만 돈다. 남은 훅이 있으면 다음 호출이 잇는다
                 bool                     bHookDone = false;
-                const ServiceStoreResult read      = ServiceBackfillRecord::readDone( connection, Internal::getAfterDeleteReplayTable(), entry._kitName, version, bHookDone );
+                const ServiceStoreResult read      = ServiceBackfillRecord::readDone( connection, Internal::getDeletionReplayTable(), entry._kitName, version, bHookDone );
                 if ( read != ServiceStoreResult::Ok || bHookDone == false )
                     return read;
                 continue;
             }
-            LoginAfterDeleteReplayStep step( *entry._pHook, now );
-            ServiceBackfillReport      report;
-            const ServiceStoreResult   ran = ServiceBackfillRecord::runPage( connection, Internal::getAfterDeleteReplayTable(), entry._kitName, version, rollout, now, maxCount, step, report );
+            LoginDeletionReplayStep  step( *entry._pHook, now );
+            ServiceBackfillReport    report;
+            const ServiceStoreResult ran = ServiceBackfillRecord::runPage( connection, Internal::getDeletionReplayTable(), entry._kitName, version, rollout, now, maxCount, step, report );
             if ( ran != ServiceStoreResult::Ok )
                 return ran;
             bPageRead = report._bRan;
             if ( report._bDone == false )
                 return ServiceStoreResult::Ok;
             if ( report._bRan )
-                SW_LOG_INFO_ID( "LoginStoreLogic.AfterDeleteReplayFinished", "the after-delete hook of kit '%#' ran again for every deleted account (version %#)", entry._kitName.c_str(), version );
+                SW_LOG_INFO_ID( "LoginStoreLogic.DeletionReplayFinished", "the after-delete hook of kit '%#' ran again for every deleted account (version %#)", entry._kitName.c_str(), version );
         }
         outbDone = true;
         return ServiceStoreResult::Ok;
     }
 
-    void LoginStoreLogic::runAfterDeleteAccount( UnixMilliseconds now, int32 maxCount, const vector<AfterDeleteAccountEntry>& listAfterDeleteAccount )
+    void LoginStoreLogic::runAccountDeletionHook( UnixMilliseconds now, int32 maxCount, const vector<AccountDeletionHookEntry>& listAccountDeletionHook )
     {
         using Internal = LoginStoreLogicInternal;
         // 끝내지 못한 계정(깨진 키 · 덜 지운 훅)은 대기열에 남고 세지 않는다 — 앞 maxCount 개만 읽으면 그런 머리가 뒤 계정을 영영 막으므로 다음 쪽으로 넘어간다
         int32 doneCount = 0;
-        (void)ServiceRecordReader::visitAll( _connection, Internal::getAfterDeleteTable(), "", maxCount, [&]( const ServiceRecord& queued ) -> bool
+        (void)ServiceRecordReader::visitAll( _connection, Internal::getDeletionHookTable(), "", maxCount, [&]( const ServiceRecord& queued ) -> bool
         {
             uint64 accountID = 0;
             if ( LoginAccountKey::tryParse( queued._key, accountID ) == false || accountID == 0 )
             {
-                SW_LOG_WARNING_ID( "LoginStoreLogic.AfterDeleteKeyMalformed", "account after-delete key '%#' is malformed", queued._key.c_str() );
+                SW_LOG_WARNING_ID( "LoginStoreLogic.AccountDeletionKeyMalformed", "account after-delete key '%#' is malformed", queued._key.c_str() );
                 return true;
             }
             bool bDone = true;
-            for ( const AfterDeleteAccountEntry& entry : listAfterDeleteAccount )
+            for ( const AccountDeletionHookEntry& entry : listAccountDeletionHook )
             {
-                const ServiceStoreResult result = entry._pHook->afterDeleteAccount( _connection, accountID, now );
+                const ServiceStoreResult result = entry._pHook->accountDeletionHook( _connection, accountID, now );
                 if ( result == ServiceStoreResult::Unavailable )
                     return false; // 저장소가 아프다 — 다음 회차에 처음부터 다시 본다(훅은 멱등)
                 bDone = bDone && result == ServiceStoreResult::Ok;
@@ -1281,7 +1281,7 @@ namespace sw
             if ( bDone == false )
                 return true;
             ServiceTransaction done;
-            done.erase( Internal::getAfterDeleteTable(), queued._key, queued._version );
+            done.erase( Internal::getDeletionHookTable(), queued._key, queued._version );
             if ( ServiceCommitRunner::commitOnce( _connection, done ) == ServiceStoreResult::Unavailable )
                 return false;
             ++doneCount;
@@ -1342,7 +1342,7 @@ namespace sw
         }
         // 원장 묘비와 소각 대기를 계정 지우기와 한 트랜잭션에 넣는다 — 탈퇴가 그사이 취소돼 이 커밋이 지면 잔액도 그대로다(Nakama DeleteAccount 의 지갑 · user_tombstone)
         Ledger::stageAccountDeletion( accountID, now.count(), transaction );
-        transaction.put( Internal::getAfterDeleteTable(), accountKey ); // 키트 훅은 커밋 뒤 대기열로 돈다(`runAfterDeleteAccount`)
+        transaction.put( Internal::getDeletionHookTable(), accountKey ); // 키트 훅은 커밋 뒤 대기열로 돈다(`runAccountDeletionHook`)
         ServiceAuditEntry audit = Internal::makeAuditEntry( accountID, "account.delete", now );
         audit._instigator       = ServiceAuditLog::kSystemInstigator;
         ServiceAuditLog::stageEntry( transaction, audit, accountID, static_cast<uint64>( profile._deletionDue.count() ) );

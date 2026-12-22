@@ -508,14 +508,14 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RingOutCreditsThePusherThenRespawns )
  */
 SW_TEST_CASE_F( PartyArenaRulesTest, RingOutWithoutCredit )
 {
-    _settings._creditWindow = Duration::zero();
+    _settings._creditSpan = Duration::zero();
     SW_REQUIRE_TRUE( open() );
     SW_REQUIRE_TRUE( dashIntoOther() );
     SW_REQUIRE_TRUE( stepUntilEvent( TrampolineEvent::Kind::RingOut, 1 ) );
     SW_EXPECT_FALSE( findLastEvent( TrampolineEvent::Kind::RingOut, 1 )._other.has_value() );
     SW_EXPECT_EQUAL( 0, _arena.getMatch().findTeam( 0 )->_score );
 
-    _settings._creditWindow   = Duration::fromSeconds( 3 );
+    _settings._creditSpan     = Duration::fromSeconds( 3 );
     _settings._selfOutPenalty = 2;
     SW_REQUIRE_TRUE( open() );
     TrampolineInput walkOff;
@@ -544,8 +544,8 @@ SW_TEST_CASE_F( PartyArenaRulesTest, RoundEndsAtLimitsAndTimeOnlyRunsWhileInProg
     SW_REQUIRE_TRUE( open( Duration::fromSeconds( 0.1 ), 0 ) );
     step( 7 );
     SW_EXPECT_TRUE( _arena.isRoundOver() );
-    SW_EXPECT_FALSE( _arena.getMatch().getWinningTeam().has_value() ); // 동점
-    SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) );        // 저장 바이트의 -1 이 무승부로 읽힌다
+    SW_EXPECT_FALSE( _arena.getMatch().getWinningTeam().has_value() );                  // 동점
+    SW_EXPECT_TRUE( readInFreshArena( StateIOTestUtil::computeStateBytes( _arena ) ) ); // 저장 바이트의 -1 이 무승부로 읽힌다
 
     TrampolineArena waiting;
     SW_REQUIRE_TRUE( waiting.initialize( _settings, 2, Duration::zero(), 0, 5u, &_items, &_spawnTable ) );
@@ -873,7 +873,7 @@ SW_TEST_CASE( PartyArenaTest, SpawnerStateRoundTrips )
     source.writeState( written );
 
     PartyItemSpawnProgress restored{ catalog, float3{}, kPartySpawnRadius, 99u };
-    Archive reading( written.getData(), written.getSize() );
+    Archive                reading( written.getData(), written.getSize() );
     SW_REQUIRE_TRUE( restored.readState( reading ) );
     SW_EXPECT_NEAR( PartyArenaTestUtil::readSpawnTimer( source ), PartyArenaTestUtil::readSpawnTimer( restored ), 0.0f );
 

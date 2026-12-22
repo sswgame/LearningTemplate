@@ -238,7 +238,7 @@ namespace sw
              * @brief 부품을 조각으로 펴고 조각마다 머티리얼 그룹을 정합니다. 그룹(구간)은 처음 나온 순서이고 @p outListGroup 은 그룹마다 처음 나온 조각입니다.
              * @return 고른 구간이 메시에 없거나, 그룹이 비거나, 한 그룹에 시점 가시성이 섞이면 그 까닭입니다.
              */
-            [[nodiscard]] static expected<void> collectMergePieces( vector_reference<const MeshMergePart> listPart, const IMeshMergeHooks* pHooks, vector<MergePiece>& outListPiece,
+            [[nodiscard]] static expected<void> collectMergePieces( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks, vector<MergePiece>& outListPiece,
                                                                     vector<MergePiece>& outListGroup )
             {
                 outListPiece.clear();
@@ -297,7 +297,7 @@ namespace sw
              * @brief 조각이 쓰는 정점만 처음 쓰인 순서로 이어 붙이고(훅이 있으면 UV 를 옮긴다) 인덱스를 새 번호로 옮깁니다. 고르지 않은 구간의 정점은 빠진다.
              * @param outListNewIndex 부품 정점 번호 → 합친 정점 번호(조각이 쓰지 않은 정점은 무효)입니다. 스킨 · 모프가 이것으로 따라 옮긴다.
              */
-            static void appendPieceGeometry( const MergePiece& piece, const Mesh& mesh, const IMeshMergeHooks* pHooks, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex,
+            static void appendPieceGeometry( const MergePiece& piece, const Mesh& mesh, const IMeshMergeHook* pHooks, vector<MeshVertex>& inoutListVertex, vector<uint32>& inoutListIndex,
                                              vector<uint32>& outListNewIndex )
             {
                 outListNewIndex.assign( mesh.getVertexCount(), constant::invalid_index::kUint32 );
@@ -546,7 +546,7 @@ namespace sw
         return unboundCount;
     }
 
-    expected<MeshMergeResult> CharacterMeshUtil::mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHooks* pHooks )
+    expected<MeshMergeResult> CharacterMeshUtil::mergeMeshes( vector_reference<const MeshMergePart> listPart, const IMeshMergeHook* pHooks )
     {
         using Internal = CharacterMeshUtilInternal;
         if ( listPart.empty() )

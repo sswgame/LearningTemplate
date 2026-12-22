@@ -4,7 +4,7 @@
  *
  * @note 갈라지는 몫은 상속이 아니라 멤버다. 모듈 적재 방식은 `IGameModuleLoader`(정적 링크 `StaticGameModuleLoader`, 동적 구성 `DynamicGameModuleLoader` —
  *       Dev/Tools/ModuleReload), 에디터를 켠 실행의 호스트 모듈은 `IHostModule`(`EditorHostModule` — Dev/Tools/Host/Client)이다. 둘은 이 형식을 모르고 Engine 의
- *       창구(`IHostLoop` · `IGameModuleLoader`)로만 잇는다. 루프는 부팅 열(`HostLaunch::makeHostLoop`)이 만들고, 동적 적재기 · 호스트 모듈은 개발 계층(`IHostDevLayer`)이 만들어 준다.
+ *       창구(`IHostLoop` · `IGameModuleLoader`)로만 잇는다. 루프는 부팅 열(`HostLaunch::makeHostLoop`)이 만들고, 동적 적재기 · 호스트 모듈은 개발 계층(`IDevToolsModule`)이 만들어 준다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -28,7 +28,7 @@ namespace sw
 
     class CameraComponent;
     class IEngineRenderer;
-    class IHostDevLayer;
+    class IDevToolsModule;
     class GenericWindow;
     class IModuleCompiler;
     class QuitRequestSubsystem;
@@ -55,8 +55,8 @@ namespace sw
         // 1) 생성 · 소멸과 initialize/shutdown
         /** @brief 정적 링크 적재기를 든 루프입니다(`makeStatic` 이 `make_unique` 로 부른다 — 적재기 없는 루프는 만들지 않아 기본 생성자는 private 다). */
         explicit GameHostLoop( std::in_place_type_t<StaticGameModuleLoader> /*loader*/ );
-        /** @brief 개발 계층이 만든 동적 적재기(`IHostDevLayer::createGameModuleLoader`)를 든 루프입니다. 동적 모듈 구성에서 `initializeModuleReload` 뒤에 만든다. */
-        explicit GameHostLoop( IHostDevLayer& devLayer );
+        /** @brief 개발 계층이 만든 동적 적재기(`IDevToolsModule::createGameModuleLoader`)를 든 루프입니다. 동적 모듈 구성에서 `initializeModuleReload` 뒤에 만든다. */
+        explicit GameHostLoop( IDevToolsModule& devToolsModule );
         ~GameHostLoop() override;
         /** @brief 정적 링크 적재기(`StaticGameModuleLoader`)를 든 루프입니다. 배포 호스트(`HostLaunch`)와 정적 모듈 구성의 개발 계층이 같이 쓴다. */
         [[nodiscard]] static unique_ptr<GameHostLoop> makeStatic();

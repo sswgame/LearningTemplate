@@ -111,7 +111,7 @@ namespace sw
         requireWorld().start();
         _timer  = FixedStepTimer{ _rules._fixedStep, constant::time::kDefaultMaxFrameSeconds };
         _random = DeterministicRandom32( DeterministicRandom32::deriveSeed( _rules._seed, MechArenaGameModeComponentInternal::kBotSalt ) );
-        _listBotHand.assign( static_cast<size_t>( requireWorld().getPilotCount() ), MechArenaBotHand{} );
+        _listAIState.assign( static_cast<size_t>( requireWorld().getPilotCount() ), MechArenaAIState{} );
         _command = MechInput{};
         return true;
     }
@@ -207,7 +207,7 @@ namespace sw
     MechInput MechArenaGameModeComponent::makeBotInput( int32 pilot, StepSeconds step )
     {
         using Internal              = MechArenaGameModeComponentInternal;
-        MechArenaBotHand& hand      = _listBotHand[static_cast<size_t>( pilot )];
+        MechArenaAIState& hand      = _listAIState[static_cast<size_t>( pilot )];
         const bool        bDecision = hand._think.updateRepeat( step, _botThink, true );
         const MechPilot&  self      = *requireWorld().findPilot( pilot );
         MechInput         input;
@@ -314,7 +314,7 @@ namespace sw
         if ( io.valueMade( _world, [this]()
         { return makeWorld(); } ) == false )
             return;
-        io.check( io.isWriting() || static_cast<int32>( _listBotHand.size() ) == requireWorld().getPilotCount() );
+        io.check( io.isWriting() || static_cast<int32>( _listAIState.size() ) == requireWorld().getPilotCount() );
         io.end();
     }
 } // namespace sw

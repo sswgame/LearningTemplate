@@ -12,7 +12,7 @@
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
-#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"
@@ -29,14 +29,14 @@ using namespace sw;
 namespace
 {
     /** @brief z = `_wallZ` 의 벽 하나입니다. `_bWall` 이 거짓이면 아무것도 막지 않습니다(쏜 뒤에 벽이 생기는 것을 흉내 낸다). */
-    class WallWorldQuery final : public IWorldQuery
+    class WallRaycastQuery final : public IRaycastQuery
     {
     public:
         uint64  _wallID;
         float32 _wallZ;
         uint8   _bWall : 1;
 
-        WallWorldQuery()
+        WallRaycastQuery()
             : _wallID{ 99 }
             , _wallZ{ 10.0f }
             , _bWall{ SW_FALSE }
@@ -90,7 +90,7 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
     shot._range  = 40.0f;
 
     // 벽 없이: 0.8 초 비행 뒤 대상에 맞는다.
-    WallWorldQuery       open;
+    WallRaycastQuery     open;
     TurretShotWorld      openWorld{ listTarget, 0.6f, open, 1u };
     ProjectileSimulation clear;
     (void)clear.spawn( ProjectileState::launch( shot, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ) );
@@ -105,7 +105,7 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
     SW_EXPECT_EQUAL( 1, targetHits );
 
     // 쏜 뒤(몇 걸음 날아간 다음) 벽이 생긴다: 탄은 벽에서 끝나고 대상을 맞히지 않는다.
-    WallWorldQuery       wall;
+    WallRaycastQuery     wall;
     TurretShotWorld      wallWorld{ listTarget, 0.6f, wall, 1u };
     ProjectileSimulation blocked;
     (void)blocked.spawn( ProjectileState::launch( shot, float3{}, float3{ 0.0f, 0.0f, 1.0f }, 0.0f ) );
@@ -131,7 +131,7 @@ SW_TEST_CASE( TurretTest, TurretShotStopsAtAWallThatAppearsInFlight )
     SW_EXPECT_NEAR( 10.0f, surfacePoint._z, 1.0e-3f );
 
     // 대상 자신의 몸이 먼저 맞아도 막지 않는다(대상은 구로 맞힌다).
-    WallWorldQuery body;
+    WallRaycastQuery body;
     body._bWall  = SW_TRUE;
     body._wallZ  = 19.0f; // 구(반지름 0.6, 19.4 m 에서 맞는다)보다 앞
     body._wallID = 7u;

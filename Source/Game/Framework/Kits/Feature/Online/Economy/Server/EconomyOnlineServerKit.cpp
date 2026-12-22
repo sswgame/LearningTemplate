@@ -11,8 +11,8 @@
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountExternalLinks.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
@@ -109,7 +109,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 구매 수를 지운다(`EconomyStoreLogic::deleteAccount`) — 잔액은 탈퇴 정리가 원장에서 소각한다. */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 지급 · 구매 · 환불 호출(돈이 오가는 일이라 끊지 않고 마무리한다). */
             int32 getOpenJobCount() const override { return _service.has_value() ? _service->getOpenJobCount() : 0; }
@@ -153,13 +153,13 @@ namespace sw
             }
 
         private:
-            shared_ptr<const CurrencyCatalog>                                                                 _pCurrencyCatalog; ///< 공유 캐시의 한 벌
-            SharedAssetRef<OfferCatalog>                                                                      _pOfferCatalog;    ///< 공유 캐시의 한 벌
-            shared_ptr<const ItemCatalog>                                                                     _pItemCatalog;     ///< 공유 캐시의 한 벌. 설정 `_itemCatalog` 를 비우면 없다
-            OnlineProviderGroup<ReceiptProviderConfig>                                                        _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
-            ReceiptValidatorRegistry                                                                          _receiptRegistry;
-            optional<EconomyService>                                                                          _service; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다
-            AfterDeleteAccountFunction<&EconomyStoreLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
+            shared_ptr<const CurrencyCatalog>                                                                   _pCurrencyCatalog; ///< 공유 캐시의 한 벌
+            SharedAssetRef<OfferCatalog>                                                                        _pOfferCatalog;    ///< 공유 캐시의 한 벌
+            shared_ptr<const ItemCatalog>                                                                       _pItemCatalog;     ///< 공유 캐시의 한 벌. 설정 `_itemCatalog` 를 비우면 없다
+            OnlineProviderGroup<ReceiptProviderConfig>                                                          _receiptProviders; ///< 레지스트리보다 오래 산다(먼저 선언)
+            ReceiptValidatorRegistry                                                                            _receiptRegistry;
+            optional<EconomyService>                                                                            _service; ///< 지표 레지스트리는 `initialize` 의 문맥에서야 받는다 — 그때 만든다
+            AccountDeletionHookFunction<&EconomyStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
 } // namespace sw

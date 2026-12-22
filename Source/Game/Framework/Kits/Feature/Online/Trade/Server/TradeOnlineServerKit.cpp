@@ -17,8 +17,8 @@
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStoreLogic.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -137,14 +137,14 @@ namespace sw
              * @brief 거래 레코드는 정산 분쟁의 근거라 닫힌 뒤 TTL(`_closedSessionTTL`)까지 남기고 보존 규칙이 지운다 — 원장 분개와 같은 보존 예외(GDPR 17 조 3 항 (b) · (e)).
              *        열린 거래는 만료가 닫고, 지운 계정이 낀 정산은 원장의 AccountDeleted 로 PartyLeft 실패가 된다. 따로 지울 표가 없다.
              */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 정산을 맡긴 요청과 열려 있는 거래(재시작 복구가 마무리하지만 서버가 비는 동안 끝나는 편이 낫다). */
             int32 getOpenJobCount() const override { return _service.getPendingCount() + _service.getOpenTradeCount(); }
 
-            void beginShutdown( const ServerShutdownNotice& notification ) override
+            void beginShutdown( const ServerShutdownNotification& notification ) override
             {
-                // 새 일을 막는 길은 없고(클라이언트는 `kShutdownNotice` 로 먼저 사유를 받는다) 드레인이 끝나기를 기다리는 일의 수만 남긴다 — 운영자가 왜 오래 걸리는지 로그로 본다.
+                // 새 일을 막는 길은 없고(클라이언트는 `kShutdownNotification` 로 먼저 사유를 받는다) 드레인이 끝나기를 기다리는 일의 수만 남긴다 — 운영자가 왜 오래 걸리는지 로그로 본다.
                 SW_LOG_INFO_ID( "TradeOnlineServerKit.TradeKitShutdownDrain", "Trade kit: shutdown drain starts with %# open job(s), grace %# s", getOpenJobCount(), notification._graceSeconds );
             }
 

@@ -10,7 +10,7 @@
 #include "Core/Time/IClock.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IModuleCompiler.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
@@ -81,10 +81,10 @@ namespace sw
         _moduleLoader = make_unique<StaticGameModuleLoader>( *this );
     }
 
-    GameHostLoop::GameHostLoop( IHostDevLayer& devLayer )
+    GameHostLoop::GameHostLoop( IDevToolsModule& devToolsModule )
         : GameHostLoop{}
     {
-        _moduleLoader = devLayer.createGameModuleLoader( *this );
+        _moduleLoader = devToolsModule.createGameModuleLoader( *this );
     }
 
     GameHostLoop::~GameHostLoop()

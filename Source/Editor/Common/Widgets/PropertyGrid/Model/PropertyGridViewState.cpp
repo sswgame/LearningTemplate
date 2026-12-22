@@ -60,7 +60,7 @@ namespace sw::editor
         _bOptional            = SW_FALSE;
     }
 
-    PropertyGridRowWindow::PropertyGridRowWindow()
+    PropertyGridRowVisibleRange::PropertyGridRowVisibleRange()
         : _bSkipOffscreen{ SW_TRUE }
         , _bNameSkippedRows{ SW_FALSE }
     {

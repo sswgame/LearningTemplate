@@ -11,9 +11,9 @@
 #include "Foundation/Network/Message/NetStatsReport.h"
 #include "Foundation/Network/Transport/INetTransport.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/FakeNetPeers.h"
 #include "Unit/Foundation/Network/LoopbackCluster.h"
+#include "Unit/Foundation/Network/Message/NetMessageWriterTestAccess.h"
 #include "Unit/Foundation/Network/NetTestUtil.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
@@ -90,9 +90,9 @@ namespace
                 mask._toClientMask = _direction != NetMessageDirection::ToServer ? getMessageKindMask() : uint16{ 0 };
                 return mask;
             }
-            uint32          getMaxPerPoll( uint8 kind ) const override { return kind == _acceptedKind ? _maxPerPoll : 0u; }
-            uint32          getWireVersion() const override { return _wireVersion; }
-            void            setMaxPerPoll( uint32 maxPerPoll ) { _maxPerPoll = maxPerPoll; }
+            uint32 getMaxPerPoll( uint8 kind ) const override { return kind == _acceptedKind ? _maxPerPoll : 0u; }
+            uint32 getWireVersion() const override { return _wireVersion; }
+            void   setMaxPerPoll( uint32 maxPerPoll ) { _maxPerPoll = maxPerPoll; }
 
             int32 getHandledCount() const { return _handledCount; }
             int32 getLastConnectionID() const { return _lastConnectionID; }
@@ -1120,7 +1120,7 @@ SW_TEST_CASE( NetMessageRouterTest, PresenceSpamAndWrongDirectionDisconnect )
         SW_EXPECT_LOG( "Net.RouterMessageMalformed" );
         NetMessageWriter writer;
         writer.begin( NetMessageRange::kRouterPresenceKind ).writeBits( 1, 8 );
-        for ( int32 index = 0; index <= NetMessageRouter::kMaxPresencePerWindow; ++index )
+        for ( int32 index = 0; index <= NetMessageRouter::kMaxPresencePerSpan; ++index )
         {
             SW_REQUIRE_TRUE( writer.sendRaw( rig._pair.getClient( 0 ), NetSendTarget::connection( 0 ), NetChannelKind::ReliableOrdered ) );
         }

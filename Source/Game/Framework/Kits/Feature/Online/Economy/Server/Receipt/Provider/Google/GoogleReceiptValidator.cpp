@@ -112,7 +112,7 @@ namespace sw
 {
     GoogleReceiptValidator::GoogleReceiptValidator( GoogleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
-              settings._buyerRule, ReceiptPollWindow{ settings._voidedPollInterval, settings._voidedLookback, settings._voidedMaxAge },
+              settings._buyerRule, ReceiptPollSpan{ settings._voidedPollInterval, settings._voidedLookback, settings._voidedMaxAge },
               pHTTPClient
     },
         _settings{ std::move( settings ) },
@@ -214,7 +214,7 @@ namespace sw
             }
             case ReceiptCall::Kind::RefundPage:
             {
-                url = makeVoidedURL( getRefundWindow().getFrom(), call._pageToken );
+                url = makeVoidedURL( getRefundPollSpan().getFrom(), call._pageToken );
                 break;
             }
         }
@@ -250,7 +250,7 @@ namespace sw
             outInfo._failureText = failureTextBuilder.toString();
         }
         outInfo._bNeedsDeliveryConfirm = purchase._acknowledgementState == 0 ? SW_TRUE : SW_FALSE;
-        outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + GoogleReceiptSettings::kAcknowledgeWindow;
+        outInfo._deliveryDeadline      = ( outInfo._purchaseTime.count() > 0 ? outInfo._purchaseTime : now ) + GoogleReceiptSettings::kAcknowledgeSpan;
     }
 
     void GoogleReceiptValidator::parseRefundPage( const JSONValue& root, UnixMilliseconds now, ReceiptRefundPage& outPage )

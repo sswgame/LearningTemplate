@@ -1,7 +1,7 @@
 /**
  * @file AssetLoadProfilerSubsystem.h
  * @brief 에셋 로딩 프로파일러 — 로더가 잰 로드(`AssetLoadScope`)를 모아 종류별 표와 가장 느린 로드를 냅니다.
- * @details 엔진 창구 `IAssetLoadObserver` 에 걸린다. DevTools 에 있어 배포 구성에는 없다(배포 엔진의 칸은 비어 로더가 시계를 읽지 않는다).
+ * @details 엔진 창구 `IAssetLoadListener` 에 걸린다. DevTools 에 있어 배포 구성에는 없다(배포 엔진의 칸은 비어 로더가 시계를 읽지 않는다).
  */
 #pragma once
 #include "Core/Base/Constants.h"
@@ -98,8 +98,8 @@ namespace sw
         /** @brief 종류별 표와 가장 느린 로드를 로그로 남깁니다. 받은 것이 없으면 한 줄입니다. */
         void report( const utf8* pTitle ) const;
         void reset();
-        /** @brief 엔진 창구(`IAssetLoadObserver`)로 이 기록부를 봅니다. 등록이 이것을 그 칸에 건다. */
-        IAssetLoadObserver& getEngineView() { return _engineView; }
+        /** @brief 엔진 창구(`IAssetLoadListener`)로 이 기록부를 봅니다. 등록이 이것을 그 칸에 건다. */
+        IAssetLoadListener& getAssetLoadListener() { return _assetLoadListener; }
 
     private:
         /** @brief 종류 하나의 누적과 프레임 프로파일러 구간 번호(단계마다)입니다. */
@@ -110,10 +110,10 @@ namespace sw
         };
 
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
-        class EngineView final : public IAssetLoadObserver
+        class AssetLoadListener final : public IAssetLoadListener
         {
         public:
-            explicit EngineView( AssetLoadProfilerSubsystem& owner )
+            explicit AssetLoadListener( AssetLoadProfilerSubsystem& owner )
                 : _owner{ owner }
             {
             }
@@ -135,7 +135,7 @@ namespace sw
         unordered_set<string> _uniqueSyncLoadPath SW_GUARDED_BY( _mutex ); ///< 이미 알린 경로
         atomic<uint8>                             _bEnabled;               ///< `-gv_assetLoadProfile` 의 사본(게임 스레드가 뜬다) — 로드 워커 · 렌더 스레드의 `submit` 이 잠금 없이 읽는다
         atomic<uint8>                             _bSceneUpdateActive;     ///< 게임 스레드가 쓰고, 로드를 끝낸 스레드가 읽는다
-        EngineView                                _engineView;
+        AssetLoadListener                         _assetLoadListener;
 
         SW_SUBSYSTEM_SLOT( AssetLoadProfilerSubsystem, Optional, HostOnly );
     };

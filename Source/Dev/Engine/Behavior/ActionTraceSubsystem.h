@@ -1,6 +1,6 @@
 /**
  * @file ActionTraceSubsystem.h
- * @brief 범용 동작(Action) 호출 추적입니다. 엔진 창구 `IActionCallObserver` 에 걸려 모든 호출을 고정 용량 고리에 적고, 개발 명령 `action.trace` · HUD 섹션 `action` 이 읽는다.
+ * @brief 범용 동작(Action) 호출 추적입니다. 엔진 창구 `IActionCallListener` 에 걸려 모든 호출을 고정 용량 고리에 적고, 개발 명령 `action.trace` · HUD 섹션 `action` 이 읽는다.
  * @details EngineDev 에 있어 배포 구성에는 없다(배포 엔진의 칸은 비어 호출마다 칸 읽기 하나다). 언리얼 Gameplay Debugger 의 행동 기록 · Visual Logger 자리.
  */
 #pragma once
@@ -55,15 +55,15 @@ namespace sw
         void collect( vector<ActionTraceEntry>& outListEntry ) const;
         /** @brief 기록을 비웁니다(켜고 끄기는 그대로). */
         void clear();
-        /** @brief 엔진 창구(`IActionCallObserver`)로 이 추적을 봅니다. 등록이 이것을 그 칸에 건다. */
-        IActionCallObserver& getEngineView() { return _engineView; }
+        /** @brief 엔진 창구(`IActionCallListener`)로 이 추적을 봅니다. 등록이 이것을 그 칸에 건다. */
+        IActionCallListener& getActionCallListener() { return _actionCallListener; }
 
     private:
         /** @brief 엔진 창구 구현입니다. 다중 상속 대신 멤버로 건다(`VisualLoggerSubsystem` 과 같은 꼴). */
-        class EngineView final : public IActionCallObserver
+        class ActionCallListener final : public IActionCallListener
         {
         public:
-            explicit EngineView( ActionTraceSubsystem& owner )
+            explicit ActionCallListener( ActionTraceSubsystem& owner )
                 : _owner{ owner }
             {
             }
@@ -82,7 +82,7 @@ namespace sw
         mutable mutex                                      _mutex;
         RingBuffer<ActionTraceEntry, kCapacity> _listEntry SW_GUARDED_BY( _mutex );
         uint64 _recordedCount                              SW_GUARDED_BY( _mutex ); ///< 비운 뒤 적은 호출 수(줄의 `_sequence`)
-        EngineView                                         _engineView;
+        ActionCallListener                                 _actionCallListener;
 
         SW_SUBSYSTEM_SLOT( ActionTraceSubsystem, Required, HostOnly );
     };

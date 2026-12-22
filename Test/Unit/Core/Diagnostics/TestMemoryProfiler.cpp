@@ -22,9 +22,9 @@ using namespace sw;
 namespace
 {
     /** @brief 보고서에서 태그와 태어난 회차가 맞는 줄을 찾습니다. 없으면 nullptr 입니다. */
-    const LeakWindowEntry* findLeakEntry( const LeakWindowReport& report, MemoryTag tag, uint32 round )
+    const LeakSpanEntry* findLeakEntry( const LeakSpanReport& report, MemoryTag tag, uint32 round )
     {
-        for ( const LeakWindowEntry& entry : report._listEntry )
+        for ( const LeakSpanEntry& entry : report._listEntry )
         {
             if ( entry._tag == tag && entry._bornRound == round )
                 return &entry;
@@ -451,8 +451,8 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowTagTotalsIgnoreFreesOfOlderBlocks )
     const AllocationRecord oldBlock = profiler.recordAllocation( pOld, 100, MemoryTag::Scene ); // 창 밖에서 태어난 블록
     SW_EXPECT_EQUAL( 0u, oldBlock._windowRound );
 
-    profiler.getLeakWindow().open( LeakWindowDetail::TagTotals );
-    SW_EXPECT_TRUE( profiler.getLeakWindow().isOpen() );
+    profiler.getLeakSpan().open( LeakSpanDetail::TagTotals );
+    SW_EXPECT_TRUE( profiler.getLeakSpan().isOpen() );
 
     void* const            pSmall     = reinterpret_cast<void*>( 0x7000 );
     void* const            pLarge     = reinterpret_cast<void*>( 0x8000 );
@@ -466,15 +466,15 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowTagTotalsIgnoreFreesOfOlderBlocks )
     profiler.recordFree( pTemporary, 32, MemoryTag::UI, tempBlock ); // 창 안에서 태어나 창 안에서 풀린 블록은 남지 않는다
     profiler.recordFree( pOld, 100, MemoryTag::Scene, oldBlock );    // 창 밖에서 태어난 블록의 해제는 창의 값을 줄이지 않는다
 
-    const LeakWindowReport report = profiler.getLeakWindow().close();
-    SW_EXPECT_FALSE( profiler.getLeakWindow().isOpen() );
+    const LeakSpanReport report = profiler.getLeakSpan().close();
+    SW_EXPECT_FALSE( profiler.getLeakSpan().isOpen() );
     SW_REQUIRE_TRUE( report._bValid );
-    SW_EXPECT_TRUE( report._detail == LeakWindowDetail::TagTotals );
+    SW_EXPECT_TRUE( report._detail == LeakSpanDetail::TagTotals );
     SW_EXPECT_EQUAL( 1u, report._roundCount );
 
-    const LeakWindowEntry* pScript = findLeakEntry( report, MemoryTag::Script, 1 );
-    const LeakWindowEntry* pUI     = findLeakEntry( report, MemoryTag::UI, 1 );
-    const LeakWindowEntry* pScene  = findLeakEntry( report, MemoryTag::Scene, 1 );
+    const LeakSpanEntry* pScript = findLeakEntry( report, MemoryTag::Script, 1 );
+    const LeakSpanEntry* pUI     = findLeakEntry( report, MemoryTag::UI, 1 );
+    const LeakSpanEntry* pScene  = findLeakEntry( report, MemoryTag::Scene, 1 );
     SW_REQUIRE_TRUE( pScript != nullptr && pUI != nullptr && pScene != nullptr );
     SW_EXPECT_EQUAL( uint64{ 640 }, pScript->_bytes );
     SW_EXPECT_EQUAL( uint64{ 1 }, pScript->_blockCount );
@@ -491,8 +491,8 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowTagTotalsIgnoreFreesOfOlderBlocks )
     SW_EXPECT_EQUAL( uint64{ 0 }, profiler.getStats( MemoryTag::Script )._currentAllocatedBytes );
 
     // 다음 창은 빈 합계에서 시작한다.
-    profiler.getLeakWindow().open( LeakWindowDetail::TagTotals );
-    const LeakWindowReport empty = profiler.getLeakWindow().close();
+    profiler.getLeakSpan().open( LeakSpanDetail::TagTotals );
+    const LeakSpanReport empty = profiler.getLeakSpan().close();
     SW_EXPECT_TRUE( findLeakEntry( empty, MemoryTag::Script, 1 ) == nullptr );
     profiler.shutdown();
 }
@@ -509,10 +509,10 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowFullStacksGroupByStackAndRound )
     void* const            pOld     = reinterpret_cast<void*>( 0xB000 );
     const AllocationRecord oldBlock = profiler.recordAllocation( pOld, 100, MemoryTag::Scene );
 
-    profiler.getLeakWindow().open( LeakWindowDetail::FullStacks );
+    profiler.getLeakSpan().open( LeakSpanDetail::FullStacks );
     void* const            pFirstRound = reinterpret_cast<void*>( 0xC000 );
     const AllocationRecord firstBlock  = profiler.recordAllocation( pFirstRound, 128, MemoryTag::Scene );
-    profiler.getLeakWindow().beginRound();
+    profiler.getLeakSpan().beginRound();
     void* const            pSecondRound = reinterpret_cast<void*>( 0xD000 );
     void* const            pTemporary   = reinterpret_cast<void*>( 0xE000 );
     const AllocationRecord secondBlock  = profiler.recordAllocation( pSecondRound, 256, MemoryTag::Scene );
@@ -521,13 +521,13 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowFullStacksGroupByStackAndRound )
     profiler.recordFree( pTemporary, 64, MemoryTag::Scene, tempBlock );
     profiler.recordFree( pOld, 100, MemoryTag::Scene, oldBlock ); // 창 밖 블록의 해제는 상쇄하지 않는다
 
-    const LeakWindowReport report = profiler.getLeakWindow().close();
+    const LeakSpanReport report = profiler.getLeakSpan().close();
     SW_REQUIRE_TRUE( report._bValid );
-    SW_EXPECT_TRUE( report._detail == LeakWindowDetail::FullStacks );
+    SW_EXPECT_TRUE( report._detail == LeakSpanDetail::FullStacks );
     SW_EXPECT_EQUAL( 2u, report._roundCount );
 
-    const LeakWindowEntry* pRoundOne = findLeakEntry( report, MemoryTag::Scene, 1 );
-    const LeakWindowEntry* pRoundTwo = findLeakEntry( report, MemoryTag::Scene, 2 );
+    const LeakSpanEntry* pRoundOne = findLeakEntry( report, MemoryTag::Scene, 1 );
+    const LeakSpanEntry* pRoundTwo = findLeakEntry( report, MemoryTag::Scene, 2 );
     SW_REQUIRE_TRUE( pRoundOne != nullptr && pRoundTwo != nullptr );
     SW_EXPECT_EQUAL( uint64{ 128 }, pRoundOne->_bytes );
     SW_EXPECT_EQUAL( uint64{ 1 }, pRoundOne->_blockCount );
@@ -552,7 +552,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowReportsAllocationsFromOtherThreads )
     MemoryProfiler profiler;
     profiler.initialize();
     profiler.setTrackingEnabled( true );
-    profiler.getLeakWindow().open( LeakWindowDetail::FullStacks );
+    profiler.getLeakSpan().open( LeakSpanDetail::FullStacks );
 
     void* const            pOwn     = reinterpret_cast<void*>( 0xF000 );
     const AllocationRecord ownBlock = profiler.recordAllocation( pOwn, 128, MemoryTag::Physics );
@@ -565,7 +565,7 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowReportsAllocationsFromOtherThreads )
     } );
     worker.join();
 
-    const LeakWindowReport report = profiler.getLeakWindow().close();
+    const LeakSpanReport report = profiler.getLeakSpan().close();
     SW_REQUIRE_TRUE( report._bValid );
     SW_EXPECT_EQUAL( uint64{ 640 }, report._totalBytes ); // 두 스레드의 블록이 한 창에 섞여 있다
     SW_EXPECT_EQUAL( uint64{ 1 }, report._foreignThreadBlockCount );
@@ -587,23 +587,23 @@ SW_TEST_CASE( MemoryProfilerTest, LeakWindowMisuseIsAnError )
 
     {
         test::ScopedAssertCapture assertCapture;
-        const LeakWindowReport    withoutWindow = profiler.getLeakWindow().close();
+        const LeakSpanReport      withoutWindow = profiler.getLeakSpan().close();
         SW_EXPECT_FALSE( withoutWindow._bValid );
         SW_EXPECT_TRUE( withoutWindow._listEntry.empty() );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     }
 
-    profiler.getLeakWindow().open( LeakWindowDetail::TagTotals );
+    profiler.getLeakSpan().open( LeakSpanDetail::TagTotals );
     {
         test::ScopedAssertCapture assertCapture;
-        profiler.getLeakWindow().open( LeakWindowDetail::FullStacks ); // 이미 열려 있다
-        SW_EXPECT_TRUE( profiler.getLeakWindow().isOpen() );
+        profiler.getLeakSpan().open( LeakSpanDetail::FullStacks ); // 이미 열려 있다
+        SW_EXPECT_TRUE( profiler.getLeakSpan().isOpen() );
         if constexpr ( test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, assertCapture.getCount() );
     }
-    const LeakWindowReport report = profiler.getLeakWindow().close();
-    SW_EXPECT_TRUE( report._detail == LeakWindowDetail::TagTotals ); // 기존 창이 그대로다
+    const LeakSpanReport report = profiler.getLeakSpan().close();
+    SW_EXPECT_TRUE( report._detail == LeakSpanDetail::TagTotals ); // 기존 창이 그대로다
     profiler.shutdown();
 }
 

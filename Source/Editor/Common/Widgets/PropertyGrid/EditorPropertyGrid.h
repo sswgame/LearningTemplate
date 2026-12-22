@@ -168,7 +168,7 @@ namespace sw::editor
         /** @brief ImGui 프레임이 바뀌었으면 프레임마다 세는 수(메서드 · 채운 행 · 건너뛴 행)를 0 으로 되돌립니다. */
         void resetFrameCounts();
         /** @brief 이번 프레임의 화면 · 행 높이로 gather 가 받는 그리기 영역을 만듭니다. */
-        static PropertyGridRowWindow makeRowWindow();
+        static PropertyGridRowVisibleRange makeRowVisibleRange();
         /** @brief 묶은 대상의 값 행을 모아 그립니다. 그릴 프로퍼티가 있을 때만 @p pSectionTitle 구분선을 둡니다. */
         void drawTargetProperties( const utf8* pSectionTitle, const vector<hashed_string>& listDrawnName );
         /** @brief `_viewState` 의 행을 위에서 아래로 그립니다 — 카테고리마다 표 하나, 자식 행은 부모 칸 안에. */

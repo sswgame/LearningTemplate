@@ -55,7 +55,7 @@ namespace sw
     LiveOpsLogic::LiveOpsLogic()
         : _listEvent{}
         , _listEventHash{}
-        , _listOpenWindow{}
+        , _listOpenEventSpan{}
         , _listOpenScratch{}
         , _startedBuffer{}
         , _writeQueue{}
@@ -138,7 +138,7 @@ namespace sw
 
     uint64 LiveOpsLogic::collectStarts( UnixMilliseconds now )
     {
-        vector<OpenWindow>& listOpen = _listOpenScratch;
+        vector<OpenEventSpan>& listOpen = _listOpenScratch;
         listOpen.clear();
         Hasher hasher; // 열린 이벤트의 해시다. 끈 상태는 빈 해시다
         if ( isKillSwitchOff() == false )
@@ -150,15 +150,15 @@ namespace sw
                 const LiveEventDef& definition = _listEvent[index];
                 UnixMilliseconds    windowStart{};
                 UnixMilliseconds    windowEnd{};
-                if ( LiveEventRules::findOpenWindow( definition, now, windowStart, windowEnd ) == false )
+                if ( LiveEventRules::findOpenSpan( definition, now, windowStart, windowEnd ) == false )
                     continue;
                 hasher.add( _listEventHash[index] );
                 hasher.add( static_cast<uint64>( windowEnd.count() ) ); // 반복 회차가 바뀌어도 해시가 바뀐다
                 const uint64 eventKey = Hash::compute( definition._eventID.data(), definition._eventID.size(), TextCase::Exact );
-                listOpen.push_back( OpenWindow{ eventKey, windowEnd } );
-                const auto isSameWindow = [eventKey, windowEnd]( const OpenWindow& window )
+                listOpen.push_back( OpenEventSpan{ eventKey, windowEnd } );
+                const auto isSameSpan = [eventKey, windowEnd]( const OpenEventSpan& window )
                 { return window._eventKey == eventKey && window._windowEnd == windowEnd; };
-                const bool bKnown      = ContainerUtil::containsIf( _listOpenWindow, isSameWindow );
+                const bool bKnown      = ContainerUtil::containsIf( _listOpenEventSpan, isSameSpan );
                 const bool bJustOpened = now - windowStart <= LiveOpsPush::kStartGrace;
                 if ( bKnown || bJustOpened == false )
                     continue;
@@ -176,7 +176,7 @@ namespace sw
                 start._windowEnd      = windowEnd;
             }
         }
-        _listOpenWindow.swap( listOpen );
+        _listOpenEventSpan.swap( listOpen );
         return hasher.finish();
     }
 
@@ -229,7 +229,7 @@ namespace sw
             UnixMilliseconds windowEnd{};
             if ( bClientOnly && definition._bClientVisible == SW_FALSE )
                 continue;
-            if ( LiveEventRules::findOpenWindow( definition, now, windowStart, windowEnd ) == false ||
+            if ( LiveEventRules::findOpenSpan( definition, now, windowStart, windowEnd ) == false ||
                  LiveEventRules::isAudienceMatch( definition, accountID, region, buildVersion ) == false )
                 continue;
             LiveEventState& state = outListEvent.emplace_back();
@@ -248,7 +248,7 @@ namespace sw
         const LiveEventDef* pDefinition = findEvent( eventID );
         UnixMilliseconds    windowStart{};
         UnixMilliseconds    windowEnd{};
-        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::findOpenWindow( *pDefinition, now, windowStart, windowEnd ) &&
+        return pDefinition != nullptr && isKillSwitchOff() == false && LiveEventRules::findOpenSpan( *pDefinition, now, windowStart, windowEnd ) &&
                LiveEventRules::isAudienceMatch( *pDefinition, accountID, region, buildVersion );
     }
 

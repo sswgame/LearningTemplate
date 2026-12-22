@@ -10,8 +10,8 @@
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Social/Server/SocialService.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -51,22 +51,22 @@ namespace sw
          * @brief 친구 키트의 탈퇴 정리입니다 — 관계(`SocialLogic::deleteAccount`) 뒤 길드(`GuildLogic::deleteAccount`)를 지웁니다.
          * @details 짝을 지운 상대는 다 못 끝낸 회차에서도 친구 로직에 넘긴다. 접속해 있는 상대의 메모리 관계 목록이 다음 틱에 다시 읽혀 지운 계정이 빠진다.
          */
-        class SocialAfterDeleteAccount final : public IAfterDeleteAccount
+        class SocialAccountDeletionHook final : public IAccountDeletionHook
         {
         public:
-            explicit SocialAfterDeleteAccount( const SocialLogic* pSocialLogic )
+            explicit SocialAccountDeletionHook( const SocialLogic* pSocialLogic )
                 : _pSocialLogic{ pSocialLogic }
             {
             }
 
-            [[nodiscard]] ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
+            [[nodiscard]] ServiceStoreResult accountDeletionHook( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now ) const override
             {
                 vector<AccountID>        listCounterpart;
                 const ServiceStoreResult links = SocialLogic::deleteAccount( connection, accountID, now, &listCounterpart );
                 _pSocialLogic->queueDeletedLinks( accountID, listCounterpart );
                 return links == ServiceStoreResult::Ok ? GuildLogic::deleteAccount( connection, accountID, now ) : links;
             }
-            [[nodiscard]] uint32 getVersion() const override { return IAfterDeleteAccount::kFirstVersion; }
+            [[nodiscard]] uint32 getVersion() const override { return IAccountDeletionHook::kFirstVersion; }
 
         private:
             const SocialLogic* _pSocialLogic; ///< 키트가 소유하며 탈퇴 정리보다 오래 산다
@@ -85,7 +85,7 @@ namespace sw
                 , _guildLogic{}
                 , _socialService{}
                 , _blockList{ &_socialLogic }
-                , _afterDeleteAccount{ &_socialLogic }
+                , _accountDeletionHook{ &_socialLogic }
                 , _linkPolicy{}
                 , _guildPolicy{}
                 , _pGroupChannels{ nullptr }
@@ -144,8 +144,8 @@ namespace sw
                 return {};
             }
 
-            /** @brief 탈퇴한 계정의 관계 · 길드 레코드를 지운다(`SocialAfterDeleteAccount`). */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
+            /** @brief 탈퇴한 계정의 관계 · 길드 레코드를 지운다(`SocialAccountDeletionHook`). */
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 친구 · 길드 요청. */
             int32 getOpenJobCount() const override { return _socialLogic.getPendingCount() + _guildLogic.getPendingCount(); }
@@ -182,16 +182,16 @@ namespace sw
             }
 
         private:
-            SocialLogic              _socialLogic;
-            GuildLogic               _guildLogic;
-            SocialService            _socialService;
-            SocialBlockList          _blockList;
-            SocialAfterDeleteAccount _afterDeleteAccount;
-            SocialLinkPolicy         _linkPolicy;             ///< 관계 수 상한(`initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다)
-            GuildPolicy              _guildPolicy;            ///< 길드 운영 값(같다)
-            IGroupChannelMembership* _pGroupChannels;         ///< 채팅 키트가 없으면 null 이고 길드 이벤트를 받지 않는다
-            OnlineServiceHost*       _pHost;                  ///< 차단 목록을 건 호스트(`start` 가 걸고 `stop` 이 뗀다)
-            Subscription             _guildEventSubscription; ///< 길드 이벤트 칸 구독(`start` 가 걸고 `shutdown` 이 놓는다)
+            SocialLogic               _socialLogic;
+            GuildLogic                _guildLogic;
+            SocialService             _socialService;
+            SocialBlockList           _blockList;
+            SocialAccountDeletionHook _accountDeletionHook;
+            SocialLinkPolicy          _linkPolicy;             ///< 관계 수 상한(`initialize` 가 설정에서 읽어 `start` 가 서비스에 넘긴다)
+            GuildPolicy               _guildPolicy;            ///< 길드 운영 값(같다)
+            IGroupChannelMembership*  _pGroupChannels;         ///< 채팅 키트가 없으면 null 이고 길드 이벤트를 받지 않는다
+            OnlineServiceHost*        _pHost;                  ///< 차단 목록을 건 호스트(`start` 가 걸고 `stop` 이 뗀다)
+            Subscription              _guildEventSubscription; ///< 길드 이벤트 칸 구독(`start` 가 걸고 `shutdown` 이 놓는다)
         };
     } // namespace
 } // namespace sw

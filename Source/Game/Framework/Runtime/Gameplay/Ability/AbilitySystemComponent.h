@@ -21,7 +21,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Character/Hit/IHitReceiver.h"
+#include "Engine/Character/Hit/IHittable.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/TagContainer.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
@@ -678,7 +678,7 @@ namespace sw
     private:
         PROPERTY( Interface = IHealthSource )
         HealthSourcePort<AbilitySystemComponent> _healthSourcePort{ *this };
-        PROPERTY( Interface = IHitReceiver )
+        PROPERTY( Interface = IHittable )
         HitReceiverPort<AbilitySystemComponent> _hitReceiverPort{ *this };
         PROPERTY( Interface = IMovementConstraintSource )
         MovementConstraintPort<AbilitySystemComponent> _movementConstraintPort{ *this };

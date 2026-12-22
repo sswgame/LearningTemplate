@@ -58,7 +58,7 @@ namespace sw
         static_cast<BattleRoyaleZone*>( pZone )->_eventBuffer.clear();
     }
 
-    bool BattleRoyaleZone::initialize( const BattleRoyaleZoneDef& settings, float32 mapSize, uint32 seed, const IBrZoneTerrain& terrain )
+    bool BattleRoyaleZone::initialize( const BattleRoyaleZoneDef& settings, float32 mapSize, uint32 seed, const IBattleRoyaleZoneQuery& terrain )
     {
         // 맵 크기가 1 미만이면 맞추지 않고 거절한다(카탈로그의 `_mapSize` 는 `Min = 1` 이다).
         if ( mapSize < 1.0f )

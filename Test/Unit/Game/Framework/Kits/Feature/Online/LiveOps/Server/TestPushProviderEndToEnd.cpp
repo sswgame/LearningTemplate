@@ -23,7 +23,7 @@
 #include "Game/Framework/Runtime/Online/HTTP/HPACKDecoder.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTP2FrameHeader.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
@@ -588,7 +588,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
         const expected<void> started = rig.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( string( textBuilder.view() ) ), now );
         SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? string_view{} : started.error().message() );
     }
-    SW_EXPECT_TRUE( rig._runtime.getKitScope().find<IOfflinePushSender>() != nullptr );
+    SW_EXPECT_TRUE( rig._runtime.getKitScope().find<IOfflinePushSink>() != nullptr );
 }
 
 /** @brief [PushKitAssemblyTest] 저장소에 든 견본(`Hub.push.json`)이 같은 읽기를 지난다 - 견본이 코드와 어긋나 낡지 않게 한다 */

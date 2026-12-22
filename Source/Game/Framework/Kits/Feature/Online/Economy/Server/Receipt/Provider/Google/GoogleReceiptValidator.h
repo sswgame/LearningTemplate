@@ -33,9 +33,9 @@ namespace sw
     /** @brief 구글 제공자의 설정입니다. */
     struct GoogleReceiptSettings
     {
-        static constexpr const utf8* kDefaultBaseURL    = "https://androidpublisher.googleapis.com";
-        static constexpr const utf8* kScope             = "https://www.googleapis.com/auth/androidpublisher";
-        static constexpr Duration    kAcknowledgeWindow = Duration::fromDays( 3 ); ///< 구글 문서: 이 안에 확인하지 않으면 자동 환불된다
+        static constexpr const utf8* kDefaultBaseURL  = "https://androidpublisher.googleapis.com";
+        static constexpr const utf8* kScope           = "https://www.googleapis.com/auth/androidpublisher";
+        static constexpr Duration    kAcknowledgeSpan = Duration::fromDays( 3 ); ///< 구글 문서: 이 안에 확인하지 않으면 자동 환불된다
 
         ServiceAccountCredentials _credentials{}; ///< `_tokenURL` 은 서비스 계정의 `token_uri` 이고 설정이 덮어쓸 수 있다(가짜 서버)
         string                    _packageName{};

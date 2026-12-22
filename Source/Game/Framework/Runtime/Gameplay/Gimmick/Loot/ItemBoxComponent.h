@@ -49,7 +49,7 @@ namespace sw
 {
     /**
      * @class ItemBoxComponent
-     * @brief 들어온 것(`TriggerComponent`: 겹침 또는 거리) · 상호작용을 끝낸 것(둘 다 활성자 태그로 거름)이 받을 가방(`IItemReceiver`)에 후보 중 가중치로 뽑은 아이템을 넣고(`GimmickUtil::giveItem`), `_respawnDelay` 뒤에 다시 열립니다.
+     * @brief 들어온 것(`TriggerComponent`: 겹침 또는 거리) · 상호작용을 끝낸 것(둘 다 활성자 태그로 거름)이 받을 가방(`IItemCollector`)에 후보 중 가중치로 뽑은 아이템을 넣고(`GimmickUtil::giveItem`), `_respawnDelay` 뒤에 다시 열립니다.
      * @details 보물 상자는 `_openBy = Use` · `_maxOpenCount = 1` · `_bHideWhenOpened = false`(연 채 남는다), 낚시터는 `Use` · `_respawnDelay = 0`(늘 있다)이다. 쓸 수 없는 동안 상호작용도 끈다.
      *          채집 지점(약초 · 광맥 · 나무)은 `Use` 에 `_openCountPerRespawn`(다시 나타날 때까지 열 수 있는 횟수)을 준다. 나무는 `_fallDuration` 동안 마지막에 연 쪽의 반대로
      *          밑동(오브젝트 원점)을 축으로 쓰러진 뒤 사라진다. 쓰러지는 각은 시간의 제곱이고(무너지는 것처럼 빨라진다), 다시 나타나는 시간은 다 쓰러진 뒤부터 센다.

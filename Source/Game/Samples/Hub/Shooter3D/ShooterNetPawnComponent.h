@@ -335,7 +335,7 @@ namespace sw
         void resolveClaims( GameObjectManager& manager, ServerPawn& pawn );
         /** @brief 매칭에 이 맵의 자리 수를 알립니다 — 넘는 사람을 같은 서버에 배정하지 않는다. */
         void reportSeatCapacity();
-        /** @brief 계정 @p accountID 의 매치 점수를 정의의 순위표에 냅니다(서버 권위 제출 — `ILeaderboardScoreSender`). 매치가 아니거나 이미 냈으면 아무 일도 없다. */
+        /** @brief 계정 @p accountID 의 매치 점수를 정의의 순위표에 냅니다(서버 권위 제출 — `ILeaderboardScoreSink`). 매치가 아니거나 이미 냈으면 아무 일도 없다. */
         void reportMatchScore( ServerPawn& pawn, const ShooterPlayerComponent& player, uint64 accountID );
         /** @brief 적 @p object 의 히트박스 바디 자세를 지금 물리 씬에서 읽습니다(절대 자리, 에셋 바디 순서). 바디가 아직 없으면 비웁니다. */
         static void collectBodyPoses( const GameObjectManager& manager, const GameObject& object, vector<RigidTransform>& outListBody );

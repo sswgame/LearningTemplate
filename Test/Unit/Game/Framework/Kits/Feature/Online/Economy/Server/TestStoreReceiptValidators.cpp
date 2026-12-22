@@ -445,7 +445,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, ApplyOrderFactsComparesWithTheAsk )
 /** @brief [StoreReceiptValidatorTest] 조회 구간: 첫 조회가 기준이 되어 실패해도 시작점이 밀리지 않고, 끝까지 읽어야 옮겨지며, 잘리면 그 시각에서 바로 잇고 끝난 뒤에 처음 시작 시각으로 옮겨진다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
 {
-    ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
+    ReceiptPollSpan window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     SW_EXPECT_FALSE( window.tryBegin( UnixMilliseconds{ 5000 } ) ); // 진행 중
     SW_EXPECT_EQUAL( int64( 990 ), window.getFrom().count() );
@@ -477,7 +477,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowMovesOnlyAfterAFullRead )
 /** @brief [StoreReceiptValidatorTest] 조회 구간: 읽지 못한 표시는 잇는 조회에는 남고, 실패로 끝난 뒤 새로 시작한 조회에는 남지 않는다(남으면 성공한 조회가 구간을 한 번 옮기지 않는다) */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowIncompleteMarkEndsWithItsQuery )
 {
-    ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
+    ReceiptPollSpan window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     window.markIncomplete();
     window.continueFrom( UnixMilliseconds{ 995 } );
@@ -496,7 +496,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowIncompleteMarkEndsWithItsQuer
 /** @brief [StoreReceiptValidatorTest] 조회 구간: 시작점은 스토어가 받는 가장 오랜 시각으로 잘린다 — 그보다 앞이면 조회가 영원히 400 이다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowClampsToTheStoreLimit )
 {
-    ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::fromMilliseconds( 500 ) );
+    ReceiptPollSpan window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::fromMilliseconds( 500 ) );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     window.finishFailed();
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 9000 } ) );
@@ -506,7 +506,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowClampsToTheStoreLimit )
 /** @brief [StoreReceiptValidatorTest] 조회 구간의 영속: 넣은 기준에서 잇고, 스토어 한계에 잘린 길이를 알며, 잘린 조회를 잇는 동안에는 다시 세지 않는다 */
 SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowRestoresAndKnowsWhatIsLost )
 {
-    ReceiptPollWindow window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::fromMilliseconds( 500 ) );
+    ReceiptPollSpan window( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::fromMilliseconds( 500 ) );
     window.restore( UnixMilliseconds{ 800 } );
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 1000 } ) );
     SW_EXPECT_EQUAL( int64( 790 ), window.getFrom().count() ); // 재시작 전의 기준에서 잇는다
@@ -521,7 +521,7 @@ SW_TEST_CASE( StoreReceiptValidatorTest, PollWindowRestoresAndKnowsWhatIsLost )
     SW_EXPECT_TRUE( window.tryBegin( UnixMilliseconds{ 2001 } ) );
     SW_EXPECT_TRUE( window.getLost() == Duration::zero() );
 
-    ReceiptPollWindow noLimit( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
+    ReceiptPollSpan noLimit( Duration::fromMilliseconds( 100 ), Duration::fromMilliseconds( 10 ), Duration::zero() );
     noLimit.restore( UnixMilliseconds{ 1 } );
     SW_EXPECT_TRUE( noLimit.tryBegin( UnixMilliseconds{ 1000000 } ) );
     SW_EXPECT_TRUE( noLimit.getLost() == Duration::zero() );
@@ -617,7 +617,7 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, PurchasedIsValidAndWaitsForTheGrant )
     SW_EXPECT_EQUAL( kTicket, result._ticket );
     SW_EXPECT_EQUAL( kBuyer, result._accountID );
     SW_EXPECT_EQUAL( string( "gem100|TOKEN" ), result._deliveryKey );
-    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptSettings::kAcknowledgeWindow ).count(), result._deliveryDeadline.count() );
+    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptSettings::kAcknowledgeSpan ).count(), result._deliveryDeadline.count() );
     rig.poll();
     SW_EXPECT_EQUAL( 0, rig._acknowledgeCount );
 
@@ -638,8 +638,8 @@ SW_TEST_CASE( GoogleReceiptValidatorTest, OnlyUnacknowledgedPurchasesNeedConfirm
     rig._productBody                     = R"({"orderId":"GPA.1","purchaseState":0,"acknowledgementState":0})";
     const ReceiptValidationResult result = rig.validate();
     SW_EXPECT_FALSE( result._deliveryKey.empty() );
-    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptSettings::kAcknowledgeWindow ).count(), result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
-    rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                                     // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
+    SW_EXPECT_EQUAL( ( kNow + GoogleReceiptSettings::kAcknowledgeSpan ).count(), result._deliveryDeadline.count() ); // 구매 시각이 없으면 지금부터 잰다
+    rig._productBody = R"({"orderId":"GPA.1","purchaseState":0})";                                                   // 확인했다고 말하지 않은 답이다(결함: 확인된 것으로 봐 알리지 않았다)
     SW_EXPECT_FALSE( rig.validate()._deliveryKey.empty() );
 }
 

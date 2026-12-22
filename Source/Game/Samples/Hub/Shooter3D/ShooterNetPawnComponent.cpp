@@ -22,8 +22,8 @@
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
-#include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSender.h"
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSender.h"
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/ILeaderboardScoreSink.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Runtime/IMatchBackfillSink.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -49,15 +49,15 @@ namespace sw
     namespace
     {
         /** @brief 슈터 서버가 받는 서버 키트 인터페이스 형식 목록입니다. 백필은 매칭 키트가 `gameServer` 로 선 서버에, 점수 제출은 순위표 키트가 선 서버에만 있어 선택이다. */
-        using ShooterServerKits = ServerKitDependencies<ServerKitRequired<>, ServerKitOptional<IMatchBackfillSender, ILeaderboardScoreSender>>;
+        using ShooterServerKits = ServerKitDependencies<ServerKitRequired<>, ServerKitOptional<IMatchBackfillSink, ILeaderboardScoreSink>>;
 
         struct ShooterNetPawnComponentInternal
         {
             /** @brief 매칭이 배정한 게임 서버의 백필 창구입니다. 매칭 키트가 `gameServer` 로 선 전용 서버에만 있다 — 없으면 nullptr(클라이언트 · 한 프로세스 재생 · 매칭 없는 서버). */
-            static IMatchBackfillSender* findBackfillSender()
+            static IMatchBackfillSink* findBackfillSink()
             {
                 const optional<ShooterServerKits> kits = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
-                return kits.has_value() ? kits->find<IMatchBackfillSender>() : nullptr;
+                return kits.has_value() ? kits->find<IMatchBackfillSink>() : nullptr;
             }
 
             /**
@@ -67,7 +67,7 @@ namespace sw
              */
             static void reportPlayerLeft( uint64 accountID )
             {
-                IMatchBackfillSender* const pBackfill = findBackfillSender();
+                IMatchBackfillSink* const pBackfill = findBackfillSink();
                 if ( pBackfill == nullptr )
                     return;
                 const MatchmakingServiceResult result = pBackfill->submitPlayerLeft( static_cast<AccountID>( accountID ), WallClock::nowUnixMilliseconds() );
@@ -357,7 +357,7 @@ namespace sw
             return;
         // 주체는 접속 티켓이 정한 계정이며 클라이언트가 보낸 값이 아니다. 매칭이 배정한 서버에서는 주체 없는 연결(티켓 없이 들어온 것)에 몸을 맡기지 않는다 —
         // 세션 역할만 보면 티켓을 요구하지 않는 설정의 매치 서버가 아무 연결에나 배정받은 사람의 몸을 넘긴다. 매칭 없는 서버(개발 접속 · 한 프로세스 재생)는 붙은 차례다.
-        const bool bAccountRequired = ShooterNetPawnComponentInternal::findBackfillSender() != nullptr;
+        const bool bAccountRequired = ShooterNetPawnComponentInternal::findBackfillSink() != nullptr;
         _listConnectionScratch.clear();
         peers.collectInWorld( _listConnectionScratch ); // 씬을 읽는 중인 연결의 몸은 아직 세우지 않는다 — 조종할 사람이 없다
         for ( const int32 connectionID : _listConnectionScratch )
@@ -894,7 +894,7 @@ namespace sw
             return;
         pawn._bScoreReported                      = SW_TRUE;
         const optional<ShooterServerKits> kits    = ShooterServerKits::resolve( game::findSubsystem<IServerKitLocator>() );
-        ILeaderboardScoreSender* const    pSender = kits.has_value() ? kits->find<ILeaderboardScoreSender>() : nullptr;
+        ILeaderboardScoreSink* const      pSender = kits.has_value() ? kits->find<ILeaderboardScoreSink>() : nullptr;
         if ( pSender == nullptr )
         {
             SW_LOG_ERROR_ID( "Shooter.MatchScoreNoLeaderboard", "[Shooter] the match score %# for the board '%#' is lost - the server config lists no leaderboard kit", *score, pActive->_matchBoard.c_str() );
@@ -924,7 +924,7 @@ namespace sw
 
     void ShooterNetPawnComponent::reportSeatCapacity()
     {
-        IMatchBackfillSender* const pSender = ShooterNetPawnComponentInternal::findBackfillSender();
+        IMatchBackfillSink* const pSender = ShooterNetPawnComponentInternal::findBackfillSink();
         if ( pSender != nullptr )
             pSender->setSeatCapacity( static_cast<int32>( _listServerPawn.size() ) ); // 관전 · 공동 조종이 없다 — 자리 수가 정원이다
     }

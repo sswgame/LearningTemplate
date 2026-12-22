@@ -3,7 +3,7 @@
  * @brief 허브 게임(마을 · 미니게임 · 온라인 흐름)의 게임 인스턴스입니다.
  *
  * @details 측정용 벤치 하네스(`Client/Dev/StressTestScene`)는 `-gv_stressTestMeshes=N` 이 주어졌을 때만 깨운다.
- *          벤치 · 렌더 확장 시연 · UI 시연은 그리는 개발 장치라 클라이언트 전용 · 개발 전용 소스(`Client/Dev/`)다 — 게임은 그 부분을 `IGameClientPart` 로만 들고,
+ *          벤치 · 렌더 확장 시연 · UI 시연은 그리는 개발 장치라 클라이언트 전용 · 개발 전용 소스(`Client/Dev/`)다 — 게임은 그 부분을 `IGameClientSubsystem` 로만 들고,
  *          전용 서버와 배포 구성은 그 소스를 짓지 않아(공장이 없다) 첫 씬을 연다.
  *          장르 키트 시연(`KitDemo/`)은 씬 하나씩이고 미니게임(`minigames` 의 `.minigame.xml`, `MinigameSubsystem`)으로 들어간다 — 키트가 범위에 걸 것(액션 룸의 몬스터 정의)은
  *          미니게임이 게임 기능으로 켜고 끈다(`SW_GAME_FEATURE`, 들어갈 때 걸고 나올 때 거둔다).
@@ -74,9 +74,9 @@ namespace sw
          *        서버 구성에도 있다 — 서버도 같은 모드 구성으로 서야 클라이언트와 구성 해시가 맞는다.
          */
         unique_ptr<ModSession> _mods;
-        /** @brief 클라이언트 전용 개발 부분(벤치 · 렌더 확장 시연, `Client/Dev/HubClientPart.cpp`)입니다. 공장이 없는 구성(전용 서버 · 배포)에는 nullptr 이다. */
-        unique_ptr<IGameClientPart> _clientPart;
-        HubOnlineFlow               _onlineFlow; ///< 온라인 흐름(게임 범위 서비스 — 매치형 미니게임의 매칭 창구이기도 하다). 연결은 세션(`OnlineSessionSubsystem`)이 맡는다
+        /** @brief 클라이언트 전용 개발 부분(벤치 · 렌더 확장 시연, `Client/Dev/HubClientSubsystem.cpp`)입니다. 공장이 없는 구성(전용 서버 · 배포)에는 nullptr 이다. */
+        unique_ptr<IGameClientSubsystem> _clientSubsystem;
+        HubOnlineFlow                    _onlineFlow; ///< 온라인 흐름(게임 범위 서비스 — 매치형 미니게임의 매칭 창구이기도 하다). 연결은 세션(`OnlineSessionSubsystem`)이 맡는다
     };
 } // namespace sw
 
@@ -84,7 +84,7 @@ namespace sw
 {
     HubGame::HubGame()
         : _mods{ nullptr }
-        , _clientPart{ nullptr }
+        , _clientSubsystem{ nullptr }
         , _onlineFlow{}
     {
         // 키트 시연 디렉터(GameModeComponent 파생 — ActionPlatformerGameModeComponent …)의 판 상태를 세이브 · 핫 리로드에 싣는다. 바탕 형식 하나로 올리면
@@ -115,9 +115,9 @@ namespace sw
 
     void HubGame::startFirstScene()
     {
-        if ( IGameClientPartFactory* const pFactory = game::findSubsystem<IGameClientPartFactory>() )
-            _clientPart = pFactory->createClientPart();
-        const bool bBenchRunning = _clientPart != nullptr && _clientPart->initialize();
+        if ( IGameClientSubsystemFactory* const pFactory = game::findSubsystem<IGameClientSubsystemFactory>() )
+            _clientSubsystem = pFactory->createClientSubsystem();
+        const bool bBenchRunning = _clientSubsystem != nullptr && _clientSubsystem->initialize();
 
         // 벤치가 아니면 처음 씬을 엽니다(바탕의 기본 — 실행 설정의 시작 씬, GameSettings 의 타이틀 씬, 시작 맵 순).
         // 에디터 밖에서 실행해도 씬이 없는 채로 뜨지 않게 하고, 배포본이 씬 로드 경로(SCN1, 프리팹 경로 해석)를 실제로 실행하는 곳이기도 합니다.
@@ -133,10 +133,10 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Game.update.game.online" );
             _onlineFlow.update( *this );
         }
-        if ( _clientPart != nullptr )
+        if ( _clientSubsystem != nullptr )
         {
             SW_PROFILE_SCOPE( "GT.Game.update.game.client" );
-            _clientPart->update( deltaTime );
+            _clientSubsystem->update( deltaTime );
         }
     }
 
@@ -155,14 +155,14 @@ namespace sw
 
     void HubGame::onBeforeStateSerialize()
     {
-        if ( _clientPart != nullptr )
-            _clientPart->onBeforeStateSerialize();
+        if ( _clientSubsystem != nullptr )
+            _clientSubsystem->onBeforeStateSerialize();
     }
 
     void HubGame::onAfterStateDeserialize()
     {
-        if ( _clientPart != nullptr )
-            _clientPart->onAfterStateDeserialize();
+        if ( _clientSubsystem != nullptr )
+            _clientSubsystem->onAfterStateDeserialize();
     }
 } // namespace sw
 

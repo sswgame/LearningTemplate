@@ -378,7 +378,7 @@ namespace sw
             reconnectHub( session );
     }
 
-    bool HubOnlineFlow::shouldReconnectHub( NetDisconnectReason reason, const optional<GameShutdownNotice>& notification )
+    bool HubOnlineFlow::shouldReconnectHub( NetDisconnectReason reason, const optional<GameShutdownNotification>& notification )
     {
         if ( notification.has_value() )
             return notification->_reason == GameShutdownReason::ServerRestart;
@@ -429,10 +429,10 @@ namespace sw
         const bool bReconnectExpired = _reconnectDeadline != MonotonicNanoseconds{} && game::getSubsystem<DeterministicRunSubsystem>().getClock().now() >= _reconnectDeadline;
         if ( netSession.getLostReason().has_value() == false && bReconnectExpired == false )
             return;
-        const NetDisconnectReason    reason = netSession.getLostReason().value_or( NetDisconnectReason::Timeout );
-        GameShutdownNotice           received;
-        optional<GameShutdownNotice> notification;
-        if ( netSession.tryGetShutdownNotice( received ) )
+        const NetDisconnectReason          reason = netSession.getLostReason().value_or( NetDisconnectReason::Timeout );
+        GameShutdownNotification           received;
+        optional<GameShutdownNotification> notification;
+        if ( netSession.tryGetShutdownNotification( received ) )
             notification = received;
         _hubAddress    = netSession.getServerAddress();
         _bHubTicket    = netSession.isTicketBound() ? SW_TRUE : SW_FALSE;

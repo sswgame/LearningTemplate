@@ -30,7 +30,7 @@ namespace
         ChatSpamConfig config;
         config._burstCount     = burstCount;
         config._refillInterval = Duration::fromMilliseconds( 1000 );
-        config._repeatWindow   = Duration::fromMilliseconds( 10000 );
+        config._repeatSpan     = Duration::fromMilliseconds( 10000 );
         config._maxRepeatCount = 2;
         return config;
     }
