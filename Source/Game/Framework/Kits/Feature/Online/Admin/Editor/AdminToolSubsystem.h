@@ -44,7 +44,7 @@ namespace sw::editor
 
         AdminToolSubsystem();
         ~AdminToolSubsystem() override;
-        /** @brief 에디터 범위에 걸린 이 서브시스템입니다. 프레임 앞 sync 전이면 nullptr 입니다. 패널 View 가 작업 공간 헤더(`EditorService.h`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
+        /** @brief 에디터 범위에 걸린 이 서브시스템입니다. 프레임 앞 sync 전이면 nullptr 입니다. 패널 View 가 작업 공간 헤더(`EditorSubsystems.h`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
         [[nodiscard]] static AdminToolSubsystem* find();
         AdminToolSubsystem( const AdminToolSubsystem& )            = delete; // 활성 제공자가 자기 멤버를 가리킨다
         AdminToolSubsystem& operator=( const AdminToolSubsystem& ) = delete;

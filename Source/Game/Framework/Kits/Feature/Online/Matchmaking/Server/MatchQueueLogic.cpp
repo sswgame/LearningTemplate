@@ -456,7 +456,7 @@ namespace sw
             return true;
         return ContainerUtil::containsIf( _mapTicketToReservation, [accountID]( const auto& entry )
         {
-            const auto& reservation = entry.second;
+            const PartyReservation& reservation = entry.second;
             return reservation._bDropped == SW_FALSE && VectorUtil::containsBy<&MatchMember::_accountID>( reservation._ticket._listMember, accountID );
         } );
     }
