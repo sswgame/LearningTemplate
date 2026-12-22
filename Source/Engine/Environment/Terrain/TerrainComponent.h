@@ -223,7 +223,7 @@ namespace sw
         [[nodiscard]] bool writeLayerWeights( const vector<SurfaceLayerWeights>& listWeight, const TerrainSampleRect& rect );
         /**
          * @brief 구멍 마스크 전부(`getHeightfield().readHoleCells` 로 읽어 고친 사본)에서 @p cellRect(셀 좌표)를 반영합니다.
-         * @details 구멍은 렌더 메시(`TerrainMeshBuilder`) · 충돌(`TerrainColliderComponent`) · 내비(`TerrainNavGeometry`) · 높이 질의가 모두 같은 마스크로 건너뛴다.
+         * @details 구멍은 렌더 메시(`TerrainMeshBuilder`) · 충돌(`TerrainColliderComponent`) · 내비(베이크 기하) · 높이 질의가 모두 같은 마스크로 건너뛴다.
          *          그래서 바뀐 셀이 든 청크의 메시를 다시 만들고 그 청크의 `getChunkGenerations` 를 올리며(물리 바디), 그 자리의 내비 타일을 무효로 한다. 틱 밖에서만 부른다.
          * @return 반영했으면 true 입니다(지형이 없거나 크기 · 범위가 틀리면 false 이고 아무것도 바꾸지 않습니다).
          */

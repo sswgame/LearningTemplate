@@ -103,7 +103,7 @@ namespace sw
         PROPERTY( Min = 0.0, Tooltip = "How far influencer spheres push the foliage" )
         float32 _bendStrength{ 1.0f };
         PROPERTY( Min = 0.0, Units = m, Tooltip = "Radius each instance blocks on the navmesh (trunks, rocks); 0 does not block (grass)" )
-        float32 _navBlockRadius{ 0.0f }; ///< 0 보다 크면 인스턴스마다 이 반지름의 걷지 않는 상자를 베이크 기하에 넣는다(`FoliageNavGeometry.cpp`)
+        float32 _navBlockRadius{ 0.0f }; ///< 0 보다 크면 인스턴스마다 이 반지름의 걷지 않는 상자를 베이크 기하에 넣는다
         PROPERTY( Min = 0.01, Units = m, Tooltip = "Height of the navmesh block above the root (before instance scale)" )
         float32 _navBlockHeight{ 2.0f };
         PROPERTY( Tooltip = "Blades cut the instances (grass, crops); layers left off (trees, rocks) are never cut" )

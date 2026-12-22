@@ -10,18 +10,13 @@ namespace sw
 {
     RainOcclusionComponent::RainOcclusionComponent() = default;
 
-    RainOcclusionSettings RainOcclusionComponent::makeSettings() const
-    {
-        return _settings;
-    }
-
     bool RainOcclusionComponent::findRainOcclusion( const GameObjectManager& manager, RainOcclusionSettings& outSettings )
     {
         outSettings                          = RainOcclusionSettings{};
         const RainOcclusionComponent* pFound = manager.getComponentRegistry().findUniqueActive<RainOcclusionComponent>();
         if ( pFound == nullptr )
             return false;
-        outSettings = pFound->makeSettings();
+        outSettings = pFound->_settings;
         return true;
     }
 } // namespace sw
