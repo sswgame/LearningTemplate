@@ -96,8 +96,6 @@ namespace sw::editor
         const utf8* getPanelTitle() const override { return "Character Editor"; }
         /** @brief 연 캐릭터가 아니라 미저장인 소켓 · 포즈 파일에 쓴다(`CharacterEditorViewModel::collectFilesToSave`). */
         void collectFilesToSave( vector<DiskPath>& outListPath ) const override;
-        /** @brief 미리보기 몸 오브젝트입니다. 외형 데이터를 읽기 전이거나 씬이 없으면 무효입니다(자동화 · 테스트). */
-        GameObjectHandle getPreviewBody() const { return _previewBody; }
 
         /** @brief 창의 모델(상태와 명령)입니다. 피팅 결과도 모델에 올린다(`CharacterEditorViewModel::setFitResult`). */
         CharacterEditorViewModel&       getDocument() { return _document; }

@@ -2,6 +2,7 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Behavior/GameActionCall.h"
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -9,6 +10,7 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
@@ -997,6 +999,30 @@ SW_TEST_CASE( GimmickTest, CheckpointTravelsWithTheStateSnapshot )
     SW_REQUIRE_EQUAL( 1u, received.apply( other._manager ) );
     other._pGimmick->restoreCheckpoint();
     SW_EXPECT_EQUAL( checkpointHash, other._pGimmick->getCircuit().computeStateHash() );
+}
+
+/** @brief [GimmickTest] `gimmick.checkpoint` · `restore` · `reset` 동작은 대상 칸의 활성자가 아니라 이름으로 고른 회로를 되돌린다 */
+SW_TEST_CASE( GimmickTest, CircuitActionsPickTheGimmickByName )
+{
+    GimmickCheckpointRig rig( true );
+    const uint64         initialHash = rig._pGimmick->getCircuit().computeStateHash();
+    ActionContext        context;
+    context._world.set<ActionTargetSlot>( rig._manager.createGameObject( hashed_string( "Visitor" ) ) );
+    const auto run = [&context]( string_view text )
+    {
+        GameActionCall call;
+        SW_EXPECT_TRUE( GameActionCall::compileText( text, "TestGimmick", call ) );
+        SW_EXPECT_TRUE( call.invoke( context ) == ActionResult::Succeeded );
+    };
+
+    rig.pulse();
+    run( "gimmick.checkpoint(Puzzle)" );
+    const uint64 checkpointHash = rig._pGimmick->getCircuit().computeStateHash();
+    rig.pulse();
+    run( "gimmick.restore(Puzzle)" );
+    SW_EXPECT_EQUAL( checkpointHash, rig._pGimmick->getCircuit().computeStateHash() );
+    run( "gimmick.reset(Puzzle)" );
+    SW_EXPECT_EQUAL( initialHash, rig._pGimmick->getCircuit().computeStateHash() );
 }
 
 SW_TEST_FILE_END()

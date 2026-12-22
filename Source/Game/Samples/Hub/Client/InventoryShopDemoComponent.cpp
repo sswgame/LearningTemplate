@@ -14,6 +14,8 @@
 
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
 #include "Game/Framework/Client/Shop/ShopScreen.h"
+#include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
+#include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
@@ -32,6 +34,7 @@ namespace sw
     InventoryShopDemoComponent::InventoryShopDemoComponent()
         : GameModeComponent{}
         , _pShops{}
+        , _shopContext{}
         , _shop{}
         , _listShopEvent{}
         , _currency{}
@@ -122,6 +125,15 @@ namespace sw
         if ( _pShops == nullptr || pDatabase == nullptr )
             return nullopt;
         return ShopManager{ *_pShops, pDatabase->requireItemCatalog() };
+    }
+
+    ShopManager& InventoryShopDemoComponent::requireShop()
+    {
+        if ( _shop.has_value() == false )
+            ::sw::internal::reportContractViolation( SW_FUNCTION_SIGNATURE );
+        _shopContext.set<GameFlagsSlot>( IGameFlagsOwner::findOpen( findMutableManager() ) );
+        _shop->setConditionContext( &_shopContext );
+        return *_shop;
     }
 
     CharacterEquipmentComponent* InventoryShopDemoComponent::findCharacter() const
