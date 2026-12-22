@@ -395,7 +395,7 @@ namespace sw::editor
             static bool isAssetReference( const hashed_string& typeName ) { return isAssetRefType( typeName ) || isDataPathType( typeName ); }
 
             /** @brief 칸 값(맵 키 · 시퀀스 원소도)의 표시 글입니다. 에셋 참조는 경로를 보인다 — 저장 꼴(`guid:<32자>`)은 사람이 읽지 못하고, 고친 글은 경로로 다시 넣는다(`AssetIndex::readReferenceText`). */
-            static string formatValueText( const void* pValue, const hashed_string& typeName )
+            static string formatValueText( const void* pValue, const hashed_string& typeName, const ReflectValueBinding* pBinding = nullptr )
             {
                 if ( isAssetRefType( typeName ) )
                     return static_cast<const AssetRefBase*>( pValue )->path();
@@ -404,7 +404,7 @@ namespace sw::editor
                     const DataPath& path = *static_cast<const DataPath*>( pValue );
                     return path.isSet() ? path.get() : string{};
                 }
-                return ValueSerializer::formatValueText( ValueAddress{ pValue }, typeName, SerializeContext::getDefault( SerializePurpose::Authoring ) );
+                return ValueSerializer::formatValueText( ValueAddress{ pValue }, typeName, SerializeContext::getDefault( SerializePurpose::Authoring ), pBinding );
             }
         };
     } // namespace
@@ -871,7 +871,7 @@ namespace sw::editor
                 bind._parentRowID         = rowID; // 값 자리가 컨테이너 행과 같다 — 경로 마디가 없다(`_child` 는 None)
                 element._parentRowID      = rowID;
                 element._ordinal          = static_cast<uint32>( elementIndex );
-                element._valueText        = Internal::formatValueText( pSeq->getElementConst( pContainer, elementIndex ), prop._container._elementTypeName );
+                element._valueText        = Internal::formatValueText( pSeq->getElementConst( pContainer, elementIndex ), prop._container._elementTypeName, prop.findElementBinding() );
                 element._typeName         = prop._container._elementTypeName;
                 element._propName         = prop._name;
                 element._bRemovable       = bReadOnly ? SW_FALSE : SW_TRUE;

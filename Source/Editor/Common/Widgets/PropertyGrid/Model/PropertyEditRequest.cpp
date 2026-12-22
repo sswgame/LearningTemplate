@@ -232,7 +232,7 @@ namespace sw::editor
                 const ISequenceContainerWrapper* pSeq    = prop._container._wrapper->asSequence();
                 const SerializeContext&          context = SerializeContext::getDefault( SerializePurpose::Authoring );
                 const auto                       fill    = [&]( void* pElement ) -> bool
-                { return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, request._text, context ); };
+                { return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, request._text, context, prop.findElementBinding() ); };
                 switch ( request._kind )
                 {
                     case PropertyEditKind::AddElement:
