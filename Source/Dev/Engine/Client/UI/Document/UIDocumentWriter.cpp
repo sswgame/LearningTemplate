@@ -166,7 +166,7 @@ namespace sw
             const XMLNode list = documentRoot.appendChild( "_listStyleSheet" );
             for ( const string& path : listStyleSheet )
             {
-                list.appendChild( "item" ).setValue( string_view{ AssetIndex::makeIndexedReferenceText( path ) } );
+                list.appendChild( kXMLItemTag ).setValue( string_view{ AssetIndex::makeIndexedReferenceText( path ) } );
             }
         }
 

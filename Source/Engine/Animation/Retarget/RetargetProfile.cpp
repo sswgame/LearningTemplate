@@ -31,7 +31,7 @@ namespace sw
             {
                 for ( const hashed_string& name : listName )
                 {
-                    list.appendChild( "item" ).setValue( string_view( name.c_str() ) );
+                    list.appendChild( kXMLItemTag ).setValue( string_view( name.c_str() ) );
                 }
             }
 
@@ -198,7 +198,7 @@ namespace sw
         const XMLNode chains = root.appendChild( "chains" );
         for ( const RetargetChain& chain : _listChain )
         {
-            const XMLNode entry = chains.appendChild( "item" );
+            const XMLNode entry = chains.appendChild( kXMLItemTag );
             XMLFields::writeProperties( entry, chain );
             Internal::writeNames( entry.appendChild( "source" ), chain._listSourceBone );
             Internal::writeNames( entry.appendChild( "target" ), chain._listTargetBone );
@@ -208,7 +208,7 @@ namespace sw
             const XMLNode boneMap = root.appendChild( "bone_map" );
             for ( const RetargetBonePair& pair : _listBonePair )
             {
-                Internal::writePair( boneMap.appendChild( "item" ), pair._source, pair._target );
+                Internal::writePair( boneMap.appendChild( kXMLItemTag ), pair._source, pair._target );
             }
         }
         if ( _listTargetPose.empty() == false )
@@ -216,7 +216,7 @@ namespace sw
             const XMLNode targetPose = root.appendChild( "target_pose" );
             for ( const RetargetPoseBone& poseBone : _listTargetPose )
             {
-                XMLFields::writeProperties( targetPose.appendChild( "item" ), poseBone );
+                XMLFields::writeProperties( targetPose.appendChild( kXMLItemTag ), poseBone );
             }
         }
         return document.saveToString();

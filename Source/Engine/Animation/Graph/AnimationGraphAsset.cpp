@@ -293,7 +293,7 @@ namespace sw
         }
         for ( const XMLNode input : poseNodeXML.findChild( "inputs" ).children() )
         {
-            if ( Internal::isTag( input, "item", "inputs", context ) == false )
+            if ( Internal::isTag( input, kXMLItemTag, "inputs", context ) == false )
                 return false;
             def._listInput.push_back( hashed_string( string_view{ input.getText() } ) );
         }
@@ -745,7 +745,7 @@ namespace sw
             const XMLNode inputsXML = poseNodeXML.appendChild( "inputs" );
             for ( const hashed_string& input : def._listInput )
             {
-                (void)inputsXML.appendChild( "item", string_view{ input.c_str() } );
+                (void)inputsXML.appendChild( kXMLItemTag, string_view{ input.c_str() } );
             }
             if ( def._listSection.empty() == false )
             {

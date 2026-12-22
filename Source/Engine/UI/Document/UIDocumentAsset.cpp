@@ -38,7 +38,6 @@ namespace sw
             static constexpr utf8       kScreenDescElement[]     = "UIScreenDef";
             static constexpr utf8       kStyleSheetListElement[] = "_listStyleSheet";
             static constexpr utf8       kAnimationListElement[]  = "_listAnimation";
-            static constexpr utf8       kItemElement[]           = "item";
             static constexpr utf8       kFragmentProperty[]      = "_document";
             static constexpr ReadLimits kFragmentLimits          = ReadLimits::depthOnly( 16 ); ///< 조각 안의 조각 깊이 상한입니다(자기를 다시 부르는 연쇄는 그 전에 잡으므로 이것은 안전망입니다).
             /**
@@ -194,7 +193,7 @@ namespace sw
                 {
                     using Element                          = XMLElementRow<const ParseContext>;
                     static constexpr Element kArrElement[] = {
-                        Element::of<&ParseContext::readStyleSheetItem>( kItemElement ),
+                        Element::of<&ParseContext::readStyleSheetItem>( kXMLItemTag ),
                     };
                     return XMLElementReadResult::readChildren( *this, element, context, kArrElement, _source ).isClean();
                 }

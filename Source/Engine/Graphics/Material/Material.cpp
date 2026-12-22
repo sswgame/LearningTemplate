@@ -1163,7 +1163,7 @@ namespace sw
 
         for ( const MaterialProperty& prop : _data._listProperty )
         {
-            XMLNode item = props.appendChild( "item" );
+            XMLNode item = props.appendChild( kXMLItemTag );
 
             MaterialXML::appendAttribute( item, "name", prop._name );
             MaterialXML::appendAttribute( item, "type", MaterialPacking::typeToString( prop._type ) );
@@ -1210,7 +1210,7 @@ namespace sw
                 XMLNode list = item.appendChild( "_enumEntries" );
                 for ( const MaterialEnumEntry& enumEntry : prop._listEnumEntry )
                 {
-                    XMLNode eItem = list.appendChild( "item" );
+                    XMLNode eItem = list.appendChild( kXMLItemTag );
                     MaterialXML::appendAttribute( eItem, "name", enumEntry._name );
                     eItem.setAttribute( "value", enumEntry._value );
                 }
@@ -1262,7 +1262,7 @@ namespace sw
             XMLNode props = root.findChild( "_properties" );
             if ( props.isValid() )
             {
-                for ( const XMLNode item : props.children( "item" ) )
+                for ( const XMLNode item : props.children( kXMLItemTag ) )
                 {
                     MaterialProperty prop{};
                     if ( MaterialXML::parsePropertyNode( item, prop ) == false )

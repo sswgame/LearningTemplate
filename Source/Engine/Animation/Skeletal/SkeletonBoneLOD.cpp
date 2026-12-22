@@ -143,7 +143,7 @@ namespace sw
             }
             for ( const XMLNode bone : removed.children() )
             {
-                if ( bone.isNamed( "item" ) == false )
+                if ( bone.isNamed( kXMLItemTag ) == false )
                 {
                     context.addError( "SkeletonBoneLOD.BoneLODLevelRemove", "level %# <remove> must hold <item> bone names", levelIndex );
                     return false;
