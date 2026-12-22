@@ -107,7 +107,7 @@ namespace sw::editor
         [[nodiscard]] bool createVariant( int32 elementIndex );
         // ------------------------------------------------------------------------------
         // 자식 원소 편집 — 언제나 적은 칸만 바꾼다. 물려받은 원소를 고치면 그 원소만 열쇠와 함께 적고, 부모와 같아지면 칸 · 빈 원소를 지운다. 한 번이 되돌리기 한 단계다.
-        // 고친 글이 펼쳐지지 않으면(`_before` 의 없는 열쇠 등) 없던 일로 하고 false 다. 구현은 `CatalogDocumentChildEdit.cpp`.
+        // 고친 글이 펼쳐지지 않으면(`_before` 의 없는 열쇠 등) 없던 일로 하고 false 다.
         // ------------------------------------------------------------------------------
         /** @brief 행 아래 @p path 원소의 칸을 고칩니다. 물려받은 원소의 열쇠는 고칠 수 없습니다. 규칙에 없는 칸은 먼저 `overrideChildGroup` 합니다. */
         [[nodiscard]] bool setChildCell( int32 rowIndex, const CatalogChildPath& path, string_view column, string_view value );
