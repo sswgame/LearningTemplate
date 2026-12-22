@@ -264,7 +264,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, ApplySelectionUpgradesBefor
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, applied, report );
     SW_EXPECT_TRUE( report.isClean() );
     expectColorNear( applied._customization, "HairColor", kGreen );
     const AppearanceSlotRequest* pHead = applied.findSlot( hashed_string( "Head" ) );
@@ -276,7 +276,7 @@ SW_TEST_CASE_F( CustomizationShareCodeMigrationTest, ApplySelectionUpgradesBefor
     item.setSchemaVersion( 8 );
     SW_EXPECT_LOG( "AppearanceSelection.ValuesNotMigrated" );
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceValueNoLonger" );
-    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, applied, report );
     SW_EXPECT_FALSE( report.isClean() );
     SW_REQUIRE_NOT_NULL( applied.findSlot( hashed_string( "Head" ) ) );
     SW_EXPECT_TRUE( applied.findSlot( hashed_string( "Head" ) )->_customization.isEmpty() );

@@ -1095,7 +1095,7 @@ namespace sw
             return true;
         }
         AppearanceSelectionReport report;
-        AppearanceSelection::applySelection( database, _selection, base, nullptr, outSpec, report );
+        AppearanceSelection::applySelection( database, _selection, base, outSpec, report );
         if ( report.isClean() == false )
         {
             SW_LOG_WARNING_ID( "CharacterAppearance.SelectedAppearanceBaseDropped", "Selected appearance on base '%#' dropped %# values, clamped %# and reset %# slots to their defaults", presetID.c_str(),

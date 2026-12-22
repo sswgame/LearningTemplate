@@ -346,6 +346,6 @@ namespace sw::editor
 
     void AppearanceEditModel::previewResolved( const AppearanceDatabase& database, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport ) const
     {
-        AppearanceSelection::previewSelection( database, _selection, ExpandedAppearance{}, nullptr, outResolved, outReport );
+        AppearanceSelection::previewSelection( database, _selection, ExpandedAppearance{}, outResolved, outReport );
     }
 } // namespace sw::editor

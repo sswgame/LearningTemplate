@@ -26,21 +26,6 @@ using namespace sw;
 
 namespace
 {
-    /** @brief 이름을 받아 정한 아이템만 잠긴 것으로 답합니다. */
-    class LockOneItem final : public IAppearanceUnlockQuery
-    {
-    public:
-        explicit LockOneItem( const utf8* pLocked )
-            : _locked{ pLocked }
-        {
-        }
-
-        bool isItemUnlocked( const hashed_string& itemID ) const override { return itemID != _locked; }
-
-    private:
-        hashed_string _locked;
-    };
-
     struct AppearanceSelectionTest
     {
         static constexpr const utf8* kHeightSlider = R"(<Slider name="Height" min="0" max="2" default="1" category="Body"/>)";
@@ -174,7 +159,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, CaptureThenApplyIsClean )
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, ExpandedAppearance{}, applied, report );
     SW_EXPECT_TRUE( report.isClean() );
     SW_EXPECT_TRUE( applied._bodyType == hashed_string( "Male" ) );
     SW_REQUIRE_TRUE( applied.findSlot( hashed_string( "Head" ) ) != nullptr );
@@ -200,7 +185,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, PartialTouchesOnlyItsCategory )
     SW_REQUIRE_TRUE( _database.getPresets().expand( hashed_string( "Other" ), 1, _database.getSlotCatalog(), _database.getSets(), _database.getSchemas(), target ) );
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, partial, target, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, partial, target, applied, report );
     SW_EXPECT_TRUE( report.isClean() );
     SW_EXPECT_TRUE( applied._bodyType == hashed_string( "Female" ) ); // 받는 쪽의 몸 그대로다
     SW_REQUIRE_TRUE( applied._customization.findValue( hashed_string( "Style" ) ) != nullptr );
@@ -227,7 +212,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, DroppedValuesAreReported )
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, _current, applied, report );
     SW_EXPECT_EQUAL( size_t( 2 ), report._listDroppedParameter.size() );
     SW_EXPECT_TRUE( applied._customization.findValue( hashed_string( "Gone" ) ) == nullptr );
     SW_REQUIRE_TRUE( applied._customization.findValue( hashed_string( "Height" ) ) != nullptr );
@@ -243,34 +228,32 @@ SW_TEST_CASE_F( AppearanceSelectionTest, UnknownBasePresetKeepsCurrent )
     selection._bodyType           = hashed_string{};
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, _current, applied, report );
     SW_EXPECT_EQUAL( SW_TRUE, report._bUnknownBasePreset );
     SW_EXPECT_FALSE( report.isClean() );
     SW_EXPECT_TRUE( applied._bodyType == _current._bodyType );
 }
 
-/** @brief [AppearanceSelectionTest] 지워진 아이템과 잠긴 아이템은 슬롯을 기준 프리셋의 것으로 통째로 되돌린다 - 잠긴 아이템의 형상 변경 · 상태 · 꾸미기가 남으면 잠긴 외형이 그대로 보인다 */
-SW_TEST_CASE_F( AppearanceSelectionTest, LockedItemRevertsTheWholeSlot )
+/** @brief [AppearanceSelectionTest] 지워진 아이템은 슬롯을 기준 프리셋의 것으로 통째로 되돌린다 - 형상 변경 · 상태 · 꾸미기가 남으면 지워진 아이템의 외형이 그대로 보인다 */
+SW_TEST_CASE_F( AppearanceSelectionTest, MissingItemRevertsTheWholeSlot )
 {
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceSlotUsing" );
     AppearanceSelection selection = capture();
     selection._listSlot.clear();
-    AppearanceSlotRequest locked = makeSlot( "Head", "gold_helm" );
-    locked._visibleVisual        = hashed_string( "gold_visual" );
-    locked._state                = hashed_string( "Up" );
-    locked._damage               = 0.5f;
-    locked._bSuppressed          = SW_TRUE;
-    locked._customization.setNumber( hashed_string( "Wear" ), 0.5f );
-    locked._listDetachedPart.push_back( hashed_string( "Shell" ) );
-    selection._listSlot.push_back( locked );
+    AppearanceSlotRequest removed = makeSlot( "Head", "removed_helm" );
+    removed._visibleVisual        = hashed_string( "gold_visual" );
+    removed._state                = hashed_string( "Up" );
+    removed._damage               = 0.5f;
+    removed._bSuppressed          = SW_TRUE;
+    removed._customization.setNumber( hashed_string( "Wear" ), 0.5f );
+    removed._listDetachedPart.push_back( hashed_string( "Shell" ) );
+    selection._listSlot.push_back( removed );
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    const LockOneItem         lock( "gold_helm" );
-    AppearanceSelection::applySelection( _database, selection, _current, &lock, applied, report );
+    AppearanceSelection::applySelection( _database, selection, _current, applied, report );
 
     SW_REQUIRE_EQUAL( size_t( 1 ), report._listSlotFallback.size() );
-    SW_EXPECT_TRUE( report._listSlotFallback[0]._reason == AppearanceFallbackReason::LockedItem );
     SW_EXPECT_TRUE( report._listSlotFallback[0]._fallbackItem == hashed_string( "iron_helm" ) );
 
     const AppearanceSlotRequest* pSlot = applied.findSlot( hashed_string( "Head" ) );
@@ -282,12 +265,6 @@ SW_TEST_CASE_F( AppearanceSelectionTest, LockedItemRevertsTheWholeSlot )
     SW_EXPECT_EQUAL( SW_FALSE, pSlot->_bSuppressed );
     SW_EXPECT_TRUE( pSlot->_customization.isEmpty() );
     SW_EXPECT_TRUE( pSlot->_listDetachedPart.empty() );
-
-    // 풀린 아이템이면 그대로 입는다
-    AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
-    SW_EXPECT_TRUE( report._listSlotFallback.empty() );
-    SW_EXPECT_TRUE( applied.findSlot( hashed_string( "Head" ) )->_itemID == hashed_string( "gold_helm" ) );
-    SW_EXPECT_TRUE( applied.findSlot( hashed_string( "Head" ) )->_visibleVisual == hashed_string( "gold_visual" ) );
 }
 
 /** @brief [AppearanceSelectionTest] 지워진 아이템 · 슬롯 · 보이는 외형은 저마다의 이유로 보고한다. 형상 변경만 지워졌으면 아이템은 남는다 */
@@ -304,7 +281,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, SlotFallbackReasons )
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, _current, applied, report );
     SW_REQUIRE_EQUAL( size_t( 3 ), report._listSlotFallback.size() );
     SW_EXPECT_TRUE( report._listSlotFallback[0]._reason == AppearanceFallbackReason::MissingItem );
     SW_EXPECT_TRUE( report._listSlotFallback[1]._reason == AppearanceFallbackReason::UnknownSlot );
@@ -327,7 +304,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, ItemValuesAreFilteredBySchema )
 
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
-    AppearanceSelection::applySelection( _database, selection, _current, nullptr, applied, report );
+    AppearanceSelection::applySelection( _database, selection, _current, applied, report );
     SW_EXPECT_EQUAL( size_t( 1 ), report._listDroppedParameter.size() );
     const CustomizationValueSet& values = applied.findSlot( hashed_string( "Head" ) )->_customization;
     SW_EXPECT_TRUE( values.findValue( hashed_string( "Wear" ) ) != nullptr );
@@ -502,7 +479,7 @@ SW_TEST_CASE_F( AppearanceSelectionTest, ShareCodeSliderSurvivesARangeChange )
     ExpandedAppearance        applied;
     AppearanceSelectionReport report;
     SW_EXPECT_LOG( "AppearanceSelection.AppearanceValueOutOfRange" );
-    AppearanceSelection::applySelection( narrower, decoded, ExpandedAppearance{}, nullptr, applied, report );
+    AppearanceSelection::applySelection( narrower, decoded, ExpandedAppearance{}, applied, report );
     SW_REQUIRE_EQUAL( size_t( 1 ), report._listClampedParameter.size() );
     SW_EXPECT_TRUE( report._listClampedParameter[0] == hashed_string( "Height" ) );
     SW_EXPECT_FALSE( report.isClean() );

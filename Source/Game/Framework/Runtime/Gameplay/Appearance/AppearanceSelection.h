@@ -28,7 +28,6 @@ namespace sw
 
     class AppearanceDatabase;
     class BitReader;
-    class IAppearanceUnlockQuery;
     class BitWriter;
 
     /**
@@ -75,11 +74,11 @@ namespace sw
 
         /**
          * @brief 선택을 지금 콘텐츠에 맞춰 펼칩니다. 전체 선택은 기준 프리셋을 시드로 펼친 결과 위에 덮고, 부분 선택은 @p current 위에 덮습니다.
-         * @details 지워진 매개변수와 항목은 버리고 보고한다. 새 매개변수는 기본값 그대로 둔다. 지워졌거나 잠긴 아이템은 그 슬롯의 기본값(기준 프리셋의 것, 없으면 빈 슬롯)으로
+         * @details 지워진 매개변수와 항목은 버리고 보고한다. 새 매개변수는 기본값 그대로 둔다. 지워진 아이템은 그 슬롯의 기본값(기준 프리셋의 것, 없으면 빈 슬롯)으로
          *          되돌리고 보고한다. 이 함수는 실패하지 않는다. 콘텐츠가 바뀌어도 플레이어 데이터는 열려야 하기 때문이다.
          */
         static void applySelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current,
-                                    const IAppearanceUnlockQuery* pUnlockQuery, ExpandedAppearance& outSpec, AppearanceSelectionReport& outReport );
+                                    ExpandedAppearance& outSpec, AppearanceSelectionReport& outReport );
         /**
          * @brief 전체 선택을 데이터 프리셋 하나(`CharacterAppearanceDef`)로 바꿉니다. 기준 프리셋이 부모이고, 선택이 정한 필드(몸 종류, 체형, 얼굴, 꾸미기 값, 슬롯)만 적습니다(유니티 프리팹 변형).
          * @details 값의 종류(슬라이더, 색, 고르기)는 선택의 스키마가 정한다. 스키마에 없는 매개변수, 부분 선택, 아이템 인스턴스 꾸미기 값은 프리셋이 나타낼 수 없어
@@ -89,7 +88,7 @@ namespace sw
                                                            CharacterAppearanceDef& outDef );
         /** @brief 입혀 보기입니다. 펼쳐서 해석만 하고 아무것도 바꾸지 않습니다. */
         static void previewSelection( const AppearanceDatabase& database, const AppearanceSelection& selection, const ExpandedAppearance& current,
-                                      const IAppearanceUnlockQuery* pUnlockQuery, ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport );
+                                      ResolvedAppearance& outResolved, AppearanceSelectionReport& outReport );
 
         // 선택을 비트로 씁니다. 네트워크 외형 동기화에 쓰며, 받는 쪽이 펼쳐서 해석하면 같은 해시가 나옵니다. 공유 코드와 세이브도 이것을 씁니다.
         // 판을 넘어 뜻이 남게 쓴다. 슬라이더는 실제 값(32 비트, 스키마 범위가 바뀌어도 그대로), 선택이 담은 카테고리의 모든 매개변수를 적는다(정하지 않은 값은 지금 기본값 —
@@ -117,7 +116,6 @@ namespace sw
     enum class AppearanceFallbackReason : uint8
     {
         MissingItem = 0, ///< 콘텐츠에서 지워진 아이템
-        LockedItem,      ///< 플레이어가 아직 얻지 못한 아이템
         UnknownSlot,     ///< 지워진 슬롯
         MissingVisual    ///< 지워진 보이는 외형(형상 변경만 버린다)
     };
@@ -139,22 +137,5 @@ namespace sw
         uint8                 _bUnknownBasePreset{ SW_FALSE };
 
         bool isClean() const { return _listDroppedParameter.empty() && _listClampedParameter.empty() && _listSlotFallback.empty() && _bUnknownBasePreset == SW_FALSE; }
-    };
-} // namespace sw
-
-namespace sw
-{
-    /** @brief 플레이어가 그 아이템을 쓸 수 있는지(잠금 여부)를 묻는 인터페이스입니다. 없으면 모두 잠금 해제된 것으로 취급합니다. */
-    class IAppearanceUnlockQuery
-    {
-    public:
-        IAppearanceUnlockQuery()                                               = default;
-        virtual ~IAppearanceUnlockQuery()                                      = default;
-        IAppearanceUnlockQuery( const IAppearanceUnlockQuery& )                = default;
-        IAppearanceUnlockQuery& operator=( const IAppearanceUnlockQuery& )     = default;
-        IAppearanceUnlockQuery( IAppearanceUnlockQuery&& ) noexcept            = default;
-        IAppearanceUnlockQuery& operator=( IAppearanceUnlockQuery&& ) noexcept = default;
-
-        virtual bool isItemUnlocked( const hashed_string& itemID ) const = 0;
     };
 } // namespace sw
