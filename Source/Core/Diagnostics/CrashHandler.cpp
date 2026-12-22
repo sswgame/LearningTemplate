@@ -2,7 +2,6 @@
 
 #include "Core/Diagnostics/CrashHandler.h"
 
-#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -17,7 +16,6 @@
 #include "Core/String/formatString.h"
 
 #include <cstdio>
-#include <thread>
 
 namespace sw
 {
@@ -187,14 +185,7 @@ namespace sw
     {
         // 예외도 폴트 스레드도 없다 — 덤프(있으면)는 모든 스레드를 담고, 디버거가 멈춘 스레드를 연다.
         CrashHandlerProcessHook::writeHangDump( *this );
-#if defined( SW_PLATFORM_WINDOWS )
-        const uint64 processID = static_cast<uint64>( GetCurrentProcessId() );
-#elif defined( SW_PLATFORM_POSIX )
-        const uint64 processID = static_cast<uint64>( ::getpid() );
-#else
-    #error "Unsupported platform"
-#endif
-        writeContextFile( pReason, nullptr, processID, 0 );
+        writeContextFile( pReason, nullptr, static_cast<uint64>( Process::getCurrentProcessID() ), 0 );
     }
 
     void CrashHandler::setReportFolder( string_view folderPath )
@@ -309,10 +300,7 @@ namespace sw
         builder.append( "\n==================== CRASH ====================\n" );
         builder.append( ( pReason != nullptr ) ? pReason : "unknown fault" );
         if ( pFaultAddress != nullptr )
-        {
-            builder.append( "\n  at address: " );
-            builder.append( reinterpret_cast<uint64>( pFaultAddress ) );
-        }
+            builder.appendFormat( "\n  at address: 0x%#", Fmt( reinterpret_cast<uint64>( pFaultAddress ), Format().hex() ) );
         builder.append( "\n----------------- call stack ------------------\n" );
         // 기호 파일을 처음 읽는 프레임은 길다 — 프레임마다 진척으로 세어 시한(진척 없는 시간)에 끊기지 않게 한다.
         builder.append( CallStackCapture::symbolize( stack, &_reportProgress ).c_str() );

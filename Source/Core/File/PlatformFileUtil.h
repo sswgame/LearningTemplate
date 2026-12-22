@@ -6,8 +6,7 @@
  *          적으면(`FileUtil` · `Logger` · Engine 의 `PackReader`) 플랫폼을 하나 더 지원할 때 모두 찾아내 빠짐없이
  *          고쳐야 합니다. 그래서 원시 연산은 여기 한 곳에만 둡니다.
  *
- * @note 분기가 짧아 이 `.cpp` 하나가 두 플랫폼을 모두 담습니다. 플랫폼 코드가 큰 것(비동기 IO 백엔드 · FileDialog · FileWatcher)은
- *       `File/Windows` · `File/Linux` 에 있습니다.
+ * @note 분기가 짧아 이 `.cpp` 하나가 두 플랫폼을 모두 담습니다. 플랫폼 코드가 큰 `PlatformFileSystem` 은 `File/Windows` · `File/Posix` 로 가릅니다.
  */
 #pragma once
 #include "Core/Base/Constants.h"

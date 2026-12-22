@@ -80,11 +80,6 @@ namespace sw
             };
 
             /**
-             * @brief 이 프로세스의 환경에 @p listEntry 를 덮어쓴 UTF-16 환경 블록(`이름=값\0` 들 뒤에 `\0` 하나 더)을 만듭니다.
-             * @details 이름은 대소문자를 가리지 않고 같게 본다(Windows 규칙). 블록은 이름 순(대소문자 무시)으로 정렬한다(`CreateProcessW` 문서가 권하는 모양).
-             *          이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
-             */
-            /**
              * @brief 환경 블록의 줄 하나(`이름=값`)와 그 비교 키입니다.
              * @details 키는 대문자로 접은 글이다. 블록 순서는 이름을 대문자로 접어 UTF-16 단위로 견주는 Windows 규칙이고(`CreateProcessW` 문서: 대소문자 무시, 유니코드 순서),
              *          소문자로 접는 CRT `_wcsicmp` 는 `_` 가 영문자 앞에 와 `_NT_SYMBOL_PATH` 가 `ALLUSERSPROFILE` 보다 먼저 나온다. 접기는 `StringUtil::toUpper` 하나다.
@@ -108,6 +103,11 @@ namespace sw
                 }
             };
 
+            /**
+             * @brief 이 프로세스의 환경에 @p listEntry 를 덮어쓴 UTF-16 환경 블록(`이름=값\0` 들 뒤에 `\0` 하나 더)을 만듭니다.
+             * @details 이름은 대소문자를 가리지 않고 같게 본다(Windows 규칙). 블록은 이름 순(대소문자 무시)으로 정렬한다(`CreateProcessW` 문서가 권하는 모양).
+             *          이름은 `Process::validateLaunchRequest` 가 먼저 검사했다.
+             */
             static void makeEnvironmentBlock( const vector<ProcessEnvironmentEntry>& listEntry, vector<utf16>& outListBlock )
             {
                 vector<EnvironmentLine> listLine;
@@ -122,18 +122,13 @@ namespace sw
                 }
                 for ( const ProcessEnvironmentEntry& entry : listEntry )
                 {
-                    const wstring           upperName = StringUtil::toUpper( StringUtil::utf8ToUTF16( entry._name.c_str() ).c_str() );
-                    vector<EnvironmentLine> listKept;
-                    for ( EnvironmentLine& line : listLine )
-                    {
-                        if ( line.hasName( upperName ) == false )
-                            listKept.push_back( std::move( line ) );
-                    }
+                    const wstring upperName = StringUtil::toUpper( StringUtil::utf8ToUTF16( entry._name.c_str() ).c_str() );
+                    VectorUtil::removeIf( listLine, [&upperName]( const EnvironmentLine& line )
+                    { return line.hasName( upperName ); } );
                     string text = entry._name; // 고정 버퍼로 지으면 긴 값(PATH 확장)이 말없이 잘린 채 자식에게 간다
                     text += '=';
                     text += entry._value;
-                    listKept.emplace_back( StringUtil::utf8ToUTF16( text.c_str() ) );
-                    listLine = std::move( listKept );
+                    listLine.emplace_back( StringUtil::utf8ToUTF16( text.c_str() ) );
                 }
                 VectorUtil::sort( listLine, []( const EnvironmentLine& left, const EnvironmentLine& right )
                 {
@@ -780,8 +775,9 @@ namespace sw
                     break;
                 }
                 case WindowsStandardInputReaderInternal::InputKind::Pipe:
+                case WindowsStandardInputReaderInternal::InputKind::File:
                 {
-                    // 바이트가 오거나 쓰는 쪽이 닫을 때까지 막힌다(파이프는 쌓인 만큼만 돌려준다). 멈춤은 `stop` 이 이 읽기를 취소해 깨운다(`cancelReadPlatform`).
+                    // 파이프는 바이트가 오거나 쓰는 쪽이 닫을 때까지 막힌다(쌓인 만큼만 돌려준다). 멈춤은 `stop` 이 이 읽기를 취소해 깨운다(`cancelReadPlatform`). 파일 · NUL 은 막히지 않는다.
                     utf8  arrBuffer[512];
                     DWORD readCount = 0;
                     if ( ReadFile( hInput, arrBuffer, static_cast<DWORD>( sizeof( arrBuffer ) ), &readCount, nullptr ) == FALSE )
@@ -792,18 +788,6 @@ namespace sw
                         break;
                     }
                     if ( readCount == 0 )
-                    {
-                        bEndOfInput = true;
-                        break;
-                    }
-                    _partialLine.append( arrBuffer, readCount );
-                    break;
-                }
-                case WindowsStandardInputReaderInternal::InputKind::File:
-                {
-                    utf8  arrBuffer[512];
-                    DWORD readCount = 0;
-                    if ( ReadFile( hInput, arrBuffer, sizeof( arrBuffer ), &readCount, nullptr ) == FALSE || readCount == 0 )
                     {
                         bEndOfInput = true;
                         break;

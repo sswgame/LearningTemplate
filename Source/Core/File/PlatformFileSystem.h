@@ -1,8 +1,8 @@
 /**
  * @file PlatformFileSystem.h
  * @brief 파일 시스템 OS 원시 연산(질의 · 폴더 · 지우기 · 복사 · 시각 · 경로 해석 · 나열)의 선언입니다. **`FileUtil` · `FileWritePolicy` 의 구현과 플랫폼 구현(`File/Windows` ·
- *        `File/Linux` 의 `*FileSystem.cpp`)만 include 합니다** - 호출하는 쪽은 `FileUtil` 입니다.
- * @details 헤더가 있는 이유는 세 번역 단위(공용 · Windows · Linux)가 시그니처를 맞추기 위해서일 뿐이다. 경로 규칙 · 로그 · 쓰기 정책(`FileWritePolicy`) · 캐시 알림은 `FileUtil` 쪽에 있으므로
+ *        `File/Posix` 의 `*PlatformFileSystem.cpp`)만 include 합니다** - 호출하는 쪽은 `FileUtil` 입니다.
+ * @details 헤더가 있는 이유는 세 번역 단위(공용 · Windows · POSIX)가 시그니처를 맞추기 위해서일 뿐이다. 경로 규칙 · 로그 · 쓰기 정책(`FileWritePolicy`) · 캐시 알림은 `FileUtil` 쪽에 있으므로
  *          이 층을 바로 부르면 그것들을 건너뛴다. `std::filesystem` 은 쓰지 않는다 - 한 층에 오류 모델 · UTF-16 변환이 둘이 되지 않게 Win32 · POSIX 네이티브 한 곳이다.
  *          경로는 UTF-8 이고 구분자는 `/` · `\` 모두 받는다. 실패는 `bool` 이며 이유는 `describeLastError` 가 문장으로 준다. 이 층은 로그를 쓰지 않는다.
  */
@@ -56,7 +56,7 @@ namespace sw
         [[nodiscard]] static bool queryStatus( string_view path, FileStatus& outStatus );
 
         // 아래 `*Child*` 연산은 연 폴더(`HeldFolder`) 안의 이름 하나만 받는다. POSIX 는 서술자 기준(`openat` · `renameat` · `unlinkat`, 링크는 `O_NOFOLLOW`)이고,
-        // Windows 는 실제 자리 아래 이름을 링크 자체로 연 뒤 그 핸들의 자리(`GetFinalPathNameByHandleW`)가 그 폴더인지 보고 그 핸들로 바꾼다(Win32 에 `openat` 이 없다).
+        // Windows 는 `NtCreateFile` 의 `RootDirectory` 에 연 폴더 핸들을 주어 그 기준으로 이름을 연다(Win32 `CreateFileW` 에는 뿌리 핸들이 없다).
 
         /** @brief 폴더 @p path 를 엽니다. 경로의 링크는 따라간다(연 폴더의 실제 자리를 판정한다). 실패하면 false 이고 @p outFolder 는 열지 않은 채다. */
         [[nodiscard]] static bool openHeldFolder( string_view path, HeldFolder& outFolder );

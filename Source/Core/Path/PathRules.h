@@ -50,6 +50,12 @@ namespace sw
         /** @brief @p path 가 드라이브 표기(`C:`, ASCII 영문자 하나와 `:`)로 시작하는지 봅니다. 뒤가 구분자인지(`C:/` 절대 · `C:foo` 드라이브 상대)는 부르는 쪽이 가른다. */
         [[nodiscard]] static constexpr bool hasDrivePrefix( string_view path ) noexcept { return path.size() >= 2 && CharUtil::isAlpha( path[0] ) && path[1] == ':'; }
 
+        /** @brief @p path 가 UNC 모양(구분자 둘 뒤에 구분자 아닌 글자)으로 시작하는지 봅니다. `//` · `///` 는 서버 이름이 없어 아니다. */
+        [[nodiscard]] static constexpr bool hasServerPrefix( string_view path ) noexcept
+        {
+            return path.size() >= 3 && CharUtil::isPathSeparator( path[0] ) && CharUtil::isPathSeparator( path[1] ) && CharUtil::isPathSeparator( path[2] ) == false;
+        }
+
         /**
          * @brief @p path 를 구분자(`/` · `\`)로 나눈 구간마다 @p callback( string_view component ) 을 부릅니다. 할당하지 않습니다.
          * @details 빈 구간(`a//b` · 앞뒤 구분자)도 넘긴다 — 정규화 · `..` 판정이 빈 구간을 제 규칙으로 다룬다. 나누기는 `StringUtil::forEachToken` 이고
@@ -85,8 +91,7 @@ namespace sw
             if ( path.empty() )
                 return 0;
 #if defined( SW_PLATFORM_WINDOWS )
-            const bool bServerRoot = path.size() >= 3 && CharUtil::isPathSeparator( path[0] ) && CharUtil::isPathSeparator( path[1] ) && CharUtil::isPathSeparator( path[2] ) == false;
-            if ( bServerRoot )
+            if ( hasServerPrefix( path ) )
             {
                 const size_t serverEnd = path.find_first_of( kSeparators, 2 );
                 return serverEnd == string_view::npos ? path.size() : serverEnd + 1;

@@ -23,11 +23,6 @@ namespace sw
         }
 
         /**
-         * @brief 구분자를 `/` 로 맞춘 엄격한 절대 경로 @p path 의 `.` · `..` 구간을 글로 풉니다. 뿌리 위로 올라가면 false 입니다.
-         * @details 사람이 적은 `../Cooked` 를 그대로 이으면 포함 판정(`PathText::tryMakePathUnderRoot` — `..` 가 든 경로는 밖으로 본다)이 그 아래 파일을 모두 밖으로 봐
-         *          쿠킹 스테이징이 팩에서 통째로 빠졌다. 받는 자리에서 한 번 푼다(언리얼 `FPaths::ConvertRelativePathToFull` 의 `CollapseRelativeDirectories`).
-         */
-        /**
          * @brief @p relative 의 구간을 @p inoutJoined 뒤에 `/` 로 이으며 `.` · 빈 구간은 버리고 `..` 는 한 구간 걷어 냅니다. `..` 가 @p floorLength 밑으로 내려가면 false 입니다.
          * @details 절대 경로 정규화(`collapseDotSegments`)와 경로 잇기(`DiskPath::makeJoinedText`)가 같은 규칙을 쓴다. 바닥만 다르다(뿌리 길이 · 이을 앞 경로 길이).
          */
@@ -55,6 +50,11 @@ namespace sw
             return bInside;
         }
 
+        /**
+         * @brief 구분자를 `/` 로 맞춘 엄격한 절대 경로 @p path 의 `.` · `..` 구간을 글로 풉니다. 뿌리 위로 올라가면 false 입니다.
+         * @details 사람이 적은 `../Cooked` 를 그대로 이으면 포함 판정(`PathText::tryMakePathUnderRoot` — `..` 가 든 경로는 밖으로 본다)이 그 아래 파일을 모두 밖으로 봐
+         *          쿠킹 스테이징이 팩에서 통째로 빠졌다. 받는 자리에서 한 번 푼다(언리얼 `FPaths::ConvertRelativePathToFull` 의 `CollapseRelativeDirectories`).
+         */
         bool collapseDotSegments( string& path )
         {
             const size_t rootLength = PathRules::getRootLength( path );
@@ -83,8 +83,7 @@ namespace sw
         if ( PathRules::hasDrivePrefix( path ) )
             return path.size() >= 3 && CharUtil::isPathSeparator( path[2] ); // `C:foo` 는 드라이브 상대다
         // UNC: 구분자 둘 뒤에 서버 이름이 온다. 구분자 하나(`\foo`)는 드라이브 없는 루트라 거절한다.
-        const bool bNetworkShare = path.size() >= 3 && CharUtil::isPathSeparator( path[0] ) && CharUtil::isPathSeparator( path[1] ) && CharUtil::isPathSeparator( path[2] ) == false;
-        if ( bNetworkShare == false )
+        if ( PathRules::hasServerPrefix( path ) == false )
             return false;
         // 서버 이름이 `.` · `?` 이면 장치 이름 공간(`\\.\PhysicalDrive0` · `\\?\`)이라 파일 경로가 아니다. 받으면 원시 디스크가 쓰기 문까지 간다.
         // OS 가 돌려준 경로의 `\\?\` 접두는 `WindowsFileSystemInternal::toUTF8` 이 떼므로 이 입구로 오지 않는다.

@@ -8,7 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Container/string.h"
 #include "Core/File/PathText.h"
-#include "Core/Path/DiskPath.h"
+#include "Core/Path/AbsolutePath.h"
 
 namespace sw
 {

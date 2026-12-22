@@ -90,10 +90,10 @@ namespace sw
         state._waitingCallStack = currentStack;
 
         // 순환 대기가 생겼는지 바로 검사한다
-        if ( hasCycle( tid, pLock, access ) )
-        {
-            // hasCycle 안에서 dumpDeadlock() 을 부르고 멈춘다.
-        }
+        vector<std::thread::id> listPath;
+        listPath.push_back( tid );
+        if ( findCycle( tid, pLock, access, listPath ) )
+            dumpDeadlock( listPath );
     }
 
     void DeadlockDetector::recordLockAcquired( void* pLock, LockAccess access )
@@ -164,16 +164,6 @@ namespace sw
     /**
      * @brief 대기 그래프(wait-for graph)에서 시작 스레드부터 막는 주인들을 따라가며 순환이 있는지 판정합니다.
      */
-    bool DeadlockDetector::hasCycle( std::thread::id startThreadID, void* pLockRequested, LockAccess access )
-    {
-        vector<std::thread::id> listPath;
-        listPath.push_back( startThreadID );
-        if ( findCycle( startThreadID, pLockRequested, access, listPath ) == false )
-            return false;
-        dumpDeadlock( listPath );
-        return true;
-    }
-
     bool DeadlockDetector::findCycle( std::thread::id startThreadID, void* pLock, LockAccess access, vector<std::thread::id>& inoutPath ) const
     {
         const auto ownersIt = _mapLockOwner.find( pLock );
@@ -225,8 +215,8 @@ namespace sw
             ThreadState&    state = _mapThreadState[tid];
 
             const uint64 tidHash = ThreadUtil::getThreadNumber( tid ); // 레이스 보고 · GL 로그와 같은 값(예전 uint32 잘림은 다른 보고와 맞춰 볼 수 없었다)
-            builder.appendFormat( "Thread [%#] is waiting for lock at address: %#\n", tidHash,
-                                  reinterpret_cast<uintptr_t>( state._pWaitingLock ) );
+            builder.appendFormat( "Thread [%#] is waiting for lock at address: 0x%#\n", tidHash,
+                                  Fmt( reinterpret_cast<uint64>( state._pWaitingLock ), Format().hex() ) );
             builder.append( "  Waiting Call Stack:\n" );
             builder.append( CallStackCapture::symbolize( state._waitingCallStack ) );
             builder.append( "\n" );
@@ -234,7 +224,7 @@ namespace sw
             builder.appendFormat( "  But it currently holds %# locks:\n", static_cast<int32>( state._listHeldLock.size() ) );
             for ( void* pHeld : state._listHeldLock )
             {
-                builder.appendFormat( "    - Lock at address: %#\n", reinterpret_cast<uintptr_t>( pHeld ) );
+                builder.appendFormat( "    - Lock at address: 0x%#\n", Fmt( reinterpret_cast<uint64>( pHeld ), Format().hex() ) );
                 builder.append( "    - Acquired at Call Stack:\n" );
                 builder.append( CallStackCapture::symbolize( state._mapAcquiredCallStack[pHeld] ) );
                 builder.append( "\n" );
