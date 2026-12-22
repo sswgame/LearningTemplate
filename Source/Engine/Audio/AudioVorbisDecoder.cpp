@@ -242,7 +242,7 @@ namespace sw
     {
         // 디코더 메모리는 우리 버퍼 한 덩어리에서 나눠 준다(`OGGOpenUtil::openWithArena`).
         vector<uint8> listArena;
-        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, listArena );
+        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, 0, listArena ); // 한 번에 다 푸는 길은 기억해 둔 아레나 크기가 없다
         if ( pVorbis == nullptr )
             return false;
 
