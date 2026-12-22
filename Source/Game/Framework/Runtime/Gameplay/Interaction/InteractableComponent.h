@@ -165,7 +165,7 @@ namespace sw
         AssetRef<InteractionCatalog> _catalogPath;
         PROPERTY( Category = "Interaction", DisplayName = "Last Interactor", Tooltip = "Who completed it last (runtime)" )
         GameObjectHandle _lastInteractor{};
-        PROPERTY( RuntimeState, Category = "Interaction", DisplayName = "Cooldown Left", Tooltip = "Runtime" )
+        PROPERTY( RuntimeState, Category = "Interaction", DisplayName = "Cooldown Left", Tooltip = "Time left before it can be used again", Units = s )
         Countdown _cooldownLeft{};
         PROPERTY( Category = "Interaction", DisplayName = "Priority", Tooltip = "Higher wins over nearer candidates" )
         int32 _priority{ 0 };
