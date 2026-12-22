@@ -73,7 +73,7 @@ namespace sw
      * @brief 켤 때의 포즈에서 시작해 입력으로 위치, 방향, 시야각(직교면 화면 높이), 노출 보정을 바꾸고, 바탕 포즈 위에 덮은 포즈를 냅니다.
      * @details 언리얼 포토 모드 플러그인 · 유니티 Cinemachine FreeLook 디버그 카메라와 같은 자유 시점이다.
      *          상태는 켬/끔 하나뿐이다. 끄면 값은 버리고, 바탕 포즈(디렉터가 낸 원래 포즈)는 건드리지 않았으므로 되돌릴 것이 없다.
-     *          방향은 요, 피치, 롤이며, 앞은 요 0, 피치 0 에서 +Z 다(`CameraMode` 의 `makeFromYawPitchRoll` 과 같은 규약). 켤 때의 롤은 이어받아
+     *          방향은 요, 피치, 롤이며, 앞은 요 0, 피치 0 에서 +Z 다(`quaternion::makeFromYawPitchRoll` 과 같은 규약). 켤 때의 롤은 이어받아
      *          둘러보기가 지우지 않고, 기울이기 입력이 바꾼다(포토 모드의 더치 앵글).
      */
     class SW_GAME_API PhotoModeCamera

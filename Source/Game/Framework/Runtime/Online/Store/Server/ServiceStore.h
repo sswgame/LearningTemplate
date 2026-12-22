@@ -67,7 +67,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 레코드 하나입니다. 값 바이트는 표 형식(`ServiceRecordTable.h`)과 저장소 구현(`IServiceStoreConnection` 의 파생)만 만진다.
+     * @brief 레코드 하나입니다. 값 바이트는 표 형식(`ServiceRecordTable` 등)과 저장소 구현(`IServiceStoreConnection` 의 파생)만 만진다.
      * @details 서비스가 바이트를 손으로 짜고 읽으면 칸 배치 · 판 · 손상 처리가 레코드마다 달라졌다(판 공유 · 판 없음 · 모르는 칸 소실 · 깨진 값을 없음으로 읽기).
      */
     struct ServiceRecord
@@ -168,7 +168,7 @@ namespace sw
 
         ServiceTransaction();
 
-        /** @brief 레코드 하나를 씁니다. 값이 표 형식으로 쓰이지 않으면(선언 범위 밖) 오류를 남기고 이 트랜잭션의 커밋이 `Invalid` 다(정의는 `ServiceRecordTable.h`). */
+        /** @brief 레코드 하나를 씁니다. 값이 표 형식으로 쓰이지 않으면(선언 범위 밖) 오류를 남기고 이 트랜잭션의 커밋이 `Invalid` 다. */
         template <typename TRecord>
         void put( const ServiceRecordTable<TRecord>& table, string_view key, const typename ServiceRecordTable<TRecord>::Record& record,
                   uint64 expectedVersion = ServiceRecord::kAnyVersion );
@@ -360,7 +360,7 @@ namespace sw
 namespace sw
 {
     template <typename TRecord>
-    struct ServiceRecordCodec; ///< `ServiceRecordTable.h` 가 정의한다 — 레코드를 쓰고 읽는 TU 만 무거운 코덱을 읽는다
+    struct ServiceRecordCodec; ///< `ServiceRecordCodec.h` 가 정의한다 — 레코드를 쓰고 읽는 TU 만 무거운 코덱을 읽는다
 
     /**
      * @class ServiceRecordTable
