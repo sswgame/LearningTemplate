@@ -20,6 +20,7 @@
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -81,6 +82,8 @@ namespace sw
         const bool bInputBound = isTimeRunning() && _binding._pInput != nullptr;
         if ( bInputBound == false || gameMode.isAcceptingInput() == false )
             return;
+        if ( GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, manager ) == false )
+            return; // 접속한 클라이언트의 월드에서는 판을 서버가 정한다 — 키트의 입력 함수는 판을 바꾼다
         InputSubsystem* const pInput   = game::findSubsystem<InputSubsystem>();
         ControlSystem* const  pControl = ControlSystem::find( manager );
         const uint32          users    = _binding._inputUser == GameModeInputUser::Primary ? 1u : InputSubsystem::kMaxLocalUsers;

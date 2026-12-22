@@ -15,6 +15,7 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/FollowOwnerAIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -167,6 +168,8 @@ namespace sw
         // 다른 오브젝트(말 AI · 좌석)를 바꾸는 일은 틱 뒤에 한다.
         pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
         { gameMode.applyOutlawToWorld(); } );
+        if ( GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+            return; // 접속한 클라이언트의 월드에서는 말 · 데드아이 · 증서 · 법 시야를 서버가 정한다
         const bool bWhistle = pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _whistleButton ) );
         if ( bWhistle )
         {

@@ -21,6 +21,7 @@
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
@@ -280,6 +281,9 @@ namespace sw
             return; // 맵 · 전투 씬으로 옮겨 가는 중이다 — 내려갈 씬에서 걷거나 다른 이동을 겹쳐 걸지 않는다
         if ( _pendingTalk == TalkRequest::Relink )
             relinkOpenTalk();
+        const GameObjectManager* const pManager = findManager();
+        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+            return; // 접속한 클라이언트의 월드에서는 걷기(워프 · 조우) · 대화를 서버가 정한다
         const ControlIntent&  intent         = pHero->getIntent();
         const optional<int32> interactButton = pHero->findButton( _interactButton );
         if ( isTalking() )

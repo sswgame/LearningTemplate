@@ -237,11 +237,11 @@ namespace sw
         CharacterEquipmentComponent* const pCharacter = _character.get();
         if ( pCharacter == nullptr )
             return InventoryCommandResult::InvalidSlot;
-        // 재생 중 거절은 명령 입구(`ControlSystem::acceptCommand`)가 한다. 화면은 지난 결과를 그대로 둔다.
+        // 재생 중 · 권위 없는 월드의 거절은 명령 입구(`ControlSystem::acceptCommand`)가 한다. 화면은 지난 결과를 그대로 둔다.
         const optional<InventoryCommandResult> result = pCharacter->applyCommand( command );
         if ( result.has_value() == false )
         {
-            SW_LOG_INFO_ID( "InventoryScreen.ReadOnlyDuringReplay", "Inventory %# was not applied - the screen is read-only while a replay plays", getEnumName( command._kind ) );
+            SW_LOG_INFO_ID( "InventoryScreen.ReadOnlyDuringReplay", "인벤토리 %# 를 적용하지 않았다: 화면이 읽기 전용이다(리플레이 재생 중이거나 접속한 클라이언트)", getEnumName( command._kind ) );
             return _lastResult;
         }
         _lastResult = *result;

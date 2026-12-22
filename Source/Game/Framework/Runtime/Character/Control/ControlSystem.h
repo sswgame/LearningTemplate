@@ -209,7 +209,7 @@ namespace sw
 
         /**
          * @brief 화면 · 개발 명령이 게임 상태를 바꾸기 전에 지나는 입구입니다. 허락하면 @p apply 를 증표(`AcceptedGameCommand`)와 함께 부르고 true 입니다.
-         * @details 리플레이를 트는 중이면 false 이고 @p apply 를 부르지 않는다(재생 중 UI 는 읽기 전용). 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의
+         * @details 리플레이를 트는 중이거나 @p target 의 월드에 `Server` 권위가 없으면(접속한 클라이언트) false 이고 @p apply 를 부르지 않는다(그 UI 는 읽기 전용). 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의
          *          명령 트랙(`ControlIntentTrackKind::Command`)에 쌓는다. 재생은 그 틱 앞에 @p target 이름의 오브젝트가 내보내는 `IGameCommandReceiver` 로 같은 바이트를 넘긴다(`replayCommands`).
          *          가방의 쓰기 API 는 증표를 받으므로 새 화면이 이 입구를 빠뜨리면 컴파일되지 않는다. 한 틱의 명령이 `ControlIntent::kMaxCommandBytes` 를 넘으면 거절한다.
          */
@@ -227,7 +227,7 @@ namespace sw
         uint32 getPendingCommandByteCount() const { return static_cast<uint32>( _listPendingCommandByte.size() ); }
 
     private:
-        /** @brief `acceptCommand` 의 허락 · 기록입니다. 재생 중이거나 이 틱의 명령 바이트가 찼으면 false 입니다. */
+        /** @brief `acceptCommand` 의 허락 · 기록입니다. 재생 중이거나 월드에 권위가 없거나 이 틱의 명령 바이트가 찼으면 false 입니다. */
         [[nodiscard]] static bool recordCommand( GameObject& target, const BitWriter& command );
         /** @struct QueuedPossess @brief 다음 틱 첫머리로 미룬 빙의 하나입니다. */
         struct QueuedPossess

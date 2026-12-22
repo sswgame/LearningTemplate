@@ -28,6 +28,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/PrefabPoolComponentSpawner.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestControlSystem )
 
@@ -698,6 +699,26 @@ SW_TEST_CASE( ControlSystemTest, CommandWithOverlongTargetNameIsRefused )
     SW_EXPECT_TRUE( ControlSystem::acceptCommand( *pShort, command, [&bApplied]( AcceptedGameCommand ) { bApplied = true; } ) );
     SW_EXPECT_TRUE( bApplied );
     SW_EXPECT_TRUE( system.getPendingCommandByteCount() > 0u );
+}
+
+/** @brief 접속한 클라이언트의 월드는 게임 상태 명령을 적용하지 않고 싣지도 않는다. 서버 월드는 그대로 적용한다 */
+SW_TEST_CASE( ControlSystemTest, CommandIsRefusedWithoutAuthority )
+{
+    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
+    {
+        ControlRig              rig;
+        SceneNetLinkTestBinding link( rig._manager, role );
+        ControlSystem&          system = ControlSystem::getOrCreate( rig._manager );
+        system.setRecording( true, 16 );
+        BitWriter command;
+        command.writeVarUint( 7u );
+        bool       bApplied  = false;
+        const bool bAccepted = ControlSystem::acceptCommand( *rig._pPawnObject, command, [&bApplied]( AcceptedGameCommand ) { bApplied = true; } );
+        const bool bServer   = role == NetPeerRole::Server;
+        SW_EXPECT_EQUAL( bServer, bAccepted );
+        SW_EXPECT_EQUAL( bServer, bApplied );
+        SW_EXPECT_EQUAL( bServer, system.getPendingCommandByteCount() > 0u );
+    }
 }
 
 /** @brief 리플레이 기록기를 붙이면 시뮬레이션이 돈 틱마다 상태 해시 · dt · 의도 덩이가 그 틱 번호로 하나씩 쌓이고, 떼면 멈춘다. 기록기의 시작 틱에 서 있지 않으면 붙지 않는다 */

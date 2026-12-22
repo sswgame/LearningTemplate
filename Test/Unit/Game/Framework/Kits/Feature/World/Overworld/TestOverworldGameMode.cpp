@@ -11,12 +11,14 @@
 #include "Engine/TileMap/TileSetAsset.h"
 
 #include "Game/Framework/Kits/Feature/World/Overworld/Component/OverworldGameModeComponent.h"
+#include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestOverworldGameMode )
 
@@ -205,6 +207,31 @@ SW_TEST_CASE( OverworldGameModeTest, EncounterRateWithoutMinigameRefusesToStart 
     battleTown._manager.beginPlay();
     SW_EXPECT_TRUE( battleTown._pGameMode->isStarted() );
     battleTown._manager.endPlay();
+}
+
+/** @brief [OverworldGameModeTest] 이동 의도는 서버 월드에서만 판의 주인공을 걷게 한다. 접속한 클라이언트의 월드는 칸을 바꾸지 않는다(워프 · 조우가 걷기에서 난다) */
+SW_TEST_CASE( OverworldGameModeTest, OnlyTheAuthorityWorldWalksTheHero )
+{
+    using Internal = TestOverworldGameModeInternal;
+    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
+    {
+        Internal::Town          town;
+        SceneNetLinkTestBinding link( town._manager, role );
+        SW_REQUIRE_TRUE( town.build() );
+        IntentTrackControllerComponent* pTrack = town._manager.createGameObject( hashed_string( "Track" ) )->addComponent<IntentTrackControllerComponent>();
+        town._manager.beginPlay();
+        SW_REQUIRE_TRUE( town._pGameMode->isStarted() );
+        GameObject* const pHero = town._manager.findGameObjectByName( hashed_string( "Hero" ) );
+        SW_REQUIRE_TRUE( pHero != nullptr && pTrack != nullptr );
+
+        ControlIntent right;
+        right._move = float2{ 1.0f, 0.0f };
+        pTrack->play( *pHero->getComponent<PawnComponent>(), vector<ControlIntent>( 4, right ), false );
+        town._manager.update( GameSeconds{ Internal::kFrame } );
+        town._manager.update( GameSeconds{ Internal::kFrame } );
+        SW_EXPECT_EQUAL( role == NetPeerRole::Server, town._pGameMode->isHeroWalking() );
+        town._manager.endPlay();
+    }
 }
 
 SW_TEST_FILE_END()

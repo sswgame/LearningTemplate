@@ -31,9 +31,9 @@ namespace sw
         struct CharacterEquipmentComponentDevCommandsInternal
         {
             /** @brief 명령 입구(`ControlSystem::acceptCommand`)가 거절했을 때의 답입니다. 개발 명령도 화면과 같은 길로 가방을 바꾼다. */
-            static constexpr const utf8* kReadOnlyReply = "a replay is playing - the bag is read-only";
+            static constexpr const utf8* kReadOnlyReply = "the bag is read-only here (a replay is playing, or the server decides this world)";
 
-            /** @brief 장비 명령의 결과입니다. 오브젝트를 찾지 못했거나 명령 입구가 거절했으면(재생 중) 그 까닭이 실패다. */
+            /** @brief 장비 명령의 결과입니다. 오브젝트를 찾지 못했거나 명령 입구가 거절했으면(재생 중 · 권위 없는 월드) 그 까닭이 실패다. */
             using EquipmentResult = expected<InventoryCommandResult, DevCommandFailure>;
 
             /** @brief 이름이 @p objectName 인 오브젝트의 장비에 @p command 를 넣습니다(인벤토리 화면과 같은 명령 길, `applyCommand`). */
