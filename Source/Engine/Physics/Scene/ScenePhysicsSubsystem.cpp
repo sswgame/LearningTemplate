@@ -84,14 +84,14 @@ namespace sw
                 }
             }
 
-            /** @brief @p component 의 몸(@p listShape)을 아래로 @p distance 쓸어 받쳐 줄 충돌(위를 보는 면)이 닿으면 true 입니다. */
-            [[nodiscard]] static bool hasFloorBelow( const PhysicsComponent& component, const vector<PhysicsShapeDesc3D>& listShape, const float3& position, const quaternion& rotation,
+            /** @brief @p component 의 몸(@p inoutListShape, 제자리에서 줄인다)을 아래로 @p distance 쓸어 받쳐 줄 충돌(위를 보는 면)이 닿으면 true 입니다. */
+            [[nodiscard]] static bool hasFloorBelow( const PhysicsComponent& component, vector<PhysicsShapeDesc3D>& inoutListShape, const float3& position, const quaternion& rotation,
                                                      const IPhysicsScene3D& scene, uint32 layerMask, float32 distance, vector<PhysicsCastHit3D>& inoutListHit )
             {
                 PhysicsQueryFilter filter{};
                 filter._ignoreUserData = component.getOwner() != nullptr ? component.getOwner()->getObjectID() : 0; // 제 몸(바디 · 히트 박스)은 바닥이 아니다
                 filter._layerMask      = layerMask;
-                for ( PhysicsShapeDesc3D shape : listShape )
+                for ( PhysicsShapeDesc3D& shape : inoutListShape )
                 {
                     shrinkForFloorSweep( shape );
                     inoutListHit.clear();
@@ -241,6 +241,7 @@ namespace sw
         , _lastStayListenerID{ 0 }
         , _stayListenerSubscriptions{ make_unique<SubscriptionList<>>( SW_DELEGATE_METHOD( SubscriptionList<>::ReleaseFunction, &ScenePhysicsSubsystem::releaseContactStayListener, this ) ) }
     {
+        static_assert( SW_COUNT_OF( _arrListComponent ) == ScenePhysicsInternal::kPhaseCount, "one component list per PhysicsComponentPhase" );
     }
 
     ScenePhysicsSubsystem::~ScenePhysicsSubsystem()
@@ -668,7 +669,7 @@ namespace sw
         {
             if ( listListener[index]._listenerID != listenerID )
                 continue;
-            VectorUtil::removeAt( listListener, static_cast<size_t>( index ) );
+            VectorUtil::removeAt( listListener, index );
             break;
         }
         if ( listListener.empty() == false )
