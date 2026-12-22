@@ -37,14 +37,16 @@ namespace sw
 {
     namespace
     {
-        /**
-         * @brief 자식 프로세스의 출력 파이프를 읽는 스트림입니다.
-         * @details `_pStdOutRead` 에는 `fdopen` 한 `FILE*` 이 들어갑니다. 줄 단위로 읽으므로 버퍼가 있는 편이 낫고, `fgets`
-         *          하나로 끝납니다.
-         */
-        FILE* asOutputStream( void* pHandle )
+        /** @brief 파이프 서술자를 `Process` 의 `void*` 칸(`_pStdOutRead` · `_pStdInWrite`)에 담는 값입니다. 서술자 + 1 이라 0(nullptr)은 "없음" 이다. */
+        void* encodeDescriptor( int32 descriptor )
         {
-            return static_cast<FILE*>( pHandle );
+            return reinterpret_cast<void*>( static_cast<intptr_t>( descriptor ) + 1 );
+        }
+
+        /** @brief `encodeDescriptor` 의 거꾸로입니다. */
+        int32 decodeDescriptor( void* pHandle )
+        {
+            return static_cast<int32>( reinterpret_cast<intptr_t>( pHandle ) - 1 );
         }
 
         /**
@@ -324,8 +326,6 @@ namespace sw
             if ( bPipeInput && pipe2( outArrInputFd, O_CLOEXEC ) != 0 )
             {
                 closeLaunchPipePair( outArrOutputFd );
-                outArrInputFd[0] = -1;
-                outArrInputFd[1] = -1;
                 SW_LOG_ERROR_ID( "PosixProcess.PipeStdinFailedCommand", "pipe() (stdin) failed for command: %#", pCommand );
                 return false;
             }
@@ -385,7 +385,7 @@ namespace sw
         closeInput();
         if ( _pStdOutRead != nullptr )
         {
-            fclose( asOutputStream( _pStdOutRead ) );
+            close( decodeDescriptor( _pStdOutRead ) );
             _pStdOutRead = nullptr;
         }
 
@@ -499,27 +499,14 @@ namespace sw
         if ( arrInputFd[0] >= 0 )
         {
             close( arrInputFd[0] );
-            _pStdInWrite = reinterpret_cast<void*>( static_cast<intptr_t>( arrInputFd[1] ) + 1 );
+            _pStdInWrite = encodeDescriptor( arrInputFd[1] );
         }
 
         // 자식과 부모 중 누가 먼저 도는지는 정해져 있지 않다. 그래서 그룹 설정은 양쪽에서 부른다(먼저 도는 쪽이
         // 이기고, 나중 것은 조용히 실패한다). POSIX 가 권하는 관용구다.
         setpgid( childPid, childPid );
 
-        FILE* pStream = fdopen( arrPipeFd[0], "r" );
-        if ( pStream == nullptr )
-        {
-            close( arrPipeFd[0] );
-            closeInput();
-            kill( -childPid, SIGKILL );
-            int32 status = 0;
-            (void)retryOnInterrupt( [&]()
-            { return waitpid( childPid, &status, 0 ); } );
-            SW_LOG_ERROR_ID( "PosixProcess.FdopenFailedCommand", "fdopen() failed for command: %#", pCommand );
-            return false;
-        }
-
-        _pStdOutRead    = pStream;
+        _pStdOutRead    = encodeDescriptor( arrPipeFd[0] );
         _bEndWithParent = params._bEndWithParent;
         _pNativeHandle  = reinterpret_cast<void*>( static_cast<uintptr_t>( childPid ) );
         _processID.store( static_cast<int32>( childPid ) );
@@ -639,8 +626,7 @@ namespace sw
 
     size_t Process::readOutputBytes( utf8* pBuffer, size_t capacity )
     {
-        // stdio 버퍼를 거치지 않는다 — 줄 분리는 공용 `readOutputLine` 이 한다(`FILE*` 은 닫기에만 쓴다).
-        const int32 descriptor = fileno( asOutputStream( _pStdOutRead ) );
+        const int32 descriptor = decodeDescriptor( _pStdOutRead );
         for ( ;; )
         {
             const ssize_t bytesRead = read( descriptor, pBuffer, capacity );
@@ -707,7 +693,7 @@ namespace sw
             return false;
         // 자식이 먼저 끝났으면 쓰기가 SIGPIPE 를 낸다.
         ScopedPipeSignalBlock pipeSignalBlock;
-        const int32           descriptor = static_cast<int32>( reinterpret_cast<intptr_t>( _pStdInWrite ) - 1 );
+        const int32           descriptor = decodeDescriptor( _pStdInWrite );
         size_t                written    = 0;
         while ( written < text.size() )
         {
@@ -729,7 +715,7 @@ namespace sw
     {
         if ( _pStdInWrite != nullptr )
         {
-            close( static_cast<int32>( reinterpret_cast<intptr_t>( _pStdInWrite ) - 1 ) );
+            close( decodeDescriptor( _pStdInWrite ) );
             _pStdInWrite = nullptr;
         }
     }

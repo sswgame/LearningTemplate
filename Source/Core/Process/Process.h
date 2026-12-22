@@ -403,7 +403,7 @@ namespace sw
         void*  _pStdOutRead;
         void*  _pNativeThread;
         void*  _pNativeJob;  ///< 자식 트리를 묶는 Job 객체(Windows) — `terminate` 가 손자까지 죽인다(POSIX 의 프로세스 그룹). POSIX 는 nullptr
-        void*  _pStdInWrite; ///< 표준 입력 파이프의 쓰는 끝(Windows HANDLE, POSIX 는 서술자 + 1 — 0 은 없음)
+        void*  _pStdInWrite; ///< 표준 입력 파이프의 쓰는 끝. 이 칸과 `_pStdOutRead` 는 Windows 면 HANDLE, POSIX 면 서술자 + 1(0 은 없음)이다
         string _bufferedOutput;
         /**
          * @brief 자식의 pid(없으면 0). 원자다 — `terminate` 는 다른 스레드가 `readOutputLine` · `waitForExit` 을 도는 중에 불리는 것이

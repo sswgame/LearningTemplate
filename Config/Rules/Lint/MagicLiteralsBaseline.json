@@ -42,7 +42,7 @@
     "Source/Core/Memory/PoolAllocator.h": {"integer": 2},
     "Source/Core/Process/Posix/PosixProcess.cpp": {"integer": 8},
     "Source/Core/Process/Process.cpp": {"integer": 1},
-    "Source/Core/Process/Windows/WindowsProcess.cpp": {"integer": 5},
+    "Source/Core/Process/Windows/WindowsProcess.cpp": {"integer": 4},
     "Source/Core/Serialization/BitWriter.cpp": {"integer": 2},
     "Source/Core/Serialization/BitWriter.h": {"integer": 2, "hex": 1},
     "Source/Core/Serialization/JSONWriter.cpp": {"integer": 3},
