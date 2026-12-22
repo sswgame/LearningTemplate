@@ -28,9 +28,9 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
+#include "Engine/Renderer/Interface/IEngineRenderer.h"
 
 namespace sw
 {

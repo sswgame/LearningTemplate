@@ -1,5 +1,5 @@
 /**
- * @file Engine/Presentation/InstanceCameraFade.h
+ * @file InstanceCameraFade.h
  * @brief 카메라와 대상 사이를 가린 메시를 디더로 흐리는 값입니다. 게임 코드(카메라 디렉터)가 GPU 인스턴스 칸의 담는 법을 모르고 정합니다.
  * @details 담는 일은 렌더러의 인스턴스 수집(`GPUSceneBuilder` → `GPUInstance::_cameraFade`)이 하고, 셰이더는 등장 디더와 같은 문턱으로 픽셀을 버린다
  *          (binding.hlsli 8-1 절). 불투명 패스에서 버리므로 투명 정렬 문제가 없다(언리얼 DitherTemporalAA 로 하는 카메라 가림 페이드와 같은 자리).

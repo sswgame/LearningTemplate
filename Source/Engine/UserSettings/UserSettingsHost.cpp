@@ -6,7 +6,7 @@
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHI.h"
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
-#include "Engine/Presentation/IEngineRenderer.h"
+#include "Engine/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/Window/GenericWindow.h"
 

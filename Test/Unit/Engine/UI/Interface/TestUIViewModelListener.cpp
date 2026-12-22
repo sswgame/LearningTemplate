@@ -3,7 +3,7 @@
 
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Presentation/UIViewModel.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -11,13 +11,13 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Presentation/InstanceHighlight.h"
+#include "Engine/Renderer/Interface/InstanceHighlight.h"
 
 #include "binding_slots.hlsli"
 
 namespace sw
 {
-    // 방식(`InstanceHighlightStyle`)은 표현 폴더에 있다 — 게임 코드가 GPU 칸을 모르고 강조를 정한다(`Engine/Presentation/InstanceHighlight.h`).
+    // 방식(`InstanceHighlightStyle`)은 표현 폴더에 있다 — 게임 코드가 GPU 칸을 모르고 강조를 정한다(`Engine/Renderer/Interface/InstanceHighlight.h`).
 
     /**
      * @struct GPUInstanceHighlight

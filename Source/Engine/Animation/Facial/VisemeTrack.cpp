@@ -12,10 +12,10 @@
 
 #include "Engine/Asset/Cache/SharedAssetCacheSubsystem.h"
 #include "Engine/Asset/Cook/AssetCompanionRule.h"
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"

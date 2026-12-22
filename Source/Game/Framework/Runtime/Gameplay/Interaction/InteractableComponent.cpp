@@ -13,7 +13,7 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSpatialGridSubsystem.h"
-#include "Engine/Presentation/InstanceHighlight.h"
+#include "Engine/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"

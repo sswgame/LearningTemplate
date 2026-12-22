@@ -6,7 +6,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Presentation/IPlayerNotificationSink.h"
+#include "Engine/UI/Interface/IPlayerNotificationSink.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

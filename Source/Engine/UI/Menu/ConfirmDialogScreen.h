@@ -9,7 +9,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Presentation/UIViewModel.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

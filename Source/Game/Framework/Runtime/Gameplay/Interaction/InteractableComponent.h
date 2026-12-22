@@ -18,7 +18,7 @@
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Presentation/InstanceHighlight.h"
+#include "Engine/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionCatalog.h"

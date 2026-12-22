@@ -1,5 +1,5 @@
 /**
- * @file Engine/Presentation/InstanceSpriteFrame.h
+ * @file InstanceSpriteFrame.h
  * @brief 인스턴스 하나의 스프라이트 프레임(아틀라스 UV 사각형) · 색 · 픽셀 스냅 단위입니다 — 컴포넌트 · 인스턴스 배치가 GPU 칸의 담는 법을 모르고 값을 듭니다.
  * @details 담는 일(UV unorm16 · 색 RGBA8 — `GPUSpriteInstanceData::make`)은 렌더러의 인스턴스 수집(`GPUSceneBuilder`)이 한다. `InstanceHighlight` 와 같은 갈림이다
  *          (언리얼 `UPrimitiveComponent` 가 값만 두고 GPU 칸은 프록시가 채우는 자리 — 기억). 머티리얼 인스턴스가 아니라 인스턴스에 싣는 까닭은 `GPUSpriteInstanceData` 머리말.

@@ -1,8 +1,8 @@
 #include "pch.h"
 
 #include "Engine/Asset/AssetRef.h"
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Content/AssetIndex.h"
-#include "Engine/Presentation/AudioPlayableAsset.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
 #include "Engine/Serialization/Serializer/JSONSerializer.h"
 #include "Engine/Serialization/Serializer/PropertyConstraints.h"
@@ -198,9 +198,9 @@ SW_TEST_CASE( AssetRefTest, ParserMarksTheFieldAsAPath )
 /** @brief [AssetRefTest] 저장 꼴은 `guid:<32자>` 다 — 읽기가 색인으로 경로를 풀고, 쓰기는 GUID 를 적는다(옮겨도 참조가 그대로다) */
 SW_TEST_CASE( AssetRefTest, GUIDReferenceResolvesThroughTheIndexAndWritesTheGUID )
 {
-    const AssetGUID     guid     = *AssetGUID::tryParse( "0000000000000000000000000000a5e1" );
+    const AssetGUID              guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e1" );
     const test::ScopedAssetIndex scope{ XTestUtil::makeOne( guid, "common/data/moved/g.reftarget.xml" ) };
-    const hashed_string typeName( AssetRefBase::kTypeName );
+    const hashed_string          typeName( AssetRefBase::kTypeName );
 
     AssetRef<AssetRefSampleTarget> reference;
     SW_REQUIRE_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &reference }, typeName, "guid:0000000000000000000000000000a5e1", XTestUtil::getContext() ) );
@@ -212,7 +212,7 @@ SW_TEST_CASE( AssetRefTest, GUIDReferenceResolvesThroughTheIndexAndWritesTheGUID
 /** @brief [AssetRefTest] 색인에 없는 GUID · 틀린 GUID 글은 로드 오류이고 값을 바꾸지 않는다 — 다른 에셋으로 대신하지 않는다 */
 SW_TEST_CASE( AssetRefTest, UnknownOrMalformedGUIDIsALoadError )
 {
-    const AssetGUID                guid     = *AssetGUID::tryParse( "0000000000000000000000000000a5e2" );
+    const AssetGUID                guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e2" );
     const test::ScopedAssetIndex   scope{ XTestUtil::makeOne( guid, "common/data/k.reftarget.xml" ) };
     const hashed_string            typeName( AssetRefBase::kTypeName );
     AssetRef<AssetRefSampleTarget> reference;
@@ -229,7 +229,7 @@ SW_TEST_CASE( AssetRefTest, UnknownOrMalformedGUIDIsALoadError )
 /** @brief [AssetRefTest] GUID 가 가리키는 에셋도 대상 종류가 아니면 로드 오류다 */
 SW_TEST_CASE( AssetRefTest, GUIDOfAnotherKindIsALoadError )
 {
-    const AssetGUID                guid     = *AssetGUID::tryParse( "0000000000000000000000000000a5e3" );
+    const AssetGUID                guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e3" );
     const test::ScopedAssetIndex   scope{ XTestUtil::makeOne( guid, "common/materials/m.material" ) };
     AssetRef<AssetRefSampleTarget> reference;
     SW_EXPECT_LOG( "AssetRef.WrongType" );
@@ -242,9 +242,9 @@ SW_TEST_CASE( AssetRefTest, GUIDOfAnotherKindIsALoadError )
  */
 SW_TEST_CASE( AssetRefTest, PathTextFindsItsGUIDSoTheNextSaveWritesTheGUID )
 {
-    const AssetGUID     guid     = *AssetGUID::tryParse( "0000000000000000000000000000a5e4" );
+    const AssetGUID              guid = *AssetGUID::tryParse( "0000000000000000000000000000a5e4" );
     const test::ScopedAssetIndex scope{ XTestUtil::makeOne( guid, "common/data/p.reftarget.xml" ) };
-    const hashed_string typeName( AssetRefBase::kTypeName );
+    const hashed_string          typeName( AssetRefBase::kTypeName );
 
     AssetRef<AssetRefSampleTarget> reference;
     SW_REQUIRE_TRUE( ValueSerializer::parseTextValue( MutableValueAddress{ &reference }, typeName, "common/data/p.reftarget.xml", XTestUtil::getContext() ) );

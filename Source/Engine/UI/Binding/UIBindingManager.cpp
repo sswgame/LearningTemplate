@@ -12,7 +12,7 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"
-#include "Engine/Presentation/UIViewModel.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"

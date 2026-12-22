@@ -7,7 +7,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Presentation/InstanceHighlight.h"
+#include "Engine/Renderer/Interface/InstanceHighlight.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -22,8 +22,8 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"
-#include "Engine/Presentation/IUILayerVisibility.h"
 #include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/UI/Interface/IUILayerVisibility.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirector.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraOcclusionFader.h"

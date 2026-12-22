@@ -18,9 +18,9 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Presentation/IUILayerVisibility.h"
 #include "Engine/Sequencer/SequencePlayerComponent.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/UI/Interface/IUILayerVisibility.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

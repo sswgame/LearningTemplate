@@ -21,11 +21,11 @@
 #include "Engine/Graphics/RHI/RHIWaitIdleReason.h"
 #include "Engine/Module/ModuleInstanceUtil.h"
 #include "Engine/Module/ModuleRegistrarHeads.h"
-#include "Engine/Presentation/DeviceChangeSequence.h"
-#include "Engine/Presentation/IEngineRenderer.h"
-#include "Engine/Presentation/IEngineUI.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Renderer/Interface/DeviceChangeSequence.h"
+#include "Engine/Renderer/Interface/IEngineRenderer.h"
 #include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/UI/Interface/IEngineUI.h"
 
 #include "Host/ModuleManager/StaticGameModuleLoader.h"
 

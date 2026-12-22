@@ -11,10 +11,10 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Presentation/UIViewModel.h"
 #include "Engine/UI/Binding/UIBindingConverterRegistrySubsystem.h"
 #include "Engine/UI/Binding/UIBindingValue.h"
 #include "Engine/UI/Document/UIBindingDef.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

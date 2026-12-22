@@ -1,5 +1,5 @@
 /**
- * @file Engine/Presentation/InstanceHighlight.h
+ * @file InstanceHighlight.h
  * @brief 메시 강조(외곽선)의 방식과 색입니다 — 게임 코드가 GPU 인스턴스 칸의 담는 법(`GPUInstanceHighlight::pack`)을 모르고 강조를 정합니다.
  * @details 담는 일(색 RGB8 + 방식 바이트)은 렌더러의 인스턴스 수집(`GPUSceneBuilder`)이 한다. 언리얼 `UPrimitiveComponent::SetRenderCustomDepth` 가 값만 두고
  *          GPU 칸은 프록시가 채우는 갈림과 같다(기억).

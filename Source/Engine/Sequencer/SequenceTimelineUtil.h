@@ -13,7 +13,7 @@
 #include "Core/Time/PlaybackSegment.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Presentation/ISoundPlayer.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Sequencer/SequenceAsset.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

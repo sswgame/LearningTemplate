@@ -10,8 +10,8 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Graphics/View/RenderViewMode.h"
-#include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/Renderer/Frame/Packet/PostProcessMaterialManager.h"
+#include "Engine/Renderer/Interface/IEngineRenderer.h"
 
 namespace sw
 {

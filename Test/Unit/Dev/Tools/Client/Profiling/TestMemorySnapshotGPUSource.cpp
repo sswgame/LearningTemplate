@@ -5,7 +5,7 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Presentation/IEngineRenderer.h"
+#include "Engine/Renderer/Interface/IEngineRenderer.h"
 
 #include "Framework/TestCaseRegistration.h"
 

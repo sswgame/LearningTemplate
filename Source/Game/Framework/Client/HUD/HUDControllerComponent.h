@@ -12,7 +12,7 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Object/Component/Component.h"
-#include "Engine/Presentation/UIViewModel.h"
+#include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
 #include "Foundation/Reflection/HasStaticType.h"

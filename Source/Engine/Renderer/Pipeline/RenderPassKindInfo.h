@@ -22,7 +22,7 @@
 #include "Engine/Graphics/Debug/RenderDiagnostics.h"
 #include "Engine/Graphics/Material/MaterialPermutation.h"
 #include "Engine/GraphicsCore/RenderState.h"
-#include "Engine/Presentation/InstanceHighlight.h"
+#include "Engine/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Renderer/Pipeline/RenderGraphPassDesc.h"
 #include "Engine/Renderer/Pipeline/RenderPassEngineResource.h"
 #include "Engine/Renderer/Pipeline/RenderPassInputSignature.h"

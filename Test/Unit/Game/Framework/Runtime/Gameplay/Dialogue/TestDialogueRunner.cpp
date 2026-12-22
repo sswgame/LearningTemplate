@@ -9,8 +9,8 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Presentation/ISubtitleSink.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/UI/Interface/ISubtitleSink.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Dialogue/DialogueRunnerComponent.h"

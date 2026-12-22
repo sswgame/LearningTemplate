@@ -30,7 +30,10 @@ GraphicsCore = 1
 Asset = 2
 Text = 2
 Localization = 2
-Presentation = 2                     # 게임 코드가 UI 없이 아는 표현의 낱말: 뷰모델(필드 통지) · 화면 레이어 · 위젯 보임 — 전용 서버도 짓는다(UI 폴더는 짓지 않는다)
+# 주인 폴더의 `Interface/` 는 서버도 짓는 창구라 주인 층보다 아래에 둔다(FolderLayout 4 절)
+"Audio/Interface" = 2
+"Renderer/Interface" = 2
+"UI/Interface" = 2                   # 게임 코드가 UI 없이 아는 낱말(뷰모델 · 화면 레이어 · 위젯 보임)과 UI 창구
 InputCore = 2                        # 키 · 패드 버튼 열거와 플랫폼 키 코드 표. 창(3)이 엔진 키인지 묻고 입력(3)이 옮긴다(언리얼 InputCore 가 ApplicationCore 아래에 있는 자리)
 # 3 — 플랫폼: 창 · 입력
 Window = 3

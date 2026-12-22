@@ -17,9 +17,9 @@
 #include "Engine/Graphics/Material/MaterialCache.h"
 #include "Engine/Graphics/Mesh/MeshCache.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
-#include "Engine/Presentation/InstanceCameraFade.h"
-#include "Engine/Presentation/InstanceHighlight.h"
-#include "Engine/Presentation/InstanceSpriteFrame.h"
+#include "Engine/Renderer/Interface/InstanceCameraFade.h"
+#include "Engine/Renderer/Interface/InstanceHighlight.h"
+#include "Engine/Renderer/Interface/InstanceSpriteFrame.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -11,7 +11,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Presentation/InstanceSpriteFrame.h"
+#include "Engine/Renderer/Interface/InstanceSpriteFrame.h"
 
 #include "instance_data.hlsli"
 

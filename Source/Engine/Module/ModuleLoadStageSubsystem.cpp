@@ -7,6 +7,7 @@
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Audio/Interface/IEngineAudio.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/ConfigSubsystem.h"
@@ -14,7 +15,6 @@
 #include "Engine/Localization/LocalizationSubsystem.h"
 #include "Engine/Module/ModuleLoaderSubsystem.h"
 #include "Engine/Module/ReflectionSubsystem.h"
-#include "Engine/Presentation/IEngineAudio.h"
 #include "Engine/Scene/SceneSubsystem.h"
 
 #include "Foundation/Compression/CompressionCodecRegistrySubsystem.h"

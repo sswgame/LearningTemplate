@@ -23,7 +23,7 @@
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Graphics/View/CameraFieldOfView.h"
-#include "Engine/Presentation/InstanceCameraFade.h"
+#include "Engine/Renderer/Interface/InstanceCameraFade.h"
 #include "Engine/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"

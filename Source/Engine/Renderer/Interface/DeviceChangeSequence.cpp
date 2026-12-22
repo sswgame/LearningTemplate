@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Engine/Presentation/DeviceChangeSequence.h"
+#include "Engine/Renderer/Interface/DeviceChangeSequence.h"
 
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Base/QuitRequestSubsystem.h"
-#include "Engine/Presentation/IEngineRenderer.h"
+#include "Engine/Renderer/Interface/IEngineRenderer.h"
 
 namespace sw
 {

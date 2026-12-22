@@ -8,7 +8,7 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Presentation/IPlayerNotificationSink.h"
+#include "Engine/UI/Interface/IPlayerNotificationSink.h"
 #include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"

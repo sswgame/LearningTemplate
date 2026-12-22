@@ -15,12 +15,12 @@
 #include "Engine/Animation/Facial/VisemeTrack.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
+#include "Engine/Audio/Interface/IVoiceDecoder.h"
 #include "Engine/Config/EngineDefaultAssets.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Presentation/IVoiceDecoder.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor

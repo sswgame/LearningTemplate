@@ -1,5 +1,5 @@
 /**
- * @file Engine/Presentation/ISoundPlayer.h
+ * @file ISoundPlayer.h
  * @brief 엔진 · 게임 코드가 소리를 내는 창구입니다 — 오디오 헤더(`Engine/Audio`)를 읽지 않고 소리를 냅니다.
  * @details 구현은 오디오 서비스의 멤버(`AudioSoundPlayer`)이고 기동 단계가 엔진 서브시스템 칸으로 건다. 전용 서버는 오디오 폴더를 짓지 않아 칸이 비고,
  *          부르는 쪽(애니메이션 알림 · 시퀀서 소리 구간 · 립싱크 · `GameSound`)은 아무것도 내지 않는다(서버는 소리 파일도 읽지 않는다 — `AssetPaths::isExcludedForHost`).

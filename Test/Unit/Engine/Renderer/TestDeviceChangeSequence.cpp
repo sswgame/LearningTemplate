@@ -2,17 +2,17 @@
 // 장치는 가짜 엔진 렌더러가 맡는다 — 진짜 `GameHostLoop` 를 세우면 소멸이 하네스의 게임 모듈 타입 등록을 걷어 내므로, 주인이 넘기는 순서(`DeviceChangeSequence`)를 본다.
 #include "pch.h"
 
+#include "Core/Concurrency/DevCounter.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Graphics/RHI/RHIInitResult.h"
-#include "Engine/Presentation/DeviceChangeSequence.h"
-#include "Engine/Presentation/IEngineRenderer.h"
+#include "Engine/Renderer/Interface/DeviceChangeSequence.h"
+#include "Engine/Renderer/Interface/IEngineRenderer.h"
 
 #include "sw/config/ProcessExitCodes.gen.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Core/Concurrency/DevCounter.h"
 
 SW_TEST_FILE_BEGIN( TestDeviceChangeSequence )
 

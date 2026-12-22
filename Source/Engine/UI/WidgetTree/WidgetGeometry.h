@@ -11,7 +11,7 @@
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Presentation/WidgetVisibility.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -26,7 +26,7 @@ namespace sw
     /** @brief 위젯이 없음을 뜻하는 빈 토큰입니다. */
     inline const WidgetID kInvalidWidgetID{};
 
-    // `WidgetVisibility` 는 표현 폴더에 있다(`Engine/Presentation/WidgetVisibility.h` — 게임의 뷰모델이 칸으로 든다).
+    // `WidgetVisibility` 는 표현 폴더에 있다(`Engine/UI/Interface/WidgetVisibility.h` — 게임의 뷰모델이 칸으로 든다).
 } // namespace sw
 
 // 흐름 방향은 `TextDirection`(Engine/Base), 커서 모양은 `CursorShape`(Engine/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).

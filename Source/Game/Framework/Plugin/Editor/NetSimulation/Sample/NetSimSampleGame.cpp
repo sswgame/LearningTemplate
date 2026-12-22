@@ -19,7 +19,7 @@
 #include "Engine/Network/NetMessageBodyCodec.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Presentation/InstanceHighlight.h"
+#include "Engine/Renderer/Interface/InstanceHighlight.h"
 #include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

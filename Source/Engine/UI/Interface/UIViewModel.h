@@ -1,7 +1,7 @@
 /**
- * @file Engine/Presentation/UIViewModel.h
+ * @file UIViewModel.h
  * @brief 화면이 보여 주는 데이터(뷰모델)입니다. 게임 코드가 값을 넣고 바뀐 필드를 알립니다(UE5 MVVM 의 ViewModel 과 FieldNotify 에 해당).
- * @details UI 폴더가 아니라 표현 폴더(`Engine/Presentation`)에 둔다 — 게임 코드가 뷰모델을 들고 값을 넣는데, 그 게임 코드는 UI 를 짓지 않는 전용 서버도 짓는다.
+ * @details UI 폴더 본체가 아니라 서버도 짓는 `UI/Interface` 에 둔다 — 게임 코드가 뷰모델을 들고 값을 넣는데, 그 게임 코드는 UI 를 짓지 않는 전용 서버도 짓는다.
  *          언리얼도 필드 통지(`INotifyFieldValueChanged`)는 UMG 가 아니라 CoreUObject 에 있다(기억). 관찰자(UI 의 바인딩 집합)는 `IUIViewModelListener` 로 단다.
  */
 #pragma once
@@ -13,7 +13,7 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Presentation/WidgetVisibility.h"
+#include "Engine/UI/Interface/WidgetVisibility.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -16,8 +16,8 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
-#include "Engine/Presentation/InstanceCustomData.h"
-#include "Engine/Presentation/InstanceSpriteFrame.h"
+#include "Engine/Renderer/Interface/InstanceCustomData.h"
+#include "Engine/Renderer/Interface/InstanceSpriteFrame.h"
 
 namespace sw
 {

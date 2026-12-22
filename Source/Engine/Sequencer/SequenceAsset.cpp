@@ -13,6 +13,7 @@
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Graphics/View/CameraFieldOfView.h"
@@ -20,11 +21,10 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/Presentation/ISoundPlayer.h"
-#include "Engine/Presentation/ISubtitleSink.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/UI/Interface/ISubtitleSink.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

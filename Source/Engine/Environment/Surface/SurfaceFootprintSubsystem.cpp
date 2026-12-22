@@ -6,6 +6,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Environment/Surface/SurfaceDeformSubsystem.h"
 #include "Engine/Environment/Surface/SurfaceKindTable.h"
 #include "Engine/Environment/Surface/SurfaceSample.h"
@@ -13,7 +14,6 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 #include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
-#include "Engine/Presentation/ISoundPlayer.h"
 
 namespace sw
 {

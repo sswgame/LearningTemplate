@@ -26,6 +26,7 @@
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"
+#include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineThreadAccess.h"
 #include "Engine/Environment/EnvironmentUtil.h"
@@ -65,7 +66,6 @@
 #include "Engine/Physics/PhysicsSubsystem.h"
 #include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
 #include "Engine/Physics/Wind/WindComponent.h"
-#include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Scene/SceneSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Visual/MeshInstanceBatch.h"

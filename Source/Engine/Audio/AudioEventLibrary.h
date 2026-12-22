@@ -17,10 +17,10 @@
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Audio/AudioSpatializer.h"
+#include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Presentation/AudioPlayableAsset.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
