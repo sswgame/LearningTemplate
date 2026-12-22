@@ -107,9 +107,9 @@ namespace sw::editor
         uint32 count = static_cast<uint32>( _listIndex.size() );
         if ( _bRange )
         {
-            const int32 first   = getRangeFirst();
-            const int32 last    = getRangeLast();
-            const auto  overlap = std::upper_bound( _listIndex.begin(), _listIndex.end(), last ) - std::lower_bound( _listIndex.begin(), _listIndex.end(), first );
+            const int32     first   = getRangeFirst();
+            const int32     last    = getRangeLast();
+            const ptrdiff_t overlap = std::upper_bound( _listIndex.begin(), _listIndex.end(), last ) - std::lower_bound( _listIndex.begin(), _listIndex.end(), first );
             count += static_cast<uint32>( last - first + 1 - overlap );
         }
         return count;

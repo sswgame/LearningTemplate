@@ -54,7 +54,7 @@ namespace sw::editor
     /** @brief 글을 읽습니다. */
     [[nodiscard]] inline bool readUndoArgument( Archive& archive, string& outValue )
     {
-        auto loadedValue = archive.readString();
+        string loadedValue = archive.readString();
         if ( archive.isError() )
             return false;
         outValue = std::move( loadedValue );

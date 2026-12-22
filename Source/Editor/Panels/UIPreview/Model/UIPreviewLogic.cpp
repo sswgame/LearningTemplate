@@ -457,7 +457,7 @@ namespace sw::editor
     UIPreviewSlotParams UIPreviewLogic::findSlotProperties( const Widget& widget )
     {
         UIPreviewSlotParams params{};
-        const auto*         pParent = widget.getParent();
+        const PanelWidget*  pParent = widget.getParent();
         if ( pParent == nullptr )
             return params;
         params._bSizeOverride = true;
@@ -616,8 +616,8 @@ namespace sw::editor
 
     UIPreviewAnchorValues UIPreviewLogic::getAnchorPreset( UIPreviewAnchorPreset preset )
     {
-        const auto&           row = UIPreviewLogicInternal::findAnchorPresetRow( preset );
-        UIPreviewAnchorValues values{};
+        const UIPreviewLogicInternal::AnchorPresetRow& row = UIPreviewLogicInternal::findAnchorPresetRow( preset );
+        UIPreviewAnchorValues                          values{};
         values._anchorMin = float2{ row._minX, row._minY };
         values._anchorMax = float2{ row._maxX, row._maxY };
         return values;

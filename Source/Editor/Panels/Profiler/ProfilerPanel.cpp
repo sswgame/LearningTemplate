@@ -173,7 +173,7 @@ namespace sw::editor
 
                 constexpr uint32 kMaxShownCallStack = 100;
                 uint32           displayCount       = 0;
-                for ( const auto& info : listTopStack )
+                for ( const CallStackAllocationStats& info : listTopStack )
                 {
                     if ( displayCount++ >= kMaxShownCallStack )
                         break;

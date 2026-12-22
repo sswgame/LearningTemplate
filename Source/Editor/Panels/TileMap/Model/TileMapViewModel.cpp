@@ -301,7 +301,7 @@ namespace sw::editor
             }
             case PaintLayer::Flag:
             {
-                const auto& listFlag = _map.getFlagLayer( _flagLayer );
+                const vector<uint8>& listFlag = _map.getFlagLayer( _flagLayer );
                 for ( size_t cellIndex = 0; cellIndex < cellCount; ++cellIndex )
                 {
                     outListValue[cellIndex] = listFlag[cellIndex];
@@ -431,7 +431,7 @@ namespace sw::editor
         if ( _layer != PaintLayer::Flag )
             return 0;
         uint32 count{ 0 };
-        for ( const auto value : _map.getFlagLayer( _flagLayer ) )
+        for ( const uint8 value : _map.getFlagLayer( _flagLayer ) )
         {
             if ( value != 0 )
                 ++count;

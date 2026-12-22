@@ -405,7 +405,7 @@ namespace sw::editor
         // 복사 · 잘라내기 · 붙여 넣기 · 복제(Ctrl+C · X · V · D). 잘라내기는 지우기 요청을 내므로 지우기 처리보다 먼저다.
         processCanvasEditCommands( &AnimationGraphPanelInternal::linkNodes, &AnimationGraphPanelInternal::remapLink, "Paste Animation Graph Nodes" );
 
-        processCanvasDeletions( []( const auto& link, uint32 nodeID )
+        processCanvasDeletions( []( const AnimationGraphLink& link, uint32 nodeID )
         { return link._fromNode == nodeID || link._toNode == nodeID; },
                                 []( uint32 ) {}, "Delete Animation Graph Link", "Delete Animation Graph Node" );
     }

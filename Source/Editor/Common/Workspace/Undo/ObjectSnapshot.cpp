@@ -30,7 +30,7 @@ namespace sw
     [[nodiscard]] static bool readUndoArgument( Archive& archive, ObjectSnapshot& outSnapshot )
     {
         uint32 componentCount{ 0 };
-        auto   loadedXML = archive.readString();
+        string loadedXML = archive.readString();
         if ( archive.isError() )
             return false;
         outSnapshot._xml = std::move( loadedXML );
@@ -48,7 +48,7 @@ namespace sw
                 return false;
             entry._typeFqn = hashed_string( typeFqn.c_str() );
             archive >> entry._componentID;
-            auto loadedStableKey = archive.readString();
+            string loadedStableKey = archive.readString();
             if ( archive.isError() )
                 return false;
             entry._stableKey = std::move( loadedStableKey );
@@ -66,7 +66,7 @@ namespace sw
     [[nodiscard]] static bool readUndoArgument( Archive& archive, PrefabNestedPart& outPart )
     {
         archive >> outPart._ownerObjectID >> outPart._registrationOrder;
-        auto loadedPartKey = archive.readString();
+        string loadedPartKey = archive.readString();
         if ( archive.isError() )
             return false;
         outPart._partKey = std::move( loadedPartKey );

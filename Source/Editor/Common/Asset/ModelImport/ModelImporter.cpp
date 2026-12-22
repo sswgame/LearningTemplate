@@ -1423,7 +1423,7 @@ namespace sw::editor
         hasher.add( bytes.data(), bytes.size() );
         hasher.add( versionText.view(), TextCase::Exact );
         // 이동은 실수 값 그대로 섞는다. 문자열로 반올림하면 작은 변경이 같은 해시가 된다.
-        for ( const auto translation : rule._arrTranslation )
+        for ( const float32 translation : rule._arrTranslation )
         {
             hasher.add( translation );
         }
