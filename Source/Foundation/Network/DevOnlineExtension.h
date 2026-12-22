@@ -83,7 +83,7 @@ namespace sw
  *        값이 개발 전용 클래스를 만드는 공장이면 배포가 짓지 않는 개발 기능 DLL 에서만 쓴다.
  */
 #if defined( SW_SHIPPING )
-    #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value ) [[maybe_unused]] static constexpr const auto* s_devOnlineShippingUnused##Type = &( Value )
+    #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value ) [[maybe_unused]] static constexpr const Type* s_devOnlineShippingUnused##Type = &( Value )
 #else
     #define SW_REGISTER_DEV_ONLINE_EXTENSION( Type, Value )                                         \
         const ::sw::StaticRegistrar<const Type*> s_devOnlineRegistrar##Type                         \

@@ -1310,7 +1310,7 @@ namespace sw
                     if ( order.isSorted() == false )
                     {
                         string message{ "cycle: " };
-                        StringUtil::appendJoined( message, order._listCycle, " -> ", [&graph]( const uint32 nodeIndex ) -> const auto&
+                        StringUtil::appendJoined( message, order._listCycle, " -> ", [&graph]( const uint32 nodeIndex ) -> const string&
                         { return graph._listNode[nodeIndex]._name; } );
                         report( scope, graph._listNode[order._listCycle.front()]._name, "Cycle", std::move( message ) );
                         return false;

@@ -15,9 +15,9 @@ namespace sw
     {
         if ( pManager == nullptr )
             return nullptr;
-        GameFlags*       pFound      = nullptr;
-        const Component* pFoundOwner = nullptr;
-        const auto       view        = pManager->getComponentRegistry().getAllInterfaces<IGameFlagsOwner>();
+        GameFlags*                                              pFound      = nullptr;
+        const Component*                                        pFoundOwner = nullptr;
+        const ComponentRegistry::InterfaceView<IGameFlagsOwner> view        = pManager->getComponentRegistry().getAllInterfaces<IGameFlagsOwner>();
         for ( size_t index = 0; index < view.size(); ++index )
         {
             IGameFlagsOwner* pOwner = view[index];

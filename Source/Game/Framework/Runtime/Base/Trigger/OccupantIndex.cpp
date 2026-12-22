@@ -58,8 +58,8 @@ namespace sw
 
     void OccupantIndex::remove( OccupantRelation relation, GameObjectHandle occupant, GameObjectHandle source )
     {
-        auto&      mapSource = _arrMapSource[static_cast<size_t>( relation )];
-        const auto found     = mapSource.find( occupant );
+        unordered_map<GameObjectHandle, vector<GameObjectHandle>>& mapSource = _arrMapSource[static_cast<size_t>( relation )];
+        const auto                                                 found     = mapSource.find( occupant );
         if ( found == mapSource.end() )
             return;
         VectorUtil::removeSingle( found->second, source );
@@ -69,8 +69,8 @@ namespace sw
 
     const vector<GameObjectHandle>* OccupantIndex::findSources( OccupantRelation relation, GameObjectHandle occupant ) const
     {
-        const auto& mapSource = _arrMapSource[static_cast<size_t>( relation )];
-        const auto  found     = mapSource.find( occupant );
+        const unordered_map<GameObjectHandle, vector<GameObjectHandle>>& mapSource = _arrMapSource[static_cast<size_t>( relation )];
+        const auto                                                       found     = mapSource.find( occupant );
         return found != mapSource.end() ? &found->second : nullptr;
     }
 } // namespace sw

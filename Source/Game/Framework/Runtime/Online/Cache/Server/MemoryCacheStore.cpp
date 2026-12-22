@@ -336,9 +336,9 @@ namespace sw
             {
                 if ( pScoreSet == nullptr )
                     break;
-                const auto&  mapMemberToScore = pScoreSet->_mapMemberToScore;
-                const size_t beginIndex       = MathUtil::min( static_cast<size_t>( request._offset ), mapMemberToScore.size() );
-                const size_t endIndex         = MathUtil::min( beginIndex + static_cast<size_t>( request._count ), mapMemberToScore.size() );
+                const map<string, int64>& mapMemberToScore = pScoreSet->_mapMemberToScore;
+                const size_t              beginIndex       = MathUtil::min( static_cast<size_t>( request._offset ), mapMemberToScore.size() );
+                const size_t              endIndex         = MathUtil::min( beginIndex + static_cast<size_t>( request._count ), mapMemberToScore.size() );
                 if ( beginIndex == endIndex )
                     break;
                 // 리더보드 상위 N 읽기가 잦아 집합을 다 정렬 · 복사하지 않는다: 포인터만 모아 앞 endIndex 개만 부분 정렬하고 쪽만 복사한다

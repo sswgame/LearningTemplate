@@ -153,11 +153,11 @@ namespace sw
 
     bool WebAudioBackend::startOutput( AudioChannelLayout layout )
     {
-        const uint32                    channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
-        unique_ptr<WebAudioStreamState> state        = make_unique<WebAudioStreamState>( kRingFrameCount * channelCount );
-        auto&                           ring         = state->_ring;
-        const int32                     contextID    = swWebAudioStart( ring.getReadIndexAddress(), ring.getWriteIndexAddress(), ring.data(), ring.capacity(), channelCount, AudioBlockView::kSampleRate,
-                                                                        reinterpret_cast<uint32*>( &state->_status ), reinterpret_cast<uint32*>( &state->_underrunCount ), state.get() );
+        const uint32                                                                            channelCount = AudioChannelLayoutInfo::getChannelCount( layout );
+        unique_ptr<WebAudioStreamState>                                                         state        = make_unique<WebAudioStreamState>( kRingFrameCount * channelCount );
+        RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>& ring         = state->_ring;
+        const int32                                                                             contextID    = swWebAudioStart( ring.getReadIndexAddress(), ring.getWriteIndexAddress(), ring.data(), ring.capacity(), channelCount, AudioBlockView::kSampleRate,
+                                                                                                                                reinterpret_cast<uint32*>( &state->_status ), reinterpret_cast<uint32*>( &state->_underrunCount ), state.get() );
         if ( contextID == 0 )
         {
             // 워클릿을 만들기 전에 졌다 — 링을 읽는 쪽이 없으니 여기서 놓는다.
@@ -176,9 +176,9 @@ namespace sw
 
     void WebAudioBackend::runMixer( StopToken stopToken )
     {
-        WebAudioStreamState& state   = *_impl->_pState;
-        auto&                ring    = state._ring;
-        const uint32         samples = static_cast<uint32>( _impl->_listRender.size() );
+        WebAudioStreamState&                                                                    state   = *_impl->_pState;
+        RingBuffer<float32, kRingDynamicCapacity, RingThreading::SingleProducerSingleConsumer>& ring    = state._ring;
+        const uint32                                                                            samples = static_cast<uint32>( _impl->_listRender.size() );
         while ( stopToken.isStopRequested() == false )
         {
             if ( state._status.load( std::memory_order_acquire ) != 0 )
