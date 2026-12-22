@@ -43,7 +43,7 @@ endfunction()
 #   지우는 것은 빌드가 만든 것으로 기록된 것뿐이다(ninja `-t cleandead`, UBT `.target` 영수증과 같은 기준). 기록은 이 트리의 매니페스트 명단 `SW_MODULE_NAMES`
 #   · 프로그램 모듈 · Engine 계열 명단과 배치 규칙(`Bin` 최상위에 DLL 이 없다)이다.
 #     - 명단의 이미지 가운데 꺼졌거나(ACTIVE_MODULES 밖) 제 폴더(`sw_get_module_output_dir`) 밖에 있는 것
-#     - `Bin` 의 명단 모듈 매니페스트(`<모듈>.module.json`, 제 자리는 `Bin/Modules`)
+#     - `Bin` · `Bin/Modules` 의 명단 모듈 매니페스트 사본(`<모듈>.module.json` — 실행은 모듈 표를 읽는다)
 #     - `Bin` 의 옛 자리 파일(`SW_RETIRED_BIN_FILES`)과 `Bin` 최상위 DLL(`SW_BIN_TOP_LEVEL_DLL_REGEX` 밖 — 옛 배치에서 vcpkg applocal 이 실행 파일 옆에 둔 사본)
 #     - `Bin/ThirdParty` 에 같은 이름이 있는 `Bin/Modules` 의 DLL(옛 applocal 이 모듈 옆에 둔 두 번째 사본)
 #     - `Bin/Symbols` 에 같은 이름이 있는 `Bin` 의 PDB(링크 PDB 의 옛 자리)
@@ -74,7 +74,7 @@ function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
 		get_filename_component(stem "${path}" NAME_WE)
 		get_filename_component(suffix "${path}" LAST_EXT)
 		string(TOLOWER "${suffix}" suffix)
-		if(directory STREQUAL bin_dir AND (DEFINED "manifest_of_${file_name}" OR file_name IN_LIST SW_RETIRED_BIN_FILES))
+		if(DEFINED "manifest_of_${file_name}" OR (directory STREQUAL bin_dir AND file_name IN_LIST SW_RETIRED_BIN_FILES))
 			list(APPEND list_stale "${path}")
 		elseif(NOT suffix IN_LIST image_suffixes)
 			continue()

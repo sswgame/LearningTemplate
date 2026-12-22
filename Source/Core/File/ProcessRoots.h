@@ -59,7 +59,7 @@ namespace sw
         [[nodiscard]] static const ProcessRoots& get();
 
         /**
-         * @brief 이 빌드의 소스 트리 루트입니다. configure 가 @p binary 에 쓴 파일(`config::kFileSourceTree`, 절대 경로 한 줄)을 읽고, 파일이 없으면 빈 경로입니다(패키지 · Android · 웹).
+         * @brief 이 빌드의 소스 트리 루트입니다. configure 가 @p binary 에 쓴 모듈 표(`config::kFileModuleTable`)의 `source` 줄을 읽고, 파일이 없으면 빈 경로입니다(패키지 · Android · 웹).
          * @details 파일이 있는데 읽지 못하거나, 적힌 경로가 절대 경로가 아니거나, 그 아래 `Content` 가 없으면 멈춘다(빌드 폴더만 옮겨진 경우). 위쪽 폴더를 훑어 빌드 파일 이름으로
          *          짐작하면 배포본을 남의 소스 트리 아래 두었을 때 그 트리로 잘못 읽는다. 언리얼 에디터도 프로젝트 루트를 명령줄의 `.uproject` 경로로 받는다.
          */
@@ -69,13 +69,13 @@ namespace sw
          * @brief 배포본(소스 트리 밖)의 쓰기 폴더입니다(그 아래에 `Saved` · `DerivedData` · `LocalState` 가 선다). 데스크톱은 @p gameName 의 사용자 데이터 폴더(`UserDataPath::findDataFolder`)이고,
          *        사용자 폴더를 모르면 멈춘다. Android · 웹은 바이너리 폴더가 앱 전용 쓰기 폴더라 그 폴더다(앱 하나가 게임 하나다).
          * @details 설치 폴더(Program Files · `/opt`)는 읽기 전용일 수 있다. 언리얼 설치판의 `%LOCALAPPDATA%/<프로젝트>` 와 같은 자리다. 이 표는 설정보다 먼저 서서
-         *          게임 이름을 설치본이 지닌 값(정적 빌드는 `config::kShippingGameName`, 동적 빌드는 `Modules/ActiveGame.txt`)에서 읽는다.
+         *          게임 이름을 설치본이 지닌 값(정적 빌드는 `config::kShippingGameName`, 동적 빌드는 모듈 표의 `game` 줄)에서 읽는다.
          *          서버 유닛 · 컨테이너는 `kUserDataRootVariable` 로 쓰기 폴더를 정한다.
          */
         [[nodiscard]] static AbsolutePath findInstalledDataFolder( const AbsolutePath& binary, string_view gameName );
 
         /**
-         * @brief 빌드가 지닌 게임 이름입니다. 정적 구성은 구운 이름(`config::kShippingGameName`), 동적 구성은 `<@p binary>/Modules/ActiveGame.txt` 의 앞뒤 공백을 뗀 글이고, 없으면 빈 글이다.
+         * @brief 빌드가 지닌 게임 이름입니다. 정적 구성은 구운 이름(`config::kShippingGameName`), 동적 구성은 `<@p binary>` 모듈 표의 `game` 줄 값(앞뒤 공백을 뗀다)이고, 없으면 빈 글이다.
          * @details 이 표가 서기 전에도 부르므로 `ProcessRoots::get` 을 부르지 않고 바이너리 폴더를 받는다. 기동의 게임 고르기(`GameSelection`)와 배포본 `Saved` 자리가 함께 쓴다.
          */
         [[nodiscard]] static string readBuildGameName( const AbsolutePath& binary );

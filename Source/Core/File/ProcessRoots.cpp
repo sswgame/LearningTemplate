@@ -59,8 +59,31 @@ namespace sw
                 return saved.join( "Automation/Runs" ).join( runName.view() );
             }
 
-            /** @brief 동적 구성의 활성 게임 파일(`<바이너리>/Modules/ActiveGame.txt`, CMake 가 쓴다)입니다. */
-            static AbsolutePath makeActiveGamePath( const AbsolutePath& binary ) { return binary.join( constant::path::kModulesFolder ).join( config::kFileActiveGame ); }
+            /**
+             * @brief `<바이너리>/<모듈 표>` 에서 @p key 로 시작하는 줄(`키<탭>값`)의 값입니다. 그 줄이 없으면 빈 글입니다.
+             * @return 파일이 없으면 `Missing`, 읽지 못하면 `Invalid` 입니다.
+             */
+            static ReadResult readModuleTableValue( const AbsolutePath& binary, string_view key, string& outValue )
+            {
+                static constexpr uint64 kMaxFileBytes = 1024 * 1024; // 모듈마다 한 줄이다
+                outValue.clear();
+                string           text;
+                const ReadResult result = FileUtil::readOptionalTextFile( binary.join( config::kFileModuleTable ), text, kMaxFileBytes );
+                if ( result != ReadResult::Read )
+                    return result;
+                size_t      cursor = 0;
+                string_view line;
+                while ( StringUtil::takeLine( text, cursor, line ) )
+                {
+                    const bool bLongerWithKey = line.size() > key.size() && StringUtil::startsWith( line, key );
+                    if ( bLongerWithKey && line[key.size()] == '\t' )
+                    {
+                        outValue = string{ StringUtil::trim( line.substr( key.size() + 1 ) ) };
+                        break;
+                    }
+                }
+                return result;
+            }
 
             /** @brief 배포본의 게임 이름입니다. 없거나 이름 꼴이 아니면 멈춘다 — 게임마다 가른 `Saved` 를 고를 수 없다. */
             static string requireInstalledGameName( const AbsolutePath& binary )
@@ -68,8 +91,8 @@ namespace sw
                 string name = ProcessRoots::readBuildGameName( binary );
                 if ( ProcessRoots::isGameNameText( name ) == false )
                 {
-                    reportFatalError( "ProcessRoots: the installed build has no game name - '%#' is missing or is not letters, digits, '_' and '-'",
-                                      makeActiveGamePath( binary ).str() );
+                    reportFatalError( "ProcessRoots: the installed build has no game name - the 'game' line of '%#' is missing or is not letters, digits, '_' and '-'",
+                                      binary.join( config::kFileModuleTable ).str() );
                 }
                 return name;
             }
@@ -89,7 +112,7 @@ namespace sw
                     project = binary;
                 if ( project.empty() )
                 {
-                    reportFatalError( "ProcessRoots: 바이너리 폴더 '%#' 에 소스 트리 파일 '%#'(configure 가 쓴다)도 '%#' 폴더(패키지)도 없다", binary.str(), config::kFileSourceTree,
+                    reportFatalError( "ProcessRoots: 바이너리 폴더 '%#' 에 소스 트리 파일 '%#'(configure 가 쓴다)도 '%#' 폴더(패키지)도 없다", binary.str(), config::kFileModuleTable,
                                       constant::path::kPacksFolder );
                 }
 
@@ -123,15 +146,14 @@ namespace sw
 {
     AbsolutePath ProcessRoots::findSourceTreeRoot( const AbsolutePath& binary )
     {
-        static constexpr uint64 kMaxFileBytes = 4096; // 절대 경로 한 줄이다
-        const AbsolutePath      file          = binary.join( config::kFileSourceTree );
-        string                  text;
-        const ReadResult        result = FileUtil::readOptionalTextFile( file, text, kMaxFileBytes );
+        const AbsolutePath file = binary.join( config::kFileModuleTable );
+        string             text;
+        const ReadResult   result = ProcessRootsInternal::readModuleTableValue( binary, "source", text );
         if ( result == ReadResult::Missing )
             return {};
         if ( result == ReadResult::Invalid )
-            reportFatalError( "ProcessRoots: 소스 트리 파일 '%#' 을 읽지 못했다", file.str() );
-        const AbsolutePath root = ProcessRootsInternal::requireAbsolute( string{ StringUtil::trim( text ) }, "source tree" );
+            reportFatalError( "ProcessRoots: 모듈 표 '%#' 을 읽지 못했다", file.str() );
+        const AbsolutePath root = ProcessRootsInternal::requireAbsolute( text, "source tree" );
         if ( FileUtil::isFolder( root.join( constant::path::kContentFolder ) ) == false )
         {
             reportFatalError( "ProcessRoots: '%#' 가 적은 소스 트리 '%#' 에 '%#' 폴더가 없다 - 빌드 폴더를 옮겼거나 소스 트리가 사라졌다. 다시 configure 한다", file.str(), root.str(),
@@ -162,11 +184,10 @@ namespace sw
     {
         if constexpr ( build::kStaticModules ) // 정적 구성은 링크한 게임 하나다
             return string{ config::kShippingGameName };
-        static constexpr uint64 kMaxFileBytes = 256; // 이름 한 줄이다
-        string                  text;
-        if ( FileUtil::readOptionalTextFile( ProcessRootsInternal::makeActiveGamePath( binary ), text, kMaxFileBytes ) != ReadResult::Read )
+        string name;
+        if ( ProcessRootsInternal::readModuleTableValue( binary, "game", name ) != ReadResult::Read )
             return {};
-        return string{ StringUtil::trim( text ) };
+        return name;
     }
 
     bool ProcessRoots::isGameNameText( string_view name )

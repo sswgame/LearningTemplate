@@ -1,4 +1,4 @@
-// ModuleCatalogLoaderTest — 실행 파일 옆 매니페스트의 실제 읽기 · 해석(nogpu).
+// ModuleCatalogLoaderTest — 실행 파일 옆 모듈 표의 실제 읽기(nogpu).
 // App 이 ModuleManager 를 통째로 링크해 이 등록이 남는다(`Source/Host/App/CMakeLists.txt` 의 `sw_link_whole_archive`) — Server 는 이 스위트를 돌리지 않는다.
 #include "pch.h"
 
@@ -13,10 +13,10 @@ SW_TEST_FILE_BEGIN( TestModuleCatalogLoader )
 using namespace sw;
 
 /**
- * @brief [ModuleCatalogLoaderTest] 이 실행 파일 옆 `Modules/` 를 실제로 읽어 해석한다 - 켜진 모듈은 모두 카탈로그에 있고, 꺼진 목록은 이름 순이다
- * @details 틀린 매니페스트 · 폴더 없음의 오류 길은 이 경로가 실행 파일 위치로 고정이라 여기서 보지 않는다(해석 규칙은 `ModuleCatalogTest`).
+ * @brief [ModuleCatalogLoaderTest] 이 실행 파일 옆 모듈 표를 실제로 읽어 고른다 - 켜진 모듈은 모두 카탈로그에 있고, 꺼진 목록은 이름 순이다
+ * @details 틀린 표 · 파일 없음의 오류 길은 이 경로가 실행 파일 위치로 고정이라 여기서 보지 않는다(`ModuleCatalogTest`).
  */
-SW_TEST_CASE( ModuleCatalogLoaderTest, LoadsManifestsBesideTheExecutable )
+SW_TEST_CASE( ModuleCatalogLoaderTest, LoadsTheTableBesideTheExecutable )
 {
     ModuleCatalog    catalog;
     ModuleResolution resolution;

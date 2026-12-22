@@ -55,7 +55,7 @@ namespace sw
         {
             EditorExtensionModule extension{};
             extension._name           = pManifest->_name;
-            extension._listDependency = pManifest->collectDependencyNames();
+            extension._listDependency = pManifest->_listDependency;
             _listEditorExtension.push_back( std::move( extension ) );
         }
     }

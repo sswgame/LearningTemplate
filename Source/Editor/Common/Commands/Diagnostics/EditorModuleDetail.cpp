@@ -19,7 +19,7 @@ namespace sw::editor
         if ( document.parse( manifestJSON ) == false || document.getRoot().isObject() == false )
             return false;
         const JSONValue root = document.getRoot();
-        // 원소는 매니페스트 읽기(`ModuleCatalog::parseManifest`)와 같은 리플렉션 형식으로 읽고 쓴다. 칸 이름을 손으로 적지 않는다.
+        // 원소는 리플렉션 형식 `ModuleOverride` 로 읽고 쓴다. 칸 이름을 손으로 적지 않는다.
         const TypeInfo&        overrideType = *ModuleOverride::StaticType();
         vector<ModuleOverride> listOverride;
         const JSONValue        listOld = root.get( "_listModuleOverride" );
@@ -56,22 +56,11 @@ namespace sw::editor
         return true;
     }
 
-    expected<void> EditorModuleDetail::previewToggle( const ModuleCatalog& catalog, const ModuleResolveContext& context, string_view moduleName, bool bEnabled,
-                                                      vector<ModuleInactiveEntry>& outListNewlyInactive, vector<string>& outListNewlyActive )
+    void EditorModuleDetail::diffResolution( const ModuleResolution& before, const ModuleResolution& after, vector<ModuleInactiveEntry>& outListNewlyInactive,
+                                             vector<string>& outListNewlyActive )
     {
         outListNewlyInactive.clear();
         outListNewlyActive.clear();
-        ModuleResolution     before;
-        const expected<void> resolved = catalog.resolve( context, before );
-        if ( resolved.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the module graph does not resolve", resolved.error() } );
-        ModuleCatalog changed = catalog;
-        if ( changed.setProjectOverride( context._projectModule, moduleName, bEnabled ) == false )
-            return unexpected( Error{ ErrorKind::NotFound, "the project module has no manifest", context._projectModule } );
-        ModuleResolution     after;
-        const expected<void> resolveResult = changed.resolve( context, after );
-        if ( resolveResult.has_value() == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the toggle breaks the module graph", resolveResult.error() } );
         for ( const ModuleInactiveEntry& entry : after._listInactive )
         {
             if ( before.isActive( entry._name ) )
@@ -82,10 +71,9 @@ namespace sw::editor
             if ( before.isActive( name ) == false )
                 outListNewlyActive.push_back( name );
         }
-        return {};
     }
 
-    bool EditorModuleDetail::makeDetail( const ModuleCatalog& catalog, string_view projectModule, string_view moduleName, EditorModuleDetail& outDetail )
+    bool EditorModuleDetail::makeDetail( const ModuleCatalog& catalog, string_view moduleName, EditorModuleDetail& outDetail )
     {
         outDetail                       = EditorModuleDetail{};
         const ModuleManifest* pManifest = catalog.findManifest( moduleName );
@@ -94,36 +82,16 @@ namespace sw::editor
         outDetail._name              = pManifest->_name;
         outDetail._description       = pManifest->_description;
         outDetail._version           = pManifest->_version.toString();
+        outDetail._listDependency    = pManifest->_listDependency;
         outDetail._bEnabledByDefault = pManifest->_bEnabledByDefault;
-        for ( const ModuleDependency& dependency : pManifest->_listDependency )
-        {
-            outDetail._listDependency.push_back( dependency._name );
-        }
+        outDetail._bHasOverride      = pManifest->_bHasOverride;
+        outDetail._bOverrideEnabled  = pManifest->_bOverrideEnabled;
         for ( const ModuleManifest& other : catalog.getManifests() )
         {
-            for ( const ModuleDependency& dependency : other._listDependency )
-            {
-                if ( dependency._name == pManifest->_name )
-                {
-                    outDetail._listDependent.push_back( other._name );
-                    break;
-                }
-            }
+            if ( VectorUtil::contains( other._listDependency, pManifest->_name ) )
+                outDetail._listDependent.push_back( other._name );
         }
         VectorUtil::sort( outDetail._listDependent );
-        const ModuleManifest* pProject = catalog.findManifest( projectModule );
-        if ( pProject != nullptr )
-        {
-            for ( const ModuleOverride& entry : pProject->_listModuleOverride )
-            {
-                if ( entry._name == pManifest->_name )
-                {
-                    outDetail._bHasOverride     = true;
-                    outDetail._bOverrideEnabled = entry._bEnabled;
-                    break;
-                }
-            }
-        }
         return true;
     }
 } // namespace sw::editor

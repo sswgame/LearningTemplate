@@ -23,7 +23,7 @@ namespace sw
              */
             static inline utf8 s_arrName[GameSelection::kNameCapacity]{};
 
-            /** @brief 고르지 않았을 때의 게임입니다 — Dev 는 빌드의 활성 게임(`Bin/Modules/ActiveGame.txt`), Shipping 은 베이크한 게임입니다. 없으면 빈 문자열입니다. */
+            /** @brief 고르지 않았을 때의 게임입니다 — Dev 는 빌드의 활성 게임(모듈 표의 `game` 줄), Shipping 은 베이크한 게임입니다. 없으면 빈 문자열입니다. */
             static string readDefaultName() { return ProcessRoots::readBuildGameName( ProcessRoots::get()._binary ); }
         };
     } // namespace
@@ -40,7 +40,7 @@ namespace sw
         const string name = GameSelectionInternal::readDefaultName();
         if ( name.empty() )
         {
-            SW_LOG_ERROR_ID( "GameSelection.NoGameSelectedMissing", "No game selected - %# is missing next to the modules (the build writes it)", config::kFileActiveGame );
+            SW_LOG_ERROR_ID( "GameSelection.NoGameSelectedMissing", "No game selected - %# in the binary folder has no game line (the build writes it)", config::kFileModuleTable );
             return false;
         }
         if ( isValidName( name ) == false ) // 이름이 경로 조각이 된다 — `/` · `..` 로 다른 폴더를 가리키지 못하게 막는다
@@ -71,7 +71,7 @@ namespace sw
         // 빈 이름으로 이어 가면 `Config/Game/.json` 같은 엉뚱한 경로를 찾다 늦게 진다.
         string name = GameSelectionInternal::readDefaultName();
         if ( isValidName( name ) == false )
-            reportFatalError( "No valid game is selected - '%#' read from %# is not a game name", name.c_str(), config::kFileActiveGame );
+            reportFatalError( "No valid game is selected - '%#' read from %# is not a game name", name.c_str(), config::kFileModuleTable );
         return name;
     }
 

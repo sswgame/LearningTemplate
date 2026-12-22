@@ -5,7 +5,6 @@
 #include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/File/UserDataPath.h"
-#include "Core/Module/DynamicLibrary.h"
 #include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 
@@ -17,7 +16,7 @@ SW_TEST_FILE_BEGIN( TestProcessRoots )
 using namespace sw;
 
 /**
- * @brief [ProcessRootsTest] 소스 트리는 configure 가 바이너리 폴더에 쓴 파일(`config::kFileSourceTree`)이 정한다. 위쪽 폴더에 `Content` 와 빌드 파일이 있어도 그 파일이 없으면 배포본이다
+ * @brief [ProcessRootsTest] 소스 트리는 configure 가 바이너리 폴더에 쓴 모듈 표(`config::kFileModuleTable`)의 `source` 줄이 정한다. 위쪽 폴더에 `Content` 와 빌드 파일이 있어도 그 파일이 없으면 배포본이다
  * @details 변이: 예전처럼 위쪽 폴더를 훑어 `Content` · `CMakeLists.txt` 로 짐작하면 첫 단언이 진다(남의 소스 트리 아래 둔 배포본이 그 트리를 읽는다).
  *          파일의 앞뒤 공백 · 줄바꿈을 떼지 않으면 둘째 단언이 진다.
  */
@@ -31,8 +30,8 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeComesFromTheBuildFile )
     SW_EXPECT_TRUE( ProcessRoots::findSourceTreeRoot( binary ).empty() );
 
     StringBuilder<constant::buffer::kMax256> line;
-    line.appendFormat( "%#\n", outer.str() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( binary.join( config::kFileSourceTree ), line.view() ).has_value() );
+    line.appendFormat( "source\t%#\r\ngame\tHub\n", outer.str() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( binary.join( config::kFileModuleTable ), line.view() ).has_value() );
     SW_EXPECT_EQUAL( outer.str(), ProcessRoots::findSourceTreeRoot( binary ).str() );
 }
 
@@ -101,10 +100,10 @@ SW_TEST_CASE( ProcessRootsTest, SourceTreeSharedRootsAreUnderTheBuildFolder )
 }
 
 /**
- * @brief [ProcessRootsTest] 빌드의 게임 이름은 모듈 곁 활성 게임 파일의 공백을 뗀 글이고(동적 구성), 없으면 빈 글이다. 이름 꼴은 영문 · 숫자 · `_` · `-` 만이다
+ * @brief [ProcessRootsTest] 빌드의 게임 이름은 모듈 표 `game` 줄의 공백을 뗀 값이고(동적 구성), 없으면 빈 글이다. 이름 꼴은 영문 · 숫자 · `_` · `-` 만이다
  * @details 배포본 `Saved` 자리와 기동의 게임 고르기(`GameSelection`)가 이 둘을 함께 쓴다. 변이: 경로 글자(`/` · `.`)를 받으면 이름 꼴 단언이 진다.
  */
-SW_TEST_CASE( ProcessRootsTest, BuildGameNameComesFromTheActiveGameFile )
+SW_TEST_CASE( ProcessRootsTest, BuildGameNameComesFromTheModuleTable )
 {
     SW_EXPECT_TRUE( ProcessRoots::isGameNameText( "Hub_2-a" ) );
     SW_EXPECT_FALSE( ProcessRoots::isGameNameText( "" ) );
@@ -118,9 +117,8 @@ SW_TEST_CASE( ProcessRootsTest, BuildGameNameComesFromTheActiveGameFile )
         return;
     }
     SW_EXPECT_TRUE( ProcessRoots::readBuildGameName( binary ).empty() );
-    const AbsolutePath modules = binary.join( DynamicLibrary::kModuleFolder );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( modules ).has_value() );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( modules.join( config::kFileActiveGame ), string_view( "  Hub\n" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( binary ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( binary.join( config::kFileModuleTable ), string_view( "gameX\tNo\ngame\t  Hub\r\n" ) ).has_value() );
     SW_EXPECT_TRUE( ProcessRoots::readBuildGameName( binary ) == "Hub" );
 }
 

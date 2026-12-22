@@ -178,7 +178,7 @@ class MemoryBackendTest(unittest.TestCase):
 
 
 def module_enum_names(header_text: str | None = None) -> dict[str, list[str]]:
-    """매니페스트 모델(`module_manifest.read_enum_names`)로 실제 헤더의 네 열거형을 읽고, `header_text` 가 있으면 그 글의 `FixtureKind` 도 읽는다."""
+    """매니페스트 모델(`module_manifest.read_enum_names`)로 실제 헤더의 열거형을 읽고, `header_text` 가 있으면 그 글의 `FixtureKind` 도 읽는다."""
     from common.module_manifest import CATALOG_HEADER, ENUM_NAMES, read_enum_names
     real_text = (PROJECT_ROOT / "Source" / CATALOG_HEADER).read_text(encoding="utf-8")
     names = {f"SW_MODULE_{key}": read_enum_names(real_text, enum_name) for key, enum_name in ENUM_NAMES.items()}
@@ -206,8 +206,6 @@ class ModuleEnumNamesTest(unittest.TestCase):
     def test_real_header_yields_the_words_cmake_uses(self) -> None:
         names = module_enum_names()
         self.assertLessEqual({"Kit", "Game", "Editor", "RHI", "EditorExtension"}, set(names["SW_MODULE_KINDS"]))
-        self.assertLessEqual({"Windows", "Linux", "Android", "Web"}, set(names["SW_MODULE_PLATFORMS"]))
-        self.assertEqual(names["SW_MODULE_CONFIGURATIONS"], ["Dev", "Shipping"])
         self.assertEqual(names["SW_MODULE_TARGETS"], ["Client", "Server"])
 
 

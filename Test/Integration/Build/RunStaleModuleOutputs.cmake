@@ -36,7 +36,8 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 		"${bin}/NodeEditor.json"
 		"${bin}/VkLayer_khronos_validation.json"
 		"${bin}/Game_On${IMAGE_SUFFIX}"                       # 제 폴더(`Bin/Modules`) 밖, 옛 자리
-		"${bin}/Game_On.module.json"                          # 매니페스트의 옛 자리
+		"${bin}/Game_On.module.json"                          # 옛 매니페스트 사본
+		"${bin}/Modules/Game_On.module.json"
 		"${bin}/Engine.pdb"                                   # `Bin/Symbols` 에 같은 이름이 있다
 		"${bin}/Engine.dll"                                   # Engine 계열(`SW_ENGINE_LIBRARY_NAMES`)의 제 폴더는 `Bin/Modules` — `Bin` 의 옛 자리
 		"${bin}/AppMain${IMAGE_SUFFIX}"                       # 호스트 코드 이미지도 같다
@@ -54,8 +55,6 @@ function(sw_require_stale_outputs_internal PREFIX IMAGE_SUFFIX)
 	set(list_expected_kept
 		"${bin}/Modules/Game_On${IMAGE_SUFFIX}"
 		"${bin}/Modules/${PREFIX}Game_On${IMAGE_SUFFIX}"
-		"${bin}/Modules/Game_On.module.json"
-		"${bin}/Modules/ResolvedModules.txt"
 		"${bin}/Modules/GameFramework${IMAGE_SUFFIX}"
 		"${bin}/Modules/OnlineLoadBotCore${IMAGE_SUFFIX}"     # 명단 밖이지만 프로그램 모듈이라 모르는 파일이 아니다
 		"${bin}/Modules/Engine${IMAGE_SUFFIX}"                # Engine 계열 · 호스트 코드 이미지의 제 자리
