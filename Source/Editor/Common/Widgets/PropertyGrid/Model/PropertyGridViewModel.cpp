@@ -13,6 +13,8 @@
 #include "Core/String/formatString.h"
 #include "Core/Task/TaskArgs.h"
 
+#include "Dev/Engine/Reflection/PropertyNameSource.h"
+
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
@@ -716,16 +718,7 @@ namespace sw::editor
                 return;
             row._kind      = pEnumInfo->_bIsBitFlag ? PropertyRowKind::BitFlagEnum : PropertyRowKind::Enum;
             row._enumValue = pEnumInfo->readValueFromMemory( pEnumMemory );
-            Internal::formatEnumPreview( *pEnumInfo, row._enumValue, row._valueText );
-            // 선언 순서로 보이고 `Count` 표식은 선택지가 아니다(`EnumInfo::_listEnumerator`). `ENUMERATOR( Hidden )` 은 숨기고 표시 이름은 현지화한 글이다.
-            for ( const EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator )
-            {
-                const EnumeratorEditorMetadata& display = pEnumInfo->findEnumeratorEditorMetadata( enumerator._name );
-                if ( display._bHidden != SW_FALSE )
-                    continue;
-                const string label = display._displayName.empty() ? string( enumerator._name.toString() ) : string( LocalizedText::findEnum( pEnumInfo, enumerator._value ) );
-                row._listChoice.push_back( PropertyEnumChoice{ enumerator._name, label, LocalizedText::findEnumTooltip( pEnumInfo, enumerator._value ), enumerator._value } );
-            }
+            Internal::formatEnumPreview( *pEnumInfo, row._enumValue, row._valueText ); // 선택지는 행에 싣지 않는다 — 콤보가 열릴 때 `collectEnumChoices` 로 모은다
             return;
         }
 
@@ -1631,6 +1624,33 @@ namespace sw::editor
         const GameObjectManager* pManager    = findEditOwnerManager();
         if ( pTargetType != nullptr && pManager != nullptr )
             PropertyGridComponentChoice::collectChoices( *pManager, *pTargetType, outListChoice );
+    }
+
+    void PropertyGridViewModel::collectEnumChoices( const hashed_string& enumTypeName, vector<PropertyEnumChoice>& outListChoice ) const
+    {
+        outListChoice.clear();
+        const EnumInfo* pEnumInfo = getTypeRegistry().findEnum( enumTypeName );
+        if ( pEnumInfo == nullptr )
+            return;
+        // 선언 순서로 보이고 `Count` 표식은 선택지가 아니다(`EnumInfo::_listEnumerator`). `ENUMERATOR( Hidden )` 은 숨기고 표시 이름은 현지화한 글이다.
+        for ( const EnumeratorInfo& enumerator : pEnumInfo->_listEnumerator )
+        {
+            const EnumeratorEditorMetadata& display = pEnumInfo->findEnumeratorEditorMetadata( enumerator._name );
+            if ( display._bHidden != SW_FALSE )
+                continue;
+            const string label = display._displayName.empty() ? string( enumerator._name.toString() ) : string( LocalizedText::findEnum( pEnumInfo, enumerator._value ) );
+            outListChoice.push_back( PropertyEnumChoice{ enumerator._name, label, LocalizedText::findEnumTooltip( pEnumInfo, enumerator._value ), enumerator._value } );
+        }
+    }
+
+    bool PropertyGridViewModel::collectNameChoices( const hashed_string& source, const hashed_string& current, vector<hashed_string>& outListName )
+    {
+        outListName.clear();
+        if ( PropertyNameSource::collectNames( source, outListName ) == false )
+            return false;
+        if ( current.empty() == false && VectorUtil::contains( outListName, current ) == false )
+            outListName.push_back( current );
+        return true;
     }
 
     // ------------------------------------------------------------------------------

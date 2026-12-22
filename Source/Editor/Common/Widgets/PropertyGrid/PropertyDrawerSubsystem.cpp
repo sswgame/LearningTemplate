@@ -808,7 +808,7 @@ namespace sw::editor
                 outbUnknownSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() ) == nullptr;
                 if ( outbUnknownSource )
                 {
-                    (void)PropertyNameSource::collectNames( source, _listName ); // 모르는 출처 오류를 한 번 남긴다(로그 한 번)
+                    (void)PropertyGridViewModel::collectNameChoices( source, value, _listName ); // 모르는 출처 오류를 한 번 남긴다(로그 한 번)
                     return false;
                 }
                 // 닫힌 칸은 지금 값만 그린다. 이름 목록은 콤보가 열리는 프레임에만 모은다(`drawPicker` 와 같다).
@@ -816,11 +816,7 @@ namespace sw::editor
                 if ( combo.isOpen() == false )
                     return false;
                 if ( ImGui::IsWindowAppearing() )
-                {
-                    (void)PropertyNameSource::collectNames( source, _listName );
-                    if ( value.empty() == false && std::find( _listName.begin(), _listName.end(), value ) == _listName.end() )
-                        _listName.push_back( value );
-                }
+                    (void)PropertyGridViewModel::collectNameChoices( source, value, _listName );
                 bool bPicked = false;
                 for ( size_t index = 0; index < _listName.size(); ++index )
                 {

@@ -366,7 +366,7 @@ namespace sw
             if ( StringUtil::parseInt( string( attribute.getValue() ), version ) == false || version != static_cast<int32>( UIStyleSheetAsset::kVersion ) )
             {
                 StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "%#%#' is not supported (expected %#)", string( "_schemaVersion '" ), attribute.getValue(), UIStyleSheetAsset::kVersion );
+                textBuilder.appendFormat( "_schemaVersion '%#' is not supported (expected %#)", attribute.getValue(), UIStyleSheetAsset::kVersion );
                 context.fail( issues, root, textBuilder.view() );
             }
             bVersioned = true;

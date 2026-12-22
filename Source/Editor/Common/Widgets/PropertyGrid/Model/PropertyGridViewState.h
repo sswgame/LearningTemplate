@@ -24,8 +24,8 @@ namespace sw::editor
         Skipped,       ///< 화면 밖이라 값을 채우지 않은 행 — 높이(`_height`)만 차지한다
         Builtin,       ///< 내장 값(`PropertyGridValueWidget`) — 값 사본은 `_value`
         BitField,      ///< 비트필드 체크박스 — 값 사본은 `_value`(bool)
-        Enum,          ///< 하나만 고르는 열거형 — `_listChoice` · `_enumValue`
-        BitFlagEnum,   ///< 비트 플래그 열거형 — `_listChoice` · `_enumValue`
+        Enum,          ///< 하나만 고르는 열거형 — `_enumValue`(선택지는 `PropertyGridViewModel::collectEnumChoices`)
+        BitFlagEnum,   ///< 비트 플래그 열거형 — `_enumValue`(선택지는 `PropertyGridViewModel::collectEnumChoices`)
         Sequence,      ///< 제자리에서 고치는 시퀀스 — 펼치면 원소 행이 자식으로 온다
         KeyedSequence, ///< 원소가 곧 키인 시퀀스(`set`) — 펼치면 `KeyedElement` 행이 자식으로 온다
         Map,           ///< 맵 — 펼치면 값 행이 자식으로 온다(`PropertyRowChild::MapEntry`)
@@ -60,52 +60,51 @@ namespace sw::editor
      */
     struct PropertyValueRow
     {
-        string                     _label{};                ///< 표시 이름(카테고리 머리는 카테고리 이름, 시퀀스 원소는 `[i]`, 맵 항목은 키 글)
-        string                     _tooltip{};              ///< 이름 · 위젯의 툴팁
-        string                     _valueText{};            ///< 읽기 전용 · 혼합 · 확장 타입의 값 글, 노드 머리 글(`[T] (n elements)`), 열거형 미리보기, 선택기 미리보기
-        string                     _markName{};             ///< 자체 테스트 표식의 꼬리(`<타입>.<프로퍼티>`) — 깊이 0 행만
-        string                     _favoriteKey{};          ///< 즐겨찾기 키(`PropertyGridFavorites::makePropertyKey`) — 깊이 0 행만
-        TaskValue                  _value{};                ///< `Builtin` · `BitField` 의 값 사본(그 C++ 타입 — `_builtinIndex` 표 줄)
-        vector<PropertyEnumChoice> _listChoice{};           ///< 열거형 선택지
-        PropertyGridNumericRange   _range{};                ///< 숫자의 위젯 범위(저장 단위)
-        hashed_string              _typeName{};             ///< 프로퍼티 타입 이름(그리기 확장을 찾는 키)
-        hashed_string              _propName{};             ///< 프로퍼티 이름(자체 테스트 표식 · ImGui id)
-        hashed_string              _handleTargetTypeName{}; ///< 타입 핸들(`TComponentHandle<T>`)의 대상 타입 이름. 비면 타입 없는 핸들이다
-        hashed_string              _nameSource{};           ///< 이름 칸의 고르기 목록 출처(`PROPERTY( NameSource = … )`, `PropertyNameSource`). 비면 글로 친다
-        int64                      _enumValue{ 0 };         ///< 열거형의 지금 값
-        uint64                     _key{ 0 };               ///< 프레임을 넘어 같은 행을 가리키는 키(높이 · 펼침 상태)
-        float32                    _height{ 0.0f };         ///< `Skipped` 행이 차지하는 높이(지난 프레임에 잰 값)
-        float32                    _scale{ 1.0f };          ///< 숫자 · 벡터의 표시 배율(보이는 값 = 저장 값 × 이것)
-        float32                    _dragSpeed{ 0.0f };      ///< 숫자의 픽셀당 표시 값 변화. 0 이면 타입의 기본값
-        uint32                     _rowID{ 0 };             ///< 모델 명령이 받는 행 번호(이 프레임)
-        uint32                     _parentRowID{ 0 };       ///< 자식 행의 부모(컨테이너 · 구조체) 행 번호. 깊이 0 행은 자신이다
-        uint32                     _ordinal{ 0 };           ///< 자식 행의 자리(시퀀스 원소 번호 · 맵 항목 순번)
-        uint32                     _elementCount{ 0 };      ///< 컨테이너의 원소 수
-        uint16                     _depth{ 0 };             ///< 0 은 표의 한 줄, 1 이상은 부모 칸 안의 자식
-        PropertyRowKind            _kind{ PropertyRowKind::Builtin };
-        PropertyRowChild           _child{ PropertyRowChild::None };
-        PropertyGridValueWidget    _widget{ PropertyGridValueWidget::None }; ///< `Builtin` 의 위젯 종류
-        PropertyGridHandleState    _handleState{};                           ///< 타입 핸들 선택기의 지금 값 상태
-        uint8                      _builtinIndex{ 0 };                       ///< `Builtin` 의 `PropertyGridBuiltinValue` 표 자리
-        uint8                      _bReadOnly          : 1;                  ///< `ReadOnly` 메타 — 값을 글로만 보인다
-        uint8                      _bDisabled          : 1;                  ///< 편집을 막는다(`EditCondition` 거짓 · 막힌 컨테이너의 원소)
-        uint8                      _bModified          : 1;                  ///< 기본값과 다르다(되돌리기 단추) — 깊이 0 행만
-        uint8                      _bCanReset          : 1;                  ///< 기본값이 있다(CDO 나 메타 기본값 글) — 행 메뉴의 Reset
-        uint8                      _bMixed             : 1;                  ///< 다중 선택에서 값이 갈린다
-        uint8                      _bFavoriteTarget    : 1;                  ///< 행 메뉴에 즐겨찾기 토글을 둔다(대상 자신의 프로퍼티)
-        uint8                      _bFavorite          : 1;                  ///< 즐겨찾기한 프로퍼티
-        uint8                      _bTransient         : 1;                  ///< 저장하지 않는 프로퍼티
-        uint8                      _bPasteAllowed      : 1;                  ///< 글 붙여 넣기를 받는다(타입 핸들은 선택기만이 입력 길이다)
-        uint8                      _bExpanded          : 1;                  ///< 펼친 노드 · 카테고리(창이 `SetNextItemOpen` 으로 넘긴다)
-        uint8                      _bColor             : 1;                  ///< 색 선택기로 그린다
-        uint8                      _bColorHDR          : 1;                  ///< 색이 1 을 넘는 값을 받는다
-        uint8                      _bAssetPath         : 1;                  ///< 에셋 경로 칸(끌어 놓기 · 선택 팝업)
-        uint8                      _bMultiline         : 1;                  ///< 여러 줄 글
-        uint8                      _bHandlePicker      : 1;                  ///< 타입 핸들 선택기로 그린다(`_valueText` 가 미리보기)
-        uint8                      _bHandleUnavailable : 1;                  ///< 선택기를 그릴 수 없다(대상 타입 · 씬 없음) — `_valueText` 가 오류 글
-        uint8                      _bCanAddRemove      : 1;                  ///< 컨테이너에 원소를 더하고 지울 수 있다
-        uint8                      _bRemovable         : 1;                  ///< 자식 행 앞에 지우기 단추를 둔다(맵 항목 · `set` 원소)
-        uint8                      _bOptional          : 1;                  ///< optional 칸(`optional<T>`) — 추가 · 비우기 대신 "값 있음" 체크를 그린다
+        string                   _label{};                ///< 표시 이름(카테고리 머리는 카테고리 이름, 시퀀스 원소는 `[i]`, 맵 항목은 키 글)
+        string                   _tooltip{};              ///< 이름 · 위젯의 툴팁
+        string                   _valueText{};            ///< 읽기 전용 · 혼합 · 확장 타입의 값 글, 노드 머리 글(`[T] (n elements)`), 열거형 미리보기, 선택기 미리보기
+        string                   _markName{};             ///< 자체 테스트 표식의 꼬리(`<타입>.<프로퍼티>`) — 깊이 0 행만
+        string                   _favoriteKey{};          ///< 즐겨찾기 키(`PropertyGridFavorites::makePropertyKey`) — 깊이 0 행만
+        TaskValue                _value{};                ///< `Builtin` · `BitField` 의 값 사본(그 C++ 타입 — `_builtinIndex` 표 줄)
+        PropertyGridNumericRange _range{};                ///< 숫자의 위젯 범위(저장 단위)
+        hashed_string            _typeName{};             ///< 프로퍼티 타입 이름(그리기 확장을 찾는 키)
+        hashed_string            _propName{};             ///< 프로퍼티 이름(자체 테스트 표식 · ImGui id)
+        hashed_string            _handleTargetTypeName{}; ///< 타입 핸들(`TComponentHandle<T>`)의 대상 타입 이름. 비면 타입 없는 핸들이다
+        hashed_string            _nameSource{};           ///< 이름 칸의 고르기 목록 출처(`PROPERTY( NameSource = … )`, `PropertyNameSource`). 비면 글로 친다
+        int64                    _enumValue{ 0 };         ///< 열거형의 지금 값
+        uint64                   _key{ 0 };               ///< 프레임을 넘어 같은 행을 가리키는 키(높이 · 펼침 상태)
+        float32                  _height{ 0.0f };         ///< `Skipped` 행이 차지하는 높이(지난 프레임에 잰 값)
+        float32                  _scale{ 1.0f };          ///< 숫자 · 벡터의 표시 배율(보이는 값 = 저장 값 × 이것)
+        float32                  _dragSpeed{ 0.0f };      ///< 숫자의 픽셀당 표시 값 변화. 0 이면 타입의 기본값
+        uint32                   _rowID{ 0 };             ///< 모델 명령이 받는 행 번호(이 프레임)
+        uint32                   _parentRowID{ 0 };       ///< 자식 행의 부모(컨테이너 · 구조체) 행 번호. 깊이 0 행은 자신이다
+        uint32                   _ordinal{ 0 };           ///< 자식 행의 자리(시퀀스 원소 번호 · 맵 항목 순번)
+        uint32                   _elementCount{ 0 };      ///< 컨테이너의 원소 수
+        uint16                   _depth{ 0 };             ///< 0 은 표의 한 줄, 1 이상은 부모 칸 안의 자식
+        PropertyRowKind          _kind{ PropertyRowKind::Builtin };
+        PropertyRowChild         _child{ PropertyRowChild::None };
+        PropertyGridValueWidget  _widget{ PropertyGridValueWidget::None }; ///< `Builtin` 의 위젯 종류
+        PropertyGridHandleState  _handleState{};                           ///< 타입 핸들 선택기의 지금 값 상태
+        uint8                    _builtinIndex{ 0 };                       ///< `Builtin` 의 `PropertyGridBuiltinValue` 표 자리
+        uint8                    _bReadOnly          : 1;                  ///< `ReadOnly` 메타 — 값을 글로만 보인다
+        uint8                    _bDisabled          : 1;                  ///< 편집을 막는다(`EditCondition` 거짓 · 막힌 컨테이너의 원소)
+        uint8                    _bModified          : 1;                  ///< 기본값과 다르다(되돌리기 단추) — 깊이 0 행만
+        uint8                    _bCanReset          : 1;                  ///< 기본값이 있다(CDO 나 메타 기본값 글) — 행 메뉴의 Reset
+        uint8                    _bMixed             : 1;                  ///< 다중 선택에서 값이 갈린다
+        uint8                    _bFavoriteTarget    : 1;                  ///< 행 메뉴에 즐겨찾기 토글을 둔다(대상 자신의 프로퍼티)
+        uint8                    _bFavorite          : 1;                  ///< 즐겨찾기한 프로퍼티
+        uint8                    _bTransient         : 1;                  ///< 저장하지 않는 프로퍼티
+        uint8                    _bPasteAllowed      : 1;                  ///< 글 붙여 넣기를 받는다(타입 핸들은 선택기만이 입력 길이다)
+        uint8                    _bExpanded          : 1;                  ///< 펼친 노드 · 카테고리(창이 `SetNextItemOpen` 으로 넘긴다)
+        uint8                    _bColor             : 1;                  ///< 색 선택기로 그린다
+        uint8                    _bColorHDR          : 1;                  ///< 색이 1 을 넘는 값을 받는다
+        uint8                    _bAssetPath         : 1;                  ///< 에셋 경로 칸(끌어 놓기 · 선택 팝업)
+        uint8                    _bMultiline         : 1;                  ///< 여러 줄 글
+        uint8                    _bHandlePicker      : 1;                  ///< 타입 핸들 선택기로 그린다(`_valueText` 가 미리보기)
+        uint8                    _bHandleUnavailable : 1;                  ///< 선택기를 그릴 수 없다(대상 타입 · 씬 없음) — `_valueText` 가 오류 글
+        uint8                    _bCanAddRemove      : 1;                  ///< 컨테이너에 원소를 더하고 지울 수 있다
+        uint8                    _bRemovable         : 1;                  ///< 자식 행 앞에 지우기 단추를 둔다(맵 항목 · `set` 원소)
+        uint8                    _bOptional          : 1;                  ///< optional 칸(`optional<T>`) — 추가 · 비우기 대신 "값 있음" 체크를 그린다
 
         PropertyValueRow();
 
