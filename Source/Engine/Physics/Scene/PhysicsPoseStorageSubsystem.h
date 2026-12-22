@@ -41,6 +41,47 @@ namespace sw
         bool    _bWake{ false };
     };
 
+    /** @brief 칸 페이지의 정렬(캐시 라인)입니다 — 페이지끼리 라인을 나눠 갖지 않는다(`SceneTransformPage` 와 같다). */
+    inline constexpr uint32 kPhysicsBodyPageAlignment = 64;
+
+    /**
+     * @struct PhysicsCommandPage
+     * @brief 물리 컴포넌트 칸 256 개의 입력(@p TCommand)과 그 잠금 · 주인입니다. 강체 칸(`PhysicsBodyPage`)도 이 위에 선다.
+     * @details 칸은 컴포넌트의 수명이라 백엔드 객체를 다시 지어도(속성 변경 · 끄고 켜기) 쌓인 입력이 남는다. 언리얼 Mass 프래그먼트 · 유니티 Entities 의
+     *          입력 컴포넌트 배열 자리다 — 프레임마다 쌓이는 값만 종류별 배열로 옮기고 상태(스텝 결과 · 보간)는 컴포넌트에 둔다.
+     *          입력 종류: 강체(`PhysicsBodyCommand`), 캐릭터 컨트롤러 3D · 2D(`CharacterCommand3D` · `CharacterCommand2D`), 바퀴 차(`VehicleDriverInput`).
+     */
+    template <typename TCommand>
+    struct alignas( kPhysicsBodyPageAlignment ) PhysicsCommandPage
+    {
+        using Owner   = PhysicsComponent; ///< `ComponentDataPool` 페이지 계약
+        using Command = TCommand;
+
+        static constexpr uint32 kSlotShift = 8;
+        static constexpr uint32 kSlotCount = 1u << kSlotShift;
+        static constexpr uint32 kSlotMask  = kSlotCount - 1u;
+
+        Command           _arrCommand[kSlotCount];     ///< 다음 물리 프레임 입력(`_arrCommandLock` 아래)
+        SpinLock          _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`addForce` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
+        PhysicsComponent* _arrOwner[kSlotCount];       ///< 칸을 쓰는 컴포넌트. 빈 칸이면 nullptr
+
+        /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
+        void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
+        {
+            _arrCommand[pageIndex] = Command{};
+            _arrOwner[pageIndex]   = pOwner;
+        }
+        /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. */
+        void releaseSlot( uint32 pageIndex ) { _arrOwner[pageIndex] = nullptr; }
+        /** @brief 입력 칸을 잠그고 @p function( Command& ) 을 부릅니다(어느 스레드든 — 읽기도 이 길로 한다). */
+        template <typename TFunction>
+        void editCommand( uint32 pageIndex, TFunction&& function )
+        {
+            ScopedLock<SpinLock> lock{ _arrCommandLock[pageIndex] };
+            function( _arrCommand[pageIndex] );
+        }
+    };
+
     /**
      * @struct PhysicsBodyPage
      * @brief 강체 칸 256 개의 바디 핸들 · 앞뒤 스텝 자세 · 속도 · 명령입니다. 값마다 배열 하나라, 스텝마다 움직인 바디를 읽는 일괄 쓰기(`ScenePhysicsSubsystem::readMovedBodies`)가
@@ -52,22 +93,16 @@ namespace sw
      *          워커든 칸의 스핀락 아래에서 쌓는다.
      *          언리얼 Chaos 의 물리 스레드 결과 버퍼 · 유니티 `PhysicsWorld` 바디 배열 자리다.
      */
-    /** @brief 강체 칸 페이지의 정렬(캐시 라인)입니다 — 페이지끼리 라인을 나눠 갖지 않는다(`SceneTransformPage` 와 같다). */
-    inline constexpr uint32 kPhysicsBodyPageAlignment = 64;
-
     template <typename TDimension>
-    struct alignas( kPhysicsBodyPageAlignment ) PhysicsBodyPage
+    struct PhysicsBodyPage : public PhysicsCommandPage<PhysicsBodyCommand<TDimension>>
     {
-        using Owner    = PhysicsComponent; ///< `ComponentDataPool` 페이지 계약
-        using Vector   = typename TDimension::Vector;
-        using Rotation = typename TDimension::Rotation;
-        using Angular  = typename TDimension::Angular;
-        using State    = PhysicsBodyState<TDimension>;
-        using Command  = PhysicsBodyCommand<TDimension>;
+        using CommandBase = PhysicsCommandPage<PhysicsBodyCommand<TDimension>>;
+        using Vector      = typename TDimension::Vector;
+        using Rotation    = typename TDimension::Rotation;
+        using Angular     = typename TDimension::Angular;
+        using State       = PhysicsBodyState<TDimension>;
 
-        static constexpr uint32 kSlotShift = 8;
-        static constexpr uint32 kSlotCount = 1u << kSlotShift;
-        static constexpr uint32 kSlotMask  = kSlotCount - 1u;
+        static constexpr uint32 kSlotCount = CommandBase::kSlotCount;
 
         PhysicsBodyHandle _arrBody[kSlotCount];             ///< 칸 주인의 바디(없으면 무효). 움직인 바디 목록의 세대 확인에 쓴다
         Vector            _arrPreviousPosition[kSlotCount]; ///< 보간의 앞 스텝 자리
@@ -77,9 +112,6 @@ namespace sw
         Vector            _arrLinearVelocity[kSlotCount];  ///< 마지막 스텝 뒤 선속도
         Angular           _arrAngularVelocity[kSlotCount]; ///< 마지막 스텝 뒤 각속도
         uint64            _arrMovedStep[kSlotCount];       ///< 바디가 마지막으로 깨어 있던 스텝 번호(`ScenePhysicsSubsystem::getStepCount`)
-        Command           _arrCommand[kSlotCount];         ///< 다음 물리 프레임 명령(`_arrCommandLock` 아래)
-        SpinLock          _arrCommandLock[kSlotCount];     ///< 아무 스레드의 입력(`addForce` …) → 물리 프레임의 꺼내기를 지킨다
-        PhysicsComponent* _arrOwner[kSlotCount];           ///< 칸을 쓰는 강체. 빈 칸이면 nullptr
 
         /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
         void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
@@ -92,14 +124,13 @@ namespace sw
             _arrLinearVelocity[pageIndex]   = Vector{};
             _arrAngularVelocity[pageIndex]  = Angular{};
             _arrMovedStep[pageIndex]        = 0;
-            _arrCommand[pageIndex]          = Command{};
-            _arrOwner[pageIndex]            = pOwner;
+            CommandBase::initializeSlot( pageIndex, pOwner );
         }
         /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. */
         void releaseSlot( uint32 pageIndex )
         {
-            _arrBody[pageIndex]  = PhysicsBodyHandle{};
-            _arrOwner[pageIndex] = nullptr;
+            _arrBody[pageIndex] = PhysicsBodyHandle{};
+            CommandBase::releaseSlot( pageIndex );
         }
         /** @brief 앞뒤 스텝 자세를 둘 다 @p position · @p rotation 으로 둡니다(바디를 만들거나 순간이동 — 보간을 끊는다). */
         void resetPose( uint32 pageIndex, const Vector& position, const Rotation& rotation )
@@ -136,17 +167,7 @@ namespace sw
             _arrAngularVelocity[pageIndex]  = state._angularVelocity;
             _arrMovedStep[pageIndex]        = stepCount;
         }
-        /** @brief 명령 칸을 잠그고 @p function( Command& ) 을 부릅니다(어느 스레드든). */
-        template <typename TFunction>
-        void editCommand( uint32 pageIndex, TFunction&& function )
-        {
-            ScopedLock<SpinLock> lock{ _arrCommandLock[pageIndex] };
-            function( _arrCommand[pageIndex] );
-        }
     };
-
-    using PhysicsBodyPage3D = PhysicsBodyPage<PhysicsDimension3D>;
-    using PhysicsBodyPage2D = PhysicsBodyPage<PhysicsDimension2D>;
 
     /**
      * @struct CharacterCommand3D
@@ -204,48 +225,6 @@ namespace sw
         float32 _brake{ 0.0f };     ///< 0..1
         float32 _handBrake{ 0.0f }; ///< 0..1
     };
-
-    /**
-     * @struct PhysicsCommandPage
-     * @brief 물리 컴포넌트 칸 256 개의 입력(@p TCommand)과 그 잠금입니다(`PhysicsBodyPage` 의 명령 칸과 같은 틀 — 예전에는 컴포넌트마다 `SpinLock` + 대기 멤버였다).
-     * @details 칸은 컴포넌트의 수명이라 백엔드 객체를 다시 지어도(속성 변경 · 끄고 켜기) 쌓인 입력이 남는다. 언리얼 Mass 프래그먼트 · 유니티 Entities 의
-     *          입력 컴포넌트 배열 자리다 — 프레임마다 쌓이는 값만 종류별 배열로 옮기고 상태(스텝 결과 · 보간)는 컴포넌트에 둔다.
-     *          입력 종류: 캐릭터 컨트롤러 3D · 2D(`CharacterCommand3D` · `CharacterCommand2D`), 바퀴 차(`VehicleDriverInput`).
-     */
-    template <typename TCommand>
-    struct alignas( kPhysicsBodyPageAlignment ) PhysicsCommandPage
-    {
-        using Owner   = PhysicsComponent; ///< `ComponentDataPool` 페이지 계약
-        using Command = TCommand;
-
-        static constexpr uint32 kSlotShift = 8;
-        static constexpr uint32 kSlotCount = 1u << kSlotShift;
-        static constexpr uint32 kSlotMask  = kSlotCount - 1u;
-
-        Command           _arrCommand[kSlotCount];     ///< 다음 물리 프레임 입력(`_arrCommandLock` 아래)
-        SpinLock          _arrCommandLock[kSlotCount]; ///< 아무 스레드의 입력(`setMoveVelocity` · `jump` …) → 물리 프레임의 꺼내기를 지킨다
-        PhysicsComponent* _arrOwner[kSlotCount];       ///< 칸을 쓰는 컴포넌트. 빈 칸이면 nullptr
-
-        /** @brief 받은 칸을 기본값으로 채웁니다(`ComponentDataPool` 페이지 계약). */
-        void initializeSlot( uint32 pageIndex, PhysicsComponent* pOwner )
-        {
-            _arrCommand[pageIndex] = Command{};
-            _arrOwner[pageIndex]   = pOwner;
-        }
-        /** @brief 놓은 칸이 누구의 것으로도 읽히지 않게 비웁니다. */
-        void releaseSlot( uint32 pageIndex ) { _arrOwner[pageIndex] = nullptr; }
-        /** @brief 입력 칸을 잠그고 @p function( Command& ) 을 부릅니다(어느 스레드든 — 읽기도 이 길로 한다). */
-        template <typename TFunction>
-        void editCommand( uint32 pageIndex, TFunction&& function )
-        {
-            ScopedLock<SpinLock> lock{ _arrCommandLock[pageIndex] };
-            function( _arrCommand[pageIndex] );
-        }
-    };
-
-    using CharacterCommandPage3D = PhysicsCommandPage<CharacterCommand3D>;
-    using CharacterCommandPage2D = PhysicsCommandPage<CharacterCommand2D>;
-    using VehicleInputPage       = PhysicsCommandPage<VehicleDriverInput>;
 
     template <typename TCommand>
     template <typename TFunction>

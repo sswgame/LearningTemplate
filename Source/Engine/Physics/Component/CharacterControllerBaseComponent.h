@@ -38,6 +38,36 @@ namespace sw
         void                   setMaxSlopeAngle( float32 angle );
 
     protected:
+        /**
+         * @brief 걸음 결과에서 다음 걸음이 이어받을 수직 속도와 수평 공중 관성(@p inoutAirVelocity)을 정합니다. 3D · 2D 가 같은 규칙입니다.
+         * @param carriedHorizontal 바닥이 실어 나르던 속도의 수평 몫
+         */
+        template <typename TState, typename TAir>
+        void inheritStepMotion( const TState& state, const TAir& carriedHorizontal, TAir& inoutAirVelocity )
+        {
+            // 디디면 수직 속도는 0 이고 발사가 끝난다. 천장에 막혔으면 오르던 속도가 줄었으니 실제로 난 수직 속도를 잇는다.
+            if ( state._bGrounded && _verticalSpeed <= 0.0f )
+            {
+                _verticalSpeed   = 0.0f;
+                inoutAirVelocity = TAir{};
+            }
+            else if ( state.isRiseBlocked( _verticalSpeed ) )
+            {
+                _verticalSpeed = state._velocity._y;
+            }
+            // 결정: 바닥을 떠나는 스텝(점프 · 걸어 내려섬)에 바닥이 실어 나르던 속도를 관성으로 잇는다(수평은 공중 관성, 오르는 바닥이면 수직 속도에도).
+            // 바닥 속도는 딛고 있는 스텝에만 얹히므로(`moveCharacter`), 이을 곳은 떠나는 순간을 아는 여기뿐이다. 위의 천장 판정 뒤에 둔다
+            // (`_velocity` 는 바닥 몫을 뺀 값이라 앞에 두면 더한 수직 속도를 도로 깎는다).
+            const bool bLeftGround = state._bGrounded == false && state._carriedVelocity.getLengthSquared() > 0.0f;
+            if ( bLeftGround )
+            {
+                inoutAirVelocity += carriedHorizontal;
+                if ( state._carriedVelocity._y > 0.0f )
+                    _verticalSpeed += state._carriedVelocity._y;
+            }
+        }
+
+    protected:
         PROPERTY( Category = "Character", Min = 0.0, Max = 89.95, Tooltip = "Steepest walkable floor" )
         Radians _maxSlopeAngle;
         PROPERTY( Category = "Character", Tooltip = "Multiplier on scene gravity (0 floats)" )
