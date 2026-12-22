@@ -218,9 +218,8 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     pPlayer->addTag( "Player"_tag );
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
     const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    const PropertyInfo* const pPrevious   = TurretComponent::StaticType()->findProperty( hashed_string( "_previousTargetPosition" ) );
+    const PropertyInfo&       previous    = TurretComponent::StaticType()->requireProperty( hashed_string( "_previousTargetPosition" ) ); // CustomState 칸은 개발 목록이라 findProperty 가 못 본다
     SW_REQUIRE_NOT_NULL( pTargetTags );
-    SW_REQUIRE_NOT_NULL( pPrevious );
     static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
     manager.beginPlay();
     pTurret->stepOnce();
@@ -232,7 +231,7 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     TurretComponent* const pRestored = pRestoredObject->addComponent<TurretComponent>();
     ComponentStateCodec::restoreObject( *pRestoredObject, bytes );
 
-    const float3* const pPosition = static_cast<const float3*>( pPrevious->getRawPointer( static_cast<void*>( pRestored ) ) );
+    const float3* const pPosition = static_cast<const float3*>( previous.getRawPointer( static_cast<void*>( pRestored ) ) );
     SW_EXPECT_NEAR( 5.0f, pPosition->_z, 1.0e-4f );
 }
 

@@ -66,6 +66,9 @@ Scripts/lint/code_patterns/hand_written_patterns.py
    (`formatString` 이 `문장: 대상` 으로 쓴다), 글로 들고 가면 `toString( const Error& )`, 감싸기는 `Error( kind, "문장", 안쪽 )`, 맥락은 `prependDetail` 이다.
    손으로 펼치면 자리마다 사이 글(` (…)` · ` - ` · `: `)과 순서가 갈렸다(2026-12 `error-text` 가 338 곳을 모았다). `Error` 생성자 · `toString` 정본만 두 칸을 따로 읽는다.
    형식으로 못 막는 까닭: `message()` · `detail()` 은 분기 · 테스트가 쓰는 공개 함수이고, 걸리는 것은 두 값을 이웃 인자로 함께 넘기는지다.
+16. 상태를 선언하고 코덱에 올리지 않은 컴포넌트: `SW_DECLARE_STATE_IO*` 를 둔 컴포넌트는 `StatefulComponentRegistrar` · `registerStatefulComponent` 로 올라야 세이브 · 핫 리로드 · 스트리밍에 실린다.
+   빠지면 컴파일 · 로그 없이 상태만 사라진다. 저장소 전체 검사(`lint --all`)에서만 본다.
+   형식으로 못 막는 까닭: 등록은 선언과 다른 번역 단위의 정적 객체라 컴파일러가 빠진 것을 모른다.
 
 예외는 `Config/Rules/Lint/CodePatterns.json` 의 판정 칸(`_<판정>`)에 까닭과 함께 적는다. 까닭 빈 줄 · 낡은 예외(더는 없는 자리)는 표 형식(`rule_tables`)이 낸다.
 `py -3 -m Scripts lint code-patterns [--self-check]` 로 돌리고, 커밋 훅이 돌린다.
@@ -126,6 +129,10 @@ CLEAR_SELF = re.compile(r"\*\s*this\s*=\s*(?:[\w:]+\s*)?\{\s*\}|(?<![\w.>:])(?:t
 CLEAR_MEMBER = re.compile(r"(?<![\w.>])(_\w+)\s*\.\s*clear\s*\(\s*\)")
 # 오류 글 펼치기: `message()`(감싼 `string( … )` · `messageText()` 포함) 바로 뒤 인자가 `detail()` 로 끝나는 꼴. `error-text` 명령도 이 판정으로 센다.
 ERROR_TEXT_PATTERN = re.compile(r"message(?:Text)?\s*\(\s*\)[\s)]*,[^,;]*?detail\s*\(\s*\)")
+STATE_FACTS = ("stateDeclared", "stateRegistered")
+STATE_CLASS = re.compile(r"^\s*class\s+(?:SW_\w+\s+)?(\w+Component)\b(?!\s*;)", re.M)
+STATE_DECLARE = re.compile(r"^\s*SW_DECLARE_(?:STATE_IO\w*|DEFERRED_STATE_RESTORE)\s*\(", re.M)
+STATE_REGISTRATION = re.compile(r"\b(?:StatefulComponentRegistrar|registerStatefulComponent|ComponentStateCodec::make)\s*<\s*(?:\w+::)*(\w+)\s*>|\bSW_COMPONENT_STATE_CODEC\w*\(\s*(?:\w+::)*(\w+)")
 
 
 def get_scan_key(match: re.Match[str]) -> str:
@@ -216,6 +223,21 @@ def find_clearing_reads(code: str) -> list[str]:
     return [span.name for span in find_function_spans(code) if READ_FUNCTION_NAME.fullmatch(span.name) and clears_self(span.open_index, span.close_index)]
 
 
+def find_state_facts(path: str, code: str) -> list[tuple[str, str, str]]:
+    """상태를 선언한 컴포넌트(`stateDeclared`)와 코덱에 올린 컴포넌트(`stateRegistered`)를 (종류, 형식 이름, 경로) 로 돌려준다 — 위반이 아니라 저장소 전체 대조의 재료다."""
+    list_class = list(STATE_CLASS.finditer(code))
+    list_end = [match.start() for match in list_class[1:]] + [len(code)]
+    facts = [("stateDeclared", match.group(1), path) for match, end in zip(list_class, list_end) if STATE_DECLARE.search(code, match.end(), end)]
+    return facts + [("stateRegistered", match.group(1) or match.group(2), path) for match in STATE_REGISTRATION.finditer(code)]
+
+
+def find_unregistered_state(found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
+    facts = [item for items in found.values() for item in items]
+    registered = {name for kind, name, _ in facts if kind == "stateRegistered"}
+    return [f"{path}: {name} 는 상태 직렬화를 선언했는데 코덱에 올리지 않아 상태가 조용히 빠진다 — 컴포넌트 .cpp 에 `StatefulComponentRegistrar<{name}>` 를 둔다"
+            for kind, name, path in facts if kind == "stateDeclared" and name not in registered]
+
+
 def collect_violations(file: SourceFile) -> list[tuple[str, str, str]]:
     """파일 하나의 (규칙, 예외 열쇠, 설명) 들을 돌려준다."""
     path = file.path
@@ -279,10 +301,13 @@ class HandWrittenPart(RulePart):
     skip_tests = True
 
     def inspect(self, file: SourceFile) -> list[tuple[str, str, str]]:
-        return collect_violations(file)
+        return collect_violations(file) + find_state_facts(file.path, file.code)
 
     def evaluate(self, scope: LintScope, found: Mapping[str, list[tuple[str, str, str]]]) -> list[str]:
-        return find_problems(found, self.load_exceptions(*SECTIONS), scope.whole_repo)
+        violations = {path: [item for item in items if item[0] not in STATE_FACTS] for path, items in found.items()}
+        # 선언은 헤더, 등록은 다른 파일이라 저장소 전체를 볼 때만 판정한다(일부만 보면 거짓 양성이다).
+        unregistered = find_unregistered_state(found) if scope.whole_repo else []
+        return find_problems(violations, self.load_exceptions(*SECTIONS), scope.whole_repo) + unregistered
 
     def self_check(self) -> None:
         def violations(path: str, text: str) -> list[tuple[str, str, str]]:
@@ -390,3 +415,10 @@ class HandWrittenPart(RulePart):
         for folded in ('SW_LOG_ERROR_ID( "A.B", "x %#", e );', 'string text( error.message() );\nif ( error.detail().empty() == false ) {}',
                        'Error{ kind, pMessage, cause.message() }', '// "%# (%#)", e.message(), e.detail()', 'f( e.message(), "a, b", e.detail() );'):
             assert violations("Source/A/a.cpp", folded) == [], folded
+        # 상태를 선언하고 코덱에 올리지 않은 컴포넌트
+        declaring = "class SW_GAME_API ABComponent : public Component\n{\n    SW_DECLARE_STATE_IO_IN_PLACE();\n};\n"
+        declared = find_state_facts("Source/A/a.h", declaring)
+        assert len(find_unregistered_state({"Source/A/a.h": declared})) == 1
+        for registration in ('const StatefulComponentRegistrar<ABComponent> s_r{ "ABComponent" };', "getStateSnapshot().registerStatefulComponent<sw::ABComponent>();"):
+            assert find_unregistered_state({"Source/A/a.h": declared, "Source/A/a.cpp": find_state_facts("Source/A/a.cpp", registration)}) == [], registration
+        assert find_state_facts("Source/A/a.h", "class ABComponent;\nstruct V\n{\n    SW_DECLARE_STATE_IO();\n};\n") == [], "앞 선언 · 값 형식은 컴포넌트가 아니다"
