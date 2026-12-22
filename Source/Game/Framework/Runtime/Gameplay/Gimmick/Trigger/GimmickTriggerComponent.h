@@ -14,6 +14,7 @@
 
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/TagContainer.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/IOverlapOccupantSource.h"
 
@@ -88,6 +89,8 @@ namespace sw
         void onBeginPlay() override;
         /** @brief 겹친 것들을 색인에서 뺍니다. 목록은 남아 다음 `onBeginPlay` 가 다시 넣는다. */
         void onEndPlay() override;
+        /** @brief 아직 회로가 읽지 않은 피해와 사용 수입니다. 둘 다 없으면 쓰는 것이 없습니다. */
+        SW_DECLARE_STATE_IO_IN_PLACE();
 
         /** @brief 겹친 것으로 인정할 오브젝트인지 판정합니다. 필요한 태그를 모두 가지고 있으면 true 이고, 필요한 태그가 없으면 모든 오브젝트를 인정합니다. */
         bool canAcceptOccupant( const GameObject& object ) const;
@@ -151,10 +154,10 @@ namespace sw
         PROPERTY( Category = "Trigger", DisplayName = "Count Triggers", Tooltip = "Also count the other object's trigger colliders" )
         uint8 _bCountTriggers : 1;
 
-        PROPERTY( Transient )
+        PROPERTY( CustomState )
         atomic<float32> _pendingDamage;
-        PROPERTY( Transient )
-        atomic<uint32> _seenCompletedCount; ///< 지난번에 읽은 `InteractableComponent::getCompletedCount` 값
+        PROPERTY( CustomState )
+        atomic<uint32> _seenCompletedCount; ///< 지난번에 읽은 `InteractableComponent::getCompletedCount` 값(상태는 아직 안 읽은 수로 싣는다)
         PROPERTY( Transient )
         atomic<float32> _signal;
     };

@@ -76,6 +76,11 @@ namespace sw
         return colorCount;
     }
 
+    const RenderGraphPassDesc::ResolvedAttachment* RenderGraphPassDesc::findInputByRole( EngineTextureRole role ) const
+    {
+        return VectorUtil::findBy<&ResolvedAttachment::_role>( _listResolvedInput, role );
+    }
+
     bool RenderGraphPassDesc::validateNamedPassCBParams( const vector<ShaderVariableInfo>& listPassCbMember ) const
     {
         // C++ 가 채우는 칸 — 차례는 `FrameRecorder::executeFullscreenPass` 와 같지만 이름으로 넣으니 차례는 보지 않는다.

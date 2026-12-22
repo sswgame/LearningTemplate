@@ -165,6 +165,8 @@ namespace sw
         void dispatchMeshMorph( const RenderGraphPassContext& graphContext );
         /** @brief 스킨드 메시들의 정점을 GPU 가 본 팔레트로 블렌딩합니다(바인드 포즈에서 모프 풀의 스킨 구간으로). 디스패치 하나가 모든 스킨드 메시를 처리한다. */
         void dispatchMeshSkin( const RenderGraphPassContext& graphContext );
+        /** @brief 메시 변형(모프 · 스킨) 컴퓨트를 쓸 수 있는지입니다 — 백엔드 능력이 있거나 진단 모드가 켜졌다. 장치가 있을 때만 부른다. */
+        bool canRunGPUDeform( MeshMorphDiagMode morphDiag ) const;
         /** @brief 파이프라인이 메시 변형 패스(MeshMorph · MeshSkin)를 하나라도 선언했는지 — 그 PSO 는 선언했을 때만 있다(`FramePSOManager::createPassPSOs`). */
         bool isDeformPassDeclared() const;
         /** @brief 이번 프레임에 돌릴 컬링 슬롯 하나입니다(`dispatchCullAndSort` 가 모으고 한꺼번에 전이 · 디스패치한다). */

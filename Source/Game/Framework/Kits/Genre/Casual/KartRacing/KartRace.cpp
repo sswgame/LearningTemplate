@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Serialization/Serializer/Archive.h"
@@ -261,7 +262,7 @@ namespace sw
             const float32        distance = -( _settings._gridFirstDistance + _settings._gridRowSpacing * static_cast<float32>( row ) );
             const KartTrackFrame frame    = _pTrack->sample( distance );
             const float3         position = frame.makePoint( side );
-            kart._motor.reset( position, MathUtil::atan2( frame._tangent._x, frame._tangent._z ) );
+            kart._motor.reset( position, OrientationUtil::computeYaw( frame._tangent ) );
             kart._previousPosition = position;
             kart._distance         = _pTrack->project( position )._distance;
             kart._lap              = 0;

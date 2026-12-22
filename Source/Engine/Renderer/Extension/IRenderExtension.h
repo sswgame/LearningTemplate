@@ -35,6 +35,8 @@
 namespace sw
 {
     class FrameRecorder;
+    struct ExtensionFramePass;
+    struct FramePassContext;
 
     /** @brief 패스가 끼는 자리입니다. 파이프라인 XML 패스 목록에서 정해진 첫 자리 앞에 들어갑니다. */
     enum class ExtensionHookStage : uint8
@@ -173,10 +175,13 @@ namespace sw
             ExtensionPassExecuteFn _execute{};
         };
 
+        /** @brief 모듈이 넣은 것의 그래프 이름(패스 노드 · 임시 텍스처) 앞말입니다 — 파이프라인 XML 의 이름과 겹치지 않게 한다. */
+        static constexpr const utf8* kNamePrefix = "Extension.";
+
         /** @brief 임시 텍스처를 요청하고 그 첨부 이름("Extension.<이름>")을 돌려줍니다. 패스의 읽기 · 쓰기에 이 이름을 씁니다. 같은 이름을 다시 요청하면 앞 요청을 대체합니다. */
         hashed_string createTexture( const ExtensionTextureDesc& desc )
         {
-            string attachmentName = "Extension.";
+            string attachmentName = kNamePrefix;
             attachmentName += desc._name.view();
             ExtensionTextureDesc stored = desc;
             stored._name                = hashed_string( attachmentName.c_str() );
@@ -289,19 +294,19 @@ namespace sw
 
     private:
         friend class FrameRecorder;
-        /// @brief 엔진 내부 상태입니다(`FramePassContext` · `ExtensionFramePass`). 형식을 헤더에 드러내지 않으려 불투명 포인터로 둔다.
-        ExtensionPassContext( FrameRecorder& executor, void* pPassContext, const void* pPass, const ExtensionViewContext& view )
+        /// @brief 엔진 내부 상태(`FramePassContext` · `ExtensionFramePass`)는 앞 선언만 둬 모듈에 내용을 드러내지 않는다.
+        ExtensionPassContext( FrameRecorder& executor, FramePassContext& passContext, const ExtensionFramePass& pass, const ExtensionViewContext& view )
             : _pExecutor{ &executor }
-            , _pPassContext{ pPassContext }
-            , _pPass{ pPass }
+            , _pPassContext{ &passContext }
+            , _pPass{ &pass }
             , _view{ view }
         {
         }
 
     private:
-        FrameRecorder*       _pExecutor;
-        void*                _pPassContext;
-        const void*          _pPass;
-        ExtensionViewContext _view;
+        FrameRecorder*            _pExecutor;
+        FramePassContext*         _pPassContext;
+        const ExtensionFramePass* _pPass;
+        ExtensionViewContext      _view;
     };
 } // namespace sw

@@ -18,6 +18,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
@@ -151,12 +152,6 @@ namespace sw
                 if ( orderIndex >= declaredColor.size() || &declaredColor[orderIndex]._attachment == pTaken )
                     return nullptr;
                 return &declaredColor[orderIndex]._attachment;
-            }
-
-            /** @brief 선언한 입력 중 @p role 인 첫 첨부입니다. 그 역할이 없으면 nullptr 입니다. */
-            static const RenderGraphPassDesc::ResolvedAttachment* findInputByRole( const RenderGraphPassDesc& passDesc, EngineTextureRole role )
-            {
-                return VectorUtil::findBy<&RenderGraphPassDesc::ResolvedAttachment::_role>( passDesc._listResolvedInput, role );
             }
 
             /** @brief 아틀라스의 정사각 칸 하나를 덮는 뷰포트다(그림자 타일 · 쿠키 칸). */
@@ -1133,18 +1128,18 @@ namespace sw
             if ( pLife == nullptr )
                 continue;
             // 서술 키 — 같은 텍스처로 넘길 수 있는 조건(형식 · 나눗수 · RW 용도 · 클리어 값, D3D12 의 최적 클리어 값이 서술에 든다).
-            // 칸마다 32 비트로 옮겨 해시한다(구조체째 해시하면 정렬 채움 바이트가 섞인다).
-            // 공간이 다르면 크기가 다를 수 있다(시간 업스케일) — 나눗수 칸에 공간을 함께 싣는다.
-            const uint32 sizeWord = attachment._resolutionDivisor | ( static_cast<uint32>( attachment._resolutionSpace ) << 16u );
-            uint32       arrDescWord[7]{ static_cast<uint32>( attachment._format ), sizeWord, RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, attachment._name, _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() ) ? 1u : 0u, 0u, 0u, 0u, 0u };
-            const float4 clearColor = attachment.getOps()._clearColor; // 텍스처가 받는 값(sRGB 로 적은 배경색은 풀린 값)이라야 같은 클리어 값끼리 나눈다
-            Memory::copy( &arrDescWord[3], &clearColor._x, sizeof( float32 ) );
-            Memory::copy( &arrDescWord[4], &clearColor._y, sizeof( float32 ) );
-            Memory::copy( &arrDescWord[5], &clearColor._z, sizeof( float32 ) );
-            Memory::copy( &arrDescWord[6], &clearColor._w, sizeof( float32 ) );
-            const uint64 descKey = Hash::compute( arrDescWord, sizeof( arrDescWord ) );
+            // 공간이 다르면 크기가 다를 수 있다(시간 업스케일) — 나눗수와 함께 공간을 싣는다.
+            // 클리어 색은 텍스처가 받는 값(sRGB 로 적은 배경색은 풀린 값)이라야 같은 클리어 값끼리 나눈다.
+            const bool   bUnordered = RenderGraphPassDesc::isUnorderedAccessAttachment( listPass, attachment._name, _pDevice != nullptr && _pDevice->supportsNativeBindlessSampling() );
+            const uint64 descKey    = Hasher{}
+                                       .add( static_cast<uint32>( attachment._format ) )
+                                       .add( attachment._resolutionDivisor )
+                                       .add( static_cast<uint32>( attachment._resolutionSpace ) )
+                                       .add( bUnordered )
+                                       .add( attachment.getOps()._clearColor )
+                                       .finish();
             // 힙에 겹쳐 놓으려면 프레임의 첫 쓰기가 지우기여야 한다(앞 텍스처가 남긴 바이트가 내용이 된다) — RW(컴퓨트가 처음 쓴다)는 빼고 Clear 만 받는다.
-            const uint8 bPlaceable  = attachment._loadOp == RHIRenderPassLoadOp::Clear && arrDescWord[2] == 0u ? 1 : 0;
+            const uint8 bPlaceable  = attachment._loadOp == RHIRenderPassLoadOp::Clear && bUnordered == false ? 1 : 0;
             mapCandidateIndex[name] = listCandidate.size();
             listCandidate.push_back( RenderGraphAliasCandidate{ name, descKey, pLife->_firstLevel, pLife->_lastLevel, bPlaceable, attachmentIndex } );
         }
@@ -1468,10 +1463,10 @@ namespace sw
         // 계측에는 비용이 든다. 타임스탬프 하나가 GPU 파이프라인에 표식을 넣고 프레임 끝에
         // resolve 와 읽기가 붙는다. 그래서 (1) Shipping 에서는 이 블록이 통째로 사라지고,
         // (2) Dev 에서도 프로파일러가 켜져 있을 때만 기록한다(`-gv_profileFrames`).
-        const uint32 timestampBegin = passIndex * 2u;
+        const uint32 timestampBegin = GPUTimestampSlotLayout::findPassSlot( passIndex );
         // 패스 슬롯은 패스 번호로 고정이라 주 시점만 기록한다(추가 뷰가 같은 슬롯을 다시 쓰면 주 시점의 시간이 덮인다).
         const bool bWriteGPUTime = _pDevice != nullptr && isRenderingExtraView() == false && _state._gpuPassTimeline.isRecording() &&
-                                   passIndex < GPUTimestampSlotLayout::kTimedPassCapacity && ( timestampBegin + 1u ) < _pDevice->getTimestampSlotCount();
+                                   timestampBegin != constant::invalid_index::kUint32 && ( timestampBegin + 1u ) < _pDevice->getTimestampSlotCount();
         if ( bWriteGPUTime )
             passContext._pCmd->writeTimestamp( timestampBegin );
 #endif
@@ -2991,7 +2986,7 @@ namespace sw
         {
             // 기록을 버리는 프레임(처음 · 컷 · 쉬던 패스를 다시 켠 첫 프레임)과 텍스처가 없는 기록은 이번 원본을 기록 칸에 건다. 섞어도 이번 그림만 남는다.
             // 원본을 기록 텍스처에 복사하지 않는 것은 형식이 다를 수 있어서다(원본 R8G8B8A8, 기록 R16G16B16A16. D3D 의 복사는 같은 형식만 받는다). 패스 끝 복사가 기록을 새로 채운다.
-            const RenderGraphPassDesc::ResolvedAttachment* pSource = FrameRecorderInternal::findInputByRole( passDesc, EngineTextureRole::SourceColor );
+            const RenderGraphPassDesc::ResolvedAttachment* pSource = passDesc.findInputByRole( EngineTextureRole::SourceColor );
             if ( pSource != nullptr )
                 registerPassTexture( context, resolveInputRole( historyRole ), pSource->_attachment );
             return;
@@ -3125,11 +3120,10 @@ namespace sw
         constexpr uint32 kModeClear    = SW_DEFERRED_TILE_MODE_CLEAR;
         constexpr uint32 kModeClassify = SW_DEFERRED_TILE_MODE_CLASSIFY;
 
-        using Internal                                              = FrameRecorderInternal;
         FramePassContext&                              context      = input._context;
         const RenderGraphPassContext&                  graphPass    = *context._pGraphPass;
         const FrameViewTarget&                         view         = *_pActiveView;
-        const RenderGraphPassDesc::ResolvedAttachment* pAlbedoInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::GBufferAlbedo );
+        const RenderGraphPassDesc::ResolvedAttachment* pAlbedoInput = input._passDesc.findInputByRole( EngineTextureRole::GBufferAlbedo );
         // 분류를 돌릴 수 있는 뷰만 등록했다(`registerViewResources` · `isTiledLightingReady`) — 판정을 다시 하지 않는다. 둘은 레벨 콜백이 UAV 로 옮겼다(이 패스의 선언).
         const bool bTileBuffersRegistered = graphPass.isRegistered( ViewGraphResource::deferredTileArgs() ) && graphPass.isRegistered( ViewGraphResource::deferredTileList() );
         if ( bTileBuffersRegistered == false || pAlbedoInput == nullptr )
@@ -3372,9 +3366,7 @@ namespace sw
         }
         for ( const RenderPassValue& value : passDesc._listValue )
         {
-            uint32 bits = 0;
-            Memory::copy( &bits, &value._resolvedValue, sizeof( bits ) );
-            push( bits );
+            push( BitUtil::floatToBits( value._resolvedValue ) );
         }
         cmd.setComputeRootConstants( wordCount, arrWord, 0 );
         cmd.dispatchThreads( width, height, 1 );
@@ -3426,7 +3418,7 @@ namespace sw
     {
         for ( const EngineTextureRole role : listRole )
         {
-            const RenderGraphPassDesc::ResolvedAttachment* pInput = FrameRecorderInternal::findInputByRole( passDesc, role );
+            const RenderGraphPassDesc::ResolvedAttachment* pInput = passDesc.findInputByRole( role );
             if ( pInput != nullptr )
                 registerPassTexture( context, resolveInputRole( role ), pInput->_attachment );
         }
@@ -3533,8 +3525,7 @@ namespace sw
         const hashed_string& copyTarget = input._declaredColor[0]._attachment;
         if ( activePool().isForwarded( copyTarget ) )
             return;
-        using Internal                                              = FrameRecorderInternal;
-        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = Internal::findInputByRole( input._passDesc, EngineTextureRole::SourceColor );
+        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = input._passDesc.findInputByRole( EngineTextureRole::SourceColor );
         SW_ASSERT( pSourceInput != nullptr );
         if ( pSourceInput != nullptr )
             (void)copyAttachment( input._context, pSourceInput->_attachment, copyTarget );
@@ -3685,7 +3676,7 @@ namespace sw
         // 공중 원근(대기 LUT)만 있는 뷰도 그린다 — 안개 상수가 0 이면 안개 몫은 0 이고 공중 원근만 덮는다(fog.hlsl).
         const RHIPipelineStateHandle                   pso          = _psoManager.getPassPSO( input._passDesc );
         const bool                                     bShowsScene  = usesSceneEffects();
-        const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::SkyAerialPerspective );
+        const RenderGraphPassDesc::ResolvedAttachment* pAerialInput = input._passDesc.findInputByRole( EngineTextureRole::SkyAerialPerspective );
         const bool                                     bAerial      = pAerialInput != nullptr && findTransient( pAerialInput->_attachment ) != nullptr;
         const bool                                     bDraws       = ( _fog.hasFrameFog() || bAerial ) && pso != nullptr && bShowsScene;
         if ( bDraws == false )
@@ -3694,7 +3685,7 @@ namespace sw
         FramePassContext& context = input._context;
         // 볼륨은 이 뷰에서 froxel 패스가 돈 프레임에만 읽는다 — 선언한 FogVolume 입력이 걸렸는지가 그 판정이다(빠진 패스의 출력은 걸리지 않는다, `registerPassTexture`).
         // 추가 뷰는 볼륨을 계산하지 않는다(`prepareExtraView`). 상수는 이 패스의 복사본에만 쓴다.
-        const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::FogVolume );
+        const RenderGraphPassDesc::ResolvedAttachment* pVolumeInput = input._passDesc.findInputByRole( EngineTextureRole::FogVolume );
         const bool                                     bVolume      = pVolumeInput != nullptr && isPassEnabledInView( _pipelineResource.findUniquePass<RenderPassKind::VolumetricFogIntegrate>() ) && findTransient( pVolumeInput->_attachment ) != nullptr;
         float4                                         volumeParams = _fog.getFrameFog()._volumeParams;
         volumeParams._x                                             = bVolume ? 1.0f : 0.0f;
@@ -3740,7 +3731,7 @@ namespace sw
         if ( bReplaces && bNoMaterialDraw )
             return; // 톤맵 출력이 이미 맞다
         FramePassContext&                              context      = input._context;
-        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = FrameRecorderInternal::findInputByRole( input._passDesc, EngineTextureRole::SourceColor );
+        const RenderGraphPassDesc::ResolvedAttachment* pSourceInput = input._passDesc.findInputByRole( EngineTextureRole::SourceColor );
         SW_ASSERT( pSourceInput != nullptr ); // 입력 계약의 필수 역할이다(로드가 검사했다)
         if ( pSourceInput == nullptr )
             return;
@@ -4051,7 +4042,7 @@ namespace sw
         view._bMainView = isRenderingExtraView() == false;
         view._width     = activePool().getWidth();
         view._height    = activePool().getHeight();
-        ExtensionPassContext moduleContext( *this, &context, &pass, view );
+        ExtensionPassContext moduleContext( *this, context, pass, view );
         ( *pass._pExecute )( moduleContext );
     }
 

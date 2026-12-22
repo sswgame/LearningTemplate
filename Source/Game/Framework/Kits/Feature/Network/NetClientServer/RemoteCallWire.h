@@ -4,8 +4,8 @@
  */
 #pragma once
 #include "Core/Base/ReadResult.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
-#include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
 #include "Core/String/StringUtil.h"
 
@@ -131,8 +131,7 @@ namespace sw
                     const float64 number = *value.getPointer<float64>();
                     if ( MathUtil::isFinite( number ) == false )
                         return false;
-                    uint64 bits = 0;
-                    Memory::copy( &bits, &number, sizeof( bits ) );
+                    const uint64 bits = BitUtil::doubleToBits( number );
                     writer.writeUint32( static_cast<uint32>( bits ) );
                     writer.writeUint32( static_cast<uint32>( bits >> 32 ) );
                     return true;
@@ -189,11 +188,10 @@ namespace sw
                 }
                 case ArgumentKind::Float64:
                 {
-                    const uint64 low    = reader.readUint32();
-                    const uint64 bits   = low | ( static_cast<uint64>( reader.readUint32() ) << 32 );
-                    float64      number = 0.0;
-                    Memory::copy( &number, &bits, sizeof( number ) );
-                    outValue = ReflectedValue::make( number );
+                    const uint64  low    = reader.readUint32();
+                    const uint64  bits   = low | ( static_cast<uint64>( reader.readUint32() ) << 32 );
+                    const float64 number = BitUtil::bitsToDouble( bits );
+                    outValue             = ReflectedValue::make( number );
                     return reader.hasFailed() == false && MathUtil::isFinite( number );
                 }
                 case ArgumentKind::Text:

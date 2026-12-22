@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
+#include "Engine/Base/FormatDesc.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -14,6 +15,17 @@
 #include "Game/Framework/Runtime/Base/GameFrameworkOverlapAccess.h"
 #include "Game/Framework/Runtime/Base/Trigger/OccupantIndex.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct GimmickTriggerComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "GTRG" };
+        };
+    } // namespace
+} // namespace sw
 
 namespace sw
 {
@@ -189,6 +201,29 @@ namespace sw
         }
         OccupantIndex::release( manager );
         Component::onUnregister( manager );
+    }
+
+    void GimmickTriggerComponent::serializeState( StateIO& io )
+    {
+        // 피해 · 사용은 틱 뒤에 쌓이고 다음 회로 스텝이 읽는다 — 그 사이에 뜬 상태가 잃지 않게 싣는다. 완료 수는 저장하지 않아 "안 읽은 수" 로 싣는다.
+        const InteractableComponent* pInteractable = findSiblingComponent<InteractableComponent>();
+        const uint32                 completed     = pInteractable != nullptr ? pInteractable->getCompletedCount() : _seenCompletedCount.load( std::memory_order_relaxed );
+        float32                      damage        = _pendingDamage.load( std::memory_order_relaxed );
+        uint32                       unreadUses    = completed - _seenCompletedCount.load( std::memory_order_relaxed );
+        const bool                   bNothing      = io.isWriting() && damage == 0.0f && unreadUses == 0;
+        if ( bNothing )
+            return;
+        io.header( GimmickTriggerComponentInternal::kStateFormat );
+        io.value( damage );
+        io.value( unreadUses );
+        if ( io.isWriting() )
+            return;
+        io.check( damage >= 0.0f ); // `applyDamage` 는 양수만 쌓는다
+        io.end();
+        if ( io.isOk() == false )
+            return;
+        _pendingDamage.store( damage, std::memory_order_relaxed );
+        _seenCompletedCount.store( completed - unreadUses, std::memory_order_relaxed );
     }
 
     void GimmickTriggerComponent::onBeginPlay()

@@ -32,12 +32,12 @@ namespace sw
 
     bool ExtensionPassContext::drawFullscreen( vector_reference<const ExtensionConstant> constants )
     {
-        return _pExecutor->drawModuleFullscreen( *static_cast<FramePassContext*>( _pPassContext ), *static_cast<const ExtensionFramePass*>( _pPass ), constants );
+        return _pExecutor->drawModuleFullscreen( *_pPassContext, *_pPass, constants );
     }
 
     bool ExtensionPassContext::drawProxyElements( vector_reference<const ExtensionConstant> constants )
     {
-        return _pExecutor->drawExtensionElements( *static_cast<FramePassContext*>( _pPassContext ), *static_cast<const ExtensionFramePass*>( _pPass ), constants );
+        return _pExecutor->drawExtensionElements( *_pPassContext, *_pPass, constants );
     }
 
     ExtensionConstant ExtensionConstant::fromSRGB( hashed_string name, const float4& srgb )

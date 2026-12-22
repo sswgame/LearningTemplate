@@ -203,13 +203,13 @@ namespace sw
             const float3  toFocus    = _focusPoint - position;
             const float32 horizontal = float3::getHorizontalDistance( position, _focusPoint );
             if ( horizontal > Internal::kMinMoveLength )
-                yaw = OrientationUtil::turnTowardAngle( yaw, MathUtil::atan2( toFocus._x, toFocus._z ), maxStep );
+                yaw = OrientationUtil::turnTowardAngle( yaw, OrientationUtil::computeYaw( toFocus ), maxStep );
             const float32 targetPitch = MathUtil::clamp( MathUtil::atan2( toFocus._y, horizontal ), -pawn.getMaxPitch(), pawn.getMaxPitch() );
             pitch                     = OrientationUtil::turnTowardAngle( pitch, targetPitch, maxStep );
         }
         else if ( moveLength > Internal::kMinMoveLength )
         {
-            yaw   = OrientationUtil::turnTowardAngle( yaw, MathUtil::atan2( moveDirection._x, moveDirection._z ), maxStep );
+            yaw   = OrientationUtil::turnTowardAngle( yaw, OrientationUtil::computeYaw( moveDirection ), maxStep );
             pitch = OrientationUtil::turnTowardAngle( pitch, 0.0f, maxStep );
         }
         setControlRotation( yaw, pitch );

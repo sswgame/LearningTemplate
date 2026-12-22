@@ -38,6 +38,8 @@ namespace sw
         ~CrumblePlatformComponent() override = default;
 
         void onTick( TickContext& context ) override;
+        /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 상태에서 다시 세운다. */
+        void onStateApplied( bool bRestored ) override;
 
     private:
         /** @brief 한 스텝(60 Hz)을 진행합니다. */
@@ -58,6 +60,12 @@ namespace sw
         : _crumbleDelay{ Duration::fromMilliseconds( 500 ) }
         , _respawnDelay{ Duration::fromSeconds( 3 ) }
     {
+    }
+
+    void CrumblePlatformComponent::onStateApplied( bool /*bRestored*/ )
+    {
+        if ( GameObject* const pOwner = getOwner() )
+            GimmickUtil::setBodyActive( *pOwner, _state != CrumbleState::Fallen, this );
     }
 
     void CrumblePlatformComponent::onTick( TickContext& context )

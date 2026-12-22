@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaUnitComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 
 #include "Engine/Base/WorldOrigin.h"
@@ -29,7 +30,7 @@ namespace sw
         struct ArenaUnitComponentInternal
         {
             /** @brief 모델의 앞(+Z)이 @p facing 을 보게 하는 로컬 회전입니다. */
-            static float3 makeFacingRotation( const float3& facing ) { return float3{ 0.0f, MathUtil::atan2( facing._x, facing._z ), 0.0f }; }
+            static float3 makeFacingRotation( const float3& facing ) { return float3{ 0.0f, OrientationUtil::computeYaw( facing ), 0.0f }; }
         };
 
         const StatefulComponentRegistrar<ArenaUnitComponent> s_arenaUnitComponentStateRegistration{ "ArenaUnitComponent" };

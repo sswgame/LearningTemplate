@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
@@ -158,7 +159,7 @@ namespace sw
             const float3  center   = ( bounds._min + bounds._max ) * 0.5f;
             const float3& first    = volume._listPoint[0];
             const float3& second   = volume._listPoint[1];
-            const float32 yaw      = MathUtil::atan2( second._x - first._x, second._z - first._z );
+            const float32 yaw      = OrientationUtil::computeYaw( second - first );
             const bool    bMoved   = ( center - pObstacle->_carvedPosition ).getLength() > moveThreshold;
             const bool    bTurned  = MathUtil::abs( MathUtil::wrapAngle( yaw - pObstacle->_carvedYaw ) ) > Internal::kObstacleTurnThreshold;
             const bool    bChanged = pObstacle->_bCarved == SW_FALSE || pObstacle->_bShapeDirty == SW_TRUE || bMoved || bTurned;

@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Content/AssetID.h"
@@ -201,8 +202,7 @@ namespace sw
         const SmartObjectSlotDef& slotDef = _def._listSlot[static_cast<size_t>( slot )];
         const float4x4            world   = pScene->getWorldMatrix();
         outPosition                       = float3::transform( slotDef._offset, world );
-        const float3 forward              = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, world );
-        outYaw                            = MathUtil::atan2( forward._x, forward._z ) + slotDef._yaw.radians();
+        outYaw                            = OrientationUtil::computeYawFromWorld( world ) + slotDef._yaw.radians();
         return true;
     }
 } // namespace sw

@@ -82,7 +82,12 @@ namespace sw
     {
         if ( _settings._timeLimit <= Duration::zero() )
             return 0.0f;
-        return MathUtil::max( 0.0f, _settings._timeLimit.toSecondsFloat32() - ( _phase == MatchPhase::InProgress ? computePhaseSeconds() : 0.0f ) );
+        float32 played = 0.0f;
+        if ( _phase == MatchPhase::InProgress )
+            played = computePhaseSeconds();
+        else if ( _phase == MatchPhase::Ended ) // 끝난 판은 걸음이 멈춰 끝난 때의 남은 시간이 그대로다
+            played = MathUtil::max( 0.0f, getElapsed() - _settings._warmup.toSecondsFloat32() );
+        return MathUtil::max( 0.0f, _settings._timeLimit.toSecondsFloat32() - played );
     }
 
     void MatchState::update()

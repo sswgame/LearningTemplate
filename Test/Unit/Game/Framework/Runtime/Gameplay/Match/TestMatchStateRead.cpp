@@ -107,4 +107,23 @@ SW_TEST_CASE( MatchStateTest, DrawHasNoWinningTeam )
     SW_EXPECT_EQUAL( 1, state.findTeam( 1 )->_placement );
 }
 
+/**
+ * @brief [MatchStateTest] 끝난 판의 남은 시간은 끝난 때 값이다(제한 시간 전체로 되돌아가지 않는다)
+ */
+SW_TEST_CASE( MatchStateTest, RemainingStaysAfterMatchEnds )
+{
+    sw::MatchRules rules;
+    rules._timeLimit = sw::Duration::fromSeconds( 10 );
+    sw::MatchState state;
+    state.initialize( rules, sw::StepSeconds{ 0.5f } );
+    state.addTeam( sw::hashed_string( "A" ) );
+    state.start();
+    for ( int32 step = 0; step < 8; ++step )
+    {
+        state.update();
+    }
+    state.finishMatch( 0 );
+    SW_EXPECT_NEAR( 6.0f, state.getRemaining(), 1.0e-4f );
+}
+
 SW_TEST_FILE_END()

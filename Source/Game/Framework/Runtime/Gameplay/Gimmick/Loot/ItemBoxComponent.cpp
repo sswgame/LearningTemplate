@@ -5,6 +5,7 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
@@ -55,6 +56,17 @@ namespace sw
         _usedSubscription = InteractableComponent::listenCompleted<&ItemBoxComponent::handleUsed>( *this );
         if ( _usedSubscription.isActive() == false )
             SW_LOG_ERROR_ID( "ItemBox.UseNeedsInteractable", "Item box '%#' opens by use but has no InteractableComponent - it never opens", getOwnerName().c_str() );
+    }
+
+    void ItemBoxComponent::onStateApplied( bool /*bRestored*/ )
+    {
+        GameObject* const pOwner = getOwner();
+        if ( pOwner == nullptr )
+            return;
+        GimmickUtil::setInteractableEnabled( *pOwner, isAvailable() );
+        // 쓰러지는 중인 몸은 아직 켜져 있다 — 다 쓰러지면 `stepOnce` 가 끈다.
+        const bool bHidden = _bHideWhenOpened && isAvailable() == false && _fallStepsLeft == 0;
+        GimmickUtil::setBodyActive( *pOwner, bHidden == false, this );
     }
 
     void ItemBoxComponent::handleUsed( const GameObject& user )
@@ -108,7 +120,7 @@ namespace sw
         }
         const SceneComponent* pOpener = opener.getPrimarySceneComponent();
         const float3          away    = pOpener != nullptr ? pRoot->getWorldPosition() - pOpener->getWorldPosition() : float3{ 0.0f, 0.0f, 1.0f };
-        _fallYaw                      = MathUtil::atan2( away._x, away._z );
+        _fallYaw                      = OrientationUtil::computeYaw( away );
         _standingRotation             = pRoot->getLocalRotation();
         _fallStepsLeft                = TickTurn::countIntervals( kTickInterval, _fallDuration, 1 );
     }

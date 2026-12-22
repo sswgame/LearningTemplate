@@ -33,6 +33,8 @@ namespace sw
 
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
+        /** @brief 몸의 켜짐은 상태에 싣지 않는다 — 되돌린 상태에서 다시 세웁니다. */
+        void onStateApplied( bool bRestored ) override;
         void stepOnce();
         bool isOpen() const { return _bOpen == SW_TRUE; }
 

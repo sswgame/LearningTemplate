@@ -2,6 +2,7 @@
 
 #include "Core/String/Name/TagID.h"
 
+#include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -204,6 +205,35 @@ SW_TEST_CASE( TurretTest, DeadTargetIsNotPicked )
     SW_EXPECT_FALSE( pStats->getHealthReading()._bDead == SW_TRUE );
     pTurret->stepOnce();
     SW_EXPECT_TRUE( pTurret->getTarget() == pPlayer->getHandle() );
+}
+
+/** @brief [TurretTest] 날아가는 탄이 없어도 지난 대상과 그 자리는 상태에 실린다 — 빠지면 되돌린 첫 스텝의 대상 속도가 0 이라 조준이 갈린다 */
+SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
+{
+    GameObjectManager manager;
+    GameObject* const pTurretObject = manager.createGameObject( hashed_string( "Turret" ) );
+    GameObject* const pPlayer       = manager.createGameObject( hashed_string( "Player" ) );
+    (void)pTurretObject->addComponent<SceneComponent>();
+    pPlayer->addComponent<SceneComponent>()->setLocalPosition( float3{ 0.0f, 0.0f, 5.0f } );
+    pPlayer->addTag( "Player"_tag );
+    TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
+    const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
+    const PropertyInfo* const pPrevious   = TurretComponent::StaticType()->findProperty( hashed_string( "_previousTargetPosition" ) );
+    SW_REQUIRE_NOT_NULL( pTargetTags );
+    SW_REQUIRE_NOT_NULL( pPrevious );
+    static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
+    manager.beginPlay();
+    pTurret->stepOnce();
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( ComponentStateCodec::captureObject( *pTurretObject, bytes ) );
+    GameObject* const pRestoredObject = manager.createGameObject( hashed_string( "Restored" ) );
+    (void)pRestoredObject->addComponent<SceneComponent>();
+    TurretComponent* const pRestored = pRestoredObject->addComponent<TurretComponent>();
+    ComponentStateCodec::restoreObject( *pRestoredObject, bytes );
+
+    const float3* const pPosition = static_cast<const float3*>( pPrevious->getRawPointer( static_cast<void*>( pRestored ) ) );
+    SW_EXPECT_NEAR( 5.0f, pPosition->_z, 1.0e-4f );
 }
 
 SW_TEST_FILE_END()

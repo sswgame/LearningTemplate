@@ -108,12 +108,12 @@ namespace sw
         float32 lastEndMicro{ -1.0f };
         for ( size_t passIndex = 0; passIndex < listPass.size(); ++passIndex )
         {
-            if ( passIndex >= GPUTimestampSlotLayout::kTimedPassCapacity )
+            const uint32 beginSlot = GPUTimestampSlotLayout::findPassSlot( passIndex );
+            if ( beginSlot == constant::invalid_index::kUint32 )
                 break;
-            const size_t beginSlot = passIndex * 2;
             // 줄 번호는 패스 번호다.
             const uint32  slot     = getOrCreateSlot( _listPassScope, passIndex, listPass[passIndex]._name, "GPU pass", static_cast<uint32>( passIndex ) );
-            const float32 endMicro = reportSpan( slot, beginSlot, beginSlot + 1 );
+            const float32 endMicro = reportSpan( slot, beginSlot, beginSlot + 1u );
             if ( endMicro > lastEndMicro )
                 lastEndMicro = endMicro;
         }

@@ -3,6 +3,7 @@
 #include "Engine/Renderer/VFX/VFXParticleOrder.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Renderer/Scene/GPUTransparentSorter.h"
@@ -24,8 +25,7 @@ namespace sw
             {
                 constexpr uint32 kSignBit     = 0x80000000u;
                 const float32    positiveZero = value + 0.0f;
-                uint32           bits{ 0 };
-                Memory::copy( &bits, &positiveZero, sizeof( bits ) );
+                const uint32     bits         = BitUtil::floatToBits( positiveZero );
                 return ( bits & kSignBit ) != 0 ? ~bits : ( bits | kSignBit );
             }
 

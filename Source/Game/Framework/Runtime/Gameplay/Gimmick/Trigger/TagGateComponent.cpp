@@ -31,6 +31,12 @@ namespace sw
             GimmickUtil::setBodyActive( *pOwner, false, this );
     }
 
+    void TagGateComponent::onStateApplied( bool /*bRestored*/ )
+    {
+        if ( GameObject* const pOwner = getOwner() )
+            GimmickUtil::setBodyActive( *pOwner, _bOpen == SW_FALSE, this );
+    }
+
     void TagGateComponent::onTick( TickContext& context )
     {
         Component::onTick( context );

@@ -316,7 +316,7 @@ namespace sw
             return float3{};
         const float3  direction = forward / length;
         const float32 pitch     = MathUtil::asin( MathUtil::clamp( -direction._y, -1.0f, 1.0f ) );
-        const float32 yaw       = MathUtil::atan2( direction._x, direction._z );
+        const float32 yaw       = OrientationUtil::computeYaw( direction );
         return float3{ MathUtil::toDegree( pitch ), MathUtil::toDegree( yaw ), 0.0f };
     }
 

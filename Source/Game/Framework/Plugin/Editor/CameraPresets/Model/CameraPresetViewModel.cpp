@@ -4,6 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/MatrixMath.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -110,7 +111,7 @@ namespace sw::editor
         const float3 forward  = float3::transformVector( float3{ 0.0f, 0.0f, 1.0f }, pose._rotation.toMatrix() ).normalize();
         outPose._position     = pose._position;
         outPose._pitch        = MathUtil::asin( MathUtil::clamp( -forward._y, -1.0f, 1.0f ) );
-        outPose._yaw          = MathUtil::atan2( -forward._x, -forward._z );
+        outPose._yaw          = OrientationUtil::computeYaw( forward * -1.0f );
         outPose._fieldOfViewY = pose._fieldOfViewY;
         return true;
     }

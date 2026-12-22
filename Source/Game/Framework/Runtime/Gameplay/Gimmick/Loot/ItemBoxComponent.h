@@ -70,6 +70,8 @@ namespace sw
         /** @brief `Use` 면 같은 오브젝트의 상호작용 완료를 듣습니다. 상호작용이 없으면 오류입니다. */
         void onBeginPlay() override;
         void onTick( TickContext& context ) override;
+        /** @brief 몸 · 상호작용의 켜짐은 상태에 싣지 않는다 — 되돌린 상태에서 다시 세웁니다. */
+        void onStateApplied( bool bRestored ) override;
         void stepOnce();
         /** @brief @p target 에게 엽니다. 겹침 · 상호작용 완료가 부릅니다. 비어 있거나(숨은 동안) 받을 가방이 없거나 차면 열지 않고 무효 이름을 반환합니다. 게임 스레드(틱 밖)에서 부릅니다. */
         hashed_string open( const GameObject& target );

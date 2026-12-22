@@ -262,7 +262,7 @@ namespace sw
         check._params          = params;
         check._attachmentIndex = ExtensionPassAttachmentIndex::make( params, _pipeline.getDesc() );
         StringBuilder<constant::buffer::kMax256> graphName;
-        graphName.appendFormat( "Extension.%#", params._name );
+        graphName.appendFormat( "%#%#", ExtensionPassBuilder::kNamePrefix, params._name );
         check._graphName       = hashed_string( graphName.c_str() );
         check._declarationHash = Hash::compute<HashAlgorithm::Local>( check._graphName.getHash(), static_cast<uint64>( params._stage ) );
         // 이름 해시는 대소문자를 무시한다(빈 이름은 0).

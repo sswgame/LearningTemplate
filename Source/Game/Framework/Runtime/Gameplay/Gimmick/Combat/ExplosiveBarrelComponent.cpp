@@ -39,6 +39,16 @@ namespace sw
     {
     }
 
+    void ExplosiveBarrelComponent::onStateApplied( bool /*bRestored*/ )
+    {
+        GameObject* const pOwner = getOwner();
+        if ( pOwner == nullptr )
+            return;
+        const FractureBaseComponent* pFracture = pOwner->getComponent<FractureBaseComponent>();
+        if ( pFracture == nullptr || pFracture->hasFractureData() == false ) // 파쇄 몸은 조각 상태가 따로 있다
+            GimmickUtil::setBodyActive( *pOwner, _bExploded == SW_FALSE, this );
+    }
+
     void ExplosiveBarrelComponent::onTick( TickContext& context )
     {
         Component::onTick( context );

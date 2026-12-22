@@ -3,7 +3,6 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickNodeRegistry.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-#include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
@@ -17,8 +16,6 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
-#include <cstdlib>
-
 namespace sw
 {
     namespace
@@ -30,6 +27,7 @@ namespace sw
             static constexpr int32  kDelayCapacity    = 16;
             static constexpr int32  kDelayQueueStart  = 4;
             static constexpr int32  kMaxElevatorFloor = 8;
+            static constexpr int32  kBackwardStep     = -1; ///< 왕복 작동기의 되돌아오는 방향
             /// @brief Spawner 한 번(Reset 사이)에 낼 수 있는 수의 천장. 0 을 "무제한" 으로 두면 타이머에 묶인 스포너가 오브젝트를 끝없이 늘린다.
             static constexpr int32 kMaxSpawnerCount = 256;
 
@@ -687,7 +685,7 @@ namespace sw
                             if ( pState[0] >= totalSteps )
                             {
                                 pState[0] = totalSteps;
-                                pState[1] = constant::invalid_index::kInt32;
+                                pState[1] = kBackwardStep;
                                 bArrive   = true;
                                 pState[2] = pauseSteps;
                             }

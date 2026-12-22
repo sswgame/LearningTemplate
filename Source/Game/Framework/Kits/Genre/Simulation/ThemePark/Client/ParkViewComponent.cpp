@@ -313,7 +313,7 @@ namespace sw
         const float32 length = delta.getLength();
         if ( length < Internal::kMinPathLength )
             return;
-        const float32  yaw   = MathUtil::atan2( delta._x, delta._z );
+        const float32  yaw   = OrientationUtil::computeYaw( delta );
         MeshComponent* pPath = Internal::placeMesh( spawnView( manager, _pathPrefab, "ParkPath" ), float3{ ( from._x + to._x ) * 0.5f, from._y, ( from._z + to._z ) * 0.5f }, float3{ 0.0f, yaw, 0.0f } );
         if ( pPath != nullptr )
             pPath->setLocalScale( float3{ Internal::kPathWidth, Internal::kPathThickness, length + Internal::kPathWidth } );

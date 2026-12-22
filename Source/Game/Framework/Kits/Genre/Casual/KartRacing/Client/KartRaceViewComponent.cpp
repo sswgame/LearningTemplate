@@ -5,6 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -175,11 +176,11 @@ namespace sw
                 if ( length <= MathUtil::kEpsilon )
                     continue;
                 const float3 center = ( from + to ) * 0.5f;
-                _listPiecePose.push_back( float4{ center._x, center._y - kTrackThickness * 0.5f, center._z, MathUtil::atan2( delta._x, delta._z ) } );
+                _listPiecePose.push_back( float4{ center._x, center._y - kTrackThickness * 0.5f, center._z, OrientationUtil::computeYaw( delta ) } );
                 _listPieceLength.push_back( length * kPieceOverlap );
             }
             const KartTrackFrame finish = track.sample( 0.0f );
-            _listPiecePose.push_back( float4{ finish._position._x, finish._position._y + kFinishLift - kTrackThickness * 0.5f, finish._position._z, MathUtil::atan2( finish._tangent._x, finish._tangent._z ) } );
+            _listPiecePose.push_back( float4{ finish._position._x, finish._position._y + kFinishLift - kTrackThickness * 0.5f, finish._position._z, OrientationUtil::computeYaw( finish._tangent ) } );
             _listPieceLength.push_back( kFinishLength );
             _trackRevision = track.getRevision();
         }

@@ -4,6 +4,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -160,7 +161,7 @@ namespace sw
             const float32        width  = pPilot->getMech()->_radius * 2.0f;
             MeshComponent* const pMesh  = placeBody( manager, _listPilotBody[index], director.getPilotPosition( pilot ) + float3( 0.0f, height * 0.5f, 0.0f ), float3( width, height, width ) );
             if ( pMesh != nullptr )
-                pMesh->setLocalRotation( float3( 0.0f, MathUtil::atan2( pPilot->_forward._x, pPilot->_forward._z ), 0.0f ) );
+                pMesh->setLocalRotation( float3( 0.0f, OrientationUtil::computeYaw( pPilot->_forward ), 0.0f ) );
         }
     }
 

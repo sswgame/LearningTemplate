@@ -2,11 +2,11 @@
 
 #include "Engine/Renderer/Frame/Timeline/GPUFrameClock.h"
 
+#include "Core/Math/BitUtil.h"
+
 #include "Engine/Graphics/RHI/IRHICommandList.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Renderer/Frame/Timeline/GPUTimestampSlotLayout.h"
-
-#include <cstring>
 
 namespace sw
 {
@@ -18,9 +18,7 @@ namespace sw
 
         uint64 packSample( uint32 serial, float32 gpuMs )
         {
-            uint32 msBits{ 0 };
-            std::memcpy( &msBits, &gpuMs, sizeof( msBits ) );
-            return ( static_cast<uint64>( serial ) << 32u ) | static_cast<uint64>( msBits );
+            return ( static_cast<uint64>( serial ) << 32u ) | static_cast<uint64>( BitUtil::floatToBits( gpuMs ) );
         }
     } // namespace
 
@@ -129,9 +127,8 @@ namespace sw
     {
         const uint64   packed = _packedSample.load( std::memory_order_acquire );
         GPUFrameSample sample;
-        sample._serial      = static_cast<uint32>( packed >> 32u );
-        const uint32 msBits = static_cast<uint32>( packed & 0xFFFFFFFFu );
-        std::memcpy( &sample._gpuMs, &msBits, sizeof( msBits ) );
+        sample._serial = static_cast<uint32>( packed >> 32u );
+        sample._gpuMs  = BitUtil::bitsToFloat( static_cast<uint32>( packed & 0xFFFFFFFFu ) );
         return sample;
     }
 } // namespace sw

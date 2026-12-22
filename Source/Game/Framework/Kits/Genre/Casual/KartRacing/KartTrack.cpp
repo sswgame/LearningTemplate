@@ -5,6 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Module/ModuleSharedAssetCache.h"
@@ -171,7 +172,7 @@ namespace sw
     {
         const float3 fromTangent = sample( distance )._tangent;
         const float3 toTangent   = sample( distance + ahead )._tangent;
-        return MathUtil::deltaAngle( MathUtil::atan2( fromTangent._x, fromTangent._z ), MathUtil::atan2( toTangent._x, toTangent._z ) );
+        return MathUtil::deltaAngle( OrientationUtil::computeYaw( fromTangent ), OrientationUtil::computeYaw( toTangent ) );
     }
 
     int32 KartTrack::computeGateCrossing( int32 gateIndex, const float3& from, const float3& to ) const
