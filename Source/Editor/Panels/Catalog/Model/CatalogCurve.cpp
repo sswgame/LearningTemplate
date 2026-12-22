@@ -20,8 +20,6 @@
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
-#include <algorithm>
-
 namespace sw::editor
 {
     namespace
@@ -82,6 +80,35 @@ namespace sw::editor
                         return channel;
                 }
                 return nullopt;
+            }
+
+            /** @brief 곡선 원소 아래 `_listKey` 원소의 번호입니다. 없으면 더합니다. 실패 이유는 초안이 남긴다. */
+            [[nodiscard]] static optional<int32> ensureKeyList( CatalogChildDraft& draft, int32 curveElementIndex )
+            {
+                const optional<int32> written = draft.getParsed().findChildIndex( draft.get( curveElementIndex ), CatalogCurve::kKeyListName );
+                if ( written.has_value() )
+                    return written;
+                if ( draft.appendChild( curveElementIndex, CatalogCurve::kKeyListName, {} ) == false )
+                    return nullopt;
+                // 고치면 문서가 다시 훑여 인덱스가 바뀐다 - 곡선 원소는 더한 원소보다 앞이라 같은 인덱스로 남는다.
+                return draft.getParsed().findChildIndex( draft.get( curveElementIndex ), CatalogCurve::kKeyListName );
+            }
+
+            static string writeNumber( float32 value )
+            {
+                StringBuilder<constant::buffer::kMax32> text;
+                text.append( value );
+                return text.toString();
+            }
+
+            /** @brief 키 원소 하나를 목록 끝에 더합니다 — 곡선 · 목록 원소는 그보다 앞이라 번호가 그대로다. */
+            [[nodiscard]] static bool appendKey( CatalogChildDraft& draft, int32 listKeyIndex, float32 time, float32 value, const string& interpolation )
+            {
+                vector<CatalogXMLNewAttribute> listAttribute;
+                listAttribute.push_back( CatalogXMLNewAttribute{ "_time", writeNumber( time ) } );
+                listAttribute.push_back( CatalogXMLNewAttribute{ "_value", writeNumber( value ) } );
+                listAttribute.push_back( CatalogXMLNewAttribute{ "_interpolation", interpolation } );
+                return draft.appendChild( listKeyIndex, CatalogCurve::kKeyElementName, listAttribute );
             }
 
             /** @brief 속성 값을 실수로 읽습니다. 없거나 숫자가 아니면 false 입니다. */
@@ -321,20 +348,15 @@ namespace sw::editor
             return false;
         }
         // 초안이 실패 이유를 문서의 상태 글에 남긴다.
-        CatalogChildDraft draft{ inoutDocument.getText(), curveElementIndex, inoutDocument };
-        optional<int32>   listKeyIndex = draft.getParsed().findChildIndex( draft.get( curveElementIndex ), kKeyListName );
+        CatalogChildDraft     draft{ inoutDocument.getText(), curveElementIndex, inoutDocument };
+        const optional<int32> listKeyIndex = Internal::ensureKeyList( draft, curveElementIndex );
         if ( listKeyIndex.has_value() == false )
-        {
-            if ( draft.appendChild( curveElementIndex, kKeyListName, {} ) == false )
-                return false;
-            // 고치면 문서가 다시 훑여 인덱스가 바뀐다 - 곡선 원소는 더한 원소보다 앞이라 같은 인덱스로 남는다. 방금 더한 자식이므로 반드시 찾는다.
-            listKeyIndex = draft.getParsed().findChildIndex( draft.get( curveElementIndex ), kKeyListName );
-        }
+            return false;
 
         // 새 키의 시각과 값: 마지막 키 뒤 한 걸음에 같은 값, 키가 없으면 시각 0 값 1.
         float32                  time    = 0.0f;
         float32                  value   = Internal::kNewKeyFirstValue;
-        const CatalogXMLElement& listKey = draft.get( listKeyIndex.value() ); // 위에서 더했으면 반드시 있다
+        const CatalogXMLElement& listKey = draft.get( *listKeyIndex );
         for ( const int32 keyIndex : listKey._listChild )
         {
             const CatalogXMLElement& keyElement = draft.get( keyIndex );
@@ -347,15 +369,7 @@ namespace sw::editor
                 value = keyValue;
             }
         }
-        StringBuilder<constant::buffer::kMax32> timeText;
-        StringBuilder<constant::buffer::kMax32> valueText;
-        timeText.append( time );
-        valueText.append( value );
-        vector<CatalogXMLNewAttribute> listAttribute;
-        listAttribute.push_back( CatalogXMLNewAttribute{ "_time", timeText.toString() } );
-        listAttribute.push_back( CatalogXMLNewAttribute{ "_value", valueText.toString() } );
-        listAttribute.push_back( CatalogXMLNewAttribute{ "_interpolation", "Linear" } );
-        if ( draft.appendChild( listKeyIndex.value(), kKeyElementName, listAttribute ) == false )
+        if ( Internal::appendKey( draft, *listKeyIndex, time, value, "Linear" ) == false )
             return false;
         return inoutDocument.replaceTextChecked( draft.getText() );
     }
@@ -397,41 +411,28 @@ namespace sw::editor
         { return pLeft->_time < pRight->_time; } );
 
         CatalogChildDraft draft{ inoutDocument.getText(), curveElementIndex, inoutDocument }; // 실패 이유는 초안이 문서의 상태 글에 남긴다
-        const auto        writeNumber = []( float32 value )
-        {
-            StringBuilder<constant::buffer::kMax32> text;
-            text.append( value );
-            return text.toString();
-        };
-        const size_t sharedCount = MathUtil::min( listReadKey.size(), edited._listKey.size() );
+        const size_t      sharedCount = MathUtil::min( listReadKey.size(), edited._listKey.size() );
         for ( size_t keyIndex = 0; keyIndex < sharedCount; ++keyIndex )
         {
             // 칸 값만 고치므로 원소 번호는 그대로다.
             const FloatCurveKey& key     = edited._listKey[keyIndex];
             const int32          element = listReadKey[keyIndex]->_elementIndex;
-            const bool           bSet    = draft.setAttribute( element, "_time", writeNumber( key._time ) ) && draft.setAttribute( element, "_value", writeNumber( key._value ) ) &&
+            const bool           bSet    = draft.setAttribute( element, "_time", Internal::writeNumber( key._time ) ) && draft.setAttribute( element, "_value", Internal::writeNumber( key._value ) ) &&
                               draft.setAttribute( element, "_interpolation", Internal::getInterpolationName( key._interpolation ) );
             if ( bSet == false )
                 return false;
         }
         if ( edited._listKey.size() > listReadKey.size() )
         {
-            optional<int32> listKeyIndex = draft.getParsed().findChildIndex( draft.get( curve._elementIndex ), kKeyListName );
-            if ( listKeyIndex.has_value() == false && draft.appendChild( curve._elementIndex, kKeyListName, {} ) )
-                listKeyIndex = draft.getParsed().findChildIndex( draft.get( curve._elementIndex ), kKeyListName );
-            for ( size_t keyIndex = sharedCount; keyIndex < edited._listKey.size() && listKeyIndex.has_value(); ++keyIndex )
-            {
-                const FloatCurveKey&           key = edited._listKey[keyIndex];
-                vector<CatalogXMLNewAttribute> listAttribute;
-                listAttribute.push_back( CatalogXMLNewAttribute{ "_time", writeNumber( key._time ) } );
-                listAttribute.push_back( CatalogXMLNewAttribute{ "_value", writeNumber( key._value ) } );
-                listAttribute.push_back( CatalogXMLNewAttribute{ "_interpolation", Internal::getInterpolationName( key._interpolation ) } );
-                // 더한 키는 목록 끝이다 — 곡선 · 목록 원소는 그보다 앞이라 번호가 그대로다.
-                if ( draft.appendChild( *listKeyIndex, kKeyElementName, listAttribute ) == false )
-                    return false;
-            }
+            const optional<int32> listKeyIndex = Internal::ensureKeyList( draft, curve._elementIndex );
             if ( listKeyIndex.has_value() == false )
                 return false;
+            for ( size_t keyIndex = sharedCount; keyIndex < edited._listKey.size(); ++keyIndex )
+            {
+                const FloatCurveKey& key = edited._listKey[keyIndex];
+                if ( Internal::appendKey( draft, *listKeyIndex, key._time, key._value, Internal::getInterpolationName( key._interpolation ) ) == false )
+                    return false;
+            }
         }
         // 남는 키는 뒤 원소부터 지운다 — 앞 원소의 번호가 당겨지지 않는다.
         vector<int32> listRemoved;
