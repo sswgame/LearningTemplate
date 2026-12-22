@@ -3,6 +3,7 @@
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Client/RTSUnitViewComponent.h"
 
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 
 #include "Engine/Base/WorldOrigin.h"
 #include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
@@ -128,7 +129,7 @@ namespace sw
         const float32 moveZ       = position._z - _lastPosition._z;
         const bool    bMovingUnit = _bPlaced == SW_TRUE && pUnit->isBuilding() == false && pUnit->isResource() == false;
         if ( bMovingUnit && moveX * moveX + moveZ * moveZ > MathUtil::kEpsilon )
-            _yaw = MathUtil::atan2( moveX, moveZ );
+            _yaw = OrientationUtil::computeYaw( float3{ moveX, 0.0f, moveZ } );
         _lastPosition = position;
         pMesh->setZeroOriginPosition( position ); // RTS 월드는 절대 자리다
         pMesh->setLocalScale( scale );

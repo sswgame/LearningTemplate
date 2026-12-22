@@ -1329,12 +1329,7 @@ namespace sw
         _store.submit( [request, accountID, uniqueID, now, contextCount = _settings._reportContextCount]( IServiceStoreConnection& connection )
         { return ChatStoreRun::writeReport( connection, request, accountID, uniqueID, now, contextCount ); },
                        [this, requestTag]( ChatServiceResult result )
-        { applyReport( requestTag, result ); } );
-    }
-
-    void ChatLogic::applyReport( uint64 requestTag, ChatServiceResult result )
-    {
-        completeSimple( ChatMethod::Report::kID, requestTag, result );
+        { completeSimple( ChatMethod::Report::kID, requestTag, result ); } );
     }
 } // namespace sw
 

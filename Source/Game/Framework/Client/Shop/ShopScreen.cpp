@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Client/Shop/ShopScreen.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -19,8 +20,6 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeRegistry.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -224,9 +223,8 @@ namespace sw
         vector<hashed_string> listShown;
         for ( const ShopOffer& offer : _listOffer )
         {
-            if ( std::find( listShown.begin(), listShown.end(), offer._currency ) != listShown.end() )
+            if ( VectorUtil::addUnique( listShown, offer._currency ) == false )
                 continue;
-            listShown.push_back( offer._currency );
             listBalance.push_back( SW_LOCALIZED_MESSAGE( "Shop", "BalanceLine" ).addInteger( "amount", _pProvider->getBalance( offer._currency ) ).addKey( "currency", offer._currency.c_str() ).str() );
         }
         _viewModel.setBalance( LocalizedMessage::join( "  ", listBalance ) );
