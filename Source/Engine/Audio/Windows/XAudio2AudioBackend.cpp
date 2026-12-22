@@ -278,15 +278,23 @@ namespace sw
                         continue;
                     hr = pSample->ConvertToContiguousBuffer( &pBuffer );
                     pSample->Release();
-                    if ( FAILED( hr ) || pBuffer == nullptr )
+                    // 버퍼가 없는 샘플(E_UNEXPECTED)에는 잃을 소리가 없다. 그 밖의 실패는 구간이 빠진 PCM 을 성공으로 두지 않는다.
+                    // https://learn.microsoft.com/en-us/windows/win32/api/mfobjects/nf-mfobjects-imfsample-converttocontiguousbuffer
+                    // https://learn.microsoft.com/en-us/windows/win32/api/mfobjects/nf-mfobjects-imfmediabuffer-lock
+                    if ( hr == E_UNEXPECTED )
                         continue;
-                    BYTE* pData{ nullptr };
-                    DWORD maxLength     = 0;
-                    DWORD currentLength = 0;
-                    pBuffer->Lock( &pData, &maxLength, &currentLength );
-                    const bool bFits    = AudioPCM::kDecodeLimits.allowsAppendedBytes( pcm._listData.size(), currentLength );
-                    const bool bHasData = pData != nullptr && currentLength > 0;
-                    if ( bFits && bHasData )
+                    BYTE*      pData{ nullptr };
+                    DWORD      currentLength = 0;
+                    const bool bLocked       = SUCCEEDED( hr ) && pBuffer != nullptr && SUCCEEDED( pBuffer->Lock( &pData, nullptr, &currentLength ) );
+                    if ( bLocked == false )
+                    {
+                        if ( pBuffer != nullptr )
+                            pBuffer->Release();
+                        pReader->Release();
+                        return false;
+                    }
+                    const bool bFits = AudioPCM::kDecodeLimits.allowsAppendedBytes( pcm._listData.size(), currentLength );
+                    if ( bFits && currentLength > 0 )
                         pcm._listData.insert( pcm._listData.end(), pData, pData + currentLength );
                     pBuffer->Unlock();
                     pBuffer->Release();

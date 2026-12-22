@@ -74,11 +74,3 @@ namespace sw
     // 8 비트 모노(프레임당 1 바이트)라도 바이트 상한 안의 PCM 은 프레임 수 상한 안이다 — `AudioClipData::convertPCM` 이 바이트만 본다.
     static_assert( AudioPCM::kDecodeLimits._maxByteCount <= AudioPCM::kDecodeLimits._maxCount, "decoded PCM within the byte limit must fit a uint32 frame count" );
 } // namespace sw
-
-namespace sw
-{
-    struct AudioStreamInfo;
-
-    class IAudioStreamDecoder;
-
-} // namespace sw

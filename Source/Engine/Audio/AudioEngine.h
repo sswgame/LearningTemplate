@@ -417,7 +417,7 @@ namespace sw
         void applyCommands();
         /** @brief 명령 하나를 적용합니다. */
         void applyCommand( Command& command );
-        /** @brief 클립 재생 명령으로 보이스를 잡고 클립 불러오기를 시작합니다. 보이스가 없으면 경고하고 버립니다. */
+        /** @brief 클립 재생 명령으로 보이스를 잡고 클립 불러오기를 시작합니다. 보이스가 없으면 버립니다(버린 수는 발행 상태의 통계에 센다). */
         void applyPlayClip( const Command& command );
         /** @brief 게임 일시정지가 버스 @p busIndex 의 소리를 세웠는가입니다(오디오 스레드). */
         bool isBusHeldByGamePause( uint32 busIndex ) const;

@@ -363,7 +363,7 @@ namespace sw
         {
             const AudioGraph::Node&         node                              = listNode[binding._nodeIndex];
             const AudioEffectParameterInfo& info                              = AudioGraphRegistry::getNodeType( node._type )._pParameter[binding._parameterIndex];
-            const float32                   value                             = binding._curve.evaluate( _listParameterValue[binding._inputIndex] ).value_or( info._defaultValue );
+            const float32                   value                             = *binding._curve.evaluate( _listParameterValue[binding._inputIndex] ); // validate 가 빈 곡선을 거절했다
             getBlockParameters( binding._nodeIndex )[binding._parameterIndex] = MathUtil::clamp( value, info._minValue, info._maxValue );
         }
     }
