@@ -194,7 +194,7 @@ class ReferencePart(RulePart):
         """
         인덱스 전체의 끊어진 참조 — 지우거나 옮긴 에셋을 가리키던 다른 파일(역참조)까지 잡으려고 판정은 늘 전체로 낸다.
         참조 파일마다 뽑은 경로는 블롭 id 를 키로 한 색인(`index_cache`)에 두어 바뀐 파일만 다시 읽는다. 커밋 훅은 Content · Config · CMake 참조 파일이 바뀌었을 때만 돈다
-        (칸 목록이 바뀌면 `inputs` 가 저장소 전체로 돌린다).
+        (규칙 파일이 바뀌면 `inputs` 가 저장소 전체로 돌린다. 빌드가 표를 바꾼 뒤의 전체 검사는 preflight 의 `lint assets --all` 이다).
         """
         table_path = find_field_table(self.root)
         if table_path is None:

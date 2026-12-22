@@ -571,9 +571,9 @@ endfunction()
 
 # 3)과 4)의 몸통 — 리플렉션 단계가 전역 속성 PROPERTY 에 `<주인>|<타깃>|<목록 경로>` 로 적은 목록을 입력 파일 INPUT_LIST(`<주인>\t<목록 경로>` 줄)로 쓰고,
 # `py Scripts <COMMAND_NAME> --inputs … [EXTRA_ARG…] --stamp …` 를 도는 ALL 타깃 TARGET 을 세운다. 목록이 비었으면 아무것도 세우지 않는다.
-# BYPRODUCTS 는 그 명령이 스탬프 말고 쓰는 파일이다(지워지면 다시 돈다).
+# ALWAYS 는 스탬프 없이 빌드마다 돈다(산출물 BYPRODUCTS 를 다른 빌드 폴더도 쓸 때). 스크립트는 내용이 같으면 쓰지 않는다.
 function(sw_add_reflection_list_step_internal)
-	cmake_parse_arguments(ARG "" "PROPERTY;TARGET;INPUT_LIST;STAMP;COMMAND_NAME;SCRIPT;COMMENT" "EXTRA_ARG;BYPRODUCTS" ${ARGN})
+	cmake_parse_arguments(ARG "ALWAYS" "PROPERTY;TARGET;INPUT_LIST;STAMP;COMMAND_NAME;SCRIPT;COMMENT" "EXTRA_ARG;BYPRODUCTS" ${ARGN})
 	get_property(list_entry GLOBAL PROPERTY ${ARG_PROPERTY})
 	if(NOT list_entry)
 		return()
@@ -593,15 +593,19 @@ function(sw_add_reflection_list_step_internal)
 	string(REPLACE ";" "\n" input_text "${list_input_line}")
 	sw_write_file_if_changed("${ARG_INPUT_LIST}" "${input_text}
 ")
-	add_custom_command(
-		OUTPUT "${ARG_STAMP}"
-		BYPRODUCTS ${ARG_BYPRODUCTS}
-		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" ${ARG_COMMAND_NAME} --inputs "${ARG_INPUT_LIST}" ${ARG_EXTRA_ARG} --stamp "${ARG_STAMP}"
-		DEPENDS ${list_input_file} "${ARG_INPUT_LIST}" "${CMAKE_SOURCE_DIR}/Scripts/${ARG_SCRIPT}"
-		COMMENT "${ARG_COMMENT}"
-		VERBATIM
-	)
-	add_custom_target(${ARG_TARGET} ALL DEPENDS "${ARG_STAMP}")
+	set(run_command "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" ${ARG_COMMAND_NAME} --inputs "${ARG_INPUT_LIST}" ${ARG_EXTRA_ARG} --stamp "${ARG_STAMP}")
+	if(ARG_ALWAYS)
+		add_custom_target(${ARG_TARGET} ALL COMMAND ${run_command} BYPRODUCTS ${ARG_BYPRODUCTS} COMMENT "${ARG_COMMENT}" VERBATIM)
+	else()
+		add_custom_command(
+			OUTPUT "${ARG_STAMP}"
+			COMMAND ${run_command}
+			DEPENDS ${list_input_file} "${ARG_INPUT_LIST}" "${CMAKE_SOURCE_DIR}/Scripts/${ARG_SCRIPT}"
+			COMMENT "${ARG_COMMENT}"
+			VERBATIM
+		)
+		add_custom_target(${ARG_TARGET} ALL DEPENDS "${ARG_STAMP}")
+	endif()
 	add_dependencies(${ARG_TARGET} ${list_gen_target})
 	set_target_properties(${ARG_TARGET} PROPERTIES FOLDER "Reflection")
 endfunction()
@@ -616,13 +620,15 @@ function(sw_add_asset_reference_field_list)
 	if(SW_SHIPPING_BUILD)
 		return()
 	endif()
-	# 서버 구성은 렌더 칸을 짓지 않는다. 더하기만 해 클라이언트가 쓴 칸을 지우지 않는다.
+	# 모든 칸을 짓는 구성(Game 타깃 · 동적 모듈)만 주인의 줄을 갈아 끼운다. 서버 · Client · 정적 구성(웹 · Android 는 에디터가 없다)은 더하기만 해 다른 구성이 쓴 칸을 지우지 않는다.
 	set(merge_option "")
-	if(SW_TARGET_TYPE STREQUAL "Server")
+	if(SW_STATIC_MODULES OR NOT SW_TARGET_TYPE STREQUAL "Game")
 		set(merge_option --add-only)
 	endif()
 	set(table_file "${CMAKE_SOURCE_DIR}/${SW_FILE_ASSET_REFERENCE_FIELD_TABLE}")
+	# 표는 빌드 폴더들이 함께 쓴다. 스탬프를 두면 다른 구성이 다시 만든 부분 표를 이 구성이 고치지 못해 빌드마다 돈다.
 	sw_add_reflection_list_step_internal(
+		ALWAYS
 		PROPERTY SW_ASSET_REFERENCE_FIELD_LISTS
 		TARGET AssetReferenceFieldList
 		INPUT_LIST "${CMAKE_BINARY_DIR}/generated/AssetReferenceFieldInputs.list"
@@ -634,7 +640,7 @@ function(sw_add_asset_reference_field_list)
 		BYPRODUCTS "${table_file}"
 	)
 	# 표를 읽는 실행 파일(에디터 · 쿠킹)만 지어도 표가 있게 한다.
-	foreach(host IN ITEMS App Server)
+	foreach(host IN ITEMS App Server OnlineLoadBot)
 		if(TARGET ${host} AND TARGET AssetReferenceFieldList)
 			add_dependencies(${host} AssetReferenceFieldList)
 		endif()

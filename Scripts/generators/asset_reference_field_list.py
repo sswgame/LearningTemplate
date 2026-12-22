@@ -9,7 +9,7 @@ Scripts/generators/asset_reference_field_list.py
 - 표는 주인(`CONTENT_OWNER` — 엔진은 빈 글, 게임은 `game:<폴더>`)별이다. 한 구성은 게임 하나만 지으므로 이 구성이 짓는 주인의 줄만 갈아 끼우고 나머지는 그대로 둔다.
   저장소에서 지운 게임(`Source/Game/Samples/<폴더>` 없음)의 줄은 아무 구성도 다시 짓지 않으므로 여기서 뺀다.
 - 낡음은 `App --check-asset-refs` 가 리플렉션과 표를 대조해 잡는다. 내용이 같으면 쓰지 않는다.
-- 서버 구성은 렌더 칸을 짓지 않는다. `--add-only` 로 있던 줄에 더하기만 한다(서버만 지은 새 체크아웃도 표가 있고, 클라이언트가 쓴 칸은 지우지 않는다).
+- 칸을 일부만 짓는 구성(서버 · Client · 정적)은 `--add-only` 로 있던 줄에 더하기만 한다(서버만 지은 새 체크아웃도 표가 있고, 다른 구성이 쓴 칸은 지우지 않는다).
 - 여러 빌드 폴더가 동시에 갱신한다(구성 · 게임마다). 읽기 → 합치기 → 쓰기를 프로세스 사이 잠금 하나로 묶고 원자 교체로 쓴다(`common.shared_file_update`) —
   예전에는 둘이 같은 옛 표를 읽고 차례로 덮어 앞 빌드의 주인 줄을 잃었다. 회귀 검사: `Scripts/generators/tests/test_asset_reference_field_list.py`(CTest `Scripts.AssetReferenceFieldList`).
 """
@@ -99,7 +99,7 @@ class AssetReferenceFieldListCommand(Command):
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--inputs", type=Path, required=True, help="CMake 가 쓴 `<주인>\\t<목록>` 줄 파일")
         parser.add_argument("--output", type=Path, required=True, help="경로 칸 표")
-        parser.add_argument("--add-only", action="store_true", help="있던 줄에 더하기만 한다(칸을 일부만 짓는 서버 구성)")
+        parser.add_argument("--add-only", action="store_true", help="있던 줄에 더하기만 한다(칸을 일부만 짓는 구성)")
         parser.add_argument("--stamp", type=Path, required=True, help="마치면 건드리는 파일(빌드 의존)")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
