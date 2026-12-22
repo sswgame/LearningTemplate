@@ -79,7 +79,7 @@ namespace sw::editor
     /**
      * @struct EditorViewTargetState
      * @brief 게임 스레드가 가진 뷰 렌더 타깃 하나를 UI 가 읽는 값입니다 — 그릴 ImGui 텍스처 id, 렌더 타깃 핸들, 지금 크기와 마지막으로 요청한 크기.
-     * @details 게임 → UI 방향의 스냅샷이다(`EditorRenderViewSubsystem::publishTargetStates`). UI 는 이 값만 읽고, 타깃을 만들거나 바꾸려면 명령을 보낸다(`EditorUICommandKind::FitViewTarget` · `FitPreviewTarget`).
+     * @details 게임 → UI 방향의 스냅샷이다. UI 는 이 값만 읽고, 타깃을 만들거나 바꾸려면 명령을 보낸다(`EditorUICommandKind::FitViewTarget` · `FitPreviewTarget`).
      */
     struct SW_EDITOR_API EditorViewTargetState
     {

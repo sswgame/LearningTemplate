@@ -2,7 +2,7 @@
  * @file ContentBrowserCollectionStore.h
  * @brief 콘텐츠 브라우저의 저장 검색과 에셋 컬렉션입니다. 줄 단위 텍스트로 읽고 쓰며 ImGui 에 의존하지 않습니다(단위 테스트가 본다).
  * @details 언리얼 콘텐츠 브라우저의 Collections(로컬 · 공유) · 유니티 Project 창의 Saved Searches 와 같은 자리다.
- *          로컬 것은 에디터 상태 폴더의 `ContentBrowserCollectionStore.txt`, 공유 것은 프로젝트의 `Config/Editor/ContentCollections.txt`(커밋한다)에 둔다.
+ *          로컬 것은 에디터 상태 폴더의 `ContentBrowserCollectionStore.txt`, 공유 것은 프로젝트의 `ContentCollections.txt`(`Config/Editor`, 커밋한다)에 둔다.
  *          줄 형식: `search<TAB>이름<TAB>종류 필터 라벨<TAB>검색 글` · `collection<TAB>이름<TAB>에셋 참조`(에셋마다 한 줄). 빈 줄은 건너뛴다.
  *          에셋 참조는 GUID(`guid:<32자>`)다. 옮겨도 이어지고, 옛 경로 줄은 읽을 때 GUID 로 풀려 다음 저장부터 GUID 로 적힌다. 언리얼 컬렉션은 경로를 들고 리다이렉터로 옮김을 따라가지만, 여기는 Godot 4 의 `uid://` 처럼 정체성을 든다.
  *          읽지 못했거나 모르는 줄(병합 충돌 표시 · 새 판의 줄)이 있는 파일은 덮지 않는다 — 읽은 것만 다시 쓰면 나머지를 잃는다.

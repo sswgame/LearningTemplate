@@ -1227,7 +1227,7 @@ namespace sw
         RHIBindlessIndexAllocator                                                                                                                                        _textureUAVIndexAllocator; ///< RW 텍스처 배열 원소 번호(`_bindless._mutex` 아래)
         /**
          * @brief 기록 경로가 버퍼 번호로 읽는 원본 버퍼 핸들입니다(SRV/CB 와 UAV 각각, 번호마다 한 칸 · 크기 고정).
-         * @details 바인딩마다 `_bindless._mutex` 읽기 락과 등록표 · 상수 버퍼 크기 해시 맵을 거치던 것을 걷어 낸 자리다(DX12 `BindlessReadSlot` 과 같은 모양).
+         * @details 바인딩마다 `_bindless._mutex` 읽기 락과 등록표 · 상수 버퍼 크기 해시 맵을 거치던 것을 걷어 낸 자리다(DX12 `RHIBindlessReadSlot` 과 같은 모양).
          *          쓰기(등록 · 해제)는 배타 락 아래에서 하고 읽기는 락 없이 acquire 로 본다. 해제와 겹친 읽기가 옛 핸들을 받아도 핸들 표의 세대가 지운 버퍼를 가리고,
          *          버퍼 메모리는 GPU 펜스 뒤에 놓인다. 표가 늘지 않으므로 게임 스레드의 등록이 기록과 겹쳐도 읽는 쪽 참조가 매달리지 않는다.
          */

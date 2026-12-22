@@ -135,7 +135,7 @@ SW_TEST_CASE( FileTest, TrimTrailingSlashesKeepsRoots )
 /**
  * @brief [FileTest] 디스크 경로의 포함 판정은 OS 대소문자 규칙을 따른다 — Windows 는 대소문자만 다른 폴더를 같은 폴더로, POSIX 는 다른(바깥) 폴더로 본다.
  *        이름만 겹치는 옆 폴더 · 구분자 차이 · 끝 구분자는 OS 와 무관하고, 돌려주는 상대 경로는 원래 철자다
- * @details 변이: 비교를 소문자로 접으면(예전 `normalizePath` · `bIgnoreCase=true`) POSIX 에서 `Content/SCRATCH` 가 `Content/scratch` 아래로 보여 이 시험이 진다.
+ * @details 변이: 비교를 소문자로 접으면(예전 `normalizePath` · `bIgnoreCase=true`) POSIX 에서 대문자 `SCRATCH` 폴더가 `scratch` 아래로 보여 이 시험이 진다.
  */
 SW_TEST_CASE( FileTest, PathContainmentFollowsTheOSCaseRule )
 {

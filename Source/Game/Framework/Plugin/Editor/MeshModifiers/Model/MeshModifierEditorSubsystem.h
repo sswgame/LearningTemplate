@@ -60,7 +60,7 @@ namespace sw::editor
         MeshModifierEditorSubsystem();
         ~MeshModifierEditorSubsystem() override;
 
-        /** @brief 에디터 범위에 걸린 세션입니다. 프레임 앞 sync 전이면 nullptr 입니다. 패널 View 가 작업 공간 헤더(`EditorService.h`) 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
+        /** @brief 에디터 범위에 걸린 세션입니다. 프레임 앞 sync 전이면 nullptr 입니다. 패널 View 가 작업 공간 헤더 없이 찾는 창구다(`docs/agents/EditorUI.md` MVVM). */
         [[nodiscard]] static MeshModifierEditorSubsystem* find();
         /** @brief 메인 씬에서 선택한 오브젝트를 대상으로 둡니다(`setTarget` — 모델링 도구는 레벨의 오브젝트를 고친다, 언리얼 Modeling Mode 는 레벨 선택). */
         [[nodiscard]] expected<void> setTargetFromSelection();
@@ -278,7 +278,7 @@ namespace sw::editor
         vector<float4>              _listGPUProgram;
         int32                       _gpuBlockingIndex;
         MeshModifierMesh            _previewMesh;
-        MeshModifierMesh            _stagePreviewMesh;          ///< 고른 모디파이어까지만 건 결과(`makeStagePreviewSegments`)
+        MeshModifierMesh            _stagePreviewMesh;          ///< 고른 모디파이어까지만 건 결과
         MeshModifierMesh            _prefixMesh;                ///< 고른 모디파이어 앞까지 건 결과(앞부분 캐시, `updatePrefixCache`)
         vector<AABB>                _listPrefixInputBounds;     ///< 앞부분을 거는 동안 모은 입력 상자(GPU 프로그램용)
         vector<vector<float32>>     _listPrefixInputWeight;     ///< 앞부분을 거는 동안 모은 모디파이어별 입력 가중치(GPU 프로그램의 정점별 세기 표)

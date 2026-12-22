@@ -567,7 +567,7 @@ namespace sw
             }
             catch ( ... )
             {
-                // 생성자가 던지면 소유자가 아직 없다 — 블록을 여기서 풀고 다시 던진다(옛 `sw_new` 의 짝 operator delete 가 하던 일).
+                // 생성자가 던지면 소유자가 아직 없다 — 블록을 여기서 풀고 다시 던진다(operator delete 짝이 없다).
                 Memory::free( pMem );
                 throw;
             }

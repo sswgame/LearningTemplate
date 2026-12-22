@@ -23,7 +23,7 @@ namespace sw
 
         PROPERTY( Required, Tooltip = "Two-phase occlusion: re-test the instances the last-frame HZB rejected against an HZB built from this frame's depth prepass, and draw the ones now visible" )
         bool _bTwoPhase{};
-        // 상한 4 는 스레드 하나가 읽는 4 x 4 = 16 텍셀이다(gpu_cull.hlsl `kMaxHZBFootprint`).
+        // 상한 4 는 스레드 하나가 읽는 4 x 4 = 16 텍셀이다(gpu_cull.hlsl 의 HZB 발자국).
         PROPERTY( Required, Min = 1, Max = 4, Tooltip = "HZB texels read per axis by one occlusion test, in [1, 4] - the mip is picked so the screen rect spans at most this many texels (2 reads 2 x 2)" )
         uint32 _footprintTexels{ 0 };
         PROPERTY( Required, Min = 0.0, Tooltip = "NDC depth bias, >= 0 - an instance is occluded only when its nearest depth is farther than the HZB max depth plus this" )

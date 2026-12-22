@@ -430,7 +430,7 @@ namespace
             }
         }
 
-        /** @brief 같은 프로세스 호출 하나를 끝까지 돌립니다. 결과는 `_lastOutcome` 에 남는다(공통 범주면 응답은 빈 값이다). */
+        /** @brief 같은 프로세스 호출 하나를 끝까지 돌립니다. 결과는 `_sink` 에 남는다(공통 범주면 응답은 빈 값이다). */
         EconomyCallReply call( uint16 method, AccountID accountID, const EconomyCall* pCall = nullptr )
         {
             EconomyCall call = pCall != nullptr ? *pCall : EconomyCall{ kNow };

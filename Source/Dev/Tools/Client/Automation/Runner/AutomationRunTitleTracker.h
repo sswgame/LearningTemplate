@@ -64,7 +64,7 @@ namespace sw
         string                _game{};              ///< 게임 이름(`GameSelection::getName` — 보고 · 멈춤 기록의 칸, 재현 명령에는 적지 않는다)
         string                _backendName{};       ///< RHI 백엔드 이름(`DirectX12` · `Vulkan` …, `-gv_rhiBackend=` 값). 비면 적지 않는다(창 없는 호스트)
         string                _scenarioArgument{};  ///< `-scenario=` 값(쉼표 목록 그대로). 비면 재현 명령을 만들지 않는다
-        vector<string>        _listExtraArgument{}; ///< `-gv_name=value` 처럼 앞의 `-` 까지 든 인자
+        vector<string>        _listExtraArgument{}; ///< `-gv_<이름>=<값>` 처럼 앞의 `-` 까지 든 인자
         bool                  _bEditor{ false };
         ScenarioFailurePolicy _failurePolicy{}; ///< `KeepGoing` 이면 `-scenario-keep-going` 을 붙인다(값 초기화는 `StopAtFailure`)
     };

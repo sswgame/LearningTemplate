@@ -500,7 +500,7 @@ SW_TEST_CASE( NetEndpointTest, WireVersionMismatchIsRefusedWithReason )
 /**
  * @brief [NetEndpointTest] 서버의 `Accepted` 를 잃어도 클라이언트는 서버가 준 자기 번호를 안다 — 먼저 온 데이터 패킷으로는 연결로 치지 않고 응답을 다시 보내 수락을 받는다
  * @details 첫 데이터 패킷이 수락을 대신하면 번호가 영구히 −1 로 남는다(수락은 다시 오지 않는다). 락스텝 · 롤백은 그 번호 + 1 을 플레이어 번호로 써서
- *          서버가 그 클라이언트의 입력을 위조로 버리고 판이 멈춘다(`NetSimHarnessTest.LostAcceptedStillGivesLockstepPlayersTheirNumber`).
+ *          서버가 그 클라이언트의 입력을 위조로 버리고 판이 멈춘다.
  */
 SW_TEST_CASE( NetEndpointTest, LostAcceptedStillReportsClientIndex )
 {

@@ -28,7 +28,7 @@ namespace
     };
 
     /**
-     * @brief 내려받은 스캔 에셋처럼 이미지를 원본 옆이 아닌 텍스처 원본 폴더(`Content_Raw/textures/`)에 두고 `../` 로 가리키는 glTF 를 만들어 읽습니다.
+     * @brief 내려받은 스캔 에셋처럼 이미지를 원본 옆이 아닌 텍스처 원본 폴더(`Content_Raw` 의 `textures/`)에 두고 `../` 로 가리키는 glTF 를 만들어 읽습니다.
      * @param bOcclusionInORM true 면 가림 텍스처가 ORM 과 같은 이미지다(glTF 의 ORM 묶음), false 면 가림이 없다(Poly Haven).
      */
     bool parseScanLikeGltf( const AbsolutePath& root, bool bOcclusionInORM, ParsedGltf& outParsed, AbsolutePath& outSourcePath )

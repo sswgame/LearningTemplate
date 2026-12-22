@@ -273,7 +273,6 @@ namespace sw
      *            (`engine/settings/datacatalogreferences.xml` 의 `Schedules`)가 보고, 깨지면 로드 · 쿠킹 실패다.
      *          - 코드 등록 이름(활동 — 블록 `activity` · NPC `idle`)은 표로 적을 수 없어 이 카탈로그가 본다(`validateActivityNames`). 모르면 오류이고 로드 실패다.
      *          - 원소 자기 칸의 오류(모르는 속성 · 원소, 요일 · 계절 · 날씨, 시각, 시작 ≥ 끝, 겹치는 블록)는 경고하고 그 항목을 뺀다. 아키타입 순환은 부모를 끊는다.
-     *          `ResourceDataSchemaTest` 가 그 경고도 실패로 잡는다.
      */
     class SW_GAME_API ScheduleCatalog : public XMLCatalog<ScheduleCatalog>
     {

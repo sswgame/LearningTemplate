@@ -24,7 +24,7 @@ namespace sw
     // 층마다의 인자 표(`Core/CommandLine/ArgumentList.xxx` · `EngineDevArgumentList.xxx` · `DevToolsArgumentList.xxx`)가 정본이다.
     /** @brief 자동화 산출물(시나리오 보고 · 로그 · 사진 · 녹화)을 쓰는 폴더이며 작업 폴더 기준입니다(손 실행과 CTest 모두 `Bin`). 시나리오의 산출물은 그 아래 `<시나리오 name>/<프로세스>/` 에 쌓인다 — 병렬 실행이 겹치지 않는다. */
     inline constexpr const utf8* kAutomationOutputFolder = "Saved/Automation";
-    /** @brief `kAutomationOutputFolder` 의 절대 경로입니다(`ProcessRoots` 의 실행 산출물 루트 기준 - 작업 폴더를 보지 않는다). 디스크에 쓰는 경로는 이것에서 만든다 — 상대 경로는 에셋 id 입구에서 id 로 읽힌다(`FileUtil::getSavedFolderPath`). */
+    /** @brief `kAutomationOutputFolder` 의 절대 경로입니다(`ProcessRoots` 의 실행 산출물 루트 기준 - 작업 폴더를 보지 않는다). 디스크에 쓰는 경로는 이것에서 만든다 — 상대 경로는 에셋 id 입구에서 id 로 읽힌다. */
     SW_DEV_ENGINE_API AbsolutePath makeAutomationOutputFolderPath();
     /**
      * @brief 단계 값 안에서 이 실행의 산출물 폴더(`Saved/Automation/<시나리오>/<프로세스>`)를 가리키는 자리 표시입니다(`{out}/temp.animgraph.xml`).
@@ -46,7 +46,7 @@ namespace sw
 
     /**
      * @brief 시나리오 경로의 이름 줄기(`dev/automation/testbed/fog.scenario.xml` → `fog`)입니다 — 보고 · 로그 · 에디터 상태 폴더 이름의 앞머리(`<줄기>_<백엔드>`)입니다.
-     * @details 마지막 `/` 뒤 파일 이름의 첫 `.` 앞입니다. 스크립트(`ScenarioDeclaration.stem`)가 같은 규칙을 쓴다.
+     * @details 마지막 `/` 뒤 파일 이름의 첫 `.` 앞입니다. 스크립트가 같은 규칙을 쓴다.
      */
     SW_DEV_ENGINE_API string getAutomationScenarioStem( string_view path );
 
@@ -274,7 +274,7 @@ namespace sw
         vector<AutomationAttribute>     _listLaunchVariable{}; ///< 루트 아래 `<Launch variable value>`(여럿 가능). 첫 씬 · 렌더 파이프라인처럼 시작한 뒤에는 바꿀 수 없는 기동 때 값
         vector<string>                  _listRequiredModule{}; ///< 루트 `needsModule="A,B"` — 이 모듈이 모두 켜진 빌드에서만 돈다. 하나라도 없으면 건너뜀이다(언리얼에서 끈 플러그인의 테스트가 없는 것과 같다)
         optional<AutomationLoad>        _load{};               ///< 부하 선언(`<Load>`), 없으면 부하 시나리오가 아니다. 부하 시나리오는 `<Pass/>` 를 두지 않고 측정 창과 단계가 둘 다 끝나면 끝나며 `timeoutFrames` 를 보지 않는다
-        /** @brief 에디터를 켠 실행(`-EnableEditor`)에서 도는 시나리오입니다(루트 `editor="true"`). 테스트(`AppScenarioTest`)가 인자를 고른다. `dev/automation/engine/editor/` 의 시나리오는 폴더가 이미 에디터 실행이라 적지 않는다. */
+        /** @brief 에디터를 켠 실행(`-EnableEditor`)에서 도는 시나리오입니다(루트 `editor="true"`). 띄우는 쪽이 인자를 고른다. `dev/automation/engine/editor/` 의 시나리오는 폴더가 이미 에디터 실행이라 적지 않는다. */
         bool _bRequiresEditor{ false };
         /**
          * @brief 무인 실행(`-unattended`)에서도 그린 프레임을 화면에 내보내는 시나리오입니다(루트 `present="true"`). 표시 경로 자체(스왑체인 획득 · 표시 · 크기 · 최소화)를 보는 시나리오가 쓴다.
@@ -293,7 +293,7 @@ namespace sw
          */
         bool _bRequiresForeground{ false };
 
-        /** @brief `_listLaunchVariable` 을 명령줄 인자(`-gv_a=1 -gv_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(`AppScenarioTest`, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
+        /** @brief `_listLaunchVariable` 을 명령줄 인자(`-gv_a=1 -gv_b=x`)로 씁니다. 선언이 없으면 빈 글입니다. 띄우는 쪽(ctest, 손 실행)이 명령줄에 붙이고, 실행기는 시작할 때 값이 같은지 보고 다르면 읽기 오류로 멈춘다. */
         string makeLaunchArguments() const;
     };
 } // namespace sw

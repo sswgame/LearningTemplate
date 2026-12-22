@@ -28,7 +28,7 @@ namespace sw::editor
         static bool drawPrefab( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
         static bool drawScene( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
         static bool drawShader( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
-        /** @brief 텍스처를 아직 읽지 못했을 때의 체크무늬 위 액자입니다(읽으면 브라우저가 텍스처 자체를 그린다 — `hasImagePreview`). */
+        /** @brief 텍스처를 아직 읽지 못했을 때의 체크무늬 위 액자입니다(읽으면 브라우저가 텍스처 자체를 그린다). */
         static bool drawTexture( ImDrawList* pDrawList, const float2& minPosition, const float2& maxPosition );
     };
 } // namespace sw::editor

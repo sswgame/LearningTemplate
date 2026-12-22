@@ -369,7 +369,7 @@ ENTRY = "#pragma once\nnamespace sw\n{\nstruct ModuleEntry\n{\n    int32 _id;\n}
 
 
 def forward_candidates(header: str, catalog: str = CATALOG) -> list[str]:
-    """`Host/Loader.h`(@p header) 가 `Host/Catalog.h`(@p catalog) 를 include 한다. Catalog 는 `Core/Entry.h` 를 거쳐 끌어온다."""
+    """`Host/<로더>.h`(@p header) 가 `Host/<카탈로그>.h`(@p catalog) 를 include 한다. 카탈로그는 `Core/<항목>.h` 를 거쳐 끌어온다."""
     texts = {"Host/Loader.h": header, "Host/Catalog.h": catalog, "Core/Entry.h": ENTRY}
     edges = {"Host/Loader.h": ["Host/Catalog.h"], "Host/Catalog.h": ["Core/Entry.h"], "Core/Entry.h": []}
     provided = {path: collect_provided_names(text) for path, text in texts.items()}

@@ -43,7 +43,7 @@ namespace sw
     enum class TextureResidency : uint8
     {
         Full = 0,      ///< 품질 설정(`-gv_textureMipDrop`)이 남긴 밉 사슬 전부
-        StreamingBase, ///< 아래쪽 밉만(밉 0 의 짧은 변이 `Texture2D::kMinMipDropExtent` 근처) — 위쪽 밉은 `upgradeResidency` 가 뒤에 올린다
+        StreamingBase, ///< 아래쪽 밉만(밉 0 의 짧은 변이 `Texture2D::kMinMipDropExtent` 근처) — 위쪽 밉은 `finishUpgradeResidency` 가 뒤에 올린다
     };
 } // namespace sw
 
@@ -109,7 +109,7 @@ namespace sw
                                                            int32 qualityMipDrop, AsyncWait asyncWait );
         /**
          * @brief `readImage` 가 읽은 이미지를 GPU 에 업로드합니다. 디바이스를 쓰는 스레드에서만 부릅니다(DX11 즉시 컨텍스트 · GL 컨텍스트는 스레드에 묶인다).
-         * @param residency `StreamingBase` 면 아래쪽 밉만 업로드합니다 — 위쪽 밉은 `upgradeResidency` 가 같은 이미지로 뒤에 업로드합니다(`isFullyResident`).
+         * @param residency `StreamingBase` 면 아래쪽 밉만 업로드합니다 — 위쪽 밉은 `finishUpgradeResidency` 가 같은 이미지로 뒤에 업로드합니다(`isFullyResident`).
          */
         [[nodiscard]] bool loadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& image, TextureResidency residency, int32 qualityMipDrop );
         /**
@@ -212,7 +212,7 @@ namespace sw
         void prepareRHI() override;
 
         bool isRHIValid() const { return getHandle() != nullptr && getSRV() != kInvalidDescriptorIndex; }
-        /** @brief GPU 텍스처 핸들입니다. 스트리밍이 렌더 스레드에서 바꿔 끼우므로 원자값으로 읽는다(`upgradeResidency`). */
+        /** @brief GPU 텍스처 핸들입니다. 스트리밍이 렌더 스레드에서 바꿔 끼우므로 원자값으로 읽는다(`finishUpgradeResidency`). */
         RHITextureHandle getHandle() const { return _handle.load( std::memory_order_acquire ); }
         /** @brief bindless SRV 번호입니다. 게임 스레드(머티리얼)가 읽는 동안 렌더 스레드가 바꿔 끼울 수 있어 원자값으로 읽는다. */
         RHITextureSRVIndex getSRV() const { return _srv.load( std::memory_order_acquire ); }

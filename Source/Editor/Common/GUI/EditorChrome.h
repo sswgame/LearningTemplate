@@ -274,7 +274,7 @@ namespace sw::editor
         float32          _viewportYFrac{ 0.28f };
         EditorPx         _rounding{ 8.0f };
         EditorPx         _borderSize{ 1.5f };
-        float32          _bgAlpha{ 0.96f };     ///< 바탕은 테마 오버레이 색(`getOverlayBgColor`)에 이 알파를 곱한다
+        float32          _bgAlpha{ 0.96f };     ///< 바탕은 테마 오버레이 색에 이 알파를 곱한다
         float32          _borderAlpha{ 0.75f }; ///< 테두리는 테마 강조색에 이 알파를 곱한다
         uint8*           _pFocusOnOpen{ nullptr };
     };
@@ -350,7 +350,7 @@ namespace sw::editor
     public:
         /** @brief 도킹 패널을 엽니다. 거짓이면 접혔거나 탭이 가려진 상태입니다. */
         [[nodiscard]] static EditorChromeScope beginPanel( const utf8* pTitle, bool* pOpen, EditorPanelFlags flags = EditorPanelFlags::None );
-        /** @brief 지금 그리는 창(`beginPanel` 과 `endPanel` 사이)의 ImGui 창 id 입니다. */
+        /** @brief 지금 그리는 창(`beginPanel` 범위 안)의 ImGui 창 id 입니다. */
         static uint32 getCurrentWindowID();
         /** @brief 키보드 포커스가 있는 창의 뿌리 창 id 입니다(패널 안 자식 창이면 그 패널 창). 포커스 창이 없으면 0 이고, 메뉴 · 팝업이 포커스면 그 창이라 어느 패널과도 맞지 않는다. */
         static uint32 findFocusedRootWindowID();

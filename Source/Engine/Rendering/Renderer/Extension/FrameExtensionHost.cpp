@@ -165,7 +165,7 @@ namespace sw
             accepted._declarationHash        = check._declarationHash;
         }
 
-        // 2-2) 처음 보는 프로그램의 셰이더를 워커가 한 번에 데운다 — 렌더 스레드가 하나씩 컴파일하지 않는다(`FramePSOManager::createPassPSOS` 와 같은 모양).
+        // 2-2) 처음 보는 프로그램의 셰이더를 워커가 한 번에 데운다 — 렌더 스레드가 하나씩 컴파일하지 않는다(`FramePSOManager::createPassPSOs` 와 같은 모양).
         vector<RHIPipelineStateDesc>& listProgramDesc = _listScratchProgramDesc;
         listProgramDesc.clear();
         for ( const AcceptedPass& accepted : listAccepted )

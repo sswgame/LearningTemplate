@@ -39,7 +39,7 @@ namespace sw
         string            _text;
         /**
          * @brief 텍스트 형식에 적힌 이름 그대로입니다(타입이 모르는 키, 태그, 속성). 경고에 출력하는 데만 씁니다.
-         *        안쪽 원소(컴포넌트, 구조체 필드)의 이름은 그 타입 이름이 앞에 붙습니다(`SpriteComponent._clipPth`).
+         *        안쪽 원소(컴포넌트, 구조체 필드)의 이름은 그 타입 이름이 앞에 붙습니다(`SpriteComponent.<모르는 이름>`).
          * @details 파일의 모르는 이름은 전역 이름 테이블에 넣지 않으므로 `_name` 이 비고 해시만 남는다. 그대로는 "어느 필드를 버렸나"를
          *          말할 수 없다. 바이너리는 이름을 싣지 않아 항상 비어 있다.
          */
@@ -54,7 +54,7 @@ namespace sw
         // orphan 을 만드는 곳은 아래 셋뿐이다. 세 형식의 객체 읽기는 `ObjectReadSession::appendOrphan` 으로만 목록에 넣는다(읽기 한 번의 개수 · 바이트 상한).
         /**
          * @brief 텍스트 형식에 적힌 모르는 이름(JSON 키 · XML 태그 · 속성) 하나의 원문 @p text 입니다.
-         * @details 파일의 모르는 이름을 전역 이름 표에 넣지 않는다. 아는 이름이면 그것을, 아니면 해시만 든다. @p pOwnerTypeName 이 있으면 경고에 찍을 이름 앞에 붙는다(`SpriteComponent._clipPth`).
+         * @details 파일의 모르는 이름을 전역 이름 표에 넣지 않는다. 아는 이름이면 그것을, 아니면 해시만 든다. @p pOwnerTypeName 이 있으면 경고에 찍을 이름 앞에 붙는다(`SpriteComponent.<모르는 이름>`).
          */
         [[nodiscard]] static SchemaOrphanValue makeUnknownName( string_view writtenName, const utf8* pOwnerTypeName, string text );
         /** @brief 타입에 있는데 읽지 못한 칸 @p prop 의 텍스트 원문입니다(JSON · XML). 칸이 어느 깊이에든 비밀을 품으면(`SecretShape::hasSecret`) 원문을 지우고 가린 글만 든다. */

@@ -194,7 +194,7 @@ namespace sw
         string                 _blendPreset;                               ///< 블렌드 프리셋 이름입니다. 저장용 — 값은 `_renderStateOverride` 에 풀려 있다
         RenderStateOverride    _renderStateOverride;                       ///< 패스의 렌더 상태 위에 덮는 칸입니다(표: `docs/agents/Rendering.md`). 프리셋이 없으면 블렌드 칸 `[0, _blendTargetCount)` 가 `.material` 의 `_listBlendTarget` 이다
         MaterialPermutationDef _permutations;
-        /** @brief 부모 머티리얼(`.material` 루트의 `_base`)입니다. 비어 있지 않으면 위 칸은 부모를 펼친 값이고, 저장은 부모와 다른 칸만 적는다(`MaterialXML::makeParentDelta`). */
+        /** @brief 부모 머티리얼(`.material` 루트의 `_base`)입니다. 비어 있지 않으면 위 칸은 부모를 펼친 값이고, 저장은 부모와 다른 칸만 적는다. */
         string _parentPath;
     };
 

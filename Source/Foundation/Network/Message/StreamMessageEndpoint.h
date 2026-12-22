@@ -31,7 +31,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 압축 설정입니다. 기본은 꺼짐 — 켤지는 측정으로 정한다(`NetCompressionBenchTest`). */
+    /** @brief 압축 설정입니다. 기본은 꺼짐 — 켤지는 측정으로 정한다. */
     struct SW_API NetCompressionDesc
     {
         CompressionCodecKind _codec{ CompressionCodecKind::None }; ///< None = 끈다

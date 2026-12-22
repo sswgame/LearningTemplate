@@ -732,7 +732,7 @@ namespace sw
     int32 AutomationPerBackend::run( const AutomationPerBackendParams& params )
     {
         using Internal            = AutomationPerBackendInternal;
-        const string scenarioStem = getAutomationScenarioStem( params._scenarioPath ); // x.scenario.xml → x(스크립트의 `ScenarioDeclaration.stem` 과 같은 규칙)
+        const string scenarioStem = getAutomationScenarioStem( params._scenarioPath ); // x.scenario.xml → x(스크립트와 같은 규칙)
         // 실행마다 새 폴더다(`reserveUniquePath`) - 프로세스 id 는 Windows 가 다시 쓴다.
         StringBuilder<constant::buffer::kMax64> folderName;
         folderName.appendFormat( "per-backend-%#", Process::getCurrentProcessID() );

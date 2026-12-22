@@ -315,7 +315,7 @@ namespace sw
         static void reportMissingAsset( string_view path );
         /** @brief 게임 범위에 카탈로그가 걸려 있지 않다는 오류를 남깁니다(`GameMode.BoundCatalogMissing`). */
         static void reportMissingCatalog( string_view kind );
-        /** @brief 걷혀 있으면 다시 세울 플러시를 잡고 `tickGame` 을 부릅니다. 끝에 쌓인 스폰이나 소리가 있으면 플러시를 잡습니다. */
+        /** @brief 걷혀 있으면 다시 세울 플러시를 잡고 `updateGame` 을 부릅니다. 끝에 쌓인 스폰이나 소리가 있으면 플러시를 잡습니다. */
         void runRules( GameSeconds frameTime );
         /** @brief 틱은 시간만 쌓고 규칙(`runRules`)은 틱 뒤에 돌게 겁니다 — `updateGame` 은 틱 밖(게임 스레드)에서 돈다. */
         void deferRules( TickContext& context );

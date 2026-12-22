@@ -329,7 +329,7 @@ namespace sw
         const UICanvasPaintState& getPaintState() const { return _paintState; }
         /**
          * @brief 스택의 화면마다 레이아웃 덤프(`UILayoutDump`, 물리 픽셀)를 그리기 순서로 이어 씁니다. 화면마다 첫 줄은 `## <문서 경로 또는 (code)>` 입니다.
-         * @details 실기동 테스트(`AppUITest`, 시나리오 단계 `UILayoutDump`)가 위젯 이름으로 스크린샷 안의 사각형을 찾는 경로다.
+         * @details 실기동 시나리오(단계 `UILayoutDump`)가 위젯 이름으로 스크린샷 안의 사각형을 찾는 경로다.
          */
         string makeLayoutDump() const;
         /**

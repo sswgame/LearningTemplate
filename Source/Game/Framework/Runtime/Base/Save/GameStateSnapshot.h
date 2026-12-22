@@ -42,7 +42,7 @@ namespace sw
      * @class GameStateSnapshot
      * @brief 상태 스냅샷 봉투 하나의 형식과, 그 봉투에 실을 컴포넌트 타입 목록입니다.
      * @details 쓰기: `beginCapture`(저장소를 비우고 올린 타입의 상태를 싣는다) → 부르는 쪽 훅 → `writeEnvelope`.
-     *          읽기: `readEnvelope`(씬 · 리플렉션 상태 · 컴포넌트 상태를 되살리고 올린 타입에 상태를 돌려준다) → 부르는 쪽 훅 → `endRestore`.
+     *          읽기: `readEnvelope`(씬 · 리플렉션 상태 · 컴포넌트 상태를 되살리고 올린 타입에 상태를 돌려준다) → 부르는 쪽 훅.
      */
     class SW_GAME_API GameStateSnapshot
     {
@@ -85,7 +85,7 @@ namespace sw
          * @brief 읽기: 같은 목적으로 쓴 봉투를 읽어 씬 오브젝트 · 리플렉션 상태 · 컴포넌트 상태를 되살리고, 올린 타입마다 실어 둔 상태를 돌려줍니다.
          * @details 두 단계다. 1) 검증 — 봉투를 끝까지 읽고 씬은 분리된 오브젝트 매니저에, 리플렉션 상태는 새로 만든 사본에 풀어 본다. 지금 씬과 @p pStateInstance 는 건드리지 않는다.
          *          2) 교체 — 검증을 지난 봉투만 활성 씬을 비우고 채운다. 언리얼 `LoadGameFromSlot` 이 별도 `USaveGame` 으로 풀고 월드는 성공 뒤에만 건드리는 나눔이다.
-         *          성공하면 부르는 쪽은 읽기 훅을 부르고 `endRestore` 로 저장소를 비운다. 실패하면 훅을 부르지 않고, 까닭이 `Rejected`(아무것도 바꾸지 않았다)인지
+         *          성공하면 부르는 쪽은 읽기 훅을 부른다. 실패하면 훅을 부르지 않고, 까닭이 `Rejected`(아무것도 바꾸지 않았다)인지
          *          `SceneBroken`(교체 중에 졌다 — 세이브를 막아야 한다)인지 돌려준다.
          *          머리의 씬 정체(찍을 때 활성 씬의 에셋 id)가 지금 활성 씬과 다르면 `Rejected` 다 — 그 씬을 연 뒤에 읽는다(`readSaveHeader` 로 먼저 본다).
          *          리플렉션 상태가 있으면 그 타입은 기본 생성할 수 있어야 한다(검증 사본) — 아니면 `Rejected` 다.

@@ -78,7 +78,7 @@ namespace sw
                                                                                            hashed_string( "_layer6Color" ), hashed_string( "_layer7Color" ) };
                 return s_arrName[layerIndex];
             }
-            /** @brief 레이어 @p layerIndex 의 규칙 띠 칸(terrain.hlsl `_layerNRule` — 경사 아래 · 위, 높이 아래 · 위)입니다. */
+            /** @brief 레이어 @p layerIndex 의 규칙 띠 칸(terrain.hlsl `_layer<N>Rule` — 경사 아래 · 위, 높이 아래 · 위)입니다. */
             static const hashed_string& getLayerRuleName( uint32 layerIndex )
             {
                 static const hashed_string s_arrName[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Rule" ), hashed_string( "_layer1Rule" ), hashed_string( "_layer2Rule" ),
@@ -86,7 +86,7 @@ namespace sw
                                                                                            hashed_string( "_layer6Rule" ), hashed_string( "_layer7Rule" ) };
                 return s_arrName[layerIndex];
             }
-            /** @brief 레이어 @p layerIndex 의 규칙 페이드 · 세기 · 반짝이 칸(terrain.hlsl `_layerNParams`)입니다. */
+            /** @brief 레이어 @p layerIndex 의 규칙 페이드 · 세기 · 반짝이 칸(terrain.hlsl `_layer<N>Params`)입니다. */
             static const hashed_string& getLayerParamsName( uint32 layerIndex )
             {
                 static const hashed_string s_arrName[SurfaceLayerWeights::kLayerCount] = { hashed_string( "_layer0Params" ), hashed_string( "_layer1Params" ), hashed_string( "_layer2Params" ),

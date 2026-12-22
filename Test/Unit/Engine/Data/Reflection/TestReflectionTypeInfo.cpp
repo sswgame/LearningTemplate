@@ -304,7 +304,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, NestedContainerDescOwnsItsLevels )
 SW_TEST_CASE( ReflectionTypeInfoTest, PropertyMetadataSupport )
 {
     sw::PropertyInfo           prop;
-    sw::PropertyEditorMetadata editor; // 에디터 메타데이터는 옆 표다 — 런타임 메타데이터는 포인터로만 가리킨다(`ReflectionEditorMetadata.h`)
+    sw::PropertyEditorMetadata editor; // 에디터 메타데이터는 옆 표다 — 런타임 메타데이터는 포인터로만 가리킨다(`PropertyEditorMetadata.h`)
     editor._category                    = "Rendering";
     editor._displayName                 = "Light Intensity";
     editor._tooltip                     = "Controls light intensity";

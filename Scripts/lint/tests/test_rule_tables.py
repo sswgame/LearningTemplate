@@ -120,7 +120,7 @@ class BaselineTest(unittest.TestCase):
             self.assertEqual(json.loads(text)["_files"], Baseline("b.json", read_table(Path(folder), "b.json")).files)
 
     def test_accept_resolves_relative_paths_from_the_project_root(self) -> None:
-        """`--accept Source/A.cpp` 는 지금 폴더가 저장소 뿌리가 아니어도 저장소 뿌리 기준이다."""
+        """`--accept Source/<파일>.cpp` 는 지금 폴더가 저장소 뿌리가 아니어도 저장소 뿌리 기준이다."""
         with tempfile.TemporaryDirectory() as folder, tempfile.TemporaryDirectory() as elsewhere:
             root = Path(folder)
             (root / "Source").mkdir()

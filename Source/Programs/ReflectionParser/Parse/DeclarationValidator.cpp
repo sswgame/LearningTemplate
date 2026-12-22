@@ -392,7 +392,7 @@ namespace sw
     {
         if ( DeclarationValidatorInternal::isDurationValue( prop, valueType ) == false )
             return true;
-        // 낱말 첫 글자가 대문자라 꼬리 비교만으로 낱말 경계가 맞는다(`_bonus` 는 걸리지 않고 `_waitUs` 는 걸린다).
+        // 낱말 첫 글자가 대문자라 꼬리 비교만으로 낱말 경계가 맞는다(`_bonus` 는 걸리지 않고 `<이름>Us` 는 걸린다).
         constexpr string_view kArrUnitWord[] = { "Seconds", "Second", "Secs", "Sec", "Milliseconds", "Millis", "Ms", "Minutes", "Hours", "Microseconds", "Us", "Nanoseconds", "Ns" };
         for ( const string_view name : { string_view( prop._memberName ), string_view( prop._name ) } )
         {

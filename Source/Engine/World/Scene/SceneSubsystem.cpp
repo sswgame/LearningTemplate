@@ -916,7 +916,7 @@ namespace sw
             { return entry._scene.get() == pScene; } );
         }
 
-        /** @brief 정책을 씬에 적용합니다(오디오 · 물리). 틱 · 시간 배율은 `tickPreviewScenes` 가 읽는다. */
+        /** @brief 정책을 씬에 적용합니다(오디오 · 물리). 틱 · 시간 배율은 `updatePreviewScenes` 가 읽는다. */
         void applyPreviewPolicy( Scene& scene, const ScenePreviewPolicy& policy )
         {
             if ( scene.getObjectManager() != nullptr )

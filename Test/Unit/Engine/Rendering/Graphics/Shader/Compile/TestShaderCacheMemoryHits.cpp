@@ -62,7 +62,7 @@ namespace
 
 /**
  * @brief [ShaderCacheTest] 쿠킹본 정책은 같은 요청을 두 번째부터 메모리 캐시로 답한다 — 적중 수가 오르고 공급자 읽기는 요청 종류마다 한 번이다
- * @details 예전에는 쿠킹본 항목의 지문이 늘 0 이라 한 번도 맞지 않아 매번 팩을 다시 읽었다(`ShaderBytecodeProvider.h` 머리말).
+ * @details 예전에는 쿠킹본 항목의 지문이 늘 0 이라 한 번도 맞지 않아 매번 팩을 다시 읽었다(`IShaderBytecodeProvider.h` 머리말).
  */
 SW_TEST_CASE( ShaderCacheTest, CookedPolicyAnswersRepeatsFromMemory )
 {

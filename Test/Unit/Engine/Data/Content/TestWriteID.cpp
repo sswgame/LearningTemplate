@@ -39,7 +39,7 @@ SW_TEST_CASE( WriteIDTest, GlobalIDKeepsItsDomain )
 /**
  * @brief [WriteIDTest] 콘텐츠 트리에 쓰는 자리는 모든 플랫폼에서 소문자다 — 대문자가 섞인 id 를 풀어도 도메인 루트 아래 부분은 소문자이고, `toAssetID` 왕복도 소문자 id 다
  * @details 사용자 규칙("에셋 경로 아래에 저장할 때는 무조건 소문자")의 그물. 비교 자리를 OS 대소문자 규칙으로 바꿔도 쓰는 자리는 이 규칙을 지킨다.
- *          변이: `toDiskPath` 가 id 를 접지 않고(`normalizeAssetID` 를 건너뛰고) 이으면 리눅스 · Windows 모두 `Test/MixedCase.XML` 이 남아 진다.
+ *          변이: `toDiskPath` 가 id 를 접지 않고(`normalizeAssetID` 를 건너뛰고) 이으면 리눅스 · Windows 모두 `MixedCase.XML` 이 남아 진다.
  */
 SW_TEST_CASE( WriteIDTest, MixedCaseIDWritesLowercaseInTheContentTree )
 {

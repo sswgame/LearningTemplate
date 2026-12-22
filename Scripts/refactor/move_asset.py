@@ -153,7 +153,7 @@ def to_asset_id(argument: str) -> str:
 
 def list_companion_pairs(root: Path, list_pair: list[tuple[str, str]], resume: bool) -> list[tuple[str, str]]:
     """콘텐츠 쪽을 옮기는 쌍마다 같은 상대 경로의 원본(`raw/<옛>` → `raw/<새>`)을, 원본 폴더를 옮기는 쌍마다 같은 상대 경로의 콘텐츠 폴더를 바로 뒤에 붙인다.
-    원본과 산출물 자리가 함께 간다. 원본 파일의 산출물은 `move_outputs` 가 산출물 표로 옮긴다(산출물 이름이 원본 이름과 다를 수 있다)."""
+    원본과 산출물 자리가 함께 간다. 원본 파일의 산출물은 산출물 표를 따라 옮긴다(산출물 이름이 원본 이름과 다를 수 있다)."""
     list_result = []
     for old_id, new_id in list_pair:
         list_result.append((old_id, new_id))

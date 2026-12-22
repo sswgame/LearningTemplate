@@ -252,7 +252,7 @@ namespace sw::editor
         uint8                                   _bContentVisible         : 1; /**< 마지막 그리기에서 내용을 그렸다(가려진 탭 · 접힌 창 · 닫힌 패널이 아니다) */
         uint8                                   _bCollectionsLoaded      : 1; /**< 저장 검색 · 컬렉션 파일을 읽었다(첫 그리기) */
         uint8                                   _bActiveCollectionShared : 1; /**< 보고 있는 컬렉션이 공유 범위다 */
-        uint8                                   _bNewEntryShared         : 1; /**< 이름 창에서 공유 범위를 골랐다(프로젝트 파일 `Config/Editor/ContentCollections.txt`) */
+        uint8                                   _bNewEntryShared         : 1; /**< 이름 창에서 공유 범위를 골랐다(`Config/Editor` 의 프로젝트 파일) */
         [[maybe_unused]] uint8                  _reservedFlags2          : 3;
         ContentBrowserCollectionStore           _collections;          /**< 저장 검색 · 컬렉션(로컬 · 공유) */
         string                                  _activeCollectionName; /**< 오른쪽에 펼친 컬렉션. 비었으면 폴더 보기다 */

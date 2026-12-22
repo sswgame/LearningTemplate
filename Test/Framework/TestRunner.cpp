@@ -55,8 +55,8 @@ namespace sw::test
         struct TestRunnerInternal
         {
             /**
-             * @brief 거르개가 보는 케이스 파일 경로입니다. 소스 뿌리 아래면 `/` + 모듈 경로(`Test/Unit/Editor/Panels/TestX.cpp` 면 `/Editor/Panels/TestX.cpp`), 밖이면 전체 경로다. 구분자는 `/` 다.
-             * @details `Test/Unit/<경로>/` 의 테스트를 모듈 폴더 글(`/Editor/` · `Source/Game/Framework/Kits/X/`)로 고른다(판정은 `findModuleRelativePath`).
+             * @brief 거르개가 보는 케이스 파일 경로입니다. 소스 뿌리 아래면 `/` + 모듈 경로(`Test/Unit/Editor/Panels/<파일>` 이면 `/Editor/Panels/<파일>`), 밖이면 전체 경로다. 구분자는 `/` 다.
+             * @details `Test/Unit/<경로>/` 의 테스트를 모듈 폴더 글(`/Editor/` · `Source/Game/Framework/Kits/<키트>/`)로 고른다(판정은 `findModuleRelativePath`).
              */
             static string toFilterPath( const utf8* pFile )
             {
@@ -223,7 +223,7 @@ namespace sw::test
                 ActiveRunState& operator=( const ActiveRunState& ) = delete;
             };
 
-            /** @brief 지금 실행의 케이스 상태입니다. 테스트 API(`SW_EXPECT` · `expectLog` …)는 실행 안에서만 부른다. */
+            /** @brief 지금 실행의 케이스 상태입니다. 테스트 API(`SW_EXPECT_*` · `expectLog` …)는 실행 안에서만 부른다. */
             static CaseState& getState()
             {
                 CaseState* const pState = s_pActiveState.load( std::memory_order_acquire );

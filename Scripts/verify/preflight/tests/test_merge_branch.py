@@ -35,7 +35,7 @@ class EvaluateRunTest(unittest.TestCase):
 
 class ChangedPathsTest(unittest.TestCase):
     def test_paths_with_spaces_and_hangul_reach_the_selection(self) -> None:
-        """병합이 바꾼 파일은 -z 로 읽는다 — 빈칸으로 가르면 `Source/A B.h` 가 둘로, core.quotePath 는 한글 경로를 8진 인용으로 깼다."""
+        """병합이 바꾼 파일은 -z 로 읽는다 — 빈칸으로 가르면 `Source/<빈칸 든 이름>.h` 가 둘로, core.quotePath 는 한글 경로를 8진 인용으로 깼다."""
         from common.script_command import ScriptContext
         from verify.preflight import merge_branch
         with tempfile.TemporaryDirectory() as folder:

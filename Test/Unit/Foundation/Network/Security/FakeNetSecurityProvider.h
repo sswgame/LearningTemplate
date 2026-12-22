@@ -1,6 +1,6 @@
 /**
  * @file FakeNetSecurityProvider.h
- * @brief 온라인 키트 테스트가 함께 쓰는 가짜 보안 제공자입니다. 키가 없어도 서명 · 사슬 확인 규칙을 가짜 답으로 볼 수 있게 합니다(`OnlineHostTestUtil.h` 와 같은 자리).
+ * @brief 온라인 키트 테스트가 함께 쓰는 가짜 보안 제공자입니다. 키가 없어도 서명 · 사슬 확인 규칙을 가짜 답으로 볼 수 있게 합니다(`OnlineTestFixture.h` 와 같은 자리).
  */
 #pragma once
 #include "Core/Container/vector.h"

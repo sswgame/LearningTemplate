@@ -21,7 +21,7 @@
  * [컴포넌트 틱의 잡 컨텍스트]
  * - 서명: 주 틱은 `onTick( TickContext& context )`, 서브틱은 `onSubTick( uint32 subTickID, TickContext& context )` 다(옛 `float32` 서명은 지웠다).
  *   컨텍스트는 `SceneJobContext`(매니저 읽기 전용 · 시간 · 틱 뒤 큐)에 자기 오브젝트(`getSelf`)를 더한 것이다(`TickContext.h`).
- *   디스패치(`TickBatchOf` · `tickBatchVirtual` · `runTickItem`)가 원소마다 스택에 세운다. 유니티 `IJobEntity` + `EntityCommandBuffer`,
+ *   디스패치(`TickBatchOf` · `tickBatchVirtual` · `runTickItemIfLive`)가 원소마다 스택에 세운다. 유니티 `IJobEntity` + `EntityCommandBuffer`,
  *   언리얼 `FMassExecutionContext::Defer()` 와 같은 자리다.
  * - 쓰기 가능한 매니저: `GameObject::getManager` 는 const 이고 쓰기는 `getMutableManager` 로 가른다(`TickContext.h`). 틱 본문은 읽기를
  *   `context.getManager()` 로, 남의 오브젝트 쓰기를 `context.deferPostTick` · `deferPostTickOnComponent` 로 한다.
@@ -127,7 +127,7 @@ namespace sw
 namespace sw
 {
     /**
-     * @brief 원소 하나를 틱할지 봅니다 — 기본 경로(`runTickItemIfLive` · `runTickItem`)와 같은 검사(삭제 대기 · 자기 활성 · 주 틱 참여 또는 서브틱 실행 여부)입니다.
+     * @brief 원소 하나를 틱할지 봅니다 — 기본 경로(`runTickItemIfLive`)와 같은 검사(삭제 대기 · 자기 활성 · 주 틱 참여 또는 서브틱 실행 여부)입니다.
      * @details 서브틱 등록 · 해제 · 활성 변경은 틱 뒤로 미뤄지고, 실행 여부(원자 마스크 · `_bRunnable`)만 틱 중에 바로 바뀐다 — 그래서 원소마다 본다.
      *          템플릿인 까닭은 이 헤더가 `Component.h` 를 끌어오지 않게(부르는 쪽이 완전한 타입을 안다)다.
      */

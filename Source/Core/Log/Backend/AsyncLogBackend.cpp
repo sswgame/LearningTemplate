@@ -115,7 +115,7 @@ namespace sw
 
             /**
              * @brief 줄의 종류 id(`SW_LOG_WARNING_ID` · `SW_LOG_ERROR_ID`)를 본문 앞에 붙일 꼬리표 `[id:영역.사건] ` 로 만듭니다. id 가 없으면 빈 글입니다.
-             * @details 자식 프로세스의 출력만 본 쪽(`AppScenarioTest` 의 로그 게이트)도 허용 목록의 id 로 줄을 가릴 수 있게 한다. 줄 전체가 버퍼를 넘으면 `formatLine` 이 자른다.
+             * @details 자식 프로세스의 출력만 본 쪽(시나리오의 로그 게이트)도 허용 목록의 id 로 줄을 가릴 수 있게 한다. 줄 전체가 버퍼를 넘으면 `formatLine` 이 자른다.
              */
             static fixed_string<128> makeIDTag( const utf8* pID )
             {

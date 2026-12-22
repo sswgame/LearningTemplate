@@ -30,7 +30,7 @@ namespace sw
     /**
      * @struct VertexAnimationCookList
      * @brief 쿠킹 목록 하나(`<이름>.vertexanimation.xml`): `<VertexAnimationCookList mesh skeleton animation_set><clips><item>클립 이름</item>…</clips></VertexAnimationCookList>`.
-     * @details 모르는 속성 · 자식 · 없는 메시 · 스켈레톤 · 클립 파일은 오류입니다(`ResourceDataSchemaTest` 가 확인합니다). 루트 모션은 묶지 않고 베이크합니다
+     * @details 모르는 속성 · 자식 · 없는 메시 · 스켈레톤 · 클립 파일은 오류입니다. 루트 모션은 묶지 않고 베이크합니다
      *          (루트 모션을 뽑는 유닛은 쿠킹본을 쓰지 않고 처음 쓸 때 베이크한다).
      */
     REFLECT()

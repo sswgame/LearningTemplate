@@ -523,7 +523,7 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             // EditorExpectObject: 활성 씬에 그 이름의 오브젝트가 몇 개인지 센다. 그 컴포넌트를 가진 것만 셀 수도 있다
             // ------------------------------------------------------------------------------
-            /** @brief 개수 단계의 준비 함수입니다 - 위젯 기록을 켜고, `component` 가 아는 컴포넌트 타입인지 봅니다(속성과 수 형식은 `Validation::validateExpectObject` 가 이미 봤다). */
+            /** @brief 개수 단계의 준비 함수입니다 - 위젯 기록을 켜고, `component` 가 아는 컴포넌트 타입인지 봅니다(속성과 수 형식은 단계 검사가 이미 봤다). */
             [[nodiscard]] static expected<void> prepareExpectObject( IAutomationStepContext& runner, const AutomationStep& step )
             {
                 const expected<void> marks = prepareMarks( runner, step );

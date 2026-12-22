@@ -357,7 +357,7 @@ namespace sw
 {
     /**
      * @brief 바퀴 차 하나입니다. 이미 만든 동적 차체 바디에 바퀴, 엔진, 변속, 디퍼렌셜을 붙입니다(언리얼 Chaos Vehicle).
-     * @details 디퍼렌셜은 바퀴 둘씩(`_listDriven` 의 짝, 0 과 1 이 한 차축) 묶는다. 2D 물리에는 없다(무효 핸들).
+     * @details 디퍼렌셜은 바퀴 둘씩(구동 바퀴 목록의 짝, 0 과 1 이 한 차축) 묶는다. 2D 물리에는 없다(무효 핸들).
      */
     struct SW_API PhysicsWheeledVehicleDesc
     {

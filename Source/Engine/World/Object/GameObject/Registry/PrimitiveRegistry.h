@@ -175,7 +175,7 @@ namespace sw
         /** @brief 렌더 상태가 바뀐 프리미티브가 하나라도 있으면 true 입니다. */
         bool hasDirty() const;
         /**
-         * @brief 더티 목록을 둘로 나눠 옮기고 표시를 지웁니다(`clearDirty` 와 목록 가져오기를 합친 동작입니다). 렌더 상태가 바뀐 번호는 `outListStateSlot` 에,
+         * @brief 더티 목록을 둘로 나눠 옮기고 표시를 지웁니다(목록 가져오기와 표시 지우기를 합친 동작입니다). 렌더 상태가 바뀐 번호는 `outListStateSlot` 에,
          *        월드 행렬만 바뀐 번호는 `outListTransformSlot` 에 담습니다. 둘 다 오름차순이고 겹치는 번호는 없습니다(둘 다 켜진 번호는 앞쪽에 담습니다).
          * @details 받는 쪽은 바뀐 것만 다시 모으려고 이 목록을 쓴다(8000 개 중 10 개만 움직이면 10 개만 모은다).
          */

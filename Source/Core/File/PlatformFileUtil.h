@@ -136,7 +136,7 @@ namespace sw
         /**
          * @brief 쓰기 전용으로 만들거나 비우고 OS 핸들을 엽니다(다른 프로세스와 공유하지 않는다). 할당하지 않고 로그를 쓰지 않습니다 - 크래시 경로(시그널 처리기 포함)가 씁니다.
          *        경로가 형식이 아니라 널 종료 글인 것은 이 때문이다 — 형식 경로는 글을 힙에 든다.
-         * @details 경로 변환은 스택에서 한다(`kMaxBuffer1024` 글자까지). 보통 쓰기는 `FileUtil::writeFile`(원자적 · 쓰기 문 · 로그)이다.
+         * @details 경로 변환은 스택에서 한다(`constant::buffer::kMax1024` 글자까지). 보통 쓰기는 `FileUtil::writeFile`(원자적 · 쓰기 문 · 로그)이다.
          * @return 열지 못했으면 `kInvalidNativeFileHandle` 입니다.
          */
         static NativeFileHandle createNativeFileForWrite( const utf8* pFilePath );

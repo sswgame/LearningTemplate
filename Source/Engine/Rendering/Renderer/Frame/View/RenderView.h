@@ -65,7 +65,7 @@ namespace sw
      *          뷰들이 나눠 써서 메인 패스가 그림자 라이트의 절두체로 걸러진다(화면 절반이 사라진다).
      *
      * @note 컬링 산출물(간접 인자와 가시 인스턴스 목록)은 인스턴스 수에 맞춰 커지므로 GPUScene 이
-     *       소유한다(`GPUScene::getCullView`). 여기 있는 것은 그 산출물을 만들 때 넣는 입력이다.
+     *       소유한다(`GPUScene`). 여기 있는 것은 그 산출물을 만들 때 넣는 입력이다.
      */
     struct SW_API RenderView
     {

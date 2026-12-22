@@ -67,7 +67,7 @@ namespace sw::editor
             string        _groups{};
             uint32        _dyeCount{ 0 }; ///< 이 구간에 걸린 염색 채널 수(해석 결과)
             uint8         _bDyeable{ SW_TRUE };
-            uint8         _bHighlighted{ SW_FALSE }; ///< 고른 드라이브(`_highlightDrive`)의 include · exclude 가 이 구간을 고른다
+            uint8         _bHighlighted{ SW_FALSE }; ///< 고른 드라이브의 include · exclude 가 이 구간을 고른다
         };
         struct DriveRow
         {

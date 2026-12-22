@@ -77,7 +77,7 @@ namespace
     constexpr float32 kMechStep      = 0.05f;
     constexpr float32 kMechTolerance = 1.0e-3f;
 
-    // `writePilot` 의 머리 배치(조종사 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다.
+    // 조종사 상태의 머리 배치(조종사 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다.
     constexpr size_t kMechFieldTeam        = 0;
     constexpr size_t kMechFieldDeck        = 4;
     constexpr size_t kMechFieldNextDeck    = 8;

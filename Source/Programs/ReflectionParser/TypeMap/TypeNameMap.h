@@ -46,7 +46,7 @@ namespace sw
         /** @brief 이름을 `::` 마다 나눈 조각입니다(`A::B::kX` → A · B · kX). 빈 조각도 남깁니다(꼴 검사가 거절하게). */
         static vector<string_view> splitScopes( string_view name );
 
-        /** @brief 식별자를 `::` 로만 이은 C++ 이름(`kMaxX`, `Ns::kMaxX`)인지 봅니다. 빈 조각 · 부호 · 공백은 거절합니다. */
+        /** @brief 식별자를 `::` 로만 이은 C++ 이름(`kMax<이름>`, `Ns::kMax<이름>`)인지 봅니다. 빈 조각 · 부호 · 공백은 거절합니다. */
         static bool isScopedIdentifier( const string_view name );
     };
 } // namespace sw

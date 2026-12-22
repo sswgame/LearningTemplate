@@ -67,7 +67,7 @@ namespace sw::generated
 {
     /**
      * @brief 생성 코드가 타입마다 특수화하는 등록기입니다. 선언만 여기 있고 정의는 .gen.cpp 가 냅니다.
-     * @details 등록기는 `offsetof( Foo, _privateField )` 로 private 멤버를 만지므로 friend 여야 합니다.
+     * @details 등록기는 `offsetof( Foo, <private 멤버> )` 로 private 멤버를 만지므로 friend 여야 합니다.
      *          등록기를 타입으로 특수화되는 템플릿으로 두면 타입마다 이름을 만들 필요가 없어
      *          `template <typename> friend struct` 한 줄로 REFLECT_BODY() 안에 접힙니다(전방 선언도 필요 없습니다).
      */

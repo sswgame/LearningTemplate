@@ -1,7 +1,7 @@
 /**
  * @file LoadBotScenario.h
  * @brief 부하 테스트 시나리오 — JSON 에서 읽은 씨앗 · 지역 · 단계 나무(반복은 자식 단계)와 부하 값(`_load` 의 봇 수 · 늘리는 시간 · 길이)입니다. 보낼 시각표(`LoadBotSchedule` · `LoadBotArrivalSchedule`)도 여기 있습니다.
- * @details 키는 저장소의 다른 데이터처럼 `_camelCase` 이고 대소문자를 가린다. 모르는 동작 · 모르는 칸은 읽기 오류다(조용히 넘기지 않는다).
+ * @details 키는 저장소의 다른 데이터처럼 `_<camelCase>` 꼴이고 대소문자를 가린다. 모르는 동작 · 모르는 칸은 읽기 오류다(조용히 넘기지 않는다).
  *          글 칸의 `{bot}` 은 봇 번호, `{seq}` 는 그 봇이 이 동작을 낸 순번(0 부터)으로 바뀐다 — 같은 글을 되풀이하면 도배 막이에 걸린다.
  *          - 행동 비율은 `pick` 단계의 자식마다 적은 `_weight`(필수, 1 이상)로 정한다 — 코드에 숨은 비율이 없다(k6 · Gatling 의 `randomSwitch` 와 같은 모양).
  *          - 실행기(`_executor`, 필수)는 봇마다 한 바퀴씩 고르게 띄우는 `per_vu_iterations`(닫힌 모델)와, 정해진 속도로 봇을 띄우는 `constant_arrival_rate`(열린 모델 —

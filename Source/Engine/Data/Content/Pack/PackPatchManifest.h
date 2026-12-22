@@ -157,7 +157,7 @@ namespace sw
 
         /**
          * @brief 서명이 거는 글입니다 — 빌드 · 팩 이름 · 팩 해시 · 지운 경로의 수와 목록(줄 단위, 목록 순서 그대로). 서명하는 쪽과 확인하는 쪽이 같은 함수를 쓴다.
-         * @details 줄바꿈이 든 값은 필드 경계를 흐리므로 `signManifest` · `verifyManifest` 가 먼저 거절한다.
+         * @details 줄바꿈이 든 값은 필드 경계를 흐리므로 서명과 검증이 먼저 거절한다.
          */
         static string makeSigningPayload( const PackPatchManifest& manifest );
 

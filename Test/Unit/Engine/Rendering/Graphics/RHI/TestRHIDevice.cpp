@@ -1,7 +1,7 @@
 /**
  * @file TestRHIDevice.cpp
  * @brief GPU 없이 보는 `IRHIDevice` 계약 — 백엔드 표 조회, 종료 단계 순서, 미룬 핸들 해제, 네이티브 핸들 조회, 선택 능력, Vulkan 요구 판입니다.
- * @details 디바이스가 필요한 자리는 가짜 디바이스(`RHIFakeDevice.h`)로 대신한다. 실제 백엔드를 세우는 확인(업로드 · 읽기 · 그리기)은 시나리오가 한다.
+ * @details 디바이스가 필요한 자리는 가짜 디바이스(`FakeRHIDevice.h`)로 대신한다. 실제 백엔드를 세우는 확인(업로드 · 읽기 · 그리기)은 시나리오가 한다.
  */
 #include "pch.h"
 

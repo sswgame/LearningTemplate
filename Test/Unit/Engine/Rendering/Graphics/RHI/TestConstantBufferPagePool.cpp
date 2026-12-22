@@ -1,7 +1,7 @@
 /**
  * @file TestConstantBufferPagePool.cpp
  * @brief 상수 버퍼 페이지 풀(감사 R-4 ③)이 페이지 · 구간 디스크립터 · 전용 버퍼를 맞는 차례로 만들고 돌려주는가입니다(nogpu).
- * @details 디바이스는 가짜(`RHIFakeDevice.h` — 렌더 스레드가 없어 `releaseHandle` 이 바로 팩토리에 간다), 팩토리는 번호를 내고 사건을 적는 `FakePageFactory` 다.
+ * @details 디바이스는 가짜(`FakeRHIDevice.h` — 렌더 스레드가 없어 `releaseHandle` 이 바로 팩토리에 간다), 팩토리는 번호를 내고 사건을 적는 `FakePageFactory` 다.
  *          실패 주입(페이지 만들기 · 등록)으로 칸이 할당기에 돌아가는지도 본다.
  */
 #include "pch.h"

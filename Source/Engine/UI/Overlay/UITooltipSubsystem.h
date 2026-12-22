@@ -29,7 +29,7 @@ namespace sw
      * @brief 툴팁 화면(`EngineDefaultAssets::_uiTooltip`, 오버레이 레이어)을 열고 닫고, 커서 모양을 정합니다. 엔진 범위 서브시스템 `UITooltips` 입니다.
      * @details 언리얼 Slate 의 툴팁(`SToolTip`, 지연 후 커서 옆) · 위젯 `Cursor` 속성과 같은 자리다.
      *          - 툴팁: 호버 경로의 잎에서 루트로 올라가 처음 만난 비어 있지 않은 설명 글이 주인이다. 같은 주인 위에 `gv_uiTooltipDelay` 초 머물면 띄우고,
-     *            주인이 바뀌거나 포인터 입력이 아니게 되면(탐색 방식) 닫는다. 위치는 포인터 오른쪽 아래(`kPointerOffset`, UI 단위)이며 문서의 `Body` 위젯을 옮긴다.
+     *            주인이 바뀌거나 포인터 입력이 아니게 되면(탐색 방식) 닫는다. 위치는 포인터 오른쪽 아래(`kPointerOffsetX` · `kPointerOffsetY`, UI 단위)이며 문서의 `Body` 위젯을 옮긴다.
      *          - 커서: 호버 경로의 잎에서 올라가 처음 만난 정한 모양이다. 루트까지 모두 비어 있거나 호버가 없으면 화살표다.
      *          문서의 위젯 이름: `Body`(옮기는 바탕), `Text`(글). 게임 스레드에서만 쓴다.
      */
@@ -60,7 +60,7 @@ namespace sw
         void clear();
 
         /**
-         * @brief 툴팁 왼쪽 위 자리를 구합니다. 포인터 오른쪽 아래(`kPointerOffset`)가 기본이고, 화면 오른쪽 · 아래를 넘으면 포인터 왼쪽 · 위로 뒤집으며, 그래도 화면 밖이면 화면 안으로 민다.
+         * @brief 툴팁 왼쪽 위 자리를 구합니다. 포인터 오른쪽 아래(`kPointerOffsetX` · `kPointerOffsetY`)가 기본이고, 화면 오른쪽 · 아래를 넘으면 포인터 왼쪽 · 위로 뒤집으며, 그래도 화면 밖이면 화면 안으로 민다.
          * @param pointer     UI 단위 포인터 자리
          * @param tooltipSize 툴팁 크기(UI 단위, 아직 배치 전이면 0)
          * @param screenSize  UI 뷰포트 크기(UI 단위)

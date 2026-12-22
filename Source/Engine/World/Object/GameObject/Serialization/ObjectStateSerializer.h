@@ -365,7 +365,7 @@ namespace sw
          * @details 루트는 TypeInfo 이름 `GameObject` 이다. 스칼라는 속성으로, `_listComponent` 는
          *          `<_listComponent>` 아래 런타임 타입 노드로 쓴다. 로컬 TRS 와 Attach 는 SceneComponent PROPERTY 다.
          *          GameObject 의 부모는 `getParent()` 가 SceneComponent 의 `_pParent` 에서 구하므로
-         *          별도 `_parentGO` 필드나 속성을 쓰지 않는다.
+         *          별도 부모 GameObject 필드나 속성을 쓰지 않는다.
          */
         [[nodiscard]] static expected<string> save( const GameObject* pGameObject, SerializeFormat format, const ObjectSaveParams& params );
         /** @brief GameObject 상태를 바이너리로 @p outBuffer 뒤에 덧붙입니다(핫 리로드 · 스냅샷 · 세이브 · 쿠킹). */

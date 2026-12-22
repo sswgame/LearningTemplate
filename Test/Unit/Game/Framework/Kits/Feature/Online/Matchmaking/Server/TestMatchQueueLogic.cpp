@@ -355,7 +355,7 @@ SW_TEST_CASE( MatchQueueLogicTest, JoinAndLeave )
     SW_EXPECT_EQUAL( 0, queue.getQueuedTicketCount( "duel" ) );
 }
 
-/** @brief [MatchQueueLogicTest] 모르는 모드의 줄 서기 · 로비는 거절하고 모드 표에 그 모드를 더하지 않는다(결함: `_mapMode[id]` 가 기본 규칙의 모드를 끼워 넣었다) */
+/** @brief [MatchQueueLogicTest] 모르는 모드의 줄 서기 · 로비는 거절하고 모드 표에 그 모드를 더하지 않는다(결함: 모드 표의 `operator[]` 가 기본 규칙의 모드를 끼워 넣었다) */
 SW_TEST_CASE( MatchQueueLogicTest, UnknownModeIsRefusedWithoutRegistering )
 {
     SoloWorld world;

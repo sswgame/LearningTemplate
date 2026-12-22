@@ -120,7 +120,7 @@ namespace sw::editor
         };
 
         /**
-         * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 공유 머티리얼로 줄입니다(`MaterialXML::makeParentDelta`). 값까지 같으면 이름이 달라도 같은 키입니다.
+         * @brief 견본 @p templateText(경로 @p templatePath)에 값을 채운 @p fullText 를 견본과 다른 칸만 남긴 공유 머티리얼로 줄입니다. 값까지 같으면 이름이 달라도 같은 키입니다.
          * @details 두 글은 같은 견본을 읽어 고친 것이라 안 고친 속성의 글자가 같다. 칸 형식은 적지 않는다 — 셰이더 리플렉션이 정한다.
          * @return 글을 읽지 못하면 false 입니다.
          */

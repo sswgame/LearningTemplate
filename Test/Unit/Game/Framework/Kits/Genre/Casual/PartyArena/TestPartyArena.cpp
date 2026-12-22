@@ -65,7 +65,7 @@ namespace
     constexpr const utf8* kPartySpawnXML    = R"(<PartyItems minInterval="1" maxInterval="1" lifetime="2" height="1.5" maxActive="2"><Spawn item="a"/></PartyItems>)";
     constexpr float32     kPartySpawnRadius = 5.0f;
 
-    // `writePlayer` 의 배치(사람 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다. 첫 사람의 자리는 `computeFirstPlayer` 가 센다(경기 칸의 길이가 판마다 다르다).
+    // 사람 상태의 배치(사람 머리부터의 바이트). 꾸민 바이트를 쓰려고 적는다. 첫 사람의 자리는 `computeFirstPlayer` 가 센다(경기 칸의 길이가 판마다 다르다).
     constexpr size_t kPartyFieldPosition   = 0;
     constexpr size_t kPartyFieldInputFlag  = 44;
     constexpr size_t kPartyFieldLandStep   = 47;

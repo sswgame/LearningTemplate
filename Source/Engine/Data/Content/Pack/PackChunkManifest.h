@@ -29,7 +29,7 @@ namespace sw
      * @brief 배포 팩 폴더(`ProcessRoots::_packs`)의 하위 폴더 배치입니다. 쿠커 · 런타임 · 패치 만들기가 함께 보고, 파이썬 `pack_files.py` 가 같은 이름을 씁니다.
      * @details 도메인 팩은 도메인 첫 마디의 폴더(`engine/` · `common/` · `game/` · 자동화를 담는 쿠킹의 `dev/`)에, 미루는 청크 팩은 `chunks/` 에 둔다. 패치 팩 · 패치 목록 · 빌드 기록은
      *          빌드 전체의 것이라 팩 폴더 바로 아래다. 폴더는 한 겹이고 이름이 정해져 있다 — Android AAsset 은 하위 폴더를 나열하지 못한다.
-     *          언리얼 `Content/Paks` 아래의 플러그인별 · 청크별 컨테이너 자리다.
+     *          언리얼 `Paks` 폴더 아래의 플러그인별 · 청크별 컨테이너 자리다.
      */
     struct PackFolderLayout
     {

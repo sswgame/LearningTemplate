@@ -68,7 +68,7 @@ namespace sw
         const utf8* pName = GameSelectionInternal::s_arrName;
         if ( pName[0] != '\0' )
             return string{ pName };
-        // 빈 이름으로 이어 가면 `Config/Game/.json` 같은 엉뚱한 경로를 찾다 늦게 진다.
+        // 빈 이름으로 이어 가면 `Config/Game/<빈 이름>.json` 같은 엉뚱한 경로를 찾다 늦게 진다.
         string name = GameSelectionInternal::readDefaultName();
         if ( isValidName( name ) == false )
             reportFatalError( "No valid game is selected - '%#' read from %# is not a game name", name.c_str(), config::kFileModuleTable );

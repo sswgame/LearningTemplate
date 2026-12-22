@@ -59,7 +59,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 원본 폴더 @p folderAbs(`raw/x`)의 짝 폴더(`Content/x`)에서 산출물 후보를 @p outList 끝에 더합니다. 더했으면 true 입니다.
+             * @brief 원본 폴더 @p folderAbs(`raw/<폴더>`)의 짝 폴더(`Content/<폴더>`)에서 산출물 후보를 @p outList 끝에 더합니다. 더했으면 true 입니다.
              * @details 직속만 볼 때는 짝 폴더의 직속 파일, 그리고 직속 폴더 가운데 이 목록의 원본에서 나온 폴더(`a.glb` 의 `a/`)의 하위 파일만 본다. 하위 폴더 원본의 산출물까지 훑으면
              *          원본 뿌리 맨 위를 열 때 `Content/` 전체를 읽는다. `Content/` 폴더의 목록은 산출물이 이미 제 자리에 있어(팩 포함 원본의 산출물도 원본 곁이다) 여기서 아무것도 하지 않는다.
              */

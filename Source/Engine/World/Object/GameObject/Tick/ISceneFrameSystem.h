@@ -1,7 +1,7 @@
 /**
  * @file ISceneFrameSystem.h
  * @brief 씬 한 프레임의 정해진 자리(`FrameSystems` 단계)에서 한 번 도는 시스템의 계약입니다. 매니저가 소유합니다.
- * @details 시스템은 둘 중 하나입니다 — 서명이 곧 실행 자리입니다(5-3 2 단계, 예전의 `_bLaneSafe` 선언 대신).
+ * @details 시스템은 둘 중 하나입니다 — 서명이 곧 실행 자리입니다(5-3 2 단계, 예전의 레인 안전 선언 대신).
  *          - `ISceneMainFrameSystem::runMain( GameObjectManager&, dt )`: 게임 스레드. 오브젝트를 만들고 지우고, 입력 · UI · 싱글턴을 만져도 된다.
  *          - `ISceneParallelFrameSystem::runOnAnyThread( SceneJobContext& )`: 워커 스레드. 매니저는 읽기 전용으로만 보이고 쓰기는 컨텍스트의 명령 버퍼(틱 뒤 큐)뿐이라,
  *            남의 컴포넌트를 바꾸거나 구조를 바꾸는 코드는 컴파일되지 않는다. 자기 멤버(색인 · 장부)만 바꾼다.

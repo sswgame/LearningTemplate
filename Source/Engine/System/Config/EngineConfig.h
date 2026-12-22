@@ -197,7 +197,7 @@ namespace sw
 
         /**
          * @brief 높이 쓰기로 낡은 청크 메시를 한 프레임(쓰기 한 번 또는 틱 한 번)에 다시 만드는 최대 수입니다. 브러시 한 번이 닿는 청크(넷 이하)는 바로 끝나게 4 이상을 둔다.
-         * @details Debug 측정으로 32 칸 청크 하나가 약 4.4 ms 이고(`TerrainBenchTest.WriteHeightsRectSizes`) 청크 여럿은 워커로 나눠 만든다.
+         * @details Debug 측정으로 32 칸 청크 하나가 약 4.4 ms 이고 청크 여럿은 워커로 나눠 만든다.
          */
         PROPERTY( Required, Min = 1, Max = 1024 )
         uint32 _maxChunkMeshRebuildsPerFrame{};

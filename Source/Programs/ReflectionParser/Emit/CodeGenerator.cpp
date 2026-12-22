@@ -91,7 +91,7 @@ namespace sw
                 return listResult;
             }
 
-            /** @brief 서술자에 잇는 조각 `.<함수>( <인자> )` 입니다(`TypeDesc::withX`). */
+            /** @brief 서술자에 잇는 조각 `.<함수>( <인자> )` 입니다(`TypeDesc::with<칸>`). */
             static string makeCall( const utf8* pFunction, const string_view argument )
             {
                 StringBuilder<constant::buffer::kMax256> b;
@@ -671,7 +671,7 @@ namespace sw
                         CodeEmit::quoted( typeInfo._name ), typeInfo._name );
         }
 
-        // 서술자에 이을 조각이며 적은 것만 잇는다(`TypeDesc::withX`). 부모는 리플렉션된 형식일 때만 적는다. 리플렉션 밖 기반(`Subsystem` 같은 Core 인터페이스)은
+        // 서술자에 이을 조각이며 적은 것만 잇는다(`TypeDesc::with<칸>`). 부모는 리플렉션된 형식일 때만 적는다. 리플렉션 밖 기반(`Subsystem` 같은 Core 인터페이스)은
         // 등록부 사슬에 없어 끊긴 고리가 된다(언리얼 UCLASS 사슬도 UObject 계열 기반만 잇는다).
         vector<string> listPart;
         {

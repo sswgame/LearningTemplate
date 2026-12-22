@@ -165,7 +165,7 @@ namespace
         AbsolutePath makeImportedPath( const AbsolutePath& contentRoot, const AbsolutePath& sourcePath ) const override { return AssetImportDigestUtil::makeImportedPath( contentRoot, sourcePath, "textures", ".dds" ); }
     };
 
-    /** @brief 같은 원본(`Content_Raw/pack/things/a.src`)을 둔 새 체크아웃의 콘텐츠 뿌리입니다(결과 · 스탬프 없음). */
+    /** @brief 같은 원본(`Content_Raw/<팩>/<폴더>/<이름>.src`)을 둔 새 체크아웃의 콘텐츠 뿌리입니다(결과 · 스탬프 없음). */
     AbsolutePath makeCheckout( string_view name )
     {
         const AbsolutePath root = makeContentRoot( name );

@@ -755,7 +755,7 @@ namespace sw
             }
         }
         arch >> _maxCellFileID;
-        // 씬의 다음 파일 id 가 이 값 + 1 이다(`Scene::recordHeldFileID`). 상한을 넘으면 0 으로 감긴다.
+        // 씬의 다음 파일 id 가 이 값 + 1 이다. 상한을 넘으면 0 으로 감긴다.
         if ( _maxCellFileID > kMaxLocalFileID )
         {
             SW_LOG_ERROR_ID( "SceneDocument.FileIDTooLarge", "Binary scene cells claim the file id %#, above the limit %# in %#", _maxCellFileID, kMaxLocalFileID, absPath );
