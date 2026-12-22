@@ -33,7 +33,7 @@
 - **에셋은 id 로 읽는다**(`ReflectedXMLFile::loadAsset` · `XMLReadUtil::parseAssetRoot` · `XMLDocument::loadAsset` · `loadAssetAs` · `parseAssetText`). 읽은 글을 id 없이 글 입구로 넘기면 린트 `code-patterns` `assetEntrance` 가 막는다.
 - **다른 에셋을 가리키는 칸은 `AssetRef<T>`**: 스스로 읽지 않고, 접미사가 다르면 로드 오류, 칸이 만들어지는 곳에서 `T` 는 완전해야 한다. 종류 없는 파일 · 폴더는 `DataPath`. 한 칸이 두 종류를 가리키면 칸을 나눈다(글 칸에 `AssetPath` · `AssetType` 을 다는 것은 파서 오류). 경로 칸은 리플렉션 선언에서만 온다(생성 목록 `Config/Dev/AssetReferenceFields.generated.json`, 낡음은 `--check-asset-refs`).
 - **쿠킹은 닿는 것만 담는다**(`PackReachability`). 코드가 경로를 조립해 읽는 파일은 뿌리(`_cookRules` · `<RequiredData>` · `SW_ASSET_COOK_ROOT`)나 곁 파일(`SW_ASSET_COMPANION`)로 선언한다. 안 하면 배포에서 빠진다.
-- 에셋 정체성은 GUID(글 칸은 `guid:`), 내용 변경은 내용 해시이고 한 값에 두지 않는다. 형식 판 올림으로 GUID 를 넣지 않는다(`asset-ids --fix` 가 쓴다). 사람은 `.meta` · 머리를 만지지 않는다. 저장 입구를 지나지 않는 `FileUtil::writeFile` 은 머리를 잃으니, 생성물 바이트 비교 검사가 있는 도구는 `AssetGUIDHeader::carry` 를 쓴다. 옮기기 · 지우기는 [FolderLayout](FolderLayout.md) "콘텐츠".
+- 에셋 정체성은 GUID(글 칸은 `guid:`), 내용 변경은 내용 해시이고 한 값에 두지 않는다. 형식 판 올림으로 GUID 를 넣지 않는다(`asset-ids --fix` 가 쓴다). 사람은 `.meta` · 머리를 만지지 않는다. 저장 입구를 지나지 않는 `FileUtil::writeFile` 은 머리를 잃으니, 생성물 바이트 비교 검사가 있는 도구는 `AssetGUIDHeader::carryOver` 를 쓴다. 옮기기 · 지우기는 [FolderLayout](FolderLayout.md) "콘텐츠".
 
 - **배포 팩 폴더에 평문 메타 파일을 두지 않는다**(사용자 결정 2026-12-18). 패키지에는 `.pack` 과 분리 서명만 담고, 청크 목록 · 패치 목록 · 빌드 기록은 팩 안이나 바이너리 형식으로 둔다(유니티 6 Addressables 의 바이너리 카탈로그).
 
