@@ -11,10 +11,6 @@
 
 namespace sw::editor
 {
-} // namespace sw::editor
-
-namespace sw::editor
-{
     bool EditorThemeSubsystem::importChangedTokenFile( const AssetPaths& /*assetPaths*/, string_view relativePath )
     {
         editor::getSubsystem<EditorThemeSubsystem>().markTokensChanged();
