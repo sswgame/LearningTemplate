@@ -92,14 +92,7 @@ namespace sw
                     _bFlattened = _asset.loadFromDiskFile( prefabPath ) && _asset.isValid() && _nestedPrefabs.flattenNestedInstances( _asset );
                     _listInput  = buildJob.getInputs();
                 }
-                CookJob* const pJob = CookJob::findCurrent();
-                if ( pJob != nullptr )
-                {
-                    for ( const CookInput& input : _listInput )
-                    {
-                        pJob->recordInput( input );
-                    }
-                }
+                CookJob::replayInputs( _listInput );
                 return _bFlattened;
             }
         };

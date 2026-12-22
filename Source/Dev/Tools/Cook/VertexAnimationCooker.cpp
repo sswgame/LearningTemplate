@@ -59,14 +59,7 @@ namespace sw
                         _listInput.push_back( input );
                     }
                 }
-                CookJob* const pJob = CookJob::findCurrent();
-                if ( pJob != nullptr )
-                {
-                    for ( const CookInput& input : _listInput )
-                    {
-                        pJob->recordInput( input );
-                    }
-                }
+                CookJob::replayInputs( _listInput );
                 if ( _bReady == false )
                     return false;
                 // 클립은 쿠킹 작업의 입력으로 기록되도록 이 자리에서 읽는다(공유 캐시를 거치지 않는다 — `CookJob`).

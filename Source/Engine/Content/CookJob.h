@@ -265,6 +265,11 @@ namespace sw
         [[nodiscard]] static optional<CookInput> makeDiskInput( const DiskPath& diskPath, optional<uint64> contentHash );
         /** @brief 입력 하나를 기록합니다. 같은 입력이 있으면 처음 것만 둡니다. 바깥 작업에도 기록합니다. */
         void recordInput( const CookInput& input );
+        /**
+         * @brief 앞서 받아 둔 입력 @p listInput 을 이 스레드의 가장 안쪽 작업에 다시 기록합니다. 작업이 없으면 아무것도 하지 않습니다.
+         * @details 한 번 읽은 것을 여러 작업이 나눠 쓰는 묶음(쿠커)이 부른다 — 첫 작업만 입력을 가지면 나머지 작업은 그 파일이 바뀌어도 다시 굽지 않는다.
+         */
+        static void replayInputs( const vector<CookInput>& listInput );
 
         const CookJobDesc&       getDesc() const { return _desc; }
         const vector<CookInput>& getInputs() const { return _listInput; }

@@ -257,17 +257,17 @@ namespace sw
         JSONDocument document;
         JSONValue    root = document.makeObject();
         root.set( "version" ).setUint( kFileFormat._version );
-        {
-            ScopedLock<mutex> lock{ _mutex };
-            root.set( "frame" ).setUint( _frame );
-        }
-        JSONValue listNode = root.set( "entries" );
-        listNode.setArray();
         vector<VisualLogEntry> listEntry;
+        uint64                 frame = 0;
         {
+            // 한 번에 뜬다 — 사이에 append · endFrame 이 끼면 기록의 프레임이 `frame` 을 넘어 loadFromFile 이 파일을 거절한다.
             ScopedLock<mutex> lock{ _mutex };
+            frame = _frame;
             listEntry.assign( _listEntry.begin(), _listEntry.end() );
         }
+        root.set( "frame" ).setUint( frame );
+        JSONValue listNode = root.set( "entries" );
+        listNode.setArray();
         for ( const VisualLogEntry& entry : listEntry )
         {
             JSONValue node = listNode.pushBack();

@@ -326,6 +326,17 @@ namespace sw
         }
     }
 
+    void CookJob::replayInputs( const vector<CookInput>& listInput )
+    {
+        CookJob* const pJob = findCurrent();
+        if ( pJob == nullptr )
+            return;
+        for ( const CookInput& input : listInput )
+        {
+            pJob->recordInput( input );
+        }
+    }
+
     uint64 CookJob::computeKey( const CookJobDesc& desc, const vector<CookInput>& listInput )
     {
         const string canonical = makeKeyDescription( desc, listInput );

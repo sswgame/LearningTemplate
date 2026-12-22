@@ -406,7 +406,7 @@ namespace sw
             queue.drawText( origin, delta._server, label.view(), errorColor, Duration::zero(), category );
         }
         ScopedLock<mutex> lock{ _mutex };
-        _listDelta = listDelta;
+        _listDelta = std::move( listDelta );
     }
 
     bool ServerPoseOverlaySubsystem::describe( string& outText ) const
