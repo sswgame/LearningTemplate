@@ -376,6 +376,11 @@ namespace sw::editor
         if ( _bExposureDragging == SW_FALSE )
             _bHasHistogram = _histogram.build( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams ) ? SW_TRUE : SW_FALSE;
 
+        // 창이 GPU 텍스처를 그대로 그리는 보기면 CPU 미리보기를 만들지 않는다(자동 새로 고침마다 화소를 모두 바꾸던 일).
+        const bool bLiveView = _viewParams.needsSnapshotImage( pSelected->_bDepth != SW_FALSE ) == false && _mip == 0;
+        if ( bLiveView )
+            return;
+
         RenderTargetPreviewImage image{};
         if ( RenderTargetViewParams::makePreviewImage( _snapshot._byte, _snapshot._layout, pSelected->_format, pSelected->_bDepth != SW_FALSE, _viewParams,
                                                        image ) == false )

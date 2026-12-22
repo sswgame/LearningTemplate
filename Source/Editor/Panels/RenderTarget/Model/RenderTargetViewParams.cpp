@@ -7,6 +7,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Task/TaskSubsystem.h"
+
+#include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
@@ -22,6 +25,28 @@ namespace sw::editor
     {
         struct RenderTargetViewParamsInternal
         {
+            /** @brief 분포를 나눠 셀 때 블록 하나의 행 수입니다. */
+            static constexpr uint32 kRowsPerBlock = 32;
+
+            /** @brief 값의 최소 · 최대입니다. 센 값이 없으면 `_low > _high` 입니다. */
+            struct ValueRange
+            {
+                float32 _low{ std::numeric_limits<float32>::max() };
+                float32 _high{ std::numeric_limits<float32>::lowest() };
+
+                void add( float32 value )
+                {
+                    _low  = MathUtil::min( _low, value );
+                    _high = MathUtil::max( _high, value );
+                }
+                static ValueRange merge( ValueRange left, const ValueRange& right )
+                {
+                    left._low  = MathUtil::min( left._low, right._low );
+                    left._high = MathUtil::max( left._high, right._high );
+                    return left;
+                }
+            };
+
             static uint8 toUnorm8( float32 value )
             {
                 // NaN 은 saturate 를 그대로 지나가므로 먼저 0 으로 둔다.
@@ -111,33 +136,35 @@ namespace sw::editor
         const float32 exposureScale = MathUtil::pow( 2.0f, viewParams._exposure );
         const bool    bFixed        = viewParams._bFixedRange != SW_FALSE;
         // 고정 범위가 없으면 첫 훑기로 범위를 잡는다 — 칸의 폭이 값의 퍼짐에 맞아야 좁게 몰린 HDR 값도 칸이 갈린다.
-        float32 low  = bFixed ? viewParams._rangeLow : std::numeric_limits<float32>::max();
-        float32 high = bFixed ? viewParams._rangeHigh : std::numeric_limits<float32>::lowest();
+        // 화소 수에 비례하는 일이라 행으로 나눠 돈다. 작업 시스템이 없으면(테스트) 이 스레드가 차례로 돈다.
+        TaskSubsystem* const pTasks = editor::findSubsystem<TaskSubsystem>();
+        float32              low    = viewParams._rangeLow;
+        float32              high   = viewParams._rangeHigh;
         if ( bFixed == false )
         {
-            for ( uint32 y = 0; y < layout._height; ++y )
+            const Internal::ValueRange found = TaskSubsystem::parallelReduce(
+                pTasks, layout._height, Internal::kRowsPerBlock, Internal::ValueRange{},
+                [&]( uint32 y, Internal::ValueRange& partial )
             {
                 for ( uint32 x = 0; x < layout._width; ++x )
                 {
                     float4  value{};
                     float32 counted = 0.0f;
                     if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) && Internal::readHistogramValue( value, bDepth, viewParams, exposureScale, counted ) )
-                    {
-                        low  = MathUtil::min( low, counted );
-                        high = MathUtil::max( high, counted );
-                    }
+                        partial.add( counted );
                 }
-            }
-            if ( low > high ) // 센 값이 없다 — 0 ~ 1 칸에 아무것도 없다
-            {
-                low  = 0.0f;
-                high = 1.0f;
-            }
+            },
+                &Internal::ValueRange::merge );
+            const bool bAnyValue = found._low <= found._high; // 센 값이 없으면 0 ~ 1 칸에 아무것도 없다
+            low                  = bAnyValue ? found._low : 0.0f;
+            high                 = bAnyValue ? found._high : 1.0f;
         }
         _low                = low;
         _high               = RenderTargetViewParams::makeRangeHigh( low, high );
         const float32 scale = static_cast<float32>( kBucketCount ) / ( _high - _low );
-        for ( uint32 y = 0; y < layout._height; ++y )
+        *this               = TaskSubsystem::parallelReduce(
+            pTasks, layout._height, Internal::kRowsPerBlock, *this,
+            [&]( uint32 y, RenderTargetHistogram& partial )
         {
             for ( uint32 x = 0; x < layout._width; ++x )
             {
@@ -146,23 +173,34 @@ namespace sw::editor
                 if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) == false ||
                      Internal::readHistogramValue( value, bDepth, viewParams, exposureScale, counted ) == false )
                 {
-                    ++_skippedCount;
+                    ++partial._skippedCount;
                     continue;
                 }
-                const float32 position = ( counted - _low ) * scale;
+                const float32 position = ( counted - partial._low ) * scale;
                 if ( MathUtil::isFinite( position ) == false )
                 {
-                    ++_skippedCount; // 범위가 실수 끝에 닿으면(폭이 무한) 칸을 정할 수 없다 — NaN 을 정수로 바꾸지 않는다
+                    ++partial._skippedCount; // 범위가 실수 끝에 닿으면(폭이 무한) 칸을 정할 수 없다 — NaN 을 정수로 바꾸지 않는다
                     continue;
                 }
                 const bool bOutside = position < 0.0f || position >= static_cast<float32>( kBucketCount );
                 if ( bFixed && bOutside )
-                    ++_outsideCount; // 고정 범위 밖은 끝 칸에 몰아 센다. 자동 범위의 최댓값은 위 끝에 닿아 끝 칸에 든다(범위 밖이 아니다)
+                    ++partial._outsideCount; // 고정 범위 밖은 끝 칸에 몰아 센다. 자동 범위의 최댓값은 위 끝에 닿아 끝 칸에 든다(범위 밖이 아니다)
                 const uint32 bucket = static_cast<uint32>( MathUtil::clamp( position, 0.0f, static_cast<float32>( kBucketCount - 1 ) ) );
-                ++_arrBucket[bucket];
-                ++_countedCount;
+                ++partial._arrBucket[bucket];
+                ++partial._countedCount;
             }
-        }
+        },
+            []( RenderTargetHistogram left, const RenderTargetHistogram& right )
+        {
+            for ( uint32 bucket = 0; bucket < kBucketCount; ++bucket )
+            {
+                left._arrBucket[bucket] += right._arrBucket[bucket];
+            }
+            left._countedCount += right._countedCount;
+            left._skippedCount += right._skippedCount;
+            left._outsideCount += right._outsideCount;
+            return left;
+        } );
         for ( const uint32 count : _arrBucket )
         {
             _peakCount = MathUtil::max( _peakCount, count );
@@ -210,31 +248,31 @@ namespace sw::editor
 
         // 깊이의 회색 범위: 자동이면 배경을 뺀 최소 ~ 최대, 아니면 선형화했을 때 가까운 면 ~ 먼 면, 원래 깊이면 0 ~ 1.
         // 고정 범위가 켜졌으면 그 범위다(자동 범위보다 앞선다).
-        const bool bFixed     = viewParams._bFixedRange != SW_FALSE;
-        float32    low        = bFixed ? viewParams._rangeLow : ( bLinearize ? viewParams._nearPlane : 0.0f );
-        float32    high       = bFixed ? viewParams._rangeHigh : ( bLinearize ? viewParams._farPlane : 1.0f );
-        const bool bAutoRange = bFixed == false && viewParams._bAutoDepthRange != SW_FALSE;
+        const bool           bFixed     = viewParams._bFixedRange != SW_FALSE;
+        float32              low        = bFixed ? viewParams._rangeLow : ( bLinearize ? viewParams._nearPlane : 0.0f );
+        float32              high       = bFixed ? viewParams._rangeHigh : ( bLinearize ? viewParams._farPlane : 1.0f );
+        const bool           bAutoRange = bFixed == false && viewParams._bAutoDepthRange != SW_FALSE;
+        TaskSubsystem* const pTasks     = editor::findSubsystem<TaskSubsystem>();
         if ( bDepth && bAutoRange )
         {
-            float32 foundLow  = std::numeric_limits<float32>::max();
-            float32 foundHigh = std::numeric_limits<float32>::lowest();
-            for ( uint32 y = 0; y < layout._height; ++y )
+            using Internal                   = RenderTargetViewParamsInternal;
+            const Internal::ValueRange found = TaskSubsystem::parallelReduce(
+                pTasks, layout._height, Internal::kRowsPerBlock, Internal::ValueRange{},
+                [&]( uint32 y, Internal::ValueRange& partial )
             {
                 for ( uint32 x = 0; x < layout._width; ++x )
                 {
                     float4 value{};
-                    if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) == false ||
-                         RenderTargetViewParamsInternal::isClearedDepth( value._x ) )
+                    if ( RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ) == false || Internal::isClearedDepth( value._x ) )
                         continue;
-                    const float32 view = toDepthView( value._x );
-                    foundLow           = MathUtil::min( foundLow, view );
-                    foundHigh          = MathUtil::max( foundHigh, view );
+                    partial.add( toDepthView( value._x ) );
                 }
-            }
-            if ( foundLow <= foundHigh )
+            },
+                &Internal::ValueRange::merge );
+            if ( found._low <= found._high )
             {
-                low  = foundLow;
-                high = foundHigh;
+                low  = found._low;
+                high = found._high;
             }
         }
         outImage._depthLow  = low;
@@ -246,44 +284,50 @@ namespace sw::editor
         outImage._width  = layout._width;
         outImage._height = layout._height;
         outImage._byte.resize( static_cast<size_t>( layout._width ) * layout._height * 4 );
-        uint8* pOut = outImage._byte.data();
-        for ( uint32 y = 0; y < layout._height; ++y )
+        uint8* const pImage = outImage._byte.data();
+        // 행마다 제 출력 행만 쓴다.
+        const auto convertRows = [&]( uint32 startRow, uint32 endRow )
         {
-            for ( uint32 x = 0; x < layout._width; ++x )
+            uint8* pOut = pImage + static_cast<size_t>( startRow ) * layout._width * 4;
+            for ( uint32 y = startRow; y < endRow; ++y )
             {
-                float4 value{};
-                (void)RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ); // 크기는 위에서 확인했다
-                float4 shown = value;
-                if ( bDepth )
+                for ( uint32 x = 0; x < layout._width; ++x )
                 {
-                    float32 gray = 1.0f; // 배경은 먼 쪽 = 흰색
-                    if ( RenderTargetViewParamsInternal::isClearedDepth( value._x ) == false )
-                        gray = span > 0.0f ? ( toDepthView( value._x ) - low ) / span : 0.0f;
-                    shown = float4{ gray, gray, gray, 1.0f };
+                    float4 value{};
+                    (void)RenderTargetReadback::readPixel( byte, layout, format, bDepth, x, y, value ); // 크기는 위에서 확인했다
+                    float4 shown = value;
+                    if ( bDepth )
+                    {
+                        float32 gray = 1.0f; // 배경은 먼 쪽 = 흰색
+                        if ( RenderTargetViewParamsInternal::isClearedDepth( value._x ) == false )
+                            gray = span > 0.0f ? ( toDepthView( value._x ) - low ) / span : 0.0f;
+                        shown = float4{ gray, gray, gray, 1.0f };
+                    }
+                    else if ( viewParams._channel == RenderTargetChannel::Alpha )
+                    {
+                        const float32 gray = RenderTargetViewParamsInternal::applyFixedRange( value._w, viewParams );
+                        shown              = float4{ gray, gray, gray, 1.0f };
+                    }
+                    else if ( viewParams._channel != RenderTargetChannel::RGBA )
+                    {
+                        const float32 gray = RenderTargetViewParamsInternal::applyFixedRange( RenderTargetViewParamsInternal::selectChannel( value, viewParams._channel ) * exposureScale, viewParams );
+                        shown              = float4{ gray, gray, gray, 1.0f };
+                    }
+                    else
+                    {
+                        shown = float4{ RenderTargetViewParamsInternal::applyFixedRange( value._x * exposureScale, viewParams ),
+                                        RenderTargetViewParamsInternal::applyFixedRange( value._y * exposureScale, viewParams ),
+                                        RenderTargetViewParamsInternal::applyFixedRange( value._z * exposureScale, viewParams ), value._w };
+                    }
+                    pOut[0] = RenderTargetViewParamsInternal::toUnorm8( shown._x );
+                    pOut[1] = RenderTargetViewParamsInternal::toUnorm8( shown._y );
+                    pOut[2] = RenderTargetViewParamsInternal::toUnorm8( shown._z );
+                    pOut[3] = 255; // 알파는 미리보기를 비치게 하지 않는다 — 알파는 A 채널로 본다
+                    pOut += 4;
                 }
-                else if ( viewParams._channel == RenderTargetChannel::Alpha )
-                {
-                    const float32 gray = RenderTargetViewParamsInternal::applyFixedRange( value._w, viewParams );
-                    shown              = float4{ gray, gray, gray, 1.0f };
-                }
-                else if ( viewParams._channel != RenderTargetChannel::RGBA )
-                {
-                    const float32 gray = RenderTargetViewParamsInternal::applyFixedRange( RenderTargetViewParamsInternal::selectChannel( value, viewParams._channel ) * exposureScale, viewParams );
-                    shown              = float4{ gray, gray, gray, 1.0f };
-                }
-                else
-                {
-                    shown = float4{ RenderTargetViewParamsInternal::applyFixedRange( value._x * exposureScale, viewParams ),
-                                    RenderTargetViewParamsInternal::applyFixedRange( value._y * exposureScale, viewParams ),
-                                    RenderTargetViewParamsInternal::applyFixedRange( value._z * exposureScale, viewParams ), value._w };
-                }
-                pOut[0] = RenderTargetViewParamsInternal::toUnorm8( shown._x );
-                pOut[1] = RenderTargetViewParamsInternal::toUnorm8( shown._y );
-                pOut[2] = RenderTargetViewParamsInternal::toUnorm8( shown._z );
-                pOut[3] = 255; // 알파는 미리보기를 비치게 하지 않는다 — 알파는 A 채널로 본다
-                pOut += 4;
             }
-        }
+        };
+        TaskSubsystem::parallelFor( pTasks, layout._height, ParallelSchedule::byCost(), convertRows );
         return true;
     }
 
