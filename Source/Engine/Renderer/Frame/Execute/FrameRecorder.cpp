@@ -4042,7 +4042,7 @@ namespace sw
         view._bMainView = isRenderingExtraView() == false;
         view._width     = activePool().getWidth();
         view._height    = activePool().getHeight();
-        ExtensionPassContext moduleContext( *this, &context, &pass, view );
+        ExtensionPassContext moduleContext( *this, context, pass, view );
         ( *pass._pExecute )( moduleContext );
     }
 
