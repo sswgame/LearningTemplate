@@ -220,6 +220,27 @@ namespace sw
                 return true;
             }
 
+            /** @brief 가중치를 준 관절 번호를 오름차순으로 모읍니다. 번호는 `areJointsInside` 를 통과한 값이다. */
+            static vector<uint16> collectWeightedJoints( const vector<MeshSkinVertex>& listSkin, const uint32 boneCount )
+            {
+                vector<uint8> listUsed( boneCount, SW_FALSE );
+                for ( const MeshSkinVertex& skin : listSkin )
+                {
+                    for ( uint32 slot = 0; slot < 4u; ++slot )
+                    {
+                        if ( skin._arrWeight[slot] > 0.0f )
+                            listUsed[skin._arrJoint[slot]] = SW_TRUE;
+                    }
+                }
+                vector<uint16> listJoint;
+                for ( uint32 joint = 0; joint < boneCount; ++joint )
+                {
+                    if ( listUsed[joint] == SW_TRUE )
+                        listJoint.push_back( static_cast<uint16>( joint ) );
+                }
+                return listJoint;
+            }
+
             /** @brief [@p first, +@p count) 가 @p indexCount 안의 온전한 삼각형인가입니다(구간 · 낮은 단계 구간 범위). */
             static bool isTriangleRange( const uint32 first, const uint32 count, const uint32 indexCount )
             {
@@ -936,7 +957,7 @@ namespace sw
                 clearLODs();
                 return false;
             }
-            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {} };
+            MeshLOD lod{ firstIndex, indexCount, firstVertex, vertexCount, level._error, {}, MeshInternal::collectWeightedJoints( level._listSkinVertex, getSkinBoneCount() ) };
             for ( const MeshLODSectionRange& range : level._listSectionRange )
             {
                 lod._listSectionRange.push_back( MeshLODSectionRange{ firstIndex + range._firstIndex, range._indexCount } );

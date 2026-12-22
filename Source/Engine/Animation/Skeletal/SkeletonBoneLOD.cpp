@@ -253,21 +253,15 @@ namespace sw
     void SkeletonBoneLOD::computeMeshMasks( const Skeleton& skeleton, const Mesh& mesh, const vector<uint8>& requiredMask, vector<vector<uint8>>& outListMask )
     {
         outListMask.clear();
-        const uint32                  boneCount = skeleton.getBoneCount();
-        const vector<MeshSkinVertex>& listSkin  = mesh.getLODSkinVertices();
+        const uint32 boneCount = skeleton.getBoneCount();
         for ( const MeshLOD& lod : mesh.getLODs() )
         {
             vector<uint8> mask = requiredMask;
             mask.resize( boneCount, SW_FALSE );
-            const size_t first = static_cast<size_t>( lod._firstVertex - mesh.getVertexCount() ); // 낮은 단계 정점은 LOD 0 뒤에 이어진다(`Mesh::getLODSkinVertices`)
-            for ( size_t vertex = first; vertex < first + lod._vertexCount && vertex < listSkin.size(); ++vertex )
+            for ( const uint16 joint : lod._listJoint ) // 메시가 단계를 받을 때 모아 둔 것이다 — 같은 메시를 입은 유닛마다 정점을 다시 훑지 않는다
             {
-                for ( uint32 slot = 0; slot < 4u; ++slot )
-                {
-                    const uint16 joint = listSkin[vertex]._arrJoint[slot];
-                    if ( listSkin[vertex]._arrWeight[slot] > 0.0f && joint < boneCount )
-                        mask[joint] = SW_TRUE;
-                }
+                if ( joint < boneCount )
+                    mask[joint] = SW_TRUE;
             }
             SkeletonBoneLODInternal::keepAncestors( skeleton, mask );
             outListMask.push_back( std::move( mask ) );
