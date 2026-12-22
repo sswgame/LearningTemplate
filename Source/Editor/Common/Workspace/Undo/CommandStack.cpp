@@ -53,7 +53,7 @@ namespace sw
             [[nodiscard]] static bool readCommand( Archive& archive, CommandStack::Command& outCommand )
             {
                 uint32 childCount{ 0 };
-                auto   loadedLabel = archive.readString();
+                string loadedLabel = archive.readString();
                 if ( archive.isError() )
                     return false;
                 outCommand._label = std::move( loadedLabel );

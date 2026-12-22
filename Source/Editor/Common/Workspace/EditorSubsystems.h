@@ -3,7 +3,7 @@
  * @brief 에디터 모듈 안에서 서비스를 찾는 함수와 활성 씬 바로가기입니다. 에디터 범위(`SubsystemCollection`)에서 먼저 찾고, 없으면 호스트(엔진) 서비스 테이블을 봅니다.
  * @details 에디터 범위는 에디터 셸(`ImGuiEditor`)이 소유하고, 서브시스템을 넣은 뒤 "지금 범위" 로 등록한다.
  *          언리얼에서 에디터가 `UEditorSubsystem` 을 보관하는 방식에 해당한다. 셸 없이 도는 테스트는 자기 범위를 만들어
- *          `ScopedEditorScope` 로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameService.h` 다.
+ *          `ScopedEditorScope` 로 잠시 등록한다. 게임 쪽에서 같은 일을 하는 파일은 `GameSubsystems.h` 다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

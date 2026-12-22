@@ -197,11 +197,11 @@ namespace sw::editor
         {
             case JSONType::String:
             {
-                string& text         = _leafText;
-                text                 = value._text;
-                const bool bLong     = Internal::isMultiline( text );
-                const auto lineCount = MathUtil::clamp( static_cast<uint32>( text.size() / Internal::kCharactersPerLine ) + 1u, Internal::kMinLines, Internal::kMaxLines );
-                const bool bChanged  = bLong ? EditorWidgets::drawTextFieldMultiline( "##value", text, lineCount ) : EditorWidgets::drawTextField( "##value", text, EditorWidth::fill() );
+                string& text           = _leafText;
+                text                   = value._text;
+                const bool   bLong     = Internal::isMultiline( text );
+                const uint32 lineCount = MathUtil::clamp( static_cast<uint32>( text.size() / Internal::kCharactersPerLine ) + 1u, Internal::kMinLines, Internal::kMaxLines );
+                const bool   bChanged  = bLong ? EditorWidgets::drawTextFieldMultiline( "##value", text, lineCount ) : EditorWidgets::drawTextField( "##value", text, EditorWidth::fill() );
                 if ( bChanged && document.setLeafText( node, text ) )
                     _bEdited = 1;
                 break;

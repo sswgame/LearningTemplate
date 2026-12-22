@@ -51,7 +51,7 @@ namespace sw::editor
         /** @brief 페이스 버튼 @p button 이 눌렸으면 true 입니다. */
         bool isFaceButtonDown( ViewportOverlayFaceButton button ) const { return ( _faceButtonDownMask & EnumUtil::bit<uint32>( button ) ) != 0; }
         /**
-         * @brief @p input 의 첫 패드와 입력 맵을 읽어 @p outState 를 채웁니다(Model — `Model/ViewportInputOverlaySubsystem.cpp`).
+         * @brief @p input 의 첫 패드와 입력 맵을 읽어 @p outState 를 채웁니다(Model — `Model/ViewportInputOverlayState.cpp`).
          * @param bWithActions 눌린 액션 목록까지 모으면 true 입니다(오버레이의 커맨드 기록이 켜졌을 때).
          */
         static void gather( const InputSubsystem& input, bool bWithActions, ViewportInputOverlayState& outState );

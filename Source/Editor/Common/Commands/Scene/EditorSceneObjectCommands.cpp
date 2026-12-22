@@ -201,8 +201,8 @@ namespace sw::editor
                 const Component* pComponent = EditorSceneObjectCommands::findTargetComponent( target, pOwner );
                 if ( pComponent == nullptr )
                     return false;
-                const auto& listComponent = pOwner->getComponents();
-                size_t      index         = 0;
+                const ComponentList& listComponent = pOwner->getComponents();
+                size_t               index         = 0;
                 while ( index < listComponent.size() && listComponent[index] != pComponent )
                 {
                     ++index;
