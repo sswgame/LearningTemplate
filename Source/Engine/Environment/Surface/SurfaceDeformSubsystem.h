@@ -118,6 +118,7 @@ namespace sw
         SurfaceDeformGrid                                         _grid;
         SlotHandleTable<PersistentStamp, SlotTableSync::External> _persistentStampTable; ///< 붙잡은 도장(칸 번호 + 세대) — 게임 스레드만 쓴다. 비워도 세대를 이어 가 옛 핸들이 새 도장에 닿지 않는다
         vector<uint8>                                             _listTexelByte;        ///< 보낼 칸의 RGBA8(다시 쓰는 버퍼)
+        vector<SurfaceDeformGrid::TexelRect>                      _listDirtyRect;        ///< `uploadTexture` 가 바뀐 사각형을 모으는 버퍼(프레임마다 재사용)
         string                                                    _texturePath;
         TextureHandle                                             _texture; ///< 렌더러에 거는 핸들(`update` 가 환경 칸 `SceneEnvironmentSubsystem` 에 쓴다) — 텍스처의 참조 하나를 쥔다
         float32                                                   _depthRange;

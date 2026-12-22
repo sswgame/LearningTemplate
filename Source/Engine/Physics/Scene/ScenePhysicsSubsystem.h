@@ -443,6 +443,7 @@ namespace sw
         vector<BoxCollider2DComponent*>    _listMovedCollider2D; ///< 이번 프레임에 움직인 콜라이더(연속 판정의 상대 운동, `sweepContinuousColliders2D` 가 다시 채운다)
         vector<SweptOverlap2D>             _listSweptOverlap2D;  ///< 이번 프레임에 연속 콜라이더가 쓸고 지나간 겹침(`step` 이 비운다)
         vector<PhysicsCastHit3D>           _listCastScratch3D;   ///< 바닥 받침 질의(`hasFloorBelow`)가 `shapeCastAll` 결과를 받는 그릇 — 부르기 전에 쓰는 쪽이 지운다
+        vector<PhysicsShapeDesc3D>         _listFloorShape;      ///< `updateStreamingHolds` 가 몸 모양을 담는 버퍼(프레임마다 재사용)
         SweepScratch2D                     _sweepScratch2D;      ///< 연속 콜라이더 쓸기의 임시 그릇들(`getSweepScratch2D`)
         unique_ptr<IPhysicsScene3D>        _pScene3D;
         unique_ptr<IPhysicsScene2D>        _pScene2D;

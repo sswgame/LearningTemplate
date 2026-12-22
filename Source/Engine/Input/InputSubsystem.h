@@ -609,6 +609,7 @@ namespace sw
         unique_ptr<InputMap>                      _pInputMap;               /**< 이 InputSubsystem 에 연결된 기본 InputMap 인스턴스입니다. */
         vector<unique_ptr<InputMap>>              _listUserMap;             /**< 로컬 멀티의 사용자 1 부터의 입력 맵입니다(`openLocalUsers`). 닫혔으면 비었습니다. */
         vector<InputUserDevices>                  _listUserDevices;         /**< 로컬 멀티의 사용자마다 짝지은 장치입니다(사용자 0 포함). 닫혔으면 비었습니다. */
+        vector<uint32>                            _listConnectedPad;        /**< `pairLocalUsers` 가 프레임마다 연결된 패드 번호를 담는 버퍼입니다(재사용). */
         vector<MouseLockClaim>                    _listMouseLockClaim;      /**< 마우스 잠금을 쥔 것들입니다(뒤가 이긴다). */
         uint64                                    _lastMouseLockID;         /**< 마지막으로 내준 잠금의 id 입니다. */
         vector<SharedLayer>                       _listSharedLayer;         /**< 모든 사용자의 맵에 건 레이어입니다. */

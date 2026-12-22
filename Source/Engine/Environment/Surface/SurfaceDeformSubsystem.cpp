@@ -34,6 +34,7 @@ namespace sw
         , _grid{}
         , _persistentStampTable{}
         , _listTexelByte{}
+        , _listDirtyRect{}
         , _texturePath{}
         , _texture{}
         , _depthRange{ 0.0f }
@@ -228,9 +229,8 @@ namespace sw
             _grid.clearDirtyRect();
             return;
         }
-        vector<SurfaceDeformGrid::TexelRect> listDirtyRect;
-        _grid.collectDirtyRects( listDirtyRect );
-        for ( const SurfaceDeformGrid::TexelRect& dirty : listDirtyRect )
+        _grid.collectDirtyRects( _listDirtyRect );
+        for ( const SurfaceDeformGrid::TexelRect& dirty : _listDirtyRect )
         {
             _grid.writeTexels( dirty, _depthRange, _listTexelByte );
             cache.requestRegionUpdate( _texturePath, dirty._minX, dirty._minZ, dirty.getWidth(), dirty.getHeight(), _listTexelByte );

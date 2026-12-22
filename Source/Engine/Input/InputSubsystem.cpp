@@ -106,6 +106,7 @@ namespace sw
         , _pInputMap{ nullptr }
         , _listUserMap{}
         , _listUserDevices{}
+        , _listConnectedPad{}
         , _listMouseLockClaim{}
         , _lastMouseLockID{ 0 }
         , _listSharedLayer{}
@@ -677,14 +678,14 @@ namespace sw
     {
         if ( _listUserDevices.empty() )
             return;
-        vector<uint32> listConnectedPad;
+        _listConnectedPad.clear();
         for ( uint32 padIndex = 0; padIndex < kMaxGamepadSlot; ++padIndex )
         {
             const GamepadDevice* const pPad = getGamepad( padIndex );
             if ( pPad != nullptr && pPad->isConnected() )
-                listConnectedPad.push_back( padIndex );
+                _listConnectedPad.push_back( padIndex );
         }
-        InputUserDevices::pairDevices( _listUserDevices, listConnectedPad );
+        InputUserDevices::pairDevices( _listUserDevices, _listConnectedPad );
         _pInputMap->setUserDevices( _listUserDevices[0] );
         for ( size_t index = 0; index < _listUserMap.size(); ++index )
         {

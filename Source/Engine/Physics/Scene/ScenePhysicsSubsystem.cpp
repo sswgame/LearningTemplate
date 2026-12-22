@@ -201,6 +201,7 @@ namespace sw
         , _listMovedCollider2D{}
         , _listSweptOverlap2D{}
         , _listCastScratch3D{}
+        , _listFloorShape{}
         , _sweepScratch2D{}
         , _pScene3D{}
         , _pScene2D{}
@@ -308,7 +309,6 @@ namespace sw
         // 설정이나 3D 씬이 없으면 받쳐 줄 것을 알 수 없다 — 쥔다(떨어지는 것보다 안전하다).
         const PhysicsSettings* const pSettings = findSettings();
         const IPhysicsScene3D* const pQuery    = findScene3D();
-        vector<PhysicsShapeDesc3D>   listShape;
         for ( PhysicsComponent* pComponent : floor._listMissing )
         {
             const bool bCandidate = pComponent->needsStreamingFloor(); // 강체의 종류는 실행 중에 바뀐다 — 목록은 자리만 본다
@@ -321,9 +321,9 @@ namespace sw
                 float3     bodyScale{};
                 if ( PhysicsComponent::readWorldPose( *pComponent, bodyPosition, bodyRotation, bodyScale ) )
                 {
-                    listShape.clear();
-                    pComponent->collectStreamingFloorShapes( bodyScale, listShape );
-                    bSupported = ScenePhysicsInternal::hasFloorBelow( *pComponent, listShape, bodyPosition, bodyRotation, *pQuery, pSettings->makeGroundQueryLayerMask(),
+                    _listFloorShape.clear();
+                    pComponent->collectStreamingFloorShapes( bodyScale, _listFloorShape );
+                    bSupported = ScenePhysicsInternal::hasFloorBelow( *pComponent, _listFloorShape, bodyPosition, bodyRotation, *pQuery, pSettings->makeGroundQueryLayerMask(),
                                                                       pSettings->_streamingFloorProbeDistance, _listCastScratch3D );
                 }
             }
