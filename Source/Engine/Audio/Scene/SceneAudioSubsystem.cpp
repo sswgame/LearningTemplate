@@ -347,9 +347,9 @@ namespace sw
                 return;
             }
             const uint32 checkCount = MathUtil::min( emitterCount, _pEngineConfig->_audio._occlusionChecksPerFrame );
-            for ( uint32 validateIndex = 0; validateIndex < checkCount; ++validateIndex )
+            for ( uint32 checkOffset = 0; checkOffset < checkCount; ++checkOffset )
             {
-                AudioEmitterComponent* pEmitter = _listEmitterSnapshot[( _occlusionCursor + validateIndex ) % emitterCount];
+                AudioEmitterComponent* pEmitter = _listEmitterSnapshot[( _occlusionCursor + checkOffset ) % emitterCount];
                 if ( pEmitter->usesOcclusion() == false )
                     continue;
                 audioEngine.setEmitterPropagation( pEmitter->getEmitterID(), pQuery->computePropagation( _primaryListenerPosition, pEmitter->_lastAudioPosition.value_or( float3{} ) ) );

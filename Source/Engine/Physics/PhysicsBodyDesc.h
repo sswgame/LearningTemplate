@@ -369,7 +369,7 @@ namespace sw
         float32                  _maxPitchRollAngle{ MathUtil::kPi }; ///< 뒤집히지 않게 위 방향을 묶는 원뿔 반각(π 면 끔)
 
         /**
-         * @brief 바퀴가 1 ~ `kPhysicsMaxWheelPoseCount` 개이고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다.
+         * @brief 바퀴가 1 ~ `kPhysicsMaxWheelPoseCount` 개이고, 구동 차축이 바퀴 쌍이며, 그 인덱스가 바퀴 범위 안이고, 엔진 · 바퀴 값이 유한하며 범위 안인지 봅니다. 틀리면 오류를 남기고 false 입니다. 차체 바디는 씬이 본다.
          * @details 상태(`PhysicsVehicleState`)의 바퀴 자세 칸이 고정 배열이라 그보다 많은 바퀴는 자세가 조용히 빠진다. 만들 때 거절한다.
          */
         [[nodiscard]] bool validate() const;

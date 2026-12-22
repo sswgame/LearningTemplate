@@ -342,12 +342,12 @@ namespace sw
                 const size_t        manifestCount = catalog.getManifestCount();
                 vector<uint32>      listActiveIndex;
                 vector<string_view> listActiveName;
-                vector<uint32>      getListCompactOf( manifestCount, 0 );
+                vector<uint32>      listCompactIndex( manifestCount, 0 );
                 for ( size_t index = 0; index < manifestCount; ++index )
                 {
                     if ( listActive[index] == SW_FALSE )
                         continue;
-                    getListCompactOf[index] = static_cast<uint32>( listActiveIndex.size() );
+                    listCompactIndex[index] = static_cast<uint32>( listActiveIndex.size() );
                     listActiveIndex.push_back( static_cast<uint32>( index ) );
                     listActiveName.push_back( catalog.getManifests()[index]._name );
                 }
@@ -356,7 +356,7 @@ namespace sw
                 {
                     for ( const uint32 dependencyIndex : listDependency[listActiveIndex[compactIndex]] )
                     {
-                        graph.addDependency( compactIndex, getListCompactOf[dependencyIndex] );
+                        graph.addDependency( compactIndex, listCompactIndex[dependencyIndex] );
                     }
                 }
 

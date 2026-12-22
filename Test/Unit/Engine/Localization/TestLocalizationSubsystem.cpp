@@ -309,7 +309,7 @@ SW_TEST_CASE( LocalizationManagerTest, UnmountingGameProjectsKeepsEngineStrings 
 
     loc.unmountProjects( sw::LocalizationScope::Game );
     SW_EXPECT_EQUAL( sw::string( "Engine" ), Internal::text( loc.getString( sw::hashed_string( "e.key" ) ) ) );
-    SW_EXPECT_FALSE( loc.hasString( sw::hashed_string( "g.key" ) ) );
+    SW_EXPECT_TRUE( loc.findString( sw::hashed_string( "g.key" ) ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 1 ), loc.getMountedProjectNames().size() );
 }
 
@@ -372,7 +372,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeMountsTheGameProject )
     subscription.reset();
 
     _loc.unmountProjects( sw::LocalizationScope::Game );
-    SW_EXPECT_FALSE( _loc.hasString( sw::hashed_string( "ui.title" ) ) );
+    SW_EXPECT_TRUE( _loc.findString( sw::hashed_string( "ui.title" ) ) == nullptr );
 }
 
 /**
@@ -580,6 +580,22 @@ SW_TEST_CASE( LocalizedMessageTest, PlayerTextStaysText )
     const string message = LocalizedMessage( "Chat.Line" ).addText( "name", "Item.Axe" ).addText( "text", nested ).str();
     SW_EXPECT_EQUAL( string( "[Item.Axe] MItem.Axe" ), LocalizedText::resolve( &localization, message ) );
     SW_EXPECT_EQUAL( string( "Item.Axe" ), LocalizedText::resolve( &localization, LocalizedMessage::literal( "Item.Axe" ) ) );
+}
+
+/** @brief [LocalizedMessageTest] 겹친 메시지는 상한(16 단)까지만 풀고 그 안쪽은 버린다 — 밖에서 온 글이 재귀로 스택을 다 쓰지 않는다 */
+SW_TEST_CASE( LocalizedMessageTest, NestingIsBounded )
+{
+    const auto wrap = []( uint32 count )
+    {
+        string message = LocalizedMessage::literal( "leaf" );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            message = LocalizedMessage( "({x})" ).addKey( "x", message ).str();
+        }
+        return message;
+    };
+    SW_EXPECT_EQUAL( string( "(((leaf)))" ), LocalizedText::resolve( nullptr, wrap( 3 ) ) );
+    SW_EXPECT_EQUAL( string( "(((((((((((((((((" ) + ")))))))))))))))))", LocalizedText::resolve( nullptr, wrap( 40 ) ) );
 }
 
 /** @brief [LocalizationManagerTest] 엔진의 관리자가 아닌 것(UI 미리보기 · 도구 · 테스트)이 언어를 바꿔도 엔진의 에셋 조건(`locale` 축)은 그대로다 */

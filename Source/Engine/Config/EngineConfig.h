@@ -546,7 +546,7 @@ namespace sw
         PROPERTY( Tooltip = "Memory tag name (MemoryTag: Texture, Mesh, Audio, Animation, Physics, Navigation, Scene, UI, Script ... case-insensitive) -> budget. Tags without a line have no budget (no warning)" )
         map<string, MemoryBudgetEntry> _mapBudget;
 
-        /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다. 까닭의 대상은 항목이다. 몸통은 태그 이름 표를 아는 `MemoryBudgetMonitor.cpp` 에 있다. */
+        /** @brief 모르는 태그 이름 · 같은 태그 두 번 · 0 이하 크기를 거절합니다. 까닭의 대상은 항목이다. */
         void validate( ValidationContext& context ) const;
     };
 } // namespace sw

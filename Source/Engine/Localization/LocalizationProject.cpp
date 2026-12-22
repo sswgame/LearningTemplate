@@ -27,7 +27,7 @@ namespace sw
 {
     namespace
     {
-        struct LocalizationDocumentsInternal
+        struct LocalizationProjectInternal
         {
             /** @brief 문서 읽기 오류의 로그 id 입니다. 공개 읽기는 오류를 모두 모아 `ValidationContext::toExpected` 로 돌려준다. */
             static constexpr const utf8* kLogID = "Localization.InvalidDocument";
@@ -291,13 +291,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> SourceStringTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return LocalizationDocumentsInternal::TableReader<SourceTextEntry>::load( xmlText, sourceName, "SourceStringTable", _culture, _mapEntry );
+        return LocalizationProjectInternal::TableReader<SourceTextEntry>::load( xmlText, sourceName, "SourceStringTable", _culture, _mapEntry );
     }
 
     expected<void> SourceStringTable::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        return LocalizationDocumentsInternal::readTextFile( absolutePath, text ).and_then( [&]()
+        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]()
         { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
@@ -319,14 +319,14 @@ namespace sw
             if ( entry._maxLength != 0 )
                 value.setAttribute( "maxLength", entry._maxLength );
             if ( entry._listOrigin.empty() == false )
-                LocalizationDocumentsInternal::writeStringList( value, "origins", entry._listOrigin );
+                LocalizationProjectInternal::writeStringList( value, "origins", entry._listOrigin );
         }
         return document.saveToString();
     }
 
     bool SourceStringTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return LocalizationDocumentsInternal::writeWithIdentityHeader( absPath, saveToString() );
+        return LocalizationProjectInternal::writeWithIdentityHeader( absPath, saveToString() );
     }
 
     void SourceStringTable::setCulture( string_view culture )
@@ -339,13 +339,13 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> TranslationTable::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        return LocalizationDocumentsInternal::TableReader<TranslationEntry>::load( xmlText, sourceName, "TranslationTable", _culture, _mapEntry );
+        return LocalizationProjectInternal::TableReader<TranslationEntry>::load( xmlText, sourceName, "TranslationTable", _culture, _mapEntry );
     }
 
     expected<void> TranslationTable::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        return LocalizationDocumentsInternal::readTextFile( absolutePath, text ).and_then( [&]()
+        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]()
         { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 
@@ -372,7 +372,7 @@ namespace sw
 
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return LocalizationDocumentsInternal::writeWithIdentityHeader( absPath, saveToString() );
+        return LocalizationProjectInternal::writeWithIdentityHeader( absPath, saveToString() );
     }
 
     TranslationState TranslationTable::computeState( string_view key, const SourceTextEntry* pSource ) const
@@ -398,7 +398,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     expected<void> LocalizationProject::loadFromDetachedText( string_view xmlText, string_view sourceName )
     {
-        using Internal                         = LocalizationDocumentsInternal;
+        using Internal                         = LocalizationProjectInternal;
         using Reader                           = Internal::ProjectReader;
         using Element                          = XMLElementRow<Reader>;
         static constexpr Element kArrElement[] = {
@@ -447,7 +447,7 @@ namespace sw
     expected<void> LocalizationProject::loadFromFile( const DiskPath& absolutePath )
     {
         string text;
-        return LocalizationDocumentsInternal::readTextFile( absolutePath, text ).and_then( [&]()
+        return LocalizationProjectInternal::readTextFile( absolutePath, text ).and_then( [&]()
         { return loadFromDetachedText( text, absolutePath.str() ); } );
     }
 

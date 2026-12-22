@@ -176,6 +176,18 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyAndCharacterValuesAreValidated )
     PhysicsBodyDesc2D negativeExtent        = valid;
     negativeExtent._listShape[0]._halfExtents = float2{ -0.5f, 0.5f };
     SW_EXPECT_FALSE( pScene->createBody( negativeExtent ).isValid() );
+    SW_EXPECT_LOG( "PhysicsScene.PolygonTooManyPoints" ); // 9 점 다각형은 8 점으로 자르지 않는다
+    PhysicsBodyDesc2D tooManyPoints = valid;
+    tooManyPoints._listShape[0]._type = PhysicsShapeType2D::Polygon;
+    for ( uint32 index = 0; index <= PhysicsShapeDesc2D::kMaxPolygonPointCount; ++index )
+    {
+        const float32 x = static_cast<float32>( index ) * 0.25f;
+        tooManyPoints._listShape[0]._listPoint.push_back( float2{ x, x * x } ); // 포물선 위의 점은 모두 볼록 껍질에 든다
+    }
+    SW_EXPECT_FALSE( pScene->createBody( tooManyPoints ).isValid() );
+    SW_EXPECT_LOG( "PhysicsScene.OverlapShapeUnusable" ); // 질의 셰이프도 잘라서 답하지 않는다
+    vector<PhysicsBodyHandle> listOverlap;
+    SW_EXPECT_EQUAL( pScene->overlapShape( tooManyPoints._listShape[0], float2{}, 0.0f, PhysicsQueryFilter{}, listOverlap ), 0u );
     SW_EXPECT_EQUAL( pScene->getBodyCount(), 0u );
 
     PhysicsCharacterDesc2D nanRadius;

@@ -9,6 +9,8 @@
 
 namespace sw
 {
+    enum class FieldReadResult : uint8;
+
     struct TypeInfo;
 
     class Archive;
@@ -74,6 +76,12 @@ namespace sw
          */
         static SerializeRead deserialize( void* pInstance, const TypeInfo& typeInfo, Archive& inArchive, const SerializeReadParams& params = {},
                                           const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
+
+        /**
+         * @brief 구조체 칸 값 하나의 본문을 @p pInstance 로 엄격하게 읽습니다(`ValueSerializer`). 객체째 실패(금지된 필드)는 `ObjectRejected` 로 올립니다.
+         * @details 쓰기는 `serialize` 입니다. 길이 머리 · 이름 머리는 부르는 쪽이 붙입니다.
+         */
+        [[nodiscard]] static FieldReadResult readNested( void* pInstance, const TypeInfo& typeInfo, const uint8* pData, size_t dataSize, const SerializeContext& context );
     };
 
 } // namespace sw

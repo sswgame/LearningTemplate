@@ -1098,6 +1098,10 @@ SW_TEST_CASE( PhysicsScene3DTest, WheeledVehicleRefusesExtraWheelsAndSecondVehic
     sixWheels._listWheel.push_back( vehicle._listWheel[2] );
     sixWheels._listWheel.push_back( vehicle._listWheel[3] );
     SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, sixWheels ).isValid() );
+    SW_EXPECT_LOG( "PhysicsScene.WheeledVehicleValuesInvalid" );
+    PhysicsWheeledVehicleDesc negativeRadius = vehicle;
+    negativeRadius._listWheel[0]._radius     = -0.35f;
+    SW_EXPECT_FALSE( pScene->createWheeledVehicle( body, negativeRadius ).isValid() );
 
     const PhysicsVehicleHandle first = pScene->createWheeledVehicle( body, vehicle );
     SW_REQUIRE_TRUE( first.isValid() );

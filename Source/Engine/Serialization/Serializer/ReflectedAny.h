@@ -1,7 +1,7 @@
 /**
  * @file ReflectedAny.h
  * @brief 다형 REFLECT 값을 담는 타입 태그 바이너리 블롭입니다(SerializeReference 스타일).
- * @details 바이트는 BinarySerializer 의 규약으로 채우므로 직렬화기 옆에 둡니다(Foundation 리플렉션은 직렬화기를 보지 않는다).
+ * @details 바이트는 BinarySerializer 의 규약으로 채우므로 직렬화기 옆에 둡니다(Foundation 리플렉션은 직렬화기를 보지 않는다 — 거꾸로 두면 두 층이 서로를 참조한다).
  */
 #pragma once
 #include "Core/CoreMinimal.h"
@@ -11,6 +11,8 @@
 namespace sw
 {
     struct TypeInfo;
+
+    class SerializeContext;
 
     /**
      * @brief 리플렉트 값을 (typeFqn + BinarySerializer 페이로드)로 저장합니다.
@@ -23,6 +25,9 @@ namespace sw
 
         /** @brief 비어 있는지 반환합니다. */
         bool empty() const { return _typeFqn.empty() || _bytes.empty(); }
+
+        /** @brief @p context 에 ReflectedAny 의 텍스트 · 바이너리 핸들러를 등록합니다. */
+        static void registerHandlers( SerializeContext& context );
 
         /** @brief TypeInfo와 값 포인터로 ReflectAny를 만듭니다. */
         static ReflectedAny makeFrom( const TypeInfo& info, const void* pValue );

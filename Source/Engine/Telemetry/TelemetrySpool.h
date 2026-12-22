@@ -53,20 +53,14 @@ namespace sw
     /** @brief 스풀(`TelemetrySpool`)이 세는 계수입니다. */
     struct TelemetrySpoolStats
     {
-        uint32 _writtenEvents{ 0 };
-        uint32 _rotatedFiles{ 0 }; ///< 크기 상한으로 닫은 파일
-        uint32 _droppedFiles{ 0 }; ///< 수 · 전체 크기 상한으로 지운 파일(보내지 못한 채)
         uint32 _uploadedFiles{ 0 };
         uint32 _removedFiles{ 0 }; ///< 동의를 거둬 지운 파일
     };
 
-    /** @brief 파이프라인 계수입니다. 앞 넷은 게임 쪽(`TelemetrySubsystem`)이 세고, 스풀 쪽은 `_spool` 이다. */
+    /** @brief 파이프라인 계수입니다. `_recorded` 는 게임 쪽(`TelemetrySubsystem`)이 세고, 스풀 쪽은 `_spool` 이다. */
     struct TelemetryStats
     {
         uint32              _recorded{ 0 };
-        uint32              _blockedByConsent{ 0 };
-        uint32              _sampledOut{ 0 };
-        uint32              _rejected{ 0 };
         TelemetrySpoolStats _spool{};
     };
 } // namespace sw

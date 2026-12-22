@@ -7,9 +7,11 @@
 #include "Engine/Behavior/ConditionExpr.h"
 #include "Engine/Behavior/ConditionRegistry.h"
 #include "Engine/Behavior/RegisteredParams.h"
+#include "Engine/Reflection/InstancedStruct.h"
 
 #include "Framework/ScopedAssertCapture.h"
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Serialization/Serializer/SerializerSample.h"
 
 #include <cstddef>
 #include <utility>
@@ -249,6 +251,26 @@ SW_TEST_CASE( ConditionExprTest, QuotedArgumentsKeepSeparators )
     SW_REQUIRE_TRUE( GameActionCall::tryReadProperties( R"(test.name("x=y"))", pEntry, params ).has_value() ); // 따옴표 앞에 `=` 가 없으면 차례 인자다
     SW_EXPECT_TRUE( static_cast<const ConditionNameArgument*>( params.getInstance() )->_name == hashed_string( "x=y" ) );
     SW_EXPECT_FALSE( GameActionCall::tryReadProperties( R"(test.name("open))", pEntry, params ).has_value() );
+}
+
+/** @brief [ConditionExprTest] 목록 칸은 글로 쓰고 다시 읽어도 같다 — 쉼표 든 원소 · 빈 원소 · 빈 목록, 그리고 이름 없는 뒤 글은 그 목록에 든다 */
+SW_TEST_CASE( ConditionExprTest, ListFieldTextRoundTrip )
+{
+    const TypeInfo& type = *SerializerSampleGroup::StaticType();
+    for ( const vector<string>& listText : { vector<string>{ "a", "b, c", "" }, vector<string>{} } )
+    {
+        SerializerSampleGroup written;
+        written._listText = listText;
+        written._count    = 3;
+        SerializerSampleGroup defaults;
+        defaults._listText      = { "default" };
+        const string        text = InstancedStructText::write( &written, &defaults, type );
+        SerializerSampleGroup read;
+        read._listText = { "default" };
+        SW_REQUIRE_TRUE( InstancedStructText::read( &read, type, InstancedStructText::splitList( text, ',' ) ).has_value() );
+        SW_EXPECT_TRUE( read._listText == listText );
+        SW_EXPECT_EQUAL( 3, read._count );
+    }
 }
 
 /** @brief [ConditionExprTest] 식 안의 호출마다 굴림 씨앗이 다르다(첫 호출은 문맥 그대로). 같은 문맥이면 몇 번 평가해도 같은 답이다 */

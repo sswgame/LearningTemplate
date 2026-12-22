@@ -803,7 +803,7 @@ namespace sw
             SerializeContextInternal::registerHandleTextHandlers( context );
 
             SerializeContextInternal::registerFloatVectorTextHandlers( context );
-            registerReflectAnyHandlers( context );
+            ReflectedAny::registerHandlers( context );
             return context;
         }();
         return s_builtinHandlers;

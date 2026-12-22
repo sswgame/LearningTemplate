@@ -109,7 +109,6 @@ namespace sw
         , _totalMs{ 0.0 }
         , _maxMs{ 0.0f }
         , _count{ 0 }
-        , _overflowCount{ 0 }
     {
         _listBucket.assign( kBucketCount, 0u );
     }
@@ -119,9 +118,7 @@ namespace sw
         const float32 clamped     = MathUtil::max( 0.0f, milliseconds );
         const uint32  bucketIndex = static_cast<uint32>( clamped / kBucketMs );
         if ( bucketIndex < kBucketCount )
-            ++_listBucket[bucketIndex];
-        else
-            ++_overflowCount;
+            ++_listBucket[bucketIndex]; // 넘는 프레임은 `_count` 와 `_maxMs` 에만 든다
         _totalMs += static_cast<float64>( clamped );
         _maxMs = MathUtil::max( _maxMs, clamped );
         ++_count;
@@ -130,10 +127,9 @@ namespace sw
     void TelemetryFrameHistogram::reset()
     {
         std::fill( _listBucket.begin(), _listBucket.end(), 0u );
-        _totalMs       = 0.0;
-        _maxMs         = 0.0f;
-        _count         = 0;
-        _overflowCount = 0;
+        _totalMs = 0.0;
+        _maxMs   = 0.0f;
+        _count   = 0;
     }
 
     float32 TelemetryFrameHistogram::computePercentileMs( uint32 percent ) const
@@ -371,7 +367,6 @@ namespace sw
         const TelemetryEventDef* pDef = _schema.findEvent( event.getID() );
         if ( pDef == nullptr )
         {
-            ++_stats._rejected;
             SW_LOG_WARNING_ID( "Telemetry.EventNotInSchema", "Telemetry event '%#' is not in the schema - dropped", event.getID().c_str() );
             return TelemetryRecordResult::UnknownEvent;
         }
@@ -383,7 +378,6 @@ namespace sw
             const bool               bMatches = pField != nullptr && ( pField->_type == value._type || bIntOk );
             if ( bMatches )
                 continue;
-            ++_stats._rejected;
             SW_LOG_WARNING_ID( "Telemetry.TelemetryEventFieldUnknown", "Telemetry event '%#' field '%#' is unknown or not a %# - dropped", event.getID().c_str(), value._name.c_str(),
                                pField != nullptr ? getEnumName( pField->_type ) : "declared field" );
             return TelemetryRecordResult::InvalidField;
@@ -392,24 +386,17 @@ namespace sw
         {
             if ( field._bRequired == SW_FALSE || event.findValue( field._name ) != nullptr )
                 continue;
-            ++_stats._rejected;
             SW_LOG_WARNING_ID( "Telemetry.RequiredFieldMissing", "Telemetry event '%#' misses required field '%#' - dropped", event.getID().c_str(), field._name.c_str() );
             return TelemetryRecordResult::InvalidField;
         }
 
         pushBreadcrumbLocked( event );
         if ( _bConsent == SW_FALSE )
-        {
-            ++_stats._blockedByConsent;
             return TelemetryRecordResult::NoConsent;
-        }
         const size_t defIndex   = static_cast<size_t>( pDef - _schema.getEvents().data() );
         const uint32 occurrence = _listEventOccurrence[defIndex]++;
         if ( _bSessionSampled == SW_FALSE || isEventSampledLocked( *pDef, occurrence ) == false )
-        {
-            ++_stats._sampledOut;
             return TelemetryRecordResult::SampledOut;
-        }
         _listPendingLine.push_back( makeEventLineLocked( event, *pDef ) );
         ++_stats._recorded;
         if ( _listPendingLine.size() >= _schema.getSettings()._batchEvents )

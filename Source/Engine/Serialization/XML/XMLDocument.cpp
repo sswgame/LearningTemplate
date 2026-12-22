@@ -970,6 +970,7 @@ namespace sw
         else
             _impl->doc.reset();
         _impl->_listCookedByte.clear();
+        _impl->_sourceText.clear();
     }
 
     bool XMLDocument::isCooked() const

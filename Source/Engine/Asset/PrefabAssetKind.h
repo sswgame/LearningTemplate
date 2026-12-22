@@ -1,7 +1,7 @@
 /**
  * @file Engine/Asset/PrefabAssetKind.h
  * @brief 프리팹 에셋 종류 정의만 담은 가벼운 헤더입니다 — `AssetRef<PrefabAsset>` 칸을 드는 헤더가 `PrefabAsset.h`(모델 헤더) 없이 칸을 만들게 합니다.
- * @details 외형 · 꾸미기 데이터(`ItemVisual.h` · `CustomizationSchema.h`)가 프리팹을 칸으로 들고, 에디터 패널 뷰가 그 헤더를 뷰 모델을 거쳐 읽는다 — 패널 뷰는 모델 헤더를
+ * @details 외형 · 꾸미기 데이터(`ItemVisualCatalog.h` · `CustomizationSchemaDef.h`)가 프리팹을 칸으로 들고, 에디터 패널 뷰가 그 헤더를 뷰 모델을 거쳐 읽는다 — 패널 뷰는 모델 헤더를
  *          포함할 수 없다(층 규칙). 종류 정의는 한 곳이다 — `PrefabAsset::kAssetType` 이 이 값을 가리킨다(`ZoneProfileAssetKind.h` 와 같은 꼴, 언리얼 `TSoftObjectPtr` 가
  *          형식 헤더 없이 경로를 드는 자리).
  */

@@ -41,7 +41,7 @@ namespace sw
  *     SW_ASSET_TYPE( Texture, Texture2D::kAssetType );
  *     SW_ASSET_TYPE( UIScale, AssetTypeDef::makeDataFile( "uiscale", AssetPathRule{ {}, {}, "uiscale.xml" }, AssetTypeLoader::of<UIScaleSettings>() ) );
  * @endcode
- *          공유 캐시가 있는 종류는 이 줄 대신 캐시 등록 줄을 쓴다(`SharedAssetCacheDefinition.h`).
+ *          공유 캐시가 있는 종류는 이 줄 대신 캐시 등록 줄을 쓴다(`SharedAssetCacheSubsystem.h`).
  */
 #define SW_ASSET_TYPE( id, ... )                                     \
     static const ::sw::AssetTypeRegistrar sw_assetTypeRegistrar_##id \

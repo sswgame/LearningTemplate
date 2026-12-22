@@ -93,13 +93,4 @@ namespace sw
             StringUtil::appendUTF8( result, kPopDirectionalFormat );
         return result;
     }
-
-    bool PseudoLocalizer::isPseudoText( string_view text )
-    {
-        string rightToLeftOverride;
-        StringUtil::appendUTF8( rightToLeftOverride, kRightToLeftOverride );
-        if ( StringUtil::startsWith( text, rightToLeftOverride ) )
-            text.remove_prefix( rightToLeftOverride.size() );
-        return text.empty() == false && text.front() == '[' && text.find( ']' ) != string_view::npos;
-    }
 } // namespace sw

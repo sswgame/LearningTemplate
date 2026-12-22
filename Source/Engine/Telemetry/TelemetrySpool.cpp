@@ -242,9 +242,16 @@ namespace sw
             if ( chunk.empty() )
                 return;
             if ( FileUtil::writeFile( _currentFile, chunk, FileWriteParams{ FileWritePlacement::Append } ).has_value() )
+            {
                 _currentFileBytes += chunk.size();
+            }
             else
+            {
                 SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );
+                // 첫 쓰기가 실패한 파일은 버린다 — 이어 쓰면 context 줄 없는 파일이 된다.
+                if ( _currentFileBytes == 0 )
+                    _currentFile = {};
+            }
             chunk.clear();
         };
         for ( const string& line : job._listLine )
@@ -256,7 +263,6 @@ namespace sw
                 // 이 줄을 넣으면 상한을 넘는다 — 모은 것을 쓰고 파일을 닫은 뒤 새 파일로.
                 appendChunk();
                 closeCurrentFileLocked();
-                ++_stats._rotatedFiles;
             }
             if ( _currentFile.empty() )
             {
@@ -269,7 +275,6 @@ namespace sw
             chunk += line;
             chunk += '\n';
             ++_currentFileEvents;
-            ++_stats._writtenEvents;
         }
         appendChunk();
     }
@@ -317,7 +322,6 @@ namespace sw
         vector<uint8> listRemoved; // 실패는 removeFile 이 경고로 남긴다
         (void)engine::removePaths( span<const AbsolutePath>( _listClosedFile.data(), dropCount ), engine::PathRemoval::File, listRemoved );
         _listClosedFile.erase( _listClosedFile.begin(), _listClosedFile.begin() + static_cast<ptrdiff_t>( dropCount ) );
-        _stats._droppedFiles += static_cast<uint32>( dropCount );
     }
 
     void TelemetrySpool::uploadClosedFiles( const TelemetrySpoolJob& job )

@@ -1,7 +1,7 @@
 /**
  * @file Engine/VFX/SceneVFXProviderSubsystem.h
  * @brief VFX 의 렌더 기여입니다(씬 서브시스템) — 파티클 라이트와 방출기마다의 입자 그리기를 렌더러에 냅니다. 렌더러는 `VFXComponent` 를 모릅니다.
- * @details 언리얼 나이아가라가 시스템 프록시로 렌더러에 내는 자리와 같습니다(기억). 입자 형식 자체(`VFXParticle.h`)는 렌더러의 VFX 절반(`Renderer/VFX`)과 함께 읽습니다.
+ * @details 언리얼 나이아가라가 시스템 프록시로 렌더러에 내는 자리와 같습니다(기억). 입자 형식(`GPUParticle.h`)은 렌더러의 VFX 절반(`Renderer/VFX`)이 함께 읽습니다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

@@ -283,7 +283,7 @@ namespace sw
     /**
      * @class AnimationNotifyHandlerRegistrySubsystem
      * @brief 이름에서 처리기로 가는 테이블입니다(엔진 서비스 범위가 소유한다). 만들 때 엔진 내장 처리기를 가지고 있습니다 — 이름 · 하는 일 · 인자(`kArrParam`)는
-     *        `AnimationNotifyHandlerRegistrySubsystemBuiltIn.cpp` 의 처리기 클래스가 정본이다. 추가한 처리기는 엔진이 끝날 때까지 살아 있으므로,
+     *        `AnimationNotifyTable.cpp` 의 내장 처리기 클래스가 정본이다. 추가한 처리기는 엔진이 끝날 때까지 살아 있으므로,
      *        핫 리로드되는 모듈의 처리기는 추가하지 말고 이벤트(`AbilityEvent`)로 받으세요.
      */
     class SW_API AnimationNotifyHandlerRegistrySubsystem final : public Subsystem
@@ -299,7 +299,7 @@ namespace sw
         AnimationNotifyHandlerRegistrySubsystem( const AnimationNotifyHandlerRegistrySubsystem& )            = delete;
         AnimationNotifyHandlerRegistrySubsystem& operator=( const AnimationNotifyHandlerRegistrySubsystem& ) = delete;
 
-        /** @brief 내장 처리기를 @p registry 에 추가합니다. 레지스트리의 기본 테이블이 처음 만들어질 때 호출합니다(정의는 `AnimationNotifyHandlerRegistrySubsystemBuiltIn.cpp`). 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
+        /** @brief 내장 처리기를 @p registry 에 추가합니다. 레지스트리의 기본 테이블이 처음 만들어질 때 호출합니다. 겹친 이름이 있으면 레지스트리가 알리고 false 입니다. */
         [[nodiscard]] static bool registerBuiltInHandlers( AnimationNotifyHandlerRegistrySubsystem& registry );
 
         /** @brief 처리기를 이름으로 추가합니다. 이름이 비었거나 같은 이름이 이미 있으면 알리고(`Registration.*`) false 입니다(먼저 것을 둔다 — 읽은 테이블이 가리키는 처리기가 사라지지 않는다). */

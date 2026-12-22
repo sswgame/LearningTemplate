@@ -2,7 +2,7 @@
  * @file CultureInfo.h
  * @brief 문화권(culture) 데이터와 그 테이블(`*.cultures.xml`)을 정의합니다. 복수형 규칙, 숫자 체계, 통화, 숫자와 날짜 형식, 쓰기 방향, 폰트 대체 목록을 담습니다.
  * @details 문화권의 모든 내용(복수형 · 서수 규칙 글, 숫자 글자, 통화 기호와 소수 자리, 숫자 기호, 날짜 패턴, 월 이름, 폰트 목록)은 데이터다 — 언어 하나를 더하는 일은 표에 `<CultureInfo>` 한 장이다.
- *          코드는 CLDR 형식의 부분 집합을 읽고 쓸 뿐이다(복수형 규칙 문법 `PluralRules.h`, 날짜 패턴 기호 y, M, d, H, h, m, s, a, z). ICU 는 들이지 않는다.
+ *          코드는 CLDR 형식의 부분 집합을 읽고 쓸 뿐이다(복수형 규칙 문법 `PluralRuleSet.h`, 날짜 패턴 기호 y, M, d, H, h, m, s, a, z). ICU 는 들이지 않는다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -19,11 +19,6 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-/*
- * 통화(ISO 4217) 한 줄 — 코드 · 기호 · 소수 자리입니다. 줄은 문화권 표(`*.cultures.xml` 의 `<currencies>`)의 데이터이고, `CultureInfo::formatCurrency` 와 `{n, number, currency}` 가 읽습니다.
- * 표에 없는 통화는 찾기가 nullptr 이고, 호출자가 코드를 기호 자리에 쓰고 소수 2 자리로 다룹니다.
- *          기호는 문화권마다 달리 쓰이지만(미국 밖의 `US$`) 이 표는 한 가지 철자만 가집니다 — 문화권별 기호가 필요해지면 문화권 데이터로 덮는 칸을 더합니다(CLDR 의 문화권별 currencies).
- */
 namespace sw
 {
     /** @brief 표의 `<numberingSystem id digits>` 한 줄입니다. */
@@ -52,7 +47,11 @@ namespace sw
         int32 _digits{ 0 };
     };
 
-    /** @brief 통화 한 줄입니다. */
+    /**
+     * @brief 통화(ISO 4217) 한 줄입니다. 문화권 표(`*.cultures.xml` 의 `<currencies>`)의 데이터이고 `CultureInfo::formatCurrency` 와 `{n, number, currency}` 가 읽습니다.
+     * @details 표에 없는 통화는 찾기가 nullptr 이고 코드를 기호 자리에 쓰고 소수 2 자리로 다룹니다. 기호는 문화권마다 달리 쓰이지만(미국 밖의 `US$`) 이 표는 한 가지
+     *          철자만 가집니다 — 문화권별 기호가 필요해지면 문화권 데이터로 덮는 칸을 더합니다(CLDR 의 문화권별 currencies).
+     */
     struct CurrencyInfo
     {
         string _code{};               ///< ISO 4217 코드(`KRW`)
@@ -288,8 +287,6 @@ namespace sw
         const CultureInfo* resolveCulture( string_view code ) const;
         /** @brief 표의 모든 문화권 코드입니다(사전 순). */
         void collectCultureCodes( vector<string>& outListCode ) const;
-        /** @brief 문화권 수입니다. */
-        size_t getCultureCount() const { return _mapCulture.size(); }
         /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
         const CurrencyInfo* findCurrency( string_view code ) const;
         /** @brief 비웁니다. */

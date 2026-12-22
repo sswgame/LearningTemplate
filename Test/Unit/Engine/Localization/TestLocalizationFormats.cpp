@@ -34,6 +34,13 @@ namespace
             return table;
         }
 
+        static size_t countCultures( const sw::CultureTable& table )
+        {
+            sw::vector<sw::string> listCode;
+            table.collectCultureCodes( listCode );
+            return listCode.size();
+        }
+
         /** @brief 엔진 시간대 표입니다(`EngineDefaultAssets::_timeZoneTable` 과 같은 파일). */
         static sw::TimeZoneTable loadTimeZones()
         {
@@ -329,7 +336,7 @@ SW_TEST_CASE( CultureDataTest, MalformedDataIsALoadError )
         if ( loaded.has_value() == false )
             error.assignFormatTruncated( "%#", loaded.error() );
         SW_EXPECT_TRUE_MSG( error.view().find( expectedWord ) != sw::string_view::npos, error.c_str() );
-        SW_EXPECT_EQUAL( size_t( 0 ), table.getCultureCount() );
+        SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( table ) );
     };
     static constexpr const utf8* kLatin         = R"(<numberingSystems><numberingSystem id="latn" digits="0123456789" /></numberingSystems>)";
     const auto                   rejectsCulture = [&rejects]( sw::string_view numberingSystem, sw::string_view rules, sw::string_view expectedWord )
@@ -853,7 +860,7 @@ SW_TEST_CASE( CultureInfoTest, RootWithoutPluralRulesIsAnError )
     sw::fixed_string<sw::constant::buffer::kMax512> error;
     error.assignFormatTruncated( "%#", rootLoaded.error() );
     SW_EXPECT_TRUE_MSG( error.view().find( "pluralRules" ) != sw::string_view::npos, error.c_str() );
-    SW_EXPECT_EQUAL( size_t( 0 ), rootTable.getCultureCount() );
+    SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( rootTable ) );
 
     sw::CultureTable childTable;
     SW_EXPECT_TRUE( childTable.loadFromDetachedText( kInheritanceTableXML, "inherit.cultures.xml" ) ); // xx_yy 는 규칙을 적지 않았다
@@ -873,7 +880,7 @@ SW_TEST_CASE( CultureInfoTest, ParentCycleIsAnError )
         sw::CultureTable         table;
         const sw::expected<void> loaded = table.loadFromDetachedText( xml.view(), "cycle.cultures.xml" );
         SW_EXPECT_FALSE( loaded );
-        SW_EXPECT_EQUAL( size_t( 0 ), table.getCultureCount() );
+        SW_EXPECT_EQUAL( size_t( 0 ), LocalizationFormatsTestInternal::countCultures( table ) );
     };
     {
         SW_EXPECT_LOG( "DataInheritance.Cycle" );

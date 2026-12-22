@@ -55,7 +55,7 @@ namespace sw
     {
         /**
          * @brief AT-SPI 브리지의 D-Bus 쪽 구현입니다. 이 파일의 모양은 at-spi2-core 의 D-Bus 계약(`org.a11y.atspi.*`)을 따른다 — 객체 경로 · 서명을 바꾸면 Orca 가 읽지 못한다.
-         * @details 확인 상태: 이 파일은 Windows 개발 기계에서 지어 보지 못했다(libdbus 가 없다). 리눅스 CI 에서 `-DSW_ENABLE_ATSPI=ON` 으로 짓고 Orca + at-spi2 세션(`Candidates-ui.md` ATSPIBridge)에서
+         * @details 확인 상태: 이 파일은 Windows 개발 기계에서 지어 보지 못했다(libdbus 가 없다). 리눅스 CI 에서 `-DSW_ENABLE_ATSPI=ON` 으로 짓고 Orca + at-spi2 세션에서
          *          트리 · 포커스 · 누르기를 확인해야 한다. 특히 이벤트 서명(`siiva{sv}`)은 at-spi2-core 판마다 달랐던 부분이라 실기에서 확인한다.
          */
         namespace

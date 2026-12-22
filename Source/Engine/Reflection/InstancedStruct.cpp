@@ -43,7 +43,8 @@ namespace sw
                 for ( size_t index = 0; index < count; ++index )
                 {
                     text += index == 0 ? "" : ", ";
-                    text += ValueSerializer::formatValueText( ValueAddress{ list.getElement( pContainer, index ) }, prop._container._elementTypeName, context, prop.findElementBinding() );
+                    const string element = ValueSerializer::formatValueText( ValueAddress{ list.getElement( pContainer, index ) }, prop._container._elementTypeName, context, prop.findElementBinding() );
+                    text += element.empty() ? string( "\"\"" ) : quoteIfNeeded( element ); // 빈 원소를 그대로 쓰면 나눔에서 버려진다
                 }
                 return text;
             }
@@ -164,6 +165,8 @@ namespace sw
                 }
                 if ( propIndex == listProperty.size() )
                     return unexpected( Error{ ErrorKind::NotFound, "not a field of the type", name }.appendDetail( " in " ).appendDetail( typeInfo._name.c_str() ) );
+                if ( PropertySerializer::findTextList( listProperty[propIndex], context ) != nullptr )
+                    nextPositional = propIndex; // 이름을 적은 목록 칸도 뒤의 이름 없는 글을 받는다(`write` 가 `values=a, b` 로 쓴다)
             }
             else
             {
@@ -175,7 +178,12 @@ namespace sw
             }
             if ( unquote( value, unquoted ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a quoted value has no closing quote", value } );
-            if ( Internal::applyToken( listProperty[propIndex], pInstance, unquoted, context ) == false )
+            // 적은 목록은 기본값을 갈아 끼운다(뒤에 더하면 `write` 의 글을 읽을 때 기본 원소가 겹친다). `이름=` 만 적으면 빈 목록이다.
+            const ISequenceContainerWrapper* const pList = PropertySerializer::findTextList( listProperty[propIndex], context );
+            if ( pList != nullptr && listWritten[propIndex] == 0 )
+                pList->clear( listProperty[propIndex].getRawPointer( pInstance ) );
+            const bool bEmptyList = pList != nullptr && value.empty();
+            if ( bEmptyList == false && Internal::applyToken( listProperty[propIndex], pInstance, unquoted, context ) == false )
             {
                 StringBuilder<constant::buffer::kMax256> detailBuilder;
                 detailBuilder.appendFormat( "'%#' as %# of %#", value, XMLFields::getAttributeName( listProperty[propIndex] ).c_str(), typeInfo._name.c_str() );

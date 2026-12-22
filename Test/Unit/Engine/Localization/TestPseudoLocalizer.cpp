@@ -29,6 +29,16 @@ namespace
         }
         return count;
     }
+
+    /** @brief 의사 변환을 거친 글인지(거울 방식의 RLO 뒤에 괄호로 감쌌는지) 봅니다. */
+    bool isPseudoText( sw::string_view text )
+    {
+        sw::string rightToLeftOverride;
+        sw::StringUtil::appendUTF8( rightToLeftOverride, sw::PseudoLocalizer::kRightToLeftOverride );
+        if ( sw::StringUtil::startsWith( text, rightToLeftOverride ) )
+            text.remove_prefix( rightToLeftOverride.size() );
+        return text.empty() == false && text.front() == '[' && text.find( ']' ) != sw::string_view::npos;
+    }
 } // namespace
 
 /**
@@ -40,7 +50,7 @@ SW_TEST_CASE( PseudoLocalizerTest, AccentsLengthensAndBrackets )
     for ( const sw::string_view source : { sw::string_view( "Settings" ), sw::string_view( "Start the game" ), sw::string_view( "Quit" ) } )
     {
         const sw::string pseudo = sw::PseudoLocalizer::transform( source, sw::PseudoLocaleMode::Accented );
-        SW_EXPECT_TRUE( sw::PseudoLocalizer::isPseudoText( pseudo ) );
+        SW_EXPECT_TRUE( isPseudoText( pseudo ) );
         SW_REQUIRE_TRUE( pseudo.size() >= 2 );
         SW_EXPECT_TRUE( pseudo.front() == '[' && pseudo.back() == ']' );
         const uint32 sourceLength = countCodepoints( source );
@@ -53,7 +63,7 @@ SW_TEST_CASE( PseudoLocalizerTest, AccentsLengthensAndBrackets )
             SW_EXPECT_FALSE_MSG( bASCIILetter, pseudo.c_str() );
         }
     }
-    SW_EXPECT_FALSE( sw::PseudoLocalizer::isPseudoText( "Settings" ) );
+    SW_EXPECT_FALSE( isPseudoText( "Settings" ) );
 }
 
 /**
@@ -84,7 +94,7 @@ SW_TEST_CASE( PseudoLocalizerTest, MirroredModeWrapsWithRightToLeftOverride )
     const sw::string pseudo = sw::PseudoLocalizer::transform( "Back", sw::PseudoLocaleMode::Mirrored );
     size_t           offset{ 0 };
     SW_EXPECT_EQUAL( sw::PseudoLocalizer::kRightToLeftOverride, sw::StringUtil::decodeUTF8( pseudo, offset ) );
-    SW_EXPECT_TRUE( sw::PseudoLocalizer::isPseudoText( pseudo ) );
+    SW_EXPECT_TRUE( isPseudoText( pseudo ) );
     sw::string ending;
     sw::StringUtil::appendUTF8( ending, sw::PseudoLocalizer::kPopDirectionalFormat );
     SW_EXPECT_TRUE( sw::StringUtil::endsWith( pseudo, ending ) );
@@ -116,7 +126,7 @@ SW_TEST_CASE( PseudoLocalizerTest, PseudoLocalizerKeepsTags )
 {
     const sw::string_view source = "[b]Start[/b] [color=accent]now[/color]";
     const sw::string      pseudo = sw::PseudoLocalizer::transform( source, sw::PseudoLocaleMode::Accented );
-    SW_EXPECT_TRUE( sw::PseudoLocalizer::isPseudoText( pseudo ) );
+    SW_EXPECT_TRUE( isPseudoText( pseudo ) );
     SW_EXPECT_TRUE_MSG( sw::MarkupToken::hasSameTags( source, pseudo ), pseudo.c_str() );
     SW_EXPECT_TRUE( pseudo.find( "Start" ) == sw::string::npos ); // 글은 바뀐다
 
@@ -153,7 +163,7 @@ SW_TEST_CASE( PseudoLocalizerTest, PseudoCultureIsSelectableAtRuntime )
     SW_REQUIRE_TRUE( loc.hasLanguage( "qps-ploc" ) );
     SW_REQUIRE_TRUE( loc.setCurrentLanguage( "qps-ploc" ) );
     const sw::string start = loc.getString( sw::hashed_string( "menu.start" ) );
-    SW_EXPECT_TRUE( sw::PseudoLocalizer::isPseudoText( start ) );
+    SW_EXPECT_TRUE( isPseudoText( start ) );
     SW_EXPECT_TRUE( loc.getTextDirection() == sw::TextDirection::LeftToRight );
     const sw::string items = loc.getFormattedString( sw::hashed_string( "menu.items" ), sw::TextArgumentList().addInteger( "n", 2 ), "menu.items" );
     SW_EXPECT_TRUE( items.find( "2 " ) != sw::string::npos );

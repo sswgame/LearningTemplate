@@ -62,6 +62,12 @@ namespace sw
                                               const SerializeContext&     context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
         // 에셋 id 로 읽는 입구는 두지 않는다(`XMLSerializer` 와 같다). 데이터 에셋은 `ReflectedXMLFile` 한 길로 읽혀야 검사 · 실패 뒤 되돌리기를 건너뛰지 않는다.
 
+        /**
+         * @brief 구조체 칸 값 하나를 다른 글 값(XML 속성 · 맵 키 · 표시 글) 안에 넣을 한 줄 JSON 으로 씁니다(`ValueSerializer`).
+         * @details 읽기는 `deserialize` 입니다. 그 글을 받는 쪽은 실패를 올릴 길이 없어 잘못된 UTF-8 은 U+FFFD 로 바꿔 쓰고 오류로 알립니다.
+         */
+        static string writeNestedText( const void* pInstance, const TypeInfo& typeInfo, const SerializeContext& context );
+
         /** @brief JSONValue 객체에 리플렉션 필드를 씁니다. destination 은 객체여야 합니다. */
         static void writeObject( JSONValue destination, const void* pInstance, const TypeInfo& typeInfo,
                                  const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring ) );
