@@ -6,6 +6,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Diagnostics/MemoryProfiler.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Scene/DevSceneIterationAccess.h"
 
@@ -25,6 +26,12 @@
 
 namespace sw::editor
 {
+    namespace
+    {
+        /** @brief 호출 스택 표를 다시 뜨는 주기입니다. 프레임마다 뜨면 표 전체를 복사 · 정렬하고 그동안 할당이 잠금을 기다린다. */
+        constexpr Duration kTopCallStackInterval = Duration::fromMilliseconds( 500 );
+    } // namespace
+
     ProfilerViewModel::ProfilerViewModel()
         : _tracyError{}
     {
@@ -38,7 +45,6 @@ namespace sw::editor
     bool ProfilerViewModel::gatherMemory( ProfilerMemoryViewState& outState )
     {
         outState._listTag.clear(); // 행 저장소는 다시 쓴다
-        outState._listTopStack.clear();
         MemoryProfiler* pProfiler = findMemoryProfiler();
         if ( pProfiler == nullptr )
             return false;
@@ -61,7 +67,13 @@ namespace sw::editor
         const MemoryProfiler* pProfiler = findMemoryProfiler();
         if ( pProfiler == nullptr )
             return;
+        const MonotonicNanoseconds now    = MonotonicClock::now();
+        const bool                 bFresh = outState._listTopStack.empty() == false && now - outState._topStackTime < kTopCallStackInterval;
+        if ( bFresh )
+            return;
         outState._listTopStack = pProfiler->getTopCallStacks();
+        outState._topStackTime = now;
+        outState._mapStackText.clear(); // 못 푼 채 주소만 남은 글과 모듈 리로드 전 주소의 글이 남지 않는다
     }
 
     void ProfilerViewModel::setMemoryTracking( bool bEnabled )

@@ -481,22 +481,27 @@ namespace sw::editor
             if ( const EditorChildScope list = EditorChrome::beginSection( listDesc ) )
             {
                 const vector<GameDataFileEntry>& listGameDataFile = _model.getGameDataFiles();
-                for ( const GameDataFileEntry& entry : listGameDataFile )
+                EditorVirtualList                virtualList( static_cast<int32>( listGameDataFile.size() ) ); // 팩마다의 표 파일 수만큼 늘어난다 — 보이는 줄만 그린다
+                while ( virtualList.step() )
                 {
-                    const bool bSelected = entry._absolutePath.isSamePath( _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
-                    const bool bBlocked  = _model.isGameDataDirty() && bSelected == false;             // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
+                    for ( int32 rowIndex = virtualList.getBegin(); rowIndex < virtualList.getEnd(); ++rowIndex )
                     {
-                        const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBlocked );
-                        if ( EditorWidgets::drawSelectable( { entry._label.c_str(), bSelected } ) && bSelected == false )
+                        const GameDataFileEntry& entry     = listGameDataFile[static_cast<size_t>( rowIndex )];
+                        const bool               bSelected = entry._absolutePath.isSamePath( _model.getGameDataPath() ); // 연 자리는 문서 id 를 푼 디스크 경로라 표기가 목록과 다를 수 있다
+                        const bool               bBlocked  = _model.isGameDataDirty() && bSelected == false;             // 고친 표를 두고 다른 표로 가지 않는다 — 저장하거나 되돌린 뒤 고른다
                         {
-                            // 콘텐츠 브라우저와 같은 길 — 에셋 id 로 바꿔 문서 열기(포커스)로 넘기고, 다음 그리기의 `updateFocusedDocument` 가 연다.
-                            const string assetID = DataTableViewModel::makeGameDataAssetID( entry._absolutePath );
-                            if ( assetID.empty() == false )
-                                requestOpenDocument( assetID );
+                            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBlocked );
+                            if ( EditorWidgets::drawSelectable( { entry._label.c_str(), bSelected } ) && bSelected == false )
+                            {
+                                // 콘텐츠 브라우저와 같은 길 — 에셋 id 로 바꿔 문서 열기(포커스)로 넘기고, 다음 그리기의 `updateFocusedDocument` 가 연다.
+                                const string assetID = DataTableViewModel::makeGameDataAssetID( entry._absolutePath );
+                                if ( assetID.empty() == false )
+                                    requestOpenDocument( assetID );
+                            }
                         }
+                        if ( bBlocked )
+                            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "SaveBeforeSwitchingTip" ) );
                     }
-                    if ( bBlocked )
-                        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorDataTable", "SaveBeforeSwitchingTip" ) );
                 }
             }
         }

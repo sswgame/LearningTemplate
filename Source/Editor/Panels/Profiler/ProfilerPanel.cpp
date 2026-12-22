@@ -159,8 +159,9 @@ namespace sw::editor
             }
 
             /** @brief 살아 있는 할당이 큰 호출 스택 표입니다(최대 100 개). */
-            static void drawTopCallStacks( const vector<CallStackAllocationStats>& listTopStack )
+            static void drawTopCallStacks( ProfilerMemoryViewState& inoutState )
             {
+                const vector<CallStackAllocationStats>& listTopStack = inoutState._listTopStack;
                 if ( listTopStack.empty() )
                 {
                     ImGui::TextUnformatted( SW_LOCKEY( "EdText", "NoDetailedCallStackDataAvailableOrAll" ) );
@@ -190,8 +191,11 @@ namespace sw::editor
                     string treeLabel = treeLabelBuilder.toString();
                     if ( const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, treeLabel.c_str() } ) )
                     {
-                        string stackString = CallStackCapture::symbolize( info._stack );
-                        ImGui::TextUnformatted( stackString.c_str() );
+                        // 심볼 변환은 전역 잠금을 잡는다 — 표를 새로 뜰 때까지 글을 다시 쓴다.
+                        string& stackText = inoutState._mapStackText[info._stack._hash];
+                        if ( stackText.empty() )
+                            stackText = CallStackCapture::symbolize( info._stack );
+                        ImGui::TextUnformatted( stackText.c_str() );
                     }
                 }
             }
@@ -885,7 +889,7 @@ namespace sw::editor
         else if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "TopMemoryAllocationsByCallStack" ), EditorTreeNodeFlags::DefaultOpen } ) )
         {
             ProfilerViewModel::gatherTopCallStacks( _memoryState );
-            ProfilerPanelInternal::drawTopCallStacks( _memoryState._listTopStack );
+            ProfilerPanelInternal::drawTopCallStacks( _memoryState );
         }
 
         ImGui::Separator();
