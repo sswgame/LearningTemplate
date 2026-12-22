@@ -18,19 +18,8 @@ namespace sw
         {
             [[nodiscard]] static bool parseHexFixed( string_view text, int32 width, uint64& outValue )
             {
-                if ( text.size() != static_cast<size_t>( width ) )
-                    return false;
-                uint64 value = 0;
-                for ( const utf8 ch : text )
-                {
-                    uint32 digit = 0;
-                    // 키는 소문자 하나로 정한다. 대문자를 받으면 같은 값이 두 키가 된다.
-                    if ( CharUtil::isLowerHexDigit( ch ) == false || CharUtil::tryParseHexDigit( ch, digit ) == false )
-                        return false;
-                    value = ( value << 4 ) | digit;
-                }
-                outValue = value;
-                return true;
+                // 키는 소문자 하나로 정한다. 대문자를 받으면 같은 값이 두 키가 된다.
+                return text.size() == static_cast<size_t>( width ) && CharUtil::isLowerHexText( text ) && CharUtil::tryParseHexFixed( text, outValue );
             }
         };
     } // namespace

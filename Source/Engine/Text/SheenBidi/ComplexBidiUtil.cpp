@@ -2,6 +2,7 @@
 
 #if defined( SW_TEXT_COMPLEX_SHAPING )
     #include "Engine/Text/SheenBidi/ComplexBidiUtil.h"
+    #include "Engine/Text/TextBidi.h"
 
     #include <SheenBidi/SheenBidi.h>
 
@@ -9,7 +10,8 @@ namespace sw
 {
     void ComplexBidiUtil::resolveLevels( const vector<uint32>& listCodepoint, TextDirection paragraphDirection, vector<uint8>& outListLevel )
     {
-        outListLevel.assign( listCodepoint.size(), paragraphDirection == TextDirection::RightToLeft ? uint8{ 1 } : uint8{ 0 } );
+        const uint8 paragraphLevel = TextBidi::getParagraphLevel( paragraphDirection );
+        outListLevel.assign( listCodepoint.size(), paragraphLevel );
         if ( listCodepoint.empty() )
             return;
 
@@ -19,7 +21,7 @@ namespace sw
         sequence.stringBuffer    = const_cast<uint32*>( listCodepoint.data() );
         sequence.stringLength    = static_cast<SBUInteger>( listCodepoint.size() );
         SBAlgorithmRef algorithm = SBAlgorithmCreate( &sequence );
-        const SBLevel  baseLevel = paragraphDirection == TextDirection::RightToLeft ? SBLevel{ 1 } : SBLevel{ 0 };
+        const SBLevel  baseLevel = static_cast<SBLevel>( paragraphLevel );
 
         // 단락 구분(B 부류, `\n` 포함)마다 새 문단이다. 문단 수준은 위젯의 흐름 방향이 정한다(첫 강한 문자로 정하지 않는다. 단순 버전과 같은 계약).
         SBUInteger offset = 0;

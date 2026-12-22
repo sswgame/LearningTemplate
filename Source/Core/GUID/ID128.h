@@ -55,13 +55,8 @@ namespace sw
         /** @brief 글 표기 @p text 를 읽습니다. 소문자 16진 32 자가 아니면 없음입니다(대소문자 · 하이픈을 고쳐 읽지 않는다). 모두 0 도 읽는다. 거절은 쓰는 쪽 몫이다. */
         [[nodiscard]] static optional<ID128> tryParse( string_view text )
         {
-            if ( text.size() != kTextLength )
+            if ( text.size() != kTextLength || CharUtil::isLowerHexText( text ) == false )
                 return nullopt;
-            for ( const utf8 ch : text )
-            {
-                if ( CharUtil::isLowerHexDigit( ch ) == false )
-                    return nullopt;
-            }
             uint64 high = 0;
             uint64 low  = 0;
             if ( CharUtil::tryParseHexFixed( text.substr( 0, kHalfLength ), high ) == false || CharUtil::tryParseHexFixed( text.substr( kHalfLength ), low ) == false )

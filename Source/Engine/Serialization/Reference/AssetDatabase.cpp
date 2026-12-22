@@ -486,9 +486,7 @@ namespace sw
                 return nullopt;
             address._contentHash = rest.substr( 0, kContentHashLength );
             text                 = rest.substr( kContentHashLength + 1 );
-            const bool bHex      = std::all_of( address._contentHash.begin(), address._contentHash.end(), []( utf8 character )
-                 { return CharUtil::isLowerHexDigit( character ); } );
-            if ( bHex == false )
+            if ( CharUtil::isLowerHexText( address._contentHash ) == false )
                 return nullopt;
         }
         const bool bDotName = text.empty() || text == "." || text == "..";

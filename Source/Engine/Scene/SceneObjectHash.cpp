@@ -164,7 +164,7 @@ namespace sw
             if ( line.empty() )
                 return true;
             SceneObjectHash object;
-            bValid = line.size() > 17 && line[16] == ' ' && StringUtil::parseUint64( line.substr( 0, 16 ), object._hash, 16 );
+            bValid = line.size() > 17 && line[16] == ' ' && Hash::tryParseText( line.substr( 0, 16 ), object._hash );
             if ( bValid )
             {
                 object._name = string( line.substr( 17 ) );
@@ -251,7 +251,7 @@ namespace sw
             {
                 const size_t    colon = item.find( ':' );
                 SceneObjectHash object;
-                const bool      bHasHash = colon == 16 && StringUtil::parseUint64( item.substr( 0, colon ), object._hash, 16 );
+                const bool      bHasHash = colon == 16 && Hash::tryParseText( item.substr( 0, colon ), object._hash );
                 const bool      bHasName = bHasHash && colon + 1 < item.size() && PercentUtil::decode( item.substr( colon + 1 ), object._name );
                 if ( bHasName == false )
                 {
@@ -565,7 +565,7 @@ namespace sw
             const size_t    colon = item.find( ':' );
             StateHashSample sample;
             const bool      bHasTick = colon != string_view::npos && StringUtil::parseUint64( item.substr( 0, colon ), sample._tick );
-            const bool      bHasHash = bHasTick && StringUtil::parseUint64( item.substr( colon + 1 ), sample._hash, 16 );
+            const bool      bHasHash = bHasTick && Hash::tryParseText( item.substr( colon + 1 ), sample._hash );
             if ( bHasHash == false )
             {
                 outListSample.clear();
@@ -584,7 +584,7 @@ namespace sw
             const size_t    space = line.find( ' ' );
             StateHashSample sample;
             const bool      bHasTick = space != string_view::npos && StringUtil::parseUint64( line.substr( 0, space ), sample._tick );
-            const bool      bHasHash = bHasTick && StringUtil::parseUint64( line.substr( space + 1 ), sample._hash, 16 );
+            const bool      bHasHash = bHasTick && Hash::tryParseText( line.substr( space + 1 ), sample._hash );
             // 읽지 못한 줄을 건너뛰면 그 틱이 비교에서 조용히 빠진다 — 다른 글(오류 답 · 다른 파일)을 이력으로 받지 않는다.
             if ( bHasHash == false )
             {

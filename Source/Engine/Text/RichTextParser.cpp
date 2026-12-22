@@ -4,6 +4,7 @@
 
 #include "Core/Base/CharUtil.h"
 #include "Core/Container/unordered_map.h"
+#include "Core/Math/Color.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/MarkupToken.h"
 #include "Core/String/StringUtil.h"
@@ -15,9 +16,8 @@ namespace sw
         struct RichTextParserInternal
         {
             static constexpr uint32  kDefaultColor   = 0xFFFFFFFFu;
-            static constexpr size_t  kShortHexLength = 6; ///< #rrggbb
-            static constexpr size_t  kLongHexLength  = 8; ///< #rrggbbaa
-            static constexpr uint32  kOpaqueAlpha    = 0xFFu;
+            static constexpr size_t  kShortHexLength = 7; ///< #rrggbb
+            static constexpr size_t  kLongHexLength  = 9; ///< #rrggbbaa
             static constexpr float32 kMaxSizeScale   = 16.0f;
 
             /** @brief 아는 태그입니다. */
@@ -53,18 +53,14 @@ namespace sw
                 return TagKind::Unknown;
             }
 
-            /** @brief `#rrggbb` 와 `#rrggbbaa` 를 0xRRGGBBAA 로 읽습니다. */
+            /** @brief `#rrggbb` 와 `#rrggbbaa` 를 0xRRGGBBAA 로 읽습니다. 태그 글은 `#` 없는 값을 색 이름으로 읽으므로 `Color::fromHex` 의 짧은 꼴 · `#` 생략은 받지 않습니다. */
             [[nodiscard]] static bool parseHexColor( string_view value, uint32& outRGBA )
             {
-                if ( value.empty() || value.front() != '#' )
+                const bool bHexShape = ( value.size() == kShortHexLength || value.size() == kLongHexLength ) && value.front() == '#';
+                Color      color;
+                if ( bHexShape == false || Color::fromHex( value, color ) == false )
                     return false;
-                const string_view digits = value.substr( 1 );
-                if ( digits.size() != kShortHexLength && digits.size() != kLongHexLength )
-                    return false;
-                uint64 parsed = 0;
-                if ( StringUtil::parseUint64( digits, parsed, 16 ) == false )
-                    return false;
-                outRGBA = digits.size() == kShortHexLength ? ( static_cast<uint32>( parsed ) << 8 ) | kOpaqueAlpha : static_cast<uint32>( parsed );
+                outRGBA = color.toRGBA();
                 return true;
             }
 
