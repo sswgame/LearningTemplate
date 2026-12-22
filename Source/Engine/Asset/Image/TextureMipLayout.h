@@ -36,6 +36,7 @@ namespace sw
 
         vector<MipRange> _listMip; ///< 0 = 가장 큰 밉
         uint32           _dxgiFormat{ 0 };
+        uint8            _bOpaqueAlpha{ 0 }; ///< 읽은 구간의 알파를 채워야 한다(`DDSHeaderInfo::_bOpaqueAlpha`)
 
         /**
          * @brief 머리 바이트 @p pHeader(앞 @p headerSize 바이트)와 파일 길이 @p fileSize 로 밉 구간을 구합니다.

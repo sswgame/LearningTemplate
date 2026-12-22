@@ -102,6 +102,7 @@ namespace sw
         DDSFormatRow _formatRow{};     ///< 형식의 블록 크기(읽기가 쓰는 표의 줄)
         uint8        _bIsBgra{ 0 };
         uint8        _bCompressed{ 0 };
+        uint8        _bOpaqueAlpha{ 0 }; ///< 알파 마스크가 없는 RGBX 를 RGBA 형식으로 읽는다 — 읽은 픽셀의 알파를 255 로 채워야 한다
 
         /** @brief 층 하나 · 밉 하나의 바이트입니다(블록 수 × 블록 바이트 × 그 밉의 깊이). */
         [[nodiscard]] uint64 computeMipBytes( uint32 mip ) const;
@@ -132,6 +133,9 @@ namespace sw
          * @details 실패하면 이유를 로그(`DDS.*`)로 남기고 오류를 돌려준다.
          */
         [[nodiscard]] static expected<DDSHeaderInfo> parseHeader( const uint8* pBuffer, size_t bufferSize );
+
+        /** @brief 4 바이트 픽셀의 네 번째(알파) 바이트를 255 로 채웁니다(`DDSHeaderInfo::_bOpaqueAlpha`). */
+        static void fillOpaqueAlpha( span<uint8> pixels );
 
         /** @brief 로더가 아는 옛 머리 FourCC 표입니다(읽기가 쓰는 표 그대로). 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있어야 한다. */
         [[nodiscard]] static span<const DDSLegacyFourCC> getLegacyFourCCTable();

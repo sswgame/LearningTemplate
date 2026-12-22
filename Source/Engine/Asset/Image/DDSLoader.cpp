@@ -79,7 +79,7 @@ namespace sw
             /**
              * @brief 옛 머리의 비트 수 · 채널 마스크가 가리키는 DXGI 포맷의 표입니다. 마스크는 다섯 칸이 모두 같아야 맞는다(비슷한 모양을 어림하지 않는다).
              * @details 가리키는 번호는 모두 `DDSFormat::getFormatTable` 에 있다(위 표와 같은 테스트가 본다). 알파 마스크가 0 인 RGB 순서는 X 채널 형식이 DXGI 에 없어
-             *          R8G8B8A8 로 읽는다(알파 바이트는 그 파일이 쓴 값이다).
+             *          R8G8B8A8 로 읽고 알파 바이트를 255 로 채운다(`fillOpaqueAlpha`).
              */
             static constexpr DDSLegacyRGBMask kArrRGBMaskRow[] = {
                 {32, 0x000000FF, 0x0000FF00, 0x00FF0000, 0xFF000000, DDSFormat::kDXGIFormatR8G8B8A8Unorm},
@@ -190,9 +190,19 @@ namespace sw
         }
         image._bytes.resize( payloadSize );
         Memory::copy( image._bytes.data(), pBuffer + dataOffset, payloadSize );
+        if ( info._bOpaqueAlpha != 0 )
+            fillOpaqueAlpha( span<uint8>{ image._bytes.data(), image._bytes.size() } );
 
         outImage = std::move( image );
         return true;
+    }
+
+    void DDSLoader::fillOpaqueAlpha( span<uint8> pixels )
+    {
+        for ( size_t index = 3; index < pixels.size(); index += 4 )
+        {
+            pixels[index] = 0xFF;
+        }
     }
 
     expected<DDSHeaderInfo> DDSLoader::parseHeader( const uint8* pBuffer, size_t bufferSize )
@@ -274,7 +284,9 @@ namespace sw
         }
         else if ( ( pHeader->_pixelFormat._flags & DDSFormat::kPixelFormatRGBFlag ) != 0 )
         {
-            image._dxgiFormat = DDSLoaderInternal::findDXGIFormatOfRGBMasks( pHeader->_pixelFormat );
+            image._dxgiFormat   = DDSLoaderInternal::findDXGIFormatOfRGBMasks( pHeader->_pixelFormat );
+            const bool bNoAlpha = image._dxgiFormat == DDSFormat::kDXGIFormatR8G8B8A8Unorm && pHeader->_pixelFormat._aBitMask == 0;
+            image._bOpaqueAlpha = bNoAlpha ? 1 : 0;
         }
         // 옛 머리의 큐브 맵은 caps2 가 면 여섯을 말한다(DX10 머리는 위에서 misc 플래그로 정했다).
         if ( dataOffset == sizeof( uint32 ) + sizeof( DDSFileHeader ) && ( pHeader->_caps2 & DDSFormat::kCaps2CubemapFlag ) != 0 )

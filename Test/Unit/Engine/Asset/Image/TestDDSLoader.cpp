@@ -103,6 +103,19 @@ namespace
     }
 } // namespace
 
+/** @brief [DDSLoaderTest] 알파 마스크가 없는 RGBX 는 RGBA8 로 읽고 알파를 255 로 채운다(X 바이트가 0 이면 투명해진다) */
+SW_TEST_CASE( DDSLoaderTest, RGBXReadsAsOpaque )
+{
+    const size_t        payloadSize = MathUtil::multiplySize( kWidth, kHeight, 4u );
+    const vector<uint8> bytes       = makeLegacyDDS( makeRGB( 0x000000FF, 0x0000FF00, 0x00FF0000, 0 ), payloadSize );
+    DDSImageData        image;
+    SW_REQUIRE_TRUE( DDSLoader::loadFromMemory( bytes.data(), bytes.size(), image ) );
+    SW_REQUIRE_TRUE( image._bytes.size() == payloadSize );
+    SW_EXPECT_EQUAL( image._bytes[2], uint8{ 0x5A } );
+    SW_EXPECT_EQUAL( image._bytes[3], uint8{ 0xFF } );
+    SW_EXPECT_EQUAL( image._bytes.back(), uint8{ 0xFF } );
+}
+
 /**
  * @brief [DDSLoaderTest] 쓰는 쪽이 낸 DX10 머리 RGBA8 파일을 읽으면 크기 · 형식 28 · 픽셀이 그대로이고, 0 으로 쓴 깊이는 1 이다
  */

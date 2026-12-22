@@ -88,7 +88,7 @@ namespace sw
             instruction._opCode    = ConditionOpCode::Call;
             instruction._function  = entry._function;
             instruction._callIndex = static_cast<uint32>( _pExpr->_listArgs.size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
-            _pExpr->_listArgs.push_back( RegisteredParams{ args.share(), &entry, ConditionEntry::getEntries(), _pExpr->_registryGeneration } );
+            _pExpr->_listArgs.push_back( RegisteredParams{ args.share(), &entry, ConditionEntry::getEntries(), _pExpr->_registryGeneration.load() } );
             _pExpr->_listInstruction.push_back( instruction );
         }
 
@@ -219,15 +219,9 @@ namespace sw
         {
             if ( consume( "(" ) )
             {
-                if ( ++_depth > ConditionExpr::kDepthLimits._maxDepth )
-                {
-                    fail( "the expression nests too deep" );
-                    return;
-                }
-                parseOr();
+                parseOr(); // 깊이는 안쪽 `parseUnary` 가 센다(여기서도 세면 괄호 하나가 두 단이다)
                 if ( hasError() == false && consume( ")" ) == false )
                     fail( "a parenthesis is not closed" );
-                --_depth;
                 return;
             }
             parseOperand();
@@ -399,13 +393,15 @@ namespace sw
 
     bool ConditionExpr::isEveryCallRegistered() const
     {
-        if ( _registryGeneration == ConditionRegistry::getRemovalGeneration() )
+        const uint32 generation = ConditionRegistry::getRemovalGeneration(); // 훑기 전에 읽는다 — 훑는 사이 빠지면 다음 평가가 본다
+        if ( _registryGeneration.load( std::memory_order_relaxed ) == generation )
             return true;
         for ( const RegisteredParams& args : _listArgs )
         {
             if ( args.isEntryRegistered() == false )
                 return false;
         }
+        _registryGeneration.store( generation, std::memory_order_relaxed );
         return true;
     }
 
@@ -413,7 +409,7 @@ namespace sw
     {
         outExpr = ConditionExpr{};
         ConditionExpr built;
-        built._registryGeneration = ConditionRegistry::getRemovalGeneration(); // 찾기 전에 읽는다 — 사이에 빠지면 다음 평가가 본다
+        built._registryGeneration.store( ConditionRegistry::getRemovalGeneration() ); // 찾기 전에 읽는다 — 사이에 빠지면 다음 평가가 본다
         ConditionExprInternal parser;
         parser._cursor = TextCursor{ text };
         parser._pNames = &names;
@@ -543,7 +539,7 @@ namespace sw
     {
         const bool bFirst = _listInstruction.empty();
         if ( bFirst )
-            _registryGeneration = ConditionRegistry::getRemovalGeneration(); // `tryCompile` 과 같이 찾기 전에 읽는다
+            _registryGeneration.store( ConditionRegistry::getRemovalGeneration() ); // `tryCompile` 과 같이 찾기 전에 읽는다
         const ConditionEntry* pEntry = ConditionRegistry::find( name );
         if ( pEntry == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown condition", name } );

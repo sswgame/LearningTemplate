@@ -258,6 +258,8 @@ namespace sw
             SW_LOG_ERROR_ID( "Texture.MipRangeSizeMismatch", "Texture2D: the mip range of '%#' is %# bytes but %# were read", relativePath, rangeSize, mipBytes.size() );
             return Texture2DUploadStep::Failed;
         }
+        if ( layout._bOpaqueAlpha != 0 )
+            DDSLoader::fillOpaqueAlpha( span<uint8>{ mipBytes.data(), mipBytes.size() } );
         // 읽은 구간을 밉 firstMip 이 맨 위인 이미지로 본다. 바이트는 옮겨 쓰고 끝나면 돌려준다(복사하지 않는다).
         DDSImageData rangeImage;
         rangeImage._width      = layout._listMip[firstMip]._width;

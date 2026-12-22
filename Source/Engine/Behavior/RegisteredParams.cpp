@@ -47,7 +47,13 @@ namespace sw
     {
         if ( _pParams == nullptr || _pEntries == nullptr )
             return true;
-        return _generation == _pEntries->getRemovalGeneration() || _pEntries->containsAddress( _pEntry );
+        const uint32 generation = _pEntries->getRemovalGeneration(); // 찾기 전에 읽는다
+        if ( _generation.load( std::memory_order_relaxed ) == generation )
+            return true;
+        if ( _pEntries->containsAddress( _pEntry ) == false )
+            return false;
+        _generation.store( generation, std::memory_order_relaxed );
+        return true;
     }
 
     void RegisteredParams::release()
