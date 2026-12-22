@@ -6,6 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
+#include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Asset/AssetHandle.h"
 #include "Engine/Asset/AssetManager.h"
@@ -233,9 +234,14 @@ namespace sw
             return;
         {
             ScopedLock<mutex> lock{ _mutex };
-            // 있던 엔트리는 다시 띄우지 않는다. 실패도 마찬가지 — 재생할 때마다 같은 파일을 다시 읽었다. 파일이 바뀌면 `reloadClip`(핫 리로드)이 다시 읽는다.
-            if ( _mapPathToEntry.touch( path ) != nullptr )
-                return;
+            // 있던 엔트리는 다시 띄우지 않는다. 실패한 것만 `kFailedRetryDelay` 가 지난 뒤 다시 읽는다(파일이 바뀌면 `reloadClip` 이 바로 읽는다).
+            const Entry* pEntry = _mapPathToEntry.touch( path );
+            if ( pEntry != nullptr )
+            {
+                const bool bRetry = pEntry->_status == AsyncLoadState::Failed && MonotonicClock::now() >= pEntry->_retryAt;
+                if ( bRetry == false )
+                    return;
+            }
             getOrCreateLocked( path )._status = AsyncLoadState::Pending;
         }
 
@@ -433,6 +439,8 @@ namespace sw
         Entry&                                  entry = getOrCreateLocked( path );
         _cachedBytes                                  = _cachedBytes - entry._byteCount + byteCount;
         entry._status                                 = pClip != nullptr ? AsyncLoadState::Ready : AsyncLoadState::Failed;
+        if ( pClip == nullptr )
+            entry._retryAt = MonotonicClock::now() + kFailedRetryDelay;
         entry._pClip.swap( pClip ); // 바뀐 옛 클립은 인자가 들고 나가 잠금 밖에서 놓인다
         entry._byteCount = byteCount;
         evictOverBudgetLocked( path, listEvicted );

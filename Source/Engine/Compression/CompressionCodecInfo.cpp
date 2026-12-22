@@ -2,6 +2,9 @@
 
 #include "Engine/Compression/CompressionCodecInfo.h"
 
+#include "Core/Base/expected.h"
+#include "Core/Concurrency/ScopedLock.h"
+#include "Core/Concurrency/mutex.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -33,6 +36,46 @@ namespace sw
         listSubscription.push_back( inoutRegistry.registerCodec( make_unique<ZlibCompressionCodec>() ) );
         return listSubscription;
     }
+} // namespace sw
+
+namespace sw
+{
+    namespace
+    {
+        /**
+         * @brief 압축 문맥을 호출 사이에 다시 쓰는 유휴 목록입니다. 동시에 부르는 스레드마다 문맥 하나가 생깁니다.
+         * @details `thread_local` 로 두지 않는 까닭: 메인 스레드의 것은 `Engine::shutdown` 의 누수 보고 뒤에야 풀린다. 코덱이 들면 레지스트리와 함께 사라진다.
+         *          성공한 호출의 문맥만 돌려준다 — 실패한 문맥은 여기 오지 않고 소멸한다.
+         */
+        template <typename TContext>
+        class CompressionContextPool
+        {
+        public:
+            unique_ptr<TContext> take()
+            {
+                {
+                    ScopedLock<mutex> lock{ _mutex };
+                    if ( _listIdle.empty() == false )
+                    {
+                        unique_ptr<TContext> pContext = std::move( _listIdle.back() );
+                        _listIdle.pop_back();
+                        return pContext;
+                    }
+                }
+                return make_unique<TContext>();
+            }
+
+            void give( unique_ptr<TContext> pContext )
+            {
+                ScopedLock<mutex> lock{ _mutex };
+                _listIdle.push_back( std::move( pContext ) );
+            }
+
+        private:
+            mutex                                  _mutex{};
+            vector<unique_ptr<TContext>> _listIdle SW_GUARDED_BY( _mutex );
+        };
+    } // namespace
 } // namespace sw
 
 namespace sw
@@ -157,12 +200,44 @@ namespace sw
 
             /** @brief 압축 · 해제 문맥의 작업 공간을 sw 할당자로 잡게 하는 zstd 할당 함수 묶음입니다. */
             static constexpr ZSTD_customMem kSwMemory{ &allocate, &free, nullptr };
+
+            /** @brief 이보다 커진 압축 문맥은 돌려놓지 않고 놓는다(고레벨은 작업 공간이 수십 MB 다). 기본 레벨(3)은 1~2 MB 라 걸리지 않는다. */
+            static constexpr size_t kMaxPooledContextBytes = size_t{ 8 } * constant::memory::kBytesPerMegabyte;
+        };
+
+        // 문맥은 한 번 만들어 거듭 쓰고 동시에 쓰는 스레드마다 하나를 둔다(zstd.h `ZSTD_createCCtx` 주석)
+        // https://github.com/facebook/zstd/blob/v1.5.7/lib/zstd.h
+        struct ZstdCompressContext
+        {
+            ZSTD_CCtx* _pContext{ ZSTD_createCCtx_advanced( ZstdCompressionCodecInternal::kSwMemory ) };
+
+            ~ZstdCompressContext() { ZSTD_freeCCtx( _pContext ); }
+        };
+
+        struct ZstdDecompressContext
+        {
+            ZSTD_DCtx* _pContext{ ZSTD_createDCtx_advanced( ZstdCompressionCodecInternal::kSwMemory ) };
+
+            ~ZstdDecompressContext() { ZSTD_freeDCtx( _pContext ); }
         };
     } // namespace
+
+    struct ZstdCompressionCodec::State
+    {
+        CompressionContextPool<ZstdCompressContext>   _compress;
+        CompressionContextPool<ZstdDecompressContext> _decompress;
+    };
 } // namespace sw
 
 namespace sw
 {
+    ZstdCompressionCodec::ZstdCompressionCodec()
+        : _pState{ make_unique<State>() }
+    {
+    }
+
+    ZstdCompressionCodec::~ZstdCompressionCodec() = default;
+
     CompressionCodecKind ZstdCompressionCodec::getCodecType() const
     {
         return CompressionCodecKind::Zstd;
@@ -198,15 +273,15 @@ namespace sw
         if ( bInvalidCompressInput )
             return false;
 
-        const int32 level    = ( compressionLevel != 0 ) ? compressionLevel : ZSTD_defaultCLevel();
-        ZSTD_CCtx*  pContext = ZSTD_createCCtx_advanced( ZstdCompressionCodecInternal::kSwMemory );
-        if ( pContext == nullptr )
+        const int32                     level    = ( compressionLevel != 0 ) ? compressionLevel : ZSTD_defaultCLevel();
+        unique_ptr<ZstdCompressContext> pContext = _pState->_compress.take();
+        if ( pContext->_pContext == nullptr )
         {
             SW_LOG_ERROR_ID( "ZstdCodec.FailedCreateZstdCompression", "Failed to create the zstd compression context (src %# bytes)", static_cast<uint64>( sourceSize ) );
             return false;
         }
-        const size_t result = ZSTD_compressCCtx( pContext, pDestination, destinationCapacity, pSource, sourceSize, level );
-        ZSTD_freeCCtx( pContext );
+        // `ZSTD_compressCCtx` 는 부를 때마다 레벨만 남기고 새 프레임을 시작한다 — 앞 호출의 상태가 결과에 섞이지 않는다
+        const size_t result = ZSTD_compressCCtx( pContext->_pContext, pDestination, destinationCapacity, pSource, sourceSize, level );
         if ( ZSTD_isError( result ) != 0 )
         {
             SW_LOG_ERROR_ID( "ZstdCodec.ZstdCompressionFailedSrc", "zstd compression failed: %# (src %# bytes, level %#)", ZSTD_getErrorName( result ),
@@ -214,6 +289,8 @@ namespace sw
             return false;
         }
 
+        if ( ZSTD_sizeof_CCtx( pContext->_pContext ) <= ZstdCompressionCodecInternal::kMaxPooledContextBytes )
+            _pState->_compress.give( std::move( pContext ) );
         outCompressedSize = result;
         return true;
     }
@@ -231,14 +308,13 @@ namespace sw
 
         // ZSTD_decompressDCtx 는 프레임 헤더의 크기를 보고 대상 용량을 스스로 검사한다. 손상된 입력이
         // 버퍼 밖으로 쓰지 않는다. 실패는 에러 코드로 돌아온다.
-        ZSTD_DCtx* pContext = ZSTD_createDCtx_advanced( ZstdCompressionCodecInternal::kSwMemory );
-        if ( pContext == nullptr )
+        unique_ptr<ZstdDecompressContext> pContext = _pState->_decompress.take();
+        if ( pContext->_pContext == nullptr )
         {
             SW_LOG_ERROR_ID( "ZstdCodec.FailedCreateZstdDecompression", "Failed to create the zstd decompression context (src %# bytes)", static_cast<uint64>( sourceSize ) );
             return false;
         }
-        const size_t result = ZSTD_decompressDCtx( pContext, pDestination, destinationCapacity, pSource, sourceSize );
-        ZSTD_freeDCtx( pContext );
+        const size_t result = ZSTD_decompressDCtx( pContext->_pContext, pDestination, destinationCapacity, pSource, sourceSize );
         if ( ZSTD_isError( result ) != 0 )
         {
             SW_LOG_ERROR_ID( "ZstdCodec.ZstdDecompressionFailedSrc", "zstd decompression failed: %# (src %# -> dst %# bytes)", ZSTD_getErrorName( result ),
@@ -246,6 +322,7 @@ namespace sw
             return false;
         }
 
+        _pState->_decompress.give( std::move( pContext ) );
         outUncompressedSize = result;
         return true;
     }
@@ -287,19 +364,18 @@ namespace sw
                 return static_cast<uInt>( chunk );
             }
 
-            /** @brief `compress2` 와 같은 일을 합니다(반환 코드 · 출력 크기 포함). */
-            static int32 deflateBuffer( Bytef* pDestination, size_t destinationCapacity, size_t& outWritten, const Bytef* pSource, size_t sourceSize, int32 level )
+            /** @brief `compress2` 와 같은 일을 합니다(반환 코드 · 출력 크기 포함). @p stream 은 초기화 · 리셋을 마친 것입니다. */
+            static int32 deflateBuffer( z_stream& stream, Bytef* pDestination, size_t destinationCapacity, size_t& outWritten, const Bytef* pSource, size_t sourceSize )
             {
-                outWritten      = 0;
-                z_stream stream = makeStream();
-                int32    result = deflateInit( &stream, level );
-                if ( result != Z_OK )
-                    return result;
-
+                outWritten             = 0;
                 size_t destinationLeft = destinationCapacity;
                 size_t sourceLeft      = sourceSize;
                 stream.next_out        = pDestination;
                 stream.next_in         = const_cast<Bytef*>( pSource );
+                // 리셋은 두 칸을 지우지 않는다 — 앞 호출의 남은 값으로 새 버퍼 밖을 읽고 쓰지 않게 비운다
+                stream.avail_out = 0;
+                stream.avail_in  = 0;
+                int32 result     = Z_OK;
                 do
                 {
                     if ( stream.avail_out == 0 )
@@ -310,23 +386,20 @@ namespace sw
                 } while ( result == Z_OK );
 
                 outWritten = static_cast<size_t>( stream.next_out - pDestination );
-                deflateEnd( &stream );
                 return result == Z_STREAM_END ? Z_OK : result;
             }
 
-            /** @brief `uncompress` 와 같은 일을 합니다(반환 코드 · 출력 크기 포함). */
-            static int32 inflateBuffer( Bytef* pDestination, size_t destinationCapacity, size_t& outWritten, const Bytef* pSource, size_t sourceSize )
+            /** @brief `uncompress` 와 같은 일을 합니다(반환 코드 · 출력 크기 포함). @p stream 은 초기화 · 리셋을 마친 것입니다. */
+            static int32 inflateBuffer( z_stream& stream, Bytef* pDestination, size_t destinationCapacity, size_t& outWritten, const Bytef* pSource, size_t sourceSize )
             {
-                outWritten      = 0;
-                z_stream stream = makeStream();
-                int32    result = inflateInit( &stream );
-                if ( result != Z_OK )
-                    return result;
-
+                outWritten             = 0;
                 size_t destinationLeft = destinationCapacity;
                 size_t sourceLeft      = sourceSize;
                 stream.next_out        = pDestination;
                 stream.next_in         = const_cast<Bytef*>( pSource );
+                stream.avail_out       = 0; // 위 deflateBuffer 와 같다
+                stream.avail_in        = 0;
+                int32 result           = Z_OK;
                 do
                 {
                     if ( stream.avail_out == 0 )
@@ -337,7 +410,6 @@ namespace sw
                 } while ( result == Z_OK );
 
                 outWritten = static_cast<size_t>( stream.next_out - pDestination );
-                inflateEnd( &stream );
                 if ( result == Z_STREAM_END )
                     return Z_OK;
                 if ( result == Z_NEED_DICT )
@@ -346,6 +418,58 @@ namespace sw
                 const bool bOutputLeft = destinationLeft + stream.avail_out > 0;
                 if ( result == Z_BUF_ERROR && bOutputLeft )
                     return Z_DATA_ERROR;
+                return result;
+            }
+        };
+
+        // 리셋은 End 뒤 Init 과 같되 내부 상태를 다시 잡지 않고, 압축 레벨은 남긴다(zlib 설명서 deflateReset · inflateReset) https://zlib.net/manual.html
+        // zlib 내부 상태가 `z_stream` 의 주소를 되가리키므로 두 형식은 힙에 두고 옮기지 않는다.
+        struct ZlibDeflateStream
+        {
+            z_stream        _stream{};
+            optional<int32> _level{}; ///< 초기화한 레벨. 비었으면 초기화 전이다
+
+            ~ZlibDeflateStream()
+            {
+                if ( _level.has_value() )
+                    deflateEnd( &_stream );
+            }
+
+            /** @brief @p level 로 새 스트림을 시작할 수 있게 합니다. 레벨이 같으면 리셋만 합니다. */
+            int32 prepare( int32 level )
+            {
+                if ( _level == level )
+                    return deflateReset( &_stream );
+                if ( _level.has_value() )
+                    deflateEnd( &_stream );
+                _level.reset();
+                _stream            = ZlibCompressionCodecInternal::makeStream();
+                const int32 result = deflateInit( &_stream, level );
+                if ( result == Z_OK )
+                    _level = level;
+                return result;
+            }
+        };
+
+        struct ZlibInflateStream
+        {
+            z_stream _stream{};
+            bool     _bReady{ false };
+
+            ~ZlibInflateStream()
+            {
+                if ( _bReady )
+                    inflateEnd( &_stream );
+            }
+
+            /** @brief 새 스트림을 시작할 수 있게 합니다. */
+            int32 prepare()
+            {
+                if ( _bReady )
+                    return inflateReset( &_stream );
+                _stream            = ZlibCompressionCodecInternal::makeStream();
+                const int32 result = inflateInit( &_stream );
+                _bReady            = result == Z_OK;
                 return result;
             }
         };
@@ -361,10 +485,23 @@ namespace sw
             return byteSize <= kZlibMaxSize;
         }
     } // namespace
+
+    struct ZlibCompressionCodec::State
+    {
+        CompressionContextPool<ZlibDeflateStream> _compress;
+        CompressionContextPool<ZlibInflateStream> _decompress;
+    };
 } // namespace sw
 
 namespace sw
 {
+    ZlibCompressionCodec::ZlibCompressionCodec()
+        : _pState{ make_unique<State>() }
+    {
+    }
+
+    ZlibCompressionCodec::~ZlibCompressionCodec() = default;
+
     CompressionCodecKind ZlibCompressionCodec::getCodecType() const
     {
         return CompressionCodecKind::Zlib;
@@ -413,15 +550,21 @@ namespace sw
         // (쿠킹하는 쪽 파이썬도 level=9 로 쓴다).
         const int32 level = ( compressionLevel != 0 ) ? compressionLevel : Z_BEST_COMPRESSION;
 
-        size_t      written{ 0 };
-        const int32 result = ZlibCompressionCodecInternal::deflateBuffer( static_cast<Bytef*>( pDestination ), destinationCapacity, written,
-                                                                          static_cast<const Bytef*>( pSource ), sourceSize, level );
+        unique_ptr<ZlibDeflateStream> pContext = _pState->_compress.take();
+        size_t                        written{ 0 };
+        int32                         result = pContext->prepare( level );
+        if ( result == Z_OK )
+        {
+            result = ZlibCompressionCodecInternal::deflateBuffer( pContext->_stream, static_cast<Bytef*>( pDestination ), destinationCapacity, written,
+                                                                  static_cast<const Bytef*>( pSource ), sourceSize );
+        }
         if ( result != Z_OK )
         {
             SW_LOG_ERROR_ID( "Compression.ZlibDeflateFailed", "zlib deflate failed (code %#, src %# bytes)", result, static_cast<uint64>( sourceSize ) );
             return false;
         }
 
+        _pState->_compress.give( std::move( pContext ) );
         outCompressedSize = written;
         return true;
     }
@@ -444,9 +587,14 @@ namespace sw
             return false;
         }
 
-        size_t      written{ 0 };
-        const int32 result = ZlibCompressionCodecInternal::inflateBuffer( static_cast<Bytef*>( pDestination ), destinationCapacity, written,
-                                                                          static_cast<const Bytef*>( pSource ), sourceSize );
+        unique_ptr<ZlibInflateStream> pContext = _pState->_decompress.take();
+        size_t                        written{ 0 };
+        int32                         result = pContext->prepare();
+        if ( result == Z_OK )
+        {
+            result = ZlibCompressionCodecInternal::inflateBuffer( pContext->_stream, static_cast<Bytef*>( pDestination ), destinationCapacity, written,
+                                                                  static_cast<const Bytef*>( pSource ), sourceSize );
+        }
         if ( result != Z_OK )
         {
             SW_LOG_ERROR_ID( "Compression.ZlibInflateFailed", "zlib inflate failed (code %#, src %# -> dst %# bytes)",
@@ -454,6 +602,7 @@ namespace sw
             return false;
         }
 
+        _pState->_decompress.give( std::move( pContext ) );
         outUncompressedSize = written;
         return true;
     }
