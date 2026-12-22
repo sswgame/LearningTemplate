@@ -6,6 +6,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Asset/AssetManager.h"
@@ -109,8 +110,6 @@ namespace sw
 
     void SurfaceDeformSubsystem::applySegmentStamp( const SurfaceStampDef& def, const float3& from, const float3& to )
     {
-        const float32 deltaX = to._x - from._x;
-        const float32 deltaZ = to._z - from._z;
         const float32 length = float3::getHorizontalDistance( from, to );
         if ( length <= 0.0f )
         {
@@ -119,8 +118,7 @@ namespace sw
         }
         if ( def.isSet() == false || ensureGrid( to ) == false )
             return;
-        // 띠의 앞은 from → to 다(요 규칙 OrientationUtil: atan2( x, z )).
-        _grid.applyStamp( def, ( from._x + to._x ) * 0.5f, ( from._z + to._z ) * 0.5f, MathUtil::atan2( deltaX, deltaZ ), length, 0.0f );
+        _grid.applyStamp( def, ( from._x + to._x ) * 0.5f, ( from._z + to._z ) * 0.5f, OrientationUtil::computeYaw( to - from ), length, 0.0f );
         ++_stampCount;
     }
 

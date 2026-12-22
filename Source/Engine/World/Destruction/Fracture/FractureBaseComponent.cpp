@@ -699,7 +699,7 @@ namespace sw
         vector<uint8> listWorldContact;
         if ( _anchorMode == FractureAnchorMode::World && _physics != nullptr )
         {
-            const uint64 selfID = getOwner() != nullptr ? getOwner()->getObjectID() : 0;
+            const uint64 selfID = getOwnerObjectID();
             listWorldContact.assign( asset.getPieceCount(), 0 );
             for ( uint32 leaf = 0; leaf < asset.getPieceCount(); ++leaf )
             {
@@ -1111,9 +1111,8 @@ namespace sw
         if ( layer.has_value() == false )
             return; // 씬 물리가 없거나 프로필을 못 풀었다 — 조각 바디 없이 남는다(바디 생성 실패와 같은 길, `resolveLayer` 가 알렸다)
         inoutRuntime._layer = *layer;
-        const uint64 selfID = getOwner() != nullptr ? getOwner()->getObjectID() : 0;
         inoutRuntime._body  = _physics->createGroupBody( listLeaf, inoutRuntime._position, inoutRuntime._rotation, inoutRuntime._volume * getProfile()._root._density, linearVelocity,
-                                                         angularVelocity, *layer, selfID, inoutRuntime._shape );
+                                                         angularVelocity, *layer, getOwnerObjectID(), inoutRuntime._shape );
         if ( inoutRuntime._body.isValid() )
             addDebrisBody( inoutRuntime._groupID, bChunk );
     }
@@ -1143,7 +1142,7 @@ namespace sw
         if ( layer.has_value() == false )
             return; // 앵커 잎이 정적 바디 없이 남는다 — 다음 동기화가 다시 본다(`resolveLayer` 가 알렸다)
         vector<PhysicsBodyHandle> listBody;
-        _physics->createStaticLeafBodies( listCreate, _objectPosition, _objectRotation, *layer, getOwner() != nullptr ? getOwner()->getObjectID() : 0, listBody );
+        _physics->createStaticLeafBodies( listCreate, _objectPosition, _objectRotation, *layer, getOwnerObjectID(), listBody );
         for ( size_t index = 0; index < listCreate.size() && index < listBody.size(); ++index )
         {
             _listLeafStaticBody[listCreate[index]] = listBody[index];
