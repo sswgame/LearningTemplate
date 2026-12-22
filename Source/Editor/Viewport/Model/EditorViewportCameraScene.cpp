@@ -5,6 +5,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/OrientationUtil.h"
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -41,9 +42,8 @@ namespace sw::editor
 {
     float3 EditorViewportCamera::computeForward( const float3& rotation )
     {
-        const float32 pitchRad = MathUtil::toRadian( rotation._x );
-        const float32 yawRad   = MathUtil::toRadian( rotation._y );
-        return float3{ MathUtil::sin( yawRad ) * MathUtil::cos( pitchRad ), -MathUtil::sin( pitchRad ), MathUtil::cos( yawRad ) * MathUtil::cos( pitchRad ) };
+        // 에디터 회전의 pitch 는 아래를 볼 때 양수라 부호를 뒤집는다.
+        return OrientationUtil::computeLookDirection( MathUtil::toRadian( rotation._y ), -MathUtil::toRadian( rotation._x ) );
     }
 
     float3 EditorViewportCamera::computeRight( const float3& rotation )
