@@ -4,11 +4,14 @@
  *        `GT.Animation.crowd*Units` 와 같은 값입니다.
  *        `Animation.BoneX` 는 대상 오브젝트의 본 하나의 월드 X 입니다(포즈 노드 `Mirror` 가 좌우를 뒤집었는지 본다). `Animation.MorphWeight` 는 모프 타깃 하나의 가중치입니다. `Animation.State` 는 대상 애니메이터의 현재 상태입니다.
  *        개발 명령 `face.expression` · `face.speak` 는 얼굴(`FacialAnimationComponent`)의 표정 · 말하기를 건다(배포 구성은 등록하지 않는다 — `SW_DEV_COMMAND`).
+ *        `Rig.Output` 은 대상 오브젝트 리그의 노드 출력(`key` = `<노드>.<출력>`, 예: `Feet.foot_offset_0`)이다. 노드 출력은 `RigNode::getOutputValue` 가 정하고(발 디딤의 `pelvis_offset` · `foot_offset_<번호>` · `ground_hits`),
+ *        게임마다 감시 값을 따로 두지 않고 이 하나로 읽는다. 소켓 부품 풀(`SocketPartPoolSubsystem.*`)은 시나리오만 읽는 값이라 풀 TU 대신 여기 둔다.
  */
 #include "pch.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchComponent.h"
@@ -22,6 +25,8 @@
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
+#include "Engine/Character/PoseModifier/PoseModifierComponent.h"
+#include "Engine/Character/Socket/SocketPartPoolSubsystem.h"
 #include "Engine/Content/AssetID.h"
 #include "Engine/Graphics/Material/Material.h"
 #include "Engine/Object/Component/SceneComponent.h"
@@ -40,28 +45,38 @@ namespace sw
             /** @brief HUD 섹션 순서 — 물리(50) 바로 아래다. */
             static constexpr int32 kSectionOrder = 52;
 
-            /** @brief 지난 프레임에 일한 유닛 가운데 군중 방식이 @p mode 인 수를 담습니다. 씬이 없으면 false 입니다. */
-            [[nodiscard]] static bool tryGetCrowdModeCount( const GameObjectManager* pManager, AnimationCrowdMode mode, float64& outValue )
+            /** @brief 지난 프레임에 일한 유닛 가운데 군중 방식이 @p kMode 인 수를 담습니다. 씬이 없으면 false 입니다. */
+            template <AnimationCrowdMode kMode>
+            [[nodiscard]] static bool tryGetCrowdModeCount( const GameObjectManager* pManager, float64& outValue )
             {
                 if ( pManager == nullptr )
                     return false;
-                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getCrowdModeCount( mode ) );
+                outValue = static_cast<float64>( pManager->getSubsystem<AnimationSubsystem>().getCrowdModeCount( kMode ) );
                 return true;
             }
 
-            [[nodiscard]] static bool tryGetCrowdSharedMeshes( const GameObjectManager* pManager, float64& outValue )
+            /** @brief `Rig.Output` 의 몸통입니다. 대상 · 리그 · 키 모양(`노드.출력`) · 노드 출력 중 하나가 없으면 까닭을 적고 false 입니다. */
+            [[nodiscard]] static bool tryGetRigOutput( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
-                return tryGetCrowdModeCount( pManager, AnimationCrowdMode::Shared, outValue );
-            }
-
-            [[nodiscard]] static bool tryGetCrowdSoloMeshes( const GameObjectManager* pManager, float64& outValue )
-            {
-                return tryGetCrowdModeCount( pManager, AnimationCrowdMode::Solo, outValue );
-            }
-
-            [[nodiscard]] static bool tryGetCrowdVertexAnimationMeshes( const GameObjectManager* pManager, float64& outValue )
-            {
-                return tryGetCrowdModeCount( pManager, AnimationCrowdMode::VertexAnimation, outValue );
+                const PoseModifierComponent* pRig = query.findTargetComponent<PoseModifierComponent>( outValue );
+                if ( pRig == nullptr )
+                    return false;
+                string_view nodeName;
+                string_view outputName;
+                const bool  bTwoNames = StringUtil::trySplitOnce( query._key, '.', nodeName, outputName ) && nodeName.empty() == false && outputName.empty() == false;
+                if ( bTwoNames == false )
+                {
+                    outValue.setText( "key must be '<node>.<output>'" );
+                    return false;
+                }
+                float32 value = 0.0f;
+                if ( pRig->getNodeOutputValue( hashed_string( nodeName ), hashed_string( outputName ), value ) == false )
+                {
+                    outValue.setText( pRig->isRigReady() ? query.describeMissing( "that rig node output" ) : query.describeMissing( "a bound rig" ) );
+                    return false;
+                }
+                outValue.setNumber( value );
+                return true;
             }
 
             /** @brief 씬의 애니메이터마다 블렌드 스페이스가 지금 샘플하는 표본 수를 더합니다. 부하 시나리오가 파라미터가 표본 위가 아니라 삼각형 안에 있는지 본다. */
@@ -168,11 +183,12 @@ namespace sw
     } // namespace
 
     SW_DEBUG_HUD_CATEGORY( animation, "animation", "Animation (crowd, budget)", AnimationWatchesInternal::kSectionOrder, DebugHUDSectionFlag::kNone, &AnimationWatchesInternal::writeSection, nullptr, "Animation" );
-    SW_AUTOMATION_WATCH( animationCrowdSharedMeshes, "Animation.CrowdSharedMeshes", "Units that shared a crowd bucket's pose last frame", &AnimationWatchesInternal::tryGetCrowdSharedMeshes, Render );
+    SW_AUTOMATION_WATCH( animationCrowdSharedMeshes, "Animation.CrowdSharedMeshes", "Units that shared a crowd bucket's pose last frame",
+                         &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::Shared>, Render );
     SW_AUTOMATION_WATCH( animationCrowdSoloMeshes, "Animation.CrowdSoloMeshes", "Crowd-sharing skeletalMeshes that evaluated alone last frame (a state that cannot be shared)",
-                         &AnimationWatchesInternal::tryGetCrowdSoloMeshes, Render );
+                         &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::Solo>, Render );
     SW_AUTOMATION_WATCH( animationCrowdVertexAnimationMeshes, "Animation.CrowdVertexAnimationMeshes", "Units drawn with vertex animation last frame (very far crowd skeletalMeshes)",
-                         &AnimationWatchesInternal::tryGetCrowdVertexAnimationMeshes, Render );
+                         &AnimationWatchesInternal::tryGetCrowdModeCount<AnimationCrowdMode::VertexAnimation>, Render );
     SW_AUTOMATION_WATCH( animationActiveUnits, "Animation.ActiveSkeletalMeshes", "Skeletal skeletalMeshes that worked last frame (not resting)", &tryGetSceneSubsystemValue<&AnimationSubsystem::getActiveMeshCount>, Simulation );
     SW_AUTOMATION_WATCH( animationPoseEvaluatedUnits, "Animation.PoseEvaluatedSkeletalMeshes", "Skeletal skeletalMeshes that built their own pose last frame (crowd-shared skeletalMeshes do not)",
                          &tryGetSceneSubsystemValue<&AnimationSubsystem::getPoseEvaluatedMeshCount>, Render );
@@ -187,4 +203,13 @@ namespace sw
     SW_AUTOMATION_SCENE_WATCH( animationBlendSpaceActiveSamples, "Animation.BlendSpaceActiveSamples",
                                "Blend space samples the playing states of the scene's animators sample now (a 2D triangulation uses at most three each)",
                                &AnimationWatchesInternal::tryGetBlendSpaceActiveSamples, Simulation );
+
+    SW_AUTOMATION_QUERY_WATCH( rigOutput, "Rig.Output", "Output named key ('<node>.<output>') of the rig node on target, from the last evaluation", &AnimationWatchesInternal::tryGetRigOutput, true,
+                               true, Simulation );
+
+    SW_AUTOMATION_WATCH( socketPartPoolTakeHits, "SocketPartPoolSubsystem.TakeHits", "Appearance parts the socket part pool handed out from rest (cumulative)",
+                         &tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeHitCount>, Simulation );
+    SW_AUTOMATION_WATCH( socketPartPoolTakeMisses, "SocketPartPoolSubsystem.TakeMisses", "Appearance part requests the socket part pool could not serve (the part was spawned new, cumulative)",
+                         &tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getTakeMissCount>, Simulation );
+    SW_AUTOMATION_WATCH( socketPartPoolStored, "SocketPartPoolSubsystem.Stored", "Appearance parts the socket part pool took in to rest (cumulative)", &tryGetSceneSubsystemValue<&SocketPartPoolSubsystem::getStoredCount>, Simulation );
 } // namespace sw

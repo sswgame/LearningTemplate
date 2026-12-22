@@ -1,6 +1,6 @@
 /**
  * @file EnvironmentWatches.cpp
- * @brief 환경 계통(표면 발자국 · 변형 · 물 · 부력 · 배 · 지형 충돌 · 수풀 영향 · 바람)의 자동화 감시 값과 개발 명령입니다.
+ * @brief 환경 계통(표면 발자국 · 변형 · 물 · 부력 · 배 · 지형 편집 · 지형 충돌 · 수풀 영향 · 바람)의 자동화 감시 값과 개발 명령입니다.
  * @details 개발 도구(DevTools)가 짓는 파일이라 배포 엔진에는 없다. 본문은 기능 형식의 공개 조회만 읽는다.
  */
 #include "pch.h"
@@ -237,6 +237,21 @@ namespace sw
                 return true;
             }
 
+            /** @brief 감시 값 `Terrain.WrittenEditCount` — 디스크에서 다시 읽은 뒤 높이나 스플랫을 쓴 지형 수입니다(저장하지 않은 편집이 교체 · 리로드를 넘었는지 본다). */
+            [[nodiscard]] static bool tryGetTerrainWrittenEditCount( const GameObjectManager* pManager, float64& outValue )
+            {
+                if ( pManager == nullptr )
+                    return false;
+                uint32 count{ 0 };
+                for ( const TerrainComponent* pTerrain : pManager->getComponentRegistry().getAll<TerrainComponent>() )
+                {
+                    if ( pTerrain->hasWrittenEdits() )
+                        ++count;
+                }
+                outValue = static_cast<float64>( count );
+                return true;
+            }
+
             /** @brief 감시 값 `Wind.Speed` 입니다. 씬의 바람 풍속(m/s, 적은 풍속 × 날씨 배율)입니다. */
             [[nodiscard]] static bool tryGetSpeed( const AutomationWatchQuery& query, AutomationWatchValue& outValue )
             {
@@ -362,6 +377,9 @@ namespace sw
                                &EnvironmentWatchesInternal::tryGetTurnRadius, true, false, Simulation );
 
     SW_AUTOMATION_WATCH( foliageInfluencerCount, "Foliage.InfluencerCount", "Active foliage influencer spheres in the scene (grass bends around them)", &EnvironmentWatchesInternal::tryGetInfluencerCount, Simulation );
+
+    SW_AUTOMATION_WATCH( terrainWrittenEditCount, "Terrain.WrittenEditCount", "Terrains whose heights or splat were written since they were last read from disk",
+                         &EnvironmentWatchesInternal::tryGetTerrainWrittenEditCount, Simulation );
 
     SW_AUTOMATION_QUERY_WATCH( windSpeed, "Wind.Speed", "Wind speed of the scene (m/s, authored speed x weather scale, without gusts)", &EnvironmentWatchesInternal::tryGetSpeed, false, false, Simulation );
 

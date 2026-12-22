@@ -87,8 +87,7 @@ namespace sw
             return readWatch<TFunction>( outValue, key, pManager );
         }
 
-    private:
-        /** @brief @p TFunction 이 `AutomationWatchValue&` 를 받으면 그대로 부르고, `float64&` 를 받으면 수를 받아 담습니다. */
+        /** @brief @p TFunction 이 `AutomationWatchValue&` 를 받으면 그대로 부르고, `float64&` 를 받으면 수를 받아 담습니다. 컴포넌트 감시 값(`AutomationComponentWatch`)도 이것을 씁니다. */
         template <auto TFunction, typename... TArgs>
         [[nodiscard]] static bool readWatch( AutomationWatchValue& outValue, const TArgs&... args )
         {
@@ -106,6 +105,7 @@ namespace sw
             }
         }
 
+    private:
         SW_DEV_ENGINE_API void setEnumValue( const hashed_string& enumTypeFqn, int64 value );
     };
 } // namespace sw

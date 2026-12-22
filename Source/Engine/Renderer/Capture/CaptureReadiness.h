@@ -5,7 +5,7 @@
  *          렌더 쪽: 렌더러가 지난 프레임에 머티리얼 PSO 를 아직 만드는 중이라 빠뜨린 배치(`FrameRenderer::getLastPendingPSOBatchCount`).
  *          예전에는 입구마다 "몇 프레임 뒤면 다 그려졌겠지" 를 따로 어림했다(초상화 · 반사 프로브 3 장, 시작 인자 10 장, 시나리오는 씬 쪽만) — DX11 에서 PSO 를 만드는
  *          동안의 프레임을 초상화가 읽어 배경만 찍혔다. 언리얼 자동화 스크린샷 · 썸네일이 스트리밍과 셰이더 컴파일이 끝나기를 같은 규칙으로 기다리는 것과 같다.
- *          캡처를 미루는 화면 덮개(로딩 화면 · 페이드)는 자동화 층의 것이라 여기 없다(`AutomationCaptureUtil::isReadyForCapture` 가 더한다).
+ *          캡처를 미루는 화면 덮개(로딩 화면 · 페이드)는 자동화 층의 것이라 여기 없다(`AutomationBlocker::isReadyForCapture` 가 더한다).
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"

@@ -217,7 +217,7 @@ namespace sw
          * @brief 에셋 로드(`AssetHandle`)를 기다리는 컴포넌트를 겁니다(게임 스레드). 이미 걸려 있으면 함수만 바꿉니다.
          * @details 기반에 가상 함수를 더하지 않으려고 함수 포인터로 받는다(파일 머리 `PrimitiveComponent.h`). 프리미티브는 `remove` 가 같이 빼고,
          *          이 레지스트리에 인스턴스 배치를 거는 컴포넌트(폴리지 · VFX. 메시가 와야 배치를 짓는다)는 등록을 풀 때 `removeAssetWaiter` 로 뺀다. 사라진 컴포넌트는 불리지 않는다.
-         *          자동화의 "에셋 일 0" 판정(`AutomationCaptureUtil::countPendingAssetWork`)이 이 목록의 수를 센다 — 메시를 기다리는 컴포넌트는 여기에 걸어야 사진이 기다린다.
+         *          자동화의 "에셋 일 0" 판정(`CaptureReadiness::countPendingSceneJobs`)이 이 목록의 수를 센다 — 메시를 기다리는 컴포넌트는 여기에 걸어야 사진이 기다린다.
          */
         void addAssetWaiter( Component* pComponent, AssetWaitFunction pFunction );
         /** @brief 기다리는 컴포넌트를 뺍니다(등록을 풀 때). 걸려 있지 않으면 아무 일도 없습니다. */

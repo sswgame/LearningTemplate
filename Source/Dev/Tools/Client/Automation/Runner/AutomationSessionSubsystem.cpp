@@ -14,8 +14,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/IClock.h"
 
-#include "Dev/Engine/Automation/AutomationScratch.h"
-#include "Dev/Engine/Automation/AutomationStageResetRegistry.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationTimeLimits.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"

@@ -6,11 +6,13 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
+#include "Dev/Engine/Automation/AutomationResult.h"
 #include "Dev/Engine/Automation/AutomationStepParams.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
@@ -141,6 +143,148 @@ namespace sw
         return ProcessRoots::get()._saved.join( "Automation" ); // `kAutomationOutputFolder` 의 디스크 자리 - 작업 폴더가 아니라 실행 산출물 루트다
     }
 
+    AutomationRunResult::AutomationRunResult( AutomationResult result, AutomationFailureKind kind, string_view reason, string_view stepLocation, bool bSkippedByBuild )
+        : _result{ result }
+        , _kind{ kind }
+        , _bSkippedByBuild{ static_cast<uint8>( bSkippedByBuild ? 1 : 0 ) }
+        , _reserved{ 0 }
+        , _reason{ reason }
+        , _stepLocation{ stepLocation }
+        , _repeatKey{}
+    {
+    }
+
+    AutomationRunResult AutomationRunResult::skipped( string_view reason, bool bByBuild )
+    {
+        return AutomationRunResult{ AutomationResult::Skipped, AutomationFailureKind::Assertion, reason, {}, bByBuild };
+    }
+
+    AutomationRunResult AutomationRunResult::failed( AutomationFailureKind kind, string_view reason, string_view stepLocation )
+    {
+        return AutomationRunResult{ getResultOf( kind ), kind, reason, stepLocation, false };
+    }
+
+    AutomationRunResult AutomationRunResult::concludeWithFailures( string_view firstFailure, AutomationFailureKind firstKind ) const
+    {
+        if ( _result != AutomationResult::Passed || firstFailure.empty() )
+            return *this;
+        return failed( firstKind, firstFailure, {} );
+    }
+
+    AutomationRunResult AutomationRunResult::concludeWithUnhandledLogs( const vector<string>& listUnhandled ) const
+    {
+        if ( _result != AutomationResult::Passed || listUnhandled.empty() )
+            return *this;
+        StringBuilder<constant::buffer::kMax256> reason;
+        reason.append( listUnhandled.front() );
+        if ( listUnhandled.size() > 1 )
+            reason.appendFormat( " (+%#)", listUnhandled.size() - 1 );
+        return failed( AutomationFailureKind::UnhandledLog, reason.view(), {} );
+    }
+
+    AutomationRunResult AutomationRunResult::withRepeatKey( string_view key ) const
+    {
+        AutomationRunResult copy = *this;
+        copy._repeatKey          = string( key );
+        return copy;
+    }
+
+    string AutomationRunResult::describe() const
+    {
+        string text;
+        if ( isFailure() )
+        {
+            StringBuilder<constant::buffer::kMax256> failureText;
+            failureText.appendFormat( "%# - %#", getEnumName( _kind ), _reason );
+            text = failureText.toString();
+        }
+        else
+        {
+            text = _reason;
+        }
+        for ( utf8& character : text )
+        {
+            if ( character == '\n' || character == '\r' )
+                character = ' ';
+        }
+        return text;
+    }
+
+    AutomationResult AutomationRunResult::getResultOf( AutomationFailureKind kind )
+    {
+        switch ( kind )
+        {
+            case AutomationFailureKind::LoadError:
+                return AutomationResult::LoadError;
+            case AutomationFailureKind::UnhandledLog:
+                return AutomationResult::UnhandledLog;
+            case AutomationFailureKind::WaitTimeout:
+            case AutomationFailureKind::WaitStalled:
+            case AutomationFailureKind::Hang:
+                return AutomationResult::TimedOut;
+            case AutomationFailureKind::Assertion:
+            case AutomationFailureKind::GoldenMismatch:
+            case AutomationFailureKind::MissingBaseline:
+            case AutomationFailureKind::RepeatedFailure:
+            case AutomationFailureKind::StageStateLeak:
+            case AutomationFailureKind::WatchSourceMismatch:
+                return AutomationResult::Failed;
+        }
+        return AutomationResult::Failed;
+    }
+
+    string getAutomationScenarioStem( string_view path )
+    {
+        const string_view fileName = PathText::getFileNamePart( path );
+        return string( fileName.substr( 0, fileName.find( '.' ) ) );
+    }
+
+    void AutomationScratchFolder::validate( ValidationContext& context ) const
+    {
+        // 사본 도메인 이름은 표(`ContentFolders.json` `_domainRoles`)가 정한다. 시나리오가 적은 앞머리가 표와 다르면 다른 폴더를 쓰지 않고 여기서 거절한다.
+        const string_view scratchDomain = AssetPaths::getDomainName( AssetDomainRole::Scratch );
+        if ( _sourceID.empty() || _scratchID.empty() )
+        {
+            context.addError( "AutomationScratch.Invalid", "<Scratch> needs from=\"<asset id>\" and as=\"%#/<name>\"", scratchDomain );
+            return;
+        }
+        const bool bLeavesTree = PathText::hasParentComponent( _sourceID ) || PathText::hasParentComponent( _scratchID );
+        if ( bLeavesTree )
+        {
+            context.addError( "AutomationScratch.Invalid", "<Scratch> ids may not use '..'" );
+            return;
+        }
+        if ( AssetPaths::isUnderDomain( _scratchID, scratchDomain ) == false )
+        {
+            context.addError( "AutomationScratch.Invalid", "<Scratch as> must sit under %#/ - the scratch domain named by ContentFolders.json _domainRoles (%#)", scratchDomain, _scratchID );
+            return;
+        }
+        if ( AssetPaths::isScratchAssetID( _sourceID ) )
+            context.addError( "AutomationScratch.Invalid", "<Scratch from> must be a tracked folder, not another scratch copy (%#)", _sourceID );
+    }
+
+    string AutomationScratch::rebaseText( string_view text, string_view fromID, string_view toID )
+    {
+        string result;
+        result.reserve( text.size() );
+        size_t cursor = 0;
+        while ( cursor < text.size() )
+        {
+            const size_t hit = text.find( fromID, cursor );
+            if ( hit == string_view::npos || fromID.empty() )
+                break;
+            const size_t end            = hit + fromID.size();
+            const bool   bStartBoundary = hit == 0 || AssetPaths::isAssetIDChar( text[hit - 1] ) == false;
+            const bool   bEndBoundary   = end == text.size() || text[end] == '/' || AssetPaths::isAssetIDChar( text[end] ) == false;
+            const bool   bAtBoundary    = bStartBoundary && bEndBoundary;
+            result.append( text.substr( cursor, hit - cursor ) );
+            result.append( bAtBoundary ? toID : fromID );
+            cursor = end;
+        }
+        result.append( text.substr( cursor ) ); // 찾은 끝(`hit + fromID.size()`)은 글 길이를 넘지 않는다
+        return result;
+    }
+
     const string* AutomationStep::findAttribute( string_view name ) const
     {
         for ( const AutomationAttribute& attribute : _listAttribute )
@@ -192,19 +336,6 @@ namespace sw
             }
             if ( bKnown == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "unknown attribute", attribute._name } );
-        }
-        return {};
-    }
-
-    expected<void> AutomationStep::validateRequiredAttributes( std::initializer_list<string_view> listAllowed, std::initializer_list<string_view> listRequired ) const
-    {
-        const expected<void> allowed = validateAllowedAttributes( listAllowed );
-        if ( allowed.has_value() == false )
-            return allowed;
-        for ( const string_view required : listRequired )
-        {
-            if ( findAttribute( required ) == nullptr )
-                return unexpected( Error{ ErrorKind::NotFound, "needs the attribute", required } );
         }
         return {};
     }
@@ -262,9 +393,8 @@ namespace sw
         for ( size_t stepIndex = firstStepIndex; stepIndex < _listStep.size() && _listStep[stepIndex]._frameIndex <= frameIndex; ++stepIndex )
         {
             const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( _listStep[stepIndex]._kind );
-            // 읽기(`parseSteps`)가 프레임 처음 단계를 가르는 것과 같은 모양이다 — 실행 함수가 없는 입력 단계와 입력 전 단계. 기다리기만 하는 단계는 빼다.
-            const bool bRunsAtFrameStart = pRegistration != nullptr && pRegistration->isWaitOnly() == false && ( pRegistration->_pRun == nullptr || pRegistration->_bBeforeInput );
-            if ( _listStep[stepIndex]._frameIndex == frameIndex && bRunsAtFrameStart )
+            const bool                        bFrameStart   = pRegistration != nullptr && pRegistration->isFrameStartStep();
+            if ( _listStep[stepIndex]._frameIndex == frameIndex && bFrameStart )
                 return true;
         }
         return false;
@@ -470,7 +600,7 @@ namespace sw
             const bool                        bWaitUntil    = pRegistration != nullptr && pRegistration->isWaitOnly();
             // 프레임 처음에 도는 단계(입력 · 입력 전 단계)를 그 프레임의 틱 뒤 단계(판정) 아래에 적으면 판정보다 먼저 돈다 — 다음 프레임으로 넘긴다(적은 순서가 곧 도는 순서다).
             // 예전에는 쓰는 사람이 사이에 `<Wait frames="1"/>` 를 넣어야 했다(`AutomationStepValidation::validateStepPhaseOrder` 가 거절했다).
-            const bool bRunsAtFrameStart  = pRegistration != nullptr && bWaitUntil == false && ( pRegistration->_pRun == nullptr || pRegistration->_bBeforeInput );
+            const bool bRunsAtFrameStart  = pRegistration != nullptr && pRegistration->isFrameStartStep();
             const bool bWaitSharesFrame   = bWaitUntil && bCursorFrameUsed;
             const bool bStartsAfterEnding = bRunsAtFrameStart && bFrameEndAtCursor;
             if ( bWaitSharesFrame || bStartsAfterEnding )

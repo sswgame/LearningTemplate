@@ -6,7 +6,6 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationCaptureUtil.h"
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
@@ -19,10 +18,10 @@ namespace sw
 {
     namespace
     {
-        /** @brief 감시 값 `Assets.Pending` 입니다. 씬이 기다리는 에셋 일의 수입니다(`AutomationCaptureUtil::countPendingJobs`). 0 이면 화면이 다 읽힌 상태입니다. 활동 수도 이 값이다(일 하나가 끝날 때마다 바뀐다). */
+        /** @brief 감시 값 `Assets.Pending` 입니다. 씬이 기다리는 에셋 일의 수입니다(`AutomationBlocker::countPendingCaptureJobs`). 0 이면 화면이 다 읽힌 상태입니다. 활동 수도 이 값이다(일 하나가 끝날 때마다 바뀐다). */
         [[nodiscard]] bool tryGetAssetsPending( const GameObjectManager* pManager, float64& outValue )
         {
-            outValue = static_cast<float64>( AutomationCaptureUtil::countPendingJobs( pManager ) );
+            outValue = static_cast<float64>( AutomationBlocker::countPendingCaptureJobs( pManager ) );
             return true;
         }
 

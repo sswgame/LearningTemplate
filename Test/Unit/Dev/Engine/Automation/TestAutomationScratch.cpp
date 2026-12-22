@@ -3,7 +3,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 
-#include "Dev/Engine/Automation/AutomationScratch.h"
+#include "Dev/Engine/Automation/AutomationScenario.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/AssetPaths.h"

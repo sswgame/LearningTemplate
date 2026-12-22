@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/AutomationCaptureUtil.h"
+#include "Dev/Engine/Automation/AutomationStepRegistry.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
@@ -188,7 +188,7 @@ namespace sw
     {
         const GameObjectManager* const pManager = engine::findActiveObjectManager();
         // 첫 씬이 플레이를 시작하기 전(로딩 화면을 열기 전)은 자리 잡지 않았다 — 판정 자체는 편집 모드도 찍으므로 플레이를 보지 않는다.
-        return pManager != nullptr && pManager->hasBegunPlay() && AutomationCaptureUtil::isReadyForCapture( pManager );
+        return pManager != nullptr && pManager->hasBegunPlay() && AutomationBlocker::isReadyForCapture( pManager );
     }
 
     bool StartupCaptureSubsystem::collectPendingShot()
