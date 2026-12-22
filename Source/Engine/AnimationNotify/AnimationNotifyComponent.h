@@ -15,7 +15,7 @@
 #include "Engine/Animation/IAnimationNotifyListener.h"
 #include "Engine/AnimationNotify/AnimationNotifyTable.h"
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Cache/AssetReloadWatch.h"
+#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/Component/SceneTeleportCursor.h"

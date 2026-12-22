@@ -14,7 +14,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Animation/AnimationSet.h"
-#include "Engine/Asset/Cache/AssetReloadWatch.h"
+#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Character/CharacterDataCache.h"
 #include "Engine/Character/Fit/FitSolver.h"
 #include "Engine/Character/Socket/SocketSet.h"

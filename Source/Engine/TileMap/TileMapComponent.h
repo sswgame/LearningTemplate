@@ -13,7 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Cache/AssetReloadWatch.h"
+#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/PhysicsHandle.h"
 #include "Engine/Object/GameObject/Registry/PrimitiveComponent.h"
 #include "Engine/Physics/IPhysicsSceneFwd.h"

@@ -43,7 +43,6 @@ namespace sw
         AssetStreamingQueueSubsystem();
         ~AssetStreamingQueueSubsystem() override;
 
-        void initialize();
         void shutdown();
         /** @brief 이 큐가 낸 태스크(스테이지)가 끝나기를 기다립니다(종료 앞 · 결정적 실행의 프레임 경계 — `AssetManager::finishPendingAssetJobs`). @p owner 는 진단 이름입니다. */
         void waitForOwnTasks( string_view owner );
@@ -175,7 +174,6 @@ namespace sw
          */
         mutable mutex        _completedMutex;
         deque<CompletedItem> _listCompleted;
-        bool _bInitialized   SW_GUARDED_BY( _mutex );
 
         SW_SUBSYSTEM_SLOT( AssetStreamingQueueSubsystem, Required, HostOnly );
     };

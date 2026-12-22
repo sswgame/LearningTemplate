@@ -11,7 +11,7 @@
 #include "Core/Delegate/Subscription.h"
 
 #include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Cache/AssetReloadWatch.h"
+#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 

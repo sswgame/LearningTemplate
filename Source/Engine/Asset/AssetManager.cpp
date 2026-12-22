@@ -194,8 +194,7 @@ namespace sw
 
         // 소스를 읽는 실행(개발 · 쿠킹)은 팩을 올리지 않는다 — 팩은 쿠킹의 산출물이라 소스와 섞어 읽으면 어긋난 쿠킹본을 모르고 읽는다.
         _pPackManager->setContentSource( source );
-        const bool bMounted = source == ContentSource::Cooked && mountStartupPacks();
-        return bMounted;
+        return source == ContentSource::Cooked && mountStartupPacks();
     }
 
     bool AssetManager::mountStartupPacks()
