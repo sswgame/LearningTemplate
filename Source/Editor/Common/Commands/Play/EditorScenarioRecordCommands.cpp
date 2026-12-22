@@ -38,31 +38,22 @@ namespace sw::editor
             /** @brief 확장 서브시스템 등록 순서입니다(베이크 서브시스템 9100 · 9110 뒤). */
             static constexpr uint32 kSubsystemOrder = 9120;
 
-            /** @brief 녹화를 시작하고 결과 글을 만듭니다. */
-            static expected<string> start( EditorScenarioRecordSubsystem& recorder, string_view path )
+            /** @brief 녹화를 시작하고 결과를 만듭니다. */
+            static DevCommandResult start( EditorScenarioRecordSubsystem& recorder, string_view path )
             {
                 const expected<void> started = recorder.start( path );
                 if ( started.has_value() == false )
-                    return sw::unexpected( started.error() );
-                StringBuilder<constant::buffer::kMax256> replyBuilder;
-                replyBuilder.appendFormat( "recording input to %#", path );
-                return replyBuilder.toString();
-            }
-
-            static DevCommandResult toCommandResult( const expected<string>& result )
-            {
-                if ( result.has_value() )
-                    return DevCommandReply::ok( *result );
-                return DevCommandFailure::make( result.error() );
+                    return DevCommandFailure::make( started.error() );
+                return DevCommandReply::okFormat( "recording input to %#", path );
             }
 
             static DevCommandResult runRecord( const vector<string>& listArgument )
             {
                 EditorScenarioRecordSubsystem& recorder = editor::getSubsystem<EditorScenarioRecordSubsystem>();
                 if ( listArgument.size() == 2 && listArgument[0] == "start" )
-                    return toCommandResult( start( recorder, listArgument[1] ) );
+                    return start( recorder, listArgument[1] );
                 if ( listArgument.size() == 1 && listArgument[0] == "stop" )
-                    return toCommandResult( recorder.stop() );
+                    return recorder.stop();
                 return DevCommandFailure::invalidArguments();
             }
 
@@ -70,11 +61,11 @@ namespace sw::editor
             static void runToggle()
             {
                 EditorScenarioRecordSubsystem& recorder = editor::getSubsystem<EditorScenarioRecordSubsystem>();
-                const expected<string>         result   = recorder.isRecording() ? recorder.stop() : start( recorder, EditorScenarioRecordSubsystem::makeDefaultOutputPath() );
+                const DevCommandResult         result   = recorder.isRecording() ? recorder.stop() : start( recorder, EditorScenarioRecordSubsystem::makeDefaultOutputPath() );
                 if ( result.has_value() )
                     SW_LOG_INFO_ID( "EditorScenarioRecord.Reply", "%#", *result );
                 else
-                    SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", result.error() );
+                    SW_LOG_WARNING_ID( "EditorScenarioRecord.Failed", "%#", result.error()._reason );
             }
 
             /** @brief 프레임 단계 — 녹화 중이면 이번 입력 프레임의 이벤트를 엔진 프레임의 실제 경과(재생과 같은 시계)와 함께 넘깁니다. */
@@ -121,10 +112,10 @@ namespace sw::editor
         return {};
     }
 
-    expected<string> EditorScenarioRecordSubsystem::stop()
+    expected<DevCommandReply, DevCommandFailure> EditorScenarioRecordSubsystem::stop()
     {
         if ( _pRecorder->isRecording() == false )
-            return sw::unexpected( Error{ ErrorKind::NotFound, "not recording", string_view{} } );
+            return DevCommandFailure::make( Error{ ErrorKind::NotFound, "not recording", string_view{} } );
         ScenarioRecordParams params;
         params._name                        = getAutomationScenarioStem( _outputPath );
         const MainWindowSubsystem* pWindows = editor::findSubsystem<MainWindowSubsystem>(); // 에디터를 닫는 중이면 창이 먼저 내려갔을 수 있다
@@ -134,10 +125,8 @@ namespace sw::editor
         const ScenarioRecordOutput output   = _pRecorder->stop( params );
         AssetWriter                writer;
         if ( writer.writeText( ScenarioRecorder::makeOutputDiskPath( _outputPath ), output._xmlText ) != AssetWriteResult::Written )
-            return sw::unexpected( Error{ ErrorKind::ExternalFailure, "could not write the recording", _outputPath } );
-        StringBuilder<constant::buffer::kMax256> replyBuilder;
-        replyBuilder.appendFormat( "wrote %# (%# steps, %# events skipped)", _outputPath, output._writtenStepCount, output._skippedEventCount );
-        return replyBuilder.toString();
+            return DevCommandFailure::make( Error{ ErrorKind::ExternalFailure, "could not write the recording", _outputPath } );
+        return DevCommandReply::okFormat( "wrote %# (%# steps, %# events skipped)", _outputPath, output._writtenStepCount, output._skippedEventCount );
     }
 
     void EditorScenarioRecordSubsystem::update( const InputSubsystem& input, RealSeconds deltaTime )
@@ -149,11 +138,11 @@ namespace sw::editor
     {
         if ( _pRecorder->isRecording() == false )
             return;
-        const expected<string> written = stop();
+        const DevCommandResult written = stop();
         if ( written.has_value() )
             SW_LOG_INFO_ID( "EditorScenarioRecord.SavedOnExit", "Recording ended with the editor - %#", *written );
         else
-            SW_LOG_WARNING_ID( "EditorScenarioRecord.LostOnExit", "Recording ended with the editor and could not be written: %#", written.error() );
+            SW_LOG_WARNING_ID( "EditorScenarioRecord.LostOnExit", "Recording ended with the editor and could not be written: %#", written.error()._reason );
     }
 
     string EditorScenarioRecordSubsystem::makeDefaultOutputPath()

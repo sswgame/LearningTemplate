@@ -15,8 +15,10 @@
 
 namespace sw
 {
+    class DevCommandReply;
     class InputSubsystem;
     class ScenarioRecorder;
+    struct DevCommandFailure;
 } // namespace sw
 
 namespace sw::editor
@@ -43,7 +45,7 @@ namespace sw::editor
         /** @brief @p outputPath 로 녹화를 시작합니다. 이미 녹화 중이면(앞 녹화를 버리지 않는다) · 허락되지 않은 경로면 그 이유입니다. */
         [[nodiscard]] expected<void> start( string_view outputPath );
         /** @brief 녹화를 멈추고 파일로 씁니다. 쓴 요약 글이고, 녹화 중이 아니거나 쓰지 못하면 그 이유입니다. */
-        [[nodiscard]] expected<string> stop();
+        [[nodiscard]] expected<DevCommandReply, DevCommandFailure> stop();
         /** @brief 프레임 단계 — 녹화 중이면 이번 입력 프레임의 이벤트를 넘깁니다. */
         void update( const InputSubsystem& input, RealSeconds deltaTime );
 

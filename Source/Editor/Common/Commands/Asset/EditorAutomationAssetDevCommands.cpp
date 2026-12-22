@@ -91,7 +91,7 @@ namespace sw::editor
             {
                 const expected<AbsolutePath, DevCommandFailure> absolutePath = DevCommandRegistrySubsystem::readDiskPathArgument( path );
                 if ( absolutePath.has_value() == false )
-                    return unexpected( absolutePath.error() );
+                    return DevCommandFailure::make( absolutePath.error() );
                 expected<FileWriteTarget> target = FileWriteTarget::open( *absolutePath );
                 if ( target.has_value() == false )
                     return DevCommandFailure::makeFormat( "the temp asset path cannot be written: '%#' - %#", absolutePath->str(), target.error() );
