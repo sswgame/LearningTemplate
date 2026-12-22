@@ -337,19 +337,27 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
         self.assertEqual(values["first"], tricky)
 
 
-class ReflectionScanCacheTest(unittest.TestCase):
-    """`sw_find_reflection_macro_cached`(cmake/Modules/Build/ReflectionMacroScan.cmake) — 시각 · 크기가 같으면 지난 판정, 바뀌었거나 패턴이 바뀌면 다시 읽는다."""
+class FileScanCacheTest(unittest.TestCase):
+    """`sw_find_file_line_cached`(cmake/Modules/Build/FileScanCache.cmake) — 시각 · 크기가 같으면 지난 판정, 바뀌었거나 패턴이 바뀌면 다시 읽는다."""
 
-    def scan(self, header: Path, cache: Path, pattern: str = "^REFLECT") -> str:
+    def scan(self, header: Path, cache: Path, pattern: str = "^REFLECT", exclude: str = "") -> str:
         return run_cmake_script("\n".join([
             "cmake_minimum_required(VERSION 3.24)",
-            f"set(SW_REFLECTION_MACRO_LINE_PATTERN [==[{pattern}]==])",
-            f'include("{(PROJECT_ROOT / "cmake/Modules/Build/ReflectionMacroScan.cmake").as_posix()}")',
-            f'sw_load_reflection_scan_cache("{cache.as_posix()}")',
-            f'sw_find_reflection_macro_cached(found "{header.as_posix()}")',
-            f'sw_save_reflection_scan_cache("{cache.as_posix()}")',
+            f'include("{(PROJECT_ROOT / "cmake/Modules/Build/FileScanCache.cmake").as_posix()}")',
+            f'sw_load_file_scan_cache("{cache.as_posix()}")',
+            f'sw_find_file_line_cached(found "{header.as_posix()}" [==[{pattern}]==] [==[{exclude}]==])',
+            f'sw_save_file_scan_cache("{cache.as_posix()}")',
             'message(NOTICE "found=[${found}]")',
         ]) + "\n")["found"]
+
+    def test_rules_on_one_file_keep_separate_results(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            header, cache = Path(folder) / "A.h", Path(folder) / "Scan.cmake"
+            header.write_text("void save() = 0;\n", encoding="utf-8")
+            os.utime(header, ns=(1_000_000_000, 1_000_000_000))
+            self.assertEqual(self.scan(header, cache, "void save"), "ON")
+            self.assertEqual(self.scan(header, cache, "void save", "= 0;"), "OFF")   # 순수 가상 선언만 있으면 OFF
+            self.assertEqual(self.scan(header, cache, "void save"), "ON")
 
     def test_cached_result_until_the_file_or_the_pattern_changes(self) -> None:
         with tempfile.TemporaryDirectory() as folder:

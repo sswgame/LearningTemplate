@@ -15,6 +15,8 @@ include("${CMAKE_CURRENT_LIST_DIR}/../Environment/PythonScript.cmake")
 
 # Dev 는 매니페스트를 실행 파일 옆 `Modules/` 에 둔다. App 이 같은 규칙으로 다시 해석해 적재 순서를 정한다. 꺼진 모듈의 것도 둬서 무엇이 왜 꺼졌는지 App 도 안다.
 # 둘 목록(CATALOG)은 해석이 정했다(쓰지 않아 뺀 키트와 그것에 기대는 매니페스트는 빠진다).
+# 그래서 App 이 `Source/` 원본을 직접 읽지 않고 이 사본을 둔다: 원본에는 짓지 않은 키트가 섞이고, 원본만 고친 뒤(모듈 창) 다시 짓기 전에는 `Bin` 의 모듈과 어긋난다
+# (언리얼도 빌드가 실행 파일 옆에 `.modules` 를 쓴다).
 function(sw_write_runtime_module_catalog LOAD_ORDER CATALOG)
 	set(catalog_directory "${CMAKE_BINARY_DIR}/Bin/Modules")
 	file(MAKE_DIRECTORY "${catalog_directory}")
