@@ -5,8 +5,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
 #include "Core/Diagnostics/NanDiagnostic.h"
-#include "Core/Hash/Hash.h"
-#include "Core/Hash/RandomMix.h"
 #include "Core/Math/DualQuaternion.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Task/TaskSubsystem.h"
@@ -222,7 +220,6 @@ namespace sw
         _listBuiltCandidate.clear();
         _lastCameraPosition            = float3{};
         _lastTransparentSortAxis       = float3{};
-        _lastPrimitiveSetGeneration    = 0;
         _lastPrimitiveLayoutGeneration = 0;
         _lastPermutationGeneration     = 0;
         _snapshot._bCPUDirty           = SW_TRUE;
@@ -1027,7 +1024,6 @@ namespace sw
         _skinPaletteCollector.collect( pObjects->getSubsystem<AnimationSubsystem>(), _snapshot );
 
         const PrimitiveRegistry& primitives       = pObjects->getPrimitiveRegistry();
-        const uint64             setGeneration    = primitives.getSetGeneration();
         const uint64             layoutGeneration = primitives.getLayoutGeneration();
         MeshCollectInput         input{};
         input._pScene    = pScene;
@@ -1055,8 +1051,9 @@ namespace sw
         // 실패한 머티리얼은 매 프레임 전체 수집을 불렀다). 언리얼이 자원이 준비되지 않은 프리미티브를 대기 목록에 두고 다시 더하는 것과 같은 자리다.
         _listMaterialRetrySlot.swap( _listMaterialPendingSlot );
         // 지난 빌드가 다시 본 칸 가운데 이제 기다리지 않는 것은 머티리얼이 준비됐다 — 발광 · 불투명 여부를 초기화 전 값으로 읽어 둔 소비자(실시간 프로브의 복셀)가 그 칸을 다시 보게 한다.
+        VectorUtil::sort( _listMaterialRetrySlot );
         VectorUtil::removeIf( _listMaterialPendingSlot, [this]( uint32 slot )
-        { return VectorUtil::contains( _listMaterialRetrySlot, slot ); } );
+        { return std::binary_search( _listMaterialRetrySlot.begin(), _listMaterialRetrySlot.end(), slot ); } );
         pObjects->getPrimitiveRegistry().markMeshChanged( _listMaterialPendingSlot );
         _listMaterialPendingSlot.clear();
         SW_PROFILE_COUNT( "GT.Material.notReadyBatches", _listMaterialRetrySlot.size() );
@@ -1086,7 +1083,7 @@ namespace sw
                 VectorUtil::sortUnique( _listDirtyPrimitive );
             }
         }
-        updateStaticShadowGeneration( primitives, setGeneration != _lastPrimitiveSetGeneration );
+        updateStaticShadowGeneration( primitives );
 
         input._pPrimitives        = &primitives;
         input._pListPrimitive     = &primitives.getAll();
@@ -1142,7 +1139,6 @@ namespace sw
             // 두 프레임 전 후보와 비교하고, 그 위의 분할 테이블이 실제 후보와 어긋난다.
             if ( collect._bPartialDone )
                 _listBuiltCandidate.swap( _listScratchCandidate );
-            _lastPrimitiveSetGeneration    = setGeneration;
             _lastPrimitiveLayoutGeneration = layoutGeneration;
             _lastPermutationGeneration     = permutationGeneration;
             return;
@@ -1180,7 +1176,6 @@ namespace sw
         _listBuiltCandidate.swap( _listScratchCandidate );
         _lastCameraPosition            = cameraPosition;
         _lastTransparentSortAxis       = _transparentSorter.getAxis();
-        _lastPrimitiveSetGeneration    = setGeneration;
         _lastPrimitiveLayoutGeneration = layoutGeneration;
         _lastPermutationGeneration     = permutationGeneration;
         _snapshot._bCPUDirty           = SW_TRUE;
@@ -1639,36 +1634,43 @@ namespace sw
         }
     }
 
-    void GPUSceneBuilder::updateStaticShadowGeneration( const PrimitiveRegistry& primitives, bool bSetChanged )
+    void GPUSceneBuilder::updateStaticShadowGeneration( const PrimitiveRegistry& primitives )
     {
-        // 정적 메시는 대개 움직이지 않으므로 이 길은 거의 일하지 않는다 — 더티 슬롯 중 정적인 것 하나면 세대를 올린다.
-        constexpr uint64              kStaticSignatureSeed = RandomMix::kGoldenRatio64;
-        const vector<MeshComponent*>& listPrimitive        = primitives.getAll();
-        bool                          bStaticDirty         = false;
+        const vector<MeshComponent*>& listPrimitive = primitives.getAll();
+        bool                          bStaticDirty  = false;
+        const auto                    readStatic    = [&listPrimitive]( size_t slot ) -> const MeshComponent*
+        {
+            const MeshComponent* pMesh = listPrimitive[slot];
+            return ( pMesh != nullptr && pMesh->isStatic() ) ? pMesh : nullptr;
+        };
+        // 첫 빌드 · 새 레지스트리(월드 바꾸기) · 칸 영역 늘리기 — 드물다. 모든 칸을 지난 기록과 견준다.
+        if ( _staticShadowLayoutGeneration != primitives.getLayoutGeneration() || _listStaticPrimitive.size() != listPrimitive.size() )
+        {
+            _staticShadowLayoutGeneration = primitives.getLayoutGeneration();
+            for ( size_t slot = listPrimitive.size(); slot < _listStaticPrimitive.size(); ++slot )
+            {
+                bStaticDirty = bStaticDirty || _listStaticPrimitive[slot] != nullptr;
+            }
+            _listStaticPrimitive.resize( listPrimitive.size(), nullptr );
+            for ( size_t slot = 0; slot < listPrimitive.size(); ++slot )
+            {
+                const MeshComponent* pStatic = readStatic( slot );
+                bStaticDirty                 = bStaticDirty || pStatic != _listStaticPrimitive[slot];
+                _listStaticPrimitive[slot]   = pStatic;
+            }
+        }
+        // 정적이 들어왔거나 · 바뀌었거나 · 빠진 칸이 하나라도 있으면 올린다(움직이는 투사체가 생기고 사라져도 캐시를 버리지 않는다).
+        // 인스턴스 항목 칸(메시 칸 영역 밖)은 정적 그림자에 들지 않는다.
         for ( const vector<uint32>* pListSlot : { &_listDirtyPrimitive, &_listTransformDirtyPrimitive } )
         {
             for ( const uint32 slot : *pListSlot )
             {
-                const bool bStaticSlot = slot < listPrimitive.size() && listPrimitive[slot] != nullptr && listPrimitive[slot]->isStatic();
-                bStaticDirty           = bStaticDirty || bStaticSlot;
-            }
-        }
-        // 더하기 · 빼기 · 정적 바꾸기는 집합 세대만 올린다 — 정적 집합의 지문(수와 포인터 합)이 달라졌을 때만 세대를 올린다(움직이는 투사체가 생기고 사라져도 캐시를 버리지 않는다).
-        if ( bSetChanged )
-        {
-            uint64 signature   = 0;
-            uint32 staticCount = 0;
-            for ( const MeshComponent* pMesh : listPrimitive )
-            {
-                if ( pMesh == nullptr || pMesh->isStatic() == false )
+                if ( slot >= listPrimitive.size() )
                     continue;
-                // 합이라 슬롯 순서(빼기가 끝 슬롯을 당겨 온다)와 무관하다.
-                signature += Hash::compute<HashAlgorithm::Local>( kStaticSignatureSeed, static_cast<uint64>( reinterpret_cast<uintptr_t>( pMesh ) ) );
-                ++staticCount;
+                const MeshComponent* pStatic = readStatic( slot );
+                bStaticDirty                 = bStaticDirty || pStatic != nullptr || _listStaticPrimitive[slot] != nullptr;
+                _listStaticPrimitive[slot]   = pStatic;
             }
-            bStaticDirty           = bStaticDirty || signature != _staticShadowSignature || staticCount != _staticShadowCount;
-            _staticShadowSignature = signature;
-            _staticShadowCount     = staticCount;
         }
         if ( bStaticDirty )
             ++_snapshot._staticShadowGeneration;
