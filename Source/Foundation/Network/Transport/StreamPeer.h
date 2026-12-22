@@ -50,6 +50,7 @@ namespace sw
         [[nodiscard]] bool flushHandshake( IStreamTransport& transport );
 
         StreamConnectionHandle getHandle() const { return _handle; }
+        bool                   isSecure() const { return _tlsSession != nullptr; }
         const utf8*            getFailureText() const;
         /** @brief TLS 핸드셰이크가 끝났는가(평문 연결은 늘 true). */
         bool isEstablished() const;
