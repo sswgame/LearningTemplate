@@ -381,6 +381,9 @@ namespace sw
 
         [[nodiscard]] bool applyBuoyancy( PhysicsBodyHandle body, const PhysicsBuoyancyDesc& desc, float32 deltaSeconds ) override;
 
+        [[nodiscard]] bool saveSimulationState( vector<uint8>& outBytes ) const override;
+        [[nodiscard]] bool restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) override;
+
         bool   raycast( const float3& origin, const float3& direction, float32 maxDistance, const PhysicsQueryFilter& filter, PhysicsCastHit3D& outHit ) const override;
         bool   shapeCast( const PhysicsShapeDesc3D& shape, const float3& position, const quaternion& rotation, const float3& direction, float32 maxDistance,
                           const PhysicsQueryFilter& filter, PhysicsCastHit3D& outHit ) const override;
@@ -404,9 +407,6 @@ namespace sw
         PhysicsVehicleHandle   createValidWheeledVehicle( PhysicsBodyHandle chassis, const PhysicsWheeledVehicleDesc& desc ) override;
 
         PhysicsSoftBodyHandle createValidSoftBody( const PhysicsSoftBodyDesc& desc ) override;
-        bool                  saveValidSimulationState( vector<uint8>& outBytes ) const override;
-        bool                  restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData ) override;
-
         using ShapeDescList = vector<PhysicsShapeDesc3D>;
 
         struct BodyRecord : PhysicsBodyRecord<PhysicsDimension3D>

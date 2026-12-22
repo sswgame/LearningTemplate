@@ -1888,7 +1888,7 @@ namespace sw
         io.remainingBytes( _systemBytes );
     }
 
-    bool JoltPhysicsScene::saveValidSimulationState( vector<uint8>& outBytes ) const
+    bool JoltPhysicsScene::saveSimulationState( vector<uint8>& outBytes ) const
     {
         using Internal = JoltPhysicsSceneInternal;
         outBytes.clear();
@@ -1979,7 +1979,7 @@ namespace sw
         return true;
     }
 
-    bool JoltPhysicsScene::restoreValidSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
+    bool JoltPhysicsScene::restoreSimulationState( span<const uint8> bytes, const unordered_map<uint64, uint64>& mapUserData )
     {
         SavedSimulationState state;
         Archive              archive( bytes.data(), bytes.size() );
