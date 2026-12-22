@@ -38,18 +38,12 @@ namespace sw::editor
         constexpr float32 kRangeDragSpeed   = 0.01f;    ///< 고정 범위 끌기 한 픽셀의 값
         constexpr float32 kRangeLimit       = 65504.0f; ///< 고정 범위 입력의 끝 — 반정밀도 실수의 최댓값(HDR 타깃이 담을 수 있는 값)
         constexpr float32 kHistogramLines   = 4.0f;     ///< 분포 막대의 높이(글자 줄 수)
-    } // namespace
 
-    namespace
-    {
-        struct RenderTargetPanelInternal
-        {
-            static constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
-        };
+        constexpr EditorPanelSize kInitialSize = EditorPanelSize::ofText( 109.0f, 27.0f ); ///< 떠 있는 창으로 처음 열 때의 크기(글자 칸 · 줄)
     } // namespace
 
     RenderTargetPanel::RenderTargetPanel()
-        : EditorPanel( EditorPanelOpenState::Closed, RenderTargetPanelInternal::kInitialSize )
+        : EditorPanel( EditorPanelOpenState::Closed, kInitialSize )
         , _viewModel{}
         , _viewState{}
         , _probe{}

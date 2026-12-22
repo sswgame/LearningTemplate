@@ -68,7 +68,7 @@ namespace sw::editor
                 {
                     if ( isClearedDepth( value._x ) )
                         return false;
-                    outValue = viewParams._bLinearizeDepth != SW_FALSE ? linearizeDepth( value._x, viewParams ) : value._x;
+                    outValue = viewParams._bLinearizeDepth != SW_FALSE ? RenderTargetViewParams::linearizeDepth( value._x, viewParams._nearPlane, viewParams._farPlane ) : value._x;
                 }
                 else if ( viewParams._channel == RenderTargetChannel::Alpha )
                 {
@@ -84,8 +84,6 @@ namespace sw::editor
                 }
                 return MathUtil::isFinite( outValue );
             }
-
-            static float32 linearizeDepth( float32 depth, const RenderTargetViewParams& viewParams ) { return RenderTargetViewParams::linearizeDepth( depth, viewParams._nearPlane, viewParams._farPlane ); }
         };
     } // namespace
 
