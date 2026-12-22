@@ -30,7 +30,7 @@ from common.layer_table import MODULE_ROOT_FOLDER, find_core_layer, find_layer, 
 from common.project_paths import list_files_under
 from common.project_paths import get_project_root
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
-from generators.target_guards import write_guard_set
+from generators.guard_files import write_guard_set
 
 TAG = "ModuleLayers"
 SOURCE_SUFFIX = {".cpp", ".c"}
@@ -154,7 +154,7 @@ def collect_module_layers(module: str) -> tuple[list[int], dict[int, list[str]],
     source_dir = project_root / "Source"
     root_dir = source_dir / table._root_folder
     mirror_dir = project_root / "Test" / "Unit" / table._root_folder   # 단위 테스트 짝. 같은 모듈 경로 키로 층을 정한다
-    list_relative = [path.relative_to(root_dir).as_posix() for path in list_files_under(source_dir)   # 같은 프로세스의 다른 층 표 · TargetLayers 와 한 번 훑은 목록을 나눠 쓴다
+    list_relative = [path.relative_to(root_dir).as_posix() for path in list_files_under(source_dir)   # 같은 프로세스의 다른 층 표와 한 번 훑은 목록을 나눠 쓴다
                      if path.suffix in CPP_LAYERED_SUFFIXES and path.is_relative_to(root_dir)]
     list_mirror = [path.relative_to(mirror_dir).as_posix() for path in list_files_under(mirror_dir)
                    if path.suffix in CPP_LAYERED_SUFFIXES] if mirror_dir.is_dir() else []
@@ -288,5 +288,5 @@ class ModuleLayerGuardsGenerator(CodeGenerator):
         for table in LIST_LAYER_TABLE:
             generate_module_layer_guards(table._module, output_dir / f"{table._module}Layers.cmake")
         generate_core_layer_guards(output_dir / "CoreLayers.cmake")
-        # 가드 파일은 CMake 대신 여기서 쓴다(타깃 가드와 같은 함수).
+        # 가드 파일은 CMake 대신 여기서 쓴다(에디터 층 가드와 같은 함수).
         write_guard_set(output_dir.parent, collect_all_module_layer_guards())

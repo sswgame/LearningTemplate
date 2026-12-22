@@ -139,8 +139,8 @@ def require_build_output_dir(path: Path) -> None:
     """
     configure 생성물 폴더 `path` 가 저장소 밖이거나 저장소의 `build/` 아래가 아니면 멈춘다.
 
-    빌드 폴더가 저장소 뿌리인 실행(뿌리 CMakeLists 를 `cmake -P` 로 돌리면 CMAKE_BINARY_DIR 가 작업 폴더다)이 타깃 가드 7 만여 장을
-    추적 경로(`guards/`)에 써 커밋에 섞였다. 생성물 자리를 하나로 정하고 그 밖은 쓰기 전에 거절한다.
+    빌드 폴더가 저장소 뿌리인 실행(뿌리 CMakeLists 를 `cmake -P` 로 돌리면 CMAKE_BINARY_DIR 가 작업 폴더다)이 가드 파일 7 만여 장을
+    추적 경로에 써 커밋에 섞였다. 생성물 자리를 하나로 정하고 그 밖은 쓰기 전에 거절한다.
     """
     root = get_project_root().resolve()
     resolved = Path(path).resolve()

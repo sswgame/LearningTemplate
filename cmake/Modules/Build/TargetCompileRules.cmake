@@ -10,7 +10,7 @@ include("${CMAKE_CURRENT_LIST_DIR}/FileScanCache.cmake")
 #   값은 `Core/Base/Macros.h` 의 원시 매크로 이름이다(`-DSW_GAME_API=SW_DLL_IMPORT`). 플랫폼 갈래는 그 헤더 한 곳에 남고 헤더마다 3 갈래 조건문을 복사하지 않는다.
 #   LIB_TYPE SHARED · MODULE: 자기는 내보내기(PRIVATE), 링크한 쪽은 가져오기(INTERFACE). STATIC(정적 모듈 구성): 둘 다 기본값(PUBLIC).
 #   OBJECT: 그 종류의 DLL 안에 드는 오브젝트라 내보내기만 준다(PRIVATE). INTERFACE 를 주면 오브젝트를 링크한 DLL 에서 내보내기와 가져오기가 부딪힌다.
-#   링크하지 않은 타깃에는 매크로가 없어 그 매크로를 쓴 선언에서 컴파일이 멈춘다(런타임 타깃은 TargetLayers 가드가 `Dev/` include 부터 막는다). 소스를 직접 컴파일해 기본값을 받는 타깃은 두지 않는다
+#   링크하지 않은 타깃에는 매크로가 없어 그 매크로를 쓴 선언에서 컴파일이 멈춘다(런타임 타깃의 `Dev/` include 는 린트 `layers` 가 막는다). 소스를 직접 컴파일해 기본값을 받는 타깃은 두지 않는다
 #   (언리얼도 모듈 소스는 그 모듈만 짓는다). 그런 타깃은 라이브러리를 링크하거나 OBJECT 부분으로 그 DLL 에 넣는다.
 #   ENGINE(`SW_API`) · MODULE · MODULE_SHARED(진입점 `SW_MODULE_API`)는 표지(`SW_EXPORTS` · `SW_IMPORTS` · `SW_MODULE_EXPORTS`)를 주고 Macros.h 가 고른다.
 #   Core 헤더는 Engine 을 링크하지 않는 도구도 읽기 때문이다.
@@ -458,7 +458,7 @@ endfunction()
 
 # sw_add_folder_guards: 층 표의 `[folderGuard]` 줄(`<VAR_PREFIX>_FOLDER_GUARD_<번호>_DIR` · `_SOURCES`, 모듈 폴더 ROOT_DIR 기준)마다 그 폴더의 .cpp 에만 가드 폴더를 둔다.
 #   같은 층 부분 안의 폴더 하나(물리)가 아래 층 헤더(OS 시계)를 읽지 못하게 하는 자리다 — 층 가드는 위 층만 막는다. 소스의 include 자리는 타깃의 것보다 앞이라
-#   가드의 `#error` 파일이 진짜 헤더보다 먼저 잡힌다(`sw_allow_dev_headers` 와 같은 소스 속성). 소스 속성이 다른 파일은 유니티 묶음에서 빠진다.
+#   가드의 `#error` 파일이 진짜 헤더보다 먼저 잡힌다. 소스 속성이 다른 파일은 유니티 묶음에서 빠진다.
 #   층 부분을 만드는 디렉터리에서 부른다(소스 속성은 디렉터리 범위다).
 function(sw_add_folder_guards VAR_PREFIX ROOT_DIR)
 	foreach(guard_index IN LISTS ${VAR_PREFIX}_FOLDER_GUARD_LIST)
@@ -471,39 +471,6 @@ function(sw_add_folder_guards VAR_PREFIX ROOT_DIR)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 타깃 경계 가드 — 위 층 가드와 같은 틀을 타깃 단위로 넓힌다. `Source/` 가 모든 타깃의 include 루트라 층 표 밖(Core → Engine, Engine → GameFramework, 키트 → 매니페스트 밖 키트)은
-# 헤더만 쓰면 컴파일 · 링크가 되었다. 가드는 configure 의 `Scripts/generators/target_guards.py` 가 표(`Config/Rules/Layers/TargetLayers.toml`)와 매니페스트로 쓴다.
-#
-# sw_apply_target_layer_guard: 타깃의 include 자리 맨 앞에 가드들의 단위 폴더를 둔다. 부분(`sw_add_module_part`)은 디렉터리 끝에 소유 타깃의 include 자리를 받는다(DEFER).
-#   가드 하나는 단위 폴더 목록이다(`SW_TARGET_LAYER_GUARD_UNITS_<가드>`). 단위는 모든 타깃이 나눠 쓰고 `#error` 만 담아 순서가 막는 헤더를 바꾸지 않는다.
-# sw_apply_module_layer_guard: 모듈 종류의 공통 가드와 모듈별 가드(`module/<이름>` — 매니페스트 전이 폐쇄 밖 모듈의 헤더)를 건다.
-# ------------------------------------------------------------------------------
-include("${CMAKE_BINARY_DIR}/generated/sw/config/TargetLayers.cmake")
-set_property(DIRECTORY "${CMAKE_SOURCE_DIR}" APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/TargetLayers.toml")
-
-function(sw_apply_target_layer_guard TARGET_NAME)
-	set(list_guard ${ARGN})
-	if(SW_TARGET_TYPE STREQUAL "Server")
-		list(APPEND list_guard serverbuild) # 전용 서버 구성은 렌더러 · `Client/` 헤더를 읽지 않는다
-	elseif(SW_TARGET_TYPE STREQUAL "Client")
-		list(APPEND list_guard clientbuild) # 클라이언트 구성은 `Server/` 헤더를 읽지 않는다
-	endif()
-	set(list_unit_dir "")
-	foreach(guard IN LISTS list_guard)
-		if(NOT guard IN_LIST SW_TARGET_LAYER_GUARDS)
-			message(FATAL_ERROR "sw_apply_target_layer_guard(${TARGET_NAME}): unknown guard '${guard}' (Config/Rules/Layers/TargetLayers.toml, or a module without a manifest)")
-		endif()
-		foreach(unit IN LISTS SW_TARGET_LAYER_GUARD_UNITS_${guard})
-			list(APPEND list_unit_dir "${SW_TARGET_LAYER_GUARD_DIR}/${unit}")
-		endforeach()
-	endforeach()
-	list(REMOVE_DUPLICATES list_unit_dir)
-	if(list_unit_dir)
-		target_include_directories(${TARGET_NAME} BEFORE PRIVATE ${list_unit_dir})
-	endif()
-endfunction()
-
-# ------------------------------------------------------------------------------
 # sw_enable_undefined_template_error: 정의를 보지 못한 템플릿 함수를 부르면 컴파일이 멈춘다(clang `-Werror=undefined-func-template`).
 # 템플릿 몸체를 `.inl` 로 뺀 헤더(`GameObjectManager.inl` — 헤더를 읽는 TU 400 여 개 중 부르는 TU 만 읽게)는 `.inl` 를 빠뜨리면 링크에서야 정의 없는 심볼로 섰고,
 # 같은 이미지의 다른 TU 가 같은 인자로 실체화하면 링크도 지나 숨었다(W-S4). 다른 TU 에 실체화가 있는 템플릿은 `extern template` 선언으로 알린다(`SharedAssetCache`).
@@ -512,58 +479,5 @@ endfunction()
 function(sw_enable_undefined_template_error TARGET_NAME)
 	if(CMAKE_CXX_COMPILER_ID STREQUAL "Clang")
 		target_compile_options(${TARGET_NAME} PRIVATE $<$<COMPILE_LANGUAGE:CXX>:-Werror=undefined-func-template>)
-	endif()
-endfunction()
-
-# ------------------------------------------------------------------------------
-# sw_allow_dev_headers: 소스 목록 가운데 개발 전용 `Dev/` · 테스트(SW_TEST_SOURCE_REGEX) C++ 파일에만 가드 GUARD 가 막은 개발용 헤더(`[devAllow]` 접두어)를 연다(TargetLayers.toml). 게임만 쓴다.
-# 소스의 include 자리는 타깃의 것보다 앞이라 진짜 헤더를 잇는 파일이 `#error` 가드보다 먼저 잡힌다. 소스 속성이 다른 파일은 유니티 묶음에서 빠진다 — 묶음 안에서 다른 소스로 새지 않는다.
-# 타깃을 만드는 디렉터리에서 부른다(층 부분도 같은 디렉터리라 함께 받는다).
-# ------------------------------------------------------------------------------
-function(sw_allow_dev_headers GUARD)
-	if(NOT GUARD IN_LIST SW_TARGET_LAYER_DEV_ALLOW_GUARDS)
-		message(FATAL_ERROR "sw_allow_dev_headers: '${GUARD}' opens no development header ([devAllow], Config/Rules/Layers/TargetLayers.toml)")
-	endif()
-	# `Dev/` 는 표(DevFolders.json → SW_DEV_ONLY_SOURCE_PATTERNS)에 적은 자리만이고 저장소 뿌리에 묶는다 — 앵커 없는 `/Dev/` 는 상위 폴더 이름에도 맞는다.
-	sw_escape_regex(source_root_regex "${CMAKE_SOURCE_DIR}")
-	set(list_dev_source "")
-	foreach(dev_pattern IN LISTS SW_DEV_ONLY_SOURCE_PATTERNS)
-		set(list_match ${ARGN})
-		list(FILTER list_match INCLUDE REGEX "^${source_root_regex}${dev_pattern}.*\\.cpp$")
-		list(APPEND list_dev_source ${list_match})
-	endforeach()
-	set(list_test_source ${ARGN}) # 테스트 자리는 판정 하나(SW_TEST_SOURCE_REGEX)로 본다 — `Test/` 뿌리로 옮긴 테스트도 연다
-	list(FILTER list_test_source INCLUDE REGEX "${SW_TEST_SOURCE_REGEX}")
-	list(FILTER list_test_source INCLUDE REGEX "\\.cpp$")
-	list(APPEND list_dev_source ${list_test_source})
-	list(REMOVE_DUPLICATES list_dev_source)
-	if(list_dev_source)
-		set_property(SOURCE ${list_dev_source} APPEND PROPERTY INCLUDE_DIRECTORIES "${SW_TARGET_LAYER_GUARD_DIR}/devallow/${GUARD}")
-	endif()
-	# 리플렉션 파서는 타깃 하나의 include 로 `Dev/` .cpp 도 읽어 소스 속성을 보지 못한다. 같은 디렉터리의 리플렉션 단계가 이 폴더를 앞에 둔다(막는 것은 컴파일의 소스별 가드다).
-	set_property(DIRECTORY PROPERTY SW_REFLECTION_DEV_ALLOW_DIR "${SW_TARGET_LAYER_GUARD_DIR}/devallow/${GUARD}")
-endfunction()
-
-function(sw_apply_module_layer_guard TARGET_NAME KIND MODULE_NAME CONTENT_OWNER)
-	if(KIND STREQUAL "rhi")
-		sw_apply_target_layer_guard(${TARGET_NAME} engine)
-	elseif(KIND STREQUAL "gameframework")
-		# 개발 전용 공유 모듈(GameFrameworkDev)은 자기 폴더(`Dev/Game`)를 보는 제 가드를 표에 둔다 — 종류 가드는 그 폴더를 런타임에서 막는다.
-		string(TOLOWER "${MODULE_NAME}" module_guard)
-		if(module_guard IN_LIST SW_TARGET_LAYER_GUARDS)
-			sw_apply_target_layer_guard(${TARGET_NAME} ${module_guard})
-		else()
-			sw_apply_target_layer_guard(${TARGET_NAME} gameframework)
-		endif()
-	elseif(KIND STREQUAL "editor")
-		sw_apply_target_layer_guard(${TARGET_NAME} editor)
-	elseif(KIND STREQUAL "kit" OR KIND STREQUAL "editorextension" OR KIND STREQUAL "devfeature")
-		sw_apply_target_layer_guard(${TARGET_NAME} ${KIND} module/${MODULE_NAME})
-	elseif(KIND STREQUAL "game")
-		# 게임 모듈은 이름이 모두 SWGame 이라 콘텐츠 주인(`game:<폴더>`)으로 가른다.
-		string(REPLACE "game:" "SWGame_" game_guard "${CONTENT_OWNER}")
-		sw_apply_target_layer_guard(${TARGET_NAME} game module/${game_guard})
-	else()
-		message(FATAL_ERROR "sw_apply_module_layer_guard(${TARGET_NAME}): unknown module kind '${KIND}'")
 	endif()
 endfunction()

@@ -31,14 +31,14 @@ sw_read_source_folder_table("${SW_DEV_FOLDER_TABLE}" _devFolderAllowed Dev "/" d
 set(SW_DEV_ONLY_SOURCE_PATTERNS ${dev_folder_patterns})
 
 # 전용 서버가 짓지 않는 클라이언트 전용 소스와 클라이언트 구성이 짓지 않는 서버 전용 소스 — 자리는 표(`SW_TARGET_FOLDER_TABLE`)에 적는다.
-# 공유 코드는 그 헤더를 include 하지 않는다 — 서버 구성 가드 `serverbuild` 는 `Client/`, 클라이언트 구성 가드 `clientbuild` 는 `Server/` 폴더의 헤더를 막는다
+# 공유 코드는 그 헤더를 include 하지 않는다 — 린트 `layers` 의 서버 구성 가드 `serverbuild` 는 `Client/`, 클라이언트 구성 가드 `clientbuild` 는 `Server/` 폴더의 헤더를 막는다
 # (`TargetLayers.toml` 의 `[guardFolder]`. 표 밖 같은 이름 폴더가 없으니 이름으로 막아도 표와 같다). 서버가 클라이언트 전용 컴포넌트를 씬에서 만나면 MissingComponent 가 아니라
 # 조용히 건너뛴다(Engine 빌드가 이미지에 굽는 `ClientOnlyTypeNames.gen.h` — Source/Engine/CMakeLists.txt). 세션이 서버를 띄우는 일은 창구(`IOnlineLocalServerFactory`)로 부른다.
 # 언리얼 `WITH_SERVER_CODE` 와 ClientOnly · ServerOnly 모듈 자리다.
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _clientOnlyFolders Client "/" SW_CLIENT_ONLY_SOURCE_PATTERNS)
 sw_read_source_folder_table("${SW_TARGET_FOLDER_TABLE}" _serverOnlyFolders Server "/" SW_SERVER_ONLY_SOURCE_PATTERNS)
 
-# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 서버 가드 생성기(`Scripts/generators/target_guards.py`)도 이 칸으로 헤더를 막는다.
+# 전용 서버가 통째로 짓지 않는 엔진 폴더(`Source/Engine/` 기준) — 같은 표의 `_serverExcludedEngineFolders`. 타깃 경계(`Scripts/common/target_rules.py`)도 이 칸으로 헤더를 막는다.
 # 칸이 없거나 비었으면 멈춘다(빈 목록이면 서버가 렌더러를 조용히 짓는다). 줄이 가리키는 폴더가 있는지는 린트 `folder-layout` 이 본다.
 sw_require_json_value(engine_folder_count "${SW_TARGET_FOLDER_TABLE}" LENGTH _serverExcludedEngineFolders)
 if(engine_folder_count EQUAL 0)
@@ -54,7 +54,7 @@ foreach(engine_folder_index RANGE ${engine_folder_last})
 	list(APPEND SW_SERVER_EXCLUDED_ENGINE_FOLDERS "${CMAKE_MATCH_1}")
 endforeach()
 
-# 이 타깃이 짓지 않는 Engine 폴더. Engine 은 그 폴더의 소스 · 리플렉션 헤더를 빼고(Source/Engine/CMakeLists.txt), 헤더는 타깃 가드 `serverbuild` 가 막는다.
+# 이 타깃이 짓지 않는 Engine 폴더. Engine 은 그 폴더의 소스 · 리플렉션 헤더를 빼고(Source/Engine/CMakeLists.txt), 헤더는 타깃 가드 `serverbuild`(린트 `layers`)가 막는다.
 # 전용 서버는 그리지도 화면을 띄우지도 소리를 내지도 않는다 — 렌더러는 `IEngineRenderer`, 런타임 UI 는 `IEngineUI`, 오디오는 `IEngineAudio` ·
 # `ISoundPlayer` · `IVoiceDecoder` 와 게임 코드의 창구(Engine/Presentation · GameFramework 의 Presentation)로만 이어진다. 언리얼 데디케이티드 서버는 오디오 모듈을 싣고
 # 장치만 만들지 않는다 — 여기는 코드를 싣지 않는다. Windows 서버는 Win32 창 · 입력을 그대로 짓는다(user32 는 모든 Windows Server 에 있다).

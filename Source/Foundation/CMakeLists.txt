@@ -21,7 +21,6 @@ set_target_properties(Foundation_objects PROPERTIES
 	FOLDER "Source/Foundation"
 )
 sw_add_pch_entry_folder(Foundation_objects PRIVATE foundation "Foundation/pch.h")
-sw_apply_target_layer_guard(Foundation_objects foundation) # 타깃 경계 — Foundation 은 Engine 과 그 위를 보지 못한다
 target_link_libraries(Foundation_objects PUBLIC sw_public_source_includes)
 target_link_libraries(Foundation_objects PUBLIC sw_third_party_includes)
 if(NOT SW_STATIC_MODULES) # Engine 이 공유 라이브러리일 때만 내보낸다

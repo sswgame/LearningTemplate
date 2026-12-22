@@ -25,7 +25,7 @@ from pathlib import Path
 from common.compile_database import QUOTED_INCLUDE
 from common.layer_table import EDITOR_COMMON_FOLDER, EDITOR_ROOT_LAYER, MODULE_ROOT_FOLDER, get_editor_layer_name, get_layer_table_path, read_layer_table
 from generators.generator_output import CodeGenerator, GeneratorError, write_generated_file
-from generators.target_guards import write_guard_set
+from generators.guard_files import write_guard_set
 from common.project_paths import get_project_root, list_files_under
 
 TAG = "EditorLayers"
@@ -374,6 +374,6 @@ def generate_editor_layer_guards(output_path: Path) -> None:
 class EditorLayerGuardsGenerator(CodeGenerator):
     def generate(self, output_dir: Path) -> None:
         generate_editor_layer_guards(output_dir / "EditorLayers.cmake")
-        # 가드 파일은 CMake 대신 여기서 쓴다(층 가드 · 타깃 가드와 같은 함수).
+        # 가드 파일은 CMake 대신 여기서 쓴다(모듈 층 가드와 같은 함수).
         root = get_project_root()
         write_guard_set(output_dir.parent, collect_editor_guards(root, read_editor_layer_rules(root)))

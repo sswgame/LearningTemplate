@@ -9009,6 +9009,12 @@
     "setRight": "uniqueRight — 집합 접두어는 unique 다(NamingCpp 포인터와 컨테이너 표)",
     "ReflectionMetadataBox": "ReflectMetadataBox — 헤더 이름은 ReflectMetadataBox.h 다",
     "RenderCullCounters": "RenderCullStats — 컬링 통계 형식은 하나다(`OcclusionTileSnapshot.h`, 렌더러 · 에디터 공용)",
-    "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
+    "sw_apply_target_layer_guard": "(없앰) 타깃 경계는 include 를 끝까지 따라가는 린트 `layers` 의 targets 갈래가 본다 — 타깃은 TargetLayers.toml [target] 에 적는다. reapply 하지 않는다(2026-12-23)",
+    "sw_apply_module_layer_guard": "(없앰) 모듈 가드는 린트 `layers` 가 매니페스트 종류 · _listDependency 로 고른다. reapply 하지 않는다(2026-12-23)",
+    "sw_allow_dev_headers": "(없앰) Dev/ · 테스트에 여는 헤더는 TargetLayers.toml [devAllow] 를 린트 `layers` 가 읽는다. reapply 하지 않는다(2026-12-23)",
+    "generate_target_guards": "(없앰) 타깃 경계 가드 파일을 쓰지 않는다 — common/target_rules.py. reapply 하지 않는다(2026-12-23)",
+    "TargetGuardsGenerator": "(없앰) 타깃 경계 가드 파일을 쓰지 않는다 — common/target_rules.py. reapply 하지 않는다(2026-12-23)",
+    "target_guards": "(없앰) 타깃 경계 판정은 common/target_rules.py, 층 가드 파일 쓰기는 generators/guard_files.py 다. reapply 하지 않는다(2026-12-23)",
+    "~": "끝 표지 —이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

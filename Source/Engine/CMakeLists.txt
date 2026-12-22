@@ -48,7 +48,7 @@ endforeach()
 # 자동화 실행기(실행기 · 세션 · 판정 · 보고 · 시나리오 녹화)는 엔진에 없다 — 개발 도구 `Dev/Tools/Client/Automation` 이 짓는다(배포 · 전용 서버는 짓지 않는다).
 # 엔진에 남는 것은 배포 런타임이 쓰는 것이다: `AutomationReadiness`(렌더러가 낸다).
 # 감시 값 형식(`AutomationWatchValue.h`)과 감시 값 등록 · 읽기(질의 · 대상 고르기), 단계 · 차단 조건 등록 표, 시나리오 형식 · 단계 문맥 · 단계 인자 · 임시 폴더 · 시한 · 자동 플레이 등록과 실행기만 쓰는 것은 `Dev/Engine/` 에 있다.
-# 키트 · 게임은 `Dev/` 소스만 EngineDev 를 본다(TargetLayers `[devallow]`). 배포는 EngineDev 를 짓지 않아 등록 헤더를 include 한 배포 TU 는 컴파일되지 않는다.
+# 게임은 `Dev/` · 테스트 소스만 EngineDev 를 본다(TargetLayers `[devAllow]`). 다른 런타임 파일이 그 헤더에 닿으면 린트 `layers` 가 막는다.
 
 # 전용 서버가 짓지 않는 엔진 폴더(`Renderer/` 등 — `SW_EXCLUDED_ENGINE_FOLDERS`)도 위 구성의 표가 소스와 리플렉션 입력에서 뺀다(ExcludedSources.cmake 의 `SW_SERVER_EXCLUDED_SOURCE_PATTERNS`).
 # 그 폴더의 헤더는 타깃 가드 `serverbuild` 가 막는다(서버는 `IEngineRenderer` 만 본다).
@@ -106,7 +106,6 @@ sw_find_engine_compression_libraries(list_engine_compression_lib)
 # ReflectionParser는 Core STATIC만 링크해 Engine.dll 순환을 피함
 # ------------------------------------------------------------------------------
 sw_add_bin_library(Engine ${core_lib_type} ${ENGINE_SOURCES}) # 서드파티 DLL 은 `Bin/ThirdParty` 로 모은다
-sw_apply_target_layer_guard(Engine engine) # 타깃 경계 — Engine 은 GameFramework · Editor · 호스트를 보지 못한다. 층 부분 · Jolt 오브젝트는 이 include 자리를 복사한다
 sw_enable_undefined_template_error(Engine) # `.inl` 누락을 링크가 아니라 컴파일에서 — 층 부분 · Jolt 오브젝트도 이 옵션을 복사한다
 
 # 핫 리로드 ABI 다이제스트 — Engine 이 자기 헤더 지문을 박는다(`Engine/Base/Module/EngineABIDigest.cpp`). 모듈도 같은 값을 박는다.
@@ -365,7 +364,7 @@ sw_set_unity_build(Engine)
 # ------------------------------------------------------------------------------
 # 짓지 않는 폴더의 리플렉션 타입(렌더 패스 · 파이프라인 에셋)은 코드젠도 하지 않는다 — 그 구현이 빠졌다(자동 훑기가 구성의 표로 거른다).
 # Foundation 의 반사 헤더(ENUM)도 여기서 생성하고 Engine 이 컴파일한다. 생성 코드의 공통 머리(`Engine/Object/HasSerializeState.h`)가
-# Component · GameObject 를 보기 때문에 Foundation 가드 안에서는 컴파일되지 않는다. 언리얼 CoreUObject 처럼 Foundation 이 자기 단계를 가지려면 그 머리를 먼저 Foundation 으로 내려야 한다.
+# Component · GameObject 를 보기 때문에 Foundation 타깃(타깃 가드 `foundation`)이 컴파일하지 못한다. 언리얼 CoreUObject 처럼 Foundation 이 자기 단계를 가지려면 그 머리를 먼저 Foundation 으로 내려야 한다.
 sw_add_reflection_step(Engine
 	MODULE Engine
 	SCAN_DIRS "${CMAKE_SOURCE_DIR}/Source/Foundation"

@@ -148,8 +148,6 @@ function(sw_add_module_library TARGET_NAME)
 	if(NOT ARG_MODULE_NAME STREQUAL TARGET_NAME)
 		set_target_properties(${TARGET_NAME} PROPERTIES OUTPUT_NAME "${ARG_MODULE_NAME}")
 	endif()
-	# 모듈 폴더는 include 경로로 내보내지 않는다 — 키트 · 게임 헤더도 `Source/` 기준 전체 경로로 쓴다(`sw_require_source_include_roots`).
-	sw_apply_module_layer_guard(${TARGET_NAME} ${ARG_KIND} ${ARG_MODULE_NAME} "${ARG_CONTENT_OWNER}")
 	if(ARG_KIND MATCHES "^(gameframework|kit|game)$")
 		sw_enable_undefined_template_error(${TARGET_NAME}) # 부분(GameFramework 층)보다 먼저 — 부분이 옵션을 복사한다
 	endif()
@@ -447,7 +445,6 @@ function(sw_add_game_module MODULE_NAME)
 	sw_get_module_folder_regex(game_directory_regex "${CMAKE_CURRENT_SOURCE_DIR}")
 	list(FILTER list_game_source EXCLUDE REGEX "${game_directory_regex}/(.*/)?Editor/")
 	# 게임의 클라이언트 전용 소스(Client/ — 그리는 벤치 · UI 시연)는 전용 서버가, 서버 전용 소스(Server/)는 클라이언트 구성이 짓지 않는다(sw_add_module_library 가 구성의 표로 거른다).
-	sw_allow_dev_headers(game ${list_game_source}) # 디버그 그리기는 게임의 개발 전용 소스(Dev/ · 테스트)만 본다
 	sw_add_module_library(${target_name}
 		DEV_TYPE MODULE
 		EXPORTS MODULE
