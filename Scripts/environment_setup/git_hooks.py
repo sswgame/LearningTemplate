@@ -79,7 +79,7 @@ def install_pre_commit_hook(project_root: Path | None = None) -> bool:
         os.chmod(commit_msg_path, 0o755)
     print(f"[GitHooks] Git commit-msg 훅이 설치되었습니다: {commit_msg_path}")
 
-    # push 게이트 — 스킬을 읽었다는 표지가 아니라 통과 기록(메인 작업 폴더의 build/verify.ok)을 본다. 검사기는 commit-msg 와 같은 까닭으로 메인 작업 폴더의 것.
+    # push 게이트 — 스킬을 읽었다는 표지가 아니라 통과 기록(메인 작업 폴더의 build/Verify/ok)을 본다. 검사기는 commit-msg 와 같은 까닭으로 메인 작업 폴더의 것.
     # 이 저장소는 Git LFS 를 써서 LFS 가 깐 pre-push 가 있다 — 덮어쓰면 LFS 업로드가 조용히 빠지므로 표준 입력(ref 줄)을 담아 두고 검사 뒤 LFS 에 그대로 넘긴다.
     pre_push_path = hooks_dir / "pre-push"
     pre_push_script = """#!/bin/sh

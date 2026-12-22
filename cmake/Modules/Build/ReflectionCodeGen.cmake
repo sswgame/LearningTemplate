@@ -575,7 +575,7 @@ function(sw_add_content_module_check)
 		INPUT_LIST "${CMAKE_BINARY_DIR}/generated/ContentModuleInputs.list"
 		STAMP "${CMAKE_BINARY_DIR}/generated/ContentModules.stamp"
 		COMMAND_NAME require-content-modules
-		SCRIPT verify/require_content_modules.py
+		SCRIPT verify/preflight/require_content_modules.py
 		COMMENT "[Reflection] Checking that content uses only modules its domain has"
 	)
 endfunction()

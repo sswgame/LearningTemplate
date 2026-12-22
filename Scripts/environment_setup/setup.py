@@ -262,7 +262,7 @@ class SetupCommand(Command):
         if args.cmake_vars:
             generate_toolchain_cmake(args.cmake_vars)
         else:   # configure 가 부를 때(--cmake-vars)는 건너뛴다 — 프리셋마다 캐시 수십만 파일을 다시 훑게 된다
-            from verify.clean_dev_caches import CacheEvictCommand
+            from verify.preflight.clean_dev_caches import CacheEvictCommand
 
             try:
                 CacheEvictCommand.main([])
