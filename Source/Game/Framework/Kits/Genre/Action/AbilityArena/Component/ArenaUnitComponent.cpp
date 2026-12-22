@@ -13,7 +13,6 @@
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
-#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -110,8 +109,7 @@ namespace sw
             _facing = move;
 
         // (2) 버튼 → 어빌리티 입력 번호.
-        if ( GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, context.getManager() ) )
-            pressAbilityButtons( *pPawn, *pAbilitySystem ); // 접속한 클라이언트의 월드에서는 어빌리티 발동을 서버가 정한다
+        pressAbilityButtons( *pPawn, *pAbilitySystem );
 
         // (3) 이동 — 이동 속도는 어트리뷰트의 current 다(대시 ×3 · 둔화 이펙트가 그대로 반영된다).
         // 경계 · 유닛 스냅샷은 절대 자리다 — 월드 원점이 옮겨져도 아레나가 따라 밀리지 않는다.

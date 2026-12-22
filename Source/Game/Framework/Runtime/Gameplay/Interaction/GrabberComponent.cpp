@@ -154,7 +154,7 @@ namespace sw
     {
         const GameObjectManager* pManager = findManager();
         if ( pManager == nullptr || pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
-            return false; // 접속한 클라이언트의 버튼은 의도로 서버의 폰에 닿는다 — 집고 놓는 것은 서버가 정한다
+            return false; // 접속한 클라이언트의 월드에서는 집고 놓지 않는다(헤더의 넷 항목)
         if ( isHolding() )
         {
             const SceneComponent* pSelf   = findOwnerScene();

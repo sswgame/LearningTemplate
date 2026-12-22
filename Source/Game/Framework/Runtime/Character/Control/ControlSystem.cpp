@@ -20,7 +20,6 @@
 
 #include "Game/Framework/Runtime/Base/GameFrameworkSceneIterationAccess.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
@@ -368,12 +367,7 @@ namespace sw
             return false;
         }
         GameObjectManager* const pManager = target.getMutableManager();
-        if ( pManager != nullptr && GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
-        {
-            SW_LOG_INFO_ID( "ControlSystem.CommandWithoutAuthority", "'%#' 의 게임 상태 명령을 거절했다: 접속한 클라이언트의 월드는 서버가 상태를 정한다", target.getName().c_str() );
-            return false;
-        }
-        ControlSystem* const pControl = pManager != nullptr ? find( *pManager ) : nullptr;
+        ControlSystem* const     pControl = pManager != nullptr ? find( *pManager ) : nullptr;
         if ( pControl == nullptr || pControl->isRecording() == false )
             return true;
         BitWriter         entry;

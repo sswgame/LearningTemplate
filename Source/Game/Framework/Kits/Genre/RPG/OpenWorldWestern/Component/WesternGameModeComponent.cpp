@@ -168,8 +168,6 @@ namespace sw
         // 다른 오브젝트(말 AI · 좌석)를 바꾸는 일은 틱 뒤에 한다.
         pManager->executeOrDeferPostTickOnComponent( *this, []( WesternGameModeComponent& gameMode )
         { gameMode.applyOutlawToWorld(); } );
-        if ( GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
-            return; // 접속한 클라이언트의 월드에서는 말 · 데드아이 · 증서 · 법 시야를 서버가 정한다
         const bool bWhistle = pPlayerPawn->wasButtonTriggered( pPlayerPawn->findButton( _whistleButton ) );
         if ( bWhistle )
         {
@@ -279,7 +277,10 @@ namespace sw
 
     void WesternGameModeComponent::mountNearestHorse()
     {
-        PawnComponent* pPawn = findOn<PawnComponent>( _player );
+        PawnComponent*           pPawn    = findOn<PawnComponent>( _player );
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+            return; // 탑승은 서버가 정해 복제하는 상태라 접속한 클라이언트의 월드는 바꾸지 않는다
         if ( pPawn == nullptr || VehicleSeatComponent::findSeatOf( *pPawn ) != nullptr )
             return;
         VehicleSeatComponent* pSeat = VehicleSeatComponent::findNearestFreeSeat( *pPawn );

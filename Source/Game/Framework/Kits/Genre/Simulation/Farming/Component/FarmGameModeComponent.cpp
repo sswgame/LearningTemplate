@@ -19,7 +19,6 @@
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmAutoFarmerAIComponent.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
@@ -321,10 +320,6 @@ namespace sw
         const float3         move   = intent.computeWorldMove();
         _bFarmerWalking             = float3{ move._x, 0.0f, move._z }.getLength() >= FarmGameModeComponentInternal::kMinMoveLength ? SW_TRUE : SW_FALSE;
         movePlayer( float3{ move._x, 0.0f, move._z }, deltaTime );
-
-        const GameObjectManager* const pManager = findManager();
-        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
-            return; // 접속한 클라이언트의 월드에서는 밭 · 돈 · 하루를 서버가 정한다
 
         // 버튼은 도구를 먼저 바꾸고 쓴다(같은 틱에 둘 다 누를 수 있다).
         EnumArray<FarmButton, optional<int32>> arrButtonIndex;

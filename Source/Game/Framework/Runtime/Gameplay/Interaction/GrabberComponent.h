@@ -68,7 +68,7 @@ namespace sw
      *          하프라이프 2 · 유니티 Starter Assets 의 "한 키로 들고 다시 눌러 놓기" 와 같다. 버튼이 비면 입력을 듣지 않는다(코드 · 개발 명령만).
      *          넷: 버튼의 집기 · 놓기(`toggleGrab`)는 서버(또는 혼자 하는) 월드만 정한다. 쥔 상태 `_held` 는 그 월드에만 있는 Local 이다 — 핸들은 만든 매니저 안에서만 뜻이 있고
      *          (`GameObjectHandle`), 복제는 게임이 상태 구조체로 등록한 것만 간다(`GameInstance::onRegisterReplicatedTypes`).
-     *          shortcut: 접속한 클라이언트에는 잡기가 보이지 않는다, 게임이 쥔 관계를 넷 오브젝트 번호로 싣게 되면 올린다.
+     *          shortcut: 접속한 클라이언트는 집지 못하고, 서버도 그 접속의 폰에 이 컴포넌트가 있어야 집는다, 게임이 서버 폰에 달고 쥔 관계를 넷 오브젝트 번호로 싣게 되면 올린다.
      */
     REFLECT( Category = "Interaction", DisplayName = "Grabber", Tooltip = "Grab, carry, throw or attach one object through the grab physics interface" )
     class SW_GAME_API GrabberComponent : public Component

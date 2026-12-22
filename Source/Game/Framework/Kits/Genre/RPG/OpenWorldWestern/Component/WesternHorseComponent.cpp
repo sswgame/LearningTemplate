@@ -12,6 +12,7 @@
 
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/MountMovementComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
@@ -174,8 +175,8 @@ namespace sw
     {
         GameObject*        pOwner   = getOwner();
         GameObjectManager* pManager = findMutableManager();
-        if ( pManager == nullptr )
-            return;
+        if ( pManager == nullptr || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, *pManager ) == false )
+            return; // 탑승은 서버가 정해 복제하는 상태라 접속한 클라이언트의 월드는 바꾸지 않는다
         // 이 말 오브젝트의 좌석만 훑는다(씬 전체 좌석을 보지 않는다). 내린 탑승자를 먼저 모은 뒤에 내린다.
         vector<GameObjectHandle> listRider;
         pOwner->forEachComponentOfType<VehicleSeatComponent>(

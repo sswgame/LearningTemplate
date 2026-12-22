@@ -20,7 +20,6 @@
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -199,12 +198,6 @@ namespace sw
         bool   bBreak  = false;
         bool   bPlace  = false;
         readIntent( *pPawn, *pCatalog, wish, bJump, bSprint, bBreak, bPlace );
-        if ( GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, context.getManager() ) == false )
-        {
-            // 접속한 클라이언트의 월드에서는 블록을 서버가 정한다. 걷기 · 시점 · 핫바 선택은 그대로 둔다
-            bBreak = false;
-            bPlace = false;
-        }
 
         const VoxelWorld& world         = pGameMode->getWorld();
         const float3&     bodyPosition  = _body.getPosition();

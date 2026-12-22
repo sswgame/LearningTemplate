@@ -11,12 +11,10 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
-#include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/GameMode/GameModeTestComponent.h"
-#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 namespace sw
 {
@@ -29,29 +27,20 @@ namespace sw
         uint32 _updateCount;
         int32  _seenRound;
         uint32 _destroyCount;
-        uint32 _inputCount;
 
         GameModeViewTestComponent()
-            : GameModeViewComponent( GameModeViewBinding::of<&GameModeViewTestComponent::updateView, &GameModeViewTestComponent::submitInput>() )
+            : GameModeViewComponent( GameModeViewBinding::of<&GameModeViewTestComponent::updateView>() )
             , _updateCount{ 0 }
             , _seenRound{ 0 }
             , _destroyCount{ 0 }
-            , _inputCount{ 0 }
         {
         }
 
         void updateView( GameObjectManager& manager, GameModeTestComponent& gameMode )
         {
+            (void)manager;
             ++_updateCount;
             _seenRound = gameMode._roundCount;
-            dispatchInput( manager, gameMode ); // 입력 서비스도 재생 기록도 없으면 아무것도 부르지 않는다
-        }
-
-        void submitInput( const GameModeInput& input, GameModeTestComponent& gameMode )
-        {
-            (void)input;
-            (void)gameMode;
-            ++_inputCount;
         }
 
     protected:
@@ -187,44 +176,6 @@ SW_TEST_CASE( GameModeViewTest, RecordedCursorCommandsReplayTheSameState )
     SW_EXPECT_TRUE( recordedWorld._pGameMode->_listScore == replayedWorld._pGameMode->_listScore );
     SW_EXPECT_EQUAL( ControlSystem::computeStateHash( recordedWorld._manager ), ControlSystem::computeStateHash( replayedWorld._manager ) );
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
-}
-
-/** @brief [GameModeViewTest] 뷰의 입력 함수(판을 바꾼다)는 서버 월드나 피어마다 판을 도는 디렉터에서만 불린다. 입력은 재생 기록으로 넣는다 */
-SW_TEST_CASE( GameModeViewTest, InputReachesTheGameOnlyInTheAuthorityWorld )
-{
-    struct Case
-    {
-        NetPeerRole _role;
-        bool        _bPeerSimulated;
-        uint32      _expected;
-    };
-    for ( const Case& item : { Case{ NetPeerRole::Client, false, 0 }, Case{ NetPeerRole::Server, false, 1 }, Case{ NetPeerRole::Client, true, 1 } } )
-    {
-        GameObjectManager       manager;
-        SceneNetLinkTestBinding link( manager, item._role );
-        GameObject*             pObject = manager.createGameObject( hashed_string( "Director" ) );
-        GameModeTestComponent*  pGame   = pObject->addComponent<GameModeTestComponent>();
-        const GameModeViewTestComponent* pView = pObject->addComponent<GameModeViewTestComponent>();
-        SW_REQUIRE_TRUE( pGame != nullptr && pView != nullptr );
-        pGame->_bPeerSimulated = item._bPeerSimulated ? SW_TRUE : SW_FALSE;
-
-        string trackName = "Director.";
-        trackName.append( pView->getTypeName().c_str() );
-        trackName.append( ".0" );
-        ControlIntentHistory history;
-        history.initialize( 16 );
-        for ( uint32 tick = 0; tick < 8; ++tick )
-        {
-            history.record( tick, ControlIntentTrackKind::GameModeInput, hashed_string( trackName ), ControlIntent{} );
-        }
-        ControlSystem::getOrCreate( manager ).setPlaybackHistory( &history );
-
-        manager.beginPlay();
-        manager.update( GameSeconds{ 1.0f / 60.0f } );
-        SW_EXPECT_EQUAL( item._expected, pView->_inputCount );
-        ControlSystem::getOrCreate( manager ).setPlaybackHistory( nullptr );
-        manager.endPlay();
-    }
 }
 
 SW_TEST_FILE_END()
