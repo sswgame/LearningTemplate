@@ -171,10 +171,18 @@ namespace sw::editor
     {
         const vector<ProfilerTimelineThread>& listThread = getDrawThreads();
         ProfilerTimelineLayout::layoutRects( listThread, _viewBegin, _viewEnd, trackWidth, _listRect, _listLaneCount );
+        // 검색어가 없으면 모두 맞는다 — 사각형이 수천 개라 이름을 찾지 않는다
+        const EditorListFilter filter{ _arrTraceSearch };
+        if ( filter.isActive() == false )
+        {
+            _traceSearchMatched = static_cast<uint32>( _listRect.size() ); // `layoutRects` 의 `_bMatched` 기본값이 SW_TRUE 다
+            return;
+        }
         _traceSearchMatched = 0;
         for ( ProfilerTimelineRect& rect : _listRect )
         {
-            rect._bMatched = matchesTraceSearch( findSlotName( listThread[rect._threadIndex]._listEvent[rect._eventIndex]._slot ) ) ? SW_TRUE : SW_FALSE;
+            const utf8* pName = findSlotName( listThread[rect._threadIndex]._listEvent[rect._eventIndex]._slot );
+            rect._bMatched    = filter.matches( pName != nullptr ? string_view{ pName } : string_view{} ) ? SW_TRUE : SW_FALSE;
             if ( rect._bMatched == SW_TRUE )
                 ++_traceSearchMatched;
         }
@@ -236,11 +244,6 @@ namespace sw::editor
         _loadedTrace     = ProfilerLoadedTrace{};
         _bTimelineZoomed = SW_FALSE;
         _bDrawStale      = SW_TRUE;
-    }
-
-    bool ProfilerTimelineViewModel::matchesTraceSearch( const utf8* pName ) const
-    {
-        return EditorListFilter{ _arrTraceSearch }.matches( pName != nullptr ? string_view{ pName } : string_view{} );
     }
 
     bool ProfilerTimelineViewModel::takeTimelineTabRequest()

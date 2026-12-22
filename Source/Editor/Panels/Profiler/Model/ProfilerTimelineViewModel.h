@@ -180,8 +180,6 @@ namespace sw::editor
         const string& getTraceStatus() const { return _traceStatus; }
         /** @brief 구간 이름 검색란의 버퍼입니다(검색란이 직접 고친다). */
         utf8* editTraceSearch() { return _arrTraceSearch; }
-        /** @brief 검색어가 있고 @p pName 이 그것을 담지 않으면 false 입니다. 검색어가 없으면 모두 맞습니다. */
-        bool matchesTraceSearch( const utf8* pName ) const;
         /** @brief 마지막 `layout` 의 사각형 가운데 검색어와 맞은 수입니다(화면 밖 스레드 행도 센다). */
         uint32 getTraceSearchMatchCount() const { return _traceSearchMatched; }
         /** @brief 다음 그리기에서 Timeline 탭을 고르게 합니다. */

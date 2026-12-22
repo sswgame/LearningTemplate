@@ -171,11 +171,12 @@ namespace sw::editor
                 if ( table.isOpen() == false )
                     return;
 
-                int32 displayCount{ 0 };
+                constexpr uint32 kMaxShownCallStack = 100;
+                uint32           displayCount       = 0;
                 for ( const auto& info : listTopStack )
                 {
-                    if ( displayCount++ > 100 )
-                        break; // 최대 100개만 표시한다
+                    if ( displayCount++ >= kMaxShownCallStack )
+                        break;
 
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -266,16 +267,11 @@ namespace sw::editor
 
     void ProfilerPanel::drawScopeTab( ProfilerScopeKind kind )
     {
-        drawCaptureControls();
+        drawCaptureHistoryControls();
+        drawExternalProfilerControls();
         drawFrameGraph();
         ImGui::Separator();
         drawScopeTable( kind );
-    }
-
-    void ProfilerPanel::drawCaptureControls()
-    {
-        drawCaptureHistoryControls();
-        drawExternalProfilerControls();
     }
 
     void ProfilerPanel::drawCaptureHistoryControls()
