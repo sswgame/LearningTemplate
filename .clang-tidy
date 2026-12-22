@@ -104,14 +104,23 @@ Checks: >
   -readability-static-accessed-through-instance,
   -misc-misplaced-const,
   -readability-identifier-naming,
-  -readability-non-const-parameter
+  -readability-non-const-parameter,
+  -bugprone-throwing-static-initialization,
+  -readability-avoid-const-params-in-decls
+
+CheckOptions:
+  # 멤버를 옮기면 쓴 것으로 본다. 이름을 뺀 `T&&` 는 받고 버리는 자리(콜백 서명)다.
+  cppcoreguidelines-rvalue-reference-param-not-moved.AllowPartialMove: true
+  cppcoreguidelines-rvalue-reference-param-not-moved.IgnoreUnnamedParams: true
+  # 클래스 안 비범위 열거는 색인 · 비트 상수다(`Parameter` · `Slot`). 이름은 클래스가 가둔다.
+  cppcoreguidelines-use-enum-class.IgnoreUnscopedEnumsInClasses: true
 
 # 2026-11-12 검사 확대. cppcoreguidelines · modernize · readability · misc · concurrency · portability 는 군째로 켜고,
 # cert · google · hicpp 는 **별칭이 아닌 것만** 이름으로 켠다(나머지는 위 군의 별칭이라 같은 진단을 두 번 돈다 — 예:
 # hicpp-use-override = modernize-use-override, cert-oop54-cpp = bugprone-unhandled-self-assignment).
 # clang-analyzer 의 alpha.* 는 켜지 않는다 — clang-tidy 20 은 숨은 플래그(--allow-enabling-analyzer-alpha-checkers)
 # 없이는 켜지도 않고, LLVM 문서가 실험 단계(오탐 · 크래시 가능)로 둔 것이다. optin.* 은 clang-analyzer-* 로 이미 켜져 있다.
-# 뺀 cert · google · hicpp 중 별칭이 아닌 것: cert-err58-cpp(정적 객체 생성의 예외 — 예외를 쓰지 않는다, 721),
+# 뺀 cert · google · hicpp 중 별칭이 아닌 것:
 # google-build-using-namespace(.cpp 의 using namespace 는 허용, 69), google-readability-todo(TODO 형식, 문체),
 # google-upgrade-googletest-case · google-objc-*(쓰지 않는 라이브러리), hicpp-signed-bitwise(플래그 상수의 부호 있는 비트 연산, 264 — 취향).
 #
@@ -179,6 +188,11 @@ Checks: >
 #                                                       가리키는 쪽 const 로 읽힐 수 있다는 경고라 고칠 것이 없다.
 # google-default-arguments 는 켜 둔다(554, 거의 RHI 명령 인터페이스). 가상 함수의 기본 인자는 정적 형식으로 묶여 재정의 쪽 값이 무시되는
 # 결함이고, 저장소 규칙과 부딪히지 않는다. 자동 고침이 없어 STL 구성을 깨는 수정도 내지 않는다. 정리는 결함 검사 줄에서 한다.
+#
+# 2026-12-23 추가(건수는 그날 main 의 preflight tidy 단계).
+# -bugprone-throwing-static-initialization        399  (규약) 옛 이름 cert-err58-cpp(LLVM 문서가 별칭으로 적는다)라 bugprone-* 로 다시 켜져 있었다.
+#                                                       예외를 쓰지 않고, 짚는 자리는 정적 등록자(SW_DEV_COMMAND · SW_ASSET_TYPE · SW_AUTOMATION_*)와 정적 표다.
+# -readability-avoid-const-params-in-decls         24  (규약) `const` 는 공짜인 곳 어디든 붙인다(CppStyle) — 선언에 붙인 값 인자 const 를 전부 짚는다.
 #
 # 켜 두고 남은 경고는 묶음 검증을 막지 않는다 — 바뀐 파일 실행(`--changed`)이 손대는 사람에게 보여 주고 그때 고친다.
 # 오류로 올리는 검사(WarningsAsErrors)는 전체 TU 에서 0 건인 결함 검사만 둔다 — 남은 것이 있는 검사를 올리면 그 파일을 건드린 묶음이 남의 빚으로 진다.
