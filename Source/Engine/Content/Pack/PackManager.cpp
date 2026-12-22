@@ -519,7 +519,7 @@ namespace sw
             listUnmounted.swap( _listMountedPack );
             refreshPatchPackCount();
         }
-        for ( auto& mounted : listUnmounted )
+        for ( MountedPack& mounted : listUnmounted )
         {
             if ( mounted._pReader != nullptr )
                 mounted._pReader->close();

@@ -72,13 +72,13 @@ namespace sw
     {
         // 지형 편집은 변경 알림으로 받는다 — 지형 세대를 접은 값이 바뀌었거나 폴리지가 들고 났을 때만 폴리지마다 아래 지형을 찾는다.
         // 프레임마다 폴리지마다 지형을 찾아 세대를 견주지 않는다(언리얼 폴리지도 랜드스케이프 편집 알림을 받아 다시 놓는다).
-        const auto   listFoliage = _manager.getComponentRegistry().getAll<FoliageComponent>();
-        const uint64 signature   = TerrainComponent::computeSceneEditSignature( _manager );
-        const bool   bChanged    = signature != _terrainSignature || listFoliage.size() != _foliageCount;
-        _terrainSignature        = signature;
-        _foliageCount            = listFoliage.size();
-        const bool bFollow       = _bFollowing == SW_TRUE || bChanged;
-        bool       bStillFollow  = false;
+        const ComponentRegistry::View<FoliageComponent> listFoliage = _manager.getComponentRegistry().getAll<FoliageComponent>();
+        const uint64                                    signature   = TerrainComponent::computeSceneEditSignature( _manager );
+        const bool                                      bChanged    = signature != _terrainSignature || listFoliage.size() != _foliageCount;
+        _terrainSignature                                           = signature;
+        _foliageCount                                               = listFoliage.size();
+        const bool bFollow                                          = _bFollowing == SW_TRUE || bChanged;
+        bool       bStillFollow                                     = false;
         // 순회 안에서는 레지스트리를 바꾸지 않는다(`forEachComponentOfType` 의 공유 잠금) - 차례가 온 것을 모은 뒤 밖에서 다시 계산한다.
         // 메시를 다시 읽어 임포스터 서술이 바뀐 폴리지는 통째로 다시 짓는다(지형 편집 몫도 함께 따라간다).
         _listReady.clear();

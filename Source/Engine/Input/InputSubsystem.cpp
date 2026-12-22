@@ -386,7 +386,7 @@ namespace sw
 
     IInputDevice* InputSubsystem::getDevice( InputDeviceKind kind, uint32 deviceIndex ) const
     {
-        for ( const auto& pDev : _listDevice )
+        for ( const unique_ptr<IInputDevice>& pDev : _listDevice )
         {
             const bool bMatchingDevice = pDev != nullptr && pDev->getDeviceKind() == kind && pDev->getDeviceIndex() == deviceIndex;
             if ( bMatchingDevice )
@@ -425,7 +425,7 @@ namespace sw
         const bool bOSSuppressed = isOSInputSuppressed();
         // 배경 창은 패드를 읽지 않는다(정책 — XInput · evdev 는 창과 상관없이 읽힌다). 포커스를 잃을 때 눌린 버튼은 이미 놓았다(`onWindowFocusLost`).
         const bool bPadSuppressed = canPollGamepad( _bWindowFocused == SW_TRUE, _bBackgroundGamepadInput == SW_TRUE ) == false;
-        for ( auto& pDev : _listDevice )
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
         {
             if ( pDev != nullptr )
             {
@@ -518,7 +518,7 @@ namespace sw
             captureHeldGamepadControls();
 
         // 이벤트를 모두 적용한 뒤 장치마다 한 번 마무리한다. 마우스 스무딩은 이벤트 수가 아니라 흐른 시간으로 한 번 적용한다.
-        for ( auto& pDev : _listDevice )
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
         {
             if ( pDev != nullptr )
                 pDev->onEventsDispatched( unscaledDeltaSeconds );
@@ -886,7 +886,7 @@ namespace sw
 
     void InputSubsystem::endFrame()
     {
-        for ( auto& pDev : _listDevice )
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
         {
             if ( pDev != nullptr )
                 pDev->onFrameEnd();
@@ -911,7 +911,7 @@ namespace sw
 
     void InputSubsystem::resetAllDeviceState()
     {
-        for ( auto& pDev : _listDevice )
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
         {
             if ( pDev != nullptr )
                 pDev->resetState();
@@ -1553,7 +1553,7 @@ namespace sw
 
     void InputSubsystem::setGamepadVirtualSession( bool bVirtual )
     {
-        for ( auto& pDev : _listDevice )
+        for ( unique_ptr<IInputDevice>& pDev : _listDevice )
         {
             if ( pDev != nullptr && pDev->getDeviceKind() == InputDeviceKind::Gamepad )
                 static_cast<GamepadDevice*>( pDev.get() )->setVirtualSession( bVirtual );
