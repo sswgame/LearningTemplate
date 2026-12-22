@@ -17,10 +17,6 @@
 
 ## 00a. 빌드 산출물 구조 정리(사용자 지시 2026-12-23)
 
-- Content 를 `<레이어>/<형식>/<상대 경로>` 로 옮긴다(FolderLayout 5 "목표 구조"). `game/<게임>/` 층, `models/…/materials`(148 개, 같은 `colormap.material` 은 하나로), `shared_imports`(478 개)를 없앤다. 임포터 출력 자리 · 팩 굽기 단위(매니페스트) · 참조 린트를 함께 바꾼다.
-- `automation/`(709 개)을 `Content/` 밖 개발 전용 콘텐츠 뿌리로 옮긴다.
-- `data/` 의 접미사 없는 카탈로그에 형식 접미사를 붙여 형식 폴더로 옮긴다.
-- Content 파일 · 폴더 이름의 낱말을 `_` 로 나눈다(`framecomputerenderfeature` → `frame_compute.renderfeature…`). 붙여 쓴 이름을 `move-asset` 으로 바꾸고 린트 `assets` 로 막는다.
 - 결정성 표 `Config/Build/DeterministicSources.json` 을 없앤다: `-ffp-contract=off` 를 프로젝트 전체에 걸고 표 · 적용 함수 · 유니티 제외 · 관련 주석을 지운다. Release 프레임 시간을 전후로 재고 차이가 잡음보다 크면 되돌린다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
