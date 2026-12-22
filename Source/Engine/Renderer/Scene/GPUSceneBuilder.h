@@ -1044,7 +1044,7 @@ namespace sw
         uint8 _bMembershipOnly{ SW_FALSE };
         /// @brief 분할 테이블(`_listScratchOpaqueEntry` · `_listScratchOpaqueIndex`)이 배치와 어긋났으면 1 입니다(구성원 고치기 뒤). 다시 나누기 · 메시 바꾸기 앞에 본다.
         uint8 _bPartitionStale{ SW_FALSE };
-        /// @brief 배치마다의 강조 비트(`GPUMeshBatch::_highlightStyleMask`)를 다음 발행이 다시 세야 하면 1 입니다. 강조 값이 바뀐 칸 · 구성원 드나듦 · 다시 나누기가 세운다.
+        /// @brief 배치마다의 강조 비트(`GPUMeshBatch::_highlightStyleMask`)를 다음 발행이 다시 세야 하면 1 입니다. 강조 값이 바뀐 칸 · 다시 나누기 · 강조가 걸린 구성원 고치기가 세운다.
         uint8 _bBatchHighlightStale{ SW_TRUE };
         /// @brief 배치 강조 비트의 스크래치입니다(`computeBatchHighlightMasks`).
         vector<uint8> _listScratchHighlightMask;

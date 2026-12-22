@@ -630,7 +630,10 @@ namespace sw
             _batchElementTable.beginBatch();
             for ( uint32 order = batch._instanceBase; order < batch._instanceBase + batch._instanceCount; ++order )
             {
-                _batchElementTable.appendElement( pendingJob[_listInstanceSourceIndex[order]]._materialIndex );
+                // 원소는 칸마다의 `uint32` 배열에서 읽는다(인스턴스 배열을 보폭 크게 훑지 않는다). 원소를 못 받은 칸은 `emitBatch` 처럼 뺀다.
+                const uint32 elementIndex = _listCandidateMaterialElement[_listInstanceSourceIndex[order]];
+                if ( elementIndex != kInvalidMaterialElement )
+                    _batchElementTable.appendElement( elementIndex );
             }
         }
 
