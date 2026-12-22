@@ -54,8 +54,15 @@ namespace sw
         if ( pApp == nullptr || pApp->activity == nullptr )
             return;
         JNIEnv* const pEnv = AndroidJNIScopeInternal::acquireEnv( pApp->activity->vm );
-        if ( pEnv == nullptr || pEnv->PushLocalFrame( AndroidJNIScopeInternal::kLocalReferenceCapacity ) != JNI_OK )
+        if ( pEnv == nullptr )
             return;
+        if ( pEnv->PushLocalFrame( AndroidJNIScopeInternal::kLocalReferenceCapacity ) != JNI_OK )
+        {
+            // 실패는 OutOfMemoryError 를 걸어 둔다. 지우지 않으면 이 스레드의 다음 JNI 호출이 예외 위에서 돈다.
+            // 출처: https://docs.oracle.com/en/java/javase/17/docs/specs/jni/functions.html#pushlocalframe
+            pEnv->ExceptionClear();
+            return;
+        }
         _pEnv     = pEnv;
         _activity = pApp->activity->clazz;
     }

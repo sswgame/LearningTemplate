@@ -807,7 +807,8 @@ namespace sw
             }
         }
         // 잠금을 놓은 사이 사슬이 다시 바뀌었을 수 있다 — 지금 사슬 밖의 표는 내린다(메모리는 사슬만큼).
-        const vector<string>& listCulture = _listLookupCulture; // 람다 안에서는 잠금 분석이 쥔 잠금을 모른다
+        // 람다 안에서는 잠금 분석이 쥔 잠금을 몰라 참조로 잡지 못한다(-Wthread-safety-reference). 언어를 바꿀 때만 도는 길이라 복사한다.
+        const vector<string> listCulture = _listLookupCulture;
         for ( MountedProject& project : _listProject )
         {
             ContainerUtil::removeIf( project._mapCookedTable, [&listCulture]( const auto& entry )
