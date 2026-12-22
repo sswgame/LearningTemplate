@@ -4,7 +4,6 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/Name/hashed_string.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
@@ -115,7 +114,6 @@ namespace sw
             /** @brief `world.origin <x> <z>` — 활성 씬의 월드 원점을 절대 자리 (x, z) 로 옮깁니다(자동 옮기기와 같은 길). 인자가 없으면 지금 원점을 알립니다. */
             static DevCommandResult runWorldOrigin( const vector<string>& listArgument )
             {
-                string reply;
                 Scene* pScene = engine::findActiveScene();
                 if ( pScene == nullptr )
                     return DevCommandFailure::noActiveScene();
@@ -130,11 +128,7 @@ namespace sw
                         return DevCommandFailure::make( "the world origin cannot move now (see the log)" );
                 }
                 const double3& origin = pScene->getWorldOrigin();
-                reply                 = "world origin ";
-                StringUtil::appendNumber( reply, origin._x );
-                reply += ' ';
-                StringUtil::appendNumber( reply, origin._z );
-                return DevCommandReply::ok( reply );
+                return DevCommandReply::okFormat( "world origin %# %#", to_string( origin._x ), to_string( origin._z ) ); // 최단 왕복 표기(`to_string`)
             }
 
             static DevCommandResult runTagAdd( const vector<string>& listArgument )
@@ -219,7 +213,6 @@ namespace sw
              */
             static DevCommandResult runStreamingQueue( const vector<string>& /*listArgument*/ )
             {
-                string           reply;
                 constexpr uint32 kMaxListedEntries = 16;
                 Scene*           pScene            = engine::findActiveScene();
                 if ( pScene == nullptr || pScene->getObjectManager() == nullptr )
@@ -227,8 +220,9 @@ namespace sw
                 const SceneStreamingSubsystem&                  streaming = pScene->getObjectManager()->getSubsystem<SceneStreamingSubsystem>();
                 vector<SceneStreamingSubsystem::LoadQueueEntry> listCell;
                 streaming.collectLoadQueue( listCell );
-                StringBuilder<>::appendFormatTo( reply, "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(), streaming.getLoadedCellCount(),
-                                                 streaming.getShownHLODCount(), streaming.getHLODCount() );
+                DevCommandReply reply = DevCommandReply::ok();
+                reply.appendFormat( "cells: %# pending of %# (%# loaded), HLOD %# shown of %#", static_cast<uint32>( listCell.size() ), streaming.getCellCount(), streaming.getLoadedCellCount(), streaming.getShownHLODCount(),
+                                    streaming.getHLODCount() );
                 for ( size_t index = 0; index < listCell.size() && index < kMaxListedEntries; ++index )
                 {
                     const SceneStreamingSubsystem::LoadQueueEntry& entry = listCell[index];
@@ -238,19 +232,19 @@ namespace sw
                         layers.append( layers.empty() ? " [" : "," ).append( layer );
                     }
                     layers.append( layers.empty() ? "" : "]" );
-                    StringBuilder<>::appendFormatTo( reply, "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
+                    reply.appendFormat( "\n  (%#, %#)%# %# %# m %#", entry._cell._x, entry._cell._z, layers, PriorityInfo::getName( entry._priority ), entry._distance, getEnumName( entry._state ) );
                 }
                 AssetManager* pAssets = pScene->getObjectManager()->getSceneEngineSubsystems()._pAssetManager;
                 if ( pAssets == nullptr )
-                    return DevCommandReply::ok( reply ); // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
+                    return reply; // 에셋 서비스가 없다(도구) — 텍스처 줄이 없다
                 const TextureStreamingQueueSnapshot textures = pAssets->getAssetCache<TextureCache>().captureStreamingQueue();
-                StringBuilder<>::appendFormatTo( reply, "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount, textures._uploadingCount );
+                reply.appendFormat( "\ntextures: %# waiting, %# reading, %# uploading", static_cast<uint32>( textures._listWaiting.size() ), textures._readingCount, textures._uploadingCount );
                 for ( size_t index = 0; index < textures._listWaiting.size() && index < kMaxListedEntries; ++index )
                 {
                     const TextureMipRequest& request = textures._listWaiting[index];
-                    StringBuilder<>::appendFormatTo( reply, "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
+                    reply.appendFormat( "\n  %# %# mips %#+%#", request._key, PriorityInfo::getName( request._priority ), request._firstMip, request._mipCount );
                 }
-                return DevCommandReply::ok( reply );
+                return reply;
             }
         };
     } // namespace

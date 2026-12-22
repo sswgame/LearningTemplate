@@ -31,14 +31,13 @@ namespace sw
                 {
                     vector<hashed_string> listCategory;
                     queue.collectCategories( listCategory );
-                    string reply = "categories:";
+                    DevCommandReply reply = DevCommandReply::ok();
+                    reply.append( "categories:" );
                     for ( const hashed_string& category : listCategory )
                     {
-                        reply += ' ';
-                        reply += category.c_str();
-                        reply += queue.isCategoryEnabled( category ) ? "(on)" : "(off)";
+                        reply.appendFormat( " %#%#", category.c_str(), queue.isCategoryEnabled( category ) ? "(on)" : "(off)" );
                     }
-                    return DevCommandReply::ok( reply );
+                    return reply;
                 }
                 bool bOn{ false };
                 if ( StringUtil::tryParseBool( listArgument[1], bOn ) == false )

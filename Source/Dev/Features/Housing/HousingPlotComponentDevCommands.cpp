@@ -55,10 +55,16 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p prefix 뒤에 결과 · 배치 수 · 자금을 적은 한 줄입니다. Ok 가 아니면 그 줄을 까닭으로 실패한다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastResult`). */
-            static DevCommandResult describe( const HousingPlotComponent& plot, HousingPlaceResult result, string_view prefix )
+            /** @brief 결과 · 배치 수 · 자금을 적은 한 줄입니다. */
+            static DevCommandReply describe( const HousingPlotComponent& plot, HousingPlaceResult result )
             {
-                return DevCommandReply::okOrFailureFormat( result == HousingPlaceResult::Ok, "%#%# placements %# funds %#", prefix, getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
+                return DevCommandReply::okFormat( "%# placements %# funds %#", getEnumName( result ), plot.getPlacementCount(), plot.getFunds() );
+            }
+
+            /** @brief `describe` 한 줄이 답입니다. Ok 가 아니면 그 줄을 까닭으로 실패한다(거절을 보는 시나리오는 expect="Failed" 와 `Housing.LastResult`). */
+            static DevCommandResult makeResult( const HousingPlotComponent& plot, HousingPlaceResult result )
+            {
+                return DevCommandReply::okOrFailure( result == HousingPlaceResult::Ok, describe( plot, result ).toString() );
             }
 
             /** @brief 배치 id 인자입니다(1 이상). */
@@ -95,13 +101,11 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                HousingPlotComponent* const pPlot               = *plot;
-                candidate._partID                               = hashed_string( listArgument[1] );
-                uint32                                   newID  = 0;
-                const HousingPlaceResult                 result = pPlot->place( candidate, newID );
-                StringBuilder<constant::buffer::kMax256> prefixBuilder;
-                prefixBuilder.appendFormat( "id %# - ", newID );
-                return describe( *pPlot, result, prefixBuilder.view() );
+                HousingPlotComponent* const pPlot = *plot;
+                candidate._partID                 = hashed_string( listArgument[1] );
+                uint32                   newID    = 0;
+                const HousingPlaceResult result   = pPlot->place( candidate, newID );
+                return DevCommandReply::okOrFailureFormat( result == HousingPlaceResult::Ok, "id %# - %#", newID, describe( *pPlot, result ) );
             }
 
             /**
@@ -142,13 +146,7 @@ namespace sw
                     }
                 }
                 // 막힌 칸은 건너뛰므로 마지막 결과가 아니라 놓인 수로 판정한다. 하나도 못 놓았으면 실패다.
-                StringBuilder<constant::buffer::kMax256> prefixBuilder;
-                prefixBuilder.appendFormat( "filled %# - ", placed );
-                const DevCommandResult described = describe( *pPlot, result, prefixBuilder.view() );
-                const string_view      line      = described.has_value() ? described->toString() : string_view{ described.error()._reason };
-                if ( placed == 0 )
-                    return DevCommandFailure::make( line );
-                return DevCommandReply::ok( string{ line } );
+                return DevCommandReply::okOrFailureFormat( placed != 0, "filled %# - %#", placed, describe( *pPlot, result ) );
             }
 
             /** @brief `housing.remove <plot> <placementID>` */
@@ -160,8 +158,9 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                HousingPlotComponent* const pPlot = *plot;
-                return describe( *pPlot, pPlot->remove( placementID ), {} );
+                HousingPlotComponent* const pPlot  = *plot;
+                const HousingPlaceResult    result = pPlot->remove( placementID );
+                return makeResult( *pPlot, result );
             }
 
             /** @brief `housing.move <plot> <placementID> <x> <z> <level> <yawDegrees> [free]` */
@@ -176,8 +175,9 @@ namespace sw
                 const expected<HousingPlotComponent*> plot = AutomationTarget::findStartedComponentInActiveScene<HousingPlotComponent>( listArgument[0] );
                 if ( plot.has_value() == false )
                     return DevCommandFailure::make( plot.error() );
-                HousingPlotComponent* const pPlot = *plot;
-                return describe( *pPlot, pPlot->move( placementID, transform, mode ), {} );
+                HousingPlotComponent* const pPlot  = *plot;
+                const HousingPlaceResult    result = pPlot->move( placementID, transform, mode );
+                return makeResult( *pPlot, result );
             }
 
             /** @brief `housing.save <plot> <file>` — 부지 상태를 절대 경로(시나리오의 `{out}/…`)에 쓴다. */

@@ -6,7 +6,6 @@
 
 #include "Core/Concurrency/mutex.h"
 #include "Core/Hash/Hash.h"
-#include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
@@ -34,7 +33,7 @@ namespace sw
              */
             static DevCommandResult runTrace( const vector<string>& listArgument )
             {
-                string                            reply;
+                DevCommandReply                   reply   = DevCommandReply::ok();
                 const string&                     request = listArgument[0];
                 const bool                        bAll    = request == "*";
                 vector<const ScheduleSimulation*> listSystem;
@@ -47,14 +46,14 @@ namespace sw
                         if ( bAll == false && pSystem->getNPCID( npcIndex ) != hashed_string( request ) )
                             continue;
                         ScheduleDebugText::describeNPC( *pSystem, npcIndex, text );
-                        reply += text;
+                        reply.append( text );
                         ScheduleDebugText::describeTimeline( *pSystem, npcIndex, text );
-                        reply += text;
+                        reply.append( text );
                     }
                 }
-                if ( reply.empty() )
+                if ( reply.toString().empty() )
                     return DevCommandReply::okFormat( "no live schedule NPC matches '%#'", request );
-                return DevCommandReply::ok( std::move( reply ) );
+                return reply;
             }
         };
     } // namespace

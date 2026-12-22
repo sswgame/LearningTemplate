@@ -122,21 +122,19 @@ namespace sw
             /** @brief `state.hashnames` — 해시 이력의 줄 이름(씬 줄 `scene` 과 키트가 더한 줄)을 한 줄에 하나씩 답합니다. */
             static DevCommandResult runStateHashNames( const vector<string>& /*listArgument*/ )
             {
-                string                                           reply;
                 const expected<const StateHashHistorySubsystem*> history = findRecordingHistory();
                 if ( history.has_value() == false )
                     return DevCommandFailure::make( history.error() );
                 const StateHashHistorySubsystem* pHistory = *history;
                 vector<string>                   listName;
                 pHistory->collectChannelNames( listName );
-                reply = StateHashHistorySubsystem::kSceneChannelName;
-                reply += '\n';
+                DevCommandReply reply = DevCommandReply::ok();
+                reply.appendFormat( "%#\n", StateHashHistorySubsystem::kSceneChannelName );
                 for ( const string& name : listName )
                 {
-                    reply += name;
-                    reply += '\n';
+                    reply.appendFormat( "%#\n", name );
                 }
-                return DevCommandReply::ok( reply );
+                return reply;
             }
 
             /** @brief `state.hashline <count> [name]` — 가장 최근 @p count 틱의 이력(@p name 은 키트의 줄, 생략하면 씬 줄)을 한 줄(`StateHashHistorySubsystem::writeReportLine`)로 답합니다. 표준 입력으로 묻는 에디터 Sync 탭이 쓴다. */
