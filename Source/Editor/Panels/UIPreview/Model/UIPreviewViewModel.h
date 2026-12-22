@@ -121,9 +121,7 @@ namespace sw::editor
         void shutdown();
         /** @brief 지금 미리보기 화면입니다. 없으면 nullptr 입니다. */
         UIScreen* findPreviewScreen() const;
-        /** @brief 지금 렌더 텍스처 경로입니다. */
-        const string& getTargetPath() const { return _targetPath; }
-        /** @brief 미리보기 렌더 텍스처(`getTargetPath`)의 RHI 핸들입니다. 아직 없거나 GPU 에 올라가지 않았으면 0 입니다. */
+        /** @brief 미리보기 렌더 텍스처(`_targetPath`)의 RHI 핸들입니다. 아직 없거나 GPU 에 올라가지 않았으면 0 입니다. */
         RHITextureHandle findTargetTexture() const;
         /** @brief 툴바 테마 콤보에 올릴 테마 이름을 목록 순서로 @p outListName 에 채웁니다(비우고 채운다). 테마 서비스는 Model 안에서만 찾는다. */
         static void collectThemeNames( vector<hashed_string>& outListName );

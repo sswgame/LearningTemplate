@@ -86,17 +86,6 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    EditorFloatingBarDesc::EditorFloatingBarDesc()
-        : _pID{ "##FloatingBar" }
-        , _anchorPosition{ 0.0f, 0.0f }
-        , _pivot{ 0.5f, 0.0f }
-        , _maxWidth{ EditorWidth::inherit() }
-        , _flags{ EditorFloatingBarFlags::AutoResize | EditorFloatingBarFlags::NoMove |
-                  EditorFloatingBarFlags::PassThroughWhenDisabled }
-        , _bEnabled{ SW_TRUE }
-    {
-    }
-
     EditorChromeScope::EditorChromeScope( EditorChromeScope&& other ) noexcept
         : _kind( other._kind )
         , _styleColorCount( other._styleColorCount )
@@ -379,45 +368,6 @@ namespace sw::editor
                                                                                 { { ImGuiStyleVar_FrameRounding, EditorPx{ 3.0f } }, { ImGuiStyleVar_ItemSpacing, EditorPx{ 4.0f }, EditorPx{ 2.0f } } } );
         EditorChromeScope              scope  = beginGroup();
         scope._styleVarCount                  = pushed._varCount;
-        return scope;
-    }
-
-    EditorChromeScope EditorChrome::beginFloatingBar( const EditorFloatingBarDesc& desc )
-    {
-        SW_ASSERT( desc._pID != nullptr ); // id 는 필수다 — 기본 id 를 주면 서로 다른 바가 같은 창으로 겹친다
-        const utf8* pID = desc._pID;
-
-        ImGui::SetNextWindowPos( ImVec2{ desc._anchorPosition._x, desc._anchorPosition._y }, ImGuiCond_Always,
-                                 ImVec2{ desc._pivot._x, desc._pivot._y } );
-
-        ImGuiWindowFlags flags = ImGuiWindowFlags_NoDecoration | ImGuiWindowFlags_NoDocking |
-                                 ImGuiWindowFlags_NoSavedSettings | ImGuiWindowFlags_NoNavFocus;
-        if ( ( desc._flags & EditorFloatingBarFlags::AutoResize ) != EditorFloatingBarFlags::None )
-            flags |= ImGuiWindowFlags_AlwaysAutoResize;
-        if ( ( desc._flags & EditorFloatingBarFlags::NoMove ) != EditorFloatingBarFlags::None )
-        {
-            flags |= ImGuiWindowFlags_NoMove;
-            flags |= ImGuiWindowFlags_NoResize;
-        }
-
-        // 바는 부르는 패널의 뷰포트에 묶는다. 묶지 않으면 패널 밖으로 넘친 바를 멀티 뷰포트가 자기 OS 창으로 분리해 화면 아무 데나 띄운다.
-        ImGui::SetNextWindowViewport( ImGui::GetWindowViewport()->ID );
-        const float32 maxWidth = desc._maxWidth.toImGui();
-        if ( maxWidth > 0.0f )
-        {
-            ImGui::SetNextWindowSizeConstraints( ImVec2{ 0.0f, 0.0f }, ImVec2{ maxWidth, MathUtil::kMaxFloat } );
-            flags &= ~ImGuiWindowFlags_NoScrollbar;
-            flags |= ImGuiWindowFlags_HorizontalScrollbar;
-        }
-
-        const bool bPassThrough =
-            ( desc._flags & EditorFloatingBarFlags::PassThroughWhenDisabled ) != EditorFloatingBarFlags::None;
-        if ( desc._bEnabled == false && bPassThrough )
-            flags |= ImGuiWindowFlags_NoInputs;
-
-        EditorChromeScope scope{ EditorChromeScope::Kind::Window, ImGui::Begin( pID, nullptr, flags ) };
-        if ( scope._bVisible != 0 && desc._bEnabled == false )
-            scope.disable();
         return scope;
     }
 

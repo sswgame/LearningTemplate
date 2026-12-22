@@ -109,8 +109,6 @@ namespace sw::editor
          *          오가며 렌더 타깃을 다시 만들었다). 미리보기 패널마다 같은 세 줄을 따로 적던 것을 이 한 곳으로 모았다.
          */
         float2 computeViewportFillSize() const;
-        /** @brief 미리보기 재생이 멈췄으면 true 입니다(재생 막대의 멈춤). 시간을 스스로 정하는 창이 따라 멈출 때 읽습니다. */
-        bool isPreviewPaused() const { return _bPreviewPaused; }
         /** @brief 모듈 리로드로 맡아 둔 미리보기 상태가 남아 있으면 저장 앞에 되돌립니다 — 컴포넌트가 빠진 씬을 저장하지 않는다. */
         [[nodiscard]] bool prepareDocumentForSave() override;
 

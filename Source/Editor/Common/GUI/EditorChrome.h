@@ -1,6 +1,6 @@
 /**
  * @file EditorChrome.h
- * @brief 에디터 셸의 틀(크롬)입니다. Panel, Section, Toolbar, FloatingBar, Overlay, SearchOverlay 를 제공하며 ImGui 헤더를 포함하지 않습니다.
+ * @brief 에디터 셸의 틀(크롬)입니다. Panel, Section, Toolbar, Overlay, SearchOverlay 를 제공하며 ImGui 헤더를 포함하지 않습니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -228,36 +228,7 @@ namespace sw::editor
 namespace sw::editor
 {
     // ------------------------------------------------------------------------------
-    // 3) FloatingBar Flags & Descs
-    // ------------------------------------------------------------------------------
-    ENUM( Flags )
-    enum class EditorFloatingBarFlags : uint8
-    {
-        None                    = 0,
-        AutoResize              = BitUtil::bit( 0 ),
-        NoMove                  = BitUtil::bit( 1 ),
-        PassThroughWhenDisabled = BitUtil::bit( 2 )
-    };
-
-    /** @brief 플로팅 바를 여는 설정입니다. */
-    struct SW_EDITOR_API EditorFloatingBarDesc
-    {
-        const utf8*            _pID;
-        float2                 _anchorPosition;
-        float2                 _pivot;
-        EditorWidth            _maxWidth; ///< 정하면(`inherit` 가 아니면) 이 너비로 자르고 가로 스크롤로 넘긴다. 호출하는 패널보다 넓어지지 않게 하기 위해서다
-        EditorFloatingBarFlags _flags;
-        uint8                  _bEnabled : 1;
-
-        /** @brief AutoResize, NoMove, PassThroughWhenDisabled 를 합친 기본값입니다. */
-        EditorFloatingBarDesc();
-    };
-} // namespace sw::editor
-
-namespace sw::editor
-{
-    // ------------------------------------------------------------------------------
-    // 4) Overlay Flags & Descs
+    // 3) Overlay Flags & Descs
     // ------------------------------------------------------------------------------
     ENUM( Flags )
     enum class EditorOverlayFlags : uint16
@@ -318,7 +289,7 @@ namespace sw::editor
 
     /**
      * @class EditorChromeScope
-     * @brief `EditorChrome` 이 연 창(패널 · 플로팅 바 · 오버레이) · 도구줄 묶음 · 묶음 · 막힌 구간의 범위입니다. 범위 끝에서 그 구간을 닫고, 열 때 넣은 스타일을 되돌립니다.
+     * @brief `EditorChrome` 이 연 창(패널 · 오버레이) · 도구줄 묶음 · 묶음 · 막힌 구간의 범위입니다. 범위 끝에서 그 구간을 닫고, 열 때 넣은 스타일을 되돌립니다.
      * @details ImGui 는 `Begin` · `BeginGroup` · `BeginDisabled` 의 반환값과 상관없이 짝을 부르게 한다. 짝과 스타일 개수를 범위가 들어 begin · end 를 맞출 스택이 없다.
      *          쓰는 꼴: `if ( const EditorChromeScope panel = EditorChrome::beginPanel( pTitle, &bOpen ) )`. 보임은 이름 붙은 변수로만 읽는다.
      *          묶음 · 막힘은 블록으로 감싼다: `{ const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBusy ); … }`. 닫는 곳은 블록 끝이다.
@@ -370,7 +341,7 @@ namespace sw::editor
         uint8   _styleColorCount = 0; ///< 범위 끝에서 되돌릴 `EditorStyleScope::pushDetached` 개수
         uint8   _styleVarCount   = 0;
         uint8   _bVisible  : 1;
-        uint8   _bDisabled : 1; ///< 막힌 구간 · 막힌 플로팅 바(`BeginDisabled`)
+        uint8   _bDisabled : 1; ///< 막힌 구간(`BeginDisabled`)
         float32 _indent = 0.0f; ///< `Kind::Indent` 가 되돌릴 들여쓰기 폭
     };
 
@@ -452,9 +423,6 @@ namespace sw::editor
         [[nodiscard]] static EditorChromeScope beginDisabled( bool bDisabled = true );
         /** @brief 범위 끝까지 커서 시작 x 를 @p width 만큼 들여씁니다(`ImGui::Indent` 자리, 0 이면 스타일의 `IndentSpacing`). 깊이 있는 목록 행이 쓴다. id 는 바뀌지 않는다. */
         [[nodiscard]] static EditorChromeScope beginIndent( const EditorPx& width );
-
-        /** @brief 플로팅 바를 엽니다. */
-        [[nodiscard]] static EditorChromeScope beginFloatingBar( const EditorFloatingBarDesc& desc );
 
         /** @brief 오버레이를 엽니다. */
         [[nodiscard]] static EditorChromeScope beginOverlay( const EditorOverlayDesc& desc );

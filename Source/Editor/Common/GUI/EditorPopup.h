@@ -43,15 +43,6 @@ namespace sw::editor
                 _bOpen = SW_FALSE;
         }
 
-        /** @brief 팝업 열림/닫힘 상태를 토글합니다. */
-        void toggle()
-        {
-            if ( _bOpen == SW_TRUE )
-                close();
-            else
-                open();
-        }
-
         /** @brief 팝업 열림 상태를 직접 설정합니다. */
         void setOpen( bool bOpen )
         {
