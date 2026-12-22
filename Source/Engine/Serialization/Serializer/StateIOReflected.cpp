@@ -317,10 +317,10 @@ namespace sw
         return slot._layoutHash;
     }
 
-    void StateIO::writeReflectedHeader( const TypeInfo& type, Archive& outArchive )
+    void StateIO::writeReflectedHeader( const TypeInfo& type, const uint64 layoutHash, Archive& outArchive )
     {
         outArchive << type._metadata->getVersion();
-        outArchive << findReflectedLayoutHash( type );
+        outArchive << layoutHash;
     }
 
     void StateIO::reflectedObject( const TypeInfo& type, void* pObject, const uint64 layoutHash )
@@ -328,8 +328,7 @@ namespace sw
         const uint32 version = type._metadata->getVersion();
         if ( isWriting() )
         {
-            *_pArchive << version;
-            *_pArchive << layoutHash; // 머리 모양은 writeReflectedHeader 와 같다(해시는 부른 쪽이 캐시에서 넘겼다)
+            writeReflectedHeader( type, layoutHash, *_pArchive );
             reflectedProperties( type, pObject, true, 0 );
             return;
         }

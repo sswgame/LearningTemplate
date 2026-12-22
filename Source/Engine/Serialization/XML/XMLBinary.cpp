@@ -95,22 +95,6 @@ namespace sw
                 constexpr ReadLimits kLimits = ReadLimits::forDocument();
                 return kLimits.allowsCounted( nodeCount + attributeCount ) && kLimits.allowsByteCount( stringBytes );
             }
-
-            /** @brief 원소 하나를 글 문서에 옮깁니다(되살리기). */
-            static void copyNode( const XMLBinaryNode& source, const XMLNode& target )
-            {
-                for ( const XMLBinaryAttribute* pAttribute = XMLBinary::findAttribute( source ); pAttribute != nullptr; pAttribute = XMLBinary::findNextAttribute( *pAttribute ) )
-                {
-                    target.setAttribute( XMLBinary::getText( *pAttribute, pAttribute->_name ), XMLBinary::getText( *pAttribute, pAttribute->_value ) );
-                }
-                const utf8* pText = XMLBinary::getText( source, source._text );
-                if ( pText[0] != 0 )
-                    target.setValue( pText );
-                for ( const XMLBinaryNode* pChild = XMLBinary::findNode( source, source._firstChild ); pChild != nullptr; pChild = XMLBinary::findNode( *pChild, pChild->_nextSibling ) )
-                {
-                    copyNode( *pChild, target.appendChild( XMLBinary::getText( *pChild, pChild->_name ) ) );
-                }
-            }
         };
     } // namespace
 } // namespace sw
@@ -222,9 +206,10 @@ namespace sw
         const vector<uint8> aligned( pBytes, pBytes + bytes.size() );
         if ( validate( string_view( reinterpret_cast<const utf8*>( aligned.data() ), aligned.size() ) ) == false )
             return false;
-        const XMLBinaryNode* const pRoot = getRoot( aligned.data() );
-        XMLDocument                document;
-        XMLBinaryInternal::copyNode( *pRoot, document.appendRoot( getText( *pRoot, pRoot->_name ) ) );
+        // 깨진 바이트는 위에서 로그 없이 거른다(부르는 쪽이 제 맥락으로 알린다). 되살리기는 `XMLDocument` 의 쿠킹본 읽기 하나다.
+        XMLDocument document;
+        if ( document.parse( bytes ) == false )
+            return false;
         outText = document.saveToString();
         return true;
     }
