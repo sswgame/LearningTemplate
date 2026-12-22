@@ -55,6 +55,18 @@ namespace sw
             return VulkanSwapChainStatus::Failed;
         }
 
+        struct VulkanRHISwapChainColorSpace
+        {
+            /** @brief 색 공간의 Vulkan 표면 색 공간입니다. */
+            static constexpr auto kArrColorSpace = makeKeyedEnumTable<RHIColorSpace, VkColorSpaceKHR>( {
+                {     RHIColorSpace::SRGBNonLinear,       VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
+                {       RHIColorSpace::HDR10ST2084,         VK_COLOR_SPACE_HDR10_ST2084_EXT},
+                {RHIColorSpace::ExtendedSRGBLinear, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT},
+            } );
+
+            static VkColorSpaceKHR toVulkan( RHIColorSpace colorSpace ) { return kArrColorSpace[colorSpace]; }
+        };
+
 #if defined( SW_PLATFORM_LINUX )
         /** @brief 창 시스템 길(Wayland · Xlib · Xcb)마다 표면을 만드는 함수 모음입니다. */
         struct VulkanRHISwapChainInternal
@@ -82,13 +94,21 @@ namespace sw
                 return true;
             }
 
-            static bool createXlibSurface( VkInstance instance, Display* pDisplay, Window window, VkSurfaceKHR& outSurface )
+            /** @brief xlib · xcb 길이 함께 받는 X11 디스플레이 · 창 검사입니다. */
+            static bool isValidX11Target( Display* pDisplay, Window window )
             {
                 if ( pDisplay == nullptr || window == 0 )
                 {
                     SW_LOG_ERROR_ID( "Vulkan.InvalidX11DisplayWindow", "Invalid X11 display/window for Vulkan surface." );
                     return false;
                 }
+                return true;
+            }
+
+            static bool createXlibSurface( VkInstance instance, Display* pDisplay, Window window, VkSurfaceKHR& outSurface )
+            {
+                if ( isValidX11Target( pDisplay, window ) == false )
+                    return false;
 
                 PFN_vkCreateXlibSurfaceKHR pCreateFn = reinterpret_cast<PFN_vkCreateXlibSurfaceKHR>(
                     vkGetInstanceProcAddr( instance, "vkCreateXlibSurfaceKHR" ) );
@@ -112,11 +132,8 @@ namespace sw
 
             static bool createXcbSurface( VkInstance instance, Display* pDisplay, Window window, VkSurfaceKHR& outSurface )
             {
-                if ( pDisplay == nullptr || window == 0 )
-                {
-                    SW_LOG_ERROR_ID( "Vulkan.InvalidX11DisplayWindow", "Invalid X11 display/window for Vulkan surface." );
+                if ( isValidX11Target( pDisplay, window ) == false )
                     return false;
-                }
 
                 PFN_vkCreateXcbSurfaceKHR pCreateFn = reinterpret_cast<PFN_vkCreateXcbSurfaceKHR>(
                     vkGetInstanceProcAddr( instance, "vkCreateXcbSurfaceKHR" ) );
@@ -173,21 +190,6 @@ namespace sw
         , _bColorSpaceExtension{ SW_FALSE }
     {
     }
-
-    namespace
-    {
-        struct VulkanRHISwapChainColorSpace
-        {
-            /** @brief 색 공간의 Vulkan 표면 색 공간입니다. */
-            static constexpr auto kArrColorSpace = makeKeyedEnumTable<RHIColorSpace, VkColorSpaceKHR>( {
-                {     RHIColorSpace::SRGBNonLinear,       VK_COLOR_SPACE_SRGB_NONLINEAR_KHR},
-                {       RHIColorSpace::HDR10ST2084,         VK_COLOR_SPACE_HDR10_ST2084_EXT},
-                {RHIColorSpace::ExtendedSRGBLinear, VK_COLOR_SPACE_EXTENDED_SRGB_LINEAR_EXT},
-            } );
-
-            static VkColorSpaceKHR toVulkan( RHIColorSpace colorSpace ) { return kArrColorSpace[colorSpace]; }
-        };
-    } // namespace
 
     bool VulkanRHISwapChain::hasSurfaceChanged( VkPhysicalDevice physicalDevice ) const
     {
@@ -371,19 +373,19 @@ namespace sw
             listCandidate.push_back( *mapped );
             listCandidateSurface.push_back( availableFormat );
         }
+        const RHIFormat requestedRHIFormat = RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat );
         // HDR 색 공간은 위에서 짝을 확인한 포맷 하나다(대체 포맷이 없다 — 포맷은 색 공간에서 정한다).
         if ( colorSpace != RHIColorSpace::SRGBNonLinear )
         {
             listCandidate.clear();
             listCandidateSurface.clear();
             VkSurfaceFormatKHR hdrFormat{};
-            hdrFormat.format     = VulkanRHIUtil::toVulkanTextureFormat( RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat ) );
+            hdrFormat.format     = VulkanRHIUtil::toVulkanTextureFormat( requestedRHIFormat );
             hdrFormat.colorSpace = VulkanRHISwapChainColorSpace::toVulkan( colorSpace );
-            listCandidate.push_back( RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat ) );
+            listCandidate.push_back( requestedRHIFormat );
             listCandidateSurface.push_back( hdrFormat );
         }
-        const RHIFormat           requestedRHIFormat = RHISwapChainDesc::getFormatFor( colorSpace, _requestedFormat );
-        const optional<RHIFormat> picked             = RHIFormatInfo::pickSwapChainFormat( requestedRHIFormat, span<const RHIFormat>{ listCandidate } );
+        const optional<RHIFormat> picked = RHIFormatInfo::pickSwapChainFormat( requestedRHIFormat, span<const RHIFormat>{ listCandidate } );
         if ( picked.has_value() == false )
         {
             SW_LOG_ERROR_ID( "Vulkan.SwapChainNoMappedFormat", "The surface offers no sRGB-nonlinear format the RHI can map (%# formats) - swap chain creation fails.", static_cast<uint32>( listFormat.size() ) );
@@ -777,10 +779,11 @@ namespace sw
 
         const VkResult result = vkQueuePresentKHR( queue, &presentInfo );
         // 성공이든 OutOfDate 든 이미지는 프레젠테이션 엔진으로 넘어갔다. 재생성 경로에서도 이미지 자체가 사라진다.
-        _bImageHeld = SW_FALSE;
-        if ( toSwapChainStatus( result ) == VulkanSwapChainStatus::Failed )
+        _bImageHeld                        = SW_FALSE;
+        const VulkanSwapChainStatus status = toSwapChainStatus( result );
+        if ( status == VulkanSwapChainStatus::Failed )
             SW_LOG_ERROR_ONCE_ID( "Vulkan.VkQueuePresentKHRFailedErrorCode", "vkQueuePresentKHR failed! Error code: %#", static_cast<int32>( result ) );
-        return toSwapChainStatus( result );
+        return status;
     }
 
     bool VulkanRHISwapChain::takeCurrentImageFirstUse()

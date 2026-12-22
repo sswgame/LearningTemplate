@@ -294,16 +294,8 @@ namespace sw
         // vkCmdCopyBuffer 는 렌더 패스 인스턴스 밖에서만 기록한다(VUID-vkCmdCopyBuffer-renderpass). 열린 패스의 위반은 공통 입구(IRHIDevice::routeBufferUpload)가 알리고 닫았고, 열어 둔 패스는 여기서 닫는다.
         _frameStreamContext->endRenderPassForCopy();
 
-        // 앞 프레임의 읽기(셰이더 · 간접 인자 · 정점 입력 · 컴퓨트 쓰기)가 끝난 뒤에 복사하고, 복사가 끝난 뒤에 이번 프레임이 읽는다.
-        // 상태 추적(_state)은 건드리지 않으므로 앞 · 뒤 쓰임은 버퍼가 놓일 수 있는 모든 상태의 합이다(정점 · 인덱스 버퍼도 이 길로 올린다 — R-15).
-        constexpr VulkanRHIBarrier::Use        kAnyUse     = VulkanRHIBarrier::anyBufferUse();
-        constexpr VulkanRHIBarrier::Transition kBeforeCopy = VulkanRHIBarrier::Transition::make( kAnyUse, VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination] );
-        constexpr VulkanRHIBarrier::Transition kAfterCopy  = VulkanRHIBarrier::Transition::make( VulkanRHIBarrier::kArrBufferUse[RHIBufferState::CopyDestination], kAnyUse );
-        const VkBufferMemoryBarrier            beforeCopy  = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kBeforeCopy );
-        vkCmdPipelineBarrier( cmd, kBeforeCopy._sourceStages, kBeforeCopy._destinationStages, 0, 0, nullptr, 1, &beforeCopy, 0, nullptr );
-        vkCmdCopyBuffer( cmd, stagingBuffer, pRecord->_buffer, static_cast<uint32_t>( listRegion.size() ), listRegion.data() );
-        const VkBufferMemoryBarrier afterCopy = VulkanRHIBarrier::makeBufferBarrier( pRecord->_buffer, kAfterCopy );
-        vkCmdPipelineBarrier( cmd, kAfterCopy._sourceStages, kAfterCopy._destinationStages, 0, 0, nullptr, 1, &afterCopy, 0, nullptr );
+        // 정점 · 인덱스 버퍼도 이 길로 올린다(R-15). 앞 · 뒤 쓰임은 복사 한 곳(`recordBufferCopyWithBarriers`)이 정한다.
+        recordBufferCopyWithBarriers( cmd, stagingBuffer, pRecord->_buffer, listRegion.data(), static_cast<uint32>( listRegion.size() ) );
         return RHISubmitResult::Accepted;
     }
 

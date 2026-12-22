@@ -325,8 +325,8 @@ namespace sw
         struct VulkanBufferRecord;
         struct VulkanTextureRecord;
 
-        /** @brief 큐 잠금을 쥐고(로그는 잠금 밖으로 미룬다) `waitForQueuesIdle` 을 부릅니다. 실패는 장치 소실로 보고되므로 부르는 쪽은 `isDeviceLost` 를 본다. */
-        void lockAndWaitForQueuesIdle( const utf8* pWhat );
+        /** @brief 큐 잠금을 쥐고(로그는 잠금 밖으로 미룬다) `waitForQueuesIdle` 을 부르고, 장치가 멀쩡하면 프레임 펜스 링을 모두 끝난 것으로 올립니다(GPU 가 쉰다). 장치를 잃었으면(실패는 소실로 보고된다) 링을 올리지 않고 false 입니다. */
+        [[nodiscard]] bool waitForQueuesIdleAndRetireFrames( const utf8* pWhat );
 
         /** @brief 텍스처 배열 세트(set 1)의 원소 수입니다. DX12 는 힙 하나(kMaxShaderVisibleDescriptors)를 쓰므로 값이 다릅니다. */
         static constexpr uint32 kBindlessTextureCount = shaderslot::bindless::kVkTextureCount;
@@ -827,6 +827,8 @@ namespace sw
         };
         /** @brief 버퍼 복사 하나(원본 → 도착 구간)와 앞뒤 배리어(앞 읽기 → 전송 쓰기 → 정점 입력 · 셰이더 · 간접 인자 · 전송 읽기)를 @p cmd 에 기록합니다. */
         void recordBufferUploadCopy( VkCommandBuffer cmd, VkBuffer source, uint64 sourceOffset, RHIBufferHandle destination, uint64 destinationOffset, uint64 sizeBytes );
+        /** @brief 구간 @p count 개의 `vkCmdCopyBuffer` 를 앞뒤 배리어(버퍼가 놓일 수 있는 모든 쓰임 ↔ 전송 쓰기)로 감싸 @p cmd 에 기록합니다. 상태 추적을 건드리지 않는 복사의 한 곳입니다. */
+        static void recordBufferCopyWithBarriers( VkCommandBuffer cmd, VkBuffer source, VkBuffer target, const VkBufferCopy* pRegion, uint32 count );
         /**
          * @brief @p pData 를 업로드 스테이징에 쓰고 도착 구간으로의 복사를 업로드 커맨드버퍼에 기록합니다 — 아무 스레드나 부른다(`_uploadMutex`).
          * @details 다음 그래픽스 제출(프레임 세그먼트 · 프레임 끝 · 즉시 제출 · 장치 대기)이 이 버퍼를 맨 앞에 둔다. 블록보다 크면 그 업로드만 전용 스테이징을 쓴다.
