@@ -15,7 +15,7 @@
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/World/Physics/Wind/WindComponent.h"
 
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherShelter.h"
 #include "Game/Framework/Runtime/World/Environment/WeatherState.h"
 

@@ -20,7 +20,7 @@
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"

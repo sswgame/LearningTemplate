@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
-#include "Game/Framework/Runtime/Base/Presentation/IDamageNumberSink.h"
+#include "Game/Framework/Runtime/Character/Combat/Damage/Interface/IDamageNumberSink.h"
 #include "Game/Framework/Runtime/World/Lifetime/LifeSpanUtil.h"
 
 #include "Foundation/Reflection/HasStaticType.h"

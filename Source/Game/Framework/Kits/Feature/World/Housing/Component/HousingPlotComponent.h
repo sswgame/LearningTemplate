@@ -25,7 +25,7 @@
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
+#include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 

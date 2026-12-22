@@ -18,7 +18,7 @@
 #include "Engine/Data/Serialization/XML/XMLElementReadResult.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

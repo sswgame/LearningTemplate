@@ -12,7 +12,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Casual/PartyArena/TrampolineArena.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 
 namespace sw
 {

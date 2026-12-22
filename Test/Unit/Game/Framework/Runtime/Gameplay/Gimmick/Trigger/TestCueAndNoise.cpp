@@ -10,8 +10,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
-#include "Game/Framework/Runtime/Base/Presentation/IAbilityCueSink.h"
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/Interface/IAbilityCueSink.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/AI/AIPerception.h"
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"

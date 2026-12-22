@@ -75,7 +75,7 @@ namespace sw
     enum class TickMode : uint8
     {
 #define REGISTER_TICK_MODE( Name ) Name,
-#include "Core/Predefined/PredefinedTickMode.xxx" // 열거자마다의 뜻은 표에 있다
+#include "Core/ReflectionSchema/PredefinedTickMode.xxx" // 열거자마다의 뜻은 표에 있다
 #undef REGISTER_TICK_MODE
     };
 

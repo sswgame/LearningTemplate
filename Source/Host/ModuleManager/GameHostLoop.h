@@ -3,7 +3,7 @@
  * @brief 게임 호스트 루프입니다 — 게임 인스턴스의 기동 · 프레임 · 내리기 · 장치 교체 순서를 한 형식이 들고 App 과 Server 가 함께 씁니다(언리얼 `FEngineLoop` 자리).
  *
  * @note 갈라지는 몫은 상속이 아니라 멤버다. 모듈 적재 방식은 `IGameModuleLoader`(정적 링크 `StaticGameModuleLoader`, 동적 구성 `DynamicGameModuleLoader` —
- *       Dev/Tools/ModuleReload), 에디터를 켠 실행의 호스트 모듈은 `IHostModule`(`EditorHostModule` — Dev/Tools/Host/Client)이다. 둘은 이 형식을 모르고 Engine 의
+ *       Dev/Tools/Module/HotReload), 에디터를 켠 실행의 호스트 모듈은 `IHostModule`(`EditorHostModule` — Dev/Tools/Host/Client)이다. 둘은 이 형식을 모르고 Engine 의
  *       창구(`IHostLoop` · `IGameModuleLoader`)로만 잇는다. 루프는 부팅 열(`HostLaunch::makeHostLoop`)이 만들고, 동적 적재기 · 호스트 모듈은 개발 계층(`IDevToolsModule`)이 만들어 준다.
  */
 #pragma once

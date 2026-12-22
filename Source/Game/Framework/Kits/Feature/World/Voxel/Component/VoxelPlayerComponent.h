@@ -23,7 +23,7 @@
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

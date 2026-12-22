@@ -11,8 +11,8 @@
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Base/GameData/DepletingValue.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 
 namespace sw
 {

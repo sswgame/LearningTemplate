@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 #include "Game/Framework/Runtime/Online/Service/OnlineProtocolRegistry.h"
 

@@ -9,7 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

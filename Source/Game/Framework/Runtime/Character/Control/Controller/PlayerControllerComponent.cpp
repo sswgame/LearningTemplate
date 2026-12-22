@@ -11,7 +11,7 @@
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
 
-#include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
+#include "Game/Framework/Runtime/Base/Flow/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"

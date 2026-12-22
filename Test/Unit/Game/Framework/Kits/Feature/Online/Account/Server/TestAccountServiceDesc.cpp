@@ -9,7 +9,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/IPlatformLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/PlatformLoginProviderConfig.h"
-#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -138,7 +138,7 @@ namespace sw
     {
 /** @brief ArgumentList.xxx 한 줄을 열거 멤버로 펼칩니다. */
 #define SW_REGISTER_ARGUMENT( name, ... ) name,
-#include "Core/Predefined/ArgumentList.xxx"
+#include "Core/CommandLine/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
         Count /**< 등록된 인자의 총 개수 */
@@ -152,7 +152,7 @@ namespace sw
 /** @brief 줄의 철자 목록(`...`)에서 첫 철자만 고릅니다. 철자가 하나뿐인 줄에서도 가변 인자가 비지 않게 뒤에 nullptr 를 붙여 부릅니다. */
 #define SW_ARGUMENT_FIRST_SPELLING( first, ... )       first
 #define SW_REGISTER_ARGUMENT( name, valueSample, ... ) SW_ARGUMENT_FIRST_SPELLING( __VA_ARGS__, nullptr ),
-#include "Core/Predefined/ArgumentList.xxx"
+#include "Core/CommandLine/ArgumentList.xxx"
 
 #undef SW_REGISTER_ARGUMENT
 #undef SW_ARGUMENT_FIRST_SPELLING
@@ -170,7 +170,7 @@ namespace sw
     inline constexpr CommandLineArgumentRange kArrCommandLineArgumentRange[] = {
 #define SW_REGISTER_ARGUMENT( ... )
 #define SW_ARGUMENT_RANGE( name, minValue, maxValue ) CommandLineArgumentRange{ CommandLineArgument::name, minValue, maxValue },
-#include "Core/Predefined/ArgumentList.xxx"
+#include "Core/CommandLine/ArgumentList.xxx"
 
 #undef SW_ARGUMENT_RANGE
 #undef SW_REGISTER_ARGUMENT

@@ -13,8 +13,8 @@
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Save/Local/ILocalStore.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

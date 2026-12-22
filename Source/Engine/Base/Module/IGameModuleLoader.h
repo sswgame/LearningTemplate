@@ -2,7 +2,7 @@
  * @file IGameModuleLoader.h
  * @brief 게임 호스트 루프(`GameHostLoop`)가 멤버로 드는 게임 모듈 적재 방식의 창구 `IGameModuleLoader` 입니다.
  * @details 구현은 둘이다. 정적 링크 구성(배포 · 웹 · Android 개발)은 `StaticGameModuleLoader`(이 폴더), 동적 모듈 구성은 리로드 매니저를 쥔 `DynamicGameModuleLoader`
- *          (DevTools 의 `Dev/Tools/ModuleReload`)다. 루프는 적재 방식을 상속으로 갈아 끼우지 않고 이 창구 하나로 부른다(언리얼 `IS_MONOLITHIC` 과 `FModuleManager` 의 자리).
+ *          (DevTools 의 `Dev/Tools/Module/HotReload`)다. 루프는 적재 방식을 상속으로 갈아 끼우지 않고 이 창구 하나로 부른다(언리얼 `IS_MONOLITHIC` 과 `FModuleManager` 의 자리).
  *          적재기는 루프의 참조를 생성 인자로 받아(`GameHostLoop` 의 생성자) 리로드 콜백에서 루프를 부른다.
  */
 #pragma once

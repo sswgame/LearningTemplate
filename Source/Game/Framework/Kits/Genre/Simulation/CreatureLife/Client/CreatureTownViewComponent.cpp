@@ -19,7 +19,7 @@
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Simulation/CreatureLife/Component/CreatureTownGameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
+#include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

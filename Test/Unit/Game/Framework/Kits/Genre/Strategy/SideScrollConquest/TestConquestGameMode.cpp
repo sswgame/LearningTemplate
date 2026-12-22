@@ -14,7 +14,7 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
-#include "Unit/Game/Framework/Runtime/Base/Presentation/RecordingSoundPlayer.h"
+#include "Unit/Game/Framework/Runtime/Base/GameMode/RecordingSoundPlayer.h"
 
 SW_TEST_FILE_BEGIN( TestConquestGameMode )
 

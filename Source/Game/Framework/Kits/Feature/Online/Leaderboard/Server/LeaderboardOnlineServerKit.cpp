@@ -10,7 +10,7 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSink.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardService.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"

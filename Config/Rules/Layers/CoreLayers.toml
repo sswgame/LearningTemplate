@@ -8,7 +8,6 @@
 [layer]
 Base = 0           # 언어 · 플랫폼 바닥(형식 · 매크로 · 정의 · OS 헤더 · enum 플래그 · ASCII · 16진 글자)
 Hash = 0           # 해시 · 씨앗 상수와 비밀 비교(언리얼 Core/Hash) — 컨테이너가 기본 해시로 쓴다
-Predefined = 0      # 인자 · 이름 표(.xxx) — 아무것도 include 하지 않는다
 Concurrency = 1     # 원시 동기화(atomic · mutex · SpinLock · Futex)와 경합 검출 훅
 Math = 1
 Memory = 2          # 할당기 · 메모리 태그 · 할당 기록기 인터페이스
@@ -19,7 +18,6 @@ String = 4          # 글 값 형식과 글 도구 — 로그 없는 글자 도�
 Encoding = 4        # 바이트 ↔ 글자 인코딩(Base64 · Hex) — 언리얼 Misc/Base64 · String/BytesToHex
 Delegate = 4
 Path = 4            # 경로 값 형식(AbsolutePath) — 로그 · 파일을 쓰지 않는다. 프로세스(ProcessCommand) · 파일 · 모듈이 함께 쓴다
-GUID = 4            # 128 비트 고유 값(GUID — 언리얼 FGuid). 에셋 정체성 AssetGUID 가 든다
 Serialization = 4   # 바이트 · 비트 직렬화(ByteReader · ByteWriter · BitStream) — 파일 형식과 네트워크가 함께 쓴다
 Subsystem = 4       # 서브시스템 계약(Subsystem)과 의존 순서 목록(SubsystemCollection) — 로그를 남기지 않아 Log 아래에 선다
 ReflectionSchema = 5   # 반사 코드 생성기(ReflectionParser)와 런타임(Foundation/Reflection)이 함께 읽는 스키마 값(컨테이너 종류 · 넷 역할 · 내장 형식 모양 · 단위 표 · 이름 규칙).
@@ -39,6 +37,7 @@ Event = 10
 
 # 하위 폴더 층 — 바깥 폴더와 다른 층에 서는 하위 폴더. 키는 `/` 가 들어 있어 따옴표로 감싼다(TOML).
 [sublayer]
+"Hash/ID128.h" = 4        # 128 비트 고유 값(언리얼 FGuid) — Math · 컨테이너를 써서 Hash 층보다 위. 에셋 정체성 AssetGUID 가 든다
 "Concurrency/Queue" = 3   # 스레드 사이에서 나눠 쓰는 자료 구조(ConcurrentQueue · WorkStealingDeque · LockedSwapQueue · SharedVectorPool) — vector 를 써서 Container 위
 "Log/Backend" = 11        # 기본 로그 백엔드 AsyncLogBackend(포맷 · 리스너 · 비동기 큐) — 파일 · 프로세스 · 진단을 써서 맨 위(포트는 아래, 구현은 위)
 "Log/Output" = 11         # 출력 장치(ILogOutput 과 콘솔 · 파일 · JSON lines 구현, 언리얼 FOutputDevice) — 파일 · 프로세스를 써서 맨 위

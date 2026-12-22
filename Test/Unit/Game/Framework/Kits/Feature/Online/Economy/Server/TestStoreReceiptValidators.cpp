@@ -9,8 +9,8 @@
 #include "Engine/Net/Network/HTTPServer.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Google/GoogleReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/AppleReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/GoogleReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/ReceiptProviderConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

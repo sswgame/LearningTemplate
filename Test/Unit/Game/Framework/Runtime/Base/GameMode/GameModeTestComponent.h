@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Base/Presentation/RuleViewCatalog.h"
+#include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

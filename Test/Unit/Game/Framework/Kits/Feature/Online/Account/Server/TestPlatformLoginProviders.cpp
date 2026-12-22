@@ -12,7 +12,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"
-#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/Provider/Apple/AppleLoginProvider.h"
+#include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/AppleLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"

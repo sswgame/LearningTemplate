@@ -15,7 +15,7 @@
 #include "Core/Task/DedicatedWorker.h"
 #include "Core/Time/ExponentialBackoff.h"
 
-#include "Engine/Diagnostics/Telemetry/ITelemetryUploader.h"
+#include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"
 
 #include <condition_variable>

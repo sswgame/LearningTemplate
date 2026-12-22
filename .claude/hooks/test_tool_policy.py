@@ -276,7 +276,7 @@ class ToolPolicyTest(unittest.TestCase):
                      "D:/P/Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginLogic.cpp", "D:/P/Config/Server/Online/Providers/Hub.receipts.json",
                      "D:/P/Test/Unit/Game/Framework/Runtime/Online/RateLimit/Server/TestRateLimiter.cpp", "D:/P/Source/Engine/System/Config/NetSendThrottleSettings.h",
                      "D:/P/Test/Unit/Engine/Net/Server/TestOpsHTTPEndpoint.cpp", "D:/P/Source/Game/Samples/Hub/Online/Server/HubOnlineServer.cpp",
-                     "D:/P/Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres/PostgresConnection.cpp"):
+                     "D:/P/Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresConnection.cpp"):
             self.assertIn("security-before-online-server", self.find_refusal("Edit", {"file_path": path}), path)
         # 낱말 머리가 아닌 글자 조각(catalogInheritance 의 login, Possession 의 session, Authored)은 걸지 않는다
         self.read_docs("EditorUI", "Rendering")
@@ -446,7 +446,7 @@ class ToolPolicyTest(unittest.TestCase):
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioConstants.h"}),
                                  ("Write", {"file_path": "D:/P/Source/Engine/Audio/TypeRegistry.h"}), ("Write", {"file_path": "D:/P/Source/Engine/X/LiveOpsReload.h"}),
                                  ("Write", {"file_path": "D:/P/Source/Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatTypes.h"}),
-                                 ("Write", {"file_path": os.path.join(hook_policy.PROJECT_ROOT, "Source/Game/Framework/Runtime/Online/Ledger/LedgerTypes.h")}),  # 있는 파일은 다시 써도 된다. 경로는 move-source 가 고치게 한 글로 적는다
+                                 ("Write", {"file_path": os.path.join(hook_policy.PROJECT_ROOT, "Source/Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h")}),  # 있는 파일은 다시 써도 된다. 경로는 move-source 가 고치게 한 글로 적는다
                                  ("Edit", {"file_path": "D:/P/Source/Engine/Audio/AudioTypes.h"})):
             self.assertIsNone(self.pre(tool, tool_input), (tool, tool_input))
 

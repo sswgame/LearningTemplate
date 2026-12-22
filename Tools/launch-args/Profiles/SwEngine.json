@@ -18,7 +18,7 @@
     },
     "argument": {
         "files": [
-            "Source/Core/Predefined/ArgumentList.xxx",
+            "Source/Core/CommandLine/ArgumentList.xxx",
             "Source/Engine/System/Subsystem/EngineDevArgumentList.xxx",
             "Source/Dev/Tools/DevToolsArgumentList.xxx",
             "Source/Dev/Engine/Net/Network/FileServeArgumentList.xxx",

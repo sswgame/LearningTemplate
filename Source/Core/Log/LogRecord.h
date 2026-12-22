@@ -11,7 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/GUID/ID128.h"
+#include "Core/Hash/ID128.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 

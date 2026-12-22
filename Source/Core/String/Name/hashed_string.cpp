@@ -129,7 +129,7 @@ namespace sw
     void HashedStringPoolStorage::createPredefinedNameTypes()
     {
 #define REGISTER_NAME( name ) hashed_string predefined_##name{ *this, #name };
-#include "Core/Predefined/PredefinedNameType.xxx"
+#include "Core/String/Name/PredefinedNameType.xxx"
 #undef REGISTER_NAME
 
         // 빈 이름(0번)의 글은 빈 글이다. 맵 키는 "None" 철자로 남아 읽기가 "None" 을 빈 이름으로 되돌리고, `c_str()` · `view()` 는

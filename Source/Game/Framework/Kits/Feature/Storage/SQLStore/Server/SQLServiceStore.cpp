@@ -7,7 +7,7 @@
 #include "Core/Log/LogRecord.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
+#include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"
 #include "Game/Framework/Runtime/Base/SQL/ISQLDriver.h"
 #include "Game/Framework/Runtime/Base/SQL/SQLTransaction.h"

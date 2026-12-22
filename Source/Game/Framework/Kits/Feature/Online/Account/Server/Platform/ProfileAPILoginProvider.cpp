@@ -9,7 +9,7 @@
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
 #include "Engine/System/Config/Server/ServerSecret.h"
 
-#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/URLTextUtil.h"
+#include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/URLTextUtil.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"
 
 namespace sw

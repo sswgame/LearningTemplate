@@ -12,9 +12,9 @@
 #include "Engine/System/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyDevExtension.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Google/GoogleReceiptValidator.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Steam/SteamReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/AppleReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/GoogleReceiptValidator.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/SteamReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/OnlineProviderGroup.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"

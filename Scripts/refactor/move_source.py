@@ -66,7 +66,7 @@ def expand_moves(source: Path, list_pair: list[str]) -> dict[str, str]:
 
 # include 뿌리(빌드의 include 경로, 루트 CMakeLists.txt 의 sw_public_source_includes). 헤더의 include 글은 뿌리 뒤 경로다.
 INCLUDE_ROOTS = ("Source/", "Test/")
-HEADER_SUFFIX = (".h", ".hpp", ".inl")
+HEADER_SUFFIX = (".h", ".hpp", ".inl", ".xxx")   # `.xxx` 는 X 매크로 표 — include 로만 읽힌다
 
 
 def map_include_paths(map_file: dict[str, str]) -> dict[str, str]:

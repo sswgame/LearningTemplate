@@ -5,7 +5,7 @@
  *          검증이 끝나면 서비스가 원장에 지급한다. 분개 키는 거래 id(`rcpt.<스토어>/…`)이므로 같은 영수증은 어느 계정으로든 한 번만 지급된다.
  *          스토어가 "지급 뒤에 알려라" 고 하는 영수증은 지급이 커밋된 뒤에 `confirmDelivery` 로 알린다(구글의 구매 확인 — 지급 전에 알리면 지급이 진 구매가 환불되지 않는다).
  *          환불과 결제 취소 알림(Apple 서버 알림 v2, Google RTDN, Steam 환불 보고)은 제공자가 받아 `pollRefunds` 로 넘긴다. 서비스가 지급한 재화를 빚을 허용해 회수한다.
- *          제품 이름은 `Receipt/Provider/<제품>/` 폴더 안에만 쓴다. PlayFab 의 `RedeemAppleAppStoreInventoryItems` 가 하는 검증과 지급에 해당한다.
+ *          제품 이름은 `Receipt/<제품>*` 파일 안에만 쓴다. PlayFab 의 `RedeemAppleAppStoreInventoryItems` 가 하는 검증과 지급에 해당한다.
  *          실제 스토어의 공통 판단(응답 분류 · 요청 대조 · 조회 구간)은 `StoreReceiptValidator` 가 한 벌 가진다.
  */
 #pragma once

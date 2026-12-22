@@ -21,8 +21,8 @@
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
+#include "Game/Framework/Runtime/Base/GameMode/GameSound.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
-#include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

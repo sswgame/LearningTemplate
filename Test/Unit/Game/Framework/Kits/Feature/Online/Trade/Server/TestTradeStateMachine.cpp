@@ -4,7 +4,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Trade/Server/TradeStateMachine.h"
-#include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
+#include "Game/Framework/Runtime/Online/Ledger/LedgerTransferRequest.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Kits/Feature/Online/Trade/Server/TradeTestPolicy.h"

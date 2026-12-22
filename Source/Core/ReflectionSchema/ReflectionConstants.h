@@ -89,7 +89,7 @@ namespace sw
     enum class ContainerKind : uint8
     {
 #define REGISTER_CONTAINER_KIND( Name ) Name,
-#include "Core/Predefined/PredefinedContainerKind.xxx"
+#include "Core/ReflectionSchema/PredefinedContainerKind.xxx"
 
 #undef REGISTER_CONTAINER_KIND
         Count ///< 종류 수(이름 표의 크기). 리플렉션 데이터에 적지 않는다
@@ -103,7 +103,7 @@ namespace sw
 #define REGISTER_CONTAINER_KIND( Name ) \
     case ContainerKind::Name:           \
         return #Name;
-#include "Core/Predefined/PredefinedContainerKind.xxx"
+#include "Core/ReflectionSchema/PredefinedContainerKind.xxx"
 
 #undef REGISTER_CONTAINER_KIND
             case ContainerKind::Count:
@@ -116,7 +116,7 @@ namespace sw
     enum class FunctionNetRole : uint8
     {
 #define REGISTER_FUNCTION_NET_ROLE( Name ) Name,
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
+#include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
 
 #undef REGISTER_FUNCTION_NET_ROLE
     };
@@ -129,7 +129,7 @@ namespace sw
 #define REGISTER_FUNCTION_NET_ROLE( Name ) \
     case FunctionNetRole::Name:            \
         return #Name;
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
+#include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
 
 #undef REGISTER_FUNCTION_NET_ROLE
         }

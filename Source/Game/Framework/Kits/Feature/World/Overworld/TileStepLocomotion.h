@@ -10,7 +10,7 @@
 
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"
+#include "Game/Framework/Runtime/Character/Movement/FacingDirection.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -20,7 +20,7 @@ namespace sw
     class ValidationContext;
 
     // ------------------------------------------------------------------------------
-    // 1) LocomotionState. 타일 스텝 이동 FSM 의 상태이다(FacingDirection 은 Runtime/Base/Grid/FacingDirection.h)
+    // 1) LocomotionState. 타일 스텝 이동 FSM 의 상태이다(FacingDirection 은 Runtime/Character/Movement/FacingDirection.h)
     // ------------------------------------------------------------------------------
     /** @brief 타일 스텝 이동 상태입니다. */
     ENUM()

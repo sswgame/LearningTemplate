@@ -22,8 +22,8 @@
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"
 #include "Game/Framework/Runtime/Base/GameMode/PrefabPool.h"
-#include "Game/Framework/Runtime/Base/Presentation/RuleViewCatalog.h"
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
+#include "Game/Framework/Runtime/Base/GameMode/RuleViewCatalog.h"
+#include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

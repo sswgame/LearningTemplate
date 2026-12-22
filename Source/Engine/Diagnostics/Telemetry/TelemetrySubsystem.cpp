@@ -20,7 +20,7 @@
 #include "Engine/Data/Asset/PackEngineSettingsSubsystem.h"
 #include "Engine/Data/Content/AssetID.h"
 #include "Engine/Data/Serialization/JSON/JSONDocument.h"
-#include "Engine/Diagnostics/Telemetry/ITelemetryUploader.h"
+#include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/System/Config/EngineDefaultAssets.h"

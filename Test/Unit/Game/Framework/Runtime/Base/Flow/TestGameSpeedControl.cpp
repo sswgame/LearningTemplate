@@ -1,7 +1,7 @@
 #include "pch.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSpeedControl.h"
-#include "Game/Framework/Runtime/Base/Presentation/SimulationViewSync.h"
+#include "Game/Framework/Runtime/Base/GameMode/SimulationViewSync.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -5,7 +5,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
-#include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
+#include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Platform/Window/GenericWindow.h"

@@ -6,7 +6,7 @@
 
 #include "Engine/Net/Network/HTTPMessageParser.h"
 #include "Engine/Net/Network/IHTTPClient.h"
-#include "Engine/Diagnostics/Telemetry/ITelemetryUploader.h"
+#include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetryEvent.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
 

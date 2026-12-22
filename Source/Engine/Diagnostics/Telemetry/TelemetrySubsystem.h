@@ -24,7 +24,7 @@
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Diagnostics/Telemetry/ConsentLink.h"
-#include "Engine/Diagnostics/Telemetry/ITelemetryUploader.h"
+#include "Engine/Diagnostics/Telemetry/IUploader.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySchema.h"
 #include "Engine/Diagnostics/Telemetry/TelemetrySpool.h"
 

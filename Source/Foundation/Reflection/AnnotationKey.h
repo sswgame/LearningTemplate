@@ -37,7 +37,7 @@ namespace sw::reflect::attr
     /** @brief `REFLECT( … )` 의 키입니다. */
     struct ReflectKeys
     {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
     };
 #undef SW_ATTR_IN_Reflect
 #define SW_ATTR_IN_Reflect SW_ATTR_SKIP
@@ -47,7 +47,7 @@ namespace sw::reflect::attr
     /** @brief `ENUM( … )` 의 키입니다. */
     struct EnumKeys
     {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
     };
 #undef SW_ATTR_IN_Enum
 #define SW_ATTR_IN_Enum SW_ATTR_SKIP
@@ -57,7 +57,7 @@ namespace sw::reflect::attr
     /** @brief `PROPERTY( … )` 의 키입니다. 단위 철자(`Units = mm`)는 멤버로 두지 않는다. 값 자리의 모르는 이름은 미뤄지고, 철자는 ReflectionParser 가 `kArrReflectUnit` 으로 검사한다. */
     struct PropertyKeys
     {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
     };
 #undef SW_ATTR_IN_Property
 #define SW_ATTR_IN_Property SW_ATTR_SKIP
@@ -67,9 +67,9 @@ namespace sw::reflect::attr
     /** @brief `FUNCTION( … )` 의 키와 넷 역할 이름(단독 토큰 `Server` 등)입니다. 표의 `NetRole` 줄도 멤버가 되지만 소스에는 역할 이름을 적는다. */
     struct FunctionKeys
     {
-#include "Core/Predefined/PredefinedAnnotationField.xxx"
+#include "Core/ReflectionSchema/PredefinedAnnotationField.xxx"
 #define REGISTER_FUNCTION_NET_ROLE( Name ) static constexpr AnnotationKey Name{};
-#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
+#include "Core/ReflectionSchema/PredefinedFunctionNetRole.xxx"
 #undef REGISTER_FUNCTION_NET_ROLE
         static constexpr AnnotationKey Wall{}; // `Clock = Wall` 의 값 철자
     };
@@ -92,7 +92,7 @@ namespace sw::reflect::attr
     struct ContainerKeys
     {
 #define REGISTER_CONTAINER_KIND( Name ) static constexpr AnnotationKey Name{};
-#include "Core/Predefined/PredefinedContainerKind.xxx"
+#include "Core/ReflectionSchema/PredefinedContainerKind.xxx"
 #undef REGISTER_CONTAINER_KIND
     };
 } // namespace sw::reflect::attr

@@ -14,7 +14,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/GUID/ID128.h"
+#include "Core/Hash/ID128.h"
 
 namespace sw
 {

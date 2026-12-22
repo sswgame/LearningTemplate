@@ -7803,7 +7803,7 @@
     },
     "notice": {
       "paths": [
-        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
+        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/generators/third_party_notices.py",
         "Scripts/packaging/build_package.py"
       ],
@@ -7811,7 +7811,7 @@
     },
     "noticed": {
       "paths": [
-        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
+        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/generators/third_party_notices.py",
         "Scripts/packaging/build_package.py"
       ],
@@ -7819,7 +7819,7 @@
     },
     "notices": {
       "paths": [
-        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/Driver/Postgres",
+        "Source/Game/Framework/Kits/Feature/Storage/SQLStore/Server/PostgresDriver.cpp",
         "Scripts/generators/third_party_notices.py",
         "Scripts/packaging/build_package.py"
       ],
@@ -8188,7 +8188,7 @@
         "Test/Unit/Engine/System/Config/TestServerConfig.cpp",
         "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
-        "Source/Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
+        "Source/Dev/Tools/Module/HotReload/ModuleLibraryPatch.cpp",
         "Source/Core/File/FileUtil.cpp",
         "Test/Unit/Core/File/TestFile.cpp",
         "Source/Core/Process/Posix/PosixProcess.cpp",
@@ -8210,7 +8210,7 @@
         "Test/Unit/Engine/System/Config/TestServerConfig.cpp",
         "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
-        "Source/Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
+        "Source/Dev/Tools/Module/HotReload/ModuleLibraryPatch.cpp",
         "Source/Core/File/FileUtil.cpp",
         "Test/Unit/Core/File/TestFile.cpp",
         "Source/Core/Process/Posix/PosixProcess.cpp",

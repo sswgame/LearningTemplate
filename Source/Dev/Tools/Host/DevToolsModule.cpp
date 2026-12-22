@@ -28,9 +28,9 @@
 #include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #if SW_WITH_DYNAMIC_MODULES
-    #include "Dev/Tools/ModuleReload/DynamicGameModuleLoader.h"
-    #include "Dev/Tools/ModuleReload/HotReload/ModuleHotReloadManager.h"
-    #include "Dev/Tools/ModuleReload/ModuleHotReloadController.h"
+    #include "Dev/Tools/Module/HotReload/DynamicGameModuleLoader.h"
+    #include "Dev/Tools/Module/HotReload/ModuleHotReloadController.h"
+    #include "Dev/Tools/Module/HotReload/ModuleHotReloadManager.h"
 #endif
 
 namespace sw
@@ -72,7 +72,7 @@ namespace sw
          * @class DevToolsModule
          * @brief 개발 구성의 개발 계층입니다 — 개발 도구 호스트(`DevToolsHostSubsystem`) 연결, 동적 모듈 구성이면 핫 리로드(`ModuleHotReloadController`), App 의 자동화 · 기동 측정을 듭니다.
          * @details 호스트는 같은 순서로 부른다 — `addToHostScope`(호스트 범위를 세울 때) → `attachFrameHooks`(엔진 기동 뒤) → 호스트 서비스 `DevConsole` 의 콘솔 세우기 · 내리기 → `detach`(엔진 종료 앞).
-         * @details 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 핫 리로드 컨트롤러(`ModuleReload/`)를 짓지 않는다 — 리로드 창구는 리로드가 없다고 답한다.
+         * @details 정적 모듈 구성(웹 · Android 개발 — `SW_STATIC_MODULES`)은 핫 리로드 컨트롤러(`Module/HotReload/`)를 짓지 않는다 — 리로드 창구는 리로드가 없다고 답한다.
          *          기동 단계표는 이 계층을 만든 때(호스트 `initialize` 의 첫 줄)부터 잰다.
          */
         class DevToolsModule final : public IDevToolsModule
@@ -135,7 +135,7 @@ namespace sw
             void         requestReload( const utf8* pModuleName ) override { _moduleReload.requestReload( pModuleName ); }
             void         updateModuleReload() override { _moduleReload.update(); }
 #else
-            // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`ModuleReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
+            // 정적 모듈 구성은 모듈을 한 실행 파일에 링크해 리로드할 것이 없다(`Module/HotReload/` 를 짓지 않는다) — 루프는 정적 적재기로 링크된 표를 쓴다.
             bool initializeModuleReload( uint8, HostKind hostKind, const ProgramModule*, SubsystemCollection&, ModuleLoaderSubsystem&, ModuleCatalog&, ModuleResolution& ) override
             {
                 _hostKind = hostKind;
