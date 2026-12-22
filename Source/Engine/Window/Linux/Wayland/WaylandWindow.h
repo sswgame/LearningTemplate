@@ -80,8 +80,6 @@ namespace sw
         {
             return false;
         }
-        /** @brief 컴포지터가 `wp_fractional_scale_manager_v1` 을 내놓았으면 true 입니다(없으면 `getContentScale` 은 정수 배율이다). */
-        [[nodiscard]] bool supportsFractionalScale() const;
         /** @brief 컴포지터에 `zwp_pointer_constraints_v1` 과 `zwp_relative_pointer_manager_v1` 이 둘 다 있고 포인터 장치가 있으면 true 입니다. */
         [[nodiscard]] bool supportsPointerLock() const override;
         /**

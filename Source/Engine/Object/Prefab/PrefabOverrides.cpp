@@ -632,7 +632,7 @@ namespace sw
         const XMLNode                 outList = outRoot.appendChild( PrefabOverridesInternal::kComponentList );
         const XMLNode                 list    = PrefabOverridesInternal::findChildElement( stateRoot, PrefabOverridesInternal::kComponentList );
         unordered_map<string, string> mapDefaultText;
-        for ( XMLNode component = list.isValid() ? list.findChild() : XMLNode{}; component.isValid(); component = component.findNextSibling() )
+        for ( const XMLNode component : list.children() )
         {
             if ( component.isElement() == false )
                 continue;

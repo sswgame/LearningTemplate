@@ -156,7 +156,6 @@ namespace sw
         , _frames{}
         , _consentLink{ kConsentSettingID, &StringUtil::tryParseBool, false, SW_DELEGATE_METHOD( ConsentLink<bool>::Listener, &TelemetrySubsystem::setConsent, this ) }
         , _listPendingLine{}
-        , _breadcrumbs{}
         , _listEventOccurrence{}
         , _spoolFolder{}
         , _currentScene{}
@@ -189,7 +188,6 @@ namespace sw
         _context.set( context );
         _stats = TelemetryStats{};
         _listPendingLine.clear();
-        _breadcrumbs.clear();
         _frames.reset();
         _currentScene.clear();
         _sequence       = 0;
@@ -327,12 +325,6 @@ namespace sw
             (void)recordLocked( TelemetryEvent{ hashed_string( kSessionStartEvent ) } );
     }
 
-    bool TelemetrySubsystem::hasConsent() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _bConsent == SW_TRUE;
-    }
-
     void TelemetrySubsystem::setUploader( ITelemetryUploader& uploader )
     {
         _spool.setUploader( uploader );
@@ -435,8 +427,7 @@ namespace sw
 
     void TelemetrySubsystem::pushBreadcrumbLocked( const TelemetryEvent& event )
     {
-        const uint32 capacity = _schema.getSettings()._breadcrumbCount;
-        if ( capacity == 0 )
+        if ( _schema.getSettings()._bBreadcrumbs == false )
             return;
         StringBuilder<constant::buffer::kMax512> text;
         text.appendFormat( "%.3f %#", _sessionSeconds, event.getID().c_str() );
@@ -447,19 +438,6 @@ namespace sw
         }
         // 크래시 때 덤프 옆에 쓰이는 고정 고리에도 — 크래시 보고가 묶는다.
         engine::getSubsystem<CrashHandler>().addBreadcrumb( text.view() );
-        if ( _breadcrumbs.getCapacity() != capacity )
-            _breadcrumbs.initialize( capacity ); // 설정이 바뀌면 새 용량으로 다시 쌓는다
-        _breadcrumbs.push( string{ text.c_str() } );
-    }
-
-    void TelemetrySubsystem::collectBreadcrumbs( vector<string>& outListBreadcrumb ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        outListBreadcrumb.clear();
-        for ( const string& breadcrumb : _breadcrumbs )
-        {
-            outListBreadcrumb.push_back( breadcrumb );
-        }
     }
 
     void TelemetrySubsystem::collectSpoolFiles( vector<AbsolutePath>& outListFilePath ) const
@@ -471,12 +449,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _bInitialized == SW_TRUE;
-    }
-
-    bool TelemetrySubsystem::isSessionSampled() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _bSessionSampled == SW_TRUE;
     }
 
     TelemetryStats TelemetrySubsystem::getStats() const

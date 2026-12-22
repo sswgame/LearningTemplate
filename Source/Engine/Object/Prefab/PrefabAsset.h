@@ -142,10 +142,8 @@ namespace sw
         const string& getVariantOverrides() const { return _variantOverrideXML; }
         /** @brief 변형 사슬이 물려받은 중첩 부품에 덮어쓴 것입니다(`<Part>`, 경로는 이 프리팹 루트에서). 스폰과 펼치기가 노드 위에 얹습니다. */
         const vector<PrefabPartOverride>& getVariantPartOverrides() const { return _listVariantPart; }
-        /** @brief 직렬화된 본문 상태 데이터(XML 또는 JSON. `getStateFormat` 참고)를 반환합니다. */
+        /** @brief 직렬화된 본문 상태 데이터(XML 또는 JSON)를 반환합니다. */
         const string& getStateData() const { return _stateData; }
-        /** @brief 상태 본문의 형식입니다(읽을 때 정해집니다). */
-        SerializeFormat getStateFormat() const { return _stateFormat; }
         /**
          * @brief 프리팹 상태를 오브젝트에 읽어 넣습니다. 오브젝트의 컴포넌트는 모두 다시 만들어집니다(오브젝트는 매니저에 속해야 합니다).
          * @details 스폰, 되돌리기, 오버라이드 비교(CDO), 형식 변환이 모두 이 함수를 쓴다. 형식 판정은 여기 한 곳에서 한다.

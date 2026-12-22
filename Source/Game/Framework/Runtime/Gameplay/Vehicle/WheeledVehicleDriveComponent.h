@@ -16,15 +16,7 @@
 namespace sw
 {
     struct ControlIntent;
-
-    /** @brief 의도에서 만든 바퀴 차 운전 입력입니다. */
-    struct WheeledVehicleDriveInput
-    {
-        float32 _forward{ 0.0f };   ///< -1..1 이며 음수이면 후진이다
-        float32 _right{ 0.0f };     ///< -1..1
-        float32 _brake{ 0.0f };     ///< 0..1
-        float32 _handBrake{ 0.0f }; ///< 0..1
-    };
+    struct VehicleDriverInput;
 } // namespace sw
 
 namespace sw
@@ -53,7 +45,7 @@ namespace sw
          * @brief 의도를 운전 입력으로 바꿉니다. @p carForward 는 차체의 월드 앞 방향(XZ)이고, @p forwardSpeed 는 앞 방향 속도입니다.
          * @param reverseSpeed 이 값보다 빠르게 앞으로 가는 중이면 뒤쪽 의도를 브레이크로 처리합니다(m/s).
          */
-        static WheeledVehicleDriveInput toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed, optional<int32> handBrakeIndex );
+        static VehicleDriverInput toCarInput( const ControlIntent& intent, const float3& carForward, float32 forwardSpeed, float32 reverseSpeed, optional<int32> handBrakeIndex );
 
     private:
         PROPERTY( Required, Category = "Vehicle", DisplayName = "Hand Brake Button", Tooltip = "Intent button held for the hand brake" )

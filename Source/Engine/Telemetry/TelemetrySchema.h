@@ -102,8 +102,8 @@ namespace sw
         uint32 _maxFileBytes{ 256u * 1024u }; ///< 파일 하나의 상한 — 넘으면 닫고(올릴 대상) 새 파일로 회전
         PROPERTY( Min = 1 )
         uint32 _maxFiles{ 16 }; ///< 스풀 파일 수 상한
-        PROPERTY( Name = "breadcrumbs", Max = 256 )
-        uint32 _breadcrumbCount{ 32 }; ///< 크래시 보고에 붙일 최근 사건 수
+        PROPERTY( Name = "breadcrumbs" )
+        bool _bBreadcrumbs{ true }; ///< 사건을 크래시 빵부스러기에도 남긴다(줄 수는 `CrashBreadcrumbRing` 의 고정 용량)
         PROPERTY( Min = 1.0, Units = s )
         Duration _uploadRetry{ Duration::fromSeconds( 30 ) }; ///< 올리기가 실패하면 처음 기다릴 세션 시간(지터 — 첫 실패는 0 ~ 이 값, 그다음부터 두 배씩)
         PROPERTY( Min = 1.0, Units = s )
@@ -119,7 +119,7 @@ namespace sw
      *        false 입니다(이미 읽은 것은 그대로).
      * @code
      *     <TelemetrySchema version="0">
-     *       <Pipeline batchEvents="32" flush="30" maxFileBytes="262144" maxFiles="16" maxTotalBytes="2097152" sessionSample="1" breadcrumbs="32"/>
+     *       <Pipeline batchEvents="32" flush="30" maxFileBytes="262144" maxFiles="16" maxTotalBytes="2097152" sessionSample="1" breadcrumbs="true"/>
      *       <Event id="progression.waveReached" category="progression" sample="1">
      *         <Field name="wave" type="int" required="true"/>
      *         <Field name="kills" type="int"/>

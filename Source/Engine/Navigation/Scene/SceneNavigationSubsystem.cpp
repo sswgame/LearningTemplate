@@ -873,12 +873,6 @@ namespace sw
         return pRuntime != nullptr ? pRuntime->_pCrowd.get() : nullptr;
     }
 
-    const NavMeshBakeStats* SceneNavigationSubsystem::findBakeStats( const hashed_string& agentType ) const
-    {
-        const NavMeshState* pRuntime = findRuntime( agentType );
-        return pRuntime != nullptr ? &pRuntime->_bakeStats : nullptr;
-    }
-
     bool SceneNavigationSubsystem::isLoadedFromCooked( const hashed_string& agentType ) const
     {
         const NavMeshState* pRuntime = findRuntime( agentType );

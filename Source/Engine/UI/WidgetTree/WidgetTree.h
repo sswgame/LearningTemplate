@@ -28,7 +28,7 @@ namespace sw
      * @class WidgetTree
      * @brief 루트 위젯 하나와 그 아래 모든 위젯의 번호, 이름, 무효화 목록을 가집니다(언리얼의 UWidgetTree, 유니티의 패널에 해당).
      * @details 화면(`UIScreen`) 하나가 트리 하나를 가진다. 무효화는 이유별 목록으로 모인다. 레이아웃은 부모 쪽으로 레이아웃 경계까지 올라가 그
-     *          "다시 측정할 루트" 만 적고(`getLayoutDirtyRoots`), 그리기와 스타일은 위젯 자신만 적는다. 목록은 번호를 가지므로, 그 사이 떨어진 위젯은 순회하는 쪽이 건너뛴다.
+     *          "다시 측정할 루트" 만 적고(`_listLayoutDirtyRoot`), 그리기와 스타일은 위젯 자신만 적는다. 목록은 번호를 가지므로, 그 사이 떨어진 위젯은 순회하는 쪽이 건너뛴다.
      *          포커스: 포커스 관리자(`UIFocusManager`)가 이 트리에 포커스를 두면 그 위젯 번호가 여기에 적힌다. 그 위젯이 떨어지면 트리가 포커스를 해제한다.
      *          트리를 가리키는 상태(포커스 관리자, 호버 · 잡기를 든 `UIPointerState`)는 트리에 제 자리를 적고, 트리 소멸자가 모두 끊는다.
      *          화면 밖 트리(월드 위젯 · 에디터 미리보기)도 같은 길을 타므로 지우기 전에 부를 함수가 없다.
@@ -83,12 +83,8 @@ namespace sw
         void notifyDirty( Widget& widget, uint32 dirtyReason );
         /** @brief 무효화 뒤 처리할 것(레이아웃, 그리기, 스타일)이 있으면 true 입니다. 없으면 프레임이 트리를 건너뜁니다. */
         bool hasPendingJobs() const;
-        /** @brief 다시 측정할 루트(레이아웃 경계, 루트)의 번호입니다. 레이아웃 순회가 읽고 비웁니다. */
-        const vector<WidgetID>& getLayoutDirtyRoots() const { return _listLayoutDirtyRoot; }
         /** @brief 그림(또는 변환, 불투명도)이 바뀐 위젯 번호입니다. 그리기 순회가 읽고 비웁니다. */
         const vector<WidgetID>& getPaintDirtyWidgets() const { return _listPaintDirty; }
-        /** @brief 계산된 스타일을 다시 구할 위젯 번호입니다. 스타일 순회가 읽고 비웁니다. */
-        const vector<WidgetID>& getStyleDirtyWidgets() const { return _listStyleDirty; }
         /**
          * @brief 모든 무효화를 처리한 것으로 표시합니다. 위젯의 더티 비트와 세 목록을 비웁니다.
          * @details 순회하는 쪽(레이아웃, 스타일, 그리기)이 할 일을 마친 뒤 부른다.

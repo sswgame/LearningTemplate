@@ -305,7 +305,7 @@ namespace sw
                 readMouseEventPositionInternal( event._lParam, mouseX, mouseY );
 
                 // 포인터가 창 안으로 들어온 첫 이동이다. 이탈 알림을 요청해 둬야 WM_MOUSELEAVE 가 온다. 요청하지 않으면
-                // `isPointerInside()` 와 `isPointerOverRect()` 가 늘 false 다.
+                // `isPointerInside()` 가 늘 false 다.
                 // `_bTrackingPointerLeave` 는 창 메시지 펌프(창을 만든 메인 스레드, `App::run` → `processMessages`)에서만 닿는다. 검사와 표시는 `exchange` 한 번이라
                 // 다른 스레드에서 와도 요청이 겹치지 않는다. 요청이 실패하면 표시를 되돌려 다음 이동에서 다시 요청한다.
                 SW_ASSERT( engine::isOnPoolWorker() == false );

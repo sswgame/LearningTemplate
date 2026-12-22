@@ -1185,14 +1185,6 @@ namespace sw
         return _pMouse != nullptr ? _pMouse->getDelta() : int2{};
     }
 
-    bool InputSubsystem::isPointerOverRect( int32 x, int32 y, int32 width, int32 height ) const
-    {
-        if ( _pMouse == nullptr || _pMouse->isPointerInside() == false )
-            return false;
-        const int2 mousePosition = _pMouse->getPosition();
-        return ( x <= mousePosition._x && mousePosition._x < ( x + width ) && y <= mousePosition._y && mousePosition._y < ( y + height ) );
-    }
-
     bool InputSubsystem::isPointerOwnedByGame() const
     {
         // 배타 가상 입력 중에는 게임이 OS 포인터를 잡지 않는다(사람이 같은 기계를 쓴다). 잠금 모드(장치 상태)는 남겨 두고, 가상 입력을 떼면 `syncMouseLock` 이 다시 건다.
@@ -1551,13 +1543,6 @@ namespace sw
             SW_LOG_WARNING_ID( "InputSubsystem.OSDeviceInputStays", "OS device input stays live: blocking needs an exclusive virtual input source" );
         if ( isVirtualInputAttached() )
             _listVirtualInput.back()._bOSDeviceInputBlocked = bApply;
-    }
-
-    void InputSubsystem::recordNativeEvent( const NativeWindowEvent& event )
-    {
-        const bool bHumanDevice = event.isKeyboardInput() || event.isMouseInput();
-        if ( bHumanDevice && event.isInputRelease() == false )
-            ++_humanInputSerial;
     }
 
     bool InputSubsystem::shouldDropNativeEvent( const NativeWindowEvent& event ) const

@@ -50,10 +50,6 @@ namespace sw
         /** @brief 키를 받는 동안은 UI 액션을 끕니다(겹침을 묻는 동안은 받습니다). */
         bool needsUIActions() const override { return _bListening == false; }
 
-        /** @brief 키를 기다리는 중이면 true 입니다(겹침을 묻는 중이면 false). */
-        bool                 isListening() const { return _bListening; }
-        const hashed_string& getSettingID() const { return _settingID; }
-
     private:
         /** @brief 받은 슬롯을 소비하고, 겹치면 묻는 상태로 바꾸며, 아니면 보류 값으로 넣고 닫습니다. */
         void capture( const InputSlot& slot );

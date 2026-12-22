@@ -3,6 +3,7 @@
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
 #include "Core/Encoding/PercentUtil.h"
@@ -426,7 +427,7 @@ namespace sw
             return false;
         for ( const utf8 ch : name )
         {
-            const bool bAllowed = ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || ch == '_' || ch == '.' || ch == '-';
+            const bool bAllowed = CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || CharUtil::isAnyOf( ch, "_.-" );
             if ( bAllowed == false )
                 return false;
         }

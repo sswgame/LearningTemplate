@@ -2,6 +2,7 @@
 
 #include "Engine/Localization/PseudoLocalizer.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/String/MarkupToken.h"
 #include "Core/String/StringUtil.h"
 
@@ -36,9 +37,9 @@ namespace sw
                 for ( const utf8 character : plainText )
                 {
                     uint32 codepoint{ 0 };
-                    if ( 'A' <= character && character <= 'Z' )
+                    if ( CharUtil::isUpper( character ) )
                         codepoint = PseudoLocalizerInternal::kArrUpper[character - 'A'];
-                    else if ( 'a' <= character && character <= 'z' )
+                    else if ( CharUtil::isLower( character ) )
                         codepoint = PseudoLocalizerInternal::kArrLower[character - 'a'];
                     if ( codepoint == 0 )
                     {

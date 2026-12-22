@@ -8,9 +8,7 @@ namespace sw
 {
     size_t DebrisBudget::lowerBound( uint64 key ) const
     {
-        const auto it = std::lower_bound( _listRecord.begin(), _listRecord.end(), key, []( const Record& record, uint64 value )
-        { return record.getKey() < value; } );
-        return static_cast<size_t>( it - _listRecord.begin() );
+        return static_cast<size_t>( VectorUtil::lowerBoundBy<&Record::getKey>( _listRecord, key ) - _listRecord.begin() );
     }
 
     pair<size_t, size_t> DebrisBudget::findOwnerRange( DebrisOwnerID owner ) const

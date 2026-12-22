@@ -638,8 +638,7 @@ namespace sw
         listRemoval.erase( listRemoval.begin() + static_cast<ptrdiff_t>( keptRemoval ), listRemoval.end() );
         const auto findRemoval = [&listRemoval]( uint64 objectID )
         {
-            return std::lower_bound( listRemoval.begin(), listRemoval.end(), objectID, []( const StageRemoval& removal, uint64 id )
-            { return removal._objectID < id; } );
+            return VectorUtil::lowerBoundBy<&StageRemoval::_objectID>( listRemoval, objectID );
         };
 
         // 제거: 스테이지마다 한 번 훑으며 요청된 오브젝트의 항목을 걷어 낸다. 남은 항목의 순서는 그대로다.

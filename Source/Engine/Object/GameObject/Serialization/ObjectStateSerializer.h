@@ -302,8 +302,6 @@ namespace sw
         /** @brief 저장된 이름으로 이 배치의 오브젝트를 찾습니다(id 가 없는 데이터용). 같은 이름이 여럿이면 먼저 기록된 것이고, 없으면 해석기에 묻습니다. */
         GameObject* findBySavedName( hashed_string savedName ) const;
 
-        ObjectIDSpace getIDSpace() const { return _idSpace; }
-
     private:
         struct Entry
         {

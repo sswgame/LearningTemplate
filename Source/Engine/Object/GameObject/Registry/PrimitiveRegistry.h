@@ -285,8 +285,6 @@ namespace sw
         void markWordBit( atomic<uint64>* pArrWord, uint32 slot );
         /** @brief 플래그 배열 @p pArrWord 의 번호 하나를 내리고, 켜져 있었는지 반환합니다(`_mutex` 를 쥔 채). */
         static bool takeWordBit( atomic<uint64>* pArrWord, uint32 slot );
-        /** @brief 플래그 배열 @p pArrWord 의 번호 하나를 @p bDirty 로 정합니다(`_mutex` 를 쥔 채). */
-        static void storeWordBit( atomic<uint64>* pArrWord, uint32 slot, bool bDirty );
         /**
          * @brief 이 레지스트리의 세대가 시작할 값입니다 — 레지스트리마다 겹치지 않는 2^32 구간의 첫 값이다.
          * @details 세대를 견주는 캐시(GPUScene 빌더 · 정적 그림자 지문 · 프로브 격자)는 장면이 바뀌어 레지스트리가 새로 생겨도 같은 객체를 붙든다.

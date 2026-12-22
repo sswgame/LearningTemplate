@@ -99,13 +99,8 @@ namespace sw
 
         uint32 getVisibleCount() const { return static_cast<uint32>( _listVisible.size() ); }
         uint32 getQueuedCount() const { return static_cast<uint32>( _listQueued.size() ); }
-        /** @brief 보이는 알림 @p index(위부터)의 텍스트와 센 횟수입니다. */
-        const string& getVisibleText( uint32 index ) const { return _listVisible[index]._desc._text; }
-        uint32        getVisibleCountOf( uint32 index ) const { return _listVisible[index]._count; }
         /** @brief 알림 화면입니다(보일 것이 없으면 무효). */
         UIScreenHandle getScreen() const { return _screen.getHandle(); }
-        /** @brief 사라지는 중이라 위젯만 남은 항목 수입니다. */
-        uint32 getFadingCount() const { return static_cast<uint32>( _listFading.size() ); }
         /** @brief 올린 차례가 @p order 인 항목의 위젯 이름입니다. @p part 가 비면 항목 루트(`<번호>`), 아니면 `<번호>.<part>`(`Message`, `Count`)입니다. */
         static hashed_string getEntryWidgetName( uint64 order, string_view part = string_view{} );
 

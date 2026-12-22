@@ -71,8 +71,6 @@ namespace sw
         /** @brief 호버 경로 @p path 에서 설명 글을 가진 가장 가까운 위젯입니다(잎부터). 없으면 nullptr 입니다. */
         static const Widget* findTooltipOwner( const WidgetTree& tree, const UIWidgetPath& path );
 
-        /** @brief 지금 툴팁을 띄운 주인입니다(없으면 `kInvalidWidgetID`). */
-        WidgetID getShownOwner() const { return _shownOwner; }
         /** @brief 툴팁 화면입니다(열려 있지 않으면 무효 핸들). */
         UIScreenHandle getScreen() const { return _screen.getHandle(); }
 

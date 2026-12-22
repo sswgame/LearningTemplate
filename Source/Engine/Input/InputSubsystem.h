@@ -316,13 +316,6 @@ namespace sw
         float32              getMouseWheel() const { return _pMouse != nullptr ? _pMouse->getMouseWheel() : 0.0f; }
 
         /**
-         * @brief 포인터가 창 안에 있고 주어진 사각형(픽셀) 위에 있으면 true 입니다.
-         * @details 이것은 액션이 아니라 장치 상태이므로 InputMap 이 아니라 여기에 있다.
-         *          쓰는 값(isPointerInside, getMousePosition)도 모두 여기에 있다.
-         */
-        bool isPointerOverRect( int32 x, int32 y, int32 width, int32 height ) const;
-
-        /**
          * @brief 마우스를 @p mode 로 잠그고 커서를 숨깁니다. 돌려준 구독이 풀리면 놓습니다 — 여럿이 쥐면 나중에 쥔 쪽의 방식이고, 하나라도 쥐고 있으면 풀리지 않습니다.
          * @details 칸 하나를 함께 쓰면 떠나는 조종자(이전 씬 · 하위 레벨 · 분할 화면의 다른 사람)의 놓기가 새로 빙의한 조종자의 잠금을 푼다.
          */
@@ -387,14 +380,6 @@ namespace sw
         bool isOSDeviceInputBlocked() const;
         /** @brief 창 메시지 @p event 를 입력 계층 앞에서 버려야 하면 true 입니다. 버리는 중인 마우스와 키보드 이벤트가 해당합니다. */
         bool shouldDropNativeEvent( const NativeWindowEvent& event ) const;
-        /**
-         * @brief 창 메시지 입구(호스트)가 버리기 검사보다 먼저 부릅니다 — 사람이 낸 OS 키보드 · 마우스 입력(뗌 제외)을 셉니다(`getHumanInputSerial`).
-         * @details 가상 입력은 창 메시지를 거치지 않으므로 이 수에 들지 않는다. "사람이 손대면 멈춤" 을 가상 입력과 섞지 않고 본다.
-         *          배타 모드가 사람 입력을 버려도 센다(버리기 전에 부른다). 게임패드는 창 메시지가 아니라 장치 폴링이라 세지 않는다.
-         */
-        void recordNativeEvent( const NativeWindowEvent& event );
-        /** @brief 지금까지 센 사람 입력 수입니다(늘기만 한다 — 시작 때 값과 비교한다). */
-        uint64 getHumanInputSerial() const { return _humanInputSerial; }
         /** @brief 지금까지 OS 에서 받은 원시 마우스 이동 보고 수입니다(Win32 WM_INPUT, 이동 0 인 보고는 세지 않는다). 늘기만 한다 — 감시 값 `Input.RawMouseEvents`. */
         const DevCounter& getRawMouseEventCount() const { return _rawMouseEventCount; }
         /** @brief @p source 를 붙인 뒤 지난 `beginFrame` 횟수이며, 다음 `beginFrame` 의 프레임 번호입니다. 붙어 있지 않으면 0 입니다. */
@@ -663,7 +648,6 @@ namespace sw
         uint8                                     _bNativeWindowFocused            : 1; /**< OS 창 자체가 포커스를 가졌는지입니다(X11 FocusIn/FocusOut) — 보조 폴링 · 가운데 되돌리기를 건너뛸지 정한다. */
         uint8                                     _bAccessibilityShortcutsDisabled : 1; /**< 접근성 단축키를 꺼 두었는지입니다(`_arrSavedAccessibilityFlags` 가 유효하다). */
         uint8                                     _bBackgroundGamepadInput         : 1; /**< 배경에서도 패드를 폴링하는지입니다 — 엔진은 설정이 정한다(`initializeSubsystem`), 설정 없이 만든 단위 테스트는 켠 채로 시작한다. */
-        uint64                                    _humanInputSerial{ 0 };               /**< 사람이 낸 OS 키보드 · 마우스 입력 수(`recordNativeEvent`) */
         DevCounter                                _rawMouseEventCount;                  /**< OS 에서 받은 원시 마우스 이동 보고 수(`getRawMouseEventCount`) */
         SubscriptionList<>                        _mouseLockSubscriptions;              /**< 마우스 잠금의 구독입니다(`claimMouseLock`). */
         SubscriptionList<>                        _sharedLayerSubscriptions;            /**< 공유 레이어의 구독입니다. */

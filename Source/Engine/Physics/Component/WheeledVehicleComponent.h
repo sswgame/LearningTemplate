@@ -49,8 +49,8 @@ namespace sw
         /** @brief 입력 칸을 놓습니다. */
         ~WheeledVehicleComponent() override;
 
-        /** @brief 운전 입력입니다 — 앞 −1..1(음수 후진) · 오른쪽 −1..1 · 브레이크 0..1 · 핸드브레이크 0..1. 다시 부를 때까지 유지합니다. 아무 스레드에서 불러도 됩니다. */
-        void setDriverInput( float32 forward, float32 right, float32 brake, float32 handBrake );
+        /** @brief 운전 입력을 넣습니다(`VehicleDriverInput` — `PhysicsPoseStorageSubsystem.h`). 다시 부를 때까지 유지합니다. 아무 스레드에서 불러도 됩니다. */
+        void setDriverInput( const VehicleDriverInput& driverInput );
         /** @brief 마지막 물리 프레임의 상태입니다(차가 없으면 0). */
         PhysicsVehicleState getVehicleState() const;
         /** @brief 마지막 물리 프레임에 땅에 닿은 바퀴 수입니다(차가 아직 서지 않았으면 0). */

@@ -11,7 +11,6 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/OnceInit.h"
 #include "Core/Concurrency/mutex.h"
-#include "Core/Container/RingBuffer.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
@@ -145,7 +144,6 @@ namespace sw
          *        (이미 꺼져 있어도 남은 파일을 지운다 — 동의 없이 보낼 것이 남지 않는다). 앞서 넘긴 쓰기가 먼저 끝나고 지우기가 그 뒤에 온다.
          */
         void setConsent( bool bEnabled );
-        bool hasConsent() const;
         /** @brief 사용자 설정 `kConsentSettingID` 를 동의로 씁니다 — 지금 값을 읽고, 적용 · 되돌리기 · 로드 통보마다 다시 읽습니다. */
         void linkConsentSetting( UserSettingsSubsystem& settings ) { _consentLink.link( settings ); }
         /**
@@ -172,13 +170,10 @@ namespace sw
          */
         void flush();
 
-        /** @brief 최근 사건(크래시 보고에 붙는 빵부스러기, 오래된 것부터)입니다. 동의와 상관없이 기계 안에만 남습니다. */
-        void collectBreadcrumbs( vector<string>& outListBreadcrumb ) const;
         /** @brief 스풀 폴더의 파일(닫힌 것 · 지금 것)입니다. 스풀 워커가 아직 처리하지 않은 일은 반영되지 않습니다(`flush`). */
         void collectSpoolFiles( vector<AbsolutePath>& outListFilePath ) const;
 
         bool                    isInitialized() const;
-        bool                    isSessionSampled() const;
         TelemetryStats          getStats() const;
         const TelemetrySchema&  getSchema() const { return _schema; }
         const TelemetryContext& getContext() const { return _context.get(); }
@@ -197,25 +192,24 @@ namespace sw
         void onModuleBuildChanged( string_view /*moduleName*/ ) { refreshBuildID(); }
 
     private:
-        mutable mutex                                         _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
-        TelemetrySchema                                       _schema;
-        OnceInit<TelemetryContext>                            _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
-        TelemetryStats _stats                                 SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
-        TelemetryFrameHistogram _frames                       SW_GUARDED_BY( _mutex );
-        ConsentLink<bool>                                     _consentLink;              ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
-        Subscription                                          _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
-        vector<string> _listPendingLine                       SW_GUARDED_BY( _mutex );
-        RingBuffer<string, kRingDynamicCapacity> _breadcrumbs SW_GUARDED_BY( _mutex ); ///< 최근 사건 글(용량은 설정 `_breadcrumbCount`)
-        vector<uint32> _listEventOccurrence                   SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)
-        OnceInit<AbsolutePath>                                _spoolFolder;            ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
-        string _currentScene                                  SW_GUARDED_BY( _mutex );
-        float64 _sessionSeconds                               SW_GUARDED_BY( _mutex ); ///< 실제 시간으로 센 세션 경과
-        uint64 _lastSubmittedJob                              SW_GUARDED_BY( _mutex ); ///< 스풀 워커에 마지막으로 넘긴 일의 id(1 부터)
-        RealCountdown _flushTimer                             SW_GUARDED_BY( _mutex ); ///< 다음 flush 까지 남은 시간
-        uint32 _sequence                                      SW_GUARDED_BY( _mutex );
-        uint8                                                 _bInitialized    : 1 SW_GUARDED_BY( _mutex );
-        uint8                                                 _bConsent        : 1 SW_GUARDED_BY( _mutex );
-        uint8                                                 _bSessionSampled : 1 SW_GUARDED_BY( _mutex );
+        mutable mutex                       _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
+        TelemetrySchema                     _schema;
+        OnceInit<TelemetryContext>          _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
+        TelemetryStats _stats               SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
+        TelemetryFrameHistogram _frames     SW_GUARDED_BY( _mutex );
+        ConsentLink<bool>                   _consentLink;              ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
+        Subscription                        _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
+        vector<string> _listPendingLine     SW_GUARDED_BY( _mutex );
+        vector<uint32> _listEventOccurrence SW_GUARDED_BY( _mutex ); ///< 스키마 사건마다 기록을 시도한 수(사건 표본의 열쇠)
+        OnceInit<AbsolutePath>              _spoolFolder;            ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
+        string _currentScene                SW_GUARDED_BY( _mutex );
+        float64 _sessionSeconds             SW_GUARDED_BY( _mutex ); ///< 실제 시간으로 센 세션 경과
+        uint64 _lastSubmittedJob            SW_GUARDED_BY( _mutex ); ///< 스풀 워커에 마지막으로 넘긴 일의 id(1 부터)
+        RealCountdown _flushTimer           SW_GUARDED_BY( _mutex ); ///< 다음 flush 까지 남은 시간
+        uint32 _sequence                    SW_GUARDED_BY( _mutex );
+        uint8                               _bInitialized    : 1 SW_GUARDED_BY( _mutex );
+        uint8                               _bConsent        : 1 SW_GUARDED_BY( _mutex );
+        uint8                               _bSessionSampled : 1 SW_GUARDED_BY( _mutex );
         /** @brief 디스크 스풀과 그 스레드입니다. 잠금 순서는 `_mutex` → 스풀 잠금이다(스풀 스레드는 `_mutex` 를 잡지 않는다). 맨 뒤라 먼저 사라진다 — 소멸자가 넘긴 일을 모두 기다린 뒤다. */
         TelemetrySpool _spool;
 
