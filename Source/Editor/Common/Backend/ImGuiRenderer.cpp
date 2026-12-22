@@ -441,6 +441,8 @@ namespace sw::editor
         if ( impl._listWord.empty() )
             return;
         const uint32 wordCount = static_cast<uint32>( impl._listWord.size() );
+        // 버퍼 늘리기 · 올리기를 `drawListUpload` 의 칸 모으기와 나눠 잰다.
+        SW_EDITOR_PROFILE_SCOPE( "RT.Editor.drawListSubmit" );
         // 모자라면 `ensureCapacity` 가 1.5 배로 키워 다시 만든다(창이 커지며 프레임마다 조금씩 늘 때 다시 만들기를 줄인다).
         if ( impl._wordBuffer.ensureCapacity( &device, sizeof( uint32 ), wordCount, RHIBufferUsage::ShaderResource, true, false, nullptr ) == false )
         {
