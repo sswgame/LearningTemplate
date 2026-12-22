@@ -61,7 +61,7 @@ if(NOT EXISTS "${CMAKE_SOURCE_DIR}/${SW_FILE_RUNTIME_GAME_CONFIG}")
 		"SW_GAME_NAME='${SW_GAME_NAME}' has no game preset ${SW_FILE_RUNTIME_GAME_CONFIG}\n"
 		"  Add it next to the other presets in ${SW_DIR_RUNTIME_GAME_PRESET}/ (_packRoot)")
 endif()
-# 게임 이름은 정적 모듈 구성(Shipping · 웹 · Android 개발 — 게임 하나를 링크한다)만 굽는다. 동적 Dev 는 `Bin/Modules/ActiveGame.txt` 를 읽어(`GameSelection`)
+# 게임 이름은 정적 모듈 구성(Shipping · 웹 · Android 개발 — 게임 하나를 링크한다)만 굽는다. 동적 Dev 는 모듈 표의 `game` 줄을 읽어(`GameSelection`)
 # ConfigConstants.h 가 활성 게임과 무관하다.
 if(SW_STATIC_MODULES)
 	set(SW_SHIPPING_GAME_NAME "${SW_GAME_NAME}")

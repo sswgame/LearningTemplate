@@ -40,19 +40,18 @@ endif()
 set(CMAKE_RUNTIME_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Bin$<0:>")
 set(CMAKE_LIBRARY_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
 set(CMAKE_ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib$<0:>")
-# 이 빌드의 소스 트리 — 실행 파일은 위쪽 폴더의 빌드 파일 이름으로 짐작하지 않고 제 폴더의 이 파일을 읽는다(`ProcessRoots::findSourceTreeRoot`). 패키지는 베끼지 않는다.
-# 언리얼 에디터도 프로젝트 루트를 명령줄의 .uproject 경로로 받고 위쪽 폴더를 훑지 않는다. Bin 밖으로 내보내는 실행 파일은 제 폴더로 이 함수를 부른다.
+# 이 빌드의 소스 트리 — 실행 파일은 위쪽 폴더의 빌드 파일 이름으로 짐작하지 않고 제 폴더의 모듈 표 `source` 줄을 읽는다(`ProcessRoots::findSourceTreeRoot`). 패키지는 베끼지 않는다.
+# 언리얼 에디터도 프로젝트 루트를 명령줄의 .uproject 경로로 받고 위쪽 폴더를 훑지 않는다. `Bin` 의 표는 `resolve-modules` 가 쓰고, Bin 밖으로 내보내는 실행 파일은 제 폴더로 이 함수를 부른다.
 function(sw_write_source_tree_file directory)
 	file(MAKE_DIRECTORY "${directory}")
-	file(CONFIGURE OUTPUT "${directory}/${SW_FILE_SOURCE_TREE}" CONTENT "${CMAKE_SOURCE_DIR}\n")
+	file(CONFIGURE OUTPUT "${directory}/${SW_FILE_MODULE_TABLE}" CONTENT "source\t${CMAKE_SOURCE_DIR}\n")
 endfunction()
-sw_write_source_tree_file("${CMAKE_BINARY_DIR}/Bin")
 # 링크 PDB 는 실행 파일 · DLL 옆에 두지 않는다. Shipping 은 배포 폴더(Bin) 밖 `Symbols/`,
-# Dev(Release 포함)는 `Bin/Symbols/` 다 — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
+# Dev(Release 포함)는 `Bin/Symbols/` 다. 모듈의 PDB 는 그 아래 성격 폴더다(`sw_set_module_bin_output`) — 디버거는 이미지에 박힌 PDB 절대 경로로 찾고, 핫 리로드는 `ModuleShadowCopy::findBuiltDebugSymbolPath` 로
 # 찾아 섀도 복사본 옆에 복사한다.
-# `Bin` 최상위에는 실행 파일만 둔다. 이 트리의 DLL(모듈 · 프로그램 모듈 · Engine 계열 · 호스트 코드 이미지)은 `Bin/Modules/`(`sw_get_module_output_dir`),
+# `Bin` 최상위에는 실행 파일만 둔다. 이 트리의 DLL(모듈 · 프로그램 모듈 · Engine 계열 · 호스트 코드 이미지)은 `Bin/Modules/<성격>/`(`sw_get_module_output_dir`),
 # 서드파티 DLL 은 `Bin/ThirdParty/`(`sw_deploy_module_runtime_dlls` · `sw_deploy_runtime_dependencies`)다 — 배치 규칙은 ModuleOutputs.cmake 머리말.
-# 검증 레이어(DLL + JSON)는 `Bin/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
+# 검증 레이어(DLL + JSON)는 `Bin/ThirdParty/VulkanLayers/` 다. `Bin` 최상위에 JSON 을 두지 않는다.
 if(SW_SHIPPING_BUILD)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Symbols")
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Symbols")
@@ -210,7 +209,7 @@ endif()
 # ------------------------------------------------------------------------------
 # 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
 # ------------------------------------------------------------------------------
-# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
+# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어 `ThirdParty/VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
 function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
 	if(NOT TARGET ${TARGET_NAME})
 		message(FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")
@@ -276,9 +275,9 @@ function(sw_apply_runtime_copies TARGET_NAME)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_keep_import_library_if_unchanged — SHARED 타깃의 임포트 라이브러리(`Lib/<타깃>.lib`)를 내용이 바뀔 때만 갱신한다(Windows).
+# sw_keep_import_library_if_unchanged — SHARED 타깃의 임포트 라이브러리(`Lib/<성격>/<타깃>.lib`)를 내용이 바뀔 때만 갱신한다(Windows).
 #   내보내기가 같아도 링크는 `.lib` 를 다시 써서 수정 시각이 바뀌고, 그것을 링크하는 DLL · 실행 파일이 전부 다시 링크된다
-#   (`Engine.cpp` 하나를 고쳐도 킷 · 게임 · 에디터 DLL 84 개). 링크가 임시 경로(`ImportLibraryStage/`)로 내보내게 하고 POST_BUILD 의
+#   (`Engine.cpp` 하나를 고쳐도 킷 · 게임 · 에디터 DLL 84 개). 링크가 타깃의 중간 폴더(`CMakeFiles/<타깃>.dir/ImportLibraryStage/`)로 내보내게 하고 POST_BUILD 의
 #   `copy_if_different` 가 옮긴다. 링크 규칙의 `RESTAT` 이 안 바뀐 출력을 보고 아래쪽 링크를 건너뛴다.
 #   `/IMPLIB` 는 CMake 가 `/implib:` 를 쓴 뒤의 링크 옵션이라 뒤쪽 값이 이긴다. 내보내기가 없는 MODULE 은 `.lib` 가 없으므로 SHARED 만 부른다.
 # ------------------------------------------------------------------------------
@@ -290,8 +289,10 @@ function(sw_keep_import_library_if_unchanged TARGET_NAME)
 	if(NOT target_type STREQUAL "SHARED_LIBRARY")
 		return()
 	endif()
-	set(stage_library "${CMAKE_BINARY_DIR}/ImportLibraryStage/${TARGET_NAME}.lib")
-	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/ImportLibraryStage")
+	get_target_property(target_binary_dir ${TARGET_NAME} BINARY_DIR)
+	set(stage_directory "${target_binary_dir}/CMakeFiles/${TARGET_NAME}.dir/ImportLibraryStage")
+	set(stage_library "${stage_directory}/${TARGET_NAME}.lib")
+	file(MAKE_DIRECTORY "${stage_directory}")
 	target_link_options(${TARGET_NAME} PRIVATE "/IMPLIB:${stage_library}")
 	add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
 		COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${stage_library}" "$<TARGET_LINKER_FILE:${TARGET_NAME}>"
@@ -301,4 +302,7 @@ endfunction()
 
 include("${CMAKE_CURRENT_LIST_DIR}/ModuleOutputs.cmake") # 모듈 산출물의 자리 · 낡은 산출물 지우기
 # 서드파티 폴더는 그 DLL 이 없는 구성(정적 서드파티 리눅스 배포)에도 둔다 — Windows 부트스트랩이 사용자 폴더로 등록하고(cmake/Templates/WindowsHostBootstrap.cpp.in) 쿠킹 지문(`--binaries`)이 늘 같은 폴더를 본다.
-file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_MODULE_FOLDER_NAME}" "${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}")
+file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_THIRD_PARTY_FOLDER_NAME}")
+foreach(group IN LISTS SW_MODULE_GROUPS)
+	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/Bin/${SW_MODULE_FOLDER_NAME}/${group}")
+endforeach()

@@ -5,9 +5,8 @@ Scripts/common/module_manifest.py
 링크와 include 경로를 함께 내는 자리). 쓰는 곳: 빌드 쪽 모듈 해석(`generators/resolve_modules.py` — CMake 는 JSON 을 읽지 않고 그 결과를 include 한다),
 타깃 · 모듈 include 경계(`common/target_rules.py`), 콘텐츠 모듈 검사(`verify/preflight/require_content_modules.py`).
 
-낱말(종류 · 플랫폼 · 구성 · 대상)은 런타임 열거형(`Source/Engine/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModulePlatform` · `ModuleConfiguration` · `ModuleTarget`)의
-열거자 이름이 정본이다 — 매니페스트를 리플렉션으로 읽는 C++ 이 받는 낱말이 곧 그 이름이다. 기본값(`_bEnabledByDefault` 켜짐 · `_minVersion` 0.0.0)은 런타임
-`ModuleCatalog::parseManifest` 도 들고, `ModuleCatalogTest.BuildAndRuntimeAgree` 가 두 해석을 견준다. 형식이 틀리면 `ConfigError` 로 멈춘다.
+종류 · 대상 낱말은 런타임 열거형(`Source/Engine/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModuleTarget`)의 열거자 이름이 정본이다 — 런타임이 모듈 표의
+종류 칸을 그 이름으로 읽는다. 매니페스트를 읽는 코드는 여기뿐이고 런타임은 빌드가 쓴 모듈 표만 읽는다. 형식이 틀리면 `ConfigError` 로 멈춘다.
 """
 
 from __future__ import annotations
@@ -23,11 +22,13 @@ from .project_paths import list_files_under
 MANIFEST_SUFFIX = ".module.json"
 CATALOG_HEADER = Path("Engine/Module/ModuleCatalog.h")   # `Source/` 기준
 MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", "_listModuleOverride")
-ENUM_NAMES = {"KINDS": "ModuleKind", "PLATFORMS": "ModulePlatform", "CONFIGURATIONS": "ModuleConfiguration", "TARGETS": "ModuleTarget"}
+ENUM_NAMES = {"KINDS": "ModuleKind", "TARGETS": "ModuleTarget"}
+PLATFORM_NAMES = ("Windows", "Linux", "Android", "Web")
+CONFIGURATION_NAMES = ("Dev", "Shipping")
 VERSION = re.compile(r"[0-9]+\.[0-9]+\.[0-9]+")
 ENUMERATOR = re.compile(r"^[ \t]*([A-Za-z_][A-Za-z0-9_]*)[ \t]*(ENUMERATOR[ \t]*\(.*\))?[ \t]*[,=]")
 DESKTOP_ONLY_KINDS = ("Editor", "EditorExtension")
-# 의존이 꺼지면 오류 대신 함께 꺼지는 종류(그 모듈만 없다) — 런타임 `ModuleCatalog` 의 isFollowerKind 와 같다. 쓰지 않는 키트를 살리는 쪽도 아니다.
+# 의존이 꺼지면 오류 대신 함께 꺼지는 종류(그 모듈만 없다). 쓰지 않는 키트를 살리는 쪽도 아니다.
 FOLLOWER_KINDS = ("EditorExtension", "DevFeature")
 # 키트 공유 모듈(`Game_<X>`)을 쓰면 서버 · 클라이언트 짝(`Game_Server_<X>` · `Game_Client_<X>`)도 켜진다. 빌드 쪽 쓰지 않는 키트 판정(`generate/resolve_modules.py` 의 collect_unused_kits)이 이 규칙을 쓴다.
 KIT_SHARED_MODULE = re.compile(r"Game_(?!(?:Server|Client|EditorPlugin)_)(.+)")
@@ -81,6 +82,7 @@ class ModuleManifest:
     list_dependency: tuple[str, ...]
     list_dependency_min_version: tuple[str, ...]
     list_override: tuple[tuple[str, bool], ...]   # 프로젝트의 켜기 / 끄기 표(게임 모듈만)
+    description: str = ""
 
     @property
     def list_enabled_override(self) -> tuple[str, ...]:
@@ -99,7 +101,9 @@ def read_enum_names(header_text: str, enum_name: str) -> list[str]:
 def read_module_words(source_dir: Path) -> dict[str, list[str]]:
     """매니페스트 낱말 표 — 키는 `ENUM_NAMES` 의 키(`KINDS` · `PLATFORMS` · `CONFIGURATIONS` · `TARGETS`)."""
     header_text = (source_dir / CATALOG_HEADER).read_text(encoding="utf-8")
-    return {key: read_enum_names(header_text, enum_name) for key, enum_name in ENUM_NAMES.items()}
+    words = {key: read_enum_names(header_text, enum_name) for key, enum_name in ENUM_NAMES.items()}
+    words["PLATFORMS"], words["CONFIGURATIONS"] = list(PLATFORM_NAMES), list(CONFIGURATION_NAMES)
+    return words
 
 
 def _read_words(data: dict, path: Path, key: str, label: str, allowed: list[str]) -> tuple[str, ...]:
@@ -139,7 +143,7 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
     folder = path.parent.relative_to(source_dir).as_posix()
     if (folder_problem := find_folder_problem(name, kind, folder)) is not None:
         raise ConfigError(path, folder_problem)
-    # 기본은 모든 플랫폼이고 `_listExcludedPlatform` 이 뺀다(언리얼 `PlatformDenyList`). 에디터 · 에디터 확장은 데스크톱 전용이다 — 런타임 `ModuleCatalog::computePlatformMask` 와 같은 규칙.
+    # 기본은 모든 플랫폼이고 `_listExcludedPlatform` 이 뺀다(언리얼 `PlatformDenyList`). 에디터 · 에디터 확장은 데스크톱 전용이다.
     list_platform = list(words["PLATFORMS"])
     if "_listExcludedPlatform" in data:
         excluded = _read_words(data, path, "_listExcludedPlatform", "platform", words["PLATFORMS"])
@@ -159,7 +163,7 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
             raise ConfigError(path, f"_listDependency '{entry['_name']}' 의 _minVersion 은 'major.minor.patch' 다")
         list_dependency.append(entry["_name"])
         list_min_version.append(min_version)
-    # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈). 개발 기능도 Dev 전용이다 — 런타임 `ModuleCatalog::parseManifest` 와 같은 검사.
+    # 에디터 확장은 Dev 전용이고 EditorModule 에 의존한다(언리얼 Type "Editor" 모듈). 개발 기능도 Dev 전용이다.
     if kind == "DevFeature" and list_configuration != ("Dev",):
         raise ConfigError(path, 'DevFeature 모듈은 Dev 에서만 짓는다(_listConfiguration ["Dev"])')
     if kind == "EditorExtension":
@@ -175,8 +179,12 @@ def read_module_manifest(path: Path, source_dir: Path, words: dict[str, list[str
             if not isinstance(entry, dict) or not isinstance(entry.get("_name"), str) or "_bEnabled" not in entry:
                 raise ConfigError(path, "_listModuleOverride 의 줄마다 _name 과 _bEnabled 가 있어야 한다")
             list_override.append((entry["_name"], _read_bool(entry["_bEnabled"], path, "_bEnabled")))
+    description = data.get("_description", "")
+    if not isinstance(description, str):
+        raise ConfigError(path, "_description 은 글이다")
     return ModuleManifest(path, name, kind, folder, version, tuple(list_platform), list_configuration, list_target,
-                          _read_bool(data.get("_bEnabledByDefault", True), path, "_bEnabledByDefault"), tuple(list_dependency), tuple(list_min_version), tuple(list_override))
+                          _read_bool(data.get("_bEnabledByDefault", True), path, "_bEnabledByDefault"), tuple(list_dependency), tuple(list_min_version), tuple(list_override),
+                          description)
 
 
 def read_module_manifests(source_dir: Path) -> list[ModuleManifest]:

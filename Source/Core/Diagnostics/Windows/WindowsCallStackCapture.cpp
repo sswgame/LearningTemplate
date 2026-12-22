@@ -18,7 +18,7 @@ namespace sw
         mutex s_symbolMutex{};
 
         /**
-         * @brief 실행 파일 폴더와 `<Bin>/Symbols` 를 심볼 검색 경로에 더합니다.
+         * @brief 실행 파일 폴더와 `<Bin>/Symbols` 의 하위 폴더를 심볼 검색 경로에 더합니다.
          * @details Release · Shipping 은 PDB 이름만 적어 링크한다(`/PDBALTPATH:%_PDB%` — 빌드 기계 경로가 배포물에 새지 않게). 그러면 DbgHelp 는 기본 검색 경로
          *          (작업 폴더 · `_NT_SYMBOL_PATH`)에서만 찾는데, 테스트 실행 파일은 `TestBin` 에 있고 작업 폴더는 `Bin` 이라 스택이 주소로만 남는다.
          */
@@ -50,11 +50,15 @@ namespace sw
             if ( searchPath.empty() == false )
                 searchPath += L";";
             searchPath += pExecutableFolder;
-            // Dev 빌드는 PDB 를 `Bin/Symbols` 에 낸다(모듈 DLL 은 `Bin/Modules`) — 그 폴더도 추가한다.
-            const wstring symbolFolder = StringUtil::utf8ToUTF16(
-                PathText::toNativeSeparators( ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder ).str() ).c_str() );
-            searchPath += L";";
-            searchPath += symbolFolder;
+            // Dev 빌드는 PDB 를 `Bin/Symbols` 와 그 성격 폴더(모듈 것)에 낸다 — DbgHelp 는 하위 폴더를 훑지 않는다.
+            const AbsolutePath   symbolFolder = ProcessRoots::get()._binary.join( DynamicLibrary::kSymbolFolder );
+            vector<AbsolutePath> listSymbolFolder{ symbolFolder };
+            (void)FileUtil::collectFolders( symbolFolder, listSymbolFolder, ScanDepth::TopOnly ); // 폴더가 없는 배포본은 뿌리 경로만 남는다
+            for ( const AbsolutePath& folder : listSymbolFolder )
+            {
+                searchPath += L";";
+                searchPath += StringUtil::utf8ToUTF16( PathText::toNativeSeparators( folder.str() ).c_str() );
+            }
             (void)SymSetSearchPathW( process, searchPath.c_str() );
         }
     } // namespace

@@ -1,53 +1,75 @@
 # ==============================================================================
 # @file cmake/Modules/Build/ModuleOutputs.cmake
-# @brief `Bin` 의 배치(실행 파일 · `Bin/Modules` · `Bin/ThirdParty`)와, 이 트리가 짓는 이미지의 낡은 산출물을 configure 때 지우기
+# @brief `Bin` 의 배치(실행 파일 · `Bin/Modules/<성격>` · `Bin/ThirdParty`)와, 이 트리가 짓는 이미지의 낡은 산출물을 configure 때 지우기
 # ==============================================================================
 # 함수만 정의한다. 스크립트 모드(`cmake -P`) 테스트도 include 한다(Test/Integration/Build/RunStaleModuleOutputs.cmake).
 include_guard(GLOBAL)
 
 # `Bin` 최상위에는 실행 파일만 두고 DLL 을 두지 않는다(사용자 결정 2026-12-20). 폴더 이름은 C++ 의 `DynamicLibrary::kModuleFolder` · `kThirdPartyFolder` 와 같아야 한다.
-#   Modules    : 이 트리가 짓는 공유 라이브러리 전부 — 모듈, Engine 계열 · Windows 호스트 코드 이미지(`SW_ENGINE_LIBRARY_NAMES`).
+#   Modules    : 이 트리가 짓는 공유 라이브러리 전부. 성격별 하위 폴더(`SW_MODULE_GROUPS`, `sw_get_module_group`)에 둔다 — `Lib` · `Symbols` 도 같은 이름이다.
 #   ThirdParty : 서드파티 DLL 한 벌(vcpkg · DXC · Tracy)과 쿠킹 도구 tint.
 # OS 는 실행 파일의 정적 import 를 실행 파일 폴더 · 시스템 폴더에서만 찾는다. 그래서 Windows 실행 파일은 시스템 DLL 만 import 하는 부트스트랩이다(`sw_add_host_executable`).
 set(SW_MODULE_FOLDER_NAME Modules)
 set(SW_THIRD_PARTY_FOLDER_NAME ThirdParty)
+# 성격별 하위 폴더다. 키트마다 만들지 않는다(언리얼 `Binaries` 의 Engine · Plugins 구분 자리). C++ 로더는 이름을 적지 않고 `Bin/Modules` 의 하위 폴더를 훑고,
+# Windows 부트스트랩 · 쿠킹 지문 · 낡은 산출물 지우기는 이 목록을 받는다.
+set(SW_MODULE_GROUPS Engine RHI Editor Dev Game)
 
 # 매니페스트가 없는 프로그램 모듈(`ProgramModule` — 도구 실행 파일이 이름으로 올리는 DLL). 이 목록에 없고 매니페스트도 없는 타깃은 `sw_get_module_output_dir` 이 멈춘다.
 # `Bin/Modules` 에 두므로 낡은 산출물 지우기(`sw_find_stale_module_outputs`)도 이 이름을 안다(모르는 파일 경고 · 옛 `Bin` 자리 지우기).
 set(SW_PROGRAM_MODULE_NAMES OnlineLoadBotCore FuzzSaveHeaderCore)
 # 모듈 팩토리를 거치지 않는 공유 라이브러리(`sw_add_bin_library`) — Engine 계열과 Windows 호스트 실행 파일의 코드 이미지(`<실행 파일>Main`, `sw_add_host_executable`).
 set(SW_ENGINE_LIBRARY_NAMES Engine ModuleManager DevTools EngineDev AppMain ServerMain OnlineLoadBotMain)
+set(SW_DEV_ENGINE_LIBRARY_NAMES DevTools EngineDev) # 위 목록 가운데 `Dev` 폴더에 두는 것. 나머지는 `Engine`
 
 # 빌드가 더는 만들지 않는 `Bin` 최상위 파일(옛 자리) — configure 때 지운다. 팩 밖 JSON 이 산출 폴더에 남지 않게 한다.
 #   ClientOnlyTypes.json : 표를 Engine 이미지에 굽는 방식(`ClientOnlyTypeNames.gen.h`)으로 바뀐 뒤 아무도 쓰지 않는다.
 #   NodeEditor.json      : imgui-node-editor `Config` 의 기본 설정 파일 이름(작업 폴더에 쓴다). 지금은 `EditorNodeGraph::ensureContext` 가 늘 끈다.
-#   VkLayer_khronos_validation.(json|dll) : `Bin/VulkanLayers/` 로 옮겼다(`sw_copy_vulkan_validation_runtime`).
+#   VkLayer_khronos_validation.(json|dll) : `Bin/ThirdParty/VulkanLayers/` 로 옮겼다(`sw_copy_vulkan_validation_runtime`).
 #   libdxcompiler.so · libdxil.so · tint · tint.exe : `Bin/ThirdParty/` 로 옮겼다. Windows 의 `Bin` 최상위 DLL 은 이름을 적지 않고 모두 옛 자리로 본다(`sw_find_stale_module_outputs`).
 set(SW_RETIRED_BIN_FILES ClientOnlyTypes.json NodeEditor.json VkLayer_khronos_validation.json VkLayer_khronos_validation.dll
 	libdxcompiler.so libdxil.so tint tint.exe)
 # `Bin` 최상위에 남는 DLL — 실행 파일의 import 라 OS 가 실행 파일 폴더에서만 찾는다. ASan 구성의 런타임(계측한 실행 파일이 import 한다, Sanitizer.cmake)뿐이다.
 set(SW_BIN_TOP_LEVEL_DLL_REGEX "^clang_rt\\.asan_dynamic-[a-z0-9_]+\\.dll$")
 
-# 모듈 MODULE_NAME 의 산출물 폴더를 OUT_VAR 에. 모든 모듈(GameFramework · GameFrameworkDev 포함) · 프로그램 모듈 · Engine 계열은 `Bin/Modules/` 다.
-# 그 import 는 로더(`DynamicLibrary::loadAt` — 그 폴더와 사용자 폴더 `Bin/ThirdParty` · `Bin/Modules`)가 찾는다.
-function(sw_get_module_output_dir MODULE_NAME OUT_VAR)
+# 모듈 MODULE_NAME 의 성격(`SW_MODULE_GROUPS` 하나)을 OUT_VAR 에. 모듈은 매니페스트 `_kind` 로, 매니페스트 없는 것은 위 두 목록으로 정한다.
+function(sw_get_module_group MODULE_NAME OUT_VAR)
 	get_property(kind GLOBAL PROPERTY SW_MODULE_${MODULE_NAME}_KIND)
-	if(NOT kind AND NOT MODULE_NAME IN_LIST SW_PROGRAM_MODULE_NAMES AND NOT MODULE_NAME IN_LIST SW_ENGINE_LIBRARY_NAMES)
-		message(FATAL_ERROR "sw_get_module_output_dir: module '${MODULE_NAME}' has no manifest kind - add ${MODULE_NAME}.module.json with \"_kind\" (or list a manifest-less library in SW_PROGRAM_MODULE_NAMES or SW_ENGINE_LIBRARY_NAMES)")
+	if(MODULE_NAME IN_LIST SW_PROGRAM_MODULE_NAMES OR MODULE_NAME IN_LIST SW_DEV_ENGINE_LIBRARY_NAMES)
+		set(group Dev)
+	elseif(MODULE_NAME IN_LIST SW_ENGINE_LIBRARY_NAMES)
+		set(group Engine)
+	elseif(kind STREQUAL "DevFeature")
+		set(group Dev)
+	elseif(kind STREQUAL "RHI")
+		set(group RHI)
+	elseif(kind MATCHES "^(Editor|EditorExtension)$")
+		set(group Editor)
+	elseif(kind MATCHES "^(GameFramework|Kit|Game)$")
+		set(group Game)
+	else()
+		message(FATAL_ERROR "sw_get_module_group: module '${MODULE_NAME}' has no output group for manifest kind '${kind}' - add ${MODULE_NAME}.module.json with a known \"_kind\" (or list a manifest-less library in SW_PROGRAM_MODULE_NAMES or SW_ENGINE_LIBRARY_NAMES)")
 	endif()
-	set(${OUT_VAR} "${CMAKE_BINARY_DIR}/Bin/${SW_MODULE_FOLDER_NAME}" PARENT_SCOPE)
+	set(${OUT_VAR} ${group} PARENT_SCOPE)
+endfunction()
+
+# 모듈 MODULE_NAME 의 산출물 폴더 `Bin/Modules/<성격>` 을 OUT_VAR 에. 다른 폴더의 import 는 로더(`DynamicLibrary::loadAt`)가
+# 부트스트랩이 등록한 사용자 폴더(성격 폴더마다 하나 · `Bin/ThirdParty`)에서, Linux 는 RPATH 로 찾는다.
+function(sw_get_module_output_dir MODULE_NAME OUT_VAR)
+	sw_get_module_group(${MODULE_NAME} group)
+	set(${OUT_VAR} "${CMAKE_BINARY_DIR}/Bin/${SW_MODULE_FOLDER_NAME}/${group}" PARENT_SCOPE)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# sw_find_stale_module_outputs — `Bin` · `Bin/Modules` 에서 지울 파일(OUT_STALE)과 모르는 이미지 파일(OUT_UNKNOWN)을 고른다.
+# sw_find_stale_module_outputs — `Bin` · `Bin/Modules` · `Bin/Modules/<성격>` 에서 지울 파일(OUT_STALE)과 모르는 이미지 파일(OUT_UNKNOWN)을 고른다.
 #   지우는 것은 빌드가 만든 것으로 기록된 것뿐이다(ninja `-t cleandead`, UBT `.target` 영수증과 같은 기준). 기록은 이 트리의 매니페스트 명단 `SW_MODULE_NAMES`
 #   · 프로그램 모듈 · Engine 계열 명단과 배치 규칙(`Bin` 최상위에 DLL 이 없다)이다.
 #     - 명단의 이미지 가운데 꺼졌거나(ACTIVE_MODULES 밖) 제 폴더(`sw_get_module_output_dir`) 밖에 있는 것
-#     - `Bin` 의 명단 모듈 매니페스트(`<모듈>.module.json`, 제 자리는 `Bin/Modules`)
+#     - 위 폴더들의 명단 모듈 매니페스트 사본(`<모듈>.module.json` — 실행은 모듈 표를 읽는다)
 #     - `Bin` 의 옛 자리 파일(`SW_RETIRED_BIN_FILES`)과 `Bin` 최상위 DLL(`SW_BIN_TOP_LEVEL_DLL_REGEX` 밖 — 옛 배치에서 vcpkg applocal 이 실행 파일 옆에 둔 사본)
-#     - `Bin/ThirdParty` 에 같은 이름이 있는 `Bin/Modules` 의 DLL(옛 applocal 이 모듈 옆에 둔 두 번째 사본)
-#     - `Bin/Symbols` 에 같은 이름이 있는 `Bin` 의 PDB(링크 PDB 의 옛 자리)
-#   그 밖의 명단 밖 이미지는 무엇이 만들었는지 모르므로 지우지 않는다. `Bin/Modules` 의 것만 OUT_UNKNOWN 으로 알린다(`Bin` 에는 실행 파일이 산다).
+#     - `Bin/ThirdParty` 에 같은 이름이 있는 `Bin/Modules` 아래의 DLL(옛 applocal 이 모듈 옆에 둔 두 번째 사본)
+#     - `Bin/Symbols/<성격>` 에 같은 이름이 있는 `Bin` 의 PDB(링크 PDB 의 옛 자리)
+#   그 밖의 명단 밖 이미지는 무엇이 만들었는지 모르므로 지우지 않는다. `Bin/Modules` 아래의 것만 OUT_UNKNOWN 으로 알린다(`Bin` 에는 실행 파일이 산다).
 #   리눅스 이미지 이름의 `lib` 는 플랫폼 접두(CMAKE_SHARED_LIBRARY_PREFIX · CMAKE_SHARED_MODULE_PREFIX)를 붙인 이름으로 맞춘다.
 # ------------------------------------------------------------------------------
 function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
@@ -66,7 +88,16 @@ function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
 
 	set(list_stale "")
 	set(list_unknown "")
-	file(GLOB list_module_folder_file LIST_DIRECTORIES false "${module_dir}/*")
+	set(list_module_folder_pattern "${module_dir}/*") # 뿌리는 하위 폴더를 두기 전의 옛 자리다
+	foreach(group IN LISTS SW_MODULE_GROUPS)
+		list(APPEND list_module_folder_pattern "${module_dir}/${group}/*")
+	endforeach()
+	file(GLOB list_module_folder_file LIST_DIRECTORIES false ${list_module_folder_pattern})
+	file(GLOB list_symbol_file LIST_DIRECTORIES false "${bin_dir}/Symbols/*/*.pdb")
+	foreach(path IN LISTS list_symbol_file)
+		get_filename_component(file_name "${path}" NAME)
+		set("symbol_of_${file_name}" "${path}")
+	endforeach()
 	file(GLOB list_bin_file LIST_DIRECTORIES false "${bin_dir}/*")
 	foreach(path IN LISTS list_module_folder_file list_bin_file)
 		get_filename_component(directory "${path}" DIRECTORY)
@@ -74,11 +105,11 @@ function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
 		get_filename_component(stem "${path}" NAME_WE)
 		get_filename_component(suffix "${path}" LAST_EXT)
 		string(TOLOWER "${suffix}" suffix)
-		if(directory STREQUAL bin_dir AND (DEFINED "manifest_of_${file_name}" OR file_name IN_LIST SW_RETIRED_BIN_FILES))
+		if(DEFINED "manifest_of_${file_name}" OR (directory STREQUAL bin_dir AND file_name IN_LIST SW_RETIRED_BIN_FILES))
 			list(APPEND list_stale "${path}")
 		elseif(NOT suffix IN_LIST image_suffixes)
 			continue()
-		elseif(directory STREQUAL bin_dir AND suffix STREQUAL ".pdb" AND EXISTS "${bin_dir}/Symbols/${file_name}")
+		elseif(directory STREQUAL bin_dir AND suffix STREQUAL ".pdb" AND DEFINED "symbol_of_${file_name}")
 			list(APPEND list_stale "${path}")
 		elseif(DEFINED "module_of_${stem}")
 			set(module "${module_of_${stem}}")
@@ -91,7 +122,7 @@ function(sw_find_stale_module_outputs ACTIVE_MODULES OUT_STALE OUT_UNKNOWN)
 			endif()
 		elseif(directory STREQUAL bin_dir AND suffix STREQUAL ".dll" AND NOT file_name MATCHES "${SW_BIN_TOP_LEVEL_DLL_REGEX}")
 			list(APPEND list_stale "${path}")
-		elseif(directory STREQUAL module_dir AND suffix STREQUAL ".dll" AND EXISTS "${third_party_dir}/${file_name}")
+		elseif(NOT directory STREQUAL bin_dir AND suffix STREQUAL ".dll" AND EXISTS "${third_party_dir}/${file_name}")
 			list(APPEND list_stale "${path}")
 		elseif(NOT directory STREQUAL bin_dir)
 			list(APPEND list_unknown "${path}")

@@ -179,6 +179,7 @@ endforeach()
 add_library(Core STATIC ${list_core_object_file})
 set_target_properties(Core PROPERTIES
 	FOLDER "Source"
+	ARCHIVE_OUTPUT_DIRECTORY "${CMAKE_BINARY_DIR}/Lib/Engine$<0:>" # 모듈 산출물과 같은 성격 폴더(ModuleOutputs.cmake)
 )
 target_link_libraries(Core PUBLIC sw_public_source_includes)
 target_link_libraries(Core PUBLIC sw_third_party_includes)

@@ -4,6 +4,7 @@
  * @details 패널(`ModulesPanel`)은 표 · 상세 · 확인 창을 그리고 검색 글 · 팝업 열기만 든다 — 계층 · 인스펙터 `Model/` 과 같은 선이다
  *          (언리얼 Plugins 창이 `IPluginManager` 데이터와 Slate 화면을 나누는 것과 같다). 쓰는 곳은 `Source/Game/Samples/<활성 게임>/SWGame.module.json` 의 `_listModuleOverride` 이고,
  *          적용은 Build(매니페스트가 구성 의존이라 ninja 가 다시 구성한다) 뒤 다시 시작이다.
+ *          미리보기는 모듈 표의 `resolve` 명령(빌드가 쓰는 생성기)을 다시 돌려 얻는다 — 해석 규칙은 C++ 에 없다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -28,12 +29,12 @@ namespace sw::editor
         Count
     };
 
-    /** @brief 카탈로그 폴더 하나를 읽고 해석한 결과입니다. */
+    /** @brief 모듈 표 하나를 읽고 이 실행의 대상으로 고른 결과입니다. */
     struct ModuleCatalogSnapshot
     {
         ModuleCatalog    _catalog{};
         ModuleResolution _resolution{}; ///< 읽기에 실패하면 비어 있다(옛 해석을 남기지 않는다)
-        string           _loadError{};  ///< 읽기 · 해석이 실패한 까닭. 성공이면 비어 있다
+        string           _loadError{};  ///< 표 읽기가 실패한 까닭. 성공이면 비어 있다
     };
 
     /** @brief 표 한 줄에 그릴 값입니다. 카탈로그를 받을 때 한 번 만든다(켜짐 · 꺼진 까닭 · 버전 글을 프레임마다 선형 탐색 · 문자열 조립으로 다시 얻지 않는다). */
@@ -60,14 +61,14 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         // 1) 카탈로그
         // ------------------------------------------------------------------------------
-        /** @brief `Bin/Modules` 의 카탈로그를 워커에서 다시 읽고 해석하게 합니다. 결과는 `pollReload` 가 받는다 — 그 앞까지 지난 결과가 남는다. */
+        /** @brief 모듈 표를 워커에서 다시 읽게 합니다. 결과는 `pollReload` 가 받는다 — 그 앞까지 지난 결과가 남는다. */
         void requestReload();
         /** @brief 끝난 다시 읽기를 받아들입니다. 패널이 그리기마다 부릅니다. 실패했으면 `getLoadError` 가 이유입니다. */
         void pollReload();
-        /** @brief 카탈로그를 한 번 읽었으면 true 입니다(폴더가 비었어도). */
+        /** @brief 카탈로그를 한 번 읽었으면 true 입니다(모듈이 없어도). */
         bool isReady() const { return _bLoaded == SW_TRUE; }
-        /** @brief 카탈로그 폴더 @p folder 를 이 자리에서 읽고 받아들입니다(테스트는 빈 폴더에 매니페스트를 써서 넘긴다). */
-        void                    reloadFrom( const AbsolutePath& folder );
+        /** @brief 모듈 표 @p tablePath 를 이 자리에서 읽고 받아들입니다(테스트는 표를 써서 넘긴다). */
+        void                    reloadFrom( const AbsolutePath& tablePath );
         const string&           getLoadError() const { return _loadError; }
         const ModuleCatalog&    getCatalog() const { return _catalog; }
         const ModuleResolution& getResolution() const { return _resolution; }
@@ -104,6 +105,8 @@ namespace sw::editor
 
         /** @brief @p moduleName 을 @p bEnabled 로 바꿀 때 함께 바뀌는 모듈을 미리 봅니다. 그래프가 깨지면 로그를 남기고 false(묻지 않는다)입니다. */
         [[nodiscard]] bool requestToggle( const string& moduleName, bool bEnabled );
+        /** @brief 바꾼 뒤의 카탈로그 @p after 와 지금 해석을 견줘 미리보기를 엽니다(`requestToggle` 이 생성기 출력으로 부른다). */
+        void showPreview( const string& moduleName, bool bEnabled, const ModuleCatalog& after );
         /** @brief 미리보기 중인 바꿈을 프로젝트 매니페스트에 씁니다. 성공하면 "다시 빌드" 띠가 켜진다. 성공 여부와 관계없이 미리보기를 닫는다. */
         void applyPending();
         /** @brief `applyPending` 과 같되 프로젝트 매니페스트 경로 @p path 를 받습니다(테스트가 소스 트리의 매니페스트를 고치지 않게 한다). */
@@ -124,7 +127,7 @@ namespace sw::editor
         [[nodiscard]] bool writeProjectOverride( const AbsolutePath& path );
 
     private:
-        /// 카탈로그 폴더를 워커에서 읽는다 — 매니페스트는 모듈마다 파일 하나(100 개 넘음)라 키트가 늘수록 첫 그리기가 느려졌다
+        /// 모듈 표를 워커에서 읽는다
         EditorBackgroundJob<AbsolutePath, ModuleCatalogSnapshot> _loadJob;
         ModuleCatalog                                            _catalog;
         ModuleResolution                                         _resolution;

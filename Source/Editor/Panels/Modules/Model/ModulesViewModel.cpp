@@ -6,8 +6,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
-#include "Core/Module/DynamicLibrary.h"
+#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
+#include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
@@ -37,43 +38,65 @@ namespace sw::editor
                 if ( gameName.empty() )
                     return nullopt;
                 StringBuilder<constant::buffer::kMax512> manifestPath; // 게임 이름은 실행 인자라 길이를 모른다. 잘린 경로를 읽지 않게 힙으로 늘린다
-                manifestPath.appendFormat( "Source/Game/Samples/%#/%#%#", gameName, config::kTargetGameModule, ModuleCatalog::kManifestExtension );
+                manifestPath.appendFormat( "Source/Game/Samples/%#/%#%#", gameName, config::kTargetGameModule, ".module.json" );
                 return AbsolutePath::tryResolve( manifestPath.view(), ProcessRoots::get()._project );
             }
 
-            /** @brief 이 실행이 모듈을 올린 조건입니다(`ModuleCatalogLoader` 와 같다). 기본값(Windows · 양쪽 대상)으로 풀면 다른 플랫폼에서 창이 실제와 다른 켜짐을 보인다. */
-            static ModuleResolveContext makeResolveContext()
+            /** @brief 모듈 표 @p tablePath 를 읽고 이 실행의 대상으로 고릅니다. 실패하면 경고를 남기고 해석을 비웁니다. 워커에서도 부른다(읽는 것은 인자와 빌드 상수뿐이다). */
+            static ModuleCatalogSnapshot loadSnapshot( const AbsolutePath& tablePath )
             {
-                ModuleResolveContext context{};
-                context._platform      = ModuleCatalog::getCurrentPlatform();
-                context._configuration = ModuleCatalog::getCurrentConfiguration();
-                context._projectModule = config::kTargetGameModule;
-                context._targetMask    = ModuleCatalog::getBuildTargetMask();
-                return context;
-            }
-
-            /** @brief 폴더 @p folder 의 카탈로그를 읽고 해석합니다. 실패하면 경고를 남기고 해석을 비웁니다. 워커에서도 부른다(읽는 것은 인자와 빌드 상수뿐이다). */
-            static ModuleCatalogSnapshot loadSnapshot( const AbsolutePath& folder )
-            {
-                ModuleCatalogSnapshot      snapshot;
-                const ModuleResolveContext context = makeResolveContext();
-                expected<void>             loaded  = snapshot._catalog.loadFolder( folder );
+                ModuleCatalogSnapshot snapshot;
+                const expected<void>  loaded = snapshot._catalog.loadTable( tablePath );
                 if ( loaded.has_value() )
-                    loaded = snapshot._catalog.resolve( context, snapshot._resolution );
-                if ( loaded.has_value() )
+                {
+                    snapshot._catalog.select( ModuleCatalog::getBuildTargetMask(), snapshot._resolution );
                     return snapshot;
-                snapshot._resolution = ModuleResolution{};
-                snapshot._loadError  = toString( loaded.error() );
-                SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the catalog in %# could not be resolved - %#", string( folder.str() ).c_str(), snapshot._loadError.c_str() );
+                }
+                snapshot._loadError = toString( loaded.error() );
+                SW_LOG_WARNING_ID( "ModulesPanel.ModulesCatalogCouldNot", "Modules: the module table %# could not be read - %#", string( tablePath.str() ).c_str(), snapshot._loadError.c_str() );
                 return snapshot;
             }
 
+            /**
+             * @brief 표의 `resolve` 명령에 `--preview <모듈>=on|off` 를 붙여 생성기를 돌리고, 바꾼 뒤의 `module` 줄을 @p outTable 에 모읍니다.
+             * @return 띄우지 못했거나 해석이 실패하면(순환 · 꺼진 의존) 생성기의 출력을 담은 오류입니다.
+             */
+            static expected<void> runPreview( const vector<string>& listCommand, const string& moduleName, bool bEnabled, string& outTable )
+            {
+                if ( listCommand.empty() )
+                    return unexpected( Error{ ErrorKind::NotFound, "the module table has no resolve command", moduleName } );
+                const optional<AbsolutePath> program = AbsolutePath::tryResolve( listCommand[0], ProcessRoots::get()._project );
+                if ( program.has_value() == false )
+                    return unexpected( Error{ ErrorKind::InvalidArgument, "the resolve command has a bad program path", listCommand[0] } );
+                vector<string> listArgument( listCommand.begin() + 1, listCommand.end() );
+                listArgument.push_back( "--preview" );
+                string toggle = moduleName;
+                toggle += bEnabled ? "=on" : "=off";
+                listArgument.push_back( std::move( toggle ) );
+
+                ProcessParams params;
+                params._workingFolder = ProcessRoots::get()._project.str();
+                string     output;
+                const auto collectLine = [&outTable, &output]( string_view line )
+                {
+                    string& target = StringUtil::startsWith( line, "module\t" ) ? outTable : output;
+                    target += line;
+                    target += '\n';
+                };
+                const expected<int32> exitCode = Process::execute( ProcessCommand::at( *program, std::move( listArgument ) ), params, SW_DELEGATE_LAMBDA( ProcessOutputDelegate, collectLine ) );
+                if ( exitCode.has_value() == false )
+                    return unexpected( exitCode.error() );
+                if ( *exitCode != 0 )
+                    return unexpected( Error{ ErrorKind::ExternalFailure, "the toggle does not resolve", output } );
+                return {};
+            }
+
             /** @brief 카탈로그 읽기 잡의 워커 본문입니다(`EditorBackgroundJob::start`). 종료가 시작됐으면 읽지 않는다. */
-            static optional<ModuleCatalogSnapshot> loadSnapshotJob( const AbsolutePath& folder, const StopToken& stopToken )
+            static optional<ModuleCatalogSnapshot> loadSnapshotJob( const AbsolutePath& tablePath, const StopToken& stopToken )
             {
                 if ( stopToken.isStopRequested() )
                     return nullopt;
-                return loadSnapshot( folder );
+                return loadSnapshot( tablePath );
             }
         };
     } // namespace
@@ -98,7 +121,7 @@ namespace sw::editor
 
     void ModulesViewModel::requestReload()
     {
-        _loadJob.start<&ModulesViewModelInternal::loadSnapshotJob>( "ModuleCatalogLoad", DynamicLibrary::getModuleFolder() );
+        _loadJob.start<&ModulesViewModelInternal::loadSnapshotJob>( "ModuleCatalogLoad", ModuleCatalog::findTablePath() );
     }
 
     void ModulesViewModel::pollReload()
@@ -108,9 +131,9 @@ namespace sw::editor
             applySnapshot( std::move( snapshot ) );
     }
 
-    void ModulesViewModel::reloadFrom( const AbsolutePath& folder )
+    void ModulesViewModel::reloadFrom( const AbsolutePath& tablePath )
     {
-        applySnapshot( ModulesViewModelInternal::loadSnapshot( folder ) );
+        applySnapshot( ModulesViewModelInternal::loadSnapshot( tablePath ) );
     }
 
     void ModulesViewModel::applySnapshot( ModuleCatalogSnapshot&& snapshot )
@@ -160,7 +183,7 @@ namespace sw::editor
     {
         if ( _selectedModule.empty() )
             return false;
-        if ( EditorModuleDetail::makeDetail( _catalog, string_view{ config::kTargetGameModule }, _selectedModule, outDetail ) == false )
+        if ( EditorModuleDetail::makeDetail( _catalog, _selectedModule, outDetail ) == false )
         {
             _selectedModule.clear(); // 새로 고침으로 사라진 모듈
             return false;
@@ -170,16 +193,29 @@ namespace sw::editor
 
     bool ModulesViewModel::requestToggle( const string& moduleName, bool bEnabled )
     {
-        _pendingModule               = moduleName;
-        _bPendingEnabled             = bEnabled;
-        const expected<void> preview = EditorModuleDetail::previewToggle( _catalog, ModulesViewModelInternal::makeResolveContext(), moduleName, bEnabled, _listNewlyInactive, _listNewlyActive );
+        // shortcut: 생성기를 이 스레드에서 기다린다(누를 때 한 번), 창이 눈에 띄게 멈추면 `EditorBackgroundJob` 으로 옮긴다
+        string         table;
+        expected<void> preview = ModulesViewModelInternal::runPreview( _catalog.getPreviewCommand(), moduleName, bEnabled, table );
+        ModuleCatalog  after;
+        if ( preview.has_value() )
+            preview = after.parseTable( table, {} );
         if ( preview.has_value() == false )
         {
             SW_LOG_WARNING_ID( "ModulesPanel.ModulesTurningBreaksModule", "Modules: turning %# %# breaks the module graph - %#", moduleName.c_str(), bEnabled ? "on" : "off", preview.error() );
             _pendingModule.clear();
             return false;
         }
+        showPreview( moduleName, bEnabled, after );
         return true;
+    }
+
+    void ModulesViewModel::showPreview( const string& moduleName, bool bEnabled, const ModuleCatalog& after )
+    {
+        _pendingModule   = moduleName;
+        _bPendingEnabled = bEnabled;
+        ModuleResolution afterResolution;
+        after.select( ModuleCatalog::getBuildTargetMask(), afterResolution );
+        EditorModuleDetail::diffResolution( _resolution, afterResolution, _listNewlyInactive, _listNewlyActive );
     }
 
     void ModulesViewModel::applyPending()

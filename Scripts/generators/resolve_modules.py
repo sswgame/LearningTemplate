@@ -1,22 +1,28 @@
 """
 Scripts/generators/resolve_modules.py
 
-빌드 쪽 모듈 해석 한 벌. 매니페스트(`common/module_manifest.py` 가 읽고 검사한 모델)를 이 구성(플랫폼 · 구성 · 빌드 타깃 · 정적 RHI)으로 해석해
-켜짐 · 꺼진 까닭 · 적재 순서 · `Bin/Modules` 에 둘 매니페스트를 `ModuleResolution.cmake` 로 쓴다. CMake(`cmake/Modules/Build/ModuleManifest.cmake`)는 그 파일을
-include 해 전역 속성을 얻을 뿐 규칙을 다시 들지 않는다. 언리얼 UBT 가 `.Build.cs` · `.uplugin` 을 한 번 해석해 빌드에 넘기는 자리다.
+모듈 해석 한 벌. 매니페스트(`common/module_manifest.py` 가 읽고 검사한 모델)를 이 구성(플랫폼 · 구성 · 빌드 타깃 · 정적 RHI)으로 해석해
+CMake 가 include 하는 `ModuleResolution.cmake` 와 실행이 읽는 모듈 표(`Bin/ModuleTable.txt`)를 쓴다. 런타임(`Engine/Module/ModuleCatalog`)은 표를 읽을 뿐 다시
+해석하지 않는다(언리얼 UBT 가 실행 파일 옆 `.modules` 를 쓰고 엔진이 읽는 자리). 에디터 모듈 창의 켜기 / 끄기 미리 보기는 표의 `resolve` 줄에 `--preview` 를 붙여
+이 생성기를 다시 부른다.
 
-런타임 해석(`Engine/Module/ModuleCatalog.cpp` 의 `ModuleCatalog::resolve`)은 남는다. App 은 실행 대상(Client · Server)으로 다시 해석하고 에디터 모듈 창은
-켜고 끄기를 미리 보기 때문이다(언리얼 `FPluginManager` 자리). 두 해석이 같은지는 `ModuleCatalogTest.BuildAndRuntimeAgree` 가 `ResolvedModules.txt` 로 견준다.
+모듈 표는 탭으로 나눈 UTF-8 줄이다(C++ 읽기: `ModuleCatalog::parseTable`, 앞 두 줄은 `ProcessRoots`).
+  source <소스 트리>
+  game <게임>
+  resolve <파이썬> <인자>…                 (동적 모듈 구성만. 작업 폴더는 소스 트리)
+  module <이름> <종류> <판> <기본 켜짐 0|1> <프로젝트 덮어쓰기 -|0|1> <의존,…> <App 에서 꺼진 까닭> <Server 에서 꺼진 까닭> <설명>
+`module` 줄은 켜진 것이 적재 순서대로 먼저고 꺼진 것이 이름 순으로 뒤다. 까닭이 비면 그 실행에서 켜져 있다.
 
 configure 의 구성 값은 project() 뒤에 정해지므로 run-generators(project() 앞)와 따로 `sw_resolve_module_manifests` 가 부른다.
 
-  python -m Scripts resolve-modules --output <빌드>/intermediate/config/ModuleResolution.cmake --platform Windows --configuration Dev --target-type Game --game-name Hub
+  python -m Scripts resolve-modules --output <빌드>/intermediate/config/ModuleResolution.cmake --table <빌드>/Bin/ModuleTable.txt --platform Windows --configuration Dev --target-type Game --game-name Hub
 """
 
 from __future__ import annotations
 
 import argparse
-from dataclasses import dataclass, field
+import sys
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from common.script_command import Command, ScriptContext  # noqa: E402
@@ -53,7 +59,7 @@ class BuildModuleResolution:
     list_active: list[str] = field(default_factory=list)
     list_unused: list[str] = field(default_factory=list)
     list_load_order: list[str] = field(default_factory=list)
-    list_catalog: list[str] = field(default_factory=list)   # `Bin/Modules` 에 둘 매니페스트(정적 구성은 비어 있다)
+    list_catalog: list[str] = field(default_factory=list)   # 모듈 표에 둘 모듈(정적 구성은 비어 있다)
     map_kind_order: dict[str, list[str]] = field(default_factory=dict)   # 종류마다 꺼진 것까지 의존 순서로
 
 
@@ -117,7 +123,7 @@ def collect_unused_kits(list_active: list[str], map_by_name: dict[str, ModuleMan
 
 
 def deactivate_extensions(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> None:
-    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_KINDS)을 끈다(오류가 아니다, 런타임 `ModuleCatalog::resolve` 와 같다). 의존이 쓰지 않아 뺀 키트면
+    """의존(EditorModule · 키트)이 꺼진 에디터 확장 · 개발 기능(FOLLOWER_KINDS)을 끈다(오류가 아니다, ). 의존이 쓰지 않아 뺀 키트면
     확장도 뺀 목록에 든다. 확장이 확장에 의존할 수 있어 바뀌는 것이 없을 때까지 돈다."""
     changed = True
     while changed:
@@ -151,8 +157,7 @@ def require_active_dependencies(map_by_name: dict[str, ModuleManifest], resoluti
 
 
 def collect_catalog(map_by_name: dict[str, ModuleManifest], resolution: BuildModuleResolution) -> list[str]:
-    """`Bin/Modules` 에 둘 매니페스트. 쓰지 않아 뺀 키트는 두지 않고(런타임에는 그 규칙이 없다), 남긴 것의 의존이 빠졌으면 그것도 뺀다.
-    카탈로그가 스스로 닫혀 있어야 런타임 해석이 "의존 매니페스트 없음" 으로 지지 않는다(서버 빌드의 Game_Client_* 가 뺀 키트에 의존하는 꼴)."""
+    """모듈 표에 둘 모듈. 쓰지 않아 뺀 키트는 두지 않고, 남긴 것의 의존이 빠졌으면 그것도 뺀다(표가 스스로 닫혀 있어야 모듈 창이 의존을 따라간다)."""
     list_kept = [name for name in resolution.list_name if name not in resolution.list_unused]
     changed = True
     while changed:
@@ -206,18 +211,62 @@ def make_cmake_text(list_manifest: list[ModuleManifest], resolution: BuildModule
         add(f"{prefix}_ACTIVE", "OFF" if manifest.name in resolution.map_reason else "ON")
         add(f"{prefix}_REASON", resolution.map_reason.get(manifest.name, ""))
     add("SW_MODULE_LOAD_ORDER", resolution.list_load_order)
-    add("SW_MODULE_CATALOG", resolution.list_catalog)
     for kind, list_name in resolution.map_kind_order.items():
         add(f"SW_MODULE_ORDER_{kind}", list_name)
     return "\n".join(lines) + "\n"
 
 
+def make_module_lines(list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> list[str]:
+    """모듈 표의 `module` 줄. Server 실행 파일은 대상이 Server 하나라 따로 해석한 까닭을 적는다(서버를 짓지 않는 구성은 모두 꺼짐)."""
+    if "Server" in context.build_targets:
+        server_reason = resolve_build_modules(list_manifest, replace(context, target_type="Server", prune_unused_kits=False)).map_reason
+    else:
+        server_reason = {name: "not built for the Server target" for name in resolution.list_name}
+    map_by_name = {manifest.name: manifest for manifest in list_manifest}
+    map_override = dict(map_by_name[PROJECT_MODULE].list_override)
+    set_catalog = set(resolution.list_catalog)
+    list_name = [name for name in resolution.list_load_order if name in set_catalog] + sorted(set_catalog.difference(resolution.list_load_order))
+    lines = []
+    for name in list_name:
+        manifest = map_by_name[name]
+        override = "-" if name not in map_override else str(int(map_override[name]))
+        lines.append("\t".join(("module", name, manifest.kind, manifest.version, str(int(manifest.enabled_by_default)), override, ",".join(manifest.list_dependency),
+                                resolution.map_reason.get(name, ""), server_reason.get(name, ""), " ".join(manifest.description.split()))))
+    return lines
+
+
+def make_preview_command(context: BuildModuleContext) -> list[str]:
+    """모듈 창이 이 구성 그대로 다시 해석할 명령(`resolve` 줄). 정적 모듈 구성은 미리 볼 것이 없다."""
+    command = [sys.executable, "-X", "utf8", "-m", "Scripts", "resolve-modules", "--platform", context.platform, "--configuration", context.configuration,
+               "--target-type", context.target_type, "--game-name", context.game_name]
+    return [*command, "--prune-unused-kits"] if context.prune_unused_kits else command
+
+
+def make_table_text(source_root: Path, list_manifest: list[ModuleManifest], context: BuildModuleContext, resolution: BuildModuleResolution) -> str:
+    lines = [f"source\t{source_root.as_posix()}", f"game\t{context.game_name}"]
+    if not context.static_rhi_module:
+        lines.append("\t".join(("resolve", *make_preview_command(context))))
+        lines.extend(make_module_lines(list_manifest, context, resolution))
+    return "\n".join(lines) + "\n"
+
+
+def apply_toggle(list_manifest: list[ModuleManifest], toggle: str) -> list[ModuleManifest]:
+    """`<이름>=on|off` 를 프로젝트의 켜기 / 끄기 표에 덮은 사본."""
+    name, separator, value = toggle.partition("=")
+    if not separator or value not in ("on", "off"):
+        raise GeneratorError(SUBJECT, f"--preview takes <module>=on|off, got '{toggle}'")
+    return [replace(manifest, list_override=(*((key, enabled) for key, enabled in manifest.list_override if key != name), (name, value == "on")))
+            if manifest.name == PROJECT_MODULE else manifest for manifest in list_manifest]
+
+
 class ResolveModulesCommand(Command):
     name = "resolve-modules"
-    help = "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 를 쓴다(sw_resolve_module_manifests 가 부른다)"
+    help = "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 와 모듈 표를 쓴다(sw_resolve_module_manifests 와 에디터 모듈 창이 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--output", type=Path, required=True, help="쓸 파일(<빌드>/intermediate/config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")
+        parser.add_argument("--output", type=Path, help="쓸 파일(<빌드>/intermediate/config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")
+        parser.add_argument("--table", type=Path, help="쓸 모듈 표(<빌드>/Bin/ModuleTable.txt)")
+        parser.add_argument("--preview", default="", help="<모듈>=on|off 를 덮어 해석한 `module` 줄만 표준 출력에 낸다(파일을 쓰지 않는다)")
         parser.add_argument("--platform", required=True, help="SW_PLATFORM_NAME")
         parser.add_argument("--configuration", required=True, help="SW_CONFIGURATION_NAME")
         parser.add_argument("--target-type", required=True, choices=("Game", "Client", "Server"), help="SW_TARGET_TYPE")
@@ -227,13 +276,21 @@ class ResolveModulesCommand(Command):
         parser.add_argument("--prune-unused-kits", action="store_true", help="SW_BUILD_UNUSED_KITS=OFF — 게임 의존으로 닿지 않는 키트를 끈다")
 
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
+        build = BuildModuleContext(args.platform, args.configuration, args.target_type, args.game_name, args.static_rhi_backend, args.static_rhi_module, args.prune_unused_kits)
+        if args.preview:
+            list_manifest = apply_toggle(read_module_manifests(context.root / "Source"), args.preview)
+            print("\n".join(make_module_lines(list_manifest, build, resolve_build_modules(list_manifest, build))))
+            return ExitCode.PASSED
+        if args.output is None or args.table is None:
+            raise GeneratorError(SUBJECT, "--output and --table are required without --preview")
         output_dir = args.output.parent
         require_build_output_dir(output_dir)
-        build = BuildModuleContext(args.platform, args.configuration, args.target_type, args.game_name, args.static_rhi_backend, args.static_rhi_module, args.prune_unused_kits)
+        require_build_output_dir(args.table.parent)
         with record_read_files(context.root, output_dir) as read_files:
             list_manifest = read_module_manifests(context.root / "Source")
             resolution = resolve_build_modules(list_manifest, build)
             write_generated_file(args.output, make_cmake_text(list_manifest, resolution), tag=TAG, report_unchanged=False,
                                  summary=f"{len(resolution.list_active)} of {len(list_manifest)} modules active")
+            write_generated_file(args.table, make_table_text(context.root, list_manifest, build, resolution), tag=TAG, report_unchanged=False)
         write_input_list(args.output.with_suffix(".deps"), read_files, tag=TAG)
         return ExitCode.PASSED

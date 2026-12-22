@@ -81,7 +81,7 @@ namespace sw
 
         /**
          * @brief 절대 경로 @p libraryPath 의 라이브러리를 엽니다. 검색하지 않고 한 번만 시도한다(경로인지 이름인지 추측하지 않는다).
-         * @details 의존 라이브러리는 그 라이브러리 폴더 · 응용 프로그램 폴더 · `Bin/ThirdParty` · `Bin/Modules` · 시스템 폴더에서 찾는다(Windows 는 부트스트랩의 `AddDllDirectory`, Linux 는 RPATH).
+         * @details 의존 라이브러리는 그 라이브러리 폴더 · 응용 프로그램 폴더 · `Bin/ThirdParty` · `Bin/Modules` 의 성격 폴더 · 시스템 폴더에서 찾는다(Windows 는 부트스트랩의 `AddDllDirectory`, Linux 는 RPATH).
          * @return 실패하면 이유(OS 오류)를 경고로 남기고 빈 값입니다.
          */
         [[nodiscard]] static DynamicLibrary loadAt( const AbsolutePath& libraryPath );
@@ -103,7 +103,7 @@ namespace sw
         /** @brief baseName 에 접두어와 확장자를 붙여 공유 라이브러리 이름을 만듭니다. */
         static string formatSharedLibraryName( string_view baseName );
 
-        /** @brief 우리 공유 라이브러리와 매니페스트 폴더의 이름입니다(`Bin/Modules`). 엔진 계열(Engine · ModuleManager · DevTools · 호스트 코드 이미지)과 모든 모듈이 여기 있다. `Bin` 최상위에는 실행 파일만 둔다. */
+        /** @brief 우리 공유 라이브러리 폴더의 이름입니다(`Bin/Modules`). 엔진 계열 · 호스트 코드 이미지 · 모듈이 그 아래 성격 폴더(cmake `SW_MODULE_GROUPS`)에 있다. `Bin` 최상위에는 실행 파일만 둔다. */
         static constexpr const utf8* kModuleFolder = constant::path::kModulesFolder;
         /** @brief 서드파티 공유 라이브러리 · 도구 폴더의 이름입니다(`Bin/ThirdParty`, CMake `SW_THIRD_PARTY_FOLDER_NAME` 과 같다). */
         static constexpr const utf8* kThirdPartyFolder = "ThirdParty";
@@ -112,7 +112,7 @@ namespace sw
         /** @brief 모듈 폴더(`<Bin>/Modules`)입니다. */
         static AbsolutePath getModuleFolder();
         /**
-         * @brief 모듈 이름 @p baseName 의 라이브러리 경로(`Bin/Modules/<이름>`)입니다. 파일이 없어도 그 경로를 돌려주고, 부르는 쪽이 이 경로로 "없다"를 알린다.
+         * @brief 모듈 이름 @p baseName 의 라이브러리를 `Bin/Modules` 의 하위 폴더에서 찾습니다. 없으면 `Bin/Modules/<이름>` 을 돌려주고, 부르는 쪽이 이 경로로 "없다"를 알린다.
          */
         static AbsolutePath findModuleLibraryPath( string_view baseName );
         /** @brief 서드파티 폴더(`<Bin>/ThirdParty`)입니다. */

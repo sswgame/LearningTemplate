@@ -5,7 +5,8 @@
 - 키트의 클라이언트 모듈(`Game_Client_<X>`)은 전용 서버 구성에서 꺼지고 공유 키트(`Game_<X>`)는 켜진다. 실제 매니페스트의 `_listTarget` 으로 본다.
 - 게임이 공유 키트 `Game_<X>` 만 의존해도 짝(`Game_Client_<X>` · `Game_Server_<X>`)은 쓰는 키트다(정적 구성이 짝을 빼던 회귀).
 - 키트 · 게임의 모듈 폴더(`<키트>/` · Runtime · Client · Server · Editor)가 모듈 이름 · 종류를 정하고, 다르면 구성을 세운다.
-- 쓰지 않아 뺀 키트의 에디터 확장도 빠지고, 뺀 키트에 기대는 매니페스트는 `Bin/Modules` 카탈로그에서 빠진다.
+- 쓰지 않아 뺀 키트의 에디터 확장도 빠지고, 뺀 키트에 기대는 매니페스트는 모듈 표에서 빠진다.
+- 켜짐의 까닭(기본 · 프로젝트 · 플랫폼 · 구성 · 대상)과 따라 꺼지는 확장, 모듈 표의 글, 미리 보기의 켜기 / 끄기를 본다.
 - 빠진 · 꺼진 의존과 순환은 구성을 세운다. 저장소의 실제 매니페스트도 한 번 해석한다.
 
 실행: python -X utf8 Scripts/generators/tests/test_resolve_modules.py (CTest `Scripts.ResolveModules`).
@@ -16,6 +17,7 @@ from __future__ import annotations
 import json
 import sys
 import unittest
+from dataclasses import replace
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
@@ -23,7 +25,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 from common.module_manifest import ModuleManifest, find_folder_problem, read_module_manifests  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.generator_output import GeneratorError  # noqa: E402
-from generators.resolve_modules import BuildModuleContext, make_cmake_text, resolve_build_modules  # noqa: E402
+from generators.resolve_modules import BuildModuleContext, apply_toggle, make_cmake_text, make_table_text, resolve_build_modules  # noqa: E402
 
 DEV_CLIENT = BuildModuleContext("Windows", "Dev", "Client", "Hub")
 
@@ -112,6 +114,62 @@ class BrokenGraphTest(unittest.TestCase):
             with self.subTest(case=expected), self.assertRaises(GeneratorError) as context:
                 resolve_build_modules(list_manifest, DEV_CLIENT)
             self.assertIn(expected, str(context.exception))
+
+
+class ActivationReasonTest(unittest.TestCase):
+    def test_default_project_platform_configuration_and_target(self) -> None:
+        linux_only = replace(make("LinuxOnly", "Kit"), list_platform=("Linux",))
+        list_manifest = [replace(project(overrides=(("Asked", False), ("Extra", True))), enabled_by_default=False), linux_only,
+                         make("ShipOnly", "Kit", configurations=("Shipping",)), make("ServerOnly", "Kit", targets=("Server",)),
+                         replace(make("DefaultOff", "Kit"), enabled_by_default=False), make("Asked", "Kit"), replace(make("Extra", "Kit"), enabled_by_default=False)]
+        resolution = resolve_build_modules(list_manifest, DEV_CLIENT)
+        self.assertEqual(sorted(resolution.list_active), ["Extra", "SWGame"])   # 프로젝트는 늘 켜지고, 덮어쓰기가 기본을 이긴다
+        self.assertEqual(resolution.map_reason, {"LinuxOnly": "not available on Windows", "ShipOnly": "not built for Dev", "ServerOnly": "not built for the Client target",
+                                                 "DefaultOff": "disabled by default", "Asked": "disabled by the project"})
+
+    def test_followers_turn_off_with_their_dependency_in_any_order(self) -> None:
+        list_manifest = [project(), make("ExtFirst", "EditorExtension", ("ExtSecond",)), make("ExtSecond", "EditorExtension", ("KitOff",)),
+                         make("DevFeature_Kit", "DevFeature", ("KitOff",)), replace(make("KitOff", "Kit"), enabled_by_default=False)]
+        resolution = resolve_build_modules(list_manifest, DEV_CLIENT)
+        self.assertEqual(resolution.list_active, ["SWGame"])
+        for name in ("ExtFirst", "ExtSecond", "DevFeature_Kit"):
+            self.assertTrue(resolution.map_reason[name].startswith("needs "), resolution.map_reason)
+
+    def test_dev_only_shared_module_and_old_dependency(self) -> None:
+        list_manifest = [project(), make("GameFramework", "GameFramework"), make("GameFrameworkDev", "GameFramework", ("GameFramework",), configurations=("Dev",))]
+        self.assertIn("GameFrameworkDev", resolve_build_modules(list_manifest, DEV_CLIENT).list_load_order)
+        shipping = resolve_build_modules(list_manifest, BuildModuleContext("Windows", "Shipping", "Client", "Hub"))
+        self.assertEqual(shipping.map_reason["GameFrameworkDev"], "not built for Shipping")
+        old = [project(), replace(make("A", "Kit", ("B",)), list_dependency_min_version=("2.0.0",)), make("B", "Kit")]
+        with self.assertRaisesRegex(GeneratorError, "2.0.0 or later"):
+            resolve_build_modules(old, DEV_CLIENT)
+
+
+class ModuleTableTest(unittest.TestCase):
+    MANIFESTS = [project("Base"), make("Base", "Kit", targets=("Client", "Server")), make("Ui", "Kit", ("Base",)), replace(make("Off", "Kit"), enabled_by_default=False)]
+
+    def module_columns(self, list_manifest: list[ModuleManifest]) -> dict[str, list[str]]:
+        context = BuildModuleContext("Windows", "Dev", "Game", "Hub")
+        text = make_table_text(Path("D:/root"), list_manifest, context, resolve_build_modules(list_manifest, context))
+        lines = text.splitlines()
+        self.assertEqual(lines[:2], ["source\tD:/root", "game\tHub"])
+        self.assertTrue(lines[2].startswith("resolve\t"), lines[2])
+        return {fields[1]: fields for fields in (line.split("\t") for line in lines[3:])}
+
+    def test_table_orders_by_load_and_records_server_reasons(self) -> None:
+        fields = self.module_columns(self.MANIFESTS)
+        self.assertEqual(list(fields), ["Base", "SWGame", "Ui", "Off"])
+        self.assertEqual({len(value) for value in fields.values()}, {10})
+        self.assertEqual(fields["Ui"][6:9], ["Base", "", "not built for the Server target"])
+
+    def test_toggle_overrides_the_project(self) -> None:
+        fields = self.module_columns(apply_toggle(self.MANIFESTS, "Off=on"))
+        self.assertEqual(fields["Off"][5], "1")
+        self.assertEqual(fields["Off"][7], "")
+        with self.assertRaisesRegex(GeneratorError, "disabled by the project"):
+            self.module_columns(apply_toggle(self.MANIFESTS, "Base=off"))
+        with self.assertRaisesRegex(GeneratorError, "on|off"):
+            apply_toggle(self.MANIFESTS, "Base")
 
 
 class ModuleFolderRuleTest(unittest.TestCase):

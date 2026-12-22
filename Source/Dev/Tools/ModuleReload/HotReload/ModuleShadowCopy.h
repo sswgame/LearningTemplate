@@ -98,7 +98,7 @@ namespace sw
         static AbsolutePath getDebugSymbolPath( const AbsolutePath& libraryPath );
 
         /**
-         * @brief 빌드가 낸 라이브러리의 디버그 심볼 파일을 찾습니다. `Bin/Symbols/<이름>` 을 먼저 보고, 없으면 라이브러리 옆을 봅니다. 둘 다 없으면 빈 경로를 반환합니다.
+         * @brief 빌드가 낸 라이브러리의 디버그 심볼 파일을 찾습니다. `Bin/Symbols/<성격>/<이름>` 을 먼저 보고, 없으면 라이브러리 옆을 봅니다. 둘 다 없으면 빈 경로를 반환합니다.
          * @details Dev 빌드는 PDB 를 `Bin/Symbols` 에 낸다(`cmake/Modules/Build/OutputLayout.cmake`).
          */
         static AbsolutePath findBuiltDebugSymbolPath( const AbsolutePath& libraryPath );

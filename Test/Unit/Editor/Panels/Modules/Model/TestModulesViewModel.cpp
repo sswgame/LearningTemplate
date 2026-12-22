@@ -1,10 +1,7 @@
 #include "pch.h"
 
-#include "Core/Base/BuildConfig.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
-#include "Core/String/fixed_string.h"
-#include "Core/String/formatString.h"
 
 #include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 #include "Editor/Panels/Modules/Model/ModulesViewModel.h"
@@ -23,51 +20,49 @@ using namespace sw::editor;
 namespace
 {
     /**
-     * @brief 빈 폴더의 카탈로그를 읽습니다. 프로젝트 + 켜진 키트 둘(`Game_Child` 가 `Game_Base` 에 의존) + 기본 꺼짐 + 다른 플랫폼 전용입니다.
+     * @brief 모듈 표를 써서 읽습니다. 프로젝트 + 켜진 키트 둘(`Game_Child` 가 `Game_Base` 에 의존) + 기본 꺼짐입니다.
      * @details 프로젝트 매니페스트 쓰기는 `applyPendingTo` 로 케이스 폴더에만 한다. `applyPending` 은 소스 트리를 고치므로 부르지 않는다.
+     *          미리보기는 생성기를 돌리지 않고 바꾼 뒤의 표를 `showPreview` 에 넘긴다(해석 규칙은 `test_resolve_modules.py` 가 본다).
      */
     struct ModulesViewModelTest
     {
-        AbsolutePath     _folder;
         ModulesViewModel _model;
 
         ModulesViewModelTest()
-            : _folder{ test::makeScratchPath( "Modules" ) }
-            , _model{}
+            : _model{}
         {
-            SW_EXPECT_TRUE( FileUtil::ensureFolderExists( _folder ).has_value() );
-            fixed_string<constant::buffer::kMax128> excludeHere;
-            formatTruncated( excludeHere, R"(, "_listExcludedPlatform": [ "%#" ])", build::kPlatformName );
-            writeManifest( config::kTargetGameModule, "Game", "" );
-            writeManifest( "Game_Base", "Kit", "" );
-            writeManifest( "Game_Child", "Kit", R"(, "_listDependency": [ { "_name": "Game_Base" } ])" );
-            writeManifest( "Game_Off", "Kit", R"(, "_bEnabledByDefault": false)" );
-            writeManifest( "Game_OtherPlatform", "Kit", excludeHere.c_str() );
-            _model.reloadFrom( _folder );
+            const AbsolutePath path = test::makeScratchPath( "ModuleTable.txt" );
+            SW_EXPECT_TRUE( FileUtil::writeFile( path, makeTableText( true, false ) ).has_value() );
+            _model.reloadFrom( path );
             SW_EXPECT_TRUE_MSG( _model.getLoadError().empty(), _model.getLoadError().c_str() );
         }
 
-        static string makeManifestText( const utf8* pName, const utf8* pKind, const utf8* pExtra )
+        static string makeTableText( bool bChildOn, bool bOffOn )
         {
-            StringBuilder<constant::buffer::kMax512> textBuilder;
-            textBuilder.appendFormat( "{ \"_name\": \"%#\", \"_version\": \"1.0.0\", \"_kind\": \"%#\", \"_listConfiguration\": [ \"Dev\" ], \"_listTarget\": [ \"Client\", \"Server\" ]%# }",
-                                      pName, pKind, pExtra );
-            return string( textBuilder.view() );
+            const utf8*                               pChildReason = bChildOn ? "" : "disabled by the project";
+            const utf8*                               pOffReason   = bOffOn ? "" : "disabled by default";
+            StringBuilder<constant::buffer::kMax1024> table;
+            table.appendFormat( "module\t%#\tGame\t1.0.0\t1\t-\t\t\t\t\n", config::kTargetGameModule );
+            table.appendFormat( "module\tGame_Base\tKit\t1.0.0\t1\t-\t\t\t\t\n" );
+            table.appendFormat( "module\tGame_Child\tKit\t1.0.0\t1\t-\tGame_Base\t%#\t%#\t\n", pChildReason, pChildReason );
+            table.appendFormat( "module\tGame_Off\tKit\t1.0.0\t0\t-\t\t%#\t%#\t\n", pOffReason, pOffReason );
+            return string( table.view() );
         }
 
-        void writeManifest( const utf8* pName, const utf8* pKind, const utf8* pExtra ) const
+        void preview( const string& moduleName, bool bEnabled )
         {
-            fixed_string<constant::buffer::kMax256> fileName;
-            formatTruncated( fileName, "%#%#", pName, ModuleCatalog::kManifestExtension );
-            const AbsolutePath path = _folder.join( fileName );
-            SW_EXPECT_TRUE( FileUtil::writeFile( path, makeManifestText( pName, pKind, pExtra ) ).has_value() );
+            ModuleCatalog after;
+            const bool    bChildOn = moduleName != "Game_Child" || bEnabled;
+            const bool    bOffOn   = moduleName == "Game_Off" && bEnabled;
+            SW_REQUIRE_TRUE( after.parseTable( makeTableText( bChildOn, bOffOn ), {} ).has_value() );
+            _model.showPreview( moduleName, bEnabled, after );
         }
     };
 } // namespace
 
-SW_TEST_CASE_F( ModulesViewModelTest, ReloadResolvesTheCatalog )
+SW_TEST_CASE_F( ModulesViewModelTest, ReloadSelectsFromTheTable )
 {
-    SW_EXPECT_EQUAL( size_t{ 5 }, _model.getCatalog().getManifestCount() );
+    SW_EXPECT_EQUAL( size_t{ 4 }, _model.getCatalog().getManifestCount() );
     SW_EXPECT_TRUE( _model.getResolution().isActive( "Game_Base" ) );
     SW_EXPECT_TRUE( _model.getResolution().isActive( "Game_Child" ) );
     SW_EXPECT_FALSE( _model.getResolution().isActive( "Game_Off" ) );
@@ -78,13 +73,6 @@ SW_TEST_CASE_F( ModulesViewModelTest, InactiveReasonExplainsOffModulesOnly )
     SW_EXPECT_TRUE( _model.findInactiveReason( "Game_Off" ) == "disabled by default" );
     SW_EXPECT_TRUE( _model.findInactiveReason( "Game_Base" ).empty() );
     SW_EXPECT_TRUE( _model.findInactiveReason( "NoSuchModule" ).empty() );
-}
-
-// 결함: 창이 기본 조건(Windows · 양쪽 대상)으로 풀어, 다른 플랫폼에서 실제로 올린 모듈과 다른 켜짐을 보였다(Linux 빌드에서 잡힌다).
-SW_TEST_CASE_F( ModulesViewModelTest, ResolvesForTheRunningPlatform )
-{
-    SW_EXPECT_FALSE( _model.getResolution().isActive( "Game_OtherPlatform" ) );
-    SW_EXPECT_TRUE( _model.findInactiveReason( "Game_OtherPlatform" ).find( "not available" ) != string::npos );
 }
 
 SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchKindAndState )
@@ -124,7 +112,7 @@ SW_TEST_CASE_F( ModulesViewModelTest, SelectedDetailListsDependentsAndDropsGoneM
 
 SW_TEST_CASE_F( ModulesViewModelTest, TogglePreviewsWhatChangesAndCancelCloses )
 {
-    SW_REQUIRE_TRUE( _model.requestToggle( "Game_Child", false ) );
+    preview( "Game_Child", false );
     SW_EXPECT_TRUE( _model.hasPending() );
     SW_EXPECT_TRUE( _model.getPendingModule() == "Game_Child" );
     SW_EXPECT_FALSE( _model.isPendingEnabled() );
@@ -136,50 +124,47 @@ SW_TEST_CASE_F( ModulesViewModelTest, TogglePreviewsWhatChangesAndCancelCloses )
     SW_EXPECT_FALSE( _model.hasPending() );
     SW_EXPECT_FALSE( _model.hasChangedSinceStart() );
 
-    SW_REQUIRE_TRUE( _model.requestToggle( "Game_Off", true ) );
+    preview( "Game_Off", true );
     SW_EXPECT_TRUE( _model.isPendingEnabled() );
     SW_REQUIRE_EQUAL( size_t{ 1 }, _model.getNewlyActive().size() );
     SW_EXPECT_TRUE( _model.getNewlyActive()[0] == "Game_Off" );
     SW_EXPECT_TRUE( _model.getNewlyInactive().empty() );
 }
 
-SW_TEST_CASE_F( ModulesViewModelTest, ToggleThatBreaksTheGraphDoesNotAsk )
+// 표에 `resolve` 줄이 없으면(정적 구성 · 손상) 묻지 않는다.
+SW_TEST_CASE_F( ModulesViewModelTest, ToggleWithoutAResolveCommandDoesNotAsk )
 {
     SW_EXPECT_LOG( "ModulesPanel.ModulesTurningBreaksModule" );
-    SW_EXPECT_FALSE( _model.requestToggle( "Game_Base", false ) ); // 켜진 Game_Child 가 의존한다
+    SW_EXPECT_FALSE( _model.requestToggle( "Game_Base", false ) );
     SW_EXPECT_FALSE( _model.hasPending() );
 }
 
 SW_TEST_CASE_F( ModulesViewModelTest, ApplyWritesOnlyNonDefaultOverrides )
 {
     const AbsolutePath path = test::makeScratchPath( "Project.module.json" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( path, makeManifestText( "Project", "Game", "" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, string_view( R"({ "_name": "Project" })" ) ).has_value() );
 
-    SW_REQUIRE_TRUE( _model.requestToggle( "Game_Child", false ) );
+    preview( "Game_Child", false );
     _model.applyPendingTo( path );
     SW_EXPECT_FALSE( _model.hasPending() );
     SW_EXPECT_TRUE( _model.hasChangedSinceStart() );
 
-    string         text;
-    ModuleManifest manifest;
+    string text;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
-    SW_REQUIRE_TRUE( ModuleCatalog::parseManifest( text, {}, manifest ).has_value() );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, manifest._listModuleOverride.size() );
-    SW_EXPECT_TRUE( manifest._listModuleOverride[0]._name == "Game_Child" );
-    SW_EXPECT_FALSE( manifest._listModuleOverride[0]._bEnabled );
+    SW_EXPECT_TRUE( text.find( "Game_Child" ) != string::npos );
+    SW_EXPECT_TRUE( text.find( "false" ) != string::npos );
 
-    SW_REQUIRE_TRUE( _model.requestToggle( "Game_Child", true ) ); // 기본과 같아지면 줄을 지운다
+    preview( "Game_Child", true ); // 기본과 같아지면 줄을 지운다
     _model.applyPendingTo( path );
     SW_REQUIRE_TRUE( FileUtil::readTextFile( path, text ).has_value() );
-    SW_REQUIRE_TRUE( ModuleCatalog::parseManifest( text, {}, manifest ).has_value() );
-    SW_EXPECT_TRUE( manifest._listModuleOverride.empty() );
+    SW_EXPECT_TRUE( text.find( "Game_Child" ) == string::npos );
 }
 
 SW_TEST_CASE_F( ModulesViewModelTest, ApplyToUnreadableManifestLeavesNoChangeMark )
 {
     SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "ModulesPanel.ModulesProjectManifestCould" );
-    SW_REQUIRE_TRUE( _model.requestToggle( "Game_Child", false ) );
+    preview( "Game_Child", false );
     _model.applyPendingTo( test::makeScratchPath( "Missing.module.json" ) );
     SW_EXPECT_FALSE( _model.hasPending() ); // 성공 여부와 관계없이 미리보기를 닫는다
     SW_EXPECT_FALSE( _model.hasChangedSinceStart() );
@@ -188,10 +173,11 @@ SW_TEST_CASE_F( ModulesViewModelTest, ApplyToUnreadableManifestLeavesNoChangeMar
 // 결함: 읽기에 실패해도 옛 카탈로그의 해석이 남아, 없는 모듈이 켜진 것으로 보였다.
 SW_TEST_CASE_F( ModulesViewModelTest, FailedReloadDropsTheOldResolution )
 {
+    SW_EXPECT_LOG( "File.NotFound" );
     SW_EXPECT_LOG( "ModulesPanel.ModulesCatalogCouldNot" );
     SW_EXPECT_TRUE( _model.getResolution().isActive( "Game_Base" ) );
 
-    _model.reloadFrom( test::makeScratchPath( "NoSuchFolder" ) );
+    _model.reloadFrom( test::makeScratchPath( "NoSuchTable.txt" ) );
 
     SW_EXPECT_FALSE( _model.getLoadError().empty() );
     SW_EXPECT_FALSE( _model.getResolution().isActive( "Game_Base" ) );
@@ -199,14 +185,14 @@ SW_TEST_CASE_F( ModulesViewModelTest, FailedReloadDropsTheOldResolution )
     SW_EXPECT_EQUAL( size_t{ 0 }, _model.getCatalog().getManifestCount() );
 }
 
-// 결함: "읽었는가" 를 매니페스트 수로 가려, 빈 폴더는 그리기마다 폴더를 다시 읽었다 — 패널은 `isReady` 가 아닐 때만 요청한다.
-SW_TEST_CASE( ModulesViewModelLoadTest, EmptyFolderCountsAsRead )
+// 결함: "읽었는가" 를 모듈 수로 가려, 빈 목록은 그리기마다 다시 읽었다 — 패널은 `isReady` 가 아닐 때만 요청한다.
+SW_TEST_CASE( ModulesViewModelLoadTest, EmptyTableCountsAsRead )
 {
-    const AbsolutePath folder = test::makeScratchPath( "Empty" );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( folder ).has_value() );
+    const AbsolutePath path = test::makeScratchPath( "EmptyModuleTable.txt" );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( path, string_view( "game\tHub\n" ) ).has_value() );
     ModulesViewModel model;
     SW_EXPECT_FALSE( model.isReady() );
-    model.reloadFrom( folder );
+    model.reloadFrom( path );
     SW_EXPECT_TRUE( model.isReady() );
     SW_EXPECT_TRUE( model.getLoadError().empty() );
     SW_EXPECT_EQUAL( size_t{ 0 }, model.getCatalog().getManifestCount() );
