@@ -671,7 +671,7 @@ namespace sw
         commandListForRecord()->WriteBufferImmediate( 1, &param, &mode );
     }
 
-    void D3D12RHICommandContext::beginEventMarker( [[maybe_unused]] const utf8* pName )
+    void D3D12RHICommandContext::beginEventMarker( const utf8* pName )
     {
         if ( pName == nullptr || isRecordable( "beginEventMarker" ) == false )
             return;

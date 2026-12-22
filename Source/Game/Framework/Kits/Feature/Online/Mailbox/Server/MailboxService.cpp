@@ -240,7 +240,7 @@ namespace sw
         sendOfflinePush( accountID );
     }
 
-    void MailboxService::sendOfflinePush( [[maybe_unused]] AccountID accountID )
+    void MailboxService::sendOfflinePush( AccountID accountID )
     {
         if ( _settings._pOfflinePush == nullptr || accountID == kInvalidAccountID )
             return;

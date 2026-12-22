@@ -37,7 +37,7 @@ namespace sw
         unique_ptr<OpenFileDialog> s_pOpenDialog{};
     } // namespace
 
-    void FileDialog::open( [[maybe_unused]] const FileDialogParams& params, FileDialogDelegate onSuccess )
+    void FileDialog::open( const FileDialogParams& params, FileDialogDelegate onSuccess )
     {
         if ( onSuccess.isBound() == false )
             return;
