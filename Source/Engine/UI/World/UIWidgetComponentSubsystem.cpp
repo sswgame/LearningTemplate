@@ -251,6 +251,7 @@ namespace sw
         // 월드 공간 위젯: 컴포넌트마다 자기 트리를 렌더 텍스처 크기(배율 1)로 배치하고 칠한다.
         if ( _listComponent.empty() )
             return;
+        SW_PROFILE_SCOPE( "GT.UI.WorldCanvas" );
         const UILayoutContext layout = _pUI->makeLayoutContext();
         const UIPaintContext  paint  = _pUI->makePaintContext();
         for ( WidgetComponent* pComponent : _listComponent )
