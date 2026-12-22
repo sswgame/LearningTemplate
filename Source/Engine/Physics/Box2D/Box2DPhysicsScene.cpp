@@ -1578,7 +1578,10 @@ namespace sw
     {
         b2ShapeProxy proxy{};
         if ( Box2DPhysicsSceneInternal::makeProxy( shape, position, rotation, proxy ) == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.OverlapShapeUnusable", "overlapShape: 체인이거나 점이 없거나 상한을 넘는 다각형은 쓸 수 없습니다" );
             return 0;
+        }
         // 찾은 바디를 출력 끝에 바로 붙이고 그 구간만 정렬해 중복을 지운다(호출마다 임시 버퍼를 할당하지 않는다).
         const size_t                              firstIndex = outListBody.size();
         Box2DPhysicsSceneInternal::OverlapContext context{ this, &filter, &outListBody };

@@ -102,7 +102,7 @@ namespace sw
         float32 _maxHandBrakeTorque{ 4000.0f };
         PROPERTY( Category = "Engine", DisplayName = "Max Torque", Min = 0.0, Units = "N*m" )
         float32 _engineMaxTorque{ 500.0f };
-        PROPERTY( Category = "Engine", DisplayName = "Max RPM", Min = 0.0 )
+        PROPERTY( Category = "Engine", DisplayName = "Max RPM", Min = 1000.0 ) // 최저 회전수(`PhysicsWheeledVehicleDesc::_engineMinRpm`)보다 낮으면 차를 만들지 않는다
         float32 _engineMaxRpm{ 6000.0f };
         PROPERTY( Category = "Engine", DisplayName = "Drive", Tooltip = "Which wheels the engine drives" )
         WheelDrive _drive{ WheelDrive::Rear };

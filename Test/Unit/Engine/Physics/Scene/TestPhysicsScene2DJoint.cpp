@@ -185,6 +185,9 @@ SW_TEST_CASE( PhysicsScene2DJointTest, BodyAndCharacterValuesAreValidated )
         tooManyPoints._listShape[0]._listPoint.push_back( float2{ x, x * x } ); // 포물선 위의 점은 모두 볼록 껍질에 든다
     }
     SW_EXPECT_FALSE( pScene->createBody( tooManyPoints ).isValid() );
+    SW_EXPECT_LOG( "PhysicsScene.OverlapShapeUnusable" ); // 질의 셰이프도 잘라서 답하지 않는다
+    vector<PhysicsBodyHandle> listOverlap;
+    SW_EXPECT_EQUAL( pScene->overlapShape( tooManyPoints._listShape[0], float2{}, 0.0f, PhysicsQueryFilter{}, listOverlap ), 0u );
     SW_EXPECT_EQUAL( pScene->getBodyCount(), 0u );
 
     PhysicsCharacterDesc2D nanRadius;
