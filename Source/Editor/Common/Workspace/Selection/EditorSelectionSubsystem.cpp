@@ -146,9 +146,32 @@ namespace sw::editor
 
     void EditorSelectionSubsystem::getTopLevelObjects( vector<GameObject*>& outListObject ) const
     {
+        const GameObjectManager* pManager            = Scene::findObjectManager( getScene() );
+        const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool               bSameAsLast         = structureGeneration == _topLevelStructureGeneration && _revision == _topLevelRevision;
+        if ( structureGeneration != 0 && bSameAsLast )
+        {
+            outListObject.clear();
+            outListObject.reserve( _listTopLevel.size() );
+            for ( const GameObjectHandle handle : _listTopLevel )
+            {
+                GameObject* pObject = findObject( handle );
+                if ( pObject != nullptr )
+                    outListObject.push_back( pObject );
+            }
+            return;
+        }
         vector<GameObject*> listSelected;
         getSelectedObjects( listSelected );
-        outListObject = filterTopLevel( listSelected );
+        outListObject                = filterTopLevel( listSelected );
+        _topLevelRevision            = _revision;
+        _topLevelStructureGeneration = structureGeneration;
+        _listTopLevel.clear();
+        _listTopLevel.reserve( outListObject.size() );
+        for ( const GameObject* pObject : outListObject )
+        {
+            _listTopLevel.push_back( pObject->getHandle() );
+        }
     }
 
     vector<GameObject*> EditorSelectionSubsystem::filterTopLevel( const vector<GameObject*>& listObject )

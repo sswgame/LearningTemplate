@@ -886,13 +886,15 @@ namespace sw::editor
         if ( args._pObjectManager == nullptr )
             return;
         EditorVisualizerLine prototype{};
-        prototype._thickness                = PropertyShapeViewModelInternal::kLineThickness;
-        prototype._colorRole                = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
-        prototype._color._w                 = PropertyShapeViewModelInternal::kLineAlpha;
-        PropertyShapeHandleSession& session = PropertyShapeHandleSession::get();
-        for ( const GameObjectHandle handle : editor::getMainSceneSelection().getSelectedHandles() )
+        prototype._thickness                       = PropertyShapeViewModelInternal::kLineThickness;
+        prototype._colorRole                       = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
+        prototype._color._w                        = PropertyShapeViewModelInternal::kLineAlpha;
+        PropertyShapeHandleSession&     session    = PropertyShapeHandleSession::get();
+        const vector<GameObjectHandle>& listHandle = editor::getMainSceneSelection().getSelectedHandles();
+        const size_t                    count      = MathUtil::min<size_t>( listHandle.size(), EditorVisualizerDrawList::kMaxDrawnSelectionCount );
+        for ( size_t handleIndex = 0; handleIndex < count; ++handleIndex )
         {
-            const GameObject* pObject = editor::findGameObject( handle );
+            const GameObject* pObject = editor::findGameObject( listHandle[handleIndex] );
             const bool        bActive = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->isActiveInHierarchy();
             if ( bActive == false )
                 continue;

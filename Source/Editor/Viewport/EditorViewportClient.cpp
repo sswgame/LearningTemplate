@@ -328,8 +328,12 @@ namespace sw::editor
         subject._bHasWorldPosition  = _bContextMenuHasWorldPosition;
         subject._bCallerDecidesOpen = true;
         subject._bOpenRequested     = bOpen;
-        EditorViewportPickViewModel::getSelectedIDs( subject._listSelectedID );
-        subject._selectOnly = &EditorViewportPickViewModel::selectOnly;
+        // 메뉴를 여는 프레임에만 선택 id 를 모은다 — 열린 뒤의 대상은 `drawContextMenu` 가 든다.
+        vector<uint64> listSelectedID;
+        if ( bOpen )
+            EditorViewportPickViewModel::getSelectedIDs( listSelectedID );
+        subject._pListSelectedID = &listSelectedID;
+        subject._selectOnly      = &EditorViewportPickViewModel::selectOnly;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }
 } // namespace sw::editor

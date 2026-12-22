@@ -19,6 +19,7 @@
 #include "Engine/Scene/Scene.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/Object/GameObject/SceneTestObject.h"
 
 SW_TEST_FILE_BEGIN( TestEditorSelectionBatch )
 
@@ -136,6 +137,41 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, RemoveAndToggleKeepIndexInSync )
 
     selection.clearObjectSelection();
     SW_EXPECT_FALSE( selection.hasObject( listObject[2] ) );
+}
+
+/**
+ * @brief [EditorSelectionSubsystemTest] 최상위 집합은 지난 답을 다시 쓰되 부모가 바뀌면(구조 세대) 다시 거른다. 선택이 바뀌어도 다시 거른다
+ */
+SW_TEST_CASE( EditorSelectionSubsystemTest, TopLevelFollowsReparent )
+{
+    sw::Scene        scene( "SelectionTopLevelProbe" );
+    sw::CommandStack stack{
+        sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    sw::editor::EditorSelectionSubsystem selection;
+    selection.linkPreviewScope( scene, stack );
+
+    sw::GameObject* pParent = sw::test::SceneTestObject::spawn( *scene.getObjectManager(), "TopParent" );
+    sw::GameObject* pChild  = sw::test::SceneTestObject::spawn( *scene.getObjectManager(), "TopChild" );
+    SW_REQUIRE_NOT_NULL( pParent );
+    SW_REQUIRE_NOT_NULL( pChild );
+    SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
+    selection.selectObjects( { pParent, pChild }, sw::SelectionMode::Replace );
+
+    const sw::vector<sw::GameObject*> listParentOnly{ pParent };
+    sw::vector<sw::GameObject*>       listTop;
+    selection.getTopLevelObjects( listTop );
+    SW_EXPECT_TRUE( listTop == listParentOnly );
+    selection.getTopLevelObjects( listTop ); // 지난 답
+    SW_EXPECT_TRUE( listTop == listParentOnly );
+
+    pChild->detachFromParent();
+    selection.getTopLevelObjects( listTop );
+    SW_EXPECT_EQUAL( listTop.size(), size_t{ 2 } );
+
+    selection.selectObject( pChild, sw::SelectionMode::Replace );
+    selection.getTopLevelObjects( listTop );
+    SW_EXPECT_TRUE( ( listTop == sw::vector<sw::GameObject*>{ pChild } ) );
 }
 
 /**

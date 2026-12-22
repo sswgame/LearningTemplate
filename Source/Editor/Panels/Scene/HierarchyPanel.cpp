@@ -93,8 +93,10 @@ namespace sw::editor
                 subject._pPopupID  = "CompCtx";
                 subject._kind      = EditorCommandTargetKind::Component;
                 subject._hoveredID = componentID;
+                vector<uint64> listSelectedID;
                 if ( selectedComponentID != 0 )
-                    subject._listSelectedID.push_back( selectedComponentID );
+                    listSelectedID.push_back( selectedComponentID );
+                subject._pListSelectedID = &listSelectedID;
                 (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
             }
 
@@ -105,13 +107,11 @@ namespace sw::editor
             static void drawGameObjectContextMenu( uint64 objectID, const vector<uint64>& listSelectedObjectID )
             {
                 EditorContextMenuSubject subject{};
-                subject._pPopupID  = "GOCtx";
-                subject._kind      = EditorCommandTargetKind::GameObject;
-                subject._hoveredID = objectID;
-                // 선택 목록은 메뉴를 열 때(마우스가 이 행 위일 때 = `isOverSubject`)만 쓴다. 보이는 행마다 선택 전체를 복사하면 전체 선택 8000 개 x 행 수십 개가 프레임마다 든다.
-                if ( ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenBlockedByPopup ) )
-                    subject._listSelectedID = listSelectedObjectID;
-                subject._selectOnly = &HierarchyCommands::selectOnlyObject;
+                subject._pPopupID        = "GOCtx";
+                subject._kind            = EditorCommandTargetKind::GameObject;
+                subject._hoveredID       = objectID;
+                subject._pListSelectedID = &listSelectedObjectID;
+                subject._selectOnly      = &HierarchyCommands::selectOnlyObject;
                 (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
             }
 
@@ -493,9 +493,9 @@ namespace sw::editor
         handleHierarchyShortcuts();
         // 빈 곳 메뉴 — 같은 오브젝트 메뉴를 선택 그대로 연다(R2: 빈 곳은 선택을 바꾸지 않는다, R3: 대상은 선택 전체). 만들기 · 붙여 넣기는 선택이 없어도 켜진다.
         EditorContextMenuSubject subject{};
-        subject._pPopupID       = "HierarchyEmptyCtx";
-        subject._kind           = EditorCommandTargetKind::GameObject;
-        subject._listSelectedID = _state._listSelectedObjectID;
+        subject._pPopupID        = "HierarchyEmptyCtx";
+        subject._kind            = EditorCommandTargetKind::GameObject;
+        subject._pListSelectedID = &_state._listSelectedObjectID;
         (void)EditorInputGUI::drawContextMenu( subject ); // 열렸는지는 쓰지 않는다
     }
 

@@ -17,13 +17,8 @@ namespace sw::editor
 {
     GameObject* AbilityDebugViewModel::findSelectedOwner()
     {
-        editor::getMainSceneSelection().getSelectedObjects( _listSelected );
-        for ( GameObject* pObject : _listSelected )
-        {
-            if ( pObject != nullptr && pObject->getComponent<AbilitySystemComponent>() != nullptr )
-                return pObject;
-        }
-        return nullptr;
+        return editor::getMainSceneSelection().findSelectedObject( []( const GameObject& object )
+        { return object.getComponent<AbilitySystemComponent>() != nullptr; } );
     }
 
     void AbilityDebugViewModel::gather( AbilityDebugViewState& outState )
