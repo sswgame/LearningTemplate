@@ -60,7 +60,7 @@ namespace sw
         float32 _bobPhase{ 0.0f }; ///< 머리 흔들림 위상(rad). 간 거리로 간다
         PROPERTY( RuntimeState )
         float32 _bobWeight{ 0.0f }; ///< 머리 흔들림 크기 비율(0..1). 빠르기를 따라간다
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _bobDistance{ 0.0f }; ///< 아직 속도로 바꾸지 않은 누적 거리. 시간이 흐르지 않은 평가(틱 밖에서 눈 위치를 넣은 것)의 거리도 모은다
         PROPERTY( RuntimeState )
         float32 _yawOffset{ 0.0f }; ///< 마우스가 돌린 요(rad)
@@ -72,7 +72,7 @@ namespace sw
         float32 _rotateYawShown{ 0.0f }; ///< 화면에 보이는 회전 요. `_rotateYaw` 를 `rotateTime` 동안 따라간다
         PROPERTY( RuntimeState )
         float32 _zoom{ 0.0f }; ///< 거리(원근) · 직교 높이. 0 이면 프리셋 값
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f }; ///< 이 모드로 흐른 시간(훑기 · 잡음)
         PROPERTY( RuntimeState )
         float32 _armLength{ -1.0f }; ///< 스프링 암의 지금 길이. 음수면 아직 없음

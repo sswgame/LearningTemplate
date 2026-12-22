@@ -255,11 +255,11 @@ namespace sw
         float32 _shield{ 0.0f };
         PROPERTY( RuntimeState, Min = 0 )
         float32 _downedHealth{ 0.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _poise{ 0.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _timeSinceDamage{ 0.0f }; ///< 마지막 피해 뒤 지난 시간(재생 지연)
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _timeSincePoiseDamage{ 0.0f }; ///< 마지막 경직 피해 뒤 지난 시간
         PROPERTY( RuntimeState )
         Countdown _poiseBreak{};

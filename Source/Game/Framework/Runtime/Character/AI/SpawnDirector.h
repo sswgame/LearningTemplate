@@ -125,7 +125,7 @@ namespace sw
         /** @brief @p time 의 예산 배율입니다. 곡선 점 사이는 선형으로 잇고, 끝 밖은 끝 값을 쓰며, 곡선이 없으면 1 입니다. */
         float32 computeScale( float32 time ) const
         {
-            const auto scale = _curve.evaluate( time );
+            const optional<float32> scale = _curve.evaluate( time );
             return scale.has_value() ? *scale : 1.0f;
         }
 
@@ -288,11 +288,11 @@ namespace sw
         DeterministicRandom32 _random;
         PROPERTY( RuntimeState )
         Countdown _intervalTimer{}; ///< 간격 방식에서 다음 것까지
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _budget{ 0.0f };
         PROPERTY( RuntimeState )
         float32 _budgetScale{ 1.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _time{ 0.0f };
         PROPERTY( RuntimeState, Min = -1 )
         int32 _pendingIndex{ constant::invalid_index::kInt32 }; ///< -1 이면 골라 둔 것이 없다

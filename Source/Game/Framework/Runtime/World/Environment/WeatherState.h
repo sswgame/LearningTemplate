@@ -265,9 +265,9 @@ namespace sw
         const WeatherDef*     _pPrevious;
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random;
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _remaining{ 0.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _transitionElapsed{ 0.0f };
     };
 } // namespace sw
