@@ -82,13 +82,13 @@ namespace sw
     expected<shared_ptr<const UIDocumentAsset>> UIDocumentCacheSubsystem::acquireDocument( string_view path, const AssetTagSet& tagOverride )
     {
         return _documents.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
-        { return std::static_pointer_cast<const UIDocumentAsset>( pAsset ); } );
+        { return static_pointer_cast<const UIDocumentAsset>( pAsset ); } );
     }
 
     expected<shared_ptr<const UIStyleSheetAsset>> UIDocumentCacheSubsystem::acquireStyleSheet( string_view path, const AssetTagSet& tagOverride )
     {
         return _styleSheets.acquireAsset( path, tagOverride ).transform( []( const shared_ptr<const void>& pAsset )
-        { return std::static_pointer_cast<const UIStyleSheetAsset>( pAsset ); } );
+        { return static_pointer_cast<const UIStyleSheetAsset>( pAsset ); } );
     }
 
     expected<unique_ptr<Widget>> UIDocumentCacheSubsystem::instantiateFragment( string_view path, uint32 parentDepth, string_view namePrefix, vector<UIBindingDef>& outListBinding )

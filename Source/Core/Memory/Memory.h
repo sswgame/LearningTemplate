@@ -1,12 +1,13 @@
 /**
  * @file Memory.h
- * @brief OS 수준 정렬 할당과 memcpy · memset · memcmp 래퍼입니다.
+ * @brief OS 수준 정렬 할당, memcpy · memset · memcmp 래퍼, 스마트 포인터(`unique_ptr` · `shared_ptr` · `weak_ptr`)입니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/ObserverSlot.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Memory/MemoryTag.h"
 
 namespace sw
@@ -245,7 +246,7 @@ namespace sw
     }
 
     /**
-     * @brief 컨테이너의 기본 할당자와 구성입니다. `SW_ENABLE_STL_CONTAINER` 를 켜면 std 짝이 있는 컨테이너(`string` · `vector` · `deque` · `array` · 정렬 맵 · 집합 · 해시 맵 · 집합)가 std 형식의 별칭이 되고 할당자도 std 다.
+     * @brief 컨테이너의 기본 할당자와 구성입니다. `SW_ENABLE_STL_CONTAINER` 를 켜면 std 짝이 있는 컨테이너(`string` · `vector` · `deque` · `array` · 정렬 맵 · 집합 · 해시 맵 · 집합)와 스마트 포인터가 std 형식의 별칭이 되고 할당자도 std 다.
      * @details 공개 이름이 std 형식 그 자체라 사용자 코드가 std 와 그대로 바꿔 끼워진다. 레이스 검사 · 범위 밖 계약은 자체 구현(컨테이너 헤더의 클래스)에만 있다.
      *          C++17 std 에 없는 연산은 멤버가 아니라 `VectorUtil` · `ContainerUtil` 에 둔다. 컨테이너 헤더의 기본 템플릿 인자는 `Allocator<T>` 가 아니라 이 별칭을 쓴다.
      */
@@ -348,6 +349,9 @@ namespace sw
     };
 } // namespace sw
 
+// ------------------------------------------------------------------------------
+// 스마트 포인터 — 기본은 자체 구현, `SW_ENABLE_STL_CONTAINER` 면 std 형식의 별칭(컨테이너와 같은 스위치). 이름 · 연산은 std 그대로다.
+// ------------------------------------------------------------------------------
 namespace sw
 {
     /**
@@ -362,9 +366,165 @@ namespace sw
         void operator()( T* pArray ) const { sw_delete_array_func( pArray ); }
     };
 
+} // namespace sw
+
+#if defined( SW_ENABLE_STL_CONTAINER )
+namespace sw
+{
     template <typename T, typename Deleter = default_delete<T>>
     using unique_ptr = std::unique_ptr<T, Deleter>;
+} // namespace sw
+#else
+namespace sw
+{
+    /**
+     * @brief 객체(또는 배열) 하나를 혼자 소유하는 포인터입니다(std::unique_ptr 의 이름 · 연산). 해제자가 비어 있으면 포인터 한 칸입니다.
+     * @details 클래스 본문은 `T` 의 정의를 묻지 않는다(pimpl 헤더). 해제자의 `pointer` 형식은 받지 않는다 — 늘 `T*`(배열은 원소 포인터)다.
+     *          첫 칸이 포인터다(sw.natvis 가 읽는다).
+     */
+    template <typename T, typename Deleter = default_delete<T>>
+    class unique_ptr
+    {
+    public:
+        using element_type = std::remove_extent_t<T>;
+        using deleter_type = Deleter;
+        using pointer      = element_type*;
 
+        constexpr unique_ptr() noexcept
+            : _pPointer{ nullptr }
+            , _deleter{}
+        {
+        }
+        constexpr unique_ptr( std::nullptr_t ) noexcept
+            : _pPointer{ nullptr }
+            , _deleter{}
+        {
+        }
+        explicit unique_ptr( pointer pPointer ) noexcept
+            : _pPointer{ pPointer }
+            , _deleter{}
+        {
+        }
+        unique_ptr( pointer pPointer, const Deleter& deleter ) noexcept
+            : _pPointer{ pPointer }
+            , _deleter{ deleter }
+        {
+        }
+        unique_ptr( pointer pPointer, Deleter&& deleter ) noexcept
+            : _pPointer{ pPointer }
+            , _deleter{ std::move( deleter ) }
+        {
+        }
+        unique_ptr( unique_ptr&& other ) noexcept
+            : _pPointer{ other.release() }
+            , _deleter{ std::move( other._deleter ) }
+        {
+        }
+        /** @brief 파생 → 기반(배열은 const 붙이기만)으로 옮겨 받습니다. */
+        template <typename U, typename E,
+                  typename = std::enable_if_t<std::is_array_v<U> == std::is_array_v<T> && std::is_convertible_v<E, Deleter> &&
+                                              std::is_convertible_v<std::remove_extent_t<U>*, pointer> &&
+                                              ( std::is_array_v<T> == false || std::is_same_v<std::remove_cv_t<std::remove_extent_t<U>>, std::remove_cv_t<element_type>> )>>
+        unique_ptr( unique_ptr<U, E>&& other ) noexcept
+            : _pPointer{ other.release() }
+            , _deleter{ std::forward<E>( other.get_deleter() ) }
+        {
+        }
+        unique_ptr( const unique_ptr& )            = delete;
+        unique_ptr& operator=( const unique_ptr& ) = delete;
+
+        ~unique_ptr()
+        {
+            if ( _pPointer != nullptr )
+                _deleter( _pPointer );
+        }
+
+        unique_ptr& operator=( unique_ptr&& other ) noexcept
+        {
+            reset( other.release() ); // 자기 대입이면 뗐다가 그대로 다시 든다
+            _deleter = std::move( other._deleter );
+            return *this;
+        }
+        template <typename U, typename E, typename = std::enable_if_t<std::is_constructible_v<unique_ptr, unique_ptr<U, E>&&>>>
+        unique_ptr& operator=( unique_ptr<U, E>&& other ) noexcept
+        {
+            reset( other.release() );
+            _deleter = std::forward<E>( other.get_deleter() );
+            return *this;
+        }
+        unique_ptr& operator=( std::nullptr_t ) noexcept
+        {
+            reset();
+            return *this;
+        }
+
+        [[nodiscard]] pointer get() const noexcept { return _pPointer; }
+        Deleter&              get_deleter() noexcept { return _deleter; }
+        const Deleter&        get_deleter() const noexcept { return _deleter; }
+        explicit              operator bool() const noexcept { return _pPointer != nullptr; }
+
+        std::add_lvalue_reference_t<element_type> operator*() const { return *_pPointer; }
+        pointer                                   operator->() const noexcept { return _pPointer; }
+        std::add_lvalue_reference_t<element_type> operator[]( size_t index ) const { return _pPointer[index]; }
+
+        /** @brief 소유를 내려놓고 포인터를 돌려줍니다. */
+        pointer release() noexcept { return std::exchange( _pPointer, nullptr ); }
+        /** @brief 새 포인터를 든 뒤에 옛 것을 풉니다(해제자가 이 칸을 다시 읽어도 새 값이다). */
+        void reset( pointer pPointer = nullptr ) noexcept
+        {
+            pointer pOld = std::exchange( _pPointer, pPointer );
+            if ( pOld != nullptr )
+                _deleter( pOld );
+        }
+        void swap( unique_ptr& other ) noexcept
+        {
+            std::swap( _pPointer, other._pPointer );
+            std::swap( _deleter, other._deleter );
+        }
+
+    private:
+        pointer                      _pPointer;
+        SW_NO_UNIQUE_ADDRESS Deleter _deleter;
+    };
+} // namespace sw
+
+namespace sw
+{
+    template <typename T, typename D, typename U, typename E>
+    bool operator==( const unique_ptr<T, D>& lhs, const unique_ptr<U, E>& rhs ) noexcept
+    {
+        return lhs.get() == rhs.get();
+    }
+    template <typename T, typename D, typename U, typename E>
+    bool operator!=( const unique_ptr<T, D>& lhs, const unique_ptr<U, E>& rhs ) noexcept
+    {
+        return lhs.get() != rhs.get();
+    }
+    template <typename T, typename D>
+    bool operator==( const unique_ptr<T, D>& lhs, std::nullptr_t ) noexcept
+    {
+        return lhs.get() == nullptr;
+    }
+    template <typename T, typename D>
+    bool operator!=( const unique_ptr<T, D>& lhs, std::nullptr_t ) noexcept
+    {
+        return lhs.get() != nullptr;
+    }
+    template <typename T, typename D>
+    bool operator==( std::nullptr_t, const unique_ptr<T, D>& rhs ) noexcept
+    {
+        return rhs.get() == nullptr;
+    }
+    template <typename T, typename D>
+    bool operator!=( std::nullptr_t, const unique_ptr<T, D>& rhs ) noexcept
+    {
+        return rhs.get() != nullptr;
+    }
+} // namespace sw
+#endif
+
+namespace sw
+{
     /**
      * @brief `make_unique<T>( 인자… )` 와 `make_unique<T[]>( 개수 )` 의 몸체입니다. 아래 변수 템플릿 `make_unique` 로만 부릅니다.
      * @details 함수가 아니라 함수 객체인 이유: 함수 템플릿이면 std 타입 인자(STL 컨테이너 구성의 `vector` 등)가 인자 의존 탐색(ADL)으로
@@ -441,23 +601,479 @@ namespace sw
         return FixedCountArray<T, kCount>( sw_new_array_func<T>( kCount ) );
     }
 
+} // namespace sw
+
+#if defined( SW_ENABLE_STL_CONTAINER )
+namespace sw
+{
     template <typename T>
     using shared_ptr = std::shared_ptr<T>;
 
     template <typename T>
     using weak_ptr = std::weak_ptr<T>;
 
-#if defined( SW_ENABLE_STL_CONTAINER )
-    // 표준 할당자 구성이다. 표준 함수를 그대로 들여야 std 컨테이너 인자의 ADL 이 같은 함수를 찾는다(따로 정의하면 호출이 모호해진다).
+    template <typename T>
+    using enable_shared_from_this = std::enable_shared_from_this<T>;
+
+    // 표준 함수를 그대로 들여야 std 컨테이너 인자의 ADL 이 같은 함수를 찾는다(따로 정의하면 호출이 모호해진다).
+    using std::const_pointer_cast;
     using std::make_shared;
+    using std::static_pointer_cast;
+} // namespace sw
 #else
+namespace sw
+{
+    template <typename T>
+    class shared_ptr;
+    template <typename T>
+    class weak_ptr;
+    template <typename T>
+    class enable_shared_from_this;
+} // namespace sw
+
+namespace sw::internal
+{
+    /**
+     * @brief `shared_ptr` · `weak_ptr` 가 나눠 쓰는 참조 수 블록입니다. 강한 참조 전부가 약한 수 하나를 함께 쥡니다.
+     * @details 늘리기는 relaxed, 줄이기는 acq_rel(값을 지우는 스레드가 다른 스레드의 쓰기를 본다). `getUseCount` 는 acquire 다 —
+     *          "1 이면 나만 든다" 로 버퍼를 되쓰는 곳이 놓은 쪽의 쓰기 뒤에 쓴다.
+     */
+    class SharedCount
+    {
+    public:
+        SharedCount() noexcept
+            : _strongCount{ 1 }
+            , _weakCount{ 1 }
+        {
+        }
+        virtual ~SharedCount() = default;
+
+        SharedCount( const SharedCount& )            = delete;
+        SharedCount& operator=( const SharedCount& ) = delete;
+
+        void addStrong() noexcept { _strongCount.fetch_add( 1, std::memory_order_relaxed ); }
+        /** @brief 살아 있을 때만 강한 참조를 더합니다. 0 에서는 되살리지 않는다. */
+        [[nodiscard]] bool tryAddStrong() noexcept
+        {
+            int32 count = _strongCount.load( std::memory_order_relaxed );
+            while ( count != 0 )
+            {
+                if ( _strongCount.compare_exchange_weak( count, count + 1, std::memory_order_acq_rel, std::memory_order_relaxed ) )
+                    return true;
+            }
+            return false;
+        }
+        void releaseStrong() noexcept
+        {
+            if ( _strongCount.fetch_sub( 1, std::memory_order_acq_rel ) != 1 )
+                return;
+            destroyValue();
+            releaseWeak();
+        }
+        void addWeak() noexcept { _weakCount.fetch_add( 1, std::memory_order_relaxed ); }
+        void releaseWeak() noexcept
+        {
+            if ( _weakCount.fetch_sub( 1, std::memory_order_acq_rel ) == 1 )
+                destroySelf();
+        }
+        [[nodiscard]] int32 getUseCount() const noexcept { return _strongCount.load( std::memory_order_acquire ); }
+
+    private:
+        virtual void destroyValue() noexcept = 0;
+        virtual void destroySelf() noexcept  = 0;
+
+    private:
+        atomic<int32> _strongCount;
+        atomic<int32> _weakCount;
+    };
+} // namespace sw::internal
+
+namespace sw::internal
+{
+    /** @brief 값과 수를 한 블록에 둔 `make_shared` 의 블록입니다. 값은 마지막 강한 참조가, 블록은 마지막 약한 참조가 지웁니다. */
+    template <typename T>
+    class SharedCountInPlace final : public SharedCount
+    {
+    public:
+        template <typename... Args>
+        explicit SharedCountInPlace( Args&&... args )
+        {
+            sw_placement_new( getValue() ) T( std::forward<Args>( args )... );
+        }
+
+        T* getValue() noexcept { return reinterpret_cast<T*>( _arrStorage ); }
+
+    private:
+        void destroyValue() noexcept override { getValue()->~T(); }
+        void destroySelf() noexcept override
+        {
+            this->~SharedCountInPlace();
+            Memory::free( static_cast<void*>( this ) );
+        }
+
+    private:
+        alignas( T ) uint8 _arrStorage[sizeof( T )];
+    };
+} // namespace sw::internal
+
+namespace sw::internal
+{
+    /** @brief 밖에서 지은 포인터를 해제자 · 할당자와 함께 드는 블록입니다. */
+    template <typename Pointer, typename Deleter, typename BlockSource>
+    class SharedCountOwner final : public SharedCount
+    {
+    public:
+        SharedCountOwner( Pointer pPointer, Deleter&& deleter, const BlockSource& allocator )
+            : _pPointer{ pPointer }
+            , _deleter{ std::move( deleter ) }
+            , _allocator{ allocator }
+        {
+        }
+
+    private:
+        void destroyValue() noexcept override { _deleter( _pPointer ); }
+        void destroySelf() noexcept override
+        {
+            using Traits = typename std::allocator_traits<BlockSource>::template rebind_traits<SharedCountOwner>;
+            typename Traits::allocator_type allocator( _allocator ); // 블록을 지우기 전에 할당자를 꺼낸다
+            this->~SharedCountOwner();
+            Traits::deallocate( allocator, this, 1 );
+        }
+
+    private:
+        Pointer                          _pPointer;
+        SW_NO_UNIQUE_ADDRESS Deleter     _deleter;
+        SW_NO_UNIQUE_ADDRESS BlockSource _allocator;
+    };
+} // namespace sw::internal
+
+namespace sw
+{
+    /**
+     * @brief 참조 수로 함께 소유하는 포인터입니다(std::shared_ptr 의 이름 · 연산). 두 칸(객체 · 블록)입니다.
+     * @details 맨 포인터 하나만 받는 생성자는 두지 않는다 — std 는 `delete` 로 지우는데 sw 할당 블록이면 힙이 깨진다. `make_shared` 를 쓰거나 해제자를 준다.
+     */
+    template <typename T>
+    class shared_ptr
+    {
+    public:
+        using element_type = T;
+
+        constexpr shared_ptr() noexcept
+            : _pPointer{ nullptr }
+            , _pCount{ nullptr }
+        {
+        }
+        constexpr shared_ptr( std::nullptr_t ) noexcept
+            : _pPointer{ nullptr }
+            , _pCount{ nullptr }
+        {
+        }
+        /** @brief @p pPointer 를 @p deleter 로 지우며 함께 소유합니다. 블록은 @p allocator 에서 잡고, 잡지 못하면 지우고 던집니다. */
+        template <typename U, typename Deleter, typename BlockSource = Allocator<uint8>, typename = std::enable_if_t<std::is_convertible_v<U*, T*>>>
+        shared_ptr( U* pPointer, Deleter deleter, const BlockSource& allocator = BlockSource{} )
+            : _pPointer{ pPointer }
+            , _pCount{ nullptr }
+        {
+            using Block  = internal::SharedCountOwner<U*, Deleter, BlockSource>;
+            using Traits = typename std::allocator_traits<BlockSource>::template rebind_traits<Block>;
+            typename Traits::allocator_type blockAllocator( allocator );
+            Block*                          pBlock{ nullptr };
+            try
+            {
+                pBlock = Traits::allocate( blockAllocator, 1 );
+            }
+            catch ( ... )
+            {
+                deleter( pPointer );
+                throw;
+            }
+            sw_placement_new( pBlock ) Block( pPointer, std::move( deleter ), allocator );
+            _pCount = pBlock;
+            bindSharedFromThis( pPointer, pPointer );
+        }
+        /** @brief 별칭 — @p owner 의 수명을 쥐고 @p pPointer 를 가리킵니다. @p owner 가 비었으면 소유 없는 포인터입니다(`use_count` 0). */
+        template <typename U>
+        shared_ptr( const shared_ptr<U>& owner, T* pPointer ) noexcept
+            : _pPointer{ pPointer }
+            , _pCount{ owner._pCount }
+        {
+            if ( _pCount != nullptr )
+                _pCount->addStrong();
+        }
+        shared_ptr( const shared_ptr& other ) noexcept
+            : _pPointer{ other._pPointer }
+            , _pCount{ other._pCount }
+        {
+            if ( _pCount != nullptr )
+                _pCount->addStrong();
+        }
+        template <typename U, typename = std::enable_if_t<std::is_convertible_v<U*, T*>>>
+        shared_ptr( const shared_ptr<U>& other ) noexcept
+            : _pPointer{ other._pPointer }
+            , _pCount{ other._pCount }
+        {
+            if ( _pCount != nullptr )
+                _pCount->addStrong();
+        }
+        shared_ptr( shared_ptr&& other ) noexcept
+            : _pPointer{ std::exchange( other._pPointer, nullptr ) }
+            , _pCount{ std::exchange( other._pCount, nullptr ) }
+        {
+        }
+        template <typename U, typename = std::enable_if_t<std::is_convertible_v<U*, T*>>>
+        shared_ptr( shared_ptr<U>&& other ) noexcept
+            : _pPointer{ std::exchange( other._pPointer, nullptr ) }
+            , _pCount{ std::exchange( other._pCount, nullptr ) }
+        {
+        }
+        /** @brief 혼자 소유하던 것을 해제자와 함께 넘겨받습니다. 빈 것은 블록 없이 빈 값입니다. */
+        template <typename U, typename Deleter, typename = std::enable_if_t<std::is_convertible_v<typename unique_ptr<U, Deleter>::pointer, T*>>>
+        shared_ptr( unique_ptr<U, Deleter>&& other )
+            : _pPointer{ nullptr }
+            , _pCount{ nullptr }
+        {
+            if ( other == nullptr )
+                return;
+            // 먼저 내려놓는다 — 블록을 잡지 못하면 아래 생성자가 해제자로 지우므로, 쥔 채 두면 두 번 지운다.
+            typename unique_ptr<U, Deleter>::pointer pOwned = other.release();
+            shared_ptr( pOwned, std::move( other.get_deleter() ) ).swap( *this );
+        }
+        ~shared_ptr()
+        {
+            if ( _pCount != nullptr )
+                _pCount->releaseStrong();
+        }
+
+        // 대입은 임시와 맞바꾼다 — 옛 것은 새 값이 자리 잡은 뒤에 놓여, 소멸자가 이 칸을 다시 읽어도 안전하다.
+        shared_ptr& operator=( const shared_ptr& other ) noexcept
+        {
+            shared_ptr( other ).swap( *this );
+            return *this;
+        }
+        shared_ptr& operator=( shared_ptr&& other ) noexcept
+        {
+            shared_ptr( std::move( other ) ).swap( *this );
+            return *this;
+        }
+
+        void reset() noexcept { shared_ptr().swap( *this ); }
+        template <typename U, typename Deleter>
+        void reset( U* pPointer, Deleter deleter )
+        {
+            shared_ptr( pPointer, std::move( deleter ) ).swap( *this );
+        }
+        void swap( shared_ptr& other ) noexcept
+        {
+            std::swap( _pPointer, other._pPointer );
+            std::swap( _pCount, other._pCount );
+        }
+
+        [[nodiscard]] T*               get() const noexcept { return _pPointer; }
+        std::add_lvalue_reference_t<T> operator*() const noexcept { return *_pPointer; }
+        T*                             operator->() const noexcept { return _pPointer; }
+        explicit                       operator bool() const noexcept { return _pPointer != nullptr; }
+        [[nodiscard]] long             use_count() const noexcept { return _pCount != nullptr ? _pCount->getUseCount() : 0; }
+
+    private:
+        template <typename U, typename B>
+        void bindSharedFromThis( U* pPointer, const enable_shared_from_this<B>* pBase ) noexcept
+        {
+            if ( pBase != nullptr && pBase->_weakThis.expired() )
+                pBase->_weakThis = shared_ptr<B>( *this, static_cast<B*>( const_cast<std::remove_cv_t<U>*>( pPointer ) ) );
+        }
+        void bindSharedFromThis( const volatile void*, const volatile void* ) noexcept {}
+
+        /** @brief 빈 값에 이미 수를 센 블록을 붙입니다(`make_shared` · `weak_ptr::lock`). */
+        void attach( T* pPointer, internal::SharedCount* pCount ) noexcept
+        {
+            _pPointer = pPointer;
+            _pCount   = pCount;
+        }
+
+        template <typename U>
+        friend class shared_ptr;
+        template <typename U>
+        friend class weak_ptr;
+        template <typename U, typename... Args>
+        friend shared_ptr<U> make_shared( Args&&... args );
+
+    private:
+        T*                     _pPointer;
+        internal::SharedCount* _pCount;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 소유하지 않고 지켜보는 참조입니다(std::weak_ptr 의 이름 · 연산). `lock` 이 살아 있을 때만 소유를 돌려줍니다. */
+    template <typename T>
+    class weak_ptr
+    {
+    public:
+        constexpr weak_ptr() noexcept
+            : _pPointer{ nullptr }
+            , _pCount{ nullptr }
+        {
+        }
+        template <typename U, typename = std::enable_if_t<std::is_convertible_v<U*, T*>>>
+        weak_ptr( const shared_ptr<U>& other ) noexcept
+            : _pPointer{ other._pPointer }
+            , _pCount{ other._pCount }
+        {
+            if ( _pCount != nullptr )
+                _pCount->addWeak();
+        }
+        weak_ptr( const weak_ptr& other ) noexcept
+            : _pPointer{ other._pPointer }
+            , _pCount{ other._pCount }
+        {
+            if ( _pCount != nullptr )
+                _pCount->addWeak();
+        }
+        weak_ptr( weak_ptr&& other ) noexcept
+            : _pPointer{ std::exchange( other._pPointer, nullptr ) }
+            , _pCount{ std::exchange( other._pCount, nullptr ) }
+        {
+        }
+        ~weak_ptr()
+        {
+            if ( _pCount != nullptr )
+                _pCount->releaseWeak();
+        }
+
+        weak_ptr& operator=( const weak_ptr& other ) noexcept
+        {
+            weak_ptr( other ).swap( *this );
+            return *this;
+        }
+        weak_ptr& operator=( weak_ptr&& other ) noexcept
+        {
+            weak_ptr( std::move( other ) ).swap( *this );
+            return *this;
+        }
+
+        [[nodiscard]] shared_ptr<T> lock() const noexcept
+        {
+            shared_ptr<T> result;
+            if ( _pCount != nullptr && _pCount->tryAddStrong() )
+                result.attach( _pPointer, _pCount );
+            return result;
+        }
+        [[nodiscard]] long use_count() const noexcept { return _pCount != nullptr ? _pCount->getUseCount() : 0; }
+        [[nodiscard]] bool expired() const noexcept { return use_count() == 0; }
+        void               reset() noexcept { weak_ptr().swap( *this ); }
+        void               swap( weak_ptr& other ) noexcept
+        {
+            std::swap( _pPointer, other._pPointer );
+            std::swap( _pCount, other._pCount );
+        }
+
+    private:
+        T*                     _pPointer;
+        internal::SharedCount* _pCount;
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @brief 자기를 소유하는 `shared_ptr` 를 객체 안에서 얻게 하는 기반입니다. 첫 소유 `shared_ptr` 가 생길 때 묶입니다.
+     * @details 소유한 `shared_ptr` 가 없으면 std(`bad_weak_ptr` 던짐)와 달리 빈 값을 돌려줍니다 — 자체 구현은 예외를 던지지 않는다.
+     */
+    template <typename T>
+    class enable_shared_from_this
+    {
+    public:
+        [[nodiscard]] shared_ptr<T>       shared_from_this() noexcept { return _weakThis.lock(); }
+        [[nodiscard]] shared_ptr<const T> shared_from_this() const noexcept { return _weakThis.lock(); }
+
+    protected:
+        enable_shared_from_this() noexcept
+            : _weakThis{}
+        {
+        }
+        enable_shared_from_this( const enable_shared_from_this& ) noexcept
+            : _weakThis{}
+        {
+        }
+        enable_shared_from_this& operator=( const enable_shared_from_this& ) noexcept { return *this; } // 묶임은 객체마다다
+        ~enable_shared_from_this() = default;
+
+    private:
+        mutable weak_ptr<T> _weakThis;
+
+        template <typename U>
+        friend class shared_ptr;
+    };
+} // namespace sw
+
+namespace sw
+{
     template <typename T, typename... Args>
     shared_ptr<T> make_shared( Args&&... args )
     {
-        return std::allocate_shared<T>( sw::Allocator<T>{}, std::forward<Args>( args )... );
+        using Value   = std::remove_cv_t<T>;
+        using Block   = internal::SharedCountInPlace<Value>;
+        Block* pBlock = Memory::allocateArrayStorage<Block>( 1 );
+        try
+        {
+            sw_placement_new( pBlock ) Block( std::forward<Args>( args )... );
+        }
+        catch ( ... )
+        {
+            Memory::free( static_cast<void*>( pBlock ) );
+            throw;
+        }
+        shared_ptr<T> result;
+        result.attach( pBlock->getValue(), pBlock );
+        result.bindSharedFromThis( pBlock->getValue(), pBlock->getValue() );
+        return result;
     }
-#endif
+
+    template <typename T, typename U>
+    shared_ptr<T> static_pointer_cast( const shared_ptr<U>& pointer ) noexcept
+    {
+        return shared_ptr<T>( pointer, static_cast<T*>( pointer.get() ) );
+    }
+    template <typename T, typename U>
+    shared_ptr<T> const_pointer_cast( const shared_ptr<U>& pointer ) noexcept
+    {
+        return shared_ptr<T>( pointer, const_cast<T*>( pointer.get() ) );
+    }
+
+    template <typename T, typename U>
+    bool operator==( const shared_ptr<T>& lhs, const shared_ptr<U>& rhs ) noexcept
+    {
+        return lhs.get() == rhs.get();
+    }
+    template <typename T, typename U>
+    bool operator!=( const shared_ptr<T>& lhs, const shared_ptr<U>& rhs ) noexcept
+    {
+        return lhs.get() != rhs.get();
+    }
+    template <typename T>
+    bool operator==( const shared_ptr<T>& lhs, std::nullptr_t ) noexcept
+    {
+        return lhs.get() == nullptr;
+    }
+    template <typename T>
+    bool operator!=( const shared_ptr<T>& lhs, std::nullptr_t ) noexcept
+    {
+        return lhs.get() != nullptr;
+    }
+    template <typename T>
+    bool operator==( std::nullptr_t, const shared_ptr<T>& rhs ) noexcept
+    {
+        return rhs.get() == nullptr;
+    }
+    template <typename T>
+    bool operator!=( std::nullptr_t, const shared_ptr<T>& rhs ) noexcept
+    {
+        return rhs.get() != nullptr;
+    }
 } // namespace sw
+#endif
 
 namespace sw
 {

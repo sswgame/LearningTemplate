@@ -136,7 +136,7 @@ namespace sw::editor
      * @class InputMapViewModel
      * @brief Input Map Editor 의 상태와 명령입니다. 파일 머리말 참고.
      */
-    class InputMapViewModel : public EditorDocumentModel<std::unique_ptr<InputMap>>
+    class InputMapViewModel : public EditorDocumentModel<unique_ptr<InputMap>>
     {
     public:
         /** @brief 처음 여는 맵은 디버그 키 맵(enginedefaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다. */
@@ -335,9 +335,9 @@ namespace sw::editor
         /** @brief 이번 프레임의 스틱 · 트리거 · 마우스 변화량을 그래프 고리 버퍼에 담습니다. */
         void sampleInput( InputSubsystem& input );
         /** @brief @p path 의 맵을 새 맵에 읽습니다. 묶음 읽기는 실패하면 맵을 비우므로(`InputMap::loadSources`) 열린 맵에는 읽지 않는다. */
-        ToolAssetLoadResult readDocument( string_view path, std::unique_ptr<InputMap>& outStaged, string& outStatus ) const override;
+        ToolAssetLoadResult readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& outStatus ) const override;
         /** @brief 읽은 맵을 받고, 키 잡기를 그만두고, 새 맵에 없는 액션의 고름을 풉니다. */
-        void applyDocument( string_view path, std::unique_ptr<InputMap>&& staged, ToolAssetLoadResult result ) noexcept override;
+        void applyDocument( string_view path, unique_ptr<InputMap>&& staged, ToolAssetLoadResult result ) noexcept override;
         /** @brief 묶음 @p path 의 파일마다 고친 몫을 원래 자리에 씁니다. */
         [[nodiscard]] bool saveSources( AssetWriter& writer, string_view path ) const;
         /** @brief @p bChanged 면 편집을 알리고(`DocumentEditRecorder` — 미저장 · 되돌리기는 문서 패널이 든다) 그대로 돌려줍니다. */
@@ -354,18 +354,18 @@ namespace sw::editor
         bool recordCapturedBinding( const hashed_string& action, uint32 bindIndex );
 
     private:
-        const DocumentEditRecorder*          _pRecorder;      ///< 편집 알림 창구(문서 패널이 쥔다)
-        std::unique_ptr<InputMap>            _pInputMap;      ///< 편집하는 맵. 늘 있다 — 읽기는 새 맵을 만들어 다 읽었을 때만 바꿔 끼운다. 경로는 문서 패널이 든다
-        std::unique_ptr<ReplayRawInputTrack> _pReplay;        ///< 형식은 .cpp 만 안다(패널 View 가 이 헤더를 읽는다)
-        Subscription                         _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
-        vector<InputMapConflict>             _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
-        EditableAssetPath                    _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 editortooldefaults 의 `_inputReplayFile`
-        string                               _selectedAction;
-        hashed_string                        _newBindingLayer; ///< 바인딩이 없는 액션의 새 바인딩이 들어갈 레이어(패널에서 고른다)
-        InputMapPlotSamples                  _plot;
-        uint32                               _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
-        uint32                               _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다
-        uint32                               _conflictRevision;        ///< `_listConflict` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)
+        const DocumentEditRecorder*     _pRecorder;      ///< 편집 알림 창구(문서 패널이 쥔다)
+        unique_ptr<InputMap>            _pInputMap;      ///< 편집하는 맵. 늘 있다 — 읽기는 새 맵을 만들어 다 읽었을 때만 바꿔 끼운다. 경로는 문서 패널이 든다
+        unique_ptr<ReplayRawInputTrack> _pReplay;        ///< 형식은 .cpp 만 안다(패널 View 가 이 헤더를 읽는다)
+        Subscription                    _replayPlayback; ///< 재생 중인 `_replay` 의 붙임이다. 풀면 재생이 멈춘다(모델이 사라질 때도)
+        vector<InputMapConflict>        _listConflict;   ///< 이번 프레임의 바인딩 충돌이다. Mappings 탭이 다시 모은다
+        EditableAssetPath               _replayFilePath; ///< Save · Load 가 쓰는 .swreplay 에셋. 처음 값은 editortooldefaults 의 `_inputReplayFile`
+        string                          _selectedAction;
+        hashed_string                   _newBindingLayer; ///< 바인딩이 없는 액션의 새 바인딩이 들어갈 레이어(패널에서 고른다)
+        InputMapPlotSamples             _plot;
+        uint32                          _recordedBeginFrameCount; ///< 마지막으로 녹화한 입력 프레임(`InputSubsystem::getBeginFrameCount`)이다. 같은 프레임을 두 번 기록하지 않는다
+        uint32                          _capturingBindIndex;      ///< 키 잡기 중인 바인딩 번호. `_bCapturingKey` 이고 새 바인딩이 아닐 때만 의미가 있다
+        uint32                          _conflictRevision;        ///< `_listConflict` 를 모은 때의 `InputMap::getBindingRevision`(`_bConflictsFresh` 일 때만 의미가 있다)
         /** @brief 액션마다 표기 종류별 글입니다(빈 글은 아직 만들지 않은 칸 — 표기는 늘 `[ … ]` 다). */
         unordered_map<hashed_string, array<string, 4>> _mapActionGlyph;
         uint32                                         _glyphRevision;          ///< `_mapActionGlyph` 를 만든 바인딩 번호

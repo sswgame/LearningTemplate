@@ -75,7 +75,7 @@ option(SW_VCPKG_FORCE_INSTALL "설치 트리 및 스탬프가 일치해도 vcpkg
 # 3) 디버깅 및 진단 도구 옵션
 # ------------------------------------------------------------------------------
 option(SW_ENABLE_LTO "Shipping 배포 빌드 시 ThinLTO(링크 타임 최적화) 활성화" ON)
-option(SW_ENABLE_STL_CONTAINER "std 짝이 있는 컨테이너와 기본 할당자를 std 로 바꾼다(sw::vector · string · deque · array · map · set · unordered_map · unordered_set 이 std 형식의 별칭)" OFF)
+option(SW_ENABLE_STL_CONTAINER "std 짝이 있는 컨테이너와 기본 할당자를 std 로 바꾼다(sw::vector · string · deque · array · map · set · unordered_map · unordered_set 과 unique_ptr · shared_ptr · weak_ptr 가 std 형식의 별칭)" OFF)
 option(SW_DISABLE_CHECKS "배포가 아닌 구성에서 불변식 검사(SW_DO_CHECKS)를 끈다 — 벤치 구성(Ninja-Release-NoChecks)이 배포와 같은 코드를 테스트 실행기로 잰다" OFF)
 
 # Release · Shipping 의 디버그 정보 — lines(함수 · 줄 표만: 크래시 스택이 이름 · 줄을 낸다) | full(지역 변수까지, 오브젝트 · 캐시 · 링크가 크게 는다) | none.

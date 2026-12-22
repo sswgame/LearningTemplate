@@ -158,8 +158,8 @@ namespace sw
         inline constexpr const utf8* kArrNonStateType[] = { "sw::Subscription", "sw::SubscriptionListImpl", "sw::Delegate", kMulticastDelegate,
                                                             "sw::DelegateSlotImpl", "sw::SharedAssetRef", "sw::SharedAssetBinding", "sw::AssetHandle", "sw::BoundAssetRef", "sw::AssetReloadWatch",
                                                             "sw::ConsumerLease", "sw::MaterialCache::Lease", "sw::PhysicsCommandSlot", "sw::AnimationPhaseTaskLink",
-                                                            "sw::DevCounter", "sw::IdentityToken", "sw::ThreadRole", "sw::mutex", "std::weak_ptr" };
+                                                            "sw::DevCounter", "sw::IdentityToken", "sw::ThreadRole", "sw::mutex", "sw::weak_ptr", "std::weak_ptr" };
         /** @brief 나눠 쥐는 포인터 템플릿입니다(인자가 const 면 바꿀 수 없는 공유 데이터라 상태가 아니다). */
-        inline constexpr const utf8* kArrSharedPointerTemplate[] = { "std::shared_ptr" };
+        inline constexpr const utf8* kArrSharedPointerTemplate[] = { "sw::shared_ptr", "std::shared_ptr" };
     } // namespace typeidentity
 } // namespace sw

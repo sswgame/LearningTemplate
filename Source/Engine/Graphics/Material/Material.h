@@ -56,7 +56,7 @@ namespace sw
      * 엔진(GPUScene 스냅샷)이 마지막까지 가지고 있다가 모듈이 언로드된 뒤 놓으면 이미 없는 코드로 뛰어든다.
      * create() 는 Engine.dll 안에서 만들므로 누가 마지막에 놓든 안전하다.
      */
-    class SW_API Material final : public std::enable_shared_from_this<Material>
+    class SW_API Material final : public enable_shared_from_this<Material>
     {
     public:
         /** @brief 머티리얼 파일의 확장자입니다. 에디터 종류 등록(`Editor/AssetTypeActions`)이 이 값을 씁니다. */

@@ -36,8 +36,8 @@ namespace sw::editor
 {
     InputMapViewModel::InputMapViewModel( const DocumentEditRecorder& recorder )
         : _pRecorder{ &recorder }
-        , _pInputMap{ std::make_unique<InputMap>() }
-        , _pReplay{ std::make_unique<ReplayRawInputTrack>() }
+        , _pInputMap{ make_unique<InputMap>() }
+        , _pReplay{ make_unique<ReplayRawInputTrack>() }
         , _replayPlayback{}
         , _listConflict{}
         , _replayFilePath{ getEditorToolDefaults()._inputReplayFile } // 처음 가리키는 파일 — 원본은 editortooldefaults.json
@@ -149,11 +149,11 @@ namespace sw::editor
         return getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap.get(); // 경로의 원본은 enginedefaultassets.xml
     }
 
-    ToolAssetLoadResult InputMapViewModel::readDocument( string_view path, std::unique_ptr<InputMap>& outStaged, string& /*outStatus*/ ) const
+    ToolAssetLoadResult InputMapViewModel::readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& /*outStatus*/ ) const
     {
         const string  pathText{ path };
         const AssetID assetID{ pathText };
-        outStaged          = std::make_unique<InputMap>();
+        outStaged          = make_unique<InputMap>();
         const bool bLoaded = isSourceListPath( path ) ? InputMapSourceList::validateSettings( assetID ) && InputMapSourceList::loadFromSettings( *outStaged, assetID )
                                                       : outStaged->loadFromAsset( assetID );
         if ( bLoaded == false )
@@ -165,7 +165,7 @@ namespace sw::editor
         return ToolAssetLoadResult::Loaded;
     }
 
-    void InputMapViewModel::applyDocument( string_view /*path*/, std::unique_ptr<InputMap>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
+    void InputMapViewModel::applyDocument( string_view /*path*/, unique_ptr<InputMap>&& staged, ToolAssetLoadResult /*result*/ ) noexcept
     {
         _pInputMap       = std::move( staged ); // 입력 매니저는 다음 `update` 가 붙인다
         _bConflictsFresh = SW_FALSE;            // 새 맵의 번호는 옛 맵과 우연히 같을 수 있다

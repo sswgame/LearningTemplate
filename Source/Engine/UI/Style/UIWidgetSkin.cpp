@@ -312,7 +312,7 @@ namespace sw
             SW_LOG_ERROR_ID( "UIWidgetSkin.SheetNotUsable", "[UI] Engine widget skin '%#': %#", sheetPath, skin.error() );
             return false;
         }
-        _skin = std::static_pointer_cast<const UIWidgetSkin>( *skin );
+        _skin = static_pointer_cast<const UIWidgetSkin>( *skin );
         return true;
     }
 } // namespace sw
