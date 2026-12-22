@@ -381,7 +381,7 @@ namespace sw
         { return typeInfo.needsTickRegistration(); } );
         if ( bTickBatch )
             buffer.append( "#include \"Engine/Object/GameObject/Tick/TickBatchRegistrySubsystem.h\"\n\n" );
-        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(`ReflectGenerated.h` 는 끌지 않는다).
+        // 값 형식의 상태 코덱을 묶는 칸이 있는 산출물만 `StateIO.h` 를 넣는다(공통 머리 `HasSerializeState.h` 는 끌지 않는다).
         if ( hasStateValueProperty() )
             buffer.append( "#include \"Engine/Serialization/Serializer/StateIO.h\"\n\n" );
         // 개발 메서드 표(`FUNCTION( DevOnly )`)가 있는 산출물만 서명 키 틀을 넣는다.
@@ -1386,7 +1386,7 @@ namespace sw
 
     void CodeGenerator::emitPropertyTable( CodeEmit& emit, const ParsedTypeInfo& typeInfo ) const
     {
-        // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `ReflectGenerated.h` 의 검사가 막는다(타입마다 한 줄).
+        // PROPERTY() 에 값으로 담으면 안 되는 기반 타입은 `HasSerializeState.h` 의 검사가 막는다(타입마다 한 줄).
         StringBuilder<constant::buffer::kMax1024> declTypes;
         for ( const ParsedPropertyInfo& prop : typeInfo._listProperty )
         {
