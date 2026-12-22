@@ -404,12 +404,13 @@ namespace sw::editor
 
     void ContentBrowserViewModel::selectFolder( const AbsolutePath& absolutePath, const vector<ContentBrowserBreadcrumb>& listBreadcrumb, bool bRecordHistory )
     {
-        const AbsolutePath normalizedPath = absolutePath;
+        if ( absolutePath.empty() )
+            return; // 못 찾은 즐겨찾기 폴더 — 지금 폴더를 그대로 둔다
         if ( bRecordHistory )
-            _history.record( normalizedPath, listBreadcrumb );
+            _history.record( absolutePath, listBreadcrumb );
 
         // 탐색과 I/O 는 실제 파일 시스템의 대소문자를 쓰고, 새로 만드는 파일 이름은 소문자다(에셋 id 규칙).
-        _selectedFolderAbs = normalizedPath;
+        _selectedFolderAbs = absolutePath;
         _listBreadcrumb    = listBreadcrumb;
         _selectedAssetAbs  = {};
         _bFolderDirty      = SW_TRUE;

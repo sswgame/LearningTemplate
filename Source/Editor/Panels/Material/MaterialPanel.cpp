@@ -128,7 +128,8 @@ namespace sw::editor
                 case MaterialPropertyKind::Int:
                 {
                     int32 iValue{ 0 };
-                    (void)StringUtil::parseInt( prop._value, iValue ); // 화면 표시 — 못 읽으면 0
+                    if ( StringUtil::parseInt( prop._value, iValue ) == false )
+                        return drawUnreadableValue( pLabel, prop ); // 0 으로 보이면 건드릴 때 원문을 덮는다
                     EditorWidgets::drawPropertyRowLabel( pLabel );
                     const bool bChanged = EditorWidgets::dragInt( widgetID, &iValue );
                     if ( bChanged )
@@ -138,7 +139,8 @@ namespace sw::editor
                 case MaterialPropertyKind::Enum:
                 {
                     int32 selected{ 0 };
-                    (void)StringUtil::parseInt( prop._value, selected ); // 화면 표시 — 못 읽으면 첫 항목
+                    if ( StringUtil::parseInt( prop._value, selected ) == false )
+                        return drawUnreadableValue( pLabel, prop );
                     const utf8* pPreview = prop._value.c_str();
                     for ( const MaterialEnumEntry& entry : prop._listEnumEntry )
                     {

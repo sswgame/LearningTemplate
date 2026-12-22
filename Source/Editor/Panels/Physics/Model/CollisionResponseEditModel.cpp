@@ -147,11 +147,15 @@ namespace sw::editor
     {
         using Internal      = CollisionResponseEditModelInternal;
         const bool bInRange = profileIndex < _physicsSettings._listProfile.size() && channelIndex < _physicsSettings._listChannel.size();
-        if ( bInRange == false || getResponse( profileIndex, channelIndex ) == response )
+        if ( bInRange == false )
             return false;
         const CollisionProfileDef& profile  = _physicsSettings._listProfile[profileIndex];
         const CollisionChannelDef& channel  = _physicsSettings._listChannel[channelIndex];
         const bool                 bWritten = response != channel._defaultResponse; // 기본과 같은 값은 줄을 두지 않는다
+        // 값이 같아도 기본값을 적은 줄이 파일에 남아 있으면 지운다(`resetResponse`).
+        const bool bStaleLine = bWritten == false && isDefaultResponse( profileIndex, channelIndex ) == false;
+        if ( getResponse( profileIndex, channelIndex ) == response && bStaleLine == false )
+            return false;
 
         CatalogXMLText xml;
         if ( xml.parse( _text ).has_value() == false )
