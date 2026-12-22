@@ -69,7 +69,7 @@ namespace sw
                 bool bValid = true;
                 for ( size_t index = 0; index < priority.size(); ++index )
                 {
-                    const auto domain = priority.at( index ).read<string>();
+                    const optional<string> domain = priority.at( index ).read<string>();
                     if ( domain.has_value() && VectorUtil::contains( listDomain, *domain ) )
                         continue;
                     SW_LOG_ERROR_ID( "AssetReferenceFields.PriorityNotDomain", "Engine config %#: _listAssetSearchPriority entry %# is not in _listDomain of %#", path.str(),
@@ -136,6 +136,19 @@ namespace sw
                 const JSONValue child = value.get( listKey[keyIndex] );
                 if ( child.isValid() )
                     collectObjects( child, listKey, keyIndex + 1, outListObject );
+            }
+
+            /** @brief 배열 @p list 의 비지 않은 글을 @p outListText 뒤에 붙입니다. 빈 글이거나 글이 아닌 원소가 있으면 그 번호입니다. */
+            static optional<size_t> appendNonEmptyTexts( const JSONValue& list, vector<string>& outListText )
+            {
+                for ( size_t index = 0; index < list.size(); ++index )
+                {
+                    const optional<string> text = list.at( index ).read<string>();
+                    if ( text.has_value() == false || text->empty() )
+                        return index;
+                    outListText.push_back( *text );
+                }
+                return nullopt;
             }
 
             /** @brief 칸 값의 글(글 하나 · 글 배열의 원소)을 돌려줍니다. */
@@ -343,27 +356,26 @@ namespace sw
                 SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid4", "생성 경로 칸 표 %#: 주인 %# 의 listWriteTargetField 가 배열이 아니다", path.str(), static_cast<uint32>( ownerIndex ) );
                 return false;
             }
-            for ( size_t fieldIndex = 0; fieldIndex < listField.size(); ++fieldIndex )
+            vector<string>         listFieldName;
+            const optional<size_t> badField = AssetReferenceFieldsInternal::appendNonEmptyTexts( listField, listFieldName );
+            if ( badField.has_value() )
             {
-                const auto field = listField.at( fieldIndex ).read<string>();
-                if ( field.has_value() == false || field->empty() )
-                {
-                    SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid3", "Generated asset reference fields %#: owner %# field %# is not a non-empty string", path.str(), static_cast<uint32>( ownerIndex ),
-                                     static_cast<uint32>( fieldIndex ) );
-                    return false;
-                }
-                _uniqueField.insert( *field );
+                SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid3", "Generated asset reference fields %#: owner %# field %# is not a non-empty string", path.str(), static_cast<uint32>( ownerIndex ),
+                                 static_cast<uint32>( *badField ) );
+                return false;
             }
-            for ( size_t fieldIndex = 0; listWriteTarget.isValid() && fieldIndex < listWriteTarget.size(); ++fieldIndex )
+            for ( const string& fieldName : listFieldName )
             {
-                const auto field = listWriteTarget.at( fieldIndex ).read<string>();
-                if ( field.has_value() == false || field->empty() )
-                {
-                    SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid5", "생성 경로 칸 표 %#: 주인 %# 의 쓰는 자리 칸 %# 가 빈 글이거나 글이 아니다", path.str(), static_cast<uint32>( ownerIndex ),
-                                     static_cast<uint32>( fieldIndex ) );
-                    return false;
-                }
-                listWriteTargetField.push_back( *field );
+                _uniqueField.insert( fieldName );
+            }
+            if ( listWriteTarget.isValid() == false )
+                continue;
+            const optional<size_t> badWriteTarget = AssetReferenceFieldsInternal::appendNonEmptyTexts( listWriteTarget, listWriteTargetField );
+            if ( badWriteTarget.has_value() )
+            {
+                SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid5", "생성 경로 칸 표 %#: 주인 %# 의 쓰는 자리 칸 %# 가 빈 글이거나 글이 아니다", path.str(), static_cast<uint32>( ownerIndex ),
+                                 static_cast<uint32>( *badWriteTarget ) );
+                return false;
             }
         }
         _listWriteTargetField = std::move( listWriteTargetField );

@@ -20,6 +20,7 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
+#include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Object/Component/CameraComponent.h"
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"

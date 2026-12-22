@@ -1,7 +1,7 @@
 /**
  * @file RenderStabilityWatches.cpp
  * @brief 렌더 정착의 진단 감시 값 `Render.StillFrames` · `Render.ExposureErrorEv` · `Render.PresentedFrames` · `Render.ExposureAdaptation` · `Render.GIError` 입니다.
- * @details 주 렌더러가 올린 값(`RenderConvergenceSample::publish`)을 그대로 낸다. 사진 앞 정착은 감시 값이 아니라 사진 단계가 기다리는 정착 조건이다(`RenderConvergence.cpp` 의
+ * @details 주 렌더러가 올린 값(`RenderConvergenceSample::publish`)을 그대로 낸다. 사진 앞 정착은 감시 값이 아니라 사진 단계가 기다리는 정착 조건이다(이 파일의
  *          `RenderTemporalAccumulation` · `RenderAutoExposure` · `RenderRealtimeGI` — 셋은 "해당 없음" 과 "아직" 을 가른다).
  *          클라이언트 개발 도구라 전용 서버에는 이 감시 값이 없다.
  */

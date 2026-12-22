@@ -339,7 +339,7 @@ namespace sw
         AutomationStartCondition      getStartCondition() const { return _startCondition; }
         VirtualInputMode              getInputMode() const { return _inputMode; }
         const vector<AutomationStep>& getSteps() const { return _listStep; }
-        /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임이면 true 입니다(실행기가 그 프레임을 시뮬레이션 진행으로 돌린다 — `AutomationRunner::advanceSimulationFrame`). */
+        /** @brief 시나리오 프레임 @p frameIndex 가 `<AdvanceSimulation>` 이 흘리는 프레임이면 true 입니다(실행기가 그 프레임을 시뮬레이션 진행으로 돌린다 — `AutomationRunner::advanceSimulation`). */
         bool isAdvanceSimulationFrame( uint32 frameIndex ) const;
         /** @brief 시나리오 프레임 @p frameIndex 에서 시작하는 `<AdvanceSimulation>` 진행 구간의 프레임 수입니다. 그 프레임에서 시작하는 구간이 없으면 0 입니다. */
         uint32 findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const;

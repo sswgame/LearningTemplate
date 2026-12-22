@@ -6,6 +6,7 @@
 
 #include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Registry/RegistrationList.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 

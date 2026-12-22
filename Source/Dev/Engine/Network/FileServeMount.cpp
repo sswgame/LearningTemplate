@@ -107,8 +107,8 @@ namespace sw
                     const JSONValue section = document.getRoot().get( "_fileServe" );
                     if ( section.isObject() )
                     {
-                        const auto sectionJSON = section.dump();
-                        bRead                  = sectionJSON.has_value() && ConfigSubsystem::readConfigJSON( &settings, *FileServeSettings::StaticType(), *sectionJSON, "EngineConfig.json _fileServe (baked)" );
+                        const expected<string> sectionJSON = section.dump();
+                        bRead                              = sectionJSON.has_value() && ConfigSubsystem::readConfigJSON( &settings, *FileServeSettings::StaticType(), *sectionJSON, "EngineConfig.json _fileServe (baked)" );
                     }
                 }
                 if ( bRead == false )

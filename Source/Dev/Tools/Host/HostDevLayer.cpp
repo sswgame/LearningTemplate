@@ -207,7 +207,7 @@ namespace sw
             void markStartupPhase( const utf8* pPhaseName ) override { _startupPhases.mark( pPhaseName ); }
             void logStartupPhases() override
             {
-                // 시동 요약 한 줄 — 단계별 ms 와 오래 걸린 서브시스템(`Test/Load/Baselines.json` 의 `startup_ms` 와 별개의 진단 값이다).
+                // 시동 요약 한 줄 — 단계별 ms 와 오래 걸린 서브시스템.
                 SW_LOG_INFO_ID( "App.StartupPhasesHostScopeMs", "Startup phases: %# | subsystems: %#", _startupPhases.describe().c_str(), _pEngine->describeSubsystemInitTimings().c_str() );
             }
             void onMainLoopEntered() override
