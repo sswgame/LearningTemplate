@@ -60,6 +60,15 @@ namespace sw::editor
         } );
     }
 
+    PropertyEditState PropertyGridLayout::getEditState( const PropertyInfo& prop, const ObjectAddress instance )
+    {
+        const PropertyEditConditionFunction pCondition = prop._metadata->_pEditCondition;
+        const bool                          bEnabled   = pCondition == nullptr || instance.get() == nullptr || pCondition( instance.get() );
+        if ( bEnabled )
+            return PropertyEditState::Enabled;
+        return prop._metadata->getEditor()._bEditConditionHides == SW_TRUE ? PropertyEditState::Hidden : PropertyEditState::Disabled;
+    }
+
     string PropertyGridLayout::getPropertyLabel( const PropertyInfo& prop )
     {
         return EditorDisplayNameUtil::chooseLabel( prop._metadata->getEditor()._displayName, prop._name.c_str() );

@@ -93,7 +93,6 @@ namespace sw
 namespace sw::editor
 {
     struct EditorAssetIndexEntry;
-    struct PropertyEditTarget;
 
     class PropertyGridFavorites;
     class PropertyDrawerSubsystem;

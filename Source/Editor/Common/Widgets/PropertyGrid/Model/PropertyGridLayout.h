@@ -22,6 +22,14 @@ namespace sw::editor
 {
     class EditorListFilter;
 
+    /** @brief 인스펙터에서 프로퍼티를 어떻게 보일지입니다. */
+    enum class PropertyEditState : uint8
+    {
+        Enabled,  ///< 고칠 수 있다(조건이 없거나 참)
+        Disabled, ///< 보이되 막는다(조건이 거짓)
+        Hidden,   ///< 숨긴다(조건이 거짓이고 `EditConditionHides`)
+    };
+
     /**
      * @brief 리플렉션 프로퍼티를 인스펙터에 표시하는 단위입니다. 표시 값은 저장 값에 `_scale` 을 곱한 값입니다.
      * @details 각도는 라디안으로 저장하고(`Units=rad`: 트랜스폼 회전, FOV, 원뿔 각) 도 단위로 보여 주고 편집한다. 언리얼 Details 의 FRotator 와 FOV,
@@ -97,6 +105,13 @@ namespace sw::editor
          */
         static void collectPropertyGroups( const TypeInfo& type, const vector<hashed_string>& listDrawnName, const EditorListFilter& filter,
                                            vector<PropertyGridGroup>& outListGroup );
+
+        /**
+         * @brief @p prop 의 `EditCondition` 을 @p instance 값으로 판정해 보일 상태를 돌려줍니다. 조건이 없거나 인스턴스가 없으면 `Enabled` 입니다.
+         * @details 식(`name` · `!name` · `name == Value` · `name != Value`)은 생성기가 컴파일된 판정(`PropertyMetadata::_pEditCondition`)으로 낸다 —
+         *          없는 이름 · 열거자는 생성 · 컴파일 오류라 여기서 풀다 실패하는 길이 없다.
+         */
+        static PropertyEditState getEditState( const PropertyInfo& prop, ObjectAddress instance );
 
         /**
          * @brief 프로퍼티의 표시 이름을 반환합니다. `DisplayName` 이 있으면 그것, 없으면 이름을 다듬은 것(`EditorDisplayNameUtil`, `_boundsRadius` → "Bounds Radius")입니다.

@@ -20,7 +20,6 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditConditionExpr.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditTarget.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridBuiltinValue.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridFavorites.h"
@@ -602,8 +601,8 @@ namespace sw::editor
             for ( const PropertyGridItem& item : group._listItem )
             {
                 const PropertyInfo& prop = *item._pProperty;
-                // `EditCondition` 이 거짓이면 숨기거나(EditConditionHides) 막는다. 판정은 ImGui 에 의존하지 않는 `PropertyEditConditionExpr` 이 한다.
-                const PropertyEditState editState = PropertyEditConditionExpr::getEditState( prop, instance );
+                // `EditCondition` 이 거짓이면 숨기거나(EditConditionHides) 막는다.
+                const PropertyEditState editState = PropertyGridLayout::getEditState( prop, instance );
                 if ( editState == PropertyEditState::Hidden )
                     continue;
                 const uint64  rowKey    = Hash::compute<HashAlgorithm::Local>( salt, static_cast<uint64>( prop._name.getHash() ) );
@@ -798,8 +797,6 @@ namespace sw::editor
         const uint16 childDepth = static_cast<uint16>( outState._listRow[rowID]._depth + 1 );
         const bool   bDisabled  = outState._listRow[rowID]._bDisabled != SW_FALSE;
         const bool   bReadOnly  = prop._metadata->hasFlag( PropertyMetadataFlag::kReadOnly );
-        const auto   setParent  = [&outState, rowID]( uint32 childRowID )
-        { outState._listRow[childRowID]._parentRowID = rowID; };
 
         if ( prop._bIsContainer == false || prop._container._wrapper == nullptr )
         {
@@ -810,14 +807,14 @@ namespace sw::editor
             pFieldType->forEachProperty( [&]( const PropertyInfo& nestedProp )
             {
                 // 구조체 필드의 값 주소는 그 구조체 타입의 객체 주소다.
-                const PropertyEditState editState = PropertyEditConditionExpr::getEditState( nestedProp, ObjectAddress{ pNestedPtr } );
+                const PropertyEditState editState = PropertyGridLayout::getEditState( nestedProp, ObjectAddress{ pNestedPtr } );
                 if ( editState == PropertyEditState::Hidden )
                     return;
                 const uint32 childRowID = outState._rowCount;
                 appendValueRow( outState, MutableObjectAddress{ pNestedPtr }, nestedProp, childDepth, rootRowID, Hash::compute<HashAlgorithm::Local>( parentKey, static_cast<uint64>( nestedProp._name.getHash() ) ),
                                 PropertyRowChild::Field, bDisabled || editState == PropertyEditState::Disabled, nullptr );
-                setParent( childRowID );
-                _listBinding[childRowID]._parentRowID = rowID;
+                outState._listRow[childRowID]._parentRowID = rowID;
+                _listBinding[childRowID]._parentRowID      = rowID;
             }, true ); // 구조체의 기반 필드도 그린다(컴포넌트와 같은 규칙)
             return;
         }

@@ -438,12 +438,6 @@ namespace sw::editor
             return true;
         }
 
-        /** @brief 시간 길이 인자(칸 이름이 없다): 초로 드래그합니다. 바뀐 프레임에만 나노초로 다시 담습니다. 프로퍼티는 칸 단위로 그린다(`DurationProperty`). */
-        bool drawDurationWidget( EditorWidgetID id, Duration& value )
-        {
-            return EditorWidgets::dragDuration( id, value );
-        }
-
         /** @brief 시각: 틱 수 정수로 드래그합니다. 단위는 형식이 든다(`UnixMilliseconds` 면 밀리초). */
         template <typename T>
         bool drawTimePointWidget( EditorWidgetID id, T& value )
@@ -538,7 +532,7 @@ namespace sw::editor
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::Duration )
             {
-                return drawDurationWidget( id, value );
+                return EditorWidgets::dragDuration( id, value ); // 인자는 초로 드래그한다. 프로퍼티는 칸 단위로 그린다(`DurationProperty`)
             }
             else if constexpr ( kWidget == PropertyGridValueWidget::TimePoint )
             {
