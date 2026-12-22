@@ -66,7 +66,7 @@ namespace sw
             static constexpr Duration kIdleSleep    = Duration::fromMicroseconds( 200 ); ///< 틱 사이 — 전송을 I/O 스레드 없이 돌리므로 짧게
             static constexpr int32    kPercentScale = 100;
 
-            // 인자 철자 — 등록(`addArgument`)과 읽기(`getArgument`)가 같은 이름을 쓴다(틀린 철자는 조용히 "안 줌" 이 된다)
+            // 인자 철자 — 등록(`addArgument`)과 읽기(`overrideIfGiven`)가 같은 이름을 쓴다(틀린 철자는 조용히 "안 줌" 이 된다)
             static constexpr string_view kArgumentScenario        = "scenario";
             static constexpr string_view kArgumentOnlineConfig    = "online-config";
             static constexpr string_view kArgumentStoreConfig     = "store-config";

@@ -12,7 +12,6 @@
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
 
 namespace sw
 {
