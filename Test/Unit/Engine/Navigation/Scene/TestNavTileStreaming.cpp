@@ -7,6 +7,8 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Container/unordered_map.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
 
 #include "Engine/Navigation/Component/NavMeshAgentComponent.h"
 #include "Engine/Navigation/Component/NavMeshLinkComponent.h"
@@ -503,6 +505,89 @@ SW_TEST_CASE( NavTileStreamingTest, ServerObserversLeaveGapsTheAgentCrossesVirtu
     SW_EXPECT_NEAR( 90.0f, pAgent->getAgentPosition()._x, 1.0f );
     SW_EXPECT_FALSE( pAgent->isInVirtualMove() );
     SW_EXPECT_TRUE( test::ReflectedFieldRead::read<uint32>( *pAgent, kRouteReplanCountField ) >= 3u ); // 중간 목표 · 가상 이동 · 되돌아옴 · 다시 가상 이동
+}
+
+/**
+ * @brief [NavTileStreamingTest] 결함: 리플레이 키가 먼 경로(가상 이동 · 대략 점)를 싣지 않아 되돌린 에이전트가 군중 걷기로 돌아갔다
+ *        — 가상 이동 중에 뜬 키를 되돌리면 가상 이동과 대략 점이 그대로이고 같은 자리를 지난다
+ */
+SW_TEST_CASE( NavTileStreamingTest, VirtualMoveIsRestoredFromTheReplayKey )
+{
+    constexpr uint32 kVerifyTicks = 30;
+    const float3     start{ 0.0f, 0.5f, 0.0f };
+
+    NavStripWorld recorded;
+    SW_REQUIRE_TRUE( recorded.prepare() );
+    const float32         radius         = recorded.getStreaming().getLoadingRadius();
+    const StreamingSource arrObserver[2] = {
+        StreamingSource{ float3{ 0.0f, 0.0f, 0.0f }, radius, Priority::Normal },
+        StreamingSource{ float3{ 45.0f, 0.0f, 0.0f }, radius, Priority::Normal }
+    };
+    SceneNavigationSubsystem& recordedNavigation = recorded.getNavigation();
+    NavMeshAgentComponent*    pRecorded          = Util::spawnAgent( recorded.getObjects(), "Courier", start, 10.0f );
+    SW_REQUIRE_NOT_NULL( pRecorded );
+    recorded.getObjects().beginPlay();
+    SW_REQUIRE_TRUE( recorded.getStreaming().setExternalSources( span<const StreamingSource>( arrObserver, 2 ) ) );
+    Util::step( recordedNavigation );
+    pRecorded->setDestination( float3{ 90.0f, 0.5f, 0.0f } );
+    for ( uint32 frame = 0; frame < 900 && pRecorded->isInVirtualMove() == false; ++frame )
+    {
+        Util::step( recordedNavigation );
+    }
+    SW_REQUIRE_TRUE( pRecorded->isInVirtualMove() );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recordedNavigation.writeSimulationState( bytes ) );
+    const vector<float3> listKeyRoute = pRecorded->getCoarseRoutePoints();
+    const float3         keyPosition  = pRecorded->getOwner()->getPrimarySceneComponent()->getWorldPosition();
+
+    NavStripWorld restored;
+    SW_REQUIRE_TRUE( restored.prepare() );
+    SceneNavigationSubsystem& restoredNavigation = restored.getNavigation();
+    NavMeshAgentComponent*    pRestored          = Util::spawnAgent( restored.getObjects(), "Courier", keyPosition, 10.0f );
+    SW_REQUIRE_NOT_NULL( pRestored );
+    restored.getObjects().beginPlay();
+    SW_REQUIRE_TRUE( restored.getStreaming().setExternalSources( span<const StreamingSource>( arrObserver, 2 ) ) );
+    unordered_map<uint64, uint64> mapObjectID;
+    mapObjectID.emplace( pRecorded->getOwner()->getObjectID(), pRestored->getOwner()->getObjectID() );
+    SW_REQUIRE_TRUE( restoredNavigation.restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    SW_EXPECT_TRUE( pRestored->isInVirtualMove() );
+    SW_REQUIRE_EQUAL( listKeyRoute.size(), pRestored->getCoarseRoutePoints().size() );
+    for ( size_t pointIndex = 0; pointIndex < listKeyRoute.size(); ++pointIndex )
+    {
+        SW_EXPECT_NEAR( listKeyRoute[pointIndex]._x, pRestored->getCoarseRoutePoints()[pointIndex]._x, 1.0e-4f );
+        SW_EXPECT_NEAR( listKeyRoute[pointIndex]._z, pRestored->getCoarseRoutePoints()[pointIndex]._z, 1.0e-4f );
+    }
+
+    for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+    {
+        Util::step( recordedNavigation );
+        Util::step( restoredNavigation );
+        SW_EXPECT_NEAR( pRecorded->getAgentPosition()._x, pRestored->getAgentPosition()._x, 1.0e-3f );
+        SW_EXPECT_NEAR( pRecorded->getAgentPosition()._z, pRestored->getAgentPosition()._z, 1.0e-3f );
+    }
+    SW_EXPECT_TRUE( pRestored->getMoveStatus() != NavMoveStatus::Arrived );
+}
+
+/** @brief [NavTileStreamingTest] 결함: 씬을 비운 뒤 남은 에이전트가 옛 대략 점 · 중간 목표를 들고 있었다 */
+SW_TEST_CASE( NavTileStreamingTest, ClearedSceneLeavesNoCoarseRoute )
+{
+    NavStripWorld world;
+    SW_REQUIRE_TRUE( world.prepare() );
+    SceneNavigationSubsystem& navigation = world.getNavigation();
+    NavMeshAgentComponent*    pAgent     = Util::spawnAgent( world.getObjects(), "Walker", float3{ 0.0f, 0.5f, 0.0f }, 10.0f );
+    SW_REQUIRE_NOT_NULL( pAgent );
+    world.getObjects().beginPlay();
+    Util::setSource( world.getStreaming(), float3{ 0.0f, 0.0f, 0.0f } );
+    Util::step( navigation );
+    pAgent->setDestination( float3{ 90.0f, 0.5f, 0.0f } );
+    Util::step( navigation );
+    SW_REQUIRE_TRUE( pAgent->isFollowingCoarseRoute() );
+    SW_REQUIRE_FALSE( pAgent->getCoarseRoutePoints().empty() );
+
+    navigation.setSettings( world._settings ); // 씬 비우기와 같은 길
+    SW_EXPECT_FALSE( pAgent->isFollowingCoarseRoute() );
+    SW_EXPECT_TRUE( pAgent->getCoarseRoutePoints().empty() );
 }
 
 /** @brief [NavTileStreamingTest] 선 타일이 내려갔다 다시 오른 뒤에도 에이전트가 군중에 다시 붙어 목적지로 간다(Detour 는 `INVALID` 에이전트를 스스로 되살리지 않는다) */

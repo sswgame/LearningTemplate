@@ -135,8 +135,8 @@ namespace sw
         MonotonicNanoseconds _nextPollTime    SW_GUARDED_BY( _mutex );        ///< 다음 읽기를 낼 때(단조 시계). 읽기 태스크가 끝날 때 적는다 — 붙지 못했으면 더 늦게
         unique_ptr<DebugChannelClient>        _pClient;                       ///< 서버 연결. 읽기 태스크만 만진다(한 번에 하나, 스테이지 완료가 다음 태스크와의 순서를 세운다) — `shutdown` 은 기다린 뒤 닫는다
         TaskStageHandle                       _pollStage;                     ///< 낸 읽기 태스크(게임 스레드가 낸다). 끝났으면 다음을 낼 수 있고, `shutdown` 이 이것만 기다린다
-        uint8                                 _bStarted  : 1;
-        [[maybe_unused]] uint8                _reserved  : 6;
-        uint8                                 _bReceived : 1 SW_GUARDED_BY( _mutex ); ///< 서버 포즈를 한 번이라도 받았다(`_mutex`)
+        uint8                                 _bStarted : 1;
+        [[maybe_unused]] uint8                _reserved : 7;
+        bool _bReceived                       SW_GUARDED_BY( _mutex ); // NOLINT(sw-bool-flag): 읽기 태스크가 쓴다 — 게임 스레드의 비트 깃발과 바이트를 나누면 쓰기가 사라진다
     };
 } // namespace sw

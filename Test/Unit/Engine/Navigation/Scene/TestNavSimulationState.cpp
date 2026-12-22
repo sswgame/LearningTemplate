@@ -389,6 +389,114 @@ SW_TEST_CASE( NavSimulationStateTest, DestinationSetAfterRestoreIsRequested )
     }
 }
 
+namespace
+{
+    /** @brief 키를 뜨기 직전, 다음 내비게이션 갱신 앞에 일어난 일입니다. */
+    enum class NavKeyPending : uint8
+    {
+        Warp,        ///< 키를 뜨는 쪽이 `warp` 를 걸었다
+        Destination, ///< 새 목적지를 걸었다
+        Push,        ///< 바깥이 오브젝트를 밀었다
+        Teleport,    ///< 바깥이 오브젝트를 순간이동했다
+        RestoredWarp, ///< 뜬 쪽은 아무 일 없고, 되돌릴 쪽이 입히기 전에 `warp` 를 걸었다(키가 덮는다)
+    };
+
+    struct NavKeyPendingTestUtil
+    {
+        static void apply( NavMeshAgentComponent& agent, NavKeyPending pending )
+        {
+            SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+            const float3    moved  = pScene->getWorldPosition() + float3{ 0.0f, 0.0f, 0.3f };
+            const float3    aside{ -6.0f, 0.5f, 4.0f };
+            switch ( pending )
+            {
+                case NavKeyPending::Warp:
+                case NavKeyPending::RestoredWarp:
+                {
+                    agent.warp( aside );
+                    break;
+                }
+                case NavKeyPending::Destination:
+                {
+                    agent.setDestination( aside );
+                    break;
+                }
+                case NavKeyPending::Push:
+                {
+                    pScene->setWorldPosition( moved );
+                    break;
+                }
+                case NavKeyPending::Teleport:
+                {
+                    pScene->teleportTo( moved );
+                    break;
+                }
+            }
+        }
+    };
+} // namespace
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 다음 갱신을 기다리는 순간이동 · 목적지 요청 · 바깥 이동이 키에 실리지 않아 기록 쪽만 했다
+ *        — 키를 뜨기 직전의 일이 되돌린 쪽에서도 일어나 다음 틱들의 자리 · 속도가 기록과 비트까지 같다
+ */
+SW_TEST_CASE( NavSimulationStateTest, RequestsPendingAtTheKeyAreApplied )
+{
+    constexpr uint32 kVerifyTicks = 20;
+    for ( const NavKeyPending pending : { NavKeyPending::Warp, NavKeyPending::Destination, NavKeyPending::Push, NavKeyPending::Teleport, NavKeyPending::RestoredWarp } )
+    {
+        NavRestoreWorld recorded;
+        SW_REQUIRE_TRUE( recorded.prepare() );
+        NavMeshAgentComponent* pRecorded = recorded.spawnAgent( "Walker0", float3{ -6.0f, 0.5f, -1.0f }, float3{} );
+        SW_REQUIRE_NOT_NULL( pRecorded );
+        recorded.getObjects().beginPlay();
+        recorded.step();
+        pRecorded->setDestination( float3{ 6.0f, 0.5f, -1.5f } );
+        for ( uint32 tick = 0; tick < 10; ++tick )
+        {
+            recorded.step();
+        }
+        if ( pending != NavKeyPending::RestoredWarp )
+            NavKeyPendingTestUtil::apply( *pRecorded, pending );
+
+        vector<uint8> bytes;
+        SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+        const SceneComponent* pRecordedScene = pRecorded->getOwner()->getPrimarySceneComponent();
+        const float3          keyPosition    = pRecordedScene->getWorldPosition();
+        const float3          keyRotation    = pRecordedScene->getLocalRotation();
+        vector<AgentSample>   listRecorded;
+        for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+        {
+            recorded.step();
+            recorded.collectSamples( listRecorded );
+        }
+
+        NavRestoreWorld restored;
+        SW_REQUIRE_TRUE( restored.prepare() );
+        NavMeshAgentComponent* pRestored = restored.spawnAgent( "Walker0", keyPosition, keyRotation );
+        SW_REQUIRE_NOT_NULL( pRestored );
+        unordered_map<uint64, uint64> mapObjectID;
+        mapObjectID.emplace( pRecorded->getOwner()->getObjectID(), pRestored->getOwner()->getObjectID() );
+        restored.getObjects().beginPlay();
+        if ( pending == NavKeyPending::RestoredWarp )
+            NavKeyPendingTestUtil::apply( *pRestored, pending );
+        SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+        vector<AgentSample> listRestored;
+        for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+        {
+            restored.step();
+            restored.collectSamples( listRestored );
+        }
+
+        SW_REQUIRE_EQUAL( listRecorded.size(), listRestored.size() );
+        for ( size_t sampleIndex = 0; sampleIndex < listRecorded.size(); ++sampleIndex )
+        {
+            SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._position, listRestored[sampleIndex]._position ) );
+            SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._velocity, listRestored[sampleIndex]._velocity ) );
+        }
+    }
+}
+
 /**
  * @brief [NavSimulationStateTest] 결함: 군중 경로 줄의 탐색이 반쯤 돈 채로 키를 뜨면 되돌린 쪽은 처음부터 다시 찾아 결과를 늦게 받았다(줄 예산이 작을수록 재생이 갈렸다)
  *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 줄을 같은 빈 줄에서 다시 세우므로 다음 틱들의 자리 · 속도가 기록과 비트까지 같다

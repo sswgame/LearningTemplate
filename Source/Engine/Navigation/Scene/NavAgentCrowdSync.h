@@ -11,6 +11,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
+#include "Engine/Navigation/NavPath.h"
+
 namespace sw
 {
     struct NavMeshState;
@@ -18,6 +20,7 @@ namespace sw
 
     class INavCrowd;
     class NavMeshAgentComponent;
+    class SceneTeleportCursor;
     class StateIO;
 
     enum class NavMoveStatus : uint8;
@@ -28,21 +31,30 @@ namespace sw
      */
     struct NavAgentSimulationState
     {
-        float3        _destination{};
-        float3        _agentPosition{};
-        float3        _nextCorner{};
-        float3        _linkStart{};
-        float3        _linkEnd{};
-        float3        _velocity{};
-        float3        _desiredVelocity{};
-        float32       _linkProgress{ 0.0f };
-        uint32        _linkID{ 0 };
-        vector<uint8> _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
-        uint32        _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
-        NavMoveStatus _moveStatus{};
-        bool          _bHasDestination{ false };
-        bool          _bOnNavMesh{ false };
-        bool          _bOnOffMeshLink{ false };
+        float3         _destination{};
+        float3         _agentPosition{};
+        float3         _nextCorner{};
+        float3         _linkStart{};
+        float3         _linkEnd{};
+        float3         _velocity{};
+        float3         _desiredVelocity{};
+        float32        _linkProgress{ 0.0f };
+        uint32         _linkID{ 0 };
+        vector<uint8>  _crowdBytes;     ///< 군중에 든 에이전트만 — 비면 되돌린 에이전트가 목적지에서 경로를 찾는다
+        uint32         _crowdSlot{ 0 }; ///< 기록 쪽 군중 슬롯. 군중 바이트가 있을 때만 뜻이 있고, 되돌린 쪽이 같은 슬롯에 넣는다(`INavCrowd::addAgent`)
+        vector<float3> _listRoutePoint; ///< 먼 경로(`NavStreamRoute`) — 중간 목표 너머의 대략 점
+        float3         _routeTarget{};
+        float3         _pendingWarp{}; ///< 다음 갱신이 할 순간이동의 자리(`_bWarpPending` 일 때만)
+        NavMoveStatus  _moveStatus{};
+        NavOutsideMove _outsideMove{ NavOutsideMove::None }; ///< 뜬 때 아직 군중이 받지 않은 바깥 이동(`Transform` 방식)
+        bool           _bDestinationDirty{ false };          ///< 다음 갱신이 군중에 넣을 목적지 · 멈춤이 있다
+        bool           _bWarpPending{ false };
+        bool           _bHasDestination{ false };
+        bool           _bOnNavMesh{ false };
+        bool           _bOnOffMeshLink{ false };
+        bool           _bRouteIntermediate{ false };
+        bool           _bVirtualMove{ false };
+        bool           _bVirtualOverLoaded{ false };
 
         void serializeState( StateIO& io );
     };
@@ -80,5 +92,9 @@ namespace sw
          * @details 군중에 든 에이전트면 부른 쪽이 먼저 군중에서 뺀다(`SceneNavigationSubsystem::releaseAgent`). 값 검사는 읽기(`NavAgentSimulationState::serializeState`)가 마쳤다.
          */
         static void applyAgentState( NavMeshAgentComponent& agent, NavAgentSimulationState&& state );
+
+    private:
+        /** @brief `Transform` 방식 에이전트의 바깥 이동을 가립니다. @p inoutCursor 는 읽히므로, 뜨기만 하는 쪽은 사본을 넘긴다. */
+        static NavOutsideMove classifyOutsideMove( const NavMeshAgentComponent& agent, SceneTeleportCursor& inoutCursor );
     };
 } // namespace sw

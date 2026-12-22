@@ -439,26 +439,7 @@ namespace sw
         _bGrounded = _state._bGrounded;
         if ( _bStepClimb == SW_TRUE )
             _verticalSpeed = 0.0f; // 오르던 속도는 잇지 않는다 — 구역을 벗어나면 그 자리에서 떨어지기 시작한다
-        // 천장에 막혔으면 오르던 속도가 줄었다 — 실제로 난 수직 속도를 잇는다. 디디면 수직 속도는 0 이다.
-        if ( _state._bGrounded && _verticalSpeed <= 0.0f )
-        {
-            _verticalSpeed = 0.0f;
-            _airVelocity   = float3{}; // 발사가 끝났다 — 다시 디뎠다
-        }
-        else if ( _state.isRiseBlocked( _verticalSpeed ) )
-        {
-            _verticalSpeed = _state._velocity._y;
-        }
-        // 결정: 바닥을 떠나는 스텝(점프 · 걸어 내려섬)에 바닥이 실어 나르던 속도를 관성으로 잇는다 — 수평은 `_airVelocity` 로, 오르는 바닥이면 수직 속도에도.
-        // 바닥 속도는 딛고 있는 스텝에만 얹히므로(`moveCharacter`), 이을 곳은 떠나는 순간을 아는 여기뿐이다. 위의 천장 판정 뒤에 둔다
-        // (`_velocity` 는 바닥 몫을 뺀 값이라 앞에 두면 더한 수직 속도를 도로 깎는다).
-        const bool bLeftGround = _state._bGrounded == false && _state._carriedVelocity.getLengthSquared() > 0.0f;
-        if ( bLeftGround )
-        {
-            _airVelocity += float3{ _state._carriedVelocity._x, 0.0f, _state._carriedVelocity._z };
-            if ( _state._carriedVelocity._y > 0.0f )
-                _verticalSpeed += _state._carriedVelocity._y;
-        }
+        inheritStepMotion( _state, float3{ _state._carriedVelocity._x, 0.0f, _state._carriedVelocity._z }, _airVelocity );
     }
 
     void CharacterControllerComponent::onPhysicsFrameEnd( const FixedStepContext& context )

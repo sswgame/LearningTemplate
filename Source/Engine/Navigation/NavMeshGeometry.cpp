@@ -44,15 +44,6 @@ namespace sw
                 }
             }
 
-            /** @brief 부피 하나를 섞습니다(전체 해시와 구역 해시가 같은 칸을 본다). */
-            static void addVolume( Hasher& hasher, const NavConvexVolume& volume )
-            {
-                addPoints( hasher, volume._listPoint.data(), volume._listPoint.size() );
-                hasher.add( volume._minY );
-                hasher.add( volume._maxY );
-                hasher.add( volume._area );
-            }
-
             /** @brief 링크 하나를 필드마다 섞습니다(구조체의 채움 바이트는 값이 정해지지 않는다). */
             static void addLink( Hasher& hasher, const NavOffMeshLink& link )
             {
@@ -130,7 +121,6 @@ namespace sw
         : _listVertex{}
         , _listIndex{}
         , _listTriangleArea{}
-        , _listVolume{}
         , _listLink{}
         , _worldOrigin{}
         , _listCellStart{}
@@ -147,7 +137,6 @@ namespace sw
         _listVertex.clear();
         _listIndex.clear();
         _listTriangleArea.clear();
-        _listVolume.clear();
         _listLink.clear();
         _listCellStart.clear();
         _listCellTriangle.clear();
@@ -516,15 +505,6 @@ namespace sw
             hasher.add( _listTriangleArea[triangleIndex] );
             hash += hasher.finish(); // 더하기라 순서와 상관없다
         }
-        for ( const NavConvexVolume& volume : _listVolume )
-        {
-            const AABB bounds = volume.computeBounds();
-            if ( overlapsRegionXZ( bounds._min, bounds._max ) == false )
-                continue;
-            Hasher hasher;
-            NavMeshGeometryInternal::addVolume( hasher, volume );
-            hash += hasher.finish();
-        }
         for ( const NavOffMeshLink& link : _listLink )
         {
             const AABB bounds = link.computeBounds();
@@ -543,10 +523,6 @@ namespace sw
         NavMeshGeometryInternal::addPoints( hasher, _listVertex.data(), _listVertex.size() );
         hasher.add( reinterpret_cast<const uint8*>( _listIndex.data() ), _listIndex.size() * sizeof( uint32 ) );
         hasher.add( reinterpret_cast<const uint8*>( _listTriangleArea.data() ), _listTriangleArea.size() );
-        for ( const NavConvexVolume& volume : _listVolume )
-        {
-            NavMeshGeometryInternal::addVolume( hasher, volume );
-        }
         for ( const NavOffMeshLink& link : _listLink )
         {
             NavMeshGeometryInternal::addLink( hasher, link );

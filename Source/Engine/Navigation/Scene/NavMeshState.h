@@ -11,6 +11,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/AsyncLoadSlot.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/AABB.h"
 #include "Core/Math/Math.h"
@@ -115,7 +116,8 @@ namespace sw
         unique_ptr<INavCrowd>                     _pCrowd;
         shared_ptr<const NavMeshGeometry>         _pGeometry;
         shared_ptr<const vector<NavConvexVolume>> _pVolume;
-        vector<int2>                              _listDirtyTile;
+        vector<int2>                              _listDirtyTile;   ///< 재베이크할 타일(알린 차례)
+        unordered_set<uint64>                     _uniqueDirtyTile; ///< `_listDirtyTile` 에 든 타일 — 중복 검사가 줄 길이에 비례하지 않게
         vector<unique_ptr<NavTileBakeJob>>        _listJob;
         /** @brief 이 줄이 낸 베이크 태스크 전부입니다(일마다 스테이지를 따로 만들지 않는다 — 언리얼 FGraphEventArray 처럼 주인 하나가 묶는다). 게임 스레드만 넣는다. */
         TaskStageHandle                _bakeStage;
@@ -209,8 +211,11 @@ namespace sw
         /** @brief 타일을 재베이크 줄에 넣습니다. 이미 줄에 있으면 넣지 않습니다. */
         void addDirtyTile( const int2& tile )
         {
-            VectorUtil::addUnique( _listDirtyTile, tile );
+            if ( _uniqueDirtyTile.insert( makeTileKey( tile ) ).second )
+                _listDirtyTile.push_back( tile );
         }
+        /** @brief `_uniqueDirtyTile` 의 키입니다. */
+        static uint64 makeTileKey( const int2& tile ) { return ( static_cast<uint64>( static_cast<uint32>( tile._x ) ) << 32 ) | static_cast<uint32>( tile._y ); }
         /** @brief 상자 @p area 에 걸친 타일을 모두 재베이크 줄에 넣는다. @p scratchTile 은 부르는 쪽이 되풀이해 쓰는 임시 목록이다. */
         void addDirtyTilesOverlapping( const AABB& area, vector<int2>& scratchTile )
         {

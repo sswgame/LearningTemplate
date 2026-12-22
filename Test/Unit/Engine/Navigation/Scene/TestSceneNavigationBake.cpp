@@ -10,6 +10,8 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Content/Pack/PackManager.h"
+#include "Engine/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/Navigation/Component/NavMeshLinkComponent.h"
 #include "Engine/Navigation/Component/NavMeshModifierComponent.h"
 #include "Engine/Navigation/Component/NavMeshSurfaceComponent.h"
 #include "Engine/Navigation/INavMesh.h"
@@ -22,6 +24,7 @@
 #include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
+#include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Content/ScopedContentSource.h"
@@ -269,6 +272,125 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
     }
     SW_EXPECT_TRUE( arrPolygonCount[0] > 0u );
     SW_EXPECT_EQUAL( arrPolygonCount[0], arrPolygonCount[1] );
+}
+
+/**
+ * @brief [SceneNavigationBakeTest] 결함: 막은 링크의 끝을 옮기면 링크 번호가 바뀌는데 막힘을 다시 적지 않아 새 번호가 열렸다
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, MovedLinkStaysDisabled )
+{
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+
+    Scene scene{ "NavBake" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    navigation.setSettings( settings );
+
+    GameObject* pDoor = objects.createGameObject( hashed_string{ "Door" } );
+    SW_REQUIRE_NOT_NULL( pDoor );
+    (void)pDoor->addComponent<SceneComponent>();
+    NavMeshLinkComponent* pLink = pDoor->addComponent<NavMeshLinkComponent>();
+    SW_REQUIRE_NOT_NULL( pLink );
+    pLink->setLinkEnabled( false );
+    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    SW_REQUIRE_NOT_NULL( pNavMesh );
+    navigation.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_FALSE( pNavMesh->isOffMeshLinkEnabled( pLink->computeCurrentLinkID() ) );
+
+    pLink->setStartOffset( float3{ 1.0f, 0.0f, 0.0f } );
+    navigation.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_FALSE( pNavMesh->isOffMeshLinkEnabled( pLink->computeCurrentLinkID() ) );
+}
+
+/** @brief [SceneNavigationBakeTest] 결함: 군중에 든 에이전트의 종류를 바꿔도 옛 종류의 군중에 남아 옛 내비메시를 걸었다 */
+SW_TEST_CASE( SceneNavigationBakeTest, ChangedAgentTypeMovesTheAgentToItsCrowd )
+{
+    NavMeshSettings     settings = test::NavTestSettings::makeSingleAgent();
+    const hashed_string oldType  = settings._listAgentType[0]._name;
+    const hashed_string runner{ "Runner" };
+    NavAgentTypeDef     runnerType = settings._listAgentType[0];
+    runnerType._name               = runner;
+    settings._listAgentType.push_back( runnerType );
+
+    Scene scene{ "NavBake" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    GameObject*               pGround    = objects.findGameObjectByName( hashed_string{ "Ground" } );
+    SW_REQUIRE_NOT_NULL( pGround );
+    pGround->getComponent<NavMeshSurfaceComponent>()->setAgentTypes( { oldType, runner } );
+    FloorGeometrySource floor{ pGround };
+    const Subscription  floorSubscription = navigation.registerGeometrySource( &floor );
+    navigation.setSettings( settings );
+    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( oldType ) );
+    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( runner ) );
+
+    GameObject* pObject = objects.createGameObject( hashed_string{ "Walker0" } );
+    SW_REQUIRE_NOT_NULL( pObject );
+    pObject->addComponent<SceneComponent>()->setWorldPosition( float3{ -6.0f, 0.5f, 0.0f } );
+    NavMeshAgentComponent* pAgent = pObject->addComponent<NavMeshAgentComponent>();
+    SW_REQUIRE_NOT_NULL( pAgent );
+    objects.beginPlay();
+    pAgent->setDestination( float3{ 6.0f, 0.5f, 0.0f } );
+    const auto step = [&navigation]()
+    {
+        navigation.update( GameSeconds{ 1.0f / 30.0f } );
+        navigation.completeFrameJob();
+    };
+    step();
+    SW_REQUIRE_NOT_NULL( navigation.findCrowd( oldType ) );
+    SW_REQUIRE_NOT_NULL( navigation.findCrowd( runner ) );
+    SW_REQUIRE_EQUAL( 1u, navigation.findCrowd( oldType )->getActiveAgentCount() );
+
+    pAgent->setAgentType( runner );
+    step();
+    SW_EXPECT_EQUAL( 0u, navigation.findCrowd( oldType )->getActiveAgentCount() );
+    SW_EXPECT_EQUAL( 1u, navigation.findCrowd( runner )->getActiveAgentCount() );
+    SW_EXPECT_TRUE( pAgent->getMoveStatus() == NavMoveStatus::Moving );
+}
+
+/** @brief [SceneNavigationBakeTest] 결함: 수정자를 그릴 상자 없는 부모에 달면 자손의 타일을 다시 베이크하지 않아 뺀 바닥이 걸을 곳으로 남았다 */
+SW_TEST_CASE( SceneNavigationBakeTest, ModifierOnParentRebakesTheChildTiles )
+{
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+    const float3          childCenter{ 30.0f, 0.0f, 0.0f };
+
+    Scene scene{ "NavBake" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+
+    GameObject* pParent = objects.createGameObject( hashed_string{ "Prop" } );
+    GameObject* pChild  = objects.createGameObject( hashed_string{ "PropFloor" } );
+    SW_REQUIRE_NOT_NULL( pParent );
+    SW_REQUIRE_NOT_NULL( pChild );
+    (void)pParent->addComponent<SceneComponent>();
+    MeshComponent* pMesh = pChild->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setLocalPosition( childCenter );
+    pMesh->setLocalScale( float3{ 8.0f, 1.0f, 8.0f } ); // 그릴 상자(단위 큐브)가 자식 바닥의 타일을 덮는다
+    SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
+    FloorGeometrySource childFloor{ pChild, childCenter };
+    const Subscription  childSubscription = navigation.registerGeometrySource( &childFloor );
+    navigation.setSettings( settings );
+    SW_REQUIRE_NOT_NULL( navigation.ensureNavMesh( agentName ) );
+    AABB box{};
+    SW_REQUIRE_FALSE( pParent->getWorldBox( box ) ); // 부모에 상자가 있으면 이 테스트는 결함 자리를 지나지 않는다
+    SW_REQUIRE_TRUE( pChild->getWorldBox( box ) );
+    const float3 onChild{ 30.0f, 0.5f, 0.0f };
+    NavLocation  location;
+    SW_REQUIRE_TRUE( navigation.findNearestPoint( agentName, onChild, location ) );
+
+    pParent->addComponent<NavMeshModifierComponent>()->setIgnoreFromBuild( true );
+    navigation.flushTileBakes();
+    SW_EXPECT_FALSE( navigation.findNearestPoint( agentName, onChild, location ) );
 }
 
 SW_TEST_FILE_END()

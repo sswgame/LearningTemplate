@@ -156,8 +156,8 @@ namespace sw
         virtual AABB computeTileBakeRegion( int32 tileX, int32 tileZ ) const = 0;
         /**
          * @brief 타일 하나를 베이크합니다. 입력만 읽고 내비메시를 바꾸지 않으므로 워커 여럿이 같이 돌 수 있습니다.
-         * @details @p geometry 는 색인(`rebuildSpatialIndex`)을 만들어 둔 것이어야 빠르다. @p pExtraVolume(없어도 된다)은 입력의 부피 뒤에 칠하는
-         *          부피다. 움직이는 장애물을 정적 입력과 따로 들고 다닐 때 쓴다. 걸을 곳이 없으면 바이트가 빈 결과로 true 를 반환한다.
+         * @details @p geometry 는 색인(`rebuildSpatialIndex`)을 만들어 둔 것이어야 빠르다. @p pExtraVolume(없어도 된다)은 깎은 높이장에 덧칠하는
+         *          부피다(움직이는 장애물은 정적 입력과 따로 든다). 걸을 곳이 없으면 바이트가 빈 결과로 true 를 반환한다.
          * @return 베이크하다가 실패(메모리나 정점 상한)하면 false 를 반환합니다.
          */
         [[nodiscard]] virtual bool bakeTile( const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, int32 tileX, int32 tileZ,

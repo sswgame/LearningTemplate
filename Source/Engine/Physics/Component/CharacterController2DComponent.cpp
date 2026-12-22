@@ -258,23 +258,7 @@ namespace sw
         _movementMode                       = bClimb ? CharacterMovementMode::Climbing : walking;
         if ( bClimb )
             _verticalSpeed = 0.0f; // 오르던 속도는 잇지 않는다
-        if ( _state._bGrounded && _verticalSpeed <= 0.0f )
-        {
-            _verticalSpeed = 0.0f;
-            _airVelocity   = 0.0f;
-        }
-        else if ( _state.isRiseBlocked( _verticalSpeed ) )
-        {
-            _verticalSpeed = _state._velocity._y;
-        }
-        // 결정: 바닥을 떠나는 스텝에 바닥이 실어 나르던 속도를 관성으로 잇는다(3D `CharacterControllerComponent` 와 같다 — 천장 판정 뒤에 둔다).
-        const bool bLeftGround = _state._bGrounded == false && _state._carriedVelocity.getLengthSquared() > 0.0f;
-        if ( bLeftGround )
-        {
-            _airVelocity += _state._carriedVelocity._x;
-            if ( _state._carriedVelocity._y > 0.0f )
-                _verticalSpeed += _state._carriedVelocity._y;
-        }
+        inheritStepMotion( _state, _state._carriedVelocity._x, _airVelocity );
     }
 
     void CharacterController2DComponent::onPhysicsFrameEnd( const FixedStepContext& context )

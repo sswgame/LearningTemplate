@@ -241,6 +241,8 @@ namespace sw
         uint32 _routeReplanCount; ///< 먼 경로의 중간 목표 · 가상 이동을 새로 정한 수(누적, 진단 — getter 없이 반사로 읽는다)
         PROPERTY( Transient )
         NavMoveStatus _moveStatus;
+        PROPERTY( Transient )
+        NavOutsideMove _pendingOutsideMove; ///< 키 복원이 준, 뜬 때 아직 받지 않은 바깥 이동(`Transform`) — 군중 상태를 입힌 갱신이 받는다
         PROPERTY( CustomState )
         uint8 _bHasDestination : 1;
         PROPERTY( Transient )

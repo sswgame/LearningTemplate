@@ -18,25 +18,22 @@ namespace
     class PhysicsRagdollTestBodyScene final : public FakePhysicsScene3D
     {
     public:
-        struct BodyState
+        /** @brief 바디 종류 · 켜짐은 씬 인터페이스가 읽는 공통 기록의 칸이다. */
+        struct BodyState : PhysicsBodyRecord<PhysicsDimension3D>
         {
-            float3          _position;
-            quaternion      _rotation;
-            PhysicsBodyType _type;
-            uint32          _moveCount;
-            uint32          _teleportCount;
-            float32         _lastDeltaTime;
-            uint8           _bEnabled  : 1;
-            uint8           _bReadable : 1;
+            float3     _position;
+            quaternion _rotation;
+            uint32     _moveCount;
+            uint32     _teleportCount;
+            float32    _lastDeltaTime;
+            uint8      _bReadable : 1;
 
             BodyState()
                 : _position{}
                 , _rotation{ quaternion::Identity }
-                , _type{ PhysicsBodyType::Dynamic }
                 , _moveCount{ 0 }
                 , _teleportCount{ 0 }
                 , _lastDeltaTime{ 0.0f }
-                , _bEnabled{ SW_TRUE }
                 , _bReadable{ SW_TRUE }
             {
             }
@@ -59,7 +56,10 @@ namespace
 
         // --- 빌더가 부르는 함수 -----------------------------------------------------------------------------------------
 
-        bool isBodyEnabled( PhysicsBodyHandle body ) const override { return _listState[body.getSlot().index()]._bEnabled == SW_TRUE; }
+        const PhysicsBodyRecord<PhysicsDimension3D>* findBody( PhysicsBodyHandle body ) const override
+        {
+            return body.getSlot().index() < _listState.size() ? &_listState[body.getSlot().index()] : nullptr;
+        }
         bool getBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const override
         {
             const BodyState& state = _listState[body.getSlot().index()];
@@ -85,9 +85,8 @@ namespace
             state._lastDeltaTime = deltaTime;
             ++state._moveCount;
         }
-        void            setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) override { getState( body )._type = type; }
-        PhysicsBodyType getBodyType( PhysicsBodyHandle body ) const override { return _listState[body.getSlot().index()]._type; }
-        void            destroyBodies( span<const PhysicsBodyHandle> listBody ) override
+        void setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) override { getState( body )._type = type; }
+        void destroyBodies( span<const PhysicsBodyHandle> listBody ) override
         {
             for ( const PhysicsBodyHandle& body : listBody )
             {
@@ -95,7 +94,6 @@ namespace
             }
         }
 
-        bool   isBodyValid( PhysicsBodyHandle ) const override { return true; }
         uint32 getBodyCount() const override { return static_cast<uint32>( _listState.size() ); }
     };
 
@@ -236,7 +234,7 @@ SW_TEST_CASE( PhysicsRagdollTest, DriveToPoseTeleportsOtherwise )
 SW_TEST_CASE( PhysicsRagdollTest, DriveToPoseSkipsDisabledAndOutOfRange )
 {
     PhysicsRagdollTestFixture rig( PhysicsBodyType::Kinematic );
-    rig._scene._listState[0]._bEnabled = SW_FALSE;
+    rig._scene._listState[0]._bEnabled = false;
     rig._ragdoll._listBoneIndex[1]     = 99;
     PhysicsRagdoll::driveToPose( rig._scene, rig._ragdoll, rig.makeView(), rig._worldFromModel, 0.25f );
     for ( const PhysicsRagdollTestBodyScene::BodyState& state : rig._scene._listState )

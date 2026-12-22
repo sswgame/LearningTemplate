@@ -465,7 +465,6 @@ namespace sw
         , _listRemoveIDScratch{}
         , _listDestroyIDScratch{}
         , _listDestroyedScratch{}
-        , _bodyCount{ 0 }
         , _bTempFallbackWarned{ SW_FALSE }
     {
         _objectLayerPairFilter.setLayers( _settings.makeCollisionLayers() );
@@ -589,8 +588,8 @@ namespace sw
 
     void JoltPhysicsScene::drawDebug( IPhysicsDebugRenderer& renderer ) const
     {
-        _bodies.forEachHandle( [&]( SlotHandle, const BodyRecord& record )
-        { drawBodyRecord( record, renderer ); } );
+        _bodies.forEachHandle( [&]( SlotHandle slot, const BodyRecord& )
+        { IPhysicsDebugRenderer::drawBody( renderer, *this, PhysicsBodyHandle::fromSlot( slot ) ); } );
         _characters.forEachHandle( [&]( SlotHandle, const CharacterRecord& record )
         {
             PhysicsShapeDesc3D capsule;
@@ -601,31 +600,6 @@ namespace sw
             IPhysicsDebugRenderer::drawShape3D( renderer, capsule, center, quaternion{}, float4{ 0.9f, 0.4f, 1.0f, 1.0f } );
         } );
         _softBodies.drawDebug( renderer );
-    }
-
-    bool JoltPhysicsScene::drawBodyDebug( PhysicsBodyHandle body, IPhysicsDebugRenderer& renderer ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        if ( pRecord == nullptr )
-            return false;
-        drawBodyRecord( *pRecord, renderer );
-        return true;
-    }
-
-    void JoltPhysicsScene::drawBodyRecord( const BodyRecord& record, IPhysicsDebugRenderer& renderer ) const
-    {
-        if ( record._bEnabled == false || record._pListShape == nullptr )
-            return;
-        const JPH::BodyInterface& bodyInterface = _system.GetBodyInterface();
-        JPH::RVec3                position;
-        JPH::Quat                 rotation{};
-        bodyInterface.GetPositionAndRotation( record._bodyID, position, rotation );
-        const bool   bSleeping = record._type != PhysicsBodyType::Static && bodyInterface.IsActive( record._bodyID ) == false;
-        const float4 color     = IPhysicsDebugRenderer::getBodyColor( static_cast<uint8>( record._type ), bSleeping, record._bTrigger );
-        for ( const PhysicsShapeDesc3D& shape : *record._pListShape )
-        {
-            IPhysicsDebugRenderer::drawShape3D( renderer, shape, JoltUtil::toEngine( position ), JoltUtil::toEngine( rotation ), color );
-        }
     }
 
     // --- 셰이프 -----------------------------------------------------------------------------------------------------------
@@ -922,7 +896,6 @@ namespace sw
         handle           = PhysicsBodyHandle::fromSlot( _bodies.insert( std::move( record ) ) );
         pBody->SetUserData( handle.packed() );
         setHandle( pBody->GetID(), handle );
-        ++_bodyCount;
         return handle;
     }
 
@@ -1067,7 +1040,6 @@ namespace sw
             listDestroyID.push_back( record._bodyID );
             setHandle( record._bodyID, PhysicsBodyHandle{} );
             listDestroyed.push_back( body );
-            --_bodyCount;
         }
         JPH::BodyInterface& bodyInterface = _system.GetBodyInterface();
         if ( listRemoveID.empty() == false )
@@ -1079,14 +1051,9 @@ namespace sw
         _pairFilter.removeBodies( destroyed );
     }
 
-    bool JoltPhysicsScene::isBodyValid( PhysicsBodyHandle body ) const
-    {
-        return findBody( body ) != nullptr;
-    }
-
     uint32 JoltPhysicsScene::getBodyCount() const
     {
-        return _bodyCount;
+        return _bodies.size();
     }
 
     void JoltPhysicsScene::setBodyEnabled( PhysicsBodyHandle body, bool bEnabled )
@@ -1106,12 +1073,6 @@ namespace sw
             _contactTracker.removeBodies( span<const PhysicsBodyHandle>{ &body, 1 } );
         }
         pRecord->_bEnabled = bEnabled;
-    }
-
-    bool JoltPhysicsScene::isBodyEnabled( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr && pRecord->_bEnabled;
     }
 
     bool JoltPhysicsScene::getBodyTransform( PhysicsBodyHandle body, float3& outPosition, quaternion& outRotation ) const
@@ -1280,12 +1241,6 @@ namespace sw
         pRecord->_type = type;
     }
 
-    PhysicsBodyType JoltPhysicsScene::getBodyType( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr ? pRecord->_type : PhysicsBodyType::Static;
-    }
-
     void JoltPhysicsScene::setBodyLayer( PhysicsBodyHandle body, uint8 layer )
     {
         BodyRecord* pRecord = findBody( body );
@@ -1293,12 +1248,6 @@ namespace sw
             return;
         _system.GetBodyInterface().SetObjectLayer( pRecord->_bodyID, JoltLayerUtil::makeObjectLayer( layer, pRecord->_type != PhysicsBodyType::Static ) );
         pRecord->_layer = layer;
-    }
-
-    uint8 JoltPhysicsScene::getBodyLayer( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr ? pRecord->_layer : 0;
     }
 
     void JoltPhysicsScene::setGravityFactor( PhysicsBodyHandle body, float32 factor )
@@ -1332,18 +1281,6 @@ namespace sw
         const bool        bActivatable = pRecord != nullptr && pRecord->_bEnabled && pRecord->_type != PhysicsBodyType::Static;
         if ( bActivatable )
             _system.GetBodyInterface().ActivateBody( pRecord->_bodyID );
-    }
-
-    uint64 JoltPhysicsScene::getBodyUserData( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr ? pRecord->_userData : 0;
-    }
-
-    bool JoltPhysicsScene::isBodyTrigger( PhysicsBodyHandle body ) const
-    {
-        const BodyRecord* pRecord = findBody( body );
-        return pRecord != nullptr && pRecord->_bTrigger;
     }
 
     void JoltPhysicsScene::setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide )
@@ -3088,13 +3025,10 @@ namespace sw
         return pRecord != nullptr && pRecord->_bCharacterInner;
     }
 
-    bool JoltPhysicsScene::getCharacterState( PhysicsCharacterHandle character, PhysicsCharacterState3D& outState ) const
+    const PhysicsCharacterState3D* JoltPhysicsScene::findCharacterState( PhysicsCharacterHandle character ) const
     {
         const CharacterRecord* pRecord = _characters.find( character.getSlot() );
-        if ( pRecord == nullptr )
-            return false;
-        outState = pRecord->_state;
-        return true;
+        return pRecord != nullptr ? &pRecord->_state : nullptr;
     }
 
     // --- 질의 -------------------------------------------------------------------------------------------------------------
@@ -3156,6 +3090,7 @@ namespace sw
     void JoltPhysicsScene::makeRayHit( const JPH::RRayCast& ray, const JPH::RayCastResult& hit, float32 maxDistance, PhysicsCastHit3D& outHit ) const
     {
         const JPH::RVec3 point = ray.GetPointOnRay( hit.mFraction );
+        outHit                 = PhysicsCastHit3D{}; // 호출자가 다시 쓰는 결과에 옛 재질 · 법선이 남지 않게
         outHit._body           = findHandle( hit.mBodyID );
         outHit._userData       = getBodyUserData( outHit._body );
         outHit._point          = JoltUtil::toEngine( point );
@@ -3174,6 +3109,7 @@ namespace sw
 
     void JoltPhysicsScene::makeShapeCastHit( const JPH::ShapeCastResult& hit, float32 maxDistance, PhysicsCastHit3D& outHit ) const
     {
+        outHit           = PhysicsCastHit3D{}; // 호출자가 다시 쓰는 결과에 옛 재질 이름이 남지 않게
         outHit._body     = findHandle( hit.mBodyID2 );
         outHit._userData = getBodyUserData( outHit._body );
         outHit._point    = JoltUtil::toEngine( hit.mContactPointOn2 );

@@ -235,6 +235,30 @@ SW_TEST_CASE( NavAgentCrowdSyncTest, ParamsUpdateKeepsQueryRanges )
     SW_EXPECT_EQUAL( 2u, pCrowd->_paramsUpdateCount );
 }
 
+/** @brief [NavAgentCrowdSyncTest] 결함: 군중에 들기 전에 건 순간이동(풀에서 꺼낸 직후)이 드는 갱신에서 버려졌다 */
+SW_TEST_CASE( NavAgentCrowdSyncTest, WarpBeforeJoiningMovesTheAgent )
+{
+    NavCrowdAgentState               state;
+    vector<unique_ptr<NavMeshState>> listRuntime;
+    listRuntime.push_back( make_unique<NavMeshState>() );
+    NavMeshState& runtime                  = *listRuntime.back();
+    runtime._pNavMesh                      = NavMeshBackend::createNavMesh();
+    unique_ptr<FixedStateCrowd> ownedCrowd = make_unique<FixedStateCrowd>( state );
+    FixedStateCrowd* const      pCrowd     = ownedCrowd.get();
+    runtime._pCrowd                        = std::move( ownedCrowd );
+
+    GameObjectManager      manager;
+    GameObject*            pObject = manager.createGameObject( hashed_string( "Walker" ) );
+    SceneComponent*        pScene  = pObject->addComponent<SceneComponent>();
+    NavMeshAgentComponent* pAgent  = pObject->addComponent<NavMeshAgentComponent>();
+    SW_REQUIRE_NOT_NULL( pAgent );
+    pAgent->warp( float3{ 4.0f, 0.0f, 1.0f } );
+    NavAgentCrowdSync::syncAgentIntoCrowd( *pAgent, runtime, listRuntime );
+    SW_EXPECT_EQUAL( 1u, pCrowd->_teleportCount );
+    SW_EXPECT_NEAR( 4.0f, pCrowd->_receivedPosition._x, 1.0e-4f );
+    SW_EXPECT_NEAR( 4.0f, pScene->getWorldPosition()._x, 1.0e-4f );
+}
+
 /** @brief [NavAgentCrowdSyncTest] 걸어 둔 목적지는 상태로 남는다 — 되살린 에이전트가 같은 곳으로 걷고(월드 원점이 옮겨졌어도 같은 절대 자리), 멈춘 에이전트는 쓰는 것이 없다 */
 SW_TEST_CASE( NavAgentCrowdSyncTest, DestinationSurvivesRestore )
 {

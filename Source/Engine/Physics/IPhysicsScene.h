@@ -43,6 +43,21 @@ namespace sw
     inline constexpr size_t kPhysicsSceneAlignment = 16;
 
     /**
+     * @brief 백엔드가 바디마다 드는 기록의 공통 칸입니다. 백엔드는 이것을 넓혀 자기 바디 id 를 더한다.
+     * @details 이 값만 읽는 질의(`getBodyType` · `getBodyLayer` …)와 디버그 선(`IPhysicsDebugRenderer::drawBody`)은 백엔드마다 다시 적지 않는다.
+     */
+    template <typename TDimension>
+    struct PhysicsBodyRecord
+    {
+        shared_ptr<const vector<typename TDimension::ShapeDesc>> _pListShape;
+        uint64                                                   _userData{ 0 };
+        PhysicsBodyType                                          _type{ PhysicsBodyType::Dynamic };
+        uint8                                                    _layer{ 0 };
+        bool                                                     _bTrigger{ false };
+        bool                                                     _bEnabled{ SW_TRUE };
+    };
+
+    /**
      * @brief 물리 씬 하나입니다. 차원 트레이트(`PhysicsDimension3D`, `PhysicsDimension2D`)만 다르고 함수는 같습니다.
      * @details 만드는 함수(`createShape` · `createCompoundShape` · `createBody` · `createBodies` · `setBodyShape` · `createJoint` · `createCharacter` ·
      *          `setCharacterSize` · `createWheeledVehicle` · `createSoftBody`)는 비가상 입구다. 서술자 검증(`validate`)을 여기 한 곳에서 하고 통과한 것만
@@ -131,8 +146,10 @@ namespace sw
         virtual void destroyBody( PhysicsBodyHandle body ) = 0;
         /** @brief 바디 여럿을 한 번에 지웁니다. 그 바디들의 접촉은 다음 이벤트 배치에서 끝납니다. 붙은 관절도 함께 지웁니다. */
         virtual void   destroyBodies( span<const PhysicsBodyHandle> listBody ) = 0;
-        virtual bool   isBodyValid( PhysicsBodyHandle body ) const             = 0;
-        virtual uint32 getBodyCount() const                                    = 0;
+        bool           isBodyValid( PhysicsBodyHandle body ) const { return findBody( body ) != nullptr; }
+        virtual uint32 getBodyCount() const = 0;
+        /** @brief 바디의 공통 기록입니다. 없는 바디면 nullptr 이고, 다음에 바디를 만들거나 지울 때까지만 씁니다. */
+        virtual const PhysicsBodyRecord<TDimension>* findBody( PhysicsBodyHandle body ) const = 0;
         /**
          * @brief 바디를 지우지 않고 셰이프를 @p listShape 로 바꿉니다. 핸들 · 자세 · 속도 · 관절이 그대로이고, 새 셰이프로도 닿아 있는 쌍은 접촉이 이어집니다.
          * @details 배율이 바뀐 콜라이더가 쓴다(바디를 다시 지으면 핸들이 바뀌어 닿아 있던 쌍마다 끝 → 시작 한 쌍이 난다, 감사 S-4). 떨어진 쌍만 다음 step 에
@@ -147,7 +164,11 @@ namespace sw
         }
         /** @brief 바디를 시뮬레이션에서 빼거나 다시 넣습니다. 지우지는 않으며, 풀에 넣어 둔 파편을 다시 쓸 때 씁니다. 뺀 바디는 질의와 접촉에서 제외됩니다. */
         virtual void setBodyEnabled( PhysicsBodyHandle body, bool bEnabled ) = 0;
-        virtual bool isBodyEnabled( PhysicsBodyHandle body ) const           = 0;
+        bool         isBodyEnabled( PhysicsBodyHandle body ) const
+        {
+            const PhysicsBodyRecord<TDimension>* const pRecord = findBody( body );
+            return pRecord != nullptr && pRecord->_bEnabled;
+        }
 
         /**
          * @brief 마지막 `step` 동안 깨어 있던(움직였을 수 있는) 바디입니다. 핸들 순서이고 다음 `step` 까지 그대로입니다.
@@ -186,26 +207,35 @@ namespace sw
         virtual void addImpulseAtPoint( PhysicsBodyHandle body, const Vector& impulse, const Vector& point ) = 0;
         virtual void addTorque( PhysicsBodyHandle body, const Angular& torque )                              = 0;
 
-        virtual void            setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) = 0;
-        virtual PhysicsBodyType getBodyType( PhysicsBodyHandle body ) const                 = 0;
-        virtual void            setBodyLayer( PhysicsBodyHandle body, uint8 layer )         = 0;
-        virtual uint8           getBodyLayer( PhysicsBodyHandle body ) const                = 0;
-        virtual void            setGravityFactor( PhysicsBodyHandle body, float32 factor )  = 0;
-        virtual float32         getBodyMass( PhysicsBodyHandle body ) const                 = 0;
-        virtual bool            isBodySleeping( PhysicsBodyHandle body ) const              = 0;
-        virtual void            wakeBody( PhysicsBodyHandle body )                          = 0;
-        virtual uint64          getBodyUserData( PhysicsBodyHandle body ) const             = 0;
+        virtual void    setBodyType( PhysicsBodyHandle body, PhysicsBodyType type ) = 0;
+        PhysicsBodyType getBodyType( PhysicsBodyHandle body ) const
+        {
+            const PhysicsBodyRecord<TDimension>* const pRecord = findBody( body );
+            return pRecord != nullptr ? pRecord->_type : PhysicsBodyType::Static;
+        }
+        virtual void setBodyLayer( PhysicsBodyHandle body, uint8 layer ) = 0;
+        uint8        getBodyLayer( PhysicsBodyHandle body ) const
+        {
+            const PhysicsBodyRecord<TDimension>* const pRecord = findBody( body );
+            return pRecord != nullptr ? pRecord->_layer : 0;
+        }
+        virtual void    setGravityFactor( PhysicsBodyHandle body, float32 factor ) = 0;
+        virtual float32 getBodyMass( PhysicsBodyHandle body ) const                = 0;
+        virtual bool    isBodySleeping( PhysicsBodyHandle body ) const             = 0;
+        virtual void    wakeBody( PhysicsBodyHandle body )                         = 0;
+        uint64          getBodyUserData( PhysicsBodyHandle body ) const
+        {
+            const PhysicsBodyRecord<TDimension>* const pRecord = findBody( body );
+            return pRecord != nullptr ? pRecord->_userData : 0;
+        }
         /** @brief 바디가 트리거(`PhysicsBodyDesc::_bTrigger`)로 만들어졌으면 true 입니다. 겹침 전용 바디(`_bOverlapOnly`)는 트리거가 아닙니다. 없는 바디는 false 입니다. */
-        virtual bool isBodyTrigger( PhysicsBodyHandle body ) const = 0;
+        bool isBodyTrigger( PhysicsBodyHandle body ) const
+        {
+            const PhysicsBodyRecord<TDimension>* const pRecord = findBody( body );
+            return pRecord != nullptr && pRecord->_bTrigger;
+        }
         /** @brief 두 바디의 충돌을 켜거나 끕니다(`PhysicsPairFilter`). 레이어 테이블보다 좁은 예외입니다. */
         virtual void setPairCollision( PhysicsBodyHandle bodyA, PhysicsBodyHandle bodyB, bool bCollide ) = 0;
-
-        /**
-         * @brief 바디 하나의 셰이프를 지금 자세로 선으로 냅니다(색은 씬 전체 `drawDebug` 와 같다). 무효 핸들이면 아무것도 내지 않고 false 입니다.
-         * @details 선을 목록으로 받으려면 `PhysicsDebugLineCollector` 를 넘긴다. 시뮬레이션 전(에디터 편집 중)에는 바디가 없으므로, 컴포넌트의 셰이프 서술자와
-         *          트랜스폼을 `IPhysicsDebugRenderer::drawShape3D` · `drawShape2D` 에 바로 넘긴다. 둘 다 같은 선을 낸다.
-         */
-        virtual bool drawBodyDebug( PhysicsBodyHandle body, IPhysicsDebugRenderer& renderer ) const = 0;
 
         // --- 관절 — 언리얼 Chaos 의 구속(`FConstraintInstance`), 유니티의 `Joint` 자리 ----------------------------------------
 
@@ -269,7 +299,14 @@ namespace sw
         {
             return CharacterDesc::validateCapsule( radius, halfHeight ) && setValidCharacterSize( character, radius, halfHeight );
         }
-        virtual bool getCharacterState( PhysicsCharacterHandle character, CharacterState& outState ) const = 0;
+        bool getCharacterState( PhysicsCharacterHandle character, CharacterState& outState ) const
+        {
+            const CharacterState* const pState = findCharacterState( character );
+            if ( pState == nullptr )
+                return false;
+            outState = *pState;
+            return true;
+        }
 
         // --- 질의 — 유니티 `Physics.Raycast` · `Physics2D.Raycast`, 언리얼 `UWorld::LineTraceSingleByChannel` 자리 ---------------
 
@@ -299,6 +336,9 @@ namespace sw
                                      vector<PhysicsBodyHandle>& outListBody ) const = 0;
 
     private:
+        /** @brief 캐릭터의 지금 상태입니다. 없는 캐릭터면 nullptr 입니다. */
+        virtual const CharacterState* findCharacterState( PhysicsCharacterHandle character ) const = 0;
+
         // 아래는 공통 입구가 서술자 검증을 마친 뒤에만 부른다. 핸들 · 재질 · 백엔드 고유 실패만 오류를 남기고 무효(false)다.
         virtual PhysicsShapeHandle     createValidShape( span<const ShapeDesc> listShape, const hashed_string& material )                                        = 0;
         virtual PhysicsShapeHandle     createValidCompoundShape( span<const PhysicsShapeHandle> listChild )                                                      = 0;

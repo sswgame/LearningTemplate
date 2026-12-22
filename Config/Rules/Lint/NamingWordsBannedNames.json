@@ -1,6 +1,7 @@
 {
   "_comment": "전수 개명한 옛 이름 → 새 이름 · 까닭(Scripts/lint/rules/naming_words.py 의 naming-words 규칙이 되살린 옛 이름을 막는다). 언리얼 CoreRedirects 의 옛 이름 → 새 이름 자리이되 고쳐 주지 않고 막는다. 개명 도구(py -3 -m Scripts rename-symbol)가 줄을 더한다 — 키(옛 이름)는 개명 도구가 바꾸지 않는다.",
   "_bannedNames": {
+    "SweepHit": "IPhysicsScene::shapeCast · PhysicsCastHit — 쓸기 판정은 물리 씬 하나가 한다. 따로 만든 AABB 쓸기는 운영 호출이 0 이었다(2026-12-22)",
     "REFLECT_DEV_BODY": "REFLECT_BODY( DevOnly ) — 리플렉션 옵션은 새 매크로가 아니라 지정자다",
     "REFLECT_TYPE_INFO_OVERRIDE": "REFLECT_BODY( Override ) — 몸통 매크로 하나가 지정자를 받는다",
     "REFLECT_INTERFACE": "PROPERTY( Interface = I ) 포트 멤버 — 멤버 이름을 두 번 적지 않고 포트가 주인 포인터를 든다",
