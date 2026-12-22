@@ -3842,6 +3842,7 @@
     "AccountTicketConnect": "AccountTicketSubsystem — AccountTicketSubsystem 를 담은 파일 줄기를 형식 이름에 맞춘다",
     "ServiceRecordTableTest": "ServiceRecordCodecTest — 파일 ServiceRecordTable.h 는 ServiceRecordCodec 만 담는다(표 형식은 ServiceStore.h)",
     "PathModifierUtil": "PathDeformModifier.cpp · ConformModifier.cpp — 경로 · 표면 맞추기 도우미는 쓰는 모디파이어의 멤버다(주인 우선)",
+    "RetargetProfileEdit": "RetargetProfileEditModel — 본 이름 글 · 새 항목 규칙은 편집 모델의 정적 멤버다(주인 우선)",
     "trySampleCurve": "findCurve — 곡선은 적용 한 번에 찾고 정점마다 이름으로 찾지 않는다",
     "tryGetCurveLength": "findCurve — 길이는 찾은 곡선의 `SplinePath::getLength`",
     "BodyPickSurface":"BodySurfacePick — 파일 BodySurfacePick.h 의 주 형식 — 낱말 순서를 파일 이름과 맞춘다",

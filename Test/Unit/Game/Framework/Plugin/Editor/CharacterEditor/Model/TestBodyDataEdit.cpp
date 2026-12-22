@@ -92,10 +92,6 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
 }
 
-/**
- * @brief [BodyDataEditTest] 끄는 동안 글을 읽지 않아도(글을 굳히지 않은 편집) 놓은 뒤 되돌리기 · 다시 하기가 편집 전 · 후 글을 돌려준다
- * @details 글은 단계를 올리거나 읽을 때 굳힌다(`BodyDataEditModel::syncText`). 위 케이스는 끄는 중에 `syncText` 를 불러 굳힌 길만 본다.
- */
 /** @brief [BodyDataEditTest] "Don't Save" 는 몸 데이터의 편집을 버리고 연 글로 돌아간다(미저장이 남지 않는다) */
 SW_TEST_CASE( BodyDataEditTest, RevertToSavedDiscardsEdits )
 {
@@ -111,6 +107,10 @@ SW_TEST_CASE( BodyDataEditTest, RevertToSavedDiscardsEdits )
     SW_EXPECT_EQUAL( opened, profiles.syncText() );
 }
 
+/**
+ * @brief [BodyDataEditTest] 끄는 동안 글을 읽지 않아도(글을 굳히지 않은 편집) 놓은 뒤 되돌리기 · 다시 하기가 편집 전 · 후 글을 돌려준다
+ * @details 글은 단계를 올리거나 읽을 때 굳힌다(`BodyDataEditModel::syncText`). 첫 케이스는 끄는 중에 `syncText` 를 불러 굳힌 길만 본다.
+ */
 SW_TEST_CASE( BodyDataEditTest, HeldEditsWithoutTextReadUndoAndRedo )
 {
     CommandStack      profilesStack{ kTestLimit };

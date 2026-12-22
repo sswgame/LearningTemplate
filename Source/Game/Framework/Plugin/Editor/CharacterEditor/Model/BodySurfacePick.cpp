@@ -36,9 +36,11 @@ namespace sw::editor
                 }
             }
         }
+        // 길이가 다른 마스크(다시 읽은 메시의 정점 수가 달라졌다)는 쓰지 않는다.
+        const bool bMasked = listVertexMask.size() == listVertex.size();
         for ( size_t index = 0; index < listVertex.size(); ++index )
         {
-            if ( listVertexMask.empty() == false && listVertexMask[index] == 0 )
+            if ( bMasked && listVertexMask[index] == 0 )
                 continue;
             MeshVertex   vertex = listVertex[index];
             const float3 rest   = outSurface._listPosition[index];
