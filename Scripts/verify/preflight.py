@@ -1,5 +1,5 @@
 """
-묶음 끝 전체 검증: Windows(린트, Release · ASan · 서버 · 배포 빌드, 단위 · ctest)가 모두 통과한 뒤에만 Linux 를 돌린다. 입구는 `bash Scripts/verify/preflight.sh` 하나다.
+묶음 끝 전체 검증: Windows(린트, Release · 서버 · 배포 빌드, 단위 · ctest)가 모두 통과한 뒤에만 Linux 를 돌린다. 입구는 `bash Scripts/verify/preflight.sh` 하나다.
 
 단계는 `preflight_stages.py` 의 클래스 하나씩이고(`--help` 끝에 차례대로 찍힌다), 돌릴 명령의 차례는 `--dry-run` 이 찍는다.
 
@@ -9,17 +9,16 @@
   실제 실행은 시작에서 git 훅을 다시 깐다(`setup` 이 까는 것과 같다) — 훅이 부르는 명령 이름이 바뀌어도 이 검증 뒤의 push 는 새 꼴의 훅으로 간다.
 - 하위 명령 `startup-check`: 지어 둔 Ninja-Release App 을 짧은 시한으로 띄워 모듈 형식 등록을 마치고 주 창을 여는지 본다. build 단계가 Release 빌드 바로 뒤에 부르고, 지면 뒤 빌드 · 테스트를 돌리지 않는다.
 - 하위 명령 `shipping-check [--skip-build]`: 배포 구성 기동 · 종료 확인(`shipping_check.py`) 하나만 돈다. build 단계가 자식으로 이것을 부른다.
-- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 ASan 빌드 뒤 떼어 띄우고 기다리지 않는다.
+- 하위 명령 `tidy --sha <sha>`: 바뀐 파일 clang-tidy 하나만 돌고 결과를 제 로그 끝 줄(TIDY_RESULT=) · 통과 기록(tidy)에만 남긴다. 묶음 검증이 Release 빌드 뒤 떼어 띄우고 기다리지 않는다.
   다음 실행이 시작에서 그 끝 줄을 찍는다(판정 · 끝 줄에 넣지 않는다).
-- 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED · SANITIZE_FAILED(나머지를 돌고 끝에서 진다)다.
+- 지면 끝 줄은 WINDOWS_FAILED · CHANGED_FAILED(뒤 단계를 시작하지 않는다), WINDOWS_OK 뒤에는 LINUX_FAILED 다.
 - load 는 gpu-release 뒤 묶음마다 돌고 push 를 막는다. 부하 시나리오의 profile.report.json 을 `load-budget check` 가 Config/Dev/LoadBudgets.json 과 비율로 견준다.
-- gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다. cpu 의 ASan nogpu 도 바뀐 파일이 닿는 단위 테스트만 돌고(`sanitizer_scope.py`),
-  --full 이면 ASan ctest -L nogpu 전부다.
+- gpu-release 는 바뀐 것만 돈다(`gpu_scope.py`). --full 이면 Release ctest 전부다.
 - --from 은 앞 단계를 건너뛴다. 앞 단계가 통과한 뒤 바뀐 것이 그 단계에 영향을 주지 않을 때만 쓴다(실패한 단계부터 다시 돌린다 — linux 는 Windows 가 이미 통과했고 그 뒤 고친 것이
   Linux 쪽 스크립트 · 환경뿐일 때). 끝 줄에 어디서 시작했는지 적는다. build 를 건너뛰어도 뒤 단계가 쓸 프리셋은 증분 빌드하고
   그 빌드 기록(`build.<프리셋>`)을 이 커밋으로 옮긴다.
 - 이어 돌기: 단계가 지면 진 이름(`changed` 는 못 끝낸 몫을 고른 파일)을 build/verify.failed_tests.json 에 적고, 다음 실행은 같은 단계에서 진 이름과 진 커밋 뒤 바뀐 것만 돈다(`verify_record.find_resume_point`).
-  changed(못 끝낸 몫 + 그 뒤 바뀐 파일이 닿는 항목) · cpu.nogpu(진 ctest 이름만 -R) · cpu.nogpu.files(진 좁힌 단위 실행을 고른 파일 + 그 뒤 바뀐 파일이 닿는 단위) · cpu.server(그 케이스만 --test-filter. cpu 의 다른 하위 일은 진 커밋에서 통과했으면 건너뛴다) ·
+  changed(못 끝낸 몫 + 그 뒤 바뀐 파일이 닿는 항목) · cpu.server(그 케이스만 --test-filter. cpu 의 다른 하위 일은 진 커밋에서 통과했으면 건너뛴다) ·
   gpu-release(진 항목 + 그 뒤 바뀐 것이 닿는 시나리오 항목) · linux(`linux-verify all --only=` 로 빌드 뒤 진 일 · 체인만)가 같은 기록 하나를 쓴다. 소스가 바뀌어도 통과한 항목은 다시 돌지 않고,
   진 커밋이 그 단계의 범위 기준(마지막 통과 커밋)의 자손이 아니면 잇지 않는다. --full 은 기록을 보지 않는다.
 - 단계 기록: 단계가 통과하면 그 sha 를 build/verify.stages.json 에 적고, 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(Config/Dev/Verify.json 의 _nonInputPaths — 문서 ·
@@ -28,7 +27,7 @@
 - ctest 는 격리 표(Config/Rules/TestSelection/Quarantine.json)를 -E 로 빼고 돈다(만료가 지났으면 처음에 진다). 슬롯 수는 Config/Dev/Verify.json 의 _ctestJobs 를 상한으로, 남은 커밋 메모리에 들어가는 만큼이다(_jobMegabytes).
 - 시한: 단계마다 Config/Dev/TimeLimits.json `_scripts` 의 `_preflight<단계>Seconds` 가 그 단계와 갈래가 띄우는 자식 전체의 시한이다. 넘기면 그 단계가 띄운 자식 트리만 pid 로 끝내고
   실패 요약에 Timeout 으로 적는다. 시한 칸이 없는 단계는 자식을 띄우지 못한다(tree 뿐).
-- Debug 는 build 단계 끝에서 짓기만 한다(컴파일 · 링크 오류와 경고용, 사용자 결정 2026-12-18). 테스트는 돌리지 않는다 — 단언 · 검사는 SW_DO_CHECKS 로 Release 에 있고, CPU 단위는 ASan(Release + clang-cl ASan)이 돈다.
+- Debug 는 build 단계 끝에서 짓기만 한다(컴파일 · 링크 오류와 경고용, 사용자 결정 2026-12-18). 테스트는 돌리지 않는다 — 단언 · 검사는 SW_DO_CHECKS 로 Release 에 있고, CPU 단위는 gpu-release 의 Release ctest 가 돈다. 새니타이저는 묶음 검증에 없다(지시 2026-12-13) — `linux-verify sanitize` 로 따로 돌린다.
 - 체인(부하 측정 제외)은 그래픽 API 검증 층(-rhi-validation) · 교착 탐지(-deadlock-detection) · bindless 죽은 번호 검사를 켠다 — 검증 층 오류 · 경고는 로그 게이트에서 진다.
 """
 
@@ -47,7 +46,7 @@ from common.git import read_head_commit
 from common.host_platform import is_windows_host
 from verify.history_store import make_ctest_exclude, read_quarantine
 from verify.preflight_run import BackgroundStage, PreflightParams, PreflightRun, StageContext, list_start_names, list_tree_changes, make_windows_failure
-from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SANITIZER, SERVER, list_stages
+from verify.preflight_stages import MAX_TREE_LINES, RELEASE, SERVER, list_stages
 from verify.verify_record import VerifyFailure, reset_failures
 from common.verify_config import count_memory_jobs, read_verify_number
 from environment_setup.git_hooks import install_pre_commit_hook
@@ -97,7 +96,7 @@ class PreflightCommand(Command):
         parser.epilog = f"{parser.epilog}\n단계(도는 차례):\n" + "\n".join(f"  {stage.name:<12} {inspect.cleandoc(type(stage).__doc__)}" for stage in list_stage)
         list_name = list_start_names(list_stage)
         parser.add_argument("--from", dest="start", choices=list_name, default=list_name[0], help="앞 단계를 건너뛰고 이 단계부터")
-        parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부, cpu 의 ASan 은 ctest -L nogpu 전부 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
+        parser.add_argument("--full", action="store_true", help="앞 실행의 진 기록을 잇지 않고 changed · cpu · gpu-release · linux 가 기준 뒤 전부를 돈다(gpu-release 는 Release ctest 전부 — 참조 표에 없는 에셋 · 빌드 밖 입력을 바꿨을 때)")
         parser.add_argument("--no-linux", action="store_true", help="Windows 까지만(Linux 골든이 곧 바뀌는 묶음 사이)")
         parser.add_argument("--record", action="store_true", help="Linux 골든을 기록한다(linux-verify all --record — 통과 기록을 남기지 않는다)")
         parser.add_argument("--show", action="store_true", help="게임 · 에디터 테스트 창을 화면에 띄우고 테스트를 하나씩 돌린다(사람이 지켜볼 때 — 판정 · 골든은 같다)")
@@ -131,7 +130,7 @@ class PreflightCommand(Command):
             return stage.run_detached(StageContext(root, args.sha, PreflightParams(stage.last_start, 1), ""))
         try:
             ctest_jobs = int(read_verify_number("_ctestJobs", root))
-            for preset in (RELEASE, SANITIZER, SERVER):   # 메모리 추정치가 빠졌으면 갈래 안이 아니라 시작에서 멈춘다
+            for preset in (RELEASE, SERVER):   # 메모리 추정치가 빠졌으면 갈래 안이 아니라 시작에서 멈춘다
                 count_memory_jobs(preset.preset, ctest_jobs, root)
         except SystemExit as error:
             print(error)

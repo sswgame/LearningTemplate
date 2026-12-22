@@ -245,7 +245,7 @@ def select_editor_files(list_changed: Sequence[ChangedFile], read_text: Callable
 
 @dataclass(frozen=True)
 class UnitScope:
-    """바뀐 파일이 닿는 단위 테스트 — changed(Release)와 cpu 의 ASan 이 같은 고르기를 쓴다."""
+    """바뀐 파일이 닿는 단위 테스트 — changed 가 쓴다."""
 
     map_folder: dict[str, list[ChangedFile]]   # `--test-source` 항목 → 그 항목을 고른 바뀐 파일(`select_unit_tests`)
     selection: DependentSelection
@@ -295,7 +295,7 @@ def make_unit_runs(list_item: Sequence[CtestItem], map_folder: dict[str, list[Ch
     """
     `--test-source` 항목(테스트 파일 · 스냅숏 폴더, `select_unit_tests`)을 그것을 싣는 단위 항목(라벨 `unit`)에 나눈다 — `--test-source` 가 있는 항목(게임 · 온라인 키트)은 제 폴더 아래 것만, 나머지는 `--test-source` 가 없는 항목
     (엔진 · 활성 게임)이 돈다. 거르개 항목(`UnitTests.OtherWorkingFolder`)은 뺀다. 몫으로 나눈 항목(`UnitTests.<i>`)은 첫 몫 하나에서 몫 인자를 빼고 돈다.
-    @p record_missing 이 참이면 없는 스냅숏을 쓴다(`MissingBaseline`). 기준 파일은 changed 만 처음 쓰고, cpu 의 ASan 은 판정만 한다.
+    @p record_missing 이 참이면 없는 스냅숏을 쓴다(`MissingBaseline`). 기준 파일은 changed 만 처음 쓴다.
     """
     list_unit: list[CtestItem] = []
     for item in list_item:

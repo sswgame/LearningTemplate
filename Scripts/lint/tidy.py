@@ -44,7 +44,7 @@ from common.compile_database import (split_unity_entry, FORCED_INCLUDE_PATTERN, 
                                      expand_pch_headers, validate_skipped, lower_priority, read_database, read_other_platform_folders, require_current_build,
                                      rewrite_command, unquote_argument)
 from common.exit_code import ExitCode
-from common.project_constants import DIR_DERIVED_DATA, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, SANITIZER_PRESET
+from common.project_constants import DIR_DERIVED_DATA, KEY_LLVM_TOOLS_SUBDIR, PUSHED_BASE, RELEASE_PRESET
 from common.include_closure import IncludeClosure
 from common.result_cache import ResultCache, normalize_path
 from common.run_process import run_process
@@ -54,8 +54,8 @@ from common.parallel import map_in_threads
 from common.verify_config import OUT_OF_MEMORY_PATTERN, MemoryAdmission
 from environment_setup.llvm import clang_tidy_file_name
 
-#: 유니티 빌드를 끈 묶음 검증 구성 — 유니티 구성(Ninja-Release)의 DB 에는 묶음 TU 만 있어 바꾼 파일을 고르지 못한다.
-DEFAULT_PRESET = SANITIZER_PRESET
+#: 묶음 검증이 늘 짓는 구성. DB 의 유니티 묶음 항목은 `split_unity_entry` 가 원본 TU 로 펼친다.
+DEFAULT_PRESET = RELEASE_PRESET
 #: `경로:줄:열: warning|error: 메시지 [검사,별칭]`
 DIAGNOSTIC_PATTERN = re.compile(r"^(?P<path>.+?):(?P<line>\d+):(?P<column>\d+): (?P<level>warning|error): (?P<message>.*?) \[(?P<check>[^\]]+)\]$")
 #: 명령의 포함 폴더(-I · /I) — 붙여 쓴 꼴(`-ID:\…`)이다. 강제 포함은 `FORCED_INCLUDE_PATTERN`. /imsvc 시스템 폴더는 vcpkg 설치 상태 해시로 대신한다.

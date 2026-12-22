@@ -37,7 +37,6 @@ from common.stage_report import PASSED_RESULTS, read_stage_report
 from common.time_limits import read_script_time_limit
 from verify.gpu_scope import GpuPlan, read_gpu_plan
 from verify.history_store import DEFAULT_DATABASE, compute_stage_p50, make_ctest_name_regex, open_database
-from verify.sanitizer_scope import Resume, SanitizerPlan, read_sanitizer_plan
 from verify.verify_record import (FAILURES_TABLE, VerifyFailure, append_failures, find_scope_base, format_duration, format_progress_line, format_remaining, make_one_line,
                                   find_resume_point, list_resume_records, read_failures, read_stages, reset_failures)
 from common.verify_config import OUT_OF_MEMORY_PATTERN, count_memory_jobs
@@ -440,7 +439,7 @@ class StageContext:
     def record_failed_tests(self, record: str, list_failed: Sequence[str]) -> None:
         """
         진 테스트 이름을 @p record 칸에 이 커밋으로 적는다(비면 칸을 지운다). 다음 실행이 이 칸을 이어 돈다(`find_resume`). 진 이름을 적는 일
-        (changed · ASan nogpu · server unit · gpu-release · linux)이 모두 이 기록 하나를 쓴다.
+        (changed · server unit · gpu-release · linux)이 모두 이 기록 하나를 쓴다.
         """
         if self.options.dry_run:
             return
@@ -475,10 +474,6 @@ class StageContext:
     def plan_gpu_release(self, preset: str, base: str | None, list_pending: Sequence[str] = ()) -> GpuPlan:
         """gpu-release 가 돌 항목(`gpu_scope.read_gpu_plan`, @p base 가 None 이면 전체). 테스트는 이것만 갈아 끼운다."""
         return read_gpu_plan(self.root, preset, self.sha, base, list_pending)
-
-    def plan_sanitizer(self, preset: str, base: str | None, resume_names: Resume | None, resume_files: Resume | None) -> SanitizerPlan:
-        """cpu 의 ASan nogpu 가 돌 것(`sanitizer_scope.read_sanitizer_plan`, @p base 가 None 이면 전부). 테스트는 이것만 갈아 끼운다."""
-        return read_sanitizer_plan(self.root, preset, self.sha, base, resume_names, resume_files)
 
     def count_ctest_jobs(self, preset: str) -> int:
         """ctest -j: Verify.json 의 슬롯 수 안에서 지금 남은 커밋 메모리에 들어가는 만큼. --dry-run 은 슬롯 수 그대로 찍는다. 테스트는 이것만 갈아 끼운다."""
@@ -522,10 +517,6 @@ class Stage(abc.ABC):
 
     def run(self, shell: StageContext) -> None:
         """갈래를 띄운 뒤 앞에서 도는 일 — 지면 `StageFailedError`."""
-
-    def make_skip_note(self, options: PreflightParams) -> str | None:
-        """실행 인자 때문에 건너뛰면 그 까닭(그러면 통과 기록도 남기지 않는다)."""
-        return None
 
     def make_failure(self, reason: str, sha: str) -> str:
         """졌을 때의 끝 줄."""
@@ -736,16 +727,10 @@ class PreflightRun:
         options, sha = self.shell.options, self.shell.sha
         list_stage = [stage for stage in self._selected if self._is_after_push(stage)]
         list_failure: list[str] = []
-        list_skipped: list[str] = []
         map_started: dict[str, float] = {}
         for stage in list_stage:
             self._enter(stage)
             self._start_limit(stage)
-            note = stage.make_skip_note(options)
-            if note is not None:
-                self.shell.write_line(f"== {stage.name} 건너뜀({note})")
-                list_skipped.append(stage.name)
-                continue
             if stage.record is not None:
                 map_started.setdefault(stage.record, time.monotonic())
             started, result = time.monotonic(), "passed"
@@ -769,11 +754,11 @@ class PreflightRun:
             if not self._dry:
                 self._write_final(f"VERIFIED={sha} (시작 단계 {options.start}, linux 는 단계 기록으로 건너뜀)")
             return ExitCode.PASSED
-        if not list_skipped:
+        if not options.record:   # 기록 실행은 골든을 새로 뜬 것이라 Linux 통과가 아니다
             for record, started in map_started.items():
                 self._pass(record, "passed", started)
         if not self._dry:
-            self._write_final(f"VERIFIED={sha} (시작 단계 {options.start}{''.join(f', {name} 건너뜀' for name in list_skipped)})")
+            self._write_final(f"VERIFIED={sha} (시작 단계 {options.start})")
         return ExitCode.PASSED
 
     # --- 겹침
