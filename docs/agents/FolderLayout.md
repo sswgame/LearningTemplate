@@ -14,7 +14,7 @@
 | 최상위 폴더 | 담는 것 |
 | --- | --- |
 | `Core` | 반사 없는 기반(반사 코드 생성기가 링크한다). 생성기와 반사 몸통이 함께 읽는 스키마 값만 `Core/ReflectionSchema` 에 둔다 |
-| `Foundation` | 반사 몸통 · Network · Compression · AsyncIO · 오브젝트 핸들 |
+| `Foundation` | 반사 몸통 · Network · Compression · 비동기 파일 읽기 · 오브젝트 핸들 · 프로세스 |
 | `Engine` | 런타임 엔진 기능 |
 | `Game` | `Framework`(장르 공통 틀 · 키트) + `Samples`(게임 프로젝트 Hub, 언리얼 `Samples/Games` 자리) |
 | `Editor` | 에디터 |
@@ -22,14 +22,14 @@
 | `Host` | App · Server · ModuleManager |
 | `Programs` | 따로 빌드하는 도구 실행 파일 |
 
-층 바닥 폴더는 `Core/Base` · `Engine/Base` · `Game/Framework/Runtime/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPch.h` 다(Foundation 은 층 이름으로만 쓴다. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
+층 바닥 폴더는 `Core/Base` · `Foundation/Base` · `Engine/Base` · `Game/Framework/Runtime/Base`, 엔진 pch 묶음은 `Engine/Base/EngineSharedPch.h` 다(`Foundation` 이름은 최상위 층 `Source/Foundation` 만 쓴다. 언리얼의 HAL · Misc · Templates 나눔은 Misc 가 금지 폴더 이름이라 따르지 않는다).
 
 ## 1 타깃
 
 | 타깃 | 두는 것 | 두지 않는 것 |
 | --- | --- | --- |
-| `Core` | 엔진 · 게임을 모르는 기반(형식 · 컨테이너 · 글자 · 수학 · 스레드 · 파일 · 로그 · 네트워크 전송), 반사 코드 생성기와 런타임이 함께 읽는 반사 스키마 값(`ReflectionSchema` — 열거 · 상수 · 이름 규칙 · 단위 표, C++ 판 언리얼 UHT 가 CoreUObject 형식을 함께 쓴 자리) | 씬 · 에셋 · 리플렉션 레지스트리 · `REFLECT` · 게임 낱말, Foundation include |
-| `Foundation` | Core 위 공용 기반(압축). Engine.dll 에 드는 OBJECT 묶음이고 ReflectionParser 는 링크하지 않는다 | Engine 과 그 위 include |
+| `Core` | 엔진 · 게임을 모르는 기반(형식 · 컨테이너 · 글자 · 수학 · 스레드 · 파일 · 로그), 반사 코드 생성기와 런타임이 함께 읽는 반사 스키마 값(`ReflectionSchema` — 열거 · 상수 · 이름 규칙 · 단위 표, C++ 판 언리얼 UHT 가 CoreUObject 형식을 함께 쓴 자리) | 씬 · 에셋 · 리플렉션 레지스트리 · `REFLECT` · 게임 낱말, Foundation include |
+| `Foundation` | Core 위 공용 기반(압축 · 네트워크 · 비동기 파일 읽기 · 반사 몸통 · 오브젝트 핸들 · 프로세스). Engine.dll 에 드는 OBJECT 묶음이고 ReflectionParser 는 링크하지 않는다 | Engine 과 그 위 include |
 | `Engine` | 런타임 제품 기능과 그 확장점 | 에디터만 부르는 함수(`WITH_EDITOR` 없음), 개발 도구 구현 |
 | `DevTools` | 엔진 확장점에 스스로 붙는 개발 도구(배포 제외). 클라이언트 전용은 `Dev/Tools/Client`, 머티리얼 그래프 컴파일러는 `Dev/Tools/Material`, 쿠킹 명령 · 쿠커는 `Dev/Tools/Cook`(셰이더는 `Dev/Tools/Client/Cook`), 동적 모듈 라이브러리 · 매니페스트 읽기는 `Dev/Tools/Module` | 게임 · GF · ModuleManager 내부를 아는 것 |
 | `ModuleManager` | 게임 호스트 루프(`GameHostLoop`) · 정적 적재기 · 호스트 공용 기동. 동적 적재기는 `Dev/Tools/ModuleReload`, 에디터 호스트 모듈은 `Dev/Tools/Host/Client` | 엔진 기능, 개발 구성만 쓰는 것, 아래 층이 include 하는 창구 |
