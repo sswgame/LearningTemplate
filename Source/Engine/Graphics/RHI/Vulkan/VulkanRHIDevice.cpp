@@ -433,11 +433,10 @@ namespace sw
             _bufferRegistry.clear(); // 빈 목록도 함께 — 남기면 다음 장치가 표 밖 번호를 낸다
             _uavRegistry.clear();
             _textureUAVRegistry.clear();
-            for ( uint32 index = 0; index < kBindlessBufferCapacity; ++index )
-            {
-                publishBufferReadSlot( RHIDescriptorIndex{ index }, false, nullptr );
-                publishBufferReadSlot( RHIDescriptorIndex{ index }, true, nullptr );
-            }
+            // 기록 쪽은 `detachCommandRecordingInternal` 에서 이미 뗐다 — 읽는 쪽이 없어 표를 새로 만든다.
+            _arrBufferReadSlot    = makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>();
+            _arrUAVBufferReadSlot = makeFixedCountArray<atomic<RHIBufferHandle>, kBindlessBufferCapacity>();
+            _arrBufferReadSlice   = makeFixedCountArray<atomic<uint64>, kBindlessBufferCapacity>();
             // 합성 프레임버퍼 · PSO 호환 RP · desc RP 는 캐시가 한 번에 놓는다. 스왑체인 RP 는 아래에서 스왑체인이 놓는다.
             _renderPassCache.destroyAll();
             _textureRegistry.clear();
