@@ -43,7 +43,7 @@ namespace sw::editor
             {
                 for ( const string& key : object.getMemberNames() )
                 {
-                    const PropertyInfo* pProperty = type.findPropertyInHierarchy( hashed_string( key.c_str() ) );
+                    const PropertyInfo* pProperty = type.findProperty( hashed_string( key.c_str() ) );
                     if ( pProperty == nullptr )
                     {
                         outListUnknownKey.push_back( key );

@@ -377,7 +377,7 @@ namespace sw::editor
             SW_LOG_WARNING_ID( "EditorToolAssetCommands.PrefabOverrideNoMatching", "Prefab override '%#.%#' has no matching component to revert", item._componentKey.c_str(), item._propertyName.c_str() );
             return false;
         }
-        const PropertyInfo* pProp = pInstanceComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( item._propertyName.c_str() ) );
+        const PropertyInfo* pProp = pInstanceComponent->getTypeInfo()->findProperty( hashed_string( item._propertyName.c_str() ) );
         if ( pProp == nullptr )
             return false;
 

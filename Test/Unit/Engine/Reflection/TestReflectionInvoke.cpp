@@ -266,7 +266,7 @@ SW_TEST_CASE( ReflectionInvokeTest, MulticastDelegatePropertyIsReflectedAsEvent 
     SW_EXPECT_EQUAL( 0u, pDied->getParameterCount() );
 
     // 값이 아니다 — 직렬화 · 인스펙터 값 편집이 도는 프로퍼티 목록에는 없다
-    SW_EXPECT_NULL( pType->findPropertyInHierarchy( "_onHpChanged" ) );
+    SW_EXPECT_NULL( pType->findProperty( "_onHpChanged" ) );
 }
 
 /**

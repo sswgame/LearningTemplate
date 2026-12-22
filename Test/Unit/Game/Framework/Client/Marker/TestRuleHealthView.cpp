@@ -16,7 +16,7 @@ using namespace sw;
 
 namespace
 {
-    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kHasSnapshotField = "_bHasSnapshot";
 
     /** @brief 체력 뷰와 HP 바를 단 모습 오브젝트 하나입니다. */

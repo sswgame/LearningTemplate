@@ -65,7 +65,7 @@ namespace sw
              * @brief 물리가 바닥(스트리밍 셀) 없는 자리라 쥐었는지 나타내는 칸(`PhysicsComponent::_bStreamingHeld`)입니다.
              * @details 런타임은 이 값을 `isSimulated` 로만 읽어 getter 가 없다. 개발 구성 반사 칸으로 읽는다. 감시 값 한 번에 한 번 찾고 정적으로 붙잡지 않는다 — 모듈을 다시 읽으면 칸 목록이 새로 생긴다.
              */
-            static const PropertyInfo& findStreamingHeldProperty() { return PhysicsComponent::StaticType()->requireProperty( hashed_string( "_bStreamingHeld" ) ); }
+            static const PropertyInfo& findStreamingHeldProperty() { return PhysicsComponent::StaticType()->requireCodeProperty( hashed_string( "_bStreamingHeld" ) ); }
 
             /** @brief 감시 값 `Physics.StreamingHeldBodies` 입니다. 바닥(스트리밍 셀)이 없어 시뮬레이션에서 뺀 동적 강체 · 캐릭터 컨트롤러 수입니다(`findStreamingHeldProperty`). */
             [[nodiscard]] static bool tryGetStreamingHeldBodies( const SceneIterationKey& key, const GameObjectManager* pManager, float64& outValue )

@@ -258,7 +258,7 @@ namespace sw
         /**
          * @brief 밑의 스트리밍 셀이 올라 있지 않고 몸 아래 받쳐 줄 충돌도 없어 시뮬레이션에서 뺐다. 물리 서비스만 쓴다(`ScenePhysicsSubsystem::updateStreamingHolds`, 게임 스레드 — 단계 훅보다 앞).
          * @details 쥔 동안은 시뮬레이션 밖이라(`isSimulated`) 다음 물리 프레임에 바디를 놓고, 풀면 지금 트랜스폼에서 다시 만든다 — 운동은 0 에서 다시 시작한다.
-         *          런타임은 `isSimulated` 로만 읽어 getter 가 없다. 감시 값 · 테스트는 개발 구성 반사 칸으로 읽는다(`TypeInfo::requireProperty`).
+         *          런타임은 `isSimulated` 로만 읽어 getter 가 없다. 감시 값 · 테스트는 개발 구성 반사 칸으로 읽는다(`TypeInfo::requireCodeProperty`).
          */
         PROPERTY( Transient )
         uint8 _bStreamingHeld : 1;

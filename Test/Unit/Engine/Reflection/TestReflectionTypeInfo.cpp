@@ -225,7 +225,7 @@ SW_TEST_CASE( ReflectionTypeInfoTest, PropertyDescTableSharesDefaultMetadata )
 }
 
 /**
- * @brief [ReflectionTypeInfoTest] 개발 구성 칸 표(`withDevProperties`)는 병합 목록에 들지 않고 `requireProperty` 만 찾는다 — 일반 칸이 같은 이름이면 일반 칸이 이긴다.
+ * @brief [ReflectionTypeInfoTest] 개발 구성 칸 표(`withDevProperties`)는 병합 목록에 들지 않고 `requireCodeProperty` 만 찾는다 — 일반 칸이 같은 이름이면 일반 칸이 이긴다.
  */
 SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty )
 {
@@ -237,9 +237,9 @@ SW_TEST_CASE( ReflectionTypeInfoTest, DevPropertiesAreFoundOnlyByRequireProperty
     };
     const sw::TypeInfo info{ sw::TypeDesc::makePrimitive( "DevTableTest", "DevTableTestModule", 16 ).withProperties( kProperties ).withDevProperties( kDevProperties ) };
     SW_EXPECT_EQUAL( size_t{ 1 }, info.getPropertiesWithBase().size() );
-    SW_EXPECT_NULL( info.findPropertyInHierarchy( sw::hashed_string( "cache" ) ) );
-    SW_EXPECT_EQUAL( size_t{ 4 }, info.requireProperty( sw::hashed_string( "cache" ) ).getOffset() );
-    SW_EXPECT_EQUAL( size_t{ 0 }, info.requireProperty( sw::hashed_string( "value" ) ).getOffset() );
+    SW_EXPECT_NULL( info.findProperty( sw::hashed_string( "cache" ) ) );
+    SW_EXPECT_EQUAL( size_t{ 4 }, info.requireCodeProperty( sw::hashed_string( "cache" ) ).getOffset() );
+    SW_EXPECT_EQUAL( size_t{ 0 }, info.requireCodeProperty( sw::hashed_string( "value" ) ).getOffset() );
 }
 
 /**
@@ -966,7 +966,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, LookupCachesAreBuiltAfterRegistrationB
  * @details `_parentFQN` 은 코드젠이 적는 값이지만 `registerClass` 는 **공개 API 이고 그 값을
  *          검사하지 않는다.** 모듈이 따로따로 등록되는 핫리로드에서는 A→B→A 가 만들어질 수
  *          있으므로, 부모 체인을 거는 곳은 모두 그것을 대비해야 한다:
- *          `isDerivedFrom`(루프, 행), `findPropertyInHierarchy`(재귀, 스택 오버플로),
+ *          `isDerivedFrom`(루프, 행), `findProperty`(재귀, 스택 오버플로),
  *          `getPropertiesWithBase`(재귀 — 스택 오버플로).
  */
 SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
@@ -997,7 +997,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, ParentChainLoopDoesNotHang )
     // 순환을 막지 않으면 이 줄에서 영원히 돈다 — 없는 이름을 물으면 체인이 끝나지 않는다.
     SW_EXPECT_FALSE( pLoopA->isDerivedFrom( sw::hashed_string( "swtest::NotThere" ) ) );
     // 재귀였던 둘은 스택을 넘긴다.
-    SW_EXPECT_TRUE( pLoopA->findPropertyInHierarchy( sw::hashed_string( "nope" ) ) == nullptr );
+    SW_EXPECT_TRUE( pLoopA->findProperty( sw::hashed_string( "nope" ) ) == nullptr );
     SW_EXPECT_TRUE( pLoopA->getPropertiesWithBase().empty() );
 
     // 순환이어도 실제로 답이 있는 질문에는 맞게 답해야 한다.
@@ -1247,7 +1247,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, AncestorDisplayMatchesTraversalAndFoll
 
 /**
  * @brief [ReflectionTypeInfoTest] 계층 프로퍼티 조회는 병합 목록과 같은 답을 낸다 — 이름 · 별칭 · 실패
- * @details `findPropertyInHierarchy` 는 `getPropertiesWithBase()` 가 지어 둔 맵 하나로 답한다. 병합 목록의 모든 항목이
+ * @details `findProperty` 는 `getPropertiesWithBase()` 가 지어 둔 맵 하나로 답한다. 병합 목록의 모든 항목이
  *          이름으로 그 항목 자신을 내고, 별칭도 같은 항목을 내며, 없는 이름은
  *          nullptr 여야 한다. 부모가 없는 타입은 자기 목록으로 답한다.
  */
@@ -1264,23 +1264,23 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyMatchesMergedList )
     uint32 checkedCount = 0;
     for ( const sw::PropertyInfo& prop : listMerged )
     {
-        const sw::PropertyInfo* pFound = pSubject->findPropertyInHierarchy( prop._name );
+        const sw::PropertyInfo* pFound = pSubject->findProperty( prop._name );
         SW_REQUIRE_NOT_NULL( pFound );
         SW_EXPECT_TRUE( pFound == &prop );
         for ( const sw::hashed_string& alias : prop._listAlias )
         {
             if ( alias.empty() == false )
-                SW_EXPECT_TRUE( pSubject->findPropertyInHierarchy( alias ) == &prop );
+                SW_EXPECT_TRUE( pSubject->findProperty( alias ) == &prop );
         }
         ++checkedCount;
     }
     SW_EXPECT_TRUE( checkedCount > 0 );
-    SW_EXPECT_NULL( pSubject->findPropertyInHierarchy( sw::hashed_string( "_noSuchPropertyAnywhere" ) ) );
+    SW_EXPECT_NULL( pSubject->findProperty( sw::hashed_string( "_noSuchPropertyAnywhere" ) ) );
 
     // 부모가 없는 기반은 자기 목록으로 답한다 — 병합 목록이 곧 자기 목록이다.
     for ( const sw::PropertyInfo& prop : pBase->getPropertiesWithBase() )
     {
-        SW_EXPECT_TRUE( pBase->findPropertyInHierarchy( prop._name ) == pBase->findProperty( prop._name ) );
+        SW_EXPECT_TRUE( pBase->findProperty( prop._name ) == pBase->findOwnProperty( prop._name ) );
     }
 }
 
@@ -1326,18 +1326,18 @@ SW_TEST_CASE( ReflectionTypeInfoTest, FindPropertyInHierarchyUsesMergedMapWhenLa
     // 이름마다 병합 목록의 그 항목 자신.
     for ( const sw::PropertyInfo& prop : listMerged )
     {
-        SW_EXPECT_TRUE( pLeaf->findPropertyInHierarchy( prop._name ) == &prop );
+        SW_EXPECT_TRUE( pLeaf->findProperty( prop._name ) == &prop );
     }
     // 파생이 다시 적은 이름은 파생의 오프셋.
-    const sw::PropertyInfo* pBeta = pLeaf->findPropertyInHierarchy( sw::hashed_string( "_beta" ) );
+    const sw::PropertyInfo* pBeta = pLeaf->findProperty( sw::hashed_string( "_beta" ) );
     SW_REQUIRE_NOT_NULL( pBeta );
     SW_EXPECT_EQUAL( size_t( 16 ), pBeta->getOffset() );
     // 기반의 별칭도 같은 항목.
-    const sw::PropertyInfo* pGamma = pLeaf->findPropertyInHierarchy( sw::hashed_string( "_gammaOld" ) );
+    const sw::PropertyInfo* pGamma = pLeaf->findProperty( sw::hashed_string( "_gammaOld" ) );
     SW_REQUIRE_NOT_NULL( pGamma );
     SW_EXPECT_TRUE( pGamma->_name == sw::hashed_string( "_gamma" ) );
     SW_EXPECT_EQUAL( size_t( 8 ), pGamma->getOffset() );
-    SW_EXPECT_NULL( pLeaf->findPropertyInHierarchy( sw::hashed_string( "_zeta" ) ) );
+    SW_EXPECT_NULL( pLeaf->findProperty( sw::hashed_string( "_zeta" ) ) );
 
     registry.unregisterTypesByModule( "TestHierarchyMap" );
 }
@@ -1791,12 +1791,12 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, DerivedPropertyListFollowsItsBase )
     registry.registerClass( base );
     SW_EXPECT_EQUAL( 3u, pDerived->getPropertiesWithBase().size() );
     SW_EXPECT_TRUE( layoutHashBefore != pDerived->getSchemaLayoutHash() );
-    SW_EXPECT_NOT_NULL( pDerived->findPropertyInHierarchy( sw::hashed_string( "_c" ) ) );
+    SW_EXPECT_NOT_NULL( pDerived->findProperty( sw::hashed_string( "_c" ) ) );
 
     // 기반 모듈만 내려간다 — 파생 쪽 목록에 내려간 모듈의 프로퍼티가 남지 않는다.
     registry.unregisterTypesByModule( "TestMergeBase" );
     SW_EXPECT_EQUAL( 1u, pDerived->getPropertiesWithBase().size() );
-    SW_EXPECT_NULL( pDerived->findPropertyInHierarchy( sw::hashed_string( "_a" ) ) );
+    SW_EXPECT_NULL( pDerived->findProperty( sw::hashed_string( "_a" ) ) );
     registry.unregisterTypesByModule( "TestMergeDerived" );
 }
 
@@ -1869,8 +1869,8 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, PropertyHandleGoesStaleWhenItsDeclarin
     const sw::TypeInfo* pDerived = registry.findType( sw::hashed_string( "swtest::HandleDerived" ) );
     SW_REQUIRE_NOT_NULL( pBase );
     SW_REQUIRE_NOT_NULL( pDerived );
-    const sw::PropertyInfo* pB = pDerived->findPropertyInHierarchy( sw::hashed_string( "_b" ) );
-    const sw::PropertyInfo* pC = pDerived->findPropertyInHierarchy( sw::hashed_string( "_c" ) );
+    const sw::PropertyInfo* pB = pDerived->findProperty( sw::hashed_string( "_b" ) );
+    const sw::PropertyInfo* pC = pDerived->findProperty( sw::hashed_string( "_c" ) );
     SW_REQUIRE_NOT_NULL( pB );
     SW_REQUIRE_NOT_NULL( pC );
 
@@ -1923,7 +1923,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnrelatedRegistrationKeepsInheritedPro
     const sw::TypeInfo* pDerived = registry.findType( sw::hashed_string( "swtest::StableDerived" ) );
     SW_REQUIRE_NOT_NULL( pBase );
     SW_REQUIRE_NOT_NULL( pDerived );
-    const sw::PropertyInfo* pHeld = pDerived->findPropertyInHierarchy( sw::hashed_string( "_a" ) );
+    const sw::PropertyInfo* pHeld = pDerived->findProperty( sw::hashed_string( "_a" ) );
     SW_REQUIRE_NOT_NULL( pHeld );
     SW_EXPECT_TRUE( pHeld == &pBase->_listProperty[0] ); // 사본이 아니라 선언한 타입의 원소다
 
@@ -1935,10 +1935,10 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, UnrelatedRegistrationKeepsInheritedPro
     const uint64 invalidatesBefore = registry.getInheritedCacheInvalidations();
     registry.registerClass( other );
     SW_EXPECT_EQUAL( invalidatesBefore + 1, registry.getInheritedCacheInvalidations() ); // 자기 하나만
-    SW_EXPECT_TRUE( pDerived->findPropertyInHierarchy( sw::hashed_string( "_a" ) ) == pHeld );
+    SW_EXPECT_TRUE( pDerived->findProperty( sw::hashed_string( "_a" ) ) == pHeld );
 
     registry.unregisterTypesByModule( "TestStableOther" );
-    SW_EXPECT_TRUE( pDerived->findPropertyInHierarchy( sw::hashed_string( "_a" ) ) == pHeld );
+    SW_EXPECT_TRUE( pDerived->findProperty( sw::hashed_string( "_a" ) ) == pHeld );
     registry.unregisterTypesByModule( "TestStableBase" );
 }
 
@@ -2334,7 +2334,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, InheritedPropertiesStayReadableWhileDe
     for ( uint32 round = 0; round < 20000; ++round )
     {
         const bool bListIntact = pDerived->getPropertiesWithBase().size() == propertyCount;
-        const bool bFound      = pDerived->findPropertyInHierarchy( sw::hashed_string( "_hp" ) ) != nullptr;
+        const bool bFound      = pDerived->findProperty( sw::hashed_string( "_hp" ) ) != nullptr;
         brokenCount += bListIntact && bFound ? 0u : 1u;
     }
     bStop.store( true );

@@ -374,7 +374,7 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     state._listCooldown  = { sw::Countdown{ sw::Duration::fromSeconds( 3 ) } };
 
     // 칸 글 경로(`formatPropertyText` · `applyPropertyText`)도 값 코덱을 탄다 — 묶음을 넘기지 않으면 "null" 이 나갔다
-    const sw::PropertyInfo* pCooldown = pType->findPropertyInHierarchy( sw::hashed_string( "_cooldown" ) );
+    const sw::PropertyInfo* pCooldown = pType->findProperty( sw::hashed_string( "_cooldown" ) );
     SW_REQUIRE_TRUE( pCooldown != nullptr );
     const sw::string               cooldownText = sw::PropertySerializer::formatPropertyText( *pCooldown, sw::ObjectAddress{ &state }, context );
     sw::StateIOReflectedTestValues byText;

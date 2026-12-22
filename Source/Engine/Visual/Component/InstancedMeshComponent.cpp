@@ -90,7 +90,7 @@ namespace sw
     bool InstancedMeshComponent::isBatchProperty( hashed_string propertyName ) const
     {
         // 이 형식이 제 손으로 밝힌 칸만 본다(SceneComponent 아래 기반 칸은 넣지 않는다).
-        return StaticType()->findProperty( propertyName ) != nullptr;
+        return StaticType()->findOwnProperty( propertyName ) != nullptr;
     }
 
     void InstancedMeshComponent::onWorldTransformUpdated()

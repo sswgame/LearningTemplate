@@ -748,7 +748,7 @@ SW_TEST_CASE( PropertyShapeTest, NumberShapeOnAVectorUsesItsX )
     using Internal            = PropertyShapeTestInternal;
     const sw::TypeInfo* pType = sw::findStaticType<sw::NavMeshObstacleComponent>();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_halfExtents" ) );
+    const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_halfExtents" ) );
     SW_REQUIRE_NOT_NULL( pProp );
     sw::editor::PropertyShapeInfo decl{};
     decl._pProperty = pProp;

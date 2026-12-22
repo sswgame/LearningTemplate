@@ -36,7 +36,7 @@ SW_TEST_CASE( CustomizationValueSetTest, RepeatedOrEmptyParameterFailsReadCheck 
     using Internal              = TestCustomizationValueSetInternal;
     const TypeInfo* const pType = CustomizationValueSet::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const PropertyInfo* const pList = pType->findPropertyInHierarchy( hashed_string( "_listValue" ) );
+    const PropertyInfo* const pList = pType->findProperty( hashed_string( "_listValue" ) );
     SW_REQUIRE_NOT_NULL( pList );
 
     CustomizationValueSet repeated;

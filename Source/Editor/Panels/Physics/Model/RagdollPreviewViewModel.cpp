@@ -206,7 +206,7 @@ namespace sw::editor
     void RagdollPreviewViewModel::commitShapeDrag()
     {
         static const hashed_string s_shapeList( "_listShape" );
-        const PropertyInfo*        pProp = getBodyType()->findPropertyInHierarchy( s_shapeList );
+        const PropertyInfo*        pProp = getBodyType()->findProperty( s_shapeList );
         if ( pProp != nullptr )
             commitBodyProperty( *pProp );
     }

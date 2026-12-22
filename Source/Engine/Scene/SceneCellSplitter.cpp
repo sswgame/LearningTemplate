@@ -275,16 +275,16 @@ namespace sw
                     const uint32 keyCount         = source._pType == pMeshType ? HLODMeshTypes::kKeyCount : HLODMeshTypes::kStatic;
                     for ( uint32 keyIndex = 0; keyIndex < keyCount; ++keyIndex )
                     {
-                        source._arrProp[keyIndex] = source._pType->findPropertyInHierarchy( hashed_string( kArrMeshKey[keyIndex] ) );
+                        source._arrProp[keyIndex] = source._pType->findProperty( hashed_string( kArrMeshKey[keyIndex] ) );
                         bPropertiesKnown          = bPropertiesKnown && source._arrProp[keyIndex] != nullptr;
                     }
                     // 패스 · 레이어 값은 형식으로 읽어 묶음 키에 넣는다. 빠뜨리면 그림자를 끈 메시가 대리에서 그림자를 드리운다.
-                    source._pRenderFlagsProp = source._pType->findPropertyInHierarchy( hashed_string( "_renderFlags" ) );
+                    source._pRenderFlagsProp = source._pType->findProperty( hashed_string( "_renderFlags" ) );
                     bPropertiesKnown         = bPropertiesKnown && source._pRenderFlagsProp != nullptr && PrimitiveRenderFlags::StaticType() != nullptr &&
                                        services._pTypeRegistry->findType( source._pRenderFlagsProp->_typeName ) == PrimitiveRenderFlags::StaticType();
                 }
-                const PropertyInfo* pPositionProp = pMeshType->findPropertyInHierarchy( hashed_string( "_localPosition" ) );
-                outTypes._pMergedPartsProp        = pInstancedType->findPropertyInHierarchy( hashed_string( "_listPart" ) );
+                const PropertyInfo* pPositionProp = pMeshType->findProperty( hashed_string( "_localPosition" ) );
+                outTypes._pMergedPartsProp        = pInstancedType->findProperty( hashed_string( "_listPart" ) );
                 const bool bPartsKnown            = outTypes._pMergedPartsProp != nullptr && outTypes._pMergedPartsProp->findFlatSequence() != nullptr;
                 const bool bPlacementKnown        = bPropertiesKnown && pPositionProp != nullptr;
                 if ( bPlacementKnown == false || bPartsKnown == false )

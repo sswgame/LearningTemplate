@@ -22,7 +22,7 @@ namespace
     /** @brief @p pName 프로퍼티의 판정입니다. 프로퍼티가 있는지는 부르는 쪽이 먼저 본다(없으면 `Enabled`). */
     PropertyEditState getState( const TypeInfo& type, const DisplayMetaSubject& subject, const utf8* pName )
     {
-        const PropertyInfo* pProp = type.findPropertyInHierarchy( hashed_string( pName ) );
+        const PropertyInfo* pProp = type.findProperty( hashed_string( pName ) );
         return pProp != nullptr ? PropertyGridLayout::getEditState( *pProp, ObjectAddress{ &subject } ) : PropertyEditState::Enabled;
     }
 } // namespace
@@ -38,7 +38,7 @@ SW_TEST_CASE( PropertyGridLayoutTest, EditConditionFollowsTheOtherProperty )
     DisplayMetaSubject subject;
     for ( const utf8* pName : { "_speed", "_fallback", "_orbitRadius", "_blend", "_height" } )
     {
-        SW_REQUIRE_NOT_NULL( type.findPropertyInHierarchy( hashed_string( pName ) ) );
+        SW_REQUIRE_NOT_NULL( type.findProperty( hashed_string( pName ) ) );
     }
 
     SW_EXPECT_TRUE( getState( type, subject, "_speed" ) == PropertyEditState::Disabled );

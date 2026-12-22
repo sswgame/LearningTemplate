@@ -444,7 +444,7 @@ namespace sw::editor
             const string* pSelector = prop.findCustomMeta( s_selectorKey );
             if ( pSelector != nullptr )
             {
-                const PropertyInfo* pSelectorProp = type.findPropertyInHierarchy( hashed_string{ pSelector->c_str() } );
+                const PropertyInfo* pSelectorProp = type.findProperty( hashed_string{ pSelector->c_str() } );
                 const EnumInfo*     pEnum         = pSelectorProp != nullptr ? editor::getSubsystem<TypeRegistry>().findEnum( pSelectorProp->_typeName ) : nullptr;
                 if ( pEnum == nullptr || Internal::isEveryKindEnumerator( *pEnum, listKind ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeSelector needs an enum property with an enumerator named after each listed shape", prop._name.view() } );
@@ -461,7 +461,7 @@ namespace sw::editor
             const string* pRange    = prop.findCustomMeta( s_rangeKey );
             if ( bRange )
             {
-                const PropertyInfo* pRangeProp = pRange != nullptr ? type.findPropertyInHierarchy( hashed_string{ pRange->c_str() } ) : nullptr;
+                const PropertyInfo* pRangeProp = pRange != nullptr ? type.findProperty( hashed_string{ pRange->c_str() } ) : nullptr;
                 if ( pRangeProp == nullptr || Internal::isNumberType( *pRangeProp ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "Shape=Cone/Capsule/Rect needs ShapeRange=<float32 property of the same type>", prop._name.view() } );
                 decl._pRangeProperty = pRangeProp;
@@ -490,7 +490,7 @@ namespace sw::editor
             const string* pCenter = prop.findCustomMeta( s_centerKey );
             if ( pCenter != nullptr )
             {
-                const PropertyInfo* pCenterProp = type.findPropertyInHierarchy( hashed_string{ pCenter->c_str() } );
+                const PropertyInfo* pCenterProp = type.findProperty( hashed_string{ pCenter->c_str() } );
                 if ( pCenterProp == nullptr || Internal::isVectorType( *pCenterProp ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeCenter needs a float3 or float2 property of the same type", prop._name.view() } );
                 decl._pCenterProperty = pCenterProp;
@@ -498,7 +498,7 @@ namespace sw::editor
             const string* pRotation = prop.findCustomMeta( s_rotationKey );
             if ( pRotation != nullptr )
             {
-                const PropertyInfo* pRotationProp = type.findPropertyInHierarchy( hashed_string{ pRotation->c_str() } );
+                const PropertyInfo* pRotationProp = type.findProperty( hashed_string{ pRotation->c_str() } );
                 const bool          bAccepted     = pRotationProp != nullptr && ( Internal::isSpatialType( *pRotationProp ) || Internal::isPlainType( *pRotationProp, Internal::getAngleTypeName() ) );
                 if ( bAccepted == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "ShapeRotation needs a float3 (Euler angles in radians) or Radians (turn about local Z) property of the same type", prop._name.view() } );
@@ -645,7 +645,7 @@ namespace sw::editor
         request._path._root = handle.getRootProperty();
         if ( handle._listProperty.empty() == false )
         {
-            const PropertyInfo*              pListProp = type.findPropertyInHierarchy( handle._listProperty );
+            const PropertyInfo*              pListProp = type.findProperty( handle._listProperty );
             const ISequenceContainerWrapper* pSequence = pListProp != nullptr ? pListProp->findFlatSequence() : nullptr;
             if ( pListProp == nullptr )
                 return false;
@@ -666,7 +666,7 @@ namespace sw::editor
                 return false;
             request._path._listNode.push_back( PropertyPathNode{ handle._property, 0, PropertyPathStep::Field } );
         }
-        const PropertyInfo* pProp = pTargetType->findPropertyInHierarchy( handle._property );
+        const PropertyInfo* pProp = pTargetType->findProperty( handle._property );
         if ( pProp == nullptr )
             return false;
         using Internal = PropertyShapeViewModelInternal;
@@ -760,9 +760,9 @@ namespace sw::editor
         const Component*    pComponent = pObject != nullptr ? pObject->findComponentByID( command._handle._componentID ) : nullptr;
         const TypeInfo*     pType      = pComponent != nullptr ? pComponent->getTypeInfo() : nullptr;
         const bool          bElement   = command._handle._listProperty.empty() == false;
-        const PropertyInfo* pListProp  = pType != nullptr && bElement ? pType->findPropertyInHierarchy( command._handle._listProperty ) : nullptr;
+        const PropertyInfo* pListProp  = pType != nullptr && bElement ? pType->findProperty( command._handle._listProperty ) : nullptr;
         const TypeInfo*     pOwnerType = bElement ? ( pListProp != nullptr ? PropertyShapeViewModelInternal::findOwnerType( *pListProp, editor::getSubsystem<TypeRegistry>() ) : nullptr ) : pType;
-        const PropertyInfo* pProp      = pOwnerType != nullptr ? pOwnerType->findPropertyInHierarchy( command._handle._property ) : nullptr;
+        const PropertyInfo* pProp      = pOwnerType != nullptr ? pOwnerType->findProperty( command._handle._property ) : nullptr;
         const string        display    = pProp != nullptr ? pProp->_metadata->getEditor()._displayName : string{};
         _object                        = command._object;
         _pBefore                       = pObject != nullptr ? make_unique<expected<ObjectSnapshot>>( EditorTransaction::captureSnapshot( pObject ) ) : unique_ptr<expected<ObjectSnapshot>>{};

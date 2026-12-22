@@ -33,7 +33,7 @@ namespace sw
                 if ( pDecals == nullptr )
                     return false;
                 // 질의 대상을 고르는 감시 값이라 칸의 `PROPERTY( Watch )`(첫 컴포넌트)로 옮기지 않는다. 수는 개발 구성 반사 칸으로 읽는다.
-                const uint32 spawnedCount = HitDecalComponent::StaticType()->requireProperty( hashed_string( "_spawnedCount" ) ).getValue<uint32>( pDecals );
+                const uint32 spawnedCount = HitDecalComponent::StaticType()->requireCodeProperty( hashed_string( "_spawnedCount" ) ).getValue<uint32>( pDecals );
                 outValue.setNumber( spawnedCount );
                 return true;
             }

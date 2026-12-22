@@ -35,7 +35,7 @@ using namespace sw;
 
 namespace
 {
-    // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+    // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
     constexpr const utf8* kRouteReplanCountField = "_routeReplanCount";
 
     /** @brief 오브젝트 하나의 기하로 축 상자들을 냅니다. */

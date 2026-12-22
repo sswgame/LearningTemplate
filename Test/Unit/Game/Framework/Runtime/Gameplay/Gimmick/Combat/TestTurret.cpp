@@ -218,7 +218,7 @@ SW_TEST_CASE( TurretTest, StateCarriesTrackedTargetWithoutProjectiles )
     pPlayer->addTag( "Player"_tag );
     TurretComponent* const    pTurret     = pTurretObject->addComponent<TurretComponent>();
     const PropertyInfo* const pTargetTags = TurretComponent::StaticType()->findProperty( hashed_string( "_targetTags" ) );
-    const PropertyInfo&       previous    = TurretComponent::StaticType()->requireProperty( hashed_string( "_previousTargetPosition" ) ); // CustomState 칸은 개발 목록이라 findProperty 가 못 본다
+    const PropertyInfo&       previous    = TurretComponent::StaticType()->requireCodeProperty( hashed_string( "_previousTargetPosition" ) ); // CustomState 칸은 개발 목록이라 findProperty 가 못 본다
     SW_REQUIRE_NOT_NULL( pTargetTags );
     static_cast<TagContainer*>( pTargetTags->getRawPointer( static_cast<void*>( pTurret ) ) )->addTag( "Player"_tag );
     manager.beginPlay();

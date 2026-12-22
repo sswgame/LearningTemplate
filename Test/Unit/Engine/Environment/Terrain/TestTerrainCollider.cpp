@@ -32,7 +32,7 @@ namespace
         static constexpr float32 kFrame = 1.0f / 60.0f;
         /** @brief 해상도 — 청크 칸 기본값(32)의 청크 하나다. 크기 32 m 라 칸 하나가 1 m 다. */
         static constexpr uint32 kResolution = 33;
-        /// 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+        /// 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
         static constexpr const utf8* kChunkBuildCountField = "_chunkBuildCount";
 
         /** @brief 바디를 만든(다시 만든) 청크 수의 누계입니다(개발 구성 칸). */

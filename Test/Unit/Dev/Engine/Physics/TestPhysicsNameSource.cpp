@@ -28,7 +28,7 @@ SW_TEST_CASE( PropertyNameSourceTest, CollisionNamesComeFromPhysicsSettings )
     SW_REQUIRE_TRUE( PropertyNameSource::collectNames( hashed_string( "CollisionChannel" ), listName ) );
     SW_EXPECT_TRUE( VectorUtil::contains( listName, hashed_string( "Camera" ) ) );
 
-    const PropertyInfo* pLayer = RigidBodyComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_layer" ) ); // 칸은 기반(`RigidBodyBaseComponent`)의 것이다
+    const PropertyInfo* pLayer = RigidBodyComponent::StaticType()->findProperty( hashed_string( "_layer" ) ); // 칸은 기반(`RigidBodyBaseComponent`)의 것이다
     SW_REQUIRE_NOT_NULL( pLayer );
     SW_EXPECT_TRUE( pLayer->_metadata->_nameSource == hashed_string( "CollisionProfile" ) );
 
@@ -69,7 +69,7 @@ SW_TEST_CASE( PropertyNameSourceTest, UnknownProfileHasNoClearFix )
 {
     const TypeInfo* pType = RigidBodyComponent::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const PropertyInfo* pLayer = pType->findPropertyInHierarchy( hashed_string( "_layer" ) );
+    const PropertyInfo* pLayer = pType->findProperty( hashed_string( "_layer" ) );
     SW_REQUIRE_NOT_NULL( pLayer );
 
     RigidBodyComponent body;
@@ -87,7 +87,7 @@ SW_TEST_CASE( PropertyNameSourceTest, UnknownProfileHasNoClearFix )
  */
 SW_TEST_CASE( PropertyNameSourceTest, NameTableIsCollectedOncePerValidation )
 {
-    const PropertyInfo* pLayer = RigidBodyComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_layer" ) );
+    const PropertyInfo* pLayer = RigidBodyComponent::StaticType()->findProperty( hashed_string( "_layer" ) );
     SW_REQUIRE_NOT_NULL( pLayer );
     RigidBodyComponent body;
     *static_cast<hashed_string*>( pLayer->getRawPointer( &body ) ) = hashed_string( "Default" );

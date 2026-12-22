@@ -62,7 +62,7 @@ struct TestLootGrantsInternal
     template <typename T>
     static void setBoxField( ItemBoxComponent& box, const char* name, const T& value )
     {
-        const PropertyInfo& property                                      = ItemBoxComponent::StaticType()->requireProperty( hashed_string( name ) );
+        const PropertyInfo& property                                      = ItemBoxComponent::StaticType()->requireCodeProperty( hashed_string( name ) );
         *property.getValuePointer<T>( static_cast<void*>( &box ) ) = value;
     }
 

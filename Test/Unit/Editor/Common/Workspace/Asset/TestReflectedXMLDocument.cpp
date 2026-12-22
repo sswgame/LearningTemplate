@@ -39,7 +39,7 @@ namespace
 
         static bool commit( ReflectedXMLDocument& document, uint32 index, const utf8* pProperty )
         {
-            const PropertyInfo* pProp = VFXEmitterDef::StaticType()->findPropertyInHierarchy( hashed_string( pProperty ) );
+            const PropertyInfo* pProp = VFXEmitterDef::StaticType()->findProperty( hashed_string( pProperty ) );
             return pProp != nullptr && document.commitItemProperty( kList, index, &getEffect( document )._listEmitter[index], *VFXEmitterDef::StaticType(), *pProp );
         }
 

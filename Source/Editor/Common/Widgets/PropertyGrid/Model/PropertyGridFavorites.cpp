@@ -62,7 +62,7 @@ namespace sw::editor
         const TypeInfo* pDeclaring = &type;
         for ( const TypeInfo* pType : type.getTypeChain() )
         {
-            if ( pType->findProperty( prop._name ) != nullptr )
+            if ( pType->findOwnProperty( prop._name ) != nullptr )
             {
                 pDeclaring = pType;
                 break;

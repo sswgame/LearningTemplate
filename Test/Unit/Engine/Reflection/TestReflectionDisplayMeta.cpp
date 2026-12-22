@@ -49,7 +49,7 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, FixedCArrayRoundTripsInEveryFormat )
 {
     const sw::TypeInfo* pType = sw::DisplayMetaSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pSlot = pType->findPropertyInHierarchy( "_arrSlot" );
+    const sw::PropertyInfo* pSlot = pType->findProperty( "_arrSlot" );
     SW_REQUIRE_NOT_NULL( pSlot );
     SW_REQUIRE_TRUE( pSlot->_bIsContainer == SW_TRUE );
     SW_REQUIRE_NOT_NULL( pSlot->_container._wrapper );
@@ -91,11 +91,11 @@ SW_TEST_CASE( ReflectionDisplayMetaTest, AnnotationsReachPropertyMetadata )
 {
     const sw::TypeInfo* pType = sw::DisplayMetaSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pHeight   = pType->findPropertyInHierarchy( "_height" );
-    const sw::PropertyInfo* pEmissive = pType->findPropertyInHierarchy( "_emissive" );
-    const sw::PropertyInfo* pNotes    = pType->findPropertyInHierarchy( "_notes" );
-    const sw::PropertyInfo* pTexture  = pType->findPropertyInHierarchy( "_texture" );
-    const sw::PropertyInfo* pFallback = pType->findPropertyInHierarchy( "_fallback" );
+    const sw::PropertyInfo* pHeight   = pType->findProperty( "_height" );
+    const sw::PropertyInfo* pEmissive = pType->findProperty( "_emissive" );
+    const sw::PropertyInfo* pNotes    = pType->findProperty( "_notes" );
+    const sw::PropertyInfo* pTexture  = pType->findProperty( "_texture" );
+    const sw::PropertyInfo* pFallback = pType->findProperty( "_fallback" );
     SW_REQUIRE_NOT_NULL( pHeight );
     SW_REQUIRE_NOT_NULL( pEmissive );
     SW_REQUIRE_NOT_NULL( pNotes );

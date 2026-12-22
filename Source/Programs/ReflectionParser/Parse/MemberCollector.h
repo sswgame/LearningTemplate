@@ -127,7 +127,7 @@ namespace sw
         /**
          * @brief 상태 선언 멤버(`Transient` · `CustomState` 단독)를 개발 구성 칸(`ParsedTypeInfo::_listDevProperty`)으로 모읍니다.
          * @details 판정은 `classifyDevProperty` 하나다. 평범한 값은 형식 · 컨테이너 정보까지, 그 밖의 형식은 자리(오프셋)와 형식 이름만 든 칸이 된다.
-         *          기반 클래스 · `RemovedField` 와 이름이 같은 멤버는 표지로 둔다 — `requireProperty` 가 병합 목록을 먼저 찾아 기반의 같은 이름 칸을 돌려줄 수 있다.
+         *          기반 클래스 · `RemovedField` 와 이름이 같은 멤버는 표지로 둔다 — `requireCodeProperty` 가 병합 목록을 먼저 찾아 기반의 같은 이름 칸을 돌려줄 수 있다.
          *          언리얼은 `UPROPERTY` 없는 멤버를 반사하지 않고 Transient 도 칸으로 둔다. 여기는 배포 등록 비용 0 을 지키려고 칸을 개발 구성에만 낸다(사용자 결정 2026-12-20:
          *          개발 구성 비용은 감수하고 friend · getter 대신 칸으로 읽는다).
          */

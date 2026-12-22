@@ -194,7 +194,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProper
 
     const sw::TypeInfo* pType = sw::CameraComponent::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pPriority = pType->findPropertyInHierarchy( sw::hashed_string( "_priority" ) );
+    const sw::PropertyInfo* pPriority = pType->findProperty( sw::hashed_string( "_priority" ) );
     SW_REQUIRE_NOT_NULL( pPriority );
 
     sw::GameObjectManager manager;

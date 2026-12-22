@@ -80,7 +80,7 @@ namespace sw::editor
         Component* pComponent = pObject->findComponentByTypeName( hashed_string( typeName ) );
         if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
             return false;
-        const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( propertyName ) );
+        const PropertyInfo* pProperty = pComponent->getTypeInfo()->findProperty( hashed_string( propertyName ) );
         if ( pProperty == nullptr )
             return false;
         outComponent = pComponent;

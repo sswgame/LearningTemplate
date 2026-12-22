@@ -668,8 +668,8 @@ namespace sw::editor
     {
         if ( pManager == nullptr )
             return false;
-        // 만든 인스턴스 수는 getter 없는 개발 구성 칸이라 반사로 읽는다(`TypeInfo::requireProperty`).
-        const PropertyInfo& instanceCount = FoliageComponent::StaticType()->requireProperty( hashed_string( "_instanceCount" ) );
+        // 만든 인스턴스 수는 getter 없는 개발 구성 칸이라 반사로 읽는다(`TypeInfo::requireCodeProperty`).
+        const PropertyInfo& instanceCount = FoliageComponent::StaticType()->requireCodeProperty( hashed_string( "_instanceCount" ) );
         uint64              count         = 0;
         for ( const FoliageComponent* pFoliage : pManager->getComponentRegistry().getAll<FoliageComponent>() )
         {

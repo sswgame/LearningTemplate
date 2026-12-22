@@ -505,7 +505,7 @@ namespace sw
         Component*        pComponent = pTarget->findComponentByTypeName( hashed_string( path.substr( 0, dot ) ) );
         if ( pComponent == nullptr || pComponent->getTypeInfo() == nullptr )
             return false;
-        const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( path.substr( dot + 1 ) ) );
+        const PropertyInfo* pProperty = pComponent->getTypeInfo()->findProperty( hashed_string( path.substr( dot + 1 ) ) );
         if ( pProperty == nullptr )
             return false;
         if ( pProperty->isNumber( SequenceTimelineUtilInternal::findPropertyBuiltinIndex( *pProperty ) ) == false ) // 시간 길이는 칸 단위로 센 수다

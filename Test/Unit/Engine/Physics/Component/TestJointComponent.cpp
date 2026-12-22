@@ -23,7 +23,7 @@ namespace
 {
     struct JointComponentTestUtil
     {
-        // 축 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
+        // 축 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
         static constexpr const utf8* kAxisName       = "_axis";
         static constexpr const utf8* kNormalAxisName = "_normalAxis";
 
@@ -31,8 +31,8 @@ namespace
         static void setAxes( JointComponent& joint, const float3& axis, const float3& normalAxis )
         {
             const TypeInfo& type = *JointComponent::StaticType();
-            *type.requireProperty( hashed_string( kAxisName ) ).getValuePointer<float3>( static_cast<void*>( &joint ) )       = axis;
-            *type.requireProperty( hashed_string( kNormalAxisName ) ).getValuePointer<float3>( static_cast<void*>( &joint ) ) = normalAxis;
+            *type.requireCodeProperty( hashed_string( kAxisName ) ).getValuePointer<float3>( static_cast<void*>( &joint ) )       = axis;
+            *type.requireCodeProperty( hashed_string( kNormalAxisName ) ).getValuePointer<float3>( static_cast<void*>( &joint ) ) = normalAxis;
             joint.onPropertyChanged( hashed_string( kNormalAxisName ) );
         }
     };

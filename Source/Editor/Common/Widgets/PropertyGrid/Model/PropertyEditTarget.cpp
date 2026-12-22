@@ -240,7 +240,7 @@ namespace sw::editor
                 const TypeInfo* pType = nullptr;
                 slot._pInstance       = target.findInstance( object, slot._pComponent, pType );
                 if ( slot._pInstance != nullptr && pType != nullptr )
-                    slot._pProp = pType->findPropertyInHierarchy( hashed_string( propertyPath ) );
+                    slot._pProp = pType->findProperty( hashed_string( propertyPath ) );
                 return slot;
             }
         };

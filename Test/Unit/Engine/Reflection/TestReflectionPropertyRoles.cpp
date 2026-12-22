@@ -30,7 +30,7 @@ namespace
     const sw::PropertyInfo* findRoleProperty( const sw::hashed_string& name )
     {
         const sw::TypeInfo* pType = sw::PropertyRoleSubject::StaticType();
-        return pType != nullptr ? pType->findPropertyInHierarchy( name ) : nullptr;
+        return pType != nullptr ? pType->findProperty( name ) : nullptr;
     }
 
     sw::SerializeContext makeSaveContext()

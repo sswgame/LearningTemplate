@@ -203,7 +203,7 @@ SW_TEST_CASE( UIDocumentTest, TextInputShowsItsTextOrHint )
     SW_EXPECT_EQUAL( 3u, pFilled->getCaretByte() );
 
     // 글이 있는 칸에 다른 글이 쓰이면 커서는 자리를 지키고 글 안으로만 물린다.
-    const PropertyInfo* pTextProperty = TextInputWidget::StaticType()->findPropertyInHierarchy( hashed_string( "_text" ) );
+    const PropertyInfo* pTextProperty = TextInputWidget::StaticType()->findProperty( hashed_string( "_text" ) );
     SW_REQUIRE_NOT_NULL( pTextProperty );
     pFilled->setCaretByte( 2, false );
     pFilled->notifyPropertyWritten( *pTextProperty );
@@ -216,7 +216,7 @@ SW_TEST_CASE( UIDocumentTest, WritingOnePropertySynchronizesAndInvalidates )
     UIDocumentWidgets document( "<CheckBoxWidget _name=\"Check\" />" );
     CheckBoxWidget*   pCheck = document.find<CheckBoxWidget>( "Check" );
     SW_REQUIRE_NOT_NULL( pCheck );
-    const PropertyInfo* pChecked = CheckBoxWidget::StaticType()->findPropertyInHierarchy( hashed_string( "_bChecked" ) );
+    const PropertyInfo* pChecked = CheckBoxWidget::StaticType()->findProperty( hashed_string( "_bChecked" ) );
     SW_REQUIRE_NOT_NULL( pChecked );
     UILayoutContext context{};
     context._viewportSize = float2{ 100.0f, 100.0f };
@@ -233,7 +233,7 @@ SW_TEST_CASE( UIDocumentTest, WritingTheNameMovesItInTheTree )
 {
     UIDocumentWidgets   document( "<TextWidget _name=\"Old\" />" );
     TextWidget*         pText = document.find<TextWidget>( "Old" );
-    const PropertyInfo* pName = TextWidget::StaticType()->findPropertyInHierarchy( hashed_string( "_name" ) );
+    const PropertyInfo* pName = TextWidget::StaticType()->findProperty( hashed_string( "_name" ) );
     SW_REQUIRE_TRUE( pText != nullptr && pName != nullptr );
     *pName->getValuePointer<hashed_string>( pText ) = hashed_string( "New" );
     pText->notifyPropertyWritten( *pName );

@@ -405,7 +405,7 @@ namespace sw
                 writer.addLine( "agent", pTarget->getName().view() );
                 writer.addLine( "agent route", pMode );
                 // 다시 계획한 수는 런타임이 읽지 않아 접근자 없이 개발 구성 반사 칸으로 읽는다.
-                const uint32 replanCount = NavMeshAgentComponent::StaticType()->requireProperty( hashed_string( "_routeReplanCount" ) ).getValue<uint32>( pAgent );
+                const uint32 replanCount = NavMeshAgentComponent::StaticType()->requireCodeProperty( hashed_string( "_routeReplanCount" ) ).getValue<uint32>( pAgent );
                 writer.addLineFormat( "agent replans", "%# (%# coarse points)", replanCount, static_cast<uint32>( pAgent->getCoarseRoutePoints().size() ) );
             }
         };

@@ -318,7 +318,7 @@ namespace sw
                 outPath = UIPropertyPath{};
                 return unexpected( Error{ ErrorKind::InvalidArgument, "the path goes through a field that is not a reflected struct", path } );
             }
-            const PropertyInfo* pProperty = pType->findPropertyInHierarchy( hashed_string( segment ) );
+            const PropertyInfo* pProperty = pType->findProperty( hashed_string( segment ) );
             if ( pProperty == nullptr )
             {
                 outPath = UIPropertyPath{};

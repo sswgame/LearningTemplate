@@ -32,7 +32,7 @@ namespace
         static const sw::PropertyInfo* findPositionProperty( const sw::SceneComponent& component )
         {
             const sw::TypeInfo* pType = component.getTypeInfo();
-            return pType != nullptr ? pType->findPropertyInHierarchy( sw::hashed_string( "_localPosition" ) ) : nullptr;
+            return pType != nullptr ? pType->findProperty( sw::hashed_string( "_localPosition" ) ) : nullptr;
         }
     };
 } // namespace

@@ -748,7 +748,7 @@ SW_TEST_CASE( ReflectionContainersTest, EnumArrayRoundTripsAsEnumeratorMap )
 {
     const sw::TypeInfo* pType = sw::EnumArraySubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pScore = pType->findPropertyInHierarchy( "_arrScore" );
+    const sw::PropertyInfo* pScore = pType->findProperty( "_arrScore" );
     SW_REQUIRE_NOT_NULL( pScore );
     SW_REQUIRE_NOT_NULL( pScore->_container._wrapper );
     const sw::IMapContainerWrapper* pMap = pScore->_container._wrapper->asMap();
@@ -864,7 +864,7 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldIsRegisteredAsOptionalSeque
 {
     const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delay" );
+    const sw::PropertyInfo* pDelay = pType->findProperty( "_delay" );
     SW_REQUIRE_NOT_NULL( pDelay );
     SW_REQUIRE_NOT_NULL( pDelay->_container._wrapper );
     const sw::ISequenceContainerWrapper* pSequence = pDelay->_container._wrapper->asSequence();
@@ -1341,7 +1341,7 @@ SW_TEST_CASE( ReflectionContainersTest, OptionalFieldDiffSeesEmptyAndZeroAsDiffe
 {
     const sw::TypeInfo* pType = sw::OptionalFieldSubject::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pDelay = pType->findPropertyInHierarchy( "_delay" );
+    const sw::PropertyInfo* pDelay = pType->findProperty( "_delay" );
     SW_REQUIRE_NOT_NULL( pDelay );
     const sw::SerializeContext& context = sw::SerializeContext::getDefault( sw::SerializePurpose::Authoring );
 

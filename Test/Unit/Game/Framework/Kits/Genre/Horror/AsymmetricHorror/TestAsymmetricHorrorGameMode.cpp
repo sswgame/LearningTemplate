@@ -68,12 +68,12 @@ namespace
             *pType->findProperty( "_stage" )->getValuePointer<AsymmetricHorrorStage>( pDirector )                  = stage;
             *pType->findProperty( "_killer" )->getValuePointer<CatalogKey<AsymmetricHorrorKillerDef>>( pDirector ) = CatalogKey<AsymmetricHorrorKillerDef>( hashed_string( "trapper" ) );
             *pType->findProperty( "_killerReleaseDuration" )->getValuePointer<Duration>( pDirector )               = killerReleaseSeconds;
-            *pType->findPropertyInHierarchy( "_resultHold" )->getValuePointer<Duration>( pDirector )               = Duration::fromSeconds( 1000 ); // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
+            *pType->findProperty( "_resultHold" )->getValuePointer<Duration>( pDirector )               = Duration::fromSeconds( 1000 ); // 미니게임 흐름이 없는 테스트다 — 끝내기를 부르지 않는다
             *pType->findProperty( "_escapeReward" )->getValuePointer<int32>( pDirector )                           = 10;
             *pType->findProperty( "_checkPassedSound" )->getValuePointer<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckPassed" );
             *pType->findProperty( "_checkFailedSound" )->getValuePointer<hashed_string>( pDirector )               = hashed_string( "AsymmetricHorrorSkillCheckFailed" );
-            *pType->findPropertyInHierarchy( "_wonSound" )->getValuePointer<hashed_string>( pDirector )            = hashed_string( "AsymmetricHorrorWon" );
-            *pType->findPropertyInHierarchy( "_lostSound" )->getValuePointer<hashed_string>( pDirector )           = hashed_string( "AsymmetricHorrorLost" );
+            *pType->findProperty( "_wonSound" )->getValuePointer<hashed_string>( pDirector )            = hashed_string( "AsymmetricHorrorWon" );
+            *pType->findProperty( "_lostSound" )->getValuePointer<hashed_string>( pDirector )           = hashed_string( "AsymmetricHorrorLost" );
             return pDirector;
         }
 

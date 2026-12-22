@@ -83,7 +83,7 @@ namespace sw::editor
                     return false;
                 }
                 const TypeInfo*     pType = pComponent->findCachedTypeInfo();
-                const PropertyInfo* pProp = pType != nullptr ? pType->findPropertyInHierarchy( issue._fix._propertyName ) : nullptr;
+                const PropertyInfo* pProp = pType != nullptr ? pType->findProperty( issue._fix._propertyName ) : nullptr;
                 if ( pProp == nullptr )
                 {
                     SW_LOG_WARNING_ID( "MapCheckFixCommands.PropertyGone", "Fix skipped - %# has no property '%#'", issue._typeName.c_str(), issue._fix._propertyName.c_str() );

@@ -121,7 +121,7 @@ SW_TEST_CASE( PropertyEditRequestTest, MapEntryIsRemovedByKeyText )
     data._mapStat["c"]        = 3;
     const sw::TypeInfo* pType = sw::ComplexData::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_mapStat" ) );
+    const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_mapStat" ) );
     SW_REQUIRE_NOT_NULL( pProp );
 
     sw::editor::PropertyEditRequest remove = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::RemoveMapEntry );
@@ -148,7 +148,7 @@ SW_TEST_CASE( PropertyEditRequestTest, MapValuePathIsResolvedByKeyText )
     data._mapStat["b"]        = 2;
     const sw::TypeInfo* pType = sw::ComplexData::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_mapStat" ) );
+    const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_mapStat" ) );
     SW_REQUIRE_NOT_NULL( pProp );
 
     sw::editor::PropertyEditRequest set = Internal::makeRequest( "_mapStat", sw::editor::PropertyEditKind::SetText );
@@ -197,7 +197,7 @@ SW_TEST_CASE( PropertyEditRequestTest, DragIsOneUndoStep )
     SW_REQUIRE_NOT_NULL( pScene );
     const sw::TypeInfo* pType = pScene->getTypeInfo();
     SW_REQUIRE_NOT_NULL( pType );
-    const sw::PropertyInfo* pProp = pType->findPropertyInHierarchy( sw::hashed_string( "_localPosition" ) );
+    const sw::PropertyInfo* pProp = pType->findProperty( sw::hashed_string( "_localPosition" ) );
     SW_REQUIRE_NOT_NULL( pProp );
     static constexpr sw::string_view kPath = "_localPosition";
     static constexpr uint64          kKey  = 11;

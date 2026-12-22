@@ -108,7 +108,7 @@ namespace sw::editor
             /** @brief 인스턴스 @p root(타입 @p type)에서 @p path 를 풉니다. 그리드의 모으기(`PropertyGridViewModel::appendChildRows`)와 같은 걸음이다. */
             static bool resolve( MutableObjectAddress root, const TypeInfo& type, const TypeRegistry& registry, const PropertyEditPath& path, Slot& outSlot )
             {
-                const PropertyInfo* pProp = type.findPropertyInHierarchy( path._root );
+                const PropertyInfo* pProp = type.findProperty( path._root );
                 if ( pProp == nullptr )
                     return false;
                 void*                    pInstance = root.get();
@@ -119,7 +119,7 @@ namespace sw::editor
                     {
                         const TypeInfo*     pFieldType = pProp->_bIsContainer ? nullptr : registry.findType( pProp->_typeName );
                         void* const         pNested    = pProp->getRawPointer( pInstance );
-                        const PropertyInfo* pField     = pFieldType != nullptr ? pFieldType->findPropertyInHierarchy( node._name ) : nullptr;
+                        const PropertyInfo* pField     = pFieldType != nullptr ? pFieldType->findProperty( node._name ) : nullptr;
                         if ( pNested == nullptr || pField == nullptr )
                             return false;
                         pInstance = pNested;

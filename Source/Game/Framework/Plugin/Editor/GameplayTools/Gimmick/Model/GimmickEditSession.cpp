@@ -38,7 +38,7 @@ namespace sw::editor
             };
 
             /**
-             * @brief 저장 목록 넷을 리플렉션으로 찾습니다(`TypeInfo::requireProperty`). 이름 · 형식이 어긋나면 코드 결함이라 멈춘다.
+             * @brief 저장 목록 넷을 리플렉션으로 찾습니다(`TypeInfo::requireCodeProperty`). 이름 · 형식이 어긋나면 코드 결함이라 멈춘다.
              * @details 읽기만 하는 `load` 도 이것을 지나므로 컴포넌트를 const 없이 받는다.
              */
             static Lists requireLists( GimmickComponent& component );
@@ -160,10 +160,10 @@ namespace sw::editor
         const TypeInfo& type      = *component.getTypeInfo();
         void* const     pInstance = &component;
         Lists           lists;
-        lists._pListNode         = type.requireProperty( hashed_string( "_listNode" ) ).getValuePointer<vector<GimmickNodeDesc>>( pInstance );
-        lists._pListTarget       = type.requireProperty( hashed_string( "_listNodeTarget" ) ).getValuePointer<vector<GameObjectHandle>>( pInstance );
-        lists._pListWire         = type.requireProperty( hashed_string( "_listWire" ) ).getValuePointer<vector<GimmickWireDesc>>( pInstance );
-        lists._pListComment      = type.requireProperty( hashed_string( "_listComment" ) ).getValuePointer<vector<GraphCommentBox>>( pInstance );
+        lists._pListNode         = type.requireCodeProperty( hashed_string( "_listNode" ) ).getValuePointer<vector<GimmickNodeDesc>>( pInstance );
+        lists._pListTarget       = type.requireCodeProperty( hashed_string( "_listNodeTarget" ) ).getValuePointer<vector<GameObjectHandle>>( pInstance );
+        lists._pListWire         = type.requireCodeProperty( hashed_string( "_listWire" ) ).getValuePointer<vector<GimmickWireDesc>>( pInstance );
+        lists._pListComment      = type.requireCodeProperty( hashed_string( "_listComment" ) ).getValuePointer<vector<GraphCommentBox>>( pInstance );
         const bool bTypeMismatch = lists._pListNode == nullptr || lists._pListTarget == nullptr || lists._pListWire == nullptr || lists._pListComment == nullptr;
         if ( bTypeMismatch )
             reportFatalError( "GimmickComponent 의 저장 목록 형식이 편집기가 아는 형식과 다르다" );

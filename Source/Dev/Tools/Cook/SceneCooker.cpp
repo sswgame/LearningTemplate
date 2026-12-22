@@ -770,11 +770,11 @@ namespace sw
         bool                         bPropertiesKnown           = true;
         for ( uint32 keyIndex = 0; keyIndex < kMeshKeyCount; ++keyIndex )
         {
-            arrMeshProp[keyIndex] = pMeshType->findPropertyInHierarchy( hashed_string( kArrMeshKey[keyIndex] ) );
+            arrMeshProp[keyIndex] = pMeshType->findProperty( hashed_string( kArrMeshKey[keyIndex] ) );
             bPropertiesKnown      = bPropertiesKnown && arrMeshProp[keyIndex] != nullptr;
         }
         // 패스 · 레이어 값은 형식(`PrimitiveRenderFlags`, 코어 층)으로 읽어 묶음 키에 넣고 인스턴스 메시에 그대로 옮긴다. 빠뜨리면 그림자를 끈 정적 메시가 묶인 뒤 그림자를 드리운다.
-        const PropertyInfo* const pRenderFlagsProp = pMeshType->findPropertyInHierarchy( hashed_string( "_renderFlags" ) );
+        const PropertyInfo* const pRenderFlagsProp = pMeshType->findProperty( hashed_string( "_renderFlags" ) );
         const TypeInfo* const     pRenderFlagsType = PrimitiveRenderFlags::StaticType();
         bPropertiesKnown                           = bPropertiesKnown && pRenderFlagsProp != nullptr && pRenderFlagsType != nullptr && services._pTypeRegistry->findType( pRenderFlagsProp->_typeName ) == pRenderFlagsType;
         if ( bPropertiesKnown == false )

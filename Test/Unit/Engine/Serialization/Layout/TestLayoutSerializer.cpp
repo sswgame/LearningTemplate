@@ -351,7 +351,7 @@ SW_TEST_CASE( LayoutSerializerTest, DurationFieldReadsAsKeyUnitNumber )
 {
     const TypeInfo* pType = LayoutDurationSample::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
-    const PropertyInfo* pProp = pType->findPropertyInHierarchy( hashed_string( "_timeout" ) );
+    const PropertyInfo* pProp = pType->findProperty( hashed_string( "_timeout" ) );
     SW_REQUIRE_NOT_NULL( pProp );
     constexpr ReflectBuiltinIndex kDurationIndex = ReflectBuiltinOf<Duration>::kIndex;
     SW_EXPECT_EQUAL( int64( 1'000'000 ), pProp->getDurationKeyUnit() );

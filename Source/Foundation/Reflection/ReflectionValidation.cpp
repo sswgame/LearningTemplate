@@ -124,7 +124,7 @@ namespace sw
                     if ( pValidator->_pPropertyName != nullptr )
                     {
                         propertyName = hashed_string{ pValidator->_pPropertyName };
-                        if ( levelType.findPropertyInHierarchy( propertyName ) == nullptr )
+                        if ( levelType.findProperty( propertyName ) == nullptr )
                         {
                             context.setScope( levelType._fullyQualifiedName, hashed_string{} );
                             context.addError( "Reflection.DataValidatorUnknownProperty", "Data validator '%#' names property '%#', which %# does not have", pValidator->_pName,

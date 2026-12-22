@@ -675,7 +675,7 @@ namespace sw
                 const string* pSwitchName = property._metadata->getEditor().findCustomMeta( hashed_string( TextGatherer::kMetaLocalizableIf ) );
                 if ( pSwitchName == nullptr )
                     return false;
-                const PropertyInfo& switchProperty = type.requireProperty( hashed_string( pSwitchName->c_str() ) ); // 메타의 이름은 코드가 적었다
+                const PropertyInfo& switchProperty = type.requireCodeProperty( hashed_string( pSwitchName->c_str() ) ); // 메타의 이름은 코드가 적었다
                 bool                bLocalized{ true };
                 return StringUtil::tryParseBool( readPropertyValue( node, switchProperty ), bLocalized ) && bLocalized == false;
             }

@@ -76,7 +76,7 @@ namespace sw
         template <typename TObject>
         [[nodiscard]] static bool applyPropertyText( TObject& object, const hashed_string& propertyName, string_view text )
         {
-            const PropertyInfo* const pInfo = TObject::StaticType()->findPropertyInHierarchy( propertyName );
+            const PropertyInfo* const pInfo = TObject::StaticType()->findProperty( propertyName );
             return pInfo != nullptr && applyPropertyText( *pInfo, MutableObjectAddress{ &object }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         }
 

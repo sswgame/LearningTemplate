@@ -109,7 +109,7 @@ namespace sw
                 outValue.setText( text );
                 return false;
             }
-            const PropertyInfo* pProperty = pComponent->getTypeInfo()->findPropertyInHierarchy( hashed_string( propertyName ) );
+            const PropertyInfo* pProperty = pComponent->getTypeInfo()->findProperty( hashed_string( propertyName ) );
             if ( pProperty == nullptr )
             {
                 fixed_string<constant::buffer::kMax256> text;

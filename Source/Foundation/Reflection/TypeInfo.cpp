@@ -686,11 +686,11 @@ namespace sw
         return nullptr;
     }
 
-    const PropertyInfo* TypeInfo::findPropertyInHierarchy( const hashed_string& propNameOrAlias ) const
+    const PropertyInfo* TypeInfo::findProperty( const hashed_string& propNameOrAlias ) const
     {
         // 부모가 없으면 자기 목록만 본다.
         if ( _parentFQN.empty() )
-            return findProperty( propNameOrAlias );
+            return findOwnProperty( propNameOrAlias );
         // 목록과 맵을 같은 판에서 읽는다 — 그 사이 다른 판이 발행돼도 섞이지 않는다.
         const TypeInheritedPropertySlot::Snapshot& snapshot = loadInheritedProperties();
         const PropertyListView                     listWithBase{ snapshot._listProperty.data(), snapshot._listProperty.size() };
@@ -711,9 +711,9 @@ namespace sw
         return it != snapshot._mapNameToProperty.end() ? it->second : nullptr;
     }
 
-    const PropertyInfo& TypeInfo::requireProperty( const hashed_string& propertyNameOrAlias ) const
+    const PropertyInfo& TypeInfo::requireCodeProperty( const hashed_string& propertyNameOrAlias ) const
     {
-        const PropertyInfo* pProperty = findPropertyInHierarchy( propertyNameOrAlias );
+        const PropertyInfo* pProperty = findProperty( propertyNameOrAlias );
         // 개발 구성 칸은 병합 목록 밖이다 — 자기부터 기반으로 올라가며 찾는다(파생이 이긴다). 배포 구성은 목록이 늘 비어 있다.
         for ( const TypeInfo* pLevel : getTypeChain() )
         {

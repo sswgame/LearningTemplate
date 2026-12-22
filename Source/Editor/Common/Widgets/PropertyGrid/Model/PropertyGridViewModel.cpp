@@ -195,7 +195,7 @@ namespace sw::editor
                 (void)ObjectValidation::reportGameObject( *pObject, false );
                 if ( listOther.empty() )
                     return;
-                const PropertyInfo* pRootProp = pType->findPropertyInHierarchy( request._path._root );
+                const PropertyInfo* pRootProp = pType->findProperty( request._path._root );
                 if ( pRootProp == nullptr )
                     return;
                 const string text = PropertySerializer::formatPropertyText( *pRootProp, ObjectAddress{ pInstance }, SerializeContext::getDefault( SerializePurpose::Authoring ) );

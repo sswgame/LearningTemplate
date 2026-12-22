@@ -62,7 +62,7 @@ namespace sw::editor
             template <typename TDef>
             static PropertyGridNumericRange getDataRange( const utf8* pProperty )
             {
-                const PropertyGridNumericRange range = PropertyGridLayout::getNumericRange( TDef::StaticType()->requireProperty( hashed_string( pProperty ) ), ObjectAddress{ nullptr } );
+                const PropertyGridNumericRange range = PropertyGridLayout::getNumericRange( TDef::StaticType()->requireCodeProperty( hashed_string( pProperty ) ), ObjectAddress{ nullptr } );
                 SW_ASSERT( range._bHasClampMin && range._bHasClampMax );
                 return range;
             }

@@ -1,6 +1,6 @@
 /**
  * @file ReflectedFieldRead.h
- * @brief 테스트가 런타임 형식의 private 칸을 getter · friend 없이 읽는 도우미입니다(`TypeInfo::requireProperty`, Testing.md 의 friend 규칙).
+ * @brief 테스트가 런타임 형식의 private 칸을 getter · friend 없이 읽는 도우미입니다(`TypeInfo::requireCodeProperty`, Testing.md 의 friend 규칙).
  * @details 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 의 멤버는 개발 구성에만 칸이 있다(`TypeInfo::_listDevProperty`). 평범한 값은 `read`, 그 밖의 형식은
  *          `readReference` 로 읽는다. 테스트는 배포 구성에서 돌지 않는다.
  */
@@ -16,12 +16,12 @@ namespace sw::test
     {
         /**
          * @brief @p object 의 칸 @p pName 의 값을 읽습니다. `TObject` 가 선언한 칸이거나 기반의 칸입니다.
-         * @details 이름이 틀리면 컴파일 오류가 아니라 `requireProperty` 의 치명 오류다 — 이름은 테스트 파일 한 곳에 상수로 둔다. 깃발은 비트 필드여도 `TValue = bool` 로 읽는다.
+         * @details 이름이 틀리면 컴파일 오류가 아니라 `requireCodeProperty` 의 치명 오류다 — 이름은 테스트 파일 한 곳에 상수로 둔다. 깃발은 비트 필드여도 `TValue = bool` 로 읽는다.
          */
         template <typename TValue, typename TObject>
         static TValue read( const TObject& object, const utf8* pName )
         {
-            return TObject::StaticType()->requireProperty( hashed_string( pName ) ).template getValue<TValue>( &object );
+            return TObject::StaticType()->requireCodeProperty( hashed_string( pName ) ).template getValue<TValue>( &object );
         }
 
         /**
@@ -31,7 +31,7 @@ namespace sw::test
         template <typename TValue, typename TObject>
         static const TValue& readReference( const TObject& object, const utf8* pName )
         {
-            return *TObject::StaticType()->requireProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<const void*>( &object ) );
+            return *TObject::StaticType()->requireCodeProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<const void*>( &object ) );
         }
 
         /**
@@ -40,14 +40,14 @@ namespace sw::test
         template <typename TValue, typename TObject>
         static void write( TObject& object, const utf8* pName, const TValue& value )
         {
-            TObject::StaticType()->requireProperty( hashed_string( pName ) ).setValue( &object, value );
+            TObject::StaticType()->requireCodeProperty( hashed_string( pName ) ).setValue( &object, value );
         }
 
         /** @brief @p object 의 칸 @p pName 을 고칠 수 있는 참조로 받습니다(`readReference` 와 같은 계약 — 칸이 형식을 검사하지 않으니 `TValue` 는 선언 형식 그대로). */
         template <typename TValue, typename TObject>
         static TValue& edit( TObject& object, const utf8* pName )
         {
-            return *TObject::StaticType()->requireProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<void*>( &object ) );
+            return *TObject::StaticType()->requireCodeProperty( hashed_string( pName ) ).template getValuePointer<TValue>( static_cast<void*>( &object ) );
         }
     };
 } // namespace sw::test

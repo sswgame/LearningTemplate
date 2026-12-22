@@ -159,7 +159,7 @@ namespace
         /** @brief 씬 데이터가 적는 `_combo` 칸을 코드로 정합니다(`initialize` 뒤, 판을 열기 전에). */
         void setCombo( const utf8* pComboID ) const
         {
-            const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( "_combo" ) );
+            const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( "_combo" ) );
             *pProperty->getValuePointer<CatalogKey<JRPGComboDef>>( _pGameMode ) = CatalogKey<JRPGComboDef>( hashed_string( pComboID ) );
         }
     };
@@ -210,7 +210,7 @@ SW_TEST_CASE( JRPGGameModeTest, TrailWithoutSceneDataDoesNotOpen )
     };
     for ( const auto& soundProperty : kArrSoundProperty )
     {
-        const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findPropertyInHierarchy( hashed_string( soundProperty[0] ) );
+        const PropertyInfo* const pProperty = JRPGGameModeComponent::StaticType()->findProperty( hashed_string( soundProperty[0] ) );
         SW_REQUIRE_NOT_NULL( pProperty );
         *pProperty->getValuePointer<hashed_string>( pGameMode ) = hashed_string( soundProperty[1] );
     }

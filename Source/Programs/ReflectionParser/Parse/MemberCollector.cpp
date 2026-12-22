@@ -1169,7 +1169,7 @@ namespace sw
         }
         const bool bUndeclaredAllowed = bStateType == false || _pSession->_config.isCheckSkipped( headerPath );
         const bool bSerializer        = bStateType && MemberCollectorInternal::hasStateSerializer( recordCursor );
-        // 상태를 싣지 않는 형식의 단독 `Transient` 는 개발 구성 칸을 내는 선언이다(테스트 · 개발 코드가 `requireProperty` 로 읽는다). 칸이 되지 않는 멤버면 뜻이 없다.
+        // 상태를 싣지 않는 형식의 단독 `Transient` 는 개발 구성 칸을 내는 선언이다(테스트 · 개발 코드가 `requireCodeProperty` 로 읽는다). 칸이 되지 않는 멤버면 뜻이 없다.
         vector<string> listBaseFieldName;
         if ( bStateType == false )
             MemberCollectorInternal::collectBaseFieldNames( recordCursor, listBaseFieldName );

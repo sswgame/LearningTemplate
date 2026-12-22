@@ -365,7 +365,7 @@ namespace sw
 
     bool Widget::isIdentityProperty( const PropertyInfo& property )
     {
-        return &property == StaticType()->findPropertyInHierarchy( hashed_string( "_name" ) );
+        return &property == StaticType()->findProperty( hashed_string( "_name" ) );
     }
 
     void Widget::onBoundPropertyChanged( const PropertyInfo& property )
@@ -380,7 +380,7 @@ namespace sw
         for ( const WidgetPropertyDirty& row : listRow )
         {
             const hashed_string rowName{ row._pPropertyName };
-            SW_ASSERT( getTypeInfo()->findPropertyInHierarchy( rowName ) != nullptr && "Widget::findBoundPropertyDirty: 표의 칸 이름이 이 형식의 PROPERTY 가 아니다" );
+            SW_ASSERT( getTypeInfo()->findProperty( rowName ) != nullptr && "Widget::findBoundPropertyDirty: 표의 칸 이름이 이 형식의 PROPERTY 가 아니다" );
             if ( pFound == nullptr && property._name == rowName )
                 pFound = &row;
         }

@@ -201,7 +201,7 @@ namespace sw
      * @class TypeInheritedPropertySlot
      * @brief 상속 병합 목록과 그 이름 맵의 발행된 판입니다(RCU). 읽고 쓰는 것은 `TypeInfo` 만이다(friend — `TypeParentLink` 와 같은 이유).
      * @details 쓰는 쪽(`TypeRegistry` 의 독점 잠금 안 `TypeInfo::rebuildDerivedCaches`)은 새 판을 다 지은 뒤 원자 포인터 하나로 바꿔 끼우고, 옛 판은 지우지 않고
-     *          이 칸이 사는 동안(레지스트리 수명) 들고 있다 — 잠금 없이 판을 든 읽기(`getPropertiesWithBase` · `findPropertyInHierarchy`)가 끝까지 산 배열을 본다.
+     *          이 칸이 사는 동안(레지스트리 수명) 들고 있다 — 잠금 없이 판을 든 읽기(`getPropertiesWithBase` · `findProperty`)가 끝까지 산 배열을 본다.
      *          예전에는 같은 벡터를 잠금 밖에서 비우고 다시 채워(`clearInheritedProperties` → `rebuildDerivedCaches`), 별칭 · 모듈 등록이 자손을 다시 잇는 동안
      *          다른 스레드의 읽기가 반쯤 찬 벡터를 보거나 "짓지 않았다" 로 멈췄다. 내용이 같은 판은 새로 두지 않아(`publish`) 옛 판은 실제로 바뀐 횟수만큼만 쌓인다.
      *          언리얼 `UStruct` 의 `PropertyLink` 는 링크 때만 바뀌고 GC 가 옛 것을 거두며, 여기는 그 거두기 대신 레지스트리 수명으로 둔다(에디터 메타데이터의 옛 판과 같은 규칙).
@@ -384,7 +384,7 @@ namespace sw
          * @brief 개발 구성 칸입니다 — 혼자 적은 `PROPERTY( Transient )` · `PROPERTY( CustomState )` 멤버(생성 코드 `TypeDesc::withDevProperties`). 평범한 값이 아닌 멤버는
          *        이름 · 형식 글 · 자리만 든 칸이라 `getValuePointer<T>` 로만 읽는다(형식 검사 없음).
          * @details 병합 목록(`getPropertiesWithBase`)에 넣지 않는다. 직렬화 · 인스펙터 · 되돌리기 · 섞기 같은 칸 걷기는 배포와 같은 칸만 보고, 테스트 · 개발 코드의
-         *          `requireProperty` 만 이 목록을 찾는다(사용자 결정 2026-12-20: 배포 성능 비용 없이 friend · getter 를 줄인다). 배포 구성은 생성 코드가 표를 내지 않아
+         *          `requireCodeProperty` 만 이 목록을 찾는다(사용자 결정 2026-12-20: 배포 성능 비용 없이 friend · getter 를 줄인다). 배포 구성은 생성 코드가 표를 내지 않아
          *          늘 비어 있다 — 분기는 생성 코드에만 둔다(린트 `dev-macros`).
          */
         vector<PropertyInfo> _listDevProperty;
@@ -573,8 +573,8 @@ namespace sw
          */
         const PropertyInfo* findPropertyByNameText( string_view nameText ) const;
 
-        /** @brief 이름이나 별칭으로 프로퍼티를 찾습니다. 맵을 짓지 않은 사본은 선형으로 찾습니다(같은 답, 읽기만 한다). */
-        const PropertyInfo* findProperty( const hashed_string& propertyNameOrAlias ) const
+        /** @brief 이 타입이 선언한 저장 칸만 이름이나 별칭으로 찾습니다(기반 제외). 선언한 타입을 가릴 때만 쓰고 보통은 `findProperty` 다. 맵을 짓지 않은 사본은 선형으로 찾습니다. */
+        const PropertyInfo* findOwnProperty( const hashed_string& propertyNameOrAlias ) const
         {
             if ( _derived._bIsCacheBuilt == SW_FALSE || _listProperty.size() <= constant::reflection::kLinearSearchThreshold )
             {
@@ -600,12 +600,12 @@ namespace sw
          * @brief 현재 클래스와 부모 상속 체인에서 프로퍼티를 찾습니다. 계층 병합 목록과 함께 만든 맵 하나로 찾습니다.
          * @details `getPropertiesWithBase()` 가 만들어 둔 맵을 한 번 조회한다. 파생 타입이 기반과 같은 이름을 다시 적으면 파생 타입이 이긴다(병합 규칙과 같다).
          */
-        const PropertyInfo* findPropertyInHierarchy( const hashed_string& propertyNameOrAlias ) const;
+        const PropertyInfo* findProperty( const hashed_string& propertyNameOrAlias ) const;
         /**
-         * @brief 코드가 이름을 적어 읽는 프로퍼티입니다(`findPropertyInHierarchy`, 개발 구성은 없으면 사슬의 `_listDevProperty` 도 찾는다). 없으면 치명 오류로 멈춘다.
+         * @brief 코드가 이름을 적어 읽는 프로퍼티입니다(`findProperty`, 개발 구성은 없으면 사슬의 `_listDevProperty` 도 찾는다). 없으면 치명 오류로 멈춘다.
          * @details 도구가 런타임 형식의 private PROPERTY 를 getter 없이 읽고 쓸 때 쓴다(베이커 · 에디터, 언리얼 `FindFProperty` + check). 이름이 틀리면 데이터 문제가 아니라 코드 결함이라 폴백하지 않는다.
          */
-        const PropertyInfo& requireProperty( const hashed_string& propertyNameOrAlias ) const;
+        const PropertyInfo& requireCodeProperty( const hashed_string& propertyNameOrAlias ) const;
         /**
          * @brief 코드가 이름을 적어 부르는 개발 메서드입니다(`FUNCTION( DevOnly )`, 자기부터 기반으로 올라가며 찾는다 — 파생이 이긴다). 이름이 없거나 서명 키(`DevMethodSignature<…>::kKey`)가 다르면 치명 오류로 멈춘다.
          * @details 테스트가 비공개 함수를 부르는 길이다(`test::ReflectedMethod`). 키가 다르면 인자 주소를 엉뚱한 형식으로 읽게 되므로 폴백하지 않는다.

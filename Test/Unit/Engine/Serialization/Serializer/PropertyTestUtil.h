@@ -15,7 +15,7 @@ namespace sw
 {
     /**
      * @struct PropertyTestUtil
-     * @brief 칸은 기반 형식까지 찾습니다(`findPropertyInHierarchy`). 실패는 bool · nullptr 로 돌려주고 단언은 부르는 쪽이 합니다.
+     * @brief 칸은 기반 형식까지 찾습니다(`findProperty`). 실패는 bool · nullptr 로 돌려주고 단언은 부르는 쪽이 합니다.
      */
     struct PropertyTestUtil
     {
@@ -23,7 +23,7 @@ namespace sw
         template <typename TObject>
         [[nodiscard]] static bool applyText( TObject& object, const utf8* pName, string_view text )
         {
-            const PropertyInfo* const pInfo = TObject::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
+            const PropertyInfo* const pInfo = TObject::StaticType()->findProperty( hashed_string( pName ) );
             return pInfo != nullptr && PropertySerializer::applyPropertyText( *pInfo, MutableObjectAddress{ &object }, text, SerializeContext::getDefault( SerializePurpose::Authoring ) );
         }
 
@@ -35,7 +35,7 @@ namespace sw
         template <typename T, typename TObject>
         [[nodiscard]] static T* findValue( TObject& object, const utf8* pName )
         {
-            const PropertyInfo* const pInfo = TObject::StaticType()->findPropertyInHierarchy( hashed_string( pName ) );
+            const PropertyInfo* const pInfo = TObject::StaticType()->findProperty( hashed_string( pName ) );
             if ( pInfo == nullptr || ReflectBuiltinInfo::findBuiltinIndex( pInfo->_typeName ) != ReflectBuiltinOf<std::remove_cv_t<T>>::kIndex )
                 return nullptr;
             return pInfo->getValuePointer<T>( static_cast<void*>( &object ) );

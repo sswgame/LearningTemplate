@@ -18,7 +18,7 @@ SW_TEST_FILE_BEGIN( TestActionPlatformerBody )
 
 namespace
 {
-    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다).
+    // getter 가 없는 칸은 반사로 읽는다. 칸 이름은 여기 한 곳에만 적는다(이름이 바뀌면 `requireCodeProperty` 가 치명 오류로 멈춘다).
     constexpr const utf8* kEventsField = "_events";
 
     /** @brief 몸 테스트의 규칙 자산이다 — 움직임 규칙은 데이터에만 있고 몸 설정은 `ActionBodyDef` 초기값을 쓴다. */

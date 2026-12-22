@@ -89,7 +89,7 @@ namespace sw
                 }
                 if ( entry._bProperty )
                 {
-                    target._pProperty = pType->findPropertyInHierarchy( entry._memberName );
+                    target._pProperty = pType->findProperty( entry._memberName );
                     if ( target._pProperty == nullptr )
                     {
                         target._problem = makeProblem( "%# has no property %#", entry._typeName.c_str(), entry._memberName.c_str() );
