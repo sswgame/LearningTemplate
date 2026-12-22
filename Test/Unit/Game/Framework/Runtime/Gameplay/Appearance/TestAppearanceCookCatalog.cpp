@@ -33,7 +33,7 @@ SW_TEST_CASE( AppearanceCookTest, CookEntryCatalogsMatchTheRuntimeFiles )
     for ( const sw::PackEntryCatalog& entry : config._cookRules._listEntryCatalog )
     {
         const bool                                      bItems = sw::StringUtil::endsWith( itemPath, entry._suffix );
-        const sw::string                                file   = sw::string( "appearance" ) + entry._suffix; // 외형 폴더의 파일 이름은 `appearance.<형식>.xml` 이다
+        const sw::string                                file   = sw::string( "appearance" ) += entry._suffix; // 외형 폴더의 파일 이름은 `appearance.<형식>.xml` 이다
         sw::fixed_string<sw::constant::buffer::kMax512> message;
         formatTruncated( message, "_listEntryCatalog row '%#' (%#) is no file the runtime reads", entry._kind, entry._suffix );
         SW_EXPECT_TRUE_MSG( bItems || sw::AppearanceDatabase::isDataFile( file ), message.view() );

@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 namespace sw::editor
 {

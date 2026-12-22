@@ -849,7 +849,7 @@ namespace sw
         }
 
         // 루트 · 우선순위 · 검색 루트를 한 표로 한 번에 갈아 끼운다(읽는 쪽이 새 루트와 옛 검색 루트를 섞어 보지 않는다). 기동 때는 게임 프리셋 전이라 활성 팩이 없다.
-        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( contentRootFolderPath, listSearchPriority, {} );
+        vector<AbsolutePath> listAssetFolder = AssetPathsInternal::makeAssetFolders( contentRootFolderPath, listSearchPriority );
         (void)AssetPathsInternal::publishTable( *_pState, [&]( AssetPathTable& table )
         {
             table._contentRootFolderPath = contentRootFolderPath;

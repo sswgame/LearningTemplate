@@ -63,9 +63,9 @@ namespace sw
         bool _bPackedSource{ false }; ///< 원본이 원본 도메인(`raw/`)이 아니라 콘텐츠 트리의 `_folder` 에 있고 원본 확장자 파일을 팩에 담는다 NOLINT(sw-bool-flag): 위 칸과 같다(집합체)
 
         PROPERTY()
-        string _formatFolderSuffix; ///< 이 접미사의 산출물은 원본 줄기 곁이 아니라 형식 폴더 `_formatFolder` 에 둔다(`.material`). 빈 글이면 모두 줄기 곁이다
+        string _formatFolderSuffix{}; ///< 이 접미사의 산출물은 원본 줄기 곁이 아니라 형식 폴더 `_formatFolder` 에 둔다(`.material`). 빈 글이면 모두 줄기 곁이다
         PROPERTY()
-        string _formatFolder; ///< 그 형식 폴더 이름이자 산출물 이름의 첫 마디(`materials` — `/materials/x.material`)
+        string _formatFolder{}; ///< 그 형식 폴더 이름이자 산출물 이름의 첫 마디(`materials` — `/materials/x.material`)
 
         /**
          * @brief 원본 줄기 폴더 @p sideFolderID(`common/models/a/b`)의 형식 폴더 쪽 자리(`common/materials/a/b`)입니다. 나누지 않는 줄이거나 `_folder` 아래가 아니면 빈 글입니다.

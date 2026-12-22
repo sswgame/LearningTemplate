@@ -6,6 +6,8 @@
 
 #include "Editor/Automation/Model/EditorTestSelection.h"
 
+#include "Engine/Data/Content/AssetPaths.h"
+
 #include "Framework/TestCaseRegistration.h"
 
 SW_TEST_FILE_BEGIN( TestEditorTestSelection )
