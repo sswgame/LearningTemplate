@@ -8,7 +8,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Network/NetAddress.h"
-#include "Foundation/Network/TransportSecurity.h"
 
 namespace sw
 {

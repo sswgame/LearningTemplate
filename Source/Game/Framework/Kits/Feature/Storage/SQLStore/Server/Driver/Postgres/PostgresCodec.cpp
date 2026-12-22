@@ -5,7 +5,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Foundation/Network/TransportSecurity.h"
+#include "Foundation/Network/NetAddress.h"
 
 #include <limits>
 
