@@ -1144,8 +1144,7 @@ static float Appearance::computeLODFadeAppearance( float instanceAppearance, uin
 //      SW_MATERIAL_BEGIN { float4 _color; uint _albedoMap; } SW_MATERIAL_END
 //      ... SW_MATERIAL( instance._materialIndex )._color
 //      리플렉션 이름 g_SwMaterials(t5) ↔ 레지스트리 "SwMaterials" (배치마다 그 셰이더 타입의 버퍼를 등록한다).
-//      원소 레이아웃은 네 백엔드가 같다 — SPIR-V 도 DX 패킹(-fvk-use-dx-layout, ShaderCompiler.cpp)으로 쿠킹하고
-//      ShaderBindingValidatorTest.ReflectionNamesAreUniformAcrossBackends 가 쿠킹된 바이너리로 확인한다.
+//      원소 레이아웃은 네 백엔드가 같다 — SPIR-V 도 DX 패킹(-fvk-use-dx-layout, ShaderCompiler.cpp)으로 쿠킹한다.
 //      인덱스는 g_SwMaterialCount 로 클램프한다 — 잘못된 인덱스가 백엔드마다 다른 OOB 결과를 내지 않도록.
 //      **텍스처 인덱스 필드는 스칼라 uint 다.** 어느 칸이 텍스처인지는 `.material` 의 type 선언(Texture2D 등)이 정한다. 리플렉션은 그 칸도
 //      그냥 uint 라 이름 · 형식으로 짐작하지 않는다(Material::matchPropertiesToSchema 가 선언과 칸을 대조한다). 머티리얼 버퍼가 없는 배치는
