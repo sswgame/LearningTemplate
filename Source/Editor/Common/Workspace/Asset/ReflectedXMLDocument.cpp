@@ -3,7 +3,7 @@
 #include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/Path/DiskPath.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

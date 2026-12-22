@@ -61,7 +61,7 @@
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
 | 절대 경로 글인가(드라이브 · UNC · `/`) | `AbsolutePath::isStrictAbsolute`, 드라이브 표기는 `PathRules::hasDrivePrefix` | Core/Path/AbsolutePath.h · PathRules.h | `folder[1] == ':'` 손 판정 |
-| 같은 파일 · 폴더인가(디스크 경로) · 같은 에셋인가(에셋 id) | 형식 짝은 `DiskPath::isSamePath`(대소문자는 Windows 만 접는다, 할당 없음). 한쪽이 글이면 `PathText::isSameDiskPath`, 반복문에서 한쪽이 고정이면 그쪽을 `PathText::makeComparableDiskPath` 로 한 번 접어 `isSameDiskPath( 키, 글 )`. 에셋 id 끼리는 `PathText::isSameAssetID`(OS 와 무관하게 대소문자 · `\` 를 접는다) | Core/Path/DiskPath.h · Core/File/PathText.h | 형식 짝을 `.str()` 로 내려 글 비교, 항목마다 고정 쪽 다시 접기, 에셋 id 를 디스크 규칙으로 견주기(Linux 에서만 대소문자가 갈린다), 같은 파일 판정에 `operator==`(바이트 비교라 정렬용이다) |
+| 같은 파일 · 폴더인가(디스크 경로) · 같은 에셋인가(에셋 id) | 형식 짝은 `DiskPath::isSamePath`(대소문자는 Windows 만 접는다, 할당 없음). 한쪽이 글이면 `PathText::isSameDiskPath`, 반복문에서 한쪽이 고정이면 그쪽을 `PathText::makeComparableDiskPath` 로 한 번 접어 `isSameDiskPath( 키, 글 )`. 에셋 id 끼리는 `PathText::isSameAssetID`(OS 와 무관하게 대소문자 · `\` 를 접는다) | Core/Path/AbsolutePath.h · Core/File/PathText.h | 형식 짝을 `.str()` 로 내려 글 비교, 항목마다 고정 쪽 다시 접기, 에셋 id 를 디스크 규칙으로 견주기(Linux 에서만 대소문자가 갈린다), 같은 파일 판정에 `operator==`(바이트 비교라 정렬용이다) |
 | 데이터 경로 | `DataPath` | Engine/Serialization/Reference/DataPath.h | 경로 `string` |
 | `CloseHandle` 로 닫는 Windows 핸들 소유(스레드별은 `thread_local`) | `ScopedWindowsHandle` | Core/Base/Windows/ScopedWindowsHandle.h | 파일마다 소멸자에서 `CloseHandle` 하는 지역 형식 |
 | 파이프에 쓰는 동안 SIGPIPE 막기(POSIX) | `ScopedPipeSignalBlock`(EPIPE 뒤 `consumeBrokenPipeSignal`), 소켓은 `MSG_NOSIGNAL` | Core/Process/Posix/ScopedPipeSignalBlock.h | `signal( SIGPIPE, SIG_IGN )` 전역 무시(자식에 상속), 손 `pthread_sigmask` · `sigtimedwait` |

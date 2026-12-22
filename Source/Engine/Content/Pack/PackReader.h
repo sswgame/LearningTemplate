@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 #include "Core/File/FileUtil.h"
-#include "Core/Path/DiskPath.h"
+#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/Pack/PackHeader.h"
