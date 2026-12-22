@@ -326,5 +326,8 @@ namespace sw
         vector<AbilitySpecHandle> _listGrantedAbilityHandle{}; ///< 이 이펙트가 준 어빌리티(멈추거나 해제되면 거둔다)
         uint8                     _bPendingRemove{ SW_FALSE }; ///< 지우는 중이다. 알리는 도중에 다시 지우지 않는다
         uint8                     _bInhibited{ SW_FALSE };     ///< 걸린 동안의 태그 조건(`_ongoingRequiredTags`)을 못 맞춰 멈춰 있다
+
+        /** @brief `_grantedTags` 를 `_spec` 에서 채웁니다(정의의 부여 태그와 스펙의 동적 태그). 새로 거는 길과 불러오는 길이 함께 씁니다. */
+        void assignGrantedTags();
     };
 } // namespace sw

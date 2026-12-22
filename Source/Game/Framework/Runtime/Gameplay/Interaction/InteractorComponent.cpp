@@ -24,6 +24,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
+#include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
@@ -453,7 +454,8 @@ namespace sw
         request._interactor   = owner.getHandle();
         request._interactable = _focus;
         request._interaction  = pDef->_id;
-        const bool bAllowed   = pAuthority == nullptr || pAuthority->canBeginInteraction( request );
+        // 권한 훅이 없으면 월드의 권위가 정한다 — 접속한 클라이언트의 월드는 Server 상호작용을 시작하지 않는다
+        const bool bAllowed = pAuthority != nullptr ? pAuthority->canBeginInteraction( request ) : GameplayAuthorityRule::hasAuthority( pDef->_authority, manager );
         // 하는 쪽 번호는 반응 단계의 난수 씨앗에 든다 — 오브젝트 id 는 앞서 돈 씬에 달렸으므로 씬이 정한 이름으로 낸다.
         const string_view interactorName = owner.getName().c_str();
         if ( bAllowed && _session.begin( pTarget->shareDefinition(), Hash::compute<HashAlgorithm::FNV1a32>( interactorName.data(), interactorName.size(), TextCase::Exact ) ) )

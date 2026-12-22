@@ -88,7 +88,8 @@ namespace sw
         [[nodiscard]] bool initializeHorse();
         /** @brief 같은 오브젝트의 탈것 이동에 탄 사람 · 걸음새 상한 · 질주 허용을 맞추고 이번 프레임 질주로 스태미나를 씁니다. 탈것 이동이 없으면 아무것도 하지 않는다. */
         void ride( WesternHorse& horse, float32 deltaTime );
-        /** @brief 이 말의 좌석에 앉은 이를 모두 강제로 내립니다. */
+        /** @brief 이 말의 좌석에 앉은 이를 모두 강제로 내립니다. 접속한 클라이언트의 월드에서는 내리지 않습니다. */
+        FUNCTION( DevOnly )
         void throwRiders();
         /** @brief @p reaction 이 `Bucked` 면 앉은 이를 틱 뒤에 내리고, 반응을 그대로 돌려줍니다(`frighten` · `applyDamage` 가 같은 길을 쓴다). */
         WesternHorseReaction throwRidersOnBucked( WesternHorseReaction reaction );

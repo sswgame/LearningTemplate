@@ -64,6 +64,11 @@ namespace sw
     void WeatherDirectorComponent::onBeginPlay()
     {
         Component::onBeginPlay();
+        // 강수를 가진 쪽이 비 씻김도 붙인다 — 데칼(엔진)은 날씨를 모른다. `onEndPlay` 의 `release` 와 짝이라 아래의 이른 반환보다 앞에 둔다
+        // (날씨를 열지 못하면 강수가 0 이라 씻김은 아무 일도 하지 않는다).
+        GameObjectManager* const pManager = findMutableManager();
+        if ( pManager != nullptr )
+            (void)DecalRainWashSystem::acquire( *pManager );
         const utf8* pOwnerName = getOwnerName().c_str();
         _pCatalog              = _weatherDataPath.acquire();
         if ( _pCatalog == nullptr ) // 읽기 실패 검사다(카탈로그가 선택 값인 것이 아니다 — 못 읽으면 판 상태를 열지 않고 멈춘다)
@@ -72,16 +77,10 @@ namespace sw
             return;
         }
         GameStateDesc settings{};
-        settings._pWeatherCatalog  = _pCatalog.snapshot();
-        settings._weatherSeed      = _seed;
-        GameStateComponent* pState = GameStateComponent::openOnOwner( *this, settings );
-        if ( pState != nullptr )
-        {
-            GameObjectManager* const pManager = findMutableManager();
-            if ( pManager != nullptr )
-                (void)DecalRainWashSystem::getOrCreate( *pManager ); // 강수를 가진 쪽이 비 씻김도 붙인다 — 데칼(엔진)은 날씨를 모른다
-        }
-        const bool bFreshGame = pState != nullptr && pState->isFreshGame();
+        settings._pWeatherCatalog      = _pCatalog.snapshot();
+        settings._weatherSeed          = _seed;
+        GameStateComponent* pState     = GameStateComponent::openOnOwner( *this, settings );
+        const bool          bFreshGame = pState != nullptr && pState->isFreshGame();
         if ( bFreshGame == false || _startWeather.empty() )
             return; // 열지 못한 까닭은 판 상태가 남겼다. 복원한 판은 날씨도 복원했다
         pState->getWeather().forceWeather( _startWeather.key(), Duration::zero(), true );

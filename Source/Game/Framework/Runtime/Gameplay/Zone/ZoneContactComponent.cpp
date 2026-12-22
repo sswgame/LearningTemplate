@@ -60,6 +60,7 @@ namespace sw
     void ZoneContactComponent::onUnregister( GameObjectManager& manager )
     {
         _staySubscription.reset();
+        _collisionSubscription.reset();
         ZoneOccupantIndex::removeLayerReader( manager );
         ZoneSystem::releaseIfUnused<ZoneContactComponent>( manager );
         Component::onUnregister( manager );
@@ -141,11 +142,8 @@ namespace sw
 
     ZoneContactComponent::SurfaceZone& ZoneContactComponent::getOrCreateSurfaceZone( const SurfaceKindTable& table, const hashed_string& kind )
     {
-        for ( unique_ptr<SurfaceZone>& pZone : _listSurfaceZone )
-        {
-            if ( pZone->_kind == kind )
-                return *pZone;
-        }
+        if ( SurfaceZone* const pExisting = VectorUtil::findBy<&SurfaceZone::_kind>( _listSurfaceZone, kind ) )
+            return *pExisting;
         unique_ptr<SurfaceZone> pZone = make_unique<SurfaceZone>();
         pZone->_kind                  = kind;
         StringBuilder<constant::buffer::kMax256> zoneSourceName;

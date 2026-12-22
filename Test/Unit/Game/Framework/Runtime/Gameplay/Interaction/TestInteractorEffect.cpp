@@ -16,6 +16,7 @@
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractorComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestInteractorEffect )
 
@@ -137,6 +138,36 @@ SW_TEST_CASE( InteractorEffectTest, PressBeforeRestoreDoesNotStartInTheRestoredS
     pInteractor->setInput( true );
     manager.update( GameSeconds{ kFrame } );
     SW_EXPECT_TRUE( pInteractor->isInteracting() );
+}
+
+/** @brief [InteractorEffectTest] 권한 훅이 없으면 `Server` 상호작용은 서버 월드에서만 시작한다. 접속한 클라이언트의 월드는 시작하지 않는다 */
+SW_TEST_CASE( InteractorEffectTest, ServerInteractionStartsOnlyInTheAuthorityWorld )
+{
+    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
+    {
+        GameObjectManager       manager;
+        SceneNetLinkTestBinding link( manager, role );
+        GameObject&             hero = *manager.createGameObject( hashed_string( "Hero" ) );
+        (void)hero.addComponent<SceneComponent>();
+        InteractorComponent* pInteractor = hero.addComponent<InteractorComponent>();
+        GameObject*          pChest      = manager.createGameObject( hashed_string( "Chest" ) );
+        pChest->addComponent<SceneComponent>()->setWorldPosition( float3{ 0.0f, 0.0f, 1.0f } );
+        InteractionDef def;
+        def._id           = hashed_string( "open" );
+        def._maxDistance  = 5.0f;
+        def._bLineOfSight = SW_FALSE;
+        def._authority    = GameplayAuthority::Server;
+        InteractionStepDef step;
+        step._mode     = InteractionInputMode::Hold;
+        step._duration = Duration::fromSeconds( 10 );
+        def._listStep.push_back( step );
+        pChest->addComponent<InteractableComponent>()->setDefinition( def );
+        manager.beginPlay();
+
+        pInteractor->setInput( true );
+        manager.update( GameSeconds{ 1.0f / 60.0f } );
+        SW_EXPECT_EQUAL( role == NetPeerRole::Server, pInteractor->isInteracting() );
+    }
 }
 
 SW_TEST_FILE_END()

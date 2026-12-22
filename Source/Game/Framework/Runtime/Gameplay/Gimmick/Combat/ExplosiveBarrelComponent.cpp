@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/ExplosiveBarrelComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
@@ -108,11 +109,8 @@ namespace sw
             const SceneComponent* pOther = pObject != nullptr ? pObject->getPrimarySceneComponent() : nullptr;
             if ( pOther == nullptr || pObject->getObjectID() == selfID )
                 return;
-            for ( const BlastTarget& existing : listTarget )
-            {
-                if ( existing._pObject == pObject )
-                    return; // 트리거와 파괴 컴포넌트를 함께 가진 오브젝트는 한 번만
-            }
+            if ( VectorUtil::containsBy<&BlastTarget::_pObject>( listTarget, pObject ) )
+                return; // 트리거와 파괴 컴포넌트를 함께 가진 오브젝트는 한 번만
             const bool    bReached = pFracture != nullptr && pFracture->isReachedBy( center, radius );
             const float32 distance = float3::getDistance( pOther->getWorldPosition(), center );
             if ( bReached || distance <= radius )

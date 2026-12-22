@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Ability/Ability.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
@@ -226,13 +227,9 @@ namespace sw
 
     uint32 Ability::getActiveTaskCount() const
     {
-        uint32 activeCount = 0;
-        for ( const unique_ptr<AbilityTask>& pTask : _listTask )
-        {
-            if ( pTask != nullptr && pTask->isFinished() == false )
-                ++activeCount;
-        }
-        return activeCount;
+        return static_cast<uint32>(
+            ContainerUtil::countIf( _listTask, []( const unique_ptr<AbilityTask>& pTask )
+        { return pTask != nullptr && pTask->isFinished() == false; } ) );
     }
 
     void Ability::linkToAbilitySystem( AbilitySystemComponent* pAbilitySystem, AbilitySpecHandle specHandle, int32 level )

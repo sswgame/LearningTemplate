@@ -2,9 +2,14 @@
 
 #include "Core/Math/DeterministicRandom32.h"
 
+#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternGameModeComponent.h"
+#include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component/WesternHorseComponent.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCarcass.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternCatalog.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternHorse.h"
@@ -12,12 +17,16 @@
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternOutlaw.h"
 #include "Game/Framework/Kits/Genre/RPG/OpenWorldWestern/WesternSurvival.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
+#include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemStackList.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Wallet.h"
+#include "Game/Framework/Runtime/Gameplay/Vehicle/VehicleSeatComponent.h"
 
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
+#include "Unit/Foundation/Reflection/ReflectedMethod.h"
+#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeFqn.h"
@@ -1243,6 +1252,36 @@ SW_TEST_CASE_F( WesternHorseTest, RecoveryRatesComeFromTheBreed )
     SW_EXPECT_TRUE( slow.getStamina().isExhausted() );
     slow.update( sw::GameSeconds{ 10.0f }, 0.0f );
     SW_EXPECT_TRUE( slow.getStamina().isExhausted() ); // 보통 품종(steady)은 같은 10 초에 풀린다(GallopDrainsAndExhausts)
+}
+
+/** @brief [WesternAuthorityTest] 자동 탑승과 낙마는 서버 월드만 한다 — 접속한 클라이언트의 월드는 좌석을 바꾸지 않는다(탑승은 복제되는 상태다) */
+SW_TEST_CASE( WesternAuthorityTest, OnlyTheAuthorityWorldMountsAndThrowsTheRider )
+{
+    for ( const sw::NetPeerRole role : { sw::NetPeerRole::Client, sw::NetPeerRole::Server } )
+    {
+        sw::GameObjectManager       manager;
+        sw::SceneNetLinkTestBinding link( manager, role );
+        sw::GameObject* const       pRider = manager.createGameObject( sw::hashed_string( "Rider" ) );
+        (void)pRider->addComponent<sw::SceneComponent>();
+        sw::PawnComponent* const pRiderPawn = pRider->addComponent<sw::PawnComponent>();
+        sw::GameObject* const    pHorse     = manager.createGameObject( sw::hashed_string( "Horse" ) );
+        (void)pHorse->addComponent<sw::SceneComponent>();
+        sw::VehicleSeatComponent* const pSeat = pHorse->addComponent<sw::VehicleSeatComponent>();
+        pSeat->setDriverSeat( false ); // 승객석은 조종자 없이 탄다
+        sw::WesternHorseComponent* const    pWesternHorse = pHorse->addComponent<sw::WesternHorseComponent>();
+        sw::WesternGameModeComponent* const pGameMode     = manager.createGameObject( sw::hashed_string( "Director" ) )->addComponent<sw::WesternGameModeComponent>();
+        sw::test::reflectedField<sw::GameObjectHandle>( *pGameMode, "_player" ) = pRider->getHandle();
+        const bool bServer                                                     = role == sw::NetPeerRole::Server;
+
+        // beginPlay 없이 부른다 — 디렉터가 판을 열지 않고(카탈로그가 없다) 좌석 색인은 등록이 만든다.
+        sw::test::ReflectedMethod<void()>::call( *pGameMode, "mountNearestHorse" );
+        SW_EXPECT_EQUAL( bServer, pSeat->isFree() == false );
+
+        if ( bServer == false )
+            SW_REQUIRE_TRUE( sw::VehicleSeatComponent::mount( *pRiderPawn, *pSeat ) == sw::MountResult::Mounted ); // 서버 상태를 따라 태운 것
+        sw::test::ReflectedMethod<void()>::call( *pWesternHorse, "throwRiders" );
+        SW_EXPECT_EQUAL( bServer, pSeat->isFree() );
+    }
 }
 
 SW_TEST_FILE_END()

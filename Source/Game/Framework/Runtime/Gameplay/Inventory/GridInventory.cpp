@@ -48,11 +48,16 @@ namespace sw
         int32 footWidth  = 0;
         int32 footHeight = 0;
         computeFootprint( shape, bRotated, footWidth, footHeight );
-        if ( _topology.isRectInside( int2{ x, y }, int2{ footWidth, footHeight } ) == false )
+        return isAreaFree( x, y, footWidth, footHeight, ignoreInstanceID );
+    }
+
+    bool GridInventory::isAreaFree( int32 x, int32 y, int32 width, int32 height, uint32 ignoreInstanceID ) const
+    {
+        if ( _topology.isRectInside( int2{ x, y }, int2{ width, height } ) == false )
             return false;
-        for ( int32 cellY = y; cellY < y + footHeight; ++cellY )
+        for ( int32 cellY = y; cellY < y + height; ++cellY )
         {
-            for ( int32 cellX = x; cellX < x + footWidth; ++cellX )
+            for ( int32 cellX = x; cellX < x + width; ++cellX )
             {
                 const uint32 occupant = _listCell[static_cast<size_t>( _topology.toIndex( cellX, cellY ) )];
                 if ( occupant != kNoInstance && occupant != ignoreInstanceID )
@@ -64,14 +69,20 @@ namespace sw
 
     bool GridInventory::findFreeSpot( const hashed_string& itemID, int32& outX, int32& outY, bool& outRotated ) const
     {
+        GridItemShape shape; // 모양은 칸마다 묻지 않고 한 번만 묻는다
+        if ( findShape( itemID, shape ) == false )
+            return false;
         for ( int32 rotation = 0; rotation < 2; ++rotation )
         {
-            const bool bRotated = rotation == 1;
+            const bool bRotated   = rotation == 1;
+            int32      footWidth  = 0;
+            int32      footHeight = 0;
+            computeFootprint( shape, bRotated, footWidth, footHeight );
             for ( int32 y = 0; y < _topology._height; ++y )
             {
                 for ( int32 x = 0; x < _topology._width; ++x )
                 {
-                    if ( canPlace( itemID, x, y, bRotated ) )
+                    if ( isAreaFree( x, y, footWidth, footHeight, kNoInstance ) )
                     {
                         outX       = x;
                         outY       = y;

@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -87,16 +88,9 @@ namespace sw
                             continue;
                         bool bEdge = false;
                         if ( bSetCondition )
-                        {
-                            for ( const hashed_string& setItemID : listSetItem )
-                            {
-                                bEdge = bEdge || setItemID == to._id;
-                            }
-                        }
+                            bEdge = VectorUtil::contains( listSetItem, to._id );
                         else if ( condition._kind == EquipmentConditionKind::EquippedTag )
-                        {
                             bEdge = to.hasTagUnder( condition._tag );
-                        }
                         if ( bEdge )
                             outListTarget.push_back( toIndex );
                     }

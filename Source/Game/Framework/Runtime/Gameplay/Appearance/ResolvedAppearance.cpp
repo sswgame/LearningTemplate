@@ -653,7 +653,7 @@ namespace sw
                     {
                         if ( part._listChannelMaterial.empty() )
                             continue;
-                        const bool bEmitted = std::any_of( out._listPart.begin(), out._listPart.end(), [&]( const ResolvedPart& resolved )
+                        const bool bEmitted = ContainerUtil::containsIf( out._listPart, [&]( const ResolvedPart& resolved )
                         { return resolved._owner == entry._owner && resolved._partName == part._name; } );
                         if ( bEmitted == false )
                             continue;

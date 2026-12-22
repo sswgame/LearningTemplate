@@ -9,7 +9,6 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include <algorithm>
 #include <limits>
 
 namespace sw

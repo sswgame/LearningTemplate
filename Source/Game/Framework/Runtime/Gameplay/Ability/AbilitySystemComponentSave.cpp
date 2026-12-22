@@ -252,11 +252,7 @@ namespace sw
                 unique_ptr<ActiveGameplayEffect> pNewEffect = make_unique<ActiveGameplayEffect>();
                 pNewEffect->_handle                         = ActiveEffectHandle{ _handleIDAllocator.allocate() };
                 pNewEffect->_spec                           = saved._spec.makeSpec( listDef[savedIndex] );
-                pNewEffect->_grantedTags                    = def._grantedTags;
-                for ( const TagID& tag : saved._spec._listDynamicGrantedTag )
-                {
-                    pNewEffect->_grantedTags.addTag( tag );
-                }
+                pNewEffect->assignGrantedTags();
                 pNewEffect->_listEvaluatedModifier.insert( pNewEffect->_listEvaluatedModifier.end(), saved._listModifier.begin(), saved._listModifier.end() );
                 pNewEffect->_duration             = saved._duration;
                 pNewEffect->_remaining._remaining = saved._remainingTime; // 초를 Duration 으로 돌리면 ns 반올림이 생겨 저장 → 읽기 → 저장 바이트가 달라진다(상태 코덱과 같이 칸을 그대로 옮긴다)

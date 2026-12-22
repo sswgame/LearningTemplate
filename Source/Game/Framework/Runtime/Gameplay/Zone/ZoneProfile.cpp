@@ -36,9 +36,8 @@ namespace sw
                 bool bOk = true;
                 for ( const ZoneCaseDef& caseDef : over._listCase )
                 {
-                    const auto found  = std::find_if( inoutBase._listCase.begin(), inoutBase._listCase.end(), [&caseDef]( const ZoneCaseDef& existing )
-                     { return existing._name == caseDef._name; } );
-                    const bool bFound = found != inoutBase._listCase.end();
+                    const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneCaseDef::_name>( inoutBase._listCase, caseDef._name );
+                    const bool             bFound = found.has_value();
                     if ( caseDef._op != ZoneOverrideOp::Merge && bFound == false )
                     {
                         SW_LOG_ERROR_ID( "Zone.OverrideCaseMissing", "%#: module '%#' has no case '%#' to replace or remove", sourceName, inoutBase._name.c_str(), caseDef._name.c_str() );
@@ -47,7 +46,7 @@ namespace sw
                     }
                     if ( caseDef._op == ZoneOverrideOp::Remove )
                     {
-                        inoutBase._listCase.erase( found );
+                        VectorUtil::removeAt( inoutBase._listCase, *found );
                         continue;
                     }
                     ZoneCaseDef merged = caseDef;
@@ -59,10 +58,10 @@ namespace sw
                     }
                     if ( caseDef._op == ZoneOverrideOp::Merge )
                     {
-                        merged._condition = caseDef._condition.empty() ? found->_condition : caseDef._condition;
-                        merged._do        = caseDef._do.empty() ? found->_do : caseDef._do;
+                        merged._condition = caseDef._condition.empty() ? inoutBase._listCase[*found]._condition : caseDef._condition;
+                        merged._do        = caseDef._do.empty() ? inoutBase._listCase[*found]._do : caseDef._do;
                     }
-                    *found = merged;
+                    inoutBase._listCase[*found] = merged;
                 }
                 return bOk;
             }
@@ -184,9 +183,8 @@ namespace sw
         bool bOk = true;
         for ( const ZoneModuleDef& over : listOverride )
         {
-            const auto found  = std::find_if( _listModule.begin(), _listModule.end(), [&over]( const ZoneModuleDef& module )
-             { return module._name == over._name; } );
-            const bool bFound = found != _listModule.end();
+            const optional<size_t> found  = VectorUtil::findIndexBy<&ZoneModuleDef::_name>( _listModule, over._name );
+            const bool             bFound = found.has_value();
             if ( over._op != ZoneOverrideOp::Merge && bFound == false )
             {
                 SW_LOG_ERROR_ID( "Zone.OverrideModuleMissing", "%#: the profile has no module '%#' to replace or remove", sourceName, over._name.c_str() );
@@ -195,10 +193,10 @@ namespace sw
             }
             if ( over._op == ZoneOverrideOp::Remove )
             {
-                _listModule.erase( found );
+                VectorUtil::removeAt( _listModule, *found );
                 continue;
             }
-            ZoneModuleDef base = ( bFound && over._op == ZoneOverrideOp::Merge ) ? *found : ZoneModuleDef{};
+            ZoneModuleDef base = ( bFound && over._op == ZoneOverrideOp::Merge ) ? _listModule[*found] : ZoneModuleDef{};
             base._name         = over._name;
             // 바꾸는 모듈 · 더하는 모듈도 모듈 에셋을 가리킬 수 있다 — 에셋이 출발이고 적은 칸이 얹힌다.
             const DataPath& assetPath     = over._modulePath.isSet() ? over._modulePath : base._modulePath;
@@ -218,7 +216,7 @@ namespace sw
             bOk      = ZoneProfileInternal::mergeModule( base, over, sourceName ) && bOk;
             base._op = ZoneOverrideOp::Merge;
             if ( bFound )
-                *found = base;
+                _listModule[*found] = base;
             else
                 _listModule.push_back( base );
         }

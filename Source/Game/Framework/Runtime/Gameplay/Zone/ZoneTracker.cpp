@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneTracker.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 
 #include "Engine/Object/Component/SceneComponent.h"
@@ -21,8 +22,6 @@
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -87,7 +86,7 @@ namespace sw
     {
         const GameObjectHandle   handle   = target.getHandle();
         const GameObjectManager* pManager = target.getManager();
-        bool                     bHeld    = std::find( _listSpawnHeld.begin(), _listSpawnHeld.end(), handle ) != _listSpawnHeld.end();
+        bool                     bHeld    = VectorUtil::contains( _listSpawnHeld, handle );
         // 이미 대상인 것(걸어 들어와 안에 있다)은 빼지 않는다 — 새로 안에 든 것만 나타남인지 본다.
         bHeld = bHeld || ( findOccupancy( handle ) == nullptr && pManager != nullptr && _spawnWindow.isSampledSpawnEntry( *pManager, target ) ); // 지역은 프레임마다 재는 표본(touch)이다 — 물리 겹침 사건이 아니다
         if ( bHeld )
@@ -223,7 +222,7 @@ namespace sw
                 if ( held._module != moduleIndex )
                     return false;
                 GameObject* const pTarget = manager.resolveGameObject( held._target );
-                return pTarget == nullptr || std::find( listTarget.begin(), listTarget.end(), pTarget ) == listTarget.end();
+                return pTarget == nullptr || VectorUtil::contains( listTarget, pTarget ) == false;
             } );
             for ( size_t exitedIndex = listExited.size(); exitedIndex > 0; --exitedIndex )
             {
@@ -235,7 +234,7 @@ namespace sw
             for ( GameObject* pTarget : listTarget )
             {
                 const GameObjectHandle target = pTarget->getHandle();
-                const bool             bHeld  = std::any_of( listHeld.begin(), listHeld.end(), [moduleIndex, target]( const ModuleTarget& held )
+                const bool             bHeld  = ContainerUtil::containsIf( listHeld, [moduleIndex, target]( const ModuleTarget& held )
                              { return held._module == moduleIndex && held._target == target; } );
                 if ( bHeld )
                     continue;
