@@ -374,9 +374,11 @@ namespace sw
             const ComponentStateCodec* pFound = nullptr;
             for ( const ComponentStateCodec* pCodec : getEntries().getItems() )
             {
-                const bool bFirstWithRestore = pFound == nullptr && pCodec->_pRestore != nullptr;
-                if ( bFirstWithRestore && typeName == pCodec->_pTypeName )
-                    pFound = pCodec;
+                if ( typeName == pCodec->_pTypeName )
+                {
+                    pFound = pCodec; // 같은 형식의 코덱이 둘이면 먼저 것(`captureObject` 와 같다)
+                    break;
+                }
             }
             Component* const pKeyed  = pFound != nullptr ? ComponentStableKey::findComponent( &object, stableKey ) : nullptr;
             Component* const pTarget = pKeyed != nullptr && ComponentStateCodecInternal::matchesCodec( pKeyed, *pFound ) ? pKeyed : nullptr;

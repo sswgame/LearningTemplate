@@ -2,6 +2,8 @@
 
 #include "Engine/Object/Component/MissingComponent.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 namespace sw
 {
     MissingComponent::MissingComponent()
@@ -21,12 +23,7 @@ namespace sw
 
     void MissingComponent::addReferencedKey( string_view key )
     {
-        for ( const string& kept : _listReferencedKey )
-        {
-            if ( string_view( kept ) == key )
-                return;
-        }
-        _listReferencedKey.emplace_back( key );
+        VectorUtil::addUnique( _listReferencedKey, key );
     }
 
     bool MissingComponent::tryGetOriginalElement( SerializeContext::OpaqueElementView& outElement ) const
