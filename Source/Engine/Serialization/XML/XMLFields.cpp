@@ -39,7 +39,7 @@ namespace sw
                 {
                     sequence.addElementDefault( pContainer );
                     void* const pElement = sequence.getElement( pContainer, sequence.getSize( pContainer ) - 1 );
-                    bValid               = ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, token, context ) && bValid;
+                    bValid               = ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, token, context, prop.findElementBinding() ) && bValid;
                 } );
                 // 읽지 못한 낱말의 자리에는 기본값이 남아 있다 — 범위 검사가 그 값을 또 오류로 알리지 않게 비운다.
                 if ( bValid == false )

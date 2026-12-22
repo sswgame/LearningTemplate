@@ -7,9 +7,12 @@
 #include "Engine/Serialization/Format/FormatUpgradeStep.h"
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Serialization/Serializer/ContainerVisitor.h"
 #include "Engine/Serialization/Serializer/NestedObjectCodec.h"
+#include "Engine/Serialization/Serializer/PropertySerializer.h"
 #include "Engine/Serialization/Serializer/SerializeContext.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
@@ -369,6 +372,21 @@ SW_TEST_CASE( StateIOReflectedTest, SnapshotSerializersUseTheStateValueCodec )
     state._random.setSeed( 91u );
     state._ticket._value = 6;
     state._listCooldown  = { sw::Countdown{ sw::Duration::fromSeconds( 3 ) } };
+
+    // 칸 글 경로(`formatPropertyText` · `applyPropertyText`)도 값 코덱을 탄다 — 묶음을 넘기지 않으면 "null" 이 나갔다
+    const sw::PropertyInfo* pCooldown = pType->findPropertyInHierarchy( sw::hashed_string( "_cooldown" ) );
+    SW_REQUIRE_TRUE( pCooldown != nullptr );
+    const sw::string               cooldownText = sw::PropertySerializer::formatPropertyText( *pCooldown, sw::ObjectAddress{ &state }, context );
+    sw::StateIOReflectedTestValues byText;
+    SW_EXPECT_TRUE( sw::PropertySerializer::applyPropertyText( *pCooldown, sw::MutableObjectAddress{ &byText }, cooldownText, context ) );
+    SW_EXPECT_EQUAL( state._cooldown._remaining, byText._cooldown._remaining );
+
+    // 바이너리 벡터 칸도 성분이 유한하지 않으면 거절한다
+    const sw::float3 notFinite{ 1.0f, std::numeric_limits<float32>::quiet_NaN(), 0.0f };
+    sw::float3       readBack{};
+    size_t           offset = 0;
+    SW_EXPECT_TRUE( sw::ValueSerializer::deserializeValueBinary( sw::MutableValueAddress{ &readBack }, sw::hashed_string( "float3" ), reinterpret_cast<const uint8*>( &notFinite ),
+                                                                 sizeof( notFinite ), offset, context ) == sw::FieldReadResult::FieldFailed );
 
     sw::vector<uint8> bytes;
     SW_REQUIRE_TRUE( sw::BinarySerializer::serialize( &state, *pType, bytes, {}, context ) );

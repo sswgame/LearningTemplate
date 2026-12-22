@@ -796,10 +796,10 @@ namespace sw
         return findValueCodecs( typeName, nullptr, context ).hasTextCodec( context );
     }
 
-    string ValueSerializer::formatValueText( ValueAddress value, const hashed_string& typeName, const SerializeContext& context )
+    string ValueSerializer::formatValueText( ValueAddress value, const hashed_string& typeName, const SerializeContext& context, const ReflectValueBinding* pBinding )
     {
         StringBuilder<constant::buffer::kMax8192> ss;
-        valueToText( ss, value, typeName, context );
+        valueToText( ss, value, typeName, context, pBinding );
         return ss.c_str();
     }
 } // namespace sw

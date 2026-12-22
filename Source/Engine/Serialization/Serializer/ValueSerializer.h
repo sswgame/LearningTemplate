@@ -131,7 +131,8 @@ namespace sw
          *          그래서 값 주소(`ValueAddress`)는 프로퍼티를 받지 않는 이 함수가 받고, 객체 주소와는 형식이 달라 서로 넘길 수 없다.
          *          오프셋 0 짜리 가짜 `PropertyInfo` 를 만들어 `formatPropertyText` 에 넘기지 않는다.
          */
-        [[nodiscard]] SW_API static string formatValueText( ValueAddress value, const hashed_string& typeName, const SerializeContext& context );
+        [[nodiscard]] SW_API static string formatValueText( ValueAddress value, const hashed_string& typeName, const SerializeContext& context,
+                                                            const ReflectValueBinding* pBinding = nullptr );
 
         /**
          * @brief Alias 로 들어온 이름을 `SerializeContext` 핸들러가 아는 원본 이름(`_name`)으로 바꿉니다.

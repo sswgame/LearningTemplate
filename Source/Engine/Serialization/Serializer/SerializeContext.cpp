@@ -79,6 +79,20 @@ namespace sw
                         return false;
                     *static_cast<T*>( pPointer ) = value;
                 }
+                else if constexpr ( ReflectBuiltinTraitTable::get( ReflectBuiltinOf<T>::kIndex )._layout == ReflectBuiltinLayout::Float32 )
+                {
+                    // 벡터 · 행렬 · 색도 성분마다 거절한다 — `Archive::operator>>( float3& )` 와 같은 규칙이다(packed · half 는 비트 그대로).
+                    constexpr size_t kCount = sizeof( T ) / sizeof( float32 );
+                    static_assert( sizeof( T ) % sizeof( float32 ) == 0, "f32 Layout 은 float32 멤버만 둔다" );
+                    float32 arrComponent[kCount];
+                    Memory::copy( arrComponent, pData + offset, sizeof( T ) );
+                    for ( size_t index = 0; index < kCount; ++index )
+                    {
+                        if ( std::isfinite( arrComponent[index] ) == false )
+                            return false;
+                    }
+                    Memory::copy( pPointer, arrComponent, sizeof( T ) );
+                }
                 else
                 {
                     Memory::copy( pPointer, pData + offset, sizeof( T ) );
