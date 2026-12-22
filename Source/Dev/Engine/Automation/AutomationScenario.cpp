@@ -154,6 +154,11 @@ namespace sw
     {
     }
 
+    AutomationRunResult AutomationRunResult::passed()
+    {
+        return AutomationRunResult{ AutomationResult::Passed, AutomationFailureKind::Assertion, {}, {}, false };
+    }
+
     AutomationRunResult AutomationRunResult::skipped( string_view reason, bool bByBuild )
     {
         return AutomationRunResult{ AutomationResult::Skipped, AutomationFailureKind::Assertion, reason, {}, bByBuild };

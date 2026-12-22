@@ -72,7 +72,7 @@ namespace sw
     class AutomationRunResult
     {
     public:
-        [[nodiscard]] static AutomationRunResult passed() { return AutomationRunResult{ AutomationResult::Passed, AutomationFailureKind::Assertion, {}, {}, false }; }
+        [[nodiscard]] SW_DEV_ENGINE_API static AutomationRunResult passed();
         /** @param bByBuild 시나리오가 선언한 빌드 구성(없는 모듈 · 빠진 개발 명령)으로 건너뛰었다 — 환경 탓의 건너뜀과 달리 경고가 아니다 */
         [[nodiscard]] SW_DEV_ENGINE_API static AutomationRunResult skipped( string_view reason, bool bByBuild );
         /**
