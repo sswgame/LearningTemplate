@@ -2,6 +2,7 @@
 
 #include "Engine/Animation/Retarget/PoseRetargeter.h"
 
+#include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -221,12 +222,7 @@ namespace sw
     {
         for ( size_t index = 0; index < listTargetBone.size(); ++index )
         {
-            bool bDuplicate = false;
-            for ( const BonePair& existing : _listPair )
-            {
-                bDuplicate = bDuplicate || existing._target == listTargetBone[index];
-            }
-            if ( bDuplicate )
+            if ( VectorUtil::containsBy<&BonePair::_target>( _listPair, listTargetBone[index] ) )
                 continue;
             BonePair pair{};
             pair._source                  = listSourceBone[index];
@@ -236,7 +232,7 @@ namespace sw
             _listPair.push_back( pair );
         }
         // 대상 본 순서(부모가 먼저)로 처리한다. 모델 회전을 쓸 때 부모가 이미 이번 값이어야 하기 때문이다.
-        VectorUtil::sort( _listPair, &PoseRetargeter::isPairBefore );
+        VectorUtil::sort( _listPair, Ascending<&BonePair::_target>{} );
     }
 
     bool PoseRetargeter::applyTargetPose( const RetargetProfile& profile, const Skeleton& targetSkeleton, Pose& inoutPose )
