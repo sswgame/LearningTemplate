@@ -45,7 +45,7 @@ namespace sw
                 return pose;
             }
 
-            /** @brief 끝 자리의 거리입니다(명중이 없으면 끝 자리, 있으면 마지막 명중). */
+            /** @brief 출발점에서 끝 자리까지의 거리입니다. */
             static float32 computeEndDistance( const KillcamShot& shot )
             {
                 return ( shot.getEnd() - shot.getOrigin() ).getLength();

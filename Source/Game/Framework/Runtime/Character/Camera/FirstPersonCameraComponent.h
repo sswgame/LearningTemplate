@@ -26,7 +26,7 @@ namespace sw
 {
     /**
      * @class FirstPersonLook
-     * @brief 요 · 피치 시점입니다. 피치는 ±최대각에서 자르고(뒤로 넘어가지 않는다) 요는 [-π, π) 로 감습니다.
+     * @brief 요 · 피치 시점입니다. 피치는 ±최대각에서 자르고(뒤로 넘어가지 않는다) 요는 [-π, π] 로 감습니다(`MathUtil::wrapAngle`).
      * @details 엔진 오일러(`SceneComponent::setLocalRotation`)는 피치가 아래로 + 입니다. 카메라에 넣을 값은 `computeCameraEuler` 가 돌려줍니다.
      *          장르의 규칙이 아니라 기반이다. 1 인칭 시점이 필요한 키트와 게임은 슈터 키트를 링크하지 않고 이것을 쓴다.
      */

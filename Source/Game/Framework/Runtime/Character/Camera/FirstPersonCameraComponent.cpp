@@ -205,12 +205,7 @@ namespace sw
 
     void FirstPersonLook::setAngles( float32 yaw, float32 pitch )
     {
-        // 요는 [-π, π) 로 감는다 — 오래 돌아도 실수 정밀도가 줄지 않게.
-        const float32 fullTurn = 2.0f * MathUtil::kPi;
-        float32       wrapped  = MathUtil::fmod( yaw + MathUtil::kPi, fullTurn );
-        if ( wrapped < 0.0f )
-            wrapped += fullTurn;
-        _yaw   = wrapped - MathUtil::kPi;
+        _yaw   = MathUtil::wrapAngle( yaw ); // 오래 돌아도 실수 정밀도가 줄지 않게 감는다
         _pitch = MathUtil::clamp( pitch, -_maxPitch, _maxPitch );
     }
 
