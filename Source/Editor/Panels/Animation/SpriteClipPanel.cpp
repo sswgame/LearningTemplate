@@ -322,14 +322,17 @@ namespace sw::editor
         if ( EditorWidgets::drawInlineButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveKey" ) } ) )
             (void)_model.removeSelectedKey(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
-        const int32 keyCount = static_cast<int32>( _model.getKeys().size() );
-        for ( int32 keyIndex = 0; keyIndex < keyCount; ++keyIndex )
+        EditorVirtualList keyList( static_cast<int32>( _model.getKeys().size() ) );
+        while ( keyList.step() )
         {
-            const EditorIDScope                    idScope( 1000 + keyIndex );
-            fixed_string<constant::buffer::kMax32> label;
-            formatstring( label, "Key %#", keyIndex );
-            if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedKey() == keyIndex } ) )
-                _model.selectKey( keyIndex );
+            for ( int32 keyIndex = keyList.getBegin(); keyIndex < keyList.getEnd(); ++keyIndex )
+            {
+                const EditorIDScope                    idScope( 1000 + keyIndex );
+                fixed_string<constant::buffer::kMax32> label;
+                formatstring( label, "Key %#", keyIndex );
+                if ( EditorWidgets::drawSelectable( { label.c_str(), _model.getSelectedKey() == keyIndex } ) )
+                    _model.selectKey( keyIndex );
+            }
         }
 
         SpriteClipKey* pKey = _model.editSelectedKey();
@@ -516,13 +519,16 @@ namespace sw::editor
         if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdText", "RemoveAnimation" ) } ) )
             (void)_model.removeSelectedAnimation(); // 바꿨으면 모델이 되돌리기 이름으로 알린다(감사 E-16)
 
-        const vector<SpriteClipAnimation>& listAnimation  = _model.getAnimations();
-        const int32                        animationCount = static_cast<int32>( listAnimation.size() );
-        for ( int32 animationIndex = 0; animationIndex < animationCount; ++animationIndex )
+        const vector<SpriteClipAnimation>& listAnimation = _model.getAnimations();
+        EditorVirtualList                  animationList( static_cast<int32>( listAnimation.size() ) );
+        while ( animationList.step() )
         {
-            const EditorIDScope idScope( 2000 + animationIndex );
-            if ( EditorWidgets::drawSelectable( { listAnimation[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex } ) )
-                _model.selectAnimation( animationIndex );
+            for ( int32 animationIndex = animationList.getBegin(); animationIndex < animationList.getEnd(); ++animationIndex )
+            {
+                const EditorIDScope idScope( 2000 + animationIndex );
+                if ( EditorWidgets::drawSelectable( { listAnimation[static_cast<size_t>( animationIndex )]._name.c_str(), _model.getSelectedAnimation() == animationIndex } ) )
+                    _model.selectAnimation( animationIndex );
+            }
         }
 
         SpriteClipAnimation* pAnimation = _model.editSelectedAnimation();

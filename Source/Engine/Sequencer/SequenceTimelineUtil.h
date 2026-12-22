@@ -6,6 +6,7 @@
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
 #include "Core/Memory/Memory.h"
@@ -164,6 +165,11 @@ namespace sw
 
         /** @brief 바인딩 @p bindingID 의 오브젝트 핸들입니다. 스폰 바인딩이면 스폰한 오브젝트(아직 없으면 무효), 아니면 표의 칸이고 칸이 없으면 무효입니다. */
         [[nodiscard]] GameObjectHandle findHandle( uint32 bindingID ) const;
+        /**
+         * @brief 모든 바인딩을 `findHandle` 과 같은 우선순위로 한 번에 풉니다(@p outMapHandle 을 비우고 채운다). 없는 id 는 `findHandle` 이 무효를 주는 것과 같습니다.
+         * @details 바인딩마다 `findHandle` 을 부르면 그때마다 항목 표를 훑는다(1024 × 4096) — 모든 바인딩을 프레임마다 보는 창이 씁니다.
+         */
+        void collectHandles( unordered_map<uint32, GameObjectHandle>& outMapHandle ) const;
         /** @brief 표에 바인딩 @p bindingID 의 칸이 있는지입니다(스폰 바인딩은 표에 두지 않는다). */
         [[nodiscard]] bool hasSlot( uint32 bindingID ) const;
     };

@@ -32,6 +32,7 @@ namespace sw::editor
         uint32  _eventIndex{ 0 };         ///< 그 스레드 `_listEvent` 의 번호
         uint16  _depth{ 0 };              ///< 겹(바깥 구간 0)
         uint8   _bShowsLabel{ SW_FALSE }; ///< 이름을 쓸 만큼 넓다
+        uint8   _bMatched{ SW_TRUE };     ///< 검색어와 맞는다(`layout` 이 정한다)
     };
 } // namespace sw::editor
 
@@ -181,9 +182,8 @@ namespace sw::editor
         utf8* editTraceSearch() { return _arrTraceSearch; }
         /** @brief 검색어가 있고 @p pName 이 그것을 담지 않으면 false 입니다. 검색어가 없으면 모두 맞습니다. */
         bool matchesTraceSearch( const utf8* pName ) const;
-        /** @brief 마지막으로 그린 타임라인에서 검색어와 맞은 사건 수입니다(그리는 쪽이 센다). */
+        /** @brief 마지막 `layout` 의 사각형 가운데 검색어와 맞은 수입니다(화면 밖 스레드 행도 센다). */
         uint32 getTraceSearchMatchCount() const { return _traceSearchMatched; }
-        void   setTraceSearchMatchCount( uint32 matchCount ) { _traceSearchMatched = matchCount; }
         /** @brief 다음 그리기에서 Timeline 탭을 고르게 합니다. */
         void requestTimelineTab() { _bSelectTimelineTab = SW_TRUE; }
         /** @brief Timeline 탭을 골라야 하면 true 를 한 번 반환합니다. */

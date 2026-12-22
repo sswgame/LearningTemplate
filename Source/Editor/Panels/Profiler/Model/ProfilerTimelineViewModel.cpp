@@ -169,7 +169,15 @@ namespace sw::editor
 
     void ProfilerTimelineViewModel::layout( float32 trackWidth )
     {
-        ProfilerTimelineLayout::layoutRects( getDrawThreads(), _viewBegin, _viewEnd, trackWidth, _listRect, _listLaneCount );
+        const vector<ProfilerTimelineThread>& listThread = getDrawThreads();
+        ProfilerTimelineLayout::layoutRects( listThread, _viewBegin, _viewEnd, trackWidth, _listRect, _listLaneCount );
+        _traceSearchMatched = 0;
+        for ( ProfilerTimelineRect& rect : _listRect )
+        {
+            rect._bMatched = matchesTraceSearch( findSlotName( listThread[rect._threadIndex]._listEvent[rect._eventIndex]._slot ) ) ? SW_TRUE : SW_FALSE;
+            if ( rect._bMatched == SW_TRUE )
+                ++_traceSearchMatched;
+        }
     }
 
     void ProfilerTimelineViewModel::zoom( float32 pivotX, float32 trackWidth, float32 factor )

@@ -74,9 +74,9 @@ namespace sw::editor
         return view;
     }
 
-    void SequencerViewModel::gather( const SequenceAsset& asset, string_view documentPath, SequencerSceneViewState& outState ) const
+    void SequencerViewModel::gather( string_view documentPath, SequencerSceneViewState& outState ) const
     {
-        outState._listBoundName.clear();
+        outState._boundName.clear();
         outState._contextName.clear();
         outState._selectionName.clear();
         const SequencePlayerComponent* pContext      = findBindingContext( documentPath );
@@ -89,12 +89,15 @@ namespace sw::editor
         if ( pSelected != nullptr )
             outState._selectionName = pSelected->getName().c_str();
 
-        const SequenceBindingView view     = makeBindingView( asset, pContext );
-        GameObjectManager*        pManager = editor::getActiveObjectManager();
-        for ( const SequenceBinding& binding : asset._listBinding )
+        GameObjectManager* pManager = editor::getActiveObjectManager();
+        if ( pContext == nullptr || pManager == nullptr )
+            return;
+        // 칸 표를 한 번 훑는다. 바인딩마다 `findTarget` 을 부르면 그때마다 항목 표를 훑는다(1024 × 4096). 스폰 바인딩의 이름은 창이 쓰지 않는다.
+        for ( const SequenceBindingSlot& slot : pContext->getBindings() )
         {
-            const GameObject* pBound = SequenceTimelineUtil::findTarget( pManager, view, binding._id );
-            outState._listBoundName.push_back( pBound != nullptr ? string{ pBound->getName().c_str() } : string{} );
+            const GameObject* pBound = slot._object.isValid() ? pManager->resolveGameObject( slot._object ) : nullptr;
+            if ( pBound != nullptr )
+                outState._boundName.emplace( slot._binding, pBound->getName().c_str() );
         }
     }
 

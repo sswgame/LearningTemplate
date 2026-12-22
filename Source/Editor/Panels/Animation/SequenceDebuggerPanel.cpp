@@ -15,6 +15,7 @@
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/Model/SequenceDebuggerViewModel.h"
 
@@ -122,30 +123,36 @@ namespace sw::editor
         const EditorTableScope table = EditorWidgets::beginHeaderTable( "##sequence_bindings", { { "Id" }, { "Binding" }, { "Object" } }, ImGuiTableFlags_SizingStretchProp );
         if ( table.isOpen() == false )
             return;
-        for ( const SequenceDebuggerBindingRow& row : _viewState._listBinding )
+        // 바인딩은 `kSequenceMaxBindings`(1024)까지 늘어난다 — 보이는 줄만 그린다
+        EditorVirtualList list( static_cast<int32>( _viewState._listBinding.size() ) );
+        while ( list.step() )
         {
-            ImGui::TableNextRow();
-            ImGui::TableNextColumn();
-            ImGui::Text( "%u", row._id );
-            ImGui::TableNextColumn();
-            ImGui::TextUnformatted( row._name.c_str() );
-            ImGui::TableNextColumn();
-            switch ( row._state )
+            for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                case SequenceDebuggerBindingState::Bound:
+                const SequenceDebuggerBindingRow& row = _viewState._listBinding[static_cast<size_t>( rowIndex )];
+                ImGui::TableNextRow();
+                ImGui::TableNextColumn();
+                ImGui::Text( "%u", row._id );
+                ImGui::TableNextColumn();
+                ImGui::TextUnformatted( row._name.c_str() );
+                ImGui::TableNextColumn();
+                switch ( row._state )
                 {
-                    ImGui::TextUnformatted( row._objectName.c_str() );
-                    break;
-                }
-                case SequenceDebuggerBindingState::NotSpawnedYet:
-                {
-                    ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorSequenceDebugger", "NotSpawnedYet" ) );
-                    break;
-                }
-                case SequenceDebuggerBindingState::Unbound:
-                {
-                    ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequenceDebugger", "Unbound" ) );
-                    break;
+                    case SequenceDebuggerBindingState::Bound:
+                    {
+                        ImGui::TextUnformatted( row._objectName.c_str() );
+                        break;
+                    }
+                    case SequenceDebuggerBindingState::NotSpawnedYet:
+                    {
+                        ImGui::TextDisabled( "%s", SW_LOCKEY( "EditorSequenceDebugger", "NotSpawnedYet" ) );
+                        break;
+                    }
+                    case SequenceDebuggerBindingState::Unbound:
+                    {
+                        ImGui::TextColored( EditorColorUtil::toImVec4( SW_THEME_COLOR( "Signal", "Error" ) ), "%s", SW_LOCKEY( "EditorSequenceDebugger", "Unbound" ) );
+                        break;
+                    }
                 }
             }
         }

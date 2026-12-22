@@ -8,6 +8,7 @@
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/EditorPopup.h"
 #include "Editor/Common/GUI/Popup/EditorPopupSubsystem.h"
+#include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Animation/Model/BoneHierarchyViewModel.h"
 
@@ -41,7 +42,7 @@ namespace sw::editor
         void drawContent( bool& inoutKeepOpen ) override;
 
     private:
-        /** @brief 펴 둔 줄로 트리를 그립니다. 접힌 오브젝트 아래 줄은 건너뜁니다. */
+        /** @brief 펴 둔 줄 가운데 화면에 보이는 것만 그립니다. 접은 것은 ViewModel 에 알립니다. */
         void drawTree();
 
     private:
@@ -91,41 +92,34 @@ namespace sw::editor
 
     void BoneHierarchyPopup::drawTree()
     {
-        constexpr uint32            kNoSkip = UINT32_MAX;
-        vector<EditorTreeNodeScope> listOpenNode;        // 연 오브젝트 노드(깊이만큼). 빼면 그 노드가 닫힌다
-        uint32                      skipDepth = kNoSkip; // 접힌 오브젝트의 깊이 — 그보다 깊은 줄은 건너뛴다
-        for ( const BoneHierarchyRow& row : _viewState._listRow )
+        const float32     indentWidth = ImGui::GetStyle().IndentSpacing;
+        EditorVirtualList list( static_cast<int32>( _viewState._listRow.size() ) );
+        while ( list.step() )
         {
-            if ( skipDepth != kNoSkip && row._depth > skipDepth )
-                continue;
-            skipDepth = kNoSkip;
-            while ( listOpenNode.size() > row._depth )
+            for ( int32 rowIndex = list.getBegin(); rowIndex < list.getEnd(); ++rowIndex )
             {
-                listOpenNode.pop_back();
-            }
+                const BoneHierarchyRow& row    = _viewState._listRow[static_cast<size_t>( rowIndex )];
+                const float32           indent = static_cast<float32>( row._depth ) * indentWidth;
+                if ( row._depth > 0 ) // Indent( 0 ) 은 기본 폭만큼 들여쓴다
+                    ImGui::Indent( indent );
 
-            // 펼침은 ImGui 가 오브젝트 id 아래의 노드 id 로 기억한다.
-            const void* const pRowID = reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) );
-            if ( row._bComponent != SW_FALSE )
-            {
-                const EditorIDScope idScope( pRowID );
-                EditorTreeNodeDesc  desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth, "##row" };
-                desc._bLeaf = true;
-                (void)EditorWidgets::drawTreeNode( desc );
-                continue;
+                // 컴포넌트 id 와 오브젝트 id 는 겹칠 수 있어 노드 id 글을 나눈다
+                const EditorIDScope idScope( reinterpret_cast<void*>( static_cast<uintptr_t>( row._id ) ) );
+                const bool          bComponent = row._bComponent != SW_FALSE;
+                EditorTreeNodeDesc  desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::NoPushOnOpen, bComponent ? "##component" : "##object" };
+                desc._bLeaf = bComponent || row._bHasChildren == SW_FALSE;
+                if ( desc._bLeaf == false )
+                {
+                    desc._flags   = desc._flags | EditorTreeNodeFlags::OpenOnArrow;
+                    desc._setOpen = row._bExpanded != SW_FALSE;
+                }
+                const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( desc );
+                if ( desc._bLeaf == false && node.isOpen() != ( row._bExpanded != SW_FALSE ) )
+                    _viewModel.setExpanded( row._id, node.isOpen() ); // 줄은 다음 `gather` 가 다시 편다
+
+                if ( row._depth > 0 )
+                    ImGui::Unindent( indent );
             }
-            EditorTreeNodeDesc desc{ EditorTreeNodeShape::Node, row._name.c_str(), EditorTreeNodeFlags::OpenOnArrow | EditorTreeNodeFlags::DefaultOpen, "##row" };
-            desc._bLeaf = row._bHasChildren == SW_FALSE;
-            // id 범위는 노드를 그린 직후에 끝난다(전부터 이 차례다) — 자식 줄의 id 가 바뀌지 않게 그대로 둔다.
-            EditorTreeNodeScope node = [&desc, pRowID]()
-            {
-                const EditorIDScope idScope( pRowID );
-                return EditorWidgets::drawTreeNode( desc );
-            }();
-            if ( node.isOpen() )
-                listOpenNode.push_back( std::move( node ) ); // 잎도 쌓는다(깊이를 넣지 않아 빼도 닫을 것이 없다) — 형제 줄이 같은 깊이로 맞는다
-            else
-                skipDepth = row._depth;
         }
     }
 } // namespace sw::editor

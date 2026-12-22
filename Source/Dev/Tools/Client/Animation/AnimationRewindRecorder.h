@@ -130,7 +130,7 @@ namespace sw
         /** @brief 대상의 기록입니다. 없으면 nullptr 입니다. */
         const AnimationRewindTrack* findTrack( const ComponentHandle& target ) const;
         /** @brief 기록이 든 바이트(포즈 · 프레임 머리 · 상태 근사)입니다. */
-        uint64 getByteCount() const;
+        uint64 getByteCount() const { return _byteCount; }
         /** @brief 기록을 비웁니다. */
         void clear();
 
@@ -145,7 +145,7 @@ namespace sw
         /** @brief 대상의 트랙을 찾거나 만듭니다. */
         AnimationRewindTrack& acquireTrack( const Component& target, AnimationRewindKind kind );
         /** @brief 트랙에 프레임 자리를 하나 냅니다(창 밖이면 가장 오래된 것을 다시 쓴다). */
-        AnimationRewindFrame& appendFrame( AnimationRewindTrack& track ) const;
+        AnimationRewindFrame& appendFrame( AnimationRewindTrack& track );
         /** @brief 창 밖 프레임과 빈 트랙을 버립니다. */
         void trimToWindow();
 
@@ -156,6 +156,7 @@ namespace sw
         vector<AnimationRewindTrack> _listTrack;
         /** @brief 대상 핸들 → `_listTrack` 자리입니다. 유닛마다 프레임마다 트랙을 찾으므로 목록을 훑지 않는다(유닛 N 이면 프레임에 N²). */
         unordered_map<ComponentHandle, uint32> _mapTrackIndex;
+        uint64                                 _byteCount; ///< 살아 있는 프레임의 바이트 합(패널이 프레임마다 읽으므로 모든 프레임을 다시 더하지 않는다)
         float64                                _clock;
         float64                                _scrubTime;
         Duration                               _window;

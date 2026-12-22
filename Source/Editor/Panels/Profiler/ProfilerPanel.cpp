@@ -462,14 +462,12 @@ namespace sw::editor
             const vector<ProfilerTimelineThread>& _listThread;
             float32                               _laneLines;    ///< 겹 하나의 높이(글자 줄)
             const ProfilerTimelineRect*           _pHoveredRect; ///< 마우스 아래 구간(없으면 nullptr)
-            uint32                                _searchMatched;
 
             ProfilerThreadTracks( const ProfilerTimelineViewModel& timeline, const vector<ProfilerTimelineThread>& listThread, float32 laneLines )
                 : _timeline{ timeline }
                 , _listThread{ listThread }
                 , _laneLines{ laneLines }
                 , _pHoveredRect{ nullptr }
-                , _searchMatched{ 0 }
             {
             }
 
@@ -499,9 +497,7 @@ namespace sw::editor
                     const utf8*                  pName     = _timeline.findSlotName( event._slot );
                     ImU32                        slotColor = ProfilerPanelInternal::computeSlotColor( event._slot );
                     // 검색어가 있으면 일치하는 구간만 또렷하게 두고 나머지는 흐리게 한다.
-                    if ( _timeline.matchesTraceSearch( pName ) )
-                        ++_searchMatched;
-                    else
+                    if ( rect._bMatched == SW_FALSE )
                         slotColor = ( slotColor & 0x00FFFFFFu ) | ( 50u << IM_COL32_A_SHIFT );
                     pDrawList->AddRectFilled( minPoint, maxPoint, slotColor );
                     if ( rect._bShowsLabel == SW_TRUE && pName != nullptr )
@@ -568,7 +564,6 @@ namespace sw::editor
         const float32              lineHeight = ImGui::GetTextLineHeight();
         ProfilerThreadTracks       tracks{ _timeline, listThread, ( lineHeight + ProfilerPanelInternal::kTimelineLanePadding.toScreen() ) / lineHeight };
         const EditorTimelineResult result = timeline.drawTracks( _timelineState, tracks );
-        _timeline.setTraceSearchMatchCount( tracks._searchMatched );
         if ( tracks._pHoveredRect != nullptr )
             drawTimelineTooltip( listThread, *tracks._pHoveredRect );
         if ( result._zoomFactor != 1.0f )

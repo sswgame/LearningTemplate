@@ -2,6 +2,7 @@
 
 #include "Editor/Panels/Animation/Model/BoneHierarchyViewModel.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -50,7 +51,16 @@ namespace sw::editor
         _gatheredGeneration = generation;
     }
 
-    void BoneHierarchyViewModel::collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outListRow )
+    void BoneHierarchyViewModel::setExpanded( uint64 objectID, bool bExpanded )
+    {
+        if ( bExpanded )
+            VectorUtil::removeValue( _listCollapsedObjectID, objectID );
+        else if ( VectorUtil::contains( _listCollapsedObjectID, objectID ) == false )
+            _listCollapsedObjectID.push_back( objectID );
+        _gatheredObjectID = 0; // 줄을 다시 편다
+    }
+
+    void BoneHierarchyViewModel::collectObjectRows( const GameObject& object, uint32 depth, vector<BoneHierarchyRow>& outListRow ) const
     {
         const utf8* pObjectName = object.getName().c_str();
         if ( StringUtil::isNullOrEmpty( pObjectName ) )
@@ -61,11 +71,15 @@ namespace sw::editor
         const SceneComponent* pRootComp = object.getPrimarySceneComponent();
 
         BoneHierarchyRow row{};
-        row._name         = pObjectName;
-        row._id           = object.getObjectID();
-        row._depth        = depth;
-        row._bHasChildren = ( listChildren.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;
+        row._name             = pObjectName;
+        row._id               = object.getObjectID();
+        row._depth            = depth;
+        row._bHasChildren     = ( listChildren.empty() == false || pRootComp != nullptr ) ? SW_TRUE : SW_FALSE;
+        row._bExpanded        = VectorUtil::contains( _listCollapsedObjectID, object.getObjectID() ) ? SW_FALSE : SW_TRUE;
+        const bool bCollapsed = row._bExpanded == SW_FALSE;
         outListRow.push_back( std::move( row ) );
+        if ( bCollapsed )
+            return;
 
         if ( pRootComp != nullptr )
             collectComponentRows( *pRootComp, depth + 1, outListRow );

@@ -363,11 +363,17 @@ SW_TEST_CASE( SequencerTest, BindingViewPrefersSpawnedObjects )
 
     SW_EXPECT_TRUE( view.findHandle( heroID ) == GameObjectHandle::make( 11, 0 ) );
     SW_EXPECT_FALSE( view.findHandle( propID ).isValid() ); // 아직 스폰하지 않았다 — 씬의 칸은 보지 않는다
+    unordered_map<uint32, GameObjectHandle> mapHandle;
+    view.collectHandles( mapHandle ); // 한 번에 풀어도 우선순위가 같다
+    SW_EXPECT_TRUE( mapHandle[heroID] == GameObjectHandle::make( 11, 0 ) );
+    SW_EXPECT_FALSE( mapHandle[propID].isValid() );
     SequenceSpawnedObject spawned;
     spawned._itemIndex = 0;
     spawned._object    = GameObjectHandle::make( 40, 0 );
     listSpawned.push_back( spawned );
     SW_EXPECT_TRUE( view.findHandle( propID ) == GameObjectHandle::make( 40, 0 ) );
+    view.collectHandles( mapHandle );
+    SW_EXPECT_TRUE( mapHandle[propID] == GameObjectHandle::make( 40, 0 ) );
     SW_EXPECT_FALSE( view.findHandle( kSequenceNoBinding ).isValid() );
     SW_EXPECT_FALSE( view.findHandle( 99 ).isValid() );
 }

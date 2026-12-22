@@ -20,8 +20,6 @@ namespace sw::editor
         {
             /** @brief 새 항목의 길이(프레임)입니다. 타임라인이 더 짧으면 타임라인 끝까지입니다. */
             static constexpr int32 kNewItemFrameLength = 10;
-            /** @brief 항목 번호를 돌려주는 명령이 "만들지 않았다" 를 알리는 값입니다. */
-
             /** @brief 목록에 @p name 이 있으면 true 입니다(항목 · 트랙은 둘 다 `_name` 을 듭니다). */
             template <typename TEntry>
             [[nodiscard]] static bool isNameTaken( const vector<TEntry>& listEntry, string_view name )
