@@ -36,8 +36,11 @@ namespace sw
      * @brief 손으로 읽는 데이터 파일 하나를 어디서 읽는지입니다. `CharacterDataReader::loadStaged` 가 받는다.
      * @details 만드는 쪽이 가진 id · 글을 가리키기만 하므로 부르는 식 안에서 만들어 넘긴다.
      */
-    struct CharacterDataSource
+    class CharacterDataSource
     {
+        friend class CharacterDataReader;
+
+    public:
         /** @brief 에셋 id 로 읽습니다(덮어쓰기 층 · 다시 읽기 기록을 받는다). */
         static CharacterDataSource fromAsset( const AssetID& assetID ) { return { assetID.view(), &assetID, {}, false }; }
         /** @brief 부르는 쪽이 이미 읽은 에셋 @p assetID 의 글을 읽습니다(펼치기 전 글의 `_base` 를 따로 보는 종류). */
@@ -45,10 +48,21 @@ namespace sw
         /** @brief 떼어 낸 글을 읽습니다(테스트 · 에디터 미리 보기). @p sourceName 은 로그에 찍는 이름입니다. */
         static CharacterDataSource fromDetachedText( string_view text, string_view sourceName ) { return { sourceName, nullptr, text, true }; }
 
-        string_view    _sourceName; ///< 로그에 찍는 이름
-        const AssetID* _pAssetID;   ///< 에셋이면 그 id, 떼어 낸 글이면 nullptr
-        string_view    _text;       ///< `_bHasText` 일 때 읽을 글
-        bool           _bHasText;   ///< false 면 에셋 파일을 읽는다
+    private:
+        /** @brief 네 칸의 짝이 맞아야 해서 팩터리만 만든다 */
+        CharacterDataSource( string_view sourceName, const AssetID* pAssetID, string_view text, bool bHasText )
+            : _sourceName{ sourceName }
+            , _pAssetID{ pAssetID }
+            , _text{ text }
+            , _bHasText{ bHasText ? SW_TRUE : SW_FALSE }
+        {
+        }
+
+    private:
+        string_view    _sourceName;   ///< 로그에 찍는 이름
+        const AssetID* _pAssetID;     ///< 에셋이면 그 id, 떼어 낸 글이면 nullptr
+        string_view    _text;         ///< `_bHasText` 일 때 읽을 글
+        uint8          _bHasText : 1; ///< 0 이면 에셋 파일을 읽는다
     };
 
     /**

@@ -68,6 +68,7 @@ namespace sw
     SurfaceMask::SurfaceMask()
         : _listTexel{}
         , _revision{ 0 }
+        , _peakValue{ 0.0f }
         , _resolution{ 0 }
     {
     }
@@ -76,6 +77,7 @@ namespace sw
     {
         ++_revision;
         _resolution = resolution;
+        _peakValue  = 0.0f;
         _listTexel.assign( static_cast<size_t>( resolution ) * resolution, 0.0f );
     }
 
@@ -113,7 +115,10 @@ namespace sw
             }
         }
         if ( changedCount > 0 )
+        {
             ++_revision;
+            _peakValue = MathUtil::max( _peakValue, value );
+        }
         return changedCount;
     }
 
@@ -129,16 +134,16 @@ namespace sw
 
     void SurfaceMask::decay( float32 amount )
     {
-        if ( amount <= 0.0f )
+        // 칠한 적 없거나 다 마른 마스크는 셀을 훑지 않는다(부품 × 채널마다 매 프레임 감쇠가 온다)
+        const bool bNothingToDecay = amount <= 0.0f || _peakValue <= 0.0f;
+        if ( bNothingToDecay )
             return;
-        bool bChanged = false;
         for ( float32& texel : _listTexel )
         {
-            bChanged = bChanged || texel > 0.0f;
-            texel    = MathUtil::max( 0.0f, texel - amount );
+            texel = MathUtil::max( 0.0f, texel - amount );
         }
-        if ( bChanged )
-            ++_revision;
+        _peakValue = MathUtil::max( 0.0f, _peakValue - amount );
+        ++_revision;
     }
 } // namespace sw
 

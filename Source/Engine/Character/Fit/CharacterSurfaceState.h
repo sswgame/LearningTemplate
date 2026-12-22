@@ -131,6 +131,7 @@ namespace sw
     private:
         vector<float32> _listTexel;
         uint32          _revision;
+        float32         _peakValue; ///< 셀 값의 상한. 0 이면 모든 셀이 0 이다
         uint16          _resolution;
     };
 } // namespace sw

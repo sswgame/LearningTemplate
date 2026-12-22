@@ -30,7 +30,7 @@ namespace sw
 
     bool CharacterDataReader::openRoot( XMLDocument& outDocument, const CharacterDataSource& source, const utf8* pRootName, XMLNode& outRoot )
     {
-        if ( source._bHasText == false )
+        if ( source._bHasText == SW_FALSE )
             return reportRootStatus( outDocument, XMLReadUtil::loadRoot( outDocument, *source._pAssetID, pRootName, outRoot ), pRootName );
         if ( source._pAssetID != nullptr )
             return reportRootStatus( outDocument, XMLReadUtil::parseAssetRoot( outDocument, source._text, *source._pAssetID, pRootName, outRoot ), pRootName );

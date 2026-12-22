@@ -74,7 +74,8 @@ namespace sw
         PairedAnimationSystem::getOrCreate( *pManager ).registerUser();
         _bSystemUser = SW_TRUE;
         // 복원한 세션은 스스로 시작하지 않고 실린 진행에서 잇는다. 참가자의 클립을 읽는 중이면 첫 틱부터 다시 시도한다(`onStateApplied`).
-        const bool bHeld = _restore.hasHeldBytes();
+        _startRetryFrames = 0;
+        const bool bHeld  = _restore.hasHeldBytes();
         (void)_restore.open( *this );
         if ( bHeld == false )
             setStartPending( _bStartOnPlay != 0 );
@@ -122,7 +123,8 @@ namespace sw
         PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
         if ( pSystem != nullptr && _sessionID != 0 )
             pSystem->dropSession( _sessionID );
-        _sessionID = 0;
+        _sessionID        = 0;
+        _startRetryFrames = 0; // 되감기 · 복원은 새 대기다 — 앞서 센 틱이 상한을 앞당기지 않는다
         (void)resumeHeldSession();
         setStartPending( _resumeSnapshotBytes.empty() == false );
     }

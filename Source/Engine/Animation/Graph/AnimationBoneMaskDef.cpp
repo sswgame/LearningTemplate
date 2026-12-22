@@ -3,6 +3,7 @@
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 
 #include "Core/Base/Constants.h"
+#include "Core/Base/ReadResult.h"
 #include "Core/Log/Logger.h"
 
 #include "Engine/Animation/Graph/AnimationGraphParams.h"
@@ -100,27 +101,30 @@ namespace sw
 
     bool AnimationBoneMaskDef::loadFromAsset( const AssetID& assetID )
     {
-        const string_view path = assetID.view();
-        _listEntry.clear();
-        ValidationContext context( path );
-        XMLDocument       doc;
-        if ( path.empty() || doc.loadAsset( assetID ) == false )
+        // 새 값에 읽고 성공할 때만 옮긴다 — 다시 읽기가 실패해도 지금 마스크가 남는다
+        return StagedRead::into( *this, [&]( AnimationBoneMaskDef& staged )
         {
-            context.addError( "AnimationBoneMask.BoneMaskFileCould", "the bone mask file could not be read" );
-            return context.report();
-        }
-        const XMLNode root   = doc.getRoot( "AnimationBoneMaskDef" );
-        const bool    bShape = root.isValid() && XMLFields::readProperties<AnimationBoneMaskFileShape>( root, context )._bValid;
-        if ( bShape == false || XMLFields::hasOnlyFieldChildren<AnimationBoneMaskFileShape>( root, context ) == false )
-        {
-            context.addError( "AnimationBoneMask.BoneMaskFileMust", "the bone mask file must be an <AnimationBoneMaskDef> element" );
-            return context.report();
-        }
-        const bool bParsed = parseObject( root, context );
-        if ( context.report() == false || bParsed == false )
-            return false;
-        _filePath = string{ path };
-        return true;
+            const string_view path = assetID.view();
+            ValidationContext context( path );
+            XMLDocument       doc;
+            if ( path.empty() || doc.loadAsset( assetID ) == false )
+            {
+                context.addError( "AnimationBoneMask.BoneMaskFileCould", "the bone mask file could not be read" );
+                return context.report();
+            }
+            const XMLNode root   = doc.getRoot( "AnimationBoneMaskDef" );
+            const bool    bShape = root.isValid() && XMLFields::readProperties<AnimationBoneMaskFileShape>( root, context )._bValid;
+            if ( bShape == false || XMLFields::hasOnlyFieldChildren<AnimationBoneMaskFileShape>( root, context ) == false )
+            {
+                context.addError( "AnimationBoneMask.BoneMaskFileMust", "the bone mask file must be an <AnimationBoneMaskDef> element" );
+                return context.report();
+            }
+            const bool bParsed = staged.parseObject( root, context );
+            if ( context.report() == false || bParsed == false )
+                return false;
+            staged._filePath = string{ path };
+            return true;
+        } );
     }
 
     void AnimationBoneMaskDef::writeObject( const XMLNode& element ) const

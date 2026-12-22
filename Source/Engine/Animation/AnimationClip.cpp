@@ -306,9 +306,20 @@ namespace sw
             uint32     codecTrackCount = 0;
             const bool bTracksMatch    = pCodec != nullptr && pCodec->readTrackCount( staged.getCodecData(), staged._codecByteCount, codecTrackCount ) &&
                                       codecTrackCount == staged._listTrackName.size();
-            const bool bRootInRange   = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
-            const bool bValidHeader   = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
-            const bool bMalformedClip = reader.isFullyRead() == false || bTracksMatch == false || bRootInRange == false || bValidHeader == false || bValidNotifyLength == false;
+            const bool bRootInRange = constant::invalid_index::kInt32 <= staged._rootMotionTrack && staged._rootMotionTrack < static_cast<int32>( staged._listTrackName.size() );
+            const bool bValidHeader = durationSeconds >= 0.0f && Duration::fromKeyUnit( durationSeconds, constant::time::kNanosecondsPerSecond, staged._duration );
+            // 커브 평가(`AnimationClipCurve::evaluate`)는 키 시각이 오름차순이라고 믿는다. NaN 도 여기서 진다.
+            bool bCurveTimesSorted = true;
+            for ( const AnimationClipCurve& curve : staged._listCurve )
+            {
+                for ( size_t keyIndex = 1; keyIndex < curve._listKey.size(); ++keyIndex )
+                {
+                    bCurveTimesSorted = bCurveTimesSorted && curve._listKey[keyIndex - 1]._time <= curve._listKey[keyIndex]._time;
+                }
+            }
+            const bool bBadHeader     = bTracksMatch == false || bRootInRange == false || bValidHeader == false;
+            const bool bBadBody       = bValidNotifyLength == false || bCurveTimesSorted == false;
+            const bool bMalformedClip = reader.isFullyRead() == false || bBadHeader || bBadBody;
             if ( bMalformedClip )
             {
                 SW_LOG_ERROR_ID( "AnimationClip.AnimationClipMalformed", "Animation clip '%#' is malformed", sourceLabel );

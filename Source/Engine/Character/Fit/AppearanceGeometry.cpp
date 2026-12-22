@@ -386,6 +386,9 @@ namespace sw
                                                vector<uint32>* pOutListVertexRemap )
     {
         outGeometry.clear();
+        // 아래는 인덱스와 모프 델타를 정점 번호로 바로 읽는다
+        if ( SW_ENSURE( source.isValid(), "AppearanceGeometry::extractTriangles: source arrays do not match" ) == false )
+            return;
         outGeometry._listGroupName   = source._listGroupName;
         const uint32   vertexCount   = source.getVertexCount();
         const uint32   triangleCount = MathUtil::min( source.getTriangleCount(), static_cast<uint32>( listTriangleSelected.size() ) );
@@ -471,6 +474,8 @@ namespace sw
 
     void AppearanceGeometry::appendGeometry( AppearanceGeometry& inoutTarget, const AppearanceGeometry& source, uint16 trianglePart )
     {
+        if ( SW_ENSURE( source.isValid(), "AppearanceGeometry::appendGeometry: source arrays do not match" ) == false )
+            return;
         const uint32 baseVertex        = inoutTarget.getVertexCount();
         const uint32 sourceVertexCount = source.getVertexCount();
         const uint32 targetTriangles   = inoutTarget.getTriangleCount();

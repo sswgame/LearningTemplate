@@ -297,6 +297,14 @@ namespace sw
                 CharacterMeshUtil::makeMorphedWeldedGeometry( *part._pMesh, vector_reference<const BodyMorphWeight>( listPartWeight[partIndex].data(), listPartWeight[partIndex].size() ),
                                                               listMorphed[partIndex] );
             }
+            // 고리 본과 보정 정점은 이 캐릭터의 본 · 이 부품의 형상에서만 판정할 수 있다
+            ValidationContext fitIssues;
+            if ( part._pFitData->validate( &bindBones, &listMorphed[partIndex], fitIssues ) == false )
+            {
+                Internal::appendReportFormat( outReport, "part '%#' fit data %#", part._name.c_str(), fitIssues.joinMessages().c_str() );
+                bValid = false;
+                continue;
+            }
             input._listPart.push_back( FitPartInput{ part._name, &listMorphed[partIndex], part._pFitData } );
             listInputPart.push_back( static_cast<uint32>( partIndex ) );
         }

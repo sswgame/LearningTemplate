@@ -55,13 +55,10 @@ namespace sw
     {
         ++_frame;
         // 보관 프레임 밖의 기록을 앞에서부터 버린다(기록은 프레임 순으로 쌓인다).
-        size_t dropCount = 0;
-        while ( dropCount < _listRecord.size() && _frame - _listRecord[dropCount]._frame > kKeepFrameCount )
+        while ( _listRecord.empty() == false && _frame - _listRecord.front()._frame > kKeepFrameCount )
         {
-            ++dropCount;
+            _listRecord.pop_front();
         }
-        if ( dropCount > 0 )
-            _listRecord.erase( _listRecord.begin(), _listRecord.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
     }
 
     SceneFrameAccess MeleeSweepHistory::getFrameAccess() const

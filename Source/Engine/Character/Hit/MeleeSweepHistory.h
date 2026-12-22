@@ -15,6 +15,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
@@ -121,7 +122,7 @@ namespace sw
                                                MeleeClaimResult& outResult ) const;
 
     private:
-        vector<SweepRecord> _listRecord;
-        uint32              _frame;
+        deque<SweepRecord> _listRecord; ///< 프레임 순. 낡은 것을 앞에서 버린다
+        uint32             _frame;
     };
 } // namespace sw
