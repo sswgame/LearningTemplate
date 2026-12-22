@@ -14,7 +14,7 @@ dex 로 바꾸는 d8, 매니페스트를 이진 XML 로 바꾸고 자산을 담�
 | manifest | (이 스크립트) | `cmake/Templates/AndroidManifest.xml` 틀을 `Config/Environment/android_package.json` 값으로 채운다 |
 | java | javac | `Source/Engine/Window/Android/Java/**/*.java` 를 android.jar 위에서 Java 8 바이트코드로(d8 이 최소 API 에 맞춰 내린다) |
 | dex | d8 | 클래스 파일을 `classes.dex` 로(`--release`, `--min-api` = 프리셋 최소 API) — APK 뿌리에 넣는다 |
-| link | aapt2 | 이진 매니페스트 + `assets/Packs/*.pack`(압축하지 않는다 — AAsset 으로 바로 읽는다) |
+| link | aapt2 | 이진 매니페스트 + `assets/Packs/<하위 폴더>/*.pack`(압축하지 않는다 — AAsset 으로 바로 읽는다) |
 | native | (zipfile) | `lib/<ABI>/lib<이름>.so` 를 압축하지 않고 넣는다(`extractNativeLibs=false` — 설치가 풀지 않고 APK 에서 바로 연다) |
 | align | zipalign | 압축하지 않은 항목 4 바이트, .so 는 페이지(`page_size_kb`, Android 15 의 16KB 페이지 기기) 경계 |
 | sign | keytool · apksigner | 디버그 키(`debug_keystore`, build/ 아래 — 저장소에 두지 않는다)로 서명하고 검증 |
@@ -289,9 +289,10 @@ def make_apk(game: str, preset_name: str, build_dir: Path, packs_dir: Path, proj
     work_dir = build_dir / "Apk" / game
     shutil.rmtree(work_dir, ignore_errors=True)
     asset_pack_dir = work_dir / "assets" / PACK_FOLDER_NAME
-    asset_pack_dir.mkdir(parents=True)
     for pack in list_pack:
-        shutil.copy2(pack, asset_pack_dir / pack.name)
+        destination = asset_pack_dir / pack.relative_to(packs_dir)   # `Bin/Packs` 와 같은 하위 폴더 배치
+        destination.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(pack, destination)
     manifest = work_dir / "AndroidManifest.xml"
     manifest.write_text(render_manifest((project_root / MANIFEST_TEMPLATE_PATH).read_text(encoding="utf-8"), settings), encoding="utf-8")
 

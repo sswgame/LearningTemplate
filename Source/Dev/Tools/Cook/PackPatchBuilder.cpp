@@ -12,6 +12,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetPaths.h"
+#include "Engine/Content/Pack/PackChunkManifest.h"
 #include "Engine/Content/Pack/PackReader.h"
 
 namespace sw
@@ -33,7 +34,8 @@ namespace sw
             };
 
             /**
-             * @brief 폴더의 기본 팩을 모두 열어 파일마다 전체 경로 · 내용 해시 · 있는 팩을 모읍니다. 패치 목록이 있는 폴더는 거절합니다.
+             * @brief 팩 폴더의 도메인 폴더 · `chunks/` 의 팩(`PackFolderLayout`)을 모두 열어 파일마다 전체 경로 · 내용 해시 · 있는 팩을 모읍니다. 패치 목록이 있는 폴더는 거절합니다.
+             *        청크 목록 항목은 세지 않는다 — 런타임은 설치된 기본 팩의 목록만 읽고 패치로 바꾸지 않는다.
              * @param outListReader 연 팩(@p outListPackPath 차례). 바뀐 파일을 쓰는 쪽(`writeChangedFiles`)이 다시 열지 않고 읽는다
              */
             [[nodiscard]] static bool scanPacks( const AbsolutePath& packsFolder, vector<AbsolutePath>& outListPackPath, vector<PackReader>& outListReader, vector<Source>& outListSource )
@@ -52,7 +54,6 @@ namespace sw
                     SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderCouldNot", "Pack folder '%#' could not be listed completely", packsFolder.str() );
                     return false;
                 }
-                VectorUtil::sort( listFile );
                 for ( const AbsolutePath& file : listFile )
                 {
                     if ( StringUtil::endsWith( file.str(), PackPatchManifest::kExtension, TextCase::IgnoreCase ) )
@@ -60,9 +61,21 @@ namespace sw
                         SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderHoldsPatch", "Pack folder '%#' holds the patch %# - give the base packs of the build, not a patched install", packsFolder.str(), file.str() );
                         return false;
                     }
-                    if ( StringUtil::endsWith( file.str(), kPackExtension, TextCase::IgnoreCase ) )
-                        outListPackPath.push_back( file );
                 }
+                vector<AbsolutePath> listSubFolder{ packsFolder.join( PackFolderLayout::kChunkFolder ) };
+                for ( const utf8* pDomainFolder : PackFolderLayout::kArrDomainFolder )
+                {
+                    listSubFolder.push_back( packsFolder.join( pDomainFolder ) );
+                }
+                for ( const AbsolutePath& folder : listSubFolder )
+                {
+                    if ( FileUtil::isFolder( folder ) && FileUtil::collectFiles( folder, kPackExtension, outListPackPath, ScanDepth::TopOnly ) == false )
+                    {
+                        SW_LOG_ERROR_ID( "PackPatchBuilder.PackFolderCouldNot", "Pack folder '%#' could not be listed completely", folder.str() );
+                        return false;
+                    }
+                }
+                VectorUtil::sort( outListPackPath );
                 for ( size_t packIndex = 0; packIndex < outListPackPath.size(); ++packIndex )
                 {
                     PackReader reader;
@@ -83,6 +96,8 @@ namespace sw
                     vector<uint8> bytes; // 파일마다 다시 할당하지 않는다(`readFile` 이 비우고 용량은 둔다)
                     for ( const string& pathInPack : listPathInPack )
                     {
+                        if ( pathInPack == PackChunkManifest::kEntryName || pathInPack == PackChunkManifest::kSignatureEntryName )
+                            continue;
                         if ( reader.readFile( pathInPack, ByteRange::whole(), bytes ) == false )
                         {
                             SW_LOG_ERROR_ID( "PackPatchBuilder.PackCouldNotRead", "Pack '%#' could not read '%#'", outListPackPath[packIndex].str(), pathInPack );

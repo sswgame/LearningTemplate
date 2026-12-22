@@ -3,11 +3,9 @@
 #include "Engine/Content/Pack/PackManager.h"
 
 #include "Core/Algorithm/CompareUtil.h"
-#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/expected.h"
-#include "Core/Container/unordered_set.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
 #include "Core/Hash/Hash.h"
@@ -47,13 +45,6 @@ namespace sw
             {
                 return std::any_of( listMountedPack.begin(), listMountedPack.end(), [relativePath]( const MountedPack& mounted )
                 { return findPathInDomainPack( mounted, relativePath ).empty() == false; } );
-            }
-
-            /** @brief @p packPath 가 패치 목록이 가리키는 패치 팩이면 true 입니다(파일 이름 비교, 대소문자 무시). */
-            static bool isPatchPackFile( const string& packPath, const unordered_set<string>& uniquePatchFileNameLower )
-            {
-                const string_view fileName = PathText::getFileNamePart( packPath );
-                return ContainerUtil::contains( uniquePatchFileNameLower, StringUtil::toLower( fileName ) );
             }
 
             /**
@@ -191,77 +182,41 @@ namespace sw
                 }
                 return false;
             }
-
-            /**
-             * @brief 서명 채널의 청크 목록 바이트를 읽습니다. 파일 바이트 그대로를 옆의 분리 서명(`<목록>.sig`)과 신뢰 키로 확인한 뒤에야 돌려줍니다.
-             * @details 확인은 고르기 전에 한다. 서명 없는 목록이 미룰 팩을 정하면 기동 필수 팩을 빼거나 씬이 엉뚱한 청크를 기다리게 할 수 있다.
-             *          서명이 없거나 틀리면 이유를 남기고 false 입니다.
-             */
-            [[nodiscard]] static bool tryReadSignedChunkBytes( const IContentFileSource& source, const DiskPath& path, const PackPatchTrust& trust, vector<uint8>& outBytes )
-            {
-                outBytes.clear();
-                vector<uint8> bytes;
-                if ( source.readFile( path, ByteRange::whole(), bytes ) == false )
-                    return false;
-                const DiskPath signaturePath = path.appendSuffix( PackChunkManifest::kSignatureSuffix );
-                string         signatureHex;
-                if ( source.isFile( signaturePath ) == false || source.readTextFile( signaturePath, signatureHex ) == false )
-                {
-                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnsigned", "Pack chunk manifest '%#' has no signature '%#' but this build accepts only signed pack lists", path.str(), signaturePath.str() );
-                    return false;
-                }
-                const string_view        payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
-                const PackSignatureCheck check = PackSignature::verify( trust.getProvider(), trust.getPublicKey(), payload, signatureHex );
-                if ( check != PackSignatureCheck::Verified )
-                {
-                    const utf8* pReason = check == PackSignatureCheck::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureCheck::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
-                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestSignature", "Pack chunk manifest '%#' signature %#", path.str(), pReason );
-                    return false;
-                }
-                outBytes = std::move( bytes );
-                return true;
-            }
         };
     } // namespace
 } // namespace sw
 
 namespace sw
 {
-    bool PackFolderScan::readFolder( const AbsolutePath& packsFolder, const PackPatchTrust* pTrust, PackFolderScan& outScan )
+    bool PackFolderScan::readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan )
     {
         outScan                          = PackFolderScan{};
         const IContentFileSource& source = IContentFileSource::getCurrent();
         if ( packsFolder.empty() || source.isFolder( packsFolder ) == false )
             return false;
 
-        if ( source.collectFiles( packsFolder, outScan._listFile ) == false )
+        // 일부 팩만 마운트하면 빠진 팩의 파일이 아래 팩 판으로 조용히 바뀐다. 다 훑지 못하면 아무것도 마운트하지 않는다.
+        vector<DiskPath> listRootFile;
+        bool             bListed = source.collectFiles( packsFolder, listRootFile );
+        for ( const utf8* pFolder : PackFolderLayout::kArrDomainFolder )
         {
-            // 일부 팩만 마운트하면 빠진 팩의 파일이 아래 팩 판으로 조용히 바뀐다. 아무것도 마운트하지 않는다.
+            const AbsolutePath domainFolder = packsFolder.join( pFolder );
+            if ( bListed && source.isFolder( domainFolder ) )
+                bListed = source.collectFiles( domainFolder, outScan._listDomainFile );
+        }
+        if ( bListed == false )
+        {
             SW_LOG_ERROR_ID( "PackManager.PackFolderCouldNot", "Pack folder '%#' could not be listed completely - no pack is mounted", packsFolder.str() );
             return false;
         }
-        if ( outScan._listFile.empty() )
+        if ( outScan._listDomainFile.empty() )
             return false;
         outScan._packsFolder = packsFolder;
 
-        // 목록을 하나라도 못 읽으면 어느 팩이 미루는 청크 · 패치인지 모르므로 아무것도 마운트하지 않는다.
-        for ( const DiskPath& candidatePath : outScan._listFile )
+        // 패치 목록을 하나라도 못 읽으면 설치본이 어느 판인지 모르므로 아무것도 마운트하지 않는다.
+        for ( const DiskPath& candidatePath : listRootFile )
         {
-            const string&     candidate = candidatePath.str();
-            const string_view fileName  = PathText::getFileNamePart( candidate );
-            if ( PackChunkManifest::isFileName( fileName ) )
-            {
-                // 도메인마다 한 파일이다. 씬이 다른 도메인의 청크를 가리키므로 모두 합친다(같은 청크 · 씬이 두 파일에 있으면 오류).
-                vector<uint8>     bytes;
-                PackChunkManifest domainManifest;
-                const bool        bRead   = pTrust != nullptr ? PackManagerInternal::tryReadSignedChunkBytes( source, candidatePath, *pTrust, bytes ) : source.readFile( candidatePath, ByteRange::whole(), bytes );
-                const bool        bParsed = bRead && domainManifest.readFromBytes( bytes.data(), bytes.size(), candidate );
-                if ( bParsed == false || outScan._chunkManifest.merge( domainManifest, candidate ) == false )
-                {
-                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnreadable", "Pack chunk manifest '%#' could not be read - no pack is mounted", candidate );
-                    return false;
-                }
-            }
+            const string& candidate = candidatePath.str();
             if ( StringUtil::endsWith( candidate, PackPatchManifest::kExtension, TextCase::IgnoreCase ) )
             {
                 vector<uint8> bytes;
@@ -338,6 +293,15 @@ namespace sw
         return mountReader( packFilePath, priority, vector<uint64>{}, false, nullptr );
     }
 
+    bool PackManager::isInstalledPackPath( const DiskPath& packPath ) const
+    {
+        const DiskPath folder = packPath.getParent();
+        if ( folder.isSamePath( _packsFolder ) || folder.isSamePath( _packsFolder.join( PackFolderLayout::kChunkFolder ) ) )
+            return true;
+        return std::any_of( std::begin( PackFolderLayout::kArrDomainFolder ), std::end( PackFolderLayout::kArrDomainFolder ), [this, &folder]( const utf8* pDomainFolder )
+        { return folder.isSamePath( _packsFolder.join( pDomainFolder ) ); } );
+    }
+
     bool PackManager::mountChunkPack( string_view packFileName )
     {
         const PackChunkPackFile* pPack = _chunkManifest.findPackFile( packFileName );
@@ -346,7 +310,7 @@ namespace sw
             SW_LOG_ERROR_ID( "PackManager.ChunkPackNotListed", "Chunk pack '%#' is not in the chunk manifest - not mounted", packFileName );
             return false;
         }
-        const AbsolutePath packPath = makePackPath( pPack->_fileName );
+        const AbsolutePath packPath = makeChunkPackPath( pPack->_fileName );
         // 신뢰 상태는 사본으로 본다(`verifyPatchSignatures` 와 같은 규칙). 제공자가 내려간 뒤에는 서명 채널의 청크를 신뢰 없이 붙이지 않는다.
         PatchTrustState state;
         {
@@ -727,22 +691,12 @@ namespace sw
 
     expected<void> PackManager::mountPackFolder( const PackFolderScan& scan )
     {
-        // 청크 목록에 든 팩은 씬을 열 때 마운트한다(`PackChunkLoader`). 패치 목록이 가리키는 팩은 지움 목록과 함께 사슬 순서로 따로 마운트한다.
+        // 도메인 폴더의 팩만 마운트한다. `chunks/` 의 팩은 씬을 열 때(`PackChunkLoader`), 팩 폴더 바로 아래의 패치 팩은 지움 목록과 함께 사슬 순서로 마운트한다.
         const vector<PackPatchManifest>& listManifest = scan._listPatchManifest;
-        // 패치 팩 이름(대소문자 무시)을 한 번 색인한다 — 팩 파일마다 패치 목록을 훑지 않는다(팩 수 × 쌓인 패치 수).
-        unordered_set<string> uniquePatchFileNameLower;
-        for ( const PackPatchManifest& manifest : listManifest )
+        vector<DiskPath>                 listMountedPath;
+        for ( const DiskPath& candidatePath : scan._listDomainFile )
         {
-            uniquePatchFileNameLower.insert( StringUtil::toLower( manifest._packFileName.c_str() ) );
-        }
-        vector<DiskPath> listMountedPath;
-        for ( const DiskPath& candidatePath : scan._listFile )
-        {
-            const string& packPath = candidatePath.str();
-            if ( PathText::hasAnyExtension( packPath, { ".pack", ".swpk" } ) == false || PackManagerInternal::isPatchPackFile( packPath, uniquePatchFileNameLower ) )
-                continue;
-            const string_view packFileName = PathText::getFileNamePart( packPath );
-            if ( scan._chunkManifest.isDeferredPack( packFileName ) )
+            if ( PathText::hasAnyExtension( candidatePath.str(), { ".pack", ".swpk" } ) == false )
                 continue;
 
             if ( mountPack( candidatePath ) ) // 우선순위는 팩의 마운트 도메인으로 정한다(`mountReader`)
@@ -762,7 +716,10 @@ namespace sw
         }
         if ( missingDomains.empty() == false )
             SW_LOG_ERROR_ID( "PackManager.RequiredPackDomainMissing", "Pack folder %# did not mount the required domain(s) %# - no pack is mounted", scan._packsFolder.str(), missingDomains );
-        const bool bComplete = missingDomains.empty() && ( listManifest.empty() || mountPatchChain( scan, listMountedPath ) );
+        // 청크 목록은 패치를 얹기 전에 기본 팩에서 읽는다.
+        PackChunkManifest chunkManifest;
+        const bool        bManifestRead = missingDomains.empty() && readChunkManifests( listMountedPath, chunkManifest );
+        const bool        bComplete     = bManifestRead && ( listManifest.empty() || mountPatchChain( scan, listMountedPath ) );
         if ( bComplete == false )
         {
             for ( const DiskPath& mountedPath : listMountedPath )
@@ -771,12 +728,76 @@ namespace sw
             }
             if ( missingDomains.empty() == false )
                 return unexpected( Error{ ErrorKind::NotFound, "a required pack domain did not mount", missingDomains.c_str() } );
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the pack patch chain could not be applied", scan._packsFolder.str().c_str() } );
+            const utf8* pReason = bManifestRead ? "the pack patch chain could not be applied" : "the pack chunk manifest could not be read";
+            return unexpected( Error{ ErrorKind::InvalidArgument, pReason, scan._packsFolder.str().c_str() } );
         }
         // 폴더 · 청크 목록은 성공한 뒤에만 받는다. 실패한 폴더의 목록으로 청크를 받으러 가지 않게.
         _packsFolder   = scan._packsFolder;
-        _chunkManifest = scan._chunkManifest;
+        _chunkManifest = std::move( chunkManifest );
         return {};
+    }
+
+    bool PackManager::readChunkManifests( const vector<DiskPath>& listMountedPath, PackChunkManifest& outManifest ) const
+    {
+        outManifest = PackChunkManifest{};
+        PatchTrustState                state;
+        vector<shared_ptr<PackReader>> listReader;
+        {
+            ScopedLock<mutex> lock{ _vfsMutex };
+            state = _patchTrust;
+            for ( const MountedPack& mounted : _listMountedPack )
+            {
+                const bool bMountedHere = mounted._pReader != nullptr && std::any_of( listMountedPath.begin(), listMountedPath.end(), [&mounted]( const DiskPath& path )
+                { return mounted._pReader->isPackPath( path ); } );
+                if ( bMountedHere )
+                    listReader.push_back( mounted._pReader );
+            }
+        }
+
+        for ( const shared_ptr<PackReader>& pReader : listReader )
+        {
+            if ( pReader->hasFile( PackChunkManifest::kEntryName ) == false )
+                continue;
+            const string  packPath = pReader->getPackPath().str();
+            vector<uint8> bytes;
+            if ( pReader->readFile( PackChunkManifest::kEntryName, ByteRange::whole(), bytes ) == false )
+            {
+                SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnreadable", "Pack chunk manifest in '%#' could not be read - no pack is mounted", packPath );
+                return false;
+            }
+            // 서명 확인은 읽기 전에 한다. 서명 없는 목록이 청크의 색인 요약을 정하면 바꾼 청크를 그대로 마운트한다.
+            if ( state._bRetired == SW_TRUE )
+            {
+                SW_LOG_ERROR_ID( "PackManager.ChunkTrustProviderRetired", "Pack chunk manifest in '%#' cannot be checked - the crypto provider is gone", packPath );
+                return false;
+            }
+            if ( state._trust.has_value() )
+            {
+                string signatureHex;
+                if ( pReader->hasFile( PackChunkManifest::kSignatureEntryName ) == false || pReader->readTextFile( PackChunkManifest::kSignatureEntryName, signatureHex ) == false )
+                {
+                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnsigned", "Pack chunk manifest in '%#' has no signature '%#' but this build accepts only signed pack lists", packPath, PackChunkManifest::kSignatureEntryName );
+                    return false;
+                }
+                const string_view        payload{ reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() };
+                const PackSignatureCheck check = PackSignature::verify( state._trust->getProvider(), state._trust->getPublicKey(), payload, signatureHex );
+                if ( check != PackSignatureCheck::Verified )
+                {
+                    const utf8* pReason = check == PackSignatureCheck::Malformed ? "is not 128 lowercase hex digits" : ( check == PackSignatureCheck::WrongKey ? "cannot be checked - the trusted key is not ES256" : "does not verify with the trusted key" );
+                    SW_LOG_ERROR_ID( "PackManager.ChunkManifestSignature", "Pack chunk manifest in '%#' signature %#", packPath, pReason );
+                    return false;
+                }
+            }
+            // 씬이 다른 도메인의 청크를 가리키므로 모두 합친다(같은 청크 · 씬이 두 목록에 있으면 오류).
+            PackChunkManifest domainManifest;
+            const bool        bMerged = domainManifest.readFromBytes( bytes.data(), bytes.size(), packPath ) && outManifest.merge( domainManifest, packPath );
+            if ( bMerged == false )
+            {
+                SW_LOG_ERROR_ID( "PackManager.ChunkManifestUnreadable", "Pack chunk manifest in '%#' could not be read - no pack is mounted", packPath );
+                return false;
+            }
+        }
+        return true;
     }
 
     bool PackManager::setPatchTrust( const PackPatchTrust& trust )

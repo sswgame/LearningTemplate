@@ -35,7 +35,7 @@
 - **쿠킹은 닿는 것만 담는다**(`PackReachability`). 코드가 경로를 조립해 읽는 파일은 뿌리(`_cookRules` · `<RequiredData>` · `SW_ASSET_COOK_ROOT`)나 곁 파일(`SW_ASSET_COMPANION`)로 선언한다. 안 하면 배포에서 빠진다.
 - 에셋 정체성은 GUID(글 칸은 `guid:`), 내용 변경은 내용 해시이고 한 값에 두지 않는다. 형식 판 올림으로 GUID 를 넣지 않는다(`asset-ids --fix` 가 쓴다). 사람은 `.meta` · 머리를 만지지 않는다. 저장 입구를 지나지 않는 `FileUtil::writeFile` 은 머리를 잃으니, 생성물 바이트 비교 검사가 있는 도구는 `AssetGUIDHeader::carryOver` 를 쓴다. 옮기기 · 지우기는 [FolderLayout](FolderLayout.md) "콘텐츠".
 
-- **배포 팩 폴더에 평문 메타 파일을 두지 않는다**(사용자 결정 2026-12-18). 패키지에는 `.pack` 과 분리 서명만 담고, 청크 목록 · 패치 목록 · 빌드 기록은 팩 안이나 바이너리 형식으로 둔다(유니티 6 Addressables 의 바이너리 카탈로그).
+- **배포 팩 폴더에 평문 메타 파일을 두지 않는다**(사용자 결정 2026-12-18). 팩 폴더는 `engine/` · `common/` · `game/` · `dlc/`(도메인 첫 마디)와 `chunks/`(씬을 열 때 올리는 팩)로 나눈다(`PackFolderLayout`). 패키지에는 `.pack` 과 빌드 기록 `base.packbuild` 만 담고, 청크 목록과 그 분리 서명은 도메인 기본 팩 안의 항목이다. 패치 목록(`.packpatch`)과 빌드 기록은 팩 밖 바이너리다(패치 목록은 그 팩의 서명을 담고, 빌드 기록은 모든 기본 팩에서 나온다).
 
 ## 데이터 파일 읽기
 

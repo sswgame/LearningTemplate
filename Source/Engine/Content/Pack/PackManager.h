@@ -46,22 +46,21 @@ namespace sw
     struct SW_API PackFolderScan
     {
         AbsolutePath              _packsFolder{};        ///< 훑은 팩 폴더
-        vector<DiskPath>          _listFile{};           ///< 폴더의 모든 파일(팩 · 목록)
-        PackChunkManifest         _chunkManifest{};      ///< 도메인마다의 `<줄기>.packchunks` 를 모두 합친 것
-        vector<PackPatchManifest> _listPatchManifest{};  ///< 폴더의 패치 목록(`*.packpatch`)
+        vector<DiskPath>          _listDomainFile{};     ///< 도메인 폴더(`PackFolderLayout::kArrDomainFolder`)의 파일. 기동 때 마운트하는 팩은 여기서만 고른다
+        vector<PackPatchManifest> _listPatchManifest{};  ///< 팩 폴더 바로 아래의 패치 목록(`*.packpatch`)
         optional<PackBuildRecord> _installedBuild{};     ///< 설치된 빌드의 기록(`PackBuildRecord::kFileName`). 패치 목록이 있을 때만 읽고, 파일이 없으면 비어 있다
         vector<string>            _listRequiredDomain{}; ///< 꼭 붙어야 하는 도메인(엔진 · 활성 게임 팩). 폴더 목록은 모르므로 기동(`AssetManager`)이 채운다
 
         /**
-         * @brief 팩 폴더 @p packsFolder 의 파일을 모두 모으고 청크 목록 · 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
+         * @brief 팩 폴더 @p packsFolder 의 도메인 폴더 파일을 모으고 패치 목록을 읽습니다. 패치 목록이 있으면 설치된 빌드의 기록(`PackBuildRecord::kFileName`)도 읽습니다.
          * @details 파일은 콘텐츠 소스(`IContentFileSource::getCurrent`)로 읽는다. 디스크에 없는 메모리 팩(웹이 내려받은 팩)도 같은 길이다.
          *          빌드 기록 파일이 없으면 비워 두고 true 다. 기본 팩을 마운트한 뒤 패치를 얹을 때 마운트가 오류로 멈춘다.
-         *          @p pTrust 가 있으면(서명 채널) 청크 목록마다 옆의 분리 서명(`PackChunkManifest::kSignatureSuffix`)을 읽은 바이트 그대로 확인한 뒤에야 읽는다. 패치 목록의 서명은 마운트가 본다.
+         *          청크 목록은 도메인 팩 안의 항목이라 마운트가 읽는다(`PackManager::mountPackFolder`). 패치 목록의 서명도 마운트가 본다.
          *          언리얼도 pak 마운트(`FPakPlatformFile`)와 청크 · 패치 목록 읽기(ChunkDownloader 매니페스트)를 나눈다 — 이 값이 그 경계다.
-         * @return 폴더가 없거나 비었거나, 목록을 다 훑지 못했거나, 목록 · 기록 하나라도 읽지 못하거나, 서명 채널에서 청크 목록의 서명이 없거나 틀리면 false 입니다(이유는 로그로 남긴다).
+         * @return 폴더가 없거나 도메인 폴더의 파일이 없거나, 목록을 다 훑지 못했거나, 패치 목록 · 기록 하나라도 읽지 못하면 false 입니다(이유는 로그로 남긴다).
          *         그러면 팩을 하나도 마운트하지 않는다.
          */
-        [[nodiscard]] static bool readFolder( const AbsolutePath& packsFolder, const PackPatchTrust* pTrust, PackFolderScan& outScan );
+        [[nodiscard]] static bool readFolder( const AbsolutePath& packsFolder, PackFolderScan& outScan );
     };
 } // namespace sw
 
@@ -101,7 +100,7 @@ namespace sw
          */
         [[nodiscard]] bool mountPatchPack( const DiskPath& packFilePath, int32 priority, const vector<string>& listRemovedPath, const PackIndexTrust* pTrust = nullptr );
         /**
-         * @brief 청크 목록(`getChunkManifest`)에 든 미룬 청크 팩 @p packFileName(파일 이름)을 팩 폴더에서 마운트합니다. 씬을 열 때 `PackChunkLoader` 가 부른다.
+         * @brief 청크 목록(`getChunkManifest`)에 든 미룬 청크 팩 @p packFileName(파일 이름)을 팩 폴더의 `chunks/` 에서 마운트합니다. 씬을 열 때 `PackChunkLoader` 가 부른다.
          * @details 서명 채널(`setPatchTrust`)이면 목록의 색인 요약(`PackChunkPackFile::_indexSHA256`)으로 연다. 목록은 읽을 때 서명을 확인했으므로(`PackFolderScan::readFolder`)
          *          디스크에 있던 청크도 받은 청크도 서명한 바이트만 붙는다. 신뢰 설정이 없는 채널은 `mountPack` 과 같다.
          * @return 목록에 없는 팩이거나, 신뢰의 제공자가 내려갔거나, 마운트가 지면 이유를 남기고 false 입니다.
@@ -197,22 +196,30 @@ namespace sw
 
         /**
          * @brief 훑은 팩 폴더 @p scan(`PackFolderScan::readFolder`)의 .pack 파일을 표준 우선순위로 마운트하고, 패치 목록이 있으면 그 패치를 사슬 순서로 적용합니다.
-         * @return 붙은 팩이 없으면, 필수 도메인(`PackFolderScan::_listRequiredDomain`)이 하나라도 빠지면(대상에 빠진 도메인 이름), 패치를 다 적용하지 못하면 오류입니다.
-         *         오류면 이 호출이 마운트한 팩을 모두 내리고 팩 폴더 · 청크 목록도 받지 않는다.
-         * @details 청크 목록에 든 팩(씬 청크 · 공유 청크)은 기동 필수가 아니라 마운트하지 않는다. 씬을 열 때 `PackChunkLoader` 가 마운트한다.
+         * @return 붙은 팩이 없으면, 필수 도메인(`PackFolderScan::_listRequiredDomain`)이 하나라도 빠지면(대상에 빠진 도메인 이름), 청크 목록을 읽지 못하거나 서명 채널에서
+         *         서명이 없거나 틀리면, 패치를 다 적용하지 못하면 오류입니다. 오류면 이 호출이 마운트한 팩을 모두 내리고 팩 폴더 · 청크 목록도 받지 않는다.
+         * @details 도메인 폴더의 팩만 마운트한다. `chunks/` 의 팩(씬 청크 · 공유 청크)은 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          *          패치 목록이 가리키는 팩은 기본 팩으로 마운트하지 않는다. 설치된 빌드는 `_installedBuild` 가 밝히고, 거기서 이어지는 패치를
          *          모두 적용한다(`mountPatchChain`). 빌드 기록이 없거나 사슬이 끊기거나 갈리거나 패치 팩이 없으면 실패다.
          */
         [[nodiscard]] expected<void> mountPackFolder( const PackFolderScan& scan );
         /**
-         * @brief `mountPackFolder` 가 받은 청크 목록(도메인마다의 `<줄기>.packchunks` 를 모두 합친 것)입니다. 목록 파일이 없는 폴더면 빈 목록이다(미루는 청크가 없다).
+         * @brief `mountPackFolder` 가 받은 청크 목록(도메인 기본 팩마다의 `chunks.packchunks` 항목을 모두 합친 것)입니다. 항목이 없으면 빈 목록이다(미루는 청크가 없다).
          * @details 목록에 든 팩은 기동 때 마운트하지 않았다 — 씬을 열 때 `PackChunkLoader` 가 마운트한다.
          */
         const PackChunkManifest& getChunkManifest() const { return _chunkManifest; }
         /** @brief `mountPackFolder` 가 받은 팩 폴더입니다(아직 받지 않았으면 빈 글). */
         const AbsolutePath& getPacksFolder() const { return _packsFolder; }
-        /** @brief 팩 폴더의 파일 @p fileName(이름)의 경로입니다. 콘텐츠 소스(`IContentFileSource::getCurrent`)가 이 경로로 찾는다. 팩 폴더를 아직 훑지 않았으면 빈 경로다. */
-        [[nodiscard]] AbsolutePath makePackPath( string_view fileName ) const { return _packsFolder.join( fileName ); }
+        /**
+         * @brief @p packPath 가 설치된 팩 폴더의 자리(바로 아래의 패치 팩, 도메인 폴더, `chunks/`)에 있으면 true 입니다. 모드 팩(`Mods/<id>/`)은 false 입니다.
+         * @details 신뢰 앵커처럼 설치본에서만 받는 값이 출처를 볼 때 쓴다. 폴더를 더 깊이 둔 팩은 배치에 없는 자리라 받지 않는다.
+         */
+        [[nodiscard]] bool isInstalledPackPath( const DiskPath& packPath ) const;
+        /**
+         * @brief 미루는 청크 팩 @p fileName(이름)의 경로(팩 폴더의 `chunks/`)입니다. 콘텐츠 소스(`IContentFileSource::getCurrent`)가 이 경로로 찾는다.
+         *        팩 폴더를 아직 훑지 않았으면 빈 경로다.
+         */
+        [[nodiscard]] AbsolutePath makeChunkPackPath( string_view fileName ) const { return _packsFolder.join( PackFolderLayout::kChunkFolder ).join( fileName ); }
 
         /**
          * @brief 패치 목록의 서명을 마운트 전에 확인하게 합니다. `mountPackFolder` 보다 먼저, 기동 스레드에서 한 번 부릅니다.
@@ -241,6 +248,14 @@ namespace sw
          * @param listMountedPath 마운트한 패치 팩 경로를 뒤에 덧붙입니다(실패했을 때 호출자가 내린다).
          */
         [[nodiscard]] bool mountPatchChain( const PackFolderScan& scan, vector<DiskPath>& listMountedPath );
+        /**
+         * @brief @p listMountedPath 의 팩이 든 청크 목록 항목(`PackChunkManifest::kEntryName`)을 모두 합쳐 @p outManifest 에 담습니다.
+         * @details 신뢰 설정이 있으면 항목 바이트를 같은 팩의 분리 서명 항목(`kSignatureEntryName`)으로 확인한 뒤에야 읽는다. 기본 팩은 서명하지 않으므로
+         *          목록의 무결성은 이 서명 하나다. 서명 없는 목록이 청크의 색인 요약을 정하면 바꾼 청크를 그대로 마운트한다.
+         *          패치 팩을 얹기 전에 부른다(패치는 목록을 바꾸지 않는다).
+         * @return 읽지 못했거나, 서명이 없거나 틀리거나, 제공자가 내려갔거나, 같은 청크 · 씬이 두 목록에 있으면 이유를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool readChunkManifests( const vector<DiskPath>& listMountedPath, PackChunkManifest& outManifest ) const;
         /**
          * @brief 이미 마운트된 같은 도메인의 형제 팩(나눈 팩 · 청크 — 패치가 아니다) 가운데 @p listPathHash 의 항목을 가진 것이 있으면 그 팩 경로와 해시를 담고 true 입니다.
          * @details 붙이기와 같은 잠금 안에서 부른다(검사와 붙이기 사이의 틈이 없다). 같은 파일을 다시 붙이는 것(@p packPath 와 같은 경로)은 형제가 아니다.

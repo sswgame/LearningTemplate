@@ -60,7 +60,7 @@ namespace sw
                 }
                 if ( entry._state == FileState::Unknown )
                 {
-                    if ( IContentFileSource::getCurrent().isFile( _packs.makePackPath( packName ) ) )
+                    if ( IContentFileSource::getCurrent().isFile( _packs.makeChunkPackPath( packName ) ) )
                     {
                         entry._state = FileState::Local;
                     }
@@ -101,7 +101,7 @@ namespace sw
         for ( const auto& [pack, fetchNumber] : listToFetch )
         {
             const shared_ptr<SharedState> pShared = _pShared;
-            _pSource->fetch( pack, _packs.makePackPath( pack._fileName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, fetchNumber = fetchNumber]( const PackChunkPackFile& fetchedPack, bool bFetched )
+            _pSource->fetch( pack, _packs.makeChunkPackPath( pack._fileName ), SW_DELEGATE_LAMBDA( PackChunkFetchDoneDelegate, [pShared, fetchNumber = fetchNumber]( const PackChunkPackFile& fetchedPack, bool bFetched )
             {
                 ScopedLock<mutex> lock{ pShared->_mutex };
                 PackEntry&        entry = pShared->_mapEntry[fetchedPack._fileName];
@@ -121,7 +121,7 @@ namespace sw
             // 서명 채널은 청크 목록의 색인 요약으로 연다(`PackManager::mountChunkPack`).
             const bool bMounted = _packs.mountChunkPack( packName );
             if ( bMounted == false )
-                SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", _packs.makePackPath( packName ).str() );
+                SW_LOG_ERROR_ID( "PackChunkLoader.MountFailed", "Chunk pack '%#' could not be mounted - the scenes that need it cannot open", _packs.makeChunkPackPath( packName ).str() );
             ScopedLock<mutex> lock{ _pShared->_mutex };
             _pShared->_mapEntry[packName]._state = bMounted ? FileState::Mounted : FileState::Failed;
         }

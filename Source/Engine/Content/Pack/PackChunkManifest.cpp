@@ -73,18 +73,6 @@ namespace sw
         return stem;
     }
 
-    string PackChunkManifest::makeFileName( string_view domain )
-    {
-        StringBuilder<constant::buffer::kMax128> builder;
-        builder.appendFormat( "%#%#", makeDomainStem( domain ), kExtension );
-        return builder.toString();
-    }
-
-    bool PackChunkManifest::isFileName( string_view fileName )
-    {
-        return fileName.size() > kExtension.size() && StringUtil::endsWith( fileName, kExtension, TextCase::IgnoreCase );
-    }
-
     void PackChunkManifest::makeBytes( vector<uint8>& outBytes ) const
     {
         outBytes.clear();
@@ -184,12 +172,12 @@ namespace sw
         using Internal = PackChunkManifestInternal;
         if ( const string* pDuplicate = Internal::findSharedKey( _uniqueChunk, other._uniqueChunk, &PackChunkFiles::_name ) )
         {
-            SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' that another manifest in the folder also lists", sourceName, *pDuplicate );
+            SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateChunk", "Pack chunk manifest %# lists chunk '%#' that the manifest of another mounted pack also lists", sourceName, *pDuplicate );
             return false;
         }
         if ( const string* pDuplicate = Internal::findSharedKey( _uniqueScene, other._uniqueScene, &PackSceneEntry::_sceneID ) )
         {
-            SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' that another manifest in the folder also lists", sourceName, *pDuplicate );
+            SW_LOG_ERROR_ID( "PackChunkManifest.DuplicateScene", "Pack chunk manifest %# lists scene '%#' that the manifest of another mounted pack also lists", sourceName, *pDuplicate );
             return false;
         }
         _uniqueChunk.insert( other._uniqueChunk.begin(), other._uniqueChunk.end() );

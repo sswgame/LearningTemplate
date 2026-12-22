@@ -31,7 +31,7 @@ namespace
         static constexpr string_view kOldFolder          = "old";
         static constexpr string_view kNewFolder          = "new";
         static constexpr string_view kOutFolder          = "out";
-        static constexpr string_view kChunkFolder        = "chunks"; ///< 서명한 청크 목록을 읽어 보는 팩 폴더
+        static constexpr string_view kSignedFolder       = "signed"; ///< 서명한 청크 목록을 읽어 보는 팩 폴더
         static constexpr string_view kKeyFileName        = "signing.pem";
         static constexpr string_view kPublicKeyXFileName = "signing.x";
         static constexpr string_view kPublicKeyYFileName = "signing.y";
@@ -39,13 +39,23 @@ namespace
 
         static bool writePack( const AbsolutePath& folder, const vector<std::pair<string, string>>& listEntry )
         {
-            return FileUtil::ensureFolderExists( folder ).has_value() && PackTestUtil::writeTextPack( folder.join( "game.pack" ), "game", listEntry );
+            return PackTestUtil::writeTextPack( folder.join( "game" ).join( "game.pack" ), "game", listEntry );
         }
 
         static string read( const PackManager& packs, string_view path )
         {
             string text;
             return packs.readTextFile( path, text ) ? text : string{ "<missing>" };
+        }
+
+        /** @brief 팩 폴더 @p folder 를 훑어 새 관리자에 마운트합니다. @p pTrust 가 있으면 서명 채널입니다. */
+        [[nodiscard]] static bool mountFolder( const AbsolutePath& folder, const PackPatchTrust* pTrust )
+        {
+            PackManager    packs;
+            PackFolderScan scan;
+            if ( pTrust != nullptr && packs.setPatchTrust( *pTrust ) == false )
+                return false;
+            return PackFolderScan::readFolder( folder, scan ) && packs.mountPackFolder( scan ).has_value();
         }
     };
     using Util = PackPatchCommandLineTestUtil;
@@ -114,7 +124,7 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     PackManager    packs;
     PackFolderScan folder;
     SW_REQUIRE_TRUE( packs.setPatchTrust( trust ) );
-    SW_REQUIRE_TRUE( PackFolderScan::readFolder( oldFolder, &trust, folder ) && packs.mountPackFolder( folder ) );
+    SW_REQUIRE_TRUE( PackFolderScan::readFolder( oldFolder, folder ) && packs.mountPackFolder( folder ) );
     SW_EXPECT_EQUAL( string( "same" ), Util::read( packs, "game/keep.txt" ) );
     SW_EXPECT_EQUAL( string( "new" ), Util::read( packs, "game/edit.txt" ) );
     SW_EXPECT_EQUAL( string( "hi" ), Util::read( packs, "game/made.txt" ) );
@@ -129,35 +139,31 @@ SW_TEST_CHILD_ROLE( PackPatchCommandLineTest, CheckPatch )
     SW_EXPECT_EQUAL( string( Util::kNewBuild ), record._build );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( record._listEntry.size() ) );
 
-    // 청크 목록도 같은 키로 서명한다. 서명 채널의 폴더 읽기는 서명한 목록만 받고, 바이트가 바뀌었거나 서명이 없는 목록은 거절한다.
+    // 청크 목록도 같은 키로 서명해 도메인 기본 팩에 담는다. 서명 채널의 마운트는 서명한 목록만 받고, 바이트가 바뀌었거나 서명이 없는 목록은 거절한다.
     string keyPem;
     SW_REQUIRE_TRUE( FileUtil::readTextFile( root.join( Util::kKeyFileName ), keyPem ).has_value() );
     const PackPatchSigner signer{ *pProvider, keyPem };
-    const AbsolutePath    chunkFolder = root.join( Util::kChunkFolder );
-    const AbsolutePath chunkPath   = chunkFolder.join( PackChunkManifest::makeFileName( "game" ) );
-    PackChunkManifest chunkManifest;
+    const AbsolutePath    signedFolder = root.join( Util::kSignedFolder );
+    const AbsolutePath    basePack     = signedFolder.join( "game" ).join( "game.pack" );
+    PackChunkManifest     chunkManifest;
     SW_REQUIRE_TRUE( chunkManifest.addScene( PackSceneEntry{ "game/maps/a.scene.xml", {} }, "test" ) );
-    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( chunkFolder, { "game" }, chunkManifest, &signer ) );
-    PackFolderScan chunkScan;
-    SW_EXPECT_TRUE( PackFolderScan::readFolder( chunkFolder, &trust, chunkScan ) );
-
     vector<uint8> chunkBytes;
-    SW_REQUIRE_TRUE( FileUtil::readFile( chunkPath, chunkBytes ).has_value() );
-    PackChunkManifest written;
-    SW_REQUIRE_TRUE( written.readFromBytes( chunkBytes.data(), chunkBytes.size(), "chunks" ) && written.getScenes().size() == 1 ); // 씬이 도메인 목록에 들었다
-    chunkBytes[chunkBytes.size() - 5] ^= 1; // 씬 id 의 끝 글자(뒤는 청크 수 uint32)를 `l` → `m` 으로 — 바이트 꼴은 그대로 맞고 서명만 어긋난다
-    SW_REQUIRE_TRUE( FileUtil::writeFile( chunkPath, chunkBytes.data(), chunkBytes.size() ).has_value() );
-    SW_EXPECT_LOG( "PackManager.ChunkManifestSignature" );
-    SW_EXPECT_LOG( "PackManager.ChunkManifestUnreadable" );
-    SW_EXPECT_FALSE( PackFolderScan::readFolder( chunkFolder, &trust, chunkScan ) );
-    SW_EXPECT_TRUE( PackFolderScan::readFolder( chunkFolder, nullptr, chunkScan ) ); // 스토어 채널은 서명을 보지 않는다
+    string        signatureHex;
+    SW_REQUIRE_TRUE( PackCooker::tryMakeChunkManifestBytes( chunkManifest, &signer, chunkBytes, signatureHex ) && signatureHex.empty() == false );
+    SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( basePack, "game", chunkBytes, signatureHex ) );
+    SW_EXPECT_TRUE( Util::mountFolder( signedFolder, &trust ) );
 
-    // 서명하지 않는 쿠킹은 지난 서명을 지운다. 서명 채널은 서명 없는 목록을 거절한다.
-    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( chunkFolder, { "game" }, PackChunkManifest{}, nullptr ) );
-    SW_EXPECT_FALSE( FileUtil::exists( chunkPath.appendSuffix( PackChunkManifest::kSignatureSuffix ) ) );
+    chunkBytes[chunkBytes.size() - 5] ^= 1; // 씬 id 의 끝 글자(뒤는 청크 수 uint32)를 `l` → `m` 으로 — 바이트 꼴은 그대로 맞고 서명만 어긋난다
+    SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( basePack, "game", chunkBytes, signatureHex ) );
+    SW_EXPECT_LOG( "PackManager.ChunkManifestSignature" );
+    SW_EXPECT_FALSE( Util::mountFolder( signedFolder, &trust ) );
+    SW_EXPECT_TRUE( Util::mountFolder( signedFolder, nullptr ) ); // 스토어 채널은 서명을 보지 않는다
+
+    // 서명하지 않는 쿠킹의 팩에는 서명 항목이 없다. 서명 채널은 서명 없는 목록을 거절한다.
+    SW_REQUIRE_TRUE( PackCooker::tryMakeChunkManifestBytes( chunkManifest, nullptr, chunkBytes, signatureHex ) && signatureHex.empty() );
+    SW_REQUIRE_TRUE( PackTestUtil::writeManifestPack( basePack, "game", chunkBytes ) );
     SW_EXPECT_LOG( "PackManager.ChunkManifestUnsigned" );
-    SW_EXPECT_LOG( "PackManager.ChunkManifestUnreadable" );
-    SW_EXPECT_FALSE( PackFolderScan::readFolder( chunkFolder, &trust, chunkScan ) );
+    SW_EXPECT_FALSE( Util::mountFolder( signedFolder, &trust ) );
 }
 
 SW_TEST_FILE_END()

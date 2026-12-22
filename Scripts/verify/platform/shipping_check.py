@@ -61,7 +61,7 @@ from common.project_paths import get_bin_dir, get_build_dir, is_test_path
 from common.run_process import run_process, spawn_process
 from common.cmake_build import run_cmake
 from generators.dev_source_folders import is_dev_kind_path, load_tables
-from packaging.pack_files import LIST_SHARED_PACK_NAME, PACK_FOLDER_NAME, list_pack_name_of_game
+from packaging.pack_files import LIST_SHARED_PACK_NAME, PACK_FOLDER_NAME, list_pack_name_of_game, list_sibling_packs
 from packaging.pack_index import PackIndexError, read_pack_paths
 
 #: 배포 App 의 주 창 · 배포 서버의 준비(`/readyz` 200)를 기다리는 상한(초). 조건이 서면 곧바로 닫는다.
@@ -438,7 +438,7 @@ def validate_absent_names(project_root: Path) -> list[SmokeResult]:
 
 
 def find_missing_redirect_tables(content_root: Path, pack_dir: Path, list_pack_name: list[str]) -> tuple[int, list[str]]:
-    """배포 도메인의 리다이렉트 표 수와, 그 도메인 팩(나눈 팩 포함)에 없는 표의 목록입니다. 팩 이름 `game_<폴더>.pack` 은 `game/<폴더>` 도메인이다."""
+    """배포 도메인의 리다이렉트 표 수와, 그 도메인 팩(나눈 팩 포함)에 없는 표의 목록입니다. 팩 이름 `game/game_<폴더>.pack` 은 `game/<폴더>` 도메인이다."""
     table_count = 0
     list_missing: list[str] = []
     for pack_name in list_pack_name:
@@ -448,7 +448,7 @@ def find_missing_redirect_tables(content_root: Path, pack_dir: Path, list_pack_n
             continue
         table_count += 1
         set_path: set[str] = set()
-        for pack in [pack_dir / pack_name, *sorted(pack_dir.glob(f"{stem}.*.pack"))]:
+        for pack in [pack_dir / pack_name, *list_sibling_packs(pack_dir, pack_name)]:
             set_path |= read_pack_paths(pack)
         if "redirects.xml" not in set_path:
             list_missing.append(f"{domain}/redirects.xml ({pack_name})")

@@ -1,10 +1,9 @@
 // PackSceneChunkPlanTest — 씬 단위 청크 나누기(언리얼 청크 pak · 유니티 Addressables 자리): 결정성, 씬이 쓰는 에셋이 기동 필수나 그 씬의 청크에 반드시 있는지(빠지면 쿠킹 오류),
-// 나누기가 씬 청크를 따르는지, 청크 목록(`<줄기>.packchunks`) 읽고 쓰기.
+// 나누기가 씬 청크를 따르는지, 청크 목록(도메인 기본 팩의 항목) 읽고 쓰기.
 #include "pch.h"
 
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Serialization/ByteReader.h"
 
 #include "Dev/Tools/Cook/PackCooker.h"
@@ -227,8 +226,8 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_FALSE( read.appendScenePackFiles( "game/hub/maps/alpha.scene.xml", listPack ) );
 
     SW_REQUIRE_TRUE( read.merge( commonManifest, "common" ) );
-    SW_EXPECT_TRUE( read.isDeferredPack( "COMMON.SHARED.0.PACK" ) );
-    SW_EXPECT_FALSE( read.isDeferredPack( "common.pack" ) );
+    SW_EXPECT_TRUE( read.findPackFile( "COMMON.SHARED.0.PACK" ) != nullptr );
+    SW_EXPECT_TRUE( read.findPackFile( "common.pack" ) == nullptr );
     listPack.clear();
     SW_EXPECT_TRUE( read.appendScenePackFiles( "Game/Hub/Maps/Alpha.scene.xml", listPack ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listPack.size() );
@@ -248,12 +247,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
     SW_EXPECT_FALSE( read.merge( partialManifest, "partial" ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, read.getChunks().size() );
-    SW_EXPECT_FALSE( read.isDeferredPack( "common.extra.0.pack" ) );
-
-    SW_EXPECT_EQUAL( string( "game_hub.packchunks" ), PackChunkManifest::makeFileName( "game/hub" ) );
-    SW_EXPECT_TRUE( PackChunkManifest::isFileName( "Common.PackChunks" ) );
-    SW_EXPECT_FALSE( PackChunkManifest::isFileName( ".packchunks" ) );
-    SW_EXPECT_FALSE( PackChunkManifest::isFileName( "game_hub.packchunks.sig" ) );
+    SW_EXPECT_TRUE( read.findPackFile( "common.extra.0.pack" ) == nullptr );
 
     // 쓰는 쪽은 팩 이름을 거르지 않는다 — 폴더를 벗어나는 이름은 읽는 쪽이 거절한다.
     PackChunkManifest escape;
@@ -321,56 +315,37 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRefusesDuplicatesInOneFile )
 }
 
 /**
- * @brief [PackSceneChunkPlanTest] 청크 목록은 도메인마다 따로 쓴다 — 게임 A 를 굽고 게임 B 를 구워도 A 의 목록이 남고, 폴더의 목록을 합치면 두 게임의 씬이 모두 있다
+ * @brief [PackSceneChunkPlanTest] 청크 목록은 도메인마다 그 도메인의 기본 팩에 담는다 — 도메인 몫은 그 도메인의 청크와 씬만 고르고, 몫을 모두 합치면 원래 목록이다
  */
-SW_TEST_CASE( PackSceneChunkPlanTest, CookingAnotherGameKeepsTheChunkManifest )
+SW_TEST_CASE( PackSceneChunkPlanTest, DomainManifestsHoldOnlyTheirDomain )
 {
-    const AbsolutePath root = test::makeScratchPath( "PackChunkManifests" );
-
-    PackChunkManifest cookA;
-    SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
-    SW_REQUIRE_TRUE( cookA.addChunk( PackChunkFiles{ "game_a.scene_a_one", { { "game_a.scene_a_one.0.pack" } } }, "test" ) );
-    SW_REQUIRE_TRUE( cookA.addScene( PackSceneEntry{
-                                         "game/a/maps/one.scene.xml",
-                                         { "common.shared", "game_a.scene_a_one" }
+    PackChunkManifest cook;
+    SW_REQUIRE_TRUE( cook.addChunk( PackChunkFiles{ "common.shared", { { "common.shared.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( cook.addChunk( PackChunkFiles{ "game_a.scene_a_one", { { "game_a.scene_a_one.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( cook.addChunk( PackChunkFiles{ "game_b.scene_b_two", { { "game_b.scene_b_two.0.pack" } } }, "test" ) );
+    SW_REQUIRE_TRUE( cook.addScene( PackSceneEntry{
+                                        "game/a/maps/one.scene.xml",
+                                        { "common.shared", "game_a.scene_a_one" }
     },
-                                     "test" ) );
-    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/a" }, cookA, nullptr ) );
+                                    "test" ) );
+    SW_REQUIRE_TRUE( cook.addScene( PackSceneEntry{ "game/b/maps/two.scene.xml", { "game_b.scene_b_two" } }, "test" ) );
 
-    PackChunkManifest cookB;
-    SW_REQUIRE_TRUE( cookB.addChunk( PackChunkFiles{ "game_b.scene_b_two", { { "game_b.scene_b_two.0.pack" } } }, "test" ) );
-    SW_REQUIRE_TRUE( cookB.addScene( PackSceneEntry{ "game/b/maps/two.scene.xml", { "game_b.scene_b_two" } }, "test" ) );
-    SW_REQUIRE_TRUE( PackCooker::writeChunkManifests( root, { "engine", "common", "game/b" }, cookB, nullptr ) );
+    const PackChunkManifest gameA = PackCooker::makeDomainChunkManifest( cook, "game/a" );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, gameA.getChunks().size() );
+    SW_EXPECT_EQUAL( string( "game_a.scene_a_one" ), gameA.getChunks().begin()->_name );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, gameA.getScenes().size() );
+    SW_EXPECT_EQUAL( string( "game/a/maps/one.scene.xml" ), gameA.getScenes().begin()->_sceneID );
 
-    // A 의 목록은 그대로다. 공용 · 엔진은 마지막 쿠킹(B)의 것이다(팩 파일과 같은 단위).
-    vector<uint8> bytesA;
-    SW_REQUIRE_TRUE( FileUtil::readFile( root.join( "game_a.packchunks" ), bytesA ).has_value() );
-    PackChunkManifest readA;
-    SW_REQUIRE_TRUE( readA.readFromBytes( bytesA.data(), bytesA.size(), "a" ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, readA.getScenes().size() );
-    SW_EXPECT_EQUAL( string( "game/a/maps/one.scene.xml" ), readA.getScenes().begin()->_sceneID );
-
-    PackChunkManifest    merged;
-    vector<AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( root, "", listFile, ScanDepth::TopOnly ) );
-    uint32 manifestCount = 0;
-    for ( const AbsolutePath& path : listFile )
+    PackChunkManifest merged;
+    for ( const string_view domain : { "engine", "common", "game/a", "game/b" } )
     {
-        const string_view fileName = PathText::getFileNamePart( path.str() );
-        if ( PackChunkManifest::isFileName( fileName ) == false )
-            continue;
-        ++manifestCount;
-        vector<uint8>     bytes;
-        PackChunkManifest one;
-        SW_REQUIRE_TRUE( FileUtil::readFile( path, bytes ).has_value() && one.readFromBytes( bytes.data(), bytes.size(), path.str() ) && merged.merge( one, path.str() ) );
+        SW_REQUIRE_TRUE( merged.merge( PackCooker::makeDomainChunkManifest( cook, domain ), domain ) );
     }
-    SW_EXPECT_EQUAL( 4u, manifestCount ); // engine · common · game_a · game_b
-    SW_EXPECT_EQUAL( size_t{ 2 }, merged.getScenes().size() );
-    vector<PackChunkPackFile> listPack;
-    SW_EXPECT_TRUE( merged.appendScenePackFiles( "game/b/maps/two.scene.xml", listPack ) );
-    SW_REQUIRE_EQUAL( size_t{ 1 }, listPack.size() );
-    SW_EXPECT_EQUAL( string( "game_b.scene_b_two.0.pack" ), listPack[0]._fileName );
-    SW_EXPECT_TRUE( FileUtil::removeFolder( root ).has_value() );
+    vector<uint8> bytes;
+    cook.makeBytes( bytes );
+    vector<uint8> mergedBytes;
+    merged.makeBytes( mergedBytes );
+    SW_EXPECT_TRUE( mergedBytes == bytes );
 }
 
 SW_TEST_FILE_END()
