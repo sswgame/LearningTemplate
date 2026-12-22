@@ -10,7 +10,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Graphics/View/RenderViewMode.h"
-#include "Engine/Presentation/ViewCameraProvider.h"
+#include "Engine/Presentation/IEngineRenderer.h"
 #include "Engine/Renderer/Frame/Packet/PostProcessMaterialManager.h"
 
 namespace sw

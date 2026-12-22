@@ -8,14 +8,14 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Delegate/Delegate.h"
 #include "Core/Time/TimeSeconds.h"
-
-#include "Engine/Presentation/FrameDrawMode.h"
-#include "Engine/Presentation/ViewCameraProvider.h"
 
 namespace sw
 {
+    class CameraComponent;
     class DevCounter;
+    enum class FrameDrawMode : uint8;
     struct FrameViewports;
     class GameObjectManager;
     class IRHIDevice;
@@ -24,6 +24,13 @@ namespace sw
     enum class RHIDeviceLostPolicy : uint8;
     enum class RHIInitResult : uint8;
     enum class RHIWaitIdleReason : uint8;
+
+    /**
+     * @brief 이번 프레임의 뷰 카메라를 반환합니다. 호스트의 뷰 요청(`FrameViewports`)과 렌더 창구(`IEngineRenderer`)가 함께 씁니다.
+     * @details tick 안의 핫 리로드와 씬 전환이 GameObject 를 파괴할 수 있으므로,
+     *          카메라는 미리 잡아 두지 않고 파괴 단계가 끝난 뒤 이 델리게이트로 조회합니다.
+     */
+    SW_DECLARE_DELEGATE( CameraComponent*, ViewCameraProviderDelegate, void );
 
     /**
      * @brief 예약된 장치 교체 · 다시 만들기(`IEngineRenderer::applyPendingBackendChange`)의 결과입니다. 장치를 쓸 수 있는지가 결과 안에 있다 — 부르는 쪽이 RHI 를 다시 묻지 않는다.
