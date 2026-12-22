@@ -11,7 +11,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Registry/TagIndex.h"
 #include "Engine/Object/Prefab/PrefabCache.h"
 #include "Engine/Visual/Component/LightComponent.h"
 
@@ -497,23 +496,9 @@ namespace sw
         const bool            bNoTagFilter = index >= _listNodeTag.size() || _listNodeTag[index].getTagCount() == 0 || pScene == nullptr;
         if ( bNoTagFilter )
             return GimmickComponentInternal::kFarDistance;
-        const bool   bPlanar  = _circuit.getParamNumber( getBoundParam( node, 1 ) ) != 0.0f;
-        const float3 origin   = pScene->getWorldPosition();
-        float32      nearest  = GimmickComponentInternal::kFarDistance;
-        const uint64 targetID = target.getObjectID();
-        manager.getTagIndex().findObjectsWithTags( _listNodeTag[index], _listTagged );
-        for ( const GameObject* pObject : _listTagged )
-        {
-            const SceneComponent* pOther         = pObject->getPrimarySceneComponent();
-            const bool            bSkipCandidate = pOther == nullptr || pObject->getObjectID() == targetID || pObject->isActiveInHierarchy() == false;
-            if ( bSkipCandidate )
-                continue;
-            float3 delta = pOther->getWorldPosition() - origin;
-            if ( bPlanar )
-                delta._z = 0.0f;
-            nearest = MathUtil::min( nearest, delta.getLength() );
-        }
-        return nearest;
+        const bool              bPlanar = _circuit.getParamNumber( getBoundParam( node, 1 ) ) != 0.0f;
+        const optional<float32> nearest = GimmickUtil::findNearestTaggedDistance( manager, _listNodeTag[index], pScene->getWorldPosition(), target.getObjectID(), bPlanar, _listTagged );
+        return nearest.has_value() ? *nearest : GimmickComponentInternal::kFarDistance;
     }
 
     float32 GimmickComponent::computeLaserBlocked( const GameObjectManager& manager, int32 node, const GameObject& target ) const
