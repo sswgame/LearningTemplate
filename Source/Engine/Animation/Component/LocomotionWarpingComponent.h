@@ -3,8 +3,8 @@
  * @brief 이동 보정 — 보폭(실제 속도 ÷ 클립이 적은 속도로 재생 배율)과 방향(이동 방향과 몸 방향의 차이만큼 하체 뼈를 위 축으로 돌림)을 맞춥니다.
  * @details 언리얼 Stride Warping · Orientation Warping 의 단순형입니다. 모두 데이터(PROPERTY)입니다:
  *          - 보폭: 클립 커브 `_speedCurve`(임포트 곁 데이터가 적은 클립의 이동 속도, m/s)와 실제 수평 속도(캐릭터 컨트롤러 → 없으면 트랜스폼 변화)로
- *            애니메이터 재생 배율을 [`_minPlayRate`, `_maxPlayRate`] 안에서 고릅니다. 배율로 못 맞춘 나머지는 `getStrideScale()` — 발 IK(PoseModifier)가
- *            보폭을 늘리고 줄일 자리입니다(여기서는 값만 낸다).
+ *            애니메이터 재생 배율을 [`_minPlayRate`, `_maxPlayRate`] 안에서 고릅니다. 배율로 못 맞춘 나머지(`getStrideScale()`)와 이동 방향은 같은 오브젝트의
+ *            `PoseModifierComponent` 가 읽어 리그의 `StrideWarping` 노드에 넣습니다.
  *          - 방향: 이동 방향과 몸 앞의 요 차이(뒤로 가면 반대로 접고, ±`_maxOrientationAngle`)를 `_listOrientationBone` 의 뼈마다 가중치만큼 캐릭터 위 축으로
  *            돌립니다(골반 +1, 가슴 -0.5 처럼 — 다리는 이동 방향을, 상체는 몸 방향을 본다). 후처리 단계(PostProcess)에서 돕니다.
  */
@@ -57,8 +57,10 @@ namespace sw
         /** @brief 지난 프레임 자리를 옮깁니다. */
         void onWorldOriginShifted( const float3& delta ) override;
 
-        /** @brief 재생 배율로 못 맞춘 보폭 배율입니다(1 = 맞음). 발 IK 가 읽을 자리입니다. */
+        /** @brief 재생 배율로 못 맞춘 보폭 배율입니다(1 = 맞음). */
         float32 getStrideScale() const { return _strideScale; }
+        /** @brief 마지막으로 측정한 수평 속도(월드, m/s)입니다. */
+        const float3& getMeasuredVelocity() const { return _measuredVelocity; }
         /**
          * @brief 이번 프레임 후처리가 뼈를 돌릴지 반환합니다(방향 보정이 켜졌고 각이 0 이 아니며 뼈가 있다). 포즈 접근 선언과 `applyOrientation` 이 같은 판정을 쓴다.
          * @details 각은 지난 프레임의 마무리(`finishAnimationFrame`)에서 정해져 이번 프레임 안에서는 바뀌지 않으므로 군중 공유가 시간 단계 뒤에 읽어도 후처리와 같다.

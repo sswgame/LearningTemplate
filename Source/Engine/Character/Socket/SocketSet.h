@@ -281,8 +281,6 @@ namespace sw
                 return nullopt;
             return pVirtualBone->blend( *from, *to );
         }
-        /** @brief 가상 본의 유닛 공간 변환입니다. 두 본 중 하나라도 없으면 false 입니다. */
-        static bool computeVirtualBoneTransform( const VirtualBoneDef& virtualBone, const CharacterBoneArray& bones, float4x4& outUnitTransform );
 
     private:
         void readRoot( const XMLNode& root, const SocketKindTable& kinds, CharacterDataReader& reader );

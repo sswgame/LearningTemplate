@@ -122,7 +122,8 @@ namespace sw
                                                MeleeClaimResult& outResult ) const;
 
     private:
-        deque<SweepRecord> _listRecord; ///< 프레임 순. 낡은 것을 앞에서 버린다
-        uint32             _frame;
+        deque<SweepRecord>  _listRecord; ///< 프레임 순. 낡은 것을 앞에서 버린다
+        vector<SweepRecord> _listSpare;  ///< 버린 기록. 다음 기록이 칼날 배열의 용량을 다시 써서 스윕마다 할당하지 않는다
+        uint32              _frame;
     };
 } // namespace sw
