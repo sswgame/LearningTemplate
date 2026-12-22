@@ -51,8 +51,7 @@ namespace sw
     {
         VectorUtil::removeIf( _listCombatant, [combatantID]( const Combatant& combatant )
         { return combatant._combatantID == combatantID; } );
-        VectorUtil::removeIf( _listRoundQueue, [combatantID]( int32 queuedID )
-        { return queuedID == combatantID; } );
+        VectorUtil::removeValue( _listRoundQueue, combatantID );
     }
 
     void TurnOrder::setSpeed( int32 combatantID, float32 speed )

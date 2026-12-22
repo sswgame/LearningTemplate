@@ -166,7 +166,7 @@ namespace sw
         for ( int32 floor = 0; floor < settings._floorCount; ++floor )
         {
             const bool bForced  = settings.getForcedKind( floor ).empty() == false;
-            const bool bCovered = std::any_of( settings._listRule.begin(), settings._listRule.end(), [floor]( const RunNodeRule& rule )
+            const bool bCovered = ContainerUtil::containsIf( settings._listRule, [floor]( const RunNodeRule& rule )
             { return RunMapInternal::allowsKind( rule, floor, hashed_string{} ); } );
             if ( bForced || bCovered )
                 continue;
