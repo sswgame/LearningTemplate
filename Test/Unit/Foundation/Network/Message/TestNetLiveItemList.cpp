@@ -192,4 +192,25 @@ SW_TEST_CASE( NetLiveItemListTest, ConnectionTableActivatesOnceAndForgetsReset )
     SW_EXPECT_EQUAL( 1, table.getOrCreate( 3, activate )->_initCount ); // 다시 켜면 기본값에서 한 번 채운다
 }
 
+/** @brief [NetLiveItemListTest] 참가자 배리어는 모두 답하면 지나가고, 답하지 않는 연결이 있어도 시한에 지나간다. 늦게 더한 연결도 기다린다. */
+SW_TEST_CASE( NetLiveItemListTest, PeerBarrierPassesWhenAllAnswerOrAtDeadline )
+{
+    constexpr MonotonicNanoseconds kStart{};
+    const MonotonicNanoseconds     deadline = kStart + Duration::fromSeconds( 1 );
+    NetPeerBarrier                 barrier{ deadline };
+    SW_EXPECT_TRUE( barrier.isPassed( kStart ) ); // 기다리는 연결이 없다
+    barrier.add( 0 );
+    barrier.add( 1 );
+    barrier.add( 1 ); // 같은 연결은 한 번만 든다
+    SW_EXPECT_EQUAL( size_t{ 2 }, barrier.getWaitingCount() );
+    SW_EXPECT_TRUE( barrier.remove( 0 ) );
+    SW_EXPECT_FALSE( barrier.remove( 0 ) );
+    barrier.add( 2 );
+    SW_EXPECT_TRUE( barrier.remove( 1 ) );
+    SW_EXPECT_FALSE( barrier.isPassed( kStart ) );
+    SW_EXPECT_TRUE( barrier.isPassed( deadline ) );
+    SW_EXPECT_TRUE( barrier.remove( 2 ) );
+    SW_EXPECT_TRUE( barrier.isPassed( kStart ) );
+}
+
 SW_TEST_FILE_END()

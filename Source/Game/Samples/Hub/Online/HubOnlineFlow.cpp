@@ -382,7 +382,8 @@ namespace sw
     {
         if ( notification.has_value() )
             return notification->_reason == GameShutdownReason::ServerRestart;
-        return reason == NetDisconnectReason::Timeout || reason == NetDisconnectReason::ReceiveOverflow || reason == NetDisconnectReason::ReliableOverflow;
+        return reason == NetDisconnectReason::Timeout || reason == NetDisconnectReason::ReceiveOverflow || reason == NetDisconnectReason::ReliableOverflow ||
+               reason == NetDisconnectReason::ReliableTimeout;
     }
 
     bool HubOnlineFlow::canReturnToHub( OnlineSessionSubsystem& session ) const

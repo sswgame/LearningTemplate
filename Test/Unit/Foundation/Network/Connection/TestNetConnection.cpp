@@ -338,6 +338,91 @@ SW_TEST_CASE( NetConnectionTest, ReliableReceiveOverflowIsFlaggedAndDrainingFree
     SW_EXPECT_FALSE( receiver.hasReceiveOverflowed() );
 }
 
+/** @brief [NetConnectionTest] 보내는 쪽 신뢰 시한 — 상대의 확인이 없으면 처음 보낸 때부터 재고, 확인되면 풀린다. 디버거에 멈춘 시간은 빼고 잰다. */
+SW_TEST_CASE( NetConnectionTest, UnacknowledgedReliableMessageTimesOutFromItsFirstSend )
+{
+    NetConnection       sender;
+    NetConnection       receiver;
+    const Duration      limit   = Duration::fromSeconds( 1 );
+    const vector<uint8> message = NetTestUtil::makeMessage( 1 );
+    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::ReliableOrdered, message.data(), static_cast<int32>( message.size() ) ) );
+    SW_EXPECT_FALSE( sender.hasReliableSendTimedOut( kStart + Duration::fromSeconds( 9 ), limit ) ); // 아직 보낸 적이 없다
+    BitWriter lost;
+    sender.writePacket( kStart, lost, 300 );
+    BitWriter resent; // 재전송은 시한을 다시 시작하지 않는다
+    sender.writePacket( kStart + Duration::fromMilliseconds( 900 ), resent, 300 );
+    SW_EXPECT_FALSE( sender.hasReliableSendTimedOut( kStart + Duration::fromMilliseconds( 900 ), limit ) );
+    SW_EXPECT_TRUE( sender.hasReliableSendTimedOut( kStart + Duration::fromMilliseconds( 1100 ), limit ) );
+    sender.shiftReliableSendClock( Duration::fromMilliseconds( 500 ) );
+    SW_EXPECT_FALSE( sender.hasReliableSendTimedOut( kStart + Duration::fromMilliseconds( 1100 ), limit ) );
+
+    BitReader reader( resent.getBytes().data(), resent.getByteCount() );
+    SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 910 ), reader ) );
+    BitWriter acknowledgement;
+    receiver.writePacket( kStart + Duration::fromMilliseconds( 920 ), acknowledgement, 300 );
+    BitReader acknowledgementReader( acknowledgement.getBytes().data(), acknowledgement.getByteCount() );
+    SW_REQUIRE_TRUE( sender.readPacket( kStart + Duration::fromMilliseconds( 930 ), acknowledgementReader ) );
+    SW_EXPECT_FALSE( sender.hasReliableSendTimedOut( kStart + Duration::fromSeconds( 9 ), limit ) );
+}
+
+/**
+ * @brief [NetConnectionTest] `AfterReliable` 비신뢰 메시지는 앞선 신뢰 메시지를 잃으면 받는 쪽이 붙잡고, 재전송이 닿으면 내준다. 표시 없는 메시지는 바로 지나간다.
+ * @details 붙잡지 않으면 갱신이 등장(신뢰)보다 먼저 닿아 버려지는데 패킷은 확인돼 보낸 쪽이 전달된 것으로 안다.
+ */
+SW_TEST_CASE( NetConnectionTest, AfterReliableUnreliableWaitsForLostReliableMessage )
+{
+    NetConnection       sender;
+    NetConnection       receiver;
+    const vector<uint8> first = NetTestUtil::makeMessage( 1 );
+    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::ReliableOrdered, first.data(), static_cast<int32>( first.size() ) ) );
+    BitWriter lost;
+    sender.writePacket( kStart, lost, 300 );
+
+    const vector<uint8> held = NetTestUtil::makeMessage( 2 );
+    const vector<uint8> free = NetTestUtil::makeMessage( 3 );
+    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::Unreliable, held.data(), static_cast<int32>( held.size() ), NetReliableOrder::AfterReliable ) );
+    SW_REQUIRE_TRUE( sender.sendMessage( NetChannelKind::Unreliable, free.data(), static_cast<int32>( free.size() ) ) );
+    BitWriter early;
+    sender.writePacket( kStart + Duration::fromMilliseconds( 10 ), early, 300 );
+    BitReader earlyReader( early.getBytes().data(), early.getByteCount() );
+    SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromMilliseconds( 20 ), earlyReader ) );
+    SecretBuffer buffer;
+    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+    SW_EXPECT_EQUAL( 3, NetTestUtil::readMessageValue( buffer ) );
+    SW_EXPECT_FALSE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+
+    BitWriter resent;
+    sender.writePacket( kStart + Duration::fromSeconds( 2 ), resent, 300 );
+    BitReader resentReader( resent.getBytes().data(), resent.getByteCount() );
+    SW_REQUIRE_TRUE( receiver.readPacket( kStart + Duration::fromSeconds( 2 ), resentReader ) );
+    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::ReliableOrdered, buffer ) );
+    SW_EXPECT_EQUAL( 1, NetTestUtil::readMessageValue( buffer ) );
+    SW_REQUIRE_TRUE( receiver.receiveMessage( NetChannelKind::Unreliable, buffer ) );
+    SW_EXPECT_EQUAL( 2, NetTestUtil::readMessageValue( buffer ) );
+}
+
+/** @brief [NetConnectionTest] 신뢰 창 밖의 순서 표시는 깨진 패킷이다 — 받아들이면 영영 차지 않는 대기가 생긴다 */
+SW_TEST_CASE( NetConnectionTest, OrderMarkBeyondReliableWindowRejectsThePacket )
+{
+    for ( const uint32 extra : { 0u, 1u } ) // 창 끝은 받고, 하나 넘으면 거절한다
+    {
+        BitWriter packet;
+        packet.writeBits( 0u, 16 );      // 시퀀스
+        packet.writeBits( 0xFFFFu, 16 ); // 확인
+        packet.writeBits( 0u, 32 );      // 확인 비트
+        packet.writeBool( true );
+        packet.writeBits( static_cast<uint32>( NetChannelKind::Unreliable ), 2 );
+        packet.writeBool( true ); // 순서 표시
+        packet.writeBits( static_cast<uint32>( NetConnection::kReliableWindow ) + extra, 16 );
+        packet.writeBits( 0u, NetConnection::kMessageSizeBits );
+        packet.writeBool( false ); // 메시지 끝
+        packet.writeBool( false ); // 확인 요청
+        NetConnection receiver;
+        BitReader     reader( packet.getBytes().data(), packet.getByteCount() );
+        SW_EXPECT_EQUAL( extra == 0u, receiver.readPacket( kStart, reader ) );
+    }
+}
+
 /**
  * @brief [NetConnectionTest] 몸이 깨진 패킷은 확인하지 않는다 — 그 안의 신뢰 메시지는 확인되지 않았으니 다시 보내져 도착한다
  * @details 시퀀스를 받은 표에 먼저 넣고 몸을 읽으면, 읽기에 실패해도 다음 답의 확인에 그 시퀀스가 실린다. 보낸 쪽은 그 패킷의 신뢰 메시지를 전달된 것으로

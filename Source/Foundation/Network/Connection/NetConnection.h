@@ -26,6 +26,9 @@
  *          그래야 한가할 때 양쪽이 확인에 확인으로 끝없이 주고받지 않고 `NetEndpointDesc::_keepAliveInterval` 마다만 오간다.
  *          RTT와 손실률도 이 비트를 켠 패킷으로만 측정한다.
  *
+ *          채널 간 순서(`NetReliableOrder::AfterReliable`). 비신뢰 메시지에 "먼저 넣은 신뢰 메시지" 의 끝 ID 를 달아, 받는 쪽이 그 신뢰 메시지를 모두 넘긴 뒤에 넘긴다.
+ *          생성(신뢰)보다 갱신(비신뢰)이 먼저 닿아 버려지는데 패킷은 확인되는 어긋남을 막는다. 앞 신뢰 메시지가 이미 모두 확인됐으면 ID 를 싣지 않는다.
+ *
  *          전달 통지(`sendNotifiedMessage`)는 비신뢰 메시지에 값 하나를 달아 보내고, 실린 패킷의 판정을 메시지 단위로 돌려준다(`pollDeliveryNotifications`).
  *          판정은 메시지마다 한 번이다 — 패킷이 확인되면 Delivered, 빠른 재전송이 잃은 것으로 보거나 확인 없이 패킷 창(`kPacketWindow`) 밖으로 밀려나거나
  *          싣지 못하고 줄에서 나이 상한을 넘기면 Lost 다. 잃은 것으로 본 뒤 늦게 온 확인은 판정을 바꾸지 않는다(받는 쪽은 틱 번호로 늦은 메시지를 스스로 거른다).
@@ -34,6 +37,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/SecretBuffer.h"
@@ -70,6 +74,16 @@ namespace sw
 
 namespace sw
 {
+    /** @brief 비신뢰 메시지와 앞서 넣은 신뢰 메시지 사이의 순서입니다. */
+    enum class NetReliableOrder : uint8
+    {
+        Independent = 0, ///< 닿는 대로 넘긴다
+        AfterReliable    ///< 먼저 넣은 신뢰 메시지를 모두 넘긴 뒤에 넘긴다(`NetChannelKind::Unreliable` 만)
+    };
+} // namespace sw
+
+namespace sw
+{
     /**
      * @class NetConnection
      * @brief 보낼 메시지를 채널에 쌓고(`sendMessage`), 매 송신마다 `writePacket` 이 시퀀스, 확인, 메시지를 한 패킷에 담습니다.
@@ -92,7 +106,7 @@ namespace sw
         static constexpr Duration kResendMargin              = Duration::fromMilliseconds( 50 );  ///< 재전송 시한이 RTT 에 더하는 최소 여유(RFC 6298 의 G — 상대의 보내기 간격을 흡수한다). 흔들림이 크면 4·RTTVAR 가 대신한다.
         static constexpr Duration kMinResendDelay            = Duration::fromMilliseconds( 100 ); ///< 재전송 시한의 하한.
         static constexpr float64  kRttVarianceMultiplier     = 4.0;                               ///< RFC 6298 의 K.
-        static constexpr int32    kMaxResendBackoffShift     = 4;                                 ///< 시한 재전송마다 시한을 두 배로 — 이 횟수(16 배)에서 멈춘다. 끝내 확인이 없으면 엔드포인트 타임아웃이 끊는다.
+        static constexpr int32    kMaxResendBackoffShift     = 4;                                 ///< 시한 재전송마다 시한을 두 배로 — 이 횟수(16 배)에서 멈춘다. 끝내 확인이 없으면 전송 시한(`hasReliableSendTimedOut`)이 끊는다.
         static constexpr int32    kMaxSpareBuffers           = 64;                                ///< 다시 쓸 메시지 버퍼를 이만큼까지 둔다(조각 하나 크기라 연결 하나에 64KB 안쪽).
         /**
          * @brief 채널 하나의 받은 큐가 게임이 꺼내기를 기다리며 쌓아 둘 수 있는 바이트(메시지마다 `kIncomingMessageOverheadBytes` 를 더해 센다).
@@ -122,7 +136,7 @@ namespace sw
          * @brief 메시지를 채널에 넣습니다. 채널 상한(`getMaxMessageSize`)을 넘으면 오류 로그와 함께 false 를 반환하고,
          *        신뢰 창이 메시지 전체(조각 모두)를 받을 수 없으면 로그 없이 false 를 반환합니다. 둘 다 아무것도 넣지 않으므로 반쪽 메시지가 생기지 않습니다.
          */
-        [[nodiscard]] bool sendMessage( NetChannelKind channel, const uint8* pData, int32 size );
+        [[nodiscard]] bool sendMessage( NetChannelKind channel, const uint8* pData, int32 size, NetReliableOrder order = NetReliableOrder::Independent );
         /** @brief @p size 바이트 신뢰 메시지(조각 모두)를 지금 신뢰 창이 받을 수 없으면 true 입니다. */
         bool isReliableWindowFull( int32 size ) const;
         /** @brief 같되 나눠 보내는 쪽의 몫(`kReliableBulkWindow`)을 봅니다. */
@@ -131,7 +145,7 @@ namespace sw
          * @brief 비신뢰 메시지를 전달 통지 @p tag 를 달아 넣습니다. 판정은 `pollDeliveryNotifications` 가 메시지마다 한 번 돌려줍니다.
          * @details 메시지는 1 바이트 이상(첫 바이트가 종류)이고 `kMaxSingleMessageSize` 이하여야 합니다. 어기면 오류 로그와 함께 false 이고 통지도 나지 않습니다.
          */
-        [[nodiscard]] bool sendNotifiedMessage( const uint8* pData, int32 size, uint32 tag );
+        [[nodiscard]] bool sendNotifiedMessage( const uint8* pData, int32 size, uint32 tag, NetReliableOrder order = NetReliableOrder::Independent );
         /** @brief 판정이 난 전달 통지를 @p inoutListNotification 뒤에 옮깁니다. 연결 ID 는 -1 로 둡니다(엔드포인트가 채운다). */
         void pollDeliveryNotifications( vector<NetDeliveryNotification>& inoutListNotification );
         /** @brief 채널 하나의 메시지 상한입니다. 신뢰 순서는 `kMaxReliableMessageSize`, 나머지는 `kMaxSingleMessageSize` 입니다. */
@@ -164,6 +178,14 @@ namespace sw
         bool isAckPending() const { return _bAckPending != SW_FALSE; }
         /** @brief 어느 신뢰 채널의 받은 큐가 `kMaxPendingReceiveBytes` 를 넘었다(넘친 메시지는 버렸다). 참이면 엔드포인트가 끊는다. `reset` 이 지운다. */
         bool hasReceiveOverflowed() const { return _bReceiveOverflowed != SW_FALSE; }
+        /**
+         * @brief 가장 오래된 미확인 신뢰 메시지를 처음 보낸 지 @p timeout 이 지났으면 true 입니다. 참이면 엔드포인트가 끊는다.
+         * @details 수신 타임아웃은 상대가 아무것이나 보내면 걸리지 않는다 — 신뢰 메시지만 확인하지 않는 상대 · 그 메시지만 버리는 회선은 이 시한이 닫는다.
+         *          보낼 줄에서 기다린 시간(대역폭)은 세지 않는다.
+         */
+        [[nodiscard]] bool hasReliableSendTimedOut( MonotonicNanoseconds time, Duration timeout ) const;
+        /** @brief 이쪽이 @p stalled 동안 멈춰 있었다(디버거) — 보낸 신뢰 메시지의 시한 시계를 그만큼 민다. */
+        void shiftReliableSendClock( Duration stalled );
 
         const NetConnectionStats& getStats() const { return _stats; }
         int32                     getPendingReliableCount() const;
@@ -209,6 +231,7 @@ namespace sw
 
             SecretBuffer         _buffer{};
             MonotonicNanoseconds _lastSentTime{ MonotonicNanoseconds::min() }; ///< min() 이면 아직 보내지 않았다
+            MonotonicNanoseconds _firstSentTime{};                             ///< 처음 보낸 시각(전송 시한). `_lastSentTime` 이 min() 이 아닐 때만 뜻이 있다
             uint8                _bResendNow{ SW_FALSE };                      ///< 실린 패킷을 잃었다. 재전송 간격을 기다리지 않는다.
             uint8                _backoffShift{ 0 };                           ///< 시한으로 다시 실은 횟수(`kMaxResendBackoffShift` 까지) — 시한은 기본 시한 × 2^이 값이다. 빠른 재전송은 늘리지 않는다
             uint8                _bMore{ SW_FALSE };                           ///< 다음 ID가 같은 메시지의 이어지는 조각이다(신뢰 순서만).
@@ -259,10 +282,18 @@ namespace sw
 
         struct ParsedMessage
         {
-            SecretBuffer   _buffer{};
-            uint16         _id{ 0 };
-            NetChannelKind _channel{ NetChannelKind::Unreliable };
-            uint8          _bMore{ SW_FALSE }; ///< 신뢰 순서에서 다음 ID가 같은 메시지다.
+            SecretBuffer     _buffer{};
+            optional<uint16> _afterReliableID{}; ///< 이 신뢰 ID 앞까지 넘긴 뒤에 넘긴다(비신뢰만)
+            uint16           _id{ 0 };
+            NetChannelKind   _channel{ NetChannelKind::Unreliable };
+            uint8            _bMore{ SW_FALSE }; ///< 신뢰 순서에서 다음 ID가 같은 메시지다.
+        };
+
+        /** @brief 앞선 신뢰 메시지를 기다리는 받은 비신뢰 메시지입니다. */
+        struct HeldUnreliable
+        {
+            SecretBuffer _buffer{};
+            uint16       _afterReliableID{ 0 };
         };
 
         /** @brief 보낼 줄의 비신뢰 메시지 하나입니다. */
@@ -270,6 +301,7 @@ namespace sw
         {
             SecretBuffer         _buffer{};
             MonotonicNanoseconds _queuedTime{ MonotonicNanoseconds::min() }; ///< 처음 `writePacket` 을 만난 시각. min() 이면 아직 만나지 않았다(나이를 세지 않는다)
+            optional<uint16>     _afterReliableID{};                         ///< `NetReliableOrder::AfterReliable` — 넣을 때의 다음 신뢰 ID
             uint32               _notificationTag{ 0 };                      ///< `_bNotified` 일 때 판정과 함께 돌려줄 값.
             uint8                _bNotified{ SW_FALSE };
         };
@@ -287,7 +319,7 @@ namespace sw
             uint16               _sequence{ 0 }; ///< 이 패킷의 번호 — 비신뢰 · 순서만 메시지의 흐름 id 가 (번호, 패킷 안 자리)다
 
             /** @brief 메시지 하나를 "더 있다" 1비트와 함께 씁니다. 예산이나 메시지 수 상한을 넘으면 쓰지 않고 false 를 반환합니다. */
-            [[nodiscard]] bool tryWriteMessage( NetChannelKind channel, uint16 messageID, const SecretBuffer& buffer, bool bMore );
+            [[nodiscard]] bool tryWriteMessage( NetChannelKind channel, uint16 messageID, const SecretBuffer& buffer, bool bMore, optional<uint16> afterReliableID = {} );
         };
 
         /** @brief 비신뢰 줄의 나이를 셉니다. 처음 만난 메시지는 지금으로 적고, @p maxAge 를 넘게 기다린 것은 버립니다. 상한 없는 값은 없다(엔드포인트가 0 이하를 거절한다). */
@@ -314,6 +346,8 @@ namespace sw
          */
         void recordFlow( NetChannelKind channel, uint64 wireIndex, const uint8* pData, size_t size, NetFlowDirection direction ) const;
 
+        /** @brief 기다리던 신뢰 메시지를 모두 넘긴 비신뢰 메시지를 온 순서대로 받은 큐에 넣습니다. */
+        void releaseHeldUnreliable();
         /** @brief 다시 쓸 메시지 버퍼 하나를 꺼냅니다. 없으면 빈 버퍼입니다(처음 쓸 때 할당한다). */
         SecretBuffer allocateBuffer();
         /** @brief 다 쓴 메시지 버퍼를 지워 다시 쓸 줄에 넣습니다. 용량이 없거나 조각 하나보다 크거나(모은 큰 메시지) 줄이 차면 지우고 놓습니다. @p buffer 는 빈다. */
@@ -344,6 +378,7 @@ namespace sw
         EnumArray<NetChannelKind, IncomingQueue>                                               _arrIncoming;
         vector<SecretBuffer>                                                                   _listOutgoingSequenced; ///< 종류(첫 바이트)마다 가장 새 메시지 하나. 쌓인 순서대로 보관한다.
         deque<QueuedUnreliable>                                                                _listOutgoingUnreliable;
+        vector<HeldUnreliable>                                                                 _listHeldUnreliable;       ///< 앞선 신뢰 메시지를 기다리는 받은 비신뢰(온 순서)
         vector<ParsedMessage>                                                                  _listParsedScratch;        ///< 받은 패킷을 먼저 다 읽어 두는 스크래치 버퍼(용량을 다시 쓴다).
         vector<SequencedStream>                                                                _listSequencedReceive;     ///< 순서만 채널에서 종류마다 마지막으로 넘긴 번호.
         vector<SequencedStream>                                                                _listSequencedSend;        ///< 순서만 채널에서 종류마다 마지막으로 보낸 번호 — 연결 공용 번호면 한 종류가 쉬는 동안 다른 종류가 반 바퀴(32768) 넘게 나가 다시 나온 그 종류가 "옛 메시지" 로 버려진다(감사 N-2, 언리얼 · ENet 의 채널별 번호)
@@ -356,6 +391,7 @@ namespace sw
         uint64                                                                                 _orderedSentCount;     ///< 신뢰 순서 채널에 넣은 메시지 수
         uint64                                                                                 _orderedReceivedCount; ///< 신뢰 순서 채널에서 꺼낸 메시지 수
         uint64                                                                                 _flowToken;            ///< 흐름 id 의 연결 토큰(`setFlowIdentity`)
+        int32                                                                                  _heldByteCount;        ///< `_listHeldUnreliable` 의 바이트(메시지마다 `kIncomingMessageOverheadBytes` 를 더한다)
         uint8                                                                                  _bFlowIdentity;        ///< 흐름 신원이 있다 — 없으면 흐름을 남기지 않는다
         NetPeerRole                                                                            _flowLocalRole;        ///< 이쪽 역할(흐름 id 의 보낸 쪽을 가른다)
         uint16                                                                                 _nextPacketSequence;

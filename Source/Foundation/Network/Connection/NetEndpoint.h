@@ -132,6 +132,7 @@ namespace sw
         Duration _sendInterval{ Duration::fromSeconds( 1 ) / 30 };             ///< 연결마다 패킷을 보내는 최소 간격.
         Duration _keepAliveInterval{ Duration::fromMilliseconds( 250 ) };      ///< 보낼 것(메시지, 재전송, 확인)이 없으면 이 간격으로만 보낸다(연결 유지와 RTT 측정).
         Duration _debugHoldTimeout{ Duration::fromSeconds( 600 ) };            ///< 상대가 디버거 대기를 알린 연결의 타임아웃(개발 빌드만). 중단점에 오래 멈춰도 끊지 않는다.
+        Duration _reliableTimeout{ Duration::fromSeconds( 30 ) };              ///< 신뢰 메시지를 처음 보낸 뒤 확인을 기다리는 시한. 넘으면 `ReliableTimeout` 으로 끊는다. 재전송 백오프(최대 16 배)를 여러 번 담아야 한다. 0 이하는 `initialize` 가 거절한다.
         Duration _maxUnreliableAge{ NetConnection::kDefaultMaxUnreliableAge }; ///< 비신뢰 메시지가 보낼 줄에서 기다릴 수 있는 시간. 넘으면 버린다. 0 이하는 `initialize` 가 거절한다(포화된 줄이 끝없이 자란다).
         int32    _maxConnections{ 16 };
         /**
@@ -272,11 +273,14 @@ namespace sw
             Notified         ///< 비신뢰 메시지에 전달 통지 `_notifyTag` 를 단다(언리얼 `PacketNotify`). 판정은 `NetInbound::_listDeliveryNotification` 로 온다
         };
 
+        uint32           _notifyTag{ 0 }; ///< `Notified` 에서만 쓴다
+        Kind             _kind{ Kind::CloseOnFull };
+        NetReliableOrder _order{ NetReliableOrder::Independent };
+
         static constexpr NetSendMode failOnFull() { return NetSendMode{ 0, Kind::FailOnFull }; }
         static constexpr NetSendMode notified( uint32 tag ) { return NetSendMode{ tag, Kind::Notified }; }
-
-        uint32 _notifyTag{ 0 }; ///< `Notified` 에서만 쓴다
-        Kind   _kind{ Kind::CloseOnFull };
+        /** @brief 같은 방식에 채널 간 순서를 더합니다 — 앞서 넣은 신뢰 메시지 뒤에 넘긴다. `NetChannelKind::Unreliable` 로만 보낸다. */
+        constexpr NetSendMode afterReliable() const { return NetSendMode{ _notifyTag, _kind, NetReliableOrder::AfterReliable }; }
     };
 
     /**
@@ -297,7 +301,7 @@ namespace sw
 
         /**
          * @brief @p target 에 메시지를 넣습니다. 반환값은 넣은 연결 수입니다(한 연결이면 0 또는 1).
-         * @details `Peers` 는 여기서 역할에 맞게 바꾼다. `Notified` 는 `NetChannelKind::Unreliable` 로만 보낸다 — 다른 채널이면 오류 로그와 0 이다.
+         * @details `Peers` 는 여기서 역할에 맞게 바꾼다. `Notified` 와 `afterReliable` 은 `NetChannelKind::Unreliable` 로만 보낸다 — 다른 채널이면 오류 로그와 0 이다.
          *          연결이 없거나 메시지가 틀리면 0 이고 통지도 나지 않는다.
          */
         [[nodiscard]] int32 send( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode = NetSendMode{} );
@@ -767,8 +771,8 @@ namespace sw
         void refillSendCredit( MonotonicNanoseconds now, NetEndpointSlot& slot ) const SW_REQUIRES_LOCK( _mutex );
         /** @brief 디버거 대기를 알릴지 다시 정합니다(디버거는 1초마다 확인). 알리는 중에 `update` 사이가 벌어졌으면 그 시간만큼 연결 시계를 앞으로 밀습니다(가상 시계). */
         void updateDebugHold( MonotonicNanoseconds now ) SW_REQUIRES_LOCK( _mutex );
-        /** @brief 이 연결의 타임아웃을 반환합니다. 상대가 디버거 대기를 알렸다면(개발 빌드) `_debugHoldTimeout` 와 기본값 중 큰 쪽입니다. */
-        Duration computeTimeout( const NetEndpointSlot& slot ) const SW_REQUIRES_LOCK( _mutex );
+        /** @brief 이 연결에 쓸 시한(수신 · 신뢰 전송)을 반환합니다. 상대가 디버거 대기를 알렸다면(개발 빌드) `_debugHoldTimeout` 와 @p timeout 중 큰 쪽입니다. */
+        Duration computeTimeout( const NetEndpointSlot& slot, Duration timeout ) const SW_REQUIRES_LOCK( _mutex );
         void     closeSlot( int32 slotIndex, NetDisconnectReason reason, bool bNotifyRemote ) SW_REQUIRES_LOCK( _mutex );
         bool     startConnect( const NetConnectDesc& desc ) SW_REQUIRES_LOCK( _mutex );
         void     pushEvent( const NetEndpointEvent& event ) SW_REQUIRES_LOCK( _mutex );

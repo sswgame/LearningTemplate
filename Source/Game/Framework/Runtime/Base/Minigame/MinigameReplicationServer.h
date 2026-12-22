@@ -84,21 +84,14 @@ namespace sw
         const vector<MinigameNetEntry>& getEntries() const { return _listEntry; }
 
     private:
-        /** @brief 항목 하나의 준비입니다(`_listEntry` 와 같은 차례). */
-        struct Pending
-        {
-            vector<int32>        _listConnection; ///< 아직 답하지 않은 연결
-            MonotonicNanoseconds _deadline{};     ///< 이때까지만 기다린다
-        };
-
         void writeState();
-        /** @brief 이름이 @p name 인 항목의 차례입니다(`_listEntry` · `_listPending` 공통). 없으면 빈 값입니다. */
+        /** @brief 이름이 @p name 인 항목의 차례입니다(`_listEntry` · `_listBarrier` 공통). 없으면 빈 값입니다. */
         [[nodiscard]] optional<size_t> findEntryIndex( string_view name ) const;
 
     private:
         vector<MinigameNetEntry> _listEntry;
-        vector<Pending>          _listPending;
-        NetJoiningPeers          _joining; ///< 지난 보내기 뒤 월드에 들어온 연결(목록을 비었어도 한 번 받는다)
+        vector<NetPeerBarrier>   _listBarrier; ///< 항목 하나의 준비(`_listEntry` 와 같은 차례)
+        NetJoiningPeers          _joining;     ///< 지난 보내기 뒤 월드에 들어온 연결(목록을 비었어도 한 번 받는다)
         NetMessageWriter         _writer;
         INetPeers*               _pPeers;
         IDAllocator<uint32>      _entryIDAllocator;

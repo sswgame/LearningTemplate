@@ -21,7 +21,7 @@ namespace sw
 {
     MinigameReplicationServer::MinigameReplicationServer()
         : _listEntry{}
-        , _listPending{}
+        , _listBarrier{}
         , _joining{}
         , _writer{}
         , _pPeers{ nullptr }
@@ -34,7 +34,7 @@ namespace sw
     {
         _pPeers = pPeers;
         _listEntry.clear();
-        _listPending.clear();
+        _listBarrier.clear();
         _joining.clear();
         _bChanged = SW_FALSE;
     }
@@ -54,12 +54,11 @@ namespace sw
         entry._placement = placement;
         entry._entryID   = _entryIDAllocator.allocate();
         entry._bReleased = bReleased ? SW_TRUE : SW_FALSE;
-        Pending pending;
-        pending._deadline = deadline;
+        NetPeerBarrier barrier{ deadline };
         if ( bReleased == false )
-            _pPeers->collectInWorld( pending._listConnection );
+            barrier.addInWorld( *_pPeers );
         _listEntry.push_back( std::move( entry ) );
-        _listPending.push_back( std::move( pending ) );
+        _listBarrier.push_back( std::move( barrier ) );
         _bChanged = SW_TRUE;
         return true;
     }
@@ -70,14 +69,14 @@ namespace sw
         if ( index.has_value() == false )
             return;
         VectorUtil::removeAt( _listEntry, *index );
-        VectorUtil::removeAt( _listPending, *index );
+        VectorUtil::removeAt( _listBarrier, *index );
         _bChanged = SW_TRUE;
     }
 
     bool MinigameReplicationServer::isReady( string_view name, MonotonicNanoseconds now ) const
     {
         const optional<size_t> index = findEntryIndex( name );
-        return index.has_value() && ( _listPending[*index]._listConnection.empty() || now >= _listPending[*index]._deadline );
+        return index.has_value() && _listBarrier[*index].isPassed( now );
     }
 
     void MinigameReplicationServer::releaseEntry( string_view name )
@@ -85,13 +84,13 @@ namespace sw
         const optional<size_t> index = findEntryIndex( name );
         if ( index.has_value() == false || _listEntry[*index]._bReleased == SW_TRUE )
             return;
-        vector<int32>& listConnection = _listPending[*index]._listConnection;
-        if ( listConnection.empty() == false )
+        NetPeerBarrier& barrier = _listBarrier[*index];
+        if ( barrier.getWaitingCount() != 0 )
         {
             SW_LOG_WARNING_ID( "MinigameReplication.NotEveryoneReady", "Minigame '%#' starts while %# connections have not read its map - they add it when they have", name,
-                               static_cast<uint32>( listConnection.size() ) );
+                               static_cast<uint32>( barrier.getWaitingCount() ) );
         }
-        listConnection.clear();
+        barrier.clear();
         _listEntry[*index]._bReleased = SW_TRUE;
         _bChanged                     = SW_TRUE;
     }
@@ -147,7 +146,7 @@ namespace sw
         const optional<size_t> index = VectorUtil::findIndexBy<&MinigameNetEntry::_entryID>( _listEntry, entryID );
         if ( index.has_value() == false )
             return NetHandleResult::Handled;
-        const bool bWaited = VectorUtil::removeSingle( _listPending[*index]._listConnection, context._connectionID ) > 0;
+        const bool bWaited = _listBarrier[*index].remove( context._connectionID );
         if ( bWaited && bLoaded == false )
             SW_LOG_WARNING_ID( "MinigameReplication.ClientNotLoaded", "Connection %# could not add minigame '%#' - it plays on without it", context._connectionID, _listEntry[*index]._name );
         return NetHandleResult::Handled;
@@ -159,16 +158,16 @@ namespace sw
         for ( size_t index = 0; index < _listEntry.size(); ++index )
         {
             if ( _listEntry[index]._bReleased == SW_FALSE )
-                VectorUtil::addUnique( _listPending[index]._listConnection, connectionID );
+                _listBarrier[index].add( connectionID );
         }
     }
 
     void MinigameReplicationServer::onPeerLeftWorld( int32 connectionID )
     {
         _joining.onPeerLeftWorld( connectionID );
-        for ( Pending& pending : _listPending )
+        for ( NetPeerBarrier& barrier : _listBarrier )
         {
-            (void)VectorUtil::removeSingle( pending._listConnection, connectionID );
+            (void)barrier.remove( connectionID );
         }
     }
 } // namespace sw

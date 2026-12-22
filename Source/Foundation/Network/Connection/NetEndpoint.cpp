@@ -60,9 +60,10 @@ namespace sw
 
     int32 INetPeers::send( NetSendTarget target, NetChannelKind channel, const uint8* pData, int32 size, NetSendMode mode )
     {
-        if ( mode._kind == NetSendMode::Kind::Notified && channel != NetChannelKind::Unreliable )
+        const bool bUnreliableOnly = mode._kind == NetSendMode::Kind::Notified || mode._order == NetReliableOrder::AfterReliable;
+        if ( bUnreliableOnly && channel != NetChannelKind::Unreliable )
         {
-            SW_LOG_ERROR_ID( "Net.MessageNotifiedNeedsUnreliable", "INetPeers: message kind 0x%02x is not an unreliable message - delivery notices only ride unreliable messages",
+            SW_LOG_ERROR_ID( "Net.MessageNotifiedNeedsUnreliable", "INetPeers: message kind 0x%02x is not an unreliable message - delivery notices and after-reliable order only ride unreliable messages",
                              size > 0 && pData != nullptr ? static_cast<int32>( pData[0] ) : constant::invalid_index::kInt32 );
             return 0;
         }
@@ -123,6 +124,7 @@ namespace sw
                     case NetDisconnectReason::Rejected:
                     case NetDisconnectReason::ReceiveOverflow:
                     case NetDisconnectReason::ReliableOverflow:
+                    case NetDisconnectReason::ReliableTimeout:
                     case NetDisconnectReason::Count:
                         break;
                 }
@@ -227,6 +229,11 @@ namespace sw
         if ( settings._maxUnreliableAge <= Duration::zero() )
         {
             SW_LOG_ERROR_ID( "NetEndpoint.MaxUnreliableAgeInvalid", "NetEndpoint: _maxUnreliableAge must be positive - a saturated connection would queue unreliable messages without bound; the endpoint is not initialized" );
+            return false;
+        }
+        if ( settings._reliableTimeout <= Duration::zero() )
+        {
+            SW_LOG_ERROR_ID( "NetEndpoint.ReliableTimeoutInvalid", "NetEndpoint: _reliableTimeout must be positive - a peer that never acknowledges would hold its slot forever; the endpoint is not initialized" );
             return false;
         }
         if ( settings._sendThrottle.has_value() )
@@ -753,17 +760,19 @@ namespace sw
                 slot._lastReceiveTime += stalled;
                 if ( slot._connectStartTime != MonotonicNanoseconds::min() )
                     slot._connectStartTime += stalled;
+                if ( slot._connection != nullptr )
+                    slot._connection->shiftReliableSendClock( stalled );
             }
             _slotTable.markAllDue(); // 기한을 시계에서 셈했으니 민 시계로 다시 센다
         }
         _lastUpdateTime = now;
     }
 
-    Duration NetEndpoint::computeTimeout( const NetEndpointSlot& slot ) const
+    Duration NetEndpoint::computeTimeout( const NetEndpointSlot& slot, Duration timeout ) const
     {
         if ( slot._bRemoteDebugHold == SW_FALSE || NetEndpointSecurityPolicy::getActive()._bHonorRemoteDebugHold == 0 )
-            return _settings._timeout;
-        return MathUtil::max( _settings._timeout, _settings._debugHoldTimeout );
+            return timeout;
+        return MathUtil::max( timeout, _settings._debugHoldTimeout );
     }
 
     Duration NetEndpoint::computeWait( MonotonicNanoseconds now, MonotonicNanoseconds nextUpdateTime, Duration maxWait )
@@ -1005,9 +1014,14 @@ namespace sw
                 case NetConnectionState::Connected:
                 case NetConnectionState::Disconnecting:
                 {
-                    if ( now - slot._lastReceiveTime > computeTimeout( slot ) )
+                    if ( now - slot._lastReceiveTime > computeTimeout( slot, _settings._timeout ) )
                     {
                         closeSlot( index, NetDisconnectReason::Timeout, false );
+                        break;
+                    }
+                    if ( slot._connection->hasReliableSendTimedOut( now, computeTimeout( slot, _settings._reliableTimeout ) ) )
+                    {
+                        closeSlot( index, NetDisconnectReason::ReliableTimeout, true );
                         break;
                     }
                     if ( slot._state == NetConnectionState::Disconnecting )
@@ -1044,7 +1058,7 @@ namespace sw
                 }
             }
             if ( slot._state != NetConnectionState::Disconnected )
-                _slotTable.setDueTime( index, computeNextDueTime( now, slot, _settings, computeTimeout( slot ) ) );
+                _slotTable.setDueTime( index, computeNextDueTime( now, slot, _settings, computeTimeout( slot, _settings._timeout ) ) );
         }
         // 디버거 확인 시각은 넣지 않는다 — 그 비트는 데이터 패킷에만 실리고, 연결이 있으면 유지 간격마다 돈다.
         _nextUpdateTime = _slotTable.getNextDueTime();
@@ -1665,7 +1679,7 @@ namespace sw
         if ( bChecksWindow && pSlot->_connection->isReliableBulkWindowFull( size ) )
             return false;
         const bool bNotified = mode._kind == NetSendMode::Kind::Notified;
-        const bool bQueued   = pSlot != nullptr && ( bNotified ? pSlot->_connection->sendNotifiedMessage( pData, size, mode._notifyTag ) : pSlot->_connection->sendMessage( channel, pData, size ) );
+        const bool bQueued   = pSlot != nullptr && ( bNotified ? pSlot->_connection->sendNotifiedMessage( pData, size, mode._notifyTag, mode._order ) : pSlot->_connection->sendMessage( channel, pData, size, mode._order ) );
         if ( bQueued )
         {
             _sentKindStats.add( pData, size );

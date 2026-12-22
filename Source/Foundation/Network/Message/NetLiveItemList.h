@@ -12,6 +12,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Time/TimePoint.h"
 
 #include "Foundation/Network/Message/NetMessageWriter.h"
 
@@ -45,6 +46,37 @@ namespace sw
 
     private:
         vector<int32> _listConnection{};
+    };
+
+    /**
+     * @class NetPeerBarrier
+     * @brief 참가자(연결) 모두가 답할 때까지 기다리되 시한이 지나면 지나가는 배리어입니다(언리얼 seamless travel 의 대기, 유니티 Netcode `SceneEvent` 완료 대기 자리).
+     * @details 답하지 않는 연결 하나가 모두를 붙잡지 못한다. 답했거나 떠난 연결은 `remove` 로 빼고 늦게 들어온 연결은 `add` 로 더한다.
+     */
+    class NetPeerBarrier
+    {
+    public:
+        /** @brief 시한 @p deadline 인 빈 배리어를 만듭니다. 시한 없는 배리어는 없습니다. */
+        explicit NetPeerBarrier( MonotonicNanoseconds deadline )
+            : _listConnection{}
+            , _deadline{ deadline }
+        {
+        }
+
+        /** @brief 지금 @p peers 의 월드에 있는 연결을 모두 기다립니다. */
+        void addInWorld( const INetPeers& peers ) { peers.collectInWorld( _listConnection ); }
+        void add( int32 connectionID ) { VectorUtil::addUnique( _listConnection, connectionID ); }
+        /** @brief 답했거나 떠난 연결을 뺍니다. 기다리던 연결이었으면 true 입니다. */
+        bool remove( int32 connectionID ) { return VectorUtil::removeSingle( _listConnection, connectionID ) > 0; }
+        void clear() { _listConnection.clear(); }
+
+        /** @brief 모두 답했거나 시한이 지났으면 true 입니다. */
+        [[nodiscard]] bool isPassed( MonotonicNanoseconds now ) const { return _listConnection.empty() || now >= _deadline; }
+        size_t             getWaitingCount() const { return _listConnection.size(); }
+
+    private:
+        vector<int32>        _listConnection; ///< 아직 답하지 않은 연결
+        MonotonicNanoseconds _deadline;
     };
 
     /**

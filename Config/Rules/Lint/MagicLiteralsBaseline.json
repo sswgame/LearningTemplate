@@ -412,7 +412,7 @@
     "Source/Foundation/Compression/CompressionStream.h": {"integer": 1},
     "Source/Foundation/Compression/RLECompressionCodec.cpp": {"integer": 3, "hex": 3},
     "Source/Foundation/Network/Connection/NetChallenge.cpp": {"integer": 2},
-    "Source/Foundation/Network/Connection/NetConnection.cpp": {"minus-one": 1, "float": 5, "integer": 13},
+    "Source/Foundation/Network/Connection/NetConnection.cpp": {"minus-one": 1, "float": 5, "integer": 10},
     "Source/Foundation/Network/Connection/NetEndpoint.cpp": {"integer": 10},
     "Source/Foundation/Network/Connection/NetFlowLog.cpp": {"integer": 1},
     "Source/Foundation/Network/Message/NetRequestClient.h": {"integer": 1},

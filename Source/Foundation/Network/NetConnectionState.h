@@ -70,6 +70,7 @@ namespace sw
         AuthenticationFailed = 8,  ///< 토큰을 모르거나 세션 비밀 증명이나 키 확인이 틀렸다.
         ReceiveOverflow      = 9,  ///< 신뢰 채널의 받은 큐가 `NetConnection::kMaxPendingReceiveBytes` 를 넘었다(게임이 꺼내는 속도보다 상대가 빨리 넣는다).
         ReliableOverflow     = 10, ///< 신뢰 창이 차 신뢰 메시지를 넣지 못했다(상대가 확인하지 않는다). 버리면 받는 쪽의 순서가 영영 끊기므로 닫는다(언리얼은 신뢰 버퍼가 넘치면 연결을 닫는다).
+        ReliableTimeout      = 11, ///< 신뢰 메시지를 보냈는데 `NetEndpointDesc::_reliableTimeout` 안에 확인이 없다(상대가 확인하지 않는 연결을 시한으로 닫는다).
         Count                      ///< 사유가 아니라 개수다. 서버 지표가 사유마다 시리즈를 이 값까지 만든다(`NetSessionSubsystem`).
     };
 } // namespace sw
