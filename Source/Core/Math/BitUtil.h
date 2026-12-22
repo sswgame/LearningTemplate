@@ -29,7 +29,7 @@ namespace sw
             static_assert( std::is_unsigned_v<T>, "BitUtil::bit 는 부호 없는 타입만 만든다(부호 비트 시프트는 UB)" );
             constexpr uint32 kWidth = std::numeric_limits<T>::digits;
             if ( index >= kWidth )
-                ::sw::internal::reportFatal( __FILE__, static_cast<int32>( __LINE__ ), "BitUtil::bit: the bit index is not below the width of the type" );
+                ::sw::internal::reportFatal( "BitUtil::bit: the bit index is not below the width of the type" );
             return static_cast<T>( uint64{ 1 } << index );
         }
 

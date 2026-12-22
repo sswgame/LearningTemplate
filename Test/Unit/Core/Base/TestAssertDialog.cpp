@@ -42,7 +42,7 @@ namespace
         static internal::AssertAction answerAfterNestedAssert( const utf8*, const utf8*, const utf8*, int32 )
         {
             ++_s_callCount;
-            _s_bNestedAnswer = internal::shouldBreakOnAssert( "nested", nullptr, __FILE__, __LINE__ );
+            _s_bNestedAnswer = internal::shouldBreakOnAssert( "nested", nullptr, sw::SourceLocation::current() );
             return internal::AssertAction::IgnoreOnce;
         }
 
@@ -98,10 +98,10 @@ SW_TEST_CASE( AssertDialogTest, IgnoreOnceAsksEveryTime )
 SW_TEST_CASE( AssertDialogTest, BreakWithoutDialogOrWhenChosen )
 {
     SW_EXPECT_FALSE( internal::hasAssertDialog() );
-    SW_EXPECT_TRUE( internal::shouldBreakOnAssert( "false", nullptr, __FILE__, __LINE__ ) );
+    SW_EXPECT_TRUE( internal::shouldBreakOnAssert( "false", nullptr, sw::SourceLocation::current() ) );
 
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerBreak );
-    SW_EXPECT_TRUE( internal::shouldBreakOnAssert( "false", "message", __FILE__, __LINE__ ) );
+    SW_EXPECT_TRUE( internal::shouldBreakOnAssert( "false", "message", sw::SourceLocation::current() ) );
     SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
 }
 
@@ -123,7 +123,7 @@ SW_TEST_CASE( AssertDialogTest, HiddenDialogBreaksWithoutAsking )
     const ScopedAssertDialogForTest       dialog( &AssertDialogTestInternal::answerIgnoreOnce );
     const ScopedAssertDialogParamsForTest params( false, true );
     SW_EXPECT_FALSE( internal::isAssertDialogShown() );
-    SW_EXPECT_TRUE( internal::shouldBreakOnAssert( "false", nullptr, __FILE__, __LINE__ ) );
+    SW_EXPECT_TRUE( internal::shouldBreakOnAssert( "false", nullptr, sw::SourceLocation::current() ) );
     SW_EXPECT_EQUAL( 0u, AssertDialogTestInternal::_s_callCount );
 }
 
@@ -160,7 +160,7 @@ SW_TEST_CASE( AssertDialogTest, SecondDialogBindAssertsAndKeepsTheFirst )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
         }
         SW_EXPECT_TRUE( internal::hasAssertDialog() );
-        SW_EXPECT_FALSE( internal::shouldBreakOnAssert( "false", nullptr, __FILE__, __LINE__ ) ); // 앞 대화상자(이번만 무시)가 답한다
+        SW_EXPECT_FALSE( internal::shouldBreakOnAssert( "false", nullptr, sw::SourceLocation::current() ) ); // 앞 대화상자(이번만 무시)가 답한다
         SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
     }
     SW_EXPECT_FALSE( internal::hasAssertDialog() );
@@ -171,7 +171,7 @@ SW_TEST_CASE( AssertDialogTest, NestedAssertInsideTheDialogDoesNotDeadlock )
 {
     const ScopedAssertDialogForTest dialog( &AssertDialogTestInternal::answerAfterNestedAssert );
     AssertDialogTestInternal::_s_bNestedAnswer = false;
-    SW_EXPECT_FALSE( internal::shouldBreakOnAssert( "false", nullptr, __FILE__, __LINE__ ) );
+    SW_EXPECT_FALSE( internal::shouldBreakOnAssert( "false", nullptr, sw::SourceLocation::current() ) );
     SW_EXPECT_TRUE( AssertDialogTestInternal::_s_bNestedAnswer );
     SW_EXPECT_EQUAL( 1u, AssertDialogTestInternal::_s_callCount );
 }

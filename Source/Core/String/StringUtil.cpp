@@ -1237,11 +1237,10 @@ namespace sw
         uint32 value{ 0 };
         for ( const utf8 ch : text.substr( kPrefix.size() ) )
         {
-            const bool bDigit = '0' <= ch && ch <= '9';
-            const bool bUpper = 'A' <= ch && ch <= 'F';
-            if ( bDigit == false && bUpper == false )
+            uint32 digit{ 0 };
+            if ( CharUtil::isLower( ch ) || CharUtil::tryParseHexDigit( ch, digit ) == false ) // U+ 표기는 대문자 16진만 받는다
                 return false;
-            value = value * 16 + static_cast<uint32>( bDigit ? ch - '0' : ch - 'A' + 10 );
+            value = value * 16 + digit;
         }
         constexpr uint32 kMaxCodepoint = 0x10FFFFu;
         const bool       bSurrogate    = 0xD800u <= value && value <= 0xDFFFu;
@@ -1412,7 +1411,7 @@ namespace sw
             return false;
         for ( const utf8 ch : text )
         {
-            const bool bAllowed = ( 'a' <= ch && ch <= 'z' ) || ( '0' <= ch && ch <= '9' ) || extraCharacters.find( ch ) != string_view::npos;
+            const bool bAllowed = CharUtil::isLower( ch ) || CharUtil::isDigit( ch ) || CharUtil::isAnyOf( ch, extraCharacters );
             if ( bAllowed == false )
                 return false;
         }

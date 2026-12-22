@@ -59,9 +59,7 @@ namespace sw
                 return nullopt;
             for ( const utf8 ch : text )
             {
-                const bool bDigit    = '0' <= ch && ch <= '9';
-                const bool bLowerHex = 'a' <= ch && ch <= 'f';
-                if ( bDigit == false && bLowerHex == false )
+                if ( CharUtil::isLowerHexDigit( ch ) == false )
                     return nullopt;
             }
             uint64 high = 0;

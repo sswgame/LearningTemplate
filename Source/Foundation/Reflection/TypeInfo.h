@@ -507,13 +507,6 @@ namespace sw
         }
         /** @brief 레지스트리가 가진 타입이면 true 입니다(`registerClass` 가 내용 세대를 적는다). 사본 · 미등록은 0 이라 false 입니다. */
         bool isRegistryOwned() const { return _contentGeneration != 0; }
-        /** @brief 부모 포인터와 "찾지 못했다"는 기록을 비웁니다. 해제 뒤에는 부모가 사라졌을 수 있으므로 `TypeRegistry` 가 부릅니다. */
-        void clearParentType() const
-        {
-            _derived._parentLink._pType.store( nullptr, std::memory_order_relaxed );
-            _derived._parentMissGeneration.store( 0, std::memory_order_relaxed );
-        }
-
         /**
          * @brief 부모 포인터를 따라 조상 테이블을 만듭니다. 체인을 모두 찾았고 테이블 깊이 안에 들어오면 true 입니다.
          * @details 이름이 없거나, 순환이거나, 테이블보다 깊으면 `kAncestorDepthNone` 을 적고 false 를 반환한다. 그 타입은 다음

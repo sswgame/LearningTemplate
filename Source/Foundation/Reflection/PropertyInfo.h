@@ -161,12 +161,6 @@ namespace sw
          */
         uint32 getNameHash() const noexcept { return _name.empty() ? 0u : _name.getHash(); }
 
-        /** @brief 이름이나 별칭 중 하나의 해시와 일치하면 true 입니다. */
-        bool matchesNameHash( const uint32 nameOrAliasHash ) const noexcept
-        {
-            return getNameHash() == nameOrAliasHash || matchesRedirectHash( nameOrAliasHash );
-        }
-
         /**
          * @brief 옛 이름(`PROPERTY( Alias = … )`) 중 하나의 해시와 일치하면 true 입니다. 지금 이름은 보지 않습니다.
          * @details 태그 스트림 읽기는 모든 프로퍼티의 지금 이름을 먼저 보고, 없을 때만 이것을 봅니다(`PropertySerializer::findPropertyIndexByNameHash`).
@@ -179,7 +173,7 @@ namespace sw
 
         /**
          * @brief 데이터에 적힌 글 @p text 가 지금 이름이나 옛 이름(`PROPERTY( Alias = … )`)과 같은 이름이면 true 입니다.
-         * @details XML · JSON 의 태그 · 속성 이름을 프로퍼티에 맞출 때 쓴다. 규칙은 이름 해시(`matchesNameHash`)와 같이 대소문자 무시이고(`hashed_string::matchesWrittenName`),
+         * @details XML · JSON 의 태그 · 속성 이름을 프로퍼티에 맞출 때 쓴다. 규칙은 이름 해시와 같이 대소문자 무시이고(`hashed_string::matchesWrittenName`),
          *          대소문자만 다른 철자는 받되 경고를 남긴다.
          */
         bool matchesNameText( string_view text ) const

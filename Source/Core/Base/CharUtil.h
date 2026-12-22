@@ -84,6 +84,12 @@ namespace sw
         {
             return isDigit( ch ) || ( CharT( 'a' ) <= ch && ch <= CharT( 'f' ) ) || ( CharT( 'A' ) <= ch && ch <= CharT( 'F' ) );
         }
+        /** @brief 소문자 16진 글자(`0`~`9` · `a`~`f`)인지입니다. 대문자를 받지 않는 저장 형식(GUID · 다이제스트 글)에 쓴다. */
+        template <typename CharT>
+        [[nodiscard]] static constexpr bool isLowerHexDigit( const CharT ch ) noexcept
+        {
+            return isDigit( ch ) || ( CharT( 'a' ) <= ch && ch <= CharT( 'f' ) );
+        }
         /** @brief 공백 · 탭 · 줄 바꿈(`\r` · `\n`)인지입니다. JSON · XML 이 공백으로 보는 네 글자다(`\f` · `\v` 는 넣지 않는다). */
         template <typename CharT>
         [[nodiscard]] static constexpr bool isSpace( const CharT ch ) noexcept

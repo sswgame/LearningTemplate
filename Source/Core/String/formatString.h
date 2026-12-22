@@ -57,15 +57,14 @@ namespace sw
             /** @brief 지정된 옵션 비트입니다. */
             enum class Flags : uint8
             {
-                None             = 0,
-                Precision        = BitUtil::bit( 0 ),
-                Width            = BitUtil::bit( 1 ),
-                ShowSign         = BitUtil::bit( 2 ),
-                LeftAlign        = BitUtil::bit( 3 ),
-                ZeroPad          = BitUtil::bit( 4 ),
-                ShowBoolAsString = BitUtil::bit( 5 ),
-                FloatGeneral     = BitUtil::bit( 6 ), ///< `%g`: 고정 · 지수 중 짧은 쪽, 자릿수는 유효 숫자
-                FloatScientific  = BitUtil::bit( 7 ), ///< `%e`: 지수 표기
+                None            = 0,
+                Precision       = BitUtil::bit( 0 ),
+                Width           = BitUtil::bit( 1 ),
+                ShowSign        = BitUtil::bit( 2 ),
+                LeftAlign       = BitUtil::bit( 3 ),
+                ZeroPad         = BitUtil::bit( 4 ),
+                FloatGeneral    = BitUtil::bit( 5 ), ///< `%g`: 고정 · 지수 중 짧은 쪽, 자릿수는 유효 숫자
+                FloatScientific = BitUtil::bit( 6 ), ///< `%e`: 지수 표기
             };
 
             uint8 _precision = 6;
@@ -77,8 +76,6 @@ namespace sw
             constexpr bool hasFlag( Flags flag ) const noexcept { return ( static_cast<uint8>( _flags ) & static_cast<uint8>( flag ) ) != 0; }
             /** @brief 플래그를 켭니다. */
             constexpr void setFlag( Flags flag ) noexcept { _flags = static_cast<Flags>( static_cast<uint8>( _flags ) | static_cast<uint8>( flag ) ); }
-            /** @brief 플래그를 끕니다. */
-            constexpr void clearFlag( Flags flag ) noexcept { _flags = static_cast<Flags>( static_cast<uint8>( _flags ) & ~static_cast<uint8>( flag ) ); }
         };
 
     public:
@@ -136,13 +133,6 @@ namespace sw
             return *this;
         }
 
-        /** @brief 오른쪽 정렬로 정합니다. */
-        constexpr Format& rightAlign() noexcept
-        {
-            _data.clearFlag( FormatData::Flags::LeftAlign );
-            return *this;
-        }
-
         /** @brief 0 으로 채우도록 정합니다. */
         constexpr Format& zeroPad() noexcept
         {
@@ -150,31 +140,10 @@ namespace sw
             return *this;
         }
 
-        /** @brief 공백으로 채우도록 정합니다. */
-        constexpr Format& spacePad() noexcept
-        {
-            _data.clearFlag( FormatData::Flags::ZeroPad );
-            return *this;
-        }
-
         /** @brief 부호를 표시하도록 정합니다. */
         constexpr Format& showSign() noexcept
         {
             _data.setFlag( FormatData::Flags::ShowSign );
-            return *this;
-        }
-
-        /** @brief 부호를 숨기도록 정합니다. */
-        constexpr Format& hideSign() noexcept
-        {
-            _data.clearFlag( FormatData::Flags::ShowSign );
-            return *this;
-        }
-
-        /** @brief bool 값을 문자열(true/false)로 표시하도록 정합니다. */
-        constexpr Format& showBoolAsString() noexcept
-        {
-            _data.setFlag( FormatData::Flags::ShowBoolAsString );
             return *this;
         }
 
@@ -189,13 +158,6 @@ namespace sw
         constexpr Format& floatScientific() noexcept
         {
             _data.setFlag( FormatData::Flags::FloatScientific );
-            return *this;
-        }
-
-        /** @brief bool 값을 숫자(1/0)로 표시하도록 정합니다. */
-        constexpr Format& showBoolAsNumber() noexcept
-        {
-            _data.clearFlag( FormatData::Flags::ShowBoolAsString );
             return *this;
         }
 
@@ -248,8 +210,6 @@ namespace sw
         constexpr bool isFloatGeneral() const noexcept { return _data.hasFlag( FormatData::Flags::FloatGeneral ); }
         /** @brief 실수를 `%e` 로 쓰는지 반환합니다. */
         constexpr bool isFloatScientific() const noexcept { return _data.hasFlag( FormatData::Flags::FloatScientific ); }
-        /** @brief bool 을 문자열로 표시하는지 반환합니다. */
-        constexpr bool isShowBoolAsString() const noexcept { return _data.hasFlag( FormatData::Flags::ShowBoolAsString ); }
         /** @brief 정밀도를 반환합니다. */
         constexpr int32 getPrecision() const noexcept { return _data._precision; }
         /** @brief 너비를 반환합니다. */
@@ -933,8 +893,6 @@ namespace sw
             {
                 if constexpr ( std::is_same_v<DecayT, bool> )
                 {
-                    if ( format.isShowBoolAsString() )
-                        return valueToString( pOutput, value ? "True" : "False", format );
                     return integerToString( pOutput, value ? 1 : 0, format );
                 }
                 else if constexpr ( std::is_same_v<DecayT, utf8> )

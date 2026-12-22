@@ -53,6 +53,6 @@ namespace sw
     {
         utf8 arrMessage[constant::buffer::kMax8192];
         formatTruncated( arrMessage, constant::buffer::kMax8192, format._format, std::forward<Args>( args )... );
-        internal::reportFatal( format._location._pFile, format._location._line, arrMessage );
+        internal::reportFatal( arrMessage, format._location );
     }
 } // namespace sw

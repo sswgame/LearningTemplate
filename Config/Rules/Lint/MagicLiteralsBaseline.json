@@ -51,7 +51,7 @@
     "Source/Core/Spatial/BVHTree3D.cpp": {"minus-one": 1},
     "Source/Core/Spatial/SpatialHashGrid2D.h": {"minus-one": 2},
     "Source/Core/String/StringBuilder.h": {"integer": 2},
-    "Source/Core/String/StringUtil.cpp": {"minus-one": 3, "integer": 7, "hex": 30},
+    "Source/Core/String/StringUtil.cpp": {"minus-one": 3, "integer": 6, "hex": 30},
     "Source/Core/String/StringUtil.h": {"minus-one": 2, "integer": 4, "hex": 8},
     "Source/Core/String/formatString.h": {"integer": 8},
     "Source/Core/Subsystem/SubsystemCollection.h": {"integer": 1},

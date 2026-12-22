@@ -243,7 +243,7 @@ SW_TEST_CASE( LowLevelReportTest, FatalIsWrittenToStderrBeforeReporter )
 {
     const ScopedLowLevelCapture capture( &LowLevelReportTestInternal::reporter );
     SW_REQUIRE_TRUE( capture.isValid() );
-    internal::reportLowLevel( internal::LowLevelReportLevel::Fatal, __FILE__, static_cast<int32>( __LINE__ ), "fatal probe" );
+    internal::reportLowLevel( internal::LowLevelReportLevel::Fatal, sw::SourceLocation::current(), "fatal probe" );
 
     const LowLevelReceived& received = LowLevelReportTestInternal::_s_received;
     SW_EXPECT_EQUAL( 1u, received._count );

@@ -6,6 +6,7 @@
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/EnumArray.h"
@@ -194,9 +195,9 @@ namespace sw
         while ( split < trimmed.size() )
         {
             const utf8 character = trimmed[split];
-            const bool bDigit    = '0' <= character && character <= '9';
+            const bool bDigit    = CharUtil::isDigit( character );
             const bool bExponent = ( character == 'e' || character == 'E' ) && split + 1 < trimmed.size() &&
-                                   ( ( '0' <= trimmed[split + 1] && trimmed[split + 1] <= '9' ) || trimmed[split + 1] == '-' || trimmed[split + 1] == '+' );
+                                   ( CharUtil::isDigit( trimmed[split + 1] ) || trimmed[split + 1] == '-' || trimmed[split + 1] == '+' );
             const bool bNumberEnded = bDigit == false && bExponent == false && character != '.' && character != '+' && character != '-';
             if ( bNumberEnded )
                 break;

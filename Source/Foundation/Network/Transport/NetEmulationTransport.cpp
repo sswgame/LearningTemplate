@@ -23,6 +23,13 @@ namespace sw
             static constexpr float32 kPercent     = 0.01f;
             static constexpr uint8   kCorruptMask = 0x5A; ///< 깨짐 — 고른 바이트에 XOR 한다
 
+            /** @brief 받는 줄의 힙 순서입니다. `std::*_heap` 은 가장 큰 것을 앞에 두므로 "늦은 것이 작다" 로 견줘 가장 이른 것(같으면 도착 순서)이 앞에 온다. */
+            template <typename TDelayed>
+            [[nodiscard]] static bool isDeliveredLater( const TDelayed& lhs, const TDelayed& rhs )
+            {
+                return Ascending<&TDelayed::_deliverTime, &TDelayed::_order>{}( rhs, lhs );
+            }
+
             /** @brief 0 이상의 유한한 숫자를 읽습니다. `inf` 는 0 이상이라 거르지 않으면 정수 칸으로 바꿀 때 정의되지 않은 동작이다. */
             [[nodiscard]] static bool parseNonNegative( string_view text, float32& outValue )
             {
@@ -382,24 +389,14 @@ namespace sw
         if ( bPassThrough )
             return _pInner->receive( outFrom, outBuffer );
         pullIncomingLocked();
-        // 때가 된 것 가운데 가장 이른 것(같으면 도착 순서)을 넘긴다.
-        size_t dueIndex = _listIncoming.size();
-        for ( size_t index = 0; index < _listIncoming.size(); ++index )
-        {
-            const Delayed& incoming = _listIncoming[index];
-            if ( incoming._deliverTime > _time )
-                continue;
-            const bool bEarlier = dueIndex == _listIncoming.size() || incoming._deliverTime < _listIncoming[dueIndex]._deliverTime ||
-                                  ( incoming._deliverTime == _listIncoming[dueIndex]._deliverTime && incoming._order < _listIncoming[dueIndex]._order );
-            if ( bEarlier )
-                dueIndex = index;
-        }
-        if ( dueIndex == _listIncoming.size() )
+        // 때가 된 것 가운데 가장 이른 것(같으면 도착 순서)을 넘긴다. 힙의 맨 앞이 때가 아니면 때가 된 것이 없다.
+        if ( _listIncoming.empty() || _listIncoming.front()._deliverTime > _time )
             return false;
-        Delayed& due = _listIncoming[dueIndex];
+        std::pop_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationInternal::isDeliveredLater<Delayed> );
+        Delayed& due = _listIncoming.back();
         outFrom      = due._address;
         outBuffer.swap( due._buffer );
-        VectorUtil::removeAt( _listIncoming, dueIndex );
+        _listIncoming.pop_back();
         return true;
     }
 
@@ -423,6 +420,7 @@ namespace sw
             incoming._address         = from;
             incoming._deliverTime     = _time + MathUtil::max( Duration::zero(), delay );
             incoming._order           = _order++;
+            std::push_heap( _listIncoming.begin(), _listIncoming.end(), &NetEmulationInternal::isDeliveredLater<Delayed> );
             _stats._incomingDelayedCount += delay > Duration::zero() ? 1u : 0u;
         }
     }
@@ -470,10 +468,8 @@ namespace sw
             {
                 wait = MathUtil::min( wait, pending._deliverTime - _time );
             }
-            for ( const Delayed& incoming : _listIncoming )
-            {
-                wait = MathUtil::min( wait, incoming._deliverTime - _time );
-            }
+            if ( _listIncoming.empty() == false )
+                wait = MathUtil::min( wait, _listIncoming.front()._deliverTime - _time );
         }
         return _pInner != nullptr && _pInner->waitForReceive( MathUtil::max( Duration::zero(), wait ) );
     }

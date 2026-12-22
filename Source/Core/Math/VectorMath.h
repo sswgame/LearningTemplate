@@ -41,60 +41,6 @@ namespace sw
 
 namespace sw
 {
-    /**
-     * @brief 이 구간 안의 보간 다항식입니다. `MathUtil::lerp` · `smoothstep` · `catmullRom` · `hermite` 와 같은 식을 축약을 끈 구간에서 다시 적었다.
-     * @details `MathUtil` 의 것은 이 구간 밖(템플릿 정의 자리)의 부동소수 상태로 인스턴스화되어, 부르는 TU 가 축약을 켜면 `a * b + c` 가 FMA 가 된다.
-     *          그러면 이 구간의 벡터 보간이 TU 마다 다른 비트를 낸다. 식을 바꿀 때는 `MathUtil` 과 함께 바꾼다.
-     */
-    struct VectorMathInternal
-    {
-        template <typename T>
-        static SW_INLINE constexpr T lerp( T x, T y, T a ) noexcept
-        {
-            return x * ( T( 1 ) - a ) + y * a;
-        }
-
-        template <typename T>
-        static SW_INLINE constexpr T lerpDelta( T x, T y, T a ) noexcept
-        {
-            return x + ( y - x ) * a;
-        }
-
-        template <typename T>
-        static SW_INLINE constexpr T smoothstep( T edge0, T edge1, T x ) noexcept
-        {
-            const T t = MathUtil::saturate( MathUtil::inverseLerp( edge0, edge1, x ) );
-            return t * t * ( T( 3 ) - T( 2 ) * t );
-        }
-
-        template <typename T>
-        static SW_INLINE constexpr T catmullRom( T v1, T v2, T v3, T v4, T t ) noexcept
-        {
-            const T t2 = t * t;
-            const T t3 = t2 * t;
-            return T( 0.5 ) * ( ( T( 2 ) * v2 ) + ( -v1 + v3 ) * t + ( T( 2 ) * v1 - T( 5 ) * v2 + T( 4 ) * v3 - v4 ) * t2 + ( -v1 + T( 3 ) * v2 - T( 3 ) * v3 + v4 ) * t3 );
-        }
-
-        template <typename T>
-        static SW_INLINE constexpr T cubicBezier( T p0, T p1, T p2, T p3, T t ) noexcept
-        {
-            const T u = T( 1 ) - t;
-            return p0 * ( u * u * u ) + p1 * ( T( 3 ) * u * u * t ) + p2 * ( T( 3 ) * u * t * t ) + p3 * ( t * t * t );
-        }
-
-        template <typename T>
-        static SW_INLINE constexpr T hermite( T p1, T s1, T p2, T s2, T t ) noexcept
-        {
-            const T t2 = t * t;
-            const T t3 = t2 * t;
-            const T h1 = T( 2 ) * t3 - T( 3 ) * t2 + T( 1 );
-            const T h2 = -T( 2 ) * t3 + T( 3 ) * t2;
-            const T h3 = t3 - T( 2 ) * t2 + t;
-            const T h4 = t3 - t2;
-            return h1 * p1 + h2 * p2 + h3 * s1 + h4 * s2;
-        }
-    };
-
     // ------------------------------------------------------------------------------
     // 1) VectorBase — float2 · float3 · float4 · double3 의 성분별 공통 연산(CRTP)
     // ------------------------------------------------------------------------------
@@ -158,18 +104,18 @@ namespace sw
         static TVector lerp( const TVector& from, const TVector& to, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b )
-            { return VectorMathInternal::lerp( a, b, t ); }, from, to );
+            { return lerpScalar( a, b, t ); }, from, to );
         }
         /** @brief 차이 꼴 선형 보간 `from + ( to - from ) * t` 입니다(`MathUtil::lerpDelta` 와 같은 식 — `lerp` 와 비트가 다르다). */
         static TVector lerpDelta( const TVector& from, const TVector& to, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b )
-            { return VectorMathInternal::lerpDelta( a, b, t ); }, from, to );
+            { return lerpDeltaScalar( a, b, t ); }, from, to );
         }
         /** @brief 두 벡터 사이를 부드럽게 보간합니다(smoothstep). */
         static TVector smoothStep( const TVector& from, const TVector& to, TScalar t ) noexcept
         {
-            return lerp( from, to, VectorMathInternal::smoothstep( TScalar( 0 ), TScalar( 1 ), t ) );
+            return lerp( from, to, smoothstepScalar( TScalar( 0 ), TScalar( 1 ), t ) );
         }
         /** @brief 무게중심(barycentric) 좌표 f, g 로 세 점 사이의 점을 구합니다(v1 + f(v2 - v1) + g(v3 - v1)). */
         static TVector barycentric( const TVector& v1, const TVector& v2, const TVector& v3, TScalar f, TScalar g ) noexcept
@@ -180,19 +126,19 @@ namespace sw
         static TVector catmullRom( const TVector& v1, const TVector& v2, const TVector& v3, const TVector& v4, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b, TScalar c, TScalar d )
-            { return VectorMathInternal::catmullRom( a, b, c, d, t ); }, v1, v2, v3, v4 );
+            { return catmullRomScalar( a, b, c, d, t ); }, v1, v2, v3, v4 );
         }
         /** @brief 제어점 넷의 3차 베지어 곡선 위 t(0 ~ 1) 자리입니다(번스타인 기저). */
         static TVector cubicBezier( const TVector& p0, const TVector& p1, const TVector& p2, const TVector& p3, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b, TScalar c, TScalar d )
-            { return VectorMathInternal::cubicBezier( a, b, c, d, t ); }, p0, p1, p2, p3 );
+            { return cubicBezierScalar( a, b, c, d, t ); }, p0, p1, p2, p3 );
         }
         /** @brief Hermite 스플라인으로 보간합니다. */
         static TVector hermite( const TVector& p1, const TVector& slope1, const TVector& p2, const TVector& slope2, TScalar t ) noexcept
         {
             return each( [t]( TScalar a, TScalar b, TScalar c, TScalar d )
-            { return VectorMathInternal::hermite( a, b, c, d, t ); }, p1, slope1, p2, slope2 );
+            { return hermiteScalar( a, b, c, d, t ); }, p1, slope1, p2, slope2 );
         }
 
         /** @brief 법선 normal 에 대해 입사 벡터 source 가 반사된 벡터를 구합니다. 법선이 거의 0 이면 source 그대로입니다. */
@@ -400,6 +346,38 @@ namespace sw
         static SW_INLINE TScalar sum( const TFunction& function, const TVectors&... vectors ) noexcept
         {
             return sumImpl( function, std::make_index_sequence<N>{}, vectors... );
+        }
+
+        // 보간 다항식. `MathUtil::lerp` · `smoothstep` · `catmullRom` · `hermite` 와 같은 식을 축약을 끈 구간 안에 다시 적었다. `MathUtil` 의 것은
+        // 구간 밖의 부동소수 상태로 인스턴스화되어 부르는 TU 가 축약을 켜면 `a * b + c` 가 FMA 가 된다. 식을 바꿀 때는 `MathUtil` 과 함께 바꾼다.
+        static SW_INLINE constexpr TScalar lerpScalar( TScalar x, TScalar y, TScalar a ) noexcept { return x * ( TScalar( 1 ) - a ) + y * a; }
+        static SW_INLINE constexpr TScalar lerpDeltaScalar( TScalar x, TScalar y, TScalar a ) noexcept { return x + ( y - x ) * a; }
+        static SW_INLINE constexpr TScalar smoothstepScalar( TScalar edge0, TScalar edge1, TScalar x ) noexcept
+        {
+            const TScalar t = MathUtil::saturate( MathUtil::inverseLerp( edge0, edge1, x ) );
+            return t * t * ( TScalar( 3 ) - TScalar( 2 ) * t );
+        }
+        static SW_INLINE constexpr TScalar catmullRomScalar( TScalar v1, TScalar v2, TScalar v3, TScalar v4, TScalar t ) noexcept
+        {
+            const TScalar t2 = t * t;
+            const TScalar t3 = t2 * t;
+            return TScalar( 0.5 ) *
+                   ( ( TScalar( 2 ) * v2 ) + ( -v1 + v3 ) * t + ( TScalar( 2 ) * v1 - TScalar( 5 ) * v2 + TScalar( 4 ) * v3 - v4 ) * t2 + ( -v1 + TScalar( 3 ) * v2 - TScalar( 3 ) * v3 + v4 ) * t3 );
+        }
+        static SW_INLINE constexpr TScalar cubicBezierScalar( TScalar p0, TScalar p1, TScalar p2, TScalar p3, TScalar t ) noexcept
+        {
+            const TScalar u = TScalar( 1 ) - t;
+            return p0 * ( u * u * u ) + p1 * ( TScalar( 3 ) * u * u * t ) + p2 * ( TScalar( 3 ) * u * t * t ) + p3 * ( t * t * t );
+        }
+        static SW_INLINE constexpr TScalar hermiteScalar( TScalar p1, TScalar s1, TScalar p2, TScalar s2, TScalar t ) noexcept
+        {
+            const TScalar t2 = t * t;
+            const TScalar t3 = t2 * t;
+            const TScalar h1 = TScalar( 2 ) * t3 - TScalar( 3 ) * t2 + TScalar( 1 );
+            const TScalar h2 = -TScalar( 2 ) * t3 + TScalar( 3 ) * t2;
+            const TScalar h3 = t3 - TScalar( 2 ) * t2 + t;
+            const TScalar h4 = t3 - t2;
+            return h1 * p1 + h2 * p2 + h3 * s1 + h4 * s2;
         }
     };
 
