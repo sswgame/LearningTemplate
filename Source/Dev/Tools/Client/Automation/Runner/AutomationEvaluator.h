@@ -3,6 +3,7 @@
  * @brief 자동화 시나리오의 판정을 소유합니다 — 감시 값 비교 · 방문 이력 · 기억 값 · 로그 · 이미지 지표와 실패 · 미확정 · 처리하지 않은 로그 목록.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
@@ -43,25 +44,17 @@ namespace sw
         /** @brief @p name 의 글을 놓습니다. 이미 있으면 바꿉니다. */
         void set( string_view name, string text )
         {
-            for ( Entry& entry : _listEntry )
-            {
-                if ( string_view{ entry._name } == name )
-                {
-                    entry._text = std::move( text );
-                    return;
-                }
-            }
-            _listEntry.push_back( Entry{ string( name ), std::move( text ) } );
+            Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _listEntry, name );
+            if ( pEntry != nullptr )
+                pEntry->_text = std::move( text );
+            else
+                _listEntry.push_back( Entry{ string( name ), std::move( text ) } );
         }
         /** @brief @p name 으로 기억한 글입니다. 없으면 nullptr 입니다. 포인터는 다음 `set` · `clear` 까지 산다. */
         [[nodiscard]] const string* find( string_view name ) const
         {
-            for ( const Entry& entry : _listEntry )
-            {
-                if ( string_view{ entry._name } == name )
-                    return &entry._text;
-            }
-            return nullptr;
+            const Entry* pEntry = VectorUtil::findBy<&Entry::_name>( _listEntry, name );
+            return pEntry != nullptr ? &pEntry->_text : nullptr;
         }
         void clear() { _listEntry.clear(); }
 

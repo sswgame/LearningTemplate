@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Concurrency/atomic.h"
@@ -186,7 +187,7 @@ namespace sw
             if ( FileUtil::readFile( sourceFile, bytes ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not read a scratch source file", sourceFile.str() } );
             // NUL 이 든 파일은 바이너리다 — 그대로 복사한다. 글 파일은 원본 id 를 사본 id 로, 원본 GUID 를 사본 GUID 로 바꾼다(경로로도 GUID 로도 사본끼리 이어진다).
-            const bool bBinary = std::find( bytes.begin(), bytes.end(), uint8{ 0 } ) != bytes.end();
+            const bool bBinary = VectorUtil::contains( bytes, uint8{ 0 } );
             if ( bBinary )
             {
                 if ( FileUtil::writeFile( targetFile, bytes ).has_value() == false )

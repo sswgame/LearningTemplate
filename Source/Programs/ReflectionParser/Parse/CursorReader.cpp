@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Parse/CursorReader.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -720,7 +721,7 @@ namespace sw
     bool CursorReader::isTextStringType( const CXType type )
     {
         const CXType canonical = clang_getCanonicalType( type );
-        return isAnyIdentity( getTypeIdentity( canonical ), typeidentity::kArrStringTemplate ) && CursorReaderInternal::hasCharArgument( canonical );
+        return VectorUtil::contains( typeidentity::kArrStringTemplate, getTypeIdentity( canonical ) ) && CursorReaderInternal::hasCharArgument( canonical );
     }
 
     bool CursorReader::isTextViewType( const CXType type )
@@ -741,12 +742,12 @@ namespace sw
     {
         const CXType canonical = clang_getCanonicalType( type );
         const string identity  = getTypeIdentity( canonical );
-        if ( isTextStringType( canonical ) || isAnyIdentity( identity, typeidentity::kArrNameFieldType ) )
+        if ( isTextStringType( canonical ) || VectorUtil::contains( typeidentity::kArrNameFieldType, identity ) )
             return true;
-        if ( isAnyIdentity( identity, typeidentity::kArrVectorTemplate ) == false )
+        if ( VectorUtil::contains( typeidentity::kArrVectorTemplate, identity ) == false )
             return false;
         const CXType elementType = clang_Type_getTemplateArgumentAsType( canonical, 0 );
-        return elementType.kind != CXType_Invalid && ( isTextStringType( elementType ) || isAnyIdentity( getTypeIdentity( elementType ), typeidentity::kArrNameFieldType ) );
+        return elementType.kind != CXType_Invalid && ( isTextStringType( elementType ) || VectorUtil::contains( typeidentity::kArrNameFieldType, getTypeIdentity( elementType ) ) );
     }
 
     string CursorReader::getTemplateArgumentSpelling( const CXType type, const uint32 index )

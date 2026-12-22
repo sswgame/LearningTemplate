@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationStepValidation.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/String/StringBuilder.h"
@@ -17,8 +18,6 @@
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeRegistry.h"
-
-#include <algorithm>
 
 namespace sw
 {
@@ -207,7 +206,7 @@ namespace sw
             const string* pFile = AutomationStepValidationInternal::findImageFile( step );
             if ( pFile == nullptr )
                 continue;
-            if ( std::find( listFile.begin(), listFile.end(), string_view{ *pFile } ) != listFile.end() )
+            if ( VectorUtil::contains( listFile, string_view{ *pFile } ) )
             {
                 return unexpected( Error{ ErrorKind::AlreadyExists, "the file was already taken by an earlier <Screenshot> - <ExpectImage> is judged at the end, so give each shot its own file",
                                           step.describe() }

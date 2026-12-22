@@ -73,7 +73,7 @@ namespace sw
 
             static bool isDropped( string_view name )
             {
-                return std::find( std::begin( kArrDroppedName ), std::end( kArrDroppedName ), name ) != std::end( kArrDroppedName );
+                return VectorUtil::contains( kArrDroppedName, name );
             }
 
             static bool isSecret( string_view name )

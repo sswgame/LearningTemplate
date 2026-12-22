@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Scenario/AutomationUserDataRoot.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
@@ -167,7 +168,7 @@ namespace sw
         for ( const string& argument : listArgument )
         {
             const string_view name = CommandLine::getArgumentName( argument );
-            if ( std::find( std::begin( Internal::kArrStateVariable ), std::end( Internal::kArrStateVariable ), name ) != std::end( Internal::kArrStateVariable ) )
+            if ( VectorUtil::contains( Internal::kArrStateVariable, name ) )
                 return argument;
         }
         return {};

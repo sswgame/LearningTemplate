@@ -105,28 +105,6 @@ namespace sw
                 return pInfo != nullptr && pInfo->_type == GlobalVariableType::Secret;
             }
 
-            /**
-             * @brief 남길(기록 · 출력 · 로그) 줄입니다 — 비밀 인자를 받는 명령이면 그 자리를(`DevCommandRegistrySubsystem::makeMaskedLine`), 비밀 값 변수에 쓰는 줄이면 값을 가린다.
-             */
-            static string makeMaskedLine( GlobalVariableManager* pVariables, string_view line )
-            {
-                vector<string>              listToken = StringUtil::splitQuotedTokens( line );
-                const ScopedTokenSecureZero zeroToken{ listToken };
-                if ( listToken.empty() )
-                    return string( line );
-                // 차례는 `execute` 와 같다 — 내장 set, 명령, 변수.
-                const bool                    bSet     = StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase );
-                const DevCommandRegistration* pCommand = bSet ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
-                if ( pCommand != nullptr )
-                    return DevCommandRegistrySubsystem::makeMaskedLine( *pCommand, line );
-                const size_t nameIndex = bSet ? 1 : 0;
-                if ( listToken.size() <= nameIndex + 1 || isSecretVariable( pVariables, listToken[nameIndex] ) == false )
-                    return string( line );
-                StringBuilder<constant::buffer::kMax256> maskedLine;
-                maskedLine.appendFormat( "%#%# %#", bSet ? "set " : "", listToken[nameIndex], GlobalSecret::kMask );
-                return maskedLine.toString();
-            }
-
             static unexpected<DevConsoleFailure> fail( DevConsoleResult result, string reason )
             {
                 return unexpected<DevConsoleFailure>( DevConsoleFailure{ result, std::move( reason ) } );
@@ -267,7 +245,7 @@ namespace sw
             return DevConsoleResult::Empty;
 
         // 친 줄은 기록 · 출력 · 로그 세 곳에 남는다 — 모두 비밀 인자를 가린 이 줄만 쓴다(실행은 원래 줄).
-        const string maskedLine = DevConsoleInternal::makeMaskedLine( findVariables(), trimmed );
+        const string maskedLine = makeMaskedLine( trimmed );
         if ( _listHistory.empty() || _listHistory.back() != maskedLine )
             _listHistory.push_back( maskedLine );
         if ( _listHistory.size() > kMaxHistoryCount )
@@ -414,7 +392,21 @@ namespace sw
 
     string DevConsole::makeMaskedLine( string_view line ) const
     {
-        return DevConsoleInternal::makeMaskedLine( findVariables(), line );
+        vector<string>                                  listToken = StringUtil::splitQuotedTokens( line );
+        const DevConsoleInternal::ScopedTokenSecureZero zeroToken{ listToken };
+        if ( listToken.empty() )
+            return string( line );
+        // 차례는 `execute` 와 같다 — 내장 set, 명령, 변수.
+        const bool                    bSet     = StringUtil::equals( listToken[0], "set", TextCase::IgnoreCase );
+        const DevCommandRegistration* pCommand = bSet ? nullptr : engine::getSubsystem<DevCommandRegistrySubsystem>().findCommand( listToken[0] );
+        if ( pCommand != nullptr )
+            return DevCommandRegistrySubsystem::makeMaskedLine( *pCommand, line );
+        const size_t nameIndex = bSet ? 1 : 0;
+        if ( listToken.size() <= nameIndex + 1 || DevConsoleInternal::isSecretVariable( findVariables(), listToken[nameIndex] ) == false )
+            return string( line );
+        StringBuilder<constant::buffer::kMax256> maskedLine;
+        maskedLine.appendFormat( "%#%# %#", bSet ? "set " : "", listToken[nameIndex], GlobalSecret::kMask );
+        return maskedLine.toString();
     }
 
     bool DevConsole::moveHistoryBack( string& outLine )

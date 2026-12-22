@@ -93,8 +93,8 @@ namespace sw
 
         /** @brief 서버가 보낸 마지막 값입니다. 받은 적이 없으면(서버이거나 혼자 하는 판 포함) nullptr 입니다. */
         const BattleRoyaleZone*         findRemoteZone() const { return _bZoneReceived == SW_TRUE ? &*_remoteZone : nullptr; }
-        const MechArenaSnapshot*        findRemoteMech() const { return _remoteMech.has_value() ? &*_remoteMech : nullptr; }
-        const AsymmetricHorrorSnapshot* findRemoteHorror() const { return _remoteHorror.has_value() ? &*_remoteHorror : nullptr; }
+        const MechArenaSnapshot*        findRemoteMech() const { return _remoteMech.findValue(); }
+        const AsymmetricHorrorSnapshot* findRemoteHorror() const { return _remoteHorror.findValue(); }
 
         NetHandleResult receive( HubMatchNetMessage::Zone, const NetMessageContext& context, BitReader& body );
         NetHandleResult receive( HubMatchNetMessage::Mech, const NetMessageContext& context, const MechArenaSnapshot& body );
