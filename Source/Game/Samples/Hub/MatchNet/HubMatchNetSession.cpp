@@ -63,9 +63,9 @@ namespace sw
 
     bool HubMatchNetSession::consumeSendTurn( float32 deltaSeconds, Duration interval, bool bFinal )
     {
+        _sinceSend += deltaSeconds;
         if ( canSend() == false )
             return false;
-        _sinceSend += deltaSeconds;
         if ( _sinceSend < interval.toSecondsFloat32() && bFinal == false )
             return false;
         _sinceSend = 0.0f;

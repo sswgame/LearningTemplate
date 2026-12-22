@@ -80,7 +80,7 @@ namespace sw
         bool canSend() const;
         /**
          * @brief 보낼 차례이면 true 이고 간격을 다시 셉니다. 보낼 수 있고(`canSend`) 마지막으로 보낸 뒤 @p interval 이 지났거나 @p bFinal(판의 마지막 상태)일 때입니다.
-         * @details 상태 간격은 판 디렉터의 칸이다. 시간은 보낼 수 있을 때만 쌓으므로 클라이언트가 붙은 뒤 첫 걸음에 바로 보낸다.
+         * @details 상태 간격은 판 디렉터의 칸이다. 받을 쪽이 없는 동안에도 시간은 쌓으므로, 그렇게 간격이 지난 뒤 클라이언트가 붙으면 첫 걸음에 바로 보낸다.
          */
         [[nodiscard]] bool consumeSendTurn( float32 deltaSeconds, Duration interval, bool bFinal );
 
