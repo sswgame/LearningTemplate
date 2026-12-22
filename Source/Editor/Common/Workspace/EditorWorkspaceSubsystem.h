@@ -16,11 +16,11 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Layout/EditorPanelOpenRequest.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorDocument.h"
+#include "Editor/Common/Workspace/View/GizmoOperation.h"
 
 namespace sw::editor
 {

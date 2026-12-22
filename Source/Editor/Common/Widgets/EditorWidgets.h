@@ -14,9 +14,9 @@
 #include "Core/String/fixed_string.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
-#include "Editor/Common/Workspace/GizmoOperation.h"
 #include "Editor/Common/Workspace/Play/EditorSessionPolicy.h"
 #include "Editor/Common/Workspace/Undo/EditInteraction.h"
+#include "Editor/Common/Workspace/View/GizmoOperation.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"

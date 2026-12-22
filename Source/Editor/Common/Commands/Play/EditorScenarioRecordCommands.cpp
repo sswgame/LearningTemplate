@@ -18,8 +18,8 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
-#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"

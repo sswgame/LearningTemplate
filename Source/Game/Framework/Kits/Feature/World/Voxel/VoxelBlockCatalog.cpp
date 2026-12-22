@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 
 #include "Core/String/StringUtil.h"
 

@@ -11,7 +11,7 @@
 
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelGameModeComponent.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Component/VoxelPlayerComponent.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 namespace sw

@@ -7,8 +7,8 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
+#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
 #include "Engine/Localization/LocalizedText.h"
 #include "Engine/Localization/TextFormatter.h"

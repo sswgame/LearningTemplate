@@ -17,7 +17,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
-#include "Editor/Common/Workspace/EditorNaming.h"
+#include "Editor/Common/EditorNaming.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"

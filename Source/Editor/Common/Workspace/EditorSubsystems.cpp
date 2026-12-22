@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/EditorSubsystem.h"
-#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"

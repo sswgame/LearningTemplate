@@ -1,11 +1,11 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/Spatial/GridTopology.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 namespace sw
 {

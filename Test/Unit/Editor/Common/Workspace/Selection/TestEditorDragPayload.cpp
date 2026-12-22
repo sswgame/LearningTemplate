@@ -5,7 +5,7 @@
  */
 #include "pch.h"
 
-#include "Editor/Common/Workspace/EditorDragPayload.h"
+#include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 
 #include "Framework/TestCaseRegistration.h"
 

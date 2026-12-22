@@ -7,7 +7,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 
 namespace sw
 {

@@ -19,9 +19,9 @@
 #include "Engine/Serialization/Reference/CatalogKey.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelBody.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelHotbar.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"

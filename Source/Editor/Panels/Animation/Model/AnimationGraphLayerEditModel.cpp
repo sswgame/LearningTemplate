@@ -5,7 +5,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/vector.h"
 
-#include "Editor/Common/Workspace/EditorNaming.h"
+#include "Editor/Common/EditorNaming.h"
 
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Content/AssetID.h"

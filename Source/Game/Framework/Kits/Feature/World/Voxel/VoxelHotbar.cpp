@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelHotbar.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
 
 #include "Core/Math/MathUtil.h"
 

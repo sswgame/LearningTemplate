@@ -30,7 +30,7 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
-#include "Editor/Common/Workspace/EditorDragPayload.h"
+#include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 
 #include "Engine/Content/AssetPaths.h"

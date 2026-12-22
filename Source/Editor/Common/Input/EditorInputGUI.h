@@ -15,7 +15,7 @@
 
 #include "Editor/Common/Commands/EditorCommandTarget.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h" // EditorMouseButton · EditorPointerState(ImGui 없는 값이라 Model 이 든다)
-#include "Editor/Common/Workspace/EditorDragPayload.h"
+#include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 
 namespace sw::editor
 {

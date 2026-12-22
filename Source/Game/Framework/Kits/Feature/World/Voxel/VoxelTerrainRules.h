@@ -10,7 +10,7 @@
 
 #include "Engine/Serialization/Reference/CatalogKey.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

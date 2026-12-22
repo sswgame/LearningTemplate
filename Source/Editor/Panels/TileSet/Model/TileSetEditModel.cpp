@@ -7,7 +7,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
-#include "Editor/Common/Workspace/EditorNaming.h"
+#include "Editor/Common/EditorNaming.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
 #include "Engine/Asset/AssetRef.h"

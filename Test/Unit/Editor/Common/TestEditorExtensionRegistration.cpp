@@ -54,8 +54,8 @@ SW_TEST_CASE( EditorExtensionRegistrar, AttachHoldsAndDetachReleases )
 {
     using Internal = EditorExtensionRegistrarTestInternal;
     const test::ScopedChainHead<ModuleObjectRegistrar> guard{ ModuleObjectRegistrar::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
-    const Internal::EmptyLocator locator;
-    Internal::Registrar          registrar{ Internal::makeRegistration() };
+    const Internal::EmptyLocator                       locator;
+    Internal::Registrar                                registrar{ Internal::makeRegistration() };
     SW_EXPECT_FALSE( registrar.isRegistered() );
 
     registrar.attach( locator );
@@ -80,9 +80,9 @@ SW_TEST_CASE( EditorExtensionRegistrar, RefusedDuplicateLeavesFirstEntry )
     SW_EXPECT_LOG( "Registration.DuplicateName" );
     using Internal = EditorExtensionRegistrarTestInternal;
     const test::ScopedChainHead<ModuleObjectRegistrar> guard{ ModuleObjectRegistrar::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
-    const Internal::EmptyLocator locator;
-    Internal::Registrar          first{ Internal::makeRegistration() };
-    Internal::Registrar          second{ Internal::makeRegistration() };
+    const Internal::EmptyLocator                       locator;
+    Internal::Registrar                                first{ Internal::makeRegistration() };
+    Internal::Registrar                                second{ Internal::makeRegistration() };
 
     first.attach( locator );
     second.attach( locator ); // 겹친 id 라 거절된다
@@ -100,7 +100,7 @@ SW_TEST_CASE( EditorExtensionRegistrar, DestroyWhileAttachedRemovesEntry )
 {
     using Internal = EditorExtensionRegistrarTestInternal;
     const test::ScopedChainHead<ModuleObjectRegistrar> guard{ ModuleObjectRegistrar::getChain() }; // 만들 때 사슬에 달린 지역 등록자를 끝에 뺀다
-    const Internal::EmptyLocator locator;
+    const Internal::EmptyLocator                       locator;
     {
         Internal::Registrar registrar{ Internal::makeRegistration() };
         registrar.attach( locator );

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
 #include "Core/Algorithm/VectorUtil.h"
 

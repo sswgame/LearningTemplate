@@ -4,7 +4,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
 #include "Engine/Input/Devices/GamepadDevice.h"

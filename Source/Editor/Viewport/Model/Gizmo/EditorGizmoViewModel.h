@@ -11,7 +11,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Editor/Common/Workspace/GizmoOperation.h"
+#include "Editor/Common/Workspace/View/GizmoOperation.h"
 #include "Editor/Viewport/Model/Gizmo/EditorHandleDragTracker.h"
 
 #include "Foundation/Object/GameObjectHandle.h"

@@ -7,9 +7,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
 #include "Game/Framework/Kits/Feature/World/Voxel/Client/VoxelMesher.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 #include "Framework/TestCaseRegistration.h"
 

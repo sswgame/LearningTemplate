@@ -10,7 +10,7 @@
 #include "Editor/Common/Commands/Scene/ReflectionProbeCapture.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
-#include "Editor/Common/Workspace/EditorExtensionHostSubsystem.h"
+#include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 

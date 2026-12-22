@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Workspace/EditorDefaultObjectSubsystem.h"
+#include "Editor/Common/Workspace/Scene/EditorDefaultObjectSubsystem.h"
 
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"

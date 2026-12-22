@@ -224,7 +224,7 @@
 
 | 일 | 정본 | 자리 | 쓰지 않는 꼴 |
 | --- | --- | --- | --- |
-| 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/Workspace/EditorNaming.h | 파일마다 번호 붙이기 루프 |
+| 에디터 겹치지 않는 이름 | `EditorNaming::makeUnique` | Editor/Common/EditorNaming.h | 파일마다 번호 붙이기 루프 |
 | 에디터의 경로 · 이름 입력칸(에셋 경로는 끌어 놓기 포함) | `string` 칸 + `EditorWidgets::drawAssetPathField( string& )`(Enter 로만 적용하는 임시 칸은 `bSubmitOnEnter`), 에셋이 아닌 파일 · 폴더 경로와 이름은 `drawHintField( string& )` · `inputText( string& )` · `inputTextWithHint( string& )`. 고정 버퍼는 비밀(토큰 · 비밀번호 · 명령 줄, 다시 할당하면 옛 사본이 지워지지 않고 남는다)과 검색어 칸에만 쓴다 | Editor/Common/Widgets/EditorWidgets.h | `fixed_string` 경로 · 이름 칸과 `.data()` · `max_size()` 넘기기(긴 경로 · 이름 · 끌어 놓은 경로가 잘리거나 버려진다) |
 | 칸을 떠날 때 확정하는 글 칸 여럿이 버퍼 하나를 나눠 씀(이름 · 수 칸, 칸마다 버퍼를 두지 않을 때) | `EditorTextFieldDraft`(그릴 때 `prepare`, 위젯 뒤 `onActivated` · `onDeactivated`, 칸 id 는 ImGui id) | Editor/Common/Widgets/Model/EditorTextFieldDraft.h | 칸 id 하나와 버퍼 하나만 들기(위 칸을 누르면 그 활성이 앞 칸의 비활성보다 먼저 와 앞 칸의 글이 사라진다), 패널마다 초안 형식 따로 두기 |
 | 미리보기 씬의 몸 · 타깃을 프리팹으로 다시 놓기(입력 · 확정 경로, 놓은 핸들, 다시 놓을 차례, 옛 것 지우기 → 스폰) | `EditorPreviewPrefabSlot`(`commitInputPath` · `requestRespawn` · `resetForNewScene`, `respawn( manager )` → `expected<GameObject*>`, 빈 경로는 지우기만, 실패는 `NotFound` 이고 차례는 성공 · 실패와 무관하게 내린다) | Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h | ViewModel 마다 경로 · 핸들 · 다시 놓기 표지를 따로 들고 `destroyGameObject` → 스폰을 손으로 쓰기, "산 몸이 있고 경로가 같다" 로만 다시 놓기를 판정하기(실패한 경로를 프레임마다 다시 스폰한다) |

@@ -37,7 +37,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
-#include "Editor/Common/Workspace/EditorDragPayload.h"
+#include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 
 #include "Engine/Content/AssetPaths.h"
 #include "Engine/Localization/LocalizedText.h"

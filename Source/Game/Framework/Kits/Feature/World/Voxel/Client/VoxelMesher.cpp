@@ -7,7 +7,7 @@
 
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 namespace sw
 {

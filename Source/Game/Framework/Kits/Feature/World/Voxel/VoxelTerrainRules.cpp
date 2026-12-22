@@ -1,12 +1,12 @@
 #include "pch.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
 
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/ValueNoise.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 namespace sw
 {

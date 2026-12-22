@@ -9,9 +9,9 @@
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Commands/EditorCommandTarget.h"
-#include "Editor/Common/Workspace/EditorDragPayload.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
+#include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -103,7 +103,7 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     EditorCommandDesc single;
     single._id               = "test.renameOne";
     single._edit             = EditorCommandEdit::NoScene;
-    single._contextMenu  = EditorCommandTargetKind::GameObject;
+    single._contextMenu      = EditorCommandTargetKind::GameObject;
     single._contextMenuOrder = 20;
     single._action           = []( const EditorCommandTarget& /*target*/ ) {};
     single._enabledPredicate = []( const EditorCommandTarget& target )
@@ -113,16 +113,16 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
     EditorCommandDesc always;
     always._id               = "test.copy";
     always._edit             = EditorCommandEdit::NoScene;
-    always._contextMenu  = EditorCommandTargetKind::GameObject;
+    always._contextMenu      = EditorCommandTargetKind::GameObject;
     always._contextMenuOrder = 10;
     always._action           = []( const EditorCommandTarget& /*target*/ ) {};
     registry.registerCommands( { always } );
 
     EditorCommandDesc otherKind;
-    otherKind._id              = "test.assetOnly";
-    otherKind._edit            = EditorCommandEdit::NoScene;
+    otherKind._id          = "test.assetOnly";
+    otherKind._edit        = EditorCommandEdit::NoScene;
     otherKind._contextMenu = EditorCommandTargetKind::Asset;
-    otherKind._action          = []( const EditorCommandTarget& /*target*/ ) {};
+    otherKind._action      = []( const EditorCommandTarget& /*target*/ ) {};
     registry.registerCommands( { otherKind } );
 
     EditorCommandTarget target{};
@@ -148,8 +148,8 @@ SW_TEST_CASE( EditorCommandRequestTest, ContextMenuStateIsGatheredForTheTarget )
  */
 SW_TEST_CASE( EditorCommandRequestTest, AssetTargetHoldsOnlyAssetIDs )
 {
-    SubsystemCollection     scope;
-    EditorStateSubsystem    state;
+    SubsystemCollection  scope;
+    EditorStateSubsystem state;
     SW_REQUIRE_TRUE( scope.registerBorrowed( &state ) );
     const ScopedEditorScope scopedEditor( scope );
 

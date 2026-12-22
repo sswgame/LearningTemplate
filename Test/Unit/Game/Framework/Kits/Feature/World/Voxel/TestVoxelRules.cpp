@@ -6,12 +6,12 @@
 #include "Engine/Serialization/Serializer/Archive.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Kits/Feature/World/Voxel/Catalog/VoxelBlockCatalog.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelBody.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelHotbar.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelRayHit.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelTerrainRules.h"
-#include "Game/Framework/Kits/Feature/World/Voxel/Rule/VoxelWorld.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelBody.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelHotbar.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelRayHit.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelTerrainRules.h"
+#include "Game/Framework/Kits/Feature/World/Voxel/VoxelWorld.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
@@ -27,8 +27,14 @@ namespace
     constexpr const utf8* kBodyVelocityField = "_velocity"; ///< `VoxelBody` 의 `PROPERTY( Transient )` 칸
     constexpr const utf8* kBodySettingsField = "_settings"; ///< 같은 형식의 `PROPERTY( Transient )` 칸
 
-    const float3&            getVelocity( const VoxelBody& body ) { return test::ReflectedFieldRead::readReference<float3>( body, kBodyVelocityField ); }
-    const VoxelBodySettings& getSettings( const VoxelBody& body ) { return test::ReflectedFieldRead::readReference<VoxelBodySettings>( body, kBodySettingsField ); }
+    const float3& getVelocity( const VoxelBody& body )
+    {
+        return test::ReflectedFieldRead::readReference<float3>( body, kBodyVelocityField );
+    }
+    const VoxelBodySettings& getSettings( const VoxelBody& body )
+    {
+        return test::ReflectedFieldRead::readReference<VoxelBodySettings>( body, kBodySettingsField );
+    }
 
     /** @brief 올라온 청크에서 @p block 의 수를 셉니다(올라오지 않은 청크는 공기로 읽힌다). */
     uint32 countWorldBlocks( const VoxelWorld& world, VoxelBlockIndex block )
@@ -264,10 +270,10 @@ SW_TEST_CASE( VoxelBlockCatalogTest, UnknownDropFailsTheLoad )
 // 검사는 월드당 한 번: 머티리얼이 준비되기 전에는 그리지 않고, 다르면 오류 한 줄 뒤 계속 그리지 않는다(맞춰 쓰지 않는다).
 SW_TEST_CASE( VoxelBlockCatalogTest, MaterialAtlasGridMustMatchTheCatalog )
 {
-    VoxelFixture rig;
+    VoxelFixture                   rig;
     const VoxelBlockCatalogRootDef rootDefaults{}; // 틀의 카탈로그는 루트 속성을 적지 않아 기본값이다
     const float4                   catalogGrid{ static_cast<float32>( rootDefaults._atlasColumns ), static_cast<float32>( rootDefaults._atlasRows ), static_cast<float32>( rootDefaults._tileTexels ), 0.0f };
-    const float4 otherGrid{ catalogGrid._x + 1.0f, catalogGrid._y, catalogGrid._z, 0.0f };
+    const float4                   otherGrid{ catalogGrid._x + 1.0f, catalogGrid._y, catalogGrid._z, 0.0f };
 
     VoxelAtlasGridGate same;
     SW_EXPECT_FALSE( same.update( rig._catalog, false, nullptr, nullptr, "same.material" ) ); // 준비 전 — 견주지 않고 그리지 않는다
@@ -945,7 +951,8 @@ SW_TEST_CASE( VoxelTerrainTest, MissingTerrainBlockRefusesPalette )
     SW_EXPECT_FALSE( VoxelTerrainRules::resolvePalette( rig._catalog, settings ).has_value() );
     vector<VoxelBlockIndex> listBlock;
     (void)VoxelTerrainRules::fillChunk( rig._world, settings, 0, 0, listBlock );
-    SW_EXPECT_TRUE( VectorUtil::allOf( listBlock, []( VoxelBlockIndex block ) { return block == kVoxelAirBlock; } ) );
+    SW_EXPECT_TRUE( VectorUtil::allOf( listBlock, []( VoxelBlockIndex block )
+    { return block == kVoxelAirBlock; } ) );
 
     VoxelTerrainTestUtil::addTerrainBlocks( rig );
     const optional<VoxelTerrainPalette> palette = VoxelTerrainRules::resolvePalette( rig._catalog, settings );
@@ -958,12 +965,12 @@ SW_TEST_CASE( VoxelTerrainTest, TreesMatchAcrossChunksGeneratedApart )
 {
     VoxelFixture rig;
     VoxelTerrainTestUtil::addTerrainBlocks( rig );
-    const VoxelBlockIndex log    = VoxelTerrainTestUtil::findBlock( rig, "log" );
-    const VoxelBlockIndex leaves = VoxelTerrainTestUtil::findBlock( rig, "leaves" );
-    VoxelTerrainRules settings = VoxelTerrainTestUtil::makeSettings();
-    settings._treeChance       = 0.3f;
-    settings._waterLevel       = 0; // 물 · 모래가 없어 모든 기둥이 풀이다
-    settings._heightAmplitude  = 0;
+    const VoxelBlockIndex log      = VoxelTerrainTestUtil::findBlock( rig, "log" );
+    const VoxelBlockIndex leaves   = VoxelTerrainTestUtil::findBlock( rig, "leaves" );
+    VoxelTerrainRules     settings = VoxelTerrainTestUtil::makeSettings();
+    settings._treeChance           = 0.3f;
+    settings._waterLevel           = 0; // 물 · 모래가 없어 모든 기둥이 풀이다
+    settings._heightAmplitude      = 0;
     VoxelWorld world;
     SW_REQUIRE_TRUE( world.initialize( 2, 1, rig._catalog ) );
     // 경계(x = 15 | 16)에 맞닿은 두 기둥: 한쪽에 줄기가 있으면 맞은편 같은 높이는 잎이다(잎 덩어리 반경 안). 경계에 나무가 서는 씨앗이 나올 때까지 씨앗을 바꿔 본다.
