@@ -50,8 +50,8 @@ namespace sw
     {
         if ( _state != RagdollState::Animated || _flinchLayer.has_value() )
             return true;
-        return ContainerUtil::containsIf( _listReactionTime, []( const float32 reactionTime )
-        { return reactionTime > 0.0f; } );
+        return ContainerUtil::containsIf( _listReactionTime, []( const Countdown& reactionTime )
+        { return reactionTime.isActive(); } );
     }
 
     void RagdollComponent::runAnimationPhase( AnimationPhase phase, SkeletalMeshComponent& unit, const AnimationFrameContext& context )
@@ -145,7 +145,7 @@ namespace sw
         const size_t bodyCount = _ragdoll._listBody.size();
         _state                 = RagdollState::Animated;
         _listBodyWeight.assign( bodyCount, 0.0f );
-        _listReactionTime.assign( bodyCount, 0.0f );
+        _listReactionTime.assign( bodyCount, Countdown{} );
         _listBodyDynamic.assign( bodyCount, SW_FALSE );
         _listBoneWeight.assign( _listBoneWeight.size(), 0.0f );
         _listPartialMask.clear();
@@ -184,18 +184,18 @@ namespace sw
 
     void RagdollComponent::serializeSimulationState( StateIO& io )
     {
-        RagdollState    state            = _state;
-        uint8           bHasFlinchLayer  = _flinchLayer.has_value() ? SW_TRUE : SW_FALSE;
-        uint32          flinchLayer      = _flinchLayer.value_or( 0 );
-        float32         flinchElapsed    = _flinchElapsed;
-        vector<float32> listReactionTime = _listReactionTime;
-        float32         sleepElapsed     = _sleepElapsed;
-        uint8           bAsleep          = _bAsleep ? SW_TRUE : SW_FALSE;
-        uint8           bGettingUp       = _bGettingUp ? SW_TRUE : SW_FALSE;
-        float32         partialWeight    = _partialWeight;
-        vector<uint8>   listPartialMask  = _listPartialMask;
-        float32         blendBackElapsed = _blendBackElapsed;
-        vector<float32> listBlendStart   = _listBlendStartWeight;
+        RagdollState      state            = _state;
+        uint8             bHasFlinchLayer  = _flinchLayer.has_value() ? SW_TRUE : SW_FALSE;
+        uint32            flinchLayer      = _flinchLayer.value_or( 0 );
+        float32           flinchElapsed    = _flinchElapsed;
+        vector<Countdown> listReactionTime = _listReactionTime;
+        float32           sleepElapsed     = _sleepElapsed;
+        uint8             bAsleep          = _bAsleep ? SW_TRUE : SW_FALSE;
+        uint8             bGettingUp       = _bGettingUp ? SW_TRUE : SW_FALSE;
+        float32           partialWeight    = _partialWeight;
+        vector<uint8>     listPartialMask  = _listPartialMask;
+        float32           blendBackElapsed = _blendBackElapsed;
+        vector<float32>   listBlendStart   = _listBlendStartWeight;
         io.enumValue( state, RagdollState::BlendingBack );
         io.flag( bHasFlinchLayer );
         io.value( flinchLayer );
@@ -211,10 +211,6 @@ namespace sw
         if ( io.isWriting() )
             return;
         bool bValid = MathUtil::isFinite( flinchElapsed ) && MathUtil::isFinite( sleepElapsed ) && MathUtil::isFinite( blendBackElapsed ) && 0.0f <= partialWeight && partialWeight <= 1.0f;
-        for ( const float32 reactionTime : listReactionTime )
-        {
-            bValid = bValid && 0.0f <= reactionTime && MathUtil::isFinite( reactionTime );
-        }
         for ( const uint8 bInPartial : listPartialMask )
         {
             bValid = bValid && bInPartial <= SW_TRUE;
@@ -495,11 +491,11 @@ namespace sw
             return;
         vector<uint8> listMask;
         markSubtree( bodyIndex, listMask );
-        _listReactionTime.resize( _ragdoll._listBody.size(), 0.0f );
+        _listReactionTime.resize( _ragdoll._listBody.size() );
         for ( size_t body = 0; body < listMask.size(); ++body )
         {
             if ( listMask[body] == SW_TRUE )
-                _listReactionTime[body] = _hitReaction.toSecondsFloat32(); // 남은 시간은 float 누적기다
+                _listReactionTime[body].start( _hitReaction );
         }
         if ( _phaseTaskLink.findSkeletalMesh() != nullptr )
             _phaseTaskLink.findSkeletalMesh()->markPoseDirty();
@@ -568,14 +564,14 @@ namespace sw
         const size_t bodyCount = _ragdoll._listBody.size();
         if ( bodyCount == 0 )
             return;
-        _listReactionTime.resize( bodyCount, 0.0f );
+        _listReactionTime.resize( bodyCount );
         _listBodyWeight.resize( bodyCount, 0.0f );
         _listBodyDynamic.resize( bodyCount, SW_FALSE );
         _listPartialMask.resize( bodyCount, SW_FALSE );
         _listBlendStartWeight.resize( bodyCount, 1.0f );
-        for ( float32& reactionTime : _listReactionTime )
+        for ( Countdown& reactionTime : _listReactionTime )
         {
-            reactionTime = MathUtil::max( 0.0f, reactionTime - deltaSeconds );
+            (void)reactionTime.update( GameSeconds{ deltaSeconds } ); // 남았는지는 아래 가중치가 본다
         }
         float32 blendFactor = 0.0f;
         if ( _state == RagdollState::BlendingBack )
@@ -618,8 +614,8 @@ namespace sw
                     break;
                 }
             }
-            const float32 reactionWeight = ( _hitReaction > Duration::zero() && _listReactionTime[body] > 0.0f )
-                                             ? _hitReactionWeight * _listReactionTime[body] / _hitReaction.toSecondsFloat32()
+            const float32 reactionWeight = ( _hitReaction > Duration::zero() && _listReactionTime[body].isActive() )
+                                             ? _hitReactionWeight * _listReactionTime[body].getRemaining() / _hitReaction.toSecondsFloat32()
                                              : 0.0f;
             const bool    bReacting      = reactionWeight > 0.0f && _state != RagdollState::BlendingBack;
             _listBodyWeight[body]        = MathUtil::max( stateWeight, bReacting ? reactionWeight : 0.0f );

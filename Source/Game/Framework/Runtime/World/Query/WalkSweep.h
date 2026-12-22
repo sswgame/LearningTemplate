@@ -8,6 +8,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/Math.h"
+#include "Core/Time/Countdown.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
@@ -61,6 +62,15 @@ namespace sw
         float2 walk( const GameObjectManager* pManager, const float2& ground, const float2& move, float32 deltaTime ) const
         {
             return WalkSweep::walkWithin( pManager, ground, move * ( _moveSpeed * deltaTime ), _bodyRadius, _min, _max );
+        }
+
+        /** @brief @p inoutGround 를 `walk` 로 옮기고 간 거리를 걸음(@p stepLength m) 단위로 @p inoutStride 에 쌓아 이번에 찬 걸음 수를 냅니다(걸음 조우). */
+        [[nodiscard]] int32 walkSteps( const GameObjectManager* pManager, float2& inoutGround, const float2& move, float32 deltaTime, float32 stepLength, RateAccumulator& inoutStride ) const
+        {
+            const float2 before = inoutGround;
+            inoutGround         = walk( pManager, before, move, deltaTime );
+            inoutStride.add( float2::getDistance( before, inoutGround ) / stepLength );
+            return inoutStride.takeWhole();
         }
     };
 } // namespace sw

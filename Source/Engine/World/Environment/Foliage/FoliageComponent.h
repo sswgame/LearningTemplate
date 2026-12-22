@@ -13,6 +13,7 @@
 #include "Core/Math/Color.h"
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/Data/Serialization/Serializer/StateIO.h"
@@ -231,7 +232,7 @@ namespace sw
             PROPERTY()
             float32 _radius{ 0.0f };
             PROPERTY()
-            float32 _remaining{ 0.0f }; ///< 다시 자라기까지 남은 시간(초, `_regrow` 가 0 이면 쓰지 않는다)
+            Countdown _remaining{}; ///< 다시 자라기까지 남은 시간(`_regrow` 가 0 이면 쓰지 않는다)
         };
 
     protected:

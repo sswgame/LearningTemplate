@@ -18,6 +18,8 @@
 
 namespace sw
 {
+    class GameObjectManager;
+
     struct NetLinkValue;
     struct PredictionSmootherDesc;
 
@@ -71,11 +73,15 @@ namespace sw
         const ReplicationClient&   getClient() const { return _client; }
         InterestReplicationPolicy& getInterest() { return _interest; }
 
+        /** @brief 클라이언트 — 새 스냅샷이면 기믹 상태 조각(번호 @p firstNetObjectID 부터, 타입 @p typeID)을 씬에 한 번 적용합니다. */
+        void applyGimmicks( GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID );
+
     private:
         ReplicationServer         _server;
         ReplicationClient         _client;
         InterestReplicationPolicy _interest;
         Subscription              _routerSubscription; ///< 라우터에 단 `_server` 또는 `_client` 의 등록(처리기보다 뒤에 선언 — 먼저 풀린다)
         NetSessionRole            _role;
+        uint32                    _gimmickTick; ///< 기믹 상태를 마지막으로 적용한 스냅샷 틱
     };
 } // namespace sw

@@ -5,6 +5,7 @@
 #include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ClientPrediction.h"
+#include "Game/Framework/Kits/Feature/Network/NetClientServer/GimmickSnapshotCodec.h"
 
 #include "Foundation/Network/Message/NetMessageRouter.h"
 
@@ -24,6 +25,7 @@ namespace sw
         , _interest{}
         , _routerSubscription{}
         , _role{ NetSessionRole::None }
+        , _gimmickTick{ 0 }
     {
     }
 
@@ -53,6 +55,16 @@ namespace sw
     void HubPawnNetSession::stop()
     {
         _routerSubscription.reset();
-        _role = NetSessionRole::None;
+        _role        = NetSessionRole::None;
+        _gimmickTick = 0;
+    }
+
+    void HubPawnNetSession::applyGimmicks( GameObjectManager& manager, uint32 firstNetObjectID, NetObjectTypeID typeID )
+    {
+        const NetSnapshot* pLatest = _client.getLatest();
+        if ( pLatest == nullptr || pLatest->_tick == _gimmickTick )
+            return;
+        _gimmickTick = pLatest->_tick;
+        (void)GimmickSnapshotCodec::applyToScene( *pLatest, manager, firstNetObjectID, typeID );
     }
 } // namespace sw
