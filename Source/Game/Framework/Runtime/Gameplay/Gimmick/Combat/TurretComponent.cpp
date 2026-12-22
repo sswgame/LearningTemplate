@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Combat/TurretComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Ray.h"
@@ -94,12 +95,8 @@ namespace sw
 
     bool TurretShotWorld::isTarget( uint64 objectID ) const
     {
-        for ( const TurretShotTarget& target : _listTarget )
-        {
-            if ( objectID != 0 && target._objectID == objectID )
-                return true;
-        }
-        return false;
+        return objectID != 0 && ContainerUtil::containsIf( _listTarget, [objectID]( const TurretShotTarget& target )
+        { return target._objectID == objectID; } );
     }
 
     TurretComponent::TurretComponent()
@@ -269,10 +266,8 @@ namespace sw
         const bool bCanFire = bAimed && bCanHit;
         if ( bCanFire == false || _cooldownSteps > 0 )
             return;
-        _cooldownSteps            = TickTurn::countIntervals( kTickInterval, _fireInterval, 1 );
-        const GameObject* pVictim = pManager->resolveGameObject( _target );
-        if ( pVictim == nullptr )
-            return;
-        fireAt( *pOwner, *pVictim, origin, direction );
+        _cooldownSteps = TickTurn::countIntervals( kTickInterval, _fireInterval, 1 );
+        if ( pTarget != nullptr )
+            fireAt( *pOwner, *pTarget, origin, direction );
     }
 } // namespace sw

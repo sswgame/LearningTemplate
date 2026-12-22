@@ -171,7 +171,7 @@ namespace sw
         PROPERTY()
         hashed_string _to{};
         PROPERTY( Min = 0 )
-        int32 _after{ 0 };
+        int32 _after{ 1 }; ///< 적지 않으면 코드로 만든 규칙(`ElementStepRule::_after`)과 같은 값
         PROPERTY()
         bool _bCrosswind{ false };
         PROPERTY()

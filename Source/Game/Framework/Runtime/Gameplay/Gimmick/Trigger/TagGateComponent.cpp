@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/TagGateComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+
 #include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
@@ -43,24 +45,21 @@ namespace sw
         const bool               bCannotCheckDoor = pManager == nullptr || pScene == nullptr || ( _bOpen == SW_TRUE && _bStaysOpen == SW_TRUE ) || _requiredTags.getTagCount() == 0;
         if ( bCannotCheckDoor )
             return;
-        const float3 center     = pScene->getWorldPosition();
-        const uint64 selfID     = pOwner->getObjectID();
-        bool         bQualified = false;
+        const float3 center = pScene->getWorldPosition();
+        const uint64 selfID = pOwner->getObjectID();
         // 요구 태그를 가진 것만 태그 색인에서 받는다(씬을 훑지 않는다).
         pManager->getTagIndex().findObjectsWithTags( _requiredTags, _listTagged );
-        for ( const GameObject* pObject : _listTagged )
+        const bool bQualified = ContainerUtil::containsIf( _listTagged, [this, &center, selfID]( const GameObject* pObject )
         {
             const SceneComponent* pOther       = pObject->getPrimarySceneComponent();
             const bool            bOtherActive = pObject->getObjectID() != selfID && pObject->isActiveInHierarchy();
             if ( pOther == nullptr || bOtherActive == false )
-                continue; // 꺼진 것(주운 열쇠 · 풀에 돌아간 것)은 앞에 서 있지 않다
+                return false; // 꺼진 것(주운 열쇠 · 풀에 돌아간 것)은 앞에 서 있지 않다
             float3 offset = pOther->getWorldPosition() - center;
             if ( _bPlanar )
                 offset._z = 0.0f;
-            bQualified = offset.getLength() <= _openRadius;
-            if ( bQualified )
-                break;
-        }
+            return offset.getLength() <= _openRadius;
+        } );
         if ( bQualified == ( _bOpen == SW_TRUE ) )
             return;
         _bOpen = bQualified ? SW_TRUE : SW_FALSE;
