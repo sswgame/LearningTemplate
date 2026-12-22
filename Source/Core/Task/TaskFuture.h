@@ -139,52 +139,35 @@ namespace sw
         {
             using Continuation = FutureContinuation<void( const T& )>;
 
-            atomic<bool>                                      _bHasValue{ false };
             std::aligned_storage_t<sizeof( T ), alignof( T )> _storage;
             vector<Continuation>                              _listContinuation;
 
             SharedFutureState()
                 : SharedFutureSignal{}
-                , _bHasValue{ false }
                 , _storage{}
                 , _listContinuation{}
             {
             }
 
+            /** @brief 완료됐으면(`_bReady`) 값이 `_storage` 에 있으므로 파괴합니다. */
             ~SharedFutureState()
             {
-                reset();
-            }
-
-            /** @brief 보관한 값을 파괴하고 미완료 상태로 되돌립니다. */
-            void reset()
-            {
-                if ( _bHasValue.load( std::memory_order_acquire ) )
-                {
+                if ( _bReady.load( std::memory_order_acquire ) )
                     reinterpret_cast<T*>( &_storage )->~T();
-                    _bHasValue.store( false, std::memory_order_release );
-                }
-                _bReady.store( false, std::memory_order_release );
             }
 
             /** @brief 값을 복사해 넣고 완료로 표시합니다. */
             void setValue( const T& value )
             {
                 callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]()
-                {
-                    sw_placement_new( &_storage ) T( value );
-                    _bHasValue.store( true, std::memory_order_release );
-                } ) );
+                { sw_placement_new( &_storage ) T( value ); } ) );
             }
 
             /** @brief 값을 옮겨 넣고 완료로 표시합니다. */
             void setValue( T&& value )
             {
                 callContinuationList( markReadyAndTakeContinuationList( _listContinuation, [&]()
-                {
-                    sw_placement_new( &_storage ) T( std::move( value ) );
-                    _bHasValue.store( true, std::memory_order_release );
-                } ) );
+                { sw_placement_new( &_storage ) T( std::move( value ) ); } ) );
             }
 
             /** @brief 넘겨받은 후속을 건 차례대로 부릅니다(락 밖). */
@@ -347,7 +330,6 @@ namespace sw
             // 원본이 무효하면 결과도 무효다. 유효한(그러나 아무도 값을 넣어 주지 않는) future 를 반환하면 그것을 `wait()` 할 때
             // 영원히 멈춘다. 호출부마다 우회하게 두지 않고 근본 원인을 여기서 막는다. 무효한 future 는 `wait()` 가 바로 돌아오고,
             // `waitFor` 는 false 이며, `isValid()` 로 확인할 수 있다. "무효가 들어오면 무효가 나간다" 가 체인 전체에 전해진다.
-            // (`fallback()` 은 이 경우 값을 채워 완료시킨다.)
             if ( _pState == nullptr )
                 return TaskFuture<ReturnType>{};
 
@@ -355,18 +337,6 @@ namespace sw
             sw::shared_ptr<ThenState> pThen = sw::make_shared<ThenState>( std::forward<F>( continuationFunc ) );
             _pState->setContinuation( { pThen, SW_DELEGATE_METHOD( Delegate<void( const T& )>, &ThenState::run, pThen.get() ) } );
             return TaskFuture<ReturnType>( std::move( pThen ) );
-        }
-
-        TaskFuture<T> fallback( const T& fallbackValue ) const
-        {
-            if ( _pState == nullptr )
-            {
-                TaskPromise<T> promise;
-                promise.setValue( fallbackValue );
-                return promise.getFuture();
-            }
-            return then( []( const T& result )
-            { return result; } );
         }
 
     private:

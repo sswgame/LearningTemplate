@@ -130,7 +130,7 @@ namespace sw
          * @param affinity 실행할 스레드
          * @return 만든 태스크의 핸들
          */
-        TaskHandle emplaceTask( const TaskArgsDelegate& delegate, const TaskArgs& args, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
+        TaskHandle emplaceTask( const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
         /**
          * @brief 디버깅용 이름을 가지고 임의의 인자를 받는 태스크를 만듭니다.
@@ -140,7 +140,7 @@ namespace sw
          * @param affinity 실행할 스레드
          * @return 만든 태스크의 핸들
          */
-        TaskHandle emplaceTask( string_view name, const TaskArgsDelegate& delegate, const TaskArgs& args, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
+        TaskHandle emplaceTask( string_view name, const TaskArgsDelegate& delegate, TaskArgs args, TaskThreadAffinity affinity = TaskThreadAffinity::Any );
 
         /**
          * @brief count 번으로 나눠 여러 워커 스레드에서 병렬로 처리하는 태스크 그룹을 만듭니다.
@@ -345,10 +345,9 @@ namespace sw
         /**
          * @brief 스테이지를 만듭니다. 풀에서 꺼내므로 프레임이 안정된 상태에서는 힙을 건드리지 않습니다.
          * @details 이름으로 찾는 스테이지는 두지 않습니다. 스테이지를 나눠 쓰려면 핸들을 복사해 건네십시오.
+         *          @p debugName 은 디버거 · 프로파일러(스테이지 대기 구간)가 봅니다(Shipping 에서는 버립니다).
          */
-        TaskStageHandle createStage();
-        /** @brief 이름 붙은 스테이지를 만듭니다. 이름은 디버거 · 프로파일러(스테이지 대기 구간)가 봅니다(Shipping 에서는 버립니다). */
-        TaskStageHandle createStage( string_view debugName );
+        TaskStageHandle createStage( string_view debugName = {} );
 
         /** @brief 스테이지에 속한 모든 태스크가 끝날 때까지 호출 스레드를 막고 기다립니다(기다리는 동안 다른 일을 돕습니다). */
         void waitStage( const TaskStageHandle& stage );

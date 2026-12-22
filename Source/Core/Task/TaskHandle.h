@@ -85,14 +85,14 @@ namespace sw
          *       목록 간선으로 두면 나머지 입력이 내리는 수를 완료 순서에 맞춰 보정해야 한다). 대신 트리거 노드의 숨은 후속 칸(`TaskNode::_pAnyOfSuccessor`)을
          *       검사가 따라가 "입력 → 트리거 → 후속 → 입력" 도 사이클로 거부한다. 완료 경로는 그대로다.
          */
-        [[nodiscard]] bool runBefore( const TaskHandle& targetTask );
+        [[nodiscard]] bool runBefore( const TaskHandle& targetTask ) const;
 
         /**
          * @brief dependencyTask 가 반드시 먼저 끝난 뒤에 이 태스크가 실행되도록 DAG 선후 의존성을 겁니다.
          * @param dependencyTask 이 태스크보다 먼저 끝나야 하는 선행 태스크
          * @return `runBefore` 와 같습니다(사이클이나 빈 핸들이면 false 이고 걸지 않습니다).
          */
-        [[nodiscard]] bool runAfter( TaskHandle dependencyTask ) const;
+        [[nodiscard]] bool runAfter( const TaskHandle& dependencyTask ) const;
 
         /**
          * @brief 이 태스크가 끝나면 자동으로 실행될 후속 태스크(continuation)를 만들어 연결합니다.

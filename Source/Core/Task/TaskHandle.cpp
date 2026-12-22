@@ -138,7 +138,7 @@ namespace sw
         }
     } // namespace
 
-    bool TaskHandle::runBefore( const TaskHandle& targetTask )
+    bool TaskHandle::runBefore( const TaskHandle& targetTask ) const
     {
         TaskNode* const pTargetNode = targetTask.getNode();
         if ( _pNode == nullptr || pTargetNode == nullptr )
@@ -191,7 +191,7 @@ namespace sw
         return true;
     }
 
-    bool TaskHandle::runAfter( TaskHandle dependencyTask ) const
+    bool TaskHandle::runAfter( const TaskHandle& dependencyTask ) const
     {
         return dependencyTask.runBefore( *this );
     }
@@ -228,7 +228,7 @@ namespace sw
     {
         // 본문 분(1)과 자식 수를 함께 세는 카운터가 0 이면 끝났다. 따로 상태를 적지 않는다 — 완료 경로에 저장이 늘지 않는다.
         // 핸들이 참조를 잡고 있으므로 노드가 풀로 돌아가 다시 1 이 되는 일은 없다.
-        return _pNode == nullptr || _pNode->_pendingChildren.load( std::memory_order_acquire ) == 0;
+        return _pNode == nullptr || isNodeCompleted( _pNode );
     }
 
     void TaskHandle::submit()
