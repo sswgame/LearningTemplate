@@ -9,7 +9,6 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"
-#include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 namespace sw
 {
