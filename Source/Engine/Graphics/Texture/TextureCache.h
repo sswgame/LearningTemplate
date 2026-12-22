@@ -69,6 +69,13 @@ namespace sw
             _screenSize = _screenSize > other._screenSize ? _screenSize : other._screenSize;
             _priority   = other._priority > _priority ? other._priority : _priority;
         }
+        /**
+         * @brief 다음 프레임(바퀴)의 요구를 받도록 표를 되돌립니다. 지난번에 알림이 있던 열쇠는 남겨(글을 다시 만들지 않는다) 요구만 지우고, 없던 열쇠는 지웁니다.
+         * @details 남은 빈 요구(화면 크기 0)는 `merge` 의 항등원이고, 읽는 쪽은 "알림 없음" 으로 본다.
+         */
+        static void resetTable( unordered_map<string, TextureStreamingDemand>& mapDemand );
+        /** @brief 열쇠 @p cacheKey 의 요구에 @p demand 를 합칩니다. 처음 보는 열쇠만 글을 만듭니다. */
+        static void mergeInto( unordered_map<string, TextureStreamingDemand>& mapDemand, string_view cacheKey, const TextureStreamingDemand& demand );
     };
 
     /** @brief 텍스처 밉 스트리밍 줄의 한때 사본입니다(개발 명령 `world.streamqueue` · 감시 값 `Texture.StreamingQueueCount`). */
@@ -201,12 +208,12 @@ namespace sw
          */
         uint32 updateStreaming( IRHIDevice* pDevice, const TextureStreamingBudget& budget, FrameCountLimit maxCount );
         /**
-         * @brief 이번 프레임 텍스처 @p listCacheKey(`AssetIndex::toCacheKey` 를 이미 거친 열쇠 — 프레임마다 다시 정규화하지 않는다)의 스트리밍 요구(화면 크기 · 스트리밍 우선순위)를 알립니다(게임 스레드). 화면 크기가 0 이하면 알리지 않습니다.
+         * @brief 이번 프레임 텍스처마다의 스트리밍 요구(화면 크기 · 스트리밍 우선순위)를 알립니다(게임 스레드). 열쇠는 `AssetIndex::toCacheKey` 를 이미 거친 것이고, 화면 크기가 0 이하인 줄은 알리지 않습니다.
          * @details 텍스처 밉 요청 우선순위다(계획 PreloadAndLOD P10 — 언리얼 텍스처 스트리머의 wanted mip · 보이는 것부터). 같은 프레임에 여러 번 부르면 합친다(`TextureStreamingDemand::merge`).
          *          `updateStreaming` 이 위쪽 밉을 기다리는 줄을 우선순위가 급한 것 → 화면 크기의 내림차순(알리지 않은 것은 `Lowest` · 0, 같으면 먼저 읽힌 순)으로 정렬해 쓰고 알림을 비운다 — 한 프레임 안의 값이다.
          *          우선순위는 그대로 밉 구간 읽기의 IO 우선순위다(셀 내용 읽기와 같은 큐 · 같은 규칙).
          */
-        void recordStreamingDemand( const vector<string_view>& listCacheKey, const TextureStreamingDemand& demand );
+        void recordStreamingDemand( const unordered_map<string, TextureStreamingDemand>& mapDemand );
         /** @brief 밉 스트리밍 줄의 사본입니다(게임 스레드 · 개발 도구 — 잠금 하나 동안 복사한다). */
         [[nodiscard]] TextureStreamingQueueSnapshot captureStreamingQueue() const;
         /**

@@ -2,6 +2,7 @@
 
 #include "Engine/Graphics/Texture/TextureCache.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/AsyncLoadState.h"
 #include "Core/Base/StdHeaders.h"
@@ -865,7 +866,7 @@ namespace sw
 
         // 1') 이번 프레임의 요구(화면 크기)를 항목에 적고, 정책(`TextureStreamingPolicy`)이 고른 내리기 · 다시 올리기를 줄 앞에 넣는다(R6-6).
         unordered_map<string, TextureStreamingDemand>& mapFrameDemand = _impl->_mapScratchFrameDemand;
-        mapFrameDemand.clear(); // 지난 프레임에 쓴 것
+        TextureStreamingDemand::resetTable( mapFrameDemand ); // 지난 프레임에 쓴 것 — 열쇠 글은 남겨 다시 만들지 않는다
         {
             ScopedLock<mutex> lock{ _impl->_streamingMutex };
             std::swap( mapFrameDemand, _impl->_mapStreamingDemand ); // sw::unordered_map 은 멤버 swap 이 없다 — 이동 생성 · 대입으로 바꾼다
@@ -979,7 +980,7 @@ namespace sw
                 {
                     TextureMipRequest& request = _impl->_listStreamingUpgrade[queueIndex];
                     const auto         it      = mapFrameDemand.find( request._key );
-                    const bool         bKnown  = it != mapFrameDemand.end();
+                    const bool         bKnown  = it != mapFrameDemand.end() && it->second._screenSize > 0.0f;
                     request._priority          = bKnown ? it->second._priority : Priority::Lowest;
                     listKey.push_back( TextureUpgradeOrderKey{ queueIndex, bKnown ? it->second._screenSize : 0.0f, request._priority, mapDemotionKey.find( request._key ) != mapDemotionKey.end() } );
                 }
@@ -1117,7 +1118,7 @@ namespace sw
                 const uint32                      mipCount = static_cast<uint32>( entry._mipLayout._listMip.size() );
                 const TextureMipLayout::MipRange& top      = entry._mipLayout._listMip.front();
                 const auto                        it       = mapFrameDemand.find( key );
-                if ( it != mapFrameDemand.end() )
+                if ( it != mapFrameDemand.end() && it->second._screenSize > 0.0f )
                 {
                     entry._idleFrames     = 0;
                     entry._wantedFirstMip = TextureStreamingPolicy::computeWantedFirstMip( top._width, mipCount, it->second._screenSize * kScreenSizeToUVHeightFraction * viewHeight );
@@ -1216,16 +1217,36 @@ namespace sw
         }
     }
 
-    void TextureCache::recordStreamingDemand( const vector<string_view>& listCacheKey, const TextureStreamingDemand& demand )
+    void TextureStreamingDemand::resetTable( unordered_map<string, TextureStreamingDemand>& mapDemand )
     {
-        if ( demand._screenSize <= 0.0f )
-            return;
-        ScopedLock<mutex> lock{ _impl->_streamingMutex };
-        for ( const string_view cacheKey : listCacheKey )
+        for ( auto it = mapDemand.begin(); it != mapDemand.end(); )
         {
-            const auto [it, bInserted] = _impl->_mapStreamingDemand.emplace( string{ cacheKey }, demand );
-            if ( bInserted == false )
-                it->second.merge( demand );
+            if ( it->second._screenSize <= 0.0f )
+            {
+                it = mapDemand.erase( it );
+                continue;
+            }
+            it->second = TextureStreamingDemand{};
+            ++it;
+        }
+    }
+
+    void TextureStreamingDemand::mergeInto( unordered_map<string, TextureStreamingDemand>& mapDemand, string_view cacheKey, const TextureStreamingDemand& demand )
+    {
+        const auto it = ContainerUtil::find( mapDemand, cacheKey );
+        if ( it != mapDemand.end() )
+            it->second.merge( demand );
+        else
+            mapDemand.emplace( string{ cacheKey }, demand );
+    }
+
+    void TextureCache::recordStreamingDemand( const unordered_map<string, TextureStreamingDemand>& mapDemand )
+    {
+        ScopedLock<mutex> lock{ _impl->_streamingMutex };
+        for ( const auto& [cacheKey, demand] : mapDemand )
+        {
+            if ( demand._screenSize > 0.0f )
+                TextureStreamingDemand::mergeInto( _impl->_mapStreamingDemand, cacheKey, demand );
         }
     }
 
