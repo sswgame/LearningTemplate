@@ -526,7 +526,7 @@ namespace sw::editor
          * @brief 목록 위의 거르개 줄(검색 칸 + 오른쪽 끝 건수)을 그립니다. 검색어가 바뀌었으면 true 입니다.
          * @details 검색 칸이 건수를 뺀 남은 폭을 채운다. 패널마다 검색 칸 · 건수 · 폭 계산을 손으로 이으면 건수가 창 밖으로 밀리거나 칸 폭이 패널마다 달랐다
          *          (언리얼 · 유니티 · Godot 모두 목록 패널 맨 위에 같은 모양의 검색 줄을 둔다). 건수 형식은 `drawCountLabel` 과 같다.
-         *          @p pMark 는 검색 칸 자리의 자체 시험 표시다 — 부른 뒤에 `note` 하면 마지막 항목인 건수 글에 찍혀 글자를 허공에 친다.
+         *          @p pMark 는 검색 칸 자리의 자체 시험 표시다 — 부른 뒤에 `record` 하면 마지막 항목인 건수 글에 찍혀 글자를 허공에 친다.
          */
         static bool drawFilterBar( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, uint32 visible, uint32 total, const utf8* pUnit, const utf8* pMark );
         template <uint32 N>
@@ -775,7 +775,7 @@ namespace sw::editor
         };
         /**
          * @brief 힌트가 있는 한 줄 입력 칸을 그립니다(검색 팝업 · 새 경로 · 주소). 폭은 부르는 쪽이 `SetNextItemWidth` 로 정합니다.
-         * @details @p pMark 가 있으면 입력 칸 자리에 자체 시험 표시(`EditorAutomationMarks::note`)를 남긴다 — 위젯이 단추를 덧붙여도 표시가 칸에 붙는다.
+         * @details @p pMark 가 있으면 입력 칸 자리에 자체 시험 표시(`EditorAutomationMarks::record`)를 남긴다 — 위젯이 단추를 덧붙여도 표시가 칸에 붙는다.
          *          패널마다 `InputTextWithHint` 와 표시를 손으로 이으면 표시가 다른 항목에 붙거나 Enter 판정이 갈렸다.
          */
         static HintFieldResult drawHintField( const utf8* pID, utf8* pBuffer, uint32 bufferBytes, const utf8* pHint, const utf8* pMark, bool bSubmitOnEnter = false );
