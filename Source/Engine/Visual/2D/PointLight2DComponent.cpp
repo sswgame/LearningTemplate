@@ -3,6 +3,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Math/Radians.h"
 #include "Core/Math/VectorMath.h"
@@ -340,7 +341,7 @@ namespace sw
         // 데이터(씬 파일)가 상한을 넘는 다각형을 들고 왔으면 변을 싣지 않는다 — 셰이더 루프가 끝까지 돌지 못한다. 오류로 알린다.
         const bool bValidPolygon = Light2DComponentInternal::isValidPolygon( listWorld.size() );
         if ( bValidPolygon == false )
-            SW_LOG_ERROR_ID( "Light2D.FreeformLight2DComponentCornersNeedsLight", "FreeformLight2DComponent: %# corners (needs 3 to %#) - the light is not drawn", static_cast<uint64>( listWorld.size() ), shaderslot::kLight2DMaxFreeformEdges );
+            SW_LOG_ERROR_ONCE_FOR_ID( "Light2D.FreeformLight2DComponentCornersNeedsLight", getOwnerName().view(), "'%#' FreeformLight2DComponent: %# corners (needs 3 to %#) - the light is not drawn", getOwnerName().view(), static_cast<uint64>( listWorld.size() ), shaderslot::kLight2DMaxFreeformEdges );
         const float3 origin = getLightPosition();
         float32      reach  = 0.0f;
         for ( const float2& point : listWorld )

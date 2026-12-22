@@ -10,7 +10,6 @@
 
 namespace sw
 {
-    class AssetCacheBase;
     class Material;
     class MaterialInstance;
 

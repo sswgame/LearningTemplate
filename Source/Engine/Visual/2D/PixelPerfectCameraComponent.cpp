@@ -140,7 +140,7 @@ namespace sw
         uint8 _bCropX : 1;
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Crop Y", Tooltip = "Cover the area outside the reference height with bars (letterbox)" )
         uint8 _bCropY : 1;
-        PROPERTY( Category = "Pixel Perfect", DisplayName = "Pixel Snapping", Tooltip = "Snap sprite origins to the screen pixel grid" )
+        PROPERTY( Category = "Pixel Perfect", DisplayName = "Pixel Snapping", Tooltip = "Snap sprite origins to the asset pixel grid" )
         uint8 _bPixelSnapping : 1;
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Upscale Render Texture",
                   Tooltip = "Render at viewport / zoom and enlarge with point sampling, so rotated or sub-pixel sprites stay on the art pixel grid" )

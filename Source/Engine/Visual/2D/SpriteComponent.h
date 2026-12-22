@@ -24,6 +24,7 @@ namespace sw
     class ValidationContext;
 
     struct SpriteClipFrame;
+    struct SpriteLibraryLabel;
 
     /**
      * @enum SpriteDrawMode
@@ -154,6 +155,8 @@ namespace sw
         void reloadClip();
         /** @brief 지금 보일 클립 프레임입니다. 클립이 없거나 프레임이 없으면 nullptr 입니다. */
         const SpriteClipFrame* findDisplayedFrame() const;
+        /** @brief 라이브러리를 쓰는 프레임의 라벨입니다. 라이브러리가 없거나 그 라벨이 없으면 nullptr 입니다. */
+        const SpriteLibraryLabel* findFrameLabel( const SpriteClipFrame& frame ) const;
         /** @brief 보일 프레임과 색을 GPU 인스턴스 슬롯 값으로 넘깁니다(`MeshComponent::setSpriteFrame`). */
         void refreshSpriteFrame();
         /**
