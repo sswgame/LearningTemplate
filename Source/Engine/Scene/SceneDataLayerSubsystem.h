@@ -57,7 +57,7 @@ namespace sw
         /** @brief 씬 서브시스템 등록 줄입니다(`SW_SCENE_SUBSYSTEM` 가 정의한다). */
         static const SceneSubsystemRegistration& getSceneSubsystemRegistration();
 
-        /** @brief 레이어 집합이 같은 씬 오브젝트 묶음입니다(값 형식은 `SceneDataLayerTypes.h` — 씬이 값으로 든다). */
+        /** @brief 레이어 집합이 같은 씬 오브젝트 묶음입니다(값 형식은 `SceneDataLayerState.h` — 씬이 값으로 든다). */
         using Group = SceneDataLayerGroup;
         /** @brief 플레이 종료 복원이 들고 있는 값입니다. */
         using State = SceneDataLayerState;

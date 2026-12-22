@@ -5,7 +5,7 @@
  * @details 표(`AssetLoadTable<SharedAssetLoadPolicy<에셋>>`)는 종류마다 캐시 객체가 들고, 캐시는 에셋 매니저의 레지스트리에 종류 이름으로 오릅니다(정적 창구 `request` · `acquire` 는
  *          그 이름으로 찾은 캐시의 표를 쓴다 — `SharedAssetCacheLookup`). Engine 종류는 매니저가 내장 캐시로 만들어 소유하고(`SW_SHARED_ASSET_CACHE`), GameFramework · 키트 · 게임 종류는
  *          그 모듈이 인스턴스화해 모듈 서브시스템이 소유하며 모듈 수명으로 오르내립니다(`SW_MODULE_SHARED_ASSET_CACHE`) — 예전 `GameDataCache<T>` 의 자리다. 멤버 정의는 이 헤더에 두지 않고
- *          `SharedAssetCacheDefinition.h` 에 두며, 에셋 종류의 .cpp 하나가 그것을 포함해 명시적으로 인스턴스화합니다. 쓰는 쪽 헤더는
+ *          `SharedAssetCacheSubsystem.h` 에 두며, 에셋 종류의 .cpp 하나가 그것을 포함해 명시적으로 인스턴스화합니다. 쓰는 쪽 헤더는
  *          `SW_DECLARE_SHARED_ASSET_CACHE( <그 이미지의 _EXTERN_TEMPLATE 매크로>, 에셋 );` 만 둡니다 — 한 종류의 표는 한 이미지에만 있습니다.
  *          다시 읽기는 쥔 객체를 바꾸지 않고 새 판을 넣는다(A-7). 스냅숏은 쥔 쪽의 `shared_ptr` 가, 다시 읽힌 판을 따라가기는 `SharedAssetRef` 가 맡습니다(세대 수로 옛 표를 들고 있지 않는다). 별칭(`using SkeletonCache = …`)은 두지 않고 쓰는 쪽이 `SharedAssetCache<Skeleton>` 으로 부릅니다(이름이 둘이면 찾기가 갈라집니다).
  *
@@ -31,7 +31,7 @@ namespace sw
 {
     class Subscription;
 
-    /** @brief 에셋 종류의 정의(`static constexpr AssetTypeDef kType`)입니다. 인스턴스화하는 .cpp 의 캐시 등록 줄이 특수화합니다(`SharedAssetCacheDefinition.h` 참고). */
+    /** @brief 에셋 종류의 정의(`static constexpr AssetTypeDef kType`)입니다. 인스턴스화하는 .cpp 의 캐시 등록 줄이 특수화합니다(`SharedAssetCacheSubsystem.h` 참고). */
     template <typename AssetType>
     struct SharedAssetCacheTraits;
 
@@ -98,7 +98,7 @@ namespace sw
          */
         static constexpr const utf8* kAssetKindName = AssetType::kAssetType.getNameText();
 
-        /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다(`CacheTracking::counted`). 정의는 `SharedAssetCacheDefinition.h` 라 인스턴스화하는 .cpp 에만 있습니다. */
+        /** @brief 빈 표를 만들고 종류 이름의 계측 칸을 올립니다(`CacheTracking::counted`). 정의는 `SharedAssetCacheSubsystem.h` 라 인스턴스화하는 .cpp 에만 있습니다. */
         SharedAssetCache();
         ~SharedAssetCache() override;
         SharedAssetCache( const SharedAssetCache& )            = delete;
@@ -157,7 +157,7 @@ namespace sw
         /** @brief 로드 단계 본문입니다. 종류의 읽는 함수로 읽어 표에 넣습니다(메모리 태그를 겁니다). */
         [[nodiscard]] static bool loadIntoTable( string_view path, shared_ptr<const AssetType>& outAsset );
 
-        unique_ptr<Table> _pTable; ///< 이 종류의 공유 표(정의가 `SharedAssetCacheDefinition.h` 에만 있어 포인터로 든다)
+        unique_ptr<Table> _pTable; ///< 이 종류의 공유 표(정의가 `SharedAssetCacheSubsystem.h` 에만 있어 포인터로 든다)
     };
 } // namespace sw
 

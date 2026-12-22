@@ -162,7 +162,7 @@ namespace sw
         _file         = file;
         _packFilePath = packFilePath;
 
-        // 1. 헤더(96B)를 읽는다 — 파일의 마지막 96 바이트다(`PackTypes.h` 머리말)
+        // 1. 헤더(96B)를 읽는다 — 파일의 마지막 96 바이트다(`PackHeader.h` 머리말)
         const uint64 fileSize = _file.getSize();
         if ( fileSize < sizeof( PackHeader ) || _file.readAt( fileSize - sizeof( PackHeader ), &_header, sizeof( PackHeader ) ) == false )
         {

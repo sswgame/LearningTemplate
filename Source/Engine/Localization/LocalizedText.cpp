@@ -2,6 +2,8 @@
 
 #include "Engine/Localization/LocalizedText.h"
 
+#include "Core/Log/Logger.h"
+#include "Core/Serialization/ReadLimits.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -28,6 +30,8 @@ namespace sw
             static constexpr utf8 kArgumentKey     = 'k';
             static constexpr utf8 kArgumentInteger = 'i';
             static constexpr utf8 kArgumentDecimal = 'd';
+            /** @brief 메시지 중첩 상한입니다. 플레이어가 넣은 글이 섞여 들어와도 재귀가 스택을 다 쓰지 않게 한다. */
+            static constexpr ReadLimits kMessageLimits = ReadLimits::depthOnly( 16 );
 
             /** @brief 구분 문자를 뺀 글을 잇습니다. */
             static void appendPlain( string& inoutText, string_view value )
@@ -75,7 +79,20 @@ namespace sw
                 outListField.push_back( body.substr( start ) );
             }
 
-            static void addArgument( const LocalizationSubsystem* pLocalization, TextArgumentList& inoutArguments, string_view name, string_view value )
+            static string resolveText( const LocalizationSubsystem* pLocalization, string_view text, uint32 depth )
+            {
+                if ( LocalizedMessage::isMessage( text ) )
+                {
+                    if ( kMessageLimits.allowsDepth( depth ) )
+                        return resolveMessage( pLocalization, text, depth );
+                    SW_LOG_WARNING_ID( "LocalizedText.MessageTooDeep", "Localized message nesting is too deep - the inner message is dropped" );
+                    return {};
+                }
+                const utf8* pFound = pLocalization != nullptr && text.empty() == false ? pLocalization->findStringByText( text ) : nullptr;
+                return pFound != nullptr ? string( pFound ) : string( text ); // 표에 없으면 글 그대로다(키가 아닌 글일 수 있다)
+            }
+
+            static void addArgument( const LocalizationSubsystem* pLocalization, TextArgumentList& inoutArguments, string_view name, string_view value, uint32 depth )
             {
                 if ( value.empty() )
                     return;
@@ -101,10 +118,10 @@ namespace sw
                         inoutArguments.addDecimal( name, number );
                     return;
                 }
-                inoutArguments.addText( name, kind == kArgumentKey ? LocalizedText::resolve( pLocalization, body ) : string( body ) );
+                inoutArguments.addText( name, kind == kArgumentKey ? resolveText( pLocalization, body, depth + 1 ) : string( body ) );
             }
 
-            static string resolveMessage( const LocalizationSubsystem* pLocalization, string_view text )
+            static string resolveMessage( const LocalizationSubsystem* pLocalization, string_view text, uint32 depth )
             {
                 const utf8          kind = text[1];
                 vector<string_view> listField;
@@ -114,14 +131,14 @@ namespace sw
                 if ( kind == kKindList )
                 {
                     string joined;
-                    StringUtil::appendJoined( joined, span<const string_view>( listField ).subspan( 1 ), listField[0], [pLocalization]( string_view field )
-                    { return LocalizedText::resolve( pLocalization, field ); } );
+                    StringUtil::appendJoined( joined, span<const string_view>( listField ).subspan( 1 ), listField[0], [pLocalization, depth]( string_view field )
+                    { return resolveText( pLocalization, field, depth + 1 ); } );
                     return joined;
                 }
                 TextArgumentList arguments;
                 for ( size_t index = 1; index + 1 < listField.size(); index += 2 )
                 {
-                    addArgument( pLocalization, arguments, listField[index], listField[index + 1] );
+                    addArgument( pLocalization, arguments, listField[index], listField[index + 1], depth );
                 }
                 const string_view key = listField[0];
                 if ( pLocalization == nullptr )
@@ -168,11 +185,7 @@ namespace sw
 
     string LocalizedText::resolve( const LocalizationSubsystem* pLocalization, string_view text )
     {
-        using Internal = LocTextInternal;
-        if ( LocalizedMessage::isMessage( text ) )
-            return Internal::resolveMessage( pLocalization, text );
-        const utf8* pFound = pLocalization != nullptr && text.empty() == false ? pLocalization->findStringByText( text ) : nullptr;
-        return pFound != nullptr ? string( pFound ) : string( text ); // 표에 없으면 글 그대로다(키가 아닌 글일 수 있다)
+        return LocTextInternal::resolveText( pLocalization, text, 0 );
     }
 
     string LocalizedText::resolveNow( string_view text )

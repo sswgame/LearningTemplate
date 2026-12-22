@@ -309,7 +309,7 @@ SW_TEST_CASE( LocalizationManagerTest, UnmountingGameProjectsKeepsEngineStrings 
 
     loc.unmountProjects( sw::LocalizationScope::Game );
     SW_EXPECT_EQUAL( sw::string( "Engine" ), Internal::text( loc.getString( sw::hashed_string( "e.key" ) ) ) );
-    SW_EXPECT_FALSE( loc.hasString( sw::hashed_string( "g.key" ) ) );
+    SW_EXPECT_TRUE( loc.findString( sw::hashed_string( "g.key" ) ) == nullptr );
     SW_EXPECT_EQUAL( size_t( 1 ), loc.getMountedProjectNames().size() );
 }
 
@@ -372,7 +372,7 @@ SW_TEST_CASE_F( LocalizationManagerEngineTest, InitializeMountsTheGameProject )
     subscription.reset();
 
     _loc.unmountProjects( sw::LocalizationScope::Game );
-    SW_EXPECT_FALSE( _loc.hasString( sw::hashed_string( "ui.title" ) ) );
+    SW_EXPECT_TRUE( _loc.findString( sw::hashed_string( "ui.title" ) ) == nullptr );
 }
 
 /**

@@ -33,7 +33,7 @@ class PackIndexTest(unittest.TestCase):
         self._folder.cleanup()
 
     def test_header_matches_the_engine_layout(self) -> None:
-        self.assertEqual(HEADER.size, 96)   # PackTypes.h static_assert( sizeof( PackHeader ) == 96 )
+        self.assertEqual(HEADER.size, 96)   # PackHeader.h static_assert( sizeof( PackHeader ) == 96 )
 
     def test_reads_paths_and_rejects_others(self) -> None:
         write_pack(self.root / "a.pack", ["game/x", "maps/A.scene.bin"])

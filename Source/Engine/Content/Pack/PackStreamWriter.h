@@ -1,7 +1,7 @@
 /**
  * @file PackStreamWriter.h
  * @brief .pack(SWPK) 아카이브를 쓰는 곳 하나(`PackStreamWriter`)입니다. 쿠커(`PackCooker`) · 패치 만들기 · 모드 팩 · 테스트(`PackTestUtil`)가 같이 씁니다.
- * @details 레이아웃은 `PackTypes.h` 의 구조체이고, 리더(`PackReader`)가 같은 구조체를 읽습니다. 쓰는 곳이 하나라 "쓰는 쪽과 읽는 쪽의
+ * @details 레이아웃은 `PackHeader.h` 의 구조체이고, 리더(`PackReader`)가 같은 구조체를 읽습니다. 쓰는 곳이 하나라 "쓰는 쪽과 읽는 쪽의
  *          오프셋이 어긋난 팩" 이 형식으로 생기지 않습니다(예전에는 파이썬 쿠커 · 테스트 도우미 · 리더가 레이아웃을 따로 들었다).
  *          - 스트림 쓰기. 항목을 경로 해시 오름차순으로 하나씩 받아(`append`) 블록으로 잘라 압축하고 이어 쓴 뒤, 닫을 때(`close`) 색인 구역과 헤더를 쓴다.
  *            팩 전체를 한 벡터로 들지 않는다 — 예전 `PackWriter` 는 모든 원본과 팩 이미지를 한 번에 들었다(감사 A-10). 순서가 틀린 `append` 는 오류라

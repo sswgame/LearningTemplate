@@ -33,14 +33,14 @@ namespace sw
     /**
      * @struct AudioClipData
      * @brief 재생할 소리 하나입니다. float32 교차 샘플이며, 채널은 1(모노)이나 2(스테레오)입니다. 그보다 많으면 읽을 때 스테레오로 줄입니다.
-     * @details 긴 소리는 샘플 배열 대신 압축 바이트(`_pStream`)를 들고 보이스가 재생하는 만큼만 풉니다(`AudioStream.h`). 그때 `_listSample` 은 비어 있고
+     * @details 긴 소리는 샘플 배열 대신 압축 바이트(`_pStream`)를 들고 보이스가 재생하는 만큼만 풉니다(`AudioStreamSource.h`). 그때 `_listSample` 은 비어 있고
      *          `_frameCount` · `_sampleRate` · `_channelCount` 는 전체 소리의 값입니다.
      *          소리 그래프(`*.audiograph.xml`)도 이 형식이다. 샘플 대신 굳힌 그래프(`_pGraph`)를 들고, 보이스마다 실행 상태를 만들어 재생하는 만큼 렌더한다
      *          (모노 · 48 kHz, `_frameCount` 는 그래프 길이, `Graph/AudioGraph.h`).
      */
     struct SW_API AudioClipData
     {
-        /** @brief 소리 에셋 종류입니다(정의는 `AudioClipAssetKind` — 오디오 헤더 없이 접미사 · 코덱을 읽는 곳이 있다. 등록은 `AudioClip.cpp` 의 `SW_ASSET_TYPE`). */
+        /** @brief 소리 에셋 종류입니다(정의는 `AudioClipAssetKind` — 오디오 헤더 없이 접미사 · 코덱을 읽는 곳이 있다. 등록은 `AudioClipData.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr const AssetTypeDef& kAssetType = AudioClipAssetKind::kAssetType;
 
         vector<float32>                     _listSample;        ///< 채널 교차 샘플([-1, 1]). 스트리밍 클립은 비어 있다.

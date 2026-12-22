@@ -330,7 +330,7 @@ namespace sw
         /**
          * @brief 주 틱(`onTick`)의 주기입니다. 파생 형식이 같은 이름으로 가립니다(`static constexpr Duration kTickInterval = Duration::fromMilliseconds( 200 );`). 0 이면 매 프레임입니다.
          * @details 붙일 때 형식에서 한 번 읽고 바뀌지 않는다(`kTickGroup` 과 같은 길). 틱 시간은 찬 주기 수 × 주기이고 `TickContext::getIntervalCount` 가 그 수다.
-         *          차례 · 위상의 셈은 `TickInterval.h` 한 곳이다 — 컴포넌트가 남은 시간을 손으로 세지 않는다. 언리얼 `PrimaryComponentTick.TickInterval` 자리다
+         *          차례 · 위상의 셈은 `TickTurn.h` 한 곳이다 — 컴포넌트가 남은 시간을 손으로 세지 않는다. 언리얼 `PrimaryComponentTick.TickInterval` 자리다
          *          (유니티 `Update` · Godot `_process` 는 주기가 없어 손 타이머를 든다). 주기가 인스턴스마다 다르면 서브틱(`registerSubTick`)의 주기를 쓴다.
          *          파생 형식의 가리는 선언은 별칭이 아니고 설정이다. 지우면 이 0 을 물려받는다. 걸음 수를 세는 형식은 `getIntervalCount( *this )` 가 선언을 요구해 컴파일이 멈춘다.
          */

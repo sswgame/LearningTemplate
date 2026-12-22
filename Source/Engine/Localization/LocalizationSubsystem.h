@@ -229,8 +229,6 @@ namespace sw
          *          없을 때 무엇을 보일지(텍스트 그대로 · 원문)는 부르는 쪽이 정한다.
          */
         [[nodiscard]] const utf8* findStringByText( string_view keyText ) const;
-        /** @brief 조회 사슬 어딘가에 그 키가 있는지 확인합니다. */
-        bool hasString( const hashed_string& key ) const;
 
         /** @brief 메시지 패턴을 지금 문화권으로 포맷합니다(`TextFormatter`). 오류는 경고로 알리고, 텍스트는 그래도 돌려줍니다. */
         string formatText( string_view pattern, const TextArgumentList& arguments ) const;

@@ -1019,11 +1019,6 @@ namespace sw
         return nullptr;
     }
 
-    bool LocalizationSubsystem::hasString( const hashed_string& key ) const
-    {
-        return findByHash( LocalizationKeyIndex::computeHash( key.view() ) ) != nullptr;
-    }
-
     string LocalizationSubsystem::formatText( string_view pattern, const TextArgumentList& arguments ) const
     {
         shared_ptr<const CultureInfo> pCulture;
