@@ -391,10 +391,10 @@ namespace sw
             // 그래서 단계는 첫 단계와 같은 길로 선다(첫 씬을 선언하지 않은 단계도 체인에 든다). 재시작할 호스트가 없으면 앞 단계의 상태로 돌지 않고 멈춘다.
             if ( bLaterStage )
             {
-                IGameRestarter* const pRestarter = engine::findSubsystem<IGameRestarter>();
-                string                leak;
-                const auto            onInstanceEnded = SW_DELEGATE_LAMBDA( IGameRestarter::GameInstanceEndedDelegate, [this, &leak]()
-                           {
+                IGameRestarter* const                           pRestarter = engine::findSubsystem<IGameRestarter>();
+                string                                          leak;
+                const IGameRestarter::GameInstanceEndedDelegate onInstanceEnded = SW_DELEGATE_LAMBDA( IGameRestarter::GameInstanceEndedDelegate, [this, &leak]()
+                {
                     leak = captureStageAndDescribeLeaks();
                 } );
                 if ( pRestarter == nullptr || pRestarter->restartGame( onInstanceEnded ) == false )
