@@ -110,6 +110,28 @@ namespace sw::editor
         return false;
     }
 
+    bool EditorSelectionSubsystem::hasParentedSelectedObject() const
+    {
+        const GameObjectManager* pManager            = Scene::findObjectManager( getScene() );
+        const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+        const bool               bSameAsLast         = structureGeneration == _parentedStructureGeneration && _revision == _parentedRevision;
+        if ( structureGeneration != 0 && bSameAsLast )
+            return _bHasParented == SW_TRUE;
+        _parentedRevision            = _revision;
+        _parentedStructureGeneration = structureGeneration;
+        _bHasParented                = SW_FALSE;
+        for ( const GameObjectHandle handle : _selectedObject )
+        {
+            const GameObject* pObject = findObject( handle );
+            if ( pObject != nullptr && pObject->getParent() != nullptr )
+            {
+                _bHasParented = SW_TRUE;
+                break;
+            }
+        }
+        return _bHasParented == SW_TRUE;
+    }
+
     void EditorSelectionSubsystem::getSelectedObjectIDs( vector<uint64>& outListID ) const
     {
         outListID.clear();

@@ -91,11 +91,13 @@ namespace sw::editor
         vector<uint64>            _listSelectedObjectID{}; ///< 메인 선택의 오브젝트 id(맥락 메뉴의 대상 스냅숏)
         string                    _renameStartText{};      ///< 이번 프레임에 시작한 이름 바꾸기의 처음 글(`_bRenameStarted`)
         uint64                    _selectedComponentID{ 0 };
-        uint32                    _visibleRootCount{ 0 };      ///< 필터를 지난 루트 수
-        uint8                     _bHasScene{ SW_FALSE };      ///< 편집 중인 씬이 있다
-        uint8                     _bFilterActive{ SW_FALSE };  ///< 검색어가 걸려 있다
-        uint8                     _bEmptyScene{ SW_FALSE };    ///< 씬에 사람이 놓은 것이 없다(에디터 카메라와 씬이 세운 기본 게임 카메라뿐)
-        uint8                     _bRenameStarted{ SW_FALSE }; ///< 이름 바꾸기 요청이 이번 프레임에 그 행의 입력 칸을 연다
+        uint64                    _selectionRevision{ 0 };            ///< `_listSelectedObjectID` 를 모은 선택 차례
+        uint64                    _selectionStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대(파괴가 올린다). 0 이면 모으지 않았다
+        uint32                    _visibleRootCount{ 0 };             ///< 필터를 지난 루트 수
+        uint8                     _bHasScene{ SW_FALSE };             ///< 편집 중인 씬이 있다
+        uint8                     _bFilterActive{ SW_FALSE };         ///< 검색어가 걸려 있다
+        uint8                     _bEmptyScene{ SW_FALSE };           ///< 씬에 사람이 놓은 것이 없다(에디터 카메라와 씬이 세운 기본 게임 카메라뿐)
+        uint8                     _bRenameStarted{ SW_FALSE };        ///< 이름 바꾸기 요청이 이번 프레임에 그 행의 입력 칸을 연다
     };
 
     /** @brief "모두 선택" 하위 메뉴의 항목 하나입니다. 고를 기준(종류 이름 또는 태그)을 값으로 들어, 메뉴를 그린 뒤 컴포넌트가 바뀌어도 다른 것을 고르지 않는다. */

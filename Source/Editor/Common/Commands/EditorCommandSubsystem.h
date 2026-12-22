@@ -349,6 +349,8 @@ namespace sw::editor
         void rebuildMenus();
         /** @brief `isEnabled` 의 몸통입니다. 편집 허용 답(@p bSceneEditsAllowed)을 부른 쪽이 준다 — 값 묶음(`publishEnabledState`)은 명령마다 세션을 다시 찾지 않고 한 번 묻는다. */
         static bool isEnabledWithSceneEdits( const EditorCommandDesc& desc, const EditorCommandTarget& target, bool bSceneEditsAllowed );
+        /** @brief `-gv_editorCommandTimes=N` 이 모은 켜짐 조건의 시간을 큰 순서로 한 번 로그에 남깁니다(`EditorCommandTime|<id>|avg … ns`). */
+        void reportEnabledTimes() const;
 
     private:
         /** @brief `request` 가 게임 스레드에 넘긴 명령 하나입니다. */
@@ -367,8 +369,10 @@ namespace sw::editor
         vector<uint8>                     _listEnabledSnapshot;   ///< `publishEnabledState` 가 낸 대상 없는 켜짐(명령 인덱스 순, 1 = 켜짐)
         uint32                            _commandRevision{ 0 };  ///< 등록부가 바뀔 때마다(`clear` · `registerCommands`) 오른다
         uint32                            _snapshotRevision{ 0 }; ///< `_listEnabledSnapshot` 을 낸 때의 `_commandRevision`. 다르면 값 묶음이 낡았다
-        LockedSwapQueue<RequestedCommand> _requestedQueue;        ///< `request` 가 넘긴 씬 편집 명령(요청 순서). UI 가 넣고 게임 스레드가 꺼낸다
-        vector<RequestedCommand>          _listRunning;           ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
+        vector<uint64>                    _listEnabledNanos;      ///< `-gv_editorCommandTimes` 가 모으는 조건마다의 판정 시간 합(명령 인덱스 순)
+        uint32                            _timedPublishCount{ 0 };
+        LockedSwapQueue<RequestedCommand> _requestedQueue; ///< `request` 가 넘긴 씬 편집 명령(요청 순서). UI 가 넣고 게임 스레드가 꺼낸다
+        vector<RequestedCommand>          _listRunning;    ///< 이번 게임 단계가 실행하는 명령(게임 스레드만 — 프레임마다 재사용)
     };
 } // namespace sw::editor
 

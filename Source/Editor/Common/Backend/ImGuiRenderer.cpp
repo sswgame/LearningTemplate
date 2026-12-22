@@ -17,6 +17,7 @@
 #include "Editor/Common/Backend/EditorDrawDataSnapshot.h"
 #include "Editor/Common/Backend/IImGuiPlatformBackend.h"
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
+#include "Editor/Common/EditorProfileScope.h"
 
 #include "Engine/Graphics/RHI/IRHICommandContext.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
@@ -355,6 +356,7 @@ namespace sw::editor
         (void)impl.ensurePSO( device );
         // 1) UI 스레드가 낸 ImGui 동적 텍스처 연산(글꼴 아틀라스) — 낸 순서로, 그리기 전에 적용한다. 그 ID 를 그리는 스냅샷은 연산보다 늦게 나왔다.
         {
+            SW_EDITOR_PROFILE_SCOPE( "RT.Editor.textureOps" );
             ScopedLock<mutex> lock{ impl._textureMutex };
             impl._listApplyingOp.swap( impl._listTextureOp );
         }
@@ -373,6 +375,7 @@ namespace sw::editor
         // 2) 칸의 bindless 번호 — 패스 기록 밖(present 훅)이라 등록할 수 있다. 패널이 넘긴 텍스처는 내력을 모르므로 첫 업로드가 끝났는지 묻고, 끝나지 않았으면 이번 프레임은
         //    그 텍스처를 그리지 않고 다음 프레임에 다시 묻는다(뒤의 구간 갱신은 막지 않는다 — `RHITextureTransferSerials`). 이 렌더러가 만든 텍스처는 연산을 적용할 때 등록했다.
         {
+            SW_EDITOR_PROFILE_SCOPE( "RT.Editor.textureSlots" );
             const ScopedDeferredLog deferredLog;
             ScopedLock<mutex>       lock{ impl._textureMutex };
             impl._listFrameTexture.resize( impl._listTextureSlot.size() );
@@ -415,6 +418,7 @@ namespace sw::editor
         }
 
         // 3) 그리기 목록 — 정점(uint 다섯) 다음에 16비트 인덱스를 그대로(uint 하나에 둘, 홀수면 반 칸을 비운다) 목록마다 잇는다.
+        SW_EDITOR_PROFILE_SCOPE( "RT.Editor.drawListUpload" );
         impl._listWord.clear();
         impl._mapListBase.clear();
         for ( const ImDrawData* pDrawData : listDrawData )
