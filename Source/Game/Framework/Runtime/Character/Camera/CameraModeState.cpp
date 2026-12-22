@@ -15,9 +15,6 @@ namespace sw
     {
         struct CameraModeInternal
         {
-            /** @brief 화면 비율의 하한입니다. 0 이나 음수(크기가 0 인 창)로 나누지 않게 합니다. */
-            static constexpr float32 kMinAspectRatio = 0.01f;
-
             /**
              * @brief 모드가 정하는 시점(위치, 회전, 투영)입니다. 렌즈의 나머지 값(초점, 조리개, 시프트, 더치)과 후처리는 `CameraModeState::evaluate` 가 적용한다.
              * @details 모드마다 일찍 끝나는 분기가 있어서, 모든 모드에 같이 적용하는 값은 이 함수 밖에서 한 번에 적용한다.
@@ -134,26 +131,6 @@ namespace sw
             return float2{ 0.0f, 0.0f };
         direction = direction.normalize();
         return float2{ MathUtil::atan2( direction._x, direction._z ), -MathUtil::asin( MathUtil::clamp( direction._y, -1.0f, 1.0f ) ) };
-    }
-
-    CameraTarget CameraTarget::makeGroup( const float3* pPoint, uint32 pointCount )
-    {
-        CameraTarget target;
-        if ( pPoint == nullptr || pointCount == 0 )
-            return target;
-        float3 boundsMin = pPoint[0];
-        float3 boundsMax = pPoint[0];
-        for ( uint32 index = 1; index < pointCount; ++index )
-        {
-            boundsMin = float3::min( boundsMin, pPoint[index] );
-            boundsMax = float3::max( boundsMax, pPoint[index] );
-        }
-        target._focus = ( boundsMin + boundsMax ) * 0.5f;
-        for ( uint32 index = 0; index < pointCount; ++index )
-        {
-            target._groupRadius = MathUtil::max( target._groupRadius, ( pPoint[index] - target._focus ).getLength() );
-        }
-        return target;
     }
 
     void CameraModeState::applyInput( const CameraPresetDef& def, const CameraModeInput& input, float32 deltaTime, CameraModeState& inoutState )
@@ -354,7 +331,7 @@ namespace sw
                                                    float32 elapsed, CameraModeState& inoutState )
     {
         const float32 tanHalfY     = MathUtil::tan( pose._fieldOfViewY * 0.5f );
-        const float32 tanHalfX     = tanHalfY * MathUtil::max( kMinAspectRatio, target._aspectRatio );
+        const float32 tanHalfX     = tanHalfY * MathUtil::max( CameraTarget::kMinAspectRatio, target._aspectRatio );
         const float2  toAim        = computeLookAngles( pose._position, aimPoint );
         const float32 screenYaw    = computeAtan( ( framing._screenPosition._x - 0.5f ) * 2.0f * tanHalfX );
         const float32 screenPitch  = computeAtan( ( framing._screenPosition._y - 0.5f ) * 2.0f * tanHalfY );
@@ -483,58 +460,5 @@ namespace sw
     {
         CameraModeState state;
         return CameraModeState::evaluate( def, target, 0.0f, state, nullptr );
-    }
-
-    Ray CameraPose::computeScreenRay( const CameraPose& pose, float32 aspectRatio, const float2& mouseNormalized )
-    {
-        const float3  right   = pose._rotation.getRightVector();
-        const float3  up      = pose._rotation.getUpVector();
-        const float3  forward = pose._rotation.getForwardVector();
-        const float32 aspect  = MathUtil::max( CameraModeInternal::kMinAspectRatio, aspectRatio );
-        const float32 screenX = mouseNormalized._x * 2.0f - 1.0f;
-        const float32 screenY = 1.0f - mouseNormalized._y * 2.0f;
-        Ray           ray;
-        if ( pose._bOrthographic == SW_TRUE )
-        {
-            // 직교 — 광선은 모두 앞 방향과 나란하고, 시작점이 화면 평면 위에서 옮겨진다.
-            const float32 halfHeight = pose._orthoHeight * 0.5f;
-            ray._origin              = pose._position + right * ( screenX * halfHeight * aspect ) + up * ( screenY * halfHeight );
-            ray._direction           = forward;
-            return ray;
-        }
-        const float32 tanHalfY  = MathUtil::tan( pose._fieldOfViewY * 0.5f );
-        float3        direction = forward + right * ( screenX * tanHalfY * aspect ) + up * ( screenY * tanHalfY );
-        direction               = direction.normalize();
-        ray._origin             = pose._position;
-        ray._direction          = direction;
-        return ray;
-    }
-
-    bool CameraPose::computeScreenPoint( const CameraPose& pose, float32 aspectRatio, const float3& point, float2& outNormalized )
-    {
-        const float3  right   = pose._rotation.getRightVector();
-        const float3  up      = pose._rotation.getUpVector();
-        const float3  forward = pose._rotation.getForwardVector();
-        const float32 aspect  = MathUtil::max( CameraModeInternal::kMinAspectRatio, aspectRatio );
-        const float3  offset  = point - pose._position;
-        const float32 depth   = offset.dot( forward );
-        float32       screenX = 0.0f;
-        float32       screenY = 0.0f;
-        if ( pose._bOrthographic == SW_TRUE )
-        {
-            const float32 halfHeight = MathUtil::max( MathUtil::kEpsilon, pose._orthoHeight * 0.5f );
-            screenX                  = offset.dot( right ) / ( halfHeight * aspect );
-            screenY                  = offset.dot( up ) / halfHeight;
-        }
-        else
-        {
-            if ( depth <= MathUtil::kEpsilon )
-                return false;
-            const float32 tanHalfY = MathUtil::max( MathUtil::kEpsilon, MathUtil::tan( pose._fieldOfViewY * 0.5f ) );
-            screenX                = offset.dot( right ) / ( depth * tanHalfY * aspect );
-            screenY                = offset.dot( up ) / ( depth * tanHalfY );
-        }
-        outNormalized = float2{ ( screenX + 1.0f ) * 0.5f, ( 1.0f - screenY ) * 0.5f };
-        return true;
     }
 } // namespace sw

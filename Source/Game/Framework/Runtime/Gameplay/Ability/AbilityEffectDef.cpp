@@ -106,4 +106,13 @@ namespace sw
         modifier._magnitude = mitigatedDamage;
         outListModifier.push_back( modifier );
     }
+
+    void ActiveGameplayEffect::assignGrantedTags()
+    {
+        _grantedTags = _spec._pDef->_grantedTags;
+        for ( const TagID& tag : _spec._dynamicGrantedTags.getTags() )
+        {
+            _grantedTags.addTag( tag );
+        }
+    }
 } // namespace sw

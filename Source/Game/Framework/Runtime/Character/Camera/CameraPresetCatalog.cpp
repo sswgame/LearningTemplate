@@ -3,7 +3,9 @@
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Hash/RandomMix.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/ValueNoise.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
@@ -12,6 +14,21 @@
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
+#include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct CameraShakeInternal
+        {
+            /** @brief 채널마다 시드를 이만큼 떨어뜨린다 — 여섯 채널이 같은 잡음을 따라가지 않게. */
+            static constexpr uint32 kChannelSeedStride = RandomMix::kGoldenRatio32;
+            /** @brief 채널마다 시간을 조금씩 어긋나게 한다 — 시드만 다르면 정수 자리(값 0)가 모든 채널에서 같은 때 온다. */
+            static constexpr float32 kChannelTimeOffset = 17.31f;
+        };
+    } // namespace
+} // namespace sw
 
 namespace sw
 {
@@ -232,12 +249,44 @@ namespace sw
         return 1.0f - ::expf( -deltaTime / timeConstant.toSecondsFloat32() );
     }
 
-    CameraPose CameraPose::damp( const CameraPose& current, const CameraPose& target, const CameraDampingDef& damping, float32 deltaTime )
+    CameraShakeOffset CameraNoiseDef::computeOffset( float32 time ) const
     {
-        CameraPose pose = target;
-        pose._position  = float3::lerp( current._position, target._position, computeDampingAlpha( damping._positionTime, deltaTime ) );
-        pose._rotation  = quaternion::slerp( current._rotation, target._rotation, computeDampingAlpha( damping._orientationTime, deltaTime ) );
-        return pose;
+        const CameraNoiseDef& noise = *this;
+        CameraShakeOffset     offset{};
+        if ( noise._frequency <= 0.0f )
+            return offset;
+        const float32 position = time * noise._frequency;
+        float32       arrValue[6]{};
+        for ( uint32 channel = 0; channel < 6; ++channel )
+        {
+            const uint32  seed    = noise._seed + ( channel + 1u ) * CameraShakeInternal::kChannelSeedStride;
+            const float32 shifted = position + static_cast<float32>( channel ) * CameraShakeInternal::kChannelTimeOffset;
+            arrValue[channel]     = ValueNoise::samplePerlin1D( shifted, seed );
+        }
+        offset._position = float3{ arrValue[0] * noise._positionAmplitude._x, arrValue[1] * noise._positionAmplitude._y, arrValue[2] * noise._positionAmplitude._z };
+        offset._rotation = float3{ arrValue[3] * noise._rotationAmplitude.getPitch().radians(), arrValue[4] * noise._rotationAmplitude.getYaw().radians(),
+                                   arrValue[5] * noise._rotationAmplitude.getRoll().radians() };
+        return offset;
+    }
+
+    CameraTarget CameraTarget::makeGroup( const float3* pPoint, uint32 pointCount )
+    {
+        CameraTarget target;
+        if ( pPoint == nullptr || pointCount == 0 )
+            return target;
+        float3 boundsMin = pPoint[0];
+        float3 boundsMax = pPoint[0];
+        for ( uint32 index = 1; index < pointCount; ++index )
+        {
+            boundsMin = float3::min( boundsMin, pPoint[index] );
+            boundsMax = float3::max( boundsMax, pPoint[index] );
+        }
+        target._focus = ( boundsMin + boundsMax ) * 0.5f;
+        for ( uint32 index = 0; index < pointCount; ++index )
+        {
+            target._groupRadius = MathUtil::max( target._groupRadius, ( pPoint[index] - target._focus ).getLength() );
+        }
+        return target;
     }
 
     CameraPresetCatalog::CameraPresetCatalog()
