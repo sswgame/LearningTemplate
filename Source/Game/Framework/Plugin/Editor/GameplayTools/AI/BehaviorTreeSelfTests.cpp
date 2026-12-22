@@ -36,7 +36,7 @@ namespace sw::editor
                 context.expect( reread.parse( text ).has_value(), "the model could not read what it wrote" );
                 context.expect( reread.write() == text, "writing the re-read tree gave a different text" );
 
-                // 칸은 종류마다의 스키마(`BehaviorTreeNodeParams.h`)로 읽고 쓴다 — 열거 이름 · 불리언 · 기본값 생략이 같은 글로 돌아온다.
+                // 칸은 종류마다의 스키마(`BehaviorTreeNodeData.h`)로 읽고 쓴다 — 열거 이름 · 불리언 · 기본값 생략이 같은 글로 돌아온다.
                 const string_view     kAuthored = "<BehaviorTree><Selector name=\"Root\" reactive=\"true\"><BlackboardCondition test=\"blackboard(Threat) &gt; 2\" abort=\"LowerPriority\">"
                                                   "<MoveTo key=\"Goal\"/></BlackboardCondition></Selector></BehaviorTree>";
                 BehaviorTreeEditModel authored;

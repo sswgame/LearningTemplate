@@ -42,7 +42,7 @@ namespace sw
                     outText.append( "none" );
                     return;
                 }
-                StringUtil::appendJoined( outText, listName, ", ", []( const auto& name )
+                StringUtil::appendJoined( outText, listName, ", ", []( const hashed_string& name )
                 { return name.c_str(); } );
             }
 

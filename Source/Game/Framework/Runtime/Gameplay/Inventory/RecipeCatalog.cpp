@@ -46,7 +46,7 @@ namespace sw
             static vector<InventorySlot> makeStacks( const ItemStackList& items, int32 count )
             {
                 vector<InventorySlot> listStack;
-                for ( const auto& item : items.getItems() )
+                for ( const ItemStack& item : items.getItems() )
                 {
                     InventorySlot stack;
                     stack._itemID = item._itemID;
@@ -60,7 +60,7 @@ namespace sw
             static vector<InventorySlot> takeUnit( Inventory& inventory, const ItemStackList& items )
             {
                 vector<InventorySlot> listTaken;
-                for ( const auto& item : items.getItems() )
+                for ( const ItemStack& item : items.getItems() )
                 {
                     (void)inventory.takeItem( item._itemID, item._count, listTaken );
                 }
@@ -143,12 +143,12 @@ namespace sw
             return CraftResult::LevelTooLow;
         if ( inventory.hasItems( pRecipe->_tools ) == false )
             return CraftResult::MissingTools;
-        for ( const auto& item : pRecipe->_inputs.getItems() )
+        for ( const ItemStack& item : pRecipe->_inputs.getItems() )
         {
             if ( static_cast<int64>( inventory.getItemCount( item._itemID ) ) < static_cast<int64>( item._count ) * count )
                 return CraftResult::MissingInputs;
         }
-        for ( const auto& item : pRecipe->_outputs.getItems() )
+        for ( const ItemStack& item : pRecipe->_outputs.getItems() )
         {
             // 결과는 `item._count * count`(int32)로 넣는다 — 넘치면 음수 개수라 재료만 가져가고 아무것도 주지 않는다
             if ( static_cast<int64>( item._count ) * count > std::numeric_limits<int32>::max() )
