@@ -118,7 +118,7 @@ namespace sw
                              key.c_str(), getEnumName( conflictKind ), entry._key.c_str() );
             return false;
         }
-        _listEntry.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr, __func__, __FILE__, __LINE__ ) } );
+        _listEntry.push_back( Entry{ key, std::move( pSystem ), FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.frameSystem.", key.c_str(), nullptr, __func__ ) } );
         _bPlanDirty = SW_TRUE; // 도는 중에 붙였으면 이번 계획은 그대로 돌고(새 칸은 계획 밖) 다음 프레임에 든다
         return true;
     }

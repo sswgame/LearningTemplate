@@ -144,7 +144,7 @@ namespace sw
         /** @brief 빈 칸입니다(고정 배열의 자리). 줄이 아니다 — 순번이 0 이다. */
         constexpr LogEvent() noexcept = default;
         /** @brief 지금 이 스레드가 남기는 줄입니다. 시각 · 순번 · 시계 · 스레드 · 문맥을 여기서 정합니다. */
-        LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pID = nullptr );
+        LogEvent( LogLevel level, const utf8* pTag, const utf8* pMessage, SourceLocation location, const utf8* pID = nullptr );
 
         /** @brief 본문 포인터만 바꾼 같은 사건입니다. */
         [[nodiscard]] LogEvent withMessage( const utf8* pMessage ) const

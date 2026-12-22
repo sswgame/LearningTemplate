@@ -21,19 +21,19 @@ namespace sw::editor
     struct EditorProfileScope
     {
         /** @brief 구간 지점을 등록합니다. 프로파일러 서비스가 없으면 아무 데도 쌓이지 않는 지점(빈 슬롯)입니다. */
-        static ProfileScopeID registerScope( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
+        static ProfileScopeID registerScope( const utf8* pName, const utf8* pFunction, SourceLocation location = SourceLocation::current() )
         {
             FrameProfilerSubsystem* pProfiler = findProfiler(); // 선택: 정적 초기화 중에는 서비스가 아직 없다 — 빈 슬롯을 돌려주는 것이 계약이다
-            return pProfiler != nullptr ? pProfiler->registerScopeSite( pName, pFunction, pFile, line ) : makeEmptyScope();
+            return pProfiler != nullptr ? pProfiler->registerScopeSite( pName, pFunction, location ) : makeEmptyScope();
         }
         /**
          * @brief 실행 중에 정해지는 이름(@p pPrefix 뒤에 @p pName)의 구간을 등록합니다 — 등록 줄을 도는 쪽(프레임 단계)이 줄마다 한 번 받아 든다(`FrameProfilerSubsystem::registerEngineNamedScope` 의 에디터 짝).
          * @details 디스패치하는 쪽이 구간을 열어 새 단계도 계측에서 빠지지 않는다. 프로파일러 서비스가 없으면 빈 슬롯입니다.
          */
-        static ProfileScopeID registerNamedScope( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line )
+        static ProfileScopeID registerNamedScope( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, SourceLocation location = SourceLocation::current() )
         {
             FrameProfilerSubsystem* pProfiler = findProfiler(); // 선택: registerScope 와 같다
-            return pProfiler != nullptr ? pProfiler->registerNamedScopeSite( pPrefix, pName, pFunction, pFile, line ) : makeEmptyScope();
+            return pProfiler != nullptr ? pProfiler->registerNamedScopeSite( pPrefix, pName, pFunction, location ) : makeEmptyScope();
         }
 
     private:

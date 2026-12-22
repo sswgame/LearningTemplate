@@ -41,7 +41,7 @@ namespace sw::test
             {
                 fixed_string<constant::buffer::kMax512> text;
                 formatTruncated( text, "could not mount the scratch domain at %#", _folder.str() );
-                reportFailure( __FILE__, __LINE__, text );
+                reportFailure( text );
             }
         }
         ~ScopedScratchDomain()
@@ -64,7 +64,7 @@ namespace sw::test
             {
                 fixed_string<constant::buffer::kMax512> text;
                 formatTruncated( text, "could not create %#", folder.str() );
-                reportFailure( __FILE__, __LINE__, text );
+                reportFailure( text );
             }
             return folder;
         }
@@ -85,7 +85,7 @@ namespace sw::test
             {
                 fixed_string<constant::buffer::kMax512> text;
                 formatTruncated( text, "not under a mounted domain: %#", diskPath.str() );
-                reportFailure( __FILE__, __LINE__, text );
+                reportFailure( text );
             }
             return id;
         }

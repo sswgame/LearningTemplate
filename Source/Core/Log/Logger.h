@@ -121,7 +121,7 @@ namespace sw
         /**
          * @brief 전역 백엔드로 한 줄을 남깁니다. 백엔드가 없으면 줄을 버리지 않고 stderr 에 쓰고 비웁니다(기동이 이르거나 로거가 없는 도구에서도 줄이 남는다).
          */
-        static void writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pID = nullptr );
+        static void writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, SourceLocation location, const utf8* pID = nullptr );
         /** @brief 이미 남긴 사건을 전역 백엔드로 넘깁니다(미룬 줄 — `ScopedDeferredLog`). 사건의 시각 · 순번은 그대로입니다. */
         static void writeEventGlobal( const LogEvent& event );
         /**
@@ -259,7 +259,7 @@ namespace sw::internal
     {
         utf8 arrBuffer[constant::buffer::kMax8192];
         formatTruncated( arrBuffer, constant::buffer::kMax8192, format, std::forward<Args>( args )... );
-        Logger::writeLogGlobal( level, pTag, arrBuffer, location._pFile, location._line, pID );
+        Logger::writeLogGlobal( level, pTag, arrBuffer, location, pID );
     }
 
     /**

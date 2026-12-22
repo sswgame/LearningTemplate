@@ -118,7 +118,7 @@ namespace sw::editor
                         return;
                     // 실행기는 맡긴 본문을 기다리는 중이라 케이스가 열려 있다 — 실패가 그 케이스로 간다.
                     if ( bStalled )
-                        (void)test::checkCondition( false, _stabilityWait->describeOscillation().c_str(), __FILE__, __LINE__ );
+                        (void)test::checkCondition( false, _stabilityWait->describeOscillation().c_str() );
                     _stabilityWait.reset();
                     _bStableForPending = SW_TRUE;
                 }
