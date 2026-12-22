@@ -125,6 +125,12 @@ namespace sw::editor
         BodyCustomizationViewModel::applyPreview( resolvePreviewBody(), command );
     }
 
+    void CharacterEditorPanel::onPanelClosed()
+    {
+        _pickSurfaceScratch.clear(); // 닫힌 창은 모으기가 돌지 않는다 — 표면이 쥔 `Keep` 메시를 여기서 놓는다
+        EditorPreviewPanel::onPanelClosed();
+    }
+
     void CharacterEditorPanel::gatherPreview()
     {
         PreviewViewState& state = _previewState;
@@ -144,7 +150,10 @@ namespace sw::editor
         _published._previewAssembleCount                = state._assembleCount;
         _published._clipPlaying                         = state._bClipPlaying ? 1u : 0u;
         if ( pBody == nullptr )
+        {
+            _pickSurfaceScratch.clear(); // 몸이 없으면 표면이 쥔 `Keep` 메시를 놓는다
             return;
+        }
         if ( _document.getPaths()._rigPath.empty() == false )
             syncRigPreview( *pBody );
         // 소켓 축과 기즈모 자리(`syncPreviewGizmo`)가 이 프레임의 같은 포즈를 쓴다.

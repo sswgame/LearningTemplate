@@ -2,9 +2,9 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityCatalogEditModel.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
-#include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
@@ -60,6 +60,7 @@ namespace sw::editor
         , _listEntry{}
         , _listReference{}
         , _listIssue{}
+        , _arrMapEntryByID{}
     {
         _document.registerUndoApplied( SW_DELEGATE_LAMBDA( Delegate<void()>, [this]()
         { rebuild(); } ) ); // Ctrl+Z · History 창 · 단추 어느 입구로 되돌려도 항목 표가 원문을 따라간다
@@ -112,6 +113,10 @@ namespace sw::editor
         _listEntry.clear();
         _listReference.clear();
         _listIssue.clear();
+        for ( unordered_map<string, int32>& mapEntry : _arrMapEntryByID )
+        {
+            mapEntry.clear();
+        }
         if ( _document.isParsed() == false )
             return;
         collectEntries();
@@ -131,6 +136,8 @@ namespace sw::editor
                     continue;
                 const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::kArrNameAttribute[kind] );
                 _listEntry.push_back( AbilityCatalogEntry{ pName != nullptr ? *pName : string{}, element, kind } );
+                // 겹친 id 는 처음 것이 남는다(`collectIssues` 가 둘째부터 알린다)
+                _arrMapEntryByID[kind].try_emplace( _listEntry.back()._id, static_cast<int32>( _listEntry.size() ) - 1 );
             }
         }
     }
@@ -262,8 +269,10 @@ namespace sw::editor
 
     optional<int32> AbilityCatalogEditModel::findEntry( AbilityEntryKind kind, string_view id ) const
     {
-        return VectorUtil::findIndexIf<int32>( _listEntry, [kind, id]( const AbilityCatalogEntry& entry )
-        { return entry._kind == kind && string_view( entry._id ) == id; } );
+        const auto itFound = ContainerUtil::find( _arrMapEntryByID[kind], id );
+        if ( itFound == _arrMapEntryByID[kind].end() )
+            return nullopt;
+        return itFound->second;
     }
 
     void AbilityCatalogEditModel::collectReferencesFrom( int32 entry, vector<int32>& outListReference ) const

@@ -9,7 +9,9 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
@@ -136,5 +138,7 @@ namespace sw::editor
         vector<AbilityCatalogEntry>     _listEntry;
         vector<AbilityCatalogReference> _listReference;
         vector<AbilityCatalogIssue>     _listIssue;
+        /** @brief 종류마다 id → 처음 나온 항목 번호입니다(`collectEntries` 가 채운다). 참조 · 겹친 id 검사가 항목마다 목록을 훑지 않게 한다. */
+        EnumArray<AbilityEntryKind, unordered_map<string, int32>> _arrMapEntryByID;
     };
 } // namespace sw::editor

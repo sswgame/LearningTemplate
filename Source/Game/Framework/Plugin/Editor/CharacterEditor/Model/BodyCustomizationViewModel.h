@@ -129,31 +129,33 @@ namespace sw::editor
         uint8                 _bHasDynamics{ SW_FALSE }; ///< 미리보기 몸에 몸 동작 컴포넌트가 있다
         uint8                 _bHasBody{ SW_FALSE };     ///< 미리보기 몸이 조립됐다
 
-        /** @brief 모든 칸을 처음 값으로 비웁니다. 벡터는 `clear` 라 저장 공간이 남는다(`= BodyCustomizationViewState{}` 는 프레임마다 다시 할당한다). 칸을 더하면 여기도 더한다. */
+        /**
+         * @brief 모든 칸을 처음 값(기본 멤버 초기화)으로 비웁니다. 벡터는 저장 공간을 옮겨 담아 프레임마다 다시 할당하지 않습니다.
+         * @details 새 벡터를 아래에서 빠뜨려도 값은 처음 값이고 할당이 한 번 늘 뿐이다.
+         */
         void reset()
         {
-            _listSlot.clear();
-            _listChannel.clear();
-            _listSection.clear();
-            _listLayer.clear();
-            _listAvailableLayer.clear();
-            _listFluidTrigger.clear();
-            _listDrive.clear();
-            _listJiggle.clear();
-            _listWrinkle.clear();
-            _listFluid.clear();
-            _listAction.clear();
-            _bodyProfile        = hashed_string{};
-            _bodyShapes         = hashed_string{};
-            _wrinkleIntensity   = 1.0f;
-            _footLift           = 0.0f;
-            _pupilSize          = 0.0f;
-            _eyeLuminance       = 0.0f;
-            _jiggleDisplacement = 0.0f;
-            _fluidWetness       = 0.0f;
-            _smearDilution      = 0.0f;
-            _bHasDynamics       = SW_FALSE;
-            _bHasBody           = SW_FALSE;
+            BodyCustomizationViewState cleared{};
+            keepStorage( _listSlot, cleared._listSlot );
+            keepStorage( _listChannel, cleared._listChannel );
+            keepStorage( _listSection, cleared._listSection );
+            keepStorage( _listLayer, cleared._listLayer );
+            keepStorage( _listAvailableLayer, cleared._listAvailableLayer );
+            keepStorage( _listFluidTrigger, cleared._listFluidTrigger );
+            keepStorage( _listDrive, cleared._listDrive );
+            keepStorage( _listJiggle, cleared._listJiggle );
+            keepStorage( _listWrinkle, cleared._listWrinkle );
+            keepStorage( _listFluid, cleared._listFluid );
+            keepStorage( _listAction, cleared._listAction );
+            *this = std::move( cleared );
+        }
+
+    private:
+        template <typename T>
+        static void keepStorage( vector<T>& from, vector<T>& to )
+        {
+            from.clear();
+            to = std::move( from );
         }
     };
 

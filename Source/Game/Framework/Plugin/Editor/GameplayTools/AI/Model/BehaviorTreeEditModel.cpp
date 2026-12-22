@@ -26,6 +26,8 @@
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
+#include <algorithm>
+
 namespace sw::editor
 {
     namespace

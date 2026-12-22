@@ -14,7 +14,7 @@
 
 SW_TEST_FILE_BEGIN( TestNetSimEditorSubsystem )
 
-// NetSimStepPacerTest · NetSimWorldLayoutTest · NetSimEditorSubsystemTest — 한 프로세스 재생: 프레임 시간 → 고정 스텝, 뷰포트 칸 크기, 돌지 않는 세션의 답과 시작 거절(에디터 케이스, 씬을 세우지 않는다).
+// NetSimStepPacerTest · MultiplayerInProcessViewModelTest · NetSimEditorSubsystemTest — 한 프로세스 재생: 프레임 시간 → 고정 스텝, 뷰포트 칸 크기, 돌지 않는 세션의 답과 시작 거절(에디터 케이스, 씬을 세우지 않는다).
 
 using namespace sw;
 using namespace sw::editor;
@@ -62,7 +62,7 @@ SW_TEST_CASE( NetSimStepPacerTest, UnusableFrameTimeIsIgnored )
     SW_EXPECT_EQUAL( 0.0, pacer.getAccumulatedSeconds() );
 }
 
-SW_TEST_CASE( NetSimWorldLayoutTest, ViewSizeSplitsTheWidthAndKeepsAMinimumHeight )
+SW_TEST_CASE( MultiplayerInProcessViewModelTest,ViewSizeSplitsTheWidthAndKeepsAMinimumHeight )
 {
     const float2 three = MultiplayerInProcessViewModel::computeWorldViewSize( float2{ 900.0f, 600.0f }, 3, 8.0f, 20.0f, 160.0f );
     SW_EXPECT_NEAR( 292.0f, three._x, 0.001f );
@@ -72,7 +72,7 @@ SW_TEST_CASE( NetSimWorldLayoutTest, ViewSizeSplitsTheWidthAndKeepsAMinimumHeigh
     SW_EXPECT_NEAR( 1.0f, cramped._x, 0.001f );                                                                                  // 뷰포트 크기가 0 이하로 가지 않는다
     SW_EXPECT_NEAR( 160.0f, cramped._y, 0.001f );
 
-    const float2 none = MultiplayerInProcessViewModel::computeWorldViewSize(float2{ 100.0f, 600.0f }, 0, 8.0f, 20.0f, 160.0f );
+    const float2 none = MultiplayerInProcessViewModel::computeWorldViewSize( float2{ 100.0f, 600.0f }, 0, 8.0f, 20.0f, 160.0f );
     SW_EXPECT_NEAR( 92.0f, none._x, 0.001f ); // 0 으로 나누지 않는다
 }
 

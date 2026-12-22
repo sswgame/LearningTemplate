@@ -129,8 +129,10 @@ namespace sw::editor
         [[nodiscard]] optional<uint32>  findNodeIndex( uint32 graphID ) const;              ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findNodeIndexByID( const hashed_string& id ) const; ///< 없으면 비어 있습니다
         [[nodiscard]] optional<uint32>  findWireIndex( uint32 wireGraphID ) const;          ///< 없으면 비어 있습니다
-        const GimmickNodeKind*          findKind( const GimmickGraphNode& node ) const;
-        const GimmickNodeKind*          findKindByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
+        /** @brief 배선 @p wire 양 끝 노드의 목록 자리를 채웁니다. 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다. */
+        void                   findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
+        const GimmickNodeKind* findKind( const GimmickGraphNode& node ) const;
+        const GimmickNodeKind* findKindByGraphID( uint32 graphID ) const; ///< 노드가 없거나 종류를 모르면 nullptr 입니다
         /** @brief 매개변수 값입니다. 적혀 있지 않으면 빈 문자열입니다. */
         static string readParam( string_view params, string_view name );
         /** @brief "a=1; b=2" 를 이름과 값 쌍으로 나눕니다. 이름 없는 조각은 건너뜁니다. */
@@ -151,8 +153,6 @@ namespace sw::editor
         void   exportDef( GimmickDef& outDef, ValidationContext& context ) const;
         string makeUniqueID( const hashed_string& kind ) const;
         string makePortReference( const GimmickGraphNode& node, string_view port ) const;
-        /** @brief 배선 @p wire 양 끝 노드의 목록 자리를 채웁니다. 노드를 지울 때 배선도 지우므로 두 끝은 늘 있다. */
-        void findWireEnds( const GimmickGraphWire& wire, uint32& outFromIndex, uint32& outToIndex ) const;
 
     private:
         const GimmickNodeRegistry* _pRegistry;
