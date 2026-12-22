@@ -34,7 +34,6 @@ namespace sw
     bool KlondikeGameModeComponent::startGame()
     {
         _game.reset(); // 다시 여는 판이 앞 판을 쥐지 않게 먼저 비운다. 열지 못하면 열리지 않은 채로 남는다
-        _idleDrawCount              = 0;
         optional<KlondikeGame> game = makeGame();
         if ( game.has_value() == false )
             return false;
@@ -207,7 +206,7 @@ namespace sw
         if ( io.isOk() == false )
             return;
         // 열린 판(`_game`)만 쓰고 읽는다. 열리지 않은 판은 어느 쪽이든 거절이다.
-        if ( io.check( _game.has_value() ) == false )
+        if ( io.validateFilled( _game ) == false )
             return;
         if ( io.isWriting() )
         {

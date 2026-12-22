@@ -22,8 +22,6 @@
 
 namespace sw
 {
-    struct DeterministicRandom32;
-
     /** @brief 족보입니다. 아래로 갈수록 약하고 위로 갈수록 셉니다. */
     enum class PokerHandRank : uint8
     {

@@ -122,7 +122,7 @@ namespace sw
         PROPERTY()
         hashed_string _ability{}; ///< 주우면 얻는 능력(비어 있으면 없음, 있으면 앞에 적은 `<Ability>` 여야 한다)
         PROPERTY()
-        CatalogKey<ItemDef> _charm{}; ///< 주우면 얻는 부적 아이템(비어 있으면 없음). `MetroidvaniaTrinket` 조각이 붙어야 하고, 다른 파일이라 판을 열 때 `MetroidvaniaTrinketLoadout::initialize` 가 본다
+        CatalogKey<ItemDef> _charm{}; ///< 주우면 얻는 부적 아이템(비어 있으면 없음). `MetroidvaniaTrinket` 조각이 붙어야 하고, 다른 파일이라 판을 열 때 `MetroidvaniaTrinketLoadout::make` 가 본다
         PROPERTY( Min = 0 )
         int32 _notches{ 0 }; ///< 주우면 늘어나는 부적 슬롯 수(슬롯 조각)
         PROPERTY( Min = 0 )

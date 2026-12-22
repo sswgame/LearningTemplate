@@ -369,7 +369,7 @@ namespace sw
         PROPERTY( Tooltip = "Noise seed; the same seed gives the same shake" )
         uint32 _seed{ 0 };
 
-        /** @brief 시간 @p time(초)에서 평가해 오프셋을 냅니다. 채널(위치 셋, 회전 셋)마다 다른 시드 스트림의 1D 펄린(`ValueNoise::samplePerlin1D`)을 씁니다. 몸통은 `CameraShakeOffset.cpp` 다. */
+        /** @brief 시간 @p time(초)에서 평가해 오프셋을 냅니다. 채널(위치 셋, 회전 셋)마다 다른 시드 스트림의 1D 펄린(`ValueNoise::samplePerlin1D`)을 씁니다. */
         [[nodiscard]] CameraShakeOffset computeOffset( float32 time ) const;
     };
 } // namespace sw
@@ -558,6 +558,8 @@ namespace sw
     {
         /** @brief 화면 비율을 모를 때(창이 없는 테스트, 서버) 쓰는 가로/세로 값입니다. */
         static constexpr float32 kDefaultAspectRatio = 16.0f / 9.0f;
+        /** @brief 화면 비율의 하한입니다. 0 이나 음수(크기가 0 인 창)로 나누지 않게 합니다. */
+        static constexpr float32 kMinAspectRatio = 0.01f;
 
         float3      _focus{};
         float32     _yaw{ 0.0f };
@@ -566,7 +568,7 @@ namespace sw
         float32     _aspectRatio{ kDefaultAspectRatio }; ///< 카메라 화면의 가로/세로
         WorldOrigin _worldOrigin{};                      ///< 프리셋이 적은 월드 자리(고정 자리 · 보는 점 · 경계 · 레일 — 절대)를 지금 씬 자리로 옮긴다
 
-        /** @brief 점 여럿을 담는 대상을 만듭니다. 초점은 점들을 감싸는 상자의 가운데이고, 반지름은 그 가운데에서 가장 먼 점까지입니다. 점이 없으면 기본값입니다. 몸통은 `CameraModeState.cpp` 다. */
+        /** @brief 점 여럿을 담는 대상을 만듭니다. 초점은 점들을 감싸는 상자의 가운데이고, 반지름은 그 가운데에서 가장 먼 점까지입니다. 점이 없으면 기본값입니다. */
         [[nodiscard]] SW_GAME_API static CameraTarget makeGroup( const float3* pPoint, uint32 pointCount );
     };
 

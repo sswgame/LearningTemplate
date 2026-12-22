@@ -9,6 +9,17 @@
 
 namespace sw
 {
+    void SavedAttributeValue::collectSorted( const unordered_map<hashed_string, float32>& mapValue, vector<SavedAttributeValue>& outListValue )
+    {
+        outListValue.clear();
+        for ( const auto& [name, value] : mapValue )
+        {
+            outListValue.push_back( SavedAttributeValue{ name, value } );
+        }
+        VectorUtil::sort( outListValue, []( const SavedAttributeValue& lhs, const SavedAttributeValue& rhs )
+        { return lhs._attribute.view() < rhs._attribute.view(); } );
+    }
+
     SavedAbilityEffectSpec SavedAbilityEffectSpec::capture( const AbilityEffectSpec& spec )
     {
         SavedAbilityEffectSpec saved;

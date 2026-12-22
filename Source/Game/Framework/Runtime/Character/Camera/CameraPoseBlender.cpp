@@ -6,33 +6,6 @@
 
 namespace sw
 {
-    CameraPose CameraPose::blend( const CameraPose& from, const CameraPose& to, float32 weight )
-    {
-        CameraPose pose;
-        pose._position      = float3::lerp( from._position, to._position, weight );
-        pose._rotation      = quaternion::slerp( from._rotation, to._rotation, weight );
-        pose._fieldOfViewY  = MathUtil::lerp( from._fieldOfViewY, to._fieldOfViewY, weight );
-        pose._orthoHeight   = MathUtil::lerp( from._orthoHeight, to._orthoHeight, weight );
-        pose._nearPlane     = MathUtil::lerp( from._nearPlane, to._nearPlane, weight );
-        pose._farPlane      = MathUtil::lerp( from._farPlane, to._farPlane, weight );
-        pose._depthOfField  = CameraDepthOfFieldValues::blend( from._depthOfField, to._depthOfField, weight );
-        pose._lensShift     = float2::lerp( from._lensShift, to._lensShift, weight );
-        pose._postProcess   = PostProcessValues::blend( from._postProcess, to._postProcess, weight );
-        pose._bOrthographic = weight < 0.5f ? from._bOrthographic : to._bOrthographic;
-        // 구멍이 한쪽에만 있으면 그 자리에서 반지름만 키우거나 줄인다. 없는 쪽의 중심(0, 0)에서 원을 끌고 오지 않게 한다.
-        float4 fromHole = from._occlusionHole;
-        float4 toHole   = to._occlusionHole;
-        if ( fromHole._z <= 0.0f )
-            fromHole = float4{ toHole._x, toHole._y, 0.0f, toHole._w };
-        if ( toHole._z <= 0.0f )
-            toHole = float4{ fromHole._x, fromHole._y, 0.0f, fromHole._w };
-        pose._occlusionHole = float4::lerp( fromHole, toHole, weight );
-        return pose;
-    }
-} // namespace sw
-
-namespace sw
-{
     CameraPoseBlender::CameraPoseBlender()
         : _blend{}
         , _fromPose{}

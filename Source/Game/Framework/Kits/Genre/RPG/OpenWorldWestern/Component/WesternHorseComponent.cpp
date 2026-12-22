@@ -217,7 +217,7 @@ namespace sw
         io.value( bOpened );
         if ( bOpened == SW_TRUE )
         {
-            if ( io.check( _horse.has_value() ) == false ) // 말을 연 뒤에 복원한다(`_restore`)
+            if ( io.validateFilled( _horse ) == false ) // 말을 연 뒤에 복원한다(`_restore`)
                 return;
             io.valueAtomic( *_horse );
         }

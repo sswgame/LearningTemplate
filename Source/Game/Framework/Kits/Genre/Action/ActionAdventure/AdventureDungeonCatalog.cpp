@@ -39,11 +39,6 @@ namespace sw
                     return s_names;
                 }
             };
-
-            static const hashed_string& getSmallKeyName() { return Names::get()._smallKey; }
-            static const hashed_string& getBossKeyName() { return Names::get()._bossKey; }
-            static const hashed_string& getMapName() { return Names::get()._map; }
-            static const hashed_string& getCompassName() { return Names::get()._compass; }
         };
     } // namespace
 } // namespace sw
@@ -77,7 +72,8 @@ namespace sw
         {
             const bool bDoorRead = outDoor.load( node, context );
             // 던전의 열쇠는 가방이 아니라 던전마다 세는 수(`AdventureDungeonProgress`)라 다른 아이템은 열 수단이 없다.
-            const bool bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == AdventureDungeonInternal::getSmallKeyName() || outDoor._keyItem == AdventureDungeonInternal::getBossKeyName();
+            const AdventureDungeonInternal::Names& names       = AdventureDungeonInternal::Names::get();
+            const bool                             bDungeonKey = outDoor.needsKey() == false || outDoor._keyItem == names._smallKey || outDoor._keyItem == names._bossKey;
             if ( bDungeonKey == false )
             {
                 context.addError( "AdventureDungeon.DoorKeyNotDungeonKey", "door '%#' key=\"%#\" must be SmallKey or BossKey", outDoor._id.c_str(), outDoor._keyItem.c_str() );
@@ -189,8 +185,9 @@ namespace sw
         if ( pDoor->isConditionMet( flags ) == false )
             return AdventureDoorResult::ConditionNotMet;
         // 읽기(`loadDungeon`)가 열쇠를 SmallKey · BossKey 로 묶었다.
-        AdventureDungeonProgress& progress = pRuntime->_progress;
-        if ( pDoor->_keyItem == AdventureDungeonInternal::getSmallKeyName() )
+        AdventureDungeonProgress&              progress = pRuntime->_progress;
+        const AdventureDungeonInternal::Names& names    = AdventureDungeonInternal::Names::get();
+        if ( pDoor->_keyItem == names._smallKey )
         {
             if ( progress._smallKeyCount <= 0 )
                 return AdventureDoorResult::NeedSmallKey;
@@ -200,7 +197,7 @@ namespace sw
                 ++progress._smallKeyUsedCount;
             }
         }
-        else if ( pDoor->_keyItem == AdventureDungeonInternal::getBossKeyName() )
+        else if ( pDoor->_keyItem == names._bossKey )
         {
             if ( progress._bBossKey == SW_FALSE )
                 return AdventureDoorResult::NeedBossKey;
@@ -221,15 +218,16 @@ namespace sw
         if ( bTreasureUnavailable )
             return false;
         flags.setFlag( pTreasure->_flag, 1 );
-        AdventureDungeonProgress& progress = pRuntime->_progress;
-        const hashed_string&      item     = pTreasure->_item;
-        if ( item == AdventureDungeonInternal::getSmallKeyName() )
+        AdventureDungeonProgress&              progress = pRuntime->_progress;
+        const hashed_string&                   item     = pTreasure->_item;
+        const AdventureDungeonInternal::Names& names    = AdventureDungeonInternal::Names::get();
+        if ( item == names._smallKey )
             progress._smallKeyCount += pTreasure->_count;
-        else if ( item == AdventureDungeonInternal::getBossKeyName() )
+        else if ( item == names._bossKey )
             progress._bBossKey = SW_TRUE;
-        else if ( item == AdventureDungeonInternal::getMapName() )
+        else if ( item == names._map )
             progress._bMap = SW_TRUE;
-        else if ( item == AdventureDungeonInternal::getCompassName() )
+        else if ( item == names._compass )
             progress._bCompass = SW_TRUE;
         else
             outReward.addItem( item, pTreasure->_count );

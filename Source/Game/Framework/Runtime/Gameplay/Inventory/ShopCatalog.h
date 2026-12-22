@@ -234,8 +234,10 @@ namespace sw
         ShopManager( const ShopCatalog& shopCatalog, const ItemCatalog& itemCatalog );
         /** @brief 잠금 조건을 평가할 문맥입니다(플래그 · 태그 칸). 빌려 씁니다. 없으면 조건이 있는 항목은 항상 잠겨 있습니다. */
         void setConditionContext( const GameplayContext* pContext ) { _pConditionContext = pContext; }
-        /** @brief 가격 배율입니다. 평판, 할인, 그날의 매입률(리썰 컴퍼니)에 씁니다. 사기와 팔기를 따로 정합니다. */
-        /** @details 음수이거나 없는 가게이거나, 그 배율이면 어느 진열을 되파는 값보다 싸게 팔게 되면 false 입니다(오류를 남기고 0 으로 자르지 않습니다). */
+        /**
+         * @brief 가격 배율입니다. 평판, 할인, 그날의 매입률(리썰 컴퍼니)에 씁니다. 사기와 팔기를 따로 정합니다.
+         * @details 음수이거나 없는 가게이거나, 그 배율이면 어느 진열을 되파는 값보다 싸게 팔게 되면 false 입니다(오류를 남기고 0 으로 자르지 않습니다).
+         */
         [[nodiscard]] bool setPriceModifier( const hashed_string& shopID, float32 buyModifier, float32 sellModifier );
 
         ShopResult evaluateBuy( const hashed_string& shopID, const hashed_string& itemID, int32 count, const Wallet& wallet, const Inventory& inventory ) const;

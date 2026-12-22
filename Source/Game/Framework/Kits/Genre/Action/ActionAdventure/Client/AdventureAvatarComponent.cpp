@@ -25,10 +25,6 @@
 
 namespace sw
 {
-    class AdventureGameModeComponent;
-    class GameObjectManager;
-    struct AdventureRegionDef;
-
     /**
      * @class AdventureAvatarComponent
      * @brief `Move` 축 · 쓰기 · 요리 액션을 프레임마다 디렉터 입력 명령으로 넘기고 판을 그립니다.

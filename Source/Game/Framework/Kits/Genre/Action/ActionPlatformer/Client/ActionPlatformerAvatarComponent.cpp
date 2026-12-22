@@ -22,9 +22,6 @@
 
 namespace sw
 {
-    class ActionPlatformerGameModeComponent;
-    class GameObjectManager;
-
     /**
      * @class ActionPlatformerAvatarComponent
      * @brief `Move` 축의 가로 값과 점프 · 글라이드 · 갈고리 · 드릴 · 사격을 누른 채인지, 공격 · 패리를 눌렀는지를 프레임마다 디렉터 입력 명령으로 넘기고 스테이지 · 적 · 탄을 그립니다.

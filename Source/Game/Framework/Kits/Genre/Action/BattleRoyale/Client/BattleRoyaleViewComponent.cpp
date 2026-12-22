@@ -27,10 +27,6 @@
 
 namespace sw
 {
-    class BattleRoyaleGameModeComponent;
-    class BattleRoyaleHUDViewModel;
-    class GameObjectManager;
-
     /**
      * @class BattleRoyaleViewComponent
      * @brief `Move` 축 · 사격 · 쓰기 액션을 디렉터에 넘기고 사람 · 구역 원판 · 무더기 · HUD 를 맞춥니다.
