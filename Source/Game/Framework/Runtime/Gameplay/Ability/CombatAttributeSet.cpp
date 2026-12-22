@@ -201,8 +201,11 @@ namespace sw
         const float32 oldHealth = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
         _bApplyingDamage        = 1;
         (void)pAbilitySystem->setAttributeBaseValue( CombatAttributes::health(), oldHealth - damage );
-        _bApplyingDamage        = 0;
-        const float32 newHealth = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() )._baseValue;
+        _bApplyingDamage               = 0;
+        const AttributeData& health    = CombatAttributeSetInternal::requireOwnAttribute( *this, CombatAttributes::health() );
+        const float32        newHealth = health._baseValue;
+        // 지속 감소가 걸려 있으면 base 가 남아도 current 는 0 이 된다. 위에서 전이 판정을 막았으니 current 도 여기서 본다.
+        const bool bKilled = newHealth <= 0.0f || health._currentValue <= 0.0f;
 
         GameObject* pOwner = pAbilitySystem->getOwner();
         if ( oldHealth > newHealth )
@@ -218,12 +221,12 @@ namespace sw
             applied._instigator  = hitEvent._instigator;
             applied._target      = hitEvent._target;
             applied._amount      = MathUtil::roundToIntClamped<int32>( damage ); // 피해는 데이터 크기 × 레벨 × 스택이라 int32 를 넘을 수 있다
-            applied._remainingHP = MathUtil::roundToIntClamped<int32>( newHealth );
-            applied._bKilled     = newHealth <= 0.0f ? SW_TRUE : SW_FALSE;
+            applied._remainingHP = bKilled ? 0 : MathUtil::roundToIntClamped<int32>( newHealth );
+            applied._bKilled     = bKilled ? SW_TRUE : SW_FALSE;
             GameEventUtil::send( applied );
         }
 
-        if ( newHealth <= 0.0f )
+        if ( bKilled )
             handleOutOfHealth( data._pSpec != nullptr ? data._pSpec->_context._instigator : GameObjectHandle{} );
     }
 

@@ -307,7 +307,7 @@ namespace sw
         const ConquestCatalog*    _pCatalog;
         PROPERTY( RuntimeState )
         FixedStepTimer _timer{};
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _elapsed{ 0.0f };
         PROPERTY( RuntimeState )
         Countdown _incomeTimer{}; ///< 다음 수입까지 남은 시간

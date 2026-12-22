@@ -207,12 +207,13 @@ namespace sw
         pRaw->_pAbility   = this;
         _listTask.push_back( std::move( pTask ) );
 
-        // 시작하는 도중에 콜백이 어빌리티를 바로 끝낼 수 있다. 그동안 목록에서 지우지 않는다. 반환할 포인터가 유효해야 하기 때문이다.
+        // 시작하는 도중에 콜백이 어빌리티를 바로 끝낼 수 있다. 그동안은 목록에서 지우지 않는다.
         ++_taskTickDepth;
         pRaw->onActivate();
         --_taskTickDepth;
+        const bool bFinished = pRaw->isFinished(); // 지운 뒤에는 읽을 수 없다
         removeFinishedTasks();
-        return pRaw;
+        return bFinished ? nullptr : pRaw;
     }
 
     AbilityTask* Ability::waitDelay( Duration delay, const Delegate<void()>& onFinished )

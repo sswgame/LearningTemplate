@@ -417,9 +417,9 @@ namespace sw
         DeferredStateRestore _restore; ///< 시작 전에 받은 상태
         PROPERTY( RuntimeState )
         Countdown _hitMarkerTimer{};
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _timeSinceShot{ 10.0f };
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _downTimer{ 0.0f }; ///< 쓰러진 뒤 지난 시간(쓰러졌을 때만).
         // 눈높이는 되살린 직후 몸이 다시 서기 전에도 같아야 해서 상태로 싣는다(빠지면 첫 틱의 눈이 설정 값으로 내려앉는다).
         PROPERTY( RuntimeState )
@@ -441,7 +441,7 @@ namespace sw
         float32 _serverHealth; ///< 서버가 알려 준 체력(`_bServerHealth` 일 때 HUD 가 이 값을 보인다)
         PROPERTY( Transient )
         unique_ptr<ShooterHUDViewModel> _hudViewModel; ///< HUD 가 보는 값(이 컴포넌트가 소유하고 HUD 는 빌려 쓴다). 처음 `updateHUD` 에 만든다
-        PROPERTY( RuntimeState )
+        PROPERTY( RuntimeState, Min = 0 )
         float32 _meleeElapsed{ 0.0f }; ///< 근접 창이 시작하고 지난 시간
         PROPERTY( RuntimeState, Min = 0, Watch = "Shooter.WeaponIndex", Tooltip = "Weapon slot of the first shooter player (0 rifle, 1 shotgun, 2 pistol)" )
         int32 _weaponIndex{ 0 };

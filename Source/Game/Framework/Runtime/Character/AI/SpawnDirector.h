@@ -12,6 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Event/EventBuffer.h"
 #include "Core/Math/DeterministicRandom32.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
@@ -126,7 +127,7 @@ namespace sw
         float32 computeScale( float32 time ) const
         {
             const optional<float32> scale = _curve.evaluate( time );
-            return scale.has_value() ? *scale : 1.0f;
+            return scale.has_value() ? MathUtil::max( 0.0f, *scale ) : 1.0f; // 3차 보간은 0 이상인 키 사이에서도 음수로 넘친다
         }
 
         const SpawnEntryDef*          findEntry( const hashed_string& id ) const { return _catalog.find( id ); }

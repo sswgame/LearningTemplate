@@ -358,6 +358,22 @@ SW_TEST_CASE( CombatAttributeSetTest, DirectHealthModifierToZeroRaisesDeath )
 }
 
 /**
+ * @brief [CombatAttributeSetTest] 지속 감소가 걸린 체력은 메타 피해로 current 가 0 이 되면 base 가 남아도 쓰러진다
+ * @details 결함: 피해 적용이 base 만 보아, current 0 인 채 살아남고 그 뒤로는 전이가 없어 죽지 않았다.
+ */
+SW_TEST_CASE( CombatAttributeSetTest, DamageThatEmptiesDebuffedHealthKills )
+{
+    CombatFixture rig;
+    SW_EXPECT_TRUE( rig._pAbilities->setAttributeBaseValue( CombatAttributes::health(), 50.0f ) );
+    (void)rig.apply( EffectDurationPolicy::Infinite, CombatAttributes::health(), -30.0f );
+    SW_REQUIRE_TRUE( rig.current( CombatAttributes::health() ) == 20.0f );
+
+    rig.applyInstant( CombatAttributes::incomingDamage(), 25.0f );
+    SW_EXPECT_EQUAL( 0.0f, rig.current( CombatAttributes::health() ) );
+    SW_EXPECT_TRUE( rig.isDead() );
+}
+
+/**
  * @brief [CombatAttributeSetTest] 맞음 사건(무기 · 근접 · 장치가 보내는 `CharacterRayHit::deliverHit` 길)이 피해 이펙트로 체력을 깎는다 — 피해 × 히트 존 배율, 방어 감쇠
  * @details 결함: 어빌리티 시스템이 체력 원천이면서 맞음 사건을 듣지 않아, 어빌리티 체력 캐릭터(허브 플레이어)는 무기 · 장치에 다치지 않았다.
  */

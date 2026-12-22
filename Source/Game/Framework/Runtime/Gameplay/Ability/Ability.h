@@ -197,7 +197,7 @@ namespace sw
         // --------------------------------------------------------------------------
         // 작업. 어빌리티가 실행되는 동안만 살아 있고, 끝나면 모두 정리된다
         // --------------------------------------------------------------------------
-        /** @brief 작업을 붙이고 시작합니다. 어빌리티가 실행 중이 아니면 붙이지 않고 nullptr 을 반환합니다. */
+        /** @brief 작업을 붙이고 시작합니다. 어빌리티가 실행 중이 아니라서 붙이지 않았거나, 시작하면서 바로 끝났으면(지연 0) nullptr 을 반환합니다. */
         AbilityTask* addTask( unique_ptr<AbilityTask> pTask );
         /** @brief @p delay 뒤에 @p onFinished 를 부르는 작업입니다(언리얼의 `UAbilityTask_WaitDelay` 에 해당). */
         AbilityTask* waitDelay( Duration delay, const Delegate<void()>& onFinished );
