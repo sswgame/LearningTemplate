@@ -3,7 +3,7 @@
  * @brief 표면 변형 층의 높이 격자입니다 — 한 변이 `extent` m 인 정사각 창을 `resolution` 칸으로 나눠 칸마다 지면 기준 높이(m)와 메워지는 속도를 듭니다.
  * @details 도장(`SurfaceStampDef`)을 찍으면 꺼지는 칸은 더 깊은 쪽, 솟는 칸은 꺼지지 않은 칸에서만 더 높은 쪽을 남긴다(발자국 위의 다른 발자국 테두리가 자국을
  *          메우지 않는다). 칸은 마지막으로 바꾼 도장의 속도로 0 을 향해 메워진다. 창은 월드에 칸 단위로 붙어 있고, 옮기면 겹치는 칸의 내용을 그대로 민다.
- *          바뀐 칸만 텍스처로 보낸다(`hasDirtyRect` · `writeTexels`) — 자국이 없는 칸은 일하지 않는다.
+ *          바뀐 타일만 텍스처로 보낸다(`collectDirtyRects` · `writeTexels`) — 자국이 없는 칸은 일하지 않는다.
  *          칸마다 젖음(0..1)도 든다 — 물에서 나온 발이 마른 땅에 남기는 젖은 발자국(`applyWetPrint`)이고, 칸마다의 마르는 속도로 0 을 향해 마른다.
  *          높이와 같은 창 · 같은 텍스처의 다른 채널이라 창을 옮기거나 칸을 보낼 때 함께 간다(언리얼 RVT 의 채널 하나 · 유니티 CustomRenderTexture 채널 자리).
  *          텍스처 인코딩(RGBA8): R = 1 - 꺼짐 / 범위, G = 1 - 솟음 / 범위, B = 1 - 젖음, A = 1. 흰색이 평평 · 마름이라, 텍스처가 아직 없거나 흰색으로 읽히는 자리가 땅을 옮기지 않는다
@@ -46,6 +46,9 @@ namespace sw
             void merge( const TexelRect& other );
         };
 
+        /** @brief 다시 보낼 곳을 적는 타일 한 변(칸)입니다 — 멀리 떨어진 자국 사이의 칸은 보내지 않는다. */
+        static constexpr uint32 kDirtyTileSize = 32;
+
         SurfaceDeformGrid();
 
         /** @brief 격자를 @p resolution 칸 · 한 변 @p extent m 로 비우고 창을 @p centerX · @p centerZ 둘레에 둡니다. 모두 다시 보낼 칸이 된다. */
@@ -86,10 +89,11 @@ namespace sw
         float32 computeMaxDepthNear( float32 centerX, float32 centerZ, float32 halfSize ) const;
 
         /** @brief 텍스처로 보낼 칸이 있는지입니다. */
-        bool             hasDirtyRect() const { return _dirtyRect.isEmpty() == false; }
-        const TexelRect& getDirtyRect() const { return _dirtyRect; }
+        bool hasDirtyRect() const;
+        /** @brief 보낼 타일들을 사각형으로 묶어 @p outListRect 에 채웁니다(이어진 타일은 한 사각형). */
+        void collectDirtyRects( vector<TexelRect>& outListRect ) const;
         /** @brief 보낼 칸을 비웁니다(보낸 뒤). */
-        void clearDirtyRect() { _dirtyRect = TexelRect{}; }
+        void clearDirtyRect();
         /**
          * @brief @p rect 칸들을 RGBA8 로 씁니다(행은 z, 열은 x — 파일 머리말의 인코딩). @p depthRange(m) 를 넘는 높이는 범위에 붙는다.
          * @param outListByte 크기를 @p rect 에 맞춰 다시 채운다
@@ -114,6 +118,10 @@ namespace sw
         /** @brief 메우기 한 번의 작업입니다(정의는 .cpp). */
         struct FillJob;
 
+        /** @brief @p rect 에 걸친 타일을 보낼 타일로 적습니다. */
+        void markDirty( const TexelRect& rect );
+        /** @brief 격자 한 변의 타일 수입니다. */
+        uint32 getTileCount() const { return ( _resolution + kDirtyTileSize - 1 ) / kDirtyTileSize; }
         /** @brief 월드 x(또는 z)를 월드 칸 번호로 바꿉니다(칸 경계는 텍셀 크기의 배수). */
         int32 toWorldCell( float32 world ) const;
         /** @brief 칸 격자(`_resolution` × `_resolution`)입니다. */
@@ -133,7 +141,7 @@ namespace sw
         float32       _texelSize;
         int32         _originCellX; ///< 창의 최소 모서리가 든 월드 칸
         int32         _originCellZ;
-        TexelRect     _activeRect; ///< 높이가 0 이 아닌 칸을 모두 품는 사각형
-        TexelRect     _dirtyRect;  ///< 지난번 보낸 뒤 바뀐 칸
+        TexelRect     _activeRect;    ///< 높이가 0 이 아닌 칸을 모두 품는 사각형
+        vector<uint8> _listDirtyTile; ///< 타일마다 지난번 보낸 뒤 바뀌었는지(행은 z)
     };
 } // namespace sw

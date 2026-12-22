@@ -171,6 +171,30 @@ SW_TEST_CASE( SurfaceDeformGridTest, StampsSinkOverlapAndFillBack )
 }
 
 /**
+ * @brief [SurfaceDeformGridTest] 멀리 떨어진 자국 둘은 사각형 둘로 보내고(사이 칸은 보내지 않는다), 모두 바뀌면 사각형 하나다
+ */
+SW_TEST_CASE( SurfaceDeformGridTest, DirtyRectsStayNearEachMark )
+{
+    SurfaceDeformGrid grid;
+    grid.reset( 128, 4.0f, 0.0f, 0.0f ); // 타일(32 칸) 1 m
+    vector<SurfaceDeformGrid::TexelRect> listRect;
+    grid.collectDirtyRects( listRect );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 1 ), listRect.size() );
+    grid.clearDirtyRect();
+
+    const SurfaceStampDef def = SurfaceDeformTestUtil::makePrint();
+    grid.applyStamp( def, -1.5f, -1.5f, 0.0f, 0.0f, 0.0f );
+    grid.applyStamp( def, 1.5f, 1.5f, 0.0f, 0.0f, 0.0f );
+    grid.collectDirtyRects( listRect );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listRect.size() );
+
+    grid.clearDirtyRect();
+    grid.fill( 0.1f );
+    grid.collectDirtyRects( listRect );
+    SW_EXPECT_EQUAL( static_cast<size_t>( 2 ), listRect.size() );
+}
+
+/**
  * @brief [SurfaceDeformGridTest] 창을 옮겨도 자국은 같은 월드 자리에 남고, 창 밖으로 나간 자국은 사라진다
  */
 SW_TEST_CASE( SurfaceDeformGridTest, RecenterKeepsMarksInWorldPlace )

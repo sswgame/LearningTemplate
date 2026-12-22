@@ -359,6 +359,8 @@ namespace sw
         void fillNeighborLODs( uint32 chunkX, uint32 chunkZ, const vector<uint32>& listLOD, uint32 ( &outArrLOD )[4] ) const;
         /** @brief 머티리얼을 만들고 인스턴스에 레이어와 텍스처 값을 싣습니다. 엔진 서비스가 없으면(CPU 테스트) 건너뜁니다. */
         void acquireMaterial();
+        /** @brief 지금 인스턴스에 레이어 · 지형 값 · 텍스처를 싣습니다. 인스턴스가 없으면 아무것도 하지 않습니다. */
+        void writeMaterialParameters();
         /** @brief 레이어 자동 규칙(`TerrainLayer::_rule`)을 레이어 순서로 높이장에 넘깁니다 — CPU 질의가 셰이더와 같은 규칙을 본다. */
         void applyLayerRules();
         /**

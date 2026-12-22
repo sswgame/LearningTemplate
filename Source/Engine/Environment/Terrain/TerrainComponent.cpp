@@ -50,6 +50,19 @@ namespace sw
              */
             static constexpr SpatialGridLayerDesc kSpatialLayer{ "Terrain", WorldPlane::XZ, 8u };
 
+            /** @brief 머티리얼 값에만 닿는 칸이면 true 입니다(지형을 다시 읽지 않고 `writeMaterialParameters` 만 한다). */
+            static bool isMaterialValueProperty( const hashed_string& propertyName )
+            {
+                static const hashed_string s_arrName[] = { hashed_string( "_detailTiling" ), hashed_string( "_heightBlendDepth" ), hashed_string( "_puddleScale" ),
+                                                           hashed_string( "_sparkleDensity" ), hashed_string( "_snowSparkle" ) };
+                for ( const hashed_string& name : s_arrName )
+                {
+                    if ( propertyName == name )
+                        return true;
+                }
+                return false;
+            }
+
             /** @brief 색인 항목의 반 크기입니다. 항목은 오너 자리(지형 모서리) 둘레 상자라 크기의 긴 변만큼 덮어야 지형 전체가 든다. */
             static float32 computeSpatialExtent( const float2& size ) { return MathUtil::max( MathUtil::max( size._x, size._y ), 0.0f ); }
 
@@ -239,6 +252,17 @@ namespace sw
         if ( propertyName == getActivePropertyName() )
         {
             markChunksDirty();
+            return;
+        }
+        // 그리기 깃발은 위에서 실었다. LOD 거리는 `updateLODs` 가 틱마다 읽는다(지오모프는 메시가 거리를 담아 다시 만든다).
+        static const hashed_string s_renderFlagsName( "_renderFlags" );
+        static const hashed_string s_lodDistanceName( "_lodDistance" );
+        const bool                 bLODOnly = propertyName == s_lodDistanceName && _bGeomorph == SW_FALSE;
+        if ( propertyName == s_renderFlagsName || bLODOnly )
+            return;
+        if ( TerrainComponentInternal::isMaterialValueProperty( propertyName ) )
+        {
+            writeMaterialParameters();
             return;
         }
         // 트랜스폼(위치)이 바뀐 것도 여기로 온다. 지형 원점이 따라 움직인다. 같은 에셋이면 저장하지 않은 편집은 넘긴다.
@@ -849,10 +873,15 @@ namespace sw
 
     void TerrainComponent::acquireMaterial()
     {
-        using Internal = TerrainComponentInternal;
         // 필수 칸이라 비면 읽기 · 플레이 시작이 이미 오류를 남겼다 - 엔진 기본 머티리얼로 대신하지 않는다.
         if ( _material.acquire( _materialPath.path() ) == false )
             return;
+        writeMaterialParameters();
+    }
+
+    void TerrainComponent::writeMaterialParameters()
+    {
+        using Internal = TerrainComponentInternal;
         // 없는 레이어(목록보다 뒤)는 색 흰색 · 디테일 0 · 나머지 기본 레이어 값이다 — 가중치가 0 이라 그림에 닿지 않지만 칸은 정의된 값으로 채운다.
         const TerrainLayer defaultLayer{};
         float32            arrDetail[SurfaceLayerWeights::kLayerCount]{};
