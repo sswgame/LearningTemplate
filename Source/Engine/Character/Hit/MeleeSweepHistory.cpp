@@ -32,6 +32,7 @@ namespace sw
 
     MeleeSweepHistory::MeleeSweepHistory()
         : _listRecord{}
+        , _listSpare{}
         , _frame{ 0 }
     {
     }
@@ -55,13 +56,11 @@ namespace sw
     {
         ++_frame;
         // 보관 프레임 밖의 기록을 앞에서부터 버린다(기록은 프레임 순으로 쌓인다).
-        size_t dropCount = 0;
-        while ( dropCount < _listRecord.size() && _frame - _listRecord[dropCount]._frame > kKeepFrameCount )
+        while ( _listRecord.empty() == false && _frame - _listRecord.front()._frame > kKeepFrameCount )
         {
-            ++dropCount;
+            _listSpare.push_back( std::move( _listRecord.front() ) );
+            _listRecord.pop_front();
         }
-        if ( dropCount > 0 )
-            _listRecord.erase( _listRecord.begin(), _listRecord.begin() + static_cast<std::ptrdiff_t>( dropCount ) );
     }
 
     SceneFrameAccess MeleeSweepHistory::getFrameAccess() const
@@ -74,9 +73,15 @@ namespace sw
     void MeleeSweepHistory::record( uint64 attackerID, const MeleeHitParams& params, vector_reference<const float3> listPrevious, vector_reference<const float3> listCurrent )
     {
         SweepRecord& entry = _listRecord.emplace_back();
-        entry._attackerID  = attackerID;
-        entry._frame       = _frame;
-        entry._params      = params;
+        if ( _listSpare.empty() == false )
+        {
+            entry = std::move( _listSpare.back() );
+            _listSpare.pop_back();
+            entry._listPrevious.clear(); // 아래는 길이가 같을 때만 채운다
+        }
+        entry._attackerID = attackerID;
+        entry._frame      = _frame;
+        entry._params     = params;
         entry._listCurrent.assign( listCurrent.begin(), listCurrent.end() );
         // 지난 칼날은 길이가 같을 때만 쓴다(`MeleeHit::sweep` 와 같은 규칙).
         if ( listPrevious.size() == listCurrent.size() )

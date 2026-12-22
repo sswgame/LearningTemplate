@@ -18,8 +18,6 @@
 
 namespace sw
 {
-    class PairedAnimationDef;
-
     /**
      * @enum PairedAnimationRoleStage
      * @brief 역할 하나의 실행 단계입니다. 복제 칸(`PairedAnimationRoleSnapshot::_stage`)이라 등록 열거자 밖 값은 읽기가 거절한다.
@@ -72,15 +70,6 @@ namespace sw
         uint32 _nextNotifyIndex{ 0 }; ///< 에셋의 알림 목록(시각 순서)에서 아직 내지 않은 첫 알림입니다.
         PROPERTY( Replicated, MaxCount = PairedAnimationSessionSnapshot::kMaxRoleCount )
         vector<PairedAnimationRoleSnapshot> _listRole{};
-
-        /**
-         * @brief 세션이 시작하고 @p elapsedSeconds 가 지난 때의 이상적인 상태를 만듭니다. 서버가 시작 틱만 복제하고 클라이언트가 늦게 시작해 따라잡을 때 씁니다.
-         * @details 앵커는 시각 0 에 들어왔고, `start` 가 지난 역할은 `start` 에 들어온 것으로 칩니다. 서버의 실제 진입은 프레임 단위라 최대 한 프레임 늦으므로 그 차이는 남습니다.
-         *          알림 커서는 시각이 @p elapsedSeconds 이하인 알림을 넘깁니다(건너뛴 알림은 내지 않습니다).
-         *          서버가 정확한 진입 시각을 알려 줄 수 있으면 `PairedAnimationSession::captureSnapshot` 의 값을 복제하는 쪽이 정확합니다.
-         *          @p elapsedSeconds 가 타임라인 길이 이상이면 복원이 거절합니다(`PairedAnimationStartResult::InvalidSnapshot`).
-         */
-        [[nodiscard]] static PairedAnimationSessionSnapshot makeAtElapsedTime( const PairedAnimationDef& def, uint32 sessionID, float32 elapsedSeconds );
 
         /**
          * @brief 바이트로 씁니다. 머리(`kFormat`) 뒤에 칸 선언(`Replicated`)이 곧 바이트다(`ReplicatedLayout`). 읽는 쪽은 `readBytes` 입니다.

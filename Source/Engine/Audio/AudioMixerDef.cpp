@@ -179,12 +179,14 @@ namespace sw
             }
             for ( const AudioSnapshotEffectDef& effect : snapshot._listEffectParameter )
             {
-                const optional<uint32>     busIndex  = findBusIndex( effect._bus );
-                const AudioEffectDef*      pEffect   = busIndex.has_value() ? findEffect( *busIndex, effect._effect ) : nullptr;
-                const AudioEffectTypeInfo* pTypeInfo = pEffect != nullptr ? AudioEffectRegistry::findType( pEffect->_type ) : nullptr;
-                const bool                 bKnown    = pTypeInfo != nullptr && AudioEffectParameterInfo::findIndex( pTypeInfo->_pParameter, pTypeInfo->_parameterCount, effect._parameter ).has_value();
-                if ( bKnown == false )
+                const optional<uint32>     busIndex       = findBusIndex( effect._bus );
+                const AudioEffectDef*      pEffect        = busIndex.has_value() ? findEffect( *busIndex, effect._effect ) : nullptr;
+                const AudioEffectTypeInfo* pTypeInfo      = pEffect != nullptr ? AudioEffectRegistry::findType( pEffect->_type ) : nullptr;
+                const optional<uint32>     parameterIndex = pTypeInfo != nullptr ? AudioEffectParameterInfo::findIndex( pTypeInfo->_pParameter, pTypeInfo->_parameterCount, effect._parameter ) : optional<uint32>{};
+                if ( parameterIndex.has_value() == false )
                     context.addError( "AudioMixerDef.SnapshotChangesGraphDoes", "snapshot '%#' changes '%#.%#.%#' that the graph does not have", pName, effect._bus.c_str(), effect._effect.c_str(), effect._parameter.c_str() );
+                else if ( pTypeInfo->_pParameter[*parameterIndex]._bGraphOnly )
+                    context.addError( "AudioMixerDef.SnapshotChangesGraphOnly", "스냅샷 '%#' 가 그래프 데이터만 정하는 '%#.%#.%#' 를 바꾼다(버퍼를 다시 잡는 값)", pName, effect._bus.c_str(), effect._effect.c_str(), effect._parameter.c_str() );
             }
         }
     }

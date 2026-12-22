@@ -64,7 +64,7 @@ namespace sw
         if ( state._spriteFrame.has_value() == false )
             return;
         _currentFrame = MathUtil::clamp( *state._spriteFrame, 0, MathUtil::max( _totalFrames - 1, 0 ) );
-        updateSpriteFrame();
+        updateSpriteFrame( findSprite() );
         _bFrameStale = SW_TRUE; // 되감기가 끝나면 지금 프레임으로 다시 맞춘다
     }
 
@@ -155,7 +155,9 @@ namespace sw
             return;
 
         // 스프라이트의 클립이 바뀌었으면(늦게 붙었다 · 경로를 고쳤다) 구간을 다시 잡는다. 반복 여부는 재생을 시작할 때 정한 그대로다.
-        if ( findClip() != _pRangeClip )
+        // 스프라이트는 틱에 한 번 찾아 아래에 넘긴다.
+        SpriteComponent* pSprite = findSprite();
+        if ( ( pSprite != nullptr ? pSprite->getClip() : nullptr ) != _pRangeClip )
             (void)configurePlayable( _currentAnimation );
 
         // 시간 · 반복 · 끝 · "끝나면 다음" 은 상태 기계가 한다(스켈레탈 애니메이터와 같은 `AnimationGraphPlayer`).
@@ -191,10 +193,10 @@ namespace sw
             return;
         }
         if ( _currentFrame != previousFrame || _bFrameStale == SW_TRUE )
-            updateSpriteFrame();
+            updateSpriteFrame( pSprite );
         _bFrameStale = SW_FALSE;
         // 키는 프레임 사이에서도 보간된다 — 프레임이 그대로여도 매 틱 다시 읽는다.
-        applyTransformKeys();
+        applyTransformKeys( pSprite );
     }
 
     void SpriteAnimatorComponent::onPropertyChanged( hashed_string propertyName )
@@ -221,7 +223,7 @@ namespace sw
         play( _currentAnimation, _loopMode );
         _graphPlayer.getPlayer().setCurrentTime( resumeTime );
         _currentFrame = MathUtil::clamp( resumeFrame, 0, _totalFrames - 1 );
-        updateSpriteFrame();
+        updateSpriteFrame( findSprite() );
     }
 
     void SpriteAnimatorComponent::play( const string& animationName )
@@ -236,8 +238,9 @@ namespace sw
         _loopMode         = configurePlayable( animationName );
         // 구간은 방금 맞췄다 — 상태 기계에는 그 재생할 것을 바로 준다(이름이 그래프 노드면 그 노드의 "끝나면 다음" 을 따른다).
         _graphPlayer.playPlayable( hashed_string( animationName ), &_playable, _loopMode );
-        updateSpriteFrame();
-        applyTransformKeys();
+        SpriteComponent* pSprite = findSprite();
+        updateSpriteFrame( pSprite );
+        applyTransformKeys( pSprite );
     }
 
     void SpriteAnimatorComponent::play( const string& animationName, LoopMode loopMode )
@@ -268,8 +271,9 @@ namespace sw
     {
         _currentFrame = MathUtil::clamp( frame, 0, MathUtil::max( _totalFrames - 1, 0 ) );
         _graphPlayer.getPlayer().setCurrentTime( _playable.computeFrameStart( _currentFrame ) );
-        updateSpriteFrame();
-        applyTransformKeys();
+        SpriteComponent* pSprite = findSprite();
+        updateSpriteFrame( pSprite );
+        applyTransformKeys( pSprite );
     }
 
     string SpriteAnimatorComponent::getCurrentAnimation() const
@@ -424,9 +428,8 @@ namespace sw
         return loopMode;
     }
 
-    void SpriteAnimatorComponent::updateSpriteFrame()
+    void SpriteAnimatorComponent::updateSpriteFrame( SpriteComponent* pSprite )
     {
-        SpriteComponent* pSprite = findSprite();
         if ( pSprite == nullptr )
             return;
         pSprite->setClipFrame( _firstClipFrame + MathUtil::max( _currentFrame, 0 ) );
@@ -437,13 +440,10 @@ namespace sw
         return _playable.computeClipTime( _graphPlayer.getPlayer().getCurrentTime() );
     }
 
-    void SpriteAnimatorComponent::applyTransformKeys()
+    void SpriteAnimatorComponent::applyTransformKeys( SpriteComponent* pSprite )
     {
-        const SpriteClipAsset* pClip = findClip();
+        const SpriteClipAsset* pClip = pSprite != nullptr ? pSprite->getClip() : nullptr;
         if ( pClip == nullptr || pClip->hasTransformKeys() == false )
-            return;
-        SpriteComponent* pSprite = findSprite();
-        if ( pSprite == nullptr )
             return;
 
         const GameObject* pOwner        = getOwner();

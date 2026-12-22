@@ -231,6 +231,7 @@ namespace sw
             return false;
         }
         _impl->_channelCount = channelCount;
+        _impl->_underrunCount.store( 0, std::memory_order_relaxed ); // 지금 스트림의 수다(`getUnderrunCount`)
         _impl->_listRender.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
         _impl->_listDevice.assign( static_cast<size_t>( Internal::kWriteFrameCount ) * channelCount, 0.0f );
         _impl->_streamThread = thread( EngineThreadAccess::getKey(), "AlsaStream", &AlsaAudioBackend::runStream, this );

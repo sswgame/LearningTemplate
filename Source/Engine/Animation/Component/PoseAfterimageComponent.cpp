@@ -90,7 +90,10 @@ namespace sw
             ghost._age += step;
             GameObject* pGhost = manager.resolveGameObject( ghost._object );
             if ( pGhost == nullptr )
+            {
+                ghost._bVisible = false; // 밖에서 지워진 사본이다 — 보이는 수에 남지 않게 빈 칸으로 돌린다
                 continue;
+            }
             if ( ghost._age >= lifetime )
             {
                 ghost._bVisible = false;

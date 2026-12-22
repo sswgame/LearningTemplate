@@ -204,6 +204,9 @@ namespace sw
         if ( durationFrames == 0 )
         {
             _fadeStep = MathUtil::kMaxFloat;
+            // 지연 없이 바로 바꾸는 것은 지금 게인도 바꾼다 — 뒤이어 거는 페이드(페이드인)가 여기서 출발한다
+            if ( delayFrames == 0 )
+                _fadeGain = _fadeTarget;
             return;
         }
         _fadeStep = MathUtil::abs( _fadeTarget - _fadeGain ) / static_cast<float32>( durationFrames );

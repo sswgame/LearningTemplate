@@ -4,39 +4,10 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Serialization/Layout/ReplicatedLayout.h"
 
 namespace sw
 {
-    PairedAnimationSessionSnapshot PairedAnimationSessionSnapshot::makeAtElapsedTime( const PairedAnimationDef& def, uint32 sessionID, float32 elapsedSeconds )
-    {
-        PairedAnimationSessionSnapshot snapshot{};
-        snapshot._sessionID  = sessionID;
-        snapshot._anchorTime = elapsedSeconds;
-        snapshot._listRole.resize( def.getRoles().size() );
-        for ( size_t roleIndex = 0; roleIndex < def.getRoles().size(); ++roleIndex )
-        {
-            const PairedAnimationRoleDef& roleDef = def.getRoles()[roleIndex];
-            PairedAnimationRoleSnapshot&  role    = snapshot._listRole[roleIndex];
-            if ( roleDef._bAnchor || roleDef._startSeconds <= elapsedSeconds )
-            {
-                role._stage           = PairedAnimationRoleStage::Playing;
-                role._entryAnchorTime = roleDef._startSeconds;
-            }
-            else
-            {
-                role._stage = PairedAnimationRoleStage::Waiting;
-            }
-        }
-        for ( const PairedAnimationNotifyDef& notify : def.getNotifies() )
-        {
-            if ( notify._time <= elapsedSeconds )
-                ++snapshot._nextNotifyIndex;
-        }
-        return snapshot;
-    }
-
     bool PairedAnimationSessionSnapshot::writeBytes( vector<uint8>& outBytes ) const
     {
         BitWriter writer( std::move( outBytes ) );

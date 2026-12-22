@@ -1010,6 +1010,7 @@ namespace sw
         if ( clip == nullptr )
             return false;
         _mapClip.insert_or_assign( clipName, std::move( clip ) ); // 같은 이름으로 다른 파일을 고르면 바꾼다
+        _mapTrackToBone.clear();                                  // 키가 클립 주소다 — 풀린 옛 클립의 자리에 새 클립이 서면 옛 표를 읽는다
         return true;
     }
 

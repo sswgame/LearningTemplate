@@ -15,6 +15,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/deque.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
@@ -121,7 +122,8 @@ namespace sw
                                                MeleeClaimResult& outResult ) const;
 
     private:
-        vector<SweepRecord> _listRecord;
+        deque<SweepRecord>  _listRecord; ///< 프레임 순. 낡은 것을 앞에서 버린다
+        vector<SweepRecord> _listSpare;  ///< 버린 기록. 다음 기록이 칼날 배열의 용량을 다시 써서 스윕마다 할당하지 않는다
         uint32              _frame;
     };
 } // namespace sw

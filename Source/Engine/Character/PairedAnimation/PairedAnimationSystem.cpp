@@ -124,9 +124,10 @@ namespace sw
                                                                       const PairedAnimationSessionSnapshot& snapshot )
     {
         SW_ASSERT( def != nullptr );
-        if ( snapshot._sessionID == 0 )
+        // 0 은 "없음" 이고 최댓값은 다음 번호(+1)가 0 으로 넘친다
+        if ( snapshot._sessionID == 0 || snapshot._sessionID == UINT32_MAX )
         {
-            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationSnapshotNo", "Paired animation snapshot has no session id" );
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationSnapshotNo", "Paired animation snapshot has no usable session id" );
             return PairedAnimationStartResult::InvalidSnapshot;
         }
         size_t endedIndex = _listSession.size(); // 같은 id 로 끝나 아직 빠지지 않은 세션(없으면 끝 인덱스)

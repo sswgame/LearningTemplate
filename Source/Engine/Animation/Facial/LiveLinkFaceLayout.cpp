@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/BitUtil.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -22,6 +23,10 @@ namespace sw
     {
         struct LiveLinkFaceInternal
         {
+            /** @brief 받는 채널 값의 범위입니다. 블렌드 셰이프는 0..1, 머리 · 눈 회전은 -1..1 이고 앱이 조금 넘게 보낼 수 있다. 망에서 온 값이라 밖은 자른다. */
+            static constexpr float32 kMinChannelValue = -1.0f;
+            static constexpr float32 kMaxChannelValue = 2.0f;
+
             /** @brief Live Link Face 패킷(빅 엔디언)을 읽습니다. 범위 검사 · 끈적한 실패는 `ByteReader` 가 맡고 여기는 FString 꼴만 더한다. */
             class Reader
             {
@@ -174,10 +179,15 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "packet channel count differs from the layout", arrDetail } );
         }
         frame._listValue.resize( channelCount );
+        bool bAllFinite = true;
         for ( float32& value : frame._listValue )
         {
-            value = reader.readFloat32();
+            const float32 raw = reader.readFloat32();
+            bAllFinite        = bAllFinite && MathUtil::isFinite( raw );
+            value             = MathUtil::clamp( raw, LiveLinkFaceInternal::kMinChannelValue, LiveLinkFaceInternal::kMaxChannelValue );
         }
+        if ( bAllFinite == false )
+            return unexpected( Error{ ErrorKind::InvalidArgument, "packet has a non-finite channel value" } );
         if ( reader.hasFailed() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "packet is shorter than its fields" } );
         if ( reader.getRemaining() != 0 )

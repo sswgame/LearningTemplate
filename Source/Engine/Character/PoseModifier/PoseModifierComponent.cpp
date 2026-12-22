@@ -7,6 +7,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Component/LocomotionWarpingComponent.h"
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Animation/Component/SkeletalMeshComponent.h"
 #include "Engine/Animation/Rig/RigAsset.h"
@@ -748,6 +749,23 @@ namespace sw
                 value._relativeBone = external._spaceBone;
             }
             _instance.setExternalTarget( targetIndex, value );
+        }
+
+        // 재생 속도 매칭이 남긴 보폭을 리그에 넣는다(지난 프레임 마무리가 잰 값). 이 조절을 모르는 노드는 그대로라 `StrideWarping` 노드만 받는다.
+        const LocomotionWarpingComponent* pWarping = findSiblingComponent<LocomotionWarpingComponent>();
+        if ( pWarping != nullptr )
+        {
+            static const hashed_string kStrideScale( "stride_scale" );
+            static const hashed_string kDirectionX( "direction_x" );
+            static const hashed_string kDirectionZ( "direction_z" );
+            const float3               direction = float3::transformVector( pWarping->getMeasuredVelocity(), _worldFromModel.inverseAffine() );
+            for ( uint32 nodeIndex = 0; nodeIndex < _instance.getNodeCount(); ++nodeIndex )
+            {
+                RigNode& node = _instance.getNode( nodeIndex );
+                (void)node.setControl( kStrideScale, pWarping->getStrideScale() );
+                (void)node.setControl( kDirectionX, direction._x );
+                (void)node.setControl( kDirectionZ, direction._z );
+            }
         }
 
         RigPrepareContext prepare{};

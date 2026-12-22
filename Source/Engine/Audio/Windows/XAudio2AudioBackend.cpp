@@ -235,8 +235,14 @@ namespace sw
                 }
                 pPartial->SetGUID( MF_MT_MAJOR_TYPE, MFMediaType_Audio );
                 pPartial->SetGUID( MF_MT_SUBTYPE, MFAudioFormat_PCM );
-                pReader->SetCurrentMediaType( static_cast<DWORD>( MF_SOURCE_READER_FIRST_AUDIO_STREAM ), nullptr, pPartial );
+                hr = pReader->SetCurrentMediaType( static_cast<DWORD>( MF_SOURCE_READER_FIRST_AUDIO_STREAM ), nullptr, pPartial );
                 pPartial->Release();
+                // PCM 으로 바꾸지 못하면 압축 바이트를 PCM 으로 읽게 된다
+                if ( FAILED( hr ) )
+                {
+                    pReader->Release();
+                    return false;
+                }
 
                 IMFMediaType* pNative{ nullptr };
                 hr = pReader->GetCurrentMediaType( static_cast<DWORD>( MF_SOURCE_READER_FIRST_AUDIO_STREAM ), &pNative );
@@ -257,7 +263,16 @@ namespace sw
                     IMFSample*      pSample{ nullptr };
                     IMFMediaBuffer* pBuffer{ nullptr };
                     hr = pReader->ReadSample( static_cast<DWORD>( MF_SOURCE_READER_FIRST_AUDIO_STREAM ), 0, nullptr, &flags, nullptr, &pSample );
-                    if ( FAILED( hr ) || ( ( flags & MF_SOURCE_READERF_ENDOFSTREAM ) != 0 ) )
+                    // ERROR 깃발을 받으면 reader 를 더 부르지 않는다(성공 HRESULT 로도 온다). 중간에 진 읽기를 앞부분만의 성공으로 두지 않는다.
+                    // https://learn.microsoft.com/en-us/windows/win32/api/mfreadwrite/ne-mfreadwrite-mf_source_reader_flag
+                    if ( FAILED( hr ) || ( flags & MF_SOURCE_READERF_ERROR ) != 0 )
+                    {
+                        if ( pSample != nullptr )
+                            pSample->Release();
+                        pReader->Release();
+                        return false;
+                    }
+                    if ( ( flags & MF_SOURCE_READERF_ENDOFSTREAM ) != 0 )
                         break;
                     if ( pSample == nullptr )
                         continue;

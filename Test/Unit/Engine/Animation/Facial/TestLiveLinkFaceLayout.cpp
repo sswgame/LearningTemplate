@@ -118,6 +118,25 @@ SW_TEST_CASE( LiveLinkFaceTest, BadStringLengthIsRejected )
     }
 }
 
+/** @brief [LiveLinkFaceTest] 망에서 온 채널 값은 -1..2 로 자르고, 유한하지 않으면 패킷을 버린다 */
+SW_TEST_CASE( LiveLinkFaceTest, ChannelValuesAreClampedAndFinite )
+{
+    LiveLinkFaceFrame frame = Util::makeFrame();
+    frame._listValue        = { -5.0f, 5.0f, 0.5f };
+    vector<uint8>                     listByte = Util::makeBytes( frame );
+    const expected<LiveLinkFaceFrame> clamped  = LiveLinkFaceFrame::parse( listByte.data(), listByte.size(), Util::makeLayout() );
+    SW_REQUIRE_TRUE( clamped.has_value() );
+    SW_EXPECT_NEAR( -1.0f, clamped->_listValue[0], 0.0001f );
+    SW_EXPECT_NEAR( 2.0f, clamped->_listValue[1], 0.0001f );
+
+    // 마지막 값을 NaN(0x7FC00000)으로 바꾼다
+    listByte[listByte.size() - 4] = 0x7F;
+    listByte[listByte.size() - 3] = 0xC0;
+    listByte[listByte.size() - 2] = 0;
+    listByte[listByte.size() - 1] = 0;
+    SW_EXPECT_FALSE( LiveLinkFaceFrame::parse( listByte.data(), listByte.size(), Util::makeLayout() ).has_value() );
+}
+
 /** @brief [LiveLinkFaceTest] 널 포인터는 오류다 */
 SW_TEST_CASE( LiveLinkFaceTest, NullDataIsRejected )
 {

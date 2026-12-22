@@ -23,8 +23,13 @@ namespace sw
     {
         const Skeleton& skeleton  = skeletalMesh.getSkeleton();
         const uint32    boneCount = skeleton.getBoneCount();
-        // 이름 하나만 대조해도 다른 스켈레톤을 가려낸다. 본 수가 같은 다른 리그를 받으면 다시 만든다.
-        const bool bSameShape = inoutBones.getBoneCount() == boneCount && ( boneCount == 0 || inoutBones._listName[0] == skeleton.getBone( 0 )._name );
+        // 본 수와 루트 이름이 같은 다른 리그가 흔하다. 이름 · 부모를 모두 대조한다(해시 이름이라 본마다 정수 비교 둘)
+        bool bSameShape = inoutBones.getBoneCount() == boneCount;
+        for ( uint32 boneIndex = 0; bSameShape && boneIndex < boneCount; ++boneIndex )
+        {
+            const SkeletonBone& bone = skeleton.getBone( boneIndex );
+            bSameShape               = inoutBones._listName[boneIndex] == bone._name && inoutBones._listParent[boneIndex] == bone._parentIndex;
+        }
         if ( bSameShape == false )
             makeBindBones( skeleton, inoutBones );
         const vector<float4x4>& listModel = skeletalMesh.getModelSpaceTransforms();

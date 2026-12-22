@@ -372,7 +372,7 @@ SW_TEST_CASE( AudioVoiceTest, ZeroLengthFadeIsImmediate )
     voice.start( Util::makeConstantStereo( 2048, 1.0f ), LoopMode::Once, 0, false, 0 );
     voice.setFade( 0.5f, 0, 0, false );
     SW_EXPECT_NEAR( 0.5f, voice.getFadeTarget(), 0.0f );
-    SW_EXPECT_NEAR( 1.0f, voice.getFadeGain(), 0.0f ); // 다음 믹스 전에는 그대로다
+    SW_EXPECT_NEAR( 0.5f, voice.getFadeGain(), 0.0f ); // 지연 없는 즉시 변경은 게인도 바로 바꾼다 — 뒤이은 페이드인이 여기서 출발한다
     Util::mixCenter( voice, buffer );
     SW_EXPECT_NEAR( 0.5f, Util::getLeft( buffer )[0], Util::kTolerance );
     SW_EXPECT_NEAR( 0.5f, voice.getFadeGain(), 0.0f );
@@ -380,6 +380,11 @@ SW_TEST_CASE( AudioVoiceTest, ZeroLengthFadeIsImmediate )
 
     voice.setFade( -2.0f, 0, 0, false );
     SW_EXPECT_NEAR( 0.0f, voice.getFadeTarget(), 0.0f );
+
+    // 0 으로 바로 내린 뒤 거는 페이드인은 0 에서 오른다(감사 036-1 — 예전에는 게인이 1 에 남아 페이드인이 없었다)
+    voice.setFade( 1.0f, 100, 0, false );
+    Util::mixCenter( voice, buffer );
+    SW_EXPECT_NEAR( 0.01f, Util::getLeft( buffer )[0], Util::kTolerance );
 }
 
 /** @brief [AudioVoiceTest] 페이드는 프레임마다 일정하게 움직이고, 지연 동안은 그대로이며, 목표에 닿으면 넘지 않는다 */

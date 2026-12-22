@@ -218,6 +218,14 @@ namespace sw
         {
             bValid = bValid && bInPartial <= SW_TRUE;
         }
+        for ( const float32 blendStart : listBlendStart )
+        {
+            bValid = bValid && 0.0f <= blendStart && blendStart <= 1.0f; // NaN 도 여기서 진다
+        }
+        // 바디마다 한 칸이다. 바디가 아직 서지 않았으면 크기를 견줄 수 없다(프레임이 바디 수로 다시 맞춘다)
+        const size_t bodyCount = _ragdoll._listBody.size();
+        const bool   bTooMany  = bodyCount != 0 && ( listReactionTime.size() > bodyCount || listBlendStart.size() > bodyCount );
+        bValid                 = bValid && bTooMany == false;
         if ( io.check( bValid ) == false )
             return;
         // 쓰러진 몸은 래그돌 들머리(캐릭터 컨트롤러 멈춤)를 다시 지난 뒤 가라앉음 경과를 되돌린다. 일어선 몸이면 멈춤을 놓는다(`startGetUp` 과 같다).
@@ -742,6 +750,7 @@ namespace sw
         if ( isSimulated() == false )
         {
             releasePhysics( physics );
+            _listPendingImpulse.clear(); // 줄 바디가 생기지 않는다 — 쌓아 두면 계속 자란다
             return;
         }
         IPhysicsScene3D* pScene = physics.getScene3D();
@@ -778,7 +787,10 @@ namespace sw
             applyDetachedBones( *pScene );
         }
         if ( _ragdoll.isEmpty() )
+        {
+            _listPendingImpulse.clear(); // 세울 수 있었으면 위에서 섰다 — 바디가 없으면 충격은 버린다
             return;
+        }
 
         // 바디 종류는 가중치가 0 보다 크면 동적이다. 맞음 반응만으로 동적인 바디는 중력을 받지 않는다(축 처지지 않고 충격만 받는다).
         const bool bLimp = _state == RagdollState::Ragdoll || _state == RagdollState::Partial;

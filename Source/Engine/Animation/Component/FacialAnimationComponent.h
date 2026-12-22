@@ -111,8 +111,6 @@ namespace sw
          * @details 후처리 단계(워커)가 표정 가중치로 마스크 가중치를 구하고, 프레임 끝(게임 스레드)에 유닛의 머티리얼 인스턴스 매개변수(`WrinkleMap::kMaskAParameter` · `kMaskBParameter`)로 넣는다.
          */
         void setWrinkleMap( shared_ptr<const WrinkleMap> pMap );
-        /** @brief 지난 프레임의 주름 마스크 가중치입니다(진단 · 테스트 · 시나리오 감시). */
-        const WrinkleWeights& getWrinkleWeights() const { return _wrinkleWeights; }
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다). 단계 훅은 테스트가 직접 부르므로 공개한다.
         bool isAnimationActive() const;
         /** @brief 이번 프레임에 모프 가중치나 눈 본을 쓸 일이 있을 때(`isDrivingFace`)만 포즈를 쓴다. 표정 · 말하기 · 깜빡임 · 시선이 모두 쉬는 얼굴은 읽기만 한다. */

@@ -173,12 +173,12 @@ namespace sw
         LoopMode configurePlayable( const string& animationName );
         /** @brief 클립이 없을 때와 시간이 없는 프레임이 머무는 시간(1 / `_frameRate`)입니다. */
         float32 getFallbackFrameSeconds() const;
-        /** @brief 스프라이트에 현재 프레임(구간 시작 + 현재 프레임)을 넘깁니다. */
-        void updateSpriteFrame();
+        /** @brief 스프라이트에 현재 프레임(구간 시작 + 현재 프레임)을 넘깁니다. @p pSprite 는 `findSprite` 의 결과이고 없으면 아무 일도 없습니다. */
+        void updateSpriteFrame( SpriteComponent* pSprite );
         /** @brief 클립 타임라인의 현재 시간(초)입니다. 구간 시작 시간에 재생 시간을 더한 값이며 구간 길이를 넘지 않습니다. */
         float32 computeClipTime() const;
         /** @brief 클립의 트랜스폼 키를 현재 시간에서 읽어 스프라이트의 로컬 위치 x, y 와 Z 회전에 씁니다. 키가 없거나 스프라이트가 루트이면 쓰지 않습니다. */
-        void applyTransformKeys();
+        void applyTransformKeys( SpriteComponent* pSprite );
 
     private:
         PROPERTY( Category = "Animation", DisplayName = "Animation Graph", Tooltip = "Animation graph asset used by this animator" )

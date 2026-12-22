@@ -59,6 +59,7 @@
 #undef temp_free
 
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteReader.h"
 
@@ -152,7 +153,7 @@ namespace sw
             static constexpr size_t kInitialArenaBytes = size_t{ 256 } * 1024;
             static constexpr size_t kMaxArenaBytes     = 64 * constant::memory::kBytesPerMegabyte;
 
-            static stb_vorbis* openWithArena( const uint8* pBytes, size_t byteCount, vector<uint8>& inoutListArena )
+            static stb_vorbis* openWithArena( const uint8* pBytes, size_t byteCount, size_t initialArenaBytes, vector<uint8>& inoutListArena )
             {
                 const bool bInvalidOGGBytes = pBytes == nullptr || byteCount < 4 || byteCount > static_cast<size_t>( INT32_MAX ) || Memory::compare( pBytes, "OggS", 4 ) != 0;
                 if ( bInvalidOGGBytes )
@@ -160,7 +161,7 @@ namespace sw
                 if ( OGGCommentHeaderGuard::isCommentHeaderSane( pBytes, byteCount ) == false )
                     return nullptr;
                 stb_vorbis* pVorbis = nullptr;
-                for ( size_t arenaBytes = kInitialArenaBytes; arenaBytes <= kMaxArenaBytes; arenaBytes *= 2 )
+                for ( size_t arenaBytes = MathUtil::max( kInitialArenaBytes, initialArenaBytes ); arenaBytes <= kMaxArenaBytes; arenaBytes *= 2 )
                 {
                     inoutListArena.resize( arenaBytes );
                     stb_vorbis_alloc alloc{ reinterpret_cast<utf8*>( inoutListArena.data() ), static_cast<int32>( arenaBytes ) };
@@ -219,9 +220,10 @@ namespace sw
     unique_ptr<IAudioStreamDecoder> AudioVorbisDecoder::openStream( const uint8* pBytes, size_t byteCount, AudioStreamInfo& outInfo, shared_ptr<const vector<uint8>> pKeepAlive )
     {
         vector<uint8> listArena;
-        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, listArena );
+        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, outInfo._decoderArenaBytes, listArena );
         if ( pVorbis == nullptr )
             return nullptr;
+        outInfo._decoderArenaBytes                     = listArena.size();
         const stb_vorbis_info info                     = stb_vorbis_get_info( pVorbis );
         const uint32          frameCount               = stb_vorbis_stream_length_in_samples( pVorbis );
         const bool            bUnsupportedVorbisStream = info.channels < 1 || static_cast<int32>( AudioDownmix::kMaxSourceChannelCount ) < info.channels || info.sample_rate == 0 || frameCount == 0;
@@ -240,7 +242,7 @@ namespace sw
     {
         // 디코더 메모리는 우리 버퍼 한 덩어리에서 나눠 준다(`OGGOpenUtil::openWithArena`).
         vector<uint8> listArena;
-        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, listArena );
+        stb_vorbis*   pVorbis = OGGOpenUtil::openWithArena( pBytes, byteCount, 0, listArena ); // 한 번에 다 푸는 길은 기억해 둔 아레나 크기가 없다
         if ( pVorbis == nullptr )
             return false;
 
