@@ -56,7 +56,7 @@
   {
    "mimeType": "image/png",
    "name": "spacebits_texture",
-   "uri": "../../textures/kaykit_space.png"
+   "uri": "../../../textures/starskirmish/kaykit_space.png"
   }
  ],
  "accessors": [

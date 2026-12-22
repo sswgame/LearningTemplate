@@ -6,6 +6,7 @@ move-asset 회귀 검사 — 시나리오를 옮기면 골든 파일 이름 · �
 
 from __future__ import annotations
 
+import struct
 import sys
 import tempfile
 import unittest
@@ -19,8 +20,8 @@ from assets.asset_reference_scan import load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from refactor.move_asset import (ScenarioRename, apply_file_moves, find_leftover, find_pairs_problem, make_plan, get_scenario_rename,  # noqa: E402
-                                 is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, rewrite_tracked_files,
+from refactor.move_asset import (ScenarioRename, apply_file_moves, find_gltf_problems, find_leftover, find_pairs_problem, make_plan, get_scenario_rename,  # noqa: E402
+                                 is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, rewrite_gltf_sources, rewrite_tracked_files,
                                  rewrite_code_literals, rewrite_golden_meta_scenario, rewrite_scenario_name, to_asset_id)
 
 
@@ -183,6 +184,37 @@ def write_files(root: Path, map_text: dict[str, str]) -> None:
     if not (root / ".git").exists():
         assert run_git(["init", "-q"], cwd=root).succeeded
     assert run_git(["add", "."], cwd=root).succeeded
+
+
+class MoveAssetGltfTest(unittest.TestCase):
+    """원본이나 그 텍스처를 옮기면 glTF 안의 상대 uri 가 새 자리를 가리킨다."""
+    DOCUMENT = '{ "buffers": [ { "uri": "rock.bin" } ], "images": [ { "uri": "../textures/rock.png" }, { "uri": "data:image/png;base64,AA" } ] }'
+
+    def test_a_moved_source_and_texture_keep_their_links(self) -> None:
+        document = self.DOCUMENT.encode("utf-8")
+        document += b" " * (-len(document) % 4)
+        binary = struct.pack("<I4s", 4, b"BIN\0") + b"\1\2\3\4"
+        glb = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(document) + len(binary), len(document), b"JSON") + document + binary
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_files(root, {"Content_Raw/game/models/rock.gltf": self.DOCUMENT, "Content_Raw/game/models/rock.bin": "b", "Content_Raw/game/textures/rock.png": "p"})
+            (root / "Content_Raw/game/models/pack.glb").write_bytes(glb)
+            pairs = [("raw/game/models/rock.gltf", "raw/game/models/kit/rock.gltf"), ("raw/game/textures/rock.png", "raw/game/textures/kit/big_rock.png")]
+            plan = make_plan(root, load_config(get_project_root()), pairs, False)
+            apply_file_moves(root, plan.list_moved())
+            rewrite_gltf_sources(root, plan.list_moved())
+            moved = (root / "Content_Raw/game/models/kit/rock.gltf").read_text(encoding="utf-8")
+            self.assertIn('"uri": "../rock.bin"', moved)
+            self.assertIn('"uri": "../../textures/kit/big_rock.png"', moved)
+            self.assertIn('"uri": "data:image/png;base64,AA"', moved)
+            packed = (root / "Content_Raw/game/models/pack.glb").read_bytes()   # 제자리의 원본도 옮긴 텍스처를 따라간다
+            total, size = struct.unpack_from("<II", packed, 8)
+            self.assertEqual((total, size % 4), (len(packed), 0))
+            self.assertIn(b'"uri": "../textures/kit/big_rock.png"', packed[20:20 + size])
+            self.assertEqual(packed[20 + size:], binary)
+            self.assertEqual(find_gltf_problems(root), [])
+            (root / "Content_Raw/game/models/rock.bin").unlink()
+            self.assertEqual(find_gltf_problems(root), [f"Content_Raw/game/models/{path}: glTF uri 가 가리키는 'Content_Raw/game/models/rock.bin' 가 없다" for path in ("kit/rock.gltf", "pack.glb")])
 
 
 class MoveAssetTableTest(unittest.TestCase):

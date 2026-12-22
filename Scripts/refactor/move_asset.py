@@ -20,8 +20,9 @@
      그 시나리오의 골든은 메타(`.golden.json`)의 `scenario` 칸으로 고른다. 메타가 없으면 아무것도 옮기지 않고 멈춘다.
      콘텐츠 폴더를 옮기면 그 폴더를 비춘 골든 폴더(`…/Fixtures/golden/<옛 id>`)도 `…/golden/<새 id>` 로 따라간다.
      어느 옮기기든 골든 메타의 `scenario` 칸이 옮긴 경로를 가리키면 새 경로로 고친다.
-  4. 작업 트리 전체를 검사해 끊어진 참조가 남았으면 알린다(실패 코드).
-`--resume` 은 파일 옮기기를 건너뛰고 2–4 만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
+  4. glTF 원본(`.gltf` · `.glb` · `.vrm`) 안의 곁 파일 상대 `uri` 를 옮긴 자리로 고친다(원본의 바이트가 바뀌므로 다음 임포트가 그 모델을 다시 임포트한다).
+  5. 작업 트리 전체를 검사해 끊어진 참조가 남았으면 알린다(실패 코드).
+`--resume` 은 파일 옮기기와 4 를 건너뛰고 나머지만 다시 돈다 — 규칙을 넓힌 뒤 이미 옮긴 자리에 적용한다(바꾸기는 모두 정확한 접두라 두 번 돌아도 같다).
 산출물 곁 `import.stamp` 는 옛 원본 id 를 적고 있어 다음 임포트가 옮긴 원본을 다시 임포트한다.
 """
 
@@ -45,6 +46,7 @@ from common.golden_names import (GOLDEN_ROOT, IMAGE_SUFFIX, META_SCENARIO_KEY, M
                                  read_scenario_name_text)
 from assets.asset_guid import (CONTENT_FOLDERS, CONTENT_ROOTS, META_EXTENSION, find_asset_id, find_import_source_content_id, make_import_source_id, make_meta_text, make_output_id,
                                make_source_disk_path, parse_meta)
+from assets.gltf_links import GLTF_SUFFIXES, find_missing_targets, rewrite_links
 from assets.asset_reference_scan import (FieldConfig, RewriteRules, find_working_tree_reference_problems, extract_references, is_referrer, REDIRECT_FILE_NAME, load_config,
                                          rewrite_asset_path, rewrite_config_patterns)
 
@@ -424,6 +426,26 @@ def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
         os.unlink(spec.name)
 
 
+def rewrite_gltf_sources(root: Path, list_move: list[tuple[str, str]]) -> None:
+    """옮긴 뒤 디스크의 glTF 원본마다 곁 파일 `uri` 를 고친다 — 원본이 그대로여도 텍스처가 옮겨 가면 어긋난다."""
+    map_moved = dict(list_move)
+    map_origin = {new_path: old_path for old_path, new_path in list_move}
+    for path in list_tree_files(root, CONTENT_FOLDERS):
+        if not path.endswith(GLTF_SUFFIXES):
+            continue
+        data = (root / path).read_bytes()
+        rewritten = rewrite_links(map_origin.get(path, path), path, data, map_moved)
+        if rewritten != data:
+            (root / path).write_bytes(rewritten)
+            print(f"  [glTF uri] {path}")
+
+
+def find_gltf_problems(root: Path) -> list[str]:
+    """곁 파일이 없는 glTF 원본."""
+    return [f"{path}: glTF uri 가 가리키는 '{target}' 가 없다" for path in sorted(list_tree_files(root, CONTENT_FOLDERS)) if path.endswith(GLTF_SUFFIXES)
+            for target in find_missing_targets(path, (root / path).read_bytes(), lambda target: (root / target).is_file())]
+
+
 def rewrite_tracked_files(root: Path, config: FieldConfig, plan: MovePlan, dry_run: bool) -> None:
     """추적 파일을 한 번만 돌며 참조 칸 · 코드 리터럴 · 골든 메타 · 시나리오 이름을 고친다."""
     rules = RewriteRules(plan.list_rule)
@@ -534,12 +556,13 @@ class MoveAssetCommand(Command):
         print(f"[move-asset] {len(list_pair)} 쌍, 옮길 파일 {len(plan.list_moved())} 개")
         if not args.dry_run:
             apply_file_moves(root, plan.list_moved())
+            rewrite_gltf_sources(root, plan.list_moved())
         rewrite_tracked_files(root, config, plan, args.dry_run)
         if args.dry_run:
             return ExitCode.PASSED
 
         report_leftovers(root, plan.list_leftover)
-        list_problem = find_working_tree_reference_problems(root)
+        list_problem = find_working_tree_reference_problems(root) + find_gltf_problems(root)
         for problem in list_problem:
             print(f"  - {problem}")
         if list_problem:
