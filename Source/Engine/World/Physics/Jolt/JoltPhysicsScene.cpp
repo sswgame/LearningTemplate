@@ -1741,7 +1741,7 @@ namespace sw
             const uint64 pairKey = ( static_cast<uint64>( indexA ) << 32u ) | indexB;
             outListConstraint.push_back( SimulationConstraint{ indexA, indexB, mapOrdinal[pairKey]++, pConstraint } );
         };
-        _joints.forEachHandle( [&findIndex, &add]( auto /*joint*/, const JointRecord& record )
+        _joints.forEachHandle( [&findIndex, &add]( SlotHandle /*joint*/, const JointRecord& record )
         {
             uint32 indexA = 0;
             uint32 indexB = 0;
@@ -1780,12 +1780,12 @@ namespace sw
 
     void JoltPhysicsScene::collectJointedBodies( unordered_set<uint64>& outSetBody ) const
     {
-        _joints.forEachHandle( [&outSetBody]( auto /*joint*/, const JointRecord& record )
+        _joints.forEachHandle( [&outSetBody]( SlotHandle /*joint*/, const JointRecord& record )
         {
             outSetBody.insert( record._bodyA.packed() );
             outSetBody.insert( record._bodyB.packed() );
         } );
-        _vehicles.forEachConstraint( [&outSetBody]( PhysicsBodyHandle chassis, const auto* /*constraint*/ )
+        _vehicles.forEachConstraint( [&outSetBody]( PhysicsBodyHandle chassis, const JPH::Constraint* /*constraint*/ )
         { outSetBody.insert( chassis.packed() ); } );
     }
 

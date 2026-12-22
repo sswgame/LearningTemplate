@@ -1042,7 +1042,7 @@ SW_TEST_CASE( StringTest, FixedStringOperatorPlusWithCStringLhs )
     SW_EXPECT_EQUAL( 5u, rhs.size() );
 
     // C 문자열 좌측 덧셈: "Hello " + rhs
-    auto combined = "Hello " + rhs;
+    sw::fixed_string<32> combined = "Hello " + rhs;
     SW_EXPECT_EQUAL( sw::string( "Hello World" ), sw::string( combined.c_str() ) );
     SW_EXPECT_EQUAL( 11u, combined.size() );
 }

@@ -259,7 +259,7 @@ namespace
             settings._requestBurstPerAccount                     = 1000000;
             settings._maxPendingCallsPerService                  = 100000;
             {
-                const auto result = server._host.initialize( server._transport.get(), settings );
+                const expected<void> result = server._host.initialize( server._transport.get(), settings );
                 SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
             }
         }
@@ -451,7 +451,7 @@ SW_TEST_CASE( TradeServiceTest, CraftedValuesAreRefused )
     // 거래 번호 0 은 공통 범주(kNotFound · kInvalidRequest)로 끝나 빈 답(_result 기본값 Ok)이 온다 — 응답 오류 코드로도 판정한다.
     const TradeReply zeroLock = rig.lock( kBobSlot, 0 );
     SW_EXPECT_TRUE( rig._response._errorCode != OnlineError::kOk || zeroLock._result != TradeResult::Ok );
-    const auto carolLock = rig.lock( kCarolSlot, tradeID );
+    const TradeReply carolLock = rig.lock( kCarolSlot, tradeID );
     SW_EXPECT_TRUE( carolLock._result == TradeResult::NotParty );
     SW_EXPECT_EQUAL( uint64( 0 ), carolLock._snapshot._tradeID ); // 권한 실패 응답에 남의 거래 내용이 없다(감사 O-4)
     SW_EXPECT_TRUE( rig.offer( kCarolSlot, tradeID, "cur.gold", 1 )._result == TradeResult::NotParty );

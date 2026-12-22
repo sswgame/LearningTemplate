@@ -84,7 +84,7 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
     const AbsolutePath packPath = test::makeScratchPath( "patch_2.pack" );
-    const auto         written  = Util::writeSignedPack( packPath, provider );
+    const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
 
@@ -118,7 +118,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
     const AbsolutePath packPath = test::makeScratchPath( "patch_3.pack" );
-    const auto         written  = Util::writeSignedPack( packPath, provider );
+    const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
 
@@ -226,7 +226,7 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
     {
         test::FakeNetSecurityProvider provider;
         provider._bHashOk  = SW_TRUE;
-        const auto written = Util::writeSignedPack( packPath, provider );
+        const optional<PackWriteResult> written = Util::writeSignedPack( packPath, provider );
         SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
         const PackIndexTrust trust{ provider, *written->_indexDigest };
         SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
@@ -249,7 +249,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     test::FakeNetSecurityProvider provider;
     provider._bHashOk           = SW_TRUE;
     const AbsolutePath packPath = test::makeScratchPath( "patch_6.pack" );
-    const auto         written  = Util::writeSignedPack( packPath, provider );
+    const optional<PackWriteResult> written  = Util::writeSignedPack( packPath, provider );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust trust{ provider, *written->_indexDigest };
     PackReader           reader;
@@ -316,7 +316,7 @@ SW_TEST_CASE( PackPatchTest, SecondTrustProviderIsRefusedUntilTheFirstRetires )
     test::FakeNetSecurityProvider second;
     first._bHashOk     = SW_TRUE;
     second._bHashOk    = SW_TRUE;
-    const auto written = Util::writeSignedPack( packPath, first );
+    const optional<PackWriteResult> written = Util::writeSignedPack( packPath, first );
     SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
     const PackIndexTrust firstTrust{ first, *written->_indexDigest };
     const PackIndexTrust secondTrust{ second, *written->_indexDigest };

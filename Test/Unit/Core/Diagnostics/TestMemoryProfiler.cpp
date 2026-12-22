@@ -43,23 +43,23 @@ SW_TEST_CASE( MemoryProfilerTest, BasicTracking )
     profiler.setTrackingEnabled( true );
     profiler.setDetailedTrackingEnabled( true );
 
-    const auto& beforeStats  = profiler.getStats( MemoryTag::Game );
+    const MemoryProfileStats& beforeStats  = profiler.getStats( MemoryTag::Game );
     uint64      initialBytes = beforeStats._currentAllocatedBytes;
 
     void*                  dummyPtr = reinterpret_cast<void*>( 0x12345678 );
     const AllocationRecord born     = profiler.recordAllocation( dummyPtr, 1024, MemoryTag::Game );
 
-    const auto& afterStats = profiler.getStats( MemoryTag::Game );
+    const MemoryProfileStats& afterStats = profiler.getStats( MemoryTag::Game );
     uint64      afterBytes = afterStats._currentAllocatedBytes;
 
     SW_EXPECT_TRUE( afterBytes > initialBytes );
 
-    auto topStacks = profiler.getTopCallStacks();
+    vector<CallStackAllocationStats> topStacks = profiler.getTopCallStacks();
     SW_EXPECT_FALSE( topStacks.empty() );
 
     profiler.recordFree( dummyPtr, 1024, MemoryTag::Game, born );
 
-    const auto& finalStats = profiler.getStats( MemoryTag::Game );
+    const MemoryProfileStats& finalStats = profiler.getStats( MemoryTag::Game );
     SW_EXPECT_EQUAL( initialBytes, finalStats._currentAllocatedBytes );
 
     profiler.shutdown();

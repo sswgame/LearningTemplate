@@ -708,7 +708,7 @@ SW_TEST_CASE( MetroidvaniaDuelistTest, DuelistDeterminism )
 
     constexpr int32 kStepCount = 160;
     constexpr int32 kSavedStep = kStepCount / 2;
-    const auto&     rOther     = other.get();
+    const sw::MetroidvaniaDuelist& rOther     = other.get();
     for ( int32 stepIndex = 0; stepIndex < kStepCount; ++stepIndex )
     {
         step( first.get(), rOther, stepIndex );

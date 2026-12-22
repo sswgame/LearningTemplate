@@ -196,7 +196,7 @@ namespace
                 writer.valueString( claims._name );
             }
             writer.endObject();
-            const auto payload = writer.finish();
+            const optional<JSONText> payload = writer.finish();
             SW_EXPECT_TRUE( payload.has_value() );
             string compact;
             if ( payload.has_value() )

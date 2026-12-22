@@ -56,20 +56,20 @@ SW_TEST_CASE( ObserverSlotTest, SecondBindDoesNotOverwrite )
     sw::ObserverSlot<ObserverSlotTestInternal> slot;
     ObserverSlotTestInternal                   first;
     ObserverSlotTestInternal                   second;
-    const auto                                 firstRegistration = slot.bind( &first );
+    const sw::ObserverSlot<ObserverSlotTestInternal>::Subscription firstRegistration = slot.bind( &first );
     SW_REQUIRE_TRUE( firstRegistration.isActive() );
 
     {
         sw::test::ScopedAssertCapture capture;
         SW_EXPECT_LOG( SW_ASSERT_LOG_ID ); // 이중 등록 단언은 이 테스트가 보려는 대상이다(배포 구성에서도 보고는 남는다)
-        const auto secondRegistration = slot.bind( &second );
+        const sw::ObserverSlot<ObserverSlotTestInternal>::Subscription secondRegistration = slot.bind( &second );
         SW_EXPECT_FALSE( secondRegistration.isActive() );
         if ( sw::test::ScopedAssertCapture::kAssertsAreActive )
             SW_EXPECT_EQUAL( 1u, capture.getCount() );
     }
     SW_EXPECT_TRUE( slot.get() == &first );
 
-    const auto quietRegistration = slot.tryBind( &second );
+    const sw::ObserverSlot<ObserverSlotTestInternal>::Subscription quietRegistration = slot.tryBind( &second );
     SW_EXPECT_FALSE( quietRegistration.isActive() );
     SW_EXPECT_TRUE( slot.get() == &first );
 }
@@ -83,8 +83,8 @@ SW_TEST_CASE( ObserverSlotTest, MovedAndStaleRegistrationsReleaseOnlyTheirOwnVal
     ObserverSlotTestInternal                   first;
     ObserverSlotTestInternal                   second;
 
-    auto registration = slot.bind( &first );
-    auto moved        = std::move( registration );
+    sw::ObserverSlot<ObserverSlotTestInternal>::Subscription registration = slot.bind( &first );
+    sw::ObserverSlot<ObserverSlotTestInternal>::Subscription moved        = std::move( registration );
     SW_EXPECT_FALSE( registration.isActive() ); // NOLINT(bugprone-use-after-move) 옮긴 뒤 빈 토큰인지가 계약이다
     SW_EXPECT_TRUE( moved.isActive() );
     registration.reset(); // 빈 토큰의 해제는 칸을 건드리지 않는다
@@ -93,7 +93,7 @@ SW_TEST_CASE( ObserverSlotTest, MovedAndStaleRegistrationsReleaseOnlyTheirOwnVal
     moved.reset();
     SW_EXPECT_NULL( slot.get() );
 
-    auto secondRegistration = slot.bind( &second );
+    sw::ObserverSlot<ObserverSlotTestInternal>::Subscription secondRegistration = slot.bind( &second );
     moved.reset(); // 이미 빈 토큰 — 두 번 풀어도 새 값을 지우지 않는다
     SW_EXPECT_TRUE( slot.get() == &second );
     SW_EXPECT_FALSE( slot.bind( nullptr ).isActive() ); // nullptr 는 빈 토큰이고 단언도 아니다

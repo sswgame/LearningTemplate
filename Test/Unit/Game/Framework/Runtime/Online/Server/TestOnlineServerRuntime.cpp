@@ -421,7 +421,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitsStartInOrderShareInterfacesAndStopI
     {
         OnlineServerRuntime runtime;
         {
-            const auto result = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+            const expected<void> result = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
             SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
         }
         SW_EXPECT_EQUAL( runtime.getListenPort(), uint16( 7451 ) );
@@ -453,7 +453,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingRequiredKitStopsStartup )
 {
     {
         OnlineServerRuntime runtime;
-        const auto          failed1 = runtime.initialize( makeSettings( { ConsumerTestKit::kName } ), UnixMilliseconds{ 1000 } );
+        const expected<void> failed1 = runtime.initialize( makeSettings( { ConsumerTestKit::kName } ), UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
         error1Builder.appendFormat( "%#", failed1.error() );
@@ -470,7 +470,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MemoryCacheLinkDelayStopsStartup )
     OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
     settings._cacheLinkDelay         = Duration::fromMilliseconds( 40 );
     OnlineServerRuntime runtime;
-    const auto          failed = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+    const expected<void> failed = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed.has_value() );
     StringBuilder<constant::buffer::kMax512> errorBuilder;
     errorBuilder.appendFormat( "%#", failed.error() );
@@ -510,13 +510,13 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationListCollectsEveryListedPr
     const OnlineServerKitRegistrar<ImplementationListTestKit>                     receiver{ ImplementationListTestKit::kName };
     {
         OnlineServerRuntime runtime;
-        const auto          result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitB::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
+        const expected<void> result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitB::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
         runtime.shutdown();
     }
     {
         OnlineServerRuntime runtime;
-        const auto          result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
+        const expected<void> result = runtime.initialize( makeSettings( { ImplementationListTestKit::kName, TestImplementationKitA::kName } ), UnixMilliseconds{ 1000 } );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
         runtime.shutdown();
     }
@@ -535,7 +535,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ImplementationFromAnUnlistedKitStopsSta
     const OnlineServerKitRegistrar<ImplementationTestKit<TestImplementationKitOther>> other{ TestImplementationKitOther::kName };
     {
         OnlineServerRuntime runtime;
-        const auto          failed = runtime.initialize( makeSettings( { TestImplementationKitOther::kName } ), UnixMilliseconds{ 1000 } );
+        const expected<void> failed = runtime.initialize( makeSettings( { TestImplementationKitOther::kName } ), UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed.has_value() );
         StringBuilder<constant::buffer::kMax512> errorBuilder;
         errorBuilder.appendFormat( "%#", failed.error() );
@@ -552,7 +552,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, RequiredInterfaceTheProviderDidNotExpos
     const OnlineServerKitRegistrar<NeedsSilentTestKit> needsSilent{ NeedsSilentTestKit::kName };
     {
         OnlineServerRuntime runtime;
-        const auto          failed1 = runtime.initialize( makeSettings( { NeedsSilentTestKit::kName, SilentTestKit::kName } ), UnixMilliseconds{ 1000 } );
+        const expected<void> failed1 = runtime.initialize( makeSettings( { NeedsSilentTestKit::kName, SilentTestKit::kName } ), UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
         error1Builder.appendFormat( "%#", failed1.error() );
@@ -576,7 +576,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, UnorderedInterfaceIsFoundAtStartWithout
     {
         OnlineServerRuntime runtime;
         {
-            const auto result = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+            const expected<void> result = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
             SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
         }
         runtime.shutdown();
@@ -596,7 +596,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitInitializeFailureSkipsItsOwnShutdown
         OnlineServerRuntimeDesc settings                           = makeSettings( { ProviderTestKit::kName, ConsumerTestKit::kName } );
         settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "init" })";
         OnlineServerRuntime runtime;
-        const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+        const expected<void> failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
         error1Builder.appendFormat( "%#", failed1.error() );
@@ -615,7 +615,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitInitializeFailureSkipsItsOwnShutdown
 SW_TEST_CASE_F( OnlineServerRuntimeTest, UnknownKitStopsStartup )
 {
     OnlineServerRuntime runtime;
-    const auto          failed1 = runtime.initialize( makeSettings( { ProviderTestKit::kName, "test.missing" } ), UnixMilliseconds{ 1000 } );
+    const expected<void> failed1 = runtime.initialize( makeSettings( { ProviderTestKit::kName, "test.missing" } ), UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );
@@ -634,7 +634,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, KitStartFailureUnwindsEveryKit )
         settings._config._mapKit[string( ConsumerTestKit::kName )] = R"({ "_failStage": "start" })";
         settings._listenAddress                                    = NetAddress::makeLoopback( 7452 );
         OnlineServerRuntime runtime;
-        const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+        const expected<void> failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
         error1Builder.appendFormat( "%#", failed1.error() );
@@ -657,7 +657,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingClockStopsStartup )
     OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
     settings._pClock                 = nullptr;
     OnlineServerRuntime runtime;
-    const auto          failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+    const expected<void> failed1 = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );
@@ -673,7 +673,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingMetricRegistryStopsStartup )
     OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
     settings._pMetricRegistry        = nullptr;
     OnlineServerRuntime runtime;
-    const auto          failed = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
+    const expected<void> failed = runtime.initialize( settings, UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed.has_value() );
     SW_EXPECT_TRUE( sw::string( failed.error().message() ).find( "_pMetricRegistry" ) != string::npos );
     SW_EXPECT_FALSE( runtime.isInitialized() );
@@ -684,7 +684,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MissingMetricRegistryStopsStartup )
 SW_TEST_CASE_F( OnlineServerRuntimeTest, EmptyKitListStopsStartup )
 {
     OnlineServerRuntime runtime;
-    const auto          failed1 = runtime.initialize( makeSettings( {} ), UnixMilliseconds{ 1000 } );
+    const expected<void> failed1 = runtime.initialize( makeSettings( {} ), UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );
@@ -703,7 +703,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerNeedsTheKitOfASharedInterfac
     SW_EXPECT_EQUAL( string_view( kit.getMultiServerKits()[0] ), string_view( ITestSilent::kProviderKit ) );
     {
         OnlineServerRuntime runtime;
-        const auto          started = runtime.initialize( makeSettings( { OptionalSharedTestKit::kName } ), UnixMilliseconds{ 1000 } );
+        const expected<void> started = runtime.initialize( makeSettings( { OptionalSharedTestKit::kName } ), UnixMilliseconds{ 1000 } );
         SW_REQUIRE_TRUE_MSG( started.has_value(), started.has_value() ? std::string_view{} : started.error().message() );
         runtime.shutdown();
     }
@@ -714,7 +714,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerNeedsTheKitOfASharedInterfac
         OnlineServerRuntimeDesc settings = makeSettings( { OptionalSharedTestKit::kName } );
         settings._config._topology       = OnlineServerTopology::MultiServer;
         OnlineServerRuntime runtime;
-        const auto          failed = runtime.initialize( std::move( settings ), UnixMilliseconds{ 1000 } );
+        const expected<void> failed = runtime.initialize( std::move( settings ), UnixMilliseconds{ 1000 } );
         SW_REQUIRE_FALSE( failed.has_value() );
         StringBuilder<constant::buffer::kMax512> error;
         error.appendFormat( "%#", failed.error() );
@@ -730,7 +730,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, MultiServerRefusesProcessLocalStores )
     OnlineServerRuntimeDesc settings = makeSettings( { ProviderTestKit::kName } );
     settings._config._topology       = OnlineServerTopology::MultiServer;
     OnlineServerRuntime runtime;
-    const auto          failed = runtime.initialize( std::move( settings ), UnixMilliseconds{ 1000 } );
+    const expected<void> failed = runtime.initialize( std::move( settings ), UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed.has_value() );
     StringBuilder<constant::buffer::kMax512> error;
     error.appendFormat( "%#", failed.error().message() );
@@ -744,7 +744,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, EmptyDriverStopsStartup )
     OnlineServerRuntimeDesc noStore = makeSettings( { ProviderTestKit::kName } );
     noStore._store._driver.clear();
     OnlineServerRuntime runtime;
-    const auto          failed1 = runtime.initialize( std::move( noStore ), UnixMilliseconds{ 1000 } );
+    const expected<void> failed1 = runtime.initialize( std::move( noStore ), UnixMilliseconds{ 1000 } );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );
@@ -768,7 +768,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
 
     OnlineServerConfig      onlineConfig;
     OnlineServerRuntimeDesc settings;
-    const auto              failed1 = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings ); // 이름을 적지 않았다
+    const expected<void>    failed1 = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings ); // 이름을 적지 않았다
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );
@@ -777,7 +777,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
 
     onlineConfig._storeName = "missing";
     onlineConfig._cacheName = "local";
-    const auto failed2      = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
+    const expected<void> failed2 = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
     SW_REQUIRE_FALSE( failed2.has_value() );
     StringBuilder<constant::buffer::kMax512> error2Builder;
     error2Builder.appendFormat( "%#", failed2.error() );
@@ -786,7 +786,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
 
     onlineConfig._storeName = "local";
     onlineConfig._cacheName = "";
-    const auto failed3      = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
+    const expected<void> failed3 = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
     SW_REQUIRE_FALSE( failed3.has_value() );
     StringBuilder<constant::buffer::kMax512> error3Builder;
     error3Builder.appendFormat( "%#", failed3.error() );
@@ -799,7 +799,7 @@ SW_TEST_CASE_F( OnlineServerRuntimeTest, ResolveStoresNeedsNamedEntries )
     SW_EXPECT_EQUAL( string( OnlineServerStoreDesc::kMemoryDriverName ), settings._cache._driver );
 
     serverConfig._mapCache["local"]._linkDelay = Duration::fromMilliseconds( 40 ); // memory 캐시에는 늦출 링크가 없다 — 말없이 버리지 않고 거절한다
-    const auto failed4                         = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
+    const expected<void> failed4               = OnlineServerRuntime::resolveStores( serverConfig, onlineConfig, settings );
     SW_REQUIRE_FALSE( failed4.has_value() );
     StringBuilder<constant::buffer::kMax512> error4Builder;
     error4Builder.appendFormat( "%#", failed4.error() );

@@ -37,7 +37,7 @@ namespace
             writer.valueFloat( *issuedAtSeconds );
         }
         writer.endObject();
-        auto text = writer.finish();
+        sw::optional<sw::JSONText> text = writer.finish();
         SW_EXPECT_TRUE( text.has_value() );
         return std::move( *text );
     }

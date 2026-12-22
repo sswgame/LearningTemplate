@@ -41,7 +41,7 @@ SW_TEST_CASE( EditorNetPlayServerArgumentsTest, TokenTravelsOnStandardInputOnly 
     {
         SW_EXPECT_TRUE( line.find( "0123abcd" ) == string::npos );
     }
-    for ( const auto& line : console.getOutput() )
+    for ( const DevConsoleLine& line : console.getOutput() )
     {
         SW_EXPECT_TRUE( line._text.find( "0123abcd" ) == string::npos );
     }

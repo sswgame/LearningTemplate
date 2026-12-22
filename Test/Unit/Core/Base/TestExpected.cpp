@@ -144,12 +144,12 @@ SW_TEST_CASE( ExpectedTest, VoidSpecialization )
 
 SW_TEST_CASE( ExpectedTest, Chaining )
 {
-    const auto doubled = parseDigit( '4' ).transform( []( int32 value )
+    const sw::expected<int32> doubled = parseDigit( '4' ).transform( []( int32 value )
     { return value * 2; } );
     SW_REQUIRE_TRUE( doubled.has_value() );
     SW_EXPECT_EQUAL( *doubled, 8 );
 
-    const auto chained = parseDigit( '3' ).and_then( []( int32 value ) -> sw::expected<int32>
+    const sw::expected<int32> chained = parseDigit( '3' ).and_then( []( int32 value ) -> sw::expected<int32>
     {
         if ( value < 5 )
             return sw::unexpected( sw::Error{ sw::ErrorKind::InvalidArgument, "too small" } );
@@ -158,7 +158,7 @@ SW_TEST_CASE( ExpectedTest, Chaining )
     SW_REQUIRE_FALSE( chained.has_value() );
     SW_EXPECT_TRUE( chained.error().message() == "too small" );
 
-    const auto passedError = parseDigit( 'q' ).transform( []( int32 value )
+    const sw::expected<int32> passedError = parseDigit( 'q' ).transform( []( int32 value )
     { return value + 1; } );
     SW_EXPECT_TRUE( passedError.error().message() == "not a digit" );
 

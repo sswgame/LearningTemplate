@@ -413,8 +413,8 @@ SW_TEST_CASE( LocalizationManagerTest, LanguageCodeIsReturnedByValue )
     (void)loc.setCurrentLanguage( "ko_KR" );
     loc.setFallbackLanguage( "en_US" );
 
-    const auto& heldCurrent  = loc.getCurrentLanguage();
-    const auto& heldFallback = loc.getFallbackLanguage();
+    const string& heldCurrent  = loc.getCurrentLanguage();
+    const string& heldFallback = loc.getFallbackLanguage();
 
     (void)loc.setCurrentLanguage( sw::string( 4096, 'a' ) );
     loc.setFallbackLanguage( sw::string( 4096, 'b' ) );

@@ -938,7 +938,7 @@ namespace sw::test
         {
             if ( bExclude )
                 return; // 빼기 패턴은 맞는 케이스가 없어도 된다(뺄 것이 없을 뿐이다)
-            const auto& listCase = registry._registration.getItems();
+            const vector<const TestCaseRegistration*>& listCase = registry._registration.getItems();
             const bool  bMatched = std::any_of( listCase.begin(), listCase.end(), [pattern]( const TestCaseRegistration* pCase )
              { return pCase->_bChildRole == false && matchesFilter( pattern, pCase->_pName, pCase->_params._tags ); } );
             if ( bMatched == false )

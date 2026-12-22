@@ -201,7 +201,7 @@ namespace
             if ( type == HTTP2FrameType::Headers )
             {
                 {
-                    const auto result = peer._decoder.decode( pBody, header._length, peer._mapStream[header._streamID]._listHeader );
+                    const expected<void> result = peer._decoder.decode( pBody, header._length, peer._mapStream[header._streamID]._listHeader );
                     SW_EXPECT_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
                 }
             }
@@ -515,7 +515,7 @@ SW_TEST_CASE_F( PushEndToEndTest, BadSettingsStopAssembly )
 {
     SW_EXPECT_LOG( "Server.SecretNotSet" );
     _apnsEnv.reset();
-    const auto failed1 = assemble();
+    const expected<void> failed1 = assemble();
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );
@@ -573,7 +573,7 @@ SW_TEST_CASE( PushKitAssemblyTest, KitParamsSelectTheProviders )
 
     {
         test::OnlineRuntimeFixture noTrust;
-        const auto                 failed1 = noTrust.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( "" ), now );
+        const expected<void>       failed1 = noTrust.fromConfig( test::OnlineRuntimeFixture::withServerBaseSettings( kServerJSON ), makeOnlineJSON( "" ), now );
         SW_REQUIRE_FALSE( failed1.has_value() );
         StringBuilder<constant::buffer::kMax512> error1Builder;
         error1Builder.appendFormat( "%#", failed1.error() );

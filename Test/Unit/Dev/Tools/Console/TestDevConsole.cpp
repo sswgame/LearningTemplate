@@ -123,7 +123,7 @@ SW_TEST_CASE( DevConsoleTest, SecretVariableStaysOutOfHistoryAndOutput )
     {
         SW_EXPECT_EQUAL( arrHistory[lineIndex], console.getHistory()[lineIndex] );
     }
-    for ( const auto& line : console.getOutput() )
+    for ( const DevConsoleLine& line : console.getOutput() )
     {
         SW_EXPECT_TRUE( line._text.find( "hunter2" ) == string::npos );
     }

@@ -56,7 +56,7 @@ namespace sw
         bool isAttachedTo( PhysicsBodyHandle body ) const
         {
             bool bAttached = false;
-            _vehicles.forEachHandle( [&bAttached, body]( auto /*handle*/, const Record& record )
+            _vehicles.forEachHandle( [&bAttached, body]( SlotHandle /*handle*/, const Record& record )
             { bAttached = bAttached || record._chassis == body; } );
             return bAttached;
         }
@@ -64,7 +64,7 @@ namespace sw
         template <typename TFunction>
         void forEachConstraint( TFunction&& function ) const
         {
-            _vehicles.forEachHandle( [&function]( auto /*handle*/, const Record& record )
+            _vehicles.forEachHandle( [&function]( SlotHandle /*handle*/, const Record& record )
             { function( record._chassis, record._pConstraint.GetPtr() ); } );
         }
         /** @brief 모든 차를 시스템에서 빼고 지웁니다(씬이 바디를 지우기 전에 부른다). */

@@ -128,7 +128,7 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileFailingQueuedCallsGetsNo
     settings._serverAddress                    = NetAddress::makeLoopback( 1 ); // 평문은 루프백에만 맺는다 — 서버는 없다
     settings._transportSettings._ioThreadCount = 0;                             // 루프백 전송은 IO 스레드를 두지 않는다
     {
-        const auto result = client.initialize( transport.get(), settings );
+        const expected<void> result = client.initialize( transport.get(), settings );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() ); // 서버가 없다 — 요청은 모인다
     }
 
@@ -157,7 +157,7 @@ SW_TEST_CASE( OnlineServiceClientTest, QueuedCallsPastDeadlineAreFailedOnceEvenW
     settings._serverAddress                    = NetAddress::makeLoopback( 1 ); // 서버는 없다 — 요청은 모인다
     settings._transportSettings._ioThreadCount = 0;
     {
-        const auto result = client.initialize( transport.get(), settings );
+        const expected<void> result = client.initialize( transport.get(), settings );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
 
@@ -194,7 +194,7 @@ SW_TEST_CASE( OnlineServiceClientTest, KitDestroyedWhileDeadlineNotifyGetsNoMore
     settings._serverAddress                    = NetAddress::makeLoopback( 1 );
     settings._transportSettings._ioThreadCount = 0;
     {
-        const auto result = client.initialize( transport.get(), settings );
+        const expected<void> result = client.initialize( transport.get(), settings );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
 
@@ -329,7 +329,7 @@ SW_TEST_CASE( OnlineServiceClientTest, PlaintextToANonLoopbackAddressIsRefused )
     OnlineServiceClientDesc      settings{ OnlineClientSecurity::plaintextLoopback(), OnlineRetryPolicy::none() };
     SW_REQUIRE_TRUE( NetAddress::parse( "203.0.113.7", 7780, settings._serverAddress ) ); // 문서용 주소(TEST-NET-3)
     settings._transportSettings._ioThreadCount = 0;
-    const auto failed1                         = client.initialize( transport.get(), settings );
+    const expected<void> failed1               = client.initialize( transport.get(), settings );
     SW_REQUIRE_FALSE( failed1.has_value() );
     StringBuilder<constant::buffer::kMax512> error1Builder;
     error1Builder.appendFormat( "%#", failed1.error() );

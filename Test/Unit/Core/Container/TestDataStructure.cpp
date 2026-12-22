@@ -704,7 +704,7 @@ SW_TEST_CASE( DataStructureTest, SpinLockMutualExclusion )
         } );
     }
 
-    for ( auto& worker : listWorkers )
+    for ( sw::thread& worker : listWorkers )
     {
         worker.join();
     }
@@ -812,7 +812,7 @@ SW_TEST_CASE( DataStructureTest, WorkStealingDequeMultiThreadStress )
 
     bProducerDone.store( true, std::memory_order_release );
 
-    for ( auto& stealer : listStealers )
+    for ( sw::thread& stealer : listStealers )
     {
         stealer.join();
     }
@@ -982,12 +982,12 @@ SW_TEST_CASE( DataStructureTest, ConcurrentQueueMPMCStress )
         } );
     }
 
-    for ( auto& producer : listProducer )
+    for ( sw::thread& producer : listProducer )
     {
         producer.join();
     }
 
-    for ( auto& consumer : listConsumer )
+    for ( sw::thread& consumer : listConsumer )
     {
         consumer.join();
     }
@@ -1085,11 +1085,11 @@ SW_TEST_CASE( DataStructureTest, RuntimeCapacityConcurrentQueueMPMCStress )
             activeProducers.fetch_sub( 1, std::memory_order_release );
         } );
     }
-    for ( auto& producer : listProducer )
+    for ( sw::thread& producer : listProducer )
     {
         producer.join();
     }
-    for ( auto& consumer : listConsumer )
+    for ( sw::thread& consumer : listConsumer )
     {
         consumer.join();
     }
