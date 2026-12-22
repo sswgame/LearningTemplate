@@ -266,4 +266,28 @@ SW_TEST_CASE( EditorNodeGraphRulesTest, UnreachableNodesAreFoundFromTheStart )
     SW_EXPECT_EQUAL( size_t{ 5 }, listIssue.size() ); // 시작이 없으면 아무것도 돌지 않는다
 }
 
+/**
+ * @brief [EditorNodeGraphRulesTest] 노드 id 표는 같은 이름의 노드가 옛 id 를 옛 순서대로 한 번씩 이어 받고, 모자란 노드 · 새 이름은 새 id 를 받는다
+ */
+SW_TEST_CASE( EditorNodeGraphRulesTest, NodeIDTableKeepsIDsOfSameNamesInOrder )
+{
+    EditorGraphNodeIDTable table;
+    table.rebuild( { "a", "b", "a" } );
+    const uint32 firstA  = table.getID( 0 );
+    const uint32 nodeB   = table.getID( 1 );
+    const uint32 secondA = table.getID( 2 );
+    SW_REQUIRE_TRUE( firstA != secondA );
+
+    table.rebuild( { "b", "a", "c", "a", "a" } );
+    SW_EXPECT_EQUAL( nodeB, table.getID( 0 ) );
+    SW_EXPECT_EQUAL( firstA, table.getID( 1 ) ); // 같은 이름은 옛 순서대로 받는다
+    SW_EXPECT_EQUAL( secondA, table.getID( 3 ) );
+    const uint32 newC     = table.getID( 2 );
+    const uint32 extraA   = table.getID( 4 );
+    const bool   bCIsNew  = newC != firstA && newC != secondA && newC != nodeB;
+    const bool   bExtraIsNew = extraA != firstA && extraA != secondA && extraA != nodeB && extraA != newC;
+    SW_EXPECT_TRUE( bCIsNew );
+    SW_EXPECT_TRUE( bExtraIsNew ); // 옛 id 가 모자라면 새 id 다
+}
+
 SW_TEST_FILE_END()

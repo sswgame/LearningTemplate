@@ -78,10 +78,8 @@ namespace sw::editor
         /** @brief dirty 이면 revertDocument() 를 호출하고 dirty 를 지웁니다. */
         void discardDirtyDocument()
         {
-            if ( isDocumentDirty() == false )
-                return;
-            revertDocument();
-            clearDocumentDirty();
+            if ( isDocumentDirty() )
+                revertDocumentAndClearDirty();
         }
         /**
          * @brief 연 에셋 파일의 에셋 id 입니다. 연 경로가 없는 문서(`EditorStateDocumentPanel`)와 아직 연 문서가 없는 패널은 빈 글입니다.

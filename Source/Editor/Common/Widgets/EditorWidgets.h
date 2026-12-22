@@ -621,8 +621,9 @@ namespace sw::editor
         /**
          * @brief 이름표를 칸 앞(왼쪽)에 둔 콤보를 엽니다. 열렸으면 범위 끝에서 닫힌다. 폭은 부르는 쪽이 `SetNextItemWidth` 로 정합니다(이름표 뒤 칸에 걸린다).
          * @details `ImGui::BeginCombo( "Name###id" )` 는 이름표를 오른쪽에 붙여 다음 칸의 이름처럼 읽혔다(Packaging "Client [v] Target Empty [v]"). id 는 @p pLabel 전체에서 뽑는다.
+         *          @p pTextColor 가 있으면 이름표와 닫힌 칸의 글만 그 색으로 그린다(경고 · 오류 표시. 펼친 목록은 기본 색이다).
          */
-        [[nodiscard]] static EditorMenuScope beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0 );
+        [[nodiscard]] static EditorMenuScope beginCombo( const utf8* pLabel, const utf8* pPreview, int32 flags = 0, const Color* pTextColor = nullptr );
         /**
          * @brief @p listColumn 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 범위 끝에서 닫힌다. @p flags 는 `ImGuiTableFlags_` 값입니다.
          * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
@@ -843,7 +844,7 @@ namespace sw::editor
         [[nodiscard]] static EditorPopupScope beginCenteredModal( const utf8* pPopupID );
 
         /**
-         * @brief Save / Don't Save / Cancel 모달을 그립니다. 버튼이 눌리기 전에는 None 입니다.
+         * @brief Save / Don't Save / Cancel 모달을 그립니다. 닫혀 있으면 엽니다(부르는 동안 확인을 기다리는 것이다). 버튼이 눌리기 전에는 None 입니다.
          */
         static EditorUnsavedChoice drawUnsavedChangesModal( const utf8* pPopupID, const utf8* pMessage );
 

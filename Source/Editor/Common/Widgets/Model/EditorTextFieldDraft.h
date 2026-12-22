@@ -26,7 +26,7 @@ namespace sw::editor
                 return _activeText;
             if ( fieldID == _leavingID )
                 return _leavingText;
-            _shownText = string( value );
+            _shownText = value; // 임시 글을 짓지 않고 저장 공간을 다시 쓴다(치지 않는 칸마다 프레임마다 온다)
             return _shownText;
         }
         /** @brief 칸 @p fieldID 가 활성이 됐습니다(@p text 는 방금 그린 글). 다른 칸을 치던 중이면 그 초안을 떠나는 칸 자리로 옮긴다. */

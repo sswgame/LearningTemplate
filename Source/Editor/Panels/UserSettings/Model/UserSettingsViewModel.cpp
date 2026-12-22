@@ -59,7 +59,6 @@ namespace sw::editor
                 outRow._bTypedValue    = false;
                 outRow._valueLabel.clear();
                 outRow._glyph.clear();
-                outRow._listChoice.clear();
                 // 아래 세 칸의 핸들은 스키마에서 꺼낸 정의로 풀어 언제나 풀린다. 못 풀면 `resolveKey` 가 오류를 남기고 View 는 칸을 그리지 않는다.
                 switch ( def._type )
                 {
@@ -92,15 +91,10 @@ namespace sw::editor
                         // 선택지도 스키마의 현지화 이름(`Borderless`)으로 보인다. 저장 · 비교는 값으로 한다.
                         userSettings.collectChoices( def._id, listOption );
                         outRow._valueLabel = outRow._value.empty() ? "(default)" : outRow._value.c_str();
-                        outRow._listChoice.resize( listOption.size() );
-                        for ( uint32 optionIndex = 0; optionIndex < static_cast<uint32>( listOption.size() ); ++optionIndex )
+                        for ( const UserSettingOption& option : listOption )
                         {
-                            const UserSettingOption& option = listOption[optionIndex];
-                            UserSettingsChoiceRow&   choice = outRow._listChoice[optionIndex];
-                            choice._value                   = option._value;
-                            choice._label                   = resolveText( option._textKey, option._value );
                             if ( option._value == outRow._value )
-                                outRow._valueLabel = choice._label;
+                                outRow._valueLabel = resolveText( option._textKey, option._value );
                         }
                         break;
                     }
@@ -165,6 +159,18 @@ namespace sw::editor
         outState._bPending           = userSettings.hasPendingChanges();
         outState._bRestartRequired   = userSettings.isRestartRequired();
         outState._bAwaitingConfirm   = userSettings.isAwaitingConfirm();
+    }
+
+    void UserSettingsViewModel::collectChoices( const hashed_string& id, vector<UserSettingsChoiceRow>& outListChoice )
+    {
+        getUserSettings().collectChoices( id, _listOption );
+        outListChoice.resize( _listOption.size() );
+        for ( uint32 optionIndex = 0; optionIndex < static_cast<uint32>( _listOption.size() ); ++optionIndex )
+        {
+            const UserSettingOption& option   = _listOption[optionIndex];
+            outListChoice[optionIndex]._value = option._value;
+            outListChoice[optionIndex]._label = UserSettingsViewModelInternal::resolveText( option._textKey, option._value );
+        }
     }
 
     void UserSettingsViewModel::setPendingBool( const hashed_string& id, bool bValue )

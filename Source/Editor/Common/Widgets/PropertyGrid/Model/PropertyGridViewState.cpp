@@ -19,7 +19,6 @@ namespace sw::editor
         _markName.clear();
         _favoriteKey.clear();
         _value.reset();
-        _listChoice.clear();
         _range                = PropertyGridNumericRange{};
         _typeName             = hashed_string{};
         _propName             = hashed_string{};

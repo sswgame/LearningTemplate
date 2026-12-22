@@ -18,7 +18,6 @@
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
 #include "Editor/Common/GUI/Theme/EditorThemeUtil.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.h"
@@ -320,11 +319,8 @@ namespace sw::editor
     {
         if ( _bConfirmStopEditing == SW_FALSE )
             return;
-        constexpr const utf8* kPopupID = "##AudioEventsStopEditing";
-        const EditorIDScope   idScope( this );
-        if ( ImGui::IsPopupOpen( kPopupID ) == false )
-            EditorInputGUI::openPopup( kPopupID );
-        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( kPopupID, SW_LOCKEY( "EditorAudioEvents", "StopEditingUnsaved" ) );
+        const EditorIDScope       idScope( this );
+        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##AudioEventsStopEditing", SW_LOCKEY( "EditorAudioEvents", "StopEditingUnsaved" ) );
         if ( choice == EditorUnsavedChoice::None )
             return;
         _bConfirmStopEditing = SW_FALSE;
