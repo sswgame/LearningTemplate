@@ -48,9 +48,9 @@ namespace sw
         // 운동을 지우는 순간이동(리스폰 · 문)은 여기서 잇는 걷는 속도 · 매달림도 지운다 — 남기면 다음 틱에 옛 속도를 컨트롤러에 다시 넣어 미끄러져 나간다(3D 이동기와 같다).
         if ( _teleport.consume( *pController ) == TeleportType::ResetPhysics )
         {
-            _velocity         = 0.0f;
-            _climbReleaseLeft = 0.0f;
-            _bClimbing        = false;
+            _velocity = 0.0f;
+            _climbReleaseLeft.clear();
+            _bClimbing = false;
         }
         const ControlIntent& intent = pPawn->getIntent();
         // 이펙트의 이동 제약 — 3D 이동기와 같은 계약(`MovementConstraint`).
@@ -69,8 +69,8 @@ namespace sw
     {
         const bool bWasClimbing = _bClimbing;
         _bClimbing              = false;
-        _climbReleaseLeft       = MathUtil::max( 0.0f, _climbReleaseLeft - context.getDeltaTime().count() );
-        if ( _climbReleaseLeft > 0.0f )
+        (void)_climbReleaseLeft.update( context.getDeltaTime() ); // 남았는지는 아래 isActive 로 본다
+        if ( _climbReleaseLeft.isActive() )
             return false;
         const ClimbZoneComponent* const pZone = ClimbZoneComponent::findClimbZone( context.getManager(), context.getSelf().getHandle() );
         if ( pZone == nullptr )
@@ -87,7 +87,7 @@ namespace sw
         if ( bClimbJump && constraint._bJumpBlocked == SW_FALSE )
         {
             controller.jump( _jumpSpeed );
-            _climbReleaseLeft = _climbRelease.toSecondsFloat32();
+            _climbReleaseLeft.start( _climbRelease );
             return true;
         }
         const float3  axis    = pZone->computeAxis();

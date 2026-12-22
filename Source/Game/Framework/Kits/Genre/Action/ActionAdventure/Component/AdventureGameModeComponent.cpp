@@ -105,10 +105,10 @@ namespace sw
         _openedTreasureCount = 0;
         _dishEffect          = hashed_string{};
         _dishTier            = 0;
-        _dishRemaining       = Duration{};
-        _bUseQueued          = SW_FALSE;
-        _bCookQueued         = SW_FALSE;
-        _bTorchQueued        = SW_FALSE;
+        _dishRemaining.clear();
+        _bUseQueued   = SW_FALSE;
+        _bCookQueued  = SW_FALSE;
+        _bTorchQueued = SW_FALSE;
         return true;
     }
 
@@ -274,9 +274,9 @@ namespace sw
         const int32 healed = _campaign.getVitals().heal( dish._heartQuarters );
         if ( dish._effectTier > 0 )
         {
-            _dishEffect    = dish._effect;
-            _dishTier      = dish._effectTier;
-            _dishRemaining = dish._duration;
+            _dishEffect = dish._effect;
+            _dishTier   = dish._effectTier;
+            _dishRemaining.start( dish._duration );
         }
         SW_LOG_INFO_ID( "Adventure.Cooked", "[Adventure] ate '%#' at '%#' - healed %# quarters, effect '%#' tier %#", dish._itemID.c_str(), region._camp._id.c_str(), healed, dish._effect.c_str(),
                         dish._effectTier );
@@ -428,12 +428,12 @@ namespace sw
     {
         if ( _dishTier <= 0 )
             return;
-        _dishRemaining -= Duration::fromSeconds( deltaTime );
-        if ( _dishRemaining > Duration{} )
+        (void)_dishRemaining.update( GameSeconds{ deltaTime } ); // 남았는지는 아래 isActive 로 본다
+        if ( _dishRemaining.isActive() )
             return;
-        _dishEffect    = hashed_string{};
-        _dishTier      = 0;
-        _dishRemaining = Duration{};
+        _dishEffect = hashed_string{};
+        _dishTier   = 0;
+        _dishRemaining.clear();
     }
 
     void AdventureGameModeComponent::interactWithSite( const AdventureRegionDef& region, GameStateComponent& state, QuestLog& questLog )

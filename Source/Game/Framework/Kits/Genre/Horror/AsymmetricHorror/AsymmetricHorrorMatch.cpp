@@ -506,7 +506,7 @@ namespace sw
         AsymmetricHorrorSurvivor&    target       = _listSurvivor[static_cast<size_t>( survivor )];
         AsymmetricHorrorWindow&      frame        = *pFrame;
         const AsymmetricHorrorRules& rules        = _pCatalog->getRules();
-        const bool                   bCannotVault = target.canAct() == false || frame._blockedRemaining > 0.0f || isNear( target._position, frame._position, rules._interactRange ) == false;
+        const bool                   bCannotVault = target.canAct() == false || frame._blockedRemaining.isActive() || isNear( target._position, frame._position, rules._interactRange ) == false;
         if ( bCannotVault )
             return false;
         leaveActivity( survivor );
@@ -526,8 +526,8 @@ namespace sw
             ++frame._chaseVaultCount;
             if ( frame._chaseVaultCount >= rules._window._blockCount )
             {
-                frame._chaseVaultCount  = 0;
-                frame._blockedRemaining = rules._window._blockTime.toSecondsFloat32();
+                frame._chaseVaultCount = 0;
+                frame._blockedRemaining.start( rules._window._blockTime );
                 pushEvent( AsymmetricHorrorEvent::Kind::WindowBlocked, survivor, window, rules._window._blockTime.toSecondsFloat32(), frame._position );
             }
         }
@@ -1167,7 +1167,7 @@ namespace sw
         }
         for ( const AsymmetricHorrorWindow& window : _listWindow )
         {
-            outSnapshot._listWindowBlocked.push_back( window._blockedRemaining > 0.0f ? SW_TRUE : SW_FALSE );
+            outSnapshot._listWindowBlocked.push_back( window._blockedRemaining.isActive() ? SW_TRUE : SW_FALSE );
         }
     }
 
@@ -1261,7 +1261,7 @@ namespace sw
         for ( const AsymmetricHorrorWindow& window : _listWindow )
         {
             const bool bVaultCountValid = 0 <= window._chaseVaultCount && window._chaseVaultCount < rules._window._blockCount;
-            if ( window._blockedRemaining < 0.0f || bVaultCountValid == false )
+            if ( bVaultCountValid == false )
                 return false;
         }
         const AsymmetricHorrorPallet* const pBreaking        = VectorUtil::findAt( _listPallet, _killer._breakingPallet );
@@ -1746,7 +1746,7 @@ namespace sw
     {
         for ( AsymmetricHorrorWindow& window : _listWindow )
         {
-            window._blockedRemaining = MathUtil::max( 0.0f, window._blockedRemaining - deltaTime );
+            (void)window._blockedRemaining.update( GameSeconds{ deltaTime } ); // 막힘이 풀린 걸음은 따로 알리지 않는다
         }
     }
 

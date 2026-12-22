@@ -314,7 +314,7 @@ namespace sw::editor
         , _bodyPickLayer{ constant::invalid_index::kUint32 }
         , _bodyPickLayerID{}
         , _bodyPickMarker{}
-        , _bodyStepTimer{ 0.0f }
+        , _bodyStepTimer{}
         , _pickObjectScratch{}
         , _pickPartScratch{}
         , _pickSurfaceScratch{}

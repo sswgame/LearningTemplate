@@ -335,11 +335,9 @@ namespace sw
         const hashed_string&     outside  = ScavengerFacility::getOutsideAreaID();
         for ( ScavengerThreat& threat : _listThreat )
         {
-            threat._lifeRemaining -= deltaTime;
-            threat._stepRemaining -= deltaTime;
-            if ( threat._stepRemaining > 0.0f )
+            (void)threat._lifeRemaining.update( GameSeconds{ deltaTime } ); // 수명이 다한 위협은 아래에서 뺀다
+            if ( threat._stepRemaining.updateRepeat( GameSeconds{ deltaTime }, _threatStep, true ) == false )
                 continue;
-            threat._stepRemaining += _threatStep.toSecondsFloat32();
             // 가장 가까운 산 승무원 쪽으로 한 칸 간다. 우주선에는 들지 않고, 실내 위협은 바깥으로, 실외 위협은 실내로 나가지 않는다.
             vector<hashed_string> listArea;
             hashed_string         next{};
@@ -362,7 +360,7 @@ namespace sw
         // 피해는 움직임이 끝난 뒤에 준다 — 모두 죽으면 원정이 떠나 위협 목록의 뜻이 바뀐다.
         for ( const ScavengerThreat& threat : _listThreat )
         {
-            const bool bStepped = threat._stepRemaining > _threatStep.toSecondsFloat32() - deltaTime;
+            const bool bStepped = threat._stepRemaining.getRemaining() > _threatStep.toSecondsFloat32() - deltaTime;
             for ( int32 player = 0; bStepped && player < requireExpedition().getCrewCount(); ++player )
             {
                 if ( requireExpedition().findCrewMember( player )->_areaID == threat._areaID )
@@ -371,11 +369,11 @@ namespace sw
         }
         for ( const ScavengerThreat& threat : _listThreat )
         {
-            if ( threat._lifeRemaining <= 0.0f )
+            if ( threat._lifeRemaining.isActive() == false )
                 requireExpedition().notifyThreatDespawned( threat._bIndoor == SW_TRUE, threat._spawnID );
         }
         VectorUtil::removeIf( _listThreat, []( const ScavengerThreat& threat )
-        { return threat._lifeRemaining <= 0.0f; } );
+        { return threat._lifeRemaining.isActive() == false; } );
     }
 
     void ScavengerGameModeComponent::updateMatch( GameSeconds frameTime )
@@ -416,11 +414,11 @@ namespace sw
                     if ( listArea.empty() )
                         break; // 낸 뒤 같은 걸음에 떠났다
                     ScavengerThreat threat;
-                    threat._areaID        = event._bIndoor == SW_TRUE ? listArea.back()._id : ScavengerFacility::getOutsideAreaID(); // 실내 위협은 가장 나중 방에서 나온다
-                    threat._spawnID       = static_cast<uint32>( event._value );
-                    threat._stepRemaining = _threatStep.toSecondsFloat32();
-                    threat._lifeRemaining = _threatLife.toSecondsFloat32();
-                    threat._bIndoor       = event._bIndoor;
+                    threat._areaID  = event._bIndoor == SW_TRUE ? listArea.back()._id : ScavengerFacility::getOutsideAreaID(); // 실내 위협은 가장 나중 방에서 나온다
+                    threat._spawnID = static_cast<uint32>( event._value );
+                    threat._stepRemaining.start( _threatStep );
+                    threat._lifeRemaining.start( _threatLife );
+                    threat._bIndoor = event._bIndoor;
                     _listThreat.push_back( threat );
                     break;
                 }

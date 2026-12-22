@@ -17,6 +17,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Asset/AssetRef.h"
@@ -298,8 +299,8 @@ namespace sw
         hashed_string _dishEffect{}; ///< 먹은 요리의 효과 id(요리 카탈로그 `<Effect>`)
         PROPERTY( RuntimeState, Min = 0, Max = 3 )
         int32 _dishTier{ 0 }; ///< 0 이면 효과가 없다
-        PROPERTY( RuntimeState, Min = 0.0, Units = s )
-        Duration _dishRemaining{}; ///< 효과가 남은 시간
+        PROPERTY( RuntimeState )
+        Countdown _dishRemaining{}; ///< 효과가 남은 시간
         PROPERTY( RuntimeState )
         uint8 _bUseQueued : 1; ///< 다음 걸음이 쓸 쓰기 누름
         PROPERTY( RuntimeState )

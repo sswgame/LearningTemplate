@@ -93,9 +93,9 @@ namespace sw
         // 운동을 지우는 순간이동(리스폰 · 문)은 컨트롤러의 것만이 아니라 여기서 잇는 걷는 속도 · 매달림도 지운다 — 남기면 옛 걸음으로 미끄러져 나간다.
         if ( _teleport.consume( *pController ) == TeleportType::ResetPhysics )
         {
-            _velocity         = float3{};
-            _climbReleaseLeft = 0.0f;
-            _bClimbing        = false;
+            _velocity = float3{};
+            _climbReleaseLeft.clear();
+            _bClimbing = false;
         }
         // 이펙트의 이동 제약(둔화 배율 · 속박/기절 · 점프 차단) — 이동기는 이 한 곳에서 읽는다(`MovementConstraint`).
         CharacterMoveState state         = makeState( pController );
@@ -153,10 +153,10 @@ namespace sw
     bool CharacterMovementComponent::advanceClimb( CharacterMoveState& inoutState, const ControlIntent& intent, const MovementConstraint& constraint, float32 deltaTime,
                                                    CharacterMotionInput& outInput ) const
     {
-        const bool bWasClimbing      = inoutState._bClimbing == SW_TRUE;
-        inoutState._bClimbing        = SW_FALSE;
-        inoutState._climbReleaseLeft = MathUtil::max( 0.0f, inoutState._climbReleaseLeft - deltaTime );
-        if ( inoutState._climbReleaseLeft > 0.0f )
+        const bool bWasClimbing = inoutState._bClimbing == SW_TRUE;
+        inoutState._bClimbing   = SW_FALSE;
+        (void)inoutState._climbReleaseLeft.update( GameSeconds{ deltaTime } ); // 남았는지는 아래 isActive 로 본다
+        if ( inoutState._climbReleaseLeft.isActive() )
             return false;
         const GameObject*               pOwner   = getOwner();
         const GameObjectManager* const  pManager = findManager();
@@ -176,10 +176,10 @@ namespace sw
         if ( bClimbJump && constraint._bJumpBlocked == SW_FALSE )
         {
             const float3 flatMove{ worldMove._x, 0.0f, worldMove._z };
-            const bool   bAlongMove      = pZone->isSwing() && flatMove.getLengthSquared() > 0.0f;
-            const float3 away            = bAlongMove ? flatMove.normalize() : facing * -1.0f;
-            outInput._launchVelocity     = away * _climbPushOffSpeed + float3{ 0.0f, _jumpSpeed, 0.0f };
-            inoutState._climbReleaseLeft = _climbRelease.toSecondsFloat32();
+            const bool   bAlongMove  = pZone->isSwing() && flatMove.getLengthSquared() > 0.0f;
+            const float3 away        = bAlongMove ? flatMove.normalize() : facing * -1.0f;
+            outInput._launchVelocity = away * _climbPushOffSpeed + float3{ 0.0f, _jumpSpeed, 0.0f };
+            inoutState._climbReleaseLeft.start( _climbRelease );
             return true;
         }
         const float3 right{ facing._z, 0.0f, -facing._x };

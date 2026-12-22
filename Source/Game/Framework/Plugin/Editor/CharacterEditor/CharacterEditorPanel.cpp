@@ -1082,11 +1082,11 @@ namespace sw::editor
             bAnyActive = bAnyActive || bActive;
         }
         EditorAutomationMarks::record( "charactereditor.body.actionTest" );
-        _bodyStepTimer -= ImGui::GetIO().DeltaTime;
-        if ( bAnyActive && _bodyStepTimer <= 0.0f )
+        (void)_bodyStepTimer.update( RealSeconds{ ImGui::GetIO().DeltaTime } ); // 남았는지는 아래 isActive 로 본다
+        if ( bAnyActive && _bodyStepTimer.isActive() == false )
         {
             postBodyPreview( { PreviewAction::Step, {}, SW_FALSE } );
-            _bodyStepTimer = BodyCustomizationViewModel::kPreviewStepSeconds.toSecondsFloat32(); // 남은 시간 누적기라 float 로 둔다
+            _bodyStepTimer.start( BodyCustomizationViewModel::kPreviewStepSeconds );
         }
         if ( const EditorTableScope table = EditorWidgets::beginTable( "##BodyDynamicsValues", 2, ImGuiTableFlags_SizingStretchProp ) )
         {

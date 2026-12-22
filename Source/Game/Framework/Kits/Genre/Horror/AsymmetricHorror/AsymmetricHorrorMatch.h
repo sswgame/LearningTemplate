@@ -187,9 +187,9 @@ namespace sw
     /** @brief 창틀 하나입니다. */
     struct AsymmetricHorrorWindow
     {
-        float3  _position{};
-        float32 _blockedRemaining{ 0.0f };
-        int32   _chaseVaultCount{ 0 }; ///< 추격 중 넘은 횟수이다(막히면 0)
+        float3    _position{};
+        Countdown _blockedRemaining{};
+        int32     _chaseVaultCount{ 0 }; ///< 추격 중 넘은 횟수이다(막히면 0)
     };
 
     /** @brief 판자 하나입니다. */

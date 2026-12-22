@@ -81,9 +81,9 @@ namespace sw
         PROPERTY()
         uint32 _spawnID{ 0 };
         PROPERTY()
-        float32 _stepRemaining{ 0.0f };
+        Countdown _stepRemaining{};
         PROPERTY()
-        float32 _lifeRemaining{ 0.0f };
+        Countdown _lifeRemaining{};
         PROPERTY( Min = 0, Max = 1 )
         uint8 _bIndoor{ SW_FALSE };
     };

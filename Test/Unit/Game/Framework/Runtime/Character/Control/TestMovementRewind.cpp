@@ -76,7 +76,7 @@ namespace
                                  left._motion._fieldVelocity == right._motion._fieldVelocity && left._motion._airVelocity == right._motion._airVelocity &&
                                  left._motion._verticalSpeed == right._motion._verticalSpeed && left._motion._movementMode == right._motion._movementMode &&
                                  left._motion._bGrounded == right._motion._bGrounded;
-            return bMotion && left._velocity == right._velocity && left._climbReleaseLeft == right._climbReleaseLeft && left._facingYaw == right._facingYaw && left._bClimbing == right._bClimbing;
+            return bMotion && left._velocity == right._velocity && left._climbReleaseLeft._remaining == right._climbReleaseLeft._remaining && left._facingYaw == right._facingYaw && left._bClimbing == right._bClimbing;
         }
     };
 } // namespace
