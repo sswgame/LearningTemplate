@@ -232,10 +232,12 @@ namespace sw
                     case PhysicsShapeType2D::Polygon:
                     {
                         const vector<b2Vec2> listPoint = toBox2DPoints( shape._listPoint, b2Transform_identity );
-                        const int32          count     = static_cast<int32>( listPoint.size() < B2_MAX_POLYGON_VERTICES ? listPoint.size() : B2_MAX_POLYGON_VERTICES );
-                        if ( count == 0 )
+                        static_assert( PhysicsShapeDesc2D::kMaxPolygonPointCount == B2_MAX_POLYGON_VERTICES, "polygon point limit follows Box2D" );
+                        // 질의 셰이프는 `validateShapes` 를 지나지 않고, Box2D 는 넘는 점을 말없이 버린다.
+                        const bool bBadCount = listPoint.empty() || PhysicsShapeDesc2D::kMaxPolygonPointCount < listPoint.size();
+                        if ( bBadCount )
                             return false;
-                        outProxy = b2MakeOffsetProxy( listPoint.data(), count, 0.0f, world.p, world.q );
+                        outProxy = b2MakeOffsetProxy( listPoint.data(), static_cast<int32>( listPoint.size() ), 0.0f, world.p, world.q );
                         return true;
                     }
                     case PhysicsShapeType2D::Chain:
@@ -588,9 +590,8 @@ namespace sw
             }
             case PhysicsShapeType2D::Polygon:
             {
-                const vector<b2Vec2> listPoint  = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform_identity );
-                const int32          pointCount = static_cast<int32>( listPoint.size() < B2_MAX_POLYGON_VERTICES ? listPoint.size() : B2_MAX_POLYGON_VERTICES );
-                const b2Hull         hull       = b2ComputeHull( listPoint.data(), pointCount );
+                const vector<b2Vec2> listPoint = Box2DPhysicsSceneInternal::toBox2DPoints( shape._listPoint, b2Transform_identity );
+                const b2Hull         hull      = b2ComputeHull( listPoint.data(), static_cast<int32>( listPoint.size() ) );
                 if ( hull.count == 0 )
                 {
                     SW_LOG_ERROR_ID( "PhysicsScene.PolygonShapeNoValid", "A polygon shape has no valid convex hull (needs 3..8 points that are not collinear)" );
@@ -1534,7 +1535,7 @@ namespace sw
         b2ShapeProxy proxy{};
         if ( Box2DPhysicsSceneInternal::makeProxy( shape, position, rotation, proxy ) == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastChainCannotCast", "shapeCast: a chain cannot be cast" );
+            SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastChainCannotCast", "shapeCast: 체인이거나 점이 없거나 상한을 넘는 다각형은 쓸 수 없습니다" );
             return false;
         }
         Box2DPhysicsSceneInternal::CastContext context;
@@ -1563,7 +1564,7 @@ namespace sw
         b2ShapeProxy proxy{};
         if ( Box2DPhysicsSceneInternal::makeProxy( shape, position, rotation, proxy ) == false )
         {
-            SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastAllChainCannotCast", "shapeCastAll: a chain cannot be cast" );
+            SW_LOG_ERROR_ID( "PhysicsScene.ShapeCastAllChainCannotCast", "shapeCastAll: 체인이거나 점이 없거나 상한을 넘는 다각형은 쓸 수 없습니다" );
             return 0;
         }
         const size_t                              firstIndex = outListHit.size();

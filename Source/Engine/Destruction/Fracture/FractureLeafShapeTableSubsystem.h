@@ -32,8 +32,6 @@ namespace sw
     class SW_API FractureLeafShapeManager
     {
     public:
-        static constexpr uint32 kMaxPolygonPoint2D = 8; ///< 2D 물리 다각형의 최대 점 수다.
-
         /** @brief 잎 껍질 점을 오브젝트 원점 기준으로 만듭니다. (무게 중심 + 축소한 껍질) × 배율입니다. */
         static void makeLeafHull( const FractureAsset& asset, uint32 leaf, float32 scale, float32 shrink, vector<float3>& outListPoint );
         /** @brief 2D 볼록 껍질(반시계, 모노톤 체인)을 만들고, 점이 많으면 넓이를 가장 적게 잃는 점부터 빼서 @p maxPoint 개로 줄입니다. */

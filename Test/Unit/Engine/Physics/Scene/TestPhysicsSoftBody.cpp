@@ -164,6 +164,14 @@ SW_TEST_CASE( PhysicsSoftBodyTest, NonFiniteAndOutOfRangeValuesAreRefused )
     PhysicsSoftBodyDesc tooLarge = Internal::makeSheet( float3{}, false );
     tooLarge._listVertex.resize( 65537, float3{} );
     SW_EXPECT_FALSE( pScene->createSoftBody( tooLarge ).isValid() );
+    SW_EXPECT_LOG( "PhysicsScene.SoftBodySkinnedVertex2" ); // NaN 가중치는 합 검사를 통과했다
+    PhysicsSoftBodyDesc nanWeight = Internal::makeSheet( float3{}, false );
+    nanWeight._listInverseBind.push_back( float4x4::makeScale( 1.0f ) );
+    PhysicsSoftBodySkinnedVertex skinned;
+    skinned._arrWeight[0] = PhysicsSoftBodySkinWeight{ 0, nan };
+    skinned._weightCount  = 1;
+    nanWeight._listSkinnedVertex.push_back( skinned );
+    SW_EXPECT_FALSE( pScene->createSoftBody( nanWeight ).isValid() );
 }
 
 /** @brief [PhysicsSoftBodyTest] 고정한 윗줄은 제자리에, 나머지는 중력에 매달린다 — 변은 늘어나지 않아 아랫줄까지의 길이가 격자 길이 그대로다 */

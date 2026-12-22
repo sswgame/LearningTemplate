@@ -134,7 +134,7 @@ namespace sw
         {
             PhysicsShapeDesc2D shape;
             shape._type = PhysicsShapeType2D::Polygon;
-            FractureLeafShapeManager::makeConvexPolygon( listPoint, FractureLeafShapeManager::kMaxPolygonPoint2D, shape._listPoint );
+            FractureLeafShapeManager::makeConvexPolygon( listPoint, PhysicsShapeDesc2D::kMaxPolygonPointCount, shape._listPoint );
             slot = _pScene2D->createShape( vector_reference<const PhysicsShapeDesc2D>{ &shape, 1 }, _material );
         }
         if ( slot.isValid() )

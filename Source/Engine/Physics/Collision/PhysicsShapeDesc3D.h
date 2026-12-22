@@ -39,7 +39,7 @@ namespace sw
         Box = 0,
         Circle,
         Capsule, ///< 로컬 Y 축으로 선 캡슐이다.
-        Polygon, ///< `_listPoint` 의 볼록 다각형이다(최대 8 점이며, 넘거나 오목하면 볼록 껍질을 쓴다).
+        Polygon, ///< `_listPoint` 의 볼록 다각형이다(`PhysicsShapeDesc2D::kMaxPolygonPointCount` 점까지, 넘으면 오류다. 오목하면 볼록 껍질을 쓴다).
         Chain,   ///< `_listPoint` 를 이은 선분 체인이다(지형). 한쪽 면만 막고, `_bLoop` 면 닫는다.
     };
 } // namespace sw
@@ -95,6 +95,8 @@ namespace sw
     struct SW_API PhysicsShapeDesc2D
     {
         REFLECT_BODY();
+
+        static constexpr uint32 kMaxPolygonPointCount = 8; ///< `Polygon` 의 점 수 상한(Box2D `B2_MAX_POLYGON_VERTICES`)
 
         PROPERTY( Tooltip = "Shape kind" )
         PhysicsShapeType2D _type{ PhysicsShapeType2D::Box };

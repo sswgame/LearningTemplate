@@ -41,6 +41,17 @@ namespace sw
                 return bUsable;
             }
 
+            /** @brief 바퀴 값이 백엔드가 받는 범위인지입니다. 조향 한계는 음수도 뜻이 있다(뒷바퀴 역위상 조향). */
+            static bool isWheelUsable( const PhysicsWheelDesc& wheel )
+            {
+                const bool bSize       = isNonNegative( wheel._radius ) && wheel._radius > 0.0f && isNonNegative( wheel._width ) && wheel._width > 0.0f;
+                const bool bSuspension = isNonNegative( wheel._suspensionMinLength ) && isNonNegative( wheel._suspensionMaxLength ) &&
+                                         wheel._suspensionMinLength <= wheel._suspensionMaxLength && isNonNegative( wheel._suspensionFrequency ) &&
+                                         isNonNegative( wheel._suspensionDamping );
+                const bool bControl = isFiniteValue( wheel._maxSteerAngle ) && isNonNegative( wheel._maxBrakeTorque ) && isNonNegative( wheel._maxHandBrakeTorque );
+                return isFiniteValue( wheel._position ) && bSize && bSuspension && bControl;
+            }
+
             /** @brief 스킨 구속 서술이 맞는지 봅니다 — 정점 · 뼈 범위, 가중치 수 · 합, 고정 정점과 겹침. 틀리면 오류를 남기고 false 입니다. */
             static bool validateSkinning( const PhysicsSoftBodyDesc& desc )
             {
@@ -62,7 +73,7 @@ namespace sw
                 {
                     const bool bBadVertex        = desc._listVertex.size() <= skinned._vertex || listPinned[skinned._vertex] != SW_FALSE;
                     const bool bBadCount         = skinned._weightCount == 0 || skinned._weightCount > PhysicsSoftBodySkinnedVertex::kMaxWeightCount;
-                    const bool bBadSkinnedVertex = bBadVertex || bBadCount || skinned._maxDistance < 0.0f;
+                    const bool bBadSkinnedVertex = bBadVertex || bBadCount || isNonNegative( skinned._maxDistance ) == false;
                     if ( bBadSkinnedVertex )
                     {
                         SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertex", "Soft body skinned vertex %# is out of range, pinned, has %# weights or a negative max distance", skinned._vertex, skinned._weightCount );
@@ -72,7 +83,7 @@ namespace sw
                     for ( uint32 weightIndex = 0; weightIndex < skinned._weightCount; ++weightIndex )
                     {
                         const PhysicsSoftBodySkinWeight& weight = skinned._arrWeight[weightIndex];
-                        if ( desc._listInverseBind.size() <= weight._jointIndex || weight._weight < 0.0f )
+                        if ( desc._listInverseBind.size() <= weight._jointIndex || isNonNegative( weight._weight ) == false )
                         {
                             SW_LOG_ERROR_ID( "PhysicsScene.SoftBodySkinnedVertex2", "Soft body skinned vertex %# names joint %# of %#", skinned._vertex, weight._jointIndex, desc._listInverseBind.size() );
                             return false;
@@ -226,6 +237,17 @@ namespace sw
                 SW_LOG_ERROR_ID( "PhysicsScene.ShapeValuesInvalid", "Shape %# has a negative or non-finite size, or a non-finite place or point", shapeIndex );
                 return false;
             }
+            if constexpr ( std::is_same_v<TDimension, PhysicsDimension2D> )
+            {
+                const PhysicsShapeDesc2D& shape          = listShape[shapeIndex];
+                const bool                bTooManyPoints = shape._type == PhysicsShapeType2D::Polygon && PhysicsShapeDesc2D::kMaxPolygonPointCount < shape._listPoint.size();
+                if ( bTooManyPoints )
+                {
+                    // 잘라서 지으면 저작한 것과 다른 충돌이 난다.
+                    SW_LOG_ERROR_ID( "PhysicsScene.PolygonTooManyPoints", "셰이프 %# 의 다각형 점이 %# 개입니다(최대 %#)", shapeIndex, shape._listPoint.size(), PhysicsShapeDesc2D::kMaxPolygonPointCount );
+                    return false;
+                }
+            }
         }
         return true;
     }
@@ -345,6 +367,23 @@ namespace sw
             if ( wheelIndex < 0 || wheelCount <= wheelIndex )
             {
                 SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleDrivenAxle", "Wheeled vehicle driven axle names wheel %# of %#", wheelIndex, wheelCount );
+                return false;
+            }
+        }
+        // 백엔드는 아래 값을 Debug 단언으로만 본다.
+        using Internal     = PhysicsDescInternal;
+        const bool bEngine = Internal::isNonNegative( _engineMaxTorque ) && Internal::isNonNegative( _engineMinRpm ) && Internal::isNonNegative( _engineMaxRpm ) &&
+                             _engineMinRpm <= _engineMaxRpm && Internal::isNonNegative( _maxPitchRollAngle );
+        if ( bEngine == false )
+        {
+            SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleValuesInvalid", "차량 엔진 값이 틀렸습니다(토크 %#, 회전수 %# ~ %#, 기울기 한계 %#)", _engineMaxTorque, _engineMinRpm, _engineMaxRpm, _maxPitchRollAngle );
+            return false;
+        }
+        for ( size_t wheelIndex = 0; wheelIndex < _listWheel.size(); ++wheelIndex )
+        {
+            if ( Internal::isWheelUsable( _listWheel[wheelIndex] ) == false )
+            {
+                SW_LOG_ERROR_ID( "PhysicsScene.WheeledVehicleValuesInvalid", "차량 %# 번 바퀴의 자리 · 크기 · 서스펜션 · 토크 값이 틀렸습니다", wheelIndex );
                 return false;
             }
         }
