@@ -29,7 +29,8 @@ from common.host_platform import is_process_alive, read_available_commit_bytes  
 from common.project_paths import get_project_root  # noqa: E402
 from common.run_process import CancellationToken, run_process  # noqa: E402
 from common.time_limits import read_script_time_limit  # noqa: E402
-from verify.preflight import preflight_stages  # noqa: E402
+from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
+from verify.preflight import preflight_stages, verify_record  # noqa: E402
 from verify.preflight.preflight_run import (  # noqa: E402
     NINJA_DENIED_TEXT, SCRIPTS, BackgroundStage, Job, PreflightParams, PreflightRun, StageContext, Stage, StageFailedError, TimeLimit, collect_results, count_out_of_memory, list_failed_ctest, list_start_names,
 )
@@ -627,6 +628,34 @@ class RunTest(PreflightTest):
         self.assertIn(f"py -3 -m Scripts preflight tidy --sha {SHA}", shell.list_call)
         self.assertIn(f"py -3 -m Scripts verify-history ok {SHA}", shell.list_call)
         self.assertEqual([line for line in shell.list_line if "=" + SHA in line], [OK_LINE, f"VERIFIED={SHA} (시작 단계 build)"])
+
+    def test_load_budget_only_change_runs_only_gpu_release_and_load(self) -> None:
+        """모든 기록이 옛 커밋이고 그 뒤 바뀐 것이 부하 예산 표뿐이면 build · changed · cpu 는 건너뛰고 gpu-release · load 는 돈다. 소스가 함께 바뀌면 다 돈다.
+        건너뛰기 판정은 진짜 `read_skip_decision` 과 저장소의 Verify.json 이다(기록 파일 · git 만 가짜)."""
+        root, old, budgets = get_project_root(), "b" * 40, "Config/Dev/LoadBudgets.json"
+        list_record = ["build", "changed", "cpu", "gpu-release", "load", "tidy", *self.BUILD_STEP_RECORDS, *self.CPU_STEP_RECORDS]
+        only_budget = ["changed", "Server.exe", "vscode-extension", "--cook-shaders", "shipping-check", "--preset Ninja-Shipping", "--preset Ninja-Release-Server", "--preset Ninja-Debug"]
+        (self.root / ShaderWarmJob.folder).mkdir(parents=True)
+        (self.root / ShaderWarmJob.folder / "a.shaderrequests").touch()   # 요청 기록이 있어야 shader warm 이 명령을 띄운다
+        for list_changed, skips in (((budgets,), True), ((budgets, "Source/a.cpp"), False)):
+            with self.subTest(changed=list_changed), mock.patch.object(verify_record, "get_main_working_tree", return_value=root), \
+                    mock.patch.object(verify_record, "read_stages", return_value=dict.fromkeys(list_record, old)), \
+                    mock.patch.object(verify_record, "list_changed_between", return_value=list_changed):
+                shell = self.shell(no_linux=True)
+                original = shell.run_script
+                shell.run_script = lambda arguments: (0 if verify_record.read_skip_decision(root, *arguments[2:])[0] else 1) if arguments[1] == "skip" else original(arguments)
+                self.assertEqual(self.run_all(shell), 0)
+                commands = "\n".join(self.commands(shell))
+                for word in only_budget:
+                    self.assertEqual(word not in commands, skips, word)
+                for word in ("-LE ^load$", "-L ^load$", "load-budget check"):
+                    self.assertIn(word, commands)
+                for record in ("build.shipping", "cpu.server"):
+                    self.assertEqual(verify_record.read_skip_decision(root, record, SHA)[0], skips, record)
+        self.assertNotIn(budgets, read_verify_list("_nonInputPaths", root), "push 게이트 · gpu-release 범위에는 입력이다")
+        set_record = {stage.record for stage in list_stages()}
+        for path, list_stage in read_verify_list_table("_stageNonInputPaths", root).items():
+            self.assertLessEqual(set(list_stage), set_record, path)
 
     def test_skipped_stage_moves_its_record(self) -> None:
         shell = self.shell(skipped=["cpu"], no_linux=True)

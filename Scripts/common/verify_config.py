@@ -184,3 +184,11 @@ def read_verify_list(key: str, project_root: Path | None = None) -> list[str]:
     if not all(isinstance(item, str) for item in value):
         raise ConfigError(path, f"`{key}` 가 글 목록이 아니다")
     return value
+
+
+def read_verify_list_table(key: str, project_root: Path | None = None) -> dict[str, list[str]]:
+    path = (project_root or get_project_root()) / VERIFY_CONFIG_PATH
+    value = require_value(require_table(path), key, dict, path)
+    if not all(isinstance(item, list) and all(isinstance(name, str) for name in item) for item in value.values()):
+        raise ConfigError(path, f"`{key}` 가 글 → 글 목록 표가 아니다")
+    return value
