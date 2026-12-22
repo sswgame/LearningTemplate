@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

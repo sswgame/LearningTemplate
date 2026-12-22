@@ -18,8 +18,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingLayout.h"
 #include "Game/Framework/Kits/Feature/World/Housing/NetHousingMessage.h"

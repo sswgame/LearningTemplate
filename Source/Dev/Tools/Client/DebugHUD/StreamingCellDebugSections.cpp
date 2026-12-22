@@ -4,16 +4,16 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneStreamingSubsystem.h"
-#include "Engine/Scene/StreamingCellGrid.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneStreamingSubsystem.h"
+#include "Engine/World/Scene/StreamingCellGrid.h"
 
 namespace sw
 {

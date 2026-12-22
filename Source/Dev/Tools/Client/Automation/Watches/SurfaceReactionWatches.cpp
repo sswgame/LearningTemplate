@@ -8,15 +8,15 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/SurfaceReaction/SurfaceReactionSubsystem.h"
+#include "Engine/World/Environment/SurfaceReaction/SurfaceReactionSubsystem.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
 
 namespace sw
 {

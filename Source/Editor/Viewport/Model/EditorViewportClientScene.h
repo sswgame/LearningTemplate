@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Workspace/View/GizmoOperation.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 namespace sw::editor
 {

@@ -11,14 +11,14 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/PathRemoval.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/ContentHash.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
-#include "Engine/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/System/Config/GameConfig.h"
 
 namespace sw
 {

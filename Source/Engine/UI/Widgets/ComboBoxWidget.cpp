@@ -8,7 +8,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Layout/BoxPanel.h"
 #include "Engine/UI/Layout/CanvasPanel.h"

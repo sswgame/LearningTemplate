@@ -9,12 +9,12 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Graphics/View/FrameViewports.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/View/FrameViewports.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Graphics/Texture/FakeBindlessFactory.h"
+#include "Unit/Engine/Rendering/Graphics/Texture/FakeBindlessFactory.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
 
 SW_TEST_FILE_BEGIN( TestEditorUIFrameOutput )

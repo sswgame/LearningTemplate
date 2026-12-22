@@ -8,11 +8,11 @@
 #include "Core/Math/BitUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Material/MaterialInstance.h"
-#include "Engine/Graphics/Material/MaterialStandardProperty.h"
-#include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Material/MaterialInstance.h"
+#include "Engine/Rendering/Graphics/Material/MaterialStandardProperty.h"
+#include "Engine/Rendering/Graphics/Texture/TextureLayerBakeRequest.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"

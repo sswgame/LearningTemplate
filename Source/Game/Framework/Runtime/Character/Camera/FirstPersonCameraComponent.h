@@ -12,10 +12,10 @@
 #include "Core/Math/Ray.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Graphics/View/CameraFieldOfView.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/DeferredStateRestore.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Rendering/Graphics/View/CameraFieldOfView.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/DeferredStateRestore.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"

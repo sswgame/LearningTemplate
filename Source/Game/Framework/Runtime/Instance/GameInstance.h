@@ -13,10 +13,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
 
 #include "Game/Framework/Runtime/Base/Flow/GameSceneSubsystem.h"
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"

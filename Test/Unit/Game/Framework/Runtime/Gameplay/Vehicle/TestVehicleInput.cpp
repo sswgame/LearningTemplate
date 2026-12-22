@@ -2,8 +2,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Physics/Component/WheeledVehicleComponent.h"
-#include "Engine/Physics/Scene/PhysicsPoseStorageSubsystem.h"
+#include "Engine/World/Physics/Component/WheeledVehicleComponent.h"
+#include "Engine/World/Physics/Scene/PhysicsPoseStorageSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"

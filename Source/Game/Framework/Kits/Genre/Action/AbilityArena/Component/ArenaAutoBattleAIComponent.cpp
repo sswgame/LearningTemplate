@@ -4,7 +4,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagRegistry.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaEnemyAIComponent.h"
 #include "Game/Framework/Kits/Genre/Action/AbilityArena/Component/ArenaGameModeComponent.h"

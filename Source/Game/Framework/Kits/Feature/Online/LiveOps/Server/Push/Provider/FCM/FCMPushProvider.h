@@ -17,7 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Network/HTTPMessageParser.h"
+#include "Engine/Net/Network/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/IPushNotificationProvider.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/ServiceAccountTokenSource.h"

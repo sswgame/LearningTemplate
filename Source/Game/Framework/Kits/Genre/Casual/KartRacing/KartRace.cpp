@@ -8,8 +8,8 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/KartRacing/KartTrack.h"
 #include "Game/Framework/Runtime/Character/Combat/LockOnSelector.h"

@@ -6,9 +6,9 @@
 #include "Core/File/ProcessRoots.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/Pack/PackManager.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -17,7 +17,7 @@
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/Pack/PackTestUtil.h"
+#include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestNetSecurity )
 

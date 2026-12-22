@@ -11,10 +11,10 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Platform/Window/CursorShape.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
-#include "Engine/Window/CursorShape.h"
 
 namespace sw
 {

@@ -7,8 +7,8 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Math/Ray.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"

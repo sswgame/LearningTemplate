@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Audio/AudioMath.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

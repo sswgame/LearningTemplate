@@ -5,9 +5,9 @@
 
 #include "Editor/Common/Commands/Scene/EditorInspectorCommands.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -12,7 +12,7 @@
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"

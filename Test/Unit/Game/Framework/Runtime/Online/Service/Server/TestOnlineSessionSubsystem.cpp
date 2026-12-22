@@ -7,7 +7,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Framework/TestCaseRegistration.h"

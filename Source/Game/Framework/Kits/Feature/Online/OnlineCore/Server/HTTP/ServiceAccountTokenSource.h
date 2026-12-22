@@ -13,8 +13,8 @@
 #include "Core/Container/string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Network/HTTPMessageParser.h"
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
+#include "Engine/Net/Network/HTTPMessageParser.h"
 
 namespace sw
 {

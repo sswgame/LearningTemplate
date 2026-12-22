@@ -1,7 +1,7 @@
 /**
  * shading_math.hlsli — 셰이딩 모델의 스칼라 식(프레넬 · GGX · 시엔 · 박막 · 감싼 확산 · 머리결 · 선 덮임 · 눈동자) 한 벌. 셰이더와 C++ 단위 테스트가 **같은 파일**을 읽는다.
  *
- * 셰이더는 lighting.hlsli · shading_model.hlsli · appearance_*.hlsli 가 include 하고, C++ 는 `Engine/Graphics/Lighting/ShadingMath.h` 가 include 해 값을 잰다
+ * 셰이더는 lighting.hlsli · shading_model.hlsli · appearance_*.hlsli 가 include 하고, C++ 는 `Engine/Rendering/Graphics/Lighting/ShadingMath.h` 가 include 해 값을 잰다
  * (두 벌로 두면 테스트가 셰이더가 아닌 사본을 잰다). 그래서 이 파일은 두 언어가 함께 받는 모양만 쓴다:
  *   - 인자와 반환은 스칼라(`float` · `uint`)와 스칼라 칸만 든 구조체뿐(벡터 · `out` 이 없다 — 벡터 식은 부르는 쪽이 채널마다 부른다).
  *   - 내장 함수는 ShadingMath.h 가 같은 이름으로 둔 것만 쓴다(빠뜨리면 C++ 컴파일이 멈춘다).

@@ -10,8 +10,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
-#include "Engine/Content/AssetCookPath.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Content/AssetCookPath.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {

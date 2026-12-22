@@ -4,10 +4,10 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/Serializer/ContainerVisitor.h"
-#include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Serializer/ContainerVisitor.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/System/Module/ModuleCatalog.h"
 
 #include <algorithm>
 

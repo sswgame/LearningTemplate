@@ -4,14 +4,14 @@
 
 #include "Dev/Tools/Cook/CookCache.h"
 
-#include "Engine/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Asset/Cook/CookRecord.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/CookJob.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/CookJob.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Asset/Cook/DerivedDataCacheTestAccess.h"
+#include "Unit/Engine/Data/Asset/Cook/DerivedDataCacheTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestCookCache )
 

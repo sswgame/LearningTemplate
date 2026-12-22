@@ -4,7 +4,7 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"

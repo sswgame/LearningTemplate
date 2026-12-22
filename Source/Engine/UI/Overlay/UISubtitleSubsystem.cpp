@@ -11,13 +11,13 @@
 #include "Engine/Audio/AudioPublishedState.h"
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsVariables.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/Widgets/BorderPanel.h"
 #include "Engine/UI/Widgets/TextWidget.h"
-#include "Engine/UserSettings/UserSettingsVariables.h"
 
 namespace sw
 {

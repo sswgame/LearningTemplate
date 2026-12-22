@@ -11,9 +11,9 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/System/Config/GameConfig.h"
 
 #include "sw/config/ConfigConstants.h"
 

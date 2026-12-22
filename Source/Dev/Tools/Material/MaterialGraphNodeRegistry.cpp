@@ -6,7 +6,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Graphics/Material/MaterialPacking.h"
+#include "Engine/Rendering/Graphics/Material/MaterialPacking.h"
 
 namespace sw
 {

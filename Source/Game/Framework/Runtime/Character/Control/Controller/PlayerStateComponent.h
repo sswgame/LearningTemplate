@@ -7,8 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 

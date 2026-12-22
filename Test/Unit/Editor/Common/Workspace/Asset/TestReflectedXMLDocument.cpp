@@ -8,9 +8,9 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Workspace/Asset/ReflectedXMLDocument.h"
 
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/VFX/VFXEffectDef.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Rendering/VFX/VFXEffectDef.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

@@ -1,0 +1,225 @@
+#include "pch.h"
+
+#include "Engine/World/Character/Fit/FitTables.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+#include "Core/String/StringUtil.h"
+
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/World/Character/CharacterDataReader.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Fit/IFitOperator.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct FitTablesInternal
+        {
+
+            /** @brief `args="a=1 b=2"` 를 읽는다. 형식이 틀리면 오류. */
+            static void readArguments( const XMLNode& node, CharacterDataReader& reader, vector<FitArgument>& outListArgument )
+            {
+                outListArgument.clear();
+                for ( const string_view token : StringUtil::split( node.getAttributeText( "args" ), XMLReadUtil::kListSeparators, StringUtil::kSplitDropEmpty ) )
+                {
+                    string_view name;
+                    string_view valueText;
+                    FitArgument argument;
+                    if ( StringUtil::trySplitKeyValue( token, name, valueText ) == false || StringUtil::parseFloat( valueText, argument._value ) == false )
+                    {
+                        reader.addError( "Character.FitArgumentMalformed", node, "has malformed argument '%#' (name=number)", token );
+                        continue;
+                    }
+                    argument._name = hashed_string( name );
+                    outListArgument.push_back( argument );
+                }
+            }
+        };
+    } // namespace
+} // namespace sw
+
+namespace sw
+{
+    optional<float32> FitInteractionDef::findArgument( const hashed_string& name ) const
+    {
+        const FitArgument* pArgument = VectorUtil::findBy<&FitArgument::_name>( _listArgument, name );
+        if ( pArgument == nullptr )
+            return nullopt;
+        return pArgument->_value;
+    }
+} // namespace sw
+
+namespace sw
+{
+    bool FitTables::loadFromDetachedText( string_view xmlText, string_view sourceName, const FitOperatorRegistry& operators )
+    {
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromDetachedText( xmlText, sourceName ), "FitTables", *this, &FitTables::readRoot, operators );
+    }
+
+    bool FitTables::loadFromAsset( const AssetID& assetID, const FitOperatorRegistry& operators )
+    {
+        return CharacterDataReader::loadStaged( CharacterDataSource::fromAsset( assetID ), "FitTables", *this, &FitTables::readRoot, operators );
+    }
+
+    void FitTables::readRoot( const XMLNode& root, const FitOperatorRegistry& operators, CharacterDataReader& reader )
+    {
+        reader.reportUnexpectedAttributes( root );
+        vector<XMLNode> listInteractionNode;
+        for ( const XMLNode child : root.children() )
+        {
+            const utf8* pName = child.getName();
+            if ( XMLNode::isSameName( pName, "Layer" ) )
+            {
+                FitLayerDef layer = reader.readProperties<FitLayerDef>( child )._value; // 칸은 FitLayerDef 의 PROPERTY — 오류는 읽개의 목록에 쌓인다
+                if ( layer._name.empty() )
+                    continue;
+                if ( findLayer( layer._name ) != nullptr )
+                    reader.addError( "Character.FitLayerRepeated", child, "repeats layer '%#'", layer._name.c_str() );
+                else
+                    _listLayer.push_back( layer );
+            }
+            else if ( XMLNode::isSameName( pName, "Region" ) )
+            {
+                BodyRegionDef region    = reader.readProperties<BodyRegionDef>( child )._value;
+                const bool    bHasBones = region._listBone.empty() == false;
+                const bool    bHasGroup = region._group.empty() == false;
+                if ( bHasBones == bHasGroup )
+                    reader.addError( "Character.FitRegionSourceInvalid", child, "needs exactly one of 'bones' (bone weights) or 'group' (painted vertex group)" );
+                if ( region._name.empty() )
+                    continue;
+                if ( findRegionIndex( region._name ).has_value() )
+                    reader.addError( "Character.FitRegionRepeated", child, "repeats region '%#'", region._name.c_str() );
+                else
+                    _listRegion.push_back( std::move( region ) );
+            }
+            else if ( XMLNode::isSameName( pName, "Profile" ) )
+            {
+                FitProfileDef profile = reader.readProperties<FitProfileDef>( child )._value; // 단단함 0..1 등 범위는 PROPERTY 가 본다
+                if ( profile._name.empty() )
+                    continue;
+                if ( findProfile( profile._name ) != nullptr )
+                    reader.addError( "Character.FitProfileRepeated", child, "repeats profile '%#'", profile._name.c_str() );
+                else
+                    _listProfile.push_back( profile );
+            }
+            else if ( XMLNode::isSameName( pName, "Interaction" ) )
+            {
+                // 프로필이 뒤에 적혀도 되게, 줄은 다 모은 뒤에 대조한다.
+                listInteractionNode.push_back( child );
+            }
+            else
+            {
+                reader.reportUnknownElement( child );
+            }
+        }
+        for ( const XMLNode& node : listInteractionNode )
+        {
+            FitInteractionDef interaction = reader.readProperties<FitInteractionDef>( node )._value; // 인자(`args`)는 HandRead 칸이라 아래에서 푼다
+            FitTablesInternal::readArguments( node, reader, interaction._listArgument );
+            if ( interaction._inner.empty() == false && findProfile( interaction._inner ) == nullptr )
+                reader.addError( "Character.FitProfileUnknown", node, "names unknown inner profile '%#'", interaction._inner.c_str() );
+            if ( interaction._outer.empty() == false && findProfile( interaction._outer ) == nullptr )
+                reader.addError( "Character.FitProfileUnknown", node, "names unknown outer profile '%#'", interaction._outer.c_str() );
+            const IFitOperator* pOperator = interaction._operator.empty() ? nullptr : operators.findOperator( interaction._operator );
+            if ( interaction._operator.empty() == false && pOperator == nullptr )
+                reader.addError( "Character.FitOperatorUnknown", node, "names unknown operator '%#'", interaction._operator.c_str() );
+            if ( pOperator != nullptr )
+            {
+                for ( const FitArgument& argument : interaction._listArgument )
+                {
+                    if ( pOperator->canAcceptArgument( argument._name ) == false )
+                        reader.addError( "Character.FitArgumentUnknown", node, "operator '%#' has no argument '%#'", interaction._operator.c_str(), argument._name.c_str() );
+                }
+            }
+            _listInteraction.push_back( std::move( interaction ) );
+        }
+    }
+
+    void FitTables::addLayer( const FitLayerDef& layer )
+    {
+        VectorUtil::upsertBy<&FitLayerDef::_name>( _listLayer, layer );
+    }
+
+    void FitTables::addRegion( const BodyRegionDef& region )
+    {
+        VectorUtil::upsertBy<&BodyRegionDef::_name>( _listRegion, region );
+    }
+
+    const FitLayerDef* FitTables::findLayer( const hashed_string& name ) const
+    {
+        return VectorUtil::findBy<&FitLayerDef::_name>( _listLayer, name );
+    }
+
+    optional<uint32> FitTables::findRegionIndex( const hashed_string& name ) const
+    {
+        return VectorUtil::findIndexBy<&BodyRegionDef::_name, uint32>( _listRegion, name );
+    }
+
+    const FitProfileDef* FitTables::findProfile( const hashed_string& name ) const
+    {
+        return VectorUtil::findBy<&FitProfileDef::_name>( _listProfile, name );
+    }
+
+    void FitTables::collectInteractions( const hashed_string& innerProfile, const hashed_string& outerProfile, vector<const FitInteractionDef*>& outListInteraction ) const
+    {
+        outListInteraction.clear();
+        for ( const FitInteractionDef& interaction : _listInteraction )
+        {
+            if ( interaction._inner == innerProfile && interaction._outer == outerProfile )
+                outListInteraction.push_back( &interaction );
+        }
+    }
+
+    void FitTables::assignRegions( const AppearanceGeometry& geometry, const CharacterBoneArray& bones, vector<uint16>& outListVertexRegion ) const
+    {
+        const uint32 vertexCount = geometry.getVertexCount();
+        outListVertexRegion.assign( vertexCount, CharacterGeometryConstant::kNoGroup );
+        // 영역의 본 목록을 본 번호마다 나온 횟수 표로 편다. 정점 슬롯마다 본 목록을 훑지 않고 표 한 칸을 읽는다(같은 본이 두 번 적혔으면 두 번 더해 덧셈 순서까지 같다).
+        vector<uint8> listBoneUseCount;
+        for ( size_t regionIndex = 0; regionIndex < _listRegion.size(); ++regionIndex )
+        {
+            const BodyRegionDef& region = _listRegion[regionIndex];
+            if ( region._group.empty() == false )
+            {
+                const optional<uint16> group = geometry.findGroup( region._group );
+                if ( group.has_value() == false || geometry._listVertexGroup.size() != vertexCount )
+                    continue;
+                for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
+                {
+                    if ( outListVertexRegion[vertex] == CharacterGeometryConstant::kNoGroup && geometry._listVertexGroup[vertex] == *group )
+                        outListVertexRegion[vertex] = static_cast<uint16>( regionIndex );
+                }
+                continue;
+            }
+            if ( geometry.isSkinned() == false )
+                continue;
+            listBoneUseCount.assign( bones.getBoneCount(), 0 );
+            for ( const hashed_string& boneName : region._listBone )
+            {
+                const optional<uint32> boneIndex = bones.findBone( boneName );
+                if ( boneIndex.has_value() )
+                    ++listBoneUseCount[*boneIndex];
+            }
+            for ( uint32 vertex = 0; vertex < vertexCount; ++vertex )
+            {
+                if ( outListVertexRegion[vertex] != CharacterGeometryConstant::kNoGroup )
+                    continue;
+                const SkinInfluence& influence = geometry._listSkin[vertex];
+                float32              weight    = 0.0f;
+                for ( uint32 slot = 0; slot < CharacterGeometryConstant::kMaxSkinInfluence; ++slot )
+                {
+                    const uint32 joint    = static_cast<uint32>( influence._arrJoint[slot] );
+                    const uint32 useCount = joint < listBoneUseCount.size() ? listBoneUseCount[joint] : 0u;
+                    for ( uint32 use = 0; use < useCount; ++use )
+                    {
+                        weight += influence._arrWeight[slot];
+                    }
+                }
+                if ( weight >= region._minWeight && weight > 0.0f )
+                    outListVertexRegion[vertex] = static_cast<uint16>( regionIndex );
+            }
+        }
+    }
+} // namespace sw

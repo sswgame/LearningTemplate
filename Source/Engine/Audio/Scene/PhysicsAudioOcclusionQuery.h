@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Audio/AudioSpatializer.h"
-#include "Engine/Physics/IPhysicsSceneFwd.h"
+#include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
 namespace sw
 {

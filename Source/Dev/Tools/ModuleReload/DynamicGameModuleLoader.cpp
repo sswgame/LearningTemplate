@@ -10,11 +10,11 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/GameAPI.h"
-#include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Module/ModuleInstanceUtil.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/System/Module/ModuleCatalog.h"
+#include "Engine/System/Module/ModuleInstanceUtil.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 

@@ -12,7 +12,7 @@
 
 #include "Dev/Tools/Profiling/Memory/MemoryDiffStatus.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

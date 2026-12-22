@@ -3,8 +3,8 @@
 #include "Core/Base/Constants.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Server/IServerService.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Net/Server/IServerService.h"
 
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"

@@ -12,8 +12,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Config/ConfigFileID.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/System/Config/ConfigFileID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

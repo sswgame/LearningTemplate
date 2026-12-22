@@ -4,7 +4,7 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/ListViewWidget.h"
 

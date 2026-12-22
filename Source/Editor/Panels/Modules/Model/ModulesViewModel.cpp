@@ -18,7 +18,7 @@
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/GameSelection.h"
+#include "Engine/System/Config/GameSelection.h"
 
 #include "sw/config/ConfigConstants.h"
 

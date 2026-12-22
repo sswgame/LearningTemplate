@@ -13,8 +13,8 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Physics/PhysicsSettings.h"
+#include "Engine/World/Physics/Collision/CollisionLayers.h"
+#include "Engine/World/Physics/PhysicsSettings.h"
 
 namespace sw
 {

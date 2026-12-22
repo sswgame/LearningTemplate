@@ -2,19 +2,19 @@
 
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/UI/Interface/IPlayerNotificationSink.h"
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/PropertyTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/PropertyTestUtil.h"
 #include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestTutorialHintVolume )

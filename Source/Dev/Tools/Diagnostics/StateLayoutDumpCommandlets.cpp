@@ -8,9 +8,9 @@
 
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Serialization/Format/DurableRecordType.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Format/DurableRecordType.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"

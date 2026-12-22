@@ -11,7 +11,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Curve/BlendCurve.h"
+#include "Engine/Data/Curve/BlendCurve.h"
 #include "Engine/UI/Animation/UIAnimatedProperty.h"
 #include "Engine/UI/Animation/UIAnimation.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"

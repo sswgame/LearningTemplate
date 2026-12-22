@@ -7,7 +7,7 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -19,11 +19,11 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
 #include "Engine/Animation/AnimationClip.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
 
 #include <imgui.h>
 

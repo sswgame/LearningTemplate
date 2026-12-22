@@ -24,7 +24,7 @@
 #include "Editor/Panels/Multiplayer/IMultiplayerTab.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

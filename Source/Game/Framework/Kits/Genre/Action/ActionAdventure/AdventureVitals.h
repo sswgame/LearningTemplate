@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/RegenGauge.h"

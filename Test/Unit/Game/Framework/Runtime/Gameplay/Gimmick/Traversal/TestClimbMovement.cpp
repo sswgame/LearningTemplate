@@ -3,14 +3,14 @@
 
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/Collision/PhysicsShapeDesc3D.h"
-#include "Engine/Physics/Component/CharacterController2DComponent.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
-#include "Engine/Physics/Component/RigidBody2DComponent.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/Collision/PhysicsShapeDesc3D.h"
+#include "Engine/World/Physics/Component/CharacterController2DComponent.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Physics/Component/RigidBody2DComponent.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/IntentTrackControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
@@ -21,7 +21,7 @@
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Trigger/GimmickTriggerComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Physics/Component/PhysicsTestBodies.h"
+#include "Unit/Engine/World/Physics/Component/PhysicsTestBodies.h"
 
 SW_TEST_FILE_BEGIN( TestClimbMovement )
 

@@ -5,9 +5,9 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthListener.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"

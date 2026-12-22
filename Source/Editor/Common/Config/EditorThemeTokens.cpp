@@ -14,11 +14,11 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

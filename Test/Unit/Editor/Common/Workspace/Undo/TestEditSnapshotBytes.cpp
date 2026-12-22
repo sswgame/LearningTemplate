@@ -7,7 +7,7 @@
 #include "Editor/Common/Workspace/Undo/EditSnapshotHistory.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Reflection/ReflectionTestSamples.h"
+#include "Unit/Engine/Data/Reflection/ReflectionTestSamples.h"
 
 SW_TEST_FILE_BEGIN( TestEditSnapshotBytes )
 

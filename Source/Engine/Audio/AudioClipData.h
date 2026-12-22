@@ -18,10 +18,10 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Asset/AssetHandle.h"
 #include "Engine/Audio/Interface/AudioPlayableAsset.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Asset/AssetHandle.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw
 {

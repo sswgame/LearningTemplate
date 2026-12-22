@@ -13,8 +13,8 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Automation/AutomationResult.h"
-#include "Dev/Engine/Automation/IAutomationRuntime.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunTitleTracker.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStageSnapshot.h"
 #include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"

@@ -14,10 +14,10 @@
 #include "Core/Diagnostics/CacheStats.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/Cache/AssetCacheBase.h"
-#include "Engine/Asset/Cache/AssetLoadTable.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Data/Asset/Cache/AssetLoadTable.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 namespace sw
 {

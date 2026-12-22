@@ -14,7 +14,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerCarry.h"
 #include "Game/Framework/Kits/Genre/Horror/CoopScavenger/ScavengerFacility.h"

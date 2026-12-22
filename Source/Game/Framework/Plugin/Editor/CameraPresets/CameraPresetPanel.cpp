@@ -7,7 +7,7 @@
 
 #include "Core/Base/TypeAliases.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorPanelWatch.h"
@@ -17,10 +17,10 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Game/Framework/Plugin/Editor/CameraPresets/Model/CameraPresetViewModel.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"

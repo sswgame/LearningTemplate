@@ -10,7 +10,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

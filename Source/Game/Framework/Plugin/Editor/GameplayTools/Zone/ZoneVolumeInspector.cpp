@@ -21,9 +21,9 @@
 #include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Zone/ZoneModuleOrigin.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneVolumeComponent.h"

@@ -9,7 +9,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Process/Process.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include <renderdoc_app.h>
 

@@ -3,10 +3,10 @@
 #include "Core/Delegate/DecoratorSlot.h"
 #include "Core/Delegate/DelegateSlot.h"
 
-#include "Dev/Engine/Graphics/RHI/BindlessIndexValidationLayer.h"
+#include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
 #include "Dev/Tools/Feature/DevFeatureRegistrySubsystem.h"
 
-#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
 
 #include "Framework/TestCaseRegistration.h"
 

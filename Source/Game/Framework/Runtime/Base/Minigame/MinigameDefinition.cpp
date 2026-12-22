@@ -5,11 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogRoot.h"

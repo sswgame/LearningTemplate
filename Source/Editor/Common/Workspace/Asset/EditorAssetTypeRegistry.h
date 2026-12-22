@@ -18,7 +18,7 @@
 #include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetType.h"
 
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw
 {

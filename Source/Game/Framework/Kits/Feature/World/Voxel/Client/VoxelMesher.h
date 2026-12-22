@@ -8,7 +8,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/Mesh/MeshVertex.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
 
 #include "Game/Framework/Kits/Feature/World/Voxel/VoxelBlockCatalog.h"
 

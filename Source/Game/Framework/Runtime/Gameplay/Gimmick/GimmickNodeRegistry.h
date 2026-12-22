@@ -17,7 +17,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Behavior/FlagName.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

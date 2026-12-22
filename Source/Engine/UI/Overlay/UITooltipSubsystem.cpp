@@ -8,8 +8,8 @@
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 #include "Engine/UI/Input/UIInputRouter.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"

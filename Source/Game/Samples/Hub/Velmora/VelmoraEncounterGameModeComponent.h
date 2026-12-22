@@ -11,7 +11,7 @@
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureTargeting.h"
 #include "Game/Framework/Kits/Genre/Action/ActionAdventure/AdventureWeaponWear.h"

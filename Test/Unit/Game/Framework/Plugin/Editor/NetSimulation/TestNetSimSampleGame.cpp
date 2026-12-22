@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Plugin/Editor/NetSimulation/Sample/NetSimSampleGame.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

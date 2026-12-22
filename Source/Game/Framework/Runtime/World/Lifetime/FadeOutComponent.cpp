@@ -4,9 +4,9 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Visual/2D/SpriteComponent.h"
+#include "Engine/Rendering/Visual/2D/SpriteComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/World/Lifetime/LifeSpanUtil.h"
 

@@ -9,9 +9,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/PlatformConfigOverride.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/PlatformConfigOverride.h"
 
 #include "sw/config/ConfigConstants.h"
 

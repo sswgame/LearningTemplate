@@ -1,0 +1,310 @@
+/**
+ * @file WaterBodyComponent.h
+ * @brief 물입니다. 호수(사각 수면)와 강(경로를 따르는 띠)에 거스트너 파도, 깊이 색, 프레넬, 물가 거품을 입히고, 수면 높이, 노멀, 흐름, 물속 질의를 제공합니다.
+ */
+#pragma once
+#include "Core/Base/Macros.h"
+#include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/SlotHandle.h"
+#include "Core/Container/string.h"
+#include "Core/Container/vector.h"
+#include "Core/Math/Color.h"
+#include "Core/Math/Math.h"
+#include "Core/Math/Radians.h"
+#include "Core/Memory/Memory.h"
+#include "Core/Registry/RegistrationList.h"
+#include "Core/String/Name/hashed_string.h"
+
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Environment/EnvironmentMaterial.h"
+#include "Engine/World/Environment/EnvironmentUtil.h"
+#include "Engine/World/Environment/Water/WaterWaveMath.h"
+#include "Engine/World/Object/GameObject/Registry/PrimitiveComponent.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class Material;
+    class Mesh;
+    struct MeshAssetData;
+    struct MeshAssetFormat;
+    struct FogSettings;
+
+    class GameObjectManager;
+    class MeshInstanceBatch;
+    class PrimitiveRegistry;
+    class TerrainHeightfield;
+    class WaterBodyComponent;
+
+    /** @brief 수면의 형태입니다. */
+    ENUM()
+    enum class WaterBodyShape : uint8
+    {
+        Lake = 0, ///< 오너 위치를 중심으로 한 사각 수면이다(`_size`).
+        River,    ///< `_listRiverPoint` 를 이은 띠다(폭 `_riverWidth`). 점마다 수면 높이가 다르다.
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class IWaterSurfacePreview
+     * @brief 구운 수면이 없는 물의 수면 메시를 그 자리에서 짓는 쪽입니다(소스 실행 · 에디터 미리보기). 게임 스레드에서 부릅니다.
+     * @details 메시 짓기는 도구의 일이라 개발 전용 폴더(`Dev/Engine/World/Environment/Water/WaterSurfaceBuilder`)가 정적 등록으로 하나 건다. 배포는 그 폴더를 짓지 않아 창구가 없고,
+     *          쿠킹이 구운 수면(`_bakedSurface`)만 읽는다(`ISplineRoadPreview` 와 같은 갈림).
+     */
+    class SW_API IWaterSurfacePreview
+    {
+    public:
+        virtual ~IWaterSurfacePreview() = default;
+
+        /** @brief @p water 의 수면 기하를 오너 원점 @p origin 기준 로컬로 @p outData 에 짓습니다(깊이는 @p pTerrain 에서, 없으면 깊은 물). 지을 것이 없으면 false 입니다. */
+        [[nodiscard]] virtual bool buildSurface( const WaterBodyComponent& water, const float3& origin, const TerrainHeightfield* pTerrain, MeshAssetData& outData ) const = 0;
+
+        /** @brief 등록된 창구입니다. 개발 전용 소스가 없으면(배포) nullptr 입니다. */
+        [[nodiscard]] static const IWaterSurfacePreview* find();
+        /** @brief 창구를 걸고 그 걸기를 소유하는 구독을 돌려줍니다(정적 등록자가 든다). 이미 다른 창구가 걸려 있으면 공용 거절 로그를 남기고 빈 구독입니다. */
+        [[nodiscard]] static Subscription subscribe( IWaterSurfacePreview* pPreview );
+
+        /** @struct Registrar @brief 개발 전용 소스가 정적 객체로 창구를 겁니다(이미지에 하나). */
+        SW_DEFINE_STATIC_REGISTRAR( Registrar, IWaterSurfacePreview*, &IWaterSurfacePreview::subscribe );
+    };
+} // namespace sw
+
+namespace sw
+{
+    /**
+     * @class WaterBodyComponent
+     * @brief 수면 메시(격자) 하나를 `MeshInstanceBatch` 로 그리고(반투명 패스), 같은 파도 식으로 CPU 질의에 답합니다.
+     * @details 파도는 월드 (x, z) 의 함수라 수면 메시를 어디에 두든 이어지고, CPU 질의(`computeSurfaceHeight`)와 정점 셰이더가 같은 값을 낸다
+     *          (`WaterWaveMath` 가 셰이더와 같은 글 `gerstner.hlsli` 를 컴파일한다). 파도 시간은 이 컴포넌트가 틱마다 쌓아 머티리얼에 싣고,
+     *          질의도 그 시간을 쓴다.
+     *          수면 메시는 쿠킹이 굽는다(`_bakedSurface` 의 구간 `_bakedSection`, 씬마다 파일 하나). 구운 수면이 없으면 미리보기 창구(`IWaterSurfacePreview`, 개발 전용)가 짓고,
+     *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_listRiverPoint`)과 파도 식으로 답한다.
+     *          수면 아래 깊이는 메시를 만들 때 지형(`TerrainComponent`)을 읽어 정점 색 알파에 베이크한다. 반투명 패스에는 장면 깊이 입력이 없어
+     *          화면 공간에서 두께를 측정할 수 없기 때문이다. 지형이 없으면 깊은 물이다. 강은 정점 색 rg 에 흐름 방향을 싣는다(물결이 흐른다).
+     *          강 경로는 점 목록이다. 같은 오브젝트에 스플라인 어댑터(GameFramework `SplineRiverPathComponent`)가 있으면 어댑터가 점을 만들어 넘기고(`setRiverPathFromSource`)
+     *          점 목록은 읽기 전용이 된다 — Engine 이 GameFramework 의 스플라인을 읽을 수 없어(층 방향) 어댑터가 쪽에서 밀어 넣는다.
+     *          흐름(`computeFlowVelocity`)은 물 자체의 해류다 — 강은 경로를 따라(첫 점 → 끝 점, 정점 색의 흐름 방향과 같다), 호수는 `_flowDirection` 쪽으로 `_flowSpeed`.
+     *          뜨는 바디(`BuoyancyComponent`)와 배(`BoatComponent`)가 물 저항을 이 흐름에 대한 상대 속도로 계산해 흐름을 탄다(언리얼 Water 강의 Velocity 칸 자리).
+     *          지역 효과의 흐름 · 소용돌이 필드는 이 위에 더해진다. 파도 진폭은 런타임 배율(`setWaveAmplitudeScale` — 날씨가 폭풍에 키운다)을 곱해 화면과 질의에 함께 싣는다.
+     *          스레드: 질의는 읽기만 한다. 메시 다시 만들기(`rebuildSurface`)는 틱 밖에서만 호출한다.
+     */
+    REFLECT( Category = "Environment", DisplayName = "Water Body", Tooltip = "Lake or river surface with Gerstner waves and surface queries", Meta = "Icon=Water, IconColor=Environment" )
+    class SW_API WaterBodyComponent : public SceneComponent
+    {
+    public:
+        REFLECT_BODY();
+        SW_REGISTERED_COMPONENT( WaterBodyComponent );
+
+        static constexpr TickGroup kTickGroup = TickGroup::PostUpdate;
+
+        WaterBodyComponent();
+        ~WaterBodyComponent() override;
+
+        /** @brief 수면 원점과 그린 자리를 옮깁니다 — 다시 짓지 않고, 다음 틱 전의 질의(부력)도 옮긴 자리를 본다. */
+        void onWorldOriginShifted( const float3& delta ) override;
+        void onPostLoad() override;
+        /** @brief 셀 나누기가 묻는 이 컴포넌트가 덮는 월드 상자입니다 — 피벗 셀이 아니라 덮는 자리가 로딩 반경에 들면 올라 있다. */
+        bool computeStreamingBounds( AABB& outBox ) const override;
+        /** @brief 로드 순서상 지형이 뒤에 서서 깊이를 못 구웠으면 틱 뒤에 수면을 다시 만듭니다. */
+        void onBeginPlay() override;
+        void onPropertyChanged( hashed_string propertyName ) override;
+        void onTick( TickContext& context ) override;
+        /** @brief 오너가 움직였다고 표시만 합니다(여러 스레드에서 불린다). 다음 틱이 틱 뒤로 다시 만들기를 미룹니다. */
+        void onWorldTransformUpdated() override;
+
+        /** @brief 수면 메시를 다시 만들고(지형 깊이 포함) 머티리얼 값을 싣습니다. 등록 전이면 아무것도 하지 않습니다. */
+        void rebuildSurface();
+        /**
+         * @brief 틱 중이면 틱 뒤에, 아니면 바로 수면을 다시 만듭니다. 이미 줄 섰으면 더 세우지 않는다 — 로드 · 원점 · 강 경로가 같은 프레임에 저마다 세워 같은 메시를 여러 번 지었다.
+         * @details const 매니저의 명령 버퍼로 걸어서 틱(강 경로 원천 `SplineRiverPathComponent::onTick`)에서 불러도 쓰기 가능한 매니저를 꺼내지 않는다.
+         */
+        void queueRebuild( const GameObjectManager& manager );
+
+        /**
+         * @brief 월드 (x, z) 의 수면 높이(월드 y)를 구합니다. 이 물이 덮지 않는 위치면 false 를 반환합니다.
+         * @param time 파도 시간입니다. 음수면 현재 시간(`getWaveTime`)을 씁니다.
+         */
+        [[nodiscard]] bool computeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) const;
+        /** @brief 월드 (x, z) 의 수면 노멀을 구합니다. 덮지 않는 위치면 비어 있습니다. */
+        [[nodiscard]] optional<float3> computeSurfaceNormal( float32 worldX, float32 worldZ, float32 time = -1.0f ) const;
+        /**
+         * @brief 월드 (x, z) 의 물 흐름 속도(m/s, 수평)를 구합니다. 덮지 않는 위치면 false 를 반환합니다.
+         * @details 강은 가장 가까운 경로 구간의 방향(첫 점에서 끝 점 쪽), 호수는 `_flowDirection` 방향이다. 크기는 둘 다 `_flowSpeed` 다.
+         */
+        [[nodiscard]] bool computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const;
+        /**
+         * @brief 월드 점이 이 물의 수면 아래면 true 를 반환합니다(물속 판정). @p outDepth 는 수면에서 아래로 측정한 깊이입니다.
+         * @details 물속(`MaskChannel::Underwater`)을 끈 마스크 볼륨 안이면 수면 아래여도 false 다(배 선체 안). 부력은 수면 높이 질의를 따로 써 영향받지 않는다.
+         */
+        bool isUnderwater( const float3& worldPosition, float32& outDepth ) const;
+        /** @brief 이 물이 덮는 위치(파도 없는 기준면 기준)면 true 를 반환합니다. */
+        bool containsPosition( float32 worldX, float32 worldZ ) const;
+        /** @brief 파도 값 넷(방향, 파장, 진폭 × 진폭 배율, 가파름)을 반환합니다. 셰이더에 싣는 값과 같습니다. */
+        void getWaveVectors( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] ) const;
+        /** @brief 지금 파도 시간(초)입니다. */
+        float32 getWaveTime() const { return _waveTime; }
+        /** @brief 파도 시간을 정합니다(테스트와 시퀀서용). 다음 틱부터 그 값에서 쌓입니다. */
+        void setWaveTime( float32 time );
+        /**
+         * @brief 모든 파도 진폭에 곱하는 배율입니다(1 = 적은 그대로). 날씨(GameFramework `WeatherWaveComponent`)가 폭풍에 키운다.
+         * @details 저장하지 않는 런타임 값이다. 화면(머티리얼)과 질의(부력)가 같은 `getWaveVectors` 를 지나 같은 수면을 본다. 바운드는 다음 틱에 고친다.
+         */
+        void setWaveAmplitudeScale( float32 scale );
+
+        /**
+         * @brief @p manager 의 물 가운데 @p viewPosition 을 물속에 둔 첫 물의 안개를 @p outSettings 에 채웁니다. 물속 안개를 켠 물만 봅니다. 없으면 false 이고 @p outSettings 는 그대로입니다.
+         * @details 높이 감쇠 0 의 균일 안개이고 라이트 산란 · 볼륨은 없다(나머지 칸은 `FogSettings` 기본값). `FogComponent::findFog` 가 이 값으로 컴포넌트의 안개를 덮는다.
+         */
+        [[nodiscard]] static bool findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
+        /** @brief @p manager 의 물 가운데 월드 (x, z) 를 덮는 첫 물입니다. 빌린 포인터입니다. */
+        static WaterBodyComponent* findWaterAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
+        /**
+         * @brief `findWaterAt` 이 고를 물과 그 지금 수면 높이 · 흐름 속도를 함께 구합니다. 덮는 물이 없으면 nullptr 입니다.
+         * @details 기준면 찾기(강은 모든 구간을 훑는다)를 물마다 한 번만 한다 — 부력이 폰툰마다 고정 걸음마다 부른다.
+         */
+        static const WaterBodyComponent* findSurfaceAt( const GameObjectManager& manager, float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity );
+        /** @brief `findWaterAt` 이 고를 물이 @p worldPosition 을 물속에 두면(`isUnderwater` 와 같은 판정) 그 물과 깊이이고, 아니면 nullptr 입니다. 기준면 찾기를 한 번만 합니다. */
+        static const WaterBodyComponent* findUnderwaterAt( const GameObjectManager& manager, const float3& worldPosition, float32& outDepth );
+
+        void setShape( WaterBodyShape shape ) { _shape = shape; }
+        void setSize( const float2& size ) { _size = size; }
+        void setWaves( const vector<GerstnerWave>& listWave ) { _listWave = listWave; }
+        /** @brief 흐름을 정합니다. @p direction 은 호수만 읽습니다(라디안, +x 에서 +z 쪽으로). */
+        void setFlow( float32 speed, float32 direction )
+        {
+            _flowSpeed     = speed;
+            _flowDirection = Radians::fromRadians( direction );
+        }
+        void setRiverPath( const vector<float3>& listPoint, float32 width );
+        /**
+         * @brief 강 경로를 다른 곳(스플라인 어댑터, GameFramework `SplineRiverPathComponent`)이 정한 값으로 덮고 수면을 다시 만듭니다.
+         * @details 경로의 정본이 그 어댑터 하나가 되도록 `_bRiverPathDriven` 을 켠다 — 직렬화된 점 목록 `_listRiverPoint` 는 인스펙터가 막고 어댑터가 읽을 때마다 덮는다.
+         *          Engine 은 GameFramework 의 스플라인을 읽을 수 없어(층 방향) 어댑터가 점을 만들어 이 함수로 넘긴다. 수면 다시 만들기는 틱 밖으로 미룬다.
+         * @param listLocalPoint 이 물의 오너 위치 기준 점(월드 위치 − 오너 월드 위치, 회전 없음 — `_listRiverPoint` 와 같은 좌표). y 가 수면 높이다.
+         */
+        void setRiverPathFromSource( const vector<float3>& listLocalPoint );
+        /** @brief 어댑터가 없어졌을 때 부릅니다 — 경로를 다시 손으로 고칠 수 있게 되고(점 목록은 마지막 값 그대로) 수면은 그대로 둡니다. */
+        void clearRiverPathSource();
+        /** @brief 강 경로를 어댑터가 정하는가? */
+        bool                  isRiverPathDriven() const { return _bRiverPathDriven; }
+        const vector<float3>& getRiverPoints() const { return _listRiverPoint; }
+        FUNCTION( Watch = "Water.RiverPointCount", Tooltip = "River path points of the target's water body" )
+        uint32  getRiverPointCount() const { return static_cast<uint32>( _listRiverPoint.size() ); }
+        float32 getRiverWidth() const { return _riverWidth; }
+        void    setMaterialPath( string_view path ) { _materialPath = path; }
+        /** @brief 이 액체가 내는 표면 종류 이름입니다. 비면 표의 물 종류다(`SurfaceSample`) — 용암 호수는 같은 물 질의에 `Lava` 를 낸다. */
+        const hashed_string& getSurfaceKind() const { return _surfaceKind; }
+        void                 setSurfaceKind( const hashed_string& kind ) { _surfaceKind = kind; }
+        WaterBodyShape       getShape() const { return _shape; }
+        const float2&        getSize() const { return _size; }
+        float32              getCellSize() const { return _cellSize; }
+        /** @brief 쿠킹이 구운 수면 메시입니다(씬마다 파일 하나). 비었으면 쿠킹하지 않은 물입니다. */
+        const AssetRef<MeshAssetFormat>& getBakedSurface() const { return _bakedSurface; }
+        /** @brief 구운 수면 메시에서 이 물의 구간 이름입니다. */
+        const hashed_string& getBakedSection() const { return _bakedSection; }
+
+    protected:
+        void onRegister( GameObjectManager& manager ) override;
+        void onUnregister( GameObjectManager& manager ) override;
+        /** @brief 소유 오브젝트를 켜고 끄면 수면 배치를 더티로 표시합니다. 빌더가 다시 확인합니다. */
+        void onOwnerActiveInHierarchyChanged() override;
+
+    private:
+        /** @brief 구운 수면(있으면) 또는 미리보기가 지은 수면 메시입니다. 둘 다 없으면 오류를 한 번 남기고 nullptr 입니다. 지형 깊이를 구웠는지(`_bBuiltOnTerrain`)도 정한다. */
+        shared_ptr<Mesh> acquireSurfaceMesh();
+        /** @brief 파도를 뺀 수면 바운드 반지름(오너 원점 기준)입니다. 저장된 모양에서 구한다 — 구운 수면도 같은 값이다. */
+        float32 computeSurfaceRadius() const;
+        /** @brief 강에서 (x, z) 에 가장 가까운 경로 위 점의 기준 높이와 그 구간의 진행 방향(xz, 정규화)을 찾습니다. 띠 밖이면 false 를 반환합니다. */
+        [[nodiscard]] bool findRiverBase( float32 worldX, float32 worldZ, float32& outBaseHeight, float2& outDirection ) const;
+        /** @brief (x, z) 의 파도 없는 기준면 높이입니다. 덮지 않으면 false 입니다. */
+        [[nodiscard]] bool findBaseHeight( float32 worldX, float32 worldZ, float32& outBaseHeight ) const;
+        /** @brief (x, z) 의 기준면 높이와 흐름 속도입니다. 덮지 않으면 false 입니다. */
+        [[nodiscard]] bool findBaseAndFlow( float32 worldX, float32 worldZ, float32& outBaseHeight, float3& outFlowVelocity ) const;
+        /** @brief (x, z) 의 기준면 위 파도 높이입니다. @p time 이 음수면 지금 파도 시간이다. */
+        float32 computeWaveHeight( float32 worldX, float32 worldZ, float32 time ) const;
+        /** @brief 머티리얼 인스턴스에 파도, 색, 시간을 싣습니다. */
+        void writeMaterialValues();
+        /** @brief 지금 진폭 배율의 파도를 더한 수면 바운드 반지름입니다(파도가 메시를 위아래와 옆으로 민다). */
+        float32 computeBoundsRadius() const;
+
+    private:
+        PROPERTY( Category = "Water", DisplayName = "Shape" )
+        WaterBodyShape _shape{ WaterBodyShape::Lake };
+        PROPERTY( Required, Category = "Water", DisplayName = "Material", Tooltip = "Water surface material (water.material)" )
+        AssetRef<Material> _materialPath;
+        PROPERTY( Category = "Water", DisplayName = "Surface Kind",
+                  Tooltip = "Surface kind a foot or body in this liquid reports (empty: the table's water kind); a lava lake names Lava and its zone profile does the rest" )
+        hashed_string _surfaceKind{};
+        PROPERTY( Category = "Water", DisplayName = "Size", Units = m, Tooltip = "Lake extent along x and z, centered on the owner" )
+        float2 _size{ 64.0f, 64.0f };
+        PROPERTY( Category = "Water", DisplayName = "Cell Size", Min = 0.1, Units = m, Tooltip = "Surface grid spacing (waves need vertices)" )
+        float32 _cellSize{ 1.0f };
+        PROPERTY( Category = "Water", DisplayName = "River Points", Units = m, EditCondition = "!_bRiverPathDriven", Meta = "Shape=Points,ShapeAxes=World",
+                  Tooltip = "River centerline relative to the owner; y is the surface height (a path adapter on the same object overwrites it)" )
+        vector<float3> _listRiverPoint{};
+        PROPERTY( Category = "Water", DisplayName = "River Width", Min = 0.1, Units = m )
+        float32 _riverWidth{ 6.0f };
+        PROPERTY( Category = "Waves", DisplayName = "Waves", Tooltip = "Up to four Gerstner waves" )
+        vector<GerstnerWave> _listWave{};
+        PROPERTY( Category = "Flow", DisplayName = "Flow Speed", Min = 0.0, Units = "m/s", Tooltip = "Current that floating bodies and boats drift with (rivers: along the path, first point to last)" )
+        float32 _flowSpeed{ 0.0f };
+        PROPERTY( Category = "Flow", DisplayName = "Flow Direction", Tooltip = "Lake current direction, from +x towards +z (rivers follow their path)" )
+        Radians _flowDirection{};
+        PROPERTY( Category = "Shading", DisplayName = "Shallow Color", Tooltip = "Alpha = opacity at the shore" )
+        SRGBColor _shallowColor{ 0.349f, 0.701f, 0.701f, 0.35f };
+        PROPERTY( Category = "Shading", DisplayName = "Deep Color", Tooltip = "Alpha = opacity in deep water" )
+        SRGBColor _deepColor{ 0.100f, 0.313f, 0.437f, 0.92f };
+        PROPERTY( Category = "Shading", DisplayName = "Sky Color", Tooltip = "Reflected at grazing angles (fresnel)" )
+        SRGBColor _skyColor{ 0.55f, 0.70f, 0.85f, 1.0f };
+        PROPERTY( Category = "Shading", DisplayName = "Deep Depth", Min = 0.01, Units = m, Tooltip = "Depth where the deep color is reached" )
+        float32 _deepDepth{ 4.0f };
+        PROPERTY( Category = "Shading", DisplayName = "Foam Width", Min = 0.0, Units = m, Tooltip = "Shore foam where the water is shallower than this" )
+        float32 _foamWidth{ 0.35f };
+        PROPERTY( Category = "Shading", DisplayName = "Ripple Strength", Min = 0.0, Max = 1.0, Tooltip = "Small normal ripples on top of the waves" )
+        float32 _rippleStrength{ 0.35f };
+        PROPERTY( Category = "Underwater", DisplayName = "Fog Color" )
+        SRGBColor _fogColor{ 0.05f, 0.20f, 0.25f, 1.0f };
+        PROPERTY( Category = "Underwater", DisplayName = "Fog Density", Min = 0.0 )
+        float32 _fogDensity{ 0.15f };
+        PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Surface", Tooltip = "Surface mesh the cook baked for this water (written by the cook, empty in source scenes)" )
+        AssetRef<MeshAssetFormat> _bakedSurface;
+        PROPERTY( ReadOnly, Category = "Cook", DisplayName = "Baked Section", Tooltip = "Section of this water in the baked surface mesh (written by the cook)" )
+        hashed_string _bakedSection{};
+        PROPERTY( Category = "Rendering", DisplayName = "Render Flags", Tooltip = "Shadow, main pass and capture visibility, render layers and lighting channels of the surface" )
+        PrimitiveRenderFlags _renderFlags;
+
+        PROPERTY( Transient )
+        EnvironmentMaterial _material;
+        PROPERTY( Transient )
+        unique_ptr<MeshInstanceBatch> _batch;
+        PrimitiveRegistry*            _pPrimitiveRegistry; ///< 등록된 매니저의 레지스트리(구조 링크라 생포인터)
+        PROPERTY( Transient )
+        float3 _surfaceOrigin; ///< 메시를 만들 때의 오너 월드 위치다.
+        PROPERTY( RuntimeState )
+        float32 _waveTime{ 0.0f };
+        PROPERTY( Transient )
+        float32 _waveAmplitudeScale; ///< 런타임 진폭 배율(저장하지 않는다 — 날씨가 정한다)
+        PROPERTY( Transient )
+        float32 _boundsWaveScale; ///< 지금 바운드가 든 진폭 배율. 배율이 바뀌면 틱이 바운드를 고친다
+        PROPERTY( Transient )
+        float32 _surfaceBoundsRadius; ///< 파도를 뺀 수면 바운드 반지름(메시를 만들 때)
+        PROPERTY( Transient )
+        SlotHandle _spatialEntry; ///< 위치 질의 색인 항목(`findWaterAt` · `findUnderwaterFog`, 등록 ~ 해제)
+        PROPERTY( Transient )
+        atomic<bool> _bOriginDirty; ///< 오너가 움직여 수면 원점이 낡았다
+        PROPERTY( Transient )
+        uint8 _bBuiltOnTerrain : 1; ///< 마지막 수면이 지형 깊이를 구웠다
+        PROPERTY( Transient )
+        uint8 _bRebuildQueued : 1; ///< 다시 만들기가 틱 뒤로 줄 서 있다(`queueRebuild` 가 세우고 `rebuildSurface` 가 지운다)
+        PROPERTY( Category = "Water", DisplayName = "River Path Driven", ReadOnly, Tooltip = "A path adapter (spline) on the same object decides the river points; the list above is read-only" )
+        uint8 _bRiverPathDriven : 1;
+        PROPERTY( Category = "Underwater", DisplayName = "Underwater Fog", Tooltip = "A camera below this surface gets underwater fog" )
+        uint8 _bUnderwaterFog : 1;
+        PROPERTY( Transient )
+        uint8 _bReportedBakeMissing : 1; ///< 구운 수면도 미리보기도 없다는 오류를 한 번 남겼다
+    };
+} // namespace sw

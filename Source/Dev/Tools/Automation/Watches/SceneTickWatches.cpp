@@ -6,12 +6,12 @@
 #include "Core/Base/Constants.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Object/GameObject/Tick/SceneTickScheduler.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/World/Object/GameObject/Tick/SceneTickScheduler.h"
 
 namespace sw
 {

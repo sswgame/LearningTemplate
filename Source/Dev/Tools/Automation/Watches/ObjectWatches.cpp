@@ -1,7 +1,7 @@
 /**
  * @file ObjectWatches.cpp
  * @brief 활성 씬의 오브젝트를 이름(`target`)으로 읽는 자동화 감시 값입니다 — `Object.X` · `Object.Y` · `Object.Z` · `Object.Exists` · `Object.Property` · `Object.DistanceTo` · `Camera.FrameObject` · `Camera.DrawnAspect`.
- * @details 대상 고르기 규칙은 `AutomationTarget`(`Dev/Engine/Automation/AutomationWatchRegistry.h`)이 정한다.
+ * @details 대상 고르기 규칙은 `AutomationTarget`(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h`)이 정한다.
  */
 #include "pch.h"
 
@@ -16,16 +16,16 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Engine/Base/EngineSubsystemRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/ReflectValueBinding.h"

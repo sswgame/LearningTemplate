@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"
 

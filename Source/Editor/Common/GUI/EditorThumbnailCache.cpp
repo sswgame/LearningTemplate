@@ -12,9 +12,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Graphics/Texture/TextureCache.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
 namespace sw::editor
 {

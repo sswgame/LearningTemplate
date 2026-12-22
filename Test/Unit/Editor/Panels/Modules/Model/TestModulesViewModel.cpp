@@ -6,7 +6,7 @@
 #include "Editor/Common/Commands/Diagnostics/EditorModuleDetail.h"
 #include "Editor/Panels/Modules/Model/ModulesViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "sw/config/ConfigConstants.h"
 

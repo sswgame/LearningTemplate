@@ -11,19 +11,19 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationDeferredValue.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationDeferredValue.h"
 #include "Dev/Tools/Client/Capture/StartupCaptureSubsystem.h"
 
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Config/RHIBackend.h"
-#include "Engine/Graphics/RHI/IRHICommandContext.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHIRenderPassInfo.h"
-#include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
-#include "Engine/Renderer/Capture/RenderTargetImageFile.h"
+#include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHIRenderPassInfo.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
+#include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
+#include "Engine/System/Config/RHIBackend.h"
 
 #include <imgui.h>
 #include <cstring>

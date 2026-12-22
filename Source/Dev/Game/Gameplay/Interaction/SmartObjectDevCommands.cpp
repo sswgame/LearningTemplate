@@ -8,14 +8,14 @@
 #include "Core/String/Name/TagRegistry.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/Component/TagContainer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"
 

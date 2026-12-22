@@ -10,7 +10,7 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/IAutomationRuntime.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/AssetReload/ContentFolderWatcher.h"
 #include "Dev/Tools/DevToolsArguments.h"
 #include "Dev/Tools/DevToolsHostSubsystem.h"
@@ -21,11 +21,11 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"
-#include "Engine/CoreSubsystems/EngineDevArguments.h"
-#include "Engine/Input/DebugKeyActionsSubsystem.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Launch/Engine.h"
-#include "Engine/Module/IHostModule.h"
+#include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/System/Launch/Engine.h"
+#include "Engine/System/Module/IHostModule.h"
+#include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #if SW_WITH_DYNAMIC_MODULES
     #include "Dev/Tools/ModuleReload/DynamicGameModuleLoader.h"

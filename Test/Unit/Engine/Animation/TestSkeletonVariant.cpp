@@ -8,16 +8,16 @@
 #include "Engine/Animation/Codec/IAnimationCodec.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Animation/TestPlayable.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestSkeletonVariant )
 

@@ -12,17 +12,17 @@
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Lighting/LightProbeGrid.h"
-#include "Engine/Graphics/Lighting/ReflectionProbeAsset.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneDocument.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Visual/Component/LightProbeVolumeComponent.h"
-#include "Engine/Visual/Component/ReflectionProbeComponent.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Rendering/Graphics/Lighting/LightProbeGrid.h"
+#include "Engine/Rendering/Graphics/Lighting/ReflectionProbeAsset.h"
+#include "Engine/Rendering/Visual/Component/LightProbeVolumeComponent.h"
+#include "Engine/Rendering/Visual/Component/ReflectionProbeComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw::editor
 {

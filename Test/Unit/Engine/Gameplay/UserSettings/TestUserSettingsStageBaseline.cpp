@@ -1,0 +1,216 @@
+// UserSettingsStageBaselineTest — 자동화 단계 경계의 사용자 설정 되돌리기(핸들러 대상 · 대상 없는 값)와 언어 설정 빈 값("게임 기본")으로 돌아가기, 핸들러 레지스트리 콜백이 자기 줄을 지울 때(nogpu).
+#include "pch.h"
+
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+
+#include "Framework/TestCaseRegistration.h"
+
+SW_TEST_FILE_BEGIN( TestUserSettingsStageBaseline )
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 핸들러가 마지막으로 받은 값을 적어 두는 대상입니다. */
+    struct UserSettingsHandlerProbe
+    {
+        string _lastValue{};
+        uint32 _callCount{ 0 };
+        bool   _bLastStartup{ true };
+
+        bool apply( const UserSettingApplyParams& context )
+        {
+            _lastValue    = string( context._value );
+            _bLastStartup = context._bStartup;
+            ++_callCount;
+            return true;
+        }
+    };
+
+    constexpr const char* kStageSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"test\"/>"
+                                            "<Setting id=\"test.handled\" category=\"test\" type=\"String\" default=\"\" target=\"handler:test.sink\"/>"
+                                            "<Setting id=\"test.plain\" category=\"test\" type=\"Bool\" default=\"true\"/>"
+                                            "</UserSettingsSchema>";
+
+    constexpr const char* kLanguageSchemaXML = "<UserSettingsSchema owner=\"engine\" version=\"1\"><Category id=\"language\"/>"
+                                               "<Setting id=\"language.text\" category=\"language\" type=\"Enum\" default=\"\" optionsFrom=\"localization.languages\" apply=\"Immediate\" "
+                                               "target=\"handler:localization.language\"/>"
+                                               "</UserSettingsSchema>";
+
+    /** @brief 부르면 자기 구독을 풀고 자기 표지를 적는 콜백입니다. 세 델리게이트가 같은 형식을 품어, 지운 줄 자리로 당겨진 뒤 줄의 표지가 읽히면 드러난다. */
+    struct SelfReleasingCallback
+    {
+        Subscription* _pOwn;
+        int32         _tag;
+        int32*        _pSeen;
+
+        void run() const
+        {
+            _pOwn->reset();
+            *_pSeen = _tag;
+        }
+    };
+
+    UserSettingHandlerDelegate makeSelfReleasingHandler( const SelfReleasingCallback& callback )
+    {
+        return SW_DELEGATE_LAMBDA( UserSettingHandlerDelegate, [callback]( const UserSettingApplyParams& )
+        {
+            callback.run();
+            return true;
+        } );
+    }
+
+    UserSettingValueFilterDelegate makeSelfReleasingFilter( const SelfReleasingCallback& callback )
+    {
+        return SW_DELEGATE_LAMBDA( UserSettingValueFilterDelegate, [callback]( string_view )
+        {
+            callback.run();
+            return true;
+        } );
+    }
+
+    UserSettingOptionProviderDelegate makeSelfReleasingProvider( const SelfReleasingCallback& callback )
+    {
+        return SW_DELEGATE_LAMBDA( UserSettingOptionProviderDelegate, [callback]( vector<UserSettingOption>& ) { callback.run(); } );
+    }
+} // namespace
+
+/** @brief [UserSettingsStageBaselineTest] 단계 경계는 앞 단계가 바꾼 확정 값을 기준으로 되돌리고 핸들러 대상에도 다시 넣는다 — 바뀐 것이 없으면 아무것도 부르지 않는다 */
+SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresChangedSettingsAndTheirTargets )
+{
+    UserSettingsSubsystem    manager;
+    UserSettingsHandlerProbe probe;
+    const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
+    SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreStageBaseline() ); // 기준이 없으면 아무 일도 없다
+    manager.captureStageBaseline();
+
+    SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.handled" ), "changed" ) == UserSettingSetResult::Accepted );
+    SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
+    (void)manager.applyPending();
+    SW_EXPECT_TRUE( probe._lastValue == "changed" );
+
+    const uint32 callsBefore = probe._callCount;
+    SW_EXPECT_EQUAL( uint32( 2 ), manager.restoreStageBaseline() );
+    SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.handled" ) ) == "" );
+    SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.plain" ) ) == "true" );
+    SW_EXPECT_EQUAL( callsBefore + 1, probe._callCount );
+    SW_EXPECT_TRUE( probe._lastValue.empty() );
+    SW_EXPECT_FALSE( probe._bLastStartup ); // 핸들러 대상은 메뉴에서 바꾼 것처럼 넣는다(빈 값 = 기본으로 돌아가기가 듣는다)
+
+    SW_EXPECT_EQUAL( uint32( 0 ), manager.restoreStageBaseline() );
+    SW_EXPECT_EQUAL( callsBefore + 1, probe._callCount );
+}
+
+/** @brief [UserSettingsStageBaselineTest] 보류만 한 값(`Immediate` 미리 보기로 이미 대상에 들어간 값)도 되돌린다 */
+SW_TEST_CASE( UserSettingsStageBaselineTest, RestoresPendingPreview )
+{
+    UserSettingsSubsystem    manager;
+    UserSettingsHandlerProbe probe;
+    const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
+    manager.captureStageBaseline();
+    SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
+    SW_EXPECT_TRUE( manager.isPending( hashed_string( "test.plain" ) ) );
+    SW_EXPECT_EQUAL( uint32( 1 ), manager.restoreStageBaseline() );
+    SW_EXPECT_FALSE( manager.hasPendingChanges() );
+    SW_EXPECT_TRUE( manager.getValue( hashed_string( "test.plain" ) ) == "true" );
+}
+
+/** @brief [UserSettingsStageBaselineTest] 언어 설정의 빈 값은 "게임 기본 언어" 다 — 다른 언어를 골랐다가 빈 값을 고르면 처음 정한 언어로 돌아온다 */
+SW_TEST_CASE( UserSettingsStageBaselineTest, EmptyLanguageReturnsToStartupLanguage )
+{
+    LocalizationSubsystem localization;
+    const hashed_string   key( "GREETING" );
+    localization.setString( "en", key, "Hello" );
+    localization.setString( "fr", key, "Bonjour" );
+    localization.setStartupLanguage( "en" ); // 기동(`initialize`)이 고른 게임 기본 언어 자리
+    SW_REQUIRE_TRUE( localization.setCurrentLanguage( "en" ) );
+
+    UserSettingsSubsystem manager;
+    UserSettingsTargets   targets;
+    targets._pLocalizationManager = &localization;
+    manager.initialize( targets );
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kLanguageSchemaXML, "test" ) );
+
+    const hashed_string settingID( "language.text" );
+    SW_EXPECT_TRUE( manager.setPendingValue( settingID, "fr" ) == UserSettingSetResult::Accepted );
+    (void)manager.applyPending();
+    SW_EXPECT_TRUE( localization.getCurrentLanguage() == "fr" );
+    SW_EXPECT_TRUE( localization.getStartupLanguage() == "en" ); // 사용자가 고른 언어는 기본을 바꾸지 않는다
+
+    SW_EXPECT_TRUE( manager.setPendingValue( settingID, "" ) == UserSettingSetResult::Accepted );
+    (void)manager.applyPending();
+    SW_EXPECT_TRUE( localization.getCurrentLanguage() == "en" );
+    manager.shutdown();
+}
+
+/** @brief [UserSettingsApplyValueTest] 설정 하나만 확정한다 — 다른 설정의 보류 값은 그대로 보류다(시점 순환 키가 메뉴의 보류를 확정하지 않는다) */
+SW_TEST_CASE( UserSettingsApplyValueTest, AppliesOnlyThatSetting )
+{
+    UserSettingsSubsystem    manager;
+    UserSettingsHandlerProbe probe;
+    const Subscription       registration = manager.getRegistry().registerHandler( hashed_string( "test.sink" ),
+                                                                                   SW_DELEGATE_METHOD( UserSettingHandlerDelegate, &UserSettingsHandlerProbe::apply, &probe ) );
+    SW_REQUIRE_TRUE( manager.loadSchemaFromDetachedText( kStageSchemaXML, "test" ) );
+    SW_EXPECT_TRUE( manager.setPendingValue( hashed_string( "test.plain" ), "false" ) == UserSettingSetResult::Accepted );
+
+    SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.handled" ), "chosen" ) == UserSettingSetResult::Accepted );
+    SW_EXPECT_TRUE( probe._lastValue == "chosen" );
+    SW_EXPECT_TRUE( manager.getAppliedValue( hashed_string( "test.handled" ) ) == "chosen" );
+    SW_EXPECT_TRUE( manager.isPending( hashed_string( "test.plain" ) ) ); // 남의 보류는 그대로
+    SW_EXPECT_TRUE( manager.getAppliedValue( hashed_string( "test.plain" ) ) == "true" );
+
+    SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.handled" ), "chosen" ) == UserSettingSetResult::Unchanged );
+    SW_EXPECT_TRUE( manager.applyValue( hashed_string( "test.missing" ), "x" ) == UserSettingSetResult::Unknown );
+}
+
+/**
+ * @brief [UserSettingsHandlerRegistryTest] 결함: 필터 · 선택지 공급자를 벡터 줄 안에서 제자리로 불러, 콜백이 자기 구독을 풀면 뒤 줄이 그 자리로 당겨진 채 실행이 이어졌다.
+ *        핸들러 · 필터 · 공급자 모두 사본을 부르므로 콜백은 끝까지 자기 값을 읽는다
+ */
+SW_TEST_CASE( UserSettingsHandlerRegistryTest, CallbackMayReleaseItsOwnEntry )
+{
+    UserSettingsHandlerRegistry registry;
+    const hashed_string         firstName( "test.first" );
+    const hashed_string         secondName( "test.second" );
+    int32                       seen = 0;
+
+    {
+        Subscription first;
+        Subscription second;
+        first  = registry.registerHandler( firstName, makeSelfReleasingHandler( { &first, 1, &seen } ) );
+        second = registry.registerHandler( secondName, makeSelfReleasingHandler( { &second, 2, &seen } ) );
+        SW_EXPECT_TRUE( registry.invokeHandler( firstName, UserSettingApplyParams{} ) );
+        SW_EXPECT_EQUAL( int32( 1 ), seen );
+        SW_EXPECT_FALSE( registry.hasHandler( firstName ) );
+        SW_EXPECT_TRUE( registry.hasHandler( secondName ) );
+    }
+
+    {
+        Subscription first;
+        Subscription second;
+        first  = registry.registerHandler( firstName, {}, makeSelfReleasingFilter( { &first, 3, &seen } ) );
+        second = registry.registerHandler( secondName, {}, makeSelfReleasingFilter( { &second, 4, &seen } ) );
+        SW_EXPECT_TRUE( registry.canAcceptValue( firstName, "x" ) );
+        SW_EXPECT_EQUAL( int32( 3 ), seen );
+        SW_EXPECT_FALSE( registry.hasHandler( firstName ) );
+    }
+
+    {
+        Subscription first;
+        Subscription second;
+        first  = registry.registerOptionProvider( firstName, makeSelfReleasingProvider( { &first, 5, &seen } ) );
+        second = registry.registerOptionProvider( secondName, makeSelfReleasingProvider( { &second, 6, &seen } ) );
+        vector<UserSettingOption> listOption;
+        SW_EXPECT_TRUE( registry.collectChoices( firstName, listOption ) );
+        SW_EXPECT_EQUAL( int32( 5 ), seen );
+        SW_EXPECT_FALSE( registry.hasOptionProvider( firstName ) );
+        SW_EXPECT_TRUE( registry.hasOptionProvider( secondName ) );
+    }
+}
+
+SW_TEST_FILE_END()

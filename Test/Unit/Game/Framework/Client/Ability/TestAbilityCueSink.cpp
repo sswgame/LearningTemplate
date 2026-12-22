@@ -1,10 +1,10 @@
 // AbilityCueSinkTest — 클라이언트의 어빌리티 큐 창구는 서비스로 찾히고, 프리팹도 소리도 없는 큐는 오브젝트를 만들지 않으며, 흔들림을 적은 큐는 씬의 흔들림 채널로 낸다(nogpu).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Object/GameObject/Registry/CameraShakeChannel.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/Registry/CameraShakeChannel.h"
 
 #include "Game/Framework/Runtime/Base/Presentation/IAbilityCueSink.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -12,7 +12,7 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
-#include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestAbilityCueSink )
 

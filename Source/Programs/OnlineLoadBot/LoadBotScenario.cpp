@@ -10,8 +10,8 @@
 #include "Core/File/PathText.h"
 #include "Core/Serialization/ReadLimits.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

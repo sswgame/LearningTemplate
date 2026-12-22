@@ -5,8 +5,8 @@
 #include "Engine/Audio/Component/AudioListenerComponent.h"
 #include "Engine/Audio/Component/AudioReverbZoneComponent.h"
 #include "Engine/Audio/Scene/SceneAudioSubsystem.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Engine/Audio/OfflineAudioEngine.h"

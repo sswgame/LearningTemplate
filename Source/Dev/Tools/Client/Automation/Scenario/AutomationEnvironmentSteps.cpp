@@ -12,15 +12,15 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/IAutomationStepContext.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Window/GenericWindow.h"
-#include "Engine/Window/MainWindowSubsystem.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/MainWindowSubsystem.h"
 
 namespace sw
 {

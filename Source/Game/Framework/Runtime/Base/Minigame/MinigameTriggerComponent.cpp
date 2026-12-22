@@ -4,8 +4,8 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/IMinigameMatchmaking.h"
 #include "Game/Framework/Runtime/Base/Minigame/MinigameSubsystem.h"

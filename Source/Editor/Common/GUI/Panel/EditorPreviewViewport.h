@@ -15,7 +15,7 @@
 #include "Core/Math/VectorMath.h"
 
 #include "Engine/Base/SceneKey.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 

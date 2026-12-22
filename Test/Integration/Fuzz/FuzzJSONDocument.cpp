@@ -2,7 +2,7 @@
 // 오류 값으로 돌려주는 갈래). 거절은 정상이고, 크래시 · 새니타이저 보고만 결함이다.
 #include "pch.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 extern "C" int LLVMFuzzerTestOneInput( const uint8_t* pData, size_t size )
 {

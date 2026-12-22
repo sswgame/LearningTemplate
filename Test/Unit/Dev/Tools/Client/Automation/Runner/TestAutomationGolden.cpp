@@ -7,8 +7,8 @@
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationImage.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Dev/Tools/Client/Automation/Runner/AutomationTestImage.h"

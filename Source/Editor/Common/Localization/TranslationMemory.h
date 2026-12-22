@@ -14,7 +14,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -4,8 +4,8 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Telemetry/CrashReportSubsystem.h"
-#include "Engine/Telemetry/TelemetrySubsystem.h"
+#include "Engine/Diagnostics/Telemetry/CrashReportSubsystem.h"
+#include "Engine/Diagnostics/Telemetry/TelemetrySubsystem.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/GameFrameworkThreadAccess.h"

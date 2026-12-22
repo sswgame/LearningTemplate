@@ -17,10 +17,10 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/TileMap/TileMapXMLData.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/TileMap/TileMapXMLData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSCommanderAI.h"
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/RTSSimulation.h"

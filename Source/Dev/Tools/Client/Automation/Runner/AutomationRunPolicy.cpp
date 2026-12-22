@@ -2,9 +2,9 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationRunPolicy.h"
 
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

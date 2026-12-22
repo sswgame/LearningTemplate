@@ -5,16 +5,16 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirector.h"
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorProfile.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Time/FixedStepTestRun.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 
 #include <limits>
 

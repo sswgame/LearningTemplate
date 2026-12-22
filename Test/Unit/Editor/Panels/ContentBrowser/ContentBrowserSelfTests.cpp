@@ -17,9 +17,9 @@
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Panels/ContentBrowser/ContentBrowserPanel.h"
 
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/System/Config/GameConfig.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

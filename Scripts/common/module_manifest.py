@@ -5,7 +5,7 @@ Scripts/common/module_manifest.py
 링크와 include 경로를 함께 내는 자리). 쓰는 곳: 빌드 쪽 모듈 해석(`generators/resolve_modules.py` — CMake 는 JSON 을 읽지 않고 그 결과를 include 한다),
 타깃 · 모듈 include 경계(`common/target_rules.py`), 콘텐츠 모듈 검사(`verify/preflight/require_content_modules.py`).
 
-종류 · 대상 낱말은 런타임 열거형(`Source/Engine/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModuleTarget`)의 열거자 이름이 정본이다 — 런타임이 모듈 표의
+종류 · 대상 낱말은 런타임 열거형(`Source/Engine/System/Module/ModuleCatalog.h` 의 `ModuleKind` · `ModuleTarget`)의 열거자 이름이 정본이다 — 런타임이 모듈 표의
 종류 칸을 그 이름으로 읽는다. 매니페스트를 읽는 코드는 여기뿐이고 런타임은 빌드가 쓴 모듈 표만 읽는다. 형식이 틀리면 `ConfigError` 로 멈춘다.
 """
 
@@ -20,7 +20,7 @@ from .config_file import ConfigError, describe_path, require_config
 from .project_paths import list_files_under
 
 MANIFEST_SUFFIX = ".module.json"
-CATALOG_HEADER = Path("Engine/Module/ModuleCatalog.h")   # `Source/` 기준
+CATALOG_HEADER = Path("Engine/System/Module/ModuleCatalog.h")   # `Source/` 기준
 MANIFEST_KEYS = ("_name", "_version", "_kind", "_description", "_listDependency", "_listExcludedPlatform", "_listConfiguration", "_listTarget", "_bEnabledByDefault", "_listModuleOverride")
 ENUM_NAMES = {"KINDS": "ModuleKind", "TARGETS": "ModuleTarget"}
 PLATFORM_NAMES = ("Windows", "Linux", "Android", "Web")

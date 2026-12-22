@@ -11,7 +11,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

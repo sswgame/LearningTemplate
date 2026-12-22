@@ -10,8 +10,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Behavior/GameplayContext.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"

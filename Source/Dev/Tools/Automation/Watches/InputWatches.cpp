@@ -7,11 +7,11 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 
 namespace sw
 {

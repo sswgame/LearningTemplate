@@ -1,7 +1,7 @@
 """
 배포 패키지가 담는 팩 이름과 게임이 싣는 팩 목록(`read_pack_list`).
 
-공통 사례(`Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json`)는 C++ `ContentPackListTest.SharedCasesMatchThePythonTool` 이 함께 읽는다.
+공통 사례(`Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json`)는 C++ `ContentPackListTest.SharedCasesMatchThePythonTool` 이 함께 읽는다.
 실행: python -X utf8 Scripts/packaging/tests/test_pack_files.py. 임시 폴더에 프리셋 · 매니페스트를 만든다.
 """
 
@@ -21,7 +21,7 @@ from common.project_constants import DIR_RUNTIME_GAME_PRESET  # noqa: E402
 from packaging.pack_files import (BUILD_RECORD_FILE_NAME, PackageError, list_pack_name_of_game, make_manifest_path, read_pack_list_manifests,  # noqa: E402
                                   select_staged_packs)
 
-CASES_PATH = Path("Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json")
+CASES_PATH = Path("Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json")
 
 
 class PackFilesTest(unittest.TestCase):

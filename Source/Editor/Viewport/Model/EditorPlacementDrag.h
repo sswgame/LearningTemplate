@@ -12,8 +12,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
-#include "Engine/Physics/IPhysicsSceneFwd.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
+#include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

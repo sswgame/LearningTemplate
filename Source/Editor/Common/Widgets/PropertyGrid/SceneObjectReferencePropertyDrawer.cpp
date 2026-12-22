@@ -17,7 +17,7 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/SceneObjectReferencePickerState.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

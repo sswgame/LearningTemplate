@@ -7,7 +7,7 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
@@ -16,9 +16,9 @@
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 
-#include "Engine/Console/DebugOverlaySubsystem.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/System/Console/DebugOverlaySubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 
 namespace sw::editor
 {

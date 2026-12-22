@@ -3,13 +3,13 @@
 
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 
-#include "Engine/AnimationNotify/AnimationNotifyComponent.h"
-#include "Engine/Object/Component/ComponentAssetPathUtil.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Animation/Notify/AnimationNotifyComponent.h"
+#include "Engine/World/Object/Component/ComponentAssetPathUtil.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
 
 #include "Foundation/Reflection/PropertyInfo.h"
 #include "Foundation/Reflection/TypeInfo.h"

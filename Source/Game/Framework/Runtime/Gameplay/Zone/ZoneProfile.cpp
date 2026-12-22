@@ -4,9 +4,9 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Module/ModuleSharedAssetCache.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/System/Module/ModuleSharedAssetCache.h"
 
 namespace sw
 {

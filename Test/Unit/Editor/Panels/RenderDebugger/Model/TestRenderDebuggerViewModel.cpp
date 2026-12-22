@@ -8,8 +8,8 @@
 
 #include "Editor/Panels/RenderDebugger/Model/RenderDebuggerViewModel.h"
 
-#include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

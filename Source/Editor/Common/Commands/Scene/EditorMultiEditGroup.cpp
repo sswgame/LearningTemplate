@@ -2,8 +2,8 @@
 
 #include "Editor/Common/Commands/Scene/EditorMultiEditGroup.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

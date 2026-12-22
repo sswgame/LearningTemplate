@@ -9,7 +9,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/FlagRegistry.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
 #include <initializer_list>
 

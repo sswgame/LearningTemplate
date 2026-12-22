@@ -12,11 +12,11 @@
 #include "Core/Hash/RandomMix.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Environment/Placement/PlacementRule.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/World/Environment/Placement/PlacementRule.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -13,8 +13,8 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 
-#include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

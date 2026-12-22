@@ -3,7 +3,7 @@
 
 #include "Editor/Panels/Material/Model/MaterialPreviewInputs.h"
 
-#include "Engine/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
 
 #include "Framework/TestCaseRegistration.h"
 

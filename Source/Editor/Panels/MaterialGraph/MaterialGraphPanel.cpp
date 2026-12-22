@@ -22,7 +22,7 @@
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
 #include "Editor/Panels/MaterialGraph/Model/MaterialGraphViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 #include <imgui-node-editor/imgui_node_editor.h>

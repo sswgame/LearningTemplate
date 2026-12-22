@@ -17,8 +17,8 @@
 #include "Core/Hash/SecureUtil.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h"
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Matgo/MatgoGame.h"

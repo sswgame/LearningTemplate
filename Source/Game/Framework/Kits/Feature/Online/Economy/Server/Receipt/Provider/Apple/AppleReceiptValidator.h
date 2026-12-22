@@ -21,8 +21,8 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Network/HTTPMessageParser.h"
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
+#include "Engine/Net/Network/HTTPMessageParser.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/StoreReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"

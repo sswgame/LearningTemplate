@@ -13,9 +13,9 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/Catalog/Model/CatalogChildDraft.h"
 
-#include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor
 {

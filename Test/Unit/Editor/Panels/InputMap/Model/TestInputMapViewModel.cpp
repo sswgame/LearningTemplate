@@ -11,7 +11,7 @@
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 팩 픽스처(`ScopedScratchPack`)가 엔진 서비스를 직접 쓴다
-#include "Unit/Engine/Content/ScopedScratchPack.h"
+#include "Unit/Engine/Data/Content/ScopedScratchPack.h"
 
 SW_TEST_FILE_BEGIN( TestInputMapViewModel )
 

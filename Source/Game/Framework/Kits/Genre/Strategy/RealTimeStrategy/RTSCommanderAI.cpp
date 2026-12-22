@@ -8,8 +8,8 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
 
 #include "Foundation/Reflection/TypeFqn.h"
 

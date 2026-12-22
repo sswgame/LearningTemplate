@@ -3,9 +3,9 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQL/SQLDriverRegistry.h"
 #include "Game/Framework/Kits/Feature/Storage/SQLStore/Runtime/SQLMigrationRunner.h"

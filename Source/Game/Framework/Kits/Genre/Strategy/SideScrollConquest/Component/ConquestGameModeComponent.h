@@ -16,7 +16,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/SideScrollConquest/ConquestSimulation.h"

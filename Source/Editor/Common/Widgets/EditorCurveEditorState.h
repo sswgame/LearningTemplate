@@ -13,7 +13,7 @@
 #include "Editor/Common/Widgets/Model/EditorCurveView.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
-#include "Engine/Curve/FloatCurve.h"
+#include "Engine/Data/Curve/FloatCurve.h"
 
 namespace sw::editor
 {

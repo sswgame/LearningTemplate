@@ -5,9 +5,9 @@
 #include "Core/Process/Process.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/ServerConfig.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"

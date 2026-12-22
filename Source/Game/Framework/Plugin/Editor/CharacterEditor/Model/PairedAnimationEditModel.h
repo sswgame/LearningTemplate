@@ -20,8 +20,8 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
 
-#include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 
 namespace sw
 {

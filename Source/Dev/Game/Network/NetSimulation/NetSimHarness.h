@@ -34,7 +34,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/INetMessageHandler.h"

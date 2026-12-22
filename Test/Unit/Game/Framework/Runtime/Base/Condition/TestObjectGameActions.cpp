@@ -1,10 +1,10 @@
 // ObjectGameActionsTest — 오브젝트 동작(`object.teleport`)이 자리 없는 오브젝트를 원점으로 접지 않는다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 

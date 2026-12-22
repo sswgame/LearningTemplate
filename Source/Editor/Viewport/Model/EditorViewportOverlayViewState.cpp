@@ -8,7 +8,7 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Viewport/Model/EditorViewportOverlayBars.h"
 
-#include "Engine/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
 
 namespace sw::editor
 {

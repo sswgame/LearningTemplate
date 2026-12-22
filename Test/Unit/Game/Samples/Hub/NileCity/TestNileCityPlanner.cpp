@@ -4,8 +4,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/TileMap/TileMapXMLData.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/TileMap/TileMapXMLData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CityCatalog.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"

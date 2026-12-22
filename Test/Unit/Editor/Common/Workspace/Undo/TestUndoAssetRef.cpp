@@ -6,10 +6,10 @@
 
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetIndex.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestUndoAssetRef )
 

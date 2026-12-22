@@ -8,11 +8,11 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneObjectReference.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneObjectReference.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/SmartObjectComponent.h"

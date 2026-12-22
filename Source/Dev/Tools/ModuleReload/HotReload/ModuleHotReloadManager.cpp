@@ -30,9 +30,9 @@
 #include "Engine/Base/CommandletRegistration.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/Module/EngineABIDigest.h"
-#include "Engine/Module/ModuleRegistrarHeads.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/System/Module/ModuleRegistrarHeads.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "sw/config/ConfigConstants.h"
 

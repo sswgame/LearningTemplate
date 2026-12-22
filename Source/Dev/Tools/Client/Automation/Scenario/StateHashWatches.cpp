@@ -10,11 +10,11 @@
 #include "Core/Container/string.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/SceneObjectHash.h"
 
 namespace sw
 {

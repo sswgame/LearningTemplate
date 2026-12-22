@@ -6,11 +6,11 @@
 
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
-#include "Dev/Engine/Console/GameplayDebugTarget.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/GameplayDebugTarget.h"
 
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

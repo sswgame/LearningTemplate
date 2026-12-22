@@ -18,7 +18,7 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/IRenderTargetDeclarationSink.h"
-#include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
 namespace sw
 {

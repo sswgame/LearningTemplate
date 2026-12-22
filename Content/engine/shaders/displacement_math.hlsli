@@ -1,7 +1,7 @@
 /**
  * displacement_math.hlsli — 머티리얼 변위(MATERIAL_DISPLACEMENT)의 스칼라 식(테셀레이션 계수 · 높이 밉 · 이음매 누름 · UV 탄젠트 풀이). 셰이더와 C++ 가 **같은 파일**을 읽는다.
  *
- * 셰이더는 material_displacement.hlsli 의 `Displacement` 가, C++ 는 `MaterialDisplacement`(Engine/Graphics/Material/MaterialDisplacement.h)가 부른다 —
+ * 셰이더는 material_displacement.hlsli 의 `Displacement` 가, C++ 는 `MaterialDisplacement`(Engine/Rendering/Graphics/Material/MaterialDisplacement.h)가 부른다 —
  * 단위 테스트가 셰이더가 아닌 사본을 재지 않게(shading_math.hlsli 와 같은 길). 인자 · 반환은 스칼라뿐이고 벡터 식(길이 · 외적 · 정규화)은 부르는 쪽이 성분마다 부른다.
  */
 
@@ -11,7 +11,7 @@
 #include "binding_slots.hlsli"
 #include "shader_shared.hlsli"
 #if defined( __cplusplus )
-    #include "Engine/Graphics/Lighting/ShadingMath.h" // HLSL 내장 함수(max · clamp · log2 · abs · saturate · lerp)의 C++ 판
+    #include "Engine/Rendering/Graphics/Lighting/ShadingMath.h" // HLSL 내장 함수(max · clamp · log2 · abs · saturate · lerp)의 C++ 판
 #endif
 
 SW_SHADER_SHARED_BEGIN

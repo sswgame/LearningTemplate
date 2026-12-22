@@ -6,7 +6,7 @@
 #include "Core/Serialization/JSONWriter.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Server/Push/PushPayloadUtil.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/URLTextUtil.h"

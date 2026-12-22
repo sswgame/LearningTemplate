@@ -6,13 +6,13 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -24,7 +24,7 @@
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLogComponent.h"
 
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestQuestLogComponent )
 

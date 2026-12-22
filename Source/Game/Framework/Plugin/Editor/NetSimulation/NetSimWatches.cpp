@@ -4,15 +4,15 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Game/Network/NetSimulation/NetSimHarness.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Plugin/Editor/NetSimulation/Model/NetSimEditorSubsystem.h"
 

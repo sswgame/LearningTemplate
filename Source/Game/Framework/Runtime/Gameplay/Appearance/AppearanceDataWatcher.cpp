@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Content/IDirectoryWatcher.h"
+#include "Engine/Data/Content/IDirectoryWatcher.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"

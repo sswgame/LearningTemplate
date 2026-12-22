@@ -10,7 +10,7 @@
 #include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
-#include "Engine/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

@@ -6,8 +6,8 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"

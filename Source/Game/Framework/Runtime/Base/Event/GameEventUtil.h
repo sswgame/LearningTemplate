@@ -18,7 +18,7 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/GameObject/Tick/StructuralChangeBuffer.h"
+#include "Engine/World/Object/GameObject/Tick/StructuralChangeBuffer.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 

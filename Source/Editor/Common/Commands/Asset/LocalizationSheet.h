@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Text/Localization/LocalizationProject.h"
 
 namespace sw::editor
 {

@@ -13,9 +13,9 @@
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
 #include "Engine/Animation/IAnimationNotifyListener.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Visual/2D/Sprite/SpriteClipPlayable.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Visual/2D/Sprite/SpriteClipPlayable.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

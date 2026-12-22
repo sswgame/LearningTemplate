@@ -27,11 +27,11 @@
 #include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/GraphCommentBox.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

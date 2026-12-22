@@ -8,9 +8,9 @@
 
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
 
 namespace sw
 {

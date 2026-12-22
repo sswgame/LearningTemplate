@@ -17,10 +17,10 @@
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

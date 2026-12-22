@@ -5,11 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include <algorithm>
 

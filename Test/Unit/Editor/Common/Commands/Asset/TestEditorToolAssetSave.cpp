@@ -7,7 +7,7 @@
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Commands/Asset/EditorToolAssetCommands.h"
 
-#include "Engine/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
 

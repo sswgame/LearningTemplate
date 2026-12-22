@@ -20,10 +20,10 @@
 #include "Engine/Animation/Facial/WrinkleMap.h"
 #include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

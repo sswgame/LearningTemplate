@@ -10,7 +10,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
-#include "Engine/Graphics/Texture/Texture2D.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
 namespace sw::editor
 {

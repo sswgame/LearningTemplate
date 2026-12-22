@@ -2,10 +2,10 @@
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/Base/GameData/ConfigRangeUtil.h"
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"

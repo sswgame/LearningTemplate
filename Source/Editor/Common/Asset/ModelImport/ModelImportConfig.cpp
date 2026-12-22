@@ -17,10 +17,10 @@
 #include "Editor/Common/Config/EditorPaths.h"
 
 #include "Engine/Animation/Codec/IAnimationCodec.h"
-#include "Engine/Destruction/Fracture/FractureSettings.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONFields.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/World/Destruction/Fracture/FractureSettings.h"
 
 #include "sw/config/ConfigConstants.h"
 

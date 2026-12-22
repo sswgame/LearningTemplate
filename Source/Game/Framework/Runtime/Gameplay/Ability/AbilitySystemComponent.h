@@ -21,11 +21,11 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Character/Hit/IHittable.h"
-#include "Engine/Object/Component/DeferredStateRestore.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Character/Hit/IHittable.h"
+#include "Engine/World/Object/Component/DeferredStateRestore.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 #include "Game/Framework/Runtime/Character/Movement/IMovementConstraintSource.h"

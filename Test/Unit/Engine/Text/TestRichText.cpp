@@ -1,4 +1,4 @@
-// RichTextTest — BBCode 꼴 리치 텍스트(굵게 · 기울임 · 색 · 크기 · [[) 파싱과 배치의 구간 경계(가짜 래스터라이저, nogpu). 액션 글리프는 입력 층이라 `Test/Unit/Engine/Input/Map` 에 있다.
+// RichTextTest — BBCode 꼴 리치 텍스트(굵게 · 기울임 · 색 · 크기 · [[) 파싱과 배치의 구간 경계(가짜 래스터라이저, nogpu). 액션 글리프는 입력 층이라 `Test/Unit/Engine/Platform/Input/Map` 에 있다.
 #include "pch.h"
 
 #include "Engine/Text/RichTextParser.h"

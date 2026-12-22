@@ -2,8 +2,8 @@
 
 #include "Editor/Common/Config/EditorDefaultAssets.h"
 
-#include "Engine/Config/DefaultAssetTable.h"
-#include "Engine/Content/AssetID.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/System/Config/DefaultAssetTable.h"
 
 namespace sw::editor
 {

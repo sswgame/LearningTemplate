@@ -1,9 +1,9 @@
 // FirstPersonCameraTest — 1인칭 카메라의 상태 바이트 읽기(nogpu).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Character/Camera/FirstPersonCameraComponent.h"
 

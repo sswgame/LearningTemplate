@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Engine/Environment/Mask/MaskVolumeComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/World/Land/PropScatterComponent.h"
 

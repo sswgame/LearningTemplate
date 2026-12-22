@@ -13,11 +13,11 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Input/Map/GameInputView.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/DerivedKey.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/DerivedKey.h"
 
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 

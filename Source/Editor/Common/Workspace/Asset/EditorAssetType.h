@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw::editor
 {

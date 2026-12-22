@@ -17,7 +17,7 @@
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/Animation/Model/BoneMaskHierarchy.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 namespace sw
 {

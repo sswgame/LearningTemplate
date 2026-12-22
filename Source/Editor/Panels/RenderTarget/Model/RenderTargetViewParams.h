@@ -7,7 +7,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/GraphicsCore/RHIFormat.h"
+#include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

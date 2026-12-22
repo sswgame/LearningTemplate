@@ -11,7 +11,7 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

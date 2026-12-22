@@ -5,16 +5,16 @@
  */
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
-#include "Engine/Asset/AssetManager.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Renderer/EngineRenderer.h"
-#include "Engine/Renderer/RHISubsystem.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Renderer/EngineRenderer.h"
+#include "Engine/Rendering/Renderer/RHISubsystem.h"
 
 namespace sw
 {

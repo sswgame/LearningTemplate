@@ -11,7 +11,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Environment/Surface/SurfaceKindTable.h"
+#include "Engine/World/Environment/Surface/SurfaceKindTable.h"
 
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureScope.h"
 #include "Game/Framework/Runtime/Base/GameFeature/GameFeatureSubsystem.h"

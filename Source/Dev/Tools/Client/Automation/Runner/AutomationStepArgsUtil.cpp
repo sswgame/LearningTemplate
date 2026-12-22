@@ -8,9 +8,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationRunnerParams.h"
-#include "Dev/Engine/Automation/AutomationWatchValue.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationRunnerParams.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 namespace sw
 {

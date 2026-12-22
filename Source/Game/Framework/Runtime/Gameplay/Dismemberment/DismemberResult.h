@@ -11,7 +11,7 @@
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
 
 namespace sw
 {

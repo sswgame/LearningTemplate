@@ -4,15 +4,15 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Save/GameStateSnapshot.h"
@@ -21,9 +21,9 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedAssetIndex.h"
-#include "Unit/Engine/Object/Component/ScopedSceneStateRegistration.h"
-#include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/World/Object/Component/ScopedSceneStateRegistration.h"
+#include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
 #include <algorithm>
 

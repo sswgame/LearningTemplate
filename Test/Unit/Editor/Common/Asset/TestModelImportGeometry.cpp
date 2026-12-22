@@ -7,7 +7,7 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportGeometry.h"
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Framework/TestCaseRegistration.h"
 

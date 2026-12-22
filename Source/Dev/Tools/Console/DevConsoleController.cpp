@@ -6,8 +6,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
 
 namespace sw
 {

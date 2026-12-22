@@ -4,8 +4,8 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Character/Control/Pawn/EmoteComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"

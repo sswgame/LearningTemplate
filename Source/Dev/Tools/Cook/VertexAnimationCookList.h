@@ -15,10 +15,10 @@
 
 #include "Engine/Animation/AnimationSet.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

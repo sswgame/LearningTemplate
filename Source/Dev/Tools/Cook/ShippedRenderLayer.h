@@ -9,8 +9,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Config/EngineConfig.h"
-#include "Engine/Config/PackEngineSettings.h"
+#include "Engine/System/Config/EngineConfig.h"
+#include "Engine/System/Config/PackEngineSettings.h"
 
 namespace sw
 {

@@ -9,8 +9,8 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Renderer/Interface/IEngineRenderer.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 
 namespace sw
 {

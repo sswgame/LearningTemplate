@@ -9,14 +9,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Replay/ReplayFile.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/UISubsystem.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
 #include "Engine/UI/Widgets/SliderWidget.h"
 #include "Engine/UI/Widgets/TextInputWidget.h"
 #include "Engine/UI/Widgets/TextWidget.h"
+#include "Engine/World/Replay/ReplayFile.h"
 
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplaySubsystem.h"

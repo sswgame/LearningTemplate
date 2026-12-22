@@ -5,11 +5,11 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
 namespace sw
 {

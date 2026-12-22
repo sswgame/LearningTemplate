@@ -17,7 +17,7 @@
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
 #include "Editor/Panels/Catalog/Model/CatalogInheritanceView.h"
 
-#include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 namespace sw::editor
 {

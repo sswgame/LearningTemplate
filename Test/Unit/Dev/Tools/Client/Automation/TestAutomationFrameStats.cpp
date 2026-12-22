@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationFrameStats.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationFrameStats.h"
 
 #include "Framework/TestCaseRegistration.h"
 

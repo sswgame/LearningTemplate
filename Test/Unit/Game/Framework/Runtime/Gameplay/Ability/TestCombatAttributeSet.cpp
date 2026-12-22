@@ -4,11 +4,11 @@
 #include "Core/Event/EventDispatcherSubsystem.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Character/Hit/CharacterRayHit.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectEvents.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Character/Hit/CharacterRayHit.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

@@ -10,14 +10,14 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 

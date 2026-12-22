@@ -5,11 +5,11 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraDirectorComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraManagerComponent.h"
@@ -19,7 +19,7 @@
 #include "Game/Framework/Runtime/Character/Camera/ICameraCollisionProbe.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestCameraOcclusion )
 

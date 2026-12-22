@@ -8,11 +8,11 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/FormatDesc.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"

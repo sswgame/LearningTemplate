@@ -9,8 +9,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Localization/PseudoLocalizer.h"
 #include "Engine/Text/IFontRasterizer.h"
+#include "Engine/Text/Localization/PseudoLocalizer.h"
 #include "Engine/Text/TextBidi.h"
 #include "Engine/Text/TextItemizer.h"
 

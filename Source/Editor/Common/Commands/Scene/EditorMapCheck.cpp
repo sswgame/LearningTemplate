@@ -7,16 +7,16 @@
 #include "Core/Log/Logger.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+#include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 #include "Editor/Common/Asset/EditorContentScan.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
 
 namespace sw::editor
 {

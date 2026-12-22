@@ -5,12 +5,12 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Character/Hit/MeleeHit.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/Component/SceneTeleportCursor.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Character/Hit/MeleeHit.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/Component/SceneTeleportCursor.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

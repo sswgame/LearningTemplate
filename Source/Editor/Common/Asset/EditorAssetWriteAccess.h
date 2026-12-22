@@ -5,7 +5,7 @@
  *          에디터 코드는 모두 `AssetWriter` 를 지난다. 파일을 옮기고 지우는 명령(`EditorAssetFileCommands`)만 묶음 확인을 스스로 하고 직접 연다.
  */
 #pragma once
-#include "Engine/Content/AssetWriteAccess.h"
+#include "Engine/Data/Content/AssetWriteAccess.h"
 
 namespace sw::editor
 {

@@ -7,14 +7,14 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/ComponentStableKey.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ComponentStableKey.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"

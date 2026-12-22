@@ -17,9 +17,9 @@
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSpatializer.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

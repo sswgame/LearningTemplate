@@ -18,8 +18,8 @@
 
 #include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneTeleportCursor.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneTeleportCursor.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

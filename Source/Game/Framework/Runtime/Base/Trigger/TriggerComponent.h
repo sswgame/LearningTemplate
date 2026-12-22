@@ -13,9 +13,9 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Behavior/FlagName.h"
-#include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/GameplayAuthority.h"
 

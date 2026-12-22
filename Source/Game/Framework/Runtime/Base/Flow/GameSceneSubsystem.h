@@ -24,7 +24,7 @@ namespace sw
     struct SceneHandle;
     class ScreenTransitionSubsystem;
     class Widget;
-    enum class SceneLoadKind : uint8; // Engine/Scene/SceneSubsystem.h
+    enum class SceneLoadKind : uint8; // Engine/World/Scene/SceneSubsystem.h
 
     /**
      * @class GameSceneSubsystem

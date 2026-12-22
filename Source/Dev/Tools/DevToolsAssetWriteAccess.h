@@ -4,7 +4,7 @@
  * @details 엔진의 허가는 이 형식을 모르고 `KeyIssuer<AssetWriteAccess>` 만 친구로 받는다. 개발 도구의 어느 클래스가 콘텐츠를 쓰는지는 아래 친구 목록이 정한다(`DevToolsThreadAccess` 와 같은 꼴).
  */
 #pragma once
-#include "Engine/Content/AssetWriteAccess.h"
+#include "Engine/Data/Content/AssetWriteAccess.h"
 
 namespace sw
 {

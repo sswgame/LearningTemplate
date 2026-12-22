@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

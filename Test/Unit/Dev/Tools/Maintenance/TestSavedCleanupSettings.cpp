@@ -9,8 +9,8 @@
 
 #include "Dev/Tools/Maintenance/SavedCleanupSubsystem.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
 #include "Framework/TestCaseRegistration.h"
 

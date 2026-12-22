@@ -4,7 +4,7 @@
 
 #include "Core/Base/ReadResult.h"
 
-#include "Engine/Config/Server/ServerSecret.h"
+#include "Engine/System/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/ServiceAccountTokenSource.h"
 #include "Game/Framework/Runtime/Online/HTTP/OwnedHTTPClient.h"

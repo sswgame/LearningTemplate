@@ -15,9 +15,9 @@
 #include "Core/Time/BusyTimeAccumulator.h"
 #include "Core/Time/IClock.h"
 
-#include "Dev/Engine/Automation/AutomationResult.h"
-#include "Dev/Engine/Automation/AutomationTimeLimits.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationTimeLimits.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationExitCode.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationReportParams.h"
 #include "Dev/Tools/DevToolsThreadAccess.h"

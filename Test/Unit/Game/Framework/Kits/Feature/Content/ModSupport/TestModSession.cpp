@@ -6,24 +6,24 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Behavior/FlagRegistry.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처가 엔진 서비스(`AssetPaths`)를 직접 쓴다
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/PackStorageSettings.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/Pack/PackManager.h"
-#include "Engine/Content/Pack/PackReader.h"
-#include "Engine/Graphics/Material/MaterialDef.h"
-#include "Engine/Graphics/Material/MaterialTagIndex.h"
-#include "Engine/Serialization/Compose/AssetComposition.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/System/Config/PackStorageSettings.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/Pack/PackManager.h"
+#include "Engine/Data/Content/Pack/PackReader.h"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialTagIndex.h"
+#include "Engine/Data/Serialization/Compose/AssetComposition.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModAllowList.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModPackBuilder.h"
@@ -33,9 +33,9 @@
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 
-#include "Unit/Engine/Content/Pack/PackTestUtil.h"
-#include "Unit/Engine/Content/ScopedAssetIndex.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/Pack/PackTestUtil.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 #include "Unit/Game/Framework/Runtime/Base/Flow/ContentPreparationTestToken.h"
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSupportSettings.h"
 

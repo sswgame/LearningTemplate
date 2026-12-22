@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
 
-#include "Engine/Object/Prefab/SpawnLifetime.h"
+#include "Engine/World/Object/Prefab/SpawnLifetime.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

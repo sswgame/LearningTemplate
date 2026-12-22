@@ -4,7 +4,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogInheritanceView.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor
 {

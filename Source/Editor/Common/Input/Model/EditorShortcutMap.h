@@ -19,9 +19,9 @@
 #include "Editor/Common/EditorExtensionRegistration.h"
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/RawInputEvent.h"
-#include "Engine/InputCore/Key.h"
+#include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
 
 namespace sw
 {

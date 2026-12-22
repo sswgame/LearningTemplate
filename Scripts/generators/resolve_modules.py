@@ -2,7 +2,7 @@
 Scripts/generators/resolve_modules.py
 
 모듈 해석 한 벌. 매니페스트(`common/module_manifest.py` 가 읽고 검사한 모델)를 이 구성(플랫폼 · 구성 · 빌드 타깃 · 정적 RHI)으로 해석해
-CMake 가 include 하는 `ModuleResolution.cmake` 와 실행이 읽는 모듈 표(`Bin/ModuleTable.txt`)를 쓴다. 런타임(`Engine/Module/ModuleCatalog`)은 표를 읽을 뿐 다시
+CMake 가 include 하는 `ModuleResolution.cmake` 와 실행이 읽는 모듈 표(`Bin/ModuleTable.txt`)를 쓴다. 런타임(`Engine/System/Module/ModuleCatalog`)은 표를 읽을 뿐 다시
 해석하지 않는다(언리얼 UBT 가 실행 파일 옆 `.modules` 를 쓰고 엔진이 읽는 자리). 에디터 모듈 창의 켜기 / 끄기 미리 보기는 표의 `resolve` 줄에 `--preview` 를 붙여
 이 생성기를 다시 부른다.
 

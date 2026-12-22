@@ -10,11 +10,11 @@
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Base/Module/IModuleStateTable.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 // 되돌리기 기록이 리로드 · 백엔드 교체를 넘는지(데이터 단계 + 맡김 칸) 확인한다 — 기록을 바이트로 썼다 새 스택에 읽어 되돌린다.
 namespace sw::editor

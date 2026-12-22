@@ -10,7 +10,7 @@
 
 #include "Editor/Viewport/Model/EditorViewportProjection.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 #include "Framework/TestCaseRegistration.h"
 

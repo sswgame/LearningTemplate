@@ -16,8 +16,8 @@
 
 #include "Engine/Base/Module/GameAPI.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"
-#include "Engine/Graphics/View/FrameViewports.h"
-#include "Engine/Module/IHostModule.h"
+#include "Engine/Rendering/Graphics/View/FrameViewports.h"
+#include "Engine/System/Module/IHostModule.h"
 
 namespace sw
 {
@@ -168,7 +168,7 @@ namespace sw
         void markReloadGraphBroken( const utf8* pReason ) override;
         /** @brief 게임 · 에디터 모듈이 같은 길을 쓴다(@p bGameModule 은 `fillModuleSubsystemScope` 와 같다). 계약은 `IHostLoop::relinkModuleSubsystems`. */
         void relinkModuleSubsystems( void ( *registerService )( const ISubsystemLocator* pService ), unique_ptr<SubsystemCollection>& inoutServices, bool bGameModule ) const override;
-        // IHostLoop — 호스트 모듈이 부르는 지점(계약은 `Engine/Module/IHostModule.h`)
+        // IHostLoop — 호스트 모듈이 부르는 지점(계약은 `Engine/System/Module/IHostModule.h`)
         ModuleFrameState& getMutableFrameState() override { return _frameState; }
         FrameViewports&   getMutableViews() override { return _views; }
         RHI*              getRHI() const override { return _pRHI; }

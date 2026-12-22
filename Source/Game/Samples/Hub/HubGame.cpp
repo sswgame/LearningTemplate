@@ -22,11 +22,11 @@
 
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Network/NetMessageChannel.h"
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Net/Network/NetMessageChannel.h"
+#include "Engine/System/Config/GameConfig.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSession.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"

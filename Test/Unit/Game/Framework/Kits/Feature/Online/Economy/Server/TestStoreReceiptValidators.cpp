@@ -6,8 +6,8 @@
 #include "Core/Time/IClock.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Network/HTTPServer.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Net/Network/HTTPServer.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Apple/AppleReceiptValidator.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/Receipt/Provider/Google/GoogleReceiptValidator.h"

@@ -1,0 +1,310 @@
+#include "pch.h"
+
+#include "Engine/World/Character/PairedAnimation/PairedAnimationComponent.h"
+
+#include "Core/Algorithm/VectorUtil.h"
+
+#include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
+#include "Engine/Base/FormatDesc.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Character/CharacterDataCache.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+
+#include <algorithm>
+
+namespace sw
+{
+    namespace
+    {
+        /** @brief `_bStartOnPlay` 의 시작이 참가자의 클립 로딩을 기다리는 최대 틱 수입니다(네트워크 복원의 `kMaxPendingFrames` 와 같다). */
+        constexpr uint16 kMaxStartRetryFrames{ 300 };
+
+        struct PairedAnimationComponentInternal
+        {
+            static constexpr FormatDesc kStateFormat{ "PANM" };
+
+            /** @brief 상태 바이트입니다. 머리 뒤에 세션 스냅샷 바이트(`PairedAnimationSessionSnapshot::writeBytes`)를 싣고, 비었으면 이을 세션이 없다. */
+            static void serializeBody( StateIO& io, vector<uint8>& inoutSnapshotBytes )
+            {
+                io.header( kStateFormat );
+                io.list( inoutSnapshotBytes );
+            }
+        };
+    } // namespace
+
+    SW_COMPONENT_STATE_CODEC( PairedAnimationComponent )
+
+    PairedAnimationComponent::PairedAnimationComponent()
+        : _def{}
+        , _sessionID{ 0 }
+        , _restore{}
+        , _resumeSnapshotBytes{}
+        , _defReload{}
+        , _startRetryFrames{ 0 }
+        , _bSystemUser{ SW_FALSE }
+        , _bStartOnPlay{ SW_FALSE }
+        , _bStartPending{ SW_FALSE }
+        , _reserved{ 0 }
+    {
+        // 세션은 씬의 프레임 시스템이 갱신한다. 틱은 `_bStartOnPlay` 의 첫 시작만 하므로 시작을 기다리는 동안만 켠다(`setStartPending`).
+        setCanEverTick( false );
+    }
+
+    void PairedAnimationComponent::setStartPending( bool bPending )
+    {
+        _bStartPending = bPending ? SW_TRUE : SW_FALSE;
+        setCanEverTick( bPending ); // 지금 값과 견주지 않는다 — 틱 중이면 앞서 미룬 반대 요청이 큐에 있을 수 있다(`Component::setCanEverTick`)
+    }
+
+    PairedAnimationComponent::~PairedAnimationComponent() = default;
+
+    void PairedAnimationComponent::onBeginPlay()
+    {
+        Component::onBeginPlay();
+        loadDef();
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        PairedAnimationSystem::getOrCreate( *pManager ).registerUser();
+        _bSystemUser = SW_TRUE;
+        // 복원한 세션은 스스로 시작하지 않고 실린 진행에서 잇는다. 참가자의 클립을 읽는 중이면 첫 틱부터 다시 시도한다(`onStateApplied`).
+        _startRetryFrames = 0;
+        const bool bHeld  = _restore.hasHeldBytes();
+        (void)_restore.open( *this );
+        if ( bHeld == false )
+            setStartPending( _bStartOnPlay != 0 );
+    }
+
+    void PairedAnimationComponent::onEndPlay()
+    {
+        _restore.close();
+        abortSession();
+        GameObjectManager*     pManager = findMutableManager();
+        PairedAnimationSystem* pSystem  = ( pManager != nullptr && _bSystemUser == SW_TRUE ) ? PairedAnimationSystem::find( *pManager ) : nullptr;
+        _bSystemUser                    = SW_FALSE;
+        // 마지막 사용자가 떠나면 시스템을 뗀다(모듈을 내리면 컴포넌트가 먼저 지워진다 — `ISceneFrameSystem` 의 약속).
+        if ( pSystem != nullptr && pSystem->unregisterUser() )
+            pManager->removeFrameSystem<PairedAnimationSystem>();
+        Component::onEndPlay();
+    }
+
+    void PairedAnimationComponent::serializeState( StateIO& io )
+    {
+        vector<uint8> snapshotBytes;
+        if ( io.isWriting() )
+        {
+            // 참가자를 기다리는 동안은 읽은 진행이 곧 상태다.
+            const GameObjectManager*     pManager = findManager();
+            const PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
+            if ( _resumeSnapshotBytes.empty() == false )
+                snapshotBytes = _resumeSnapshotBytes;
+            else if ( pSystem != nullptr && _sessionID != 0 )
+                pSystem->captureResumeBytes( _sessionID, snapshotBytes );
+        }
+        PairedAnimationComponentInternal::serializeBody( io, snapshotBytes );
+        if ( io.isWriting() )
+            return;
+        io.end();
+        if ( io.isOk() )
+            _resumeSnapshotBytes = std::move( snapshotBytes );
+    }
+
+    void PairedAnimationComponent::onStateApplied( bool bRestored )
+    {
+        if ( bRestored == false )
+            return;
+        GameObjectManager*     pManager = findMutableManager();
+        PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
+        if ( pSystem != nullptr && _sessionID != 0 )
+            pSystem->dropSession( _sessionID );
+        _sessionID        = 0;
+        _startRetryFrames = 0; // 되감기 · 복원은 새 대기다 — 앞서 센 틱이 상한을 앞당기지 않는다
+        (void)resumeHeldSession();
+        setStartPending( _resumeSnapshotBytes.empty() == false );
+    }
+
+    PairedAnimationStartResult PairedAnimationComponent::resumeHeldSession()
+    {
+        if ( _resumeSnapshotBytes.empty() )
+            return PairedAnimationStartResult::Started; // 이을 세션이 없었다
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr )
+        {
+            _resumeSnapshotBytes.clear();
+            SW_LOG_WARNING_ID( "PairedAnimation.SavedStateUnread", "'%#': the saved paired animation state of '%#' has no scene - the session is not resumed", getOwnerName().c_str(),
+                               _pairedAnimationPath.c_str() );
+            return PairedAnimationStartResult::InvalidSnapshot;
+        }
+        // 참가자는 역할 순서의 오브젝트 핸들이다. 상태 칸이라 복원이 안정 정체(저장 id)로 이 실행의 오브젝트에 다시 이었다.
+        uint32                           sessionID = 0;
+        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( *pManager ).resumeSession( *pManager, _def, _listRoleObject, _resumeSnapshotBytes, sessionID );
+        if ( result == PairedAnimationStartResult::ParticipantNotReady && _startRetryFrames < kMaxStartRetryFrames )
+            return result; // 바이트를 둔 채 다음 틱에 다시 시도한다
+        _resumeSnapshotBytes.clear();
+        if ( result == PairedAnimationStartResult::Started )
+        {
+            _sessionID = sessionID;
+        }
+        else
+        {
+            SW_LOG_WARNING_ID( "PairedAnimation.SavedStateRefused", "'%#': the saved paired animation session of '%#' was not resumed (result %#)", getOwnerName().c_str(), _pairedAnimationPath.c_str(),
+                               static_cast<uint32>( result ) );
+        }
+        return result;
+    }
+
+    void PairedAnimationComponent::onTick( TickContext& context )
+    {
+        Component::onTick( context );
+        if ( _bStartPending == SW_FALSE )
+            return;
+        setStartPending( false );
+        // 세션은 다른 오브젝트의 애니메이터를 바꾼다 — 틱 뒤에 시작한다.
+        context.deferPostTickOnComponent( *this, []( PairedAnimationComponent& component, GameObjectManager& /*manager*/ )
+        {
+            // 보관한 복원 바이트가 있으면 새로 시작하지 않고 그 진행을 잇는다(참가자의 클립을 기다린 경우).
+            const bool                       bResume  = component._resumeSnapshotBytes.empty() == false;
+            const PairedAnimationStartResult result   = bResume ? component.resumeHeldSession() : component.startSession( {} );
+            const bool                       bResumed = bResume && component._resumeSnapshotBytes.empty();
+            if ( result == PairedAnimationStartResult::Started || bResumed )
+            {
+                component._startRetryFrames = 0;
+                return; // 복원이 거절됐으면 `resumeHeldSession` 이 경고를 남겼다
+            }
+            // 참가자의 클립을 아직 읽는 중이면 정상 거절이다 — 다음 틱에 다시 시도한다. 상한을 넘게 준비되지 않으면 그때 오류다.
+            const bool bWaitingForClips = result == PairedAnimationStartResult::ParticipantNotReady && component._startRetryFrames < kMaxStartRetryFrames;
+            if ( bWaitingForClips )
+            {
+                ++component._startRetryFrames;
+                component.setStartPending( true );
+                return;
+            }
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationDidNot", "'%#': paired animation '%#' did not start on play (result %#, waited %# ticks)", component.getOwner()->getName().c_str(),
+                             component._pairedAnimationPath.c_str(), static_cast<uint32>( result ), static_cast<uint32>( component._startRetryFrames ) );
+        } );
+    }
+
+    void PairedAnimationComponent::onPropertyChanged( hashed_string propertyName )
+    {
+        Component::onPropertyChanged( propertyName );
+        static const hashed_string s_pathName( "_pairedAnimationPath" );
+        if ( propertyName == s_pathName )
+            loadDef();
+    }
+
+    void PairedAnimationComponent::setPairedAnimationPath( string_view path )
+    {
+        _pairedAnimationPath = string{ path };
+        loadDef();
+    }
+
+    void PairedAnimationComponent::loadDef()
+    {
+        if ( _pairedAnimationPath.empty() )
+            return;
+        _defReload.markSeen();
+        shared_ptr<const PairedAnimationDef> def = SharedAssetCache<PairedAnimationDef>::acquire( _pairedAnimationPath ).snapshot();
+        if ( def == nullptr )
+        {
+            // 읽기 오류는 로더가 줄마다 남겼다. 지난 에셋으로 이어 가지 않는다.
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationCouldNot", "'%#': paired animation '%#' could not be loaded", getOwnerName().c_str(), _pairedAnimationPath.c_str() );
+            _def.reset();
+            return;
+        }
+        _def = std::move( def );
+    }
+
+    PairedAnimationStartResult PairedAnimationComponent::startSession( const vector<PairedAnimationBinding>& listOtherBinding )
+    {
+        GameObject*                pOwner    = getOwner();
+        GameObjectManager*         pManager  = findMutableManager();
+        SkeletalAnimatorComponent* pAnimator = findSiblingComponent<SkeletalAnimatorComponent>();
+        // 파일을 고쳐 캐시가 다시 읽었으면 새 에셋으로 시작한다(돌고 있는 세션은 옛 에셋을 끝까지 쥔다).
+        const bool bAssetReloaded = _pairedAnimationPath.empty() == false && _defReload.isStale();
+        if ( bAssetReloaded )
+            loadDef();
+        if ( _def == nullptr || pManager == nullptr )
+            return PairedAnimationStartResult::AssetNotLoaded;
+        if ( pAnimator == nullptr )
+        {
+            SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationNeedsSkeletalAnimatorComponent", "'%#': paired animation needs a SkeletalAnimatorComponent on its object", pOwner->getName().c_str() );
+            return PairedAnimationStartResult::ParticipantMissing;
+        }
+        if ( getSessionState() == PairedAnimationSessionState::Playing )
+            return PairedAnimationStartResult::ParticipantBusy;
+        vector<PairedAnimationBinding> listBinding;
+        listBinding.reserve( listOtherBinding.size() + 1 );
+        listBinding.push_back( PairedAnimationBinding{ hashed_string( _role ), TComponentHandle<SkeletalAnimatorComponent>( pAnimator ) } );
+        listBinding.insert( listBinding.end(), listOtherBinding.begin(), listOtherBinding.end() );
+        if ( appendRoleComponentBindings( *pManager, listBinding ) == false )
+            return PairedAnimationStartResult::ParticipantMissing;
+        uint32                           sessionID = 0;
+        const PairedAnimationStartResult result    = PairedAnimationSystem::getOrCreate( *pManager ).startSession( *pManager, _def, listBinding, sessionID );
+        if ( result == PairedAnimationStartResult::Started )
+        {
+            _sessionID = sessionID;
+            PairedAnimationSystem::getOrCreate( *pManager ).collectRoleObjects( sessionID, *pManager, _listRoleObject );
+        }
+        return result;
+    }
+
+    bool PairedAnimationComponent::appendRoleComponentBindings( GameObjectManager& manager, vector<PairedAnimationBinding>& inoutListBinding ) const
+    {
+        // 역할을 적은 컴포넌트는 레지스트리에서 찾는다(등록 순서) — 씬의 오브젝트를 모두 모으지 않는다.
+        const ComponentRegistry::View<PairedAnimationComponent> listPaired = manager.getComponentRegistry().getAll<PairedAnimationComponent>();
+        for ( const PairedAnimationRoleDef& role : _def->getRoles() )
+        {
+            const bool bBound = ContainerUtil::containsIf( inoutListBinding, [&role]( const PairedAnimationBinding& binding )
+            { return binding._role == role._name; } );
+            if ( bBound )
+                continue;
+            const SkeletalAnimatorComponent* pFound = nullptr;
+            for ( const PairedAnimationComponent* pOther : listPaired )
+            {
+                GameObject*                      pObject    = pOther->getOwner();
+                const bool                       bNamesRole = pObject != nullptr && pOther != this && pOther->_pairedAnimationPath == _pairedAnimationPath && hashed_string( pOther->_role ) == role._name;
+                const SkeletalAnimatorComponent* pAnimator  = bNamesRole ? pObject->getComponent<SkeletalAnimatorComponent>() : nullptr;
+                if ( pAnimator == nullptr )
+                    continue;
+                if ( pFound != nullptr )
+                {
+                    // 같은 역할을 적은 프롭이 둘이면 어느 쪽인지 고를 수 없다 — 조용히 첫째를 고르지 않는다.
+                    SW_LOG_ERROR_ID( "PairedAnimation.PairedAnimationRoleNamed", "'%#': paired animation '%#' role '%#' is named by more than one object ('%#' and '%#')", getOwner()->getName().c_str(),
+                                     _pairedAnimationPath.c_str(), role._name.c_str(), pFound->getOwner()->getName().c_str(), pObject->getName().c_str() );
+                    return false;
+                }
+                pFound = pAnimator;
+            }
+            if ( pFound != nullptr )
+                inoutListBinding.push_back( PairedAnimationBinding{ role._name, TComponentHandle<SkeletalAnimatorComponent>( pFound ) } );
+        }
+        return true;
+    }
+
+    void PairedAnimationComponent::abortSession()
+    {
+        GameObjectManager*     pManager = findMutableManager();
+        PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
+        if ( pSystem != nullptr && _sessionID != 0 )
+            pSystem->abortSession( *pManager, _sessionID );
+    }
+
+    PairedAnimationSessionState PairedAnimationComponent::getSessionState() const
+    {
+        const PairedAnimationSession* pSession = findSession();
+        return pSession != nullptr ? pSession->getState() : PairedAnimationSessionState::Idle;
+    }
+
+    const PairedAnimationSession* PairedAnimationComponent::findSession() const
+    {
+        const GameObjectManager*     pManager = findManager();
+        const PairedAnimationSystem* pSystem  = pManager != nullptr ? PairedAnimationSystem::find( *pManager ) : nullptr;
+        return ( pSystem != nullptr && _sessionID != 0 ) ? pSystem->findSession( _sessionID ) : nullptr;
+    }
+} // namespace sw

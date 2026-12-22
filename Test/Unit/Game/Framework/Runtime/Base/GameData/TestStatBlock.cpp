@@ -1,7 +1,7 @@
 // StatBlockTest — 속성 읽기(`readAttributes`)는 건너뛸 이름만 빼고 모든 속성이 유한한 숫자여야 한다.
 #include "pch.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/StatBlock.h"
 

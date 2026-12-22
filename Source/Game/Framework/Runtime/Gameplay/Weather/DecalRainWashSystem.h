@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
+#include "Engine/World/Object/GameObject/Tick/ISceneFrameSystem.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 

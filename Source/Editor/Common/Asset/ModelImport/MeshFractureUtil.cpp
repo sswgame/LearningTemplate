@@ -11,11 +11,11 @@
 #include "Core/Spatial/PolygonTriangulationUtil.h"
 #include "Core/Spatial/PositionWelder.h"
 
-#include "Engine/Character/Fit/AppearanceGeometry.h"
-#include "Engine/Destruction/DestructionRandom.h"
-#include "Engine/Destruction/Fracture/FractureAsset.h"
-#include "Engine/Destruction/Fracture/FractureGraph.h"
-#include "Engine/Destruction/Fracture/FractureSiteUtil.h"
+#include "Engine/World/Character/Fit/AppearanceGeometry.h"
+#include "Engine/World/Destruction/DestructionRandom.h"
+#include "Engine/World/Destruction/Fracture/FractureAsset.h"
+#include "Engine/World/Destruction/Fracture/FractureGraph.h"
+#include "Engine/World/Destruction/Fracture/FractureSiteUtil.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

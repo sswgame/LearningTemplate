@@ -14,15 +14,15 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
 
 from refactor.new_api_names import NewName, find_overlaps, parse_new_names  # noqa: E402
 
-BRANCH_A = """diff --git a/Source/Engine/Renderer/RenderStability.h b/Source/Engine/Renderer/RenderStability.h
---- a/Source/Engine/Renderer/RenderStability.h
-+++ b/Source/Engine/Renderer/RenderStability.h
+BRANCH_A = """diff --git a/Source/Engine/Rendering/Renderer/RenderStability.h b/Source/Engine/Rendering/Renderer/RenderStability.h
+--- a/Source/Engine/Rendering/Renderer/RenderStability.h
++++ b/Source/Engine/Rendering/Renderer/RenderStability.h
 @@ -1,3 +1,5 @@
 +        [[nodiscard]] static uint32 countSettledFrames( const FrameViewTarget& target );
 +        uint32 _settledFrameCount{ 0 };
-diff --git a/Source/Engine/Renderer/RenderWatches.cpp b/Source/Engine/Renderer/RenderWatches.cpp
+diff --git a/Source/Engine/Rendering/Renderer/RenderWatches.cpp b/Source/Engine/Rendering/Renderer/RenderWatches.cpp
 --- /dev/null
-+++ b/Source/Engine/Renderer/RenderWatches.cpp
++++ b/Source/Engine/Rendering/Renderer/RenderWatches.cpp
 @@ -0,0 +1,2 @@
 +    SW_AUTOMATION_WATCH( renderSettled, "Render.Settled", "Frames settled", &readSettled );
 +    #define SW_AUTOMATION_WATCH( id, pName, pDescription, pRead ) "ignored"
@@ -33,9 +33,9 @@ diff --git a/Config/Engine/EngineConfig.json b/Config/Engine/EngineConfig.json
 +    "_renderStability": { "_frames": 4 },
 """
 
-BRANCH_B = """diff --git a/Source/Engine/Renderer/RenderStability.h b/Source/Engine/Renderer/RenderStability.h
---- a/Source/Engine/Renderer/RenderStability.h
-+++ b/Source/Engine/Renderer/RenderStability.h
+BRANCH_B = """diff --git a/Source/Engine/Rendering/Renderer/RenderStability.h b/Source/Engine/Rendering/Renderer/RenderStability.h
+--- a/Source/Engine/Rendering/Renderer/RenderStability.h
++++ b/Source/Engine/Rendering/Renderer/RenderStability.h
 @@ -1,3 +1,4 @@
 +        uint32 _settledFrameCount = 0;
 diff --git a/Source/Engine/Audio/AudioWatches.cpp b/Source/Engine/Audio/AudioWatches.cpp
@@ -59,9 +59,9 @@ diff --git a/Config/Engine/EngineConfig.json b/Config/Engine/EngineConfig.json
 
 
 #: .cpp 안의 리플렉션 형식 — 바로 앞 줄이 PROPERTY · FUNCTION 인 칸 · 함수만 이름이다. 본문의 대입 · 호출 줄은 아니다.
-SOURCE_REFLECTION = """diff --git a/Source/Engine/Physics/LaunchVelocity.cpp b/Source/Engine/Physics/LaunchVelocity.cpp
---- a/Source/Engine/Physics/LaunchVelocity.cpp
-+++ b/Source/Engine/Physics/LaunchVelocity.cpp
+SOURCE_REFLECTION = """diff --git a/Source/Engine/World/Physics/LaunchVelocity.cpp b/Source/Engine/World/Physics/LaunchVelocity.cpp
+--- a/Source/Engine/World/Physics/LaunchVelocity.cpp
++++ b/Source/Engine/World/Physics/LaunchVelocity.cpp
 @@ -1,2 +1,9 @@
 +        PROPERTY( Min = 0.0 )
 +        float32 _launchSpeed;
@@ -87,11 +87,11 @@ class ApiDiffTest(unittest.TestCase):
 
     def test_overlap_across_refs(self) -> None:
         overlaps = find_overlaps({"w-a": parse_new_names(BRANCH_A), "w-b": parse_new_names(BRANCH_B)})
-        self.assertEqual(set(overlaps), {("member", "_settledFrameCount", "Source/Engine/Renderer/RenderStability.h"), ("registration", "Render.Settled", ""),
+        self.assertEqual(set(overlaps), {("member", "_settledFrameCount", "Source/Engine/Rendering/Renderer/RenderStability.h"), ("registration", "Render.Settled", ""),
                                          ("config", "_renderStability", "Config/Engine/EngineConfig.json")})
         # 다른 파일의 같은 멤버 이름(AudioMixer.h)은 겹침이 아니다.
-        self.assertEqual(overlaps[("member", "_settledFrameCount", "Source/Engine/Renderer/RenderStability.h")],
-                         [("w-a", "Source/Engine/Renderer/RenderStability.h"), ("w-b", "Source/Engine/Renderer/RenderStability.h")])
+        self.assertEqual(overlaps[("member", "_settledFrameCount", "Source/Engine/Rendering/Renderer/RenderStability.h")],
+                         [("w-a", "Source/Engine/Rendering/Renderer/RenderStability.h"), ("w-b", "Source/Engine/Rendering/Renderer/RenderStability.h")])
 
     def test_one_branch_alone_has_no_overlap(self) -> None:
         self.assertEqual(find_overlaps({"w-a": parse_new_names(BRANCH_A)}), {})

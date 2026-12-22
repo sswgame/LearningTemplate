@@ -6,9 +6,9 @@
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 #include "Editor/Panels/Profiler/ProfilerPanel.h"
 
-#include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
 

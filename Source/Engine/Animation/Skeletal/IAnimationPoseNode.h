@@ -19,10 +19,10 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
+#include "Engine/Animation/Core/IAnimationPlayable.h"
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/Graph/AnimationGraphPlayer.h"
 #include "Engine/Animation/Skeletal/Pose.h"
-#include "Engine/AnimationCore/IAnimationPlayable.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

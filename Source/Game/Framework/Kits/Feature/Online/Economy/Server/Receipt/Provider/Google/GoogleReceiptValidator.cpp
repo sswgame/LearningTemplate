@@ -7,8 +7,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/HTTP/URLTextUtil.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"

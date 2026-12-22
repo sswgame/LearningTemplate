@@ -16,8 +16,8 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 
-#include "Engine/Curve/FloatCurve.h"
-#include "Engine/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Data/Curve/FloatCurve.h"
+#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

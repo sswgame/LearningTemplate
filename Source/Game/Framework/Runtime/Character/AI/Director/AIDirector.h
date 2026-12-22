@@ -18,7 +18,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/AI/Director/AIDirectorIntensityModel.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"

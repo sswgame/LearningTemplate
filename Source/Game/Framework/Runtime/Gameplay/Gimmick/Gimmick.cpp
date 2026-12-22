@@ -13,10 +13,10 @@
 #include "Core/String/Name/NameHashIndex.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Behavior/FlagRegistry.h"
-#include "Engine/Serialization/Layout/LayoutSerializer.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickDef.h"

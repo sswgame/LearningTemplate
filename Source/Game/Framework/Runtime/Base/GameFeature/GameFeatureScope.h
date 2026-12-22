@@ -23,8 +23,8 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

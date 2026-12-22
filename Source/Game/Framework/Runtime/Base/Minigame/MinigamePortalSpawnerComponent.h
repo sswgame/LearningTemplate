@@ -7,9 +7,9 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/PrefabAssetKind.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/PrefabAssetKind.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

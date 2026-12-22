@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Serialization/Compose/AssetFieldWrite.h"
+#include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 #include "Engine/UI/Document/UIBindingDef.h"
 
 namespace sw

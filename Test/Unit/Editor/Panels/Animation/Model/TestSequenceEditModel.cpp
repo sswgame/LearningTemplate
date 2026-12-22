@@ -7,10 +7,10 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditSpan.h"
 #include "Editor/Panels/Animation/Model/SequenceEditModel.h"
 
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Sequencer/SequenceTimelineUtil.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Gameplay/Sequencer/SequenceTimelineUtil.h"
 
 #include "Framework/TestCaseRegistration.h"
 

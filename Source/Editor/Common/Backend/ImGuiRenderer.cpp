@@ -11,7 +11,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Backend/DrawSnapshotHandoff.h"
 #include "Editor/Common/Backend/EditorDrawDataSnapshot.h"
@@ -19,20 +19,20 @@
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 #include "Editor/Common/EditorProfileScope.h"
 
-#include "Engine/Graphics/RHI/IRHICommandContext.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/IRHISwapChain.h"
-#include "Engine/Graphics/RHI/RHIPipelineState.h"
-#include "Engine/Graphics/RHI/RHIPipelineStateDesc.h"
-#include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
-#include "Engine/Graphics/RHI/RHISwapChainDesc.h"
-#include "Engine/Graphics/RHI/RHITextureSlot.h"
-#include "Engine/Graphics/RHI/RHIUploadPhase.h"
-#include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
-#include "Engine/Graphics/Shader/Binding/ShaderBindingSlots.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Window/GenericWindow.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Rendering/Graphics/RHI/IRHICommandContext.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/IRHISwapChain.h"
+#include "Engine/Rendering/Graphics/RHI/RHIPipelineState.h"
+#include "Engine/Rendering/Graphics/RHI/RHIPipelineStateDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Rendering/Graphics/RHI/RHISwapChainDesc.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/RHIUploadPhase.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
 
 #include <imgui.h>
 #include <imgui_internal.h>

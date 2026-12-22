@@ -13,7 +13,7 @@
 #include "Game/Framework/Runtime/World/Land/LandRegistry.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestCreatureTownRules )
 

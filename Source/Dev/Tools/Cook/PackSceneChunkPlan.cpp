@@ -8,8 +8,8 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Scene/SceneDocument.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/World/Scene/SceneDocument.h"
 
 namespace sw
 {

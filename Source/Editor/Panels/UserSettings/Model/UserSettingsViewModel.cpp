@@ -5,13 +5,13 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Input/IInputDevice.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 namespace sw::editor
 {

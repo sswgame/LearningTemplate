@@ -16,7 +16,7 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Game/Framework/Runtime/Character/Movement/LocomotionMath.h"
 

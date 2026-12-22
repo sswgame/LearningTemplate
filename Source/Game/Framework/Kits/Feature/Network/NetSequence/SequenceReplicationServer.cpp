@@ -6,12 +6,12 @@
 #include "Core/Log/Logger.h"
 
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
-#include "Engine/Sequencer/SequencePlayerComponent.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Registry/ComponentRegistry.h"
+#include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"

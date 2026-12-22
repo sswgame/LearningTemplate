@@ -28,7 +28,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Replay/ReplayFile.h"
+#include "Engine/World/Replay/ReplayFile.h"
 
 namespace sw
 {

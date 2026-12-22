@@ -8,7 +8,7 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Time/WallClock.h"
 
-#include "Engine/Server/IServerService.h"
+#include "Engine/Net/Server/IServerService.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"

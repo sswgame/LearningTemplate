@@ -12,8 +12,8 @@
 
 #include "Dev/Tools/Material/MaterialGraphNodeRegistry.h"
 
-#include "Engine/Config/ConfigFileID.h"
-#include "Engine/Graphics/Material/MaterialDef.h"
+#include "Engine/Rendering/Graphics/Material/MaterialDef.h"
+#include "Engine/System/Config/ConfigFileID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

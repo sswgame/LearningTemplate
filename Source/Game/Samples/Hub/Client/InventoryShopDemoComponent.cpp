@@ -6,11 +6,11 @@
 #include "Core/Serialization/BitWriter.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/UISubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
 #include "Game/Framework/Client/Shop/ShopScreen.h"

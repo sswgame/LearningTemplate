@@ -8,10 +8,10 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/IDirectoryWatcher.h"
-#include "Engine/Scene/Scene.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/IDirectoryWatcher.h"
+#include "Engine/System/Config/GameConfig.h"
+#include "Engine/World/Scene/Scene.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/ParkLayout.h"

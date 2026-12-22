@@ -3,7 +3,7 @@
 
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Samples/Hub/IHubServer.h"
 

@@ -7,7 +7,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 

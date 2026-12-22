@@ -6,15 +6,15 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneCellSplitter.h"
-#include "Engine/Scene/SceneSettings.h"
-#include "Engine/Scene/SceneStreamingSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Scene/StreamingCellGrid.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneCellSplitter.h"
+#include "Engine/World/Scene/SceneSettings.h"
+#include "Engine/World/Scene/SceneStreamingSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/StreamingCellGrid.h"
 
 namespace sw::editor
 {

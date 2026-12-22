@@ -17,10 +17,10 @@
 #include "Editor/Common/GUI/Panel/EditorViewSurface.h"
 #include "Editor/Panels/RenderTarget/Model/RenderTargetViewParams.h"
 
-#include "Engine/Graphics/Debug/RenderTargetInfo.h"
-#include "Engine/Graphics/Texture/TextureCache.h"
-#include "Engine/Renderer/Debug/FrameDebugDrawEvent.h"
-#include "Engine/Renderer/Pipeline/GBufferLayout.h"
+#include "Engine/Rendering/Graphics/Debug/RenderTargetInfo.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
+#include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 
 namespace sw::editor
 {

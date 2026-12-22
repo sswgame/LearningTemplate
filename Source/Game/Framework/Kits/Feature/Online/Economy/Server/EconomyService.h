@@ -31,7 +31,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Server/EconomyKitConfig.h"

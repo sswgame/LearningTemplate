@@ -8,7 +8,7 @@
 
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
 
 namespace sw::editor
 {

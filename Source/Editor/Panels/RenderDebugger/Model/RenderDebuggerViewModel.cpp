@@ -11,12 +11,12 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Graphics/Shader/Reflection/ShaderReflectionData.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
-#include "Engine/Renderer/Frame/FrameRenderer.h"
-#include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
-#include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionData.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
 
 namespace sw::editor
 {

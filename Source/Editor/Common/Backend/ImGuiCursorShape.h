@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 
-#include "Engine/Window/CursorShape.h"
+#include "Engine/Platform/Window/CursorShape.h"
 
 #include <imgui.h>
 

@@ -11,8 +11,8 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/ScenarioRecorder.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
@@ -23,9 +23,9 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Window/GenericWindow.h"
-#include "Engine/Window/MainWindowSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/MainWindowSubsystem.h"
 
 namespace sw::editor
 {

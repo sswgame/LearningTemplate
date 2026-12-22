@@ -14,12 +14,12 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Material/Material.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Editor/Common/Asset/EditorScratchDomain.h"
-#include "Engine/Content/AssetID.h"
+#include "Engine/Data/Content/AssetID.h"
 
 SW_TEST_FILE_BEGIN( TestAssetReloadCascade )
 

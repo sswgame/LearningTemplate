@@ -4,8 +4,8 @@
  */
 #include "pch.h"
 
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 

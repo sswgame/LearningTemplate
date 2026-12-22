@@ -11,9 +11,9 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneTeleportCursor.h"
-#include "Engine/Physics/Component/CharacterControllerComponent.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneTeleportCursor.h"
+#include "Engine/World/Physics/Component/CharacterControllerComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -13,14 +13,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

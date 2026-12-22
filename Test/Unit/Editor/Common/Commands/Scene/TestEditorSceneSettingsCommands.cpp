@@ -6,8 +6,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSettings.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
 

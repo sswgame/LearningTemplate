@@ -12,7 +12,7 @@
 
 #include "Dev/Tools/DevToolsThreadAccess.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

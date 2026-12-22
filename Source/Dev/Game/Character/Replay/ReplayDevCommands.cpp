@@ -12,11 +12,11 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneObjectHash.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"

@@ -23,7 +23,7 @@
 
 namespace sw
 {
-    enum class CursorShape : uint8; ///< 값 칸 · optional 로만 든다(Engine/Window/CursorShape.h — 헤더 포함 상한)
+    enum class CursorShape : uint8; ///< 값 칸 · optional 로만 든다(Engine/Platform/Window/CursorShape.h — 헤더 포함 상한)
     enum class UIStyleField : uint8;
 
     struct AccessibleInfo;

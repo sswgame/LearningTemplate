@@ -5,7 +5,7 @@
 #include "Engine/Audio/AudioChannelLayout.h"
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
 

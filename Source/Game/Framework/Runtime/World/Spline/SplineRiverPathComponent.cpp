@@ -5,10 +5,10 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Environment/Water/WaterBodyComponent.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Runtime/World/Spline/SplineComponent.h"
 

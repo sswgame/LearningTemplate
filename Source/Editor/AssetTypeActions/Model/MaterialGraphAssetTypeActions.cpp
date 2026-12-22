@@ -7,7 +7,7 @@
 #include "Editor/Common/Config/EditorThemeColorKey.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 namespace sw::editor
 {

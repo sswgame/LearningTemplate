@@ -5,7 +5,7 @@
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/AudioPCM.h"
 #include "Engine/Audio/Interface/IVoiceDecoder.h"
-#include "Engine/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIO.h"
 
 namespace sw
 {

@@ -13,7 +13,7 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Object/Component/TagContainer.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEffectDef.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"

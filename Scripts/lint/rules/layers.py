@@ -451,14 +451,14 @@ class LayerGridPart(RulePart):
     def self_check(self) -> None:
         table = {"heights": ["Core", "Engine", "Game"], "kinds": ["Runtime", "Dev", "Editor"],
                  "cell": {"Core": ["Core", "Runtime"], "Core/Up.h": ["Engine", "Runtime"], "Engine": ["Engine", "Runtime"], "Dev/Engine": ["Engine", "Dev"],
-                          "Editor": ["Engine", "Editor"], "Kits": ["Game", "Runtime"], "Engine/Scene": ["Engine", "Runtime"]}}
-        dev_folders = {"_devFolderAllowed": {"Source/Kits/": "", "Source/Engine/Scene/Dev/": ""}, "_editorFolderAllowed": {"Source/Kits/": ""},
+                          "Editor": ["Engine", "Editor"], "Kits": ["Game", "Runtime"], "Engine/World/Scene": ["Engine", "Runtime"]}}
+        dev_folders = {"_devFolderAllowed": {"Source/Kits/": "", "Source/Engine/World/Scene/Dev/": ""}, "_editorFolderAllowed": {"Source/Kits/": ""},
                        "_devModuleRoots": {"Source/Dev/Engine/": "", "Source/Editor/": ""}}
         grid = make_grid(table, dev_folders, Path(GRID_FILE))
         assert grid.find_cell("Core/Up.h") == (1, 0), "더 긴 파일 키가 칸을 정한다"
         assert grid.find_cell("Kits/A/B/Dev/x.h") == (2, 1) and grid.find_cell("Kits/A/Editor/y.h") == (2, 2), "키트 아래 어느 Dev/ · Editor/ 든 종류를 올린다"
         assert grid.find_cell("Kits/A/Dev.h") == (2, 0), "파일 이름은 폴더가 아니다"
-        assert grid.find_cell("Engine/Scene/Dev/z.h") == (1, 1) and grid.find_cell("Engine/Scene/Other/Dev/z.h") == (1, 0), "`Dev/` 로 끝나는 값은 그 폴더 하나"
+        assert grid.find_cell("Engine/World/Scene/Dev/z.h") == (1, 1) and grid.find_cell("Engine/World/Scene/Other/Dev/z.h") == (1, 0), "`Dev/` 로 끝나는 값은 그 폴더 하나"
         assert grid.find_cell("Game/Samples/g.h") is None
         assert find_runtime_dev_roots(grid, dev_folders) == []
         assert len(find_runtime_dev_roots(grid, {"_devModuleRoots": {"Source/Engine/": ""}})) == 1, "개발 전용 모듈이 Runtime 칸이면 진다"

@@ -16,7 +16,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"
 #include "Game/Framework/Runtime/Gameplay/Progression/AchievementTracker.h"

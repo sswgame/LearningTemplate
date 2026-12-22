@@ -6,7 +6,8 @@
 #include "Core/Log/FatalFormat.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Platform/Window/CursorShape.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Accessibility/AccessibleInfo.h"
 #include "Engine/UI/Animation/UIStyleTransitionState.h"
 #include "Engine/UI/Render/UIPaintContext.h"
@@ -14,7 +15,6 @@
 #include "Engine/UI/Style/WidgetStyle.h"
 #include "Engine/UI/WidgetTree/PanelWidget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/Window/CursorShape.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/TypeInfo.h"

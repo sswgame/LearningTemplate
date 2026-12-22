@@ -8,14 +8,14 @@
 
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Content/CookJob.h"
+#include "Engine/Data/Content/CookJob.h"
 
 #include "Foundation/Reflection/FunctionInfo.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Reflection/ScopedTestModule.h"
+#include "Unit/Engine/Data/Reflection/ScopedTestModule.h"
 
 #include <memory>
 #include <new>

@@ -3,7 +3,7 @@
 #include "Engine/UI/Menu/MainMenuScreen.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Menu/OptionsMenuScreen.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 #include "Engine/UI/UISubsystem.h"

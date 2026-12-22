@@ -9,10 +9,10 @@
 #include "Dev/Tools/Cook/SceneCooker.h"
 #include "Dev/Tools/Cook/ShippedRenderLayer.h"
 
-#include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Visual/Component/DecalComponent.h"
+#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Rendering/Visual/Component/DecalComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
@@ -8,7 +8,7 @@
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestFlags.h"
-#include "Engine/Behavior/GameplayContext.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 SW_TEST_FILE_BEGIN( TestScheduleCondition )
 

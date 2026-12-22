@@ -12,7 +12,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Window/WindowFileDropEvent.h"
+#include "Engine/Platform/Window/WindowFileDropEvent.h"
 
 namespace sw::editor
 {

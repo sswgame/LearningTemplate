@@ -2,7 +2,7 @@
 
 #include "Engine/UI/Widgets/UIBrush.h"
 
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 
 namespace sw
 {

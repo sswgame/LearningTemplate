@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
 #include "Editor/Common/Backend/Model/FileDialog.h"
 #include "Editor/Common/Commands/Play/EditorScreenshotCommands.h"
@@ -22,10 +22,10 @@
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Config/PackEngineSettings.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Window/GenericWindow.h"
-#include "Engine/Window/MainWindowSubsystem.h"
+#include "Engine/Platform/Window/GenericWindow.h"
+#include "Engine/Platform/Window/MainWindowSubsystem.h"
+#include "Engine/System/Config/PackEngineSettings.h"
+#include "Engine/World/Scene/Scene.h"
 
 #include <imgui.h>
 

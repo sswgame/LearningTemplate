@@ -14,7 +14,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmPlaySession.h"

@@ -5,15 +5,15 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/NetPlay/EditorRemoteInspector.h"
 #include "Editor/Panels/Multiplayer/Model/MultiplayerSessionViewModel.h"
 
-#include "Engine/Observability/DebugChannel.h"
+#include "Engine/Diagnostics/Observability/DebugChannel.h"
 
 namespace sw::editor
 {

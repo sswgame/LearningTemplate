@@ -1,8 +1,8 @@
 #include "pch.h"
 
-#include "Engine/Environment/Water/WaterBodyComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Environment/Water/WaterBodyComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Weather/WeatherWaveComponent.h"
 

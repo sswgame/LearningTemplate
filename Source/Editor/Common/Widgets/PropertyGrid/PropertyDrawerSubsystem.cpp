@@ -14,7 +14,7 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/Time/TimePoint.h"
 
-#include "Dev/Engine/Reflection/PropertyNameSource.h"
+#include "Dev/Engine/Data/Reflection/PropertyNameSource.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
@@ -39,14 +39,14 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
-#include "Engine/Serialization/Reference/DataPath.h"
-#include "Engine/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Object/GameObjectHandle.h"

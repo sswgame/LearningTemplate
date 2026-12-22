@@ -5,7 +5,7 @@
  *          (`GameFrameworkSceneIterationAccess` 와 같은 꼴). 볼륨 이름을 엔진 헤더에 두면 엔진이 위 층 형식을 알게 된다.
  */
 #pragma once
-#include "Engine/Object/GameObject/GameObjectEvents.h"
+#include "Engine/World/Object/GameObject/GameObjectEvents.h"
 
 namespace sw
 {

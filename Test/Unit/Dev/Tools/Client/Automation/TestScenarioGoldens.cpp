@@ -3,15 +3,15 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationGoldenUtil.h"
 
 #include "Unit/Dev/Tools/Client/Automation/ScenarioFileCheck.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/RHIBackend.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/System/Config/RHIBackend.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 #include "sw/config/CookContract.gen.h"
 

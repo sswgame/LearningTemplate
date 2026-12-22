@@ -17,7 +17,7 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Asset/AssetLoadScope.h"
+#include "Engine/Data/Asset/AssetLoadScope.h"
 
 namespace sw
 {

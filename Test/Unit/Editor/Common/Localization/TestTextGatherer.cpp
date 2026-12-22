@@ -6,8 +6,8 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Localization/LocalizationProject.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Text/Localization/LocalizationProject.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 #include "Framework/TestCaseRegistration.h"

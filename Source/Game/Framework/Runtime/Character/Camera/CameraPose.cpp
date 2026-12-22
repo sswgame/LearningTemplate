@@ -6,10 +6,10 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/Ray.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
 
 #include "Game/Framework/Runtime/Character/Camera/CameraPresetCatalog.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraShakeOffset.h"

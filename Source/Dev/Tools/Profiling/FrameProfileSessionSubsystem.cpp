@@ -20,17 +20,17 @@
 #include "Core/String/formatString.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHI.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Profiling/MemoryBudgetMonitor.h"
-#include "Engine/Renderer/Interface/IEngineRenderer.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHI.h"
+#include "Engine/Rendering/Renderer/Interface/IEngineRenderer.h"
 
 namespace sw
 {

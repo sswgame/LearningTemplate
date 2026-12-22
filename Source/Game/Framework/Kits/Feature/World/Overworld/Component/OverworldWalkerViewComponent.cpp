@@ -5,11 +5,11 @@
 #include "Core/Math/Math.h"
 
 #include "Engine/Animation/Component/SpriteAnimatorComponent.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Framework/Kits/Feature/World/Overworld/Component/OverworldGameModeComponent.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"

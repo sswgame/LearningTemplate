@@ -16,10 +16,10 @@
 
 #include "Engine/Animation/Retarget/RetargetProfile.h"
 #include "Engine/Animation/Skeletal/Pose.h"
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

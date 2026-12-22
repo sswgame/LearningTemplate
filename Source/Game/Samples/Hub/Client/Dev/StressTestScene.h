@@ -13,7 +13,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Object/Component/SceneTransformHierarchy.h"
+#include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 
 #include "Game/Samples/Hub/Client/Dev/StressTestSceneSettings.h"
 

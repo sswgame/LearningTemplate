@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Spatial/GridTopology.h"
 
-#include "Engine/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileMapXMLData.h"
 
 namespace sw
 {

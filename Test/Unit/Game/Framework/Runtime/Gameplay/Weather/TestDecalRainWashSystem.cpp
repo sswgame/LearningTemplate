@@ -1,7 +1,7 @@
 // DecalRainWashSystemTest — 비 씻김 시스템은 날씨 감독이 함께 쓴다(`acquire` · `release`, nogpu).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Runtime/Gameplay/Weather/DecalRainWashSystem.h"
 

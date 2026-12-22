@@ -14,8 +14,8 @@
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
-#include "Engine/TileMap/TileMapXMLData.h"
-#include "Engine/TileMap/TileSetAsset.h"
+#include "Engine/World/TileMap/TileMapXMLData.h"
+#include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

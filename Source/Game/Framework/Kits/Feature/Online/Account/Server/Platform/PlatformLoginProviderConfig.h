@@ -15,7 +15,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Network/HTTPMessageParser.h"
+#include "Engine/Net/Network/HTTPMessageParser.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

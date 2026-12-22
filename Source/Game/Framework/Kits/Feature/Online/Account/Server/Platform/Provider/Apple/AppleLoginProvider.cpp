@@ -5,8 +5,8 @@
 #include "Core/Base/ReadResult.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/Server/ServerSecret.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/System/Config/Server/ServerSecret.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 #include "Game/Framework/Runtime/Online/HTTP/HTTPClient.h"

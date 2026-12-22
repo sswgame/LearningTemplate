@@ -8,16 +8,16 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
-#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Renderer/RenderThreadSubsystem.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "sw/config/TimeLimits.gen.h"
 

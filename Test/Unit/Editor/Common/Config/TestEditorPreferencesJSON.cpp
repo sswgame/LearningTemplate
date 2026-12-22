@@ -6,7 +6,7 @@
 #include "Editor/Common/Config/EditorPreferencesStore.h"
 #include "Editor/Common/Config/EditorUserFile.h"
 
-#include "Engine/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineConfig.h"
 
 #include "Framework/TestCaseRegistration.h"
 

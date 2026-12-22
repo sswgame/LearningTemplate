@@ -3,11 +3,11 @@
 #include "pch.h"
 
 #include "Engine/Animation/Component/LocomotionWarpingComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
-#include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-#include "Engine/Object/Prefab/PrefabOverrides.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/World/Object/Prefab/PrefabOverrides.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Framework/TestCaseRegistration.h"

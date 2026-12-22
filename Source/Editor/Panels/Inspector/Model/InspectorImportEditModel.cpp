@@ -20,10 +20,10 @@
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 #include "Editor/Common/Workspace/Undo/UndoStep.h"
 
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
-#include "Engine/Serialization/Serializer/PropertySerializer.h"
-#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Serializer/PropertySerializer.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/TypeInfo.h"

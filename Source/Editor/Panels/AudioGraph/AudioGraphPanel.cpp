@@ -23,8 +23,8 @@
 
 #include "Engine/Audio/AudioClipData.h"
 #include "Engine/Audio/Graph/AudioGraph.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

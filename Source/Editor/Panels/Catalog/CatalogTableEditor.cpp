@@ -14,8 +14,8 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

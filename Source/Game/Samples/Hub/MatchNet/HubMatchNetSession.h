@@ -14,8 +14,8 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Network/NetMessageBodyCodec.h"
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleZone.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSnapshot.h"

@@ -13,13 +13,13 @@
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Asset/Image/DDSFormat.h"
-#include "Engine/Asset/Image/DDSLoader.h"
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Graphics/Texture/TextureFormatFamily.h"
+#include "Engine/Data/Asset/Image/DDSFormat.h"
+#include "Engine/Data/Asset/Image/DDSLoader.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
 
 #include "Framework/TestCaseRegistration.h"
 

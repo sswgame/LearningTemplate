@@ -3,10 +3,10 @@
 //                    두 월드를 이은 판은 탁자를 레지스트리로 찾아(개발 명령 hub.cards 의 길) 둔다(nogpu).
 #include "pch.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 
 #include "Game/Samples/Hub/HubCardHUDViewModel.h"
 #include "Game/Samples/Hub/HubCardTableComponent.h"

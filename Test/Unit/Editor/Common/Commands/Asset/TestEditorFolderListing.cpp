@@ -3,7 +3,7 @@
 
 #include "Editor/Common/Commands/Asset/EditorFolderListing.h"
 
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 #include "Framework/TestCaseRegistration.h"
 

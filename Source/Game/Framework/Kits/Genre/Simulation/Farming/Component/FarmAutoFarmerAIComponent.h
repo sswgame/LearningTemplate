@@ -8,7 +8,7 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/GameActionCall.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 

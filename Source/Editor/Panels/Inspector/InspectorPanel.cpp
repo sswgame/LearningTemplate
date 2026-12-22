@@ -18,9 +18,9 @@
 #include "Editor/Common/Widgets/PropertyGrid/PropertyGridUndo.h"
 #include "Editor/Panels/Inspector/Model/IComponentInspector.h"
 
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

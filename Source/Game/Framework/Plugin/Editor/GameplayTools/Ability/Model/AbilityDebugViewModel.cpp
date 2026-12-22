@@ -2,14 +2,14 @@
 
 #include "Game/Framework/Plugin/Editor/GameplayTools/Ability/Model/AbilityDebugViewModel.h"
 
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
 

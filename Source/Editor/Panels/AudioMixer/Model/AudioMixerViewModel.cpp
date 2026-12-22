@@ -12,7 +12,7 @@
 
 #include "Engine/Audio/AudioEngine.h"
 #include "Engine/Audio/AudioSubsystem.h"
-#include "Engine/Content/AssetID.h"
+#include "Engine/Data/Content/AssetID.h"
 
 namespace sw::editor
 {

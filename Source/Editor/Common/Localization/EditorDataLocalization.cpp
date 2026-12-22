@@ -4,7 +4,7 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 namespace sw::editor
 {

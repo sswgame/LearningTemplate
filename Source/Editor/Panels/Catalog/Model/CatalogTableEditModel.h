@@ -10,7 +10,7 @@
 
 #include "Editor/Panels/Catalog/Model/CatalogChildSection.h"
 
-#include "Engine/Curve/FloatCurve.h"
+#include "Engine/Data/Curve/FloatCurve.h"
 
 namespace sw::editor
 {

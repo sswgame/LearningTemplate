@@ -91,7 +91,7 @@ def read_pack_list(content_root: Path, game_pack_root: str) -> list[str]:
 
     C++ `ContentPackList::loadWith` 와 같은 규칙이다 — 끝의 `/` 를 떼고 대소문자를 무시해 같은 팩을 가린다. 목록의 팩마다 매니페스트가 있어야 하고,
     자동화 전용 의존(`<Depends automationOnly="true">`)만 매니페스트가 없으면(그 팩을 굽지 않은 배포본) 빠진다. 의존 줄의 `automationOnly` 는 그 팩 머리와 같아야 한다.
-    두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
+    두 쪽 테스트가 사례 파일 `Test/Unit/Engine/Data/Serialization/Pack/ContentPackListCases.json` 을 함께 읽는다.
     """
     return [pack for pack, _ in read_pack_list_manifests(content_root, game_pack_root)]
 

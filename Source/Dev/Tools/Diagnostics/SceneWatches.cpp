@@ -1,6 +1,6 @@
 /**
  * @file SceneWatches.cpp
- * @brief 씬의 자동화 감시 값입니다(`Scene.*`: 오브젝트 수 · 올라 있는 스트리밍 셀 수 · 로드 큐 · HLOD 대리 · 전환 중 · 트랜스폼 해시 · 게임 카메라 요). 감시 값 레지스트리(`Engine/Automation/Watch`)가 Scene 보다 아래라 실행기가 대신 정의하지 않고 씬이 자기 감시 값을 등록합니다.
+ * @brief 씬의 자동화 감시 값입니다(`Scene.*`: 오브젝트 수 · 올라 있는 스트리밍 셀 수 · 로드 큐 · HLOD 대리 · 전환 중 · 트랜스폼 해시 · 게임 카메라 요). 감시 값 레지스트리(`Engine/Diagnostics/Automation/Watch`)가 Scene 보다 아래라 실행기가 대신 정의하지 않고 씬이 자기 감시 값을 등록합니다.
  * @details 감시 값과 결정성 진단 스위치(`gv_automationHashDump`)만 든 개발 장치라 DevTools 에 둔다 — 배포 구성은 이 파일을 짓지 않는다(`SW_DEV_ONLY_SOURCE_PATTERNS`).
  */
 #include "pch.h"
@@ -13,18 +13,18 @@
 #include "Core/Math/OrientationUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneStreamingSubsystem.h"
-#include "Engine/Scene/SceneSubLevelSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneStreamingSubsystem.h"
+#include "Engine/World/Scene/SceneSubLevelSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

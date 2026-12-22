@@ -25,7 +25,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
 
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/CacheEndpoint.h"
 #include "Game/Framework/Kits/Feature/Storage/CacheStore/Server/Driver/RESP/RESPConnection.h"

@@ -8,7 +8,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

@@ -11,7 +11,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Serialization/Compose/AssetFieldWrite.h"
+#include "Engine/Data/Serialization/Compose/AssetFieldWrite.h"
 #include "Engine/UI/WidgetTree/UIReply.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 

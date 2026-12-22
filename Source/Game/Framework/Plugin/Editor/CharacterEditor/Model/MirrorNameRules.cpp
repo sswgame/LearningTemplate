@@ -5,11 +5,11 @@
 #include "Core/Base/CharUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/World/Character/CharacterDataReader.h"
 
 namespace sw::editor
 {

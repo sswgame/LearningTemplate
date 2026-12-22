@@ -24,9 +24,9 @@
 #include "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h"
 #include "Editor/Common/Widgets/PropertyGrid/PropertyGridUndo.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Data/Serialization/Reference/AssetRefBase.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"

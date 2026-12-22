@@ -1,8 +1,8 @@
 // CityGameModeTest — 도시 디렉터의 명령(짓기 · 허물기 · 시간 · 빨리 감기)은 판이 열린 동안만 받고, 도시 카탈로그가 없으면 판을 열지 않는다. 시계 알림으로 달 · 해를 결산한다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityGameModeComponent.h"
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/ICityAutoPlan.h"

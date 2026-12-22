@@ -7,7 +7,7 @@
 #include "Editor/Common/Commands/Asset/EditorFolderListing.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 namespace sw::editor
 {

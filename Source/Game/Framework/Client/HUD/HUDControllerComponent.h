@@ -10,10 +10,10 @@
 #include "Core/Delegate/Subscription.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/Interface/UIViewModel.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/HasStaticType.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

@@ -8,7 +8,7 @@
 
 #include "Editor/Common/Workspace/Asset/CatalogXMLText.h"
 
-#include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
 
 #include <utility>
 

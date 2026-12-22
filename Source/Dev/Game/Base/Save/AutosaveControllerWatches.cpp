@@ -7,9 +7,9 @@
 #include "Core/Container/string.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Save/AutosaveController.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 
-#include "Engine/Environment/Foliage/FoliageComponent.h"
+#include "Engine/World/Environment/Foliage/FoliageComponent.h"
 
 namespace sw
 {

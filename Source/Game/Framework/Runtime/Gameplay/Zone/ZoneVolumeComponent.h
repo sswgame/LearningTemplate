@@ -20,8 +20,8 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Object/Component/SceneComponent.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneOccupantIndex.h"

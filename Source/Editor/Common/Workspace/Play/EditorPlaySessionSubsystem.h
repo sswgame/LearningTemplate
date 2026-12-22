@@ -17,7 +17,7 @@
 
 #include "Editor/Common/EditorSubsystem.h"
 
-#include "Engine/Scene/ScenePlaySnapshot.h"
+#include "Engine/World/Scene/ScenePlaySnapshot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

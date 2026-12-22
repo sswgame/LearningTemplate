@@ -4,7 +4,7 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineClientFactory.h"
 

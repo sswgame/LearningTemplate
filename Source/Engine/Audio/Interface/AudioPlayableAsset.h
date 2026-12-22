@@ -4,7 +4,7 @@
  * @details 서버도 짓는 `Audio/Interface` 에 둔다. 그 칸을 든 게임 코드는 소리를 내지 않는 전용 서버도 짓는다(소리는 엔진 서비스 `ISoundPlayer` 가 내고, 서버에는 그 칸이 없다).
  */
 #pragma once
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw
 {

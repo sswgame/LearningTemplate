@@ -7,17 +7,17 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Scene/DevSceneIterationAccess.h"
+#include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneObjectReference.h"
-#include "Engine/Scene/SceneSubsystem.h"
-#include "Engine/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneObjectReference.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

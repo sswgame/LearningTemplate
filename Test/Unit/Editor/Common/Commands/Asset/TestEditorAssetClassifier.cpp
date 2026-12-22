@@ -7,7 +7,7 @@
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Commands/Asset/EditorAssetClassifier.h"
 
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetPaths.h"
 
 #include "Framework/TestCaseRegistration.h"
 

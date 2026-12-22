@@ -12,8 +12,8 @@
 #include "Editor/Panels/Prefab/PrefabEditorPanel.h"
 #include "Editor/Panels/Scene/Model/PrefabOverridesViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include <imgui.h>
 

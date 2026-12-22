@@ -2,7 +2,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Dev/Engine/Automation/AutomationWatchValue.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationStepArgsUtil.h"
 
 #include "Framework/TestCaseRegistration.h"

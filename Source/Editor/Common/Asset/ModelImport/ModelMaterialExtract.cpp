@@ -17,10 +17,10 @@
 #include "Editor/Common/Asset/ModelImport/ModelImportUtil.h"
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 namespace sw::editor
 {

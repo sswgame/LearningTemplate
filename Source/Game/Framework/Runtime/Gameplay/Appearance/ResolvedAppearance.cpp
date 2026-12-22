@@ -12,7 +12,7 @@
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Behavior/ConditionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"

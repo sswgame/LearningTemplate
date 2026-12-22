@@ -21,7 +21,7 @@
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
-#include "Engine/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/RHIMemoryTracker.h"
 
 namespace sw::editor
 {

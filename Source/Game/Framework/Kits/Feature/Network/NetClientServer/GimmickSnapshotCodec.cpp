@@ -8,7 +8,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteReader.h"
 
-#include "Engine/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/ReplicationServer.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickStateSnapshot.h"

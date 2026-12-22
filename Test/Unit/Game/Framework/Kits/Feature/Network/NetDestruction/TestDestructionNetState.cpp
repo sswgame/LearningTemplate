@@ -5,7 +5,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.h"
 

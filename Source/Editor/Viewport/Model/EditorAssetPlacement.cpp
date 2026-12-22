@@ -8,8 +8,8 @@
 #include "Editor/Viewport/Model/EditorPlacementDrag.h"
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
-#include "Engine/Physics/Collision/PhysicsCastHit.h"
-#include "Engine/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
 
 namespace sw::editor
 {

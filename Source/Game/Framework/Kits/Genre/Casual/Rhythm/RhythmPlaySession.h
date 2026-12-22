@@ -12,7 +12,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Kits/Genre/Casual/Rhythm/RhythmChart.h"
 #include "Game/Framework/Runtime/Base/GameMode/MatchResult.h"

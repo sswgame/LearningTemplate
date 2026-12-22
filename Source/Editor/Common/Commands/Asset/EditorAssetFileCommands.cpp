@@ -17,9 +17,9 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Asset/Reference/AssetReferenceFields.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/Data/Asset/Reference/AssetReferenceFields.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Asset/EditorAssetIndex.h"
@@ -36,15 +36,15 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Serialization/Inherit/AssetRedirect.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Inherit/AssetRedirect.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw::editor
 {

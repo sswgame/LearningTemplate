@@ -4,7 +4,7 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Extension/RenderExtensionRegistrySubsystem.h"
 
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

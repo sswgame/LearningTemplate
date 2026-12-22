@@ -7,7 +7,7 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Log/Logger.h"
 
-#include "Dev/Engine/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
 

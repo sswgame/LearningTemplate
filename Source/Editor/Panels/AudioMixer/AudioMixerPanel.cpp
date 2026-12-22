@@ -10,7 +10,7 @@
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/Color.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -23,7 +23,7 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/AudioMixer/Model/AudioMixerViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

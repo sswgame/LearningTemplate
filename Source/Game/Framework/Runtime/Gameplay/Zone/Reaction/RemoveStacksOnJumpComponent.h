@@ -11,8 +11,8 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

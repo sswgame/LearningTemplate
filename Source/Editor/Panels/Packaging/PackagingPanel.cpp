@@ -7,7 +7,7 @@
 
 #include "Core/Base/TypeAliases.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -20,7 +20,7 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Panels/Packaging/Model/PackagingViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

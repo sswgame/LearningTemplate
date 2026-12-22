@@ -15,10 +15,10 @@
 
 #include "Dev/Tools/Client/Render/OcclusionTileStats.h"
 
-#include "Engine/Renderer/Debug/FrameDebugDrawEvent.h"
-#include "Engine/Renderer/Debug/RenderBufferEntry.h"
-#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
-#include "Engine/Renderer/Graph/RenderGraphSnapshot.h"
+#include "Engine/Rendering/Renderer/Debug/FrameDebugDrawEvent.h"
+#include "Engine/Rendering/Renderer/Debug/RenderBufferEntry.h"
+#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
+#include "Engine/Rendering/Renderer/Graph/RenderGraphSnapshot.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

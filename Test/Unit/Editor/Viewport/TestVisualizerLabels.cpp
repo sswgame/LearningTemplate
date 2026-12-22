@@ -6,8 +6,8 @@
 
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -11,8 +11,8 @@
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
-#include "Engine/Reflection/InstancedStruct.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Reflection/InstancedStruct.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"

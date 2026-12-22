@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
 
 namespace sw
 {

@@ -11,14 +11,14 @@
 #include "Core/Delegate/DecoratorSlot.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Dev/Engine/Graphics/RHI/BindlessIndexValidationLayer.h"
+#include "Dev/Engine/Rendering/Graphics/RHI/BindlessIndexValidationLayer.h"
 
-#include "Engine/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Graphics/RHI/Diagnostics/IBindlessIndexValidator.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Graphics/RHI/FakeRHIDevice.h"
+#include "Unit/Engine/Rendering/Graphics/RHI/FakeRHIDevice.h"
 
 #include <thread>
 

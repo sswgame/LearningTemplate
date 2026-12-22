@@ -6,7 +6,7 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/TileSet/Model/TileSetEditModel.h"
 
-#include "Engine/TileMap/TileSetAsset.h"
+#include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Framework/TestCaseRegistration.h"

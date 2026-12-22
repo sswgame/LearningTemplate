@@ -4,8 +4,8 @@
 
 #include "Core/Log/Logger.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Save/StatefulComponentRegistrar.h"
 

@@ -18,10 +18,10 @@
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/TileMap/TileSetAsset.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
+#include "Engine/World/TileMap/TileSetAsset.h"
 
 namespace sw::editor
 {

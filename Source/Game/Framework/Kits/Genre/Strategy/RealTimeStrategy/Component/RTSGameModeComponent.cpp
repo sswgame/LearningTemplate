@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/RealTimeStrategy/Component/RTSGameModeComponent.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
 
 namespace sw
 {

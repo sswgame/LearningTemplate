@@ -4,13 +4,13 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerLaunchSubsystem.h"
 #include "Dev/Tools/Profiling/ProfilerTraceExport.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 

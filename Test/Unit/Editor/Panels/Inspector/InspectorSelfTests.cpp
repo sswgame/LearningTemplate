@@ -9,11 +9,11 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Inspector/InspectorPanel.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Registry/CameraRegistry.h"
-#include "Engine/Object/GameObject/Serialization/ObjectStateSerializer.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Registry/CameraRegistry.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectStateSerializer.h"
 
 #include "Unit/Editor/Common/GUI/EditorSelfTestProbe.h"
 

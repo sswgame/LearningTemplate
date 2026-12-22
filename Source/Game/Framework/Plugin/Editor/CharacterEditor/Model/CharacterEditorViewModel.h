@@ -20,7 +20,7 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/AppearanceEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/BodyDataEditModel.h"

@@ -6,11 +6,11 @@
 #include "Core/Subsystem/Subsystem.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/UI/Widgets/TextWidget.h"
 #include "Engine/UI/World/WidgetComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Game/Framework/Runtime/Base/Presentation/IDamageNumberSink.h"
 #include "Game/Framework/Runtime/World/Lifetime/LifeSpanUtil.h"

@@ -7,8 +7,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Network/HTTPServer.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Net/Network/HTTPServer.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/OidcLoginProvider.h"
 #include "Game/Framework/Kits/Feature/Online/Account/Server/Platform/ProfileAPILoginProvider.h"

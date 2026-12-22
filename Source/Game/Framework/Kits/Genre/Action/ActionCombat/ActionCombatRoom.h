@@ -14,8 +14,8 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Physics/Collision/CollisionLayers.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Physics/Collision/CollisionLayers.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/MonsterCatalog.h"
 #include "Game/Framework/Runtime/Base/Grid/FacingDirection.h"

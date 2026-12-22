@@ -8,13 +8,13 @@
 
 #include "Engine/Animation/Component/SkeletalAnimatorComponent.h"
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Character/CharacterDataCache.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationSystem.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/World/Character/CharacterDataCache.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationDef.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationSystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/World/Object/GameObject/Subsystem/NetObjectTableSubsystem.h"
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 

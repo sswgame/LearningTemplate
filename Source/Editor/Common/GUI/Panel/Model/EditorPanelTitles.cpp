@@ -9,8 +9,8 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 
 namespace sw::editor
 {

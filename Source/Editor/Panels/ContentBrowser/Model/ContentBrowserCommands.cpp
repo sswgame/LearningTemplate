@@ -10,7 +10,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Commands/EditorCommandIDs.h"
@@ -20,7 +20,7 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserViewModel.h"
 
-#include "Engine/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/UI/Input/UIClipboardSubsystem.h"
 
 namespace sw::editor

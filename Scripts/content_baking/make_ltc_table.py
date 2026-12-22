@@ -1,5 +1,5 @@
 """면광원 LTC 표를 맞춘다. GGX 반사 엽(분포 · 스미스 가시성 · N·L)에 가장 가까운 선형 변환 코사인(LTC)을 거칠기 × 시선 각 64 × 64 칸마다 찾아
-C++ 표(Source/Engine/Renderer/Lighting/LTCTableData.generated.inl)로 쓴다. 엔진은 이 표를 프로브 버퍼(t13)에 붙이고 셰이더(lighting.hlsli RectLight)가 읽는다.
+C++ 표(Source/Engine/Rendering/Renderer/Lighting/LTCTableData.generated.inl)로 쓴다. 엔진은 이 표를 프로브 버퍼(t13)에 붙이고 셰이더(lighting.hlsli RectLight)가 읽는다.
 
 출처: Heitz · Dupuy · Hill · Neubelt 2016 "Real-Time Polygonal-Light Shading with Linearly Transformed Cosines" 의 식만 보고 새로 짰다(클린룸).
 저자 공개 피팅 데이터(selfshadow/ltc_code)는 BSD 계열 조건(논문 인용 · 저작권 고지 유지)이 붙어 쓰지 않는다.
@@ -30,7 +30,7 @@ TABLE_SIZE = 64                      # C++ LTCTable::kSize · 셰이더 SW_LTC_T
 MIN_ALPHA = 0.045 * 0.045            # lighting.hlsli kMinRoughness 의 제곱. 더 매끈한 표면은 셰이더가 만들지 않는다
 MAX_THETA = 1.5707                   # 시선이 면과 나란하면 틀이 무너지므로 그 바로 앞에서 멈춘다
 SAMPLE_SIDE = 40                     # 분포마다 SAMPLE_SIDE² 개의 층화 표본
-OUTPUT = "Source/Engine/Renderer/Lighting/LTCTableData.generated.inl"
+OUTPUT = "Source/Engine/Rendering/Renderer/Lighting/LTCTableData.generated.inl"
 
 
 def _ggx_cosine_lobe(alpha: float, view: np.ndarray, light: np.ndarray) -> tuple[np.ndarray, np.ndarray]:
@@ -240,7 +240,7 @@ def _write_table(path: Path, rows: list[list[Cell]]) -> None:
 
 class MakeLtcTableCommand(Command):
     name = "make-ltc-table"
-    help = "면광원 LTC 표(64 x 64)를 GGX 엽에 다시 맞춰 Source/Engine/Renderer/Lighting/LTCTableData.generated.inl 에 쓴다"
+    help = "면광원 LTC 표(64 x 64)를 GGX 엽에 다시 맞춰 Source/Engine/Rendering/Renderer/Lighting/LTCTableData.generated.inl 에 쓴다"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
         parser.add_argument("--rows", type=int, default=TABLE_SIZE, help="앞에서부터 맞출 행 수. 64 보다 작으면 검사만 하고 쓰지 않는다")

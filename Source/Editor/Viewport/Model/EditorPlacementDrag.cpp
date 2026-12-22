@@ -14,12 +14,12 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Viewport/Model/EditorAssetPlacement.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Physics/Scene/ScenePhysicsSubsystem.h"
-#include "Engine/Scene/Scene.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Physics/Scene/ScenePhysicsSubsystem.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw::editor
 {

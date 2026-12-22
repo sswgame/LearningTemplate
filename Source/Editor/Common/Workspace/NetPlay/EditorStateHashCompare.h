@@ -16,8 +16,8 @@
 
 #include "Editor/Common/Workspace/NetPlay/EditorNetPlayParams.h"
 
-#include "Engine/Scene/SceneObjectHash.h"
-#include "Engine/Serialization/Serializer/SecretText.h"
+#include "Engine/Data/Serialization/Serializer/SecretText.h"
+#include "Engine/World/Scene/SceneObjectHash.h"
 
 #include "Foundation/Network/NetAddress.h"
 

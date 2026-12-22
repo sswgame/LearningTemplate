@@ -33,7 +33,7 @@
 #include "Dev/Tools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
 #include "Engine/Base/EngineSharedPch.h"
-#include "Engine/Module/ModuleRegistrarHeads.h"
+#include "Engine/System/Module/ModuleRegistrarHeads.h"
 
 namespace sw
 {

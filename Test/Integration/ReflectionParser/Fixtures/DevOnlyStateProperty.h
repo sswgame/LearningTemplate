@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

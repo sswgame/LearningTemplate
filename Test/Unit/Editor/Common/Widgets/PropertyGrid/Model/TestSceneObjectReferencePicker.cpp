@@ -6,14 +6,14 @@
 
 #include "Editor/Common/Widgets/PropertyGrid/Model/SceneObjectReferencePickerState.h"
 
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneObjectReference.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneObjectReference.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedAssetIndex.h"
+#include "Unit/Engine/Data/Content/ScopedAssetIndex.h"
 
 SW_TEST_FILE_BEGIN( TestSceneObjectReferencePicker )
 

@@ -8,7 +8,7 @@
 #include "Core/Serialization/BitWriter.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 
-#include "Engine/Scene/SceneObjectHash.h"
+#include "Engine/World/Scene/SceneObjectHash.h"
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"

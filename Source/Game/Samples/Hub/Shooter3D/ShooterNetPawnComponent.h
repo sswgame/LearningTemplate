@@ -31,10 +31,10 @@
 #include "Core/Container/KeyedRingBuffer.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Character/Hit/MeleeSweepHistory.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/World/Character/Hit/MeleeSweepHistory.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/LagCompensationHistory.h"
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/PredictedPawnReplicator.h"

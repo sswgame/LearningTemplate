@@ -4,8 +4,8 @@
 #include "Core/File/FileUtil.h"
 #include "Editor/Common/SourceControl/EditorSourceControlSubsystem.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Framework/TestCaseRegistration.h"
 

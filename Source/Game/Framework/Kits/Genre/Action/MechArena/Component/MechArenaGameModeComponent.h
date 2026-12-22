@@ -21,8 +21,8 @@
 #include "Core/Time/FixedStepTimer.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechArenaSimulation.h"
 #include "Game/Framework/Kits/Genre/Action/MechArena/MechCatalog.h"

@@ -7,9 +7,9 @@
 #if defined( SW_PLATFORM_WINDOWS )
     #include "Core/String/StringUtil.h"
 
-    #include "Engine/Config/RHIBackend.h"
-    #include "Engine/Window/GenericWindow.h"
-    #include "Engine/Window/NativeWindowEvent.h"
+    #include "Engine/Platform/Window/GenericWindow.h"
+    #include "Engine/Platform/Window/NativeWindowEvent.h"
+    #include "Engine/System/Config/RHIBackend.h"
 
     #include <imgui.h>
     #include <imgui_impl_win32.h>

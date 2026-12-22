@@ -2,9 +2,9 @@
 
 #include "Editor/Common/GUI/Panel/Model/EditorPreviewPrefabSlot.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 
 namespace sw::editor
 {

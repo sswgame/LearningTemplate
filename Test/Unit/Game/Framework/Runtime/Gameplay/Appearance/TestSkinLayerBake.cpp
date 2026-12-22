@@ -3,7 +3,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Graphics/Texture/TextureLayerBakeRequest.h"
+#include "Engine/Rendering/Graphics/Texture/TextureLayerBakeRequest.h"
 
 #include "Game/Framework/Runtime/Gameplay/Appearance/ResolvedAppearance.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/SkinLayerBakeBinding.h"

@@ -11,7 +11,7 @@
 
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"

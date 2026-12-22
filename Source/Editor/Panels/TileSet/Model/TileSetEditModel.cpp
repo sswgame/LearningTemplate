@@ -10,10 +10,10 @@
 #include "Editor/Common/EditorNaming.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

@@ -12,7 +12,7 @@
 #include "Core/CoreFwd.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/Scene/SceneCookTransform.h"
+#include "Dev/Engine/World/Scene/SceneCookTransform.h"
 
 namespace sw
 {

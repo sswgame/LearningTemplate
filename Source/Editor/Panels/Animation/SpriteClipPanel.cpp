@@ -6,7 +6,7 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/GUI/EditorChrome.h"
@@ -21,10 +21,10 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Panels/Animation/Model/SpriteClipViewModel.h"
 
-#include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "sw/config/ConfigConstants.h"
 

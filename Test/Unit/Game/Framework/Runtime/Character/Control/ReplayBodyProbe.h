@@ -4,8 +4,8 @@
  * @details 되돌린 뒤 같은 걸음에서 비트까지 같은 자리인지 본다(결정론). 그래서 허용 오차 없이 성분마다 == 로 견준다.
  */
 #pragma once
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Physics/Component/RigidBodyComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Physics/Component/RigidBodyComponent.h"
 
 namespace sw::test
 {

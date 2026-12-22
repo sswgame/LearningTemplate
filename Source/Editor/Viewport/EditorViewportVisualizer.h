@@ -12,7 +12,7 @@
 #include "Editor/Common/Config/EditorIconName.h"
 #include "Editor/Common/EditorExtensionRegistration.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 struct ImDrawList;
 

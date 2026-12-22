@@ -3,7 +3,7 @@
 
 #include "Core/Container/vector.h"
 
-#include "Engine/AnimationCore/IAnimationPlayable.h"
+#include "Engine/Animation/Core/IAnimationPlayable.h"
 
 #include "Framework/TestCaseRegistration.h"
 

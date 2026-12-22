@@ -33,10 +33,10 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Object/Component/TagContainer.h"
-#include "Engine/Renderer/Interface/InstanceHighlight.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Rendering/Renderer/Interface/InstanceHighlight.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalog.h"

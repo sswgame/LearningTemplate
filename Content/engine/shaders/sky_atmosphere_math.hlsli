@@ -15,7 +15,7 @@
 #include "sky_atmosphere.hlsli"
 
 #if defined( __cplusplus )
-    #include "Engine/Graphics/Lighting/ShadingMath.h"
+    #include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
 #endif
 
 SW_SHADER_SHARED_BEGIN

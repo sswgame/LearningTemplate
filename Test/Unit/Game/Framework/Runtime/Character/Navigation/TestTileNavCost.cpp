@@ -3,8 +3,8 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/TileMap/TileGridUtil.h"
-#include "Engine/TileMap/TileSetAsset.h"
+#include "Engine/World/TileMap/TileGridUtil.h"
+#include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Game/Framework/Runtime/Character/Navigation/GridPathfinder.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"

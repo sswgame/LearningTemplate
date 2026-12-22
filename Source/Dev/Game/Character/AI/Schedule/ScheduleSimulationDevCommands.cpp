@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Game/Character/AI/Schedule/ScheduleDebugText.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"

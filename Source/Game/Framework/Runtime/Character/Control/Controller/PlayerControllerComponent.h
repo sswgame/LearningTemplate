@@ -11,8 +11,8 @@
 #include "Core/Event/EventBase.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Curve/BlendCurve.h"
-#include "Engine/Input/Map/GameInputView.h"
+#include "Engine/Data/Curve/BlendCurve.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/ControllerComponent.h"
 

@@ -11,7 +11,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

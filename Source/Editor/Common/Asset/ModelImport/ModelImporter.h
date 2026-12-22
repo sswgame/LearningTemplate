@@ -16,7 +16,7 @@
 
 #include "Engine/Animation/AnimationClip.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 namespace sw
 {
@@ -25,7 +25,7 @@ namespace sw
     struct BodySurfaceTransfer;
     struct MeshVertex;
     template <typename TStage>
-    class BakeStageKey; // Engine/Asset/BakeStageList.h
+    class BakeStageKey; // Engine/Data/Asset/BakeStageList.h
 } // namespace sw
 
 namespace sw::editor

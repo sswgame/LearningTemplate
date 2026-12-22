@@ -10,10 +10,10 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Graphics/RHI/RHIPipelineState.h"
-#include "Engine/Graphics/RHI/RHIStructuredBuffer.h"
-#include "Engine/Graphics/RHI/RHITextureSlot.h"
-#include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
+#include "Engine/Rendering/Graphics/RHI/RHIPipelineState.h"
+#include "Engine/Rendering/Graphics/RHI/RHIStructuredBuffer.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
 
 namespace sw
 {

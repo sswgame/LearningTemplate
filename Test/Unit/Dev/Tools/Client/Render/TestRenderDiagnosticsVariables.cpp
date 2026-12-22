@@ -2,8 +2,8 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Engine/Graphics/Debug/RenderDiagnostics.h"
-#include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
+#include "Engine/Rendering/Graphics/Debug/RenderDiagnostics.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"

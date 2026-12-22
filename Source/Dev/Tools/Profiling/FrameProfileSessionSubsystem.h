@@ -13,8 +13,8 @@
 #include "Core/Time/TimePoint.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
-#include "Engine/Profiling/FrameProfileReport.h"
-#include "Engine/Profiling/FrameProfilerEnableRequest.h"
+#include "Engine/Diagnostics/Profiling/FrameProfileReport.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerEnableRequest.h"
 
 namespace sw
 {

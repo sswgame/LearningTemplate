@@ -10,7 +10,7 @@
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/Undo/EditorStateTextHistory.h"
 
-#include "Engine/Content/ContentHash.h"
+#include "Engine/Data/Content/ContentHash.h"
 
 namespace sw::editor
 {

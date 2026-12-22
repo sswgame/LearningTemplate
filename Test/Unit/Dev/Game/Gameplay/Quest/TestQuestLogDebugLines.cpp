@@ -1,14 +1,14 @@
 // QuestLogDebugLinesTest — 퀘스트 디버거 줄: 진행 중 단계 · 목표 달성도, 받지 않은 퀘스트의 잠금 사유, 끝난 퀘스트, 줄 상한(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
 #include "Dev/Game/Gameplay/Quest/QuestLogDebugLines.h"
 
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Quest/QuestLog.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Object/GameObject/SceneIterationTestAccess.h"
+#include "Unit/Engine/World/Object/GameObject/SceneIterationTestAccess.h"
 
 SW_TEST_FILE_BEGIN( TestQuestLogDebugLines )
 

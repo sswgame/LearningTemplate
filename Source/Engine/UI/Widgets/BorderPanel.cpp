@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
 #include "Engine/UI/Layout/UILayoutPass.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 

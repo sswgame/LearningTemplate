@@ -20,7 +20,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Serialization/Format/DurableRecordType.h"
+#include "Engine/Data/Serialization/Format/DurableRecordType.h"
 
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUtil.h"

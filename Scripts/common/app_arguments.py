@@ -19,14 +19,15 @@ from common.git import search_tracked_files
 from common.project_paths import get_project_root
 from common.run_process import run_process
 
-ARGUMENT_TABLE = Path('Source') / 'Core' / 'Predefined' / 'ArgumentList.xxx'
+# 경로는 조각으로 잇지 않고 한 글로 적는다(move-source 가 이 글을 고친다).
+ARGUMENT_TABLE = Path('Source/Core/Predefined/ArgumentList.xxx')
 #: 인자 표와 그 표의 인자를 받는 범위. `All` 은 모든 구성(배포 포함), `Server` 는 전용 서버 실행 파일, `Dev` 는 개발 구성(배포는 그 이미지를 링크하지 않아 철자를 모른다), `AndroidDev` 는 장치(Android) 개발 구성만(`-fileserve`, 데스크톱 · 배포는 등록하지 않는다).
 ARGUMENT_TABLES = (
     (ARGUMENT_TABLE, 'All'),
-    (Path('Source') / 'Engine' / 'CoreSubsystems' / 'EngineDevArgumentList.xxx', 'Dev'),
-    (Path('Source') / 'Dev' / 'Tools' / 'DevToolsArgumentList.xxx', 'Dev'),
-    (Path('Source') / 'Dev' / 'Engine' / 'Network' / 'FileServeArgumentList.xxx', 'AndroidDev'),
-    (Path('Source') / 'Host' / 'Server' / 'ServerArgumentList.xxx', 'Server'),
+    (Path('Source/Engine/System/Subsystem/EngineDevArgumentList.xxx'), 'Dev'),
+    (Path('Source/Dev/Tools/DevToolsArgumentList.xxx'), 'Dev'),
+    (Path('Source/Dev/Engine/Net/Network/FileServeArgumentList.xxx'), 'AndroidDev'),
+    (Path('Source/Host/Server/ServerArgumentList.xxx'), 'Server'),
 )
 # 줄: `SW_REGISTER_ARGUMENT( 이름, 견본 값, "철자"[, 최솟값, 최댓값 | , CommandLineRunKind::…] )`.
 ARGUMENT_LINE = re.compile(r'^SW_REGISTER_ARGUMENT\(\s*\w+\s*,\s*([^,]+?)\s*,\s*(.+?)\s*\)\s*$', re.MULTILINE)

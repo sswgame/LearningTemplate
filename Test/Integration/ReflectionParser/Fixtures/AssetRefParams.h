@@ -15,8 +15,8 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

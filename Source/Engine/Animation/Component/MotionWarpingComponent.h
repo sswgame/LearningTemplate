@@ -15,7 +15,7 @@
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Animation/IAnimationNotifyListener.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

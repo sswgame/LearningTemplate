@@ -14,12 +14,12 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/Scene.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Object/GameObject/SceneTestObject.h"
+#include "Unit/Engine/World/Object/GameObject/SceneTestObject.h"
 
 SW_TEST_FILE_BEGIN( TestEditorSelectionBatch )
 

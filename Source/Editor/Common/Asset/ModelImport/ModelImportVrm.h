@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Asset/ModelImport/ModelImporter.h"
 
-#include "Engine/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
 
 #include <cgltf.h>
 

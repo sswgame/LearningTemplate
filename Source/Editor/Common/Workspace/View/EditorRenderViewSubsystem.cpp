@@ -8,10 +8,10 @@
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/Graphics/View/FrameViewports.h"
-#include "Engine/Renderer/Frame/View/RenderView.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Rendering/Graphics/View/FrameViewports.h"
+#include "Engine/Rendering/Renderer/Frame/View/RenderView.h"
 
 namespace sw::editor
 {

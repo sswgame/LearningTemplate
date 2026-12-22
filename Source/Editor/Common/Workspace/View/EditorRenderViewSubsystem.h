@@ -22,8 +22,8 @@
 #include "Editor/Common/Workspace/View/EditorViewRect.h"
 
 #include "Engine/Base/SceneKey.h"
-#include "Engine/Graphics/RHI/RHIHandle.h"
-#include "Engine/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
 namespace sw
 {

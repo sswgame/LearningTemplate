@@ -6,7 +6,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Localization/PseudoLocalizer.h"
+#include "Engine/Text/Localization/PseudoLocalizer.h"
 #include "Engine/Text/TextBidi.h"
 #include "Engine/Text/TextItemizer.h"
 #include "Engine/Text/TextLayoutEngine.h"

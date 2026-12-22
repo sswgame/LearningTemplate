@@ -13,10 +13,10 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Asset/Image/DDSFormat.h"
-#include "Engine/Asset/Image/DDSLoader.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Asset/Image/DDSFormat.h"
+#include "Engine/Data/Asset/Image/DDSLoader.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

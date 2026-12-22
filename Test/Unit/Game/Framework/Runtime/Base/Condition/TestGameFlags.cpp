@@ -1,10 +1,10 @@
 // GameFlagsTest — 월드 플래그와 조건식: 값 · 지우기 · 리비전, 조건식 문법(우선순위 · 괄호 · 비교 · 오류), 저장 순서와 복원(nogpu).
 #include "pch.h"
 
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Behavior/FlagRegistry.h"
-#include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 

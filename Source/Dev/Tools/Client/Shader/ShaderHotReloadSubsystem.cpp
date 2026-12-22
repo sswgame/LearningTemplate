@@ -8,11 +8,11 @@
 #include "Dev/Tools/Client/Shader/ShaderRecompiler.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Renderer/Frame/FrameRenderer.h"
-#include "Engine/Renderer/Frame/FrameRendererSubsystem.h"
-#include "Engine/Renderer/Frame/OffscreenSceneRenderers.h"
-#include "Engine/Renderer/RenderThread.h"
-#include "Engine/Renderer/RenderThreadSubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRenderer.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRendererSubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/OffscreenSceneRenderers.h"
+#include "Engine/Rendering/Renderer/RenderThread.h"
+#include "Engine/Rendering/Renderer/RenderThreadSubsystem.h"
 
 namespace sw
 {

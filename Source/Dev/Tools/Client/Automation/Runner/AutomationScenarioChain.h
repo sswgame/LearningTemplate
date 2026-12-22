@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 
-#include "Dev/Engine/Automation/AutomationResult.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationResult.h"
 
 namespace sw
 {

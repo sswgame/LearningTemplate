@@ -9,8 +9,8 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Object/Component/TagContainer.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

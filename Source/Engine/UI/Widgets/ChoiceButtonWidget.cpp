@@ -2,7 +2,7 @@
 
 #include "Engine/UI/Widgets/ChoiceButtonWidget.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Widgets/TextWidget.h"
 
 #include "Foundation/Reflection/TypeInfo.h"

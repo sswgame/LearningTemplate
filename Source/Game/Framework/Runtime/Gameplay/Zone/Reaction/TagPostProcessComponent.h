@@ -14,8 +14,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/Name/TagID.h"
 
-#include "Engine/Graphics/View/PostProcessValues.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Rendering/Graphics/View/PostProcessValues.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

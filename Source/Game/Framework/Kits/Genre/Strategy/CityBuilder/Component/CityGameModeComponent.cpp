@@ -2,9 +2,9 @@
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/Component/CityGameModeComponent.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Minigame/MinigameStack.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"

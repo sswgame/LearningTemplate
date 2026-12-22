@@ -14,7 +14,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Backend/ImGuiRenderer.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
@@ -34,8 +34,8 @@
 #include "Editor/Common/Workspace/Selection/EditorDragPayload.h"
 #include "Editor/Panels/UIPreview/Model/UIPreviewViewModel.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 #include "Engine/UI/Animation/UIAnimationPlayer.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Layout/WidgetLayoutSlot.h"

@@ -20,11 +20,11 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Graphics/Material/MaterialCache.h"
-#include "Engine/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Inherit/DataInheritance.h"
+#include "Engine/Rendering/Graphics/Material/MaterialCache.h"
 
 namespace sw::editor
 {

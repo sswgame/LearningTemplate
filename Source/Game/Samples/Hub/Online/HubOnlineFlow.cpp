@@ -5,12 +5,12 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/DeterministicRunSubsystem.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyShopPurchaseProvider.h"

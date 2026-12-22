@@ -29,7 +29,7 @@ namespace sw
     // `WidgetVisibility` 는 표현 폴더에 있다(`Engine/UI/Interface/WidgetVisibility.h` — 게임의 뷰모델이 칸으로 든다).
 } // namespace sw
 
-// 흐름 방향은 `TextDirection`(Engine/Base), 커서 모양은 `CursorShape`(Engine/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).
+// 흐름 방향은 `TextDirection`(Engine/Base), 커서 모양은 `CursorShape`(Engine/Platform/Window)를 `optional` 로 든다(`Widget::getFlowDirection` · `Widget::getCursorShape`).
 
 namespace sw
 {

@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/GraphicsCore/RHIFormat.h"
+#include "Engine/Rendering/Graphics/Core/RHIFormat.h"
 
 namespace sw
 {

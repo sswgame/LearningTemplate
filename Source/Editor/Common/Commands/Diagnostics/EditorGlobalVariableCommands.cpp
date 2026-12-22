@@ -11,10 +11,10 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/System/Config/GameConfig.h"
 
 namespace sw::editor
 {

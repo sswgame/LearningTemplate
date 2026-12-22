@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleCatalog.h"
 #include "Game/Framework/Kits/Genre/Action/BattleRoyale/BattleRoyaleMatch.h"
@@ -8,8 +8,8 @@
 #include "Game/Framework/Runtime/Gameplay/Inventory/LootCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Serializer/StateBytesTestUtil.h"
-#include "Unit/Engine/Serialization/Serializer/StateIOTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateBytesTestUtil.h"
+#include "Unit/Engine/Data/Serialization/Serializer/StateIOTestUtil.h"
 #include "Unit/Game/Framework/Kits/Genre/Action/BattleRoyale/AllowAllTerrain.h"
 
 #include <cstring>

@@ -3,7 +3,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

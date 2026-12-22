@@ -17,7 +17,7 @@
 
 #include "Editor/Panels/UIPreview/Model/UIPreviewLogic.h"
 
-#include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 #include "Engine/UI/Screen/UIScreenDef.h"
 #include "Engine/UI/WidgetTree/UIFocusManager.h"
 #include "Engine/UI/WidgetTree/UIPointerState.h"

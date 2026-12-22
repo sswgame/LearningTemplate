@@ -21,9 +21,9 @@
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewState.h"
 
-#include "Engine/Behavior/FlagName.h"
-#include "Engine/Behavior/FlagRegistry.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Gameplay/Behavior/FlagName.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

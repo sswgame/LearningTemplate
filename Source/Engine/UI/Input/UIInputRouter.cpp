@@ -5,10 +5,11 @@
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Platform/Window/WindowTextInputEvent.h"
 #include "Engine/UI/Screen/UIScreen.h"
 #include "Engine/UI/Screen/UIScreenStack.h"
 #include "Engine/UI/WidgetTree/UINavigationSolver.h"
@@ -16,7 +17,6 @@
 #include "Engine/UI/WidgetTree/UIWidgetPath.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/WidgetTree/WidgetTree.h"
-#include "Engine/Window/WindowTextInputEvent.h"
 
 namespace sw
 {

@@ -1,11 +1,11 @@
 // ReflectedDevEntrySubsystemTest — `FUNCTION( Watch | DevCommand )` · `PROPERTY( Watch )` 메타데이터만으로 감시 값 · 개발 명령 줄이 서고, 감시 값은 대상 오브젝트의 컴포넌트를 이름으로 찾아 읽는다(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 #include "Dev/Game/ReflectedDevEntrySubsystem.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Framework/TestCaseRegistration.h"
 

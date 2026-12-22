@@ -1,9 +1,9 @@
 #include "pch.h"
 
-#include "Engine/Curve/FloatCurve.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Scene/SceneObjectReference.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Data/Curve/FloatCurve.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Scene/SceneObjectReference.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

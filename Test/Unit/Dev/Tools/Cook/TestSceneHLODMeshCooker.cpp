@@ -6,21 +6,21 @@
 
 #include "Dev/Tools/Cook/SceneHLODMeshCooker.h"
 
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Graphics/Mesh/MeshCache.h"
-#include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Scene/SceneCellSplitter.h"
-#include "Engine/Scene/SceneDocument.h"
-#include "Engine/Visual/Component/InstancedMeshComponent.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshCache.h"
+#include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Subsystem/SceneEngineSubsystems.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneCellSplitter.h"
+#include "Engine/World/Scene/SceneDocument.h"
+#include "Engine/Rendering/Visual/Component/InstancedMeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
-#include "Unit/Engine/Scene/SceneSettingsFixture.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/World/Scene/SceneSettingsFixture.h"
 
 SW_TEST_FILE_BEGIN( TestSceneHLODMeshCooker )
 

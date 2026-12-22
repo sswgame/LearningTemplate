@@ -16,10 +16,10 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Curve/FloatCurve.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Curve/FloatCurve.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCondition.h"
 

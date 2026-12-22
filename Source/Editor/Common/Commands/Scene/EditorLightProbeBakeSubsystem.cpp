@@ -4,18 +4,18 @@
 
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/EditorCommandSubsystem.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorFrameStepRegistration.h"
 
-#include "Engine/Graphics/Lighting/LightProbeGrid.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Physics/IPhysicsScene.h"
-#include "Engine/Scene/Scene.h"
-#include "Engine/Visual/Component/LightProbeVolumeComponent.h"
+#include "Engine/Rendering/Graphics/Lighting/LightProbeGrid.h"
+#include "Engine/Rendering/Visual/Component/LightProbeVolumeComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Physics/IPhysicsScene.h"
+#include "Engine/World/Scene/Scene.h"
 
 namespace sw::editor
 {

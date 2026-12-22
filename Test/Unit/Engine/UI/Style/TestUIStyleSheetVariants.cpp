@@ -2,13 +2,13 @@
 
 #include "Core/Container/string.h"
 
-#include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Inherit/DataCatalogInheritance.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogInheritance.h"
 #include "Engine/UI/Style/UIStyleSheetAsset.h"
 #include "Engine/UI/WidgetTree/WidgetGeometry.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Serialization/Inherit/MapDataInheritanceSource.h"
+#include "Unit/Engine/Data/Serialization/Inherit/MapDataInheritanceSource.h"
 
 SW_TEST_FILE_BEGIN( TestUIStyleSheetVariants )
 

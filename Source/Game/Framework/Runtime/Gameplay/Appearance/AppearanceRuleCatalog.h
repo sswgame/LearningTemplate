@@ -9,10 +9,10 @@
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearancePlacement.h"

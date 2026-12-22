@@ -4,17 +4,17 @@
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Engine/Automation/AutomationWatchComponent.h"
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchComponent.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
-#include "Engine/Navigation/Component/NavMeshAgentComponent.h"
-#include "Engine/Navigation/Scene/NavPathSolver.h"
-#include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
+#include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/World/Navigation/Scene/NavPathSolver.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 #include "Game/Samples/Hub/Dev/ScenarioTest/NavWanderComponent.h"
 

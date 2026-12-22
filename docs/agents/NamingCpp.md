@@ -175,7 +175,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 | 규칙 |
 | --- |
-| Asset = 콘텐츠(`Engine/Asset`, `Content/`), Resource = GPU · RHI 자원만 (언리얼 Content · FRenderResource) |
+| Asset = 콘텐츠(`Engine/Data/Asset`, `Content/`), Resource = GPU · RHI 자원만 (언리얼 Content · FRenderResource) |
 | 업계 공용어는 그대로(Cook · Pawn · Possess). 한 엔진 · 게임 고유 이름 · 브랜드는 내용으로(`BugReport`) |
 | Pack(`.pack`) · Watch(자동화 감시 값 — Probe 는 라이트 · 리플렉션 프로브, 카메라 충돌 프로브, 운영 상태 프로브만. 확인용 컴포넌트는 `…TestComponent`, 자체 테스트 상태는 `…TestState`) · Scene(씬 컨테이너 — World 는 월드 공간 뜻만) |
 | Module 은 동적으로 올리는 코드 단위만(모듈 문맥의 Image → Library). 렌더러 확장점은 `RenderExtension` (언리얼 SceneViewExtension) |
@@ -183,7 +183,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | Runtime = 모든 호스트에서 도는 것(키트 `Runtime/`, [FolderLayout](FolderLayout.md) "층 격자" 의 종류). 정의 하나의 실행 중 상태에는 꼬리 `…Runtime` 대신 `…State` 를 쓴다. 모듈 C-ABI 계약은 `Engine/Base/Module` (언리얼 모듈 형식) |
 | 층 낱말: 층 이름(Core · Foundation · Engine · Game · Editor · Dev · Host)은 최상위 폴더 이름과 같다. 층을 내보내는 매크로는 `SW_<층>_API` 이고 층 이름을 줄이지 않는다(DLL 하나에 매크로 하나, Dev 층은 `SW_DEV_<칸>_API`). 형식이 놓인 층과 다른 층 이름을 접두로 붙이지 않는다(Engine 의 `GameNet…`, Core 의 `Dev…`). `GameObject` · `GameMode` · `GameInstance` 같은 업계 합성어는 층 낱말이 아니다 (언리얼 `CORE_API` · `ENGINE_API`) |
 | `Foundation` 은 최상위 층 이름으로만 쓴다. 층 안 폴더 이름이나 주석의 "바닥 층" 뜻으로 쓰지 않는다. 층 · 모듈 바닥 폴더는 `Base` 다(폴더는 린트 `folder-layout` 의 `_layerOnlyFolderNames` 가 막는다) |
-| Automation = 시나리오 자동 테스트(`Engine/Automation`, 실행기 `Dev/Tools/Client/Automation`). "UI Automation" 은 Windows UIA 만 (언리얼 Automation System) |
+| Automation = 시나리오 자동 테스트(`Engine/Diagnostics/Automation`, 실행기 `Dev/Tools/Client/Automation`). "UI Automation" 은 Windows UIA 만 (언리얼 Automation System) |
 | 대상을 인자로 받는 상태 없는 정적 함수 묶음의 이름은 [CppStyle](CppStyle.md) "Helpers" 2(`XxxUtil`) |
 | 낮은 층 · 높은 층이 서로 알아야 하면 위가 아래에 건다 (언리얼 FPlatformFileManager) |
 | 키트 하나의 에디터 확장은 그 키트의 `Editor/`. `Plugin/Editor` 는 GameFramework 자체와 여러 키트를 잇는 확장만 (언리얼 플러그인 <X>Editor) |

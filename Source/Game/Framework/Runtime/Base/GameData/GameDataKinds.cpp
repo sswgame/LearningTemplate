@@ -1,11 +1,11 @@
 #include "pch.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Config/NetEmulationPresetTable.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Content/AssetTypeRegistry.h"
-#include "Engine/Input/Map/InputMapSourceList.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
+#include "Engine/Platform/Input/Map/InputMapSourceList.h"
+#include "Engine/System/Config/NetEmulationPresetTable.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 

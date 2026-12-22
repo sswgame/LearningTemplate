@@ -11,8 +11,8 @@
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
-#include "Engine/Input/RawInputEvent.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 namespace sw
 {

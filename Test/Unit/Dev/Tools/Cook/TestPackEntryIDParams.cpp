@@ -9,14 +9,14 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/fixed_string.h"
 
-#include "Engine/Config/ConfigFileID.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Config/PackConfig.h"
-#include "Engine/Serialization/Inherit/DataCatalogReferenceRules.h"
-#include "Engine/Serialization/Pack/ContentPackManifest.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/System/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/GameConfig.h"
+#include "Engine/System/Config/PackConfig.h"
+#include "Engine/Data/Serialization/Inherit/DataCatalogReferenceRules.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "sw/config/ConfigConstants.h"
 

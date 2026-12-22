@@ -7,7 +7,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -23,11 +23,11 @@
 #include "Editor/Panels/Material/Model/MaterialPreviewInputs.h"
 #include "Editor/Panels/Material/Model/MaterialViewModel.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Graphics/Material/Material.h"
-#include "Engine/Graphics/Texture/Texture2D.h"
-#include "Engine/GraphicsCore/ShaderSourceAsset.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Rendering/Graphics/Core/ShaderSourceAsset.h"
+#include "Engine/Rendering/Graphics/Material/Material.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

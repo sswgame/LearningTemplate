@@ -13,11 +13,11 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Panels/ProjectSettings/Model/ProjectSettingsJSONDocument.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/Serializer/JSONSerializer.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"

@@ -21,8 +21,8 @@ else()
 endif()
 
 sw_glob_source_tree(ENGINE_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")
-# Jolt 백엔드 소스(`Physics/Jolt/` 바로 아래 .cpp)는 EngineJolt_objects 가 짓는다(아래 9) — 같은 목록 하나로 빼고 넣는다.
-sw_glob_source_tree(jolt_backend_sources "${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/*.cpp")
+# Jolt 백엔드 소스(`World/Physics/Jolt/` 바로 아래 .cpp)는 EngineJolt_objects 가 짓는다(아래 9) — 같은 목록 하나로 빼고 넣는다.
+sw_glob_source_tree(jolt_backend_sources "${CMAKE_CURRENT_SOURCE_DIR}/World/Physics/Jolt/*.cpp")
 list(REMOVE_ITEM ENGINE_SOURCES ${jolt_backend_sources})
 
 # 플랫폼 폴더(`Windows/` · `Linux/` · `Android/` · `Web/`)는 그 플랫폼에서만 짓는다(Core · DevTools 와 같은 규칙) — 파일 안 플랫폼 `#if` 로 빈 TU 를
@@ -36,12 +36,12 @@ sw_filter_configuration_sources(ENGINE_SOURCES)
 # RHI 백엔드 장치 소스와 진입 파일(`Module/ModuleEntry.cpp`)은 Engine 이 짓지 않는다 — Dev 는 RHI_* 모듈이, Shipping 은 아래 5) 가 고른 하나를 가져간다(백엔드 표 RHIBackends.cmake).
 sw_get_all_rhi_backend_sources(list_rhi_backend_source)
 list(REMOVE_ITEM ENGINE_SOURCES ${list_rhi_backend_source})
-# 백엔드 한 벌의 단위 테스트(`Test/Unit/Engine/Graphics/RHI/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
+# 백엔드 한 벌의 단위 테스트(`Test/Unit/Engine/Rendering/Graphics/RHI/<백엔드 폴더>/`)는 그 백엔드 API 헤더(vulkan.h …)를 포함한다 — 백엔드 모듈이 꺼진 구성(웹의 Vulkan · 전용 서버)은 짓지 않는다.
 # 테스트는 nogpu 단위 실행(Engine)에 들어야 돌므로 백엔드 모듈이 아니라 Engine 이 짓고, 켜짐만 백엔드 모듈을 따른다.
 foreach(rhi_backend_name IN LISTS SW_RHI_BACKEND_NAMES)
 	get_property(rhi_backend_active GLOBAL PROPERTY SW_MODULE_${SW_RHI_BACKEND_${rhi_backend_name}_MODULE}_ACTIVE)
 	if(NOT rhi_backend_active)
-		sw_remove_excluded_sources(ENGINE_SOURCES "/Test/Unit/Engine/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
+		sw_remove_excluded_sources(ENGINE_SOURCES "/Test/Unit/Engine/Rendering/Graphics/RHI/${SW_RHI_BACKEND_${rhi_backend_name}_SOURCE_FOLDER}/")
 	endif()
 endforeach()
 
@@ -116,7 +116,7 @@ set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Base/Module/EngineABIDi
 	OBJECT_DEPENDS "${SW_ENGINE_ABI_DIGEST_HEADER}"
 )
 
-# 쿠커 코드 지문 — 쿠킹 재사용 판단의 입력을 소스 내용에서 산출한다(`Engine/Content/CookCodeDigest.h`). 엔진 소스 어디가 바뀌어도 돌지만 결과가 같으면 파일을 다시 쓰지 않는다.
+# 쿠커 코드 지문 — 쿠킹 재사용 판단의 입력을 소스 내용에서 산출한다(`Engine/Data/Content/CookCodeDigest.h`). 엔진 소스 어디가 바뀌어도 돌지만 결과가 같으면 파일을 다시 쓰지 않는다.
 sw_glob_source_tree(cook_code_inputs RECURSE
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.h"
 	"${CMAKE_SOURCE_DIR}/Source/Engine/*.hpp"
@@ -153,7 +153,7 @@ add_custom_command(
 )
 add_custom_target(SwCookCodeDigest DEPENDS "${cook_code_header}")
 set_target_properties(SwCookCodeDigest PROPERTIES FOLDER "CMakePredefinedTargets")
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Content/CookCodeDigest.cpp" PROPERTIES OBJECT_DEPENDS "${cook_code_header}")
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Data/Content/CookCodeDigest.cpp" PROPERTIES OBJECT_DEPENDS "${cook_code_header}")
 
 # 클라이언트 전용 형식 이름 표(`ClientOnlyTypeTable`) — 전용 서버로 선 프로세스만 쓴다(서버 구성은 클라이언트 코드를 짓지 않고, 개발 구성의 Server 는 클라이언트 모듈을 올리지 않아 그 형식을 모른다).
 # 클라이언트 전용 소스의 헤더에서 빌드가 C++ 헤더로 만들어 Engine 이미지에 굽는다(실행 파일 옆 날 파일이 아니라 이미지와 표가 어긋나지 않는다 — 쿠커 코드 지문과 같은 길).
@@ -198,7 +198,7 @@ add_custom_command(
 )
 add_custom_target(SwClientOnlyTypeNames DEPENDS "${client_only_names_header}")
 set_target_properties(SwClientOnlyTypeNames PROPERTIES FOLDER "CMakePredefinedTargets")
-set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/Object/GameObject/Serialization/ObjectStateSerializer.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
+set_source_files_properties("${CMAKE_CURRENT_SOURCE_DIR}/World/Object/GameObject/Serialization/ObjectStateSerializer.cpp" PROPERTIES OBJECT_DEPENDS "${client_only_names_header}")
 
 # `Source/Engine` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 진입 헤더로 푼다(소비하는 타깃 모두가 받는다).
 sw_add_pch_entry_folder(Engine PUBLIC engine "Engine/pch.h")
@@ -259,14 +259,14 @@ set_target_properties(Engine PROPERTIES FOLDER "Source/Engine")
 target_link_libraries(Engine PRIVATE acl)
 # OGG Vorbis 디코드(stb_vorbis, 헤더만). `Audio/AudioVorbisDecoder.cpp` 한 곳에서만 include 한다.
 target_link_libraries(Engine PRIVATE stb)
-# 메시 단순화(meshoptimizer). 실행 중에 조립한 캐릭터 메시의 LOD 를 만든다 — `Character/Fit/CharacterLODSettings.cpp` 한 곳에서만 include 한다(에디터 임포터도 같은 라이브러리).
+# 메시 단순화(meshoptimizer). 실행 중에 조립한 캐릭터 메시의 LOD 를 만든다 — `World/Character/Fit/CharacterLODSettings.cpp` 한 곳에서만 include 한다(에디터 임포터도 같은 라이브러리).
 target_link_libraries(Engine PRIVATE meshoptimizer)
 
 if(TARGET sw_third_party_includes)
 	target_link_libraries(Engine PRIVATE sw_third_party_includes)
 endif()
 
-# 물리 백엔드 — Jolt(3D) · Box2D(2D). 헤더는 Physics/Jolt · Physics/Box2D 에서만 include 한다.
+# 물리 백엔드 — Jolt(3D) · Box2D(2D). 헤더는 World/Physics/Jolt · World/Physics/Box2D 에서만 include 한다.
 # Jolt 임포트 타깃은 사용 요건으로 AVX2 같은 대상 기능(-mavx2 ...)과 JPH_* 정의를 싣는다. 그대로 링크하면 **Engine 의 모든 TU**
 # 가 AVX2 로 컴파일된다. 링크만 받고($<LINK_ONLY:>), 정의 · 옵션은 Jolt 백엔드 소스에만 붙인다 — 그 소스는 Engine 이 아니라
 # 자기 PCH 를 가진 OBJECT 라이브러리 `EngineJolt_objects` 가 짓는다(아래 9)).
@@ -275,7 +275,7 @@ target_link_libraries(Engine PRIVATE $<LINK_ONLY:joltphysics> box2d)
 
 # Tracy 는 개발 도구(DevTools.dll)가 링크한다 — 엔진은 출력 인터페이스(`IProfilerBackend`)만 안다(Source/Dev/Tools/CMakeLists.txt).
 
-# 내비메시 백엔드 — Recast & Detour(정적 라이브러리, 굽기 · 질의 · 군중). 헤더는 Navigation/Recast 에서만 include 한다(INavMesh · INavCrowd 뒤).
+# 내비메시 백엔드 — Recast & Detour(정적 라이브러리, 굽기 · 질의 · 군중). 헤더는 World/Navigation/Recast 에서만 include 한다(INavMesh · INavCrowd 뒤).
 target_link_libraries(Engine PRIVATE recastnavigation)
 # 글자 래스터화 — FreeType(x64-windows 는 freetype.dll, 리눅스는 정적). 헤더는 Text/FreeType 에서만 include 한다(Engine/Text/IFontRasterizer.h 뒤).
 target_link_libraries(Engine PRIVATE freetype)
@@ -361,7 +361,7 @@ sw_set_unity_build(Engine)
 # 8) 리플렉션 코드젠 — ReflectionParser 필요 (루트가 Tools 이후 이 파일을 호출)
 # ------------------------------------------------------------------------------
 # 짓지 않는 폴더의 리플렉션 타입(렌더 패스 · 파이프라인 에셋)은 코드젠도 하지 않는다 — 그 구현이 빠졌다(자동 훑기가 구성의 표로 거른다).
-# Foundation 의 반사 헤더(ENUM)도 여기서 생성하고 Engine 이 컴파일한다. 생성 코드의 공통 머리(`Engine/Object/HasSerializeState.h`)가
+# Foundation 의 반사 헤더(ENUM)도 여기서 생성하고 Engine 이 컴파일한다. 생성 코드의 공통 머리(`Engine/World/Object/HasSerializeState.h`)가
 # Component · GameObject 를 보기 때문에 Foundation 타깃(타깃 가드 `foundation`)이 컴파일하지 못한다. 언리얼 CoreUObject 처럼 Foundation 이 자기 단계를 가지려면 그 머리를 먼저 Foundation 으로 내려야 한다.
 sw_add_reflection_step(Engine
 	GROUP Engine
@@ -391,11 +391,11 @@ set_target_properties(EngineJolt_objects PROPERTIES
 cmake_language(DEFER CALL sw_copy_owner_compile_settings EngineJolt_objects Engine ON)
 cmake_language(DEFER CALL target_compile_definitions EngineJolt_objects PRIVATE "$<TARGET_PROPERTY:joltphysics,INTERFACE_COMPILE_DEFINITIONS>")
 cmake_language(DEFER CALL target_compile_options EngineJolt_objects PRIVATE "$<TARGET_PROPERTY:joltphysics,INTERFACE_COMPILE_OPTIONS>")
-# PCH 의 래퍼 헤더는 `Physics/Jolt/` 바로 아래 헤더 전부다 — 이름을 적으면 래퍼를 옮기거나 더할 때 PCH 가 낡거나 구성이 멈춘다.
+# PCH 의 래퍼 헤더는 `World/Physics/Jolt/` 바로 아래 헤더 전부다 — 이름을 적으면 래퍼를 옮기거나 더할 때 PCH 가 낡거나 구성이 멈춘다.
 if(SW_ENABLE_PCH)
-	sw_glob_source_tree(list_jolt_wrapper_header "${CMAKE_CURRENT_SOURCE_DIR}/Physics/Jolt/*.h")
+	sw_glob_source_tree(list_jolt_wrapper_header "${CMAKE_CURRENT_SOURCE_DIR}/World/Physics/Jolt/*.h")
 	if(NOT list_jolt_wrapper_header)
-		message(FATAL_ERROR "[Engine] Physics/Jolt/ has no wrapper header for the EngineJolt_objects PCH")
+		message(FATAL_ERROR "[Engine] World/Physics/Jolt/ has no wrapper header for the EngineJolt_objects PCH")
 	endif()
 	target_precompile_headers(EngineJolt_objects PRIVATE "${CMAKE_CURRENT_SOURCE_DIR}/pch.h" ${list_jolt_wrapper_header})
 endif()
@@ -428,7 +428,7 @@ sw_add_folder_guards(SW_ENGINE_LAYER "${CMAKE_CURRENT_SOURCE_DIR}") # 층 표의
 # Shipping 은 모듈 엔트리를 짓지 않는다 — 소스 검사 게이트에 적는다.
 # ------------------------------------------------------------------------------
 foreach(backend_name IN LISTS SW_RHI_BACKEND_NAMES)
-	set(backend_module_dir "Graphics/RHI/${SW_RHI_BACKEND_${backend_name}_SOURCE_FOLDER}/Module")
+	set(backend_module_dir "Rendering/Graphics/RHI/${SW_RHI_BACKEND_${backend_name}_SOURCE_FOLDER}/Module")
 	if(SW_STATIC_MODULES)
 		# 고른 백엔드의 진입 파일은 정적 링크가 짓는다(`SW_IMPLEMENT_RHI_MODULE` 가 정적 등록자 — RHIBackends.cmake) — 나머지 백엔드의 모듈 폴더만 짓지 않는 것으로 적는다.
 		if(NOT backend_name STREQUAL SW_SHIPPING_RHI_BACKEND)

@@ -15,9 +15,9 @@
 #include "Editor/Viewport/EditorViewportCamera.h"
 #include "Editor/Viewport/Model/EditorOrbitMath.h"
 
-#include "Engine/Object/Component/CameraComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 namespace sw::editor
 {

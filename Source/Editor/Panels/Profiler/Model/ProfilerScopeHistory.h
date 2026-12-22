@@ -15,7 +15,7 @@
 namespace sw
 {
     class FrameProfilerSubsystem;
-    enum class ProfileDevice : uint8; // 정의는 `Engine/Profiling/ProfileScopeID.h`
+    enum class ProfileDevice : uint8; // 정의는 `Engine/Diagnostics/Profiling/ProfileScopeID.h`
 } // namespace sw
 
 namespace sw::editor

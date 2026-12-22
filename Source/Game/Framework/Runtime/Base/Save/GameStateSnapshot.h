@@ -17,9 +17,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/SceneIterationKey.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/Data/Serialization/Serializer/SerializePurpose.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 #include "Foundation/Object/ComponentHandle.h"
 

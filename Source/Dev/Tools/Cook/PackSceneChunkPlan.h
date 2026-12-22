@@ -15,7 +15,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Content/Pack/PackChunkManifest.h"
+#include "Engine/Data/Content/Pack/PackChunkManifest.h"
 
 namespace sw
 {

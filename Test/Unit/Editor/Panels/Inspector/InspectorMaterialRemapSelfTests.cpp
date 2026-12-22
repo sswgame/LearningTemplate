@@ -16,9 +16,9 @@
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Panels/Inspector/Model/InspectorImportEditModel.h"
 
-#include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Content/AssetGUID.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {

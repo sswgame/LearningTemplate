@@ -5,11 +5,11 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Input/DebugKeyActionsSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/DebugKeyActionsSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
 
 namespace sw
 {

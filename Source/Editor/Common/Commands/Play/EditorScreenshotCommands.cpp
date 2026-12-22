@@ -9,9 +9,9 @@
 #include "Editor/Common/Workspace/Notification/EditorNotificationSubsystem.h"
 #include "Editor/Common/Workspace/View/EditorRenderViewSubsystem.h"
 
-#include "Engine/Graphics/View/ScreenshotRequestQueueSubsystem.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Renderer/Capture/RenderTargetImageFile.h"
+#include "Engine/Rendering/Graphics/View/ScreenshotRequestQueueSubsystem.h"
+#include "Engine/Rendering/Renderer/Capture/RenderTargetImageFile.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 namespace sw::editor
 {

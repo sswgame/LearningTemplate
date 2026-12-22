@@ -10,12 +10,12 @@
 #include "Core/String/StringBuilder.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Environment/Mask/MaskVolumeComponent.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
-#include "Engine/Visual/Component/MeshComponent.h"
-#include "Engine/Visual/Component/MeshSectionComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Visual/Component/MeshSectionComponent.h"
+#include "Engine/World/Environment/Mask/MaskVolumeComponent.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManagerResolve.inl"
 
 namespace sw
 {

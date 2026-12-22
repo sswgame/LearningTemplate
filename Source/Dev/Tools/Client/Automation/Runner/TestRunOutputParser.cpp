@@ -11,7 +11,7 @@
 
 #include "Dev/Tools/DevToolsArguments.h"
 
-#include "Engine/CoreSubsystems/EngineDevArguments.h"
+#include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestResultLine.h"

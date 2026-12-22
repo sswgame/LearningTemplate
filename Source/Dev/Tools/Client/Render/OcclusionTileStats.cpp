@@ -4,7 +4,7 @@
 
 #include "Core/Math/MathUtil.h"
 
-#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
+#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
 
 namespace sw
 {

@@ -13,7 +13,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationLogPolicy.h"
 
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
@@ -30,9 +30,9 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Panels/OutputLog/Model/OutputLogViewModel.h"
 
-#include "Engine/Input/RawInputEvent.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Platform/Input/RawInputEvent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Framework/LogCheck.h"
 #include "Framework/TestCaseRegistration.h"

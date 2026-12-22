@@ -7,8 +7,8 @@
 #include "Core/Encoding/Base64Util.h"
 #include "Core/Serialization/JSONWriter.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
-#include "Engine/Serialization/JSON/JSONFields.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONFields.h"
 
 #include "Foundation/Network/Security/INetSecurityProvider.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

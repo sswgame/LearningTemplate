@@ -10,7 +10,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 #include "Engine/UI/Style/UIStyleSheetAssetKind.h"
 #include "Engine/UI/Style/WidgetStyle.h"
 

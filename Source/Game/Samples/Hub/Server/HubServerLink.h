@@ -13,7 +13,7 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Scene/StreamingCellGrid.h"
+#include "Engine/World/Scene/StreamingCellGrid.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 #include "Game/Framework/Kits/Feature/Network/NetMMO/MMOReplicator.h"

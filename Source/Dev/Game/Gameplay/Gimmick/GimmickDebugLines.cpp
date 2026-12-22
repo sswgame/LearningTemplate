@@ -5,8 +5,8 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/fixed_string.h"
 
-#include "Dev/Engine/Console/DebugHUDRegistrySubsystem.h"
-#include "Dev/Engine/Console/DebugHUDSectionFormat.h"
+#include "Dev/Engine/System/Console/DebugHUDRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DebugHUDSectionFormat.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Gimmick.h"
 

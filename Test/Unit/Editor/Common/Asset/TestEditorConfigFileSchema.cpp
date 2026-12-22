@@ -20,11 +20,11 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
 
-#include "Engine/Asset/Cook/CookRecord.h"
-#include "Engine/Config/ConfigFileID.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCompiler.h"
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/System/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCompiler.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Framework/TestCaseRegistration.h"
 

@@ -8,16 +8,16 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/Time/MonotonicClock.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/ContentHash.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
-#include "Engine/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCacheSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionLibrary.h"
 
 namespace sw
 {

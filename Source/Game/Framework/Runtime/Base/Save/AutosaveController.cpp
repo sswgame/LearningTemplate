@@ -8,12 +8,12 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/PropertyConstraints.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/PropertyConstraints.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 #include "Engine/UI/Interface/IPlayerNotificationSink.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"

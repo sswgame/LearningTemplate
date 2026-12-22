@@ -18,8 +18,8 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetImportJob.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 
-#include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/Serializer/ReloadResult.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
 namespace sw
 {
@@ -29,8 +29,8 @@ namespace sw
 
 namespace sw
 {
-    struct AssetIdentityRules; // Engine/Serialization/Reference/AssetDatabase.h — 엔진 이름 공간이다
-    struct AssetIndexEntry;    // Engine/Content/AssetIndex.h
+    struct AssetIdentityRules; // Engine/Data/Serialization/Reference/AssetDatabase.h — 엔진 이름 공간이다
+    struct AssetIndexEntry;    // Engine/Data/Content/AssetIndex.h
 
     class IModuleStateTable;
 } // namespace sw

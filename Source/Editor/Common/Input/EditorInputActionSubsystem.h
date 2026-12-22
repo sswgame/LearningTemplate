@@ -20,7 +20,7 @@
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 
-#include "Engine/InputCore/Key.h"
+#include "Engine/Platform/Input/Core/Key.h"
 
 namespace sw::editor
 {

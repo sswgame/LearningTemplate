@@ -11,9 +11,9 @@
 #include "Editor/Panels/Catalog/Model/CatalogChildDraft.h"
 #include "Editor/Panels/Catalog/Model/CatalogDocument.h"
 
-#include "Engine/Curve/FloatCurve.h"
-#include "Engine/Serialization/Serializer/SerializeContext.h"
-#include "Engine/Serialization/Serializer/ValueSerializer.h"
+#include "Engine/Data/Curve/FloatCurve.h"
+#include "Engine/Data/Serialization/Serializer/SerializeContext.h"
+#include "Engine/Data/Serialization/Serializer/ValueSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 #include "Foundation/Reflection/PropertyInfo.h"

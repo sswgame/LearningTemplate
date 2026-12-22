@@ -12,7 +12,7 @@
 #include "Editor/Panels/Animation/Model/SequencerViewModel.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
 
 namespace sw
 {

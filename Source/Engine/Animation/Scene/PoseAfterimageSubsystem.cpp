@@ -14,9 +14,9 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Animation/Component/PoseAfterimageComponent.h"
-#include "Engine/Object/GameObject/GameObjectManager.inl"
-#include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
-#include "Engine/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.inl"
+#include "Engine/World/Object/GameObject/Subsystem/ISceneSubsystem.h"
+#include "Engine/World/Object/GameObject/Subsystem/SceneSubsystemRegistry.h"
 
 #include "Foundation/Object/ComponentHandle.h"
 

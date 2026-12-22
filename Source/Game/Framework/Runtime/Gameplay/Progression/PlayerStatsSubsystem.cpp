@@ -8,9 +8,9 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
+#include "Engine/System/Config/GameConfig.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
 #include "Game/Framework/Runtime/Base/Save/Local/LocalStoreFactory.h"

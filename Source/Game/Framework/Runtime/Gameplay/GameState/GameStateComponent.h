@@ -13,11 +13,11 @@
 #include "Core/Math/DeterministicRandom32.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/DeferredStateRestore.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/DeferredStateRestore.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"
 #include "Game/Framework/Runtime/Base/Condition/IGameFlagsOwner.h"

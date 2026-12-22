@@ -10,9 +10,9 @@
 #include "Core/Container/vector.h"
 
 #include "Engine/Base/EngineConstants.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationSession.h"
-#include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
-#include "Engine/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationSession.h"
+#include "Engine/World/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 #include "Game/Framework/Kits/Feature/Network/NetPairedAnimation/PairedAnimationReplicationServer.h"

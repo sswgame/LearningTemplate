@@ -7,18 +7,18 @@
 
 #include "Core/Concurrency/atomic.h"
 
-#include "Engine/Graphics/RHI/IRHICommandList.h"
-#include "Engine/Graphics/RHI/IRHIDevice.h"
-#include "Engine/Graphics/RHI/RHICapabilities.h"
-#include "Engine/Graphics/RHI/RHICheckedTextureBlit.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Graphics/RHI/RHISurfaceTransform.h"
-#include "Engine/Graphics/RHI/RHITextureSlot.h"
-#include "Engine/Graphics/RHI/Transfer/RHITransferUtil.h"
-#include "Engine/Renderer/Capture/IFrameCapture.h"
-#include "Engine/Renderer/Frame/FrameRendererUtil.h"
-#include "Engine/Renderer/Frame/Resource/TransientAttachmentPool.h"
-#include "Engine/Renderer/Pipeline/RenderPipelineAsset.h"
+#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHICapabilities.h"
+#include "Engine/Rendering/Graphics/RHI/RHICheckedTextureBlit.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHISurfaceTransform.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureSlot.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
+#include "Engine/Rendering/Renderer/Capture/IFrameCapture.h"
+#include "Engine/Rendering/Renderer/Frame/FrameRendererUtil.h"
+#include "Engine/Rendering/Renderer/Frame/Resource/TransientAttachmentPool.h"
+#include "Engine/Rendering/Renderer/Pipeline/RenderPipelineAsset.h"
 
 namespace sw
 {

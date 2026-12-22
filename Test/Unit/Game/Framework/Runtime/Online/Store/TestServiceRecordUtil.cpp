@@ -1,7 +1,7 @@
 #include "pch.h"
 
-#include "Engine/Serialization/Format/FormatUpgradeStep.h"
-#include "Engine/Serialization/Serializer/BinarySerializer.h"
+#include "Engine/Data/Serialization/Format/FormatUpgradeStep.h"
+#include "Engine/Data/Serialization/Serializer/BinarySerializer.h"
 
 #include "Core/Registry/RegistrationList.h"
 

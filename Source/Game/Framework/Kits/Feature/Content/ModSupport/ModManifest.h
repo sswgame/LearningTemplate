@@ -22,7 +22,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Module/ModuleCatalog.h"
+#include "Engine/System/Module/ModuleCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

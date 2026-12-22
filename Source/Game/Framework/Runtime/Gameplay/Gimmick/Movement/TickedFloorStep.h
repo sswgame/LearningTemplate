@@ -15,8 +15,8 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 
-#include "Engine/Physics/IPhysicsSceneFwd.h"
-#include "Engine/Physics/PhysicsBodyType.h"
+#include "Engine/World/Physics/IPhysicsSceneFwd.h"
+#include "Engine/World/Physics/PhysicsBodyType.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

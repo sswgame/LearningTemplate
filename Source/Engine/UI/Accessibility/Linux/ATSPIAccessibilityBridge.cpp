@@ -26,12 +26,12 @@
     #include "Core/String/StringUtil.h"
 
     #include "Engine/Base/EngineSubsystems.h"
+    #include "Engine/Platform/Window/GenericWindow.h"
     #include "Engine/UI/Accessibility/ATSPIMapping.h"
     #include "Engine/UI/Accessibility/UIAccessibilityActions.h"
     #include "Engine/UI/Accessibility/UIAccessibilitySnapshot.h"
     #include "Engine/UI/Accessibility/UIAccessibilitySubsystem.h"
     #include "Engine/UI/UISubsystem.h"
-    #include "Engine/Window/GenericWindow.h"
 
     #include <X11/Xlib.h>
     #include <dbus/dbus.h>

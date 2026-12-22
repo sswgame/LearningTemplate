@@ -18,7 +18,7 @@
 #include "Editor/Common/Workspace/Asset/EditorReflectedItemModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
-#include "Engine/Physics/PhysicsBodyType.h"
+#include "Engine/World/Physics/PhysicsBodyType.h"
 
 namespace sw
 {

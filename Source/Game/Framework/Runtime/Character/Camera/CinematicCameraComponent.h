@@ -12,8 +12,8 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Delegate/Subscription.h"
 
-#include "Engine/Curve/BlendCurve.h"
-#include "Engine/Object/Component/Component.h"
+#include "Engine/Data/Curve/BlendCurve.h"
+#include "Engine/World/Object/Component/Component.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

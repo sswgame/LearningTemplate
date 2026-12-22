@@ -13,8 +13,8 @@
         "Source/Game/Samples/Hub/Velmora/Client/": "Velmora 조우의 보이는 컴포넌트"
     },
     "_serverOnlyFolders": {
-        "Source/Engine/Config/Server/": "서버 비밀(ServerSecret) — 클라이언트 배포본에 들면 안 된다",
-        "Source/Engine/Server/": "전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리)",
+        "Source/Engine/System/Config/Server/": "서버 비밀(ServerSecret) — 클라이언트 배포본에 들면 안 된다",
+        "Source/Engine/Net/Server/": "전용 서버 운영(HTTP 끝점 · 관리 채널 · 서버 서비스 레지스트리)",
         "Source/Dev/Features/": "개발 기능 DLL 의 `Server/` 는 따로 짓는 개발 기능 DLL(DevFeature_Server_<X>, 매니페스트 `_listTarget` 이 Server — 키트 Game_Server_<X> 의 개발 몫, 가짜 제공자)이다",
         "Source/Game/Framework/Kits/": "키트의 `Server/` 는 따로 짓는 모듈(Game_Server_<X>, 매니페스트 `_listTarget` 이 Server)이고 그 안의 더 깊은 `Server/` 도 같다",
         "Source/Game/Framework/Runtime/Online/Audit/Server/": "서비스 감사 기록(ServiceAuditLog)",
@@ -38,13 +38,13 @@
     },
     "_serverExcludedEngineFolders": {
         "Source/Engine/Audio/": "오디오 장치 · 믹서 — 서버는 `IEngineAudio` · `ISoundPlayer` 창구만 본다",
-        "Source/Engine/Renderer/": "렌더러 — 서버는 `IEngineRenderer` 만 본다",
+        "Source/Engine/Rendering/Renderer/": "렌더러 — 서버는 `IEngineRenderer` 만 본다",
         "Source/Engine/UI/": "런타임 UI — 서버는 `IEngineUI` 만 본다",
-        "Source/Engine/Window/Linux/": "리눅스 데스크톱 창(X11 · Wayland) — 리눅스 서버는 `Window/Headless` 가 같은 함수를 정의한다",
-        "Source/Engine/Input/Linux/": "리눅스 데스크톱 입력(evdev) — 리눅스 서버는 `Input/Headless` 가 같은 함수를 정의한다"
+        "Source/Engine/Platform/Window/Linux/": "리눅스 데스크톱 창(X11 · Wayland) — 리눅스 서버는 `Window/Headless` 가 같은 함수를 정의한다",
+        "Source/Engine/Platform/Input/Linux/": "리눅스 데스크톱 입력(evdev) — 리눅스 서버는 `Input/Headless` 가 같은 함수를 정의한다"
     },
     "_dedicatedServerOnlyFolders": {
-        "Source/Engine/Input/Headless/": "창 없는 서버의 입력 — 전용 서버 구성(Server 대상)만 짓는다. Game · Client 대상은 플랫폼 폴더(`Input/Linux` …)가 같은 함수를 정의한다(언리얼 `UE_SERVER` 대신 폴더를 고르는 자리)",
-        "Source/Engine/Window/Headless/": "창 없는 서버의 창 · 클립보드 — 전용 서버 구성(Server 대상)만 짓는다. Game · Client 대상은 플랫폼 폴더(`Window/Linux` …)가 같은 함수를 정의한다"
+        "Source/Engine/Platform/Input/Headless/": "창 없는 서버의 입력 — 전용 서버 구성(Server 대상)만 짓는다. Game · Client 대상은 플랫폼 폴더(`Input/Linux` …)가 같은 함수를 정의한다(언리얼 `UE_SERVER` 대신 폴더를 고르는 자리)",
+        "Source/Engine/Platform/Window/Headless/": "창 없는 서버의 창 · 클립보드 — 전용 서버 구성(Server 대상)만 짓는다. Game · Client 대상은 플랫폼 폴더(`Window/Linux` …)가 같은 함수를 정의한다"
     }
 }

@@ -26,8 +26,8 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Behavior/GameplayContext.h"
-#include "Engine/Object/Component/TagContainer.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ISchedulePathing.h"

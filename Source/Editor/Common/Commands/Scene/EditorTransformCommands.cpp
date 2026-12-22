@@ -19,12 +19,12 @@
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/ComponentStableKey.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Data/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/ComponentStableKey.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 namespace sw::editor
 {

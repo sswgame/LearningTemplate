@@ -2,7 +2,7 @@
 #include "pch.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Serialization/Layout/ReplicatedLayout.h"
+#include "Engine/Data/Serialization/Layout/ReplicatedLayout.h"
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Movement/TickedFloorStep.h"
 #include "Game/Samples/Hub/HubPawnReplicationComponent.h"

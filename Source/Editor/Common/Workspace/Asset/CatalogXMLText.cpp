@@ -7,8 +7,8 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/TextCursor.h"
 
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLWriter.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLWriter.h"
 
 namespace sw::editor
 {

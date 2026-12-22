@@ -6,10 +6,10 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Navigation/INavMover.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
+#include "Engine/World/Navigation/INavMover.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTreeNodeData.h"

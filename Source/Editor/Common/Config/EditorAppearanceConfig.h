@@ -11,7 +11,7 @@
 
 #include "Editor/Common/Config/EditorThemeTokens.h"
 
-#include "Engine/Config/IConfig.h"
+#include "Engine/System/Config/IConfig.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

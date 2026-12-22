@@ -14,7 +14,7 @@
 #include "Editor/Common/Input/EditorInputActionSubsystem.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include <imgui.h>
 

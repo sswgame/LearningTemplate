@@ -12,10 +12,10 @@
 #include "Editor/Common/Commands/Scene/EditorMapCheck.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Asset/Cache/SharedAssetCache.h"
-#include "Engine/Asset/Cache/SharedAssetRef.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Asset/Cache/SharedAssetRef.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 #include "Game/Framework/Kits/Feature/World/Housing/HousingPartCatalog.h"
 

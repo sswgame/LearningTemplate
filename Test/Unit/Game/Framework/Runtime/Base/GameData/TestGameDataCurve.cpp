@@ -1,8 +1,8 @@
 // GameDataCurveTest — 게임 데이터의 곡선 키(`<Key>`)는 `FloatCurveKey` 의 칸으로 읽는다. 속성 이름의 원본은 리플렉션 하나다.
 #include "pch.h"
 
-#include "Engine/Curve/FloatCurve.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Curve/FloatCurve.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 

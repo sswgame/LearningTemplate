@@ -6,14 +6,14 @@
 #include "Core/Container/vector.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationWatchValue.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchValue.h"
 #include "Dev/Game/Network/NetSimulation/NetSimGameRegistry.h"
 
-#include "Engine/Behavior/FlagRegistry.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Sequencer/SequenceAsset.h"
-#include "Engine/Sequencer/SequencePlayerComponent.h"
+#include "Engine/Gameplay/Behavior/FlagRegistry.h"
+#include "Engine/Gameplay/Sequencer/SequenceAsset.h"
+#include "Engine/Gameplay/Sequencer/SequencePlayerComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetSequence/SequenceNetSessionComponent.h"
 #include "Game/Framework/Runtime/Base/Condition/GameFlags.h"

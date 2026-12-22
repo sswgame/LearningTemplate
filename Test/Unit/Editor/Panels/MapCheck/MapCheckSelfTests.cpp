@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Dev/Engine/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
+#include "Dev/Engine/World/Object/GameObject/Serialization/SceneValidationIssuesSubsystem.h"
 
 #include "Editor/Common/EditorSelfTestCase.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
@@ -10,10 +10,10 @@
 #include "Editor/Panels/MapCheck/MapCheckPanel.h"
 #include "Editor/Panels/MapCheck/Model/MapCheckViewModel.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Serialization/ObjectValidation.h"
-#include "Engine/Visual/Component/PointLightComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Serialization/ObjectValidation.h"
+#include "Engine/Rendering/Visual/Component/PointLightComponent.h"
 
 #include "Foundation/Reflection/TypeInfo.h"
 

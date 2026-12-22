@@ -20,9 +20,9 @@
 #include "Core/Time/Countdown.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Serialization/Reference/CatalogKey.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Serialization/Reference/CatalogKey.h"
 
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntAlchemy.h"
 #include "Game/Framework/Kits/Genre/RPG/MonsterHuntRPG/MonsterHuntBestiary.h"

@@ -1,0 +1,750 @@
+/**
+ * @file TestNavSimulationState.cpp
+ * @brief 리플레이 키의 내비게이션 상태(`SceneNavigationSubsystem::writeSimulationState`)를 새 씬에 되돌리면 군중 에이전트가 기록과 비트까지 같게 잇는지 봅니다. 장치 없이 돈다.
+ */
+#include "pch.h"
+
+#include "Core/Container/unordered_map.h"
+#include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
+#include "Core/Memory/Memory.h"
+#include "Core/String/Name/hashed_string.h"
+#include "Core/Subsystem/SubsystemSimulationRestoreContext.h"
+
+#include "Engine/World/Navigation/Component/NavMeshAgentComponent.h"
+#include "Engine/World/Navigation/Component/NavMeshObstacleComponent.h"
+#include "Engine/World/Navigation/INavMesh.h"
+#include "Engine/World/Navigation/NavMeshGeometry.h"
+#include "Engine/World/Navigation/NavMeshSettings.h"
+#include "Engine/World/Navigation/Scene/SceneNavigationSubsystem.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Scene/Scene.h"
+#include "Engine/World/Scene/SceneDocument.h"
+
+#include "Framework/TestCaseRegistration.h"
+#include "Unit/Engine/World/Navigation/NavTestSettings.h"
+#include "Unit/Engine/World/Scene/SceneTestNode.h"
+
+SW_TEST_FILE_BEGIN( TestNavSimulationState )
+
+using namespace sw;
+
+namespace
+{
+    /** @brief 16 m × 16 m 바닥 가운데에 벽 하나를 세운 기하입니다. 에이전트가 벽을 돌아가야 해 통로가 여러 폴리곤이다. */
+    class WalledFloorSource final : public INavGeometrySource
+    {
+    public:
+        explicit WalledFloorSource( const GameObject* pOwner )
+            : _pOwner{ pOwner }
+        {
+        }
+
+        const GameObject* getNavGeometryOwner() const override { return _pOwner; }
+        bool              shouldOverrideOwnerGeometry() const override { return true; }
+        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
+        {
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 8.0f, 0.5f, 8.0f }, float4x4::makeTranslation( float3{} ), area ) );
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 0.5f, 2.0f, 5.0f }, float4x4::makeTranslation( float3{ 0.0f, 2.0f, 0.0f } ), area ) );
+        }
+
+    private:
+        const GameObject* _pOwner;
+    };
+
+    /**
+     * @brief 32 m × 32 m 바닥에 0.4 m 기둥을 2 m 간격(16 × 16)으로 세운 기하입니다. 구석에서 맞은편 구석까지의 탐색이 폴리곤 수백 개를 펼친다.
+     * @details 군중 안의 첫 탐색(반복 20)과 Detour 가 갱신마다 더 도는 반복 100 을 넘겨야 키를 뜰 때 탐색이 반쯤 돈 채로 남는다(테스트가 그것을 먼저 확인한다).
+     */
+    class PillarFieldSource final : public INavGeometrySource
+    {
+    public:
+        explicit PillarFieldSource( const GameObject* pOwner )
+            : _pOwner{ pOwner }
+        {
+        }
+
+        const GameObject* getNavGeometryOwner() const override { return _pOwner; }
+        bool              shouldOverrideOwnerGeometry() const override { return true; }
+        void              collectNavGeometry( NavMeshGeometry& outGeometry, uint8 area ) const override
+        {
+            SW_EXPECT_TRUE( outGeometry.addBox( float3{ 16.0f, 0.5f, 16.0f }, float4x4::makeTranslation( float3{} ), area ) );
+            for ( int32 row = 0; row < 16; ++row )
+            {
+                for ( int32 column = 0; column < 16; ++column )
+                {
+                    // 기둥은 홀수 자리(±1, ±3 … ±15)에 서고 에이전트는 짝수 자리에 선다.
+                    const float3 center{ static_cast<float32>( column * 2 - 15 ), 2.0f, static_cast<float32>( row * 2 - 15 ) };
+                    SW_EXPECT_TRUE( outGeometry.addBox( float3{ 0.2f, 2.0f, 0.2f }, float4x4::makeTranslation( center ), area ) );
+                }
+            }
+        }
+
+    private:
+        const GameObject* _pOwner;
+    };
+
+    /** @brief 되돌리기 테스트의 바닥 모양입니다. */
+    enum class NavRestoreFloor : uint8
+    {
+        Walled,      ///< `WalledFloorSource`
+        PillarField, ///< `PillarFieldSource`
+    };
+
+    /** @brief 에이전트 하나의 한 틱 결과입니다. */
+    struct AgentSample
+    {
+        float3 _position{};
+        float3 _velocity{};
+    };
+
+    /** @brief 바닥 씬 하나 — 내비메시를 마련하고 에이전트를 세운다. 기록 쪽과 되돌린 쪽이 같은 모양으로 하나씩 든다. */
+    struct NavRestoreWorld
+    {
+        static constexpr float32 kDeltaTime = 1.0f / 30.0f;
+
+        Scene                          _scene{ "NavRestore" };
+        unique_ptr<INavGeometrySource> _pFloor;
+        Subscription                   _floorSubscription;
+        vector<NavMeshAgentComponent*> _listAgent;
+
+        static SceneDocument makeDocument()
+        {
+            SceneDocument doc{};
+            doc._name   = "NavRestore";
+            doc._bValid = true;
+            doc._listSceneObjectNode.push_back( test::SceneTestNode::make( 1, "Ground", "0,0,0", {}, "<NavMeshSurfaceComponent _geometrySource=\"Both\" />" ) );
+            return doc;
+        }
+
+        static NavMeshSettings makeSettings( uint32 pathSearchIterationsPerUpdate, NavObstacleMode obstacleMode, uint32 maxConcurrentTileBakeCount )
+        {
+            NavMeshSettings  settings                = test::NavTestSettings::makeSingleAgent();
+            NavAgentTypeDef& agentType               = settings._listAgentType[0];
+            agentType._pathSearchIterationsPerUpdate = pathSearchIterationsPerUpdate;
+            agentType._obstacleMode                  = obstacleMode;
+            settings._maxConcurrentTileBakeCount     = maxConcurrentTileBakeCount;
+            return settings;
+        }
+
+        /** @brief 씬을 세우고 내비메시를 굽습니다. 실패하면 false 입니다. */
+        bool prepare( NavRestoreFloor floor = NavRestoreFloor::Walled, uint32 pathSearchIterationsPerUpdate = NavAgentTypeDef{}._pathSearchIterationsPerUpdate,
+                      NavObstacleMode obstacleMode = NavObstacleMode::RebakeTiles, uint32 maxConcurrentTileBakeCount = NavMeshSettings{}._maxConcurrentTileBakeCount )
+        {
+            if ( _scene.instantiate( makeDocument() ) == false )
+                return false;
+            GameObjectManager& objects = getObjects();
+            const GameObject*  pGround = objects.findGameObjectByName( hashed_string{ "Ground" } );
+            if ( floor == NavRestoreFloor::PillarField )
+                _pFloor = make_unique<PillarFieldSource>( pGround );
+            else
+                _pFloor = make_unique<WalledFloorSource>( pGround );
+            _floorSubscription             = getNavigation().registerGeometrySource( _pFloor.get() );
+            const NavMeshSettings settings = makeSettings( pathSearchIterationsPerUpdate, obstacleMode, maxConcurrentTileBakeCount );
+            getNavigation().setSettings( settings );
+            return getNavigation().ensureNavMesh( settings._defaultAgentType ) != nullptr;
+        }
+
+        /** @brief 이름 붙은 오브젝트에 씬 컴포넌트 · 에이전트(`Transform` 방식)를 붙입니다. */
+        NavMeshAgentComponent* spawnAgent( const utf8* pName, const float3& position, const float3& rotation )
+        {
+            GameObject* pObject = getObjects().createGameObject( hashed_string{ pName } );
+            if ( pObject == nullptr )
+                return nullptr;
+            SceneComponent* pScene = pObject->addComponent<SceneComponent>();
+            pScene->setWorldPosition( position );
+            pScene->setLocalRotation( rotation );
+            NavMeshAgentComponent* pAgent = pObject->addComponent<NavMeshAgentComponent>();
+            pAgent->setMaxSpeed( 3.0f );
+            _listAgent.push_back( pAgent );
+            return pAgent;
+        }
+
+        /** @brief 상자 장애물 하나를 세웁니다(반 크기 @p halfExtents, 발자국 가운데 @p position). */
+        NavMeshObstacleComponent* spawnObstacle( const utf8* pName, const float3& position, const float3& halfExtents )
+        {
+            GameObject* pObject = getObjects().createGameObject( hashed_string{ pName } );
+            if ( pObject == nullptr )
+                return nullptr;
+            pObject->addComponent<SceneComponent>()->setWorldPosition( position );
+            NavMeshObstacleComponent* pObstacle = pObject->addComponent<NavMeshObstacleComponent>();
+            pObstacle->setHalfExtents( halfExtents );
+            return pObstacle;
+        }
+
+        /** @brief 지금 내비메시의 변경 번호입니다(장애물 캐시가 타일을 하나 지을 때마다 오른다). */
+        uint32 getNavMeshRevision() const
+        {
+            const INavMesh* pNavMesh = getNavigation().findNavMesh( hashed_string{ "Walker" } );
+            return pNavMesh != nullptr ? pNavMesh->getRevision() : 0;
+        }
+
+        /** @brief 내비게이션 갱신 한 번(갱신 → 결과 쓰기 — 매니저의 `Navigation` · `FlushPostAnimation` 단계 차례)입니다. */
+        void step()
+        {
+            getNavigation().update( GameSeconds{ kDeltaTime } );
+            getNavigation().completeFrameJob();
+        }
+
+        void collectSamples( vector<AgentSample>& inoutListSample ) const
+        {
+            for ( const NavMeshAgentComponent* pAgent : _listAgent )
+            {
+                inoutListSample.push_back( AgentSample{ pAgent->getAgentPosition(), pAgent->getVelocity() } );
+            }
+        }
+
+        GameObjectManager&        getObjects() const { return *_scene.getObjectManager(); }
+        SceneNavigationSubsystem& getNavigation() const { return getObjects().getSubsystem<SceneNavigationSubsystem>(); }
+
+        static bool isSameBits( const float3& lhs, const float3& rhs ) { return Memory::compare( &lhs, &rhs, sizeof( float3 ) ) == 0; }
+    };
+} // namespace
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 리플레이 키가 군중 상태를 싣지 않아 되돌린 에이전트가 경로를 처음부터 찾고 속도 0 에서 출발했다(키 뒤 적이 쫓는 틱에서 재생이 갈렸다)
+ *        — 걷는 중에 뜬 상태를 새 씬에 되돌리면 다음 틱들의 자리 · 속도가 기록과 비트까지 같다
+ * @details 두 에이전트가 벽 양쪽에서 엇갈려 걸어 통로 · 지역 경계 · 이웃 회피가 모두 상태를 쓴다. 되돌린 씬은 내비메시를 새로 굽고 에이전트를 새로 세운다(키 복원과 같다).
+ */
+SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdContinuesBitExact )
+{
+    constexpr uint32 kWarmTicks   = 20;
+    constexpr uint32 kVerifyTicks = 45;
+    const float3     arrStart[2]  = {
+        float3{-6.0f, 0.5f, -1.0f},
+        float3{ 6.0f, 0.5f,  1.0f}
+    };
+    const float3 arrGoal[2] = {
+        float3{ 6.0f, 0.5f, -1.5f},
+        float3{-6.0f, 0.5f,  1.5f}
+    };
+    const utf8* arrName[2] = { "Walker0", "Walker1" };
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( recorded.prepare() );
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        SW_REQUIRE_NOT_NULL( recorded.spawnAgent( arrName[agentIndex], arrStart[agentIndex], float3{} ) );
+    }
+    recorded.getObjects().beginPlay();
+    recorded.step();
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        recorded._listAgent[agentIndex]->setDestination( arrGoal[agentIndex] );
+    }
+    for ( uint32 tick = 0; tick < kWarmTicks; ++tick )
+    {
+        recorded.step();
+    }
+    for ( const NavMeshAgentComponent* pAgent : recorded._listAgent )
+    {
+        SW_REQUIRE_TRUE( pAgent->getMoveStatus() == NavMoveStatus::Moving );
+        SW_REQUIRE_TRUE( pAgent->getVelocity().getLength() > 0.5f ); // 걷는 중에 뜬다 — 멈춘 상태는 비교할 것이 없다
+    }
+
+    // 키: 씬 스냅숏이 싣는 오브젝트 자리 · 회전과 내비게이션 상태.
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    float3 arrKeyPosition[2]{};
+    float3 arrKeyRotation[2]{};
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        const SceneComponent* pScene = recorded._listAgent[agentIndex]->getOwner()->getPrimarySceneComponent();
+        arrKeyPosition[agentIndex]   = pScene->getWorldPosition();
+        arrKeyRotation[agentIndex]   = pScene->getLocalRotation();
+    }
+    vector<AgentSample> listRecorded;
+    for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+    {
+        recorded.step();
+        recorded.collectSamples( listRecorded );
+    }
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( restored.prepare() );
+    unordered_map<uint64, uint64> mapObjectID;
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        NavMeshAgentComponent* pAgent = restored.spawnAgent( arrName[agentIndex], arrKeyPosition[agentIndex], arrKeyRotation[agentIndex] );
+        SW_REQUIRE_NOT_NULL( pAgent );
+        mapObjectID.emplace( recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
+    }
+    restored.getObjects().beginPlay();
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    vector<AgentSample> listRestored;
+    for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+    {
+        restored.step();
+        restored.collectSamples( listRestored );
+    }
+
+    SW_REQUIRE_EQUAL( listRecorded.size(), listRestored.size() );
+    for ( size_t sampleIndex = 0; sampleIndex < listRecorded.size(); ++sampleIndex )
+    {
+        SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._position, listRestored[sampleIndex]._position ) );
+        SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._velocity, listRestored[sampleIndex]._velocity ) );
+    }
+}
+
+namespace
+{
+    /** @brief 걷는 에이전트 둘의 키를 뜨고, 같은 이름의 에이전트 둘을 세운 되돌릴 씬을 마련합니다(되돌리기 전). */
+    struct NavRestorePair
+    {
+        NavRestoreWorld               _recorded;
+        NavRestoreWorld               _restored;
+        vector<uint8>                 _bytes;
+        unordered_map<uint64, uint64> _mapObjectID;
+
+        bool prepare()
+        {
+            const utf8* arrName[2] = { "Walker0", "Walker1" };
+            if ( _recorded.prepare() == false || _restored.prepare() == false )
+                return false;
+            for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+            {
+                const float32 z = agentIndex == 0 ? -1.0f : 1.0f;
+                if ( _recorded.spawnAgent( arrName[agentIndex], float3{ -6.0f, 0.5f, z }, float3{} ) == nullptr )
+                    return false;
+            }
+            _recorded.getObjects().beginPlay();
+            _recorded.step();
+            for ( NavMeshAgentComponent* pAgent : _recorded._listAgent )
+            {
+                pAgent->setDestination( float3{ 6.0f, 0.5f, 0.0f } );
+            }
+            for ( uint32 tick = 0; tick < 10; ++tick )
+            {
+                _recorded.step();
+            }
+            if ( _recorded.getNavigation().writeSimulationState( _bytes ) == false )
+                return false;
+            for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+            {
+                NavMeshAgentComponent* pAgent = _restored.spawnAgent( arrName[agentIndex], float3{ -6.0f, 0.5f, 0.0f }, float3{} );
+                if ( pAgent == nullptr )
+                    return false;
+                _mapObjectID.emplace( _recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
+            }
+            _restored.getObjects().beginPlay();
+            return true;
+        }
+
+        bool restore( const vector<uint8>& bytes ) { return _restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ _mapObjectID } ); }
+    };
+} // namespace
+
+/** @brief [NavSimulationStateTest] 결함: 상태 바이트에 판 표지가 없어 칸이 바뀐 옛 키를 길이로만 걸렀다 — 판이 다른 키는 읽지 않고 거절한다 */
+SW_TEST_CASE( NavSimulationStateTest, StateOfAnotherVersionIsRefused )
+{
+    SW_EXPECT_LOG( "Format.HeadRefused" );
+    NavRestorePair pair;
+    SW_REQUIRE_TRUE( pair.prepare() );
+    vector<uint8> other = pair._bytes;
+    SW_REQUIRE_TRUE( other.size() > 8u );
+    other[4] = static_cast<uint8>( other[4] + 1u ); // 판(머리의 둘째 uint32)
+    SW_EXPECT_FALSE( pair.restore( other ) );
+    for ( const NavMeshAgentComponent* pAgent : pair._restored._listAgent )
+    {
+        SW_EXPECT_FALSE( pAgent->hasDestination() );
+    }
+    SW_EXPECT_TRUE( pair.restore( pair._bytes ) );
+}
+
+/** @brief [NavSimulationStateTest] 결함: 가운데 에이전트에서 바이트가 깨지면 앞 에이전트는 이미 키의 상태로 바뀐 채 false 였다 — 이제 하나도 바꾸지 않는다 */
+SW_TEST_CASE( NavSimulationStateTest, BrokenStateLeavesEveryAgentUnchanged )
+{
+    SW_EXPECT_LOG( "SceneNavigationSubsystem.SimulationStateUnread" );
+    NavRestorePair pair;
+    SW_REQUIRE_TRUE( pair.prepare() );
+    vector<uint8> cut = pair._bytes;
+    cut.pop_back(); // 마지막 에이전트의 꼬리만 깨진다
+    SW_EXPECT_FALSE( pair.restore( cut ) );
+    for ( const NavMeshAgentComponent* pAgent : pair._restored._listAgent )
+    {
+        SW_EXPECT_FALSE( pAgent->hasDestination() );
+        SW_EXPECT_TRUE( pAgent->getMoveStatus() != NavMoveStatus::Moving );
+    }
+}
+
+/** @brief [NavSimulationStateTest] 결함: 키 복원 뒤 첫 갱신 앞에 AI 가 새로 건 목적지를 군중에 다시 넣는 갈래가 버려, 키의 옛 목표를 계속 쫓았다 */
+SW_TEST_CASE( NavSimulationStateTest, DestinationSetAfterRestoreIsRequested )
+{
+    NavRestorePair pair;
+    SW_REQUIRE_TRUE( pair.prepare() );
+    SW_REQUIRE_TRUE( pair.restore( pair._bytes ) );
+    for ( NavMeshAgentComponent* pAgent : pair._restored._listAgent )
+    {
+        pAgent->setDestination( float3{ -7.5f, 0.5f, 0.0f } ); // 키의 목적지(+x)와 반대쪽(바닥은 x ±8)
+    }
+    for ( uint32 tick = 0; tick < 5; ++tick )
+    {
+        pair._restored.step();
+    }
+    for ( const NavMeshAgentComponent* pAgent : pair._restored._listAgent )
+    {
+        SW_EXPECT_TRUE( pAgent->getDesiredVelocity()._x < 0.0f );
+    }
+}
+
+namespace
+{
+    /** @brief 키를 뜨기 직전, 다음 내비게이션 갱신 앞에 일어난 일입니다. */
+    enum class NavKeyPending : uint8
+    {
+        Warp,        ///< 키를 뜨는 쪽이 `warp` 를 걸었다
+        Destination, ///< 새 목적지를 걸었다
+        Push,        ///< 바깥이 오브젝트를 밀었다
+        Teleport,    ///< 바깥이 오브젝트를 순간이동했다
+        RestoredWarp, ///< 뜬 쪽은 아무 일 없고, 되돌릴 쪽이 입히기 전에 `warp` 를 걸었다(키가 덮는다)
+    };
+
+    struct NavKeyPendingTestUtil
+    {
+        static void apply( NavMeshAgentComponent& agent, NavKeyPending pending )
+        {
+            SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+            const float3    moved  = pScene->getWorldPosition() + float3{ 0.0f, 0.0f, 0.3f };
+            const float3    aside{ -6.0f, 0.5f, 4.0f };
+            switch ( pending )
+            {
+                case NavKeyPending::Warp:
+                case NavKeyPending::RestoredWarp:
+                {
+                    agent.warp( aside );
+                    break;
+                }
+                case NavKeyPending::Destination:
+                {
+                    agent.setDestination( aside );
+                    break;
+                }
+                case NavKeyPending::Push:
+                {
+                    pScene->setWorldPosition( moved );
+                    break;
+                }
+                case NavKeyPending::Teleport:
+                {
+                    pScene->teleportTo( moved );
+                    break;
+                }
+            }
+        }
+    };
+} // namespace
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 다음 갱신을 기다리는 순간이동 · 목적지 요청 · 바깥 이동이 키에 실리지 않아 기록 쪽만 했다
+ *        — 키를 뜨기 직전의 일이 되돌린 쪽에서도 일어나 다음 틱들의 자리 · 속도가 기록과 비트까지 같다
+ */
+SW_TEST_CASE( NavSimulationStateTest, RequestsPendingAtTheKeyAreApplied )
+{
+    constexpr uint32 kVerifyTicks = 20;
+    for ( const NavKeyPending pending : { NavKeyPending::Warp, NavKeyPending::Destination, NavKeyPending::Push, NavKeyPending::Teleport, NavKeyPending::RestoredWarp } )
+    {
+        NavRestoreWorld recorded;
+        SW_REQUIRE_TRUE( recorded.prepare() );
+        NavMeshAgentComponent* pRecorded = recorded.spawnAgent( "Walker0", float3{ -6.0f, 0.5f, -1.0f }, float3{} );
+        SW_REQUIRE_NOT_NULL( pRecorded );
+        recorded.getObjects().beginPlay();
+        recorded.step();
+        pRecorded->setDestination( float3{ 6.0f, 0.5f, -1.5f } );
+        for ( uint32 tick = 0; tick < 10; ++tick )
+        {
+            recorded.step();
+        }
+        if ( pending != NavKeyPending::RestoredWarp )
+            NavKeyPendingTestUtil::apply( *pRecorded, pending );
+
+        vector<uint8> bytes;
+        SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+        const SceneComponent* pRecordedScene = pRecorded->getOwner()->getPrimarySceneComponent();
+        const float3          keyPosition    = pRecordedScene->getWorldPosition();
+        const float3          keyRotation    = pRecordedScene->getLocalRotation();
+        vector<AgentSample>   listRecorded;
+        for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+        {
+            recorded.step();
+            recorded.collectSamples( listRecorded );
+        }
+
+        NavRestoreWorld restored;
+        SW_REQUIRE_TRUE( restored.prepare() );
+        NavMeshAgentComponent* pRestored = restored.spawnAgent( "Walker0", keyPosition, keyRotation );
+        SW_REQUIRE_NOT_NULL( pRestored );
+        unordered_map<uint64, uint64> mapObjectID;
+        mapObjectID.emplace( pRecorded->getOwner()->getObjectID(), pRestored->getOwner()->getObjectID() );
+        restored.getObjects().beginPlay();
+        if ( pending == NavKeyPending::RestoredWarp )
+            NavKeyPendingTestUtil::apply( *pRestored, pending );
+        SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+        vector<AgentSample> listRestored;
+        for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+        {
+            restored.step();
+            restored.collectSamples( listRestored );
+        }
+
+        SW_REQUIRE_EQUAL( listRecorded.size(), listRestored.size() );
+        for ( size_t sampleIndex = 0; sampleIndex < listRecorded.size(); ++sampleIndex )
+        {
+            SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._position, listRestored[sampleIndex]._position ) );
+            SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._velocity, listRestored[sampleIndex]._velocity ) );
+        }
+    }
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 군중 경로 줄의 탐색이 반쯤 돈 채로 키를 뜨면 되돌린 쪽은 처음부터 다시 찾아 결과를 늦게 받았다(줄 예산이 작을수록 재생이 갈렸다)
+ *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 줄을 같은 빈 줄에서 다시 세우므로 다음 틱들의 자리 · 속도가 기록과 비트까지 같다
+ * @details 기둥 숲을 구석에서 맞은편 구석으로 가로지르는 탐색 둘을 걸고, 줄 예산을 반복 1 로 줄여 탐색이 여러 갱신에 걸치게 한다. 키를 뜰 때 탐색이 남아 있는지 먼저 확인한다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdRestartsUnfinishedPathSearchesBitExact )
+{
+    constexpr uint32 kPathSearchIterations = 1;
+    constexpr uint32 kVerifyTicks          = 60;
+    const float3     arrStart[2]           = {
+        float3{-14.0f, 0.5f, -14.0f},
+        float3{ 14.0f, 0.5f,  14.0f}
+    };
+    const float3 arrGoal[2] = {
+        float3{ 14.0f, 0.5f,  14.0f},
+        float3{-14.0f, 0.5f, -14.0f}
+    };
+    const utf8*         arrName[2] = { "Walker0", "Walker1" };
+    const hashed_string agentType{ "Walker" };
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( recorded.prepare( NavRestoreFloor::PillarField, kPathSearchIterations ) );
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        SW_REQUIRE_NOT_NULL( recorded.spawnAgent( arrName[agentIndex], arrStart[agentIndex], float3{} ) );
+    }
+    recorded.getObjects().beginPlay();
+    recorded.step();
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        recorded._listAgent[agentIndex]->setDestination( arrGoal[agentIndex] );
+    }
+    recorded.step(); // 목적지를 군중에 넣고 줄에 세운다. Detour 가 반복 100 만 돌린 채 갱신이 끝난다
+    const INavCrowd* pRecordedCrowd = recorded.getNavigation().findCrowd( agentType );
+    SW_REQUIRE_NOT_NULL( pRecordedCrowd );
+    SW_REQUIRE_TRUE( pRecordedCrowd->getPendingPathSearchCount() > 0 ); // 탐색이 이미 끝났으면 이 테스트는 결함 자리를 지나지 않는다
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    float3 arrKeyPosition[2]{};
+    float3 arrKeyRotation[2]{};
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        const SceneComponent* pScene = recorded._listAgent[agentIndex]->getOwner()->getPrimarySceneComponent();
+        arrKeyPosition[agentIndex]   = pScene->getWorldPosition();
+        arrKeyRotation[agentIndex]   = pScene->getLocalRotation();
+    }
+    vector<AgentSample> listRecorded;
+    for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+    {
+        recorded.step();
+        recorded.collectSamples( listRecorded );
+    }
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( restored.prepare( NavRestoreFloor::PillarField, kPathSearchIterations ) );
+    unordered_map<uint64, uint64> mapObjectID;
+    for ( uint32 agentIndex = 0; agentIndex < 2; ++agentIndex )
+    {
+        NavMeshAgentComponent* pAgent = restored.spawnAgent( arrName[agentIndex], arrKeyPosition[agentIndex], arrKeyRotation[agentIndex] );
+        SW_REQUIRE_NOT_NULL( pAgent );
+        mapObjectID.emplace( recorded._listAgent[agentIndex]->getOwner()->getObjectID(), pAgent->getOwner()->getObjectID() );
+    }
+    restored.getObjects().beginPlay();
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    vector<AgentSample> listRestored;
+    for ( uint32 tick = 0; tick < kVerifyTicks; ++tick )
+    {
+        restored.step();
+        restored.collectSamples( listRestored );
+    }
+
+    SW_REQUIRE_EQUAL( listRecorded.size(), listRestored.size() );
+    for ( size_t sampleIndex = 0; sampleIndex < listRecorded.size(); ++sampleIndex )
+    {
+        SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._position, listRestored[sampleIndex]._position ) );
+        SW_EXPECT_TRUE( NavRestoreWorld::isSameBits( listRecorded[sampleIndex]._velocity, listRestored[sampleIndex]._velocity ) );
+    }
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 키 복원은 에이전트를 모두 빼고 등록 차례로 다시 넣어 기록 쪽 군중 슬롯을 당겨 채웠다. Detour 는 슬롯 차례로 돌며
+ *        경로 요청 줄 · 위상 최적화의 동률을 가르고 빈 슬롯은 뒤에 든 에이전트가 채우므로, 키 뒤에 든 적부터 차례가 갈렸다 — 되돌린 군중의 슬롯이 빈 자리까지 기록과 같다
+ * @details 기록 쪽: A · B · D 가 슬롯 0 · 1 · 2 에 들고 A 가 꺼져 슬롯 0 이 빈 채로 키를 뜬다. 두 쪽 모두 키 뒤에 E 를 세우면 빈 슬롯 0 에 들어야 한다.
+ *          등록 차례로 넣으면 되돌린 쪽은 B · D 가 0 · 1 에 들고 E 가 2 에 든다(상대 차례만 지켜도 같다). 목적지가 없어 에이전트는 서 있고, 슬롯의 자리로 누가 들었는지 가린다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, RestoredCrowdKeepsRecordedSlots )
+{
+    const hashed_string agentType{ "Walker" };
+    const float3        positionA{ -6.0f, 0.5f, 4.0f };
+    const float3        positionB{ 6.0f, 0.5f, 1.0f };
+    const float3        positionD{ 6.0f, 0.5f, -3.0f };
+    const float3        positionE{ -6.0f, 0.5f, -2.0f };
+    // 슬롯에 든 에이전트가 @p position 에 서 있으면 true 입니다(빈 슬롯은 false).
+    const auto isSlotAt = [&agentType]( const NavRestoreWorld& world, int32 slot, const float3& position )
+    {
+        const INavCrowd*   pCrowd = world.getNavigation().findCrowd( agentType );
+        NavCrowdAgentState state{};
+        const bool         bFound = pCrowd != nullptr && pCrowd->findAgentState( NavCrowdAgentID{ slot }, state );
+        const float32      dx     = state._position._x - position._x;
+        const float32      dz     = state._position._z - position._z;
+        return bFound && dx * dx + dz * dz < 0.25f;
+    };
+    // 플레이 중에 E 를 세워 씬 프레임의 시작 단계처럼 합치고 시작한 뒤 한 번 갱신한다.
+    const auto spawnLateAgent = [&positionE]( NavRestoreWorld& world )
+    {
+        NavMeshAgentComponent* pAgent = world.spawnAgent( "WalkerE", positionE, float3{} );
+        world.getObjects().mergePendingAdds();
+        (void)world.getObjects().dispatchPendingBeginPlay();
+        world.step();
+        return pAgent != nullptr;
+    };
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( recorded.prepare() );
+    NavMeshAgentComponent* pRecordedA = recorded.spawnAgent( "WalkerA", positionA, float3{} );
+    NavMeshAgentComponent* pRecordedB = recorded.spawnAgent( "WalkerB", positionB, float3{} );
+    NavMeshAgentComponent* pRecordedD = recorded.spawnAgent( "WalkerD", positionD, float3{} );
+    SW_REQUIRE_NOT_NULL( pRecordedA );
+    SW_REQUIRE_NOT_NULL( pRecordedB );
+    SW_REQUIRE_NOT_NULL( pRecordedD );
+    recorded.getObjects().beginPlay();
+    recorded.step();
+    pRecordedA->getOwner()->setActive( false );
+    recorded.step();
+    SW_REQUIRE_FALSE( isSlotAt( recorded, 0, positionA ) ); // A 가 빠져 슬롯 0 이 비었다. 아니면 이 테스트는 결함 자리를 지나지 않는다
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 1, positionB ) );
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 2, positionD ) );
+
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    SW_REQUIRE_TRUE( spawnLateAgent( recorded ) );
+    SW_REQUIRE_TRUE( isSlotAt( recorded, 0, positionE ) );
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( restored.prepare() );
+    NavMeshAgentComponent* pRestoredB = restored.spawnAgent( "WalkerB", positionB, float3{} );
+    NavMeshAgentComponent* pRestoredD = restored.spawnAgent( "WalkerD", positionD, float3{} );
+    SW_REQUIRE_NOT_NULL( pRestoredB );
+    SW_REQUIRE_NOT_NULL( pRestoredD );
+    unordered_map<uint64, uint64> mapObjectID;
+    mapObjectID.emplace( pRecordedB->getOwner()->getObjectID(), pRestoredB->getOwner()->getObjectID() );
+    mapObjectID.emplace( pRecordedD->getOwner()->getObjectID(), pRestoredD->getOwner()->getObjectID() );
+    restored.getObjects().beginPlay();
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ mapObjectID } ) );
+    restored.step();
+    SW_EXPECT_TRUE( isSlotAt( restored, 1, positionB ) );
+    SW_EXPECT_TRUE( isSlotAt( restored, 2, positionD ) );
+    SW_REQUIRE_TRUE( spawnLateAgent( restored ) );
+    SW_EXPECT_TRUE( isSlotAt( restored, 0, positionE ) );
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 장애물 캐시(Detour `dtTileCache`)는 다시 지을 타일 줄을 갱신마다 하나씩 줄이는데 이 줄이 키에 실리지 않았다.
+ *        기록 쪽은 남은 타일만 이어 짓고 되돌린 쪽은 장애물을 처음부터 다시 넣어 같은 틱의 내비메시가 달랐다
+ *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 모두 줄을 남김없이 지어 같은 내비메시에서 잇는다
+ * @details 바닥 타일 경계(9.6 m 타일, 원점 -8 이라 1.6 m)에 걸친 상자 하나가 타일 넷에 닿는다. 견줌 씬이 두 갱신 뒤에도 지을 타일이 남는지 먼저 확인한다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, ObstacleCacheRebuildsFinishOnFirstUpdateAfterKey )
+{
+    const float3 obstaclePosition{ 1.6f, 0.5f, 1.6f };
+    const float3 obstacleHalfExtents{ 0.8f, 1.0f, 0.8f };
+    const auto   prepareWorld = [&]( NavRestoreWorld& world )
+    {
+        if ( world.prepare( NavRestoreFloor::Walled, NavAgentTypeDef{}._pathSearchIterationsPerUpdate, NavObstacleMode::TileCache ) == false ||
+             world.spawnObstacle( "Crate", obstaclePosition, obstacleHalfExtents ) == nullptr )
+            return false;
+        world.getObjects().beginPlay();
+        return true;
+    };
+
+    NavRestoreWorld control;
+    SW_REQUIRE_TRUE( prepareWorld( control ) );
+    control.step(); // 장애물을 넣고 타일 하나를 짓는다
+    control.step();
+    const uint32 controlRevision = control.getNavMeshRevision();
+    control.step();
+    SW_REQUIRE_TRUE( control.getNavMeshRevision() > controlRevision ); // 두 갱신 뒤에 지을 타일이 없으면 이 테스트는 결함 자리를 지나지 않는다
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( prepareWorld( recorded ) );
+    recorded.step();
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    recorded.step();
+    const uint32 recordedRevision = recorded.getNavMeshRevision();
+    recorded.step();
+    SW_EXPECT_EQUAL( recorded.getNavMeshRevision(), recordedRevision );
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( prepareWorld( restored ) );
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ unordered_map<uint64, uint64>{} } ) );
+    restored.step();
+    const uint32 restoredRevision = restored.getNavMeshRevision();
+    restored.step();
+    SW_EXPECT_EQUAL( restored.getNavMeshRevision(), restoredRevision );
+
+    const INavMesh* pRecordedMesh = recorded.getNavigation().findNavMesh( hashed_string{ "Walker" } );
+    const INavMesh* pRestoredMesh = restored.getNavigation().findNavMesh( hashed_string{ "Walker" } );
+    SW_REQUIRE_NOT_NULL( pRecordedMesh );
+    SW_REQUIRE_NOT_NULL( pRestoredMesh );
+    SW_EXPECT_EQUAL( pRecordedMesh->getPolygonCount(), pRestoredMesh->getPolygonCount() );
+}
+
+/**
+ * @brief [NavSimulationStateTest] 결함: 다시 베이크 종류(`RebakeTiles`)의 재베이크 줄과 워커 베이크가 키에 실리지 않았다. 기록 쪽은 남은 타일만 이어 굽고
+ *        되돌린 쪽은 장애물 자리를 처음부터 다시 줄에 넣어, 같은 틱의 내비메시가 달랐다
+ *        — 키를 뜨고 입힌 뒤 첫 갱신이 두 쪽 모두 줄을 그 자리에서 비워 같은 내비메시에서 잇는다
+ * @details 동시 베이크를 1 로 줄여 타일 넷에 걸친 장애물이 여러 갱신에 걸쳐 끼워지게 한다. 견줌 씬이 두 갱신 뒤에도 줄에 타일이 남는지 먼저 확인한다.
+ */
+SW_TEST_CASE( NavSimulationStateTest, RebakeQueueFinishesOnFirstUpdateAfterKey )
+{
+    const float3 obstaclePosition{ 1.6f, 0.5f, 1.6f };
+    const float3 obstacleHalfExtents{ 0.8f, 1.0f, 0.8f };
+    const auto   prepareWorld = [&]( NavRestoreWorld& world )
+    {
+        if ( world.prepare( NavRestoreFloor::Walled, NavAgentTypeDef{}._pathSearchIterationsPerUpdate, NavObstacleMode::RebakeTiles, 1 ) == false ||
+             world.spawnObstacle( "Crate", obstaclePosition, obstacleHalfExtents ) == nullptr )
+            return false;
+        world.getObjects().beginPlay();
+        return true;
+    };
+
+    NavRestoreWorld control;
+    SW_REQUIRE_TRUE( prepareWorld( control ) );
+    control.step(); // 장애물 자리를 줄에 넣고 타일 하나를 굽는다
+    control.step();
+    SW_REQUIRE_TRUE( control.getNavigation().getPendingTileCount() > 0 ); // 두 갱신 뒤에 줄이 비었으면 이 테스트는 결함 자리를 지나지 않는다
+
+    NavRestoreWorld recorded;
+    SW_REQUIRE_TRUE( prepareWorld( recorded ) );
+    recorded.step();
+    vector<uint8> bytes;
+    SW_REQUIRE_TRUE( recorded.getNavigation().writeSimulationState( bytes ) );
+    recorded.step();
+    SW_EXPECT_EQUAL( recorded.getNavigation().getPendingTileCount(), 0u );
+
+    NavRestoreWorld restored;
+    SW_REQUIRE_TRUE( prepareWorld( restored ) );
+    SW_REQUIRE_TRUE( restored.getNavigation().restoreSimulationState( span<const uint8>{ bytes.data(), bytes.size() }, SubsystemSimulationRestoreContext{ unordered_map<uint64, uint64>{} } ) );
+    restored.step();
+    SW_EXPECT_EQUAL( restored.getNavigation().getPendingTileCount(), 0u );
+
+    const INavMesh* pRecordedMesh = recorded.getNavigation().findNavMesh( hashed_string{ "Walker" } );
+    const INavMesh* pRestoredMesh = restored.getNavigation().findNavMesh( hashed_string{ "Walker" } );
+    SW_REQUIRE_NOT_NULL( pRecordedMesh );
+    SW_REQUIRE_NOT_NULL( pRestoredMesh );
+    SW_EXPECT_EQUAL( pRecordedMesh->getPolygonCount(), pRestoredMesh->getPolygonCount() );
+}
+
+SW_TEST_FILE_END()

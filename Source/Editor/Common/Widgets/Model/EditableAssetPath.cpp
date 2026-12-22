@@ -6,7 +6,7 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Serialization/Reference/DataPath.h"
+#include "Engine/Data/Serialization/Reference/DataPath.h"
 
 namespace sw::editor
 {

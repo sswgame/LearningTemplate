@@ -9,7 +9,7 @@
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/GUI/Panel/EditorPanelRegistrySubsystem.h"
 
-#include "Engine/Localization/LocalizationSubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/MeshModifiersPanel.h"
 

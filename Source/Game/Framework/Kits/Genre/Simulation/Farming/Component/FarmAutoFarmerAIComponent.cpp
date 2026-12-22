@@ -7,9 +7,9 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/Farming/Component/FarmGameModeComponent.h"
 #include "Game/Framework/Runtime/Character/AI/BehaviorTree.h"

@@ -11,10 +11,10 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/MatrixMath.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Physics/Collision/PhysicsCastHit.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Physics/Collision/PhysicsCastHit.h"
 
 #include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"

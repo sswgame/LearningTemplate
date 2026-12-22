@@ -10,8 +10,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 
-#include "Engine/Graphics/RHI/AsyncBufferReadback.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/AsyncBufferReadback.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
 
 namespace sw
 {

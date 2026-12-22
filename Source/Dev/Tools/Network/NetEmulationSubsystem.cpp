@@ -10,12 +10,12 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Config/NetEmulationPresetTable.h"
-#include "Engine/Network/NetSessionSubsystem.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/System/Config/NetEmulationPresetTable.h"
 
 #include "Foundation/Network/Transport/NetEmulationTransport.h"
 

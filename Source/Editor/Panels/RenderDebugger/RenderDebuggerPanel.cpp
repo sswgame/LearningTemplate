@@ -14,9 +14,9 @@
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
-#include "Engine/Renderer/Frame/View/OcclusionTileSnapshot.h"
+#include "Engine/Rendering/Renderer/Frame/View/OcclusionTileSnapshot.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

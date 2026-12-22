@@ -12,16 +12,16 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/AutomationStepParams.h"
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
-#include "Dev/Engine/Automation/IAutomationStepContext.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepParams.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationStepContext.h"
 #include "Dev/Tools/AssetReload/AutomationHotReloadSteps.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleCompiler.h"
 #include "Dev/Tools/ModuleReload/ModuleHotReloadController.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 namespace sw
 {

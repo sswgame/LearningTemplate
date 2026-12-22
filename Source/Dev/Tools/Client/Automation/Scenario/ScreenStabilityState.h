@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "Engine/Automation/Scenario/AutomationReadiness.h"
+#include "Engine/Diagnostics/Automation/Scenario/AutomationReadiness.h"
 
 namespace sw
 {

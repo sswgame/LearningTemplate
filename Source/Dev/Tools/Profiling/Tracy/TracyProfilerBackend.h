@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 
-#include "Engine/Profiling/IProfilerBackend.h"
+#include "Engine/Diagnostics/Profiling/IProfilerBackend.h"
 
 namespace sw
 {

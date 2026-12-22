@@ -7,7 +7,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/AutomationScenario.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationScenario.h"
 #include "Dev/Tools/Client/Automation/Runner/TestRunOutputParser.h"
 
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"

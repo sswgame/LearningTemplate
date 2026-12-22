@@ -10,10 +10,10 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Behavior/AttributeName.h"
-#include "Engine/Behavior/ConditionRegistry.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Gameplay/Behavior/AttributeName.h"
+#include "Engine/Gameplay/Behavior/ConditionRegistry.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityActions.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityCatalog.h"

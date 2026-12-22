@@ -5,8 +5,8 @@
 #include "Dev/Tools/Client/DebugDraw/DebugDrawCanvasOverlay.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 #include "Framework/TestCaseRegistration.h"
 

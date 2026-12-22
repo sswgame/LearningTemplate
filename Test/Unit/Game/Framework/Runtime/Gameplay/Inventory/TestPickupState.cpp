@@ -1,10 +1,10 @@
 // PickupStateTest — 바닥의 아이템이 개체 상태(내구도)까지 상태 코덱으로 실리는지 본다(nogpu).
 #include "pch.h"
 
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Framework/Runtime/Gameplay/Inventory/PickupComponent.h"
 

@@ -9,7 +9,7 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Replay/ReplayRawInputTrack.h"
+#include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
@@ -18,17 +18,17 @@
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
-#include "Engine/Config/EngineDefaultAssets.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Input/Devices/GamepadDevice.h"
-#include "Engine/Input/Devices/MouseDevice.h"
-#include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/InputSubsystem.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/Input/Map/InputMapSourceList.h"
-#include "Engine/Input/Map/InputRemapSerializer.h"
-#include "Engine/InputCore/Key.h"
-#include "Engine/Localization/LocalizedText.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/Devices/GamepadDevice.h"
+#include "Engine/Platform/Input/Devices/MouseDevice.h"
+#include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Platform/Input/Map/InputMapSourceList.h"
+#include "Engine/Platform/Input/Map/InputRemapSerializer.h"
+#include "Engine/System/Config/EngineDefaultAssets.h"
+#include "Engine/Text/Localization/LocalizedText.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

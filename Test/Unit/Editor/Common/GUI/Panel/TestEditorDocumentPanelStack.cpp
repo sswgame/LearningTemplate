@@ -13,13 +13,13 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
-#include "Engine/Dialogue/DialogueGraphAsset.h"
-#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
+#include "Engine/Gameplay/Dialogue/DialogueGraphAsset.h"
+#include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
 
 #include "Framework/TestCaseRegistration.h"
 
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)가 엔진 서비스를 직접 쓴다
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestEditorDocumentPanelStack )
 

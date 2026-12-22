@@ -16,8 +16,8 @@
 #include "Core/Subsystem/ToolState.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Graphics/DebugDraw/IDebugDrawQueue.h"
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/DebugDraw/IDebugDrawQueue.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 
 namespace sw
 {

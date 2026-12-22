@@ -5,8 +5,8 @@
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Localization/LocalizationSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/Text/Localization/LocalizationSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 
 namespace sw
 {

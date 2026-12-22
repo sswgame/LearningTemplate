@@ -5,9 +5,9 @@
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/ServerConfig.h"
-#include "Engine/Network/NetSessionSubsystem.h"
-#include "Engine/Serialization/Compose/AssetComposition.h"
+#include "Engine/System/Config/ServerConfig.h"
+#include "Engine/Net/Network/NetSessionSubsystem.h"
+#include "Engine/Data/Serialization/Compose/AssetComposition.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Samples/Hub/StarSkirmish/SkirmishLockstepSession.h"

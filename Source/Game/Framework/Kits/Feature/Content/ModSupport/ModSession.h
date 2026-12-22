@@ -19,7 +19,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Path/AbsolutePath.h"
 
-#include "Engine/Object/Component/DeclarationTableSubsystem.h"
+#include "Engine/World/Object/Component/DeclarationTableSubsystem.h"
 
 #include "Game/Framework/Kits/Feature/Content/ModSupport/ModSetDigest.h"
 #include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"

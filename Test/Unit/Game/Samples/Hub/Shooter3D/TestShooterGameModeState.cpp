@@ -1,8 +1,8 @@
 // ShooterGameModeStateTest — 감독 상태에 실은 판 보기: 규칙이 틱 뒤에 적고 다음 틱(AI 감각 · 적의 틱)이 읽는 보기는 복원하면 저장할 때의 값이다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Engine/Object/Component/ComponentStateCodec.h"
-#include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/World/Object/Component/ComponentStateCodec.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
 
 #include "Game/Samples/Hub/Shooter3D/ShooterBodyMovementComponent.h"
 #include "Game/Samples/Hub/Shooter3D/ShooterGameModeComponent.h"

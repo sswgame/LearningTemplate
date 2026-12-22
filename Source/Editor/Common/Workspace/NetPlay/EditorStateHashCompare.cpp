@@ -6,7 +6,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Engine/Observability/DebugChannel.h"
+#include "Engine/Diagnostics/Observability/DebugChannel.h"
 
 #include <algorithm>
 

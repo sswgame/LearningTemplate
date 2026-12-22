@@ -9,10 +9,10 @@
 #include "Dev/Tools/Cook/PackCooker.h"
 #include "Dev/Tools/Cook/PackSceneChunkPlan.h"
 
-#include "Engine/Config/PackConfig.h"
-#include "Engine/Content/Pack/PackChunkManifest.h"
-#include "Engine/Content/Pack/PackReader.h"
-#include "Engine/Content/Pack/PackStreamWriter.h"
+#include "Engine/System/Config/PackConfig.h"
+#include "Engine/Data/Content/Pack/PackChunkManifest.h"
+#include "Engine/Data/Content/Pack/PackReader.h"
+#include "Engine/Data/Content/Pack/PackStreamWriter.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Network/Security/FakeNetSecurityProvider.h"

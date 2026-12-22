@@ -8,14 +8,14 @@
 
 #include "Editor/Viewport/Model/EditorViewportRayPick.h"
 
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/Mesh/MeshVertex.h"
-#include "Engine/Graphics/Mesh/MeshVertexAnimation.h"
-#include "Engine/Graphics/Mesh/PrimitiveMeshBuilder.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Visual/Component/MeshComponent.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertex.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshVertexAnimation.h"
+#include "Engine/Rendering/Graphics/Mesh/PrimitiveMeshBuilder.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/Rendering/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/Math/RayTestInput.h"

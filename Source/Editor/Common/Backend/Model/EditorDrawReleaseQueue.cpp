@@ -2,7 +2,7 @@
 
 #include "Editor/Common/Backend/Model/EditorDrawReleaseQueue.h"
 
-#include "Engine/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
 
 namespace sw::editor
 {

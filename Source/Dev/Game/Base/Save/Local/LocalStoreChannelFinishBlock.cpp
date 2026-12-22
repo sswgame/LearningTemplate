@@ -9,7 +9,7 @@
 #include "Core/File/FileUtil.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 

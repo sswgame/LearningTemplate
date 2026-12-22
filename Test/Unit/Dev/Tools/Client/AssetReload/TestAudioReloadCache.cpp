@@ -1,11 +1,11 @@
 // AudioReloadCacheTest — 오디오 데이터의 리로드 어댑터("AudioData")는 캐시 레지스트리에 있고, 오디오 서비스가 쓰지 않는 파일은 자기 것이 아니라고 답한다(nogpu).
 #include "pch.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/Cache/AssetCacheBase.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Cache/AssetCacheBase.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/Serializer/ReloadResult.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/Serializer/ReloadResult.h"
 
 #include "Framework/TestCaseRegistration.h"
 

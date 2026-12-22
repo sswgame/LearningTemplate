@@ -7,10 +7,10 @@
 
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineConfig.h"
 
 namespace sw
 {

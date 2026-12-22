@@ -10,7 +10,7 @@
 #include "Core/Memory/Memory.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Engine/Replay/ReplayRawInputTrack.h"
+#include "Dev/Engine/World/Replay/ReplayRawInputTrack.h"
 #include "Dev/Tools/Profiling/FrameHitchInjection.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
@@ -78,7 +78,7 @@ namespace sw
         /**
          * @brief 세션 입력 기록(버그 리포트가 담는 것)을 시작합니다. 있던 기록은 지웁니다. 프레임 끝마다 그 프레임의 `beginFrame` 이 적용한 이벤트를 담고 @p maxFrameCount 를 채우면 스스로 멈춥니다.
          * @details 언리얼 `DemoRec` 처럼 늘 도는 녹화가 아니라 사람이 켜고 끄는 고정 용량 기록이다. 개발 명령 `bugreport.input.start` 가 부른다.
-         *          입력 관리자가 아니라 여기에 두는 까닭: 기록 형식(`.swreplay`)은 입력(3 층)보다 위인 Engine/Replay(6 층)에 있고, 이 기록은 개발 도구만 쓴다.
+         *          입력 관리자가 아니라 여기에 두는 까닭: 기록 형식(`.swreplay`)은 입력(3 층)보다 위인 Engine/World/Replay(6 층)에 있고, 이 기록은 개발 도구만 쓴다.
          */
         void startSessionInput( uint32 maxFrameCount ) { _sessionInput.startRecording( maxFrameCount ); }
         /** @brief 세션 입력 기록을 멈춥니다. 담은 프레임은 다음 시작까지 남습니다(버그 리포트가 읽는다). */

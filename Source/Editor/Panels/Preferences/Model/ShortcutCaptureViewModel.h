@@ -9,7 +9,7 @@
 #include "Core/Container/string.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/InputCore/Key.h"
+#include "Engine/Platform/Input/Core/Key.h"
 
 namespace sw::editor
 {

@@ -13,8 +13,8 @@
 #include "Core/Time/Countdown.h"
 
 #include "Engine/Base/WorldOrigin.h"
-#include "Engine/Character/Hit/IHittable.h"
-#include "Engine/Object/Component/DeferredStateRestore.h"
+#include "Engine/World/Character/Hit/IHittable.h"
+#include "Engine/World/Object/Component/DeferredStateRestore.h"
 
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"

@@ -20,7 +20,7 @@
 #include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimeSeconds.h"
 
-#include "Engine/Replay/ReplayFile.h"
+#include "Engine/World/Replay/ReplayFile.h"
 
 #include "Game/Framework/Runtime/Base/Random/WorldSeed.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameInstanceSubsystem.h"

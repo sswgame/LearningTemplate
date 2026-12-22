@@ -16,7 +16,7 @@
 
 #include "Engine/Base/Module/IGameModuleLoader.h"
 #include "Engine/Base/Module/IModuleCompiler.h"
-#include "Engine/Module/IHostModule.h"
+#include "Engine/System/Module/IHostModule.h"
 
 namespace sw
 {

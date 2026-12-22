@@ -12,7 +12,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 정책 값은 Config JSON 에 두고 없으면 오류로 멈춘다(폴백 없음). 개발 전용은 `Config/Dev/`, 웹 제한은 웹 전용 깃발, 외부 라이브러리 수정은 vcpkg overlay.
 - 사용자가 세운 구조를 뒤집기 전에 `git log -S` 로 이유를 찾는다. 뒤집을지는 CLAUDE.md 원칙 3 대로 상용 엔진과 견줘 정하고 이유를 남긴다.
 - 값을 다루는 함수는 그 타입의 멤버다. 열거 옆 자유 함수는 `XxxInfo` 같은 주인의 정적 함수. `Util` 은 주인 없는 것만 받고, 정적 전용 클래스는 주인 타입 멤버로 옮겨 없앤다(예외: STL 교체 대상 컨테이너 · 문자열 `StringUtil` 류, 기본형, 서드파티, 층을 거스르는 의존). 서식 함수는 `fixed_string` 멤버가 아니라 자유 함수 `formatstring` · `formatTruncated` · `formatInto` 다(사용자 결정 2026-12-05 · 12-22: 서식 멤버를 만들어 감싸지 않는다).
-- 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal`(그 클래스가 `.cpp` 에 선언돼 있으면 클래스의 private 정적 멤버, "Internal 규칙"). 오래 살고 인스턴스가 적은 클래스는 pimpl(헤더를 `.cpp` 하나만 include 하면 숨길 것이 없어 두지 않는다). `Impl` 은 데이터와 공개 함수 여럿이 쓰는 도움 함수만 갖고, 공개 함수 몸통은 바깥 클래스에 한 번 적는다(같은 이름의 `Impl` 함수로 넘기기만 하는 두 벌을 두지 않는다). 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더. `.cpp` 의 `REFLECT` 도 받는다(한계: `.cpp` 안 `ENUM(Flags)` 연산자, Foundation 층 `.cpp` 는 안 된다 — 생성 inl 이 `Engine/Object/HasSerializeState.h` 를 include 해 `foundation` 타깃 가드에 걸린다 — 린트 `layers` 강제).
+- 밖에서 안 쓰는 private 정적 함수 · 도우미 형식은 `.cpp` 의 `XxxInternal`(그 클래스가 `.cpp` 에 선언돼 있으면 클래스의 private 정적 멤버, "Internal 규칙"). 오래 살고 인스턴스가 적은 클래스는 pimpl(헤더를 `.cpp` 하나만 include 하면 숨길 것이 없어 두지 않는다). `Impl` 은 데이터와 공개 함수 여럿이 쓰는 도움 함수만 갖고, 공개 함수 몸통은 바깥 클래스에 한 번 적는다(같은 이름의 `Impl` 함수로 넘기기만 하는 두 벌을 두지 않는다). 컴포넌트 · 값 형식 · 매 프레임 많은 것 · 템플릿은 헤더. `.cpp` 의 `REFLECT` 도 받는다(한계: `.cpp` 안 `ENUM(Flags)` 연산자, Foundation 층 `.cpp` 는 안 된다 — 생성 inl 이 `Engine/World/Object/HasSerializeState.h` 를 include 해 `foundation` 타깃 가드에 걸린다 — 린트 `layers` 강제).
 - 여러 층에 같은 일이 있으면 의존이 허락하는 한 Engine · Core 로 올려 하나로 만든다(개발 전용 · 위 층 개념은 제외).
 - 바깥 데이터(시나리오 XML · Config JSON · 명령줄 · 경로)는 읽는 경계에서 한 번 정규화하고 안쪽은 원문 문자열을 견주지 않는다. 열거 값은 경계에서 `tryParseEnum`. 대소문자: XML · JSON 태그 · 속성 · 키와 `hashed_string` 은 무시(`XMLNode::isSameName` 한 곳, 쓸 때는 정본 철자), 열거 값 글은 철자 그대로(모르면 오류 + 철자 제안), Content 경로 · 에셋 id 는 소문자(`AssetPaths::validateLowercaseAssetName` · `normalizeAssetID`). 경로 구분자 · `.` · `..` 는 형식을 만들 때 정규화한다.
 - `Core/Container` 는 `SW_ENABLE_STL_CONTAINER` 로 std 와 바꿔 끼울 수 있어야 한다(켜면 공개 이름이 std 형식 별칭). 자체 구현의 검사(레이스 · 범위 밖 자르기)는 std 구성에서 없어도 된다. 같은 이름 감싸기 클래스로 계약을 지키려 하지 않는다. `Core/Memory/Memory.h` 의 `unique_ptr` · `shared_ptr` · `weak_ptr` · `enable_shared_from_this` 도 같은 스위치를 따르고, `std::` 판 대신 이 이름과 `sw::static_pointer_cast` · `const_pointer_cast` 를 쓴다. std 짝에 없는 연산은 컨테이너 멤버로 두지 않고 `ContainerUtil` · `VectorUtil` 에 둔다(`cpp-style` 규칙 31 강제, 사용자 결정 2026-12-19).
@@ -115,13 +115,13 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 
 ## Includes and layers
 
-- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`, 공용 값 형식은 [CommonStructures](CommonStructures.md) "기본" 절의 Fwd 헤더)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`Physics/Jolt`, `Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28 강제, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
+- 헤더는 전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`, 공용 값 형식은 [CommonStructures](CommonStructures.md) "기본" 절의 Fwd 헤더)을 우선하고 ThirdParty 헤더를 include 하지 않는다. 예외: 그 폴더만 include 하는 백엔드 폴더(`World/Physics/Jolt`, `Rendering/Graphics/RHI/<백엔드>`)의 헤더(언리얼 `Private/` 와 같다). include 한 헤더의 클래스를 포인터 · 참조 · 함수 선언의 인자 · 반환으로만 쓰면 `class X;` 로 바꾸고 include 는 `.cpp` 로 옮긴다(`cpp-style` 규칙 28 강제, 예외는 `CppStyle.json` 의 `_forwardDeclaration`). 다이어트한 헤더에는 fan-in 상한이 있고(`header-include-limits` 강제) 다이어트 커밋이 상한을 함께 둔다.
 - `.cpp` include 순서는 clang-format 이 강제한다. include 는 뿌리부터의 전체 경로이거나 같은 폴더의 이름만.
 - `StdHeaders.h` · `PlatformOSHeaders.h` 를 우선한다. 무겁고 드물게 쓰는 표준 헤더는 쓰는 곳에서 include. 플랫폼 include 는 나머지 뒤의 `#if SW_PLATFORM_…` 사슬 **하나**에 둔다.
 - **Layers**: 낮은 층은 위 층을 include 하지 않는다(`#error` 가드 · `layers` 강제). 표가 아니라 의존을 고치고, 위로 닿아야 하면 인터페이스나 함수 포인터로. `Log` 아래는 `SW_LOW_LEVEL_*` 로 보고한다.
 - 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만.
-- **전용 서버**는 `Engine/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderer` · `ISoundPlayer` · `IGameClientSubsystem` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
-- **게임 코드**는 `RHIEnums.h` 말고 `Engine/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.
+- **전용 서버**는 `Engine/Rendering/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderer` · `ISoundPlayer` · `IGameClientSubsystem` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
+- **게임 코드**는 `RHIEnums.h` 말고 `Engine/Rendering/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.
 - 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_WASM32` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `Game_<X>` · `Game_Server_<X>` · `Game_Client_<X>`.
 
 ### Locks, services, memory

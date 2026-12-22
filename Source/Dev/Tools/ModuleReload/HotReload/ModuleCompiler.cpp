@@ -13,7 +13,7 @@
 #include "Dev/Tools/DevToolsThreadAccess.h"
 #include "Dev/Tools/ModuleReload/HotReload/ModuleBuildWatch.h"
 
-#include "Engine/Config/GameSelection.h"
+#include "Engine/System/Config/GameSelection.h"
 
 namespace sw
 {

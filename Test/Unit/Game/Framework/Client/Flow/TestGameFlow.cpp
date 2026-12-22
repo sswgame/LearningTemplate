@@ -10,7 +10,7 @@
 #define SW_TEST_INTERNAL // 임시 콘텐츠 도메인 픽스처(`ScopedScratchDomain`)와 엔진 서비스를 직접 쓴다
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Scene/SceneSubsystem.h"
+#include "Engine/World/Scene/SceneSubsystem.h"
 #include "Engine/UI/Screen/UIGlobalCommandRegistrySubsystem.h"
 
 #include "Game/Framework/Client/Flow/GameSessionCommands.h"
@@ -22,7 +22,7 @@
 #include "Game/Framework/Runtime/Base/Save/SaveLock.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 
-#include "Unit/Engine/Content/ScopedScratchDomain.h"
+#include "Unit/Engine/Data/Content/ScopedScratchDomain.h"
 
 SW_TEST_FILE_BEGIN( TestGameFlow )
 

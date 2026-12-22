@@ -10,7 +10,7 @@
 #include "Core/Base/TypeAliases.h"
 
 #include "Engine/Audio/Component/AudioEmitterComponent.h"
-#include "Engine/Object/Component/VolumeShape.h"
+#include "Engine/World/Object/Component/VolumeShape.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

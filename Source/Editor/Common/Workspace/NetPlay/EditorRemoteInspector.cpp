@@ -8,7 +8,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Observability/DebugChannel.h"
+#include "Engine/Diagnostics/Observability/DebugChannel.h"
 
 #include <algorithm>
 

@@ -11,7 +11,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/String/formatString.h"
 
-#include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 

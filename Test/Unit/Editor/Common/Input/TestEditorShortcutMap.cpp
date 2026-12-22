@@ -12,10 +12,10 @@
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 
-#include "Engine/Input/InputSubsystem.h"
+#include "Engine/Platform/Input/InputSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
-#include "Unit/Engine/Input/InputTestUtil.h"
+#include "Unit/Engine/Platform/Input/InputTestUtil.h"
 
 SW_TEST_FILE_BEGIN( TestEditorShortcutMap )
 

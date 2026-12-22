@@ -11,14 +11,14 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Automation/IAutomationRuntime.h"
+#include "Dev/Engine/Diagnostics/Automation/IAutomationRuntime.h"
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 
 #include "Engine/Base/EngineFrameHooks.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/CoreSubsystems/EngineDevArguments.h"
-#include "Engine/Graphics/RHI/RHIBackendInfo.h"
-#include "Engine/Window/MainWindowSubsystem.h"
+#include "Engine/Platform/Window/MainWindowSubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/System/Subsystem/EngineDevArguments.h"
 
 #include <algorithm>
 

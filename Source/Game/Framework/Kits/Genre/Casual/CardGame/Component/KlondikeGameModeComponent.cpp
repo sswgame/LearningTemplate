@@ -3,8 +3,8 @@
 #include "Game/Framework/Kits/Genre/Casual/CardGame/Component/KlondikeGameModeComponent.h"
 
 #include "Engine/Base/FormatDesc.h"
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/Serializer/StateIO.h"
 
 namespace sw
 {

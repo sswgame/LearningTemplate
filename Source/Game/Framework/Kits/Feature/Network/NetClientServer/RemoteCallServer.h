@@ -35,7 +35,7 @@
 #include "Core/Event/EventBuffer.h"
 #include "Core/Time/TokenBucket.h"
 
-#include "Engine/Network/NetMessageBodyCodec.h"
+#include "Engine/Net/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 

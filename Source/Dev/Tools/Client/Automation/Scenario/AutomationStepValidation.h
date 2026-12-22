@@ -13,7 +13,7 @@
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
 
-#include "Dev/Engine/Automation/AutomationStepRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationStepRegistry.h"
 
 namespace sw
 {

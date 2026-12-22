@@ -30,7 +30,7 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Serialization/BitWriter.h"
 
-#include "Engine/Serialization/Layout/LayoutSerializer.h"
+#include "Engine/Data/Serialization/Layout/LayoutSerializer.h"
 
 #include "Game/Framework/Runtime/Online/Service/OnlineMethodTable.h"
 

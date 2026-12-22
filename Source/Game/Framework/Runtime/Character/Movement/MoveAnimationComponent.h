@@ -12,8 +12,8 @@
 #include "Core/Math/Radians.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/SceneTeleportCursor.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/SceneTeleportCursor.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

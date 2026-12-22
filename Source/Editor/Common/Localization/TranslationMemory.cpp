@@ -8,12 +8,12 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Content/AssetTypeRegistrar.h"
-#include "Engine/Localization/CultureInfo.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Text/Localization/CultureInfo.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

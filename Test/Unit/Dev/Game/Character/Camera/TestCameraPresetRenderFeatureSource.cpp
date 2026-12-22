@@ -4,9 +4,9 @@
 #include "Core/Registry/NamedEntryRegistry.h"
 #include "Core/Registry/RegistrationList.h"
 
-#include "Dev/Engine/Scene/SceneCookTransform.h"
+#include "Dev/Engine/World/Scene/SceneCookTransform.h"
 
-#include "Engine/Config/PackEngineSettings.h"
+#include "Engine/System/Config/PackEngineSettings.h"
 
 #include "Framework/TestCaseRegistration.h"
 

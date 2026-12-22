@@ -9,9 +9,9 @@
 #include "Core/Memory/Memory.h"
 
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Config/ServerConfig.h"
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/System/Config/ServerConfig.h"
 
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"

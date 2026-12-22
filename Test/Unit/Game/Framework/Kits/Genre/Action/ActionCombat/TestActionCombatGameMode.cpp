@@ -1,8 +1,8 @@
 // ActionCombatGameModeTest — 액션 컴뱃 디렉터의 입력 명령(`submitPlayerInput`)은 판이 열린 동안만 받는다: 열기 전에는 거절하고, 판을 열면 받는다(nogpu, 에셋 없음).
 #include "pch.h"
 
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
 
 #include "Game/Framework/Kits/Genre/Action/ActionCombat/Component/ActionCombatGameModeComponent.h"
 

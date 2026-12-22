@@ -7,8 +7,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Math/VectorMath.h"
 
-#include "Engine/Graphics/View/SceneViewQuery.h"
-#include "Engine/Physics/IPhysicsSceneFwd.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
+#include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
 namespace sw
 {

@@ -21,9 +21,9 @@
 
 #include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IModuleStateTable.h"
-#include "Engine/Launch/Engine.h"
-#include "Engine/Module/ModuleCatalog.h"
-#include "Engine/Module/ModuleLoaderSubsystem.h"
+#include "Engine/System/Launch/Engine.h"
+#include "Engine/System/Module/ModuleCatalog.h"
+#include "Engine/System/Module/ModuleLoaderSubsystem.h"
 
 namespace sw
 {

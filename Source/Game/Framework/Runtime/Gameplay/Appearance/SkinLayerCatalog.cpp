@@ -7,9 +7,9 @@
 #include "Core/Math/PackedValues.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Graphics/Texture/Texture2DAssetKind.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLFields.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLFields.h"
+#include "Engine/Rendering/Graphics/Texture/Texture2DAssetKind.h"
 
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"

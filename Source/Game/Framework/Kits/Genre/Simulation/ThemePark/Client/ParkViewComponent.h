@@ -16,9 +16,9 @@
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Input/Map/GameInputView.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Platform/Input/Map/GameInputView.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 #include "Game/Framework/Client/View/GameModeViewComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/MaterialTintCache.h"

@@ -4,7 +4,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Panels/Preferences/Model/PreferencesViewModel.h"
 
-#include "Engine/Module/ModuleCatalog.h"
+#include "Engine/System/Module/ModuleCatalog.h"
 
 #include "Framework/TestCaseRegistration.h"
 

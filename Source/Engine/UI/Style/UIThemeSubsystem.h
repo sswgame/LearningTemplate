@@ -11,9 +11,9 @@
 #include "Core/Subsystem/Subsystem.h"
 #include "Core/Subsystem/SubsystemSlot.h"
 
-#include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/EngineFwd.h"
 #include "Engine/Base/EngineSubsystemHost.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/Style/UIStyleSheetAssetKind.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"

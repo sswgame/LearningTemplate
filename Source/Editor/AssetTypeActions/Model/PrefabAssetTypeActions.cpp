@@ -7,7 +7,7 @@
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Asset/IEditorAssetTypeActions.h"
 
-#include "Engine/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
 
 namespace sw::editor
 {

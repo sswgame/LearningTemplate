@@ -2,7 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Online/LiveOps/Runtime/LiveOpsProtocol.h"
 
-#include "Engine/Serialization/Serializer/JSONSerializer.h"
+#include "Engine/Data/Serialization/Serializer/JSONSerializer.h"
 
 namespace sw
 {

@@ -18,7 +18,7 @@
 #include "Dev/Tools/ModuleReload/HotReload/ModuleShadowCopy.h"
 
 #include "Engine/Base/CommandletRegistration.h"
-#include "Engine/Config/GameSelection.h"
+#include "Engine/System/Config/GameSelection.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/ThreadTestAccess.h"

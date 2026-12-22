@@ -17,7 +17,7 @@
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
 
 namespace sw
 {

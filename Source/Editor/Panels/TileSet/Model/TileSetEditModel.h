@@ -15,7 +15,7 @@
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 
-#include "Engine/TileMap/TileSetAsset.h"
+#include "Engine/World/TileMap/TileSetAsset.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"
 

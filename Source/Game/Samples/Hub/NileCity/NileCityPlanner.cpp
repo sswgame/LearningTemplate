@@ -7,10 +7,10 @@
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
-#include "Engine/Serialization/Serializer/Archive.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
-#include "Engine/TileMap/TileMapXMLData.h"
+#include "Engine/Data/Serialization/Serializer/Archive.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
+#include "Engine/World/TileMap/TileMapXMLData.h"
 
 #include "Game/Framework/Kits/Genre/Strategy/CityBuilder/CitySimulation.h"
 #include "Game/Framework/Runtime/Base/GameData/GameDataXML.h"

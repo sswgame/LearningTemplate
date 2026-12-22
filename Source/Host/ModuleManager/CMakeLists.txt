@@ -5,7 +5,7 @@
 
 # ------------------------------------------------------------------------------
 # ModuleManager — 게임 호스트 루프(GameHostLoop) · 정적 적재기 · HostLaunch. 아래 층이 보는 창구(`IGameModuleLoader` · `IDevToolsModule` · `IHostModule` 등)는 Engine
-# (`Engine/Base/Module` · `Engine/Module`)에 있다. 플레이어 실행 파일(App)과 전용 서버(Server)가 같이 링크한다. include 경로는 `Host/ModuleManager/...` 다.
+# (`Engine/Base/Module` · `Engine/System/Module`)에 있다. 플레이어 실행 파일(App)과 전용 서버(Server)가 같이 링크한다. include 경로는 `Host/ModuleManager/...` 다.
 #
 # 개발 구성은 공유 라이브러리다. 핫 리로드 · 호스트 개발 계층(DevTools.dll 의 `Dev/Tools/ModuleReload` · `Dev/Tools/Host`)은 Engine 의 창구를 구현할 뿐 이 라이브러리를
 # 링크하지 않는다(`DynamicGameModuleLoader` · `EditorHostModule`). 부팅 열이 `IDevToolsModule` 로 받아 루프에 끼운다(언리얼 Core 의 ModuleManager 와 Developer 모듈 HotReload 자리).

@@ -14,7 +14,7 @@
 #include "Core/File/FileWritePolicy.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Engine/Content/AssetGUID.h"
+#include "Engine/Data/Content/AssetGUID.h"
 
 namespace sw
 {

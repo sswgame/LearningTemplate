@@ -1,12 +1,12 @@
 // ProfileCounterWatchesTest — 프로파일 감시 값(`Profile.Count` · `Profile.ScopeCalls`)이 등록되지 않은 이름을 0 으로 읽지 않는다(nogpu).
 #include "pch.h"
 
-#include "Dev/Engine/Automation/AutomationWatchRegistry.h"
+#include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry.h"
 
 #include "Core/Registry/RegistrationList.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"
 

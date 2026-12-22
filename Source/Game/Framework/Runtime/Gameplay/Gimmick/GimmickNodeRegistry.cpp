@@ -8,8 +8,8 @@
 
 #include "Engine/Base/EngineConstants.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
-#include "Engine/Curve/BlendCurve.h"
-#include "Engine/Serialization/XML/XMLReadUtil.h"
+#include "Engine/Data/Curve/BlendCurve.h"
+#include "Engine/Data/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickState.h"

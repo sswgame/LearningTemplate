@@ -21,12 +21,12 @@
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
-#include "Engine/Input/IInputDevice.h"
-#include "Engine/Input/Map/InputMap.h"
-#include "Engine/InputCore/GamepadButton.h"
-#include "Engine/InputCore/Key.h"
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Localization/TextFormatter.h"
+#include "Engine/Platform/Input/Core/GamepadButton.h"
+#include "Engine/Platform/Input/Core/Key.h"
+#include "Engine/Platform/Input/IInputDevice.h"
+#include "Engine/Platform/Input/Map/InputMap.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/Text/Localization/TextFormatter.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 

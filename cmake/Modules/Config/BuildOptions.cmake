@@ -32,7 +32,7 @@ if(SW_SHIPPING_BUILD AND NOT SW_STATIC_MODULES)
 	set(SW_STATIC_MODULES ON) # 캐시 값은 그대로 두고 같은 이름의 보통 변수로 가린다(AutoOption.cmake 와 같은 방식)
 endif()
 
-# 리눅스 클라이언트의 Wayland 창 계층(`Engine/Window/Linux/Wayland`). 켜면 wayland-client · wayland-cursor · xkbcommon · wayland-protocols ·
+# 리눅스 클라이언트의 Wayland 창 계층(`Engine/Platform/Window/Linux/Wayland`). 켜면 wayland-client · wayland-cursor · xkbcommon · wayland-protocols ·
 # wayland-scanner 가 모두 있어야 한다(없으면 구성이 선다). 실행에서 고르는 것은 환경 변수 `SW_WINDOW_BACKEND=wayland` 이다(기본은 X11).
 # 확인은 헤드리스 weston 이 있는 리눅스 환경에서만 한다 — 이 PC 에서는 리눅스 빌드를 하지 않는다.
 option(SW_ENABLE_WAYLAND "리눅스 클라이언트에 Wayland 창 계층을 짓는다" OFF)

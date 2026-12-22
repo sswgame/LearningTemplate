@@ -18,7 +18,7 @@
 
 #include "Editor/Common/Widgets/Model/EditorNodeGraphRules.h"
 
-#include "Engine/Asset/GraphCommentBox.h"
+#include "Engine/Data/Asset/GraphCommentBox.h"
 
 namespace ax::NodeEditor
 {

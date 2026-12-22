@@ -7652,12 +7652,12 @@
         "Source/Game/Framework/Runtime/Base/SQL",
         "Source/Game/Framework/Runtime/Online",
         "Source/Engine/Animation/Rig",
-        "Source/Engine/Physics",
-        "Source/Engine/Config/ServerConfig.h",
+        "Source/Engine/World/Physics",
+        "Source/Engine/System/Config/ServerConfig.h",
         "Source/Game/Framework/Runtime/Gameplay/Vehicle",
         "Source/Game/Framework/Kits/Genre/Casual/KartRacing",
         "Source/Game/Framework/Kits/Genre/RPG/OpenWorldWestern/Component",
-        "Source/Engine/Graphics/RHI",
+        "Source/Engine/Rendering/Graphics/RHI",
         "Source/Dev/Tools/Client/Render",
         "Scripts/lint/tests/test_tidy.py"
       ],
@@ -7678,8 +7678,8 @@
       "exceptPaths": [
         "Source/Core/Subsystem",
         "Source/Engine/Base",
-        "Source/Engine/Object",
-        "Source/Engine/Scene",
+        "Source/Engine/World/Object",
+        "Source/Engine/World/Scene",
         "Source/Host/ModuleManager",
         "Source/Game/Framework/Runtime/World",
         "Source/Game/Framework/Runtime/Base/Flow",
@@ -7694,8 +7694,8 @@
       "exceptPaths": [
         "Source/Core/Subsystem",
         "Source/Engine/Base",
-        "Source/Engine/Object",
-        "Source/Engine/Scene",
+        "Source/Engine/World/Object",
+        "Source/Engine/World/Scene",
         "Source/Host/ModuleManager",
         "Source/Game/Framework/Runtime/World",
         "Source/Game/Framework/Runtime/Base/Flow",
@@ -7723,8 +7723,8 @@
     "drain": {
       "paths": [
         "Source/Host/Server",
-        "Source/Engine/Server",
-        "Source/Engine/Config",
+        "Source/Engine/Net/Server",
+        "Source/Engine/System/Config",
         "Source/Game/Framework"
       ],
       "hint": "서버 드레인(쿠버네티스 drain) · 게임 수치 소모만 — 큐 비우기는 flush · poll · take"
@@ -7732,8 +7732,8 @@
     "drained": {
       "paths": [
         "Source/Host/Server",
-        "Source/Engine/Server",
-        "Source/Engine/Config",
+        "Source/Engine/Net/Server",
+        "Source/Engine/System/Config",
         "Source/Game/Framework"
       ],
       "hint": "서버 드레인(쿠버네티스 drain) · 게임 수치 소모만 — 큐 비우기는 flush · poll · take"
@@ -7741,8 +7741,8 @@
     "draining": {
       "paths": [
         "Source/Host/Server",
-        "Source/Engine/Server",
-        "Source/Engine/Config",
+        "Source/Engine/Net/Server",
+        "Source/Engine/System/Config",
         "Source/Game/Framework"
       ],
       "hint": "서버 드레인(쿠버네티스 drain) · 게임 수치 소모만 — 큐 비우기는 flush · poll · take"
@@ -7881,8 +7881,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework",
-        "Source/Engine/Physics",
-        "Source/Engine/Character",
+        "Source/Engine/World/Physics",
+        "Source/Engine/World/Character",
         "Source/Core/File",
         "Source/Foundation/File",
         "Source/Core/Diagnostics"
@@ -7895,8 +7895,8 @@
         "Source/Game/Framework/Kits/Genre",
         "Source/Dev/Features",
         "Source/Game/Framework",
-        "Source/Engine/Physics",
-        "Source/Engine/Character",
+        "Source/Engine/World/Physics",
+        "Source/Engine/World/Character",
         "Source/Core/File",
         "Source/Foundation/File",
         "Source/Core/Diagnostics"
@@ -7908,8 +7908,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework",
-        "Source/Engine/Physics",
-        "Source/Engine/Character",
+        "Source/Engine/World/Physics",
+        "Source/Engine/World/Character",
         "Source/Core/File",
         "Source/Foundation/File",
         "Source/Core/Diagnostics"
@@ -7921,8 +7921,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework",
-        "Source/Engine/Physics",
-        "Source/Engine/Character",
+        "Source/Engine/World/Physics",
+        "Source/Engine/World/Character",
         "Source/Core/File",
         "Source/Foundation/File",
         "Source/Core/Diagnostics"
@@ -7934,8 +7934,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework",
-        "Source/Engine/Physics",
-        "Source/Engine/Character",
+        "Source/Engine/World/Physics",
+        "Source/Engine/World/Character",
         "Source/Core/File",
         "Source/Foundation/File",
         "Source/Core/Diagnostics"
@@ -7947,8 +7947,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework",
-        "Source/Engine/Physics",
-        "Source/Engine/Character",
+        "Source/Engine/World/Physics",
+        "Source/Engine/World/Character",
         "Source/Core/File",
         "Source/Foundation/File",
         "Source/Core/Diagnostics"
@@ -7960,8 +7960,8 @@
         "Source/Game/Samples",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Framework",
-        "Source/Engine/Physics",
-        "Source/Engine/Character",
+        "Source/Engine/World/Physics",
+        "Source/Engine/World/Character",
         "Source/Core/File",
         "Source/Foundation/File",
         "Source/Core/Diagnostics"
@@ -8008,10 +8008,10 @@
     },
     "resource": {
       "paths": [
-        "Source/Engine/Graphics",
-        "Source/Engine/GraphicsCore",
-        "Source/Engine/Renderer",
-        "Source/Engine/Window",
+        "Source/Engine/Rendering/Graphics",
+        "Source/Engine/Rendering/Graphics/Core",
+        "Source/Engine/Rendering/Renderer",
+        "Source/Engine/Platform/Window",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Samples",
         "Source/Dev/Tools/Client/Render",
@@ -8024,10 +8024,10 @@
     },
     "resources": {
       "paths": [
-        "Source/Engine/Graphics",
-        "Source/Engine/GraphicsCore",
-        "Source/Engine/Renderer",
-        "Source/Engine/Window",
+        "Source/Engine/Rendering/Graphics",
+        "Source/Engine/Rendering/Graphics/Core",
+        "Source/Engine/Rendering/Renderer",
+        "Source/Engine/Platform/Window",
         "Source/Game/Framework/Kits/Genre",
         "Source/Game/Samples",
         "Source/Dev/Tools/Client/Render",
@@ -8104,7 +8104,7 @@
     },
     "stamp": {
       "paths": [
-        "Source/Engine/Environment/Surface",
+        "Source/Engine/World/Environment/Surface",
         "Source/Game/Framework/Runtime/Gameplay/Zone/ZoneModules.cpp",
         "cmake"
       ],
@@ -8112,7 +8112,7 @@
     },
     "stamps": {
       "paths": [
-        "Source/Engine/Environment/Surface",
+        "Source/Engine/World/Environment/Surface",
         "cmake",
         "Source/Dev/Tools/Automation/Watches/EnvironmentWatches.cpp"
       ],
@@ -8121,14 +8121,14 @@
     },
     "stamped": {
       "paths": [
-        "Source/Engine/Environment/Surface",
+        "Source/Engine/World/Environment/Surface",
         "cmake"
       ],
       "hint": "칠하기 Stamp(Environment/Surface) · 빌드 완료 표지 파일 stamp(cmake)만 — 내용 해시는 Digest, 크기 · 시각은 Stat, 표시하기는 mark · touch"
     },
     "uuid": {
       "paths": [
-        "Source/Engine/Graphics/RHI/DX"
+        "Source/Engine/Rendering/Graphics/RHI/DX"
       ],
       "hint": "128 비트 고유 값은 GUID 하나(sw::GUID · AssetGUID, 언리얼 FGuid) — MSVC __declspec( uuid ) 만"
     },
@@ -8184,8 +8184,8 @@
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Framework/Runtime/Online",
         "Source/Programs/OnlineLoadBot",
-        "Source/Engine/Server",
-        "Test/Unit/Engine/Config/TestServerConfig.cpp",
+        "Source/Engine/Net/Server",
+        "Test/Unit/Engine/System/Config/TestServerConfig.cpp",
         "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
         "Source/Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
@@ -8197,7 +8197,7 @@
         "Source/Dev/Tools/Cook/PackCooker.cpp",
         "Source/Dev/Tools/Cook/SceneCooker.cpp",
         "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
-        "Test/Unit/Engine/Content/TestMountedDiskDomain.cpp"
+        "Test/Unit/Engine/Data/Content/TestMountedDiskDomain.cpp"
       ],
       "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
     },
@@ -8206,8 +8206,8 @@
         "Source/Game/Framework/Kits/Feature/Online",
         "Source/Game/Framework/Runtime/Online",
         "Source/Programs/OnlineLoadBot",
-        "Source/Engine/Server",
-        "Test/Unit/Engine/Config/TestServerConfig.cpp",
+        "Source/Engine/Net/Server",
+        "Test/Unit/Engine/System/Config/TestServerConfig.cpp",
         "Source/Game/Samples/Hub/Online",
         "Source/Host/Server",
         "Source/Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.cpp",
@@ -8219,7 +8219,7 @@
         "Source/Dev/Tools/Cook/PackCooker.cpp",
         "Source/Dev/Tools/Cook/SceneCooker.cpp",
         "Source/Editor/Panels/BugReport/Model/BugReportViewModel.cpp",
-        "Test/Unit/Engine/Content/TestMountedDiskDomain.cpp"
+        "Test/Unit/Engine/Data/Content/TestMountedDiskDomain.cpp"
       ],
       "hint": "파일 시스템은 folder 하나(낱말 통일 — 쓰는 곳이 많은 Folder). Directory 는 서버 목록 서비스(ServerDirectory — 언리얼 서버 디렉터리 서비스 자리)와 Windows PE 이미지 데이터 디렉터리(ModuleLibraryPatch)만 · 같은 함수에 folder 이름이 이미 있는 지역 이름 파일(경로 목록 끝 9 개 — 겹침을 풀며 folder 로)"
     },
@@ -8242,13 +8242,13 @@
     },
     "src": {
       "paths": [
-        "Source/Engine/GraphicsCore/RenderState.h"
+        "Source/Engine/Rendering/Graphics/Core/RenderState.h"
       ],
       "hint": "줄임말은 풀어 쓴다(source) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
     "dst": {
       "paths": [
-        "Source/Engine/GraphicsCore/RenderState.h"
+        "Source/Engine/Rendering/Graphics/Core/RenderState.h"
       ],
       "hint": "줄임말은 풀어 쓴다(destination) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },
@@ -8291,7 +8291,7 @@
     "ptr": {
       "paths": [
         "Source/Core/Memory/Memory.h",
-        "Source/Engine/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
+        "Source/Engine/Rendering/Graphics/Shader/Reflection/ShaderReflectionUtil.h"
       ],
       "hint": "줄임말은 풀어 쓴다(pointer) — 표준 · 바깥 철자(std 별칭 · ImGui · SPIR-V · 블렌드 계수 · D-Bus)와 테스트 매크로 · 서식 도우미 Fmt 가 든 파일만(낱말 통일 줄임말)"
     },

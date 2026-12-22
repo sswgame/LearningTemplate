@@ -11,10 +11,10 @@
     #include "Editor/Common/Backend/ImGuiKeyForward.h"
     #include "Editor/Common/Backend/Platform/ImGuiLinuxPlatformBackendBase.h"
 
-    #include "Engine/InputCore/InputKeyTable.h"
-    #include "Engine/Window/GenericWindow.h"
-    #include "Engine/Window/NativeWindowEvent.h"
-    #include "Engine/Window/WindowMonitor.h"
+    #include "Engine/Platform/Input/Core/InputKeyTable.h"
+    #include "Engine/Platform/Window/GenericWindow.h"
+    #include "Engine/Platform/Window/NativeWindowEvent.h"
+    #include "Engine/Platform/Window/WindowMonitor.h"
 
     #include <imgui.h>
     #include <X11/cursorfont.h>

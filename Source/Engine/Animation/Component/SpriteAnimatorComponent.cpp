@@ -9,11 +9,11 @@
 #include "Engine/Animation/Graph/AnimationGraphAsset.h"
 #include "Engine/Animation/IAnimationNotifyListener.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/GameObject/Tick/TickContext.h"
-#include "Engine/Visual/2D/Sprite/SpriteClipAsset.h"
-#include "Engine/Visual/2D/SpriteComponent.h"
+#include "Engine/Rendering/Visual/2D/Sprite/SpriteClipAsset.h"
+#include "Engine/Rendering/Visual/2D/SpriteComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
 namespace sw
 {

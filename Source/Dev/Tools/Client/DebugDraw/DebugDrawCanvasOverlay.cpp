@@ -9,10 +9,10 @@
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/Canvas/CanvasDrawList.h"
-#include "Engine/Graphics/Canvas/CanvasOverlays.h"
-#include "Engine/Graphics/Canvas/CanvasPainter.h"
-#include "Engine/Graphics/View/SceneViewQuery.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasDrawList.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasOverlays.h"
+#include "Engine/Rendering/Graphics/Canvas/CanvasPainter.h"
+#include "Engine/Rendering/Graphics/View/SceneViewQuery.h"
 #include "Engine/Text/FontSubsystem.h"
 
 namespace sw

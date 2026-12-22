@@ -8,8 +8,8 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Object/Component/Component.h"
-#include "Engine/Object/Component/TagContainer.h"
+#include "Engine/World/Object/Component/Component.h"
+#include "Engine/World/Object/Component/TagContainer.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

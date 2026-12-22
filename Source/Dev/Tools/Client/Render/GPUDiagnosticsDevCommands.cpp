@@ -13,13 +13,13 @@
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Graphics/Debug/GPUPixelInspectorSubsystem.h"
-#include "Engine/Profiling/FrameProfilerSubsystem.h"
-#include "Engine/Renderer/Debug/RenderDebugRegistrySubsystem.h"
-#include "Engine/Renderer/Frame/Timeline/GPUTimingRow.h"
+#include "Engine/Diagnostics/Profiling/FrameProfilerSubsystem.h"
+#include "Engine/Rendering/Graphics/Debug/GPUPixelInspectorSubsystem.h"
+#include "Engine/Rendering/Renderer/Debug/RenderDebugRegistrySubsystem.h"
+#include "Engine/Rendering/Renderer/Frame/Timeline/GPUTimingRow.h"
 
 namespace sw
 {

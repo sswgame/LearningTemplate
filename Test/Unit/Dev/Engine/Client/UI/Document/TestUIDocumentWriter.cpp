@@ -3,8 +3,8 @@
 
 #include "Dev/Engine/Client/UI/Document/UIDocumentWriter.h"
 
-#include "Engine/Serialization/Compose/AssetComposer.h"
-#include "Engine/Serialization/Compose/AssetTags.h"
+#include "Engine/Data/Serialization/Compose/AssetComposer.h"
+#include "Engine/Data/Serialization/Compose/AssetTags.h"
 #include "Engine/UI/Document/UIDocumentAsset.h"
 #include "Engine/UI/Document/UIDocumentCacheSubsystem.h"
 #include "Engine/UI/Screen/UIScreen.h"

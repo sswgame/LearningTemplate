@@ -9,7 +9,7 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 #include "Engine/UI/WidgetTree/Widget.h"
 #include "Engine/UI/Widgets/UIBrush.h"
 

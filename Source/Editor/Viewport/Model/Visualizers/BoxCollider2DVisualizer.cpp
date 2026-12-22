@@ -8,9 +8,9 @@
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerDrawList.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerGeometryUtil.h"
 
-#include "Engine/Localization/LocalizedText.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Physics/Component/BoxCollider2DComponent.h"
+#include "Engine/Text/Localization/LocalizedText.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Physics/Component/BoxCollider2DComponent.h"
 
 namespace sw::editor
 {

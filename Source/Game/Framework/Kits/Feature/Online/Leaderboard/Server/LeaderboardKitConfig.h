@@ -8,7 +8,7 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Asset/AssetRef.h"
+#include "Engine/Data/Asset/AssetRef.h"
 
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardCatalog.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"

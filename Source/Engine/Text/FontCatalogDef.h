@@ -11,9 +11,9 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Content/AssetID.h"
-#include "Engine/Serialization/XML/ReflectedXMLFile.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Data/Content/AssetID.h"
+#include "Engine/Data/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Text/FontFaceMetrics.h"
 #include "Engine/Text/GlyphAtlas.h"
 

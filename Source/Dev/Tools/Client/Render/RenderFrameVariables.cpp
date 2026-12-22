@@ -7,7 +7,7 @@
 
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 
-#include "Engine/Renderer/Frame/Packet/RenderFrameSettings.h"
+#include "Engine/Rendering/Renderer/Frame/Packet/RenderFrameSettings.h"
 
 namespace sw
 {

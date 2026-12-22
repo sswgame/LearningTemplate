@@ -5,14 +5,14 @@
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Engine/Asset/AssetManager.h"
-#include "Engine/Asset/AssetRef.h"
-#include "Engine/Behavior/ActionRegistry.h"
-#include "Engine/Object/Component/SceneComponent.h"
-#include "Engine/Object/GameObject/GameObject.h"
-#include "Engine/Object/GameObject/GameObjectManager.h"
-#include "Engine/Object/Prefab/PrefabAsset.h"
-#include "Engine/Object/Prefab/PrefabCache.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/AssetRef.h"
+#include "Engine/Gameplay/Behavior/ActionRegistry.h"
+#include "Engine/World/Object/Component/SceneComponent.h"
+#include "Engine/World/Object/GameObject/GameObject.h"
+#include "Engine/World/Object/GameObject/GameObjectManager.h"
+#include "Engine/World/Object/Prefab/PrefabAsset.h"
+#include "Engine/World/Object/Prefab/PrefabCache.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 

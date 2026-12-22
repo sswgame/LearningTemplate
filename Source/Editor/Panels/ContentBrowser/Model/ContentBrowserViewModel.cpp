@@ -26,10 +26,10 @@
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFavorite.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserFileDropRules.h"
 
-#include "Engine/Config/GameConfig.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Serialization/Pack/ContentPackManifest.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
+#include "Engine/System/Config/GameConfig.h"
 
 // ContentBrowserImportQueue
 // ContentBrowserTypeFilter

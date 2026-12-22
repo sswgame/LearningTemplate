@@ -2,8 +2,8 @@
 
 #include "Engine/UI/Menu/SettingsConfirmScreen.h"
 
+#include "Engine/Gameplay/UserSettings/UserSettingsSubsystem.h"
 #include "Engine/UI/UISubsystem.h"
-#include "Engine/UserSettings/UserSettingsSubsystem.h"
 
 namespace sw
 {

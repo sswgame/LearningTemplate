@@ -17,7 +17,7 @@
 
 #include "Engine/Audio/Interface/ISoundPlayer.h"
 #include "Engine/Base/EngineSubsystemHost.h"
-#include "Engine/Config/EngineConfig.h"
+#include "Engine/System/Config/EngineConfig.h"
 #include "Engine/UI/Interface/ISubtitleSink.h"
 #include "Engine/UI/Screen/UIOwnedScreen.h"
 #include "Engine/UI/Screen/UIScreenDef.h"

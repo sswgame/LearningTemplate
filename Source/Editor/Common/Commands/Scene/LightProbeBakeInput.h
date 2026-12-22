@@ -20,10 +20,10 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Environment/Sky/SkyGradient.h"
-#include "Engine/Graphics/Lighting/LightProbeGrid.h"
-#include "Engine/Graphics/Shader/Binding/GPULight.h"
-#include "Engine/Physics/IPhysicsSceneFwd.h"
+#include "Engine/Rendering/Graphics/Lighting/LightProbeGrid.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/GPULight.h"
+#include "Engine/World/Environment/Sky/SkyGradient.h"
+#include "Engine/World/Physics/IPhysicsSceneFwd.h"
 
 namespace sw
 {

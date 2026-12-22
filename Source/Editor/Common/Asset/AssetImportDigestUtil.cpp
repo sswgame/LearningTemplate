@@ -25,14 +25,14 @@
 #include "Editor/Common/Asset/ImportedAssetStore.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Asset/Cook/CookRecord.h"
 #include "Engine/Base/PathRemoval.h"
-#include "Engine/Content/AssetGUID.h"
-#include "Engine/Content/AssetIDKey.h"
-#include "Engine/Content/AssetIndex.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/ContentHash.h"
-#include "Engine/Serialization/Reference/AssetDatabase.h"
+#include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Content/AssetGUID.h"
+#include "Engine/Data/Content/AssetIDKey.h"
+#include "Engine/Data/Content/AssetIndex.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/ContentHash.h"
+#include "Engine/Data/Serialization/Reference/AssetDatabase.h"
 
 namespace sw::editor
 {

@@ -13,14 +13,14 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
+#include "Dev/Engine/System/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemoryExportSubsystem.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotExport.h"
 #include "Dev/Tools/Profiling/Memory/MemorySnapshotSources.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Profiling/MemoryBudgetMonitor.h"
+#include "Engine/Diagnostics/Profiling/MemoryBudgetMonitor.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
 
 namespace sw
 {

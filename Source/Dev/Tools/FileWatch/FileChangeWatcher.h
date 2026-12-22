@@ -25,7 +25,7 @@
 
 #include "Dev/Tools/FileWatch/FileWatcher.h"
 
-#include "Engine/Config/ConfigFileID.h"
+#include "Engine/System/Config/ConfigFileID.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

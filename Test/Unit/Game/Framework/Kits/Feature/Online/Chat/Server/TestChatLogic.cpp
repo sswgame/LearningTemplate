@@ -7,7 +7,7 @@
 #include "Core/String/fixed_string.h"
 #include "Core/Time/IClock.h"
 
-#include "Engine/Observability/MetricRegistry.h"
+#include "Engine/Diagnostics/Observability/MetricRegistry.h"
 
 #include "Game/Framework/Kits/Feature/Online/Chat/Runtime/ChatProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Chat/Server/ChatKitConfig.h"

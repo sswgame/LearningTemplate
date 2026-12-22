@@ -3,8 +3,8 @@
 
 #include "Dev/Tools/Client/Cook/ShaderBatchCooker.h"
 
-#include "Engine/Config/ConfigSubsystem.h"
-#include "Engine/Graphics/Shader/Compile/ShaderCooker.h"
+#include "Engine/System/Config/ConfigSubsystem.h"
+#include "Engine/Rendering/Graphics/Shader/Compile/ShaderCooker.h"
 
 #include "Framework/TestCaseRegistration.h"
 

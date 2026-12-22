@@ -16,9 +16,9 @@
 #include "Core/Subsystem/SubsystemSlot.h"
 
 #include "Engine/Animation/Rig/RigNode.h"
-#include "Engine/Asset/Cache/SharedAssetCache.h"
 #include "Engine/Base/EngineFwd.h"
-#include "Engine/Content/AssetTypeRegistry.h"
+#include "Engine/Data/Asset/Cache/SharedAssetCache.h"
+#include "Engine/Data/Content/AssetTypeRegistry.h"
 
 namespace sw
 {

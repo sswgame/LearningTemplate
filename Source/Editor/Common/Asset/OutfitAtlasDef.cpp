@@ -20,16 +20,16 @@
 #include "Editor/Common/Asset/Texture/TextureImportConfig.h"
 #include "Editor/Common/Asset/Texture/TextureImporter.h"
 
-#include "Engine/Asset/Cook/CookRecord.h"
-#include "Engine/Character/CharacterDataReader.h"
-#include "Engine/Character/Fit/CharacterMeshUtil.h"
-#include "Engine/Content/AssetIO.h"
-#include "Engine/Content/AssetPaths.h"
-#include "Engine/Content/CookCodeDigest.h"
-#include "Engine/Graphics/Mesh/Mesh.h"
-#include "Engine/Graphics/Mesh/MeshAssetFormat.h"
-#include "Engine/Graphics/Texture/TextureFormatFamily.h"
-#include "Engine/Serialization/XML/XMLDocument.h"
+#include "Engine/Data/Asset/Cook/CookRecord.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetPaths.h"
+#include "Engine/Data/Content/CookCodeDigest.h"
+#include "Engine/Data/Serialization/XML/XMLDocument.h"
+#include "Engine/Rendering/Graphics/Mesh/Mesh.h"
+#include "Engine/Rendering/Graphics/Mesh/MeshAssetFormat.h"
+#include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
+#include "Engine/World/Character/CharacterDataReader.h"
+#include "Engine/World/Character/Fit/CharacterMeshUtil.h"
 
 namespace sw::editor
 {

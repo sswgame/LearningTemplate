@@ -1,0 +1,806 @@
+#include "pch.h"
+
+#include "Engine/Rendering/Graphics/Texture/Texture2D.h"
+
+#include "Core/Log/LogOnce.h"
+#include "Core/Math/MathUtil.h"
+#include "Core/Memory/Memory.h"
+
+#include "Engine/Base/EngineSubsystems.h"
+#include "Engine/Data/Asset/AssetLoadScope.h"
+#include "Engine/Data/Asset/AssetManager.h"
+#include "Engine/Data/Asset/Image/DDSFormat.h"
+#include "Engine/Data/Asset/Image/DDSLoader.h"
+#include "Engine/Data/Asset/Image/TextureMipLayout.h"
+#include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Data/Content/AssetTypeRegistrar.h"
+#include "Engine/Rendering/Graphics/RHI/IRHICommandList.h"
+#include "Engine/Rendering/Graphics/RHI/IRHIDevice.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/Rendering/Graphics/RHI/Transfer/RHITransferUtil.h"
+#include "Engine/Rendering/Graphics/Shader/Binding/ShaderBindingSlots.h"
+#include "Engine/Rendering/Graphics/Texture/TextureCache.h"
+#include "Engine/Rendering/Graphics/Texture/TextureFormatFamily.h"
+
+namespace sw
+{
+    namespace
+    {
+        struct Texture2DInternal
+        {
+            /** @brief 텍스처 캐시가 장치에 맞춰 고른 형식 변형 접미사입니다. 엔진 서비스가 없는 도구 · 테스트는 빈 글(원본 그대로)입니다. */
+            static string findFormatVariantSuffix()
+            {
+                const TextureCache* const pTextures = AssetManager::findAssetCache<TextureCache>( engine::findSubsystem<AssetManager>() );
+                return pTextures != nullptr ? pTextures->getFormatVariantSuffix() : string{};
+            }
+
+            /** @brief @p ticket 의 전송을 `Block` 이면 끝날 때까지 기다리고, `Poll` 이면 한 번 묻습니다. */
+            static AsyncLoadState awaitTransfer( IRHIDevice& device, RHITransferTicket ticket, AsyncWait asyncWait )
+            {
+                if ( asyncWait == AsyncWait::Block )
+                    return RHITransferUtil::waitForTransfer( device, ticket ) ? AsyncLoadState::Ready : AsyncLoadState::Failed;
+                return device.pollTransfer( ticket );
+            }
+
+            /** @brief 블로킹 헬퍼의 뒷단입니다. 1단계 결과 @p step 이 `Submitted` 이면 끝날 때까지 기다려 `Ready` 인지 돌려줍니다(비동기 로드는 같은 두 단계를 프레임에 나눠 한다 — `TextureLoadOperation`). */
+            static bool finishBlocking( Texture2D& texture, IRHIDevice* pDevice, Texture2DUploadStep step )
+            {
+                return step == Texture2DUploadStep::Submitted && texture.finishUpload( pDevice, AsyncWait::Block ) == AsyncLoadState::Ready;
+            }
+
+            /** @brief 밉 @p firstMip 부터 올렸을 때 품질이 버리는 밉(@p qualityMipDrop)보다 위라서 아직 GPU 에 없는 밉 수입니다(내리기가 아니면 0). */
+            static uint32 computeStreamedMipCount( const TextureMipLayout& layout, uint32 firstMip, int32 qualityMipDrop )
+            {
+                const uint32 qualityFirstMip = Texture2D::computeUpgradeFirstMip( layout, qualityMipDrop );
+                return firstMip > qualityFirstMip ? firstMip - qualityFirstMip : 0u;
+            }
+
+            /** @brief @p pTexture 가 표시 신호 렌더 타깃이면 머티리얼 번호 @p index 에 표지를 얹습니다(`Texture2D::getMaterialTextureIndex`). */
+            static uint32 markDisplaySignal( uint32 index, const Texture2D* pTexture )
+            {
+                return pTexture != nullptr && pTexture->isDisplaySignal() ? index | shaderslot::kMaterialTextureDisplaySignalBit : index;
+            }
+        };
+    } // namespace
+
+    SW_ASSET_TYPE( Texture, Texture2D::kAssetType );
+
+    Texture2D::Texture2D()
+        : _pDevice{ nullptr }
+        , _path{}
+        , _handle{ nullptr }
+        , _srv{ kInvalidDescriptorIndex }
+        , _width{ 0 }
+        , _height{ 0 }
+        , _mipCount{ 0 }
+        , _streamedMipCount{ 0 }
+        , _format{ RHIFormat::Unknown }
+        , _bRenderTarget{ SW_FALSE }
+    {
+    }
+
+    Texture2D::~Texture2D()
+    {
+        if ( getHandle() != nullptr )
+            SW_LOG_WARNING_ID( "Texture.DestroyedWhileLive", "Texture2D '%#' destroyed with a live GPU texture — call releaseRHI first.", _path.c_str() );
+    }
+
+    RHIFormat Texture2D::toRHIFormatFromDXGI( uint32 dxgiFormat )
+    {
+        const DDSFormatRow* const pRow = DDSFormat::findRow( dxgiFormat );
+        return pRow != nullptr ? pRow->_format : RHIFormat::Unknown;
+    }
+
+    bool Texture2D::expandToFourChannels( const DDSImageData& image, DDSImageData& outImage )
+    {
+        constexpr uint32 kSourceTexelBytes = 12;
+        constexpr uint32 kTargetTexelBytes = 16;
+        if ( toRHIFormatFromDXGI( image._dxgiFormat ) != RHIFormat::R32G32B32_FLOAT || image._bytes.size() % kSourceTexelBytes != 0 )
+            return false;
+        const size_t      texelCount = image._bytes.size() / kSourceTexelBytes;
+        constexpr float32 kOne       = 1.0f;
+        DDSImageData      expanded   = image;
+        expanded._dxgiFormat         = DDSFormat::kDXGIFormatR32G32B32A32Float;
+        expanded._bytes.resize( texelCount * kTargetTexelBytes );
+        for ( size_t texel = 0; texel < texelCount; ++texel )
+        {
+            Memory::copy( expanded._bytes.data() + texel * kTargetTexelBytes, image._bytes.data() + texel * kSourceTexelBytes, kSourceTexelBytes );
+            Memory::copy( expanded._bytes.data() + texel * kTargetTexelBytes + kSourceTexelBytes, &kOne, sizeof( kOne ) );
+        }
+        outImage = std::move( expanded );
+        return true;
+    }
+
+    const DDSImageData& Texture2D::selectDeviceImage( const IRHIDevice& device, const DDSImageData& image, DDSImageData& outExpanded )
+    {
+        const bool bNeedsExpansion = toRHIFormatFromDXGI( image._dxgiFormat ) == RHIFormat::R32G32B32_FLOAT && device.supportsTextureFormat( RHIFormat::R32G32B32_FLOAT ) == false;
+        return bNeedsExpansion && expandToFourChannels( image, outExpanded ) ? outExpanded : image;
+    }
+
+    Texture2DMipDrop Texture2D::computeMipDrop( RHIFormat format, uint32 width, uint32 height, uint32 mipCount, int32 requestedDrop )
+    {
+        Texture2DMipDrop         drop{};
+        const RHIFormatBlockInfo block = RHIFormatInfo::getBlockInfo( format );
+        while ( static_cast<int32>( drop._mipCount ) < requestedDrop && drop._mipCount + 1 < mipCount )
+        {
+            const uint32 nextWidth     = MathUtil::getMipExtent( width, drop._mipCount + 1 );
+            const uint32 nextHeight    = MathUtil::getMipExtent( height, drop._mipCount + 1 );
+            const bool   bLargeEnough  = nextWidth >= kMinMipDropExtent && nextHeight >= kMinMipDropExtent;
+            const bool   bBlockAligned = nextWidth % block._blockWidth == 0 && nextHeight % block._blockHeight == 0;
+            if ( bLargeEnough == false || bBlockAligned == false )
+                break;
+            RHITextureMipSpan span{};
+            if ( RHITextureMipSpan::computeLayout( format, width, height, drop._mipCount, span ) == false )
+                break;
+            drop._skippedBytes += span._sizeBytes;
+            ++drop._mipCount;
+        }
+        return drop;
+    }
+
+    bool Texture2D::loadFromAsset( IRHIDevice* pDevice, const AssetID& assetID, int32 qualityMipDrop )
+    {
+        const string_view relativePath = assetID.view();
+        if ( pDevice == nullptr || relativePath.empty() )
+            return false;
+        DDSImageData image;
+        if ( readImage( assetID, image ) == false )
+            return false;
+        return loadFromImage( pDevice, relativePath, image, TextureResidency::Full, qualityMipDrop );
+    }
+
+    bool Texture2D::readImage( const AssetID& assetID, DDSImageData& outImage )
+    {
+        const string_view relativePath = assetID.view();
+        AssetLoadScope    loadScope( kAssetType.getNameText(), relativePath );
+        if ( DDSLoader::loadFromAsset( AssetID{ findReadPath( assetID ) }, outImage ) == false || outImage.isValid() == false )
+        {
+            SW_LOG_ERROR_ID( "Texture.LoadFailed", "Texture2D: failed to load '%#'", relativePath );
+            return false;
+        }
+        if ( toRHIFormatFromDXGI( outImage._dxgiFormat ) == RHIFormat::Unknown )
+        {
+            SW_LOG_ERROR_ID( "Texture.UnsupportedFormat", "Texture2D: '%#' uses DXGI format %# which RHIFormat does not cover yet", relativePath, outImage._dxgiFormat );
+            return false;
+        }
+        if ( outImage._depth > 1 || outImage._layerCount > 1 )
+        {
+            SW_LOG_ERROR_ID( "Texture.NotTwoDimensional", "Texture2D: '%#' is a volume/array/cube texture (depth=%#, layers=%#) — only 2D is supported", relativePath,
+                             outImage._depth, outImage._layerCount );
+            return false;
+        }
+        loadScope.setBytes( outImage._bytes.size() );
+        loadScope.setSucceeded();
+        return true;
+    }
+
+    string Texture2D::findReadPath( const AssetID& assetID )
+    {
+        // 이 장치가 고른 형식 변형이 쿠킹돼 있으면 그것을 읽는다. 접미사가 비면(BC — 데스크톱) 파일을 묻지도 않아 지금까지와 같은 길이다. 변형이 없는 파일(원본 없는 손 DDS)은 그대로 읽고, 장치가 못 쓰는 형식이면 `createTexture` 가 오류로 멈춘다.
+        const string_view relativePath = assetID.view();
+        const string      formatSuffix = Texture2DInternal::findFormatVariantSuffix();
+        const string      variantPath  = formatSuffix.empty() ? string{} : TextureFormatFamily::makeVariantPath( relativePath, formatSuffix );
+        const bool        bReadVariant = variantPath.empty() == false && AssetIO::hasAsset( AssetID{ variantPath } );
+        return bReadVariant ? variantPath : string{ relativePath };
+    }
+
+    TextureMipLayout Texture2D::makeMipLayout( const DDSImageData& image )
+    {
+        TextureMipLayout layout;
+        layout._dxgiFormat     = image._dxgiFormat;
+        const RHIFormat format = toRHIFormatFromDXGI( image._dxgiFormat );
+        uint64          offset = image._dataOffset;
+        const uint32    count  = image._mipCount > 0 ? image._mipCount : 1;
+        for ( uint32 mip = 0; mip < count; ++mip )
+        {
+            RHITextureMipSpan span{};
+            if ( RHITextureMipSpan::computeLayout( format, image._width, image._height, mip, span ) == false )
+                break; // `readImage` 가 형식을 걸렀다 — 여기서 멈추면 밉 수가 줄어 올리기가 범위를 거절한다
+            TextureMipLayout::MipRange range;
+            range._offset = offset;
+            range._size   = span._sizeBytes;
+            range._width  = span._width;
+            range._height = span._height;
+            offset += span._sizeBytes;
+            layout._listMip.push_back( range );
+        }
+        return layout;
+    }
+
+    uint32 Texture2D::computeUpgradeFirstMip( const TextureMipLayout& layout, int32 qualityMipDrop )
+    {
+        if ( layout._listMip.empty() )
+            return 0;
+        const TextureMipLayout::MipRange& top = layout._listMip.front();
+        return computeMipDrop( toRHIFormatFromDXGI( layout._dxgiFormat ), top._width, top._height, static_cast<uint32>( layout._listMip.size() ), qualityMipDrop )._mipCount;
+    }
+
+    uint32 Texture2D::getFirstResidentMip( const TextureMipLayout& layout ) const
+    {
+        return static_cast<uint32>( layout._listMip.size() ) - _mipCount;
+    }
+
+    uint32 Texture2D::computeResidentFirstMip( const TextureMipLayout& layout )
+    {
+        return computeUpgradeFirstMip( layout, static_cast<int32>( layout._listMip.size() ) ); // 밉 수만큼 버리라고 하면 버릴 수 있는 만큼 버린다
+    }
+
+    Texture2DUploadStep Texture2D::beginUploadTail( IRHIDevice* pDevice, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& tailBytes,
+                                                    int32 qualityMipDrop, AsyncWait asyncWait )
+    {
+        const bool bNoSource = pDevice == nullptr || relativePath.empty();
+        if ( bNoSource || firstMip >= layout._listMip.size() )
+            return Texture2DUploadStep::Failed;
+        if ( clearForNewUpload( pDevice ) == false )
+            return Texture2DUploadStep::AlreadyResident;
+        RHITextureDesc            desc{};
+        RHITextureHandle          handle = nullptr;
+        RHITransferTicket         ticket{};
+        const Texture2DUploadStep step = submitMipRange( *pDevice, relativePath, layout, firstMip, tailBytes, RHIFormat::Unknown, asyncWait, desc, handle, ticket );
+        if ( step != Texture2DUploadStep::Submitted )
+            return step;
+        attachSubmittedTexture( pDevice, relativePath, desc, handle, ticket, Texture2DInternal::computeStreamedMipCount( layout, firstMip, qualityMipDrop ) );
+        _qualityMipDrop = qualityMipDrop;
+        return Texture2DUploadStep::Submitted;
+    }
+
+    Texture2DUploadStep Texture2D::submitMipRange( IRHIDevice& device, string_view relativePath, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes,
+                                                   RHIFormat requiredFormat, AsyncWait asyncWait, RHITextureDesc& outDesc, RHITextureHandle& outHandle, RHITransferTicket& outTicket )
+    {
+        const uint32 mipCount = static_cast<uint32>( layout._listMip.size() ) - firstMip;
+        uint64       rangeOffset{ 0 };
+        uint64       rangeSize{ 0 };
+        layout.getRange( firstMip, mipCount, rangeOffset, rangeSize );
+        if ( mipBytes.size() != rangeSize )
+        {
+            SW_LOG_ERROR_ID( "Texture.MipRangeSizeMismatch", "Texture2D: the mip range of '%#' is %# bytes but %# were read", relativePath, rangeSize, mipBytes.size() );
+            return Texture2DUploadStep::Failed;
+        }
+        if ( layout._bOpaqueAlpha != 0 )
+            DDSLoader::fillOpaqueAlpha( span<uint8>{ mipBytes.data(), mipBytes.size() } );
+        // 읽은 구간을 밉 firstMip 이 맨 위인 이미지로 본다. 바이트는 옮겨 쓰고 끝나면 돌려준다(복사하지 않는다).
+        DDSImageData rangeImage;
+        rangeImage._width      = layout._listMip[firstMip]._width;
+        rangeImage._height     = layout._listMip[firstMip]._height;
+        rangeImage._mipCount   = mipCount;
+        rangeImage._dxgiFormat = layout._dxgiFormat;
+        rangeImage._bytes.swap( mipBytes );
+        DDSImageData              expandedImage;
+        const DDSImageData&       image          = selectDeviceImage( device, rangeImage, expandedImage );
+        const RHIFormat           format         = toRHIFormatFromDXGI( image._dxgiFormat );
+        const bool                bFormatMatches = format != RHIFormat::Unknown && ( requiredFormat == RHIFormat::Unknown || format == requiredFormat );
+        const Texture2DUploadStep step =
+            bFormatMatches ? createAndSubmitMips( device, relativePath, image, format, Texture2DMipDrop{}, asyncWait, outDesc, outHandle, outTicket ) : Texture2DUploadStep::Failed;
+        rangeImage._bytes.swap( mipBytes );
+        return step;
+    }
+
+    void Texture2D::attachSubmittedTexture( IRHIDevice* pDevice, string_view path, const RHITextureDesc& desc, RHITextureHandle handle, RHITransferTicket ticket, uint32 streamedMipCount )
+    {
+        // `_pDevice` 는 제출한 뒤에만 적는다. 먼저 적으면 실패하고 돌아간 뒤에도 "이 디바이스에 올라가 있다" 는
+        // 표시가 남는다. `isRHIValid` 는 핸들과 SRV 를 보지만 `releaseRHI` 는 이 값으로 남의 디바이스 통보인지를 가른다.
+        // 가진 것이 없는데 주인만 적혀 있는 상태를 애초에 만들지 않는다. SRV 는 `finishUpload` 가 완료를 본 뒤에 등록한다.
+        _handle.store( handle, std::memory_order_release );
+        _srv.store( kInvalidDescriptorIndex, std::memory_order_release );
+        _uploadTicket     = ticket;
+        _pDevice          = pDevice;
+        _path             = string{ path };
+        _width            = desc._width;
+        _height           = desc._height;
+        _mipCount         = desc._mipLevels;
+        _streamedMipCount = streamedMipCount;
+        _format           = desc._format;
+    }
+
+    bool Texture2D::loadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& image, TextureResidency residency, int32 qualityMipDrop )
+    {
+        // 블로킹 헬퍼: 제출 → 대기 → 끝내기.
+        return Texture2DInternal::finishBlocking( *this, pDevice, beginUploadFromImage( pDevice, relativePath, image, residency, qualityMipDrop, AsyncWait::Block ) );
+    }
+
+    Texture2DUploadStep Texture2D::beginUploadFromImage( IRHIDevice* pDevice, string_view relativePath, const DDSImageData& sourceImage, TextureResidency residency, int32 qualityMipDrop,
+                                                         AsyncWait asyncWait )
+    {
+        if ( pDevice == nullptr || relativePath.empty() )
+            return Texture2DUploadStep::Failed;
+        if ( clearForNewUpload( pDevice ) == false )
+            return Texture2DUploadStep::AlreadyResident;
+        DDSImageData        expandedImage;
+        const DDSImageData& image = selectDeviceImage( *pDevice, sourceImage, expandedImage );
+
+        const RHIFormat format = toRHIFormatFromDXGI( image._dxgiFormat );
+        SW_ASSERT( format != RHIFormat::Unknown ); // `readImage` 가 거른다
+        // 텍스처 품질(@p qualityMipDrop, 기동 때 뜬 사본). DDS 페이로드는 밉 0 부터 이어지므로 버린 밉의 바이트를 건너뛰고 남은 밉 사슬을 업로드한다.
+        // 스트리밍 기반(`StreamingBase`)은 같은 규칙으로 버릴 수 있는 만큼 버린다 — 품질이 버리는 밉보다 늘 많거나 같다(같은 식에 더 큰 요청).
+        const uint32           fileMipCount = image._mipCount > 0 ? image._mipCount : 1;
+        const Texture2DMipDrop qualityDrop  = computeMipDrop( format, image._width, image._height, fileMipCount, qualityMipDrop );
+        const Texture2DMipDrop residentDrop =
+            residency == TextureResidency::StreamingBase ? computeMipDrop( format, image._width, image._height, fileMipCount, static_cast<int32>( fileMipCount ) ) : qualityDrop;
+        // 텍스처를 만들고 업로드를 제출한다 — 끝남 확인과 bindless 등록은 `finishUpload` 의 몫이다(전송 계약 1 · 8).
+        RHITextureDesc            desc{};
+        RHITextureHandle          handle = nullptr;
+        RHITransferTicket         ticket{};
+        const Texture2DUploadStep step = createAndSubmitMips( *pDevice, relativePath, image, format, residentDrop, asyncWait, desc, handle, ticket );
+        if ( step != Texture2DUploadStep::Submitted )
+            return step;
+        attachSubmittedTexture( pDevice, relativePath, desc, handle, ticket, residentDrop._mipCount - qualityDrop._mipCount );
+        _qualityMipDrop = qualityMipDrop;
+        return Texture2DUploadStep::Submitted;
+    }
+
+    Texture2DUploadStep Texture2D::submitCreatedTexture( IRHIDevice& device, RHITextureHandle handle, const RHITextureUploadDesc& upload, AsyncWait asyncWait, string_view label,
+                                                         RHITransferTicket& outTicket )
+    {
+        RHITransferSubmit submit{};
+        if ( asyncWait == AsyncWait::Block )
+        {
+            const bool bCompleted = RHITransferUtil::submitWhileBusy( [&]()
+            { return device.submitTextureUpload( handle, upload ); }, submit );
+            if ( bCompleted == false )
+            {
+                device.releaseHandle( handle );
+                return Texture2DUploadStep::Failed;
+            }
+        }
+        else
+        {
+            submit = device.submitTextureUpload( handle, upload );
+        }
+        if ( submit._result == RHISubmitResult::Busy )
+        {
+            // 다음 프레임에 텍스처부터 다시 만든다 — 만든 것을 쥔 채 기다리면 `Busy` 인 동안 GPU 메모리만 잡는다.
+            device.releaseHandle( handle );
+            return Texture2DUploadStep::Busy;
+        }
+        if ( submit.isAccepted() == false )
+        {
+            SW_LOG_ERROR_ID( "Texture.UploadRejected", "Texture2D: submitTextureUpload was rejected for '%#'", label );
+            device.releaseHandle( handle );
+            return Texture2DUploadStep::Failed;
+        }
+        outTicket = submit._ticket;
+        return Texture2DUploadStep::Submitted;
+    }
+
+    AsyncLoadState Texture2D::finishUpload( IRHIDevice* pDevice, AsyncWait asyncWait )
+    {
+        const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _uploadTicket.isValid() == false || getHandle() == nullptr;
+        if ( bNothingInFlight )
+        {
+            // 장치 교체가 `clearRHI` · `releaseRHI` 로 지웠거나 다른 디바이스의 텍스처다 — 새 디바이스에서는 `initRHI` 가 밉 전부를 다시 올린다.
+            SW_LOG_ERROR_ID( "Texture.NoUploadInFlight", "Texture2D: '%#' has no upload in flight on this device", _path.c_str() );
+            _uploadTicket               = RHITransferTicket{};
+            const bool bOwnsLiveTexture = pDevice != nullptr && _pDevice == pDevice && getHandle() != nullptr;
+            if ( bOwnsLiveTexture )
+                releaseRHIKeepingSRV( pDevice );
+            return AsyncLoadState::Failed;
+        }
+        const AsyncLoadState status = Texture2DInternal::awaitTransfer( *pDevice, _uploadTicket, asyncWait );
+        if ( status == AsyncLoadState::Pending )
+            return AsyncLoadState::Pending;
+        if ( status == AsyncLoadState::Failed )
+        {
+            SW_LOG_ERROR_ID( "Texture.UploadIncomplete", "Texture2D: the upload of '%#' did not complete", _path.c_str() );
+            releaseRHIKeepingSRV( pDevice );
+            return AsyncLoadState::Failed;
+        }
+        // 지키던 번호가 있으면(로드를 시작할 때 예약 · 크기 변경 · 핫 리로드) 새 텍스처로 다시 묶는다 — 번호가 그대로라 머티리얼을 다시 묶지 않는다(R-6). 없으면 새로 등록한다.
+        // 예약한 번호는 렌더 스레드가 살린 뒤에야 다시 묶을 수 있다 — 업로드를 끝내는 이 자리가 먼저 살린다(대개 프레임 시작이 이미 살렸다).
+        const RHITextureSRVIndex keptSRV = getKeptSRV();
+        RHITextureSRVIndex       srv{ kInvalidDescriptorIndex };
+        if ( keptSRV != kInvalidDescriptorIndex )
+        {
+            pDevice->activateReservedBindlessTextures();
+            if ( pDevice->rebindBindlessTexture( keptSRV, getHandle() ) )
+                srv = keptSRV;
+        }
+        else
+        {
+            srv = pDevice->registerBindlessTexture( getHandle() );
+        }
+        if ( srv == kInvalidDescriptorIndex )
+        {
+            SW_LOG_ERROR_ID( "Texture.BindlessRegisterFailed", "Texture2D: registerBindlessTexture failed for '%#'", _path.c_str() );
+            releaseRHIKeepingSRV( pDevice ); // 지키던 번호는 남긴다 — 부르는 쪽이 누락 체커로 다시 묶는다(그 번호를 쥔 머티리얼이 빈 번호를 그리지 않게)
+            return AsyncLoadState::Failed;
+        }
+        // 산 번호를 먼저 적고 지키던 번호를 지운다 — `getStableSRV` 가 그 사이에 빈 번호를 보지 않게.
+        _srv.store( srv, std::memory_order_release );
+        if ( keptSRV != kInvalidDescriptorIndex )
+            _keptSRV.store( kInvalidDescriptorIndex, std::memory_order_release );
+        _uploadTicket       = RHITransferTicket{};
+        _bRestoreCPUTexture = SW_FALSE;
+        _residencySerial.fetch_add( 1, std::memory_order_release );
+        SW_LOG_INFO_ID( "Texture2D.Texture2DReadyMipsTop", "Texture2D '%#' ready: %#×%#, %# mips (%# top mips streamed later), format %#, srv %#", _path.c_str(), _width, _height, _mipCount, _streamedMipCount,
+                        static_cast<uint32>( _format ), srv.getValue() );
+        return AsyncLoadState::Ready;
+    }
+
+    Texture2DUploadStep Texture2D::beginUploadMips( IRHIDevice* pDevice, const TextureMipLayout& layout, uint32 firstMip, vector<uint8>& mipBytes, int32 qualityMipDrop, AsyncWait asyncWait )
+    {
+        // 다른 디바이스의 텍스처(백엔드 교체 뒤 아직 다시 업로드하지 않은 것)는 그 디바이스로 다시 만들 때 밉 전부가 올라간다(`initRHI`).
+        const bool bReplaceable     = pDevice != nullptr && _pDevice == pDevice && isRHIValid() && _upgrade._ticket.isValid() == false;
+        const bool bMipRangeInvalid = firstMip >= layout._listMip.size() || _mipCount > layout._listMip.size();
+        if ( bReplaceable == false || bMipRangeInvalid )
+            return Texture2DUploadStep::Failed;
+        if ( firstMip == getFirstResidentMip( layout ) )
+            return Texture2DUploadStep::Failed; // 이미 그 밉부터 있다 — 바꿀 것이 없다
+        PendingUpgrade upgrade{};
+        RHITextureDesc desc{};
+        // 같은 파일이라 형식이 같아야 한다. 다르면 다른 형식 변형을 읽었다.
+        const Texture2DUploadStep step = submitMipRange( *pDevice, _path, layout, firstMip, mipBytes, _format, asyncWait, desc, upgrade._handle, upgrade._ticket );
+        if ( step != Texture2DUploadStep::Submitted )
+            return step;
+        upgrade._width    = desc._width;
+        upgrade._height   = desc._height;
+        upgrade._mipCount = desc._mipLevels;
+        // 품질이 버리는 밉보다 위는 늘 없다 — 그보다 아래에서 시작하면(내리기) 그만큼이 다시 올릴 위쪽 밉이다.
+        upgrade._streamedMipCount = Texture2DInternal::computeStreamedMipCount( layout, firstMip, qualityMipDrop );
+        _upgrade                  = upgrade;
+        return Texture2DUploadStep::Submitted;
+    }
+
+    AsyncLoadState Texture2D::finishUpgradeResidency( IRHIDevice* pDevice, AsyncWait asyncWait, RHIBindlessTexture& outRetired )
+    {
+        const bool bNothingInFlight = pDevice == nullptr || _pDevice != pDevice || _upgrade._ticket.isValid() == false;
+        if ( bNothingInFlight )
+        {
+            // 장치 교체가 지웠다(`releaseRHI` · `clearRHI`) — 새 디바이스에서는 `initRHI` 가 밉 전부를 다시 올린다. 새 텍스처는 그 디바이스와 함께 갔거나 해제 큐가 지웠다.
+            _upgrade = PendingUpgrade{};
+            return AsyncLoadState::Failed;
+        }
+        const AsyncLoadState status = Texture2DInternal::awaitTransfer( *pDevice, _upgrade._ticket, asyncWait );
+        if ( status == AsyncLoadState::Pending )
+            return AsyncLoadState::Pending;
+        const PendingUpgrade upgrade = _upgrade;
+        _upgrade                     = PendingUpgrade{};
+        if ( status == AsyncLoadState::Failed )
+        {
+            // 아래쪽 밉 그대로 남는다. 새 텍스처는 쓰지 않으므로 지운다(전송 중 파괴는 백엔드가 미룬다 — 계약 6).
+            SW_LOG_ERROR_ID( "Texture.UploadIncomplete", "Texture2D: the top-mip upload of '%#' did not complete", _path.c_str() );
+            pDevice->releaseHandle( upgrade._handle );
+            return AsyncLoadState::Failed;
+        }
+        // 같은 번호가 새 텍스처를 가리키게 한다 — 그 번호를 쥔 머티리얼은 다시 묶지 않는다(R-6, 언리얼 `RHIUpdateTextureReference`). 못 하면 아래쪽 밉 그대로 둔다.
+        if ( pDevice->rebindBindlessTexture( getSRV(), upgrade._handle ) == false )
+        {
+            SW_LOG_ERROR_ID( "Texture.BindlessRebindFailed", "Texture2D: rebindBindlessTexture failed for '%#' - it keeps its lower mips", _path.c_str() );
+            pDevice->releaseHandle( upgrade._handle );
+            return AsyncLoadState::Failed;
+        }
+        outRetired._handle = _handle.exchange( upgrade._handle, std::memory_order_acq_rel );
+        outRetired._srv    = kInvalidDescriptorIndex; // 번호는 그대로 산다 — 옛 텍스처만 해제 줄로 간다
+        _width             = upgrade._width;
+        _height            = upgrade._height;
+        _mipCount          = upgrade._mipCount;
+        _streamedMipCount  = upgrade._streamedMipCount;
+        return AsyncLoadState::Ready;
+    }
+
+    Texture2DUploadStep Texture2D::createAndSubmitMips( IRHIDevice& device, string_view relativePath, const DDSImageData& image, RHIFormat format, const Texture2DMipDrop& drop,
+                                                        AsyncWait asyncWait, RHITextureDesc& outDesc, RHITextureHandle& outHandle, RHITransferTicket& outTicket )
+    {
+        const uint32 fileMipCount = image._mipCount > 0 ? image._mipCount : 1;
+        if ( drop._skippedBytes >= image._bytes.size() )
+        {
+            SW_LOG_ERROR_ID( "Texture.PayloadShort", "Texture2D: '%#' payload (%# bytes) is shorter than its mip chain (%# mips)", relativePath, image._bytes.size(), fileMipCount );
+            return Texture2DUploadStep::Failed;
+        }
+        outDesc                    = RHITextureDesc{};
+        outDesc._width             = MathUtil::getMipExtent( image._width, drop._mipCount );
+        outDesc._height            = MathUtil::getMipExtent( image._height, drop._mipCount );
+        outDesc._mipLevels         = fileMipCount - drop._mipCount;
+        outDesc._format            = format;
+        outDesc._bIsShaderResource = SW_TRUE;
+        outHandle                  = device.createTexture( RHIResourceCreateKey{}, outDesc );
+        if ( outHandle == nullptr )
+        {
+            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture failed for '%#' (%#×%#, %# mips)", relativePath, outDesc._width, outDesc._height, outDesc._mipLevels );
+            return Texture2DUploadStep::Failed;
+        }
+
+        // DDS 페이로드는 밉 0 부터 행 빈틈없이 이어진 배치다. submitTextureUpload 의 규약과 같다.
+        RHITextureUploadDesc upload{};
+        upload._pData                  = image.getPixels() + drop._skippedBytes;
+        upload._sizeBytes              = static_cast<uint32>( image._bytes.size() - drop._skippedBytes );
+        upload._mipLevels              = outDesc._mipLevels;
+        const Texture2DUploadStep step = submitCreatedTexture( device, outHandle, upload, asyncWait, relativePath, outTicket );
+        if ( step != Texture2DUploadStep::Submitted )
+            outHandle = nullptr; // `submitCreatedTexture` 가 지웠다
+        return step;
+    }
+
+    bool Texture2D::isSampledLinear() const
+    {
+        const RenderTargetColorSpace colorSpace = getRenderTargetColorSpace();
+        if ( isRenderTarget() && colorSpace == RenderTargetColorSpace::Undeclared )
+        {
+            SW_LOG_ERROR_ONCE_ID( "Texture.RenderTargetColorSpaceUndeclared", "Render target '%#' is drawn in UI but nobody declared its colour space (IRenderTargetDeclarationSink::declareRenderTarget)",
+                                  _path.c_str() );
+        }
+        return isSampledLinear( _format, colorSpace );
+    }
+
+    bool Texture2D::isSampledLinear( RHIFormat format, RenderTargetColorSpace renderTargetSpace )
+    {
+        return RHIFormatInfo::isSRGB( format ) || renderTargetSpace == RenderTargetColorSpace::Linear;
+    }
+
+    uint32 Texture2D::getMaterialTextureIndex( const IRHIDevice& device, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture )
+    {
+        if ( srv == kInvalidDescriptorIndex )
+            return kInvalidDescriptorIndex;
+        return Texture2DInternal::markDisplaySignal( device.getRawMaterialTextureIndex( srv, ordinal ), pTexture );
+    }
+
+    uint32 Texture2D::bindMaterialTexture( IRHIPassCommandList& cmd, RHITextureSRVIndex srv, uint32 ordinal, const Texture2D* pTexture )
+    {
+        const uint32 index = cmd.bindTextureParameter( RHITextureParameter::materialSlot( ordinal ), srv );
+        return srv != kInvalidDescriptorIndex ? Texture2DInternal::markDisplaySignal( index, pTexture ) : index;
+    }
+
+    bool Texture2D::isDisplaySignal() const
+    {
+        const RenderTargetColorSpace colorSpace = getRenderTargetColorSpace();
+        return colorSpace != RenderTargetColorSpace::Undeclared && isSampledLinear( _format, colorSpace ) == false;
+    }
+
+    bool Texture2D::isAwaitingColorSpace( const string& path, const Texture2D* pTexture )
+    {
+        return pTexture != nullptr && TextureCache::isRenderTargetPath( path ) && pTexture->getRenderTargetColorSpace() == RenderTargetColorSpace::Undeclared;
+    }
+
+    bool Texture2D::createRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace )
+    {
+        return Texture2DInternal::finishBlocking( *this, pDevice, beginRenderTarget( pDevice, name, width, height, format, colorSpace, AsyncWait::Block ) );
+    }
+
+    Texture2DUploadStep Texture2D::beginRenderTarget( IRHIDevice* pDevice, string_view name, uint32 width, uint32 height, RHIFormat format, RenderTargetColorSpace colorSpace,
+                                                      AsyncWait asyncWait )
+    {
+        const bool bInvalidRenderTargetArguments = pDevice == nullptr || name.empty() || width == 0 || height == 0;
+        if ( bInvalidRenderTargetArguments )
+            return Texture2DUploadStep::Failed;
+        if ( clearForNewUpload( pDevice ) == false )
+            return Texture2DUploadStep::AlreadyResident;
+
+        const RHITextureDesc   desc   = RHITextureDesc::makeColorTarget( width, height, format );
+        const RHITextureHandle handle = pDevice->createTexture( RHIResourceCreateKey{}, desc );
+        if ( handle == nullptr )
+        {
+            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture failed for render target '%#' (%#×%#)", name, width, height );
+            return Texture2DUploadStep::Failed;
+        }
+        // 그려지기 전에 샘플링될 수 있다(그 타깃을 그릴 패킷보다 먼저 줄 선 프레임 · 에디터 그리기). 0 으로 채워 셰이더 읽기 상태로 둔다 — Vulkan 은 UNDEFINED 레이아웃
+        // 샘플링이 검증 Error 다. 렌더 텍스처를 쓰는 모든 쪽(카메라 · 에디터 뷰)이 이 한 곳의 보호를 받는다(예전에는 에디터가 제 타깃만 따로 채웠다).
+        const vector<uint8>  listZero( static_cast<size_t>( width ) * height * RHIFormatInfo::getBytesPerPixel( format ), 0u );
+        RHITextureUploadDesc upload{};
+        upload._pData     = listZero.data();
+        upload._sizeBytes = static_cast<uint32>( listZero.size() );
+        upload._mipLevels = 1;
+        RHITransferTicket         ticket{};
+        const Texture2DUploadStep step = submitCreatedTexture( *pDevice, handle, upload, asyncWait, name, ticket );
+        if ( step != Texture2DUploadStep::Submitted )
+            return step; // `submitCreatedTexture` 가 텍스처를 지웠다
+        attachSubmittedTexture( pDevice, name, desc, handle, ticket, 0 );
+        _bRenderTarget = SW_TRUE;
+        setRenderTargetColorSpace( colorSpace );
+        return Texture2DUploadStep::Submitted;
+    }
+
+    bool Texture2D::initRHI( IRHIDevice* pDevice )
+    {
+        // 워커가 미리 읽어 둔 것(`prepareRHI`)은 어느 길로 돌아가든 여기서 놓는다.
+        const unique_ptr<DDSImageData> pPrepared      = std::move( _pPreparedImage );
+        const bool                     bPrepareFailed = _bPrepareFailed == SW_TRUE;
+        _bPrepareFailed                               = SW_FALSE;
+        // 머티리얼이 먼저 살아나며 이 텍스처를 이미 올려 놓았을 수 있다. 두 번 올리면 그대로 새는 것이다.
+        if ( isRHIValid() )
+            return true;
+        if ( pDevice == nullptr || _path.empty() )
+            return true;
+        // 렌더 타깃은 파일이 없다 — 같은 크기 · 포맷으로 다시 만든다(그림은 다음에 그 뷰를 그릴 때 채워진다).
+        if ( _bRenderTarget == SW_TRUE )
+            return createRenderTarget( pDevice, _path, _width, _height, _format, getRenderTargetColorSpace() );
+        // CPU 텍스처는 장치가 내려갈 때 올라가 있던 것만 되살린다 — 머티리얼 밖에서 핸들로 쥔 쪽(표면 변형 · 번짐 굽기)은 다시 빌리지 않는다.
+        // 올라가 있지 않던 것은 다시 빌릴 때 캐시가 올린다(헤더 — 참조 0 이면 GPU 자원이 없다).
+        if ( hasCPUBytes() )
+            return _bRestoreCPUTexture == SW_FALSE || loadFromCPUBytes( pDevice );
+        // 워커가 미리 읽어 두었으면(`prepareRHI`) 그것을 올린다 - 디스크 읽기는 이 스레드에 남지 않는다.
+        if ( bPrepareFailed )
+            return false; // 읽지 못한 까닭은 준비 때 남겼다
+        if ( pPrepared != nullptr )
+            return loadFromImage( pDevice, _path, *pPrepared, TextureResidency::Full, _qualityMipDrop );
+        return loadFromAsset( pDevice, AssetID{ _path }, _qualityMipDrop ); // 장치를 다시 세운다 — 처음 올릴 때의 품질 그대로(품질 변수는 읽지 않는다)
+    }
+
+    void Texture2D::prepareRHI()
+    {
+        // `initRHI` 가 파일을 다시 읽을 텍스처만 - 이미 올라갔거나(머티리얼이 먼저 살렸다), 렌더 타깃 · CPU 텍스처는 읽을 파일이 없다.
+        const bool bNoFileToRead = _path.empty() || _bRenderTarget == SW_TRUE || hasCPUBytes();
+        if ( isRHIValid() || bNoFileToRead )
+            return;
+        unique_ptr<DDSImageData> pImage = make_unique<DDSImageData>();
+        if ( readImage( AssetID{ _path }, *pImage ) )
+            _pPreparedImage = std::move( pImage );
+        else
+            _bPrepareFailed = SW_TRUE;
+    }
+
+    void Texture2D::setCPUBytes( string_view name, uint32 width, uint32 height, vector<uint8> rgbaBytes )
+    {
+        SW_ASSERT( getHandle() == nullptr );
+        _path     = string{ name };
+        _width    = width;
+        _height   = height;
+        _mipCount = 1;
+        _format   = RHIFormat::R8G8B8A8_UNORM;
+        _cpuBytes = std::move( rgbaBytes );
+    }
+
+    bool Texture2D::loadFromCPUBytes( IRHIDevice* pDevice )
+    {
+        if ( isRHIValid() )
+            return true;
+        return Texture2DInternal::finishBlocking( *this, pDevice, beginUploadFromCPUBytes( pDevice, AsyncWait::Block ) );
+    }
+
+    Texture2DUploadStep Texture2D::beginUploadFromCPUBytes( IRHIDevice* pDevice, AsyncWait asyncWait )
+    {
+        if ( pDevice == nullptr || hasCPUBytes() == false )
+            return Texture2DUploadStep::Failed;
+        if ( clearForNewUpload( pDevice ) == false )
+            return Texture2DUploadStep::AlreadyResident;
+        RHITextureDesc desc{};
+        desc._width                   = _width;
+        desc._height                  = _height;
+        desc._mipLevels               = 1;
+        desc._format                  = _format;
+        desc._bIsShaderResource       = SW_TRUE;
+        const RHITextureHandle handle = pDevice->createTexture( RHIResourceCreateKey{}, desc );
+        if ( handle == nullptr )
+        {
+            SW_LOG_ERROR_ID( "Texture.CreateFailed", "Texture2D: createTexture failed for CPU texture '%#' (%#×%#)", _path.c_str(), _width, _height );
+            return Texture2DUploadStep::Failed;
+        }
+        RHITextureUploadDesc upload{};
+        upload._pData     = _cpuBytes.data();
+        upload._sizeBytes = static_cast<uint32>( _cpuBytes.size() );
+        upload._mipLevels = 1;
+        RHITransferTicket         ticket{};
+        const Texture2DUploadStep step = submitCreatedTexture( *pDevice, handle, upload, asyncWait, _path, ticket );
+        if ( step != Texture2DUploadStep::Submitted )
+            return step;
+        attachSubmittedTexture( pDevice, _path, desc, handle, ticket, 0 );
+        return Texture2DUploadStep::Submitted;
+    }
+
+    RHISubmitResult Texture2D::writeCPUBytes( IRHIDevice* pDevice, const RHITextureRegionUploadDesc& desc )
+    {
+        const size_t rowBytes = static_cast<size_t>( desc._width ) * 4;
+        // 뺄셈으로 비교한다. `_x + _width` 는 uint32 덧셈이라 큰 값이 넘쳐 작아지면 검사를 지나 `_cpuBytes` 밖에 쓴다.
+        const bool bInsideX     = desc._x <= _width && desc._width <= _width - desc._x;
+        const bool bInsideY     = desc._y <= _height && desc._height <= _height - desc._y;
+        const bool bEnoughBytes = desc._pData != nullptr && desc._sizeBytes >= rowBytes * desc._height;
+        const bool bValidRegion = bInsideX && bInsideY && bEnoughBytes && desc._mip == 0;
+        if ( hasCPUBytes() == false || bValidRegion == false )
+            return RHISubmitResult::Rejected;
+        const uint8* pSource = static_cast<const uint8*>( desc._pData );
+        for ( uint32 row = 0; row < desc._height; ++row )
+        {
+            const size_t target = ( static_cast<size_t>( desc._y + row ) * _width + desc._x ) * 4;
+            Memory::copy( _cpuBytes.data() + target, pSource + row * rowBytes, rowBytes );
+        }
+        // GPU 에 없으면 원본만 고친다 — 다음에 올릴 때(`loadFromCPUBytes`) 이 내용이 올라간다.
+        // 올리는 중(제출했고 아직 등록 전)인 텍스처도 구간을 낸다 — 같은 텍스처의 전송은 낸 순서대로 실행되므로(계약 3c) 처음 업로드 뒤에 이 구간이 덮인다.
+        const bool bResidentOnDevice = pDevice != nullptr && ( isRHIValid() || hasUploadInFlight() ) && _pDevice == pDevice;
+        if ( bResidentOnDevice == false )
+            return RHISubmitResult::Accepted;
+        // 등록된 텍스처의 구간 갱신이라 완료를 기다리지 않는다 — 같은 텍스처의 전송은 낸 순서대로, 뒤에 낼 프레임 커맨드보다 먼저 실행된다(전송 계약 3).
+        // 전송 중 파괴는 백엔드가 해제를 미룬다(계약 6). 다시 칠하면 원본이 이미 고쳐져 있으므로 `Busy` 의 재시도는 같은 호출을 다시 하면 된다.
+        const RHITransferSubmit submit = pDevice->submitTextureRegionUpload( getHandle(), desc );
+        return submit._result;
+    }
+
+    void Texture2D::releaseRHIKeepingSRV( IRHIDevice* pDevice )
+    {
+        const RHITextureSRVIndex kept = takeKeptSRV();
+        releaseRHI( pDevice );
+        _keptSRV.store( kept, std::memory_order_release );
+    }
+
+    bool Texture2D::clearForNewUpload( IRHIDevice* pDevice )
+    {
+        if ( isRHIValid() )
+            return false;
+        if ( getHandle() != nullptr )
+            releaseRHIKeepingSRV( pDevice ); // 지키던 번호(예약 · 크기 변경)는 그대로다. 새 텍스처가 그 번호를 다시 묶는다
+        return true;
+    }
+
+    void Texture2D::detachRHIKeepingSRV( IRHIDevice* pDevice, RHIBindlessTexture& outRetired )
+    {
+        // 위쪽 밉을 올리는 중이던 새 텍스처는 버린다(핫 리로드가 밉 전부를 다시 읽는다) — `releaseRHI` 와 같다.
+        if ( _upgrade._handle != nullptr && pDevice != nullptr )
+            pDevice->releaseHandle( _upgrade._handle );
+        _upgrade           = PendingUpgrade{};
+        outRetired._handle = _handle.exchange( nullptr, std::memory_order_acq_rel );
+        outRetired._srv    = kInvalidDescriptorIndex;
+        // 지키는 번호를 먼저 적고 산 번호를 지운다 — `getStableSRV` 가 그 사이에 빈 번호를 보지 않게. 산 번호가 없으면(앞서 실패해 이미 지키는 중) 지키던 번호를 그대로 둔다.
+        if ( getSRV() != kInvalidDescriptorIndex )
+        {
+            _pKeptSRVDevice.store( pDevice, std::memory_order_release );
+            _keptSRV.store( getSRV(), std::memory_order_release );
+            _srv.store( kInvalidDescriptorIndex, std::memory_order_release );
+        }
+        _uploadTicket     = RHITransferTicket{};
+        _pDevice          = nullptr;
+        _streamedMipCount = 0;
+    }
+
+    void Texture2D::releaseUnused( IRHIDevice* pDevice )
+    {
+        releaseRHI( pDevice );
+        _bRestoreCPUTexture = SW_FALSE; // 장치가 내려간 것이 아니라 아무도 쓰지 않는다
+    }
+
+    void Texture2D::clearRHI( IRHIDevice* pDevice )
+    {
+        // 지키던 번호는 그 번호를 낸 디바이스와 함께 간다 — 다시 만드는 중이면(`_pDevice` 가 비었다) 아래 검사에 걸리지 않으므로 먼저 본다.
+        if ( _pKeptSRVDevice.load( std::memory_order_acquire ) == pDevice )
+            _keptSRV.store( kInvalidDescriptorIndex, std::memory_order_release );
+        if ( _pDevice != pDevice )
+            return;
+        // 디바이스가 이미 없다. 텍스처는 그와 함께 갔다. 새 디바이스에 다시 업로드할 때는 밉 전부가 올라간다(`initRHI`).
+        resetDeviceState();
+    }
+
+    void Texture2D::resetDeviceState()
+    {
+        _bRestoreCPUTexture = _bRestoreCPUTexture != SW_FALSE || ( hasCPUBytes() && isRHIValid() ) ? SW_TRUE : SW_FALSE;
+        _handle             = nullptr;
+        _srv                = kInvalidDescriptorIndex;
+        _keptSRV.store( kInvalidDescriptorIndex, std::memory_order_release );
+        _uploadTicket     = RHITransferTicket{};
+        _upgrade          = PendingUpgrade{};
+        _pDevice          = nullptr;
+        _streamedMipCount = 0;
+    }
+
+    void Texture2D::releaseRHI( IRHIDevice* pDevice )
+    {
+        // 지키던 번호는 그 번호를 낸 디바이스에 돌려준다 — 예약만 했거나 다시 만드는 중이면 `_pDevice` 가 비어 있으므로 아래 남의 디바이스 검사보다 먼저 본다.
+        if ( pDevice != nullptr && _pKeptSRVDevice.load( std::memory_order_acquire ) == pDevice )
+        {
+            const RHITextureSRVIndex kept = takeKeptSRV();
+            if ( kept != kInvalidDescriptorIndex )
+                pDevice->releaseBindlessIndex( kept ); // 올리다 실패했거나 아직 올라오지 않은 텍스처가 지키던 번호(로드 중 텍스처 · 누락 체커를 가리킨다)
+        }
+        // 남의 디바이스가 죽는 통보라면 내 것이 아니다.
+        const bool bForeignDeviceWarned = pDevice != nullptr && _pDevice != nullptr && _pDevice != pDevice;
+        if ( bForeignDeviceWarned )
+            return;
+
+        if ( pDevice != nullptr )
+        {
+            // 마지막 소유가 게임 스레드에서 놓일 수 있다(머티리얼과 함께) — 렌더 스레드가 병렬 기록 중이면 핸들 반환을 그 프레임 뒤로 미룬다.
+            if ( getSRV() != kInvalidDescriptorIndex )
+                pDevice->releaseBindlessIndex( getSRV() );
+            if ( getHandle() != nullptr )
+                pDevice->releaseHandle( getHandle() );
+            // 위쪽 밉을 올리는 중이던 새 텍스처도 내린다(등록 전이라 SRV 는 없다).
+            if ( _upgrade._handle != nullptr )
+                pDevice->releaseHandle( _upgrade._handle );
+        }
+        resetDeviceState();
+        // 렌더 타깃 · CPU 텍스처는 크기 · 포맷이 곧 정의다 — 다시 만들 때 쓴다.
+        if ( _bRenderTarget == SW_TRUE || hasCPUBytes() )
+            return;
+        _width    = 0;
+        _height   = 0;
+        _mipCount = 0;
+        _format   = RHIFormat::Unknown;
+    }
+} // namespace sw

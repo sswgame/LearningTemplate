@@ -18,9 +18,9 @@
 #include "Core/String/Name/hashed_string.h"
 #include "Core/Time/Countdown.h"
 
-#include "Engine/Behavior/ConditionExpr.h"
-#include "Engine/Behavior/GameActionCall.h"
-#include "Engine/Behavior/GameplayContext.h"
+#include "Engine/Gameplay/Behavior/ConditionExpr.h"
+#include "Engine/Gameplay/Behavior/GameActionCall.h"
+#include "Engine/Gameplay/Behavior/GameplayContext.h"
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"

@@ -13,8 +13,8 @@
 #include "Editor/Common/Workspace/View/EditorViewRect.h"
 #include "Editor/Viewport/ViewportInputOverlay.h"
 
-#include "Engine/Graphics/RHI/RHIHandle.h"
-#include "Engine/Window/CursorShape.h"
+#include "Engine/Platform/Window/CursorShape.h"
+#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

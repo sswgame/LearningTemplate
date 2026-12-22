@@ -2,7 +2,7 @@
 
 #include "Core/Serialization/JSONWriter.h"
 
-#include "Engine/Serialization/JSON/JSONDocument.h"
+#include "Engine/Data/Serialization/JSON/JSONDocument.h"
 
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/JWTUnverified.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"

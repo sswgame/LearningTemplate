@@ -11,7 +11,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Graphics/RHI/RHIHandle.h"
+#include "Engine/Rendering/Graphics/RHI/RHIHandle.h"
 
 namespace sw
 {

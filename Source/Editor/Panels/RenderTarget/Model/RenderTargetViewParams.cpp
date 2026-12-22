@@ -11,10 +11,10 @@
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 
-#include "Engine/Graphics/Debug/RenderTargetRegistrySubsystem.h"
-#include "Engine/Graphics/RHI/RHIFormatInfo.h"
-#include "Engine/Graphics/RHI/RHITextureDesc.h"
-#include "Engine/Object/Component/CameraComponent.h"
+#include "Engine/Rendering/Graphics/Debug/RenderTargetRegistrySubsystem.h"
+#include "Engine/Rendering/Graphics/RHI/RHIFormatInfo.h"
+#include "Engine/Rendering/Graphics/RHI/RHITextureDesc.h"
+#include "Engine/World/Object/Component/CameraComponent.h"
 
 namespace sw::editor
 {
