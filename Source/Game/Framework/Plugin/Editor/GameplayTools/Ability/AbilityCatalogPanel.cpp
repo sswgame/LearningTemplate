@@ -66,8 +66,8 @@ namespace sw::editor
         };
 
         static constexpr EffectSlotRow kEffectSlots[] = {
-            {    "cost",     "abilityCatalog.addCost"},
-            {"cooldown", "abilityCatalog.addCooldown"},
+            {    AbilityCatalogEditModel::kCostAttribute,     "abilityCatalog.addCost"},
+            {AbilityCatalogEditModel::kCooldownAttribute, "abilityCatalog.addCooldown"},
         };
 
         static void recordIndexedMark( const utf8* pPrefix, int32 index )

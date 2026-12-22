@@ -33,8 +33,81 @@ namespace sw::editor
 {
     namespace
     {
-        struct ZoneVolumeInspectorUtil
+        /** @brief 지역 볼륨의 물려받은 · 바꾼 모듈 구역입니다(파일 머리말 참고). 도우미는 이 클래스의 private 정적 멤버다(같은 .cpp 에 선언된 클래스). */
+        class ZoneVolumeInspector final : public IComponentInspector
         {
+        public:
+            void drawSection( const EditorPropertyGridTarget& target ) override
+            {
+                const ZoneVolumeComponent* pVolume = static_cast<const ZoneVolumeComponent*>( InspectorComponentEdit::findComponent( target ) ); // 이 형에 등록한 확장이다 — 읽기만 한다
+                if ( pVolume == nullptr )
+                    return;
+                ImGui::SeparatorText( SW_LOCKEY( "EdSection", "ZoneModules" ) );
+                const shared_ptr<const ZoneProfile> pPreset = pVolume->getProfileRef().acquire().snapshot();
+                if ( pPreset == nullptr )
+                {
+                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTip", "ZoneNoProfile" ) );
+                    return;
+                }
+                ZoneProfile merged;
+                if ( pVolume->composeProfile( merged ) == false )
+                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTip", "ZoneOverridesInvalid" ) );
+
+                const vector<ZoneModuleDef>& listOverride = pVolume->getModuleOverrides();
+                hashed_string                revertName{};
+                PendingParamEdit             paramEdit{};
+                bool                         bParamEdited = false;
+                // 프리셋 순서대로(합친 결과의 순서), 이 자리가 더한 모듈은 끝에 — 뺀 모듈도 줄로 남겨 되돌릴 수 있게 한다.
+                const auto drawRow = [&]( const hashed_string& name, const ZoneModuleDef* pMerged, bool bInPreset )
+                {
+                    const ZoneModuleDef*   pOverride = VectorUtil::findBy<&ZoneModuleDef::_name>( listOverride, name );
+                    const ZoneModuleOrigin origin    = ZoneModuleOriginClassifier::classify( pOverride, bInPreset );
+                    const EditorIDScope    idScope( name.c_str() );
+                    {
+                        // 이 자리가 바꾼 모듈은 펼친 채 연다 — 바꾼 것을 먼저 보인다(프리팹 덮어쓰기 화면의 "바뀐 것만" 과 같은 뜻).
+                        const EditorTreeNodeFlags               flags = pOverride != nullptr ? EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::DefaultOpen : EditorTreeNodeFlags::SpanAvailWidth;
+                        fixed_string<constant::buffer::kMax128> label;
+                        label.assignFormatTruncated( "%#  %#", name.c_str(), pMerged != nullptr ? pMerged->_kind.c_str() : "" );
+                        const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, label.c_str(), flags, "##module" } );
+                        ImGui::SameLine();
+                        ImGui::TextDisabled( "%s", LocalizedText::findEnum( origin ) );
+                        if ( pOverride != nullptr )
+                        {
+                            ImGui::SameLine();
+                            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "ZoneRevert" ) } ) )
+                                revertName = name;
+                            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "ZoneRevert" ) );
+                        }
+                        if ( node.isOpen() && pMerged != nullptr )
+                            drawParams( *pMerged, pOverride, bInPreset, paramEdit, bParamEdited );
+                    }
+                };
+                for ( const ZoneModuleDef& presetModule : pPreset->_listModule )
+                {
+                    drawRow( presetModule._name, merged.findModule( presetModule._name ), true );
+                }
+                for ( const ZoneModuleDef& over : listOverride )
+                {
+                    if ( pPreset->findModule( over._name ) == nullptr )
+                        drawRow( over._name, merged.findModule( over._name ), false );
+                }
+                // 쓰기는 요청 하나 — 게임 단계가 이 UI 프레임 뒤에 적용한다(그리는 동안 목록이 바뀌지 않는다).
+                if ( revertName.empty() == false )
+                    requestRevert( target, revertName );
+                else if ( bParamEdited )
+                    requestParamEdit( target, paramEdit );
+            }
+
+        private:
+            /** @brief 그리는 동안 모은 매개변수 편집 하나입니다 — 목록은 그리기가 끝난 뒤 바꾼다. */
+            struct PendingParamEdit
+            {
+                hashed_string _module{};
+                hashed_string _param{};
+                string        _value{};
+                bool          _bRevert{ false };
+            };
+
             /** @brief 덮어쓰기 항목 @p name 지우기를 요청합니다(게임 단계가 되돌리기 기록과 함께 지운다 — `InspectorComponentEdit::requestComponentEdit`). */
             static void requestRevert( const EditorPropertyGridTarget& target, const hashed_string& name )
             {
@@ -45,15 +118,6 @@ namespace sw::editor
                     { (void)ZoneModuleDef::revertOverrideModule( volume.getModuleOverrides(), name ); } );
                 } ) );
             }
-
-            /** @brief 그리는 동안 모은 매개변수 편집 하나입니다 — 목록은 그리기가 끝난 뒤 바꾼다. */
-            struct PendingParamEdit
-            {
-                hashed_string _module{};
-                hashed_string _param{};
-                string        _value{};
-                bool          _bRevert{ false };
-            };
 
             /** @brief 매개변수 덮어쓰기 · 되돌리기를 요청합니다(게임 단계가 되돌리기 기록과 함께 적용한다). @p edit 는 값으로 붙잡는다. */
             static void requestParamEdit( const EditorPropertyGridTarget& target, const PendingParamEdit& edit )
@@ -121,73 +185,6 @@ namespace sw::editor
                     text.assignFormatTruncated( "%# %#", SW_LOCKEY( "EdLabel", "ZoneCondition" ), merged._condition );
                     EditorWidgets::drawEmptyHint( text.c_str() );
                 }
-            }
-        };
-
-        /** @brief 지역 볼륨의 물려받은 · 바꾼 모듈 구역입니다(파일 머리말 참고). */
-        class ZoneVolumeInspector final : public IComponentInspector
-        {
-        public:
-            void drawSection( const EditorPropertyGridTarget& target ) override
-            {
-                using Util                         = ZoneVolumeInspectorUtil;
-                const ZoneVolumeComponent* pVolume = static_cast<const ZoneVolumeComponent*>( InspectorComponentEdit::findComponent( target ) ); // 이 형에 등록한 확장이다 — 읽기만 한다
-                if ( pVolume == nullptr )
-                    return;
-                ImGui::SeparatorText( SW_LOCKEY( "EdSection", "ZoneModules" ) );
-                const shared_ptr<const ZoneProfile> pPreset = pVolume->getProfileRef().acquire().snapshot();
-                if ( pPreset == nullptr )
-                {
-                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTip", "ZoneNoProfile" ) );
-                    return;
-                }
-                ZoneProfile merged;
-                if ( pVolume->composeProfile( merged ) == false )
-                    EditorWidgets::drawEmptyHint( SW_LOCKEY( "EditorTip", "ZoneOverridesInvalid" ) );
-
-                const vector<ZoneModuleDef>& listOverride = pVolume->getModuleOverrides();
-                hashed_string                revertName{};
-                Util::PendingParamEdit       paramEdit{};
-                bool                         bParamEdited = false;
-                // 프리셋 순서대로(합친 결과의 순서), 이 자리가 더한 모듈은 끝에 — 뺀 모듈도 줄로 남겨 되돌릴 수 있게 한다.
-                const auto drawRow = [&]( const hashed_string& name, const ZoneModuleDef* pMerged, bool bInPreset )
-                {
-                    const ZoneModuleDef*   pOverride = VectorUtil::findBy<&ZoneModuleDef::_name>( listOverride, name );
-                    const ZoneModuleOrigin origin    = ZoneModuleOriginClassifier::classify( pOverride, bInPreset );
-                    const EditorIDScope    idScope( name.c_str() );
-                    {
-                        // 이 자리가 바꾼 모듈은 펼친 채 연다 — 바꾼 것을 먼저 보인다(프리팹 덮어쓰기 화면의 "바뀐 것만" 과 같은 뜻).
-                        const EditorTreeNodeFlags               flags = pOverride != nullptr ? EditorTreeNodeFlags::SpanAvailWidth | EditorTreeNodeFlags::DefaultOpen : EditorTreeNodeFlags::SpanAvailWidth;
-                        fixed_string<constant::buffer::kMax128> label;
-                        label.assignFormatTruncated( "%#  %#", name.c_str(), pMerged != nullptr ? pMerged->_kind.c_str() : "" );
-                        const EditorTreeNodeScope node = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Node, label.c_str(), flags, "##module" } );
-                        ImGui::SameLine();
-                        ImGui::TextDisabled( "%s", LocalizedText::findEnum( origin ) );
-                        if ( pOverride != nullptr )
-                        {
-                            ImGui::SameLine();
-                            if ( EditorWidgets::drawButton( { EditorButtonShape::SmallText, SW_LOCKEY( "EdButton", "ZoneRevert" ) } ) )
-                                revertName = name;
-                            EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTip", "ZoneRevert" ) );
-                        }
-                        if ( node.isOpen() && pMerged != nullptr )
-                            Util::drawParams( *pMerged, pOverride, bInPreset, paramEdit, bParamEdited );
-                    }
-                };
-                for ( const ZoneModuleDef& presetModule : pPreset->_listModule )
-                {
-                    drawRow( presetModule._name, merged.findModule( presetModule._name ), true );
-                }
-                for ( const ZoneModuleDef& over : listOverride )
-                {
-                    if ( pPreset->findModule( over._name ) == nullptr )
-                        drawRow( over._name, merged.findModule( over._name ), false );
-                }
-                // 쓰기는 요청 하나 — 게임 단계가 이 UI 프레임 뒤에 적용한다(그리는 동안 목록이 바뀌지 않는다).
-                if ( revertName.empty() == false )
-                    Util::requestRevert( target, revertName );
-                else if ( bParamEdited )
-                    Util::requestParamEdit( target, paramEdit );
             }
         };
     } // namespace

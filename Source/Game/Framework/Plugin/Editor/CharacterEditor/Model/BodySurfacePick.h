@@ -10,13 +10,16 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Container/IdentityToken.h"
 #include "Core/Container/span.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
+#include "Core/Memory/Memory.h"
 
 namespace sw
 {
+    class Mesh;
     struct MeshMorphTarget;
     struct MeshSection;
     struct MeshSkinVertex;
@@ -27,7 +30,8 @@ namespace sw::editor
 {
     /**
      * @brief 집을 표면 하나입니다 — 오브젝트 하나의 메시를 지금 포즈로 월드에 옮긴 정점과, 메시의 인덱스 · UV · 구간을 보는 칸입니다.
-     * @details 보는 칸은 메시가 가진 목록이다 — 표면은 지은 프레임 안에서만 쓴다(메시가 바뀌면 다시 짓는다).
+     * @details 보는 칸은 메시가 가진 목록이다. `refresh` 로 지은 표면은 메시 내용 토큰 · 월드 · 팔레트 · 모프 가중치가 그대로면 다시 스키닝하지 않고 두고 쓴다.
+     *          CPU 정점을 놓은 메시에서 `Keep` 으로 다시 읽은 메시는 `_pKeptMesh` 가 쥐어, 보는 칸이 표면보다 먼저 사라지지 않는다.
      */
     struct BodySurfacePick
     {
@@ -36,6 +40,19 @@ namespace sw::editor
         vector_reference<const uint32>      _listIndex{};
         vector_reference<const MeshSection> _listSection{};
         uint8                               _bSkin{ SW_FALSE }; ///< 피부(몸) 표면이다 — 문신 · 피부 층의 UV 가 이 표면의 것이다
+        shared_ptr<Mesh>                    _pKeptMesh{};       ///< 보는 칸의 주인 — 그리기용으로 읽은 메시 대신 `Keep` 으로 읽은 메시를 쓸 때만 든다(메시 캐시는 약한 참조다)
+
+        // `refresh` 가 기억하는 지은 때의 입력
+        IdentityToken    _builtContentID{};
+        float4x4         _builtWorld{};
+        vector<float4x4> _listBuiltPalette{};
+        vector<float32>  _listBuiltMorphWeight{};
+
+        /**
+         * @brief @p mesh 를 지금 포즈로 월드에 옮긴 표면으로 갱신합니다(`build` + 인덱스 · 구간 칸). 지난 갱신과 입력이 같으면 아무것도 하지 않습니다.
+         * @details 스키닝은 정점 수에 비례하는 CPU 일이라, 자세가 멈춘 프레임(윤곽을 켠 채 가만히 있는 대부분의 프레임)에서 건너뛴다. 팔레트 · 가중치는 값으로 견준다(세대 번호가 없다 — 본 수만큼의 비교가 정점 수만큼의 스키닝보다 싸다).
+         */
+        void refresh( const Mesh& mesh, const vector<float32>& listMorphWeight, const vector<float4x4>& listPalette, const float4x4& world );
 
         /**
          * @brief 메시 정점 @p listVertex 를 지금 포즈로 월드에 옮겨 표면을 짓습니다.

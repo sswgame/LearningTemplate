@@ -85,24 +85,29 @@ namespace sw::editor
                     const Mesh*                  pMesh  = findPickMesh( object );
                     const SkeletalMeshComponent* pUnit  = object.getComponent<SkeletalMeshComponent>();
                     const SceneComponent*        pScene = object.getPrimarySceneComponent();
-                    // 스킨 없는 부품(그리기용으로 읽은 파일)은 CPU 정점을 놓는다 — 집으려면 쥐도록 요청한다(놓았으면 파일을 다시 읽는다, 그 뒤로는 쥔다).
-                    shared_ptr<Mesh> pKeptMesh{};
-                    if ( pMesh != nullptr && pMesh->getCPUAccess() != MeshCPUAccess::Keep )
-                    {
-                        pKeptMesh = MeshCache::acquire( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
-                        pMesh     = pKeptMesh.get();
-                    }
-                    const bool bHasMeshAndScene = pMesh != nullptr && pScene != nullptr;
-                    if ( bHasMeshAndScene == false || pMesh->getVertexCount() == 0 )
+                    if ( pMesh == nullptr || pScene == nullptr )
                         continue;
                     if ( usedCount == inoutListSurface.size() )
                         inoutListSurface.emplace_back();
-                    BodySurfacePick& surface = inoutListSurface[usedCount++];
-                    BodySurfacePick::build( pMesh->getCPUView().getVertices(), pMesh->getMorphTargets(), pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pMesh->getSkinVertices(),
-                                            pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix(), surface );
-                    surface._listIndex   = pMesh->getIndices();
-                    surface._listSection = pMesh->getSections();
-                    surface._bSkin       = index == 0 ? SW_TRUE : SW_FALSE;
+                    BodySurfacePick& surface = inoutListSurface[usedCount];
+                    // 스킨 없는 부품(그리기용으로 읽은 파일)은 CPU 정점을 놓는다 — 집으려면 쥐도록 요청한다(놓았으면 파일을 다시 읽는다).
+                    // 메시 캐시는 약한 참조라 읽은 메시는 표면이 쥔다(`_pKeptMesh`): 보는 칸이 표면보다 먼저 사라지지 않고, 윤곽을 켠 동안 프레임마다 다시 읽지 않는다.
+                    if ( pMesh->getCPUAccess() == MeshCPUAccess::Keep )
+                    {
+                        surface._pKeptMesh.reset();
+                    }
+                    else
+                    {
+                        const bool bHeld = surface._pKeptMesh != nullptr && surface._pKeptMesh->getSourceAsset().str() == pMesh->getSourceAsset().str();
+                        if ( bHeld == false )
+                            surface._pKeptMesh = MeshCache::acquire( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
+                        pMesh = surface._pKeptMesh.get();
+                    }
+                    if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
+                        continue; // 칸은 쓰지 않은 채로 둔다 — 다음 부품이 이어 쓴다
+                    surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix() );
+                    surface._bSkin = index == 0 ? SW_TRUE : SW_FALSE;
+                    ++usedCount;
                 }
                 inoutListSurface.resize( usedCount );
             }

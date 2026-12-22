@@ -64,15 +64,15 @@ SW_TEST_CASE( NetSimStepPacerTest, UnusableFrameTimeIsIgnored )
 
 SW_TEST_CASE( NetSimWorldLayoutTest, ViewSizeSplitsTheWidthAndKeepsAMinimumHeight )
 {
-    const float2 three = NetSimWorldLayout::computeViewSize( float2{ 900.0f, 600.0f }, 3, 8.0f, 20.0f, 160.0f );
+    const float2 three = MultiplayerInProcessViewModel::computeWorldViewSize( float2{ 900.0f, 600.0f }, 3, 8.0f, 20.0f, 160.0f );
     SW_EXPECT_NEAR( 292.0f, three._x, 0.001f );
     SW_EXPECT_NEAR( 560.0f, three._y, 0.001f ); // 머리글 두 줄을 뺀다
 
-    const float2 cramped = NetSimWorldLayout::computeViewSize( float2{ 4.0f, 50.0f }, 3, 8.0f, 20.0f, 160.0f ); // `small` 은 Windows 헤더의 매크로다
-    SW_EXPECT_NEAR( 1.0f, cramped._x, 0.001f );                                                                 // 뷰포트 크기가 0 이하로 가지 않는다
+    const float2 cramped = MultiplayerInProcessViewModel::computeWorldViewSize( float2{ 4.0f, 50.0f }, 3, 8.0f, 20.0f, 160.0f ); // `small` 은 Windows 헤더의 매크로다
+    SW_EXPECT_NEAR( 1.0f, cramped._x, 0.001f );                                                                                  // 뷰포트 크기가 0 이하로 가지 않는다
     SW_EXPECT_NEAR( 160.0f, cramped._y, 0.001f );
 
-    const float2 none = NetSimWorldLayout::computeViewSize( float2{ 100.0f, 600.0f }, 0, 8.0f, 20.0f, 160.0f );
+    const float2 none = MultiplayerInProcessViewModel::computeWorldViewSize(float2{ 100.0f, 600.0f }, 0, 8.0f, 20.0f, 160.0f );
     SW_EXPECT_NEAR( 92.0f, none._x, 0.001f ); // 0 으로 나누지 않는다
 }
 

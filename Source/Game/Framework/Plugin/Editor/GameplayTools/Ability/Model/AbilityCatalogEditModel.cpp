@@ -39,8 +39,6 @@ namespace sw::editor
                 {  AbilityEntryKind::AbilitySet,  "id"},
                 {AbilityEntryKind::Presentation, "tag"},
             } );
-
-            static const utf8* getNameAttribute( AbilityEntryKind kind ) { return kArrNameAttribute[kind]; }
         };
     } // namespace
 
@@ -131,7 +129,7 @@ namespace sw::editor
             {
                 if ( row._name != AbilityCatalogEditModelInternal::kArrElementName[kind] )
                     continue;
-                const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::getNameAttribute( kind ) );
+                const string* pName = row.findAttributeValue( AbilityCatalogEditModelInternal::kArrNameAttribute[kind] );
                 _listEntry.push_back( AbilityCatalogEntry{ pName != nullptr ? *pName : string{}, element, kind } );
             }
         }
@@ -186,8 +184,8 @@ namespace sw::editor
                 addReference( entryIndex, entry._element, DataInheritance::kBaseAttribute, "base", entry._kind, true );
             if ( entry._kind == AbilityEntryKind::Ability )
             {
-                addReference( entryIndex, entry._element, "cost", "cost", AbilityEntryKind::Effect, true );
-                addReference( entryIndex, entry._element, "cooldown", "cooldown", AbilityEntryKind::Effect, true );
+                addReference( entryIndex, entry._element, kCostAttribute, kCostAttribute, AbilityEntryKind::Effect, true );
+                addReference( entryIndex, entry._element, kCooldownAttribute, kCooldownAttribute, AbilityEntryKind::Effect, true );
             }
             for ( const int32 child : row._listChild )
             {
@@ -250,7 +248,7 @@ namespace sw::editor
             const AbilityCatalogEntry& entry = _listEntry[static_cast<size_t>( entryIndex )];
             if ( entry._id.empty() )
             {
-                _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "kind", getElementName( entry._kind ) ).addText( "attribute", AbilityCatalogEditModelInternal::getNameAttribute( entry._kind ) ) ), entryIndex } );
+                _listIssue.push_back( AbilityCatalogIssue{ SW_LOCKEYFORMAT( "EdPlugin", "AbilityCatalogEntryHasNoName", TextArgumentList().addText( "kind", getElementName( entry._kind ) ).addText( "attribute", AbilityCatalogEditModelInternal::kArrNameAttribute[entry._kind] ) ), entryIndex } );
                 continue;
             }
             if ( findEntry( entry._kind, entry._id ) != entryIndex )
@@ -313,7 +311,7 @@ namespace sw::editor
     bool AbilityCatalogEditModel::setAbilityEffectSlot( int32 entry, string_view attribute, string_view effectID )
     {
         const bool bAbility    = VectorUtil::isValidIndex( _listEntry, entry ) && _listEntry[static_cast<size_t>( entry )]._kind == AbilityEntryKind::Ability;
-        const bool bEffectSlot = attribute == "cost" || attribute == "cooldown";
+        const bool bEffectSlot = attribute == kCostAttribute || attribute == kCooldownAttribute;
         if ( bAbility == false || bEffectSlot == false )
             return false;
         const bool bSet = _document.setCell( _listEntry[static_cast<size_t>( entry )]._element, attribute, effectID );
