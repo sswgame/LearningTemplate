@@ -177,9 +177,37 @@ namespace sw::editor
             }
 
             /**
+             * @brief 스킨 자세를 담는 메시 공간 상자를 뼈 팔레트에서 냅니다 — 스키닝 정점은 팔레트가 옮긴 레스트 점들의 가중 평균이라, 팔레트마다 옮긴 레스트 상자를 합치면 다 담긴다.
+             * @return 모프가 켜져 있으면(레스트 상자를 벗어날 수 있다) false 이고, 부른 쪽은 상자 없이 삼각형을 본다.
+             */
+            [[nodiscard]] static bool tryComputeSkinnedBounds( const SkeletalMeshComponent& unit, const Mesh& mesh, float3& outMin, float3& outMax )
+            {
+                for ( const float32 weight : unit.getMorphWeights() )
+                {
+                    if ( weight > 0.0f )
+                        return false;
+                }
+                const float3 restMin = mesh.getLocalBoundsMin();
+                const float3 restMax = mesh.getLocalBoundsMax();
+                outMin               = restMin; // 뼈에 묶이지 않은 정점은 레스트에 남는다
+                outMax               = restMax;
+                for ( const float4x4& matrix : unit.getSkinPalette() )
+                {
+                    for ( uint32 corner = 0; corner < 8; ++corner )
+                    {
+                        const float3 rest{ ( corner & 1u ) != 0 ? restMax._x : restMin._x, ( corner & 2u ) != 0 ? restMax._y : restMin._y, ( corner & 4u ) != 0 ? restMax._z : restMin._z };
+                        const float3 posed = float3::transform( rest, matrix );
+                        outMin             = float3{ MathUtil::min( outMin._x, posed._x ), MathUtil::min( outMin._y, posed._y ), MathUtil::min( outMin._z, posed._z ) };
+                        outMax             = float3{ MathUtil::max( outMax._x, posed._x ), MathUtil::max( outMax._y, posed._y ), MathUtil::max( outMax._z, posed._z ) };
+                    }
+                }
+                return true;
+            }
+
+            /**
              * @brief 메시 하나를 메시 공간에서 판정합니다: 메시 상자(월드에서는 회전한 OBB) → 화면과 같은 자세의 삼각형. 맞으면 월드 거리를 씁니다.
              * @details 레이를 월드 역행렬로 옮겨 판정하고 로컬 거리를 로컬 걸음 길이로 나눠 월드 거리로 돌린다(비균등 스케일도 맞다).
-             *          상자는 자세를 담는 것이다 — 정적 메시는 메시 경계, VAT 는 모든 프레임의 경계(`MeshVertexAnimation::_boundsCenter`)이고, 스킨 유닛은 레스트 상자가 자세를 담지 못해 상자 단계를 건너뛴다.
+             *          상자는 자세를 담는 것이다 — 정적 메시는 메시 경계, VAT 는 모든 프레임의 경계(`MeshVertexAnimation::_boundsCenter`), 스킨 유닛은 뼈 팔레트 상자(`tryComputeSkinnedBounds`)다.
              */
             static bool hitTestMeshTriangles( const MeshComponent& mesh, const Ray& ray, float32 maxDistance, float64 vertexAnimationClock, float32& outDistance )
             {
@@ -210,14 +238,21 @@ namespace sw::editor
                 const bool                   bAnimated  = pAnimation != nullptr && pAnimation->isEmpty() == false;
                 const SkeletalMeshComponent* pUnit      = castTo<SkeletalMeshComponent>( &mesh );
                 const bool                   bSkinned   = bAnimated == false && pUnit != nullptr && pMesh->hasSkin();
-                if ( bSkinned == false )
+                float3                       boxMin{};
+                float3                       boxMax{};
+                bool                         bHasBox = true;
+                if ( bSkinned )
                 {
-                    const float3 boxMin    = bAnimated ? pAnimation->_boundsCenter - pAnimation->_boundsHalfExtent : pMesh->getLocalBoundsMin();
-                    const float3 boxMax    = bAnimated ? pAnimation->_boundsCenter + pAnimation->_boundsHalfExtent : pMesh->getLocalBoundsMax();
-                    float32      boxLocalT = 0.0f;
-                    if ( Ray::intersectAABB( localRay, boxMin, boxMax, localMax, boxLocalT ) == false )
-                        return false;
+                    bHasBox = tryComputeSkinnedBounds( *pUnit, *pMesh, boxMin, boxMax );
                 }
+                else
+                {
+                    boxMin = bAnimated ? pAnimation->_boundsCenter - pAnimation->_boundsHalfExtent : pMesh->getLocalBoundsMin();
+                    boxMax = bAnimated ? pAnimation->_boundsCenter + pAnimation->_boundsHalfExtent : pMesh->getLocalBoundsMax();
+                }
+                float32 boxLocalT = 0.0f;
+                if ( bHasBox && Ray::intersectAABB( localRay, boxMin, boxMax, localMax, boxLocalT ) == false )
+                    return false;
 
                 // 그리기용으로 읽은 메시는 CPU 정점을 놓는다 — 상자에 맞은 메시만 쥐도록 요청한다(놓았으면 파일을 다시 읽는다, 그 뒤로는 쥔다).
                 if ( pMesh->getCPUAccess() != MeshCPUAccess::Keep )
