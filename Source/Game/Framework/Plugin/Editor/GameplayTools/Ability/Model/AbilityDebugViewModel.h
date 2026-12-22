@@ -57,7 +57,6 @@ namespace sw::editor
         [[nodiscard]] GameObject* findSelectedOwner();
 
     private:
-        GameObjectHandle    _pickedHandle{}; ///< 목록에서 고른(또는 선택으로 정한) 대상의 주인
-        vector<GameObject*> _listSelected{}; ///< 선택 목록 자리(프레임마다 지역 벡터를 새로 짓지 않는다)
+        GameObjectHandle _pickedHandle{}; ///< 목록에서 고른(또는 선택으로 정한) 대상의 주인
     };
 } // namespace sw::editor

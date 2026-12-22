@@ -572,11 +572,8 @@ namespace sw
              */
             void addEnumTexts( string_view enumName, bool bReflected, uint32 line, const vector<GatheredEnumerator>& listEnumerator )
             {
-                bool bAnyDisplayName{ false };
-                for ( const GatheredEnumerator& enumerator : listEnumerator )
-                {
-                    bAnyDisplayName = bAnyDisplayName || enumerator._bHasDisplayName != SW_FALSE;
-                }
+                const bool bAnyDisplayName = ContainerUtil::containsIf( listEnumerator, []( const GatheredEnumerator& enumerator )
+                { return enumerator._bHasDisplayName != SW_FALSE; } );
                 if ( bAnyDisplayName == false )
                     return;
                 if ( bReflected == false || enumName.empty() )
@@ -780,12 +777,8 @@ namespace sw
 
             static bool hasKey( const vector<const SourceStringTable*>& listTable, string_view key )
             {
-                for ( const SourceStringTable* pTable : listTable )
-                {
-                    if ( pTable != nullptr && pTable->findEntry( key ) != nullptr )
-                        return true;
-                }
-                return false;
+                return ContainerUtil::containsIf( listTable, [key]( const SourceStringTable* pTable )
+                { return pTable != nullptr && pTable->findEntry( key ) != nullptr; } );
             }
         };
     } // namespace

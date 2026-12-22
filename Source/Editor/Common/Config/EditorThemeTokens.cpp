@@ -22,8 +22,6 @@
 
 #include "Foundation/Reflection/TypeInfo.h"
 
-#include <algorithm>
-
 namespace sw::editor
 {
     namespace

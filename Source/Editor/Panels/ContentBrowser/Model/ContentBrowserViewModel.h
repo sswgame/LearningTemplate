@@ -11,7 +11,6 @@
 
 #include "Editor/Common/Asset/EditorAssetIndex.h"
 #include "Editor/Common/Commands/Asset/EditorAssetIndexJob.h"
-#include "Editor/Common/Commands/Asset/EditorFolderListingEntry.h"
 #include "Editor/Common/Workspace/Asset/EditorAssetTypeRegistry.h"
 #include "Editor/Common/Workspace/Selection/ListSelection.h"
 #include "Editor/Panels/ContentBrowser/Model/ContentBrowserBreadcrumb.h"

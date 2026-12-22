@@ -1,6 +1,6 @@
 #include "pch.h"
 
-#include "Editor/Common/Commands/Scene/SiblingOrderKey.h"
+#include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 
 #include "Framework/TestCaseRegistration.h"
 

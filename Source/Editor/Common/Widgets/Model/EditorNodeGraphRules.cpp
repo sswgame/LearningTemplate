@@ -196,6 +196,7 @@ namespace sw::editor
             return nullopt;
         return VectorUtil::findIndex<uint32>( _listID, nodeID );
     }
+
     bool EditorNodeGraphRules::alignNodes( vector<EditorGraphNodeRect>& ioListRect, EditorGraphAlign align )
     {
         const bool bDistribute = align == EditorGraphAlign::DistributeHorizontal || align == EditorGraphAlign::DistributeVertical;

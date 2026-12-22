@@ -111,10 +111,12 @@ namespace sw::editor
                                       : EditorInputGUIInternal::isOverSubject( subject ) && EditorInputGUIInternal::wasClickedWithoutDrag( ImGuiMouseButton_Right );
         if ( bOpenRequested )
         {
-            bool                bSelectOnlyHovered = false;
-            EditorCommandTarget target             = EditorCommandTarget::makeMenuTarget( subject._kind, subject._hoveredID, subject._listSelectedID, bSelectOnlyHovered );
-            target._worldPosition                  = subject._worldPosition;
-            target._bHasWorldPosition              = subject._bHasWorldPosition;
+            bool                        bSelectOnlyHovered = false;
+            static const vector<uint64> s_listNone{};
+            const vector<uint64>&       listSelectedID = subject._pListSelectedID != nullptr ? *subject._pListSelectedID : s_listNone;
+            EditorCommandTarget         target         = EditorCommandTarget::makeMenuTarget( subject._kind, subject._hoveredID, listSelectedID, bSelectOnlyHovered );
+            target._worldPosition                      = subject._worldPosition;
+            target._bHasWorldPosition                  = subject._bHasWorldPosition;
             registry.gatherContextMenu( target, menuState );
             if ( menuState.hasEnabledItem() )
             {

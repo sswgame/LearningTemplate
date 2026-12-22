@@ -19,6 +19,7 @@
 #include "Editor/Common/Commands/Scene/EditorAutosaveCommands.h"
 #include "Editor/Common/Config/EditorPaths.h"
 #include "Editor/Common/Config/EditorToolDefaults.h"
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/GUI/Panel/EditorDockLayout.h"
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
@@ -115,7 +116,7 @@ namespace sw::editor
         };
     } // namespace
 
-    // `-gv_editorPanelTimes=N` — N 프레임 동안 패널마다 그리기 시간을 모아 한 번 찍는다(평균 · 최대 us, 큰 순). 프로파일러 칸을 패널 수만큼 쓰지 않는다.
+    // `-gv_editorPanelTimes=N` — N 프레임 동안 패널마다 그리기 시간을 모아 한 번 찍는다(평균 · 최대 us, 큰 순). 프로파일러 구간 `GT.Editor.panel.<id>` 와 달리 gather 몫과 최대를 함께 찍는다.
     SW_TEST_GLOBAL_VARIABLE( int32, gv_editorPanelTimes, 0, "N 프레임 동안 에디터 패널마다 그리기 시간을 모아 한 번 로그로 찍는다 (0=끄기)" );
 
     EditorPanelRegistrySubsystem::EditorPanelRegistrySubsystem()
@@ -295,6 +296,10 @@ namespace sw::editor
         {
             if ( entry._pInstance == nullptr || entry._pInstance->isOpen() == false )
                 continue;
+            // 열린 패널만 처음 그릴 때 등록한다 — `GT.Editor.step.panels` 의 패널별 몫이다.
+            if ( entry._profileScopeID._slot == FrameProfilerSubsystem::kInvalidSlot )
+                entry._profileScopeID = EditorProfileScope::registerNamedScope( "GT.Editor.panel.", entry._id.c_str(), __func__, __FILE__, static_cast<uint32>( __LINE__ ) );
+            const ScopedFrameProfile panelProfile{ entry._profileScopeID };
             if ( bTimed == false )
             {
                 entry._pInstance->draw();
@@ -596,7 +601,7 @@ namespace sw::editor
             if ( pPanel == nullptr )
                 continue;
             EditorDocumentPanelBase* const pDocument = pPanel->asDocumentPanel();
-            const bool                     bAsked    = listRetry.empty() || std::find( listRetry.begin(), listRetry.end(), pPanel ) != listRetry.end();
+            const bool                     bAsked    = listRetry.empty() || VectorUtil::contains( listRetry, pPanel );
             if ( pDocument == nullptr || bAsked == false )
                 continue;
             const size_t                 firstIndex = batch._listEntry.size();

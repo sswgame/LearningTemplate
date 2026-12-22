@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
@@ -105,7 +106,7 @@ namespace sw::editor
                     }
                     data._snapshot._listSnapshot.push_back( std::move( entry ) );
                 }
-                std::sort( data._snapshot._listStartObjectID.begin(), data._snapshot._listStartObjectID.end() );
+                VectorUtil::sort( data._snapshot._listStartObjectID );
 
                 data._snapshot._bHasSnapshot = SW_TRUE;
                 SW_LOG_TRACE_ID( "EditorPlaySessionSubsystem.PlaySnapshotCapturedObjects", "Play snapshot captured (%# objects).",

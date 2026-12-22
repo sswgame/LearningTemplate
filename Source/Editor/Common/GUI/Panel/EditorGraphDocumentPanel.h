@@ -29,6 +29,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -83,18 +84,11 @@ namespace sw::editor
         void placeNodeOnNextDraw( uint32 nodeID, const float2& canvasPosition );
 
     protected:
-        /** @brief 다음 그리기에서 위치를 정할 노드 하나입니다. */
-        struct PendingPlacement
-        {
-            uint32 _nodeID{ 0 };
-            float2 _position{};
-        };
-
-        EditorNodeGraph          _nodeGraph;             /**< 캔버스 컨텍스트. 패널마다 하나씩 소유한다. */
-        const utf8*              _pNodeMoveEditLabel;    /**< 노드 이동 Undo 이름. */
-        vector<PendingPlacement> _listPendingPlacement;  /**< 다음 그리기에서 위치를 정할 새 노드들(검색으로 넣은 노드 · 붙여 넣은 노드). */
-        uint8                    _bGraphLayoutReady : 1; /**< 캔버스가 위치를 한 번 정한 뒤에 켠다. */
-        [[maybe_unused]] uint8   _reservedGraph     : 7;
+        EditorNodeGraph               _nodeGraph;             /**< 캔버스 컨텍스트. 패널마다 하나씩 소유한다. */
+        const utf8*                   _pNodeMoveEditLabel;    /**< 노드 이동 Undo 이름. */
+        unordered_map<uint32, float2> _mapPendingPlacement;   /**< 다음 그리기에서 위치를 정할 새 노드 id → 캔버스 자리(검색으로 넣은 노드 · 붙여 넣은 노드). */
+        uint8                         _bGraphLayoutReady : 1; /**< 캔버스가 위치를 한 번 정한 뒤에 켠다. */
+        [[maybe_unused]] uint8        _reservedGraph     : 7;
 
     private:
         template <typename>
@@ -411,24 +405,20 @@ namespace sw::editor
         {
             if ( pieces._listNode.empty() )
                 return;
-            vector<std::pair<uint32, uint32>> listIDMap;
-            uint32                            newNodeID = nextNodeID();
+            unordered_map<uint32, uint32> mapNewID; // 링크마다 옛 id 를 선형으로 찾으면 붙여 넣기가 N^2 이다(`copyGraphNodes` 와 같다)
+            uint32                        newNodeID = nextNodeID();
             for ( NodeType& node : pieces._listNode )
             {
-                listIDMap.emplace_back( node._id, newNodeID );
+                mapNewID.emplace( node._id, newNodeID );
                 node._id       = newNodeID++;
                 node._position = node._position + offset;
                 placeNodeOnNextDraw( node._id, node._position );
                 _graph._listNode.push_back( node );
             }
-            const auto mapID = [&listIDMap]( uint32 oldID ) -> uint32
+            const auto mapID = [&mapNewID]( uint32 oldID ) -> uint32
             {
-                for ( const std::pair<uint32, uint32>& entry : listIDMap )
-                {
-                    if ( entry.first == oldID )
-                        return entry.second;
-                }
-                return 0;
+                const auto iter = mapNewID.find( oldID );
+                return iter != mapNewID.end() ? iter->second : 0;
             };
             uint32 newLinkID = nextLinkID();
             for ( LinkType& link : pieces._listLink )

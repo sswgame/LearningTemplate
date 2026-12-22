@@ -14,6 +14,7 @@
 #include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSiblingOrder.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/GUI/Theme/EditorComponentIconRow.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -158,6 +159,7 @@ namespace sw::editor
 
     void HierarchyViewModel::gather( string_view filterText, const HierarchyRowWindow& window, HierarchyViewState& outState )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.hierarchy.gather" );
         outState._renameStartText.clear();
         outState._selectedComponentID = 0;
         outState._visibleRootCount    = 0;

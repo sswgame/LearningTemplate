@@ -18,6 +18,7 @@
 #include "Editor/Common/Commands/Scene/EditorSceneFileCommands.h"
 #include "Editor/Common/Commands/Scene/EditorSceneObjectCommands.h"
 #include "Editor/Common/Commands/Scene/EditorTransformCommands.h"
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridObjectEdit.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -45,7 +46,7 @@ namespace sw::editor
     /** @brief 다중 선택의 공통 컴포넌트입니다. 명령 헤더의 형식이라 ViewModel 헤더에 두지 않는다. */
     struct InspectorViewModel::MultiEdit
     {
-        // shortcut: 되돌리기 · 콘솔 · 플레이처럼 인스펙터 밖에서 바뀐 값의 혼합 표시는 이 gather 수만큼 늦다. 값 변경 세대가 생기면 그것으로 버린다.
+        // shortcut: 되돌리기 · 콘솔 · 플레이처럼 인스펙터 밖에서 바뀐 값의 혼합 표시와 활성 칸은 이 gather 수만큼 늦다. 값 변경 세대가 생기면 그것으로 버린다.
         static constexpr uint32 kMixedRefreshInterval = 30;
 
         /** @brief 프로퍼티 하나의 혼합 값 판정입니다. */
@@ -57,12 +58,14 @@ namespace sw::editor
 
         vector<unordered_map<const PropertyInfo*, MixedValue>> _listMixedCache; ///< 공통 컴포넌트마다(`_listCommon` 과 같은 차례). 비교는 선택 수에 비례해 매 프레임 하지 않는다
 
-        vector<GameObject*>          _listObject;          ///< 살아 있는 선택(주 선택이 앞)
-        vector<EditorMultiEditGroup> _listCommon;          ///< 공통 컴포넌트
-        optional<uint64>             _selectionRevision;   ///< 마지막으로 모은 선택의 차례(`EditorSelectionSubsystem::getRevision`). 없으면 아직 모으지 않았다
-        uint64                       _structureGeneration; ///< 마지막으로 모은 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`)
-        uint32                       _gatherSerial;        ///< `refresh` 마다 오른다(혼합 값 캐시의 나이)
-        uint8                        _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
+        vector<GameObject*>                  _listObject;          ///< 살아 있는 선택(주 선택이 앞)
+        vector<EditorMultiEditGroup>         _listCommon;          ///< 공통 컴포넌트
+        optional<uint64>                     _selectionRevision;   ///< 마지막으로 모은 선택의 차례(`EditorSelectionSubsystem::getRevision`). 없으면 아직 모으지 않았다
+        uint64                               _structureGeneration; ///< 마지막으로 모은 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`)
+        uint32                               _gatherSerial;        ///< `refresh` 마다 오른다(혼합 값 캐시의 나이)
+        uint32                               _activeSerial;        ///< `_activeState` 를 읽은 gather 차례
+        InspectorMultiSelection::ActiveState _activeState;         ///< 활성 칸. 선택 수에 비례해 매 프레임 읽지 않는다
+        uint8                                _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
 
         MultiEdit()
             : _listMixedCache{}
@@ -71,6 +74,8 @@ namespace sw::editor
             , _selectionRevision{}
             , _structureGeneration{ 0 }
             , _gatherSerial{ 0 }
+            , _activeSerial{ 0 }
+            , _activeState{}
             , _bShown{ SW_FALSE }
         {
         }
@@ -84,16 +89,23 @@ namespace sw::editor
             ++_gatherSerial;
             const GameObjectManager* pManager            = Scene::findObjectManager( selection.getScene() );
             const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-            if ( _selectionRevision == selection.getRevision() && _structureGeneration == structureGeneration )
-                return;
-            _selectionRevision   = selection.getRevision();
-            _structureGeneration = structureGeneration;
-            selection.getSelectedObjects( _listObject );
-            _listCommon.clear();
-            if ( _listObject.size() > 1 )
-                EditorMultiEditGroup::collectCommonComponents( _listObject, _listCommon );
-            _listMixedCache.clear();
-            _listMixedCache.resize( _listCommon.size() );
+            const bool               bChanged            = _selectionRevision != selection.getRevision() || _structureGeneration != structureGeneration;
+            if ( bChanged )
+            {
+                _selectionRevision   = selection.getRevision();
+                _structureGeneration = structureGeneration;
+                selection.getSelectedObjects( _listObject );
+                _listCommon.clear();
+                if ( _listObject.size() > 1 )
+                    EditorMultiEditGroup::collectCommonComponents( _listObject, _listCommon );
+                _listMixedCache.clear();
+                _listMixedCache.resize( _listCommon.size() );
+            }
+            if ( bChanged || _gatherSerial - _activeSerial >= kMixedRefreshInterval )
+            {
+                _activeState  = InspectorMultiSelection::computeActiveState( _listObject );
+                _activeSerial = _gatherSerial;
+            }
         }
 
         /** @brief 공통 컴포넌트 @p index 의 @p prop 이 혼합이면 true 입니다. 지난 판정이 `kMixedRefreshInterval` gather 안이면 그 값입니다. */
@@ -103,6 +115,7 @@ namespace sw::editor
             const auto                                      found = cache.find( &prop );
             if ( found != cache.end() && _gatherSerial - found->second._computedSerial < kMixedRefreshInterval )
                 return found->second._bMixed == SW_TRUE;
+            SW_EDITOR_PROFILE_SCOPE( "GT.Editor.inspector.mixed" );
             const bool bMixed = InspectorMultiSelection::hasMixedValues( prop, _listCommon[index]._listComponent );
             // 처음 판정한 행은 나이를 흩어 둔다 — 같은 프레임에 다 같이 다시 비교하지 않게.
             const uint32 age = found == cache.end() ? static_cast<uint32>( cache.size() % kMixedRefreshInterval ) : 0u;
@@ -255,6 +268,7 @@ namespace sw::editor
 
     void InspectorViewModel::gather( InspectorViewState& outState )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.inspector.gather" );
         using Internal = InspectorViewModelInternal;
         // 저장 파일은 처음 그릴 때 읽는다. 패널을 만들 때는 에디터 상태 폴더가 아직 정해지지 않았을 수 있다.
         if ( _bFavoritesLoaded == SW_FALSE )
@@ -309,9 +323,8 @@ namespace sw::editor
             _shownObjectID                        = outState._objectID;
             _shownScope                           = EditorPropertyGridScope::MainScene;
             // 활성은 모든 선택에 적용한다. 값이 섞여 있으면 혼합으로 표시하고, 체크는 주 선택의 값을 따른다.
-            const InspectorMultiSelection::ActiveState activeState = InspectorMultiSelection::computeActiveState( listObject );
-            outState._bActive                                      = activeState._bActive ? SW_TRUE : SW_FALSE;
-            outState._bActiveMixed                                 = activeState._bMixed ? SW_TRUE : SW_FALSE;
+            outState._bActive      = _pMultiEdit->_activeState._bActive ? SW_TRUE : SW_FALSE;
+            outState._bActiveMixed = _pMultiEdit->_activeState._bMixed ? SW_TRUE : SW_FALSE;
             for ( const EditorMultiEditGroup& common : _pMultiEdit->_listCommon )
             {
                 outState._listComponent.push_back( Internal::makeComponentCard( *common._listComponent[0], 0 ) );
@@ -491,6 +504,9 @@ namespace sw::editor
     {
         if ( _pMultiEdit->_bShown == SW_FALSE )
             return;
+        // 명령은 뒤에 돌아 지금 다시 읽으면 옛 값이다. 체크박스는 요청한 값을 바로 보이고, 거절됐으면 다음 주기에 되돌아온다.
+        _pMultiEdit->_activeState  = InspectorMultiSelection::ActiveState{ bActive, false };
+        _pMultiEdit->_activeSerial = _pMultiEdit->_gatherSerial;
         vector<uint64> listObjectID;
         for ( const GameObject* pObject : _pMultiEdit->_listObject )
         {

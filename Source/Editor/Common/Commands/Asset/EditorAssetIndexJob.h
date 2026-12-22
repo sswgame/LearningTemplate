@@ -13,7 +13,6 @@
 #include "Core/Path/AbsolutePath.h"
 
 #include "Editor/Common/Commands/Asset/EditorAssetIndexEntry.h"
-#include "Editor/Common/Commands/Asset/EditorFolderListingEntry.h"
 #include "Editor/Common/Commands/Asset/LocalizationSheet.h"
 #include "Editor/Common/Job/EditorBackgroundJob.h"
 

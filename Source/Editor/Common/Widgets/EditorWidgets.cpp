@@ -156,11 +156,6 @@ namespace sw::editor
             }
 
             /**
-             * @brief InputText 가 요구하는 만큼 `string` 버퍼를 늘려 줍니다.
-             * @details ImGui 는 알고 있는 크기를 넘는 입력이 오면 이 콜백으로 되묻습니다. 늘린 뒤 새 주소를 알려 주지 않으면 옛
-             *          버퍼를 계속 쓰므로, `Buf` 갱신까지가 한 쌍입니다.
-             */
-            /**
              * @brief ImGui 이름표(`"Name###id"`)의 보이는 부분이 있으면 칸 앞(왼쪽)에 흐린 이름표로 그립니다. 앞서 건 다음 항목 폭은 칸에 그대로 남깁니다.
              * @details ImGui 는 보이는 이름표를 칸 오른쪽에 붙여 "Client [v] Target Empty [v] Game" 처럼 이름이 다음 칸의 것으로 읽혔다(uiaudit — Packaging).
              *          글 칸 위젯이 이것으로 이름표를 앞으로 옮기므로 부르는 쪽 열아홉 곳을 고치지 않는다(언리얼 · 유니티 · Godot 모두 이름표는 왼쪽).
@@ -180,6 +175,11 @@ namespace sw::editor
                     ImGui::SetNextItemWidth( pendingWidth );
             }
 
+            /**
+             * @brief InputText 가 요구하는 만큼 `string` 버퍼를 늘려 줍니다.
+             * @details ImGui 는 알고 있는 크기를 넘는 입력이 오면 이 콜백으로 되묻습니다. 늘린 뒤 새 주소를 알려 주지 않으면 옛
+             *          버퍼를 계속 쓰므로, `Buf` 갱신까지가 한 쌍입니다.
+             */
             static int32 resizeStringCallback( ImGuiInputTextCallbackData* pData )
             {
                 SW_ASSERT( pData != nullptr && pData->UserData != nullptr ); // ImGui 가 콜백에 늘 주는 값이고 UserData 는 이 파일의 호출이 `string` 으로 넘긴다

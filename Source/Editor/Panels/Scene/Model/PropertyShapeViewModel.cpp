@@ -13,8 +13,8 @@
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
-#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditConditionExpr.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyEditRequest.h"
+#include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -270,7 +270,7 @@ namespace sw::editor
                 for ( const PropertyShapeInfo& decl : listDecl )
                 {
                     // 조건이 거짓인 프로퍼티(모양 열거가 다른 쪽을 고른 부피)는 인스펙터가 막는 것처럼 그리지도 끌지도 않는다.
-                    if ( PropertyEditConditionExpr::getEditState( *decl._pProperty, ObjectAddress{ pInstance } ) != PropertyEditState::Enabled )
+                    if ( PropertyGridLayout::getEditState( *decl._pProperty, ObjectAddress{ pInstance } ) != PropertyEditState::Enabled )
                         continue;
                     if ( decl.findSelectedKind( pInstance ).has_value() == false )
                         continue; // 고르는 열거가 열거자 밖 값이거나 이 프로퍼티에 적지 않은 모양이다
@@ -886,13 +886,15 @@ namespace sw::editor
         if ( args._pObjectManager == nullptr )
             return;
         EditorVisualizerLine prototype{};
-        prototype._thickness                = PropertyShapeViewModelInternal::kLineThickness;
-        prototype._colorRole                = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
-        prototype._color._w                 = PropertyShapeViewModelInternal::kLineAlpha;
-        PropertyShapeHandleSession& session = PropertyShapeHandleSession::get();
-        for ( const GameObjectHandle handle : editor::getMainSceneSelection().getSelectedHandles() )
+        prototype._thickness                       = PropertyShapeViewModelInternal::kLineThickness;
+        prototype._colorRole                       = EditorVisualizerColorRole::SelectionOutline; // 선택한 오브젝트의 값이다 — 강조색은 선택에만(에디터 화면 규칙)
+        prototype._color._w                        = PropertyShapeViewModelInternal::kLineAlpha;
+        PropertyShapeHandleSession&     session    = PropertyShapeHandleSession::get();
+        const vector<GameObjectHandle>& listHandle = editor::getMainSceneSelection().getSelectedHandles();
+        const size_t                    count      = MathUtil::min<size_t>( listHandle.size(), EditorVisualizerDrawList::kMaxDrawnSelectionCount );
+        for ( size_t handleIndex = 0; handleIndex < count; ++handleIndex )
         {
-            const GameObject* pObject = editor::findGameObject( handle );
+            const GameObject* pObject = editor::findGameObject( listHandle[handleIndex] );
             const bool        bActive = pObject != nullptr && pObject->isPendingDestroy() == false && pObject->isActiveInHierarchy();
             if ( bActive == false )
                 continue;

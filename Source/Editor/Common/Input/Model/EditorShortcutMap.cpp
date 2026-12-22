@@ -6,6 +6,7 @@
 
 #include "Editor/Common/Input/Model/EditorShortcutMap.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/formatString.h"
@@ -160,21 +161,15 @@ namespace sw::editor
         for ( const hashed_string& action : listMapAction )
         {
             const string_view name   = action.view();
-            bool              bKnown = VectorUtil::contains( listCodeAction, name );
-            for ( size_t index = 0; bKnown == false && index < listCommand.size(); ++index )
-            {
-                bKnown = listCommand[index]._inputAction == name;
-            }
+            const bool        bKnown = VectorUtil::contains( listCodeAction, name ) || ContainerUtil::containsIf( listCommand, [name]( const EditorCommandDesc& desc )
+                   { return desc._inputAction == name; } );
             if ( bKnown == false )
                 outListUnknown.push_back( string{ name } );
         }
         for ( const string_view codeAction : listCodeAction )
         {
-            bool bInMap = false;
-            for ( size_t index = 0; bInMap == false && index < listMapAction.size(); ++index )
-            {
-                bInMap = listMapAction[index].view() == codeAction;
-            }
+            const bool bInMap = ContainerUtil::containsIf( listMapAction, [codeAction]( const hashed_string& action )
+            { return action.view() == codeAction; } );
             if ( bInMap == false )
                 outListMissing.push_back( string{ codeAction } );
         }

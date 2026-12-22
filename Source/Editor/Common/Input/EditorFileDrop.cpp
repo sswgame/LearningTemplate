@@ -15,7 +15,6 @@ namespace sw::editor
     {
         struct EditorFileDropInternal
         {
-            /** @brief 끌어 놓기 상태입니다(에디터 범위 상태 저장소가 소유). */
             /** @brief 놓은 것을 받는 창이 꺼낼 수 있는 프레임 끝 수입니다. 놓기는 프레임 사이(창 메시지)나 프레임 안(자체 시험 입력)에 들어오므로 다음 프레임의 그리기까지 둔다. */
             static constexpr uint32 kFramesToTake = 2;
             /** @brief 프레임 단계 순서입니다 — 패널(받는 창)을 그린 뒤, 자체 테스트 앞이다. */

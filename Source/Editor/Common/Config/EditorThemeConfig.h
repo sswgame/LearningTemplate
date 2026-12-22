@@ -4,6 +4,7 @@
  * @details 색 · 크기의 기본값을 여기 두지 않는다. 원본은 토큰 파일 하나다(두 곳에 두면 한쪽만 고쳐진다). 테마를 읽기 전의 값은 의미가 없다.
  */
 #pragma once
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
@@ -130,16 +131,7 @@ namespace sw::editor
 
     private:
         /** @brief 표에 없는 키를 처음 물었으면 true 입니다(오류는 키마다 한 번 남긴다 — 매 프레임 같은 줄로 로그를 덮지 않게). */
-        [[nodiscard]] bool markMissingKey( const hashed_string& key )
-        {
-            for ( const hashed_string& reported : _listMissingKey )
-            {
-                if ( reported == key )
-                    return false;
-            }
-            _listMissingKey.push_back( key );
-            return true;
-        }
+        [[nodiscard]] bool markMissingKey( const hashed_string& key ) { return VectorUtil::addUnique( _listMissingKey, key ); }
 
     private:
         vector<hashed_string>     _listMissingKey{};

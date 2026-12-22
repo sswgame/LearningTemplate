@@ -516,13 +516,12 @@ namespace sw
                         string relative;
                         if ( FileUtil::makeRelativePath( repositoryRoot, filePath, relative ) == false )
                             relative = filePath.str();
-                        relative = PathText::normalizeSeparators( relative );
-                        bool        bNested{ false };
-                        string_view rest;
-                        for ( const string& nestedRoot : listNestedRoot )
+                        relative           = PathText::normalizeSeparators( relative );
+                        const bool bNested = ContainerUtil::containsIf( listNestedRoot, [&relative]( const string& nestedRoot )
                         {
-                            bNested = bNested || PathText::tryStripFolderPrefix( relative, nestedRoot, rest );
-                        }
+                            string_view rest;
+                            return PathText::tryStripFolderPrefix( relative, nestedRoot, rest );
+                        } );
                         if ( bNested )
                             continue;
                         string text;
@@ -921,12 +920,7 @@ namespace sw
         if ( LocalizationToolsInternal::readPortableObject( poPath, file ) == false )
             return false;
         const string culture = CultureTable::normalizeCode( file._language );
-        bool         bListed{ false };
-        for ( const string& projectCulture : project._listCulture )
-        {
-            bListed = bListed || projectCulture == culture;
-        }
-        if ( bListed == false )
+        if ( VectorUtil::contains( project._listCulture, culture ) == false )
         {
             SW_LOG_ERROR_ID( "LocalizationTools.CultureWhichProjectDoes", "[ImportPo] '%#' is for culture '%#', which project '%#' does not list", poPath.str(), culture.c_str(), project._name.c_str() );
             return false;
