@@ -22,8 +22,6 @@
 - `automation/`(709 개)을 `Content/` 밖 개발 전용 콘텐츠 뿌리로 옮긴다.
 - `data/` 의 접미사 없는 카탈로그에 형식 접미사를 붙여 형식 폴더로 옮긴다.
 - Content 파일 · 폴더 이름의 낱말을 `_` 로 나눈다(`framecomputerenderfeature` → `frame_compute.renderfeature…`). 붙여 쓴 이름을 `move-asset` 으로 바꾸고 린트 `assets` 로 막는다.
-- `Config/` 정리: 파일 이름 표기를 `PascalCase` 하나로 맞추고(`android_package.json` · `parser_config*.json` · `search_paths*.json` · `toolchain_config.json` · `editortooldefaults.json`), `Config/Build/` 와 `Config/Rules/Build/` 를 한 곳으로 모은다. `Config/` 에는 손으로 적는 파일만 둔다.
-- `AssetReferenceFields.generated.json` 은 커밋하지 않고 `build/` 에만 만든다(사용자 결정 2026-12-23). 린트 · `move-asset` 은 빌드 폴더의 표를 읽고 워크트리는 메인 폴더 빌드의 것을 읽는다. 표가 없으면 그 검사만 건너뛰었다고 알리고 preflight 는 빌드 뒤에 반드시 돌린다.
 - 결정성 표 `Config/Build/DeterministicSources.json` 을 없앤다: `-ffp-contract=off` 를 프로젝트 전체에 걸고 표 · 적용 함수 · 유니티 제외 · 관련 주석을 지운다. Release 프레임 시간을 전후로 재고 차이가 잡음보다 크면 되돌린다.
 
 ## 00b. 폴더 · 이름 분류(사용자 지시 2026-12-23, 00a 갈래를 합친 바로 뒤)
@@ -36,13 +34,7 @@
   - `Gameplay/`(Behavior, Dialogue, Sequencer, UserSettings) · `Diagnostics/`(Profiling, Observability, Telemetry, Automation) · `Net/`(Network, Server)
 - `Presentation/` 을 없애고 주인 폴더의 `Interface/` 로 나눈다: 오디오 창구 · 에셋 종류 → `Audio/Interface`, `IEngineRenderer` · `Instance*` · `DeviceChangeSequence` → `Rendering/Renderer/Interface`, UI 창구 · 뷰모델 · 레이어 · 보임 → `UI/Interface`. 서버는 `Audio` · `Renderer` · `UI` 를 접두어로 빼므로 `_serverExcludedEngineFolders` 가 `Interface/` 를 남기게 먼저 고친다.
 - 폴더 분류 린트: `Engine` 최상위에 분류 밖 폴더, 다른 폴더 이름에 `Core` · `Notify` 를 붙인 평행 폴더가 생기면 `folder-layout` 이 진다.
-- `Game` · `Editor` · `Dev` 의 폴더 분류와 현업에 없는 파일 · 형식 이름을 조사해 바꿀 이름 표를 만들고 `rename-symbol` · `move-source` 로 바꾼다(옛 이름은 금지 표).
-- 이름(2026-12-23 조사): `*Observer` 인터페이스 → `*Listener`/`*Hook`, `IAfterDeleteAccount` 계열 → `IAccountDeletionHook`, `*Part`/`*PartFactory` → `*Subsystem`/`*SubsystemFactory`, `FightingCPUHand` · `MechArenaBotHand` → `*AIState`, `DerivedSpawnLedger` → `DerivedObjectRegistry`, `EconomyMirror` → `EconomyClientState`, `*Sender` 값 출력 → `I…Sink`, `*ShutdownNotice` → `*ShutdownNotification`, `IContentFolderWatch` → `IDirectoryWatcher`, `IHostDevLayer` → `IDevToolsModule`, `IMeshMergeHooks` → `IMeshMergeHook`, `IBrZoneTerrain` → `IBattleRoyaleZoneQuery`, `IWorldQuery` → `IRaycastQuery`, `EngineView` 중첩 5 개 → 구현하는 창구 이름, 행 범위 `*Window` 3 개 → `*VisibleRange`. 피격 · 가속 · 명령 · 아이템 `*Receiver` 4 개는 Unity `IDamageable` 꼴(`IHittable` · `IBoostable` · `ICommandable` · `IItemCollector`)로 바꾼다.
-- 업계가 window 라 부르는 구간(`TimingWindow` · `MotionWarpWindow` · `MoveCancelWindow` · `RhythmJudgeWindow`)은 두고 `NamingCpp.md` 에 예외를 적는다. 나머지 시간 구간 `*Window` 는 `*Interval`/`*Span` 으로 바꾼다.
-- `*Port` 넘기기 객체 14 개를 없애고 컴포넌트가 `I<X>` 를 직접 상속하게 한다(언리얼 `UINTERFACE`). 리플렉션의 인터페이스 찾기와 `NamingCpp.md` 의 포트 규칙을 함께 바꾼다.
 - 폴더(2026-12-23 조사): `Core/GUID` → `Core/Hash`, `Core/Predefined/*.xxx` → 주인 폴더, `Dev/Tools/ModuleReload` → `Dev/Tools/Module`, `Editor/Panels/{AudioEvents,AudioGraph,AudioMixer}` → `Panels/Audio`, `MaterialGraph` → `Material`, `TileSet` → `TileMap`, `GameFramework/Runtime/Base/Presentation` → 쓰는 기능 폴더, 파일 1 개짜리 폴더(`Base/Grid` · `Base/Event` · `Gimmick/Traversal` · `Gameplay/Tutorial` · `Client/Ability`) → 이웃 폴더, 온라인 키트의 `Provider`/`HTTP`/`Store`/`Driver` 단계를 편다. `ITelemetryUploader.h` → `IUploader.h`, `LedgerTypes` → `LedgerTransferRequest`.
-- `IGameRestarter` 와 `GameHostLoop::GameRestarter` 를 없애고 `restartGame` 을 `IHostLoop` 에 둔다(메서드 하나짜리 넘기기 인터페이스). 같은 꼴도 함께 센다.
-
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
 - `615899a010` 기준(Release · D3D12, load 시나리오):
@@ -107,5 +99,6 @@
 
 ## 사용자에게 받을 것
 
+- `*Port` 객체 14 개를 없애고 컴포넌트가 `I<X>` 를 직접 상속할지 정한다. 상속하면 "기반은 하나" 규칙(2026-11-08, ea3d88a58d)을 인터페이스에 한해 풀어야 한다. 구현은 브랜치 `w-port`(bf4755e7f4, 빌드 안 함)에 있다.
 - 에셋(받으면 쓰는 파일만 `Content_Raw/common/<종류>/<출처>/<묶음>/` 에 넣고 `credits.md` 에 올린다. 목록은 `Content/common/asset_sources.md`): KayKit itch 전용(Character Animations 등), 3dmodelscc0 City · Guns · Melee, Avramania, GGBotNet PSX Cars, cgbookcase, 3DTextures.me, TextureCan, 0x72 Dungeon I · II, Ninja Adventure, SunnyLand, LuizMelo, Urizen 1Bit, PlayPug UI, BigSoundBank, Abstraction Music Loop Bundle.
 - 계정 · 비용: 영수증 · 푸시 · 외부 로그인 계정 · 키, 인코더 라이선스, 공유 DDC 머신, 원본 Git LFS(S1)와 이력 다시 쓰기, 원본 별도 저장소, 외부 CI 러너, 온라인 서버 호스팅.
