@@ -287,8 +287,6 @@ namespace sw
         const CultureInfo* resolveCulture( string_view code ) const;
         /** @brief 표의 모든 문화권 코드입니다(사전 순). */
         void collectCultureCodes( vector<string>& outListCode ) const;
-        /** @brief 문화권 수입니다. */
-        size_t getCultureCount() const { return _mapCulture.size(); }
         /** @brief 표의 통화입니다(대소문자 구분). 없으면 nullptr 입니다. */
         const CurrencyInfo* findCurrency( string_view code ) const;
         /** @brief 비웁니다. */

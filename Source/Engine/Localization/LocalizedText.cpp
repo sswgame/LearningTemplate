@@ -85,7 +85,7 @@ namespace sw
                 {
                     if ( kMessageLimits.allowsDepth( depth ) )
                         return resolveMessage( pLocalization, text, depth );
-                    SW_LOG_WARNING_ID( "LocalizedText.MessageTooDeep", "Localized message nesting is too deep - the inner message is dropped" );
+                    SW_LOG_WARNING_ID( "LocalizedText.MessageTooDeep", "현지화 메시지가 %# 단을 넘게 겹쳐 안쪽 메시지를 버립니다", kMessageLimits._maxDepth );
                     return {};
                 }
                 const utf8* pFound = pLocalization != nullptr && text.empty() == false ? pLocalization->findStringByText( text ) : nullptr;

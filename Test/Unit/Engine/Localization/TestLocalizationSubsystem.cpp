@@ -582,6 +582,22 @@ SW_TEST_CASE( LocalizedMessageTest, PlayerTextStaysText )
     SW_EXPECT_EQUAL( string( "Item.Axe" ), LocalizedText::resolve( &localization, LocalizedMessage::literal( "Item.Axe" ) ) );
 }
 
+/** @brief [LocalizedMessageTest] 겹친 메시지는 상한(16 단)까지만 풀고 그 안쪽은 버린다 — 밖에서 온 글이 재귀로 스택을 다 쓰지 않는다 */
+SW_TEST_CASE( LocalizedMessageTest, NestingIsBounded )
+{
+    const auto wrap = []( uint32 count )
+    {
+        string message = LocalizedMessage::literal( "leaf" );
+        for ( uint32 index = 0; index < count; ++index )
+        {
+            message = LocalizedMessage( "({x})" ).addKey( "x", message ).str();
+        }
+        return message;
+    };
+    SW_EXPECT_EQUAL( string( "(((leaf)))" ), LocalizedText::resolve( nullptr, wrap( 3 ) ) );
+    SW_EXPECT_EQUAL( string( "(((((((((((((((((" ) + ")))))))))))))))))", LocalizedText::resolve( nullptr, wrap( 40 ) ) );
+}
+
 /** @brief [LocalizationManagerTest] 엔진의 관리자가 아닌 것(UI 미리보기 · 도구 · 테스트)이 언어를 바꿔도 엔진의 에셋 조건(`locale` 축)은 그대로다 */
 SW_TEST_CASE( LocalizationManagerTest, SeparateManagerLeavesTheEngineLocaleTag )
 {
