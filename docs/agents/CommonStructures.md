@@ -28,6 +28,9 @@
 | 선분 위 최근접 비율 · 최근접 점 | `VectorBase::getClosestRatioOnSegment( 점, 시작, 끝 )`(0..1, 길이 0 선분은 0) · `getClosestPointOnSegment` | Core/Math/VectorMath.h | 옛 `float3::computeClosestSegmentRatio`, 쓰는 곳마다 둔 `dot / lengthSquared` 손 셈 |
 | 마디가 제 링크를 품는 이중 연결 목록(살아 있는 등록 목록 · 구독 · 따라가기 사슬, 할당 없음 · 상수 초기화) | `IntrusiveList<T>` + 주인 멤버 `IntrusiveListLink<T> _link{ this }`(넣기 · 빼기 · 자리 옮기기 `replace` · `contains` · `forEach` · `findIf`), 잠금은 목록 주인이 잡는다 | Core/Container/IntrusiveList.h | 형식마다 손으로 짠 앞 · 뒤 포인터 고치기, "올라 있나" 를 따로 든 비트(옛 `RegistrationListBase::_bLinked`) |
 | 2D 값을 Z 0 인 3D 로 넓히기(2D 물리 · 질의 결과를 3D 로 합침, 차원이 템플릿 인자인 코드 포함) | `float3::fromPlanar( xy )`(3D 값은 그대로 돌려줘 2D · 3D 를 같은 이름으로 넘긴다). Z 가 0 이 아니면 생성자 `float3( xy, z )` | Core/Math/VectorMath.h | `float3{ xy, 0.0f }` · `float3( xy, 0.0f )` 손 철자 |
+| 맵 · 집합 · 순서 컨테이너의 조건 삭제 | `ContainerUtil::removeIf`(벡터는 `VectorUtil::removeIf`) | Core/Algorithm/ContainerUtil.h | `for ( it … ) it = c.erase( it )` 손 반복, 파일마다 둔 사본 도우미. 지우기 전에 값을 옮기거나 구독을 떼는 반복은 그대로 |
+| 방향 · 회전 · 월드 행렬에서 요 | `OrientationUtil::computeYaw` · `computeYawFromRotation` · `computeYawFromWorld` | Core/Math/OrientationUtil.h | 손 `atan2( x, z )` |
+| 소문자 16 진 글 검사 | `CharUtil::isLowerHexText` | Core/Base/CharUtil.h | 파일마다 둔 글자 반복 |
 
 ## 시간
 
@@ -157,6 +160,7 @@
 | 절대 자리(월드 원점 0 기준)에 씬 컴포넌트 놓기 | `SceneComponent::setZeroOriginPosition( 절대 )`(부모가 있으면 로컬 그대로) | Engine/Object/Component/SceneComponent.h | `setLocalPosition( manager.getWorldOrigin().toLocal( 절대 ) )` 손 조합 |
 | 판(매치) 끝의 승패 소리와 승리 보상 | `MatchGameModeComponent` 의 `_wonSound` · `_lostSound`(`finishMatch` 가 낸다) · `_winReward`(베이스 `collectMinigameResult` 가 먼저 내고, 결과를 더 내는 디렉터는 `collectExtraResult` 만 덮는다. 계약은 `IMinigameResultSource` 포트로, 포트는 `GameModeComponent` 하나가 갖고 디렉터는 `collectMinigameResult` 만 덮는다. 값 더하기는 `MinigameResultValue::addMoney`) | Game/Framework/Runtime/Base/GameMode/MatchGameModeComponent.h | 디렉터마다 든 승패 소리 PROPERTY · `finishMatch` 뒤 `r == Win ? won : lost` 분기, 보상 칸 사본(`_victoryMoney` · `_clearReward`) | <!-- keep-old-name -->
 | NPC 일정의 활동 슬롯 시간 창 예약(멱등 예약 · 창 넓히기 · 정원 · 저장 복원의 id 검사) | `ScheduleReservationList`(슬롯 열쇠 `ScheduleSlotKey` = 오브젝트 id + 슬롯 번호, 카탈로그 자리는 오브젝트 id 0), 예약 한 줄은 `ScheduleReservation`. 제공자는 슬롯 고르기 · 자리 구하기만 한다 | Game/Framework/Runtime/Character/AI/Schedule/IScheduleActivityLocator.h | 제공자마다 든 `Reservation` 구조체 · id 할당기 · 겹침 판정 사본(옛 `ScheduleSpotLocator::countOthersOverlapping` · `SmartObjectScheduleLocator::isTakenByOther`) |
+| 태그를 가진 가장 가까운 대상의 평면 거리 | `GimmickUtil::findNearestTaggedDistance` | Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h | 쓰는 곳마다 적은 태그 색인 조회 + 거르기 + 거리 반복 |
 
 ## UI · 입력
 
@@ -168,6 +172,7 @@
 | 판 번호로 다시 그리는 모델 화면(모델이 사라지면 닫기) | `UIModelScreen`(`findModelRevision` · `updateModel` · `rebuild`) | Engine/UI/Screen/UIModelScreen.h | 화면마다 판 번호 칸 · 약한 참조 검사 · `Refresh` 명령 손 처리 |
 | 게임 모드 뷰가 HUD 뷰모델을 만들고 HUD 에 걸기 | `GameModeViewComponent::ensureHUDViewModel( unique_ptr<T>& )`(비었으면 만들고 걸어 참조를 돌려준다) | Game/Framework/Client/View/GameModeViewComponent.h | 뷰마다 `make_unique` 뒤 HUD 에 손으로 걸기, 만들기와 걸기를 다른 함수 둘로 두기 |
 | 축을 놓았다가 다시 기울일 때만 한 칸 옮기는 입력(메뉴 커서 · 카드 고르기 · 칸 커서) | `AxisStepEdge` | Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h | 뷰마다 든 `_lastStep` 칸과 문턱 비교 손 코드 |
+| UI 사각형 안의 점(반열림) | `UIRect::contains` | Engine/UI/WidgetTree/WidgetGeometry.h | 쓰는 곳마다 적은 네 변 비교(닫힘 · 반열림이 갈린다) |
 
 ## 온라인
 
@@ -193,6 +198,7 @@
 | 온라인 서버 테스트가 감사 줄 수 세기(행위자 · 동작 코드) | `test::ServiceAuditTestCount::countAction`(운영자 거절은 `test::AdminTestAudit::countDenied`) | Test/Unit/Game/Framework/Runtime/Online/Audit/Server/ServiceAuditTestCount.h | 키트 테스트마다 둔 `listEntries` + 동작 코드 세기 손 루프 |
 | 원장 자산 한 줄(자산 id + 양: 거래 다리 · 우편 첨부 · 발행 줄) | `LedgerAssetAmount`(계정 잔액은 판을 든 `LedgerBalance`) | Game/Framework/Runtime/Online/Ledger/LedgerTypes.h | 기능마다 든 `{ _assetID, _amount }` 형식(옛 `TradeLeg` · `ServiceMailAttachment`) | <!-- keep-old-name -->
 | 재원을 발행하는 서비스 우편(운영 · 보상)의 틀 | `ServiceMail::makeMintMessage( 받는 계정, 멱등 키, now )`(보관 기간 · 만료 처리를 채운다, 첨부 · 글은 부르는 쪽) | Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h | 키트마다 `ServiceMailMessage` 칸을 손으로 채우기(만료 처리 · 보관 기간을 빠뜨린다) |
+| 2 인 넷 대전의 연결(처리기 구독 · 맡은 번호 · 상대 감시 · 놓기) | `NetLockstepDuelLink` | Game/Framework/Kits/Feature/Network/NetLockstep/NetLockstepMessage.h | 세션마다 적은 구독 · 감시 두 벌 |
 
 ## 렌더 · RHI
 
@@ -213,6 +219,7 @@
 | 패스 종류 → 실행 함수(실행기의 멤버 함수) 분배 | `PassExecutorTable<TExecutor>`(`make( 줄, 소유 판정, 기본 종류, 기본 실행 )`) | Engine/Renderer/Frame/Execute/PassExecutorTable.h | 실행기마다 둔 패스 종류 switch, 클래스 안에 따로 든 표 구조체 |
 | 프로브 컴포넌트가 읽은 베이크 데이터와 그 개정 번호(라이트 프로브 볼륨 · 반사 프로브) | `BakedProbeData<에셋>`(`reload` · `assign` · `getRevision`). 에셋의 `readFromBytes` 가 검증까지 마친 값만 옮긴다 | Engine/Graphics/Lighting/BakedProbeData.h | 컴포넌트마다 둔 데이터 · 개정 번호 칸과 "번호 올림 → 비움 → 경로 비면 끝 → 읽기" 차례, 읽은 뒤 컴포넌트가 따로 하는 검증 |
 | 점 · 스폿 광원의 거리 감쇠와 0 나눗셈 하한(셰이더 · CPU 베이크 함께) | `ShadingMath::computeRadiusFalloff` · `kLightFalloffEpsilon`(C++ 는 `shadermath::` 로 같은 정의를 읽는다) | Content/engine/shaders/shading_math.hlsli | 셰이더 · 베이커마다 둔 거리 감쇠 함수 · 최소 거리 상수(옛 `computePunctualDistanceFalloff` · `kPunctualLightMinDistance`) | <!-- keep-old-name -->
+| LOD 를 재는 뷰 목록 · 대기 뷰 · 화면 크기 판정 | `LODViewSet` | Engine/Graphics/View/LODView.h | 서브시스템마다 둔 뷰 배열 + 대기 뷰 깃발 + 최댓값 반복 |
 
 ## 에디터
 
@@ -227,6 +234,7 @@
 | 그래프 노드의 캔버스 id(지우기 · 이름 바꾸기 · 되돌리기를 넘어 같은 노드를 가리킴) | `EditorGraphNodeIDTable`(모델이 발급) | Editor/Common/Widgets/Model/EditorNodeGraphRules.h | 노드 배열 번호 + 1 을 id 로 쓰기 |
 | 에셋 하나를 대상으로 에디터 명령 만들기 · 부르기(위젯 · 드로어의 "콘텐츠 브라우저에서 보기" 등) | `EditorCommandSubsystem::makeAssetTarget` · `executeOnAsset` | Editor/Common/Commands/EditorCommandSubsystem.h | 위젯 층에 둔 대상 만들기 사본(옛 `PropertyGridLayout::makeAssetCommandTarget`), 드로어마다 손으로 쓴 명령 부르기 |
 | 에디터 미리보기 씬에 피사체 오브젝트 하나 두기 | `editor::spawnPreviewSubject( Scene& )`(컴포넌트는 부르는 쪽이 붙인다) | Editor/Common/Workspace/EditorSubsystems.h | 패널마다 둔 피사체 이름 상수, 초기화 함수 포인터를 받는 핸들 판 |
+| 적어 둔 ImGui 프레임이 이번 · 지난 프레임인가 | `EditorWidgets::isCurrentOrPreviousFrame` | Editor/Common/Widgets/EditorWidgets.h | 파일마다 적은 프레임 번호 뺄셈 |
 
 ## 개발 · 자동화 · 스크립트
 
