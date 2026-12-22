@@ -23,9 +23,111 @@
 - `Source/Core` 20 · `Source/Foundation` 8 · `Source/Editor` 3 파일(아무도 안 읽음)을 읽고 고친다.
 - 12-15~16 감사에서만 읽은 1089 파일(Engine 353 · Editor 283 · Core 276 · Foundation 139 외 38)을 ③ 갈래에서 다시 읽는다.
 - 폴더별 `code-simplifier` 를 `Source` 전체에 다시 돌린다(폴더가 겹치지 않게, 하위 폴더 60 파일 안팎).
-- 감사 결과(`%TEMP%/claude/s/586098115247/scratchpad/audit/findings_*.md` 39 개, 지적 약 438 건)가 반영됐는지 코드와 대조하고 남은 것을 고친다.
 - 참조 없는 에셋 약 2600 개 중 이름 · 폴더로 읽는 것을 가르고 나머지를 지운다.
 - Content 배치 ④: 옮긴 원본 149 개의 산출물을 원본 장부와 대조하고 빠진 것을 다시 임포트한다.
+
+## 0. 감사에서 남은 것
+
+- 보안: 감사 033-9 `LiveLinkFaceComponent.cpp`: 첫 유효 송신자 고정, 유한 값만 [-1,2] 로 자르기, 포트 0..65535 밖은 오류.
+- 보안: 감사 040-5 `FractureNetworkSync.cpp`: `kMaxDriveTargets` 초과와 비오름차순 groupID 를 Invalid.
+- 감사 104-11 `ReflectionMacroScan.cmake`: cmake/Modules/Build/ReflectionMacroScan.cmake:16-24, ReflectionCodeGen.cmake:24-71 — configure 마다 리플렉션 입력 파일 전부를 읽는다(mtime 캐시 없음). "측정 후" 항목인데 cmake 실행 금지라 측정하지 못해 고치지 않았다.
+- 감사 015-7 `ReflectedDevEntrySubsystem.cpp`: 이름→Subsystem 캐시(스코프가 바뀌면 비움) 또는 스코프에 이름 조회 함수.
+- 감사 016-7 `AutomationUserDataRoot.cpp`: 전역 변수 등록에 "상태 경로" 표지.
+- 감사 016-8 `AutomationPerBackend.cpp`: 감시 값 등록에 "백엔드 의존" 칸.
+- 감사 016-15 `AutomationUserDataRoot.cpp:74-80`: 최소 간격(예: 1 초) 안에서는 지난 값을 돌려준다.
+- 감사 018-8 `SceneNavigationCooker.cpp`: 런타임의 레이어별 내비 기대를 확인하고, 표면 타입 수집만 전 레이어로 하거나 지금 동작을 주석으로 못박는다.
+- 감사 020-9 `AssetImportDigestUtil.cpp`: -gv_profileFrames 대신 전체 임포트 시간을 재고 묶음 트랜잭션 검토.
+- 감사 020-12 `EditorContentScan.cpp`: static 제거(호출마다 join) 또는 호출자가 폴더를 한 번 만들어 넘긴다.
+- 감사 021-7 `ModelImportMaterial.cpp`: 모델당 한 번 읽어 넘긴다.
+- 감사 023-11 `EditorIconGlyphTable.cpp`: 글리프는 `unordered_map<hashed_string, uint32>`.
+- 감사 023-13 `EditorPanelRegistrySubsystem.cpp`: 원본 수정 시각이 같으면 지난 해시를 쓴다.
+- 감사 025-4 `PropertyDrawerSubsystem.cpp`: `EditorVirtualList`.
+- 감사 027-16 `AnimationGraphPanel.cpp`: 위젯이 고친 때만 복사.
+- 감사 028-3 `DataTableViewModel.cpp`: `DataInheritanceAssetSource` 를 주거나 상속 단추를 숨긴다.
+- 감사 028-5 `ContentBrowserPanel.cpp`: `selectFolder` 가 빈 경로를 거절.
+- 감사 028-6 `ContentBrowserCollectionStore.cpp`: 입구에서 한 번 정리.
+- 감사 028-8 `AudioMixerViewModel.cpp`: 그 자리에서 `editWatchValues() = AudioMixerWatchValues{}`.
+- 감사 028-9 `CatalogInheritanceView.cpp`: 부모 파일 결과를 에셋 id 로 캐시.
+- 감사 029-7 `MaterialPanel.cpp`: `parseInt` 실패면 `drawUnreadableValue`.
+- 감사 029-9 `MaterialGraphViewModel.cpp`: 바뀐 노드만, 하위 그래프는 에셋 세대 캐시.
+- 감사 029-11 `InputMapPanel.cpp`: 바인딩 판 · 장치 종류가 같으면 캐시.
+- 감사 029-15 `InspectorViewModel.cpp`: `requestSceneEdit` 한 길.
+- 감사 030-16 `CollisionResponseEditModel.cpp`: 줄이 있으면 값이 같아도 지운다.
+- 감사 030-19 `PackagingViewModel.h`: 삭제.
+- 감사 030-20 `PackagingPanel.cpp`: 주석 갱신.
+- 감사 031-6 `TileMapPanel.cpp`: 칸이 작으면 테두리 생략, 놓을 때 히스토그램.
+- 감사 032-11 `TerrainBrushViewModel.cpp`: 지형 AABB 로 광선을 자르고(DDA) 같은 광선은 결과 재사용.
+- 감사 032-12 `EditorViewportRayPick.cpp`: 본 팔레트 월드 상자를 프레임 안에서 재사용.
+- 감사 032-13 `UIPreviewPanel.cpp`: 감시가 켜졌을 때만 부른다.
+- 감사 033-2 `BillboardVisualizer.cpp`: 오브젝트 ID 집합으로 검사.
+- 감사 033-3 `FacialAnimationComponent.cpp`: 디코드 결과(진폭 포락선) 캐시 또는 비동기 디코드.
+- 감사 033-4 `SpriteAnimatorComponent.cpp`: 틱 첫머리에 한 번 찾아 `updateSpriteFrame`·`applyTransformKeys` 에 넘긴다.
+- 감사 033-5 `SkeletalAnimatorComponent.cpp`: `_mapClip` 값을 바꿀 때 `_mapTrackToBone.clear()` 하거나 키를 클립 내용 ID 로.
+- 감사 033-6 `PoseAfterimageComponent.cpp`: nullptr 이면 `_bVisible = false`.
+- 감사 033-7 `AnimationBoneMaskDef.cpp`: `StagedRead::into` 로 읽는다.
+- 감사 033-8 `AnimationClip.cpp`: 비감소가 아니면 malformed 로 거절.
+- 감사 035-4 `AssetLoadTable.h`: 삭제자 / `forEachLive` 에서 지운다.
+- 감사 035-6 `DDSLoader.cpp`: 읽을 때 알파를 255 로 채운다.
+- 감사 036-1 `AudioEngine.cpp`: 지속 0 이면 `_fadeGain = target`, 회귀 테스트.
+- 감사 036-2 `AudioEngine.cpp:228`: 실사용 용량과 비교.
+- 감사 036-3 `AudioClipData.cpp:237-241`: 재시도 간격 또는 세대.
+- 감사 036-4 `AudioEngine.cpp:1704-1733`: 가중치 0 제외.
+- 감사 036-5 `AudioEffect.cpp`: 스냅샷 대상에서 거절하거나 최대 창 선할당.
+- 감사 036-6 `AudioSubsystem.cpp:822-833`: 호출자 계약 확인 뒤 removeEmitter + 무효 id.
+- 감사 036-7 `AudioVorbisDecoder.cpp:163-171`: 탐침이 성공한 크기를 기억.
+- 감사 036-8 `AudioStreamSource.cpp:135-160`: `kChunkFrames` 안이면 앞으로 디코드.
+- 감사 036-9 `AudioEffect.cpp:686`: 켤레 대칭으로 257 칸.
+- 감사 037-1 `XAudio2AudioBackend.cpp`: 둘 다 검사해 실패 반환.
+- 감사 037-2 `DeterministicRunSubsystem.cpp`: 해시에 넣는다.
+- 감사 037-3 `AlsaAudioBackend.cpp`: 시작 때 0.
+- 감사 037-4 `ConditionExpr.cpp`: 세대 저장.
+- 감사 037-6 `ModuleSubsystemRegistrar.h`: 전부 게시한 뒤 reportFatalError.
+- 감사 037-7 `SceneAudioSubsystem.cpp`: 주석 삭제, 한쪽 증가 제거.
+- 감사 038-1 `RagdollComponent.cpp`: 바디 없으면 버린다.
+- 감사 038-2 `RagdollComponent.cpp:212-220`: 강화 검사.
+- 감사 038-3 `FitPartDef.cpp`: 이름 확인.
+- 감사 038-4 `PairedAnimationComponent.cpp:67`: 초기화.
+- 감사 038-5 `PairedAnimationSystem.cpp:150-151`: 0xFFFFFFFF 를 InvalidSnapshot 으로 거절.
+- 감사 038-6 `CharacterPoseUtil.cpp:27`: 전체 이름/부모 비교 또는 스켈레톤 id.
+- 감사 038-8 `AppearanceGeometryCut.cpp:79,166`: SW_ENSURE.
+- 감사 038-9 `CharacterSurfaceState.cpp:75-80,130-142,260-284`: 지연 할당 · 더티 영역.
+- 감사 038-10 `IFitOperator.cpp:48-90`: 공간 해시.
+- 감사 038-11 `MeleeSweepHistory.cpp:64,74-84`: 링 버퍼.
+- 감사 038-12 `PoseModifierComponent.cpp:703`: 캐시.
+- 감사 038-13 `CharacterDataReader.h`: private + 팩터리.
+- 감사 039-5 `DebugOverlaySubsystem.cpp`: `assignFormatTruncated`.
+- 감사 039-6 `ClothComponent.cpp`: 오류별 깃발, 풀리면 해제.
+- 감사 039-7 `AssetPath.h`: 삭제하거나 `AssetPaths` 가 쓰게 합친다. 문서 쪽(AssetLoading.md:23 의 `DomainTable::split`)은 이 갈래에서 고쳤다.
+- 감사 039-8 `CompressionCodecInfo.cpp`: 스레드별 재사용.
+- 감사 039-9 `AssetPaths.cpp`: 도메인 수 원자값으로 먼저 탈출.
+- 감사 039-10 `AssetPaths.cpp:283-295`: 상한 또는 LRU.
+- 감사 039-11 `ClothComponent.cpp:440-465`: 멤버 재사용.
+- 감사 040-1 `F:852-857`: `getEventCount()` 가 오른 사건만 기록.
+- 감사 040-2 `F:852-857`: 확인된 번호까지 자르기, 권한 없으면 안 쌓기.
+- 감사 040-3 `F:887-893`: bool 로 바꿔 미적용.
+- 감사 040-4 `DestructionState.cpp`: `DestructionDamageEvent::isFinite()` 한 곳.
+- 감사 040-6 `PolygonFractureUtil.cpp`: 점 유한 검사 + `!( area > 0 )`.
+- 감사 040-7 `F:978`: 도우미 하나.
+- 감사 040-8 `F:661-702`: 재시작 때 초기화.
+- 감사 040-10 `PackManager.cpp`: 도메인 목록 캐시.
+- 감사 040-11 `DestructionState.cpp:296-309`: 삭제 또는 `severLeaf` 로 합치기.
+- 감사 041-2 `BuoyancyComponent.cpp:97-99,`: 질량×|상대속도| 로 자른다.
+- 감사 041-3 `TerrainColliderComponent.cpp:180,196-199`: 속찬 청크 실패는 오류 + 세대 0.
+- 감사 041-4 `FoliageComponent.cpp:314-332,608-609`: 배치 무관 칸은 값만 싣기.
+- 감사 041-5 `TerrainComponent.cpp:229-246`: 기하에 닿는 칸만.
+- 감사 041-6 `FoliageComponent.cpp:893-934`: 만료 구 둘레 셀만.
+- 감사 041-7 `SurfaceDeformGrid.h:90-92`: 타일 비트맵.
+- 감사 041-8 `PlacementRule.cpp:264-267`: 후보 수로 생략 · 제한.
+- 감사 041-9 `SkyLightCache.cpp:118`: 실패 열쇠 기억.
+- 감사 041-10 `WaterBodyComponent.cpp:453-460,530-536`: 함께 반환.
+- 감사 041-12 `BoatComponent.cpp:111,132`: 등록 때 핸들 캐시, 순서 보장.
+- 감사 041-13 `DialogueGraphAsset.cpp`: id 맵.
+- 감사 072-16 `NetEmulationTransport.cpp`: `(_deliverTime, _order)` 최소 힙(`std::push_heap`/`pop_heap`). 개발용 에뮬레이션이라 우선순위는 낮다.
+- 감사 072-17 `NetPrioritizer.cpp`: 측정한 뒤, 예산이 앞쪽 일부만 쓰면 힙에서 필요한 만큼만 꺼낸다.
+- 감사 073-6 `EnumInfo.h`: `EnumInfo` 를 지을 때 이름 해시 → 값 `unordered_map<uint32, int64>`(지금 이름 먼저, 리다이렉트 다음)를 만든다.
+- 감사 074-11 `DestructionReplicationServer.cpp`: netID → 칸 `unordered_map`, 요청 · 보낸 기록은 `(connectionID << 32 | netID)` 키.
+- 감사 074-14 `RemotePawnTable.h`: id 정렬 목록 + `lower_bound`(폰 수가 작으면 그대로 둬도 된다).
+- 감사 074-16 `GimmickSnapshotCodec.cpp`: 회로 상태의 갱신 번호가 그대로면 지난 조각 바이트를 다시 쓴다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
 
