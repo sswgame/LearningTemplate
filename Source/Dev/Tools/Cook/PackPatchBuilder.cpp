@@ -111,14 +111,6 @@ namespace sw
                 return true;
             }
 
-            /** @brief 전체 경로 순으로 정렬된 @p listSource 에서 @p fullPath 의 원천을 찾습니다. 없으면 nullptr 입니다. */
-            static const Source* findSource( const vector<Source>& listSource, const string& fullPath )
-            {
-                const auto sourceIt = std::lower_bound( listSource.begin(), listSource.end(), fullPath, []( const Source& source, const string& path )
-                { return source._fullPath < path; } );
-                return sourceIt != listSource.end() && sourceIt->_fullPath == fullPath ? &*sourceIt : nullptr;
-            }
-
             /** @brief 목록 @p list(`makeBytes` 를 가진 패치 목록 · 빌드 기록)를 @p path 에 바이트로 씁니다. 못 쓰면 false 입니다(로그는 부르는 쪽). */
             template <typename TList>
             [[nodiscard]] static bool writeListFile( const TList& list, const AbsolutePath& path )
@@ -210,7 +202,7 @@ namespace sw
                 for ( size_t index = 0; index < listChangedPath.size() && step.has_value(); ++index )
                 {
                     const string& changedPath = *listChangedPath[index].second;
-                    const Source* pSource     = findSource( listSource, changedPath );
+                    const Source* pSource     = VectorUtil::findSortedBy<&Source::_fullPath>( listSource, changedPath ); // `scanPacks` 가 전체 경로 순으로 세웠다
                     if ( pSource == nullptr )
                     {
                         SW_LOG_ERROR_ID( "PackPatchBuilder.ChangedPathNotPacks", "Changed path '%#' is not in the packs of '%#' (internal mismatch)", changedPath, params._packsFolder.str() );

@@ -4,6 +4,7 @@
 
 #include "Core/File/FileUtil.h"
 #include "Core/File/ProcessRoots.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Math/PackedValues.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -11,6 +12,7 @@
 #include "Core/Time/WallClock.h"
 
 #include "Engine/Asset/Image/ImageFileWriter.h"
+#include "Engine/Graphics/Debug/RenderTargetInfo.h"
 #include "Engine/Graphics/RHI/RHIFormatInfo.h"
 
 namespace sw
@@ -39,106 +41,16 @@ namespace sw
             return FileUtil::writeFile( outFilePath, outBytes.data(), outBytes.size() ).has_value();
         }
 
+        /** @brief 이미지 8 비트 채널의 최댓값(흰색 · 불투명 알파)입니다. */
+        constexpr uint8 kImageByteMax = 255;
+
         /**
-         * @brief IEEE half(16비트) 한 채널을 [0,1] 로 자른 8비트 값으로 바꿉니다.
-         * @details 톤매핑하지 않고 자른다 — 덤프는 그 단계에 무엇이 들어 있는지 보려는 것이다.
+         * @brief 푼 채널 하나를 [0,1] 로 자른 8비트 값으로 바꿉니다.
+         * @details 톤매핑하지 않고 자른다 — 덤프는 그 단계에 무엇이 들어 있는지 보려는 것이다. unorm8::fromFloat 는 NaN 을 0 으로 만들므로 NaN 은 눈에 띄게 흰색으로 둔다.
          */
-        uint8 halfToUnorm8( uint16 bits )
+        uint8 toImageByte( float32 value )
         {
-            constexpr uint16 kHalfSignBit = static_cast<uint16>( 1u << 15u );
-            const half       value        = half::fromBits( bits );
-            if ( ( bits & kHalfSignBit ) != 0u )
-                return 0; // 음수(-0 · 음의 NaN 포함)는 0으로 자른다.
-            if ( value.isFinite() == false )
-                return unorm8::fromFloat( 1.0f ).getRaw(); // Inf 나 NaN 은 눈에 띄게 흰색으로 둔다. unorm8::fromFloat 는 NaN 을 0 으로 만들어 따로 가른다.
-            return unorm8::fromFloat( value.toFloat() ).getRaw();
-        }
-
-        /** @brief 형식 하나를 RGBA8 로 푸는 방법입니다. */
-        enum class UnpackLayout : uint8
-        {
-            None,      ///< 풀지 않는다(깊이 · 블록 압축 · Unknown)
-            GrayFloat, ///< R32_FLOAT 를 회색으로
-            GrayByte,  ///< R8 을 회색으로
-            Octahedral,
-            Half4,
-            RGBA8,
-            BGRA8,
-            RGB10A2, ///< 10 비트 채널을 8 비트로 줄인다. HDR10 백버퍼는 PQ 부호 값 그대로다(견줌용, 톤 매핑 없음)
-            RawBytes ///< 앞 세 바이트를 그대로 보인다(색으로 풀지 않은 디버그 보기)
-        };
-
-        /** @brief @p format 을 푸는 방법입니다. default 를 두지 않아 RHIFormat 에 열거자가 늘면 -Werror=switch 로 컴파일이 멈춘다. */
-        constexpr UnpackLayout findUnpackLayout( RHIFormat format )
-        {
-            switch ( format )
-            {
-                case RHIFormat::R32_FLOAT:
-                    return UnpackLayout::GrayFloat;
-                case RHIFormat::R8_UNORM:
-                    return UnpackLayout::GrayByte;
-                case RHIFormat::R16G16_SNORM:
-                    return UnpackLayout::Octahedral;
-                case RHIFormat::R16G16B16A16_FLOAT:
-                    return UnpackLayout::Half4;
-                case RHIFormat::R8G8B8A8_UNORM:
-                case RHIFormat::R8G8B8A8_UNORM_SRGB:
-                    return UnpackLayout::RGBA8; // sRGB 짝은 바이트가 같다. 저장된 sRGB 부호 값이 그대로 이미지 파일의 값이다
-                case RHIFormat::B8G8R8A8_UNORM:
-                case RHIFormat::B8G8R8A8_UNORM_SRGB:
-                    return UnpackLayout::BGRA8;
-                case RHIFormat::R32G32B32_FLOAT:
-                case RHIFormat::R32G32_FLOAT:
-                case RHIFormat::R32G32B32A32_FLOAT:
-                case RHIFormat::R16G16_FLOAT:
-                    return UnpackLayout::RawBytes;
-                case RHIFormat::R10G10B10A2_UNORM:
-                    return UnpackLayout::RGB10A2;
-                case RHIFormat::D24_UNORM_S8_UINT:
-                case RHIFormat::Unknown:
-                case RHIFormat::BC1_UNORM:
-                case RHIFormat::BC2_UNORM:
-                case RHIFormat::BC3_UNORM:
-                case RHIFormat::BC4_UNORM:
-                case RHIFormat::BC5_UNORM:
-                case RHIFormat::BC7_UNORM:
-                case RHIFormat::BC6H_UF16:
-                case RHIFormat::ASTC_4x4_UNORM:
-                case RHIFormat::ETC2_RGBA8_UNORM:
-                case RHIFormat::EAC_R11_UNORM:
-                case RHIFormat::EAC_RG11_UNORM:
-                case RHIFormat::BC1_UNORM_SRGB:
-                case RHIFormat::BC2_UNORM_SRGB:
-                case RHIFormat::BC3_UNORM_SRGB:
-                case RHIFormat::BC7_UNORM_SRGB:
-                case RHIFormat::ASTC_4x4_UNORM_SRGB:
-                case RHIFormat::ETC2_RGBA8_UNORM_SRGB:
-                case RHIFormat::Count:
-                    return UnpackLayout::None;
-            }
-            return UnpackLayout::None;
-        }
-
-        /** @brief 그 방법이 한 픽셀에서 읽는 바이트 수입니다. */
-        constexpr uint32 getMinBytesPerPixel( UnpackLayout unpackLayout )
-        {
-            switch ( unpackLayout )
-            {
-                case UnpackLayout::None:
-                case UnpackLayout::GrayByte:
-                    return 1;
-                case UnpackLayout::RawBytes:
-                    return 3;
-                case UnpackLayout::GrayFloat:
-                case UnpackLayout::Octahedral:
-                case UnpackLayout::RGBA8:
-                case UnpackLayout::BGRA8:
-                case UnpackLayout::RGB10A2:
-                    return 4;
-                case UnpackLayout::Half4:
-                    return 6;
-            }
-            return 4;
+            return MathUtil::isNan( value ) ? kImageByteMax : unorm8::fromFloat( value ).getRaw();
         }
     } // namespace
 } // namespace sw
@@ -147,10 +59,10 @@ namespace sw
 {
     bool RenderTargetImageFile::unpackRGBA8( const vector<uint8>& bytes, const RHITextureMipSpan& layout, RHIFormat format, vector<uint8>& outRGBABytes )
     {
-        const uint32       bytesPerPixel = RHIFormatInfo::getBytesPerPixel( format );
-        const UnpackLayout unpackLayout  = findUnpackLayout( format );
-        if ( unpackLayout == UnpackLayout::None || bytesPerPixel < getMinBytesPerPixel( unpackLayout ) )
+        const RenderTargetReadback::TexelDecoder pDecode = RenderTargetReadback::findTexelDecoder( format );
+        if ( pDecode == nullptr )
             return false;
+        const uint32 bytesPerPixel = RHIFormatInfo::getBytesPerPixel( format );
         // 읽어 온 바이트가 행 간격 · 크기만큼 있어야 한다. 마지막 행은 행 간격의 남는 자리가 없어도 된다.
         const size_t pixelRowBytes = static_cast<size_t>( layout._width ) * bytesPerPixel;
         const bool   bEmpty        = layout._width == 0 || layout._height == 0;
@@ -160,7 +72,11 @@ namespace sw
             return false;
 
         // 크기를 한 번 잡고 포인터로 쓴다. 픽셀마다 push_back 네 번은 Debug 의 검사 반복자로 1600x900 한 장에 0.25 초였다(편집기 UI 캡처가 장마다 푼다).
-        // 원본 바이트는 정렬을 보장하지 않으므로 여러 바이트 값은 Memory::copy 로 읽는다.
+        // 8 비트 색은 바이트를 옮기기만 한다(float 왕복 없음 — UI 캡처가 장마다 푸는 형식이다). 저장된 sRGB 부호 값이 그대로 이미지 파일의 값이다.
+        const bool bRGBA8 = format == RHIFormat::R8G8B8A8_UNORM || format == RHIFormat::R8G8B8A8_UNORM_SRGB;
+        const bool bBGRA8 = format == RHIFormat::B8G8R8A8_UNORM || format == RHIFormat::B8G8R8A8_UNORM_SRGB;
+        const bool bGray  = RHIFormatInfo::getChannelCount( format ) == 1;
+
         outRGBABytes.resize( static_cast<size_t>( layout._width ) * layout._height * 4 );
         uint8* pOut = outRGBABytes.data();
         for ( uint32 row = 0; row < layout._height; ++row )
@@ -169,69 +85,20 @@ namespace sw
             for ( uint32 column = 0; column < layout._width; ++column, pOut += 4 )
             {
                 const uint8* pPixel = pRow + static_cast<size_t>( column ) * bytesPerPixel;
-                switch ( unpackLayout )
+                if ( bRGBA8 || bBGRA8 )
                 {
-                    case UnpackLayout::GrayFloat:
-                    {
-                        float32 value = 0.0f;
-                        Memory::copy( &value, pPixel, sizeof( value ) );
-                        pOut[0] = pOut[1] = pOut[2] = unorm8::fromFloat( value ).getRaw();
-                        break;
-                    }
-                    case UnpackLayout::GrayByte:
-                    {
-                        pOut[0] = pOut[1] = pOut[2] = pPixel[0];
-                        break;
-                    }
-                    case UnpackLayout::Octahedral:
-                    {
-                        // G버퍼 법선(옥타헤드럴 좌표)은 방향으로 풀어 `xyz * 0.5 + 0.5` 색으로 낸다.
-                        int16 arrCoordinate[2]{};
-                        Memory::copy( arrCoordinate, pPixel, sizeof( arrCoordinate ) );
-                        const float3 direction = OctahedralNormal{ snorm16::fromRaw( arrCoordinate[0] ), snorm16::fromRaw( arrCoordinate[1] ) }.toNormal();
-                        pOut[0]                = unorm8::fromFloat( direction._x * 0.5f + 0.5f ).getRaw();
-                        pOut[1]                = unorm8::fromFloat( direction._y * 0.5f + 0.5f ).getRaw();
-                        pOut[2]                = unorm8::fromFloat( direction._z * 0.5f + 0.5f ).getRaw();
-                        break;
-                    }
-                    case UnpackLayout::Half4:
-                    {
-                        uint16 arrHalf[3]{};
-                        Memory::copy( arrHalf, pPixel, sizeof( arrHalf ) );
-                        for ( uint32 channel = 0; channel < 3; ++channel )
-                        {
-                            pOut[channel] = halfToUnorm8( arrHalf[channel] );
-                        }
-                        break;
-                    }
-                    case UnpackLayout::RGB10A2:
-                    {
-                        uint32 packed = 0;
-                        Memory::copy( &packed, pPixel, sizeof( packed ) );
-                        const float4 color = RGB10A2::fromPacked( packed ).toFloat4();
-                        pOut[0]            = unorm8::fromFloat( color._x ).getRaw();
-                        pOut[1]            = unorm8::fromFloat( color._y ).getRaw();
-                        pOut[2]            = unorm8::fromFloat( color._z ).getRaw();
-                        break;
-                    }
-                    case UnpackLayout::BGRA8:
-                    {
-                        pOut[0] = pPixel[2];
-                        pOut[1] = pPixel[1];
-                        pOut[2] = pPixel[0];
-                        break;
-                    }
-                    case UnpackLayout::RGBA8:
-                    case UnpackLayout::RawBytes:
-                    case UnpackLayout::None:
-                    {
-                        pOut[0] = pPixel[0];
-                        pOut[1] = pPixel[1];
-                        pOut[2] = pPixel[2];
-                        break;
-                    }
+                    pOut[0] = pPixel[bBGRA8 ? 2 : 0];
+                    pOut[1] = pPixel[1];
+                    pOut[2] = pPixel[bBGRA8 ? 0 : 2];
                 }
-                pOut[3] = 255;
+                else
+                {
+                    const float4 value = pDecode( pPixel );
+                    pOut[0]            = toImageByte( value._x );
+                    pOut[1]            = bGray ? pOut[0] : toImageByte( value._y );
+                    pOut[2]            = bGray ? pOut[0] : toImageByte( value._z );
+                }
+                pOut[3] = kImageByteMax;
             }
         }
         return true;

@@ -270,8 +270,6 @@ namespace sw
         INetPeers&        getPeers() { return _host; }
         NetMessageRouter& getRouter() { return _router; }
         INetSimSession*   getSession() const { return _pSession.get(); }
-        /** @brief 라우터의 핸들러가 받지 않은 메시지(게임 영역 등)입니다. 틱마다 비우고 다시 채웁니다. */
-        const vector<NetReceivedMessage>& getUnhandledMessages() const { return _listUnhandled; }
         /** @brief 이 월드의 엔드포인트가 보내고 받은 양입니다. */
         const NetSimTraffic& getTraffic() const { return _counter.getTraffic(); }
         /** @brief 서버가 @p to(클라이언트 엔드포인트)로 보낸 바이트입니다. */
@@ -293,7 +291,6 @@ namespace sw
         INetSimSceneSource*        _pSceneSource; ///< 빌린 씬이면 돌려줄 곳
         Scene*                     _pScene;       ///< 쓰는 씬(만든 것 또는 빌린 것)
         unique_ptr<INetSimSession> _pSession;
-        vector<NetReceivedMessage> _listUnhandled;
         vector<NetEndpointEvent>   _listEvent;
         int32                      _worldIndex;
         uint32                     _localTick;
@@ -376,8 +373,6 @@ namespace sw
         uint32               getTick() const { return _tick; }
         MonotonicNanoseconds getTime() const { return _time; }
         Duration             getTickInterval() const { return _settings._tickInterval; }
-        /** @brief 버려진 패킷 수입니다. 엔드포인트 흉내가 버린 패킷(손실, 큐 넘침, 필터)과 받을 엔드포인트가 없어 망이 버린 패킷의 합입니다. */
-        uint64 getDroppedPacketCount() const;
 
     private:
         /** @brief 엔드포인트 하나의 흉내 전송입니다. 월드가 떠나도 남아서 큐에 있는 패킷(끊김 알림)을 마저 내보냅니다. */

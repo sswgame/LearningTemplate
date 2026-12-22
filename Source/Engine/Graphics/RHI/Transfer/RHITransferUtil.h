@@ -177,9 +177,6 @@ namespace sw
             /** @brief 티켓을 들고 있으면 true 입니다. */
             [[nodiscard]] bool isValid() const noexcept { return _pDevice != nullptr && _ticket.isValid(); }
 
-            /** @brief 들고 있는 티켓입니다. */
-            [[nodiscard]] RHITransferTicket getTicket() const noexcept { return _ticket; }
-
             /** @brief 진행 상태를 묻습니다. 비어 있으면 `Failed` 입니다. */
             [[nodiscard]] AsyncLoadState poll() const
             {

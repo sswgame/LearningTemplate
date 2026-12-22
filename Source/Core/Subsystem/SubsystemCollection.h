@@ -88,6 +88,11 @@ namespace sw
         }
         /** @brief 이 범위(와 매단 자식)가 소유한 서브시스템 가운데 지금 초기화돼 있는 것을 초기화 순서로 @p outListSubsystem 뒤에 덧붙입니다. 상위는 보지 않습니다. 소유하지 않는 창구는 없다. */
         virtual void collectInitializedSubsystems( vector<Subsystem*>& /*outListSubsystem*/ ) const {}
+        /** @brief `collectInitializedSubsystems` 순서에서 이름이 @p name 인 첫 서브시스템입니다. 목록을 만들지 않는다. 없으면 nullptr 입니다. */
+        virtual Subsystem* findInitializedByName( string_view /*name*/ ) const
+        {
+            return nullptr;
+        }
     };
 
     /**
@@ -404,6 +409,7 @@ namespace sw
         void*                    findHostModuleVisibleInScope( uint64 typeHash ) const override;
         const Subsystem*         findOwnerInScope( uint64 typeHash ) const override { return findOwner( typeHash ); }
         void                     collectInitializedSubsystems( vector<Subsystem*>& outListSubsystem ) const override;
+        Subsystem*               findInitializedByName( string_view name ) const override;
 
         /**
          * @brief 노드 목록을 위상 정렬합니다. 준비된 노드가 여럿이면 이름이 앞인 것이 먼저입니다(목록 순서는 보지 않습니다).

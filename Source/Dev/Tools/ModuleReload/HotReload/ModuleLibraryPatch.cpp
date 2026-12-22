@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/ModuleReload/HotReload/ModuleLibraryPatch.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
@@ -363,8 +364,7 @@ namespace sw
             bool              bAllHex{ true };
             for ( const utf8 digit : digits )
             {
-                const bool bHexDigit = ( '0' <= digit && digit <= '9' ) || ( 'a' <= digit && digit <= 'f' );
-                if ( bHexDigit == false )
+                if ( CharUtil::isLowerHexDigit( digit ) == false )
                 {
                     bAllHex = false;
                     break;

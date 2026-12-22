@@ -112,8 +112,6 @@ namespace sw
         Material* getParent() const { return _pParentMaterial; }
         /** @brief 이름으로 찾은 파라미터 텍스트를 읽습니다. */
         bool getParameter( hashed_string name, string& outValue ) const;
-        /** @brief 텍스처 파라미터의 에셋 경로입니다. 덮어썼으면 그 경로, 아니면 부모 프로퍼티의 경로, 둘 다 없으면 빈 문자열입니다. */
-        string getTextureParameter( hashed_string name ) const;
         /** @brief 캐시된 셰이더 define 을 반환합니다. */
         const vector<string>& getCachedShaderDefines() const;
         /** @brief 셰이더 키워드 @p keyword 가 이 인스턴스의 변형(부모 define + 런타임 스위치 덮어쓰기)에 켜져 있으면 true 입니다(유니티 `Material.IsKeywordEnabled`). 규칙은 `Material::isKeywordEnabled` 와 같다. */

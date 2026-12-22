@@ -540,6 +540,12 @@ namespace sw
     {
         FrameMeshDeformState& deform = _state._deform;
         deform._listScratchDrawnSkinSlot.clear();
+        // 팔레트가 없으면 그릴 스킨 결과도 없다 — 인스턴스 전체(수십만)를 훑지 않는다.
+        if ( _state._gpuScene.getSkinPalettes().empty() )
+        {
+            SW_PROFILE_COUNT( "RT.Deform.skinSlots", 0 );
+            return;
+        }
         for ( const GPUInstance& instance : _state._gpuScene.getInstances() )
         {
             const uint32 skinSlot = instance._skinSlot;

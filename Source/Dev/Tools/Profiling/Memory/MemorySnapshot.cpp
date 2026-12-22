@@ -3,6 +3,7 @@
 #include "Dev/Tools/Profiling/Memory/MemorySnapshot.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
@@ -64,16 +65,15 @@ namespace sw
                 {"Clears", MemoryColumnKind::Count, MemoryColumnRole::Value},
             };
 
-            /** @brief `MemorySheetKind` 순서의 서술입니다. */
-            static constexpr MemorySheetSchema kArrSchema[] = {
-                {           "Tags",   kArrTagColumn,   static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn},
-                {"AllocationSites",  kArrSiteColumn,  static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 1, kMemoryNoColumn},
-                {         "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2,               0},
-                {   "GPUResources",   kArrGPUColumn,   static_cast<uint32>( SW_COUNT_OF( kArrGPUColumn ) ), 8,               2},
-                {          "Types",  kArrTypeColumn,  static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3,               0},
-                {         "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn},
-            };
-            static_assert( SW_COUNT_OF( kArrSchema ) == kEnumCount<MemorySheetKind>, "kArrSchema needs one schema per MemorySheetKind" );
+            /** @brief 시트 종류마다의 서술입니다. */
+            static constexpr EnumArray<MemorySheetKind, MemorySheetSchema> kArrSchema = makeKeyedEnumTable<MemorySheetKind, MemorySheetSchema>( {
+                {           MemorySheetKind::Tags,              { "Tags", kArrTagColumn, static_cast<uint32>( SW_COUNT_OF( kArrTagColumn ) ), 1, kMemoryNoColumn }},
+                {MemorySheetKind::AllocationSites, { "AllocationSites", kArrSiteColumn, static_cast<uint32>( SW_COUNT_OF( kArrSiteColumn ) ), 1, kMemoryNoColumn }},
+                {         MemorySheetKind::Assets,                      { "Assets", kArrAssetColumn, static_cast<uint32>( SW_COUNT_OF( kArrAssetColumn ) ), 2, 0 }},
+                {   MemorySheetKind::GPUResources,                    { "GPUResources", kArrGPUColumn, static_cast<uint32>( SW_COUNT_OF( kArrGPUColumn ) ), 8, 2 }},
+                {          MemorySheetKind::Types,                         { "Types", kArrTypeColumn, static_cast<uint32>( SW_COUNT_OF( kArrTypeColumn ) ), 3, 0 }},
+                {         MemorySheetKind::Caches,        { "Caches", kArrCacheColumn, static_cast<uint32>( SW_COUNT_OF( kArrCacheColumn ) ), 1, kMemoryNoColumn }},
+            } );
 
             /** @brief 전송 글의 첫 줄입니다(판이 바뀌면 숫자를 올린다). */
             static constexpr string_view kTextMagic = "swmem 1";
@@ -160,22 +160,13 @@ namespace sw
 
     const MemorySheetSchema& MemorySheetSchema::find( MemorySheetKind kind )
     {
-        const uint32 index = static_cast<uint32>( kind );
-        SW_ASSERT( index < kEnumCount<MemorySheetKind> );
-        return MemorySnapshotInternal::kArrSchema[index < kEnumCount<MemorySheetKind> ? index : 0];
+        return MemorySnapshotInternal::kArrSchema[kind];
     }
 
     bool MemorySheetSchema::findKind( string_view name, MemorySheetKind& outKind )
     {
-        for ( uint32 index = 0; index < kEnumCount<MemorySheetKind>; ++index )
-        {
-            if ( name == MemorySnapshotInternal::kArrSchema[index]._pName )
-            {
-                outKind = static_cast<MemorySheetKind>( index );
-                return true;
-            }
-        }
-        return false;
+        return tryFindEnumIf( [name]( MemorySheetKind kind )
+        { return name == MemorySnapshotInternal::kArrSchema[kind]._pName; }, outKind );
     }
 
     string MemorySnapshot::writeText() const
@@ -190,7 +181,7 @@ namespace sw
         text.appendFormat( "\ncpu\t%#\ngpubytes\t%#\n", _cpuLiveBytes, _gpuLiveBytes );
         for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
         {
-            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[sheetIndex];
+            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetKind>( sheetIndex )];
             const MemorySheet&       sheet  = _arrSheet[sheetIndex];
             text.appendFormat( "sheet\t%#\t%#\n", schema._pName, static_cast<uint64>( sheet._listRow.size() ) );
             for ( const MemoryRow& row : sheet._listRow )
@@ -232,7 +223,7 @@ namespace sw
         vector<string_view> listField;
         for ( uint32 sheetIndex = 0; sheetIndex < kEnumCount<MemorySheetKind>; ++sheetIndex )
         {
-            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[sheetIndex];
+            const MemorySheetSchema& schema = MemorySnapshotInternal::kArrSchema[static_cast<MemorySheetKind>( sheetIndex )];
             if ( StringUtil::takeLine( text, offset, line ) == false )
                 return false;
             listField = StringUtil::split( line, "\t" );

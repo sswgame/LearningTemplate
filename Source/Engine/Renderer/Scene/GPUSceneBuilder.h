@@ -603,6 +603,18 @@ namespace sw
                 _listElementIndex.push_back( elementIndex );
                 ++range._count;
             }
+            /** @brief @p other 의 배치 @p batchIndex 구간을 다음 배치로 그대로 붙입니다. */
+            void appendBatchFrom( const BatchElementTable& other, uint32 batchIndex )
+            {
+                SW_ASSERT( batchIndex < other._listBatchRange.size() );
+                const GPUInstanceDirtyRange source = other._listBatchRange[batchIndex];
+                beginBatch();
+                for ( uint32 entry = source._start; entry < source._start + source._count; ++entry )
+                {
+                    _listElementIndex.push_back( other._listElementIndex[entry] );
+                }
+                _listBatchRange.back()._count = source._count;
+            }
             /** @brief 앞쪽 `batchCount` 개 배치만 남깁니다(투명 꼬리를 다시 붙이기 전). 항목은 남은 마지막 구간의 끝에서 자릅니다. 용량은 남습니다. */
             void truncateToBatches( uint32 batchCount )
             {
@@ -924,6 +936,7 @@ namespace sw
         vector<uint32> _listScratchPatchOrder;
         vector<uint32> _listScratchBatchCount;
         vector<uint32> _listScratchDirtySlot;
+        vector<uint8>  _listScratchBatchChanged; ///< 배치마다 구성원이 드나들었으면 SW_TRUE(원소 표를 다시 쓸 배치)
         /**
          * @brief 레지스트리 칸에서 후보 번호를 찾는 배열입니다. 실린 칸은 자기 칸 번호, 실리지 않은 칸은 `kInvalidCandidateIndex` 입니다.
          * @details 후보 배열은 칸 번호로 줄 세운다(구멍 있음). 레지스트리 칸이 고정(프리리스트)이라 하나를 더하거나 지워도 다른 후보의 번호가 그대로이고,
@@ -1006,6 +1019,7 @@ namespace sw
         /// @brief 마지막 방출이 쓴 투명 정렬 순서입니다. 이 순서가 바뀌면 투명 꼬리를 다시 방출합니다(`rebuildTransparentTail`).
         vector<uint32>    _listBuiltTransparentIndex;
         BatchElementTable _batchElementTable;
+        BatchElementTable _scratchElementTable; ///< 구성원 고치기가 바뀌지 않은 배치의 지난 구간을 베끼는 원본
 
         /** @brief 마지막으로 반영한 프리미티브 집합 세대입니다. 정적 그림자 지문만 이 값으로 다시 잰다(`updateStaticShadowGeneration`). */
         uint64 _lastPrimitiveSetGeneration{ 0 };
@@ -1030,7 +1044,7 @@ namespace sw
         uint8 _bMembershipOnly{ SW_FALSE };
         /// @brief 분할 테이블(`_listScratchOpaqueEntry` · `_listScratchOpaqueIndex`)이 배치와 어긋났으면 1 입니다(구성원 고치기 뒤). 다시 나누기 · 메시 바꾸기 앞에 본다.
         uint8 _bPartitionStale{ SW_FALSE };
-        /// @brief 배치마다의 강조 비트(`GPUMeshBatch::_highlightStyleMask`)를 다음 발행이 다시 세야 하면 1 입니다. 강조 값이 바뀐 칸 · 구성원 드나듦 · 다시 나누기가 세운다.
+        /// @brief 배치마다의 강조 비트(`GPUMeshBatch::_highlightStyleMask`)를 다음 발행이 다시 세야 하면 1 입니다. 강조 값이 바뀐 칸 · 다시 나누기 · 강조가 걸린 구성원 고치기가 세운다.
         uint8 _bBatchHighlightStale{ SW_TRUE };
         /// @brief 배치 강조 비트의 스크래치입니다(`computeBatchHighlightMasks`).
         vector<uint8> _listScratchHighlightMask;

@@ -45,10 +45,16 @@ namespace sw
         /** @brief 히치로 세는 프레임 간격 임계값(마이크로초) — 60 Hz 한 주기 · 두 주기 · 100 ms 입니다. */
         static constexpr int64 kArrHitchThresholdMicro[] = { 16667, 33333, 100000 };
 
-        /** @brief 프레임 간격 히스토그램의 칸 너비(마이크로초)입니다. 165 Hz 한 주기(6.06 ms)를 60 칸으로 나눌 만큼 잘다. */
+        /** @brief 프레임 간격 히스토그램의 고운 칸 너비(마이크로초)입니다. 165 Hz 한 주기(6.06 ms)를 60 칸으로 나눌 만큼 잘다. */
         static constexpr int64 kPacingBinMicro = 100;
-        /** @brief 프레임 간격 히스토그램의 칸 수입니다 — 0 ~ 100 ms 이고 넘는 간격은 마지막 칸에 넣는다(놓침 수는 마지막 칸도 센다). */
-        static constexpr uint32 kPacingBinCount = 1000;
+        /** @brief 고운 칸 수입니다(0 ~ 100 ms). */
+        static constexpr uint32 kPacingFineBinCount = 1000;
+        /** @brief 100 ms 를 넘는 간격의 칸 너비(마이크로초)입니다. 고운 칸만 두면 그 위의 p95 가 99.95 ms 로 잘려 퇴행을 못 본다. */
+        static constexpr int64 kPacingCoarseBinMicro = 10000;
+        /** @brief 거친 칸 수입니다(100 ms ~ 10 s). 넘는 간격은 마지막 칸에 넣는다(놓침 수는 마지막 칸도 센다). */
+        static constexpr uint32 kPacingCoarseBinCount = 990;
+        /** @brief 프레임 간격 히스토그램의 전체 칸 수입니다. */
+        static constexpr uint32 kPacingBinCount = kPacingFineBinCount + kPacingCoarseBinCount;
 
         /**
          * @struct FramePacing
@@ -92,7 +98,11 @@ namespace sw
          *          시간으로 끊습니다(`-gv_profileSeconds`).
          */
         static bool isMeasureWindowDone( uint64 frames, uint64 frameTarget, int64 elapsedMicro, int64 secondsTarget );
-        /** @brief 간격 히스토그램(@p binCount 칸, 칸 너비 `kPacingBinMicro`)에서 페이싱 · p95 를 구합니다. 순수 함수입니다. */
+        /** @brief 간격(마이크로초)이 드는 칸 번호입니다. 범위 밖은 처음 · 마지막 칸입니다. */
+        static uint32 findPacingBinIndex( int64 intervalMicro );
+        /** @brief 칸 @p binIndex 의 아래 끝(마이크로초)입니다. */
+        static int64 getPacingBinLowerMicro( uint32 binIndex );
+        /** @brief 간격 히스토그램(@p binCount 칸, 칸 폭은 `getPacingBinLowerMicro`)에서 페이싱 · p95 를 구합니다. 순수 함수입니다. */
         static FramePacing computePacing( const uint32* pArrBin, uint32 binCount );
 
     private:
@@ -143,7 +153,7 @@ namespace sw
         int64 _arrWorstFrameMicro[kWorstFrameCount];
         /** @brief `kArrHitchThresholdMicro` 의 임계값마다 넘은 프레임 수입니다. */
         uint32 _arrHitchCount[SW_COUNT_OF( kArrHitchThresholdMicro )];
-        /** @brief 측정 창의 프레임 간격 히스토그램입니다(칸 너비 `kPacingBinMicro`). 할당 없이 중앙값과 놓친 주기를 구한다. */
+        /** @brief 측정 창의 프레임 간격 히스토그램입니다(칸 폭은 `getPacingBinLowerMicro`). 할당 없이 중앙값과 놓친 주기를 구한다. */
         uint32 _arrPacingBin[kPacingBinCount];
         /** @brief 측정 창의 기계 판독 보고입니다(`fillReport` 가 채우고 `reportEngineTables` 가 쓴다). */
         FrameProfileReport _report;

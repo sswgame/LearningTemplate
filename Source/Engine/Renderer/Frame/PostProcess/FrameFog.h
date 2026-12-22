@@ -86,8 +86,6 @@ namespace sw
         float32 getHistoryWeight() const { return _historyWeight; }
         /** @brief 이번 프레임 froxel 주입이 읽는 지역 안개 볼륨 수입니다(`FrameRenderer::uploadLocalFogVolumes` 가 올린 수 — `g_FogVolumeTemporal.z`). */
         void setLocalVolumeCount( uint32 count ) { _localVolumeCount = count; }
-        /** @brief 그 수입니다. 0 이면 froxel 패스가 지역 볼륨 버퍼를 걸지 않는다. */
-        uint32 getLocalVolumeCount() const { return _localVolumeCount; }
         /**
          * @brief 안개 패스의 진단 상수(`g_FogDebugParams` — x 보기 번호, y 단면 조각, z 비교 경계 uv.x)입니다. 진단 정책의 보기 · 단면 칸을 읽습니다.
          * @param bVolume 이 뷰가 볼륨을 읽는지(froxel 패스가 이 뷰에서 돌았는지). 아니면 진단 보기를 끈다 — 읽을 볼륨이 없다.

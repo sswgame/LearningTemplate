@@ -189,13 +189,11 @@ namespace sw
          */
         [[nodiscard]] static string findBackendName();
 
-        /** @brief 시나리오 파일(에셋 경로 또는 절대 경로)을 읽습니다. 읽지 못하면 결과가 LoadError 이고 다음 `onFrameEnd` 에서 끝납니다. */
-        void startFromPath( const AssetID& assetID, const AbsolutePath& reportPath );
         /**
-         * @brief XML 글로 시작합니다(테스트). 형식 오류면 false 이고 결과는 LoadError 입니다.
-         * @details 이 구성에 없는 단계(Shipping 의 `DevCommand`)가 들었으면 false 이고 결과는 Skipped 입니다(`startFromPath` 도 같다).
+         * @brief 시나리오 파일(에셋 경로 또는 절대 경로)을 읽고 실행을 엽니다. 읽지 못하면 결과가 LoadError 이고 다음 `onFrameEnd` 에서 끝납니다.
+         * @details 이 구성에 없는 단계(Shipping 의 `DevCommand`)가 들었으면 결과는 Skipped 입니다.
          */
-        [[nodiscard]] bool startFromText( string_view xmlText, const AbsolutePath& reportPath = {} );
+        void startFromPath( const AssetID& assetID, const AbsolutePath& reportPath );
 
         /**
          * @brief 시작 조건을 보기 전에 @p scenePath 가 활성 씬이기를 기다립니다 — 게임이 기동하며 그 씬을 열고(`gv_firstScene`), 다른 씬이 서면 이것이 엽니다.
@@ -332,11 +330,6 @@ namespace sw
         bool skipIfThisBuildCannotRun();
         /** @brief 시나리오가 선언한 사본 폴더(`<Scratch>`)를 새로 만듭니다. 하나라도 실패하면 읽기 오류(LoadError)로 끝내고 false 입니다 — 원본에 쓰며 돌지 않는다. */
         [[nodiscard]] bool prepareScratchFolders();
-        /**
-         * @brief 읽은 시나리오로 실행을 엽니다(출력 폴더 · 벽시계 상한 · 건너뜀 · 사본 · 시작 안내 · 로그 붙잡기 · 행 감시). 두 시작 길(`startFromPath` · `startFromText`)이 같이 쓴다.
-         * @return 건너뛰었거나 사본을 만들지 못했으면 false 입니다(그때는 이미 끝났다).
-         */
-        [[nodiscard]] bool startLoaded( string_view sourceText );
         /** @brief 시작 조건이 참이 된 프레임에서 단계마다 등록의 검사 · 준비(입력 단계는 가상 입력으로 옮긴다)를 돌리고 로그 수집을 시작합니다. 실패면 끝 이유 글(어느 단계인지 붙인 보고 줄)입니다 — 길이가 정해지지 않은 보고라 오류 형식이 글이다. */
         [[nodiscard]] expected<void, string> prepare();
         /**

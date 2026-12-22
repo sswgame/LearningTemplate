@@ -3666,12 +3666,6 @@ namespace sw
         destroyIdleSoloBuffer( _readbackRing );
     }
 
-    RHIBufferHandle VulkanRHIDevice::bindlessSourceBufferAt( RHIDescriptorIndex index ) const
-    {
-        // 락이 없다 — 표는 크기가 고정이고 등록 · 해제가 배타 락 아래에서 release 로 쓴다(`_arrBufferReadSlot`).
-        return index < kBindlessBufferCapacity ? _arrBufferReadSlot.get()[index].load( std::memory_order_acquire ) : nullptr;
-    }
-
     RHIBufferSlice VulkanRHIDevice::bindlessSourceSliceAt( RHIDescriptorIndex index ) const
     {
         if ( index >= kBindlessBufferCapacity )

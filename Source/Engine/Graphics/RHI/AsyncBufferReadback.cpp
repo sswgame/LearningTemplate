@@ -133,7 +133,6 @@ namespace sw
             return false;
         }
         _pState       = make_shared<State>( pDevice, elementSize * elementCount, arrBuffer );
-        _elementSize  = elementSize;
         _elementCount = elementCount;
         return true;
     }
@@ -161,7 +160,6 @@ namespace sw
                 pDevice->releaseHandle( buffer ); // 백엔드가 GPU 가 쓰는 동안은 지우지 않는다(지연 해제)
         }
         _pState.reset();
-        _elementSize  = 0;
         _elementCount = 0;
     }
 

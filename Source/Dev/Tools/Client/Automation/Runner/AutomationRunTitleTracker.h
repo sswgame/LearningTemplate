@@ -41,7 +41,7 @@ namespace sw
         /** @brief `gv_stressTest` 로 시작하는 `이름=값` 글만 골라 이름순으로 공백으로 이어 한 줄로 씁니다. */
         [[nodiscard]] static string makeBenchSummary( vector<string> listPair );
         /**
-         * @brief 재현 명령 `App.exe -gv_rhiBackend=<백엔드> [-EnableEditor] "-scenario=<목록>" [-scenario-keep-going] <추가 인자>` 를 씁니다. 시나리오 인자가 없으면 빈 글입니다.
+         * @brief 재현 명령 `<실행 파일 이름> -gv_rhiBackend=<백엔드> [-EnableEditor] "-scenario=<목록>" [-scenario-keep-going] <추가 인자>` 를 씁니다. 시나리오 인자가 없으면 빈 글입니다.
          * @details 공백이나 점이 든 인자는 큰따옴표로 감싼다(PowerShell 은 점이 든 인자를 쪼갠다).
          */
         [[nodiscard]] static string makeReproduceCommand( const AutomationReproduceInput& input );

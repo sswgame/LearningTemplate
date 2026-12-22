@@ -554,22 +554,6 @@ namespace sw
         return false;
     }
 
-    string MaterialInstance::getTextureParameter( hashed_string name ) const
-    {
-        for ( const TextureOverride& texture : _listTextureOverride )
-        {
-            if ( texture._name == name && texture._assetPath.empty() == false )
-                return texture._assetPath;
-        }
-        if ( _pParentMaterial != nullptr )
-        {
-            const MaterialProperty* pProp = _pParentMaterial->findProperty( name );
-            if ( pProp != nullptr )
-                return pProp->_assetPath;
-        }
-        return string{};
-    }
-
     bool MaterialInstance::isKeywordEnabled( string_view keyword ) const
     {
         return MaterialPermutation::hasDefineName( getCachedShaderDefines(), keyword );

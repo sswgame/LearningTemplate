@@ -392,8 +392,6 @@ namespace sw
         {
             return _passExecutor.shouldDrawBatchInPass( filter, batch, binding );
         }
-        /** @brief 가지고 있는 추가 뷰 수입니다. 쉬는 뷰도 포함합니다. */
-        uint32 getExtraViewCount() const { return static_cast<uint32>( _state._listView.size() - FrameRenderState::kFirstExtraViewIndex ); }
         /**
          * @brief 뷰 대상(주 시점 · 추가 뷰)을 모두 버리고 주 시점을 새로 만듭니다 — 다음 프레임은 새 프로세스의 첫 프레임처럼 풀 · 시간 누적 기록(TAA · 노출 · 깊이 · 지터 순번)이 없다.
          * @details 시나리오 시작 프레임이 부른다(`IEngineRenderer::discardViewTargets`, 렌더 스레드). 프레임을 넘는 뷰 상태는 `FrameViewTarget` 멤버로만 두므로 새 멤버를 더해도 여기를 고치지 않는다

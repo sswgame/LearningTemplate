@@ -4,6 +4,8 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/CommandLine/CommandLine.h"
+#include "Core/File/FileUtil.h"
+#include "Core/File/PathText.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -138,7 +140,20 @@ namespace sw
             if ( bNeedsQuote )
                 inoutCommand += '"';
         };
-        string command = "App.exe";
+        // 실행 파일 이름은 타깃 · 플랫폼마다 다르다(Linux 의 `App`, 서버 타깃). 따옴표는 공백이 있을 때만 — PowerShell 은 따옴표로 시작하는 첫 낱말을 실행하지 않는다.
+        const AbsolutePath executablePath = FileUtil::getExecutablePath();
+        const string_view  executableName = PathText::getFileNamePart( executablePath.str() );
+        string             command;
+        if ( executableName.find( ' ' ) != string_view::npos )
+        {
+            command += '"';
+            command += executableName;
+            command += '"';
+        }
+        else
+        {
+            command += executableName;
+        }
         // 원본 인자를 그대로 옮긴다(버릴 것과 비밀 값만 규칙이 거른다). 아래는 원본에 없는 것만 실행기가 아는 값으로 채운다(세션 없이 돈 실행 · 실제 백엔드).
         for ( const string& original : input._listOriginalArgument )
         {

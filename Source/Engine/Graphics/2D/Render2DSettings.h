@@ -90,14 +90,10 @@ namespace sw
         /** @brief 에셋 경로의 XML 을 읽습니다. 실패하면 오류를 남기고 false 를 반환하며 설정은 바뀌지 않습니다. */
         [[nodiscard]] bool loadFromAsset( const AssetID& assetID );
 
-        /** @brief 정렬 레이어 수입니다. */
-        uint32 getSortingLayerCount() const { return static_cast<uint32>( _listSortingLayer.size() ); }
         /** @brief 정렬 레이어 이름입니다(그리는 차례, 앞이 먼저). */
         const vector<hashed_string>& getSortingLayers() const { return _listSortingLayer; }
         /** @brief 이름에 해당하는 레이어 순번입니다(대소문자 무시). 없으면 비어 있습니다. */
         optional<uint32> findSortingLayer( const hashed_string& layerName ) const;
-        /** @brief `Default` 레이어의 순번입니다. */
-        uint32 getDefaultSortingLayer() const { return _defaultLayerIndex; }
 
         /** @brief 레이어 순번과 레이어 안 순서로 정렬 키를 만듭니다. 순서는 [kMinOrderInLayer, kMaxOrderInLayer] 로 제한합니다. */
         static uint32 makeSortKey( uint32 layerIndex, int32 orderInLayer );
@@ -109,10 +105,6 @@ namespace sw
          */
         [[nodiscard]] bool resolveSortKey( const hashed_string& layerName, int32 orderInLayer, uint32& outSortKey ) const;
 
-        /** @brief 투명 정렬 방식입니다. */
-        TransparencySortMode getTransparencySortMode() const { return _sortMode; }
-        /** @brief CustomAxis 의 축입니다(정규화됨). */
-        const float3& getTransparencySortAxis() const { return _sortAxis; }
         /**
          * @brief 이 카메라에서 투명 정렬에 쓸 축입니다. 영벡터면 "눈까지의 거리"를 쓰고, 아니면 그 축 위의 깊이(카메라에서 그 축으로 측정한 값)를 씁니다.
          * @param bOrthographic 카메라가 직교 투영인가

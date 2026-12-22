@@ -15,131 +15,89 @@ namespace sw
     {
         struct RenderTargetReadbackInternal
         {
-            static constexpr float32 kUnorm8Max    = 255.0f;  ///< 8 비트 정규화 채널의 최댓값
-            static constexpr float32 kSignedToUnit = 0.5f;    ///< [-1, 1] 방향을 [0, 1] 색으로 옮기는 배율 · 치우침(n * 0.5 + 0.5)
-            static constexpr uint32  kUnorm10Mask  = 0x3FFu;  ///< 10 비트 채널 마스크(R10G10B10A2)
-            static constexpr float32 kUnorm10Max   = 1023.0f; ///< 10 비트 정규화 채널의 최댓값
-            static constexpr float32 kUnorm2Max    = 3.0f;    ///< 2 비트 정규화 알파의 최댓값
+            static constexpr float32 kUnorm8Max    = 255.0f; ///< 8 비트 정규화 채널의 최댓값
+            static constexpr float32 kSignedToUnit = 0.5f;   ///< [-1, 1] 방향을 [0, 1] 색으로 옮기는 배율 · 치우침(n * 0.5 + 0.5)
 
-            /** @brief 32 비트 실수 채널 @p channel 을 읽습니다(정렬되지 않은 바이트). */
-            static float32 readFloat( const uint8* pPixel, uint32 channel )
+            /** @brief 8 비트 네 채널입니다. @p RedByte 는 R 이 놓인 바이트(RGBA 0, BGRA 2)입니다. sRGB 짝은 저장된 부호 값 그대로입니다. */
+            template <uint32 RedByte>
+            static float4 decodeUnorm8x4( const uint8* pTexel )
             {
-                float32 value = 0.0f;
-                Memory::copy( &value, pPixel + channel * sizeof( float32 ), sizeof( value ) );
-                return value;
+                return float4{ pTexel[RedByte] / kUnorm8Max, pTexel[1] / kUnorm8Max, pTexel[2 - RedByte] / kUnorm8Max, pTexel[3] / kUnorm8Max };
+            }
+
+            static float4 decodeR8( const uint8* pTexel ) { return float4{ pTexel[0] / kUnorm8Max, 0.0f, 0.0f, 1.0f }; }
+
+            template <uint32 ChannelCount>
+            static float4 decodeFloat32( const uint8* pTexel )
+            {
+                float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 1.0f };
+                Memory::copy( arrValue, pTexel, ChannelCount * sizeof( float32 ) );
+                return float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
+            }
+
+            template <uint32 ChannelCount>
+            static float4 decodeFloat16( const uint8* pTexel )
+            {
+                uint16 arrHalf[ChannelCount]{};
+                Memory::copy( arrHalf, pTexel, sizeof( arrHalf ) );
+                float32 arrValue[4]{ 0.0f, 0.0f, 0.0f, 1.0f };
+                for ( uint32 channel = 0; channel < ChannelCount; ++channel )
+                {
+                    arrValue[channel] = half::fromBits( arrHalf[channel] ).toFloat();
+                }
+                return float4{ arrValue[0], arrValue[1], arrValue[2], arrValue[3] };
+            }
+
+            /** @brief R 이 낮은 자리입니다(DXGI R10G10B10A2 · Vulkan A2B10G10R10_PACK32 가 같은 배치). */
+            static float4 decodeRGB10A2( const uint8* pTexel )
+            {
+                uint32 packed{ 0 };
+                Memory::copy( &packed, pTexel, sizeof( packed ) );
+                return RGB10A2::fromPacked( packed ).toFloat4();
+            }
+
+            /** @brief G버퍼 법선(옥타헤드럴 좌표)입니다. 방향으로 풀어 `n * 0.5 + 0.5` 색으로 냅니다. */
+            static float4 decodeOctahedral( const uint8* pTexel )
+            {
+                int16 arrCoordinate[2]{};
+                Memory::copy( arrCoordinate, pTexel, sizeof( arrCoordinate ) );
+                const float3 direction = OctahedralNormal{ snorm16::fromRaw( arrCoordinate[0] ), snorm16::fromRaw( arrCoordinate[1] ) }.toNormal();
+                return float4{ direction._x * kSignedToUnit + kSignedToUnit, direction._y * kSignedToUnit + kSignedToUnit,
+                               direction._z * kSignedToUnit + kSignedToUnit, 1.0f };
             }
         };
     } // namespace
 
-    bool RenderTargetReadback::isDecodableFormat( RHIFormat format, bool bDepth )
+    RenderTargetReadback::TexelDecoder RenderTargetReadback::findTexelDecoder( RHIFormat format )
     {
-        // 깊이는 bDepth 로 온다 — 깊이 배치가 아닌 D24 바이트는 풀지 않는다(표의 바이트가 0 이다). 압축 · Unknown 도 0 이다.
-        return bDepth || RHIFormatInfo::getBytesPerPixel( format ) != 0;
-    }
-
-    uint32 RenderTargetReadback::getChannelCount( RHIFormat format, bool bDepth )
-    {
-        if ( bDepth )
-            return 1;
-        if ( isDecodableFormat( format, false ) == false )
-            return 0; // 깊이 배치가 아닌 D24 · Unknown · 블록 압축은 풀지 않는다
-        // 옥타헤드럴 법선(두 채널)을 방향 색(xyz * 0.5 + 0.5)으로 풀어 보이므로 보이는 채널은 RGB 셋이다(`readPixel`).
-        return format == RHIFormat::R16G16_SNORM ? 3 : RHIFormatInfo::getChannelCount( format );
-    }
-
-    bool RenderTargetReadback::readPixel( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, uint32 x, uint32 y,
-                                          float4& outValue )
-    {
-        const bool bTexelUnreadable = isDecodableFormat( format, bDepth ) == false || x >= layout._width || y >= layout._height;
-        if ( bTexelUnreadable )
-            return false;
-        const RHIFormat sourceFormat  = bDepth ? kRHIDepthReadbackFormat : format;
-        const uint32    bytesPerPixel = RHIFormatInfo::getBytesPerPixel( sourceFormat );
-        const size_t    offset        = static_cast<size_t>( y ) * layout._rowBytes + static_cast<size_t>( x ) * bytesPerPixel;
-        if ( bytesPerPixel == 0 || offset + bytesPerPixel > byte.size() )
-            return false;
-
-        const uint8* pPixel = byte.data() + offset;
-        outValue            = float4{ 0.0f, 0.0f, 0.0f, 1.0f };
-        switch ( sourceFormat )
+        using Internal = RenderTargetReadbackInternal;
+        // default 를 두지 않는다 — RHIFormat 에 열거자가 늘면 -Werror=switch 로 컴파일이 멈춘다.
+        switch ( format )
         {
             case RHIFormat::R8G8B8A8_UNORM:
-            case RHIFormat::R8G8B8A8_UNORM_SRGB: // 저장된 sRGB 부호 값을 그대로 보인다(패널은 바이트를 보여 준다)
+            case RHIFormat::R8G8B8A8_UNORM_SRGB:
+                return &Internal::decodeUnorm8x4<0>;
             case RHIFormat::B8G8R8A8_UNORM:
             case RHIFormat::B8G8R8A8_UNORM_SRGB:
-            {
-                const bool   bBGRA = sourceFormat == RHIFormat::B8G8R8A8_UNORM || sourceFormat == RHIFormat::B8G8R8A8_UNORM_SRGB;
-                const uint32 red   = bBGRA ? 2 : 0;
-                const uint32 blue  = bBGRA ? 0 : 2;
-                outValue           = float4{ pPixel[red] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[1] / RenderTargetReadbackInternal::kUnorm8Max,
-                                   pPixel[blue] / RenderTargetReadbackInternal::kUnorm8Max, pPixel[3] / RenderTargetReadbackInternal::kUnorm8Max };
-                break;
-            }
-            case RHIFormat::R16G16B16A16_FLOAT:
-            {
-                uint16 arrHalf[4]{};
-                Memory::copy( arrHalf, pPixel, sizeof( arrHalf ) );
-                outValue = float4{ half::fromBits( arrHalf[0] ).toFloat(), half::fromBits( arrHalf[1] ).toFloat(), half::fromBits( arrHalf[2] ).toFloat(),
-                                   half::fromBits( arrHalf[3] ).toFloat() };
-                break;
-            }
-            case RHIFormat::R32G32B32_FLOAT:
-            {
-                outValue._x = RenderTargetReadbackInternal::readFloat( pPixel, 0 );
-                outValue._y = RenderTargetReadbackInternal::readFloat( pPixel, 1 );
-                outValue._z = RenderTargetReadbackInternal::readFloat( pPixel, 2 );
-                break;
-            }
-            case RHIFormat::R32G32B32A32_FLOAT:
-            {
-                outValue = float4{ RenderTargetReadbackInternal::readFloat( pPixel, 0 ), RenderTargetReadbackInternal::readFloat( pPixel, 1 ),
-                                   RenderTargetReadbackInternal::readFloat( pPixel, 2 ), RenderTargetReadbackInternal::readFloat( pPixel, 3 ) };
-                break;
-            }
-            case RHIFormat::R16G16_FLOAT:
-            {
-                uint16 arrHalf[2]{};
-                Memory::copy( arrHalf, pPixel, sizeof( arrHalf ) );
-                outValue._x = half::fromBits( arrHalf[0] ).toFloat();
-                outValue._y = half::fromBits( arrHalf[1] ).toFloat();
-                break;
-            }
-            case RHIFormat::R32G32_FLOAT:
-            {
-                outValue._x = RenderTargetReadbackInternal::readFloat( pPixel, 0 );
-                outValue._y = RenderTargetReadbackInternal::readFloat( pPixel, 1 );
-                break;
-            }
-            case RHIFormat::R32_FLOAT:
-            {
-                outValue._x = RenderTargetReadbackInternal::readFloat( pPixel, 0 );
-                break;
-            }
+                return &Internal::decodeUnorm8x4<2>;
             case RHIFormat::R8_UNORM:
-            {
-                outValue._x = pPixel[0] / RenderTargetReadbackInternal::kUnorm8Max;
-                break;
-            }
+                return &Internal::decodeR8;
+            case RHIFormat::R32_FLOAT:
+                return &Internal::decodeFloat32<1>;
+            case RHIFormat::R32G32_FLOAT:
+                return &Internal::decodeFloat32<2>;
+            case RHIFormat::R32G32B32_FLOAT:
+                return &Internal::decodeFloat32<3>;
+            case RHIFormat::R32G32B32A32_FLOAT:
+                return &Internal::decodeFloat32<4>;
+            case RHIFormat::R16G16_FLOAT:
+                return &Internal::decodeFloat16<2>;
+            case RHIFormat::R16G16B16A16_FLOAT:
+                return &Internal::decodeFloat16<4>;
             case RHIFormat::R10G10B10A2_UNORM:
-            {
-                // R 이 낮은 자리다(DXGI R10G10B10A2 · Vulkan A2B10G10R10_PACK32 가 같은 배치).
-                using Internal = RenderTargetReadbackInternal;
-                uint32 packed{ 0 };
-                Memory::copy( &packed, pPixel, sizeof( packed ) );
-                outValue = float4{ static_cast<float32>( packed & Internal::kUnorm10Mask ) / Internal::kUnorm10Max,
-                                   static_cast<float32>( ( packed >> 10 ) & Internal::kUnorm10Mask ) / Internal::kUnorm10Max,
-                                   static_cast<float32>( ( packed >> 20 ) & Internal::kUnorm10Mask ) / Internal::kUnorm10Max, static_cast<float32>( packed >> 30 ) / Internal::kUnorm2Max };
-                break;
-            }
+                return &Internal::decodeRGB10A2;
             case RHIFormat::R16G16_SNORM:
-            {
-                // G버퍼 법선(옥타헤드럴 좌표)이다. 방향으로 풀어 옛 `n * 0.5 + 0.5` 첨부와 같은 색으로 보인다.
-                int16 arrCoordinate[2]{};
-                Memory::copy( arrCoordinate, pPixel, sizeof( arrCoordinate ) );
-                const float3 direction = OctahedralNormal{ snorm16::fromRaw( arrCoordinate[0] ), snorm16::fromRaw( arrCoordinate[1] ) }.toNormal();
-                outValue               = float4{ direction._x * RenderTargetReadbackInternal::kSignedToUnit + RenderTargetReadbackInternal::kSignedToUnit, direction._y * RenderTargetReadbackInternal::kSignedToUnit + RenderTargetReadbackInternal::kSignedToUnit, direction._z * RenderTargetReadbackInternal::kSignedToUnit + RenderTargetReadbackInternal::kSignedToUnit, 1.0f };
-                break;
-            }
+                return &Internal::decodeOctahedral;
             case RHIFormat::D24_UNORM_S8_UINT:
             case RHIFormat::Unknown:
             case RHIFormat::BC1_UNORM:
@@ -160,10 +118,41 @@ namespace sw
             case RHIFormat::ASTC_4x4_UNORM_SRGB:
             case RHIFormat::ETC2_RGBA8_UNORM_SRGB:
             case RHIFormat::Count:
-            {
-                return false;
-            }
+                return nullptr;
         }
+        return nullptr;
+    }
+
+    bool RenderTargetReadback::isDecodableFormat( RHIFormat format, bool bDepth )
+    {
+        // 깊이는 bDepth 로 온다 — 깊이 배치가 아닌 D24 바이트는 풀지 않는다.
+        return bDepth || findTexelDecoder( format ) != nullptr;
+    }
+
+    uint32 RenderTargetReadback::getChannelCount( RHIFormat format, bool bDepth )
+    {
+        if ( bDepth )
+            return 1;
+        if ( isDecodableFormat( format, false ) == false )
+            return 0; // 깊이 배치가 아닌 D24 · Unknown · 블록 압축은 풀지 않는다
+        // 옥타헤드럴 법선(두 채널)을 방향 색(xyz * 0.5 + 0.5)으로 풀어 보이므로 보이는 채널은 RGB 셋이다(`readPixel`).
+        return format == RHIFormat::R16G16_SNORM ? 3 : RHIFormatInfo::getChannelCount( format );
+    }
+
+    bool RenderTargetReadback::readPixel( const vector<uint8>& byte, const RHITextureMipSpan& layout, RHIFormat format, bool bDepth, uint32 x, uint32 y,
+                                          float4& outValue )
+    {
+        const bool bTexelUnreadable = isDecodableFormat( format, bDepth ) == false || x >= layout._width || y >= layout._height;
+        if ( bTexelUnreadable )
+            return false;
+        const RHIFormat    sourceFormat  = bDepth ? kRHIDepthReadbackFormat : format;
+        const TexelDecoder pDecode       = findTexelDecoder( sourceFormat );
+        const uint32       bytesPerPixel = RHIFormatInfo::getBytesPerPixel( sourceFormat );
+        const size_t       offset        = static_cast<size_t>( y ) * layout._rowBytes + static_cast<size_t>( x ) * bytesPerPixel;
+        if ( pDecode == nullptr || offset + bytesPerPixel > byte.size() )
+            return false;
+
+        outValue = pDecode( byte.data() + offset );
         return true;
     }
 

@@ -74,4 +74,17 @@ SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95UsesNearestRank )
     SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 12150 ) );
 }
 
+/**
+ * @brief [FrameProfileSessionSubsystemTest] 100 ms 를 넘는 간격의 p95 는 고운 칸 끝(99.95 ms)에서 잘리지 않는다
+ */
+SW_TEST_CASE( FrameProfileSessionSubsystemTest, PacingP95AboveHundredMillisecondsIsNotClipped )
+{
+    using sw::FrameProfileSessionSubsystem;
+    uint32 arrBin[FrameProfileSessionSubsystem::kPacingBinCount]{};
+    arrBin[FrameProfileSessionSubsystem::findPacingBinIndex( 146000 )] = 10;
+    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::computePacing( arrBin, FrameProfileSessionSubsystem::kPacingBinCount )._p95Micro, static_cast<int64>( 145000 ) );
+    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 99999 ), FrameProfileSessionSubsystem::kPacingFineBinCount - 1 );
+    SW_EXPECT_EQUAL( FrameProfileSessionSubsystem::findPacingBinIndex( 3600000000LL ), FrameProfileSessionSubsystem::kPacingBinCount - 1 );
+}
+
 SW_TEST_FILE_END()

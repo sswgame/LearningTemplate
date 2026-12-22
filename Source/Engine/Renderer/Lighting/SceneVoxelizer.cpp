@@ -2,6 +2,7 @@
 
 #include "Engine/Renderer/Lighting/SceneVoxelizer.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
@@ -208,8 +209,7 @@ namespace sw
         {
             const MeshComponent* const pMesh   = slot < listPrimitive.size() ? listPrimitive[slot] : nullptr;
             SceneVoxelSource           current = Internal::makeSource( pMesh, pSceneDefault, gridBounds );
-            auto                       moving  = std::lower_bound( inoutScene._listMovingSource.begin(), inoutScene._listMovingSource.end(), slot, []( const SceneVoxelMovingSource& entry, uint32 value )
-                                   { return entry._slot < value; } );
+            auto                       moving  = VectorUtil::lowerBoundBy<&SceneVoxelMovingSource::_slot>( inoutScene._listMovingSource, slot );
             if ( moving != inoutScene._listMovingSource.end() && moving->_slot == slot )
             {
                 if ( current.isSamePaint( moving->_source ) == false )

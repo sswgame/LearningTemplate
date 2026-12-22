@@ -126,7 +126,7 @@ namespace sw
         void retireForRecreate();
 
         /**
-         * @brief 이번 프레임에 그릴 이미지를 받아 옵니다. 성공하면 `getImageIndex()` 가 갱신됩니다.
+         * @brief 이번 프레임에 그릴 이미지를 받아 옵니다. 성공하면 현재 이미지 번호(`_imageIndex`)가 갱신됩니다.
          * @details 앞 프레임이 표시하지 않고 쥔 이미지가 있으면 다시 획득하지 않고 그것을 돌려준다(기다릴 세마포어도 없다).
          *          새로 획득했으면 그 신호를 이 프레임의 첫 제출이 기다려야 한다 — `takeAcquireWait` 로 꺼낸다.
          *          이미지가 GPU 대기 조각 하나(`RHIFenceWait::kSlice`) 안에 나오지 않으면 `Timeout` 이고 부르는 쪽은 그 프레임만 건너뛴다. 가린 · 최소화한 창의 FIFO 표시 엔진은 이미지를 오래 쥘 수 있어(사양상 정상)
@@ -169,12 +169,9 @@ namespace sw
         /** @brief 마지막 `create` 가 서피스 크기 0(최소화나 종료 중)이라 물러났는지입니다. 오류가 아니라 기다릴 상태입니다. */
         bool isSurfaceEmpty() const { return _bSurfaceEmpty; }
 
-        uint32 getImageIndex() const { return _imageIndex; }
         uint32 getImageCount() const { return static_cast<uint32>( _listImage.size() ); }
         /** @brief 엔진이 이미지를 미리 돌려 써야 하는 각도입니다(만들 때 서피스의 `currentTransform`, `create`). */
         RHISurfaceTransform getSurfaceTransform() const { return _rotation._transform; }
-        /** @brief VkFormat 값입니다. 헤더에서 Vulkan 열거형을 쓰지 않으려고 uint32 로 보관합니다. */
-        uint32 getImageFormat() const { return _imageFormat; }
         /** @brief 실제로 채택된 백버퍼 포맷입니다. 요청과 다를 수 있습니다. */
         RHIFormat getActualBackBufferFormat() const { return _actualBackBufferFormat; }
         /** @brief 실제로 채택된 색 공간입니다. 표면이 요청한 HDR 색 공간을 주지 않으면 SDR 이다(`create` 가 알린다). */

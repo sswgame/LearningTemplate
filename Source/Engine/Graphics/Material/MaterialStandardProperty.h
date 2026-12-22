@@ -8,6 +8,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -34,13 +35,24 @@ namespace sw
     struct MaterialStandardPropertyInfo
     {
         /** @brief 칸 @p property 의 셰이더 · `.material` 이름입니다. */
-        [[nodiscard]] static constexpr string_view getName( MaterialStandardProperty property ) { return kArrName[static_cast<size_t>( property )]; }
+        [[nodiscard]] static constexpr string_view getName( MaterialStandardProperty property ) { return kArrName[property]; }
         /** @brief 칸 @p property 의 이름을 머티리얼 API(`findProperty` · `setTextureParameter` …)가 받는 꼴로 돌려줍니다. */
         [[nodiscard]] static hashed_string makeName( MaterialStandardProperty property ) { return hashed_string( getName( property ) ); }
 
     private:
-        static constexpr string_view kArrName[] = { "_color", "_baseColor", "_albedoMap", "_normalMap", "_ormMap", "_roughness", "_metallic", "_normalScale", "_occlusionStrength",
-                                                    "_alphaCutoff", "_emissiveColor", "_emissiveStrength" };
-        static_assert( SW_COUNT_OF( kArrName ) == static_cast<size_t>( MaterialStandardProperty::Count ), "표준 칸마다 이름이 하나다" );
+        static constexpr EnumArray<MaterialStandardProperty, string_view> kArrName = makeKeyedEnumTable<MaterialStandardProperty, string_view>( {
+            {            MaterialStandardProperty::Color,             "_color"},
+            {        MaterialStandardProperty::BaseColor,         "_baseColor"},
+            {        MaterialStandardProperty::AlbedoMap,         "_albedoMap"},
+            {        MaterialStandardProperty::NormalMap,         "_normalMap"},
+            {           MaterialStandardProperty::OrmMap,            "_ormMap"},
+            {        MaterialStandardProperty::Roughness,         "_roughness"},
+            {         MaterialStandardProperty::Metallic,          "_metallic"},
+            {      MaterialStandardProperty::NormalScale,       "_normalScale"},
+            {MaterialStandardProperty::OcclusionStrength, "_occlusionStrength"},
+            {      MaterialStandardProperty::AlphaCutoff,       "_alphaCutoff"},
+            {    MaterialStandardProperty::EmissiveColor,     "_emissiveColor"},
+            { MaterialStandardProperty::EmissiveStrength,  "_emissiveStrength"},
+        } );
     };
 } // namespace sw
