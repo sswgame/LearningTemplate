@@ -209,6 +209,7 @@ namespace sw
         : _pDevice{ nullptr }
         , _buffer{}
         , _readback{}
+        , _listPollByte{}
         , _frameSerial{ 0 }
         , _processedCounter{ 0 }
         , _droppedCount{ 0 }
@@ -316,8 +317,8 @@ namespace sw
     {
         if ( isActive() == false )
             return;
-        vector<uint8> bytes;
-        uint64        frame = 0;
+        vector<uint8>& bytes = _listPollByte;
+        uint64         frame = 0;
         if ( _readback.takeLatest( bytes, frame ) == false )
             return;
         if ( bytes.size() < static_cast<size_t>( SW_GPU_MESSAGE_BUFFER_UINTS ) * sizeof( uint32 ) )

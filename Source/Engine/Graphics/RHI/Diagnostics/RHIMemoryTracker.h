@@ -183,6 +183,7 @@ namespace sw
         RHIMemoryBudget    _budget{};                                    ///< 마지막으로 읽은 드라이버 값
         uint64             _trackedBytes{ 0 };                           ///< 추적기의 바이트 합(크기 모름 항목 제외)
         int64              _outsideBytes{ 0 };                           ///< 드라이버 사용량 − 추적기 합
+        uint32             _liveCount{ 0 };                              ///< 크기를 아는 살아 있는 자원 수(모든 항목의 합)
         uint32             _unknownSizeCount{ 0 };                       ///< 크기를 모르는 살아 있는 자원 수(모든 항목의 합)
         RHIMemorySizeBasis _sizeBasis{ RHIMemorySizeBasis::Allocation }; ///< 추적기 바이트의 기준
         uint8              _bOutsideKnown{ SW_FALSE };                   ///< `_outsideBytes` 를 계산했는가

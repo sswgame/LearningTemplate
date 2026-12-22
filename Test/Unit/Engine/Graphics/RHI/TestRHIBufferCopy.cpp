@@ -72,6 +72,23 @@ SW_TEST_CASE( RHIBufferCopyTest, CopyRegionMustAlign )
 }
 
 /**
+ * @brief [RHIBufferCopyTest] 종류 표는 핸들의 세대까지 맞아야 안다 — 칸을 다시 쓴 새 핸들의 종류가 옛 핸들에 보이지 않는다
+ * @details 변이: 칸 번호만 보면 옛 핸들이 새 버퍼의 종류로 통과해 진다.
+ */
+SW_TEST_CASE( RHIBufferCopyTest, BufferKindFollowsHandleGeneration )
+{
+    test::FakeRHIDevice    factory;
+    const RHIBufferHandle  stale{ ( uint64{ 1 } << 32 ) | 5 };
+    const RHIBufferHandle  reused{ ( uint64{ 2 } << 32 ) | 5 };
+    const RHIBufferKindSet allowed{ RHIBufferKind::Structured };
+    factory.recordBufferKind( stale, RHIBufferKind::Structured );
+    factory.recordBufferKind( reused, RHIBufferKind::Structured );
+    SW_EXPECT_LOG( "RHI.BufferKindRejected" );
+    SW_EXPECT_FALSE( RHICheckedUAVBarrier::check( &factory, reused, allowed, "test" ).isEmpty() );
+    SW_EXPECT_TRUE( RHICheckedUAVBarrier::check( &factory, stale, allowed, "test" ).isEmpty() );
+}
+
+/**
  * @brief [RHIBufferCopyTest] UAV 배리어 검사는 팩터리가 받은 종류의 버퍼만 담고, 팩터리가 없으면 비운다
  * @details 변이: 검사가 팩터리 판정을 보지 않으면 상수 버퍼 · 팩터리 없는 줄이 차서 진다.
  */

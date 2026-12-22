@@ -25,8 +25,17 @@ namespace sw
             /** @brief 정적 등록자 사슬입니다(상수 초기화 — 정적 초기화 순서와 무관하다). */
             static SW_DEFINE_REGISTRATION_CHAIN( getStaticChain, RHIStaticBackendRegistrar )
 
+                /** @brief 장치를 만드는 C 함수(정적 등록자의 `CreateFunction` · 모듈이 내보낸 `PFN_CreateRHIDevice`, 같은 서명)를 팩토리로 감쌉니다. */
+                [[nodiscard]] static RHIDeviceFactoryDelegate makeFactory( RHIStaticBackendRegistrar::CreateFunction pCreate )
+            {
+                return SW_DELEGATE_LAMBDA( RHIDeviceFactoryDelegate, [pCreate]( uint32 deviceGeneration ) -> sw::unique_ptr<IRHIDevice>
+                {
+                    return sw::unique_ptr<IRHIDevice>{ pCreate( deviceGeneration ) };
+                } );
+            }
+
 #if SW_WITH_DYNAMIC_MODULES
-                [[nodiscard]] static bool tryLoadBackendModule( RHIBackend backend, const utf8* pModuleBaseName )
+            [[nodiscard]] static bool tryLoadBackendModule( RHIBackend backend, const utf8* pModuleBaseName )
             {
                 RHIBackendRegistrySubsystem& reg        = engine::getSubsystem<RHIBackendRegistrySubsystem>();
                 const string                 dllName    = DynamicLibrary::formatSharedLibraryName( pModuleBaseName );
@@ -77,12 +86,7 @@ namespace sw
         // 정적으로 링크한 백엔드(배포)는 스스로 올랐다 — 동적 모듈 구성은 비어 있고 `createDevice` 가 필요할 때 모듈을 올린다.
         for ( const RHIStaticBackendRegistrar* pRegistrar = RHIStaticBackendRegistrar::getHead(); pRegistrar != nullptr; pRegistrar = pRegistrar->_pNext )
         {
-            const RHIStaticBackendRegistrar::CreateFunction pCreate = pRegistrar->_pCreate;
-            registerBackend( pRegistrar->_backend, SW_DELEGATE_LAMBDA( RHIDeviceFactoryDelegate, [pCreate]( uint32 deviceGeneration ) -> sw::unique_ptr<IRHIDevice>
-            {
-                return sw::unique_ptr<IRHIDevice>{ pCreate( deviceGeneration ) };
-            } ),
-                             DynamicLibrary{} );
+            registerBackend( pRegistrar->_backend, RHIBackendRegistryInternal::makeFactory( pRegistrar->_pCreate ), DynamicLibrary{} );
         }
     }
 
@@ -177,12 +181,7 @@ namespace sw
             return false;
         }
 
-        RHIDeviceFactoryDelegate factory = SW_DELEGATE_LAMBDA( RHIDeviceFactoryDelegate, [pfnCreate]( uint32 deviceGeneration ) -> sw::unique_ptr<IRHIDevice>
-        {
-            return sw::unique_ptr<IRHIDevice>{ pfnCreate( deviceGeneration ) };
-        } );
-
-        registerBackend( backend, factory, std::move( library ) );
+        registerBackend( backend, RHIBackendRegistryInternal::makeFactory( pfnCreate ), std::move( library ) );
 
         SW_LOG_INFO_ID( "RHIBackendRegistrySubsystem.LoadedModuleBackend", "Loaded module %# for backend %#", modulePath, RHI::getBackendTypeName( backend ) );
         return true;

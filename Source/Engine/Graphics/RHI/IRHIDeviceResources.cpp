@@ -2,6 +2,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/EnumUtil.h"
+#include "Core/Container/SlotHandle.h"
 #include "Core/Diagnostics/CallStackCapture.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
@@ -29,21 +30,6 @@ namespace sw
     {
         struct IRHIDeviceResourcesInternal
         {
-            /** @brief 받은 업로드의 바이트를 장치의 프레임 예산에 셉니다(`IRHIDevice::chargeUploadBytes`). 장치를 묶기 전(기동 · 테스트 가짜)이면 셀 프레임이 없다. */
-            static void chargeUpload( IRHIDevice* pDevice, uint64 bytes )
-            {
-                if ( pDevice != nullptr )
-                    pDevice->chargeUploadBytes( bytes );
-            }
-
-            /** @brief 받아들인 텍스처 전송만 세고 결과를 그대로 돌려줍니다(`Busy` · `Rejected` 는 올리지 않았다). */
-            static RHITransferSubmit chargeAccepted( IRHIDevice* pDevice, uint64 bytes, const RHITransferSubmit& submit )
-            {
-                if ( submit.isAccepted() )
-                    chargeUpload( pDevice, bytes );
-                return submit;
-            }
-
             static bool isValidBytes( uint64 sizeBytes, const utf8* pCaller )
             {
                 if ( sizeBytes != 0 )
@@ -122,6 +108,14 @@ namespace sw
                 if ( bReleased == false )
                     SW_LOG_ERROR_ID( "RHI.BindlessIndexNotOwned", "%#: index %# is not a live index of this table - released twice, or an index of another kind", pCaller, index );
             }
+            /**
+             * @brief 버퍼 종류 칸(`_listBufferKind`)의 값입니다: 세대 << kKindBits | (종류 + 1). 아래 바이트 0 은 빈 칸이다(종류에 1 을 더해 0 번 종류와 가르고, 세대 0 인 핸들도 담는다).
+             * @details 칸은 핸들의 칸 번호이고 세대가 맞아야 산 핸들이다. 놓은 핸들 · 칸을 다시 쓴 핸들은 세대가 달라 모르는 핸들로 읽힌다.
+             */
+            static constexpr uint32 kKindBits = 8;
+            static constexpr uint64 kKindMask = 0xFF;
+            static uint64           makeKindEntry( uint32 generation, RHIBufferKind kind ) { return ( uint64{ generation } << kKindBits ) | ( static_cast<uint64>( kind ) + 1u ); }
+            static bool             isKindEntryOf( uint64 entry, uint32 generation ) { return ( entry & kKindMask ) != 0 && ( entry >> kKindBits ) == generation; }
             /** @brief 컴퓨트 스테이지의 groupshared 바이트가 장치 한도 안이면 true 입니다. 넘으면 PSO 를 만들지 않는다(드라이버마다 링크 실패 · 장치 소실로 갈리는 일을 한 곳에서 거절한다). */
             static bool validateGroupShared( const RHICompiledShaderStage& stage, const RHICapabilities& capabilities, const utf8* pCaller, string_view shaderPath )
             {
@@ -324,12 +318,16 @@ namespace sw
 
     bool IRHIDevice::findBufferKind( RHIBufferHandle buffer, RHIBufferKind& outKind ) const
     {
-        SW_PROFILE_SCOPE( "RT.RHI.findBufferKind" ); // 공유 잠금 + 맵 조회. 기록 명령마다 불려 구간 시계 비용이 시간에 섞인다 — 호출 수가 주 지표다
-        ScopedSharedLock<shared_mutex> lock{ _bufferKindMutex };
-        const auto                     it = _mapBufferKind.find( buffer.getPacked() );
-        if ( it == _mapBufferKind.end() )
+        // 기록 명령마다 불리는 길이라 잠금이 없다 — 칸 하나를 acquire 로 한 번 읽는다(핸들 표의 `find` 와 같은 계약).
+        using Internal                     = IRHIDeviceResourcesInternal;
+        const SlotHandle            slot   = buffer.getSlot();
+        const atomic<uint64>* const pEntry = _listBufferKind.find( slot.index() );
+        if ( pEntry == nullptr )
             return false;
-        outKind = it->second;
+        const uint64 entry = pEntry->load( std::memory_order_acquire );
+        if ( Internal::isKindEntryOf( entry, slot.generation() ) == false )
+            return false;
+        outKind = static_cast<RHIBufferKind>( ( entry & Internal::kKindMask ) - 1u );
         return true;
     }
 
@@ -343,17 +341,31 @@ namespace sw
 
     void IRHIDevice::recordBufferKind( RHIBufferHandle buffer, RHIBufferKind kind )
     {
+        using Internal = IRHIDeviceResourcesInternal;
         if ( buffer == nullptr )
             return;
-        UniqueLock<shared_mutex> lock{ _bufferKindMutex };
-        _mapBufferKind[buffer.getPacked()] = kind;
+        const SlotHandle slot   = buffer.getSlot();
+        atomic<uint64>*  pEntry = _listBufferKind.getOrCreate( slot.index() );
+        if ( pEntry == nullptr )
+        {
+            // 백엔드 핸들 표와 같은 칸 수(`PagedArray` 기본)라 표가 낸 핸들은 늘 들어간다. 못 담으면 그 버퍼는 종류를 모르는 핸들로 거절된다.
+            SW_LOG_ERROR_ID( "RHI.BufferKindTableFull", "recordBufferKind: slot %# of buffer %# is outside the kind table - the buffer is rejected by every kind check", slot.index(), buffer.getPacked() );
+            return;
+        }
+        pEntry->store( Internal::makeKindEntry( slot.generation(), kind ), std::memory_order_release );
     }
 
     void IRHIDevice::removeBufferKind( RHIBufferHandle buffer )
     {
+        using Internal          = IRHIDeviceResourcesInternal;
+        const SlotHandle slot   = buffer.getSlot();
+        atomic<uint64>*  pEntry = _listBufferKind.find( slot.index() );
+        if ( pEntry != nullptr )
         {
-            UniqueLock<shared_mutex> lock{ _bufferKindMutex };
-            _mapBufferKind.erase( buffer.getPacked() );
+            // 같은 핸들을 두 번 놓아도 그사이 칸을 다시 쓴 새 핸들의 칸은 지우지 않는다(세대가 맞을 때만 비운다).
+            uint64 expected = pEntry->load( std::memory_order_acquire );
+            if ( Internal::isKindEntryOf( expected, slot.generation() ) )
+                (void)pEntry->compare_exchange_strong( expected, uint64{ 0 }, std::memory_order_acq_rel, std::memory_order_acquire );
         }
         ScopedLock<mutex> lock{ _queuedUploadMutex };
         (void)VectorUtil::removeIf( _listQueuedUpload, [buffer]( const QueuedBufferUpload& upload )
@@ -651,8 +663,9 @@ namespace sw
     {
         const RHISubmitResult result = updateBufferRegionsNative( regions );
         // 예산은 받은 갱신만 센다. `Busy` 는 아무것도 쓰지 않았고 부르는 쪽이 다음 프레임에 다시 낸다.
-        if ( result == RHISubmitResult::Accepted )
-            IRHIDeviceResourcesInternal::chargeUpload( _bResourceFrontBound != SW_FALSE ? this : nullptr, regions.getTotalBytes() );
+        // 장치를 묶기 전(기동 · 테스트 가짜)이면 셀 프레임이 없다.
+        if ( result == RHISubmitResult::Accepted && _bResourceFrontBound != SW_FALSE )
+            chargeUploadBytes( regions.getTotalBytes() );
         return result;
     }
 
@@ -757,13 +770,16 @@ namespace sw
 
     RHITransferSubmit IRHIDevice::recordUploadedTexture( RHITextureHandle texture, uint64 bytes, const RHITransferSubmit& submit )
     {
-        // 받아들인 것만 내용으로 센다. `Busy` 를 세면 다른 스레드의 첫 업로드 재시도(`submitWhileBusy`)가 다시 쓰기로 거절된다.
+        // 받아들인 것만 내용으로 세고 예산에 센다(`Busy` · `Rejected` 는 올리지 않았다). `Busy` 를 세면 다른 스레드의 첫 업로드 재시도(`submitWhileBusy`)가 다시 쓰기로 거절된다.
         if ( submit.isAccepted() && _bResourceFrontBound != SW_FALSE )
         {
-            ScopedLock<mutex> lock{ _uploadedTextureMutex };
-            (void)_uniqueUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
+            {
+                ScopedLock<mutex> lock{ _uploadedTextureMutex };
+                (void)_uniqueUploadedTexture.insert( texture ); // 이미 있으면 다시 쓰기다
+            }
+            chargeUploadBytes( bytes );
         }
-        return IRHIDeviceResourcesInternal::chargeAccepted( _bResourceFrontBound != SW_FALSE ? this : nullptr, bytes, submit );
+        return submit;
     }
 
     void IRHIDevice::removeUploadedTexture( RHITextureHandle texture )

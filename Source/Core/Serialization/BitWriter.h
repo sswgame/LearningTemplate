@@ -11,6 +11,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/BitUtil.h"
 
 #include <type_traits>
 
@@ -32,14 +33,8 @@ namespace sw
         /** @brief [@p minValue, @p maxValue] 를 담는 데 필요한 비트 수입니다. */
         static constexpr int32 computeBitsRequired( int64 minValue, int64 maxValue )
         {
-            uint64 range = static_cast<uint64>( maxValue ) - static_cast<uint64>( minValue ); // 부호 있는 뺄셈은 양 끝이 int64 끝에 가까우면 넘친다
-            int32  bits  = 0;
-            while ( range > 0 )
-            {
-                ++bits;
-                range >>= 1;
-            }
-            return bits;
+            const uint64 range = static_cast<uint64>( maxValue ) - static_cast<uint64>( minValue ); // 부호 있는 뺄셈은 양 끝이 int64 끝에 가까우면 넘친다
+            return static_cast<int32>( BitUtil::getBitWidth( range ) );
         }
         /** @brief `writeVarUint( @p value )` 가 쓰는 비트 수입니다(7 비트마다 한 바이트 — 0 도 한 바이트). 예산을 어림이 아니라 정확히 셉니다. */
         static constexpr int32 computeVarUintBits( uint64 value )

@@ -299,7 +299,7 @@ namespace sw
             RHITextureTransferSerials _transferSerials;
 
             /** @brief 밉 하나의 크기입니다. */
-            RHIPhysicalExtent getMipExtent( uint32 mip ) const { return RHIPhysicalExtent{ MathUtil::max( _info._width >> mip, 1u ), MathUtil::max( _info._height >> mip, 1u ) }; }
+            RHIPhysicalExtent getMipExtent( uint32 mip ) const { return RHIPhysicalExtent{ MathUtil::getMipExtent( _info._width, mip ), MathUtil::getMipExtent( _info._height, mip ) }; }
             /** @brief (밉 `mip`, 면 `slice`) 의 RTV 입니다. 없으면 nullptr 입니다. */
             ID3D11RenderTargetView* findSliceRTV( uint32 slice, uint32 mip ) const
             {

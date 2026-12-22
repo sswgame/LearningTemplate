@@ -325,7 +325,7 @@ namespace sw
             const OpenGLRHIDevice::OpenGLTextureRecord* const pSized = _pDevice->resolveTexture( sizedTarget );
             const uint32                                      mip    = bBindColor ? beginInfo._arrColorTargetMip[0] : beginInfo._depthTargetMip;
             if ( pSized != nullptr )
-                outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pSized->_width >> mip, 1u ), MathUtil::max( pSized->_height >> mip, 1u ) };
+                outTargetExtent = RHIPhysicalExtent{ MathUtil::getMipExtent( pSized->_width, mip ), MathUtil::getMipExtent( pSized->_height, mip ) };
         }
 
         // 프레임버퍼는 합성 FBO 하나로만 만든다. 만들지 못하면 텍스처별 FBO 로 대신하지 않고 멈춘다 — 대신하면 깊이 · 나머지 컬러 첨부가
