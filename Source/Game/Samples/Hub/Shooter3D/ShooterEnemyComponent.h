@@ -16,10 +16,10 @@
 #include "Engine/World/Character/Hit/IHittable.h"
 #include "Engine/World/Object/Component/DeferredStateRestore.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/HealthStateMachine.h"
 #include "Game/Framework/Runtime/Character/Combat/Health/IHealthSource.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -59,7 +59,7 @@ namespace sw
      *          `_radius` · `_height` 는 몸 이동 · 내비 에이전트 · 자동 조준이 쓰는 몸 크기다(판정에는 쓰지 않는다).
      */
     REFLECT( Category = "Shooter", DisplayName = "Shooter Enemy", Tooltip = "Skeleton enemy that rises, walks to the player, swings, staggers when hit and collapses" )
-    class ShooterEnemyComponent : public Component
+    class ShooterEnemyComponent : public GameComponent
     {
     public:
         REFLECT_BODY();
@@ -89,7 +89,7 @@ namespace sw
         SW_DECLARE_STATE_IO_IN_PLACE();
         /** @brief 코덱이 다시 세운 적에 준 바이트는 감독이 `launchRestored` 를 부를 때까지 `_restore` 가 든다(`launch` 가 아니라 받은 값으로 붙는다). */
         SW_DEFERRED_STATE_RESTORE( _restore );
-        /** @brief 읽은 값으로 `_gameMode` 에 붙습니다. */
+        /** @brief 읽은 값으로 게임 모드(`getGameMode`)에 붙습니다. */
         void onStateApplied( bool bRestored ) override;
         /**
          * @brief 코덱이 준 상태로 붙습니다(복원한 감독, 게임 스레드). `launch` 와 같이 붙지만 단계 · 쿨다운 · 몸 이동은 읽은 값에서 잇는다.
@@ -125,8 +125,7 @@ namespace sw
         /** @brief 휘두르기를 시작하고 맞히는 거리입니다(AI 조종자가 `Attack` 을 누르는 거리). */
         float32 getReach() const { return _reach; }
         /** @brief 손 닿는 거리의 이 비율 안이면 멈춰 섭니다(내비 에이전트 정지 거리와 AI 조종자가 같이 읽습니다). */
-        float32          getStopFraction() const { return _stopFraction; }
-        GameObjectHandle getGameMode() const { return _gameMode; }
+        float32 getStopFraction() const { return _stopFraction; }
         /** @brief 복제 객체 번호입니다(감독이 스폰할 때 매깁니다). 랙 보정 · 맞음 주장이 이 번호로 적을 가리킵니다. */
         uint32 getNetObjectID() const { return _netObjectID; }
         void   setNetObjectID( uint32 netObjectID ) { _netObjectID = netObjectID; }
@@ -162,8 +161,6 @@ namespace sw
         Subscription _bodySuspension;     ///< 쫓지 않는 동안의 몸 멈춤(`ShooterBodyMovementComponent::suspend`)
         PROPERTY( CustomState )
         DeferredStateRestore _restore; ///< 코덱이 주고 `launchRestored` 가 아직 입히지 않은 상태. 열기는 `launchRestored`, 닫기는 풀 반환이다
-        PROPERTY( Category = "Enemy", DisplayName = "Game Mode", Tooltip = "Object with the ShooterGameModeComponent" )
-        GameObjectHandle _gameMode{};
         PROPERTY( Category = "Enemy", DisplayName = "Radius", Tooltip = "Capsule radius of the hit box and the body", Min = 0.0, Units = m )
         float32 _radius{ 0.45f };
         PROPERTY( Category = "Enemy", DisplayName = "Height", Tooltip = "Top of the hit capsule above the feet", Min = 0.0, Units = m )

@@ -7,15 +7,14 @@
 
 #include "Engine/Rendering/Visual/Component/MeshComponent.h"
 #include "Engine/World/Object/Component/CameraComponent.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraModeState.h"
 #include "Game/Framework/Runtime/Character/Camera/CameraPose.h"
 #include "Game/Framework/Runtime/Character/Camera/ICameraFocusSource.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -25,7 +24,7 @@ namespace sw
      * @brief 같은 오브젝트의 `CameraComponent` 를 `TickGroup::PostUpdate` 에서 둡니다(디렉터가 `PrePhysics` 에서 초점을 적은 뒤). 자기 카메라에만 씁니다.
      */
     REFLECT( Category = "Camera", DisplayName = "Follow Camera", Tooltip = "Follows the game director focus from a fixed offset" )
-    class FollowCameraComponent : public Component
+    class FollowCameraComponent : public GameComponent
     {
     public:
         REFLECT_BODY();
@@ -43,8 +42,6 @@ namespace sw
         void applyToCamera( const float3& focus );
 
     private:
-        PROPERTY( Category = "Camera", DisplayName = "Director", Tooltip = "Object with the game director that answers the camera focus" )
-        GameObjectHandle _gameMode{};
         PROPERTY( Category = "Camera", DisplayName = "Offset", Tooltip = "Camera position relative to the focus", Units = m )
         float3 _offset{ 0.0f, 15.0f, -11.0f };
         PROPERTY( Category = "Camera", DisplayName = "Min Far Plane", Tooltip = "Far plane is at least this far", Min = 1.0, Units = m )
@@ -64,7 +61,7 @@ namespace sw
     void FollowCameraComponent::onTick( TickContext& context )
     {
         Component::onTick( context );
-        const ICameraFocusSource* pSource = context.readOtherInterface<ICameraFocusSource>( _gameMode );
+        const ICameraFocusSource* pSource = context.readOtherInterface<ICameraFocusSource>( getGameMode() );
         GameObjectHandle          focusObject{};
         float3                    focusPosition{ 0.0f, 0.0f, 0.0f };
         if ( pSource == nullptr || pSource->readCameraFocus( focusObject, focusPosition ) == false )

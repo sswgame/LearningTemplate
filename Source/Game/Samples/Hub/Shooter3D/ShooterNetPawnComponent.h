@@ -395,8 +395,6 @@ namespace sw
         PROPERTY( Transient )
         uint32 _pawnNetObjectID; ///< 클라이언트 — 서버가 알려 준 내 몸의 복제 객체(0 이면 아직)
         PROPERTY( Transient )
-        uint32 _gimmickTick; ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
-        PROPERTY( Transient )
         uint32 _rewoundShotCount; ///< 서버 — 랙 보정으로 판정한 광선 수
         PROPERTY( Transient )
         uint32 _rewoundHitCount; ///< 서버 — 되감아 맞힌 광선 수

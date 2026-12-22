@@ -32,7 +32,6 @@
 			                       _interactionID="Unlock"
 			                       _catalogPath="guid:cdbf334b25664cdc5567e078412c810f"
 			                       _lastInteractor="0"
-			                       _cooldownRemaining="0"
 			                       _priority="0"
 			                       _bEnabled="true" />
 			<GimmickTriggerComponent _localID="5906677949702648734" _componentName="GimmickTriggerComponent"

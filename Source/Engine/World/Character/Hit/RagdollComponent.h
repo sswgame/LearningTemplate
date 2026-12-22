@@ -24,6 +24,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/Name/hashed_string.h"
+#include "Core/Time/Countdown.h"
 
 #include "Engine/Animation/Scene/AnimationPhaseTaskLink.h"
 #include "Engine/Animation/Scene/AnimationSubsystem.h"
@@ -232,7 +233,7 @@ namespace sw
         PROPERTY( Transient )
         vector<float32> _listBodyWeight; ///< 바디마다 물리 섞임 가중치다.
         PROPERTY( CustomState )
-        vector<float32> _listReactionTime; ///< 바디마다 남은 맞음 반응 시간이다(초).
+        vector<Countdown> _listReactionTime; ///< 바디마다 남은 맞음 반응 시간이다.
         PROPERTY( Transient )
         vector<uint8> _listBodyDynamic; ///< 바디마다 동적이어야 하는지 나타낸다(가중치 > 0).
         PROPERTY( Transient )

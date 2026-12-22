@@ -96,7 +96,6 @@ namespace sw
         , _stride{ 1 }
         , _tick{ 0 }
         , _localAvatarID{ 0 }
-        , _gimmickTick{ 0 }
         , _bStartTried{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -434,12 +433,7 @@ namespace sw
     // ------------------------------------------------------------------------------
     void HubPawnReplicationComponent::runClientFrame( GameObjectManager& manager, const HubSimulationComponent& hub, float32 seconds )
     {
-        const NetSnapshot* pLatest = _session.getClient().getLatest();
-        if ( pLatest != nullptr && pLatest->_tick != _gimmickTick )
-        {
-            _gimmickTick = pLatest->_tick;
-            (void)GimmickSnapshotCodec::applyToScene( *pLatest, manager, kGimmickNetObjectIDBase, kGimmickTypeID );
-        }
+        _session.applyGimmicks( manager, kGimmickNetObjectIDBase, kGimmickTypeID );
         const uint32 avatarID = hub.getClient().getAgent()._avatarID;
         if ( avatarID == 0 )
             return; // 서버가 아직 계정 진행을 읽는 중이다

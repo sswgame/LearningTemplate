@@ -5,14 +5,13 @@
 #include "Core/Math/Radians.h"
 
 #include "Engine/Rendering/Visual/Component/DirectionalLightComponent.h"
-#include "Engine/World/Object/Component/Component.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.inl"
 #include "Engine/World/Object/GameObject/Tick/TickContext.h"
 
+#include "Game/Framework/Runtime/Base/GameMode/GameComponent.h"
 #include "Game/Framework/Runtime/World/Environment/IHourOfDaySource.h"
 
-#include "Foundation/Object/GameObjectHandle.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
@@ -25,7 +24,7 @@ namespace sw
      *          저녁 값 사이를 비율로 잇는다. 곡선의 수치는 모두 PROPERTY(씬 데이터)다.
      */
     REFLECT( Category = "Environment", DisplayName = "Daylight", Tooltip = "Drives the directional light on this object from the game mode clock" )
-    class DaylightComponent : public Component
+    class DaylightComponent : public GameComponent
     {
     public:
         REFLECT_BODY();
@@ -38,8 +37,6 @@ namespace sw
         void onTick( TickContext& context ) override;
 
     private:
-        PROPERTY( Category = "Sun", DisplayName = "Game Mode", Tooltip = "Object with the game mode that answers the time of day" )
-        GameObjectHandle _gameMode{};
         PROPERTY( Category = "Sun", DisplayName = "Night Intensity", Tooltip = "Intensity after sunset and before the night ends", Min = 0.0 )
         float32 _nightIntensity{ 0.2f };
         PROPERTY( Category = "Sun Curve", DisplayName = "Sunrise Hour", Tooltip = "Hour the sun is on the eastern horizon", Min = 0.0, Max = 24.0 )
@@ -76,7 +73,7 @@ namespace sw
         DirectionalLightComponent* pSun = findSiblingComponent<DirectionalLightComponent>();
         if ( pSun == nullptr )
             return;
-        const IHourOfDaySource* pSource = context.readOtherInterface<IHourOfDaySource>( _gameMode );
+        const IHourOfDaySource* pSource = context.readOtherInterface<IHourOfDaySource>( getGameMode() );
         float32                 hour    = 0.0f;
         if ( pSource == nullptr || pSource->readHourOfDay( hour ) == false )
             return;

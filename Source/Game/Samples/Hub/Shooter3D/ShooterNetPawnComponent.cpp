@@ -138,7 +138,6 @@ namespace sw
         , _stride{ 1 }
         , _tick{ 0 }
         , _pawnNetObjectID{ 0 }
-        , _gimmickTick{ 0 }
         , _rewoundShotCount{ 0 }
         , _rewoundHitCount{ 0 }
         , _lastRewindTicks{ 0.0 }
@@ -668,12 +667,7 @@ namespace sw
         const bool                      bHasParts = pMovement != nullptr && pGameMode != nullptr;
         if ( _session.isClient() == false || bHasParts == false )
             return;
-        const NetSnapshot* pLatest = _session.getClient().getLatest();
-        if ( pLatest != nullptr && pLatest->_tick != _gimmickTick )
-        {
-            _gimmickTick = pLatest->_tick;
-            (void)GimmickSnapshotCodec::applyToScene( *pLatest, manager, kGimmickNetObjectIDBase, kGimmickTypeID );
-        }
+        _session.applyGimmicks( manager, kGimmickNetObjectIDBase, kGimmickTypeID );
         for ( int32 stepIndex = 0; stepIndex < stepCount; ++stepIndex )
         {
             stepClient( manager, *pMovement, *pGameMode );

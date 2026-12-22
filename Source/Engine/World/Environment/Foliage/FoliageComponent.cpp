@@ -996,7 +996,7 @@ namespace sw
             // 새 구 안에 든 옛 자리는 지운다 — 새 자리가 더 오래 베어 두므로 잃는 것이 없고, 겹쳐 베기로 목록이 자라지 않는다.
             (void)VectorUtil::removeIf( _listCutArea, [&offset, radius]( const CutArea& area )
             { return ( area._offset - offset ).getLength() + area._radius <= radius; } );
-            _listCutArea.push_back( CutArea{ offset, radius, _regrow.toSecondsFloat32() } );
+            _listCutArea.push_back( CutArea{ offset, radius, Countdown{ _regrow } } );
         }
         _cutInstanceCount += newlyCutCount;
         return newlyCutCount;
@@ -1037,8 +1037,8 @@ namespace sw
         vector<CutArea> listExpired;
         for ( CutArea& area : _listCutArea )
         {
-            area._remaining -= deltaTime;
-            if ( area._remaining > 0.0f )
+            (void)area._remaining.update( GameSeconds{ deltaTime } );
+            if ( area._remaining.isActive() )
                 _listCutArea[keptCount++] = area;
             else
                 listExpired.push_back( area );

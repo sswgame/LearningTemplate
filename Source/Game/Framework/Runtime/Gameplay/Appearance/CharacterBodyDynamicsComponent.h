@@ -94,7 +94,7 @@ namespace sw
             hashed_string                  _name{};
             TComponentHandle<VFXComponent> _effect{};              ///< 방울 · 가닥 효과(이 오브젝트에 붙인 것 — 처음 켤 때 만든다)
             RateAccumulator                _emitAccumulator{};     ///< 새 줄기까지 쌓인 몫
-            float32                        _dripRemaining{ 0.0f }; ///< 방울이 더 떨어질 시간(초)
+            Countdown                      _dripRemaining{};       ///< 방울이 더 떨어질 시간
             uint8                          _bEffectOn{ SW_FALSE }; ///< 효과의 방출기를 켜 두었다
         };
 

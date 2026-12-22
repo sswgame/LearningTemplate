@@ -300,8 +300,6 @@ namespace sw
         PROPERTY( Transient )
         uint32 _localAvatarID; ///< 클라이언트 — 예측하는 자기 아바타(0 이면 아직 없다)
         PROPERTY( Transient )
-        uint32 _gimmickTick; ///< 클라이언트 — 기믹 상태를 마지막으로 적용한 스냅샷 틱
-        PROPERTY( Transient )
         uint8                  _bStartTried : 1; ///< 지금 링크로 복제기를 세워 봤다(실패해도 다시 하지 않는다 — 오류는 한 번 알린다)
         [[maybe_unused]] uint8 _reserved    : 7;
     };
