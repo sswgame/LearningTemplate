@@ -58,7 +58,7 @@ Windows: `py -3 -m Scripts scenario-bisect <체인> <단계> [--preset Ninja-Deb
 - `MissingBaseline` 은 없던 골든 · 스냅숏을 처음 쓴 것이다. 그림 · 글을 보고 맞으면 커밋한다. 진 것을 `-scenario-update-golden` · `--update-snapshots` 로 다시 뜨지 않는다(진 기준 파일까지 덮어 회귀를 가린다).
 - 골든이 지면 판정 전에 `py -3 -m Scripts golden-review` 로 옛 골든 · 찍은 그림 · 차이를 나란히 본다(영역 골든은 그 영역만 잘라 견준다. 다시 뜬 뒤에는 옮겨 둔 옛 골든과 `--old <폴더>`). 비교 그림용 임시 스크립트는 만들지 않는다.
 - 의도한 렌더 변경으로 여러 골든이 지면 `py -3 -m Scripts regen-goldens <체인> [--backend X]` 를 쓴다. 허용치를 넘은 골든의 `.ppm` 만 지우고 다시 떠서(`.golden.json` 은 둔다) 지지 않은 골든은 그대로다. 뜬 그림은 보고 커밋한다. 손 정규식 스크립트를 새로 만들지 않는다.
-- `changed` 단계에서 진 시나리오는 표의 `전제` · `백엔드 <이름>` 묶음부터 본다(`preflight` 2 단계). 그 실행의 로그 · 보고는 `build/Ninja-Release/Testing/Changed/scenario/<시나리오>/`.
+- `changed` 단계에서 진 시나리오는 표의 `전제` · `백엔드 <이름>` 묶음부터 본다(`preflight` 2 단계). 그 실행의 로그 · 보고는 `build/Ninja-Release/Bin/Saved/Changed/scenario/<시나리오>/`.
 - 로그의 Error · Warning 을 선언한 것과 대조한다.
 - 골든 판정의 정본은 이 절이다(preflight 의 `MissingBaseline` 처리도 여기를 따른다). 사람이 눈으로 볼 옛 · 새 · 차이 그림은 스크래치패드에 만든 뒤 `claude-artifacts`(guide 먼저)로 비공개 페이지를 올려 링크만 답에 적는다. 로그 · 비밀 · 계정이 든 것은 올리지 않고, 공개 전환은 사용자가 한다(CLAUDE.md 원칙 3 외부 공개).
 

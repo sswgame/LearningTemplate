@@ -1,7 +1,7 @@
 """
 Scripts/lint/rules/layers.py
 
-층 표(`Config/Rules/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)로 include 의 방향을 본다. 두 갈래는 같은 include 글과 같은 층 표를 읽는다.
+층 표(`Config/Rules/Layers/{Core,Engine,GameFramework,Editor}Layers.toml`)와 타깃 표(`TargetLayers.toml`)로 include 의 방향을 본다. 갈래는 같은 include 글을 읽는다.
 
 1. 위 층 include(`includes`): 아래 층 파일이 위 층 헤더를 include 한다. 막는 것은 빌드다 — 층마다 부분을 짓고 위 층 헤더 자리에 `#error` 가드를 둔다.
    그런데 가드는 그 부분을 컴파일할 때만 드러나서, 층 위반이 커밋을 지나 Debug 빌드에서야 멈췄다(아무도 include 하지 않는 헤더는 빌드도 보지 않는다).
@@ -15,6 +15,9 @@ Scripts/lint/rules/layers.py
    include 는 Source 기준 경로로만 푼다(같은 폴더 기준 include 는 1 이 막는다). 지금 어긋남은 기준선(`LayersBaseline.json`, 파일 → include → 수)에 두고,
    기준선에 없는 어긋남은 지고, 고친 줄은 `--ratchet` 으로 뺀다. shortcut: 단위 테스트(`Test/`)는 보지 않는다. 테스트 짝을 모듈 칸으로 읽을지는 Foundation 폴더를 세울 때 정한다.
 
+4. 타깃 경계(`targets`, `common/target_rules.py`): 타깃 · 모듈이 볼 수 없는 헤더에 include 를 따라 닿는다(타깃 · 모듈 의존 · 개발 전용 · 서버 / 클라이언트 구성).
+   빌드 가드가 없어 이 갈래가 유일한 검사다. 전이 include 도 잡으므로 Source · Test 의 include 그래프 전체를 본다. `#if` 로 막힌 include 도 센다.
+
 파일의 층은 생성기와 같은 함수(`common/layer_table.py`)로 정한다(가장 긴 키가 이긴다):
 - Core: `[layer]` · `[sublayer]` 키. 단위 테스트(`Test/Unit/Core`)와 `Source/Core` 바로 아래 파일은 맨 위 층 부분이 짓는다(헤더는 가드가 없다).
 - 단위 테스트 짝(`Test/Unit/<모듈 경로>`)은 `to_source_form` 으로 모듈 폴더 꼴로 읽어 그 모듈의 층 표를 따른다(생성기 `module_layer_guards` 가 짝을 같은 층 부분에 넣는다).
@@ -27,6 +30,7 @@ Scripts/lint/rules/layers.py
 from __future__ import annotations
 
 import functools
+import json
 import posixpath
 import re
 from collections import Counter
@@ -41,6 +45,8 @@ from common.layer_table import (EDITOR_ROOT_LAYER, GRID_FILE, MODULE_ROOT_FOLDER
 from common.project_paths import SKIP_THIRD_PARTY, SOURCE_ROOT, is_test_path, to_source_form
 from common.project_constants import CPP_LAYERED_SUFFIXES, DEV_FOLDERS_FILE
 from common.cpp_text import strip_code
+from common.target_rules import TARGET_FOLDER_FILE, TARGET_LAYERS_FILE, extract_manifest, find_target_problems, make_manifest, read_target_rules
+from common.module_manifest import MANIFEST_SUFFIX
 from lint.index_cache import open_facts
 from lint.lint_rule import LintRule, RulePart, SourceFile
 from lint.lint_scope import LintScope, list_repo_files, read_staged_renames, read_text
@@ -271,7 +277,26 @@ class SameLayerCyclePart(RulePart):
         assert find_cycles(map_layer, count_pairs(map_layer, "Engine", list_source[:1]), set()) == [], "한 방향은 통과한다"
 
 
-TARGET_LAYERS_FILE = "Config/Rules/Layers/TargetLayers.toml"
+class TargetIncludePart(RulePart):
+    """타깃 · 모듈 · 개발 전용 경계 — include 그래프를 끝까지 따라가 타깃 가드가 막는 헤더에 닿는 파일을 낸다(`common/target_rules.py`).
+    한 파일만 바뀌어도 그 파일을 거치는 다른 파일이 걸리므로 저장소 전체 색인(`index_cache`)으로 판정한다."""
+    key = "targets"
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        if not scope.whole_repo and not (scope.touches(("Source", "Test"), CPP_LAYERED_SUFFIXES) or scope.touches(("Source",), (".module.json",))):
+            return []
+        # 판정은 요약(`contribute`)만 읽는다 — 커밋 훅은 스테이지 밖 파일도, 사실 조각 여럿도 열지 않는다.
+        list_file = list_repo_files(self.root)
+        list_path = [path for path in list_file if path.startswith((SOURCE_ROOT, "Test/")) and path.endswith(CPP_LAYERED_SUFFIXES)]
+        includes = open_facts(self.root, "layers-targets", [__file__], list_path, lambda _, text: QUOTED_INCLUDE.findall(text), errors="replace",
+                              contribute=lambda path, list_include: [json.dumps([path, list_include])])
+        list_manifest = [path for path in list_file if path.startswith(SOURCE_ROOT) and path.endswith(MANIFEST_SUFFIX)]
+        manifests = open_facts(self.root, "layers-target-manifests", [__file__], list_manifest, extract_manifest,
+                               contribute=lambda path, fact: [] if fact is None else [json.dumps([path, *fact])])
+        list_module = [make_manifest(*json.loads(token)) for token in sorted(manifests.summary)]
+        return find_target_problems(dict(json.loads(token) for token in includes.summary), read_target_rules(self.root, list_module))
+
+
 NAME_GUARDS = {"Core": "core", "Foundation": "foundation", "Engine": "engine", "Game/Framework/Runtime": "gameframework", "Dev/Tools": "devtools", "Editor": "editor"}   # 볼 타깃(`Source/` 기준 폴더) → 그 타깃의 [guard] 이름
 # 밖에서 정의하는 안쪽 형식(`struct Owner::Event {`)은 끝 이름으로 센다 — 헤더의 안쪽 전방 선언(`struct Event;`)이 그 정의를 찾는다
 TYPE_DEFINITION = re.compile(r"\b(?:class|struct)\s+(?:alignas\s*\([^)]*\)\s*)?(?:[A-Z][A-Z0-9_]*\s+)*(?:\w+\s*::\s*)*(\w+)\s*(?:final\s*)?(?::(?!:)|\{)")
@@ -457,17 +482,19 @@ class LayersRule(LintRule):
     id = "layers"
     group = "경계"
     blocks = ("아래 층 파일이 위 층 헤더를 include(Core · Engine · GameFramework · Editor 층 표) · 빌드 가드를 지나치는 폴더 기준 include · 같은 엔진 층의 폴더끼리 서로 include(층 안 순환) · "
+              "타깃 · 모듈 의존(_listDependency) · 개발 전용 · 서버 / 클라이언트 구성이 볼 수 없는 헤더에 include 를 따라 닿음(타깃 가드 표) · "
               "Core · Engine · GameFramework 런타임 · DevTools · Editor 가 위 타깃 클래스를 friend · 전방 선언으로 받음(타깃 가드 표) · "
               "높이(Core → Foundation → Engine → Game → Host)나 종류(Runtime → Dev → Editor)가 더 높은 격자 칸의 헤더를 include 함(지금 어긋남은 기준선)")
     why_not_type = ("위 층 include 는 빌드의 #error 가드가 막지만 그 부분을 컴파일할 때(Debug 빌드)에야 드러나고 아무도 include 하지 않는 헤더는 보지 않는다. "
                     "같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다. "
                     "friend · 전방 선언은 헤더를 읽지 않아 가드에 걸리지 않는다. "
-                    "격자는 Source 가 모든 타깃의 include 루트라 빌드가 타깃 가드에 적은 접두만 막고, 격자의 칸은 아직 타깃 · 폴더와 맞지 않는다")
+                    "타깃 경계는 Source 가 모든 타깃의 include 루트라 컴파일 · 링크가 지나고, 타깃마다 #error 파일을 쓰던 가드는 빌드 폴더마다 파일 1 만 3 천 개였다. "
+                    "격자의 칸은 아직 타깃 · 폴더와 맞지 않는다")
     exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle]"
     tables = ("Baseline",)
     # 읽는 표만 적는다. 폴더(`Config/Rules/Layers/`)로 적으면 읽지 않는 표가 바뀌어도 저장소 전체를 돈다.
-    inputs = tuple(f"Config/Rules/Layers/{module}Layers.toml" for module in ("Core", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE, GRID_FILE, DEV_FOLDERS_FILE)
-    parts = (UpwardIncludePart, SameLayerCyclePart, UpwardNamePart, LayerGridPart)
+    inputs = tuple(f"Config/Rules/Layers/{module}Layers.toml" for module in ("Core", "GameFramework", "Editor")) + (TARGET_LAYERS_FILE, TARGET_FOLDER_FILE, GRID_FILE, DEV_FOLDERS_FILE)
+    parts = (UpwardIncludePart, SameLayerCyclePart, UpwardNamePart, TargetIncludePart, LayerGridPart)
     caches_inspect = True
     baseline_comment = ("층 격자 기준선(layers 의 grid) — 파일 → 격자를 어긴 include → 수. 고친 줄은 `py -3 -m Scripts lint layers --ratchet` 이 뺀다. "
                         "새 어긋남은 받지 않는다(층 격자는 Config/Rules/Layers/LayerGrid.toml).")

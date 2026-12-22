@@ -16,7 +16,6 @@ sw_filter_configuration_sources(SERVER_SOURCES)
 
 # Windows 는 실행 파일 Server.exe(부트스트랩)와 코드 이미지 `Bin/Modules/ServerMain.dll`(server_code)로 나뉜다. 다른 플랫폼은 server_code 가 Server 자신이다(`sw_add_host_executable`).
 sw_add_host_executable(Server server_code ${SERVER_SOURCES})
-sw_apply_target_layer_guard(${server_code} server)
 set_target_properties(Server ${server_code} PROPERTIES FOLDER "Source/Host/Server")
 
 target_link_libraries(${server_code}

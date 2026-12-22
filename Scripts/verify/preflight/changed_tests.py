@@ -52,7 +52,7 @@ from verify.preflight.verify_record import FAILURES_TABLE, VerifyFailure, append
 from common.cpp_text import is_reflection_input
 from network_sessions.network_test_items import read_items as read_net_items
 
-CHANGED_OUTPUT = Path("Testing") / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
+CHANGED_OUTPUT = Path("Bin") / "Saved" / "Changed"   # 빌드 폴더 아래 이 단계의 로그 · 보고 — 돌 때마다 비운다
 # {"sha", "tests": 통째로 통과한 ctest 이름, "scenarios": 묶음으로 모든 백엔드에서 통과한 시나리오}. 같은 sha 의 gpu-release 가 그 항목을 빼고,
 # 그 시나리오는 체인 안에서 단계로 뺀다(gpu_scope.read_changed_passed). 진 실행도 통과한 몫을 쓰고, 이어 도는 실행은 앞 실행 몫을 이어 받는다(`accumulate_passed`).
 PASSED_TESTS_FILE = CHANGED_OUTPUT / "passed.json"

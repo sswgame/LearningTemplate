@@ -38,7 +38,6 @@ endif()
 
 sw_add_bin_library(DevTools ${devtools_lib_type} ${DEVTOOLS_SOURCES})
 sw_set_module_bin_output(DevTools DevTools) # `Bin/Modules`(ModuleOutputs.cmake)
-sw_apply_target_layer_guard(DevTools devtools)
 set_target_properties(DevTools PROPERTIES
 	FOLDER "Source/Dev/Tools"
 	EXCLUDE_FROM_ALL ON)

@@ -145,7 +145,6 @@ foreach(layer IN LISTS list_core_layer)
 		FOLDER "Source/Core"
 	)
 	target_include_directories(${part_name} PRIVATE "${pch_entry_dir}") # `Source/Core` 자체는 include 경로가 아니다 — `#include "pch.h"` 만 이 생성 헤더로 푼다
-	sw_apply_target_layer_guard(${part_name} core) # 타깃 경계 — Core 는 Engine 과 그 위를 보지 못한다
 	sw_add_layer_guards(${part_name} ${layer} Core)
 	target_link_libraries(${part_name} PUBLIC sw_public_source_includes)
 	target_link_libraries(${part_name} PUBLIC sw_third_party_includes)

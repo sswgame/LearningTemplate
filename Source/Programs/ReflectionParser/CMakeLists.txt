@@ -5,8 +5,8 @@
 
 # ------------------------------------------------------------------------------
 # 0) 파서는 Engine.dll 을 링크하지 않는다(순환). 엔진 런타임과 함께 지키는 리플렉션 스키마 값은 Core(`Core/ReflectionSchema`)에서 읽는다.
-# `Source/` 가 Core 의 include 루트라 경로로는 위 층 헤더를 막지 못하므로 가드 `reflectionparser`(`Config/Rules/Layers/TargetLayers.toml`)가
-# Foundation 과 그 위 헤더를 include 하면(전이도) 컴파일을 멈춘다.
+# `Source/` 가 Core 의 include 루트라 경로로는 위 층 헤더를 막지 못한다. Foundation 과 그 위 헤더를 include 하면(전이도) 린트 `layers` 가 막는다
+# (가드 `reflectionparser`, `Config/Rules/Layers/TargetLayers.toml`).
 # ------------------------------------------------------------------------------
 
 # ------------------------------------------------------------------------------
@@ -32,7 +32,6 @@ list(REMOVE_ITEM PARSER_SOURCES ${EMIT_SOURCES})
 # ------------------------------------------------------------------------------
 add_library(ReflectionParserEmit OBJECT ${EMIT_SOURCES})
 target_link_libraries(ReflectionParserEmit PRIVATE Core sw_global_options)
-sw_apply_target_layer_guard(ReflectionParserEmit reflectionparser)
 sw_add_pch_entry_folder(ReflectionParserEmit PRIVATE core "Core/pch.h")
 target_include_directories(ReflectionParserEmit PRIVATE "${CMAKE_BINARY_DIR}/generated")
 target_compile_definitions(ReflectionParserEmit PRIVATE "SW_LOG_TAG=\"Tool\"" SW_TOOL_INTERNAL)
@@ -49,7 +48,6 @@ target_sources(ReflectionParser PRIVATE $<TARGET_OBJECTS:ReflectionParserEmit>)
 add_dependencies(ReflectionParser ReflectionParserEmit)
 
 # 헤더는 같은 폴더면 짧은 이름, 아니면 `Source/` 기준 전체 경로다 — 이 폴더를 include 경로에 두지 않는다(`sw_require_source_include_roots`).
-sw_apply_target_layer_guard(ReflectionParser reflectionparser) # Foundation · Engine 과 위 타깃 헤더를 막는다
 sw_add_pch_entry_folder(ReflectionParser PRIVATE core "Core/pch.h")
 # 외부 헤더는 SYSTEM 으로 — 우리 경고 규칙(-Werror=covered-switch-default 등)이 그 안에 걸리지 않는다.
 target_include_directories(ReflectionParser SYSTEM PRIVATE "${libclang_include_dir}" "${CMAKE_SOURCE_DIR}/ThirdParty/nlohmann-json")
