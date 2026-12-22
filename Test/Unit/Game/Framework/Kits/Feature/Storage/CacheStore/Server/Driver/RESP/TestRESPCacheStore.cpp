@@ -517,9 +517,9 @@ SW_TEST_CASE_F( RESPStoreTest, SubscribeDeliversMessagesWithoutPrefix )
 SW_TEST_CASE_F( RESPStoreTest, SubscribeDoesNotWaitForConfirmation )
 {
     RESPStoreDesc config;
-    config._endpoint._timeout = Duration::fromSeconds( 60 ); // 기다렸다면 이 시한까지 선다
+    config._endpoint._timeout = Duration::fromSeconds( 10 ); // 기다렸다면 이 시한까지 선다
     start( config );
-    const Deadline budget = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 30 ) );
+    const Deadline budget = Deadline::after( SystemMonotonicClock::get(), Duration::fromSeconds( 5 ) );
     _store.subscribe( "chan" );
     _store.unsubscribe( "chan" );
     SW_EXPECT_FALSE( budget.isExpired() );

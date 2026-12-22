@@ -263,18 +263,23 @@ namespace sw
                 return StringUtil::isTokenText( provider, LoginConstant::kMaxProviderNameSize, "_" ) && subject.empty() == false;
             }
 
-            /** @brief 외부 주체의 입력을 검사하고 다이제스트와 연동 키를 만듭니다(외부 로그인 · 연동이 같은 세 단계를 쓴다). 실패하면 그 오류를 돌려줍니다. */
-            [[nodiscard]] static LoginServiceResult makeExternalKey( ILoginCrypto& crypto, string_view provider, string_view subject, string& outDigestHex,
-                                                                     optional<LoginExternalKey>& outKey )
+            /** @brief 외부 주체의 연동 키와 그 키에 든 다이제스트입니다. */
+            struct ExternalIdentityKey
             {
-                if ( isValidExternalInput( provider, subject ) == false )
-                    return LoginServiceResult::fail( OnlineError::kInvalidRequest );
-                if ( computeSubjectDigestHex( crypto, provider, subject, outDigestHex ) == false )
-                    return LoginServiceResult::fail( OnlineError::kUnavailable );
-                outKey = LoginExternalKey::tryMake( provider, outDigestHex );
-                if ( outKey.has_value() == false )
-                    return LoginServiceResult::fail( OnlineError::kInvalidRequest );
-                return LoginResult::Ok;
+                LoginExternalKey _key;
+                string           _digestHex;
+            };
+
+            /** @brief 외부 주체의 다이제스트와 연동 키를 만듭니다(외부 로그인 · 연동이 같이 쓴다). 입력 검사(`isValidExternalInput`)는 부르는 쪽이 먼저 합니다. 실패 값은 `OnlineError` 입니다. */
+            [[nodiscard]] static expected<ExternalIdentityKey, uint16> makeExternalKey( ILoginCrypto& crypto, string_view provider, string_view subject )
+            {
+                string digestHex;
+                if ( computeSubjectDigestHex( crypto, provider, subject, digestHex ) == false )
+                    return unexpected( OnlineError::kUnavailable );
+                optional<LoginExternalKey> key = LoginExternalKey::tryMake( provider, digestHex );
+                if ( key.has_value() == false )
+                    return unexpected( OnlineError::kInvalidRequest );
+                return ExternalIdentityKey{ std::move( *key ), std::move( digestHex ) };
             }
 
             /** @brief 저장된 연동 레코드에서 외부 주체 키를 되살립니다(연동 해제 · 탈퇴가 같이 쓴다). 레코드가 깨졌으면 false 입니다. */
@@ -691,15 +696,15 @@ namespace sw
     {
         using Internal = LoginStoreLogicInternal;
         outGrant       = LoginGrant{};
-        string                     digestHex;
-        optional<LoginExternalKey> externalKey;
-        const LoginServiceResult   prepared = Internal::makeExternalKey( _crypto, provider, subject, digestHex, externalKey );
-        if ( prepared != LoginResult::Ok )
-            return prepared;
+        if ( Internal::isValidExternalInput( provider, subject ) == false )
+            return LoginServiceResult::fail( OnlineError::kInvalidRequest );
+        const expected<Internal::ExternalIdentityKey, uint16> external = Internal::makeExternalKey( _crypto, provider, subject );
+        if ( external.has_value() == false )
+            return LoginServiceResult::fail( external.error() );
 
         IdentityLogin identity;
-        identity._key               = externalKey->view();
-        identity._digestHex         = digestHex;
+        identity._key               = external->_key.view();
+        identity._digestHex         = external->_digestHex;
         identity._provider          = provider;
         identity._displayNameHint   = displayNameHint;
         identity._pSealedLinkSecret = pSealedLinkSecret;
@@ -1003,11 +1008,9 @@ namespace sw
         const LoginServiceResult state = validateSession( token, now, identity );
         if ( state != LoginResult::Ok )
             return state;
-        string                     digestHex;
-        optional<LoginExternalKey> externalKey;
-        const LoginServiceResult   prepared = Internal::makeExternalKey( _crypto, provider, subject, digestHex, externalKey );
-        if ( prepared != LoginResult::Ok )
-            return prepared;
+        const expected<Internal::ExternalIdentityKey, uint16> external = Internal::makeExternalKey( _crypto, provider, subject );
+        if ( external.has_value() == false )
+            return LoginServiceResult::fail( external.error() );
 
         return ServiceCommitRunner::run<LoginServiceResult>( _connection, "Account.LinkPlatform", [&]( ServiceCommitAttempt& attempt ) -> optional<LoginServiceResult>
         {
@@ -1017,9 +1020,9 @@ namespace sw
             const uint64 profileVersion = profile._version;
             profile._bGuest             = SW_FALSE;
             ServiceTransaction transaction;
-            transaction.put( Internal::getExternalTable(), externalKey->view(), identity._accountID, ServiceRecord::kAbsentVersion );
+            transaction.put( Internal::getExternalTable(), external->_key.view(), identity._accountID, ServiceRecord::kAbsentVersion );
             transaction.put( Internal::getAccountExternalTable(), LoginAccountExternalKey{ identity._accountID, provider }.view(),
-                             LoginExternalSubjectRecord{ digestHex, {} }, ServiceRecord::kAbsentVersion );
+                             LoginExternalSubjectRecord{ external->_digestHex, {} }, ServiceRecord::kAbsentVersion );
             transaction.put( Internal::getAccountIDTable(), LoginAccountKey{ identity._accountID }.view(), profile, profileVersion );
             ServiceAuditEntry audit = Internal::makeAuditEntry( identity._accountID, "account.link.platform", now );
             audit._after            = string( provider );
