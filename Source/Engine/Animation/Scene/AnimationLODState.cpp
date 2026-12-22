@@ -53,7 +53,6 @@ namespace sw
             context.addError( "AnimationLOD.AnimationLODSettingsBudgetMilliseconds", "_budget is set but _meshCostMicroseconds is not - the budget needs a modelled skeletalMesh cost" );
             return;
         }
-        return;
     }
 
     uint32 AnimationLODSettings::selectRateLevel( float32 screenSize ) const

@@ -104,9 +104,6 @@ namespace sw
         /** @brief 격자 칸마다 @p function( topLeft, bottomLeft, topRight, bottomRight ) 를 정점 번호로 부릅니다. 칸의 두 삼각형은 (tl, bl, tr) · (tr, bl, br) 이다. */
         template <typename TFunction>
         void forEachGridCell( TFunction&& function ) const;
-        /** @brief LOD 로 천을 내려 쉬는 격자를 그리고 있는지입니다. */
-        FUNCTION( Watch = "Cloth.LODSuspended", Tooltip = "1 while the first cloth is suspended by its LOD (_maxLOD) and shows its rest grid" )
-        bool isLODSuspended() const { return _bLODSuspended == SW_TRUE; }
 
     protected:
         /** @brief 쓰는 고정 스텝 그룹마다 메서드를 등록합니다(`registerFixedStep`). */
@@ -210,8 +207,8 @@ namespace sw
         uint8 _bPinBoneErrorReported : 1; ///< 고정 본 없음 오류를 이미 냈다(본이 다시 다 있으면 내린다)
         PROPERTY( Transient )
         uint8 _bSkeletalMeshErrorReported : 1; ///< 스켈레탈 메시 덮어쓰기 오류를 이미 냈다(메시 컴포넌트가 바뀌면 내린다)
-        PROPERTY( Transient )
-        uint8                  _bLODSuspended : 1; ///< LOD 등급이 `_maxLOD` 를 넘어 천을 내렸다
+        PROPERTY( Transient, ReadOnly, Watch = "Cloth.LODSuspended", Tooltip = "1 while the first cloth is suspended by its LOD (_maxLOD) and shows its rest grid" )
+        uint8                  _bLODSuspended : 1; ///< LOD 등급이 `_maxLOD` 를 넘어 천을 내렸다(쉬는 격자를 그린다)
         [[maybe_unused]] uint8 _reserved      : 5;
     };
 } // namespace sw

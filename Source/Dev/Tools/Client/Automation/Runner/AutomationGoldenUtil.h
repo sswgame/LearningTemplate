@@ -94,7 +94,6 @@ namespace sw
                 context.addError( "AutomationGoldenPolicy.Invalid", "_nearLimitRatio must be between 0 and 1" );
                 return;
             }
-            return;
         }
     };
 

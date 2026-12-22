@@ -180,7 +180,6 @@ namespace sw
             context.addError( "ReflectionProbeAsset.Invalid", "reflection probe texels do not match its size" );
             return;
         }
-        return;
     }
 
     void ReflectionProbeAsset::clear()

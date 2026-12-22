@@ -1,7 +1,7 @@
 /**
  * @file ServerApp.cpp
  * @brief 전용 서버 실행 파일의 본체와 그 진입(`ServerEntry::run`)입니다. 루프 클래스는 이 TU 안에만 있다 — 밖에 보이는 것은 `ServerEntry` 하나다. 창과 GPU 없이 엔진을 서버 역할로 시작하고, 게임 모듈을 고정 틱으로 돌리고, 종료 요청이 오면 정상 종료합니다.
- * @details App(플레이어 실행 파일)과 따로 둡니다(언리얼의 `<Game>Server` 와 유니티 Dedicated Server 빌드와 같은 구조입니다). 같이 쓰는 것은 `Source/GameHostLoop` 의 것 —
+ * @details App(플레이어 실행 파일)과 따로 둡니다(언리얼의 `<Game>Server` 와 유니티 Dedicated Server 빌드와 같은 구조입니다). 같이 쓰는 것은 `Source/Host/ModuleManager` 의 것 —
  *          모듈 호스트와 매니페스트 해석, 부팅 열(`HostLaunch`: 호스트 범위 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 순서), 개발 계층(`IHostDevLayer`: 핫 리로드 · 개발 명령 `module.reload` 와
  *          감시 값 `Module.*` 도 따라온다), 표준 입력 명령 채널(`StandardInputCommands` — 종료 낱말 `quit` · `stop`)입니다.
  *
@@ -379,7 +379,7 @@ namespace sw
         if ( bConfigValid == false || _configMode == WriteMode::CheckOnly )
             return bConfigValid; // 검사만이면 여기서 끝난다(서비스 · 포트를 열지 않는다)
         _tickInterval = Duration::fromSeconds( 1 ) / static_cast<int64>( _pServerConfig->_tickRateHz );
-        // 호스트 서브시스템(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 개발 콘솔 · 디버그 채널 · 표준 입력)를 의존 순서로 세운다. 순서는 각 서비스 형식의 의존 선언이 정하고,
+        // 호스트 서브시스템(관측 · 크래시 묶음 · 서버 문맥 · 게임 · 개발 콘솔 · 디버그 채널 · 표준 입력)을 의존 순서로 세운다. 순서는 각 서비스 형식의 의존 선언이 정하고,
         // 내리는 것은 `shutdown` 의 역순 한 줄이다.
         addHostServices();
         if ( _launch.startHostSubsystems() == false )

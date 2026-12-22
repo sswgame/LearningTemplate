@@ -227,7 +227,6 @@ namespace sw
                 return;
             }
         }
-        return;
     }
 
     void FractureAsset::clear()

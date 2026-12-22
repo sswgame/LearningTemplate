@@ -74,8 +74,6 @@ namespace sw
          *          데에 기대므로, 여기서 속도를 바꾸면 세션이 어긋남으로 보고 중단한다. 세션은 위 층(Character)라 이쪽이 세션을 묻지 않고 세션이 알려 준다.
          */
         void setPlayRateHeld( bool bHeld ) { _bPlayRateHeld = bHeld; }
-        FUNCTION( Watch = "LocomotionWarping.PlayRateHeld", Tooltip = "1 while another system (a paired animation session) holds the first locomotion warping's play rate" )
-        bool isPlayRateHeld() const { return _bPlayRateHeld; }
 
     private:
         // 유닛 단계 작업의 훅(`AnimationPhaseTaskTable`, `linkToUnit` 이 표를 짓는다).
@@ -122,7 +120,7 @@ namespace sw
         uint8 _bStrideWarping : 1;
         PROPERTY( Category = "Orientation", DisplayName = "Orientation Warping", Tooltip = "Turn the lower body toward the movement direction" )
         uint8 _bOrientationWarping : 1;
-        PROPERTY( Transient )
+        PROPERTY( Transient, ReadOnly, Watch = "LocomotionWarping.PlayRateHeld", Tooltip = "1 while another system (a paired animation session) holds the first locomotion warping's play rate" )
         uint8 _bPlayRateHeld : 1; ///< 재생 속도를 다른 쪽(페어드 애니메이션 세션)이 쥐었다
     };
 } // namespace sw

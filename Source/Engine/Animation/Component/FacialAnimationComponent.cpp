@@ -471,11 +471,6 @@ namespace sw
         _listSpeechSample.clear();
     }
 
-    bool FacialAnimationComponent::isSpeaking() const
-    {
-        return _bSpeaking == SW_TRUE;
-    }
-
     void FacialAnimationComponent::advanceTime( float32 deltaSeconds )
     {
         // 깜빡임: 타이머가 다 되면 길이만큼 감았다 뜨고, 다음 간격을 뽑는다.

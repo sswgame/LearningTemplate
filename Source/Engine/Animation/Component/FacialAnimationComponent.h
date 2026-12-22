@@ -97,9 +97,6 @@ namespace sw
         void speakSamples( vector<float32> listSample, uint32 sampleRate );
         /** @brief 말하기를 멈춥니다. */
         void stopSpeaking();
-        /** @brief 말하는 중인지입니다(트랙 · 표본 끝까지). */
-        FUNCTION( Watch = "Facial.Speaking", Tooltip = "1 while the target object's face speaks" )
-        bool isSpeaking() const;
         /** @brief 립싱크 표를 정합니다(테스트). 정하지 않으면 첫 말하기가 `EngineDefaultAssets::_lipSyncSettings` 를 공유 캐시에서 받습니다. */
         void setLipSyncSettings( shared_ptr<const LipSyncSettings> pSettings );
 
@@ -237,8 +234,8 @@ namespace sw
         uint8 _bLookAt : 1;
         PROPERTY( Transient )
         uint8 _bLookAtModelReady : 1;
-        PROPERTY( Transient )
-        uint8 _bSpeaking : 1;
+        PROPERTY( Transient, ReadOnly, Watch = "Facial.Speaking", Tooltip = "1 while the target object's face speaks" )
+        uint8 _bSpeaking : 1; ///< 말하는 중이다(트랙 · 표본 끝까지)
         PROPERTY( Transient )
         uint8 _bLipSyncSettingsReady : 1;
         PROPERTY( Transient )

@@ -138,7 +138,7 @@ namespace sw
         /**
          * @brief 렌더 워커, GPU, 태스크가 하던 일이 모두 끝날 때까지 기다립니다. 모듈을 언로드하기 전에 반드시 거치는 함수입니다.
          * @details 디바이스가 없는 RHI 도 여기에 들어옵니다(백엔드 교체 실패). 그래서 `hasDevice()` 를 먼저 확인합니다.
-         *          태스크 대기가 시한을 넘기면 @p reason 이 종료가 아닐 때만 리로드 그래프를 막습니다.
+         *          태스크 대기가 시한(`EngineConfig::_moduleUnloadTaskWait`)을 넘기면 까닭과 무관하게 치명 오류로 멈춥니다.
          */
         void flushRenderWorkers( FlushReason reason ) override;
 
@@ -182,7 +182,7 @@ namespace sw
         /** @brief 칸만 비워 두는 생성자입니다. 적재기는 공개 생성자가 넣는다. */
         GameHostLoop();
 
-        /** @brief 게임 API 테이블을 적재기에서 받아 바인딩하고 서비스 범위 · 타입을 올립니다. */
+        /** @brief 게임 API 테이블을 적재기에서 받아 바인딩하고 게임 타입을 올립니다(서비스 범위는 `createGameInstance` 가 묶는다). */
         [[nodiscard]] bool linkGameAPI( DynamicLibraryView library );
         /** @brief 호스트가 모듈에 넘기는 서비스 테이블을 채웁니다. @p bGameModule 이면 게임에 허용된 것(GameVisible)만 채웁니다. */
         void fillModuleSubsystemScope( SubsystemCollection& outScope, bool bGameModule ) const;
