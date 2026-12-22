@@ -104,6 +104,7 @@ namespace sw
         // 새 값에 읽고 성공할 때만 옮긴다 — 다시 읽기가 실패해도 지금 마스크가 남는다
         return StagedRead::into( *this, [&]( AnimationBoneMaskDef& staged )
         {
+            staged._name           = _name; // 그래프가 적은 이름이다. 파일에는 없다
             const string_view path = assetID.view();
             ValidationContext context( path );
             XMLDocument       doc;

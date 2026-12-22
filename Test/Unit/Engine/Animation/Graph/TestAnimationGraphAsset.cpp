@@ -494,4 +494,13 @@ SW_TEST_CASE( AnimationGraphAssetTest, ParameterWritesBeforeTheDeclarationApplyA
     SW_EXPECT_FALSE( unknown.declare( { gait } ) );
 }
 
+/** @brief [AnimationGraphAssetTest] 파일 본 마스크를 읽어도 그래프가 적은 이름이 남는다 — 레이어가 이름으로 찾는다 */
+SW_TEST_CASE( AnimationGraphAssetTest, BoneMaskFileKeepsTheNameGivenByTheGraph )
+{
+    sw::AnimationBoneMaskDef mask{};
+    mask._name = sw::hashed_string( "UpperBody" );
+    SW_REQUIRE_TRUE( mask.loadFromAsset( sw::AssetID{ "game/shooter3d/animation/masks/ubc_upper_body.bonemask.xml" } ) );
+    SW_EXPECT_TRUE( mask._name == sw::hashed_string( "UpperBody" ) );
+}
+
 SW_TEST_FILE_END()
