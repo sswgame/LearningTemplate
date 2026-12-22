@@ -93,7 +93,7 @@ namespace sw
             context.addWarning( "AreaGraph.LinkNeedsTwoDifferent", "link '%#' -> '%#' needs two different known areas - skipped", from.c_str(), to.c_str() );
             return false;
         }
-        context.addError( "AreaGraph.LinkConditionInvalid", "link '%#' -> '%#' has an invalid condition '%#': %# (flags must be declared in the pack's data/flags.xml)", from.c_str(), to.c_str(),
+        context.addError( "AreaGraph.LinkConditionInvalid", "link '%#' -> '%#' has an invalid condition '%#': %# (flags must be declared in the pack's *.flags.xml)", from.c_str(), to.c_str(),
                           link._requires.c_str(), added.error().detail() );
         return false;
     }

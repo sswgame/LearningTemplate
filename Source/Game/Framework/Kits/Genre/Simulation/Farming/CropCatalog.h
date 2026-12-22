@@ -1,6 +1,6 @@
 /**
  * @file CropCatalog.h
- * @brief 작물 정의를 담습니다. 씨앗, 수확물, 자라는 날 수, 다시 자람, 계절, 가격을 가지며 `crops.xml` 에서 읽습니다.
+ * @brief 작물 정의를 담습니다. 씨앗, 수확물, 자라는 날 수, 다시 자람, 계절, 가격을 가지며 `*.crops.xml` 에서 읽습니다.
  */
 #pragma once
 #include "Core/Algorithm/VectorUtil.h"

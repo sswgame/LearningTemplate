@@ -40,8 +40,8 @@
 		       text="이 배치 덮어쓰기를 지우고 프리셋을 다시 씁니다." />
 		<entry source="Duplicate" text="복제" />
 		<entry source="Effects" text="이펙트" />
-		<entry source="Enter an ability catalog file (game/&lt;game>/data/abilities.xml) to edit it."
-		       text="편집할 어빌리티 카탈로그 파일(game/&lt;게임>/data/abilities.xml)을 적으세요." />
+		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
+		       text="편집할 어빌리티 카탈로그 파일(*.abilities.xml)을 적으세요." />
 		<entry source="Event" text="사건" />
 		<entry source="File" text="파일" />
 		<entry source="Filter by id" text="id 로 거르기" />

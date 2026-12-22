@@ -74,7 +74,7 @@ namespace sw
 
     /**
      * @brief 선언 표에는 있지만 등록한 키트가 이 프로세스에 올라오지 않은 조각의 원문입니다. 런타임은 보지 않고, 다시 쓸 때 `_xmlText` 를 그대로 쓴다.
-     * @details 유니티 SerializeReference 의 missing type 처럼 원문을 맡아 아이템을 살린다. 에디터 · 서버 · 다른 게임 모드가 공통 items.xml 을 읽어도 아이템이 빠지지 않는다.
+     * @details 유니티 SerializeReference 의 missing type 처럼 원문을 맡아 아이템을 살린다. 에디터 · 서버 · 다른 게임 모드가 공통 *.items.xml 을 읽어도 아이템이 빠지지 않는다.
      */
     struct ItemOpaqueFragment
     {

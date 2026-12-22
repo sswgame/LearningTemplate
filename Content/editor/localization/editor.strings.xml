@@ -7423,8 +7423,7 @@
 				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInspector.NoDeclaredNames"
-		       source="Nothing is declared - add names to &lt;pack>/data/tags.xml or data/flags.xml">
+		<entry key="EditorInspector.NoDeclaredNames" source="Nothing is declared - add names to *.tags.xml or *.flags.xml">
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
 			</origins>

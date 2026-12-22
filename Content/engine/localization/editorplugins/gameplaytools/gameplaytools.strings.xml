@@ -56,8 +56,7 @@
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EdAbilityCatalog.NoFileHint"
-		       source="Enter an ability catalog file (game/&lt;game>/data/abilities.xml) to edit it.">
+		<entry key="EdAbilityCatalog.NoFileHint" source="Enter an ability catalog file (*.abilities.xml) to edit it.">
 			<origins>
 				<item>Source/Game/Framework/Plugin/Editor/GameplayTools/Ability/AbilityCatalogPanel.cpp</item>
 			</origins>

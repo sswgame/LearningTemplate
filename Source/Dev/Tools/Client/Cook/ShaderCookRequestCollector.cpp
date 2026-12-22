@@ -476,7 +476,7 @@ namespace sw
 
             /**
              * @brief 3) 참조 칸이 말하지 못하는 엔진 셰이더 요청입니다 — define 이 붙는 VS · PS 짝, 컴퓨트, 기본이 아닌 컴퓨트 진입점.
-             * @details define 없는 기본 VS · PS 만 쓰는 원본(입자 · 층 굽기)은 여기 적지 않는다. enginedefaultassets.xml 의 참조를 6) 이 모은다.
+             * @details define 없는 기본 VS · PS 만 쓰는 원본(입자 · 층 굽기)은 여기 적지 않는다. *.defaultassets.xml 의 참조를 6) 이 모은다.
              */
             static void collectEngineShaderRequests( const EngineDefaultAssets& engineDefaultAssets, RequestList& outListRequest )
             {
@@ -821,7 +821,7 @@ namespace sw
 
             [[nodiscard]] static bool collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outListRequest )
             {
-                // 엔진 셰이더 경로는 데이터(enginedefaultassets.xml)에만 있다 — 못 읽으면 쿠킹 목록을 만들 수 없다(이유는 loadFromAsset 가 남긴다).
+                // 엔진 셰이더 경로는 데이터(*.defaultassets.xml)에만 있다 — 못 읽으면 쿠킹 목록을 만들 수 없다(이유는 loadFromAsset 가 남긴다).
                 const unique_ptr<EngineDefaultAssets> loadedAssets = EngineDefaultAssets::load();
                 if ( loadedAssets == nullptr )
                     return false;

@@ -293,7 +293,7 @@ namespace sw
 
     void StateIO::rejectUndeclaredName( const hashed_string& name )
     {
-        SW_LOG_ERROR_ID( "StateIO.UndeclaredName", "state names '%#', which no declaration table (<pack>/data/tags.xml, flags.xml) declares - the state is not read", name.c_str() );
+        SW_LOG_ERROR_ID( "StateIO.UndeclaredName", "state names '%#', which no declaration table (*.tags.xml, *.flags.xml) declares - the state is not read", name.c_str() );
         fail();
     }
 

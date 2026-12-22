@@ -1,6 +1,6 @@
 /**
  * @file InputMapSourceList.h
- * @brief 게임의 입력 맵 묶음입니다 — `gamesettings.xml` 의 `<inputMap path>` 줄들을 읽는 차례로 늘어놓습니다.
+ * @brief 게임의 입력 맵 묶음입니다 — `*.gamesettings.xml` 의 `<inputMap path>` 줄들을 읽는 차례로 늘어놓습니다.
  * @details 차례는 적은 줄 차례(공통 묶음, 맨 끝이 게임 차이)입니다. 게임 차이가 맨 뒤라 공통 액션을 덮거나 지울 수 있습니다.
  *          묶음의 규칙은 `docs/agents/DataInheritance.md` "입력 맵 묶음" 절.
  */
@@ -20,7 +20,7 @@ namespace sw
     class InputMap;
 
     /**
-     * @brief `gamesettings.xml` 의 묶음 줄(`<inputMap path="guid:…"/>`) 하나입니다.
+     * @brief `*.gamesettings.xml` 의 묶음 줄(`<inputMap path="guid:…"/>`) 하나입니다.
      * @details 예전에는 요소 글(`<inputMap>경로</inputMap>`)을 손으로 읽어 경로 칸을 이름 손 표가 따로 적었다 — 리플렉션 칸이라 참조 검사 · 옮기기가 칸을 안다.
      */
     REFLECT()
@@ -38,7 +38,7 @@ namespace sw
      */
     struct SW_API InputMapSourceList
     {
-        /** @brief `gamesettings.xml` 안 줄의 요소 이름입니다. 여러 줄이고 적은 차례대로 읽습니다. */
+        /** @brief `*.gamesettings.xml` 안 줄의 요소 이름입니다. 여러 줄이고 적은 차례대로 읽습니다. */
         static constexpr const utf8* kSettingsElement = "inputMap";
 
         /** @brief @p settingsAssetID 가 게임 설정 파일이면 true 입니다(패널의 경로 칸이 맵 파일과 묶음을 가른다). */

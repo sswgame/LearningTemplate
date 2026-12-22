@@ -27,7 +27,7 @@
 		</entry>
 		<entry key="Amber Tonic" source="Amber Tonic" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Another player wins" source="Another player wins" context="TextWidget._text">
@@ -37,7 +37,7 @@
 		</entry>
 		<entry key="Anvil" source="Anvil" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="ArrivalCutA" source="ArrivalCutA" context="SequenceBinding._name">
@@ -52,7 +52,7 @@
 		</entry>
 		<entry key="Assault Rifle" source="Assault Rifle" context="Weapon name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Attack (J)   Spell (K)   Defend (L)   Flee (R)"
@@ -74,27 +74,27 @@
 		</entry>
 		<entry key="Balm" source="Balm" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Banana" source="Banana" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bandana" source="Bandana" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bone Axe" source="Bone Axe" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bone Shield" source="Bone Shield" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Boost overheated" source="Boost overheated" context="TextWidget._text">
@@ -104,28 +104,28 @@
 		</entry>
 		<entry key="Booster" source="Booster" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bramble Sprite" source="Bramble Sprite" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Broth Bowl" source="Broth Bowl" context="Dish name">
 			<origins>
-				<item>common/data/items.xml</item>
-				<item>game/data/restaurantsim/restaurant.xml</item>
+				<item>common/data/common.items.xml</item>
+				<item>game/data/restaurantsim/restaurant_sim.restaurant.xml</item>
 			</origins>
 		</entry>
 		<entry key="Broth Noodles" source="Broth Noodles" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Bubble" source="Bubble" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Buy (J)   Price up (K)   Price down (L)   Add station (F)   Open (Enter)"
@@ -152,8 +152,8 @@
 		</entry>
 		<entry key="Charred Fish" source="Charred Fish" context="Dish name">
 			<origins>
-				<item>common/data/items.xml</item>
-				<item>game/data/restaurantsim/restaurant.xml</item>
+				<item>common/data/common.items.xml</item>
+				<item>game/data/restaurantsim/restaurant_sim.restaurant.xml</item>
 			</origins>
 		</entry>
 		<entry key="Choose who steps in (L)" source="Choose who steps in (L)" context="TextWidget._text">
@@ -163,7 +163,7 @@
 		</entry>
 		<entry key="Cinder Wave" source="Cinder Wave" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Clues" source="Clues" context="TextWidget._text">
@@ -234,17 +234,17 @@
 		</entry>
 		<entry key="Dubious Food" source="Dubious Food" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Dusk Moth" source="Dusk Moth" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Duster Coat" source="Duster Coat" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Elder" source="Elder" context="Dialogue speaker name">
@@ -254,22 +254,22 @@
 		</entry>
 		<entry key="Ember Burst" source="Ember Burst" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ember Lash" source="Ember Lash" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ember Sage" source="Ember Sage" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ember Tome" source="Ember Tome" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Enemy health" source="Enemy health" context="TextWidget._text">
@@ -321,12 +321,12 @@
 		</entry>
 		<entry key="Fernling" source="Fernling" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Fernwarden" source="Fernwarden" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Finish!" source="Finish!" context="TextWidget._text">
@@ -368,17 +368,17 @@
 		</entry>
 		<entry key="Gilded Knight Helmet" source="Gilded Knight Helmet" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Glintbug" source="Glintbug" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gloom" source="Gloom" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Gold" source="Gold" context="TextWidget._text">
@@ -390,12 +390,12 @@
 		</entry>
 		<entry key="Green Herb" source="Green Herb" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Green Shell" source="Green Shell" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="HP" source="HP" context="TextWidget._text">
@@ -407,32 +407,32 @@
 		</entry>
 		<entry key="Handgun Bullets" source="Handgun Bullets" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Harbor Fish" source="Harbor Fish" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Health Potion" source="Health Potion" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Heraldic Cape" source="Heraldic Cape" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="High Heels" source="High Heels" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hollow Stag" source="Hollow Stag" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Hour" source="Hour" context="TextWidget._text">
@@ -443,7 +443,7 @@
 		</entry>
 		<entry key="Howler Oil" source="Howler Oil" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="HubCard.Blue" source="B">
@@ -498,12 +498,12 @@
 		</entry>
 		<entry key="Hunting Rifle" source="Hunting Rifle" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Husk Charm" source="Husk Charm" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="In orbit - Move and Use buy from the terminal, the lever lands"
@@ -515,12 +515,12 @@
 		</entry>
 		<entry key="Ink Ribbon" source="Ink Ribbon" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Iron Sword" source="Iron Sword" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="It is too dark to see" source="It is too dark to see" context="TextWidget._text">
@@ -540,7 +540,7 @@
 		</entry>
 		<entry key="Jerky" source="Jerky" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="K.O. - you lose the bout" source="K.O. - you lose the bout" context="TextWidget._text">
@@ -560,7 +560,7 @@
 		</entry>
 		<entry key="Keen Edge" source="Keen Edge" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Keys" source="Keys" context="TextWidget._text">
@@ -570,37 +570,37 @@
 		</entry>
 		<entry key="Knight Helmet" source="Knight Helmet" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Knight Helmet (Dyeable)" source="Knight Helmet (Dyeable)" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Knight Helmet (Merged)" source="Knight Helmet (Merged)" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Knight Helmet (Tintable)" source="Knight Helmet (Tintable)" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Knight Sword (Merged)" source="Knight Sword (Merged)" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Lantern Blade" source="Lantern Blade" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Lantern Guard" source="Lantern Guard" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Lap" source="Lap" context="TextWidget._text">
@@ -620,12 +620,12 @@
 		</entry>
 		<entry key="Leaf Slap" source="Leaf Slap" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Leaf Stone" source="Leaf Stone" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Learn (3)   Mutagen (4)" source="Learn (3)   Mutagen (4)" context="TextWidget._text">
@@ -640,7 +640,7 @@
 		</entry>
 		<entry key="Light Ammo" source="Light Ammo" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Light: stun an attacking ghost - Vacuum: pull it in - Use: surge or search"
@@ -652,17 +652,17 @@
 		</entry>
 		<entry key="Lockpick" source="Lockpick" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Longbow" source="Longbow" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Low Boots" source="Low Boots" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Lv" source="Lv" context="TextWidget._text">
@@ -689,17 +689,17 @@
 		</entry>
 		<entry key="Mire Bomb" source="Mire Bomb" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Mire Fat" source="Mire Fat" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Mixed Herbs" source="Mixed Herbs" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Monster" source="Monster" context="TextWidget._text">
@@ -724,17 +724,17 @@
 		</entry>
 		<entry key="Notched Blade" source="Notched Blade" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Nudge" source="Nudge" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Oats" source="Oats" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Oil" source="Oil" context="TextWidget._text">
@@ -749,7 +749,7 @@
 		</entry>
 		<entry key="Pistol" source="Pistol" context="Weapon name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Place" source="Place" context="TextWidget._text">
@@ -808,7 +808,7 @@
 		</entry>
 		<entry key="Pump Shotgun" source="Pump Shotgun" context="Weapon name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Quota left" source="Quota left" context="TextWidget._text">
@@ -828,12 +828,12 @@
 		</entry>
 		<entry key="Red Key" source="Red Key" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Red Shell" source="Red Shell" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Reputation" source="Reputation" context="TextWidget._text">
@@ -860,17 +860,17 @@
 		</entry>
 		<entry key="Rifle Ammo" source="Rifle Ammo" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Ripplet" source="Ripplet" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Root Grip" source="Root Grip" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Round" source="Round" context="TextWidget._text">
@@ -880,12 +880,12 @@
 		</entry>
 		<entry key="Round Shield" source="Round Shield" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Round Shield (Merged)" source="Round Shield (Merged)" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Round score" source="Round score" context="TextWidget._text">
@@ -895,7 +895,7 @@
 		</entry>
 		<entry key="Rusted Helm" source="Rusted Helm" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Sacrificed" source="Sacrificed" context="TextWidget._text">
@@ -940,12 +940,12 @@
 		</entry>
 		<entry key="Shield" source="Shield" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Shotgun Shells" source="Shotgun Shells" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Sign power" source="Sign power" context="TextWidget._text">
@@ -955,7 +955,7 @@
 		</entry>
 		<entry key="Simmered Dish" source="Simmered Dish" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Sites held" source="Sites held" context="TextWidget._text">
@@ -1000,7 +1000,7 @@
 		</entry>
 		<entry key="Spark" source="Spark" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Speed (km/h)" source="Speed (km/h)" context="TextWidget._text">
@@ -1010,12 +1010,12 @@
 		</entry>
 		<entry key="Splash Jab" source="Splash Jab" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Spring" source="Spring" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Squad" source="Squad" context="TextWidget._text">
@@ -1035,12 +1035,12 @@
 		</entry>
 		<entry key="Sturdy Herb" source="Sturdy Herb" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Sturdy Stew" source="Sturdy Stew" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Subtitle.Guide" source="Guide" context="Subtitle speaker (audio event SubtitleGuideLine)">
@@ -1084,7 +1084,7 @@
 		</entry>
 		<entry key="Tattered Cape" source="Tattered Cape" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="The beast fears the right oil" source="The beast fears the right oil" context="TextWidget._text">
@@ -1159,7 +1159,7 @@
 		</entry>
 		<entry key="Thorn Burst" source="Thorn Burst" context="Monster name">
 			<origins>
-				<item>game/data/monstercollector/monstercollector.xml</item>
+				<item>game/data/monstercollector/glade.monstercollector.xml</item>
 			</origins>
 		</entry>
 		<entry key="Threat in this weather (%)" source="Threat in this weather (%)" context="TextWidget._text">
@@ -1179,12 +1179,12 @@
 		</entry>
 		<entry key="Travel Cape" source="Travel Cape" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Trout" source="Trout" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Turn" source="Turn" context="TextWidget._text">
@@ -1249,12 +1249,12 @@
 		</entry>
 		<entry key="Wick Mage" source="Wick Mage" context="JRPG name">
 			<origins>
-				<item>game/data/classicjrpg/jrpg.xml</item>
+				<item>game/data/classicjrpg/classic_jrpg.jrpg.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wick Robe" source="Wick Robe" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wild" source="Wild" context="TextWidget._text">
@@ -1264,12 +1264,12 @@
 		</entry>
 		<entry key="Wild Herb" source="Wild Herb" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wood Log" source="Wood Log" context="Item name">
 			<origins>
-				<item>common/data/items.xml</item>
+				<item>common/data/common.items.xml</item>
 			</origins>
 		</entry>
 		<entry key="Wrong way!" source="Wrong way!" context="TextWidget._text">

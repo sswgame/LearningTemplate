@@ -4934,10 +4934,8 @@ msgstr "되돌리기"
 #: Source/Editor/Common/Widgets/EditorWidgets.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerSyncTab.cpp
-#: Source/Editor/Panels/Prefab/PrefabEditorPanel.cpp
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 #: Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
 msgctxt "EdVerb.Save"
 msgid "Save"
 msgstr "저장"
@@ -7225,8 +7223,8 @@ msgstr "({table} 에 이 키의 카탈로그 행이 없습니다)"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp
 msgctxt "EditorInspector.NoDeclaredNames"
-msgid "Nothing is declared - add names to <pack>/data/tags.xml or data/flags.xml"
-msgstr "선언된 이름이 없습니다 - <pack>/data/tags.xml 또는 data/flags.xml 에 이름을 더하세요"
+msgid "Nothing is declared - add names to *.tags.xml or *.flags.xml"
+msgstr "선언된 이름이 없습니다 - *.tags.xml 또는 *.flags.xml 에 이름을 더하세요"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NoFunctionMethods"

@@ -40,8 +40,8 @@
 		       text="この配置の上書きを削除してプリセットを再び使います。" />
 		<entry source="Duplicate" text="複製" />
 		<entry source="Effects" text="エフェクト" />
-		<entry source="Enter an ability catalog file (game/&lt;game>/data/abilities.xml) to edit it."
-		       text="編集するアビリティカタログファイル(game/&lt;ゲーム>/data/abilities.xml)を入力してください。" />
+		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
+		       text="編集するアビリティカタログファイル(*.abilities.xml)を入力してください。" />
 		<entry source="Event" text="イベント" />
 		<entry source="File" text="ファイル" />
 		<entry source="Filter by id" text="id で絞り込み" />

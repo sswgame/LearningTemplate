@@ -136,13 +136,13 @@ SW_TEST_CASE( AppearanceSelectionTest, FolderLoadSkipsOnlyMissingOptionalFiles )
     SW_EXPECT_FALSE( missingRequired.loadFromFolder( folder, catalog ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, ValidationContextTestAccess::countWithLogID( missingRequired.getLoadIssues(), "Appearance.DataUnreadable" ) );
 
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/slots.xml" ), string_view( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/appearance.slots.xml" ), string_view( R"(<SlotCatalog><Slot name="Head"/></SlotCatalog>)" ) ).has_value() );
     AppearanceDatabase onlyRequired;
     SW_EXPECT_TRUE( onlyRequired.loadFromFolder( folder, catalog ) );
     SW_EXPECT_EQUAL( uint32{ 0 }, ValidationContextTestAccess::countWithLogID( onlyRequired.getLoadIssues(), "Appearance.DataUnreadable" ) );
 
     SW_EXPECT_LOG( "Xml.ParseError" );
-    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/sets.xml" ), string_view( "<EquipmentSetCatalog><Set" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "appearance/appearance.equipmentsets.xml" ), string_view( "<EquipmentSetCatalog><Set" ) ).has_value() );
     AppearanceDatabase brokenOptional;
     SW_EXPECT_FALSE( brokenOptional.loadFromFolder( folder, catalog ) );
     SW_EXPECT_EQUAL( uint32{ 1 }, ValidationContextTestAccess::countWithLogID( brokenOptional.getLoadIssues(), "Appearance.DataUnreadable" ) );

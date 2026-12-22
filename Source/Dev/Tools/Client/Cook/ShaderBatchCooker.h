@@ -99,7 +99,7 @@ namespace sw
         [[nodiscard]] static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis );
 
         /**
-         * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(enginedefaultassets.xml)를 바탕으로
+         * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(*.defaultassets.xml)를 바탕으로
          *        게임 런타임에 실제로 필요한 셰이더와 퍼뮤테이션만 @p listTargetFormat 의 바이너리로 한꺼번에 쿠킹합니다.
          * @param cookedDir 쿠킹 출력의 루트(`--cooked-dir`). 바이너리는 `<여기>/<domain>/shaders/bin/<rhi>` 에 쓴다 — 씬 · 프리팹 쿠킹본과 같은 스테이징이고, 팩 쿠커가 거기서 담는다
          * @param contentRoot 콘텐츠 루트 디렉터리(비어 있으면 AssetPaths 기준으로 자동 탐색)

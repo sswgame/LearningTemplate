@@ -158,7 +158,7 @@ namespace sw
         PROPERTY( Category = "Housing", DisplayName = "Plot", Tooltip = "Plot id, size in cells, levels, history and free placement" )
         HousingPlotDesc _settings{};
 
-        PROPERTY( Category = "Housing", DisplayName = "Part Catalog", Tooltip = "housingparts.xml with the parts this plot can place" )
+        PROPERTY( Category = "Housing", DisplayName = "Part Catalog", Tooltip = "*.housingparts.xml with the parts this plot can place" )
         AssetRef<HousingPartCatalog> _partCatalog;
 
         PROPERTY( Category = "Housing", DisplayName = "Starting Funds", Min = 0, Tooltip = "Balance of the catalog currency when the plot opens" )

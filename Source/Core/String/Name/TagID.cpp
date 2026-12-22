@@ -49,7 +49,7 @@ namespace sw
         const optional<TagID> tag = find( name );
         if ( tag.has_value() )
             return *tag;
-        SW_LOG_ERROR_ID( "TagRegistry.Undeclared", "%#: tag '%#' is not declared in the tag tables (<pack>/data/tags.xml) - declare it there or fix the spelling", sourceName, name );
+        SW_LOG_ERROR_ID( "TagRegistry.Undeclared", "%#: tag '%#' is not declared in the tag tables (*.tags.xml) - declare it there or fix the spelling", sourceName, name );
         return unexpected( Error{ ErrorKind::NotFound, "the tag is not declared", name } );
     }
 
@@ -57,7 +57,7 @@ namespace sw
     {
         const optional<TagID> tag = TagNameTable::findNative( name );
         if ( tag.has_value() == false )
-            reportFatalError( "TagRegistry: the code names tag '%#' but the tag tables (<pack>/data/tags.xml) do not declare it", name._pName );
+            reportFatalError( "TagRegistry: the code names tag '%#' but the tag tables (*.tags.xml) do not declare it", name._pName );
         return *tag;
     }
 

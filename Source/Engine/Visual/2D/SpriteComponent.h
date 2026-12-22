@@ -107,7 +107,7 @@ namespace sw
         /** @brief 색을 정합니다(머티리얼 색과 텍스처에 곱합니다). 페이드와 피격 색은 여기서 정합니다. 머티리얼 인스턴스를 만들지 않습니다. */
         void setTint( const SRGBColor& tint );
 
-        /** @brief 정렬 레이어 이름입니다(`render2d.xml` 의 테이블). 기본은 `Default` 입니다. */
+        /** @brief 정렬 레이어 이름입니다(`*.render2d.xml` 의 테이블). 기본은 `Default` 입니다. */
         const hashed_string& getSortingLayer() const { return _sortingLayer; }
         /** @brief 정렬 레이어를 정합니다. 모르는 이름은 오류를 남기고 `Default` 로 그립니다. */
         void setSortingLayer( const hashed_string& layerName );
@@ -194,9 +194,9 @@ namespace sw
         SRGBColor _tint{ 1.0f, 1.0f, 1.0f, 1.0f };
         /**
          * @brief 정렬 레이어 이름입니다. 투명 큐는 레이어, 레이어 안 순서, 깊이 순으로 그립니다(유니티의 Sorting Layer, Godot 의 CanvasLayer).
-         * @details 같은 Z 의 월드 UI 와 스프라이트처럼 깊이가 같은 것의 앞뒤를 데이터로 정한다. 이름은 `render2d.xml` 의 테이블에 있어야 한다.
+         * @details 같은 Z 의 월드 UI 와 스프라이트처럼 깊이가 같은 것의 앞뒤를 데이터로 정한다. 이름은 `*.render2d.xml` 의 테이블에 있어야 한다.
          */
-        PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from render2d.xml; earlier layers draw first", NameSource = SortingLayer )
+        PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from *.render2d.xml; earlier layers draw first", NameSource = SortingLayer )
         hashed_string _sortingLayer{ "Default" };
         PROPERTY( Category = "Rendering", DisplayName = "Draw Mode", Tooltip = "Simple stretches the quad; Sliced keeps the corners; Tiled repeats the middle" )
         SpriteDrawMode _drawMode{ SpriteDrawMode::Simple };

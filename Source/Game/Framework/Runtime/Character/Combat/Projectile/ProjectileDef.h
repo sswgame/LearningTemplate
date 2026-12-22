@@ -1,6 +1,6 @@
 /**
  * @file ProjectileDef.h
- * @brief 날아가는 것 한 종류(`ProjectileDef`), 탄 값 수정자(`ShotModifierDef`)와 그 카탈로그(projectiles.xml)를 정의합니다.
+ * @brief 날아가는 것 한 종류(`ProjectileDef`), 탄 값 수정자(`ShotModifierDef`)와 그 카탈로그(*.projectiles.xml)를 정의합니다.
  * @details 무기(`WeaponDef`)는 쏘는 법만, 탄은 날아가는 법 · 피해 · 궤적 · 맞을 때의 동작만 가진다. 그래서 무기 N 종과 탄 M 종이 파일 N + M 줄로 조합된다.
  *          무기가 어떤 탄을 받는지는 조합 표가 아니라 탄의 태그에 대한 조건식이다(`WeaponDef::_accepts`). 표로 적으면 M × N 이 그대로 돌아온다.
  *          맞음 효과는 탄과 표면의 조합이라 탄이 들지 않고 표면 종류 표의 반응 표(`SurfaceKindDef::findReaction`, 사건 `ProjectileHit`, 탄 태그 조건)에서 찾는다

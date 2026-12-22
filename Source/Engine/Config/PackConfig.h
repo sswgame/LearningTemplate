@@ -195,7 +195,7 @@ namespace sw
         string _kind; ///< 항목 id 의 이름 공간(`PackEntryIDField::_kind` 가 가리킨다)
 
         PROPERTY( Required )
-        string _path; ///< 팩 루트 기준 파일(`data/items.xml`) — 어느 팩에 있든 같다
+        string _suffix; ///< 카탈로그 파일의 형식 접미사(`.items.xml`) — 어느 팩 · 폴더에 있든 같다
 
         PROPERTY( Required )
         string _entryElement; ///< 루트 아래 항목 요소 이름(`Item`)

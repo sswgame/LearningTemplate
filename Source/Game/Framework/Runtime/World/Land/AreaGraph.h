@@ -132,7 +132,7 @@ namespace sw
      *     <AreaGraph><Area id="hall" name="Hall" x="0" y="0" w="10" h="8" region="Mansion1F"/>
      *         <Link from="hall" to="kitchen" requires="hasKey_red" oneWay="false" kind="Door"/></AreaGraph>
      * @endcode
-     *          연결 조건은 팩의 플래그 표(`data/flags.xml`)에 선언한 플래그만 읽는다(`GameFlags::makeNameResolver`). 선언하지 않은 이름은 읽기 오류다.
+     *          연결 조건은 팩의 플래그 표(`*.flags.xml`)에 선언한 플래그만 읽는다(`GameFlags::makeNameResolver`). 선언하지 않은 이름은 읽기 오류다.
      * @details 방에 들어가면 방문과 발견이 되고, 그 방에서 나가는 연결의 반대편 방도 발견된다. 문이 잠겨 있어도 문 너머가 지도에 보인다.
      *          길 찾기는 너비 우선이라 지나는 문 수가 가장 적은 길을 찾는다. 같은 길이 여럿이면 연결을 읽은 순서로 정해지므로 늘 같은 답이 나온다.
      */

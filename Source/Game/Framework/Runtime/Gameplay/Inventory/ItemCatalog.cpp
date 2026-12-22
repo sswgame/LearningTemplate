@@ -59,7 +59,7 @@ namespace sw
                     const optional<TagID> tag   = TagRegistry::find( tagText );
                     if ( tag.has_value() == false )
                     {
-                        context.addError( "ItemCatalog.TagUndeclared", "item '%#' <Requires> tag '%#' is not declared in the tag tables (<pack>/data/tags.xml)", pItemID, tagText );
+                        context.addError( "ItemCatalog.TagUndeclared", "item '%#' <Requires> tag '%#' is not declared in the tag tables (*.tags.xml)", pItemID, tagText );
                         return false;
                     }
                     outCondition._tag = *tag;

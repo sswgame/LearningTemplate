@@ -1,6 +1,6 @@
 /**
  * @file FlagTable.h
- * @brief 팩 하나의 게임 플래그 선언 파일(`<팩>/data/flags.xml`)입니다. 읽어서 플래그 선언 표(`FlagRegistry`)에 올립니다.
+ * @brief 팩 하나의 게임 플래그 선언 파일(`*.flags.xml`)입니다. 읽어서 플래그 선언 표(`FlagRegistry`)에 올립니다.
  * @details `<Flags><Flag name="hasKey"/></Flags>` 꼴이다. 태그 표(`TagTable`)와 같은 꼴이고, 기동 단계 `DeclarationTableSubsystem` 이 마운트된 팩의 표를 모아 읽는다.
  */
 #pragma once

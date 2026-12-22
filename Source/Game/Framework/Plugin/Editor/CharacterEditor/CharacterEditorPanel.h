@@ -216,9 +216,9 @@ namespace sw::editor
         void drawBodyDataRow();
         /** @brief 채널 표 — 값 · 매핑과, 매핑된 채널의 축 범위 편집 · 매핑이 없는 채널의 축 더하기 · 받지 않음 선언(`*.bodyshape.xml`). */
         void drawBodyChannelRows( const BodyCustomizationViewState& state );
-        /** @brief 구간 표 — 별칭 · 묶음 · 염색 여부 편집, 뷰포트에서 집기, 드라이브 강조(`itemvisuals.xml`). */
+        /** @brief 구간 표 — 별칭 · 묶음 · 염색 여부 편집, 뷰포트에서 집기, 드라이브 강조(`*.itemvisuals.xml`). */
         void drawBodySectionRows( const BodyCustomizationViewState& state );
-        /** @brief 몸 프로필 편집 — 지글 물성 · 주름 · 체액 경로(`bodyprofiles.xml`). */
+        /** @brief 몸 프로필 편집 — 지글 물성 · 주름 · 체액 경로(`*.bodyprofiles.xml`). */
         void drawBodyProfileRows( const BodyCustomizationViewState& state );
         /**
          * @brief 미리보기 탭의 뷰포트에서 몸 표면 집기를 받습니다 — 구간 고르기(별칭 대응)와 배치 층 옮기기(끄는 동안 한 되돌리기 단계), 강조 구간 · 집은 자리 표시.

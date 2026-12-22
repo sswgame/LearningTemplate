@@ -1,6 +1,6 @@
 /**
  * @file AutosaveDataKinds.cpp
- * @brief 자동 저장 정책 파일(`<팩>/data/autosave.xml`)의 데이터 종류입니다. 감시 값 `Autosave.SaveCount` · `Autosave.LastCheckpoint` 는 개발 모듈(`AutosaveControllerWatches.cpp`)이 건다.
+ * @brief 자동 저장 정책 파일(`*.autosave.xml`)의 데이터 종류입니다. 감시 값 `Autosave.SaveCount` · `Autosave.LastCheckpoint` 는 개발 모듈(`AutosaveControllerWatches.cpp`)이 건다.
  */
 #include "pch.h"
 

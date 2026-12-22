@@ -16,8 +16,8 @@
 		       text="부모 항목에서 물려받은 값입니다. 고르면 이 항목에 적습니다."
 		       sourceHash="258dfb955934f894" />
 		<entry key="EdAbilityCatalog.NoFileHint"
-		       text="편집할 어빌리티 카탈로그 파일(game/&lt;게임>/data/abilities.xml)을 적으세요."
-		       sourceHash="40ad614f3e928f78" />
+		       text="편집할 어빌리티 카탈로그 파일(*.abilities.xml)을 적으세요."
+		       sourceHash="eb6567454b89275b" />
 		<entry key="EdAbilityCatalog.NoneChoice" text="(없음)" sourceHash="8c36545f724b9460" />
 		<entry key="EdAbilityCatalog.PickEntryHint"
 		       text="왼쪽에서 항목을 고르면 그 항목이 쓰는 것과 그것을 쓰는 곳을 봅니다."

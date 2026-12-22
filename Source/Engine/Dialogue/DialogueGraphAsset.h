@@ -134,7 +134,7 @@ namespace sw
         uint32 _speaker{ kDialogueNoSpeaker };
         PROPERTY( Tooltip = "Line text or localization key" )
         string _text;
-        PROPERTY( Tooltip = "Condition expression the Branch node evaluates, for example hasKey && weather(rain); flags must be declared in the pack's data/flags.xml" )
+        PROPERTY( Tooltip = "Condition expression the Branch node evaluates, for example hasKey && weather(rain); flags must be declared in the pack's *.flags.xml" )
         string _condition;
         PROPERTY( Tooltip = "Registered action the Action node calls, for example flag.set(hasKey, 1)" )
         string _actionCommand;

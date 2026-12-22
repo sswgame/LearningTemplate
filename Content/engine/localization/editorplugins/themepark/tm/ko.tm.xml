@@ -11,8 +11,8 @@
 		<entry source="Park" text="놀이공원" />
 		<entry source="Reload" text="다시 불러오기" />
 		<entry source="Ride" text="놀이기구" />
-		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (rides.xml)"
-		       text="ThemePark 배치 파일(rides.xml)의 놀이기구 발자국, 입구, 코스터 트랙" />
+		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (*.parklayout.xml)"
+		       text="ThemePark 배치 파일(*.parklayout.xml)의 놀이기구 발자국, 입구, 코스터 트랙" />
 		<entry source="Same id as {name}" text="{name}와 id 가 같음" />
 		<entry source="The park layout could not be read ({path}). Fix the file (see the log) and press Reload."
 		       text="공원 배치를 읽지 못했습니다({path}). 로그를 보고 파일을 고친 뒤 다시 불러오세요." />

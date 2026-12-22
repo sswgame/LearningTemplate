@@ -189,8 +189,8 @@
 		       text="空です。モディファイアを追加してグループにします。" />
 		<entry source="End maintenance" text="メンテナンス終了" />
 		<entry source="Enter / exit blend (s)" text="入り・出のブレンド(秒)" />
-		<entry source="Enter an ability catalog file (game/&lt;game>/data/abilities.xml) to edit it."
-		       text="編集するアビリティカタログファイル(game/&lt;ゲーム>/data/abilities.xml)を入力してください。" />
+		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
+		       text="編集するアビリティカタログファイル(*.abilities.xml)を入力してください。" />
 		<entry source="Entrance is inside the footprint" text="入口が敷地の内側にある" />
 		<entry source="Equip set" text="装備セット" />
 		<entry source="Event" text="イベント" />
@@ -508,8 +508,8 @@
 		<entry source="Reverting in" text="元に戻すまで" />
 		<entry source="Revoke" text="回収" />
 		<entry source="Ride" text="アトラクション" />
-		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (rides.xml)"
-		       text="ThemePark 配置ファイル(rides.xml)のアトラクションの足跡、入口、コースターのトラック" />
+		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (*.parklayout.xml)"
+		       text="ThemePark 配置ファイル(*.parklayout.xml)のアトラクションの足跡、入口、コースターのトラック" />
 		<entry source="Riding {horse} - {gait} {speed} m/s - E: dismount  Shift: gallop"
 		       text="{horse}に騎乗 - {gait} {speed} m/s - E: 降りる  Shift: ギャロップ" />
 		<entry source="Roles" text="役割" />

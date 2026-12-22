@@ -101,7 +101,7 @@ namespace sw
                 const optional<FlagName> reportFlag     = FlagRegistry::find( "reported" );
                 const bool               bFlagsDeclared = alarmFlag.has_value() && visitFlag.has_value() && reportFlag.has_value();
                 if ( bFlagsDeclared == false )
-                    return DevCommandFailure::make( "the flags alarm, visits and reported are not declared (see the folder's pack data/flags.xml)" );
+                    return DevCommandFailure::make( "the flags alarm, visits and reported are not declared (see the folder's pack *.flags.xml)" );
                 return DevCommandReply::okFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( *alarmFlag ), flags.getFlag( *visitFlag ), flags.getFlag( *reportFlag ) );
             }
 
@@ -112,7 +112,7 @@ namespace sw
                 const optional<FlagName>               flag    = FlagRegistry::find( query._key );
                 if ( flag.has_value() == false )
                 {
-                    outValue.setText( "the key is not a declared flag (<pack>/data/flags.xml)" );
+                    outValue.setText( "the key is not a declared flag (*.flags.xml)" );
                     return false;
                 }
                 outValue.setNumber( pResult != nullptr ? static_cast<float64>( pResult->_flags.getFlag( *flag ) ) : 0.0 );

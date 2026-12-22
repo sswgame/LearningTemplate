@@ -192,8 +192,8 @@
 		<entry source="Empty - add modifiers to group them." text="비어 있음 - 모디파이어를 더해 묶습니다." />
 		<entry source="End maintenance" text="점검 끝내기" />
 		<entry source="Enter / exit blend (s)" text="들어감 · 나감 섞기(초)" />
-		<entry source="Enter an ability catalog file (game/&lt;game>/data/abilities.xml) to edit it."
-		       text="편집할 어빌리티 카탈로그 파일(game/&lt;게임>/data/abilities.xml)을 적으세요." />
+		<entry source="Enter an ability catalog file (*.abilities.xml) to edit it."
+		       text="편집할 어빌리티 카탈로그 파일(*.abilities.xml)을 적으세요." />
 		<entry source="Entrance is inside the footprint" text="입구가 바닥 영역 안에 있음" />
 		<entry source="Equip set" text="장비 세트" />
 		<entry source="Event" text="사건" />
@@ -517,8 +517,8 @@
 		<entry source="Reverting in" text="되돌리기까지" />
 		<entry source="Revoke" text="회수" />
 		<entry source="Ride" text="놀이기구" />
-		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (rides.xml)"
-		       text="ThemePark 배치 파일(rides.xml)의 놀이기구 발자국, 입구, 코스터 트랙" />
+		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (*.parklayout.xml)"
+		       text="ThemePark 배치 파일(*.parklayout.xml)의 놀이기구 발자국, 입구, 코스터 트랙" />
 		<entry source="Riding {horse} - {gait} {speed} m/s - E: dismount  Shift: gallop"
 		       text="{horse} 탑승 - {gait} {speed} m/s - E: 내리기  Shift: 질주" />
 		<entry source="Roles" text="역할" />

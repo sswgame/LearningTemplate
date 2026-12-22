@@ -74,7 +74,7 @@ namespace sw
     {
         string_view _prefix{};   ///< 에셋 id 가 이것으로 시작해야 합니다(`game/`)
         string_view _contains{}; ///< 에셋 id 가 이것을 담아야 합니다(`/data/appearance/`)
-        string_view _suffix{};   ///< 에셋 id 가 이것으로 끝나야 합니다(`/data/items.xml`)
+        string_view _suffix{};   ///< 에셋 id 가 이것으로 끝나야 합니다(`.render2d.xml`)
 
         /** @brief 규칙이 하나도 없으면 true 입니다 — 어떤 파일에도 맞지 않습니다(카탈로그가 아닌 종류). */
         [[nodiscard]] constexpr bool isEmpty() const { return _prefix.empty() && _contains.empty() && _suffix.empty(); }
@@ -159,7 +159,7 @@ namespace sw
         string_view        _cookedSuffix{};          ///< 쿠킹본 접미사(쿠킹하지 않는 종류는 빈 글)
         AssetFormatVersion _formatVersion{ 0 };      ///< 저작 XML 의 현재 판. 저장 형태가 호환되지 않게 바뀌면 올린다
         string_view        _excludeGroup{};          ///< 빌드 타깃이 패키지에서 뺄 수 있는 묶음(`Texture` · `ShaderBinary` · `Audio`). 없으면 빈 글 — 쿠킹 표의 `target_excluded_asset_kinds` 가 이 이름을 가리킨다
-        AssetPathRule      _pathRule{};              ///< 접미사로 가를 수 없는 데이터 파일의 경로 규칙(`/data/items.xml`). 비어 있으면 카탈로그가 아니다
+        AssetPathRule      _pathRule{};              ///< 접미사로 가를 수 없는 데이터 파일의 경로 규칙(`.render2d.xml`). 비어 있으면 카탈로그가 아니다
         AssetTypeLoader    _loader{};                ///< 진짜 로더와 읽는 방식(등록 줄이 넣는다)
         const string_view* _pBuiltinName{ nullptr }; ///< 파일이 아니라 엔진이 만드는 에셋의 이름(내장 도형 `Cube`). 없으면 nullptr
         uint32             _builtinNameCount{ 0 };   ///< `_pBuiltinName` 의 수

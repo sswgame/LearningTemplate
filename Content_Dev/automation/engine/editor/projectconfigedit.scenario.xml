@@ -42,7 +42,7 @@
 	<EditorWaitStable/>
 	<EditorClick mark="projectsettings.revert"/>
 	<WaitUntil watch="Editor.ProjectSettingsDirtyPageCount" equals="0" timeoutFrames="60"/>
-	<!-- 활성 팩의 <Engine> 요소(PackEngineSettings) — 팩 gamesettings.xml 안의 요소 하나를 고치는 페이지다. 창 제목은 늘 적혀 있다. -->
+	<!-- 활성 팩의 <Engine> 요소(PackEngineSettings) — 팩 *.gamesettings.xml 안의 요소 하나를 고치는 페이지다. 창 제목은 늘 적혀 있다. -->
 	<EditorWaitStable/>
 	<EditorClick mark="projectsettings.page.PackEngineSettings"/>
 	<EditorWaitStable/>

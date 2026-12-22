@@ -16,8 +16,8 @@
 		       text="親項目から継承した値です。選ぶとこの項目に書き込みます。"
 		       sourceHash="258dfb955934f894" />
 		<entry key="EdAbilityCatalog.NoFileHint"
-		       text="編集するアビリティカタログファイル(game/&lt;ゲーム>/data/abilities.xml)を入力してください。"
-		       sourceHash="40ad614f3e928f78" />
+		       text="編集するアビリティカタログファイル(*.abilities.xml)を入力してください。"
+		       sourceHash="eb6567454b89275b" />
 		<entry key="EdAbilityCatalog.NoneChoice" text="(なし)" sourceHash="8c36545f724b9460" />
 		<entry key="EdAbilityCatalog.PickEntryHint"
 		       text="左で項目を選ぶと、その項目が使うものと使われている場所が見えます。"

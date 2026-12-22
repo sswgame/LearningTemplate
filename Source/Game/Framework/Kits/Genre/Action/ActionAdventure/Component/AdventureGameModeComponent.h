@@ -205,7 +205,7 @@ namespace sw
         bool isUniqueInScene() const;
 
     private:
-        PROPERTY( Category = "Start", DisplayName = "Start Region", Tooltip = "Region id (regions.xml) a new game starts in, at its respawn point" )
+        PROPERTY( Category = "Start", DisplayName = "Start Region", Tooltip = "Region id (*.regions.xml) a new game starts in, at its respawn point" )
         CatalogKey<AdventureRegionDef> _startRegion{};
         PROPERTY( Category = "Player", DisplayName = "Move Speed", Min = 0.0, Units = "m/s" )
         float32 _moveSpeed{ 6.0f };
@@ -213,7 +213,7 @@ namespace sw
         float32 _useRadius{ 1.5f };
         PROPERTY( Category = "Player", DisplayName = "Vitals" )
         AdventureVitalsRules _vitalsSettings{};
-        PROPERTY( Required, Category = "Cooking", DisplayName = "Guard Effect", Tooltip = "Dish effect id (cooking.xml) that lowers the damage the player takes by its tier, down to one quarter heart" )
+        PROPERTY( Required, Category = "Cooking", DisplayName = "Guard Effect", Tooltip = "Dish effect id (*.cooking.xml) that lowers the damage the player takes by its tier, down to one quarter heart" )
         hashed_string _guardEffect{};
         PROPERTY( Required, Category = "Elements", DisplayName = "Grass Min", Tooltip = "Plane corner (x, z) of the grass patch a spark sets on fire", Units = m )
         float2 _grassMin{};

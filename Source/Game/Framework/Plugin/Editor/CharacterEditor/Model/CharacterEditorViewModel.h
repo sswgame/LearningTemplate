@@ -305,7 +305,7 @@ namespace sw::editor
         BodyDataEditModel& getBodyProfilesModel() { return _bodyProfiles; }
         BodyDataEditModel& getVisualsModel() { return _visuals; }
         /**
-         * @brief 몸 데이터 파일을 엽니다 — 몸 부품의 채널 매핑 @p bodyShapesAsset(에셋 id, 비면 닫는다)과 외형 폴더의 `bodyprofiles.xml` · `itemvisuals.xml`. 고친 파일은 다시 읽지 않습니다.
+         * @brief 몸 데이터 파일을 엽니다 — 몸 부품의 채널 매핑 @p bodyShapesAsset(에셋 id, 비면 닫는다)과 외형 폴더의 `*.bodyprofiles.xml` · `*.itemvisuals.xml`. 고친 파일은 다시 읽지 않습니다.
          * @details 못 연 파일은 상태 줄에 까닭을 남긴다(그 줄의 편집 칸은 비활성). 이름 형식 그대로 받는다(빈 이름은 닫는다).
          */
         void openBodyData( const hashed_string& bodyShapesAsset );
@@ -342,8 +342,8 @@ namespace sw::editor
         Skeleton                                _skeleton; ///< 읽은 스켈레톤(읽기 전용 — 본 트리와 소켓 부모 검증)
         AppearanceEditModel                     _appearance;
         BodyDataEditModel                       _bodyShapes;              ///< 몸 부품의 채널 매핑(`*.bodyshape.xml`)
-        BodyDataEditModel                       _bodyProfiles;            ///< 외형 폴더의 `bodyprofiles.xml`(지글 · 주름 · 체액)
-        BodyDataEditModel                       _visuals;                 ///< 외형 폴더의 `itemvisuals.xml`(구간 별칭 · 묶음 · 염색 여부)
+        BodyDataEditModel                       _bodyProfiles;            ///< 외형 폴더의 `*.bodyprofiles.xml`(지글 · 주름 · 체액)
+        BodyDataEditModel                       _visuals;                 ///< 외형 폴더의 `*.itemvisuals.xml`(구간 별칭 · 묶음 · 염색 여부)
         BodyDataEditModel*                      _arrBodyDataModel[3];     ///< 위 셋. 셋 모두에 하는 일(미저장 판정 · 저장 · 버리기)은 이 목록을 돈다
         string                                  _bodyShapesOpenedAsset;   ///< `_bodyShapes` 를 열었거나 열기에 실패한 에셋 id — 같은 id 로 다시 불리면 아무것도 하지 않는다(`openBodyData` 가 그리기마다 불린다)
         string                                  _bodyProfilesOpenedAsset; ///< `_bodyProfiles` 의 것

@@ -27,7 +27,7 @@
 		       sourceHash="6e8c60cf7ef53d48" />
 		<entry key="EdPluginVisualizer.ParkLayoutLabel" text="パーク" sourceHash="2e3f0d19ed369939" />
 		<entry key="EdPluginVisualizer.ParkLayoutTip"
-		       text="ThemePark 配置ファイル(rides.xml)のアトラクションの足跡、入口、コースターのトラック"
-		       sourceHash="40b20210c0343418" />
+		       text="ThemePark 配置ファイル(*.parklayout.xml)のアトラクションの足跡、入口、コースターのトラック"
+		       sourceHash="fdec7a53e1842215" />
 	</entries>
 </TranslationTable>

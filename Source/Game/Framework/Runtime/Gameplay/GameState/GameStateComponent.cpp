@@ -234,7 +234,7 @@ namespace sw
     optional<int32> GameStateComponent::findOpenFlag( string_view flag ) const
     {
         const GameStateComponent* const pState = findOpenInOwnScene();
-        const optional<FlagName>        name   = FlagRegistry::find( flag ); // 선언되지 않은 플래그(<pack>/data/flags.xml 에 없음)는 읽지 못한다
+        const optional<FlagName>        name   = FlagRegistry::find( flag ); // 선언되지 않은 플래그(*.flags.xml 에 없음)는 읽지 못한다
         if ( pState == nullptr || name.has_value() == false )
             return nullopt;
         return pState->getFlags().getFlag( *name );

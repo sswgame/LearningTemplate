@@ -677,10 +677,7 @@ namespace sw
     {
         for ( const PackEntryCatalog& rule : _rules._listEntryCatalog )
         {
-            // `/<경로>` 로 끝나는지 — 규칙마다 글을 지어 붙이지 않고 끝 글과 그 앞의 구분자를 본다(파일마다 · 참조마다 부른다).
-            const size_t pathSize = rule._path.size();
-            const bool   bHasLead = assetID.size() > pathSize && assetID[assetID.size() - pathSize - 1] == '/';
-            if ( bHasLead && StringUtil::endsWith( assetID, rule._path ) )
+            if ( StringUtil::endsWith( assetID, rule._suffix ) )
                 return &rule;
         }
         return nullptr;

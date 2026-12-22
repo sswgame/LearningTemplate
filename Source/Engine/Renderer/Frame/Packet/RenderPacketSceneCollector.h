@@ -85,7 +85,7 @@ namespace sw
         static RenderPacketKeyLights writeKeyLight( RenderFramePacket& packet, Scene& scene );
         /** @brief 키라이트와 씬의 모든 라이트(방향광 · 점광 · 스폿, 프로브 · 쿠키 · 실시간 프로브 요청), 하늘을 싣습니다. 그림자를 켠 점광 · 스폿의 번호는 그림자 배치를 위해 남깁니다. */
         RenderPacketKeyLights collectLights( RenderFramePacket& packet, Scene& activeScene );
-        /** @brief 주 시점 카메라에 매인 씬 내용입니다 — 안개(카메라가 물속이면 물의 안개)와 투명 정렬 축(render2d.xml). */
+        /** @brief 주 시점 카메라에 매인 씬 내용입니다 — 안개(카메라가 물속이면 물의 안개)와 투명 정렬 축(*.render2d.xml). */
         void applyMainCamera( RenderFramePacket& packet, Scene& activeScene, CameraComponent& camera );
         /**
          * @brief 렌즈 플레어를 단 3D 빛(`LightComponent::getLensFlarePath`)마다 요청을 패킷에 싣습니다. 플레어 파일은 경로마다 공유 캐시 참조로 쥔다(`_listLensFlareAsset`).

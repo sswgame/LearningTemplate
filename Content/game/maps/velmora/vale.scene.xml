@@ -50,7 +50,7 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 지역마다 땅 한 장 — 경계는 data/regions.xml 과 같다(난롯마을 x -10..10, 고사리숲 10..30, 재의 요새 30..50, z -8..8). -->
+		<!-- 지역마다 땅 한 장 — 경계는 *.regions.xml 과 같다(난롯마을 x -10..10, 고사리숲 10..30, 재의 요새 30..50, z -8..8). -->
 		<entity id="3" name="Ground_Hearth">
 			<GameObject _schemaVersion="0" _name="Ground_Hearth" _bActive="true">
 				<_listComponent>

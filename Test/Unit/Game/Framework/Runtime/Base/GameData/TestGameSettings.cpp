@@ -33,7 +33,7 @@ SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
 
     sw::string path;
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "items", path ) );
-    SW_EXPECT_EQUAL( sw::string( "common/data/items.xml" ), path );
+    SW_EXPECT_EQUAL( sw::string( "common/data/common.items.xml" ), path );
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "appearance", path ) );
     SW_EXPECT_EQUAL( sw::string( "common/data/appearance" ), path );
 }

@@ -81,7 +81,7 @@
 				</_listComponent>
 			</GameObject>
 		</entity>
-		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 단서 자리는 카탈로그(data/monsterhunt.xml), 소굴은 (16, 0)이다. -->
+		<!-- 디렉터 → 입력 · 그리기(클라이언트) → HUD 순서로 붙인다. 단서 자리는 카탈로그(*.monsterhunt.xml), 소굴은 (16, 0)이다. -->
 		<entity id="10" name="Director">
 			<GameObject _schemaVersion="0" _name="Director" _bActive="true">
 				<_listComponent>

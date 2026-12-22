@@ -1,6 +1,6 @@
 /**
  * @file SkinLayerCatalog.h
- * @brief 피부 층 쌓기(화장 · 문신 · 주근깨 · 흉터 · 바디 페인트)입니다. 층 종류(`skinlayers.xml`)와 플레이어가 고른 층 목록(순서 · 색 · 불투명도 · 배치)을 UV 공간에서 합칩니다.
+ * @brief 피부 층 쌓기(화장 · 문신 · 주근깨 · 흉터 · 바디 페인트)입니다. 층 종류(`*.skinlayers.xml`)와 플레이어가 고른 층 목록(순서 · 색 · 불투명도 · 배치)을 UV 공간에서 합칩니다.
  * @details 합치기는 캐릭터마다 한 번 굽는다. 층 목록이 바뀔 때만 GPU 가 UV 공간 텍스처 한 장(알베도 · 거칠기 · 금속 덮어쓰기)에 차례로 그리고, 피부 머티리얼은 그 한 장만 읽는다 —
  *          층이 열 개를 넘는 화장에서 픽셀마다 층을 다 읽으면 비싸서다(언리얼 MetaHuman · 검은사막은 굽는 쪽, inZOI 는 굽는 쪽에 데칼 몇 장). 굽기 패스는 `skin_layer_composite.hlsli` 의
  *          함수를 쓰고, 여기의 CPU 함수(`SkinSurfaceSample`)는 같은 식의 기준 구현이다(테스트 · 미리보기 섬네일).
@@ -55,7 +55,7 @@ namespace sw
         PROPERTY( Required )
         AssetRef<Texture2D> _mask; ///< 마스크 텍스처(R = 덮임). 배치가 없는 층은 피부 UV 그대로, 있는 층은 층 UV [0,1]
         PROPERTY()
-        hashed_string _palette{}; ///< 색 견본 묶음(`customization.xml` 의 `<Palette>`). 비어 있으면 자유 색
+        hashed_string _palette{}; ///< 색 견본 묶음(`*.customization.xml` 의 `<Palette>`). 비어 있으면 자유 색
         PROPERTY()
         SkinLayerBlend _blend{ SkinLayerBlend::Normal };
         PROPERTY()
@@ -226,7 +226,7 @@ namespace sw
 
 namespace sw
 {
-    /** @class SkinLayerCatalog @brief `<SkinLayerCatalog><SkinLayer …/></SkinLayerCatalog>`(`skinlayers.xml`)를 읽습니다. */
+    /** @class SkinLayerCatalog @brief `<SkinLayerCatalog><SkinLayer …/></SkinLayerCatalog>`(`*.skinlayers.xml`)를 읽습니다. */
     class SW_GAME_API SkinLayerCatalog
     {
     public:

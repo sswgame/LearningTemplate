@@ -396,7 +396,7 @@ namespace sw
             release();
             return false;
         }
-        // 모드 팩의 선언 표를 게임 팩과 같은 이름(`data/tags.xml` · `data/flags.xml`)으로 올린다 — 층으로 얹는 표가 모드의 태그 · 플래그를 읽기 전에.
+        // 모드 팩의 선언 표를 게임 팩과 같은 이름(`*.tags.xml` · `*.flags.xml`)으로 올린다 — 층으로 얹는 표가 모드의 태그 · 플래그를 읽기 전에.
         for ( const size_t manifestIndex : listOrder )
         {
             if ( DeclarationTableSubsystem::declarePack( ModManifest::makePackRoot( listManifest[manifestIndex]._id ), _declaredNames ) == false )

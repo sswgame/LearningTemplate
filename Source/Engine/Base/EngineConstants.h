@@ -1,6 +1,6 @@
 /**
  * @file EngineConstants.h
- * @brief 엔진 기본 상수(뷰포트 크기 · 기본 언어)와 팩 · 폴더 이름, 여러 영역이 함께 쓰는 엔진 바닥의 작은 열거 · 별칭입니다. 에셋 경로는 EngineDefaultAssets(enginedefaultassets.xml)가 정합니다.
+ * @brief 엔진 기본 상수(뷰포트 크기 · 기본 언어)와 팩 · 폴더 이름, 여러 영역이 함께 쓰는 엔진 바닥의 작은 열거 · 별칭입니다. 에셋 경로는 EngineDefaultAssets(*.defaultassets.xml)가 정합니다.
  * @details 열거 · 별칭은 언리얼 `EngineTypes.h` 의 자리다: 축 · 평면, 처리기, 재생 반복 · 방향, 글 방향, 애니메이션 알림 종류, 값 비교, 네트워크 오브젝트 번호.
  *          쓰는 층이 여럿이고 가장 낮은 쪽이 층 0 ~ 5(Behavior · Text · Input · Object)라 주인 모듈로 올리지 못한다. 리플렉션 열거라 Core 에도 둘 수 없다(Core 에는 ENUM() 이 없다).
  *          include 는 Core 상수 · 열거형 표식 · `<cmath>` 뿐이고 엔진 PCH(`EngineMinimal.h`)가 담는다.
@@ -74,7 +74,7 @@ namespace sw
         inline constexpr const utf8* kPresetsFolder = "presets";
 
         /** @brief 엔진 셸 기동 XML 입니다(Content 기준 상대 경로). */
-        inline constexpr const utf8* kEngineDefaultAssets = "engine/data/enginedefaultassets.xml";
+        inline constexpr const utf8* kEngineDefaultAssets = "engine/data/engine.defaultassets.xml";
         /** @brief 팩 매니페스트(`ContentPackManifest`)가 게임 설정 파일을 적는 종류 이름입니다. 런타임은 이 줄로 설정 파일을 찾는다. */
         inline constexpr const utf8* kGameSettingsKind = "gamesettings";
     } // namespace constant::path

@@ -208,7 +208,7 @@ namespace sw
     /**
      * @struct LocalizationAssetRule
      * @brief 리플렉션으로 읽지 않는 데이터(손으로 읽는 XML 카탈로그, 스키마)에서 텍스트를 모으는 규칙 한 줄입니다(프로젝트의 `assetRules`).
-     * @details `<rule files="items.xml" attribute="name" kind="Text" context="Item name"><elements><item>Item</item></elements></rule>` 형태이며, 파일 이름이 `files` 로
+     * @details `<rule files=".items.xml" attribute="name" kind="Text" context="Item name"><elements><item>Item</item></elements></rule>` 형태이며, 파일 이름이 `files` 로
      *          끝나는 XML 에서 그 요소들의 속성 값을 모은다.
      */
     struct LocalizationAssetRule

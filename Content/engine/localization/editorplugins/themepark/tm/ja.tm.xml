@@ -11,8 +11,8 @@
 		<entry source="Park" text="パーク" />
 		<entry source="Reload" text="再読み込み" />
 		<entry source="Ride" text="アトラクション" />
-		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (rides.xml)"
-		       text="ThemePark 配置ファイル(rides.xml)のアトラクションの足跡、入口、コースターのトラック" />
+		<entry source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (*.parklayout.xml)"
+		       text="ThemePark 配置ファイル(*.parklayout.xml)のアトラクションの足跡、入口、コースターのトラック" />
 		<entry source="Same id as {name}" text="{name}と ID が同じ" />
 		<entry source="The park layout could not be read ({path}). Fix the file (see the log) and press Reload."
 		       text="パーク配置を読み込めませんでした({path})。ログを確認してファイルを修正し、再読み込みしてください。" />

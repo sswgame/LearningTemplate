@@ -103,7 +103,7 @@ namespace sw
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Enemy prefab (skeletal mesh, animator, appearance, ragdoll hitboxes, ShooterEnemyComponent)" )
         AssetRef<PrefabAsset> _prefab;
-        PROPERTY( Required, Tooltip = "Appearance preset of the body (presets.xml)" )
+        PROPERTY( Required, Tooltip = "Appearance preset of the body (*.characterpresets.xml)" )
         CatalogKey<CharacterAppearanceDef> _preset{};
         PROPERTY( Tooltip = "Entry id of the spawn table this kind stands for (several kinds may share one; the elite kind is called by the director's effect and names none)" )
         hashed_string _spawnEntryID{};

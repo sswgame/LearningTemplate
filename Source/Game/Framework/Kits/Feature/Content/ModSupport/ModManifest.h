@@ -8,8 +8,8 @@
  *          <Mod id="demo_lantern" version="1.0.0" minContentVersion="0" maxContentVersion="0" priority="0">
  *              <Dependency id="base_pack" minVersion="1.0.0" optional="false"/>
  *              <Conflict id="other_mod"/>
- *              <Override path="dev/data/mods/welcome.xml"/>
- *              <Layer path="game/data/velmora/quests.xml"/>
+ *              <Override path="dev/data/mods/welcome.message.xml"/>
+ *              <Layer path="game/data/velmora/velmora.quests.xml"/>
  *          </Mod>
  *
  *          `<Override>` 는 기본 에셋을 통째로 바꾸고(팩 우선순위 — 두 모드가 같은 파일을 덮으면 충돌이다), `<Layer>` 는 기본 에셋 위에 차이를 얹는다
@@ -126,7 +126,7 @@ namespace sw
          * @details id 는 폴더 이름과 에셋 경로(`mods/<id>/`)가 되므로 구분자 · `.` · 대문자를 받지 않는다 — 경로 탈출과 대소문자가 다른 같은 모드를 형식으로 막는다.
          */
         static bool isValidID( string_view id );
-        /** @brief 모드 @p id 의 팩 뿌리(`mods/<id>`)입니다. 모드가 새로 더하는 에셋은 이 도메인 아래다(`AssetPaths::isUnderDomain`). 선언 표(`data/tags.xml` · `data/flags.xml`)를 게임 팩처럼 이 아래에서 찾는다(`DeclarationTableSubsystem::declarePack`). */
+        /** @brief 모드 @p id 의 팩 뿌리(`mods/<id>`)입니다. 모드가 새로 더하는 에셋은 이 도메인 아래다(`AssetPaths::isUnderDomain`). 선언 표(`*.tags.xml` · `*.flags.xml`)를 게임 팩처럼 이 아래에서 찾는다(`DeclarationTableSubsystem::declarePack`). */
         static string makePackRoot( string_view id );
         /** @brief 모드 @p id 의 덮어쓰기 층 뿌리(`mods/<id>/layer`, `AssetLayers` 의 뿌리 꼴)입니다. */
         static string makeLayerRoot( string_view id );

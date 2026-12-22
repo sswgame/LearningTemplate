@@ -83,7 +83,7 @@
 			</origins>
 		</entry>
 		<entry key="EdPluginVisualizer.ParkLayoutTip"
-		       source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (rides.xml)">
+		       source="Ride footprints, entrances and coaster tracks of the ThemePark layout file (*.parklayout.xml)">
 			<origins>
 				<item>Source/Game/Framework/Kits/Genre/Simulation/ThemePark/Editor/ParkLayoutVisualizer.cpp</item>
 			</origins>

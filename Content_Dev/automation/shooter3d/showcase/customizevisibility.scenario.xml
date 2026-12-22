@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
-  게임 중 꾸미기 ⑥ 부품 가시성 규칙 — 무대 maps/customizationshowcase 의 Hero(부품 합침) · Twin. 규칙은 데이터(rules.xml)다:
+  게임 중 꾸미기 ⑥ 부품 가시성 규칙 — 무대 maps/customizationshowcase 의 Hero(부품 합침) · Twin. 규칙은 데이터(*.appearancerules.xml)다:
   CapeHidesPauldron(5, 망토 → 어깨받이) · SlimHidesPauldron(3, 캐릭터 태그 Build.Slim) · ShieldHidesPauldron(1, 방패) · HelmetHidesHair(5) · RangerHoodHidesHair(10).
   ⑴ 장비 조합: 망토를 걸치면 레인저 옷의 어깨받이 부품만 꺼진다. ⑵ 겹침: 망토 + 방패면 이유는 우선순위가 높은 망토, 망토를 벗으면 방패 규칙이 남아 여전히 숨고, 방패도 벗으면 처음 모습.
   ⑶ 순서 무관: 망토 → 방패와 방패 → 망토가 같은 값 · 같은 사진. ⑷ 투구 · 머리카락 규칙과 1인칭 숨김 칸(setSlotHidden)이 함께여도 맞다.

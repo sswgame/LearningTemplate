@@ -27,7 +27,7 @@
 		       sourceHash="6e8c60cf7ef53d48" />
 		<entry key="EdPluginVisualizer.ParkLayoutLabel" text="놀이공원" sourceHash="2e3f0d19ed369939" />
 		<entry key="EdPluginVisualizer.ParkLayoutTip"
-		       text="ThemePark 배치 파일(rides.xml)의 놀이기구 발자국, 입구, 코스터 트랙"
-		       sourceHash="40b20210c0343418" />
+		       text="ThemePark 배치 파일(*.parklayout.xml)의 놀이기구 발자국, 입구, 코스터 트랙"
+		       sourceHash="fdec7a53e1842215" />
 	</entries>
 </TranslationTable>

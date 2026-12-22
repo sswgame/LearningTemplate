@@ -1,6 +1,6 @@
 /**
  * @file CharacterEditorPackData.h
- * @brief 캐릭터 편집 창이 여는 게임 데이터(소켓 · 스켈레톤 · 아이템 · 외형 폴더)의 경로 표입니다. 게임 팩의 `data/charactereditor.xml` 이 기준입니다.
+ * @brief 캐릭터 편집 창이 여는 게임 데이터(소켓 · 스켈레톤 · 아이템 · 외형 폴더)의 경로 표입니다. 게임 팩의 `*.charactereditor.xml` 이 기준입니다.
  * @details 프레임워크의 에디터 확장은 게임 이름을 모른다. 활성 게임의 팩 루트(`editor::getSubsystem<const GameConfig>()._packRoot.get()`)와 데이터 종류 `kDataKind` 로
  *          파일을 찾고(`GamePackDataUtil::tryMakeKindPath`), 파일이 없는 게임은 창이 "캐릭터 편집 데이터 없음" 을 보인다(다른 게임의 경로로 대체하지 않는다).
  *          일곱 칸은 모두 필수다 — 하나라도 빠지면 읽기가 실패한다.
@@ -46,7 +46,7 @@ namespace sw::editor
         PROPERTY( Name = "skeleton", Required )
         AssetRef<Skeleton> _skeletonPath; ///< 스켈레톤(`*.skeleton.xml`)
         PROPERTY( Name = "items", Required )
-        AssetRef<ItemCatalog> _itemsPath; ///< 장비 아이템 카탈로그(`data/items.xml`) — 저장 꼴은 GUID 참조(`AssetRefBase`)
+        AssetRef<ItemCatalog> _itemsPath; ///< 장비 아이템 카탈로그(`*.items.xml`) — 저장 꼴은 GUID 참조(`AssetRefBase`)
         PROPERTY( Name = "appearance", Required )
         DataPath _appearanceFolder; ///< 외형 데이터 폴더(`data/appearance` — 폴더는 정체성이 없어 경로 글이다)
         PROPERTY( Required )
@@ -54,7 +54,7 @@ namespace sw::editor
         PROPERTY( Required )
         DataPath _mirrorNames; ///< 좌우 이름 규칙 표(`*.mirrornames.xml`, `MirrorNameRules`) — 뼈대의 철자(`_L`/`_R` · `Left`/`Right` …)마다 다르다
         /**
-         * @brief 미리보기 몸의 외형 프리셋 id(`presets.xml` 의 것)입니다. 외형 선택에 기준 프리셋이 없을 때 창의 미리보기 씬이 이 프리셋 위에 선택을 입힌다.
+         * @brief 미리보기 몸의 외형 프리셋 id(`*.characterpresets.xml` 의 것)입니다. 외형 선택에 기준 프리셋이 없을 때 창의 미리보기 씬이 이 프리셋 위에 선택을 입힌다.
          * @details 몸은 프리팹이 아니라 외형 조립(`CharacterAppearanceComponent::previewSelection`)으로 세운다 — 몸 메시 · 스켈레톤 · 소켓은 프리셋의 몸 아이템이 정한다.
          */
         PROPERTY( Name = "previewPreset", Required )

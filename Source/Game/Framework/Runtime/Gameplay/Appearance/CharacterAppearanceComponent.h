@@ -511,7 +511,7 @@ namespace sw
         void applySkinLayers();
 
     private:
-        PROPERTY( Category = "Appearance", DisplayName = "Preset", Tooltip = "CharacterAppearance preset id (data/appearance/presets.xml)" )
+        PROPERTY( Category = "Appearance", DisplayName = "Preset", Tooltip = "CharacterAppearance preset id (*.characterpresets.xml)" )
         CatalogKey<CharacterAppearanceDef> _presetID{};
         PROPERTY( Category = "Appearance", DisplayName = "Seed", Tooltip = "Seed for the preset's random choices (lists, ranges, colour lists)" )
         int32 _seed{ 0 };

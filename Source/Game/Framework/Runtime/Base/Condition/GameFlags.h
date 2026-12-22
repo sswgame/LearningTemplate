@@ -46,7 +46,7 @@ namespace sw
     /**
      * @class GameFlags
      * @brief 이름에서 정수로 가는 플래그 표입니다. 값이 0 인 플래그는 없는 것과 같으므로 0 을 넣으면 지웁니다.
-     * @details 조건식은 `ConditionExpr` 이다. 플래그는 팩의 플래그 표(`<팩>/data/flags.xml`, `FlagRegistry`)에 선언된 것만 읽는다 — 그냥 이름(`hasKey && count>=3`)도 `flag(hasKey)` 도 같다(`makeNameResolver`).
+     * @details 조건식은 `ConditionExpr` 이다. 플래그는 팩의 플래그 표(`*.flags.xml`, `FlagRegistry`)에 선언된 것만 읽는다 — 그냥 이름(`hasKey && count>=3`)도 `flag(hasKey)` 도 같다(`makeNameResolver`).
      *          읽을 때 컴파일하므로 여기는 글을 받지 않는다. 리비전은 값이 실제로 바뀔 때마다 오른다. 조건 결과를 캐시하는 쪽이 다시 셀 때를 알 수 있다.
      */
     class SW_GAME_API GameFlags

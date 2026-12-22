@@ -139,7 +139,7 @@ namespace sw::editor
     class InputMapViewModel : public EditorDocumentModel<unique_ptr<InputMap>>
     {
     public:
-        /** @brief 처음 여는 맵은 디버그 키 맵(enginedefaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다. */
+        /** @brief 처음 여는 맵은 디버그 키 맵(*.defaultassets.xml), 리플레이 파일은 editortooldefaults.json 의 `_inputReplayFile` 입니다. 읽기는 첫 `update` 전에 합니다. */
         /** @param recorder 편집 알림 창구입니다(문서 패널이 쥔다). 맵을 고친 뒤 이리 알려 문서 되돌리기 한 단계가 된다(감사 E-13). */
         explicit InputMapViewModel( const DocumentEditRecorder& recorder );
         ~InputMapViewModel();
@@ -161,12 +161,12 @@ namespace sw::editor
         // ------------------------------------------------------------------------------
         /** @brief @p assetPath 가 이 편집기의 문서(입력 맵 파일 하나 또는 게임의 입력 맵 묶음 — 게임 설정 파일)이면 true 입니다. */
         [[nodiscard]] static bool isDocumentPath( string_view assetPath );
-        /** @brief 처음 여는 맵입니다(enginedefaultassets.xml 의 디버그 키 맵). 문서 패널의 기본 문서다. */
+        /** @brief 처음 여는 맵입니다(*.defaultassets.xml 의 디버그 키 맵). 문서 패널의 기본 문서다. */
         [[nodiscard]] static string getDefaultDocument();
         // 맵 읽기는 기반의 `loadDocument( path )` 다. 새 맵에 읽어 다 읽었을 때만 바꾸므로, 읽지 못하면 편집 중인 바인딩이 그대로다.
         /**
          * @brief 맵 경로 @p path(문서 패널의 열린 경로)에 에셋의 기본 바인딩(`<InputMap>`)을 씁니다.
-         * @details 경로가 게임 설정 파일(`gamesettings.xml`)이면 입력 맵 묶음을 고치는 중이다. 액션은 그것을 마지막으로 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다.
+         * @details 경로가 게임 설정 파일(`*.gamesettings.xml`)이면 입력 맵 묶음을 고치는 중이다. 액션은 그것을 마지막으로 정한 파일로 돌아가고, 고치지 않은 파일은 쓰지 않습니다.
          */
         [[nodiscard]] bool saveDocument( AssetWriter& writer, string_view path );
         /** @brief @p path 가 맵 파일 하나가 아니라 게임의 입력 맵 묶음(게임 설정 파일)을 가리키면 true 입니다. */

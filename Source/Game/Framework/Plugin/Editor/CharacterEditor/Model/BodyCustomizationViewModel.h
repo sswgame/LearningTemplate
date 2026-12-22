@@ -4,7 +4,7 @@
  *        몸 동작 미리보기(맞음 · 울기 · 침 · 번짐 지우기와 읽은 값)를 모으고 명령을 받습니다.
  * @details ImGui 를 모른다. `gather` 가 값만 든 상태(`BodyCustomizationViewState`)를 채우고, View 는 그 상태만 읽어 그리며 바꿀 때는 이름 붙은 명령을 부른다.
  *          선택 편집은 외형 편집 모델(`AppearanceEditModel` — 되돌리기 기록)을 지나고, 미리보기 명령(맞음 · 울기)은 미리보기 몸만 바꾸므로 기록하지 않는다.
- *          채널 매핑 · 지글 물성 · 주름 · 체액 경로 · 구간 별칭은 데이터 파일(`*.bodyshape.xml` · `bodyprofiles.xml` · `itemvisuals.xml`)이다 — 이 탭은 그 파일을 몸 데이터 편집 모델
+ *          채널 매핑 · 지글 물성 · 주름 · 체액 경로 · 구간 별칭은 데이터 파일(`*.bodyshape.xml` · `*.bodyprofiles.xml` · `*.itemvisuals.xml`)이다 — 이 탭은 그 파일을 몸 데이터 편집 모델
  *          (`BodyDataEditModel` — 원소 열쇠 경로 · 되돌리기 · 저장)로 고치고, 저장하면 외형 데이터 감시가 다시 읽어 미리보기 몸에 건다. 지글은 맞음 · 동작 태그(달리기) 시험 단추로,
  *          체액은 울기 · 침 단추로, 구간 별칭은 뷰포트에서 구간을 집어(`BodySurfacePick`) 고르고 드라이브의 include · exclude 가 고르는 구간을 강조한다(언리얼 페르소나의 미리보기 · 검은사막 커스터마이즈의 "동작 보기" 자리).
  */
@@ -60,7 +60,7 @@ namespace sw::editor
         struct SectionRow
         {
             hashed_string _owner{};
-            hashed_string _visual{}; ///< 구간을 적은 외형 id(`itemvisuals.xml` 의 `<ItemVisual id>` — 편집 열쇠)
+            hashed_string _visual{}; ///< 구간을 적은 외형 id(`*.itemvisuals.xml` 의 `<ItemVisual id>` — 편집 열쇠)
             hashed_string _part{};
             hashed_string _section{};
             hashed_string _alias{};
@@ -197,7 +197,7 @@ namespace sw::editor
         /** @brief 체액 @p fluid 의 경로를 바꿉니다(`"u v; u v; …"` — 점 둘 이상). */
         static bool setFluidPath( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, vector_reference<const float2> listPoint );
         static bool setFluidValue( BodyDataEditModel& profiles, const hashed_string& profile, const hashed_string& fluid, const utf8* pAttribute, float32 value );
-        /** @brief 구간 별칭 · 묶음(쉼표) · 염색 여부를 바꿉니다(`itemvisuals.xml` 의 `<ItemVisual id><Part name><Section name>`). */
+        /** @brief 구간 별칭 · 묶음(쉼표) · 염색 여부를 바꿉니다(`*.itemvisuals.xml` 의 `<ItemVisual id><Part name><Section name>`). */
         static bool setSectionAlias( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view alias );
         static bool setSectionGroups( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, string_view groups );
         static bool setSectionDyeable( BodyDataEditModel& visuals, const BodyCustomizationViewState::SectionRow& row, bool bDyeable );

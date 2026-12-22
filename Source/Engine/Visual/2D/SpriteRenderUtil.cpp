@@ -67,7 +67,7 @@ namespace sw
 {
     hashed_string SpriteRenderUtil::getSpriteMaterialPath()
     {
-        static const hashed_string s_spriteMaterial( engine::getSubsystem<EngineDefaultAssets>()._spriteMaterial.c_str() ); // 경로의 원본은 enginedefaultassets.xml
+        static const hashed_string s_spriteMaterial( engine::getSubsystem<EngineDefaultAssets>()._spriteMaterial.c_str() ); // 경로의 원본은 *.defaultassets.xml
         return s_spriteMaterial;
     }
 
@@ -82,7 +82,7 @@ namespace sw
         const Render2DSettings& settings = engine::getSubsystem<Render2DSettings>();
         uint32                  sortKey  = 0;
         if ( settings.resolveSortKey( layerName, orderInLayer, sortKey ) == false )
-            SW_LOG_ERROR_ID( "SpriteRenderUtil.UnknownSortingLayerDrawn", "'%#': unknown sorting layer '%#' - drawn in 'Default' (layers are listed in render2d.xml)", ownerLabel, layerName.c_str() );
+            SW_LOG_ERROR_ID( "SpriteRenderUtil.UnknownSortingLayerDrawn", "'%#': unknown sorting layer '%#' - drawn in 'Default' (layers are listed in *.render2d.xml)", ownerLabel, layerName.c_str() );
         return sortKey;
     }
 } // namespace sw

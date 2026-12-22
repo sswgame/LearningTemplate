@@ -33,7 +33,7 @@ namespace sw
         void setAmmo( int32 magazineAmmo, int32 reserveAmmo );
         /** @brief 무기 이름입니다(현지화 키 — 표에 없으면 원문이 보인다). */
         void setWeaponName( string_view weaponName );
-        /** @brief 손에 든 장비 아이템의 이름입니다(아이템 표 items.xml 의 원문이 현지화 키 — 표에 없으면 원문이 보인다). */
+        /** @brief 손에 든 장비 아이템의 이름입니다(아이템 표 *.items.xml 의 원문이 현지화 키 — 표에 없으면 원문이 보인다). */
         void setItemName( string_view itemName );
         /** @brief 조준선 · 맞음 표시를 보이거나 숨깁니다. */
         void setCrosshairShown( bool bShown );

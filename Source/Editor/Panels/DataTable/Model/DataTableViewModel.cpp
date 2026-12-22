@@ -551,7 +551,7 @@ namespace sw::editor
     {
         if ( _gameDataPath.empty() )
             return false;
-        // 로그는 전체 경로로 적는다 — 팩마다 같은 이름의 표(flags.xml · quests.xml)가 있다.
+        // 로그는 전체 경로로 적는다 — 팩마다 같은 이름의 표(*.flags.xml · *.quests.xml)가 있다.
         if ( _gameDataDocument.isParsed() == false )
         {
             SW_LOG_ERROR_ID( "DataTablePanel.GameDataNotValidXML", "Game data table '%#' is not saved - the text is not valid XML: %#", _gameDataPath.c_str(), _gameDataDocument.getError().c_str() );

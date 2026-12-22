@@ -348,7 +348,7 @@ namespace sw
         unique_ptr<CoasterState> pCoaster = make_unique<CoasterState>();
         pCoaster->_pTrack                 = make_unique<CoasterTrack>( pLayout->makeTrack( placement._position, placement._heading ) );
         pCoaster->_placementIndex         = placementIndex;
-        // 물리는 규칙 자산(`coasters.xml` 의 `<Physics>` · `<Rating>`)
+        // 물리는 규칙 자산(`*.coasters.xml` 의 `<Physics>` · `<Rating>`)
         if ( pCoaster->_train.initialize( pCoaster->_pTrack.get(), _pLayoutCatalog->getPhysics(), 0.0f ) == false )
             return nullptr;
         return pCoaster;
