@@ -680,8 +680,8 @@ namespace sw
             FrameProfilerSubsystem* const pProfiler = engine::findSubsystem<FrameProfilerSubsystem>();
             if ( pProfiler == nullptr )
                 return DevCommandFailure::make( "profile.trace: engine services are not bound" );
-            bool       bOn{ false };
-            const auto word = ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );
+            bool                                   bOn{ false };
+            const ProfilerTraceExport::CommandWord word = ProfilerTraceExport::parseCommandWord( listArgument[0], bOn );
             if ( word == ProfilerTraceExport::CommandWord::Unknown )
                 return DevCommandFailure::invalidArguments(); // 사용법 글은 등록 줄 하나에만 둔다
             if ( word == ProfilerTraceExport::CommandWord::Merge )

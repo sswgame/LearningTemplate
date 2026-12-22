@@ -69,7 +69,7 @@ namespace sw
                 bool bValid = true;
                 for ( size_t index = 0; index < priority.size(); ++index )
                 {
-                    const auto domain = priority.at( index ).read<string>();
+                    const optional<string> domain = priority.at( index ).read<string>();
                     if ( domain.has_value() && VectorUtil::contains( listDomain, *domain ) )
                         continue;
                     SW_LOG_ERROR_ID( "AssetReferenceFields.PriorityNotDomain", "Engine config %#: _listAssetSearchPriority entry %# is not in _listDomain of %#", path.str(),
@@ -345,7 +345,7 @@ namespace sw
             }
             for ( size_t fieldIndex = 0; fieldIndex < listField.size(); ++fieldIndex )
             {
-                const auto field = listField.at( fieldIndex ).read<string>();
+                const optional<string> field = listField.at( fieldIndex ).read<string>();
                 if ( field.has_value() == false || field->empty() )
                 {
                     SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid3", "Generated asset reference fields %#: owner %# field %# is not a non-empty string", path.str(), static_cast<uint32>( ownerIndex ),
@@ -356,7 +356,7 @@ namespace sw
             }
             for ( size_t fieldIndex = 0; listWriteTarget.isValid() && fieldIndex < listWriteTarget.size(); ++fieldIndex )
             {
-                const auto field = listWriteTarget.at( fieldIndex ).read<string>();
+                const optional<string> field = listWriteTarget.at( fieldIndex ).read<string>();
                 if ( field.has_value() == false || field->empty() )
                 {
                     SW_LOG_ERROR_ID( "AssetReferenceFields.GeneratedInvalid5", "생성 경로 칸 표 %#: 주인 %# 의 쓰는 자리 칸 %# 가 빈 글이거나 글이 아니다", path.str(), static_cast<uint32>( ownerIndex ),
