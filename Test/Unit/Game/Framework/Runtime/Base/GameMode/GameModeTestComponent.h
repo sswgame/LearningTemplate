@@ -47,7 +47,8 @@ namespace sw
         uint8                  _bBonus          : 1;
         uint8                  _bWins           : 1; ///< 다음 판이 우승자를 적는다 — 상태 칸이 아니라 되돌리지 않는다
         uint8                  _bResetOnRestore : 1; ///< 복원 뒤 다시 세우기가 실린 칸(`_roundCount`)을 덮는다(검사가 잡는 결함 모양)
-        [[maybe_unused]] uint8 _reserved        : 5;
+        uint8                  _bPeerSimulated  : 1; ///< `isSimulatedOnEveryPeer` 의 답
+        [[maybe_unused]] uint8 _reserved        : 4;
 
         GameModeTestComponent()
             : _handValue{ 0 }
@@ -60,9 +61,12 @@ namespace sw
             , _bBonus{ SW_FALSE }
             , _bWins{ SW_TRUE }
             , _bResetOnRestore{ SW_FALSE }
+            , _bPeerSimulated{ SW_FALSE }
             , _reserved{ 0 }
         {
         }
+
+        bool isSimulatedOnEveryPeer() const override { return _bPeerSimulated == SW_TRUE; }
 
         /** @brief 판을 열 때 부르는 플레이어 상태 찾기입니다. */
         const GameObject* requirePlayerStateForTest() const { return requirePlayerState(); }

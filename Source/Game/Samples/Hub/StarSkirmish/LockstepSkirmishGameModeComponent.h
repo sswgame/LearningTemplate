@@ -30,6 +30,8 @@ namespace sw
 
         /** @brief 락스텝을 닫고 판을 끝냅니다. */
         void onEndPlay() override;
+        /** @brief 두 피어가 명령을 나눠 같은 판을 돈다 — 클라이언트도 명령을 낸다. */
+        bool isSimulatedOnEveryPeer() const override { return true; }
 
         /** @brief 이 화면이 맡은 플레이어입니다. 혼자 하면 0 번, 2 인 대전이면 서버 0 번 · 클라이언트 1 번입니다(세션이 닫혀도 그 판에서는 그대로다). */
         int32 getLocalPlayer() const override { return _lockstep.getLocalPlayer(); }

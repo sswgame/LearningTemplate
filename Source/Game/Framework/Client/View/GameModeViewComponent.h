@@ -236,7 +236,7 @@ namespace sw
          */
         virtual void destroyViews( GameObjectManager& /*manager*/ ) {}
 
-        /** @brief 갱신 함수 안에서 입력을 넘길 자리에 부릅니다. 이번 틱의 시간이 흐르고 디렉터가 입력을 받으면(`GameModeComponent::isAcceptingInput`) 입력 함수를 부릅니다. */
+        /** @brief 갱신 함수 안에서 입력을 넘길 자리에 부릅니다. 이번 틱의 시간이 흐르고 디렉터가 입력을 받으면(`GameModeComponent::isAcceptingInput`) 입력 함수를 부릅니다. 접속한 클라이언트의 월드에서는 `isSimulatedOnEveryPeer` 인 디렉터만 받습니다. */
         void dispatchInput( GameObjectManager& manager, GameModeComponent& gameMode );
         /** @brief 이번 틱의 시간이 흘렀으면 true 입니다(멈춘 프레임에도 갱신은 온다). */
         bool isTimeRunning() const { return _bTimeRunning == SW_TRUE; }

@@ -30,6 +30,8 @@ namespace sw
 
         /** @brief 롤백을 닫고 판을 끝냅니다. */
         void onEndPlay() override;
+        /** @brief 두 피어가 버튼을 나눠 같은 판을 돈다 — 클라이언트도 입력을 낸다. */
+        bool isSimulatedOnEveryPeer() const override { return true; }
 
         /** @brief 롤백 세션이 돌린 프레임 수입니다. 롤백 대전이 아니면 값이 없습니다. */
         FUNCTION( Watch = "FightingRollback.Frame", Tooltip = "Frame the rollback match reached (no value outside a network match)" )

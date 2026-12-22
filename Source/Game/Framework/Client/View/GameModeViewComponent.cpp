@@ -82,7 +82,8 @@ namespace sw
         const bool bInputBound = isTimeRunning() && _binding._pInput != nullptr;
         if ( bInputBound == false || gameMode.isAcceptingInput() == false )
             return;
-        if ( GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, manager ) == false )
+        const bool bMayChangeGame = gameMode.isSimulatedOnEveryPeer() || GameplayAuthorityRule::hasAuthority( GameplayAuthority::Server, manager );
+        if ( bMayChangeGame == false )
             return; // 접속한 클라이언트의 월드에서는 판을 서버가 정한다 — 키트의 입력 함수는 판을 바꾼다
         InputSubsystem* const pInput   = game::findSubsystem<InputSubsystem>();
         ControlSystem* const  pControl = ControlSystem::find( manager );

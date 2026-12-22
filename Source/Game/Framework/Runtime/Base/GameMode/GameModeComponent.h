@@ -145,6 +145,11 @@ namespace sw
         bool isStarted() const { return _bStarted == SW_TRUE; }
         /** @brief 사람의 입력 명령을 받는 중이면 true 입니다(열린 판이 기본 — 끝난 판 · 남의 차례 · 자동 플레이를 가르는 디렉터가 덮는다). 뷰가 입력을 넘기기 전에 묻는다(`GameModeViewComponent`). */
         virtual bool isAcceptingInput() const { return isStarted(); }
+        /**
+         * @brief 모든 피어가 같은 판을 함께 도는 디렉터(롤백 · 락스텝)면 true 입니다. 접속한 클라이언트의 월드에서도 뷰의 입력을 받는다(`GameModeViewComponent`).
+         * @details 기본(false)은 서버가 판을 정하는 디렉터다. 이 값이 true 인 디렉터는 받은 입력을 상대에게 보내 판을 맞춘다.
+         */
+        virtual bool isSimulatedOnEveryPeer() const { return false; }
         /** @brief 플레이어 상태 오브젝트(`_playerState` — 조종자)입니다. 가리키는 것이 없으면 nullptr 입니다. */
         const GameObject* findPlayerState() const { return findGameObject( _playerState ); }
         /** @brief 게임이 스스로 돌면 true 입니다(`_bAutoPlay`, 또는 개발 구성에서 게임의 `-gv_<게임>AutoPlay=1`). */

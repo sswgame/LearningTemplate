@@ -189,17 +189,24 @@ SW_TEST_CASE( GameModeViewTest, RecordedCursorCommandsReplayTheSameState )
     SW_EXPECT_TRUE( ControlSystem::computeStateHash( recordedWorld._manager ) != ControlSystem::computeStateHash( idleWorld._manager ) ); // 해시가 디렉터 상태를 덮는다
 }
 
-/** @brief [GameModeViewTest] 뷰의 입력 함수(판을 바꾼다)는 서버 월드에서만 불린다. 입력은 재생 기록으로 넣는다 */
+/** @brief [GameModeViewTest] 뷰의 입력 함수(판을 바꾼다)는 서버 월드나 피어마다 판을 도는 디렉터에서만 불린다. 입력은 재생 기록으로 넣는다 */
 SW_TEST_CASE( GameModeViewTest, InputReachesTheGameOnlyInTheAuthorityWorld )
 {
-    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
+    struct Case
     {
-        GameObjectManager          manager;
-        SceneNetLinkTestBinding    link( manager, role );
-        GameObject*                pObject = manager.createGameObject( hashed_string( "Director" ) );
-        const GameModeTestComponent* pGame = pObject->addComponent<GameModeTestComponent>();
+        NetPeerRole _role;
+        bool        _bPeerSimulated;
+        uint32      _expected;
+    };
+    for ( const Case& item : { Case{ NetPeerRole::Client, false, 0 }, Case{ NetPeerRole::Server, false, 1 }, Case{ NetPeerRole::Client, true, 1 } } )
+    {
+        GameObjectManager       manager;
+        SceneNetLinkTestBinding link( manager, item._role );
+        GameObject*             pObject = manager.createGameObject( hashed_string( "Director" ) );
+        GameModeTestComponent*  pGame   = pObject->addComponent<GameModeTestComponent>();
         const GameModeViewTestComponent* pView = pObject->addComponent<GameModeViewTestComponent>();
         SW_REQUIRE_TRUE( pGame != nullptr && pView != nullptr );
+        pGame->_bPeerSimulated = item._bPeerSimulated ? SW_TRUE : SW_FALSE;
 
         string trackName = "Director.";
         trackName.append( pView->getTypeName().c_str() );
@@ -214,7 +221,7 @@ SW_TEST_CASE( GameModeViewTest, InputReachesTheGameOnlyInTheAuthorityWorld )
 
         manager.beginPlay();
         manager.update( GameSeconds{ 1.0f / 60.0f } );
-        SW_EXPECT_EQUAL( role == NetPeerRole::Server ? 1u : 0u, pView->_inputCount );
+        SW_EXPECT_EQUAL( item._expected, pView->_inputCount );
         ControlSystem::getOrCreate( manager ).setPlaybackHistory( nullptr );
         manager.endPlay();
     }
