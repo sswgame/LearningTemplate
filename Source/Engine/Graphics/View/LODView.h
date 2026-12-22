@@ -6,6 +6,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Frustum.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
@@ -50,10 +52,26 @@ namespace sw
          * @param outScaleY      투영의 y 배율(열 1 의 xyz 길이)
          */
         static void computeProjectionTerms( const float4x4& viewProj, float32 ( &outArrDepthRow )[4], float32& outScaleY );
+    };
+
+    /**
+     * @struct LODViewSet
+     * @brief LOD 를 잴 뷰 묶음입니다(이번 프레임 뷰들과 대기 뷰 — 컷 프리롤). 메시 LOD · 텍스처 스트리밍 · 애니메이션 LOD 가 같은 판정을 씁니다.
+     * @details 대기 뷰에서 보일 것은 컷 전부터 그 크기로 판정한다 — 컷 첫 프레임에 낮은 LOD · 지난 포즈로 보이지 않게.
+     */
+    struct SW_API LODViewSet
+    {
+        vector<LODView>   _listView{};
+        optional<LODView> _pendingView{};
+
         /**
-         * @brief 화면 크기를 잴 뷰(이번 프레임 뷰 @p viewCount 개 또는 대기 뷰)가 있으면 true 입니다. 메시 LOD · 텍스처 스트리밍 · 애니메이션 LOD 가 이 판정 하나를 쓴다.
+         * @brief 잴 뷰가 하나라도 있으면 true 입니다.
          * @details 뷰가 0 개인 프레임(카메라를 지운 프레임 · 씬을 바꾸는 사이)은 "모른다" 이지 "멀다" 가 아니다 — 쓰는 쪽은 지난 단계 · 등급을 그대로 둔다. 화면 크기 0 으로 고르면 모두 가장 거친 단계로 간다.
          */
-        static bool hasViewToMeasure( size_t viewCount, bool bHasPendingView ) { return viewCount > 0 || bHasPendingView; }
+        bool hasViewToMeasure() const { return _listView.empty() == false || _pendingView.has_value(); }
+        /** @brief 모든 뷰에서 본 가장 큰 화면 크기(`LODView::computeScreenSize`)입니다. 어느 뷰에도 없으면 0 입니다. */
+        float32 computeScreenSize( const float3& center, float32 radius ) const;
+        /** @brief 모든 뷰에서 본 가장 작은 허용 오차(`LODView::computeAllowedError`)입니다. 어느 뷰에도 없으면 `MathUtil::kMaxFloat` 입니다. */
+        float32 computeAllowedError( const float3& center, float32 radius, float32 errorNDC ) const;
     };
 } // namespace sw

@@ -641,7 +641,7 @@ namespace sw
         /**
          * @brief 다음 평가가 쓸 뷰 목록입니다(주 시점과 추가 뷰). 엔진 루프가 프레임마다 넣습니다. 한 번도 넣지 않았으면 LOD 는 꺼져 있습니다
          *        (모든 클라이언트가 보이고 매 프레임 평가합니다. 테스트, 서버, 뷰가 없는 실행이 그렇습니다).
-         *        넣었는데 목록이 비면(카메라를 지운 프레임 · 대기 뷰도 없음) 그 프레임은 판정하지 않고 지난 등급을 둔다(`LODView::hasViewToMeasure`).
+         *        넣었는데 목록이 비면(카메라를 지운 프레임 · 대기 뷰도 없음) 그 프레임은 판정하지 않고 지난 등급을 둔다(`LODViewSet::hasViewToMeasure`).
          */
         void setLODViews( const vector<LODView>& listView );
         /** @brief 뷰를 지워 LOD 를 끕니다. */
@@ -652,7 +652,7 @@ namespace sw
          */
         void setPendingLODView( const LODView& view );
         void clearPendingLODView();
-        bool hasPendingLODView() const { return _bHasPendingLODView == SW_TRUE; }
+        bool hasPendingLODView() const { return _lodViews._pendingView.has_value(); }
         /** @brief LOD 테이블을 정합니다(테스트, 게임). 정하지 않으면 처음 판정할 때 `EngineDefaultAssets::_animationLODSettings` 를 읽습니다. */
         void                        setLODSettings( const AnimationLODSettings& settings );
         const AnimationLODSettings& getLODSettings() const { return _lodSettings; }
@@ -775,12 +775,11 @@ namespace sw
 
     private:
         AnimationMeshList                           _skeletalMeshList;
-        unordered_set<const SkeletalMeshComponent*> _uniqueSingletonRemoval; ///< 성분 목록에서 뺄 외톨이 유닛이다(`unregisterMesh` 이 모으고 `flushSingletonRemoval` 이 비운다)
-        AnimationComponentPartition                 _componentAll;           ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
-        AnimationComponentPartition                 _componentActive;        ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
-        AnimationOrderedList<IAnimationLODClient>   _lodClientList;          ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
-        vector<LODView>                             _listLODView;
-        LODView                                     _pendingLODView;             ///< 대기 뷰(`setPendingLODView`) — `_bHasPendingLODView` 일 때만 판정에 든다
+        unordered_set<const SkeletalMeshComponent*> _uniqueSingletonRemoval;     ///< 성분 목록에서 뺄 외톨이 유닛이다(`unregisterMesh` 이 모으고 `flushSingletonRemoval` 이 비운다)
+        AnimationComponentPartition                 _componentAll;               ///< 모든 유닛의 성분이다(평가 순서 — 외톨이 해제는 지름길로 뺀다)
+        AnimationComponentPartition                 _componentActive;            ///< 이번 프레임에 일하는 유닛의 성분별 구간이다(`collectActiveMeshes` 가 채운다). 단계를 처리하는 유닛 전부다
+        AnimationOrderedList<IAnimationLODClient>   _lodClientList;              ///< LOD 클라이언트(등록 순서 — 판정 · 예산 순서)
+        LODViewSet                                  _lodViews;                   ///< 판정에 쓰는 뷰들과 대기 뷰(`setLODViews` · `setPendingLODView`)
         vector<AnimationLODState>                   _listScratchLODState;        ///< 판정 중 클라이언트별 상태다(재사용)
         vector<AnimationBudgetItem>                 _listScratchBudgetItem;      ///< 예산 배분 입력(재사용)
         vector<AnimationDependencyEdge>             _listScratchEdge;            ///< 성분을 지을 때 모은 의존 간선이다(재사용)
@@ -813,7 +812,6 @@ namespace sw
         RequiredTableState                          _crowdSettingsState;  ///< 못 읽었으면 군중을 묶지 않는다
         uint8                                       _bLODApplied;         ///< 지난 프레임에 판정을 적용했다. 꺼질 때 한 번 되돌린다
         uint8                                       _bHasLODViewPosition; ///< 거리 LOD 기준점을 정했다
-        uint8                                       _bHasPendingLODView;  ///< 대기 뷰가 있다
 
     private:
         /** @brief LOD 클라이언트 등록의 구독입니다(목록이 O(1) 순서 보존 목록이라 `RegistrationList::addSubscribed` 가 아니다). 풀리면 `releaseLODClient` 가 불린다. 맨 끝 멤버라 먼저 사라져 남은 구독을 무효화한다. */

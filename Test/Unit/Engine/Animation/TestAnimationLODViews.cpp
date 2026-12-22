@@ -1,4 +1,4 @@
-// AnimationLODViewsTest — 애니메이션 LOD 의 뷰 입력: 뷰를 받은 뒤 뷰가 0 개인 프레임은 판정하지 않고 지난 등급을 둔다(메시 LOD · 텍스처 스트리밍과 같은 `LODView::hasViewToMeasure`, nogpu).
+// AnimationLODViewsTest — 애니메이션 LOD 의 뷰 입력: 뷰를 받은 뒤 뷰가 0 개인 프레임은 판정하지 않고 지난 등급을 둔다(메시 LOD · 텍스처 스트리밍과 같은 `LODViewSet::hasViewToMeasure`, nogpu).
 #include "pch.h"
 
 #include "Engine/Animation/Scene/AnimationLODState.h"
@@ -43,8 +43,10 @@ namespace
  */
 SW_TEST_CASE( AnimationLODViewsTest, EmptyViewListKeepsLastGrade )
 {
-    SW_REQUIRE_TRUE( LODView::hasViewToMeasure( 1, false ) && LODView::hasViewToMeasure( 0, true ) );
-    SW_REQUIRE_FALSE( LODView::hasViewToMeasure( 0, false ) );
+    LODViewSet views{};
+    SW_REQUIRE_FALSE( views.hasViewToMeasure() );
+    views._pendingView = test::LODTestView::make();
+    SW_REQUIRE_TRUE( views.hasViewToMeasure() ); // 대기 뷰만 있어도 잰다
 
     GameObjectManager   manager;
     AnimationSubsystem& animation = manager.getSubsystem<AnimationSubsystem>();
