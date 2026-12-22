@@ -12,6 +12,31 @@
     "_layerOnlyFolderNames": {
         "Foundation": "최상위 층(Source/Foundation)만 이 이름을 쓴다. 층 · 모듈의 바닥 폴더는 Base(Core/Base · Engine/Base · Game/Framework/Runtime/Base). include 경로 `Foundation/…` 가 두 자리를 가리키지 않게 한다(NamingCpp 층 낱말)"
     },
+    "_categoryRoots": [
+        "Source/Engine/",
+        "Source/Dev/Engine/",
+        "Test/Unit/Engine/",
+        "Test/Unit/Dev/Engine/"
+    ],
+    "_engineCategories": [
+        "Base",
+        "System",
+        "Data",
+        "Platform",
+        "Rendering",
+        "Animation",
+        "Audio",
+        "UI",
+        "Text",
+        "World",
+        "Gameplay",
+        "Diagnostics",
+        "Net"
+    ],
+    "_parallelFolderSuffixes": [
+        "Core",
+        "Notify"
+    ],
     "_componentFolderModel": [
         "Source/Engine/World/Object/Component/"
     ],

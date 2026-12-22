@@ -16,6 +16,7 @@ Scripts/lint/rules/folder_layout.py
   5. 구성이 빼는 폴더의 자리 표(`Config/Rules/Build/DevFolders.json` · `TargetFolders.json`)가 실제 폴더와 맞는다: `Source/` 의 `Dev/` · `Client/` · `Server/` · `Headless/` 는
      표가 연 자리에만 있고, 표의 줄은 있는 폴더를 가리킨다. CMake(`ExcludedSources.cmake`)는 같은 표로 빼는 정규식만 만든다. 표 밖 `Dev/` 를 배포가 조용히 짓지 않게
      커밋에서 막는다(구성마다 소스 트리 전체를 다시 훑지 않는다). 표 줄 검사는 저장소 전체 · 표를 고친 커밋 · `Source/` 에서 지운 파일이 있는 커밋에서 돈다.
+  6. `Engine`(과 `Dev/Engine` · 테스트 거울) 최상위에는 분류 폴더만, 형제 폴더 이름에 `Core` · `Notify` 를 붙인 평행 폴더 금지(`AnimationCore` 가 `Animation` 곁에 섰다).
 """
 
 from __future__ import annotations
@@ -143,6 +144,30 @@ def find_problems(list_path: list[str], table: dict) -> list[str]:
     return list_problem
 
 
+def find_category_problems(list_path: Sequence[str], table: Mapping[str, Any], folder_exists: Callable[[str], bool]) -> list[str]:
+    """`Engine`(과 거울) 최상위의 분류 밖 폴더, 그리고 형제 `X/` 곁의 `XCore/` · `XNotify/` 평행 폴더."""
+    categories = set(table["_engineCategories"])
+    suffixes = tuple(table["_parallelFolderSuffixes"])
+    set_configuration = {name for _, _, name in SOURCE_FOLDER_SECTIONS}   # `Client/` 같은 구성 폴더의 자리는 5 의 표가 본다
+    list_problem: list[str] = []
+    seen_folder: set[str] = set()
+    for relative in list_path:
+        parts = relative.split("/")
+        for index, folder in enumerate(parts[:-1]):
+            parent = "/".join(parts[:index]) + "/"
+            prefix = f"{parent}{folder}/"
+            if prefix in seen_folder:
+                continue
+            seen_folder.add(prefix)
+            if parent in table["_categoryRoots"] and folder not in categories and folder not in set_configuration:
+                list_problem.append(f"{prefix}: `Engine` 최상위에는 분류 폴더만 둔다 — {' · '.join(table['_engineCategories'])} 아래로 옮긴다(FolderLayout 2 절)")
+            for suffix in suffixes:
+                base = folder.removesuffix(suffix)
+                if base and base != folder and folder_exists(f"{parent}{base}"):
+                    list_problem.append(f"{prefix}: `{base}/` 곁의 평행 폴더다 — `{base}/{suffix}/` 로 넣는다(FolderLayout 2 절)")
+    return list_problem
+
+
 def find_named_folder(path: str, name: str) -> str | None:
     """@p path 의 첫 `<name>/` 폴더까지(`Source/A/Dev/B/x.h` → `Source/A/Dev/`). 더 깊은 같은 이름 폴더는 바깥 폴더를 따른다. 없으면 None."""
     index = f"/{path}".find(f"/{name}/")
@@ -243,6 +268,7 @@ class FolderLayoutRule(LintRule):
         map_old = read_staged_renames(self.root, scope) if list_path else {}
         list_problem = find_problems(scope.select(("Source",)), table) + compare_rows(found, baseline, list_path, map_old)
         list_problem += self.find_folder_table_problems(scope)
+        list_problem += find_category_problems(list_path, table, lambda folder: (self.root / folder).is_dir())
         if scope.whole_repo:
             list_problem += baseline.list_missing(set(scope.list_file))
         return list_problem + exceptions.list_problems(scope.whole_repo)
@@ -303,6 +329,13 @@ class FolderLayoutRule(LintRule):
         pending = {"Source/A/Loose.cpp": [("stem:Types", "s"), (NO_HEADER + "main-type", "m")], "Source/A/B.h": [("main-type", "b")]}
         assert resolve_header_rows(pending, lambda path: False)["Source/A/Loose.cpp"] == [("stem:Types", "s"), ("main-type", "m")]   # 짝 헤더 없음: 앞머리를 뗀다
         assert resolve_header_rows(pending, lambda path: True) == {"Source/A/Loose.cpp": [("stem:Types", "s")], "Source/A/B.h": [("main-type", "b")]}   # 짝 헤더 있음: 뺀다
+
+        category_table = {"_categoryRoots": ["Source/Engine/"], "_engineCategories": ["Animation"], "_parallelFolderSuffixes": ["Core", "Notify"]}
+        set_folder = {"Source/Engine/Animation", "Source/Kits/Online"}
+        list_category = find_category_problems(["Source/Engine/Animation/Core/a.h", "Source/Engine/a.h", "Source/Engine/Client/c.h", "Source/Kits/Online/OnlineCore/b.h"], category_table, set_folder.__contains__)
+        assert list_category == [], list_category   # 음성: 분류 폴더 · 뿌리의 파일 · 형제 `Online/` 이 없는 OnlineCore
+        list_category = find_category_problems(["Source/Engine/AnimationCore/a.h", "Source/Engine/Animation/b.h"], category_table, set_folder.__contains__)
+        assert [line.split(":")[0] for line in list_category] == ["Source/Engine/AnimationCore/"] * 2, list_category   # 양성: 분류 밖 · 평행 폴더
 
         assert find_named_folder("Source/A/Dev/B/Dev/x.h", "Dev") == "Source/A/Dev/" and find_named_folder("Source/A/Devices/x.h", "Dev") is None
         tables = {DEV_FOLDERS_FILE: {"_devFolderAllowed": {"Source/Dev/": "", "Source/Game/Samples/": ""}},
