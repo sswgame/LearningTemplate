@@ -23,36 +23,29 @@ namespace sw
         struct DynamicLibraryInternal
         {
 #if SW_WITH_DYNAMIC_MODULES
-    #if defined( SW_PLATFORM_WINDOWS )
-            /** @brief 이름이 @p pDLLName 인 DLL 이 로드돼 있으면 프로세스 끝까지 언로드되지 않게 고정합니다. 고정했으면 true 를 반환합니다. */
-            static bool pinLoadedModule( const utf8* pDLLName ) { return DynamicLibraryView::findLoadedAndPin( pDLLName ).isValid(); }
-    #endif
-
-            /** @brief 라이브러리 @p pHandle 이 import 하는 라이브러리 중 지금 로드된 것을 프로세스 끝까지 언로드되지 않게 고정하고, 고정한 수를 반환합니다. 아직 로드되지 않은 것은 로드하지 않는다. */
-            static uint32 pinDependencies( [[maybe_unused]] void* pHandle )
+            /** @brief 라이브러리 @p pHandle 이 import 하는 라이브러리 중 지금 로드된 것을 프로세스 끝까지 언로드되지 않게 고정합니다. 아직 로드되지 않은 것은 로드하지 않는다. */
+            static void pinDependencies( [[maybe_unused]] void* pHandle )
             {
-                uint32 pinnedCount{ 0 };
     #if defined( SW_PLATFORM_WINDOWS )
                 // Windows 의 모듈 핸들은 라이브러리의 기준 주소다.
                 const uint8*            pBase = static_cast<const uint8*>( pHandle );
                 const IMAGE_NT_HEADERS* pNt   = static_cast<const IMAGE_NT_HEADERS*>( DynamicLibrary::findImageNtHeaders( pHandle ) );
                 if ( pNt == nullptr )
-                    return 0;
+                    return;
 
                 const IMAGE_DATA_DIRECTORY& importDir = pNt->OptionalHeader.DataDirectory[IMAGE_DIRECTORY_ENTRY_IMPORT];
                 if ( importDir.VirtualAddress != 0 )
                 {
                     for ( const IMAGE_IMPORT_DESCRIPTOR* pDesc = reinterpret_cast<const IMAGE_IMPORT_DESCRIPTOR*>( pBase + importDir.VirtualAddress ); pDesc->Name != 0; ++pDesc )
                     {
-                        if ( pinLoadedModule( reinterpret_cast<const utf8*>( pBase + pDesc->Name ) ) )
-                            ++pinnedCount;
+                        (void)DynamicLibraryView::findLoadedAndPin( reinterpret_cast<const utf8*>( pBase + pDesc->Name ) );
                     }
                 }
     #elif defined( SW_PLATFORM_LINUX )
                 struct link_map* pLinkMap            = nullptr;
                 const bool       bLinkMapUnavailable = dlinfo( pHandle, RTLD_DI_LINKMAP, &pLinkMap ) != 0 || pLinkMap == nullptr || pLinkMap->l_ld == nullptr;
                 if ( bLinkMapUnavailable )
-                    return 0;
+                    return;
 
                 uintptr_t stringTable{ 0 };
                 for ( const ElfW( Dyn )* pEntry = pLinkMap->l_ld; pEntry->d_tag != DT_NULL; ++pEntry )
@@ -61,7 +54,7 @@ namespace sw
                         stringTable = static_cast<uintptr_t>( pEntry->d_un.d_ptr );
                 }
                 if ( stringTable == 0 )
-                    return 0;
+                    return;
                 // glibc 는 동적 섹션의 주소 필드를 적재 주소로 고쳐 두지만, 동적 섹션이 읽기 전용이면 파일 기준 값 그대로다.
                 if ( stringTable < static_cast<uintptr_t>( pLinkMap->l_addr ) )
                     stringTable += static_cast<uintptr_t>( pLinkMap->l_addr );
@@ -70,20 +63,14 @@ namespace sw
                 {
                     if ( pEntry->d_tag != DT_NEEDED )
                         continue;
-                    // NOLOAD 는 이미 로드된 것만 찾는다(SONAME 으로 맞춘다). NODELETE 는 그 라이브러리를 프로세스 끝까지 남긴다. 찾느라 늘린 참조는 바로 돌려준다.
-                    const utf8* pName       = reinterpret_cast<const utf8*>( stringTable + static_cast<uintptr_t>( pEntry->d_un.d_val ) );
-                    void*       pDependency = dlopen( pName, RTLD_LAZY | RTLD_NOLOAD | RTLD_NODELETE );
-                    if ( pDependency == nullptr )
-                        continue;
-                    dlclose( pDependency );
-                    ++pinnedCount;
+                    // SONAME 으로 맞춘다.
+                    (void)DynamicLibraryView::findLoadedAndPin( reinterpret_cast<const utf8*>( stringTable + static_cast<uintptr_t>( pEntry->d_un.d_val ) ) );
                 }
     #elif defined( SW_PLATFORM_ANDROID ) || defined( SW_PLATFORM_WEB )
                     // 배포 모듈은 정적으로 묶인다. 고정할 의존 라이브러리가 없다(bionic 에는 dlinfo 도 없다).
     #else
         #error "Unsupported platform"
     #endif
-                return pinnedCount;
             }
 #endif // SW_WITH_DYNAMIC_MODULES
         };
@@ -324,7 +311,7 @@ namespace sw
         if ( _pOSHandle == nullptr )
             return false;
         // 이 라이브러리가 끌어온 의존 라이브러리가 함께 언로드되지 않게 한다. 그 라이브러리를 가리키는 등록은 여기서 뗄 수 없다.
-        (void)DynamicLibraryInternal::pinDependencies( _pOSHandle );
+        DynamicLibraryInternal::pinDependencies( _pOSHandle );
         reset();
         return true;
     }
