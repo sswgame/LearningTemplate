@@ -22,4 +22,10 @@ namespace sw
         Draw,
         Fled ///< 플레이어가 도망쳐 끝났다(턴제 전투)
     };
+
+    /** @brief 판이 끝났는데 이기지 못했으면 true 입니다(지기 · 비기기 · 도망). HUD 가 진 글을 보일 조건입니다. */
+    constexpr bool isEndedWithoutWin( MatchResult result )
+    {
+        return result != MatchResult::Ongoing && result != MatchResult::Win;
+    }
 } // namespace sw
