@@ -109,8 +109,7 @@ namespace sw
 {
     const NetObjectState* NetSnapshot::findNetObject( uint32 netObjectID ) const
     {
-        const auto netObjectIter = std::lower_bound( _listNetObject.begin(), _listNetObject.end(), netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
-        return netObjectIter != _listNetObject.end() && netObjectIter->_netObjectID == netObjectID ? &*netObjectIter : nullptr;
+        return VectorUtil::findSortedBy<&NetObjectState::_netObjectID>( _listNetObject, netObjectID );
     }
 
     void NetSnapshot::sortNetObjects()
@@ -120,8 +119,7 @@ namespace sw
 
     const NetSentObject* NetSentSnapshot::findNetObject( uint32 netObjectID ) const
     {
-        const auto netObjectIter = std::lower_bound( _listNetObject.begin(), _listNetObject.end(), netObjectID, Ascending<&NetSentObject::_netObjectID>{} );
-        return netObjectIter != _listNetObject.end() && netObjectIter->_netObjectID == netObjectID ? &*netObjectIter : nullptr;
+        return VectorUtil::findSortedBy<&NetSentObject::_netObjectID>( _listNetObject, netObjectID );
     }
 
     void NetSnapshot::updateChunkRevision( NetObjectState& inoutNetObject, NetObjectState* pPrevious )

@@ -514,9 +514,7 @@ namespace sw
 
     const GameStateSnapshot::CapturedState* GameStateSnapshot::findCapturedState( uint64 objectID ) const
     {
-        const auto found = std::lower_bound( _listCapturedState.begin(), _listCapturedState.end(), objectID, []( const CapturedState& state, uint64 id )
-        { return state._objectID < id; } );
-        return ( found != _listCapturedState.end() && found->_objectID == objectID ) ? &*found : nullptr;
+        return VectorUtil::findSortedBy<&CapturedState::_objectID>( _listCapturedState, objectID );
     }
 
     bool GameStateSnapshot::writeEnvelope( SerializePurpose purpose, const TypeInfo* pStateType, const void* pStateInstance, float64 playTime, const vector<uint8>& minigameBytes,

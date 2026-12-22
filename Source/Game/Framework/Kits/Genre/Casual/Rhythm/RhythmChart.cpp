@@ -37,8 +37,7 @@ namespace sw
             /** @brief `_beat` 가 @p beat 보다 작은 점의 수를 반환합니다(이분 탐색). */
             static size_t countPointsBeforeBeat( const vector<RhythmTimingPoint>& listPoint, float32 beat )
             {
-                const auto found = std::lower_bound( listPoint.begin(), listPoint.end(), beat, []( const RhythmTimingPoint& point, float32 value )
-                { return point._beat < value; } );
+                const auto found = VectorUtil::lowerBoundBy<&RhythmTimingPoint::_beat>( listPoint, beat );
                 return static_cast<size_t>( found - listPoint.begin() );
             }
 

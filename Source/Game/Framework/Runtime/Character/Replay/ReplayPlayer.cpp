@@ -3,6 +3,7 @@
 #include "Game/Framework/Runtime/Character/Replay/ReplayPlayer.h"
 
 #include "Core/Algorithm/CompareUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Serialization/ByteReader.h"
@@ -375,10 +376,8 @@ namespace sw
     {
         const uint32 tick = _pWorld->getTick();
         // 기록이 이 틱에 키로 돌아갔으면(로컬 킬캠 복귀) 재생도 같은 키로 돌아간다. 기록 밖에서 바뀐 상태와 복원이 남긴 차이가 그 키에 들어 있다.
-        const auto restore      = std::lower_bound( _listRestore.begin(), _listRestore.end(), tick, []( const KeyEntry& entry, uint32 value )
-             { return entry._tick < value; } );
-        const bool bRestoreTick = restore != _listRestore.end() && restore->_tick == tick;
-        if ( bRestoreTick && _pWorld->restoreKey( tick, _pFile->getChunks()[restore->_chunkIndex]._bytes ) == false )
+        const KeyEntry* const pRestore = VectorUtil::findSortedBy<&KeyEntry::_tick>( _listRestore, tick );
+        if ( pRestore != nullptr && _pWorld->restoreKey( tick, _pFile->getChunks()[pRestore->_chunkIndex]._bytes ) == false )
         {
             SW_LOG_ERROR_ID( "ReplayPlayer.KeyNotRestored", "Replay player: the world could not restore the key snapshot of tick %# where the recording returned to it - playback stops here", tick );
             _divergedTick = tick;
@@ -388,14 +387,12 @@ namespace sw
         }
         // `open` 이 키를 기록한 틱 안으로 묶었으므로 `_firstTick <= tick` 이고, 부르는 쪽이 `tick < _endTick` 을 지킨다.
         SW_ASSERT( tick >= _firstTick && tick - _firstTick < _listDelta.size() );
-        const uint64 replayed      = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
-        const auto   found         = std::lower_bound( _listHash.begin(), _listHash.end(), tick, []( const HashEntry& entry, uint32 value )
-                  { return entry._tick < value; } );
-        const bool   bHashRecorded = found != _listHash.end() && found->_tick == tick;
-        if ( bHashRecorded && replayed != found->_hash )
+        const uint64           replayed  = _pWorld->stepReplayTick( _listDelta[tick - _firstTick] );
+        const HashEntry* const pRecorded = VectorUtil::findSortedBy<&HashEntry::_tick>( _listHash, tick );
+        if ( pRecorded != nullptr && replayed != pRecorded->_hash )
         {
             describeDivergedObjects( tick );
-            SW_LOG_ERROR_ID( "Replay.Diverged", "Replay diverged at tick %#: recorded state hash %# and replayed %#, differing objects: %# - playback stops here", tick, found->_hash, replayed,
+            SW_LOG_ERROR_ID( "Replay.Diverged", "Replay diverged at tick %#: recorded state hash %# and replayed %#, differing objects: %# - playback stops here", tick, pRecorded->_hash, replayed,
                              _divergedObjects.c_str() );
             _divergedTick = tick;
             _bDiverged    = SW_TRUE;

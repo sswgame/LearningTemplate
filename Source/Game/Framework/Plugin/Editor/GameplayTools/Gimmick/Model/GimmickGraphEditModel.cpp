@@ -42,11 +42,10 @@ namespace sw::editor
             template <typename TElement>
             static optional<uint32> findByGraphID( const vector<TElement>& list, const uint32 graphID )
             {
-                const auto iter = std::lower_bound( list.begin(), list.end(), graphID, []( const TElement& element, uint32 value )
-                { return element._graphID < value; } );
-                if ( iter == list.end() || iter->_graphID != graphID )
+                const TElement* const pElement = VectorUtil::findSortedBy<&TElement::_graphID>( list, graphID );
+                if ( pElement == nullptr )
                     return nullopt;
-                return static_cast<uint32>( iter - list.begin() );
+                return static_cast<uint32>( pElement - list.data() );
             }
 
             /** @brief 매개변수 이름 목록에서 @p name 의 자리입니다(대소문자 무시). */

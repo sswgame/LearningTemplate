@@ -503,9 +503,9 @@ namespace sw
         _pPolicy->collectWokenNetObjects( _listWokenScratch );
         for ( const uint32 netObjectID : _listWokenScratch )
         {
-            const auto netObjectIt = std::lower_bound( listWorld.begin(), listWorld.end(), netObjectID, Ascending<&NetObjectState::_netObjectID>{} );
-            if ( netObjectIt != listWorld.end() && netObjectIt->_netObjectID == netObjectID )
-                netObjectIt->_wakeTick = _world._tick;
+            NetObjectState* const pNetObject = VectorUtil::findSortedBy<&NetObjectState::_netObjectID>( listWorld, netObjectID );
+            if ( pNetObject != nullptr )
+                pNetObject->_wakeTick = _world._tick;
         }
         // 연결마다 묻는 후보는 깨어 있는 복제 객체다 — 연결당 평가가 월드 크기가 아니라 깨어 있는 수에 비례한다.
         _listAwakeIndex.clear();

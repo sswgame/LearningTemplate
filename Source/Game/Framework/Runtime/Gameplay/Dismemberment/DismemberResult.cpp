@@ -2,6 +2,8 @@
 
 #include "Game/Framework/Runtime/Gameplay/Dismemberment/DismemberResult.h"
 
+#include "Core/Algorithm/VectorUtil.h"
+
 #include "Engine/Character/Fit/AppearanceGeometry.h"
 
 namespace sw
@@ -20,8 +22,7 @@ namespace sw
             for ( uint32 vertex = 0; vertex < piece.getVertexCount(); ++vertex )
             {
                 const float3& position = piece._listPosition[vertex];
-                const auto    first    = std::lower_bound( listSeamPositionByX.begin(), listSeamPositionByX.end(), position._x - kSeamDistance, []( const float3& seam, float32 x )
-                      { return seam._x < x; } );
+                const auto    first    = VectorUtil::lowerBoundBy<&float3::_x>( listSeamPositionByX, position._x - kSeamDistance );
                 for ( auto seam = first; seam != listSeamPositionByX.end() && seam->_x <= position._x + kSeamDistance; ++seam )
                 {
                     if ( float3::getDistanceSquared( position, *seam ) <= kSeamDistance * kSeamDistance )

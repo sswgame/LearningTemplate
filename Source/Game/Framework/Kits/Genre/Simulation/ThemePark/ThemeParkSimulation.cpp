@@ -40,8 +40,7 @@ namespace sw
             template <typename TList>
             [[nodiscard]] static auto lowerBoundGuest( TList& listGuest, uint32 guestID )
             {
-                return std::lower_bound( listGuest.begin(), listGuest.end(), guestID, []( const ParkGuest& guest, uint32 id )
-                { return guest._id < id; } );
+                return VectorUtil::lowerBoundBy<&ParkGuest::_id>( listGuest, guestID );
             }
 
             [[nodiscard]] static bool isGuestListValid( const vector<uint32>& listGuestID, const vector<ParkGuest>& listGuest, int32 rideIndex, ParkGuestState state, vector<uint8>& inoutListListed )
