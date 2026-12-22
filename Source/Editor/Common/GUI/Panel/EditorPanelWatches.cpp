@@ -5,6 +5,8 @@
  */
 #include "pch.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+
 #include "Dev/Engine/Automation/AutomationWatchRegistry.h"
 
 #include "Editor/Common/GUI/Panel/EditorDocumentPanelBase.h"
@@ -59,16 +61,8 @@ namespace sw::editor
                 outValue.setText( "no editor context" );
                 return false;
             }
-            bool bFound = false;
-            for ( const EditorPanelEntry& entry : pPanels->getPanels() )
-            {
-                if ( string_view{ entry._id } == query._key )
-                {
-                    bFound = true;
-                    break;
-                }
-            }
-            outValue.setNumber( bFound );
+            outValue.setNumber( ContainerUtil::containsIf( pPanels->getPanels(), [&query]( const EditorPanelEntry& entry )
+            { return string_view{ entry._id } == query._key; } ) );
             return true;
         }
     } // namespace

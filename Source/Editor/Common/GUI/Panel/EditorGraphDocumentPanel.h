@@ -29,6 +29,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
 #include "Core/Log/Logger.h"
@@ -411,24 +412,20 @@ namespace sw::editor
         {
             if ( pieces._listNode.empty() )
                 return;
-            vector<std::pair<uint32, uint32>> listIDMap;
-            uint32                            newNodeID = nextNodeID();
+            unordered_map<uint32, uint32> mapNewID; // 링크마다 옛 id 를 선형으로 찾으면 붙여 넣기가 N^2 이다(`copyGraphNodes` 와 같다)
+            uint32                        newNodeID = nextNodeID();
             for ( NodeType& node : pieces._listNode )
             {
-                listIDMap.emplace_back( node._id, newNodeID );
+                mapNewID.emplace( node._id, newNodeID );
                 node._id       = newNodeID++;
                 node._position = node._position + offset;
                 placeNodeOnNextDraw( node._id, node._position );
                 _graph._listNode.push_back( node );
             }
-            const auto mapID = [&listIDMap]( uint32 oldID ) -> uint32
+            const auto mapID = [&mapNewID]( uint32 oldID ) -> uint32
             {
-                for ( const std::pair<uint32, uint32>& entry : listIDMap )
-                {
-                    if ( entry.first == oldID )
-                        return entry.second;
-                }
-                return 0;
+                const auto iter = mapNewID.find( oldID );
+                return iter != mapNewID.end() ? iter->second : 0;
             };
             uint32 newLinkID = nextLinkID();
             for ( LinkType& link : pieces._listLink )
