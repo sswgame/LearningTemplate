@@ -291,7 +291,7 @@ namespace sw
         /** @brief 스켈레톤을 경로에서 다시 읽습니다. 경로가 비어 있고 코드가 정한 스켈레톤이 있으면 그대로 둡니다. */
         void resolveSkeleton();
         /** @brief 스켈레톤을 바꾸고 포즈 버퍼를 맞춥니다(nullptr 이면 암묵 스켈레톤). */
-        void assignSkeleton( const shared_ptr<const Skeleton>& skeleton );
+        void assignSkeleton( shared_ptr<const Skeleton> skeleton );
         /**
          * @brief 지금 메시로 스킨 원본(`_skinSourceMesh`)을 정합니다. 스킨 메시면 원본으로 삼고, 스킨 없는 모프 메시는 본 하나의 스킨 원본으로 바꿉니다.
          * @details 메시가 없거나 고정 메시면 원본을 놓습니다. 옛 원본이 남으면 군중 묶음 · 혼자 그리기가 그것을 다시 걸어 읽던 로드를 지운다. VAT 메시는 원본에서 구운 것이라 원본을 둔다.

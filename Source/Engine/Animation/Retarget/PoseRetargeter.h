@@ -104,9 +104,6 @@ namespace sw
             uint32         _sourceEnd{ 0 };
         };
 
-        /** @brief 짝을 대상 본 순서로 세울 때의 비교입니다. */
-        static bool isPairBefore( const BonePair& lhs, const BonePair& rhs ) { return lhs._target < rhs._target; }
-
         /** @brief 사슬 본마다 레퍼런스 포즈에서 사슬을 따라 잰 길이 비율(첫 본 0 · 끝 본 1)입니다. 길이가 없는 사슬(본 하나)은 모두 0 입니다. */
         [[nodiscard]] static vector<float32> makeChainParameters( RigPoseBuffer& buffer, const vector<uint32>& listChainBone );
         /** @brief 사슬의 원본 · 대상 본을 짝지어 더하고(대상 본마다 길이 비율이 가장 가까운 원본 본) IK 사슬을 모읍니다. 본을 못 찾으면 오류를 남기고 false 입니다. */

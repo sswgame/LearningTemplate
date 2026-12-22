@@ -218,12 +218,7 @@ namespace sw
         for ( size_t index = 1; index < outListBone.size(); ++index )
         {
             // 사슬은 각 본이 다음 본의 조상이어야 한다(사이에 본이 끼어도 된다. 예를 들어 팔뚝, 손목, 손 순서다).
-            int32 current = static_cast<int32>( outListBone[index] );
-            while ( current >= 0 && current != static_cast<int32>( outListBone[index - 1] ) )
-            {
-                current = _pSkeleton->getBone( static_cast<uint32>( current ) )._parentIndex;
-            }
-            if ( current < 0 )
+            if ( _pSkeleton->hasAncestor( outListBone[index], outListBone[index - 1] ) == false )
             {
                 SW_LOG_ERROR_ID( "Rig.RigChainBoneNot", "Rig '%#': chain bone '%#' is not a descendant of '%#'", _label, listName[index].c_str(), listName[index - 1].c_str() );
                 return false;

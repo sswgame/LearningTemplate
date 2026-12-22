@@ -467,6 +467,7 @@ namespace sw
         , _instanceCubeCount{ 0 }
         , _listMeshVariant{}
         , _churnCursor{ 0 }
+        , _listTransformWrite{}
         , _keyLight{}
         , _listBenchExtra{}
         , _glassMaterial{ nullptr }

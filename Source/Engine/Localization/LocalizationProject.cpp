@@ -33,9 +33,6 @@ namespace sw
             /** @brief 문서 읽기 오류의 로그 id 입니다. 공개 읽기는 오류를 모두 모아 `ValidationContext::toExpected` 로 돌려준다. */
             static constexpr const utf8* kLogID = "Localization.InvalidDocument";
 
-            /** @brief 목록 원소 요소의 이름입니다. */
-            static constexpr const utf8* kItemTag = "item";
-
             /** @brief 문서 머리의 속성(`culture`)과 자식(`entries`) 이름입니다. */
             static constexpr const utf8* kEntriesTag = "entries";
             static constexpr const utf8* kEntryTag   = "entry";
@@ -75,7 +72,7 @@ namespace sw
             [[nodiscard]] static bool readStringList( const XMLSourceText& source, const XMLNode& listNode, vector<string>& outList, ValidationContext& context )
             {
                 using Element                          = XMLElementRow<vector<string>>;
-                static constexpr Element kArrElement[] = { Element::of<&readItem>( kItemTag ) };
+                static constexpr Element kArrElement[] = { Element::of<&readItem>( kXMLItemTag ) };
                 outList.clear();
                 return XMLElementReadResult::readChildren( outList, listNode, context, kArrElement, source ).isClean();
             }
@@ -103,7 +100,7 @@ namespace sw
                 const XMLNode listNode = parent.appendChild( pName );
                 for ( const string& value : listValue )
                 {
-                    (void)listNode.appendChild( "item", string_view{ value } );
+                    (void)listNode.appendChild( kXMLItemTag, string_view{ value } );
                 }
             }
 

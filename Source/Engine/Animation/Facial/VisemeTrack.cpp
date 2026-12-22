@@ -381,7 +381,7 @@ namespace sw
         const XMLNode visemes = root.appendChild( "_listViseme" );
         for ( const hashed_string& name : _listViseme )
         {
-            (void)visemes.appendChild( "item", string_view{ name.c_str() } );
+            (void)visemes.appendChild( kXMLItemTag, string_view{ name.c_str() } );
         }
         const XMLNode   frames      = root.appendChild( "_listFrame" );
         const uint32    visemeCount = getVisemeCount();

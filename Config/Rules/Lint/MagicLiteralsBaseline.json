@@ -225,7 +225,6 @@
     "Source/Editor/Viewport/TerrainBrushTool.cpp": {"float": 6, "integer": 1},
     "Source/Editor/Viewport/ViewportInputOverlay.cpp": {"float": 31, "integer": 1},
     "Source/Engine/Animation/Codec/ACL/ACLAnimationCodec.cpp": {"integer": 1},
-    "Source/Engine/Animation/Codec/IAnimationCodec.cpp": {"integer": 1},
     "Source/Engine/Animation/Codec/IAnimationCodec.h": {"integer": 2},
     "Source/Engine/Animation/Component/MotionWarpingComponent.cpp": {"float": 1},
     "Source/Engine/Animation/Facial/LiveLinkFaceLayout.cpp": {"integer": 1},

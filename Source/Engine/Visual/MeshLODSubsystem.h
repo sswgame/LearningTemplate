@@ -55,7 +55,7 @@ namespace sw
         /** @brief 곧 볼 시점(대기 뷰)을 넣습니다. 풀 때까지 그 시점의 화면 크기도 본다. */
         void setPendingView( const LODView& view );
         void clearPendingView();
-        bool hasPendingView() const { return _bHasPendingView == SW_TRUE; }
+        bool hasPendingView() const { return _views._pendingView.has_value(); }
         /**
          * @brief 이번 프레임의 단계를 GPU 컬링이 아니라 CPU(`update`)가 골라야 하면 true 입니다 — 단계를 고정했거나(`setForcedLOD`), 대기 뷰(컷 준비)가 있거나, 뷰가 없다.
          * @details GPU 인스턴스 LOD(`GPUSceneBuilder` 의 LOD 그룹)는 렌더가 그린 뷰의 화면 오차로만 고른다. 고정 단계 · 대기 뷰 · 뷰 없음은 그 뷰들이 모르는 입력이라 CPU 선택이 맡는다.
@@ -73,10 +73,10 @@ namespace sw
          */
         void setGPUSelectionActive( bool bActive ) { _bGPUSelectionActive = bActive ? SW_TRUE : SW_FALSE; }
         /**
-         * @brief 화면 오차를 잴 뷰(이번 프레임 뷰 또는 대기 뷰)가 있으면 true 입니다(`LODView::hasViewToMeasure`). LOD 고르기와 텍스처 스트리밍의 화면 크기 기록이 이것을 본다.
+         * @brief 화면 오차를 잴 뷰(이번 프레임 뷰 또는 대기 뷰)가 있으면 true 입니다(`LODViewSet::hasViewToMeasure`). LOD 고르기와 텍스처 스트리밍의 화면 크기 기록이 이것을 본다.
          * @details 빈 뷰 목록(카메라를 지운 프레임 · 씬을 바꾸는 사이)도 "뷰 없음" 이다 — 받았다고 치면 모든 허용 오차가 무한이라 메시가 가장 거친 단계로, 텍스처가 작은 밉으로 간다.
          */
-        bool hasViews() const { return LODView::hasViewToMeasure( _listView.size(), _bHasPendingView == SW_TRUE ); }
+        bool hasViews() const { return _views.hasViewToMeasure(); }
         /** @brief 컴포넌트의 경계 구를 모든 뷰(대기 뷰 포함)에서 본 가장 큰 화면 크기입니다. 어느 뷰에도 없으면 0 입니다(텍스처 밉 요청 우선순위도 이것을 쓴다). */
         float32 computeScreenSize( const MeshComponent& component ) const;
         /**
@@ -144,14 +144,12 @@ namespace sw
 
     private:
         GameObjectManager&          _manager;
-        vector<LODView>             _listView;
+        LODViewSet                  _views;
         vector<MeshComponent*>      _listPrimitive;         ///< 이번 프레임 LOD 목록의 사본(재사용). 레지스트리의 집합은 번호로 집을 수 없어 워커가 칸 번호로 나눠 읽게 옮겨 둔다
         vector<LODPick>             _listPickedLOD;         ///< LOD 목록과 같은 순서로 이번 프레임에 고른 단계(재사용). 워커는 자기 칸에만 쓰고 적용은 게임 스레드가 차례로 한다
         vector<SkinBudgetCandidate> _listSkinCandidate;     ///< 스킨 예산 후보(재사용)
         vector<uint32>              _listSkinCandidatePick; ///< 후보마다 `_listPickedLOD` 의 칸 번호(재사용)
-        LODView                     _pendingView;
-        int32                       _forcedLOD;           ///< 씬 단위로 고정한 단계(`kPickByScreenError` = 화면 오차로 고른다)
-        uint8                       _bHasPendingView;     ///< 대기 뷰가 있다
-        uint8                       _bGPUSelectionActive; ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
+        int32                       _forcedLOD;             ///< 씬 단위로 고정한 단계(`kPickByScreenError` = 화면 오차로 고른다)
+        uint8                       _bGPUSelectionActive;   ///< GPU 컬링이 단계를 고르는 중이다(`setGPUSelectionActive`)
     };
 } // namespace sw

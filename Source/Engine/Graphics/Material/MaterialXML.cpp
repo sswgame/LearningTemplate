@@ -39,7 +39,7 @@ namespace sw
             [[nodiscard]] static bool parseEnumEntries( XMLNode parent, string_view sourceName, vector<MaterialEnumEntry>& outListEntry )
             {
                 outListEntry.clear();
-                for ( const XMLNode item : parent.findChild( "_enumEntries" ).children( "item" ) )
+                for ( const XMLNode item : parent.findChild( "_enumEntries" ).children( kXMLItemTag ) )
                 {
                     auto [params, bParamsRead] = XMLFields::readPropertiesAndReport<MaterialEnumEntryParams>( item, sourceName );
                     if ( bParamsRead == false )
@@ -53,7 +53,7 @@ namespace sw
             static void parseStringListItems( XMLNode list, vector<string>& outListItem )
             {
                 outListItem.clear();
-                for ( const XMLNode item : list.children( "item" ) )
+                for ( const XMLNode item : list.children( kXMLItemTag ) )
                 {
                     const string_view itemText = item.getText() != nullptr ? StringUtil::trim( item.getText() ) : string_view{};
                     if ( itemText.empty() == false )
@@ -68,7 +68,7 @@ namespace sw
                 XMLNode list = parent.appendChild( pTag );
                 for ( const string& valueString : listValue )
                 {
-                    XMLNode item = list.appendChild( "item" );
+                    XMLNode item = list.appendChild( kXMLItemTag );
                     item.setValue( valueString );
                 }
             }
@@ -172,7 +172,7 @@ namespace sw
         XMLNode switches = permutationsNode.findChild( "_staticSwitches" );
         if ( switches.isValid() )
         {
-            for ( const XMLNode item : switches.children( "item" ) )
+            for ( const XMLNode item : switches.children( kXMLItemTag ) )
             {
                 auto [entry, bEntryRead] = XMLFields::readPropertiesAndReport<MaterialStaticSwitch>( item, sourceName );
                 if ( bEntryRead == false )
@@ -184,7 +184,7 @@ namespace sw
         XMLNode multiCompileNode = permutationsNode.findChild( "_multiCompiles" );
         if ( multiCompileNode.isValid() )
         {
-            for ( const XMLNode item : multiCompileNode.children( "item" ) )
+            for ( const XMLNode item : multiCompileNode.children( kXMLItemTag ) )
             {
                 auto [multiCompile, bMultiCompileRead] = XMLFields::readPropertiesAndReport<MaterialMultiCompile>( item, sourceName );
                 if ( bMultiCompileRead == false )
@@ -209,7 +209,7 @@ namespace sw
             XMLNode list = node.appendChild( "_staticSwitches" );
             for ( const MaterialStaticSwitch& entry : permutationsNode._listStaticSwitch )
             {
-                XMLFields::writeEveryField( list.appendChild( "item" ), entry );
+                XMLFields::writeEveryField( list.appendChild( kXMLItemTag ), entry );
             }
         }
 
@@ -218,7 +218,7 @@ namespace sw
             XMLNode list = node.appendChild( "_multiCompiles" );
             for ( const MaterialMultiCompile& mc : permutationsNode._listMultiCompile )
             {
-                XMLNode item = list.appendChild( "item" );
+                XMLNode item = list.appendChild( kXMLItemTag );
                 XMLFields::writeEveryField( item, mc );
                 MaterialXMLInternal::appendMaterialStringList( item, "_options", mc._listOption );
             }

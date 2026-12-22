@@ -75,7 +75,7 @@ namespace sw
         [[nodiscard]] bool requestMatch( const MinigameDefinition& definition ) override;
         [[nodiscard]] bool isLocalPlayer( const GameObject& activator ) const override;
 
-        // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlinePeople.cpp` 다.
+        // 허브 사람들 — 친구(소셜 키트)와 거래(거래 키트). 개발 명령은 `Dev/OnlinePeopleWatches.cpp` 다.
         /** @brief 친구 목록 모델입니다 — 게임이 게임 범위에 걸어 친구 화면(`social.friendlist`)이 빌린다. 세션의 친구 클라이언트가 서면 `update` 가 붙인다. */
         FriendList&       getFriends() { return _friends; }
         const FriendList& getFriends() const { return _friends; }

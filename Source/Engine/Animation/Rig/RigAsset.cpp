@@ -111,22 +111,8 @@ namespace sw
 
     RigAsset::~RigAsset() = default;
 
-    RigAsset::RigAsset( RigAsset&& other ) noexcept
-        : _listTarget{ std::move( other._listTarget ) }
-        , _listNode{ std::move( other._listNode ) }
-        , _contentID{ std::move( other._contentID ) }
-        , _bPlanar{ other._bPlanar }
-    {
-    }
-
-    RigAsset& RigAsset::operator=( RigAsset&& other ) noexcept
-    {
-        _listTarget = std::move( other._listTarget );
-        _listNode   = std::move( other._listNode );
-        _contentID  = std::move( other._contentID );
-        _bPlanar    = other._bPlanar;
-        return *this;
-    }
+    RigAsset::RigAsset( RigAsset&& ) noexcept            = default;
+    RigAsset& RigAsset::operator=( RigAsset&& ) noexcept = default;
 
     void RigAsset::clear()
     {
@@ -280,13 +266,10 @@ namespace sw
         bOk      = reader.finish() && bOk;
         if ( bOk == false )
             return false;
-        for ( const unique_ptr<RigNode>& existing : _listNode )
+        if ( VectorUtil::findBy<&RigNode::getName>( _listNode, node->getName() ) != nullptr )
         {
-            if ( existing->getName() == node->getName() )
-            {
-                issues.addError( "RigAsset.RigDuplicateNodeName", "duplicate node name '%#'", node->getName().c_str() );
-                return false;
-            }
+            issues.addError( "RigAsset.RigDuplicateNodeName", "duplicate node name '%#'", node->getName().c_str() );
+            return false;
         }
         _listNode.push_back( std::move( node ) );
         return true;

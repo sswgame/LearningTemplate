@@ -56,30 +56,27 @@ namespace sw
 
     MeshLODSubsystem::MeshLODSubsystem( GameObjectManager& manager )
         : _manager{ manager }
-        , _listView{}
+        , _views{}
         , _listPrimitive{}
         , _listPickedLOD{}
-        , _pendingView{}
         , _forcedLOD{ kPickByScreenError }
-        , _bHasPendingView{ SW_FALSE }
         , _bGPUSelectionActive{ SW_FALSE }
     {
     }
 
     void MeshLODSubsystem::setViews( const vector<LODView>& listView )
     {
-        _listView = listView;
+        _views._listView = listView;
     }
 
     void MeshLODSubsystem::setPendingView( const LODView& view )
     {
-        _pendingView     = view;
-        _bHasPendingView = SW_TRUE;
+        _views._pendingView = view;
     }
 
     void MeshLODSubsystem::clearPendingView()
     {
-        _bHasPendingView = SW_FALSE;
+        _views._pendingView.reset();
     }
 
     uint32 MeshLODSubsystem::selectNextLOD( const Mesh& mesh, float32 allowedError, uint32 currentLOD )
@@ -99,7 +96,7 @@ namespace sw
 
     bool MeshLODSubsystem::needsCPUSelection() const
     {
-        return _forcedLOD >= 0 || _bHasPendingView == SW_TRUE || hasViews() == false;
+        return _forcedLOD >= 0 || hasPendingView() || hasViews() == false;
     }
 
     optional<float32> MeshLODSubsystem::computeAllowedError( const MeshComponent& component ) const
@@ -111,14 +108,7 @@ namespace sw
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
         // 가장 엄한 뷰(허용이 가장 작은 뷰)가 단계를 정한다. 단계 오차는 메시 공간이라 월드 허용을 최대 축 스케일로 나눈다(GPU 컬링과 같다).
-        const float32 errorNDC = MeshLODSettings::getDefault().computeErrorNDC();
-        float32       allowed  = MathUtil::kMaxFloat;
-        for ( const LODView& view : _listView )
-        {
-            allowed = MathUtil::min( allowed, LODView::computeAllowedError( view, center, radius, errorNDC ) );
-        }
-        if ( _bHasPendingView == SW_TRUE )
-            allowed = MathUtil::min( allowed, LODView::computeAllowedError( _pendingView, center, radius, errorNDC ) );
+        const float32 allowed = _views.computeAllowedError( center, radius, MeshLODSettings::getDefault().computeErrorNDC() );
         if ( allowed == MathUtil::kMaxFloat || worldScale <= 0.0f )
             return allowed;
         return allowed / worldScale;
@@ -130,14 +120,7 @@ namespace sw
         float32 radius     = 0.0f;
         float32 worldScale = 1.0f;
         MeshLODSubsystemInternal::computeMeshBounds( component, center, radius, worldScale );
-        float32 screenSize = 0.0f;
-        for ( const LODView& view : _listView )
-        {
-            screenSize = MathUtil::max( screenSize, LODView::computeScreenSize( view, center, radius ) );
-        }
-        if ( _bHasPendingView == SW_TRUE )
-            screenSize = MathUtil::max( screenSize, LODView::computeScreenSize( _pendingView, center, radius ) );
-        return screenSize;
+        return _views.computeScreenSize( center, radius );
     }
 
     string MeshLODSubsystem::explainLOD( const MeshComponent& component ) const

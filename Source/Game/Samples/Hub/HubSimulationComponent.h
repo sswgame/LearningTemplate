@@ -39,7 +39,8 @@ namespace sw
      * @class HubSimulationComponent
      * @brief 허브 하나의 규칙 데이터와 망 잇기를 듭니다.
      */
-    REFLECT( Category = "Hub", DisplayName = "Hub Simulation", Tooltip = "Runs the hub on the dedicated server and shows the server's progress on a client" )
+    // 틱이 망 처리기 등록 · 서버 갱신 · 클라이언트 펌프를 바로 한다 — 게임 스레드 것이라 병렬 배치에서 돌리지 않는다.
+    REFLECT( TickMode = Main, Category = "Hub", DisplayName = "Hub Simulation", Tooltip = "Runs the hub on the dedicated server and shows the server's progress on a client" )
     class HubSimulationComponent : public Component
     {
     public:

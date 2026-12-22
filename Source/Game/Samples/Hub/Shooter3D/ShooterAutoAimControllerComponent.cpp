@@ -116,7 +116,7 @@ namespace sw
         const ShooterEnemyView*         pView    = listView.data();
         for ( size_t viewIndex = 0; viewIndex < listView.size(); ++viewIndex )
         {
-            const float3  chest          = pView[viewIndex]._position._value + float3{ 0.0f, pView[viewIndex]._height * _chestHeight, 0.0f };
+            const float3  chest          = pView[viewIndex].computeAimPoint( _chestHeight );
             const float32 distance       = float3::getDistance( eye, chest );
             const bool    bChestVisible  = Internal::isVisible( eye, chest, pGameMode->getBoxes() );
             const bool    bBetterVisible = bChestVisible && ( bVisible == false || distance < bestDistance );

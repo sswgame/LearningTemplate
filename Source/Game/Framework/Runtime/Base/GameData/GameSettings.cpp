@@ -130,7 +130,7 @@ namespace sw
                     continue;
                 }
                 pSequence->clear( pList );
-                for ( const XMLNode item : child.children( "item" ) )
+                for ( const XMLNode item : child.children( kXMLItemTag ) )
                 {
                     const utf8* const pItemText = item.getText() != nullptr ? item.getText() : "";
                     pSequence->addElementDefault( pList );

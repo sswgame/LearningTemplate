@@ -17,6 +17,7 @@ namespace sw
     FightingRollbackSession::FightingRollbackSession()
         : _session{}
         , _handlerSubscription{}
+        , _hashSubscription{}
         , _listHeldEvent{}
         , _listPolled{}
         , _listStateScratch{}

@@ -501,8 +501,8 @@ namespace sw
                 return true;
             }
 
-            /** @brief 발 디딤 · 보폭 워핑의 다리 한 짝(엉덩 → 무릎 → 발목)입니다. 이름은 `parseLegs` 가, 본 번호는 `bind` 가 채운다. */
-            struct LegBones
+            /** @brief 두 마디 사슬의 본 셋(어깨 → 팔꿈치 → 손목, 엉덩 → 무릎 → 발목)입니다. 이름은 노드의 `parse` 가, 본 번호는 `bind` 가 채운다. */
+            struct LimbBones
             {
                 hashed_string _rootName{};
                 hashed_string _midName{};
@@ -522,7 +522,7 @@ namespace sw
                     return true;
                 }
 
-                /** @brief 이 다리가 쓰는 본 셋을 @p inoutListBone 에 더합니다(`collectWrittenBones`). */
+                /** @brief 본 셋을 @p inoutListBone 에 더합니다(`collectWrittenBones`). */
                 void appendBones( vector<uint32>& inoutListBone ) const
                 {
                     inoutListBone.push_back( _root );
@@ -1045,17 +1045,16 @@ namespace sw
 
                 auto [params, bOk] = reader.readProperties<RigTwoBoneIKParams>();
                 _params            = params;
+                _limb._rootName    = _params._root;
+                _limb._midName     = _params._mid;
+                _limb._endName     = _params._end;
                 return bOk;
             }
 
             [[nodiscard]] bool bind( const RigBindContext& context ) override
             {
-                vector<uint32> listBone;
-                if ( context.findBones( { _params._root, _params._mid, _params._end }, listBone, true ) == false || context.findTarget( _params._target, _target ) == false )
+                if ( _limb.bind( context ) == false || context.findTarget( _params._target, _target ) == false )
                     return false;
-                _root = listBone[0];
-                _mid  = listBone[1];
-                _end  = listBone[2];
                 _pole = MathUtil::kMaxUInt32;
                 if ( _params._pole.empty() == false && context.findTarget( _params._pole, _pole ) == false )
                     return false;
@@ -1071,27 +1070,22 @@ namespace sw
                 const float32 targetWeight = context._pInstance->getTargetWeight( _target );
                 if ( targetWeight < 1.0f )
                 {
-                    const quaternion endAnimated = pose.getModelRotation( _end );
-                    target._position             = float3::lerp( pose.getModelPosition( _end ), target._position, targetWeight );
+                    const quaternion endAnimated = pose.getModelRotation( _limb._end );
+                    target._position             = float3::lerp( pose.getModelPosition( _limb._end ), target._position, targetWeight );
                     target._rotation             = quaternion::slerp( endAnimated, target._rotation, targetWeight );
                 }
                 RigidTransform   pole{};
                 const bool       bPole     = _pole != MathUtil::kMaxUInt32 && context._pInstance->resolveTarget( _pole, pose, pole );
-                const quaternion endBefore = pose.getModelRotation( _end );
-                (void)RigIKSolver::solveTwoBone( pose, _root, _mid, _end, target._position, bPole ? &pole._position : nullptr, *context._pSpace );
-                _reachError = ( pose.getModelPosition( _end ) - target._position ).getLength();
+                const quaternion endBefore = pose.getModelRotation( _limb._end );
+                (void)RigIKSolver::solveTwoBone( pose, _limb._root, _limb._mid, _limb._end, target._position, bPole ? &pole._position : nullptr, *context._pSpace );
+                _reachError = ( pose.getModelPosition( _limb._end ) - target._position ).getLength();
                 if ( _params._bMatchRotation )
-                    pose.setModelRotation( _end, target._rotation );
+                    pose.setModelRotation( _limb._end, target._rotation );
                 else if ( _params._bKeepEndRotation )
-                    pose.setModelRotation( _end, endBefore );
+                    pose.setModelRotation( _limb._end, endBefore );
             }
 
-            void collectWrittenBones( vector<uint32>& inoutListBone ) const override
-            {
-                inoutListBone.push_back( _root );
-                inoutListBone.push_back( _mid );
-                inoutListBone.push_back( _end );
-            }
+            void collectWrittenBones( vector<uint32>& inoutListBone ) const override { _limb.appendBones( inoutListBone ); }
 
             void prepare( const RigPrepareContext& /*context*/ ) override
             {
@@ -1118,14 +1112,12 @@ namespace sw
             }
 
         private:
-            RigTwoBoneIKParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            uint32             _root{ 0 };
-            uint32             _mid{ 0 };
-            uint32             _end{ 0 };
-            uint32             _target{ 0 };
-            uint32             _pole{ MathUtil::kMaxUInt32 };
-            float32            _reachError{ 0.0f };       ///< 지난 평가의 끝 본 ↔ 목표 거리(워커가 쓴다)
-            float32            _outputReachError{ 0.0f }; ///< 게임 스레드 사본(`prepare` 가 옮긴다)
+            RigTwoBoneIKParams            _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
+            RigIKNodesInternal::LimbBones _limb{};
+            uint32                        _target{ 0 };
+            uint32                        _pole{ MathUtil::kMaxUInt32 };
+            float32                       _reachError{ 0.0f };       ///< 지난 평가의 끝 본 ↔ 목표 거리(워커가 쓴다)
+            float32                       _outputReachError{ 0.0f }; ///< 게임 스레드 사본(`prepare` 가 옮긴다)
         };
 
         /**
@@ -1572,7 +1564,7 @@ namespace sw
             } );
 
             RigFootPlacementParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            struct Foot : RigIKNodesInternal::LegBones
+            struct Foot : RigIKNodesInternal::LimbBones
             {
                 float3  _animatedModel{};
                 float3  _hitModel{};
@@ -1722,7 +1714,7 @@ namespace sw
 
         private:
             RigStrideWarpingParams _params{}; ///< 파일 키 · 기본값 · 범위(RigNodeParams.h)
-            struct Foot : RigIKNodesInternal::LegBones
+            struct Foot : RigIKNodesInternal::LimbBones
             {
                 float3     _goal{};
                 quaternion _rotation{};

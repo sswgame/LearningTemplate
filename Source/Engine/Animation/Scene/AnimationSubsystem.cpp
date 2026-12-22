@@ -245,8 +245,7 @@ namespace sw
         , _componentAll{}
         , _componentActive{}
         , _lodClientList{}
-        , _listLODView{}
-        , _pendingLODView{}
+        , _lodViews{}
         , _listScratchLODState{}
         , _listScratchBudgetItem{}
         , _listScratchEdge{}
@@ -279,7 +278,6 @@ namespace sw
         , _crowdSettingsState{ RequiredTableState::NotLoaded }
         , _bLODApplied{ SW_FALSE }
         , _bHasLODViewPosition{ SW_FALSE }
-        , _bHasPendingLODView{ SW_FALSE }
     {
         AnimationFrameObserverRegistry::createAll( _listFrameObserver );
     }
@@ -365,8 +363,8 @@ namespace sw
 
     void AnimationSubsystem::setLODViews( const vector<LODView>& listView )
     {
-        _listLODView  = listView;
-        _bLODViewsSet = SW_TRUE;
+        _lodViews._listView = listView;
+        _bLODViewsSet       = SW_TRUE;
         // 주 시점 위치도 함께 기록한다. 뷰를 넣는 쪽이 따로 넣지 않아도 같은 카메라를 본다.
         if ( listView.empty() == false )
             setLODViewPosition( listView.front()._position );
@@ -374,19 +372,18 @@ namespace sw
 
     void AnimationSubsystem::clearLODViews()
     {
-        _listLODView.clear();
+        _lodViews._listView.clear();
         _bLODViewsSet = SW_FALSE;
     }
 
     void AnimationSubsystem::setPendingLODView( const LODView& view )
     {
-        _pendingLODView     = view;
-        _bHasPendingLODView = SW_TRUE;
+        _lodViews._pendingView = view;
     }
 
     void AnimationSubsystem::clearPendingLODView()
     {
-        _bHasPendingLODView = SW_FALSE;
+        _lodViews._pendingView.reset();
     }
 
     void AnimationSubsystem::setLODSettings( const AnimationLODSettings& settings )
@@ -418,8 +415,8 @@ namespace sw
             return;
         }
         // 뷰를 받았지만 이번 프레임에 잴 뷰가 없으면(카메라를 지운 프레임 · 씬을 바꾸는 사이) 지난 등급을 그대로 둔다 — 화면 크기를 모르는 것이지 먼 것이 아니다.
-        // 메시 LOD · 텍스처 스트리밍과 같은 판정이다(`LODView::hasViewToMeasure`). 화면 크기 0 으로 판정하면 모든 유닛이 화면 밖 등급으로 갔다.
-        if ( LODView::hasViewToMeasure( _listLODView.size(), _bHasPendingLODView == SW_TRUE ) == false )
+        // 메시 LOD · 텍스처 스트리밍과 같은 판정이다(`LODViewSet::hasViewToMeasure`). 화면 크기 0 으로 판정하면 모든 유닛이 화면 밖 등급으로 갔다.
+        if ( _lodViews.hasViewToMeasure() == false )
             return;
         // 못 읽으면 모든 유닛이 매 프레임 돈다(LOD 를 판정하지 않는다).
         if ( _lodSettingsState == RequiredTableState::NotLoaded )
@@ -445,15 +442,8 @@ namespace sw
             }
             else if ( pClient->findAnimationLODBounds( center, radius ) )
             {
-                screenSize = 0.0f;
-                for ( const LODView& view : _listLODView )
-                {
-                    screenSize = MathUtil::max( screenSize, LODView::computeScreenSize( view, center, radius ) );
-                }
-                // 대기 뷰(곧 넘어갈 컷)에서 보일 유닛도 지금부터 그 크기로 판정한다 — 컷 첫 프레임에 낮은 LOD · 지난 포즈로 보이지 않게.
-                if ( _bHasPendingLODView == SW_TRUE )
-                    screenSize = MathUtil::max( screenSize, LODView::computeScreenSize( _pendingLODView, center, radius ) );
-                bVisible = screenSize > 0.0f;
+                screenSize = _lodViews.computeScreenSize( center, radius );
+                bVisible   = screenSize > 0.0f;
             }
             AnimationLODState&     state    = _listScratchLODState[clientIndex];
             const SkeletonBoneLOD* pBoneLOD = pClient->findBoneLOD();

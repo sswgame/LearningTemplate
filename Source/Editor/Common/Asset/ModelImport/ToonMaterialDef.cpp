@@ -536,7 +536,7 @@ namespace sw::editor
 
         const XMLNode permutations = root.findChild( "_permutations" );
         const XMLNode switches     = permutations.findChild( "_staticSwitches" );
-        for ( const XMLNode item : switches.children( "item" ) )
+        for ( const XMLNode item : switches.children( kXMLItemTag ) )
         {
             const string_view name     = item.getAttributeText( "name" );
             bool              bEnabled = false;
@@ -547,7 +547,7 @@ namespace sw::editor
             item.setAttribute( "bShaderFeature", "1" );
         }
         if ( desc._alphaMode == ToonAlphaMode::Transparent )
-            permutations.findChild( "_alwaysDefines" ).appendChild( "item" ).setValue( "MATERIAL_BLEND_TRANSLUCENT" );
+            permutations.findChild( "_alwaysDefines" ).appendChild( kXMLItemTag ).setValue( "MATERIAL_BLEND_TRANSLUCENT" );
         return document.saveToString();
     }
 } // namespace sw::editor

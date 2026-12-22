@@ -50,6 +50,30 @@ namespace sw
         return errorNDC * projection._clipW / projection._scaleY;
     }
 
+    float32 LODViewSet::computeScreenSize( const float3& center, float32 radius ) const
+    {
+        float32 screenSize = 0.0f;
+        for ( const LODView& view : _listView )
+        {
+            screenSize = MathUtil::max( screenSize, LODView::computeScreenSize( view, center, radius ) );
+        }
+        if ( _pendingView.has_value() )
+            screenSize = MathUtil::max( screenSize, LODView::computeScreenSize( *_pendingView, center, radius ) );
+        return screenSize;
+    }
+
+    float32 LODViewSet::computeAllowedError( const float3& center, float32 radius, float32 errorNDC ) const
+    {
+        float32 allowed = MathUtil::kMaxFloat;
+        for ( const LODView& view : _listView )
+        {
+            allowed = MathUtil::min( allowed, LODView::computeAllowedError( view, center, radius, errorNDC ) );
+        }
+        if ( _pendingView.has_value() )
+            allowed = MathUtil::min( allowed, LODView::computeAllowedError( *_pendingView, center, radius, errorNDC ) );
+        return allowed;
+    }
+
     void LODView::computeProjectionTerms( const float4x4& viewProj, float32 ( &outArrDepthRow )[4], float32& outScaleY )
     {
         outArrDepthRow[0] = viewProj._14;

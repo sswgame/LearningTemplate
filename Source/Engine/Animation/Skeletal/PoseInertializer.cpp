@@ -95,12 +95,12 @@ namespace sw
         _listTranslationVelocity.assign( boneCount, float3{} );
         _listRotationOffset.assign( boneCount, float3{} );
         _listRotationVelocity.assign( boneCount, float3{} );
-        const bool    bHasDelta      = deltaSeconds > 0.0f;
-        const float32 inverseDelta   = bHasDelta ? 1.0f / deltaSeconds : 0.0f;
-        const auto&   listSourceMove = sourcePose.getTranslations();
-        const auto&   listSourceTurn = sourcePose.getRotations();
-        const auto&   listTargetMove = targetPose.getTranslations();
-        const auto&   listTargetTurn = targetPose.getRotations();
+        const bool                bHasDelta      = deltaSeconds > 0.0f;
+        const float32             inverseDelta   = bHasDelta ? 1.0f / deltaSeconds : 0.0f;
+        const vector<float3>&     listSourceMove = sourcePose.getTranslations();
+        const vector<quaternion>& listSourceTurn = sourcePose.getRotations();
+        const vector<float3>&     listTargetMove = targetPose.getTranslations();
+        const vector<quaternion>& listTargetTurn = targetPose.getRotations();
         for ( uint32 boneIndex = 0; boneIndex < boneCount; ++boneIndex )
         {
             _listTranslationOffset[boneIndex] = listSourceMove[boneIndex] - listTargetMove[boneIndex];

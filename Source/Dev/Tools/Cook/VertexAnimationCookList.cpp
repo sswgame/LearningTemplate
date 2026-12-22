@@ -67,7 +67,7 @@ namespace sw
         }
         for ( const XMLNode clip : clips.children() )
         {
-            if ( clip.isNamed( "item" ) == false )
+            if ( clip.isNamed( kXMLItemTag ) == false )
             {
                 context.addError( "VertexAnimationCooker.VertexAnimationListClips", "<clips> must hold <item> names" );
                 return false;
