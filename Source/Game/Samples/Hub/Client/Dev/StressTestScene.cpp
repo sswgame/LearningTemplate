@@ -866,6 +866,8 @@ namespace sw
                 if ( pBody == nullptr )
                 {
                     SW_LOG_ERROR_ID( "StressTestScene.CharacterPrefabNoBody", "[Bench] Character prefab '%#' did not spawn an object with a skeletal mesh", prefabPath );
+                    if ( pSpawned != nullptr )
+                        pObjects->destroyGameObject( pSpawned );
                     return;
                 }
                 pBody->setLocalPosition( position );

@@ -173,7 +173,7 @@ namespace sw
         const SpriteClipFrame* pFrame = findDisplayedFrame();
         if ( pFrame != nullptr && pFrame->usesLibrary() )
         {
-            const SpriteLibraryLabel* pLabel = _library != nullptr ? _library->findLabel( pFrame->_category, pFrame->_label ) : nullptr;
+            const SpriteLibraryLabel* pLabel = findFrameLabel( *pFrame );
             if ( pLabel != nullptr && pLabel->hasBorder() )
                 return pLabel->_border;
         }
@@ -192,8 +192,13 @@ namespace sw
         if ( pFrame->usesLibrary() == false )
             return pFrame->_uvRect;
         // 없는 라벨은 `validateClipLabels` 가 이름과 함께 알렸다. 클립을 못 읽었을 때처럼 UV 칸으로 그린다.
-        const SpriteLibraryLabel* pLabel = _library != nullptr ? _library->findLabel( pFrame->_category, pFrame->_label ) : nullptr;
+        const SpriteLibraryLabel* pLabel = findFrameLabel( *pFrame );
         return pLabel != nullptr ? pLabel->_uvRect : _uvRect;
+    }
+
+    const SpriteLibraryLabel* SpriteComponent::findFrameLabel( const SpriteClipFrame& frame ) const
+    {
+        return _library != nullptr ? _library->findLabel( frame._category, frame._label ) : nullptr;
     }
 
     void SpriteComponent::validateMaterial( ValidationContext& context ) const

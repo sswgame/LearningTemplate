@@ -53,6 +53,8 @@ namespace sw
         if ( pScene == nullptr )
         {
             SW_LOG_ERROR_ONCE_ID( "Decal.SpawnFailed", "Decal prefab '%#' could not be spawned or has no scene component", prefabPath.c_str() );
+            if ( pDecal != nullptr )
+                pDecal->destroy(); // nullptr 를 돌려주면 호출자가 지울 손잡이가 없다
             return nullptr;
         }
         pScene->setWorldTransform( world );

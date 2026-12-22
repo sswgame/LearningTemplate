@@ -18,7 +18,8 @@ namespace sw
          * @class HarfBuzzTextShaper
          * @brief `ITextShaper` 의 HarfBuzz 구현입니다. 면마다 `hb_font` 하나를 캐시합니다(게임 스레드 — 래스터라이저와 같은 규칙).
          * @details 결과는 `ITextShaper` 계약대로 논리 순서다. HarfBuzz 는 RTL 런을 눈에 보이는 순서로 내므로 뒤집어 붙인다(배치가 다시 뒤집는다).
-         *          길이는 em 비율이다 — 글꼴 단위(upem)로 셰이핑하고 upem 으로 나눈다. y 오프셋은 HarfBuzz 의 위 + 를 배치의 아래 + 로 뒤집는다.
+         *          길이는 em 비율이다 — 글꼴 단위(upem)로 셰이핑하고 upem 으로 나눈다. y 오프셋은 `ShapedGlyph::_offset` 계약대로 위가 + 인 HarfBuzz 값 그대로 넘긴다.
+         *          출처: https://harfbuzz.github.io/harfbuzz-hb-font.html#hb-glyph-extents-t (위로 자라는 좌표계)
          *          문자 체계 · 언어는 짐작하지 않고 정해 넘긴다(체계는 런 안에서 HarfBuzz 의 유니코드 표로 끊고, 언어는 런이 준다).
          */
         class HarfBuzzTextShaper final : public ITextShaper
@@ -102,7 +103,7 @@ namespace sw
                     glyph._cluster    = run._byteOffset + pInfo[source].cluster;
                     glyph._codepoint  = cursor < run._text.size() ? StringUtil::decodeUTF8( run._text, cursor ) : 0u;
                     glyph._advance    = static_cast<float32>( pPosition[source].x_advance ) * invUpem;
-                    glyph._offset     = float2{ static_cast<float32>( pPosition[source].x_offset ) * invUpem, -static_cast<float32>( pPosition[source].y_offset ) * invUpem };
+                    glyph._offset     = float2{ static_cast<float32>( pPosition[source].x_offset ) * invUpem, static_cast<float32>( pPosition[source].y_offset ) * invUpem };
                     inoutListGlyph.push_back( glyph );
                 }
                 hb_buffer_destroy( pBuffer );

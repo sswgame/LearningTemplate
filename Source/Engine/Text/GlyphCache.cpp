@@ -38,7 +38,6 @@ namespace sw
         , _mapGlyph{}
         , _rasterParams{}
         , _scratchBitmap{}
-        , _listEvictablePage{}
         , _listCompactPage{}
         , _listRetainKey{}
         , _retainBytes{}
@@ -153,11 +152,11 @@ namespace sw
         if ( _atlas.allocate( width, height, outRect ) )
             return true;
         // 페이지의 사용 프레임은 그 페이지 글리프의 가장 늦은 사용이다 — 이보다 이르면 페이지의 모든 글리프가 최근 창 밖이라 통째로 비워도 최근 글리프를 잃지 않는다.
-        const uint64 staleBefore = frameIndex > _retainFrameCount ? frameIndex - _retainFrameCount : 0;
-        _atlas.listEvictablePages( staleBefore, _listEvictablePage );
-        if ( _listEvictablePage.empty() )
+        const uint64           staleBefore = frameIndex > _retainFrameCount ? frameIndex - _retainFrameCount : 0;
+        const optional<uint32> stalePage   = _atlas.findOldestEvictablePage( staleBefore );
+        if ( stalePage.has_value() == false )
             return false;
-        removePage( _listEvictablePage.front() );
+        removePage( *stalePage );
         return _atlas.allocate( width, height, outRect );
     }
 

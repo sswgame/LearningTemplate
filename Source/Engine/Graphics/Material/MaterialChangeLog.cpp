@@ -5,6 +5,8 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/Futex.h"
 
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
+
 namespace sw
 {
     MaterialChangeLog::MaterialChangeLog()
@@ -75,6 +77,8 @@ namespace sw
 
     uint32 MaterialCompletionWatch::pollAll( MaterialChangeLog& log )
     {
+        // 대기 항목마다 목록을 선형으로 찾아 O(N^2) 다. 로드 중 N 이 큰 프레임의 시간은 이 구간으로 잰다.
+        SW_PROFILE_SCOPE( "GT.MaterialCompletionWatch" );
         vector<Entry> listEntry;
         {
             ScopedLock<SpinLock> guard( _lock );

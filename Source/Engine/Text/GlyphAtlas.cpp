@@ -179,20 +179,20 @@ namespace sw
         _listPage[page]._lastUsedFrame = MathUtil::max( _listPage[page]._lastUsedFrame, frameIndex );
     }
 
-    void GlyphAtlas::listEvictablePages( uint64 beforeFrame, vector<uint32>& outListPage ) const
+    optional<uint32> GlyphAtlas::findOldestEvictablePage( uint64 beforeFrame ) const
     {
-        outListPage.clear();
+        optional<uint32> oldest;
+        uint64           oldestFrame = beforeFrame;
         for ( size_t index = 0; index < _listPage.size(); ++index )
         {
-            if ( _listPage[index]._lastUsedFrame < beforeFrame )
-                outListPage.push_back( static_cast<uint32>( index ) );
+            // 같은 프레임이면 앞 번호가 남는다(결정적이다).
+            if ( _listPage[index]._lastUsedFrame < oldestFrame )
+            {
+                oldest      = static_cast<uint32>( index );
+                oldestFrame = _listPage[index]._lastUsedFrame;
+            }
         }
-        VectorUtil::sort( outListPage, [this]( uint32 a, uint32 b )
-        {
-            const uint64 frameA = _listPage[a]._lastUsedFrame;
-            const uint64 frameB = _listPage[b]._lastUsedFrame;
-            return frameA != frameB ? frameA < frameB : a < b; // 같은 프레임이면 번호 순 — 결정적이다
-        } );
+        return oldest;
     }
 
     void GlyphAtlas::clearPage( uint32 page )

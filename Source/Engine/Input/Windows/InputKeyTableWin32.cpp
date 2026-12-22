@@ -187,8 +187,6 @@ namespace sw
     {
         if ( 'A' <= vk && vk <= 'Z' )
             return static_cast<Key>( static_cast<uint8>( Key::A ) + static_cast<uint8>( vk - 'A' ) );
-        if ( 'a' <= vk && vk <= 'z' )
-            return static_cast<Key>( static_cast<uint8>( Key::A ) + static_cast<uint8>( vk - 'a' ) );
         if ( '0' <= vk && vk <= '9' )
             return static_cast<Key>( static_cast<uint8>( Key::Digit0 ) + static_cast<uint8>( vk - '0' ) );
         // 왼쪽 · 오른쪽을 lParam(확장 비트 · 스캔 코드)으로 가르는 키는 표 밖에서 고른다.

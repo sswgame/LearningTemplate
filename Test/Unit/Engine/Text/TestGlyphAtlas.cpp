@@ -106,7 +106,7 @@ SW_TEST_CASE( GlyphAtlasTest, UploadsCarryOnlyWrittenRegions )
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( listUpload.size() ) );
 }
 
-/** @brief [GlyphAtlasTest] 비울 후보는 이번 프레임에 안 쓴 페이지를 오래된 순으로 준다 — 비우면 세대가 오르고 전체 업로드가 기록되며, 모두 이번 프레임이면 후보가 없다 */
+/** @brief [GlyphAtlasTest] 비울 후보는 이번 프레임에 안 쓴 페이지 중 가장 오래된 것이다— 비우면 세대가 오르고 전체 업로드가 기록되며, 모두 이번 프레임이면 후보가 없다 */
 SW_TEST_CASE( GlyphAtlasTest, FullAtlasEvictsOldestUnusedPage )
 {
     sw::GlyphAtlas atlas{ sw::GlyphFieldKind::Sdf, sw::test::kTestGlyphAtlasLayout };
@@ -124,15 +124,12 @@ SW_TEST_CASE( GlyphAtlasTest, FullAtlasEvictsOldestUnusedPage )
     atlas.takeUploads( listUpload );
     listUpload.clear();
 
-    const uint32       generationBefore = atlas.getGeneration();
-    sw::vector<uint32> listPage;
-    atlas.listEvictablePages( 8, listPage ); // 프레임 8 에 쓴 페이지 7 은 빠진다
-    SW_REQUIRE_EQUAL( sw::test::kTestGlyphAtlasLayout._maxPageCount - 1, static_cast<uint32>( listPage.size() ) );
-    for ( uint32 index = 0; index < static_cast<uint32>( listPage.size() ); ++index )
-    {
-        SW_EXPECT_EQUAL( index, listPage[index] ); // 오래된 순
-    }
-    atlas.clearPage( listPage[0] );
+    const uint32 generationBefore = atlas.getGeneration();
+    SW_EXPECT_FALSE( atlas.findOldestEvictablePage( 1 ).has_value() ); // 모든 페이지가 프레임 1 뒤에 쓰였다
+    const sw::optional<uint32> oldest = atlas.findOldestEvictablePage( 8 );
+    SW_REQUIRE_TRUE( oldest.has_value() );
+    SW_EXPECT_EQUAL( 0u, *oldest );
+    atlas.clearPage( *oldest );
     SW_EXPECT_EQUAL( generationBefore + 1, atlas.getGeneration() );
     atlas.takeUploads( listUpload );
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( listUpload.size() ) );
@@ -146,8 +143,7 @@ SW_TEST_CASE( GlyphAtlasTest, FullAtlasEvictsOldestUnusedPage )
         atlas.markPageUsed( page, 20 );
     }
     atlas.markPageUsed( 0, 3 ); // 더 이른 프레임은 사용 표시를 되돌리지 않는다
-    atlas.listEvictablePages( 20, listPage );
-    SW_EXPECT_TRUE( listPage.empty() );
+    SW_EXPECT_FALSE( atlas.findOldestEvictablePage( 20 ).has_value() );
 }
 
 /** @brief [GlyphAtlasTest] 캐시가 페이지를 비우면 그 페이지에 있던 글리프는 다음 조회에서 다시 래스터화된다 — 공백은 사각형 없이 들고, 있는 글리프는 다시 베이크하지 않는다 */

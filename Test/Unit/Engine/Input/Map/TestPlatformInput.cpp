@@ -99,4 +99,18 @@ SW_TEST_CASE( PlatformInputTest, ScanCodesMapToPhysicalKeys )
     SW_EXPECT_TRUE( InputKeyTable::mapScanCodeToKey( 0xFF ) == Key::Unknown );
 }
 
+#if defined( SW_PLATFORM_WINDOWS )
+/**
+ * @brief [PlatformInputTest] Win32 가상 키 0x61~0x7A(숫자 패드 · 기능 키)는 ASCII 소문자와 번호가 같다. 글자로 읽지 않는다.
+ */
+SW_TEST_CASE( PlatformInputTest, Win32VirtualKeysAreNotASCIILowercase )
+{
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( 'A' ) == Key::A );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( 0x61 ) == Key::Numpad1 );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( 0x6A ) == Key::NumpadMultiply );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( 0x70 ) == Key::F1 );
+    SW_EXPECT_TRUE( InputKeyTable::mapWin32VirtualKey( 0x7A ) == Key::F11 );
+}
+#endif
+
 SW_TEST_FILE_END()

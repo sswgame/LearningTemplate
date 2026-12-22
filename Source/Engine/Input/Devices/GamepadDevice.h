@@ -159,7 +159,7 @@ namespace sw
         /** @brief 진동과 재생 중인 효과를 멈춥니다. */
         void stopVibration();
 
-        /** @brief @p durationSeconds 동안 고정 세기로 진동합니다(고정 효과 `HapticEffectDef::createConstant` 를 재생한다). 0 이하면 멈춥니다. */
+        /** @brief @p length 동안 고정 세기로 진동합니다(고정 효과 `HapticEffectDef::createConstant` 를 재생한다). 0 이하면 멈춥니다. */
         bool playVibration( float32 leftMotor, float32 rightMotor, Duration length );
         /**
          * @brief 진동 효과(`*.haptic.xml` — `AssetRef<HapticEffectDef>` 가 준다)를 @p scale 배로 처음부터 재생합니다. 재생 중인 다른 효과와 겹쳐 모터마다 최대값으로 낸다(`HapticPlayback`).
