@@ -9,7 +9,6 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Hash/Hash.h"
 #include "Core/Math/MathUtil.h"
 
 #include "Engine/Object/Component/Component.h"
@@ -102,12 +101,7 @@ namespace sw
             /** @brief 후보를 (구성요소 id, 서브틱 id) 로 찾는 표입니다. 한 번 짓고 그래프와 바깥 선행 조건 검사가 함께 씁니다. */
             struct CandidateIndex
             {
-                struct KeyHash
-                {
-                    uint64 operator()( const SubTickHandle& key ) const { return Hash::compute<HashAlgorithm::Local>( key._componentID, key._subTickID ); }
-                };
-
-                unordered_map<SubTickHandle, uint32, KeyHash> _mapIndex;
+                unordered_map<SubTickHandle, uint32> _mapIndex;
 
                 void build( const vector<StageCandidate>& listCandidate )
                 {
