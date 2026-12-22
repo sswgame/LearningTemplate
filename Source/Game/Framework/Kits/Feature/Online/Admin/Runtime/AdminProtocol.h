@@ -294,5 +294,9 @@ namespace sw
 
         /** @brief 명령에 필요한 등급을 반환합니다. 제재는 종류에 따라 다릅니다. 모르는 메서드는 `Count` 이며 누구도 가질 수 없는 등급입니다. */
         static AdminRole getRequiredRole( uint16 method, ServiceSanctionKind sanctionKind );
+        /** @brief 등급 @p role 이 등급 @p required 인 명령을 쓸 수 있으면 true 입니다. 모르는 명령(`Count`)은 누구도 쓸 수 없습니다. 서버와 메모리 제공자가 같이 씁니다. */
+        static bool isRoleAllowed( AdminRole role, AdminRole required ) { return required < AdminRole::Count && role >= required; }
+        /** @brief 상태를 바꾸는 명령의 메모(처리 근거)로 받을 수 있으면 true 입니다(비지 않고 `kMaxMemoSize` 이하). */
+        static bool isMemoValid( string_view memo ) { return memo.empty() == false && memo.size() <= static_cast<size_t>( kMaxMemoSize ); }
     };
 } // namespace sw

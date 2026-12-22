@@ -43,11 +43,6 @@ namespace sw::editor
                 return VectorUtil::findIf( inoutListBalance, [&]( LedgerBalance& balance )
                 { return balance._assetID.getText() == assetID; } );
             }
-
-            static bool isRoleAtLeast( AdminRole role, AdminRole required )
-            {
-                return static_cast<uint8>( required ) < static_cast<uint8>( AdminRole::Count ) && static_cast<uint8>( role ) >= static_cast<uint8>( required );
-            }
         };
     } // namespace
 } // namespace sw::editor
@@ -140,14 +135,10 @@ namespace sw::editor
     AdminServiceResult FakeAdminProvider::execute( uint16 method, const AdminRequest& request, AdminReply& outReply )
     {
         const AdminRole required = AdminProtocol::getRequiredRole( method, request._sanctionKind );
-        if ( AdminCommandProviderInternal::isRoleAtLeast( _actingRole, required ) == false )
+        if ( AdminProtocol::isRoleAllowed( _actingRole, required ) == false )
             return AdminServiceResult::fail( OnlineError::kForbidden );
-        if ( AdminProtocol::Table::needsIdempotencyKey( method ) ) // 상태를 바꾸는 명령은 메모(처리 근거)가 필수다
-        {
-            const bool bMemoValid = request._memo.empty() == false && static_cast<int32>( request._memo.size() ) <= AdminProtocol::kMaxMemoSize;
-            if ( bMemoValid == false )
-                return AdminServiceResult::fail( OnlineError::kInvalidRequest );
-        }
+        if ( AdminProtocol::Table::needsIdempotencyKey( method ) && AdminProtocol::isMemoValid( request._memo ) == false )
+            return AdminServiceResult::fail( OnlineError::kInvalidRequest ); // 상태를 바꾸는 명령은 메모(처리 근거)가 필수다
         if ( method == AdminMethod::LookupAccount::kID )
             return executeLookup( request, outReply );
         if ( method == AdminMethod::AdjustAsset::kID )
@@ -163,20 +154,9 @@ namespace sw::editor
     {
         const FakeAdminAccount* pFound = nullptr;
         if ( request._accountID != kInvalidAccountID )
-        {
             pFound = findAccount( request._accountID );
-        }
         else if ( request._displayName.empty() == false )
-        {
-            for ( const FakeAdminAccount& account : _listAccount )
-            {
-                if ( account._displayName == request._displayName )
-                {
-                    pFound = &account;
-                    break;
-                }
-            }
-        }
+            pFound = VectorUtil::findBy<&FakeAdminAccount::_displayName>( _listAccount, request._displayName );
         if ( pFound == nullptr )
             return AdminResult::UnknownAccount;
         outReply._identity._accountID   = pFound->_accountID;
