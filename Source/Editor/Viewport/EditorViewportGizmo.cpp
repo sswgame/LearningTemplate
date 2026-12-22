@@ -166,6 +166,7 @@ namespace sw::editor
         {
             float4x4 groupWorld{};
             EditorViewportProjection::loadGizmoMatrix( groupWorld, _arrGroupMatrix );
+            listWorld.reserve( _listDragTarget.size() );
             for ( const EditorGizmoTarget& relative : _listDragTarget )
             {
                 listWorld.push_back( EditorGizmoTarget{ relative._object, relative._world * groupWorld } );
