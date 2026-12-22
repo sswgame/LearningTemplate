@@ -137,7 +137,7 @@ namespace sw
                 MeshComponent* pMeshComponent = pView->getComponent<MeshComponent>();
                 // 정점은 내비메시의 절대 자리이고 오브젝트가 (절대 0 의 로컬 자리)에 선다 — 원점을 옮기면 루트와 함께 옮겨진다.
                 if ( pMeshComponent != nullptr )
-                    pMeshComponent->setLocalPosition( manager.getWorldOrigin().toLocal( float3{} ) );
+                    pMeshComponent->setZeroOriginPosition( float3{} );
                 return pMeshComponent;
             }
 
