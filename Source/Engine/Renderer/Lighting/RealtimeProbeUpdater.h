@@ -256,8 +256,6 @@ namespace sw
         [[nodiscard]] bool prepareVoxelPaint( const RHIUploadPhase& phase, const vector<RealtimeProbeRequest>& listRequest, const RealtimeProbeLayout& layout, bool bCreateMissingMeshes, bool& outChanged );
         /** @brief 칠할 일의 입력 행 · 인덱스를 올리고 위치 복사를 쌓습니다. 버퍼를 만들지 못하면 false 입니다. */
         [[nodiscard]] bool uploadPaint( const RHIUploadPhase& phase, const SceneVoxelPaintPlan& plan, bool bCreateMissingMeshes );
-        /** @brief 칠하기 디스패치 하나를 기록합니다(@p jobBuffer 의 입력 행, 스레드 @p threadCount 개). */
-        void dispatchVoxelJobs( IRHIPassCommandList& cmd, const ComputePipeline& pipeline, const RHIStructuredBuffer& jobBuffer, uint32 threadCount ) const;
 
     private:
         RHIStructuredBuffer           _voxelBuffer;                            ///< 볼륨들의 점유 비트 · 발광 순위 단어(uint, 프로브 갱신 t2, 칠하기 u0, 프레임을 넘어 남는다)
