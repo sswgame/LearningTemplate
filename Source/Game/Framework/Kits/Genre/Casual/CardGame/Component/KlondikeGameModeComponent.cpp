@@ -208,21 +208,9 @@ namespace sw
         // 열린 판(`_game`)만 쓰고 읽는다. 열리지 않은 판은 어느 쪽이든 거절이다.
         if ( io.validateFilled( _game ) == false )
             return;
-        if ( io.isWriting() )
-        {
-            io.value( *_game );
-        }
-        else
-        {
-            // 판은 같은 설정으로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(키트 계약). 설정은 판 상태에 싣지 않는다.
-            optional<KlondikeGame> made = makeGame();
-            if ( io.check( made.has_value() ) == false )
-                return;
-            io.value( *made );
-            if ( io.isOk() == false )
-                return;
-            _game.emplace( std::move( *made ) );
-        }
-        io.end();
+        // 판은 같은 설정으로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(키트 계약). 설정은 판 상태에 싣지 않는다.
+        if ( io.valueMade( _game, [this]()
+        { return makeGame(); } ) )
+            io.end();
     }
 } // namespace sw

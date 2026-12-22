@@ -779,7 +779,7 @@ namespace sw::editor
         if ( hasTarget() == false )
             return nullopt;
         // 곁 파일은 아직 없을 수 있다 — 메시 파일(상대 키면 읽기가 고른 그 파일) 곁에 쓴다.
-        const auto meshPath = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath );
+        const optional<DiskPath> meshPath = editor::getSubsystem<AssetPaths>().toDiskPath( _meshPath );
         if ( meshPath.has_value() == false )
             return nullopt; // 이유는 toDiskPath 가 남겼다
         return FileUtil::toDiskPath( MeshModifierStack::makeSidecarPath( meshPath->str() ) );
@@ -808,7 +808,7 @@ namespace sw::editor
     {
         if ( hasTarget() == false )
             return false;
-        const auto path = editor::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
+        const optional<DiskPath> path = editor::getSubsystem<AssetPaths>().findLooseFile( MeshModifierStack::makeSidecarPath( _meshPath ) );
         if ( path.has_value() == false )
             return false;
         // 기준은 읽은 뒤에 잡는다 — 읽지 못한 문서를 기준으로 두면 밖에서 바뀜 검사가 그 문서를 덮는 저장을 막지 않는다.

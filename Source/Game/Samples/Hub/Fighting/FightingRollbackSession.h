@@ -18,8 +18,6 @@
 
 namespace sw
 {
-    class NetSessionSubsystem;
-
     /**
      * @class FightingRollbackSession
      * @brief 롤백 세션 하나와 넷 세션 연결, 판 상태 저장 · 불러오기 어댑터입니다. 게임 스레드에서 씁니다.
@@ -43,9 +41,9 @@ namespace sw
         [[nodiscard]] bool open();
         void               close();
 
-        bool isActive() const { return _handlerSubscription.isActive(); }
+        bool isActive() const { return _link.isAttached(); }
         /** @brief 이 화면이 맡은 플레이어입니다(혼자 하면 0). 세션이 닫힌 뒤에도 그 판이 끝날 때까지 같다. */
-        int32 getLocalPlayer() const { return _localPlayer; }
+        int32 getLocalPlayer() const { return _link.getLocalPlayer(); }
         /**
          * @brief 판 도중에 상대를 잃었으면 롤백을 놓고 true 입니다(한 번). 맡은 플레이어는 그대로다.
          * @details 잃은 것은 셋이다 — 넷 세션이 닫혔다, 판의 월드에 들어왔던 상대가 나갔다, 되감을 상태 바이트를 읽지 못했다(`loadState` 실패 — 판이 갈라졌다).
@@ -73,21 +71,15 @@ namespace sw
             FightingEvent _event{};
         };
 
-        /** @brief 상대가 이 판의 월드(씬)에 들어와 있으면 true 입니다. 붙기만 하고 씬을 읽는 상대에게 낸 입력은 받을 처리기가 없다. */
-        [[nodiscard]] bool isPeerInWorld() const;
-
     private:
         RollbackSession        _session;
-        Subscription           _handlerSubscription;
+        NetLockstepDuelLink    _link;             ///< `_session` 의 주소를 구독하므로 그 뒤에 둔다
         Subscription           _hashSubscription; ///< 해시 이력의 줄 `rollback`(이력이 켜진 판만)
         vector<HeldEvent>      _listHeldEvent;
         vector<FightingEvent>  _listPolled;       ///< 한 프레임에 난 알림(버퍼 재사용)
         vector<uint8>          _listStateScratch; ///< 저장 상태에서 프레임 번호를 뺀 판 바이트(버퍼 재사용)
-        NetSessionSubsystem*   _pNetSession;
-        FightingMatch*         _pMatch; ///< `advance` 가 도는 동안만 판을 가리킨다(롤백이 저장 · 불러오기 · 진행을 부르는 때)
-        int32                  _localPlayer;
-        int32                  _nextFrame; ///< 다음에 돌릴 프레임 번호(세션의 프레임과 같다)
-        NetLockstepPeerWatch   _peerWatch;
+        FightingMatch*         _pMatch;           ///< `advance` 가 도는 동안만 판을 가리킨다(롤백이 저장 · 불러오기 · 진행을 부르는 때)
+        int32                  _nextFrame;        ///< 다음에 돌릴 프레임 번호(세션의 프레임과 같다)
         uint8                  _bFault   : 1;
         [[maybe_unused]] uint8 _reserved : 7;
     };

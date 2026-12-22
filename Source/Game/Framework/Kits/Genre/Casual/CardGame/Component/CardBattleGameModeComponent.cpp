@@ -161,22 +161,9 @@ namespace sw
         // 열린 판(`_battle`)만 쓰고 읽는다. 열리지 않은 판은 전투도 카탈로그도 없어 어느 쪽이든 거절이다.
         if ( io.validateFilled( _battle ) == false )
             return;
-        if ( io.isWriting() )
-        {
-            io.value( *_battle );
-        }
-        else
-        {
-            // 전투는 같은 카탈로그 · 같은 덱으로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(키트 계약).
-            // `StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다 — 기본 생성자가 없는 전투라 만들기를 직접 쓴다.
-            optional<CardBattle> made = makeBattle();
-            if ( io.check( made.has_value() ) == false )
-                return;
-            io.value( *made );
-            if ( io.isOk() == false )
-                return;
-            _battle.emplace( std::move( *made ) );
-        }
-        io.end();
+        // 전투는 같은 카탈로그 · 같은 덱으로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(키트 계약).
+        if ( io.valueMade( _battle, [this]()
+        { return makeBattle(); } ) )
+            io.end();
     }
 } // namespace sw

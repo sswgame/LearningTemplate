@@ -62,7 +62,7 @@ namespace sw::editor
              */
             static DiskPath resolvePath( const AssetPaths& assetPaths, string_view assetPath )
             {
-                const auto found = assetPaths.findLooseFile( assetPath );
+                const optional<DiskPath> found = assetPaths.findLooseFile( assetPath );
                 return found.has_value() ? *found : DiskPath{};
             }
 

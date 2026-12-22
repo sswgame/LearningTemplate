@@ -192,7 +192,7 @@ namespace sw::editor
 
     bool PairedAnimationPanel::saveDocument( AssetWriter& writer )
     {
-        const auto writePath = getDocumentDiskPath(); // 읽은 그 자리
+        const optional<DiskPath> writePath = getDocumentDiskPath(); // 읽은 그 자리
         if ( writePath.has_value() == false )
         {
             _status = SW_LOCKEY( "EdPlugin", "StatusNoWritePath" );

@@ -7,6 +7,8 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
+#include "Core/Container/vector.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -17,6 +19,8 @@ namespace sw
     class Component;
     class FractureBaseComponent;
     class GameObject;
+    class GameObjectManager;
+    class TagContainer;
 
     /** @struct GimmickUtil */
     struct SW_GAME_API GimmickUtil
@@ -34,6 +38,12 @@ namespace sw
          *          게임 스레드(틱 밖)에서 부른다. 받는 쪽이 없거나 거절하면(가방 없음 · 자리 없음) 아무것도 넣지 않고 경고를 남긴 뒤 false — 주는 쪽은 아이템을 소비하지 않는다.
          */
         [[nodiscard]] static bool giveItem( const GameObject& giver, const GameObject& target, const hashed_string& item, int32 count );
+        /**
+         * @brief @p tags 를 모두 가진 켜진 오브젝트(@p excludeObjectID 제외) 가운데 @p origin 에서 가장 가까운 것까지의 거리입니다. 그런 것이 없으면 비어 있습니다.
+         * @details 능력 문과 회로의 Proximity 노드가 씁니다. @p bPlanar 면 Z 를 뺀 2D 거리이고, @p inoutListTagged 는 태그 색인의 답을 받는 재사용 버퍼입니다.
+         */
+        [[nodiscard]] static optional<float32> findNearestTaggedDistance( const GameObjectManager& manager, const TagContainer& tags, const float3& origin, uint64 excludeObjectID,
+                                                                          bool bPlanar, vector<GameObject*>& inoutListTagged );
         /**
          * @brief @p source 에서 연출 신호 @p cue 를 냅니다. 공포 트리거 · 폭발 · 파괴 단계가 씁니다. @p target 은 신호를 부른 쪽(트리거에 들어온 몸)이고 없으면 빈 핸들입니다.
          * @details 연출(프리팹 · 소리 · 카메라 흔들림)은 어빌리티 게임플레이 큐와 같은 표(카탈로그 `<AbilityPresentation tag="<큐 이름>">`)와 클라이언트 창구(`IAbilityCueSink`)로 바로 낸다 —

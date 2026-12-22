@@ -579,8 +579,8 @@ namespace sw::editor
         {
             case MeshModifierParamKind::Float:
             {
-                float32    value  = modifier.getFloat( paramIndex );
-                const auto format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
+                float32                                      value  = modifier.getFloat( paramIndex );
+                const fixed_string<constant::buffer::kMax64> format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( EditorWidgets::dragFloat( SW_WIDGET_ID( "##value" ), &value, MathUtil::max( ( def._range._max - def._range._min ) * 0.001f, 0.0001f ), def._range._min, def._range._max,
                                                format.c_str() ) )
@@ -596,8 +596,8 @@ namespace sw::editor
             }
             case MeshModifierParamKind::Int:
             {
-                int32      value  = modifier.getInt( paramIndex );
-                const auto format = MeshModifiersPanelInternal::makeFormat( "%d", def._pUnit );
+                int32                                        value  = modifier.getInt( paramIndex );
+                const fixed_string<constant::buffer::kMax64> format = MeshModifiersPanelInternal::makeFormat( "%d", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( EditorWidgets::dragInt( SW_WIDGET_ID( "##value" ), &value, 0.1f, static_cast<int32>( def._range._min ), static_cast<int32>( def._range._max ), format.c_str() ) )
                 {
@@ -641,8 +641,8 @@ namespace sw::editor
             }
             case MeshModifierParamKind::Vector3:
             {
-                float3     value  = modifier.getVector3( paramIndex );
-                const auto format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
+                float3                                       value  = modifier.getVector3( paramIndex );
+                const fixed_string<constant::buffer::kMax64> format = MeshModifiersPanelInternal::makeFormat( "%.3f", def._pUnit );
                 EditorWidgets::drawPropertyRowLabel( def._pName );
                 if ( EditorWidgets::dragFloat3( SW_WIDGET_ID( "##value" ), &value._x, 0.01f, def._range._min, def._range._max, format.c_str() ) )
                 {

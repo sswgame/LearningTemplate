@@ -146,10 +146,7 @@ namespace sw
         (void)_sphereViews.show( manager, _spherePrefab, AbsolutePosition::fromGround( director.getPlayerPosition(), _playerHeight ), float3{ room.getSettings()._playerRadius * 2.0f }, 0.0f,
                                  room.isPlayerInvulnerable() ? _invulnerableColor : _playerColor );
         if ( phase == ActionCombatPhase::Hall || phase == ActionCombatPhase::Boss )
-        {
-            _roomLook.forEachSphere( room, [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color, const AssetRef<PrefabAsset>& prefab )
-            { (void)_sphereViews.show( manager, prefab.empty() ? _spherePrefab : prefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
-        }
+            _roomLook.showSpheres( room, _sphereViews, manager, _spherePrefab );
     }
 } // namespace sw
 

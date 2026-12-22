@@ -46,7 +46,32 @@ namespace sw
     {
         if ( _lockstep.isActive() == false )
             return SkirmishGameModeComponent::submitCommand( std::move( command ) );
-        return _lockstep.queueCommand( std::move( command ) ) ? -1 : 0;
+        return isMatchInProgress() && _lockstep.queueCommand( std::move( command ) ) ? -1 : 0; // 열리기 전 · 끝난 판은 바탕처럼 받지 않는다
+    }
+
+    optional<int32> LockstepSkirmishGameModeComponent::findLockstepPlayer() const
+    {
+        return _lockstep.isActive() ? optional<int32>{ _lockstep.getLocalPlayer() } : nullopt;
+    }
+
+    optional<uint32> LockstepSkirmishGameModeComponent::findLockstepTick() const
+    {
+        return _lockstep.isActive() ? optional<uint32>{ _lockstep.getSession().getCurrentTick() } : nullopt;
+    }
+
+    optional<bool> LockstepSkirmishGameModeComponent::findLockstepDesynced() const
+    {
+        return _lockstep.isActive() ? optional<bool>{ _lockstep.getSession().isDesynced() } : nullopt;
+    }
+
+    optional<int32> LockstepSkirmishGameModeComponent::findLockstepClientCommands() const
+    {
+        return _lockstep.isActive() ? optional<int32>{ _lockstep.getAppliedCommandCount( 1 ) } : nullopt;
+    }
+
+    int32 LockstepSkirmishGameModeComponent::getLocalArmyCount() const
+    {
+        return getMatch().makeSummary( getLocalPlayer() )._army;
     }
 
     bool LockstepSkirmishGameModeComponent::submitTimeInput( GameSpeedCommand command )

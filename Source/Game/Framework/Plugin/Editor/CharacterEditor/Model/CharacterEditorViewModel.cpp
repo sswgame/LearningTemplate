@@ -247,7 +247,7 @@ namespace sw::editor
         // 다시 읽은 횟수는 종류 하나가 나눠 쓴다 — 다른 소켓 파일의 다시 읽기와 우리 저장은 내용이 같아 걸리지 않는다.
         if ( _pReloadWatch->takeChanged() && openPath.empty() == false )
         {
-            const auto socketPath = editor::getSubsystem<AssetPaths>().findLooseFile( openPath );
+            const optional<DiskPath> socketPath = editor::getSubsystem<AssetPaths>().findLooseFile( openPath );
             if ( socketPath.has_value() && _writer.isChangedOnDisk( *socketPath ) )
                 _bExternalChange = SW_TRUE;
         }
@@ -338,8 +338,8 @@ namespace sw::editor
         bool bSaved = isBodyDataUnsaved() == false || saveBodyData( writer );
         if ( _sockets.isUnsaved() )
         {
-            const string_view socketPath( _paths._socketPath.c_str() );
-            const auto        writePath = editor::getSubsystem<AssetPaths>().toDiskPath( socketPath );
+            const string_view        socketPath( _paths._socketPath.c_str() );
+            const optional<DiskPath> writePath = editor::getSubsystem<AssetPaths>().toDiskPath( socketPath );
             // 경로 칸이 연 문서가 아니면 다른 이름 저장이다 — 그 자리 확인과 열린 경로 옮기기는 패널 기반이 한다(`EditorDocumentPanel::getSaveAssetPath`)
             if ( writePath.has_value() == false || _sockets.saveDocument( writer, *writePath ) == false )
             {
@@ -653,11 +653,11 @@ namespace sw::editor
         }
         StringBuilder<constant::buffer::kMax256> presetFile;
         presetFile.appendFormat( "%#%#", presetID.c_str(), AppearanceDatabase::kPresetExtension );
-        const string assetID   = PathText::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
-        const auto   writePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
-        AssetWriter  writer; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
-        const bool   bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )
-          { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
+        const string             assetID   = PathText::joinPath( string_view( _paths._exportFolder.c_str() ), presetFile.view() );
+        const optional<DiskPath> writePath = editor::getSubsystem<AssetPaths>().toDiskPath( assetID );
+        AssetWriter              writer; // 내보내기는 연 문서가 아니다 — 읽기 전용만 본다
+        const bool               bWritten = writePath.has_value() && writer.save( *writePath, [&doc]( const AbsolutePath& writable )
+                      { return doc.saveCompleteToFile( writable ); } ) == AssetWriteResult::Written;
         if ( bWritten == false )
         {
             _status = SW_LOCKEYFORMAT( "EdPlugin", "CharEdDataPresetWriteFailed", TextArgumentList().addText( "path", assetID ) );

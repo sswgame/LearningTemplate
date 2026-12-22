@@ -104,8 +104,7 @@ namespace sw
     {
         if ( encounter.isFighting() )
         {
-            _roomLook.forEachSphere( encounter.getRoom(), [this, &manager]( const AbsolutePosition& position, float32 radius, const SRGBColor& color, const AssetRef<PrefabAsset>& prefab )
-            { (void)_sphereViews.show( manager, prefab.empty() ? _spherePrefab : prefab, position, float3{ radius * 2.0f }, 0.0f, color ); } );
+            _roomLook.showSpheres( encounter.getRoom(), _sphereViews, manager, _spherePrefab );
             const AdventureGameModeComponent* const pDirector = encounter.getRoom().isPlayerInvulnerable() ? findSiblingComponent<AdventureGameModeComponent>() : nullptr;
             if ( pDirector != nullptr )
             {

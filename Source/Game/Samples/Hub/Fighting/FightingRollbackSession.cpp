@@ -5,27 +5,20 @@
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Scene/SceneObjectHash.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-
-#include "Foundation/Network/Connection/NetEndpoint.h"
 
 namespace sw
 {
     FightingRollbackSession::FightingRollbackSession()
         : _session{}
-        , _handlerSubscription{}
-        , _hashSubscription{}
+        , _link{}
         , _listHeldEvent{}
         , _listPolled{}
         , _listStateScratch{}
-        , _pNetSession{ nullptr }
         , _pMatch{ nullptr }
-        , _localPlayer{ 0 }
         , _nextFrame{ 0 }
-        , _peerWatch{}
         , _bFault{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -39,29 +32,20 @@ namespace sw
     bool FightingRollbackSession::open()
     {
         close();
-        NetSessionSubsystem* const pNetSession = game::findSubsystem<NetSessionSubsystem>();
-        if ( pNetSession == nullptr || pNetSession->isActive() == false )
-            return true; // 혼자 하는 판이다
-        // 2 인 대전이다 - 서버(리슨 호스트)가 0 번, 붙는 클라이언트가 1 번이다(`RollbackSession` 의 번호 규칙: 서버 0, 클라이언트는 연결 id + 1, 첫 연결은 0).
-        const int32 localPlayer = pNetSession->getRole() == NetSessionRole::Server ? 0 : 1;
-        _handlerSubscription    = pNetSession->getRouter().registerHandler( &_session );
-        if ( _handlerSubscription.isActive() == false )
-        {
-            SW_LOG_ERROR_ID( "FightingRollback.HandlerTaken", "[Fighting] the rollback message range is taken by another handler - the network match cannot start" );
+        if ( _link.attach( _session ) == false )
             return false;
-        }
-        // 판 번호는 서버 월드의 세대다 - 판마다 씬을 다시 열므로 두 쪽이 함께 아는 값이고, 같은 연결의 재대결에서 지난 판의 늦은 입력이 거절된다.
+        if ( _link.isAttached() == false )
+            return true; // 혼자 하는 판이다
         RollbackDesc config;
         // 클라이언트는 서버의 세대를 받기 전에 열릴 수 있다 - 세션이 `onWorldOpened` 로 새 세대를 따라간다.
-        config._matchID            = pNetSession->getRouter().getWorldGeneration();
+        config._matchID            = _link.getWorldGeneration();
         config._bMatchFollowsWorld = true;
-        if ( _session.initialize( &pNetSession->getPeers(), this, kPlayerCount, localPlayer, config ) == false )
+        const int32 localPlayer    = _link.getLocalPlayer();
+        if ( _session.initialize( &_link.getPeers(), this, kPlayerCount, localPlayer, config ) == false )
         {
-            _handlerSubscription.reset();
+            _link.close();
             return false; // 까닭은 세션이 남겼다
         }
-        _pNetSession = pNetSession;
-        _localPlayer = localPlayer;
         // 해시 이력(`-gv_stateHashHistory`)이 켜져 있으면 확인된 프레임의 해시를 `rollback` 줄로 남긴다 — 두 쪽 이력을 프레임 번호로 견주면 처음 갈린 프레임이 나온다.
         StateHashHistorySubsystem* const pHistory = game::findSubsystem<StateHashHistorySubsystem>();
         if ( pHistory != nullptr && pHistory->isRecording() )
@@ -72,39 +56,23 @@ namespace sw
 
     void FightingRollbackSession::close()
     {
-        _handlerSubscription.reset(); // 세션 상태는 다음 `open` 의 `initialize` 가 비운다
+        _link.close();
         _hashSubscription.reset();
-        _pNetSession = nullptr;
-        _pMatch      = nullptr;
-        _localPlayer = 0;
-        _nextFrame   = 0;
-        _bFault      = SW_FALSE;
-        _peerWatch   = {};
+        _pMatch    = nullptr;
+        _nextFrame = 0;
+        _bFault    = SW_FALSE;
         _listHeldEvent.clear();
     }
 
     bool FightingRollbackSession::releaseLostSession()
     {
-        if ( _pNetSession == nullptr )
-            return false;
-        const bool bPeerLeft = _peerWatch.observe( isActive() && isPeerInWorld() );
-        const bool bNoFault  = bPeerLeft == false && _bFault == SW_FALSE;
-        if ( isActive() && bNoFault )
-            return false;
-        const int32 localPlayer = _localPlayer;
-        close();
-        _localPlayer = localPlayer;
-        return true;
-    }
-
-    bool FightingRollbackSession::isPeerInWorld() const
-    {
-        return _pNetSession != nullptr && NetLockstepPeerWatch::isPeerInWorld( _pNetSession->getPeers(), _session.getMatchID() );
+        return _link.releaseLost( _session.getMatchID(), _bFault != SW_FALSE, [this]()
+        { close(); } );
     }
 
     bool FightingRollbackSession::advance( FightingMatch& match, const InputFrame& localInput )
     {
-        if ( isActive() == false || isPeerInWorld() == false )
+        if ( isActive() == false || _link.isPeerInWorld( _session.getMatchID() ) == false )
             return false;
         _pMatch              = &match;
         const bool bAdvanced = _session.advanceFrame( FightingMatch::encodeInput( localInput ) );

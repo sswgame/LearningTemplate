@@ -293,7 +293,7 @@ namespace sw::editor
             _status = SW_LOCKEYFORMAT( "EdPlugin", "RetargetNotSaved", TextArgumentList().addText( "reason", _inspectionError ) );
             return false;
         }
-        const auto writePath = getDocumentDiskPath();                                                                             // 읽은 그 자리
+        const optional<DiskPath> writePath = getDocumentDiskPath();                                                               // 읽은 그 자리
         if ( writePath.has_value() == false || writer.saveAsset( *writePath, _model.getProfile() ) != AssetWriteResult::Written ) // 변형(`_base`)은 부모와의 차이로 쓴다
         {
             _status = writePath.has_value() == false ? SW_LOCKEY( "EdPlugin", "StatusNoWritePath" ) : SW_LOCKEY( "EdPlugin", "RetargetWriteFailed" );

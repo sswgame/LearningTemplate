@@ -4,17 +4,25 @@
  * @details 입력 · 체크섬 · 이탈 본문은 스키마 결합형(`NetMessageBodyDesc`)이다. 롤백 입력은 비트 예산에 맞춰 잘라 싣는 입력 버퍼(`RollbackInputBuffer`)라 손으로 쓰는 본문이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Delegate/Subscription.h"
 
 #include "Engine/Network/NetMessageBodyCodec.h"
 
 #include "Game/Framework/Kits/Feature/Network/NetKitMessageRange.h"
 
-#include "Foundation/Network/Connection/NetEndpoint.h"
 #include "Foundation/Network/Message/NetMessageTable.h"
 #include "Foundation/Network/NetProtocol.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class INetMessageHandler;
+    class INetPeers;
+    class NetSessionSubsystem;
+} // namespace sw
 
 namespace sw
 {
@@ -98,28 +106,54 @@ namespace sw
 namespace sw
 {
     /**
-     * @struct NetLockstepPeerWatch
-     * @brief 2 인 대전의 상대가 판의 월드(씬)에 있는지, 들어왔다가 나갔는지 봅니다. 락스텝 · 롤백 세션을 쓰는 쪽이 함께 씁니다.
+     * @class NetLockstepDuelLink
+     * @brief 2 인 대전의 넷 세션 연결입니다 — 처리기 구독, 맡은 플레이어, 상대가 판의 월드(씬)에 있는지. 락스텝 · 롤백 세션을 쓰는 쪽이 함께 씁니다.
+     * @details 서버(리슨 호스트)가 0 번, 붙는 클라이언트가 1 번입니다. 판 번호는 서버 월드의 세대입니다 — 판마다 씬을 다시 열므로 두 쪽이 함께 아는 값이고,
+     *          같은 연결의 재대결에서 지난 판의 늦은 입력이 거절됩니다. 구독은 처리기의 주소를 들므로 링크는 처리기(세션) 뒤에 선언합니다.
      */
-    struct NetLockstepPeerWatch
+    class SW_KIT_API NetLockstepDuelLink
     {
-        bool _bJoined{ false }; ///< 상대가 판의 월드에 들어온 적이 있다
+    public:
+        /**
+         * @brief 앞 연결을 닫고, 넷 세션이 열려 있으면 @p handler 를 답니다. 넷 세션이 없으면 혼자 하는 판이라 `isAttached` 가 false 인 채 true 입니다.
+         * @return 처리기를 달지 못하면 오류를 남기고 false 입니다.
+         */
+        [[nodiscard]] bool attach( INetMessageHandler& handler );
+        void               close();
 
+        bool isAttached() const { return _subscription.isActive(); }
+        /** @brief 맡은 플레이어입니다(혼자 하면 0). 놓은(`releaseLost`) 뒤에도 `close` 할 때까지 같습니다. */
+        int32 getLocalPlayer() const { return _localPlayer; }
+        /** @brief 붙은 동안만 부릅니다. */
+        INetPeers& getPeers() const;
+        /** @brief 붙은 동안만 부릅니다. */
+        uint32 getWorldGeneration() const;
         /** @brief 상대가 판 @p matchID 의 월드에 들어와 있으면 true 입니다. 붙기만 하고 씬을 읽는 상대에게 낸 입력은 받을 처리기가 없어 사라집니다. */
-        [[nodiscard]] static bool isPeerInWorld( const INetPeers& peers, uint32 matchID )
+        [[nodiscard]] bool isPeerInWorld( uint32 matchID ) const;
+
+        /**
+         * @brief 판 도중에 세션을 놓아야 하면(넷 세션이 닫혔다 · 들어왔던 상대가 나갔다 · 세션 결함 @p bFault) @p closeOwner 를 부르고 true 입니다(한 번).
+         * @details @p closeOwner 는 이 링크를 닫는 주인의 `close` 입니다. 맡은 플레이어는 그대로 둡니다.
+         */
+        template <typename FN>
+        [[nodiscard]] bool releaseLost( uint32 matchID, bool bFault, const FN& closeOwner )
         {
-            if ( peers.isServer() )
-                return peers.getInWorldCount() > 0;
-            // 서버가 다음 씬을 열면 세대가 달라진다 — 그 뒤의 입력은 지난 판의 것이라 서버가 받지 않는다.
-            return peers.getConnectedCount() > 0 && peers.isInWorld( 0 ) && peers.getWorldGeneration() == matchID;
+            if ( _pNetSession == nullptr || observeLost( matchID, bFault ) == false )
+                return false;
+            const int32 localPlayer = _localPlayer;
+            closeOwner();
+            _localPlayer = localPlayer;
+            return true;
         }
 
-        /** @brief 이번에 본 상태 @p bPeerInWorld 를 적고, 들어왔던 상대가 지금 없으면 true 를 돌려줍니다. */
-        [[nodiscard]] bool observe( bool bPeerInWorld )
-        {
-            const bool bLeft = _bJoined && bPeerInWorld == false;
-            _bJoined         = _bJoined || bPeerInWorld;
-            return bLeft;
-        }
+    private:
+        /** @brief 상대가 들어왔는지 적고, 놓아야 하면 true 입니다. */
+        [[nodiscard]] bool observeLost( uint32 matchID, bool bFault );
+
+    private:
+        NetSessionSubsystem* _pNetSession{ nullptr };
+        Subscription         _subscription{};
+        int32                _localPlayer{ 0 };
+        bool                 _bPeerJoined{ false }; ///< 상대가 판의 월드에 들어온 적이 있다
     };
 } // namespace sw

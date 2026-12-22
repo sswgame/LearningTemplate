@@ -36,8 +36,19 @@ namespace sw
         /** @brief 2 인 대전이면 다음 락스텝 입력에 싣고 -1(아직 적용 전), 아니면 바탕 그대로입니다. */
         int32 submitCommand( RTSCommand&& command ) override;
         /** @brief 2 인 대전이면 거절하고 알립니다 — 두 프로세스가 같은 걸음이어야 한다. */
-        [[nodiscard]] bool             submitTimeInput( GameSpeedCommand command ) override;
-        const SkirmishLockstepSession& getLockstep() const { return _lockstep; }
+        [[nodiscard]] bool submitTimeInput( GameSpeedCommand command ) override;
+
+        // 두 프로세스 시나리오(`netpair/lockstep_*`)가 판정하는 감시 값이다. 앞의 넷은 넷 대전이 아니면 값이 없다.
+        FUNCTION( Watch = "Skirmish.LockstepPlayer", Tooltip = "Player this process runs in the network match (0 host, 1 client; no value outside one)" )
+        optional<int32> findLockstepPlayer() const;
+        FUNCTION( Watch = "Skirmish.LockstepTick", Tooltip = "Lockstep tick the network match reached" )
+        optional<uint32> findLockstepTick() const;
+        FUNCTION( Watch = "Skirmish.LockstepDesynced", Tooltip = "1 when the checksums of the two processes differed" )
+        optional<bool> findLockstepDesynced() const;
+        FUNCTION( Watch = "Skirmish.LockstepClientCommands", Tooltip = "Commands of player 1 (the joining client) applied by this process" )
+        optional<int32> findLockstepClientCommands() const;
+        FUNCTION( Watch = "Skirmish.LocalArmy", Tooltip = "Army units of this screen's player" )
+        int32 getLocalArmyCount() const;
 
     protected:
         [[nodiscard]] optional<uint8> openPlayers( bool bAutoPlay ) override;

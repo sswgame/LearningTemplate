@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/Name/TagID.h"
 #include "Core/String/Name/TagRegistry.h"
 
@@ -9,8 +10,10 @@
 #include "Engine/Destruction/Fracture/FractureAsset.h"
 #include "Engine/Destruction/Fracture/FractureBaseComponent.h"
 #include "Engine/Object/Component/Component.h"
+#include "Engine/Object/Component/SceneComponent.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Registry/TagIndex.h"
 
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Presentation/IAbilityCueSink.h"
@@ -70,6 +73,27 @@ namespace sw
         const utf8* pWhy = pReceiver == nullptr ? "no bag on it or its controller" : "its bag is full"; // 가방 없음은 받는 쪽(가방 컴포넌트)이 없는 것이다
         SW_LOG_WARNING_ID( "GimmickUtil.ItemNotGranted", "'%#' could not give %# x '%#' to '%#' (%#) - the item stays", giver.getName().c_str(), count, item.c_str(), target.getName().c_str(), pWhy );
         return false;
+    }
+
+    optional<float32> GimmickUtil::findNearestTaggedDistance( const GameObjectManager& manager, const TagContainer& tags, const float3& origin, uint64 excludeObjectID, bool bPlanar,
+                                                              vector<GameObject*>& inoutListTagged )
+    {
+        optional<float32> nearest;
+        // 태그를 가진 것만 태그 색인에서 받는다(씬을 훑지 않는다).
+        manager.getTagIndex().findObjectsWithTags( tags, inoutListTagged );
+        for ( const GameObject* pObject : inoutListTagged )
+        {
+            const SceneComponent* pOther         = pObject->getPrimarySceneComponent();
+            const bool            bSkipCandidate = pOther == nullptr || pObject->getObjectID() == excludeObjectID || pObject->isActiveInHierarchy() == false;
+            if ( bSkipCandidate )
+                continue; // 꺼진 것(주운 열쇠 · 풀에 돌아간 것)은 앞에 서 있지 않다
+            float3 offset = pOther->getWorldPosition() - origin;
+            if ( bPlanar )
+                offset._z = 0.0f;
+            const float32 distance = offset.getLength();
+            nearest                = nearest.has_value() ? MathUtil::min( *nearest, distance ) : distance;
+        }
+        return nearest;
     }
 
     void GimmickUtil::sendCue( const GameObject& source, const hashed_string& cue, const float3& position, float32 magnitude, GameObjectHandle target )
