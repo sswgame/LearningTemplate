@@ -374,11 +374,6 @@ namespace sw
             return list;
         }
 
-        const vector<ShaderReservedBinding>& reservedBindings()
-        {
-            static const vector<ShaderReservedBinding> s_list = makeReservedBindings();
-            return s_list;
-        }
         /**
          * @brief 검사 규칙들입니다. 규칙마다 위반을 `report` 로 남기고 `_issueCount` 를 셉니다.
          * @details `ShaderBindingValidatorIssue::validate` 가 1) 예약 리소스 2 · 3) 리소스마다 백엔드 자리 규칙과 뒤 리소스와의 충돌 5) 정점 입력 순서로 부릅니다.
@@ -430,7 +425,7 @@ namespace sw
                 const utf8* pLocationFormat = _targetFormat == RHIBackend::Vulkan ? "set/binding" : "space/register";
                 for ( const ShaderReflectedBinding& reflected : listReflected )
                 {
-                    const ShaderReservedBinding* pReserved = VectorUtil::findIf( reservedBindings(), [&]( const ShaderReservedBinding& reserved )
+                    const ShaderReservedBinding* pReserved = VectorUtil::findIf( ShaderBindingValidatorIssue::getReservedBindings(), [&]( const ShaderReservedBinding& reserved )
                     { return reflected._name == reserved._name; } );
                     if ( pReserved == nullptr )
                     {
@@ -467,7 +462,7 @@ namespace sw
                 const bool bTextureOrSampler = reflected._kind == ShaderBindingKind::Texture || reflected._kind == ShaderBindingKind::Sampler;
                 if ( bTextureOrSampler == false || Internal::isSPIRV( _targetFormat ) )
                     return;
-                for ( const ShaderReservedBinding& reserved : reservedBindings() )
+                for ( const ShaderReservedBinding& reserved : ShaderBindingValidatorIssue::getReservedBindings() )
                 {
                     const ShaderReservedLocation& expected      = findExpectedLocation( reserved );
                     const bool                    bSameLocation = reserved._kind == reflected._kind && expected._bDeclared && expected._bind == reflected._bindPoint && expected._space == reflected._registerSpace;
@@ -844,7 +839,8 @@ namespace sw
 
     const vector<ShaderReservedBinding>& ShaderBindingValidatorIssue::getReservedBindings()
     {
-        return reservedBindings();
+        static const vector<ShaderReservedBinding> s_list = makeReservedBindings();
+        return s_list;
     }
 
     uint32 ShaderBindingValidatorIssue::validate( const ShaderReflectionData& reflection, RHIBackend targetFormat, string_view shaderSource, string_view shaderLabel,

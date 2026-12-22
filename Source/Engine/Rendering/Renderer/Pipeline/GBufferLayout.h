@@ -100,15 +100,8 @@ namespace sw
         };
         // clang-format on
 
-        /**
-         * @brief 셰이딩 모델 번호(아래 `SW_SHADING_MODEL_ID_BITS` 비트)와 받는 쪽 조명 채널(위 비트)을 8 비트 칸 값으로(셰이더와 같은 글 shading_math.hlsli `ShadingMath::encodeShadingModel`).
-         * @details 디퍼드 조명이 위 비트로 빛의 조명 채널을 거른다. 채널 수(`SW_LIGHTING_CHANNEL_COUNT`) 밖의 비트는 버린다. 인스턴스 · 빛의 채널도 같은 수라 버린 비트가 판정을 바꾸지 않는다.
-         */
-        [[nodiscard]] static float32 encodeShadingModel( ShadingModelID id, uint32 lightingChannels );
         /** @brief 칸 값을 번호로(셰이더와 같은 글 `ShadingMath::decodeShadingModel` — 위 채널 비트는 버린다). 표 밖 값이면 Count 입니다. */
         [[nodiscard]] static ShadingModelID decodeShadingModel( float32 encoded );
-        /** @brief 칸 값의 받는 쪽 조명 채널 비트입니다(셰이더와 같은 글 `ShadingMath::decodeLightingChannels`). */
-        [[nodiscard]] static uint32 decodeLightingChannels( float32 encoded );
         /** @brief 번호의 이름입니다(디버그 표시). */
         [[nodiscard]] static const utf8* getShadingModelName( ShadingModelID id );
         static_assert( kArrAttachment[kVelocitySlot]._role == EngineTextureRole::Velocity, "화면 속도는 G버퍼의 넷째 슬롯이다(셰이더 SurfaceOutput 의 SV_TARGET3)" );
