@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Client/Inventory/InventoryScreen.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringBuilder.h"
@@ -370,8 +371,8 @@ namespace sw
         {
             const ItemDef* pDef         = bag.getSlot( index ).isEmpty() ? nullptr : catalog.find( bag.getSlot( index )._itemID );
             const bool     bHasCategory = pDef != nullptr && pDef->_category.empty() == false;
-            if ( bHasCategory && std::find( listCategory.begin(), listCategory.end(), pDef->_category ) == listCategory.end() )
-                listCategory.push_back( pDef->_category );
+            if ( bHasCategory )
+                VectorUtil::addUnique( listCategory, pDef->_category );
         }
         auto iter = std::find( listCategory.begin(), listCategory.end(), _filter );
         if ( _filter.empty() )
