@@ -627,21 +627,19 @@ namespace sw::editor
          * @brief @p listColumn 만큼 열을 세우고 머리 줄을 그린 표를 엽니다. 열렸으면 범위 끝에서 닫힌다. @p flags 는 `ImGuiTableFlags_` 값입니다.
          * @details 열 수를 따로 받지 않는다 — `BeginTable` 의 열 수와 `TableSetupColumn` 줄 수가 갈리면 ImGui 가 단언으로 멈춘다. 세로 스크롤 표는 머리 줄을 위에 고정한다(언리얼 `SHeaderRow`).
          */
-        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
-        /** @brief 바깥 크기 @p outerSize 를 정한 `beginHeaderTable` 입니다. */
-        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags,
+                                                                const EditorSize& outerSize = EditorSize::inherit() );
         /** @brief 열 수가 데이터를 따라 열 목록을 실행 중에 모으는 표의 `beginHeaderTable` 입니다. */
         [[nodiscard]] static EditorTableScope beginHeaderTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /**
          * @brief 머리 줄 없이 @p listColumn 만큼 열을 세운 표를 엽니다(나눔 표 · 키-값 표, 고정 칸이 다른 표). 열렸으면 범위 끝에서 닫힌다.
          * @details 머리 줄이 필요하면 부르는 쪽이 `TableSetupScrollFreeze` 뒤에 `TableHeadersRow` 를 부른다. 에디터 코드는 `ImGui::BeginTable` · `TableSetupColumn` 을 직접 부르지 못한다(`EditorImGuiInputGuard.h`).
          */
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags,
+                                                          const EditorSize& outerSize = EditorSize::inherit() );
         [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize );
         /** @brief 열 설정 없이 @p columnCount 열로 여는 표입니다(폭은 표의 크기 정하기를 따른다). 열 설정은 위 판들만 하므로 열 수와 설정 줄 수가 갈리지 않는다. */
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags );
-        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize );
+        [[nodiscard]] static EditorTableScope beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize = EditorSize::inherit() );
 
         // ------------------------------------------------------------------------------
         // ImGui 입력 위젯 — 에디터가 부르는 유일한 길이다(`EditorImGuiInputGuard.h` 가 ImGui 의 것을 막는다). id 는 숨은 id 형식이라 이름표를 오른쪽에 둘 수 없다.

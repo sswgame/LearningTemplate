@@ -250,7 +250,7 @@ namespace sw::editor
                 const bool  bHasDetail  = bShowReason == false && StringUtil::isNullOrEmpty( pDetail ) == false;
                 const bool  bHasKey     = bShowReason == false && shortcut._pFormat != nullptr;
                 const bool  bHasContent = bHasText || bHasDetail || bHasKey;
-                if ( bHasContent == false || isTooltipHovered() == false )
+                if ( bHasContent == false || EditorWidgets::isTooltipHovered() == false )
                     return;
                 string shortcutLabel;
                 if ( bHasKey )
@@ -284,12 +284,6 @@ namespace sw::editor
                     formatTruncated( outText, sizeof( outText ), "%# / %# %#", visible, total, pUnit );
                 else
                     formatTruncated( outText, sizeof( outText ), "%# / %#", visible, total );
-            }
-
-            /** @brief 직전 항목 위에 포인터가 머물렀으면 true 입니다. 막힌 항목도 띄운다(막혔을 때 까닭이 가장 필요한 글이다). `EditorInputGUI::beginItemTooltip` 과 같은 판정이다. */
-            static bool isTooltipHovered()
-            {
-                return ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
             }
 
             /** @brief 표를 열고 열 목록대로 열을 세웁니다. 늘어남 열은 가중치를, 고정 열은 화면 px 폭을 넘긴다. 열렸으면 true 입니다. */
@@ -596,7 +590,7 @@ namespace sw::editor
         ImGui::Dummy( ImVec2{ width, lineHeight * static_cast<float32>( rowCount ) } );
         // 마지막 줄이 넘쳤거나(말줄임) 줄 수가 모자라 남은 글이 있으면 전체 이름을 툴팁으로 보인다.
         const bool bLastLineOverflows = listLine.empty() == false && EditorWidgetsInternal::measureImGuiText( listLine.back() ) > width;
-        if ( bLastLineOverflows && EditorWidgetsInternal::isTooltipHovered() )
+        if ( bLastLineOverflows && isTooltipHovered() )
             showTooltip( text );
     }
 
@@ -721,7 +715,7 @@ namespace sw::editor
         ImGui::PopStyleColor();
         ImGui::Dummy( ImVec2{ bClipped ? labelWidth : textSize.x, ImGui::GetFrameHeight() } );
         const bool bHasTooltip = bClipped || StringUtil::isNullOrEmpty( pTooltip ) == false;
-        if ( bHasTooltip && EditorWidgetsInternal::isTooltipHovered() )
+        if ( bHasTooltip && isTooltipHovered() )
         {
             if ( const EditorPopupScope tooltip = EditorInputGUI::beginTooltip() )
             {
@@ -915,11 +909,6 @@ namespace sw::editor
         return column;
     }
 
-    EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
-    {
-        return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, EditorSize::inherit() );
-    }
-
     EditorTableScope EditorWidgets::beginHeaderTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
         return beginHeaderTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
@@ -937,11 +926,6 @@ namespace sw::editor
         return EditorTableScope{ bOpen };
     }
 
-    EditorTableScope EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags )
-    {
-        return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, EditorSize::inherit() );
-    }
-
     EditorTableScope EditorWidgets::beginTable( const utf8* pID, std::initializer_list<EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
         return beginTable( pID, span<const EditorTableColumn>{ listColumn.begin(), listColumn.size() }, flags, outerSize );
@@ -950,11 +934,6 @@ namespace sw::editor
     EditorTableScope EditorWidgets::beginTable( const utf8* pID, span<const EditorTableColumn> listColumn, int32 flags, const EditorSize& outerSize )
     {
         return EditorTableScope{ EditorWidgetsInternal::openTable( pID, listColumn, flags, outerSize.toImGui() ) };
-    }
-
-    EditorTableScope EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags )
-    {
-        return EditorTableScope{ ImGui::BeginTable( pID, columnCount, static_cast<ImGuiTableFlags>( flags ) ) };
     }
 
     EditorTableScope EditorWidgets::beginTable( const utf8* pID, int32 columnCount, int32 flags, const EditorSize& outerSize )
@@ -1182,12 +1161,13 @@ namespace sw::editor
 
     bool EditorWidgets::isTooltipHovered()
     {
-        return EditorWidgetsInternal::isTooltipHovered();
+        // 막힌 항목도 띄운다(막혔을 때 까닭이 가장 필요한 글이다). `EditorInputGUI::beginItemTooltip` 과 같은 판정이다.
+        return ImGui::IsItemHovered( ImGuiHoveredFlags_AllowWhenDisabled | ImGuiHoveredFlags_DelayShort );
     }
 
     void EditorWidgets::drawTooltip( const utf8* pText )
     {
-        if ( StringUtil::isNullOrEmpty( pText ) == false && EditorWidgetsInternal::isTooltipHovered() )
+        if ( StringUtil::isNullOrEmpty( pText ) == false && isTooltipHovered() )
             showTooltip( pText );
     }
 

@@ -44,12 +44,6 @@ namespace sw::editor
     {
         struct EditorUIDevCommandsInternal
         {
-            /** @brief 도킹 배치입니다. 셸이 도킹 배치를 알리기 전과 셸 없는 테스트 호스트에는 없어 nullptr 입니다. */
-            static EditorDockLayout* findDockLayout()
-            {
-                return editor::findSubsystem<EditorDockLayout>();
-            }
-
             /** @brief id 의 패널입니다. 셸이 없거나 그 id 가 없으면 nullptr 입니다. */
             static EditorPanel* findPanel( const string& panelID )
             {
@@ -71,7 +65,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutSave( const vector<string>& listArgument )
             {
-                EditorDockLayout* pDock             = findDockLayout();
+                EditorDockLayout* pDock             = editor::findSubsystem<EditorDockLayout>(); // 셸이 배치를 알리기 전 · 셸 없는 테스트 호스트에는 없다
                 const bool        bSaveLayoutFailed = pDock == nullptr || pDock->saveNamedLayout( listArgument[0] ) == false;
                 if ( bSaveLayoutFailed )
                     return DevCommandFailure::invalidArguments();
@@ -80,7 +74,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutLoad( const vector<string>& listArgument )
             {
-                EditorDockLayout* pDock             = findDockLayout();
+                EditorDockLayout* pDock             = editor::findSubsystem<EditorDockLayout>();
                 const bool        bLoadLayoutFailed = pDock == nullptr || pDock->requestLoadNamedLayout( listArgument[0] ) == false;
                 if ( bLoadLayoutFailed )
                     return DevCommandFailure::invalidArguments();
@@ -221,7 +215,7 @@ namespace sw::editor
 
             static DevCommandResult runLayoutReset( const vector<string>& /*listArgument*/ )
             {
-                EditorDockLayout* pDock = findDockLayout();
+                EditorDockLayout* pDock = editor::findSubsystem<EditorDockLayout>();
                 if ( pDock == nullptr )
                     return DevCommandFailure::invalidArguments();
                 pDock->requestResetDefault();

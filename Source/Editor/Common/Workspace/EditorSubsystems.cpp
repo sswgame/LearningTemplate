@@ -9,7 +9,6 @@
 #include "Core/Log/Logger.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/EditorSubsystem.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
@@ -95,13 +94,6 @@ namespace sw::editor
 #endif
             reportFatalError( "Editor state is read off the editor thread - look the service up on the editor thread and pass it by value (see findEditorScope)" );
         }
-
-        /** @brief 메인 씬의 선택입니다 — 지금 에디터 범위(에디터 범위 또는 테스트가 건 범위)에 건 `EditorSelectionSubsystem`. 없으면 nullptr 입니다. */
-        EditorSelectionSubsystem* findMainSceneSelectionInScope()
-        {
-            // 타입 조회(`findSubsystem<EditorSelectionSubsystem>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
-            return findSubsystemFrom<EditorSelectionSubsystem>( s_editorScope._pScope );
-        }
     } // namespace
 
     void linkEditorSubsystems( const ISubsystemLocator& hostServices )
@@ -133,13 +125,6 @@ namespace sw::editor
             return s_pHostSubsystems;
         }
     } // namespace internal
-
-    EditorToolDefaults& getEditorToolDefaults()
-    {
-        // 참조를 반환하는 API 에는 "없다" 고 답할 방법이 없다. 값의 원본은 EditorToolDefaults.json 이고 헤더는 형식만 가지므로
-        // 지어낼 기본값도 없다(빈 글꼴 목록 · 0 색). 에디터 범위가 범위에 건 뒤에 묻는 것이 계약이라, 없으면 `getSubsystem` 이 모든 구성에서 멈춘다.
-        return getSubsystem<EditorToolDefaults>();
-    }
 
     Scene* getActiveScene()
     {
@@ -181,7 +166,7 @@ namespace sw::editor
         const EditorFocusSubsystem* const pFocus = findSubsystem<EditorFocusSubsystem>();
         if ( pFocus != nullptr && pFocus->_pFocusedSelection != nullptr )
             return pFocus->_pFocusedSelection;
-        return findMainSceneSelectionInScope();
+        return findMainSceneSelection();
     }
 
     vector<GameObject*> getFocusedSelectedObjects()
@@ -205,12 +190,13 @@ namespace sw::editor
 
     EditorSelectionSubsystem* findMainSceneSelection()
     {
-        return findMainSceneSelectionInScope();
+        // 타입 조회(`findSubsystem<EditorSelectionSubsystem>`)는 막혀 있다 — 범위를 직접 본다. 이 파일만 메인 선택이 어디 있는지 안다.
+        return findSubsystemFrom<EditorSelectionSubsystem>( s_editorScope._pScope );
     }
 
     EditorSelectionSubsystem& getMainSceneSelection()
     {
-        return ::sw::internal::requireNonNull( findMainSceneSelectionInScope(), SW_FUNCTION_SIGNATURE );
+        return ::sw::internal::requireNonNull( findMainSceneSelection(), SW_FUNCTION_SIGNATURE );
     }
 
     EditorSelectionSubsystem* findSelectionOf( const GameObjectManager& manager )
@@ -222,7 +208,7 @@ namespace sw::editor
             if ( pScene != nullptr && pScene->getObjectManager() == &manager )
                 return pSelection;
         }
-        return getActiveObjectManager() == &manager ? findMainSceneSelectionInScope() : nullptr;
+        return getActiveObjectManager() == &manager ? findMainSceneSelection() : nullptr;
     }
 
     const vector<EditorSelectionSubsystem*>& getPreviewSelections()

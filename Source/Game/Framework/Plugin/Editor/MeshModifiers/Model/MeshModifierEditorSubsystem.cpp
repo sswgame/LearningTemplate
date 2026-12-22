@@ -14,6 +14,7 @@
 #include "Dev/Engine/Diagnostics/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/World/Scene/DevSceneIterationAccess.h"
 
+#include "Editor/Common/Config/EditorToolDefaults.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/HotReload/EditorExtensionHostSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -327,7 +328,7 @@ namespace sw::editor
         , _prefixEnd{ constant::invalid_index::kInt32 }
         , _sourceData{}
         , _listSourcePosition{}
-        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( getEditorToolDefaults() ) ) }
+        , _pDocument{ make_unique<EditorDocument>( EditorUndoHistorySubsystem::makeConfiguredLimit( editor::getSubsystem<EditorToolDefaults>() ) ) }
         , _history{ _pDocument->getStack() }
         , _readWidgetInteraction{}
         , _savedStackText{ string{} }

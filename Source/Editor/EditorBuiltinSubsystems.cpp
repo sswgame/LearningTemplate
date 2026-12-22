@@ -48,7 +48,7 @@ namespace sw::editor
 {
     void EditorBuiltinSubsystems::install( SubsystemCollection& scope )
     {
-        // 도구 기본값은 셸이 install 전에 이 범위에 건다 — 아직 활성 범위가 아니라 `getEditorToolDefaults` 로는 찾지 못한다.
+        // 도구 기본값은 셸이 install 전에 이 범위에 건다 — 아직 활성 범위가 아니라 `editor::getSubsystem` 으로는 찾지 못한다.
         EditorToolDefaults* const pToolDefaults = findInLocator<EditorToolDefaults>( scope );
         SW_ASSERT( pToolDefaults != nullptr );
         const EditorToolDefaults& toolDefaults = *pToolDefaults;

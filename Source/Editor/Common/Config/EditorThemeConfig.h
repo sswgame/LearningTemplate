@@ -82,7 +82,7 @@ namespace sw::editor
 {
     /**
      * @class EditorThemeSubsystem
-     * @brief 지금 적용된 테마 값을 가진 에디터 서브시스템입니다. 조회 · 교체는 `EditorThemeUtil` 이 `editor::findSubsystem<EditorThemeSubsystem>()` 로 합니다.
+     * @brief 지금 적용된 테마 값을 가진 에디터 서브시스템입니다. 조회 · 교체는 `EditorThemeUtil` 이 `editor::getInEditorScope<EditorThemeSubsystem>()` 로 합니다.
      */
     class EditorThemeSubsystem final : public EditorSubsystem
     {
@@ -93,9 +93,6 @@ namespace sw::editor
             _listMissingKey.clear();
             _bTokensChanged = SW_TRUE; // 다음 프레임이 설정에 적힌 테마로 다시 적용한다(`editor.theme` 이 바꾼 벌을 되돌린다)
         }
-
-        /** @brief 지금 에디터 범위의 테마입니다. 범위가 없으면 멈춥니다 — 그리는 쪽(테마 View)은 서비스 창구를 보지 않고 이것으로 찾는다. */
-        static EditorThemeSubsystem& getActive();
 
         EditorThemeConfig&       getConfig() { return _config; }
         const EditorThemeConfig& getConfig() const { return _config; }

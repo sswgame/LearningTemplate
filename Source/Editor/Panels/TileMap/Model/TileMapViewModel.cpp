@@ -101,7 +101,7 @@ namespace sw::editor
         , _bAwaitRelease{ SW_FALSE }
         , _bBrushIndexStale{ SW_TRUE }
     {
-        const EditorToolDefaults& editorToolDefaults = editor::getEditorToolDefaults();
+        const EditorToolDefaults& editorToolDefaults = editor::getSubsystem<EditorToolDefaults>();
         if ( editorToolDefaults._defaultMap.isSet() )
             _pathBuffer = editorToolDefaults._defaultMap.c_str();
         if ( editorToolDefaults._warpMap.isSet() )

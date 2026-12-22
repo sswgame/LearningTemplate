@@ -11,26 +11,15 @@
 
 namespace sw::editor
 {
-    namespace
-    {
-        struct EditorViewSurfaceInternal
-        {
-            static EditorRenderViewSubsystem* findRenderViews()
-            {
-                return editor::findSubsystem<EditorRenderViewSubsystem>();
-            }
-        };
-    } // namespace
-
     void* EditorViewSurface::getTextureID( EditorViewKind kind )
     {
-        const EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         return pViews != nullptr ? pViews->getUITargetState( kind )._pTextureID : nullptr;
     }
 
     void EditorViewSurface::fitTargetSize( EditorViewKind kind, uint32 width, uint32 height )
     {
-        EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr )
             return;
         // UI 는 타깃을 바로 바꾸지 않고 명령으로 보낸다 — 이 UI 프레임 뒤 게임 틱 시작에 적용되고 다음 UI 프레임부터 새 크기를 요청한 것으로 본다(`EditorUICommandQueueSubsystem`).
@@ -41,20 +30,20 @@ namespace sw::editor
 
     void EditorViewSurface::markDrawn( EditorViewKind kind, const float2& imageClientPosition )
     {
-        EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews != nullptr )
             pViews->markViewDrawn( kind, imageClientPosition );
     }
 
     bool EditorViewSurface::wasViewDrawn( EditorViewKind kind )
     {
-        const EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         return pViews != nullptr && pViews->wasViewDrawn( kind );
     }
 
     bool EditorViewSurface::isViewRequested( EditorViewKind kind )
     {
-        const EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr )
             return false;
         return pViews->isViewRequested( kind ) && pViews->getViewTarget( kind )._renderTarget != nullptr;
@@ -62,7 +51,7 @@ namespace sw::editor
 
     void EditorViewSurface::setGameViewInput( bool bFocused, bool bHovered )
     {
-        EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews == nullptr )
             return;
         pViews->setGameViewFocused( bFocused );
@@ -71,7 +60,7 @@ namespace sw::editor
 
     bool EditorViewSurface::isGameViewFocused()
     {
-        const EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        const EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         return pViews != nullptr && pViews->isGameViewFocused();
     }
 
@@ -101,7 +90,7 @@ namespace sw::editor
         if ( bUpToDate )
             return;
         release();
-        EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( texture == nullptr || pViews == nullptr )
             return;
         const RenderTargetColorSpace colorSpace = _use == EditorViewImageUse::DebugTarget ? RenderTargetColorSpace::Undeclared : RenderTargetColorSpace::DisplaySignal;
@@ -117,7 +106,7 @@ namespace sw::editor
     {
         if ( _pTextureID == nullptr )
             return;
-        EditorRenderViewSubsystem* const pViews = EditorViewSurfaceInternal::findRenderViews();
+        EditorRenderViewSubsystem* const pViews = editor::findSubsystem<EditorRenderViewSubsystem>();
         if ( pViews != nullptr )
         {
             if ( _use == EditorViewImageUse::Overlay )

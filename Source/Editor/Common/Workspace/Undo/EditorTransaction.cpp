@@ -22,12 +22,6 @@ namespace sw::editor
     {
         struct EditorTransactionInternal
         {
-            /** @brief Undo 스택입니다. 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr 이라 부르는 쪽이 확인합니다. */
-            static CommandStack* getCommandStack()
-            {
-                return editor::findSubsystem<CommandStack>();
-            }
-
             /**
              * @brief 데이터 명령이 오브젝트에 한 일을 에디터 상태에 맞춥니다 — 선택에 입힐 일(지운 오브젝트 빼기 · 되살린 오브젝트 고르기)은 줄에 남기고, 씬을 dirty 로 표시합니다.
              * @details 선택은 바로 고치지 않는다. 선택은 UI 상태이고 되돌리기 기록 밖이다(`EditorSelectionUpdateQueue`). 이 처리기는 전역 스택에만 걸린다. 전역 스택은 메인 씬
@@ -119,7 +113,7 @@ namespace sw::editor
             static void collectRecordStacks( vector<CommandStack*>& outListStack )
             {
                 outListStack.clear();
-                CommandStack* pGlobal = getCommandStack();
+                CommandStack* pGlobal = editor::findSubsystem<CommandStack>(); // 서비스가 풀린 뒤(종료 · 테스트)에는 nullptr
                 if ( pGlobal != nullptr )
                     outListStack.push_back( pGlobal );
                 for ( EditorSelectionSubsystem* pSelection : editor::getPreviewSelections() )
@@ -237,7 +231,7 @@ namespace sw::editor
         }
 
         // 선택 조회(②): 스택이 없는 곳은 종료 뒤 · 테스트 · 도구뿐이다. 기록은 못 남겨도 dirty 는 표시한다.
-        EditorTransactionInternal::pushCommand( EditorTransactionInternal::getCommandStack(), std::move( command ) );
+        EditorTransactionInternal::pushCommand( editor::findSubsystem<CommandStack>(), std::move( command ) );
     }
 
     void EditorTransaction::recordObjectLifetime( GameObject* pObject, string_view label, ObjectLifetimeEdit edit )
