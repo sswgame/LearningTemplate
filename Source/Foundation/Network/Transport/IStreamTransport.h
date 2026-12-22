@@ -239,15 +239,12 @@ namespace sw
         StreamReceiveHold();
 
         void setPaused( bool bPaused ) { _bPaused = bPaused ? SW_TRUE : SW_FALSE; }
-        bool isPaused() const { return _bPaused == SW_TRUE; }
 
         /** @brief 받은 바이트를 판정합니다. 들 때는 복사합니다. @p maxHeldBytes 를 넘게 되면 `Overflow` 입니다. */
         [[nodiscard]] StreamReceiveHoldResult accept( const uint8* pData, int32 size, int32 maxHeldBytes );
         /** @brief 멈추지 않았고 든 것이 있으면 그것을 꺼내 돌려줍니다(받은 순서 그대로 이어 붙인 바이트). 아니면 빈 버퍼입니다. */
         [[nodiscard]] SecretBuffer takeReleasable();
         void                       clear();
-
-        int32 getHeldBytes() const { return static_cast<int32>( _heldBytes.size() ); }
 
     private:
         SecretBuffer _heldBytes; ///< 위 층의 StreamFrame(로그인 비밀번호 · 세션 토큰)이 실린다 — 늘고 비우고 사라질 때 지운다

@@ -498,17 +498,6 @@ namespace sw
         return _listPending.size();
     }
 
-    uint64 NetEmulationTransport::getQueuedBytes() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        uint64            total = 0;
-        for ( const LinkState& link : _listLink )
-        {
-            total += link._queuedBytes;
-        }
-        return total;
-    }
-
     NetEmulationTransport::LinkState& NetEmulationTransport::getOrCreateLink( const NetAddress& to )
     {
         if ( LinkState* pFound = VectorUtil::findBy<&LinkState::_to>( _listLink, to ) )
