@@ -138,7 +138,7 @@ namespace sw
         /**
          * @brief 렌더 워커, GPU, 태스크가 하던 일이 모두 끝날 때까지 기다립니다. 모듈을 언로드하기 전에 반드시 거치는 함수입니다.
          * @details 디바이스가 없는 RHI 도 여기에 들어옵니다(백엔드 교체 실패). 그래서 `hasDevice()` 를 먼저 확인합니다.
-         *          태스크 대기가 시한을 넘기면 @p reason 이 종료가 아닐 때만 리로드 그래프를 막습니다.
+         *          태스크 대기가 시한(`EngineConfig::_moduleUnloadTaskWait`)을 넘기면 까닭과 무관하게 치명 오류로 멈춥니다.
          */
         void flushRenderWorkers( FlushReason reason ) override;
 
