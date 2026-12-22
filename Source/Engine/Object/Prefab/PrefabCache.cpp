@@ -387,7 +387,7 @@ namespace sw
             {
                 if ( node.isResolved() )
                     continue;
-                const string           childPath  = string( node._prefabPath );
+                const string&          childPath  = node._prefabPath;
                 const optional<size_t> stackIndex = VectorUtil::findIndex( stack, PrefabPathStack::makeKey( PrefabCache::makeCacheKey( childPath ) ) );
                 if ( stackIndex.has_value() )
                 {
@@ -604,8 +604,7 @@ namespace sw
             hashed_string sourceKey{};
             if ( node.isResolved() == false )
             {
-                sourceKey = PrefabPathStack::makeKey(
-                    PrefabCache::makeCacheKey( string( node._prefabPath ) ) );
+                sourceKey = PrefabPathStack::makeKey( PrefabCache::makeCacheKey( node._prefabPath ) );
                 if ( VectorUtil::contains( spawnStack, sourceKey ) )
                 {
                     SW_LOG_ERROR_ID( "PrefabAsset.CircularNestedPrefabInstance", "Circular nested prefab '%#' in '%#' - instance '%#' is not spawned", node._prefabPath, asset.getName(), node._name );
@@ -782,7 +781,7 @@ namespace sw
                 continue;
             }
 
-            const string                        sourcePath = string( node._prefabPath );
+            const string&                       sourcePath = node._prefabPath;
             const hashed_string                 sourceKey  = PrefabPathStack::makeKey( PrefabCache::makeCacheKey( sourcePath ) );
             const shared_ptr<const PrefabAsset> pSource    = loadPrefab( sourcePath );
             if ( pSource == nullptr || VectorUtil::contains( spawnStack, sourceKey ) )
