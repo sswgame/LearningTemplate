@@ -243,8 +243,6 @@ namespace sw
          * @details 언리얼 `AGameModeBase::ChoosePlayerStart` 의 자리(빈 `APlayerStart` 먼저)다. 물리로 막힌 자리는 폰을 세울 때 곁의 빈 자리로 비킨다(`CharacterControllerComponent::findFreeSpot`).
          */
         float3 chooseAvatarStart() const;
-        /** @brief 새 아바타 번호입니다. 번호가 복제 객체 id 라 `HubNetIDs::kHubAvatarIDs` 안에서 돌고 접속 중인 번호는 건너뜁니다. */
-        uint32 allocateAvatarID();
 
         const HubAvatar*         findAvatar( uint32 avatarID ) const;
         const HubAvatar*         findAvatarByAccount( uint64 accountID ) const;
@@ -266,6 +264,8 @@ namespace sw
         }
 
     private:
+        /** @brief 새 아바타 번호입니다. 번호가 복제 객체 id 라 `HubNetIDs::kHubAvatarIDs` 안에서 돌고 접속 중인 번호는 건너뜁니다. */
+        uint32     allocateAvatarID();
         HubAvatar* findAvatarMutable( uint32 avatarID );
         HubParty*  findParty( uint32 partyID );
         /** @brief 경험을 더하고 단계표를 넘은 만큼 레벨을 올립니다. */

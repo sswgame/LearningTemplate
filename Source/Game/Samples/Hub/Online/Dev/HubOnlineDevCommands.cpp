@@ -68,24 +68,25 @@ namespace sw
                 return DevCommandReply::ok( "hub.online: login sent" );
             }
 
-            static DevCommandResult runListMail( const vector<string>& /*listArgument*/ )
-            {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                pFlow->requestMailList( *pSession );
-                return DevCommandReply::ok( "hub.online: mail list sent" );
-            }
+            static constexpr utf8 kListMailReply[]      = "hub.online: mail list sent";
+            static constexpr utf8 kClaimAllReply[]      = "hub.online: claim sent";
+            static constexpr utf8 kTopKillsReply[]      = "hub.online: top scores sent";
+            static constexpr utf8 kLiveEventsReply[]    = "hub.online: live events sent";
+            static constexpr utf8 kServiceStatusReply[] = "hub.online: service status sent";
 
-            static DevCommandResult runClaimAll( const vector<string>& /*listArgument*/ )
+            /** @brief 인자 없이 요청 하나를 보내는 명령입니다. @p Request 는 `HubOnlineFlow` 의 멤버 · 정적 함수, @p Reply 는 보낸 뒤의 답입니다. */
+            template <auto Request, const utf8* Reply>
+            static DevCommandResult runRequest( const vector<string>& /*listArgument*/ )
             {
                 OnlineSessionSubsystem* pSession = nullptr;
                 HubOnlineFlow*          pFlow    = nullptr;
                 if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
                     return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                pFlow->requestClaimAll( *pSession );
-                return DevCommandReply::ok( "hub.online: claim sent" );
+                if constexpr ( std::is_member_function_pointer_v<decltype( Request )> )
+                    ( pFlow->*Request )( *pSession );
+                else
+                    Request( *pSession );
+                return DevCommandReply::ok( Reply );
             }
 
             static DevCommandResult runSubmitKills( const vector<string>& listArgument )
@@ -113,36 +114,6 @@ namespace sw
                 if ( ( pFlow->requestJoinHub( *pSession, address ) ) == false )
                     return DevCommandFailure::make( "hub.online: joining the hub is refused" );
                 return DevCommandReply::ok( "hub.online: hub ticket sent" );
-            }
-
-            static DevCommandResult runTopKills( const vector<string>& /*listArgument*/ )
-            {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                pFlow->requestTopKills( *pSession );
-                return DevCommandReply::ok( "hub.online: top scores sent" );
-            }
-
-            static DevCommandResult runLiveEvents( const vector<string>& /*listArgument*/ )
-            {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                HubOnlineFlow::requestLiveEvents( *pSession );
-                return DevCommandReply::ok( "hub.online: live events sent" );
-            }
-
-            static DevCommandResult runServiceStatus( const vector<string>& /*listArgument*/ )
-            {
-                OnlineSessionSubsystem* pSession = nullptr;
-                HubOnlineFlow*          pFlow    = nullptr;
-                if ( HubOnlineDevParts::tryFindParts( pSession, pFlow ) == false )
-                    return DevCommandFailure::make( HubOnlineDevParts::kNoGameReply );
-                HubOnlineFlow::requestServiceStatus( *pSession );
-                return DevCommandReply::ok( "hub.online: service status sent" );
             }
 
             [[nodiscard]] static bool readMatchFound( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -211,14 +182,18 @@ namespace sw
     } // namespace
 
     SW_DEV_COMMAND( HubOnlineLogin, "hub.online.login", "hub.online.login [1|2]", "Log the online session in with a development account (first by default) of Config/Server/Online/Hub.online.json", &HubOnlineDevCommandsInternal::runLogin );
-    SW_DEV_COMMAND( HubOnlineListMail, "hub.online.listmail", "hub.online.listmail", "Ask the mailbox kit for the first mail page", &HubOnlineDevCommandsInternal::runListMail );
-    SW_DEV_COMMAND( HubOnlineClaimAll, "hub.online.claimall", "hub.online.claimall", "Claim all mail and hand the balances to the economy client", &HubOnlineDevCommandsInternal::runClaimAll );
+    SW_DEV_COMMAND( HubOnlineListMail, "hub.online.listmail", "hub.online.listmail", "Ask the mailbox kit for the first mail page",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestMailList, HubOnlineDevCommandsInternal::kListMailReply>));
+    SW_DEV_COMMAND( HubOnlineClaimAll, "hub.online.claimall", "hub.online.claimall", "Claim all mail and hand the balances to the economy client",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestClaimAll, HubOnlineDevCommandsInternal::kClaimAllReply>));
     SW_DEV_COMMAND( HubOnlineSubmitKills, "hub.online.submitkills", "hub.online.submitkills <kills>", "Submit kills to the arena_kills leaderboard as a client (the board refuses it - the match server submits)", &HubOnlineDevCommandsInternal::runSubmitKills );
     SW_DEV_COMMAND( HubOnlineJoinHub, "hub.online.joinhub", "hub.online.joinhub <hubHost:port>", "Ask for the hub server ticket (GameSettings onlineHubServerID) and join the hub with it", &HubOnlineDevCommandsInternal::runJoinHub );
-    SW_DEV_COMMAND( HubOnlineTopKills, "hub.online.topkills", "hub.online.topkills", "Ask the arena_kills leaderboard for its top entries", &HubOnlineDevCommandsInternal::runTopKills );
-
-    SW_DEV_COMMAND( HubOnlineLiveEvents, "hub.online.liveevents", "hub.online.liveevents", "Ask the live-ops kit for the open events of this account", &HubOnlineDevCommandsInternal::runLiveEvents );
-    SW_DEV_COMMAND( HubOnlineServiceStatus, "hub.online.servicestatus", "hub.online.servicestatus", "Ask the server directory kit for announcements and maintenance windows", &HubOnlineDevCommandsInternal::runServiceStatus );
+    SW_DEV_COMMAND( HubOnlineTopKills, "hub.online.topkills", "hub.online.topkills", "Ask the arena_kills leaderboard for its top entries",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestTopKills, HubOnlineDevCommandsInternal::kTopKillsReply>));
+    SW_DEV_COMMAND( HubOnlineLiveEvents, "hub.online.liveevents", "hub.online.liveevents", "Ask the live-ops kit for the open events of this account",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestLiveEvents, HubOnlineDevCommandsInternal::kLiveEventsReply>));
+    SW_DEV_COMMAND( HubOnlineServiceStatus, "hub.online.servicestatus", "hub.online.servicestatus", "Ask the server directory kit for announcements and maintenance windows",
+                    (&HubOnlineDevCommandsInternal::runRequest<&HubOnlineFlow::requestServiceStatus, HubOnlineDevCommandsInternal::kServiceStatusReply>));
 
     SW_AUTOMATION_WATCH( hubOnlineLoggedIn, "Hub.OnlineLoggedIn", "1 while the account kit client is logged in", &HubOnlineDevCommandsInternal::readLoggedIn, Simulation );
     SW_AUTOMATION_WATCH( hubOnlineMailCount, "Hub.OnlineMailCount", "Mails in the mailbox kit client's first page cache", &HubOnlineDevCommandsInternal::readMailCount, Simulation );
