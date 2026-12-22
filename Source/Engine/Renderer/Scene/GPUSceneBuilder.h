@@ -186,7 +186,7 @@ namespace sw
         /**
          * @brief 렌더 프리미티브 번호(`PrimitiveComponent::getPrimitiveIndex`)가 지금 스냅샷에서 차지한 불투명 인스턴스 칸을 돌려줍니다. 없으면 비어 있습니다.
          * @details 화면 마커 투영 컴퓨트가 GPUScene 인스턴스 변환을 읽는 대응입니다(`CanvasMarkerRecord::_instanceSlot`). 이번 프레임 수집(`populateFromScene`) 뒤 · 다음 수집 전에만 쓴다.
-         *          프리미티브 → 후보 → 인스턴스 칸의 두 표를 따라가고, 역표(`_listInstanceSourceIndex`)가 같은 후보를 가리키는지 되짚어 어긋난 표(수집 중 · 걸러짐)를 거른다.
+         *          후보 번호가 곧 인스턴스 칸이고, 발행본의 그 칸이 불투명 배치를 가리키는지 본다(`isInOpaqueBatch`).
          *          투명 꼬리는 프레임마다 다시 정렬되어 칸이 흔들리므로 풀지 않는다(그 마커는 월드 점을 쓴다).
          */
         optional<uint32> findOpaqueInstanceSlot( uint32 primitiveIndex ) const;
@@ -755,6 +755,8 @@ namespace sw
         void appendTransparentTailRun( const vector<GPUInstance>& listPublishedInstance, bool& ioTooManyRuns );
         /** @brief 부분 제자리 갱신입니다. 더티 프리미티브가 가리키는 인스턴스만 고치고 회전 인스턴스 수를 증감합니다. 매핑이 어긋나면 false 입니다. */
         [[nodiscard]] bool refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& ioTooManyRuns, const uint8* pSkipFlag = nullptr );
+        /** @brief 마지막 발행본에서 칸 @p candidateIndex 가 불투명 배치에 실렸으면 true 입니다. */
+        bool isInOpaqueBatch( uint32 candidateIndex ) const;
         /** @brief 칸 @p slot 을 바뀐 칸 구간에 더합니다(직전 구간에 이어지면 늘리고, 구간 상한을 넘으면 @p ioTooManyRuns). */
         void appendDirtySlot( uint32 slot, bool& ioTooManyRuns );
         /**
@@ -818,10 +820,12 @@ namespace sw
          */
         [[nodiscard]] bool copyCandidateTransforms( const PrimitiveRegistry& primitives );
         /**
-         * @brief 정적 그림자 세대(`GPUSceneSnapshot::_staticShadowGeneration`)를 올릴지 정합니다. 이번 수집의 더티 슬롯(렌더 상태 · 월드 행렬) 중 정적 메시가 있거나,
-         *        집합이 바뀌어(@p bSetChanged) 정적 메시의 수 · 포인터 지문이 달라졌으면 올린다. `consumeDirty` 바로 뒤에 부른다.
+         * @brief 정적 그림자 세대(`GPUSceneSnapshot::_staticShadowGeneration`)를 올릴지 정합니다. 이번 수집의 더티 슬롯(렌더 상태 · 월드 행렬)에 정적 메시가 있거나
+         *        있었으면(`_listStaticPrimitive`) 올린다. `consumeDirty` 바로 뒤에 부른다.
+         * @details 등록 · 해제 · 정적 바꾸기는 그 칸을 더티로 올리므로 더티 칸만 본다. 칸 영역이 늘거나 레지스트리가 바뀐 때(배치 세대)만 모든 칸을 견준다.
          */
-        void updateStaticShadowGeneration( const PrimitiveRegistry& primitives, bool bSetChanged );
+        FUNCTION( DevOnly )
+        void updateStaticShadowGeneration( const PrimitiveRegistry& primitives );
         /**
          * @brief 지난 빌드 뒤 텍스처가 도착했고(`TextureCache::getArrivalCount`) 그림자의 모양을 텍스처가 정하는 머티리얼이 있으면 정적 그림자 세대를 올립니다.
          * @details 도착 전에 그린 캐시 층은 자리 텍스처의 알파로 오려졌다. 도착은 SRV 번호를 바꾸지 않아 프리미티브 더티가 없다 — 정지한 씬에서는 영영 그대로였다.
@@ -912,6 +916,7 @@ namespace sw
          * @details 레지스트리에서 받을 때는 렌더 상태가 바뀐 것만 들어 있고(다시 모은다), 부분 수집이 끝나면 `_listTransformDirtyPrimitive` 를
          *          뒤에 이어 붙인다. 채우기와 제자리 갱신은 둘을 구분하지 않는다.
          */
+        PROPERTY( Transient )
         vector<uint32> _listDirtyPrimitive;
         /**
          * @brief 이번 프레임에 월드 행렬만 바뀐 프리미티브의 레지스트리 인덱스입니다(`PrimitiveRegistry::markTransformDirty`).
@@ -936,7 +941,7 @@ namespace sw
         vector<uint32> _listScratchPatchOrder;
         vector<uint32> _listScratchBatchCount;
         vector<uint32> _listScratchDirtySlot;
-        vector<uint8>  _listScratchBatchChanged; ///< 배치마다 구성원이 드나들었으면 SW_TRUE(원소 표를 다시 쓸 배치)
+        vector<uint8>  _listScratchElementStale; ///< 배치마다 원소 구성이 바뀔 수 있으면 SW_TRUE(원소 표를 다시 쓸 배치)
         /**
          * @brief 레지스트리 칸에서 후보 번호를 찾는 배열입니다. 실린 칸은 자기 칸 번호, 실리지 않은 칸은 `kInvalidCandidateIndex` 입니다.
          * @details 후보 배열은 칸 번호로 줄 세운다(구멍 있음). 레지스트리 칸이 고정(프리리스트)이라 하나를 더하거나 지워도 다른 후보의 번호가 그대로이고,
@@ -952,8 +957,6 @@ namespace sw
          * @details 같은 칸을 다른 물체가 받으면(지우고 같은 프레임에 다시 등록) 후보 내용이 같아도 차례가 달라 내용이 바뀐 것으로 본다 — 칸 번호에 묶인 GPU 상태(LOD 전환)가 다시 시작한다.
          */
         vector<uint32> _listSlotSerial;
-        /** @brief 후보 인덱스에서 인스턴스 슬롯을 찾는 배열입니다(`kInvalidCandidateIndex` 는 인스턴스 없음). `_listInstanceSourceIndex` 의 역방향입니다. */
-        vector<uint32> _listCandidateToInstance;
         /** @brief 마지막 수집이 만든 후보 배열의 길이(= 칸 수, 구멍 포함)입니다. 부분 수집이 이 길이를 이어받습니다. */
         size_t _lastCandidateCount{ 0 };
         /** @brief 후보 배열에서 실린 칸 수입니다. 전체 수집이 세고 부분 수집이 들고 남에 따라 더하고 뺀다. 0 이면 스냅샷을 비운다. */
@@ -1021,14 +1024,13 @@ namespace sw
         BatchElementTable _batchElementTable;
         BatchElementTable _scratchElementTable; ///< 구성원 고치기가 바뀌지 않은 배치의 지난 구간을 베끼는 원본
 
-        /** @brief 마지막으로 반영한 프리미티브 집합 세대입니다. 정적 그림자 지문만 이 값으로 다시 잰다(`updateStaticShadowGeneration`). */
-        uint64 _lastPrimitiveSetGeneration{ 0 };
         /** @brief 마지막으로 반영한 레지스트리 칸 배치 세대입니다(`PrimitiveRegistry::getLayoutGeneration`). 달라졌으면 칸 번호가 밀려 전체를 다시 모은다. */
         uint64 _lastPrimitiveLayoutGeneration{ 0 };
-        uint64 _staticShadowSignature{ 0 }; ///< 정적 메시 집합의 지문(포인터 섞은 값의 합 — 순서와 무관하다). `updateStaticShadowGeneration`
-        uint32 _staticShadowCount{ 0 };     ///< 정적 메시 수. 지문과 함께 집합이 바뀌었는지 본다
-        uint64 _textureArrivalCount{ 0 };   ///< 마지막으로 본 텍스처 도착 수. `updateTextureArrivals`
-        float3 _lastCameraPosition{};
+        /** @brief 메시 칸마다 지난번에 본 정적 메시입니다(정적이 아니거나 빈 칸은 nullptr). 견주기만 하고 따라가지 않는다. `updateStaticShadowGeneration` */
+        vector<const MeshComponent*> _listStaticPrimitive;
+        uint64                       _staticShadowLayoutGeneration{ 0 }; ///< `_listStaticPrimitive` 를 맞춘 칸 배치 세대
+        uint64                       _textureArrivalCount{ 0 };          ///< 마지막으로 본 텍스처 도착 수. `updateTextureArrivals`
+        float3                       _lastCameraPosition{};
         /** @brief 마지막 빌드가 쓴 깊이 축입니다(`GPUTransparentSorter::getAxis`). 다르면 정렬을 다시 합니다. */
         float3 _lastTransparentSortAxis{};
         uint8  _bMergeAcrossMaterials{ SW_FALSE };

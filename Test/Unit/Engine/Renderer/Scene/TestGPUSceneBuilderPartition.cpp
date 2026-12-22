@@ -11,7 +11,12 @@
 
 #include "Engine/Graphics/Mesh/Mesh.h"
 #include "Engine/GraphicsCore/RenderState.h"
+#include "Engine/Object/GameObject/GameObject.h"
+#include "Engine/Object/GameObject/GameObjectManager.h"
+#include "Engine/Object/GameObject/Registry/PrimitiveRegistry.h"
 #include "Engine/Renderer/Scene/GPUSceneBuilder.h"
+#include "Engine/Renderer/Scene/GPUSceneSnapshot.h"
+#include "Engine/Visual/Component/MeshComponent.h"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Foundation/Reflection/ReflectedMethod.h"
@@ -30,6 +35,19 @@ struct GPUSceneBuilderTestAccess
     static constexpr const utf8* kCanSwapMeshInPlace      = "canSwapMeshInPlace";
     static constexpr const utf8* kIsRankTieKey            = "isRankTieKey";
     static constexpr const utf8* kFillPayload             = "fillPayload";
+    static constexpr const utf8* kDirtyPrimitiveField     = "_listDirtyPrimitive";
+    static constexpr const utf8* kUpdateStaticShadow      = "updateStaticShadowGeneration";
+
+    /** @brief 레지스트리의 더티 칸을 가져와 정적 그림자 세대를 맞추고 그 값을 돌려줍니다. */
+    static uint64 readStaticShadowGeneration( GPUSceneBuilder& builder, PrimitiveRegistry& registry )
+    {
+        vector<uint32> listTransformDirty;
+        registry.consumeDirty( test::reflectedField<vector<uint32>>( builder, kDirtyPrimitiveField ), listTransformDirty );
+        test::ReflectedMethod<void( const PrimitiveRegistry& )>::call( builder, kUpdateStaticShadow, registry );
+        GPUSceneSnapshot snapshot;
+        builder.exportCPUSnapshot( snapshot );
+        return snapshot._staticShadowGeneration;
+    }
 
     /** @brief 칸마다 메시 하나인 불투명 후보(머티리얼 없음)를 싣고 나누기를 돌린 뒤, 정렬된 후보 칸 번호를 돌려줍니다. */
     static vector<uint32> partitionOpaque( GPUSceneBuilder& builder, const vector<shared_ptr<Mesh>>& listMeshPerSlot )
@@ -208,6 +226,39 @@ SW_TEST_CASE( GPUSceneBuilderPartitionTest, InstanceFlagChangeIsPayloadOnly )
     const uint32 layer5 = GPUInstance::makeFlags( true, true, true, 1u << 5, shaderslot::kLightingChannelDefaultMask );
     SW_EXPECT_TRUE( GPUSceneBuilderTestAccess::isPayloadOnlyChange( GPUInstance::kDefaultFlags, layer5, uploaded ) );
     SW_EXPECT_EQUAL( layer5, uploaded );
+}
+
+/**
+ * @brief [GPUSceneBuilderPartitionTest] 정적 그림자 세대는 정적 메시가 들어오고 빠질 때만 오른다
+ * @details 움직이는 메시가 생기고 사라져도 그대로다. 변이: 지난 정적 기록(`_listStaticPrimitive`)을 빼면 정적을 끄거나 지운 칸이 세대를 올리지 않아 진다.
+ */
+SW_TEST_CASE( GPUSceneBuilderPartitionTest, StaticShadowGenerationFollowsStaticSlotsOnly )
+{
+    GameObjectManager manager;
+    GameObject*       pStaticObject = manager.createGameObject( hashed_string( "StaticShadow" ) );
+    GameObject*       pMovingObject = manager.createGameObject( hashed_string( "MovingShadow" ) );
+    SW_REQUIRE_NOT_NULL( pStaticObject );
+    SW_REQUIRE_NOT_NULL( pMovingObject );
+    MeshComponent* pStatic = pStaticObject->addComponent<MeshComponent>();
+    SW_REQUIRE_NOT_NULL( pStatic );
+    SW_REQUIRE_NOT_NULL( pMovingObject->addComponent<MeshComponent>() );
+    pStatic->setStatic( true );
+    manager.mergePendingAdds();
+    PrimitiveRegistry& registry = manager.getPrimitiveRegistry();
+
+    GPUSceneBuilder builder;
+    const uint64    first = GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry );
+    manager.destroyGameObject( pMovingObject );
+    manager.processDeferredDestruction();
+    SW_EXPECT_EQUAL( first, GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry ) );
+
+    pStatic->setStatic( false );
+    SW_EXPECT_EQUAL( first + 1, GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry ) );
+    pStatic->setStatic( true );
+    SW_EXPECT_EQUAL( first + 2, GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry ) );
+    manager.destroyGameObject( pStaticObject );
+    manager.processDeferredDestruction();
+    SW_EXPECT_EQUAL( first + 3, GPUSceneBuilderTestAccess::readStaticShadowGeneration( builder, registry ) );
 }
 
 SW_TEST_FILE_END()

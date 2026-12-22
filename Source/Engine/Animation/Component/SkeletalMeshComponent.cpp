@@ -22,6 +22,7 @@
 #include "Engine/Object/GameObject/GameObjectEvents.h"
 #include "Engine/Object/GameObject/GameObjectManager.inl"
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
+#include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Visual/Component/MeshSectionComponent.h"
 #include "Engine/Visual/MeshLODSettings.h"
 
@@ -401,6 +402,7 @@ namespace sw
         const bool          bFresh        = _bBoneLODDirty == SW_FALSE && _boneLODRevision == revision && _boneLODSkeletonID == _skeleton->getContentID() && _boneLODMeshContentID == meshContentID;
         if ( bFresh )
             return;
+        SW_PROFILE_SCOPE( "GT.Animation.boneLODMasks" ); // 메시 · 스켈레톤 · 표가 바뀐 때만 온다(외형 교체)
         _boneLODRevision      = revision;
         _boneLODSkeletonID    = _skeleton->getContentID();
         _boneLODMeshContentID = meshContentID;

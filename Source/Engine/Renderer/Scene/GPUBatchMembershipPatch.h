@@ -14,7 +14,7 @@ namespace sw
 {
     struct GPUMeshBatch;
 
-    /** @brief 배치 @p _batchIndex 에 들어가는 칸 @p _slot 입니다. */
+    /** @brief 배치 @p _batchIndex 에 들어가거나 거기서 빠지는 칸 @p _slot 입니다. */
     struct GPUBatchMemberEntry
     {
         uint32 _batchIndex{ 0 };
@@ -34,8 +34,8 @@ namespace sw
 
         /** @brief 칸 @p slotCount 개의 빈 변경으로 되돌립니다. */
         void reset( uint32 slotCount );
-        /** @brief 칸 @p slot 이 지난 차례에서 빠집니다. */
-        void markLeave( uint32 slot );
+        /** @brief 칸 @p slot 이 지난 차례의 배치 @p batchIndex 에서 빠집니다. */
+        void markLeave( uint32 batchIndex, uint32 slot );
         /** @brief 칸 @p slot 이 배치 @p batchIndex 에 들어갑니다. */
         void addEnter( uint32 batchIndex, uint32 slot );
         /** @brief 칸마다의 표시(`kLeave` · `kEnter`)입니다. 칸 수만큼입니다. */
@@ -45,18 +45,19 @@ namespace sw
 
         /**
          * @brief 배치 @p pBatch[0, @p batchCount) 의 차례를 다시 씁니다. 배치마다 지난 차례에서 빠지는 칸을 빼고, 들어오는 칸을 칸 순 자리에 넣습니다(지난 차례가 칸 순이면 결과도 칸 순 — 다시 나누기와 같은 차례다).
-         * @details 배치의 `_instanceBase` · `_instanceCount` · `_visibleBase` · `_visibleCapacity` 를 새 차례로 고친다. LOD 단계 배치(인스턴스가 없고 단계 수가 0)는 인스턴스 구간이 비고
-         *          가시 구간은 바로 앞 머리 배치만큼이다(`GPUSceneBuilder::emitLODLevelBatches`). 들어오는 칸의 배치 번호는 @p batchCount 보다 작아야 한다.
+         * @details 드나드는 칸의 자리만 이진 탐색하고 그 사이는 통째로 복사한다 — 구성원이 드나드는 배치의 지난 구간은 칸 순이어야 한다(한 배치는 키가 같은 후보의 연속이라 그렇다).
+         *          배치의 `_instanceBase` · `_instanceCount` · `_visibleBase` · `_visibleCapacity` 를 새 차례로 고친다. LOD 단계 배치(인스턴스가 없고 단계 수가 0)는 인스턴스 구간이 비고
+         *          가시 구간은 바로 앞 머리 배치만큼이다(`GPUSceneBuilder::emitLODLevelBatches`). 드나드는 칸의 배치 번호는 @p batchCount 보다 작아야 한다.
          *          [@p freshBatchBegin, @p batchCount) 는 이번에 끝에 새로 붙인 배치다 — 지난 구성원이 없고 LOD 단계 배치로 보지 않는다(들어오는 칸만 받는다).
          * @param freshBatchBegin 새로 붙인 첫 배치 번호입니다. 새 배치가 없으면 @p batchCount 입니다.
          * @param listOldOrder  지난 차례 → 칸입니다. 배치들의 지난 구간이 이 번호다.
          * @param outListOrder  새 차례 → 칸입니다(앞 내용은 지운다). 배치 @p batchCount 개의 구간만 담는다.
-         * @param ioListSlotToOrder 칸 → 새 차례를 적습니다(칸 수만큼 있어야 한다). 빠지기만 한 칸은 건드리지 않는다.
          */
-        void rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, const vector<uint32>& listOldOrder, vector<uint32>& outListOrder, vector<uint32>& ioListSlotToOrder );
+        void rewriteOrder( GPUMeshBatch* pBatch, uint32 batchCount, uint32 freshBatchBegin, const vector<uint32>& listOldOrder, vector<uint32>& outListOrder );
 
     private:
         vector<uint8>               _listFlag;
         vector<GPUBatchMemberEntry> _listEnter;
+        vector<GPUBatchMemberEntry> _listLeave;
     };
 } // namespace sw

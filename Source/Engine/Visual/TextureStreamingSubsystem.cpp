@@ -111,7 +111,7 @@ namespace sw
         // 바퀴가 도는 사이 목록이 줄어 커서가 넘었으면 처음부터 다시 돈다.
         const uint32 begin = _cursor < count ? _cursor : 0;
         if ( begin == 0 )
-            _mapRoundDemand.clear();
+            TextureStreamingDemand::resetTable( _mapRoundDemand );
         const uint32 sliceCount = MathUtil::min( count - begin, kPrimitivesPerFrame );
         _listMeshDemand.resize( sliceCount );
         engine::parallelFor( span<TextureStreamingDemand>( _listMeshDemand ), ParallelSchedule::byCost(), [&lodSystem, &streaming, &listPrimitive, begin]( uint32 sliceIndex, TextureStreamingDemand& outDemand )
@@ -150,9 +150,7 @@ namespace sw
             pMaterial->collectTextureCacheKeys( _listCacheKeyScratch );
             for ( const string_view cacheKey : _listCacheKeyScratch )
             {
-                const auto [it, bInserted] = _mapRoundDemand.emplace( string{ cacheKey }, demand );
-                if ( bInserted == false )
-                    it->second.merge( demand );
+                TextureStreamingDemand::mergeInto( _mapRoundDemand, cacheKey, demand );
             }
         }
         _cursor = begin + sliceCount;
@@ -161,11 +159,6 @@ namespace sw
             std::swap( _mapPublishedDemand, _mapRoundDemand ); // sw::unordered_map 은 멤버 swap 이 없다
             _cursor = 0;
         }
-        for ( const auto& [cacheKey, demand] : _mapPublishedDemand )
-        {
-            _listCacheKeyScratch.clear();
-            _listCacheKeyScratch.push_back( cacheKey );
-            textures.recordStreamingDemand( _listCacheKeyScratch, demand );
-        }
+        textures.recordStreamingDemand( _mapPublishedDemand );
     }
 } // namespace sw
