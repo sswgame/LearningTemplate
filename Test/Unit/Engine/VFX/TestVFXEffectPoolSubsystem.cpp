@@ -20,8 +20,8 @@ SW_TEST_CASE( VFXEffectPoolTest, PlaysUpToTheLimitThenReusesTheOldest )
 {
     GameObjectManager       manager;
     VFXEffectPoolSubsystem& pool = manager.getSubsystem<VFXEffectPoolSubsystem>();
-    const hashed_string     splashKey( "engine/vfx/footstep_splash.vfx.xml" );
-    const hashed_string     otherKey( "engine/vfx/footstep_dust.vfx.xml" );
+    const hashed_string     splashKey( "engine/vfx/footstep/splash.vfx.xml" );
+    const hashed_string     otherKey( "engine/vfx/footstep/dust.vfx.xml" );
     constexpr uint32        kLimit = 2;
     if constexpr ( build::kWithClientCode == false )
     {

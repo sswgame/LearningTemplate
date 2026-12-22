@@ -4,11 +4,11 @@
   무대 maps/rainyard.scene.xml: x = 0 줄에 흙(z -14 ~ -10) · 웅덩이(z -10 ~ -6, 얕은 물) · 진흙(z -6 ~ -2), 흙 옆 돌(x -3.5). 플레이어는 (0, -16) 에서 +Z 를 본다.
   Walker(스켈레톤 전사, 클립 알림)는 제자리 걷기라 object.place 로 옮기고, 플레이어 몸(UAL 클립, 알림 없음)은 발 닿음 감지가 발걸음을 낸다.
   둘이 함께 걸으므로 반응은 오브젝트마다의 감시 값(Surface.Object* — target)으로 본다.
-  ① Walker 흙(마름): 흙먼지(footstep_dust) · 소리 Footstep.Dirt · 발자국(깊이 1.2 cm, 거의 메워지지 않는다). 사진 dirt_footprints 는 흙 패드의 발자국(골든).
+  ① Walker 흙(마름): 흙먼지(footstep/dust) · 소리 Footstep.Dirt · 발자국(깊이 1.2 cm, 거의 메워지지 않는다). 사진 dirt_footprints 는 흙 패드의 발자국(골든).
   ② 돌(마름): 효과 없음 · 소리 Footstep.Stone · 발자국 없음.
-  ③ 웅덩이: Water 로 세고 물 튀김(footstep_splash — 효과 풀 VFX.PoolPlayed) · 소리 Footstep.Water, 발이 젖는다.
+  ③ 웅덩이: Water 로 세고 물 튀김(footstep/splash — 효과 풀 VFX.PoolPlayed) · 소리 Footstep.Water, 발이 젖는다.
   ④ 웅덩이 → 돌: 젖은 발이 마른 돌에 젖은 자국을 남긴다(Surface.WetPrintPlaced · DeformWetTexels — 표면 변형 층의 젖음 채널).
-  ⑤ 진흙: 진흙 튐(footstep_mud) · 소리 Footstep.Mud.
+  ⑤ 진흙: 진흙 튐(footstep/mud) · 소리 Footstep.Mud.
   ⑥ 플레이어 1인칭: W 로 흙 → 웅덩이 → 진흙을 지나며 표면마다 흙먼지 · 물 튀김 · 진흙 튐과 그 소리가 난다.
   ⑦ 플레이어 3인칭: 시점을 바꿔 S 로 되돌아오며 같은 반응이 난다(발걸음은 시점과 무관한 몸의 포즈에서 온다).
   ⑧ 비(cheat.weather rain): 판 상태가 카탈로그의 바인딩대로 Weather.x = 1 · Rain.x = 1 을 쓰고, 같은 흙이 젖은 반응(진흙 튐 · Footstep.DirtWet)을 낸다.
@@ -32,7 +32,7 @@
 	<Expect watch="Surface.ObjectLastFootstepState" target="Walker" is="dry"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Dirt" isAsset="guid:d9b3a550d2c0414db84de09b6269700d"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Dirt" is="Footstep.Dirt"/>
-	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep_dust.vfx.xml" atLeast="1"/>
+	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/dust.vfx.xml" atLeast="1"/>
 	<Expect watch="Surface.FootprintPlaced" atLeast="2"/>
 	<Expect watch="Surface.DeformDeepestNear" key="0 -12.6 0.6" atLeast="0.008"/>
 	<AdvanceSimulation frames="1"/> <!-- 판정과 다음 자리 옮기기를 다른 프레임에 둔다(프레임 경계) -->
@@ -59,8 +59,8 @@
 	<Expect watch="Surface.ObjectLastFootstep" target="Walker" is="Water"/>
 	<Expect watch="Surface.ObjectFootstepEffectOn" target="Walker" key="Water" isAsset="guid:33fcdf06a30b4593ad8c78e306cdc568"/>
 	<Expect watch="Surface.ObjectFootstepSoundOn" target="Walker" key="Water" is="Footstep.Water"/>
-	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep_splash.vfx.xml" atLeast="2"/>
-	<Expect watch="VFX.PoolSize" key="engine/vfx/footstep_splash.vfx.xml" atMost="16"/>
+	<Expect watch="VFX.PoolPlayed" key="engine/vfx/footstep/splash.vfx.xml" atLeast="2"/>
+	<Expect watch="VFX.PoolSize" key="engine/vfx/footstep/splash.vfx.xml" atMost="16"/>
 
 	<!-- ④ 웅덩이 → 돌: 젖은 발자국 -->
 	<AdvanceSimulation frames="1"/>
