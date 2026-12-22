@@ -379,7 +379,6 @@ namespace sw
                 return;
             }
         }
-        return;
     }
 
     DerivedDataCache::DerivedDataCache( vector<DerivedDataLayer> listLayer, const DerivedDataCacheKey& )

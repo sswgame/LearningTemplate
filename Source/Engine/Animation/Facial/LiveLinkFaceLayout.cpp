@@ -114,7 +114,6 @@ namespace sw
             context.addError( "LiveLinkFace.LiveLinkFaceLayout2", "Live Link Face layout has no channels" );
             return;
         }
-        return;
     }
 
     optional<uint32> LiveLinkFaceLayout::findChannelIndex( const hashed_string& channel ) const

@@ -450,7 +450,6 @@ namespace sw
                 return;
             }
         }
-        return;
     }
 
     void FractureGraph::clear()

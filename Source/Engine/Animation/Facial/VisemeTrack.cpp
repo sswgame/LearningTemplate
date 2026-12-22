@@ -290,7 +290,6 @@ namespace sw
             context.addError( "LipSync.LipSyncSettingsFallbackViseme", "_fallbackViseme '%#' is not a viseme", _fallbackViseme.c_str() );
             return;
         }
-        return;
     }
 
     optional<uint32> LipSyncSettings::findVisemeIndex( const hashed_string& name ) const

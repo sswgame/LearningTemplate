@@ -44,7 +44,6 @@ namespace sw::editor
                 context.addError( "AssetSourceStoreConfig.Invalid", "the source store needs exactly one of _root or _rootEnvironment" );
                 return;
             }
-            return;
         }
     };
 

@@ -79,7 +79,6 @@ namespace sw
             context.addError( "LightProbeGrid.Invalid", "probe list does not match the grid size" );
             return;
         }
-        return;
     }
 
     void LightProbeGrid::clear()

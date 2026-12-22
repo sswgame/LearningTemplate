@@ -127,7 +127,6 @@ namespace sw
                 }
                 pPrevious = pLimit;
             }
-            return;
         }
     };
 } // namespace sw
