@@ -14,7 +14,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginLogicDesc.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceRecordUnknownFields.h"
 
-#include "Foundation/Network/Security/NetSecurity.h"
+#include "Foundation/Network/Security/NetSecurityConstant.h"
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw

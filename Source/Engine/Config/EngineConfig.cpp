@@ -6,7 +6,7 @@
 #include "Core/Memory/MemoryTag.h"
 #include "Core/String/StringBuilder.h"
 
-#include "Foundation/Network/Security/NetSecurity.h"
+#include "Foundation/Network/Security/NetSecurityConstant.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 
 namespace sw

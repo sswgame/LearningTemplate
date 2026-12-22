@@ -9,7 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 
-#include "Foundation/Network/Security/NetSecurity.h"
+#include "Foundation/Network/Security/NetSecurityConstant.h"
 #include "Foundation/Reflection/ReflectionEnumMacros.h"
 
 namespace sw

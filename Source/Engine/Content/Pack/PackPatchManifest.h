@@ -15,7 +15,7 @@
 
 #include "Engine/Content/Pack/PackReader.h"
 
-#include "Foundation/Network/Security/NetSecurity.h"
+#include "Foundation/Network/Security/NetSecurityConstant.h"
 
 namespace sw
 {

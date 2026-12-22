@@ -12,7 +12,7 @@
 #include "Game/Framework/Kits/Feature/Online/Account/Server/AccountKitConfig.h"
 #include "Game/Framework/Runtime/Online/Identity/AccountIdentity.h"
 
-#include "Foundation/Network/Security/NetSecurity.h"
+#include "Foundation/Network/Security/NetSecurityConstant.h"
 
 namespace sw
 {
