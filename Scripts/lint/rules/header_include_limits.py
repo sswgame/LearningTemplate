@@ -14,6 +14,7 @@ pch(`Engine/pch.h` · `Core/pch.h`)가 끄는 헤더는 TU 마다 이미 읽히�
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Iterable, Mapping, Sequence
 from common.git import run_git
@@ -28,6 +29,7 @@ from lint.rule_tables import Baseline
 
 _PCH_HEADERS = ("Engine/pch.h", "Core/pch.h")
 KIND = "non-pch"
+_BRACKET_NAME = re.compile(r"\(([A-Za-z_]\w*(?:\.h)?)\)")
 GROWN_ADVICE = "전방 선언(`ObjectFwd.h` · `ReflectionFwd.h`) · `.inl` · .cpp 로 옮긴다"
 
 
@@ -112,6 +114,27 @@ def find_problems(actual: Mapping[str, Mapping[str, int]], baseline: Baseline) -
     return list_problem + baseline.compare(actual, [path for path in baseline.files if path in actual], {}, (KIND,), lambda _: GROWN_ADVICE, HeaderIncludeLimitsRule.id)
 
 
+def drop_missing_parts(reason: str, set_existing: set[str]) -> str:
+    """@p reason 의 마디(`, `) 가운데 괄호에 적은 이름이 @p set_existing 에 없는 것을 뺀다. 끝 마디를 빼면 서술어(마지막 낱말)는 남는 끝 마디로 옮긴다."""
+    list_clause = reason.split(", ")
+    list_kept = [clause for clause in list_clause if all(name in set_existing for name in _BRACKET_NAME.findall(clause))]
+    if not list_kept:
+        return reason   # 까닭을 통째로 지우면 손으로 되살릴 길이 없다(기준선은 손으로 고치지 않는다)
+    if list_kept[-1] != list_clause[-1]:
+        list_kept[-1] += " " + list_clause[-1].split()[-1]
+    return ", ".join(list_kept)
+
+
+def collect_source_names(project_root: Path) -> set[str]:
+    """Source 에 있는 파일 이름과 식별자 — `_reason` 이 가리키는 이름이 아직 있는지 본다(`--ratchet` 만 부른다)."""
+    set_name: set[str] = set()
+    for path in list_repo_files(project_root):
+        if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES):
+            set_name.add(path.rpartition("/")[2])
+            set_name.update(re.findall(r"[A-Za-z_]\w*", (project_root / path).read_text(encoding="utf-8", errors="replace")))
+    return set_name
+
+
 def read_edges(project_root: Path) -> dict[str, list[str]]:
     """Source 의 include 그래프 — 파일마다의 include 글은 색인(`index_cache`)에 두고, 판정은 저장소 전체 (파일, include) 요약으로 푼다."""
     list_path = [path for path in list_repo_files(project_root) if path.startswith(SOURCE_ROOT) and path.endswith(CPP_TEXT_SUFFIXES) and THIRD_PARTY_FOLDER not in path.split("/")]
@@ -141,10 +164,12 @@ class HeaderIncludeLimitsRule(LintRule):
         return find_raised(read_head_baseline(self.root, baseline.path), baseline) + find_problems(actual, baseline)
 
     def update_baseline(self, list_accept: Sequence[str] | None) -> None:
-        """`--ratchet`: 줄어든 상한만 낮춘다. 올리는 길(`--accept`)은 없다."""
+        """`--ratchet`: 줄어든 상한만 낮추고, `_reason` 에서 사라진 이름을 적은 마디를 뺀다. 올리는 길(`--accept`)은 없다."""
         if list_accept is not None:
             raise SystemExit(f"[lint] {self.id} 는 --accept 가 없다 — 상한을 올리지 않고 헤더 구조를 고친다")
         baseline = Baseline.load(self.root, self.id)
+        set_existing = collect_source_names(self.root)
+        baseline.reasons = {path: drop_missing_parts(reason, set_existing) for path, reason in baseline.reasons.items()}
         baseline.update(self.root, measure_non_pch(read_edges(self.root), baseline.files), None)
 
     def self_check(self) -> None:
@@ -158,5 +183,8 @@ class HeaderIncludeLimitsRule(LintRule):
         raised = Baseline("T.json", {"_comment": "테스트", "_files": {"Source/A.h": {KIND: 4, "_reason": "r"}}})
         assert "올리지 않는다" in find_raised(baseline, raised)[0], "기준선의 상한을 올리면 져야 한다"
         assert find_raised(raised, baseline) == [], "낮추기 · 새 줄은 받는다"
+        assert drop_missing_parts("가(A.h)를 뺐고, 나(IGone)는 선언만 쓴다", {"A.h"}) == "가(A.h)를 뺐고 쓴다", "없는 이름의 마디를 빼고 서술어를 남긴다"
+        assert drop_missing_parts("가(A.h)를 뺐고, 나(INow)는 선언만 쓴다", {"A.h", "INow"}) == "가(A.h)를 뺐고, 나(INow)는 선언만 쓴다", "있는 이름은 그대로 둔다"
+        assert drop_missing_parts("다(IGone)는 선언만 쓴다", set()) == "다(IGone)는 선언만 쓴다", "마디가 다 빠지면 까닭을 그대로 둔다"
         baseline.lower({"Source/A.h": {}, "Source/Z.h": {}}, {"Source/A.h", "Source/Z.h"})
         assert '"Source/A.h": {"_reason": "까닭"}' in baseline.dump(), "까닭이 있는 줄은 상한이 0 이 되어도 남는다"

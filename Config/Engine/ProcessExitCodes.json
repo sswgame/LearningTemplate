@@ -11,7 +11,7 @@
         "16 은 -gv_screenshotQuit 의 사진을 쓰지 못한 끝, 17 은 App · 전용 서버의 초기화 실패다(크래시와 가른다 — 언리얼도 초기화 실패 코드를 따로 낸다).",
         "18 은 렌더 장치를 잃어 끝낸 것이다(EngineConfig _deviceLostPolicy = Quit — 언리얼 GPU 크래시 종료와 같은 자리).",
         "19 는 SCM 밖에서 전용 서버를 --service 로 띄운 끝에도 쓴다. 19 · 20 · 21 은 도구(부하 봇 OnlineLoadBot)의 끝이다: 인자가 틀렸다, 보고서를 쓰지 못했다, 끝의 원장 감사가 균형이 아니다. 오류율 초과는 Failed, 엔진 · 모듈이 서지 못한 것은 InitializationFailed 다.",
-        "엔진 · 모듈의 종료 요청(Engine::requestQuit · QuitRequestSubsystem)은 이 열거형만 받는다. 표에 없는 코드(예외 코드 · 시그널)는 \"crashed\" 로 센다."
+        "엔진 · 모듈의 종료 요청(QuitRequestSubsystem)은 이 열거형만 받는다. 표에 없는 코드(예외 코드 · 시그널)는 \"crashed\" 로 센다."
     ],
 
     "reserved_codes": [

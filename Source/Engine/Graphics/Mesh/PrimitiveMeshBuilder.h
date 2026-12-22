@@ -35,7 +35,7 @@ namespace sw
      *       `MeshPrimitiveTest.PrimitivesAreClosedAndOutwardFacing` 이 그것을 고정합니다.
      * @note `createUnitCube` · `createPlane` 은 검증용 색(`PrimitiveVertexColor::Diagnostic`)으로 만듭니다. 게임과 씬이 쓰는 이름 기반 함수
      *       (`createPrimitive`, `acquirePrimitive`)는 기본이 흰색입니다. 검증 색이 게임에 섞이면 회색으로 칠한 벽이 면마다 초록과 주황이 됩니다.
-     * @note 나머지 도형(쿼드 · 스프라이트 · 구 · 실린더 · 캡슐 · 원뿔 · 풀 포기)은 이름으로만 짓는다. 분할 수는 고정이고, 생성 함수는 .cpp 의 표가 이름 표와 같은 차례로 든다.
+     * @note 나머지 도형(쿼드 · 스프라이트 · 구 · 실린더 · 캡슐 · 원뿔 · 풀 포기)은 이름으로만 짓는다. 분할 수는 고정이고, 이름과 생성 식은 `SW_BUILTIN_MESH_LIST` 가 함께 든다.
      */
     struct SW_API PrimitiveMeshBuilder
     {

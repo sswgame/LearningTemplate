@@ -92,6 +92,14 @@ namespace sw
             return _state.load( std::memory_order_relaxed ) != kStateFree;
         }
 
+#if defined( SW_DO_CHECKS )
+        /**
+         * @brief 지금 잠들었거나 잠들려는 대기자 수입니다(검사 구성).
+         * @details 테스트가 "모두 잠들었다" 를 사건으로 기다리는 창구다. 고정 시간을 자는 대신 이 수를 조건 대기한다(Testing "잠 대신 조건 대기").
+         */
+        uint32 getSleepingWaiterCount() const { return _sleepingWaiterCount.load( std::memory_order_relaxed ); }
+#endif
+
     private:
         // 다툼 경로 둘은 SpinLock.cpp 에 둔다. 다툼 없는 잠금 · 풀기는 인라인 그대로이고, 이 헤더를 읽는 TU 는 `Futex.h` 를 읽지 않는다(언리얼 `FMutex::LockSlow` · `WakeWaitingThread` 와 같은 자리).
         /** @brief 다툼이 있을 때의 경로입니다. 풀리기를 짧게 기다렸다가, 그래도 쥔 쪽이 있으면 "잠든 대기자 있음" 으로 바꾸고 잠듭니다. */
@@ -113,7 +121,8 @@ namespace sw
 
         atomic<uint32> _state{ kStateFree }; ///< 상태이자 `Futex` 가 잠드는 워드
 #if defined( SW_DO_CHECKS )
-        atomic<const void*> _pOwnerToken{ nullptr }; ///< 쥔 스레드의 `internal::getSpinLockOwnerToken`(풀렸으면 nullptr). 재잠금 검사만 읽는다
+        atomic<uint32>      _sleepingWaiterCount{ 0 }; ///< `Futex` 대기에 들어간 대기자 수(`_pOwnerToken` 앞 4 바이트 채움 자리라 크기는 늘지 않는다)
+        atomic<const void*> _pOwnerToken{ nullptr };   ///< 쥔 스레드의 `internal::getSpinLockOwnerToken`(풀렸으면 nullptr). 재잠금 검사만 읽는다
 #endif
     };
 

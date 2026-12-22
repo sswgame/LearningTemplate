@@ -220,12 +220,7 @@ namespace sw
 
     float32 CharacterGeometryUtil::computeFalloff( float32 normalizedDistance )
     {
-        if ( normalizedDistance <= 0.0f )
-            return 1.0f;
-        if ( normalizedDistance >= 1.0f )
-            return 0.0f;
-        const float32 rising = normalizedDistance * normalizedDistance * ( 3.0f - 2.0f * normalizedDistance );
-        return 1.0f - rising;
+        return 1.0f - MathUtil::smoothstep( 0.0f, 1.0f, normalizedDistance );
     }
 
     void CharacterGeometryUtil::computeVertexNormals( vector_reference<const float3> listPosition, vector_reference<const uint32> listIndex, vector<float3>& outListNormal )

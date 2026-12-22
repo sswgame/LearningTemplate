@@ -1023,15 +1023,12 @@ namespace sw
             return;
         for ( size_t wordIndex = 0; wordIndex < kKeyMaskWordCount; ++wordIndex )
         {
-            uint64 remaining = _arrCapturedKeyMask[wordIndex];
-            while ( remaining != 0 )
+            MathUtil::forEachSetBit( _arrCapturedKeyMask[wordIndex], [this, wordIndex]( uint32 bitIndex )
             {
-                const uint32 bitIndex = MathUtil::countTrailingZeros( remaining );
-                remaining &= remaining - 1;
                 const Key key = static_cast<Key>( wordIndex * 64 + bitIndex );
                 if ( _pKeyboard->isKeyDown( key ) == false )
                     _arrCapturedKeyMask[wordIndex] &= ~( uint64{ 1 } << bitIndex );
-            }
+            } );
         }
     }
 

@@ -78,7 +78,7 @@ namespace sw
             }
             case BlendCurve::SmoothStep:
             {
-                return time * time * ( 3.0f - 2.0f * time );
+                return MathUtil::smoothstep( 0.0f, 1.0f, time );
             }
             case BlendCurve::Cubic:
             {

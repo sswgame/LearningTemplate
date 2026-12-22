@@ -35,6 +35,9 @@ SW_TEST_CASE( ProcessExitCodeTest, QuitRequestKeepsTheFirstTableCode )
     quit.request( ProcessExitCode::Passed );
     SW_EXPECT_TRUE( quit.isRequested() );
     SW_EXPECT_TRUE( quit.getExitCode() == ProcessExitCode::Failed );
+    quit.replaceRequest( ProcessExitCode::TimedOut ); // 창 닫힘 관찰자의 길은 앞선 코드를 바꾼다
+    SW_EXPECT_TRUE( quit.isRequested() );
+    SW_EXPECT_TRUE( quit.getExitCode() == ProcessExitCode::TimedOut );
 
     SW_EXPECT_FALSE( getAutomationExitCode( AutomationResult::Running ).has_value() );
     SW_EXPECT_TRUE( getAutomationExitCode( AutomationResult::TimedOut ) == ProcessExitCode::TimedOut );

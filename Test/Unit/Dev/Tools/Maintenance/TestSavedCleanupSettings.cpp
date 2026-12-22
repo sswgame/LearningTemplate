@@ -74,7 +74,7 @@ SW_TEST_CASE( SavedCleanupSettingsTest, MissingRequiredFieldFails )
 {
     using Settings = SavedCleanupTestAccess::Settings;
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( R"({ "_minAgeSeconds": 1, "_trashFolder": ".Trash", "_listRule": [ { "_folder": "Logs", "_keepCount": 3, "_bPerChild": false } ] })", "test" ).has_value() );
+    SW_EXPECT_FALSE( ConfigSubsystem::parseConfig<Settings>( R"({ "_minAgeSeconds": 1, "_trashFolder": ".Trash", "_listRule": [ { "_folder": "Logs", "_bPerChild": false } ] })", "test" ).has_value() );
 }
 
 /**
@@ -92,7 +92,7 @@ SW_TEST_CASE( SavedCleanupSettingsTest, FoldersOutsideSavedAndNegativeAgeAreReje
         text += pTrash;
         text += R"(", "_listRule": [ { "_folder": ")";
         text += pFolder;
-        text += R"(", "_keepCount": 3, "_bPerChild": false, "_listSkipChild": [] } ] })";
+        text += R"(", "_keepCount": 3, "_bPerChild": false } ] })";
         return text;
     };
     SW_EXPECT_TRUE( ConfigSubsystem::parseConfig<Settings>( makeConfig( "60", ".Trash", "Logs" ), "test" ).has_value() );

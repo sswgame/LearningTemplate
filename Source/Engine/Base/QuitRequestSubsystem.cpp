@@ -22,6 +22,12 @@ namespace sw
         _exitCode   = exitCode;
         SW_LOG_INFO_ID( "Engine.QuitRequestedExitCode", "Quit requested (exit code %# %#)", static_cast<int32>( exitCode ), findProcessExitCodeLabel( static_cast<int32>( exitCode ) ) );
     }
+
+    void QuitRequestSubsystem::replaceRequest( ProcessExitCode exitCode )
+    {
+        _bRequested = SW_FALSE;
+        request( exitCode );
+    }
 } // namespace sw
 
 namespace sw

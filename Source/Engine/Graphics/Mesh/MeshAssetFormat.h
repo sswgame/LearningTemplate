@@ -47,6 +47,22 @@ namespace sw
     };
 } // namespace sw
 
+/**
+ * @brief 내장 도형의 목록입니다(이름, 생성 식). 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 생성 함수 표(`PrimitiveMeshBuilder.cpp`)가 이 한 벌을 펼친다.
+ * @details 생성 식은 `PrimitiveMeshBuilder.cpp` 에서만 펼치므로 그 파일의 이름을 쓴다.
+ */
+#define SW_BUILTIN_MESH_LIST( X )                                                                         \
+    X( "Cube", PrimitiveMeshBuilder::createUnitCube() )                                                   \
+    X( "Quad", createBuiltinQuad() )                                                                      \
+    X( "Sprite", createBuiltinSprite() )                                                                  \
+    X( "Plane", PrimitiveMeshBuilder::createPlane() )                                                     \
+    X( "PlaneDense", PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ) ) \
+    X( "Sphere", createBuiltinSphere( kSphereStackCount, kRoundSliceCount ) )                             \
+    X( "Cylinder", createBuiltinCylinder( kRoundSliceCount ) )                                            \
+    X( "Capsule", createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ) )                          \
+    X( "Cone", createBuiltinCone( kRoundSliceCount ) )                                                    \
+    X( "GrassClump", createBuiltinGrassClump( kGrassBladeCount ) )
+
 namespace sw
 {
     /**
@@ -100,7 +116,9 @@ namespace sw
          * @brief 파일이 아니라 엔진이 만드는 내장 도형의 이름입니다(`PrimitiveMeshBuilder::createPrimitive` 가 이 표의 철자 그대로만 받는다). 메시 칸(`AssetRef<MeshAssetFormat>`)은 `.mesh` 경로나 이 이름을 받는다.
          * @details 언리얼은 내장 도형을 엔진 콘텐츠의 에셋(`/Engine/BasicShapes/Cube`)으로 두고 Godot 은 `PrimitiveMesh` 리소스로 둔다(기억에 의존) — 여기는 파일이 없어 종류가 이름을 가진다.
          */
-        static constexpr string_view kArrBuiltinName[] = { "Cube", "Quad", "Sprite", "Plane", "PlaneDense", "Sphere", "Cylinder", "Capsule", "Cone", "GrassClump" };
+#define SW_BUILTIN_MESH_NAME( name, createExpression ) name,
+        static constexpr string_view kArrBuiltinName[] = { SW_BUILTIN_MESH_LIST( SW_BUILTIN_MESH_NAME ) };
+#undef SW_BUILTIN_MESH_NAME
         /** @brief 이 에셋 종류입니다(등록은 `MeshAssetFormat.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType =
             AssetTypeDef{ "MeshAssetFormat", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withBuiltinNames( kArrBuiltinName );

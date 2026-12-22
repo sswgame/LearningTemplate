@@ -24,7 +24,13 @@ namespace sw
         // 잠에서 깬 쪽은 다른 잠든 대기자가 있는지 모르므로 "있음" 으로 얻는다. 그래야 그가 풀 때 다음 대기자를 깨운다(깨움 유실 방지).
         while ( _state.exchange( kStateLockedWithSleepers, std::memory_order_acquire ) != kStateFree )
         {
+#if defined( SW_DO_CHECKS )
+            _sleepingWaiterCount.fetch_add( 1, std::memory_order_relaxed );
+#endif
             Futex::wait( _state, kStateLockedWithSleepers );
+#if defined( SW_DO_CHECKS )
+            _sleepingWaiterCount.fetch_sub( 1, std::memory_order_relaxed );
+#endif
         }
     }
 

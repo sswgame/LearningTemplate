@@ -174,7 +174,7 @@ namespace sw
                     const float32 settleSeconds = _params._settleTime.toSecondsFloat32(); // 누적기가 float 라 분모만 초로 바꾼다
                     _settleElapsed              = MathUtil::min( _settleElapsed + context._deltaSeconds, settleSeconds );
                     const float32 ratio         = _settleElapsed / settleSeconds;
-                    const float32 eased         = ratio * ratio * ( 3.0f - 2.0f * ratio );
+                    const float32 eased         = MathUtil::smoothstep( 0.0f, 1.0f, ratio );
                     relative._position          = float3::lerp( _offset._position, float3::Zero, eased );
                     relative._rotation          = quaternion::slerp( _offset._rotation, quaternion::Identity, eased );
                 }

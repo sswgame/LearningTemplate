@@ -125,19 +125,12 @@ namespace sw
         void setStartupExtension( const EngineStartupExtensionDelegate& extension ) { _startupExtension = extension; }
 
         /**
-         * @brief 엔진이 스스로 종료를 원하면 true 입니다(`requestQuit` 이 불렸거나 프레임 관찰자가 종료 코드를 냈다).
+         * @brief 종료 요청(`QuitRequestSubsystem`)이 걸렸으면 true 입니다(호스트 · 모듈의 요청, 프레임 관찰자가 낸 종료 코드).
          * @details 창 수명은 App 이 쥐고 있으므로 여기서는 의사만 알립니다.
          */
-        bool isQuitRequested() const { return _quitOutsideSubsystem.has_value() || ( _pQuitRequest != nullptr && _pQuitRequest->isRequested() ); }
-        /** @brief 이번 프레임이 끝나면 루프를 끝내라고 요청합니다(호스트). 모듈은 서브시스템 `QuitRequestSubsystem` 에 직접 건다 — 이것도 그리로 간다. 여럿이면 처음 것의 코드를 씁니다. */
-        void requestQuit( ProcessExitCode exitCode );
-        /** @brief App 이 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). */
-        ProcessExitCode getExitCode() const
-        {
-            if ( _quitOutsideSubsystem.has_value() )
-                return *_quitOutsideSubsystem;
-            return _pQuitRequest != nullptr && _pQuitRequest->isRequested() ? _pQuitRequest->getExitCode() : ProcessExitCode::Passed;
-        }
+        bool isQuitRequested() const { return _pQuitRequest != nullptr && _pQuitRequest->isRequested(); }
+        /** @brief App 이 돌려줄 종료 코드입니다(요청이 없었으면 `Passed`). `shutdown` 전에 읽는다 — 요청 서브시스템이 함께 사라진다. */
+        ProcessExitCode getExitCode() const { return _pQuitRequest != nullptr ? _pQuitRequest->getExitCode() : ProcessExitCode::Passed; }
         /**
          * @brief 창이 닫혀 루프가 끝났다고 알립니다(App 이 루프 뒤에 부른다). 프레임 관찰자가 종료 코드를 내면 그 코드로 정합니다
          *        (관찰자의 결과가 프로파일 세션의 종료보다 이긴다).
@@ -204,7 +197,7 @@ namespace sw
         DebugKeyActionsSubsystem* _pDebugKeyActions;
         /**
          * @brief 프레임 관찰자 목록입니다(대상은 소유하지 않는다). 부르는 시점은 루프가 정한다(`beginFrame` · `update` · `endFrame` · `onWindowClosed`) —
-         *        종료 코드를 내면 `requestQuit` 입니다. 텔레메트리(기동 단계 `Telemetry` 가 붙인다)와 App 의 진단 · 자동화도 여기로 붙습니다.
+         *        종료 코드를 내면 `QuitRequestSubsystem` 에 겁니다. 텔레메트리(기동 단계 `Telemetry` 가 붙인다)와 App 의 진단 · 자동화도 여기로 붙습니다.
          */
         EngineFrameHookList            _frameHooks;
         EngineStartupExtensionDelegate _startupExtension; ///< 호스트가 건 기동 확장(`setStartupExtension`, 없으면 비었다)
@@ -215,11 +208,6 @@ namespace sw
 
         /** @brief 헤드리스 작업의 결과입니다(서브시스템 `Headless` 가 적는다 · 크래시 보고 프로세스도 헤드리스다). */
         CommandletState _headlessState;
-        /**
-         * @brief 종료 요청 서브시스템 밖에 둔 종료 코드입니다(요청 · 코드가 한 값이라 둘이 어긋날 수 없다). 서브시스템이 서기 전의 요청(`requestQuit`) · 창 닫힘 관찰자(`onWindowClosed`) ·
-         *        서브시스템이 사라질 때 옮겨 둔 요청(`shutdown`)이 적고, 있으면 `_pQuitRequest` 보다 이긴다. 그 밖의 요청은 `_pQuitRequest` 가 쥔다.
-         */
-        optional<ProcessExitCode> _quitOutsideSubsystem;
         /** @brief RHI 기동 단계의 결과입니다(getRHIInitResult 참고). */
         RHIInitResult _rhiInitResult;
         /** @brief 이번 프레임 씬이 흘린 시간(초)입니다. 씬을 틱하지 않은 프레임은 0 — 디버그 드로우의 지속 시간이 이 값으로 흐릅니다. */
@@ -229,7 +217,7 @@ namespace sw
         GameSeconds _frameDeltaTime;
         /** @brief 이번 프레임의 실제 경과입니다(`beginFrame` 이 받은 값). 프레임 관찰자 문맥의 `_unscaledDeltaTime` 입니다. */
         RealSeconds _frameUnscaledDeltaTime;
-        /** @brief 공용 범위의 종료 요청입니다(`_sharedScope` 소유 — 빌려 쓴다). 공용 서브시스템이 내려가기 전에 `shutdown` 이 코드를 위 칸으로 옮기고 비운다. */
+        /** @brief 공용 범위의 종료 요청입니다(`_sharedScope` 소유 — 빌려 쓴다). 공용 서브시스템이 내려가기 전에 `shutdown` 이 비운다. */
         QuitRequestSubsystem* _pQuitRequest;
 
         /** @brief 코어 범위의 메모리 태그 예산 감시입니다(`_coreScope` 소유 — 프레임 끝마다 부른다. 배포본에서는 아무 일도 하지 않는다). */

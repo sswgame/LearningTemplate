@@ -40,14 +40,12 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DInsertUpdateRemoveAndCount )
     sw::SpatialHashGrid2D grid{ 32.0f };
     SW_EXPECT_NEAR( 32.0f, grid.getCellSize(), 0.001f );
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getActiveBucketCount() ) );
 
     grid.insert( e1, 10.0f, 10.0f, 20.0f, 20.0f );
     grid.insert( e2, 50.0f, 50.0f, 60.0f, 60.0f );
     grid.insert( e3, 100.0f, 100.0f, 110.0f, 110.0f );
 
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( grid.getHandleCount() ) );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( grid.getActiveBucketCount() ) );
 
     grid.update( e2, 15.0f, 15.0f, 25.0f, 25.0f );
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( grid.getHandleCount() ) );
@@ -57,7 +55,6 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DInsertUpdateRemoveAndCount )
 
     grid.clear();
     SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getHandleCount() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getActiveBucketCount() ) );
 }
 
 // ------------------------------------------------------------------------------
@@ -390,10 +387,8 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DOversizedBoundsStayQueryable )
     // 101 x 101 = 10,201 셀 — kMaxHandleCellCount(1024) 를 훌쩍 넘는다.
     grid.insert( eHuge, 0.0f, 0.0f, 200.0f, 200.0f );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getHandleCount() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getActiveBucketCount() ) );
 
     grid.insert( eSmall, 10.0f, 10.0f, 11.0f, 11.0f );
-    SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getActiveBucketCount() ) );
 
     // 셀에 없어도 세 질의 모두가 큰 핸들을 본다.
     sw::vector<sw::SlotHandle> listHandle;
@@ -430,7 +425,6 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DInfiniteBoundsTerminate )
     grid.insert( eInfinite, infinite._min._x, infinite._min._y, infinite._max._x, infinite._max._y );
 
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( grid.getHandleCount() ) );
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( grid.getActiveBucketCount() ) );
 
     sw::vector<sw::SlotHandle> listHandle;
     grid.queryAABB( 0.0f, 0.0f, 1.0f, 1.0f, listHandle );
@@ -516,7 +510,7 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DObjectAtTheCellLimitDoesNotHang )
  * @brief [SpatialTest] 같은 셀 안의 update 는 경계만 바꾸고, 셀을 넘는 update 는 옮긴다(점 씬 오브젝트 · 음수 셀)
  * @details `update` 는 덮는 셀 범위가 그대로면 셀 목록을 건드리지 않는다(셀 격자에 흔한 지름길). 그 길에서도 좁힘 판정은
  *          새 경계로 해야 한다 — 경계를 안 바꾸면 셀 안에서 움직인 것이 옛 자리로 판정된다. NetMMO 관심 영역이 이 모양(점 · 반경)으로 쓴다.
- * @note 변이 검사: 지름길에서 경계 대입이나 칸 안 사본 고치기(`refreshCellCopies`)를 빼면 두 번째 (0, 0) 원 질의가 eNear 를 돌려줘 실패한다(질의는 칸의 사본으로 좁힌다). 셀을 넘는 update 가 옛 셀에서 빼지 않으면 활성 버킷이 5 가 된다.
+ * @note 변이 검사: 지름길에서 경계 대입이나 칸 안 사본 고치기(`refreshCellCopies`)를 빼면 두 번째 (0, 0) 원 질의가 eNear 를 돌려줘 실패한다(질의는 칸의 사본으로 좁힌다). 셀을 넘는 update 가 옛 셀에서 빼지 않으면 옛 자리 (14, 5) 의 원 질의가 eSide 를 돌려준다.
  */
 SW_TEST_CASE( SpatialTest, SpatialHashGrid2DUpdateWithinACellMovesTheBound )
 {
@@ -531,7 +525,6 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DUpdateWithinACellMovesTheBound )
     grid.update( eFar, 100.0f, 100.0f, 100.0f, 100.0f );
     grid.update( eNeg, -3.0f, -3.0f, -3.0f, -3.0f ); // 음수 셀 (-1, -1)
     SW_EXPECT_EQUAL( 4u, static_cast<uint32>( grid.getHandleCount() ) );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( grid.getActiveBucketCount() ) );
 
     sw::vector<sw::SlotHandle> listFound{ eFar }; // 지난 답이 남지 않는지도 본다
     grid.queryCircle( 5.0f, 5.0f, 12.0f, listFound );
@@ -542,20 +535,19 @@ SW_TEST_CASE( SpatialTest, SpatialHashGrid2DUpdateWithinACellMovesTheBound )
     grid.queryCircle( 0.0f, 0.0f, 8.0f, listFound );
     SW_EXPECT_TRUE( containsHandle( listFound, eNear ) ); // (5, 5) 는 7.07
     grid.update( eNear, 9.0f, 9.0f, 9.0f, 9.0f );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( grid.getActiveBucketCount() ) );
     grid.queryCircle( 0.0f, 0.0f, 8.0f, listFound );
     SW_EXPECT_FALSE( containsHandle( listFound, eNear ) ); // (9, 9) 는 12.7
     SW_EXPECT_TRUE( containsHandle( listFound, eNeg ) );   // (-3, -3) 은 4.24
 
     // 셀을 넘는 update — 옛 셀 (1, 0) 에서 빠지고 새 셀 (9, 9) 에서 찾힌다.
     grid.update( eSide, 90.0f, 95.0f, 90.0f, 95.0f );
-    SW_EXPECT_EQUAL( 4u, static_cast<uint32>( grid.getActiveBucketCount() ) ); // (0,0) · (9,9) · (10,10) · (-1,-1)
+    grid.queryCircle( 14.0f, 5.0f, 1.0f, listFound );
+    SW_EXPECT_FALSE( containsHandle( listFound, eSide ) );
     grid.queryCircle( 95.0f, 95.0f, 10.0f, listFound );
     SW_EXPECT_EQUAL( 2u, static_cast<uint32>( listFound.size() ) ); // eSide(5) · eFar(7.07)
     grid.remove( eFar );
     grid.queryCircle( 95.0f, 95.0f, 10.0f, listFound );
     SW_EXPECT_EQUAL( 1u, static_cast<uint32>( listFound.size() ) );
-    SW_EXPECT_EQUAL( 3u, static_cast<uint32>( grid.getActiveBucketCount() ) );
 }
 
 /** @brief [SpatialTest] 1 이하 셀 크기(0.5 m 격자)도 그대로 쓴다 — 예전에는 말없이 기본값(64)으로 바꿨다 */

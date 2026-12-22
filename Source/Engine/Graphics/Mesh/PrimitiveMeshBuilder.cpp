@@ -583,45 +583,16 @@ namespace sw
             PrimitiveCreateFunction _create;
         };
 
-        /** @brief 내장 도형 표입니다. 이름은 `MeshAssetFormat::kArrBuiltinName` 과 같은 철자 · 같은 차례여야 한다(아래 단언이 이름마다 견준다). */
-        constexpr PrimitiveShape kArrPrimitiveShape[] = {
-            {      "Cube",                                                                 &PrimitiveMeshBuilder::createUnitCube},
-            {      "Quad",                                                                                    &createBuiltinQuad},
-            {    "Sprite",                                                                                  &createBuiltinSprite},
-            {     "Plane",                                                []
-                                                { return PrimitiveMeshBuilder::createPlane(); }       },
-            {"PlaneDense", []
- { return PrimitiveMeshBuilder::createPlane( PrimitiveMeshBuilder::kDensePlaneSegmentCount ); }       },
-            {    "Sphere",                         []
-                         { return createBuiltinSphere( kSphereStackCount, kRoundSliceCount ); }       },
-            {  "Cylinder",                                          []
-                                          { return createBuiltinCylinder( kRoundSliceCount ); }       },
-            {   "Capsule",                       []
-                       { return createBuiltinCapsule( kCapsuleStackCount, kRoundSliceCount ); }       },
-            {      "Cone",                                              []
-                                              { return createBuiltinCone( kRoundSliceCount ); }       },
-            {"GrassClump",                                        []
-                                        { return createBuiltinGrassClump( kGrassBladeCount ); }       },
-        };
-
-        constexpr bool isShapeTableMatchingNames()
-        {
-            if ( SW_COUNT_OF( kArrPrimitiveShape ) != SW_COUNT_OF( MeshAssetFormat::kArrBuiltinName ) )
-                return false;
-            for ( size_t index = 0; index < SW_COUNT_OF( kArrPrimitiveShape ); ++index )
-            {
-                if ( kArrPrimitiveShape[index]._name != MeshAssetFormat::kArrBuiltinName[index] )
-                    return false;
-            }
-            return true;
-        }
-        static_assert( isShapeTableMatchingNames(), "내장 도형 표는 이름 표(`MeshAssetFormat::kArrBuiltinName`)와 철자 · 차례가 같다" );
+        /** @brief 내장 도형 표입니다. 이름과 생성 식은 `SW_BUILTIN_MESH_LIST` 한 벌에서 온다. */
+#define SW_BUILTIN_MESH_SHAPE( name, createExpression ) PrimitiveShape{ name, []() -> shared_ptr<Mesh> { return createExpression; } },
+        constexpr PrimitiveShape kArrPrimitiveShape[] = { SW_BUILTIN_MESH_LIST( SW_BUILTIN_MESH_SHAPE ) };
+#undef SW_BUILTIN_MESH_SHAPE
 
         /**
          * @brief 프리미티브 id 의 도형 표 칸입니다. 모르면 nullptr 입니다.
          * @details 만들기와 공유 캐시가 같은 판정을 써야 합니다. id 는 표의 철자 그대로만 받는다 — 별칭(`Rect` · `Ground`)과 대소문자 무시는
          *          같은 기하를 여러 철자로 적게 해 캐시 자리와 배치를 가르므로 두지 않는다. 빈 id 는 큐브다(기본 메시).
-         *          철자는 메시 종류의 내장 이름(`MeshAssetFormat::kArrBuiltinName`)과 같다 — 타입 있는 메시 칸이 받는 이름과 여기서 만드는 이름이 갈라지지 않는다.
+         *          타입 있는 메시 칸이 받는 이름(`MeshAssetFormat::kArrBuiltinName`)도 같은 목록에서 나온다.
          */
         const PrimitiveShape* findShape( const string_view meshID )
         {

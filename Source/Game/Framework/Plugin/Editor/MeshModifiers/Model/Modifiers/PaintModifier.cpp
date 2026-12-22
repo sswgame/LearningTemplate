@@ -32,7 +32,7 @@ namespace sw::editor
             if ( distance >= radius )
                 return 0.0f;
             const float32 inner   = 1.0f - distance / radius;
-            const float32 smooth  = inner * inner * ( 3.0f - 2.0f * inner );
+            const float32 smooth  = MathUtil::smoothstep( 0.0f, 1.0f, inner );
             const float32 falloff = MathUtil::lerpDelta( 1.0f, smooth, MathUtil::saturate( pBrush[5] ) );
             return MathUtil::saturate( MathUtil::abs( pBrush[4] ) * falloff );
         }

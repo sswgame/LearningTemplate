@@ -70,7 +70,6 @@ namespace sw
 
         float32 getCellSize() const { return _cellSize; }
         size_t  getHandleCount() const { return _mapHandleBound.size(); }
-        size_t  getActiveBucketCount() const { return _mapBucket.size(); }
 
     private:
         /**

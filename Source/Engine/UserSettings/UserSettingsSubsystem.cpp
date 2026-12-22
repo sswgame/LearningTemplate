@@ -10,7 +10,6 @@
 #include "Core/File/UserDataPath.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Path/PathRules.h"
-#include "Core/Process/Process.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -1173,16 +1172,16 @@ namespace sw
         // 품질을 보려면 <Launch> 로 정한다.
         const CommandLine& commandLine   = *targets._pCommandLine;
         const bool         bAutomatedRun = commandLine.isAutomatedRun();
-        // 사용자 폴더의 파일이다(세이브 게임과 별개). 무인 실행은 그 PC 사용자의 파일을 읽지도 쓰지도 않는다 — 실행마다 빈 파일 자리(프로세스별)를 쓴다.
+        // 사용자 폴더의 파일이다(세이브 게임과 별개). 무인 실행은 그 PC 사용자의 파일을 읽지도 쓰지도 않는다 — 실행 뿌리(`ProcessRoots::_run`) 아래 빈 파일 자리를 쓴다.
         // 예전에는 띄우는 쪽이 파일 자리를 빠뜨리면 사람의 설정이 그림을 바꾸고, 시나리오가 바꾼 값이 사람의 파일에 남았다.
         // 기동 확장이 자리를 이미 정했으면(개발 도구의 `-gv_userSettingsFile` — 실행 짝 · 순서 시나리오가 파일을 이어 쓴다) 그 자리다.
         if ( _userFilePath.empty() )
         {
             const string gameName = engine::getSubsystem<GameConfig>().getGameName();
-            // 실행마다 새 폴더의 빈 자리다(`reserveUniquePath`) - 프로세스 id 파일을 그대로 쓰면 Windows 가 다시 쓴 id 의 옛 실행 설정을 읽었다.
+            // 실행 뿌리는 부모가 여러 자식에게 같은 폴더를 줄 수 있어 프로세스마다 새 폴더를 잡는다(`reserveUniquePath`). 남은 폴더는 실행 산출물로 정리된다(`_savedCleanup`).
             if ( bAutomatedRun )
             {
-                const AbsolutePath basePath = ProcessRoots::get()._saved.join( "Automation/UserSettings" ).join( to_string( Process::getCurrentProcessID() ) );
+                const AbsolutePath basePath = ProcessRoots::get()._run.join( "usersettings" );
                 setUserFilePath( FileUtil::reserveUniquePath( basePath, {}, FileEntryKind::Folder ).join( UserSettingsFileEntry::kFileName ) );
             }
             else
