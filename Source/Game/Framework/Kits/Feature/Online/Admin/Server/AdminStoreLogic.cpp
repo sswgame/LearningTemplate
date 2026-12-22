@@ -484,9 +484,8 @@ namespace sw
                 const AdminRequest& request = command._request;
                 if ( AdminProtocol::Table::needsIdempotencyKey( command._method ) == false )
                     return true;
-                const bool bKeyOk  = ( command._keyHigh | command._keyLow ) != 0;
-                const bool bMemoOk = request._memo.empty() == false && request._memo.size() <= static_cast<size_t>( AdminProtocol::kMaxMemoSize );
-                if ( bKeyOk == false || bMemoOk == false )
+                const bool bKeyOk = ( command._keyHigh | command._keyLow ) != 0;
+                if ( bKeyOk == false || AdminProtocol::isMemoValid( request._memo ) == false )
                     return false;
                 const bool bHasAccount = request._accountID != kInvalidAccountID;
                 switch ( command._method )
@@ -616,7 +615,7 @@ namespace sw
                 const ServiceStoreResult read    = AdminStoreLogic::readRole( connection, _adminID, role, version );
                 if ( read != ServiceStoreResult::Ok )
                     return ServiceStoreResult::Unavailable;
-                const bool bAllowed = _required != AdminRole::Count && role >= _required;
+                const bool bAllowed = AdminProtocol::isRoleAllowed( role, _required );
                 return bAllowed ? ServiceStoreResult::Ok : ServiceStoreResult::NotFound;
             }
 
@@ -655,7 +654,7 @@ namespace sw
         if ( readRole( connection, command._adminID, role, version ) != ServiceStoreResult::Ok )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kUnavailable ) );
         const AdminRole required = AdminProtocol::getRequiredRole( command._method, command._request._sanctionKind );
-        if ( required == AdminRole::Count || role < required )
+        if ( AdminProtocol::isRoleAllowed( role, required ) == false )
             return AdminStoreLogicInternal::rejectForRole( connection, command, "role", outReply );
         if ( AdminStoreLogicInternal::isWellFormed( command ) == false )
             return AdminStoreLogicInternal::finish( outReply, AdminServiceResult::fail( OnlineError::kInvalidRequest ) );
