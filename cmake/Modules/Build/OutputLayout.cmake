@@ -278,7 +278,7 @@ endfunction()
 # ------------------------------------------------------------------------------
 # sw_keep_import_library_if_unchanged — SHARED 타깃의 임포트 라이브러리(`Lib/<타깃>.lib`)를 내용이 바뀔 때만 갱신한다(Windows).
 #   내보내기가 같아도 링크는 `.lib` 를 다시 써서 수정 시각이 바뀌고, 그것을 링크하는 DLL · 실행 파일이 전부 다시 링크된다
-#   (`Engine.cpp` 하나를 고쳐도 킷 · 게임 · 에디터 DLL 84 개). 링크가 임시 경로(`ImportLibraryStage/`)로 내보내게 하고 POST_BUILD 의
+#   (`Engine.cpp` 하나를 고쳐도 킷 · 게임 · 에디터 DLL 84 개). 링크가 타깃의 중간 폴더(`CMakeFiles/<타깃>.dir/ImportLibraryStage/`)로 내보내게 하고 POST_BUILD 의
 #   `copy_if_different` 가 옮긴다. 링크 규칙의 `RESTAT` 이 안 바뀐 출력을 보고 아래쪽 링크를 건너뛴다.
 #   `/IMPLIB` 는 CMake 가 `/implib:` 를 쓴 뒤의 링크 옵션이라 뒤쪽 값이 이긴다. 내보내기가 없는 MODULE 은 `.lib` 가 없으므로 SHARED 만 부른다.
 # ------------------------------------------------------------------------------
@@ -290,8 +290,10 @@ function(sw_keep_import_library_if_unchanged TARGET_NAME)
 	if(NOT target_type STREQUAL "SHARED_LIBRARY")
 		return()
 	endif()
-	set(stage_library "${CMAKE_BINARY_DIR}/ImportLibraryStage/${TARGET_NAME}.lib")
-	file(MAKE_DIRECTORY "${CMAKE_BINARY_DIR}/ImportLibraryStage")
+	get_target_property(target_binary_dir ${TARGET_NAME} BINARY_DIR)
+	set(stage_directory "${target_binary_dir}/CMakeFiles/${TARGET_NAME}.dir/ImportLibraryStage")
+	set(stage_library "${stage_directory}/${TARGET_NAME}.lib")
+	file(MAKE_DIRECTORY "${stage_directory}")
 	target_link_options(${TARGET_NAME} PRIVATE "/IMPLIB:${stage_library}")
 	add_custom_command(TARGET ${TARGET_NAME} POST_BUILD
 		COMMAND "${CMAKE_COMMAND}" -E copy_if_different "${stage_library}" "$<TARGET_LINKER_FILE:${TARGET_NAME}>"
