@@ -186,7 +186,7 @@ namespace sw
         /**
          * @brief 렌더 프리미티브 번호(`PrimitiveComponent::getPrimitiveIndex`)가 지금 스냅샷에서 차지한 불투명 인스턴스 칸을 돌려줍니다. 없으면 비어 있습니다.
          * @details 화면 마커 투영 컴퓨트가 GPUScene 인스턴스 변환을 읽는 대응입니다(`CanvasMarkerRecord::_instanceSlot`). 이번 프레임 수집(`populateFromScene`) 뒤 · 다음 수집 전에만 쓴다.
-         *          프리미티브 → 후보 → 인스턴스 칸의 두 표를 따라가고, 역표(`_listInstanceSourceIndex`)가 같은 후보를 가리키는지 되짚어 어긋난 표(수집 중 · 걸러짐)를 거른다.
+         *          후보 번호가 곧 인스턴스 칸이고, 발행본의 그 칸이 불투명 배치를 가리키는지 본다(`isInOpaqueBatch`).
          *          투명 꼬리는 프레임마다 다시 정렬되어 칸이 흔들리므로 풀지 않는다(그 마커는 월드 점을 쓴다).
          */
         optional<uint32> findOpaqueInstanceSlot( uint32 primitiveIndex ) const;
@@ -755,6 +755,8 @@ namespace sw
         void appendTransparentTailRun( const vector<GPUInstance>& listPublishedInstance, bool& ioTooManyRuns );
         /** @brief 부분 제자리 갱신입니다. 더티 프리미티브가 가리키는 인스턴스만 고치고 회전 인스턴스 수를 증감합니다. 매핑이 어긋나면 false 입니다. */
         [[nodiscard]] bool refreshDirtyInstances( const vector<GPUInstance>& listPublishedInstance, size_t slotCount, bool& ioTooManyRuns, const uint8* pSkipFlag = nullptr );
+        /** @brief 마지막 발행본에서 칸 @p candidateIndex 가 불투명 배치에 실렸으면 true 입니다. */
+        bool isInOpaqueBatch( uint32 candidateIndex ) const;
         /** @brief 칸 @p slot 을 바뀐 칸 구간에 더합니다(직전 구간에 이어지면 늘리고, 구간 상한을 넘으면 @p ioTooManyRuns). */
         void appendDirtySlot( uint32 slot, bool& ioTooManyRuns );
         /**
@@ -939,7 +941,7 @@ namespace sw
         vector<uint32> _listScratchPatchOrder;
         vector<uint32> _listScratchBatchCount;
         vector<uint32> _listScratchDirtySlot;
-        vector<uint8>  _listScratchBatchChanged; ///< 배치마다 구성원이 드나들었으면 SW_TRUE(원소 표를 다시 쓸 배치)
+        vector<uint8>  _listScratchElementStale; ///< 배치마다 원소 구성이 바뀔 수 있으면 SW_TRUE(원소 표를 다시 쓸 배치)
         /**
          * @brief 레지스트리 칸에서 후보 번호를 찾는 배열입니다. 실린 칸은 자기 칸 번호, 실리지 않은 칸은 `kInvalidCandidateIndex` 입니다.
          * @details 후보 배열은 칸 번호로 줄 세운다(구멍 있음). 레지스트리 칸이 고정(프리리스트)이라 하나를 더하거나 지워도 다른 후보의 번호가 그대로이고,
@@ -955,8 +957,6 @@ namespace sw
          * @details 같은 칸을 다른 물체가 받으면(지우고 같은 프레임에 다시 등록) 후보 내용이 같아도 차례가 달라 내용이 바뀐 것으로 본다 — 칸 번호에 묶인 GPU 상태(LOD 전환)가 다시 시작한다.
          */
         vector<uint32> _listSlotSerial;
-        /** @brief 후보 인덱스에서 인스턴스 슬롯을 찾는 배열입니다(`kInvalidCandidateIndex` 는 인스턴스 없음). `_listInstanceSourceIndex` 의 역방향입니다. */
-        vector<uint32> _listCandidateToInstance;
         /** @brief 마지막 수집이 만든 후보 배열의 길이(= 칸 수, 구멍 포함)입니다. 부분 수집이 이 길이를 이어받습니다. */
         size_t _lastCandidateCount{ 0 };
         /** @brief 후보 배열에서 실린 칸 수입니다. 전체 수집이 세고 부분 수집이 들고 남에 따라 더하고 뺀다. 0 이면 스냅샷을 비운다. */
