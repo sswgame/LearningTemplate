@@ -308,25 +308,18 @@ namespace sw
             vector<uint32>          listPolygon = listLoop[listShellLoop[outer]];
             vector<vector<uint32>>& listOwnHole = listHoleOfOuter[outer];
             // 오른쪽 구멍부터 이어 붙인다. 먼저 이은 다리가 뒤 구멍의 시야를 덜 막는다.
-            vector<size_t> listOrder( listOwnHole.size() );
+            vector<size_t>  listOrder( listOwnHole.size() );
+            vector<float32> listMaxX( listOwnHole.size(), -MathUtil::kMaxFloat ); // 비교마다 고리를 다시 훑지 않는다
             for ( size_t index = 0; index < listOrder.size(); ++index )
             {
                 listOrder[index] = index;
+                for ( const uint32 pointIndex : listOwnHole[index] )
+                {
+                    listMaxX[index] = MathUtil::max( listMaxX[index], listPoint[pointIndex]._x );
+                }
             }
-            VectorUtil::sort( listOrder, [&listOwnHole, &listPoint]( size_t lhs, size_t rhs )
-            {
-                float32 lhsMax = -MathUtil::kMaxFloat;
-                float32 rhsMax = -MathUtil::kMaxFloat;
-                for ( const uint32 pointIndex : listOwnHole[lhs] )
-                {
-                    lhsMax = MathUtil::max( lhsMax, listPoint[pointIndex]._x );
-                }
-                for ( const uint32 pointIndex : listOwnHole[rhs] )
-                {
-                    rhsMax = MathUtil::max( rhsMax, listPoint[pointIndex]._x );
-                }
-                return lhsMax > rhsMax || ( lhsMax == rhsMax && lhs < rhs );
-            } );
+            VectorUtil::sort( listOrder, [&listMaxX]( size_t lhs, size_t rhs )
+            { return listMaxX[lhs] > listMaxX[rhs] || ( listMaxX[lhs] == listMaxX[rhs] && lhs < rhs ); } );
             for ( const size_t holeOrder : listOrder )
             {
                 if ( PolygonTriangulationInternal::bridgeHole( listPoint, listPolygon, listOwnHole[holeOrder], listOwnHole, sign ) == false )
