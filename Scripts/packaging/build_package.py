@@ -36,7 +36,7 @@ Dev 산출물(코드 이미지 밖의 `Modules/` · `Saved/` · `Symbols/`)과 �
 
 사용법:
     py -3 -m Scripts build-package --target Client
-    py -3 -m Scripts build-package --target Server --rhi DirectX12 --output DerivedData/Packages
+    py -3 -m Scripts build-package --target Server --rhi DirectX12 --output build/DerivedData/Packages
     py -3 -m Scripts build-package --platform Web --serve
     py -3 -m Scripts build-package --platform Android --skip-build                                         # build/Android-Shipping 을 APK 로 묶기만
     py -3 -m Scripts build-package --target Client --skip-build --skip-cook --bin-dir build/Ninja-Debug/Bin   # 스테이징만(창의 시나리오)

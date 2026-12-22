@@ -1462,7 +1462,7 @@
 			</origins>
 		</entry>
 		<entry key="EdCommon.SaveLayout"
-		       source="Save the current dock layout and panel visibility under this name (LocalState/Editor/Layouts; letters, digits, spaces, _ and - only).">
+		       source="Save the current dock layout and panel visibility under this name (build/LocalState/Editor/Layouts; letters, digits, spaces, _ and - only).">
 			<origins>
 				<item>Source/Editor/Common/GUI/EditorMenuBar.cpp</item>
 			</origins>
@@ -7975,7 +7975,7 @@
 			</origins>
 		</entry>
 		<entry key="EditorMultiplayer.Preset"
-		       source="Saved multiplayer setups (LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts">
+		       source="Saved multiplayer setups (build/LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts">
 			<origins>
 				<item>Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp</item>
 			</origins>

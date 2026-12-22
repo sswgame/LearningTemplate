@@ -1079,7 +1079,7 @@ msgctxt "EdCommon.NoMatches"
 msgid "No matches."
 msgstr "일치하는 항목이 없습니다."
 
-#: Source/Editor/Common/Widgets/EditorWidgets.cpp
+#: Source/Editor/Common/Widgets/Model/EditorWidgetsHintState.cpp
 msgctxt "EdCommon.NoMatchesForFilter"
 msgid "No matches for \"{filter}\"."
 msgstr "\"{filter}\" 와 일치하는 항목이 없습니다."
@@ -1489,8 +1489,8 @@ msgstr "{path} 가 이미 있습니다. 편집하려면 그 파일을 열고, �
 
 #: Source/Editor/Common/GUI/EditorMenuBar.cpp
 msgctxt "EdCommon.SaveLayout"
-msgid "Save the current dock layout and panel visibility under this name (LocalState/Editor/Layouts; letters, digits, spaces, _ and - only)."
-msgstr "지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)"
+msgid "Save the current dock layout and panel visibility under this name (build/LocalState/Editor/Layouts; letters, digits, spaces, _ and - only)."
+msgstr "지금 도킹 배치와 패널 가시성을 이 이름으로 저장합니다 (build/LocalState/Editor/Layouts, 영숫자 · 공백 · _ · -)"
 
 #: Source/Editor/Common/Asset/AssetWriter.cpp
 msgctxt "EdCommon.SaveRefusedTitle"
@@ -2078,8 +2078,7 @@ msgctxt "EdFormat.If"
 msgid "if ({condition})"
 msgstr "조건({condition})"
 
-#: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
-#: Source/Editor/Panels/VFX/VFXPreviewPanel.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdFormat.InheritsFrom"
 msgid "Inherits from {base}"
 msgstr "{base} 에서 물려받음"
@@ -2632,11 +2631,6 @@ msgstr "화면에 맞추기"
 msgctxt "EdLabel.Follow"
 msgid "Follow"
 msgstr "따라가기"
-
-#: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
-msgctxt "EdLabel.Freeze"
-msgid "Freeze"
-msgstr "멈춤"
 
 #: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
 msgctxt "EdLabel.GroupByModule"
@@ -3428,7 +3422,7 @@ msgctxt "EdStatus.RuleTileKeepsOneRule"
 msgid "A rule tile keeps at least one rule"
 msgstr "룰 타일에는 규칙이 하나 이상 있어야 합니다"
 
-#: Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp
+#: Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp
 msgctxt "EdStatus.SaveFailedPath"
 msgid "Failed to save {path} (see the log)"
 msgstr "{path} 를 저장하지 못했습니다(로그를 확인하십시오)"
@@ -3446,7 +3440,7 @@ msgctxt "EdStatus.Saved"
 msgid "Saved"
 msgstr "저장했습니다"
 
-#: Source/Editor/Panels/TileSet/Model/TileSetEditModel.cpp
+#: Source/Editor/Common/Commands/Asset/EditorToolAssetCommands.cpp
 msgctxt "EdStatus.SavedPath"
 msgid "Saved {path}"
 msgstr "{path} 를 저장했습니다"
@@ -3933,8 +3927,7 @@ msgctxt "EdText.Impulse"
 msgid "Impulse"
 msgstr "충격"
 
-#: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
-#: Source/Editor/Panels/VFX/VFXPreviewPanel.cpp
+#: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EdText.InheritsFromTip"
 msgid "Only the values that differ from the parent are written to this file. Setting a value back to the parent's value removes it from the file."
 msgstr "부모와 다른 값만 이 파일에 씁니다. 부모 값으로 되돌리면 파일에서 빠집니다."
@@ -4824,15 +4817,11 @@ msgctxt "EdVerb.Apply"
 msgid "Apply"
 msgstr "적용"
 
-#: Source/Editor/Common/GUI/EditorPlayToolbar.cpp
 #: Source/Editor/Common/GUI/Status/EditorStatusBarItems.cpp
 #: Source/Editor/Common/Widgets/EditorWidgets.cpp
 #: Source/Editor/Panels/Animation/SequencerPanel.cpp
-#: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
-#: Source/Editor/Panels/Modules/ModulesPanel.cpp
 #: Source/Editor/Panels/Preferences/ShortcutsPanel.cpp
-#: Source/Editor/Panels/SourceControl/SourceControlChangesPanel.cpp
 msgctxt "EdVerb.Cancel"
 msgid "Cancel"
 msgstr "취소"
@@ -4854,9 +4843,8 @@ msgctxt "EdVerb.Delete"
 msgid "Delete"
 msgstr "삭제"
 
+#: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 #: Source/Editor/Panels/Animation/SequencerPanel.cpp
-#: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
-#: Source/Editor/Panels/VFX/VFXPreviewPanel.cpp
 msgctxt "EdVerb.Duplicate"
 msgid "Duplicate"
 msgstr "복제"
@@ -4917,10 +4905,9 @@ msgstr "다시 읽기"
 #: Source/Editor/Panels/Catalog/CatalogTableEditor.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 #: Source/Editor/Panels/InputMap/InputMapPanel.cpp
-#: Source/Editor/Panels/Physics/RagdollPreviewPanel.cpp
+#: Source/Editor/Panels/ProjectSettings/ProjectSettingsTableView.cpp
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
 #: Source/Editor/Panels/TileSet/TileSetPanel.cpp
-#: Source/Editor/Panels/VFX/VFXPreviewPanel.cpp
 msgctxt "EdVerb.Remove"
 msgid "Remove"
 msgstr "제거"
@@ -4946,8 +4933,6 @@ msgstr "되돌리기"
 #: Source/Editor/Common/GUI/Panel/EditorDocumentPanel.cpp
 #: Source/Editor/Common/Widgets/EditorWidgets.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
-#: Source/Editor/Panels/GlobalVariables/GlobalVariablesPanel.cpp
-#: Source/Editor/Panels/Inspector/InspectorPanel.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerSyncTab.cpp
 #: Source/Editor/Panels/Prefab/PrefabEditorPanel.cpp
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
@@ -7475,20 +7460,10 @@ msgctxt "EditorMaterial.ReloadTip"
 msgid "Read the material from disk again, discarding unsaved edits."
 msgstr "저장하지 않은 편집을 버리고 디스크에서 머티리얼을 다시 읽습니다."
 
-#: Source/Editor/Panels/Material/Model/MaterialViewModel.cpp
-msgctxt "EditorMaterial.SaveFailedStatus"
-msgid "Save failed"
-msgstr "저장하지 못했습니다"
-
 #: Source/Editor/Panels/Material/MaterialPanel.cpp
 msgctxt "EditorMaterial.SaveTip"
 msgid "Write the material file and reload it in the running scene."
 msgstr "머티리얼 파일을 쓰고 실행 중인 씬에서 다시 읽습니다."
-
-#: Source/Editor/Panels/Material/Model/MaterialViewModel.cpp
-msgctxt "EditorMaterial.SavedStatus"
-msgid "Saved"
-msgstr "저장했습니다"
 
 #: Source/Editor/Panels/Material/MaterialPanel.cpp
 msgctxt "EditorMaterial.ShaderTip"
@@ -7767,8 +7742,8 @@ msgstr "고른 Net Mode 로 서버와 클라이언트를 시작합니다"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EditorMultiplayer.Preset"
-msgid "Saved multiplayer setups (LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
-msgstr "저장한 멀티플레이 구성입니다(LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
+msgid "Saved multiplayer setups (build/LocalState/Editor/NetPlayPresets.json, not committed). Picking one replaces the setup below and is restored when the editor starts"
+msgstr "저장한 멀티플레이 구성입니다(build/LocalState/Editor/NetPlayPresets.json, 커밋하지 않음). 고르면 아래 구성을 바꾸고, 에디터를 다시 띄우면 돌아옵니다"
 
 #: Source/Editor/Panels/Multiplayer/MultiplayerSessionTab.cpp
 msgctxt "EditorMultiplayer.PresetNameHint"
@@ -9550,20 +9525,10 @@ msgctxt "EditorSpriteClip.PreviewTip"
 msgid "Play the selected animation, or every frame when none is selected."
 msgstr "고른 애니메이션을 재생합니다. 고른 것이 없으면 모든 프레임을 재생합니다."
 
-#: Source/Editor/Panels/Animation/Model/SpriteClipViewModel.cpp
-msgctxt "EditorSpriteClip.SaveFailedStatus"
-msgid "Save failed"
-msgstr "저장하지 못했습니다"
-
 #: Source/Editor/Panels/Animation/SpriteClipPanel.cpp
 msgctxt "EditorSpriteClip.SaveTip"
 msgid "Write the frames, animations and keys to the clip file."
 msgstr "프레임, 애니메이션, 키를 클립 파일에 씁니다."
-
-#: Source/Editor/Panels/Animation/Model/SpriteClipViewModel.cpp
-msgctxt "EditorSpriteClip.SavedStatus"
-msgid "Saved {path}"
-msgstr "{path} 저장됨"
 
 #: Source/Editor/Panels/Animation/SpriteClipPanel.cpp
 msgctxt "EditorSpriteClip.SliceColumnsTip"
@@ -9750,20 +9715,10 @@ msgctxt "EditorTileMap.ResetViewTip"
 msgid "Reset zoom and pan to the start (wheel: zoom, middle or right drag: pan)"
 msgstr "확대와 이동을 처음으로 되돌립니다 (휠: 확대, 가운데 · 오른쪽 끌기: 이동)"
 
-#: Source/Editor/Panels/TileMap/Model/TileMapViewModel.cpp
-msgctxt "EditorTileMap.SaveFailedStatus"
-msgid "Save failed"
-msgstr "저장하지 못했습니다"
-
 #: Source/Editor/Panels/TileMap/TileMapPanel.cpp
 msgctxt "EditorTileMap.SaveTip"
 msgid "Write the map to Path."
 msgstr "맵을 Path 에 씁니다."
-
-#: Source/Editor/Panels/TileMap/Model/TileMapViewModel.cpp
-msgctxt "EditorTileMap.SavedStatus"
-msgid "Saved {path}"
-msgstr "{path} 저장됨"
 
 #: Source/Editor/Panels/TileMap/Model/TileMapViewModel.cpp
 msgctxt "EditorTileMap.SizeOutOfRange"

@@ -85,7 +85,7 @@ class PropertyCtorDefaultTest(unittest.TestCase):
         """파일 하나만 보는 실행(커밋 훅 · lint-shape 탐침)이 다른 짝 헤더의 색인을 버리지 않는다. 다음 저장소 전체 실행이 헤더를 다시 뽑지 않는다."""
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            run_git(["init", "-q"], cwd=root)   # 색인 뿌리(`DerivedData/Lint`)는 메인 작업 폴더다
+            run_git(["init", "-q"], cwd=root)   # 색인 뿌리(`build/DerivedData/Lint`)는 메인 작업 폴더다
             for name in ("A", "B"):
                 (root / "Source/X").mkdir(parents=True, exist_ok=True)
                 (root / f"Source/X/{name}.h").write_text(HEADER.replace("Turret", name), encoding="utf-8")

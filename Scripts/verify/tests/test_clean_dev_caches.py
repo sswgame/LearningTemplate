@@ -127,7 +127,7 @@ class EvictCachesTest(unittest.TestCase):
         self.assertFalse(shared_old.exists())
 
     def test_unknown_folders_in_a_layer_root_are_kept(self) -> None:
-        """층 루트의 모르는 폴더는 지우지 않는다 — 통째로 지우는 것은 `DerivedData` 아래 층의 옛 항목 폴더(키 앞 두 글자) 모양뿐이다.
+        """층 루트의 모르는 폴더는 지우지 않는다 — 통째로 지우는 것은 파생물 폴더 아래 층의 옛 항목 폴더(키 앞 두 글자) 모양뿐이다.
         환경 변수 층은 사람이 고른 폴더라 버킷 밖은 모양이 맞아도 남긴다."""
         config = make_config()
         config["_derivedData"]["_listLayer"][1]["_access"] = "ReadWrite"
