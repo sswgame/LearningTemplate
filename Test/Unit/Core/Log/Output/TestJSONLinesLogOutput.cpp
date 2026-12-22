@@ -93,7 +93,7 @@ SW_TEST_CASE( JSONLinesLogOutputTest, BackendBuildsJSONOnlyWhenAStructuredOutput
     unique_ptr<PlainCaptureOutput> plain  = make_unique<PlainCaptureOutput>();
     PlainCaptureOutput*            pPlain = plain.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( plain ) ) );
-    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "before", __FILE__, __LINE__ } );
+    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "before", SourceLocation::current() } );
 
     unique_ptr<JSONCaptureOutput> json  = make_unique<JSONCaptureOutput>();
     JSONCaptureOutput*            pJSON = json.get();
@@ -102,7 +102,7 @@ SW_TEST_CASE( JSONLinesLogOutputTest, BackendBuildsJSONOnlyWhenAStructuredOutput
     context._traceID = LogTraceID{ 0, 9 };
     {
         ScopedLogContext scope( context );
-        logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "after", __FILE__, __LINE__, "Test.Json" } );
+        logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "after", SourceLocation::current(), "Test.Json" } );
     }
     logger.shutdown();
 
