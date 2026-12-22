@@ -308,7 +308,7 @@ namespace sw
          * @details 레지스트리는 등록 · 별칭 · 해제 때 바뀐 타입의 상속 목록을 모두 다시 지은 뒤 같은 독점 잠금 안에서 판정을 구한다(`TypeRegistry::relinkAffectedLocked`)
          *          — 발행 전에 끝나 다른 스레드가 "구하지 않은" 타입을 보지 않는다. 검증 판정이 칸 타입의 상속 목록을 재귀로 읽어 모두 지은 뒤다.
          *          원자값인 까닭: 자손을 다시 이을 때 잠금 없이 읽는 스레드(`canConstruct` 등)와 겹쳐 쓴다 — 비트필드였을 때는 쓰기의 읽고-고쳐-쓰기가
-         *          같은 바이트의 다른 비트를 옛 값으로 되돌릴 수 있었다. 레지스트리 밖 사본(테스트)은 `rebuildDerivedCaches` → `computeDerivedFlags` 를 직접 부른다.
+         *          같은 바이트의 다른 비트를 옛 값으로 되돌릴 수 있었다. 레지스트리 밖 사본(테스트)은 `rebuildDerivedCaches` → `computeDerivedFlags( resolver )` 를 직접 부른다.
          *          구하지 않은 채 물으면 멈춘다.
          */
         atomic<uint8> _derivedFlags{ 0 };
@@ -473,10 +473,9 @@ namespace sw
         bool hasRequiredProperty() const;
         /**
          * @brief 판정(POD · 세이브 · 검증)을 지금의 상속 목록으로 구합니다. `rebuildDerivedCaches` 뒤에 부르고, 칸 타입의 목록도 지어져 있어야 합니다.
-         * @details 레지스트리가 독점 잠금 안에서 바뀐 타입마다 잠그지 않는 조회(@p resolver)로 부른다. 레지스트리 밖 사본은 인자 없는 쪽(공개 조회)을 직접 부른다.
+         * @details 레지스트리가 독점 잠금 안에서 바뀐 타입마다 잠그지 않는 조회(@p resolver)로 부른다. 레지스트리 밖 사본은 공개 조회(`TypeRegistry::makeResolver`)를 넘긴다.
          */
         void computeDerivedFlags( const TypeResolver& resolver );
-        void computeDerivedFlags();
         /** @brief 판정을 구했는지입니다(`computeDerivedFlags`). 레지스트리에 든 살아 있는 타입은 늘 true 입니다. */
         bool hasDerivedFlags() const { return ( _derived._derivedFlags.load( std::memory_order_acquire ) & kDerivedFlagsBuilt ) != 0; }
         /** @brief 이 타입이 targetFqn 이거나 그 파생이면 true 입니다. 부모가 등록되지 않았어도 `_parentFQN` 이 같으면 true 입니다. */

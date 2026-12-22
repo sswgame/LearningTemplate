@@ -1097,14 +1097,6 @@ namespace sw
         return pEntry != nullptr ? pEntry->_name : hashed_string{};
     }
 
-    bool TypeRegistry::hasFlag( const hashed_string& enumName, int64 flags, int64 contains ) const
-    {
-        const EnumInfo* pInfo = findEnum( enumName );
-        if ( pInfo == nullptr || pInfo->_bIsBitFlag == SW_FALSE )
-            return false;
-        return ( flags & contains ) == contains;
-    }
-
     vector<const TypeInfo*> TypeRegistry::collectAliveTypes() const
     {
         vector<const TypeInfo*>        listType;
@@ -1139,23 +1131,12 @@ namespace sw
         return listResult;
     }
 
-    bool TypeRegistry::isBitFlagByTypeFqn( const hashed_string& fqn ) const
-    {
-        const EnumInfo* pInfo = findEnumByTypeFqn( fqn );
-        return pInfo != nullptr && pInfo->_bIsBitFlag == SW_TRUE;
-    }
-
     hashed_string TypeRegistry::canonicalTypeName( const hashed_string& nameOrFqn ) const
     {
         const TypeInfo* pInfo = findType( nameOrFqn );
         if ( pInfo == nullptr )
             return nameOrFqn;
         return pInfo->getCanonicalName();
-    }
-
-    bool TypeRegistry::isType( const hashed_string& nameOrFqn, const hashed_string& canonicalName ) const
-    {
-        return makeResolver().isSameType( nameOrFqn, canonicalName );
     }
 
     TypeResolver TypeRegistry::makeResolver() const
@@ -1167,11 +1148,6 @@ namespace sw
     const TypeInfo* TypeRegistry::findStructType( const hashed_string& nameOrFqn ) const
     {
         return makeResolver().findStructType( nameOrFqn );
-    }
-
-    bool TypeRegistry::isType( const hashed_string& nameOrFqn, const utf8* pCanonicalName ) const
-    {
-        return pCanonicalName != nullptr && isType( nameOrFqn, hashed_string( pCanonicalName ) );
     }
 
     template <typename TDesc>

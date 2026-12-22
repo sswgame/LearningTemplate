@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Registry/RegistrationList.h"
+#include "Core/Registry/RegistrationSlot.h"
 #include "Core/String/StringUtil.h"
 
 #include "Foundation/Reflection/DataValidator.h"
@@ -19,8 +20,13 @@
 
 namespace sw
 {
+    SW_DEFINE_REGISTRATION_LIST( DataValidator::getEntries, const DataValidator, "DataValidator", RegistrationOrder::Insertion )
+
     namespace
     {
+        /** @brief 이름 칸 검사 창구의 자리입니다(이미지에 하나, EngineDev 의 정적 등록자가 건다). */
+        SW_DEFINE_REGISTRATION_SLOT( getNameCheckSlot, const IPropertyNameCheck, "PropertyNameCheck" )
+
         struct ReflectionValidationInternal
         {
             /** @brief 이름 칸 검사를 돌릴 프로퍼티면 true 입니다. 판정은 창구가 걸렸는지 보지 않고 구성으로만 정한다(타입 등록이 EngineDev 보다 먼저 돌 수 있다). */
@@ -238,6 +244,16 @@ namespace sw
 
 namespace sw
 {
+    const IPropertyNameCheck* IPropertyNameCheck::find()
+    {
+        return getNameCheckSlot().getDevRequired();
+    }
+
+    Subscription IPropertyNameCheck::subscribe( const IPropertyNameCheck* pCheck )
+    {
+        return getNameCheckSlot().bind( pCheck, "Property name check" );
+    }
+
     ValidationContext::ValidationContext()
         : _listIssue{}
         , _sourceLabel{}

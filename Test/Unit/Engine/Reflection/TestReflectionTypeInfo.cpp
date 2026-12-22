@@ -1820,7 +1820,7 @@ SW_TEST_CASE( ReflectionTypeRegistryTest, SchemaLayoutHashFollowsTheAuthoredProp
         info._fullyQualifiedName = sw::hashed_string( "swtest::SchemaLayoutHashType" );
         info._size               = 8;
         info._listProperty       = { property };
-        info.computeDerivedFlags();
+        info.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
         return info.getSchemaLayoutHash();
     };
     const uint32 plain = computeHash( "int32", 0u, "" );

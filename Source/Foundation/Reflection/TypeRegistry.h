@@ -4,7 +4,6 @@
  * @details 형식 정보는 포인터로만 다룬다 — `TypeInfo` · `EnumInfo` 의 멤버를 읽는 파일이 그 헤더를 직접 include 한다. 생성 코드의 등록자는 `DescRegistrar.h` 다.
  */
 #pragma once
-#include "Core/Base/EnumUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/CoreMinimal.h"
@@ -181,31 +180,6 @@ namespace sw
          */
         hashed_string findWireTypeNameByHash( uint32 nameHash ) const;
 
-        /** @brief nameOrFqn 이 canonicalName 과 같은 등록 타입인지 검사합니다(별칭 포함). */
-        bool isType( const hashed_string& nameOrFqn, const hashed_string& canonicalName ) const;
-        /** @brief C 문자열 canonical 이름으로 타입 일치 여부를 검사합니다. */
-        bool isType( const hashed_string& nameOrFqn, const utf8* pCanonicalName ) const;
-
-        // ------------------------------------------------------------------------------
-        // 5) 비트플래그(열거자 이름은 `EnumNameCache.h` 의 getEnumName · findEnumName)
-        // ------------------------------------------------------------------------------
-        /** @brief ENUM(Flags) 비트플래그 EnumInfo 에 대해 `(flags & contains) == contains` 인지 검사합니다. */
-        bool hasFlag( const hashed_string& enumName, int64 flags, int64 contains ) const;
-
-        /**
-         * @brief 템플릿 비트플래그 enum 에 대해 포함 여부를 검사합니다.
-         * @details ENUM(Flags) 로 등록된 타입인지 런타임에 검증한다. 타입을 컴파일 타임에 알고
-         *          있고 레지스트리 검증이 필요 없는 핫패스라면, 조회 없이 바로 계산하는
-         *          sw::EnumUtil::hasFlag(Core/Base/EnumUtil.h)를 대신 쓴다.
-         *          실제 비트 연산 로직은 EnumUtil 에만 있고, 여기서는 넘기기만 한다.
-         */
-        template <typename E>
-        bool hasFlag( E flags, E contains ) const
-        {
-            static_assert( std::is_enum_v<E>, "hasFlag requires an enum type" );
-            return isBitFlagByTypeFqn( typeFqn<E>() ) && EnumUtil::hasFlag( flags, contains );
-        }
-
     private:
         /**
          * @brief 별칭(이름을 바꾸기 전의 이름)을 이미 등록된 canonical TypeInfo 에 연결합니다(직렬화와 컴포넌트 키 호환).
@@ -280,8 +254,6 @@ namespace sw
         vector<const EnumInfo*> collectEnums() const;
         /** @brief @p pBaseType 의 살아 있는 파생 타입입니다(자신은 뺀다). nullptr 이면 비었습니다. */
         vector<const TypeInfo*> collectDerivedTypes( const TypeInfo* pBaseType ) const;
-        /** @brief 열거형 @p fqn(`typeFqn<E>()`)이 등록된 비트플래그면 true 입니다. */
-        bool isBitFlagByTypeFqn( const hashed_string& fqn ) const;
 
     private:
         PROPERTY( Transient )
