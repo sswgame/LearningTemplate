@@ -44,6 +44,7 @@ namespace sw::editor
             {
                 vector<ContentBrowserRequest> _listRequest;
                 AbsolutePath                  _selectedAssetAbs;
+                bool                          _bSelectedIsFile{ false };
             };
         };
     } // namespace
@@ -59,6 +60,11 @@ namespace sw::editor
     AbsolutePath ContentBrowserViewModel::findPublishedSelection()
     {
         return getEditorState<ContentBrowserViewModelRequests::State>()._selectedAssetAbs;
+    }
+
+    bool ContentBrowserViewModel::isPublishedSelectionFile()
+    {
+        return getEditorState<ContentBrowserViewModelRequests::State>()._bSelectedIsFile;
     }
 
     bool ContentBrowserViewModel::takeViewRequest( ContentBrowserRequest& outRequest )
@@ -249,7 +255,13 @@ namespace sw::editor
 
     void ContentBrowserViewModel::update( bool bSearchActive )
     {
-        getEditorState<ContentBrowserViewModelRequests::State>()._selectedAssetAbs = _selectedAssetAbs; // 대상 없는 에셋 명령(단축키)이 읽는다 — 명령은 창 인스턴스를 모른다
+        // 대상 없는 에셋 명령(단축키)이 읽는다 — 명령은 창 인스턴스를 모른다. 파일 여부는 글이 바뀐 때만 디스크에 묻는다(대소문자만 바뀐 이름도 새 값이다).
+        ContentBrowserViewModelRequests::State& published = getEditorState<ContentBrowserViewModelRequests::State>();
+        if ( published._selectedAssetAbs.str() != _selectedAssetAbs.str() )
+        {
+            published._selectedAssetAbs = _selectedAssetAbs;
+            published._bSelectedIsFile  = _selectedAssetAbs.empty() == false && FileUtil::isFolder( _selectedAssetAbs ) == false;
+        }
         if ( bSearchActive != _bListingRecursive )
         {
             _bListingRecursive = bSearchActive;

@@ -29,10 +29,16 @@ namespace sw::editor
     {
         struct ContentBrowserCommandsInternal
         {
+            /** @brief 누른 항목, 없으면 선택 스냅숏의 첫 항목 id 입니다. 둘 다 없으면 0 입니다(창의 지금 선택을 쓴다). */
+            static uint64 findTargetID( const EditorCommandTarget& target )
+            {
+                return target._hoveredID != 0 ? target._hoveredID : ( target._listSelectedID.empty() ? 0 : target._listSelectedID.front() );
+            }
+
             /** @brief 대상 에셋의 절대 경로입니다. 누른 항목 → 선택 스냅숏 → 창의 지금 선택 순서로 고릅니다. 없으면 빈 문자열입니다. */
             static AbsolutePath findTargetPath( const EditorCommandTarget& target )
             {
-                const uint64 targetID = target._hoveredID != 0 ? target._hoveredID : ( target._listSelectedID.empty() ? 0 : target._listSelectedID.front() );
+                const uint64 targetID = findTargetID( target );
                 if ( targetID != 0 )
                     return ContentBrowserViewModel::findPayloadAssetFile( targetID ); // 모르는 id · 디스크에 없는 에셋이면 빈 경로 — 명령이 꺼진다
                 return ContentBrowserViewModel::findPublishedSelection();
@@ -40,11 +46,16 @@ namespace sw::editor
 
             static bool hasTarget( const EditorCommandTarget& target ) { return findTargetPath( target ).empty() == false; }
 
-            /** @brief 경로 @p path 가 폴더가 아닌 파일이면 true 입니다. */
-            static bool isFilePath( const AbsolutePath& path ) { return path.empty() == false && FileUtil::isFolder( path ) == false; }
+            /** @brief 대상 경로 @p path(`findTargetPath( target )`)가 폴더가 아닌 파일이면 true 입니다. 창의 선택은 창이 적어 둔 값을 읽습니다. */
+            static bool isFileTargetPath( const EditorCommandTarget& target, const AbsolutePath& path )
+            {
+                if ( findTargetID( target ) == 0 )
+                    return ContentBrowserViewModel::isPublishedSelectionFile();
+                return path.empty() == false && FileUtil::isFolder( path ) == false;
+            }
 
             /** @brief 대상이 폴더가 아닌 파일이면 true 입니다(이름 바꾸기 · 복제 · 지우기 · 참조 · 잠금). */
-            static bool hasFileTarget( const EditorCommandTarget& target ) { return isFilePath( findTargetPath( target ) ); }
+            static bool hasFileTarget( const EditorCommandTarget& target ) { return isFileTargetPath( target, findTargetPath( target ) ); }
 
             static bool hasTextAssetTarget( const EditorCommandTarget& target )
             {
@@ -56,7 +67,7 @@ namespace sw::editor
             static bool isFileLockState( const EditorCommandTarget& target, bool bLocked )
             {
                 const AbsolutePath path = findTargetPath( target );
-                if ( isFilePath( path ) == false )
+                if ( isFileTargetPath( target, path ) == false )
                     return false;
                 const EditorSourceControlSubsystem& sourceControl = getInEditorScope<EditorSourceControlSubsystem>();
                 return sourceControl.getProvider().canLock() && ( sourceControl.findLock( path ) != nullptr ) == bLocked;
