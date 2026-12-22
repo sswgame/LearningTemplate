@@ -27,6 +27,9 @@
 - `Bin/Packs` 를 하위 폴더(engine · common · game, 씬 청크)로 나눈다. 데스크톱 · Android(`assets/Packs`) · 웹의 팩 훑기 · 패키징 · 서명을 함께 옮긴다.
 - `<빌드>/guards/`(파일 13,283 개)를 없애고 직접 include 를 보는 린트로 바꾼다. 같은 위반(층 · 타깃 · 모듈 의존 · 개발 전용)을 모두 잡는지 음성 테스트로 확인하고, 바꾸기 전후의 configure · 전체 빌드 시간을 잰다.
 - `<빌드>/Saved/Culprit` 처럼 `Bin/Saved` 밖에 실행 산출물을 쓰는 도구를 `Bin/Saved` 로 옮긴다.
+- `<빌드>/generated/` 최상위의 `.list` · `.stamp` 와 타깃 폴더 안의 `.stamp` · `.list` · `.rsp` 를 빌드 중간 폴더로 옮겨, `generated/` 에는 컴파일되는 `.h` · `.inl` · `.cpp` 만 남긴다. 타깃 폴더 120 여 개는 종류별(Engine · Game · Kits · EditorPlugin)로 묶는다.
+- `build/verify.*`(로그 · 잠금 · 기록 20 여 개)를 `build/Verify/` 로 옮기고, `Scripts/verify/` 80 여 파일을 하는 일별 하위 폴더(preflight · scenario · golden · platform)로 나눈다. 훅 · pre-push · 스킬이 가리키는 경로를 함께 바꾼다.
+- 남은 `build/Saved_OldRoot` 를 만든 쪽을 확인하고 지운다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
