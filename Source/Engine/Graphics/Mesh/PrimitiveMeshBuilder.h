@@ -30,7 +30,7 @@ namespace sw
 
     /**
      * @struct PrimitiveMeshBuilder
-     * @brief 원점 중심 단위 도형을 만듭니다. 모두 삼각형 목록이고 인덱스는 쓰지 않습니다.
+     * @brief 원점 중심 단위 도형을 만듭니다. 같은 정점은 합쳐 인덱스 삼각형으로 냅니다(`Mesh::setTriangleListWelded`).
      * @note 감김은 바깥을 향합니다(이 엔진의 앞면 규약). 뒤집히면 후면 컬링에 화면에서 사라지므로
      *       `MeshPrimitiveTest.PrimitivesAreClosedAndOutwardFacing` 이 그것을 고정합니다.
      * @note `createUnitCube` · `createPlane` 은 검증용 색(`PrimitiveVertexColor::Diagnostic`)으로 만듭니다. 게임과 씬이 쓰는 이름 기반 함수

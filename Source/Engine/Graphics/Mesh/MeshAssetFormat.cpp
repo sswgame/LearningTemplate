@@ -412,18 +412,12 @@ namespace sw
                 ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listSection.size() ) );
                 for ( const MeshSection& section : listSection )
                 {
-                    appendString( outBytes, section._name.c_str() );
+                    ByteWriter{ outBytes }.writeString( section._name.c_str() );
                     ByteOrderCodec::appendUint32( outBytes, section._firstIndex );
                     ByteOrderCodec::appendUint32( outBytes, section._indexCount );
                     ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( section._personVisibility ) );
                 }
                 finishChunk( outBytes, lengthOffset );
-            }
-
-            static void appendString( vector<uint8>& outBytes, string_view text )
-            {
-                ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( text.size() ) );
-                outBytes.insert( outBytes.end(), reinterpret_cast<const uint8*>( text.data() ), reinterpret_cast<const uint8*>( text.data() ) + text.size() );
             }
 
             /**
@@ -440,13 +434,13 @@ namespace sw
                 ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listSection.size() ) );
                 for ( const MeshSection& section : listSection )
                 {
-                    appendString( outBytes, section._sourceMaterial.c_str() );
-                    appendString( outBytes, section._sourceNode.c_str() );
+                    ByteWriter{ outBytes }.writeString( section._sourceMaterial.c_str() );
+                    ByteWriter{ outBytes }.writeString( section._sourceNode.c_str() );
                 }
                 finishChunk( outBytes, lengthOffset );
             }
 
-            /** @brief `writeString` 이 쓴 이름 하나를 @p outName 에 읽습니다. 바이트가 모자라면 false 입니다. */
+            /** @brief `ByteWriter::writeString` 이 쓴 이름 하나를 @p outName 에 읽습니다. 바이트가 모자라면 false 입니다. */
             [[nodiscard]] static bool readName( ByteReader& chunk, hashed_string& outName )
             {
                 const string_view name = chunk.readStringView();
@@ -586,7 +580,7 @@ namespace sw
                 ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( listTarget.size() ) );
                 for ( const MeshMorphTarget& target : listTarget )
                 {
-                    appendString( outBytes, target._name.c_str() );
+                    ByteWriter{ outBytes }.writeString( target._name.c_str() );
                     ByteOrderCodec::appendUint32( outBytes, static_cast<uint32>( target._listDelta.size() ) );
                     for ( const MeshMorphDelta& delta : target._listDelta )
                     {
