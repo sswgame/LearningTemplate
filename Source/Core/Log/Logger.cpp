@@ -154,7 +154,7 @@ namespace sw
             writeLogGlobal( LogLevel::Error, pTag, arrLine, pFile, line, SW_ASSERT_LOG_ID );
         }
 #if defined( SW_DO_CHECKS )
-        return internal::tryCaptureAssert() == false && internal::shouldBreakOnAssert( pExpression, pMessage, pFile, line );
+        return internal::tryCaptureAssert() == false && internal::shouldBreakOnAssert( pExpression, pMessage, SourceLocation{ pFile, line } );
 #else
         return false;
 #endif
@@ -238,7 +238,10 @@ namespace sw
             }
         }
         if ( droppedCount > 0 )
-            pBackend->writeEvent( LogEvent{ LogLevel::Warning, "Log", "Lines logged before the log backend existed overflowed the backlog - only the first ones were kept (raise kMaxBacklogLine)", __FILE__, __LINE__ } );
+        {
+            const SourceLocation location = SourceLocation::current();
+            pBackend->writeEvent( LogEvent{ LogLevel::Warning, "Log", "Lines logged before the log backend existed overflowed the backlog - only the first ones were kept (raise kMaxBacklogLine)", location._pFile, location._line } );
+        }
         return subscription;
     }
 } // namespace sw

@@ -1316,7 +1316,7 @@ namespace sw
         {
             slot = NetEndpointSlot{};
             // 상대가 솔트를 골라 몇 번이고 일으킬 수 있으므로 한 번만 알린다
-            if ( LogOnce::tryClaim( LogOnceKind::CallSite, LogOnce::makeSiteKey( __FILE__, sizeof( __FILE__ ) - 1, __LINE__ ) ) )
+            if ( LogOnce::tryClaim( LogOnceKind::CallSite, SW_LOG_ONCE_SITE_KEY ) )
             {
                 // 엔드포인트 잠금 안이다 — `update` 의 ScopedDeferredLog 가 잠금을 놓은 뒤에 쓴다
                 SW_LOG_WARNING_ID( "Net.ConnectionRefused", "NetEndpoint: refused a connection from %# — its connection token collides with a live connection (further ones are not logged)",

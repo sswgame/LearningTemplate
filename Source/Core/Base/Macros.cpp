@@ -83,8 +83,10 @@ namespace sw::internal
             LowLevelReportInternal::markTruncated( pBuffer, capacity );
     }
 
-    void reportLowLevel( LowLevelReportLevel level, const utf8* pFile, int32 line, const utf8* pMessage, const utf8* pID ) noexcept
+    void reportLowLevel( LowLevelReportLevel level, const SourceLocation location, const utf8* pMessage, const utf8* pID ) noexcept
     {
+        const utf8* const pFile = location._pFile;
+        const int32       line  = location._line;
         // Error 는 보고자가 있어도 먼저 동기로 쓴다 — 비동기 로거의 큐는 크래시 직전 메시지를 잃는다(SW_ASSERT 가 멈추기 전에 쓰는 것과 같다).
         const bool bWarning = level == LowLevelReportLevel::Warning;
         if ( bWarning == false )
@@ -97,11 +99,12 @@ namespace sw::internal
             LowLevelReportInternal::writeStderr( level, pFile, line, pMessage, pID );
     }
 
-    void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line ) noexcept
+    void reportLowLevelAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
     {
         utf8 arrText[LowLevelReportInternal::kAssertTextCapacity];
-        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %d", pExpression, pMessage, pFile, line );
-        reportLowLevel( LowLevelReportLevel::Error, pFile, line, arrText, SW_ASSERT_LOG_ID );
+        (void)std::snprintf( arrText, sizeof( arrText ), "ASSERT failed\nExpression : %s\nMessage    : %s\nFileName   : %s\nLine       : %d", pExpression, pMessage, location._pFile,
+                             location._line );
+        reportLowLevel( LowLevelReportLevel::Error, location, arrText, SW_ASSERT_LOG_ID );
     }
 
     void setAssertDialogParams( bool bShowDialog, bool bRememberIgnoredSites ) noexcept
@@ -224,8 +227,10 @@ namespace sw::internal
         state._ignoredSiteCount = 0;
     }
 
-    bool shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, const utf8* pFile, int32 line ) noexcept
+    bool shouldBreakOnAssert( const utf8* pExpression, const utf8* pMessage, const SourceLocation location ) noexcept
     {
+        const utf8* const pFile = location._pFile;
+        const int32       line  = location._line;
         // 대화상자 구현 안에서 난 단언은 이 스레드가 이미 쥔 잠금(비재귀)을 다시 잡아 교착한다. 묻지 않고 멈춘다.
         thread_local bool s_bInDialog = false;
         if ( s_bInDialog )
@@ -276,14 +281,14 @@ namespace sw::internal
         return true;
     }
 
-    bool reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, const utf8* pFile, int32 line ) noexcept
+    bool reportIndexOutOfRange( const utf8* pExpression, size_t index, size_t size, const SourceLocation location ) noexcept
     {
         utf8 arrMessage[kLowLevelMessageCapacity];
         formatLowLevelMessage( arrMessage, kLowLevelMessageCapacity, "index %zu out of range (size %zu)", index, size );
         // `printAssertFailure` 와 같은 꼴로 stderr 에만 동기로 남긴다 — 멈추기 전에 글이 남아야 하고, 로그로 보내지 않는 것도 `SW_ASSERT` 와 같다.
-        (void)std::fprintf( stderr, "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%d\n", pExpression, arrMessage, pFile, line );
+        (void)std::fprintf( stderr, "\n[SW_CHECK_INDEX] %s: %s\n  at %s:%d\n", pExpression, arrMessage, location._pFile, location._line );
         (void)std::fflush( stderr );
-        return tryCaptureAssert() == false && shouldBreakOnAssert( pExpression, arrMessage, pFile, line );
+        return tryCaptureAssert() == false && shouldBreakOnAssert( pExpression, arrMessage, location );
     }
 } // namespace sw::internal
 #endif
@@ -299,16 +304,16 @@ namespace sw::internal
         if ( tryCaptureAssert() )
         {
             // 단언 가로채기를 건 테스트(`ScopedAssertCapture`)만 멈추지 않고 개수를 센다 — 가로채기는 검사 구성(SW_DO_CHECKS)에만 있다
-            reportLowLevel( LowLevelReportLevel::Error, __FILE__, static_cast<int32>( __LINE__ ), arrText, SW_ASSERT_LOG_ID );
+            reportLowLevel( LowLevelReportLevel::Error, SourceLocation::current(), arrText, SW_ASSERT_LOG_ID );
             return;
         }
 #endif
-        reportFatal( __FILE__, static_cast<int32>( __LINE__ ), arrText );
+        reportFatal( arrText );
     }
 
-    void reportFatal( const utf8* pFile, int32 line, const utf8* pMessage ) noexcept
+    void reportFatal( const utf8* pMessage, const SourceLocation location ) noexcept
     {
-        reportLowLevel( LowLevelReportLevel::Fatal, pFile, line, pMessage ); // stderr 동기 + 로그 줄 · 백엔드 비우기(`forwardLowLevelReport`)
+        reportLowLevel( LowLevelReportLevel::Fatal, location, pMessage ); // stderr 동기 + 로그 줄 · 백엔드 비우기(`forwardLowLevelReport`)
         std::abort();
     }
 } // namespace sw::internal
