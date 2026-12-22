@@ -179,7 +179,7 @@ namespace sw
             }
         }
         // 끝이 울린 창은 이번 프레임까지 휘고 닫는다.
-        VectorUtil::removeIf( _listWindow, []( const auto& window )
+        VectorUtil::removeIf( _listWindow, []( const MotionWarpWindow& window )
         { return window._bEnding; } );
     }
 } // namespace sw

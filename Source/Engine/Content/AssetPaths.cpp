@@ -1187,7 +1187,7 @@ namespace sw
     {
         outListDomain.clear();
         ScopedLock<mutex> lock{ _pState->_diskDomainMutex };
-        for ( const auto& mounted : _pState->_listDiskDomain )
+        for ( const MountedDiskDomain& mounted : _pState->_listDiskDomain )
         {
             outListDomain.push_back( mounted._domain );
         }

@@ -29,7 +29,7 @@ namespace sw
             static uint64 foldName( const uint64 state, const string_view name )
             {
                 Hasher hasher{ state };
-                for ( const auto ch : name )
+                for ( const utf8 ch : name )
                 {
                     const uint8 lower = static_cast<uint8>( CharUtil::toLower( ch ) );
                     hasher.add( &lower, 1 );

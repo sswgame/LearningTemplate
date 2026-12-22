@@ -316,8 +316,8 @@ namespace sw
             }
             for ( const LiveItem& item : listLive )
             {
-                const auto useCount = item._value.use_count();
-                func( item._key, *item._value, static_cast<uint32>( useCount > 1 ? useCount - 1 : 0 ) );
+                const uint32 useCount = static_cast<uint32>( item._value.use_count() );
+                func( item._key, *item._value, useCount > 1 ? useCount - 1 : 0u );
             }
         }
 
