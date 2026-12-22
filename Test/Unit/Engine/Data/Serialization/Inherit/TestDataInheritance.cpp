@@ -1,5 +1,7 @@
 #include "pch.h"
 
+#include "Core/String/fixed_string.h"
+
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Data/Content/AssetIndex.h"
 #include "Engine/Data/Serialization/Compose/AssetComposition.h"
