@@ -36,9 +36,9 @@
 - 파일마다 받는 주소 · 압축 안 경로 · SHA-256 · 라이선스 원문 인용은 `audio.sources.json` 이 정본이다. 받고 대조하는 스크립트는 저장소에 없다(git 이력).
 - Kenney 묶음은 동봉 `License.txt` 원문으로 CC0 인지 확인했다("License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/"). 페이지에도 "Creative Commons CC0" 가 있다.
 - "4 Chiptunes (Adventure)" 는 페이지의 License 칸(CC0)과 동봉 `INFO.txt` 원문("These music tracks have been released under CC0 creative commons license. You can do anything you want with these tunes.")으로 확인했다.
-- "512 Sound Effects (8-bit style)" 는 페이지의 License 칸(CC0)과 동봉 `INFO.txt` 원문("These sound effects have been released under CC0 creative commons license. You can do anything you want with these sounds."),
+- "512 Sound Effects (8-bit style)" 는 페이지의 License 칸(CC0)과 동봉 `INFO.txt` 원문("These sound effects have been released under CC0 creative commons license. You can do anything you want with these sounds.")으로 확인했다.
 - "512 Sound Effects" 는 wav 로만 배포되어 python-soundfile(libsndfile)로 Ogg Vorbis q4(`compression_level` 0.6, 스테레오 공칭 128 kbps)로 바꿨다.
-  원본 해시(`source_sha256`) · 변환 매개변수 · 도구 버전은 `audio.sources.json` 의 `convert` 에 있고, `fetch` 가 같은 버전에서 같은 바이트를 다시 만든다.
+  원본 해시(`source_sha256`) · 변환 매개변수 · 도구 버전은 `audio.sources.json` 의 `convert` 에 있다.
 - 저장소에는 Ogg Vorbis 만 둔다. 파일 이름은 원본의 camelCase · 공백 · 기호를 소문자 `_` 로 바꾼 것이다(곡은 앞의 "Juhani Junkala [Chiptune Adventures] " 를 뗐다).
   배포 원본이 ogg 인 팩은 바이트가 그대로다.
 - 오디오 이벤트(`AudioEventLibrary`)는 게임 팩마다 등록하고 클립은 이 폴더의 파일을 바로 가리킨다 — 같은 파일을 게임 팩에 복사하지 않는다.

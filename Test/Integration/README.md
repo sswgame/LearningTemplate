@@ -1,6 +1,6 @@
 # Test/Integration — 단위 테스트
 
-GPU 없이 되는 확인은 `SW_TEST_CASE` 로 쓰고(위치는 [FolderLayout](../../docs/agents/FolderLayout.md) 3 절) `App --test` 한 번이 모두 돈다. 그림 · 입력 · 씬이 돌아야 하는 확인은 시나리오다([Scenario/README](Scenario/README.md)). 이 폴더(`Test/Integration/`)는 CTest 항목 등록과, 실행 파일을 띄워 보는 항목(시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 도구 · 리플렉션 파서)의 `cmake -P` 드라이버 · 픽스처를 둔다. 지킬 규칙은 [Testing](../../docs/agents/Testing.md).
+GPU 없이 되는 확인은 `SW_TEST_CASE` 로 쓰고(위치는 [FolderLayout](../../docs/agents/FolderLayout.md) 3 절) `App --test` 한 번이 모두 돈다. 그림 · 입력 · 씬이 돌아야 하는 확인은 시나리오다([Scenario/README](Scenario/README.md)). 이 폴더(`Test/Integration/`)는 CTest 항목 등록과, 실행 파일을 띄워 보는 항목(시나리오 체인 · 넷 · 퍼즈 · 팩 · 셰이더 · 빌드 · 명령줄 · 도구 · 리플렉션 파서)의 `cmake -P` 드라이버 · 픽스처를 둔다. 지킬 규칙은 [Testing](../../docs/agents/Testing.md).
 
 | 확인할 것 | 쓰는 곳 | 도는 방법 |
 |---|---|---|

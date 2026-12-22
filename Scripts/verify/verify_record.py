@@ -183,8 +183,8 @@ def format_progress_line(label: str, text: str) -> str:
 
 
 def is_non_input(path: str, list_prefix: Sequence[str]) -> bool:
-    """`list_prefix` 의 줄은 `/` 로 끝나면 폴더, 아니면 파일 하나다."""
-    return any(path.startswith(prefix) if prefix.endswith("/") else path == prefix for prefix in list_prefix)
+    """`.md` 는 어느 폴더든 입력이 아니다(사용자 결정 2026-12-22: 문서는 검증 없이 push). `list_prefix` 의 줄은 `/` 로 끝나면 폴더, 아니면 파일 하나다."""
+    return path.endswith(".md") or any(path.startswith(prefix) if prefix.endswith("/") else path == prefix for prefix in list_prefix)
 
 
 def find_input_changes(list_changed: Iterable[str], list_prefix: Sequence[str]) -> list[str]:

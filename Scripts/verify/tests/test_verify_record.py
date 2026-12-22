@@ -49,9 +49,10 @@ class VerifyRecordTest(unittest.TestCase):
         self.assertIn("tidy 가 b", decide({"tidy": "b"}, "tidy")[1])
 
     def test_skip_and_push_checks(self) -> None:
-        prefixes = ["docs/", ".claude/skills/", "CLAUDE.md"]
-        assert is_non_input("docs/NEXT.md", prefixes) and is_non_input("CLAUDE.md", prefixes)
-        assert not is_non_input("docs.txt", prefixes) and not is_non_input("Source/CLAUDE.md", prefixes), "파일 줄은 그 경로 하나만"
+        prefixes = ["docs/", ".claude/skills/", ".gitignore"]
+        assert is_non_input("docs/NEXT.md", prefixes) and is_non_input(".gitignore", prefixes)
+        assert is_non_input("Content/common/credits.md", prefixes), "문서는 목록 밖 폴더에서도 입력이 아니다"
+        assert not is_non_input("docs.txt", prefixes) and not is_non_input("Source/.gitignore", prefixes), "파일 줄은 그 경로 하나만"
         assert decide_skip("cpu", "b" * 40, {"cpu": "a" * 40}, ["docs/x.md", ".claude/skills/p/SKILL.md"], prefixes)[0]
         assert not decide_skip("cpu", "b" * 40, {"cpu": "a" * 40}, ["docs/x.md", "Source/a.cpp"], prefixes)[0], "입력이 하나라도 바뀌면 돈다"
         assert not decide_skip("cpu", "b" * 40, {}, [], prefixes)[0], "기록이 없으면 돈다"
@@ -63,6 +64,7 @@ class VerifyRecordTest(unittest.TestCase):
         assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Lint/MagicLiteralsBaseline.json"], list_real)[0]
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Lint/MagicLiteralsBaseline.json", "Source/a.cpp"], list_real)[0]
         assert not decide_skip("build.Ninja-Release", "b" * 40, record, ["Config/Rules/Layers/EngineLayers.toml"], list_real)[0], "구성이 읽는 표는 입력이다"
+        assert decide_skip("build.Ninja-Release", "b" * 40, record, ["Content/common/credits.md", "Test/Integration/README.md"], list_real)[0], "문서는 어느 폴더든 입력이 아니다"
         protected = ["refs/heads/main"]
         good, bad = "a" * 40, "b" * 40
         assert find_unverified_pushes([f"refs/heads/w {good} refs/heads/main {bad}"], good, protected) == []
