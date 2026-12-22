@@ -450,30 +450,6 @@ namespace sw
         return WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), arrWave );
     }
 
-    bool WaterBodyComponent::computeSurfaceAndFlow( float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity ) const
-    {
-        float32 baseHeight{ 0.0f };
-        if ( findBaseAndFlow( worldX, worldZ, baseHeight, outFlowVelocity ) == false )
-            return false;
-        outHeight = baseHeight + computeWaveHeight( worldX, worldZ, -1.0f );
-        return true;
-    }
-
-    bool WaterBodyComponent::computeSurfaceNormal( float32 worldX, float32 worldZ, float3& outNormal, float32 time ) const
-    {
-        float32 baseHeight{ 0.0f };
-        if ( findBaseHeight( worldX, worldZ, baseHeight ) == false )
-            return false;
-        float4 arrWave[WaterWaveMath::kMaxWaveCount];
-        getWaveVectors( arrWave );
-        const float32 waveTime = time < 0.0f ? _waveTime : time;
-        float2        origin{};
-        const float32 gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
-        (void)WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, waveTime, gravity, arrWave, 4u, &origin );
-        outNormal = WaterWaveMath::computeNormal( origin, waveTime, gravity, arrWave );
-        return true;
-    }
-
     bool WaterBodyComponent::computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const
     {
         float32 baseHeight{ 0.0f };
@@ -533,5 +509,17 @@ namespace sw
                                                                                                   manager.getComponentRegistry().getAll<WaterBodyComponent>(),
                                                                                                   [worldX, worldZ]( const WaterBodyComponent& water )
         { return water.containsPosition( worldX, worldZ ); } );
+    }
+
+    const WaterBodyComponent* WaterBodyComponent::findSurfaceAt( const GameObjectManager& manager, float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity )
+    {
+        float32                         baseHeight{ 0.0f };
+        const WaterBodyComponent* const pWater = manager.getSubsystem<SceneSpatialGridSubsystem>().findFirstAt<WaterBodyComponent>(
+            WaterBodyComponentInternal::kSpatialLayer, worldX, worldZ, manager.getComponentRegistry().getAll<WaterBodyComponent>(),
+            [worldX, worldZ, &baseHeight, &outFlowVelocity]( const WaterBodyComponent& water )
+        { return water.findBaseAndFlow( worldX, worldZ, baseHeight, outFlowVelocity ); } );
+        if ( pWater != nullptr )
+            outHeight = baseHeight + pWater->computeWaveHeight( worldX, worldZ, -1.0f );
+        return pWater;
     }
 } // namespace sw

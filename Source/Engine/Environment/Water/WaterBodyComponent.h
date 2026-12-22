@@ -79,7 +79,7 @@ namespace sw
      * @brief 수면 메시(격자) 하나를 `MeshInstanceBatch` 로 그리고(반투명 패스), 같은 파도 식으로 CPU 질의에 답합니다.
      * @details 파도는 월드 (x, z) 의 함수라 수면 메시를 어디에 두든 이어지고, CPU 질의(`computeSurfaceHeight`)와 정점 셰이더가 같은 값을 낸다
      *          (`WaterWaveMath` 가 셰이더와 같은 글 `gerstner.hlsli` 를 컴파일한다). 파도 시간은 이 컴포넌트가 틱마다 쌓아 머티리얼에 싣고,
-     *          질의도 그 시간을 쓴다(`getWaveTime`).
+     *          질의도 그 시간을 쓴다.
      *          수면 메시는 쿠킹이 굽는다(`_bakedSurface` 의 구간 `_bakedSection`, 씬마다 파일 하나). 구운 수면이 없으면 미리보기 창구(`IWaterSurfacePreview`, 개발 전용)가 짓고,
      *          둘 다 없으면(배포의 쿠킹하지 않은 물) 오류를 남기고 그리지 않는다. 질의(높이 · 노멀 · 흐름)는 메시가 아니라 저장된 모양(`_size` · `_listRiverPoint`)과 파도 식으로 답한다.
      *          수면 아래 깊이는 메시를 만들 때 지형(`TerrainComponent`)을 읽어 정점 색 알파에 베이크한다. 반투명 패스에는 장면 깊이 입력이 없어
@@ -125,21 +125,14 @@ namespace sw
 
         /**
          * @brief 월드 (x, z) 의 수면 높이(월드 y)를 구합니다. 이 물이 덮지 않는 위치면 false 를 반환합니다.
-         * @param time 파도 시간입니다. 음수면 현재 시간(`getWaveTime`)을 씁니다.
+         * @param time 파도 시간입니다. 음수면 현재 파도 시간을 씁니다.
          */
         [[nodiscard]] bool computeSurfaceHeight( float32 worldX, float32 worldZ, float32& outHeight, float32 time = -1.0f ) const;
-        /** @brief 월드 (x, z) 의 수면 노멀을 구합니다. 덮지 않는 위치면 false 를 반환합니다. */
-        [[nodiscard]] bool computeSurfaceNormal( float32 worldX, float32 worldZ, float3& outNormal, float32 time = -1.0f ) const;
         /**
          * @brief 월드 (x, z) 의 물 흐름 속도(m/s, 수평)를 구합니다. 덮지 않는 위치면 false 를 반환합니다.
          * @details 강은 가장 가까운 경로 구간의 방향(첫 점에서 끝 점 쪽), 호수는 `_flowDirection` 방향이다. 크기는 둘 다 `_flowSpeed` 다.
          */
         [[nodiscard]] bool computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const;
-        /**
-         * @brief 월드 (x, z) 의 지금 수면 높이와 흐름 속도를 함께 구합니다(`computeSurfaceHeight` + `computeFlowVelocity`). 덮지 않는 위치면 false 입니다.
-         * @details 기준면 찾기(강은 모든 구간을 훑는다)를 한 번만 한다 — 부력이 폰툰마다 고정 걸음마다 부른다.
-         */
-        [[nodiscard]] bool computeSurfaceAndFlow( float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity ) const;
         /**
          * @brief 월드 점이 이 물의 수면 아래면 true 를 반환합니다(물속 판정). @p outDepth 는 수면에서 아래로 측정한 깊이입니다.
          * @details 물속(`MaskChannel::Underwater`)을 끈 마스크 볼륨 안이면 수면 아래여도 false 다(배 선체 안). 부력은 수면 높이 질의를 따로 써 영향받지 않는다.
@@ -149,8 +142,6 @@ namespace sw
         bool containsPosition( float32 worldX, float32 worldZ ) const;
         /** @brief 파도 값 넷(방향, 파장, 진폭 × 진폭 배율, 가파름)을 반환합니다. 셰이더에 싣는 값과 같습니다. */
         void getWaveVectors( float4 ( &outArrWave )[WaterWaveMath::kMaxWaveCount] ) const;
-        /** @brief 지금 파도 시간(초)입니다. */
-        float32 getWaveTime() const { return _waveTime; }
         /** @brief 파도 시간을 정합니다(테스트와 시퀀서용). 다음 틱부터 그 값에서 쌓입니다. */
         void setWaveTime( float32 time );
         /**
@@ -166,6 +157,11 @@ namespace sw
         [[nodiscard]] static bool findUnderwaterFog( const GameObjectManager& manager, const float3& viewPosition, FogSettings& outSettings );
         /** @brief @p manager 의 물 가운데 월드 (x, z) 를 덮는 첫 물입니다. 빌린 포인터입니다. */
         static WaterBodyComponent* findWaterAt( const GameObjectManager& manager, float32 worldX, float32 worldZ );
+        /**
+         * @brief `findWaterAt` 이 고를 물과 그 지금 수면 높이 · 흐름 속도를 함께 구합니다. 덮는 물이 없으면 nullptr 입니다.
+         * @details 기준면 찾기(강은 모든 구간을 훑는다)를 물마다 한 번만 한다 — 부력이 폰툰마다 고정 걸음마다 부른다.
+         */
+        static const WaterBodyComponent* findSurfaceAt( const GameObjectManager& manager, float32 worldX, float32 worldZ, float32& outHeight, float3& outFlowVelocity );
 
         void setShape( WaterBodyShape shape ) { _shape = shape; }
         void setSize( const float2& size ) { _size = size; }
@@ -185,9 +181,7 @@ namespace sw
          */
         void setRiverPathFromSource( const vector<float3>& listLocalPoint );
         /** @brief 어댑터가 없어졌을 때 부릅니다 — 경로를 다시 손으로 고칠 수 있게 되고(점 목록은 마지막 값 그대로) 수면은 그대로 둡니다. */
-        void clearRiverPathSource();
-        /** @brief 강 경로를 어댑터가 정하는가? */
-        bool                  isRiverPathDriven() const { return _bRiverPathDriven; }
+        void                  clearRiverPathSource();
         const vector<float3>& getRiverPoints() const { return _listRiverPoint; }
         FUNCTION( Watch = "Water.RiverPointCount", Tooltip = "River path points of the target's water body" )
         uint32  getRiverPointCount() const { return static_cast<uint32>( _listRiverPoint.size() ); }
@@ -195,7 +189,6 @@ namespace sw
         void    setMaterialPath( string_view path ) { _materialPath = path; }
         /** @brief 이 액체가 내는 표면 종류 이름입니다. 비면 표의 물 종류다(`SurfaceSample`) — 용암 호수는 같은 물 질의에 `Lava` 를 낸다. */
         const hashed_string& getSurfaceKind() const { return _surfaceKind; }
-        void                 setSurfaceKind( const hashed_string& kind ) { _surfaceKind = kind; }
         WaterBodyShape       getShape() const { return _shape; }
         const float2&        getSize() const { return _size; }
         float32              getCellSize() const { return _cellSize; }

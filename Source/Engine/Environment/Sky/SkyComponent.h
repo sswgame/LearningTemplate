@@ -44,9 +44,6 @@ namespace sw
 
         /** @brief 지금 값입니다. */
         SkyGradient makeGradient() const;
-        void        setZenithColor( const SRGBColor& color ) { _zenithColor = color; }
-        void        setHorizonColor( const SRGBColor& color ) { _horizonColor = color; }
-        void        setGroundColor( const SRGBColor& color ) { _groundColor = color; }
         void        setIntensity( float32 intensity ) { _intensity = intensity; }
         /** @brief 적은 세기에 곱할 배율입니다(날씨 — 흐린 하늘). 저장하지 않습니다. 음수는 0 으로 자릅니다. */
         void setIntensityScale( float32 scale ) { _intensityScale = scale > 0.0f ? scale : 0.0f; }

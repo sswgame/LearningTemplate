@@ -35,7 +35,9 @@ namespace sw
              */
             struct PoissonGrid
             {
-                static constexpr uint32 kMaxCellCount = 4u * 1024u * 1024u; ///< 16 MB(int32) - 후보 상한(`kMaxCandidateCount`)과 같은 규모
+                static constexpr uint32 kMaxCellCount  = 4u * 1024u * 1024u; ///< 16 MB(int32) - 후보 상한(`kMaxCandidateCount`)과 같은 규모
+                static constexpr uint32 kMinCellLimit  = 4096u;              ///< 점이 적어도 이만큼은 나눈다(몰린 점의 셀 목록이 길어지지 않게)
+                static constexpr uint32 kCellsPerPoint = 16u;
 
                 float2         _origin{};
                 float32        _cellSize{ 1.0f };
@@ -47,17 +49,19 @@ namespace sw
                 vector<int32>  _listNext; ///< 점마다 같은 셀의 앞 점
                 vector<float2> _listPoint;
 
-                void init( const AABB2D& region, float32 minDistance )
+                /** @param pointCount 놓을 수 있는 점 수의 상한입니다. 점이 적으면 셀을 키워 빈 셀을 잡지 않는다. */
+                void init( const AABB2D& region, float32 minDistance, uint32 pointCount )
                 {
-                    const float32 width  = MathUtil::max( region._max._x - region._min._x, 0.0f );
-                    const float32 height = MathUtil::max( region._max._y - region._min._y, 0.0f );
-                    _origin              = region._min;
-                    _cellSize            = MathUtil::max( minDistance * MathUtil::kInvSqrt2,
-                                                          MathUtil::sqrt( width * height / static_cast<float32>( kMaxCellCount ) ) );
-                    _minDistanceSquare   = minDistance * minDistance;
-                    _cellCountU          = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( width / _cellSize ) ) );
-                    _cellCountV          = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( height / _cellSize ) ) );
-                    _reach               = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( minDistance / _cellSize ) );
+                    const uint32  cellLimit = MathUtil::min( kMaxCellCount, MathUtil::max( kMinCellLimit, pointCount * kCellsPerPoint ) );
+                    const float32 width     = MathUtil::max( region._max._x - region._min._x, 0.0f );
+                    const float32 height    = MathUtil::max( region._max._y - region._min._y, 0.0f );
+                    _origin                 = region._min;
+                    _cellSize               = MathUtil::max( minDistance * MathUtil::kInvSqrt2,
+                                                             MathUtil::sqrt( width * height / static_cast<float32>( cellLimit ) ) );
+                    _minDistanceSquare      = minDistance * minDistance;
+                    _cellCountU             = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( width / _cellSize ) ) );
+                    _cellCountV             = MathUtil::max( 1, MathUtil::roundToIntClamped<int32>( MathUtil::ceil( height / _cellSize ) ) );
+                    _reach                  = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( minDistance / _cellSize ) );
                     _listHead.assign( static_cast<size_t>( _cellCountU ) * static_cast<size_t>( _cellCountV ), -1 );
                 }
 
@@ -261,10 +265,17 @@ namespace sw
         using Internal = PlacementRuleInternal;
         outListInstance.clear();
 
+        uint32 passedCount{ 0 };
+        for ( const PlacementCandidate& candidate : listCandidate )
+        {
+            passedCount += candidate._bPassed == SW_TRUE ? 1u : 0u;
+        }
+        if ( passedCount == 0 )
+            return;
         const bool            bPoisson = rule._minDistance > 0.0f;
         Internal::PoissonGrid grid;
         if ( bPoisson )
-            grid.init( region, rule._minDistance );
+            grid.init( region, rule._minDistance, passedCount );
 
         const float32 scaleMin       = MathUtil::min( rule._scaleMin, rule._scaleMax );
         const float32 scaleMax       = MathUtil::max( rule._scaleMin, rule._scaleMax );

@@ -18,7 +18,8 @@
 namespace sw
 {
     BoatComponent::BoatComponent()
-        : PhysicsComponent{ PhysicsComponentPhase::Joint }
+        // 부력(`Joint`)이 이번 걸음에 센 잠긴 폰툰 수를 읽으므로 그 뒤 단계에 선다 — 같은 단계면 컴포넌트를 붙인 순서에 따라 지난 걸음 값을 읽는다.
+        : PhysicsComponent{ PhysicsComponentPhase::Character }
         , _input{}
         , _state{}
         , _arrRollPeak{ 0.0f, 0.0f }
@@ -44,19 +45,6 @@ namespace sw
     {
         _sailArea       = area;
         _sailEfficiency = efficiency;
-    }
-
-    void BoatComponent::setRudder( float32 maxAngle, float32 force, const float3& localPosition )
-    {
-        _maxRudderAngle = Radians::fromRadians( maxAngle );
-        _rudderForce    = force;
-        _rudderPosition = localPosition;
-    }
-
-    void BoatComponent::setWaterDrag( const float3& drag, float32 yawDrag )
-    {
-        _waterDrag = drag;
-        _yawDrag   = yawDrag;
     }
 
     float32 BoatComponent::computeRudderForce( float32 forceRate, float32 forwardWaterSpeed, float32 rudderAngle )
@@ -150,7 +138,13 @@ namespace sw
         const float32 sideSpeed     = waterVelocity.dot( right );
         const float32 upSpeed       = waterVelocity.dot( up );
         const float32 forwardSpeed  = waterVelocity.dot( forward );
-        const float3  drag          = ( right * ( _waterDrag._x * sideSpeed ) + up * ( _waterDrag._y * upSpeed ) + forward * ( _waterDrag._z * forwardSpeed ) ) * ( -submergedRatio );
+        // 저항 충격량은 축마다 질량 × 상대 속도를 넘지 않는다 — 넘으면 속도가 뒤집혀 걸음마다 커진다.
+        const float32 mass        = pScene->getBodyMass( body );
+        const float32 step        = submergedRatio * fixedDeltaTime;
+        const float32 sideRate    = MathUtil::min( _waterDrag._x * step, mass );
+        const float32 upRate      = MathUtil::min( _waterDrag._y * step, mass );
+        const float32 forwardRate = MathUtil::min( _waterDrag._z * step, mass );
+        const float3  dragImpulse = ( right * ( sideRate * sideSpeed ) + up * ( upRate * upSpeed ) + forward * ( forwardRate * forwardSpeed ) ) * -1.0f;
 
         // 추진: 노 · 엔진은 조타 입력 그대로, 돛은 편 만큼(양수만) 겉보기 바람을 받는다.
         float32    thrust    = _engineThrust * _input._throttle * submergedRatio;
@@ -172,7 +166,7 @@ namespace sw
                 }
             }
         }
-        pScene->addImpulse( body, ( drag + forward * thrust ) * fixedDeltaTime );
+        pScene->addImpulse( body, dragImpulse + forward * ( thrust * fixedDeltaTime ) );
 
         // 키: 선미를 옆으로 민다. 위 축 회전 저항이 선회를 멈춘다.
         const float32 rudderForce = computeRudderForce( _rudderForce, forwardSpeed, _input._rudder * _maxRudderAngle.radians() ) * submergedRatio;

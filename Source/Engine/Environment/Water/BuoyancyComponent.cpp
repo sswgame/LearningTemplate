@@ -18,6 +18,15 @@
 
 namespace sw
 {
+    namespace
+    {
+        struct BuoyancyInternal
+        {
+            /** @brief 폰툰 하나의 저항 충격량 상한(질량 / 폰툰 수에 대한 비)입니다. 병진은 1 이면 되지만 모서리 폰툰의 회전(관성 ≈ m·a²/3)이 먼저 뒤집혀 1/4 로 둔다. */
+            static constexpr float32 kDragMassFraction = 0.25f;
+        };
+    } // namespace
+
     float32 BuoyancyPontoon::computeSubmergedFraction( float32 surfaceAboveCenter ) const
     {
         const float32 radius = _radius;
@@ -78,16 +87,16 @@ namespace sw
         const float3 up              = gravity * ( -1.0f / gravityMagnitude );
         const float3 linearVelocity  = pScene->getLinearVelocity( body );
         const float3 angularVelocity = pScene->getAngularVelocity( body );
+        // 저항 충격량 상한(kg)이다. 넘으면 속도가 뒤집혀 걸음마다 커진다(`BuoyancyInternal::kDragMassFraction`).
+        const float32 dragLimit = _listPontoon.empty() ? 0.0f : BuoyancyInternal::kDragMassFraction * pScene->getBodyMass( body ) / static_cast<float32>( _listPontoon.size() );
 
         for ( const BuoyancyPontoon& pontoon : _listPontoon )
         {
-            const float3        offset = float3::transform( pontoon._localPosition, bodyRotation );
-            const float3        center = bodyPosition + offset;
-            WaterBodyComponent* pWater = WaterBodyComponent::findWaterAt( *pManager, center._x, center._z );
-            float32             surfaceHeight{ 0.0f };
-            float3              flowVelocity{};
-            // 높이와 흐름을 한 번에 구한다. 따로 물으면 기준면 찾기(강은 모든 구간)를 폰툰마다 두 번 한다.
-            if ( pWater == nullptr || pWater->computeSurfaceAndFlow( center._x, center._z, surfaceHeight, flowVelocity ) == false )
+            const float3 offset = float3::transform( pontoon._localPosition, bodyRotation );
+            const float3 center = bodyPosition + offset;
+            float32      surfaceHeight{ 0.0f };
+            float3       flowVelocity{};
+            if ( WaterBodyComponent::findSurfaceAt( *pManager, center._x, center._z, surfaceHeight, flowVelocity ) == nullptr )
                 continue;
             const float32 fraction = pontoon.computeSubmergedFraction( surfaceHeight - center._y );
             if ( fraction <= 0.0f )
@@ -95,8 +104,8 @@ namespace sw
             ++_submergedPontoonCount;
             const float32 buoyantForce  = pontoon.computeBuoyantForce( fraction, _waterDensity, gravityMagnitude );
             const float3  pointVelocity = linearVelocity + angularVelocity.cross( offset ) - flowVelocity;
-            const float3  force         = up * buoyantForce - pointVelocity * ( _linearDrag * fraction );
-            pScene->addImpulseAtPoint( body, force * fixedDeltaTime, center );
+            const float32 dragRate      = MathUtil::min( _linearDrag * fraction * fixedDeltaTime, dragLimit );
+            pScene->addImpulseAtPoint( body, up * ( buoyantForce * fixedDeltaTime ) - pointVelocity * dragRate, center );
         }
     }
 

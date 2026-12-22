@@ -198,8 +198,6 @@ namespace sw
 
         /** @brief 인스턴스 배치 수입니다(셀마다 메시 구간 수 — 구간 없는 메시는 하나). */
         uint32 getBatchCount() const;
-        /** @brief 지금 보이는 셀 배치 수입니다. */
-        uint32 getVisibleBatchCount() const;
         /** @brief 지금 보이는 임포스터 배치 수입니다(셀 거리가 레이어의 `_impostorStart` 를 넘은 셀). */
         uint32 getVisibleImpostorBatchCount() const;
         /**
@@ -221,7 +219,6 @@ namespace sw
         /** @brief 레이어 @p layerIndex 입니다(`getLayerCount` 보다 작아야 한다). */
         const FoliageLayer& getLayer( uint32 layerIndex ) const { return _listLayer[layerIndex]; }
         void                setRegionSize( const float2& size ) { _regionSize = size; }
-        void                setCellSize( float32 cellSize ) { _cellSize = cellSize; }
 
         /** @brief 벤 자리 하나입니다. 상태 칸(`_listCutArea`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
         REFLECT()

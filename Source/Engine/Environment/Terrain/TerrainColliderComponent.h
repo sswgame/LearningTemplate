@@ -47,7 +47,6 @@ namespace sw
          *          Jolt `HeightFieldShape` 는 구멍을 샘플 단위로만 받아 이웃 셀까지 뚫리므로, 셀 단위 구멍을 정확히 옮기는 이 메시를 쓴다.
          * @return 높이장이 비었거나 삼각형이 하나도 없으면 false 이고 @p outShape 는 비어 있습니다.
          */
-        [[nodiscard]] static bool makeCollisionMesh( const TerrainHeightfield& heightfield, PhysicsShapeDesc3D& outShape );
         /**
          * @brief 청크 (x, z) 의 셀만 같은 규칙으로 삼각형 메시로 만듭니다. 점은 그 청크의 샘플만이고 위치는 `makeCollisionMesh` 와 같은 기준(샘플 (0, 0))입니다.
          * @return 청크가 범위 밖이거나 모두 구멍이면 false 이고 @p outShape 는 비어 있습니다.

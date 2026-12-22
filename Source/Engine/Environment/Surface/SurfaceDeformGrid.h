@@ -98,7 +98,6 @@ namespace sw
 
         uint32  getResolution() const { return _resolution; }
         float32 getExtent() const { return _extent; }
-        float32 getTexelSize() const { return _texelSize; }
         /** @brief 창의 최소 모서리(월드 x, z)입니다. */
         float2 getOrigin() const;
 

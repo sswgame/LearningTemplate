@@ -332,12 +332,6 @@ namespace sw
         return static_cast<uint32>( listRebuild.size() );
     }
 
-    void TerrainComponent::setHeightRange( float32 heightMin, float32 heightMax )
-    {
-        _heightMin = heightMin;
-        _heightMax = heightMax;
-    }
-
     bool TerrainComponent::computeStreamingBounds( AABB& outBox ) const
     {
         const float3 origin = getWorldPosition();

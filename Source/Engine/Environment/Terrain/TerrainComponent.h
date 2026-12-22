@@ -281,12 +281,8 @@ namespace sw
         const string& getHeightfieldPath() const { return _heightfieldPath.path(); }
         const string& getLayerWeightsPath() const { return _layerWeightsPath.path(); }
         void          setHeightfieldPath( string_view path ) { _heightfieldPath = path; }
-        void          setLayerWeightsPath( string_view path ) { _layerWeightsPath = path; }
-        void          setDetailTexturePath( string_view path ) { _detailTexturePath = path; }
         void          setMaterialPath( string_view path ) { _materialPath = path; }
         void          setSize( const float2& size ) { _size = size; }
-        void          setHeightRange( float32 heightMin, float32 heightMax );
-        void          setChunkCells( uint32 chunkCells ) { _chunkCells = chunkCells; }
         void          setLODDistance( float32 lodDistance ) { _lodDistance = lodDistance; }
         /** @brief 지오모프(LOD 교체 때의 튐을 정점 셰이더가 거친 LOD 높이로 섞어 없앤다 - E4)를 켜고 끕니다. 켜면 지오모프 머티리얼을 쓰고 정점이 섞기 값을 담습니다. 읽기 전(`reloadTerrain`)에 정합니다. */
         void setGeomorph( bool bGeomorph ) { _bGeomorph = bGeomorph ? SW_TRUE : SW_FALSE; }

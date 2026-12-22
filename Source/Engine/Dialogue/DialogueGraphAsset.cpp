@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/DependencyGraph.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringUtil.h"
 
@@ -45,14 +46,23 @@ namespace sw
              * @brief 기다림 없는 노드만으로 된 고리가 있으면 그 고리의 한 노드 id 를 돌려줍니다.
              * @details 깊이 우선 탐색의 세 색(`DepthFirstMark`)이다. 경로 위 노드로 돌아오는 간선이 고리다.
              */
-            [[nodiscard]] static optional<uint32> findInfiniteLoop( const DialogueGraphAsset& asset )
+            [[nodiscard]] static optional<uint32> findInfiniteLoop( const DialogueGraphAsset& asset, const unordered_map<uint32, size_t>& mapNode )
             {
                 struct Frame
                 {
                     size_t _nodeIndex;
-                    size_t _nextLinkIndex;
+                    size_t _nextEdge;
                 };
                 const size_t           nodeCount = asset._listNode.size();
+                vector<vector<size_t>> listNext( nodeCount ); // 노드마다 기다림 없는 다음 노드(링크 순서)
+                for ( const DialogueAssetLink& link : asset._listLink )
+                {
+                    const auto from  = mapNode.find( DialogueGraphAsset::decodePinNodeID( link._fromPin ) );
+                    const auto to    = mapNode.find( DialogueGraphAsset::decodePinNodeID( link._toPin ) );
+                    const bool bEdge = from != mapNode.end() && to != mapNode.end();
+                    if ( bEdge && isImmediateNode( asset._listNode[to->second] ) )
+                        listNext[from->second].push_back( to->second );
+                }
                 vector<DepthFirstMark> listMark( nodeCount, DepthFirstMark::Unvisited );
                 vector<Frame>          listStack;
                 for ( size_t rootIndex = 0; rootIndex < nodeCount; ++rootIndex )
@@ -63,20 +73,13 @@ namespace sw
                     listStack.push_back( { rootIndex, 0 } );
                     while ( listStack.empty() == false )
                     {
-                        Frame&       top     = listStack.back();
-                        const uint32 fromID  = asset._listNode[top._nodeIndex]._id;
-                        bool         bPushed = false;
-                        while ( top._nextLinkIndex < asset._listLink.size() && bPushed == false )
+                        Frame& top     = listStack.back();
+                        bool   bPushed = false;
+                        while ( top._nextEdge < listNext[top._nodeIndex].size() && bPushed == false )
                         {
-                            const DialogueAssetLink& link = asset._listLink[top._nextLinkIndex++];
-                            if ( DialogueGraphAsset::decodePinNodeID( link._fromPin ) != fromID )
-                                continue;
-                            const DialogueAssetNode* pTo = asset.findNode( DialogueGraphAsset::decodePinNodeID( link._toPin ) );
-                            if ( pTo == nullptr || isImmediateNode( *pTo ) == false )
-                                continue;
-                            const size_t toIndex = static_cast<size_t>( pTo - asset._listNode.data() );
+                            const size_t toIndex = listNext[top._nodeIndex][top._nextEdge++];
                             if ( listMark[toIndex] == DepthFirstMark::OnPath )
-                                return pTo->_id;
+                                return asset._listNode[toIndex]._id;
                             if ( listMark[toIndex] == DepthFirstMark::Done )
                                 continue;
                             listMark[toIndex] = DepthFirstMark::OnPath;
@@ -134,10 +137,28 @@ namespace sw
 
     void DialogueGraphAsset::validate( ValidationContext& context ) const
     {
+        // id 마다 처음 나온 자리다. 검사마다 목록을 다시 훑으면 노드 수의 제곱이 된다.
+        unordered_map<uint32, size_t> mapNode;
+        unordered_map<uint32, size_t> mapSpeaker;
+        unordered_map<uint32, size_t> mapLinkID;
+        unordered_map<uint32, size_t> mapFromPin;
+        for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
+        {
+            mapNode.try_emplace( _listNode[nodeIndex]._id, nodeIndex );
+        }
+        for ( size_t speakerIndex = 0; speakerIndex < _listSpeaker.size(); ++speakerIndex )
+        {
+            mapSpeaker.try_emplace( _listSpeaker[speakerIndex]._id, speakerIndex );
+        }
+        for ( size_t linkIndex = 0; linkIndex < _listLink.size(); ++linkIndex )
+        {
+            mapLinkID.try_emplace( _listLink[linkIndex]._id, linkIndex );
+            mapFromPin.try_emplace( _listLink[linkIndex]._fromPin, linkIndex );
+        }
         for ( size_t nodeIndex = 0; nodeIndex < _listNode.size(); ++nodeIndex )
         {
             const uint32 nodeID     = _listNode[nodeIndex]._id;
-            const bool   bDuplicate = VectorUtil::findIndexBy<&DialogueAssetNode::_id>( _listNode, nodeID ) != nodeIndex; // 앞에 같은 id 가 있다
+            const bool   bDuplicate = mapNode.find( nodeID )->second != nodeIndex; // 앞에 같은 id 가 있다
             const bool   bIDInRange = nodeID != 0 && nodeID <= kMaxNodeID;
             if ( bIDInRange && bDuplicate == false )
                 continue;
@@ -152,7 +173,7 @@ namespace sw
         for ( size_t linkIndex = 0; linkIndex < _listLink.size(); ++linkIndex )
         {
             const DialogueAssetLink& link       = _listLink[linkIndex];
-            const bool               bDuplicate = VectorUtil::findIndexBy<&DialogueAssetLink::_id>( _listLink, link._id ) != linkIndex;
+            const bool               bDuplicate = mapLinkID.find( link._id )->second != linkIndex;
             const bool               bValidLink = link._id != 0 && bDuplicate == false && link._fromPin != 0 && link._toPin != 0;
             if ( bValidLink )
                 continue;
@@ -161,7 +182,7 @@ namespace sw
         for ( size_t speakerIndex = 0; speakerIndex < _listSpeaker.size(); ++speakerIndex )
         {
             const uint32 speakerID  = _listSpeaker[speakerIndex]._id;
-            const bool   bDuplicate = VectorUtil::findIndexBy<&DialogueSpeaker::_id>( _listSpeaker, speakerID ) != speakerIndex;
+            const bool   bDuplicate = mapSpeaker.find( speakerID )->second != speakerIndex;
             if ( speakerID != kDialogueNoSpeaker && bDuplicate == false )
                 continue;
             context.addError( "Dialogue.SpeakerIDInvalid", "speaker %# needs a unique _id of 1 or more (has %#)", speakerIndex, speakerID );
@@ -175,24 +196,26 @@ namespace sw
         for ( size_t linkIndex = 0; linkIndex < _listLink.size(); ++linkIndex )
         {
             const DialogueAssetLink& link       = _listLink[linkIndex];
-            const DialogueAssetNode* pFrom      = findNode( decodePinNodeID( link._fromPin ) );
-            const DialogueAssetNode* pTo        = findNode( decodePinNodeID( link._toPin ) );
+            const auto               from       = mapNode.find( decodePinNodeID( link._fromPin ) );
+            const auto               to         = mapNode.find( decodePinNodeID( link._toPin ) );
+            const DialogueAssetNode* pFrom      = from != mapNode.end() ? &_listNode[from->second] : nullptr;
+            const DialogueAssetNode* pTo        = to != mapNode.end() ? &_listNode[to->second] : nullptr;
             const DialogueNodeInfo*  pToInfo    = pTo != nullptr ? findNodeInfo( pTo->_type ) : nullptr;
             const bool               bFromPin   = pFrom != nullptr && DialogueGraphAssetInternal::hasOutputPin( *pFrom, decodePinOffset( link._fromPin ) );
             const bool               bToPin     = pToInfo != nullptr && pToInfo->_bHasInputPin && decodePinOffset( link._toPin ) == kPinOffsetIn;
-            const bool               bSharedPin = VectorUtil::findIndexBy<&DialogueAssetLink::_fromPin>( _listLink, link._fromPin ) != linkIndex;
+            const bool               bSharedPin = mapFromPin.find( link._fromPin )->second != linkIndex;
             const bool               bBothPins  = bFromPin && bToPin;
             if ( bBothPins && bSharedPin == false )
                 continue;
             context.addError( "Dialogue.LinkDangling", "link %# (%# -> %#) needs an existing output pin used once and an existing node's input pin", link._id, link._fromPin, link._toPin );
         }
         // 기다림(대사 · 선택 · 끝) 없는 고리는 러너가 한 프레임 안에서 끝없이 돈다.
-        if ( const optional<uint32> cycleNodeID = DialogueGraphAssetInternal::findInfiniteLoop( *this ) )
+        if ( const optional<uint32> cycleNodeID = DialogueGraphAssetInternal::findInfiniteLoop( *this, mapNode ) )
             context.addError( "Dialogue.InfiniteLoop", "node %# is on a loop of Start, Action and Branch nodes only - add a Dialogue or Choice node to the loop", *cycleNodeID );
         // 화자는 id 로만 가리킨다 — 목록에 없는 id 는 이름으로 찾아 메우지 않고 읽기 오류다.
         for ( const DialogueAssetNode& node : _listNode )
         {
-            if ( node._speaker == kDialogueNoSpeaker || findSpeaker( node._speaker ) != nullptr )
+            if ( node._speaker == kDialogueNoSpeaker || mapSpeaker.find( node._speaker ) != mapSpeaker.end() )
                 continue;
             context.addError( "Dialogue.SpeakerMissing", "node %# refers to speaker %# which is not in _listSpeaker", node._id, node._speaker );
         }

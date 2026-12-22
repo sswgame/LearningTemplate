@@ -1119,17 +1119,4 @@ namespace sw
         }
         return count;
     }
-
-    uint32 FoliageComponent::getVisibleBatchCount() const
-    {
-        uint32 count{ 0 };
-        for ( const Cell& cell : _listCell )
-        {
-            for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
-            {
-                count += pBatch->isVisible() ? 1u : 0u;
-            }
-        }
-        return count;
-    }
 } // namespace sw
