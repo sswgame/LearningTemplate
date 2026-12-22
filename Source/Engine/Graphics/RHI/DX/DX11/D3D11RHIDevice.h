@@ -293,46 +293,28 @@ namespace sw
             /// @brief (밉, 면) 마다의 RTV 와 DSV 입니다(칸 `mip * _arraySize + slice` — 다운샘플 체인이 밉 하나에 그린다, R-10). 하나뿐이면 비어 있고 `_rtv` 와 `_dsv` 를 씁니다(둘은 항상 (0, 0) 입니다).
             vector<Microsoft::WRL::ComPtr<ID3D11RenderTargetView>> _listSliceRTV;
             vector<Microsoft::WRL::ComPtr<ID3D11DepthStencilView>> _listSliceDSV;
-            uint32                                                 _width;
-            uint32                                                 _height;
-            uint32                                                 _arraySize; ///< 면 수
-            uint32                                                 _mipLevels; ///< 밉 수
-            RHITextureDimension                                    _dimension;
-            RHITextureInfo                                         _info; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
+            /// @brief 만들 때의 서술(`RHITextureInfo::fromDesc`)입니다. 크기 · 밉 수 · 면 수의 유일한 사본이고 `describeTextureNative` 가 그대로 돌려준다.
+            RHITextureInfo _info{};
             /// @brief 이 텍스처에 마지막으로 제출한 쓰기 전송(업로드)의 시리얼입니다. 0 이면 전송한 적이 없습니다. bindless 등록이 이 전송이 끝났는지 확인합니다(`RHITransferSerials::isFirstUploadComplete`).
             RHITextureTransferSerials _transferSerials;
-            uint8                     _bDepth   : 1;
-            [[maybe_unused]] uint8    _reserved : 7;
-            /** @brief 빈 텍스처 레코드로 만듭니다. */
-            TextureRecord()
-                : _listSliceRTV{}
-                , _listSliceDSV{}
-                , _width{ 0 }
-                , _height{ 0 }
-                , _arraySize{ 1 }
-                , _mipLevels{ 1 }
-                , _dimension{ RHITextureDimension::Texture2D }
-                , _info{}
-                , _bDepth{ SW_FALSE }
-                , _reserved{ 0 } {}
 
             /** @brief 밉 하나의 크기입니다. */
-            RHIPhysicalExtent getMipExtent( uint32 mip ) const { return RHIPhysicalExtent{ MathUtil::max( _width >> mip, 1u ), MathUtil::max( _height >> mip, 1u ) }; }
+            RHIPhysicalExtent getMipExtent( uint32 mip ) const { return RHIPhysicalExtent{ MathUtil::max( _info._width >> mip, 1u ), MathUtil::max( _info._height >> mip, 1u ) }; }
             /** @brief (밉 `mip`, 면 `slice`) 의 RTV 입니다. 없으면 nullptr 입니다. */
             ID3D11RenderTargetView* findSliceRTV( uint32 slice, uint32 mip ) const
             {
                 if ( _listSliceRTV.empty() )
                     return ( slice == 0 && mip == 0 ) ? _rtv.Get() : nullptr;
-                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arraySize );
-                return ( slice < _arraySize && viewIndex < _listSliceRTV.size() ) ? _listSliceRTV[viewIndex].Get() : nullptr;
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _info._arraySize );
+                return ( slice < _info._arraySize && viewIndex < _listSliceRTV.size() ) ? _listSliceRTV[viewIndex].Get() : nullptr;
             }
             /** @brief (밉 `mip`, 면 `slice`) 의 DSV 입니다. 없으면 nullptr 입니다. */
             ID3D11DepthStencilView* findSliceDSV( uint32 slice, uint32 mip ) const
             {
                 if ( _listSliceDSV.empty() )
                     return ( slice == 0 && mip == 0 ) ? _dsv.Get() : nullptr;
-                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arraySize );
-                return ( slice < _arraySize && viewIndex < _listSliceDSV.size() ) ? _listSliceDSV[viewIndex].Get() : nullptr;
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _info._arraySize );
+                return ( slice < _info._arraySize && viewIndex < _listSliceDSV.size() ) ? _listSliceDSV[viewIndex].Get() : nullptr;
             }
         };
 
@@ -629,7 +611,6 @@ namespace sw
 
         /// @brief 정적 샘플러 세트입니다(binding_slots.hlsli 4, DX12 와 같은 테이블). s9..s15 에 바인딩합니다. 셰이더가 Bindless::sampleIndexWith 의 samplerID 로 고릅니다.
         Microsoft::WRL::ComPtr<ID3D11SamplerState> _arrStaticSampler[shaderslot::kStaticSamplerArrayCount];
-        HWND                                       _pHWnd;
 
         /// @brief 살아 있는 커맨드 리스트(자기 Deferred Context 를 가진 `D3D11RHICommandContext`)들입니다. 소유하지 않습니다. 리사이즈 직전에
         ///        기록물을 버리게 하려고 가지고 있습니다(백버퍼 참조를 붙들고 있기 때문입니다).

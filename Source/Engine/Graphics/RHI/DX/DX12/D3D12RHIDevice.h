@@ -371,19 +371,15 @@ namespace sw
             D3D12_CPU_DESCRIPTOR_HANDLE _dsvHandle{};
             uint32                      _rtvIndex{ 0 };
             uint32                      _dsvIndex{ 0 };
-            DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN;
-            uint32                      _width{ 0 };
-            uint32                      _height{ 0 };
-            uint32                      _mipLevels{ 1 }; ///< 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다 — R-10)
-            /// @brief (밉, 면) 의 RTV, DSV 칸 번호와 그 디스크립터입니다. 칸 `mip * _arraySize + slice - 1` 이 그 자리다((0, 0) 은 `_rtvIndex`, `_dsvIndex`). 하나뿐이면 비어 있습니다.
+            DXGI_FORMAT                 _format = DXGI_FORMAT_UNKNOWN; ///< 뷰 포맷(깊이면 DSV 포맷). 서술의 포맷과 다르다
+            /// @brief (밉, 면) 의 RTV, DSV 칸 번호와 그 디스크립터입니다. 칸 `mip * _info._arraySize + slice - 1` 이 그 자리다((0, 0) 은 `_rtvIndex`, `_dsvIndex`). 하나뿐이면 비어 있습니다.
+            /// 밉마다 RTV · DSV 를 만든다(다운샘플 체인이 밉 하나에 그린다 — R-10).
             /// @details 핸들을 함께 든다 — 기록 경로는 쪽 목록(`_listOffscreenRTVPage`)을 잠그지 않고 읽어야 하므로 번호로 다시 찾지 않는다.
             vector<uint32>                      _listExtraRTVIndex;
             vector<uint32>                      _listExtraDSVIndex;
             vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraRTVHandle;
             vector<D3D12_CPU_DESCRIPTOR_HANDLE> _listExtraDSVHandle;
-            uint32                              _arraySize{ 1 };
-            RHITextureDimension                 _dimension{ RHITextureDimension::Texture2D };
-            RHITextureInfo                      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). `describeTextureNative` 가 그대로 돌려준다
+            RHITextureInfo                      _info{}; ///< 만들 때의 서술(`RHITextureInfo::fromDesc`). 크기 · 밉 수 · 면 수의 유일한 사본이며 `describeTextureNative` 가 그대로 돌려준다
             uint8                               _bHasRTV  : 1;
             uint8                               _bHasDSV  : 1;
             [[maybe_unused]] uint8              _reserved : 6;
@@ -1147,7 +1143,7 @@ namespace sw
         D3D12StagingRing _readbackRing; ///< 텍스처 되읽기 도착지(READBACK 힙). 예전에는 되읽기마다 읽기 버퍼를 새로 만들었다
         /// @brief 놀고 있는 전송 작업입니다(복사 큐 쪽은 COPY 얼로케이터 · 리스트).
         RHITransferJobPool<D3D12TransferJob> _transferJobPool;
-        /// @brief 텍스처 핸들에서 마지막 전송(업로드 또는 읽기 원본)의 시리얼을 찾는 표를 지킵니다(DX12 텍스처는 레코드 없이 리소스 포인터만 들고 있다).
+        /// @brief 텍스처 핸들에서 마지막 전송(업로드 또는 읽기 원본)의 시리얼을 찾는 표를 지킵니다.
         mutable mutex _textureTransferMutex;
         /// @brief 텍스처 핸들에서 마지막 전송의 시리얼을 찾는 표입니다. `_textureTransferMutex` 가 지킵니다.
         unordered_map<RHITextureHandle, RHITextureTransferSerials> _mapTextureTransferMarks SW_GUARDED_BY( _textureTransferMutex );

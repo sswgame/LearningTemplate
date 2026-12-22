@@ -563,14 +563,7 @@ namespace sw
             textureDesc.MiscFlags |= D3D11_RESOURCE_MISC_TEXTURECUBE;
 
         D3D11RHIDevice::TextureRecord record{};
-        record._width     = desc._width;
-        record._height    = desc._height;
-        record._arraySize = desc._arraySize;
-        record._mipLevels = textureDesc.MipLevels;
-        record._dimension = desc._dimension;
-        record._info      = RHITextureInfo::fromDesc( desc );
-        record._bDepth    = bDepth ? 1 : 0;
-        record._reserved  = 0;
+        record._info = RHITextureInfo::fromDesc( desc );
 
         if ( isHrSuccess( _device->CreateTexture2D( &textureDesc, nullptr, record._texture.GetAddressOf() ), "CreateTexture2D" ) == false )
         {
@@ -579,7 +572,7 @@ namespace sw
         }
 
         // 면이나 밉이 여럿이면 렌더 패스가 (밉, 면) 하나를 타깃으로 고른다 — 그마다 뷰를 만든다(칸은 `RHISubresourceRange::getViewIndex`). `_rtv` · `_dsv` 는 (0, 0) 이다.
-        const uint32 mipLevels           = record._mipLevels;
+        const uint32 mipLevels           = desc._mipLevels;
         const uint32 viewCount           = RHISubresourceRange::getViewCount( mipLevels, desc._arraySize );
         const bool   bPerSubresourceView = bSliced || mipLevels > 1;
         if ( desc._bIsRenderTarget && bDepth == false )

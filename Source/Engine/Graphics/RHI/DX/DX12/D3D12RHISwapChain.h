@@ -125,7 +125,6 @@ namespace sw
         /// @brief 소유하지 않는 감시자입니다(setBarrierWatcher 참고).
         const IRHIDevice* _pBarrierWatcher;
 
-        HWND                    _pHWnd;
         uint32                  _bufferCount;
         uint32 _backBufferIndex SW_GUARDED_BY( _renderThread ){ 0 };
 

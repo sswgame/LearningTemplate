@@ -270,7 +270,6 @@ namespace sw
         const NetPeerRole sender = direction == NetFlowDirection::Send ? _flowLocalRole : ( _flowLocalRole == NetPeerRole::Server ? NetPeerRole::Client : NetPeerRole::Server );
         const uint8       kind   = ( pData != nullptr && size > 0 ) ? pData[0] : static_cast<uint8>( 0 );
         NetFlowLog::record( NetFlowLog::makeFlowID( _flowToken, sender, channel, wireIndex ), kind, direction );
-#else
 #endif
     }
 

@@ -679,7 +679,6 @@ namespace sw
             return;
     #if defined( SW_HAS_PIX )
         PIXBeginEvent( _pCommandList, 0, "%s", pName );
-    #else
     #endif
     }
 
