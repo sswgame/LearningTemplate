@@ -21,7 +21,6 @@
 #include "Editor/Common/Input/Model/EditorInputActionNames.h"
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
-#include "Editor/Panels/TileMap/Model/TileMapCanvasView.h"
 #include "Editor/Panels/TileMap/Model/TileMapViewModel.h"
 
 #include "Engine/Localization/LocalizedText.h"
@@ -179,18 +178,19 @@ namespace sw::editor
     {
         struct ToolButton
         {
-            const utf8* _pLabel;
-            const utf8* _pMark;
-            const utf8* _pTooltip;
-            PaintTool   _tool;
+            const utf8*       _pLabel;
+            const utf8*       _pMark;
+            const utf8*       _pTooltip;
+            PaintTool         _tool;
+            EditorInputAction _action;
         };
         // 툴팁은 지금 문화권의 글이라 상수 테이블에 두지 않는다.
         const ToolButton arrToolButton[] = {
-            { "Brush",  "tileMap.tool.brush", SW_LOCKEY( "EditorTileMap",  "BrushTip" ),  PaintTool::Brush},
-            {  "Rect",   "tileMap.tool.rect", SW_LOCKEY( "EditorTileMap",   "RectTip" ),   PaintTool::Rect},
-            {  "Fill",   "tileMap.tool.fill", SW_LOCKEY( "EditorTileMap",   "FillTip" ),   PaintTool::Fill},
-            {"Picker", "tileMap.tool.picker", SW_LOCKEY( "EditorTileMap", "PickerTip" ), PaintTool::Picker},
-            {  "Line",   "tileMap.tool.line", SW_LOCKEY( "EditorTileMap",   "LineTip" ),   PaintTool::Line},
+            { "Brush",  "tileMap.tool.brush", SW_LOCKEY( "EditorTileMap",  "BrushTip" ),  PaintTool::Brush,  EditorInputAction::TileMapBrush},
+            {  "Rect",   "tileMap.tool.rect", SW_LOCKEY( "EditorTileMap",   "RectTip" ),   PaintTool::Rect,   EditorInputAction::TileMapRect},
+            {  "Fill",   "tileMap.tool.fill", SW_LOCKEY( "EditorTileMap",   "FillTip" ),   PaintTool::Fill,   EditorInputAction::TileMapFill},
+            {"Picker", "tileMap.tool.picker", SW_LOCKEY( "EditorTileMap", "PickerTip" ), PaintTool::Picker, EditorInputAction::TileMapPicker},
+            {  "Line",   "tileMap.tool.line", SW_LOCKEY( "EditorTileMap",   "LineTip" ),   PaintTool::Line,   EditorInputAction::TileMapLine},
         };
         for ( const ToolButton& button : arrToolButton )
         {
@@ -213,16 +213,11 @@ namespace sw::editor
         ImGui::TextDisabled( "%dx%d  %.0f%%  %s", _document.getMap()._width, _document.getMap()._height, static_cast<float64>( _canvasView.getZoom() * constant::ratio::kPercent<float32> ), _hoverText.c_str() );
 
         // 유니티 Tile Palette 의 단축키 — `Editor.Panel.tile_map` 레이어의 액션(이 창이 포커스이고 글을 치는 중이 아닐 때만 발화한다).
-        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapBrush ) )
-            _document.setTool( PaintTool::Brush );
-        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapRect ) )
-            _document.setTool( PaintTool::Rect );
-        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapFill ) )
-            _document.setTool( PaintTool::Fill );
-        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapPicker ) )
-            _document.setTool( PaintTool::Picker );
-        if ( EditorInputGUI::wasActionTriggered( EditorInputAction::TileMapLine ) )
-            _document.setTool( PaintTool::Line );
+        for ( const ToolButton& button : arrToolButton )
+        {
+            if ( EditorInputGUI::wasActionTriggered( button._action ) )
+                _document.setTool( button._tool );
+        }
     }
 
     void TileMapPanel::drawCanvas()
