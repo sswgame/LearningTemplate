@@ -186,7 +186,7 @@ namespace sw
         uint32  _cameraStillFrameCount{ 0 };   ///< TAA 기록을 버리지 않고 카메라만 서 있던 이어진 프레임 수 — 물체 움직임은 보지 않는다(끝없이 움직이는 캐릭터 장면의 정착)
         float32 _exposureAdaptationEv{ 0.0f }; ///< 되읽은 지금 EV 와 목표 EV 의 차(절댓값) — 감시 값 `Render.ExposureAdaptation`(`FrameAutoExposure::readBackAdaptation`)
         /// 자동 노출 기록(지금 EV · 목표 EV)을 되읽는 중인 티켓입니다. 무효면 읽는 중이 아니다. 렌더 스레드가 프레임을 넘어 쥐므로 `PendingReadback`(쥔 동안 대기 전송 단언)이 아니라
-        /// 날 티켓으로 둔다(`RenderThread::readRequestedRenderTarget` 와 같다) — 놓기는 `FrameAutoExposure::releaseAutoExposureHistory`.
+        /// 날 티켓으로 둔다 — 놓기는 `FrameAutoExposure::releaseAutoExposureHistory`.
         RHITransferTicket _exposureReadbackTicket{};
         /// @brief 이번 프레임 이 뷰가 읽는 컬러 그레이딩 LUT 입니다(읽힌 것만, 없으면 nullptr). 셋업(`applyViewEngineConstants`)이 정하고 패스가 역할 이름으로 건다 — 수명은 `PathTextureSet` 가 쥔다.
         const Texture2D* _pColorGradingLUT{ nullptr };

@@ -418,7 +418,7 @@ namespace sw
          */
         constexpr RenderPassKind getTargetSourceType() const { return _targetSourceType; }
         /**
-         * @brief 컴퓨트 셰이더의 매개변수 표(`EngineComputeShaders.h` 의 `kParameters`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::resolve`).
+         * @brief 컴퓨트 셰이더의 매개변수 표(셰이더 형식의 `kParameters`, `ComputeShaderParameters.h`)입니다. PSO 를 만들 때 리플렉션에 풀어 PSO 옆에 둔다(`ComputeShaderBindings::resolve`).
          * @details 빈 표는 이름으로 거는 자원이 없는 셰이더(루트 상수 · bindless 만)다 — 셰이더가 자원을 선언하면 PSO 생성이 오류로 멈춘다. 정의는 표 뒤(형식이 그때 완전하다).
          */
         constexpr ComputeShaderParameterTable getComputeParameterTable() const;
