@@ -20,6 +20,13 @@ namespace sw
     {
         struct UIAccessibilityTreeInternal
         {
+            /** @brief 위젯에 적어 둔 이름은 키이거나 원문이라 읽을 때 풉니다. 다른 데서 온 이름(글 위젯의 보이는 글)은 이미 푼 것이라 두고 갑니다. */
+            static void resolveAuthoredName( const Widget& widget, string& inoutName )
+            {
+                if ( inoutName.empty() == false && inoutName == widget.getAccessibleName() )
+                    inoutName = LocalizedText::resolveNow( inoutName );
+            }
+
             /** @brief @p widget 와 자손을 읽는 순서로 훑어 노드를 덧붙입니다. @p parentNode 는 지금까지 가장 가까운 노드 조상(-1 이면 루트 아래)입니다. */
             static void visit( Widget& widget, const optional<uint32>& parentNode, uint32 screen, const WidgetID& focusedWidget, UIAccessibilitySnapshot& inoutSnapshot )
             {
@@ -39,9 +46,7 @@ namespace sw
                         if ( pLabel != nullptr )
                             info._name = UIAccessibilitySnapshot::collectLabel( *pLabel );
                     }
-                    // 적어 둔 이름은 키이거나 원문이다 — 읽을 때 푼다(글 위젯의 보이는 글은 이미 푼 것이라 다시 풀지 않는다).
-                    if ( info._name.empty() == false && info._name == widget.getAccessibleName() )
-                        info._name = LocalizedText::resolveNow( info._name );
+                    resolveAuthoredName( widget, info._name );
                     if ( widget.isEnabledInHierarchy() == false )
                         info._states |= AccessibleState::kDisabled;
                     if ( widget.supportsFocus() )
@@ -89,7 +94,8 @@ namespace sw
                     {
                         if ( inoutLabel.empty() == false )
                             inoutLabel += ' ';
-                        inoutLabel += info._name == widget.getAccessibleName() ? LocalizedText::resolveNow( info._name ) : info._name;
+                        resolveAuthoredName( widget, info._name );
+                        inoutLabel += info._name;
                     }
                     return;
                 }
@@ -156,9 +162,7 @@ namespace sw
             const AccessibleNode& node = _listNode[index];
             if ( found.has_value() && node._screen != _listNode[*found]._screen )
                 break; // 아래 화면이다 — 위 화면이 이미 점을 가졌다
-            const bool bInsideX = node._bounds._x <= position._x && position._x <= node._bounds._x + node._bounds._z;
-            const bool bInsideY = node._bounds._y <= position._y && position._y <= node._bounds._y + node._bounds._w;
-            if ( bInsideX && bInsideY )
+            if ( UIRect::makeFromPositionSize( node._bounds._x, node._bounds._y, node._bounds._z, node._bounds._w ).contains( position ) )
                 found = static_cast<uint32>( index ); // 한 화면 안에서는 부모가 자식보다 앞이라 마지막이 가장 깊다
         }
         return found;

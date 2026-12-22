@@ -178,7 +178,7 @@ namespace sw
              */
             static void discardQueuedPropertyEvents( Display* pDisplay, Window win, Atom property )
             {
-                auto isSameProperty = [property]( const XEvent& event )
+                const auto isSameProperty = [property]( const XEvent& event )
                 { return event.xproperty.atom == property; };
                 EventMatch<decltype( isSameProperty )> match{ win, PropertyNotify, &isSameProperty };
                 XEvent                                 stale{};
@@ -507,7 +507,7 @@ namespace sw
         request.xclient.format       = 32;
         XSendEvent( pDisplay, root, 0, SubstructureRedirectMask | SubstructureNotifyMask, &request );
         XFlush( pDisplay );
-        auto isFrameExtents = [frameExtents]( const XEvent& event )
+        const auto isFrameExtents = [frameExtents]( const XEvent& event )
         { return event.xproperty.atom == frameExtents; };
         XEvent notify{};
         (void)X11ClipboardWait::waitForEvent( pDisplay, win, PropertyNotify, notify, isFrameExtents, Internal::kReplyTimeout ); // 답이 없어도 아래에서 한 번 더 읽어 본다

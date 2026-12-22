@@ -129,10 +129,9 @@ namespace sw
     {
         if ( hasSelection() == false )
             return string{};
-        const uint32 low  = MathUtil::min( _caretByte, _anchorByte );
-        const uint32 high = MathUtil::max( _caretByte, _anchorByte );
+        const uint32 low = getSelectionBeginByte();
         return string{
-            string_view{ _text.data() + low, high - low }
+            string_view{ _text.data() + low, getSelectionEndByte() - low }
         };
     }
 
@@ -201,8 +200,8 @@ namespace sw
 
     bool TextInputWidget::replaceSelection( string_view insert )
     {
-        const uint32 low       = MathUtil::min( _caretByte, _anchorByte );
-        const uint32 high      = MathUtil::max( _caretByte, _anchorByte );
+        const uint32 low       = getSelectionBeginByte();
+        const uint32 high      = getSelectionEndByte();
         const uint32 maxLength = MathUtil::clamp( _maxLength, 1u, kMaxLengthLimit ); // 문서에서 읽은 값도 천장 안이다
         const uint32 keptCount = StringUtil::countCodepoints( string_view{ _text.data(), low } ) + StringUtil::countCodepoints( string_view{ _text.data() + high, _text.size() - high } );
         const uint32 allowed   = maxLength > keptCount ? maxLength - keptCount : 0;
@@ -289,9 +288,7 @@ namespace sw
             else if ( hasSelection() )
             {
                 // 선택을 풀 때는 이동한 쪽 끝에 붙는다(대부분의 편집기와 같다).
-                const uint32 low  = MathUtil::min( _caretByte, _anchorByte );
-                const uint32 high = MathUtil::max( _caretByte, _anchorByte );
-                setCaretByte( step < 0 ? low : high );
+                setCaretByte( step < 0 ? getSelectionBeginByte() : getSelectionEndByte() );
             }
             else
             {
@@ -500,8 +497,8 @@ namespace sw
         const float32         top     = display._position._y - self._position._y;
         if ( hasSelection() )
         {
-            const float32 first = computeEdgeX( MathUtil::min( _caretByte, _anchorByte ) );
-            const float32 last  = computeEdgeX( MathUtil::max( _caretByte, _anchorByte ) );
+            const float32 first = computeEdgeX( getSelectionBeginByte() );
+            const float32 last  = computeEdgeX( getSelectionEndByte() );
             CanvasBrush   selection{};
             selection._color = _selectionColor;
             painter.fillRect( float2{ MathUtil::min( first, last ), top }, float2{ MathUtil::abs( last - first ), display._size._y }, selection );

@@ -115,6 +115,24 @@ namespace sw
             return count;
         }
 
+        /**
+         * @brief @p predicate 가 true 인 원소를 맵 · 집합에서 지우고 지운 수를 돌려줍니다(C++20 `std::erase_if`). 순차 컨테이너는 `VectorUtil::removeIf`.
+         * @details 맵의 원소는 키 · 값 쌍이다. 조건은 그 원소만 보고 정한다.
+         */
+        template <typename TContainer, typename TPredicate>
+        static size_t removeIf( TContainer& container, TPredicate predicate )
+        {
+            const size_t countBefore = container.size();
+            for ( auto it = container.begin(); it != container.end(); )
+            {
+                if ( predicate( *it ) )
+                    it = container.erase( it );
+                else
+                    ++it;
+            }
+            return countBefore - container.size();
+        }
+
 #if !defined( SW_ENABLE_STL_CONTAINER )
         /** @brief 자체 해시 컨테이너의 남는 용량을 놓습니다. std 해시 컨테이너에는 없는 연산입니다. */
         template <typename TContainer>

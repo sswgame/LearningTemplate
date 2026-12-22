@@ -80,8 +80,8 @@ namespace sw
             // 쥔 쪽은 칸이 아니라 안의 에셋을 받는다(`acquireAsset`) — 쥔 수는 에셋의 것에서 칸이 쥔 하나를 뺀다.
             _table.forEachLive( [&outListEntry]( const string& key, const Entry& entry, uint32 /*referenceCount*/ )
             {
-                const auto useCount = entry._asset.use_count();
-                outListEntry.push_back( AssetMemoryEntry{ key, 0, 0, static_cast<uint32>( useCount > 1 ? useCount - 1 : 0 ) } );
+                const uint32 useCount = static_cast<uint32>( entry._asset.use_count() );
+                outListEntry.push_back( AssetMemoryEntry{ key, 0, 0, useCount > 1 ? useCount - 1 : 0 } );
             } );
         }
         /** @brief 읽어 둔 에셋과 메모리 글을 모두 비웁니다. */

@@ -99,6 +99,9 @@ namespace sw
         float32 _bottom{ 0.0f };
 
         static UIRect makeFromPositionSize( float32 x, float32 y, float32 width, float32 height ) { return UIRect{ x, y, x + width, y + height }; }
+        static UIRect makeFromPositionSize( const float2& position, const float2& size ) { return makeFromPositionSize( position._x, position._y, size._x, size._y ); }
+        /** @brief 점이 사각형 안이면 true 입니다(왼쪽과 위쪽 변은 포함, 오른쪽과 아래쪽 변은 제외). */
+        bool contains( const float2& point ) const { return _left <= point._x && point._x < _right && _top <= point._y && point._y < _bottom; }
         /** @brief 두 구간 [aMin, aMax] 와 [bMin, bMax] 사이의 틈입니다. 겹치면 0 입니다. */
         static float32 computeRangeGap( float32 aMin, float32 aMax, float32 bMin, float32 bMax );
 
@@ -136,7 +139,7 @@ namespace sw
         /** @brief 화면 점을 로컬 점으로 바꿉니다(히트 테스트). 축이 퇴화(넓이 0)하면 false 입니다. */
         [[nodiscard]] bool inverseTransformPoint( const float2& screen, float2& outLocal ) const;
         /** @brief 로컬 점이 레이아웃 사각형 안이면 true 입니다(왼쪽과 위쪽 변은 포함, 오른쪽과 아래쪽 변은 제외). */
-        bool containsLocal( const float2& local ) const { return 0.0f <= local._x && local._x < _size._x && 0.0f <= local._y && local._y < _size._y; }
+        bool containsLocal( const float2& local ) const { return UIRect::makeFromPositionSize( float2{ 0.0f, 0.0f }, _size ).contains( local ); }
         /** @brief 축이 단위(회전, 기울임, 배율이 없음)면 true 입니다. */
         bool isAxisAligned() const;
         /** @brief 레이아웃 사각형의 네 꼭짓점을 화면으로 옮긴 축 정렬 경계 상자입니다. */

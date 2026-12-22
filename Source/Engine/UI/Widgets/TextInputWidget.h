@@ -93,6 +93,9 @@ namespace sw
         void paintOverChildren( CanvasPainter& painter, const UIPaintContext& context ) const override;
 
     private:
+        /** @brief 선택의 앞 · 뒤 바이트 위치입니다(선택이 없으면 둘 다 커서). */
+        uint32 getSelectionBeginByte() const { return _caretByte < _anchorByte ? _caretByte : _anchorByte; }
+        uint32 getSelectionEndByte() const { return _caretByte < _anchorByte ? _anchorByte : _caretByte; }
         /** @brief 안의 텍스트 위젯에 보일 텍스트(커서 자리에 조합을 끼운 확정 글이며, 비면 힌트)를 넣습니다. */
         void refreshDisplay();
         /** @brief 선택(없으면 커서 자리)을 @p insert 로 바꿉니다. 최대 길이를 넘는 만큼은 버립니다. 글이 바뀌었으면 true 입니다(알림은 부르지 않습니다). */

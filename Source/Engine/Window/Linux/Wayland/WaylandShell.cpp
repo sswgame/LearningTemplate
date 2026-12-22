@@ -141,11 +141,8 @@ namespace sw
         const Deadline deadline = Deadline::after( SystemMonotonicClock::get(), Internal::kFirstConfigureTimeout );
         while ( _bConfigured == false )
         {
-            while ( wl_display_prepare_read( _pDisplay ) != 0 )
-            {
-                if ( wl_display_dispatch_pending( _pDisplay ) == kDispatchFailed )
-                    return false;
-            }
+            if ( prepareRead() == false )
+                return false;
             if ( _bConfigured )
             {
                 wl_display_cancel_read( _pDisplay ); // 쌓여 있던 이벤트에 configure 가 있었다
@@ -168,14 +165,22 @@ namespace sw
         return true;
     }
 
-    bool WaylandShell::pollEvents()
+    bool WaylandShell::prepareRead()
     {
-        wl_display_dispatch_pending( _pDisplay );
+        // 출처: https://wayland.freedesktop.org/docs/html/apb.html (wl_display_prepare_read_queue)
         while ( wl_display_prepare_read( _pDisplay ) != 0 )
         {
-            wl_display_dispatch_pending( _pDisplay );
+            if ( wl_display_dispatch_pending( _pDisplay ) == kDispatchFailed )
+                return false;
         }
-        wl_display_flush( _pDisplay );
+        return true;
+    }
+
+    bool WaylandShell::pollEvents()
+    {
+        if ( prepareRead() == false )
+            return false;
+        (void)wl_display_flush( _pDisplay );
         pollfd pollEntry{ wl_display_get_fd( _pDisplay ), POLLIN, 0 };
         if ( poll( &pollEntry, 1, 0 ) > 0 )
             (void)wl_display_read_events( _pDisplay ); // 실패는 다음 dispatch 가 -1 로 알린다

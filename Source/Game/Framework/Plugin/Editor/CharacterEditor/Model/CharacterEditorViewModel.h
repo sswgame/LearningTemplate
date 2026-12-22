@@ -171,7 +171,7 @@ namespace sw::editor
         const string&        getPackDataMessage() const { return _packDataMessage; }
         const hashed_string& getPreviewPresetID() const { return _previewPresetID; }
         const hashed_string& getPreviewWipeEvent() const { return _previewWipeEvent; }
-        /** @brief 엔진 기본 소켓 종류 표와 좌우 이름 규칙을 한 번 읽어 소켓 모델에 겁니다. */
+        /** @brief 엔진 기본 소켓 종류 표를 한 번 읽어 소켓 모델에 겁니다. */
         void ensureKindTable();
 
         // ------------------------------------------------------------------------------
@@ -323,9 +323,9 @@ namespace sw::editor
         ToolAssetLoadResult readDocument( string_view path, CharacterSocketDocument& outStaged, string& outStatus ) const override;
         /** @brief 읽은 표를 넘겨받고 경로 칸 · 연 파일을 @p path 로 맞추며 고른 소켓 · 외부 변경 표시를 비웁니다. */
         void applyDocument( string_view path, CharacterSocketDocument&& staged, ToolAssetLoadResult result ) noexcept override;
-        /** @brief 에셋 id @p assetPath 의 몸 데이터 파일을 @p model 에 엽니다. 못 열면 상태 줄에 남깁니다. @p inoutOpenedAsset 은 @p model 이 연 에셋 id 이고, 같은 id 로 열려 있으면 경로를 풀지 않고 돌아옵니다. */
+        /** @brief 에셋 id @p assetPath 의 몸 데이터 파일을 @p model 에 엽니다. 못 열면 상태 줄에 남깁니다. @p inoutOpenedAsset 은 마지막으로 열었거나 열기에 실패한 에셋 id 이고, 같은 id 면 아무것도 하지 않고 돌아옵니다. */
         void openBodyDataFile( BodyDataEditModel& model, string_view assetPath, string& inoutOpenedAsset );
-        /** @brief 클립 폴더를 훑어 클립 이름을 모읍니다. */
+        /** @brief 애니메이션 셋의 클립 이름을 모읍니다. */
         void loadClipNames();
         /** @brief 에디터 쪽 로컬 저장소입니다. 없으면 까닭을 상태 줄에 남기고 nullptr 입니다. */
         class CharacterEditorStoreSubsystem* findLocalStore();
@@ -345,7 +345,7 @@ namespace sw::editor
         BodyDataEditModel                       _bodyProfiles;            ///< 외형 폴더의 `bodyprofiles.xml`(지글 · 주름 · 체액)
         BodyDataEditModel                       _visuals;                 ///< 외형 폴더의 `itemvisuals.xml`(구간 별칭 · 묶음 · 염색 여부)
         BodyDataEditModel*                      _arrBodyDataModel[3];     ///< 위 셋. 셋 모두에 하는 일(미저장 판정 · 저장 · 버리기)은 이 목록을 돈다
-        string                                  _bodyShapesOpenedAsset;   ///< `_bodyShapes` 를 연 에셋 id — 같은 id 로 다시 불리면 디스크 경로를 풀지 않는다(`openBodyData` 가 그리기마다 불린다)
+        string                                  _bodyShapesOpenedAsset;   ///< `_bodyShapes` 를 열었거나 열기에 실패한 에셋 id — 같은 id 로 다시 불리면 아무것도 하지 않는다(`openBodyData` 가 그리기마다 불린다)
         string                                  _bodyProfilesOpenedAsset; ///< `_bodyProfiles` 의 것
         string                                  _visualsOpenedAsset;      ///< `_visuals` 의 것
         unique_ptr<AssetReloadWatch<SocketSet>> _pReloadWatch;            ///< 소켓 셋이 다시 읽혔는지 본다(`pollExternalChange`)
@@ -363,7 +363,7 @@ namespace sw::editor
         Subscription                            _thumbnailRequest;    ///< 썸네일 슬롯 쓰기
         CharacterEditorPaths                    _paths;
         hashed_string                           _selectedSocket;
-        vector<hashed_string>                   _listClipName;     ///< 클립 폴더의 클립 이름들(콤보 목록, 이름순)
+        vector<hashed_string>                   _listClipName;     ///< 애니메이션 셋의 클립 이름들(콤보 목록, 이름순)
         hashed_string                           _selectedClip;     ///< 콤보에서 고른 클립
         ResolvedAppearance                      _preview;          ///< 입혀 본 결과(규칙 설명). 선택이 바뀔 때만 다시 푼다
         AppearanceSelectionReport               _previewReport;    ///< `_preview` 와 같이 푼 보고

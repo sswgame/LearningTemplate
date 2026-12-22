@@ -2,6 +2,7 @@
 
 #include "Engine/Audio/AudioEngine.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
@@ -1367,21 +1368,17 @@ namespace sw
 
     void AudioEngine::sweepRemovedEmitters()
     {
-        for ( auto it = _mapEmitter.begin(); it != _mapEmitter.end(); )
+        ContainerUtil::removeIf( _mapEmitter, [this]( const auto& entry )
         {
+            if ( entry.second._bRemoved == false )
+                return false;
             bool bInUse = false;
-            if ( it->second._bRemoved )
+            for ( const AudioVoiceSlot& slot : _voicePool )
             {
-                for ( const AudioVoiceSlot& slot : _voicePool )
-                {
-                    bInUse = bInUse || ( slot._bInUse && slot._emitterID == it->first );
-                }
+                bInUse = bInUse || ( slot._bInUse && slot._emitterID == entry.first );
             }
-            if ( it->second._bRemoved && bInUse == false )
-                it = _mapEmitter.erase( it );
-            else
-                ++it;
-        }
+            return bInUse == false;
+        } );
     }
 
     void AudioEngine::publishState( uint32 realCount, uint32 virtualCount )

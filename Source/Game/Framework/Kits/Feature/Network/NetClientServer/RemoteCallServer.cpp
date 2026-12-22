@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Kits/Feature/Network/NetClientServer/RemoteCallServer.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/BitWriter.h"
@@ -411,13 +412,8 @@ namespace sw
         _sessionSubscriptions.detach( RemoteCallWire::toRegistrationID( static_cast<uint32>( connectionID ) ) ); // 같은 슬롯의 다음 연결을 옛 구독이 내리지 않게
         _mapCallBucket.erase( connectionID );
         _mapRejectBucket.erase( connectionID );
-        for ( auto iter = _mapFunctionCallBucket.begin(); iter != _mapFunctionCallBucket.end(); )
-        {
-            if ( static_cast<uint32>( iter->first >> 32 ) == static_cast<uint32>( connectionID ) )
-                iter = _mapFunctionCallBucket.erase( iter );
-            else
-                ++iter;
-        }
+        ContainerUtil::removeIf( _mapFunctionCallBucket, [connectionID]( const auto& entry )
+        { return static_cast<uint32>( entry.first >> 32 ) == static_cast<uint32>( connectionID ); } );
         for ( auto iter = _targets._mapTarget.begin(); iter != _targets._mapTarget.end(); )
         {
             if ( iter->second._ownerConnectionID != connectionID )

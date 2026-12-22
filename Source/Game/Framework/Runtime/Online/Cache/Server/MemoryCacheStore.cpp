@@ -145,20 +145,10 @@ namespace sw
 
     void MemoryCacheDatabase::removeExpired( MonotonicMilliseconds now )
     {
-        for ( auto valueIt = _mapValue.begin(); valueIt != _mapValue.end(); )
-        {
-            if ( MemoryCacheStoreInternal::isExpired( valueIt->second._expiresAt, now ) )
-                valueIt = _mapValue.erase( valueIt );
-            else
-                ++valueIt;
-        }
-        for ( auto setIt = _mapScoreSet.begin(); setIt != _mapScoreSet.end(); )
-        {
-            if ( MemoryCacheStoreInternal::isExpired( setIt->second._expiresAt, now ) || setIt->second._mapMemberToScore.empty() )
-                setIt = _mapScoreSet.erase( setIt );
-            else
-                ++setIt;
-        }
+        ContainerUtil::removeIf( _mapValue, [now]( const auto& entry )
+        { return MemoryCacheStoreInternal::isExpired( entry.second._expiresAt, now ); } );
+        ContainerUtil::removeIf( _mapScoreSet, [now]( const auto& entry )
+        { return MemoryCacheStoreInternal::isExpired( entry.second._expiresAt, now ) || entry.second._mapMemberToScore.empty(); } );
         const size_t doubledCount = ( _mapValue.size() + _mapScoreSet.size() ) * 2;
         _sweepThreshold           = doubledCount > kMinSweepThreshold ? doubledCount : kMinSweepThreshold;
     }

@@ -2,6 +2,7 @@
 
 #include "Editor/Common/Backend/EditorUICaptureSubsystem.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/File/FileUtil.h"
@@ -206,13 +207,8 @@ namespace sw::editor
             (void)_pWritesInFlight->fetch_add( static_cast<uint32>( listWrite.size() ) ); // 목록에서 빼는 것과 같은 잠금 안에서 세어 `isWritingFiles` 가 사이를 놓치지 않는다
         }
         // 끝난 쓰기는 기다릴 것이 없다 — 표가 찍은 파일 수만큼 자라지 않게 뺀다.
-        for ( auto lastWriteIt = _mapLastWriteByPath.begin(); lastWriteIt != _mapLastWriteByPath.end(); )
-        {
-            if ( lastWriteIt->second.isCompleted() )
-                lastWriteIt = _mapLastWriteByPath.erase( lastWriteIt );
-            else
-                ++lastWriteIt;
-        }
+        ContainerUtil::removeIf( _mapLastWriteByPath, []( const auto& entry )
+        { return entry.second.isCompleted(); } );
         for ( EditorUICaptureWrite& write : listWrite )
         {
             // 시작 인자 건의 끝 알림은 워커가 다 쓴 뒤 한다 - 장부는 서브시스템이라 여기(UI 스레드)서 찾아 넘긴다. 에디터 범위 종료가 에디터 잡 단계를 기다리므로 장부(엔진 기동 범위)보다 먼저 끝난다.

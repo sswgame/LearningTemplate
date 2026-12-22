@@ -551,6 +551,15 @@ SW_TEST_CASE( DataStructureTest, MapAndSetOperations )
     uniqueA.erase( 20 );
     SW_EXPECT_EQUAL( 2u, uniqueA.size() );
     SW_EXPECT_FALSE( ContainerUtil::contains( uniqueA, 20 ) );
+
+    // 조건으로 지우면 맞는 원소만 빠지고 지운 수를 돌려준다
+    SW_EXPECT_EQUAL( 1u, ContainerUtil::removeIf( uniqueA, []( int32 value )
+    { return value == 30; } ) );
+    SW_EXPECT_EQUAL( 1u, uniqueA.size() );
+    SW_EXPECT_TRUE( ContainerUtil::contains( uniqueA, 10 ) );
+    SW_EXPECT_EQUAL( 2u, ContainerUtil::removeIf( mapA, []( const auto& entry )
+    { return entry.second >= 20; } ) );
+    SW_EXPECT_TRUE( mapA.empty() );
 }
 
 #if !defined( SW_ENABLE_STL_CONTAINER ) // std 구성은 std::map 그대로라 겹침을 보지 않는다

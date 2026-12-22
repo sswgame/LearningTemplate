@@ -35,7 +35,12 @@ namespace sw
 
     bool UIGlobalCommandRegistrySubsystem::tryExecute( const hashed_string& command, Widget& source ) const
     {
-        const UICommandDelegate* pHandler = _registry.findByName( command.view() );
+        return tryExecuteFrom( _registry, command, source );
+    }
+
+    bool UIGlobalCommandRegistrySubsystem::tryExecuteFrom( const RegistrationList<UICommandDelegate>& registry, const hashed_string& command, Widget& source )
+    {
+        const UICommandDelegate* pHandler = registry.findByName( command.view() );
         if ( pHandler == nullptr || pHandler->isBound() == false )
             return false;
         // 처리 함수가 이 표를 고쳐도(명령 안에서 등록 · 해제) 돌고 있는 함수가 사라지지 않게 사본을 부른다.

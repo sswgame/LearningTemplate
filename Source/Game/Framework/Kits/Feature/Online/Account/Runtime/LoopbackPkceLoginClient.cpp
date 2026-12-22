@@ -171,7 +171,7 @@ namespace sw
         if ( pFound == nullptr )
         {
             // 모르는 state 이다. 위조이거나 이미 끝난 로그인이므로 어떤 로그인도 바꾸지 않는다.
-            outResponse._statusCode = 400;
+            outResponse._statusCode = HTTPConstant::kStatusBadRequest;
             return;
         }
         PendingLogin login = *pFound; // 한 번 돌아온 로그인은 기다리지 않는다(같은 state 의 둘째 되돌아옴은 모르는 state 다)

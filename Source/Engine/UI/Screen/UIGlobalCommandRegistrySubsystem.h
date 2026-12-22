@@ -53,6 +53,8 @@ namespace sw
         void updateCommandButtonVisibility( WidgetTree& tree, const hashed_string& command ) const;
         /** @brief 처리 함수가 있으면 @p source 를 넘겨 부르고 true 입니다. 없으면 false 입니다. */
         [[nodiscard]] bool tryExecute( const hashed_string& command, Widget& source ) const;
+        /** @brief 명령 표 @p registry 에서 찾아 부르는 규칙입니다. 전역 표와 화면 표(`UIScreen::onCommand`)가 같이 씁니다. */
+        [[nodiscard]] static bool tryExecuteFrom( const RegistrationList<UICommandDelegate>& registry, const hashed_string& command, Widget& source );
 
     private:
         RegistrationList<UICommandDelegate> _registry; ///< 등록은 구독 있는 값(`addOverride`) — 구독이 풀리면 거두거나 덮었던 값으로 돌아간다

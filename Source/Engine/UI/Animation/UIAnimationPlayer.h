@@ -130,6 +130,8 @@ namespace sw
             float32       _time{ 0.0f };
         };
 
+        /** @brief `findAnimation` 과 같되 그 이름이 없으면 경고합니다(재생 · 시각 옮기기). */
+        const UIAnimation* findAnimationOrWarn( const hashed_string& name ) const;
         /** @brief 애니메이션 @p animation 의 재생 상태를 만듭니다(트랙을 해석한다). 시작 시각은 방향의 처음입니다. */
         ActiveAnimation makeActive( const UIAnimation& animation, float32 speed, uint32 loopCount, PlayDirection direction ) const;
         /** @brief 트랙을 위젯과 경로로 해석합니다(해석하지 못하면 경고하고 false). */

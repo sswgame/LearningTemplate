@@ -132,13 +132,7 @@ namespace sw
 
     bool UIScreen::onCommand( const hashed_string& command, Widget& source )
     {
-        const UICommandDelegate* pHandler = _commandRegistry.findByName( command.view() );
-        if ( pHandler == nullptr || pHandler->isBound() == false )
-            return false;
-        // 처리 함수가 이 표를 고쳐도(명령 안에서 등록 · 해제) 돌고 있는 함수가 사라지지 않게 사본을 부른다(UIGlobalCommandRegistrySubsystem 와 같다).
-        const UICommandDelegate handler = *pHandler;
-        handler( command, source );
-        return true;
+        return UIGlobalCommandRegistrySubsystem::tryExecuteFrom( _commandRegistry, command, source );
     }
 
     void UIScreen::dispatchCommand( const hashed_string& command, Widget& source )

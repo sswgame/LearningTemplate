@@ -2,6 +2,7 @@
 
 #include "Engine/Physics/Box2D/Box2DPhysicsScene.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/Math/MathUtil.h"
@@ -768,13 +769,8 @@ namespace sw
 
     void Box2DPhysicsScene::removePairJoints( const unordered_set<uint64>& uniqueBody )
     {
-        for ( map<PhysicsBodyPairKey, b2JointId>::iterator iter = _mapPairToJoint.begin(); iter != _mapPairToJoint.end(); )
-        {
-            if ( uniqueBody.count( iter->first._first ) != 0 || uniqueBody.count( iter->first._second ) != 0 )
-                iter = _mapPairToJoint.erase( iter );
-            else
-                ++iter;
-        }
+        ContainerUtil::removeIf( _mapPairToJoint, [&uniqueBody]( const auto& entry )
+        { return uniqueBody.count( entry.first._first ) != 0 || uniqueBody.count( entry.first._second ) != 0; } );
     }
 
     void Box2DPhysicsScene::destroyBodies( span<const PhysicsBodyHandle> listBody )

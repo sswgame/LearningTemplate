@@ -428,7 +428,6 @@
     "Source/Game/Framework/Kits/Feature/Network/NetDestruction/DestructionReplicationServer.cpp": {"float": 1},
     "Source/Game/Framework/Kits/Feature/Network/NetKitMessageRange.h": {"hex": 7},
     "Source/Game/Framework/Kits/Feature/Network/NetTurnRelay/NetTurnRelayMessage.h": {"integer": 1},
-    "Source/Game/Framework/Kits/Feature/Online/Account/Runtime/LoopbackPkceLoginClient.cpp": {"integer": 1},
     "Source/Game/Framework/Kits/Feature/Online/Account/Server/LoginTicketAuthority.cpp": {"integer": 2},
     "Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolPanel.cpp": {"float": 11},
     "Source/Game/Framework/Kits/Feature/Online/Admin/Editor/AdminToolSelfTests.cpp": {"integer": 6},

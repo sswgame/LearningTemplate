@@ -94,13 +94,8 @@ namespace sw
         /** @brief 주인 @p ownerTag 의 요청을 완료를 부르지 않고 버립니다 — 완료가 잡은 주인이 이미 사라지는 중이다(부르면 사라진 객체에 닿는다). */
         void discardOwnedBy( uint64 ownerTag )
         {
-            for ( auto entryIt = _mapKeyToEntry.begin(); entryIt != _mapKeyToEntry.end(); )
-            {
-                if ( entryIt->second._ownerTag == ownerTag )
-                    entryIt = _mapKeyToEntry.erase( entryIt );
-                else
-                    ++entryIt;
-            }
+            ContainerUtil::removeIf( _mapKeyToEntry, [ownerTag]( const auto& entry )
+            { return entry.second._ownerTag == ownerTag; } );
         }
         /** @brief 열린 요청을 완료를 부르지 않고 모두 버립니다. 주인이 내려가며 답을 볼 곳이 없을 때입니다. */
         void discardAll() { _mapKeyToEntry.clear(); }

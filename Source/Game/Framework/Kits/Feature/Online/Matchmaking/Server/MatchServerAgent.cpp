@@ -18,28 +18,6 @@
 
 namespace sw
 {
-    namespace
-    {
-        struct MatchServerAgentInternal
-        {
-            /** @brief @p getExpires 로 꺼낸 시한이 @p now 에 닿은 칸을 지웁니다. */
-            template <typename TMap, typename TGetExpires>
-            static void removeExpired( TMap& inoutMap, UnixMilliseconds now, TGetExpires getExpires )
-            {
-                for ( auto entryIt = inoutMap.begin(); entryIt != inoutMap.end(); )
-                {
-                    if ( now >= getExpires( entryIt->second ) )
-                        entryIt = inoutMap.erase( entryIt );
-                    else
-                        ++entryIt;
-                }
-            }
-        };
-    } // namespace
-} // namespace sw
-
-namespace sw
-{
     MatchServerAgent::MatchServerAgent()
         : _mutex{}
         , _mapAccountToExpires{}
@@ -206,16 +184,16 @@ namespace sw
     {
         _now                      = now;
         bool       bReadRequested = false;
-        const auto getExpires     = []( UnixMilliseconds expires )
-        { return expires; };
+        const auto isExpired      = [now]( const auto& entry )
+        { return now >= entry.second; };
         {
             ScopedLock<mutex> lock{ _mutex };
             bReadRequested = _bReadRequested != SW_FALSE;
-            MatchServerAgentInternal::removeExpired( _mapAccountToExpires, _now, getExpires );
+            ContainerUtil::removeIf( _mapAccountToExpires, isExpired );
         }
-        MatchServerAgentInternal::removeExpired( _mapAccountToSeat, _now, []( const MatchSeat& seat )
-        { return seat._expires; } );
-        MatchServerAgentInternal::removeExpired( _mapRecordToExpires, _now, getExpires );
+        ContainerUtil::removeIf( _mapAccountToSeat, [now]( const auto& entry )
+        { return now >= entry.second._expires; } );
+        ContainerUtil::removeIf( _mapRecordToExpires, isExpired );
         const bool bCannotRead = _pRouter == nullptr || _bListPending != SW_FALSE;
         const bool bReadDue    = ServicePeriodicJob::isPeriodDue( _now, _nextListRead, _policy._recordRefresh ) || bReadRequested;
         if ( bCannotRead || bReadDue == false )

@@ -3,6 +3,7 @@
 #include "Engine/Window/Android/AndroidWindow.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/vector.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/String/StringUtil.h"
@@ -78,16 +79,15 @@ namespace sw
             static uint32 readKeyUnicode( AInputEvent* pEvent )
             {
                 const AndroidJNIScope       jni;
-                constexpr int64             kNanosecondsPerMillisecond = 1000000;
-                const AndroidJNIClassTable& table                      = AndroidJNIScope::getClassTable();
-                const int32                 metaState                  = AKeyEvent_getMetaState( pEvent );
-                const jobject               keyEvent                   = jni.newObject( table._keyEvent, table._keyEventConstruct, static_cast<jlong>( AKeyEvent_getDownTime( pEvent ) / kNanosecondsPerMillisecond ),
-                                                                                        static_cast<jlong>( AKeyEvent_getEventTime( pEvent ) / kNanosecondsPerMillisecond ), AKeyEvent_getAction( pEvent ),
-                                                                                        AKeyEvent_getKeyCode( pEvent ), AKeyEvent_getRepeatCount( pEvent ), metaState, AInputEvent_getDeviceId( pEvent ),
-                                                                                        AKeyEvent_getScanCode( pEvent ), AKeyEvent_getFlags( pEvent ), AInputEvent_getSource( pEvent ) );
-                const optional<jint>        unicode                    = jni.callInt( keyEvent, table._keyEventGetUnicodeChar, metaState );
-                constexpr uint32            kCombiningAccent           = 0x80000000u; // KeyCharacterMap.COMBINING_ACCENT
-                const uint32                codepoint                  = unicode.has_value() ? static_cast<uint32>( *unicode ) : 0u;
+                const AndroidJNIClassTable& table            = AndroidJNIScope::getClassTable();
+                const int32                 metaState        = AKeyEvent_getMetaState( pEvent );
+                const jobject               keyEvent         = jni.newObject( table._keyEvent, table._keyEventConstruct, static_cast<jlong>( AKeyEvent_getDownTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ),
+                                                                              static_cast<jlong>( AKeyEvent_getEventTime( pEvent ) / constant::time::kNanosecondsPerMillisecond ), AKeyEvent_getAction( pEvent ),
+                                                                              AKeyEvent_getKeyCode( pEvent ), AKeyEvent_getRepeatCount( pEvent ), metaState, AInputEvent_getDeviceId( pEvent ),
+                                                                              AKeyEvent_getScanCode( pEvent ), AKeyEvent_getFlags( pEvent ), AInputEvent_getSource( pEvent ) );
+                const optional<jint>        unicode          = jni.callInt( keyEvent, table._keyEventGetUnicodeChar, metaState );
+                constexpr uint32            kCombiningAccent = 0x80000000u; // KeyCharacterMap.COMBINING_ACCENT
+                const uint32                codepoint        = unicode.has_value() ? static_cast<uint32>( *unicode ) : 0u;
                 return ( codepoint & kCombiningAccent ) != 0 ? 0 : codepoint;
             }
 

@@ -2,6 +2,7 @@
 
 #include "Foundation/Network/Connection/NetEndpoint.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Concurrency/Futex.h"
@@ -631,13 +632,8 @@ namespace sw
         {
             if ( _mapAuthFailureBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
             {
-                for ( auto iterator = _mapAuthFailureBucket.begin(); iterator != _mapAuthFailureBucket.end(); )
-                {
-                    if ( iterator->second.isFull( now ) )
-                        iterator = _mapAuthFailureBucket.erase( iterator ); // 다 찬 버킷은 새로 만든 것과 같다
-                    else
-                        ++iterator;
-                }
+                ContainerUtil::removeIf( _mapAuthFailureBucket, [now]( const auto& entry )
+                { return entry.second.isFull( now ); } ); // 다 찬 버킷은 새로 만든 것과 같다
                 if ( _mapAuthFailureBucket.size() >= NetEndpointInternal::kMaxAuthFailureAddresses )
                     return; // 주소를 바꿔 가며 채운 표다 — 새 주소는 세지 않는다(그 대신 정상 주소를 막지 않는다)
             }

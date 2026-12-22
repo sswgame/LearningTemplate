@@ -92,17 +92,8 @@ namespace sw
         bool                          bPendingDraw = false; // 버퍼가 모두 컴포지터에 있으면 반납을 받은 뒤 다시 그린다
         for ( ;; )
         {
-            bool bPrepared = true;
-            while ( wl_display_prepare_read( state._pDisplay ) != 0 )
-            {
-                if ( wl_display_dispatch_pending( state._pDisplay ) == WaylandShell::kDispatchFailed )
-                {
-                    bPrepared = false; // 연결이 끊겼다 — 읽을 준비 없이 끝낸다
-                    break;
-                }
-            }
-            if ( bPrepared == false )
-                break;
+            if ( state.prepareRead() == false )
+                break; // 연결이 끊겼다 — 읽을 준비 없이 끝낸다
             (void)wl_display_flush( state._pDisplay );
             LinuxSplashThread::PaintState requested;
             const uint8                   wakeMask = channel.waitForEvents( wl_display_get_fd( state._pDisplay ), requested );

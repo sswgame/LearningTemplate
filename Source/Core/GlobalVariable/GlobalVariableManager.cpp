@@ -758,13 +758,8 @@ namespace sw
         // 방송(updateFromCommandLine · resetAllToDefault)은 잠금을 놓고 정보 포인터로 값을 쓰고 콜백을 부른다. 그 사이에 지우면 해제된 칸을 쓴다.
         SW_LOG_ASSERT( _broadcastCount.load() == 0, "unregisterVariablesByModule( %# ) called while variables are being broadcast (from a value-changed callback or another thread)", moduleName );
         UniqueLock<shared_mutex> lock{ _mutex };
-        for ( auto it = _mapVariable.begin(); it != _mapVariable.end(); )
-        {
-            if ( string_view{ it->second->_moduleName } == moduleName )
-                it = _mapVariable.erase( it );
-            else
-                ++it;
-        }
+        ContainerUtil::removeIf( _mapVariable, [moduleName]( const auto& entry )
+        { return string_view{ entry.second->_moduleName } == moduleName; } );
         // 지운 것이 없어도 올린다 — 언로드는 드물고, 캐시한 포인터를 버리게 하는 쪽이 안전하다.
         _registrationGeneration.fetch_add( 1, std::memory_order_release );
     }
