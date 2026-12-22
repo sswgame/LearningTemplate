@@ -39,7 +39,7 @@
 
 namespace sw::editor
 {
-    /** @brief 이 번역 단위의 도움 형식 · 함수와 감시 값 · 개발 명령 진입점입니다. `TerrainBrushViewModel::State` 가 형식을 칸으로 쥐어 익명 이름 공간에 두지 않고, 진입점은 `friend` 로 상태를 본다. */
+    /** @brief 이 번역 단위의 도움 형식 · 함수입니다. `TerrainBrushViewModel::State` 가 형식을 칸으로 쥐어 익명 이름 공간에 두지 않는다. */
     struct TerrainBrushViewModelInternal
     {
         static constexpr float32 kMarchStep       = 0.5f; ///< 레이 전진 간격(m)
@@ -285,14 +285,6 @@ namespace sw::editor
             data._bytes  = heightfield.getSplatBytes();
             return writer.saveAsset( filePath, data );
         }
-
-        static TerrainBrushViewModel::State& getState();
-        [[nodiscard]] static bool            tryGetStrokeCount( const GameObjectManager* pManager, float64& outValue );
-        [[nodiscard]] static bool            tryGetHit( const GameObjectManager* pManager, float64& outValue );
-        [[nodiscard]] static bool            tryGetFoliageInstances( const GameObjectManager* pManager, float64& outValue );
-        [[nodiscard]] static bool            tryGetResolution( const GameObjectManager* pManager, float64& outValue );
-        static DevCommandResult              runBrush( const vector<string>& listArgument );
-        static DevCommandResult              runResize( const vector<string>& listArgument );
     };
 
     /** @brief 브러시 도구의 상태와 그 상태를 바꾸는 일(드래그 · 크기 바꾸기 · 저장)입니다. `TerrainBrushViewModel` 이 하나 쥔다. */
@@ -317,6 +309,15 @@ namespace sw::editor
         uint8                                 _bLastHit  : 1;
 
         State();
+
+        /** @brief 감시 값 · 개발 명령 진입점이 보는 지금 에디터 범위의 상태입니다. */
+        static State&             getState();
+        [[nodiscard]] static bool tryGetStrokeCount( const GameObjectManager* pManager, float64& outValue );
+        [[nodiscard]] static bool tryGetHit( const GameObjectManager* pManager, float64& outValue );
+        [[nodiscard]] static bool tryGetFoliageInstances( const GameObjectManager* pManager, float64& outValue );
+        [[nodiscard]] static bool tryGetResolution( const GameObjectManager* pManager, float64& outValue );
+        static DevCommandResult   runBrush( const vector<string>& listArgument );
+        static DevCommandResult   runResize( const vector<string>& listArgument );
 
         /** @brief 광선이 처음 닿는 지형 점을 구합니다. 광선과 지형이 그대로면 지난 결과를 다시 씁니다. */
         [[nodiscard]] bool traceCached( const GameObjectManager& manager, const Ray& ray, float3& outHit );
@@ -645,25 +646,25 @@ namespace sw::editor
                editor::readUndoArgument( archive, outRecord._listHoleAfter );
     }
 
-    TerrainBrushViewModel::State& TerrainBrushViewModelInternal::getState()
+    TerrainBrushViewModel::State& TerrainBrushViewModel::State::getState()
     {
         return *TerrainBrushViewModel::get()._pState;
     }
 
-    bool TerrainBrushViewModelInternal::tryGetStrokeCount( const GameObjectManager* /*pManager*/, float64& outValue )
+    bool TerrainBrushViewModel::State::tryGetStrokeCount( const GameObjectManager* /*pManager*/, float64& outValue )
     {
         outValue = static_cast<float64>( getState()._strokeCount );
         return true;
     }
 
-    bool TerrainBrushViewModelInternal::tryGetHit( const GameObjectManager* /*pManager*/, float64& outValue )
+    bool TerrainBrushViewModel::State::tryGetHit( const GameObjectManager* /*pManager*/, float64& outValue )
     {
         outValue = getState()._bHit ? 1.0 : 0.0;
         return true;
     }
 
     /** @brief 감시 값 `Editor.TerrainFoliageInstances` — 활성 씬의 폴리지 인스턴스 수입니다(칠하기 · 지우기가 배치에 닿았는지 본다). */
-    bool TerrainBrushViewModelInternal::tryGetFoliageInstances( const GameObjectManager* pManager, float64& outValue )
+    bool TerrainBrushViewModel::State::tryGetFoliageInstances( const GameObjectManager* pManager, float64& outValue )
     {
         if ( pManager == nullptr )
             return false;
@@ -679,7 +680,7 @@ namespace sw::editor
     }
 
     /** @brief 크기 바꾸기 대상 지형의 높이장 해상도입니다(대상이 없으면 0). 시나리오가 `terrain.resize` 가 받아들여졌는지 읽는다. */
-    bool TerrainBrushViewModelInternal::tryGetResolution( const GameObjectManager* /*pManager*/, float64& outValue )
+    bool TerrainBrushViewModel::State::tryGetResolution( const GameObjectManager* /*pManager*/, float64& outValue )
     {
         const TerrainComponent* pTerrain = getState().findResizeTarget();
         outValue                         = pTerrain != nullptr ? static_cast<float64>( pTerrain->getHeightfield().getResolution() ) : 0.0;
@@ -687,7 +688,7 @@ namespace sw::editor
     }
 
     /** @brief `terrain.brush <TerrainBrushMode 열거자 이름> [radius] [strength] [layer]` — 시나리오가 브러시를 고정 값으로 맞춥니다. */
-    DevCommandResult TerrainBrushViewModelInternal::runBrush( const vector<string>& listArgument )
+    DevCommandResult TerrainBrushViewModel::State::runBrush( const vector<string>& listArgument )
     {
         TerrainBrushParams               params = getState()._params;
         const optional<TerrainBrushMode> mode   = tryParseEnum<TerrainBrushMode>( listArgument[0] );
@@ -708,7 +709,7 @@ namespace sw::editor
     }
 
     /** @brief `terrain.resize <resolution>` — 크기 바꾸기 대상 지형(`findResizeTarget`)을 새 해상도로 다시 표본화합니다(되돌리기 하나를 남긴다). */
-    DevCommandResult TerrainBrushViewModelInternal::runResize( const vector<string>& listArgument )
+    DevCommandResult TerrainBrushViewModel::State::runResize( const vector<string>& listArgument )
     {
         // 설정 창과 같은 범위의 정수다 — 실수로 읽어 자르면 소수가 버려지고 40 억을 넘는 값은 uint32 로 바꿀 수 없다.
         int32      value{ 0 };
@@ -895,15 +896,15 @@ namespace sw::editor
     }
 
     SW_AUTOMATION_WATCH( editorTerrainBrushStrokeCount, "Editor.TerrainBrushStrokeCount", "Terrain brush drags that finished and left an undo entry",
-                         &TerrainBrushViewModelInternal::tryGetStrokeCount, Simulation );
+                         &TerrainBrushViewModel::State::tryGetStrokeCount, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainBrushHit, "Editor.TerrainBrushHit", "1 when the mouse ray hit a terrain in the last terrain tool frame",
-                         &TerrainBrushViewModelInternal::tryGetHit, Simulation );
+                         &TerrainBrushViewModel::State::tryGetHit, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainFoliageInstances, "Editor.TerrainFoliageInstances", "Foliage instances of the active scene (painting the density layer plants and erases them)",
-                         &TerrainBrushViewModelInternal::tryGetFoliageInstances, Simulation );
+                         &TerrainBrushViewModel::State::tryGetFoliageInstances, Simulation );
     SW_AUTOMATION_WATCH( editorTerrainResolution, "Editor.TerrainResolution", "Height samples per side of the terrain the resize control targets (0 when there is none)",
-                         &TerrainBrushViewModelInternal::tryGetResolution, Simulation );
+                         &TerrainBrushViewModel::State::tryGetResolution, Simulation );
     SW_DEV_COMMAND( TerrainBrush, "terrain.brush", "terrain.brush <TerrainBrushMode> [radius] [strength] [layer]",
-                    "Set the terrain brush of the scene view terrain tool", &TerrainBrushViewModelInternal::runBrush );
+                    "Set the terrain brush of the scene view terrain tool", &TerrainBrushViewModel::State::runBrush );
     SW_DEV_COMMAND( TerrainResize, "terrain.resize", "terrain.resize <resolution>", "Resample the last edited (or hovered) terrain to a new resolution, undoable",
-                    &TerrainBrushViewModelInternal::runResize );
+                    &TerrainBrushViewModel::State::runResize );
 } // namespace sw::editor

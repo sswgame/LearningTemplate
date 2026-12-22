@@ -365,6 +365,36 @@ namespace sw
             {         RenderGraphAccess::CopySource,       { RHIBufferState::CopySource, RHITextureState::ShaderResource, 1, 0 }},
             {    RenderGraphAccess::CopyDestination,  { RHIBufferState::CopyDestination, RHITextureState::ShaderResource, 1, 0 }},
         } );
+
+        /** @brief 패스 문맥의 표 항목 찾기입니다 — 핸들 · SRV · UAV 가 모두 표 항목 하나에서 나오므로 조회는 한 번이다. 문맥의 비공개 값은 부르는 멤버가 인자로 넘긴다. */
+        struct RenderGraphPassContextInternal
+        {
+            /** @brief 표에 등록된 접근 @p access 의 항목입니다(선언 검사 · 오류 없음). 없으면 nullptr 입니다. */
+            static const RenderGraphImportedResourceTable::Entry* findRegisteredEntry( const RenderGraphImportedResourceTable* pTable, const RenderGraphResourceAccess& access, uint32 slot )
+            {
+                return pTable != nullptr ? pTable->findEntry( access._resource, slot, access._viewable ) : nullptr;
+            }
+
+            /** @brief 선언한 접근(@p bDeclared)이면 표 항목입니다. 선언하지 않았거나 표에 없으면 패스 이름 @p passName 으로 오류를 남기고 nullptr 입니다. */
+            static const RenderGraphImportedResourceTable::Entry* findDeclaredEntry( const RenderGraphImportedResourceTable* pTable, bool bDeclared, const hashed_string& passName,
+                                                                                     const RenderGraphResourceAccess& access, uint32 slot )
+            {
+                if ( bDeclared == false )
+                {
+                    // 선언하지 않은 접근을 주면 그래프가 그 전이를 내지 않은 자원을 묶는다 — 무효 핸들로 막는다(손으로 묶을 길이 없다).
+                    SW_LOG_ERROR_ONCE_ID( "Renderer.GraphUndeclaredAccess", "Render graph pass '%#' asked for '%#' with an access it did not declare - it gets no handle", passName.c_str(),
+                                          access._resource.c_str() );
+                    return nullptr;
+                }
+                const RenderGraphImportedResourceTable::Entry* const pEntry = findRegisteredEntry( pTable, access, slot );
+                if ( pEntry == nullptr )
+                {
+                    SW_LOG_ERROR_ONCE_ID( "Renderer.GraphUnregisteredResource", "Render graph pass '%#' declared '%#' but nothing registered slot %# this frame - it gets no handle", passName.c_str(),
+                                          access._resource.c_str(), slot );
+                }
+                return pEntry;
+            }
+        };
     } // namespace
 
     optional<RHIBufferState> findRenderGraphBufferState( RenderGraphAccess access )
@@ -392,56 +422,27 @@ namespace sw
         return false;
     }
 
-    /** @brief 패스 문맥의 표 항목 찾기입니다 — 핸들 · SRV · UAV 가 모두 표 항목 하나에서 나오므로 조회는 한 번이다. 항목 형식이 표의 안쪽 형식이라 헤더에 둘 수 없어 friend 로 둔다. */
-    struct RenderGraphPassContextInternal
-    {
-        /** @brief 표에 등록된 접근 @p access 의 항목입니다(선언 검사 · 오류 없음). 없으면 nullptr 입니다. */
-        static const RenderGraphImportedResourceTable::Entry* findRegisteredEntry( const RenderGraphPassContext& context, const RenderGraphResourceAccess& access, uint32 slot )
-        {
-            return context._pResourceTable != nullptr ? context._pResourceTable->findEntry( access._resource, slot, access._viewable ) : nullptr;
-        }
-
-        /** @brief 선언한 접근이면 표 항목입니다. 선언하지 않았거나 표에 없으면 오류를 남기고 nullptr 입니다. */
-        static const RenderGraphImportedResourceTable::Entry* findDeclaredEntry( const RenderGraphPassContext& context, const RenderGraphResourceAccess& access, uint32 slot )
-        {
-            if ( context.isDeclared( access ) == false )
-            {
-                // 선언하지 않은 접근을 주면 그래프가 그 전이를 내지 않은 자원을 묶는다 — 무효 핸들로 막는다(손으로 묶을 길이 없다).
-                SW_LOG_ERROR_ONCE_ID( "Renderer.GraphUndeclaredAccess", "Render graph pass '%#' asked for '%#' with an access it did not declare - it gets no handle", context._passName.c_str(),
-                                      access._resource.c_str() );
-                return nullptr;
-            }
-            const RenderGraphImportedResourceTable::Entry* const pEntry = findRegisteredEntry( context, access, slot );
-            if ( pEntry == nullptr )
-            {
-                SW_LOG_ERROR_ONCE_ID( "Renderer.GraphUnregisteredResource", "Render graph pass '%#' declared '%#' but nothing registered slot %# this frame - it gets no handle", context._passName.c_str(),
-                                      access._resource.c_str(), slot );
-            }
-            return pEntry;
-        }
-    };
-
     uint64 RenderGraphPassContext::findRegisteredHandle( const RenderGraphResourceAccess& access, uint32 slot ) const
     {
-        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findRegisteredEntry( *this, access, slot );
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findRegisteredEntry( _pResourceTable, access, slot );
         return pEntry != nullptr ? pEntry->_handle : 0;
     }
 
     uint64 RenderGraphPassContext::findDeclaredHandle( const RenderGraphResourceAccess& access, uint32 slot ) const
     {
-        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( *this, access, slot );
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( _pResourceTable, isDeclared( access ), _passName, access, slot );
         return pEntry != nullptr ? pEntry->_handle : 0;
     }
 
     RHIBufferSRVIndex RenderGraphPassContext::findDeclaredSRV( const RenderGraphResourceAccess& access, uint32 slot ) const
     {
-        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( *this, access, slot );
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( _pResourceTable, isDeclared( access ), _passName, access, slot );
         return pEntry != nullptr ? pEntry->_srv : kInvalidDescriptorIndex;
     }
 
     RHIUnorderedAccessIndex RenderGraphPassContext::getBufferUAV( RenderGraphBufferUAV handle, uint32 slot ) const
     {
-        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( *this, handle, slot );
+        const RenderGraphImportedResourceTable::Entry* const pEntry = RenderGraphPassContextInternal::findDeclaredEntry( _pResourceTable, isDeclared( handle ), _passName, handle, slot );
         return pEntry != nullptr ? pEntry->_uav : kInvalidDescriptorIndex;
     }
 

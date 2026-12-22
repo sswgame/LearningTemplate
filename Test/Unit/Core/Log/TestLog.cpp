@@ -529,7 +529,7 @@ SW_TEST_CASE( LogTest, BackendWritesTheMomentOfTheEvent )
 
     const ClockNumberReset clockReset;
     sw::Logger::setClockNumber( sw::LogClock::Tick, 10 );
-    sw::LogEvent event{ sw::LogLevel::Info, "Test", "moment", __FILE__, __LINE__ };
+    sw::LogEvent event{ sw::LogLevel::Info, "Test", "moment", sw::SourceLocation::current() };
     event._metadata._time = sw::UnixMilliseconds{ ( event._metadata._time.toSeconds() - 3600 ) * 1000 + 42 }; // 한 시간 전, 42 ms
     sw::Logger::setClockNumber( sw::LogClock::Tick, 11 );
     logger.writeEvent( event );
@@ -689,7 +689,7 @@ SW_TEST_CASE( LogTest, OutputsBeyondTheCapAreRejectedNotSilentlyIgnored )
         }
     }
 
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", __FILE__, __LINE__ } ); // 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다(레벨은 이 확인과 무관하다)
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", sw::SourceLocation::current() } ); // 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다(레벨은 이 확인과 무관하다)
     logger.shutdown();
 
     // 거절되지 않고 달린 장치는 전부 그 줄을 받아야 한다.
@@ -720,7 +720,7 @@ SW_TEST_CASE( LogTest, InvalidUTF8ByteIsEscapedNotTheWholeLine )
     sw::test::FormattedLogCapture*                pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
 
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "\xED\x95\x9C\xEA\xB8\x80 \xFF end", __FILE__, __LINE__ } ); // "한글 <FF> end" - 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "\xED\x95\x9C\xEA\xB8\x80 \xFF end", sw::SourceLocation::current() } ); // "한글 <FF> end" - 지역 백엔드의 콘솔 장치로도 나가므로 오류 줄로 남기지 않는다
     logger.shutdown();
 
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
@@ -956,7 +956,7 @@ SW_TEST_CHILD_ROLE( LogTest, DeadlockChildRunsAScenario )
         SelfLoggingLogOutput*                pLogging = logging.get();
         SW_REQUIRE_TRUE( logger.addOutput( std::move( logging ) ) );
 
-        logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", __FILE__, __LINE__ } );
+        logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "한 줄", sw::SourceLocation::current() } );
         logger.shutdown();
 
         SW_EXPECT_EQUAL( 1u, pLogging->_writeCount );
@@ -1158,10 +1158,10 @@ SW_TEST_CASE( LogTest, CrashFlushDoesNotWaitOnAHeldOutputLock )
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     logger.initialize();
 
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", __FILE__, __LINE__ } );
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::SourceLocation::current() } );
     SW_REQUIRE_TRUE( sw::test::waitUntil( [pBlocking]()
     { return pBlocking->_bHeld.load(); } ) ); // 작업 스레드가 장치 락을 쥔 채 멈췄다
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "left in the queue", __FILE__, __LINE__ } );
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "left in the queue", sw::SourceLocation::current() } );
 
     logger.flushForCrash();
     const bool bReturnedWhileHeld = pBlocking->_bOpen.load() == false; // 문이 시한으로 열리기 전에 돌아왔다
@@ -1185,7 +1185,7 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
     logger.initialize();
 
-    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", __FILE__, __LINE__ } );
+    logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", "TestLog.BlockHere", sw::SourceLocation::current() } );
     SW_REQUIRE_TRUE( sw::test::waitUntil( [pBlocking]()
     { return pBlocking->_bHeld.load(); } ) );
 
@@ -1199,7 +1199,7 @@ SW_TEST_CASE( LogTest, FullQueueKeepsLineOrder )
         {
             sw::formatTruncated( arrLine, static_cast<uint32>( sizeof( arrLine ) ), "TestLog.LineOrder %#", index );
             startedCount.fetch_add( 1 );
-            logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", arrLine, __FILE__, __LINE__ } );
+            logger.writeEvent( sw::LogEvent{ sw::LogLevel::Info, "Test", arrLine, sw::SourceLocation::current() } );
         }
     } );
     // 큐가 찬 뒤의 줄을 쓰기 시작할 때까지 문을 닫아 둔다. 작업 스레드가 장치 안에 붙잡혀 꺼내지 않으니 그 줄은 찬 큐를 만난다.

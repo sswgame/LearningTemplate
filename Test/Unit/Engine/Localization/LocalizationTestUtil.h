@@ -51,7 +51,7 @@ namespace sw::test
             {
                 fixed_string<constant::buffer::kMax1024> message;
                 formatTruncated( message, "test project fields are not JSON: %#", json.view() );
-                reportFailure( __FILE__, __LINE__, message );
+                reportFailure( message );
                 return projectPath;
             }
             XMLDocument   document;
@@ -71,7 +71,7 @@ namespace sw::test
             {
                 fixed_string<constant::buffer::kMax512> message;
                 formatTruncated( message, "could not write %#", projectPath.str() );
-                reportFailure( __FILE__, __LINE__, message );
+                reportFailure( message );
             }
             return projectPath;
         }
@@ -84,7 +84,7 @@ namespace sw::test
             JSONDocument entries;
             if ( entries.parse( entriesText.view(), "test source entries" ) == false )
             {
-                reportFailure( __FILE__, __LINE__, "test source entries are not JSON" );
+                reportFailure( "test source entries are not JSON" );
                 return;
             }
             SourceStringTable table;
@@ -114,7 +114,7 @@ namespace sw::test
             JSONDocument entries;
             if ( entries.parse( entriesText.view(), "test translation entries" ) == false )
             {
-                reportFailure( __FILE__, __LINE__, "test translation entries are not JSON" );
+                reportFailure( "test translation entries are not JSON" );
                 return;
             }
             TranslationTable table;
@@ -131,7 +131,7 @@ namespace sw::test
                 {
                     fixed_string<constant::buffer::kMax256> message;
                     formatTruncated( message, "test translation has a bad sourceHash: %#", hash.asString() );
-                    reportFailure( __FILE__, __LINE__, message );
+                    reportFailure( message );
                 }
             }
             StringBuilder<constant::buffer::kMax64> fileName;
@@ -151,7 +151,7 @@ namespace sw::test
             {
                 fixed_string<constant::buffer::kMax512> message;
                 formatTruncated( message, "could not write %#", path.str() );
-                reportFailure( __FILE__, __LINE__, message );
+                reportFailure( message );
             }
         }
     };

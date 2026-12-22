@@ -203,10 +203,10 @@ namespace sw
     {
         static_assert( kEnumCount<FixedStepGroup> == 4, "fixed step scope names follow FixedStepGroup" );
         static const ProfileScopeID kArrGroupScopeID[kEnumCount<FixedStepGroup>] = {
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameBegin", __func__, __FILE__, __LINE__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PreStep", __func__, __FILE__, __LINE__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PostStep", __func__, __FILE__, __LINE__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameEnd", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameBegin", __func__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PreStep", __func__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.PostStep", __func__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.fixedStep.FrameEnd", __func__ ),
         };
         const ScopedFrameProfile groupScope{ kArrGroupScopeID[static_cast<uint32>( group )] };
         return _fixedStepTickList.run( group, context, freeze );
@@ -228,10 +228,10 @@ namespace sw
         // 그룹마다 구간 하나(모드 + 그 그룹의 스테이지) — 두 단계가 같은 `GT.Scene.tick.components` 에 섞여 PrePhysics 와 PostPhysics 가 갈리지 않았다.
         static_assert( TickRegistry::kGroupCount == 4, "tick group scope names follow TickGroup" );
         static const ProfileScopeID kArrGroupScopeID[TickRegistry::kGroupCount] = {
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PrePhysics", __func__, __FILE__, __LINE__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.DuringPhysics", __func__, __FILE__, __LINE__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostPhysics", __func__, __FILE__, __LINE__ ),
-            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostUpdate", __func__, __FILE__, __LINE__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PrePhysics", __func__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.DuringPhysics", __func__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostPhysics", __func__ ),
+            FrameProfilerSubsystem::registerEngineScopeSite( "GT.Scene.tick.group.PostUpdate", __func__ ),
         };
         for ( uint32 group = firstGroup; group < endGroup && group < TickRegistry::kGroupCount; ++group )
         {

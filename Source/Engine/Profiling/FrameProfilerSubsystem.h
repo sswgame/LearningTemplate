@@ -22,6 +22,7 @@
 #include "Core/Base/BuildConfig.h"
 #include "Core/Base/Constants.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourceLocation.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/PagedArray.h"
@@ -142,11 +143,11 @@ namespace sw
 
         /**
          * @brief `SW_PROFILE_SCOPE` 의 등록입니다. 이 표의 슬롯과 외부 출력 지점을 함께 받습니다.
-         * @details 함수 · 파일 · 줄은 외부 출력(Tracy 소스 위치)에만 씁니다. Shipping 에서는 슬롯만 받습니다.
+         * @details 함수 이름 · 자리(@p location)는 외부 출력(Tracy 소스 위치)에만 씁니다. Shipping 에서는 슬롯만 받습니다.
          */
-        ProfileScopeID registerScopeSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line, const ProfileStatGroup* pGroup = nullptr );
+        ProfileScopeID registerScopeSite( const utf8* pName, const utf8* pFunction, SourceLocation location, const ProfileStatGroup* pGroup = nullptr );
         /** @brief 이름이 @p pPrefix 뒤에 @p pName 을 이은 것인 `registerScopeSite` 입니다. 엔진 창구(`registerEngineNamedScope`)와 에디터 창구(`EditorProfileScope::registerNamedScope`)가 함께 쓴다. */
-        ProfileScopeID registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line, const ProfileStatGroup* pGroup = nullptr );
+        ProfileScopeID registerNamedScopeSite( const utf8* pPrefix, const utf8* pName, const utf8* pFunction, SourceLocation location, const ProfileStatGroup* pGroup = nullptr );
 
         /** @brief 구간에 경과 나노초와 호출 1회를 더합니다. 스레드 안전합니다. */
         void addSample( uint32 slot, uint64 nanos );
@@ -158,7 +159,7 @@ namespace sw
          * @details 매크로가 `engine::getSubsystem` 을 직접 펼치면 그 선언(엔진 · 앱 · 테스트 전용 `EngineSubsystems.h`)을 포함하지 않은 파일과
          *          모듈(GameFramework · 플러그인)에서 컴파일되지 않았다. 창구를 내보낸 함수로 두어 이 헤더 하나로 어디서나 쓴다.
          */
-        static ProfileScopeID registerEngineScopeSite( const utf8* pName, const utf8* pFunction, const utf8* pFile, uint32 line );
+        static ProfileScopeID registerEngineScopeSite( const utf8* pName, const utf8* pFunction, SourceLocation location = SourceLocation::current() );
         /**
          * @brief 실행 중에 정해지는 이름(붙인 프레임 시스템 · 씬 서브시스템의 등록 이름)의 구간을 등록합니다 — 이름은 @p pPrefix 뒤에 @p pName 을 이은 것입니다.
          * @details 디스패치하는 쪽이 항목을 붙일 때 한 번 받아 항목에 들고, 부를 때마다 그 값으로 `ScopedFrameProfile` 을 엽니다 — 프레임마다 이름을 잇거나
@@ -167,7 +168,7 @@ namespace sw
          *          엔진 서비스가 묶이지 않았으면(엔진 없는 테스트 매니저) 어디에도 쌓이지 않는 지점입니다(`EditorProfileScope::registerScope` 와 같은 계약).
          *          무엇의 구간인지는 그룹 @p pGroup 으로 밝힌다(nullptr 이면 그룹 없음). 읽는 쪽은 이름 앞머리를 보지 않는다.
          */
-        static ProfileScopeID registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, const utf8* pFunction, const utf8* pFile, uint32 line );
+        static ProfileScopeID registerEngineNamedScope( const utf8* pPrefix, const utf8* pName, const ProfileStatGroup* pGroup, const utf8* pFunction, SourceLocation location = SourceLocation::current() );
         /** @brief 엔진의 FrameProfilerSubsystem 에 카운터 이름을 등록합니다(`registerScope`). */
         static uint32 registerEngineCounter( const utf8* pName );
         /** @brief 엔진의 FrameProfilerSubsystem 의 카운터에 수를 더합니다(`addCount`). */
@@ -334,11 +335,11 @@ namespace sw
 #define SW_PROFILE_COMPILED SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_INFO )
 
 // 엔진 · 에디터 구간 매크로가 함께 펼치는 몸통이다. 지점을 등록하는 함수만 다르다(에디터 모듈은 엔진 내부 서비스 테이블을 못 부른다, `EditorProfileScope.h`).
-#define SW_PROFILE_SCOPE_INTERNAL( registerSite, name )                                                                                                  \
-    static const ::sw::ProfileScopeID SW_CONCAT( swProfileSlot_, __LINE__ ) = registerSite( name, __func__, __FILE__, static_cast<uint32>( __LINE__ ) ); \
-    ::sw::ScopedFrameProfile          SW_CONCAT( swProfileScope_, __LINE__ )                                                                             \
-    {                                                                                                                                                    \
-        SW_CONCAT( swProfileSlot_, __LINE__ )                                                                                                            \
+#define SW_PROFILE_SCOPE_INTERNAL( registerSite, name )                                                       \
+    static const ::sw::ProfileScopeID SW_CONCAT( swProfileSlot_, __LINE__ ) = registerSite( name, __func__ ); \
+    ::sw::ScopedFrameProfile          SW_CONCAT( swProfileScope_, __LINE__ )                                  \
+    {                                                                                                         \
+        SW_CONCAT( swProfileSlot_, __LINE__ )                                                                 \
     }
 
 /**

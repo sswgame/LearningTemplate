@@ -58,7 +58,7 @@ namespace
                 {
                     fixed_string<constant::buffer::kMax512> text;
                     formatTruncated( text, "could not write the shared file under %#", folder.str() );
-                    test::reportFailure( __FILE__, __LINE__, text );
+                    test::reportFailure( text );
                 }
             }
         }

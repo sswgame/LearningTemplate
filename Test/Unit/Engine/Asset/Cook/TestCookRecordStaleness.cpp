@@ -30,7 +30,7 @@ namespace
             {
                 fixed_string<constant::buffer::kMax512> text;
                 formatTruncated( text, "could not write and read back the cook record %#", recordPath.str() );
-                test::reportFailure( __FILE__, __LINE__, text );
+                test::reportFailure( text );
             }
             return loaded;
         }

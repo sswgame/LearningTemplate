@@ -65,7 +65,7 @@ namespace sw
             const ScopedLeafLockExemption exemption; // 아래 층의 보고는 부른 쪽이 잠금을 쥐었는지 모른다
             const LogLevel                logLevel = level == internal::LowLevelReportLevel::Warning ? LogLevel::Warning : LogLevel::Error;
             if ( Logger::shouldLog( logLevel ) )
-                Logger::writeLogGlobal( logLevel, SW_LOG_TAG, pMessage, pFile, line, pID );
+                Logger::writeLogGlobal( logLevel, SW_LOG_TAG, pMessage, SourceLocation{ pFile, line }, pID );
             if ( level == internal::LowLevelReportLevel::Fatal )
                 Logger::flushGlobalForCrash(); // 곧 멈춘다(`reportFatal`) — 비동기 백엔드가 쥔 줄을 내보낸다
             return true;
@@ -151,7 +151,7 @@ namespace sw
                              "%#%#%#"
                              "Line       : %#",
                              pExpression, pMessage, pFile, bHasFunction ? "Function   : " : "", bHasFunction ? pFunction : "", bHasFunction ? "\n" : "", line );
-            writeLogGlobal( LogLevel::Error, pTag, arrLine, pFile, line, SW_ASSERT_LOG_ID );
+            writeLogGlobal( LogLevel::Error, pTag, arrLine, SourceLocation{ pFile, line }, SW_ASSERT_LOG_ID );
         }
 #if defined( SW_DO_CHECKS )
         return internal::tryCaptureAssert() == false && internal::shouldBreakOnAssert( pExpression, pMessage, SourceLocation{ pFile, line } );
@@ -160,9 +160,9 @@ namespace sw
 #endif
     }
 
-    void Logger::writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, const utf8* pFile, int32 line, const utf8* pID )
+    void Logger::writeLogGlobal( LogLevel level, const utf8* pTag, const utf8* pMessage, SourceLocation location, const utf8* pID )
     {
-        writeEventGlobal( LogEvent{ level, pTag, pMessage, pFile, line, pID } );
+        writeEventGlobal( LogEvent{ level, pTag, pMessage, location, pID } );
     }
 
     void Logger::writeEventGlobal( const LogEvent& event )
@@ -238,10 +238,7 @@ namespace sw
             }
         }
         if ( droppedCount > 0 )
-        {
-            const SourceLocation location = SourceLocation::current();
-            pBackend->writeEvent( LogEvent{ LogLevel::Warning, "Log", "Lines logged before the log backend existed overflowed the backlog - only the first ones were kept (raise kMaxBacklogLine)", location._pFile, location._line } );
-        }
+            pBackend->writeEvent( LogEvent{ LogLevel::Warning, "Log", "Lines logged before the log backend existed overflowed the backlog - only the first ones were kept (raise kMaxBacklogLine)", SourceLocation::current() } );
         return subscription;
     }
 } // namespace sw

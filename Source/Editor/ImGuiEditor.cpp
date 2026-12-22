@@ -261,8 +261,7 @@ namespace sw::editor
                         _listScopeID.clear();
                         for ( uint32 scopeIndex = 0; scopeIndex < Registry::getCount(); ++scopeIndex )
                         {
-                            _listScopeID.push_back( EditorProfileScope::registerNamedScope( "GT.Editor.step.", Registry::getAt( scopeIndex )._pID, __func__, __FILE__,
-                                                                                            static_cast<uint32>( __LINE__ ) ) );
+                            _listScopeID.push_back( EditorProfileScope::registerNamedScope( "GT.Editor.step.", Registry::getAt( scopeIndex )._pID, __func__ ) );
                         }
                     }
                     return _listScopeID[index];

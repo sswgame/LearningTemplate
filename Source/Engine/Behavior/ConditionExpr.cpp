@@ -20,360 +20,365 @@
 
 namespace sw
 {
-    /** @brief 식 파서입니다. 읽으면서 후위 배열을 짓고, 틀리면 `_error` 에 첫 까닭을 적습니다. */
-    struct ConditionExprInternal
+    namespace
     {
-        static constexpr float64 kMaxLiteral = 100000000.0;
-
-        TextCursor                   _cursor{};
-        const ConditionNameResolver* _pNames{ nullptr };
-        ConditionExpr*               _pExpr{ nullptr };
-        string                       _error{};
-        uint32                       _depth{ 0 };
-
-        static bool isNameChar( utf8 value )
+        /** @brief 식 파서입니다. 읽으면서 후위 배열을 짓고, 틀리면 `_error` 에 첫 까닭을 적습니다. */
+        struct ConditionExprInternal
         {
-            return CharUtil::isIdentifierChar( value ) || CharUtil::isAnyOf( value, ".:" );
-        }
+            static constexpr float64 kMaxLiteral = 100000000.0;
 
-        bool hasError() const { return _error.empty() == false; }
+            TextCursor                    _cursor{};
+            const ConditionNameResolver*  _pNames{ nullptr };
+            vector<ConditionInstruction>* _pListInstruction{ nullptr }; ///< 짓는 식의 명령 배열
+            vector<RegisteredParams>*     _pListArgs{ nullptr };        ///< 짓는 식의 호출 인자
+            uint32                        _registryGeneration{ 0 };     ///< 조건을 찾기 전에 읽은 등록표의 빠짐 세대
+            string                        _error{};
+            uint32                        _depth{ 0 };
 
-        void fail( string_view reason )
-        {
-            if ( hasError() == false )
-                _error = _cursor.formatError( reason );
-        }
-
-        // 낱말 사이의 공백은 문법이 아무 데나 받는다
-        bool isAtEnd()
-        {
-            _cursor.skipSpace();
-            return _cursor.isAtEnd();
-        }
-
-        bool consume( string_view token )
-        {
-            _cursor.skipSpace();
-            return _cursor.consume( token );
-        }
-
-        void emit( ConditionOpCode opCode ) const
-        {
-            ConditionInstruction instruction;
-            instruction._opCode = opCode;
-            _pExpr->_listInstruction.push_back( instruction );
-        }
-
-        void emitNumber( float64 number ) const
-        {
-            ConditionInstruction instruction;
-            instruction._opCode = ConditionOpCode::PushNumber;
-            instruction._number = number;
-            _pExpr->_listInstruction.push_back( instruction );
-        }
-
-        /** @brief 등록 줄 @p entry 를 부르는 명령을 더합니다. 인자는 지금 읽어 들고 있습니다. */
-        void emitCall( const ConditionEntry& entry, const vector<string_view>& listToken )
-        {
-            InstancedStruct      args( *entry._pArgsOps );
-            const expected<void> read = InstancedStructText::read( args.getInstance(), *args.getType(), listToken );
-            if ( read.has_value() == false )
+            static bool isNameChar( utf8 value )
             {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "'%#': %#", entry._pName, read.error() );
-                fail( textBuilder.view() );
-                return;
+                return CharUtil::isIdentifierChar( value ) || CharUtil::isAnyOf( value, ".:" );
             }
-            ConditionInstruction instruction;
-            instruction._opCode    = ConditionOpCode::Call;
-            instruction._function  = entry._function;
-            instruction._callIndex = static_cast<uint32>( _pExpr->_listArgs.size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
-            _pExpr->_listArgs.push_back( RegisteredParams{ args.share(), &entry, ConditionEntry::getEntries(), _pExpr->_registryGeneration.load() } );
-            _pExpr->_listInstruction.push_back( instruction );
-        }
 
-        /** @brief 호출 `이름( … )` 의 인자를 읽어 명령을 더합니다. 여는 괄호는 이미 넘겼습니다. */
-        void readCall( string_view name )
-        {
-            const string_view rest          = _cursor.getRest();
-            const size_t      closePosition = rest.find( ')' );
-            if ( closePosition == string_view::npos )
-            {
-                fail( "a call has no closing parenthesis" );
-                return;
-            }
-            const string_view argumentText = rest.substr( 0, closePosition );
-            if ( argumentText.find( '(' ) != string_view::npos )
-            {
-                fail( "call arguments cannot nest" );
-                return;
-            }
-            _cursor.advance( closePosition + 1 );
-            const ConditionEntry* pEntry = ConditionRegistry::find( name );
-            if ( pEntry == nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "unknown condition '%#'", name );
-                fail( textBuilder.view() );
-                return;
-            }
-            if ( rejectForeignCall( name ) )
-                return;
-            // 인자 대조는 칸 형식이 한다(`flag` 의 `FlagName` · `tag` 의 `TagID` 는 선언 표에 없는 이름을 거절한다). 이름 표는 그냥 이름만 본다.
-            emitCall( *pEntry, InstancedStructText::splitList( argumentText, ',' ) );
-        }
+            bool hasError() const { return _error.empty() == false; }
 
-        /** @brief 이름 표가 조건 하나만 받는데(`ConditionNameResolver::only`) @p name 이 다른 조건이면 실패를 남기고 true 입니다. */
-        bool rejectForeignCall( string_view name )
-        {
-            const ConditionNameResolver& names = *_pNames;
-            if ( names._bOnlyCondition == false || name == string_view( names._pCondition ) )
-                return false;
-            StringBuilder<constant::buffer::kMax256> textBuilder;
-            textBuilder.appendFormat( "'%#' cannot be called here (this expression only asks '%#')", name, names._pCondition );
-            fail( textBuilder.view() );
-            return true;
-        }
+            void fail( string_view reason )
+            {
+                if ( hasError() == false )
+                    _error = _cursor.formatError( reason );
+            }
 
-        /** @brief 그냥 이름입니다. 인자 없는 등록 이름이면 그 조건이고, 아니면 이름 표가 정한 조건에 이름을 넘깁니다. 표에 없으면 오류입니다. */
-        void readBareName( string_view name )
-        {
-            // `only` 식에서는 인자 없는 등록 이름도 그 조건의 인자다(태그 값이 게임 조건 이름과 같아도 게임 조건을 부르지 않는다)
-            const ConditionEntry* pEntry      = _pNames->_bOnlyCondition ? nullptr : ConditionRegistry::find( name );
-            const bool            bNoArgument = pEntry != nullptr && pEntry->_pArgsOps->_pfnGetType()->getPropertiesWithBase().empty();
-            if ( bNoArgument )
+            // 낱말 사이의 공백은 문법이 아무 데나 받는다
+            bool isAtEnd()
             {
-                emitCall( *pEntry, {} );
-                return;
+                _cursor.skipSpace();
+                return _cursor.isAtEnd();
             }
-            const ConditionNameResolver& names     = *_pNames;
-            const bool                   bDeclared = names._pCondition != nullptr && ( names._pfnIsDeclared == nullptr || names._pfnIsDeclared( name ) );
-            const ConditionEntry*        pBare     = bDeclared ? ConditionRegistry::find( names._pCondition ) : nullptr;
-            if ( pBare == nullptr )
-            {
-                StringBuilder<constant::buffer::kMax256> textBuilder;
-                textBuilder.appendFormat( "unknown name '%#' (not a registered condition without arguments, and not declared for this expression)", name );
-                fail( textBuilder.view() );
-                return;
-            }
-            const vector<string_view> listToken{ name };
-            emitCall( *pBare, listToken );
-        }
 
-        void parseOperand()
-        {
-            _cursor.skipSpace();
-            const size_t start     = _cursor.getPosition();
-            const bool   bNegative = _cursor.consume( '-' );
-            if ( CharUtil::isDigit( _cursor.peek() ) )
+            bool consume( string_view token )
             {
-                float64 value = 0.0;
-                if ( _cursor.readNumber( value ) == false || value > kMaxLiteral )
-                    fail( "a number is too large" );
-                else if ( isNameChar( _cursor.peek() ) ) // `3a` · `1.2.3`
-                    fail( "a number has a stray letter" );
-                else
-                    emitNumber( bNegative ? -value : value );
-                return;
+                _cursor.skipSpace();
+                return _cursor.consume( token );
             }
-            const string_view token = _cursor.readWhile( isNameChar );
-            if ( token.empty() )
-            {
-                _cursor.setPosition( start );
-                fail( "an operand is missing" );
-                return;
-            }
-            if ( bNegative )
-            {
-                fail( "'-' needs a number" );
-                return;
-            }
-            if ( consume( "(" ) )
-                readCall( token );
-            else
-                readBareName( token );
-        }
 
-        /** @brief 비교 연산자를 읽습니다. 긴 것부터 봅니다. 없으면 false 입니다. */
-        bool consumeCompare( CompareOp& outOp )
-        {
-            if ( consume( ">=" ) )
-                outOp = CompareOp::GreaterEqual;
-            else if ( consume( "<=" ) )
-                outOp = CompareOp::LessEqual;
-            else if ( consume( "==" ) )
-                outOp = CompareOp::Equal;
-            else if ( consume( "!=" ) )
-                outOp = CompareOp::NotEqual;
-            else if ( consume( ">" ) )
-                outOp = CompareOp::Greater;
-            else if ( consume( "<" ) )
-                outOp = CompareOp::Less;
-            else
-                return false;
-            return true;
-        }
-
-        /** @brief 괄호 하나 또는 피연산자 하나입니다. 괄호 안은 식 전체(`||` 부터)입니다. */
-        void parsePrimary()
-        {
-            if ( consume( "(" ) )
+            void emit( ConditionOpCode opCode ) const
             {
-                parseOr(); // 깊이는 안쪽 `parseUnary` 가 센다(여기서도 세면 괄호 하나가 두 단이다)
-                if ( hasError() == false && consume( ")" ) == false )
-                    fail( "a parenthesis is not closed" );
-                return;
+                ConditionInstruction instruction;
+                instruction._opCode = opCode;
+                _pListInstruction->push_back( instruction );
             }
-            parseOperand();
-        }
 
-        void parseTerm()
-        {
-            parsePrimary();
-            while ( hasError() == false )
+            void emitNumber( float64 number ) const
             {
-                if ( consume( "*" ) )
+                ConditionInstruction instruction;
+                instruction._opCode = ConditionOpCode::PushNumber;
+                instruction._number = number;
+                _pListInstruction->push_back( instruction );
+            }
+
+            /** @brief 등록 줄 @p entry 를 부르는 명령을 더합니다. 인자는 지금 읽어 들고 있습니다. */
+            void emitCall( const ConditionEntry& entry, const vector<string_view>& listToken )
+            {
+                InstancedStruct      args( *entry._pArgsOps );
+                const expected<void> read = InstancedStructText::read( args.getInstance(), *args.getType(), listToken );
+                if ( read.has_value() == false )
                 {
-                    parsePrimary();
-                    emit( ConditionOpCode::Multiply );
-                }
-                else if ( consume( "/" ) )
-                {
-                    parsePrimary();
-                    emit( ConditionOpCode::Divide );
-                }
-                else
-                {
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "'%#': %#", entry._pName, read.error() );
+                    fail( textBuilder.view() );
                     return;
                 }
+                ConditionInstruction instruction;
+                instruction._opCode    = ConditionOpCode::Call;
+                instruction._function  = entry._function;
+                instruction._callIndex = static_cast<uint32>( _pListArgs->size() ); // 호출마다 인자 하나를 쥐므로 쥔 수가 곧 글 순서다
+                _pListArgs->push_back( RegisteredParams{ args.share(), &entry, ConditionEntry::getEntries(), _registryGeneration } );
+                _pListInstruction->push_back( instruction );
             }
-        }
 
-        void parseAdditive()
-        {
-            parseTerm();
-            while ( hasError() == false )
+            /** @brief 호출 `이름( … )` 의 인자를 읽어 명령을 더합니다. 여는 괄호는 이미 넘겼습니다. */
+            void readCall( string_view name )
             {
-                if ( consume( "+" ) )
+                const string_view rest          = _cursor.getRest();
+                const size_t      closePosition = rest.find( ')' );
+                if ( closePosition == string_view::npos )
                 {
-                    parseTerm();
-                    emit( ConditionOpCode::Add );
-                }
-                else if ( consume( "-" ) )
-                {
-                    parseTerm();
-                    emit( ConditionOpCode::Subtract );
-                }
-                else
-                {
+                    fail( "a call has no closing parenthesis" );
                     return;
                 }
+                const string_view argumentText = rest.substr( 0, closePosition );
+                if ( argumentText.find( '(' ) != string_view::npos )
+                {
+                    fail( "call arguments cannot nest" );
+                    return;
+                }
+                _cursor.advance( closePosition + 1 );
+                const ConditionEntry* pEntry = ConditionRegistry::find( name );
+                if ( pEntry == nullptr )
+                {
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "unknown condition '%#'", name );
+                    fail( textBuilder.view() );
+                    return;
+                }
+                if ( rejectForeignCall( name ) )
+                    return;
+                // 인자 대조는 칸 형식이 한다(`flag` 의 `FlagName` · `tag` 의 `TagID` 는 선언 표에 없는 이름을 거절한다). 이름 표는 그냥 이름만 본다.
+                emitCall( *pEntry, InstancedStructText::splitList( argumentText, ',' ) );
             }
-        }
 
-        void parseComparison()
-        {
-            parseAdditive();
-            CompareOp op{ CompareOp::Equal };
-            if ( hasError() == false && consumeCompare( op ) )
+            /** @brief 이름 표가 조건 하나만 받는데(`ConditionNameResolver::only`) @p name 이 다른 조건이면 실패를 남기고 true 입니다. */
+            bool rejectForeignCall( string_view name )
+            {
+                const ConditionNameResolver& names = *_pNames;
+                if ( names._bOnlyCondition == false || name == string_view( names._pCondition ) )
+                    return false;
+                StringBuilder<constant::buffer::kMax256> textBuilder;
+                textBuilder.appendFormat( "'%#' cannot be called here (this expression only asks '%#')", name, names._pCondition );
+                fail( textBuilder.view() );
+                return true;
+            }
+
+            /** @brief 그냥 이름입니다. 인자 없는 등록 이름이면 그 조건이고, 아니면 이름 표가 정한 조건에 이름을 넘깁니다. 표에 없으면 오류입니다. */
+            void readBareName( string_view name )
+            {
+                // `only` 식에서는 인자 없는 등록 이름도 그 조건의 인자다(태그 값이 게임 조건 이름과 같아도 게임 조건을 부르지 않는다)
+                const ConditionEntry* pEntry      = _pNames->_bOnlyCondition ? nullptr : ConditionRegistry::find( name );
+                const bool            bNoArgument = pEntry != nullptr && pEntry->_pArgsOps->_pfnGetType()->getPropertiesWithBase().empty();
+                if ( bNoArgument )
+                {
+                    emitCall( *pEntry, {} );
+                    return;
+                }
+                const ConditionNameResolver& names     = *_pNames;
+                const bool                   bDeclared = names._pCondition != nullptr && ( names._pfnIsDeclared == nullptr || names._pfnIsDeclared( name ) );
+                const ConditionEntry*        pBare     = bDeclared ? ConditionRegistry::find( names._pCondition ) : nullptr;
+                if ( pBare == nullptr )
+                {
+                    StringBuilder<constant::buffer::kMax256> textBuilder;
+                    textBuilder.appendFormat( "unknown name '%#' (not a registered condition without arguments, and not declared for this expression)", name );
+                    fail( textBuilder.view() );
+                    return;
+                }
+                const vector<string_view> listToken{ name };
+                emitCall( *pBare, listToken );
+            }
+
+            void parseOperand()
+            {
+                _cursor.skipSpace();
+                const size_t start     = _cursor.getPosition();
+                const bool   bNegative = _cursor.consume( '-' );
+                if ( CharUtil::isDigit( _cursor.peek() ) )
+                {
+                    float64 value = 0.0;
+                    if ( _cursor.readNumber( value ) == false || value > kMaxLiteral )
+                        fail( "a number is too large" );
+                    else if ( isNameChar( _cursor.peek() ) ) // `3a` · `1.2.3`
+                        fail( "a number has a stray letter" );
+                    else
+                        emitNumber( bNegative ? -value : value );
+                    return;
+                }
+                const string_view token = _cursor.readWhile( isNameChar );
+                if ( token.empty() )
+                {
+                    _cursor.setPosition( start );
+                    fail( "an operand is missing" );
+                    return;
+                }
+                if ( bNegative )
+                {
+                    fail( "'-' needs a number" );
+                    return;
+                }
+                if ( consume( "(" ) )
+                    readCall( token );
+                else
+                    readBareName( token );
+            }
+
+            /** @brief 비교 연산자를 읽습니다. 긴 것부터 봅니다. 없으면 false 입니다. */
+            bool consumeCompare( CompareOp& outOp )
+            {
+                if ( consume( ">=" ) )
+                    outOp = CompareOp::GreaterEqual;
+                else if ( consume( "<=" ) )
+                    outOp = CompareOp::LessEqual;
+                else if ( consume( "==" ) )
+                    outOp = CompareOp::Equal;
+                else if ( consume( "!=" ) )
+                    outOp = CompareOp::NotEqual;
+                else if ( consume( ">" ) )
+                    outOp = CompareOp::Greater;
+                else if ( consume( "<" ) )
+                    outOp = CompareOp::Less;
+                else
+                    return false;
+                return true;
+            }
+
+            /** @brief 괄호 하나 또는 피연산자 하나입니다. 괄호 안은 식 전체(`||` 부터)입니다. */
+            void parsePrimary()
+            {
+                if ( consume( "(" ) )
+                {
+                    parseOr(); // 깊이는 안쪽 `parseUnary` 가 센다(여기서도 세면 괄호 하나가 두 단이다)
+                    if ( hasError() == false && consume( ")" ) == false )
+                        fail( "a parenthesis is not closed" );
+                    return;
+                }
+                parseOperand();
+            }
+
+            void parseTerm()
+            {
+                parsePrimary();
+                while ( hasError() == false )
+                {
+                    if ( consume( "*" ) )
+                    {
+                        parsePrimary();
+                        emit( ConditionOpCode::Multiply );
+                    }
+                    else if ( consume( "/" ) )
+                    {
+                        parsePrimary();
+                        emit( ConditionOpCode::Divide );
+                    }
+                    else
+                    {
+                        return;
+                    }
+                }
+            }
+
+            void parseAdditive()
+            {
+                parseTerm();
+                while ( hasError() == false )
+                {
+                    if ( consume( "+" ) )
+                    {
+                        parseTerm();
+                        emit( ConditionOpCode::Add );
+                    }
+                    else if ( consume( "-" ) )
+                    {
+                        parseTerm();
+                        emit( ConditionOpCode::Subtract );
+                    }
+                    else
+                    {
+                        return;
+                    }
+                }
+            }
+
+            void parseComparison()
             {
                 parseAdditive();
-                emit( ConditionOpCode::Compare );
-                _pExpr->_listInstruction.back()._compare = op;
+                CompareOp op{ CompareOp::Equal };
+                if ( hasError() == false && consumeCompare( op ) )
+                {
+                    parseAdditive();
+                    emit( ConditionOpCode::Compare );
+                    _pListInstruction->back()._compare = op;
+                }
             }
-        }
 
-        void parseUnary()
-        {
-            if ( ++_depth > ConditionExpr::kDepthLimits._maxDepth )
+            void parseUnary()
             {
-                fail( "the expression nests too deep" );
-                return;
+                if ( ++_depth > ConditionExpr::kDepthLimits._maxDepth )
+                {
+                    fail( "the expression nests too deep" );
+                    return;
+                }
+                _cursor.skipSpace();
+                const bool bNot = _cursor.peek() == '!' && _cursor.peek( 1 ) != '=';
+                if ( bNot )
+                {
+                    _cursor.advance();
+                    parseUnary();
+                    emit( ConditionOpCode::Not );
+                }
+                else
+                {
+                    parseComparison(); // 괄호는 피연산자 자리(`parsePrimary`)에서 읽는다 — `(a || b) && c` 도 `20 * (1 - x)` 도 같은 길이다
+                }
+                --_depth;
             }
-            _cursor.skipSpace();
-            const bool bNot = _cursor.peek() == '!' && _cursor.peek( 1 ) != '=';
-            if ( bNot )
+
+            void parseAnd()
             {
-                _cursor.advance();
                 parseUnary();
-                emit( ConditionOpCode::Not );
+                while ( hasError() == false && consume( "&&" ) )
+                {
+                    parseUnary();
+                    emit( ConditionOpCode::And );
+                }
             }
-            else
-            {
-                parseComparison(); // 괄호는 피연산자 자리(`parsePrimary`)에서 읽는다 — `(a || b) && c` 도 `20 * (1 - x)` 도 같은 길이다
-            }
-            --_depth;
-        }
 
-        void parseAnd()
-        {
-            parseUnary();
-            while ( hasError() == false && consume( "&&" ) )
-            {
-                parseUnary();
-                emit( ConditionOpCode::And );
-            }
-        }
-
-        void parseOr()
-        {
-            parseAnd();
-            while ( hasError() == false && consume( "||" ) )
+            void parseOr()
             {
                 parseAnd();
-                emit( ConditionOpCode::Or );
+                while ( hasError() == false && consume( "||" ) )
+                {
+                    parseAnd();
+                    emit( ConditionOpCode::Or );
+                }
             }
-        }
 
-        /** @brief 평가에 필요한 스택 깊이를 잽니다. */
-        static bool canFitStack( const ConditionExpr& expr )
-        {
-            int32 depth = 0;
-            for ( const ConditionInstruction& instruction : expr._listInstruction )
+            /** @brief 평가에 필요한 스택 깊이를 잽니다. */
+            static bool canFitStack( const vector<ConditionInstruction>& listInstruction )
             {
-                const bool bPush = instruction._opCode == ConditionOpCode::PushNumber || instruction._opCode == ConditionOpCode::Call;
-                const bool bNot  = instruction._opCode == ConditionOpCode::Not;
-                depth += bPush ? 1 : ( bNot ? 0 : -1 );
-                if ( depth > ConditionExpr::kMaxStack )
-                    return false;
+                int32 depth = 0;
+                for ( const ConditionInstruction& instruction : listInstruction )
+                {
+                    const bool bPush = instruction._opCode == ConditionOpCode::PushNumber || instruction._opCode == ConditionOpCode::Call;
+                    const bool bNot  = instruction._opCode == ConditionOpCode::Not;
+                    depth += bPush ? 1 : ( bNot ? 0 : -1 );
+                    if ( depth > ConditionExpr::kMaxStack )
+                        return false;
+                }
+                return true;
             }
-            return true;
-        }
 
-        static bool isTrue( float64 value )
-        {
-            return value != 0.0 && std::isnan( value ) == false;
-        }
-
-        static float64 toNumber( bool bValue )
-        {
-            return bValue ? 1.0 : 0.0;
-        }
-
-        /** @brief 산술 하나입니다. 값이 없음(NaN)은 그대로 퍼지고, 0 으로 나누면 값이 없음입니다. */
-        static float64 computeArithmetic( ConditionOpCode op, float64 lhs, float64 rhs )
-        {
-            switch ( op )
+            static bool isTrue( float64 value )
             {
-                case ConditionOpCode::Add:
-                    return lhs + rhs;
-                case ConditionOpCode::Subtract:
-                    return lhs - rhs;
-                case ConditionOpCode::Multiply:
-                    return lhs * rhs;
-                case ConditionOpCode::Divide:
-                    return rhs == 0.0 ? std::nan( "" ) : lhs / rhs;
-                case ConditionOpCode::PushNumber:
-                case ConditionOpCode::Call:
-                case ConditionOpCode::Not:
-                case ConditionOpCode::And:
-                case ConditionOpCode::Or:
-                case ConditionOpCode::Compare:
-                    return std::nan( "" );
+                return value != 0.0 && std::isnan( value ) == false;
             }
-            return std::nan( "" );
-        }
-    };
+
+            static float64 toNumber( bool bValue )
+            {
+                return bValue ? 1.0 : 0.0;
+            }
+
+            /** @brief 산술 하나입니다. 값이 없음(NaN)은 그대로 퍼지고, 0 으로 나누면 값이 없음입니다. */
+            static float64 computeArithmetic( ConditionOpCode op, float64 lhs, float64 rhs )
+            {
+                switch ( op )
+                {
+                    case ConditionOpCode::Add:
+                        return lhs + rhs;
+                    case ConditionOpCode::Subtract:
+                        return lhs - rhs;
+                    case ConditionOpCode::Multiply:
+                        return lhs * rhs;
+                    case ConditionOpCode::Divide:
+                        return rhs == 0.0 ? std::nan( "" ) : lhs / rhs;
+                    case ConditionOpCode::PushNumber:
+                    case ConditionOpCode::Call:
+                    case ConditionOpCode::Not:
+                    case ConditionOpCode::And:
+                    case ConditionOpCode::Or:
+                    case ConditionOpCode::Compare:
+                        return std::nan( "" );
+                }
+                return std::nan( "" );
+            }
+        };
+    } // namespace
 } // namespace sw
 
 namespace sw
@@ -411,15 +416,17 @@ namespace sw
         ConditionExpr built;
         built._registryGeneration.store( ConditionRegistry::getRemovalGeneration() ); // 찾기 전에 읽는다 — 사이에 빠지면 다음 평가가 본다
         ConditionExprInternal parser;
-        parser._cursor = TextCursor{ text };
-        parser._pNames = &names;
-        parser._pExpr  = &built;
+        parser._cursor             = TextCursor{ text };
+        parser._pNames             = &names;
+        parser._pListInstruction   = &built._listInstruction;
+        parser._pListArgs          = &built._listArgs;
+        parser._registryGeneration = built._registryGeneration.load();
         if ( parser.isAtEnd() )
             return {}; // 조건 없음
         parser.parseOr();
         if ( parser.hasError() == false && parser.isAtEnd() == false )
             parser.fail( "unexpected text after the expression" );
-        if ( parser.hasError() == false && ConditionExprInternal::canFitStack( built ) == false )
+        if ( parser.hasError() == false && ConditionExprInternal::canFitStack( built._listInstruction ) == false )
             parser.fail( "the expression is too large" );
         if ( parser.hasError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "invalid condition expression", parser._error } );
@@ -544,7 +551,9 @@ namespace sw
         if ( pEntry == nullptr )
             return unexpected( Error{ ErrorKind::NotFound, "unknown condition", name } );
         ConditionExprInternal builder;
-        builder._pExpr = this;
+        builder._pListInstruction   = &_listInstruction;
+        builder._pListArgs          = &_listArgs;
+        builder._registryGeneration = _registryGeneration.load();
         builder.emitCall( *pEntry, listArgument );
         if ( builder.hasError() )
             return unexpected( Error{ ErrorKind::InvalidArgument, "invalid condition arguments", builder._error } );

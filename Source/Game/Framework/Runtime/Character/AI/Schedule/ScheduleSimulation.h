@@ -299,6 +299,16 @@ namespace sw
          */
         static void collectLiveSystems( vector<const ScheduleSimulation*>& outListSystem );
 
+        /**
+         * @brief 이름 하나의 32 비트 확률 열쇠입니다(`Hasher::add( name )` 64 비트 해시의 아래 32 비트). 대소문자만 다른 같은 이름은 같은 열쇠입니다.
+         * @details 계획 · 저장 · 네트워크에 닿는 값입니다. 개발 모듈의 설명 글이 `evaluateBlock` 에 계획과 같은 열쇠를 주려고 `mixKey` 와 함께 부릅니다.
+         */
+        [[nodiscard]] static uint32 computeNameKey( const hashed_string& name );
+        /** @brief 두 32 비트 열쇠를 섞습니다(순서가 있습니다). */
+        [[nodiscard]] static uint32 mixKey( uint32 lhs, uint32 rhs );
+        /** @brief 0 일 0:00 부터 센 분 @p absoluteMinute 의 하루 안 분입니다. */
+        static int32 toMinuteOfDay( int32 absoluteMinute ) { return absoluteMinute % constant::time::kMinutesPerDay; }
+
     private:
         struct NPCState
         {

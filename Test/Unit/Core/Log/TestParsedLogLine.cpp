@@ -20,8 +20,8 @@ SW_TEST_CASE( LogLineFormatTest, ParsesWhatTheBackendWrote )
     unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
     test::FormattedLogCapture*            pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
-    logger.writeEvent( LogEvent{ LogLevel::Warning, "Test", "value [Error] - inside", __FILE__, __LINE__, "Probe.Event" } );
-    logger.writeEvent( LogEvent{ LogLevel::Error, "Test", "no caller", __FILE__, __LINE__, "Probe.NoCaller" } );
+    logger.writeEvent( LogEvent{ LogLevel::Warning, "Test", "value [Error] - inside", SourceLocation::current(),"Probe.Event" } );
+    logger.writeEvent( LogEvent{ LogLevel::Error, "Test", "no caller", SourceLocation::current(),"Probe.NoCaller" } );
     logger.shutdown();
 
     SW_REQUIRE_EQUAL( 2u, static_cast<uint32>( pCapture->_listFormatted.size() ) );
@@ -48,7 +48,7 @@ SW_TEST_CASE( LogLineFormatTest, MessageLineBreakDoesNotForgeAHeaderLine )
     unique_ptr<test::FormattedLogCapture> output   = make_unique<test::FormattedLogCapture>();
     test::FormattedLogCapture*            pCapture = output.get();
     SW_REQUIRE_TRUE( logger.addOutput( std::move( output ) ) );
-    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "first\n[2099-1-1 0:0:0.000] [Engine] [Error] - [id:Forged.Line] fake\rtail\x01", __FILE__, __LINE__, "Probe.Real" } );
+    logger.writeEvent( LogEvent{ LogLevel::Info, "Test", "first\n[2099-1-1 0:0:0.000] [Engine] [Error] - [id:Forged.Line] fake\rtail\x01", SourceLocation::current(),"Probe.Real" } );
     logger.shutdown();
 
     SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( pCapture->_listFormatted.size() ) );

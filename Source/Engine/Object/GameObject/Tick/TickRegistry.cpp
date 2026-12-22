@@ -287,7 +287,7 @@ namespace sw
                 // 목록마다 구간 하나 — 워커 합인 `GT.Scene.tick.waveRange` 가 어느 타입의 몫인지 가른다. 가상 호출 목록은 타입이 섞여 `virtual` 로 적는다. 목록 키는 함수라, 기반의 일괄 함수를 물려 쓰는 파생 타입은 목록을 처음 만든 타입의 이름에 합쳐진다.
                 const hashed_string typeName  = item._pComponent->getTypeName();
                 const utf8* const   pTypeName = pFunction == &tickBatchVirtual ? "virtual" : typeName.c_str();
-                pBatchList->_scopeID          = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.tick.type.", pTypeName, nullptr, __func__, __FILE__, __LINE__ );
+                pBatchList->_scopeID          = FrameProfilerSubsystem::registerEngineNamedScope( "GT.Scene.tick.type.", pTypeName, nullptr, __func__ );
             }
             item._batchIndex = static_cast<uint32>( pBatchList->_listElement.size() );
             pBatchList->_listElement.push_back( TickBatchElement{ item._pComponent, pObject } );

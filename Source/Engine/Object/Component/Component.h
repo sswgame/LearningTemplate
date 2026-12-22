@@ -10,6 +10,7 @@
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
+#include "Core/Hash/Hash.h"
 #include "Core/Math/Math.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -98,6 +99,9 @@ namespace sw
         {
             return ( *this == other ) == false;
         }
+
+        /** @brief 해시 표 키의 해시입니다(`DefaultHash` 가 부른다, 프로세스 안에서만 쓴다). `operator==` 와 같은 두 칸만 섞는다. */
+        [[nodiscard]] uint64 computeHash() const { return Hash::compute<HashAlgorithm::Local>( _componentID, _subTickID ); }
     };
 } // namespace sw
 

@@ -27,6 +27,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourceLocation.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
@@ -75,8 +76,7 @@ namespace sw::test
     {
         const utf8*         _pName{}; ///< `<스위트>.<케이스>`(매개변수 케이스는 `<스위트>.<케이스>/<번호>`)
         TestFunction        _pfnRun{};
-        const utf8*         _pFile{}; ///< 케이스를 정의한 파일(스냅숏 폴더가 그 옆 `Snapshots/` 이다)
-        int32               _line{};
+        SourceLocation      _location{}; ///< 케이스를 정의한 자리(스냅숏 폴더가 그 파일 옆 `Snapshots/` 이다)
         TestCaseParams      _params{};
         TestIndexedFunction _pfnRunIndexed{ nullptr }; ///< 매개변수 케이스면 `_pfnRun` 대신 이것을 `_index` 로 부른다
         size_t              _index{ 0 };
@@ -124,7 +124,7 @@ namespace sw::test
      */
     struct SW_API TestCaseEachRegistrar
     {
-        TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, const utf8* pFile, int32 line,
+        TestCaseEachRegistrar( const utf8* pBaseName, size_t count, TestIndexedFunction pfnRun, TestParamNameFunction pfnName, SourceLocation location,
                                const TestCaseParams& params ) noexcept;
         ~TestCaseEachRegistrar();
         TestCaseEachRegistrar( const TestCaseEachRegistrar& )            = delete;
@@ -137,16 +137,16 @@ namespace sw::test
     };
 
     /** @brief 지금 도는 케이스에 실패 하나를 적습니다(`파일(줄): error: …` 로 바로 찍는다 — IDE 가 그 줄로 간다). */
-    SW_API void reportFailure( const utf8* pFile, int32 line, string_view message );
+    SW_API void reportFailure( string_view message, SourceLocation location = SourceLocation::current() );
     /** @brief 단언 하나를 셉니다(통과든 실패든). 단언이 없는 케이스는 실패다. */
     SW_API void countAssertion();
     /**
      * @brief 지금 케이스를 건너뜀으로 적습니다(`SW_TEST_SKIP` 이 부르고 본문에서 돌아간다). @p reason 이 비면 실패로 적는다 — 까닭 없는 건너뜀은 보고에서 가릴 수 없다.
      * @details 격리 케이스(`._bIsolated`)는 자식의 종료 코드로만 판정되므로 자식 안의 건너뜀은 부모에서 통과로 보인다 — 환경을 묻는 케이스는 격리하지 않는다.
      */
-    SW_API void skipCase( string_view reason, const utf8* pFile, int32 line );
+    SW_API void skipCase( string_view reason, SourceLocation location = SourceLocation::current() );
     /** @brief 이 케이스가 일부러 내는 로그 id 를 적습니다. 그 id 의 Warning · Error 는 실패로 세지 않고, 끝까지 한 번도 안 나오면 실패입니다. */
-    SW_API void expectLog( const utf8* pLogID, const utf8* pFile, int32 line );
+    SW_API void expectLog( const utf8* pLogID, SourceLocation location = SourceLocation::current() );
     /**
      * @brief 지금 도는 케이스가 @p pLogID 를 `SW_EXPECT_LOG` 로 선언했으면 true 입니다. 실행 밖이거나 id 가 없으면 false 입니다.
      * @details 시나리오 안에서 단위 테스트가 돌 때(에디터 자체 테스트 `<EditorSelfTest>`) 자동화 로그 게이트가 같은 줄을 두 번 세지 않게 묻는다. 예전에는 로거가 이 질의를 들고 있어
@@ -181,7 +181,7 @@ namespace sw::test
      * @brief @p actual 을 케이스 파일 옆 `Snapshots/<케이스>.<name>.txt` 와 비교합니다(줄 끝은 LF 로 맞춘다).
      * @details 스냅숏이 없거나 다르면 실패이고, `--update-snapshots` 로 돌면 파일을 쓰고 통과한다(쓴 것을 보고에 적는다). 손으로 옮겨 적는 기대값을 대신한다.
      */
-    SW_API bool checkSnapshot( string_view name, string_view actual, const utf8* pFile, int32 line );
+    SW_API bool checkSnapshot( string_view name, string_view actual, SourceLocation location = SourceLocation::current() );
 
     /** @brief 견주고 찍을 값입니다. 무효 인덱스 표지(`constant::InvalidIndex`)는 그 정수다 — 부호가 다른 정수 규칙(`isValueEqual`)이 표지에도 선다. */
     template <typename T>
@@ -257,7 +257,7 @@ namespace sw::test
 
     /** @brief `SW_EXPECT_EQUAL` 의 본체입니다. */
     template <typename TExpected, typename TActual>
-    bool checkEqual( const TExpected& expected, const TActual& actual, const utf8* pExpression, const utf8* pFile, int32 line )
+    bool checkEqual( const TExpected& expected, const TActual& actual, const utf8* pExpression, SourceLocation location = SourceLocation::current() )
     {
         countAssertion();
         if ( isValueEqual( toComparable( expected ), toComparable( actual ) ) )
@@ -266,13 +266,13 @@ namespace sw::test
         const string actualText   = describeValue( toComparable( actual ) );
         utf8         arrBuffer[constant::buffer::kMax1024];
         formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — expected %#, actual %#", pExpression, expectedText.c_str(), actualText.c_str() );
-        reportFailure( pFile, line, arrBuffer );
+        reportFailure( arrBuffer, location );
         return false;
     }
 
     /** @brief `SW_EXPECT_NOT_EQUAL` 의 본체입니다. */
     template <typename TUnexpected, typename TActual>
-    bool checkNotEqual( const TUnexpected& unexpected, const TActual& actual, const utf8* pExpression, const utf8* pFile, int32 line )
+    bool checkNotEqual( const TUnexpected& unexpected, const TActual& actual, const utf8* pExpression, SourceLocation location = SourceLocation::current() )
     {
         countAssertion();
         if ( ( unexpected == actual ) == false )
@@ -280,12 +280,12 @@ namespace sw::test
         const string valueText = describeValue( toComparable( actual ) );
         utf8         arrBuffer[constant::buffer::kMax1024];
         formatTruncated( arrBuffer, constant::buffer::kMax1024, "%# — both are %#", pExpression, valueText.c_str() );
-        reportFailure( pFile, line, arrBuffer );
+        reportFailure( arrBuffer, location );
         return false;
     }
 
     /** @brief `*_MSG` 단언의 본체입니다 — 실패 글에 식과 함께 @p message 를 붙인다. */
-    SW_API bool checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, const utf8* pFile, int32 line );
+    SW_API bool checkConditionWithMessage( bool bPassed, const utf8* pExpression, string_view message, SourceLocation location = SourceLocation::current() );
 
     /**
      * @brief 자식 역할 하나를 띄운 결과입니다(`runChildRole`).
@@ -319,9 +319,9 @@ namespace sw::test
     SW_API bool isRunningIsolated();
 
     /** @brief `SW_EXPECT_NEAR` 의 본체입니다. */
-    SW_API bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, const utf8* pFile, int32 line );
+    SW_API bool checkNear( float64 expected, float64 actual, float64 tolerance, const utf8* pExpression, SourceLocation location = SourceLocation::current() );
     /** @brief `SW_EXPECT_TRUE` · `SW_EXPECT_FALSE` · `SW_REQUIRE_TRUE` 의 본체입니다. */
-    SW_API bool checkCondition( bool bPassed, const utf8* pExpression, const utf8* pFile, int32 line );
+    SW_API bool checkCondition( bool bPassed, const utf8* pExpression, SourceLocation location = SourceLocation::current() );
 } // namespace sw::test
 
 /**
@@ -352,12 +352,13 @@ using SwTestFileScope = std::false_type;
      * @brief 케이스 하나를 정의합니다 — `SW_TEST_CASE( Base64UtilTest, RoundTrips ) { … }`(`Test/Unit/` 의 파일, 파일 범위). 이름은 `<스위트>.<케이스>` 입니다.
      * @details 끝에 옵션을 붙일 수 있다: `SW_TEST_CASE( A, B, ._tags = "slow", ._timeout = Duration::fromSeconds( 60 ) )`.
      */
-    #define SW_TEST_CASE( suite, name, ... )                                                                                                   \
-        SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                          \
-        static void                                   sw_testBody_##suite##_##name();                                                          \
-        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name, __FILE__, \
-                                                                                    __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ } };     \
-        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                      \
+    #define SW_TEST_CASE( suite, name, ... )                                                                                                      \
+        SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                             \
+        static void                                   sw_testBody_##suite##_##name();                                                             \
+        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name,              \
+                                                                                    ::sw::SourceLocation::current(),                              \
+                                                                                    ::sw::test::TestCaseParams{ __VA_ARGS__ } };                  \
+        static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                         \
         static void                                   sw_testBody_##suite##_##name()
 
     /**
@@ -369,7 +370,7 @@ using SwTestFileScope = std::false_type;
     #define SW_TEST_CASE_STEPPED( suite, name, ... )                                                                                              \
         SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                             \
         static ::sw::test::TestStep                   sw_testStep_##suite##_##name( ::sw::test::TestStepContext& context );                       \
-        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, nullptr, __FILE__, __LINE__,                \
+        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, nullptr, ::sw::SourceLocation::current(),   \
                                                                                     ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, false, \
                                                                                     &sw_testStep_##suite##_##name };                              \
         static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                         \
@@ -384,8 +385,9 @@ using SwTestFileScope = std::false_type;
     #define SW_TEST_CHILD_ROLE( suite, name, ... )                                                                                                           \
         SW_TEST_REQUIRE_FILE_SCOPE();                                                                                                                        \
         static void                                   sw_testBody_##suite##_##name();                                                                        \
-        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name, __FILE__,               \
-                                                                                    __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, true }; \
+        static const ::sw::test::TestCaseRegistration sw_testCase_##suite##_##name{ #suite "." #name, &sw_testBody_##suite##_##name,                         \
+                                                                                    ::sw::SourceLocation::current(),                                         \
+                                                                                    ::sw::test::TestCaseParams{ __VA_ARGS__ }, nullptr, 0, true };           \
         static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##suite##_##name{ &sw_testCase_##suite##_##name };                                    \
         static void                                   sw_testBody_##suite##_##name()
 
@@ -404,8 +406,9 @@ using SwTestFileScope = std::false_type;
             sw_testFixture_##fixture##_##name instance;                                                                                              \
             instance.runBody();                                                                                                                      \
         }                                                                                                                                            \
-        static const ::sw::test::TestCaseRegistration sw_testCase_##fixture##_##name{ #fixture "." #name, &sw_testBody_##fixture##_##name, __FILE__, \
-                                                                                      __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ } };         \
+        static const ::sw::test::TestCaseRegistration sw_testCase_##fixture##_##name{ #fixture "." #name, &sw_testBody_##fixture##_##name,           \
+                                                                                      ::sw::SourceLocation::current(),                               \
+                                                                                      ::sw::test::TestCaseParams{ __VA_ARGS__ } };                   \
         static const ::sw::test::TestCaseRegistrar    sw_testRegistrar_##fixture##_##name{ &sw_testCase_##fixture##_##name };                        \
         void                                          sw_testFixture_##fixture##_##name::runBody()
 
@@ -426,8 +429,9 @@ using SwTestFileScope = std::false_type;
         }                                                                                                                                        \
         static const ::sw::test::TestCaseEachRegistrar sw_testRegistrar_##suite##_##name{ #suite "." #name, std::size( values ),                 \
                                                                                           &sw_testEach_##suite##_##name,                         \
-                                                                                          &sw_testEachName_##suite##_##name, __FILE__,           \
-                                                                                          __LINE__, ::sw::test::TestCaseParams{ __VA_ARGS__ } }; \
+                                                                                          &sw_testEachName_##suite##_##name,                     \
+                                                                                          ::sw::SourceLocation::current(),                       \
+                                                                                          ::sw::test::TestCaseParams{ __VA_ARGS__ } };           \
         static void                                    sw_testBody_##suite##_##name( const std::remove_cv_t<std::remove_reference_t<decltype( ( values )[0] )>>& param )
 #else
     #define SW_TEST_CASE( suite, name, ... ) \
@@ -452,69 +456,68 @@ using SwTestFileScope = std::false_type;
 #endif
 
 /** @brief 조건이 참이어야 합니다(실패해도 이어 간다). */
-#define SW_EXPECT_TRUE( condition ) (void)::sw::test::checkCondition( static_cast<bool>( condition ), #condition, __FILE__, __LINE__ )
+#define SW_EXPECT_TRUE( condition ) (void)::sw::test::checkCondition( static_cast<bool>( condition ), #condition )
 /** @brief 조건이 거짓이어야 합니다(실패해도 이어 간다). */
-#define SW_EXPECT_FALSE( condition ) (void)::sw::test::checkCondition( !static_cast<bool>( condition ), "!(" #condition ")", __FILE__, __LINE__ )
+#define SW_EXPECT_FALSE( condition ) (void)::sw::test::checkCondition( !static_cast<bool>( condition ), "!(" #condition ")" )
 /** @brief 두 값이 같아야 합니다(`==`, 실패 글에 두 값을 쓴다). */
-#define SW_EXPECT_EQUAL( expected, actual ) (void)::sw::test::checkEqual( ( expected ), ( actual ), #expected " == " #actual, __FILE__, __LINE__ )
+#define SW_EXPECT_EQUAL( expected, actual ) (void)::sw::test::checkEqual( ( expected ), ( actual ), #expected " == " #actual )
 /** @brief 두 실수의 차이가 허용 오차 이하여야 합니다. */
 #define SW_EXPECT_NEAR( expected, actual, tolerance )                                                                                 \
     (void)::sw::test::checkNear( static_cast<float64>( expected ), static_cast<float64>( actual ), static_cast<float64>( tolerance ), \
-                                 #expected " ~= " #actual, __FILE__, __LINE__ )
+                                 #expected " ~= " #actual )
 /** @brief 글이 케이스 옆 스냅숏 `Snapshots/<케이스>.<name>.txt` 와 같아야 합니다(`--update-snapshots` 로 갱신). */
-#define SW_EXPECT_SNAPSHOT( name, actual ) (void)::sw::test::checkSnapshot( ( name ), ( actual ), __FILE__, __LINE__ )
+#define SW_EXPECT_SNAPSHOT( name, actual ) (void)::sw::test::checkSnapshot( ( name ), ( actual ) )
 /** @brief 이 케이스가 일부러 내는 로그(`SW_LOG_WARNING_ID` · `SW_LOG_ERROR_ID` 의 id)를 적습니다. 케이스 끝까지 한 번은 나와야 합니다. */
-#define SW_EXPECT_LOG( logID ) ::sw::test::expectLog( ( logID ), __FILE__, __LINE__ )
+#define SW_EXPECT_LOG( logID ) ::sw::test::expectLog( ( logID ) )
 
 /** @brief 환경이 없어 이 케이스를 돌 수 없습니다 — 건너뜀으로 적고 본문에서 돌아갑니다(통과로 세지 않는다). 케이스 본문에서만 쓴다. */
-#define SW_TEST_SKIP( reason )                                  \
-    do                                                          \
-    {                                                           \
-        ::sw::test::skipCase( ( reason ), __FILE__, __LINE__ ); \
-        return;                                                 \
+#define SW_TEST_SKIP( reason )              \
+    do                                      \
+    {                                       \
+        ::sw::test::skipCase( ( reason ) ); \
+        return;                             \
     } while ( false )
 
 /** @brief 두 값이 달라야 합니다(`==` 가 거짓, 실패 글에 그 값을 쓴다). */
-#define SW_EXPECT_NOT_EQUAL( unexpected, actual ) (void)::sw::test::checkNotEqual( ( unexpected ), ( actual ), #unexpected " != " #actual, __FILE__, __LINE__ )
+#define SW_EXPECT_NOT_EQUAL( unexpected, actual ) (void)::sw::test::checkNotEqual( ( unexpected ), ( actual ), #unexpected " != " #actual )
 /** @brief 포인터가 nullptr 이어야 합니다. */
-#define SW_EXPECT_NULL( pointer ) (void)::sw::test::checkCondition( ( pointer ) == nullptr, #pointer " == nullptr", __FILE__, __LINE__ )
+#define SW_EXPECT_NULL( pointer ) (void)::sw::test::checkCondition( ( pointer ) == nullptr, #pointer " == nullptr" )
 /** @brief 포인터가 nullptr 이 아니어야 합니다. */
-#define SW_EXPECT_NOT_NULL( pointer ) (void)::sw::test::checkCondition( ( pointer ) != nullptr, #pointer " != nullptr", __FILE__, __LINE__ )
+#define SW_EXPECT_NOT_NULL( pointer ) (void)::sw::test::checkCondition( ( pointer ) != nullptr, #pointer " != nullptr" )
 /** @brief 조건이 참이어야 하고, 실패하면 @p message 를 함께 적습니다. */
-#define SW_EXPECT_TRUE_MSG( condition, message ) (void)::sw::test::checkConditionWithMessage( static_cast<bool>( condition ), #condition, ( message ), __FILE__, __LINE__ )
+#define SW_EXPECT_TRUE_MSG( condition, message ) (void)::sw::test::checkConditionWithMessage( static_cast<bool>( condition ), #condition, ( message ) )
 /** @brief 조건이 거짓이어야 하고, 실패하면 @p message 를 함께 적습니다. */
-#define SW_EXPECT_FALSE_MSG( condition, message ) \
-    (void)::sw::test::checkConditionWithMessage( !static_cast<bool>( condition ), "!(" #condition ")", ( message ), __FILE__, __LINE__ )
+#define SW_EXPECT_FALSE_MSG( condition, message ) (void)::sw::test::checkConditionWithMessage( !static_cast<bool>( condition ), "!(" #condition ")", ( message ) )
 
 /**
  * @brief 조건이 참이어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만).
  * @details 돌아갈지는 조건 값으로 가른다. 다른 TU 에 있는 `checkCondition` 의 반환으로 가르면 정적 분석기가 둘이 같은 값인 줄 몰라 뒤의 역참조를 널로 본다.
  */
-#define SW_REQUIRE_TRUE( condition )                                                         \
-    do                                                                                       \
-    {                                                                                        \
-        const bool swRequirePassed = static_cast<bool>( condition );                         \
-        (void)::sw::test::checkCondition( swRequirePassed, #condition, __FILE__, __LINE__ ); \
-        if ( swRequirePassed == false )                                                      \
-            return;                                                                          \
+#define SW_REQUIRE_TRUE( condition )                                     \
+    do                                                                   \
+    {                                                                    \
+        const bool swRequirePassed = static_cast<bool>( condition );     \
+        (void)::sw::test::checkCondition( swRequirePassed, #condition ); \
+        if ( swRequirePassed == false )                                  \
+            return;                                                      \
     } while ( false )
 /** @brief 조건이 거짓이어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
 #define SW_REQUIRE_FALSE( condition ) SW_REQUIRE_TRUE( !( condition ) )
 /** @brief 포인터가 nullptr 이 아니어야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
 #define SW_REQUIRE_NOT_NULL( pointer ) SW_REQUIRE_TRUE( ( pointer ) != nullptr )
 /** @brief 조건이 참이어야 하고, 아니면 @p message 를 적고 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
-#define SW_REQUIRE_TRUE_MSG( condition, message )                                                                    \
-    do                                                                                                               \
-    {                                                                                                                \
-        const bool swRequirePassed = static_cast<bool>( condition );                                                 \
-        (void)::sw::test::checkConditionWithMessage( swRequirePassed, #condition, ( message ), __FILE__, __LINE__ ); \
-        if ( swRequirePassed == false )                                                                              \
-            return;                                                                                                  \
+#define SW_REQUIRE_TRUE_MSG( condition, message )                                                \
+    do                                                                                           \
+    {                                                                                            \
+        const bool swRequirePassed = static_cast<bool>( condition );                             \
+        (void)::sw::test::checkConditionWithMessage( swRequirePassed, #condition, ( message ) ); \
+        if ( swRequirePassed == false )                                                          \
+            return;                                                                              \
     } while ( false )
 /** @brief 두 값이 같아야 하고, 아니면 이 케이스를 바로 끝냅니다(케이스 함수 본문에서만). */
 #define SW_REQUIRE_EQUAL( expected, actual )                                                                             \
     do                                                                                                                   \
     {                                                                                                                    \
-        if ( ::sw::test::checkEqual( ( expected ), ( actual ), #expected " == " #actual, __FILE__, __LINE__ ) == false ) \
+        if ( ::sw::test::checkEqual( ( expected ), ( actual ), #expected " == " #actual ) == false ) \
             return;                                                                                                      \
     } while ( false )

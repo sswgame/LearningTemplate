@@ -188,7 +188,7 @@ SW_TEST_CASE( TestRunnerTest, StepStateIsReleasedNewestFirst )
 {
     vector<uint32> listOrder;
     {
-        test::TestStepContext context{ __FILE__, __LINE__ };
+        test::TestStepContext context{ SourceLocation::current() };
         context.getTestState<ReleaseOrderFirstProbe>()._pListOrder = &listOrder;
         ReleaseOrderSecondProbe& second = context.getTestState<ReleaseOrderSecondProbe>();
         second._pListOrder              = &listOrder;

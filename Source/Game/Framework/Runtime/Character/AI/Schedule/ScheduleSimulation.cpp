@@ -19,7 +19,6 @@
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleActivityRegistry.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSaveState.h"
-#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulationInternal.h"
 
 #include <mutex>
 
@@ -48,6 +47,79 @@ namespace sw
 
 namespace sw
 {
+    namespace
+    {
+        struct ScheduleSimulationInternal
+        {
+            static constexpr uint32  kMixOffset         = 0x7f4a7c15u; ///< 둘째 키에 더하는 값(저장 · 네트워크 값이라 바꾸지 않는다)
+            static constexpr float32 kSamePlaceDistance = 1.0e-3f;
+            static constexpr int32   kNoWake            = 0x7fffffff;
+
+            /**
+             * @brief 구간의 식별 키입니다. 출처, 블록, 시간, 위치, 출발이 같으면 같은 값입니다. 사건, 경로 캐시, 계획 비교, 저장 해시가 씁니다. 0 은 쓰지 않습니다.
+             * @details 저장과 네트워크로 나가는 값이라 섞는 순서를 바꾸지 않습니다.
+             */
+            [[nodiscard]] static uint64 computeSegmentKey( const ScheduleSegment& segment )
+            {
+                Hasher hasher;
+                hasher.add( segment._sourceID ); // 이름은 길이와 함께 접어 출처 id 와 활동 이름의 경계가 섞이지 않는다
+                hasher.add( segment._activity );
+                hasher.add( segment._startMinute );
+                hasher.add( segment._endMinute );
+                hasher.add( segment._blockIndex );
+                hasher.add( segment._ownerIndex );
+                hasher.add( segment._source );
+                hasher.add( segment._target._position );
+                hasher.add( segment._departMinute );
+                hasher.add( segment._travelMinutes );
+                const uint64 hash = hasher.finish();
+                return hash == 0 ? 1 : hash;
+            }
+
+            static int32 toDay( int32 absoluteMinute ) { return absoluteMinute / constant::time::kMinutesPerDay; }
+
+            /** @brief 마지막으로 나선 칸 — 나선 시각이 @p minuteOfDay 이하인 마지막 칸입니다(출발 시각은 순서대로 늘어난다). */
+            static optional<int32> findActiveSegment( const vector<ScheduleSegment>& listSegment, float32 minuteOfDay )
+            {
+                optional<int32> activeIndex;
+                optional<int32> firstIndex;
+                for ( int32 segmentIndex = 0; segmentIndex < static_cast<int32>( listSegment.size() ); ++segmentIndex )
+                {
+                    const ScheduleSegment& segment = listSegment[static_cast<size_t>( segmentIndex )];
+                    if ( segment._bPast != SW_FALSE )
+                        continue;
+                    if ( firstIndex.has_value() == false )
+                        firstIndex = segmentIndex;
+                    if ( static_cast<float32>( segment._departMinute ) <= minuteOfDay )
+                        activeIndex = segmentIndex;
+                }
+                return activeIndex.has_value() ? activeIndex : firstIndex;
+            }
+
+            static bool isSamePlace( const ScheduleLocation& lhs, const ScheduleLocation& rhs )
+            {
+                return float3::getDistance( lhs._position, rhs._position ) <= kSamePlaceDistance;
+            }
+
+            static int32 ceilMinutes( float32 minutes )
+            {
+                if ( minutes <= 0.0f )
+                    return 0;
+                return MathUtil::roundToIntClamped<int32>( MathUtil::ceil( minutes - MathUtil::kLooseEpsilon ) );
+            }
+        };
+    } // namespace
+
+    uint32 ScheduleSimulation::computeNameKey( const hashed_string& name )
+    {
+        return static_cast<uint32>( Hasher{}.add( name ).finish() );
+    }
+
+    uint32 ScheduleSimulation::mixKey( const uint32 lhs, const uint32 rhs )
+    {
+        return RandomMix::mix32( lhs * RandomMix::kCoordMultiplierX ^ RandomMix::mix32( rhs + ScheduleSimulationInternal::kMixOffset ) );
+    }
+
     void ScheduleSimulation::collectLiveSystems( vector<const ScheduleSimulation*>& outListSystem )
     {
         ScheduleSubsystem* const pRegistry = game::findSubsystem<ScheduleSubsystem>();
@@ -433,7 +505,7 @@ namespace sw
             case NPCSchedulePhase::Traveling:
             {
                 // 고운 경로가 이 구간 것이면 위치는 그 경로가 정한다 — 계획 경로(길찾기일 수 있다)는 지역만 필요해 만들지 않는다.
-                const bool bNearRouteCurrent = npc._lod == ScheduleLOD::Near && npc._routeKey == ScheduleHash::computeSegmentKey( segment );
+                const bool bNearRouteCurrent = npc._lod == ScheduleLOD::Near && npc._routeKey == ScheduleSimulationInternal::computeSegmentKey( segment );
                 view._location               = computePlanningLocationOnRoute( npc, *view._segmentIndex, view._travelFraction, bNearRouteCurrent ? &npc._listRoutePoint : nullptr );
                 break;
             }
@@ -516,7 +588,7 @@ namespace sw
         npc._originMinute = originMinute;
         npc._planDay      = ScheduleSimulationInternal::toDay( originMinute );
         vector<ScheduleSegment> listSegment;
-        makePlan( npcIndex, npc._planDay, ScheduleSimulationInternal::toMinuteOfDay( originMinute ), origin, listSegment );
+        makePlan( npcIndex, npc._planDay, toMinuteOfDay( originMinute ), origin, listSegment );
         releaseUnused( npc._listSegment, listSegment );
         npc._listSegment = std::move( listSegment );
         npc._routeKey    = 0;
@@ -532,15 +604,15 @@ namespace sw
         {
             // 같은 출발점으로 다시 세워 지금 칸까지 같으면 그대로 쓴다 — 바뀐 조건이 앞날만 바꾸면 지금 가는 길을 끊지 않는다.
             vector<ScheduleSegment> listTrial;
-            makePlan( npcIndex, npc._planDay, Internal::toMinuteOfDay( npc._originMinute ), npc._origin, listTrial );
-            const float32         minuteOfDay = static_cast<float32>( Internal::toMinuteOfDay( minute ) );
+            makePlan( npcIndex, npc._planDay, toMinuteOfDay( npc._originMinute ), npc._origin, listTrial );
+            const float32         minuteOfDay = static_cast<float32>( toMinuteOfDay( minute ) );
             const optional<int32> oldActive   = Internal::findActiveSegment( npc._listSegment, minuteOfDay );
             const optional<int32> newActive   = Internal::findActiveSegment( listTrial, minuteOfDay );
             bool                  bSame       = oldActive.has_value() && oldActive == newActive;
             for ( int32 segmentIndex = 0; bSame && segmentIndex <= *oldActive; ++segmentIndex )
             {
-                const uint64 oldKey = ScheduleHash::computeSegmentKey( npc._listSegment[static_cast<size_t>( segmentIndex )] );
-                bSame               = oldKey == ScheduleHash::computeSegmentKey( listTrial[static_cast<size_t>( segmentIndex )] );
+                const uint64 oldKey = ScheduleSimulationInternal::computeSegmentKey( npc._listSegment[static_cast<size_t>( segmentIndex )] );
+                bSame               = oldKey == ScheduleSimulationInternal::computeSegmentKey( listTrial[static_cast<size_t>( segmentIndex )] );
             }
             if ( bSame )
             {
@@ -605,12 +677,12 @@ namespace sw
         outListCandidate.clear();
         const NPCState&       npc    = _listNPC[static_cast<size_t>( npcIndex )];
         const NPCScheduleDef& def    = _pCatalog->getNPCs()[static_cast<size_t>( npc._defIndex )];
-        const uint32          npcKey = ScheduleHash::computeNameKey( def._id );
+        const uint32          npcKey = computeNameKey( def._id );
         int32                 order  = 0;
         for ( int32 routineIndex = 0; routineIndex < static_cast<int32>( def._listRoutine.size() ); ++routineIndex )
         {
             const ScheduleRoutineDef& routine    = def._listRoutine[static_cast<size_t>( routineIndex )];
-            const uint32              routineKey = ScheduleHash::mixKey( npcKey, ScheduleHash::computeNameKey( routine._id ) );
+            const uint32              routineKey = mixKey( npcKey, computeNameKey( routine._id ) );
             for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( routine._listBlock.size() ); ++blockIndex )
             {
                 const ScheduleBlockDef& block = routine._listBlock[static_cast<size_t>( blockIndex )];
@@ -624,7 +696,7 @@ namespace sw
                         continue;
                     const ScheduleAppointmentDef& appointment = _pCatalog->getAppointments()[static_cast<size_t>( *appointmentIndex )];
                     // 약속의 확률은 참가자 모두에게 같아야 한다 — 열쇠에 NPC 를 섞지 않는다(시드는 모두에게 같아 섞는다).
-                    if ( appointment._condition.matches( makeBlockContext( npcIndex, day, ScheduleHash::computeNameKey( appointment._id ), block ) ) == false )
+                    if ( appointment._condition.matches( makeBlockContext( npcIndex, day, computeNameKey( appointment._id ), block ) ) == false )
                         continue;
                     candidate._sourceID   = appointment._id;
                     candidate._priority   = MathUtil::max( routine._priority, appointment._priority );
@@ -643,7 +715,7 @@ namespace sw
             if ( _pCatalog->isEventAttendee( def, event ) == false )
                 continue;
             // 행사의 확률도 참가자 모두에게 같다(축제는 모두에게 열리거나 아무에게도 열리지 않는다).
-            const uint32 eventKey = ScheduleHash::computeNameKey( event._id );
+            const uint32 eventKey = computeNameKey( event._id );
             for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( event._listBlock.size() ); ++blockIndex )
             {
                 const ScheduleBlockDef& block = event._listBlock[static_cast<size_t>( blockIndex )];
@@ -666,7 +738,7 @@ namespace sw
     {
         // 두 열쇠 모두 `makeContext` 가 시드를 섞는다 — 블록 열쇠만 시드 없이 두면 시드가 달라도 블록 확률이 같게 굴러간다.
         ScheduleConditionResult       result      = sourceCondition.evaluate( makeBlockContext( npcIndex, day, sourceKey, block ) );
-        const ScheduleConditionResult blockResult = block._condition.evaluate( makeBlockContext( npcIndex, day, ScheduleHash::mixKey( sourceKey, static_cast<uint32>( blockIndex ) ), block ) );
+        const ScheduleConditionResult blockResult = block._condition.evaluate( makeBlockContext( npcIndex, day, mixKey( sourceKey, static_cast<uint32>( blockIndex ) ), block ) );
         result._checkedMask |= blockResult._checkedMask;
         result._failedMask |= blockResult._failedMask;
         return result;
@@ -740,7 +812,7 @@ namespace sw
                 SW_ASSERT( pBlock != nullptr );
                 const int32   stepMinutes = MathUtil::max( 1, pBlock->_wanderMinutes );
                 const float32 radius      = pBlock->_radius.has_value() ? *pBlock->_radius : ( pPlace != nullptr ? pPlace->_radius : 0.0f );
-                const uint32  npcKey      = ScheduleHash::computeNameKey( def._id );
+                const uint32  npcKey      = computeNameKey( def._id );
                 for ( int32 hopStart = startMinute; hopStart < endMinute; hopStart += stepMinutes )
                 {
                     const uint32    hash   = RandomMix::hashCoord( day, hopStart, _settings._seed ^ npcKey );
@@ -870,7 +942,7 @@ namespace sw
         context._affinity     = _listNPC[static_cast<size_t>( npcIndex )]._affinity;
         context._pSeasonOrder = &clock._listSeason;
         context._season       = clock._listSeason[static_cast<size_t>( ( day / clock._daysPerSeason ) % static_cast<int32>( clock._listSeason.size() ) )];
-        context._chanceKey    = ScheduleHash::mixKey( chanceKey, _settings._seed );
+        context._chanceKey    = mixKey( chanceKey, _settings._seed );
         if ( conditionSchema._listWeekday.empty() == false )
             context._weekday = conditionSchema._listWeekday[static_cast<size_t>( day % static_cast<int32>( conditionSchema._listWeekday.size() ) )];
         return context;
@@ -950,7 +1022,7 @@ namespace sw
 
     void ScheduleSimulation::processMinute( int32 minute )
     {
-        if ( ScheduleSimulationInternal::toMinuteOfDay( minute ) == 0 )
+        if ( toMinuteOfDay( minute ) == 0 )
         {
             const int32 day  = ScheduleSimulationInternal::toDay( minute );
             bool        bNew = false;
@@ -1014,8 +1086,8 @@ namespace sw
             const ScheduleSegment& segment  = npc._listSegment[static_cast<size_t>( *active )];
             float32                fraction = 1.0f;
             const NPCSchedulePhase phase    = computePhase( npc, *active, minuteOfDay, fraction );
-            const uint64           key      = ScheduleHash::computeSegmentKey( segment );
-            const bool             bChanged = npc._bEmitted == SW_FALSE || ScheduleHash::computeSegmentKey( npc._emittedSegment ) != key;
+            const uint64           key      = ScheduleSimulationInternal::computeSegmentKey( segment );
+            const bool             bChanged = npc._bEmitted == SW_FALSE || ScheduleSimulationInternal::computeSegmentKey( npc._emittedSegment ) != key;
             if ( bChanged )
             {
                 if ( npc._bEmitted != SW_FALSE && npc._emittedPhase == NPCSchedulePhase::Performing )
@@ -1108,7 +1180,7 @@ namespace sw
         const GameActionCall& call = bStart ? segment._pBlock->_onStart : segment._pBlock->_onEnd;
         if ( call.isValid() == false )
             return;
-        const ScheduleConditionContext condition = makeContext( npcIndex, _listNPC[static_cast<size_t>( npcIndex )]._planDay, ScheduleHash::computeNameKey( segment._sourceID ) );
+        const ScheduleConditionContext condition = makeContext( npcIndex, _listNPC[static_cast<size_t>( npcIndex )]._planDay, computeNameKey( segment._sourceID ) );
         ActionContext                  context;
         context._world = _actionWorld;
         condition.fillGameplayContext( context._world );
@@ -1160,7 +1232,7 @@ namespace sw
             if ( active.has_value() == false )
                 continue;
             const ScheduleSegment& segment = npc._listSegment[static_cast<size_t>( *active )];
-            const uint64           key     = ScheduleHash::computeSegmentKey( segment );
+            const uint64           key     = ScheduleSimulationInternal::computeSegmentKey( segment );
             if ( key == npc._routeKey || segment._travelMinutes <= 0 )
                 continue;
             _services._pFine->makeRoute( getStartLocation( npc, *active ), segment._target, npc._listRoutePoint );
@@ -1322,7 +1394,7 @@ namespace sw
             builder.add( npc._origin._position );
             for ( const ScheduleSegment& segment : npc._listSegment )
             {
-                builder.add( ScheduleHash::computeSegmentKey( segment ) );
+                builder.add( ScheduleSimulationInternal::computeSegmentKey( segment ) );
             }
             for ( const Interruption& interruption : npc._listInterruption )
             {

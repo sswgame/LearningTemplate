@@ -7,6 +7,7 @@
  */
 #pragma once
 #include "Core/Base/Macros.h"
+#include "Core/Base/SourceLocation.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -31,8 +32,8 @@ namespace sw::test
     class SW_API TestStepContext
     {
     public:
-        /** @param pFile @param line 케이스를 정의한 자리. `expect` 의 실패 줄이 이 자리를 가리킨다. */
-        TestStepContext( const utf8* pFile, int32 line );
+        /** @param location 케이스를 정의한 자리. `expect` 의 실패 줄이 이 자리를 가리킨다. */
+        explicit TestStepContext( SourceLocation location );
         /** @brief 남은 프로브 상태를 `clearTestState` 와 같은 차례(늦게 만든 것부터)로 놓습니다. */
         ~TestStepContext() { clearTestState(); }
         TestStepContext( const TestStepContext& )            = delete;
@@ -97,8 +98,7 @@ namespace sw::test
         };
 
         vector<StateSlot> _listState;
-        const utf8*       _pFile;
-        int32             _line;
+        SourceLocation    _location;
         uint32            _stepIndex;
     };
 
