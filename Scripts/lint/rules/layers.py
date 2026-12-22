@@ -462,7 +462,7 @@ class LayersRule(LintRule):
     why_not_type = ("위 층 include 는 빌드의 #error 가드가 막지만 그 부분을 컴파일할 때(Debug 빌드)에야 드러나고 아무도 include 하지 않는 헤더는 보지 않는다. "
                     "같은 층은 한 부분이라 가드가 없다 — 폴더마다 부분을 나누면 층 번호가 폴더 순서를 흉내 낼 뿐이다. "
                     "friend · 전방 선언은 헤더를 읽지 않아 가드에 걸리지 않는다. "
-                    "격자는 Source 가 모든 타깃의 include 루트라 빌드가 타깃 가드에 적은 접두만 막고, 격자의 칸은 아직 타깃 · 폴더와 맞지 않는다(Foundation 은 폴더가 없다)")
+                    "격자는 Source 가 모든 타깃의 include 루트라 빌드가 타깃 가드에 적은 접두만 막고, 격자의 칸은 아직 타깃 · 폴더와 맞지 않는다")
     exceptions = "Config/Rules/Layers/EngineLayers.toml [sameLayerCycle]"
     tables = ("Baseline",)
     # 읽는 표만 적는다. 폴더(`Config/Rules/Layers/`)로 적으면 읽지 않는 표가 바뀌어도 저장소 전체를 돈다.

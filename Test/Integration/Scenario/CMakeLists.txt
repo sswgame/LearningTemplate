@@ -9,11 +9,11 @@
 #        플레이마다 새 GameInstance 를 만들고 CVar 를 되돌리는 것과 같다). 첫 씬을 정하는 것은 게임의 기동 흐름이라 벤치(`gv_stressTest*`)도 체인에 든다. 프로세스는 백엔드 수 + 부모 하나다. 시나리오 하나만 돌리려면 `App -scenario=<경로>` 를 직접 띄운다.
 #        골든이 백엔드별이라 자식마다 제 골든과 견준다. 이 PC 에서 못 도는 백엔드는 그 백엔드만 건너뛴다.
 # @details 종료 코드는 표 하나(`Config/Engine/ProcessExitCodes.json` → `SW_EXIT_CODE_<이름>`)다 — 건너뜀(`SW_EXIT_CODE_Skipped`)은 CTest 의 건너뜀이다. 행렬은 첫 실패 백엔드의 코드를 낸다.
-#          단계별 결과는 `<빌드>/Testing/Logs/Scenario.<팩>.<백엔드>.log` 의 `chain stage i/n` 줄에 있다.
+#          단계별 결과는 `<빌드>/Testing/Logs/Scenario.<게임>.<백엔드>.log` 의 `chain stage i/n` 줄에 있다.
 #          하위 폴더는 조건이 붙은 시나리오라 체인이 줍지 않고 폴더마다 제 항목이 있다(`rhiswap/` — 네 백엔드가 있는 Windows, `netpair/` — 여러 프로세스, Test/Integration/Net).
 #          어느 항목도 띄우지 않는 시나리오가 있으면 구성이 선다(이 파일 끝) — 돌릴 수 없는 것(디버거 · 브라우저)만 까닭과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 둔다.
-#          게임의 하위 폴더 다섯은 따로 항목이 된다: `showcase/`(쇼케이스 체인 `Scenario.<팩>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
-#          `sequence/`(두 번 기동 쌍), `editor/`(그 게임의 편집기 체인 `Scenario.<팩>.editor`), `load/`(부하 측정 — 라벨 load, 엔진 폴더도).
+#          게임의 하위 폴더 다섯은 따로 항목이 된다: `showcase/`(쇼케이스 체인 `Scenario.<게임>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
+#          `sequence/`(두 번 기동 쌍), `editor/`(그 게임의 편집기 체인 `Scenario.<게임>.editor`), `load/`(부하 측정 — 라벨 load, 엔진 폴더도).
 #          항목이 GPU 자식을 백엔드 수만큼 띄우므로 그 수를 슬롯으로 선언한다(`PROCESSORS`) — `ctest -j` 의 다른 항목(단위 테스트)과 겹쳐도 GPU 자식이 늘지 않는다.
 # ==============================================================================
 
@@ -102,7 +102,7 @@ function(sw_add_scenario_chain test_name stage_seconds)
 	endif()
 	math(EXPR wave_count "(${scenario_backend_count} + ${slot_count} - 1) / ${slot_count}")
 	math(EXPR chain_timeout "${stage_seconds} * ${stage_count} * ${wave_count}")
-	# 체인은 구성과 무관하게 bindless 죽은 번호를 검사한다 — 변수 기본값은 Debug 만 켜는데(Release 는 성능 측정 빌드) 묶음 검증은 Debug 를 짓지 않는다(사용자 결정 2026-11-18).
+	# 체인은 구성과 무관하게 bindless 죽은 번호를 검사한다 — 변수 기본값은 Debug 만 켜는데(Release 는 성능 측정 빌드) 묶음 검증은 Debug 를 짓기만 하고 테스트하지 않는다(사용자 결정 2026-12-18).
 	# 검사는 드로우마다 읽기 잠금 하나라 판정 그림을 바꾸지 않는다. 부하 시나리오(`sw_add_load_scenario`)는 측정 경로라 켜지 않는다. 자식 App 에는 넘김 인자로 간다.
 	# 언리얼 자동화도 검증을 시작 인자로 켠다(`-d3ddebug`). 변수는 DevTools 의 테스트용 변수(SW_TEST_GLOBAL_VARIABLE)라 배포본에는 이름도 없다(shipping-check).
 	# 같은 까닭으로 그래픽 API 검증 층(`-rhi-validation` — D3D12 · D3D11 디버그 레이어, Vulkan Khronos 검증 레이어, GL 디버그 출력)과 교착 탐지(`-deadlock-detection` — `sw::mutex`
@@ -268,7 +268,7 @@ if(active_game_target)
 	sw_add_state_dir_pairs(Scenario.${pack}.sequence STATE_PREFIX "${pack}." USER_DATA_PREFIX "sequence.${pack}."
 		STATE_ARG "-gv_userSettingsFile={state}/usersettings.json" FIRST_PATHS ${list_sequence_first})
 
-	# 게임의 편집기 시나리오 — 그 게임의 데이터를 편집기로 다루는 흐름이라 그 게임을 싣는 편집기 체인(`Scenario.<팩>.editor`)으로 돈다. 플래그는 엔진 편집기 체인(아래)과 같다.
+	# 게임의 편집기 시나리오 — 그 게임의 데이터를 편집기로 다루는 흐름이라 그 게임을 싣는 편집기 체인(`Scenario.<게임>.editor`)으로 돈다. 플래그는 엔진 편집기 체인(아래)과 같다.
 	if(TARGET EditorModule)
 		list(TRANSFORM list_automation_dir APPEND "/editor/*.scenario.xml" OUTPUT_VARIABLE list_editor_glob)
 		sw_glob_source_tree(list_game_editor_scenario RELATIVE "${scenario_root}" ${list_editor_glob})

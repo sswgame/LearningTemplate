@@ -69,10 +69,10 @@ if(TARGET EditorModule)
 	sw_add_app_test(UnitTests.Editor LABEL nogpu unit-editor TIMEOUT 600 REPORT ARGS --test-editor)
 
 	# 헤드리스 도구 명령 하나 — 현지화 표가 코드 · 데이터와 맞는지 보고, 도구 실행의 기동 · 종료 길을 지난다(모듈이 내려갈 때 서비스를 찾다 죽던 결함이
-	# 모든 도구 명령에 있었는데 위 항목들은 도구 명령을 돌리지 않아 숨었다). 임포트 검사는 산출물을 커밋하지 않아 새 체크아웃에서 늘 지므로 이것을 고른다.
+	# 모든 도구 명령에 있었는데 위 항목들은 도구 명령을 돌리지 않아 숨었다).
 	sw_add_app_test(ToolCheckText LABEL nogpu TIMEOUT 300 ARGS --check-text)
 
-	# 에셋 참조 — 에셋은 경로 하나로 가리키므로(.meta · GUID 없음) 글 에셋 · 이 파일의 경로 칸이 모두 있는 것을 가리키는지, 리플렉션 `AssetPath` 프로퍼티가 모두
+	# 에셋 참조 — 글 에셋 · 이 파일의 경로 칸이 모두 있는 것을 가리키는지, 리플렉션 `AssetPath` 프로퍼티가 모두
 	# 칸 목록(`Config/Dev/AssetReferenceFields.json`)에 있는지 본다. 커밋 전 검사(`Scripts/assets/asset_reference_scan.py`)와 같은 목록이다. 임포트 산출물을 보므로 임포트 뒤에 돈다.
 	sw_add_app_test(ToolCheckAssetRefs LABEL nogpu TIMEOUT 300 ARGS --check-asset-refs)
 
