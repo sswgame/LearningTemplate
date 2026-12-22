@@ -194,6 +194,9 @@ namespace sw
             return saveDescInternal( absPath, &desc, &base, baseID.view(), DescType::StaticType() );
         }
 
+        /** @brief 데이터 에셋의 `toXML()` 글을 칸을 빼지 않고 씁니다(`loadAssetFromDiskFile` 의 저장 짝). 빈 경로면 false 입니다. */
+        [[nodiscard]] static bool saveCompleteText( const AbsolutePath& absPath, const string& xmlText );
+
     private:
         /**
          * @brief @p fnRead 로 새 값에 읽고(`StagedRead`), 다 읽었을 때만 @p outTarget 으로 옮깁니다. desc 읽기와 데이터 에셋 읽기가 이 한 길을 지난다.

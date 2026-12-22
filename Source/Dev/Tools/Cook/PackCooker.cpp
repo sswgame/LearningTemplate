@@ -1776,7 +1776,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnsigned", "Pack cook: the chunk manifest %# could not be signed - check the private key is an ES256 (P-256) PKCS#8 PEM", path.str() );
                 return false;
             }
-            if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
+            if ( FileUtil::writeFile( path, bytes ).has_value() == false )
             {
                 SW_LOG_ERROR_ID( "PackCooker.ChunkManifestUnwritable", "Pack cook: the chunk manifest %# could not be written", path.str() );
                 return false;

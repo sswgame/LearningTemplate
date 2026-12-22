@@ -106,7 +106,7 @@ namespace sw
         if ( XMLFields::hasOnlyFieldChildren<SkeletonBoneLODFileShape>( root, context ) == false || bShape == false )
             return false;
         const XMLNode coreBones = root.findChild( "coreBones" );
-        for ( XMLNode bone = coreBones.isValid() ? coreBones.findChild() : XMLNode{}; bone.isValid(); bone = bone.findNextSibling() )
+        for ( const XMLNode bone : coreBones.children() )
         {
             const PropertyReadResult<SkeletonBoneLODCoreBone> boneRead     = bone.isNamed( "bone" ) ? XMLFields::readProperties<SkeletonBoneLODCoreBone>( bone, context )
                                                                                                     : PropertyReadResult<SkeletonBoneLODCoreBone>{};
@@ -119,9 +119,10 @@ namespace sw
             _listCoreBone.push_back( boneRead._value._name );
         }
         const XMLNode levels = root.findChild( "levels" );
-        size_t        levelIndex{ 0 };
-        for ( XMLNode level = levels.isValid() ? levels.findChild() : XMLNode{}; level.isValid(); level = level.findNextSibling(), ++levelIndex )
+        size_t        levelCount{ 0 };
+        for ( const XMLNode level : levels.children() )
         {
+            const size_t levelIndex  = levelCount++;
             auto [entry, bEntryRead] = level.isNamed( "level" ) ? XMLFields::readProperties<SkeletonBoneLODLevel>( level, context ) : PropertyReadResult<SkeletonBoneLODLevel>{};
             if ( bEntryRead == false || XMLFields::hasOnlyFieldChildren<SkeletonBoneLODLevel>( level, context ) == false )
             {

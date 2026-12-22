@@ -825,7 +825,7 @@ namespace sw
         if ( bWritten )
         {
             const AbsolutePath writableImage = DevToolsAssetWriteAccess::toWritablePath( *imagePath );
-            bWritten                         = FileUtil::writeFile( writableImage, listEncoded.data(), listEncoded.size() ).has_value() &&
+            bWritten                         = FileUtil::writeFile( writableImage, listEncoded ).has_value() &&
                        FileUtil::writeFile( DevToolsAssetWriteAccess::toWritablePath( *metaPath ), AutomationGoldenUtil::makeMetaText( meta ) ).has_value();
         }
         if ( bWritten == false )

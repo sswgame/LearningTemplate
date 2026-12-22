@@ -70,7 +70,7 @@ namespace sw
         const auto&                 listProperty = StaticType()->getPropertiesWithBase();
         vector<const PropertyInfo*> listWritten; // 같은 칸을 두 번 적으면 뒤의 것이 앞의 것을 말없이 덮는다(목록 칸은 앞 목록을 비운다) — 겹침은 오류다
         bool                        bOk = true;
-        for ( XMLNode child = rootNode.findChild(); child.isValid() == true; child = child.findNextSibling() )
+        for ( const XMLNode child : rootNode.children() )
         {
             const utf8* pName = child.getName();
             if ( StringUtil::isNullOrEmpty( pName ) )

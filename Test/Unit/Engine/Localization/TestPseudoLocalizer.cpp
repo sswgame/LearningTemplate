@@ -58,9 +58,7 @@ SW_TEST_CASE( PseudoLocalizerTest, AccentsLengthensAndBrackets )
         SW_EXPECT_TRUE_MSG( pseudoLength * 10 >= sourceLength * 13, pseudo.c_str() );
         for ( size_t index = 1; index + 1 < pseudo.size(); ++index )
         {
-            const utf8 character    = pseudo[index];
-            const bool bASCIILetter = ( 'a' <= character && character <= 'z' ) || ( 'A' <= character && character <= 'Z' );
-            SW_EXPECT_FALSE_MSG( bASCIILetter, pseudo.c_str() );
+            SW_EXPECT_FALSE_MSG( sw::CharUtil::isAlpha( pseudo[index] ), pseudo.c_str() );
         }
     }
     SW_EXPECT_FALSE( isPseudoText( "Settings" ) );

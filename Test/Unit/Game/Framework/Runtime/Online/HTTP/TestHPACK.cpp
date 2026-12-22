@@ -30,12 +30,8 @@ namespace
         uint8             current     = 0;
         for ( const utf8 ch : hex )
         {
-            int32 value = -1;
-            if ( '0' <= ch && ch <= '9' )
-                value = ch - '0';
-            else if ( 'a' <= ch && ch <= 'f' )
-                value = ch - 'a' + 10;
-            if ( value < 0 )
+            uint32 value = 0;
+            if ( sw::CharUtil::tryParseHexDigit( ch, value ) == false )
                 continue; // 공백
             current = static_cast<uint8>( ( current << 4 ) | value );
             if ( ++nibbleCount % 2 == 0 )

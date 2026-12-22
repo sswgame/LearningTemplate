@@ -117,7 +117,7 @@ namespace sw
             {
                 vector<uint8> bytes;
                 list.makeBytes( bytes );
-                return FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value();
+                return FileUtil::writeFile( path, bytes ).has_value();
             }
 
             /** @brief 빌드 기록 @p record 를 @p recordPath 에 씁니다. 못 쓰면 오류를 남기고 false 입니다. */

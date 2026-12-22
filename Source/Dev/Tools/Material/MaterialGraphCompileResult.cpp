@@ -174,7 +174,7 @@ namespace sw
             [[nodiscard]] static bool makeDefault( string_view text, MaterialGraphValueKind type, Value& outValue )
             {
                 const utf8 first    = text.empty() ? '\0' : text.front();
-                const bool bNumeric = ( '0' <= first && first <= '9' ) || first == '-' || first == '.';
+                const bool bNumeric = CharUtil::isDigit( first ) || first == '-' || first == '.';
                 if ( bNumeric )
                     return makeLiteral( text, type, outValue );
                 if ( text.empty() || type == MaterialGraphValueKind::Any )

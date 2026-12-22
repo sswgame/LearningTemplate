@@ -50,12 +50,12 @@ namespace sw
                 string anchor;
                 for ( const utf8 character : fqn )
                 {
-                    const bool bAnchorCharacter = ( 'a' <= character && character <= 'z' ) || ( '0' <= character && character <= '9' ) || character == '_';
+                    const bool bAnchorCharacter = CharUtil::isLower( character ) || CharUtil::isDigit( character ) || character == '_';
                     const bool bSeparatorStart  = character == ':' && ( anchor.empty() || anchor.back() != '-' );
                     if ( bAnchorCharacter )
                         anchor += character;
-                    else if ( 'A' <= character && character <= 'Z' )
-                        anchor += static_cast<utf8>( character - 'A' + 'a' );
+                    else if ( CharUtil::isUpper( character ) )
+                        anchor += CharUtil::toLower( character );
                     else if ( bSeparatorStart )
                         anchor += '-';
                 }

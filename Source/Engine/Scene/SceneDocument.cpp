@@ -392,16 +392,12 @@ namespace sw
             return false;
 
         const XMLNode sceneObjects = root.findChild( SceneDocumentInternal::kSceneObjects );
-        if ( sceneObjects.isValid() )
+        for ( const XMLNode sceneObjectNode : sceneObjects.children( SceneDocumentInternal::kSceneObject ) )
         {
-            for ( XMLNode sceneObjectNode = sceneObjects.findChild( SceneDocumentInternal::kSceneObject ); sceneObjectNode.isValid();
-                  sceneObjectNode         = sceneObjectNode.findNextSibling( SceneDocumentInternal::kSceneObject ) )
-            {
-                SceneObjectNode node{};
-                if ( SceneDocumentInternal::readSceneObjectNode( sceneObjectNode, sourceName, node ) == false )
-                    return false;
-                _listSceneObjectNode.push_back( std::move( node ) );
-            }
+            SceneObjectNode node{};
+            if ( SceneDocumentInternal::readSceneObjectNode( sceneObjectNode, sourceName, node ) == false )
+                return false;
+            _listSceneObjectNode.push_back( std::move( node ) );
         }
 
         if ( expandSceneInstances( sourceName, inoutListChain ) == false || SceneDocumentInternal::validateDataLayersDeclared( *this, sourceName ) == false )

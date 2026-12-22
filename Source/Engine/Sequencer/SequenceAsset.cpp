@@ -22,7 +22,6 @@
 #include "Engine/Presentation/ISoundPlayer.h"
 #include "Engine/Presentation/ISubtitleSink.h"
 #include "Engine/Sequencer/SequenceTimelineUtil.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
@@ -211,9 +210,7 @@ namespace sw
 
     bool SequenceAsset::saveToFile( const AbsolutePath& absPath ) const
     {
-        if ( absPath.str().empty() )
-            return false;
-        return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( toXML() ) ); // 칸을 빼지 않고 쓴다
+        return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
     }
 
     bool SequenceAsset::loadFromDetachedText( string_view xml )

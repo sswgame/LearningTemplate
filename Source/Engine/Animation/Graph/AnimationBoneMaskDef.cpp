@@ -34,9 +34,10 @@ namespace sw
                 if ( listNode.isValid() == false )
                     return true;
                 bool   bValid = true;
-                size_t index{ 0 };
-                for ( XMLNode entryNode = listNode.findChild(); entryNode.isValid(); entryNode = entryNode.findNextSibling(), ++index )
+                size_t itemCount{ 0 };
+                for ( const XMLNode entryNode : listNode.children() )
                 {
+                    const size_t index = itemCount++;
                     if ( entryNode.isNamed( kEntryTag ) == false )
                     {
                         context.addError( "AnimationBoneMask.BoneMaskItemNot", "bone mask '%#' item %# is not an <%#> element", pListKey, index, kEntryTag );

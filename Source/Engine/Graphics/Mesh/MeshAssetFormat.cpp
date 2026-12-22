@@ -837,7 +837,7 @@ namespace sw
     {
         vector<uint8> bytes;
         makeBytes( data, bytes );
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
+        return FileUtil::writeFile( absPath, bytes ).has_value();
     }
 
     bool MeshAssetFormat::loadFromAsset( const AssetID& assetID, MeshAssetData& outData )

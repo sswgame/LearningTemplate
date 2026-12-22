@@ -16,7 +16,6 @@
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Presentation/AudioPlayableAsset.h"
-#include "Engine/Serialization/Compose/AssetComposer.h"
 #include "Engine/Serialization/Reference/AssetDatabase.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
@@ -355,7 +354,7 @@ namespace sw
             }
             vector<float32> listFrame( staged._listViseme.size() );
             size_t          frameIndex{ 0 };
-            for ( XMLNode frame = frames.findChild(); frame.isValid(); frame = frame.findNextSibling(), ++frameIndex )
+            for ( const XMLNode frame : frames.children() )
             {
                 if ( XMLReadUtil::readFloatList( frame.getText(), listFrame.data(), static_cast<uint32>( listFrame.size() ) ) == false )
                 {
@@ -363,6 +362,7 @@ namespace sw
                     return false;
                 }
                 staged._listWeight.insert( staged._listWeight.end(), listFrame.begin(), listFrame.end() );
+                ++frameIndex;
             }
             return true;
         } );
@@ -401,7 +401,7 @@ namespace sw
 
     bool VisemeTrack::saveToFile( const AbsolutePath& absPath ) const
     {
-        return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( toXML() ) ); // 칸을 빼지 않고 쓴다
+        return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
     }
 
     string VisemeTrack::makePathForAudio( string_view audioPath )

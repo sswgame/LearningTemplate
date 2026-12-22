@@ -17,6 +17,18 @@
 
 namespace sw
 {
+    /** @brief 주 시점 GPU 컬링 통계입니다(`PassVisibilityReadback` 이 몇 프레임 늦게 되읽은 값). 렌더 디버거 · 감시 값이 읽는다. */
+    struct RenderCullStats
+    {
+        uint32 _visibleInstances{ 0 };   ///< 컬링을 지나 그린 인스턴스 수(배치 인자의 인스턴스 수 합)
+        uint32 _candidateInstances{ 0 }; ///< 컬링에 들어간 인스턴스 수(배치 인스턴스 구간의 합)
+        uint32 _batchCount{ 0 };
+        uint32 _frustumCulled{ 0 };            ///< 절두체 밖이라 빠진 인스턴스 수(`_bCullReasonsValid` 일 때만)
+        uint32 _occluded{ 0 };                 ///< 가려서 빠진 인스턴스 수(2 단계 가림은 뒤 단계의 마지막 판정)
+        uint8  _bValid{ SW_FALSE };            ///< 되읽은 값이 있다(컬링이 없는 백엔드 · 첫 프레임들은 없다)
+        uint8  _bCullReasonsValid{ SW_FALSE }; ///< 나눈 수가 있다(`requestCullReasons` 뒤 몇 프레임). LOD 크로스페이드 · GPU 메시 입자 빈 칸 · 패스 · 레이어로 뺀 칸이 없으면 둘의 합이 후보 - 그린 수다
+    };
+
     /**
      * @struct OcclusionTileSnapshot
      * @brief 가림 타일 한 벌과 그것을 읽는 데 필요한 격자 · 뷰-투영입니다. 렌더러가 만들고 게임 스레드가 읽기만 합니다(`shared_ptr<const>` 로 건넨다).

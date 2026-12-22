@@ -97,11 +97,7 @@ namespace sw
     vector<hashed_string> RigNodeRegistrySubsystem::getTypeNames() const
     {
         vector<hashed_string> listName;
-        listName.reserve( _registry.getCount() );
-        for ( uint32 index = 0; index < _registry.getCount(); ++index )
-        {
-            listName.push_back( hashed_string( string_view{ _registry.getNameAt( index ) } ) );
-        }
+        _registry.collectNames( listName );
         return listName;
     }
 

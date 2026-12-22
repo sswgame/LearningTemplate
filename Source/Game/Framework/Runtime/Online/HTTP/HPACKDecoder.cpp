@@ -373,7 +373,7 @@ namespace sw
             {
                 for ( const utf8 ch : name )
                 {
-                    if ( 'A' <= ch && ch <= 'Z' )
+                    if ( CharUtil::isUpper( ch ) )
                         return true;
                 }
                 return false;

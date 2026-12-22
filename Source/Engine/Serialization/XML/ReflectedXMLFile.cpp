@@ -69,6 +69,13 @@ namespace sw
         return bRead;
     }
 
+    bool ReflectedXMLFile::saveCompleteText( const AbsolutePath& absPath, const string& xmlText )
+    {
+        if ( absPath.str().empty() )
+            return false;
+        return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( xmlText ) );
+    }
+
     bool ReflectedXMLFile::saveDescInternal( const AbsolutePath& absPath, const void* pDesc, const void* pParent, const string_view baseID, const TypeInfo* pTypeInfo )
     {
         if ( pTypeInfo == nullptr )

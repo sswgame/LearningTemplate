@@ -57,7 +57,7 @@ namespace
             SW_EXPECT_TRUE( document.parse( kTemplate ) );
             const XMLNode root = document.getRoot( "MaterialDef" );
             root.setAttribute( "name", pName );
-            for ( XMLNode item = root.findChild( "_properties" ).findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+            for ( const XMLNode item : root.findChild( "_properties" ).children( "item" ) )
             {
                 if ( item.getAttributeText( "name" ) == "_roughness" )
                     item.setAttribute( "defaultValue", pRoughness );

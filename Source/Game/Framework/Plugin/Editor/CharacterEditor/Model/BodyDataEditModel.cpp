@@ -139,12 +139,14 @@ namespace sw::editor
         {
             if ( node.isValid() == false )
                 return XMLNode{};
-            XMLNode found = node.findChild( key._element.c_str() );
-            if ( key._keyAttribute.empty() == false ) // 열쇠 속성이 없으면 첫 원소가 답이다
+            XMLNode found{};
+            for ( const XMLNode candidate : node.children( key._element.c_str() ) )
             {
-                while ( found.isValid() && StringUtil::equals( found.getAttributeText( key._keyAttribute.c_str() ), key._keyValue ) == false )
+                // 열쇠 속성이 없으면 첫 원소가 답이다
+                if ( key._keyAttribute.empty() || StringUtil::equals( candidate.getAttributeText( key._keyAttribute.c_str() ), key._keyValue ) )
                 {
-                    found = found.findNextSibling( key._element.c_str() );
+                    found = candidate;
+                    break;
                 }
             }
             if ( found.isValid() == false && bCreate )

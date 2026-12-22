@@ -72,7 +72,7 @@ namespace sw
                         continue;
                     }
                     const XMLNode wrapper = out.appendChild( name.c_str() );
-                    for ( XMLNode item = child; item.isValid(); item = item.findNextSibling( name.c_str() ) )
+                    for ( const XMLNode item : sourceNode.children( name.c_str() ) ) // `child` 가 그 이름의 첫 원소라 첫 원소부터 훑는 것과 같다
                     {
                         if ( pField != nullptr )
                         {
@@ -239,10 +239,14 @@ namespace sw
                     const XMLNode     root       = bOtherFile ? _parentFiles.findRoot( filePart ) : _fileRoot;
                     if ( root.isValid() == false )
                         return false;
-                    XMLNode entry = root.findChild( _pKindName );
-                    while ( entry.isValid() && entry.getAttributeText( _keyAttribute.c_str() ) != entryPart )
+                    XMLNode entry{};
+                    for ( const XMLNode candidate : root.children( _pKindName ) )
                     {
-                        entry = entry.findNextSibling( _pKindName );
+                        if ( candidate.getAttributeText( _keyAttribute.c_str() ) == entryPart )
+                        {
+                            entry = candidate;
+                            break;
+                        }
                     }
                     if ( entry.isValid() == false )
                         return false;

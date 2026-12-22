@@ -68,7 +68,7 @@ SW_TEST_CASE( InputMapXMLTest, ActionElementRoundTripEveryKind )
     sw::ValidationContext context( "first" );
     bool                  bValid = true;
     sw::InputMap          reread;
-    for ( sw::XMLNode actionNode = doc.getRoot( "UserBindings" ).findChild( "action" ); actionNode.isValid(); actionNode = actionNode.findNextSibling( "action" ) )
+    for ( const sw::XMLNode actionNode : doc.getRoot( "UserBindings" ).children( "action" ) )
     {
         sw::InputMapXML::readAction( reread, actionNode, sw::hashed_string{}, context, bValid );
     }

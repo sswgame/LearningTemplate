@@ -33,7 +33,7 @@ namespace
         sw::XMLDocument doc;
         if ( doc.parse( text ) == false )
             return false;
-        for ( sw::XMLNode item = doc.getRoot( "MaterialDef" ).findChild( "_properties" ).findChild( "item" ); item; item = item.findNextSibling( "item" ) )
+        for ( const sw::XMLNode item : doc.getRoot( "MaterialDef" ).findChild( "_properties" ).children( "item" ) )
         {
             sw::MaterialProperty prop{};
             if ( sw::MaterialXML::parsePropertyNode( item, prop ) == false )

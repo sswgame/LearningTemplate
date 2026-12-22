@@ -80,7 +80,7 @@ namespace sw
                     vector<uint8> bytes;
                     if ( mount.cookCulture( desc, AssetID{ projectID }, culture, bytes ) == false )
                         return CookOutputResult::Failed;
-                    const bool bWritten = FileUtil::writeFile( outputPath, bytes.data(), bytes.size() ).has_value();
+                    const bool bWritten = FileUtil::writeFile( outputPath, bytes ).has_value();
                     if ( bWritten == false )
                     {
                         SW_LOG_ERROR_ID( "LocalizationCooker.CouldNotWrite", "Localization cook could not write '%#'", outputPath.str() );

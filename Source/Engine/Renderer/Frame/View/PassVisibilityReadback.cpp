@@ -78,7 +78,7 @@ namespace sw
         if ( ( drawnMask & meta._hiddenMask ) != 0 )
             _hiddenDrawnFrames.add();
         _bHasResult = SW_TRUE;
-        CullStats stats{};
+        RenderCullStats stats{};
         stats._visibleInstances   = visibleInstances;
         stats._candidateInstances = meta._candidateInstances;
         stats._batchCount         = meta._batchCount;
@@ -95,7 +95,7 @@ namespace sw
         publishStats( stats );
     }
 
-    void PassVisibilityReadback::publishStats( const CullStats& stats )
+    void PassVisibilityReadback::publishStats( const RenderCullStats& stats )
     {
         // 만든 스레드와 쓰는 스레드(렌더 스레드)가 달라 여러 쓰기 칸으로 둔다. 마지막 통계가 남아야 해서 겹치면 기다려 쓴다.
         _stats.writeRetrying( stats );
@@ -146,7 +146,7 @@ namespace sw
         _readback.shutdown();
         _bHasResult = SW_FALSE;
         _hiddenMask = 0;
-        publishStats( CullStats{} );
+        publishStats( RenderCullStats{} );
     }
 
     uint8 PassVisibilityReadback::computeHiddenMask( const GPUScene& gpuScene, const Frustum& frustum, uint64 frameNumber, uint32 holdFrames )
@@ -178,10 +178,10 @@ namespace sw
         return _hiddenMask;
     }
 
-    PassVisibilityReadback::CullStats PassVisibilityReadback::getCullStats() const
+    RenderCullStats PassVisibilityReadback::getCullStats() const
     {
         // 칸마다 따로 읽으면 다른 프레임의 보인 수 · 후보 수 · 나눈 수가 섞인다. 한 번에 쓴 한 벌만 받고, 쓰기와 겹치면 끝나기를 기다린다(첫 값은 빈 통계다).
-        CullStats stats{};
+        RenderCullStats stats{};
         _stats.readWaiting( stats );
         return stats;
     }

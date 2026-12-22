@@ -1226,8 +1226,7 @@ namespace sw
                 return false;
             for ( const utf8 letter : fieldName.substr( prefixSize ) )
             {
-                const bool bDigit = '0' <= letter && letter <= '9';
-                if ( bDigit == false )
+                if ( CharUtil::isDigit( letter ) == false )
                     return false;
             }
             return true;

@@ -22,6 +22,7 @@
 #include "Engine/Serialization/Inherit/DataInheritance.h"
 #include "Engine/Serialization/Inherit/DataInheritanceSchemaRegistry.h"
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
+#include "Engine/Serialization/XML/ReflectedXMLFile.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 namespace sw
@@ -444,7 +445,7 @@ namespace sw
 
     bool Skeleton::saveToFile( const AbsolutePath& absPath ) const
     {
-        return AssetComposer::saveText( absPath, AssetSaveText::makeComplete( toXML() ) ); // 칸을 빼지 않고 쓴다
+        return ReflectedXMLFile::saveCompleteText( absPath, toXML() );
     }
 } // namespace sw
 

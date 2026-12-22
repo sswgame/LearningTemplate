@@ -308,7 +308,7 @@ namespace sw
         makeBytes( bytes );
         if ( bytes.empty() )
             return false; // 쓸 수 없는 에셋이다(`makeBytes` 가 까닭을 남겼다)
-        return FileUtil::writeFile( absPath, bytes.data(), bytes.size() ).has_value();
+        return FileUtil::writeFile( absPath, bytes ).has_value();
     }
 
     bool FractureAsset::loadFromAsset( const AssetID& assetID )

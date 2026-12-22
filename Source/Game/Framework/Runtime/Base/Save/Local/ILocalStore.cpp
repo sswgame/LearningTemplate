@@ -12,9 +12,7 @@ namespace sw
         {
             static bool isSlotCharacter( utf8 character )
             {
-                const bool bLower = 'a' <= character && character <= 'z';
-                const bool bDigit = '0' <= character && character <= '9';
-                return bLower || bDigit || character == '_' || character == '.' || character == '-';
+                return CharUtil::isLower( character ) || CharUtil::isDigit( character ) || CharUtil::isAnyOf( character, "_.-" );
             }
 
             /** @brief 마디 하나 — 비지 않고, `.` 으로 시작하지 않고(`..` · 숨은 파일), 허용 글자만. */

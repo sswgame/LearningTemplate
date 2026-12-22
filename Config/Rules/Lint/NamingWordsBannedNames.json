@@ -9003,6 +9003,7 @@
     "setLeft": "uniqueLeft — 집합 접두어는 unique 다(NamingCpp 포인터와 컨테이너 표)",
     "setRight": "uniqueRight — 집합 접두어는 unique 다(NamingCpp 포인터와 컨테이너 표)",
     "ReflectionMetadataBox": "ReflectMetadataBox — 헤더 이름은 ReflectMetadataBox.h 다",
+    "RenderCullCounters": "RenderCullStats — 컬링 통계 형식은 하나다(`OcclusionTileSnapshot.h`, 렌더러 · 에디터 공용)",
     "~": "끝 표지 — 이 줄은 늘 맨 끝에 둔다. 새 줄은 이 위에 쉼표와 함께 더한다(갈래 둘이 끝 줄을 따로 더하면 병합이 쉼표 없이 이어 붙여 표가 깨졌다)"
   }
 }

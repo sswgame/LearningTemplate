@@ -104,7 +104,7 @@ namespace sw
         writer.writePod( header );
         writer.writePod( dxt10 );
         writer.writeBytes( payload.data(), payload.size() );
-        if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
+        if ( FileUtil::writeFile( path, bytes ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ImageFileWriter.FailedWriteDDS", "Failed to write DDS '%#'", path.c_str() );
             return false;
@@ -163,7 +163,7 @@ namespace sw
         encodePNGRGBA8( rgbaBytes, width, height, bytes );
         if ( bytes.empty() )
             return false;
-        if ( FileUtil::writeFile( path, bytes.data(), bytes.size() ).has_value() == false )
+        if ( FileUtil::writeFile( path, bytes ).has_value() == false )
         {
             SW_LOG_ERROR_ID( "ImageFileWriter.FailedWritePNG", "Failed to write PNG '%#'", path.c_str() );
             return false;

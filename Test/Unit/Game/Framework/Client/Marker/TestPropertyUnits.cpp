@@ -33,7 +33,7 @@ namespace
             {
                 if ( sw::StringUtil::equals( text.substr( at, word.size() ), word, sw::TextCase::IgnoreCase ) == false )
                     continue;
-                const bool bWordStart = at == 0 || text[at - 1] == '_' || ( 'A' <= text[at] && text[at] <= 'Z' );
+                const bool bWordStart = at == 0 || text[at - 1] == '_' || sw::CharUtil::isUpper( text[at] );
                 if ( bWordStart )
                     return true;
             }
