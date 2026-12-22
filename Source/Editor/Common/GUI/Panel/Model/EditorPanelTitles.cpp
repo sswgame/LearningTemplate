@@ -12,8 +12,6 @@
 #include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/XML/ReflectedXMLFile.h"
 
-#include <algorithm>
-
 namespace sw::editor
 {
     namespace
@@ -49,10 +47,8 @@ namespace sw::editor
                 state._revision = revision;
                 state._bLoaded  = SW_TRUE;
             }
-            const string_view        title   = pTitle;
-            const auto               itFound = std::lower_bound( state._listRow.begin(), state._listRow.end(), title, []( const EditorPanelTitles& row, string_view key )
-                          { return string_view( row._title ) < key; } );
-            const EditorPanelTitles* pRow    = itFound != state._listRow.end() && string_view( itFound->_title ) == title ? &*itFound : nullptr;
+            const string_view        title = pTitle;
+            const EditorPanelTitles* pRow  = VectorUtil::findSortedBy<&EditorPanelTitles::_title>( state._listRow, title );
             if ( pRow == nullptr && VectorUtil::addUnique( state._listReported, title ) )
                 SW_LOG_ERROR_ID( "EditorPanel.NoName", "Panel '%#' has no row in %# - its tab shows the title", pTitle, editor::getSubsystem<const EditorDefaultAssets>()._panelNames.get() );
             return pRow;

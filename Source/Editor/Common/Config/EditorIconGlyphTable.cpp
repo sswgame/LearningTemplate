@@ -63,8 +63,7 @@ namespace sw::editor
             listCodepoint.push_back( codepoint );
             string glyph;
             StringUtil::appendUTF8( glyph, codepoint );
-            _listGlyphUTF8.push_back( std::move( glyph ) );
-            _listNameKey.emplace_back( string_view{ icon._name } );
+            _mapGlyph.emplace( hashed_string{ string_view{ icon._name } }, std::move( glyph ) );
         }
         if ( VectorUtil::findBy<&EditorIconGlyph::_name>( _listIcon, string_view{ kMissingIconName } ) == nullptr )
         {
@@ -89,12 +88,8 @@ namespace sw::editor
 
     const utf8* EditorIconGlyphTable::findGlyph( const hashed_string& name ) const
     {
-        for ( size_t index = 0; index < _listNameKey.size(); ++index )
-        {
-            if ( _listNameKey[index] == name )
-                return _listGlyphUTF8[index].c_str();
-        }
-        return nullptr;
+        const auto itFound = _mapGlyph.find( name );
+        return itFound != _mapGlyph.end() ? itFound->second.c_str() : nullptr;
     }
 
     const EditorComponentIconTable& EditorIconGlyphTable::getComponentIconTable()

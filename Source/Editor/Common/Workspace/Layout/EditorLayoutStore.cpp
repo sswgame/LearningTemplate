@@ -3,6 +3,7 @@
 #include "Editor/Common/Workspace/Layout/EditorLayoutStore.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
@@ -16,7 +17,7 @@ namespace sw::editor
     {
         bool isAllowedChar( utf8 ch )
         {
-            return ( 'a' <= ch && ch <= 'z' ) || ( 'A' <= ch && ch <= 'Z' ) || ( '0' <= ch && ch <= '9' ) || ch == ' ' || ch == '_' || ch == '-';
+            return CharUtil::isIdentifierChar( ch ) || CharUtil::isAnyOf( ch, " -" );
         }
     } // namespace
 } // namespace sw::editor

@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
+#include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
 #include "Core/String/Name/hashed_string.h"
 
@@ -76,10 +77,9 @@ namespace sw::editor
         static const utf8* findGlyphByName( EditorIconName name ) { return findGlyphByName( name.c_str() ); }
 
     private:
-        vector<hashed_string> _listNameKey;    ///< `_listIcon` 과 같은 순서의 이름 키(읽을 때 만든다)
-        vector<string>        _listGlyphUTF8;  ///< `_listIcon` 과 같은 순서의 글리프(읽을 때 만든다)
-        vector<uint16>        _listGlyphRange; ///< 읽을 때 만든다
-        vector<hashed_string> _listReported;   ///< 표에 없다고 이미 알린 이름(`findPublishedGlyph` — 이름마다 한 번). 그리기 스레드 하나가 쓴다
+        unordered_map<hashed_string, string> _mapGlyph;       ///< 이름 → 글리프(UTF-8, 읽을 때 만든다). 아이콘을 그릴 때마다 찾는다
+        vector<uint16>                       _listGlyphRange; ///< 읽을 때 만든다
+        vector<hashed_string>                _listReported;   ///< 표에 없다고 이미 알린 이름(`findPublishedGlyph` — 이름마다 한 번). 그리기 스레드 하나가 쓴다
     };
 } // namespace sw::editor
 
