@@ -2542,7 +2542,7 @@ namespace sw
         if ( bindForDraw( context, batchPSO, headBinding._materialCb, pEmulatedTextureSRV ) == false )
             return false;
         // 렌더링 런타임 디버그(주 시점만 — 렌더 타깃 창이 보는 풀): 프레임 디버거의 멈춤 지점 뒤 드로우는 내지 않고, 통계는 삼각형 상한(GPU 컬링 전)을 센다.
-        // 배포에서는 기록을 켜는 `beginFrame` 호출(`FrameRenderer::processRenderPacket`)이 빠져 `isRecording` 이 늘 거짓이다.
+        // 배포에서는 기록을 켜는 `beginFrame` 호출(`FrameRenderer::drawPacket`)이 빠져 `isRecording` 이 늘 거짓이다.
         RenderDebugRegistrySubsystem* const pDebug     = _state._pRenderDebug;
         const bool                          bRecording = pDebug != nullptr && pDebug->isRecording();
         if ( bRecording && isRenderingExtraView() == false )

@@ -41,6 +41,27 @@ namespace sw
         MSDFEdgeKind _kind{ MSDFEdgeKind::Linear };
         uint8        _channels{ MSDFChannel::kWhite }; ///< `MSDFChannel` 비트입니다(`colorEdges` 가 정한다).
         float2       _arrPoint[4]{};
+
+        /** @brief 종류 @p kind 의 간선이 쓰는 `_arrPoint` 의 점 수입니다. */
+        static constexpr uint32 getPointCount( MSDFEdgeKind kind )
+        {
+            switch ( kind )
+            {
+                case MSDFEdgeKind::Linear:
+                {
+                    return 2;
+                }
+                case MSDFEdgeKind::Quadratic:
+                {
+                    return 3;
+                }
+                case MSDFEdgeKind::Cubic:
+                {
+                    return 4;
+                }
+            }
+            return 2;
+        }
     };
 } // namespace sw
 

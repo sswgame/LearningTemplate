@@ -30,8 +30,6 @@ namespace sw
         , _fallbackFace{ kInvalidFontFaceID }
         , _kanaFace{ kInvalidFontFaceID }
         , _pixelSize{ 0 }
-        , _ascent{ 0 }
-        , _lineHeight{ 0 }
         , _mapGlyph{}
         , _systemFontLocator{}
     {
@@ -88,17 +86,6 @@ namespace sw
         _kanaFace     = openFirstFace( SystemFontCandidates::kJapanese );
         if ( _fallbackFace == kInvalidFontFaceID && _kanaFace == kInvalidFontFaceID )
             SW_LOG_INFO_ID( "WaylandTextPainter.WaylandTextNoKorean", "Wayland text: no Korean/Japanese font was found - those letters are skipped" );
-
-        FontFaceMetrics metrics{};
-        if ( _pRasterizer->findFaceMetrics( _latinFace, metrics ) == false )
-        {
-            SW_LOG_ERROR_ID( "WaylandTextPainter.WaylandTextLatinFont", "Wayland text: the Latin font has no metrics" );
-            return false;
-        }
-        const float32 size  = static_cast<float32>( pixelSize );
-        _ascent             = MathUtil::roundToInt<int32>( metrics._ascender * size );
-        const int32 descent = MathUtil::roundToInt<int32>( -metrics._descender * size );
-        _lineHeight         = _ascent + descent + 2;
         return true;
     }
 

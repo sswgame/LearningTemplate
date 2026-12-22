@@ -24,8 +24,6 @@ namespace sw
             static constexpr uint32 kWmBaseVersion     = 1;
             /** @brief 첫 configure 를 기다리는 시한입니다. 컴포지터가 멎으면 기동이 영영 서지 않게 끊는다. 스플래시 준비 시한(`ISplashBackend::kStartupTimeout`)보다 짧아야 스플래시가 이 오류를 먼저 남긴다. */
             static constexpr Duration kFirstConfigureTimeout = Duration::fromSeconds( 5 );
-            /** @brief libwayland 의 dispatch · read 함수가 연결 오류를 알리는 값입니다. */
-            static constexpr int32 kDispatchFailed = -1;
 
             static void onRegistryGlobal( void* pData, wl_registry* pRegistry, uint32 name, const utf8* pInterface, uint32 version )
             {
@@ -145,7 +143,7 @@ namespace sw
         {
             while ( wl_display_prepare_read( _pDisplay ) != 0 )
             {
-                if ( wl_display_dispatch_pending( _pDisplay ) == Internal::kDispatchFailed )
+                if ( wl_display_dispatch_pending( _pDisplay ) == kDispatchFailed )
                     return false;
             }
             if ( _bConfigured )
@@ -164,7 +162,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "WaylandShell.FirstConfigureTimedOut", "Wayland: the compositor did not configure the window within %# ms", Internal::kFirstConfigureTimeout.toMilliseconds() );
                 return false;
             }
-            if ( wl_display_read_events( _pDisplay ) == Internal::kDispatchFailed || wl_display_dispatch_pending( _pDisplay ) == Internal::kDispatchFailed )
+            if ( wl_display_read_events( _pDisplay ) == kDispatchFailed || wl_display_dispatch_pending( _pDisplay ) == kDispatchFailed )
                 return false;
         }
         return true;
@@ -183,7 +181,7 @@ namespace sw
             (void)wl_display_read_events( _pDisplay ); // 실패는 다음 dispatch 가 -1 로 알린다
         else
             wl_display_cancel_read( _pDisplay );
-        return wl_display_dispatch_pending( _pDisplay ) != -1;
+        return wl_display_dispatch_pending( _pDisplay ) != kDispatchFailed;
     }
 
     void WaylandShell::releaseShell()

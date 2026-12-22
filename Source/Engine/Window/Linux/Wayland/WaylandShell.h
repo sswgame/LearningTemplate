@@ -29,6 +29,8 @@ namespace sw
         using GlobalFunction = void ( * )( WaylandShell& shell, wl_registry* pRegistry, uint32 name, const utf8* pInterface, uint32 version );
         /** @brief 전역이 사라졌다는 알림입니다(모니터를 뺐다). */
         using GlobalRemoveFunction = void ( * )( WaylandShell& shell, uint32 name );
+        /** @brief libwayland 의 dispatch · read 함수가 연결 오류를 알리는 값입니다. */
+        static constexpr int32 kDispatchFailed = -1;
 
         wl_display*          _pDisplay{ nullptr };
         wl_registry*         _pRegistry{ nullptr };

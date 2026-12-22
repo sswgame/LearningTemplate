@@ -84,7 +84,7 @@ namespace sw
 {
     void GPUScene::clear()
     {
-        // 스냅샷이 든 소유(메시 · 머티리얼 · 인스턴스)를 여기서 놓는다. 디바이스보다 먼저 불러야 한다(Graphics/README "소유와 수명" 4).
+        // 스냅샷이 든 소유(메시 · 머티리얼 · 인스턴스)를 여기서 놓는다. 디바이스보다 먼저 불러야 한다.
         _snapshot = GPUSceneSnapshot{};
         resetBatchBindings();
         _listMultiPassSortBatch.clear();
