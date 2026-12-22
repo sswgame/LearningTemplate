@@ -138,7 +138,9 @@ SW_TEST_CASE( SkyLightTest, OutOfRangeConfigIsRejected )
     SkyLightCache cache;
     SW_EXPECT_LOG( "SkyLight.FilterFailed" );
     SW_EXPECT_NULL( cache.update( &sky, config ) );
+    SW_EXPECT_NULL( cache.update( &sky, config ) ); // 같은 실패는 다시 거르지 않는다
     SW_EXPECT_EQUAL( 0u, cache.getRevision() );
+    SW_EXPECT_NOT_NULL( cache.update( &sky, Util::makeConfig() ) ); // 설정을 고치면 그 프레임에 거른다
 }
 
 /** @brief [SkyLightTest] 하늘이 없으면 스카이 라이트도 없고, 하늘이 생긴 프레임에 바로 거르며, 하늘이 그대로면 다시 거르지 않는다(구름만 바뀌어도 그대로다) */

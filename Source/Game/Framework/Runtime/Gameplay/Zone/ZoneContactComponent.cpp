@@ -204,10 +204,9 @@ namespace sw
             addContact( listContact, *pTable, contact );
         }
         // 잠김: 발이 물 · 용암 호수의 수면 아래면 그 액체의 종류다. 잠긴 비율은 깊이 ÷ 키.
-        const WaterBodyComponent* pWater      = WaterBodyComponent::findWaterAt( manager, feet._x, feet._z );
-        float32                   depth       = 0.0f;
-        const bool                bUnderwater = pWater != nullptr && pWater->isUnderwater( feet, depth );
-        if ( bUnderwater && depth > 0.0f )
+        float32                   depth  = 0.0f;
+        const WaterBodyComponent* pWater = WaterBodyComponent::findUnderwaterAt( manager, feet, depth );
+        if ( pWater != nullptr )
         {
             ContactRecord contact;
             contact._kind      = pWater->getSurfaceKind().empty() ? pTable->_waterKind : pWater->getSurfaceKind();

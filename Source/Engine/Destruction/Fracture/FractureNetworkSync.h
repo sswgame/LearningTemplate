@@ -55,6 +55,8 @@ namespace sw
         static constexpr size_t kMaxPendingDamage = 1024;
         /** @brief 쌓아 둘 수 있는 자세 목표 수입니다. 목표는 그룹마다 하나라 그룹 수 상한(조각 수 상한 `FractureSettings::kMaxPieceCount`)과 같다. 넘으면 꾸민 그룹 번호다. */
         static constexpr size_t kMaxDriveTargets = 4096;
+        /** @brief 사건 기록(`DestructionEventLog`)이 드는 최대 사건 수입니다. 차면 앞 절반을 버린다 — 못 받은 쪽은 해시 대조 뒤의 스냅샷이 바로잡는다. */
+        static constexpr size_t kMaxLoggedEvents = 1024;
 
         FractureNetworkSync();
 
@@ -75,7 +77,8 @@ namespace sw
         static void writeSnapshot( const vector<uint8>& stateBytes, const vector<FractureGroupPose>& listPose, vector<uint8>& outBytes );
         /**
          * @brief `writeSnapshot` 이 쓴 바이트를 읽습니다. 구조 상태 바이트는 해석하지 않고 그대로 돌려줍니다(그래프에 맞는지는 부르는 쪽이 봅니다).
-         * @return 머리의 표 · 판이 다르거나 · 구조 상태 바이트가 없거나 잘렸거나 · 그룹 자세가 잘렸거나 · 그룹 회전이 단위 사원수가 아니면(`MathUtil::kCoarseEpsilon`) `Invalid` 입니다.
+         * @return 머리의 표 · 판이 다르거나 · 구조 상태 바이트가 없거나 잘렸거나 · 그룹 자세가 잘렸거나 ·
+         *         자세가 `kMaxDriveTargets` 개를 넘거나 · 그룹 번호가 오름차순이 아니거나 · 그룹 회전이 단위 사원수가 아니면(`MathUtil::kCoarseEpsilon`) `Invalid` 입니다.
          *         어느 부분에서 졌는지는 @p outStateBytes 가 말한다: 비었으면 머리 · 상태 바이트, 남았으면 자세다(그때 @p outListPose 는 비운다).
          */
         [[nodiscard]] static ReadResult readSnapshot( const vector<uint8>& bytes, vector<uint8>& outStateBytes, vector<FractureGroupPose>& outListPose );

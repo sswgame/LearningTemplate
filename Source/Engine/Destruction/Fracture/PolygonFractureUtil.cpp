@@ -2,6 +2,7 @@
 
 #include "Engine/Destruction/Fracture/PolygonFractureUtil.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/Container/pair.h"
@@ -328,7 +329,10 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "too many pieces, slices or cluster levels (FractureSettings::kMaxPieceCount, kMaxLevelCount)" } );
         vector<float2> listShape( listBorder.begin(), listBorder.end() );
         float2         centroid{};
-        if ( listShape.size() < 3 || computeArea( listShape, centroid ) <= 0.0f )
+        const bool     bNonFinitePoint = ContainerUtil::containsIf( listShape, []( const float2& point )
+            { return MathUtil::isFinite( point._x ) == false || MathUtil::isFinite( point._y ) == false; } );
+        const bool     bBadOutline     = listShape.size() < 3 || bNonFinitePoint;
+        if ( bBadOutline || ( computeArea( listShape, centroid ) > 0.0f ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the outline needs at least three points and an area" } );
         vector<uint32> listOrder( listShape.size() );
         for ( uint32 index = 0; index < static_cast<uint32>( listOrder.size() ); ++index )

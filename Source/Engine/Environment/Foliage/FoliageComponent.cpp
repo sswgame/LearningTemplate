@@ -2,6 +2,8 @@
 
 #include "Engine/Environment/Foliage/FoliageComponent.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Container/map.h"
 #include "Core/Hash/Hash.h"
 #include "Core/Math/AABB.h"
@@ -31,6 +33,7 @@
 #include "Engine/Physics/Wind/WindComponent.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/XMLSerializer.h"
 #include "Engine/Visual/MeshInstanceBatch.h"
 #include "Engine/Visual/MeshLODSettings.h"
 
@@ -71,6 +74,22 @@ namespace sw
 
             /** @brief 항목 @p world 의 식물 키입니다. 흔들림이 다 차는 높이에 위 축 길이(크기 배율)를 곱한다. */
             static float32 computePlantHeight( const FoliageLayer& layer, const float4x4& world ) { return layer._swayHeight * float3{ world._21, world._22, world._23 }.getLength(); }
+
+            /**
+             * @brief 레이어의 배치에 닿는 칸들을 글로 냅니다. 값만 실으면 되는 칸을 기본값으로 맞춰 직렬화하므로, 새로 더한 칸은 저절로 "바뀌면 다시 짓기" 가 된다.
+             */
+            static string makeShapeKey( const FoliageLayer& layer )
+            {
+                const FoliageLayer defaultLayer{};
+                FoliageLayer       shape = layer;
+                shape._name              = defaultLayer._name;
+                shape._tint              = defaultLayer._tint;
+                shape._fadeStart         = defaultLayer._fadeStart;
+                shape._fadeEnd           = defaultLayer._fadeEnd;
+                shape._windResponse      = defaultLayer._windResponse;
+                shape._bendStrength      = defaultLayer._bendStrength;
+                return XMLSerializer::serialize( &shape, *FoliageLayer::StaticType() );
+            }
 
             /** @brief 레이어 메시들의 비중(배치의 항목 비중)입니다. */
             static vector<float32> makeMeshWeights( const FoliageLayer& layer )
@@ -241,6 +260,7 @@ namespace sw
         : _listCell{}
         , _listLayerMaterial{}
         , _listLayerCandidate{}
+        , _listBuiltLayerShape{}
         , _listLayerMeshLoad{}
         , _builtRegion{}
         , _pPrimitiveRegistry{ nullptr }
@@ -328,7 +348,48 @@ namespace sw
             markCellsDirty();
             return;
         }
+        // 그리기 깃발은 위에서 실었고 다시 자라는 시간은 벨 때 읽는다.
+        static const hashed_string s_renderFlagsName( "_renderFlags" );
+        static const hashed_string s_regrowName( "_regrow" );
+        static const hashed_string s_layerName( "_listLayer" );
+        if ( propertyName == s_renderFlagsName || propertyName == s_regrowName )
+            return;
+        if ( propertyName == s_layerName && tryApplyLayerValues() )
+            return;
         rebuildFoliage();
+    }
+
+    bool FoliageComponent::tryApplyLayerValues()
+    {
+        if ( _listBuiltLayerShape.size() != _listLayer.size() )
+            return false;
+        for ( size_t layerIndex = 0; layerIndex < _listLayer.size(); ++layerIndex )
+        {
+            if ( FoliageComponentInternal::makeShapeKey( _listLayer[layerIndex] ) != _listBuiltLayerShape[layerIndex] )
+                return false;
+        }
+        // 페이드 · 바람 반응 · 휘는 세기는 `updateView` 가 틱마다 레이어에서 읽는다. 색만 여기서 싣는다. 메시를 기다리는 중이면 다시 짓기가 새 값을 읽는다.
+        const hashed_string tintName( "_tint" );
+        for ( size_t layerIndex = 0; layerIndex < MathUtil::min( _listLayer.size(), _listLayerMaterial.size() ); ++layerIndex )
+        {
+            const float4    tint      = _listLayer[layerIndex]._tint.toLinear();
+            LayerMaterials& materials = _listLayerMaterial[layerIndex];
+            if ( materials._layer != nullptr )
+                materials._layer->setVector( tintName, tint );
+            for ( vector<unique_ptr<EnvironmentMaterial>>& listSection : materials._listMeshSection )
+            {
+                for ( unique_ptr<EnvironmentMaterial>& pSection : listSection )
+                {
+                    pSection->setVector( tintName, tint );
+                }
+            }
+            for ( unique_ptr<EnvironmentMaterial>& pImpostor : materials._listMeshImpostor )
+            {
+                if ( pImpostor != nullptr )
+                    pImpostor->setVector( tintName, tint );
+            }
+        }
+        return true;
     }
 
     void FoliageComponent::onOwnerActiveInHierarchyChanged()
@@ -607,9 +668,14 @@ namespace sw
         SW_PROFILE_SCOPE( "GT.Foliage.rebuild" );
         releaseCells();
         _listLayerCandidate.clear();
+        _listBuiltLayerShape.clear();
         _lastRebuiltBatchCount = 0;
         if ( _pPrimitiveRegistry == nullptr )
             return;
+        for ( const FoliageLayer& layer : _listLayer )
+        {
+            _listBuiltLayerShape.push_back( FoliageComponentInternal::makeShapeKey( layer ) );
+        }
         // 메시는 워커가 읽는다 — 게임 스레드가 디스크를 기다리지 않게 다 올 때까지 셀 없이 두고, 씬 프레임의 도착 단계가 다시 짓는다
         // (언리얼 폴리지 · HISM 도 메시가 스트리밍되기 전에는 그 인스턴스를 그리지 않는다). 셀의 바운드가 메시 반지름을 쓰므로 메시 없이 미리 짓지 않는다.
         _bWaitingForMeshes = requestLayerMeshes() ? SW_FALSE : SW_TRUE;
@@ -820,20 +886,31 @@ namespace sw
         return bNear && center._y + radius >= root._y && center._y - radius <= root._y + height;
     }
 
+    bool FoliageComponent::isCellReached( const Cell& cell, const float3& center, float32 radius )
+    {
+        return ( cell._center - center ).getLength() <= cell._radius + radius;
+    }
+
     void FoliageComponent::applyCuts( Cell& cell ) const
     {
         const FoliageLayer& layer = _listLayer[cell._layerIndex];
         if ( layer._bAllowCut == false )
             return;
-        const float3 origin = getWorldPosition();
+        const float3           origin = getWorldPosition();
+        vector<const CutArea*> listNear;
+        for ( const CutArea& area : _listCutArea )
+        {
+            if ( isCellReached( cell, origin + area._offset, area._radius ) )
+                listNear.push_back( &area );
+        }
         for ( uint32 entry = 0; entry < cell._instanceCount; ++entry )
         {
             const float4x4& world  = cell._listBatch.front()->getEntry( entry )._world;
             const float32   height = FoliageComponentInternal::computePlantHeight( layer, world );
             bool            bCut   = false;
-            for ( const CutArea& area : _listCutArea )
+            for ( const CutArea* pArea : listNear )
             {
-                bCut = bCut || isTouchedByCut( world.getTranslation(), height, origin + area._offset, area._radius );
+                bCut = bCut || isTouchedByCut( world.getTranslation(), height, origin + pArea->_offset, pArea->_radius );
             }
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
             {
@@ -860,7 +937,7 @@ namespace sw
         for ( Cell& cell : _listCell )
         {
             const FoliageLayer& layer  = _listLayer[cell._layerIndex];
-            const bool          bReach = layer._bAllowCut && ( cell._center - center ).getLength() <= cell._radius + radius;
+            const bool          bReach = layer._bAllowCut && isCellReached( cell, center, radius );
             if ( bReach == false )
                 continue;
             for ( uint32 entry = 0; entry < cell._instanceCount; ++entry )
@@ -880,7 +957,13 @@ namespace sw
         }
         // 새로 벤 것이 있는 자리만 적는다 — 같은 자리를 거듭 베어도 목록이 자라지 않는다.
         if ( newlyCutCount > 0 )
-            _listCutArea.push_back( CutArea{ center - getWorldPosition(), radius, _regrow.toSecondsFloat32() } );
+        {
+            const float3 offset = center - getWorldPosition();
+            // 새 구 안에 든 옛 자리는 지운다 — 새 자리가 더 오래 베어 두므로 잃는 것이 없고, 겹쳐 베기로 목록이 자라지 않는다.
+            (void)VectorUtil::removeIf( _listCutArea, [&offset, radius]( const CutArea& area )
+            { return ( area._offset - offset ).getLength() + area._radius <= radius; } );
+            _listCutArea.push_back( CutArea{ offset, radius, _regrow.toSecondsFloat32() } );
+        }
         _cutInstanceCount += newlyCutCount;
         return newlyCutCount;
     }
@@ -916,19 +999,27 @@ namespace sw
     {
         if ( _regrow <= Duration::zero() || _listCutArea.empty() )
             return;
-        size_t keptCount = 0;
+        size_t          keptCount = 0;
+        vector<CutArea> listExpired;
         for ( CutArea& area : _listCutArea )
         {
             area._remaining -= deltaTime;
             if ( area._remaining > 0.0f )
                 _listCutArea[keptCount++] = area;
+            else
+                listExpired.push_back( area );
         }
-        if ( keptCount == _listCutArea.size() )
+        if ( listExpired.empty() )
             return;
         _listCutArea.resize( keptCount );
+        // 만료한 구가 닿는 셀만 다시 맞춘다.
+        const float3 origin = getWorldPosition();
         for ( Cell& cell : _listCell )
         {
-            applyCuts( cell );
+            const bool bReached = ContainerUtil::containsIf( listExpired, [&cell, &origin]( const CutArea& area )
+            { return isCellReached( cell, origin + area._offset, area._radius ); } );
+            if ( bReached )
+                applyCuts( cell );
         }
         countCutInstances();
     }
@@ -1115,19 +1206,6 @@ namespace sw
             for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
             {
                 count += FoliageComponentInternal::countBatchTriangles( *pBatch, cell._instanceCount );
-            }
-        }
-        return count;
-    }
-
-    uint32 FoliageComponent::getVisibleBatchCount() const
-    {
-        uint32 count{ 0 };
-        for ( const Cell& cell : _listCell )
-        {
-            for ( const unique_ptr<MeshInstanceBatch>& pBatch : cell._listBatch )
-            {
-                count += pBatch->isVisible() ? 1u : 0u;
             }
         }
         return count;

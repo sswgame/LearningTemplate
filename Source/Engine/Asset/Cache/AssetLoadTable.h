@@ -240,6 +240,7 @@ namespace sw
         template <typename Func>
         void forEachLive( Func&& func ) const
         {
+            pruneLoadedBytes();
             _table.forEachLive( [&func]( const string& key, const ValueType& value, uint32 referenceCount )
             { func( key, value, kStrong && referenceCount > 0 ? referenceCount - 1 : referenceCount ); } );
         }
@@ -321,10 +322,32 @@ namespace sw
         }
 
     private:
+        /** @brief 놓인 에셋의 바이트 칸을 지웁니다. 약한 표는 놓일 때 알림이 없어 훑을 때(메모리 보고) 치운다. */
+        void pruneLoadedBytes() const
+        {
+            if constexpr ( kMemoryTagScopesEnabled && kStrong == false )
+            {
+                vector<shared_ptr<ValueType>> listAlive; // 잠금 밖에서 놓는다 — 마지막 참조일 수 있다
+                ScopedLock<mutex>             lock{ _loadingMutex };
+                for ( auto it = _mapKeyToLoadedBytes.begin(); it != _mapKeyToLoadedBytes.end(); )
+                {
+                    shared_ptr<ValueType> live = _table.findLive( it->first );
+                    if ( live == nullptr )
+                    {
+                        it = _mapKeyToLoadedBytes.erase( it );
+                        continue;
+                    }
+                    listAlive.push_back( std::move( live ) );
+                    ++it;
+                }
+            }
+        }
+
+    private:
         WeakInternTable<string, ValueType>                              _table;
         mutable mutex                                                   _loadingMutex;
         unordered_map<string, weak_ptr<LoadOperation>> _mapKeyToLoading SW_GUARDED_BY( _loadingMutex ); ///< 읽는 중인 로드(같은 경로의 동시 요청은 같은 로드 작업, 이중 읽기 없음)
-        unordered_map<string, uint64> _mapKeyToLoadedBytes              SW_GUARDED_BY( _loadingMutex ); ///< 키마다 마지막으로 읽으며 남긴 바이트(`findLoadedBytes` — 배포본은 비어 있다)
+        mutable unordered_map<string, uint64> _mapKeyToLoadedBytes      SW_GUARDED_BY( _loadingMutex ); ///< 키마다 마지막으로 읽으며 남긴 바이트(`findLoadedBytes` — 배포본은 비어 있다)
         unordered_map<string, shared_ptr<ValueType>> _mapKeyToHeld      SW_GUARDED_BY( _loadingMutex ); ///< 표가 쥔 값(`AssetRetention::Strong` 만 — 약한 표는 비어 있다)
         atomic<uint32>                                                  _generation;                    ///< `clear` · `erase` 가 올린다. 읽는 사이 바뀌면 결과를 넣지 않는다(`finishLoad`)
         atomic<uint32>                                                  _reloadCount;

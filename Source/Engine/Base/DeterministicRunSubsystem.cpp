@@ -24,7 +24,8 @@ namespace sw
     {
         const uint64 flags = uint64{ _bFinishAssetJobsEachFrame } | ( uint64{ _bWaitForAnimationClips } << 1 ) | ( uint64{ _bFreezeEnvironmentTime } << 2 ) |
                              ( uint64{ _bSkipLoadingScreenMinimum } << 3 ) | ( static_cast<uint64>( static_cast<uint32>( _realTimeFrameRate ) ) << 8 );
-        return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ) );
+        return Hash::compute<HashAlgorithm::Local>( flags, Hash::compute<HashAlgorithm::Local>( _fixedFrameDelta.toNanoseconds() ),
+                                                    Hash::compute<HashAlgorithm::Local>( reinterpret_cast<uintptr_t>( _pClock ) ) );
     }
 
     const DeterministicRunPolicy& engine::getRunPolicy() noexcept

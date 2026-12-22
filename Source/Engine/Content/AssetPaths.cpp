@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/BuildTarget.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/EnumArray.h"
@@ -98,6 +99,7 @@ namespace sw
         mutex                                                 _cacheMutex{};
         uint64 _layoutGeneration                              SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 검색 목록 · 루트 · 마운트가 바뀔 때마다 오른다(`clearPathCache`)
         unordered_map<string, ResolvedEntry> _mapResolvedPath SW_GUARDED_BY( _cacheMutex ){};
+        uint32 _missingEntryCount                             SW_GUARDED_BY( _cacheMutex ){ 0 }; ///< 캐시의 "없음" 칸 수(`kMaxMissingEntries` 까지만 쌓는다)
 
         // --- 경로 표 ---
         /**
@@ -114,6 +116,7 @@ namespace sw
         mutex                                     _diskDomainMutex{};
         vector<MountedDiskDomain> _listDiskDomain SW_GUARDED_BY( _diskDomainMutex ){};
         atomic<uint64>                            _diskDomainGeneration{ 0 }; ///< 붙이고 뗄 때마다 오른다(`getDiskDomainGeneration`)
+        atomic<uint32>                            _diskDomainCount{ 0 };      ///< `_listDiskDomain` 의 크기. 0 이면 id 정규화 · 잠금 없이 "없음" 이다
         DiskDomainUnmountedEvent                  _onDiskDomainUnmounted{};   ///< 떼기 알림(`unmountDiskDomain` 이 잠금 밖에서 부른다)
 
         // --- 쿠킹 세션 ---
@@ -132,6 +135,9 @@ namespace sw
 
             /** @brief 경로 캐시의 할당 태그입니다 — 캐시는 에셋 색인의 몫이라 부르는 쪽(스플래시 · 모듈 · 워커)의 태그가 아니다(재해시가 어디서 일어나든). */
             static constexpr MemoryTag kCacheMemoryTag = MemoryTag::Asset;
+
+            /** @brief "없음" 칸의 상한입니다. 없는 이름은 바깥 글(모드 · 콘솔 · 데이터 오타)이 끝없이 만들 수 있다. 넘으면 기억하지 않고 매번 훑는다. */
+            static constexpr uint32 kMaxMissingEntries = 4096;
 
             /** @brief 지금 경로 표입니다. 한 번 잡아 그 안에서 읽는다(칸마다 다시 잡으면 둘 사이에 표가 바뀔 수 있다). */
             static const AssetPathTable& getTable( const State& state ) { return *state._pCurrentTable.load( std::memory_order_acquire ); }
@@ -287,11 +293,23 @@ namespace sw
                 ScopedLock<mutex>       lock( state._cacheMutex );
                 if ( generation._layoutGeneration != state._layoutGeneration )
                     return;
-                const auto inserted           = state._mapResolvedPath.try_emplace( std::move( cacheKey ) );
-                inserted.first->second._path  = path;
-                inserted.first->second._epoch = selectEpoch( path, generation._creationEpoch, generation._removalEpoch );
-                if ( inserted.second )
+                const bool bMissing = path.empty();
+                auto       it       = state._mapResolvedPath.find( cacheKey );
+                if ( it == state._mapResolvedPath.end() )
+                {
+                    if ( bMissing && state._missingEntryCount >= kMaxMissingEntries )
+                        return;
+                    it = state._mapResolvedPath.try_emplace( std::move( cacheKey ) ).first;
                     stats.addItemCount( 1 );
+                }
+                else if ( it->second._path.empty() )
+                {
+                    --state._missingEntryCount;
+                }
+                it->second._path  = path;
+                it->second._epoch = selectEpoch( path, generation._creationEpoch, generation._removalEpoch );
+                if ( bMissing )
+                    ++state._missingEntryCount;
             }
 
             /**
@@ -310,8 +328,10 @@ namespace sw
             [[nodiscard]] static optional<DomainLocation> findMountedDiskDomain( State& state, string_view lowerRel )
             {
                 // 도메인 이름만인 id(`testproject`)는 그 폴더 자신이다 — 콘텐츠 트리의 도메인(`engine` · `game/<팩>`)이 빈 키로 뿌리를 가리키는 것과 같다.
-                const size_t firstSlash = lowerRel.find( '/' );
-                if ( firstSlash == 0 || lowerRel.empty() )
+                const size_t firstSlash    = lowerRel.find( '/' );
+                const bool   bNoDiskDomain = state._diskDomainCount.load( std::memory_order_acquire ) == 0;
+                const bool   bNoDomainPart = firstSlash == 0 || lowerRel.empty();
+                if ( bNoDiskDomain || bNoDomainPart )
                     return nullopt;
                 const string_view domain = lowerRel.substr( 0, firstSlash );
                 const string      key    = firstSlash == string_view::npos ? string{} : string( lowerRel.substr( firstSlash + 1 ) );
@@ -825,7 +845,7 @@ namespace sw
         if ( bUnder == false )
             return {}; // 콘텐츠 뿌리 밖(Saved · 다른 붙인 디스크 도메인 · 임시 폴더)은 이 규칙이 아니다
         const bool bUppercase = std::any_of( relative.begin(), relative.end(), []( utf8 ch )
-        { return 'A' <= ch && ch <= 'Z'; } );
+        { return CharUtil::isUpper( ch ); } );
         if ( bUppercase )
             return unexpected( Error{ ErrorKind::InvalidArgument, "a new file under Content/ must be lowercase - asset ids are lowercase (name it through toDiskPath / normalizeAssetID)", relative } );
         return {};
@@ -1101,6 +1121,7 @@ namespace sw
             if ( bConflict == false )
             {
                 state._listDiskDomain.push_back( MountedDiskDomain{ domain, folder } );
+                state._diskDomainCount.store( static_cast<uint32>( state._listDiskDomain.size() ), std::memory_order_release );
                 state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
             }
         }
@@ -1125,6 +1146,7 @@ namespace sw
                 if ( it->_domain == domain )
                 {
                     state._listDiskDomain.erase( it );
+                    state._diskDomainCount.store( static_cast<uint32>( state._listDiskDomain.size() ), std::memory_order_release );
                     state._diskDomainGeneration.fetch_add( 1, std::memory_order_release );
                     bFound = true;
                     break;
@@ -1149,7 +1171,8 @@ namespace sw
     bool AssetPaths::isMountedDiskDomainID( string_view assetID ) const
     {
         // 원본 뿌리(`raw`)도 붙여 두지만 콘텐츠라 낱개 파일 정책을 따르고 에셋 색인에 든다. 디스크만 보는 도메인으로 치면 배포본 판정이 이 뿌리를 팩 밖 자리로 읽는다.
-        if ( AssetPathsRootInternal::findRootRow( assetID ) != nullptr )
+        const bool bNoDiskDomain = _pState->_diskDomainCount.load( std::memory_order_acquire ) == 0;
+        if ( bNoDiskDomain || AssetPathsRootInternal::findRootRow( assetID ) != nullptr )
             return false;
         return assetID.empty() == false && PathText::isAbsolutePath( assetID ) == false &&
                AssetPathsInternal::findMountedDiskDomain( *_pState, PathText::normalizePath( assetID ).str() ).has_value();
@@ -1223,7 +1246,8 @@ namespace sw
         ++state._layoutGeneration;
         stats.addItemCount( -static_cast<int64>( state._mapResolvedPath.size() ) );
         stats.recordClear();
-        state._mapResolvedPath = unordered_map<string, ResolvedEntry>{};
+        state._mapResolvedPath   = unordered_map<string, ResolvedEntry>{};
+        state._missingEntryCount = 0;
     }
 
     void AssetPaths::setHostTarget( BuildTarget target )

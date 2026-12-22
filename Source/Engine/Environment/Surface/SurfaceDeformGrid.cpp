@@ -2,6 +2,7 @@
 
 #include "Engine/Environment/Surface/SurfaceDeformGrid.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/SpinLock.h"
 #include "Core/Container/span.h"
@@ -21,8 +22,8 @@ namespace sw
             static constexpr float32 kTexelMax = 255.0f;
             /** @brief 젖은 자국 가장자리에서 젖음이 0 으로 줄어드는 폭(타원 안쪽 비율) — 칸 경계가 계단으로 보이지 않게. */
             static constexpr float32 kWetPrintEdgeFade = 0.3f;
-            /** @brief 메우기를 작업으로 나눌 행 묶음의 문턱입니다 — 발자국 몇 개(작은 사각형)는 나누지 않는다. */
-            static constexpr uint32 kParallelRowCount = 32;
+            /** @brief 메우기를 작업으로 나눌 타일 행 수의 문턱입니다 — 발자국 몇 개(작은 사각형)는 나누지 않는다. */
+            static constexpr uint32 kParallelTileRowCount = 2;
         };
     } // namespace
 
@@ -32,11 +33,14 @@ namespace sw
         TexelRect            _rect{}; ///< 메울 사각형(시작 때의 활성 사각형)
         GridTopology         _grid{};
         float32              _deltaTime{ 0.0f };
+        span<uint8>          _dirtyTile{}; ///< 타일 행 하나는 작업 하나만 쓴다
+        uint32               _tileCount{ 0 };
+        uint32               _firstTileRow{ 0 };
         SpinLock             _lock;
         TexelRect _remaining SW_GUARDED_BY( _lock ){}; ///< 아직 남은 칸의 사각형
 
-        /** @brief 사각형의 행 [@p startRow, @p endRow) 를 메웁니다(워커). */
-        void fillRows( uint32 startRow, uint32 endRow );
+        /** @brief 사각형의 타일 행 [@p startRow, @p endRow)(`_firstTileRow` 기준)를 메웁니다(워커). */
+        void fillTileRows( uint32 startRow, uint32 endRow );
     };
 
     void SurfaceDeformGrid::TexelRect::merge( const TexelRect& other )
@@ -62,7 +66,7 @@ namespace sw
         , _originCellX{ 0 }
         , _originCellZ{ 0 }
         , _activeRect{}
-        , _dirtyRect{}
+        , _listDirtyTile{}
     {
     }
 
@@ -76,7 +80,7 @@ namespace sw
         _originCellX     = toWorldCell( centerX ) - half;
         _originCellZ     = toWorldCell( centerZ ) - half;
         _activeRect      = TexelRect{};
-        _dirtyRect       = TexelRect{ 0, 0, resolution, resolution };
+        _listDirtyTile.assign( static_cast<size_t>( getTileCount() ) * getTileCount(), SW_TRUE );
     }
 
     bool SurfaceDeformGrid::recenter( float32 centerX, float32 centerZ )
@@ -94,7 +98,7 @@ namespace sw
         {
             _listTexel.assign( _listTexel.size(), Texel{} );
             _activeRect = TexelRect{};
-            _dirtyRect  = TexelRect{ 0, 0, _resolution, _resolution };
+            markDirty( TexelRect{ 0, 0, _resolution, _resolution } );
             return true;
         }
         // 새 칸 (x, z) 는 옛 칸 (x + shiftX, z + shiftZ) 다. 사본에서 읽어 겹치는 칸만 옮긴다(움직임은 드물다. 창 너비의 일부만큼 벗어날 때).
@@ -119,7 +123,7 @@ namespace sw
             }
         }
         _activeRect = moved;
-        _dirtyRect  = TexelRect{ 0, 0, _resolution, _resolution };
+        markDirty( TexelRect{ 0, 0, _resolution, _resolution } );
         return true;
     }
 
@@ -158,7 +162,7 @@ namespace sw
         if ( bChange == false )
             return;
         _activeRect.merge( stamped );
-        _dirtyRect.merge( stamped );
+        markDirty( stamped );
     }
 
     SurfaceDeformGrid::TexelRect SurfaceDeformGrid::computeReachRect( float32 centerX, float32 centerZ, float32 reach ) const
@@ -212,7 +216,7 @@ namespace sw
         if ( bChange == false )
             return;
         _activeRect.merge( stamped );
-        _dirtyRect.merge( stamped );
+        markDirty( stamped );
     }
 
     void SurfaceDeformGrid::shiftOrigin( float32 deltaX, float32 deltaZ )
@@ -227,23 +231,28 @@ namespace sw
     {
         if ( deltaTime <= 0.0f || _activeRect.isEmpty() )
             return;
-        // 메운 칸은 지난번 모습과 다르다 — 옛 사각형 전부를 보내고, 아직 남은 칸으로 사각형을 줄인다.
-        _dirtyRect.merge( _activeRect );
+        // 메운 칸은 지난번 모습과 다르다 — 자국이 있는 타일을 보낼 타일로 적고, 아직 남은 칸으로 사각형을 줄인다.
         // 칸은 서로 읽지 않는다 — 행 묶음을 작업 풀이 나눠 돌고, 남은 사각형은 구간마다 모아 합친다(합은 차례와 무관해 결과가 같다).
         FillJob job;
-        job._texel     = span<Texel>( _listTexel );
-        job._rect      = _activeRect;
-        job._grid      = getTopology();
-        job._deltaTime = deltaTime;
-        engine::parallelFor( _activeRect.getHeight(), ParallelSchedule::serialBelow( SurfaceDeformGridInternal::kParallelRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillRows, &job ) );
+        job._texel                = span<Texel>( _listTexel );
+        job._rect                 = _activeRect;
+        job._grid                 = getTopology();
+        job._deltaTime            = deltaTime;
+        job._dirtyTile            = span<uint8>( _listDirtyTile );
+        job._tileCount            = getTileCount();
+        job._firstTileRow         = _activeRect._minZ / kDirtyTileSize;
+        const uint32 tileRowCount = ( _activeRect._maxZ - 1 ) / kDirtyTileSize + 1 - job._firstTileRow;
+        engine::parallelFor( tileRowCount, ParallelSchedule::serialBelow( SurfaceDeformGridInternal::kParallelTileRowCount ), SW_DELEGATE_METHOD( ParallelBlockDelegate, &FillJob::fillTileRows, &job ) );
         ScopedLock<SpinLock> lock{ job._lock };
         _activeRect = job._remaining;
     }
 
-    void SurfaceDeformGrid::FillJob::fillRows( uint32 startRow, uint32 endRow )
+    void SurfaceDeformGrid::FillJob::fillTileRows( uint32 startRow, uint32 endRow )
     {
-        TexelRect remaining;
-        for ( uint32 z = _rect._minZ + startRow; z < _rect._minZ + endRow; ++z )
+        TexelRect    remaining;
+        const uint32 startZ = MathUtil::max( _rect._minZ, ( _firstTileRow + startRow ) * kDirtyTileSize );
+        const uint32 endZ   = MathUtil::min( _rect._maxZ, ( _firstTileRow + endRow ) * kDirtyTileSize );
+        for ( uint32 z = startZ; z < endZ; ++z )
         {
             for ( uint32 x = _rect._minX; x < _rect._maxX; ++x )
             {
@@ -251,15 +260,77 @@ namespace sw
                 const bool bMarked = texel._height != 0.0f || texel._wet > 0.0f;
                 if ( bMarked == false )
                     continue;
-                const float32 step = texel._fillSpeed * _deltaTime;
-                texel._height      = texel._height < 0.0f ? MathUtil::min( texel._height + step, 0.0f ) : MathUtil::max( texel._height - step, 0.0f );
-                texel._wet         = MathUtil::max( texel._wet - texel._drySpeed * _deltaTime, 0.0f );
+                _dirtyTile[( z / kDirtyTileSize ) * _tileCount + x / kDirtyTileSize] = SW_TRUE;
+                const float32 step                                                   = texel._fillSpeed * _deltaTime;
+                texel._height                                                        = texel._height < 0.0f ? MathUtil::min( texel._height + step, 0.0f ) : MathUtil::max( texel._height - step, 0.0f );
+                texel._wet                                                           = MathUtil::max( texel._wet - texel._drySpeed * _deltaTime, 0.0f );
                 if ( texel._height != 0.0f || texel._wet > 0.0f )
                     remaining.merge( TexelRect{ x, z, x + 1, z + 1 } );
             }
         }
         ScopedLock<SpinLock> lock{ _lock };
         _remaining.merge( remaining );
+    }
+
+    void SurfaceDeformGrid::markDirty( const TexelRect& rect )
+    {
+        if ( rect.isEmpty() )
+            return;
+        const uint32 tileCount = getTileCount();
+        for ( uint32 tileZ = rect._minZ / kDirtyTileSize; tileZ <= ( rect._maxZ - 1 ) / kDirtyTileSize; ++tileZ )
+        {
+            for ( uint32 tileX = rect._minX / kDirtyTileSize; tileX <= ( rect._maxX - 1 ) / kDirtyTileSize; ++tileX )
+            {
+                _listDirtyTile[static_cast<size_t>( tileZ ) * tileCount + tileX] = SW_TRUE;
+            }
+        }
+    }
+
+    bool SurfaceDeformGrid::hasDirtyRect() const
+    {
+        return ContainerUtil::containsIf( _listDirtyTile, []( uint8 bDirty )
+        { return bDirty == SW_TRUE; } );
+    }
+
+    void SurfaceDeformGrid::collectDirtyRects( vector<TexelRect>& outListRect ) const
+    {
+        outListRect.clear();
+        const uint32 tileCount = getTileCount();
+        for ( uint32 tileZ = 0; tileZ < tileCount; ++tileZ )
+        {
+            const uint8* const pRow = _listDirtyTile.data() + static_cast<size_t>( tileZ ) * tileCount;
+            for ( uint32 tileX = 0; tileX < tileCount; ++tileX )
+            {
+                if ( pRow[tileX] == SW_FALSE )
+                    continue;
+                const uint32 startX = tileX;
+                while ( tileX + 1 < tileCount && pRow[tileX + 1] == SW_TRUE )
+                {
+                    ++tileX;
+                }
+                const TexelRect rect{ startX * kDirtyTileSize, tileZ * kDirtyTileSize, MathUtil::min( ( tileX + 1 ) * kDirtyTileSize, _resolution ),
+                                      MathUtil::min( ( tileZ + 1 ) * kDirtyTileSize, _resolution ) };
+                // 바로 윗 행의 같은 폭 사각형에 잇는다 — 창을 옮긴 뒤처럼 모두 바뀌면 사각형 하나다.
+                bool bMerged = false;
+                for ( TexelRect& above : outListRect )
+                {
+                    const bool bSameColumns = above._minX == rect._minX && above._maxX == rect._maxX;
+                    if ( bSameColumns && above._maxZ == rect._minZ )
+                    {
+                        above._maxZ = rect._maxZ;
+                        bMerged     = true;
+                        break;
+                    }
+                }
+                if ( bMerged == false )
+                    outListRect.push_back( rect );
+            }
+        }
+    }
+
+    void SurfaceDeformGrid::clearDirtyRect()
+    {
+        _listDirtyTile.assign( _listDirtyTile.size(), SW_FALSE );
     }
 
     bool SurfaceDeformGrid::findIndexAt( float32 x, float32 z, uint32& outIndex ) const

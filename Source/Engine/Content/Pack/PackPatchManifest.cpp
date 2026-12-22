@@ -3,6 +3,7 @@
 #include "Engine/Content/Pack/PackPatchManifest.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Encoding/HexUtil.h"
@@ -35,7 +36,7 @@ namespace sw
                 // 서명한 글은 소문자 하나로 정한다 — 대문자를 받으면 같은 바이트가 두 글로 서명된다.
                 for ( const utf8 letter : text )
                 {
-                    if ( 'A' <= letter && letter <= 'F' )
+                    if ( CharUtil::isLowerHexDigit( letter ) == false )
                     {
                         outBytes.clear();
                         return false;

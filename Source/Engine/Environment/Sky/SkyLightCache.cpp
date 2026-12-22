@@ -2,6 +2,7 @@
 
 #include "Engine/Environment/Sky/SkyLightCache.h"
 
+#include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
 
@@ -15,6 +16,14 @@ namespace sw
         {
             /// @brief 구 전체의 입체각(sr) — SH 투영의 가중치 합이다.
             static constexpr float32 kSphereSolidAngle = 4.0f * MathUtil::kPi;
+
+            /** @brief `SkyLightData::make` 의 성패를 정하는 값들의 해시입니다. 해 · 색은 성패를 바꾸지 않아 뺀다(넣으면 시간대가 흐를 때마다 다시 시도한다). */
+            static uint64 computeFilterKey( const SkyGradient& sky, const SkyLightSettings& config )
+            {
+                Hasher hasher;
+                hasher.add( sky._mode ).add( sky._hdriRadianceMap ).add( config._resolution ).add( config._levelCount ).add( config._filterSampleCount ).add( config._filterMipCount );
+                return hasher.finish();
+            }
         };
     } // namespace
 
@@ -99,7 +108,8 @@ namespace sw
     {
         if ( pSky == nullptr )
         {
-            _bCaptured = SW_FALSE;
+            _bCaptured       = SW_FALSE;
+            _failedFilterKey = 0;
             return nullptr;
         }
         // 처음 보는 하늘 — 스카이 라이트가 없었거나, 다른 하늘 컴포넌트이거나(장면 전환 · 레이어로 갈아 끼움), 거르기 설정(품질 단계)이 바뀌었다. 지난 하늘의 빛을 한 프레임도 쓰지 않는다.
@@ -111,13 +121,21 @@ namespace sw
         const bool bDue = bNewSky || ( _framesSinceCapture >= config._captureIntervalFrames && hasRadianceChanged( *pSky, config ) );
         if ( bDue )
         {
+            const uint64 filterKey = SkyLightInternal::computeFilterKey( *pSky, config );
+            if ( filterKey == _failedFilterKey )
+            {
+                _bCaptured = SW_FALSE;
+                return nullptr;
+            }
             const expected<void> made = SkyLightData::make( *pSky, findHdriRadiance( *pSky ), config, _data );
             if ( made.has_value() == false )
             {
                 SW_LOG_ERROR_ONCE_ID( "SkyLight.FilterFailed", "Sky light could not be filtered (%#) - the scene gets no sky light. Check EngineConfig _render._skyLight", made.error() );
-                _bCaptured = SW_FALSE;
+                _bCaptured       = SW_FALSE;
+                _failedFilterKey = filterKey;
                 return nullptr;
             }
+            _failedFilterKey    = 0;
             _source             = *pSky;
             _filterSampleCount  = config._filterSampleCount;
             _filterMipCount     = config._filterMipCount;

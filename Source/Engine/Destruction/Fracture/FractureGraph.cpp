@@ -378,6 +378,11 @@ namespace sw
         {
             const FractureNode& node      = _listNode[nodeIndex];
             const bool          bLeafSlot = nodeIndex < _leafCount;
+            if ( node._centroid.isFinite() == false || MathUtil::isFinite( node._volume ) == false )
+            {
+                context.addError( "FractureGraph.Invalid", "a node has a non-finite centroid or volume" );
+                return;
+            }
             if ( bLeafSlot != node.isLeaf() )
             {
                 context.addError( "FractureGraph.Invalid", "leaves must be the first nodes" );
@@ -436,7 +441,9 @@ namespace sw
         }
         for ( const FractureLink& link : _listLink )
         {
-            const bool bInvalidLink = link._leafA >= link._leafB || link._leafB >= _leafCount || link._area < 0.0f;
+            const bool bBadPair     = link._leafA >= link._leafB || link._leafB >= _leafCount;
+            const bool bBadArea     = link._area < 0.0f || MathUtil::isFinite( link._area ) == false; // NaN 은 `< 0` 을 지나가 유한 검사가 막는다
+            const bool bInvalidLink = bBadPair || bBadArea;
             if ( bInvalidLink )
             {
                 context.addError( "FractureGraph.Invalid", "bad link" );

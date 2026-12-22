@@ -54,11 +54,6 @@ namespace sw
         _pSceneNavigation->invalidateArea( meshBounds.transformedBy( makeFracturedObjectMatrix() ), true );
     }
 
-    void FractureComponent::setFracturePath( string_view path )
-    {
-        _fracturePath = string{ path };
-    }
-
     string FractureComponent::resolveFracturePath() const
     {
         if ( _fracturePath.empty() == false )

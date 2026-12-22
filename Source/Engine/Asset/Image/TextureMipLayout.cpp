@@ -27,8 +27,9 @@ namespace sw
             return unexpected( Error{ ErrorKind::InvalidArgument, "DDS file size does not match its header" } );
         }
         TextureMipLayout layout;
-        layout._dxgiFormat = info._dxgiFormat;
-        uint64 offset      = info._dataOffset;
+        layout._dxgiFormat   = info._dxgiFormat;
+        layout._bOpaqueAlpha = info._bOpaqueAlpha;
+        uint64 offset        = info._dataOffset;
         for ( uint32 mip = 0; mip < info._mipCount; ++mip )
         {
             // 밉 범위의 크기 칸은 32 비트다. 넘는 밉을 잘라 적으면 범위가 실제 바이트보다 짧아진다.

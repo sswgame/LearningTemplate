@@ -2,6 +2,8 @@
 
 #include "Engine/Environment/Terrain/TerrainColliderComponent.h"
 
+#include "Core/Log/LogOnce.h"
+
 #include "Engine/Environment/Terrain/TerrainComponent.h"
 #include "Engine/Environment/Terrain/TerrainHeightfield.h"
 #include "Engine/Environment/Terrain/TerrainMeshBuilder.h"
@@ -67,12 +69,6 @@ namespace sw
             return true;
         }
     } // namespace
-
-    bool TerrainColliderComponent::makeCollisionMesh( const TerrainHeightfield& heightfield, PhysicsShapeDesc3D& outShape )
-    {
-        const uint32 last = heightfield.isValid() ? heightfield.getResolution() - 1 : 0u;
-        return makeCellMesh( heightfield, 0, 0, last, last, outShape );
-    }
 
     bool TerrainColliderComponent::makeChunkCollisionMesh( const TerrainHeightfield& heightfield, const TerrainChunkLayout& layout, uint32 chunkX, uint32 chunkZ,
                                                            PhysicsShapeDesc3D& outShape )
@@ -167,6 +163,7 @@ namespace sw
             return; // 청크 바디 없이 남는다 — 다음 물리 프레임이 다시 본다(`resolveLayer` 가 알렸다)
         PhysicsBodyDesc3D desc = makeChunkBodyDesc( *layer, heightfield.getOrigin() );
         bool              bBuiltAny{ false };
+        bool              bFailed{ false };
         for ( uint32 chunkIndex = 0; chunkIndex < listGeneration.size(); ++chunkIndex )
         {
             PhysicsBodyHandle& body      = _listBody[chunkIndex];
@@ -196,11 +193,20 @@ namespace sw
                 body = bSolid ? pScene->createBody( desc ) : PhysicsBodyHandle{};
             }
             if ( body.isValid() == false )
+            {
+                if ( bSolid )
+                {
+                    bFailed                          = true;
+                    _listBuiltGeneration[chunkIndex] = 0; // 다음 물리 프레임이 다시 만든다
+                    SW_LOG_ERROR_ONCE_ID( "TerrainColliderComponent.ChunkBodyFailed", "Terrain collider on '%#': chunk %# body could not be created", getOwnerName().c_str(), chunkIndex );
+                }
                 continue;
+            }
             _listTriangleCount[chunkIndex] = static_cast<uint32>( desc._listShape[0]._listIndex.size() / 3 );
             _triangleCount += _listTriangleCount[chunkIndex];
         }
-        if ( bBuiltAny && _triangleCount == 0 )
+        const bool bNoSolidCell = bBuiltAny && _triangleCount == 0;
+        if ( bNoSolidCell && bFailed == false )
             SW_LOG_WARNING_ID( "TerrainColliderComponent.TerrainColliderTerrainNo", "Terrain collider on '%#': the terrain has no solid cells", getOwnerName().c_str() );
     }
 

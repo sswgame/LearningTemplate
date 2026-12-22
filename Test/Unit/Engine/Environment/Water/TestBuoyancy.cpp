@@ -109,4 +109,32 @@ SW_TEST_CASE( BuoyancyTest, CrateFloatsWhereBuoyancyMatchesItsWeight )
     SW_EXPECT_FALSE( pOutside->findSiblingComponent<BuoyancyComponent>()->isInWater() );
 }
 
+/** @brief [BuoyancyTest] 저항 계수가 아주 커도 속도가 뒤집혀 커지지 않고 평형 높이에 멈춘다(저항 충격량 상한) */
+SW_TEST_CASE( BuoyancyTest, HugeDragStaysStable )
+{
+    using Internal = TestBuoyancyInternal;
+    GameObjectManager manager;
+    GameObject*       pLake = manager.createGameObject( hashed_string( "Lake" ) );
+    SW_REQUIRE_NOT_NULL( pLake );
+    WaterBodyComponent* pWater = pLake->addComponent<WaterBodyComponent>();
+    SW_REQUIRE_NOT_NULL( pWater );
+    pWater->setLocalPosition( float3{ 0.0f, 1.0f, 0.0f } );
+    pWater->setSize( float2{ 40.0f, 40.0f } );
+    pWater->setWaves( {} );
+    pWater->setMaterialPath( "guid:1546675df109d0a941207e13ed3a21b6" );
+    pWater->rebuildSurface();
+
+    const float32       halfMass = 0.5f * 1000.0f * 4.0f / 3.0f * MathUtil::kPi * Internal::kRadius * Internal::kRadius * Internal::kRadius;
+    RigidBodyComponent* pBody    = Internal::spawnFloater( manager, "Damped", float3{ 0.0f, 1.3f, 0.0f }, halfMass );
+    SW_REQUIRE_NOT_NULL( pBody );
+    pBody->findSiblingComponent<BuoyancyComponent>()->setLinearDrag( 1.0e7f );
+
+    manager.beginPlay();
+    for ( uint32 frame = 0; frame < 300; ++frame )
+    {
+        manager.update( GameSeconds{ Internal::kFrame } );
+    }
+    SW_EXPECT_NEAR( 1.0f, pBody->getWorldPosition()._y, 0.1f );
+}
+
 SW_TEST_FILE_END()

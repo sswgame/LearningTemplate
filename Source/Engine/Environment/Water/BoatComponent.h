@@ -50,7 +50,7 @@ namespace sw
      *          - 추진: 노 · 엔진은 `_engineThrust × _throttle`, 돛은 겉보기 바람(씬 바람 `WindComponent` − 배 속도)이 선수와 이루는 각의 효율 곡선 × 동압 × 돛 넓이다
      *            (각 0 = 순풍, π = 역풍). 지역 흐름 필드의 바람은 같은 자리에 더한다.
      *          탑승 가속감(좌석 가속도)은 선체 강체의 운동을 읽는 좌석 쪽 일이고, 선원은 움직이는 발판과 같은 길(캐릭터가 디딘 바디의 속도를 싣는다)로 갑판을 걷는다.
-     *          강체가 없거나 동적이 아니면 아무것도 하지 않는다. 단계는 `Joint` — 바디가 만들어진 뒤에 돈다.
+     *          강체가 없거나 동적이 아니면 아무것도 하지 않는다. 단계는 `Character` — 바디가 만들어지고 부력(`Joint`)이 잠긴 폰툰을 센 뒤에 돈다.
      */
     REFLECT( Category = "Vehicle", DisplayName = "Boat", Tooltip = "Rudder, oars/engine, sail and keel drag on the rigid hull of this object (floating comes from Buoyancy)" )
     class SW_API BoatComponent : public PhysicsComponent
@@ -68,9 +68,8 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 이번 PrePhysics 틱의 조타 입력을 넣습니다. 각 값은 -1..1 로 자릅니다. */
-        void                 setHelmInput( const BoatHelmInput& input );
-        const BoatHelmInput& getHelmInput() const { return _input; }
-        const BoatState&     getState() const { return _state; }
+        void             setHelmInput( const BoatHelmInput& input );
+        const BoatState& getState() const { return _state; }
         FUNCTION( Watch = "Boat.ForwardSpeed", Tooltip = "Forward speed (m/s, over ground) of the boat on target" )
         float32 getForwardSpeed() const { return _state._forwardSpeed; }
         FUNCTION( Watch = "Boat.SailForce", Tooltip = "Forward force (N) the sail of the boat on target gave in the last physics step" )
@@ -84,8 +83,6 @@ namespace sw
 
         void setEngineThrust( float32 thrust ) { _engineThrust = thrust; }
         void setSail( float32 area, const FloatCurve& efficiency );
-        void setRudder( float32 maxAngle, float32 force, const float3& localPosition );
-        void setWaterDrag( const float3& drag, float32 yawDrag );
 
         /**
          * @brief 키가 선미에 주는 옆 힘(N)입니다. 물에 대한 앞 속도 @p forwardWaterSpeed 와 조타 각 @p rudderAngle 의 사인에 비례합니다.

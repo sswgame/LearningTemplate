@@ -108,6 +108,31 @@ SW_TEST_CASE( FractureNetworkSyncTest, BrokenSnapshotReportsWhereItFailed )
 }
 
 /**
+ * @brief [FractureNetworkSyncTest] 그룹 번호가 겹치거나 내림차순이거나 0 인 자세, 그룹 수 상한을 넘는 자세 수는 꾸민 바이트라 거절한다(감사 040-5)
+ */
+SW_TEST_CASE( FractureNetworkSyncTest, PoseOrderAndCountAreEnforced )
+{
+    using Internal = TestFractureNetworkSyncInternal;
+    sw::vector<uint8>                 bytes;
+    sw::vector<uint8>                 readStateBytes;
+    sw::vector<sw::FractureGroupPose> listReadPose;
+    const auto                        isRejected = [&]( const sw::vector<sw::FractureGroupPose>& listPose )
+    {
+        sw::FractureNetworkSync::writeSnapshot( Internal::makeStateBytes(), listPose, bytes );
+        return sw::FractureNetworkSync::readSnapshot( bytes, readStateBytes, listReadPose ) == sw::ReadResult::Invalid && listReadPose.empty();
+    };
+    SW_EXPECT_TRUE( isRejected( { Internal::makePose( 3, 1.0f, true ), Internal::makePose( 3, 1.0f, true ) } ) );
+    SW_EXPECT_TRUE( isRejected( { Internal::makePose( 9, 1.0f, true ), Internal::makePose( 3, 1.0f, true ) } ) );
+    SW_EXPECT_TRUE( isRejected( { Internal::makePose( 0, 1.0f, true ) } ) );
+    sw::vector<sw::FractureGroupPose> listTooMany;
+    for ( uint32 groupID = 1; groupID <= static_cast<uint32>( sw::FractureNetworkSync::kMaxDriveTargets ) + 1; ++groupID )
+    {
+        listTooMany.push_back( Internal::makePose( groupID, 1.0f, true ) );
+    }
+    SW_EXPECT_TRUE( isRejected( listTooMany ) );
+}
+
+/**
  * @brief [FractureNetworkSyncTest] 유한해도 단위 사원수가 아닌 그룹 회전((0,0,0,0) · (1000,0,0,0))은 정규화하지 않고 거절한다 — 바디 생성 · 키네마틱 목표가 단위 회전을 가정한다
  */
 SW_TEST_CASE( FractureNetworkSyncTest, NonUnitRotationIsRejected )

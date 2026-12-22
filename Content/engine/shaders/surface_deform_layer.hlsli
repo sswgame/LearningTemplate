@@ -83,7 +83,7 @@ static float SurfaceDeformLayer::computePuddleFill( float2 worldXZ, float wetnes
 
 /**
  * @brief 메시 법선 @p normal 을 변형 높이의 기울기만큼 기울입니다 — 높이장 y = h(x, z) 의 법선은 (-dh/dx, 1, -dh/dz) 쪽이고, 중앙 차분 간격은 텍셀 하나다.
- * @details 층이 없으면 @p normal 그대로다. 텍셀 크기는 창 너비 / 텍스처 한 변이다(C++ SurfaceDeformGrid::getTexelSize 와 같다).
+ * @details 층이 없으면 @p normal 그대로다. 텍셀 크기는 창 너비 / 텍스처 한 변이다(C++ SurfaceDeformGrid 의 칸 크기와 같다).
  */
 static float3 SurfaceDeformLayer::tiltNormal( float3 normal, float2 worldXZ )
 {

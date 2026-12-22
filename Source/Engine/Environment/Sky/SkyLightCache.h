@@ -81,6 +81,7 @@ namespace sw
         uint32                _filterSampleCount{ 0 };  ///< `_data` 를 만든 표본 수(크기 · 단계 수는 `_data._reflection` 이 든다)
         uint32                _filterMipCount{ 0 };     ///< `_data` 를 만든 원본 밉 수 상한
         uint32                _framesSinceCapture{ 0 }; ///< 마지막으로 거른 뒤 지난 `update` 수
+        uint64                _failedFilterKey{ 0 };    ///< 거르기에 실패한 (모드 · HDRI 경로 · 거르기 설정)의 해시. 같으면 다시 거르지 않는다(0 = 없음)
         uint8                 _bCaptured{ SW_FALSE };   ///< `_data` 가 있다
     };
 } // namespace sw

@@ -228,9 +228,13 @@ namespace sw
             _grid.clearDirtyRect();
             return;
         }
-        const SurfaceDeformGrid::TexelRect& dirty = _grid.getDirtyRect();
-        _grid.writeTexels( dirty, _depthRange, _listTexelByte );
-        cache.requestRegionUpdate( _texturePath, dirty._minX, dirty._minZ, dirty.getWidth(), dirty.getHeight(), _listTexelByte );
+        vector<SurfaceDeformGrid::TexelRect> listDirtyRect;
+        _grid.collectDirtyRects( listDirtyRect );
+        for ( const SurfaceDeformGrid::TexelRect& dirty : listDirtyRect )
+        {
+            _grid.writeTexels( dirty, _depthRange, _listTexelByte );
+            cache.requestRegionUpdate( _texturePath, dirty._minX, dirty._minZ, dirty.getWidth(), dirty.getHeight(), _listTexelByte );
+        }
         _grid.clearDirtyRect();
     }
 

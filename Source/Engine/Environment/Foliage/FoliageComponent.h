@@ -198,8 +198,6 @@ namespace sw
 
         /** @brief 인스턴스 배치 수입니다(셀마다 메시 구간 수 — 구간 없는 메시는 하나). */
         uint32 getBatchCount() const;
-        /** @brief 지금 보이는 셀 배치 수입니다. */
-        uint32 getVisibleBatchCount() const;
         /** @brief 지금 보이는 임포스터 배치 수입니다(셀 거리가 레이어의 `_impostorStart` 를 넘은 셀). */
         uint32 getVisibleImpostorBatchCount() const;
         /**
@@ -221,7 +219,6 @@ namespace sw
         /** @brief 레이어 @p layerIndex 입니다(`getLayerCount` 보다 작아야 한다). */
         const FoliageLayer& getLayer( uint32 layerIndex ) const { return _listLayer[layerIndex]; }
         void                setRegionSize( const float2& size ) { _regionSize = size; }
-        void                setCellSize( float32 cellSize ) { _cellSize = cellSize; }
 
         /** @brief 벤 자리 하나입니다. 상태 칸(`_listCutArea`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
         REFLECT()
@@ -277,6 +274,10 @@ namespace sw
             vector<MeshImpostor>                            _listBuiltImpostor;
         };
 
+        /** @brief 구(@p center, @p radius)가 셀 @p cell 의 바운드 구에 닿는지입니다. 벤 자리가 손대는 셀을 이것 하나로 고른다. */
+        static bool isCellReached( const Cell& cell, const float3& center, float32 radius );
+        /** @brief 바뀐 레이어 칸이 배치와 무관한 값(색 · 페이드 · 바람 반응 · 휘는 세기 · 이름)뿐이면 머티리얼에 싣고 true 입니다 — 아니면 다시 지어야 한다. */
+        [[nodiscard]] bool tryApplyLayerValues();
         /** @brief 셀 @p cell 의 항목 보이기를 지금 벤 자리들에 맞춥니다. 새로 만든 셀과 다시 자란 뒤에 부릅니다. */
         void applyCuts( Cell& cell ) const;
         /** @brief 벤 자리의 시간을 흘리고, 다시 자란 자리가 있으면 셀 보이기를 맞춥니다. 자기 배치만 쓰므로 틱에서 부른다. */
@@ -357,6 +358,8 @@ namespace sw
         vector<LayerMaterials> _listLayerMaterial; ///< 레이어마다 하나다(바람 값을 레이어마다 싣는다).
         PROPERTY( Transient )
         vector<vector<PlacementCandidate>> _listLayerCandidate; ///< 레이어마다 후보의 표면 판정(지형 위일 때만, 지형 편집 뒤 부분 계산용)
+        PROPERTY( Transient )
+        vector<string> _listBuiltLayerShape; ///< 지을 때의 레이어마다 배치에 닿는 칸들(직렬화한 글, `tryApplyLayerValues`)
         PROPERTY( Transient )
         vector<vector<MeshHandle>> _listLayerMeshLoad; ///< 레이어마다 메시 로드(레이어의 `_listMesh` 순서, 내장 도형은 빈 핸들). 준비된 메시를 쥐어 다음 짓기가 다시 읽지 않는다
         PROPERTY( Transient )

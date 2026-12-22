@@ -308,7 +308,7 @@ SW_TEST_CASE( WaterTest, IndexedLookupMatchesEachLake )
         SW_EXPECT_TRUE( WaterBodyComponent::findWaterAt( manager, x, z ) == listWater[index] );
         float32 height{ 0.0f };
         float3  flow{};
-        SW_REQUIRE_TRUE( listWater[index]->computeSurfaceAndFlow( x, z, height, flow ) );
+        SW_REQUIRE_TRUE( WaterBodyComponent::findSurfaceAt( manager, x, z, height, flow ) == listWater[index] );
         float32 expectedHeight{ 0.0f };
         float3  expectedFlow{};
         SW_REQUIRE_TRUE( listWater[index]->computeSurfaceHeight( x, z, expectedHeight ) );

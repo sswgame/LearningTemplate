@@ -9,6 +9,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/StdHeaders.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Memory/Memory.h"
 
 namespace sw
@@ -43,6 +44,6 @@ namespace sw
         shared_ptr<const void>            _pParams{};           ///< 값. 놓기는 `release` 만 한다
         const void*                       _pEntry{ nullptr };   ///< 값을 만든 등록 줄(가리키기만 한다)
         const LockedRegistrationListBase* _pEntries{ nullptr }; ///< 줄이 오른 목록(정적 — 목록을 정의한 이미지의 것이라 늘 물을 수 있다)
-        uint32                            _generation{ 0 };     ///< 쥘 때의 세대
+        mutable reflected_atomic<uint32>  _generation{ 0 };     ///< 줄이 있음을 마지막으로 확인한 세대(여러 스레드가 묻는다)
     };
 } // namespace sw

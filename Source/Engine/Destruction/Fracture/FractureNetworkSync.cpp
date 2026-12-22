@@ -81,12 +81,22 @@ namespace sw
             outStateBytes.clear();
             return ReadResult::Invalid;
         }
+        // 그룹마다 하나(상한 `kMaxDriveTargets`)이고 `collectGroupPoses` 는 번호 오름차순으로 쓴다 — 개수가 넘치거나 번호가 겹치거나 순서가 다르면 꾸민 바이트다. 번호 0 도 여기서 걸린다.
         const uint64 poseCount = reader.readVarUint();
+        if ( poseCount > kMaxDriveTargets )
+            return ReadResult::Invalid;
+        uint32 previousGroupID = 0;
         for ( uint64 index = 0; index < poseCount && reader.hasFailed() == false; ++index )
         {
             FractureGroupPose pose;
             pose._groupID = reader.readVarUint<uint32>();
             pose._bGone   = reader.readBits( 1 ) != 0 ? SW_TRUE : SW_FALSE;
+            if ( reader.hasFailed() == false && pose._groupID <= previousGroupID )
+            {
+                outListPose.clear();
+                return ReadResult::Invalid;
+            }
+            previousGroupID = pose._groupID;
             if ( pose._bGone == SW_FALSE )
             {
                 // 유한하지 않은 값은 읽기가 넘침으로 표시한다 — 아래에서 자세가 잘린 것으로 거절된다.

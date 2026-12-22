@@ -171,4 +171,47 @@ SW_TEST_CASE( WriteIDTest, BareDomainIsTheDomainRoot )
     SW_EXPECT_EQUAL( ProcessRoots::get()._content.join( "engine" ).str(), path->str() );
 }
 
+/**
+ * @brief [WriteIDTest] 도메인 가르기가 팩 머리 목록으로 두 마디 도메인을 고르고, 그 밖은 첫 마디를 도메인으로 보는지 검증
+ * @details 음성 대조: 머리 목록 대신 `game` 만 보면 `dlc/winter/…` 가 한 마디 도메인 `dlc` 로 갈린다. 목록에 없는 `game` 은 한 마디 도메인이다(코드가 이름을 알지 않는다).
+ */
+SW_TEST_CASE( WriteIDTest, ParseDomainUsesPackHeadList )
+{
+    const vector<string> listPackDomain{ "game", "dlc" };
+
+    const AssetDomainParts game = AssetPaths::parseDomain( "game/hub/maps/a.scene.xml", listPackDomain );
+    SW_EXPECT_TRUE( game._kind == AssetDomainKind::Pack );
+    SW_EXPECT_TRUE( game._head == "game" );
+    SW_EXPECT_TRUE( game._domain == "game/hub" );
+    SW_EXPECT_TRUE( game._relative == "maps/a.scene.xml" );
+
+    const AssetDomainParts dlc = AssetPaths::parseDomain( "dlc/winter/b.mesh", listPackDomain );
+    SW_EXPECT_TRUE( dlc._kind == AssetDomainKind::Pack );
+    SW_EXPECT_TRUE( dlc._domain == "dlc/winter" );
+    SW_EXPECT_TRUE( dlc._relative == "b.mesh" );
+
+    const AssetDomainParts packOnly = AssetPaths::parseDomain( "game/hub", listPackDomain );
+    SW_EXPECT_TRUE( packOnly._kind == AssetDomainKind::Pack );
+    SW_EXPECT_TRUE( packOnly._domain == "game/hub" );
+    SW_EXPECT_TRUE( packOnly._relative.empty() );
+
+    const AssetDomainParts layer = AssetPaths::parseDomain( "common/prefabs/c.prefab.xml", listPackDomain );
+    SW_EXPECT_TRUE( layer._kind == AssetDomainKind::Layer );
+    SW_EXPECT_TRUE( layer._domain == "common" );
+    SW_EXPECT_TRUE( layer._relative == "prefabs/c.prefab.xml" );
+
+    const AssetDomainParts notListed = AssetPaths::parseDomain( "game/hub/a.xml", vector<string>{} );
+    SW_EXPECT_TRUE( notListed._kind == AssetDomainKind::Layer );
+    SW_EXPECT_TRUE( notListed._domain == "game" );
+
+    const AssetDomainParts bare = AssetPaths::parseDomain( "redirects.xml", listPackDomain );
+    SW_EXPECT_TRUE( bare._kind == AssetDomainKind::None );
+    SW_EXPECT_TRUE( bare._domain.empty() );
+    SW_EXPECT_TRUE( bare._relative == "redirects.xml" );
+
+    const AssetDomainParts empty = AssetPaths::parseDomain( "", listPackDomain );
+    SW_EXPECT_TRUE( empty._kind == AssetDomainKind::None );
+    SW_EXPECT_TRUE( empty._relative.empty() );
+}
+
 SW_TEST_FILE_END()

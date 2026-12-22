@@ -179,6 +179,13 @@ SW_TEST_CASE( ConditionExprTest, InvalidTextFailsToCompile )
     string notTooDeep( static_cast<size_t>( ConditionExpr::kDepthLimits._maxDepth ) - 2, '!' );
     notTooDeep += "x";
     SW_EXPECT_TRUE( ConditionExpr::tryCompile( notTooDeep, expr, XTestUtil::getNames() ).has_value() );
+
+    // 괄호 하나는 한 단이다
+    const size_t parenCount = static_cast<size_t>( ConditionExpr::kDepthLimits._maxDepth ) - 2;
+    string       parens( parenCount, '(' );
+    parens += "x";
+    parens.append( string( parenCount, ')' ) );
+    SW_EXPECT_TRUE( ConditionExpr::tryCompile( parens, expr, XTestUtil::getNames() ).has_value() );
 }
 
 /** @brief [ConditionExprTest] 그냥 이름은 이름 표에 있을 때만 읽는다. 오타 · 표 없는 이름은 0 으로 읽히지 않고 컴파일 오류다. 인자 없는 등록 이름은 표와 상관없이 그 조건이다 */
@@ -333,6 +340,13 @@ SW_TEST_CASE( ConditionExprTest, CallsToAnUnregisteredEntryFailClosed )
     SW_EXPECT_TRUE( engineCall.invoke( context ) == ActionResult::Succeeded );
     SW_EXPECT_EQUAL( 1, values._actionCount );
     SW_EXPECT_TRUE( engineExpr.evaluate( context._world ) );
+
+    // 행동 트리는 식을 값으로 복사한다 — 복사 생성 · 대입 뒤에도 같은 답이다.
+    const ConditionExpr copied = engineExpr;
+    ConditionExpr       assigned;
+    assigned = moduleExpr;
+    SW_EXPECT_TRUE( copied.evaluate( context._world ) );
+    SW_EXPECT_FALSE( assigned.evaluate( context._world ) );
 }
 
 namespace

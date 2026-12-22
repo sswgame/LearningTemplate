@@ -19,6 +19,7 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
+#include "Core/Concurrency/atomic.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
@@ -196,9 +197,9 @@ namespace sw
         bool isEveryCallRegistered() const;
 
     private:
-        vector<ConditionInstruction> _listInstruction;
-        vector<RegisteredParams>     _listArgs;           ///< 호출 명령의 인자를 쥔다 — 줄이 빠졌으면 놓을 때 해제 코드를 부르지 않는다(감사 S-14)
-        string                       _text;               ///< 읽은 글(오류 문장 · 추적 · 같은 질문 비교)
-        uint32                       _registryGeneration; ///< 컴파일할 때의 `ConditionRegistry::getRemovalGeneration`
+        vector<ConditionInstruction>     _listInstruction;
+        vector<RegisteredParams>         _listArgs;           ///< 호출 명령의 인자를 쥔다 — 줄이 빠졌으면 놓을 때 해제 코드를 부르지 않는다(감사 S-14)
+        string                           _text;               ///< 읽은 글(오류 문장 · 추적 · 같은 질문 비교)
+        mutable reflected_atomic<uint32> _registryGeneration; ///< 호출 줄이 모두 있음을 마지막으로 확인한 `ConditionRegistry::getRemovalGeneration`(평가는 여러 스레드)
     };
 } // namespace sw

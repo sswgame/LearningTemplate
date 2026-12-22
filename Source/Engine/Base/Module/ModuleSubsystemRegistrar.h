@@ -11,6 +11,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Log/FatalFormat.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Registry/RegistrationChain.h"
 #include "Core/Subsystem/Subsystem.h"
@@ -72,9 +73,11 @@ namespace sw
 
         void addTo( SubsystemCollection& moduleScope ) const override
         {
-            TSubsystem&                 subsystem  = moduleScope.addSubsystem( make_unique<TSubsystem>() );
-            [[maybe_unused]] const bool bPublished = ( publishOne<TPublished>( moduleScope, subsystem ) && ... );
-            SW_ASSERT( bPublished ); // 한 모듈 범위에서 같은 타입을 둘이 공개하면 등록의 잘못이다
+            TSubsystem& subsystem  = moduleScope.addSubsystem( make_unique<TSubsystem>() );
+            bool        bPublished = true;
+            ( ( bPublished = publishOne<TPublished>( moduleScope, subsystem ) && bPublished ), ... ); // 첫 실패에서 끊지 않는다
+            if ( bPublished == false )                                                                // 한 모듈 범위에서 같은 타입을 둘이 공개하면 등록의 잘못이다. 반쯤 공개한 채 돌지 않는다
+                reportFatalError( "Module subsystem '%#' could not publish every type it registered", subsystem.getSubsystemName() );
         }
 
     private:
