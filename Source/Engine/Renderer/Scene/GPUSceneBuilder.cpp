@@ -566,7 +566,8 @@ namespace sw
         vector_reference<GPUMeshBatch> listBatch         = _snapshot.getMutableBatches();
         _listScratchDirtySlot.clear();
         // 원소 표: 배치의 지난 구간이 원소 하나이고 들어오는 칸도 그 원소면 드나든 뒤에도 같다(배치는 비지 않는다). 그 밖의 드나든 배치만 구성원을 훑어 다시 쓴다.
-        // 새 배치는 늘 다시 쓴다(그 번호의 지난 구간은 투명 꼬리의 것이다).
+        // 새 배치는 늘 다시 쓴다(그 번호의 지난 구간은 투명 꼬리의 것이다). 원소 실패는 배치의 머티리얼 그룹에 달려 구성원 모두가 함께 받거나 함께 못 받는다
+        // (머티리얼 없는 후보는 실리지 않는다). 그래서 남은 구성원이 모두 원소 없이 지난 원소만 남는 배치는 생기지 않는다.
         _listScratchElementStale.assign( patchedBatchCount, SW_FALSE );
         const auto findSoleElement = [this, opaqueBatchCount]( uint32 batchIndex )
         {

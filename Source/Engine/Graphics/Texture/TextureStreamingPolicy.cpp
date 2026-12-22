@@ -61,23 +61,32 @@ namespace sw
     {
         using Internal = TextureStreamingPolicyInternal;
         outListDecision.clear();
-        const uint32   count = static_cast<uint32>( listCandidate.size() );
-        vector<uint32> listOrder( count );
-        vector<uint32> listWanted( count );
+        const uint32 count    = static_cast<uint32>( listCandidate.size() );
+        uint64       resident = residentBytes;
+        const bool   bDemote  = resident > budgetBytes;
+        // 바꿀 수 있는 것만 줄에 넣는다 — 모두 필요한 만큼 올라온 평소 프레임은 아무것도 할당하지 않는다.
+        vector<uint32> listOrder;
         for ( uint32 index = 0; index < count; ++index )
         {
-            listOrder[index]  = index;
-            listWanted[index] = Internal::computeWantedFirstMip( listCandidate[index], config );
+            const TextureStreamingCandidate& candidate = listCandidate[index];
+            if ( candidate._framesSinceChange < config._minFramesBetweenChanges )
+                continue; // 막 바꿨다
+            // 내릴 때는 더 내릴 밉이 있는 것, 올릴 때는 필요한 것보다 거친 것(더 많은 것은 예산을 넘을 때만 내린다)
+            const bool bCandidate = bDemote ? candidate._residentFirstMip < Internal::getLastMip( candidate._mipCount )
+                                            : Internal::computeWantedFirstMip( candidate, config ) < candidate._residentFirstMip;
+            if ( bCandidate )
+                listOrder.push_back( index );
         }
-        uint64 resident = residentBytes;
 
-        if ( resident > budgetBytes )
+        if ( bDemote )
         {
             // 내리기 — 화면에서 작은 것(필요한 밉 번호가 큰 것), 같으면 오래 안 보인 것부터. 예산 아래가 되면 멈춘다.
             VectorUtil::sort<SortStability::Stable>( listOrder, [&]( uint32 lhs, uint32 rhs )
             {
-                if ( listWanted[lhs] != listWanted[rhs] )
-                    return listWanted[lhs] > listWanted[rhs];
+                const uint32 lhsWanted = Internal::computeWantedFirstMip( listCandidate[lhs], config );
+                const uint32 rhsWanted = Internal::computeWantedFirstMip( listCandidate[rhs], config );
+                if ( lhsWanted != rhsWanted )
+                    return lhsWanted > rhsWanted;
                 return listCandidate[lhs]._idleFrames > listCandidate[rhs]._idleFrames;
             } );
             for ( const uint32 index : listOrder )
@@ -85,11 +94,9 @@ namespace sw
                 if ( resident <= budgetBytes )
                     break;
                 const TextureStreamingCandidate& candidate = listCandidate[index];
-                const uint32                     lastMip   = Internal::getLastMip( candidate._mipCount );
-                if ( candidate._residentFirstMip >= lastMip || candidate._framesSinceChange < config._minFramesBetweenChanges )
-                    continue; // 더 내릴 밉이 없거나 막 바꿨다
                 // 필요한 것보다 많이 들었으면 필요한 밉까지, 이미 필요한 만큼이면 한 밉 — 예산이 화면보다 우선이다.
-                const uint32 target = MathUtil::min( lastMip, MathUtil::max( candidate._residentFirstMip + 1u, listWanted[index] ) );
+                const uint32 target = MathUtil::min( Internal::getLastMip( candidate._mipCount ),
+                                                     MathUtil::max( candidate._residentFirstMip + 1u, Internal::computeWantedFirstMip( candidate, config ) ) );
                 resident -= candidate.computeResidentBytes( candidate._residentFirstMip ) - candidate.computeResidentBytes( target );
                 outListDecision.push_back( TextureStreamingDecision{ index, target } );
             }
@@ -99,8 +106,10 @@ namespace sw
         // 올리기: 화면에서 큰 것(필요한 밉 번호가 작은 것)부터. 올려서 예산을 넘으면 그 텍스처는 건너뛴다(넘지 않는 한 작은 것이 그 뒤를 채울 수 있다).
         VectorUtil::sort<SortStability::Stable>( listOrder, [&]( uint32 lhs, uint32 rhs )
         {
-            if ( listWanted[lhs] != listWanted[rhs] )
-                return listWanted[lhs] < listWanted[rhs];
+            const uint32 lhsWanted = Internal::computeWantedFirstMip( listCandidate[lhs], config );
+            const uint32 rhsWanted = Internal::computeWantedFirstMip( listCandidate[rhs], config );
+            if ( lhsWanted != rhsWanted )
+                return lhsWanted < rhsWanted;
             return listCandidate[lhs]._idleFrames < listCandidate[rhs]._idleFrames;
         } );
         // 올리기 선 — 예산에서 여유를 뺀다. 내리기는 예산을 넘을 때라 둘 사이에서는 아무것도 바꾸지 않는다.
@@ -108,10 +117,8 @@ namespace sw
         for ( const uint32 index : listOrder )
         {
             const TextureStreamingCandidate& candidate = listCandidate[index];
-            const uint32                     wanted    = listWanted[index];
-            if ( wanted >= candidate._residentFirstMip || candidate._framesSinceChange < config._minFramesBetweenChanges )
-                continue; // 이미 필요한 만큼 있거나(더 많은 것은 예산을 넘을 때만 내린다) 막 바꿨다
-            const uint64 cost = candidate.computeResidentBytes( wanted ) - candidate.computeResidentBytes( candidate._residentFirstMip );
+            const uint32                     wanted    = Internal::computeWantedFirstMip( candidate, config );
+            const uint64                     cost      = candidate.computeResidentBytes( wanted ) - candidate.computeResidentBytes( candidate._residentFirstMip );
             if ( resident + cost > promoteBudget )
                 continue;
             resident += cost;

@@ -210,6 +210,7 @@ namespace sw
         , _buffer{}
         , _readback{}
         , _listPollByte{}
+        , _listPollWord{}
         , _frameSerial{ 0 }
         , _processedCounter{ 0 }
         , _droppedCount{ 0 }
@@ -326,10 +327,10 @@ namespace sw
             SW_LOG_ERROR_ONCE_ID( "GPUMessage.ReadbackSmaller", "GPU message readback is smaller than the ring (%# bytes)", static_cast<uint32>( bytes.size() ) );
             return;
         }
-        vector<uint32> words( SW_GPU_MESSAGE_BUFFER_UINTS );
-        Memory::copy( words.data(), bytes.data(), words.size() * sizeof( uint32 ) );
+        _listPollWord.resize( SW_GPU_MESSAGE_BUFFER_UINTS );
+        Memory::copy( _listPollWord.data(), bytes.data(), _listPollWord.size() * sizeof( uint32 ) );
 
-        const GPUMessageRingRead ring = GPUMessageRingRead::read( words.data(), static_cast<uint32>( words.size() ), _processedCounter );
+        const GPUMessageRingRead ring = GPUMessageRingRead::read( _listPollWord.data(), static_cast<uint32>( _listPollWord.size() ), _processedCounter );
         _processedCounter             = ring._counter;
         uint64 dropped                = ring._dropped;
 

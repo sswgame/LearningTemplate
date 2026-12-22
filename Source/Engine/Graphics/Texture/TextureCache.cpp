@@ -1157,6 +1157,9 @@ namespace sw
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingTextures.c_str(), streamingTextureCount );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingBelowWanted.c_str(), belowWantedCount );
         SW_PROFILE_COUNT( ProfileKey::kTextureStreamingMissingMips.c_str(), missingMipCount );
+        // 처음 올리기는 로드가 줄에 넣었다 — 정책이 다시 올리는 것은 예산 때문에 내린 텍스처뿐이다. 나머지 결정은 줄 표를 만들기 전에 뺀다.
+        VectorUtil::removeIf( listDecision, [&listCandidate, &listDemoted]( const TextureStreamingDecision& decision )
+        { return decision._targetFirstMip <= listCandidate[decision._candidateIndex]._residentFirstMip && listDemoted[decision._candidateIndex] == SW_FALSE; } );
         if ( listDecision.empty() && listRestore.empty() )
             return;
 
@@ -1176,9 +1179,7 @@ namespace sw
                 const TextureStreamingCandidate& candidate = listCandidate[decision._candidateIndex];
                 const string&                    key       = *listKey[decision._candidateIndex];
                 const bool                       bDemote   = decision._targetFirstMip > candidate._residentFirstMip;
-                // 처음 올리기는 로드가 줄에 넣었다 — 정책이 다시 올리는 것은 예산 때문에 내린 텍스처뿐이다.
-                const bool bSkip = mapQueued.find( key ) != mapQueued.end() || ( bDemote == false && listDemoted[decision._candidateIndex] == SW_FALSE );
-                if ( bSkip )
+                if ( mapQueued.find( key ) != mapQueued.end() )
                     continue;
                 listNew.push_back( TextureMipRequest{ key, decision._targetFirstMip, candidate._mipCount - decision._targetFirstMip, Priority::Lowest } );
                 if ( bDemote )
