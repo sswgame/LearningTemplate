@@ -233,11 +233,19 @@ namespace sw::editor
             // 같은 도메인의 글(`Content/<x>/**` — 임포트 결과와 손 데이터)이 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
-            bool                 bListed = EditorContentScan::collectFiles( domainFolder, "", listResult, ScanDepth::Recursive );
+            vector<AbsolutePath> listStore;
             for ( const string_view kind : kArrStoreKind )
             {
-                const AbsolutePath store = domainFolder.join( kind ).join( kStoreFolderName );
-                if ( FileUtil::isFolder( store ) && EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive ) == false )
+                AbsolutePath store = domainFolder.join( kind ).join( kStoreFolderName );
+                if ( FileUtil::isFolder( store ) )
+                    listStore.push_back( std::move( store ) );
+            }
+            if ( listStore.empty() )
+                continue;
+            bool bListed = EditorContentScan::collectFiles( domainFolder, "", listResult, ScanDepth::Recursive );
+            for ( const AbsolutePath& store : listStore )
+            {
+                if ( EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive ) == false )
                     bListed = false;
             }
             if ( bListed == false )
