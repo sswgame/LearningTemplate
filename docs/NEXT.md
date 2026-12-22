@@ -42,6 +42,9 @@
 - 쿠커 · 도구의 규칙표(`datacatalogreferences` · `datacataloginheritance` · `packstorage`)를 `Content/engine/settings/` 에서 `Config/` 로 옮긴다. 쿠커 · 에디터 · `create_kit.py` 의 읽는 경로를 함께 바꾼다.
 - `vfx/`(30 개)의 접두어 묶음(`footstep_` · `precipitation_` · `vfxsort_` · `gpu` · `sparks`)을 하위 폴더로 나눈다. 다른 형식 폴더의 같은 모양도 본다.
 - `cmake/Templates/WindowsHostBootstrap.cpp.in` 의 `std::wstring` · `std::string` · `std::snprintf` · `std::fputs` 를 고정 버퍼와 Win32 API 로 바꾼다(DLL 검색 폴더 등록 전에 도는 진입점).
+- `Config/` 정리: 파일 이름 표기를 `PascalCase` 하나로 맞추고(`android_package.json` · `parser_config*.json` · `search_paths*.json` · `toolchain_config.json` · `editortooldefaults.json`), `Config/Build/` 와 `Config/Rules/Build/` 를 한 곳으로 모은다. `Config/` 에는 손으로 적는 파일만 둔다.
+- `AssetReferenceFields.generated.json` 은 커밋하지 않고 `build/` 에만 만든다(사용자 결정 2026-12-23). 린트 · `move-asset` 은 빌드 폴더의 표를 읽고 워크트리는 메인 폴더 빌드의 것을 읽는다. 표가 없으면 그 검사만 건너뛰었다고 알리고 preflight 는 빌드 뒤에 반드시 돌린다.
+- 결정성 표 `Config/Build/DeterministicSources.json` 을 없앤다: `-ffp-contract=off` 를 프로젝트 전체에 걸고 표 · 적용 함수 · 유니티 제외 · 관련 주석을 지운다. Release 프레임 시간을 전후로 재고 차이가 잡음보다 크면 되돌린다.
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
