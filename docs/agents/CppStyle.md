@@ -61,7 +61,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 | --- | --- |
 | `.cpp` 하나 | 그 파일 `XxxInternal` 구조체의 `static constexpr`(또는 함수). 쓰는 클래스가 그 `.cpp` 에 선언돼 있으면 그 클래스의 private `static constexpr` |
 | 모듈 하나 | 주인 형식(`MeshAssetFormat::kExtension`) 또는 형식 헤더의 모듈 네임스페이스. 폴더별 `*Constants.h` 는 두지 않는다 |
-| 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `EngineDefines.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함 |
+| 모듈 · 백엔드 사이 계약 | 그 층 파일(`Constants.h` · `RHIConstants.h` · `ReflectionConstants.h`)의 `sw::constant::<분류>`. 셰이더 ↔ C++ 는 `binding_slots.hlsli`. 쪽마다 사본을 두면 결함 |
 
 - 한 곳씩: 수학 상수 `MathUtil`, 중력 `PhysicsSubsystem::getConfiguredGravity`, 씨앗 섞기 `RandomMix`, FourCC `ByteOrderCodec::makeFourCC`, 단위 `constant::time::` · `constant::memory::`(`1e9` · `1024 * 1024` 금지), 버퍼 크기 `constant::buffer::kMax*` · `constant::file::kMaxPathSize`. 해시는 `Core/Hash/Hash.h`: `Hash::compute`(값 하나 · 씨앗 없음, `TextCase` 필수), 필드를 잇는 유일한 길 `Hasher`(글 필드는 길이를 더한다), `FNV1a32` 는 32 비트 이름 해시에만, `CRC32` 는 형식이 CRC 를 요구할 때만, 프로세스 안 컨테이너 · 캐시 키는 `HashAlgorithm::Local` 이고 저장하지 않는다(`DefaultHash` 가 이를 부른다).
 - **Sentinels**: "없음" 은 [Errors](#errors) 를 따른다. 저장 · 전송되는 "없음" 은 `constant::invalid_index::*` 나 거기서 딴 도메인 이름. "무제한 / 기본" 은 이름 있는 상수와 주인 형식의 판정 함수.
@@ -122,7 +122,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 키트 · 에디터 확장 · 게임은 매니페스트 `_listDependency` 폐포로만 다른 모듈을 본다. 키트 의존은 `*.module.json` 에만.
 - **전용 서버**는 `Engine/Renderer` · `UI` · `Audio` 와 `Client/` 폴더를 보지 않는다. 공용 코드는 인터페이스(`IEngineRenderer` · `ISoundPlayer` · `IGameClientPart` …)로 클라이언트 일에 닿는다. 클라이언트는 `Server/` 폴더를 짓지 않고, 프로세스 안 서버는 `IOnlineLocalServerFactory` 로 띄운다.
 - **게임 코드**는 `RHIEnums.h` 말고 `Engine/Graphics/RHI` · `Shader` 헤더를 보지 않는다. 게임이 보는 GPU 상수는 자기 상수로 두고 `.cpp` 에 `static_assert`.
-- 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `Game_<X>` · `Game_Server_<X>` · `Game_Client_<X>`.
+- 플랫폼 · 컴파일러는 `SW_PLATFORM_*` · `SW_X64` · `SW_ARM64` · `SW_WASM32` · `SW_COMPILER_*` 로만 가른다. `sw::build::kWithClientCode` · `kWithServerCode` 는 `.cpp` 본문에서만 쓰고 리플렉션 · 레이아웃에는 쓰지 않는다. 클라이언트 / 서버 기능은 `Game_<X>` · `Game_Server_<X>` · `Game_Client_<X>`.
 
 ### Locks, services, memory
 
@@ -208,7 +208,7 @@ C++ 규칙. 서식 · 금지 대부분은 린트 `cpp-style` 이 판정한다(�
 - 복제: `Quantize` 키 · 양자화 형식을 두지 않고, 손 본문 넷 메시지를 고정 배치로 옮기지 않는다.
 - 열거값의 보일 글 · 툴팁 · 색 · 단위는 switch 로 고르지 않고 `ENUMERATOR( DisplayName · Tooltip · Color · Unit )` 에 적는다. 글은 `LocalizedText::findEnum` · `makeEnumKey`(키 `Enum.<열거형>.<열거자>`), 색은 `EditorThemeUtil::findEnumColor`, 단위는 `getEnumeratorEditorMetadata`. 한 열거자라도 DisplayName 을 적었으면 숨기지 않은 열거자 모두(`App --gather-text` 오류).
 - 반사 몸통은 Foundation 층에 두고, Foundation 과 그 위 모든 층(Engine · Game · Editor · Dev · Host)의 열거형은 `ENUM()` · `getEnumName` 을 쓴다(옮기기 전에는 Engine 부터). Core 는 반사 코드 생성기(ReflectionParser)가 링크하므로 반사를 쓰지 않는다. 생성기와 반사 몸통이 함께 지키는 스키마 값(열거 · 상수 · 이름 규칙)은 `Core/ReflectionSchema` 의 헤더 전용 값으로 두고, 생성기는 Foundation 헤더를 include 하지 않는다(가드 `reflectionparser`). Core 에 남는 열거의 로그 · 진단 이름은 `default:` 없는 손 switch 로 두고 `-Werror=switch` 가 빠진 열거자를 막는다(언리얼 `LexToString`). magic_enum 은 들이지 않는다.
-- 손으로 두는 이름 표(허용 목록): `DialogBackend`, `ShaderBindingValidatorInternal::RegisterClass` · `GlNamespace`, `TextChoiceKind`, `RichTextParser::TagKind`, `StageReportResult`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
+- 손으로 두는 이름 표(허용 목록): `DialogBackend`, `ShaderBindingValidatorInternal::RegisterClass` · `GlNamespace`, `TextChoiceKind`, `RichTextParser::TagKind`, `WaterBodyComponent::MaterialNames` · `FoliageComponent::ViewMaterialNames`.
 
 ## Parallel and async
 
