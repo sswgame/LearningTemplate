@@ -95,14 +95,15 @@ namespace sw
 
             /** @brief 링크 그림의 활 높이(두 끝 거리에 대한 비율)와 마디 수입니다. */
             static constexpr float32 kLinkArcHeightRatio   = 0.25f;
-            static constexpr float32 kBakeBorderExtraCells = 3.0f;    ///< 베이크 테두리 = 몸 반지름(셀 올림) + 이 셀 수
+            static constexpr int32   kBakeBorderExtraCells = 3;       ///< 베이크 테두리 = 몸 반지름(셀 올림) + 이 셀 수
             static constexpr float32 kUnboundedHeight      = 1.0e30f; ///< 타일 베이크 영역의 높이 끝(XZ 만 본다)
 
-            /** @brief 베이크 테두리(미터)입니다. 이웃 타일의 기하가 이 타일 가장자리의 깎기를 바꾸는 너비다. */
-            static float32 computeBakeBorder( const NavAgentTypeDef& agentType )
-            {
-                return ( MathUtil::ceil( agentType._radius / agentType._cellSize ) + kBakeBorderExtraCells ) * agentType._cellSize;
-            }
+            /** @brief 몸 반지름을 셀 수로 올림한 값입니다. */
+            static int32 computeRadiusCells( const NavAgentTypeDef& agentType ) { return MathUtil::roundToIntClamped<int32>( MathUtil::ceil( agentType._radius / agentType._cellSize ) ); }
+            /** @brief 베이크 테두리(셀)입니다. 이웃 타일의 기하가 이 타일 가장자리의 깎기를 바꾸는 너비다. */
+            static int32 computeBakeBorderCells( const NavAgentTypeDef& agentType ) { return computeRadiusCells( agentType ) + kBakeBorderExtraCells; }
+            /** @brief 베이크 테두리(미터)입니다. */
+            static float32          computeBakeBorder( const NavAgentTypeDef& agentType ) { return static_cast<float32>( computeBakeBorderCells( agentType ) ) * agentType._cellSize; }
             static constexpr uint32 kLinkArcSegmentCount = 8;
 
             /** @brief 베이크 중간 결과를 보관하고 끝에서 해제합니다(실패로 빠져나가도 해제합니다). */
@@ -146,14 +147,14 @@ namespace sw
                 config.walkableSlopeAngle     = agent._maxSlope.degrees();
                 config.walkableHeight         = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( agent._height / config.ch ) );
                 config.walkableClimb          = GridTopology::floorToCoordinate( agent._maxClimb / config.ch );
-                config.walkableRadius         = MathUtil::roundToIntClamped<int32>( MathUtil::ceil( agent._radius / config.cs ) );
+                config.walkableRadius         = computeRadiusCells( agent );
                 config.maxEdgeLen             = static_cast<int32>( agent._maxEdgeLength / config.cs );
                 config.maxSimplificationError = agent._maxEdgeError;
                 config.minRegionArea          = static_cast<int32>( agent._minRegionSize * agent._minRegionSize );
                 config.mergeRegionArea        = static_cast<int32>( agent._mergeRegionSize * agent._mergeRegionSize );
                 config.maxVertsPerPoly        = DT_VERTS_PER_POLYGON;
                 config.tileSize               = static_cast<int32>( agent._tileSize );
-                config.borderSize             = config.walkableRadius + 3;
+                config.borderSize             = computeBakeBorderCells( agent );
                 config.width                  = config.tileSize + config.borderSize * 2;
                 config.height                 = config.tileSize + config.borderSize * 2;
                 config.detailSampleDist       = agent._detailSampleDistance < 0.9f ? 0.0f : config.cs * agent._detailSampleDistance;
@@ -214,26 +215,12 @@ namespace sw
             }
 
             /** @brief 볼록 부피를 칠합니다. 깎은 뒤에 칠하므로, 뚫는 부피(장애물)는 몸 반지름만큼 넓혀서 칠한다(유니티 Carve 와 같은 결과다). */
-            static void markConvexVolumes( rcContext& context, const NavMeshGeometry& geometry, const vector<NavConvexVolume>* pExtraVolume, float32 agentRadius, const rcConfig& config,
-                                           BuildScratch& scratch )
+            static void markConvexVolumes( rcContext& context, const vector<NavConvexVolume>& listVolume, float32 agentRadius, const rcConfig& config, BuildScratch& scratch )
             {
-                vector<float32>                listVolumePoint;
-                vector<float32>                listOffsetPoint;
-                vector<const NavConvexVolume*> listVolume;
-                for ( const NavConvexVolume& volume : geometry.getConvexVolumes() )
+                vector<float32> listVolumePoint;
+                vector<float32> listOffsetPoint;
+                for ( const NavConvexVolume& volume : listVolume )
                 {
-                    listVolume.push_back( &volume );
-                }
-                if ( pExtraVolume != nullptr )
-                {
-                    for ( const NavConvexVolume& volume : *pExtraVolume )
-                    {
-                        listVolume.push_back( &volume );
-                    }
-                }
-                for ( const NavConvexVolume* pVolume : listVolume )
-                {
-                    const NavConvexVolume& volume = *pVolume;
                     if ( volume.isValid() == false )
                     {
                         // NaN 점은 경계 비교를 모두 지나 Recast 칠하기에 들어간다. 덧칠 부피는 장애물 컴포넌트 같은 바깥에서 오므로 여기서 거른다.
@@ -557,7 +544,8 @@ namespace sw
         Internal::BuildScratch scratch;
         if ( Internal::buildCompactHeightfield( context, geometry, listTriangle, config, scratch ) == false )
             return false;
-        Internal::markConvexVolumes( context, geometry, pExtraVolume, _agentType._radius, config, scratch );
+        if ( pExtraVolume != nullptr )
+            Internal::markConvexVolumes( context, *pExtraVolume, _agentType._radius, config, scratch );
 
         // 장애물 캐시 — 여기까지(복셀화 · 깎기 · 정적 부피 칠하기)가 층에 남는 정적 몫이다. 층으로 나눠 묶음으로 낸다. 폴리곤은 끼울 때 · 장애물이 바뀔 때 캐시가 짓는다.
         if ( _pTileCache != nullptr )

@@ -1,6 +1,6 @@
 /**
  * @file NavMeshGeometry.h
- * @brief 내비메시를 베이크하는 입력입니다. 월드 공간 삼각형(영역 번호 하나씩)과, 영역을 덮어쓰는 볼록 부피(장애물, 영역 표시)를 담습니다.
+ * @brief 내비메시를 베이크하는 입력입니다. 월드 공간 삼각형(영역 번호 하나씩)과 오프 메시 링크를 담습니다. 영역을 덮어쓰는 볼록 부피(장애물)는 베이크에 따로 넘깁니다(`INavMesh::bakeTile`).
  * @details 씬에서 모으는 일(메시, 물리 셰이프, 파괴 조각)은 상위 계층(`SceneNavigationSubsystem`)이 하고, 여기는 값만 가진다. 베이크하는 백엔드는 이것만 읽으므로
  *          워커가 읽는 동안 바꾸지 않는다. 바꿀 일이 있으면 사본을 만들어 바꾸고 교체한다(`shared_ptr<const NavMeshGeometry>`).
  *          타일 하나에 닿는 삼각형은 XZ 셀 색인(`rebuildSpatialIndex`)으로 찾는다. 타일마다 전체를 훑지 않는다.
@@ -128,22 +128,21 @@ namespace sw
          */
         void collectTriangles( const float2& min, const float2& max, vector<uint32>& outListTriangle ) const;
 
-        /** @brief 입력 전체의 해시를 반환합니다(점, 번호, 영역, 부피, 링크). 쿠킹본이 낡았는지 판정할 때 씁니다. */
+        /** @brief 입력 전체의 해시를 반환합니다(점, 번호, 영역, 링크). 쿠킹본이 낡았는지 판정할 때 씁니다. */
         uint64 computeHash() const;
         /**
-         * @brief XZ 영역 @p region 에 닿는 입력(삼각형 · 부피 · 링크)의 해시입니다 — 타일 하나의 입력이 쿠킹 때와 같은지 본다(`INavMesh::computeTileBakeRegion`, 언리얼 내비 타일 무효화).
+         * @brief XZ 영역 @p region 에 닿는 입력(삼각형 · 링크)의 해시입니다 — 타일 하나의 입력이 쿠킹 때와 같은지 본다(`INavMesh::computeTileBakeRegion`, 언리얼 내비 타일 무효화).
          * @details 원소마다 해시를 더해 모은다 — 모은 순서와 상관없다. 스트리밍 씬은 셀이 오른 순서대로 오브젝트가 생겨 쿠킹 때와 순서가 다르다. 색인(`rebuildSpatialIndex`)이 있으면 그것으로 고른다.
          *          닿는 것이 없어도 0 이 아니다(0 은 쿠킹본의 "모름" 자리).
          */
         uint64 computeRegionHash( const AABB& region ) const;
 
-        const vector<float3>&          getVertices() const { return _listVertex; }
-        const vector<uint32>&          getIndices() const { return _listIndex; }
-        const vector<uint8>&           getTriangleAreas() const { return _listTriangleArea; }
-        const vector<NavConvexVolume>& getConvexVolumes() const { return _listVolume; }
-        const vector<NavOffMeshLink>&  getOffMeshLinks() const { return _listLink; }
-        uint32                         getTriangleCount() const { return static_cast<uint32>( _listTriangleArea.size() ); }
-        /** @brief 모든 삼각형과 부피를 덮는 상자를 반환합니다. 비었으면 `AABB::empty()` 입니다. */
+        const vector<float3>&         getVertices() const { return _listVertex; }
+        const vector<uint32>&         getIndices() const { return _listIndex; }
+        const vector<uint8>&          getTriangleAreas() const { return _listTriangleArea; }
+        const vector<NavOffMeshLink>& getOffMeshLinks() const { return _listLink; }
+        uint32                        getTriangleCount() const { return static_cast<uint32>( _listTriangleArea.size() ); }
+        /** @brief 모든 삼각형과 링크 끝을 덮는 상자를 반환합니다. 비었으면 `AABB::empty()` 입니다. */
         const AABB& getBounds() const { return _bounds; }
         bool        isEmpty() const { return _listTriangleArea.empty(); }
 
@@ -158,17 +157,16 @@ namespace sw
         [[nodiscard]] bool appendPoints( const void* pFirstPoint, size_t pointCount, uint32 stride, const float4x4& world, const utf8* pWhat );
 
     private:
-        vector<float3>          _listVertex;
-        vector<uint32>          _listIndex;        ///< 삼각형마다 점 셋을 가진다.
-        vector<uint8>           _listTriangleArea; ///< 삼각형마다 하나를 가진다.
-        vector<NavConvexVolume> _listVolume;
-        vector<NavOffMeshLink>  _listLink;
-        WorldOrigin             _worldOrigin;   ///< 더하는 자리의 원점(`setWorldOrigin`)
-        vector<uint32>          _listCellStart; ///< 셀마다 `_listCellTriangle` 의 시작 위치다(셀 수 + 1).
-        vector<uint32>          _listCellTriangle;
-        AABB                    _bounds;
-        float2                  _indexOrigin;
-        float32                 _indexCellSize;
-        GridTopology            _indexGrid; ///< XZ 색인 셀 격자(x 가 X, y 가 Z). 색인이 없으면 0 × 0
+        vector<float3>         _listVertex;
+        vector<uint32>         _listIndex;        ///< 삼각형마다 점 셋을 가진다.
+        vector<uint8>          _listTriangleArea; ///< 삼각형마다 하나를 가진다.
+        vector<NavOffMeshLink> _listLink;
+        WorldOrigin            _worldOrigin;   ///< 더하는 자리의 원점(`setWorldOrigin`)
+        vector<uint32>         _listCellStart; ///< 셀마다 `_listCellTriangle` 의 시작 위치다(셀 수 + 1).
+        vector<uint32>         _listCellTriangle;
+        AABB                   _bounds;
+        float2                 _indexOrigin;
+        float32                _indexCellSize;
+        GridTopology           _indexGrid; ///< XZ 색인 셀 격자(x 가 X, y 가 Z). 색인이 없으면 0 × 0
     };
 } // namespace sw
