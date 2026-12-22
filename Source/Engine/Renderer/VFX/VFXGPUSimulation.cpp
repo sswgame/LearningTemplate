@@ -30,7 +30,7 @@ namespace sw
     namespace
     {
         /**
-         * @brief 프레임 그래프 자원 이름(파이프라인 XML `framecomputerenderfeature.xml` 의 `_listResource`)입니다. 한 번만 intern 한다(전역 문자열 표의 뮤텍스를 프레임마다 잡지 않는다).
+         * @brief 프레임 그래프 자원 이름(파이프라인 XML `frame_compute.renderfeature.xml` 의 `_listResource`)입니다. 한 번만 intern 한다(전역 문자열 표의 뮤텍스를 프레임마다 잡지 않는다).
          * @details 시뮬레이션하는 방출기와 읽기만 하는 방출기는 쓰는 패스가 달라 이름을 나눈다(`VFXGPUSimulation::registerFrameResources`).
          */
         struct VFXFrameResource
