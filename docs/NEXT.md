@@ -36,7 +36,6 @@
 ## 0. 감사에서 남은 것
 
 - 보안: 감사 033-9 `LiveLinkFaceComponent.cpp`: 첫 유효 송신자 고정, 유한 값만 [-1,2] 로 자르기, 포트 0..65535 밖은 오류.
-- 보안: 감사 040-5 `FractureNetworkSync.cpp`: `kMaxDriveTargets` 초과와 비오름차순 groupID 를 Invalid.
 - 감사 104-11 `ReflectionMacroScan.cmake`: cmake/Modules/Build/ReflectionMacroScan.cmake:16-24, ReflectionCodeGen.cmake:24-71 — configure 마다 리플렉션 입력 파일 전부를 읽는다(mtime 캐시 없음). "측정 후" 항목인데 cmake 실행 금지라 측정하지 못해 고치지 않았다.
 - 감사 015-7 `ReflectedDevEntrySubsystem.cpp`: 이름→Subsystem 캐시(스코프가 바뀌면 비움) 또는 스코프에 이름 조회 함수.
 - 감사 016-7 `AutomationUserDataRoot.cpp`: 전역 변수 등록에 "상태 경로" 표지.
@@ -73,8 +72,6 @@
 - 감사 033-6 `PoseAfterimageComponent.cpp`: nullptr 이면 `_bVisible = false`.
 - 감사 033-7 `AnimationBoneMaskDef.cpp`: `StagedRead::into` 로 읽는다.
 - 감사 033-8 `AnimationClip.cpp`: 비감소가 아니면 malformed 로 거절.
-- 감사 035-4 `AssetLoadTable.h`: 삭제자 / `forEachLive` 에서 지운다.
-- 감사 035-6 `DDSLoader.cpp`: 읽을 때 알파를 255 로 채운다.
 - 감사 036-1 `AudioEngine.cpp`: 지속 0 이면 `_fadeGain = target`, 회귀 테스트.
 - 감사 036-2 `AudioEngine.cpp:228`: 실사용 용량과 비교.
 - 감사 036-3 `AudioClipData.cpp:237-241`: 재시도 간격 또는 세대.
@@ -85,10 +82,7 @@
 - 감사 036-8 `AudioStreamSource.cpp:135-160`: `kChunkFrames` 안이면 앞으로 디코드.
 - 감사 036-9 `AudioEffect.cpp:686`: 켤레 대칭으로 257 칸.
 - 감사 037-1 `XAudio2AudioBackend.cpp`: 둘 다 검사해 실패 반환.
-- 감사 037-2 `DeterministicRunSubsystem.cpp`: 해시에 넣는다.
 - 감사 037-3 `AlsaAudioBackend.cpp`: 시작 때 0.
-- 감사 037-4 `ConditionExpr.cpp`: 세대 저장.
-- 감사 037-6 `ModuleSubsystemRegistrar.h`: 전부 게시한 뒤 reportFatalError.
 - 감사 037-7 `SceneAudioSubsystem.cpp`: 주석 삭제, 한쪽 증가 제거.
 - 감사 038-1 `RagdollComponent.cpp`: 바디 없으면 버린다.
 - 감사 038-2 `RagdollComponent.cpp:212-220`: 강화 검사.
@@ -102,33 +96,7 @@
 - 감사 038-11 `MeleeSweepHistory.cpp:64,74-84`: 링 버퍼.
 - 감사 038-12 `PoseModifierComponent.cpp:703`: 캐시.
 - 감사 038-13 `CharacterDataReader.h`: private + 팩터리.
-- 감사 039-5 `DebugOverlaySubsystem.cpp`: `assignFormatTruncated`.
-- 감사 039-6 `ClothComponent.cpp`: 오류별 깃발, 풀리면 해제.
-- 감사 039-7 `AssetPath.h`: 삭제하거나 `AssetPaths` 가 쓰게 합친다. 문서 쪽(AssetLoading.md:23 의 `DomainTable::split`)은 이 갈래에서 고쳤다.
 - 감사 039-8 `CompressionCodecInfo.cpp`: 스레드별 재사용.
-- 감사 039-9 `AssetPaths.cpp`: 도메인 수 원자값으로 먼저 탈출.
-- 감사 039-10 `AssetPaths.cpp:283-295`: 상한 또는 LRU.
-- 감사 039-11 `ClothComponent.cpp:440-465`: 멤버 재사용.
-- 감사 040-1 `F:852-857`: `getEventCount()` 가 오른 사건만 기록.
-- 감사 040-2 `F:852-857`: 확인된 번호까지 자르기, 권한 없으면 안 쌓기.
-- 감사 040-3 `F:887-893`: bool 로 바꿔 미적용.
-- 감사 040-4 `DestructionState.cpp`: `DestructionDamageEvent::isFinite()` 한 곳.
-- 감사 040-6 `PolygonFractureUtil.cpp`: 점 유한 검사 + `!( area > 0 )`.
-- 감사 040-7 `F:978`: 도우미 하나.
-- 감사 040-8 `F:661-702`: 재시작 때 초기화.
-- 감사 040-10 `PackManager.cpp`: 도메인 목록 캐시.
-- 감사 040-11 `DestructionState.cpp:296-309`: 삭제 또는 `severLeaf` 로 합치기.
-- 감사 041-2 `BuoyancyComponent.cpp:97-99,`: 질량×|상대속도| 로 자른다.
-- 감사 041-3 `TerrainColliderComponent.cpp:180,196-199`: 속찬 청크 실패는 오류 + 세대 0.
-- 감사 041-4 `FoliageComponent.cpp:314-332,608-609`: 배치 무관 칸은 값만 싣기.
-- 감사 041-5 `TerrainComponent.cpp:229-246`: 기하에 닿는 칸만.
-- 감사 041-6 `FoliageComponent.cpp:893-934`: 만료 구 둘레 셀만.
-- 감사 041-7 `SurfaceDeformGrid.h:90-92`: 타일 비트맵.
-- 감사 041-8 `PlacementRule.cpp:264-267`: 후보 수로 생략 · 제한.
-- 감사 041-9 `SkyLightCache.cpp:118`: 실패 열쇠 기억.
-- 감사 041-10 `WaterBodyComponent.cpp:453-460,530-536`: 함께 반환.
-- 감사 041-12 `BoatComponent.cpp:111,132`: 등록 때 핸들 캐시, 순서 보장.
-- 감사 041-13 `DialogueGraphAsset.cpp`: id 맵.
 - 감사 072-16 `NetEmulationTransport.cpp`: `(_deliverTime, _order)` 최소 힙(`std::push_heap`/`pop_heap`). 개발용 에뮬레이션이라 우선순위는 낮다.
 - 감사 072-17 `NetPrioritizer.cpp`: 측정한 뒤, 예산이 앞쪽 일부만 쓰면 힙에서 필요한 만큼만 꺼낸다.
 - 감사 073-6 `EnumInfo.h`: `EnumInfo` 를 지을 때 이름 해시 → 값 `unordered_map<uint32, int64>`(지금 이름 먼저, 리다이렉트 다음)를 만든다.
@@ -140,7 +108,6 @@
 
 - `shared_ptr` · `unique_ptr` · `weak_ptr` 를 자체 구현한다(`Core/Memory/Memory.h` 의 `std::` 별칭, 지시 2026-12-05).
 - 주석을 전부 지우고 전수조사해 다시 단다(지시 2026-12-05).
-- `collectMinigameResult` 가 `GameModeComponent` 에 되돌아온 것을 다시 뺀다(`7ed5c2bba5` 가 `ff7719f670` 을 되돌림).
 - Engine DLL: 런타임 분리와 유지를 상용 엔진과 견줘 정하고 처리한다(지시 2026-12-11).
 - CMake configure 시간을 재고 리플렉션 입력 전체 읽기(감사 104-11)를 고친다.
 - `subtick` 활용처를 넓히고 `TickRegistry` 의 구조체 9 개를 정리한다.
@@ -148,14 +115,11 @@
 - 캐시 · 메모리 레이아웃 최적화를 1 ms 표와 함께 잰다.
 - Content 의 빈 폴더 `common/models/_retargeted` · `_shared` · `_skeletons` 와 `scratch` 특례(`EditorContentScan.cpp:23`, `ModelImporter.cpp:1312`)를 지운다.
 - 개발 구성 `Bin/Modules` 로 복사하는 `*.module.json` 을 없앤다(`ModuleManifest.cmake:35`).
-- ASan 을 `preflight` 판정에서 뺀다(지시 2026-12-13).
 - 헤더에 남은 `…Internal` 5 곳을 cpp 안으로 넣거나 없앤다.
 - `__FILE__` · `__LINE__` 를 `SourceLocation` 으로 바꾸고, `.xxx` 11 개를 리플렉션으로 바꿀 수 있는지 확인해 바꾼다.
 
 - 네트워크: 시한 있는 참가자 공용 배리어, 보내는 쪽 신뢰 전송 시한, 채널 간 순서의 일반 장치를 만든다(지시 2026-11-24).
 - `auto x = <식>` 가운데 형식이 안 보이는 약 277 곳을 규칙(`CppStyle.md` 의 auto)에 맞춘다.
-- `fixed_string::assignFormat`(314 곳 / 137 파일)을 없애고 `fixed_string` 과 `formatstring` 을 함께 쓴다(지시 2026-12-05 "래핑하지 마라". `7708cd1ec5` 가 반대로 했다).
-- `main` 에서 할 수 있는 작은 후속 수정은 워크트리 없이 직접 한다(지시 2026-12-03)를 `Integration.md` 에 적는다.
 - codegraph 를 1.6.7 로 올리고 인덱스 반영 시간을 다시 잰다(지금 1.6.4).
 - `TickStageGraph.cpp` 의 `KeyHash` 를 `computeHash` 로 옮긴다.
 - `cmake --build --preset Ninja-Debug -- -k 0` 으로 Debug 경고 0 을 확인한다.
