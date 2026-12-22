@@ -106,9 +106,6 @@ namespace sw
 
     void SpanAllocator::retireDeferred( uint64 fenceValue )
     {
-        // 꺼낼 것이 없는 프레임이 대부분이라 먼저 센다(`extractReady` 는 안정 분할이라 임시 버퍼를 잡는다).
-        if ( _listDeferredSpan.countReady( fenceValue ) == 0 )
-            return;
         _listReadySpan.clear();
         _listDeferredSpan.extractReady( fenceValue, _listReadySpan ); // 넣은 순서 그대로, 남는 것도 순서를 지킨다
         for ( const Span& span : _listReadySpan )

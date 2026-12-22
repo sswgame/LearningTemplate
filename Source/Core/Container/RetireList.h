@@ -1,8 +1,8 @@
 /**
  * @file RetireList.h
  * @brief GPU 자원 지연 해제(프레임 은퇴)의 목록입니다. 항목을 은퇴 키(GPU 펜스 값 · 렌더 스레드 프레임 수 · draw 스냅샷 번호)와 함께 들고 있다가, 기준값이 그 키에 닿으면 넣은 순서대로 내줍니다.
- * @details 일반 컨테이너(Core/Container)가 아니라 기능(RHI 지연 해제) 쪽에 둔다 — 언리얼 RHI 의 지연 삭제(펜스 · 프레임이 지난 뒤 자원을 놓는 줄)와
- *          Godot `RenderingDevice` 의 프레임별 dispose 목록이 렌더 하드웨어 층에 있는 것과 같은 자리다. 쓰는 곳은 모두 "기준값에 닿으면 놓는다" 는 은퇴 규칙이다:
+ * @details 언리얼 RHI 의 지연 삭제(펜스 · 프레임이 지난 뒤 자원을 놓는 줄), Godot `RenderingDevice` 의 프레임별 dispose 목록 자리다. 렌더 층 밖의 `SpanAllocator` 도 써서
+ *          Core 에 둔다. 쓰는 곳은 모두 "기준값에 닿으면 놓는다" 는 은퇴 규칙이다:
  *          `RHIReleaseQueue`(GPU 펜스), `IRHIDevice` 의 미룬 핸들(렌더 스레드가 끝낸 프레임 수), 에디터 draw 해제 큐(UI 스냅샷 번호), `SpanAllocator` 의 미룬 구간 반납(GPU 펜스).
  */
 #pragma once
@@ -43,14 +43,21 @@ namespace sw
         /** @brief 키가 @p threshold 이하인 항목을 넣은 순서대로 @p outListItem 뒤에 붙이고 목록에서 뺍니다. 남는 항목의 순서도 그대로입니다. */
         void extractReady( uint64 threshold, vector<TItem>& outListItem )
         {
-            const typename vector<Entry>::iterator partitionIter =
-                std::stable_partition( _listEntry.begin(), _listEntry.end(), [threshold]( const Entry& entry )
-            { return entry._readyKey > threshold; } );
-            for ( typename vector<Entry>::iterator iter = partitionIter; iter != _listEntry.end(); ++iter )
+            // 한 번 훑으며 남는 것을 앞으로 당긴다. `std::stable_partition` 은 임시 버퍼를 힙에 잡아 잠금 아래에서 할당한다.
+            size_t keptCount = 0;
+            for ( size_t index = 0; index < _listEntry.size(); ++index )
             {
-                outListItem.push_back( std::move( iter->_item ) ); // 아래에서 지운다
+                Entry& entry = _listEntry[index];
+                if ( entry._readyKey <= threshold )
+                {
+                    outListItem.push_back( std::move( entry._item ) );
+                    continue;
+                }
+                if ( keptCount != index )
+                    _listEntry[keptCount] = std::move( entry );
+                ++keptCount;
             }
-            _listEntry.erase( partitionIter, _listEntry.end() );
+            _listEntry.erase( _listEntry.begin() + static_cast<ptrdiff_t>( keptCount ), _listEntry.end() );
         }
 
         /**
