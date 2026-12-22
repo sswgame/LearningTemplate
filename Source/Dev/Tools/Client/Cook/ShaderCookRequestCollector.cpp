@@ -818,29 +818,6 @@ namespace sw
                 }
                 return bAllRead;
             }
-
-            [[nodiscard]] static bool collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outListRequest )
-            {
-                // 엔진 셰이더 경로는 데이터(*.defaultassets.xml)에만 있다 — 못 읽으면 쿠킹 목록을 만들 수 없다(이유는 loadFromAsset 가 남긴다).
-                const unique_ptr<EngineDefaultAssets> loadedAssets = EngineDefaultAssets::load();
-                if ( loadedAssets == nullptr )
-                    return false;
-                vector<MeshPassInfo>        listMeshPass;
-                vector<MaterialVariantInfo> listMaterialVariant;
-                RequestList                 requests{ outListRequest, {}, {}, {}, {}, {} };
-                requests.indexExistingRequests(); // 부르는 쪽이 넘긴 요청도 색인한다
-                if ( collectPipelinePassRequests( rootDir, *loadedAssets, listMeshPass, requests ) == false )
-                    return false;
-                collectPassTypeTableRequests( *loadedAssets, listMeshPass, requests );
-                collectEngineShaderRequests( *loadedAssets, requests );
-                vector<ShippedRenderLayer> listLayer;
-                const bool                 bMaterialsCollected = ShippedRenderLayer::collect( listLayer ) && collectMaterialRequests( rootDir, listLayer, listMaterialVariant, requests ) &&
-                                                 validateShippedPipelinesDrawMaterials( listLayer, listMaterialVariant );
-                if ( bMaterialsCollected == false )
-                    return false;
-                collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
-                return collectReferencedShaderRequests( rootDir, requests ); // 앞 단계가 모두 요청한 뒤라야 남은 원본만 고른다
-            }
         };
     } // namespace
 } // namespace sw
@@ -849,6 +826,25 @@ namespace sw
 {
     bool ShaderCookRequestCollector::collectAllRequests( const AbsolutePath& rootDir, vector<ShaderCookRequest>& outListRequest )
     {
-        return ShaderCookRequestCollectorInternal::collectAllRequests( rootDir, outListRequest );
+        using Internal = ShaderCookRequestCollectorInternal;
+        // 엔진 셰이더 경로는 데이터(*.defaultassets.xml)에만 있다 — 못 읽으면 쿠킹 목록을 만들 수 없다(이유는 loadFromAsset 가 남긴다).
+        const unique_ptr<EngineDefaultAssets> loadedAssets = EngineDefaultAssets::load();
+        if ( loadedAssets == nullptr )
+            return false;
+        vector<Internal::MeshPassInfo>        listMeshPass;
+        vector<Internal::MaterialVariantInfo> listMaterialVariant;
+        RequestList                           requests{ outListRequest, {}, {}, {}, {}, {} };
+        requests.indexExistingRequests(); // 부르는 쪽이 넘긴 요청도 색인한다
+        if ( Internal::collectPipelinePassRequests( rootDir, *loadedAssets, listMeshPass, requests ) == false )
+            return false;
+        Internal::collectPassTypeTableRequests( *loadedAssets, listMeshPass, requests );
+        Internal::collectEngineShaderRequests( *loadedAssets, requests );
+        vector<ShippedRenderLayer> listLayer;
+        const bool                 bMaterialsCollected = ShippedRenderLayer::collect( listLayer ) && Internal::collectMaterialRequests( rootDir, listLayer, listMaterialVariant, requests ) &&
+                                         Internal::validateShippedPipelinesDrawMaterials( listLayer, listMaterialVariant );
+        if ( bMaterialsCollected == false )
+            return false;
+        Internal::collectMeshPassVariantRequests( listMeshPass, listMaterialVariant, requests );
+        return Internal::collectReferencedShaderRequests( rootDir, requests ); // 앞 단계가 모두 요청한 뒤라야 남은 원본만 고른다
     }
 } // namespace sw

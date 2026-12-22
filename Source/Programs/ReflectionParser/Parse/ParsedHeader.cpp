@@ -2,6 +2,7 @@
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/String/StringUtil.h"
 
@@ -282,12 +283,7 @@ namespace sw
 
     const ParsedPropertyInfo* ParsedTypeInfo::findProperty( const string_view memberName ) const
     {
-        for ( const ParsedPropertyInfo& prop : _listProperty )
-        {
-            if ( string_view( prop._memberName ) == memberName )
-                return &prop;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ParsedPropertyInfo::_memberName>( _listProperty, memberName );
     }
 
     bool ParsedTypeInfo::needsTickRegistration() const noexcept

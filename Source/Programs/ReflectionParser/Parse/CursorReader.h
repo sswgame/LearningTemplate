@@ -4,7 +4,6 @@
  * @details 수집 단계 어디서나 쓰는 바닥입니다. 판단은 하지 않습니다 — 무엇을 모을지는 `AstVisitor` · `MemberCollector` 가 정합니다.
  */
 #pragma once
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/CoreMinimal.h"
 
 #include <clang-c/Index.h>
@@ -39,12 +38,6 @@ namespace sw
          * @details 인라인 이름공간(`std::__1`)은 넣지 않는다 — 표(`typeidentity`)가 표준 라이브러리 구현과 무관하게 같은 이름을 쓰게.
          */
         static string getTypeIdentity( CXType type );
-        /** @brief @p identity 가 표 @p arrIdentity 의 하나면 true 입니다. */
-        template <size_t N>
-        static bool isAnyIdentity( const string_view identity, const utf8* const ( &arrIdentity )[N] ) noexcept
-        {
-            return VectorUtil::contains( arrIdentity, identity );
-        }
         /** @brief 형식이나 그 템플릿 형식 인자 · 배열 원소(끝까지)의 정체가 @p identity 면 true 입니다(`vector<AssetRef<T>>` 은 AssetRef 를 든다). */
         static bool containsTypeIdentity( CXType type, string_view identity );
         /** @brief 문자 원소가 `char` 인 문자열 템플릿(`sw::string` · `std::string`)이면 true 입니다. 넓은 문자열은 아니다. */

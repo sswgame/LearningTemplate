@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationScenarioChain.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Process/Process.h"
@@ -62,7 +63,7 @@ namespace sw
         vector<string> listKept;
         for ( size_t index = 0; index < listPath.size(); ++index )
         {
-            const bool bPassed = index > 0 && std::find( listPassed.begin(), listPassed.end(), listPath[index] ) != listPassed.end();
+            const bool bPassed = index > 0 && VectorUtil::contains( listPassed, listPath[index] );
             if ( bPassed )
                 outListRemoved.push_back( listPath[index] );
             else

@@ -113,12 +113,12 @@ namespace sw
             }
 
             /** @brief 값 셋을 공백으로 나눈 글로 씁니다. 소수 다섯 자리(C 로캘)입니다. */
-            static string formatFloat3( const float3& value )
+            static fixed_string<constant::buffer::kMax128> formatFloat3( const float3& value )
             {
                 fixed_string<constant::buffer::kMax128> text;
                 formatstring( text, "%# %# %#", Fmt( value._x, Format().precision( 5 ) ), Fmt( value._y, Format().precision( 5 ) ),
                               Fmt( value._z, Format().precision( 5 ) ) );
-                return text.toString();
+                return text;
             }
 
             /** @brief 공백으로 나뉜 값 셋을 읽습니다. */

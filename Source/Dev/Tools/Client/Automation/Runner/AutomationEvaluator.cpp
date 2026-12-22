@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationEvaluator.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
@@ -73,7 +74,7 @@ namespace sw
                 {
                     for ( const string_view line : listFrom )
                     {
-                        if ( std::find( listOther.begin(), listOther.end(), line ) != listOther.end() )
+                        if ( VectorUtil::contains( listOther, line ) )
                             continue;
                         if ( differing < kMaxShownLines )
                             lines.appendFormat( "%#%# '%#'", differing == 0 ? "" : ", ", pSide, line );

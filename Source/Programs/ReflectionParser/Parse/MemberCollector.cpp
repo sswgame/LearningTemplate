@@ -231,8 +231,8 @@ namespace sw
             }
             // `sw::vector` 는 std 구성(`SW_ENABLE_STL_CONTAINER`)에서 std::vector 의 별칭이라 정규 형식이 `std::vector` 다. 표에 둘 다 있다.
             // 링(`RingBuffer<T, N>`)은 오래된 값부터 도는 가변 길이 시퀀스다. 첫 인자가 원소이고 개수 상한은 `MaxCount`(용량)로 적는다.
-            const bool bVector = CursorReader::isAnyIdentity( identity, typeidentity::kArrVectorTemplate ) || identity == typeidentity::kRingBuffer;
-            const bool bArray  = CursorReader::isAnyIdentity( identity, typeidentity::kArrArrayTemplate );
+            const bool bVector = VectorUtil::contains( typeidentity::kArrVectorTemplate, identity ) || identity == typeidentity::kRingBuffer;
+            const bool bArray  = VectorUtil::contains( typeidentity::kArrArrayTemplate, identity );
             if ( bVector || bArray )
             {
                 result->_kind    = bVector ? LayoutValueKind::Vector : LayoutValueKind::StaticArray;
@@ -292,7 +292,7 @@ namespace sw
                 return bElement == false; // `vector<bool>` 은 std 구성에서 원소 주소가 없다
             if ( kind == CXType_Record && CursorReader::isTextStringType( canonical ) )
                 return true;
-            const bool bVector = kind == CXType_Record && CursorReader::isAnyIdentity( CursorReader::getTypeIdentity( canonical ), typeidentity::kArrVectorTemplate );
+            const bool bVector = kind == CXType_Record && VectorUtil::contains( typeidentity::kArrVectorTemplate, CursorReader::getTypeIdentity( canonical ) );
             if ( bVector )
             {
                 if ( bElement )
@@ -381,7 +381,7 @@ namespace sw
                     parameter._defaultValue = CursorReader::readDefaultArgument( argumentCursor );
                     parameter._bTextView    = CursorReader::isTextViewType( clang_getCursorType( argumentCursor ) );
                     const CXType valueType  = clang_getNonReferenceType( clang_getCursorType( argumentCursor ) );
-                    if ( CursorReader::isAnyIdentity( CursorReader::getTypeIdentity( valueType ), typeidentity::kArrNonArgumentType ) )
+                    if ( VectorUtil::contains( typeidentity::kArrNonArgumentType, CursorReader::getTypeIdentity( valueType ) ) )
                     {
                         if ( parameter._defaultValue.empty() )
                         {
@@ -473,9 +473,9 @@ namespace sw
                 if ( bReference || clang_isConstQualifiedType( canonical ) != 0 )
                     return false;
                 const string identity = CursorReader::getTypeIdentity( canonical );
-                if ( CursorReader::isAnyIdentity( identity, typeidentity::kArrNonStateType ) )
+                if ( VectorUtil::contains( typeidentity::kArrNonStateType, identity ) )
                     return false;
-                const bool bSharedConst = CursorReader::isAnyIdentity( identity, typeidentity::kArrSharedPointerTemplate ) &&
+                const bool bSharedConst = VectorUtil::contains( typeidentity::kArrSharedPointerTemplate, identity ) &&
                                           clang_isConstQualifiedType( clang_Type_getTemplateArgumentAsType( canonical, 0 ) ) != 0;
                 return bSharedConst == false;
             }

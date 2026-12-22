@@ -3,6 +3,7 @@
 #include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
 #include "Core/Algorithm/ContainerUtil.h"
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
@@ -156,22 +157,12 @@ namespace sw
 
     const ContainerTypeRule* ContainerTypeMap::findByMatch( const string_view match ) const
     {
-        for ( const ContainerTypeRule& rule : _listRule )
-        {
-            if ( string_view{ rule._match } == match )
-                return &rule;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ContainerTypeRule::_match>( _listRule, match );
     }
 
     const ContainerTypeRule* ContainerTypeMap::findByWrapperStem( const string_view wrapperStem ) const
     {
-        for ( const ContainerTypeRule& rule : _listRule )
-        {
-            if ( string_view{ rule._type } == wrapperStem )
-                return &rule;
-        }
-        return nullptr;
+        return VectorUtil::findBy<&ContainerTypeRule::_type>( _listRule, wrapperStem );
     }
 
     const ContainerTypeRule* ContainerTypeMap::match( const string_view clangTypeSpelling, const TypeNameMap& typeNameMap ) const

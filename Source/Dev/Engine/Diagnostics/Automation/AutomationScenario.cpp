@@ -292,12 +292,8 @@ namespace sw
 
     const string* AutomationStep::findAttribute( string_view name ) const
     {
-        for ( const AutomationAttribute& attribute : _listAttribute )
-        {
-            if ( string_view{ attribute._name } == name )
-                return &attribute._value;
-        }
-        return nullptr;
+        const AutomationAttribute* pAttribute = VectorUtil::findBy<&AutomationAttribute::_name>( _listAttribute, name );
+        return pAttribute != nullptr ? &pAttribute->_value : nullptr;
     }
 
     string AutomationStep::describe() const

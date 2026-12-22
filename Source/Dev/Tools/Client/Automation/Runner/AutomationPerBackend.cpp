@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Client/Automation/Runner/AutomationPerBackend.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Duration.h"
 #include "Core/Base/PlatformOSHeaders.h"
 #include "Core/CommandLine/CommandLine.h"
@@ -185,7 +186,7 @@ namespace sw
                 const AutomationWatchRegistration* const pRegistration = AutomationWatchRegistry::find( watch );
                 if ( pRegistration != nullptr && pRegistration->_source == AutomationReadSource::Render )
                     return true;
-                return std::find( std::begin( kArrBackendWatchGroup ), std::end( kArrBackendWatchGroup ), watch.substr( 0, watch.find( '.' ) ) ) != std::end( kArrBackendWatchGroup );
+                return VectorUtil::contains( kArrBackendWatchGroup, watch.substr( 0, watch.find( '.' ) ) );
             }
 
             /** @brief 자식 하나의 상태입니다. 출력 파이프는 스레드 하나가 끝까지 비운다 — 비우지 않으면 파이프가 찬 자식이 멈춘다. */
@@ -493,8 +494,8 @@ namespace sw
         const span<const RHIBackend> listScenario = RHIAvailability::getScenarioBackends();
         for ( const RHIBackendInfo& info : RHIBackendInfoTable::kArrInfo )
         {
-            const bool bSelected = bAll ? std::find( listScenario.begin(), listScenario.end(), info._backend ) != listScenario.end()
-                                        : std::find( listName.begin(), listName.end(), string_view{ info._pCommandLineName } ) != listName.end();
+            const bool bSelected = bAll ? VectorUtil::contains( listScenario, info._backend )
+                                        : VectorUtil::contains( listName, string_view{ info._pCommandLineName } );
             if ( bSelected )
                 listBackend.emplace_back( info._pCommandLineName );
         }
