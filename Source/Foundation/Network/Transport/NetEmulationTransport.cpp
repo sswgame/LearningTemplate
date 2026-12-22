@@ -33,7 +33,7 @@ namespace sw
             /** @brief 0 이상의 유한한 숫자를 읽습니다. `inf` 는 0 이상이라 거르지 않으면 정수 칸으로 바꿀 때 정의되지 않은 동작이다. */
             [[nodiscard]] static bool parseNonNegative( string_view text, float32& outValue )
             {
-                return StringUtil::parseFloat( text, outValue ) && std::isfinite( outValue ) && outValue >= 0.0f;
+                return StringUtil::parseFloat( text, outValue ) && MathUtil::isFinite( outValue ) && outValue >= 0.0f;
             }
 
             /** @brief 덮어쓰기 글 · 보고 줄의 실수 반올림 단위(0.01)의 역수입니다. */
@@ -496,17 +496,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _listPending.size();
-    }
-
-    uint64 NetEmulationTransport::getQueuedBytes() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        uint64            total = 0;
-        for ( const LinkState& link : _listLink )
-        {
-            total += link._queuedBytes;
-        }
-        return total;
     }
 
     NetEmulationTransport::LinkState& NetEmulationTransport::getOrCreateLink( const NetAddress& to )

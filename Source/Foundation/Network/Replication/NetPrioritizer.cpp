@@ -3,8 +3,7 @@
 #include "Foundation/Network/Replication/NetPrioritizer.h"
 
 #include "Core/Algorithm/VectorUtil.h"
-
-#include <cmath>
+#include "Core/Math/MathUtil.h"
 
 namespace sw
 {
@@ -49,7 +48,7 @@ namespace sw
         Entry&        entry = _listEntry[index];
         const float32 added = priority * deltaTime;
         // NaN · 무한은 더하지 않는다 — 누적 값이 NaN 이면 `collectOrder` 의 비교가 엄격 약순서를 깨 정렬이 정의되지 않은 동작이 되고, 그 오브젝트는 다시 0 으로 돌아오지 않는다
-        if ( std::isfinite( added ) )
+        if ( MathUtil::isFinite( added ) )
             entry._accumulated += added;
         entry._bTouched = SW_TRUE;
     }

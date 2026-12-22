@@ -135,7 +135,7 @@ namespace sw
      * @brief 엔드포인트들을 들고 보낸 패킷을 보낸 순서대로 배달합니다 — 회선을 나쁘게 하지 않습니다(나쁜 회선은 엔드포인트에 씌운 `NetEmulationTransport`).
      *        엔드포인트는 망이 소유하고 주소는 `127.0.0.1:포트` 입니다.
      * @details 보낸 패킷은 다음 `deliverInFlight`(어느 엔드포인트의 `update` 든)에 받는 엔드포인트의 받은 편지함으로 간다 — 한 프레임에서 앞서 돈 엔드포인트가 보낸 것을
-     *          뒤에 도는 엔드포인트가 받는다. 받을 엔드포인트가 없는 패킷은 버리고 센다(UDP 의 닫힌 포트).
+     *          뒤에 도는 엔드포인트가 받는다. 받을 엔드포인트가 없는 패킷은 버린다(UDP 의 닫힌 포트).
      *          잠금 하나가 망 전체(날아가는 패킷 · 엔드포인트 받은 편지함)를 지킵니다 — 엔드포인트마다 다른 스레드(`NetEndpointThread`)가 돌아도 된다.
      */
     class SW_API LoopbackNetwork
@@ -150,10 +150,6 @@ namespace sw
         LoopbackTransport* createEndpoint( uint16 port );
         /** @brief 날아가는 패킷을 모두 받는 엔드포인트의 받은 편지함으로 옮깁니다(보낸 순서). */
         void deliverInFlight();
-
-        /** @brief 받을 엔드포인트가 없어 버린 패킷 수입니다. */
-        uint64 getDroppedCount() const;
-        uint64 getDeliveredCount() const;
 
         // LoopbackTransport 가 부른다.
         void enqueue( const NetAddress& from, const NetAddress& to, const uint8* pData, int32 size );
@@ -176,7 +172,5 @@ namespace sw
         mutable mutex                                                   _mutex;
         PagedArray<LoopbackTransport, PagedArraySequence> _listEndpoint SW_GUARDED_BY( _mutex ); ///< 엔드포인트 주소가 움직이지 않는다
         vector<InFlight> _listInFlight                                  SW_GUARDED_BY( _mutex ); ///< 보낸 순서
-        uint64 _droppedCount                                            SW_GUARDED_BY( _mutex );
-        uint64 _deliveredCount                                          SW_GUARDED_BY( _mutex );
     };
 } // namespace sw

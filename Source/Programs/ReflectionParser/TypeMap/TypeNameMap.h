@@ -7,7 +7,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/ReflectionSchema/ReflectBuiltinTraits.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringUtil.h"

@@ -6,7 +6,7 @@
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/CoreMinimal.h"
-#include "Core/ReflectionSchema/FunctionNetRole.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringUtil.h"
 
 namespace sw

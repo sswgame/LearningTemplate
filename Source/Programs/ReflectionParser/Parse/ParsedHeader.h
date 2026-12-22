@@ -6,9 +6,8 @@
  */
 #pragma once
 #include "Core/CoreMinimal.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
-#include "Core/ReflectionSchema/FunctionNetRole.h"
 #include "Core/ReflectionSchema/ReflectUnit.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringBuilder.h"
 
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"

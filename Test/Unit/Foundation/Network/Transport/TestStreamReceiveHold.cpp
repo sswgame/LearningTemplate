@@ -33,8 +33,7 @@ SW_TEST_CASE( StreamReceiveHoldTest, HoldsWhilePausedAndReleasesInOrder )
     const uint8        arrExpected[] = { 1, 2, 3, 4, 5 };
     SW_REQUIRE_EQUAL( sizeof( arrExpected ), released.size() );
     SW_EXPECT_TRUE( Memory::compare( released.data(), arrExpected, sizeof( arrExpected ) ) == 0 );
-    SW_EXPECT_EQUAL( 0, hold.getHeldBytes() );
-    SW_EXPECT_TRUE( hold.accept( arrSecond, 1, 16 ) == StreamReceiveHoldResult::Deliver );
+    SW_EXPECT_TRUE( hold.accept( arrSecond, 1, 16 ) == StreamReceiveHoldResult::Deliver ); // 든 것이 남지 않았다
 }
 
 /** @brief [StreamReceiveHoldTest] 상한을 넘게 되는 바이트는 들지 않고 Overflow 다 — 든 것은 그대로다. */
@@ -45,11 +44,13 @@ SW_TEST_CASE( StreamReceiveHoldTest, OverflowBeyondLimitKeepsHeldBytes )
     hold.setPaused( true );
     SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Held );
     SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Overflow );
-    SW_EXPECT_EQUAL( 4, hold.getHeldBytes() );
+    hold.setPaused( false );
+    SW_EXPECT_EQUAL( size_t{ 4 }, hold.takeReleasable().size() );
 
+    hold.setPaused( true );
+    SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Held );
     hold.clear();
-    SW_EXPECT_FALSE( hold.isPaused() );
-    SW_EXPECT_EQUAL( 0, hold.getHeldBytes() );
+    SW_EXPECT_TRUE( hold.accept( arrBytes, 4, 6 ) == StreamReceiveHoldResult::Deliver ); // 멈춤도 든 것도 풀렸다
 }
 
 SW_TEST_FILE_END()

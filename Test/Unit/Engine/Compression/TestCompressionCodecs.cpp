@@ -73,7 +73,6 @@ namespace
         sw::vector<sw::Subscription>          _listCodecSubscription; ///< 레지스트리 뒤에 선언해 먼저 사라진다
         EngineCodecRegistryFixture()
         {
-            _registry.initialize();
             _listCodecSubscription = sw::CompressionCodecInfo::registerAll( _registry );
         }
     };
@@ -220,7 +219,7 @@ SW_TEST_CASE_F( EngineCodecRegistryFixture, RegisteredExternalCodecsAreReachable
     const sw::CompressionCodecKind arrExternal[] = { sw::CompressionCodecKind::LZ4, sw::CompressionCodecKind::Zstd, sw::CompressionCodecKind::Zlib };
     for ( sw::CompressionCodecKind type : arrExternal )
     {
-        SW_EXPECT_TRUE( _registry.isCodecRegistered( type ) );
+        SW_EXPECT_TRUE( _registry.getCodec( type ) != nullptr );
 
         sw::vector<uint8> listStream;
         SW_EXPECT_TRUE( sw::CompressionStream::compressBuffer( listOriginal.data(), listOriginal.size(), listStream, type, 0, &_registry ) );

@@ -147,7 +147,7 @@ namespace sw::test
         static void runCompressionRoundTrips( FixtureType& fixture )
         {
             const CompressionCodecRegistrySubsystem* pRegistry = CompressionCodecRegistrySubsystem::getActive();
-            const bool                               bZstd     = pRegistry != nullptr && pRegistry->isCodecRegistered( CompressionCodecKind::Zstd );
+            const bool                               bZstd     = pRegistry != nullptr && pRegistry->getCodec( CompressionCodecKind::Zstd ) != nullptr;
             LocalStoreWriteParams                    params;
             params._compressionCodec = bZstd ? CompressionCodecKind::Zstd : CompressionCodecKind::RLE;
             vector<uint8> repetitiveBytes( 20000, 'x' );

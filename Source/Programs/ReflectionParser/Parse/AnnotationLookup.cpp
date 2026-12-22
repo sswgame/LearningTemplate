@@ -5,8 +5,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Log/FatalFormat.h"
 #include "Core/Log/Logger.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
-#include "Core/ReflectionSchema/FunctionNetRole.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

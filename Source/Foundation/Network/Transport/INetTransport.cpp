@@ -65,21 +65,7 @@ namespace sw
         : _mutex{}
         , _listEndpoint{}
         , _listInFlight{}
-        , _droppedCount{ 0 }
-        , _deliveredCount{ 0 }
     {
-    }
-
-    uint64 LoopbackNetwork::getDroppedCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _droppedCount;
-    }
-
-    uint64 LoopbackNetwork::getDeliveredCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _deliveredCount;
     }
 
     LoopbackTransport* LoopbackNetwork::createEndpoint( uint16 port )
@@ -119,8 +105,6 @@ namespace sw
             if ( pReceiver != nullptr )
                 pReceiver->deliver( packet._from, std::move( packet._buffer ) );
             // 받을 엔드포인트가 없으면(닫힌 포트) 버린다 — UDP 와 같다.
-            _deliveredCount += pReceiver != nullptr ? 1u : 0u;
-            _droppedCount += pReceiver != nullptr ? 0u : 1u;
         }
         _listInFlight.clear();
     }

@@ -1,11 +1,12 @@
 /**
  * @file ReflectionConstants.h
- * @brief Reflection 서브시스템이 쓰는 상수 · 데이터 테이블과 이름 규칙입니다.
+ * @brief Reflection 서브시스템이 쓰는 상수 · 데이터 테이블과 이름 규칙, 스키마 열거(`ContainerKind` · `FunctionNetRole`)입니다.
  * @details 반사 코드 생성기(ReflectionParser)는 Core 만 링크하므로 생성기와 런타임(Foundation/Reflection)이 함께 지키는 규칙은 이 헤더의 inline 함수로 둔다.
  */
 #pragma once
 #include "Core/Base/CharUtil.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Serialization/ReadLimits.h"
 
@@ -81,3 +82,57 @@ namespace sw::constant::reflection
     /** @brief 조상 표를 세울 수 없다는 깊이 표시입니다(이름 없음 · 순환 · 표보다 깊은 사슬). 등록 · 해제가 다시 비웁니다. */
     inline constexpr uint8 kAncestorDepthNone = 0xFE;
 } // namespace sw::constant::reflection
+
+namespace sw
+{
+    /// @brief 컨테이너 종류입니다. 목록은 PredefinedContainerKind.xxx 에 있습니다.
+    enum class ContainerKind : uint8
+    {
+#define REGISTER_CONTAINER_KIND( Name ) Name,
+#include "Core/Predefined/PredefinedContainerKind.xxx"
+
+#undef REGISTER_CONTAINER_KIND
+        Count ///< 종류 수(이름 표의 크기). 리플렉션 데이터에 적지 않는다
+    };
+
+    /** @brief 문자열로 변환합니다. 소스 철자 읽기 · 생성 코드 식 · 래퍼 줄기는 반사 코드 생성기가 가진다. */
+    inline const utf8* toString( const ContainerKind kind ) noexcept
+    {
+        switch ( kind )
+        {
+#define REGISTER_CONTAINER_KIND( Name ) \
+    case ContainerKind::Name:           \
+        return #Name;
+#include "Core/Predefined/PredefinedContainerKind.xxx"
+
+#undef REGISTER_CONTAINER_KIND
+            case ContainerKind::Count:
+                break;
+        }
+        return constant::reflection::kNone;
+    }
+
+    /// @brief 함수의 네트워크 역할입니다. 목록은 PredefinedFunctionNetRole.xxx 에 있습니다.
+    enum class FunctionNetRole : uint8
+    {
+#define REGISTER_FUNCTION_NET_ROLE( Name ) Name,
+#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
+
+#undef REGISTER_FUNCTION_NET_ROLE
+    };
+
+    /** @brief 문자열로 변환합니다. 소스 철자 읽기 · 생성 코드 식은 반사 코드 생성기가 이 글로 만든다. */
+    inline const utf8* toString( const FunctionNetRole role ) noexcept
+    {
+        switch ( role )
+        {
+#define REGISTER_FUNCTION_NET_ROLE( Name ) \
+    case FunctionNetRole::Name:            \
+        return #Name;
+#include "Core/Predefined/PredefinedFunctionNetRole.xxx"
+
+#undef REGISTER_FUNCTION_NET_ROLE
+        }
+        return "Local";
+    }
+} // namespace sw

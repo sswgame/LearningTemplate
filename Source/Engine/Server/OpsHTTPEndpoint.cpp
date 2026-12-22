@@ -13,7 +13,7 @@
 #include "Engine/Observability/MetricRegistry.h"
 #include "Engine/Server/ServiceHealthRegistry.h"
 
-#include "Foundation/Network/TransportSecurity.h"
+#include "Foundation/Network/NetAddress.h"
 
 namespace sw
 {

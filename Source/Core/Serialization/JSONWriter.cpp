@@ -149,7 +149,7 @@ namespace sw
     {
         if ( prepareValue() == false )
             return;
-        if ( std::isfinite( value ) == false )
+        if ( MathUtil::isFinite( value ) == false )
         {
             // JSON 에는 NaN · 무한대가 없다 — 구조는 지키려고 null 을 쓰되 실패로 남겨 부르는 쪽이 알게 한다.
             append( "null" );

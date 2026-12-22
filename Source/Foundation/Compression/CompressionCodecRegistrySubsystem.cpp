@@ -53,7 +53,8 @@ namespace sw
         : _mutex{}
         , _mapCodec{}
     {
-        registerBuiltinCodecs();
+        _mapCodec[CompressionCodecKind::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
+        _mapCodec[CompressionCodecKind::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
     }
 
     CompressionCodecRegistrySubsystem::~CompressionCodecRegistrySubsystem()
@@ -61,20 +62,6 @@ namespace sw
         // 슬롯 등록을 먼저 걷는다 — 소유자가 사라진 뒤의 압축 경로(`CompressionStream`)는 해제된 레지스트리를 읽지 않고 실패한다. 다른 쪽이 건 토큰은 그쪽이 먼저 놓는다.
         _activeSubscription.reset();
         SW_ASSERT( s_activeRegistrySlot.get() != this && "CompressionCodecRegistrySubsystem destroyed while still bound as the active registry - release the bindActive token first" );
-    }
-
-    void CompressionCodecRegistrySubsystem::initialize()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        if ( _mapCodec.empty() )
-            registerBuiltinCodecs();
-    }
-
-    void CompressionCodecRegistrySubsystem::shutdown()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        // 구독 번호도 함께 사라진다 — 다시 선 뒤(`initialize` 의 내장 코덱) 옛 구독이 풀려도 같은 종류의 새 등록을 거두지 않는다.
-        _mapCodec.clear();
     }
 
     Subscription CompressionCodecRegistrySubsystem::registerCodec( unique_ptr<ICompressionCodec> codec )
@@ -116,36 +103,8 @@ namespace sw
         return nullptr;
     }
 
-    shared_ptr<ICompressionCodec> CompressionCodecRegistrySubsystem::getCodec( string_view name ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        for ( const auto& [key, entry] : _mapCodec )
-        {
-            if ( entry._pCodec != nullptr && name == entry._pCodec->getCodecName() )
-                return entry._pCodec;
-        }
-        return nullptr;
-    }
-
-    bool CompressionCodecRegistrySubsystem::isCodecRegistered( CompressionCodecKind type ) const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _mapCodec.find( type ) != _mapCodec.end();
-    }
-
-    void CompressionCodecRegistrySubsystem::registerBuiltinCodecs()
-    {
-        _mapCodec[CompressionCodecKind::None] = CodecEntry{ sw::make_shared<NullCompressionCodec>(), 0 };
-        _mapCodec[CompressionCodecKind::RLE]  = CodecEntry{ sw::make_shared<RLECompressionCodec>(), 0 };
-    }
-
-} // namespace sw
-
-namespace sw
-{
     SubsystemInitResult CompressionCodecRegistrySubsystem::initializeSubsystem()
     {
-        initialize();
         _activeSubscription = bindActive( this );
         return SubsystemInitResult::Succeeded;
     }

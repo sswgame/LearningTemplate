@@ -9,8 +9,7 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
-#include "Core/ReflectionSchema/FunctionNetRole.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -100,20 +99,16 @@ SW_TEST_CASE( ReflectionEnumInfoTest, EnumInfoFlagsStringConversion )
 }
 
 /**
- * @brief [ReflectionEnumFlagTest] ENUM(Flags) 연산자(|, |=)가 레지스트리의 `hasFlag` 와 `EnumUtil` 의 제네릭 함수와 함께 돈다
+ * @brief [ReflectionEnumFlagTest] ENUM(Flags) 연산자(|, |=)가 `EnumUtil` 의 제네릭 함수와 함께 돈다
  */
-SW_TEST_CASE( ReflectionEnumFlagTest, GeneratedOperatorsWithRegistryAndEnumUtil )
+SW_TEST_CASE( ReflectionEnumFlagTest, GeneratedOperatorsWithEnumUtil )
 {
-    const sw::TypeRegistry& registry = sw::engine::getSubsystem<sw::TypeRegistry>();
-    sw::TestFlag            flag     = sw::TestFlag::Read | sw::TestFlag::Write;
-    SW_EXPECT_TRUE( registry.hasFlag( flag, sw::TestFlag::Read ) );
-    SW_EXPECT_TRUE( registry.hasFlag( flag, sw::TestFlag::Write ) );
-    SW_EXPECT_FALSE( registry.hasFlag( flag, sw::TestFlag::Execute ) );
+    sw::TestFlag flag = sw::TestFlag::Read | sw::TestFlag::Write;
     SW_EXPECT_TRUE( sw::EnumUtil::hasFlag( flag, sw::TestFlag::Read ) );
+    SW_EXPECT_TRUE( sw::EnumUtil::hasFlag( flag, sw::TestFlag::Write ) );
     SW_EXPECT_FALSE( sw::EnumUtil::hasFlag( flag, sw::TestFlag::Execute ) );
 
     flag |= sw::TestFlag::Execute;
-    SW_EXPECT_TRUE( registry.hasFlag( flag, sw::TestFlag::Execute ) );
     SW_EXPECT_TRUE( sw::EnumUtil::hasFlag( flag, sw::TestFlag::Execute ) );
 
     flag = sw::EnumUtil::clearFlag( flag, sw::TestFlag::Read );

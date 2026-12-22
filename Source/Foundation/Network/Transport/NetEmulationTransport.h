@@ -157,9 +157,8 @@ namespace sw
         void markHandshakeComplete( const NetAddress& remote ) override;
 
         NetEmulationStats getStats() const;
-        /** @brief 아직 넘기지 않은 패킷 수와 바이트 수를 반환합니다. */
+        /** @brief 아직 넘기지 않은 패킷 수를 반환합니다. */
         size_t getQueuedCount() const;
-        uint64 getQueuedBytes() const;
 
     private:
         /** @brief 조건으로 늦춘 패킷 하나입니다(보내기 · 받기 같은 꼴). 늦춘 데이터그램은 지우는 버퍼에 둔다(로그인 토큰 · 비밀번호가 실린 프레임이 지나간다). */

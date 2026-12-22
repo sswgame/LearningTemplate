@@ -4,7 +4,7 @@
 
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
-#include "Core/Log/ParsedLogLine.h"
+#include "Core/Log/LogRecord.h"
 #include "Core/String/StringBuilder.h"
 
 namespace sw::editor

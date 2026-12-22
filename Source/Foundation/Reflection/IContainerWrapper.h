@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Container/EnumArray.h"
 #include "Core/CoreMinimal.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 
 namespace sw
 {

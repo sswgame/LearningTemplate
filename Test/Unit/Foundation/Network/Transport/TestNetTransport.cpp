@@ -163,9 +163,7 @@ SW_TEST_CASE( NetTransportTest, LoopbackDeliversInSendOrderOnNextUpdate )
         SW_EXPECT_TRUE( from == NetAddress::makeLoopback( 7000 ) );
         SW_EXPECT_EQUAL( static_cast<int32>( number ), static_cast<int32>( buffer.data()[0] ) );
     }
-    SW_EXPECT_FALSE( pReceiver->receive( from, buffer ) );
-    SW_EXPECT_EQUAL( uint64{ 5 }, network.getDeliveredCount() );
-    SW_EXPECT_EQUAL( uint64{ 1 }, network.getDroppedCount() );
+    SW_EXPECT_FALSE( pReceiver->receive( from, buffer ) ); // 닫힌 포트로 보낸 것은 버려졌다
 }
 
 /**

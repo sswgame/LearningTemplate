@@ -4,7 +4,7 @@
  */
 #pragma once
 #include "Core/Container/string.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 
 #include "Foundation/Reflection/ReflectMetadataBox.h"
 #include "Foundation/Reflection/ReflectionFwd.h"

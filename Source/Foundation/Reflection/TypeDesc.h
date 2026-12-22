@@ -9,7 +9,7 @@
  */
 #pragma once
 #include "Core/Container/span.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/NamedValue.h"
 #include "Core/Task/TaskArgs.h"
 

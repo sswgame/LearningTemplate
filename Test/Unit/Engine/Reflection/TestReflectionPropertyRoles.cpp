@@ -146,7 +146,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, DerivedFlagsAreBuiltByRegistrationNotB
     sw::TypeInfo copy = *pType; // 사본은 파생 캐시를 비운다(대입 연산자)
     SW_EXPECT_FALSE( copy.hasDerivedFlags() );
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags();
+    copy.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );
     SW_EXPECT_EQUAL( sw::TypeInfoTestAccess::usesPODCopyFastPath( *pType ), sw::TypeInfoTestAccess::usesPODCopyFastPath( copy ) );
     SW_EXPECT_EQUAL( pType->hasValidator(), copy.hasValidator() );
@@ -162,7 +162,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
 
     sw::TypeInfo copy = *pType;
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags();
+    copy.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
     SW_REQUIRE_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_REQUIRE_TRUE( copy.hasDerivedFlags() );
 
@@ -171,7 +171,7 @@ SW_TEST_CASE( ReflectionPropertyRoleTest, AssignmentClearsEveryDerivedCache )
     SW_EXPECT_FALSE( copy.hasDerivedFlags() );
 
     copy.rebuildDerivedCaches();
-    copy.computeDerivedFlags();
+    copy.computeDerivedFlags( sw::engine::getSubsystem<sw::TypeRegistry>().makeResolver() );
     SW_EXPECT_TRUE( sw::TypeInfoTestAccess::isLookupCacheBuilt( copy ) );
     SW_EXPECT_EQUAL( pType->getPropertiesWithBase().size(), copy.getPropertiesWithBase().size() );
     SW_EXPECT_EQUAL( pType->hasSaveGameProperty(), copy.hasSaveGameProperty() );

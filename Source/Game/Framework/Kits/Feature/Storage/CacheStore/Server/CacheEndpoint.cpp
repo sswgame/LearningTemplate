@@ -21,7 +21,6 @@
 #include "Foundation/Network/Transport/DelayedStreamTransport.h"
 #include "Foundation/Network/Transport/IStreamTransport.h"
 #include "Foundation/Network/Transport/PlatformSocketUtil.h"
-#include "Foundation/Network/TransportSecurity.h"
 
 namespace sw
 {

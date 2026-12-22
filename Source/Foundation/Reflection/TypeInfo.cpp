@@ -412,13 +412,6 @@ namespace sw
         return ( loadBuiltDerivedFlags() & kDerivedHasRequiredProperty ) != 0;
     }
 
-    void TypeInfo::computeDerivedFlags()
-    {
-        const TypeResolver resolver{ &TypeRegistry::getBound(), []( const void* pContext, const hashed_string& name )
-        { return static_cast<const TypeRegistry*>( pContext )->findType( name ); } };
-        computeDerivedFlags( resolver );
-    }
-
     void TypeInfo::computeDerivedFlags( const TypeResolver& resolver )
     {
         static const hashed_string kArrDynamicTypes[] = {

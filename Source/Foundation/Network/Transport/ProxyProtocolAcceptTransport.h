@@ -73,9 +73,6 @@ namespace sw
          */
         static expected<vector<uint32>> parseTrustedProxies( const vector<string>& listText );
 
-        /** @brief @p address 가 신뢰 프록시면 true 입니다. */
-        [[nodiscard]] bool isTrustedProxy( const NetAddress& address ) const;
-
     private:
         /** @brief 받은 연결 하나입니다. 받기 길(한 연결에 한 스레드)만 바꾼다. */
         struct Connection
@@ -92,6 +89,8 @@ namespace sw
         void                   handleWritable( StreamConnectionHandle handle ) { _pHandler->onStreamWritable( handle ); }
         void                   handleClosed( StreamConnectionHandle handle, StreamCloseReason reason );
         shared_ptr<Connection> findConnection( StreamConnectionHandle handle ) const;
+        /** @brief @p address 가 신뢰 프록시면 true 입니다. */
+        [[nodiscard]] bool isTrustedProxy( const NetAddress& address ) const;
 
     private:
         StreamHandlerRelay<ProxyProtocolAcceptTransport> _innerHandler; ///< 안쪽 전송의 처리기

@@ -3,7 +3,7 @@
 #include "Programs/ReflectionParser/Parse/AstVisitor.h"
 
 #include "Core/Log/Logger.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
