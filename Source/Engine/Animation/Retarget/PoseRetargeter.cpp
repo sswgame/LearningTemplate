@@ -4,6 +4,7 @@
 
 #include "Core/Algorithm/CompareUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Container/unordered_set.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
@@ -220,9 +221,11 @@ namespace sw
 
     void PoseRetargeter::populatePairs( const vector<uint32>& listSourceBone, const vector<uint32>& listTargetBone )
     {
+        unordered_set<uint32> uniqueTarget;
+        uniqueTarget.reserve( listTargetBone.size() );
         for ( size_t index = 0; index < listTargetBone.size(); ++index )
         {
-            if ( VectorUtil::containsBy<&BonePair::_target>( _listPair, listTargetBone[index] ) )
+            if ( uniqueTarget.insert( listTargetBone[index] ).second == false )
                 continue;
             BonePair pair{};
             pair._source                  = listSourceBone[index];
