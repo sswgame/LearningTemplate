@@ -17,10 +17,13 @@ namespace sw
     ClothComponent::ClothComponent()
         : PhysicsComponent{ PhysicsComponentPhase::Body }
         , _listVertex{}
+        , _listRenderPosition{}
+        , _listRenderNormal{}
         , _listPinBoneWorld{}
         , _softBody{}
         , _windTime{ 0.0f }
         , _bPinBoneErrorReported{ SW_FALSE }
+        , _bSkeletalMeshErrorReported{ SW_FALSE }
         , _bLODSuspended{ SW_FALSE }
         , _reserved{ 0 }
     {
@@ -104,22 +107,9 @@ namespace sw
         _appliedIterationCount = count;
     }
 
-    void ClothComponent::setPinMode( ClothPinMode pinMode )
-    {
-        _pinMode = pinMode;
-        requestRebuild();
-    }
-
     void ClothComponent::setLayer( const hashed_string& layer )
     {
         _layer = layer;
-        requestRebuild();
-    }
-
-    void ClothComponent::setPinBones( const vector<hashed_string>& listBoneName )
-    {
-        _listPinBone           = listBoneName;
-        _bPinBoneErrorReported = SW_FALSE;
         requestRebuild();
     }
 
@@ -311,6 +301,7 @@ namespace sw
             releasePhysics( physics );
             return;
         }
+        _bPinBoneErrorReported = SW_FALSE;
         // LOD: 등급이 `_maxLOD` 를 넘으면 천을 내리고 고정 자세의 쉬는 격자를 그린다. 돌아오면 아래에서 지금 자세로 새로 만든다(옛 정점에서 잇지 않는다).
         const uint8 lodGrade = readLODGrade();
         if ( isSimulatedAtLOD( lodGrade ) == false )
@@ -367,7 +358,7 @@ namespace sw
         pScene->setSoftBodySkinningPose( _softBody, _listPinBoneWorld, bHardSkinAll );
     }
 
-    bool ClothComponent::makeRenderVertices( const vector<float3>& listWorldVertex, const float4x4& worldToLocal, vector<MeshVertex>& outListVertex ) const
+    bool ClothComponent::makeRenderVertices( const vector<float3>& listWorldVertex, const float4x4& worldToLocal, vector<MeshVertex>& outListVertex )
     {
         outListVertex.clear();
         const size_t vertexCount   = static_cast<size_t>( _columnCount ) * _rowCount;
@@ -376,12 +367,14 @@ namespace sw
             return false;
 
         // 메시 공간 위치와, 격자 삼각형(`forEachGridCell` 의 둘)의 면 노멀을 정점마다 더한 매끈한 노멀.
-        vector<float3> listPosition( vertexCount );
+        _listRenderPosition.resize( vertexCount );
         for ( size_t index = 0; index < vertexCount; ++index )
         {
-            listPosition[index] = float3::transform( listWorldVertex[index], worldToLocal );
+            _listRenderPosition[index] = float3::transform( listWorldVertex[index], worldToLocal );
         }
-        vector<float3> listNormal( vertexCount, float3{ 0.0f, 0.0f, 0.0f } );
+        _listRenderNormal.assign( vertexCount, float3{ 0.0f, 0.0f, 0.0f } );
+        const vector<float3>& listPosition = _listRenderPosition;
+        vector<float3>&       listNormal   = _listRenderNormal;
         forEachGridCell( [&listPosition, &listNormal]( uint32 topLeft, uint32 bottomLeft, uint32 topRight, uint32 bottomRight )
         {
             const float3 firstFace  = ( listPosition[bottomLeft] - listPosition[topLeft] ).cross( listPosition[topRight] - listPosition[topLeft] );
@@ -446,11 +439,12 @@ namespace sw
         // 스켈레탈 메시는 캐릭터 몸이다 — 천 메시로 덮어쓰지 않는다(천 오브젝트를 캐릭터의 자식으로 두고 거기에 메시 컴포넌트를 둔다).
         if ( pOwner->getComponent<SkeletalMeshComponent>() == pMesh )
         {
-            if ( _bPinBoneErrorReported == SW_FALSE )
+            if ( _bSkeletalMeshErrorReported == SW_FALSE )
                 SW_LOG_ERROR_ID( "ClothComponent.ClothWouldReplaceSkeletal", "Cloth would replace the skeletal mesh of '%#' - put the cloth on a child object with its own mesh component", pOwner->getName().c_str() );
-            _bPinBoneErrorReported = SW_TRUE;
+            _bSkeletalMeshErrorReported = SW_TRUE;
             return;
         }
+        _bSkeletalMeshErrorReported = SW_FALSE;
         vector<MeshVertex> listVertex;
         if ( makeRenderVertices( _listVertex, pMesh->getWorldMatrix().inverse(), listVertex ) == false )
         {

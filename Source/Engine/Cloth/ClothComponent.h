@@ -72,8 +72,6 @@ namespace sw
         uint32 getRowCount() const { return _rowCount; }
         /** @brief 바람 항력 계수입니다. 0 이면 바람을 받지 않습니다(다음 고정 스텝부터). */
         void setWindDrag( float32 windDrag ) { _windDrag = windDrag; }
-        /** @brief 고정 방식을 바꿉니다. 다음 물리 프레임에 천을 다시 만듭니다. */
-        void setPinMode( ClothPinMode pinMode );
         /** @brief 충돌 프로필 이름(물리 설정 표의 이름)을 바꿉니다. 다음 물리 프레임에 천을 다시 만듭니다. */
         void setLayer( const hashed_string& layer );
         /**
@@ -86,7 +84,7 @@ namespace sw
          * @details 앞면은 격자 삼각형의 감김(윗줄이 위인 정면에서 +Z), 뒷면은 감김과 노멀을 뒤집는다 — 이 엔진의 앞면 규약(바깥을 향한 감김)이다.
          * @return 정점 수가 열 × 행이 아니면 false 이고 @p outListVertex 는 비어 있습니다.
          */
-        [[nodiscard]] bool makeRenderVertices( const vector<float3>& listWorldVertex, const float4x4& worldToLocal, vector<MeshVertex>& outListVertex ) const;
+        [[nodiscard]] bool makeRenderVertices( const vector<float3>& listWorldVertex, const float4x4& worldToLocal, vector<MeshVertex>& outListVertex );
 
         /** @brief LOD 를 정합니다(`_maxLOD` · `_listLODIterationCount`, 클래스 설명의 LOD). 다음 물리 프레임부터 따릅니다. */
         void setLOD( int32 maxLOD, const vector<uint32>& listLODIterationCount );
@@ -119,8 +117,6 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     public:
-        /** @brief 고정 정점이 따를 본들을 정합니다(`_listPinBone`). 다음 물리 프레임에 천을 다시 만듭니다. */
-        void setPinBones( const vector<hashed_string>& listBoneName );
         /**
          * @brief 천 몸이 서는 월드 자세입니다. 본이 하나면 그 본(고정 정점이 본을 단단히 따른다), 없거나 둘 이상이면 오브젝트 자세입니다.
          * @return 정한 본 가운데 스켈레탈 메시나 본이 없는 것이 있으면 false 입니다(천을 만들지 않는다 — 오브젝트 자세로 대신하지 않는다).
@@ -194,6 +190,10 @@ namespace sw
         PROPERTY( Transient )
         vector<float3> _listVertex; ///< 마지막 물리 프레임 끝의 정점 월드 위치(게임 스레드가 쓴다). LOD 로 내린 동안은 쉬는 격자다
         PROPERTY( Transient )
+        vector<float3> _listRenderPosition; ///< `makeRenderVertices` 작업 버퍼(메시 공간 위치). 프레임마다 다시 잡지 않는다
+        PROPERTY( Transient )
+        vector<float3> _listRenderNormal; ///< `makeRenderVertices` 작업 버퍼(정점 노멀)
+        PROPERTY( Transient )
         vector<float4x4> _listPinBoneWorld; ///< 스킨 고정이 프레임마다 넘기는 뼈 월드 행렬(`applySkinningPose` 의 임시 — 할당을 재사용한다)
         PROPERTY( Transient )
         PhysicsSoftBodyHandle _softBody;
@@ -203,9 +203,11 @@ namespace sw
         PROPERTY( Transient, ReadOnly, Watch = "Cloth.IterationCount", Tooltip = "Solver iterations given to the first cloth's soft body (0: no soft body, e.g. suspended by LOD)" )
         uint32 _appliedIterationCount{ 0 };
         PROPERTY( Transient )
-        uint8 _bPinBoneErrorReported : 1; ///< 설정 오류(본 없음 · 스켈레탈 메시 덮어쓰기)를 이미 냈다(본을 바꾸면 다시 낸다)
+        uint8 _bPinBoneErrorReported : 1; ///< 고정 본 없음 오류를 이미 냈다(본이 다시 다 있으면 내린다)
+        PROPERTY( Transient )
+        uint8 _bSkeletalMeshErrorReported : 1; ///< 스켈레탈 메시 덮어쓰기 오류를 이미 냈다(메시 컴포넌트가 바뀌면 내린다)
         PROPERTY( Transient )
         uint8                  _bLODSuspended : 1; ///< LOD 등급이 `_maxLOD` 를 넘어 천을 내렸다
-        [[maybe_unused]] uint8 _reserved      : 6;
+        [[maybe_unused]] uint8 _reserved      : 5;
     };
 } // namespace sw

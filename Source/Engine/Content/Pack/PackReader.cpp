@@ -285,11 +285,10 @@ namespace sw
     optional<PackReader::EntryIndex> PackReader::findEntryIndex( uint64 pathHash ) const
     {
         // FAT 은 경로 해시 오름차순이고 같은 해시가 없다(열 때 확인했다) — 이진 탐색이다. 30 만 항목에 19 단계.
-        const auto it = std::lower_bound( _listEntry.begin(), _listEntry.end(), pathHash, []( const PackFileEntryOnDisk& entry, uint64 hash )
-        { return entry._pathHash < hash; } );
-        if ( it == _listEntry.end() || it->_pathHash != pathHash )
+        const PackFileEntryOnDisk* pEntry = VectorUtil::findSortedBy<&PackFileEntryOnDisk::_pathHash>( _listEntry, pathHash );
+        if ( pEntry == nullptr )
             return nullopt;
-        return static_cast<EntryIndex>( it - _listEntry.begin() );
+        return static_cast<EntryIndex>( pEntry - _listEntry.data() );
     }
 
     string_view PackReader::getEntryPath( EntryIndex entryIndex ) const

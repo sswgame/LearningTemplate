@@ -174,14 +174,18 @@ namespace sw
                 if ( visitPatchPacksWithFullKey( listMountedPack, relativePath, visit ) )
                     return true;
                 // 도메인 없는 키 - 도메인 팩마다(우선순위 순, 한 도메인 한 번) 전체 키로 찾는다.
-                vector<string> listTriedDomain;
-                for ( const MountedPack& mounted : listMountedPack )
+                // 찾기마다 도메인 목록을 만들지 않는다(`_vfsMutex` 아래다). 팩은 수십 개라 앞 팩을 다시 훑는 것이 싸다.
+                for ( auto it = listMountedPack.begin(); it != listMountedPack.end(); ++it )
                 {
-                    const string& domain      = mounted._domainName;
-                    const bool    bDomainPack = domain.empty() == false && mounted._pReader != nullptr;
-                    if ( bDomainPack == false || VectorUtil::addUnique( listTriedDomain, domain ) == false )
+                    const string& domain      = it->_domainName;
+                    const bool    bDomainPack = domain.empty() == false && it->_pReader != nullptr;
+                    if ( bDomainPack == false )
                         continue; // 패치 팩(도메인 없음)은 전체 키 찾기에서 본다
-                    string fullKey = PathText::joinPath( domain, relativePath );
+                    const bool bTried = std::any_of( listMountedPack.begin(), it, [&domain]( const MountedPack& earlier )
+                    { return earlier._pReader != nullptr && earlier._domainName == domain; } );
+                    if ( bTried )
+                        continue;
+                    const string fullKey = PathText::joinPath( domain, relativePath );
                     if ( visitPacksWithFullKey( listMountedPack, fullKey, visit ) )
                         return true;
                 }

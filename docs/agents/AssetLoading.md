@@ -10,7 +10,7 @@
 |---|---|
 | R1 OS 경계 하나 | 파일 · 폴더 · 라이브러리 · 환경 변수 · 실행 파일 OS 호출은 `PlatformFileUtil`(과 짝)만. `std::filesystem` 금지 |
 | R2 디스크 I/O 는 절대 경로만 | `FileUtil` · `PlatformFileUtil` I/O 는 절대 경로만(상대 · `C:foo` 는 오류) |
-| R3 에셋은 에셋 경로만 | `AssetPaths` · `AssetIO` 는 `AssetPath{도메인(선택), 상대 경로}` 만 받고 문자열에서 도메인을 추측하지 않는다 |
+| R3 에셋은 에셋 경로만 | 에셋 id 를 도메인과 그 아래로 가르는 곳은 `AssetPaths`(`parseDomain` · `findUnderDomain`) 하나다. 부르는 쪽이 문자열에서 도메인을 추측하지 않는다 |
 | R4 쓰기는 FileUtil | `AssetPaths` · `AssetIO` 는 읽기와 경로 풀기만 |
 | R5 상대 → 절대는 경계에서 한 번 | 명령줄 · 설정 · 콘솔 · 시나리오 값은 들어오는 자리에서 `ProcessRoots`(기동 때 고정) 기준으로 한 번. 실행 중 작업 폴더는 읽지 않는다 |
 | R6 폴백 없음 | 필요한 값이 없으면 오류로 멈춘다 |
@@ -20,7 +20,7 @@
 
 - 디스크 입구는 `AbsolutePath`(`tryMake` · `tryResolve`, `FileUtil::toDiskPath`)로 받는다. `PathText::isAbsolutePath` 는 `C:foo` 도 절대로 본다.
 - 루트는 `ProcessRoots`(`Saved` 실행 산출물 · `DerivedData` 다시 만드는 캐시 · `LocalState` 잃으면 안 되는 상태, 폴더 이름 리터럴 · 작업 폴더 의존 금지), 사용자 폴더는 `UserDataPath`. 소스 트리의 `DerivedData` · `LocalState` 는 `build/` 아래라, 새로 지을 때 `build/` 를 통째로 지우지 말고 `build/<프리셋>` 만 지운다.
-- `AssetPath` 는 문자열에서 암시적으로 못 만든다. id 를 도메인과 그 아래로 가르는 것은 `AssetPaths::parseDomain` · `findUnderDomain`, 명령줄 디스크 경로는 `CommandLineDiskPath`, 개발 명령은 `readDiskPathArgument`.
+- 명령줄 디스크 경로는 `CommandLineDiskPath`, 개발 명령은 `readDiskPathArgument`.
 - 런타임 게임 코드는 디스크 경로 · `Content/` 의 `FileUtil` 읽기를 쓰지 않는다(`AssetIO` · 에셋 캐시). 데이터로 정한 경로는 `DataPath`.
 
 ## 에셋 읽기 입구
