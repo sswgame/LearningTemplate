@@ -1,8 +1,0 @@
-<AssetMeta _guid="705c094b7bcc86e447e0da79379635ae" _source="mouse_scroll_up.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="e948bdbdef7e18978875dc15bb367374" />
-	</_listOutput>
-</AssetMeta>

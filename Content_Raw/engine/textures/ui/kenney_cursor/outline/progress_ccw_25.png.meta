@@ -1,8 +1,0 @@
-<AssetMeta _guid="26230ca777564776a2bf1374234c7fda" _source="progress_ccw_25.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="623e976d0afe23c31132b08dd33217c7" />
-	</_listOutput>
-</AssetMeta>

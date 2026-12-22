@@ -1,9 +1,0 @@
-<AssetMeta _guid="9721156a15f95fa3d6a7c68f35dde688" _source="brown_mud_leaves_01_rough.jpg">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;Roughness&quot;&quot;" />
-		<AssetImportOverride _key="normalRoughnessSource" _value="&quot;&quot;brown_mud_leaves_01_normal.jpg&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="3fce686e31e9c4c04a6c28433f9d5234" />
-	</_listOutput>
-</AssetMeta>

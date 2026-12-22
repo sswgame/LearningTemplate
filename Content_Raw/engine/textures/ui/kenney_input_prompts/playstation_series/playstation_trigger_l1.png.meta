@@ -1,8 +1,0 @@
-<AssetMeta _guid="ff97e2e7f0898fc86081e4e281dc614d" _source="playstation_trigger_l1.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="a69410db424cf32f196ccaf4a03dd919" />
-	</_listOutput>
-</AssetMeta>

@@ -1,8 +1,0 @@
-<AssetMeta _guid="bbd2047a60e3ba9e87c6939d68fbe23d" _source="drawing_eraser.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="fe5060cca9b067da9d32a8102128df46" />
-	</_listOutput>
-</AssetMeta>

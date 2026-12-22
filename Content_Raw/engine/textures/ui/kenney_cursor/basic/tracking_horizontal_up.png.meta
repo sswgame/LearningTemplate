@@ -1,8 +1,0 @@
-<AssetMeta _guid="a159764160a1a00219a10090fa7bd384" _source="tracking_horizontal_up.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="167d8d96d8e4577fb2ace9d69788eb60" />
-	</_listOutput>
-</AssetMeta>

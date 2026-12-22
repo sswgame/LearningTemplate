@@ -1,8 +1,0 @@
-<AssetMeta _guid="c004dc557650d0ea14ebde22f3699fb8" _source="button_square_depth_flat.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="5d2bc7471832e754e7d3f739a7d01b19" />
-	</_listOutput>
-</AssetMeta>

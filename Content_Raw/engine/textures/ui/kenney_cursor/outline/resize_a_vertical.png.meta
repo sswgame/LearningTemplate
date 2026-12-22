@@ -1,8 +1,0 @@
-<AssetMeta _guid="1f6f4f5572f4ee305b38383e73172ba5" _source="resize_a_vertical.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="cf60bf57c20926b017237d991e0751f6" />
-	</_listOutput>
-</AssetMeta>

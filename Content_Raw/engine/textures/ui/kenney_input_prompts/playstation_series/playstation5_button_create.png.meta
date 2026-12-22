@@ -1,8 +1,0 @@
-<AssetMeta _guid="3150c10c3e95d14d744bb72e34a93646" _source="playstation5_button_create.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="ef22031fea3cf034c6ce47f6babc3e89" />
-	</_listOutput>
-</AssetMeta>
