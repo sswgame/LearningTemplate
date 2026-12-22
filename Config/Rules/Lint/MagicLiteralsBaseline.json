@@ -97,7 +97,6 @@
     "Source/Editor/AssetTypeActions/Model/ShaderAssetTypeActions.cpp": {"integer": 1},
     "Source/Editor/AssetTypeActions/Model/TextureAssetTypeActions.cpp": {"integer": 1},
     "Source/Editor/Automation/EditorSelfTest.cpp": {"integer": 1},
-    "Source/Editor/Common/Asset/AssetReferenceCheckEntry.cpp": {"minus-one": 1},
     "Source/Editor/Common/Asset/ModelImport/MeshFractureUtil.cpp": {"float": 12, "integer": 1, "hex": 1},
     "Source/Editor/Common/Asset/ModelImport/ModelImportAnimation.cpp": {"float": 3, "integer": 1},
     "Source/Editor/Common/Asset/ModelImport/ModelImportConfig.cpp": {"integer": 1},

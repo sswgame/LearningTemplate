@@ -18,7 +18,6 @@
 #include "Dev/Engine/Automation/AutomationStepRegistry.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Scene/DevSceneIterationAccess.h"
-#include "Dev/Tools/AssetReload/HotReloadKind.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Client/Automation/Scenario/AutomationScratchWorkspace.h"
 

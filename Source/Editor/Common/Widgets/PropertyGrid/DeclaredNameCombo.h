@@ -3,7 +3,7 @@
  * @brief 선언된 이름(`TagID` · `FlagName`)을 그 선언 표에서 검색해 고르는 콤보입니다(언리얼 GameplayTag 선택기 자리).
  * @details 속성 창의 칸(`DeclaredNamePropertyDrawer`)과 CallInEditor 인자 입력란이 같은 콤보를 쓴다. 고르는 목록이 곧 표라서 선언되지 않은 이름은 들어가지 않는다.
  *          태그는 `TagRegistry` 의 부모 링크로 접고 펴는 나무로 보이고(언리얼 GameplayTag 선택기), 검색 글이 있으면 맞는 전체 이름의 목록이다. 플래그 표는 계층이 없어 늘 목록이다.
- *          정의는 `DeclaredNamePropertyDrawer.cpp` 에 있고 `TagID` · `FlagName` 두 형식만 명시적으로 인스턴스화한다.
+ *          정의는 `DeclaredNameCombo.cpp` 에 있고 `TagID` · `FlagName` 두 형식만 명시적으로 인스턴스화한다.
  */
 #pragma once
 #include "Core/Base/Constants.h"

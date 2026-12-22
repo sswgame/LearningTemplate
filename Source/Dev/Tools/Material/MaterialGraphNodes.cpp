@@ -39,17 +39,7 @@ namespace sw
     SW_MATERIAL_GRAPH_NODE( ScreenPosition, "Input", "", "Pixel:float2=context._position.xy|UV:float2=$Pixel * g_SourceTexel.xy", "" );
     // 눈의 월드 위치(언리얼 CameraPositionWS). 직교 카메라에서도 눈 자리라 시선 방향은 CameraVector 를 쓴다.
     SW_MATERIAL_GRAPH_NODE( CameraPosition, "Input", "", "Out:float3=g_ViewPosition.xyz", "" );
-    // 정점 단계 입력. 노드 식이 `context._user.<칸>` 을 읽으면 컴파일러가 그 보간 칸과 정점 식을 생성물에 적는다(MaterialGraphVaryingInfo). 표 차례가 시맨틱 차례다.
-    static constexpr MaterialGraphVaryingInfo kArrVarying[] = {
-        { "_objectPosition", "nointerpolation float3", "context._instance._world[3].xyz" }, // 행 벡터 규약이라 넷째 행이 이동이다
-        { "_localPosition",  "float3",                 "context._localPosition" },          // 모프 · 스킨이 끝난 로컬 위치
-        { "_localNormal",    "float3",                 "context._localNormal" },
-    };
-    static_assert( SW_COUNT_OF( kArrVarying ) <= MaterialGraphNodeRegistry::kMaxVarying, "material graph varyings exceed TEXCOORD8..TEXCOORD14" );
-    span<const MaterialGraphVaryingInfo> MaterialGraphNodeRegistry::getVaryingTable()
-    {
-        return kArrVarying;
-    }
+    // 아래 셋은 정점 단계 입력(`MaterialGraphNodeRegistry::getVaryingTable`)을 읽는다.
     // 오브젝트 원점의 월드 위치(언리얼 ObjectPositionWS). 픽셀 단계는 인스턴스 버퍼를 읽지 못해(GL 은 두 단계가 구조 버퍼를 읽으면 링크를 거절한다) 보간 칸으로 받는다.
     SW_MATERIAL_GRAPH_NODE( ObjectPosition, "Input", "", "Out:float3=context._user._objectPosition", "" );
     // 오브젝트 공간 위치 · 노멀(언리얼 LocalPosition · PreSkinnedNormal 자리, Godot 정점 함수의 VERTEX · NORMAL). 모프 · 스킨 뒤 값이다.

@@ -18,12 +18,23 @@
 #include "Core/CoreFwd.h"
 #include "Core/Subsystem/Subsystem.h"
 
-#include "Dev/Tools/AssetReload/HotReloadKind.h"
-
 #include "Engine/Serialization/Serializer/ReloadResult.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw
 {
+    /** @enum HotReloadKind @brief 결과를 적은 리로드 길입니다. 이름(표 · 감시 값 `Reload.Count.<길>`)은 열거자 이름이다(`getEnumName`). */
+    ENUM()
+    enum class HotReloadKind : uint8
+    {
+        Config, ///< `ConfigHotReloadSubsystem`(호스트 설정 · 등록된 설정 처리기)
+        Asset,  ///< 에디터 `AssetHotReloadSubsystem`(에셋 캐시 · 원본 임포트)
+        Shader, ///< `ShaderRecompiler`(셰이더 재컴파일)
+        Module, ///< `ModuleHotReloadManager`(모듈 빌드 · 교체)
+        Count,  ///< 끝 표식(길의 수)이라 길이 아니다
+    };
+
     /**
      * @struct HotReloadTrackerEntry
      * @brief 경로 하나의 마지막 리로드 상태입니다. 순번(`_sequence`)은 이 실행에서 적은 차례라 시계와 상관없이 앞뒤를 가른다.

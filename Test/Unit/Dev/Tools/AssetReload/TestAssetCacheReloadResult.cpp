@@ -4,7 +4,6 @@
 #include "Core/File/FileUtil.h"
 #include "Core/String/Name/hashed_string.h"
 
-#include "Dev/Tools/AssetReload/HotReloadKind.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 
 #include "Engine/Asset/AssetManager.h"

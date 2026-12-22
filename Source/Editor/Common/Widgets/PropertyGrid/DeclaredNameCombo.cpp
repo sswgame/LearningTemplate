@@ -1,10 +1,12 @@
 /**
- * @file DeclaredNamePropertyDrawer.cpp
+ * @file DeclaredNameCombo.cpp
  * @brief 선언된 이름 칸(`TagID` · `FlagName`)의 그리기 확장과, 그 칸 · CallInEditor 인자 입력란이 함께 쓰는 콤보(`DeclaredNameCombo`)입니다. 태그는 나무, 플래그는 목록이다.
  * @details 글로 치는 칸은 표에 없는 이름을 넣어 볼 수 있어 읽기에서야 오류가 났다. 고르는 목록이 곧 표라서 선언되지 않은 이름은 칸에 들어가지 않는다.
  *          속성 칸의 값은 모델에 글로 넣어(`setPropertyText`) 직렬화 처리기가 표로 다시 풀고 되돌리기 한 단계가 된다.
  */
 #include "pch.h"
+
+#include "Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.h"
 
 #include "Core/Container/unordered_map.h"
 #include "Core/String/Name/TagID.h"
@@ -14,7 +16,6 @@
 #include "Editor/Common/Widgets/EditorVirtualList.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Widgets/Model/EditorListFilter.h"
-#include "Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.h"
 #include "Editor/Common/Widgets/PropertyGrid/IPropertyDrawer.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridLayout.h"
 #include "Editor/Common/Widgets/PropertyGrid/Model/PropertyGridViewModel.h"

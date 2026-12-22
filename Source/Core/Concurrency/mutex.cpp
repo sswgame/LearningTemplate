@@ -3,7 +3,6 @@
 #include "Core/Concurrency/mutex.h"
 
 #include "Core/Concurrency/RealtimeSection.h"
-#include "Core/Concurrency/SpinLock.h" // `internal::getSpinLockOwnerToken` 의 SW_API 선언 — 없으면 내보내지 않는 함수로 정의된다
 #include "Core/Concurrency/atomic.h"
 
 namespace sw
@@ -33,8 +32,6 @@ namespace sw
         thread_local uint32 t_leafLockExemptionDepth{ 0 };
         /** @brief 이 스레드가 잠금 관찰자 훅 안인지입니다(`MutexReentryGuard`). */
         thread_local bool t_bInHook{ false };
-        /** @brief `SpinLock` 이 주인 스레드를 적는 값입니다(`internal::getSpinLockOwnerToken`). 주소만 쓴다(산 스레드마다 다르다). */
-        thread_local uint8 t_spinLockOwnerToken{ 0 };
 
         /** @brief 이 스레드의 목록에서 @p pLock 칸입니다. 없으면 nullptr 입니다. */
         HeldLock* findHeldLock( const void* pLock )
@@ -175,19 +172,3 @@ namespace sw
     }
 #endif
 } // namespace sw
-
-namespace sw::internal
-{
-#if defined( SW_DO_CHECKS )
-    const void* getSpinLockOwnerToken() noexcept
-    {
-        return &t_spinLockOwnerToken;
-    }
-
-    void reportSpinLockReentry( const void* pLock ) noexcept
-    {
-        const ScopedLeafLockExemption exemption;
-        SW_LOW_LEVEL_FATAL( "SpinLock %p is locked again by the thread that holds it - SpinLock is not recursive, so this thread would wait for itself forever", pLock );
-    }
-#endif
-} // namespace sw::internal

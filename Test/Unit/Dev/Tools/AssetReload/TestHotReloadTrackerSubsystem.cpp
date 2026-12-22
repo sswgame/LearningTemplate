@@ -5,7 +5,6 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
-#include "Dev/Tools/AssetReload/HotReloadKind.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 
 #include "Framework/TestCaseRegistration.h"

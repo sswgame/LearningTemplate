@@ -52,23 +52,6 @@ namespace sw
 
 namespace sw
 {
-    void EventInfo::setOps( const ReflectEventOps* pOps )
-    {
-        _pOps = pOps;
-        if ( pOps == nullptr )
-            return;
-        // 선언에서 이름을 못 읽은 인자도 자리는 있어야 한다 — 부르기 · 묶기는 템플릿 인자 수를 따른다.
-        if ( _listParameter.size() < pOps->_parameterCount )
-            _listParameter.resize( pOps->_parameterCount );
-        for ( uint32 paramIndex = 0; paramIndex < pOps->_parameterCount; ++paramIndex )
-        {
-            FunctionParameterInfo& parameter = _listParameter[paramIndex];
-            parameter._pType                 = pOps->_ppParameterType[paramIndex];
-            if ( parameter._typeName.empty() && parameter._pType != nullptr )
-                parameter._typeName = string( parameter._pType->_pGetTypeName().c_str() );
-        }
-    }
-
     ReflectCallResult ReflectionInvoke::makeArguments( const FunctionInfo& function, const vector<ReflectedValue>& listArgument, TaskArgs& outArgs )
     {
         const vector<FunctionParameterInfo>& listParameter = function._listParameter;

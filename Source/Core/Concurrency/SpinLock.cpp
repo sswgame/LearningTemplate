@@ -3,9 +3,18 @@
 #include "Core/Concurrency/SpinLock.h"
 
 #include "Core/Concurrency/Futex.h"
+#include "Core/Concurrency/mutex.h" // `ScopedLeafLockExemption` · `SW_LOW_LEVEL_FATAL`
 
 namespace sw
 {
+#if defined( SW_DO_CHECKS )
+    namespace
+    {
+        /** @brief `SpinLock` 이 주인 스레드를 적는 값입니다(`internal::getSpinLockOwnerToken`). 주소만 쓴다(산 스레드마다 다르다). */
+        thread_local uint8 t_spinLockOwnerToken{ 0 };
+    } // namespace
+#endif
+
     void SpinLock::lockSlow()
     {
 #if defined( SW_DO_CHECKS )
@@ -39,3 +48,19 @@ namespace sw
         Futex::wakeOne( _state );
     }
 } // namespace sw
+
+namespace sw::internal
+{
+#if defined( SW_DO_CHECKS )
+    const void* getSpinLockOwnerToken() noexcept
+    {
+        return &t_spinLockOwnerToken;
+    }
+
+    void reportSpinLockReentry( const void* pLock ) noexcept
+    {
+        const ScopedLeafLockExemption exemption;
+        SW_LOW_LEVEL_FATAL( "SpinLock %p is locked again by the thread that holds it - SpinLock is not recursive, so this thread would wait for itself forever", pLock );
+    }
+#endif
+} // namespace sw::internal

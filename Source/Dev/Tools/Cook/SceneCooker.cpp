@@ -89,7 +89,7 @@ namespace sw
                         SW_LOG_ERROR_ID( "SceneCooker.SceneNotRead", "Scene cook: '%#' 를 읽지 못했다", scenePath.str() );
                     _listDocInput = readJob.getInputs();
                 }
-                recordInputs( _listDocInput );
+                CookJob::replayInputs( _listDocInput );
                 if ( _bDocRead == false )
                     return false;
                 outDoc = _doc;
@@ -106,7 +106,7 @@ namespace sw
                     _transformResult    = buildTransformScene( services, desc, scenePath );
                     _listTransformInput = buildJob.getInputs();
                 }
-                recordInputs( _listTransformInput );
+                CookJob::replayInputs( _listTransformInput );
                 if ( _transformResult != CookOutputResult::Written )
                     return _transformResult;
                 vector<SceneCookObject> listObject;
@@ -115,18 +115,6 @@ namespace sw
             }
 
         private:
-            /** @brief @p listInput 을 지금 작업에 기록합니다(같은 입력은 한 번만 남는다). */
-            static void recordInputs( const vector<CookInput>& listInput )
-            {
-                CookJob* const pJob = CookJob::findCurrent();
-                if ( pJob == nullptr )
-                    return;
-                for ( const CookInput& input : listInput )
-                {
-                    pJob->recordInput( input );
-                }
-            }
-
             /** @brief 곁 출력용 씬을 짓습니다. 짓기까지 마치면 `Written`, 에디터 전용 씬은 `Skipped`, 실패는 `Failed`(까닭은 남겼다)입니다. */
             CookOutputResult buildTransformScene( const SceneEngineSubsystems& services, const CookJobDesc& desc, const AbsolutePath& scenePath )
             {

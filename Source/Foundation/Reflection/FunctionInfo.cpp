@@ -8,6 +8,7 @@
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/PropertyMetadata.h"
+#include "Foundation/Reflection/ReflectionInvoke.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeRegistry.h"
@@ -59,6 +60,41 @@ namespace sw
         outMetadata._flags             = _flags;
         outMetadata._netRole           = _netRole;
         outMetadata._maxCallsPerSecond = _maxCallsPerSecond;
+    }
+
+    void PropertyMetadataDesc::applyTo( PropertyMetadata& outMetadata ) const
+    {
+        outMetadata._flags          = _flags;
+        outMetadata._minRange       = _minRange;
+        outMetadata._maxRange       = _maxRange;
+        outMetadata._unit           = _unit;
+        outMetadata._maxCount       = _maxCount;
+        outMetadata._pApplyDefault  = _pApplyDefault;
+        outMetadata._pReadMinRange  = _pReadMinRange;
+        outMetadata._pReadMaxRange  = _pReadMaxRange;
+        outMetadata._pEditCondition = _pEditCondition;
+        for ( uint32 index = 0; index < _textCount; ++index )
+        {
+            const utf8* const pText = _pText[index]._pText;
+            switch ( _pText[index]._kind )
+            {
+                case PropertyMetadataTextKind::DefaultValue:
+                    outMetadata._defaultValue = pText;
+                    break;
+                case PropertyMetadataTextKind::AssetType:
+                    outMetadata._assetType = pText;
+                    break;
+                case PropertyMetadataTextKind::CatalogKeyTag:
+                    outMetadata._catalogKeyTag = pText;
+                    break;
+                case PropertyMetadataTextKind::RepNotify:
+                    outMetadata._repNotify = hashed_string{ pText };
+                    break;
+                case PropertyMetadataTextKind::NameSource:
+                    outMetadata._nameSource = hashed_string{ pText };
+                    break;
+            }
+        }
     }
 
     const string* FunctionInfo::findCustomMeta( const hashed_string& key ) const noexcept
@@ -122,5 +158,22 @@ namespace sw
         , _pOps{ nullptr }
         , _offset{ 0 }
     {
+    }
+
+    void EventInfo::setOps( const ReflectEventOps* pOps )
+    {
+        _pOps = pOps;
+        if ( pOps == nullptr )
+            return;
+        // 선언에서 이름을 못 읽은 인자도 자리는 있어야 한다 — 부르기 · 묶기는 템플릿 인자 수를 따른다.
+        if ( _listParameter.size() < pOps->_parameterCount )
+            _listParameter.resize( pOps->_parameterCount );
+        for ( uint32 paramIndex = 0; paramIndex < pOps->_parameterCount; ++paramIndex )
+        {
+            FunctionParameterInfo& parameter = _listParameter[paramIndex];
+            parameter._pType                 = pOps->_ppParameterType[paramIndex];
+            if ( parameter._typeName.empty() && parameter._pType != nullptr )
+                parameter._typeName = string( parameter._pType->_pGetTypeName().c_str() );
+        }
     }
 } // namespace sw

@@ -41,14 +41,7 @@ namespace sw
                     SW_LOG_ERROR_ID( "LocalizationCooker.ProjectNotMounted", "Localization cook: project '%#' is not (fully) loaded - culture '%#' is not cooked", projectID.view(), culture );
                     return false;
                 }
-                CookJob* const pJob = CookJob::findCurrent();
-                if ( pJob != nullptr )
-                {
-                    for ( const CookInput& input : _listInput )
-                    {
-                        pJob->recordInput( input );
-                    }
-                }
+                CookJob::replayInputs( _listInput );
                 if ( _manager.cookBinaryTable( culture, outBytes ) == false )
                 {
                     // 해시 충돌은 cookBinaryTable 이 이미 알렸다. 그 밖은 화면에 나올 글이 하나도 없는 문화권이다 — 출시 문화권인데 빈 표를 싣지 않는다.
