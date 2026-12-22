@@ -13,6 +13,8 @@
 #include "Editor/Common/GUI/Panel/EditorPanel.h"
 #include "Editor/Common/Workspace/IEditorPanelSubsystem.h"
 
+#include "Engine/Profiling/ProfileScopeID.h"
+
 #include "Foundation/Reflection/ReflectionMacros.h"
 
 namespace sw::editor
@@ -104,6 +106,7 @@ namespace sw::editor
         uint64                         _gatherNanosSum{ 0 };      ///< 같은 프레임들의 `gather` 시간 합(ns — 그리기 합에 들어 있다, `EditorPanel::gatherViewState`)
         uint64                         _lastDrawNanos{ 0 };       ///< 마지막으로 잰 프레임의 그리기 시간(ns, 모으기 포함 — 감시 값 `Editor.PanelDrawUs`)
         uint64                         _lastGatherNanos{ 0 };     ///< 마지막으로 잰 프레임의 모으기 시간(ns — 감시 값 `Editor.PanelGatherUs`)
+        ProfileScopeID                 _profileScopeID{};         ///< 프로파일러 구간 `GT.Editor.panel.<id>`(처음 그릴 때 등록한다)
     };
 } // namespace sw::editor
 

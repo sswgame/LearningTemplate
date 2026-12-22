@@ -3,6 +3,7 @@
 #include "Editor/Viewport/Model/Gizmo/EditorGizmoViewModel.h"
 
 #include "Editor/Common/Commands/Scene/EditorSceneCommands.h"
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
@@ -34,6 +35,7 @@ namespace sw::editor
 
     void EditorGizmoViewModel::gather( const EditorSelectionSubsystem& selection, EditorGizmoViewState& outState )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.gizmoGather" );
         outState._listTarget.clear();
         const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outState._operation                       = workspace.getGizmoOperation();

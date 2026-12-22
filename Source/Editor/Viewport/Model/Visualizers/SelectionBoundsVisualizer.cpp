@@ -9,6 +9,7 @@
 #include "Core/Math/AABB.h"
 #include "Core/Math/MatrixMath.h"
 
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Layout/EditorStateSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
@@ -37,37 +38,45 @@ namespace sw::editor
 
             static void gather( const EditorViewportVisualizerArgs& /*args*/, EditorVisualizerDrawList& outDrawList )
             {
+                SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.selectionBoundsGather" );
                 DrawState& drawState              = getDrawState();
                 drawState._drawnBoxCount          = 0;
                 vector<GameObject*>& listSelected = drawState._listSelected;
                 listSelected.clear();
-                editor::getMainSceneSelection().getSelectedObjects( listSelected );
+                const EditorSelectionSubsystem& selection = editor::getMainSceneSelection();
+                selection.getSelectedObjects( listSelected );
                 // 주황(유니티 선택 외곽선 색) — 테마 강조색은 파랑 계열이라 격자 · 카메라 프러스텀과 섞인다.
                 EditorVisualizerLine selected{};
                 selected._thickness = 2.0f;
                 selected._colorRole = EditorVisualizerColorRole::SelectionOutline;
+                AABB restBox{}; // 상한을 넘은 선택을 감싸는 상자
+                bool bHasRest{ false };
                 for ( const GameObject* pObject : listSelected )
                 {
                     AABB       box{};
                     const bool bNoObjectBox = pObject == nullptr || pObject->isRenderHidden() || pObject->getWorldBox( box ) == false;
                     if ( bNoObjectBox )
                         continue;
-                    outDrawList.addBox( box, selected );
-                    ++drawState._drawnBoxCount;
+                    if ( drawState._drawnBoxCount < EditorVisualizerDrawList::kMaxDrawnSelectionCount )
+                    {
+                        outDrawList.addBox( box, selected );
+                        ++drawState._drawnBoxCount;
+                        continue;
+                    }
+                    restBox  = bHasRest ? restBox.unionWith( box ) : box;
+                    bHasRest = true;
                 }
+                if ( bHasRest )
+                    outDrawList.addBox( restBox, selected );
                 // 호버는 선택보다 약하게 — 테마의 호버 색 · 얇은 선. 이미 고른 오브젝트는 건너뛴다(선택 상자가 이미 있다).
                 const uint64 hoveredID = drawState._hoveredObjectID;
                 if ( hoveredID == 0 )
                     return;
-                for ( const GameObject* pObject : listSelected )
-                {
-                    if ( pObject != nullptr && pObject->getObjectID() == hoveredID )
-                        return;
-                }
                 const GameObjectManager* pManager = editor::getActiveObjectManager();
                 const GameObject*        pHovered = pManager != nullptr ? pManager->findGameObjectByID( hoveredID ) : nullptr;
                 AABB                     box{};
-                if ( pHovered == nullptr || pHovered->getWorldBox( box ) == false )
+                const bool               bNoHoverBox = pHovered == nullptr || selection.hasObject( pHovered );
+                if ( bNoHoverBox || pHovered->getWorldBox( box ) == false )
                     return;
                 EditorVisualizerLine hovered{};
                 hovered._thickness = 1.0f;

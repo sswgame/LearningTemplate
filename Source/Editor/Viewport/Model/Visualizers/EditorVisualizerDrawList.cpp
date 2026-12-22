@@ -4,6 +4,7 @@
 
 #include "Core/Math/AABB.h"
 
+#include "Editor/Common/EditorProfileScope.h"
 #include "Editor/Viewport/EditorViewportVisualizer.h"
 #include "Editor/Viewport/Model/Visualizers/EditorVisualizerToggles.h"
 
@@ -77,6 +78,7 @@ namespace sw::editor
 
     void EditorVisualizerDrawList::gatherAll( const EditorViewportVisualizerArgs& args, const EditorVisualizerToggles& toggles )
     {
+        SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.visualizerGather" );
         clear();
         const uint32 count = NamedEntryRegistry<EditorVisualizerRegistration>::getCount();
         for ( uint32 index = 0; index < count; ++index )

@@ -39,7 +39,7 @@ namespace sw::editor
         const utf8*              _pPopupID{ nullptr };                   ///< 팝업 id(패널 안에서 유일). 같은 자리를 매 프레임 같은 id 로 부른다
         EditorCommandTargetKind  _kind{ EditorCommandTargetKind::None }; ///< 메뉴 종류 = 대상 종류(R5)
         uint64                   _hoveredID{ 0 };                        ///< 누른 항목 id. 0 이면 빈 곳 메뉴다(창 위, 항목 밖)
-        vector<uint64>           _listSelectedID{};                      ///< 지금 선택(같은 종류의 id)
+        const vector<uint64>*    _pListSelectedID{ nullptr };            ///< 지금 선택(같은 종류의 id, 빌림). 없으면 nullptr. 패널이 프레임마다 부르므로 선택을 복사해 담지 않는다
         Delegate<void( uint64 )> _selectOnly{};                          ///< 선택 밖 항목에서 열 때 그 항목만 고른다(R2). 빈 곳 메뉴는 부르지 않는다
         float3                   _worldPosition{};                       ///< 뷰포트: 누른 레이가 바닥 평면과 만난 점
         bool                     _bHasWorldPosition{ false };

@@ -86,8 +86,21 @@ namespace sw::editor
          * @brief 살아 있는 선택에서 조상이 함께 선택된 오브젝트를 뺀 "최상위 집합" 을 선택한 순서로 @p outListObject 에 채웁니다(먼저 비웁니다).
          * @details 옮기기 · 회전 · 정렬 · 스냅 · 복제 · 삭제처럼 오브젝트 묶음을 바꾸는 조작은 이것을 쓴다. 자식은 부모를 따라 바뀌므로 자기 차례에 또 바꾸면
          *          이중 변환 · 이중 복제가 된다(유니티 `Selection.GetTransforms( SelectionMode.TopLevel )` · 언리얼은 부모가 선택된 액터를 이동에서 뺀다).
+         *          기즈모가 프레임마다 부르므로 선택 차례와 구조 세대가 같으면 지난번에 거른 핸들만 푼다.
          */
         void getTopLevelObjects( vector<GameObject*>& outListObject ) const;
+        /** @brief 선택한 순서로 처음 @p isMatch 가 true 인 살아 있는 오브젝트입니다. 없으면 nullptr 입니다. 프레임마다 "선택 중 첫 대상" 을 찾는 쪽이 쓴다(목록을 만들지 않는다). */
+        template <typename Predicate>
+        GameObject* findSelectedObject( Predicate&& isMatch ) const
+        {
+            for ( const GameObjectHandle handle : _selectedObject )
+            {
+                GameObject* pObject = findObject( handle );
+                if ( pObject != nullptr && isMatch( *pObject ) )
+                    return pObject;
+            }
+            return nullptr;
+        }
         /**
          * @brief @p listObject 에서 조상이 함께 든 오브젝트와 nullptr 를 뺀 목록을 원래 순서로 반환합니다. `getTopLevelObjects` 와 같은 거르기이며,
          *        선택이 아니라 id 목록(명령 대상 · 시나리오 인자)으로 오브젝트를 받은 조작이 씁니다.
@@ -141,15 +154,18 @@ namespace sw::editor
         void notifyChanged();
 
     private:
-        UniqueList<GameObjectHandle> _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
-        UniqueList<string>           _selectedAsset;  ///< 고른 순서(주 선택은 맨 앞). 오브젝트 선택과 같은 모양
-        Delegate<void()>             _onSelectionChanged;
-        uint64                       _revision{ 0 };                    ///< `notifyChanged` 마다 오른다(`getRevision`)
-        Scene*                       _pPreviewScene{ nullptr };         ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
-        CommandStack*                _pPreviewStack{ nullptr };         ///< 묶인 창의 Undo 스택(빌림)
-        Subscription                 _previewRegistration;              ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
-        mutable uint64               _parentedRevision{ 0 };            ///< `hasParentedSelectedObject` 답을 낸 선택 차례
-        mutable uint64               _parentedStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대. 0 이면 답이 없다(세대는 0 이 아니다)
-        mutable uint8                _bHasParented{ SW_FALSE };
+        UniqueList<GameObjectHandle>     _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
+        UniqueList<string>               _selectedAsset;  ///< 고른 순서(주 선택은 맨 앞). 오브젝트 선택과 같은 모양
+        Delegate<void()>                 _onSelectionChanged;
+        uint64                           _revision{ 0 };                    ///< `notifyChanged` 마다 오른다(`getRevision`)
+        Scene*                           _pPreviewScene{ nullptr };         ///< 묶인 미리보기 씬(빌림). nullptr 이면 메인 선택이다
+        CommandStack*                    _pPreviewStack{ nullptr };         ///< 묶인 창의 Undo 스택(빌림)
+        Subscription                     _previewRegistration;              ///< 미리보기 목록 등록(`editor::registerPreviewSelection`) — 풀리면 목록 · 대상 선택에서 빠진다
+        mutable uint64                   _parentedRevision{ 0 };            ///< `hasParentedSelectedObject` 답을 낸 선택 차례
+        mutable uint64                   _parentedStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대. 0 이면 답이 없다(세대는 0 이 아니다)
+        mutable uint8                    _bHasParented{ SW_FALSE };
+        mutable uint64                   _topLevelRevision{ 0 };            ///< `_listTopLevel` 을 거른 선택 차례
+        mutable uint64                   _topLevelStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대. 0 이면 거른 것이 없다
+        mutable vector<GameObjectHandle> _listTopLevel;                     ///< `getTopLevelObjects` 의 지난 답
     };
 } // namespace sw::editor
