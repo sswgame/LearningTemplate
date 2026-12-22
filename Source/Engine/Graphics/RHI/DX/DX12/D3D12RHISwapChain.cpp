@@ -17,7 +17,6 @@ namespace sw
         , _listBackBufferRTV{}
         , _ownedRTVHeap{}
         , _pBarrierWatcher{ nullptr }
-        , _pHWnd{ nullptr }
         , _bufferCount{ 2 }
         , _backBufferIndex{ 0 }
         , _state{}
@@ -33,13 +32,13 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D12.D3D12SwapChainNeeds", "The D3D12 swap chain needs a Win32 surface" );
             return false;
         }
-        _pHWnd       = static_cast<HWND>( pWindowHandle );
-        _bufferCount = desc._bufferCount;
+        const HWND hWnd = static_cast<HWND>( pWindowHandle );
+        _bufferCount    = desc._bufferCount;
         markPresented();
         describe( desc._extent, desc._sdrFormat, desc._colorSpace );
 
         // 창이 없으면 네이티브 스왑체인도 없다. 크기만 기억해 두면 오프스크린 경로는 그대로 동작한다.
-        const bool bNoNativeSwapChain = _pHWnd == nullptr || desc._extent.isEmpty();
+        const bool bNoNativeSwapChain = hWnd == nullptr || desc._extent.isEmpty();
         if ( bNoNativeSwapChain )
             return true;
 
@@ -62,10 +61,10 @@ namespace sw
         scDesc.Flags            = swapChainFlags;
 
         Microsoft::WRL::ComPtr<IDXGISwapChain1> swapChain1;
-        if ( isHrSuccess( pFactory->CreateSwapChainForHwnd( pQueue, _pHWnd, &scDesc, nullptr, nullptr, swapChain1.GetAddressOf() ), "CreateSwapChainForHwnd" ) == false )
+        if ( isHrSuccess( pFactory->CreateSwapChainForHwnd( pQueue, hWnd, &scDesc, nullptr, nullptr, swapChain1.GetAddressOf() ), "CreateSwapChainForHwnd" ) == false )
             return false;
 
-        if ( disableDXGIWindowChanges( swapChain1.Get(), _pHWnd ) == false )
+        if ( disableDXGIWindowChanges( swapChain1.Get(), hWnd ) == false )
             return false; // 이유는 안에서 남겼다
         Microsoft::WRL::ComPtr<IDXGISwapChain3> swapChain3;
         swapChain1.As( &swapChain3 );
@@ -91,7 +90,6 @@ namespace sw
         releaseBackBuffers();
         releaseNative();
         _ownedRTVHeap.Reset();
-        _pHWnd           = nullptr;
         _backBufferIndex = 0;
         markPresented();
     }

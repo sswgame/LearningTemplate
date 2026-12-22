@@ -850,10 +850,6 @@ namespace sw
         ID3D12Resource*                        pNative = resolveTexture( handle );
         D3D12RHIDevice::OffscreenTextureRecord record{};
         record._format     = bDepth ? dsvFormat : colorFormat;
-        record._width      = desc._width;
-        record._height     = desc._height;
-        record._arraySize  = desc._arraySize;
-        record._dimension  = desc._dimension;
         record._bHasRTV    = SW_FALSE;
         record._bHasDSV    = SW_FALSE;
         record._info       = RHITextureInfo::fromDesc( desc );
@@ -863,7 +859,6 @@ namespace sw
         // RTV · DSV 칸 발급기만 잠근다. 오프스크린 레코드는 핸들 테이블 칸에 들어가고, 핸들을 돌려주기 전이라 기록 워커가 그 칸을 아직 모른다.
         // 칸은 쪽 목록이라 상한이 없다. 쪽을 만들지 못하면(힙 메모리 부족) 뷰 없는 텍스처를 유효 핸들로 내보내지 않고 생성 실패다(R-11 — 예전엔 128 · 64 칸을 넘으면 로그 뒤 뷰 없이 나갔다).
         const uint32 mipLevels     = desc._mipLevels;
-        record._mipLevels          = mipLevels;
         const uint32 viewCount     = RHISubresourceRange::getViewCount( mipLevels, desc._arraySize );
         bool         bViewsCreated = pNative != nullptr;
         {
@@ -1246,11 +1241,10 @@ namespace sw
     {
         // 인덱스는 GPU 가 이 프레임까지의 커맨드를 다 읽은 뒤에야 재사용한다(언리얼의 지연 디스크립터 해제와 같다).
         // 즉시 프리리스트에 넣으면 같은 프레임에 등록된 새 리소스가 그 자리를 받아, 아직 실행 중인 리스트가 새 리소스를 읽는다.
-        D3D12RHIDevice* pDevice = this;
-        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [pDevice, index]()
+        enqueueGPURelease( SW_DELEGATE_LAMBDA( RHIResourceReleaseDelegate, [this, index]()
         {
-            UniqueLock<RHIBindlessMutex> lock{ pDevice->_bindlessMutex };
-            pDevice->_bindlessIndexAllocator.free( index );
+            UniqueLock<RHIBindlessMutex> lock{ _bindlessMutex };
+            _bindlessIndexAllocator.free( index );
         } ) );
     }
 
@@ -1361,8 +1355,8 @@ namespace sw
             psoDesc.PrimitiveTopologyType = stages._hull.isPresent() ? D3D12_PRIMITIVE_TOPOLOGY_TYPE_PATCH : D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE;
             // 뎁스 전용은 RT 가 0 개다. 1 로 두고 R8G8B8A8 을 선언하면 실제로는 DSV 만 바인딩되는 것과 어긋난다.
             psoDesc.NumRenderTargets = stages._numRenderTargets;
-            if ( psoDesc.NumRenderTargets > 8 )
-                psoDesc.NumRenderTargets = 8;
+            if ( psoDesc.NumRenderTargets > D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT )
+                psoDesc.NumRenderTargets = D3D12_SIMULTANEOUS_RENDER_TARGET_COUNT;
             psoDesc.BlendState.IndependentBlendEnable = TRUE; // 꺼 두면 0 번 값이 모든 타깃에 간다
             // 쓰지 않는 칸도 기본 상태로 채운다(0 은 D3D12_BLEND 값이 아니다). 쓰기 마스크는 0 이다 — 타깃이 없다.
             const BlendTargetState unusedTarget{};
