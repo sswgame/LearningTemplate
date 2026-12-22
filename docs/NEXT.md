@@ -10,6 +10,7 @@
 - 감사 020-9 `AssetImportDigestUtil.cpp`: 전체 임포트 시간을 잰다.
 - codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
+- 사용자 판단: 클래스 안 열거 93 개를 `ENUM()` 예외로 뒀다(등록부가 짧은 이름으로 찾아 `Kind` 류가 겹친다. `CppStyle.md` 의 예외를 Foundation 에서 모든 층으로 넓혔다). 붙이게 하려면 등록 이름을 바깥 클래스로 한정해야 한다.
 
 ## 00a. 빌드 산출물 구조 정리(사용자 지시 2026-12-23)
 
@@ -17,12 +18,14 @@
 
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
-- 1 ms 를 넘는 구간(Release · D3D12, load 시나리오, 2026-12-23 재측정):
-  - `GT.Animation.evaluate` 1.4 ms(`appearance_churn` 50 명)
-  - `GT.Editor.step.panels` 1.1 ms(`panels8000`)
+- 프레임 합계가 1 ms 를 넘는 구간(Release · D3D12, load 시나리오, 2026-12-23 재측정):
+  - `GT.Scene.serviceJob.SceneNavigationSubsystem` 3.2 ms · 그 안의 `GT.Navigation.waitCrowd` 2.8 ms(`nav_crowd`)
+  - `GT.Editor.publishDrawSnapshot` 2.5 ms · `GT.Editor.step.panels` 1.1 ms(`panels8000`)
   - `GT.Physics.moveCharacters` 2.3 ms(`character_move`, 개수 비례, 감시)
+  - `GT.Animation.evaluate` 1.8 ms(`townsfolk`) · 1.4 ms(`appearance_churn` 50 명)
   - `RT.Packet.submitGraph` 1.4 ~ 1.7 ms(안쪽 스코프로 나눠 본다)
-  - `CharacterAppearanceComponent` 틱: 400 명 시나리오에서 다시 잰다(50 명 churn 은 틱당 32 us)
+  - `RT.PrepareHook`: 지난 값 1.9 ms. 이번 load 보고에는 없어 어느 실행에서 도는지부터 본다(에디터 실행)
+  - `CharacterAppearanceComponent` 틱: 지난 값 6.7 ms CPU 합(400 명)을 같은 조건으로 다시 잰다
 - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 를 잰다.
 - 캐시 · 메모리 레이아웃 최적화를 측정과 함께 본다.
 - 감시 값 `Editor.CharacterEditorBodyDataSerializeMicros` 로 몸 데이터 편집 한 번의 직렬화 시간을 잰다.
