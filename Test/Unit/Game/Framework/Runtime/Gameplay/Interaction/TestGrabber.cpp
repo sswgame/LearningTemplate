@@ -20,7 +20,6 @@
 #include "Framework/TestCaseRegistration.h"
 #include "Framework/TestTags.h"
 #include "Unit/Foundation/Reflection/ReflectedFieldRead.h"
-#include "Unit/Game/Framework/Runtime/Base/Subsystem/SceneNetLinkTestBinding.h"
 
 SW_TEST_FILE_BEGIN( TestGrabber )
 
@@ -332,34 +331,6 @@ SW_TEST_CASE( GrabberTest, ToggleTakesTheNearestTaggedObjectInReach )
     SW_EXPECT_FALSE( pGrabber->isHolding() );
     SW_EXPECT_NEAR( 4.0f, backend._lastVelocity._z, 1.0e-3f );
     SW_EXPECT_NEAR( 0.0f, backend._lastVelocity._x, 1.0e-3f );
-}
-
-/** @brief [GrabberTest] 번갈아 하기는 서버 월드가 정한다 — 접속한 클라이언트 월드는 집지도 놓지도 않고, 정리에 쓰는 놓기(`dropHeld`)는 막지 않는다 */
-SW_TEST_CASE( GrabberTest, ToggleIsDecidedByTheServerWorld )
-{
-    for ( const NetPeerRole role : { NetPeerRole::Client, NetPeerRole::Server } )
-    {
-        RecordingGrabPhysics backend;
-        SubsystemCollection  scope;
-        SW_REQUIRE_TRUE( scope.registerBorrowed<IGrabPhysics>( &backend ) );
-        game::ScopedGameScope   scopedScope( scope );
-        GameObjectManager       manager;
-        SceneNetLinkTestBinding link( manager, role );
-        GrabberComponent*       pGrabber = Util::spawnButtonGrabber( manager );
-        SW_REQUIRE_NOT_NULL( pGrabber );
-        GameObject* pCrate = Util::spawnAt( manager, "Crate", float3{ 1.0f, 0.0f, 0.0f } );
-        pCrate->addTag( "Test.Grabbable"_tag );
-        const bool bServer = role == NetPeerRole::Server;
-
-        SW_EXPECT_EQUAL( bServer, pGrabber->toggleGrab() );
-        SW_EXPECT_EQUAL( bServer, pGrabber->isHolding() );
-        if ( bServer == false )
-            SW_REQUIRE_TRUE( pGrabber->grab( *pCrate ) );
-        SW_EXPECT_EQUAL( bServer, pGrabber->toggleGrab() );
-        SW_EXPECT_EQUAL( bServer == false, pGrabber->isHolding() );
-        SW_EXPECT_EQUAL( bServer == false, pGrabber->dropHeld() );
-        SW_EXPECT_EQUAL( 1u, backend._releaseCount );
-    }
 }
 
 /** @brief [GrabberTest] 폰의 버튼은 발동한 한 번만 듣는다 — 누르고 있어도 다시 하지 않고, 다시 누르면 놓는다 */
