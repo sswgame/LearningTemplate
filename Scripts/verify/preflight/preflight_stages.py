@@ -258,7 +258,7 @@ class BuildStage(Stage):
     """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → 에셋 참조 린트 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check → Debug 빌드(테스트 없음).
     배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shipping` · `build.debug`)을 남기고,
-    다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `_nonInputPaths`). lint 는 빠르니 늘 다시 돈다."""
+    다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `verify_record.read_skip_decision`). lint 는 빠르니 늘 다시 돈다."""
 
     name = "build"
     time_limit = "_preflightBuildSeconds"

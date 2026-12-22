@@ -8,6 +8,7 @@ Scripts/verify/preflight/verify_record.py
 - `build/Verify/stages.json`: 단계 → 마지막으로 통과한 sha. 다음 실행에서 그 sha 뒤 바뀐 파일이 모두 입력이 아닌 경로(`Config/Dev/Verify.json` 의
   `_nonInputPaths`)면 그 단계를 건너뛴다. 거꾸로 적는 목록이다 — 단계마다 입력 경로를 적으면 git 밖 입력(도구 · 드라이버 · 임포트 산출물 · 셰이더 요청 기록)까지
   닫지 못해 빠진 경로가 "검증 안 된 단계 건너뛰기" 가 된다. 이 목록에서 빠뜨리면 더 돌 뿐이다(Bazel 은 샌드박스가 입력을 강제하지만 여기는 강제할 것이 없다).
+  일부 단계만 읽지 않는 파일(부하 예산 표)은 `_stageNonInputPaths` 에 경로마다 건너뛸 단계를 적는다. push 게이트는 이 표를 보지 않는다.
   바뀐 파일만 보는 갈래(tidy · changed)의 범위 기준도 이 기록에서 고른다(`find_scope_base`).
 - `build/Verify/ok`: Windows 단계가 모두 통과한 sha 한 줄. git `pre-push` 훅(`environment_setup/git_hooks.py`)이 보호 ref(`_verifiedPushRefs`)로 가는 sha 가 이것과 같은지(또는
   이것의 후손이고 그 뒤 바뀐 파일이 모두 `_nonInputPaths` 인지) 본다 — 스킬을 읽었다는 표지(도구 정책 훅)가 아니라 진짜 통과 기록을 본다. `--dry-run` 은 아무것도 적지 않는다(preflight.sh).
@@ -44,7 +45,7 @@ from common.exit_code import ExitCode  # noqa: E402
 from common.git import get_main_working_tree, list_changed_files, run_git  # noqa: E402
 from common.shared_file_update import lock_shared_file, replace_text_atomically  # noqa: E402
 from common.stage_report import find_dump_path  # noqa: E402
-from common.verify_config import read_verify_list  # noqa: E402
+from common.verify_config import read_verify_list, read_verify_list_table  # noqa: E402
 from verify.preflight.history_store import QUARANTINE_PATH  # noqa: E402
 
 VERIFY_FOLDER = Path("build") / "Verify"   # 묶음 검증의 기록 · 잠금 · 로그
@@ -334,7 +335,10 @@ def run_pre_push(project_root: Path, list_line: Sequence[str]) -> int:
 
 
 def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, str]:
-    """`decide_skip` 을 기록 파일 · git · Config/Dev/Verify.json 으로 부른다 — (통과 기록 @p stage 가 @p sha 를 덮나, 까닭)."""
+    """
+    `decide_skip` 을 기록 파일 · git · Config/Dev/Verify.json 으로 부른다 — (통과 기록 @p stage 가 @p sha 를 덮나, 까닭).
+    입력이 아닌 경로는 `_nonInputPaths` 에 `_stageNonInputPaths` 가운데 이 단계(`build.shipping` 은 build)의 경로를 더한 것이다.
+    """
     main_tree = get_main_working_tree(project_root)
     map_stage = read_stages(main_tree)
     list_changed: Sequence[str] | None = None
@@ -344,7 +348,10 @@ def read_skip_decision(project_root: Path, stage: str, sha: str) -> tuple[bool, 
             list_changed = list_changed_between(project_root, recorded, sha)
         except RuntimeError:
             list_changed = None   # 지운 커밋 · 다른 저장소 — 견주지 못했다고 적고 돈다
-    return decide_skip(stage, sha, map_stage, list_changed, read_verify_list("_nonInputPaths", project_root))
+    record_stage = stage.partition(".")[0]
+    map_stage_path = read_verify_list_table("_stageNonInputPaths", project_root)
+    list_prefix = [*read_verify_list("_nonInputPaths", project_root), *(path for path, list_stage in map_stage_path.items() if record_stage in list_stage)]
+    return decide_skip(stage, sha, map_stage, list_changed, list_prefix)
 
 
 def run_skip(project_root: Path, stage: str, sha: str) -> int:
