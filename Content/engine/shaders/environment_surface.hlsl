@@ -26,7 +26,7 @@
 #endif
 #include "lighting.hlsli"
 
-// 무늬 종류(`_patternShape.x`) — environmentsurface.material 의 표와 같다.
+// 무늬 종류(`_patternShape.x`) — environment_surface.material 의 표와 같다.
 static const float kPatternNone    = 0.0f;
 static const float kPatternBrick   = 1.0f;
 static const float kPatternPlank   = 2.0f;
@@ -43,7 +43,7 @@ static const float kPuddleNoiseScale = 3.0f;
 // 날씨 눈이 없을 때의 설선 — 머티리얼 값 눈은 높이와 무관하게 쌓인다.
 static const float kNoSnowLine = -100000.0f;
 
-// environmentsurface.material 의 프로퍼티와 이름 · 타입이 같다(머티리얼 패커는 리플렉션 오프셋으로 채운다).
+// environment_surface.material 의 프로퍼티와 이름 · 타입이 같다(머티리얼 패커는 리플렉션 오프셋으로 채운다).
 SW_MATERIAL_BEGIN
 {
     float4 _baseColor;      // 밑 색(알베도 맵에 곱한다)
@@ -115,8 +115,8 @@ SW_MATERIAL_END
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
-#include "material_functions.hlsli"
-#include "material_shader.hlsli"
+#include "material/material_functions.hlsli"
+#include "material/material_shader.hlsli"
 #include "normal_map.hlsli"
 
 /** @brief 무늬 한 점의 결과 — 둘째 색 비율, 범프 높이(1 = 칸 위, 0 = 홈 바닥), 칸마다의 밝기 흔들림(0.5 중립). */
@@ -340,4 +340,4 @@ SurfaceShading computeMaterialShading( PixelContext context, MaterialSurface sur
 }
 #endif
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

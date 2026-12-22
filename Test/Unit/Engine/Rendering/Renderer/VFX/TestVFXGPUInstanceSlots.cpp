@@ -2,7 +2,7 @@
 
 #include "Engine/Rendering/Renderer/Scene/GPUSceneSnapshot.h"
 
-#include "vfx_simulate.hlsli"
+#include "vfx/vfx_simulate.hlsli"
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Core/File/EngineShaderText.h"
@@ -50,10 +50,10 @@ SW_TEST_CASE( VFXGPUInstanceSlotsTest, EmptyFlagIsWrittenByMeshPassAndCulled )
     SW_EXPECT_EQUAL( sizeof( GPUInstance ) - sizeof( uint32 ), offsetof( GPUInstance, _instanceFlags ) );
     SW_EXPECT_EQUAL( 0u, GPUInstance{}._instanceFlags & static_cast<uint32>( GPUInstance::Flag::Empty ) );
 
-    const string instanceText = test::EngineShaderText::read( "instance_data.hlsli" );
-    const string meshText     = test::EngineShaderText::read( "vfx_mesh_instance.hlsl" );
-    const string cullText     = test::EngineShaderText::read( "gpu_cull.hlsl" );
-    const string simulateText = test::EngineShaderText::read( "vfx_simulate.hlsl" );
+    const string instanceText = test::EngineShaderText::read( "instance/instance_data.hlsli" );
+    const string meshText     = test::EngineShaderText::read( "vfx/vfx_mesh_instance.hlsl" );
+    const string cullText     = test::EngineShaderText::read( "gpu/gpu_cull.hlsl" );
+    const string simulateText = test::EngineShaderText::read( "vfx/vfx_simulate.hlsl" );
     SW_REQUIRE_FALSE( instanceText.empty() || meshText.empty() || cullText.empty() || simulateText.empty() );
     SW_EXPECT_TRUE( Util::contains( instanceText, "uint _instanceFlags SW_SHADER_SHARED_DEFAULT( SW_INSTANCE_FLAG_DEFAULT );" ) );
     SW_EXPECT_TRUE( Util::contains( instanceText, "static const uint kInstanceFlagEmpty" ) );

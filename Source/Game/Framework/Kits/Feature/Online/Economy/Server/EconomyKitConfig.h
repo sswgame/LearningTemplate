@@ -73,7 +73,7 @@ namespace sw
         PROPERTY( Required )
         AssetRef<OfferCatalog> _offerCatalog;
         /**
-         * @brief 아이템 카탈로그입니다(팩의 `data/items.xml`). 상품이 주는 아이템(`item.`)을 여기서 대조합니다.
+         * @brief 아이템 카탈로그입니다(팩의 `*.items.xml`). 상품이 주는 아이템(`item.`)을 여기서 대조합니다.
          * @details 비워 두면 아이템을 주는 상품이 하나라도 있을 때 기동 실패다(`OfferCatalog::findUndefinedAsset`). 화폐만 파는 게임은 비워 둔다.
          */
         PROPERTY()

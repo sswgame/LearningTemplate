@@ -19,7 +19,7 @@
 
 #include "Engine/Rendering/Graphics/Core/RHISurfaceExtent.h"
 
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 #include "canvas_quad.hlsli"
 
 namespace sw

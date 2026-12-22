@@ -1,7 +1,7 @@
 /**
  * @file WeaponCatalog.h
- * @brief 총 한 자루의 정의(weapons.xml)와 상태를 정의합니다.
- * @details 무기는 쏘는 법(연사 간격, 탄창, 재장전, 퍼짐, 반동, 알 수)과 그 소리(발사, 재장전, 빈 탄창)만 가진다. 날아가는 것(피해, 사거리, 탄속, 감쇠)은 탄 정의(`ProjectileDef`, projectiles.xml)이고,
+ * @brief 총 한 자루의 정의(*.weapons.xml)와 상태를 정의합니다.
+ * @details 무기는 쏘는 법(연사 간격, 탄창, 재장전, 퍼짐, 반동, 알 수)과 그 소리(발사, 재장전, 빈 탄창)만 가진다. 날아가는 것(피해, 사거리, 탄속, 감쇠)은 탄 정의(`ProjectileDef`, *.projectiles.xml)이고,
  *          무기는 받는 탄을 태그 조건(`accepts`)으로, 기본 탄을 id(`projectile`)로, 탄 값에 얹는 배율을 `<Modifier>` 로 적는다. 장전한 조합은 `ResolvedShot` 하나로 든다.
  *          장르와 무관하며 1인칭 슈터, 배틀로얄, 서부극, 기체 액션이 같은 정의와 상태를 쓴다. 키트끼리는 링크하지 않으므로 기반에 둔다.
  */

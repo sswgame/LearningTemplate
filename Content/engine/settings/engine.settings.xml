@@ -239,7 +239,7 @@
 	<Setting id="accessibility.subtitleBackground" category="accessibility" type="Float" default="0.5" min="0" max="1" step="0.1" target="gv:gv_subtitleBackgroundOpacity"
 	         enabledWhen="accessibility.subtitles=true" text="settings.accessibility.subtitleBackground"/>
 
-	<!-- 언어 — 빈 값은 게임 기본 언어(gamesettings.xml 의 defaultLanguage)다. 선택지는 게임이 읽은 언어 팩. -->
+	<!-- 언어 — 빈 값은 게임 기본 언어(*.gamesettings.xml 의 defaultLanguage)다. 선택지는 게임이 읽은 언어 팩. -->
 	<Setting id="language.text" category="language" type="Enum" default="" optionsFrom="localization.languages" apply="Immediate" target="handler:localization.language" text="settings.language.text"/>
 
 	<!-- 개인 정보 — 아무것도 기본으로 켜지 않는다. 꺼져 있으면 텔레메트리는 모으지도 쓰지도 보내지도 않고, 끄는 순간 보내지 않은 스풀을 지운다(Engine/Telemetry).

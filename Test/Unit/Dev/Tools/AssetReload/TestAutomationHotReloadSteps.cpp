@@ -1,4 +1,4 @@
-// 플레이 중 리로드 단계의 읽기 — 모듈 다시 짓기 판 표 · 설정 덮어쓰기 경로 · 단계 속성 검사(nogpu). 빌드 도구를 부르는 실행은 시나리오(desktop/editor/playreload)가 본다.
+// 플레이 중 리로드 단계의 읽기 — 모듈 다시 짓기 판 표 · 설정 덮어쓰기 경로 · 단계 속성 검사(nogpu). 빌드 도구를 부르는 실행은 시나리오(desktop/editor/play_reload)가 본다.
 #include "pch.h"
 
 #include "Core/Registry/RegistrationList.h"
@@ -72,7 +72,7 @@ SW_TEST_CASE( AutomationHotReloadStepsTest, ShippedVariantTableHasTheScenarioVar
     // 리로드 준비가 거절하는 판: 빌드는 되고(오류 줄 없음) 확인용 컴포넌트가 남의 모듈 이름 등록자를 켠다(HotReloadTestComponent.cpp)
     SW_EXPECT_TRUE( foreign->_text.find( "SW_HOTRELOAD_PROBE_FOREIGN_REGISTRAR" ) != string::npos );
     SW_EXPECT_TRUE( foreign->_text.find( "#error" ) == string::npos );
-    // 시나리오 끝에 쓰는 기본 글은 판 100(STEP 0)이다 — playreload 의 첫 `HotReload.TestVersion == 100` 과 맞는다
+    // 시나리오 끝에 쓰는 기본 글은 판 100(STEP 0)이다 — play_reload 의 첫 `HotReload.TestVersion == 100` 과 맞는다
     SW_EXPECT_EQUAL( next->_header, table->_baseline._header );
     SW_EXPECT_TRUE( table->_baseline._text.find( "SW_HOTRELOAD_PROBE_STEP 0" ) != string::npos );
 }

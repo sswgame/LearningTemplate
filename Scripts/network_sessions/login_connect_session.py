@@ -10,7 +10,7 @@
 서버는 `-server-config=<경로>` 로 그 설정을 읽고, 클라이언트 시나리오는 주소를 `{gv_onlineServerAddress}`(로그인) · `{gv_gameServerAddress}`(게임)로 받는다.
 계정 시드는 서버 명령줄 인자가 아니라 온라인 설정의 옵션이다(설정이 정본 — 인자를 하나 더 두면 같은 값이 둘이 된다). Shipping 은 그 옵션을 거절하므로 시드 시설은 Dev 에만 있다.
 
-판정: 값은 클라이언트 시나리오(`game/testbed/automation/netpair/`)가 감시 값으로 보고, 두 프로세스를 견줄 값은 시나리오의 `<Record>`(보고 JSON)다.
+판정: 값은 클라이언트 시나리오(`dev/automation/testbed/net_pair/`)가 감시 값으로 보고, 두 프로세스를 견줄 값은 시나리오의 `<Record>`(보고 JSON)다.
 여기는 종료 코드, 서버 사건의 수(로그 id), 서버 로그에 Error · Warning 이 없는지(종료 코드 0 이어도 경고는 실패)를 본다. 클라이언트 로그는 시나리오가 판정한다.
 """
 
@@ -212,7 +212,7 @@ def _run_mmo(argument: argparse.Namespace) -> int:
 # 계정 · 허브 이름은 온라인 흐름의 개발 계정 · gamesettings onlineHubServerID 와 같아야 한다.
 _MATCH_ACCOUNTS = (("hub_dev", "hub_dev_pw"), ("hub_dev2", "hub_dev2_pw"))
 _MATCH_SERVER_ID = 2
-_MATCH_SCENARIO = _scenario("match_roundtrip")
+_MATCH_SCENARIO = _scenario("match_round_trip")
 _FLOOR_MINIGAME = "shooter3d_floormatch"  # 움직이는 바닥 맵의 매치 - 매칭 모드(floor_solo)의 서버 종류가 아레나와 다르다
 _FLOOR_SERVER_KIND = "floor"
 _RESPAWN_SCENARIOS = (_scenario("match_respawn_first"), _scenario("match_respawn_second"))
@@ -421,7 +421,7 @@ def _start_match_servers(group: MultiProcessSession, server_exe: Path, cache_ser
     """허브 서버와 매치 서버를 띄운다(저장소 SQLite 파일 하나 · 캐시 하나를 나눠 가진다). (서버들, 클라이언트에 줄 주소 변수)이고, 게임 포트를 열지 못하면 까닭을 찍고 None."""
     store = {"_driver": "sqlite", "_connection": (group.out_dir / "match.sqlite").as_posix()}
     cache = {"_driver": "resp", "_endpoint": f"127.0.0.1:{cache_server.server_address[1]}?prefix=netpair:"}
-    content = "game/hub/data/hub"
+    content = "game/data/hub/hub"
     directory = {"_name": "directory", "_settings": {"_refresh": {"_reloadPeriod": 30000, "_registryRefreshPeriod": 2000, "_stale": 15000}, "_endedAnnouncementTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500}}}
     leaderboard = {"_name": "leaderboard", "_settings": {
         "_pastScoreTTL": {"_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500},

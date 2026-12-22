@@ -9,7 +9,7 @@
  */
 #include "lighting.hlsli"
 
-// defaultmaterial.material 의 프로퍼티 순서·타입과 1:1 (color/roughness/metallic/albedoMap). 머티리얼 패커는
+// default_material.material 의 프로퍼티 순서·타입과 1:1 (color/roughness/metallic/albedoMap). 머티리얼 패커는
 // 리플렉션 오프셋(StructuredBuffer 원소 레이아웃)으로 채우므로 여기 순서를 바꾸면 에셋도 같이 바꿔야 한다.
 // 금속도 · 거칠기는 PBR 조명 식(lighting.hlsli Lighting::shadeLights)과 G버퍼 머티리얼 칸(SurfaceOutput::store)이 읽는다.
 SW_MATERIAL_BEGIN
@@ -29,8 +29,8 @@ SW_MATERIAL_END
 
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
-#include "material_functions.hlsli"
-#include "material_shader.hlsli"
+#include "material/material_functions.hlsli"
+#include "material/material_shader.hlsli"
 
 #if defined( MATERIAL_WORLD_UV )
 // 월드 좌표 UV(트라이플래너) — 메시 UV 대신 월드 위치로 텍스처를 읽는다. 텍스처 한 장이 1 m 이고 면의 방향(노멀)에 따라 세 축 투영을 섞는다.
@@ -70,4 +70,4 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

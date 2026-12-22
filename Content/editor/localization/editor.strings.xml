@@ -231,7 +231,7 @@
 		</entry>
 		<entry key="Character Editor" source="Character Editor" context="Editor command name">
 			<origins>
-				<item>editor/commands/charactereditor.commands.xml</item>
+				<item>editor/commands/character_editor.commands.xml</item>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
@@ -370,7 +370,7 @@
 		</entry>
 		<entry key="Data" source="Data" context="ContentBrowserFavorite._label">
 			<origins>
-				<item>editor/panels/contentbrowser.favorites.xml</item>
+				<item>editor/panels/content_browser.favorites.xml</item>
 			</origins>
 		</entry>
 		<entry key="Data Layers" source="Data Layers" context="EditorPanelTitles._label">
@@ -7423,8 +7423,7 @@
 				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 			</origins>
 		</entry>
-		<entry key="EditorInspector.NoDeclaredNames"
-		       source="Nothing is declared - add names to &lt;pack>/data/tags.xml or data/flags.xml">
+		<entry key="EditorInspector.NoDeclaredNames" source="Nothing is declared - add names to *.tags.xml or *.flags.xml">
 			<origins>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
 			</origins>
@@ -11022,7 +11021,7 @@
 		</entry>
 		<entry key="GM Tool" source="GM Tool" context="Editor command name">
 			<origins>
-				<item>editor/commands/onlineadmin.commands.xml</item>
+				<item>editor/commands/online_admin.commands.xml</item>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
@@ -11033,7 +11032,7 @@
 		</entry>
 		<entry key="Gimmick Graph" source="Gimmick Graph" context="Editor command name">
 			<origins>
-				<item>editor/commands/gameplaytools.commands.xml</item>
+				<item>editor/commands/gameplay_tools.commands.xml</item>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
@@ -11133,7 +11132,7 @@
 		</entry>
 		<entry key="Mesh Modifiers" source="Mesh Modifiers" context="Editor command name">
 			<origins>
-				<item>editor/commands/meshmodifiers.commands.xml</item>
+				<item>editor/commands/mesh_modifiers.commands.xml</item>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
@@ -11207,7 +11206,7 @@
 		</entry>
 		<entry key="Nearest Park Ride" source="Nearest Park Ride" context="Editor command name">
 			<origins>
-				<item>editor/commands/themepark.commands.xml</item>
+				<item>editor/commands/theme_park.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="New Scene" source="New Scene" context="Editor command name">
@@ -11237,7 +11236,7 @@
 		</entry>
 		<entry key="Open the GM tool panel" source="Open the GM tool panel" context="Editor command palette detail">
 			<origins>
-				<item>editor/commands/onlineadmin.commands.xml</item>
+				<item>editor/commands/online_admin.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Open the audio event browser"
@@ -11261,14 +11260,14 @@
 		       source="Open the character editor panel"
 		       context="Editor command palette detail">
 			<origins>
-				<item>editor/commands/charactereditor.commands.xml</item>
+				<item>editor/commands/character_editor.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Open the gimmick graph panel"
 		       source="Open the gimmick graph panel"
 		       context="Editor command palette detail">
 			<origins>
-				<item>editor/commands/gameplaytools.commands.xml</item>
+				<item>editor/commands/gameplay_tools.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Open the material graph editor"
@@ -11282,19 +11281,19 @@
 		       source="Open the mesh modifier stack panel"
 		       context="Editor command palette detail">
 			<origins>
-				<item>editor/commands/meshmodifiers.commands.xml</item>
+				<item>editor/commands/mesh_modifiers.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Open the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
 		       source="Open the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
 		       context="Editor command palette detail">
 			<origins>
-				<item>editor/commands/charactereditor.commands.xml</item>
+				<item>editor/commands/character_editor.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Open the park layout panel" source="Open the park layout panel" context="Editor command palette detail">
 			<origins>
-				<item>editor/commands/themepark.commands.xml</item>
+				<item>editor/commands/theme_park.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Open the theme settings dialog"
@@ -11313,7 +11312,7 @@
 		</entry>
 		<entry key="Opens the GM tool panel" source="Opens the GM tool panel" context="Editor command tooltip">
 			<origins>
-				<item>editor/commands/onlineadmin.commands.xml</item>
+				<item>editor/commands/online_admin.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Opens the audio events window (event properties, playing instances, voice profiler)"
@@ -11334,7 +11333,7 @@
 		       source="Opens the character editor panel"
 		       context="Editor command tooltip">
 			<origins>
-				<item>editor/commands/charactereditor.commands.xml</item>
+				<item>editor/commands/character_editor.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Opens the editor preferences window"
@@ -11346,7 +11345,7 @@
 		</entry>
 		<entry key="Opens the gimmick graph window" source="Opens the gimmick graph window" context="Editor command tooltip">
 			<origins>
-				<item>editor/commands/gameplaytools.commands.xml</item>
+				<item>editor/commands/gameplay_tools.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Opens the material graph window (node canvas, live preview, save)"
@@ -11360,14 +11359,14 @@
 		       source="Opens the mesh modifier stack panel"
 		       context="Editor command tooltip">
 			<origins>
-				<item>editor/commands/meshmodifiers.commands.xml</item>
+				<item>editor/commands/mesh_modifiers.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Opens the paired animation editor"
 		       source="Opens the paired animation editor"
 		       context="Editor command tooltip">
 			<origins>
-				<item>editor/commands/charactereditor.commands.xml</item>
+				<item>editor/commands/character_editor.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Opens the project settings window"
@@ -11379,7 +11378,7 @@
 		</entry>
 		<entry key="Opens the ride layout panel" source="Opens the ride layout panel" context="Editor command tooltip">
 			<origins>
-				<item>editor/commands/themepark.commands.xml</item>
+				<item>editor/commands/theme_park.commands.xml</item>
 			</origins>
 		</entry>
 		<entry key="Opens the sound graph window (node and link canvas, value editing, save, preview)"
@@ -11408,13 +11407,13 @@
 		</entry>
 		<entry key="Paired Animation" source="Paired Animation" context="Editor command name">
 			<origins>
-				<item>editor/commands/charactereditor.commands.xml</item>
+				<item>editor/commands/character_editor.commands.xml</item>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
 		<entry key="Park Layout" source="Park Layout" context="Editor command name">
 			<origins>
-				<item>editor/commands/themepark.commands.xml</item>
+				<item>editor/commands/theme_park.commands.xml</item>
 				<item>editor/panels/editor.panels.xml</item>
 			</origins>
 		</entry>
@@ -11460,7 +11459,7 @@
 		</entry>
 		<entry key="Prefabs" source="Prefabs" context="ContentBrowserFavorite._label">
 			<origins>
-				<item>editor/panels/contentbrowser.favorites.xml</item>
+				<item>editor/panels/content_browser.favorites.xml</item>
 			</origins>
 		</entry>
 		<entry key="Preferences" source="Preferences" context="EditorPanelTitles._label">
@@ -11715,7 +11714,7 @@
 		</entry>
 		<entry key="Scenes" source="Scenes" context="ContentBrowserFavorite._label">
 			<origins>
-				<item>editor/panels/contentbrowser.favorites.xml</item>
+				<item>editor/panels/content_browser.favorites.xml</item>
 			</origins>
 		</entry>
 		<entry key="Screenshot" source="Screenshot" context="Editor command name">
@@ -11766,7 +11765,7 @@
 		</entry>
 		<entry key="Shaders" source="Shaders" context="ContentBrowserFavorite._label">
 			<origins>
-				<item>editor/panels/contentbrowser.favorites.xml</item>
+				<item>editor/panels/content_browser.favorites.xml</item>
 			</origins>
 		</entry>
 		<entry key="Show Dependencies" source="Show Dependencies" context="Editor command name">
@@ -11820,7 +11819,7 @@
 		</entry>
 		<entry key="Textures" source="Textures" context="ContentBrowserFavorite._label">
 			<origins>
-				<item>editor/panels/contentbrowser.favorites.xml</item>
+				<item>editor/panels/content_browser.favorites.xml</item>
 			</origins>
 		</entry>
 		<entry key="Theme &amp; Look and Feel..." source="Theme &amp; Look and Feel..." context="Editor command name">

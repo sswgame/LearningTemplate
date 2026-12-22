@@ -1,0 +1,40 @@
+<!-- 해골 전사 몸(KayKit 해골 리그 — skeleton_warrior.physics.xml 과 같은 41 뼈). 외형 프리셋 SkeletonWarrior 로 몸 · 투구 · 도끼를 하나로 합친다. 래그돌 미리보기 시나리오(editor/ragdoll_preview)가 쓴다. -->
+<Prefab formatVersion="0" name="SkeletonWarrior">
+	<GameObject _schemaVersion="0" _name="SkeletonWarrior" _bActive="true">
+		<_listComponent>
+			<SkeletalMeshComponent _localID="15127961318995883145" _componentName="SkeletalMeshComponent"
+			                       _bActive="true"
+			                       _localPosition="0,0,0"
+			                       _localRotation="0,0,0"
+			                       _localScale="1,1,1"
+			                       _attachOwner="None"
+			                       _attachOwnerID="0"
+			                       _attachComponent="None"
+			                       _meshID=""
+			                       _materialPath=""
+			                       _boundsRadius="2"
+			                       _gpuSpinSeed="0"
+			                       _bVisible="true"
+			                       _skeletonPath=""
+			                       _updateRateDivisor="1"
+			                       _bFollowParentPose="false"
+			                       _visibilityBasedTickOption="AlwaysTickPose" />
+			<SkeletalAnimatorComponent _localID="6157124105282015569" _componentName="SkeletalAnimatorComponent"
+			                           _bActive="true"
+			                           _animationGraphPath="guid:8d5a84b9050b8cadf1d06d0d49363c85"
+			                           _animationSetPath="guid:f16f0881b585be5590c84b56aa39346f"
+			                           _initialState="Idle_Combat"
+			                           _playRate="1"
+			                           _blend="0.2"
+			                           _syncGroup=""
+			                           _syncWeight="1"
+			                           _bExtractRootMotion="false"
+			                           _bPlayOnBegin="true" />
+			<CharacterAppearanceComponent _localID="13827364293183997314" _componentName="CharacterAppearanceComponent"
+			                              _bActive="true"
+			                              _presetID="SkeletonWarrior"
+			                              _seed="0"
+			                              _bMergeParts="true" />
+		</_listComponent>
+	</GameObject>
+</Prefab>

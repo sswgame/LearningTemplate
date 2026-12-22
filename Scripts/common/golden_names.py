@@ -4,7 +4,7 @@
   골든 그림   저장소 `Test/Integration/Scenario/Fixtures/golden/<시나리오 폴더>/<Scenario name>.<골든 이름>.<백엔드 꼬리><플랫폼 꼬리>.ppm`
               (Windows 는 플랫폼 꼬리가 빈 글). 엔진 id 는 픽스처 도메인(`ContentFolders.json` 의 ScenarioFixture 역할) 아래 `golden/<시나리오 폴더>/…` 다
   기록 메타   같은 이름의 `.golden.json`(`AutomationGoldenUtil::makeMetaID`). `scenario` 칸이 그 골든을 쓴 시나리오의 에셋 id 다
-  시나리오    `Content/<시나리오 폴더>/<줄기>.scenario.xml`, 이름은 파일 속 `<Scenario name="…">`(파일 줄기와 다를 수 있다)
+  시나리오    에셋 id `<시나리오 폴더>/<줄기>.scenario.xml`(디스크 `Content_Dev/automation/…` = `dev/automation/…`), 이름은 파일 속 `<Scenario name="…">`(파일 줄기와 다를 수 있다)
 
 골든의 시나리오는 메타의 `scenario` 칸으로 고른다. 파일 이름 앞머리로 짐작하면 시나리오 이름을 바꿀 때 조용히 어긋난다. 칸이 없으면 오류다.
 
@@ -18,17 +18,17 @@ import json
 import re
 from dataclasses import dataclass
 from pathlib import Path
-from .content_roots import AUTHORED, KINDS, SCENARIO_FIXTURE, load_content_roots, load_domain_roles
+from .content_roots import SCENARIO_FIXTURE, SOURCE, load_content_roots, load_domain_roles, make_content_path
 from .project_paths import get_project_root
 
 SCENARIO_SUFFIX = ".scenario.xml"
 #: 시나리오 XML 이 감시 값을 쓰는 자리(`<Expect watch="…">` · `<WaitUntil watch="…">`). 린트 feature-refs 와 바뀐 시나리오 고르기가 함께 읽는다
 SCENARIO_WATCH_USE = re.compile(r'\bwatch="([^"]+)"')
-CONTENT_FOLDER = load_content_roots(get_project_root())[KINDS.index(AUTHORED)].folder   # 사람이 적는 콘텐츠 뿌리(`assets.asset_guid.CONTENT_FOLDER` 와 같은 표 줄)
+ASSET_ROOTS = tuple(content_root for content_root in load_content_roots(get_project_root()) if content_root.kind != SOURCE)   # 시나리오가 놓이는 뿌리(`assets.asset_guid.ASSET_FOLDERS` 와 같은 표 줄)
 #: 픽스처 도메인을 붙이는 소스 트리 폴더(C++ `kAutomationFixtureFolder` 와 같은 글)
 FIXTURE_FOLDER = "Test/Integration/Scenario/Fixtures"
 GOLDEN_FOLDER = "golden"
-#: 골든의 저장소 뿌리. 그 아래는 시나리오의 콘텐츠 폴더(`Content/` 뒤)를 그대로 비춘다
+#: 골든의 저장소 뿌리. 그 아래는 시나리오의 에셋 id 폴더를 그대로 비춘다
 GOLDEN_ROOT = f"{FIXTURE_FOLDER}/{GOLDEN_FOLDER}"
 IMAGE_SUFFIX = ".ppm"
 META_SUFFIX = ".golden.json"
@@ -73,11 +73,22 @@ def make_golden_id(root: Path, golden_path: str) -> str | None:
 
 
 def make_golden_folder(scenario_path: str) -> str:
-    """시나리오 저장소 경로(`Content/<폴더>/<줄기>.scenario.xml`)의 골든 폴더 저장소 경로(`<GOLDEN_ROOT>/<폴더>`)."""
-    folder = scenario_path.rpartition("/")[0]
-    if not folder.startswith(CONTENT_FOLDER + "/"):
-        raise ValueError(f"Content 밖 시나리오다: {scenario_path}")
-    return f"{GOLDEN_ROOT}/{folder[len(CONTENT_FOLDER) + 1:]}"
+    """시나리오 저장소 경로의 골든 폴더 저장소 경로(`<GOLDEN_ROOT>/<에셋 id 의 폴더>`)."""
+    return f"{GOLDEN_ROOT}/{make_scenario_id(scenario_path).rpartition('/')[0]}"
+
+
+def make_scenario_id(scenario_path: str) -> str:
+    """시나리오 저장소 경로의 에셋 id(`Content/<id>` · `Content_Dev/<…>` → `dev/<…>`). 두 뿌리 밖이면 ValueError."""
+    for content_root in ASSET_ROOTS:
+        if scenario_path.startswith(content_root.folder + "/"):
+            rest = scenario_path[len(content_root.folder) + 1:]
+            return f"{content_root.domain}/{rest}" if content_root.domain else rest
+    raise ValueError(f"콘텐츠 뿌리 밖 시나리오다: {scenario_path}")
+
+
+def make_scenario_path(scenario_id: str) -> str:
+    """시나리오 에셋 id 의 저장소 경로 — `make_scenario_id` 의 짝이다."""
+    return make_content_path(ASSET_ROOTS, scenario_id)
 
 
 def parse_golden_image(path: str) -> GoldenImageName | None:
@@ -127,8 +138,8 @@ def read_golden_scenario_id(root: Path, golden_path: str) -> str:
 
 
 def find_golden_scenario(root: Path, golden_path: str) -> str:
-    """골든 저장소 경로의 시나리오 저장소 경로(`Content/<에셋 id>`). 메타가 시나리오를 선언하지 않거나 그 시나리오 파일이 없으면 GoldenMetaError."""
-    scenario = f"{CONTENT_FOLDER}/{read_golden_scenario_id(root, golden_path)}"
+    """골든 저장소 경로의 시나리오 저장소 경로(`make_scenario_path`). 메타가 시나리오를 선언하지 않거나 그 시나리오 파일이 없으면 GoldenMetaError."""
+    scenario = make_scenario_path(read_golden_scenario_id(root, golden_path))
     if not (root / scenario).is_file():
         raise GoldenMetaError(f"{golden_path}: 메타가 가리키는 시나리오 {scenario} 가 없다 - 시나리오를 옮겼으면 move-asset 으로 옮긴다")
     return scenario

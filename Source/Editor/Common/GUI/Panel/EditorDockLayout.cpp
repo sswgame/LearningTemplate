@@ -310,7 +310,7 @@ namespace sw::editor
         if ( width < Internal::kMinScaledDockspaceSize || height < Internal::kMinScaledDockspaceSize )
             return nullopt;
         // 좌우 도크 폭은 넓은 창에서는 비율을 따르고, 좁은 창에서는 글자 너비의 배수 아래로 내려가지 않는다(Hierarchy · Inspector 가 말줄임으로 뭉개진다).
-        // 두 도크의 합이 작업 영역 폭의 절반을 넘으면 같은 비율로 줄여 가운데 영역을 남긴다. `Editor.PanelContentColumns`(defaultlayout 시나리오)가 지킨다.
+        // 두 도크의 합이 작업 영역 폭의 절반을 넘으면 같은 비율로 줄여 가운데 영역을 남긴다. `Editor.PanelContentColumns`(default_layout 시나리오)가 지킨다.
         float32       leftWidth  = MathUtil::max( Internal::kLeftDockMinColumns * column, width * Internal::kLeftDockRatio );
         float32       rightWidth = MathUtil::max( Internal::kRightDockMinColumns * column, width * Internal::kRightDockRatio );
         const float32 sideLimit  = width * Internal::kMaxSideDockRatio;
@@ -321,7 +321,7 @@ namespace sw::editor
             rightWidth *= shrink;
         }
         // 아래 도크 높이는 비율이 아니라 글자 높이의 배수다. 비율이면 창 높이에 따라 Output Log 가 몇 줄 보일지가 달라져 낮은 창에서 한두 줄만 남는다.
-        // 배수에는 탭 줄 · 로그 툴바 · 명령 입력 줄이 든다. 남는 로그 줄은 `Editor.PanelContentLines`(defaultlayout 시나리오)가 지킨다.
+        // 배수에는 탭 줄 · 로그 툴바 · 명령 입력 줄이 든다. 남는 로그 줄은 `Editor.PanelContentLines`(default_layout 시나리오)가 지킨다.
         // 창이 너무 낮으면 가운데 영역이 사라지지 않게 절반에서 멈춘다.
         const float32          bottomHeight = Internal::kBottomDockTextLines * textCellSize._y;
         EditorDefaultDockSplit split{};

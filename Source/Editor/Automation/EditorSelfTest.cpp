@@ -141,8 +141,8 @@ namespace sw::editor
 
             /**
              * @brief 시나리오 체인의 다음 단계 앞에서 결과를 비우고, 아직 도는 실행은 거둡니다(새 프로세스처럼).
-             * @details 결과가 남으면 Test Runner 를 다루는 단계(`testrunner`)가 통과 수 0 에서 시작하지 못한다. 앞 단계가 시한에 걸려 실행이 남으면
-             *          그 케이스가 다음 단계 동안 패널을 열고 닫아 뒤 단계가 지고, 남은 케이스의 실패 줄이 뒤 단계의 로그 게이트에 걸린다(cdc2a5d054 의 selftests → sequencerplayback · shadingpathview · shadowcascadeview).
+             * @details 결과가 남으면 Test Runner 를 다루는 단계(`test_runner`)가 통과 수 0 에서 시작하지 못한다. 앞 단계가 시한에 걸려 실행이 남으면
+             *          그 케이스가 다음 단계 동안 패널을 열고 닫아 뒤 단계가 지고, 남은 케이스의 실패 줄이 뒤 단계의 로그 게이트에 걸린다(cdc2a5d054 의 self_tests → sequencer_playback · shading_path_view · shadow_cascade_view).
              *          언리얼 Automation 도 테스트가 시한에 걸리면 남은 latent command 를 버린다. 거두는 동안 실행기가 알리는 남은 케이스는 기록하지 않는다 — 앞 단계는 이미 시간 초과로 졌다.
              */
             void resetToFreshEditor() override

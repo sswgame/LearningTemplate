@@ -451,7 +451,7 @@ namespace sw
             // 예산 밖의 탐색은 다음 갱신이 잇는다. 반복 수로 끊으므로 끊긴 자리도 실행마다 같다(Detour 군중이 안에서 더 도는 100 번은 따로다).
             pPathQueue->update( _pathSearchIterationsPerUpdate );
         }
-        // 0 이 아닌 갱신이 이어지면 예산이 모자란다(시나리오 `navpathbudget` 가 본다).
+        // 0 이 아닌 갱신이 이어지면 예산이 모자란다(시나리오 `nav_path_budget` 가 본다).
         SW_PROFILE_COUNT( "Task.Navigation.pathSearchesCarried", getPendingPathSearchCount() );
     }
 

@@ -19,7 +19,7 @@
 static const float kSurfaceDeformPorosity    = 0.8f;
 static const float kSurfaceDeformPuddleScale = 6.0f;
 
-// surfacedeform.material 의 프로퍼티와 같은 이름 · 순서 · 타입이다.
+// surface_deform.material 의 프로퍼티와 같은 이름 · 순서 · 타입이다.
 SW_MATERIAL_BEGIN
 {
     float4 _color;
@@ -46,8 +46,8 @@ struct MaterialVaryings
     nointerpolation float2 _surface : TEXCOORD9; // x 거칠기, y 금속도
     nointerpolation uint   _albedoMap : TEXCOORD10;
 };
-#include "material_functions.hlsli"
-#include "material_shader.hlsli"
+#include "material/material_functions.hlsli"
+#include "material/material_shader.hlsli"
 
 /** @brief 월드 위치 오프셋 — 변형 높이만큼 정점을 내린다(y 만). 그림자 패스도 같은 층을 읽어 같은 자리를 만든다. */
 float3 computeWorldPositionOffset( VertexContext context )
@@ -92,4 +92,4 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

@@ -1,6 +1,6 @@
 /**
  * @file PackEngineSettingsSubsystem.h
- * @brief 기동 순서의 PackEngineSettings 자리입니다 — 팩을 마운트한 뒤 활성 팩 `gamesettings.xml` 의 `<Engine>` 요소를 읽고 그 값을 소유합니다.
+ * @brief 기동 순서의 PackEngineSettings 자리입니다 — 팩을 마운트한 뒤 활성 팩 `*.gamesettings.xml` 의 `<Engine>` 요소를 읽고 그 값을 소유합니다.
  * @details 팩 마운트(`AssetManager`, Resource 단계)에 기대므로 Resource 폴더에 있다(값의 형식 `PackEngineSettings` 는 Config). 테스트 하네스도 같은 단계를 세운다.
  */
 #pragma once

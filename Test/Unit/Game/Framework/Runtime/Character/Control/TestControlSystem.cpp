@@ -1049,7 +1049,7 @@ SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerStateTravelsWithThePawn )
 
 /**
  * @brief [ControlSystemTest] 결함: 폰을 입힐 때는 자동 빙의 조종자가 아직 없어 조종자 회전을 버렸고, 시작에서 선 조종자가 의도의 회전을 받았다.
- *        시작 단계 뒤 폰 상태가 입힌 바이트와 갈려 `DerivedStateOverwritten` 오류가 났다(shooter3d_slice). 맡아 둔 회전을 빙의가 받는다.
+ *        시작 단계 뒤 폰 상태가 입힌 바이트와 갈려 `DerivedStateOverwritten` 오류가 났다(shooter_3d_slice). 맡아 둔 회전을 빙의가 받는다.
  */
 SW_TEST_CASE( ControlSystemTest, SpawnedAIControllerKeepsTheRestoredRotation )
 {

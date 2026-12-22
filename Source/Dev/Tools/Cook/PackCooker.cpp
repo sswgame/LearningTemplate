@@ -200,7 +200,7 @@ namespace sw
              */
             [[nodiscard]] static bool collectDomainSources( const AbsolutePath& contentRoot, const string& domain, vector<PackSourceFile>& outList )
             {
-                const AbsolutePath   domainDir = contentRoot.join( domain );
+                const AbsolutePath   domainDir = AssetPaths::joinContentPath( contentRoot, domain );
                 vector<AbsolutePath> listFile;
                 if ( CookJob::collectFiles( domainDir, "", listFile ) == false )
                     return false;
@@ -514,7 +514,7 @@ namespace sw
                     return false; // 읽기가 표 이름과 까닭을 남겼다
 
                 // 게임은 게임 프리셋의 팩 루트다(`mergeGameCookRules` 가 굽는 게임마다 팩 목록을 읽어 @p gamePackLists 에 둔다 — 프리셋을 다시 읽지 않는다).
-                // `game/` 아래 다른 팩(미니게임 · 키트 데모 · testbed)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
+                // 다른 팩(미니게임 · 키트 데모 · 개발 전용 `dev`)은 그 게임이 싣는 팩 목록으로 닿는다(`ContentPackList`).
                 for ( const string& domain : listDomain )
                 {
                     vector<PackSourceFile> listSource;
@@ -537,14 +537,11 @@ namespace sw
                     if ( gamePackLists.find( normalized.str() ) != gamePackLists.end() )
                         outInputs._files._listGameDomain.push_back( normalized.str() );
                 }
-                // 굽지 않는 게임 팩(자동화 전용)의 매니페스트도 읽을 수 있어야 게임의 팩 목록(`ContentPackList`)을 짓는다 — 담을 수 있는 파일로는 넣지 않는다.
-                vector<string> listContentDomain;
-                if ( AssetPaths::collectGamePackDomains( params._contentRoot, listContentDomain ) == false )
-                    return false;
-                for ( const string& domain : listContentDomain )
+                // 굽지 않는 팩(자동화 전용)의 매니페스트도 읽을 수 있어야 게임의 팩 목록(`ContentPackList`)을 짓는다 — 담을 수 있는 파일로는 넣지 않는다.
+                for ( const string& domain : AssetPaths::collectProjectDomains( params._contentRoot ) )
                 {
                     const string       manifestID   = ContentPackManifest::makeAssetID( domain );
-                    const AbsolutePath manifestPath = params._contentRoot.join( manifestID );
+                    const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, manifestID );
                     if ( FileUtil::isRegularFile( manifestPath ) )
                         (void)outInputs._source._mapAbsolutePath.try_emplace( PathText::normalizePath( manifestID ).str(), manifestPath );
                 }
@@ -728,8 +725,8 @@ namespace sw
             }
 
             /**
-             * @brief 굽을 도메인(`engine` · `common` · `game/<팩>`)을 모읍니다. 게임 팩 목록을 읽지 못하거나 게임 팩 매니페스트가 틀렸으면 false 입니다.
-             * @details 자동화 전용 팩(매니페스트 머리 `automationOnly`)은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 굽는다 — 배포 · 전용 서버 팩 폴더에 `game_testbed.pack` 이 생기지 않는다.
+             * @brief 굽을 도메인(`engine` · `common` · `dev` · `game`)을 모읍니다. 팩 매니페스트가 틀렸으면 false 입니다.
+             * @details 자동화 전용 팩(매니페스트 머리 `automationOnly`)은 자동화를 담는 쿠킹(`_bIncludeAutomation`)만 굽는다 — 배포 · 전용 서버 팩 폴더에 `dev.pack` 이 생기지 않는다.
              *          언리얼이 `NeverCook` 디렉터리 · 에디터 전용 플러그인을 배포 쿠킹에서 빼는 자리다(기억에 의존).
              */
             [[nodiscard]] static bool collectDomains( const PackCookParams& params, vector<string>& outListDomain )
@@ -740,13 +737,9 @@ namespace sw
                     if ( FileUtil::isFolder( params._contentRoot.join( pShared ) ) )
                         outListDomain.emplace_back( pShared );
                 }
-                // 게임 폴더가 없으면 공용 팩만 베이크한다. 도중에 멈춘 목록이면 빠진 게임 팩을 모른 채 넘어가므로 실패다.
-                vector<string> listGameDomain;
-                if ( AssetPaths::collectGamePackDomains( params._contentRoot, listGameDomain ) == false )
-                    return false;
-                for ( string& domain : listGameDomain )
+                for ( string& domain : AssetPaths::collectProjectDomains( params._contentRoot ) )
                 {
-                    const AbsolutePath manifestPath = params._contentRoot.join( ContentPackManifest::makeAssetID( domain ) );
+                    const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, ContentPackManifest::makeAssetID( domain ) );
                     string             text;
                     const ReadResult   read = FileUtil::readOptionalTextFile( manifestPath, text );
                     if ( read == ReadResult::Invalid )
@@ -1023,7 +1016,7 @@ namespace sw
 
             /**
              * @brief 팩에 담은 소스 파일 하나의 정체성(GUID)을 팩 색인(@p inoutIndex)에 한 줄 더합니다 — 배포본에는 `.meta` 가 없어(PackConfig 가 뺀다) 정체성은 이 색인이 나른다.
-             * @details 원본이 없는 산출물(내용 주소 공유 결과 `shared_imports/`)은 건너뛰는 패턴이라 줄이 없다 — 산출물끼리 경로로 가리킨다.
+             * @details 원본이 없는 산출물(내용 주소 공유 결과 `imported/`)은 건너뛰는 패턴이라 줄이 없다 — 산출물끼리 경로로 가리킨다.
              *          그 밖에 정체성이 없는 파일(원본을 잃은 산출물 포함)은 쿠킹 실패다 — 경로로 대신하지 않는다(`py -3 -m Scripts asset-ids --fix`).
              *          정체성은 디스크 입구(`AssetIO::readTextFile`)로 읽는다. 그래야 이 작업의 입력이 되어 GUID 가 바뀌면 팩을 다시 굽는다.
              */
@@ -1491,7 +1484,7 @@ namespace sw
              */
             [[nodiscard]] static int32 readMountPriority( const PackCookParams& params, const string& domain )
             {
-                const AbsolutePath manifestPath = params._contentRoot.join( ContentPackManifest::makeAssetID( domain ) );
+                const AbsolutePath manifestPath = AssetPaths::joinContentPath( params._contentRoot, ContentPackManifest::makeAssetID( domain ) );
                 string             text;
                 if ( AssetIO::readTextFile( manifestPath, text ) == false )
                 {

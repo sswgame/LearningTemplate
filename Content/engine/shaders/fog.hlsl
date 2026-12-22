@@ -21,7 +21,7 @@
  * 바인딩 계약: 엔진 상수 g_FogColorDensity · g_FogHeightParams · g_FogInscatter · g_FogVolumeParams · g_FogDebugParams, 장면 깊이(역할 SceneDepth), 공중 원근 LUT(역할 SkyAerialPerspective, 선택),
  * froxel 누적(역할 FogVolume, 볼륨이 켜진 뷰만 걸린다).
  */
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fog_common.hlsli"
 #include "fullscreen.hlsli"
 

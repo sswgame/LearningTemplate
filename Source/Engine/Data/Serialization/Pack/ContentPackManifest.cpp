@@ -343,7 +343,11 @@ namespace sw
             return true;
         }
         outListPackRoot.assign( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
-        return AssetPaths::collectGamePackDomains( engine::getSubsystem<AssetPaths>().getRootFolderPath(), outListPackRoot );
+        for ( string& domain : AssetPaths::collectProjectDomains( engine::getSubsystem<AssetPaths>().getRootFolderPath() ) )
+        {
+            outListPackRoot.push_back( std::move( domain ) );
+        }
+        return true;
     }
 
     namespace

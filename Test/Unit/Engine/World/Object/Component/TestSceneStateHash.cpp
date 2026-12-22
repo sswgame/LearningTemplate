@@ -217,7 +217,7 @@ SW_TEST_CASE( SceneStateHashTest, NanPositionIsIndependentOfCreationOrder )
 
 /**
  * @brief [SceneStateHashTest] 실행 중에 세운 파생 오브젝트(`GameObject::setTransient`)는 상태가 아니다 — 움직여도 해시가 그대로다
- * @details 외형 조립의 부품은 워커가 끝낸 프레임에 붙어 자리가 실행마다 달랐다(game.testbed.shooter3d_slice 의 두 번 불러오기 해시). 표시를 지우면 진다.
+ * @details 외형 조립의 부품은 워커가 끝낸 프레임에 붙어 자리가 실행마다 달랐다(game.testbed.shooter_3d_slice 의 두 번 불러오기 해시). 표시를 지우면 진다.
  */
 SW_TEST_CASE( SceneStateHashTest, TransientObjectsAreNotState )
 {
@@ -507,7 +507,7 @@ SW_TEST_CASE( StateHashTest, LayoutAndHandHandlerPropertiesFold )
 
 /**
  * @brief [StateHashTest] 오브젝트 핸들 칸은 가리키는 오브젝트의 이름으로 접는다. 같은 이름이면 objectID 가 달라도 같은 해시이고, 빈 핸들 · 지워진 대상 · 있는 대상은 서로 다르다
- * @details 키 복원 뒤 세운 오브젝트(버린 픽업)는 기록 때와 다른 id 를 받는다. 그것을 가리키는 상호작용 대상 칸이 id 로 접혀 inventory_replay_readonly 재생이 갈렸다.
+ * @details 키 복원 뒤 세운 오브젝트(버린 픽업)는 기록 때와 다른 id 를 받는다. 그것을 가리키는 상호작용 대상 칸이 id 로 접혀 inventory_replay_read_only 재생이 갈렸다.
  */
 SW_TEST_CASE( StateHashTest, ObjectHandleFoldsTheTargetNameNotItsID )
 {

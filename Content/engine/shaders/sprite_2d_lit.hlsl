@@ -35,7 +35,7 @@ struct MaterialVaryings
     float2 _tangent : TEXCOORD10;   // 스프라이트 +X 의 월드 방향(XY) — 노멀 맵 빨강
     float2 _bitangent : TEXCOORD11; // 스프라이트 +Y 의 월드 방향(XY) — 노멀 맵 초록
 };
-#include "material_shader.hlsli"
+#include "material/material_shader.hlsli"
 #include "sprite_common.hlsli"
 
 MaterialVaryings computeMaterialVaryings( VertexContext context )
@@ -90,4 +90,4 @@ float4 computeMaterialLighting( PixelContext context, MaterialSurface surface )
 }
 #endif
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

@@ -1,6 +1,6 @@
 /**
  * @file MonsterCatalog.h
- * @brief monsters.xml 에서 읽는 몬스터 스탯, AI, 사격 데이터 카탈로그입니다(ActionCombat 킷).
+ * @brief *.monsters.xml 에서 읽는 몬스터 스탯, AI, 사격 데이터 카탈로그입니다(ActionCombat 킷).
  * @details XML 형식은 다음과 같다.
  * @code
  *     <MonsterCatalog>
@@ -43,7 +43,7 @@ namespace sw
     struct ProjectileDef;
     class XMLNode;
 
-    /** @brief 몬스터 AI 행동 유형입니다. monsters.xml 의 `archetype` 속성이 열거자 이름 그대로입니다(리플렉션 이름). */
+    /** @brief 몬스터 AI 행동 유형입니다. *.monsters.xml 의 `archetype` 속성이 열거자 이름 그대로입니다(리플렉션 이름). */
     ENUM()
     enum class MonsterArchetype : uint8
     {
@@ -58,7 +58,7 @@ namespace sw
 {
     /**
      * @brief 몬스터가 한 번 쏠 때 나가는 탄 하나입니다. 한 번에 여러 발을 쏘려면 `MonsterDef::_listShot` 에 여러 개를 적습니다(겨냥한 한 발과 옆으로 한 발 같은 패턴).
-     * @details monsters.xml 의 `<Shot angle="90" projectile="boss_orb"/>` 한 줄에 해당한다. 쏘는 법(각도)만 여기 두고, 탄속 · 수명 · 반지름 · 피해는 탄 정의
+     * @details *.monsters.xml 의 `<Shot angle="90" projectile="boss_orb"/>` 한 줄에 해당한다. 쏘는 법(각도)만 여기 두고, 탄속 · 수명 · 반지름 · 피해는 탄 정의
      *          (`ProjectileCatalog`, 게임 서비스)다 — 같은 탄을 여러 종이 나눠 쓰고 탄 하나의 변형은 탄 항목 `_base` 로 차이만 적는다(무기와 탄을 나눈 것과 같은 까닭).
      */
     REFLECT()
@@ -172,19 +172,19 @@ namespace sw
 
 namespace sw
 {
-    /** @brief monsters.xml 몬스터 데이터 카탈로그 서비스입니다. 순서는 읽은 순서다(`GameCatalog::getAll`). */
+    /** @brief *.monsters.xml 몬스터 데이터 카탈로그 서비스입니다. 순서는 읽은 순서다(`GameCatalog::getAll`). */
     class SW_KIT_API MonsterCatalog : public GameCatalog<MonsterDef, XMLCatalog<MonsterCatalog>>
     {
         friend class XMLCatalog<MonsterCatalog>;
 
     public:
-        /** @brief 데이터 종류 이름입니다. 액션 룸이 게임 서비스로 찾으므로 게임은 `GameInstance::loadRequiredCatalog` 로 팩의 `data/monsters.xml` 을 건다(탄 `ProjectileCatalog` 와 같은 길). */
+        /** @brief 데이터 종류 이름입니다. 액션 룸이 게임 서비스로 찾으므로 게임은 `GameInstance::loadRequiredCatalog` 로 팩의 `*.monsters.xml` 을 건다(탄 `ProjectileCatalog` 와 같은 길). */
         static constexpr const utf8* kDataKind = "MonsterCatalog";
         /** @brief 이 에셋 종류의 접미사입니다(종류 표 `AssetTypeRegistry`). 타입 있는 참조 `AssetRef<MonsterCatalog>` 가 접미사로 가른다. */
         static constexpr AssetSuffix kArrAssetSuffix[] = {
             { ".monsters.xml", AssetSuffixRole::Plain },
         };
-        /** @brief 이 에셋 종류입니다(등록은 `MonsterCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `data/monsters.xml` 은 경로 규칙으로 가른다(게임의 필수 데이터). */
+        /** @brief 이 에셋 종류입니다(등록은 `MonsterCatalog.cpp` 의 줄이 로더를 더한다). 팩의 `*.monsters.xml` 은 경로 규칙으로 가른다(게임의 필수 데이터). */
         static constexpr AssetTypeDef kAssetType =
             AssetTypeDef{ kDataKind, kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} }.withPackDeclaration();
 

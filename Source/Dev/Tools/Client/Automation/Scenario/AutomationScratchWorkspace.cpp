@@ -85,7 +85,7 @@ namespace sw
             }
 
             /**
-             * @brief `FileWritePolicy::WriteFilterSignature` — 콘텐츠 루트 · 원본 뿌리 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) · 시나리오 픽스처(골든 기록 밖) 쓰기를 거절합니다.
+             * @brief `FileWritePolicy::WriteFilterSignature` — 콘텐츠 루트와 이웃 뿌리(원본 · 개발 전용) 아래 쓰기(사본은 실행 뿌리 아래라 루트 밖이다)와 프로젝트의 `docs/` · `Config/`(허용 목록 밖) · 시나리오 픽스처(골든 기록 밖) 쓰기를 거절합니다.
              *        그 밖(Saved · 임시 폴더)은 시나리오의 몫이라 막지 않는다.
              * @details 대상의 실제 자리는 쓰기 입구가 연 폴더 핸들에서 읽은 값(`FileWriteTarget::getRealPath`)이고, 입구는 이 판정을 받은 그 핸들로 쓴다.
              */
@@ -132,9 +132,12 @@ namespace sw
                                               kAutomationFixtureFolder } );
                 }
 
-                // 추적하는 뿌리는 콘텐츠 루트(임포트 산출물도 커밋한다)와 임포트 원본 뿌리(`Content_Raw/`, `raw/…`) 둘이다.
-                const AbsolutePath sourceRoot = AssetPaths::joinContentPath( rootPath, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) );
-                if ( reachesFolder( rootPath, RootInclusion::ExcludeRoot ) == false && reachesFolder( sourceRoot, RootInclusion::ExcludeRoot ) == false )
+                // 추적하는 뿌리는 콘텐츠 루트(임포트 산출물도 커밋한다)와 그 이웃 뿌리(`Content_Raw/` · `Content_Dev/`)다.
+                vector<AbsolutePath> listRoot{ rootPath };
+                AssetPaths::collectSiblingRoots( rootPath, listRoot );
+                const bool bReachesTracked = std::any_of( listRoot.begin(), listRoot.end(), [&reachesFolder]( const AbsolutePath& root )
+                { return reachesFolder( root, RootInclusion::ExcludeRoot ); } );
+                if ( bReachesTracked == false )
                     return {};
                 return unexpected( Error{ ErrorKind::Unsupported, "an automation run may write under Resource only inside this folder (declare <Scratch>); this path is a tracked original", AssetPaths::getDomainName( AssetDomainRole::Scratch ) } );
             }
@@ -191,7 +194,7 @@ namespace sw
                 continue;
             }
             const string_view sourceText( reinterpret_cast<const utf8*>( bytes.data() ), bytes.size() );
-            // 픽스처가 시나리오의 별칭(`as=` — `scratch/tilesetedit/…`)으로 서로를 가리키면 그 id 는 사본 id 그대로라 바꿀 것이 없다(tilesetedit · uiaudit).
+            // 픽스처가 시나리오의 별칭(`as=` — `scratch/tilesetedit/…`)으로 서로를 가리키면 그 id 는 사본 id 그대로라 바꿀 것이 없다(tileset_edit · ui_audit).
             const string text = rebaseIdentities( AutomationScratch::rebaseText( sourceText, folder._sourceID, folder._scratchID ), mapGUID );
             if ( FileUtil::writeFile( targetFile, text ).has_value() == false )
                 return unexpected( Error{ ErrorKind::ExternalFailure, "could not write a scratch file", targetFile.str() } );

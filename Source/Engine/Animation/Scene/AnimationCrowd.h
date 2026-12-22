@@ -84,7 +84,7 @@ namespace sw
 {
     /**
      * @struct AnimationCrowdSettings
-     * @brief 군중 공유 설정입니다(데이터 `engine/animation/animationcrowd.xml`): `<AnimationCrowdSettings variations_per_clip="4" bucketKeep="2" vertex_animation_frames_per_second="15" />`.
+     * @brief 군중 공유 설정입니다(데이터 `engine/animation/animation_crowd.xml`): `<AnimationCrowdSettings variations_per_clip="4" bucketKeep="2" vertex_animation_frames_per_second="15" />`.
      */
     REFLECT()
     struct SW_API AnimationCrowdSettings

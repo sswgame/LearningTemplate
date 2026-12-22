@@ -50,26 +50,35 @@ namespace sw
                 return true;
             }
 
-            /** @brief 팩 매니페스트(@p pManifest — 없는 팩은 nullptr)가 적은 표 @p file 을 읽어 올립니다. 엔진 팩의 필수 표가 없으면 오류다. */
+            /** @brief 팩 매니페스트(@p pManifest — 없는 팩은 nullptr)가 적은 @p file 종류의 표(소유자를 단 줄 포함)를 모두 읽어 올립니다. 엔진 팩의 필수 표가 없으면 오류다. */
             template <typename TTable, typename TName>
             static bool declareTable( string_view pack, const ContentPackManifest* pManifest, const DeclarationTableFile& file, vector<TName>* pOutListAdded )
             {
-                const bool              bRequired = file._bRequiredInEnginePack && pack == constant::path::kEnginePack;
-                const ContentPackEntry* pEntry    = pManifest != nullptr ? pManifest->findEntry( file._pKind, {} ) : nullptr;
-                if ( pEntry == nullptr )
+                bool bDeclared = false;
+                if ( pManifest != nullptr )
                 {
-                    if ( bRequired )
-                        SW_LOG_ERROR_ID( "DeclarationTable.RequiredTableNotDeclared", "the engine pack manifest does not list its '%#' table", file._pKind );
-                    return bRequired == false;
+                    for ( const ContentPackEntry& entry : pManifest->getEntries() )
+                    {
+                        if ( entry._kind != file._pKind )
+                            continue;
+                        const expected<string> path = ContentPackManifest::makeEntryID( pack, entry, entry._guid.has_value() ? AssetIndex::resolve( *entry._guid ) : nullopt );
+                        if ( path.has_value() == false )
+                        {
+                            SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %#", pack, file._pKind, path.error() );
+                            return false;
+                        }
+                        TTable     table;
+                        const bool bTableDeclared = table.loadFromAsset( AssetID{ *path } ) && table.declareAll( *path, pOutListAdded );
+                        if ( bTableDeclared == false )
+                            return false;
+                        bDeclared = true;
+                    }
                 }
-                const expected<string> path = ContentPackManifest::makeEntryID( pack, *pEntry, pEntry->_guid.has_value() ? AssetIndex::resolve( *pEntry->_guid ) : nullopt );
-                if ( path.has_value() == false )
-                {
-                    SW_LOG_ERROR_ID( "DeclarationTable.TableUnresolved", "pack '%#' table '%#': %#", pack, file._pKind, path.error() );
-                    return false;
-                }
-                TTable table;
-                return table.loadFromAsset( AssetID{ *path } ) && table.declareAll( *path, pOutListAdded );
+                const bool bRequired = file._bRequiredInEnginePack && pack == constant::path::kEnginePack;
+                if ( bDeclared || bRequired == false )
+                    return true;
+                SW_LOG_ERROR_ID( "DeclarationTable.RequiredTableNotDeclared", "the engine pack manifest does not list its '%#' table", file._pKind );
+                return false;
             }
 
             /** @brief @p pack 의 표를 올립니다. @p pOutAdded 가 있으면 새로 더한 이름을 거기 붙인다(기동 때는 빼지 않으므로 없다). 매니페스트가 없는 팩은 선언한 표가 없다. */

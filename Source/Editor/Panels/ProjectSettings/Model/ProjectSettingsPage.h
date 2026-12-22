@@ -28,7 +28,7 @@ namespace sw::editor
         string   _relativePath; ///< 프로젝트 루트 기준 경로(슬래시) - 보여 주기용
         DiskPath _absolutePath; ///< 설정 테이블이 읽은 자리(절대, 슬래시). 창은 이것을 열고 쓴다 - 상대 경로에서 다시 풀지 않는다(R8)
         string   _typeName;     ///< 리플렉션 타입 이름(`EngineConfig`). 비면 표 페이지다(`collectTables`)
-        string   _elementName;  ///< 비면 파일 전체가 설정(JSON)이다. 있으면 XML 파일 안의 그 요소 하나가 설정이다(팩 `gamesettings.xml` 의 `<Engine>`)
+        string   _elementName;  ///< 비면 파일 전체가 설정(JSON)이다. 있으면 XML 파일 안의 그 요소 하나가 설정이다(팩 `*.gamesettings.xml` 의 `<Engine>`)
         string   _gameName;     ///< 게임별 프리셋(`Config/Game` · `Config/Server` 의 `<게임>.json`)이면 그 게임 이름, 아니면 빈 글
 
         /**

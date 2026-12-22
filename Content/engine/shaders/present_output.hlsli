@@ -9,7 +9,7 @@
 #ifndef SW_ENGINE_PRESENT_OUTPUT_HLSLI
 #define SW_ENGINE_PRESENT_OUTPUT_HLSLI
 
-#include "gpu_message.hlsli"
+#include "gpu/gpu_message.hlsli"
 
 struct PresentOutput
 {

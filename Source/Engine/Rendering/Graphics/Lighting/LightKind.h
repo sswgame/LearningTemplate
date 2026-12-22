@@ -5,7 +5,7 @@
 #pragma once
 #include "Core/Base/TypeAliases.h"
 
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 
 namespace sw
 {

@@ -1,4 +1,4 @@
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 
 #if defined( SW_AO_NORMAL_FROM_DEPTH )

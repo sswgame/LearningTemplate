@@ -20,14 +20,14 @@ namespace
 {
     /**
      * @brief 콘텐츠 트리의 두 도메인에 같은 상대 경로의 파일을 두고 사라질 때 지우는 픽스처입니다.
-     * @details 도메인 덮어쓰기는 콘텐츠 트리의 도메인(common · game/<팩>)에서만 일어난다 — 붙인 디스크 도메인은 검색 순서에 들지 않아 케이스 폴더로 흉내 낼 수 없다.
+     * @details 도메인 덮어쓰기는 콘텐츠 트리의 도메인(common · game)에서만 일어난다 — 붙인 디스크 도메인은 검색 순서에 들지 않아 케이스 폴더로 흉내 낼 수 없다.
      *          그래서 트리 안에 시험 전용 폴더를 만들고, 앞 실행이 남긴 것까지 시작과 끝에 지운다.
      */
     struct DomainRoundTripInternal
     {
         static constexpr const utf8* kFolder   = "tests_domain_roundtrip";
         static constexpr const utf8* kRelative = "tests_domain_roundtrip/shared.txt";
-        static constexpr const utf8* kGamePack = "game/hub"; ///< 테스트 호스트의 활성 팩(`AssetEntryRefusesOSPathsInEveryContentSource` 와 같은 팩)
+        static constexpr const utf8* kGamePack = "game"; ///< 테스트 호스트의 활성 팩(`AssetEntryRefusesOSPathsInEveryContentSource` 와 같은 팩)
 
         static AbsolutePath makeDomainFolder( const string& domain ) { return ProcessRoots::get()._content.join( domain ).join( kFolder ); }
         static string       makeID( const string& domain )

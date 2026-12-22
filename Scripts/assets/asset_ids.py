@@ -14,7 +14,7 @@ import argparse
 
 from common.script_command import Command, ScriptContext
 from common.exit_code import ExitCode
-from assets.asset_guid import CONTENT_FOLDER, collect_issues, fix_worktree, list_worktree_ids, load_rules, read_worktree_texts, redirect_identity
+from assets.asset_guid import collect_issues, fix_worktree, list_worktree_ids, load_rules, make_source_disk_path, read_worktree_texts, redirect_identity
 
 
 class AssetIdsCommand(Command):
@@ -29,7 +29,7 @@ class AssetIdsCommand(Command):
         project_root = context.root
         if args.redirect:
             table_id = redirect_identity(project_root, *args.redirect)
-            print(f"[asset-ids] {CONTENT_FOLDER}/{table_id} 에 정체성 대체 줄을 적었다 — 이제 '{args.redirect[0]}' 를 지운다")
+            print(f"[asset-ids] {make_source_disk_path(table_id)} 에 정체성 대체 줄을 적었다 — 이제 '{args.redirect[0]}' 를 지운다")
             return ExitCode.PASSED
         if args.fix:
             left = fix_worktree(project_root)

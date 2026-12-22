@@ -1,6 +1,6 @@
 /**
  * @file MeadowNetSimGame.cpp
- * @brief 초원 마을 미니게임(`minigames/meadowvillage`)의 맵을 한 프로세스 가상 서버(`NetSimHarness`, 에디터 Multiplayer 창의 In process 탭)에서 돌리는 `INetSimGame` 입니다 — 하우징 서버 권위 배치를 둘 이상의 월드로 본다.
+ * @brief 초원 마을 미니게임(`minigames/meadow_village`)의 맵을 한 프로세스 가상 서버(`NetSimHarness`, 에디터 Multiplayer 창의 In process 탭)에서 돌리는 `INetSimGame` 입니다 — 하우징 서버 권위 배치를 둘 이상의 월드로 본다.
  * @details 월드마다 마을 씬(미니게임 `meadowvillage` 의 맵)을 그 월드의 씬에 풀어 넣는다. 씬의 하우징 부지와 `HousingNetSessionComponent` 는 월드의 넷 링크로
  *          역할을 받으므로 서버 월드는 판정 · 방송하고 클라이언트 월드는 요청을 보낸다(자동 플레이의 집 디렉터가 짓는다). 늦게 붙은 클라이언트 월드도 같은 길로 서고
  *          다음 서버 틱에 부지 상태를 받는다. 이 게임의 세션은 가진 메시지가 없다 — 복제는 하우징 키트의 처리기가 넷 링크의 라우터에 직접 단다.

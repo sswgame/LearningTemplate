@@ -104,7 +104,7 @@ SW_TEST_CASE( RHICheckedTextureBlitTest, CommandContextChecksBeforeTheBackend )
 /**
  * @brief [RHICheckedTextureBlitTest] 쥔 스왑체인 이미지가 이 프레임을 짠 크기와 다르면(창 크기가 resize 보다 먼저 바뀐 프레임) 백버퍼 복사를 백엔드에 넘기지 않는다
  * @details Vulkan 은 OUT_OF_DATE 뒤 다시 만든 스왑체인이 창 크기(currentExtent)를 따라 엔진의 resize 보다 먼저 줄어든다. 옛 크기 텍스처를 그 이미지로 복사하면 범위 밖 쓰기로
- *          장치를 잃었다(editor.toolbaricons, 1280x720 → 960x720). 변이: 입구가 이미지 대신 resize 크기로 견주면 백엔드 블릿 수가 1 이 된다.
+ *          장치를 잃었다(editor.toolbar_icons, 1280x720 → 960x720). 변이: 입구가 이미지 대신 resize 크기로 견주면 백엔드 블릿 수가 1 이 된다.
  */
 SW_TEST_CASE( RHICheckedTextureBlitTest, SwapChainImageAheadOfResizeSkipsBackBufferBlit )
 {

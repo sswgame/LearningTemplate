@@ -153,7 +153,7 @@ namespace sw::editor
         /**
          * @brief 마지막으로 닿는다고 판정한 점(`hoverMark` · `pressMark` 가 `Reachable` 을 돌려준 점)에서 @p offset 픽셀만큼 떨어진 곳으로 포인터를 옮기는 이벤트를 넣습니다.
          *        끌기의 시작 · 중간 · 끝 점이 이 입구로만 움직인다 — 언리얼 Automation Driver 의 `MoveByOffset` 과 같은 자리다.
-         * @details 좌표를 받는 포인터 옮기기(`moveMouse`)는 비공개다 — 레이블 좌표로 손 옮겨 누르면 가림 판정을 건너뛰어 오버레이가 덮어도 단계가 성공했다(editor.gizmotoplevel).
+         * @details 좌표를 받는 포인터 옮기기(`moveMouse`)는 비공개다 — 레이블 좌표로 손 옮겨 누르면 가림 판정을 건너뛰어 오버레이가 덮어도 단계가 성공했다(editor.gizmo_top_level).
          *          기준점은 판정한 때의 점이라, 끄는 동안 레이블이 움직여도(기즈모 가운데) 끌기 경로는 누른 점에서 잰다. 판정한 점은 `moveMouseAway` 가 지운다.
          * @return 판정한 점이 없으면(조준 · 누름이 `Reachable` 이 아니었다) 아무것도 넣지 않고 false 입니다.
          */

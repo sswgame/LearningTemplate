@@ -156,7 +156,7 @@ namespace sw
         AssetRef<TileMapXMLData> _tileMapPath;
         PROPERTY( Required, Category = "Tile Map", DisplayName = "Material", Tooltip = "Sprite material for the tiles (point filter or lit)" )
         AssetRef<Material> _materialPath;
-        PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from render2d.xml", NameSource = SortingLayer )
+        PROPERTY( DefaultName, Category = "Sorting", DisplayName = "Sorting Layer", Tooltip = "Sorting layer name from *.render2d.xml", NameSource = SortingLayer )
         hashed_string _sortingLayer{ "Default" };
         PROPERTY( Category = "Sorting", DisplayName = "Order In Layer", Tooltip = "Draw order inside the sorting layer", Min = -32767.0, Max = 32767.0 )
         int32 _orderInLayer{ 0 };

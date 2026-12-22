@@ -29,7 +29,7 @@ namespace sw::editor
     {
         struct ProjectSettingsDocumentInternal
         {
-            /** @brief 요소 모드가 파일에 넣는 요소의 들여쓰기 한 단계입니다(팩 `gamesettings.xml` 이 공백 둘이다). */
+            /** @brief 요소 모드가 파일에 넣는 요소의 들여쓰기 한 단계입니다(팩 `*.gamesettings.xml` 이 공백 둘이다). */
             static constexpr string_view kIndent = "  ";
 
             /** @brief 구조체 칸처럼 안으로 들어가 볼 값이면 true 입니다(`ConfigSubsystem::collectEqualKeys` 와 같은 규칙 — 비어 있지 않은 오브젝트). */
@@ -515,7 +515,7 @@ namespace sw::editor
 
     AssetWriteResult ProjectSettingsDocument::saveElement( AssetWriter& writer, const string& elementText ) const
     {
-        // 요소는 남의 파일(팩 gamesettings.xml) 안에 산다 — 파일을 만들지 않는다.
+        // 요소는 남의 파일(팩 *.gamesettings.xml) 안에 산다 — 파일을 만들지 않는다.
         string fileText;
         if ( FileUtil::readOptionalTextFile( _path, fileText ) != ReadResult::Read )
         {

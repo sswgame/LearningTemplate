@@ -140,7 +140,7 @@ namespace sw
         vector<PackChunkRule> _listChunkRule; ///< 이름 붙은 청크(빈 목록이면 모두 기본 청크). 기동 때 마운트한다
 
         /**
-         * @brief 씬 청크로 미루는 씬 파일 패턴(에셋 id 기준 — `game/<게임>/maps/<이름>.scene.xml` 꼴의 와일드카드)입니다. 빈 목록이면 씬 청크가 없다(모두 기동 필수).
+         * @brief 씬 청크로 미루는 씬 파일 패턴(에셋 id 기준 — `game/maps/<게임>/<이름>.scene.xml` 꼴의 와일드카드)입니다. 빈 목록이면 씬 청크가 없다(모두 기동 필수).
          * @details 맞는 씬 가운데 다른 뿌리(엔진 코드 · 게임 설정의 첫 씬 · 항상 담기)가 참조로 닿지 않는 씬마다 그 씬만 쓰는 에셋을 그 씬의 청크에, 둘 이상이 쓰는 것을
          *          공유 청크에 둔다(`PackSceneChunkPlan`). 그 청크는 기동 때 마운트하지 않고 씬을 열 때 마운트한다(`PackChunkManifest` — `PackChunkLoader`).
          *          언리얼 청크 pak · 유니티 Addressables 의 씬 그룹 자리다.
@@ -195,7 +195,7 @@ namespace sw
         string _kind; ///< 항목 id 의 이름 공간(`PackEntryIDField::_kind` 가 가리킨다)
 
         PROPERTY( Required )
-        string _path; ///< 팩 루트 기준 파일(`data/items.xml`) — 어느 팩에 있든 같다
+        string _suffix; ///< 카탈로그 파일의 형식 접미사(`.items.xml`) — 어느 팩 · 폴더에 있든 같다
 
         PROPERTY( Required )
         string _entryElement; ///< 루트 아래 항목 요소 이름(`Item`)

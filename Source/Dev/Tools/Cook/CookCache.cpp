@@ -17,8 +17,6 @@
 #include "Engine/Data/Content/AssetPaths.h"
 #include "Engine/Data/Content/ContentHash.h"
 #include "Engine/Data/Serialization/Compose/AssetTags.h"
-#include "Engine/Data/Serialization/Pack/ContentPackManifest.h"
-#include "Engine/System/Config/GameConfig.h"
 
 namespace sw
 {
@@ -59,12 +57,8 @@ namespace sw
     CookCache::CookCache( AbsolutePath recordRootPath, DerivedDataCache derivedDataCache )
         : _recordRootPath{ std::move( recordRootPath ) }
         , _derivedDataCache{ std::move( derivedDataCache ) }
-        , _listActivePackRoot{}
         , _outputHashNanos{ 0 }
     {
-        vector<string> listActivePackRoot;
-        if ( collectActivePackRoots( listActivePackRoot ) )
-            _listActivePackRoot = std::move( listActivePackRoot );
     }
 
     expected<CookCache> CookCache::makeLocal()
@@ -161,27 +155,9 @@ namespace sw
             return CookPassStatus::NoCookedDir;
         if ( pass._sourceRoot.empty() )
             return CookPassStatus::NoSourceRoot;
-        if ( _listActivePackRoot.has_value() == false )
-            return CookPassStatus::ListFailed;
         // 경로순이다 — 같은 쿠킹본을 쓰는 두 소스 가운데 어느 것이 먼저인지 · 출력 순서가 실행마다 같다.
-        const bool bListed = AssetCookPath::collectFilesToCook( pass._sourceRoot, *_listActivePackRoot, pass._listSuffix, outListSource );
+        const bool bListed = AssetCookPath::collectFilesToCook( pass._sourceRoot, pass._listSuffix, outListSource );
         return bListed ? CookPassStatus::Ran : CookPassStatus::ListFailed;
-    }
-
-    bool CookCache::collectActivePackRoots( vector<string>& outListPackRoot )
-    {
-        outListPackRoot.clear();
-        const DataPath& gamePackRoot = engine::getSubsystem<GameConfig>()._packRoot;
-        if ( gamePackRoot.isSet() == false )
-            return true;
-        const expected<ContentPackList> packs = ContentPackList::load( gamePackRoot.get() );
-        if ( packs.has_value() == false )
-        {
-            SW_LOG_ERROR_ID( "CookCache.PackListUnreadable", "Cook: the packs of game '%#' could not be listed - %#", gamePackRoot.c_str(), packs.error() );
-            return false;
-        }
-        outListPackRoot = packs->collectPackRoots();
-        return true;
     }
 
     expected<uint64> CookCache::hashOutputFile( const AbsolutePath& outputPath ) const

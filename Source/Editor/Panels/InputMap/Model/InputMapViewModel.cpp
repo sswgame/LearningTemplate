@@ -146,7 +146,7 @@ namespace sw::editor
 
     string InputMapViewModel::getDefaultDocument()
     {
-        return getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap.get(); // 경로의 원본은 enginedefaultassets.xml
+        return getSubsystem<const EngineDefaultAssets>()._debugKeyInputMap.get(); // 경로의 원본은 *.defaultassets.xml
     }
 
     ToolAssetLoadResult InputMapViewModel::readDocument( string_view path, unique_ptr<InputMap>& outStaged, string& /*outStatus*/ ) const

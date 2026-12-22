@@ -22,7 +22,7 @@ SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
 {
     sw::GameSettings settings;
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( R"(<GameSettings>
-  <startMap>game/test/maps/start.scene.xml</startMap>
+  <startMap>game/maps/test/start.scene.xml</startMap>
   <defaultLanguage>ko_kr</defaultLanguage>
   <RequiredData kind="items" pack="common"/>
   <RequiredData kind="appearance" pack="common"/>
@@ -33,7 +33,7 @@ SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
 
     sw::string path;
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "items", path ) );
-    SW_EXPECT_EQUAL( sw::string( "common/data/items.xml" ), path );
+    SW_EXPECT_EQUAL( sw::string( "common/data/common.items.xml" ), path );
     SW_REQUIRE_TRUE( sw::GamePackDataUtil::tryMakeKindPath( "common", "appearance", path ) );
     SW_EXPECT_EQUAL( sw::string( "common/data/appearance" ), path );
 }
@@ -44,7 +44,7 @@ SW_TEST_CASE( GameSettingsTest, RequiredDataNamesThePackOfAKind )
 SW_TEST_CASE( GameSettingsTest, SharedPackKindThroughDependsIsRefused )
 {
     sw::string                 path;
-    const sw::expected<void> found = sw::GamePackDataUtil::tryMakeKindPath( "game/hub", "items", path ); // 허브는 <Depends pack="common"/>, items 는 common 매니페스트의 줄
+    const sw::expected<void> found = sw::GamePackDataUtil::tryMakeKindPath( "game", "items", path ); // 게임 팩은 <Depends pack="common"/>, items 는 common 매니페스트의 줄
     SW_REQUIRE_FALSE( found.has_value() );
     SW_EXPECT_TRUE( found.error().message().find( "<RequiredData kind pack>" ) != sw::string_view::npos );
     SW_EXPECT_EQUAL( sw::string_view( "items, common" ), found.error().detail() );
@@ -57,7 +57,7 @@ SW_TEST_CASE( GameSettingsTest, SharedPackKindThroughDependsIsRefused )
 SW_TEST_CASE( GameSettingsTest, SkipsTheEngineElement )
 {
     const sw::string xml = "<GameSettings>"
-                           "<Engine _windowTitle=\"Probe Game\" _uiScaleSettings=\"engine/ui/uiscale.xml\" _uiThemes=\"engine/ui/uithemes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\" />"
+                           "<Engine _windowTitle=\"Probe Game\" _uiScaleSettings=\"engine/ui/ui_scale.xml\" _uiThemes=\"engine/ui/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\" />"
                            "<startMap>game/probe/maps/start.scene.xml</startMap>"
                            "<defaultLanguage>ko_kr</defaultLanguage>"
                            "</GameSettings>";

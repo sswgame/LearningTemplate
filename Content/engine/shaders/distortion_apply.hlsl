@@ -2,7 +2,7 @@
 // 깊이를 본다 — 비껴 읽을 자리가 이 픽셀보다 가까우면(왜곡 면 뒤의 배경 위에 앞의 물체를 끌어오는 경우) 비끼지 않는다. 왜곡 면 자체의 깊이는 없으므로(반투명이라 깊이를 쓰지 않는다)
 // "이 픽셀의 장면 깊이" 로 견준다 — 왜곡 면 뒤에 있으면서 이 픽셀보다 가까운 물체도 끌어오지 않는 보수적인 판정이다(언리얼은 왜곡 깊이를 따로 둔다).
 // 오프셋이 0 인 픽셀은 사본 그대로라 왜곡이 없는 곳의 그림이 바뀌지 않는다. 씬에 왜곡이 없으면 이 패스를 기록하지 않는다(FrameRecorder::executeOverOutputPass).
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )

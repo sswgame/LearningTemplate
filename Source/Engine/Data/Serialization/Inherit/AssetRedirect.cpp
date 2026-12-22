@@ -82,12 +82,11 @@ namespace sw
         return std::move( reader._listRow );
     }
 
-    string AssetRedirect::makeTableID( string_view assetID, const vector<string>& listPackDomain )
+    string AssetRedirect::makeTableID( string_view assetID )
     {
-        // 팩 도메인은 두 마디다(`game/<팩>`) — 검색 순서의 "game" 이 활성 팩 뿌리다.
         // `/` 가 없는 id 는 그 글 자체가 도메인 머리다(파이썬 `make_redirect_table_id` 와 같은 사례 파일).
-        const AssetDomainParts parts = AssetPaths::parseDomain( assetID, listPackDomain );
-        return AssetPaths::makeAssetID( parts._kind == AssetDomainKind::None ? assetID : parts._domain, kFileName );
+        const AssetDomainParts parts = AssetPaths::parseDomain( assetID );
+        return AssetPaths::makeAssetID( parts._domain.empty() ? assetID : parts._domain, kFileName );
     }
 
     bool AssetRedirect::isTable( string_view assetID )

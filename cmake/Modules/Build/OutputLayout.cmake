@@ -61,6 +61,7 @@ elseif(WIN32)
 	set(CMAKE_PDB_OUTPUT_DIRECTORY_RELEASE "${CMAKE_BINARY_DIR}/Bin/Symbols")
 endif()
 
+# 개발 전용 뿌리(Content_Dev)는 배포하지 않으므로 설치하지 않는다.
 if(EXISTS "${CMAKE_SOURCE_DIR}/Content")
 	install(DIRECTORY "${CMAKE_SOURCE_DIR}/Content" DESTINATION .)
 endif()

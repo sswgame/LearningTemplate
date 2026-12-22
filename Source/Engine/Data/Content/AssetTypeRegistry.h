@@ -3,7 +3,7 @@
  * @brief 에셋 종류 하나의 정의(`AssetTypeDef`)와 그 등록표입니다. 종류를 더하는 일은 등록 줄(`SW_ASSET_TYPE`, `AssetTypeRegistrar.h`) 하나입니다.
  * @details 한 종류의 사실(접미사 · 쿠킹 역할 · 판 · 경로 규칙 · 로더 · 메모리 태그)을 여러 표에 따로 적으면 한쪽만 늘어난다. 그래서 파생하는 쪽(쿠킹 경로 `AssetCookPath`,
  *          판 검사, 팩 쿠커의 잔재 판정, 카탈로그 편집기, 공유 캐시)이 모두 이 표를 읽는다. 언리얼 `UAssetManager` 의 Primary Asset Type 설정 · 유니티 `ScriptableObject` 타입 목록에 해당한다(기억에 의존).
- *          - 경로 규칙은 접미사 표와 다르다: 접미사는 쿠킹 역할을 정하고, 경로 규칙(`AssetPathRule`)은 접미사로 가를 수 없는 엔진 설정 파일(`uiscale.xml`)을 가른다.
+ *          - 경로 규칙은 접미사 표와 다르다: 접미사는 쿠킹 역할을 정하고, 경로 규칙(`AssetPathRule`)은 접미사로 가를 수 없는 엔진 설정 파일(`ui_scale.xml`)을 가른다.
  *            게임 팩 데이터(카탈로그 · 게임 설정)는 경로 규칙 대신 팩 매니페스트가 선언한다(`_bPackDeclared` — 판정은 `IAssetKindSource` 칸). 두 갈래가 있는 종류만 카탈로그 편집기에 나온다.
  *          - 로더는 등록 줄의 사본에만 있다: 헤더의 `kAssetType` 은 쿠킹이 쓰는 사실만 적고, .cpp 의 등록 줄이 `withLoader` · `withPathRule` 로 더한 사본을 표에 올린다(로더 함수는 기능의 .cpp 에 있다).
  *            로더가 필요한 쪽은 `findType` 으로 표에서 찾는다.
@@ -74,7 +74,7 @@ namespace sw
     {
         string_view _prefix{};   ///< 에셋 id 가 이것으로 시작해야 합니다(`game/`)
         string_view _contains{}; ///< 에셋 id 가 이것을 담아야 합니다(`/data/appearance/`)
-        string_view _suffix{};   ///< 에셋 id 가 이것으로 끝나야 합니다(`/data/items.xml`)
+        string_view _suffix{};   ///< 에셋 id 가 이것으로 끝나야 합니다(`.render2d.xml`)
 
         /** @brief 규칙이 하나도 없으면 true 입니다 — 어떤 파일에도 맞지 않습니다(카탈로그가 아닌 종류). */
         [[nodiscard]] constexpr bool isEmpty() const { return _prefix.empty() && _contains.empty() && _suffix.empty(); }
@@ -159,7 +159,7 @@ namespace sw
         string_view        _cookedSuffix{};          ///< 쿠킹본 접미사(쿠킹하지 않는 종류는 빈 글)
         AssetFormatVersion _formatVersion{ 0 };      ///< 저작 XML 의 현재 판. 저장 형태가 호환되지 않게 바뀌면 올린다
         string_view        _excludeGroup{};          ///< 빌드 타깃이 패키지에서 뺄 수 있는 묶음(`Texture` · `ShaderBinary` · `Audio`). 없으면 빈 글 — 쿠킹 표의 `target_excluded_asset_kinds` 가 이 이름을 가리킨다
-        AssetPathRule      _pathRule{};              ///< 접미사로 가를 수 없는 데이터 파일의 경로 규칙(`/data/items.xml`). 비어 있으면 카탈로그가 아니다
+        AssetPathRule      _pathRule{};              ///< 접미사로 가를 수 없는 데이터 파일의 경로 규칙(`.render2d.xml`). 비어 있으면 카탈로그가 아니다
         AssetTypeLoader    _loader{};                ///< 진짜 로더와 읽는 방식(등록 줄이 넣는다)
         const string_view* _pBuiltinName{ nullptr }; ///< 파일이 아니라 엔진이 만드는 에셋의 이름(내장 도형 `Cube`). 없으면 nullptr
         uint32             _builtinNameCount{ 0 };   ///< `_pBuiltinName` 의 수

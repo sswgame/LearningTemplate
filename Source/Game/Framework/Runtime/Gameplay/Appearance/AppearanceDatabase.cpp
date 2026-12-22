@@ -36,14 +36,14 @@ namespace sw
             };
 
             static constexpr DataFile kArrDataFile[] = {
-                {        "slots.xml", Requirement::Required},
-                {         "sets.xml", Requirement::Optional},
-                {  "itemvisuals.xml", Requirement::Optional},
-                {"customization.xml", Requirement::Optional},
-                {        "rules.xml", Requirement::Optional},
-                {      "presets.xml", Requirement::Optional},
-                { "bodyprofiles.xml", Requirement::Optional},
-                {   "skinlayers.xml", Requirement::Optional},
+                {               "appearance.slots.xml", Requirement::Required},
+                {       "appearance.equipmentsets.xml", Requirement::Optional},
+                { AppearanceDatabase::kItemVisualsFile, Requirement::Optional},
+                {       "appearance.customization.xml", Requirement::Optional},
+                {     "appearance.appearancerules.xml", Requirement::Optional},
+                {    "appearance.characterpresets.xml", Requirement::Optional},
+                {AppearanceDatabase::kBodyProfilesFile, Requirement::Optional},
+                {          "appearance.skinlayers.xml", Requirement::Optional},
             };
 
             /** @brief 데이터 묶음 하나(문서 루트)를 그 카탈로그의 `load` 로 넘기는 쪽입니다. 카탈로그 읽기는 파일 원문을 받아 오류에 줄을 달므로 여기 둔다. */
@@ -157,7 +157,7 @@ namespace sw
             (void)loadSectionFromDocument( doc, origin.empty() ? path : origin.toString() );
         }
         // 프리셋 에셋 — 폴더가 없으면 없는 것이다(선택). 나열은 팩을 아는 `AssetIO` 로 한다(디스크만 훑으면 팩 빌드에서 0개로 읽힌다).
-        // 다른 파일(또는 presets.xml)과 id 가 겹치면 오류로 남기고 먼저 읽은 것을 둔다. 폴더가 있는데 나열에 실패하면 오류다.
+        // 다른 파일(또는 *.characterpresets.xml)과 id 가 겹치면 오류로 남기고 먼저 읽은 것을 둔다. 폴더가 있는데 나열에 실패하면 오류다.
         const string             presetFolder = PathText::joinPath( folder, kPresetFolder );
         vector<AssetID>          listPresetFile;
         bool                     bPresetsRead = true;

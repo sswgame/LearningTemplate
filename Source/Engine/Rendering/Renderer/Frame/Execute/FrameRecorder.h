@@ -211,7 +211,7 @@ namespace sw
         shared_ptr<const OcclusionTileSnapshot> getOcclusionSnapshot() const { return _framePassRecorder.getOcclusionSnapshot(); }
         /**
          * @brief 지난 `submitGraph` 가 PSO 가 아직 만드는 중이라 건너뛰었거나 기본 변형으로 대신 그린 배치 묶음 수입니다. 0 이 아니면 그 프레임은 다 그린 그림이 아니다.
-         * @details 직전 변형으로 그린 묶음(런타임 스위치)은 세지 않는다 — 그 그림은 바꾸기 전 그림이라 사진이 기다릴 까닭이 없다(materialswitch 시나리오).
+         * @details 직전 변형으로 그린 묶음(런타임 스위치)은 세지 않는다 — 그 그림은 바꾸기 전 그림이라 사진이 기다릴 까닭이 없다(material_switch 시나리오).
          */
         uint32 getPendingPSOBatchCount() const { return _pendingPSOBatchCount.load( std::memory_order_relaxed ) + _baseFallbackPSOBatchCount.load( std::memory_order_relaxed ); }
         /** @brief 지난 `submitGraph` 가 기본 변형으로 대신 그린 배치 묶음 수입니다(감시 값 `Render.PSOBaseFallbackBatches`). */
@@ -561,7 +561,7 @@ namespace sw
         /**
          * @brief 캡처를 미리 돌린 화면에 내야 하면 true 입니다. 복사로는 돌릴 수 없어 Present · Canvas 가 같은 그리기를 화면에 한 번 더 한다(사진 찍는 프레임에만).
          * @details 캡처를 돌려 그려 옮기려면 패스 기록 면에서 캡처를 셰이더 읽기로 옮겨야 하는데 그 면에는 텍스처 전이가 없다. 다시 그리는 쪽도 그리기 하나다.
-         *          이 길 덕에 회전 시나리오(screenrotation)의 백버퍼 사진이 사진 찍지 않는 프레임과 같은 화면 쓰기를 본다.
+         *          이 길 덕에 회전 시나리오(screen_rotation)의 백버퍼 사진이 사진 찍지 않는 프레임과 같은 화면 쓰기를 본다.
          */
         bool shouldDrawCaptureOnScreen( const PresentTarget& target ) const;
         /** @brief 화면에 쓰는 대상입니다 — `kRHIBackBufferTexture` 이면 스왑체인(미리 돌린 화면도 같다), HDR 출력이면 UI RT 입니다(`FrameRenderer::getScreenTarget` 과 같은 판단). */

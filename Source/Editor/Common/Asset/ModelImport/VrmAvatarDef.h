@@ -341,7 +341,7 @@ namespace sw::editor
         // 표정은 얼굴 리그(`<이름>.facial.xml`, `FacialRig`), 스프링 본은 후처리 리그(`<이름>.rig.xml`, `RigAsset` 의 `SpringChain` 노드)다.
         // 옮기지 못하는 값: 표정의 override · isBinary, 깜빡임 표정의 가중치, 스프링의 center 본(리그 사슬은 월드 기준).
         // 스프링 물성은 three-vrm `VRMSpringBoneJoint.update` 와 항마다 같다. 남는 차이: 리그는 고정 스텝(1/60 초)이고 VRM 은 프레임 시간이다.
-        /** @brief 비즘으로 옮기는 VRM 프리셋과 립싱크 표(`engine/animation/lipsync.xml`)의 비즘 이름입니다. 나머지 입 모양(ih · oh)은 표정으로 남습니다. */
+        /** @brief 비즘으로 옮기는 VRM 프리셋과 립싱크 표(`engine/animation/lip_sync.xml`)의 비즘 이름입니다. 나머지 입 모양(ih · oh)은 표정으로 남습니다. */
         struct VisemeMapping
         {
             string_view _vrmPreset;

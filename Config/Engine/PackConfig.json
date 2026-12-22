@@ -12,7 +12,7 @@
   "_split": {
     "_maxPackBytes": 4294967040,
     "_listChunkRule": [],
-    "_listScenePattern": [ "game/*/maps/*.scene.xml" ]
+    "_listScenePattern": [ "game/maps/*/*.scene.xml", "dev/maps/*.scene.xml", "dev/maps/*/*.scene.xml" ]
   },
   "_bExcludeRawShaderSource": true,
   "_listGlobalExcludeFolder": [
@@ -51,20 +51,21 @@
     "_listAlwaysCook": [
       { "_name": "EngineLocalizationTables_NamedRelativeToTheProject", "_listPattern": [ "engine/localization/*" ], "_bAutomationOnly": false },
       { "_name": "KitLocalizationTables_MountedByKitModules", "_listPattern": [ "engine/localization/kits/**" ], "_bAutomationOnly": false },
-      { "_name": "GameData_FoundByKindPathRule", "_listPattern": [ "game/*/data/**" ], "_bAutomationOnly": false },
-      { "_name": "GameMaps_OpenedByName", "_listPattern": [ "game/*/maps/**" ], "_bAutomationOnly": false },
-      { "_name": "Scenarios_RunByName", "_listPattern": [ "game/*/automation/**", "engine/automation/**" ], "_bAutomationOnly": true, "_listExcludePattern": [ "game/*/automation/editor/**", "game/*/automation/desktop/editor/**", "engine/automation/editor/**" ] },
-      { "_name": "InputUIPipelineDialogue_ReadByName", "_listPattern": [ "game/*/input/**", "game/*/pipeline/**", "game/*/ui/**", "game/*/dialogue/**", "common/input/**", "common/ui/**" ], "_bAutomationOnly": false },
+      { "_name": "GameData_FoundByKindPathRule", "_listPattern": [ "game/data/**" ], "_bAutomationOnly": false },
+      { "_name": "GameMaps_OpenedByName", "_listPattern": [ "game/maps/**" ], "_bAutomationOnly": false },
+      { "_name": "Scenarios_RunByName", "_listPattern": [ "dev/automation/**" ], "_bAutomationOnly": true, "_listExcludePattern": [ "dev/automation/*/editor/**", "dev/automation/*/desktop/editor/**" ] },
+      { "_name": "DevContent_ReadByScenarios", "_listPattern": [ "dev/data/**", "dev/maps/**", "dev/input/**", "dev/pipeline/**", "dev/ui/**" ], "_bAutomationOnly": true },
+      { "_name": "InputUIPipelineDialogue_ReadByName", "_listPattern": [ "game/input/**", "game/ui/**", "game/dialogue/**", "common/input/**", "common/ui/**" ], "_bAutomationOnly": false },
       { "_name": "CommonSql_ReadByLiteralPath", "_listPattern": [ "common/sql/**" ], "_bAutomationOnly": false }
     ],
     "_listUnfollowedField": [ "assetRoots" ],
     "_listEntryCatalog": [
-      { "_kind": "item", "_path": "data/items.xml", "_entryElement": "Item", "_idAttribute": "id", "_catalogKeyTag": "ItemDef" },
-      { "_kind": "visual", "_path": "data/appearance/itemvisuals.xml", "_entryElement": "ItemVisual", "_idAttribute": "id", "_catalogKeyTag": "" },
-      { "_kind": "set", "_path": "data/appearance/sets.xml", "_entryElement": "Set", "_idAttribute": "id", "_catalogKeyTag": "" },
-      { "_kind": "schema", "_path": "data/appearance/customization.xml", "_entryElement": "Schema", "_idAttribute": "id", "_catalogKeyTag": "" },
-      { "_kind": "preset", "_path": "data/appearance/presets.xml", "_entryElement": "CharacterAppearance", "_idAttribute": "id", "_catalogKeyTag": "CharacterAppearanceDef" },
-      { "_kind": "bodyprofile", "_path": "data/appearance/bodyprofiles.xml", "_entryElement": "BodyProfile", "_idAttribute": "id", "_catalogKeyTag": "" }
+      { "_kind": "item", "_suffix": ".items.xml", "_entryElement": "Item", "_idAttribute": "id", "_catalogKeyTag": "ItemDef" },
+      { "_kind": "visual", "_suffix": ".itemvisuals.xml", "_entryElement": "ItemVisual", "_idAttribute": "id", "_catalogKeyTag": "" },
+      { "_kind": "set", "_suffix": ".equipmentsets.xml", "_entryElement": "Set", "_idAttribute": "id", "_catalogKeyTag": "" },
+      { "_kind": "schema", "_suffix": ".customization.xml", "_entryElement": "Schema", "_idAttribute": "id", "_catalogKeyTag": "" },
+      { "_kind": "preset", "_suffix": ".characterpresets.xml", "_entryElement": "CharacterAppearance", "_idAttribute": "id", "_catalogKeyTag": "CharacterAppearanceDef" },
+      { "_kind": "bodyprofile", "_suffix": ".bodyprofiles.xml", "_entryElement": "BodyProfile", "_idAttribute": "id", "_catalogKeyTag": "" }
     ],
     "_listEntryIDField": [
       { "_field": "item", "_kind": "item" },

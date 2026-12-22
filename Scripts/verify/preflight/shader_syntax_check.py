@@ -6,7 +6,7 @@ Scripts/verify/preflight/shader_syntax_check.py
 (언리얼 `ShaderCompileWorker` 가 작업 파일을 받아 컴파일하는 자리).
 
   py -3 -m Scripts shader-syntax-check --changed [기준]              # 기준(기본 origin/main)과 다른 .hlsl · .hlsli 가 닿는 진입점 셰이더
-  py -3 -m Scripts shader-syntax-check --files Content/engine/shaders/post_bloom.hlsl
+  py -3 -m Scripts shader-syntax-check --files Content/engine/shaders/post/post_bloom.hlsl
   … --formats dx11,web        # 형식 폴더 이름(계획의 `formats` 열쇠 — dx11 · dx12 · vk · gl · web 꼴), 기본은 계획의 모든 형식
   … --variants all            # 변형을 모두(기본 cover: 진입점마다 define 하나하나가 한 번은 들게 고른 변형만)
   … --plan <파일>             # 앞서 쓴 계획을 다시 쓴다(없으면 본 트리 App 으로 새로 쓴다)
@@ -39,6 +39,7 @@ import time
 from dataclasses import dataclass
 from pathlib import Path
 
+from assets.asset_guid import ASSET_FOLDERS, make_source_disk_path
 from common.app_arguments import flag, option
 from common.project_constants import DEV_CONFIG_FILE, DIR_DERIVED_DATA, PUSHED_BASE, RELEASE_PRESET, SHADER_SOURCE_EXTENSIONS
 from common.script_command import Command, ScriptContext
@@ -104,12 +105,18 @@ def read_variants(plan: dict) -> list[ShaderVariant]:
     return list_variant
 
 
+def find_source_path(project_root: Path, variant: ShaderVariant) -> Path:
+    """변형의 소스 파일 — 계획의 에셋 id(`engine/…` · `dev/…`)는 그 뿌리 폴더, 헤더 검사가 쓴 소스는 절대 경로 그대로다."""
+    source = Path(variant.source)
+    return source if source.is_absolute() else project_root / make_source_disk_path(variant.source)
+
+
 def include_search_folders(source: Path, list_root: list[Path]) -> list[Path]:
     """셰이더 include 를 찾는 폴더 차례: 주 소스 폴더, include 루트(엔진 해석기와 같은 차례에 DXC 의 상대 찾기를 더한 것). 따옴표 include 는 그 앞에 포함한 파일의 폴더를 본다."""
     return [source.parent, *list_root]
 
 
-def select_variants(list_variant: list[ShaderVariant], list_changed: list[Path], content_root: Path, list_root: list[Path]) -> tuple[list[ShaderVariant], list[Path]]:
+def select_variants(list_variant: list[ShaderVariant], list_changed: list[Path], project_root: Path, list_root: list[Path]) -> tuple[list[ShaderVariant], list[Path]]:
     """바뀐 파일을 (거쳐서라도) include 하는 진입점 셰이더의 변형. 둘째는 어느 요청에도 닿지 않은 바뀐 파일이다. 디스크에 없는 소스(생성 셰이더)는 뺀다.
     닫힘을 풀 수 없는 소스(매크로 include)는 무엇이 바뀌어도 고른다."""
     map_changed = {normalize_path(str(path.resolve())): path.resolve() for path in list_changed}
@@ -119,7 +126,7 @@ def select_variants(list_variant: list[ShaderVariant], list_changed: list[Path],
     reached: set[str] = set()
     for variant in list_variant:
         if variant.source not in map_closure:
-            source = content_root / variant.source
+            source = find_source_path(project_root, variant)
             map_closure[variant.source] = closure.collect_paths(source, include_search_folders(source, list_root)) if source.is_file() else set()
         set_path = map_closure[variant.source]
         touched = set(map_changed) if set_path is None else set_path & map_changed.keys()
@@ -149,24 +156,24 @@ def is_standalone_header(header: Path, marker: str) -> bool:
         return marker not in stream.readline()
 
 
-def write_header_probes(plan: dict, list_header: list[Path], content_root: Path, work_folder: Path) -> list[ShaderVariant]:
-    """헤더마다 그 헤더 하나만 include 하는 픽셀 진입점 소스를 쓰고 그 변형(요청 define 없음)을 돌려준다. 파일 이름은 헤더의 Content 상대 경로라 오류 줄에서 헤더가 보인다."""
+def write_header_probes(plan: dict, list_header: list[Path], project_root: Path, work_folder: Path) -> list[ShaderVariant]:
+    """헤더마다 그 헤더 하나만 include 하는 픽셀 진입점 소스를 쓰고 그 변형(요청 define 없음)을 돌려준다. 파일 이름은 헤더의 저장소 상대 경로라 오류 줄에서 헤더가 보인다."""
     entry = plan["stages"]["ps"]["entry"]
     probe_folder = work_folder / "headers"
     probe_folder.mkdir()
     list_variant = []
     for header in list_header:
-        probe = probe_folder / (header.resolve().relative_to(content_root.resolve()).as_posix().replace("/", "~") + ".hlsl")
+        probe = probe_folder / (header.resolve().relative_to(project_root.resolve()).as_posix().replace("/", "~") + ".hlsl")
         probe.write_text(f'#include "{header.resolve().as_posix()}"\nfloat4 {entry}() : SV_Target {{ return 0; }}\n', encoding="utf-8")
         list_variant.append(ShaderVariant(str(probe), entry, "ps", (), tuple(plan["formats"])))   # 헤더 검사는 고른 형식(--formats)에서 돈다
     return list_variant
 
 
-def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, content_root: Path, list_root: list[Path], compiler: Path, output: Path) -> list[str]:
+def make_compile_command(plan: dict, format_name: str, variant: ShaderVariant, project_root: Path, list_root: list[Path], compiler: Path, output: Path) -> list[str]:
     """변형 하나를 형식 @p format_name 으로 컴파일하는 명령. 계획의 인자 첫 칸이 도구(dxc · fxc)다 — 플래그 꼴(`-` · `/`)이 도구마다 다르다."""
     tool, *list_argument = plan["formats"][format_name][variant.stage]
     flag = "/" if tool == "fxc" else "-"
-    source = content_root / variant.source
+    source = find_source_path(project_root, variant)
     command = [str(compiler), *(["/nologo"] if tool == "fxc" else []), *list_argument, f"{flag}E", variant.entry]
     for folder in [source.parent, *list_root]:
         command += [f"{flag}I", str(folder)]
@@ -225,9 +232,9 @@ class ShaderSyntaxCommand(Command):
         tree_root, main_root = context.root, context.main_root
         list_changed = [path if path.is_absolute() else tree_root / path for path in args.files]
         if args.changed is not None:
-            list_changed += [tree_root / path for path in list_changed_files(tree_root, find_change_base(tree_root, args.changed), pathspec=["Content"], diff_filter="ACM")]
+            list_changed += [tree_root / path for path in list_changed_files(tree_root, find_change_base(tree_root, args.changed), pathspec=[*ASSET_FOLDERS], diff_filter="ACM")]
         elif args.headers and not args.files:
-            list_changed = [tree_root / path for path in list_tracked_files(tree_root, "Content/*.hlsli")]
+            list_changed = [tree_root / path for path in list_tracked_files(tree_root, *(f"{folder}/*.hlsli" for folder in ASSET_FOLDERS))]
         list_changed = [path for path in list_changed if path.suffix.lower() in ({".hlsli"} if args.headers else SHADER_SOURCE_EXTENSIONS)]
         if args.headers:
             marker = require_value(require_table(tree_root / VERIFY_CONFIG_PATH), "_shaderHeaderStandaloneMarker", str, VERIFY_CONFIG_PATH)
@@ -244,13 +251,12 @@ class ShaderSyntaxCommand(Command):
             plan = self._read_plan(args, main_root, work_folder)
             if plan is None:
                 return ExitCode.USAGE_ERROR
-            content_root = tree_root / "Content"
-            list_root = [content_root / relative for relative in plan["includeRoots"]]
+            list_root = [tree_root / make_source_disk_path(folder_id) for folder_id in plan["includeRoots"]]
             if args.headers:
-                selected = write_header_probes(plan, list_changed, content_root, work_folder)
+                selected = write_header_probes(plan, list_changed, tree_root, work_folder)
                 default_format = [next(name for name, stages in plan["formats"].items() if stages["ps"][0] == "dxc")]
             else:
-                selected, list_unreached = select_variants(read_variants(plan), list_changed, content_root, list_root)
+                selected, list_unreached = select_variants(read_variants(plan), list_changed, tree_root, list_root)
                 for path in list_unreached:
                     print(f"[shader-syntax-check] 건너뜀(어느 쿠킹 요청도 include 하지 않는다): {path.relative_to(tree_root).as_posix()}")
                 if args.variants == "cover":
@@ -261,7 +267,7 @@ class ShaderSyntaxCommand(Command):
             if unknown:
                 print(f"[shader-syntax-check] 계획에 없는 형식: {', '.join(unknown)} (있는 것: {', '.join(plan['formats'])})")
                 return ExitCode.USAGE_ERROR
-            return self._compile(plan, selected, list_format, content_root, list_root, main_root, args, work_folder)
+            return self._compile(plan, selected, list_format, tree_root, list_root, main_root, args, work_folder)
 
     def _read_plan(self, args: argparse.Namespace, main_root: Path, work_folder: Path) -> dict | None:
         """--plan 을 읽거나 본 트리 App 으로 새로 쓴다. 못 하면 까닭을 찍고 None."""
@@ -285,7 +291,7 @@ class ShaderSyntaxCommand(Command):
             return None
         return plan
 
-    def _compile(self, plan: dict, selected: list[ShaderVariant], list_format: list[str], content_root: Path, list_root: list[Path], main_root: Path,
+    def _compile(self, plan: dict, selected: list[ShaderVariant], list_format: list[str], tree_root: Path, list_root: list[Path], main_root: Path,
                  args: argparse.Namespace, work_folder: Path) -> int:
         triplet = "x64-windows" if is_windows_host() else "x64-linux"
         map_compiler = {"dxc": get_build_dir("vcpkg_installed", main_root) / triplet / DXC_TOOL_PATH, "fxc": find_fxc()}
@@ -297,14 +303,14 @@ class ShaderSyntaxCommand(Command):
                 print(f"[shader-syntax-check] {tool} 실행 파일을 찾지 못했다: {map_compiler[tool]}")
                 return ExitCode.USAGE_ERROR
 
-        cache = ResultCache(main_root / CACHE_DIR, content_root.parent, main_root)
+        cache = ResultCache(main_root / CACHE_DIR, tree_root, main_root)
         cache.set_root(TEMPORARY_FOLDER_PLACEHOLDER, work_folder)
         map_tool_digest = {tool: make_tool_digest(cache, path) for tool, path in map_compiler.items() if path is not None}
         tint_digest = make_tool_digest(cache, tint)
         # fxc 변형의 의존 목록은 파이썬 IncludeClosure 가 푼다. 푸는 규칙이 바뀌면 옛 목록(파일을 덜 담았을 수 있다)을 믿지 않게 그 소스 해시를 키에 넣는다.
         closure_digest = cache.digest(inspect.getfile(IncludeClosure)) or "-"
         closure = IncludeClosure()
-        warning_policy = require_value(require_table(content_root.parent / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
+        warning_policy = require_value(require_table(tree_root / DEV_CONFIG_PATH), "_shaderWarning", dict, DEV_CONFIG_PATH)
         list_allowed_warning = [require_value(entry, "_pattern", str, DEV_CONFIG_PATH) for entry in require_value(warning_policy, "_listAllowed", list, DEV_CONFIG_PATH)]
 
         def find_dependencies(tool: str, command: list[str]) -> list[str] | None:
@@ -322,8 +328,8 @@ class ShaderSyntaxCommand(Command):
             is_wgsl = format_name == plan["wgslFormat"]
             extension = "spv" if is_wgsl else "bin"   # Tint 는 확장자로 입력 형식을 고른다
             output = work_folder / f"{index}.{extension}"
-            command = make_compile_command(plan, format_name, variant, content_root, list_root, map_compiler[tool], output)
-            key_command = make_compile_command(plan, format_name, variant, content_root, list_root, map_compiler[tool], work_folder / f"key.{extension}")
+            command = make_compile_command(plan, format_name, variant, tree_root, list_root, map_compiler[tool], output)
+            key_command = make_compile_command(plan, format_name, variant, tree_root, list_root, map_compiler[tool], work_folder / f"key.{extension}")
             key = cache.make_key("shader-syntax-check", map_tool_digest[tool], closure_digest if tool == "fxc" else "", f"{tint_digest} {json.dumps(plan['tint'])}" if is_wgsl else "",
                                  json.dumps(list_allowed_warning), *key_command)
             if cache.is_passed(key):

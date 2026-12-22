@@ -1,0 +1,183 @@
+SWMODELIMPORT 0
+< raw/game/models
+e4b55887db39b3be 960ba1a18c71ce67 ability_arena/character_human.glb
+@ raw/game/models/ability_arena/character_human.clips.json
+fb9f94b64febebaa 921bc47ad0cc8d60 ability_arena/character_orc.glb
+@ raw/game/models/ability_arena/character_orc.clips.json
+4f1b5a3bf16695d1 ddd16b449d16515d ability_arena/column.glb
+@ raw/game/models/ability_arena/column.clips.json
+399553dc1a1ccbcd 129a8afeec999e6b ability_arena/floor.glb
+@ raw/game/models/ability_arena/floor.clips.json
+6c54faf92b2ee224 f3029965cd385591 ability_arena/floor_detail.glb
+@ raw/game/models/ability_arena/floor_detail.clips.json
+810a93aecb6e061c 2e845b55626e854a ability_arena/trap.glb
+@ raw/game/models/ability_arena/trap.clips.json
+e71b40926bbe0be5 e96c94f74f86ad53 ability_arena/wall.glb
+@ raw/game/models/ability_arena/wall.clips.json
+713db6ccabae48cb dd3bed870c686223 harvest_valley/crop_carrot.glb
+@ raw/game/models/harvest_valley/crop_carrot.clips.json
+8e6b189d9ca1ddd5 e3e2057693f94bd6 harvest_valley/crop_pumpkin.glb
+@ raw/game/models/harvest_valley/crop_pumpkin.clips.json
+13c4a6a1db3eebc3 2dccbbfd210e6ef7 harvest_valley/crop_turnip.glb
+@ raw/game/models/harvest_valley/crop_turnip.clips.json
+41b25fb47958019c ba0b984a80f5832f harvest_valley/crops/crops_corn_stage_a.glb
+@ raw/game/models/harvest_valley/crops_corn_stage_a.clips.json
+233be36ced255f99 7b3cd09193bc2736 harvest_valley/crops/crops_corn_stage_b.glb
+@ raw/game/models/harvest_valley/crops_corn_stage_b.clips.json
+d9323803e59b06c2 212052a6b948459a harvest_valley/crops/crops_corn_stage_c.glb
+@ raw/game/models/harvest_valley/crops_corn_stage_c.clips.json
+5796075b94d4ad65 47676cb5f284616a harvest_valley/crops/crops_corn_stage_d.glb
+@ raw/game/models/harvest_valley/crops_corn_stage_d.clips.json
+43f7bfd57b0bc749 25faf0da5f35dbd5 harvest_valley/crops/crops_leafs_stage_a.glb
+@ raw/game/models/harvest_valley/crops_leafs_stage_a.clips.json
+f5b5d63da4d27b81 a9097bdda034ed38 harvest_valley/crops/crops_leafs_stage_b.glb
+@ raw/game/models/harvest_valley/crops_leafs_stage_b.clips.json
+3cdac856c79f3ca7 52d0ced22fa36502 harvest_valley/log.glb
+@ raw/game/models/harvest_valley/log.clips.json
+0610dee67a9d6c1d c047cd3d966faf40 harvest_valley/stump_round.glb
+@ raw/game/models/harvest_valley/stump_round.clips.json
+400be7a9ae0523e8 55741a796bcaeab6 harvest_valley/tent_detailed_open.glb
+@ raw/game/models/harvest_valley/tent_detailed_open.clips.json
+7908856403588241 43b8b22e480a474e harvest_valley/tent_small_closed.glb
+@ raw/game/models/harvest_valley/tent_small_closed.clips.json
+9616110751ad6986 6e67f442bdd19347 meadow_village/ground_grass.glb
+@ raw/game/models/meadow_village/ground_grass.clips.json
+80ea7f9a6c48c257 cf11dfac50f93f94 meadow_village/ground_path_tile.glb
+@ raw/game/models/meadow_village/ground_path_tile.clips.json
+1fb9992b11c773e1 ef8059dd620358e5 meadow_village/ground_river_tile.glb
+@ raw/game/models/meadow_village/ground_river_tile.clips.json
+cfd4ad7924a4c872 2bd52026430e1de7 nile_city/building_type/building_type_a.glb
+@ raw/game/models/nile_city/building_type_a.clips.json
+d45ee9846d0da1ba 51a6f7d2dd936d07 nile_city/building_type/building_type_b.glb
+@ raw/game/models/nile_city/building_type_b.clips.json
+a14299ff8de1fe98 320739ccfe5ce4ee nile_city/building_type/building_type_c.glb
+@ raw/game/models/nile_city/building_type_c.clips.json
+b341fb3c12d36cb8 fcda236a087d05f1 nile_city/building_type/building_type_d.glb
+@ raw/game/models/nile_city/building_type_d.clips.json
+244d129a827676c4 b20f30243b36bf4c nile_city/building_type/building_type_e.glb
+@ raw/game/models/nile_city/building_type_e.clips.json
+249841445e1e1769 3192b51274bc1fc2 nile_city/building_type/building_type_f.glb
+@ raw/game/models/nile_city/building_type_f.clips.json
+4cd1691b8c9f624b dfa281a59fa77667 nile_city/building_type/building_type_g.glb
+@ raw/game/models/nile_city/building_type_g.clips.json
+fdabcf0e30300ab0 9f3bf797a2581298 nile_city/building_type/building_type_h.glb
+@ raw/game/models/nile_city/building_type_h.clips.json
+c5d1d1a3f92e247a 1a1eb7fda79afe65 nile_city/crops_wheat_stage_a.glb
+@ raw/game/models/nile_city/crops_wheat_stage_a.clips.json
+7655fd443e359c83 641c6399d000d575 nile_city/crops_wheat_stage_b.glb
+@ raw/game/models/nile_city/crops_wheat_stage_b.clips.json
+c6876ccef8b1de3d bad78636bf2dc292 nile_city/fence_low.glb
+@ raw/game/models/nile_city/fence_low.clips.json
+0dfe17f1c9e24a4a e88902fda3b4de80 nile_city/path_short.glb
+@ raw/game/models/nile_city/path_short.clips.json
+d3a0e5e46ea673ca ba1b010ed786753b nile_city/planter.glb
+@ raw/game/models/nile_city/planter.clips.json
+cf8864cb1caca419 f36995dd48ede794 nile_city/statue/statue_block.glb
+@ raw/game/models/nile_city/statue_block.clips.json
+10add91bdc288c34 396aac6610fc734f nile_city/statue/statue_column.glb
+@ raw/game/models/nile_city/statue_column.clips.json
+0f8cb57353db65f2 72cb125c8376cb11 nile_city/statue/statue_head.glb
+@ raw/game/models/nile_city/statue_head.clips.json
+878e8737284b215e 82663542c4fd1c81 nile_city/statue/statue_obelisk.glb
+@ raw/game/models/nile_city/statue_obelisk.clips.json
+e3fe981bb211e144 8e9350436131c6b6 shooter_3d/kaykit_dungeon/barrel_large.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/barrel_large.clips.json
+412a0ad54284c31c 558f1738c29cee00 shooter_3d/kaykit_dungeon/barrel_small.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/barrel_small.clips.json
+3467fc126817ff93 3f469a41e9c99150 shooter_3d/kaykit_dungeon/barrier/barrier.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/barrier.clips.json
+bc1ad3334c5f7f2f 73cb84a18daf63e7 shooter_3d/kaykit_dungeon/barrier/barrier_column.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/barrier_column.clips.json
+d1e7f6cae57a64f4 138bd462f21f7d42 shooter_3d/kaykit_dungeon/barrier/barrier_corner.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/barrier_corner.clips.json
+a59190d5abf9d6ef 02ddfa696bbba64c shooter_3d/kaykit_dungeon/barrier/barrier_half.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/barrier_half.clips.json
+843474d16abc5d90 0449cca55c4d2580 shooter_3d/kaykit_dungeon/box_large.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/box_large.clips.json
+2da6d30f8cb6d8e4 392ec345fb3c9aae shooter_3d/kaykit_dungeon/box_small.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/box_small.clips.json
+826bd85594523ed2 7fdeca0d8465b695 shooter_3d/kaykit_dungeon/column.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/column.clips.json
+0d73ff19d4728070 185cdc1a600f7c18 shooter_3d/kaykit_dungeon/crates_stacked.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/crates_stacked.clips.json
+8d414cae5513df0a cfa19c91512c93af shooter_3d/kaykit_dungeon/floor_tile_large.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/floor_tile_large.clips.json
+d8745d172cfccb60 9259f7418ee71cbd shooter_3d/kaykit_dungeon/floor_tile_small.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/floor_tile_small.clips.json
+fd22e782c4103713 b8ec5ce6bae54eab shooter_3d/kaykit_dungeon/keg.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/keg.clips.json
+dfa046418138cf80 3d35ff1258d0b53c shooter_3d/kaykit_dungeon/pillar.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/pillar.clips.json
+80f2cd21bd462929 36d6ff87a02ef324 shooter_3d/kaykit_dungeon/wall/wall.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/wall.clips.json
+a598473cd4d0937f b9fffb805304a2d1 shooter_3d/kaykit_dungeon/wall/wall_broken.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/wall_broken.clips.json
+3ec68ecee5512cfc cff3b1c2573762e6 shooter_3d/kaykit_dungeon/wall/wall_corner.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/wall_corner.clips.json
+0a27a2ce4b582008 ee7380cee3857463 shooter_3d/kaykit_dungeon/wall/wall_doorway.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/wall_doorway.clips.json
+655e10d23563b580 94e802d7b8cc624f shooter_3d/kaykit_dungeon/wall/wall_half.glb
+@ raw/game/models/shooter_3d/kaykit_dungeon/wall_half.clips.json
+51dbc2462154763d 86cc51b4e74f3288 star_skirmish/kaykit_space/rock_a.gltf
+@ raw/game/models/star_skirmish/kaykit_space/rock_a.bin
+@ raw/game/models/star_skirmish/kaykit_space/rock_a.clips.json
+698b8e0c86ecdccc 7da4681321554555 star_skirmish/kaykit_space/rock_b.gltf
+@ raw/game/models/star_skirmish/kaykit_space/rock_b.bin
+@ raw/game/models/star_skirmish/kaykit_space/rock_b.clips.json
+ebaf6320eec6d31e d18ee9ee63cd9949 star_skirmish/kaykit_space/rocks_a.gltf
+@ raw/game/models/star_skirmish/kaykit_space/rocks_a.bin
+@ raw/game/models/star_skirmish/kaykit_space/rocks_a.clips.json
+468fbf5406260209 4ba87bb737b1626c star_skirmish/kaykit_space/rocks_b.gltf
+@ raw/game/models/star_skirmish/kaykit_space/rocks_b.bin
+@ raw/game/models/star_skirmish/kaykit_space/rocks_b.clips.json
+d4d5ca83046a0e45 33035d49b48968e3 star_skirmish/kaykit_space/terrain/terrain_low.gltf
+@ raw/game/models/star_skirmish/kaykit_space/terrain/terrain_low.bin
+@ raw/game/models/star_skirmish/kaykit_space/terrain_low.clips.json
+a21748946d845219 aa2d7e99c55ee7a8 star_skirmish/kaykit_space/terrain/terrain_slope.gltf
+@ raw/game/models/star_skirmish/kaykit_space/terrain/terrain_slope.bin
+@ raw/game/models/star_skirmish/kaykit_space/terrain_slope.clips.json
+bf1f4ff8ab3e4b8f 41b343dfdce70413 star_skirmish/kaykit_space/terrain/terrain_slope_inner_corner.gltf
+@ raw/game/models/star_skirmish/kaykit_space/terrain/terrain_slope_inner_corner.bin
+@ raw/game/models/star_skirmish/kaykit_space/terrain_slope_inner_corner.clips.json
+d05529923fb73520 1c86c2b942936e0b star_skirmish/kaykit_space/terrain/terrain_slope_outer_corner.gltf
+@ raw/game/models/star_skirmish/kaykit_space/terrain/terrain_slope_outer_corner.bin
+@ raw/game/models/star_skirmish/kaykit_space/terrain_slope_outer_corner.clips.json
+2f0ee72e19bdf2f2 d30c6de7e99b8833 star_skirmish/kaykit_space/terrain/terrain_tall.gltf
+@ raw/game/models/star_skirmish/kaykit_space/terrain/terrain_tall.bin
+@ raw/game/models/star_skirmish/kaykit_space/terrain_tall.clips.json
+63687bdee65a2b57 1ef7f197d8d2f077 theme_park/coaster_steel_straight.glb
+@ raw/game/models/theme_park/coaster_steel_straight.clips.json
+84dc891232954560 3eee794999a20c26 theme_park/coaster_train.glb
+@ raw/game/models/theme_park/coaster_train.clips.json
+ef47f0f032fc1864 02e75d57399a624a theme_park/coaster_train_front.glb
+@ raw/game/models/theme_park/coaster_train_front.clips.json
+0b13788463e7d459 0778132d5fc93bf5 theme_park/park_entrance.glb
+@ raw/game/models/theme_park/park_entrance.clips.json
+0b1935c63f26d86a f7e9387416ca5448 theme_park/path_straight.glb
+@ raw/game/models/theme_park/path_straight.clips.json
+f729712a9043ffcb eb89092112914c1f theme_park/ride_entrance.glb
+@ raw/game/models/theme_park/ride_entrance.clips.json
+3fac36857bf68c6e 91d280efe7b7145a theme_park/stall/stall_drinks.glb
+@ raw/game/models/theme_park/stall_drinks.clips.json
+e15c7fd141683527 4842f5537f52cc9b theme_park/stall/stall_food.glb
+@ raw/game/models/theme_park/stall_food.clips.json
+5b947e82449e389b 89c8bccb901c0178 theme_park/stall/stall_information.glb
+@ raw/game/models/theme_park/stall_information.clips.json
+141cab2228628613 45b6474479c0fc56 theme_park/stall/stall_toilets.glb
+@ raw/game/models/theme_park/stall_toilets.clips.json
+671e0fe5521a73d8 6a5bd12350a25a44 theme_park/station.glb
+@ raw/game/models/theme_park/station.clips.json
+8ba8ab90e33588b0 d646e3aed0c5e80e theme_park/support_small.glb
+@ raw/game/models/theme_park/support_small.clips.json
+f73576591ede5a68 150fc7f7ec503378 theme_park/trash.glb
+@ raw/game/models/theme_park/trash.clips.json
+3f3c07fc03ab4a3d 68384b5031212e4d wild_west/cactus_short.glb
+@ raw/game/models/wild_west/cactus_short.clips.json
+b1dd8bb2f1dc0376 07b2eb74bda6a672 wild_west/cactus_tall.glb
+@ raw/game/models/wild_west/cactus_tall.clips.json
+74b5bd93285d4b8d 27bb0abded469deb wild_west/fence_corner.glb
+@ raw/game/models/wild_west/fence_corner.clips.json
+a182ba06c6ba7c0d 3adf797556c12b62 wild_west/fence_gate.glb
+@ raw/game/models/wild_west/fence_gate.clips.json
+0940e24af41f514c 86b27fffc87e604b wild_west/horse.glb
+@ raw/game/models/wild_west/horse.clips.json

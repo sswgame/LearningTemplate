@@ -23,7 +23,7 @@ using namespace sw::editor;
  */
 SW_TEST_CASE( EditorNetPlayServerArgumentsTest, TokenTravelsOnStandardInputOnly )
 {
-    const vector<string> listArgument = EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( 7777, 7778, true, "-gv_firstScene=game/test/maps/a.scene.xml" );
+    const vector<string> listArgument = EditorNetPlaySessionSubsystem::makeDedicatedServerArguments( 7777, 7778, true, "-gv_firstScene=game/maps/test/a.scene.xml" );
     SW_EXPECT_EQUAL( size_t{ 5 }, listArgument.size() );
     for ( const string& argument : listArgument )
     {

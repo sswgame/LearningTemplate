@@ -26,14 +26,14 @@ namespace sw
     class GameObjectHandle;
     class PawnComponent;
 
-    /** @brief 폰 버튼 하나가 누르는 어빌리티 입력 번호입니다(유닛 프리팹의 데이터 — 번호는 abilities.xml 의 세트가 어빌리티에 준 `input` 이다). */
+    /** @brief 폰 버튼 하나가 누르는 어빌리티 입력 번호입니다(유닛 프리팹의 데이터 — 번호는 *.abilities.xml 의 세트가 어빌리티에 준 `input` 이다). */
     REFLECT()
     struct ArenaAbilityButton
     {
         REFLECT_BODY();
         PROPERTY( Required, Tooltip = "Pawn button name (the pawn schema's button)" )
         hashed_string _button{};
-        PROPERTY( Required, Min = 1, Tooltip = "Ability input id the button presses (abilities.xml)" )
+        PROPERTY( Required, Min = 1, Tooltip = "Ability input id the button presses (*.abilities.xml)" )
         int32 _inputID{ 0 };
     };
 } // namespace sw

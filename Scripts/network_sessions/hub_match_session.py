@@ -4,7 +4,7 @@
 
   py -3 -m Scripts hub-match-session mecharena --preset Ninja-Release
 
-두 프로세스 모두 자동 플레이라 사람 입력은 없다. 값(받은 스냅샷 틱 · 자기장 반지름 · 롤백 걸음)은 짝 시나리오(`netpair/hubmatch_*`)가 감시 값으로 판정하고,
+두 프로세스 모두 자동 플레이라 사람 입력은 없다. 값(받은 스냅샷 틱 · 자기장 반지름 · 롤백 걸음)은 짝 시나리오(`net_pair/hub_match_*`)가 감시 값으로 판정하고,
 여기는 두 프로세스의 종료 코드와 로그에 Error · Warning 이 없는지 본다.
 """
 
@@ -22,27 +22,28 @@ from common.http_server import free_port
 from network_sessions.network_test_items import CtestItem
 
 _TIMEOUT_SECONDS = read_script_time_limit("_sessionScenarioSeconds")  # 시나리오 하나가 끝나기를 기다리는 최대 초
-_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hubmatch_host.scenario.xml"
-_FIGHTING_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hubmatch_fighting_host.scenario.xml"
+_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hub_match_host.scenario.xml"
+_FIGHTING_HOST_SCENARIO = f"{PAIR_SCENARIO_FOLDER}/hub_match_fighting_host.scenario.xml"
 
 
-def _client_scenario(game: str) -> str:
-    return f"{PAIR_SCENARIO_FOLDER}/hubmatch_{game}_client.scenario.xml"
+#: 게임(= 허브 미니게임 이름) → 클라이언트 시나리오.
+_CLIENT_SCENARIO_OF = {game: f"{PAIR_SCENARIO_FOLDER}/hub_match_{file_name}_client.scenario.xml" for game, file_name in (
+    ("mecharena", "mech_arena"), ("asymmetrichorror", "asymmetric_horror"), ("battleroyale", "battle_royale"), ("fighting", "fighting"))}
 
 
-#: 게임(= 허브 미니게임 이름) → 호스트 시나리오. 세 상태 알림은 호스트 하나를 같이 쓰고, 격투는 롤백 걸음을 보는 호스트가 따로 있다.
+#: 게임 → 호스트 시나리오. 세 상태 알림은 호스트 하나를 같이 쓰고, 격투는 롤백 걸음을 보는 호스트가 따로 있다.
 _HOST_OF = {"mecharena": _HOST_SCENARIO, "asymmetrichorror": _HOST_SCENARIO, "battleroyale": _HOST_SCENARIO, "fighting": _FIGHTING_HOST_SCENARIO}
 #: 항목의 시나리오는 ctest 등록 몫이라 같은 호스트 시나리오는 그것을 쓰는 첫 게임 항목에만 적는다(시험 목록에서 시나리오는 한 번만 나온다). 띄우기는 `_HOST_OF` 를 본다.
 _FIRST_GAME_OF_HOST = {host: game for game, host in reversed(list(_HOST_OF.items()))}
 _ITEM_OF = {
-    game: CtestItem(("hub-match-session", game), 600, ((host,) if _FIRST_GAME_OF_HOST[host] == game else ()) + (_client_scenario(game),))
+    game: CtestItem(("hub-match-session", game), 600, ((host,) if _FIRST_GAME_OF_HOST[host] == game else ()) + (_CLIENT_SCENARIO_OF[game],))
     for game, host in _HOST_OF.items()}
 CTEST_ITEMS = tuple(_ITEM_OF.values())
 
 
 def _run(game: str, preset: str) -> int:
     item = _ITEM_OF[game]
-    host_scenario, client_scenario = _HOST_OF[game], _client_scenario(game)
+    host_scenario, client_scenario = _HOST_OF[game], _CLIENT_SCENARIO_OF[game]
     with MultiProcessSession("hub-match-session", preset, f"HubMatch_{game}", budget_seconds=item.session_seconds) as group:
         list_exe = group.require("App")
         if list_exe is None:

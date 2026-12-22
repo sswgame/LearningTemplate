@@ -239,7 +239,7 @@ namespace sw
         /**
          * @brief `holdUntilReady` 의 벽시계판입니다. 붙잡기를 시작한 뒤 @p wallTimeout(`scaleWallTime` 배)이 지나면 놓습니다(`<WaitUntil timeoutWall>`).
          * @details 바깥 일(자식 프로세스 종료 · 파일 · GPU)은 게임 시간과 무관하다. 게임 초(`timeout`)로 기다리면 고정 델타로 프레임 수가 되어, 무인 실행처럼 프레임이
-         *          빨리 돌면 20 초가 0.8 초가 되어 넷플레이 종료 대기가 졌다(editor.netsyncobjects).
+         *          빨리 돌면 20 초가 0.8 초가 되어 넷플레이 종료 대기가 졌다(editor.net_sync_objects).
          */
         AutomationStepHold holdUntilReadyWithin( const AutomationStep& step, InputSubsystem& input, bool bReady, Duration wallTimeout, string_view waitingFor );
         /** @brief @p scenario 의 `wallTimeout` 에 단계마다 그 종류의 벽시계 예산(`AutomationStepRegistration::_wallBudget`)을 더한 상한입니다. 실행기와 백엔드마다 실행의 부모가 같은 값을 쓴다. */

@@ -266,7 +266,6 @@
     "Source/Engine/World/Character/PairedAnimation/PairedAnimationDef.cpp": {"float": 1},
     "Source/Engine/World/Character/Socket/SocketBindingComponent.cpp": {"integer": 1},
     "Source/Engine/World/Physics/Cloth/ClothComponent.cpp": {"integer": 1},
-    "Source/Engine/Data/Content/AssetPaths.cpp": {"integer": 1},
     "Source/Engine/Data/Content/Pack/PackHeader.h": {"integer": 16},
     "Source/Engine/Data/Content/Pack/PackPatchManifest.cpp": {"integer": 1},
     "Source/Engine/Data/Curve/BlendCurve.cpp": {"float": 4},

@@ -212,8 +212,8 @@
 		       text="Save 와 Load 가 쓰는 .swreplay 파일의 에셋 경로입니다." />
 		<entry source="Asset path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes."
 		       text="미리 볼 UI 문서(*.ui.xml)의 에셋 경로입니다. 바꾸면 미리보기를 다시 만듭니다." />
-		<entry source="Asset path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it."
-		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 에셋 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다." />
+		<entry source="Asset path of the input map (*.input.xml) or of a game's *.gamesettings.xml to edit its whole bundle. Press Reload after changing it."
+		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 *.gamesettings.xml 의 에셋 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다." />
 		<entry source="Asset path of the tile map file that Load and Save use."
 		       text="Load 와 Save 가 쓰는 타일맵 파일의 에셋 경로입니다." />
 		<entry source="Asset path of the tile set whose brushes this map paints with. Press Use to apply it."
@@ -1446,8 +1446,8 @@
 		<entry source="Not spawned yet" text="아직 스폰되지 않음" />
 		<entry source="Note to attach (what you did and what went wrong)"
 		       text="붙일 메모(무엇을 했고 무엇이 잘못됐는지)" />
-		<entry source="Nothing is declared - add names to &lt;pack>/data/tags.xml or data/flags.xml"
-		       text="선언된 이름이 없습니다 - &lt;pack>/data/tags.xml 또는 data/flags.xml 에 이름을 더하세요" />
+		<entry source="Nothing is declared - add names to *.tags.xml or *.flags.xml"
+		       text="선언된 이름이 없습니다 - *.tags.xml 또는 *.flags.xml 에 이름을 더하세요" />
 		<entry source="Nothing is playing" text="재생 중인 것이 없습니다" />
 		<entry source="Nothing packaged in this session. Pick a target and a game, then press Package - the first run builds the code and cooks every asset, so it takes the longest."
 		       text="이번 세션에 패키징한 것이 없습니다. 타깃과 게임을 고르고 Package 를 누르세요. 첫 실행은 코드를 짓고 에셋을 모두 쿠킹하므로 가장 오래 걸립니다." />
@@ -2040,8 +2040,8 @@
 		       text="Save 와 Load 가 쓰는 .swreplay 파일의 리소스 경로입니다." />
 		<entry source="Resource path of the UI document (*.ui.xml) to preview. The preview rebuilds when it changes."
 		       text="미리 볼 UI 문서(*.ui.xml)의 리소스 경로입니다. 바꾸면 미리보기를 다시 만듭니다." />
-		<entry source="Resource path of the input map (*.input.xml) or of a game's data/gamesettings.xml to edit its whole bundle. Press Reload after changing it."
-		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 data/gamesettings.xml 의 리소스 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다." />
+		<entry source="Resource path of the input map (*.input.xml) or of a game's *.gamesettings.xml to edit its whole bundle. Press Reload after changing it."
+		       text="편집할 입력 맵(*.input.xml)이나, 묶음 전체를 고칠 게임의 *.gamesettings.xml 의 리소스 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다." />
 		<entry source="Resource path of the input map (*.input.xml) to edit. Press Reload after changing it."
 		       text="편집할 입력 맵(*.input.xml)의 리소스 경로입니다. 바꾼 뒤에는 Reload 를 누릅니다." />
 		<entry source="Resource path of the tile map file that Load and Save use."

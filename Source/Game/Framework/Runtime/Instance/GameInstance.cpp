@@ -235,7 +235,7 @@ namespace sw
             return false;
         }
         _gamePack._packRoot = pGameConfig->_packRoot;
-        // gamesettings.xml 은 필수다. 못 읽으면 기본값으로 서지 않고 게임 초기화를 멈춘다.
+        // *.gamesettings.xml 은 필수다. 못 읽으면 기본값으로 서지 않고 게임 초기화를 멈춘다.
         if ( loadGameSettings() == false )
         {
             SW_LOG_ERROR_ID( "GameInstance.GameInstanceCannotStart4", "Game instance cannot start - gamesettings could not be loaded from pack '%#'", _gamePack._packRoot.c_str() );

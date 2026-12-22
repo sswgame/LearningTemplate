@@ -174,13 +174,6 @@ namespace sw
                 return listText;
             }
 
-            /** @brief 도메인(`engine` · 두 마디 `game/<팩>`) 뒤 경로입니다. 도메인뿐이면 빈 글이다(파이썬 `_strip_domain`). */
-            static string_view stripDomain( string_view assetID, const vector<string>& listPackDomain )
-            {
-                const AssetDomainParts parts = AssetPaths::parseDomain( assetID, listPackDomain );
-                return parts._kind == AssetDomainKind::None ? string_view{} : parts._relative;
-            }
-
             /**
              * @brief JSON 글의 문자열 값마다 @p callback( 점으로 이은 키 길, 내용 시작, 내용 끝 ) 을 부릅니다. 배열은 키 길에 들지 않고 키 글은 값이 아니다.
              * @details 글 자리가 있어야 그 자리만 고쳐 쓸 수 있다(문서 읽기 `JSONDocument` 는 자리를 주지 않고, 다시 쓰면 설정 파일의 꼴이 바뀐다). 파이썬 `iterate_json_strings` 와 같은 규칙이다.
@@ -477,8 +470,8 @@ namespace sw
             {
                 for ( const string& ownerID : listOwnerID )
                 {
-                    const string_view relative = AssetReferenceFieldsInternal::stripDomain( ownerID, _identityRules._listPackDomain );
-                    if ( relative.empty() == false )
+                    const string_view relative = AssetPaths::parseDomain( ownerID )._relative;
+                    if ( relative.empty() == false && relative != ownerID )
                         listDomainRelative.emplace_back( relative );
                 }
             }
@@ -549,7 +542,7 @@ namespace sw
             // 원본 뿌리의 id(`raw/…`)도 경로다. 참조 도메인 목록(`_listDomain`)에는 원본 도메인이 없어 원본 경로 칸이 선언을 비켜 갔다(L7 의 모델 임포트 규칙).
             // 도메인 이름만 든 값(`"raw"`)은 형식 이름일 수 있어 `/` 가 있을 때만 본다(파이썬 `find_undeclared_path_values` 와 같다).
             const string      normalized  = PathText::normalizePath( value ).str();
-            const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootKind( normalized ) != ContentRootKind::Authored;
+            const bool        bRootPath   = normalized.find( '/' ) != string::npos && AssetPaths::findRootKind( normalized ) == ContentRootKind::Source;
             const bool        bPathShape  = value.find( '*' ) != string_view::npos || AssetPaths::startsWithDomain( normalized, _listDomain ) || bRootPath;
             const size_t      lastDot     = keyPath.rfind( '.' );
             const string_view field       = lastDot == string_view::npos ? keyPath : keyPath.substr( lastDot + 1 );
@@ -881,7 +874,7 @@ namespace sw
         const ContentRootKind newRoot      = AssetPaths::findRootKind( newPath );
         for ( const AssetImportedFolder& imported : _identityRules._listImportedFolder )
         {
-            const bool  bAuthored = oldRoot == ContentRootKind::Authored && newRoot == ContentRootKind::Authored;
+            const bool  bAuthored = oldRoot != ContentRootKind::Source && newRoot != ContentRootKind::Source;
             string_view oldBody   = imported._bPackedSource ? ( bAuthored ? string_view{ oldPath } : string_view{} ) : string_view{ oldContentID };
             string_view newBody   = imported._bPackedSource ? ( bAuthored ? string_view{ newPath } : string_view{} ) : string_view{ newContentID };
             if ( oldBody.empty() || newBody.empty() )
@@ -902,11 +895,17 @@ namespace sw
                 newBody.remove_suffix( newExtension );
             }
             // 산출물은 `<이름>.mesh` · `<이름>/…` 라 접두로 바꾼다. 두 줄이 같은 원본을 내면(`.vrm`) 같은 규칙이라 한 번만 둔다.
-            AssetReferenceRewriteRule rule{ AssetPaths::normalizeAssetID( oldBody ), AssetPaths::normalizeAssetID( newBody ), true };
-            const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
-                           { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
-            if ( bNewRule )
-                listRule.push_back( std::move( rule ) );
+            const auto addRule = [&listRule]( string oldPrefix, string newPrefix )
+            {
+                AssetReferenceRewriteRule rule{ std::move( oldPrefix ), std::move( newPrefix ), true };
+                const bool                bNewRule = rule._oldPath.empty() == false && rule._newPath.empty() == false && ContainerUtil::containsIf( listRule, [&rule]( const AssetReferenceRewriteRule& existing )
+                               { return existing._oldPath == rule._oldPath && existing._newPath == rule._newPath; } ) == false;
+                if ( bNewRule )
+                    listRule.push_back( std::move( rule ) );
+            };
+            addRule( AssetPaths::normalizeAssetID( oldBody ), AssetPaths::normalizeAssetID( newBody ) );
+            if ( bFolder == false ) // 폴더째면 형식 폴더의 손 에셋까지 접두에 걸린다 — 에디터는 파일마다 부른다(`collectFolderMoves`)
+                addRule( imported.makeFormatFolderID( oldBody ), imported.makeFormatFolderID( newBody ) );
         }
         return listRule;
     }

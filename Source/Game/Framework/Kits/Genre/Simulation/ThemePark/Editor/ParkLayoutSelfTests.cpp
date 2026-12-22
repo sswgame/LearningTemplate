@@ -30,10 +30,10 @@ namespace sw::editor
             {
                 ParkLayoutPreviewSubsystem preview;
                 (void)preview.refresh(); // 결과는 아래 isLoaded 로 확인한다
-                // 배치(data/rides.xml)가 없는 게임 팩이면(isMissing) 확인할 것이 없다 — 배치가 있는 게임 팩에서만 읽기를 확인한다. 거기서는 편집기 자체 테스트 시나리오(`<EditorSelfTest>` 단계)가 이 테스트를 돈다.
+                // 배치(*.parklayout.xml)가 없는 게임 팩이면(isMissing) 확인할 것이 없다 — 배치가 있는 게임 팩에서만 읽기를 확인한다. 거기서는 편집기 자체 테스트 시나리오(`<EditorSelfTest>` 단계)가 이 테스트를 돈다.
                 if ( preview.isMissing() )
                     return test::TestStep::Done;
-                context.expect( preview.isLoaded() && preview.getRides().empty() == false, "rides.xml did not load through the ThemePark kit" );
+                context.expect( preview.isLoaded() && preview.getRides().empty() == false, "*.parklayout.xml did not load through the ThemePark kit" );
                 vector<EditorVisualizerLine> listLine;
                 preview.appendSegments( listLine );
                 context.expect( listLine.size() >= preview.getRides().size() * 4u, "every ride should give at least its four footprint edges" );

@@ -345,7 +345,7 @@ namespace
 
 /**
  * @brief [PrimitiveRegistryTest] 게임 시간이 멈춘 도착 단계(경과 0)는 등장 램프를 끝내지 않고, `finishTimedAssetWaits` 는 어느 길이의 램프든 한 번에 끝내 대기자를 뺀다
- * @details 렌더 정착이 게임 시간을 멈춘 동안 4 초 디더 등장이 대기자로 남아 "에셋 일 0" 이 오지 않았다(ditherappear 가 벽시계 시한에 졌다).
+ * @details 렌더 정착이 게임 시간을 멈춘 동안 4 초 디더 등장이 대기자로 남아 "에셋 일 0" 이 오지 않았다(dither_appear 가 벽시계 시한에 졌다).
  */
 SW_TEST_CASE( PrimitiveRegistryTest, FinishTimedAssetWaitsEndsRampThatZeroDeltaKeeps )
 {

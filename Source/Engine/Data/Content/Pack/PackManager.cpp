@@ -33,7 +33,7 @@ namespace sw
 
             /**
              * @brief 팩 @p mounted 가 도메인 팩이고 @p relativePath 가 그 마운트 도메인 아래(`<도메인>/…`)면 도메인을 뗀 나머지, 아니면 빈 글입니다.
-             * @details 도메인은 팩이 적은 마운트 도메인 그대로 맞춘다(`game/<팩>` · `dlc/<이름>` 처럼 두 마디여도 이름 목록이 필요 없다).
+             * @details 도메인은 팩이 적은 마운트 도메인 그대로 맞춘다(이름 목록이 필요 없다).
              */
             [[nodiscard]] static string_view findPathInDomainPack( const MountedPack& mounted, string_view relativePath )
             {
@@ -149,7 +149,7 @@ namespace sw
 
             /**
              * @brief 경로를 가진 팩을 찾아 `visit( mounted, pathHash, pathInPack )` 을 부릅니다. 방문자가 true 를 반환하면 멈춥니다. 잠금은 부르는 쪽이 쥡니다.
-             * @details 도메인이 붙은 키(`engine/…` · `game/hub/…`)는 그대로 찾는다(`visitPacksWithFullKey`). 도메인 없는 키(`textures/x.dds`)는 도메인 팩의 우선순위 순서로
+             * @details 도메인이 붙은 키(`engine/…` · `game/…`)는 그대로 찾는다(`visitPacksWithFullKey`). 도메인 없는 키(`textures/x.dds`)는 도메인 팩의 우선순위 순서로
              *          `<도메인>/<키>` 전체 키를 만들어 같은 규칙으로 찾는다 - 그래야 패치 팩(전체 경로로 담는다)의 교체와 지움 목록이 도메인 없는 읽기에도 보인다.
              *          예전에는 도메인 없는 키가 도메인 팩의 도메인을 뗀 항목에 바로 맞아, 패치가 바꾸거나 지운 파일을 옛 것으로 읽었다.
              *          방문자가 받는 `pathInPack` 은 이 호출 안에서만 유효하다(만든 키를 가리킬 수 있다).
@@ -159,7 +159,7 @@ namespace sw
             {
                 if ( isFullKey( listMountedPack, relativePath ) )
                     return visitPacksWithFullKey( listMountedPack, relativePath, visit );
-                // 붙은 도메인 팩이 없는 도메인의 키(`mods/<id>/…`, 소스 구성의 `game/hub/…`)는 패치 팩(전체 경로로 담는다)에서 그대로 찾는다.
+                // 붙은 도메인 팩이 없는 도메인의 키(`mods/<id>/…`, 소스 구성의 `game/…`)는 패치 팩(전체 경로로 담는다)에서 그대로 찾는다.
                 // 예전에는 이 키가 도메인 없는 키로만 다뤄져 도메인 팩이 하나도 없으면 패치 팩의 항목을 찾지 못했다. 도메인 팩은 보지 않는다 — 그 항목은 도메인을 뗀 경로라
                 // 도메인 없는 키가 다른 도메인의 항목에 맞는다.
                 if ( visitPatchPacksWithFullKey( listMountedPack, relativePath, visit ) )

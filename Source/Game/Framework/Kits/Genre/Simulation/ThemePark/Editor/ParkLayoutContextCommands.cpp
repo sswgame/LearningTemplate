@@ -1,7 +1,7 @@
 /**
  * @file ParkLayoutContextCommands.cpp
  * @brief ThemePark 확장의 맥락 메뉴 명령을 등록합니다. 계층 창 · 씬 뷰의 오브젝트와 씬 뷰 빈 곳에서 가장 가까운 배치 놀이기구를 알려 줍니다.
- * @details 레벨 디자이너가 오브젝트를 놀이기구 옆에 둘 때 배치 파일(rides.xml)의 어느 놀이기구와 얼마나 떨어졌는지 본다.
+ * @details 레벨 디자이너가 오브젝트를 놀이기구 옆에 둘 때 배치 파일(*.parklayout.xml)의 어느 놀이기구와 얼마나 떨어졌는지 본다.
  *          배치 미리보기(`ParkLayoutPreviewSubsystem`)가 키트 로더로 읽은 놀이기구 목록을 쓰고, 읽힌 놀이기구가 없으면 항목은 꺼진다.
  *          코어 명령과 같은 등록 줄(`SW_EDITOR_COMMAND`)이다 — 확장 모듈이 내려가면 정적 등록자가 명령을 빼므로 핫 리로드 뒤에도 지난 모듈의 함수를 부르지 않는다.
  */

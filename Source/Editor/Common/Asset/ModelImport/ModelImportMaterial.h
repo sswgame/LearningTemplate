@@ -77,7 +77,7 @@ namespace sw::editor
 
         /**
          * @brief 머티리얼 구간의 머티리얼(VRM 은 툰, 일반 glTF 는 PBR)과 그 텍스처 원본을 씁니다. 구간 자체는 본 메시(`<y>.mesh`)의 `SECT` 덩어리다 — 구간 메시를 따로 쓰지 않는다.
-         * @details 머티리얼 값은 공유 저장소에 한 벌(`writeSharedMaterial`)이고 슬롯은 `<옆 폴더>/materials/<머티리얼>.material` 한 줄이다(엔진 툰 · PBR 머티리얼이 부모다). 같은 머티리얼의 구간 여럿(1인칭 가시성이 다른)은 파일 하나를 쓴다.
+         * @details 머티리얼 값은 공유 저장소에 한 벌(`writeSharedMaterial`)이고 슬롯은 `<x>/materials/<모델>/<머티리얼>.material` 한 줄이다(엔진 툰 · PBR 머티리얼이 부모다). 같은 머티리얼의 구간 여럿(1인칭 가시성이 다른)은 파일 하나를 쓴다.
          *          PBR 구간의 텍스처는 `writePBRMaterial` 과 같은 규칙이다. 내장 이미지는 공유 원본으로 꺼낸다(`writeEmbeddedImage`).
          *          머티리얼은 텍스처 임포트(`App --import-textures`)가 만들 DDS 를 가리킨다. 원본은 텍스처 임포트의 스탬프가 지킨다.
          */
@@ -103,7 +103,7 @@ namespace sw::editor
          * @return 읽지 못하면 오류를 남기고 false 입니다.
          */
         [[nodiscard]] static bool readPBRTemplate( const AbsolutePath& sourcePath, string& outTemplateText, string& outTemplatePath );
-        /** @brief PBR 머티리얼 하나의 텍스처 원본과 머티리얼(슬롯 `<옆 폴더>/materials/<@p fileStem>.material` + 공유 값)을 씁니다(`writePBRMaterial` 의 몸). 견본은 `readPBRTemplate`, 원본 서술은 `AssetImportPathFilter::readSourceMeta` 가 읽은 것이다. */
+        /** @brief PBR 머티리얼 하나의 텍스처 원본과 머티리얼(슬롯 `makeSlotPath` + 공유 값)을 씁니다(`writePBRMaterial` 의 몸). 견본은 `readPBRTemplate`, 원본 서술은 `AssetImportPathFilter::readSourceMeta` 가 읽은 것이다. */
         [[nodiscard]] static bool writePBRMaterialFile( const AssetPaths& assetPaths, const ModelImportPBRMaterial& pbr, string_view fileStem, string_view templateText, string_view templatePath,
                                                         const AssetMeta& sourceMeta, const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
         /** @brief glTF 이미지 하나의 원본 바이트를 읽습니다(내장은 그대로, 바깥 파일은 원본 옆에서). 바깥 파일을 못 읽으면 오류를 남기고 false 입니다. */
@@ -128,17 +128,17 @@ namespace sw::editor
         /** @brief 공유 머티리얼을 가리키는 슬롯 파일 한 줄(`<MaterialDef formatVersion name parent/>`)입니다. */
         [[nodiscard]] static string makeSlotMaterialText( string_view fileStem, string_view sharedAssetID );
         /**
-         * @brief 공유 머티리얼(`Content/<x>/shared_imports/materials/<키>.material`)과 슬롯 파일을 씁니다. 원본이 원본 트리의 `models/` 아래가 아니거나 쓰지 못하면 false 입니다.
+         * @brief 공유 머티리얼(`Content/<x>/materials/imported/<키>.material`)과 슬롯 파일을 씁니다. 원본이 원본 트리의 `models/` 아래가 아니거나 쓰지 못하면 false 입니다.
          * @details 원본 서술 @p sourceMeta 의 머티리얼 리맵(`_listMaterialRemap`)에 슬롯 @p fileStem 이 있으면 슬롯이 그 손 머티리얼(GUID 참조)을 가리키고 공유 머티리얼은 쓰지 않는다(유니티 externalObjects).
          *          서술은 부른 쪽이 모델마다 한 번 읽고, 읽지 못하면 리맵을 버리지 않고 임포트를 멈춘다.
          */
         [[nodiscard]] static bool writeSharedMaterial( const AssetPaths& assetPaths, string_view fullText, string_view templateText, string_view templatePath, string_view fileStem, const AssetMeta& sourceMeta,
                                                        const AbsolutePath& sourcePath, const AbsolutePath& sideFolder );
-        /** @brief 슬롯 파일 자리 `<@p sideFolder>/materials/<@p fileStem>.material` 입니다. */
+        /** @brief 옆 폴더가 @p sideFolder 인 모델의 슬롯 파일 자리 `<x>/materials/<모델>/<@p fileStem>.material` 입니다(`ModelImporter::makeImportedMaterialFolder`). */
         [[nodiscard]] static AbsolutePath makeSlotPath( const AbsolutePath& sideFolder, string_view fileStem );
         /** @brief 슬롯 파일이 가리키는 공유 머티리얼의 에셋 경로입니다(임포트가 쓰는 프리팹은 공유 파일을 바로 가리킨다). 읽지 못하면 빈 글입니다. */
         [[nodiscard]] static string findSharedMaterial( const AbsolutePath& sideFolder, string_view fileStem );
-        /** @brief 툰 머티리얼 이미지의 공유 원본 묶음 폴더입니다. 커밋한 VRM 이미지(`game/testbed/textures/extracted/vrm_character_textures/`)의 자리라 바꾸면 새 이름 · 새 GUID 로 다시 꺼낸다. */
+        /** @brief 툰 머티리얼 이미지의 공유 원본 묶음 폴더입니다. 커밋한 VRM 이미지(`dev/textures/extracted/vrm_character_textures/`)의 자리라 바꾸면 새 이름 · 새 GUID 로 다시 꺼낸다. */
         static constexpr string_view kToonImageGroup = "vrm_character_textures";
 
         /**

@@ -313,7 +313,7 @@ namespace sw::editor
 
         // 게임 루트는 활성 게임이 싣는 팩(게임 팩 + 의존 팩, `ContentPackList`)이다. 공용 팩은 아래에서 늘 보이는 루트라 게임 루트로 세지 않는다.
         // 언리얼도 프로젝트 하나만 열고 켜고 끄는 것은 Show Engine Content · Show Plugin Content 뿐이며(게임 기능 플러그인은 플러그인 콘텐츠 루트로 보인다), 여기서는 engine · common · editor 가 늘 보인다.
-        // 활성 팩이 없는 에디터만 game/ 의 팩을 모두 루트로 둔다.
+        // 활성 팩이 없는 에디터는 콘텐츠 뿌리에 있는 게임 · 개발 도메인을 루트로 둔다.
         const bool bHasActiveGame = editor::getSubsystem<const GameConfig>()._packRoot.get().empty() == false;
         _listGamePackRoot         = EditorPaths::collectGamePackRoots();
         _listFavoriteFolder.clear();
@@ -321,11 +321,7 @@ namespace sw::editor
         {
             _listFavoriteFolder.push_back( favorite.findFolder( _listGamePackRoot ) );
         }
-        vector<string> listPackDomain;
-        if ( bHasActiveGame )
-            listPackDomain = _listGamePackRoot;
-        else
-            (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // game/ 이 없으면 팩 루트가 없다
+        const vector<string> listPackDomain = bHasActiveGame ? _listGamePackRoot : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() );
         for ( const string& packDomain : listPackDomain )
         {
             const string packName = PathText::normalizePath( packDomain ).str();
@@ -335,7 +331,7 @@ namespace sw::editor
         (void)addRoot( constant::path::kEnginePack, findAssetFile( constant::path::kEnginePack ) );
         (void)addRoot( constant::path::kCommonPack, findAssetFile( constant::path::kCommonPack ) );
         (void)addRoot( constant::path::kEditorPack, findAssetFile( constant::path::kEditorPack ) );
-        // 뿌리 셋(`ContentRootKind`)을 이렇게 보인다. 원본 뿌리(`raw/…`, 디스크 `Content_Raw/`)는 루트 하나로 두고, 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
+        // 원본 뿌리(`raw/…`, 디스크 `Content_Raw/`)는 루트 하나로 두고, 원본을 고르면 인스펙터가 임포트 설정을 보이며 이 트리에 가져온 파일은 원본이 된다.
         // 산출물은 `Content/` 의 제 자리에 있고, 원본 폴더 목록에서는 원본 아래 하위 에셋으로도 보인다(`EditorFolderListing::attachImportedOutputs`) —
         // 유니티가 모델 아래에 메시 · 머티리얼을 보이는 것과 같다. 원본 트리가 없는 체크아웃은 도메인이 붙지 않아 건너뛴다.
         const string_view sourceDomain = AssetPaths::getDomainName( AssetDomainRole::ImportSource );
@@ -533,7 +529,7 @@ namespace sw::editor
 
     AbsolutePath ContentBrowserViewModel::findOwnerSourceFile( string_view assetID )
     {
-        if ( AssetPaths::findRootKind( assetID ) != ContentRootKind::Authored )
+        if ( AssetPaths::findRootKind( assetID ) == ContentRootKind::Source )
             return {};
         const string sourceID = AssetIdentityRules::getProjectRules().findImportedSource( editor::getSubsystem<AssetPaths>().getRootFolderPath(), assetID );
         return sourceID.empty() ? AbsolutePath{} : findAssetFile( sourceID );

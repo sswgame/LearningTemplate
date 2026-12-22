@@ -1,6 +1,6 @@
 /**
  * @file UIDemoScreenSwitch.cpp
- * @brief 개발용 UI 견본 화면의 스위치입니다(`-gv_uiDemo=1`). 화면은 문서(벤치 설정의 `_uiDemoDocument` — `uidemo.ui.xml`)이고, 여기서는 열고 닫기만 합니다.
+ * @brief 개발용 UI 견본 화면의 스위치입니다(`-gv_uiDemo=1`). 화면은 문서(벤치 설정의 `_uiDemoDocument` — `ui_demo.ui.xml`)이고, 여기서는 열고 닫기만 합니다.
  */
 #include "pch.h"
 

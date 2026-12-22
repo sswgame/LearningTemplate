@@ -46,17 +46,17 @@ class PackIndexTest(unittest.TestCase):
 
     def test_finds_redirect_tables_missing_from_the_shipped_packs(self) -> None:
         content = self.root / "Content"
-        for folder in ("engine", "game/hub", "game/other"):
+        for folder in ("engine", "game", "editor"):
             (content / folder).mkdir(parents=True)
             (content / folder / "redirects.xml").write_text("<Redirects/>", encoding="utf-8")
         for folder in ("engine", "common", "game", "chunks"):
             (self.root / folder).mkdir()
         write_pack(self.root / "engine/engine.pack", ["engine", "redirects.xml"])
         write_pack(self.root / "common/common.pack", ["common"])
-        write_pack(self.root / "game/game_hub.pack", ["game/hub"])
-        list_name = ["engine/engine.pack", "common/common.pack", "game/game_hub.pack"]
-        self.assertEqual(find_missing_redirect_tables(content, self.root, list_name), (2, ["game/hub/redirects.xml (game/game_hub.pack)"]))
-        write_pack(self.root / "chunks/game_hub.map_a.0.pack", ["game/hub", "redirects.xml"])   # 나눈 팩(chunks/)에 있어도 된다
+        write_pack(self.root / "game/game.pack", ["game"])
+        list_name = ["engine/engine.pack", "common/common.pack", "game/game.pack"]
+        self.assertEqual(find_missing_redirect_tables(content, self.root, list_name), (2, ["game/redirects.xml (game/game.pack)"]))
+        write_pack(self.root / "chunks/game.map_a.0.pack", ["game", "redirects.xml"])   # 나눈 팩(chunks/)에 있어도 된다
         self.assertEqual(find_missing_redirect_tables(content, self.root, list_name), (2, []))
 
 

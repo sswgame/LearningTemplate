@@ -61,7 +61,7 @@ namespace sw::editor
         const AbsolutePath stateDir = EditorPaths::getEditorStateFolder();
         if ( stateDir.empty() )
             return {};
-        const string packName = editor::getSubsystem<const GameConfig>().getGameName();
+        const string packName = editor::getSubsystem<const GameConfig>()._gameName;
         return stateDir.join( "GlobalVariablePresets" ).join( packName );
     }
 

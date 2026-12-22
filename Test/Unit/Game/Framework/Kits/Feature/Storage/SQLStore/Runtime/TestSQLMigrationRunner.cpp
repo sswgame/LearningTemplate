@@ -358,12 +358,12 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ShippedFoldersLoad )
     string               error;
     vector<SQLMigration> listSQLite;
     {
-        const auto result = SQLMigrationRunner::loadMigrations( "common/sql/servicestore", "sqlite", listSQLite );
+        const auto result = SQLMigrationRunner::loadMigrations( "common/sql/service_store", "sqlite", listSQLite );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     vector<SQLMigration> listPostgres;
     {
-        const auto result = SQLMigrationRunner::loadMigrations( "common/sql/servicestore", "postgres", listPostgres );
+        const auto result = SQLMigrationRunner::loadMigrations( "common/sql/service_store", "postgres", listPostgres );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     SW_REQUIRE_EQUAL( size_t( 1 ), listSQLite.size() ); // 첫 판 하나
@@ -371,10 +371,10 @@ SW_TEST_CASE( SQLMigrationRunnerTest, ShippedFoldersLoad )
     SW_EXPECT_TRUE( listSQLite[0]._sql != listPostgres[0]._sql ); // 방언 분기
 
     vector<SQLMigration> listLocal;
-    SW_EXPECT_TRUE( SQLMigrationRunner::loadMigrations( "common/sql/localstore", "sqlite", listLocal ) );
+    SW_EXPECT_TRUE( SQLMigrationRunner::loadMigrations( "common/sql/local_store", "sqlite", listLocal ) );
     vector<string> listDriverName;
     {
-        const auto result = SQLMigrationRunner::collectDialectDriverNames( "common/sql/servicestore", listDriverName );
+        const auto result = SQLMigrationRunner::collectDialectDriverNames( "common/sql/service_store", listDriverName );
         SW_REQUIRE_TRUE_MSG( result.has_value(), result.has_value() ? std::string_view{} : result.error().message() );
     }
     SW_EXPECT_EQUAL( size_t( 2 ), listDriverName.size() );

@@ -16,14 +16,14 @@
 
 namespace sw
 {
-    // 에디터 확장 CharacterEditor 의 글(엔진 현지화 폴더의 `editorplugins/charactereditor/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginCharacterEditorText, "engine/localization/editorplugins/charactereditor/charactereditor.locproject.xml" );
+    // 에디터 확장 CharacterEditor 의 글(엔진 현지화 폴더의 `editor_plugins/character_editor/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_LOCALIZATION_PROJECT( EditorPluginCharacterEditorText, "engine/localization/editor_plugins/character_editor/character_editor.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
 {
     SW_EDITOR_PANEL_OPEN_COMMAND( CharacterEditorOpen, "charactereditor.openPanel", CharacterEditorPanel );
 
-    SW_EDITOR_COMMAND_INFO( CharacterEditor, "charactereditor.commands", "editor/commands/charactereditor.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+    SW_EDITOR_COMMAND_INFO( CharacterEditor, "charactereditor.commands", "editor/commands/character_editor.commands.xml" ); // 이 모듈 명령의 표시 · 배치
     SW_EDITOR_PANEL_OPEN_COMMAND( PairedAnimationOpen, "charactereditor.openPairedAnimation", PairedAnimationPanel );
 } // namespace sw::editor

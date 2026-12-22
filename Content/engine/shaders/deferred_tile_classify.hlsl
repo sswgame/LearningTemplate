@@ -8,7 +8,7 @@
  * 알베도는 네이티브 bindless 면 번호로, 에뮬 백엔드(DX11 · GL · WebGPU)면 GBufferAlbedo 칸으로 읽는다(C++ 이 `bindComputeTextureParameter` 로 건다).
  * C++: FrameRecorder::executeTiledLighting — 조명 패스의 렌더 패스를 열기 전.
  */
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "deferred_tile_class.hlsli"
 #include "root_constant_blocks.hlsli"
 SW_ROOT_CONSTANTS_BEGIN

@@ -1,4 +1,4 @@
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fog_common.hlsli"
 #include "fullscreen.hlsli"
 #include "lighting.hlsli"

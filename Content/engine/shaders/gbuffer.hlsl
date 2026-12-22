@@ -10,7 +10,7 @@
 #define SW_MATERIAL_NONE
 #define SW_MATERIAL_UNLIT
 #define SW_MATERIAL_DEFAULT_VARYINGS
-#include "material_shader.hlsli"
+#include "material/material_shader.hlsli"
 
 MaterialSurface computeMaterialSurface( PixelContext context )
 {
@@ -22,4 +22,4 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

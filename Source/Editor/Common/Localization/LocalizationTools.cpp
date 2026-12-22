@@ -43,7 +43,7 @@ namespace sw
 
             /**
              * @brief 에셋 id(파일 · 폴더) 또는 절대 경로를 디스크의 절대 경로로 바꿉니다. 둘 중 무엇인지는 글의 모양이 정한다(엄격한 절대 경로인지). 못 풀면 빈 글이다.
-             * @details 전역 id(`game/hub/…`)는 활성 게임과 상관없이 그 위치다. 도구는 모든 팩을 다루며 붙인 도메인도 같은 경로 해석을 사용한다.
+             * @details 전역 id(`game/…`)는 활성 게임과 상관없이 그 위치다. 도구는 모든 팩을 다루며 붙인 도메인도 같은 경로 해석을 사용한다.
              */
             static DiskPath resolveAbsolutePath( string_view path )
             {
@@ -608,9 +608,7 @@ namespace sw
         vector<DiskPath> listGameFolder;
         if ( bAllGames )
         {
-            vector<string> listPackDomain;
-            (void)AssetPaths::collectGamePackDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath(), listPackDomain ); // 다 읽지 못하면 이유를 남겼다
-            for ( const string& packDomain : listPackDomain )
+            for ( const string& packDomain : AssetPaths::collectProjectDomains( editor::getSubsystem<AssetPaths>().getRootFolderPath() ) )
             {
                 listGameFolder.push_back( editor::EditorPaths::findContentFolder( PathText::joinPath( packDomain, localizationFolder ) ) );
             }
@@ -623,7 +621,7 @@ namespace sw
         for ( const DiskPath& gameFolder : listGameFolder )
         {
             vector<DiskPath> listFile;
-            const bool       bSkipGameFolder = gameFolder.empty() || FileUtil::isFolder( gameFolder ) == false || FileUtil::collectFiles( gameFolder, ".xml", listFile, ScanDepth::TopOnly ) == false;
+            const bool       bSkipGameFolder = gameFolder.empty() || FileUtil::isFolder( gameFolder ) == false || FileUtil::collectFiles( gameFolder, ".xml", listFile, ScanDepth::Recursive ) == false; // 게임 표는 미니게임 폴더(`game/localization/hub/`)에 있다
             if ( bSkipGameFolder )
                 continue;
             for ( const DiskPath& filePath : listFile )

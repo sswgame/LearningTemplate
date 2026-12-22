@@ -9,8 +9,8 @@
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
-#include "binding_slots.hlsli"
-#include "vfx_simulate.hlsli"
+#include "binding/binding_slots.hlsli"
+#include "vfx/vfx_simulate.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

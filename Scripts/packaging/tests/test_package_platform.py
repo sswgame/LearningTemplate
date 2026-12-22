@@ -84,14 +84,14 @@ class PackagePlatformTest(unittest.TestCase):
         list_server_code = [f"{BIN_CODE_IMAGE_FOLDER}/{MAP_TARGET_CODE_IMAGE['Server']}"] if "Server" in MAP_TARGET_CODE_IMAGE else []
         map_case = {
             "Client": ([MAP_TARGET_EXECUTABLE["Client"], *list_client_code, NOTICE_FILE_NAME, f"{BIN_THIRD_PARTY_FOLDER}/zlib1{library}", "Packs/engine/engine.pack",
-                        "Packs/game/game_hub.0.pack", "Packs/chunks/game_hub.map_a.0.pack", "Packs/base.packbuild", "Mods/demo_lantern/mod.xml",
+                        "Packs/game/game.0.pack", "Packs/chunks/game.map_a.0.pack", "Packs/base.packbuild", "Mods/demo_lantern/mod.xml",
                         "Mods/demo_lantern/content.pack"],
                        ["Config/Engine/EngineConfig.json", "ClientOnlyTypes.json", server_config, MAP_TARGET_EXECUTABLE["Server"], f"{BIN_THIRD_PARTY_FOLDER}/dxcompiler{library}",
                         f"zlib1{library}", f"{BIN_CODE_IMAGE_FOLDER}/Engine{library}", f"{BIN_CODE_IMAGE_FOLDER}/ServerMain{library}",
                         f"{BIN_MODULE_FOLDER}/AppMain{library}",
                         "Mods/demo_lantern/content/lantern.prefab.xml", "Packs/base.packbuild.xml", "Packs/engine.pack", "Packs/engine.packchunks", "Packs/other/a.pack",
-                        "Packs/chunks/game_hub.packchunks", "Packs/patch_2.packpatch",
-                        "Content/game/hub/data/gamesettings.xml"]),
+                        "Packs/chunks/game.packchunks", "Packs/patch_2.packpatch",
+                        "Content/game/data/hub/hub.gamesettings.xml"]),
             "Server": ([MAP_TARGET_EXECUTABLE["Server"], *list_server_code, server_config, "Packs/engine/engine.pack"],
                        ["Config/Server/Online/Hub.online.json", MAP_TARGET_EXECUTABLE["Client"], f"{BIN_CODE_IMAGE_FOLDER}/AppMain{library}"]),
         }

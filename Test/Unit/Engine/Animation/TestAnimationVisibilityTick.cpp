@@ -110,7 +110,7 @@ namespace AnimationVisibilityTickTestInternal
         float32               _rootTravel{ 0.0f };
     };
 
-    /** @brief 엔진 데이터(`animationlod.xml`)와 같은 모양의 표 — 가까우면 매 프레임, 멀수록 2 · 4 · 8 프레임, 화면 밖 판정 캐릭터는 1. */
+    /** @brief 엔진 데이터(`animation_lod.xml`)와 같은 모양의 표 — 가까우면 매 프레임, 멀수록 2 · 4 · 8 프레임, 화면 밖 판정 캐릭터는 1. */
     AnimationLODSettings makeSettings()
     {
         AnimationLODSettings settings;

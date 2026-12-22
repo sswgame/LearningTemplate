@@ -22,7 +22,7 @@ namespace
     ShaderCookRequest makeRequest( uint64 permutationHash, vector<string> listPermutation )
     {
         ShaderCookRequest request;
-        request._shaderPath      = "engine/shaders/post_bloom.hlsl";
+        request._shaderPath      = "engine/shaders/post/post_bloom.hlsl";
         request._entryPoint      = "PSMain";
         request._stage           = ShaderStage::Pixel;
         request._listPermutation = std::move( listPermutation );

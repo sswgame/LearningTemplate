@@ -87,7 +87,7 @@ namespace sw
         PROPERTY()
         hashed_string _schema{};
         PROPERTY()
-        hashed_string _bodyProfile{}; ///< 몸 프로필 id(`bodyprofiles.xml` — 지글 · 주름 · 동공 · 체액 · 기본 몸 채널). 비어 있으면 부모의 것
+        hashed_string _bodyProfile{}; ///< 몸 프로필 id(`*.bodyprofiles.xml` — 지글 · 주름 · 동공 · 체액 · 기본 몸 채널). 비어 있으면 부모의 것
     };
 } // namespace sw
 

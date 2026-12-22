@@ -7,7 +7,7 @@
  *          - 서버 월드: 폰마다 원격 조종자 `Controller<n>`(플레이어 상태를 든다, 입력 연결 = n − 1 — 먼저 붙은 클라이언트가 연결 0 이다).
  *          - 클라이언트 월드 n: 로컬 플레이어 조종자 `LocalController` 가 `Pawn<n>` 을 쥔다(`ControlSystem::isLocallyControlled`).
  *          - 진입 판정은 서버 코드가 대신한다(`activateTrigger` — 트리거의 `activate`, 물리 겹침과 같은 길의 끝). 등록한 게임(`Scheduled`)은 클라이언트 둘이 붙은 뒤
- *            `Pawn1` 으로 두 트리거를, `PlayerDirector` 가 끝나면 `Pawn2` 로 `PlayerTrigger` 를 다시 연다 — 에디터 시나리오(`netsequence.scenario.xml`)가 감시 값으로 본다.
+ *            `Pawn1` 으로 두 트리거를, `PlayerDirector` 가 끝나면 `Pawn2` 로 `PlayerTrigger` 를 다시 연다 — 에디터 시나리오(`net_sequence.scenario.xml`)가 감시 값으로 본다.
  *          - 읽을 값(`Editor.NetSimValue`): `EveryonePlaying` · `PlayerPlaying`(이 월드의 디렉터가 재생 중), `EveryoneFrame`, `PlayerStarts`(시작 수),
  *            서버만 `EveryoneSeen`(판 상태 플래그) · `PlayerSeen<n>`(플레이어 n 의 상태 플래그) · `SkipRejected` · `SkipAccepted`.
  */

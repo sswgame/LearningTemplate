@@ -287,7 +287,7 @@ namespace sw
             /**
              * @brief 단계 하나의 범위들을 같은 오차로 맞춥니다. 목표 삼각형 수에 닿은 범위들의 가장 큰 오차를 단계 오차로 잡고, 목표에 못 닿은 채 그보다 큰 오차까지 간 범위는 그 오차로 다시 줄입니다.
              * @details 단계 오차는 구간 중 가장 큰 것이고 런타임이 그 값으로 단계를 고른다. 목표에 못 닿는 구간 하나(경계를 잠근 옷 조각)가 허용 오차 끝까지 가면
-             *          삼각형은 거의 그대로인데 단계 전체가 훨씬 가까이에서만 그려진다(locomotion2d 400 명이 모두 LOD 1 로 남아 스킨 변형 풀이 넘쳤다).
+             *          삼각형은 거의 그대로인데 단계 전체가 훨씬 가까이에서만 그려진다(locomotion_2d 400 명이 모두 LOD 1 로 남아 스킨 변형 풀이 넘쳤다).
              *          Nanite · Godot 의 오차 기반 LOD 처럼 한 단계 안의 오차를 고르게 두고, 줄이기 어려운 구간이 삼각형을 더 남긴다.
              */
             static void clampRangeErrors( const Mesh& mesh, vector<RangeResult>& inoutListRange )
@@ -386,7 +386,7 @@ namespace sw
             previousError = level._error;
             if ( listLevelIndex.empty() || listLevelIndex.size() >= inoutMesh.getIndexCount() )
             {
-                SW_LOG_ERROR_ID( "CharacterMeshLOD.LevelNotReduced", "Character LOD %# kept %# of %# indices - adjust triangle_ratio / max_error (engine/characters/characterlod.xml), the mesh keeps LOD 0 only",
+                SW_LOG_ERROR_ID( "CharacterMeshLOD.LevelNotReduced", "Character LOD %# kept %# of %# indices - adjust triangle_ratio / max_error (engine/characters/character_lod.xml), the mesh keeps LOD 0 only",
                                  static_cast<uint32>( levelIndex ) + 1u, static_cast<uint32>( listLevelIndex.size() ), inoutMesh.getIndexCount() );
                 return false;
             }
@@ -413,11 +413,11 @@ namespace sw
         }
         if ( inoutMesh.setLODs( std::move( listLevel ) ) == false )
             return false; // setLODs 가 까닭을 남겼다
-        // 단계마다 남은 삼각형 / 정점과 단계 오차(메시 공간) — 표(characterlod.xml)를 맞출 때 본다. 차림마다 한 번이다.
+        // 단계마다 남은 삼각형 / 정점과 단계 오차(메시 공간) — 표(character_lod.xml)를 맞출 때 본다. 차림마다 한 번이다.
         SW_LOG_INFO_ID( "CharacterMeshLOD.LevelsBuilt", "Character LODs built from %# triangles / %# vertices:%#", inoutMesh.getIndexCount() / 3u, inoutMesh.getVertexCount(), summary.view() );
         return true;
     }
 
     /** @brief 캐릭터 LOD 표 데이터 파일 종류입니다(스키마 테스트와 카탈로그 편집기가 이 줄로 파일을 읽는다). */
-    SW_ASSET_TYPE( CharacterLOD, AssetTypeDef::makeDataFile( "characterlod", AssetPathRule{ {}, {}, "/characters/characterlod.xml" }, AssetTypeLoader::of<CharacterLODSettings>() ) );
+    SW_ASSET_TYPE( CharacterLOD, AssetTypeDef::makeDataFile( "characterlod", AssetPathRule{ {}, {}, "/characters/character_lod.xml" }, AssetTypeLoader::of<CharacterLODSettings>() ) );
 } // namespace sw

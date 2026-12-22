@@ -1,6 +1,6 @@
 /**
  * @file CharacterBodyDynamicsComponent.h
- * @brief 캐릭터 몸 동작입니다. 외형이 고른 몸 프로필(`bodyprofiles.xml`)을 실행 중인 몸에 겁니다 — 굽 높이(발 디딤 IK 입력), 지글(물성 · 동작 배율 · 맞음 충격), 주름 매핑,
+ * @brief 캐릭터 몸 동작입니다. 외형이 고른 몸 프로필(`*.bodyprofiles.xml`)을 실행 중인 몸에 겁니다 — 굽 높이(발 디딤 IK 입력), 지글(물성 · 동작 배율 · 맞음 충격), 주름 매핑,
  *        눈동자 순응(눈에 닿는 실제 빛), 체액(눈물 · 침 자국과 화장 번짐).
  * @details 같은 오브젝트의 `CharacterAppearanceComponent`(해석 결과 · 표면 상태 · 발 들림), `PoseModifierComponent`(리그 몸 입력), `FacialAnimationComponent`(주름),
  *          `SkeletalAnimatorComponent`(동공 감정 · 체액 방아쇠 커브)를 읽고 쓴다. 해석이 바뀌면(해시) 프로필을 다시 건다.

@@ -78,7 +78,7 @@ namespace sw
             _listOverridablePath.emplace_back( path );
             return true;
         }
-        // 접두는 정규형 폴더(끝 `/`)만 받는다 — `game/hub/data` 가 `game/hub/database/…` 까지 열지 않게.
+        // 접두는 정규형 폴더(끝 `/`)만 받는다 — `game/data/hub` 가 `game/data/hubextra/…` 까지 열지 않게.
         const string_view folder     = prefix.empty() ? prefix : prefix.substr( 0, prefix.size() - 1 );
         const bool        bFolder    = prefix.size() > 1 && StringUtil::endsWith( prefix, "/" ) && AssetPaths::normalizeAssetID( folder ) == folder;
         const bool        bModFolder = StringUtil::equals( folder, ModManifest::kModDomainRoot ) || AssetPaths::isUnderDomain( folder, ModManifest::kModDomainRoot );
@@ -109,7 +109,7 @@ namespace sw
         return VectorUtil::contains( _listOverridablePath, assetID );
     }
 
-    /** @brief 모드 정책 데이터 종류입니다 — 게임 팩마다 `game/<팩>/data/modsupport.xml`(`GamePackDataUtil::tryMakeKindPath`). 데이터 검사가 이 로더로 읽는다. */
+    /** @brief 모드 정책 데이터 종류입니다 — 게임 팩마다 `*.modsupport.xml`(`GamePackDataUtil::tryMakeKindPath`). 데이터 검사가 이 로더로 읽는다. */
     SW_ASSET_TYPE( ModSupportSettings, AssetTypeDef::makePackData( ModSupportSettings::kDataKind, AssetTypeLoader::with<ModSupportSettings, &ModSupportSettings::loadFromAsset>() ) );
 } // namespace sw
 

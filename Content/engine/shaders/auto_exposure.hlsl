@@ -10,7 +10,7 @@
 // 톤맵(post_grade.hlsli)이 이 칸을 g_AutoExposureIndex 로 읽어 2^-EV 를 곱한다. C++: FrameAutoExposure::recordAutoExposure — 톤맵하는 패스 앞에 같은 리스트로 기록한다.
 #define SW_OWN_ROOT_CONSTANTS 1
 #define SW_RW_SLOT0_GL_FORMAT "rg32f" // 기록 칸은 R32G32 실수다(GL 은 묶은 포맷과 선언이 같아야 한다)
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 #include "temporal_math.hlsli"
 

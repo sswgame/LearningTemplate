@@ -33,10 +33,10 @@ namespace sw
     /**
      * @class AppearanceDatabase
      * @brief 외형 데이터 폴더 하나(`<게임>/data/appearance/`)를 읽습니다. 파일 하나가 한 종류이고, 루트 원소 이름으로 종류를 구분합니다.
-     * @details 파일은 다음과 같다. `slots.xml`(`SlotCatalog`, 반드시 필요), `sets.xml`(`EquipmentSetCatalog`), `itemvisuals.xml`(`ItemVisualCatalog`),
-     *          `customization.xml`(`CustomizationSchemaCatalog`), `rules.xml`(`AppearanceRuleCatalog`), `presets.xml`(`CharacterAppearanceCatalog`),
-     *          `bodyprofiles.xml`(`CharacterBodyProfileCatalog`: 지글 · 주름 · 동공 · 체액 · 기본 몸 채널), `skinlayers.xml`(`SkinLayerCatalog`: 화장 · 문신 층 종류).
-     *          프리셋은 에셋 파일 하나에 하나씩도 둘 수 있다. `presets/` 아래의 `*.appearance.xml`(루트 `<CharacterAppearance>`)을 `presets.xml` 뒤에 읽는다.
+     * @details 파일은 다음과 같다. `*.slots.xml`(`SlotCatalog`, 반드시 필요), `*.equipmentsets.xml`(`EquipmentSetCatalog`), `*.itemvisuals.xml`(`ItemVisualCatalog`),
+     *          `*.customization.xml`(`CustomizationSchemaCatalog`), `*.appearancerules.xml`(`AppearanceRuleCatalog`), `*.characterpresets.xml`(`CharacterAppearanceCatalog`),
+     *          `*.bodyprofiles.xml`(`CharacterBodyProfileCatalog`: 지글 · 주름 · 동공 · 체액 · 기본 몸 채널), `*.skinlayers.xml`(`SkinLayerCatalog`: 화장 · 문신 층 종류).
+     *          프리셋은 에셋 파일 하나에 하나씩도 둘 수 있다. `presets/` 아래의 `*.appearance.xml`(루트 `<CharacterAppearance>`)을 `*.characterpresets.xml` 뒤에 읽는다.
      *          캐릭터 편집 창이 내보내는 곳이고(언리얼과 유니티의 프리셋 에셋에 해당), 씬의 `CharacterAppearanceComponent` 는 그 id 를 가리킨다.
      *          모두 읽은 뒤 `finishLoad` 가 알 수 없는 이름(슬롯, 세트, 아이템, 외형, 스키마, 매개변수, 항목, 변형, 부품, 부모)과 장착 조건 순환, 프리셋 부모 순환을 오류로 모은다.
      *          파일을 고쳐 다시 읽으면 `getRevision` 이 늘어나고, 외형 상태(`CharacterAppearanceState`)가 외형을 다시 해석한다.
@@ -50,6 +50,9 @@ namespace sw
 
         /** @brief 데이터 종류 이름입니다(`SW_ASSET_TYPE` 등록 줄과 팩 경로 `GamePackDataUtil::tryMakeKindPath` 가 이것을 쓴다). */
         static constexpr const utf8* kDataKind = "appearance";
+        /** @brief 외형 폴더 안 아이템 외형 · 몸 프로필 파일의 이름입니다. 읽는 파일 표(`isDataFile`)와 두 파일만 따로 여는 캐릭터 편집기가 함께 쓴다. */
+        static constexpr const utf8* kItemVisualsFile  = "appearance.itemvisuals.xml";
+        static constexpr const utf8* kBodyProfilesFile = "appearance.bodyprofiles.xml";
 
         AppearanceDatabase();
         /** @brief 복사하지 않는다 — `getInstanceID` 가 이 객체 하나를 가리켜야 한다(외형 상태가 데이터가 바뀌었는지 알아보는 표). */

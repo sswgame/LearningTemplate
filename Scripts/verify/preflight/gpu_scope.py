@@ -26,7 +26,7 @@ from common.golden_names import find_golden_scenario
 from common.project_paths import get_build_dir
 from common.run_process import run_process
 from common.verify_config import read_verify_list
-from assets.asset_guid import CONTENT_FOLDER, CONTENT_RAW_FOLDER, find_asset_id
+from assets.asset_guid import CONTENT_FOLDERS, find_asset_id
 from verify.scenario.affected_scenarios import SCENARIO_SUFFIX, find_asset_of, find_referrer_closure, is_asset_change, map_referrers, read_reference_map
 from verify.preflight.changed_tests import CTEST_LIST_TIMEOUT_SECONDS, PASSED_TESTS_FILE, ChangedFile, CtestItem, parse_ctest_items, read_pair_scenarios, select_scenarios
 from verify.preflight.verify_record import find_input_changes
@@ -63,7 +63,7 @@ def list_item_scenarios(item: CtestItem, map_net_test: Mapping[str, Sequence[str
 
 
 def list_command_assets(item: CtestItem) -> set[str]:
-    """명령줄 값(`-이름=값`)의 글 — Content 경로면 그 에셋을 연다(`-gv_firstScene=game/…/editortest.scene.xml`)."""
+    """명령줄 값(`-이름=값`)의 글 — Content 경로면 그 에셋을 연다(`-gv_firstScene=game/…/editor_test.scene.xml`)."""
     return {part.partition("=")[2].lower() for part in item.command if "=" in part}
 
 
@@ -184,7 +184,7 @@ def read_gpu_plan(project_root: Path, preset: str, sha: str, base: str | None, l
         return apply_changed_passed(None, list_passed, "--full - 전체", list_passed_scenario)
     list_changed = find_input_changes(list_changed_files(project_root, f"{base}...{sha}"), read_verify_list("_nonInputPaths", project_root))
     from network_sessions.network_test_items import read_items as read_net_items
-    list_content = list_tracked_files(project_root, CONTENT_FOLDER, CONTENT_RAW_FOLDER)
+    list_content = list_tracked_files(project_root, *CONTENT_FOLDERS)
     _, map_reference = read_reference_map(project_root, list_content)
     map_net_test = {item.test_name: item.scenarios for item in read_net_items()}
     list_item = read_ctest_items(build_dir)

@@ -25,7 +25,7 @@ from typing import Any, Mapping, Sequence
 
 from common.config_file import ConfigError, require_config, require_table, require_value
 from common.exit_code import ExitCode
-from common.golden_names import read_scenario_name_text
+from common.golden_names import make_scenario_path, read_scenario_name_text
 from common.project_constants import RELEASE_PRESET
 from common.project_paths import get_bin_dir, get_build_dir
 from common.run_process import run_process
@@ -36,7 +36,7 @@ ENGINE_CONFIG_PATH = Path("Config/Engine/EngineConfig.json")
 REPORT_NAME = "profile.report.json"
 OVER_BUDGET_LINE = "LOAD_OVER_BUDGET="
 # 부하 시나리오 자리 — Test/Integration/Scenario/CMakeLists.txt 의 `sw_add_load_scenario` 가 줍는 폴더와 같다.
-LOAD_SCENARIO_GLOBS = ("engine/automation/load/*.scenario.xml", "engine/automation/editor/load/*.scenario.xml", "game/*/automation/load/*.scenario.xml")
+LOAD_SCENARIO_GLOBS = ("dev/automation/*/load/*.scenario.xml", "dev/automation/engine/editor/load/*.scenario.xml")
 BYTES_PER_MEGABYTE = 1024 * 1024
 MICROSECONDS_PER_MILLISECOND = 1000
 
@@ -64,11 +64,11 @@ class Problem:
     regressed: bool   # 다시 돌려 중앙값으로 볼 퇴행인가(거짓이면 표 · 보고 결함이라 다시 돌려도 같다)
 
 
-def list_load_scenarios(content_root: Path) -> list[LoadScenario]:
-    """Content 의 부하 시나리오 전부(이름 차례). 이름이 없거나 겹치면 멈춘다."""
+def list_load_scenarios(project_root: Path) -> list[LoadScenario]:
+    """개발 전용 콘텐츠의 부하 시나리오 전부(이름 차례). 이름이 없거나 겹치면 멈춘다."""
     list_scenario: list[LoadScenario] = []
     for pattern in LOAD_SCENARIO_GLOBS:
-        for path in sorted(content_root.glob(pattern)):
+        for path in sorted(project_root.glob(make_scenario_path(pattern))):
             name = read_scenario_name_text(path.read_text(encoding="utf-8"))
             if name is None:
                 raise CommandError(f"{path.as_posix()}: <Scenario name=\"…\"> 이 없다")
@@ -214,7 +214,7 @@ class LoadBudgetCommand(Command):
     def run(self, context: ScriptContext, args: argparse.Namespace) -> int:
         table = require_table(context.root / BUDGETS_PATH)
         tags = read_engine_tags(context.root)
-        list_scenario = list_load_scenarios(context.root / "Content")
+        list_scenario = list_load_scenarios(context.root)
         automation_dir = get_bin_dir(args.preset, context.main_root) / "Saved" / "Automation"
         if args.action == "check":
             if args.since is None:

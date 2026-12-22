@@ -216,7 +216,7 @@ namespace sw
 
             /**
              * @brief `object.push <name> <vx> <vy> <vz>` — 이름 붙은 오브젝트의 강체 선속도(m/s)를 정합니다(언리얼 SetPhysicsLinearVelocity · 유니티 Rigidbody.velocity).
-             * @details 시나리오가 상자를 바닥에 끌고 공을 굴려 끌림 · 구름 반응을 본다(`rigidbodyreactions`). 강체가 없으면 그 까닭이 답이다.
+             * @details 시나리오가 상자를 바닥에 끌고 공을 굴려 끌림 · 구름 반응을 본다(`rigid_body_reactions`). 강체가 없으면 그 까닭이 답이다.
              */
             static DevCommandResult runPush( const vector<string>& listArgument )
             {

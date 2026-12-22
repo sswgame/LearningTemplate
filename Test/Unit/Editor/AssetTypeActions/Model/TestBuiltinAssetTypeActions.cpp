@@ -32,7 +32,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, PathsResolveToOneKind )
     using Util = BuiltinAssetTypesTestUtil;
     SW_EXPECT_EQUAL( string( "Material" ), Util::findID( "game/a/rock.material" ) );
     SW_EXPECT_EQUAL( string( "Prefab" ), Util::findID( "common/prefabs/props/bow.prefab.xml" ) );
-    SW_EXPECT_EQUAL( string( "Scene" ), Util::findID( "game/hub/maps/hub.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "Scene" ), Util::findID( "game/maps/hub/hub.scene.xml" ) );
     SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/pbr_lit.hlsl" ) );
     SW_EXPECT_EQUAL( string( "Shader" ), Util::findID( "engine/shaders/common.hlsli" ) );
     SW_EXPECT_EQUAL( string( "Audio" ), Util::findID( "common/sounds/hit.ogg" ) );
@@ -51,11 +51,11 @@ SW_TEST_CASE( BuiltinAssetTypesTest, OutfitAtlasDefsBeatTheDataRuleOnlyUnderThei
 {
     using Util          = BuiltinAssetTypesTestUtil;
     const string meshID = Util::findID( "common/models/rock.mesh" );
-    SW_EXPECT_EQUAL( meshID, Util::findID( "raw/game/x/outfitatlases/knight.outfitatlas.xml" ) );
-    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "raw/game/x/outfitatlases/knight.outfitatlas.xml" )._pfnImportBatch != nullptr );
+    SW_EXPECT_EQUAL( meshID, Util::findID( "raw/game/x/outfit_atlases/knight.outfitatlas.xml" ) );
+    SW_EXPECT_TRUE( EditorAssetTypeRegistry::findReloadRoute( "raw/game/x/outfit_atlases/knight.outfitatlas.xml" )._pfnImportBatch != nullptr );
     SW_EXPECT_EQUAL( Util::findID( "game/x/data/knight.xml" ), Util::findID( "game/x/data/knight.outfitatlas.xml" ) );
     SW_EXPECT_FALSE( Util::findID( "game/x/data/knight.outfitatlas.xml" ) == meshID );
-    SW_EXPECT_EQUAL( Util::findID( "common/textures/rock.dds" ), Util::findID( "game/x/outfitatlases/knight/basecolor.dds" ) );
+    SW_EXPECT_EQUAL( Util::findID( "common/textures/rock.dds" ), Util::findID( "game/x/outfit_atlases/knight/basecolor.dds" ) );
 }
 
 /** @brief [BuiltinAssetTypesTest] `voice/` 의 음성은 오디오 종류로 남고 트랙 임포터가 다시 굽는다. 폴더 밖의 같은 소리는 임포터가 없다 */
@@ -79,7 +79,7 @@ SW_TEST_CASE( BuiltinAssetTypesTest, ActionsFollowTheKind )
         SW_REQUIRE_NOT_NULL( pActions );
         SW_EXPECT_TRUE( pActions->canPlaceInViewport() );
     }
-    for ( const string_view path : { string_view{ "game/hub/maps/hub.scene.xml" }, string_view{ "game/a/rock.material" } } )
+    for ( const string_view path : { string_view{ "game/maps/hub/hub.scene.xml" }, string_view{ "game/a/rock.material" } } )
     {
         const IEditorAssetTypeActions* pActions = EditorAssetTypeRegistry::findActionsForPath( path );
         SW_REQUIRE_NOT_NULL( pActions );

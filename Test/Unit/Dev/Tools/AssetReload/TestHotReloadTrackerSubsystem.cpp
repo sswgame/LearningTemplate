@@ -78,7 +78,7 @@ SW_TEST_CASE( HotReloadTrackerSubsystemTest, CapacityEvictsOldest )
 
 /**
  * @brief [HotReloadTrackerSubsystemTest] 묶음 리로드는 경로마다 가장 나쁜 결과 하나를 적는다 — 같은 파일의 변형 하나가 실패하면 다른 변형이 바이트가 같아도 그 파일은 낡았다
- * @details 결함: 셰이더 재컴파일이 변형마다 결과를 적어, 픽셀 셰이더의 실패 뒤에 바이트가 같은 정점 셰이더가 낡음을 풀었다(shaderreload 시나리오 Reload.StaleCount 0).
+ * @details 결함: 셰이더 재컴파일이 변형마다 결과를 적어, 픽셀 셰이더의 실패 뒤에 바이트가 같은 정점 셰이더가 낡음을 풀었다(shader_reload 시나리오 Reload.StaleCount 0).
  */
 SW_TEST_CASE( HotReloadTrackerSubsystemTest, BatchFoldsVariantsPerPath )
 {

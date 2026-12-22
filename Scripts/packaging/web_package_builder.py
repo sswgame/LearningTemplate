@@ -91,7 +91,7 @@ class WebPackageError(CommandError):
 def make_web_package(game: str, build_dir: Path, packs_dir: Path, out_dir: Path, project_root: Path, *, include_automation: bool) -> Path:
     """`outDir` 에 브라우저 폴더를 만든다. 산출물이 없으면 멈춘다(빠진 것을 둔 폴더는 기동하지 못한다).
 
-    @p include_automation 은 자동화 전용 팩(testbed)을 담을지다 — 배포 묶기는 거짓, 시나리오를 돌리는 개발 빌드 묶기(`web-package-check --scenario`)는 참.
+    @p include_automation 은 자동화 전용 팩(dev)을 담을지다 — 배포 묶기는 거짓, 시나리오를 돌리는 개발 빌드 묶기(`web-package-check --scenario`)는 참.
     """
     list_app_file = [build_dir / "Bin" / name for name in LIST_APP_FILE_NAME]
     list_missing = [str(path) for path in list_app_file if path.is_file() is False]

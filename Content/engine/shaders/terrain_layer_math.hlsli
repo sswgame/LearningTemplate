@@ -8,7 +8,7 @@
 #ifndef SW_ENGINE_TERRAINLAYERMATH_HLSLI
 #define SW_ENGINE_TERRAINLAYERMATH_HLSLI
 
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 #include "shader_shared.hlsli"
 
 #if defined( __cplusplus )

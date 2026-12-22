@@ -47,8 +47,8 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
     bool                 bGTAOFromPipeline     = false;
     bool                 bTableRequest         = false;
     bool                 bParticleFromReferrer = false; // 손 목록에 없는 원본은 글 에셋의 참조(6 단계)가 모으고, 참조한 에셋이 출처다
-    const vector<string> listGIPipeline{ "engine/pipeline/deferredpipeline_gi.xml" };
-    const vector<string> listDefaultAssets{ "engine/data/enginedefaultassets.xml" };
+    const vector<string> listGIPipeline{ "engine/pipeline/deferred_pipeline_gi.xml" };
+    const vector<string> listDefaultAssets{ "engine/data/engine.defaultassets.xml" };
     const auto           hasOrigin = []( const ShaderCookRequest& request, const vector<string>& listAsset )
     { return ContainerUtil::containsIf( request._listOrigin, [&listAsset]( const ShaderCookRequest::OriginAssets& pOrigin )
       { return *pOrigin == listAsset; } ); };
@@ -121,7 +121,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, EngineRequestsCarryOriginsAndCoverEverySha
 SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMaterialTessellation )
 {
     vector<ShaderCookRequest> listRequest;
-    const AbsolutePath        displacementRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "game/testbed/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     uint32 tessellatedVertexCount = 0;
     for ( const ShaderCookRequest& request : listRequest )
@@ -148,7 +148,7 @@ SW_TEST_CASE( ShaderCookCoverageTest, DisplacementRequestsSkipFormatsWithoutMate
 SW_TEST_CASE( ShaderCookCoverageTest, MaterialRequestsCarryTextureCount )
 {
     vector<ShaderCookRequest> listRequest;
-    const AbsolutePath        displacementRoot = engine::getSubsystem<AssetPaths>().getRootFolderPath().join( "game/testbed/materials/displacement" );
+    const AbsolutePath        displacementRoot = AssetPaths::joinContentPath( engine::getSubsystem<AssetPaths>().getRootFolderPath(), "dev/materials/displacement" );
     SW_REQUIRE_TRUE( ShaderCookRequestCollector::collectAllRequests( displacementRoot, listRequest ) );
     const auto isMaterialOrigin = []( const ShaderCookRequest::OriginAssets& pOrigin )
     { return ContainerUtil::containsIf( *pOrigin, []( const string& assetID ) { return StringUtil::endsWith( assetID, ".material" ); } ); };

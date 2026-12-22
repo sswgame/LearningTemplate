@@ -33,7 +33,7 @@ namespace sw
         const optional<FlagName> flag = find( name );
         if ( flag.has_value() )
             return *flag;
-        SW_LOG_ERROR_ID( "FlagRegistry.Undeclared", "%#: flag '%#' is not declared in the flag tables (<pack>/data/flags.xml) - declare it there or fix the spelling", sourceName, name );
+        SW_LOG_ERROR_ID( "FlagRegistry.Undeclared", "%#: flag '%#' is not declared in the flag tables (*.flags.xml) - declare it there or fix the spelling", sourceName, name );
         return unexpected( Error{ ErrorKind::NotFound, "the flag is not declared", name } );
     }
 

@@ -71,7 +71,7 @@ namespace sw::editor
                     if ( ImGui::GetCurrentContext()->OpenPopupStack.Size > 0 )
                         ImGui::ClosePopupToLevel( 0, false );
                     ImGui::ClearActiveID();
-                    // 탭 막대에서 고른 탭은 ImGui 가 id 로 기억해 패널을 새로 만들어도 남는다 — 앞 단계(netconditions)가 연 Profiler 의 Timeline 탭이
+                    // 탭 막대에서 고른 탭은 ImGui 가 id 로 기억해 패널을 새로 만들어도 남는다 — 앞 단계(net_conditions)가 연 Profiler 의 Timeline 탭이
                     // 다음 단계의 프레임 그래프를 가렸다. 새 프로세스처럼 비운다(도킹 노드의 탭 막대는 노드가 가져 기본 배치가 다시 세운다).
                     ImGui::GetCurrentContext()->TabBars.Clear();
                     // 떠 있는 창(도구 창)은 ImGui 가 위치 · 크기를 기억해 `FirstUseEver` 가 다시 오지 않는다 - 앞 단계가 큰 창(1920x1080)에서 연 Render Targets 가
@@ -84,7 +84,7 @@ namespace sw::editor
                     }
                 }
                 // 문서 포커스 · 선택 · 기즈모 · 뷰 타깃 · 상태 저장소(열린 테마 대화상자 · 앞 단계의 파일 잠금)까지 하위 객체가 스스로 되돌린다. 패널은 그 뒤에 새로 만든다 —
-                // 문서 패널은 열 때 지금 포커스를 받는다(앞 단계의 abilities.xml 을 다음 단계의 카탈로그 패널이 열었다).
+                // 문서 패널은 열 때 지금 포커스를 받는다(앞 단계의 *.abilities.xml 을 다음 단계의 카탈로그 패널이 열었다).
                 EditorSubsystem::resetAllToFreshEditor( *pScope );
                 EditorSaveFileLock::releaseStaleLocks(); // 죽은 앞 프로세스가 장부에 남긴 잠금 — 상태 소멸자가 돌지 못한 몫이다
                 (void)editor::getSubsystem<EditorPanelRegistrySubsystem>().resetAllPanels();

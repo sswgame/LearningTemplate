@@ -25,21 +25,21 @@ namespace
 {
     struct PackSceneChunkPlanTestUtil
     {
-        static constexpr const utf8* kSceneA = "game/hub/maps/alpha.scene.xml";
-        static constexpr const utf8* kSceneB = "game/hub/maps/beta.scene.xml";
+        static constexpr const utf8* kSceneA = "game/maps/hub/alpha.scene.xml";
+        static constexpr const utf8* kSceneB = "game/maps/hub/beta.scene.xml";
 
         /** @brief 두 씬 — 각자만 쓰는 에셋, 둘 다 쓰는 에셋, 기동 필수(엔진 셰이더)를 함께 쓴다. */
         static vector<PackSceneReach> makeScenes()
         {
             vector<PackSceneReach> listScene( 2 );
             listScene[0]._sceneID       = kSceneA;
-            listScene[0]._uniqueReached = { kSceneA, "game/testbed/textures/alpha.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
+            listScene[0]._uniqueReached = { kSceneA, "dev/textures/alpha.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
             listScene[1]._sceneID       = kSceneB;
-            listScene[1]._uniqueReached = { kSceneB, "game/testbed/textures/beta.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
+            listScene[1]._uniqueReached = { kSceneB, "dev/textures/beta.dds", "common/meshes/rock.mesh", "engine/shaders/pbr.hlsl" };
             return listScene;
         }
 
-        static unordered_set<string> makeStartup() { return { "engine/shaders/pbr.hlsl", "game/hub/data/gamesettings.xml" }; }
+        static unordered_set<string> makeStartup() { return { "engine/shaders/pbr.hlsl", "game/data/hub/hub.gamesettings.xml" }; }
 
         /** @brief 계획에서 에셋의 청크입니다(계획 밖이면 `-`). */
         static string findChunk( const PackSceneChunkPlan& plan, const string& assetID )
@@ -91,15 +91,15 @@ SW_TEST_CASE( PackSceneChunkPlanTest, PlanIsDeterministicAndSeparatesSharedAsset
 
     const string chunkA = PackSceneChunkPlan::makeSceneChunkName( Util::kSceneA );
     SW_EXPECT_EQUAL( string( "scene_hub_alpha" ), chunkA );
-    SW_EXPECT_EQUAL( chunkA, Util::findChunk( *plan, "game/testbed/textures/alpha.dds" ) );
+    SW_EXPECT_EQUAL( chunkA, Util::findChunk( *plan, "dev/textures/alpha.dds" ) );
     SW_EXPECT_EQUAL( chunkA, Util::findChunk( *plan, Util::kSceneA ) );
     SW_EXPECT_EQUAL( string( PackSceneChunkPlan::kSharedChunk ), Util::findChunk( *plan, "common/meshes/rock.mesh" ) );
     SW_EXPECT_EQUAL( string( "-" ), Util::findChunk( *plan, "engine/shaders/pbr.hlsl" ) ); // 기동 필수
 
     // 파일 이름에 쓸 수 없는 글자를 `_` 로 바꾸면 같은 이름이 되는 두 씬 — 섞이지 않게 쿠킹을 멈춘다.
     vector<PackSceneReach> listClash( 2 );
-    listClash[0]._sceneID = "game/hub/maps/a-b.scene.xml";
-    listClash[1]._sceneID = "game/hub/maps/a_b.scene.xml";
+    listClash[0]._sceneID = "game/maps/hub/a-b.scene.xml";
+    listClash[1]._sceneID = "game/maps/hub/a_b.scene.xml";
     SW_EXPECT_FALSE( PackSceneChunkPlan::plan( Util::makeStartup(), listClash ).has_value() );
 }
 
@@ -127,14 +127,14 @@ SW_TEST_CASE( PackSceneChunkPlanTest, UncoveredAssetsAreReported )
 
     // 알파만 쓰는 텍스처가 베타의 청크에 놓였다(잘못 놓음) · 공유 메시가 팩에서 빠졌다.
     unordered_map<string, string> mapWrong      = mapPlaced;
-    mapWrong["game/testbed/textures/alpha.dds"] = "scene_hub_beta";
+    mapWrong["dev/textures/alpha.dds"] = "scene_hub_beta";
     mapWrong.erase( "common/meshes/rock.mesh" );
     const vector<PackChunkIssue> listIssue = PackSceneChunkPlan::findUncovered( listScene, mapWrong, listSceneChunks );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listIssue.size() ); // 알파의 텍스처, 두 씬의 메시
     SW_EXPECT_EQUAL( string( Util::kSceneA ), listIssue[0]._sceneID );
     SW_EXPECT_EQUAL( string( "common/meshes/rock.mesh" ), listIssue[0]._assetID );
     SW_EXPECT_TRUE( listIssue[0]._chunk.empty() );
-    SW_EXPECT_EQUAL( string( "game/testbed/textures/alpha.dds" ), listIssue[1]._assetID );
+    SW_EXPECT_EQUAL( string( "dev/textures/alpha.dds" ), listIssue[1]._assetID );
     SW_EXPECT_EQUAL( string( "scene_hub_beta" ), listIssue[1]._chunk );
 }
 
@@ -199,10 +199,10 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     PackDigest indexDigest;
     indexDigest._arrByte[1] = 0x34;
     PackChunkManifest gameManifest;
-    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game_hub.scene_hub_alpha", { { "game_hub.scene_hub_alpha.0.pack", 4096, digest, indexDigest } } }, "test" ) );
+    SW_REQUIRE_TRUE( gameManifest.addChunk( PackChunkFiles{ "game.scene_hub_alpha", { { "game.scene_hub_alpha.0.pack", 4096, digest, indexDigest } } }, "test" ) );
     SW_REQUIRE_TRUE( gameManifest.addScene( PackSceneEntry{
-                                                "game/hub/maps/alpha.scene.xml",
-                                                { "common.shared", "game_hub.scene_hub_alpha" }
+                                                "game/maps/hub/alpha.scene.xml",
+                                                { "common.shared", "game.scene_hub_alpha" }
     },
                                             "test" ) );
     PackChunkManifest commonManifest;
@@ -223,18 +223,18 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
 
     SW_EXPECT_LOG( "PackChunkManifest.UnknownChunk" ); // 공용 목록을 합치기 전에는 `common.shared` 를 모른다
     vector<PackChunkPackFile> listPack;
-    SW_EXPECT_FALSE( read.appendScenePackFiles( "game/hub/maps/alpha.scene.xml", listPack ) );
+    SW_EXPECT_FALSE( read.appendScenePackFiles( "game/maps/hub/alpha.scene.xml", listPack ) );
 
     SW_REQUIRE_TRUE( read.merge( commonManifest, "common" ) );
     SW_EXPECT_TRUE( read.findPackFile( "COMMON.SHARED.0.PACK" ) != nullptr );
     SW_EXPECT_TRUE( read.findPackFile( "common.pack" ) == nullptr );
     listPack.clear();
-    SW_EXPECT_TRUE( read.appendScenePackFiles( "Game/Hub/Maps/Alpha.scene.xml", listPack ) );
+    SW_EXPECT_TRUE( read.appendScenePackFiles( "Game/Maps/Hub/Alpha.scene.xml", listPack ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listPack.size() );
     SW_EXPECT_EQUAL( string( "common.shared.0.pack" ), listPack[0]._fileName );
-    SW_EXPECT_EQUAL( string( "game_hub.scene_hub_alpha.0.pack" ), listPack[1]._fileName );
+    SW_EXPECT_EQUAL( string( "game.scene_hub_alpha.0.pack" ), listPack[1]._fileName );
     listPack.clear();
-    SW_EXPECT_TRUE( read.appendScenePackFiles( "game/testbed/maps/editortest.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
+    SW_EXPECT_TRUE( read.appendScenePackFiles( "dev/maps/editor_test.scene.xml", listPack ) ); // 기동 필수 씬 — 목록에 없다
     SW_EXPECT_TRUE( listPack.empty() );
 
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateChunk" );
@@ -243,7 +243,7 @@ SW_TEST_CASE( PackSceneChunkPlanTest, ManifestRoundTripsAndNamesScenePacks )
     // 겹친 씬 하나로 합치기가 지면 새 청크도 들지 않는다(전부 아니면 없음).
     PackChunkManifest partialManifest;
     SW_REQUIRE_TRUE( partialManifest.addChunk( PackChunkFiles{ "common.extra", { { "common.extra.0.pack" } } }, "test" ) );
-    SW_REQUIRE_TRUE( partialManifest.addScene( PackSceneEntry{ "game/hub/maps/alpha.scene.xml", {} }, "test" ) );
+    SW_REQUIRE_TRUE( partialManifest.addScene( PackSceneEntry{ "game/maps/hub/alpha.scene.xml", {} }, "test" ) );
     SW_EXPECT_LOG( "PackChunkManifest.DuplicateScene" );
     SW_EXPECT_FALSE( read.merge( partialManifest, "partial" ) );
     SW_EXPECT_EQUAL( size_t{ 2 }, read.getChunks().size() );

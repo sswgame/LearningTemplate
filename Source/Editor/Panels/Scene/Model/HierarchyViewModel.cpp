@@ -85,7 +85,7 @@ namespace sw::editor
 
             /**
              * @brief 오브젝트 행의 글(아이콘 · 이름 · ID)과 범주 배지를 따로 만듭니다. 배지는 행 글에 넣지 않고 창이 그린 뒤 회색으로 얹는다 — 이름과 같은 색 · 같은 글에 붙여
-             *        좁은 하이어라키에서 이름 뒤가 "[Rendering 3" 처럼 잘리고 이름과 구분되지 않았다(uiaudit 00, 언리얼 Outliner 는 종류를 회색 열로 둔다).
+             *        좁은 하이어라키에서 이름 뒤가 "[Rendering 3" 처럼 잘리고 이름과 구분되지 않았다(ui_audit 00, 언리얼 Outliner 는 종류를 회색 열로 둔다).
              */
             static void buildObjectLabel( const GameObject& object, HierarchyRowEntry& outEntry )
             {

@@ -99,7 +99,7 @@ namespace sw
         [[nodiscard]] static vector<ShaderCookRequest> selectSample( const vector<ShaderCookRequest>& listRequest, const vector<ShaderCookSampleAxis>& listAxis );
 
         /**
-         * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(enginedefaultassets.xml)를 바탕으로
+         * @brief 렌더 파이프라인 에셋(pipeline XML)과 엔진 기동 데이터(*.defaultassets.xml)를 바탕으로
          *        게임 런타임에 실제로 필요한 셰이더와 퍼뮤테이션만 @p listTargetFormat 의 바이너리로 한꺼번에 쿠킹합니다.
          * @param cookedDir 쿠킹 출력의 루트(`--cooked-dir`). 바이너리는 `<여기>/<domain>/shaders/bin/<rhi>` 에 쓴다 — 씬 · 프리팹 쿠킹본과 같은 스테이징이고, 팩 쿠커가 거기서 담는다
          * @param contentRoot 콘텐츠 루트 디렉터리(비어 있으면 AssetPaths 기준으로 자동 탐색)
@@ -123,7 +123,7 @@ namespace sw
         [[nodiscard]] static bool cookShadersForPack( const AbsolutePath& cookedDir, RHIBackend targetFormat, const unordered_set<string>& uniqueReachedAsset,
                                                       PackShaderBinaryMap& outMapBinaryOrigin, vector<string>& outListProblem );
 
-        /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game/<팩>`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
+        /** @brief 요청 @p listRequest 가 쿠킹하는 도메인(`engine` · `game`)을 처음 나온 순서로 모읍니다. `shaders` 폴더 칸이 없는 요청은 쿠킹도 실패하므로 여기서는 건너뜁니다. */
         static void collectCookedDomains( const vector<ShaderCookRequest>& listRequest, vector<string>& outListDomain );
         /**
          * @brief 이 콘텐츠 트리의 요청이 굽는 도메인마다 쿠킹 스테이징(@p cookedDir)의 @p listTargetFormat 바이너리가 소스와 맞는지 판정해 문제를 @p outListProblem 에 적습니다.

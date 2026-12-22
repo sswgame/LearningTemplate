@@ -33,8 +33,8 @@ namespace
         static optional<PackWriteResult> writeSignedPack( const AbsolutePath& packPath, INetSecurityProvider& provider )
         {
             vector<std::pair<string, vector<uint8>>> listEntry;
-            listEntry.emplace_back( "game/test/data/a.xml", vector<uint8>( 3000, uint8{ 'a' } ) );
-            listEntry.emplace_back( "game/test/data/b.xml", vector<uint8>( 2 * PackTestUtil::kBlockSize + 9, uint8{ 'b' } ) );
+            listEntry.emplace_back( "game/data/test/a.xml", vector<uint8>( 3000, uint8{ 'a' } ) );
+            listEntry.emplace_back( "game/data/test/b.xml", vector<uint8>( 2 * PackTestUtil::kBlockSize + 9, uint8{ 'b' } ) );
             VectorUtil::sort( listEntry, []( const std::pair<string, vector<uint8>>& left, const std::pair<string, vector<uint8>>& right )
             { return PackStreamWriter::makePathHash( left.first ) < PackStreamWriter::makePathHash( right.first ); } );
             PackWriterDesc desc   = PackTestUtil::makeDesc( "" );
@@ -98,7 +98,7 @@ SW_TEST_CASE( PackPatchTest, TamperedIndexFailsAtMount )
 
     // 서명하지 않은 쓰기의 팩(블록 해시 표 없음)은 색인 요약이 맞아도 신뢰로 열지 않는다.
     SW_REQUIRE_TRUE( PackTestUtil::writeTextPack( packPath, "", {
-                                                                    { "game/test/data/a.xml", "a" }
+                                                                    { "game/data/test/a.xml", "a" }
     } ) );
     vector<uint8> fileBytes;
     SW_REQUIRE_TRUE( FileUtil::readFile( packPath, fileBytes ).has_value() );
@@ -129,7 +129,7 @@ SW_TEST_CASE( PackPatchTest, TamperedPayloadBlockFailsAtRead )
     string        tamperedPath;
     string        intactPath;
     PackFileEntry entry;
-    for ( const string& path : { string( "game/test/data/a.xml" ), string( "game/test/data/b.xml" ) } )
+    for ( const string& path : { string( "game/data/test/a.xml" ), string( "game/data/test/b.xml" ) } )
     {
         SW_REQUIRE_TRUE( reader.getFileEntry( path, entry ) );
         ( entry._dataOffset == 0 ? tamperedPath : intactPath ) = path;
@@ -188,9 +188,9 @@ SW_TEST_CASE( PackPatchTest, SignedChannelMountsChunkPacksByIndexDigest )
         PackManager packs;
         SW_REQUIRE_TRUE( packs.mountPackFolder( scan ).has_value() );
         SW_REQUIRE_TRUE( packs.setPatchTrust( PackPatchTrust{ provider, NetPublicKey{} } ) );
-        SW_EXPECT_FALSE( packs.hasFile( "game/test/data/b.xml" ) ); // 미룬 청크는 기동 때 붙지 않는다
+        SW_EXPECT_FALSE( packs.hasFile( "game/data/test/b.xml" ) ); // 미룬 청크는 기동 때 붙지 않는다
         SW_EXPECT_TRUE( packs.mountChunkPack( chunkName ) );
-        SW_EXPECT_TRUE( packs.hasFile( "game/test/data/b.xml" ) );
+        SW_EXPECT_TRUE( packs.hasFile( "game/data/test/b.xml" ) );
         SW_EXPECT_LOG( "PackManager.ChunkPackNotListed" );
         SW_EXPECT_FALSE( packs.mountChunkPack( "game_test.other.0.pack" ) );
     }
@@ -230,10 +230,10 @@ SW_TEST_CASE( PackPatchTest, RetiredProviderRefusesSignedReads )
         SW_REQUIRE_TRUE( written.has_value() && written->_indexDigest.has_value() );
         const PackIndexTrust trust{ provider, *written->_indexDigest };
         SW_REQUIRE_TRUE( packs.mountPatchPack( packPath, 100, {}, &trust ) );
-        SW_EXPECT_TRUE( packs.readFile( "game/test/data/a.xml", ByteRange::whole(), bytes ) );
+        SW_EXPECT_TRUE( packs.readFile( "game/data/test/a.xml", ByteRange::whole(), bytes ) );
         provider.retire();
     }
-    SW_EXPECT_FALSE( packs.readFile( "game/test/data/a.xml", ByteRange::whole(), bytes ) );
+    SW_EXPECT_FALSE( packs.readFile( "game/data/test/a.xml", ByteRange::whole(), bytes ) );
     packs.unmountAll();
     SW_EXPECT_TRUE( FileUtil::removeFile( packPath ).has_value() );
 }
@@ -268,7 +268,7 @@ SW_TEST_CASE( PackPatchTest, AsyncReadPlannedBeforeReleaseSeesTheRelease )
     UniqueLock<mutex> latchLock{ latch };
     bool              bFirstSucceeded  = false;
     bool              bSecondSucceeded = true;
-    const uint64      pathHash         = PackStreamWriter::makePathHash( "game/test/data/a.xml" );
+    const uint64      pathHash         = PackStreamWriter::makePathHash( "game/data/test/a.xml" );
     AsyncReadHandle   first            = blocker.readAsync( io, pathHash, ByteRange::whole(), Priority::Normal,
                                                            SW_DELEGATE_LAMBDA( AssetReadCompleteDelegate, [&latch, &bFirstSucceeded]( bool bSuccess, vector<uint8>& )
     {
@@ -337,7 +337,7 @@ SW_TEST_CASE( PackPatchTest, PatchOverTwoGiBIsAccepted )
     provider._bHashOk                = SW_TRUE;
     const AbsolutePath packPath      = test::makeScratchPath( "patch_big.pack" );
     const uint64       payloadOffset = 5ull * constant::memory::kBytesPerGigabyte / 2; // 2.5 GiB
-    const string       entryPath     = "game/test/data/far.xml";
+    const string       entryPath     = "game/data/test/far.xml";
     const string       payload       = "far away";
     const uint32       payloadSize   = static_cast<uint32>( payload.size() );
     const uint8*       pPayload      = reinterpret_cast<const uint8*>( payload.data() );

@@ -6,13 +6,13 @@
  *          - 마스크 `_surface<채널>Mask`: 부품 UV 공간의 도장(R 채널). 마스크가 있는 채널(흙 · 피 · 상처 · 찢김)은 마스크가 자리를 정하고 스칼라가 0 이면 마스크를 읽지 않는다.
  *            마스크를 올리지 않은 인스턴스(표면 상태가 없는 캐릭터)나 bindless 에뮬 백엔드(DX11/GL)는 텍스처가 흰색으로 읽히므로, 스칼라가 0 이면 효과가 없게 스칼라로 문을 건다.
  *          영역 벡터(`_surfaceRegion<영역>Chunk<덩어리>`)는 읽지 않는다 — 부위별로 다르게 그리는 자리는 마스크의 도장(맞은 UV 자리)이 정한다. 영역 번호를 정점으로 싣는 칸은 두지 않았다.
- *          채널 이름은 `engine/character/default.surfacechannels.xml` 의 `Wet · Dirt · Blood · Wound · Tear` 다. 다른 채널을 쓰려면 이 구조체와 `surfacelit.material` 에 같은 이름을 더한다.
+ *          채널 이름은 `engine/character/default.surfacechannels.xml` 의 `Wet · Dirt · Blood · Wound · Tear` 다. 다른 채널을 쓰려면 이 구조체와 `surface_lit.material` 에 같은 이름을 더한다.
  *          찢김(Tear)은 알파 컷(`MATERIAL_ALPHA_CUTOFF` — 머티리얼이 늘 켠다)으로 구멍을 낸다. 깊이 · 그림자 패스도 같은 표면 훅을 읽으므로 구멍으로 그림자가 샌다.
  *          알베도 · 거칠기 · 금속도 · 조명은 forward_lit.hlsl 과 같은 식이다(디퍼드 조명 패스와 같은 함수를 쓴다).
  */
 #include "lighting.hlsli"
 
-// surfacelit.material 의 프로퍼티 순서 · 타입과 1:1 이다.
+// surface_lit.material 의 프로퍼티 순서 · 타입과 1:1 이다.
 SW_MATERIAL_BEGIN
 {
     float4 _color;
@@ -47,10 +47,10 @@ SW_MATERIAL_END
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
-#include "material_shader.hlsli"
+#include "material/material_shader.hlsli"
 #include "normal_map.hlsli"
 // 젖음 · 흙의 값은 환경 · 지형 셰이더와 한 벌이다(SurfaceFunction::applyWetness · kDirtColor · kDirtRoughness) — 같은 비에 젖은 몸과 땅이 같은 정도로 어두워진다.
-#include "material_functions.hlsli"
+#include "material/material_functions.hlsli"
 
 static const float3 kBloodColor         = float3( 0.30f, 0.01f, 0.01f );
 static const float  kBloodRoughness     = 0.25f;
@@ -122,4 +122,4 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

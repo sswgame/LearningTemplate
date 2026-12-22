@@ -474,7 +474,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, NetFlowsAreWrittenAsBoundFlowEvents )
 
 /**
  * @brief [ProfilerTraceExportTest] 종료 저장은 프레임을 한 번도 돌지 않은 프로세스도 기동 사건을 저장한다
- * @details 멀티 프로세스 재생의 클라이언트가 접속 직후 멈추면 프레임 표시가 둘이 안 돼 저장하지 못했다(editor.netplay 흔들림).
+ * @details 멀티 프로세스 재생의 클라이언트가 접속 직후 멈추면 프레임 표시가 둘이 안 돼 저장하지 못했다(editor.net_play 흔들림).
  *          시작이 기동을, 끝이 종료를 표시해 구간이 늘 있다.
  */
 SW_TEST_CASE( ProfilerTraceExportTest, ExitCaptureSavesWithoutAnyFrame )

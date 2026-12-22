@@ -12,7 +12,7 @@
  */
 #include "lighting.hlsli"
 
-// pbrmaterial.material 의 프로퍼티 순서 · 타입과 1:1 이다(머티리얼 패커는 리플렉션 오프셋으로 채운다).
+// pbr_material.material 의 프로퍼티 순서 · 타입과 1:1 이다(머티리얼 패커는 리플렉션 오프셋으로 채운다).
 SW_MATERIAL_BEGIN
 {
     float4 _color;
@@ -53,8 +53,8 @@ SW_MATERIAL_END
 #if !defined( SW_PASS_SHADOW ) && !defined( SW_PASS_DEPTH_PREPASS )
     #define SW_MATERIAL_USES_TANGENT
 #endif
-#include "material_functions.hlsli"
-#include "material_shader.hlsli"
+#include "material/material_functions.hlsli"
+#include "material/material_shader.hlsli"
 #include "normal_map.hlsli"
 
 /**
@@ -120,4 +120,4 @@ MaterialSurface computeMaterialSurface( PixelContext context )
     return surface;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

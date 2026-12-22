@@ -55,8 +55,8 @@ SW_TEST_CASE( ViewRectConstantsTest, PartialRectScalesAndKeepsPreviousScale )
 /** @brief [ViewRectConstantsTest] 셰이더 계약: PassCB 가 C++ 이 채우는 이름(`engineConstantNames`)으로 두 상수를 float4 로 선언하고, PassTexture 가 UV 를 바꾼다. */
 SW_TEST_CASE( ViewRectConstantsTest, PassBufferDeclaresViewRectConstants )
 {
-    const string bindingText = test::EngineShaderText::read( "binding.hlsli" );
-    const string textureText = test::EngineShaderText::read( "binding_texture.hlsli" );
+    const string bindingText = test::EngineShaderText::read( "binding/binding.hlsli" );
+    const string textureText = test::EngineShaderText::read( "binding/binding_texture.hlsli" );
     SW_REQUIRE_FALSE( bindingText.empty() || textureText.empty() );
 
     const EngineConstantNames&              names = engineConstantNames();

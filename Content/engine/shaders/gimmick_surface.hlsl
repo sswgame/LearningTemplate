@@ -2,7 +2,7 @@
  * @file gimmick_surface.hlsl
  * @brief 장치 표면의 마스터 셰이더 — 상호작용 강조, 네온, 켜진 화면, 용암, 얼음(불투명), 홀로그램 · 역장(반투명), 녹아 사라짐 · 나타남(알파 컷오프).
  * @details 효과 종류(`_effect`)는 머티리얼 값 분기다(environment_surface.hlsl 의 무늬와 같은 까닭 — 프리셋마다 셰이더가 늘지 않는다). 렌더 상태가 다른 셋은 부모가 셋이다:
- *          gimmicksurface.material(불투명) · gimmicksurface_translucent.material(반투명, MATERIAL_BLEND_TRANSLUCENT) · gimmicksurface_dissolve.material(alphaMode Mask).
+ *          gimmick_surface.material(불투명) · gimmick_surface_translucent.material(반투명, MATERIAL_BLEND_TRANSLUCENT) · gimmick_surface_dissolve.material(alphaMode Mask).
  *          자체 발광은 `SW_MATERIAL_EMISSIVE` 훅으로 더한다 — 디퍼드는 G버퍼 패스가 장면 색에 쓴다(표면 모델 Emissive).
  *          표면 훅과 발광 훅이 같은 평가(`evaluateGimmick`)를 부른다(material_graph_main.hlsli 와 같은 모양 — 인라인 뒤 컴파일러가 겹친 식을 합친다).
  *          외곽선은 이 셰이더가 아니라 하이라이트 컴포넌트의 외곽선 패스(post_outline · highlight_outline)가 그린다 — 강조 프리셋은 그 위의 테두리 맥동만 낸다
@@ -11,7 +11,7 @@
  */
 #include "lighting.hlsli"
 
-// 효과 종류(`_effect`) — gimmicksurface.material 의 표와 같다.
+// 효과 종류(`_effect`) — gimmick_surface.material 의 표와 같다.
 static const float kEffectEmissive  = 0.0f;
 static const float kEffectHighlight = 1.0f;
 static const float kEffectDissolve  = 2.0f;
@@ -25,7 +25,7 @@ static const uint  kGimmickSeed       = 13u;
 static const float kIceSparkleDensity = 80.0f;
 static const float kIceSparkle        = 0.03f;
 
-// gimmicksurface.material 의 프로퍼티와 이름 · 타입이 같다.
+// gimmick_surface.material 의 프로퍼티와 이름 · 타입이 같다.
 SW_MATERIAL_BEGIN
 {
     float4 _baseColor;     // 밑 색, a 는 반투명 부모의 알파
@@ -50,8 +50,8 @@ SW_MATERIAL_END
 #define SW_MATERIAL_DEFAULT_LIGHTING
 #define SW_MATERIAL_DEFAULT_VARYINGS
 #define SW_MATERIAL_EMISSIVE
-#include "material_functions.hlsli"
-#include "material_shader.hlsli"
+#include "material/material_functions.hlsli"
+#include "material/material_shader.hlsli"
 
 /** @brief 장치 한 점의 결과 — 표면 값과 자체 발광. */
 struct GimmickResult
@@ -172,4 +172,4 @@ float3 computeMaterialEmissive( PixelContext context )
     return evaluateGimmick( context )._emissive;
 }
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

@@ -9,7 +9,7 @@
 어두운 쪽에서 원본과 최대 7.8/255 갈라지고, sRGB 텍스처로 읽으면 8 비트 반올림(0.5/255)만 남는다.
 `--dds` 는 남의 LUT(Tony McMapface 의 48³ RGB9E5 3D DDS)를 같은 띠로 옮긴다. 그 결과물의 라이선스 고지는 Content/common/credits.md 에 있다.
 
-  py -3 -m Scripts bake-tone-lut --curve agx --out Content_Raw/game/testbed/textures/postprocess/lut_tone_agx.png
+  py -3 -m Scripts bake-tone-lut --curve agx --out Content_Raw/dev/textures/post_process/lut_tone_agx.png
   py -3 -m Scripts bake-tone-lut --dds <받은 폴더>/tony_mc_mapface.dds --out Content_Raw/common/textures/tonymcmapface/lut_tone_tonymcmapface.png
 """
 

@@ -21,7 +21,7 @@ SW_REGISTER_ARGUMENT( CheckMaterialGraphs, false, "check-material-graphs" )
 // 씬과 프리팹을 바이너리(SCN1, PFB2)로 쿠킹하고 끝낸다(VAT · 내비메시 포함). 쓸 폴더는 `-cooked-dir=<폴더>` 다
 SW_REGISTER_ARGUMENT( CookScenes, false, "cook-scenes" )
 
-// 팩(engine · common · game_<팩>.pack)을 `-pack-dir=<폴더>` 에 굽고 끝낸다. 스테이징(`-cooked-dir`)의 쿠킹 산출물을 함께 담는다. 게임 팩은 `Content/game/` 아래 모두다
+// 팩(engine · common · game · dev.pack)을 `-pack-dir=<폴더>` 에 굽고 끝낸다. 스테이징(`-cooked-dir`)의 쿠킹 산출물을 함께 담는다. 게임 팩은 `Content/game/` 하나다
 SW_REGISTER_ARGUMENT( CookPacks, false, "cook-packs" )
 
 // 씬 쿠킹(`-cook-scenes`)과 팩 쿠킹(`-cook-packs`)을 차례로 하고 끝낸다 — 빌드의 CookAssets 타깃과 배포 패키징이 부른다

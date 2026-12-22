@@ -76,9 +76,7 @@ namespace
         {
             for ( const PackEntryCatalog& rule : rules._listEntryCatalog )
             {
-                StringBuilder<constant::buffer::kMax256> suffix;
-                suffix.appendFormat( "/%#", rule._path );
-                if ( StringUtil::endsWith( relativePath, suffix.view() ) )
+                if ( StringUtil::endsWith( relativePath, rule._suffix ) )
                     return &rule;
             }
             return nullptr;
@@ -208,7 +206,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
 
     const AbsolutePath   contentRoot = ProcessRoots::get()._content;
     vector<AbsolutePath> listFile;
-    SW_REQUIRE_TRUE( FileUtil::collectFiles( contentRoot, "", listFile, ScanDepth::Recursive ) );
+    SW_REQUIRE_TRUE( AssetPaths::collectContentFiles( contentRoot, "", listFile ) );
 
     // 카탈로그 줄마다 항목 id 를 모은다.
     unordered_set<string> uniqueID;
@@ -217,10 +215,8 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
         uint32 entryCount = 0;
         for ( const AbsolutePath& file : listFile )
         {
-            const AbsolutePath                       normalized = file;
-            StringBuilder<constant::buffer::kMax256> suffix;
-            suffix.appendFormat( "/%#", rule._path );
-            if ( StringUtil::endsWith( normalized.str(), suffix.view() ) == false )
+            const AbsolutePath normalized = file;
+            if ( StringUtil::endsWith( normalized.str(), rule._suffix ) == false )
                 continue;
             string      text;
             XMLDocument doc;
@@ -237,7 +233,7 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
             }
         }
         fixed_string<constant::buffer::kMax512> text;
-        formatTruncated( text, "the entry catalog row '%#' (%#, <%# %#>) found no entry - the cook would select nothing from it", rule._kind, rule._path, rule._entryElement,
+        formatTruncated( text, "the entry catalog row '%#' (%#, <%# %#>) found no entry - the cook would select nothing from it", rule._kind, rule._suffix, rule._entryElement,
                                     rule._idAttribute );
         SW_EXPECT_TRUE_MSG( entryCount > 0u, text );
     }
@@ -280,19 +276,17 @@ SW_TEST_CASE( PackEntryIDPropertiesTest, EveryFieldHoldingAnEntryIDIsListed )
     for ( const AbsolutePath& file : listFile )
     {
         const AbsolutePath normalized = file;
-        if ( StringUtil::endsWith( normalized.str(), ".xml" ) == false || StringUtil::startsWith( normalized.str(), contentRoot.str() ) == false )
+        if ( StringUtil::endsWith( normalized.str(), ".xml" ) == false )
             continue;
-        string_view relativePath = string_view( normalized.str() ).substr( contentRoot.str().size() );
-        if ( relativePath.empty() == false && relativePath.front() == '/' )
-            relativePath.remove_prefix( 1 );
-        if ( Util::isSkipped( relativePath ) )
+        const string relativePath = AssetPaths::toContentAssetID( contentRoot, normalized.str() );
+        if ( relativePath.empty() || Util::isSkipped( relativePath ) )
             continue;
         string      text;
         XMLDocument doc;
         const bool  bDocumentRead = FileUtil::readTextFile( normalized, text ).has_value() && doc.parse( text, normalized.str() );
         if ( bDocumentRead == false )
             continue; // 읽지 못하는 글은 런타임 검증의 몫이다
-        scan._relativePath = string( relativePath );
+        scan._relativePath = relativePath;
         scan._pRule        = Util::findRule( rules, relativePath );
         scan.collectCatalogKeys( doc.getRoot() );
         scan.traverse( doc.getRoot(), {}, string_view::npos, string_view::npos, false, true );

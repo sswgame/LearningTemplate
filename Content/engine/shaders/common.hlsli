@@ -17,7 +17,7 @@
 #ifndef SW_ENGINE_COMMON_HLSLI
 #define SW_ENGINE_COMMON_HLSLI
 
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 #include "shader_shared.hlsli" // 원주율 상수(kPi · kTwoPi · kHalfPi · kInvPi)
 
 // 토큰 붙이기(##)는 인자를 매크로 확장하기 **전에** 붙인다. 한 겹으로는 register( SW_CAT( t, slot ) ) 에 리터럴만 넘길 수

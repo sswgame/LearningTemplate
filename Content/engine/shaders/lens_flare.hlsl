@@ -14,7 +14,7 @@
 #elif MATERIAL_TEXTURE_COUNT != 1
     #error "MATERIAL_TEXTURE_COUNT from the compile defines differs from this shader's material texture slots"
 #endif
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "lens_flare_sprite.hlsli"
 
 SW_DECLARE_STRUCTURED_BUFFER( LensFlareSprite, g_LensFlareSprites, SW_SLOT_PASS_SRV );

@@ -2,7 +2,7 @@
  * @file SharedConditionsRunResult.cpp
  * @brief 공통 조건 · 동작의 개발 명령 `sharedconditions.run <폴더>` 와 감시 값 `SharedConditions.Flag` 입니다. 행동 트리 · 스케줄 · 대화를 한 플래그 표 위에서 차례로 돌립니다.
  * @details 폴더에는 `guard.bt.xml` · `watch.schedules.xml` · `report.dialogue.xml` 이 있다. 실행기는 합치지 않으므로 셋을 각자의 실행기로 돌리고, 문맥(플래그 칸)만 같이 넘긴다.
- *          시나리오 `game.testbed.sharedconditions` 가 쓴다 — 조건 · 동작이 실행기마다 따로면 앞 실행기가 쓴 값을 뒤 실행기가 읽지 못한다.
+ *          시나리오 `game.testbed.shared_conditions` 가 쓴다 — 조건 · 동작이 실행기마다 따로면 앞 실행기가 쓴 값을 뒤 실행기가 읽지 못한다.
  */
 #include "pch.h"
 
@@ -101,7 +101,7 @@ namespace sw
                 const optional<FlagName> reportFlag     = FlagRegistry::find( "reported" );
                 const bool               bFlagsDeclared = alarmFlag.has_value() && visitFlag.has_value() && reportFlag.has_value();
                 if ( bFlagsDeclared == false )
-                    return DevCommandFailure::make( "the flags alarm, visits and reported are not declared (see the folder's pack data/flags.xml)" );
+                    return DevCommandFailure::make( "the flags alarm, visits and reported are not declared (see the folder's pack *.flags.xml)" );
                 return DevCommandReply::okFormat( "alarm=%# visits=%# reported=%#", flags.getFlag( *alarmFlag ), flags.getFlag( *visitFlag ), flags.getFlag( *reportFlag ) );
             }
 
@@ -112,7 +112,7 @@ namespace sw
                 const optional<FlagName>               flag    = FlagRegistry::find( query._key );
                 if ( flag.has_value() == false )
                 {
-                    outValue.setText( "the key is not a declared flag (<pack>/data/flags.xml)" );
+                    outValue.setText( "the key is not a declared flag (*.flags.xml)" );
                     return false;
                 }
                 outValue.setNumber( pResult != nullptr ? static_cast<float64>( pResult->_flags.getFlag( *flag ) ) : 0.0 );

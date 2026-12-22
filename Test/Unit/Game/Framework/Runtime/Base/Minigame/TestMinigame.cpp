@@ -239,7 +239,7 @@ SW_TEST_CASE( MinigameTest, StackPushesAndPopsFromTheTop )
     SW_EXPECT_NULL( stack.findTop() );
 
     stack.push( MinigameFrame{ makeMinigame( "board", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveLock );
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/board.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/board.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
     SW_EXPECT_EQUAL( 2u, stack.getDepth() );
     SW_REQUIRE_NOT_NULL( stack.findTop() );
     SW_EXPECT_TRUE( stack.findTop()->_definition._name == hashed_string( "cardtable" ) );
@@ -321,7 +321,7 @@ SW_TEST_CASE( MinigameTest, SwitchKeepsTheReturnPoint )
 {
     SaveLock      saveLock;
     MinigameStack stack;
-    pushBlockingFrame( stack, saveLock, "round1", "game/test/maps/board.scene.xml" );
+    pushBlockingFrame( stack, saveLock, "round1", "game/maps/test/board.scene.xml" );
     MinigameFrame* const pTop = stack.findTop();
     SW_REQUIRE_NOT_NULL( pTop );
     pTop->_definition = makeMinigame( "round2", MinigameEntry::SceneSwitch ); // MinigameSubsystem::switchTo 가 하는 바꿈
@@ -330,7 +330,7 @@ SW_TEST_CASE( MinigameTest, SwitchKeepsTheReturnPoint )
     SW_EXPECT_TRUE( saveLock.isBlocked() ); // 새 정의는 저장을 허락하지만 들어올 때 세이브에 실을 봉투를 찍지 않았다
     const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &stack.findTop()->_returnPoint );
     SW_REQUIRE_NOT_NULL( pSuspended );
-    SW_EXPECT_EQUAL( string( "game/test/maps/board.scene.xml" ), pSuspended->_scenePath );
+    SW_EXPECT_EQUAL( string( "game/maps/test/board.scene.xml" ), pSuspended->_scenePath );
     SW_EXPECT_TRUE( stack.findTop()->_definition._name == hashed_string( "round2" ) );
 }
 
@@ -339,11 +339,11 @@ SW_TEST_CASE( MinigameTest, SaveLockIsHeldWhileABlockingFrameExists )
 {
     SaveLock      saveLock;
     MinigameStack stack;
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/town.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/town.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
     SW_EXPECT_FALSE( saveLock.isBlocked() );
-    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/test/maps/town.scene.xml", true ) }, saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/maps/test/town.scene.xml", true ) }, saveLock );
     SW_EXPECT_FALSE( saveLock.isBlocked() );
-    pushBlockingFrame( stack, saveLock, "arcade", "game/test/maps/farm.scene.xml" );
+    pushBlockingFrame( stack, saveLock, "arcade", "game/maps/test/farm.scene.xml" );
     SW_EXPECT_TRUE( saveLock.isBlocked() );
     SW_REQUIRE_NOT_NULL( saveLock.findBlockReason() );
     SW_EXPECT_TRUE( *saveLock.findBlockReason() == hashed_string( MinigameFrame::kSaveBlockReason ) );
@@ -360,8 +360,8 @@ SW_TEST_CASE( MinigameTest, OutsideTravelClearsTheStack )
 {
     SaveLock      saveLock;
     MinigameStack stack;
-    pushBlockingFrame( stack, saveLock, "arcade", "game/test/maps/town.scene.xml" );
-    pushBlockingFrame( stack, saveLock, "pinball", "game/test/maps/arcade.scene.xml" );
+    pushBlockingFrame( stack, saveLock, "arcade", "game/maps/test/town.scene.xml" );
+    pushBlockingFrame( stack, saveLock, "pinball", "game/maps/test/arcade.scene.xml" );
     SW_EXPECT_TRUE( saveLock.isBlocked() );
     stack.clear(); // MinigameSubsystem::clearForOutsideTravel 가 하는 비우기
     SW_EXPECT_TRUE( stack.isEmpty() );
@@ -376,10 +376,10 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     vector<uint8> bytes;
     SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
     SW_EXPECT_TRUE( bytes.empty() ); // 미니게임 밖의 세이브
-    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/test/maps/town.scene.xml", true ) }, saveLock );
-    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/test/maps/farm.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "farm", MinigameEntry::SceneSwitch ), makeSuspendedScene( "game/maps/test/town.scene.xml", true ) }, saveLock );
+    stack.push( MinigameFrame{ makeMinigame( "cardtable", MinigameEntry::SubLevel ), MinigameReturnPoint{ MinigameSubLevelReturn{ "game/maps/test/farm.scene.xml", hashed_string( "cardtable" ) } } }, saveLock );
     stack.push( MinigameFrame{ makeMinigame( "pond", MinigameEntry::SceneSwitch ), MinigameReturnPoint{ MinigameEntranceReturn{} } }, saveLock );
-    stack.pushResult( "game/test/maps/town.scene.xml", MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), { MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), 30 } } } );
+    stack.pushResult( "game/maps/test/town.scene.xml", MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), { MinigameResultValue{ hashed_string( MinigameResultValue::kMoneyName ), 30 } } } );
     SW_REQUIRE_TRUE( stack.writeSaveState( bytes ) );
 
     MinigameSavedState                state;
@@ -387,7 +387,7 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     SW_REQUIRE_TRUE( MinigameStack::readSaveState( bytes, state ) );
     // 넘기지 못한 결과는 진행이다 — 받을 씬 · 값까지 세이브에 실린다.
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listResult.size() );
-    SW_EXPECT_EQUAL( string( "game/test/maps/town.scene.xml" ), state._listResult[0]._scenePath );
+    SW_EXPECT_EQUAL( string( "game/maps/test/town.scene.xml" ), state._listResult[0]._scenePath );
     SW_EXPECT_TRUE( state._listResult[0]._result._minigame == hashed_string( "fishing" ) );
     SW_REQUIRE_EQUAL( size_t{ 1 }, state._listResult[0]._result._listValue.size() );
     SW_EXPECT_TRUE( state._listResult[0]._result._listValue[0]._amount == 30 );
@@ -398,7 +398,7 @@ SW_TEST_CASE( MinigameTest, SaveStateRoundTripsTheFrames )
     SW_EXPECT_TRUE( listFrame[0]._minigame == hashed_string( "farm" ) );
     const MinigameSuspendedScene* const pSuspended = std::get_if<MinigameSuspendedScene>( &listFrame[0]._returnPoint );
     SW_REQUIRE_NOT_NULL( pSuspended );
-    SW_EXPECT_EQUAL( string( "game/test/maps/town.scene.xml" ), pSuspended->_scenePath );
+    SW_EXPECT_EQUAL( string( "game/maps/test/town.scene.xml" ), pSuspended->_scenePath );
     SW_EXPECT_TRUE( pSuspended->_snapshot.empty() ); // 스냅숏 목적의 봉투는 다른 실행에서 쓰지 않는다
     SW_EXPECT_TRUE( ( pSuspended->_saveSnapshot == vector<uint8>{ 4, 5 } ) );
     const MinigameSubLevelReturn* const pSubLevel = std::get_if<MinigameSubLevelReturn>( &listFrame[1]._returnPoint );
@@ -453,12 +453,12 @@ SW_TEST_CASE( MinigameTest, ResultReachesSubscribers )
 /** @brief [MinigameTest] 넘기지 못한 결과는 칸을 비워도(바깥 이동) 남고, 받을 씬에서 건 순서로 한 번만 꺼내지며, 진행이 갈리면 버린다 */
 SW_TEST_CASE( MinigameTest, PendingResultWaitsForItsScene )
 {
-    const string  town( "game/test/maps/town.scene.xml" );
+    const string  town( "game/maps/test/town.scene.xml" );
     MinigameStack stack;
     stack.pushResult( town, MinigameResult{ hashed_string( "fishing" ), hashed_string( "win" ), {} } );
     stack.pushResult( town, MinigameResult{ hashed_string( "kart" ), hashed_string( "lose" ), {} } );
     stack.clear(); // MinigameSubsystem::clearForOutsideTravel 가 하는 비우기
-    SW_EXPECT_TRUE( stack.takeResults( string( "game/test/maps/arcade.scene.xml" ) ).empty() );
+    SW_EXPECT_TRUE( stack.takeResults( string( "game/maps/test/arcade.scene.xml" ) ).empty() );
     SW_EXPECT_EQUAL( size_t{ 2 }, stack.getResultCount() );
     const vector<MinigameResult> listTaken = stack.takeResults( town );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listTaken.size() );

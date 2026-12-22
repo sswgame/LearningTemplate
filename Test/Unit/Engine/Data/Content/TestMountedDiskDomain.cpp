@@ -106,7 +106,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
     const test::ScopedContentSource contentSource{ *pPacks, pPacks->getContentSource() }; // 고르는 것은 아래 고리가 한다
     AssetPaths&               paths = engine::getSubsystem<AssetPaths>();
 
-    const AbsolutePath insideRoot  = paths.getRootFolderPath().join( "game/testbed/maps/editortest.scene.xml" );
+    const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/maps/editor_test.scene.xml" );
     const AbsolutePath outsideRoot = domain.makeDiskPath( "outside.txt" );
     SW_REQUIRE_TRUE( FileUtil::exists( insideRoot ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( outsideRoot, "OUTSIDE" ).has_value() );
@@ -191,11 +191,11 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 {
     AssetPaths&        paths      = engine::getSubsystem<AssetPaths>();
     const AbsolutePath cooked     = sw::test::makeScratchPath( "cookedoverlay" );
-    const string       sourceID   = "game/testbed/maps/editortest.scene.xml";
-    const string       cookedID   = "game/testbed/maps/editortest.scene.overlaytest.bin";
-    const AbsolutePath sourceDisk = paths.getRootFolderPath().join( sourceID );
+    const string       sourceID   = "dev/maps/editor_test.scene.xml";
+    const string       cookedID   = "dev/maps/editortest.scene.overlaytest.bin";
+    const AbsolutePath sourceDisk = AssetPaths::joinContentPath( paths.getRootFolderPath(), sourceID );
     SW_REQUIRE_TRUE( FileUtil::exists( sourceDisk ) );
-    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( "game/testbed/maps" ) ).has_value() );
+    SW_REQUIRE_TRUE( FileUtil::ensureFolderExists( cooked.join( "dev/maps" ) ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( sourceID ), "COOKED" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( cooked.join( cookedID ), "ONLY COOKED" ).has_value() );
     SW_EXPECT_FALSE( findLoose( cookedID ).has_value() ); // 세션 밖에서는 "없음" 을 기억한다
@@ -212,7 +212,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
         SW_REQUIRE_TRUE( writePath.has_value() );
         SW_EXPECT_TRUE( PathText::isSameDiskPath( sourceDisk.str(), writePath->str() ) );
         // 폴더 id 는 덮지 않는다(쿠킹 폴더에도 같은 폴더가 있다).
-        const optional<DiskPath> folder = findLoose( "game/testbed/maps" );
+        const optional<DiskPath> folder = findLoose( "dev/maps" );
         SW_REQUIRE_TRUE( folder.has_value() );
         SW_EXPECT_TRUE( PathText::isPathUnderRoot( paths.getRootFolderPath().str(), folder->str(), RootInclusion::IncludeRoot ) );
         // 열린 세션이 다른 폴더를 덮을 수는 없다.
@@ -233,7 +233,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 }
 
 /**
- * @brief [MountedDiskDomainTest] 도메인 이름만인 id 는 붙인 폴더 자신으로 풀린다 — 콘텐츠 트리의 도메인(`engine` · `game/<팩>`)이 뿌리를 가리키는 것과 같다
+ * @brief [MountedDiskDomainTest] 도메인 이름만인 id 는 붙인 폴더 자신으로 풀린다 — 콘텐츠 트리의 도메인(`engine` · `game`)이 뿌리를 가리키는 것과 같다
  * @details 도메인 전체를 훑는 읽기(머티리얼 태그 색인의 소스 갈래)가 도메인 뿌리를 `collectLooseFolders` 로 푼다. 음성 대조: 붙인 도메인을 `<도메인>/…` 꼴로만 받으면
  *          폴더 목록이 비어 첫 단언이 지고, 쓰기 자리(`toDiskPath`)는 상대 키로 보아 `AssetPaths.WriteRelativeKeyMissing` 오류를 남긴다(MaterialTagIndexTest.SourceIndexWalksTheWholeDomain 이 그렇게 졌다).
  */

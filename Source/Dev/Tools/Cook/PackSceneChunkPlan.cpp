@@ -31,19 +31,15 @@ namespace sw
     {
         using Internal          = PackSceneChunkPlanInternal;
         const string normalized = StringUtil::toLower( sceneID );
-        // 게임 팩 씬은 `game/` 머리를 떼고(`game/hub/…` → `hub/…`), 저작본 접미사를 뗀다. 다른 도메인은 머리를 남겨 게임 팩 이름과 겹치지 않는다.
-        const string_view underGame = AssetPaths::findUnderDomain( normalized, constant::path::kGamePack );
-        string_view       rest      = underGame.empty() ? string_view( normalized ) : underGame;
-        const string_view stem      = SceneDocument::kAssetType.findStem( rest, { AssetSuffixRole::CookSource } );
-        if ( stem.empty() == false )
-            rest = stem;
-        // `hub/maps/level2` → `hub_level2` — 맵 폴더는 모든 씬에 같아 이름에서 뺀다.
-        string       body{ rest };
-        const size_t maps = body.find( Internal::kMapsFolder.data(), 0, Internal::kMapsFolder.size() );
+        // 저작본 접미사와 맵 폴더(모든 씬에 같다)를 떼고, 게임 씬은 `game/` 머리도 뗀다(`game/maps/hub/level2` → `hub_level2`). 다른 도메인은 머리를 남겨 게임 씬 이름과 겹치지 않는다.
+        const string_view stem = SceneDocument::kAssetType.findStem( normalized, { AssetSuffixRole::CookSource } );
+        string            body{ stem.empty() ? string_view( normalized ) : stem };
+        const size_t      maps = body.find( Internal::kMapsFolder.data(), 0, Internal::kMapsFolder.size() );
         if ( maps != string::npos )
             body.replace( maps, Internal::kMapsFolder.size(), "/" );
-        string name{ Internal::kChunkPrefix };
-        for ( const utf8 letter : body )
+        const string_view underGame = AssetPaths::findUnderDomain( body, constant::path::kGamePack );
+        string            name{ Internal::kChunkPrefix };
+        for ( const utf8 letter : underGame.empty() ? string_view( body ) : underGame )
         {
             name.push_back( Internal::isNameLetter( letter ) ? letter : '_' );
         }

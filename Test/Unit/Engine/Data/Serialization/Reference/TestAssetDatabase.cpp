@@ -26,10 +26,9 @@ namespace
         static AssetIdentityRules makeRules()
         {
             AssetIdentityRules rules;
-            rules._listSkipPattern    = { "*.md", "*/shared_imports/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
-            rules._listPackDomain     = { "game", "dlc" };
+            rules._listSkipPattern    = { "*.md", "*/imported/*" }; // 공유 산출물 건너뛰기는 프로젝트 정책(`Config/Dev/AssetIdentity.json`)과 같다
             rules._listImportedFolder = {
-                AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true},
+                AssetImportedFolder{  "models", { ".glb", ".vrm" }, { ".mesh", ".material", ".skeleton.xml" },  true, false, ".material", "materials"},
                 AssetImportedFolder{"textures",         { ".png" },                                { ".dds" }, false},
                 AssetImportedFolder{   "voice", { ".wav", ".ogg" },                        { ".visemes.xml" }, false, true},
             };
@@ -99,15 +98,17 @@ SW_TEST_CASE( AssetDatabaseTest, ClassifiesByRuleTable )
     SW_EXPECT_TRUE( rules.classify( "common/audio/hit.ogg.meta" ) == AssetIdentityKind::Sidecar );
     SW_EXPECT_TRUE( rules.classify( "common/credits.md" ) == AssetIdentityKind::Skipped );
     SW_EXPECT_TRUE( rules.classify( "common/models/bow.prefab.xml" ) == AssetIdentityKind::Source ); // 산출물도 `Source` 다 — 산출물인지는 곁 `.meta` 가 없는 것으로 안다
-    SW_EXPECT_TRUE( rules.classify( "common/shared_imports/materials/a.material" ) == AssetIdentityKind::Skipped ); // 여러 원본이 나눠 쓰는 산출물은 경로로 가리킨다
-    SW_EXPECT_TRUE( rules.classify( "game/x/shared_imports/skeletons/skeleton_1.skeleton.xml" ) == AssetIdentityKind::Skipped );
+    SW_EXPECT_TRUE( rules.classify( "common/materials/imported/a.material" ) == AssetIdentityKind::Skipped ); // 여러 원본이 나눠 쓰는 산출물은 경로로 가리킨다
+    SW_EXPECT_TRUE( rules.classify( "game/x/rigs/imported/skeleton_1.skeleton.xml" ) == AssetIdentityKind::Skipped );
 }
 
-/** @brief [AssetDatabaseTest] 뿌리는 둘이다 — 원본(`raw/`)과 사람이 적는 뿌리(산출물 포함) */
-SW_TEST_CASE( AssetDatabaseTest, RootKindIsSourceOrAuthored )
+/** @brief [AssetDatabaseTest] 뿌리는 셋이다 — 원본(`raw/`) · 개발 전용(`dev/`) · 사람이 적는 뿌리(산출물 포함) */
+SW_TEST_CASE( AssetDatabaseTest, RootKindFollowsTheFirstSegment )
 {
     SW_EXPECT_TRUE( AssetPaths::findRootKind( "raw/common/models/a.glb" ) == ContentRootKind::Source );
     SW_EXPECT_TRUE( AssetPaths::findRootKind( "scratch/raw/x/a.glb" ) == ContentRootKind::Source );
+    SW_EXPECT_TRUE( AssetPaths::findRootKind( "raw/dev/models/a.glb" ) == ContentRootKind::Source );
+    SW_EXPECT_TRUE( AssetPaths::findRootKind( "dev/maps/a.scene.xml" ) == ContentRootKind::Development );
     SW_EXPECT_TRUE( AssetPaths::findRootKind( "common/models/a.mesh" ) == ContentRootKind::Authored );
 }
 
@@ -172,23 +173,23 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsGetLinesFromTheirSource )
             { makeID( "raw/", ".glb" ), {} },
             { makeID( "raw/", ".glb.meta" ), AssetMeta::makeText( makeID( "raw/", ".glb" ), source, {}, listOutput ) },
             { makeID( "", ".mesh" ), {} },
-            { makeID( "", "/materials/mi_eyes.material" ), "<MaterialDef/>" },
-            { "common/shared_imports/materials/00ff.material", "<MaterialDef/>" },
+            { AssetPaths::makeAssetID( "common/materials", string( pStem ) + "/mi_eyes.material" ), "<MaterialDef/>" },
+            { "common/materials/imported/00ff.material", "<MaterialDef/>" },
         };
         AssetDatabaseTestUtil::addAsset( listFile, makeID( "", "/mirrors.xml" ), mirror );
         return AssetDatabase::build( listFile, rules, outListIssue );
     };
     vector<AssetIdentityIssue> listIssue;
-    const AssetDatabase        database = scan( "kaykit/knight", listIssue );
+    const AssetDatabase        database = scan( "kaykit/knight/knight", listIssue );
     const AssetDatabase        moved    = scan( "people/hero", listIssue );
     SW_EXPECT_TRUE( listIssue.empty() );
     SW_EXPECT_EQUAL( size_t{ 4 }, database.getCount() ); // 원본 · 산출물 둘 · 손으로 적은 표
-    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight.mesh" ), database.findPath( mesh ).value_or( string{} ) );
-    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/materials/mi_eyes.material" ), database.findPath( eyes ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/knight.mesh" ), database.findPath( mesh ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/materials/kaykit/knight/knight/mi_eyes.material" ), database.findPath( eyes ).value_or( string{} ) );
     SW_EXPECT_EQUAL( string( "common/models/people/hero.mesh" ), moved.findPath( mesh ).value_or( string{} ) );
     SW_EXPECT_FALSE( database.findPath( AssetGUID::fromName( source, ".mesh" ) ).has_value() ); // 이름에서 짐작하지 않는다
-    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/mirrors.xml" ), database.findPath( mirror ).value_or( string{} ) );
-    SW_EXPECT_FALSE( database.findGUID( "common/shared_imports/materials/00ff.material" ).has_value() );
+    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/knight/mirrors.xml" ), database.findPath( mirror ).value_or( string{} ) );
+    SW_EXPECT_FALSE( database.findGUID( "common/materials/imported/00ff.material" ).has_value() );
 }
 
 /**
@@ -200,17 +201,17 @@ SW_TEST_CASE( AssetDatabaseTest, OutputGUIDComesFromTheSourceName )
     const AssetIdentityRules        rules  = AssetDatabaseTestUtil::makeRules();
     const AssetGUID                 source = AssetGUID::create();
     const vector<AssetIdentityFile> listFile{
-        { "raw/common/models/kaykit/knight.glb", {} },
-        { "raw/common/models/kaykit/knight.glb.meta", AssetMeta::makeText( "raw/common/models/kaykit/knight.glb", source ) },
-        { "common/models/kaykit/knight.mesh", {} },
+        { "raw/common/models/kaykit/knight/knight.glb", {} },
+        { "raw/common/models/kaykit/knight/knight.glb.meta", AssetMeta::makeText( "raw/common/models/kaykit/knight/knight.glb", source ) },
+        { "common/models/kaykit/knight/knight.mesh", {} },
         { "common/models/kaykit/orphan.mesh", {} }, // 원본이 없다
     };
     vector<AssetIdentityIssue> listIssue;
     const AssetDatabase        database = AssetDatabase::build( listFile, rules, listIssue );
-    const optional<AssetGUID>  mesh     = database.findGUID( "common/models/kaykit/knight.mesh" );
+    const optional<AssetGUID>  mesh     = database.findGUID( "common/models/kaykit/knight/knight.mesh" );
     SW_REQUIRE_TRUE( mesh.has_value() );
     SW_EXPECT_TRUE( *mesh == AssetGUID::fromName( source, ".mesh" ) );
-    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight.mesh" ), rules.makeOutputID( "raw/common/models/kaykit/knight.glb", ".mesh" ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "common/models/kaykit/knight/knight.mesh" ), rules.makeOutputID( "raw/common/models/kaykit/knight/knight.glb", ".mesh" ).value_or( string{} ) );
     SW_EXPECT_TRUE( AssetDatabaseTestUtil::hasIssue( listIssue, AssetIdentityIssueKind::MissingMeta, "common/models/kaykit/orphan.mesh" ) );
     SW_EXPECT_EQUAL( size_t{ 1 }, listIssue.size() );
 }
@@ -517,7 +518,7 @@ SW_TEST_CASE( AssetMetaTest, ImportOverrideRoundTrips )
 
 /**
  * @brief [AssetMetaTest] 쓴 서술이 저장소의 정규형(`Scripts/assets/asset_guid.py` make_meta_text — 끝 줄바꿈 없음)과 바이트로 같다
- * @details 변이: 직렬화기의 끝 줄바꿈을 남기면 인스펙터가 예외를 지운 서술이 원본과 한 바이트 달라 editor.importsettings 의 왕복이 졌다.
+ * @details 변이: 직렬화기의 끝 줄바꿈을 남기면 인스펙터가 예외를 지운 서술이 원본과 한 바이트 달라 editor.import_settings 의 왕복이 졌다.
  */
 SW_TEST_CASE( AssetMetaTest, TextMatchesTheRepositoryForm )
 {
@@ -706,12 +707,19 @@ SW_TEST_CASE( AssetDatabaseTest, ImportSourceSitsAtTheSameRelativePathInTheSourc
     SW_EXPECT_EQUAL( string( "engine/textures/a.dds" ), rules.makeOutputID( "raw/engine/textures/a.png", ".dds" ).value_or( string{} ) );
     // 깊은 경로 · 대소문자: 가까운 조상부터, 산출물 이름은 원본 줄기 뒤의 나머지다
     listSource.clear();
-    rules.collectImportedSources( "Game/X/Models/People/Hero/materials/eyes.material", listSource );
+    rules.collectImportedSources( "Game/X/Materials/People/Hero/eyes.material", listSource );
     SW_REQUIRE_TRUE( listSource.empty() == false );
     SW_EXPECT_EQUAL( string( "raw/game/x/models/people/hero/materials/eyes.glb" ), listSource[0]._sourceID );
     SW_EXPECT_TRUE( std::any_of( listSource.begin(), listSource.end(), []( const AssetImportedSource& source )
     { return source._sourceID == "raw/game/x/models/people/hero.glb" && source._outputName == "/materials/eyes.material"; } ) );
-    SW_EXPECT_EQUAL( string( "game/x/models/people/hero/materials/eyes.material" ), rules.makeOutputID( "RAW/Game/X/Models/People/Hero.glb", "/materials/eyes.material" ).value_or( string{} ) );
+    SW_EXPECT_EQUAL( string( "game/x/materials/people/hero/eyes.material" ), rules.makeOutputID( "RAW/Game/X/Models/People/Hero.glb", "/materials/eyes.material" ).value_or( string{} ) );
+    // 모델 폴더 안의 `materials/` 는 산출물 자리가 아니다(형식 폴더 안에 형식 폴더를 두지 않는다)
+    listSource.clear();
+    rules.collectImportedSources( "game/x/models/people/hero/materials/eyes.material", listSource );
+    SW_EXPECT_TRUE( listSource.empty() );
+    SW_EXPECT_EQUAL( string( "game/x/materials/people/hero" ), rules.makeFormatFolderID( "game/x/models/people/hero" ) );
+    SW_EXPECT_EQUAL( string( "game/x/materials" ), rules.makeFormatFolderID( "game/x/models" ) );
+    SW_EXPECT_TRUE( rules.makeFormatFolderID( "game/x/textures/people" ).empty() );
     // 원본 도메인 안은 산출물 자리가 아니다
     listSource.clear();
     rules.collectImportedSources( "raw/engine/textures/a.png", listSource );
@@ -883,8 +891,6 @@ SW_TEST_CASE( AssetDatabaseTest, SharedCasesMatchThePythonTool )
 /** @brief [AssetDatabaseTest] 리다이렉트 표 자리(`AssetRedirect::makeTableID`)가 공통 사례 파일의 `_listRedirectTableCase` 와 같다 — 파이썬 `make_redirect_table_id` 도 같은 사례를 읽는다 */
 SW_TEST_CASE( AssetDatabaseTest, RedirectTableIDMatchesThePythonTool )
 {
-    AssetIdentityRules rules;
-    SW_REQUIRE_TRUE( rules.load( ProcessRoots::get()._project ) );
     JSONDocument document;
     SW_REQUIRE_TRUE( document.loadFromFile( ProcessRoots::get()._project.join( "Test/Unit/Engine/Data/Asset/AssetIdentityCases.json" ) ) );
     const JSONValue listCase = document.getRoot().get( "_listRedirectTableCase" );
@@ -892,7 +898,7 @@ SW_TEST_CASE( AssetDatabaseTest, RedirectTableIDMatchesThePythonTool )
     for ( size_t caseIndex = 0; caseIndex < listCase.size(); ++caseIndex )
     {
         const string assetID = listCase.at( caseIndex ).get( "_assetID" ).asString();
-        SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID, rules._listPackDomain ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
+        SW_EXPECT_TRUE_MSG( AssetRedirect::makeTableID( assetID ) == listCase.at( caseIndex ).get( "_tableID" ).asString(), assetID );
     }
 }
 
@@ -903,7 +909,7 @@ SW_TEST_CASE( AssetDatabaseTest, ImportedOutputsMatchTheirSource )
     const vector<string>     listSourceID{ "raw/x/models/crate.glb", "RAW/x/textures/brick.png", "common/voice/hello.wav" };
     const vector<string>     listOutputID{
         "x/models/crate.mesh",
-        "x/models/crate/materials/wood.material",
+        "x/materials/crate/wood.material",
         "x/textures/brick.dds",
         "common/voice/hello.visemes.xml",
         "x/models/barrel.mesh",  // 원본이 목록에 없다

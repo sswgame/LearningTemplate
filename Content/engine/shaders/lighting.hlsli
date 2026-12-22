@@ -15,7 +15,7 @@
 #ifndef SW_ENGINE_LIGHTING_HLSLI
 #define SW_ENGINE_LIGHTING_HLSLI
 
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 
 // 씬 라이트 한 개(LightData)의 정의는 light_data.hlsli 하나다 — 컴퓨트(light_grid.hlsl)도 같은 파일을 쓴다. float4 로만 채운 이유는 그 파일 머리 주석.
 #include "light_data.hlsli"
@@ -76,7 +76,7 @@ struct LightCookie
 
 /**
  * @brief 쿠키 칸 @p cell 의 칸 안 uv @p cellUv([0, 1], 위가 v = 0) 색입니다. 칸이 없거나 아틀라스가 안 걸렸으면 흰색입니다.
- * @details 칸 가장자리는 반 텍셀 안쪽으로 잘라 이웃 칸이 번지지 않게 한다. 두 조건을 `||` 로 묶지 않고 겹친다 — DXC 의 단락 평가 phi 를 NVIDIA GL 이 틀린 적이 있다(light2dcookie 골든).
+ * @details 칸 가장자리는 반 텍셀 안쪽으로 잘라 이웃 칸이 번지지 않게 한다. 두 조건을 `||` 로 묶지 않고 겹친다 — DXC 의 단락 평가 phi 를 NVIDIA GL 이 틀린 적이 있다(light_2d_cookie 골든).
  */
 static float3 LightCookie::sampleAtlasCell( int cell, float2 cellUv )
 {
@@ -346,7 +346,7 @@ static float Shadow::sampleCascade( uint cascadeIndex, float3 worldPosition, flo
     const float  depth    = ndc.z - g_ShadowParams.x / scale;
     float        lit      = 1.0f;
     // 분기는 "칸 안 → 그 안에서 품질" 으로 겹친다. `outInside && 품질` / `else if ( outInside )` 로 두면 NVIDIA GL(ARB_gl_spirv)이 칸 밖 점도 안으로 컴파일해
-    // 잘린 탭이 그늘을 읽었다 — 캐스케이드 상자 옆면 밖 바닥이 직선 경계로 어두웠다(kaykitcombat GL 10%, 같은 SPIR-V 의 Vulkan 은 맞다).
+    // 잘린 탭이 그늘을 읽었다 — 캐스케이드 상자 옆면 밖 바닥이 직선 경계로 어두웠다(kaykit_combat GL 10%, 같은 SPIR-V 의 Vulkan 은 맞다).
     SW_BRANCH if ( outInside )
     {
         SW_BRANCH if ( Shadow::usesSoftFilter() )
@@ -711,7 +711,7 @@ float4 LightData::sampleProbeVolume( float3 worldPosition, float3 normal, float3
     // 프로브가 하나뿐인 축은 그 축의 두께가 0 이다 — 간격 반 안을 안으로 본다.
     const float3 multiAxis = float3( count > 1u ); // 1 이면 그 축에 프로브가 둘 이상
     // 상자 면에 놓인 표면(볼륨 바닥을 바닥에 맞춘 무대)은 안이다 — 디퍼드는 깊이에서 위치를 되살려 면 위의 점이 칸의 1/10000 쯤 밖으로 흔들린다(포워드는 정확히 면 위).
-    // 여유는 칸의 1% 다. 이것이 없으면 디퍼드의 바닥만 볼륨 밖으로 판정돼 간접광을 잃었다(screenspacegi 시나리오).
+    // 여유는 칸의 1% 다. 이것이 없으면 디퍼드의 바닥만 볼륨 밖으로 판정돼 간접광을 잃었다(screen_space_gi 시나리오).
     const float  kFaceSlack    = 0.01f;
     const float3 lowBound      = multiAxis * 0.5f - 0.5f - kFaceSlack;
     const float3 highBound     = lerp( float3( 0.5f, 0.5f, 0.5f ), lastCell, multiAxis ) + kFaceSlack;

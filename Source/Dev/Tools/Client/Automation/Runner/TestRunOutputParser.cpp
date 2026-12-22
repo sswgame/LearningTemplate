@@ -159,7 +159,9 @@ namespace sw
     {
         StringBuilder<constant::buffer::kMax256> rooted;
         rooted.appendFormat( "/%#", scenarioPath );
-        const bool     bEditor = rooted.view().find( "/automation/editor/" ) != string_view::npos;
+        // 편집기 시나리오는 자동화 폴더 아래 `editor` 폴더에 있다(`dev/automation/<묶음>/[desktop/]editor/`).
+        const size_t   automation = rooted.view().find( "/automation/" );
+        const bool     bEditor    = automation != string_view::npos && rooted.view().find( "/editor/", automation ) != string_view::npos;
         vector<string> listArgument;
         if ( backendFlag.empty() == false )
             StringBuilder<constant::buffer::kMax256>::emplaceFormatTo( listArgument, "-%#", backendFlag );

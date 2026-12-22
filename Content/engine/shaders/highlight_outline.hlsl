@@ -17,7 +17,7 @@
 #if !defined( SW_APPEARANCE_DITHER )
     #define SW_APPEARANCE_DITHER 1
 #endif
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 
 #if !defined( SW_HIGHLIGHT_WIDTH )
     #error "highlight_outline.hlsl needs SW_HIGHLIGHT_WIDTH=<screen height fraction> from the render pipeline pass permutation"

@@ -2,7 +2,7 @@
  * @file ArenaGameModeComponent.h
  * @brief 아레나 키트(`Game_AbilityArena`)의 디렉터입니다. 웨이브, 쓰러뜨린 수, 플레이어 다시 스폰, 투사체 시뮬레이션, 로그를 맡고 유닛 프리팹 스폰을 지시합니다.
  * @details 언리얼의 GameMode/GameState 에 해당합니다. 씬에 하나만 둡니다. 어빌리티, 이펙트, 어트리뷰트는 프레임워크(`AbilitySystemComponent`)와 데이터
- *          (팩의 `data/abilities.xml`)가 맡고, 적의 체력 · 공격력 · 이동 속도는 몬스터 표(팩의 `data/monsters.xml`, `MonsterCatalog`)가 정한다. 유닛 하나의 몸은 폰 쪽 `ArenaUnitComponent`(의도만 읽는다)가, 판단은 조종자
+ *          (팩의 `*.abilities.xml`)가 맡고, 적의 체력 · 공격력 · 이동 속도는 몬스터 표(팩의 `*.monsters.xml`, `MonsterCatalog`)가 정한다. 유닛 하나의 몸은 폰 쪽 `ArenaUnitComponent`(의도만 읽는다)가, 판단은 조종자
  *          (플레이어 조종자, `ArenaEnemyAIComponent`, `ArenaAutoBattleAIComponent`)가 맡는다. 이 컴포넌트는 "언제 누가 등장하고 누가 쓰러졌는가, 누가 누구를 조종하는가"만 안다.
  *          키트 세 갈래의 가운데다 — 투사체의 모습 · 유닛 색 · 쓰러짐 연출은 클라이언트 모듈(`Game_Client_AbilityArena` 의 `ArenaViewComponent` · `ArenaDeathSquashComponent`)이
  *          이 디렉터의 읽기 API(`getUnits` · `getProjectiles`)로만 그린다. 전용 서버는 그 모듈을 짓지 않는다. 입력은 폰의 의도(플레이어 조종자)로만 들어온다.
@@ -157,7 +157,7 @@ namespace sw
 
         /**
          * @brief 적 몸 @p abilities 에 어빌리티 세트 @p setID 를 주되 체력 · 공격력 · 이동 속도는 몬스터 표 @p pMonsters 의 @p monster 행이 정합니다(`MonsterStatsDef::applyTo`).
-         * @details 표가 없거나 행이 없거나 세트가 줄 수 없으면 이유를 남기고 false 입니다. 적 수치의 정본은 몬스터 표 하나이고 세트(`data/abilities.xml`)는 어빌리티 · 마나 · 방어만 적는다.
+         * @details 표가 없거나 행이 없거나 세트가 줄 수 없으면 이유를 남기고 false 입니다. 적 수치의 정본은 몬스터 표 하나이고 세트(`*.abilities.xml`)는 어빌리티 · 마나 · 방어만 적는다.
          */
         [[nodiscard]] static bool giveEnemySet( AbilitySystemComponent& abilities, const hashed_string& setID, const MonsterCatalog* pMonsters, const CatalogKey<MonsterDef>& monster );
 
@@ -252,11 +252,11 @@ namespace sw
         bool hasPendingUnit( ArenaUnitKind kind ) const;
 
     private:
-        PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in abilities.xml granted to each unit kind (every key must be written)" )
+        PROPERTY( Required, Category = "Abilities", DisplayName = "Ability Sets", Tooltip = "Ability set id in *.abilities.xml granted to each unit kind (every key must be written)" )
         EnumArray<ArenaUnitKind, CatalogKey<AbilitySetDef>> _arrAbilitySet{};
-        PROPERTY( Required, Category = "Abilities", DisplayName = "Grunt Monster", Tooltip = "Row of the monster table (monsters.xml) that gives the grunt its health, attack power and move speed" )
+        PROPERTY( Required, Category = "Abilities", DisplayName = "Grunt Monster", Tooltip = "Row of the monster table (*.monsters.xml) that gives the grunt its health, attack power and move speed" )
         CatalogKey<MonsterDef> _gruntMonster{};
-        PROPERTY( Required, Category = "Abilities", DisplayName = "Caster Monster", Tooltip = "Row of the monster table (monsters.xml) that gives the caster its health, attack power and move speed" )
+        PROPERTY( Required, Category = "Abilities", DisplayName = "Caster Monster", Tooltip = "Row of the monster table (*.monsters.xml) that gives the caster its health, attack power and move speed" )
         CatalogKey<MonsterDef>        _casterMonster{};
         BoundAssetRef<MonsterCatalog> _monsters{}; ///< 게임 기능이 건 몬스터 표(다시 읽히면 따라간다)
         PROPERTY( Category = "Prefabs" )

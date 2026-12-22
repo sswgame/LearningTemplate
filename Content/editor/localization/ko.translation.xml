@@ -2589,8 +2589,8 @@
 		       text="({table} 에 이 키의 카탈로그 행이 없습니다)"
 		       sourceHash="399d748d9b7fef87" />
 		<entry key="EditorInspector.NoDeclaredNames"
-		       text="선언된 이름이 없습니다 - &lt;pack>/data/tags.xml 또는 data/flags.xml 에 이름을 더하세요"
-		       sourceHash="e95fc30ad56d45de" />
+		       text="선언된 이름이 없습니다 - *.tags.xml 또는 *.flags.xml 에 이름을 더하세요"
+		       sourceHash="711e3d2ad2cdf712" />
 		<entry key="EditorInspector.NoFunctionMethods"
 		       text="FUNCTION() 메서드가 없습니다."
 		       sourceHash="12839db98b7d1b33" />

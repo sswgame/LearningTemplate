@@ -39,6 +39,7 @@ REFLECTED_WATCH_DEFINITION = re.compile(r'\bFUNCTION\([^)]*\bWatch\s*=\s*"([^"]+
 STEP_DEFINITION = re.compile(r'\bSW_AUTOMATION_STEP\(\s*\w+,\s*"([^"]+)"')
 LOG_DEFINITION = re.compile(r'\bSW_LOG_\w+_ID\(\s*"([^"]+)"')
 STEP_USE = re.compile(r"<([A-Za-z]\w*)\b")
+SHADER_INCLUDE_ROOTS = ("engine/shaders", "common/shaders")   # 자기 폴더 다음에 찾는 자리(C++ ShaderSourceResolver 의 include 루트 도메인)
 LOG_USE = re.compile(r'<ExpectLog\b[^>]*\bid="([^"]+)"')
 
 
@@ -86,10 +87,10 @@ def collect_references(path: str, text: str, set_content: frozenset[str] | set[s
     set_reference = {resolved for token in PATH_TOKEN.findall(plain) if (resolved := resolve_token(token, set_content, list_imported)) is not None}
     set_reference |= {map_guid[guid] for guid in GUID_TOKEN.findall(plain) if guid in map_guid}
     if path.endswith((".hlsl", ".hlsli")):
-        folder = PurePosixPath(path).parent
+        list_folder = (PurePosixPath(path).parent, *map(PurePosixPath, SHADER_INCLUDE_ROOTS))
         for name in QUOTED_INCLUDE.findall(plain):
-            candidate = (folder / name).as_posix()
-            if candidate in set_content:
+            candidate = next((found for folder in list_folder if (found := (folder / name).as_posix()) in set_content), None)
+            if candidate is not None:
                 set_reference.add(candidate)
     set_reference.discard(path)
     return set_reference

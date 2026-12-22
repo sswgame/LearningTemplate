@@ -16,7 +16,7 @@
 #include "Engine/World/Object/Component/SceneComponent.h"
 #include "Engine/World/Object/Component/VolumeShape.h"
 
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

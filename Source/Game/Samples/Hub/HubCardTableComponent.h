@@ -7,7 +7,7 @@
  *          서버는 접속 티켓(계정)을 요구하는 세션에서만 선다(`NetLinkValue::_bTicketRequired`) — 허브 서버와 같은 문턱이다.
  *          패는 서버만 안다. 서버가 운영체제 난수에서 만든 비밀 키로 섞고, 자리마다 자기 손패(포커는 홀 카드) · 낼 수 있는 행동 · 상대 장수만 담은 모습(`HubCardSeatView`)을 보낸다. 클라이언트에는 키도
  *          씨앗도 남의 패도 없어 판을 다시 돌릴 수 없다. 낼 수 있는 행동도 서버가 골라 보낸다(하스스톤의 선택지 — 규칙을 클라이언트에 두 벌 두지 않는다).
- *          개발 명령 `hub.cards` 와 감시 값 `Hub.Cards*`, HUD(`hub_cards.ui.xml` — 같은 오브젝트의 HUD 컨트롤러)가 시나리오의 손과 눈이다(`automation/netpair/hub_walk_*`).
+ *          개발 명령 `hub.cards` 와 감시 값 `Hub.Cards*`, HUD(`hub_cards.ui.xml` — 같은 오브젝트의 HUD 컨트롤러)가 시나리오의 손과 눈이다(`automation/net_pair/hub_walk_*`).
  */
 #pragma once
 #include "Core/Base/Constants.h"

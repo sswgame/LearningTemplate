@@ -168,14 +168,14 @@ SW_TEST_CASE( ShaderRequestLogTest, RemoveMissingSourcesSkipsGoneSources )
     const optional<ShaderSourceResolver> resolver = ShaderSourceResolver::make( engine::getSubsystem<AssetPaths>() );
     SW_REQUIRE_TRUE( resolver.has_value() );
     vector<ShaderCompileDesc> listDesc = {
-        makeRequestDesc( "engine/shaders/gpu_nan_check.hlsl", RHIBackend::DirectX12 ),
+        makeRequestDesc( "engine/shaders/gpu/gpu_nan_check.hlsl", RHIBackend::DirectX12 ),
         makeRequestDesc( "engine/shaders/removed_since_last_run.hlsl", RHIBackend::DirectX12 ),
         makeRequestDesc( "engine/shaders/removed_since_last_run.hlsl", RHIBackend::Vulkan ),
     };
     vector<string> listMissing;
     ShaderRequestLog::removeMissingSources( listDesc, *resolver, listMissing );
     SW_REQUIRE_TRUE( listDesc.size() == 1 );
-    SW_EXPECT_EQUAL( string( "engine/shaders/gpu_nan_check.hlsl" ), listDesc[0]._source.str() );
+    SW_EXPECT_EQUAL( string( "engine/shaders/gpu/gpu_nan_check.hlsl" ), listDesc[0]._source.str() );
     SW_REQUIRE_TRUE( listMissing.size() == 1 );
     SW_EXPECT_EQUAL( string( "engine/shaders/removed_since_last_run.hlsl" ), listMissing[0] );
 }

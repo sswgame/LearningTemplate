@@ -30,8 +30,8 @@ namespace
     {
         sw::PropScatterModel model;
         model._meshID = pMesh;
-        model._listSection.push_back( makeSection( "bark_normaltree", "common/models/tree/materials/bark.material" ) );
-        model._listSection.push_back( makeSection( "leaves_normaltree", "common/models/tree/materials/leaves.material" ) );
+        model._listSection.push_back( makeSection( "bark_normaltree", "common/materials/tree/bark.material" ) );
+        model._listSection.push_back( makeSection( "leaves_normaltree", "common/materials/tree/leaves.material" ) );
         return model;
     }
 } // namespace

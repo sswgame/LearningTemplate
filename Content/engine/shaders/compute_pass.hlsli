@@ -10,7 +10,7 @@
 #ifndef SW_COMPUTE_PASS_HLSLI
 #define SW_COMPUTE_PASS_HLSLI
 
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 
 SW_ROOT_CONSTANTS_BEGIN
 {

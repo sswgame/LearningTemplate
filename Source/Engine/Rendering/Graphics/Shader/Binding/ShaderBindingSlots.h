@@ -1,6 +1,6 @@
 /**
  * @file ShaderBindingSlots.h
- * @brief 셰이더 바인딩 계약의 C++ 쪽입니다. `Content/engine/shaders/binding_slots.hlsli` 를 그대로 include 합니다.
+ * @brief 셰이더 바인딩 계약의 C++ 쪽입니다. `Content/engine/shaders/binding/binding_slots.hlsli` 를 그대로 include 합니다.
  * @details 번호는 이 파일에 없다. HLSL 과 C++ 가 같은 파일을 읽으므로 "수동 동기" 가 없다.
  *          백엔드 4개는 여기 constexpr 로만 바인딩 위치를 정하고, ShaderBindingValidatorIssue 가 쿠킹된 바이너리의
  *          리플렉션을 이 값과 대조한다(런타임 로드 시와 테스트).
@@ -16,16 +16,16 @@
 #include "Core/Container/EnumArray.h"
 
 #include "batch_data.hlsli"
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 #include "canvas_quad.hlsli"
 #include "decal_data.hlsli"
-#include "instance_data.hlsli"
+#include "instance/instance_data.hlsli"
 #include "lens_flare_sprite.hlsli"
 #include "light_data.hlsli"
 #include "local_fog_volume_data.hlsli"
 #include "root_constant_blocks.hlsli"
-#include "scene_compute_params.hlsli"
-#include "vfx_simulate.hlsli"
+#include "scene/scene_compute_params.hlsli"
+#include "vfx/vfx_simulate.hlsli"
 
 #include "sw/config/CookContract.gen.h"
 
@@ -1059,18 +1059,18 @@ namespace sw
             { cbname::kRootConstants, sizeof( shadermath::HZBBuildRootConstants ), "engine/shaders/hzb_build.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::DisplayEncodeRootConstants ), "engine/shaders/display_encode.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::DeferredTileRootConstants ), "engine/shaders/deferred_tile_classify.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::InstanceSortRootConstants ), "engine/shaders/instance_sort.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::InstanceSortRootConstants ), "engine/shaders/instance/instance_sort.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::CanvasRootConstants ), "engine/shaders/canvas.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::ParticleRootConstants ), "engine/shaders/particle.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx_simulate.hlsl" },
-            { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu_nan_check.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::VFXSimulateRootConstants ), "engine/shaders/vfx/vfx_simulate.hlsl" },
+            { cbname::kRootConstants, sizeof( shadermath::NanCheckRootConstants ), "engine/shaders/gpu/gpu_nan_check.hlsl" },
             { cbname::kRootConstants, sizeof( shadermath::RHIContractRootConstants ), "engine/shaders/rhi_contract.hlsl" },
             // 숫자 줄 — C++ 쪽 static_assert 가 본다(단어 하나 · 단어 배열 패커 · 에디터 셰이더)
             { cbname::kRootConstants, 4, "engine/shaders/depth_history.hlsl" }, // FramePassRecorder::drawDepthCopy
             { cbname::kRootConstants, 44, "engine/shaders/layer_bake.hlsl" }, // TextureLayerBakeConstants
             { cbname::kRootConstants, 4, "engine/shaders/canvas_marker.hlsl" }, // CanvasMarkerProjection
-            { cbname::kRootConstants, 4, "engine/shaders/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
-            { cbname::kRootConstants, 4, "engine/shaders/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
+            { cbname::kRootConstants, 4, "engine/shaders/vfx/vfx_particle_sort.hlsl" }, // VFXGPUSimulation::recordSort
+            { cbname::kRootConstants, 4, "engine/shaders/vfx/vfx_mesh_instance.hlsl" }, // VFXGPUSimulation::recordMeshInstances
             { cbname::kRootConstants, 36, "editor/shaders/imgui.hlsl" }, // ImGuiRenderer
         };
 

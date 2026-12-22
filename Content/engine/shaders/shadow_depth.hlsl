@@ -13,8 +13,8 @@
 #define SW_MATERIAL_NONE
 #define SW_MATERIAL_UNLIT
 #define SW_MATERIAL_DEFAULT_VARYINGS
-#include "material_shader.hlsli"
+#include "material/material_shader.hlsli"
 
 // 깊이 패스는 표면을 읽지 않는다(알파 컷오프는 머티리얼 셰이더의 몫이다) — 정의할 훅이 없다.
 
-#include "material_shader_main.hlsli"
+#include "material/material_shader_main.hlsli"

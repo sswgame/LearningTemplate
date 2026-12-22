@@ -71,7 +71,7 @@ namespace sw::editor
         PROPERTY( Required )
         string _mark{}; ///< 놓을 자리(레이블 가운데)
         PROPERTY( Required )
-        string _files{}; ///< `;` 로 나눈 원본 파일 — 에셋 id(`engine/automation/…`) 또는 절대 경로(`asset.import` 와 같은 읽기). 없는 파일도 그대로 놓는다(받는 쪽이 거른다)
+        string _files{}; ///< `;` 로 나눈 원본 파일 — 에셋 id(`dev/automation/engine/…`) 또는 절대 경로(`asset.import` 와 같은 읽기). 없는 파일도 그대로 놓는다(받는 쪽이 거른다)
     };
 
     /** @brief `EditorDrag` 의 인자입니다. 끝은 `toMark` 또는 이동량(`dx` · `dy`) 하나로 적습니다. */
@@ -203,7 +203,7 @@ namespace sw::editor
     {
         /**
          * @brief UI 캡처 한 번이 시나리오 벽시계 상한에 더하는 초입니다. 캡처는 에디터가 가라앉기(애셋 · 배경 작업 — 바깥 일)를 벽시계로 기다린다.
-         * @details 캡처 수에 상한이 따라가지 않으면 패널마다 찍는 감사(uiaudit, 40 장 넘게)가 부하 걸린 기계에서 기본 150 초를 넘겨 졌다
+         * @details 캡처 수에 상한이 따라가지 않으면 패널마다 찍는 감사(ui_audit, 40 장 넘게)가 부하 걸린 기계에서 기본 150 초를 넘겨 졌다
          *          (백엔드 교체의 `kSwapBackendWallSeconds` 와 같은 모양). 한가한 기계에서 한 장은 1.5 초 안팎이다.
          */
         static constexpr Duration kCaptureWallSeconds = Duration::fromSeconds( 4 );

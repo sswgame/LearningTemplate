@@ -154,7 +154,7 @@ namespace sw
         hashed_string _hotbarScrollAnalog{};
         PROPERTY( Category = "Intent", DisplayName = "Slot Buttons", Tooltip = "One button per hotbar slot" )
         vector<hashed_string> _listSlotButton{};
-        // ---- 블록 이름입니다. 블록 카탈로그(data/blocks.xml)의 id 입니다 ----
+        // ---- 블록 이름입니다. 블록 카탈로그(*.voxelblocks.xml)의 id 입니다 ----
         PROPERTY( Category = "Blocks", DisplayName = "Water Block", Tooltip = "Block the body swims in" )
         CatalogKey<VoxelBlockDef> _waterBlock{};
         PROPERTY( Category = "Blocks", DisplayName = "Start Blocks", Tooltip = "Blocks in the first hotbar (64 each)" )

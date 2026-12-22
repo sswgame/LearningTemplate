@@ -47,7 +47,7 @@ SW_TEST_CASE( AssetHotReloadPendingTest, PendingPathsRoundTripOnce )
     AssetHotReloadSubsystem::storePendingPaths( store, {} );
     SW_EXPECT_EQUAL( size_t{ 0 }, store.getStoredCount() );
 
-    const vector<string> listPath{ "game/hub/models/a.fbx", "engine/materials/b.material" };
+    const vector<string> listPath{ "game/models/hub/a.fbx", "engine/materials/b.material" };
     AssetHotReloadSubsystem::storePendingPaths( store, listPath );
     vector<string> listTaken;
     AssetHotReloadSubsystem::takePendingPaths( store, listTaken );
@@ -68,11 +68,11 @@ SW_TEST_CASE( AssetHotReloadPendingTest, PendingPathsRoundTripOnce )
 SW_TEST_CASE( AssetHotReloadPendingTest, OverwriteQuestionsAreHandedOver )
 {
     vector<AssetHotReloadSubsystem::OverwriteQuestion> listQuestion( 2 );
-    listQuestion[0]._item._relativePath = "game/hub/models/a.fbx";
-    listQuestion[1]._item._relativePath = "game/hub/models/c.fbx";
-    vector<string> listPath{ "game/hub/models/a.fbx", "game/hub/textures/b.png" };
+    listQuestion[0]._item._relativePath = "game/models/hub/a.fbx";
+    listQuestion[1]._item._relativePath = "game/models/hub/c.fbx";
+    vector<string> listPath{ "game/models/hub/a.fbx", "game/textures/hub/b.png" };
     AssetHotReloadSubsystem::appendQuestionPaths( listQuestion, listPath );
-    const vector<string> listExpected{ "game/hub/models/a.fbx", "game/hub/textures/b.png", "game/hub/models/c.fbx" };
+    const vector<string> listExpected{ "game/models/hub/a.fbx", "game/textures/hub/b.png", "game/models/hub/c.fbx" };
     SW_EXPECT_TRUE( listPath == listExpected );
 }
 

@@ -19,14 +19,13 @@ namespace sw
     struct SW_API AssetRedirect
     {
         static constexpr const utf8* kRootElement = "Redirects";
-        /** @brief 도메인 뿌리 아래 표 파일 이름입니다(`engine/redirects.xml` · `game/<팩>/redirects.xml`). */
+        /** @brief 도메인 뿌리 아래 표 파일 이름입니다(`engine/redirects.xml` · `game/redirects.xml`). */
         static constexpr const utf8* kFileName = "redirects.xml";
 
         /**
-         * @brief 에셋 id @p assetID 가 속한 도메인의 표 id(`<도메인>/redirects.xml`)입니다. 도메인은 첫 마디이고, 첫 마디가 @p listPackDomain(팩 · 묶음 뿌리 — `game/<팩>` · `dlc/<묶음>`)이면 두 마디다.
-         * @details 그 뿌리 목록은 정책 표(`Config/Dev/AssetIdentity.json` 의 `_listPackDomain`)가 정한다 — 파이썬 `make_redirect_table_id` 도 같은 칸을 읽는다.
+         * @brief 에셋 id @p assetID 가 속한 도메인(첫 마디, `AssetPaths::parseDomain`)의 표 id(`<도메인>/redirects.xml`)입니다. 파이썬 `make_redirect_table_id` 와 같은 규칙이다.
          */
-        static string makeTableID( string_view assetID, const vector<string>& listPackDomain );
+        static string makeTableID( string_view assetID );
         /** @brief @p assetID 가 표 파일이면 true 입니다 — 표는 지운 에셋의 GUID 를 적는 글이라 참조 검사 · 옮기기의 참조 고침이 훑지 않는다. */
         static bool isTable( string_view assetID );
 

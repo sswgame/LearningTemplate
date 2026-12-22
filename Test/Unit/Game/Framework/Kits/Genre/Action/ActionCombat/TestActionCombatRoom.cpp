@@ -86,7 +86,7 @@ namespace
 
     struct ActionCombatRoomTestUtil
     {
-        /** @brief 씬 데이터(`kitdemo_actioncombat.scene.xml`)와 같은 플레이어 값입니다(코드에는 기본값이 없다). */
+        /** @brief 씬 데이터(`kit_demo_action_combat.scene.xml`)와 같은 플레이어 값입니다(코드에는 기본값이 없다). */
         static sw::ActionCombatRoomRules makeSettings()
         {
             sw::ActionCombatRoomRules settings{};

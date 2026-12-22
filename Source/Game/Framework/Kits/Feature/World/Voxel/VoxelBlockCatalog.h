@@ -1,6 +1,6 @@
 /**
  * @file VoxelBlockCatalog.h
- * @brief 블록 종류를 정의합니다(blocks.xml). 면마다 아틀라스 타일, 색, 단단함, 통과 여부를 가집니다.
+ * @brief 블록 종류를 정의합니다(*.voxelblocks.xml). 면마다 아틀라스 타일, 색, 단단함, 통과 여부를 가집니다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

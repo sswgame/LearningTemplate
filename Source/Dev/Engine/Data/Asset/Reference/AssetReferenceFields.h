@@ -90,7 +90,7 @@ namespace sw
     enum class AssetConfigPatternKind : uint8
     {
         AssetID,        ///< 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤). 맞는 에셋이 있어야 하고 옮기기가 고친다
-        DomainRelative, ///< 도메인(`engine` · `game/<팩>`) 뒤 경로 패턴(팩 청크). 어느 도메인에서든 맞으면 되고, 모든 도메인에 닿아 한 도메인의 옮기기로 고치지 않는다
+        DomainRelative, ///< 도메인(`engine` · `game`) 뒤 경로 패턴(팩 청크). 어느 도메인에서든 맞으면 되고, 모든 도메인에 닿아 한 도메인의 옮기기로 고치지 않는다
         FileName,       ///< 파일 이름 패턴(`*.psd`). 자리를 가리키지 않아 맞는지 보지도, 고치지도 않는다
     };
 

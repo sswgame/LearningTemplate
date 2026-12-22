@@ -147,7 +147,7 @@ namespace sw::editor
         EditorWidth::measured( fieldWidth ).applyToNextItem();
         bChanged |= EditorWidgets::inputInt( SW_WIDGET_ID( "##WindowHeight" ), &playParams._windowHeight, 0, 0 );
         EditorWidgets::drawTooltip( SW_LOCKEY( "EditorMultiplayer", "WindowSize" ) );
-        // 단추가 붙은 칸은 `measureStepperInput` 폭 — 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌려 ':' 만 보였다(uiaudit 31). 이름표로 무엇을 세는지 밝힌다.
+        // 단추가 붙은 칸은 `measureStepperInput` 폭 — 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌려 ':' 만 보였다(ui_audit 31). 이름표로 무엇을 세는지 밝힌다.
         const utf8* const pColumns     = SW_LOCKEY( "EditorMultiplayer", "WindowColumnsLabel" );
         const ImGuiStyle& style        = ImGui::GetStyle();
         const float32     stepperWidth = EditorChrome::measureStepperInput( 3.0f );

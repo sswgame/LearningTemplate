@@ -31,7 +31,7 @@ namespace sw
     {
     public:
         /** @brief 서비스 저장소 마이그레이션의 에셋 폴더입니다. */
-        static constexpr const utf8* kMigrationFolder = "common/sql/servicestore";
+        static constexpr const utf8* kMigrationFolder = "common/sql/service_store";
 
         SQLServiceStore();
         ~SQLServiceStore() override;

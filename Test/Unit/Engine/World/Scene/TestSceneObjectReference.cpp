@@ -21,8 +21,8 @@ using namespace sw;
 SW_TEST_CASE( SceneObjectReferenceTest, SurvivesMovingTheScene )
 {
     const AssetGUID         sceneGUID = AssetGUID::create();
-    const string            oldPath   = "game/test/maps/old.scene.xml";
-    const string            newPath   = "game/test/maps/sub/new.scene.xml";
+    const string            oldPath   = "game/maps/test/old.scene.xml";
+    const string            newPath   = "game/maps/test/sub/new.scene.xml";
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, oldPath } } } );
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
@@ -55,7 +55,7 @@ SW_TEST_CASE( SceneObjectReferenceTest, SurvivesMovingTheScene )
 SW_TEST_CASE( SceneObjectReferenceTest, HeldObjectIsNotLoadedNotMissing )
 {
     const AssetGUID         sceneGUID = AssetGUID::create();
-    const string            path      = "game/test/maps/held.scene.xml";
+    const string            path      = "game/maps/test/held.scene.xml";
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, path } } } );
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
@@ -94,12 +94,12 @@ SW_TEST_CASE( SceneObjectReferenceTest, PathTargetMatchesSceneIgnoringCase )
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };
 
     Scene scene( "Unindexed" );
-    scene.setSourcePath( "game/test/maps/Unindexed.scene.xml" ); // 씬이 든 글은 받은 그대로다(정규화하지 않는다)
+    scene.setSourcePath( "game/maps/test/Unindexed.scene.xml" ); // 씬이 든 글은 받은 그대로다(정규화하지 않는다)
     const uint64 objectID = scene.getObjectManager()->createGameObject( hashed_string( "Target" ) )->getObjectID();
     SW_REQUIRE_TRUE( scene.assignFileID( objectID, 9 ) );
 
     SceneObjectReference reference;
-    SW_REQUIRE_TRUE( reference._targetScene.assign( "game/test/maps/unindexed.scene.xml" ) );
+    SW_REQUIRE_TRUE( reference._targetScene.assign( "game/maps/test/unindexed.scene.xml" ) );
     SW_REQUIRE_TRUE( reference._targetScene.getGUID().has_value() == false ); // 경로 비교 갈래를 탄다
     reference._fileID = 9;
     uint64 resolvedID = 0;

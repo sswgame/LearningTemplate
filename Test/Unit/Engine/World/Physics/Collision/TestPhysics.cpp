@@ -84,7 +84,7 @@ SW_TEST_CASE( PhysicsTest, QueryFilterAcceptsOnlyMaskedLayers )
 
 /**
  * @brief [PhysicsTest] 여러 닿음 질의는 바디마다 가장 가까운 닿음 하나를 남기고 가까운 순서로 둔다 — 앞 칸(`firstIndex` 앞)은 그대로다
- * @details 컴파운드 바디는 서브 셰이프마다 닿음이 따로 들어와 중복을 지우는 길(erase)을 지난다. 그 뒤 정렬이 erase 앞의 반복자를 다시 쓰면 반복자 세대 단언에 걸렸다(Linux 체인 shooter3d_netauthority).
+ * @details 컴파운드 바디는 서브 셰이프마다 닿음이 따로 들어와 중복을 지우는 길(erase)을 지난다. 그 뒤 정렬이 erase 앞의 반복자를 다시 쓰면 반복자 세대 단언에 걸렸다(Linux 체인 shooter_3d_net_authority).
  */
 SW_TEST_CASE( PhysicsTest, KeepNearestPerBodyDropsCompoundDuplicates )
 {

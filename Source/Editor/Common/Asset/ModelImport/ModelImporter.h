@@ -193,15 +193,15 @@ namespace sw::editor
      *          결과는 `Content/` 의 원본과 같은 콘텐츠 경로다. 아래 `<x>` 는 그 도메인 폴더다.
      *          스킨드 모델은 첫 스킨 하나만 쓴다. `<x>/models/<y>.mesh` 는 그 스킨을 쓰는 메시를 합친 바인드 포즈 메시이고, 정점마다 본 영향(JOINTS_0, WEIGHTS_0 각 4개)을 가진다.
      *          관절이 아닌 노드의 스킨 없는 메시는 루트 본에 가중치 1 로 묶어 합친다. 나머지 출력은 옆 폴더 `<x>/models/<y>/` 에 쓴다.
-     *          - `<y>.skeleton.xml`: 공유 스켈레톤 `<x>/shared_imports/skeletons/<루트 본>_<본 수>bones_<지문>.skeleton.xml` 을 가리키는 차이 없는 변형(`SkeletonVariant`)이다. 내용이 같은 모델은 공유 파일 한 벌을 나눈다.
+     *          - `<y>.skeleton.xml`: 공유 스켈레톤 `<x>/rigs/imported/<루트 본>_<본 수>bones_<지문>.skeleton.xml` 을 가리키는 차이 없는 변형(`SkeletonVariant`)이다. 내용이 같은 모델은 공유 파일 한 벌을 나눈다.
      *            본은 스킨의 관절이고 부모가 앞에 오도록 정렬한다. 관절 위에 있는 비관절 노드의 변환은 루트 본에 합친다. 역 바인드는 메시(`.mesh`)에 든다.
      *          - `parts/<노드>.mesh`: 관절 아래의 스킨 없는 메시이며 노드 로컬 공간이다. 부모 본과 로컬 변환은 모델 옆 스켈레톤 파일의 부착 테이블에 둔다.
      *          - `<y>.animset.xml`: 클립 이름 → 파일 표다(`AnimationSet`). 애니메이션마다 관절별로 균일한 간격으로 다시 샘플링해 규칙의 코덱으로 압축하고, 클립마다 압축률과 최대 오차를 로그로 보고한다.
-     *            클립 파일은 내용 키의 공유 저장소 `<x>/shared_imports/clips/<클립 이름>_<키>.animclip` 에 한 벌만 둔다(`ImportedAssetStore`).
+     *            클립 파일은 내용 키의 공유 저장소 `<x>/animation/imported/<클립 이름>_<키>.animclip` 에 한 벌만 둔다(`ImportedAssetStore`).
      *          클립의 반복, 알림, 커브는 원본 옆의 부가 데이터 `<y>.clips.json` 이 정하며 원본 해시에 섞인다. 옆 폴더는 임포트할 때마다 지우고 다시 쓴다.
      *
      *          VRM 은 머티리얼에 MToon 값이 있다(0.x 는 `extensions.VRM`, 1.0 은 `VRMC_materials_mtoon`). 본 메시는 (머티리얼, 1인칭 가시성)마다 구간(`SECT`)을 갖고,
-     *          툰 머티리얼 슬롯 `materials/<머티리얼>.material` 을 옆 폴더에 더 쓰며(값은 `<x>/shared_imports/materials/` 에 한 벌), 그 머티리얼이 쓰는 내장 이미지를 `Content_Raw/<x>/textures/extracted/<묶음>/` 로 꺼낸다(`ModelImportMaterial`).
+     *          툰 머티리얼 슬롯 `materials/<머티리얼>.material` 을 옆 폴더에 더 쓰며(값은 `<x>/materials/imported/` 에 한 벌), 그 머티리얼이 쓰는 내장 이미지를 `Content_Raw/<x>/textures/extracted/<묶음>/` 로 꺼낸다(`ModelImportMaterial`).
      *          humanoid 본 테이블 · 표정 · 스프링 본 · 1인칭은 본과 모프 타깃 이름으로 풀고, 표정 · 스프링 본은 옆 폴더의 얼굴 리그 · 후처리 리그로 쓴다.
      *          캐릭터 프리팹 `<y>.prefab.xml`(스켈레탈 메시 + 구간마다 `MeshSectionComponent` + 얼굴 리그 · 후처리 리그 컴포넌트)을 옆 폴더에 쓴다.
      *
@@ -255,8 +255,10 @@ namespace sw::editor
         static AbsolutePath makeImportedModelPath( const AbsolutePath& contentRoot, const AbsolutePath& rawModelPath );
         /** @brief 임포트된 메시 경로의 옆 폴더를 만듭니다(`<x>/models/<y>.mesh` → `<x>/models/<y>`). 스킨드 모델의 나머지 출력이 이 폴더에 들어갑니다. */
         static AbsolutePath makeImportedSideFolder( const AbsolutePath& importedMeshPath );
+        /** @brief 옆 폴더 @p sideFolder(`<x>/models/<y>`)의 슬롯 머티리얼 폴더(`<x>/materials/<y>`, `AssetIdentityRules::makeFormatFolderID`)입니다. 콘텐츠 뿌리나 `models/` 밖이면 옆 폴더 안 `materials/` 다. */
+        static AbsolutePath makeImportedMaterialFolder( const AbsolutePath& sideFolder );
         /**
-         * @brief 옆 폴더의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
+         * @brief 옆 폴더와 슬롯 머티리얼 폴더의 파일 가운데 이 모델이 쓴 것을 경로 순으로 모읍니다 — 옆 폴더 아래에 결과를 두는 다른 원본(`<y>.glb` 의 `<y>/` 아래 `<y>/z.glb`)의 결과는 뺍니다.
          * @details 옆 폴더를 통째로 자기 것으로 보면 `<y>.glb` 만 다시 임포트할 때 `z` 의 결과를 지우고, `z` 를 임포트할 때마다 `<y>` 가 어긋난 것으로 보였다.
          * @return 옆 폴더나 원본 쪽 자취를 끝까지 훑지 못하면 false 입니다(목록은 읽은 데까지). 부른 쪽은 그 목록으로 지우거나 "다 있다" 고 답하지 않는다.
          */

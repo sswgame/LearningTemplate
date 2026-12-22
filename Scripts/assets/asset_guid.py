@@ -29,7 +29,7 @@ from pathlib import Path
 from typing import Iterator
 
 from common.config_file import require_config
-from common.content_roots import load_content_roots
+from common.content_roots import SOURCE as SOURCE_ROOT, load_content_roots, make_content_path
 from common.git import read_blobs, run_git_bytes_or_raise, run_git_in_hook_repository
 from common.project_paths import get_project_root
 from lint.index_cache import Facts, decode_text, get_dirty_files, get_index_keys, open_facts, read_index_blobs
@@ -40,6 +40,8 @@ RULES_PATH = "Config/Dev/AssetIdentity.json"
 CONTENT_ROOTS = load_content_roots(get_project_root())
 CONTENT_FOLDER = CONTENT_ROOTS[0].folder         # 사람이 적는 뿌리(맨 id)
 CONTENT_RAW_FOLDER = CONTENT_ROOTS[1].folder     # 임포트 원본 뿌리
+CONTENT_FOLDERS = tuple(content_root.folder for content_root in CONTENT_ROOTS)   # 에셋이 놓이는 모든 뿌리 폴더
+ASSET_FOLDERS = tuple(content_root.folder for content_root in CONTENT_ROOTS if content_root.kind != SOURCE_ROOT)   # 원본이 아닌 에셋 뿌리(게임 · 개발 전용)
 IMPORT_SOURCE_DOMAIN = CONTENT_ROOTS[1].domain   # C++ `AssetPaths::getDomainName( AssetDomainRole::ImportSource )`
 META_EXTENSION = ".meta"
 REDIRECT_FILE_NAME = "redirects.xml"   # 런타임 `AssetRedirect::kFileName` 과 같은 이름 — 도메인 뿌리마다 하나
@@ -61,6 +63,8 @@ class ImportedFolder:
     list_output_suffix: tuple[str, ...]   # 그 원본에서 나오는 산출물의 접미사 — 나오지 않는 종류(손으로 적은 표정 · 리그 표)는 산출물로 풀리지 않는다
     generated_referrers: bool   # 산출물 안의 글 에셋(임포터가 쓴 머티리얼 · 프리팹)은 참조자로 훑지 않는다 — 임포터의 몫이다
     packed_source: bool = False   # 원본이 원본 도메인이 아니라 콘텐츠 트리의 `folder` 에 있고 원본도 팩에 담는다(C++ `AssetImportedFolder::isExcludedFromPack`)
+    format_suffix: str = ""   # 이 접미사의 산출물은 원본 줄기 곁이 아니라 그 형식 폴더에 둔다(모델의 머티리얼) — C++ `_formatFolderSuffix`
+    format_folder: str = ""   # 그 형식 폴더 이름이자 산출물 이름의 첫 마디(`/materials/…`)
 
     # 원본 폴더 자리는 아래 두 메서드에만 둔다. move-asset · 참조 검사 사례가 이 둘을 거친다.
     def make_source_path(self, head: str, tail: str) -> str:
@@ -78,13 +82,37 @@ class ImportedFolder:
         position = lowered.rfind(marker)
         return (lowered[:position], lowered[position + len(marker):]) if position > 0 else None
 
+    def make_format_folder(self, side_folder: str) -> str:
+        """원본 줄기 폴더(`common/models/a/b`)의 형식 폴더 쪽 자리(`common/materials/a/b`). 형식 폴더로 나누지 않는 줄이거나 원본 폴더 아래가 아니면 빈 글 — C++ `AssetImportedFolder::makeFormatFolderID`."""
+        head, marker, tail = f"{side_folder}/".partition(f"/{self.folder}/")
+        return f"{head}/{self.format_folder}/{tail}".rstrip("/") if self.format_folder and head and marker else ""
+
+    def place_output(self, side_id: str) -> str:
+        """줄기 꼴 산출물 id(`common/models/a/materials/x.material`)를 놓는 자리(`common/materials/a/x.material`)로 — C++ `AssetImportedFolder::placeOutput`."""
+        side_folder, marker, name = side_id.rpartition(f"/{self.format_folder}/") if self.format_folder else ("", "", "")
+        folder = self.make_format_folder(side_folder) if marker and "/" not in name and name.endswith(self.format_suffix) else ""
+        return f"{folder}/{name}" if folder else side_id
+
+    def find_side_output(self, output_id: str) -> str:
+        """`place_output` 의 짝: 놓인 자리의 줄기 꼴. 형식 폴더와 무관한 자리는 그대로, 형식 폴더에 있어야 할 산출물이 줄기 곁에 있으면 빈 글(산출물이 아니다) — C++ `AssetImportedFolder::findSideOutput`."""
+        name = output_id.rsplit("/", 1)[-1]
+        is_file = "." in name
+        if not self.format_folder or (is_file and not name.endswith(self.format_suffix)):
+            return output_id
+        if self.place_output(output_id) != output_id:
+            return ""
+        head, marker, tail = output_id.partition(f"/{self.format_folder}/")
+        if not marker or not head or f"/{self.folder}/" in f"{head}/" or (is_file and "/" not in tail):
+            return output_id
+        middle = tail.rsplit("/", 1)[0] if is_file else tail
+        return f"{head}/{self.folder}/{middle}/{self.format_folder}" + (f"/{name}" if is_file else "")
+
 
 @dataclass(frozen=True)
 class Rules:
     """`Config/Dev/AssetIdentity.json` 의 내용(C++ `AssetIdentityRules`)."""
 
     list_skip_pattern: tuple[str, ...]
-    list_pack_domain: tuple[str, ...]   # 도메인이 두 마디인 뿌리(`game/<팩>` · `dlc/<묶음>`) — 리다이렉트 표 자리(`make_redirect_table_id`)
     list_imported: tuple[ImportedFolder, ...]
 
 
@@ -105,31 +133,30 @@ class Issue:
             "invalid-meta": f"{path}: .meta 를 읽지 못했거나 다른 원본을 적었다(임포트하지 않는 자리의 원본에 산출물 표가 있어도 그렇다) — 손으로 고친다",
             "invalid-redirect": f"{path}: 리다이렉트 표의 정체성 대체 줄이 틀렸다(<IdentityRedirect from to> — 다른 두 GUID, from 은 한 번씩) — 손으로 고친다",
             "unreadable": f"{path}: 읽지 못했다(UTF-8 이 아니다)",
-            "uppercase-name": f"{path}: {CONTENT_FOLDER} · {CONTENT_RAW_FOLDER} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
+            "uppercase-name": f"{path}: {' · '.join(CONTENT_FOLDERS)} 아래 파일 · 폴더 이름은 소문자다(에셋 id 가 소문자라 Linux 에서 다시 찾지 못한다) — 소문자 이름으로 옮긴다(`move-asset`)",
             "changed": f"{path}: HEAD 의 GUID {self.other} 가 바뀌었다 — 같은 경로를 지우고 다시 만들었나? 내용 바꾸기는 GUID 를 지킨다(`asset-ids --fix` 는 바뀐 GUID 를 되돌리지 않는다 — HEAD 의 .meta 를 되살린다)",
         }[self.kind]
 
 
 def load_rules(project_root: Path) -> Rules:
     document = require_config(project_root / RULES_PATH)
-    list_value = []
-    for key in ("_listSkipPattern", "_listPackDomain"):
-        value = document.get(key)
-        if not isinstance(value, list) or not value or not all(isinstance(item, str) and item for item in value):
-            raise ValueError(f"{RULES_PATH}: '{key}' 는 빈 글이 없는 목록이어야 한다")
-        list_value.append(tuple(item.lower() for item in value))
+    list_skip = document.get("_listSkipPattern")
+    if not isinstance(list_skip, list) or not list_skip or not all(isinstance(item, str) and item for item in list_skip):
+        raise ValueError(f"{RULES_PATH}: '_listSkipPattern' 는 빈 글이 없는 목록이어야 한다")
     list_imported = []
     for entry in document.get("_listImportedFolder") or []:
         required = {"_folder", "_listSourceExtension", "_listOutputSuffix", "_bGeneratedReferrers"}
         packed = entry.get("_bPackedSource", False) if isinstance(entry, dict) else False
-        if not (isinstance(entry, dict) and required <= set(entry) <= required | {"_bPackedSource"}
+        format_suffix, format_folder = (entry.get("_formatFolderSuffix", ""), entry.get("_formatFolder", "")) if isinstance(entry, dict) else ("", "")
+        if not (isinstance(entry, dict) and required <= set(entry) <= required | {"_bPackedSource", "_formatFolderSuffix", "_formatFolder"}
+                and isinstance(format_suffix, str) and isinstance(format_folder, str) and bool(format_suffix) == bool(format_folder)
                 and isinstance(entry["_bGeneratedReferrers"], bool) and isinstance(packed, bool)
                 and all(isinstance(text, str) and text for text in (entry["_folder"], *entry["_listSourceExtension"], *entry["_listOutputSuffix"]))):
             raise ValueError(f"{RULES_PATH}: _listImportedFolder 의 원소가 틀렸다: {entry}")
-        list_imported.append(ImportedFolder(entry["_folder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"], packed))
+        list_imported.append(ImportedFolder(entry["_folder"], tuple(entry["_listSourceExtension"]), tuple(entry["_listOutputSuffix"]), entry["_bGeneratedReferrers"], packed, format_suffix, format_folder))
     if not list_imported:
         raise ValueError(f"{RULES_PATH}: _listImportedFolder 가 없다")
-    return Rules(*list_value, tuple(list_imported))
+    return Rules(tuple(item.lower() for item in list_skip), tuple(list_imported))
 
 
 def _find_under_domain(asset_id: str, domain: str) -> str:
@@ -150,11 +177,7 @@ def find_import_source_content_id(source_id: str) -> str:
 
 def make_source_disk_path(asset_id: str) -> str:
     """에셋 id 의 저장소 기준 경로 — 뿌리 표의 도메인(`raw/…`)은 그 뿌리 폴더, 나머지는 `Content/…`(C++ `AssetPaths::joinContentPath`)."""
-    for content_root in CONTENT_ROOTS[1:]:
-        rest = _find_under_domain(asset_id, content_root.domain)
-        if rest:
-            return f"{content_root.folder}/{rest}"
-    return f"{CONTENT_FOLDER}/{asset_id}"
+    return make_content_path(CONTENT_ROOTS, asset_id)
 
 
 def find_asset_id(relative_path: str) -> str | None:
@@ -171,7 +194,8 @@ def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder
     """산출물 자리의 (원본 후보 에셋 id, 산출물 이름)을 가까운 것부터 낸다(있는지는 보지 않는다) — C++ `AssetIdentityRules::collectImportedSources` 와 같은 규칙.
 
     산출물 자리는 사람이 적는 뿌리의 맨 id 이고 원본은 그 콘텐츠 경로의 어느 조상이다: `x/models/a/b/c.mesh` 는 `raw/x/models/a/b/c.glb` → `…/a/b.glb` → `…/a.glb` 순서다.
-    그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 내지 않는다. 폴더 이름은 보지 않고, 폴더는 접미사를 보지 않는다."""
+    형식 폴더로 나누는 산출물(모델의 `.material`)은 줄기 꼴로 되돌려 푼다: `x/materials/a/b/c.material` 은 `raw/x/models/a/b.glb` 의 `/materials/c.material` 이다.
+    그 원본에서 나오지 않는 종류의 파일(`_listOutputSuffix` 밖)은 내지 않는다. 폴더는 접미사를 보지 않는다."""
     content_id = output_id.lower()
     if not content_id or find_import_source_content_id(content_id) or content_id == IMPORT_SOURCE_DOMAIN:
         return
@@ -179,17 +203,18 @@ def iterate_imported_sources(output_id: str, list_imported: tuple[ImportedFolder
     for imported in list_imported:
         if "." in file_name and not file_name.endswith(imported.list_output_suffix):
             continue
-        segment_end = len(content_id)
+        side_id = imported.find_side_output(content_id)
+        segment_end = len(side_id)
         while segment_end > 0:
-            slash = content_id.rfind("/", 0, segment_end)
-            segment = content_id[slash + 1:segment_end]
+            slash = side_id.rfind("/", 0, segment_end)
+            segment = side_id[slash + 1:segment_end]
             for stem_length in dict.fromkeys(end if end >= 0 else len(segment) for end in (segment.find("."), segment.rfind("."))):
                 if stem_length == 0:
                     continue
                 stem_end = slash + 1 + stem_length
                 for extension in imported.list_source_extension:
-                    stem_source = content_id[:stem_end] + extension
-                    yield stem_source if imported.packed_source else make_import_source_id(stem_source), content_id[stem_end:]
+                    stem_source = side_id[:stem_end] + extension
+                    yield stem_source if imported.packed_source else make_import_source_id(stem_source), side_id[stem_end:]
             if slash < 0:
                 break
             segment_end = slash
@@ -230,7 +255,7 @@ def make_output_guid(source_guid: str, output_name: str) -> str:
 def make_output_id(source_id: str, output_name: str, list_imported: tuple[ImportedFolder, ...]) -> str | None:
     """원본 에셋 id 와 산출물 표의 이름이 가리키는 산출물 자리(소문자) — `iterate_imported_sources` 의 짝이다. 그 원본에서 나올 수 없는 이름(접미사 · 자리)이면 None.
 
-    `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/models/a/b/materials/x.material`. 자리가 바뀌어도 GUID(`make_output_guid`)는 같다. 산출물이 디스크에 없어도 된다."""
+    `raw/<…>/models/a/b.glb` + `/materials/x.material` → `<…>/materials/a/b/x.material`. 자리가 바뀌어도 GUID(`make_output_guid`)는 같다. 산출물이 디스크에 없어도 된다."""
     lowered = source_id.lower()
     content_id = find_import_source_content_id(lowered)
     in_source_root = bool(content_id)
@@ -243,7 +268,7 @@ def make_output_id(source_id: str, output_name: str, list_imported: tuple[Import
             continue
         if imported.packed_source and f"/{imported.folder}/" not in "/" + body:
             continue   # 팩 포함 원본은 콘텐츠 트리의 `folder` 안에만 있다(C++ `AssetImportedFolder::makePackedOutputID`)
-        output_id = body[:-len(extension)] + output_name.lower()
+        output_id = imported.place_output(body[:-len(extension)] + output_name.lower())
         if (lowered, output_name.lower()) in iterate_imported_sources(output_id, (imported,)):
             return output_id
     return None
@@ -259,10 +284,9 @@ def classify(asset_id: str, rules: Rules) -> str:
     return SOURCE
 
 
-def make_redirect_table_id(asset_id: str, list_pack_domain: tuple[str, ...]) -> str:
-    """에셋 id 가 속한 도메인의 리다이렉트 표 id(`<도메인>/redirects.xml`) — 첫 마디가 팩 · 묶음 뿌리(`_listPackDomain` — `game/<팩>` · `dlc/<묶음>`)면 두 마디(C++ `AssetRedirect::makeTableID`)."""
-    parts = asset_id.split("/")
-    return "/".join(parts[:2] if parts[0] in list_pack_domain and len(parts) > 1 else parts[:1]) + "/" + REDIRECT_FILE_NAME
+def make_redirect_table_id(asset_id: str) -> str:
+    """에셋 id 가 속한 도메인(첫 마디)의 리다이렉트 표 id(`<도메인>/redirects.xml`, C++ `AssetRedirect::makeTableID`)."""
+    return f"{asset_id.split('/', 1)[0]}/{REDIRECT_FILE_NAME}"
 
 
 def is_valid_redirect_table(text: str) -> bool:
@@ -380,14 +404,14 @@ def read_identity(asset_id: str, text: str | None, rules: Rules) -> str | None:
     return meta[0] if meta else None
 
 
-def is_redirect_table(asset_id: str, list_pack_domain: tuple[str, ...]) -> bool:
-    return asset_id.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME and make_redirect_table_id(asset_id, list_pack_domain) == asset_id
+def is_redirect_table(asset_id: str) -> bool:
+    return make_redirect_table_id(asset_id) == asset_id
 
 
 def needs_text(asset_id: str, rules: Rules) -> bool:
     """판정이 글을 보는 파일 — `.meta` 와 리다이렉트 표."""
     kind = classify(asset_id, rules)
-    return kind == SIDECAR or (kind == SOURCE and is_redirect_table(asset_id, rules.list_pack_domain))
+    return kind == SIDECAR or (kind == SOURCE and is_redirect_table(asset_id))
 
 
 def collect_issues(map_text: dict[str, str | None], rules: Rules) -> tuple[list[Issue], dict[str, str]]:
@@ -476,8 +500,8 @@ def _decode(data: bytes | None) -> str | None:
 
 
 def list_worktree_ids(project_root: Path) -> list[str]:
-    """작업 트리에 있는 Content · Content_Raw 파일(추적 + 무시하지 않는 새 파일)의 에셋 id."""
-    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", CONTENT_FOLDER, CONTENT_RAW_FOLDER], cwd=project_root, hook_repository=True)
+    """작업 트리에 있는 콘텐츠 뿌리 셋의 파일(추적 + 무시하지 않는 새 파일)의 에셋 id."""
+    output = run_git_bytes_or_raise(["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", *CONTENT_FOLDERS], cwd=project_root, hook_repository=True)
     list_id = {asset_id for path in output.decode("utf-8").split("\0") if (asset_id := find_asset_id(path)) is not None}
     return sorted(asset_id for asset_id in list_id if (project_root / make_source_disk_path(asset_id)).is_file())
 
@@ -600,7 +624,7 @@ def find_staged_asset_guid_problems(project_root: Path, scope: LintScope | None 
     저장소 전체는 `py -3 -m Scripts asset-ids` 가 본다(묶음 검증).
     """
     if scope is not None and not any(find_asset_id(path) is not None for path in (*scope.list_file, *scope.list_removed)):
-        return None   # 범위에 Content · Content_Raw 가 없으면 git 을 띄우지 않는다
+        return None   # 범위에 콘텐츠 뿌리가 없으면 git 을 띄우지 않는다
     status = run_git_in_hook_repository(["diff", "--cached", "--name-status", "--no-renames"], cwd=project_root)
     if status.return_code != 0:
         raise RuntimeError(f"git diff --cached 실패: {status.stderr.strip()}")
@@ -798,8 +822,8 @@ def redirect_identity(project_root: Path, from_id: str, to_id: str) -> str:
     for asset_id in (from_id, to_id):
         if asset_id.lower() not in map_path_to_guid:
             raise ValueError(f"'{asset_id}' 는 정체성 색인에 없다")
-    table_id = make_redirect_table_id(from_id, rules.list_pack_domain)
-    table_path = project_root / CONTENT_FOLDER / table_id
+    table_id = make_redirect_table_id(from_id)
+    table_path = project_root / make_source_disk_path(table_id)
     text = table_path.read_text(encoding="utf-8") if table_path.is_file() else "<Redirects>\n</Redirects>\n"
     write_with_identity(table_path, add_identity_redirect(text, map_path_to_guid[from_id.lower()], map_path_to_guid[to_id.lower()]))
     return table_id

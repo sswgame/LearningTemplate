@@ -67,7 +67,7 @@ namespace sw::editor
          */
         [[nodiscard]] static bool collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );
         /**
-         * @brief `collectTreeFiles` 에 콘텐츠 뿌리 셋의 원본 뿌리(`AssetPaths::collectSiblingRoots` — `Content_Raw/`, 없으면 뺀다)를 더한 파일입니다.
+         * @brief `collectTreeFiles` 에 콘텐츠 뿌리의 이웃(`AssetPaths::collectSiblingRoots` — `Content_Raw/` · `Content_Dev/`, 없으면 뺀다)을 더한 파일입니다.
          * @details 에디터 에셋 색인(참조 역색인 · 빠른 열기 · 에셋 선택기)이 부른다. id 는 `AssetPaths::toContentAssetID` 로 푼다.
          */
         [[nodiscard]] static bool collectRootSetFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken = {} );

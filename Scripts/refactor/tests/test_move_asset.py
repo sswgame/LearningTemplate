@@ -1,15 +1,16 @@
 """
-move-asset 회귀 검사 — 팩 이름 바꾸기(`game/<옛>` → `game/<새>`)에서 골든 파일 이름 · 시나리오 이름 · 문자열 경로 접두를 함께 바꾼다.
-팩 흡수(`game/<옛>` → `game/<새>/<하위>`)는 경로 접두만 바꾼다. 원본과 산출물 자리는 함께 옮긴다.
+move-asset 회귀 검사 — 시나리오를 옮기면 골든 파일 이름 · 시나리오 이름을 함께 바꾸고, 원본과 산출물 자리는 함께 옮긴다.
 
 실행: python -X utf8 Scripts/refactor/tests/test_move_asset.py (CTest `Scripts.MoveAsset`). 저장소를 읽지 않는다(산출물 옮기기는 임시 폴더의 git 저장소에서 본다).
 """
 
 from __future__ import annotations
 
+import struct
 import sys
 import tempfile
 import unittest
+from unittest import mock
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))   # Scripts
@@ -19,33 +20,31 @@ from assets.asset_reference_scan import load_config  # noqa: E402
 from common.git import run_git  # noqa: E402
 from common.golden_names import GOLDEN_ROOT  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
-from refactor.move_asset import (PackAbsorb, PackRename, ScenarioRename, find_move_problem, find_pairs_problem, get_pack_absorb, get_pack_rename, get_scenario_rename, is_domain_root, is_pack_string_file,  # noqa: E402
-                            is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_golden_renames, list_leftover_patterns, list_scenario_golden_renames, move_outputs,
-                            rewrite_absorbed_strings, rewrite_code_literals, rewrite_golden_meta_scenario, rewrite_pack_strings, rewrite_scenario_name, to_asset_id)
-
-RENAME = PackRename("oldpack", "newpack")
+from refactor.move_asset import (ScenarioRename, apply_file_moves, find_gltf_problems, find_leftover, find_pairs_problem, make_plan, get_scenario_rename,  # noqa: E402
+                                 is_rewrite_only_code_file, list_companion_pairs, list_golden_folder_moves, list_scenario_golden_renames, rewrite_gltf_sources, rewrite_tracked_files,
+                                 rewrite_code_literals, rewrite_golden_meta_scenario, rewrite_scenario_name, to_asset_id)
 
 
 class MoveAssetScenarioRenameTest(unittest.TestCase):
-    RENAME = ScenarioRename("game.oldpack.mount", "game.newpack.old_mount", f"{GOLDEN_ROOT}/game/newpack/old/automation", f"{GOLDEN_ROOT}/game/newpack/automation",
-                            "game/newpack/old/automation/mount.scenario.xml")
+    RENAME = ScenarioRename("game.oldpack.mount", "game.newpack.old_mount", f"{GOLDEN_ROOT}/dev/automation/oldpack", f"{GOLDEN_ROOT}/dev/automation/newpack",
+                            "dev/automation/oldpack/mount.scenario.xml")
 
-    def test_the_name_follows_the_file_and_the_pack(self) -> None:
+    def test_the_name_follows_the_file_and_the_group(self) -> None:
         text = '<Scenario name="game.oldpack.mount" timeoutFrames="9">'
-        self.assertEqual(get_scenario_rename("game/newpack/old/automation/mount.scenario.xml", "game/newpack/automation/old_mount.scenario.xml", text), self.RENAME)
-        editor = get_scenario_rename("engine/automation/editor/a.scenario.xml", "engine/automation/editor/b.scenario.xml", '<Scenario name="editor.a">')
+        self.assertEqual(get_scenario_rename("dev/automation/oldpack/mount.scenario.xml", "dev/automation/newpack/old_mount.scenario.xml", text), self.RENAME)
+        editor = get_scenario_rename("dev/automation/engine/editor/a.scenario.xml", "dev/automation/engine/editor/b.scenario.xml", '<Scenario name="editor.a">')
         self.assertEqual(editor.new_name if editor is not None else "", "editor.b")
         self.assertIsNone(get_scenario_rename("game/x/automation/a.scenario.xml", "game/x/automation/b.scenario.xml", '<Scenario name="game.x.other">'))   # 이름이 파일을 따르지 않는 시나리오
         self.assertIsNone(get_scenario_rename("game/x/data/a.xml", "game/x/data/b.xml", text))
 
     def test_only_its_goldens_move(self) -> None:
         # 골든의 시나리오는 메타의 `scenario` 칸이 정한다 — 이름이 비슷한 다른 시나리오(mountain)의 골든은 그대로다
-        folder = f"{GOLDEN_ROOT}/game/newpack/old/automation/"
+        folder = f"{GOLDEN_ROOT}/dev/automation/oldpack/"
         list_index = [folder + "game.oldpack.mount.gallop.dx11.ppm", folder + "game.oldpack.mount.gallop.dx11.golden.json", folder + "game.oldpack.mountain.view.dx11.ppm"]
-        map_scenario = {list_index[0]: self.RENAME.old_id, list_index[1]: self.RENAME.old_id, list_index[2]: "game/newpack/old/automation/mountain.scenario.xml"}
+        map_scenario = {list_index[0]: self.RENAME.old_id, list_index[1]: self.RENAME.old_id, list_index[2]: "dev/automation/oldpack/mountain.scenario.xml"}
         self.assertEqual(list_scenario_golden_renames(list_index, self.RENAME, map_scenario.__getitem__),
-                         [(list_index[0], f"{GOLDEN_ROOT}/game/newpack/automation/game.newpack.old_mount.gallop.dx11.ppm"),
-                          (list_index[1], f"{GOLDEN_ROOT}/game/newpack/automation/game.newpack.old_mount.gallop.dx11.golden.json")])
+                         [(list_index[0], f"{GOLDEN_ROOT}/dev/automation/newpack/game.newpack.old_mount.gallop.dx11.ppm"),
+                          (list_index[1], f"{GOLDEN_ROOT}/dev/automation/newpack/game.newpack.old_mount.gallop.dx11.golden.json")])
         with self.assertRaises(ValueError):   # 메타는 이 시나리오의 것이라는데 이름이 맞지 않는다
             list_scenario_golden_renames(list_index, self.RENAME, lambda path: self.RENAME.old_id)
 
@@ -66,89 +65,6 @@ class MoveAssetScenarioRenameTest(unittest.TestCase):
     def test_only_the_exact_name_changes(self) -> None:
         self.assertEqual(rewrite_scenario_name('"game.oldpack.mount" game.oldpack.mount.gallop game.oldpack.mountain x.game.oldpack.mount', self.RENAME),
                          ('"game.newpack.old_mount" game.newpack.old_mount.gallop game.oldpack.mountain x.game.oldpack.mount', 2))
-
-
-class MoveAssetPackRenameTest(unittest.TestCase):
-    def test_only_pack_roots_are_pack_renames(self) -> None:
-        self.assertEqual(get_pack_rename("game/oldpack", "game/newpack"), RENAME)
-        self.assertIsNone(get_pack_rename("game/oldpack/maps", "game/oldpack/levels"))
-        self.assertIsNone(get_pack_rename("common/data", "common/tables"))
-        self.assertTrue(is_domain_root("game/oldpack", ("game", "dlc")))
-        self.assertTrue(is_domain_root("common", ("game", "dlc")))
-        self.assertFalse(is_domain_root("game/oldpack/maps", ("game", "dlc")))
-
-    def test_golden_files_get_the_new_scenario_prefix(self) -> None:
-        folder = f"{GOLDEN_ROOT}/game/newpack/automation/"   # 폴더 옮기기가 골든 폴더를 먼저 새 팩 자리로 옮겼다
-        list_index = [folder + "game.oldpack.boat.storm.dx11.ppm",
-                      folder + "game.oldpack.boat.storm.dx11.golden.json",
-                      folder + "engine.editor.view.dx11.ppm",                            # 다른 시나리오 이름 — 그대로
-                      "Content/game/newpack/automation/game.oldpack.notgolden.ppm"]     # 골든 뿌리 밖 — 그대로
-        self.assertEqual(list_golden_renames(list_index, RENAME), [
-            (folder + "game.oldpack.boat.storm.dx11.ppm", folder + "game.newpack.boat.storm.dx11.ppm"),
-            (folder + "game.oldpack.boat.storm.dx11.golden.json", folder + "game.newpack.boat.storm.dx11.golden.json")])
-
-    def test_scenario_names_and_path_prefixes_change_but_plain_words_do_not(self) -> None:
-        text = ('<Scenario name="game.oldpack.boat" timeout="5">\n'
-                '\t<Run scenario="game.oldpack.lake" />\n'
-                '\t<!-- Content/game/oldpack/maps/a.scene.xml -->\n'
-                '</Scenario>\n')
-        rewritten, count = rewrite_pack_strings(text, RENAME)
-        self.assertEqual(rewritten, ('<Scenario name="game.newpack.boat" timeout="5">\n'
-                                     '\t<Run scenario="game.newpack.lake" />\n'
-                                     '\t<!-- Content/game/newpack/maps/a.scene.xml -->\n'
-                                     '</Scenario>\n'))
-        self.assertEqual((count.scenario_name, count.other_name, count.path), (1, 1, 1))
-
-        code = 'load("game/oldpack/data/a.xml"); load("mygame/oldpack/b.xml"); id = "Oldpack"; x = "game/oldpackish/c.xml"; y = "subgame.oldpack.z"'
-        rewritten, count = rewrite_pack_strings(code, RENAME)
-        self.assertEqual(rewritten, code.replace('"game/oldpack/data', '"game/newpack/data', 1))
-        self.assertEqual((count.scenario_name, count.other_name, count.path), (0, 0, 1))
-
-    def test_chain_names_domains_and_pack_file_names_change_but_longer_names_do_not(self) -> None:
-        text = ('"test": "Scenario.oldpack.desktop.editor.playreload"; ctest -R Scenario.oldpack; Scenario.oldpackish; Scenario.oldpack_x\n'
-                '"_packRoot": "game/oldpack"; `game/oldpack`; game/oldpack.mesh; "game_oldpack.pack"; mygame_oldpack; game_oldpackish\n')
-        rewritten, count = rewrite_pack_strings(text, RENAME)
-        self.assertEqual(rewritten, ('"test": "Scenario.newpack.desktop.editor.playreload"; ctest -R Scenario.newpack; Scenario.oldpackish; Scenario.oldpack_x\n'
-                                     '"_packRoot": "game/newpack"; `game/newpack`; game/oldpack.mesh; "game_newpack.pack"; mygame_oldpack; game_oldpackish\n'))
-        self.assertEqual((count.chain, count.domain), (2, 3))
-
-    def test_folded_paths_content_folders_and_scene_chunks_change(self) -> None:
-        text = ('"Game/Oldpack/Maps/A.scene.xml" "Game\\\\Oldpack/" "GAME/OLDPACK/x" "D:/c/Content/game/oldpack" "scene_oldpack_alpha"\n'
-                '"Game/Oldpackish/x" "MyGame/Oldpack/x" "subscene_oldpack_alpha"\n')
-        rewritten, count = rewrite_pack_strings(text, RENAME)
-        self.assertEqual(rewritten, ('"Game/Newpack/Maps/A.scene.xml" "Game\\\\Newpack/" "GAME/NEWPACK/x" "D:/c/Content/game/newpack" "scene_newpack_alpha"\n'
-                                     '"Game/Oldpackish/x" "MyGame/Oldpack/x" "subscene_oldpack_alpha"\n'))   # 대소문자 꼴을 옮기고, 더 긴 이름 · 앞 낱말이 붙은 것은 두지 않는다
-        self.assertEqual((count.path, count.domain), (3, 2))
-
-    def test_string_files_are_code_and_data_but_not_redirect_tables_or_docs(self) -> None:
-        self.assertTrue(is_pack_string_file("Test/Unit/Engine/Data/Content/Pack/TestPack.cpp"))
-        self.assertTrue(is_pack_string_file("Scripts/network_sessions/login_connect_session.py"))
-        self.assertTrue(is_pack_string_file("Test/Integration/Scenario/CMakeLists.txt"))
-        self.assertTrue(is_pack_string_file("Config/Game/Hub.json"))
-        self.assertTrue(is_pack_string_file("Content/game/oldpack/data/localization/po/ko.po"))
-        self.assertTrue(is_pack_string_file(".gitignore"))
-        self.assertFalse(is_pack_string_file("Content/game/oldpack/redirects.xml"))
-        self.assertFalse(is_pack_string_file("docs/NEXT.md"))
-
-
-class MoveAssetPackAbsorbTest(unittest.TestCase):
-    def test_only_a_pack_root_into_another_pack_folder_is_absorbed(self) -> None:
-        self.assertEqual(get_pack_absorb("game/oldpack", "game/hub/oldpack"), PackAbsorb("oldpack", "game/hub/oldpack"))
-        self.assertIsNone(get_pack_absorb("game/oldpack", "game/newpack"))            # 이름 바꾸기
-        self.assertIsNone(get_pack_absorb("game/oldpack/maps", "game/hub/maps"))      # 팩 뿌리가 아니다
-        self.assertIsNone(get_pack_absorb("game/oldpack", "game/oldpack/inner/x"))   # 같은 팩 안
-        self.assertTrue(is_pack_string_file("Tools/launch-args/Source/Extension.js"))
-
-    def test_paths_and_domains_move_under_the_new_folder_but_names_stay_for_the_leftover_list(self) -> None:
-        absorb = PackAbsorb("oldpack", "game/hub/oldpack")
-        text = ('load("game/oldpack/maps/a.scene.xml"); "_packRoot": "game/oldpack"; `game/oldpack`\n'
-                'mygame/oldpack/x; game/oldpackish/y; game/oldpack.mesh; <Scenario name="game.oldpack.talk">; ctest -R Scenario.oldpack\n')
-        rewritten, count = rewrite_absorbed_strings(text, absorb)
-        self.assertEqual(rewritten, ('load("game/hub/oldpack/maps/a.scene.xml"); "_packRoot": "game/hub/oldpack"; `game/hub/oldpack`\n'
-                                     'mygame/oldpack/x; game/oldpackish/y; game/oldpack.mesh; <Scenario name="game.oldpack.talk">; ctest -R Scenario.oldpack\n'))
-        self.assertEqual(count, 3)
-        self.assertEqual(list_leftover_patterns("game/oldpack", absorb), ["game/oldpack", "game.oldpack.", "scenario.oldpack"])
-        self.assertEqual(list_leftover_patterns("game/oldpack", None), ["game/oldpack"])
 
 
 class MoveAssetCodeLiteralTest(unittest.TestCase):
@@ -212,8 +128,9 @@ class MoveAssetPairsTest(unittest.TestCase):
             self.assertIn("missing.png", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/missing.png", "game/x/f.png")], False) or "")
             self.assertIn("game/x/b.png", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/c.png", "game/x/b.png")], False) or "",
                           "체인의 뒤 쌍도 새 자리가 이미 있으면 시작 전에 멈춘다")
+            self.assertIn("도메인 뿌리", find_pairs_problem(root, config, [("game", "common/game")], False) or "")
             self.assertIn("둘 이상", find_pairs_problem(root, config, [("game/x/a.png", "game/x/c.png"), ("game/x/b.png", "game/x/c.png")], False) or "")
-            self.assertIsNone(find_move_problem(root, config, "game/x/a.png", "game/x/e.png", False))   # 시나리오가 아닌 에셋은 글을 읽지 않는다
+            self.assertIsNone(find_pairs_problem(root, config, [("game/x/a.png", "game/x/e.png")], False))   # 시나리오가 아닌 에셋은 글을 읽지 않는다
             self.assertTrue((root / "Content/game/x/a.png").is_file())
 
 
@@ -235,16 +152,105 @@ class MoveAssetOutputTest(unittest.TestCase):
     def test_a_moved_source_takes_its_table_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
-            meta = make_meta_text("raw/game/x/models/stone.glb", "0123456789abcdef0123456789abcdef", outputs=(("/stone.mesh", "11111111111111111111111111111111"), ("/gone.mesh", "22222222222222222222222222222222")))
-            for path, data in (("Content_Raw/game/x/models/stone.glb.meta", meta), ("Content/game/x/models/rock/stone.mesh", ""), ("Content/game/x/models/rock/hand.prefab.xml", "")):
-                (root / path).parent.mkdir(parents=True, exist_ok=True)
-                (root / path).write_text(data, encoding="utf-8")
-            self.assertTrue(run_git(["init", "-q"], cwd=root).succeeded)
-            self.assertTrue(run_git(["add", "."], cwd=root).succeeded)
-            move_outputs(root, "raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb", load_config(get_project_root()))
+            meta = make_meta_text("raw/game/x/models/rock.glb", "0123456789abcdef0123456789abcdef", outputs=(("/stone.mesh", "11111111111111111111111111111111"), ("/gone.mesh", "22222222222222222222222222222222")))
+            write_files(root, {"Content_Raw/game/x/models/rock.glb": "", "Content_Raw/game/x/models/rock.glb.meta": meta, "Content/game/x/models/rock/stone.mesh": "",
+                               "Content/game/x/models/rock/hand.prefab.xml": ""})
+            plan = make_plan(root, load_config(get_project_root()), [("raw/game/x/models/rock.glb", "raw/game/x/models/stone.glb")], False)
+            apply_file_moves(root, plan.list_moved())
             self.assertTrue((root / "Content/game/x/models/stone/stone.mesh").is_file())
             self.assertFalse((root / "Content/game/x/models/rock/stone.mesh").exists())
             self.assertTrue((root / "Content/game/x/models/rock/hand.prefab.xml").is_file())   # 표에 없는 손 파일은 그대로
+            self.assertIn("stone.glb", (root / "Content_Raw/game/x/models/stone.glb.meta").read_text(encoding="utf-8"))
+
+    def test_outputs_named_after_the_source_take_the_new_name(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            meta = make_meta_text("raw/game/models/bigrock.glb", "0123456789abcdef0123456789abcdef", outputs=(("/bigrock.prefab.xml", "11111111111111111111111111111111"), ("/bigrocks.prefab.xml", "22222222222222222222222222222222")))
+            write_files(root, {"Content_Raw/game/models/bigrock.glb": "", "Content_Raw/game/models/bigrock.glb.meta": meta, "Content/game/models/bigrock/bigrock.prefab.xml": "",
+                               "Content/game/models/bigrock/bigrocks.prefab.xml": ""})
+            plan = make_plan(root, load_config(get_project_root()), [("raw/game/models/bigrock.glb", "raw/game/models/big_rock.glb")], False)
+            apply_file_moves(root, plan.list_moved())
+            self.assertTrue((root / "Content/game/models/big_rock/big_rock.prefab.xml").is_file())
+            self.assertTrue((root / "Content/game/models/big_rock/bigrocks.prefab.xml").is_file())   # 줄기가 이어질 뿐인 이름은 그대로
+            self.assertIn('_name="/big_rock.prefab.xml" _guid="11111111111111111111111111111111"', (root / "Content_Raw/game/models/big_rock.glb.meta").read_text(encoding="utf-8"))
+            self.assertIn(("game/models/bigrock/bigrock.prefab.xml", "game/models/big_rock/big_rock.prefab.xml", False), plan.list_rule)
+
+    def test_a_moved_source_folder_takes_its_format_folder_outputs(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            meta = make_meta_text("raw/game/models/kit/rock.glb", "0123456789abcdef0123456789abcdef", outputs=((".mesh", "11111111111111111111111111111111"), ("/materials/moss.material", "22222222222222222222222222222222")))
+            write_files(root, {"Content_Raw/game/models/kit/rock.glb": "", "Content_Raw/game/models/kit/rock.glb.meta": meta, "Content/game/models/kit/rock.mesh": "",
+                               "Content/game/materials/kit/rock/moss.material": "", "Content/game/materials/kit/hand.material": ""})
+            config = load_config(get_project_root())
+            plan = make_plan(root, config, list_companion_pairs(root, [("game/models/kit", "game/models/set")], False), False)
+            apply_file_moves(root, plan.list_moved())
+            self.assertTrue((root / "Content/game/models/set/rock.mesh").is_file())
+            self.assertTrue((root / "Content/game/materials/set/rock/moss.material").is_file())
+            self.assertTrue((root / "Content/game/materials/kit/hand.material").is_file())   # 형식 폴더의 손 에셋은 그대로
+            self.assertIn(("game/materials/kit/rock/moss.material", "game/materials/set/rock/moss.material", False), plan.list_rule)
+
+
+def write_files(root: Path, map_text: dict[str, str]) -> None:
+    for path, text in map_text.items():
+        (root / path).parent.mkdir(parents=True, exist_ok=True)
+        (root / path).write_text(text, encoding="utf-8", newline="\n")
+    if not (root / ".git").exists():
+        assert run_git(["init", "-q"], cwd=root).succeeded
+    assert run_git(["add", "."], cwd=root).succeeded
+
+
+class MoveAssetGltfTest(unittest.TestCase):
+    """원본이나 그 텍스처를 옮기면 glTF 안의 상대 uri 가 새 자리를 가리킨다."""
+    DOCUMENT = '{ "buffers": [ { "uri": "rock.bin" } ], "images": [ { "uri": "../textures/rock.png" }, { "uri": "data:image/png;base64,AA" } ] }'
+
+    def test_a_moved_source_and_texture_keep_their_links(self) -> None:
+        document = self.DOCUMENT.encode("utf-8")
+        document += b" " * (-len(document) % 4)
+        binary = struct.pack("<I4s", 4, b"BIN\0") + b"\1\2\3\4"
+        glb = struct.pack("<4sIII4s", b"glTF", 2, 20 + len(document) + len(binary), len(document), b"JSON") + document + binary
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            write_files(root, {"Content_Raw/game/models/rock.gltf": self.DOCUMENT, "Content_Raw/game/models/rock.bin": "b", "Content_Raw/game/textures/rock.png": "p"})
+            (root / "Content_Raw/game/models/pack.glb").write_bytes(glb)
+            pairs = [("raw/game/models/rock.gltf", "raw/game/models/kit/rock.gltf"), ("raw/game/textures/rock.png", "raw/game/textures/kit/big_rock.png")]
+            plan = make_plan(root, load_config(get_project_root()), pairs, False)
+            apply_file_moves(root, plan.list_moved())
+            rewrite_gltf_sources(root, plan.list_moved())
+            moved = (root / "Content_Raw/game/models/kit/rock.gltf").read_text(encoding="utf-8")
+            self.assertIn('"uri": "../rock.bin"', moved)
+            self.assertIn('"uri": "../../textures/kit/big_rock.png"', moved)
+            self.assertIn('"uri": "data:image/png;base64,AA"', moved)
+            packed = (root / "Content_Raw/game/models/pack.glb").read_bytes()   # 제자리의 원본도 옮긴 텍스처를 따라간다
+            total, size = struct.unpack_from("<II", packed, 8)
+            self.assertEqual((total, size % 4), (len(packed), 0))
+            self.assertIn(b'"uri": "../textures/kit/big_rock.png"', packed[20:20 + size])
+            self.assertEqual(packed[20 + size:], binary)
+            self.assertEqual(find_gltf_problems(root), [])
+            (root / "Content_Raw/game/models/rock.bin").unlink()
+            self.assertEqual(find_gltf_problems(root), [f"Content_Raw/game/models/{path}: glTF uri 가 가리키는 'Content_Raw/game/models/rock.bin' 가 없다" for path in ("kit/rock.gltf", "pack.glb")])
+
+
+class MoveAssetTableTest(unittest.TestCase):
+    def test_a_whole_table_moves_at_once(self) -> None:
+        """겹친 접두 · 체인(a→b→c)이 한 번의 글 바꾸기로 끝 자리를 가리키고, 추적 파일을 훑는 횟수는 쌍 수와 무관하다."""
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            code = 'a = "game/x/a.png"\nb = "game/x/a.png.bak"\nc = "game/x/d/e.png"\n'
+            write_files(root, {"Content/game/x/a.png": "a", "Content/game/x/d/e.png": "e", "Scripts/use.py": code})
+            config = load_config(get_project_root())
+            pairs = [("game/x/a.png", "game/x/b.png"), ("game/x/b.png", "game/x/c.png"), ("game/x/d", "game/x/f")]
+            plan = make_plan(root, config, pairs, False)
+            apply_file_moves(root, plan.list_moved())
+            with mock.patch("refactor.move_asset.list_tracked_files", wraps=lambda cwd, *spec: run_git(["ls-files"], cwd=cwd).stdout.split()) as listing:
+                rewrite_tracked_files(root, config, plan, False)
+            self.assertEqual(listing.call_count, 1)
+            self.assertEqual((root / "Scripts/use.py").read_text(encoding="utf-8"), 'a = "game/x/c.png"\nb = "game/x/a.png.bak"\nc = "game/x/f/e.png"\n')
+            self.assertEqual(run_git(["ls-files", "Content"], cwd=root).stdout.split(), ["Content/game/x/c.png", "Content/game/x/f/e.png"])
+
+    def test_leftover_words_are_found_at_part_edges(self) -> None:
+        self.assertTrue(find_leftover("see content/game/x/maps/a.scene.xml", {"game/x"}))
+        self.assertTrue(find_leftover("game.x.boat.gallop", {"game.x.boat"}))
+        self.assertFalse(find_leftover("mygame/x game/xy", {"game/x"}))
 
 
 if __name__ == "__main__":

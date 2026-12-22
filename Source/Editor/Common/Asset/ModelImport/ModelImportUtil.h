@@ -39,12 +39,12 @@ namespace sw::editor
         /** @brief 스킨드 모델 옆 폴더에서 부착 메시와 클립을 담는 폴더 이름입니다. */
         static constexpr string_view kPartFolder = "parts";
 
-        static constexpr string_view kClipFolder = "clips";
+        static constexpr string_view kClipFolder = "animation";
 
         /** @brief 공유 저장소(`ImportedAssetStore`)에서 내용이 같은 스켈레톤을 한 벌로 두는 종류 폴더 이름입니다. */
-        static constexpr string_view kSkeletonFolder = "skeletons";
+        static constexpr string_view kSkeletonFolder = "rigs";
 
-        /** @brief VRM 모델 옆 폴더에서 툰 머티리얼을 담는 폴더 이름입니다. */
+        /** @brief 슬롯 머티리얼 · 꺼낸 손 머티리얼을 담는 형식 폴더 이름입니다. */
         static constexpr string_view kMaterialFolder = "materials";
 
         /** @brief 정점 하나가 받는 본 영향 수입니다(`JOINTS_0`, `WEIGHTS_0`). */

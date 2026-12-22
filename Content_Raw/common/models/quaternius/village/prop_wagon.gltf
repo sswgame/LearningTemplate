@@ -71,17 +71,17 @@
   {
    "mimeType": "image/png",
    "name": "T_WoodTrim_Normal",
-   "uri": "../../../textures/quaternius/village/t_woodtrim_normal.png"
+   "uri": "../../../textures/quaternius/village/t_wood_trim_normal.png"
   },
   {
    "mimeType": "image/png",
    "name": "T_WoodTrim_BaseColor",
-   "uri": "../../../textures/quaternius/village/t_woodtrim_basecolor.png"
+   "uri": "../../../textures/quaternius/village/t_wood_trim_base_color.png"
   },
   {
    "mimeType": "image/png",
    "name": "T_WoodTrim_Roughness",
-   "uri": "../../../textures/quaternius/village/t_woodtrim_roughness.png"
+   "uri": "../../../textures/quaternius/village/t_wood_trim_roughness.png"
   }
  ],
  "accessors": [

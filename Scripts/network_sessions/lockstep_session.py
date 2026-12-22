@@ -3,7 +3,7 @@
 
   py -3 -m Scripts lockstep-session run --preset Ninja-Release
 
-두 프로세스 모두 자동 플레이라 사람 입력은 없다. 값(걸음 수 · 비동기 · 적용된 명령 수)은 두 시나리오(`netpair/lockstep_host` · `lockstep_client`)가 감시 값으로 판정하고,
+두 프로세스 모두 자동 플레이라 사람 입력은 없다. 값(걸음 수 · 비동기 · 적용된 명령 수)은 두 시나리오(`net_pair/lockstep_host` · `lockstep_client`)가 감시 값으로 판정하고,
 여기는 두 프로세스의 종료 코드와 로그에 Error · Warning 이 없는지 본다. 판 해시는 세션이 `kChecksumInterval` 틱마다 맞춘다.
 """
 

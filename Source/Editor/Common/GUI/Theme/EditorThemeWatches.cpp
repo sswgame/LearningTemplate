@@ -37,7 +37,7 @@ namespace sw::editor
         }
     } // namespace
 
-    SW_AUTOMATION_QUERY_WATCH( editorThemeName, "Editor.ThemeName", "Active theme token set name (dark, light, highcontrast, ...)", &tryGetThemeName,
+    SW_AUTOMATION_QUERY_WATCH( editorThemeName, "Editor.ThemeName", "Active theme token set name (dark, light, high_contrast, ...)", &tryGetThemeName,
                                false, false, Simulation );
     SW_AUTOMATION_WATCH( editorAccentColor, "Editor.AccentColor", "Accent color as 0xRRGGBB", &tryGetAccentColor, Simulation );
     SW_AUTOMATION_WATCH( editorUIScale, "Editor.UIScale", "Editor UI scale (1 = 96 DPI)", &tryGetUIScale, Simulation );

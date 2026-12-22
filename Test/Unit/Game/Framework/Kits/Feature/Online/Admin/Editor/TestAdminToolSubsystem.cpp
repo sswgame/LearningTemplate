@@ -347,7 +347,7 @@ SW_TEST_CASE( AdminToolSubsystemTest, EndTimeRefusesNegativeAndOverflow )
 
 SW_TEST_CASE( AdminToolSubsystemTest, MethodNames )
 {
-    SW_EXPECT_EQUAL( string( "LookupAccount" ), string( AdminToolSubsystem::getMethodName( AdminMethod::LookupAccount::kID ) ) ); // 시나리오가 로그 줄로 센다(`admintool.scenario.xml`)
+    SW_EXPECT_EQUAL( string( "LookupAccount" ), string( AdminToolSubsystem::getMethodName( AdminMethod::LookupAccount::kID ) ) ); // 시나리오가 로그 줄로 센다(`admin_tool.scenario.xml`)
     SW_EXPECT_EQUAL( string( "AdjustAsset" ), string( AdminToolSubsystem::getMethodName( AdminMethod::AdjustAsset::kID ) ) );
     SW_EXPECT_EQUAL( string( "SetSanction" ), string( AdminToolSubsystem::getMethodName( AdminMethod::SetSanction::kID ) ) );
     SW_EXPECT_EQUAL( string( "ListAudit" ), string( AdminToolSubsystem::getMethodName( AdminMethod::ListAudit::kID ) ) );

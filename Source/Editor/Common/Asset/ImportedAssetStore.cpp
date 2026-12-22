@@ -96,7 +96,7 @@ namespace sw::editor
     bool ImportedAssetStore::isStoreID( string_view assetID )
     {
         const string contentID = PathText::normalizePath( assetID ).str();
-        if ( contentID.empty() || AssetPaths::findRootKind( contentID ) != ContentRootKind::Authored )
+        if ( contentID.empty() || AssetPaths::findRootKind( contentID ) == ContentRootKind::Source )
             return false; // 원본 트리(`raw/`)에는 저장소가 없다
         StringBuilder<constant::buffer::kMax32> componentBuilder;
         componentBuilder.appendFormat( "/%#/", kStoreFolderName );
@@ -105,7 +105,7 @@ namespace sw::editor
 
     AbsolutePath ImportedAssetStore::makeStorePath( const AbsolutePath& domainFolder, string_view kind, string_view key, string_view extension )
     {
-        return domainFolder.join( kStoreFolderName ).join( kind ).join( key ).appendSuffix( extension );
+        return domainFolder.join( kind ).join( kStoreFolderName ).join( key ).appendSuffix( extension );
     }
 
     bool ImportedAssetStore::writeIfAbsent( const AbsolutePath& storePath, const void* pBytes, size_t byteCount )
@@ -199,27 +199,20 @@ namespace sw::editor
         }
     }
 
-    bool ImportedAssetStore::collectDomainFolders( const AbsolutePath& contentRoot, vector<AbsolutePath>& inoutListDomainFolder )
+    vector<AbsolutePath> ImportedAssetStore::collectDomainFolders( const AbsolutePath& contentRoot )
     {
-        // 팩은 콘텐츠 뿌리에서 나열한다 — 모델 원본이 모두 사라진 팩의 저장소도 거둔다.
-        vector<string> listDomain( std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
-        const size_t   sharedCount = listDomain.size();
-        bool           bListed     = AssetPaths::collectGamePackDomains( contentRoot, listDomain );
-        for ( size_t index = 0; index < listDomain.size(); ++index )
+        vector<string> listDomain = AssetPaths::collectProjectDomains( contentRoot );
+        listDomain.insert( listDomain.begin(), std::begin( constant::path::kArrSharedPack ), std::end( constant::path::kArrSharedPack ) );
+        vector<AbsolutePath> listDomainFolder;
+        for ( const string& domain : listDomain )
         {
-            const AbsolutePath   folder = contentRoot.join( listDomain[index] );
-            vector<AbsolutePath> listFolder{ folder };
-            // 게임 팩은 소유자 폴더(`game/<팩>/<미니게임>/models`)마다 저장소가 따로 생긴다(`findDomainFolder`). 그래서 한 층 아래도 본다.
-            const bool bGamePackFolder = index >= sharedCount && FileUtil::isFolder( folder );
-            if ( bGamePackFolder && EditorContentScan::collectFolders( folder, listFolder, ScanDepth::TopOnly ) == false )
-                bListed = false;
-            for ( const AbsolutePath& candidate : listFolder )
-            {
-                if ( FileUtil::isFolder( candidate.join( kStoreFolderName ) ) )
-                    VectorUtil::addUnique( inoutListDomainFolder, candidate );
-            }
+            const AbsolutePath folder = AssetPaths::joinContentPath( contentRoot, domain );
+            const bool         bStore = std::any_of( std::begin( kArrStoreKind ), std::end( kArrStoreKind ), [&folder]( const string_view kind )
+                    { return FileUtil::isFolder( folder.join( kind ).join( kStoreFolderName ) ); } );
+            if ( bStore )
+                listDomainFolder.push_back( folder );
         }
-        return bListed;
+        return listDomainFolder;
     }
 
     uint32 ImportedAssetStore::removeUnreferenced( const vector<AbsolutePath>& listDomainFolder, vector<string>& inoutListProblem )
@@ -227,18 +220,29 @@ namespace sw::editor
         uint32 removedCount = 0;
         for ( const AbsolutePath& domainFolder : listDomainFolder )
         {
-            const AbsolutePath store = domainFolder.join( kStoreFolderName );
-            if ( FileUtil::isFolder( store ) == false )
-                continue;
             // 같은 도메인의 글(`Content/<x>/**` — 임포트 결과와 손 데이터)이 가리키는 파일만 남긴다. 손 데이터는 저장소를 직접 가리키지 않는다(키가 내용과 함께 바뀐다) — 셋의 이름으로 찾는다.
             vector<AbsolutePath> listResult;
             vector<AbsolutePath> listStored;
-            const bool           bListed = EditorContentScan::collectFiles( domainFolder, "", listResult, ScanDepth::Recursive ) && EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive );
+            vector<AbsolutePath> listStore;
+            for ( const string_view kind : kArrStoreKind )
+            {
+                AbsolutePath store = domainFolder.join( kind ).join( kStoreFolderName );
+                if ( FileUtil::isFolder( store ) )
+                    listStore.push_back( std::move( store ) );
+            }
+            if ( listStore.empty() )
+                continue;
+            bool bListed = EditorContentScan::collectFiles( domainFolder, "", listResult, ScanDepth::Recursive );
+            for ( const AbsolutePath& store : listStore )
+            {
+                if ( EditorContentScan::collectFiles( store, "", listStored, ScanDepth::Recursive ) == false )
+                    bListed = false;
+            }
             if ( bListed == false )
             {
                 // 다 훑지 못한 목록으로 "가리키지 않는다" 를 판정하면 쓰는 파일을 지운다.
                 StringBuilder<constant::buffer::kMax512> problemBuilder;
-                problemBuilder.appendFormat( "%#: could not list the imported results - nothing is removed from it", store.str() );
+                problemBuilder.appendFormat( "%#: could not list the imported results - nothing is removed from it", domainFolder.str() );
                 inoutListProblem.push_back( problemBuilder.toString() );
                 continue;
             }
@@ -251,7 +255,7 @@ namespace sw::editor
                 if ( FileUtil::readTextFile( result, text ).has_value() == false )
                 {
                     StringBuilder<constant::buffer::kMax512> problemBuilder;
-                    problemBuilder.appendFormat( "%#: could not read it to find its shared results - nothing is removed from %#", result.str(), store.str() );
+                    problemBuilder.appendFormat( "%#: could not read it to find its shared results - nothing is removed from %#", result.str(), domainFolder.str() );
                     inoutListProblem.push_back( problemBuilder.toString() );
                     return removedCount;
                 }

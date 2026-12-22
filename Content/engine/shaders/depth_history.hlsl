@@ -5,7 +5,7 @@
 // C++: FramePassRecorder::recordDepthHistories — 프레임 그래프 리스트에서 뷰마다 drawInstanced 하나(정점 셋). 같은 복사를 copySceneDepth 가 이번 프레임 장면 깊이로도 한다
 // (깊이 프리패스 뒤 · 화면 공간 반사 앞 — HZB 를 그 깊이로 짓는다, hzb_build.hlsl).
 #define SW_OWN_ROOT_CONSTANTS 1
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 
 SW_ROOT_CONSTANTS_BEGIN

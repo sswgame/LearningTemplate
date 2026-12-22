@@ -32,7 +32,7 @@ SW_TEST_FILE_BEGIN( TestRealtimeProbe )
 //
 // GPU 컴퓨트(scene_voxelize.hlsl · probe_update.hlsl)는 여기서 돌지 않는다. 대신 컴퓨트가 읽는 입력 행(칠할 일 · 프로브 갱신)을 CPU 기준 구현(SceneVoxelReference — 셰이더와 같은 식)으로
 // 돌려 닫힌 값으로 본다.
-// 컴퓨트의 갱신 결과(방 안이 밝아지는지)는 시나리오 realtimegi 가 네 백엔드에서 본다.
+// 컴퓨트의 갱신 결과(방 안이 밝아지는지)는 시나리오 realtime_gi 가 네 백엔드에서 본다.
 
 namespace
 {

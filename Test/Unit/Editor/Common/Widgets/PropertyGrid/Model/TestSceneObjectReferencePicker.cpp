@@ -26,7 +26,7 @@ using namespace sw;
 SW_TEST_CASE( SceneObjectReferencePickerTest, CollectingChoicesAssignsNoFileID )
 {
     const AssetGUID         sceneGUID = AssetGUID::create();
-    const string            path      = "game/test/maps/picker.scene.xml";
+    const string            path      = "game/maps/test/picker.scene.xml";
     vector<AssetIndexLayer> listLayer;
     listLayer.push_back( AssetIndexLayer{ "test", { AssetIndexEntry{ sceneGUID, path } } } );
     const test::ScopedAssetIndex scope{ std::move( *AssetIndex::merge( listLayer ) ) };

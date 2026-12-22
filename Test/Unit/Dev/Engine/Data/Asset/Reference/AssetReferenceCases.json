@@ -88,20 +88,20 @@
         {
             "_syntax": "CMake",
             "_path": "Test/Integration/CMakeLists.txt",
-            "_text": "add_test(NAME x COMMAND App -scenario=game/x/automation/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=game/x/automation/b.scenario.xml)\n",
+            "_text": "add_test(NAME x COMMAND App -scenario=dev/automation/x/a.scenario.xml --render-portraits=\"common/prefabs/p.prefab.xml\")\nadd_test(NAME y COMMAND App -scenarioX=dev/automation/x/b.scenario.xml)\n",
             "_listReference": [
                 {
                     "_line": 1,
                     "_field": "-scenario",
                     "_offset": 38,
-                    "_length": 32,
-                    "_path": "game/x/automation/a.scenario.xml"
+                    "_length": 31,
+                    "_path": "dev/automation/x/a.scenario.xml"
                 }
             ]
         },
         {
             "_syntax": "XML",
-            "_path": "Content/game/x/automation/a.scenario.xml",
+            "_path": "Content_Dev/automation/x/a.scenario.xml",
             "_text": "<Scenario>\n\t<Launch variable=\"gv_firstScene\" value=\"game/x/maps/a.scene.xml\"/>\n\t<Launch variable=\"gv_firstMinigame\" value=\"hub\"/>\n\t<Mesh value=\"game/x/maps/b.scene.xml\"/>\n</Scenario>\n",
             "_listReference": [
                 {
@@ -132,11 +132,11 @@
         {
             "_comment": "음성 대조 - 공유 저장소를 models/_shared 에서 _store 로 옮긴 뒤에도 옛 자리를 가리키는 게임 설정의 뺄 패턴 줄(8bc0cd635e 가 손으로 고친 꼴). 옛 자리 패턴과 담기 패턴 밖만 가리키는 뺄 패턴이 걸리고, 담기 패턴 안의 뺄 패턴과 산출물로 맞는 담기 패턴은 통과한다. 규칙은 Config/Dev/AssetReferenceFields.json 의 _listConfigPattern(Config/Game/*.json 줄)이다.",
             "_path": "Config/Game/x.json",
-            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/unit/models/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/unit/models/_shared/**\", \"game/x/unit/shared_imports/**\", \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
-            "_listAsset": [ "game/x/unit/models/a.mesh", "game/x/unit/models/b/c.mesh", "game/x/unit/shared_imports/materials/m.material", "raw/game/x/unit/models/a.glb" ],
+            "_text": "{\n    \"_packRoot\": \"game/x\",\n    \"_cookRules\": {\n        \"_listAlwaysCook\": [\n            { \"_name\": \"Units\", \"_listPattern\": [ \"game/x/unit/models/**\" ], \"_bAutomationOnly\": false,\n              \"_listExcludePattern\": [ \"game/x/unit/models/_shared/**\", \"game/x/unit/imported/**\", \"game/x/unit/models/b/**\" ] }\n        ]\n    }\n}\n",
+            "_listAsset": [ "game/x/unit/models/a.mesh", "game/x/unit/models/b/c.mesh", "game/x/unit/materials/imported/m.material", "raw/game/x/unit/models/a.glb" ],
             "_listMiss": [
                 { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/models/_shared/**" },
-                { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/shared_imports/**" }
+                { "_keyPath": "_cookRules._listAlwaysCook._listExcludePattern", "_pattern": "game/x/unit/imported/**" }
             ]
         }
     ],

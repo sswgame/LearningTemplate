@@ -68,10 +68,10 @@ class SelectVariantsTest(unittest.TestCase):
             write(content / "game/pack/shaders/b.hlsl", "float4 VSMain() : SV_Position { return 0; }\n")
             list_variant = [ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL), ShaderVariant("game/pack/shaders/b.hlsl", "VSMain", "vs", (), ALL),
                             ShaderVariant("game/pack/shaders/generated.hlsl", "VSMain", "vs", (), ALL)]   # 디스크에 없는 생성 소스
-            selected, unreached = select_variants(list_variant, [deep, lonely], content, [root])
+            selected, unreached = select_variants(list_variant, [deep, lonely], content.parent, [root])
             self.assertEqual([variant.source for variant in selected], ["game/pack/shaders/a.hlsl"])
             self.assertEqual(unreached, [lonely.resolve()])
-            selected, _ = select_variants(list_variant, [header], content, [root])
+            selected, _ = select_variants(list_variant, [header], content.parent, [root])
             self.assertEqual(len(selected), 1)
 
 
@@ -95,7 +95,7 @@ class HeaderProbeTest(unittest.TestCase):
             self.assertFalse(is_standalone_header(marked, "skip-me"))
             work = Path(temporary) / "work"
             work.mkdir()
-            [variant] = write_header_probes(plan, [header], content, work)
+            [variant] = write_header_probes(plan, [header], content.parent, work)
             self.assertEqual((variant.entry, variant.stage, variant.defines), ("PSMain", "ps", ()))
             probe = Path(variant.source).read_text(encoding="utf-8")
             self.assertEqual(probe.splitlines()[0], f'#include "{header.as_posix()}"')
@@ -106,11 +106,11 @@ class MakeCompileCommandTest(unittest.TestCase):
     def test_fxc_and_dxc_take_their_own_flag_form_and_all_define_sources(self) -> None:
         content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
         variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", ("A=1",), ALL)
-        fxc = make_compile_command(PLAN, "dx11", variant, content, [root], Path("fxc.exe"), Path("out.bin"))
+        fxc = make_compile_command(PLAN, "dx11", variant, content.parent, [root], Path("fxc.exe"), Path("out.bin"))
         self.assertEqual(fxc[:8], ["fxc.exe", "/nologo", "/T", "vs_5_0", "/Ges", "/Zpr", "/D", "DX11=1"])
         self.assertIn("/E", fxc)
         self.assertEqual(fxc[-3:], ["/Fo", "out.bin", str(content / variant.source)])
-        dxc = make_compile_command(PLAN, "vk", variant, content, [root], Path("dxc.exe"), Path("out.bin"))
+        dxc = make_compile_command(PLAN, "vk", variant, content.parent, [root], Path("dxc.exe"), Path("out.bin"))
         for define in ("A=1", "SW_EMU_SLOT_ShadowMap=0", "SW_SHADER_STAGE_VERTEX=1"):
             self.assertEqual(dxc[dxc.index(define) - 1], "-D")
         self.assertEqual(dxc[dxc.index(str(root)) - 1], "-I")
@@ -121,7 +121,7 @@ class MakeCompileCommandTest(unittest.TestCase):
         # 웹 형식의 단계 한도 define 이 빠지면 SW_STAGE_TEXTURE_LIMIT_16 갈래를 구문 검사하지 못한다(쿠커 makeFullDesc 와 같은 define).
         content, root = Path("C:/t/Content"), Path("C:/t/Content/engine/shaders")
         variant = ShaderVariant("game/pack/shaders/a.hlsl", "VSMain", "vs", (), ALL)
-        web = make_compile_command(PLAN, "web", variant, content, [root], Path("dxc.exe"), Path("out.spv"))
+        web = make_compile_command(PLAN, "web", variant, content.parent, [root], Path("dxc.exe"), Path("out.spv"))
         for define in PLAN["formatDefines"]["web"]:
             self.assertEqual(web[web.index(define) - 1], "-D")
 
@@ -143,7 +143,7 @@ class ResultCacheTest(unittest.TestCase):
             def run(*list_variant: ShaderVariant) -> tuple[int, str]:
                 with tempfile.TemporaryDirectory() as work, mock.patch("verify.preflight.shader_syntax_check.CACHE_DIR", Path(temporary) / "cache"), \
                      mock.patch("verify.preflight.shader_syntax_check.lower_priority"), mock.patch("sys.stdout", new_callable=io.StringIO) as output:
-                    result = ShaderSyntaxCommand()._compile(plan, list(list_variant), ["vk"], content, [content / "shaders"], MAIN_ROOT,
+                    result = ShaderSyntaxCommand()._compile(plan, list(list_variant), ["vk"], content.parent, [content / "shaders"], MAIN_ROOT,
                                                             mock.Mock(preset="Ninja-Release", jobs=2), Path(work))
                 return result, output.getvalue()
 

@@ -931,8 +931,12 @@ namespace sw::editor
                     return false; // 훑기가 이유를 남겼다
                 for ( const AbsolutePath& source : listSource )
                 {
-                    if ( ModelImportUtil::isSourceModel( source.str() ) )
-                        outUniqueFootprint.insert( EditorFileTransaction::makeFootprint( ModelImporter::makeImportedModelPath( *contentRoot, source ).str() ) );
+                    if ( ModelImportUtil::isSourceModel( source.str() ) == false )
+                        continue;
+                    const AbsolutePath nestedMesh = ModelImporter::makeImportedModelPath( *contentRoot, source );
+                    outUniqueFootprint.insert( EditorFileTransaction::makeFootprint( nestedMesh.str() ) );
+                    const AbsolutePath nestedMaterialFolder = ModelImporter::makeImportedMaterialFolder( ModelImporter::makeImportedSideFolder( nestedMesh ) );
+                    outUniqueFootprint.insert( PathText::normalizePath( nestedMaterialFolder.str() ).str() ); // 폴더라 확장자를 떼지 않는다
                 }
                 return true;
             }
@@ -968,7 +972,7 @@ namespace sw::editor
             }
 
             /**
-             * @brief 스켈레톤을 결과 도메인의 공유 저장소(`Content/<x>/shared_imports/skeletons/`)에 내용당 한 벌만 쓰고, 그 경로를 돌려줍니다. 이름이 내용의 지문이라 같은 내용의 모델은 같은 파일을 가리킵니다.
+             * @brief 스켈레톤을 결과 도메인의 공유 저장소(`Content/<x>/rigs/imported/`)에 내용당 한 벌만 쓰고, 그 경로를 돌려줍니다. 이름이 내용의 지문이라 같은 내용의 모델은 같은 파일을 가리킵니다.
              * @details 언리얼이 임포트 때 기존 USkeleton 을 고르는 일을 내용 대조로 저절로 한다. 저장소는 옆 폴더 밖이라 다시 임포트해도 지워지지 않는다.
              *          이름은 `<루트 본>_<본 수>bones_<지문 16 진>` 이다. 읽을 부분을 스켈레톤 내용에서만 따오므로 임포트 순서가 이름을 정하지 않는다(모델 이름을 쓰면 컴퓨터마다 경로가 갈린다).
              *          원본이 사라져 아무도 가리키지 않는 파일은 저장소 정리가 지운다(`ImportedAssetStore::removeUnreferenced`). 도메인 폴더는 원본 자리에서 정한다(`ImportedAssetStore::findDomainFolder`).
@@ -1216,8 +1220,19 @@ namespace sw::editor
         }
         // 이제 옆 폴더에서 이 모델의 것(다른 원본의 자취 밖)은 이번에 쓰는 것뿐이다 — 되돌리기가 그것을 지운다(죽은 뒤 기동의 되돌리기도).
         unordered_set<string> uniqueNested;
-        bSetAside = bSetAside && ModelImporterInternal::collectNestedFootprints( outputPath, uniqueNested ) &&
-                    transaction.recordFill( makeImportedSideFolder( outputPath ), vector<string>( uniqueNested.begin(), uniqueNested.end() ) );
+        bSetAside                     = bSetAside && ModelImporterInternal::collectNestedFootprints( outputPath, uniqueNested );
+        const AbsolutePath sideFolder = makeImportedSideFolder( outputPath );
+        vector<string>     listKeep( uniqueNested.begin(), uniqueNested.end() );
+        bSetAside = bSetAside && transaction.recordFill( sideFolder, listKeep );
+        // 슬롯 머티리얼 폴더는 형식 폴더라 손 에셋이 섞일 수 있다 — 옮겨 두고도 남은 파일은 모두 지킨다.
+        const AbsolutePath   materialFolder = makeImportedMaterialFolder( sideFolder );
+        vector<AbsolutePath> listKept;
+        bSetAside = bSetAside && ( FileUtil::isFolder( materialFolder ) == false || EditorContentScan::collectFiles( materialFolder, "", listKept, ScanDepth::Recursive ) );
+        for ( const AbsolutePath& kept : listKept )
+        {
+            listKeep.push_back( EditorFileTransaction::makeFootprint( kept.str() ) );
+        }
+        bSetAside           = bSetAside && transaction.recordFill( materialFolder, std::move( listKeep ) );
         const bool bWritten = bSetAside && ModelImporterInternal::writeImportedFiles( assetPaths, sourcePath, rule, outputPath, result, impostorAtlas );
         // 되돌리지 못한 것은 finish 가 알리고 저널이 남아 다음 기동이 다시 한다.
         return transaction.finish( bWritten ) == EditorFileTransaction::Finish::Committed;
@@ -1279,21 +1294,8 @@ namespace sw::editor
         TaskSubsystem* const   pTaskManager = editor::findSubsystem<TaskSubsystem>(); // 선택: 없으면 이 스레드가 직렬로 임포트한다(계약)
         const ModelRawImporter importer{ assetPaths, config, std::move( *hashInput ), pTaskManager };
         AssetImportSummary     summary = AssetImportDigestUtil::importAll( contentRoot, importer, mode, pTaskManager );
-        unordered_set<string>  uniqueDomain;
-        vector<AbsolutePath>   listDomain;
-        for ( const string& sourcePath : summary._listSourcePath )
-        {
-            AbsolutePath domain = ImportedAssetStore::findDomainFolder( contentRoot, AssetPaths::joinContentPath( contentRoot, sourcePath ) );
-            if ( domain.empty() == false && uniqueDomain.insert( domain.str() ).second ) // 모델 폴더 밖 원본은 저장소가 없다 — 빈 도메인을 거두기에 넘기지 않는다
-                listDomain.push_back( std::move( domain ) );
-        }
-        if ( mode == WriteMode::Apply )
-        {
-            // 원본을 고치면 옛 키의 공유 파일이 남는다. 모델 원본이 모두 사라진 도메인의 저장소도 거둔다.
-            if ( ImportedAssetStore::collectDomainFolders( contentRoot, listDomain ) == false )
-                summary._listProblem.push_back( "ModelImporter: the game pack list could not be read - shared results of unlisted packs are not swept" );
-            (void)ImportedAssetStore::removeUnreferenced( listDomain, summary._listProblem );
-        }
+        if ( mode == WriteMode::Apply ) // 원본을 고치면 옛 키의 공유 파일이 남는다. 모델 원본이 모두 사라진 도메인의 저장소도 거둔다.
+            (void)ImportedAssetStore::removeUnreferenced( ImportedAssetStore::collectDomainFolders( contentRoot ), summary._listProblem );
         for ( const string& rule : config.findRulesMatchingNothing( summary._listSourcePath ) )
         {
             StringBuilder<constant::buffer::kMax512> problemBuilder;
@@ -1309,7 +1311,7 @@ namespace sw::editor
         // 손으로 쓴 셋의 `<clip … retarget="…"/>` 줄이 대상이다. 임포트 산출물 셋도 훑지만 리타깃 줄이 없어 건너뛴다(폴더 이름으로 거르지 않는다).
         // 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
         vector<AbsolutePath> listSetFile;
-        if ( EditorContentScan::collectFiles( contentRoot, AnimationSet::kExtension, listSetFile, ScanDepth::Recursive ) == false )
+        if ( AssetPaths::collectContentFiles( contentRoot, AnimationSet::kExtension, listSetFile ) == false )
         {
             inoutSummary._listProblem.push_back( "retarget bake: the animation sets under the content root could not be listed" );
             return;
@@ -1372,20 +1374,34 @@ namespace sw::editor
         return importedMeshPath.removeExtension();
     }
 
+    AbsolutePath ModelImporter::makeImportedMaterialFolder( const AbsolutePath& sideFolder )
+    {
+        const optional<AbsolutePath> contentRoot = AssetPaths::findContentRootOf( sideFolder );
+        const string                 sideID      = contentRoot.has_value() ? AssetPaths::toContentAssetID( *contentRoot, sideFolder.str() ) : string{};
+        const string                 folderID    = sideID.empty() ? string{} : AssetIdentityRules::getProjectRules().makeFormatFolderID( sideID );
+        return folderID.empty() ? sideFolder.join( ModelImportUtil::kMaterialFolder ) : AssetPaths::joinContentPath( *contentRoot, folderID );
+    }
+
     bool ModelImporter::collectSideFiles( const AbsolutePath& importedMeshPath, vector<AbsolutePath>& outListPath )
     {
         outListPath.clear();
         const AbsolutePath sideFolder = makeImportedSideFolder( importedMeshPath );
-        if ( FileUtil::isFolder( sideFolder ) == false )
-            return true;
-        unordered_set<string> uniqueNested;
-        if ( FileUtil::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ) == false || ModelImporterInternal::collectNestedFootprints( importedMeshPath, uniqueNested ) == false )
-            return false; // 훑기가 이유를 남겼다
-        if ( uniqueNested.empty() == false )
+        if ( FileUtil::isFolder( sideFolder ) )
         {
-            VectorUtil::removeIf( outListPath, [&uniqueNested]( const AbsolutePath& path )
-            { return ModelImporterInternal::isInFootprint( path.str(), uniqueNested ); } );
+            unordered_set<string> uniqueNested;
+            if ( FileUtil::collectFiles( sideFolder, "", outListPath, ScanDepth::Recursive ) == false || ModelImporterInternal::collectNestedFootprints( importedMeshPath, uniqueNested ) == false )
+                return false; // 훑기가 이유를 남겼다
+            if ( uniqueNested.empty() == false )
+            {
+                VectorUtil::removeIf( outListPath, [&uniqueNested]( const AbsolutePath& path )
+                { return ModelImporterInternal::isInFootprint( path.str(), uniqueNested ); } );
+            }
         }
+        // 슬롯 머티리얼은 폴더 직속뿐이다 — 하위 폴더는 옆 폴더 아래 다른 원본의 슬롯이다. 뿌리 밖 모델은 옆 폴더 안이라 위에서 모았다.
+        const AbsolutePath materialFolder = makeImportedMaterialFolder( sideFolder );
+        const bool         bSeparate      = PathText::isPathUnderRoot( sideFolder.str(), materialFolder.str(), RootInclusion::IncludeRoot ) == false && FileUtil::isFolder( materialFolder );
+        if ( bSeparate && EditorContentScan::collectFiles( materialFolder, ".material", outListPath, ScanDepth::TopOnly ) == false )
+            return false;
         VectorUtil::sort( outListPath );
         return true;
     }

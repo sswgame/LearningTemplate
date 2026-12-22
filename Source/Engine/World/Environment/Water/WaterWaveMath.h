@@ -11,7 +11,7 @@
 #include "Core/Math/Math.h"
 #include "Core/Math/Radians.h"
 
-#include "binding_slots.hlsli"
+#include "binding/binding_slots.hlsli"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 

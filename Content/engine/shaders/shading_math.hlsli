@@ -393,7 +393,7 @@ SW_SHADER_SHARED_DEFINITION float ShadingMath::computeProbeChebyshevWeight( floa
     const float visibility = variance / max( variance + excess * excess, kShadingMathEpsilon );
     const float occluded   = pow( max( visibility, 0.0f ), exponent );
     // 고르기는 early-return · `||` 분기가 아니라 값 선택 둘이다 — GL 드라이버가 early-return(OpSwitch) · `a || b` 분기 모양을 잘못 컴파일한다
-    // (binding.hlsli MorphPool::computeElement · lighting.hlsli 그림자 칸 분기. 이 식이 그 모양일 때 realtimegi_extras 가 GL 에서만 발광을 잃었다).
+    // (binding.hlsli MorphPool::computeElement · lighting.hlsli 그림자 칸 분기. 이 식이 그 모양일 때 realtime_gi_extras 가 GL 에서만 발광을 잃었다).
     // 표면보다 가까우면 보이고, 거리²의 평균이 0 이면 그 방향으로 아직 광선이 닿지 않았다(베이크 볼륨 · 갓 생긴 기록 · 칸 안 프로브) — 모르므로 가리지 않는다.
     const float inFront = distance <= meanDistance ? 1.0f : occluded;
     return meanSquaredDistance > 0.0f ? inFront : 1.0f;

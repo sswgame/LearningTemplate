@@ -2,7 +2,7 @@
 // McGuire 외 2012 "A Reconstruction Filter for Plausible Motion Blur" 의 TileMax 이고, 언리얼 VelocityFlatten · 유니티 HDRP Motion Blur 의 TileMax 와 같은 자리다.
 // 그리지 않은 픽셀(하늘, 깊이 1)은 속도 출력이 없어 깊이로 카메라 재투영 속도를 구한다(motion_blur.hlsl 과 같은 규칙). 길이는 한 프레임 흐림 상한으로 자른다.
 // 출력 첨부(VelocityTileMax)는 파이프라인 XML 이 _resolutionDivisor 로 kMotionBlurTileSize 분의 1 크기로 만든다 — 두 값은 같아야 한다.
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 
 static const int   kMotionBlurTileSize = 16;                    // VelocityTileMax 의 _resolutionDivisor 와 같다

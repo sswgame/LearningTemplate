@@ -1,9 +1,9 @@
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "display_encode.hlsli"
 #include "fullscreen.hlsli"
-#include "post_grade.hlsli"
+#include "post/post_grade.hlsli"
 #if defined( SW_POST_FXAA )
-    #include "post_fxaa.hlsli"
+    #include "post/post_fxaa.hlsli"
 #endif
 
 float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )

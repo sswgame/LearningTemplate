@@ -300,8 +300,8 @@ namespace sw::editor
     {
         const string_view folder( _paths._appearanceFolder.c_str() );
         openBodyDataFile( _bodyShapes, bodyShapesAsset.view(), _bodyShapesOpenedAsset );
-        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, "bodyprofiles.xml" ) ), _bodyProfilesOpenedAsset );
-        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, "itemvisuals.xml" ) ), _visualsOpenedAsset );
+        openBodyDataFile( _bodyProfiles, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, AppearanceDatabase::kBodyProfilesFile ) ), _bodyProfilesOpenedAsset );
+        openBodyDataFile( _visuals, folder.empty() ? string_view{} : string_view( PathText::joinPath( folder, AppearanceDatabase::kItemVisualsFile ) ), _visualsOpenedAsset );
     }
 
     bool CharacterEditorViewModel::saveBodyData( AssetWriter& writer )

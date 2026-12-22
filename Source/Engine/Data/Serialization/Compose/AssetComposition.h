@@ -72,7 +72,7 @@ namespace sw
         AssetComposition& operator=( const AssetComposition& ) = delete;
 
         /**
-         * @brief 층 목록을 바꿉니다(아래 층이 먼저, 위 층이 나중에 얹는다). 뿌리는 에셋 id 폴더(`game/<팩>/layers/night`)입니다. 바뀐 층에 파일이 있던 · 있는 에셋은 다시 읽을 목록에 오릅니다.
+         * @brief 층 목록을 바꿉니다(아래 층이 먼저, 위 층이 나중에 얹는다). 뿌리는 에셋 id 폴더(`game/layers/<팩>/night`)입니다. 바뀐 층에 파일이 있던 · 있는 에셋은 다시 읽을 목록에 오릅니다.
          * @details 게임 팩 설정(`PackEngineSettings::_listAssetLayer`)이 기동 때 넣고, DLC · 모드 팩을 올리는 쪽이 늘린다.
          * @return 뿌리가 비었거나 겹치면 오류를 남기고 false 입니다(목록을 바꾸지 않는다).
          */

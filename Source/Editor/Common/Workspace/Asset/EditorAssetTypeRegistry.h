@@ -157,7 +157,7 @@ namespace sw::editor
         const utf8* _pLabel{ nullptr };  ///< Add 메뉴 라벨
         const utf8* _pStem{ nullptr };   ///< 기본 이름 줄기(`new_material`)
         const utf8* _pSuffix{ nullptr }; ///< 붙는 확장자(`.material`)
-        /** @brief 베낄 엔진 기본 에셋 항목을 고릅니다. 경로의 원본은 `enginedefaultassets.xml` 이다. 손으로 만든 글이 퍼뮤테이션 같은 항목을 빠뜨리기 쉬운 종류가 쓴다 */
+        /** @brief 베낄 엔진 기본 에셋 항목을 고릅니다. 경로의 원본은 `*.defaultassets.xml` 이다. 손으로 만든 글이 퍼뮤테이션 같은 항목을 빠뜨리기 쉬운 종류가 쓴다 */
         const DataPath& ( *_pfnSourcePath )(const EngineDefaultAssets&){ nullptr };
         const utf8* _pText{ nullptr };          ///< 그대로 쓰는 글
         const utf8* _pNameAttribute{ nullptr }; ///< 베낀 글의 이름 속성 전체(`name="DefaultMaterial"`). 새 에셋은 `name="<줄기>"` 로 바꾼다. nullptr 이면 그대로 둔다

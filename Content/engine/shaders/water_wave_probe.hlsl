@@ -3,7 +3,7 @@
 // RGBA8 텍스처에 그대로 싣는다 — 표본 하나 = 한 행의 텍셀 여섯(성분마다 16 비트 둘). 16 비트는 G(위 바이트) · A(아래 바이트)에 싣는다:
 // 백엔드가 RGBA 를 BGRA 로 돌려줘도 G · A 는 자리가 같다.
 // 바인딩 계약: 대상 텍스처는 registerBindlessTextureUAV 인덱스(DX12/Vulkan) 또는 SW_SLOT_COMPUTE_TEXUAV0 슬롯 서수(DX11/GL)를 루트 상수로 받는다.
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "gerstner.hlsli"
 
 SW_ROOT_CONSTANTS_BEGIN

@@ -21,7 +21,7 @@ namespace sw::editor
         };
     } // namespace
 
-    /** @brief 캐릭터 편집 데이터의 종류입니다(게임 팩의 `data/charactereditor.xml` — 스키마 테스트가 같은 로더로 읽는다). */
+    /** @brief 캐릭터 편집 데이터의 종류입니다(게임 팩의 `*.charactereditor.xml` — 스키마 테스트가 같은 로더로 읽는다). */
     SW_ASSET_TYPE( CharacterEditorPackData, AssetTypeDef::makePackData( CharacterEditorPackData::kDataKind, AssetTypeLoader::of<CharacterEditorPackData>() ) );
 } // namespace sw::editor
 

@@ -971,7 +971,7 @@ namespace sw
             outMuzzle = _bodyMuzzle;
             return true;
         }
-        // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(itemvisuals.xml)의 소켓 에셋이 Muzzle 을 가져야 한다.
+        // 1인칭에서는 손에 든 총(카메라 자식)과 그 무기의 총구 소켓을 쓴다. 무기 외형(*.itemvisuals.xml)의 소켓 에셋이 Muzzle 을 가져야 한다.
         const GameObject*         pOwner      = getOwner();
         const MeshComponent*      pViewWeapon = pOwner != nullptr ? pOwner->findComponentByName<MeshComponent>( hashed_string( Internal::kViewWeaponName ) ) : nullptr;
         const AppearanceDatabase* pDatabase   = game::findSubsystem<AppearanceDatabase>();
@@ -1269,7 +1269,7 @@ namespace sw
 
     void ShooterPlayerComponent::syncViewWeapon()
     {
-        // 1인칭 총(카메라 자식)은 몸의 MainHand 부품과 같은 메시 · 머티리얼이다 — 무기 외형(itemvisuals.xml)이 하나의 원본이다(씬에 총 메시 목록을 따로 두지 않는다).
+        // 1인칭 총(카메라 자식)은 몸의 MainHand 부품과 같은 메시 · 머티리얼이다 — 무기 외형(*.itemvisuals.xml)이 하나의 원본이다(씬에 총 메시 목록을 따로 두지 않는다).
         using Internal                               = ShooterPlayerComponentInternal;
         GameObject* const                   pOwner   = getOwner();
         GameObject* const                   pBody    = findMutableBodyObject();

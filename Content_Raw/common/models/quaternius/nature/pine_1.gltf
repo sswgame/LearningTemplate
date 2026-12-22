@@ -92,12 +92,12 @@
   {
    "mimeType": "image/png",
    "name": "Bark_NormalTree_Normal",
-   "uri": "../../../textures/quaternius/nature/bark_normaltree_normal.png"
+   "uri": "../../../textures/quaternius/nature/bark_normal_tree_normal.png"
   },
   {
    "mimeType": "image/png",
    "name": "Bark_NormalTree",
-   "uri": "../../../textures/quaternius/nature/bark_normaltree.png"
+   "uri": "../../../textures/quaternius/nature/bark_normal_tree.png"
   },
   {
    "mimeType": "image/png",

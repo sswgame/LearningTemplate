@@ -20,7 +20,8 @@ from common.project_constants import CONTENT_FOLDERS_FILE  # noqa: E402
 from common.project_paths import get_project_root  # noqa: E402
 from generators.content_roots import make_header_text  # noqa: E402
 
-GOOD = [{"_folder": "Content_Raw", "_kind": "source", "_domain": "raw"}, {"_folder": "Content", "_kind": "authored", "_domain": ""}]
+GOOD = [{"_folder": "Content_Raw", "_kind": "source", "_domain": "raw"}, {"_folder": "Content", "_kind": "authored", "_domain": ""},
+        {"_folder": "Content_Dev", "_kind": "development", "_domain": "dev"}]
 GOOD_ROLES = [{"_role": "Scratch", "_domain": "work"}, {"_role": "ImportScratch", "_parent": "Scratch", "_domain": "import"},
               {"_role": "Saved", "_domain": "kept"}, {"_role": "Autosave", "_domain": "recover"}, {"_role": "ScenarioFixture", "_domain": "testdata"}]
 
@@ -46,7 +47,7 @@ class ContentRootsTest(unittest.TestCase):
 
     def test_rows_come_in_kind_order(self) -> None:
         roots = self._load(GOOD)
-        self.assertEqual(["Content", "Content_Raw"], [content_root.folder for content_root in roots])
+        self.assertEqual(["Content", "Content_Raw", "Content_Dev"], [content_root.folder for content_root in roots])
         text = make_header_text(roots, self._load_roles(GOOD_ROLES))
         self.assertIn('    X( Source, "Content_Raw", "raw" )', text)
         self.assertIn('    X( ImportScratch, "work/import" )', text)
@@ -66,8 +67,8 @@ class ContentRootsTest(unittest.TestCase):
                 self._load_roles(role_rows)
 
     def test_bad_rows_are_errors(self) -> None:
-        for rows in (GOOD[:1], GOOD + [GOOD[0]], [{**GOOD[1], "_domain": "content"}, GOOD[0]], [{**GOOD[0], "_domain": ""}, GOOD[1]],
-                     [{**GOOD[0], "_folder": "Content/Raw"}, GOOD[1]], [{**GOOD[0], "_domain": "Raw"}, GOOD[1]],
+        for rows in (GOOD[:2], GOOD + [GOOD[0]], [GOOD[0], {**GOOD[1], "_domain": "content"}, GOOD[2]], [{**GOOD[0], "_domain": ""}, *GOOD[1:]],
+                     [{**GOOD[0], "_folder": "Content/Raw"}, *GOOD[1:]], [{**GOOD[0], "_domain": "Raw"}, *GOOD[1:]], [*GOOD[:2], {**GOOD[2], "_domain": "raw"}],
                      GOOD + [{"_folder": "Derived", "_kind": "derived", "_domain": "imported"}], {"Content": ""}):
             with self.assertRaises(ConfigError, msg=str(rows)):
                 self._load(rows)

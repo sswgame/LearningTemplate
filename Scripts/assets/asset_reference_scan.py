@@ -28,19 +28,21 @@ from common.config_file import require_config, require_value
 from common.content_roots import SCRATCH, load_domain_roles
 from common.git import get_main_working_tree, list_tracked_files, read_blobs
 from common.project_constants import FILE_ASSET_REFERENCE_FIELD_TABLE
-from assets.asset_guid import CONTENT_FOLDER, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, make_redirect_table_id, open_index_outputs
+from assets.asset_guid import ASSET_FOLDERS, CONTENT_ROOTS, REDIRECT_FILE_NAME, ImportedFolder, Rules, find_asset_id, load_rules, open_index_outputs
 
 CONFIG_PATH = "Config/Dev/AssetReferenceFields.json"
 GENERATED_PATH = FILE_ASSET_REFERENCE_FIELD_TABLE   # 리플렉션 파서가 낸 경로 칸 표 — 빌드(Scripts/generators/asset_reference_field_list.py)가 쓴다
 MISSING_TABLE_MESSAGE = f"경로 칸 표 {GENERATED_PATH} 가 없다 — 빌드가 만든다(cmake --build --preset Ninja-Debug, 워크트리는 메인 작업 폴더의 것을 읽는다)"
 # 경로 낱말을 가르는 글자(값 하나에 경로 여럿 — 쉼표 · 세미콜론 · 공백). 경로 안에는 오지 않는다(에셋 이름 규칙 `[a-z0-9_.-/]`).
-TOKEN_SEPARATORS = ",; \t\r\n#()="  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/items.xml#helmet_knight"`)
+TOKEN_SEPARATORS = ",; \t\r\n#()="  # `( ) =` 는 명령 글 안의 경로(`object.spawn(prefab=<경로>)`)를 가른다. `#` 뒤는 파일 안의 항목 id 다(`_base="common/data/common.items.xml#helmet_knight"`)
 # 이 글자가 든 낱말은 경로가 아니라 틀이다(`{bind:…}` · CMake `${…}` · 와일드카드).
 TEMPLATE_CHARACTERS = "{}$*%<>"
 
 
+ASSET_FOLDER_PREFIXES = tuple(folder.lower() + "/" for folder in ASSET_FOLDERS)
+
 PATTERN_ASSET_ID = "AssetID"                 # 에셋 id 패턴(뿌리 칸이 있으면 그 글 뒤) — 맞는 에셋이 있어야 하고 옮기기가 고친다
-PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game/<팩>`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
+PATTERN_DOMAIN_RELATIVE = "DomainRelative"   # 도메인(`engine` · `game`) 뒤 경로 패턴 — 어느 도메인에서든 맞으면 된다. 도메인마다 닿아 옮기기가 고치지 않는다
 PATTERN_FILE_NAME = "FileName"               # 파일 이름 패턴(`*.psd`) — 자리를 가리키지 않아 맞는지 보지도, 고치지도 않는다
 PATTERN_KINDS = (PATTERN_ASSET_ID, PATTERN_DOMAIN_RELATIVE, PATTERN_FILE_NAME)   # C++ `AssetConfigPatternKind`
 
@@ -67,7 +69,6 @@ class FieldConfig:
     list_imported: tuple[ImportedFolder, ...]
     list_cmake_file: tuple[str, ...]
     list_cmake_argument: tuple[str, ...]
-    list_pack_domain: tuple[str, ...]   # `Config/Dev/AssetIdentity.json` 의 _listPackDomain — 리다이렉트 표 자리
     list_tag_attribute: tuple[str, ...]   # `<요소>.<속성>` 꼴. 리플렉션 칸이 아닌데 경로를 담는 속성(시나리오 `Launch.value`, 값이 전역 변수라 형식이 없다)
     list_config_file: tuple[str, ...]   # 경로 칸(리플렉션 표)을 훑는 설정 JSON 의 저장소 기준 패턴
     list_config_pattern: tuple[ConfigPattern, ...]
@@ -121,7 +122,7 @@ def load_config(project_root: Path) -> FieldConfig:
     scratch_domain = load_domain_roles(project_root)[SCRATCH]
     return FieldConfig((*require_value(document, "_listDomain", list, config_path), scratch_domain), (*require_value(document, "_listUncheckedDomain", list, config_path), scratch_domain),
                        tuple(require_value(document, "_listTextExtension", list, config_path)), frozenset(set_field), rules.list_imported,
-                       tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)), rules.list_pack_domain,
+                       tuple(require_value(document, "_listCMakeFile", list, config_path)), tuple(require_value(document, "_listCMakeArgument", list, config_path)),
                        tuple(require_value(document, "_listTagAttribute", list, config_path)), tuple(require_value(document, "_listConfigFile", list, config_path)), list_config_pattern,
                        tuple(sorted(set_write_target)))
 
@@ -322,16 +323,16 @@ def is_checked_path(asset_id: str, config: FieldConfig) -> bool:
 
 
 def is_referrer(relative_path: str, config: FieldConfig) -> bool:
-    """참조를 훑는 파일인지 — Content 의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
+    """참조를 훑는 파일인지 — Content · Content_Dev 의 글 에셋(사본 도메인 밖)과 CMake 파일. 임포터가 참조를 맞추는 산출물은 `list_referrers` 가 뺀다."""
     normalized = relative_path.replace("\\", "/")
     if normalized in config.list_cmake_file or is_config_referrer(normalized, config):
         return True
     lowered = normalized.lower()
-    if not lowered.startswith(CONTENT_FOLDER.lower() + "/") or not lowered.endswith(config.list_text_extension):
+    if not lowered.startswith(ASSET_FOLDER_PREFIXES) or not lowered.endswith(config.list_text_extension):
         return False
     if lowered.rsplit("/", 1)[-1] == REDIRECT_FILE_NAME:
         return False   # 리다이렉트 표는 저장된 기록의 옛 경로를 적는 글이다 — 참조가 아니다(`from` 은 다른 형식의 경로 칸 이름이기도 하다, C++ `AssetReferenceFields::isReferrer` 와 같다)
-    asset_id = lowered[len(CONTENT_FOLDER) + 1:]
+    asset_id = find_asset_id(lowered) or ""
     return not any(asset_id.startswith(domain + "/") for domain in config.list_unchecked_domain)
 
 
@@ -434,13 +435,6 @@ def extract_config_patterns(relative_path: str, text: str, config: FieldConfig) 
     return list_row
 
 
-def _strip_domain(asset_id: str, list_pack_domain: tuple[str, ...]) -> str:
-    """도메인(`engine` · 두 마디 `game/<팩>`) 뒤 경로. 도메인뿐이면 빈 글."""
-    list_part = asset_id.split("/")
-    domain_length = 2 if list_part[0] in list_pack_domain else 1
-    return "/".join(list_part[domain_length:])
-
-
 def find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConfig) -> list[tuple[str, str]]:
     """
     `extract_config_patterns` 의 줄 가운데 맞는 에셋이 없는 패턴을 `(키 길, 패턴 소문자)` 로 냅니다.
@@ -451,7 +445,7 @@ def find_unmatched(list_row: Iterable[list], assets: AssetSet, config: FieldConf
     out: list[tuple[str, str]] = []
     for key_path, pattern, list_within, is_domain_relative in list_row:
         if is_domain_relative and set_domain_relative is None:
-            set_domain_relative = {relative for owner_id in set_owner_id if (relative := _strip_domain(owner_id, config.list_pack_domain))}
+            set_domain_relative = {owner_id.partition("/")[2] for owner_id in set_owner_id if "/" in owner_id}
         set_candidate = set_domain_relative if is_domain_relative else set_owner_id
         list_within_match = [compile_path_pattern(within) for within in list_within] if list_within is not None else None
         matches = compile_path_pattern(pattern)
@@ -521,18 +515,33 @@ def find_undeclared_path_values(relative_path: str, text: str, config: FieldConf
     return out
 
 
-def rewrite_asset_path(path: str, list_rule: list[tuple[str, str, bool]], ignore_case: bool = False) -> str | None:
+class RewriteRules:
+    """(옛 접두, 새 접두, 폴더인가) 규칙의 색인 — 옮기기 표가 수천 줄이어도 경로 하나를 마디 수만큼만 찾는다. 같은 옛 접두가 둘이면 앞 줄이 이긴다."""
+
+    def __init__(self, list_rule: list[tuple[str, str, bool]]) -> None:
+        self.map_exact: dict[str, str] = {}
+        self.map_prefix: dict[str, str] = {}
+        for old_prefix, new_prefix, is_prefix in list_rule:
+            self.map_exact.setdefault(old_prefix, new_prefix)
+            if is_prefix:
+                self.map_prefix.setdefault(old_prefix, new_prefix)
+
+    def find(self, path: str, lowered: str) -> str | None:
+        if (exact := self.map_exact.get(lowered)) is not None:
+            return exact
+        for end in range(len(lowered) - 1, 0, -1):   # 가장 긴 접두가 이긴다
+            if lowered[end] in "/." and (new_prefix := self.map_prefix.get(lowered[:end])) is not None:
+                return new_prefix + path[end:]
+        return None
+
+
+def rewrite_asset_path(path: str, list_rule: list[tuple[str, str, bool]] | RewriteRules, ignore_case: bool = False) -> str | None:
     """
     @p path 가 옮기는 자리(규칙의 옛 자리 그 자체, 또는 폴더 · 산출물 접두 규칙이면 그 아래 `/` · `.`)면 새 자리로 바꾼 글, 아니면 None.
     규칙 접두는 소문자다(`move_asset.make_rules`). 옮기기의 참조 · 리터럴은 글자 그대로 견주고, 설정 패턴 칸(C++ `rewriteConfigPatterns`)만 @p ignore_case 로 견준다.
     """
-    lowered = path.lower() if ignore_case else path
-    for old_prefix, new_prefix, is_prefix in list_rule:
-        if lowered == old_prefix:
-            return new_prefix
-        if is_prefix and (lowered.startswith(old_prefix + "/") or lowered.startswith(old_prefix + ".")):
-            return new_prefix + path[len(old_prefix):]
-    return None
+    rules = list_rule if isinstance(list_rule, RewriteRules) else RewriteRules(list_rule)
+    return rules.find(path, path.lower() if ignore_case else path)
 
 
 def rewrite_config_patterns(relative_path: str, text: str, list_rule: list[tuple[str, str, bool]], config: FieldConfig) -> tuple[str, int]:

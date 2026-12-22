@@ -106,7 +106,7 @@ namespace
 
         /**
          * @brief 게임 `game/x` 하나와 그 설정(필수 데이터 @p requiredData 줄), 두 팩 매니페스트를 둡니다.
-         * @details 게임 매니페스트는 설정 하나와 의존 `common` 을, 공용 매니페스트는 아이템(`common/data/items.xml`)과 외형 폴더(`data/appearance`)를 적는다. 아이템 파일은 테스트가 둔다.
+         * @details 게임 매니페스트는 설정 하나와 의존 `common` 을, 공용 매니페스트는 아이템(`common/data/common.items.xml`)과 외형 폴더(`data/appearance`)를 적는다. 아이템 파일은 테스트가 둔다.
          */
         static void addGame( PackReachFiles& ioFiles, MemorySource& ioSource, string_view requiredData )
         {
@@ -121,7 +121,7 @@ namespace
             commonManifest.appendFormat( R"(<ContentPack><Data kind="items" asset="%#"/><Data kind="appearance" folder="data/appearance"/></ContentPack>)", kItemsGUID );
             addText( ioFiles, ioSource, "common/common.pack.xml", string( commonManifest.view() ) );
             ioSource._mapGUID.try_emplace( kSettingsGUID, "game/x/data/gamesettings.xml" );
-            ioSource._mapGUID.try_emplace( kItemsGUID, "common/data/items.xml" );
+            ioSource._mapGUID.try_emplace( kItemsGUID, "common/data/common.items.xml" );
         }
 
         static constexpr const utf8* kOtherSettingsGUID = "000000000000000000000000000000a2";
@@ -147,12 +147,12 @@ namespace
             PackCookRules     rules   = Util::makeRules();
             PackEntryCatalog& presets = rules._listEntryCatalog.emplace_back();
             presets._kind             = "preset";
-            presets._path             = "data/appearance/presets.xml";
+            presets._suffix           = ".characterpresets.xml";
             presets._entryElement     = "CharacterAppearance";
             presets._idAttribute      = "id";
             PackEntryCatalog& visuals = rules._listEntryCatalog.emplace_back();
             visuals._kind             = "visual";
-            visuals._path             = "data/appearance/itemvisuals.xml";
+            visuals._suffix           = ".itemvisuals.xml";
             visuals._entryElement     = "ItemVisual";
             visuals._idAttribute      = "id";
             addField( rules, "_presetID", "preset" );
@@ -172,9 +172,9 @@ namespace
         {
             Util::addGame( ioFiles, ioSource, requiredData );
             Util::addText( ioFiles, ioSource, "game/x/maps/a.scene.xml", pExtraMapText );
-            Util::addText( ioFiles, ioSource, "common/data/appearance/presets.xml",
+            Util::addText( ioFiles, ioSource, "common/data/appearance/appearance.characterpresets.xml",
                            R"(<CharacterAppearanceCatalog><CharacterAppearance id="Farmer" body="body_farmer"/><CharacterAppearance id="Knight" body="body_knight"/></CharacterAppearanceCatalog>)" );
-            Util::addText( ioFiles, ioSource, "common/data/appearance/itemvisuals.xml", R"(<ItemVisualCatalog>
+            Util::addText( ioFiles, ioSource, "common/data/appearance/appearance.itemvisuals.xml", R"(<ItemVisualCatalog>
   <ItemVisual id="body_base"><Part mesh="common/models/base.mesh"/></ItemVisual>
   <ItemVisual id="body_farmer" _base="body_base"><Part mesh="common/models/farmer.mesh"/></ItemVisual>
   <ItemVisual id="body_knight"><Part mesh="common/models/knight.mesh"/></ItemVisual>
@@ -229,9 +229,9 @@ SW_TEST_CASE( PackReachabilityTest, OneGraphServesManySelectionsWithOneRead )
     const PackCookRules rules = EntryUtil::makeRules();
     PackReachFiles      files;
     Util::MemorySource  source;
-    EntryUtil::addCatalogs( files, source, "", R"(<Scene><Item _base="common/data/appearance/itemvisuals.xml#body_farmer"/></Scene>)" );
+    EntryUtil::addCatalogs( files, source, "", R"(<Scene><Item _base="common/data/appearance/appearance.itemvisuals.xml#body_farmer"/></Scene>)" );
     Util::addText( files, source, "game/x/maps/b.scene.xml",
-                   R"(<Scene><Item _base="common/data/appearance/itemvisuals.xml#body_knight"/></Scene>)" );
+                   R"(<Scene><Item _base="common/data/appearance/appearance.itemvisuals.xml#body_knight"/></Scene>)" );
     const DataCatalogReferenceRules catalogKeys;
     PackReachGraph                  graph( params, catalogKeys, rules, files, source );
     PackReachableSet                all;
@@ -281,7 +281,7 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
     PackCookRules     rules = Util::makeRules();
     PackEntryCatalog& items = rules._listEntryCatalog.emplace_back();
     items._kind             = "item";
-    items._path             = "data/items.xml";
+    items._suffix           = ".items.xml";
     items._entryElement     = "Item";
     items._idAttribute      = "id";
     items._catalogKeyTag    = "ItemDef";
@@ -289,8 +289,8 @@ SW_TEST_CASE( PackReachabilityTest, CatalogKeysNameEntriesByType )
     Util::MemorySource source;
     Util::addGame( files, source, "" ); // 필수 데이터는 카탈로그를 통째로 담으므로, 항목 하나만 부르는 `#id` 참조로 연다(없는 id 라 아무 항목도 부르지 않는다)
     Util::addText( files, source, "game/x/maps/a.scene.xml",
-                   R"(<Scene><Item _base="common/data/items.xml#unused"/><DeedComponent _food="bread"/><OtherComponent _food="cheese"/><ShooterComponent><_listWeaponID><item>rifle</item></_listWeaponID></ShooterComponent></Scene>)" );
-    Util::addText( files, source, "common/data/items.xml", R"(<ItemCatalog>
+                   R"(<Scene><Item _base="common/data/common.items.xml#unused"/><DeedComponent _food="bread"/><OtherComponent _food="cheese"/><ShooterComponent><_listWeaponID><item>rifle</item></_listWeaponID></ShooterComponent></Scene>)" );
+    Util::addText( files, source, "common/data/common.items.xml", R"(<ItemCatalog>
   <Item id="bread"><Part mesh="common/models/bread.mesh"/></Item>
   <Item id="cheese"><Part mesh="common/models/cheese.mesh"/></Item>
   <Item id="rifle"><Part mesh="common/models/rifle.mesh"/></Item>
@@ -334,13 +334,13 @@ SW_TEST_CASE( PackReachabilityTest, RedirectTablesAreRootsAndNotFollowed )
     Util::MemorySource source;
     Util::addGame( files, source, "" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addText( files, source, "game/x/redirects.xml", R"(<Redirects><IdentityRedirect from="0000000000000000000000000000000a" to="0000000000000000000000000000000b" /></Redirects>)" );
+    Util::addText( files, source, "game/redirects.xml", R"(<Redirects><IdentityRedirect from="0000000000000000000000000000000a" to="0000000000000000000000000000000b" /></Redirects>)" );
     Util::addText( files, source, "common/redirects.xml", R"(<Redirects><IdentityRedirect from="0000000000000000000000000000000c" to="0000000000000000000000000000000d" /></Redirects>)" );
     Util::addText( files, source, "common/data/redirects.xml", "<Redirects/>" );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/redirects.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/redirects.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/redirects.xml" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/redirects.xml" ) ) );
     SW_EXPECT_EQUAL( 4u, result._rootCount ); // 맵 하나 + 표 둘 + 게임 매니페스트의 줄 하나
@@ -397,17 +397,17 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataAddsTheNamedKindOnly )
     Util::MemorySource source;
     Util::addGame( files, source, R"(<RequiredData kind="appearance" pack="common"/>)" );
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
-    Util::addText( files, source, "common/data/appearance/itemvisuals.xml", R"(<Visuals><Part mesh="common/models/knight.mesh"/></Visuals>)" );
-    Util::addText( files, source, "common/data/appearance/slots.xml", "<Slots/>" );
-    Util::addText( files, source, "common/data/items.xml", "<Items/>" );
+    Util::addText( files, source, "common/data/appearance/appearance.itemvisuals.xml", R"(<Visuals><Part mesh="common/models/knight.mesh"/></Visuals>)" );
+    Util::addText( files, source, "common/data/appearance/appearance.slots.xml", "<Slots/>" );
+    Util::addText( files, source, "common/data/common.items.xml", "<Items/>" );
     Util::addBinary( files, "common/models/knight.mesh" );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/appearance/itemvisuals.xml" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/appearance/slots.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/appearance/appearance.itemvisuals.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/appearance/appearance.slots.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/models/knight.mesh" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/items.xml" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/common.items.xml" ) ) );
 }
 
 /** @brief [PackReachabilityTest] 게임이 싣는 팩(의존을 따라 닿는 팩)의 매니페스트 줄도 뿌리이고, 자동화 전용 팩(`automationOnly`)의 줄은 자동화를 담는 쿠킹만 담는다 */
@@ -489,7 +489,7 @@ SW_TEST_CASE( PackReachabilityTest, UnfollowedPropertiesAreNotFollowed )
 /** @brief [PackReachabilityTest] 코드가 상수로 읽는 에셋(`SW_ASSET_COOK_ROOT`)은 뿌리이고 그 참조도 따라간다. 어디에도 없으면 빠진 참조와 같은 오류다. 엔진 기본 에셋 표가 등록돼 있다 */
 SW_TEST_CASE( PackReachabilityTest, CodeRootsAreRoots )
 {
-    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/data/enginedefaultassets.xml" ) );
+    SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/data/engine.defaultassets.xml" ) );
     SW_EXPECT_TRUE( AssetCookRoot::hasRoot( "engine/physics/physicssettings.xml" ) );
 
     AssetReferenceFields params;
@@ -525,17 +525,17 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
     Util::addText( files, source, "engine/engine.pack.xml", R"(<ContentPack><Data kind="tags" asset="000000000000000000000000000000e1"/></ContentPack>)" );
     Util::addText( files, source, "game/x/x.pack.xml",
                    R"(<ContentPack><Data kind="tags" asset="000000000000000000000000000000e2"/><Data kind="flags" asset="000000000000000000000000000000e3"/></ContentPack>)" );
-    Util::addText( files, source, "engine/data/tags.xml", "<TagTable/>" );
+    Util::addText( files, source, "engine/data/engine.tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/tags.xml", "<TagTable/>" );
     Util::addText( files, source, "game/x/data/flags.xml", "<FlagTable/>" );
     Util::addText( files, source, "game/y/data/tags.xml", "<TagTable/>" ); // 굽지 않는 게임
-    source._mapGUID.try_emplace( "000000000000000000000000000000e1", "engine/data/tags.xml" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000e1", "engine/data/engine.tags.xml" );
     source._mapGUID.try_emplace( "000000000000000000000000000000e2", "game/x/data/tags.xml" );
     source._mapGUID.try_emplace( "000000000000000000000000000000e3", "game/x/data/flags.xml" );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, Util::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "engine/data/tags.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "engine/data/engine.tags.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/data/tags.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/data/flags.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/x.pack.xml" ) ) );
@@ -543,8 +543,8 @@ SW_TEST_CASE( PackReachabilityTest, DeclarationTablesOfEveryDomainAreRoots )
 
     // 공용 매니페스트가 적은 표가 있지만 제외 규칙이 뺐다
     Util::addText( files, source, "common/common.pack.xml", R"(<ContentPack><Data kind="flags" asset="000000000000000000000000000000e4"/></ContentPack>)" );
-    files._uniqueExisting.insert( "common/data/flags.xml" );
-    source._mapGUID.try_emplace( "000000000000000000000000000000e4", "common/data/flags.xml" );
+    files._uniqueExisting.insert( "common/data/common.flags.xml" );
+    source._mapGUID.try_emplace( "000000000000000000000000000000e4", "common/data/common.flags.xml" );
     SW_EXPECT_LOG( "PackReachability.DeclarationTableExcluded" );
     SW_EXPECT_FALSE( Util::collect( params, Util::makeRules(), files, source, result ) );
     files._uniqueExisting.erase( "common/common.pack.xml" );
@@ -663,7 +663,7 @@ SW_TEST_CASE( PackReachabilityTest, RequiredDataCatalogIsWhole )
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/appearance/itemvisuals.xml" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/data/appearance/appearance.itemvisuals.xml" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/models/farmer.mesh" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/models/base.mesh" ) ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "common/models/knight.mesh" ) ) );
@@ -691,7 +691,7 @@ SW_TEST_CASE( PackReachabilityTest, EntryCatalogFileHashIDNamesOneEntry )
     SW_REQUIRE_TRUE( Util::loadRepositoryProperties( params ) );
     PackReachFiles     files;
     Util::MemorySource source;
-    EntryUtil::addCatalogs( files, source, "", R"(<Scene><Item _base="common/data/appearance/itemvisuals.xml#body_knight"/></Scene>)" );
+    EntryUtil::addCatalogs( files, source, "", R"(<Scene><Item _base="common/data/appearance/appearance.itemvisuals.xml#body_knight"/></Scene>)" );
 
     PackReachableSet result;
     SW_REQUIRE_TRUE( Util::collect( params, EntryUtil::makeRules(), files, source, result ) );
@@ -717,7 +717,7 @@ SW_TEST_CASE( PackReachabilityTest, StagedOutputsFollowTheirSource )
     PackDomainSources& engineSources = listSources.emplace_back();
     engineSources._domain            = "engine";
     engineSources._listExistingID.push_back( "engine/shaders/post.hlsl" );
-    engineSources._listExistingID.push_back( "engine/shaders/post_bloom.hlsl" );
+    engineSources._listExistingID.push_back( "engine/shaders/post/post_bloom.hlsl" );
 
     // 앞이 같은 두 바이너리: `post.hlsl` 의 `bloom_downsample` 진입점(`post_bloom_downsample`)과 `post_bloom.hlsl` 의 기본 진입점.
     const string        usedBinary   = ShaderCooker::computeBinaryFileName( "post", ShaderStage::Pixel, "bloom_downsample", 0, ".dxil" );
@@ -726,7 +726,7 @@ SW_TEST_CASE( PackReachabilityTest, StagedOutputsFollowTheirSource )
     const string        unusedPath   = PathText::joinPath( "shaders/bin/dx12", unusedBinary );
     PackShaderBinaryMap mapBinary;
     mapBinary[PathText::joinPath( "engine", usedPath )]._sourceID   = "engine/shaders/post.hlsl";
-    mapBinary[PathText::joinPath( "engine", unusedPath )]._sourceID = "engine/shaders/post_bloom.hlsl";
+    mapBinary[PathText::joinPath( "engine", unusedPath )]._sourceID = "engine/shaders/post/post_bloom.hlsl";
 
     PackStagedSelection staged;
     staged.build( listSources, reach, mapBinary );
@@ -787,7 +787,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesMergeAfterTheEngineRules )
 
 /**
  * @brief [PackReachabilityTest] 게임 규칙은 그 게임 몫의 팩 모두(게임 팩 + 의존 팩)에 닿고, 패턴이 그 팩들 밖이면 합치지 않는다
- * @details 예전에는 규칙이 게임 팩 하나(`game/hub`)에 묶여 미니게임 팩(`game/nilecity/models/` 아래 전부)의 파일에 닿지 않았다.
+ * @details 규칙을 게임 팩 하나에 묶으면 의존 팩의 파일에 닿지 않는다.
  */
 SW_TEST_CASE( PackReachabilityTest, GameCookRulesReachEveryPackOfTheGame )
 {
@@ -878,7 +878,7 @@ SW_TEST_CASE( PackReachabilityTest, GameCookRulesDoNotLeakIntoOtherGames )
 }
 
 /**
- * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/shared_imports/`)는 담기 패턴(`<소유자>/models/` 아래 전부) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
+ * @brief [PackReachabilityTest] 임포트 공유 저장소(`<소유자>/imported/`)는 담기 패턴(`<소유자>/models/` 아래 전부) 밖이라 뺄 패턴 없이도 아무도 가리키지 않는 공유 머티리얼은
  *        없는 텍스처를 가리켜도 쿠킹을 깨지 않고, 슬롯 머티리얼이 가리키는 공유 머티리얼은 참조로 담긴다(2026-11-30 남은 공유 머티리얼이 쿠킹을 깼다).
  *        게임 규칙의 뺄 패턴도 에셋 id 이고 담기 패턴 안에서 뺀다(참조 검사 `_withinKey` — 담기 밖만 가리키는 뺄 패턴은 걸린다).
  */
@@ -892,18 +892,19 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     Util::addText( files, source, "game/x/maps/a.scene.xml", "<Scene/>" );
     Util::addBinary( files, "game/x/unit/models/unit.mesh" );
     Util::addBinary( files, "game/x/unit/models/wip/draft.mesh" );
-    Util::addText( files, source, "game/x/unit/models/unit/materials/body.material", R"(<MaterialDef name="body" _base="game/x/unit/shared_imports/materials/aaaa.material"/>)" );
-    Util::addText( files, source, "game/x/unit/shared_imports/materials/aaaa.material",
-                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/shared_imports/textures/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
-    Util::addBinary( files, "game/x/unit/shared_imports/textures/rule/1111.dds" );
-    Util::addText( files, source, "game/x/unit/shared_imports/materials/bbbb.material",
-                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/shared_imports/textures/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addText( files, source, "game/x/unit/materials/unit/body.material", R"(<MaterialDef name="body" _base="game/x/unit/materials/imported/aaaa.material"/>)" );
+    Util::addText( files, source, "game/x/unit/materials/imported/aaaa.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/imported/rule/1111.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
+    Util::addBinary( files, "game/x/unit/textures/imported/rule/1111.dds" );
+    Util::addText( files, source, "game/x/unit/materials/imported/bbbb.material",
+                   R"(<MaterialDef><_properties><item assetPath="game/x/unit/textures/imported/rule/gone.dds" name="_baseColorMap"/></_properties></MaterialDef>)" );
 
     PackCookRules       rules = Util::makeRules();
     GameCookRules       gameX;
     PackAlwaysCookRule& models = gameX._listAlwaysCook.emplace_back();
     models._name               = "UnitModels_JoinedFromName";
     models._listPattern.push_back( "game/x/unit/models/**" );
+    models._listPattern.push_back( "game/x/unit/materials/unit/**" ); // 슬롯 머티리얼은 형식 폴더의 같은 상대 경로다
     models._listExcludePattern.push_back( "game/x/unit/models/wip/**" ); // 담기 패턴 안에서 뺀다
     SW_REQUIRE_TRUE( rules.mergeGameRules( vector<string>{ "game/x" }, gameX ) );
 
@@ -911,9 +912,9 @@ SW_TEST_CASE( PackReachabilityTest, GameRulesKeepUnreachedSharedImportsOut )
     SW_REQUIRE_TRUE( Util::collect( params, rules, files, source, result ) );
     SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/models/unit.mesh" ) ) );
     SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/models/wip/draft.mesh" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/shared_imports/materials/aaaa.material" ) ) );
-    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/shared_imports/textures/rule/1111.dds" ) ) );
-    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/shared_imports/materials/bbbb.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/imported/aaaa.material" ) ) );
+    SW_EXPECT_TRUE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/textures/imported/rule/1111.dds" ) ) );
+    SW_EXPECT_FALSE( ContainerUtil::contains( result._uniqueIncluded, string( "game/x/unit/materials/imported/bbbb.material" ) ) );
 }
 
 /**

@@ -38,14 +38,14 @@ SW_TEST_CASE( AssetRedirectTest, IdentityRowsAreParsedAndChecked )
 }
 
 /**
- * @brief [AssetRedirectTest] 표의 자리는 도메인 뿌리 하나다 — `game/<팩>` 은 두 마디
+ * @brief [AssetRedirectTest] 표의 자리는 도메인 뿌리 하나다
  */
 SW_TEST_CASE( AssetRedirectTest, TableIDIsTheDomainRoot )
 {
-    SW_EXPECT_EQUAL( string( "game/oldpack/redirects.xml" ), AssetRedirect::makeTableID( "game/oldpack/maps/a.scene.xml", { "game", "dlc" } ) );
-    SW_EXPECT_EQUAL( string( "common/redirects.xml" ), AssetRedirect::makeTableID( "common/data/a.xml", { "game", "dlc" } ) );
-    SW_EXPECT_TRUE( AssetRedirect::isTable( "game/oldpack/redirects.xml" ) );
-    SW_EXPECT_FALSE( AssetRedirect::isTable( "game/oldpack/maps/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "game/redirects.xml" ), AssetRedirect::makeTableID( "game/maps/hub/a.scene.xml" ) );
+    SW_EXPECT_EQUAL( string( "common/redirects.xml" ), AssetRedirect::makeTableID( "common/data/a.xml" ) );
+    SW_EXPECT_TRUE( AssetRedirect::isTable( "game/redirects.xml" ) );
+    SW_EXPECT_FALSE( AssetRedirect::isTable( "game/maps/hub/a.scene.xml" ) );
 }
 
 SW_TEST_FILE_END()

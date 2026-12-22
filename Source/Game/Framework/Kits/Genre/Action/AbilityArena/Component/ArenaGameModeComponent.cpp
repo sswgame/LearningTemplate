@@ -529,7 +529,7 @@ namespace sw
                                                 : giveEnemySet( *pAbilitySystem, setID, _monsters.get(), request._kind == ArenaUnitKind::Caster ? _casterMonster : _gruntMonster );
         if ( bGranted == false )
         {
-            SW_LOG_WARNING_ID( "ArenaGameMode.AbilitySetMissingAbilities", "[Arena] ability set '%#' is missing - is abilities.xml loaded?", setID.c_str() );
+            SW_LOG_WARNING_ID( "ArenaGameMode.AbilitySetMissingAbilities", "[Arena] ability set '%#' is missing - is *.abilities.xml loaded?", setID.c_str() );
             releaseSpawned( manager, prefabPath, handle );
             return false;
         }

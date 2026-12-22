@@ -13,7 +13,7 @@
 #if defined( SW_PASS_COMPUTE )
     #define SW_RW_SLOT0_GL_FORMAT "rgba16f" // 출력(DepthOfFieldColor) — GL 은 묶은 포맷과 선언이 같아야 한다
 #endif
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 
 static const uint  kTapCount      = 16u;
@@ -51,7 +51,7 @@ float computeBlurRadius( float viewDepth )
 }
 
 #if defined( SW_PASS_COMPUTE )
-    #include "post_compute.hlsli"
+    #include "post/post_compute.hlsli"
 
 // 컴퓨트 구현 — 같은 탭 16 개 · 같은 무게다. 그룹(출력 8x8)이 사방 kDofApron 텍셀을 더한 타일에 (색 rgb, 뷰 깊이)를 한 번 읽어 두고, 탭이 타일 안이면 거기서 읽는다.
 // 픽셀 구현은 탭마다 색(바이리니어)과 깊이(점)를 샘플러로 다시 읽어 이웃 픽셀끼리 같은 텍셀을 거듭 읽는다. 착란원 상한(g_CameraLens.z)이 apron 보다 크면 그 탭은 원본에서 직접 읽는다.

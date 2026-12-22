@@ -137,11 +137,11 @@ namespace sw::editor
                 bool     _bConfig{ false }; ///< 설정 파일(`Config/…`) · CMake 파일이다 — 에셋 색인 · 열린 문서의 줄이 아니다
             };
 
-            /** @brief 에셋 id 의 도메인입니다(`game/<팩>` · `common` · `engine` …). 옮기기 미리보기가 바깥 참조를 도메인별로 묶는다. */
+            /** @brief 에셋 id 의 도메인입니다(`game` · `common` · `engine` …). 옮기기 미리보기가 바깥 참조를 도메인별로 묶는다. */
             static string getDomainOf( string_view assetID )
             {
-                const AssetDomainParts parts = AssetPaths::parseDomain( assetID, AssetIdentityRules::getProjectRules()._listPackDomain );
-                return string( parts._kind == AssetDomainKind::None ? assetID : parts._domain );
+                const AssetDomainParts parts = AssetPaths::parseDomain( assetID );
+                return string( parts._domain.empty() ? assetID : parts._domain );
             }
 
             /** @brief 계획이 지는 이유를 서식 글로 덮어 씁니다(`_failure` 에 이어 붙이지 않는다). */

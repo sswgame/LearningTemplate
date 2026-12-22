@@ -252,7 +252,7 @@ msgid "Changes"
 msgstr "변경 사항"
 
 #. Context: Editor command name
-#: editor/commands/charactereditor.commands.xml
+#: editor/commands/character_editor.commands.xml
 #: editor/panels/editor.panels.xml
 msgctxt "Character Editor"
 msgid "Character Editor"
@@ -409,7 +409,7 @@ msgid "Cutscene Debugger"
 msgstr "컷씬 디버거"
 
 #. Context: ContentBrowserFavorite._label
-#: editor/panels/contentbrowser.favorites.xml
+#: editor/panels/content_browser.favorites.xml
 msgctxt "Data"
 msgid "Data"
 msgstr "데이터"
@@ -4934,10 +4934,8 @@ msgstr "되돌리기"
 #: Source/Editor/Common/Widgets/EditorWidgets.cpp
 #: Source/Editor/Panels/ContentBrowser/ContentBrowserPanel.cpp
 #: Source/Editor/Panels/Multiplayer/MultiplayerSyncTab.cpp
-#: Source/Editor/Panels/Prefab/PrefabEditorPanel.cpp
 #: Source/Editor/Panels/Profiler/ProfilerPanel.cpp
 #: Source/Editor/Panels/ProjectSettings/ProjectSettingsPanel.cpp
-#: Source/Editor/Panels/TileSet/TileSetPanel.cpp
 msgctxt "EdVerb.Save"
 msgid "Save"
 msgstr "저장"
@@ -7225,8 +7223,8 @@ msgstr "({table} 에 이 키의 카탈로그 행이 없습니다)"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp
 msgctxt "EditorInspector.NoDeclaredNames"
-msgid "Nothing is declared - add names to <pack>/data/tags.xml or data/flags.xml"
-msgstr "선언된 이름이 없습니다 - <pack>/data/tags.xml 또는 data/flags.xml 에 이름을 더하세요"
+msgid "Nothing is declared - add names to *.tags.xml or *.flags.xml"
+msgstr "선언된 이름이 없습니다 - *.tags.xml 또는 *.flags.xml 에 이름을 더하세요"
 
 #: Source/Editor/Common/Widgets/PropertyGrid/EditorPropertyGrid.cpp
 msgctxt "EditorInspector.NoFunctionMethods"
@@ -10625,7 +10623,7 @@ msgid "Fuzzy-search assets, scenes and scripts"
 msgstr "에셋 · 씬 · 스크립트를 퍼지 검색합니다"
 
 #. Context: Editor command name
-#: editor/commands/onlineadmin.commands.xml
+#: editor/commands/online_admin.commands.xml
 #: editor/panels/editor.panels.xml
 msgctxt "GM Tool"
 msgid "GM Tool"
@@ -10638,7 +10636,7 @@ msgid "Game"
 msgstr "게임"
 
 #. Context: Editor command name
-#: editor/commands/gameplaytools.commands.xml
+#: editor/commands/gameplay_tools.commands.xml
 #: editor/panels/editor.panels.xml
 msgctxt "Gimmick Graph"
 msgid "Gimmick Graph"
@@ -10748,7 +10746,7 @@ msgid "Memory"
 msgstr "메모리"
 
 #. Context: Editor command name
-#: editor/commands/meshmodifiers.commands.xml
+#: editor/commands/mesh_modifiers.commands.xml
 #: editor/panels/editor.panels.xml
 msgctxt "Mesh Modifiers"
 msgid "Mesh Modifiers"
@@ -10827,7 +10825,7 @@ msgid "NPC Schedule"
 msgstr "NPC 일정"
 
 #. Context: Editor command name
-#: editor/commands/themepark.commands.xml
+#: editor/commands/theme_park.commands.xml
 msgctxt "Nearest Park Ride"
 msgid "Nearest Park Ride"
 msgstr "가장 가까운 놀이기구"
@@ -10863,7 +10861,7 @@ msgid "Open project settings"
 msgstr "프로젝트 설정을 엽니다"
 
 #. Context: Editor command palette detail
-#: editor/commands/onlineadmin.commands.xml
+#: editor/commands/online_admin.commands.xml
 msgctxt "Open the GM tool panel"
 msgid "Open the GM tool panel"
 msgstr "GM 도구 패널을 엽니다"
@@ -10887,13 +10885,13 @@ msgid "Open the audio mixer"
 msgstr "오디오 믹서를 엽니다"
 
 #. Context: Editor command palette detail
-#: editor/commands/charactereditor.commands.xml
+#: editor/commands/character_editor.commands.xml
 msgctxt "Open the character editor panel"
 msgid "Open the character editor panel"
 msgstr "캐릭터 편집 패널을 엽니다"
 
 #. Context: Editor command palette detail
-#: editor/commands/gameplaytools.commands.xml
+#: editor/commands/gameplay_tools.commands.xml
 msgctxt "Open the gimmick graph panel"
 msgid "Open the gimmick graph panel"
 msgstr "기믹 그래프 패널을 엽니다"
@@ -10905,19 +10903,19 @@ msgid "Open the material graph editor"
 msgstr "머티리얼 그래프 편집기를 엽니다"
 
 #. Context: Editor command palette detail
-#: editor/commands/meshmodifiers.commands.xml
+#: editor/commands/mesh_modifiers.commands.xml
 msgctxt "Open the mesh modifier stack panel"
 msgid "Open the mesh modifier stack panel"
 msgstr "메시 모디파이어 스택 패널을 엽니다"
 
 #. Context: Editor command palette detail
-#: editor/commands/charactereditor.commands.xml
+#: editor/commands/character_editor.commands.xml
 msgctxt "Open the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
 msgid "Open the paired animation editor (roles on one clock, alignment offsets, shared notifies)"
 msgstr "페어드 애니메이션 편집기를 엽니다(한 시계의 역할, 맞춤 오프셋, 함께 쓰는 알림)"
 
 #. Context: Editor command palette detail
-#: editor/commands/themepark.commands.xml
+#: editor/commands/theme_park.commands.xml
 msgctxt "Open the park layout panel"
 msgid "Open the park layout panel"
 msgstr "놀이공원 배치 패널을 엽니다"
@@ -10935,7 +10933,7 @@ msgid "Opens an existing scene file (.scene.xml) from disk"
 msgstr "디스크에서 기존 씬 파일(.scene.xml)을 엽니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/onlineadmin.commands.xml
+#: editor/commands/online_admin.commands.xml
 msgctxt "Opens the GM tool panel"
 msgid "Opens the GM tool panel"
 msgstr "GM 도구 패널을 엽니다"
@@ -10953,7 +10951,7 @@ msgid "Opens the audio mixer window (bus meters, mute, solo, volume)"
 msgstr "오디오 믹서 창을 엽니다(버스 미터 · 음소거 · 솔로 · 볼륨)"
 
 #. Context: Editor command tooltip
-#: editor/commands/charactereditor.commands.xml
+#: editor/commands/character_editor.commands.xml
 msgctxt "Opens the character editor panel"
 msgid "Opens the character editor panel"
 msgstr "캐릭터 편집 패널을 엽니다"
@@ -10965,7 +10963,7 @@ msgid "Opens the editor preferences window"
 msgstr "에디터 환경설정 창을 엽니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/gameplaytools.commands.xml
+#: editor/commands/gameplay_tools.commands.xml
 msgctxt "Opens the gimmick graph window"
 msgid "Opens the gimmick graph window"
 msgstr "기믹 그래프 창을 엽니다"
@@ -10977,13 +10975,13 @@ msgid "Opens the material graph window (node canvas, live preview, save)"
 msgstr "머티리얼 그래프 창을 엽니다(노드 캔버스, 실시간 미리 보기, 저장)"
 
 #. Context: Editor command tooltip
-#: editor/commands/meshmodifiers.commands.xml
+#: editor/commands/mesh_modifiers.commands.xml
 msgctxt "Opens the mesh modifier stack panel"
 msgid "Opens the mesh modifier stack panel"
 msgstr "메시 모디파이어 스택 패널을 엽니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/charactereditor.commands.xml
+#: editor/commands/character_editor.commands.xml
 msgctxt "Opens the paired animation editor"
 msgid "Opens the paired animation editor"
 msgstr "페어드 애니메이션 편집 창을 엽니다"
@@ -10995,7 +10993,7 @@ msgid "Opens the project settings window"
 msgstr "프로젝트 설정 창을 엽니다"
 
 #. Context: Editor command tooltip
-#: editor/commands/themepark.commands.xml
+#: editor/commands/theme_park.commands.xml
 msgctxt "Opens the ride layout panel"
 msgid "Opens the ride layout panel"
 msgstr "놀이기구 배치 패널을 엽니다"
@@ -11025,14 +11023,14 @@ msgid "Packaging"
 msgstr "패키징"
 
 #. Context: Editor command name
-#: editor/commands/charactereditor.commands.xml
+#: editor/commands/character_editor.commands.xml
 #: editor/panels/editor.panels.xml
 msgctxt "Paired Animation"
 msgid "Paired Animation"
 msgstr "페어드 애니메이션"
 
 #. Context: Editor command name
-#: editor/commands/themepark.commands.xml
+#: editor/commands/theme_park.commands.xml
 #: editor/panels/editor.panels.xml
 msgctxt "Park Layout"
 msgid "Park Layout"
@@ -11087,7 +11085,7 @@ msgid "Prefab Window"
 msgstr "프리팹 창"
 
 #. Context: ContentBrowserFavorite._label
-#: editor/panels/contentbrowser.favorites.xml
+#: editor/panels/content_browser.favorites.xml
 msgctxt "Prefabs"
 msgid "Prefabs"
 msgstr "프리팹"
@@ -11357,7 +11355,7 @@ msgid "Scene"
 msgstr "씬"
 
 #. Context: ContentBrowserFavorite._label
-#: editor/panels/contentbrowser.favorites.xml
+#: editor/panels/content_browser.favorites.xml
 msgctxt "Scenes"
 msgid "Scenes"
 msgstr "씬"
@@ -11411,7 +11409,7 @@ msgid "Sets the editor theme preset, accent color and corner rounding"
 msgstr "에디터 테마 프리셋, 액센트 색상 및 모서리 라운딩을 설정합니다"
 
 #. Context: ContentBrowserFavorite._label
-#: editor/panels/contentbrowser.favorites.xml
+#: editor/panels/content_browser.favorites.xml
 msgctxt "Shaders"
 msgid "Shaders"
 msgstr "셰이더"
@@ -11471,7 +11469,7 @@ msgid "Test Runner"
 msgstr "테스트 실행기"
 
 #. Context: ContentBrowserFavorite._label
-#: editor/panels/contentbrowser.favorites.xml
+#: editor/panels/content_browser.favorites.xml
 msgctxt "Textures"
 msgid "Textures"
 msgstr "텍스처"

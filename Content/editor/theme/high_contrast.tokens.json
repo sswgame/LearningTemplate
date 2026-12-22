@@ -1,0 +1,35 @@
+{
+    "_name": "high_contrast",
+    "_displayName": "High Contrast",
+    "_base": "dark.tokens.json",
+    "_color": {
+        "Base.Text": "#FFFFFF",
+        "Base.TextMuted": "#CCCCCC",
+        "Base.Accent": "#FFD900",
+        "Base.WindowBg": "#000000",
+        "Base.PanelBg": "#000000",
+        "Base.HeaderBg": "#1A1A1A",
+        "Base.FrameBg": "#000000",
+        "Base.Border": "#FFFFFF",
+        "Base.ScrollbarBg": "#000000",
+        "Base.DockingEmptyBg": "#000000",
+        "Base.TableRowBgAlt": "#FFFFFF14",
+        "Base.OverlayBg": "#000000",
+        "Base.ToggleInactive": "#737373",
+        "Base.ToggleActive": "#FFFFFF40",
+        "Signal.Success": "#4CFF66",
+        "Signal.Warning": "#FFD900",
+        "Signal.Error": "#FF6666",
+        "Signal.Info": "#66E6FF"
+    },
+    "_metric": {
+        "Radius.Window": 0,
+        "Radius.Frame": 0,
+        "Radius.Popup": 0,
+        "Radius.Tab": 0,
+        "Radius.Scrollbar": 0,
+        "Radius.Grab": 0,
+        "Stroke.Popup": 2,
+        "Stroke.Tab": 1
+    }
+}

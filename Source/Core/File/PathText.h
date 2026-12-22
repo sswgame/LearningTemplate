@@ -111,7 +111,7 @@ namespace sw
         /** @brief 반복 밖에서 접어 둔 @p key 와 @p path 가 같은 디스크 경로인지 봅니다. @p path 만 글자마다 접는다(할당 없음). */
         static bool isSameDiskPath( const ComparableDiskPath& key, string_view path );
         /**
-         * @brief 두 에셋 id(`game/hub/a.scene.xml`)가 같은 id 인지 봅니다. `normalizePath` 결과의 `==` 와 같고(`\` → `/`, 모든 OS 에서 소문자) 할당하지 않는다.
+         * @brief 두 에셋 id(`game/maps/hub/a.scene.xml`)가 같은 id 인지 봅니다. `normalizePath` 결과의 `==` 와 같고(`\` → `/`, 모든 OS 에서 소문자) 할당하지 않는다.
          * @details 에셋 id 는 콘텐츠 규칙상 소문자이고 키(`PathKey`)도 늘 소문자로 접는다. 디스크 규칙(`isSameDiskPath`)으로 견주면 Linux 에서만 대소문자가 갈려 OS 마다 답이 달랐다.
          */
         static bool isSameAssetID( string_view lhs, string_view rhs );

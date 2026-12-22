@@ -57,7 +57,7 @@ namespace sw
                     // 빈 글은 빈 플래그로 두고 종류의 초기화가 거절한다(`flag needs a game flag name`).
                     const optional<FlagName> flag = text.empty() ? optional<FlagName>{ FlagName{} } : FlagRegistry::find( text );
                     if ( flag.has_value() == false )
-                        return "not a flag declared in the flag tables (<pack>/data/flags.xml)";
+                        return "not a flag declared in the flag tables (*.flags.xml)";
                     outValue._flag = *flag;
                     return nullptr;
                 }

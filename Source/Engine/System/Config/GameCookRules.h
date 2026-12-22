@@ -25,7 +25,7 @@ namespace sw
      */
     struct PackRuleScope
     {
-        vector<string> _listPackRoot{};         ///< 비면 모든 팩, 아니면 이 팩들(`game/hub` · `game/nilecity`) 아래 파일에만
+        vector<string> _listPackRoot{};         ///< 비면 모든 팩, 아니면 이 팩들(`game` · `dev`) 아래 파일에만
         vector<string> _listExcludedPackRoot{}; ///< 이 팩들 아래 파일에는 닿지 않는다(그 게임이 같은 이름으로 덮었다)
 
         /** @brief 에셋 id @p assetID 의 파일에 이 규칙이 닿으면 true 입니다. */
@@ -59,7 +59,7 @@ namespace sw
      * @struct PackAlwaysCookRule
      * @brief 참조가 없어도 담는 파일의 이름 붙은 묶음입니다(언리얼 Primary Asset Rules 의 `AlwaysCook` · Directories to Always Cook).
      * @details 코드가 이름으로 읽는 것(엔진 기본 에셋 · 설정, 시나리오, 종류 경로 규칙으로 찾는 데이터)처럼 참조 칸으로 닿지 않는 파일만 적는다. 이 묶음의 파일은 뿌리라 그 참조도 따라간다.
-     *          패턴은 에셋 id(`engine/…` · `game/<팩>/…`)에 `StringUtil::matchesPathPattern` 으로 맞춘다.
+     *          패턴은 에셋 id(`engine/…` · `game/…`)에 `StringUtil::matchesPathPattern` 으로 맞춘다.
      */
     REFLECT()
     struct SW_API PackAlwaysCookRule
@@ -70,7 +70,7 @@ namespace sw
         string _name; ///< 묶음 이름 — 왜 참조로 닿지 않는지를 이름으로 적는다(로그 · 문서용)
 
         PROPERTY( Required )
-        vector<string> _listPattern; ///< 에셋 id 패턴(`game/*/maps/**`)
+        vector<string> _listPattern; ///< 에셋 id 패턴(`game/maps/*/**`)
 
         PROPERTY( Required )
         bool _bAutomationOnly{ SW_FALSE }; ///< 참이면 자동화 실행기가 있는 구성(개발 구성 클라이언트)만 담는다 — 시나리오는 실행기가 없으면 읽히지 않는다
@@ -106,7 +106,7 @@ namespace sw
      * @struct GameCookRules
      * @brief 게임 하나가 엔진 쿠킹 규칙(`PackConfig::_cookRules`) 뒤에 더하는 규칙입니다(`Config/Game/<게임>.json` 의 `_cookRules`).
      * @details 게임 코드 · 데이터만 아는 값(이름으로 이어 붙이는 모델 경로, 그 게임의 프리셋 칸)을 엔진 공용 설정에 두지 않는다. 항상 담기 패턴은 엔진 규칙과 같은
-     *          에셋 id 패턴(`game/nilecity/models/` 아래 전부)이고 그 게임 몫의 팩(게임 팩 + 의존 팩) 가운데 한 팩 안이어야 한다(밖이면 합치기 오류). 칸이 없으면 더할 것이 없다.
+     *          에셋 id 패턴(`game/models/nile_city/` 아래 전부)이고 그 게임 몫의 팩(게임 팩 + 의존 팩) 가운데 한 팩 안이어야 한다(밖이면 합치기 오류). 칸이 없으면 더할 것이 없다.
      */
     REFLECT()
     struct SW_API GameCookRules

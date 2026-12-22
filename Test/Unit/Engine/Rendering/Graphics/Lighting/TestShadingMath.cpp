@@ -420,13 +420,13 @@ SW_TEST_CASE( ShadingMathTest, ProbeBackfaceWeightFollowsCosine )
 
 /**
  * @brief [ShadingMathTest] 바로 옆 발광 표면 · 바닥을 본 프로브는 그 쪽 바닥 점에서 가려지지 않고, 한 칸보다 두꺼운 벽 너머 점은 여전히 가려진다
- * @details 회귀(realtimegi_extras): 복셀 광선은 칸의 들어가는 면에서 멈춰 바닥이 칸 크기만큼 들떠 보였고, 발광 큐브 · 바닥 칸 안에 박힌 프로브(거리 0)는
+ * @details 회귀(realtime_gi_extras): 복셀 광선은 칸의 들어가는 면에서 멈춰 바닥이 칸 크기만큼 들떠 보였고, 발광 큐브 · 바닥 칸 안에 박힌 프로브(거리 0)는
  *          모든 방향에서 가려져 발광 빛이 바닥에 닿지 않았다. 모먼트 거리는 칸 하나 너머까지 늘리고, 칸 안에서 떠난 광선은 적지 않는다(모름 — 가리지 않는다).
  */
 SW_TEST_CASE( ShadingMathTest, ProbeNextToEmissiveSurfaceStaysVisibleToNearbyFloor )
 {
     using Util                   = ProbeVisibilityTestUtil;
-    constexpr float32 kCellSize  = 0.5f;   // 실시간 볼륨의 복셀 칸(realtimegi_extras 의 _voxelSize)
+    constexpr float32 kCellSize  = 0.5f;   // 실시간 볼륨의 복셀 칸(realtime_gi_extras 의 _voxelSize)
     constexpr float32 kMaxMoment = 1.732f; // 간격 1 m 셀의 대각선
 
     // 1 m 위 프로브가 아래를 쏘면 들뜬 바닥 칸의 윗면(0.5 m)에서 멈춘다. 바이어스로 띄운 바닥 점은 0.9 m 밖이다.

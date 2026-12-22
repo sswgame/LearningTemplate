@@ -22,7 +22,7 @@ namespace sw::editor
 
     /**
      * @brief 옮기기 묶음의 계획과 결과입니다. 미리보기(`planAssetMoves`)와 적용(`applyAssetMoves`)이 같은 형식을 채운다.
-     * @details 바깥 도메인 목록은 옮기는 묶음 밖에서 이 묶음을 적은 파일의 도메인(`game/<팩>` · `common` …)이다 — 게임 전용 에셋을 `common` 으로 옮기기 전에
+     * @details 바깥 도메인 목록은 옮기는 묶음 밖에서 이 묶음을 적은 파일의 도메인(`game` · `common` …)이다 — 게임 전용 에셋을 `common` 으로 옮기기 전에
      *          다른 팩이 이미 쓰는지, 공통 에셋을 한 팩 아래로 옮기면 다른 팩이 깨지는지를 확인 대화상자가 보인다.
      *          도메인이 없는 설정 · CMake 참조 파일은 프로젝트 루트 기준 경로(`Config/Engine/PackConfig.json`)로 든다.
      */

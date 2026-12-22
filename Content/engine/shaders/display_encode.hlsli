@@ -12,7 +12,7 @@
 #ifndef SW_ENGINE_DISPLAY_ENCODE_HLSLI
 #define SW_ENGINE_DISPLAY_ENCODE_HLSLI
 
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 
 #if !defined( SW_DISPLAY_OUTPUT )
     #define SW_DISPLAY_OUTPUT 0

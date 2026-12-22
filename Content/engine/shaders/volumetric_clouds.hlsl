@@ -1,4 +1,4 @@
-#include "binding.hlsli"
+#include "binding/binding.hlsli"
 #include "fullscreen.hlsli"
 #include "hash.hlsli"
 

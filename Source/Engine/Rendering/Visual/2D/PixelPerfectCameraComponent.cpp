@@ -134,7 +134,7 @@ namespace sw
         float32 _pixelsPerUnit{ 16.0f };
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Reference Resolution", Tooltip = "Resolution the art is authored for (pixels)", Min = 1.0 )
         float2 _referenceResolution{ 320.0f, 180.0f };
-        PROPERTY( DefaultName, Category = "Pixel Perfect", DisplayName = "Bar Sorting Layer", Tooltip = "Sorting layer of the letterbox bars (render2d.xml)", NameSource = SortingLayer )
+        PROPERTY( DefaultName, Category = "Pixel Perfect", DisplayName = "Bar Sorting Layer", Tooltip = "Sorting layer of the letterbox bars (*.render2d.xml)", NameSource = SortingLayer )
         hashed_string _barSortingLayer{ "Overlay" };
         PROPERTY( Category = "Pixel Perfect", DisplayName = "Crop X", Tooltip = "Cover the area outside the reference width with bars (pillarbox)" )
         uint8 _bCropX : 1;

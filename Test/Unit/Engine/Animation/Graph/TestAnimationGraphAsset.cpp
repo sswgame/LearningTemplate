@@ -474,7 +474,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, ParameterUsesMatchTheDeclaration )
 
 /**
  * @brief [AnimationGraphAssetTest] 그래프가 아직 선언하지 않은 파라미터 묶음(비동기 로드 중)에 이름으로 쓴 값은 오류 없이 보관했다가 선언이 적용하고, 선언에 없는 이름은 그때 오류로 낸다
- * @details 이름 쓰기는 스폰 때 한 번 쓰는 값이다(벤치의 블렌드 파라미터 흩기). 버리면 그래프가 늦게 읽힌 캐릭터는 영영 기본값에 남는다(부하 시나리오 locomotion2d 가 400 명 모두 표본 하나를 섞었다).
+ * @details 이름 쓰기는 스폰 때 한 번 쓰는 값이다(벤치의 블렌드 파라미터 흩기). 버리면 그래프가 늦게 읽힌 캐릭터는 영영 기본값에 남는다(부하 시나리오 locomotion_2d 가 400 명 모두 표본 하나를 섞었다).
  *          변이: 보관하지 않으면 첫 단언이 0 을 본다. 선언에 없는 보관 값을 조용히 버리면 `declare` 가 true 를 내고 기대한 로그가 없다.
  */
 SW_TEST_CASE( AnimationGraphAssetTest, ParameterWritesBeforeTheDeclarationApplyAtTheDeclaration )
@@ -499,7 +499,7 @@ SW_TEST_CASE( AnimationGraphAssetTest, BoneMaskFileKeepsTheNameGivenByTheGraph )
 {
     sw::AnimationBoneMaskDef mask{};
     mask._name = sw::hashed_string( "UpperBody" );
-    SW_REQUIRE_TRUE( mask.loadFromAsset( sw::AssetID{ "game/shooter3d/animation/masks/ubc_upper_body.bonemask.xml" } ) );
+    SW_REQUIRE_TRUE( mask.loadFromAsset( sw::AssetID{ "game/animation/shooter_3d/masks/ubc_upper_body.bonemask.xml" } ) );
     SW_EXPECT_TRUE( mask._name == sw::hashed_string( "UpperBody" ) );
 }
 

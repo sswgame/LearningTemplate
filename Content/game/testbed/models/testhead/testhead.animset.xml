@@ -1,4 +1,0 @@
-<AnimationSet formatVersion="0">
-	<clip name="idle" path="game/testbed/shared_imports/clips/idle_5130c06daa25999f.animclip" />
-	<clip name="talk" path="game/testbed/shared_imports/clips/talk_c92b86a91da9a1d8.animclip" />
-</AnimationSet>

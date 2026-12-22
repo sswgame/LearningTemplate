@@ -92,7 +92,7 @@ namespace sw::editor
         if ( AssetImportPathFilter::readSourceMeta( sourcePath, meta ) == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the .meta of the model source cannot be read", sourcePath.str() } );
 
-        const AbsolutePath   slotFolder = sideFolder.join( ModelImportUtil::kMaterialFolder );
+        const AbsolutePath   slotFolder = ModelImporter::makeImportedMaterialFolder( sideFolder );
         vector<AbsolutePath> listSlotPath;
         if ( FileUtil::isFolder( slotFolder ) && EditorContentScan::collectFiles( slotFolder, ".material", listSlotPath, ScanDepth::TopOnly ) == false )
             return unexpected( Error{ ErrorKind::ExternalFailure, "the material folder of the model could not be listed", slotFolder.str() } );
