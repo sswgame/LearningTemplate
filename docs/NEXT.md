@@ -7,7 +7,6 @@
 - `w4-*` 갈래(graphics · renderer · ui · anim · serial · editor · game · devhost · measure)를 합쳐 빌드 · preflight 하고 push 한다. measure 를 합친 뒤 `load-budget fill` 을 먼저 돌린다.
 - load 단계 퇴행을 작업자 없이 다시 잰다(`022ddb301c` 병합 뒤: editor `startuptime` p95 6.55 ms/허용 3.75, `load/characters` 8.05/5.05, `load/townsfolk` 16.25/6.88). 남으면 원인을 고친다(예산은 올리지 않는다).
 - `Source` 전체를 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 최소화 · 단일화 / 공통화 기준으로 리팩토링한다. 새 헤더 · 파일 분리는 하지 않고, 안 읽은 파일 읽기로 갈음하지 않는다.
-- 아무도 읽지 않은 `Source` 파일 613 개를 읽고 고친다(감사를 포함해 한 번 읽은 파일은 다시 읽지 않는다).
 - 폴더별 `code-simplifier` 를 `Source` 전체에 다시 돌린다(폴더가 겹치지 않게, 하위 폴더 60 파일 안팎).
 - 컴포넌트 공통화 후보를 조사해 합친다(`*Component.h` 256 개).
 - `auto` 가 `CppStyle.md` 규칙을 벗어난 곳만 고친다(규칙대로 쓴 곳은 바꾸지 않는다).
