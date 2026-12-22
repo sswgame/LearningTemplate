@@ -22,7 +22,6 @@
   - `RT.Deform.preparePool` 1.1 ms(고쳤다. 다시 잰다)
   - `GT.TextureStreaming.recordScreenSize` 1.1 ms(고쳤다. 다시 잰다)
   - load 시나리오가 밟지 않는 게임플레이 키트 · 에디터 패널 · 온라인 · UI 는 따로 잰다.
-- 참조 없는 함수 남은 후보(`Source/Dev` 7 개 · `FUNCTION` 지정 181 개)를 `CppStyle.md` 의 남김 기준으로 판정한다: 연결이 빠진 기능은 잇고, 게임이 쓸 API 는 남기고, 같은 일의 사본은 합친다.
 - 리플렉션 옵션은 매크로를 늘리지 않고 지정자로 쓴다(사용자 지시 2026-12-22).
 - friend TestAccess 는 Core 6 파일만 남긴다(사용자 결정 2026-12-20).
 - 파일을 나누지 않고 새 헤더를 만들지 않는다. 작은 파일을 합치는 것만 한다(사용자 지시 2026-12-22).
@@ -32,7 +31,7 @@
 
 ## 0. 감사에서 남은 것
 
-- 감사 020-9 `AssetImportDigestUtil.cpp`: -gv_profileFrames 대신 전체 임포트 시간을 재고 묶음 트랜잭션 검토.
+- 감사 020-9 `AssetImportDigestUtil.cpp`: -gv_profileFrames 대신 전체 임포트 시간을 잰다.
 
 ## 0.5 지시 대조에서 빠졌던 것(2026-12-22)
 
@@ -95,10 +94,6 @@
 - Sprite Fusion 타일셋(CC0, `https://www.spritefusion.com/downloads/tilesets/<이름>.zip`), 1Bit Platformer(Kenney 원본), VFX 25 종(MIT, 시트로 굽기)을 받는다.
 - 플레이스홀더 · 원시 도형 자리를 `-gv_screenshot` 으로 모아 CC0 팩으로 바꾼다.
 - 사격장 소총 자세: CC0 poly.pizza "SWAT"(`https://static.poly.pizza/713f6535-f4f3-4367-a4c6-ced126ae0936.glb`)를 `Content_Raw/common/models/quaternius` 에 넣고 UBC 리타깃 상체 층을 만든다.
-
-## 10. 에이전트 도구
-
-- 새 에이전트 정의(scout · mechanical · implementer)가 합쳐진 뒤 `scout` 를 한 번 띄워 hand-back 이 오는지 본다.
 
 ## 사용자에게 받을 것
 
