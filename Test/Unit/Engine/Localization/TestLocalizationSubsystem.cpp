@@ -595,7 +595,7 @@ SW_TEST_CASE( LocalizedMessageTest, NestingIsBounded )
         return message;
     };
     SW_EXPECT_EQUAL( string( "(((leaf)))" ), LocalizedText::resolve( nullptr, wrap( 3 ) ) );
-    SW_EXPECT_EQUAL( string( "(((((((((((((((((" ) + ")))))))))))))))))", LocalizedText::resolve( nullptr, wrap( 40 ) ) );
+    SW_EXPECT_EQUAL( string( "(((((((((((((((((" ")))))))))))))))))" ), LocalizedText::resolve( nullptr, wrap( 40 ) ) );
 }
 
 /** @brief [LocalizationManagerTest] 엔진의 관리자가 아닌 것(UI 미리보기 · 도구 · 테스트)이 언어를 바꿔도 엔진의 에셋 조건(`locale` 축)은 그대로다 */
