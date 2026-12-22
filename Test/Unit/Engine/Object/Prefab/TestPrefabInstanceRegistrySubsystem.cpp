@@ -37,4 +37,23 @@ SW_TEST_CASE( PrefabInstanceRegistryTest, DestroyedPartsAreForgottenOnRelease )
     SW_EXPECT_NOT_NULL( registry.findNestedPart( keptID ) );
 }
 
+// 부품 나무는 루트의 부품(스폰 순서) 뒤에 부품의 부품이 온다. 덮어쓴 것의 저장 차례가 이것을 따른다.
+// 변이: 표의 스폰 순서를 그대로 돌려주면(부품의 부품이 사이에 섞이면) 목록 비교가 진다.
+SW_TEST_CASE( PrefabInstanceRegistryTest, PartTreeListsDirectPartsBeforeNestedOnes )
+{
+    GameObjectManager                manager;
+    PrefabInstanceRegistrySubsystem& registry = manager.getSubsystem<PrefabInstanceRegistrySubsystem>();
+    registry.registerNestedPart( 2, 1, "prefabs/part.prefab.xml", "A" );
+    registry.registerNestedPart( 3, 2, "prefabs/part.prefab.xml", "A1" );
+    registry.registerNestedPart( 4, 1, "prefabs/part.prefab.xml", "B" );
+    registry.registerNestedPart( 5, 9, "prefabs/part.prefab.xml", "Other" );
+
+    vector<uint64> listPartID{ 7 };
+    registry.collectPartTreeOf( 1, listPartID );
+    SW_REQUIRE_EQUAL( size_t{ 3 }, listPartID.size() );
+    SW_EXPECT_EQUAL( uint64{ 2 }, listPartID[0] );
+    SW_EXPECT_EQUAL( uint64{ 4 }, listPartID[1] );
+    SW_EXPECT_EQUAL( uint64{ 3 }, listPartID[2] );
+}
+
 SW_TEST_FILE_END()

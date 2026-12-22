@@ -52,13 +52,7 @@ namespace sw::editor
         for ( const EditorGraphNodeKind& kind : listKind )
         {
             const string_view category = kind._pCategory != nullptr ? string_view{ kind._pCategory } : string_view{ "General" };
-            bool              bKnown   = false;
-            for ( const string_view known : listCategory )
-            {
-                bKnown = bKnown || known == category;
-            }
-            if ( bKnown == false )
-                listCategory.push_back( category );
+            VectorUtil::addUnique( listCategory, category );
         }
         for ( const string_view category : listCategory )
         {

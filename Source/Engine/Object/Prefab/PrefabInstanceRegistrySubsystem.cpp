@@ -129,6 +129,29 @@ namespace sw
         { return part._ownerObjectID == ownerObjectID; } );
     }
 
+    void PrefabInstanceRegistrySubsystem::collectPartTreeOf( uint64 rootObjectID, vector<uint64>& outListObjectID ) const
+    {
+        outListObjectID.clear();
+        // 부품마다 `collectNestedPartsOf` 를 부르면 표를 부품 수만큼 훑고 정렬한다. 한 번 정렬해 소유자별로 나눠 둔다.
+        unordered_map<uint64, vector<uint64>> mapOwnerToPart;
+        const vector<uint64>                  listSpawned = PrefabInstanceRegistryInternal::collectInSpawnOrder( _mapNestedPart, []( const PrefabNestedPart& /*part*/ )
+                         { return true; } );
+        for ( const uint64 objectID : listSpawned )
+        {
+            mapOwnerToPart[_mapNestedPart.find( objectID )->second._ownerObjectID].push_back( objectID );
+        }
+        uint64 ownerObjectID = rootObjectID;
+        for ( size_t index = 0;; ++index )
+        {
+            const auto partIt = mapOwnerToPart.find( ownerObjectID );
+            if ( partIt != mapOwnerToPart.end() )
+                outListObjectID.insert( outListObjectID.end(), partIt->second.begin(), partIt->second.end() );
+            if ( index >= outListObjectID.size() )
+                break;
+            ownerObjectID = outListObjectID[index];
+        }
+    }
+
     void PrefabInstanceRegistrySubsystem::collectAttachedPartsOf( unordered_set<uint64>& inoutUniqueObjectID, vector<uint64>& inoutListObjectID ) const
     {
         // 스폰 순서로 돈다 — 부모 부품이 먼저 들어가야 그 부품의 부품을 알아본다.

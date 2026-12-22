@@ -980,12 +980,7 @@ namespace sw
 
     void InputMap::ensureActionListed( const hashed_string& action )
     {
-        for ( const hashed_string& name : _def._listActionName )
-        {
-            if ( name == action )
-                return;
-        }
-        _def._listActionName.push_back( action );
+        VectorUtil::addUnique( _def._listActionName, action );
     }
 
     LayerDef& InputMap::ensureLayer( const hashed_string& name, int32 priority, bool enabled, bool blockLower, bool alwaysOn )

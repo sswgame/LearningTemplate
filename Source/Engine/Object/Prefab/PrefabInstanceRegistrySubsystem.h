@@ -85,6 +85,11 @@ namespace sw
          */
         void collectNestedPartsOf( uint64 ownerObjectID, vector<uint64>& outListObjectID ) const;
         /**
+         * @brief @p rootObjectID 인스턴스가 스폰한 부품과 그 부품들이 스폰한 부품을 모두 채웁니다(비우고 채웁니다).
+         * @details 차례는 루트의 부품(스폰 순서), 그다음 앞에 든 부품마다 그 부품의 부품(스폰 순서)이다. 표를 한 번 정렬한다.
+         */
+        void collectPartTreeOf( uint64 rootObjectID, vector<uint64>& outListObjectID ) const;
+        /**
          * @brief @p inoutUniqueObjectID 의 오브젝트가 스폰한, 아직 붙어 있는(`isAttachedNestedPart`) 부품을 그 부품의 부품까지 @p inoutUniqueObjectID 와 @p inoutListObjectID 의 끝에 더합니다(스폰 순서 — 부모 부품이 앞).
          * @details 표를 한 번 돈다 — 씬 컴포넌트가 없어 계층으로 찾을 수 없는 부품까지 모은다(스트리밍이 내리며 뜨는 오브젝트, `Scene::collectCellGroup`).
          */

@@ -315,7 +315,7 @@ namespace sw
             uint64                     _savedIDScope{ 0 }; ///< 상태 안의 참조 id 에 XOR 해 이 배치의 id 로 옮긴다(`ObjectLoadContext::_savedIDScope`)
         };
 
-        /** @brief `add` 와 `addLoadedState` 의 본체입니다. */
+        /** @brief `addReferenceTarget` 와 `addLoadedState` 의 본체입니다. */
         void addEntry( GameObject* pObject, uint64 savedID, hashed_string savedName, bool bExternalParentAllowed, optional<SerializePurpose> loadedPurpose, uint64 savedIDScope );
 
         /** @brief 항목 하나의 씬 컴포넌트마다 부모를 찾아 붙이고, 못 찾으면 참조를 남깁니다. */
@@ -324,7 +324,7 @@ namespace sw
         GameObject* findAttachOwner( const Entry& entry, hashed_string ownerName, uint64 ownerID ) const;
         /**
          * @brief 상태를 읽은 항목 하나의 컴포넌트마다 `GameObjectHandle` 을 모든 깊이에서 이 실행의 오브젝트로 바꿉니다. 그 읽기의 목적이 다루지 않은 필드(`Transient`,
-         *        저작 읽기의 `RuntimeState`)는 읽지 않았으므로 건드리지 않습니다. 상태 없이 기록한 항목(`add`)은 읽은 값이 없어 바꾸지 않습니다.
+         *        저작 읽기의 `RuntimeState`)는 읽지 않았으므로 건드리지 않습니다. 상태 없이 기록한 항목(`addReferenceTarget`)은 읽은 값이 없어 바꾸지 않습니다.
          * @return `Saved` 배치에서 옮기지 못한 자리(구조체 · 컨테이너를 원소로 가진 set 안, 구조체 키 안)가 있으면 필드 이름과 함께 오류 로그를 남기고 false 입니다.
          */
         [[nodiscard]] bool resolveObjectReferences( const Entry& entry ) const;

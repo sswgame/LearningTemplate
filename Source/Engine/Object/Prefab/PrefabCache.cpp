@@ -163,19 +163,6 @@ namespace sw
                 return bNodePartsRead;
             }
 
-            /** @brief @p rootObjectID 인스턴스가 스폰한 부품과 그 부품들이 스폰한 부품을 모두 모읍니다(부모 부품이 앞). */
-            static void collectPartTree( const PrefabInstanceRegistrySubsystem& registry, uint64 rootObjectID, vector<uint64>& outListObjectID )
-            {
-                outListObjectID.clear();
-                registry.collectNestedPartsOf( rootObjectID, outListObjectID );
-                vector<uint64> listChildPart;
-                for ( size_t index = 0; index < outListObjectID.size(); ++index )
-                {
-                    registry.collectNestedPartsOf( outListObjectID[index], listChildPart );
-                    outListObjectID.insert( outListObjectID.end(), listChildPart.begin(), listChildPart.end() );
-                }
-            }
-
             /** @brief @p asset 이 읽을 때 다른 프리팹을 합쳤거나(변형) 원본을 경로로 둔 중첩 인스턴스가 있으면 true 입니다. 원본 칸을 뗄 때 함께 떼야 다음 로드가 다시 합친다. */
             static bool usesOtherPrefab( const PrefabAsset& asset )
             {
@@ -700,7 +687,7 @@ namespace sw
             return true;
         const PrefabInstanceRegistrySubsystem& registry = pManager->getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         listPartID;
-        PrefabCacheInternal::collectPartTree( registry, root.getObjectID(), listPartID );
+        registry.collectPartTreeOf( root.getObjectID(), listPartID );
         if ( listPartID.empty() )
             return true;
 
@@ -712,7 +699,7 @@ namespace sw
             return false;
         const PrefabInstanceRegistrySubsystem& scratchRegistry = scratch.getSubsystem<PrefabInstanceRegistrySubsystem>();
         vector<uint64>                         listScratchPartID;
-        PrefabCacheInternal::collectPartTree( scratchRegistry, pScratchRoot->getObjectID(), listScratchPartID );
+        scratchRegistry.collectPartTreeOf( pScratchRoot->getObjectID(), listScratchPartID );
         const ObjectSaveParams        params = ObjectSaveParams::makePrefabAuthoring(); // 부모는 노드의 자리가 정한다
         unordered_map<string, string> mapBaseState;
         for ( const uint64 scratchPartID : listScratchPartID )
