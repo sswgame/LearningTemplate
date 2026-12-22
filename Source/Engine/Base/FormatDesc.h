@@ -5,7 +5,7 @@
  *          판만 올리고 단계를 빠뜨리거나 가운데가 빈 사슬을 쓸 수 없다. 옛 판을 읽지 않는 형식(쿠킹본 · 캐시 · 도구 상태)은 판을 숫자로 올린다(`{ "SWPK", 1 }`).
  *          언리얼 `FCustomVersion` 은 판을 아카이브에 등록하고 `Serialize` 가 판마다 갈라 읽고, 유니티 · Godot 은 형식 번호를 로더마다 견준다 — 여기는 갈라 읽기 대신
  *          순수 함수 단계를 두고 대조 · 거절 로그(`Format.HeadRefused` · `FormatUpgrade.*`)를 한 곳에 둔다. XML 에셋의 판은 종류 정의(`AssetTypeDef::_formatVersion`),
- *          리플렉션 본문의 판은 타입(`REFLECT( Version )`)이고 거절 로그는 같다(`FormatUpgrade.h`).
+ *          리플렉션 본문의 판은 타입(`REFLECT( Version )`)이고 거절 로그는 같다(`FormatUpgradeStep.h`).
  *          형식은 엔진 바닥(층 0)에 둔다. 콘텐츠(팩 · 캐시 머리)가 직렬화 층을 include 하지 않고 형식을 선언하게 하려는 것이다(언리얼 `FCustomVersion` 이 Core 에 있는 자리).
  *          아카이브를 받는 함수는 직렬화 층의 주인에 둔다. 머리 쓰기 · 읽기는 `Archive::writeFormatHead` · `validateFormatHead` · `readFormatHead`,
  *          판 올림은 `FormatUpgradeStep::raise` 다. 이 헤더가 선언만 하고 정의를 위 층에 두면, 이 헤더만 본 아래 층 코드가 링크 오류로만 막힌다.

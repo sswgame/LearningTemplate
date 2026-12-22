@@ -26,13 +26,19 @@ namespace sw
 {
     namespace
     {
-        /** @brief 요소가 PROPERTY 이름을 속성으로 가질 때의 속성 이름입니다. orphan 수집은 루트의 자식 요소가 이 속성으로 아는 PROPERTY 를 가리키면 orphan 으로 보지 않습니다. */
-        constexpr const utf8* kXMLPropertyNameAttribute = "_name";
         /** @brief 맵 항목(`kXMLEntryTag`)의 키 속성입니다(`<entry key="a">`). */
         constexpr const utf8* kXMLKeyAttribute = "key";
 
-        struct XMLSerializerInternal
+        /** @brief 자식 요소를 방문하는 콜백입니다. 불리는 동안 그 자식이 백엔드의 현재 노드가 됩니다. */
+        using XMLChildVisitDelegate = Delegate<void( string_view tagName )>;
+
+        /**
+         * @class XMLDocumentBackend
+         * @brief XMLDocument 하나와 지금 읽고 쓰는 노드의 스택을 듭니다. `XMLSerializer` 만 씁니다.
+         */
+        class XMLDocumentBackend
         {
+        public:
             /** @brief 타입 이름을 태그 이름으로 바꿉니다(`::` 는 태그에 쓸 수 없어 `__`). 쓰기와 읽기가 같은 이름을 보게 한다. */
             static string sanitizeTag( const utf8* pName )
             {
@@ -44,6 +50,197 @@ namespace sw
                 return s;
             }
 
+            /** @brief XML 직렬화를 시작합니다. */
+            void initializeXMLSerialization( const utf8* pRootTagName )
+            {
+                _doc.clear();
+                const string  tag  = sanitizeTag( pRootTagName );
+                const XMLNode root = _doc.appendRoot( tag.c_str() );
+                _currentParent     = root;
+                _listNodeStack.push_back( root );
+            }
+
+            /** @brief 값을 XML 자식 요소로 씁니다. */
+            void writeValue( const utf8* pTagName, const utf8* pValueString )
+            {
+                if ( _currentParent.isValid() == false )
+                    return;
+
+                const string tag  = sanitizeTag( pTagName );
+                XMLNode      node = _currentParent.appendChild( tag.c_str() );
+                if ( StringUtil::isNullOrEmpty( pValueString ) == false )
+                    node.setValue( pValueString );
+            }
+
+            /** @brief 값을 현재 부모 요소의 XML 속성으로 씁니다. */
+            void writeAttribute( const utf8* pAttributeName, const utf8* pValueString )
+            {
+                if ( _currentParent.isValid() == false )
+                    return;
+
+                const string name = sanitizeTag( pAttributeName );
+                _currentParent.setAttribute( name.c_str(), pValueString != nullptr ? pValueString : "" );
+            }
+
+            /** @brief 자식 요소를 열고 그 안으로 들어갑니다. */
+            void beginMap( const utf8* pTagName )
+            {
+                if ( _currentParent.isValid() == false )
+                    return;
+
+                const string  tag  = sanitizeTag( pTagName );
+                const XMLNode node = _currentParent.appendChild( tag.c_str() );
+                _listNodeStack.push_back( node );
+                _currentParent = node;
+            }
+
+            /** @brief beginMap 으로 연 요소를 닫고 부모로 돌아갑니다. */
+            void endMap() { popChild(); }
+
+            /** @brief 직렬화를 마무리하고 XML 문자열을 반환합니다. */
+            string endSerialize() { return _doc.saveToString(); }
+
+            /** @brief 부르는 쪽이 이미 찾은 요소를 읽기 시작합니다(이름을 보지 않는다). @p element 의 문서가 읽는 동안 살아 있어야 합니다. 무효 노드면 false 입니다. */
+            [[nodiscard]] bool initializeFromElement( const XMLNode& element )
+            {
+                _listNodeStack.clear();
+                _currentParent = element;
+                if ( element.isValid() == false )
+                    return false;
+                _listNodeStack.push_back( element );
+                return true;
+            }
+
+            /** @brief 현재 부모 요소의 XML 속성을 읽습니다. */
+            [[nodiscard]] bool readAttribute( const utf8* pAttributeName, string& outValue )
+            {
+                if ( _currentParent.isValid() == false )
+                    return false;
+
+                const string name   = sanitizeTag( pAttributeName );
+                const utf8*  pValue = _currentParent.findAttribute( name.c_str() );
+                if ( pValue == nullptr )
+                    return false;
+
+                outValue = pValue;
+                return true;
+            }
+
+            /** @brief 현재 부모의 자식 요소로 내려갑니다. 없으면 false 입니다. */
+            bool pushChild( const utf8* pTagName )
+            {
+                if ( _currentParent.isValid() == false )
+                    return false;
+
+                const string  tag   = sanitizeTag( pTagName );
+                const XMLNode child = _currentParent.findChild( tag.c_str() );
+                if ( child.isValid() == false )
+                    return false;
+
+                _listNodeStack.push_back( child );
+                _currentParent = child;
+                return true;
+            }
+
+            /** @brief 첫 자식 요소로 내려갑니다. */
+            bool pushFirstChild()
+            {
+                if ( _currentParent.isValid() == false )
+                    return false;
+                const XMLNode child = _currentParent.findChild( nullptr );
+                if ( child.isValid() == false )
+                    return false;
+                _listNodeStack.push_back( child );
+                _currentParent = child;
+                return true;
+            }
+
+            /** @brief pushChild 로 내려가기 전의 부모로 돌아갑니다. */
+            void popChild()
+            {
+                if ( _listNodeStack.size() <= 1 )
+                    return;
+                _listNodeStack.pop_back();
+                _currentParent = _listNodeStack.back();
+            }
+
+            /** @brief 현재 노드의 텍스트를 설정합니다. */
+            void writeText( const utf8* pText )
+            {
+                if ( _currentParent.isValid() && pText != nullptr )
+                    _currentParent.setValue( pText );
+            }
+
+            /** @brief 현재 노드의 텍스트를 읽습니다. */
+            [[nodiscard]] bool readText( string& outText )
+            {
+                if ( _currentParent.isValid() == false )
+                    return false;
+                const utf8* pText = _currentParent.getText();
+                outText           = ( pText != nullptr ) ? pText : "";
+                return true;
+            }
+
+            /** @brief 현재 노드(그 서브트리)를 XML 원문으로 씁니다. */
+            [[nodiscard]] bool readCurrentNodeXML( string& outXML )
+            {
+                if ( _currentParent.isValid() == false )
+                    return false;
+                outXML = _currentParent.toString();
+                return outXML.empty() == false;
+            }
+
+            /** @brief XML 원문 원소 하나를 현재 부모의 자식으로 붙입니다. 원문을 읽지 못하면 아무것도 붙이지 않습니다. */
+            void writeRawElement( string_view xml )
+            {
+                if ( _currentParent.isValid() == false || xml.empty() )
+                    return;
+                XMLDocument rawDoc;
+                if ( rawDoc.parse( xml, "<kept element>" ) == false )
+                    return;
+                const XMLNode rawRoot = rawDoc.getRoot();
+                if ( rawRoot.isValid() )
+                    (void)_currentParent.appendClone( rawRoot );
+            }
+
+            /** @brief 현재 노드의 자식 요소를 순서대로 방문합니다. */
+            bool iterateChildren( const XMLChildVisitDelegate& callback )
+            {
+                if ( _currentParent.isValid() == false || callback.isBound() == false )
+                    return false;
+
+                const XMLNode parent = _currentParent;
+                bool          bAny{ false };
+                for ( const XMLNode child : parent.children( nullptr ) )
+                {
+                    // 콜백이 도는 동안 그 자식이 현재 노드가 되어야 재귀 순회가 가능하다.
+                    _listNodeStack.push_back( child );
+                    _currentParent = child;
+
+                    const utf8* pName = child.getName();
+                    callback( string_view( pName != nullptr ? pName : "" ) );
+                    bAny = true;
+
+                    _listNodeStack.pop_back();
+                    _currentParent = parent;
+                }
+                return bAny;
+            }
+
+            /** @brief 읽는 중인 현재 노드입니다. 이 백엔드가 살아 있는 동안만 유효합니다. */
+            [[nodiscard]] XMLNode getCurrentNode() const { return _currentParent; }
+
+            /** @brief 읽기를 시작한 요소(스택의 바닥)입니다. 초기화 전이면 무효 노드입니다. */
+            [[nodiscard]] XMLNode getDeserializationRoot() const { return _listNodeStack.empty() ? XMLNode{} : _listNodeStack.front(); }
+
+        private:
+            XMLDocument     _doc;
+            XMLNode         _currentParent;
+            vector<XMLNode> _listNodeStack;
+        };
+
+        struct XMLSerializerInternal
+        {
             /**
              * @brief 이름이 @p pRootTagName 인 루트를 찾습니다. 없으면 `Xml.WrongRoot` 를 남기고 무효 노드입니다.
              * @details 이름이 다른 루트는 다른 종류의 파일이다. 첫 루트로 대신 읽으면 칸이 모두 선택인 타입에서 빈 값으로 조용히 통과한다
@@ -51,7 +248,7 @@ namespace sw
              */
             [[nodiscard]] static XMLNode findNamedRoot( const XMLDocument& document, const utf8* pRootTagName )
             {
-                const string  tag  = sanitizeTag( pRootTagName );
+                const string  tag  = XMLDocumentBackend::sanitizeTag( pRootTagName );
                 const XMLNode root = document.getRoot( tag.c_str() );
                 if ( root.isValid() )
                     return root;
@@ -350,14 +547,6 @@ namespace sw
                 } );
             }
 
-            /**
-             * @brief @p pName 이 타입(상속 포함)의 프로퍼티 이름 · 별칭과 같은 이름이면 true 입니다(`PropertyInfo::matchesNameText`, 대소문자 무시 — JSON 과 같다).
-             */
-            static bool isNameKnown( const TypeInfo& typeInfo, const utf8* pName )
-            {
-                return pName != nullptr && typeInfo.findPropertyByNameText( pName ) != nullptr;
-            }
-
             /** @brief 칸이 원소로 적히면(컨테이너 · 중첩 구조체) true, 속성으로 적히면 false 입니다. 쓰기(`writeXMLProperties`) · 읽기(`readXMLIntoInstance`)가 고르는 순서와 같습니다. */
             static bool isElementProperty( const PropertyInfo& prop, const SerializeContext& context )
             {
@@ -595,9 +784,6 @@ namespace sw
                             return false;
                         continue;
                     }
-                    const utf8* pNameAttribute = child.findAttribute( kXMLPropertyNameAttribute );
-                    if ( pNameAttribute != nullptr && isNameKnown( typeInfo, pNameAttribute ) )
-                        continue;
                     if ( appendUnknownNameOrphan( pChildName, child.getText(), pOwnerTypeName, *pOutListOrphan ) == false )
                         return false;
                 }
@@ -670,234 +856,6 @@ namespace sw
             }
         };
     } // namespace
-} // namespace sw
-
-namespace sw
-{
-    struct XMLDocumentBackend::Impl
-    {
-        XMLDocument     _doc;
-        XMLNode         _currentParent;
-        vector<XMLNode> _listNodeStack;
-    };
-
-    XMLDocumentBackend::XMLDocumentBackend()
-        : _impl{ make_unique<Impl>() }
-    {
-    }
-
-    XMLDocumentBackend::~XMLDocumentBackend() = default;
-
-    void XMLDocumentBackend::initializeXMLSerialization( const utf8* pRootTagName )
-    {
-        _impl->_doc.clear();
-        string  tag           = XMLSerializerInternal::sanitizeTag( pRootTagName );
-        XMLNode root          = _impl->_doc.appendRoot( tag.c_str() );
-        _impl->_currentParent = root;
-        _impl->_listNodeStack.push_back( root );
-    }
-
-    void XMLDocumentBackend::writeValue( const utf8* pTagName, const utf8* pValueString )
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return;
-
-        string  sTag = XMLSerializerInternal::sanitizeTag( pTagName );
-        XMLNode node = _impl->_currentParent.appendChild( sTag.c_str() );
-        if ( StringUtil::isNullOrEmpty( pValueString ) == false )
-            node.setValue( pValueString );
-    }
-
-    void XMLDocumentBackend::writeAttribute( const utf8* pAttributeName, const utf8* pValueString )
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return;
-
-        string sName = XMLSerializerInternal::sanitizeTag( pAttributeName );
-        _impl->_currentParent.setAttribute( sName.c_str(), pValueString != nullptr ? pValueString : "" );
-    }
-
-    void XMLDocumentBackend::beginMap( const utf8* pTagName )
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return;
-
-        string  sTag = XMLSerializerInternal::sanitizeTag( pTagName );
-        XMLNode node = _impl->_currentParent.appendChild( sTag.c_str() );
-        _impl->_listNodeStack.push_back( node );
-        _impl->_currentParent = node;
-    }
-
-    void XMLDocumentBackend::endMap()
-    {
-        if ( _impl->_listNodeStack.size() > 1 )
-        {
-            _impl->_listNodeStack.pop_back();
-            _impl->_currentParent = _impl->_listNodeStack.back();
-        }
-    }
-
-    string XMLDocumentBackend::endSerialize()
-    {
-        return _impl->_doc.saveToString();
-    }
-
-    XMLNode XMLDocumentBackend::getCurrentNode() const
-    {
-        return _impl->_currentParent;
-    }
-
-    XMLNode XMLDocumentBackend::getDeserializationRoot() const
-    {
-        // 스택의 바닥이 `initializeXMLDeserialization` 이 찾은 루트다. `pushChild` 로 내려가
-        // 있어도 루트는 그대로 바닥에 있다.
-        if ( _impl->_listNodeStack.empty() )
-            return XMLNode{};
-        return _impl->_listNodeStack.front();
-    }
-
-    bool XMLDocumentBackend::initializeXMLDeserialization( string_view xmlString, const utf8* pRootTagName )
-    {
-        _impl->_doc.clear();
-        if ( xmlString.empty() )
-            return false;
-
-        if ( _impl->_doc.parse( xmlString ) == false )
-            return false;
-
-        return initializeFromElement( XMLSerializerInternal::findNamedRoot( _impl->_doc, pRootTagName ) );
-    }
-
-    bool XMLDocumentBackend::initializeFromElement( const XMLNode& element )
-    {
-        _impl->_listNodeStack.clear();
-        _impl->_currentParent = element;
-        if ( element.isValid() == false )
-            return false;
-        _impl->_listNodeStack.push_back( element );
-        return true;
-    }
-
-    bool XMLDocumentBackend::readValue( const utf8* pTagName, string& outValue )
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return false;
-
-        string  sTag = XMLSerializerInternal::sanitizeTag( pTagName );
-        XMLNode node = _impl->_currentParent.findChild( sTag.c_str() );
-        if ( node.isValid() == false )
-            return false;
-
-        outValue = node.getText() != nullptr ? node.getText() : "";
-        return true;
-    }
-
-    bool XMLDocumentBackend::readAttribute( const utf8* pAttributeName, string& outValue )
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return false;
-
-        string      sName  = XMLSerializerInternal::sanitizeTag( pAttributeName );
-        const utf8* pValue = _impl->_currentParent.findAttribute( sName.c_str() );
-        if ( pValue == nullptr )
-            return false;
-
-        outValue = pValue;
-        return true;
-    }
-
-    bool XMLDocumentBackend::pushChild( const utf8* pTagName )
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return false;
-
-        string  sTag  = XMLSerializerInternal::sanitizeTag( pTagName );
-        XMLNode child = _impl->_currentParent.findChild( sTag.c_str() );
-        if ( child.isValid() == false )
-            return false;
-
-        _impl->_listNodeStack.push_back( child );
-        _impl->_currentParent = child;
-        return true;
-    }
-
-    bool XMLDocumentBackend::pushFirstChild()
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return false;
-        XMLNode child = _impl->_currentParent.findChild( nullptr );
-        if ( child.isValid() == false )
-            return false;
-        _impl->_listNodeStack.push_back( child );
-        _impl->_currentParent = child;
-        return true;
-    }
-
-    void XMLDocumentBackend::writeText( const utf8* pText )
-    {
-        if ( _impl->_currentParent.isValid() && pText != nullptr )
-            _impl->_currentParent.setValue( pText );
-    }
-
-    bool XMLDocumentBackend::readText( string& outText )
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return false;
-        const utf8* pText = _impl->_currentParent.getText();
-        outText           = ( pText != nullptr ) ? pText : "";
-        return true;
-    }
-
-    bool XMLDocumentBackend::readCurrentNodeXML( string& outXML )
-    {
-        if ( _impl->_currentParent.isValid() == false )
-            return false;
-        outXML = _impl->_currentParent.toString();
-        return outXML.empty() == false;
-    }
-
-    void XMLDocumentBackend::writeRawElement( string_view xml )
-    {
-        if ( _impl->_currentParent.isValid() == false || xml.empty() )
-            return;
-        XMLDocument rawDoc;
-        if ( rawDoc.parse( xml, "<kept element>" ) == false )
-            return;
-        const XMLNode rawRoot = rawDoc.getRoot();
-        if ( rawRoot.isValid() )
-            (void)_impl->_currentParent.appendClone( rawRoot );
-    }
-
-    bool XMLDocumentBackend::iterateChildren( const XMLChildVisitDelegate& callback )
-    {
-        if ( _impl->_currentParent.isValid() == false || callback.isBound() == false )
-            return false;
-
-        const XMLNode parent = _impl->_currentParent;
-        bool          bAny{ false };
-        for ( const XMLNode child : parent.children( nullptr ) )
-        {
-            // 콜백이 도는 동안 그 자식이 현재 노드가 되어야 재귀 순회가 가능하다.
-            _impl->_listNodeStack.push_back( child );
-            _impl->_currentParent = child;
-
-            const utf8* pName = child.getName();
-            callback( string_view( pName != nullptr ? pName : "" ) );
-            bAny = true;
-
-            _impl->_listNodeStack.pop_back();
-            _impl->_currentParent = parent;
-        }
-        return bAny;
-    }
-
-    void XMLDocumentBackend::popChild()
-    {
-        if ( _impl->_listNodeStack.size() <= 1 )
-            return;
-        _impl->_listNodeStack.pop_back();
-        _impl->_currentParent = _impl->_listNodeStack.back();
-    }
 
     string XMLSerializer::serialize( const void* pInstance, const TypeInfo& typeInfo, const SerializeWriteParams& params, const SerializeContext& context )
     {

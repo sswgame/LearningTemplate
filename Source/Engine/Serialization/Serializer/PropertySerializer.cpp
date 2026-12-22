@@ -224,8 +224,9 @@ namespace sw
                 pOptional->clear( pContainer );
                 pOptional->addElementDefault( pContainer );
                 void* const pElement = pOptional->getElement( pContainer, 0 );
-                const bool  bRead    = prop.getDurationKeyUnit() != 0 ? readKeyUnitDuration( prop, MutableValueAddress{ pElement }, text )
-                                                                      : ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, text, context );
+                const bool  bRead    = prop.getDurationKeyUnit() != 0
+                                         ? readKeyUnitDuration( prop, MutableValueAddress{ pElement }, text )
+                                         : ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, text, context, prop.findElementBinding() );
                 if ( bRead == false )
                     pOptional->clear( pContainer ); // 읽지 못한 글은 값이 아니다 — 기본값으로 채운 원소를 남기지 않는다
                 return bRead;
@@ -242,7 +243,7 @@ namespace sw
             {
                 // 래퍼 없는 컨테이너도 이 갈래로 온다 — 글 하나로 읽지 않는다.
                 void* const pValue = prop._bIsContainer == SW_FALSE ? prop.getRawPointer( pInstance ) : nullptr;
-                return pValue != nullptr && ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, prop._typeName, text, context );
+                return pValue != nullptr && ValueSerializer::parseTextValue( MutableValueAddress{ pValue }, prop._typeName, text, context, prop.findValueBinding() );
             }
         }
         return false;
@@ -402,7 +403,7 @@ namespace sw
                 if ( pElement == nullptr )
                     return {};
                 return prop.getDurationKeyUnit() != 0 ? formatKeyUnitDuration( prop, ValueAddress{ pElement } )
-                                                      : ValueSerializer::formatValueText( ValueAddress{ pElement }, prop._container._elementTypeName, context );
+                                                      : ValueSerializer::formatValueText( ValueAddress{ pElement }, prop._container._elementTypeName, context, prop.findElementBinding() );
             }
             case PropertyFieldKind::Container:
             {
@@ -420,7 +421,7 @@ namespace sw
                 break;
             }
         }
-        return ValueSerializer::formatValueText( ValueAddress{ pValue }, prop._typeName, context );
+        return ValueSerializer::formatValueText( ValueAddress{ pValue }, prop._typeName, context, prop.findValueBinding() );
     }
 
     optional<uint32> PropertySerializer::findPropertyIndexByKey( PropertyListView listProp, string_view keyRaw )

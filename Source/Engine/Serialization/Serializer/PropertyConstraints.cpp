@@ -193,6 +193,9 @@ namespace sw
                     return isValueWithinRange( prop, builtinIndex, value, range );
                 }
             }
+
+            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. */
+            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance ) { return ReflectionValidation::validateRead( typeInfo, instance.get() ).hasError() == false; }
         };
     } // namespace
 } // namespace sw
@@ -277,9 +280,9 @@ namespace sw
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
     {
-        if ( listRestored.empty() )
-            return isWithinDeclaredRanges( typeInfo, instance );
-        // 되돌린 칸이 있는 실패 길이라 빠른 길 없이 칸마다 모은다.
+        // 글을 만들지 않는 빠른 길. 되돌린 칸이 있으면 그 칸을 빼야 해 처음부터 모은다.
+        if ( listRestored.empty() && isEveryValueWithinDeclaredRange( typeInfo, instance ) )
+            return true;
         vector<string> listRangeError;
         collectRangeErrors( typeInfo, instance, string(), listRangeError, &listRestored );
         for ( const string& rangeError : listRangeError )
@@ -294,40 +297,23 @@ namespace sw
         return PropertyConstraintsInternal::validateTypeRanges<false>( typeInfo, instance.get(), string(), nullptr, nullptr );
     }
 
-    namespace
-    {
-        struct PropertyConstraintsReadInternal
-        {
-            /** @brief 읽기 검사(`REFLECT( ReadValidate )`)가 오류를 적지 않으면 true 입니다. */
-            static bool isReadValid( const TypeInfo& typeInfo, const ObjectAddress instance ) { return ReflectionValidation::validateRead( typeInfo, instance.get() ).hasError() == false; }
-        };
-    } // namespace
-
     bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
-        return isWithinDeclaredRanges( typeInfo, instance ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
+        return isWithinDeclaredRanges( typeInfo, instance ) && PropertyConstraintsInternal::isReadValid( typeInfo, instance );
     }
 
     bool PropertyConstraints::isReadAccepted( const TypeInfo& typeInfo, const ObjectAddress instance, const vector<RestoredPropertyValue>& listRestored )
     {
-        return isWithinDeclaredRanges( typeInfo, instance, listRestored ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
+        return isWithinDeclaredRanges( typeInfo, instance, listRestored ) && PropertyConstraintsInternal::isReadValid( typeInfo, instance );
     }
 
     bool PropertyConstraints::isEveryReadValueAccepted( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
-        return isEveryValueWithinDeclaredRange( typeInfo, instance ) && PropertyConstraintsReadInternal::isReadValid( typeInfo, instance );
+        return isEveryValueWithinDeclaredRange( typeInfo, instance ) && PropertyConstraintsInternal::isReadValid( typeInfo, instance );
     }
 
     bool PropertyConstraints::isWithinDeclaredRanges( const TypeInfo& typeInfo, const ObjectAddress instance )
     {
-        if ( PropertyConstraintsInternal::validateTypeRanges<false>( typeInfo, instance.get(), string(), nullptr, nullptr ) )
-            return true;
-        vector<string> listRangeError;
-        collectRangeErrors( typeInfo, instance, string(), listRangeError );
-        for ( const string& rangeError : listRangeError )
-        {
-            SW_LOG_ERROR_ID( "Serialization.ValueOutOfRange", "%#: %# - the read fails", typeInfo._fullyQualifiedName.c_str(), rangeError.c_str() );
-        }
-        return false;
+        return isWithinDeclaredRanges( typeInfo, instance, vector<RestoredPropertyValue>{} );
     }
 } // namespace sw

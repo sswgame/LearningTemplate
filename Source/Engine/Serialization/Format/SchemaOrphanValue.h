@@ -3,7 +3,7 @@
  * @brief 리플렉션 읽기 · 쓰기 옵션(`SerializeReadParams` · `SerializeWriteParams`), orphan(모르는 필드) 기록과 정책, 스크래치 인스턴스, 값 강제 변환입니다.
  * @details 세 형식(바이너리 · JSON · XML)의 읽기가 함께 쓰는 형식 독립 부분만 둔다. 형식마다 다른 상수(XML 태그 이름)는 그 직렬화기 안에 있다.
  *          판이 다른 데이터의 이관은 여기가 아니라 판 사슬이다: 타입 판 `REFLECT( Version = N )` + `SW_TYPE_VERSION_PATCH`(상태 바이트 `StateIO::reflected` · 서비스 레코드 `ServiceRecordUtil`), XML 에셋 종류마다
- *          `SW_ASSET_FORMAT_UPGRADE`(`FormatUpgrade.h`), 바이트 형식은 선언이 단계를 든다(`FormatDesc`), 스키마 결합형은 `SW_LAYOUT_SCHEMA_MIGRATION`. 버전 읽기(`SerializeReadParams::versioned`) 자체는 판이 다르면 거절한다 —
+ *          `SW_ASSET_FORMAT_UPGRADE`(`FormatUpgradeStep.h`), 바이트 형식은 선언이 단계를 든다(`FormatDesc`), 스키마 결합형은 `SW_LAYOUT_SCHEMA_MIGRATION`. 버전 읽기(`SerializeReadParams::versioned`) 자체는 판이 다르면 거절한다 —
  *          부르는 쪽이 사슬로 올린 뒤 지금 판으로 읽는다.
  */
 #pragma once

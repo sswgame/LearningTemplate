@@ -703,10 +703,11 @@ namespace sw
         template <typename T>
         static void writeReflectedHeader( Archive& outArchive )
         {
-            writeReflectedHeader( requireReflectedType( typeFqn<T>() ), outArchive );
+            const TypeInfo& type = requireReflectedType( typeFqn<T>() );
+            writeReflectedHeader( type, findReflectedLayoutHash( type ), outArchive );
         }
         /** @brief 타입 정보로 머리를 씁니다. `reflected` 의 쓰기도 이것을 부른다 — 머리 모양이 한 곳에서 나온다. */
-        static void writeReflectedHeader( const TypeInfo& type, Archive& outArchive );
+        static void writeReflectedHeader( const TypeInfo& type, uint64 layoutHash, Archive& outArchive );
 
         static void writeInt2( Archive& outArchive, const int2& value );
         static void readInt2( Archive& archive, int2& outValue );

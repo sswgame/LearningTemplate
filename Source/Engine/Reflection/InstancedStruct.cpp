@@ -31,7 +31,7 @@ namespace sw
                 void* const pContainer = prop.getRawPointer( pInstance );
                 pList->addElementDefault( pContainer );
                 void* const pElement = pList->getElement( pContainer, pList->getSize( pContainer ) - 1 );
-                return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, token, context );
+                return ValueSerializer::parseTextValue( MutableValueAddress{ pElement }, prop._container._elementTypeName, token, context, prop.findElementBinding() );
             }
 
             /** @brief 목록 칸의 글입니다. 원소를 쉼표로 잇습니다. */
@@ -43,7 +43,7 @@ namespace sw
                 for ( size_t index = 0; index < count; ++index )
                 {
                     text += index == 0 ? "" : ", ";
-                    text += ValueSerializer::formatValueText( ValueAddress{ list.getElement( pContainer, index ) }, prop._container._elementTypeName, context );
+                    text += ValueSerializer::formatValueText( ValueAddress{ list.getElement( pContainer, index ) }, prop._container._elementTypeName, context, prop.findElementBinding() );
                 }
                 return text;
             }
