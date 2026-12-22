@@ -281,6 +281,8 @@ namespace sw
         /** @brief 활성 씬의 오브젝트 매니저입니다(없으면 nullptr). */
         GameObjectManager*    findActiveObjectManager() const override;
         AutomationFrameStats& getFrameStats() override { return _frameStats; }
+        /** @brief 측정 창을 엽니다(창 길이는 벽시계 상한 `computeWallLimit` 에 든다). 시작 프레임이나 `<BeginLoadWindow/>` 가 부릅니다. */
+        void startLoadWindow() override;
         /** @brief 입력 단계가 이벤트를 넣는 가상 입력 원천입니다. 다른 모듈의 입력 단계(액션 단계)도 준비 함수에서 씁니다. */
         VirtualInputScript& getInputScript() override { return _inputScript; }
         /** @brief 시나리오를 돌리는 입력 관리자입니다(시작 프레임부터, 그 전에는 nullptr). 액션 단계가 입력 맵의 바인딩을 읽습니다. */
@@ -369,8 +371,6 @@ namespace sw
         [[nodiscard]] bool holdForStartScene();
         /** @brief 끝 정리를 합니다. 가상 입력과 로그 수집을 떼고 요약 줄과 보고를 씁니다. 한 번만 돕니다. */
         void endRun();
-        /** @brief 부하 시나리오(`<Load>`)면 시작 프레임에 측정 창(`gv_profileSeconds`)을 엽니다(창 길이는 벽시계 상한 `computeWallLimit` 에 든다). 아니면 아무것도 하지 않습니다. */
-        void startLoadWindow();
         /** @brief 벽시계 감시를 시작합니다(시나리오를 읽기 시작할 때 한 번). 시작 시각(단조 시계 · 유닉스 · 지역 달력 글)을 잡습니다. */
         void markWallStart();
         /**

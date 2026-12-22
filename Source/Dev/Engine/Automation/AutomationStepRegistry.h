@@ -88,6 +88,8 @@ namespace sw
         bool _bPressDuration{ false };
         /// 시나리오를 통과로 끝낸다 — 측정 창이 끝내는 부하 시나리오(`<Load>`)에는 둘 수 없다
         bool _bEndsWithPass{ false };
+        /// 부하 측정 창을 연다 — 이 단계가 있는 `<Load>` 시나리오는 시작 프레임에 창을 열지 않는다(`AutomationScenario::usesLoadWindowStep`)
+        bool _bLoadWindowBegin{ false };
         /// 앞 프레임들의 값(측정 구간 · 감시 값 이력)을 읽는다 — `watch` 가 있으면 실행기가 그 값을 프레임마다 모으고, 렌더를 읽으면 앞의 대기가 그리기를 건너뛰지 못한다
         bool _bReadsFrameHistory{ false };
         /// `file` 속성에 사진을 쓴다 — 두 단계가 같은 파일을 쓰면 시작 검사가 거절한다
@@ -115,6 +117,8 @@ namespace sw
         [[nodiscard]] constexpr AutomationStepDesc withPressDuration() const { return withField( &AutomationStepDesc::_bPressDuration, true ); }
         /** @brief 시나리오를 통과로 끝냅니다(`AutomationStepRegistration::_bEndsWithPass`). */
         [[nodiscard]] constexpr AutomationStepDesc withPassEnd() const { return withField( &AutomationStepDesc::_bEndsWithPass, true ); }
+        /** @brief 부하 측정 창을 엽니다(`AutomationStepRegistration::_bLoadWindowBegin`). */
+        [[nodiscard]] constexpr AutomationStepDesc withLoadWindowBegin() const { return withField( &AutomationStepDesc::_bLoadWindowBegin, true ); }
         /** @brief 앞 프레임들의 값을 읽습니다(`AutomationStepRegistration::_bReadsFrameHistory`). */
         [[nodiscard]] constexpr AutomationStepDesc withFrameHistory() const { return withField( &AutomationStepDesc::_bReadsFrameHistory, true ); }
         /** @brief `file` 속성에 사진을 씁니다(`AutomationStepRegistration::_bWritesImage`). */

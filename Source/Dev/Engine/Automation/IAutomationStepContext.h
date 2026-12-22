@@ -139,5 +139,7 @@ namespace sw
         virtual InputSubsystem* findInputManager() const = 0;
         /** @brief 프레임 시간 기록기입니다(`BeginFrameStats` · `EndFrameStats` — 실행기가 프레임 끝마다 쌓는다). */
         virtual AutomationFrameStats& getFrameStats() = 0;
+        /** @brief 부하 시나리오(`<Load>`)의 측정 창(`gv_profileSeconds`)을 지금 프레임에 엽니다. `<Load>` 가 없으면 아무것도 하지 않습니다. */
+        virtual void startLoadWindow() = 0;
     };
 } // namespace sw

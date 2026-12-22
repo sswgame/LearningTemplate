@@ -23,6 +23,12 @@ namespace sw
                 return true;
             }
 
+            static bool runBeginLoadWindow( IAutomationStepContext& context, const AutomationStep& /*step*/ )
+            {
+                context.startLoadWindow();
+                return true;
+            }
+
             static bool runEnd( IAutomationStepContext& context, const AutomationStep& step )
             {
                 FrameStatsSummary summary;
@@ -44,6 +50,7 @@ namespace sw
         };
     } // namespace
 
+    SW_AUTOMATION_STEP( loadWindowBegin, "BeginLoadWindow", &AutomationFrameStatsSteps::runBeginLoadWindow, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}.withLoadWindowBegin(), Simulation );
     SW_AUTOMATION_STEP( frameStatsBegin, "BeginFrameStats", &AutomationFrameStatsSteps::runBegin, &AutomationStep::validateProperties<AutomationNoParams>, AutomationStepDesc{}, Simulation );
     SW_AUTOMATION_STEP( frameStatsEnd, "EndFrameStats", &AutomationFrameStatsSteps::runEnd, &AutomationStep::validateProperties<AutomationFileStepParams>, AutomationStepDesc{}.withFrameHistory(), Render );
 } // namespace sw

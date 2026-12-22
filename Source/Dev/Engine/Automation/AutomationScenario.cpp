@@ -367,6 +367,7 @@ namespace sw
         , _inputMode{ VirtualInputMode::Exclusive }
         , _bFixedDeltaDeclared{ SW_FALSE }
         , _bRealTime{ SW_FALSE }
+        , _bLoadWindowByStep{ SW_FALSE }
         , _reservedScenario{ 0 }
     {
     }
@@ -701,9 +702,17 @@ namespace sw
                                               step.describe() } );
                 }
             }
-            const AutomationStepRegistration* pRegistration = _testParams._load.has_value() ? AutomationStepRegistry::find( step._kind ) : nullptr;
-            if ( pRegistration != nullptr && pRegistration->_bEndsWithPass )
+            const AutomationStepRegistration* pRegistration = AutomationStepRegistry::find( step._kind );
+            if ( pRegistration == nullptr )
+                continue;
+            const bool bLoad = _testParams._load.has_value();
+            if ( bLoad && pRegistration->_bEndsWithPass )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "a scenario with <Load> ends when its measurement window closes - remove <Pass/>", step.describe() } );
+            if ( pRegistration->_bLoadWindowBegin == false )
+                continue;
+            if ( bLoad == false || _bLoadWindowByStep == SW_TRUE )
+                return unexpected( Error{ ErrorKind::InvalidArgument, "<BeginLoadWindow/> needs <Load> and appears once", step.describe() } );
+            _bLoadWindowByStep = SW_TRUE;
         }
         // 프레임 시한은 적은 프레임(고정 대기 · 단계)만 센다 — 붙잡는 대기는 저마다 제 시한이 있다. 그래서 마지막 단계가 시한 밖이면 실행 전에 늘 지는 파일이다.
         const bool bLastStepPastTimeout = _testParams._load.has_value() == false && _listStep.empty() == false && _listStep.back()._frameIndex > _timeoutFrames;

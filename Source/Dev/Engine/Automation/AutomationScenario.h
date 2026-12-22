@@ -326,7 +326,9 @@ namespace sw
          * @brief 벽시계로 도는 시나리오(`realTime="true"`)이면 true 입니다 — 프레임 시간은 실제 경과이고 초당 프레임은 1 / `fixedDelta` 를 넘지 않는다.
          * @details 다른 프로세스(전용 서버)와 함께 도는 시나리오다. 고정 시간으로 전속이면 이쪽 시뮬레이션이 상대보다 몇 배 빨라 명령이 쌓이고, 예측 · 반동 · 바닥의 틱이 서버와 어긋난다.
          */
-        bool   isRealTime() const { return _bRealTime == SW_TRUE; }
+        bool isRealTime() const { return _bRealTime == SW_TRUE; }
+        /** @brief `<Load>` 의 측정 창을 시작 프레임이 아니라 단계(`<BeginLoadWindow/>`, `AutomationStepDesc::_bLoadWindowBegin`)가 여는 시나리오면 true 입니다 — 씬을 짓는 준비 구간을 창에서 뺀다. */
+        bool   usesLoadWindowStep() const { return _bLoadWindowByStep == SW_TRUE; }
         uint32 getTimeoutFrames() const { return _timeoutFrames; }
         uint32 getStartTimeoutFrames() const { return _startTimeoutFrames; }
         /**
@@ -388,6 +390,7 @@ namespace sw
         VirtualInputMode         _inputMode;
         uint8                    _bFixedDeltaDeclared : 1; ///< 루트에 `fixedDelta` 를 적었다(`<AdvanceSimulation>` 은 이것이 있어야 받는다)
         uint8                    _bRealTime           : 1; ///< 벽시계로 돈다(`isRealTime`)
-        [[maybe_unused]] uint8   _reservedScenario    : 6;
+        uint8                    _bLoadWindowByStep   : 1; ///< 측정 창을 단계가 연다(`usesLoadWindowStep`)
+        [[maybe_unused]] uint8   _reservedScenario    : 5;
     };
 } // namespace sw
