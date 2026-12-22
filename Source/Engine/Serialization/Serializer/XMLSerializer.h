@@ -1,6 +1,6 @@
 /**
  * @file XMLSerializer.h
- * @brief XMLDocument 백엔드와 TypeInfo 기반 XML 직렬화, 역직렬화입니다.
+ * @brief TypeInfo 기반 XML 직렬화, 역직렬화입니다.
  * @note 리플렉션이 아닌 콘텐츠(테이블, 타일맵, 툴)는 Serialization/XML/XMLDocument 를 씁니다.
  */
 #pragma once
@@ -15,81 +15,9 @@ namespace sw
 {
     struct TypeInfo;
 
-    /** @brief `XMLDocumentBackend::getDeserializationRoot` 와 `getCurrentNode` 가 반환하는 노드입니다. */
     class XMLNode;
     class XMLDocument;
 
-    /** @brief 자식 요소를 방문하는 콜백입니다. 불리는 동안 그 자식이 백엔드의 현재 노드가 됩니다. */
-    using XMLChildVisitDelegate = Delegate<void( string_view tagName )>;
-
-    /**
-     * @class XMLDocumentBackend
-     * @brief XMLDocument 를 쓰는 XML 백엔드입니다.
-     */
-    class SW_API XMLDocumentBackend
-    {
-    public:
-        /** @brief 빈 XMLDocument 백엔드를 만듭니다. */
-        XMLDocumentBackend();
-        /** @brief 구현을 정리합니다. */
-        ~XMLDocumentBackend();
-
-        /** @brief XML 직렬화를 시작합니다. */
-        void initializeXMLSerialization( const utf8* pRootTagName );
-        /** @brief 값을 XML 자식 요소로 씁니다. */
-        void writeValue( const utf8* pTagName, const utf8* pValueString );
-        /** @brief 값을 현재 부모 요소의 XML 속성으로 씁니다. */
-        void writeAttribute( const utf8* pAttributeName, const utf8* pValueString );
-        /** @brief 자식 요소를 열고 그 안으로 들어갑니다. */
-        void beginMap( const utf8* pTagName );
-        /** @brief beginMap 으로 연 요소를 닫고 부모로 돌아갑니다. */
-        void endMap();
-        /** @brief 직렬화를 마무리하고 XML 문자열을 반환합니다. */
-        string endSerialize();
-
-        /** @brief XML 역직렬화를 시작합니다. */
-        [[nodiscard]] bool initializeXMLDeserialization( string_view xmlString, const utf8* pRootTagName );
-        /** @brief 부르는 쪽이 이미 찾은 요소를 읽기 시작합니다(이름을 보지 않는다). @p element 의 문서가 읽는 동안 살아 있어야 합니다. 무효 노드면 false 입니다. */
-        [[nodiscard]] bool initializeFromElement( const XMLNode& element );
-        /** @brief XML 자식 요소에서 값을 읽습니다. */
-        [[nodiscard]] bool readValue( const utf8* pTagName, string& outValue );
-        /** @brief 현재 부모 요소의 XML 속성을 읽습니다. */
-        [[nodiscard]] bool readAttribute( const utf8* pAttributeName, string& outValue );
-        /** @brief 현재 부모의 자식 요소로 내려갑니다. 없으면 false 입니다. */
-        bool pushChild( const utf8* pTagName );
-        /** @brief 첫 자식 요소로 내려갑니다. */
-        bool pushFirstChild();
-        /** @brief pushChild 로 내려가기 전의 부모로 돌아갑니다. */
-        void popChild();
-        /** @brief 현재 노드의 텍스트를 설정합니다. */
-        void writeText( const utf8* pText );
-        /** @brief 현재 노드(그 서브트리)를 XML 원문으로 씁니다. */
-        [[nodiscard]] bool readCurrentNodeXML( string& outXML );
-        /** @brief XML 원문 원소 하나를 현재 부모의 자식으로 붙입니다. 원문을 읽지 못하면 아무것도 붙이지 않습니다. */
-        void writeRawElement( string_view xml );
-        /** @brief 현재 노드의 텍스트를 읽습니다. */
-        [[nodiscard]] bool readText( string& outText );
-        /** @brief 현재 노드의 자식 요소를 순서대로 방문합니다. */
-        bool iterateChildren( const XMLChildVisitDelegate& callback );
-        /** @brief 읽는 중인 현재 노드입니다. 이 백엔드가 살아 있는 동안만 유효합니다. */
-        [[nodiscard]] XMLNode getCurrentNode() const;
-
-        /**
-         * @brief 역직렬화 중인 문서의 루트 노드입니다. 초기화 전이면 무효 노드입니다.
-         * @details `XMLSerializer::deserialize` 가 이 노드로 버전 속성과 orphan 자식을 훑는다. 같은 문자열을 두 번
-         *          파싱하지 않게 하려는 것이다(형제 `JSONSerializer::deserialize` 도 문서 하나로 세 가지를 모두 처리한다).
-         * @warning 반환된 노드는 이 백엔드가 살아 있는 동안만 유효합니다(문서를 이 백엔드가 소유합니다).
-         */
-        XMLNode getDeserializationRoot() const;
-
-    private:
-        struct Impl;
-        unique_ptr<Impl> _impl;
-    };
-} // namespace sw
-
-namespace sw
-{
     /**
      * @class XMLSerializer
      * @brief TypeInfo 리플렉션으로 XML 을 쓰고 읽습니다.
@@ -98,7 +26,7 @@ namespace sw
     {
     public:
         // ------------------------------------------------------------------------------
-        // 4) 직렬화 / 역직렬화: 입구는 쓰기 · 읽기 하나씩이고 모드는 옵션(`SerializeWriteParams` · `SerializeReadParams`)이다(바이너리 · JSON 과 같다)
+        // 직렬화 / 역직렬화: 입구는 쓰기 · 읽기 하나씩이고 모드는 옵션(`SerializeWriteParams` · `SerializeReadParams`)이다(바이너리 · JSON 과 같다)
         // ------------------------------------------------------------------------------
         /**
          * @brief 객체를 XML 로 씁니다. 루트 이름은 타입 이름이고 스칼라는 속성입니다. 버전 머리는 루트 속성 `_schemaVersion` 입니다.
