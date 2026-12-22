@@ -208,10 +208,7 @@ namespace sw::editor
 
     void TileSetPanel::drawAtlasRows()
     {
-        if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdVerb", "Save" ) } ) )
-            (void)saveDocumentAndClearDirty(); // 위반이 있으면 쓰지 않고 dirty 가 남는다 — 까닭은 상태 줄
-        EditorAutomationMarks::record( "tileSet.save" );
-        EditorWidgets::drawTooltip( SW_LOCKEY( "EditorTileSet", "SaveTip" ) );
+        (void)drawDocumentFileButton( EditorDocumentFileAction::Save, "tileSet", SW_LOCKEY( "EditorTileSet", "SaveTip" ) ); // 위반이 있으면 쓰지 않고 dirty 가 남는다
         (void)drawDocumentFileButton( EditorDocumentFileAction::Reload, "tileSet", nullptr );
 
         const TileSetContent& content = _model.getContent();
