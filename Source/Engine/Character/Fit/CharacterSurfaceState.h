@@ -105,7 +105,7 @@ namespace sw
     public:
         SurfaceMask();
 
-        /** @brief 해상도 × 해상도 셀을 0 으로 초기화합니다. */
+        /** @brief 해상도 × 해상도 마스크를 모두 0 으로 둡니다. 셀 메모리는 처음 칠할 때 잡습니다. */
         void initialize( uint16 resolution );
         /**
          * @brief UV 원(@p uvCenter, 반지름 @p uvRadius, UV 단위) 안의 셀을 @p value 이상으로 올립니다(큰 쪽을 남깁니다). 가장자리 한 셀 폭은 부드럽게 처리합니다.
@@ -118,8 +118,12 @@ namespace sw
         void decay( float32 amount );
         /** @brief 해상도입니다. 0 이면 마스크가 없습니다. */
         uint16 getResolution() const { return _resolution; }
-        /** @brief 셀 값들을 반환합니다(행 우선, v 가 행). 텍스처로 올릴 때 읽습니다. */
+        /** @brief 셀 값들을 반환합니다(행 우선, v 가 행). 칠한 적이 없으면 비어 있고 모든 셀이 0 입니다. */
         const vector<float32>& getTexels() const { return _listTexel; }
+        /** @brief `initialize` 뒤 칠한 셀을 모두 품는 사각형의 시작(포함)입니다. 마르거나 비워도 줄지 않아, 이 사각형만 다시 올리면 텍스처가 맞습니다. */
+        const int2& getPaintedMin() const { return _paintedMin; }
+        /** @brief 그 사각형의 끝(제외)입니다. 칠한 적이 없으면 (0, 0) 입니다. */
+        const int2& getPaintedMax() const { return _paintedMax; }
         /** @brief 셀 값이 바뀔 때마다 오르는 번호입니다(스탬프가 셀을 올렸거나 감쇠가 셀을 내렸을 때). 텍스처로 다시 올릴지 이 값으로 가른다. */
         uint32 getRevision() const { return _revision; }
         /**
@@ -130,6 +134,8 @@ namespace sw
 
     private:
         vector<float32> _listTexel;
+        int2            _paintedMin;
+        int2            _paintedMax;
         uint32          _revision;
         float32         _peakValue; ///< 셀 값의 상한. 0 이면 모든 셀이 0 이다
         uint16          _resolution;

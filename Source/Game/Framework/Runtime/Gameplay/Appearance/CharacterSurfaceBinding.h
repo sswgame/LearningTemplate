@@ -13,6 +13,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/Name/hashed_string.h"
 
 namespace sw
@@ -65,8 +66,8 @@ namespace sw
          * @param ownerKey 이 캐릭터의 키(오브젝트 번호 같은, 캐릭터마다 다른 값)입니다. 텍스처 경로가 겹치지 않게 한다.
          */
         void applyMasks( uint64 ownerKey, const CharacterSurfaceState& state, uint32 part, MaterialInstance& instance );
-        /** @brief 마스크 값을 R 채널(최댓값 → 255)로 둔 RGBA8 픽셀을 만듭니다(비우고 채움). */
-        static void makeMaskPixels( const SurfaceMask& mask, float32 maxValue, vector<uint8>& outListPixel );
+        /** @brief 사각형 [@p rectMin, @p rectMax) 의 마스크 값을 R 채널(최댓값 → 255)로 둔 RGBA8 픽셀을 만듭니다(비우고 채움, 행 우선). */
+        static void makeMaskPixels( const SurfaceMask& mask, float32 maxValue, const int2& rectMin, const int2& rectMax, vector<uint8>& outListPixel );
         /** @brief 쥔 마스크 텍스처를 모두 놓습니다. */
         void releaseTextures();
 

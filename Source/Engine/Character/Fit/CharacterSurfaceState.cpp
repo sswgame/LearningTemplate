@@ -67,6 +67,8 @@ namespace sw
 {
     SurfaceMask::SurfaceMask()
         : _listTexel{}
+        , _paintedMin{}
+        , _paintedMax{}
         , _revision{ 0 }
         , _peakValue{ 0.0f }
         , _resolution{ 0 }
@@ -78,7 +80,9 @@ namespace sw
         ++_revision;
         _resolution = resolution;
         _peakValue  = 0.0f;
-        _listTexel.assign( static_cast<size_t>( resolution ) * resolution, 0.0f );
+        _paintedMin = int2{};
+        _paintedMax = int2{};
+        _listTexel  = vector<float32>{}; // 셀은 처음 칠할 때 잡는다
     }
 
     uint32 SurfaceMask::paintCircle( const float2& uvCenter, float32 uvRadius, float32 value )
@@ -95,6 +99,8 @@ namespace sw
         const int32        maxY        = MathUtil::min( static_cast<int32>( _resolution ) - 1, GridTopology::floorToCoordinate( centerY + texelRadius + 1.0f ) );
         const GridTopology grid( static_cast<int32>( _resolution ), static_cast<int32>( _resolution ) );
         uint32             changedCount = 0;
+        int2               changedMin{ maxX + 1, maxY + 1 };
+        int2               changedMax{ minX, minY };
         for ( int32 texelY = minY; texelY <= maxY; ++texelY )
         {
             for ( int32 texelX = minX; texelX <= maxX; ++texelX )
@@ -104,27 +110,34 @@ namespace sw
                 const float32 offsetY  = static_cast<float32>( texelY ) + 0.5f - centerY;
                 const float32 distance = MathUtil::sqrt( offsetX * offsetX + offsetY * offsetY );
                 const float32 weight   = CharacterGeometryUtil::computeFalloff( distance - texelRadius );
-                if ( weight <= 0.0f )
-                    continue;
-                float32&      texel    = _listTexel[grid.toOffset( texelX, texelY )];
                 const float32 weighted = value * weight;
+                if ( weighted <= 0.0f )
+                    continue;
+                if ( _listTexel.empty() )
+                    _listTexel.assign( static_cast<size_t>( _resolution ) * _resolution, 0.0f );
+                float32& texel = _listTexel[grid.toOffset( texelX, texelY )];
                 if ( weighted <= texel )
                     continue;
-                texel = weighted;
+                texel      = weighted;
+                changedMin = int2{ MathUtil::min( changedMin._x, texelX ), MathUtil::min( changedMin._y, texelY ) };
+                changedMax = int2{ MathUtil::max( changedMax._x, texelX + 1 ), MathUtil::max( changedMax._y, texelY + 1 ) };
                 ++changedCount;
             }
         }
         if ( changedCount > 0 )
         {
             ++_revision;
-            _peakValue = MathUtil::max( _peakValue, value );
+            _peakValue        = MathUtil::max( _peakValue, value );
+            const bool bFirst = _paintedMax._x == 0;
+            _paintedMin       = bFirst ? changedMin : int2{ MathUtil::min( _paintedMin._x, changedMin._x ), MathUtil::min( _paintedMin._y, changedMin._y ) };
+            _paintedMax       = int2{ MathUtil::max( _paintedMax._x, changedMax._x ), MathUtil::max( _paintedMax._y, changedMax._y ) };
         }
         return changedCount;
     }
 
     float32 SurfaceMask::sample( const float2& uv ) const
     {
-        if ( _resolution == 0 )
+        if ( _listTexel.empty() )
             return 0.0f;
         const int32 maxTexel = static_cast<int32>( _resolution ) - 1;
         const int32 texelX   = MathUtil::floorToIntClamped<int32>( MathUtil::saturate( uv._x ) * _resolution, 0, maxTexel );
@@ -138,9 +151,14 @@ namespace sw
         const bool bNothingToDecay = amount <= 0.0f || _peakValue <= 0.0f;
         if ( bNothingToDecay )
             return;
-        for ( float32& texel : _listTexel )
+        // 칠한 사각형 밖은 늘 0 이다
+        for ( int32 texelY = _paintedMin._y; texelY < _paintedMax._y; ++texelY )
         {
-            texel = MathUtil::max( 0.0f, texel - amount );
+            float32* const pRow = _listTexel.data() + static_cast<size_t>( texelY ) * _resolution;
+            for ( int32 texelX = _paintedMin._x; texelX < _paintedMax._x; ++texelX )
+            {
+                pRow[texelX] = MathUtil::max( 0.0f, pRow[texelX] - amount );
+            }
         }
         _peakValue = MathUtil::max( 0.0f, _peakValue - amount );
         ++_revision;

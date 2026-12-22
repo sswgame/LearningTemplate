@@ -133,15 +133,23 @@ namespace sw
         }
     }
 
-    void CharacterSurfaceBinding::makeMaskPixels( const SurfaceMask& mask, float32 maxValue, vector<uint8>& outListPixel )
+    void CharacterSurfaceBinding::makeMaskPixels( const SurfaceMask& mask, float32 maxValue, const int2& rectMin, const int2& rectMax, vector<uint8>& outListPixel )
     {
-        const vector<float32>& listTexel = mask.getTexels();
-        outListPixel.assign( listTexel.size() * 4, 0 );
-        const float32 inverseMax = maxValue > 0.0f ? 1.0f / maxValue : 0.0f;
-        for ( size_t texelIndex = 0; texelIndex < listTexel.size(); ++texelIndex )
+        const vector<float32>& listTexel  = mask.getTexels();
+        const size_t           width      = static_cast<size_t>( rectMax._x - rectMin._x );
+        const size_t           height     = static_cast<size_t>( rectMax._y - rectMin._y );
+        const float32          inverseMax = maxValue > 0.0f ? 1.0f / maxValue : 0.0f;
+        outListPixel.assign( width * height * 4, 0 );
+        for ( size_t row = 0; row < height; ++row )
         {
-            outListPixel[texelIndex * 4]     = unorm8::fromFloat( listTexel[texelIndex] * inverseMax ).getRaw();
-            outListPixel[texelIndex * 4 + 3] = unorm8::kMaxRaw;
+            const size_t texelStart = ( static_cast<size_t>( rectMin._y ) + row ) * mask.getResolution() + static_cast<size_t>( rectMin._x );
+            for ( size_t column = 0; column < width; ++column )
+            {
+                const size_t pixel      = ( row * width + column ) * 4;
+                outListPixel[pixel + 3] = unorm8::kMaxRaw;
+                if ( listTexel.empty() == false )
+                    outListPixel[pixel] = unorm8::fromFloat( listTexel[texelStart + column] * inverseMax ).getRaw();
+            }
         }
     }
 
@@ -170,7 +178,8 @@ namespace sw
                 created._channel   = channel._name;
                 created._parameter = SurfaceParameterNames::makeMask( channel._name );
                 created._part      = part;
-                makeMaskPixels( *pMask, channel._maxValue, listPixel );
+                const int32 size   = static_cast<int32>( resolution );
+                makeMaskPixels( *pMask, channel._maxValue, int2{}, int2{ size, size }, listPixel );
                 if ( pCache->createCPUTexture( created._path, resolution, resolution, listPixel ) == false )
                 {
                     SW_LOG_ERROR_ID( "CharacterSurfaceBinding.SurfaceMaskTextureCould", "Surface mask texture '%#' could not be created (the path is taken or the size is wrong)", created._path.c_str() );
@@ -182,8 +191,12 @@ namespace sw
             }
             else if ( pEntry->_revision != pMask->getRevision() )
             {
-                makeMaskPixels( *pMask, channel._maxValue, listPixel );
-                pCache->requestRegionUpdate( pEntry->_path, 0, 0, resolution, resolution, listPixel );
+                // 마스크는 `releaseTextures` 뒤에만 다시 초기화되므로, 텍스처를 만든 뒤 바뀐 셀은 모두 칠한 사각형 안이다
+                const int2& rectMin = pMask->getPaintedMin();
+                const int2& rectMax = pMask->getPaintedMax();
+                makeMaskPixels( *pMask, channel._maxValue, rectMin, rectMax, listPixel );
+                pCache->requestRegionUpdate( pEntry->_path, static_cast<uint32>( rectMin._x ), static_cast<uint32>( rectMin._y ), static_cast<uint32>( rectMax._x - rectMin._x ),
+                                             static_cast<uint32>( rectMax._y - rectMin._y ), listPixel );
                 pEntry->_revision = pMask->getRevision();
             }
             instance.setTextureParameter( pEntry->_parameter, pEntry->_path );

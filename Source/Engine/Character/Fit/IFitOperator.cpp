@@ -41,6 +41,15 @@ namespace sw
                 return argument.has_value() ? *argument : profileValue;
             }
 
+            /** @brief 한 축의 좌표로 정렬한 제약 정점 하나입니다. */
+            struct SortedPoint
+            {
+                float32 _key;
+                uint32  _vertex;
+            };
+
+            static float32 getAxisValue( const float3& position, uint32 axis ) { return axis == 0u ? position._x : ( axis == 1u ? position._y : position._z ); }
+
             /**
              * @brief 제약된 정점(양 > 0)의 양을 이웃으로 감쇠시켜 퍼뜨립니다. 가장 가까운 제약 정점의 양 × 감쇠(본 축을 따른 거리 / 폭)를 씁니다.
              * @details 축이 없는 정점(스킨 없음)은 그냥 거리로 측정한다. 부드럽게 오므라들거나 부풀게 하는 것이 목적이다.
@@ -58,26 +67,65 @@ namespace sw
                 if ( listConstrained.empty() )
                     return;
                 const vector<float32> listSource = inoutListAmount;
-                // 정점마다 제약 정점 전부를 훑는다(정점 × 제약). 정점끼리 독립이라 구간으로 나눠 돌린다. 본문은 부품 · 원본 사본 · 제약 목록을 읽기만 하고 제 구간의 칸에만 쓴다.
+                // 제약 정점을 가장 긴 축의 좌표로 정렬해 두면, 그 축 차이만으로 지금까지의 최선보다 먼 곳에서 훑기를 멈춘다(정점 × 제약 전수 대신).
+                // 가중치가 본 축 방향 거리라 반지름으로 자를 수 없어 공간 해시가 아니라 한계 없는 정확한 최근접을 찾는다. 동률은 번호가 작은 정점이다.
+                float3 boundsMin = part._listBindPosition[listConstrained.front()];
+                float3 boundsMax = boundsMin;
+                for ( const uint32 constrained : listConstrained )
+                {
+                    boundsMin = float3::min( boundsMin, part._listBindPosition[constrained] );
+                    boundsMax = float3::max( boundsMax, part._listBindPosition[constrained] );
+                }
+                const float3        extent    = boundsMax - boundsMin;
+                const bool          bLongestX = extent._x >= extent._y && extent._x >= extent._z;
+                const uint32        sortAxis  = bLongestX ? 0u : ( extent._y >= extent._z ? 1u : 2u );
+                vector<SortedPoint> listSorted;
+                listSorted.reserve( listConstrained.size() );
+                for ( const uint32 constrained : listConstrained )
+                {
+                    listSorted.push_back( SortedPoint{ getAxisValue( part._listBindPosition[constrained], sortAxis ), constrained } );
+                }
+                std::sort( listSorted.begin(), listSorted.end(), []( const SortedPoint& lhs, const SortedPoint& rhs )
+                { return lhs._key < rhs._key; } );
+                // 정점끼리 독립이라 구간으로 나눠 돌린다. 본문은 부품 · 원본 사본 · 정렬 목록을 읽기만 하고 제 구간의 칸에만 쓴다.
                 engine::parallelFor(
                     static_cast<uint32>( inoutListAmount.size() ), ParallelSchedule::byCost(),
-                    [&part, &listSource, &listConstrained, falloffWidth]( uint32 start, uint32 end, span<float32> outAmount )
+                    [&part, &listSource, &listSorted, sortAxis, falloffWidth]( uint32 start, uint32 end, span<float32> outAmount )
                 {
                     for ( uint32 vertex = start; vertex < end; ++vertex )
                     {
                         if ( listSource[vertex] > 0.0f )
                             continue;
                         const float3& position        = part._listBindPosition[vertex];
-                        uint32        nearest         = listConstrained.front();
+                        const float32 key             = getAxisValue( position, sortAxis );
+                        uint32        nearest         = listSorted.front()._vertex;
                         float32       nearestDistance = MathUtil::kMaxFloat;
-                        for ( const uint32 constrained : listConstrained )
+                        const auto    offer           = [&]( const SortedPoint& point )
                         {
-                            const float32 distanceSquared = float3::getDistanceSquared( position, part._listBindPosition[constrained] );
-                            if ( distanceSquared < nearestDistance )
+                            // 축 차이가 최선보다 크면 이 방향의 나머지는 모두 더 멀다(false 를 돌려 멈춘다)
+                            const float32 axisDelta = point._key - key;
+                            if ( axisDelta * axisDelta > nearestDistance )
+                                return false;
+                            const float32 distanceSquared = float3::getDistanceSquared( position, part._listBindPosition[point._vertex] );
+                            const bool    bTieWins        = distanceSquared == nearestDistance && point._vertex < nearest;
+                            if ( distanceSquared < nearestDistance || bTieWins )
                             {
                                 nearestDistance = distanceSquared;
-                                nearest         = constrained;
+                                nearest         = point._vertex;
                             }
+                            return true;
+                        };
+                        const size_t split = static_cast<size_t>( std::lower_bound( listSorted.begin(), listSorted.end(), key, []( const SortedPoint& point, float32 value )
+                        { return point._key < value; } ) - listSorted.begin() );
+                        for ( size_t upper = split; upper < listSorted.size(); ++upper )
+                        {
+                            if ( offer( listSorted[upper] ) == false )
+                                break;
+                        }
+                        for ( size_t lower = split; lower > 0; --lower )
+                        {
+                            if ( offer( listSorted[lower - 1] ) == false )
+                                break;
                         }
                         const float3& axis        = part._listFalloffAxis[vertex];
                         const float3  offset      = position - part._listBindPosition[nearest];

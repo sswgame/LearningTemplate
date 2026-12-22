@@ -2,7 +2,11 @@
 
 #include "Core/Math/MathUtil.h"
 
+#include "Engine/Animation/Component/SkeletalMeshComponent.h"
+#include "Engine/Animation/Skeletal/Pose.h"
+#include "Engine/Animation/Skeletal/Skeleton.h"
 #include "Engine/Character/Fit/AppearanceGeometry.h"
+#include "Engine/Character/PoseModifier/CharacterPoseUtil.h"
 #include "Engine/Character/Socket/ResolvedSocketTable.h"
 #include "Engine/Character/Socket/SocketBindingComponent.h"
 #include "Engine/Character/Socket/SocketPartPoolSubsystem.h"
@@ -355,6 +359,26 @@ SW_TEST_CASE( Socket2DTest, SocketOnSpriteBoneBindsInPlane )
     // 떼도 평면 안 그 자리.
     SW_REQUIRE_TRUE( pBinding->release( SocketReleaseMode::Animated ) );
     SW_EXPECT_TRUE( Internal::isNear( float3( 9.5f, 1.0f, 0.0f ), pTorchScene->getWorldPosition(), 1.0e-4f ) );
+}
+
+/** @brief [SocketBindingTest] 본 수와 루트 이름이 같은 다른 리그의 본 배열은 유닛의 바인드 본으로 다시 만든다 */
+SW_TEST_CASE( SocketBindingTest, UnitPoseRebuildsBonesOfAnotherRig )
+{
+    const shared_ptr<Skeleton> skeleton = make_shared<Skeleton>();
+    (void)skeleton->addBone( hashed_string( "root" ), -1, BoneTransform{} );
+    (void)skeleton->addBone( hashed_string( "arm" ), 0, BoneTransform{} );
+    GameObjectManager      manager;
+    GameObject*            pObject = manager.createGameObject( hashed_string( "Unit" ) );
+    SkeletalMeshComponent* pMesh   = pObject->addComponent<SkeletalMeshComponent>();
+    SW_REQUIRE_NOT_NULL( pMesh );
+    pMesh->setSkeleton( skeleton );
+
+    CharacterBoneArray bones;
+    (void)bones.addBone( hashed_string( "root" ), -1, float4x4::Identity );
+    (void)bones.addBone( hashed_string( "tail" ), 0, float4x4::Identity );
+    (void)CharacterPoseUtil::copyUnitPose( *pMesh, bones );
+    SW_REQUIRE_EQUAL( 2u, bones.getBoneCount() );
+    SW_EXPECT_TRUE( bones._listName[1] == hashed_string( "arm" ) );
 }
 
 SW_TEST_FILE_END()

@@ -156,4 +156,15 @@ SW_TEST_CASE( BoneMaskHierarchyTest, PaintedMaskRoundTripsThroughXML )
     SW_EXPECT_TRUE( listBefore == listAfter );
 }
 
+// 파일에서 다시 읽기가 실패해도 지금 항목은 남는다.
+SW_TEST_CASE( BoneMaskHierarchyTest, FailedReloadKeepsTheMask )
+{
+    SW_EXPECT_LOG( "AnimationBoneMask.BoneMaskFileCould" );
+    AnimationBoneMaskDef mask{};
+    mask._listEntry.push_back( Util::makeEntry( "spine", 1.0f, true ) );
+    SW_EXPECT_FALSE( mask.loadFromAsset( AssetID{ "animation/missing.bonemask.xml" } ) );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( mask._listEntry.size() ) );
+    SW_EXPECT_TRUE( mask._listEntry[0]._bone == hashed_string( "spine" ) );
+}
+
 SW_TEST_FILE_END()

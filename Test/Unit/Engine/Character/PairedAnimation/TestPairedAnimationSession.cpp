@@ -85,6 +85,36 @@ SW_TEST_CASE( PairedAnimationSessionTest, DeactivatedParticipantEndsTheSession )
     SW_EXPECT_TRUE( rig.getSession().getAbortReason() == PairedAnimationAbortReason::ParticipantDeactivated );
 }
 
+/** @brief [PairedAnimationSessionTest] 번호 0("없음")과 최댓값(다음 번호가 0 으로 넘친다)을 든 스냅샷은 복원하지 않는다 */
+SW_TEST_CASE( PairedAnimationSessionTest, SnapshotWithoutUsableSessionIDIsRefused )
+{
+    SW_EXPECT_LOG( "PairedAnimation.PairedAnimationSnapshotNo" );
+    test::PairedAnimationTestRig rig;
+    rig.update();
+    PairedAnimationSystem* pSystem = PairedAnimationSystem::find( rig.getManager() );
+    SW_REQUIRE_NOT_NULL( pSystem );
+    const shared_ptr<const PairedAnimationDef> def = make_shared<PairedAnimationDef>();
+    for ( const uint32 sessionID : { 0u, UINT32_MAX } )
+    {
+        PairedAnimationSessionSnapshot snapshot;
+        snapshot._sessionID = sessionID;
+        SW_EXPECT_TRUE( pSystem->restoreSession( rig.getManager(), def, {}, snapshot ) == PairedAnimationStartResult::InvalidSnapshot );
+    }
+}
+
+/** @brief [PairedAnimationSessionTest] 다시 시작한 컴포넌트는 앞 실행에서 센 시작 재시도 횟수를 잇지 않는다 */
+SW_TEST_CASE( PairedAnimationSessionTest, BeginPlayClearsStartRetryCount )
+{
+    GameObjectManager         manager;
+    PairedAnimationComponent* pPaired = manager.createGameObject( hashed_string( "Attacker" ) )->addComponent<PairedAnimationComponent>();
+    SW_REQUIRE_NOT_NULL( pPaired );
+    test::ReflectedFieldRead::write( *pPaired, "_startRetryFrames", uint16{ 5 } );
+    manager.mergePendingAdds();
+    manager.beginPlay();
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( test::ReflectedFieldRead::read<uint16>( *pPaired, "_startRetryFrames" ) ) );
+    manager.endPlay();
+}
+
 /**
  * @brief [PairedAnimationSessionTest] 부른 쪽의 중단은 `Requested` 로 끝난다 — 까닭이 끝난 길마다 갈린다
  */
