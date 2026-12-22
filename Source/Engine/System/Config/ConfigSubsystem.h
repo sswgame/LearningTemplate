@@ -599,7 +599,7 @@ namespace sw
         GameConfig*                                _pHostGameConfig;           ///< `_pGameSlot` 의 객체 주소
         unordered_map<uint32, HotReloadKind>       _mapSource;                 ///< 파일에서 읽은 설정에서 경로와 다시 읽는 함수로 가는 맵이다
         unique_ptr<ConfigSource>                   _pEngineSource;             ///< 엔진 설정을 읽은 출처(`loadEngineConfig`) — 품질 단계만 바꿔 다시 읽는다
-        optional<uint64>                           _engineLoadThread;          ///< `loadEngineConfig` 를 부른 스레드의 해시 — 엔진 설정은 같은 스레드에서만 덮는다(`overwriteEngineRender`)
+        optional<uint64>                           _engineLoadThread;          ///< `loadEngineConfig` 를 부른 스레드의 번호 — 엔진 설정은 같은 스레드에서만 덮는다(`overwriteEngineRender`)
         Subscription                               _renderQualitySubscription; ///< `gv_renderQuality` 변경 훅의 구독(기동 범위에서만 건다)
         ConfigReloadedDelegate                     _onConfigReloaded;
         ConfigWriteFenceDelegate                   _writeFence; ///< 덮기 전 울타리(`setWriteFence`) — 없으면(테스트 · 렌더 없는 호스트) 바로 덮는다

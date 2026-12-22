@@ -66,14 +66,6 @@ namespace sw
                 return mask;
             }
 
-            /** @brief 글 이벤트 한 칸(`RawInputEvent::kMaxTextBytes`)에 넣을 앞 조각의 바이트 수입니다. 글자 중간에서 자르지 않는다. 경계가 없으면(UTF-8 이 아니다) 0 입니다. */
-            static size_t findTextChunkLength( string_view text )
-            {
-                if ( text.size() <= RawInputEvent::kMaxTextBytes )
-                    return text.size();
-                return CharUtil::backOffToUTF8CharacterStart( text.data(), RawInputEvent::kMaxTextBytes );
-            }
-
             /** @brief 목록에서 @p kind 종류의 첫 장치입니다(등록 순서). 없으면 nullptr 입니다. */
             template <typename TDevice>
             static TDevice* findFirstDevice( const vector<unique_ptr<IInputDevice>>& listDevice, InputDeviceKind kind )
@@ -1142,7 +1134,8 @@ namespace sw
         string_view rest = event._text;
         while ( rest.empty() == false )
         {
-            const size_t length = InputManagerInternal::findTextChunkLength( rest );
+            // 글자 중간에서 자르지 않는다. 경계가 없으면(UTF-8 이 아니다) 0 이다.
+            const size_t length = StringUtil::floorToUTF8Boundary( rest, RawInputEvent::kMaxTextBytes );
             if ( length == 0 )
                 return; // UTF-8 이 아닌 글이다(연속 바이트만 있다) - 나눌 경계가 없다
             (void)postRawEvent( RawInputEvent::makeTextInput( rest.substr( 0, length ) ) );
@@ -1155,7 +1148,7 @@ namespace sw
         string_view rest = text;
         do
         {
-            size_t length = InputManagerInternal::findTextChunkLength( rest );
+            size_t length = StringUtil::floorToUTF8Boundary( rest, RawInputEvent::kMaxTextBytes );
             if ( length == 0 && rest.empty() == false )
                 length = rest.size(); // UTF-8 이 아닌 글이다(나눌 경계가 없다) - 마지막 조각으로 넣어 칸에서 잘린다, 이어짐을 남기지 않는다
             const string_view piece = rest.substr( 0, length );

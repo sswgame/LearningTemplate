@@ -256,11 +256,6 @@ namespace sw
                     return {};
                 return unexpected( Error{ ErrorKind::NotFound, "cannot read the file", absolutePath.str() } );
             }
-
-            [[nodiscard]] static bool writeWithIdentity( const AbsolutePath& absolutePath, const string& text )
-            {
-                return AssetIdentityRules::getProjectRules().writeAssetText( absolutePath, text );
-            }
         };
     } // namespace
 } // namespace sw
@@ -323,7 +318,7 @@ namespace sw
 
     bool SourceStringTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return LocalizationProjectInternal::writeWithIdentity( absPath, saveToString() );
+        return AssetIdentityRules::getProjectRules().writeAssetText( absPath, saveToString() );
     }
 
     void SourceStringTable::setCulture( string_view culture )
@@ -369,7 +364,7 @@ namespace sw
 
     bool TranslationTable::saveToFile( const AbsolutePath& absPath ) const
     {
-        return LocalizationProjectInternal::writeWithIdentity( absPath, saveToString() );
+        return AssetIdentityRules::getProjectRules().writeAssetText( absPath, saveToString() );
     }
 
     TranslationState TranslationTable::computeState( string_view key, const SourceTextEntry* pSource ) const

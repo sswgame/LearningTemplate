@@ -299,12 +299,7 @@ namespace sw
          */
         static void copyTextPayload( RawInputEvent& outEvent, string_view text )
         {
-            size_t length = text.size() < kMaxTextBytes ? text.size() : kMaxTextBytes;
-            if ( length < text.size() )
-            {
-                // 잘리는 위치가 연속 바이트(10xxxxxx)면 그 글자의 선두 바이트 앞까지 물러난다.
-                length = CharUtil::backOffToUTF8CharacterStart( text.data(), length );
-            }
+            const size_t length = StringUtil::floorToUTF8Boundary( text, kMaxTextBytes );
             if ( length > 0 )
                 Memory::copy( outEvent._payload._textData._arrUTF8, text.data(), length );
             outEvent._payload._textData._arrUTF8[length] = '\0';

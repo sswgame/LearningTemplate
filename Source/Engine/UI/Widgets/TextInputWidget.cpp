@@ -36,8 +36,6 @@ namespace sw
             /** @brief @p byte 를 글 길이로 자르고 코드 포인트 시작 바이트까지 물립니다. */
             static uint32 snapToBoundary( string_view text, uint32 byte )
             {
-                if ( byte >= text.size() )
-                    return static_cast<uint32>( text.size() );
                 return static_cast<uint32>( StringUtil::floorToUTF8Boundary( text, byte ) );
             }
 
