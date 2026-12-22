@@ -2,7 +2,6 @@
 
 #include "Engine/Navigation/Recast/RecastTileCache.h"
 
-#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Memory/MemoryTag.h"
@@ -41,13 +40,6 @@ namespace sw
                         return false;
                 }
                 return true;
-            }
-
-            /** @brief 타일 자리 (@p tileX, @p tileZ) 의 묶음입니다. 없으면 nullptr 입니다. */
-            static const NavTileData* findPack( const vector<NavTileData>& listPack, int32 tileX, int32 tileZ )
-            {
-                return VectorUtil::findIf( listPack, [tileX, tileZ]( const NavTileData& pack )
-                { return pack.isAt( tileX, tileZ ); } );
             }
 
             /** @brief 층 묶음 하나를 풀어 낸 것입니다 — 층 바이트(가리키기만 한다)와 링크입니다. */
@@ -152,15 +144,16 @@ namespace sw
         struct RecastTileCacheMeshProcess final : public dtTileCacheMeshProcess
         {
             const vector<NavTileData>* _pListPack{ nullptr };
+            const NavTileGrid*         _pGrid{ nullptr };
             RecastLinkArrays           _links; ///< 짓기 인자가 가리키는 배열이라 `process` 뒤에도 살아 있어야 한다
 
             void process( dtNavMeshCreateParams* pParams, uint8* pPolyAreas, uint16* pPolyFlags ) override
             {
                 RecastUtil::applyPolyFlags( pPolyAreas, pPolyFlags, pParams->polyCount );
                 // 링크는 그 타일의 첫 층에만 싣는다 — 층마다 실으면 같은 링크가 겹친다. 끝은 이웃 타일이 끼워질 때 연결된다.
-                const NavTileData*                  pPack = RecastTileCacheInternal::findPack( *_pListPack, pParams->tileX, pParams->tileY );
+                // 층을 짓는 타일은 `installPack` 이 격자 안인지 본 자리다. 빈 칸은 바이트가 없어 `parsePack` 이 거절한다.
                 RecastTileCacheInternal::ParsedPack parsed;
-                const bool                          bLinksHere = pParams->tileLayer == 0 && pPack != nullptr && RecastTileCacheInternal::parsePack( pPack->_bytes, parsed );
+                const bool                          bLinksHere = pParams->tileLayer == 0 && RecastTileCacheInternal::parsePack( ( *_pListPack )[_pGrid->getTileIndex( pParams->tileX, pParams->tileY )]._bytes, parsed );
                 if ( bLinksHere == false )
                     parsed._listLink.clear(); // 읽다 만 팩이 반쯤 채웠을 수 있다
                 _links.assign( parsed._listLink );
@@ -186,8 +179,10 @@ namespace sw
         : _pParts{ make_unique<Parts>() }
         , _pTileCache{ nullptr }
         , _listPack{}
+        , _grid{}
     {
         _pParts->_meshProcess._pListPack = &_listPack;
+        _pParts->_meshProcess._pGrid     = &_grid;
     }
 
     RecastTileCache::~RecastTileCache()
@@ -198,6 +193,8 @@ namespace sw
     bool RecastTileCache::initialize( const NavAgentTypeDef& agentType, const NavTileGrid& grid, float32 minY )
     {
         shutdown();
+        _grid = grid;
+        _listPack.resize( static_cast<size_t>( grid.getTileCount() ) );
         dtTileCacheParams params{};
         params.orig[0]                = grid._origin._x;
         params.orig[1]                = minY;
@@ -319,7 +316,7 @@ namespace sw
     bool RecastTileCache::installPack( const NavTileData& pack, dtNavMesh& navMesh )
     {
         using Internal = RecastTileCacheInternal;
-        if ( _pTileCache == nullptr )
+        if ( _pTileCache == nullptr || _grid.containsTile( pack._tileX, pack._tileZ ) == false )
             return false;
         Internal::ParsedPack parsed;
         if ( pack._bytes.empty() == false && Internal::parsePack( pack._bytes, parsed ) == false )
@@ -329,11 +326,9 @@ namespace sw
         }
         // 층 하나가 거절되면 앞 층은 이미 캐시에 들어갔다. 옛 묶음(없으면 빈 묶음)으로 다시 끼워 그 자리를 부르기 전 모양으로 되돌린다.
         NavTileData oldPack{};
-        oldPack._tileX                = pack._tileX;
-        oldPack._tileZ                = pack._tileZ;
-        const NavTileData* pInstalled = Internal::findPack( _listPack, pack._tileX, pack._tileZ );
-        if ( pInstalled != nullptr )
-            oldPack._bytes = pInstalled->_bytes;
+        oldPack._tileX = pack._tileX;
+        oldPack._tileZ = pack._tileZ;
+        oldPack._bytes = _listPack[_grid.getTileIndex( pack._tileX, pack._tileZ )]._bytes;
         if ( replacePackAt( pack, navMesh ) )
             return true;
         if ( replacePackAt( oldPack, navMesh ) == false )
@@ -362,8 +357,8 @@ namespace sw
         {
             (void)navMesh.removeTile( pConstNavMesh->getTileRef( arrOldTile[index] ), nullptr, nullptr ); // 방금 찾은 타일의 참조라 실패하지 않는다
         }
-        VectorUtil::removeIf( _listPack, [&pack]( const NavTileData& installed )
-        { return installed.isAt( pack._tileX, pack._tileZ ); } );
+        NavTileData& slot = _listPack[_grid.getTileIndex( pack._tileX, pack._tileZ )];
+        slot              = NavTileData{};
         if ( pack._bytes.empty() )
             return true;
 
@@ -383,7 +378,7 @@ namespace sw
             }
         }
         // 메시 처리기가 짓는 동안 이 묶음에서 링크를 찾는다 — 층이 다 들어간 뒤 짓기 전에 적는다.
-        _listPack.push_back( pack );
+        slot = pack;
         // 지금 든 장애물로 이 타일의 층마다 내비메시 타일을 짓는다.
         if ( dtStatusFailed( _pTileCache->buildNavMeshTilesAt( pack._tileX, pack._tileZ, &navMesh ) ) )
         {
@@ -395,7 +390,12 @@ namespace sw
 
     void RecastTileCache::collectPacks( vector<NavTileData>& outListPack ) const
     {
-        outListPack = _listPack;
+        outListPack.clear();
+        for ( const NavTileData& pack : _listPack )
+        {
+            if ( pack._bytes.empty() == false )
+                outListPack.push_back( pack );
+        }
     }
 
     NavObstacleRef RecastTileCache::addObstacle( const NavCacheObstacleDesc& desc )

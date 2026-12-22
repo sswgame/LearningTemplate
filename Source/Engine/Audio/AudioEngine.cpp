@@ -510,7 +510,8 @@ namespace sw
 
     AudioPlayingID AudioEngine::startMusic( shared_ptr<const AudioMusicDef> pMusic, Duration fadeSeconds )
     {
-        if ( pMusic == nullptr )
+        // 코드로 만든 설명자도 파일과 같은 검사를 거친다 — 믹서 · 이벤트 라이브러리 입구와 같고, 오디오 스레드는 곡선에 키가 있다고 믿고 읽는다.
+        if ( pMusic == nullptr || ValidationContext::validateAndReport( *pMusic, "music" ) == false )
             return AudioPlayingID{};
         for ( const AudioMusicSegmentDef& segment : pMusic->_listSegment )
         {
