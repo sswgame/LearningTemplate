@@ -74,6 +74,16 @@ namespace sw
         // 겹친 번호는 먼저 만난 오브젝트의 항목이 모호 표시를 달고 남는다(하나씩 끼울 때와 같다).
         vector<Entry>                      listNew;
         unordered_map<NetObjectID, uint32> mapNewIndex;
+        // 같은 번호(같은 이름 또는 해시 충돌)는 어느 쪽에도 주지 않는다. 다른 오브젝트에 조용히 묶이면 복제가 엉뚱한 오브젝트를 움직인다.
+        const auto markAmbiguous = []( Entry& entry, const GameObject& object )
+        {
+            if ( entry._bAmbiguous == SW_FALSE )
+            {
+                SW_LOG_ERROR_ID( "NetObjectTableSubsystem.NetObjectSharesScene", "Net object '%#' shares its scene id %# with another object - give replicated scene objects unique names",
+                                 object.getName().c_str(), entry._netID );
+            }
+            entry._bAmbiguous = SW_TRUE;
+        };
         for ( GameObject* pObject : listObject )
         {
             const GameObjectHandle handle = pObject->getHandle();
@@ -84,20 +94,13 @@ namespace sw
             const size_t      sceneIndex = findSceneIndex( sceneID );
             if ( sceneIndex < _listScene.size() )
             {
-                // 같은 번호(같은 이름 또는 해시 충돌) — 어느 쪽에도 주지 않는다. 다른 오브젝트에 조용히 묶이면 복제가 엉뚱한 오브젝트를 움직인다.
-                Entry& existing = _listScene[sceneIndex];
-                if ( existing._bAmbiguous == SW_FALSE )
-                    SW_LOG_ERROR_ID( "NetObjectTableSubsystem.NetObjectSharesScene", "Net object '%#' shares its scene id %# with another object - give replicated scene objects unique names", pObject->getName().c_str(), sceneID );
-                existing._bAmbiguous = SW_TRUE;
+                markAmbiguous( _listScene[sceneIndex], *pObject );
                 continue;
             }
             const auto itNew = mapNewIndex.find( sceneID );
             if ( itNew != mapNewIndex.end() )
             {
-                Entry& earlier = listNew[itNew->second];
-                if ( earlier._bAmbiguous == SW_FALSE )
-                    SW_LOG_ERROR_ID( "NetObjectTableSubsystem.NetObjectSharesScene", "Net object '%#' shares its scene id %# with another object - give replicated scene objects unique names", pObject->getName().c_str(), sceneID );
-                earlier._bAmbiguous = SW_TRUE;
+                markAmbiguous( listNew[itNew->second], *pObject );
                 continue;
             }
             Entry entry{};
