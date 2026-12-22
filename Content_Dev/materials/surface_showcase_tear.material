@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 표면 셰이더 쇼케이스(surface_showcase.scene.xml)의 구 — surface_lit.material 에 Tear 값만 켠 것. 마스크 텍스처는 비워 흰색으로 읽히므로 켠 채널이 구 전체를 덮는다. -->
+<MaterialDef formatVersion="0" name="SurfaceShowcaseTear" _base="guid:0b1aa486303c557dc0b90a00dcea8cc9">
+	<_properties>
+		<item name="_color" defaultValue="0.6 0.6 0.6 1.0" />
+		<item name="_surfaceTear" defaultValue="1.0" />
+	</_properties>
+</MaterialDef>

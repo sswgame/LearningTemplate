@@ -28,7 +28,7 @@ namespace sw::editor
         {
             /**
              * @brief 베이크하는 동안 진행 글과 Cancel 단추입니다. 라이트 프로브는 "Baking probes 2/3 (41 / 100)", 반사 프로브는 "Baking reflection probes 1/3" 이다.
-             * @details 시나리오 lightprobebakecancel 이 라이트 프로브의 단추 표지를 누른다.
+             * @details 시나리오 light_probe_bake_cancel 이 라이트 프로브의 단추 표지를 누른다.
              */
             static void drawProbeBake( EditorProbeBakeKind kind )
             {

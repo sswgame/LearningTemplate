@@ -272,7 +272,7 @@ namespace sw
         _currentProcess.publish( std::move( pProcess ), stopToken );
         relayBuildOutput();
         const bool bSucceeded = recordBuildResult( targetDisplayName, stopToken );
-        // 매니저에는 리로드할 모듈 이름을 넘긴다 — 빌드 대상(`SWGame_<게임>`)으로 넘기면 모듈 표에 없어 교체가 걸리지 않았다(playreload 170 초 대기).
+        // 매니저에는 리로드할 모듈 이름을 넘긴다 — 빌드 대상(`SWGame_<게임>`)으로 넘기면 모듈 표에 없어 교체가 걸리지 않았다(play_reload 170 초 대기).
         notifyBuildFinished( bSucceeded, moduleName );
         _bIsCompiling.store( false, std::memory_order_relaxed );
     }

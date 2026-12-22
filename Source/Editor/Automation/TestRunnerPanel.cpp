@@ -61,7 +61,7 @@ namespace sw::editor
 
         /**
          * @brief 케이스 나무(묶음별 접기 · 체크)를 그리고 줄 끝에 @p drawResult( 케이스 이름 ) 를 부릅니다. 자체 테스트 · 단위 테스트 탭이 같이 쓴다.
-         * @details 묶음 아래 줄은 뒷이름만 보인다 — 묶음 이름을 되풀이하면("theme" 아래 "theme.palette") 줄이 길고 훑기 어렵다(uiaudit 30). 전체 이름은 툴팁과 ID 에 남는다.
+         * @details 묶음 아래 줄은 뒷이름만 보인다 — 묶음 이름을 되풀이하면("theme" 아래 "theme.palette") 줄이 길고 훑기 어렵다(ui_audit 30). 전체 이름은 툴팁과 ID 에 남는다.
          */
         template <typename DrawResultFn>
         static void drawCaseGroups( EditorTestSelection& selection, EditorTreeNodeFlags groupFlags, DrawResultFn&& drawResult )

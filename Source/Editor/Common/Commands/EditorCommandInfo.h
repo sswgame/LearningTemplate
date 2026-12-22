@@ -119,6 +119,6 @@ namespace sw::editor
 
 /**
  * @brief 모듈의 명령 표시 파일 하나를 등록합니다. 그 모듈의 명령 .cpp 하나에 한 줄 둡니다.
- * @code SW_EDITOR_COMMAND_INFO( ParkCommands, "themepark.commands", "editor/commands/themepark.commands.xml" ); @endcode
+ * @code SW_EDITOR_COMMAND_INFO( ParkCommands, "themepark.commands", "editor/commands/theme_park.commands.xml" ); @endcode
  */
 #define SW_EDITOR_COMMAND_INFO( name, pID, pAssetPath ) SW_EDITOR_REGISTER( ::sw::editor::EditorCommandInfoRegistration, CommandText_##name, { pID, 0 }, pAssetPath )

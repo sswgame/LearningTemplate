@@ -5,12 +5,12 @@
 단계 이름은 시나리오 파일의 `name` 속성이고, 판정은 로그 문구가 아니라 실행마다 비운 보고 폴더(`build/<프리셋>/Bin/Saved/Culprit/run<N>` 에
 `-scenario-report=<폴더>/report.json` — 체인 단계마다 `report[.<백엔드>].<단계>.json`)의 JSON `result` 다. 보고가 없는 단계(크래시 · 행)는 짐이다.
 
-  py -3 -m Scripts scenario-bisect empty surfacefootprint                      # Ninja-Debug, dx12, 무인
-  py -3 -m Scripts scenario-bisect editor focusloss --preset Ninja-Release --show
+  py -3 -m Scripts scenario-bisect empty surface_footprint                      # Ninja-Debug, dx12, 무인
+  py -3 -m Scripts scenario-bisect editor focus_loss --preset Ninja-Release --show
   py -3 -m Scripts scenario-bisect hub.shooter3d --rerun-failed --preset Ninja-Release   # 마지막 체인에서 진 단계: 혼자 → 앞을 붙여 → 이분 탐색
-  py -3 -m Scripts scenario-bisect hub.shooter3d --from-stage shooter3d_enemydeath --backend vk     # 그 단계부터 끝까지만
+  py -3 -m Scripts scenario-bisect hub.shooter3d --from-stage shooter_3d_enemy_death --backend vk     # 그 단계부터 끝까지만
   py -3 -m Scripts scenario-bisect hub.shooter3d --advances                              # 진행(AdvanceSimulation) 목록(condition · photo · other, render)
-  py -3 -m Scripts scenario-bisect hub wildwest_mount --determinism --preset Ninja-Release   # 혼자 · 앞 단계 하나 · 두 번 이어 돌린 사진을 바이트로 견준다
+  py -3 -m Scripts scenario-bisect hub wild_west_mount --determinism --preset Ninja-Release   # 혼자 · 앞 단계 하나 · 두 번 이어 돌린 사진을 바이트로 견준다
   py -3 -m Scripts scenario-bisect --golden-margins [보고 폴더…]                # 흔들리는 골든: 보고의 goldenSamples[] 를 모아 골든별 최대 · 여유
 
 Linux 는 `linux_verify.py bisect` 가 같은 함수(`bisect_stages`)를 자기 실행기(Xvfb · lavapipe)로 부른다.

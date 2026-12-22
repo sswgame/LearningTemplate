@@ -38,7 +38,7 @@
                 "UI": 0.0
             }
         },
-        "editor.load.startuptime": {
+        "editor.load.startup_time": {
             "_p95FrameMilliseconds": 3.25,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -52,7 +52,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.appearancechurn": {
+        "game.testbed.load.appearance_churn": {
             "_p95FrameMilliseconds": 85.55,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -80,7 +80,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.charactermove": {
+        "game.testbed.load.character_move": {
             "_p95FrameMilliseconds": 6.95,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -108,7 +108,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.housingbulk": {
+        "game.testbed.load.housing_bulk": {
             "_p95FrameMilliseconds": 3.15,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -122,7 +122,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.instancechurn": {
+        "game.testbed.load.instance_churn": {
             "_p95FrameMilliseconds": 25.25,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -136,7 +136,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.kitround": {
+        "game.testbed.load.kit_round": {
             "_p95FrameMilliseconds": 2.75,
             "_peakMegabytes": {
                 "Animation": 0.3,
@@ -150,7 +150,7 @@
                 "UI": 0.3
             }
         },
-        "game.testbed.load.locomotion2d": {
+        "game.testbed.load.locomotion_2d": {
             "_p95FrameMilliseconds": 10.65,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -164,7 +164,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.materialinstances": {
+        "game.testbed.load.material_instances": {
             "_p95FrameMilliseconds": 4.65,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -178,7 +178,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.materialparams": {
+        "game.testbed.load.material_params": {
             "_p95FrameMilliseconds": 3.55,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -192,7 +192,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.materialpermutation": {
+        "game.testbed.load.material_permutation": {
             "_p95FrameMilliseconds": 3.15,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -206,7 +206,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.materialswap": {
+        "game.testbed.load.material_swap": {
             "_p95FrameMilliseconds": 3.45,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -220,7 +220,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.navcrowd": {
+        "game.testbed.load.nav_crowd": {
             "_p95FrameMilliseconds": 7.15,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -234,7 +234,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.navpathbudget": {
+        "game.testbed.load.nav_path_budget": {
             "_p95FrameMilliseconds": 7.05,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -248,7 +248,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.starskirmish_aiskirmish": {
+        "game.testbed.load.star_skirmish_ai_skirmish": {
             "_p95FrameMilliseconds": 4.35,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -262,7 +262,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.streamingcells": {
+        "game.testbed.load.streaming_cells": {
             "_p95FrameMilliseconds": 3.65,
             "_peakMegabytes": {
                 "Animation": 0.0,
@@ -290,7 +290,7 @@
                 "UI": 0.0
             }
         },
-        "game.testbed.load.uiwidgets": {
+        "game.testbed.load.ui_widgets": {
             "_p95FrameMilliseconds": 10.35,
             "_peakMegabytes": {
                 "Animation": 0.0,

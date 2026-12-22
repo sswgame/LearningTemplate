@@ -12,7 +12,7 @@
  */
 #include "lighting.hlsli"
 
-// pbrmaterial.material 의 프로퍼티 순서 · 타입과 1:1 이다(머티리얼 패커는 리플렉션 오프셋으로 채운다).
+// pbr_material.material 의 프로퍼티 순서 · 타입과 1:1 이다(머티리얼 패커는 리플렉션 오프셋으로 채운다).
 SW_MATERIAL_BEGIN
 {
     float4 _color;

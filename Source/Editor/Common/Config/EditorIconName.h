@@ -7,7 +7,7 @@
 
 namespace sw::editor
 {
-    /** @brief 코드가 쓸 수 있는 아이콘 이름입니다. 아이콘을 글꼴과 표(`sweditoricons.glyphs.xml`)에 더하면 여기에도 더한다(대조: `EditorIconGlyphTable::loadFromAsset`). */
+    /** @brief 코드가 쓸 수 있는 아이콘 이름입니다. 아이콘을 글꼴과 표(`sw_editor_icons.glyphs.xml`)에 더하면 여기에도 더한다(대조: `EditorIconGlyphTable::loadFromAsset`). */
     struct EditorIconNameList
     {
         static constexpr const utf8* kArrName[] = {

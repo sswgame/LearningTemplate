@@ -7,6 +7,7 @@ Scripts/lint/rules/assets.py
    고치는 명령은 `py -3 -m Scripts asset-ids --fix`.
 2. 참조(`references`): 끊어진 에셋 경로 · 옮긴 에셋의 옛 id(지우거나 옮긴 에셋을 가리키던 다른 파일도), 시나리오가 연 폴더에 없는 에셋 이름. 칸 읽기 · 풀기는 `assets/asset_reference_scan.py`,
    옮기는 명령은 `py -3 -m Scripts move-asset`.
+3. 이름(`snakeCase`): 낱말을 `_` 없이 붙여 쓴 파일 · 폴더 이름. 낱말은 이름 표(`NamingWords.json`)로 나누고 한 낱말은 `ContentFolders.json` 의 `_singleWords` 에 적는다.
 
   py -3 -m Scripts lint assets [--self-check]
 """
@@ -14,7 +15,7 @@ Scripts/lint/rules/assets.py
 from __future__ import annotations
 
 import re
-from typing import Any, Mapping
+from typing import AbstractSet, Any, Mapping
 
 from assets.asset_guid import (
     ASSET_FOLDERS, CONTENT_FOLDERS, CONTENT_ROOTS, GUID_LENGTH, IMPORT_SOURCE_DOMAIN, RULES_PATH, add_identity_redirect, collect_issues, create_guid, find_asset_id, find_staged_asset_guid_problems,
@@ -30,6 +31,8 @@ from lint.index_cache import Facts, get_index_keys, open_facts
 from lint.lint_rule import LintRule, RulePart
 from lint.lint_scope import LintScope, read_staged_renames
 from lint.rule_tables import Baseline, read_table
+
+NAMING_WORDS_FILE = "Config/Rules/Lint/NamingWords.json"   # 주인은 naming-words 규칙이다(inputs 에 적지 않는다). 새 낱말이 이미 있던 이름을 나누게 되면 저장소 전체 린트가 잡는다
 
 
 class IdentityPart(RulePart):
@@ -298,6 +301,56 @@ class PlacementPart(RulePart):
         assert all(find_placement_problem(path, table) for path in list_fail), [(path, find_placement_problem(path, table)) for path in list_fail]
 
 
+META_SUFFIX = ".meta"
+SETTINGS_PREFIX = "Content/engine/settings/"   # 설정 표 — 파일 이름이 코드의 표 이름이다
+JOINED_WORD_LENGTH = 3   # 이보다 짧은 낱말은 아무 이름이나 나누므로 `SHORT_WORDS` 만 본다
+SHORT_WORDS = ("ui", "2d", "3d")
+
+
+def make_joined_pattern(set_word: AbstractSet[str]) -> re.Pattern[str]:
+    """낱말 둘 이상이 그대로 이어진 글."""
+    list_word = sorted({word for word in set_word if len(word) >= JOINED_WORD_LENGTH} | set(SHORT_WORDS))
+    return re.compile("(?:" + "|".join(map(re.escape, list_word)) + "){2,}")
+
+
+def find_joined_words(meta_path: str, set_single: AbstractSet[str], joined: re.Pattern[str]) -> list[str]:
+    """
+    곁 `.meta` @p meta_path 의 에셋 이름에서 붙여 쓴 토막들. `.meta` 가 있는 것만 보면 임포트 산출물이 빠진다 — 산출물 이름은 원본이 정한다.
+    형식 접미사(첫 `.` 뒤)는 이름이 아니다.
+    """
+    if not meta_path.endswith(META_SUFFIX) or meta_path.startswith(SETTINGS_PREFIX):
+        return []
+    list_segment = meta_path.split("/")[1:]
+    list_segment[-1] = list_segment[-1].split(".", 1)[0]
+    list_token = [token.rstrip("0123456789") for segment in list_segment for token in re.split(r"[_.\-]", segment)]
+    return [token for token in dict.fromkeys(list_token) if token not in set_single and joined.fullmatch(token)]
+
+
+class SnakeCasePart(RulePart):
+    """파일 · 폴더 이름의 낱말 나누기 — 경로만 본다. 기준선 없이 바로 막는다."""
+
+    key = "snakeCase"
+
+    def evaluate(self, scope: LintScope, found: Mapping[str, object]) -> list[str]:
+        list_path = [path for path in scope.select(CONTENT_FOLDERS) if path.endswith(META_SUFFIX)]
+        if not list_path:
+            return []
+        set_word = {word for key, list_word in read_table(self.root, NAMING_WORDS_FILE)["_words"].items() if key != "_comment" for word in list_word}
+        set_single = {word for key, list_word in read_table(self.root, CONTENT_FOLDERS_FILE)["_singleWords"].items() if key != "_comment" for word in list_word}
+        joined = make_joined_pattern(set_word)
+        return [f"{path.removesuffix(META_SUFFIX)}: 이름의 '{token}' 은 붙여 쓴 낱말이다 — `move-asset` 으로 낱말을 `_` 로 나눈다(한 낱말이면 {CONTENT_FOLDERS_FILE} 의 _singleWords)"
+                for path in list_path for token in find_joined_words(path, set_word | set_single, joined)]
+
+    def self_check(self) -> None:
+        set_word = {"common", "tree", "hub", "match", "ability", "gate", "data", "break", "point"}
+        joined = make_joined_pattern(set_word)
+        map_expected = {"Content_Raw/common/models/commontree_1.gltf.meta": ["commontree"], "Content/game/hubmatch/abilitygate3d.scene.xml.meta": ["hubmatch", "abilitygate3d"],
+                        "Content_Raw/common/models/common_tree_1.gltf.meta": [], "Content/game/data/a.datagate.xml.meta": [], "Content/common/models/commontree_1/commontree_1.prefab.xml": [],
+                        "Content/engine/settings/hubmatch.xml.meta": [], "Content/game/data/breakpoint.xml.meta": []}
+        found = {path: find_joined_words(path, set_word | {"breakpoint"}, joined) for path in map_expected}
+        assert found == map_expected, found
+
+
 GUID_TOKEN = re.compile(r"(?<![0-9a-fA-F])[0-9a-f]{32}(?![0-9a-fA-F])")
 
 
@@ -357,12 +410,12 @@ class LayerPart(RulePart):
 class AssetsRule(LintRule):
     id = "assets"
     group = "참조"
-    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 형식 폴더 · 소유자 층 밖의 Content 자리 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩)"
+    blocks = "에셋 정체성 결함(곁 .meta · GUID 겹침 · HEAD 경로의 GUID 바뀜 · 대문자 이름) · 끊어진 에셋 경로 · 옮긴 에셋의 옛 id · 형식 폴더 · 소유자 층 밖의 Content 자리 · 낱말을 붙여 쓴 이름 · 층을 거슬러 가리키는 참조(engine → common, common → 게임 팩, 선언 없는 팩 → 팩)"
     why_not_type = ("정체성은 곁 .meta 의 글이라 형식이 말하지 못하고, 글로 남는 참조(CMake · 명령 줄 · 정체성 없는 폴더 · 작업 사본)가 있는지도 형식이 말하지 못한다"
                     "(고치는 것은 `asset-ids --fix` · `move-asset`). 에셋 자리는 파일 경로라 형식이 말하지 못한다")
     tables = ("Baseline",)
     inputs = ("Config/Dev/AssetIdentity.json", "Config/Dev/AssetReferenceFields.json", "Config/Dev/AssetReferenceFields.generated.json", CONTENT_FOLDERS_FILE)
-    parts = (IdentityPart, ReferencePart, PlacementPart, LayerPart)
+    parts = (IdentityPart, ReferencePart, PlacementPart, SnakeCasePart, LayerPart)
     baseline_comment = ("Content 배치 이전 기준선(assets 의 placement) — ContentFolders.json 규칙 밖에 있는 옛 자리. 옮기면 `py -3 -m Scripts lint assets --ratchet` 으로 줄을 지운다. "
                         "새 줄을 더하지 않는다(새 파일은 규칙 자리에 둔다).")
 

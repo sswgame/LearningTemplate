@@ -200,7 +200,7 @@ namespace sw
 
     /** @brief `-gv_meshLodForce=N` — 메시 LOD 를 화면 오차와 상관없이 단계 N 으로 그립니다(-1 이면 화면 오차로 고른다). 활성 씬에만 건다(에디터 미리보기 씬은 자기 고정을 쓴다). 언리얼 `r.ForceLOD` 자리. */
     SW_TEST_GLOBAL_VARIABLE( int32, gv_meshLodForce, MeshLODSubsystem::kPickByScreenError, "Draw every LOD mesh of the active scene at this LOD level regardless of screen error (-1 = pick by screen error)" );
-    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/automation/testbed/renderscalestep 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
+    /** @brief `-gv_autoRenderScaleForce=S` — 자동 렌더 배율을 S(0 초과 1 이하)로 고정합니다. 0 이면 끔(조정기 경로). 시나리오 dev/automation/testbed/render_scale_step 이 쓴다. 언리얼 `r.DynamicRes.TestScreenPercentage` 자리. */
     SW_TEST_GLOBAL_VARIABLE( float32, gv_autoRenderScaleForce, 0.0f,
                              "Pin the auto render scale of the main view to this value (0..1] regardless of GPU time - deterministic scale steps for scenarios and measurement, 0 = off" );
     /** @brief `-gv_thermalStatusForce=<이름>` — 자동 렌더 배율이 볼 열 상태를 고정합니다(`ThermalStatus`, Unknown 이면 플랫폼 질의). 열 상태를 알려 주지 않는 데스크톱에서 열 반응을 시험한다. */
@@ -213,7 +213,7 @@ namespace sw
     SW_TEST_GLOBAL_VARIABLE( int32, gv_crashTest, 0, "일부러 크래시를 내 리포트 경로를 검증합니다 (1=널 쓰기 2=스택 오버플로 3=작업 스레드 스택 오버플로 4=abort 5=순수 가상 호출)" );
     /**
      * @brief `-gv_deviceLostPolicy=<정책>`: 장치 분실 정책을 설정 파일(`EngineConfig::_deviceLostPolicy`) 대신 고릅니다. `None` 이면 설정 값을 쓴다.
-     * @details 설정 파일을 고치지 않고 Recreate 길을 끝까지 본다(`devicerecreate.scenario.xml` 의 `<Launch variable="gv_deviceLostPolicy" value="Recreate"/>`). 리플렉션 enum 이라 정책이 아닌 값은 명령줄에서 거절된다.
+     * @details 설정 파일을 고치지 않고 Recreate 길을 끝까지 본다(`device_recreate.scenario.xml` 의 `<Launch variable="gv_deviceLostPolicy" value="Recreate"/>`). 리플렉션 enum 이라 정책이 아닌 값은 명령줄에서 거절된다.
      */
     SW_TEST_GLOBAL_VARIABLE( RHIDeviceLostPolicy, gv_deviceLostPolicy, RHIDeviceLostPolicy::None, "장치 분실 정책 덮기 (None=EngineConfig 값, Quit, Recreate — 시나리오가 Recreate 길을 끝까지 볼 때)" );
 

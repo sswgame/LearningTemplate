@@ -204,7 +204,7 @@ namespace sw
             }
 
             /**
-             * @brief `MovingAvatars` 는 마지막 입력이 0 이 아닌 연결 수입니다. 0 이면 서버의 위치가 멈췄다 — 시나리오가 틱 수 대신 이 값으로 멈춤을 기다린다(`editor.netsim`).
+             * @brief `MovingAvatars` 는 마지막 입력이 0 이 아닌 연결 수입니다. 0 이면 서버의 위치가 멈췄다 — 시나리오가 틱 수 대신 이 값으로 멈춤을 기다린다(`editor.net_sim`).
              */
             bool readValue( string_view key, AutomationWatchValue& outValue ) const override
             {

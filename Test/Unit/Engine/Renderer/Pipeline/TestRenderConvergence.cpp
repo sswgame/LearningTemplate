@@ -76,7 +76,7 @@ SW_TEST_CASE( RenderConvergenceTest, TemporalAccumulationLooksAtTheCameraOnly )
 
 /**
  * @brief [RenderConvergenceTest] TAA 조건은 정지 프레임이 문턱을 넘어도 지터가 바퀴의 처음(위상 0)일 때만 선다 — 다른 조건이 늦게 서도 사진이 같은 지터 위상에서 찍힌다
- * @details 변이: 위상을 보지 않으면 둘째 단언이 진다(postprocess_material 의 끈 사진 · 되돌린 사진이 가장자리 0.11% 에서 갈렸다).
+ * @details 변이: 위상을 보지 않으면 둘째 단언이 진다(post_process_material 의 끈 사진 · 되돌린 사진이 가장자리 0.11% 에서 갈렸다).
  */
 SW_TEST_CASE( RenderConvergenceTest, TemporalAccumulationWaitsForTheJitterCycleStart )
 {

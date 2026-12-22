@@ -595,7 +595,7 @@ namespace sw::editor
     void AssetHotReloadSubsystem::applyChangedFile( const string& relativePath )
     {
         // 사건을 꺼낸 때 파일이 이미 없으면(이름을 바꾸고 지운 사본 폴더의 늦은 "바뀜" 사건) 다시 읽을 내용이 없다 — 지운 사건이다.
-        // 캐시의 다시 읽기는 파일을 디스크에서 읽어 `File.NotFound` 를 남겼다(시나리오 `assetmanage` 다음 단계에서 났다). 캐시가 든 파일만 디스크에 묻는다(묶음 수천 개에 stat 수천 번을 하지 않는다).
+        // 캐시의 다시 읽기는 파일을 디스크에서 읽어 `File.NotFound` 를 남겼다(시나리오 `asset_manage` 다음 단계에서 났다). 캐시가 든 파일만 디스크에 묻는다(묶음 수천 개에 stat 수천 번을 하지 않는다).
         const AssetReloadRoute route = EditorAssetTypeRegistry::findReloadRoute( relativePath );
         const bool             bHeld = isHeldInCaches( route, AssetHotReloadSubsystemInternal::toAssetID( relativePath ) );
         if ( bHeld && FileUtil::exists( AssetPaths::joinContentPath( editor::getSubsystem<AssetPaths>().getRootFolderPath(), relativePath ) ) == false )

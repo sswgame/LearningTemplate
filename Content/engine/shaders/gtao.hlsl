@@ -1,6 +1,6 @@
 /**
  * gtao.hlsl — 지평선 기반 앰비언트 오클루전(GTAO, Jimenez 2016)과 굽은 노멀. SSAO 패스(`_type="SSAO"`)가 `_shaderPath` 로 고른다 — 같은 출력(AOColor)을 쓰므로
- *             읽는 쪽(조명 패스가 앰비언트 · 프로브 빛에 곱한다 — deferred_lighting.hlsl, PassTexture::sampleAmbientOcclusion 의 r)은 그대로다. 예: engine/pipeline/deferredpipeline_gi.xml.
+ *             읽는 쪽(조명 패스가 앰비언트 · 프로브 빛에 곱한다 — deferred_lighting.hlsl, PassTexture::sampleAmbientOcclusion 의 r)은 그대로다. 예: engine/pipeline/deferred_pipeline_gi.xml.
  *
  * 화면 방향 조각(slice)마다 양쪽으로 깊이를 걸어 가장 높은 지평선 각을 찾고, 노멀을 그 조각 평면에 투영한 각으로 보이는 몫을 적분한다(코사인 가중 — 4 절 식).
  * 굽은 노멀(가리지 않은 방향의 평균)은 조각마다 두 지평선의 가운데 방향을 투영 노멀 길이로 가중해 더한다 — gba 에 0.5 + 0.5 × n 으로 싣는다.
@@ -9,7 +9,7 @@
  *
  * 값은 XML 퍼뮤테이션이다(기본값을 셰이더에 두지 않는다 — 없으면 컴파일이 멈춘다):
  *   SW_GTAO_RADIUS(m, 지평선을 찾는 월드 반경) · SW_GTAO_SLICES(조각 수) · SW_GTAO_STEPS(한쪽 걸음 수) · SW_GTAO_INTENSITY(가림을 키우는 지수, 1 이면 물리 값)
- *   SW_AO_NORMAL_FROM_DEPTH(선택) — G버퍼 노멀 대신 깊이에서 노멀을 복원한다. 깊이 프리패스 포워드(forwardprepasspipeline.xml)가 쓰고 포워드 불투명이 결과를 읽는다.
+ *   SW_AO_NORMAL_FROM_DEPTH(선택) — G버퍼 노멀 대신 깊이에서 노멀을 복원한다. 깊이 프리패스 포워드(forward_prepass_pipeline.xml)가 쓰고 포워드 불투명이 결과를 읽는다.
  * 언리얼 GTAO(r.AmbientOcclusion.Method=1)와 같은 식이다(기억에 의존한 비교). 언리얼은 시간 누적으로 조각을 늘리고, 여기는 픽셀마다 회전한 조각을 한 프레임에 쓴다(TAA 가 섞는다).
  */
 #include "fullscreen.hlsli"

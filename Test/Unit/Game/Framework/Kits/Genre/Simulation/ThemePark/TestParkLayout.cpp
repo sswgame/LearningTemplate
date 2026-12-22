@@ -46,12 +46,12 @@ namespace
 
 /**
  * @brief [ParkLayoutTest] 에디터 미리보기가 배치를 찾는 소유는 열린 씬을 맵으로 적은 미니게임이다 — 그 씬을 맵으로 적은 미니게임이 없거나 팩 밖 씬이면 소유가 없다
- * @details 미니게임 하나만 쓰는 배치(`themepark` 전용 줄)를 에디터가 팩 공용 자리에서만 찾아 공원 배치 창이 비었다(시나리오 themepark_parklayout).
+ * @details 미니게임 하나만 쓰는 배치(`themepark` 전용 줄)를 에디터가 팩 공용 자리에서만 찾아 공원 배치 창이 비었다(시나리오 theme_park_park_layout).
  *          씬이 든 폴더 이름으로 소유를 짐작하지 않는다 — 플레이그라운드의 themepark 미니게임 정의가 적은 맵으로 본다.
  */
 SW_TEST_CASE( ParkLayoutTest, OwnerIsTheMinigameWhoseMapIsTheScene )
 {
-    const optional<AssetGUID> mapGUID = AssetGUID::tryParse( "d23c8112e4cd8e4e73bdbb3575df4281" ); // themepark.minigame.xml 의 map
+    const optional<AssetGUID> mapGUID = AssetGUID::tryParse( "d23c8112e4cd8e4e73bdbb3575df4281" ); // theme_park.minigame.xml 의 map
     SW_REQUIRE_TRUE( mapGUID.has_value() );
     const optional<string> mapID = AssetIndex::resolve( *mapGUID );
     SW_REQUIRE_TRUE( mapID.has_value() );

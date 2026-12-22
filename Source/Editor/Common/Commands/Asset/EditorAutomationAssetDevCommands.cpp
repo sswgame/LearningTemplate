@@ -142,7 +142,7 @@ namespace sw::editor
 
             /**
              * @brief 사본 폴더(`scratch/…`)의 파일 하나의 글을 다른 사본 파일에 덮어씁니다 — 바깥 편집기(텍스트 편집기 · git)의 저장과 같은 길(원자적 쓰기 → 파일 감시)을 시나리오가 밟게 한다.
-             * @details 두 id 모두 `scratch/` 아래만 받는다 — 추적 중인 원본을 고치는 길을 형식으로 막는다(`asset.openScratch` 와 같다). 연쇄 리로드 시나리오(assetcascade)가 부모 머티리얼을 바꾼다.
+             * @details 두 id 모두 `scratch/` 아래만 받는다 — 추적 중인 원본을 고치는 길을 형식으로 막는다(`asset.openScratch` 와 같다). 연쇄 리로드 시나리오(asset_cascade)가 부모 머티리얼을 바꾼다.
              */
             static DevCommandResult runOverwriteScratchAsset( const vector<string>& listArgument )
             {

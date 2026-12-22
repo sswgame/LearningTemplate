@@ -8,7 +8,7 @@
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />
 		<item defaultValue="0.2" name="_alphaCutoff" />
-		<item assetPath="common/textures/quaternius/nature/bark_normaltree.dds" name="_albedoMap" />
-		<item assetPath="common/textures/quaternius/nature/bark_normaltree_normal.dds" name="_normalMap" />
+		<item assetPath="common/textures/quaternius/nature/bark_normal_tree.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/nature/bark_normal_tree_normal.dds" name="_normalMap" />
 	</_properties>
 </MaterialDef>

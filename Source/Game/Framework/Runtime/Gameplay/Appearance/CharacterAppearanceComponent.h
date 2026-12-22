@@ -115,7 +115,7 @@ namespace sw
         /**
          * @brief 합칠 부품이 있는데(@p bHasMergedParts) 몸 유닛이 아직 합친 메시를 그리지 않고(@p bMeshMerged 거짓) 그 조립이 읽거나 짓거나 걸기를 기다리는 중이면(@p bAssemblyInFlight) true 입니다.
          * @details 그동안 몸 유닛은 나타나지 않는다(소켓 작업의 `pollAnimationAssetsReady` 가 거짓 — 렌더 후보 · 스킨 변형에서 빠진다). 예전에는 합친 메시가 걸리기 전 한 프레임에
-         *          원본 몸을 LOD 없이 그려, 같은 메시 캐릭터를 수백 명 한꺼번에 스폰하면 스킨 변형 풀이 넘쳤다(locomotion2d 494 명에서 `MeshDeformPoolLimit`).
+         *          원본 몸을 LOD 없이 그려, 같은 메시 캐릭터를 수백 명 한꺼번에 스폰하면 스킨 변형 풀이 넘쳤다(locomotion_2d 494 명에서 `MeshDeformPoolLimit`).
          *          에디터 숨김 · 사진 모드의 `GameObject::setRenderHidden` 과 섞지 않고 스폰의 "준비된 뒤 나타난다" 길(`MeshComponent::holdAppearanceUntilReady`)을 쓴다.
          *          이미 합친 몸을 다시 조립하는 동안은 지난 합친 메시(LOD 있음)를 그대로 그린다. 조립이 합치지 못하고 끝나면(오류) 기다림이 풀려 원본 몸이 나타난다.
          *          언리얼 Mutable 은 생성 전 자리 메시(참조 메시 · 없음)를 고르게 하는데, 여기는 "없음" 하나다 — 원본 몸은 부품 없는 맨몸이라 자리 메시로 쓸 수 없다.

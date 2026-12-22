@@ -24,7 +24,7 @@ namespace sw
 
 namespace sw::test
 {
-    /** @brief 테스트 아틀라스 모양입니다(엔진 카탈로그 `fontcatalog.xml` 과 같은 1024² × 8, 최근 2 프레임 — 테스트의 채우기 크기가 이 한 변에 맞춰져 있다). */
+    /** @brief 테스트 아틀라스 모양입니다(엔진 카탈로그 `font_catalog.xml` 과 같은 1024² × 8, 최근 2 프레임 — 테스트의 채우기 크기가 이 한 변에 맞춰져 있다). */
     inline constexpr GlyphAtlasLayout kTestGlyphAtlasLayout{ 1024, 8, 2 };
 
     /** @brief 가짜 면 하나의 설정입니다. */

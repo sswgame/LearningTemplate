@@ -42,7 +42,7 @@ namespace sw
         static constexpr AssetTypeDef kAssetType = AssetTypeDef{ "AssetRefSampleRuntimeTarget", kArrAssetSuffix, 1, {}, 0, {} }.withRuntimePath( AssetPathRule{ "refruntime/", {}, {} } );
     };
 
-    /** @brief 접미사 없이 경로 규칙으로 가르는 종류입니다(엔진 설정 `uiscale.xml` 과 같은 모양 — 게임 팩 카탈로그는 팩 매니페스트가 선언한다). */
+    /** @brief 접미사 없이 경로 규칙으로 가르는 종류입니다(엔진 설정 `ui_scale.xml` 과 같은 모양 — 게임 팩 카탈로그는 팩 매니페스트가 선언한다). */
     struct AssetRefSampleCatalog
     {
         static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "AssetRefSampleCatalog", AssetPathRule{ "game/", {}, "/data/refsample.xml" }, {} );

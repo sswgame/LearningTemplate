@@ -64,7 +64,7 @@ namespace sw::editor
                 bool                    bAnyPresetDiffers{ false };
                 vector<string>          listThemeName;
                 EditorThemeUtil::listThemes( listThemeName );
-                (void)context.expect( listThemeName.size() >= 3, "fewer than three theme token sets were loaded (dark, light, highcontrast)" );
+                (void)context.expect( listThemeName.size() >= 3, "fewer than three theme token sets were loaded (dark, light, high_contrast)" );
                 for ( const string& themeName : listThemeName )
                 {
                     (void)context.expect( EditorThemeUtil::applyThemeByName( themeName ), "a listed theme could not be applied" );
@@ -338,8 +338,8 @@ namespace sw::editor
             // ------------------------------------------------------------------------------
             static test::TestStep runMaterialPreviewHoldsOneReference( test::TestStepContext& context )
             {
-                constexpr const utf8* kFirstPath  = "engine/materials/benchtextured.material";
-                constexpr const utf8* kSecondPath = "engine/materials/sprite2d.material";
+                constexpr const utf8* kFirstPath  = "engine/materials/bench_textured.material";
+                constexpr const utf8* kSecondPath = "engine/materials/sprite_2d.material";
 
                 const MaterialCache& cache = editor::getSubsystem<AssetManager>().getAssetCache<MaterialCache>();
                 if ( context.expect( cache.isCached( kFirstPath ) == false, "the first probe material is already held by something else" ) == false )

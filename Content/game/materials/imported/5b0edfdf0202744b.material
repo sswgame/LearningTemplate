@@ -6,6 +6,6 @@
 	<_properties>
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />
-		<item assetPath="game/textures/nilecity/suburban_colormap.dds" name="_albedoMap" />
+		<item assetPath="game/textures/nile_city/suburban_colormap.dds" name="_albedoMap" />
 	</_properties>
 </MaterialDef>

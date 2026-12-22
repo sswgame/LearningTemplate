@@ -57,7 +57,7 @@ SW_TEST_CASE( GameSettingsTest, SharedPackKindThroughDependsIsRefused )
 SW_TEST_CASE( GameSettingsTest, SkipsTheEngineElement )
 {
     const sw::string xml = "<GameSettings>"
-                           "<Engine _windowTitle=\"Probe Game\" _uiScaleSettings=\"engine/ui/uiscale.xml\" _uiThemes=\"engine/ui/uithemes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\" />"
+                           "<Engine _windowTitle=\"Probe Game\" _uiScaleSettings=\"engine/ui/ui_scale.xml\" _uiThemes=\"engine/ui/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\" />"
                            "<startMap>game/probe/maps/start.scene.xml</startMap>"
                            "<defaultLanguage>ko_kr</defaultLanguage>"
                            "</GameSettings>";

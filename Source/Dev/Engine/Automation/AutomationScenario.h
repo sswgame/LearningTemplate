@@ -88,7 +88,7 @@ namespace sw
     /**
      * @brief 시나리오 사본 폴더의 id 규칙(글 안의 id 바꾸기)입니다. 상태가 없습니다. 선언 검사는 `AutomationScratchFolder::validate` 다.
      * @details 시나리오가 `Content/` 원본에 쓰면 추적 중인 파일이 바뀌거나 잔여 파일이 남고, 중단된 실행의 잔여물이 다음 실행을 지게 한다(`new_material_2`).
-     *          그래서 시나리오는 쓰는 폴더를 `<Scratch from="dev/automation/engine/editor/assetmanage" as="scratch/assetmanage"/>` 로 선언하고, 실행기는 시작할 때 사본 폴더를 지운 뒤 원본을 복사한다
+     *          그래서 시나리오는 쓰는 폴더를 `<Scratch from="dev/automation/engine/editor/asset_manage" as="scratch/assetmanage"/>` 로 선언하고, 실행기는 시작할 때 사본 폴더를 지운 뒤 원본을 복사한다
      *          (`AutomationScratchWorkspace::prepare`, 개발 도구 `Dev/Tools/Client/Automation` — 배포 구성에는 실행기가 없다). 사본 도메인의 디스크 자리가 이 프로세스의 실행 뿌리 아래라
      *          (`AssetPaths::getScratchFolderPath`) 같은 체크아웃에서 나란히 도는 App 의 사본이 이 프로세스의 콘텐츠 트리에 없다. 복사하면서 글 파일 안의 원본 id 를 사본 id 로 바꾼다(씬이 사본의 머티리얼을 가리키게).
      *          여기는 시나리오 읽기(`AutomationScenario`)가 쓰는 규칙만 둔다.

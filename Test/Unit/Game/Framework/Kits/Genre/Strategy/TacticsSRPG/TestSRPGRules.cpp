@@ -177,7 +177,7 @@ namespace
 
     struct SRPGCommanderTestUtil
     {
-        /** @brief 씬 데이터(`kitdemo_tactics.scene.xml`)와 같은 지휘관 가중치입니다(코드에는 기본값이 없다). */
+        /** @brief 씬 데이터(`kit_demo_tactics.scene.xml`)와 같은 지휘관 가중치입니다(코드에는 기본값이 없다). */
         static sw::SRPGCommanderAIRules makeSettings()
         {
             sw::SRPGCommanderAIRules settings;

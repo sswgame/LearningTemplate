@@ -563,7 +563,7 @@ namespace sw
     string AssetMeta::toXML() const
     {
         // 저장소의 서술(.meta)과 `Scripts/assets/asset_guid.py` 의 make_meta_text 는 끝 줄바꿈이 없다 — 같은 바이트여야 저장 → 다시 읽기 → 저장이 같고
-        // (editor.importsettings 되돌리기), 린트의 글 비교가 에디터가 쓴 서술을 바뀐 것으로 보지 않는다.
+        // (editor.import_settings 되돌리기), 린트의 글 비교가 에디터가 쓴 서술을 바뀐 것으로 보지 않는다.
         string     text        = XMLSerializer::serialize( this, *StaticType() );
         const auto isLineBreak = []( utf8 character )
         { return character == '\n' || character == '\r'; };
@@ -973,7 +973,7 @@ namespace sw
                     return true;
                 const string_view relative = string_view( entry._path ).substr( rootPath.str().size() + 1 );
                 // 작업 도메인(시나리오 · 테스트 사본 — 실행이 쓰고 지운다)은 기동 색인에 넣지 않는다: 원본을 `.meta` 째 복사해 GUID 가 겹친다. 정체성 규칙(`classify`)은
-                // 그 안도 보통 에셋으로 본다 — 사본 안의 가져오기 · 내용 바꾸기가 GUID 를 주고 읽어야 한다(editor.assetidentity).
+                // 그 안도 보통 에셋으로 본다 — 사본 안의 가져오기 · 내용 바꾸기가 GUID 를 주고 읽어야 한다(editor.asset_identity).
                 if ( domain.empty() && AssetPaths::isScratchAssetID( PathText::normalizeSeparators( relative ) ) )
                     return true;
                 string assetID = domain.empty() ? string( relative ) : PathText::joinPath( domain, relative );

@@ -162,6 +162,19 @@ class MoveAssetOutputTest(unittest.TestCase):
             self.assertTrue((root / "Content/game/x/models/rock/hand.prefab.xml").is_file())   # 표에 없는 손 파일은 그대로
             self.assertIn("stone.glb", (root / "Content_Raw/game/x/models/stone.glb.meta").read_text(encoding="utf-8"))
 
+    def test_outputs_named_after_the_source_take_the_new_name(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            root = Path(folder)
+            meta = make_meta_text("raw/game/models/bigrock.glb", "0123456789abcdef0123456789abcdef", outputs=(("/bigrock.prefab.xml", "11111111111111111111111111111111"), ("/bigrocks.prefab.xml", "22222222222222222222222222222222")))
+            write_files(root, {"Content_Raw/game/models/bigrock.glb": "", "Content_Raw/game/models/bigrock.glb.meta": meta, "Content/game/models/bigrock/bigrock.prefab.xml": "",
+                               "Content/game/models/bigrock/bigrocks.prefab.xml": ""})
+            plan = make_plan(root, load_config(get_project_root()), [("raw/game/models/bigrock.glb", "raw/game/models/big_rock.glb")], False)
+            apply_file_moves(root, plan.list_moved())
+            self.assertTrue((root / "Content/game/models/big_rock/big_rock.prefab.xml").is_file())
+            self.assertTrue((root / "Content/game/models/big_rock/bigrocks.prefab.xml").is_file())   # 줄기가 이어질 뿐인 이름은 그대로
+            self.assertIn('_name="/big_rock.prefab.xml" _guid="11111111111111111111111111111111"', (root / "Content_Raw/game/models/big_rock.glb.meta").read_text(encoding="utf-8"))
+            self.assertIn(("game/models/bigrock/bigrock.prefab.xml", "game/models/big_rock/big_rock.prefab.xml", False), plan.list_rule)
+
     def test_a_moved_source_folder_takes_its_format_folder_outputs(self) -> None:
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

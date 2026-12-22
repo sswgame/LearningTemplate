@@ -357,7 +357,7 @@ namespace sw::editor
     void CharacterEditorPanel::drawSocketTab()
     {
         // 목록(왼쪽) · 고른 소켓의 상세(오른쪽) 두 칸이 남은 높이를 모두 쓴다 — 언리얼 스켈레톤 에디터의 소켓 트리 · 디테일 배치. 예전에는 7 줄 고정 목록 아래에 상세를 쌓아
-        // 소켓이 많으면 목록이 잘리고 창 아래 반이 비었다(uiaudit 36).
+        // 소켓이 많으면 목록이 잘리고 창 아래 반이 비었다(ui_audit 36).
         constexpr ImGuiTableFlags kSplitFlags = ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV;
         const EditorTableScope    table       = EditorWidgets::beginTable( "##SocketSplit", { EditorTableColumn::stretch( "##List", 0.35f ), EditorTableColumn::stretch( "##Detail", 0.65f ) },
                                                                            kSplitFlags, EditorSize{ EditorWidth::inherit(), EditorHeight::fill() } );

@@ -10,7 +10,7 @@
 #        골든이 백엔드별이라 자식마다 제 골든과 견준다. 이 PC 에서 못 도는 백엔드는 그 백엔드만 건너뛴다.
 # @details 종료 코드는 표 하나(`Config/Engine/ProcessExitCodes.json` → `SW_EXIT_CODE_<이름>`)다 — 건너뜀(`SW_EXIT_CODE_Skipped`)은 CTest 의 건너뜀이다. 행렬은 첫 실패 백엔드의 코드를 낸다.
 #          단계별 결과는 `<빌드>/Testing/Logs/Scenario.<게임>.<백엔드>.log` 의 `chain stage i/n` 줄에 있다.
-#          하위 폴더는 조건이 붙은 시나리오라 체인이 줍지 않고 폴더마다 제 항목이 있다(`rhiswap/` — 네 백엔드가 있는 Windows, `netpair/` — 여러 프로세스, Test/Integration/Net).
+#          하위 폴더는 조건이 붙은 시나리오라 체인이 줍지 않고 폴더마다 제 항목이 있다(`rhi_swap/` — 네 백엔드가 있는 Windows, `net_pair/` — 여러 프로세스, Test/Integration/Net).
 #          어느 항목도 띄우지 않는 시나리오가 있으면 구성이 선다(이 파일 끝) — 돌릴 수 없는 것(디버거 · 브라우저)만 까닭과 함께 `Config/Rules/TestSelection/ManualScenarios.json` 에 둔다.
 #          게임의 하위 폴더 다섯은 따로 항목이 된다: `showcase/`(쇼케이스 체인 `Scenario.<게임>.showcase`), `desktop/`(혼자 도는 데스크톱 시나리오),
 #          `sequence/`(두 번 기동 쌍), `editor/`(그 게임의 편집기 체인 `Scenario.<게임>.editor`), `load/`(부하 측정 — 라벨 load, 엔진 폴더도).
@@ -265,7 +265,7 @@ if(active_game_target)
 	sw_glob_scenarios(list_desktop_scenario ${list_desktop_glob})
 	sw_add_serial_scenarios(Scenario.${pack}.desktop 300 SCENARIOS ${list_desktop_scenario})
 	# 편집기를 켠 데스크톱 시나리오 — 프로세스 밖 상태(빌드 트리의 모듈 판 머리 · 다시 지은 모듈 · Config/Editor)를 바꾸므로 백엔드 넷이 함께 도는 체인에 넣지 못한다.
-	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL). 모듈을 다시 짓는 동안을 담아 시한이 길다. 예: 플레이 중 리로드(`playreload`).
+	# 하나씩 기본 백엔드 한 프로세스로 혼자 돈다(RUN_SERIAL). 모듈을 다시 짓는 동안을 담아 시한이 길다. 예: 플레이 중 리로드(`play_reload`).
 	if(TARGET EditorModule)
 		list(TRANSFORM list_automation_dir APPEND "/desktop/editor/*.scenario.xml" OUTPUT_VARIABLE list_desktop_editor_glob)
 		sw_glob_scenarios(list_desktop_editor_scenario ${list_desktop_editor_glob})
@@ -302,23 +302,23 @@ if(TARGET EditorModule)
 	# 편집기 시나리오는 모두 editortest 를 작업 씬으로 가정한다(골든 · 선택 · 게임 뷰) — 그 가정을 여기 한 곳에 적는다. 게임의 첫 씬(gv_firstScene)으로 준다:
 	# 편집기 시작 씬이 비면 게임의 첫 씬을 열고, 단계 사이 초기화도 게임의 첫 씬을 다시 연다 — 편집기 시작 씬(gv_editorStartupScene)만 주면 둘째 단계부터
 	# 팩 시작 맵(지금은 마을 maps/hub)으로 돌아갔다. 시작 맵을 바꾸자 체인 전체가 다른 씬을 봤다(2026-11-21).
-	sw_add_scenario_chain(Scenario.editor 120 LINUX SPLIT independent SCENARIOS ${list_editor_scenario} ARGS -EnableEditor -gv_firstScene=dev/maps/editortest.scene.xml)
+	sw_add_scenario_chain(Scenario.editor 120 LINUX SPLIT independent SCENARIOS ${list_editor_scenario} ARGS -EnableEditor -gv_firstScene=dev/maps/editor_test.scene.xml)
 	# 저장된 상태 쌍(`statedir/<묶음>.1` · `.2`) — 끄고 다시 켜면 상태가 돌아오는지가 검사 대상이라 프로세스를 다시 띄우는 것 자체가 필요하다.
 	# 빈 상태 폴더로 .1 을, 같은 폴더로 .2 를 잇는다(언리얼이 설정 저장을 에디터 재시작으로 보는 것과 같다). 상태 폴더를 같이 쓰므로 기본 백엔드 하나다.
-	sw_glob_scenarios(list_state_dir_first "automation/engine/editor/statedir/*.1.scenario.xml")
+	sw_glob_scenarios(list_state_dir_first "automation/engine/editor/state_dir/*.1.scenario.xml")
 	sw_add_state_dir_pairs(Scenario.editor.statedir EDITOR USER_DATA_PREFIX "statedir."
 		STATE_ARG "-gv_editorStateDir={state}" FIRST_PATHS ${list_state_dir_first})
 endif()
 
 # 백엔드 교체 — 한 프로세스가 네 백엔드를 차례로 건넌다. 넷이 모두 있는 Windows 에서만 통과하므로 체인(백엔드마다 자식)에 넣지 않고 혼자 돈다.
 if(WIN32)
-	sw_glob_scenarios(list_swap_scenario "automation/engine/rhiswap/*.scenario.xml")
+	sw_glob_scenarios(list_swap_scenario "automation/engine/rhi_swap/*.scenario.xml")
 	sw_add_serial_scenarios(Scenario.engine.rhiswap 600 SCENARIOS ${list_swap_scenario})
 	# 음성 시나리오: 일부러 지는 판정을 본다. 종료 코드는 보지 않고 실패 이유 글(실행기가 로그 · 표준 출력에 남긴다)이 나와야 통과다(언리얼 AddExpectedError 자리).
 	# 이유 글이 없으면(다른 까닭으로 졌다 · 통과했다) 진다. 창 최소화가 OS 에 달려 Windows 만 돈다.
-	sw_register_scenarios("dev/automation/engine/negative/capturewindowminimized.scenario.xml")
+	sw_register_scenarios("dev/automation/engine/negative/capture_window_minimized.scenario.xml")
 	sw_add_app_test(Scenario.engine.negative.capturewindowminimized LABEL hostgpu TIMEOUT 300
-		ARGS -scenario=dev/automation/engine/negative/capturewindowminimized.scenario.xml
+		ARGS -scenario=dev/automation/engine/negative/capture_window_minimized.scenario.xml
 		PROPERTIES RUN_SERIAL TRUE SKIP_RETURN_CODE ${SW_EXIT_CODE_Skipped} PASS_REGULAR_EXPRESSION "<CaptureWindow> #[0-9]+: the window is not in front")
 endif()
 

@@ -102,7 +102,7 @@ SW_TEST_CASE( ScenarioGoldensTest, EveryChainBackendHasGoldens )
     SW_REQUIRE_TRUE( AutomationGoldenUtil::mountFixtureDomain() );
     SW_EXPECT_TRUE( Util::validateFolder( "dev/automation/engine", listTag ) );
     (void)Util::validateFolder( "dev/automation/engine/editor", listTag );
-    (void)Util::validateFolder( "dev/automation/engine/rhiswap", listTag );
+    (void)Util::validateFolder( "dev/automation/engine/rhi_swap", listTag );
     (void)Util::validateFolder( "dev/automation/engine/render", listTag );
     bool bGameScenario = false; // 묶음마다 시나리오가 있지는 않지만 게임 전체로는 하나 이상 있어야 한다
     for ( const string& gameFolder : test::listGameAutomationFolders( engine::getSubsystem<AssetPaths>().getRootFolderPath(), {} ) )

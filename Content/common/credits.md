@@ -81,7 +81,7 @@
   본에 붙은 무기 · 투구 · 망토 `parts/*.mesh` · 클립 표 `<이름>.animset.xml`)를 만든다. 파일 이름은 원본의 `kaykit_` 접두어를 뗀 것이다. 원본 GLB 에 든 아틀라스
   텍스처(`knight_texture` · `rogue_texture` · `skeleton_texture`)는 `raw/common/textures/kaykit_knight.png` · `kaykit_rogue.png` · `kaykit_skeleton.png` 로 꺼냈다(바이트 그대로). CC0 는 표기 의무가 없지만 고마움을 적어 둡니다 — Kay Lousberg.
 - Poly Haven 은 모든 에셋이 CC0 다(<https://polyhaven.com/license> — "Our assets are all licensed as CC0, which is effectively Public Domain"). 원본 바이너리(JPG · bin)는 Git LFS 에 둔다(`.gitattributes`).
-  모델은 `App --import-models` 가 `models/polyhaven/<에셋>.mesh` 와 PBR 머티리얼 `models/polyhaven/<에셋>/materials/*.material`(견본 `engine/materials/pbrmaterial.material`)을 만든다. CC0 는 표기 의무가 없지만 고마움을 적어 둡니다 — Poly Haven 과 위 만든 이들.
+  모델은 `App --import-models` 가 `models/polyhaven/<에셋>.mesh` 와 PBR 머티리얼 `models/polyhaven/<에셋>/materials/*.material`(견본 `engine/materials/pbr_material.material`)을 만든다. CC0 는 표기 의무가 없지만 고마움을 적어 둡니다 — Poly Haven 과 위 만든 이들.
 - Kenney Space Kit 원본 glb(`raw/common/models/kenney/space_kit/` — 유닛 · 건물 16 개)는 내려받은 그대로다(UniGLTF 출력이라 씬 루트로 자식 노드를 적어 glTF 2.0 을 어기지만, 임포터가 맨 위 조상으로 바꿔 읽고 경고한다). 모델 노드마다 키트 배치용 오프셋 (2, 0, 1.5) 이 들어 있어, 임포트 규칙
   (`Config/Editor/ModelImportConfig.json` 의 `StarSkirmish_KitLayoutOffset`, `translation: [-2, 0, -1.5]`)이 그것을 지워 모델 원점(바닥 가운데)이 엔진 원점에 온다. 경계 상자 중심(`recenter: xz`)은 발전기 · 결정 · 포탑처럼
   모양이 치우친 모델을 최대 6 cm 옮기므로 쓰지 않는다. 텍스처가 없고 색은 키트 머티리얼 색을 정점 색으로 굽는다(게임은 주인 색을 곱한다).

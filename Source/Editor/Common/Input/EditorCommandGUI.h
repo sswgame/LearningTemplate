@@ -61,7 +61,7 @@ namespace sw::editor
         static bool drawToolbarButton( string_view commandID );
         /**
          * @brief 명령 하나를 아이콘 + 이름표가 있는 단추로 그립니다(빈 상태의 다음 할 일 · 대화 상자). 동작 · 툴팁 · 표식은 `drawToolbarButton` 과 같습니다.
-         * @details 도구줄의 상자 없는 아이콘은 빈 패널 한가운데서 단추로 읽히지 않는다(uiaudit — Ability Debugger 의 Play).
+         * @details 도구줄의 상자 없는 아이콘은 빈 패널 한가운데서 단추로 읽히지 않는다(ui_audit — Ability Debugger 의 Play).
          */
         static bool drawCommandButton( string_view commandID );
     };

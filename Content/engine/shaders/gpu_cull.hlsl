@@ -74,7 +74,7 @@ SW_DECLARE_CBUFFER( CullParams, SW_SLOT_COMPUTE_CB )
 
 // 행 번호(viewIndex)는 커널이 그룹의 y 로 정해 도우미마다 인자로 넘기고, 도우미는 그 번호로 상수 버퍼에서 필요한 칸만 읽는다.
 // 행 구조체를 변수에 통째로 복사하지 않는다. 정적 전역에 복사했을 때 DX12 의 되돌리기 커널이 둘째 행부터 첫 행의 구간을 읽어
-// 그 행의 개수가 0 으로 돌아가지 않았다(gpumessages 의 가시 목록 넘침, vk · dx11 · gl 은 맞게 돌았다).
+// 그 행의 개수가 0 으로 돌아가지 않았다(gpu_messages 의 가시 목록 넘침, vk · dx11 · gl 은 맞게 돌았다).
 
 /** @brief 행 번호가 표 안이면 true 입니다. 그룹 수를 행 수보다 크게 낸 디스패치의 남는 그룹은 false 다. */
 bool isViewInRange( uint viewIndex )

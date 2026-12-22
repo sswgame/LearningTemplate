@@ -6,6 +6,6 @@
 	<_properties>
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />
-		<item assetPath="game/textures/abilityarena/dungeon_colormap.dds" name="_albedoMap" />
+		<item assetPath="game/textures/ability_arena/dungeon_colormap.dds" name="_albedoMap" />
 	</_properties>
 </MaterialDef>

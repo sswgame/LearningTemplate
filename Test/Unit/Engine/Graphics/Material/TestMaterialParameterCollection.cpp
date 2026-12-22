@@ -84,7 +84,7 @@ SW_TEST_CASE( MaterialParameterCollectionTest, ReplaceValuesFollowsTheReloadedFi
 
 /**
  * @brief [MaterialParameterCollectionTest] 게임 인스턴스 경계의 되돌리기는 런타임 값을 마지막으로 읽은 파일 값으로 돌리고 그 수를 낸다. 바뀐 것이 없으면 세대가 그대로다
- * @details 변이: 되돌리지 않으면 다음 인스턴스의 '전' 사진이 앞 인스턴스의 '후' 값으로 그려진다(matparamcollection 두 번 이어). 다시 읽은 파일이 정본이라 되돌릴 값도 따라간다.
+ * @details 변이: 되돌리지 않으면 다음 인스턴스의 '전' 사진이 앞 인스턴스의 '후' 값으로 그려진다(mat_param_collection 두 번 이어). 다시 읽은 파일이 정본이라 되돌릴 값도 따라간다.
  */
 SW_TEST_CASE( MaterialParameterCollectionTest, RestoreFileValuesUndoesRuntimeEdits )
 {

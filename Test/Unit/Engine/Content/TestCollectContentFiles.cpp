@@ -36,7 +36,7 @@ SW_TEST_CASE( CollectContentFilesTest, DomainlessFolderListsEveryDomain )
     bool bCommon = false;
     for ( const AssetID& id : listID )
     {
-        bEngine = bEngine || id.view() == "materials/defaultmaterial.material";
+        bEngine = bEngine || id.view() == "materials/default_material.material";
         bCommon = bCommon || id.view() == "materials/blaster_palette.material";
     }
     SW_EXPECT_TRUE( bEngine );

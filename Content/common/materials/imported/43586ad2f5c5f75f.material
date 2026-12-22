@@ -7,7 +7,7 @@
 		<item defaultValue="0.822727" name="_roughness" />
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />
-		<item assetPath="common/textures/quaternius/hair/t_hair_2_basecolor.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/hair/t_hair_2_base_color.dds" name="_albedoMap" />
 		<item assetPath="common/textures/quaternius/characters/t_hair_2_normal.dds" name="_normalMap" />
 	</_properties>
 </MaterialDef>

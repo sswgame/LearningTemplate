@@ -106,7 +106,7 @@ SW_TEST_CASE( MountedDiskDomainTest, AssetEntryRefusesOSPathsInEveryContentSourc
     const test::ScopedContentSource contentSource{ *pPacks, pPacks->getContentSource() }; // 고르는 것은 아래 고리가 한다
     AssetPaths&               paths = engine::getSubsystem<AssetPaths>();
 
-    const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/maps/editortest.scene.xml" );
+    const AbsolutePath insideRoot  = AssetPaths::joinContentPath( paths.getRootFolderPath(), "dev/maps/editor_test.scene.xml" );
     const AbsolutePath outsideRoot = domain.makeDiskPath( "outside.txt" );
     SW_REQUIRE_TRUE( FileUtil::exists( insideRoot ) );
     SW_REQUIRE_TRUE( FileUtil::writeFile( outsideRoot, "OUTSIDE" ).has_value() );
@@ -191,7 +191,7 @@ SW_TEST_CASE( MountedDiskDomainTest, CookSessionOverlaysTheCookedFolder )
 {
     AssetPaths&        paths      = engine::getSubsystem<AssetPaths>();
     const AbsolutePath cooked     = sw::test::makeScratchPath( "cookedoverlay" );
-    const string       sourceID   = "dev/maps/editortest.scene.xml";
+    const string       sourceID   = "dev/maps/editor_test.scene.xml";
     const string       cookedID   = "dev/maps/editortest.scene.overlaytest.bin";
     const AbsolutePath sourceDisk = AssetPaths::joinContentPath( paths.getRootFolderPath(), sourceID );
     SW_REQUIRE_TRUE( FileUtil::exists( sourceDisk ) );

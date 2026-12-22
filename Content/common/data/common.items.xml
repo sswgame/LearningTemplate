@@ -29,13 +29,13 @@
   <Item id="heels_high" name="High Heels" category="Armor" slot="Feet" visual="heels_high" tags="Cloth"/>
   <Item id="boots_low" name="Low Boots" category="Armor" slot="Feet" visual="boots_low" tags="Cloth"/>
   <Item id="helmet_knight_tinted" _base="helmet_knight" name="Knight Helmet (Tintable)" visual="helmet_knight_tinted"/>
-  <!-- 겹치는 소모품 — 인벤토리 · 상점 시연(game/hub maps/inventorydemo)의 겹치기 · 나누기 · 사용. 외형이 없다(장비가 아니다). -->
+  <!-- 겹치는 소모품 — 인벤토리 · 상점 시연(game/hub maps/inventory_demo)의 겹치기 · 나누기 · 사용. 외형이 없다(장비가 아니다). -->
   <Item id="potion_health" name="Health Potion" description="Restores a little health." category="Consumable" maxStack="10" weight="0.5" value="20" useEffect="Heal"/>
   <!-- 탄 — 무기 표(*.weapons.xml)의 ammo 가 가리킨다(배틀로얄 미니게임의 바닥 · 보급 상자). 외형이 없다. -->
   <Item id="ammo_light" name="Light Ammo" category="Ammo" maxStack="60" weight="0.1"/>
   <Item id="ammo_shell" name="Shotgun Shells" category="Ammo" maxStack="30" weight="0.2"/>
   <Item id="ammo_rifle" name="Rifle Ammo" category="Ammo" maxStack="90" weight="0.1"/>
-  <!-- 잠긴 문을 여는 도구(game/hub minigames/coopscavenger 의 터미널). 외형이 없다. -->
+  <!-- 잠긴 문을 여는 도구(game/hub minigames/coop_scavenger 의 터미널). 외형이 없다. -->
   <Item id="lockpick" name="Lockpick" category="Tool" weight="0.2" value="10"/>
   <!-- 채집 · 낚시가 주는 재료(game/hub maps/outdoors). 외형이 없다. -->
   <Item id="wood_log" name="Wood Log" category="Material" maxStack="20" weight="2"/>
@@ -69,13 +69,13 @@
   <Item id="duster" name="Duster Coat" category="Armor"><WesternClothing warmth="5"/></Item>
   <Item id="bandana" name="Bandana" category="Armor"><WesternClothing warmth="1" mask="true"/></Item>
   <Item id="rifle" name="Hunting Rifle" category="Weapon"><WesternHuntWeapon sizes="Medium,Large"/></Item>
-  <!-- 카트 경기 미니게임(game/hub data/kartracing/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 *.projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
+  <!-- 카트 경기 미니게임(game/hub data/kart_racing/circuit.kartitems.xml 의 순위별 뽑기 표)의 아이템. 쓰는 법 · 맞은 뒤 반응은 <KartItem> 조각, 운동은 *.projectiles.xml 의 kart_* 탄이다. 외형이 없다. -->
   <Item id="banana" name="Banana" category="KartItem"><KartItem kind="Banana" projectile="kart_banana" spin="1" hitSpeedScale="0.5"/></Item>
   <Item id="green" name="Green Shell" category="KartItem"><KartItem kind="GreenShell" projectile="kart_green" spin="1"/></Item>
   <Item id="red" name="Red Shell" category="KartItem"><KartItem kind="RedShell" projectile="kart_red" spin="1.2"/></Item>
   <Item id="booster" name="Booster" category="KartItem"><KartItem kind="Booster" boost="1.5"/></Item>
   <Item id="shield" name="Shield" category="KartItem"><KartItem kind="Shield" shield="6"/></Item>
-  <!-- 파티 아레나 미니게임(game/hub data/partyarena/trampoline.partyitems.xml 의 나오는 표)의 아이템. 효과 이름은 <PartyItem> 조각, 수치는 <Stats> 다. 외형이 없다. -->
+  <!-- 파티 아레나 미니게임(game/hub data/party_arena/trampoline.partyitems.xml 의 나오는 표)의 아이템. 효과 이름은 <PartyItem> 조각, 수치는 <Stats> 다. 외형이 없다. -->
   <Item id="spring" name="Spring" category="PartyItem"><PartyItem effect="SuperBounce"/></Item>
   <Item id="anvil" name="Anvil" category="PartyItem"><Stats duration="6" knockbackTaken="0.5" knockbackDealt="1.5"/><PartyItem effect="Heavy"/></Item>
   <Item id="bubble" name="Bubble" category="PartyItem"><PartyItem effect="Shield"/></Item>

@@ -21,7 +21,7 @@ namespace sw
 {
     /**
      * @class NavCrowdSpawnerComponent
-     * @brief 떠돌이 에이전트 N 개를 이 오브젝트 둘레의 집 상자에 세웁니다(내비 부하 시나리오 `load/navcrowd`).
+     * @brief 떠돌이 에이전트 N 개를 이 오브젝트 둘레의 집 상자에 세웁니다(내비 부하 시나리오 `load/nav_crowd`).
      */
     REFLECT()
     class NavCrowdSpawnerComponent : public Component

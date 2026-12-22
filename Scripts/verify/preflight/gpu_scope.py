@@ -63,7 +63,7 @@ def list_item_scenarios(item: CtestItem, map_net_test: Mapping[str, Sequence[str
 
 
 def list_command_assets(item: CtestItem) -> set[str]:
-    """명령줄 값(`-이름=값`)의 글 — Content 경로면 그 에셋을 연다(`-gv_firstScene=game/…/editortest.scene.xml`)."""
+    """명령줄 값(`-이름=값`)의 글 — Content 경로면 그 에셋을 연다(`-gv_firstScene=game/…/editor_test.scene.xml`)."""
     return {part.partition("=")[2].lower() for part in item.command if "=" in part}
 
 

@@ -1,12 +1,12 @@
 SWMODELIMPORT 0
 < raw/dev/models
-eda6c840d6f90ec3 6db1e1a207d41d3f avatarsample_d.vrm
-@ raw/dev/models/avatarsample_d.clips.json
+eda6c840d6f90ec3 824b23ab1c22cf7a avatar_sample_d.vrm
+@ raw/dev/models/avatar_sample_d.clips.json
 2ab707e9b973cd12 afdf31f75fc7269d barrel.gltf
 @ raw/dev/models/barrel.clips.json
 7416b30586eebee3 4c92fe518841d36f brick_wall.gltf
 @ raw/dev/models/brick_wall.clips.json
 12ec896469d5ca0b 87311e2e2f07b7e7 crate_medium.glb
 @ raw/dev/models/crate_medium.clips.json
-82e39e2cfa42b13a 10171475605f5149 testhead.gltf
-@ raw/dev/models/testhead.clips.json
+82e39e2cfa42b13a 8a365b14db3f53fd test_head.gltf
+@ raw/dev/models/test_head.clips.json

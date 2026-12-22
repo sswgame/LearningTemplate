@@ -2,7 +2,7 @@
   "rules": [
     {
       "name": "StarSkirmish_KayKitSpaceBase",
-      "filter": { "includePatterns": ["raw/game/models/starskirmish/kaykit_space/**"] }
+      "filter": { "includePatterns": ["raw/game/models/star_skirmish/kaykit_space/**"] }
     },
     {
       "name": "StarSkirmish_KitLayoutOffset",
@@ -11,7 +11,7 @@
     },
     {
       "name": "Shooter_KayKitDungeon",
-      "filter": { "includePatterns": ["raw/game/models/shooter3d/kaykit_dungeon/**"] },
+      "filter": { "includePatterns": ["raw/game/models/shooter_3d/kaykit_dungeon/**"] },
       "importMaterials": false
     },
     {
@@ -25,14 +25,14 @@
     },
     {
       "name": "Quaternius_NatureTrees",
-      "filter": { "includePatterns": ["raw/common/models/quaternius/nature/commontree_*", "raw/common/models/quaternius/nature/pine_*"] },
+      "filter": { "includePatterns": ["raw/common/models/quaternius/nature/common_tree_*", "raw/common/models/quaternius/nature/pine_*"] },
       "impostor": { "framesPerAxis": 8, "frameResolution": 128 }
     },
     {
       "name": "Quaternius_Characters",
       "filter": {
         "includePatterns": ["raw/common/models/quaternius/**"],
-        "excludePatterns": ["raw/common/models/quaternius/nature/commontree_*", "raw/common/models/quaternius/nature/pine_*"]
+        "excludePatterns": ["raw/common/models/quaternius/nature/common_tree_*", "raw/common/models/quaternius/nature/pine_*"]
       },
       "animationCodec": "acl",
       "animationSampleRate": 30,

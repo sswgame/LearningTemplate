@@ -31,8 +31,8 @@
 
 namespace sw
 {
-    // 에디터 확장 CameraPresets 의 글(엔진 현지화 폴더의 `editorplugins/camerapresets/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginCameraPresetsText, "engine/localization/editorplugins/camerapresets/camerapresets.locproject.xml" );
+    // 에디터 확장 CameraPresets 의 글(엔진 현지화 폴더의 `editor_plugins/camera_presets/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_LOCALIZATION_PROJECT( EditorPluginCameraPresetsText, "engine/localization/editor_plugins/camera_presets/camera_presets.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
@@ -129,7 +129,7 @@ namespace sw::editor
                 formatTruncated( label, "%#  [%#]", preset._id.c_str(), getEnumName( preset._view._mode ) );
                 if ( EditorWidgets::drawSelectable( { label.c_str(), bSelected } ) )
                     _model.selectPreset( index );
-                EditorAutomationMarks::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camerapresets)
+                EditorAutomationMarks::recordFormat( "camerapreset.row.%#", preset._id.c_str() ); // 시나리오가 행을 고른다(editor/camera_presets)
             }
         }
 

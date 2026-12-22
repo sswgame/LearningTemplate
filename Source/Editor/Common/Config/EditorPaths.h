@@ -40,7 +40,7 @@ namespace sw::editor
         /** @brief 에디터 팩(`constant::path::kEditorPack`) 안의 글꼴 폴더 이름입니다. */
         static constexpr const utf8* kFontsFolderName = "fonts";
         /** @brief 에디터 팩의 `fonts/` 안에 있는 아이콘 폰트 파일 이름입니다(`EditorDefaultAssets::_iconGlyphTable` 과 짝). */
-        static constexpr const utf8* kIconFontFileName = "sweditoricons.ttf";
+        static constexpr const utf8* kIconFontFileName = "sw_editor_icons.ttf";
 
         /**
          * @brief 에셋 폴더 id(`game/maps/hub` · `editor/theme`)의 디스크 폴더를 반환합니다. 폴더가 없으면 빈 문자열입니다.

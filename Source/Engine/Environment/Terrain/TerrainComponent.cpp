@@ -308,7 +308,7 @@ namespace sw
     void TerrainComponent::onWorldTransformUpdated()
     {
         SceneComponent::onWorldTransformUpdated();
-        // 원점이 실제로 옮겨 갔을 때만 다시 읽는다. 로드 직후 첫 월드 갱신은 같은 자리를 알린다(지형 전체를 다시 읽으면 waterplay Debug 600 ms).
+        // 원점이 실제로 옮겨 갔을 때만 다시 읽는다. 로드 직후 첫 월드 갱신은 같은 자리를 알린다(지형 전체를 다시 읽으면 water_play Debug 600 ms).
         if ( _heightfield.isValid() && getWorldPosition() != _heightfield.getOrigin() )
             _bOriginDirty.store( true, std::memory_order_relaxed );
     }

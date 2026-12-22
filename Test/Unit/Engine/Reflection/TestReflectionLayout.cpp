@@ -487,7 +487,7 @@ SW_TEST_CASE( ReflectionBitfieldTest, BitfieldGetSetValue )
 
 /**
  * @brief [ReflectionBitfieldTest] 비트필드 깃발 칸을 수(0/1)로 읽는다 — 자동화 감시 값 `Object.Property` 가 쓰는 길
- * @details 비트필드는 값 주소가 없어 `readNumber` 로는 못 읽는다(meleeduel 의 `ExplosiveBarrelComponent._bExploded` 가 그렇게 졌다).
+ * @details 비트필드는 값 주소가 없어 `readNumber` 로는 못 읽는다(melee_duel 의 `ExplosiveBarrelComponent._bExploded` 가 그렇게 졌다).
  */
 SW_TEST_CASE( ReflectionBitfieldTest, BitfieldReadsAsObjectNumber )
 {

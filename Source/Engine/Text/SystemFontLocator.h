@@ -18,7 +18,7 @@ namespace sw
      * @brief 용도별 글꼴 파일 이름 후보의 정본 한 벌입니다(앞의 것부터 `SystemFontLocator` 가 찾는다. 에디터 ImGui 글꼴과 Wayland 스플래시 글이 함께 읽는다).
      * @details OS 가 싣는 파일 이름은 조절 값이 아니라 플랫폼 사실이라 코드 표다. 한 목록에 Windows · 리눅스 이름을 함께 두며 없는 OS 의 이름은 찾지 못해 건너뛴다.
      *          내보내지 않는 헤더 전용 형식이다(`SW_API` 클래스 안의 인라인 정적 배열은 DLL 경계에서 주소가 갈린다). 후보가 바뀌면 여기 한 곳만 고친다.
-     *          글꼴 패밀리 단위 대체 사슬은 `fontcatalog.xml` 의 몫이고 이 표와 다른 일이다(패밀리 → 플랫폼별 파일).
+     *          글꼴 패밀리 단위 대체 사슬은 `font_catalog.xml` 의 몫이고 이 표와 다른 일이다(패밀리 → 플랫폼별 파일).
      */
     struct SystemFontCandidates
     {

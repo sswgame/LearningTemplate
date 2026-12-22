@@ -10,7 +10,7 @@ Windows 의 하드웨어 GPU 테스트와 함께 돌려도 된다. 체인은 저
   --gpu software         (어느 명령 앞에든) 시나리오를 WSL GPU(dzn Vulkan · d3d12 GL, 기본) 대신 소프트웨어(lavapipe · llvmpipe)로 돌린다
   build                  본 저장소 HEAD 를 클론으로 옮겨 Linux-Release 를 짓고 임포트 결과를 복사한다
   chain [--record] 이름… Scenario.<이름> 체인을 돌리고 진 단계와 까닭을 낸다(--record 는 .linux 골든 기록)
-  stages [--record] 묶음… 쉼표로 이은 단계 묶음을 부분 체인으로 돌린다(예: focusloss,graphaddnode — 게임 단계는 에셋 경로로)
+  stages [--record] 묶음… 쉼표로 이은 단계 묶음을 부분 체인으로 돌린다(예: focus_loss,graph_add_node — 게임 단계는 에셋 경로로)
   bisect 단계 [체인]     체인에서만 지는 단계의 앞 단계를 이분 탐색한다(체인 기본값 editor, 먼저 chain 을 돌려 로그가 있어야 한다)
   report [체인]          마지막 체인 보고(부모 보고 JSON)에서 진 단계와 까닭을 다시 낸다
   rerun [체인]           마지막 체인 보고에서 진 단계를 혼자 → 앞을 붙여 → 이분 탐색으로 다시 돈다(scenario_bisect --rerun-failed 와 같은 함수)
@@ -66,7 +66,7 @@ LOGS = f'{RELEASE}/Testing/Logs'
 VERIFY_LOGS = f'{CLONE}/build/VerifyLogs'  # 단위 · 서버 · 새니타이저 · 퍼저 로그 — /tmp 는 WSL 이 쉬면 지워져 진 까닭을 잃는다
 XVFB_ROOT = f'{HOME}/lt-deps/xvfb/root'
 FONT_DIR = f'{HOME}/.local/share/fonts'
-FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/fonts/fontcatalog.xml)
+FONT_FILE = 'LiberationSans-Regular.ttf'  # 카탈로그가 찾는 Linux 글꼴(Content/engine/fonts/font_catalog.xml)
 XVFB_DEBS = ('git-lfs xvfb xserver-common x11-xkb-utils xkb-data libxfont2 libfontenc1 libunwind8 libxkbfile1 libxtst6 libgl1 libgl1-mesa-dri '
              'libtirpc3t64 libxshmfence1 libpixman-1-0 libxcvt0 libglvnd0 libgbm1 libepoxy0 libxau6 libxdmcp6').split()
 SCREEN = '2560x1440x24'  # 체인의 큰 창이 화면 안에 들어오고, 실제 포인터가 창 밖 가운데에 머문다
@@ -291,7 +291,7 @@ def sync_clone():
     """클론을 refs/linux-verify 로 옮긴다. 옮기지 못하면 옛 빌드를 돌리지 않고 멈춘다."""
     # WSL 안에서 바로 부르면 이 체크아웃이 곧 원본이다(워크트리는 Windows 에서 불러야 공통 git 폴더를 안다 — run_in_wsl).
     source = os.environ.get(GIT_SOURCE_ENV) or WSL_REPO
-    # reset 은 추적 안 된 파일을 남긴다 — 커밋하지 않은 옛 기록 골든(.linux.ppm)이 남아 판정 기준이 됐다(geometrystage 가 옛 마젠타 판과 견줘 졌다).
+    # reset 은 추적 안 된 파일을 남긴다 — 커밋하지 않은 옛 기록 골든(.linux.ppm)이 남아 판정 기준이 됐다(geometry_stage 가 옛 마젠타 판과 견줘 졌다).
     # 무시 목록 밖의 추적 안 된 파일을 지워 클론을 커밋 그대로 둔다(임포트 결과 · 빌드는 무시 목록이라 남는다). 기록한 골든은 build 전에 goldens 로 옮긴다.
     clone = pathlib.Path(CLONE)
     run_git_or_raise(['fetch', '-q', source, 'refs/linux-verify'], cwd=clone)
@@ -438,7 +438,7 @@ def run_chain(run, name, record, display):
         if record:
             command.append(app_arguments.flag('scenario-update-golden'))
         started = time.time()
-        # 출력은 파일로 남긴다 — 행 감시 · 종료 감시는 stderr 에만 까닭을 적는다. 버리면 "exit 12, 보고 없음" 만 남았다(Linux editor.selftests).
+        # 출력은 파일로 남긴다 — 행 감시 · 종료 감시는 stderr 에만 까닭을 적는다. 버리면 "exit 12, 보고 없음" 만 남았다(Linux editor.self_tests).
         console_path = f'{VERIFY_LOGS}/lt.chain.{name}.out'
         result = run_process(command, cwd=pathlib.Path(f'{RELEASE}/Bin'), environment=env, log=pathlib.Path(console_path), timeout_seconds=read_script_time_limit('_linuxChainSeconds'))
         output = io.StringIO()
@@ -494,7 +494,7 @@ def run_chains(run, names, record):
 
 def run_stage_set(names, env, log_name, record=False, extra=(), report=None):
     """단계 이름 묶음을 부분 체인으로 돌린다. 건너뜀 · 실패가 있어도 끝까지 간다 - 없으면 뒤 단계가 돌지 않아 통과로 착각한다."""
-    # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: dev/automation/testbed/gpumessages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
+    # 이름은 에디터 단계, `/` 가 든 것은 에셋 경로 그대로(게임 단계 — 예: dev/automation/testbed/gpu_messages.scenario.xml). 에디터는 에디터 단계만 있을 때 켠다.
     stage_paths = [n if '/' in n else f'dev/automation/engine/editor/{n}.scenario.xml' for n in names]
     editor = [app_arguments.flag('EnableEditor')] if all('/' not in n for n in names) else []
     command = app_arguments.make_stage_run_command(['./App', *editor, app_arguments.flag('unattended')], stage_paths, 'vk', report=report, log_file=f'{log_name}.log')

@@ -143,7 +143,7 @@ namespace sw
                 string_view _attribute;
             };
             // `CaptureEditorUI` 는 그림이 렌더러에서 나온다고 적은 것(`everyBackend`)만이다 — 마젠타는 문턱을 적지 않아도 늘 0 으로 보고, 패널 · 글자 화면은 백엔드 하나에서 보면 된다
-            // (UI 렌더러는 백엔드가 같이 쓰는 하나이고 `uicapture` 가 모든 백엔드에서 본다). 예전에는 마젠타 문턱을 적은 캡처가 이 뜻을 겸해, 기본값과 같은 "0" 을 베껴 적은 화면 40 개가 네 번씩 돌았다.
+            // (UI 렌더러는 백엔드가 같이 쓰는 하나이고 `ui_capture` 가 모든 백엔드에서 본다). 예전에는 마젠타 문턱을 적은 캡처가 이 뜻을 겸해, 기본값과 같은 "0" 을 베껴 적은 화면 40 개가 네 번씩 돌았다.
             static constexpr BackendEvaluationStep kArrBackendEvaluationStep[] = {
                 {       "ExpectImage",             {}},
                 {"ExpectImagesDiffer",             {}},

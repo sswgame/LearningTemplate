@@ -39,7 +39,7 @@ class VerifyHistoryTest(unittest.TestCase):
                                          "A\tTest/Unit/Engine/Foo/Snapshots/FooTest.case.greeting.txt\nM\tSource/Engine/NoTests/X.cpp\n"
                                          "A\tTest/Unit/Game/Framework/Kits/Feature/Inv/TestInv.cpp\n"
                                          "A\tContent_Dev/automation/g/new.scenario.xml\nM\tTest/Integration/Scenario/Fixtures/golden/dev/automation/g/game.g.old.view.shot.dx12.ppm\n"
-                                         "M\tContent_Dev/automation/engine/rhiswap/x.scenario.xml\nA\tContent_Dev/automation/g/sequence/pair.1.scenario.xml\n")
+                                         "M\tContent_Dev/automation/engine/rhi_swap/x.scenario.xml\nA\tContent_Dev/automation/g/sequence/pair.1.scenario.xml\n")
         assert [changed.status for changed in list_changed].count("A") == 5 and all(changed.path != "Source/Gone.cpp" for changed in list_changed), "지운 파일은 돌 것이 없다"
         # 옮기기(R100) · 옮기며 고치기(R087) · 복사(C100)는 새 경로의 바뀐 것이다 — 새것이면 새 시나리오의 결정성 실행에 든다
         list_moved = parse_name_status("R100\tContent_Dev/automation/old/a.scenario.xml\tContent_Dev/automation/new/a.scenario.xml\n"
@@ -87,7 +87,7 @@ class VerifyHistoryTest(unittest.TestCase):
             meta.write_text('{\n    "scenario": "dev/automation/g/gone.scenario.xml"\n}\n', encoding="utf-8")
             with self.assertRaises(GoldenMetaError, msg="메타가 가리키는 시나리오가 없다(옮겼는데 메타가 따라가지 않았다)"):
                 find_golden_scenario(root, golden)
-        assert sorted(map_scenario) == ["dev/automation/engine/rhiswap/x.scenario.xml", "dev/automation/g/new.scenario.xml", "dev/automation/g/old.view.scenario.xml",
+        assert sorted(map_scenario) == ["dev/automation/engine/rhi_swap/x.scenario.xml", "dev/automation/g/new.scenario.xml", "dev/automation/g/old.view.scenario.xml",
                                         "dev/automation/g/sequence/pair.1.scenario.xml"], map_scenario
 
         def read_no_text(path: str) -> str:
@@ -146,12 +146,12 @@ class VerifyHistoryTest(unittest.TestCase):
         assert [run.item for run in list_whole] == ["UnitTests"] and read_value(list_whole[0].command, "test-source") is None, "명령줄 한도를 넘으면 좁히지 않는다"
 
         list_scenario_run, list_batch, list_row = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if "old.view" not in key},
-                                                                     Path("B"), Path("O"), lambda path: "w-x", map_manual={"dev/automation/engine/rhiswap/x.scenario.xml": "까닭"})
-        _, _, list_lost_row = make_scenario_runs(list_item, {"dev/automation/engine/rhiswap/x.scenario.xml": map_scenario["dev/automation/engine/rhiswap/x.scenario.xml"]},
+                                                                     Path("B"), Path("O"), lambda path: "w-x", map_manual={"dev/automation/engine/rhi_swap/x.scenario.xml": "까닭"})
+        _, _, list_lost_row = make_scenario_runs(list_item, {"dev/automation/engine/rhi_swap/x.scenario.xml": map_scenario["dev/automation/engine/rhi_swap/x.scenario.xml"]},
                                                  Path("B"), Path("O"), lambda path: "w-x")
         assert [row.kind for row in list_lost_row] == ["NotRun"], "어느 항목도 띄우지 않는 시나리오는 실패다"
         net_item = CtestItem("Net.x", ("py",), "", 30)
-        list_net_run, _, list_net_row = make_scenario_runs([net_item], {key: map_scenario["dev/automation/engine/rhiswap/x.scenario.xml"] for key in ("a.scenario.xml", "b.scenario.xml")},
+        list_net_run, _, list_net_row = make_scenario_runs([net_item], {key: map_scenario["dev/automation/engine/rhi_swap/x.scenario.xml"] for key in ("a.scenario.xml", "b.scenario.xml")},
                                                            Path("B"), Path("O"), lambda path: "w-x", map_net={"a.scenario.xml": "Net.x", "b.scenario.xml": "Net.x"})
         assert [run.item for run in list_net_run] == ["Net.x"] and not list_net_row, "여러 프로세스 항목은 한 번만 돈다"
         # 음성 시나리오: ctest 가 실패 이유 글(PASS_REGULAR_EXPRESSION)로 판정한다. 묶음으로 돌면 보고의 "Failed" 를 실패로 적는다
@@ -162,7 +162,7 @@ class VerifyHistoryTest(unittest.TestCase):
         list_negative_item = parse_ctest_items(negative_shown)
         assert [item.evaluated_by_output for item in list_negative_item] == [True, True] and not list_item[0].evaluated_by_output, "출력 판정 · 반대 판정을 읽는다"
         list_negative_run, list_negative_batch, list_negative_row = make_scenario_runs(
-            list_negative_item, {key: map_scenario["dev/automation/engine/rhiswap/x.scenario.xml"] for key in ("dev/automation/engine/negative/n.scenario.xml", "dev/automation/engine/negative/w.scenario.xml")},
+            list_negative_item, {key: map_scenario["dev/automation/engine/rhi_swap/x.scenario.xml"] for key in ("dev/automation/engine/negative/n.scenario.xml", "dev/automation/engine/negative/w.scenario.xml")},
             Path("B"), Path("O"), lambda path: "w-x")
         assert not list_negative_batch and not list_negative_row, "출력 판정 항목은 묶지 않는다"
         assert [run.command for run in list_negative_run] == [["ctest", "-R", "^Scenario\\.n$", "--output-on-failure"], ["ctest", "-R", "^Scenario\\.w$", "--output-on-failure"]], list_negative_run
@@ -174,7 +174,7 @@ class VerifyHistoryTest(unittest.TestCase):
         assert "-scenario-record-missing-golden" in command and read_value(command, "scenario-report") == str(new_batch.folder / "report.json"), command
         assert any(run.command[0] == "ctest" and "^Scenario\\.g\\.sequence\\.pair$" in run.command and run.timeout_seconds == 600 for run in list_scenario_run), "쌍은 ctest 항목 그대로"
         assert new_batch.timeout_seconds == SINGLE_SCENARIO_TIMEOUT_SECONDS, "체인에서 꺼낸 하나"
-        assert [row.item for row in list_row] == ["dev/automation/engine/rhiswap/x.scenario.xml"] and list_row[0].kind == "", "까닭이 적힌 것은 실패가 아니다"
+        assert [row.item for row in list_row] == ["dev/automation/engine/rhi_swap/x.scenario.xml"] and list_row[0].kind == "", "까닭이 적힌 것은 실패가 아니다"
         chain_item = next(item for item in list_item if "dev/automation/g/new.scenario.xml" in (read_value(item.command, "scenario") or "").split(","))
         quarantined = {chain_item.name: QuarantineEntry(chain_item.name, "흔들림", datetime.date(2099, 1, 1))}
         list_scenario_run_q, list_batch_q, list_row_q = make_scenario_runs(list_item, {key: value for key, value in map_scenario.items() if key == "dev/automation/g/new.scenario.xml"},
@@ -185,7 +185,7 @@ class VerifyHistoryTest(unittest.TestCase):
             return {"name": "s", "backend": backend, "result": result, "startedAtUnixMs": 1, "failureKind": kind, "step": step, "reason": reason}
         premise = fold_scenario_failures([make_report(backend, "Failed", "Assertion", "#3", "PiP equal") for backend in ("dx11", "dx12", "vk", "gl")])
         assert premise == [("Assertion", "PiP equal", "전제")], premise
-        # 모든 백엔드가 건너뛴 새 시나리오는 통과가 아니다(needsModule 이 꺼진 모듈 — editor.netsequence 가 "통과" 로 적혔다)
+        # 모든 백엔드가 건너뛴 새 시나리오는 통과가 아니다(needsModule 이 꺼진 모듈 — editor.net_sequence 가 "통과" 로 적혔다)
         skipped_rows = fold_scenario_rows("s", "새것", "b", {"dx12": {"result": "Skipped", "reason": "needsModule: X is not loaded"}, "vk": {"result": "Skipped", "reason": "needsModule: X is not loaded"}})
         assert [row.kind for row in skipped_rows] == ["NotRun"], skipped_rows
         partial_rows = fold_scenario_rows("s", "새것", "b", {"dx12": {"result": "Passed"}, "gl": {"result": "Skipped", "reason": "no GL"}})
@@ -201,7 +201,7 @@ class VerifyHistoryTest(unittest.TestCase):
                  "stages": [{"path": "p/p.scenario.xml", "name": "p"}]}])), encoding="utf-8")
             [passed_run] = read_parent_report(passed_parent)
             assert passed_run.stages[0].report is not None and passed_run.stages[0].report["result"] == "Passed", passed_run
-        # dx11 만 건너뜀 보고를 내고 나머지가 보고 없이 죽으면 NotRun 이 아니라 백엔드마다 Crash 다(passvisibility · vfxgpumeshslots).
+        # dx11 만 건너뜀 보고를 내고 나머지가 보고 없이 죽으면 NotRun 이 아니라 백엔드마다 Crash 다(pass_visibility · vfx_gpu_mesh_slots).
         # 백엔드 · 단계 목록은 부모 보고에서 읽는다(read_parent_report) — changed · 이력 쌓기 · 다시 돌기가 같은 함수다.
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)

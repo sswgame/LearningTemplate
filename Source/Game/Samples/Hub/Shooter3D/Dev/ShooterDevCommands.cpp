@@ -189,7 +189,7 @@ namespace sw
 
             /**
              * @brief `cheat.shooter.aim <object|enemy> [height]` — 슈터 플레이어를 이름 붙은 오브젝트의 자리(주 씬 컴포넌트, 위로 height m)로, `enemy` 면 가장 가까운 적의 가슴으로 돌립니다.
-             * @details 정해진 벽 · 바닥 · 몸을 쏘는 시나리오의 손이다(`shooter3d_hitdecals`). 겨눌 것이 없으면 그 까닭이 답이고 돌리지 않는다.
+             * @details 정해진 벽 · 바닥 · 몸을 쏘는 시나리오의 손이다(`shooter_3d_hit_decals`). 겨눌 것이 없으면 그 까닭이 답이고 돌리지 않는다.
              */
             static DevCommandResult runAim( const vector<string>& listArgument )
             {

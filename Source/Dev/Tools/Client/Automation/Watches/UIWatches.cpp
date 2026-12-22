@@ -274,7 +274,7 @@ namespace sw
             /**
              * @brief 지금 UI 뷰포트의 칸 하나(멤버 포인터 사슬 @p kPath)를 읽는 감시 값입니다. 초기화 전이면 false 입니다.
              * @details `UI.SafeInsetTop` · `UI.SafeInsetBottom`(안전 영역 위 · 아래, 노치 · 시스템 바가 SafeZonePanel 에 닿는지), `UI.ViewportWidth` · `UI.ViewportHeight`(회전 · 크기 변경 뒤 배치가 따라왔는지),
-             *          `UI.TouchTargetSize`(손가락 조작의 가장 작은 상자, 데이터 `uiscale.xml`)가 쓴다. 모두 UI 단위다.
+             *          `UI.TouchTargetSize`(손가락 조작의 가장 작은 상자, 데이터 `ui_scale.xml`)가 쓴다. 모두 UI 단위다.
              */
             template <auto... kPath>
             [[nodiscard]] static bool tryGetViewportValue( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -394,7 +394,7 @@ namespace sw
                          Simulation );
     SW_AUTOMATION_WATCH( uiViewportHeight, "UI.ViewportHeight", "UI viewport height in UI units (follows resize and rotation)", (&UIWatchesInternal::tryGetViewportValue<&UIViewport::_size, &float2::_y>),
                          Simulation );
-    SW_AUTOMATION_WATCH( uiTouchTargetSize, "UI.TouchTargetSize", "Smallest touch target in UI units (uiscale.xml _minTouchTargetSize)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_touchTargetSize>,
+    SW_AUTOMATION_WATCH( uiTouchTargetSize, "UI.TouchTargetSize", "Smallest touch target in UI units (ui_scale.xml _minTouchTargetSize)", &UIWatchesInternal::tryGetViewportValue<&UIViewport::_touchTargetSize>,
                          Simulation );
     SW_AUTOMATION_WATCH( uiDeferredGlyphs, "UI.DeferredGlyphs", "Glyphs the last UI paint left for the next frame because the glyph raster budget ran out (0: all text is drawn)",
                          &UIWatchesInternal::tryGetDeferredGlyphs, Render );

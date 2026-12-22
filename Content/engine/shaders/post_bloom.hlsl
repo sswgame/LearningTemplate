@@ -74,7 +74,7 @@ float4 PSMain( PSInput input ) SW_RETURN_SEMANTIC( SV_TARGET )
     float2 texel = g_SourceTexel.xy;
     float3 color = PassTexture::sampleSourcePoint( input._uv ).rgb;
     #if defined( SW_POST_FXAA )
-    // 단계 파이프라인(forwardpipelinestaged.xml)의 FXAA 자리 — 합친 체인(post_chain.hlsl)처럼 원본을 읽는 첫 단계라 블룸 앞이다. 렌즈는 뒤의 톤맵 패스가 한다.
+    // 단계 파이프라인(forward_pipeline_staged.xml)의 FXAA 자리 — 합친 체인(post_chain.hlsl)처럼 원본을 읽는 첫 단계라 블룸 앞이다. 렌즈는 뒤의 톤맵 패스가 한다.
     // shortcut: 자동 노출 EV 는 톤맵 패스 앞에서야 걸려 여기서는 0 이다. 자동 노출을 켠 카메라는 합친 판과 FXAA 문턱이 조금 다르다. 단계 판으로 그런 장면을 견줄 때 노출 측정을 이 패스 앞으로 옮긴다.
     SW_BRANCH if ( ( g_Flags & SW_PASS_FLAG_FXAA ) != 0u )
     {

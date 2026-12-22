@@ -157,7 +157,7 @@ namespace sw::editor
 
             /**
              * @brief ImGui 이름표(`"Name###id"`)의 보이는 부분이 있으면 칸 앞(왼쪽)에 흐린 이름표로 그립니다. 앞서 건 다음 항목 폭은 칸에 그대로 남깁니다.
-             * @details ImGui 는 보이는 이름표를 칸 오른쪽에 붙여 "Client [v] Target Empty [v] Game" 처럼 이름이 다음 칸의 것으로 읽혔다(uiaudit — Packaging).
+             * @details ImGui 는 보이는 이름표를 칸 오른쪽에 붙여 "Client [v] Target Empty [v] Game" 처럼 이름이 다음 칸의 것으로 읽혔다(ui_audit — Packaging).
              *          글 칸 위젯이 이것으로 이름표를 앞으로 옮기므로 부르는 쪽 열아홉 곳을 고치지 않는다(언리얼 · 유니티 · Godot 모두 이름표는 왼쪽).
              */
             static void drawLeadingLabel( const utf8* pLabel )
@@ -327,7 +327,7 @@ namespace sw::editor
         const EditorIDScope labelID( pLabel );
 
         // 라벨 열은 열 API(`ImGui::Columns`, 낡은 API) 대신 고정 폭 들여쓰기로 둔다 — 열은 끌 수 있는 경계를 그려, 경계가 값 칸 위에 놓이면
-        // 값을 끄는 입력이 열 크기를 바꿨다(editor.inspectorundoscale 의 끌기가 값을 쓰지 못했다). 라벨 폭만 필요하니 열이 할 일이 없다.
+        // 값을 끄는 입력이 열 크기를 바꿨다(editor.inspector_undo_scale 의 끌기가 값을 쓰지 못했다). 라벨 폭만 필요하니 열이 할 일이 없다.
         const float32 valueStartX = ImGui::GetCursorPosX() + labelWidth.toImGui();
         ImGui::AlignTextToFramePadding();
         ImGui::TextUnformatted( pLabel );
@@ -709,7 +709,7 @@ namespace sw::editor
         const float32 columnWidth = SW_THEME_METRIC( "Layout", "PropertyLabelWidth" ) * EditorThemeUtil::getDPIScale(); // 예전 고정 120px 은 DPI 를 몰랐다
         const utf8*   pText       = pLabel != nullptr ? pLabel : "";
         ImGui::AlignTextToFramePadding();
-        // 라벨은 열 폭 안에서 말줄임으로 자른다 — 길면 입력 칸 위에 겹쳐 그려졌다(uiaudit). 잘렸을 때만 전체 라벨을 툴팁에 더한다.
+        // 라벨은 열 폭 안에서 말줄임으로 자른다 — 길면 입력 칸 위에 겹쳐 그려졌다(ui_audit). 잘렸을 때만 전체 라벨을 툴팁에 더한다.
         const float32 labelWidth = columnWidth - ImGui::GetStyle().ItemSpacing.x;
         const ImVec2  textSize   = ImGui::CalcTextSize( pText );
         const bool    bClipped   = textSize.x > labelWidth;

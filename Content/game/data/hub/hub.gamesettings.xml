@@ -4,7 +4,7 @@
   <!-- 엔진이 읽는 칸(PackEngineSettings) — 창 제목 · 렌더 기능 요구 · 사용자 설정과 텔레메트리 스키마 · UI 규칙 -->
   <!-- 덮어쓰기 층 game/layers/hub/zones: 엔진 표면 종류 표에 지역 프로필(빙판 · 바다 · 용암 · 가시덩굴)을 얹는다 — 프로필이 이 게임의 이펙트를 부른다. -->
   <!-- UI 규칙(_uiScaleSettings · _uiThemes · _uiOptionsMenu)은 필수 칸이라 엔진 판 파일을 그대로 적는다. -->
-  <!-- _uiPauseMenu: 적으면 Esc · 패드 Start 가 그 일시정지 메뉴를 연다(런타임 UI 시나리오 frontend · pausemenu) -->
+  <!-- _uiPauseMenu: 적으면 Esc · 패드 Start 가 그 일시정지 메뉴를 연다(런타임 UI 시나리오 frontend · pause_menu) -->
   <!-- 컷씬 입력 레이어가 이동을 막는 동안에도 메뉴 · 옵션이 열리는지 automation/cutscenetrigger 가 본다. -->
   <!-- 사용자 설정 스키마(키 바인딩)는 미니게임들의 몫을 한 파일에 모은다(settings/hub.settings.xml). -->
   <!-- _listRequiredRenderFeature: 탄 맞음이 DBuffer 데칼(탄흔 · 피)을 세운다. 파이프라인 파일은 플랫폼의 계열(EngineConfig _listRenderPipeline)에서 이 기능을 받는 첫 파일이다(데스크톱 forwardprepass, Android forwardmobileprepass). 언리얼 r.DBuffer · 유니티 URP DBuffer 데칼 Renderer Feature 자리다. -->
@@ -20,7 +20,7 @@
     <_listAssetLayer>
       <item>game/layers/hub/zones</item>
       <!-- 표면 반응(사격장이 쓰던 층 — 표면 종류의 반응 표에 발걸음 소리 이벤트 한 칸과 탄 맞음 줄을 얹는다) -->
-      <item>game/layers/shooter3d/surfacereactions</item>
+      <item>game/layers/shooter_3d/surface_reactions</item>
     </_listAssetLayer>
   </Engine>
   <startMap>guid:57d6125ff94a46bfb947271e54e65b52</startMap>
@@ -33,7 +33,7 @@
   <!-- 장르 키트 시연(maps/kitdemo_*)의 입력 — 걷기 축 · 시연 액션(docs/agents/DataInheritance.md "입력 맵 묶음" 절). 다른 씬은 이 액션을 묻지 않는다. -->
   <inputMap path="guid:9388b05f69f96a839b1b3c45255de35d"/>
   <inputMap path="guid:3de8648c2f5e58acc80ac4165db01947"/>
-  <!-- 타일 걸음 마을 미니게임(minigames/pixeltown)의 말 걸기 — 공통 상호작용 액션 Interact 에 Space 를 더한다(Interaction 레이어라 시연 점프 Space 와 겹치지 않는다). -->
+  <!-- 타일 걸음 마을 미니게임(minigames/pixel_town)의 말 걸기 — 공통 상호작용 액션 Interact 에 Space 를 더한다(Interaction 레이어라 시연 점프 Space 와 겹치지 않는다). -->
   <inputMap path="guid:e3d45bed337e154204cf24b626a3481b"/>
   <inputMap path="guid:571a8d2965e699bc57a96a8e7be01bd4"/>
   <!-- 몸 이동(점프 · 달리기) — 서부 평원의 질주와 야외 활동 장소(maps/outdoors)의 점프가 함께 쓴다. Traversal 레이어라 시연 점프(Gameplay) · 상호작용(Interaction)의 Space 와 겹치지 않는다. -->
@@ -42,61 +42,61 @@
   <inputMap path="guid:3540b4e29d394c97aa8bd78a7959cc72"/>
   <!-- 서부 평원(maps/prairie · 마을 maps/hub)의 조작 — 휘파람 · 행동 · 들기와 말의 질주(공통 Sprint). -->
   <inputMap path="guid:48766c9ec15ed0d52c1c17547ef58206"/>
-  <!-- 허브 농장 미니게임(minigames/harvestvalley) — 현황(Status)은 공통 메뉴, 농사 키는 꺼진 레이어 Farming(미니게임이 켠다). -->
+  <!-- 허브 농장 미니게임(minigames/harvest_valley) — 현황(Status)은 공통 메뉴, 농사 키는 꺼진 레이어 Farming(미니게임이 켠다). -->
   <inputMap path="guid:06c8634f2342d055ce8367ab05a04cf1"/>
   <inputMap path="guid:4bf0eeada78fa960bf149d76f64924c3"/>
-  <!-- 초원 마을 미니게임(minigames/meadowvillage)의 대화 — 꺼진 레이어 CreatureTown(미니게임이 켠다) -->
+  <!-- 초원 마을 미니게임(minigames/meadow_village)의 대화 — 꺼진 레이어 CreatureTown(미니게임이 켠다) -->
   <inputMap path="guid:07503c87cd4e494eaac958a0995da095"/>
-  <!-- 복셀 광산 미니게임(minigames/voxelcraft) — 달리기 · 시선은 공통, 부수기 · 놓기 · 핫바는 Voxel 레이어(미니게임이 켠다) -->
+  <!-- 복셀 광산 미니게임(minigames/voxel_craft) — 달리기 · 시선은 공통, 부수기 · 놓기 · 핫바는 Voxel 레이어(미니게임이 켠다) -->
   <inputMap path="guid:1abeeec10d6bebf4200fea820d7eab36"/>
   <inputMap path="guid:bb1d2a4d11a76f92b88d1fc819943a1c"/>
-  <!-- 도시 건설 미니게임(minigames/frontiertown)의 빨리 감기 — 제 레이어(FastForward)라 시연 점프 · 말 걸기의 Space 와 겹치지 않는다. -->
+  <!-- 도시 건설 미니게임(minigames/frontier_town)의 빨리 감기 — 제 레이어(FastForward)라 시연 점프 · 말 걸기의 Space 와 겹치지 않는다. -->
   <inputMap path="guid:dbf00c6192e2e9a4276a25eb6df84427"/>
-  <!-- RTS 매치 미니게임(minigames/starskirmish) — 확대 · 이동 · 속도는 공통, 고르기 · 명령 · 부대는 Skirmish 레이어(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). -->
+  <!-- RTS 매치 미니게임(minigames/star_skirmish) — 확대 · 이동 · 속도는 공통, 고르기 · 명령 · 부대는 Skirmish 레이어(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). -->
   <inputMap path="guid:7c0b760a7298e015942786e642d03eaa"/>
   <inputMap path="guid:81403123e7b7787d7f8e69b8ec08209c"/>
   <inputMap path="guid:c8fd0b4facf3656e888ac4df13a1c625"/>
   <inputMap path="guid:3edf4481128b17ccbe8e542bbaae84d9"/>
-  <!-- 나일 도시 미니게임(minigames/nilecity)의 짓기 · 도구 · 자동 계획 — 꺼진 레이어 Nile(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). 확대 · 이동 · 현황 · 속도는 위 RTS 매치와 같은 공통 파일. -->
+  <!-- 나일 도시 미니게임(minigames/nile_city)의 짓기 · 도구 · 자동 계획 — 꺼진 레이어 Nile(미니게임이 켜고, 켜진 동안 패드 가상 커서도 켜진다). 확대 · 이동 · 현황 · 속도는 위 RTS 매치와 같은 공통 파일. -->
   <inputMap path="guid:c3b4f331a76d76f13f2af9360fe458f8"/>
   <!-- 액션 어드벤처 미니게임(minigames/velmora) — 걷기는 공통 Move, 공격 · 대시 · 쓰기는 꺼진 레이어 Velmora(미니게임이 켠다). -->
   <inputMap path="guid:9c01afe3c83ced813d5406130766ff69"/>
-  <!-- 테마파크 미니게임(minigames/themepark) — 내려다보는 카메라는 공통(위 RTS 매치와 같은 파일), 공원 액션은 ThemePark 레이어(미니게임이 켠다) -->
+  <!-- 테마파크 미니게임(minigames/theme_park) — 내려다보는 카메라는 공통(위 RTS 매치와 같은 파일), 공원 액션은 ThemePark 레이어(미니게임이 켠다) -->
   <inputMap path="guid:90459f4d2a06cb7fd14602588d38a6f1"/>
-  <!-- 아레나 미니게임(minigames/abilityarena)의 근접 · 화염구 · 회복 · 대시 — 꺼진 레이어 Arena(미니게임이 켠다). -->
+  <!-- 아레나 미니게임(minigames/ability_arena)의 근접 · 화염구 · 회복 · 대시 — 꺼진 레이어 Arena(미니게임이 켠다). -->
   <inputMap path="guid:56d8ba33b0251ecefba47b522bc2ede2"/>
-  <!-- 사격장 미니게임(minigames/shooter3d)의 사격 · 재장전 · 무기 고르기 · 시점 — 꺼진 레이어 Shooter(미니게임이 켠다). 시점 확대 · 궤도는 공통. -->
+  <!-- 사격장 미니게임(minigames/shooter_3d)의 사격 · 재장전 · 무기 고르기 · 시점 — 꺼진 레이어 Shooter(미니게임이 켠다). 시점 확대 · 궤도는 공통. -->
   <inputMap path="guid:90222917d5e41d211f7ff9b71a32827f"/>
   <inputMap path="guid:35a96724b302fdec07899de72055b030"/>
   <!-- 메트로배니아 미니게임(minigames/metroidvania)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:4a40a26d405a4aa082ed206870ebc8f2"/>
-  <!-- 기체 대전 미니게임(minigames/mecharena)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
+  <!-- 기체 대전 미니게임(minigames/mech_arena)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:55135b13066d49b9a4d05a40fd908339"/>
-  <!-- 배틀로얄 미니게임(minigames/battleroyale)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
+  <!-- 배틀로얄 미니게임(minigames/battle_royale)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:40265e9564804dfaae65f2cec96b5da7"/>
   <!-- 격투 미니게임(minigames/fighting)의 입력 — 꺼진 레이어(미니게임이 켠다). 걷기는 공통. -->
   <inputMap path="guid:a532fcce7ad94928aa79c69800493497"/>
-  <!-- 비대칭 공포 미니게임(minigames/asymmetrichorror)의 쓰기 — 꺼진 레이어 AsymmetricHorror(미니게임이 켠다). 로컬 사용자 둘이 같은 액션을 자기 장치로 읽는다. -->
+  <!-- 비대칭 공포 미니게임(minigames/asymmetric_horror)의 쓰기 — 꺼진 레이어 AsymmetricHorror(미니게임이 켠다). 로컬 사용자 둘이 같은 액션을 자기 장치로 읽는다. -->
   <inputMap path="guid:8b1179647f9f4f86b7276529aee4c9a5"/>
-  <!-- 협동 수집 공포 미니게임(minigames/coopscavenger)의 쓰기 · 레버 — 꺼진 레이어 CoopScavenger(미니게임이 켠다). 로컬 사용자 둘이 같은 액션을 자기 장치로 읽는다. -->
+  <!-- 협동 수집 공포 미니게임(minigames/coop_scavenger)의 쓰기 · 레버 — 꺼진 레이어 CoopScavenger(미니게임이 켠다). 로컬 사용자 둘이 같은 액션을 자기 장치로 읽는다. -->
   <inputMap path="guid:9654fa8fe5534610b5c9c237e9b164a9"/>
-  <!-- 유령 사냥 미니게임(minigames/ghosthunt)의 손전등 · 스트로브 · 청소기 · 쓰기 — 꺼진 레이어 GhostHunt(미니게임이 켠다). -->
+  <!-- 유령 사냥 미니게임(minigames/ghost_hunt)의 손전등 · 스트로브 · 청소기 · 쓰기 — 꺼진 레이어 GhostHunt(미니게임이 켠다). -->
   <inputMap path="guid:4c6a99ae12634acab278511a6f4b1ced"/>
-  <!-- 생존 공포 미니게임(minigames/survivalhorror)의 쓰기 · 손전등 · 회복 — 꺼진 레이어 SurvivalHorror(미니게임이 켠다). -->
+  <!-- 생존 공포 미니게임(minigames/survival_horror)의 쓰기 · 손전등 · 회복 — 꺼진 레이어 SurvivalHorror(미니게임이 켠다). -->
   <inputMap path="guid:06384c0b8fad442da831256abbfdc9f0"/>
-  <!-- 카트 경기(minigames/kartracing) · 파티 아레나(minigames/partyarena) · 리듬(minigames/rhythm) · 덱 전투(minigames/cardgame) · 정복(minigames/sidescrollconquest) — 저마다 꺼진 레이어(미니게임이 켠다). -->
+  <!-- 카트 경기(minigames/kart_racing) · 파티 아레나(minigames/party_arena) · 리듬(minigames/rhythm) · 덱 전투(minigames/card_game) · 정복(minigames/side_scroll_conquest) — 저마다 꺼진 레이어(미니게임이 켠다). -->
   <inputMap path="guid:ceea64493b28511537e77f90ef617a8e"/>
   <inputMap path="guid:04e0bcaa0255f99487fe4328b1c7f252"/>
   <inputMap path="guid:066b7d32a258421655a850e0ee1f8278"/>
   <inputMap path="guid:a607d92ed9fdaceaa9ca710f14b866f8"/>
   <inputMap path="guid:ba9e21a841a2866ff3441acabb29b13e"/>
-  <!-- 등불 길 미니게임(minigames/classicjrpg)의 공격 · 주문 · 방어 · 도망 · 쉬기 — 꺼진 레이어 JRPG(미니게임이 켠다). -->
+  <!-- 등불 길 미니게임(minigames/classic_jrpg)의 공격 · 주문 · 방어 · 도망 · 쉬기 — 꺼진 레이어 JRPG(미니게임이 켠다). -->
   <inputMap path="guid:ba657f7694adfc4d129184809dde6004"/>
-  <!-- 풀밭 수집 미니게임(minigames/monstercollector)의 기술 · 볼 · 교체 · 도망 · 쉬기 — 꺼진 레이어 MonsterCollector(미니게임이 켠다). -->
+  <!-- 풀밭 수집 미니게임(minigames/monster_collector)의 기술 · 볼 · 교체 · 도망 · 쉬기 — 꺼진 레이어 MonsterCollector(미니게임이 켠다). -->
   <inputMap path="guid:5bfe2f55557d33d4fdb5d045bfdbf6c3"/>
-  <!-- 늪지 사냥 미니게임(minigames/monsterhuntrpg)의 공격 · 회피 · 표식 · 오일 · 물약 · 조사 — 꺼진 레이어 MonsterHunt(미니게임이 켠다). -->
+  <!-- 늪지 사냥 미니게임(minigames/monster_hunt_rpg)의 공격 · 회피 · 표식 · 오일 · 물약 · 조사 — 꺼진 레이어 MonsterHunt(미니게임이 켠다). -->
   <inputMap path="guid:c21f2c53456fa858465fd54daa39e5e2"/>
-  <!-- 항구 식당 미니게임(minigames/restaurantsim)의 사기 · 가격 · 열기 — 꺼진 레이어 Restaurant(미니게임이 켠다). -->
+  <!-- 항구 식당 미니게임(minigames/restaurant_sim)의 사기 · 가격 · 열기 — 꺼진 레이어 Restaurant(미니게임이 켠다). -->
   <inputMap path="guid:6daddf826b0f060c7432f01d06267673"/>
   <!-- 온라인 세션(OnlineSessionSubsystem) — 연결은 게임이 connect 로 연다(접속하지 않으면 혼자 하는 허브다). 서버 설정은 Config/Server/Online/Hub.json.
        onlineHubServerID 는 매치(minigames/shooter3d_match)를 마친 클라이언트가 돌아올 허브 서버의 접속 티켓 이름이다.

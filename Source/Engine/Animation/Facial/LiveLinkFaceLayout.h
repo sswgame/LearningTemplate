@@ -3,7 +3,7 @@
  * @brief Live Link Face(iOS · ARKit 얼굴 추적) UDP 패킷을 읽어 얼굴 리그의 표정 채널로 내는 쪽입니다 — 패킷 배치 표 · 리그별 채널 연결 표 · 패킷 해석 · 실시간 입력.
  * @details 패킷은 언리얼 `FArchive` 직렬화를 빅 엔디언으로 쓴 것이다: 판 번호(uint8) · 장치 id(FString) · 주체 이름(FString) · 프레임 시각(int32 프레임,
  *          float 서브프레임, int32 분자, int32 분모) · 채널 수(uint8) · 채널 값(float × 수). FString 은 int32 길이(끝 널 포함) 뒤 ANSI 바이트다.
- *          채널의 순서와 판 번호는 데이터(배치 표, 엔진 기본 `engine/animation/livelinkface.xml`, 연결 표가 고른다)가 기준이다. 앱 판이 바뀌면 데이터를 고친다.
+ *          채널의 순서와 판 번호는 데이터(배치 표, 엔진 기본 `engine/animation/live_link_face.xml`, 연결 표가 고른다)가 기준이다. 앱 판이 바뀌면 데이터를 고친다.
  *          다른 판의 패킷은 오류다.
  *          실제 장치로는 확인하지 않았다(합성 패킷 테스트만). 언리얼 Live Link Face · ARKit `ARFaceAnchor.blendShapes` 에 해당한다.
  */
@@ -27,7 +27,7 @@ namespace sw
     class ValidationContext;
     /**
      * @struct LiveLinkFaceLayout
-     * @brief 패킷의 판 번호와 채널 순서입니다(데이터, 엔진 기본은 `engine/animation/livelinkface.xml` — 연결 표의 `_layoutPath` 가 가리킨다).
+     * @brief 패킷의 판 번호와 채널 순서입니다(데이터, 엔진 기본은 `engine/animation/live_link_face.xml` — 연결 표의 `_layoutPath` 가 가리킨다).
      */
     REFLECT()
     struct SW_API LiveLinkFaceLayout : public ReflectedXMLAsset<LiveLinkFaceLayout>
@@ -35,7 +35,7 @@ namespace sw
         REFLECT_BODY();
 
         /** @brief 이 데이터 종류입니다(표에 올리지 않는다 — 카탈로그 편집기의 표가 아니다). 접미사가 없어 타입 있는 참조는 경로 규칙으로 가른다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "LiveLinkFaceLayout", AssetPathRule{ {}, {}, "/livelinkface.xml" }, {} );
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "LiveLinkFaceLayout", AssetPathRule{ {}, {}, "/live_link_face.xml" }, {} );
 
         PROPERTY( Min = 0, Max = 255, Tooltip = "Packet version byte this layout reads (other versions are rejected)" )
         int32 _packetVersion{ 0 };
@@ -97,7 +97,7 @@ namespace sw
         /** @brief 이 에셋 종류입니다(등록은 `LiveLinkFaceLayout.cpp` 의 `SW_ASSET_TYPE`). */
         static constexpr AssetTypeDef kAssetType{ "LiveLinkFaceMapping", kArrAssetSuffix, static_cast<uint32>( SW_COUNT_OF( kArrAssetSuffix ) ), {}, 0, {} };
 
-        PROPERTY( Tooltip = "Packet layout this mapping reads (LiveLinkFaceLayout, e.g. engine/animation/livelinkface.xml) - required" )
+        PROPERTY( Tooltip = "Packet layout this mapping reads (LiveLinkFaceLayout, e.g. engine/animation/live_link_face.xml) - required" )
         AssetRef<LiveLinkFaceLayout> _layoutPath;
         PROPERTY( Tooltip = "Expressions and the packet channels that drive them" )
         vector<LiveLinkFaceExpression> _listExpression;

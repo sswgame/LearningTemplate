@@ -1104,43 +1104,43 @@
       },
       "files": [
         {
-          "name": "death_screams/alien/sfx_deathscream_alien1.ogg",
+          "name": "death_screams/alien/sfx_death_scream_alien1.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Alien/sfx_deathscream_alien1.wav",
           "source_sha256": "c0b1dc56047812dbc389b06126b744709180c52bcdf690800f40edbee99f01ad",
           "sha256": "165e52529187656c9e38eaa1d78190a4a1dc9fdacf6be6cd6e2062d298283022"
         },
         {
-          "name": "death_screams/alien/sfx_deathscream_alien2.ogg",
+          "name": "death_screams/alien/sfx_death_scream_alien2.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Alien/sfx_deathscream_alien2.wav",
           "source_sha256": "6bdcc474bf2aad646e50f771bcc86b41c59dcff38d6173d397335e8fc15ef857",
           "sha256": "85e17c3176aaa6c7e6f6d29a6fc231a348956ec3e9f012a2b041022650e1b2a0"
         },
         {
-          "name": "death_screams/alien/sfx_deathscream_alien3.ogg",
+          "name": "death_screams/alien/sfx_death_scream_alien3.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Alien/sfx_deathscream_alien3.wav",
           "source_sha256": "7a562eb90caef2484b65214445d81b11ba579fd0148127c73d888bb7685e0062",
           "sha256": "6bc455f61766e5abcc361ef2a2c56353342e7d79f1f5dab334dff3b3bc9b129c"
         },
         {
-          "name": "death_screams/human/sfx_deathscream_human1.ogg",
+          "name": "death_screams/human/sfx_death_scream_human1.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Human/sfx_deathscream_human1.wav",
           "source_sha256": "d5518f1e04056397278731aed053576e6cff83738b86de9bb99df01778981d8b",
           "sha256": "0831f3744d60c8303a32f2ca7ec86b72be449517e05b28fe8b7bac4d8a763346"
         },
         {
-          "name": "death_screams/human/sfx_deathscream_human2.ogg",
+          "name": "death_screams/human/sfx_death_scream_human2.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Human/sfx_deathscream_human2.wav",
           "source_sha256": "65818407a84b5999da7de7e8cce1faaed6585e4c0eb9d0b296e6d931733b18f1",
           "sha256": "73d7ed46b5e4b55fe70b2ad681600b43e94ceb4bbed5a7620bdd31aa0e45ddd7"
         },
         {
-          "name": "death_screams/human/sfx_deathscream_human3.ogg",
+          "name": "death_screams/human/sfx_death_scream_human3.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Human/sfx_deathscream_human3.wav",
           "source_sha256": "c1ff655b577bc4b48384148910f262c8372c911ebfbeec3df6a9e6944c346339",
           "sha256": "bc266dbcdb8aec7be87149d6d21d77fa4187007eca951e3fc58636e7c8a64051"
         },
         {
-          "name": "death_screams/human/sfx_deathscream_human4.ogg",
+          "name": "death_screams/human/sfx_death_scream_human4.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Death Screams/Human/sfx_deathscream_human4.wav",
           "source_sha256": "937a3e54f89ea36809b21fc47ce4efba490abd0049f3cec08cb40b75973dee80",
           "sha256": "ab2df6fa9061dcf26db253db236529550c242c6b52044888bda5872f0fd53ba5"
@@ -1284,109 +1284,109 @@
           "sha256": "2ce74430fb1d36280cb146cdaf3446e5c3fe90cedebf6586fb8a0a3818852f00"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup1.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up1.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup1.wav",
           "source_sha256": "ded83f9452006571efa231e3be8a0a0cc9c48d4b316df204417e02c0e54c538b",
           "sha256": "09a8148bdf6bb40c140553dab7098cef8ffdd8b34c14efe4f02022a53ca62d37"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup10.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up10.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup10.wav",
           "source_sha256": "c558f38e4b6c39a4948b2b8a5659294a7dc62bbd34e75b1243799309f38b1a07",
           "sha256": "a47fd268b59ab3768d99c37a1cadacd0d049ee7f3c6695a70d4209b1a5316339"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup11.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up11.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup11.wav",
           "source_sha256": "4f927db8f6648bb5594798aacc26fafdff031526e617011d0aa2d832594a61dc",
           "sha256": "767bf51b0c9d535de2c63c9ed1f927b617f3d6bf2a2d3058d5466878f669c002"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup12.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up12.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup12.wav",
           "source_sha256": "dbdfd1627bf9b9021916eba0b949e660217f98aee06ead551b76d8865cb7abdf",
           "sha256": "40671254feae864674f1f4a24b28ce80f2d74b18c95fecbfab37d672549a09ee"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup13.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up13.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup13.wav",
           "source_sha256": "1b9ae042852ab549a82aaf660806f63b03bf05dcde84450572624cedc67e87a6",
           "sha256": "7b2bd5da2abc1da4f8ce6a5a8d847eefc53d1a5320a9b7616cc12b8464849f49"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup14.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up14.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup14.wav",
           "source_sha256": "f09bd7d41ec8b34c13a63d0b1294ab8f8c7c57128ab430747489fc7809661b9e",
           "sha256": "4ef6c2da1870d037805193fc495be3c672e70dff25e1ba405a0f4bda8c9f49c1"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup15.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up15.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup15.wav",
           "source_sha256": "433d39eeb8c0a97c7e8d674885da6abfc6f0c40952b9d2bf235568ff2cac0383",
           "sha256": "6bdfa183f1f56115fe83b94164c8512e7ed5acfc91a7210cbe1501d30893424a"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup16.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up16.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup16.wav",
           "source_sha256": "2780e2f9b436fea9528eba103480972d10b81669551c638b6f7a1772e913e77b",
           "sha256": "cc4d530caa1fe4cadd5e3bec07bf83dfe3f9d1e4dbd8c3066917167bc62b2979"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup17.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up17.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup17.wav",
           "source_sha256": "6da5d9fec8949546f0cceaf1be4fdc4c1adc80bdf2aa375d32acefa44f4c997e",
           "sha256": "5c39bd1174ba48c922d91a7e973b16544ced58d791acd5c8298d20342c3d52e4"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup18.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up18.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup18.wav",
           "source_sha256": "ecca2965069fa96babf2f8e5124855976843f0275e652adbb9cea3cf3ecb0a55",
           "sha256": "0d475b2fa8d3c860ae42d73eb8fe92158b96f323baf1889d67692dea77cf9f55"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup2.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up2.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup2.wav",
           "source_sha256": "14e1dff8518ff2e9de8e03c7971a98d30812b012ae54cd24456bb1f682b04708",
           "sha256": "3188f1fcf317d57a5257f04736c69d6a531916d83937aa1639293a322c38793b"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup3.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up3.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup3.wav",
           "source_sha256": "ba1231c9791ae933faffb1d01899c5d205a234e0e25e8c28653588431a7f3014",
           "sha256": "41bc8e594e51ae2b07b486062631dac468a85b179e19598a07c053b7b80e795f"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup4.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up4.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup4.wav",
           "source_sha256": "50011dea630c05d56ce5415ad3ffe41924a089ee701337705adff1ae3cfbeb38",
           "sha256": "e5a04e051acaf7735d41bed08d4dd4167446d7cf6832c97fedc554aae862cb67"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup5.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up5.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup5.wav",
           "source_sha256": "51f0aacc4429a58f0bf4a497237b6fb063502eea9b25cb84304c14916d25c13b",
           "sha256": "8c7d8c9c373bfcd3643cb99c2ed35614cb192d2c7a484478c714c8eb893aa69e"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup6.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up6.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup6.wav",
           "source_sha256": "5633b54fccf3e573032548876a1e6c06d374731e6370bae162bd81263f59ebb6",
           "sha256": "63bb28d05c7cbaa11012d35d61a21718064287f78989da642dcd94c99e7614bc"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup7.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up7.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup7.wav",
           "source_sha256": "09830a5f4d2ee511613451aeee2d40eeb5bde46330df82550957b7ef9aea0321",
           "sha256": "8803cb517714ead55b0a5c50a7ac9c954df1c5226f8b211fe35fab10e426581c"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup8.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up8.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup8.wav",
           "source_sha256": "8d3fbcacc162719fb18404a22c2e205c0ef73a84cc604aec9efc88129c8e6a64",
           "sha256": "1bc86a5df209fa5b8fdb3951cb41ef4260b7d50bca40f0df03aeb8c384be3ef3"
         },
         {
-          "name": "general_sounds/positive_sounds/sfx_sounds_powerup9.ogg",
+          "name": "general_sounds/positive_sounds/sfx_sounds_power_up9.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/General Sounds/Positive Sounds/sfx_sounds_powerup9.wav",
           "source_sha256": "c369ad7680bc8aa93d46b266f39aefc059afd589fff1ccbc5da5ac034688602e",
           "sha256": "aa6ed014d9ac9f4af58eb1c2966719aa94b399939fe87599c1e7369f62909ce0"
@@ -1428,7 +1428,7 @@
           "sha256": "f505d2b435eff13e90d99cbe9271b70885eb55075ae3634967c57b7c3be4e36d"
         },
         {
-          "name": "weapons/grenade_whistles/sfx_wpn_missilelaunch.ogg",
+          "name": "weapons/grenade_whistles/sfx_wpn_missile_launch.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Grenade Whistles/sfx_wpn_missilelaunch.wav",
           "source_sha256": "35c9c654a34f414524e80f18d1cafbc8e0c6b478f7ec51c37cfe94e97df41acd",
           "sha256": "a11c8e7cbe241803e28a42cd299e1c8cd36706a5e81316aae11ea59d60f5efab"
@@ -1464,19 +1464,19 @@
           "sha256": "cede08770eef2499a1539bbf4675bb27694ba97eb46cbb2040f29aad3d577219"
         },
         {
-          "name": "weapons/out_of_ammo/sfx_wpn_noammo1.ogg",
+          "name": "weapons/out_of_ammo/sfx_wpn_no_ammo1.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Out of Ammo/sfx_wpn_noammo1.wav",
           "source_sha256": "2e3403bb976843198f8a2c9b646453bbcc030d32db682d51eddec120fc1b7ae2",
           "sha256": "9df399da1d0cbaebc2c0c174a6e3588e2dc374c1aa417f7553b4bab58e96e9a1"
         },
         {
-          "name": "weapons/out_of_ammo/sfx_wpn_noammo2.ogg",
+          "name": "weapons/out_of_ammo/sfx_wpn_no_ammo2.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Out of Ammo/sfx_wpn_noammo2.wav",
           "source_sha256": "7603e7166ec4808bfc07ef35c6422a9476eff2dbea764543181a5c99373e9226",
           "sha256": "f5011197a0495e1d5f19ecb441ebc18942766e88276c52efbd19904d2b498b3b"
         },
         {
-          "name": "weapons/out_of_ammo/sfx_wpn_noammo3.ogg",
+          "name": "weapons/out_of_ammo/sfx_wpn_no_ammo3.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Out of Ammo/sfx_wpn_noammo3.wav",
           "source_sha256": "fd200835babcdaefb3103947b5d752db1f6ace5410d6df3193b9dbade93d92da",
           "sha256": "5968ca9bce99201ff8a643c08f0d8827d80bc96aa39688c9c85e0f5a33eb0910"
@@ -1506,37 +1506,37 @@
           "sha256": "d4c9324b53d918bf38d1dac2679a4812c1e63a2441f1e74c0d08770b4422c5e0"
         },
         {
-          "name": "weapons/single_shot_sounds/sfx_weapon_singleshot1.ogg",
+          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot1.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot1.wav",
           "source_sha256": "dd4dac63bfd5ee179796ba0171c225f7bf53a9ef083896c263d6f1ef29cea07e",
           "sha256": "5a9f779b7abec8e621fb948aff0cbd725606f482fe3fc952f97fc621b5dccc91"
         },
         {
-          "name": "weapons/single_shot_sounds/sfx_weapon_singleshot2.ogg",
+          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot2.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot2.wav",
           "source_sha256": "70bf43267ba89688019b07ba6ec8fbc210d64add8481810dbb0b7410082a639c",
           "sha256": "78fd58718ec90a8c1c56cdc1bca8167cdc731edadfc5ae7acb0c279538fe708a"
         },
         {
-          "name": "weapons/single_shot_sounds/sfx_weapon_singleshot3.ogg",
+          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot3.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot3.wav",
           "source_sha256": "5500825adc2a65fb3bc8e3f6a597bdef5d09fd7fb1add909497ef596026b7f0c",
           "sha256": "0e728e71cfaa5a8da936835a550d105ed8072f3383b21ef551c042f6cead895b"
         },
         {
-          "name": "weapons/single_shot_sounds/sfx_weapon_singleshot7.ogg",
+          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot7.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot7.wav",
           "source_sha256": "2c3bcfb14afa96de9b3ef19e00ed1237d508fac72394cf9085e7ea61209ae550",
           "sha256": "d91f01a00d922e1508d5ed8929da36d9765ddaae1b85a66837fd2170d45cbca1"
         },
         {
-          "name": "weapons/single_shot_sounds/sfx_weapon_singleshot8.ogg",
+          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot8.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot8.wav",
           "source_sha256": "4d384453229833d8010080db0f883bb744fc93dfc68cbf3fcb5f52862841785d",
           "sha256": "b40f75ee4bab28f9aa05c683cfa231bcc9130606d710700c997b69a55e1eceb9"
         },
         {
-          "name": "weapons/single_shot_sounds/sfx_weapon_singleshot9.ogg",
+          "name": "weapons/single_shot_sounds/sfx_weapon_single_shot9.ogg",
           "member": "The Essential Retro Video Game Sound Effects Collection [512 sounds] By Juhani Junkala/Weapons/Single Shot Sounds/sfx_weapon_singleshot9.wav",
           "source_sha256": "96817463555da0681140bd55025a378f31f33b8a81282875c57a657589047194",
           "sha256": "1b09914d50077b2fe8f60f36b6894523ee58883ad17ffd8fe48553d21c791050"

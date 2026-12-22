@@ -15,13 +15,13 @@
 
 namespace sw
 {
-    // 에디터 확장 MeshModifiers 의 글(엔진 현지화 폴더의 `editorplugins/meshmodifiers/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
-    SW_LOCALIZATION_PROJECT( EditorPluginMeshModifiersText, "engine/localization/editorplugins/meshmodifiers/meshmodifiers.locproject.xml" );
+    // 에디터 확장 MeshModifiers 의 글(엔진 현지화 폴더의 `editor_plugins/mesh_modifiers/`) — 이 모듈이 올라온 동안만 조회 사슬에 든다. 배포 팩에 담지 않는다.
+    SW_LOCALIZATION_PROJECT( EditorPluginMeshModifiersText, "engine/localization/editor_plugins/mesh_modifiers/mesh_modifiers.locproject.xml" );
 } // namespace sw
 
 namespace sw::editor
 {
     SW_EDITOR_PANEL_OPEN_COMMAND( MeshModifiersOpen, "meshmodifiers.openPanel", MeshModifiersPanel );
 
-    SW_EDITOR_COMMAND_INFO( MeshModifiers, "meshmodifiers.commands", "editor/commands/meshmodifiers.commands.xml" ); // 이 모듈 명령의 표시 · 배치
+    SW_EDITOR_COMMAND_INFO( MeshModifiers, "meshmodifiers.commands", "editor/commands/mesh_modifiers.commands.xml" ); // 이 모듈 명령의 표시 · 배치
 } // namespace sw::editor

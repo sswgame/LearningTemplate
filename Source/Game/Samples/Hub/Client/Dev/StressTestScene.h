@@ -100,7 +100,7 @@ namespace sw
 
         /**
          * @brief `-gv_stressTestMeshes=N` 이 주어졌으면 벤치 씬을 만듭니다.
-         * @details 배치 값과 튜닝 값은 `benchscene.xml`(`StressTestSceneSettings`)에서 읽습니다. 읽지 못하면 오류를 남기고 아무것도 만들지 않습니다.
+         * @details 배치 값과 튜닝 값은 `bench_scene.xml`(`StressTestSceneSettings`)에서 읽습니다. 읽지 못하면 오류를 남기고 아무것도 만들지 않습니다.
          *          여러 번 불러도 됩니다. 상태 복원(모듈 리로드, RHI 교체)이 씬을 교체한 뒤 HubGame 이
          *          다시 부릅니다. 벤치 오브젝트는 스냅샷을 만들기 직전에 despawn 으로 정리하므로, 복원한 뒤에는 씬에 없습니다.
          * @return 실제로 만들었으면 true 를 반환합니다. 플래그가 없거나 0 이면 false 입니다.
@@ -254,7 +254,7 @@ namespace sw
         void releaseChurnInstance( const MaterialInstance* pInstance );
 
     private:
-        /** @brief `benchscene.xml` 에서 읽은 배치 값과 튜닝 값입니다. `spawnFromGlobals` 가 채웁니다. */
+        /** @brief `bench_scene.xml` 에서 읽은 배치 값과 튜닝 값입니다. `spawnFromGlobals` 가 채웁니다. */
         StressTestSceneSettings _settings;
         /**
          * @brief 벤치 큐브의 핸들입니다. 씬이 큐브를 소유하므로 여기에는 주소가 없습니다.

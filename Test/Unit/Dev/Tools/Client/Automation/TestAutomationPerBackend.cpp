@@ -17,7 +17,7 @@ SW_TEST_FILE_BEGIN( TestAutomationPerBackend )
 // 부모가 모듈을 여는 방법(`CommandletRegistration::findModuleOpenMode`)(nogpu).
 
 /**
- * @brief [AutomationPerBackendTest] 백엔드마다 실행의 부모는 모듈을 복사본으로 연다. 원본을 쥐면 자식 에디터의 핫 리로드가 `Bin/Modules/SWGame.dll` 을 다시 링크하지 못한다(playreload)
+ * @brief [AutomationPerBackendTest] 백엔드마다 실행의 부모는 모듈을 복사본으로 연다. 원본을 쥐면 자식 에디터의 핫 리로드가 `Bin/Modules/SWGame.dll` 을 다시 링크하지 못한다(play_reload)
  * @details 변이: 부모 줄을 `Direct` 로 되돌리면 첫 단언이 진다. 단위 테스트(`--test`)는 원본을 그대로 연다.
  */
 SW_TEST_CASE( AutomationPerBackendTest, ParentOpensModulesFromShadowCopies )
@@ -161,12 +161,12 @@ SW_TEST_CASE( AutomationPerBackendTest, IndependentSplitKeepsRendererWatchesOnEv
 {
     sw::AutomationPerBackendParams params;
     params._listBackend                       = { "dx11", "dx12" };
-    params._scenarioPath                      = "dev/automation/engine/isolation.scenario.xml,dev/automation/engine/windowpresent.scenario.xml";
+    params._scenarioPath                      = "dev/automation/engine/isolation.scenario.xml,dev/automation/engine/window_present.scenario.xml";
     params._split                             = sw::AutomationBackendSplit::Independent;
     params._splitOffset                       = 1;
     const sw::vector<sw::string> listAssigned = sw::AutomationPerBackend::assignScenarios( params, sw::AutomationPerBackend::loadScenarios( params._scenarioPath ) );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listAssigned.size() );
-    SW_EXPECT_EQUAL( sw::string( "dev/automation/engine/windowpresent.scenario.xml" ), listAssigned[0] );
+    SW_EXPECT_EQUAL( sw::string( "dev/automation/engine/window_present.scenario.xml" ), listAssigned[0] );
     SW_EXPECT_EQUAL( params._scenarioPath, listAssigned[1] );
 }
 
@@ -177,8 +177,8 @@ SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
 {
     const sw::vector<sw::string>      listNone;
     const sw::AutomationScenarioTable table = sw::AutomationPerBackend::loadScenarios(
-        "dev/automation/engine/render/hdroutput.scenario.xml,dev/automation/engine/runner.scenario.xml,dev/automation/engine/isolation.scenario.xml" );
-    const sw::vector<sw::string> listFirst = sw::AutomationPerBackend::makeLaunchArguments( "dev/automation/engine/render/hdroutput.scenario.xml,dev/automation/engine/runner.scenario.xml", table, listNone );
+        "dev/automation/engine/render/hdr_output.scenario.xml,dev/automation/engine/runner.scenario.xml,dev/automation/engine/isolation.scenario.xml" );
+    const sw::vector<sw::string> listFirst = sw::AutomationPerBackend::makeLaunchArguments( "dev/automation/engine/render/hdr_output.scenario.xml,dev/automation/engine/runner.scenario.xml", table, listNone );
     SW_REQUIRE_EQUAL( size_t{ 2 }, listFirst.size() );
     SW_EXPECT_EQUAL( sw::string( "-gv_displayOutput=HDR10ST2084" ), listFirst[1] );
     const sw::vector<sw::string> listSecond = sw::AutomationPerBackend::makeLaunchArguments( "dev/automation/engine/runner.scenario.xml", table, listNone );
@@ -194,10 +194,10 @@ SW_TEST_CASE( AutomationPerBackendTest, EachChildStartsWithItsOwnFirstScenario )
  */
 SW_TEST_CASE( AutomationPerBackendTest, KillTimeoutFollowsEachChildsOwnStages )
 {
-    const sw::string                  chainList = "dev/automation/engine/isolation.scenario.xml,dev/automation/engine/windowpresent.scenario.xml";
+    const sw::string                  chainList = "dev/automation/engine/isolation.scenario.xml,dev/automation/engine/window_present.scenario.xml";
     const sw::AutomationScenarioTable table     = sw::AutomationPerBackend::loadScenarios( chainList );
     const sw::Duration                isolation = sw::AutomationPerBackend::computeProcessKillTimeout( "dev/automation/engine/isolation.scenario.xml", table );
-    const sw::Duration                present   = sw::AutomationPerBackend::computeProcessKillTimeout( "dev/automation/engine/windowpresent.scenario.xml", table );
+    const sw::Duration                present   = sw::AutomationPerBackend::computeProcessKillTimeout( "dev/automation/engine/window_present.scenario.xml", table );
     const sw::Duration                chain     = sw::AutomationPerBackend::computeProcessKillTimeout( chainList, table );
     SW_EXPECT_TRUE( isolation > sw::Duration::zero() );
     SW_EXPECT_TRUE( isolation < chain );

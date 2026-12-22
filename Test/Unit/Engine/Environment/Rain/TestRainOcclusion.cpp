@@ -11,7 +11,7 @@
 
 SW_TEST_FILE_BEGIN( TestRainOcclusion )
 
-// 비 가림 맵 — 카메라를 따르는 정사영의 텍셀 스냅, 위에 있는 면이 더 가까운 깊이, 씬에서 찾기. 셰이더 읽기(computeRainExposure)는 시나리오(rainocclusion)가 본다.
+// 비 가림 맵 — 카메라를 따르는 정사영의 텍셀 스냅, 위에 있는 면이 더 가까운 깊이, 씬에서 찾기. 셰이더 읽기(computeRainExposure)는 시나리오(rain_occlusion)가 본다.
 
 using namespace sw;
 

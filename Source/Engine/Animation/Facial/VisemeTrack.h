@@ -69,7 +69,7 @@ namespace sw
 {
     /**
      * @struct LipSyncSettings
-     * @brief 분석 표(데이터, `engine/animation/lipsync.xml`)입니다. 첫 비즘은 무음(sil)으로 씁니다.
+     * @brief 분석 표(데이터, `engine/animation/lip_sync.xml`)입니다. 첫 비즘은 무음(sil)으로 씁니다.
      * @details 파일은 리플렉션 구조체로 읽는다(`ConfigSubsystem::readConfigXMLDocument` — 모르는 속성 · 자식 · 읽지 못한 값 · 범위 밖 숫자는 오류). 칸 표는 PROPERTY 가 기준이다.
      *          대역은 (낮은 Hz, 높은 Hz) 쌍이고, 비즘은 둘 이상이며 `_fallbackViseme` 은 그 가운데 하나여야 한다(`validate`).
      */
@@ -80,7 +80,7 @@ namespace sw
         friend struct AssetTypeLoader;
 
         /** @brief 이 데이터 종류입니다(등록은 `VisemeTrack.cpp` 의 공유 캐시 줄이 로더를 더한다). 공유 캐시의 종류 이름이 이 정의의 이름이다. */
-        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "lipsync", AssetPathRule{ {}, {}, "/animation/lipsync.xml" }, {} );
+        static constexpr AssetTypeDef kAssetType = AssetTypeDef::makeDataFile( "lipsync", AssetPathRule{ {}, {}, "/animation/lip_sync.xml" }, {} );
 
         PROPERTY( Tooltip = "Visemes the analysis picks from (at least two; the first one is silence)" )
         vector<LipSyncViseme> _listViseme;

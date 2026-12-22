@@ -14,7 +14,7 @@ using namespace sw;
 
 /**
  * @brief [ObjectStateHierarchyTest] 부모를 옮긴 뒤 옮기기 전 상태를 다시 읽으면 부모는 제자리로, 자식은 로컬 그대로 부모를 따라온다
- * @details 에디터 되돌리기 전수(editor.undocoverage)에서 부모 · 자식이 있는 씬의 정렬 · 바닥 맞추기를 되돌리면 자식 로컬이 0 → +0.5 로 바뀌었다.
+ * @details 에디터 되돌리기 전수(editor.undo_coverage)에서 부모 · 자식이 있는 씬의 정렬 · 바닥 맞추기를 되돌리면 자식 로컬이 0 → +0.5 로 바뀌었다.
  *          자식 로컬이 바뀌면 이 테스트의 마지막 단언이 진다.
  */
 SW_TEST_CASE( ObjectStateHierarchyTest, ReloadingTheParentKeepsTheChildLocal )

@@ -22,7 +22,7 @@ namespace
     struct TestPackEngineSettingsInternal
     {
         /** @brief 필수 UI 칸 셋(엔진 판 파일)입니다. 앞에 공백이 있어 다른 속성 뒤에 그대로 잇는다. */
-        static constexpr const char* kRequiredUI = " _uiScaleSettings=\"engine/ui/uiscale.xml\" _uiThemes=\"engine/ui/uithemes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\"";
+        static constexpr const char* kRequiredUI = " _uiScaleSettings=\"engine/ui/ui_scale.xml\" _uiThemes=\"engine/ui/ui_themes.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\"";
 
         /** @brief `<GameSettings><Engine @p engineAttributes + 필수 UI 칸>@p engineChildren</Engine>@p gameChildren</GameSettings>` 글입니다. */
         static sw::string makeText( sw::string_view engineAttributes, sw::string_view engineChildren = {}, sw::string_view gameChildren = {} )
@@ -53,7 +53,7 @@ SW_TEST_CASE( PackEngineSettingsTest, ReadsTheEngineElement )
     SW_REQUIRE_TRUE( settings.loadFromDetachedText( xml, "probe" ) );
     SW_EXPECT_EQUAL( sw::string( "Probe Game" ), settings._windowTitle );
     SW_EXPECT_EQUAL( sw::string( "engine/ui/pause.ui.xml" ), settings._uiPauseMenu.get() );
-    SW_EXPECT_EQUAL( sw::string( "engine/ui/uithemes.xml" ), settings._uiThemes.get() );
+    SW_EXPECT_EQUAL( sw::string( "engine/ui/ui_themes.xml" ), settings._uiThemes.get() );
     SW_EXPECT_EQUAL( sw::string( "80" ), settings._mapUserSettingDefault["gameplay.fieldOfView"] );
     SW_EXPECT_TRUE( settings._listRequiredRenderFeature.empty() );
     SW_EXPECT_FALSE( settings._userSettingsSchema.isSet() );
@@ -78,9 +78,9 @@ SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
     sw::PackEngineSettings pack;
     SW_REQUIRE_TRUE( pack.loadFromDetachedText( TestPackEngineSettingsInternal::makeText( "_windowTitle=\"T\"" ), "pack" ) );
     const sw::string& chosen = pack._uiThemes.get();
-    SW_REQUIRE_EQUAL( sw::string( "engine/ui/uithemes.xml" ), chosen );
+    SW_REQUIRE_EQUAL( sw::string( "engine/ui/ui_themes.xml" ), chosen );
 
-    SW_REQUIRE_TRUE( sw::AssetRemap::loadFromDetachedText( "<AssetRemap><Remap id=\"engine/ui/uithemes.xml\" when=\"platform.android\" to=\"engine/ui/uithemes.android.xml\" /></AssetRemap>", "test" ) );
+    SW_REQUIRE_TRUE( sw::AssetRemap::loadFromDetachedText( "<AssetRemap><Remap id=\"engine/ui/ui_themes.xml\" when=\"platform.android\" to=\"engine/ui/ui_themes.android.xml\" /></AssetRemap>", "test" ) );
     sw::AssetTags&  tags = sw::engine::getSubsystem<sw::AssetTags>();
     sw::AssetTagSet android;
     android.add( "platform.android" );
@@ -96,7 +96,7 @@ SW_TEST_CASE( PackEngineSettingsTest, PlatformRemapAppliesOverThePackValue )
     sw::AssetRemap::clear();
 
     SW_EXPECT_TRUE( bAndroidRemapped );
-    SW_EXPECT_EQUAL( sw::string( "engine/ui/uithemes.android.xml" ), remapped );
+    SW_EXPECT_EQUAL( sw::string( "engine/ui/ui_themes.android.xml" ), remapped );
     SW_EXPECT_FALSE( bWindowsRemapped );
 }
 
@@ -114,11 +114,11 @@ SW_TEST_CASE( PackEngineSettingsTest, RejectsIncompleteOrUnknownSettings )
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_uiPauseMenu=\"engine/ui/pause.ui.xml\"" ), "no title" ) );
     // UI 규칙 파일은 팩이 적는다 — 빠지면 엔진 파일로 대신하지 않고 로드 오류다.
     SW_EXPECT_LOG( "Serialization.RequiredMissing" );
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _uiScaleSettings=\"engine/ui/uiscale.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\" /></GameSettings>", "no themes" ) );
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( "<GameSettings><Engine _windowTitle=\"T\" _uiScaleSettings=\"engine/ui/ui_scale.xml\" _uiOptionsMenu=\"engine/ui/options.ui.xml\" /></GameSettings>", "no themes" ) );
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _windowTitel=\"typo\"" ), "unknown key" ) );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _bUIPauseMenu=\"true\"" ), "old pause switch" ) );                               // 일시정지 메뉴는 문서 칸 하나로 켠다
-    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _renderPipeline=\"engine/pipeline/forwardpipeline.xml\"" ), "pipeline file" ) ); // 팩은 파일을 고르지 못한다
+    SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\" _renderPipeline=\"engine/pipeline/forward_pipeline.xml\"" ), "pipeline file" ) ); // 팩은 파일을 고르지 못한다
     SW_EXPECT_LOG( "Serialization.UnknownEnumerator" );
     SW_EXPECT_FALSE( settings.loadFromDetachedText( Internal::makeText( "_windowTitle=\"T\"", "<_listRequiredRenderFeature><item>DBuferDecal</item></_listRequiredRenderFeature>" ), "feature typo" ) );
     SW_EXPECT_LOG( "PackSettings.FileMissing" );

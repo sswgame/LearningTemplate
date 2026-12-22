@@ -1382,7 +1382,7 @@
   {
    "mimeType": "image/png",
    "name": "T_Peasant_BaseColor",
-   "uri": "../../../textures/quaternius/outfits/t_peasant_basecolor.png"
+   "uri": "../../../textures/quaternius/outfits/t_peasant_base_color.png"
   },
   {
    "mimeType": "image/png",
@@ -1397,7 +1397,7 @@
   {
    "mimeType": "image/png",
    "name": "T_Regular_Male_Dark_BaseColor",
-   "uri": "../../../textures/quaternius/outfits/t_regular_male_dark_basecolor.png"
+   "uri": "../../../textures/quaternius/outfits/t_regular_male_dark_base_color.png"
   },
   {
    "mimeType": "image/png",

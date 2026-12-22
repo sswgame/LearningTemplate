@@ -1,6 +1,6 @@
 /**
  * @file ContentBrowserFavorite.h
- * @brief 콘텐츠 브라우저의 즐겨찾기 폴더 표(`editor/panels/contentbrowser.favorites.xml`)입니다. 보이는 이름은 영어 원문이고 지금 언어로 풀어 보입니다(패널 이름 표와 같은 길).
+ * @brief 콘텐츠 브라우저의 즐겨찾기 폴더 표(`editor/panels/content_browser.favorites.xml`)입니다. 보이는 이름은 영어 원문이고 지금 언어로 풀어 보입니다(패널 이름 표와 같은 길).
  */
 #pragma once
 #include "Core/Container/string.h"

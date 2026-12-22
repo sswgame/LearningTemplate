@@ -24,13 +24,13 @@ GAME = "game"
 UNIT = CtestItem("UnitTests.0", ("App", "--test"), "", labels=("nogpu",))
 IMPORT = CtestItem("Import.Assets", ("App", "--import"), "", labels=("import",))
 CHAIN = CtestItem("Scenario.hub", ("App", f"-scenario={GAME}/automation/a.scenario.xml,{GAME}/automation/b.scenario.xml"), "", labels=("hostgpu",))
-EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editortest.scene.xml"), "", labels=("hostgpu",))
+EDITOR = CtestItem("Scenario.editor", ("App", "-scenario=dev/automation/engine/editor/e.scenario.xml", f"-gv_firstScene={GAME}/maps/editor_test.scene.xml"), "", labels=("hostgpu",))
 PAIR = CtestItem("Scenario.hub.sequence.s", ("cmake", f"-DSCENARIOS={GAME}/automation/sequence/s.1.scenario.xml,{GAME}/automation/sequence/s.2.scenario.xml",
                                               "-P", "RunStateDirPair.cmake"), "", labels=("hostgpu",))
 NET = CtestItem("Net.login.mmo", ("py", "-m", "Scripts", "login-session", "mmo"), "", labels=("net",))
 LOAD = CtestItem("Scenario.hub.load.l", ("App", f"-scenario={GAME}/automation/load/l.scenario.xml"), "", labels=("load",))
 ITEMS = [UNIT, IMPORT, CHAIN, EDITOR, PAIR, NET, LOAD]
-NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/netpair/n.scenario.xml",)}
+NET_TESTS = {"Net.login.mmo": (f"{GAME}/automation/net_pair/n.scenario.xml",)}
 # 골든 → 시나리오(메타의 `scenario` 칸 — golden_names.find_golden_scenario 가 읽는다). 표에 없는 골든은 KeyError 로 멈춘다(이름으로 짐작하지 않는다)
 GOLDEN_SCENARIOS = {f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm": f"Content/{GAME}/automation/b.scenario.xml"}
 FIND_SCENARIO = GOLDEN_SCENARIOS.__getitem__
@@ -38,12 +38,12 @@ FIND_SCENARIO = GOLDEN_SCENARIOS.__getitem__
 REFERENCES = {
     f"{GAME}/automation/a.scenario.xml": {f"{GAME}/maps/forest.scene.xml"},
     f"{GAME}/maps/forest.scene.xml": {f"{GAME}/materials/tree.material"},
-    f"{GAME}/maps/editortest.scene.xml": {f"{GAME}/materials/rock.material"},
+    f"{GAME}/maps/editor_test.scene.xml": {f"{GAME}/materials/rock.material"},
 }
 
 
 A, B = f"{GAME}/automation/a.scenario.xml", f"{GAME}/automation/b.scenario.xml"
-D, N = f"{GAME}/automation/desktop/d.scenario.xml", f"{GAME}/automation/netpair/n.scenario.xml"
+D, N = f"{GAME}/automation/desktop/d.scenario.xml", f"{GAME}/automation/net_pair/n.scenario.xml"
 
 
 def scope(*changed: str, passed: tuple[str, ...] = ()) -> tuple[list[str], list[str], str]:
@@ -65,7 +65,7 @@ class GpuScopeTest(unittest.TestCase):
         list_run, list_skip, _ = scope(f"Content/{GAME}/materials/rock.material")
         self.assertEqual((list_run, list_skip), (["UnitTests.0", "Import.Assets", "Scenario.editor"], []), "명령줄로 여는 씬에 닿으면 그 항목의 단계 전부")
         list_run, list_skip, _ = scope(f"{GOLDEN_ROOT}/{GAME}/automation/game.hub.b.shot.dx12.ppm", f"Content/{GAME}/automation/sequence/s.2.scenario.xml",
-                                       f"Content/{GAME}/automation/netpair/n.scenario.xml")
+                                       f"Content/{GAME}/automation/net_pair/n.scenario.xml")
         self.assertEqual(list_run, ["UnitTests.0", "Import.Assets", "Scenario.hub", "Scenario.hub.sequence.s", "Net.login.mmo"], "골든 · 쌍 · 여러 프로세스 시나리오")
         self.assertEqual(list_skip, [A], "쌍 · 여러 프로세스 항목은 단계를 나누지 않는다")
         list_run, _, _ = scope("Scripts/verify/preflight/gpu_scope.py", "Source/Engine/Render/Tests/TestRenderer.cpp")

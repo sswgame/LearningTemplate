@@ -130,7 +130,7 @@ namespace sw::editor
 
             /**
              * @brief 레이블에 포인터를 두고(`EditorAutomationInput::hoverMark`) 그 점이 레이블에 닿지 않으면 실패로 알리고 true 를 반환합니다. 누르기 · 호버 전에 부른다.
-             * @details 잘림 검사는 창 밖으로 잘린 것만 잡았다 — 씬 뷰 하단 툴바(같은 창의 자식 오버레이)가 기즈모를 덮어 끌기가 툴바를 눌렀는데 단계는 성공했다(editor.gizmotoplevel).
+             * @details 잘림 검사는 창 밖으로 잘린 것만 잡았다 — 씬 뷰 하단 툴바(같은 창의 자식 오버레이)가 기즈모를 덮어 끌기가 툴바를 눌렀는데 단계는 성공했다(editor.gizmo_top_level).
              *          아직 판정이 없으면 누르지 않는다(조준 붙잡기는 시한에 시나리오를 끝내므로 지키는 줄이다) — 옛 좌표로 누르면 엉뚱한 것을 누른다.
              */
             static bool reportUnreachableMark( IAutomationStepContext& runner, const AutomationStep& step, const string& mark, const float2& anchor )

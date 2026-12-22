@@ -549,7 +549,7 @@ SW_TEST_CASE( FileTest, DirectoryWalkCollectsFilesAndFolders )
 
 /**
  * @brief [FileTest] 모은 파일 · 폴더는 바이트 순이다 — 훑는 순서(NTFS 이름 순, ext4 해시 순)에 기대지 않는다.
- * @details 정렬하지 않으면 Linux 에서 `scratch/…` 사본이 `engine/…` 원본보다 먼저 나와 Quick Open 이 사본을 골랐다(editor.sequencerkeys).
+ * @details 정렬하지 않으면 Linux 에서 `scratch/…` 사본이 `engine/…` 원본보다 먼저 나와 Quick Open 이 사본을 골랐다(editor.sequencer_keys).
  */
 SW_TEST_CASE( FileTest, CollectedPathsAreSortedOnEveryPlatform )
 {

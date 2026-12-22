@@ -210,7 +210,7 @@ SW_TEST_CASE( LiveLinkFaceTest, MappingHoldsItsLayout )
     const auto makeMapping = []( string_view channel )
     {
         StringBuilder<constant::buffer::kMax512> text;
-        text.appendFormat( "<LiveLinkFaceMapping _layoutPath=\"engine/animation/livelinkface.xml\"><_listExpression><LiveLinkFaceExpression _expression=\"Smile\"><_listChannel>"
+        text.appendFormat( "<LiveLinkFaceMapping _layoutPath=\"engine/animation/live_link_face.xml\"><_listExpression><LiveLinkFaceExpression _expression=\"Smile\"><_listChannel>"
                            "<LiveLinkFaceChannelWeight _channel=\"%#\"/></_listChannel></LiveLinkFaceExpression></_listExpression></LiveLinkFaceMapping>",
                            channel );
         return string( text.view() );

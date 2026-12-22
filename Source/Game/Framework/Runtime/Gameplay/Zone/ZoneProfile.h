@@ -15,7 +15,7 @@
  *     <_listModule>
  *       <ZoneModuleDef _name="sink"><_listParam><ZoneParamDef _name="interval" _value="0.5"/></_listParam></ZoneModuleDef>   <!-- 느린 사구: 칸 하나만 -->
  *       <ZoneModuleDef _name="npcAvoid" _op="Remove"/>                                                                      <!-- NPC 가 반응하지 않는 사구 -->
- *       <ZoneModuleDef _name="poison" _modulePath="common/zones/poisondamage.zonemodule.xml"/>                               <!-- 독 피해 모듈을 더한다 -->
+ *       <ZoneModuleDef _name="poison" _modulePath="common/zones/poison_damage.zonemodule.xml"/>                               <!-- 독 피해 모듈을 더한다 -->
  *     </_listModule>
  *   </ZoneProfile>
  * @endcode

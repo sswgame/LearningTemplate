@@ -96,7 +96,7 @@ class HotReloadDebugCheckCommand(Command):
             raise CommandError(f'{lldb} 이 없다 — py -3 -m Scripts setup --install 로 둔다')
         original = PROBE.read_bytes()
         patched = make_patched_probe(original.decode('utf-8'), args.variant)   # 표지가 어긋나면 짓기 전에 멈춘다
-        scenario = 'dev/automation/testbed/debugger/hotreloadbreakpoint.scenario.xml' if args.variant == 'code' else 'dev/automation/testbed/debugger/hotreloadlayout.scenario.xml'
+        scenario = 'dev/automation/testbed/debugger/hot_reload_breakpoint.scenario.xml' if args.variant == 'code' else 'dev/automation/testbed/debugger/hot_reload_layout.scenario.xml'
         log_path = get_build_dir(args.preset) / 'Testing' / 'Logs' / f'HotReloadDebug.{args.variant}.log'
         build = ['cmake', '--build', '--preset', args.preset, '--target', GAME_TARGET]
         # 리로드 전 모듈이 지금 소스와 같아야 한다(확인 컴포넌트가 없는 옛 SWGame 으로 띄우면 씬이 읽히지 않는다).

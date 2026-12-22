@@ -161,37 +161,37 @@ SW_TEST_CASE( PostProcessVolumeTest, ResolveBlendsOverriddenPropertiesByPriority
 SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesAddByWeight )
 {
     vector<PostProcessBlendable> list;
-    list.push_back( makeBlendable( "engine/materials/postprocess/a.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    list.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
     vector<PostProcessBlendable> volume;
-    volume.push_back( makeBlendable( "engine/materials/postprocess/a.material", 0.0f, PostProcessBlendableLocation::AfterTonemap ) );
-    volume.push_back( makeBlendable( "engine/materials/postprocess/b.material", 0.8f, PostProcessBlendableLocation::BeforeTonemap ) );
+    volume.push_back( makeBlendable( "engine/materials/post_process/a.material", 0.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    volume.push_back( makeBlendable( "engine/materials/post_process/b.material", 0.8f, PostProcessBlendableLocation::BeforeTonemap ) );
     PostProcessBlendable::blendList( list, volume, 0.5f, false );
-    SW_EXPECT_NEAR( 0.5f, findWeight( list, "engine/materials/postprocess/a.material" ), 1.0e-5f ); // 1 → 0 의 절반
-    SW_EXPECT_NEAR( 0.4f, findWeight( list, "engine/materials/postprocess/b.material" ), 1.0e-5f ); // 0 → 0.8 의 절반
+    SW_EXPECT_NEAR( 0.5f, findWeight( list, "engine/materials/post_process/a.material" ), 1.0e-5f ); // 1 → 0 의 절반
+    SW_EXPECT_NEAR( 0.4f, findWeight( list, "engine/materials/post_process/b.material" ), 1.0e-5f ); // 0 → 0.8 의 절반
     SW_EXPECT_TRUE( PostProcessBlendable::hasActive( list, PostProcessBlendableLocation::BeforeTonemap ) );
     SW_EXPECT_FALSE( PostProcessBlendable::hasActive( list, PostProcessBlendableLocation::ReplacingTonemap ) );
 
     // 같은 경로라도 자리가 다르면 다른 항목이다. 무게가 0 이 된 항목은 지워진다.
     vector<PostProcessBlendable> off;
-    off.push_back( makeBlendable( "engine/materials/postprocess/a.material", 0.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    off.push_back( makeBlendable( "engine/materials/post_process/a.material", 0.0f, PostProcessBlendableLocation::AfterTonemap ) );
     PostProcessBlendable::blendList( list, off, 1.0f, false );
-    SW_EXPECT_NEAR( -1.0f, findWeight( list, "engine/materials/postprocess/a.material" ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.4f, findWeight( list, "engine/materials/postprocess/b.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( -1.0f, findWeight( list, "engine/materials/post_process/a.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.4f, findWeight( list, "engine/materials/post_process/b.material" ), 1.0e-5f );
 }
 
 /** @brief [PostProcessVolumeTest] 포즈 블렌드는 앞 카메라에만 있던 머티리얼을 넘어가는 만큼 줄인다 — 다 넘어가면 사라진다 */
 SW_TEST_CASE( PostProcessVolumeTest, PoseBlendFadesMissingBlendables )
 {
     PostProcessValues from;
-    from._listBlendable.push_back( makeBlendable( "engine/materials/postprocess/a.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    from._listBlendable.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
     PostProcessValues to;
-    to._listBlendable.push_back( makeBlendable( "engine/materials/postprocess/b.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
+    to._listBlendable.push_back( makeBlendable( "engine/materials/post_process/b.material", 1.0f, PostProcessBlendableLocation::AfterTonemap ) );
     const PostProcessValues quarter = PostProcessValues::blend( from, to, 0.25f );
-    SW_EXPECT_NEAR( 0.75f, findWeight( quarter._listBlendable, "engine/materials/postprocess/a.material" ), 1.0e-5f );
-    SW_EXPECT_NEAR( 0.25f, findWeight( quarter._listBlendable, "engine/materials/postprocess/b.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.75f, findWeight( quarter._listBlendable, "engine/materials/post_process/a.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 0.25f, findWeight( quarter._listBlendable, "engine/materials/post_process/b.material" ), 1.0e-5f );
     const PostProcessValues full = PostProcessValues::blend( from, to, 1.0f );
-    SW_EXPECT_NEAR( -1.0f, findWeight( full._listBlendable, "engine/materials/postprocess/a.material" ), 1.0e-5f );
-    SW_EXPECT_NEAR( 1.0f, findWeight( full._listBlendable, "engine/materials/postprocess/b.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( -1.0f, findWeight( full._listBlendable, "engine/materials/post_process/a.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, findWeight( full._listBlendable, "engine/materials/post_process/b.material" ), 1.0e-5f );
 }
 
 /** @brief [PostProcessVolumeTest] 볼륨은 목록 칸을 켜야 머티리얼을 더한다 — 켜지 않은 볼륨은 카메라 목록 그대로다 */
@@ -201,7 +201,7 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesNeedTheOverrideFlag )
     PostProcessVolumeComponent* pVolume = addVolume( manager, "Volume", float3{} );
     SW_REQUIRE_NOT_NULL( pVolume );
     PostProcessValues values;
-    values._listBlendable.push_back( makeBlendable( "engine/materials/postprocess/a.material", 1.0f, PostProcessBlendableLocation::BeforeTonemap ) );
+    values._listBlendable.push_back( makeBlendable( "engine/materials/post_process/a.material", 1.0f, PostProcessBlendableLocation::BeforeTonemap ) );
     PostProcessOverrides overrides;
     pVolume->setSettings( values, overrides );
     pVolume->setVolume( VolumeShape::makeUnbound(), 0.0f, 1.0f, 0.0f );
@@ -210,7 +210,7 @@ SW_TEST_CASE( PostProcessVolumeTest, VolumeBlendablesNeedTheOverrideFlag )
     overrides._bListBlendable = SW_TRUE;
     pVolume->setSettings( values, overrides );
     const PostProcessValues resolved = PostProcessVolumeComponent::resolveAt( manager.getComponentRegistry(), float3{}, PostProcessValues{} );
-    SW_EXPECT_NEAR( 1.0f, findWeight( resolved._listBlendable, "engine/materials/postprocess/a.material" ), 1.0e-5f );
+    SW_EXPECT_NEAR( 1.0f, findWeight( resolved._listBlendable, "engine/materials/post_process/a.material" ), 1.0e-5f );
 }
 
 /** @brief [PostProcessVolumeTest] 포즈 블렌드는 모든 칸을 섞고, 레터박스는 한쪽에만 있으면 절반에서 바꾼다 */

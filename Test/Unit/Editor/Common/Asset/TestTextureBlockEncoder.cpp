@@ -311,7 +311,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     const vector<uint8> listBefore = image._bytes;
 
     const AbsolutePath root       = test::makeScratchPath( "TextureImageVariantCook" );
-    const AbsolutePath outputPath = root.join( "outfitatlases/a/basecolor.astc.dds" );
+    const AbsolutePath outputPath = root.join( "outfit_atlases/a/basecolor.astc.dds" );
     SW_REQUIRE_TRUE( FileUtil::ensureParentFolderExists( outputPath ).has_value() );
 
     TextureFormatFamily family;
@@ -324,7 +324,7 @@ SW_TEST_CASE( TextureBlockEncoderTest, ImageVariantLeavesTheImageForTheBCImport 
     TextureImportRule rule;
     rule._swizzle = TextureSwizzle::BGRA;
 
-    SW_REQUIRE_TRUE( TextureImporter::cookTextureVariantImage( image, root.join( "outfitatlases/a.mesh" ), outputPath, rule, family ) );
+    SW_REQUIRE_TRUE( TextureImporter::cookTextureVariantImage( image, root.join( "outfit_atlases/a.mesh" ), outputPath, rule, family ) );
     SW_EXPECT_TRUE( image._bytes == listBefore );
     vector<uint8> output;
     SW_REQUIRE_TRUE( FileUtil::readFile( outputPath, output ).has_value() );

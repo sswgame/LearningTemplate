@@ -382,7 +382,7 @@ namespace sw::editor
         [[nodiscard]] static float32 measureEm( float32 em );
         /**
          * @brief -/+ 단추가 붙은 숫자 칸(`ImGui::InputInt( …, step )`)이 숫자 @p digitColumns 자리를 보이는 폭입니다(숫자 칸 + 단추 둘).
-         * @details `SetNextItemWidth` 는 단추까지 포함한 폭이라 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌렸다(uiaudit 20 · 31).
+         * @details `SetNextItemWidth` 는 단추까지 포함한 폭이라 숫자 칸 폭만 주면 숫자가 몇 픽셀로 눌렸다(ui_audit 20 · 31).
          */
         [[nodiscard]] static float32 measureStepperInput( float32 digitColumns );
         /** @brief 단추(`ImGui::SmallButton` · `ImGui::Button` 은 좌우 안쪽 여백이 같다)의 폭입니다(글자 + 좌우 안쪽 여백) — `sameLineIfFits` 의 인자로 쓴다. 수를 미리 모르는 단추 줄(선택지마다 하나)이 창 밖으로 나가지 않게 한다. */

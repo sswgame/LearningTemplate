@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!--
   벨모라의 몬스터 정의(MonsterCatalog). 게임 기능 ActionCombat 가 미니게임 velmora 범위에 걸고, 지역 전투(*.regions.xml)가 종 id 로 찾는다.
-  prefab 은 그 종의 모습이다(적지 않으면 뷰의 공통 공 프리팹) — 파수꾼은 상자 모양(common/prefabs/ruleviews/cube)이다.
+  prefab 은 그 종의 모습이다(적지 않으면 뷰의 공통 공 프리팹) — 파수꾼은 상자 모양(common/prefabs/rule_views/cube)이다.
   atk 는 닿은 피해이고 단위는 4분의 1 하트다. 속도 0 이라 제자리에 서고, 쏘지 않아 탄 카탈로그가 필요 없다.
   처치 보상(Drop)의 속성 이름이 보상 이름이다 — 쓰러뜨리면 지갑에 gold 가 들어간다(heart 는 하트 그릇, 공통 아이템 id 는 가방에 들어간다 — 요리 재료 herb_sturdy). 지역을 깬 보상은 퀘스트(*.quests.xml)가 따로 준다. 확장 팩이 층으로 종을 더한다.
 -->

@@ -152,7 +152,7 @@
   {
    "mimeType": "image/png",
    "name": "T_Trim_Furniture_BaseColor",
-   "uri": "../../../textures/quaternius/props/t_trim_furniture_basecolor.png"
+   "uri": "../../../textures/quaternius/props/t_trim_furniture_base_color.png"
   },
   {
    "mimeType": "image/png",
@@ -167,7 +167,7 @@
   {
    "mimeType": "image/png",
    "name": "T_Trim_Metal_BaseColor",
-   "uri": "../../../textures/quaternius/props/t_trim_metal_basecolor.png"
+   "uri": "../../../textures/quaternius/props/t_trim_metal_base_color.png"
   },
   {
    "mimeType": "image/png",
@@ -182,7 +182,7 @@
   {
    "mimeType": "image/png",
    "name": "T_Trim_Cloth_BaseColor",
-   "uri": "../../../textures/quaternius/props/t_trim_cloth_basecolor.png"
+   "uri": "../../../textures/quaternius/props/t_trim_cloth_base_color.png"
   },
   {
    "mimeType": "image/png",

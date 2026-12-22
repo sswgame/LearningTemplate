@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 모래 지면 — 표면 변형 층을 읽는 지면(surface_deform.material)에 주황 격자(크기 가늠용)를 얹는다. -->
+<MaterialDef formatVersion="0" name="SurfaceDeformSand" _base="guid:e1360521536d34240642a32657ba62dc">
+	<_properties>
+		<item name="_color" defaultValue="1.0 0.92 0.78 1.0" />
+		<item name="_roughness" defaultValue="0.95" />
+		<item name="_albedoMap" assetPath="guid:e2a3e153a66a28a1f4491c33730128d1" />
+	</_properties>
+</MaterialDef>

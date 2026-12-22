@@ -6,6 +6,6 @@
 	<_properties>
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />
-		<item assetPath="game/textures/themepark/coaster_colormap.dds" name="_albedoMap" />
+		<item assetPath="game/textures/theme_park/coaster_colormap.dds" name="_albedoMap" />
 	</_properties>
 </MaterialDef>

@@ -1,4 +1,4 @@
-// 영역을 넘는 게임 로직 단계의 속성 검사(nogpu). 시계를 감는 실행은 시나리오(meadowvillage_day 등)가 본다.
+// 영역을 넘는 게임 로직 단계의 속성 검사(nogpu). 시계를 감는 실행은 시나리오(meadow_village_day 등)가 본다.
 #include "pch.h"
 
 #include "Framework/TestCaseRegistration.h"

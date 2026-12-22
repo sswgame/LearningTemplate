@@ -97,7 +97,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ActiveStateReadsTheSelfBitNotTheHiera
  * @brief [InspectorMultiSelectionTest] 활성 적용은 모두에게 입히고 바뀐 것만 되돌리기 한 번으로 묶는다 — 이미 그 값이면 기록이 없다
  * @details 기록은 오브젝트가 든 씬의 스택에 남고, 씬 밖 오브젝트는 기록하지 않는다(`ObjectSnapshot.NoSceneKey`). 헤드리스 셸에는 활성 씬이 없어
  *          미리보기 씬을 만들어 선택을 그 씬과 지역 스택에 묶는다(미리보기 창과 같은 범위) — 메인 스택 · 메인 씬 dirty 로 새지 않는다.
- *          되돌리기 실행은 여기서 하지 않는다(스냅샷 복원은 시나리오 `editor/multiedit` 의 길이다).
+ *          되돌리기 실행은 여기서 하지 않는다(스냅샷 복원은 시나리오 `editor/multi_edit` 의 길이다).
  */
 SW_TEST_CASE( InspectorMultiSelectionTest, ApplyActiveGroupsTheChangedObjectsIntoOneUndo )
 {

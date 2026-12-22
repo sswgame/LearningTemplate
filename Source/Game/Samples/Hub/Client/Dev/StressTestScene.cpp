@@ -437,7 +437,7 @@ namespace sw
     /**
      * @brief `-gv_stressTestAppearanceChurn=N`: N 프레임마다 프리팹 캐릭터(`-gv_stressTestCharacterPrefab`)마다 외형 씨앗을 바꿔 다시 입힙니다(게임 중 꾸미기 · 차림 교체가 잦은 게임의 패턴).
      * @details 씨앗은 `kAppearanceChurnSeeds` 개 안에서 돈다 — 차림 수가 유한해 구운 메시 캐시가 적중하기 시작하고, 수백 번 바꿔도 오브젝트 · 캐시 항목이 늘지 않아야 한다
-     *          (시나리오 load/appearancechurn 이 `Scene.ObjectCount` · `Appearance.BakedMeshEntries` 로 본다). 외형이 없는 프리팹이면 아무것도 하지 않는다.
+     *          (시나리오 load/appearance_churn 이 `Scene.ObjectCount` · `Appearance.BakedMeshEntries` 로 본다). 외형이 없는 프리팹이면 아무것도 하지 않는다.
      */
     SW_TEST_GLOBAL_VARIABLE_RANGE( int32, gv_stressTestAppearanceChurn, 0, "N 프레임마다 벤치 캐릭터의 외형 씨앗을 바꿔 다시 입힌다 (0=끔 · 꾸미기 교체 · 캐시 · 수명 측정)", 0, MathUtil::kMaxInt32 );
 
@@ -813,7 +813,7 @@ namespace sw
                 SW_LOG_WARNING_ID( "StressTestScene.GvStressTestInstancedDoesNot", "[Bench] -gv_stressTestInstanced=1 does not support per-cube material instances or a transparent ratio - ignoring them." );
             spawnInstancedGrid( pObjects, pSceneMaterial, meshCount, meshVariantCount, side, origin );
             // 스폰 · 소멸 부하(`-gv_stressTestSpawnChurn`)는 인스턴스 격자 위에 메시 컴포넌트 큐브를 그 수만큼 따로 두고 `updateSpawnChurn` 이 프레임마다 지우고 새로 만든다 —
-            // 큰 인스턴스 집합 옆에서 프리미티브 몇 개가 드나드는 씬(GPUScene 부분 수집 측정, load/instancechurn)이다.
+            // 큰 인스턴스 집합 옆에서 프리미티브 몇 개가 드나드는 씬(GPUScene 부분 수집 측정, load/instance_churn)이다.
             const uint32 churnCubeCount = MathUtil::min( static_cast<uint32>( static_cast<int32>( gv_stressTestSpawnChurn ) ), meshCount );
             for ( uint32 index = 0; index < churnCubeCount; ++index )
             {

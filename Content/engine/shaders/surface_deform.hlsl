@@ -19,7 +19,7 @@
 static const float kSurfaceDeformPorosity    = 0.8f;
 static const float kSurfaceDeformPuddleScale = 6.0f;
 
-// surfacedeform.material 의 프로퍼티와 같은 이름 · 순서 · 타입이다.
+// surface_deform.material 의 프로퍼티와 같은 이름 · 순서 · 타입이다.
 SW_MATERIAL_BEGIN
 {
     float4 _color;

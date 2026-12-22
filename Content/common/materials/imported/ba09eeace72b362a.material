@@ -8,6 +8,6 @@
 		<item defaultValue="0" name="_metallic" />
 		<item defaultValue="0" name="_occlusionStrength" />
 		<item defaultValue="0.2" name="_alphaCutoff" />
-		<item assetPath="common/textures/quaternius/nature/leaves_twistedtree_c.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/nature/leaves_twisted_tree_c.dds" name="_albedoMap" />
 	</_properties>
 </MaterialDef>

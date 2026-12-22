@@ -10,7 +10,7 @@
 경로는 에셋 id(`Content/` 뒤 — 앞에 `Content/` 를 붙여도 된다, 개발 전용 뿌리 `Content_Dev/` 는 `dev/…`)다. 임포트 원본은 원본 도메인 id(`raw/<경로>` = `Content_Raw/<경로>`)로 옮기고,
 콘텐츠 쪽 폴더를 옮기면 같은 상대 경로의 원본(`raw/<옛>`)도 `raw/<새>` 로, 원본 폴더를 옮기면 같은 상대 경로의 콘텐츠 폴더(산출물)도 따라 옮긴다. 하는 일:
   1. 파일 옮기기(색인에 함께 올린다): 원본 곁의 정체성 서술(`<파일>.meta`)도 함께 옮기고 그 안의 원본 이름을 새 이름으로 쓴다(GUID 는 그대로다. 옮겨도 정체성은 같다).
-     원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
+     원본 파일이면 그 산출물 표의 산출물도 새 원본 자리로 옮긴다(표의 이름은 원본 기준이라 GUID 가 그대로다. 원본 줄기를 딴 이름 `/<줄기>.prefab.xml` 은 새 줄기로 바꾼다. 언리얼이 `.uasset` 을 옮기듯 다시 임포트하지 않는다).
   2. 참조 파일(Content 의 글 에셋 · 테스트 CMake)에서 경로 글(GUID 참조는 옮겨도 그대로다)을 담은 칸(`Config/Dev/AssetReferenceFields.json` — 커밋 전 검사 · `App --check-asset-refs` ·
      에디터 이름 바꾸기와 같은 목록)의 값만 새 경로로. 폴더면 그 아래 경로 전부, 원본(파일 · 원본 폴더)이면 그 임포트 산출물 경로(`<…>/models/x…`)도.
      코드(`Source` · `Test` · `Scripts` 의 C++ · 파이썬)는 문자열 리터럴 전체가 옮기는 경로(또는 그 폴더 아래)인 것만 바꾼다(`REWRITE_ONLY_CODE_FOLDERS`).
@@ -296,6 +296,12 @@ def add_rules(plan: MovePlan, list_rule: list[tuple[str, str, bool]]) -> None:
     plan.list_rule = [(old, rules.find(new, new) or new, is_prefix) for old, new, is_prefix in plan.list_rule] + list_rule
 
 
+def follow_output_name(name: str, old_source: str, new_source: str) -> str:
+    """임포터가 원본 줄기로 지은 산출물 이름(`/<줄기>.prefab.xml`)을 새 원본의 줄기로. 그 밖의 이름(`.mesh` · `/materials/…`)은 그대로다."""
+    old_stem, new_stem = (path.rsplit("/", 1)[-1].rsplit(".", 1)[0] for path in (old_source, new_source))
+    return f"/{new_stem}{name[len(old_stem) + 1:]}" if name.lower().startswith(f"/{old_stem.lower()}.") else name
+
+
 def list_format_outputs(root: Path, config: FieldConfig, plan: MovePlan, old_path: str, new_path: str) -> list[tuple[str, str]]:
     """원본 폴더째 옮길 때 원본의 `.meta` @p old_path 가 형식 폴더에 둔 산출물의 (옛 id, 새 id). 원본 줄기 곁의 산출물은 짝 콘텐츠 폴더와 함께 가므로 뺀다."""
     old_source, new_source = (find_asset_id(path.removesuffix(META_EXTENSION)) or "" for path in (old_path, new_path))
@@ -357,9 +363,12 @@ def plan_pair(root: Path, config: FieldConfig, plan: MovePlan, old_id: str, new_
             tree.move(old_path, new_path)
             # 원본 파일이면 산출물 표의 산출물도 새 원본 자리로 옮긴다. 디스크에 없는 줄은 건너뛴다.
             for name, _ in meta[3] if meta else ():
-                old_output, new_output = make_output_id(old_id, name, config.list_imported), make_output_id(new_id, name, config.list_imported)
+                new_name = follow_output_name(name, old_id, new_id)
+                old_output, new_output = make_output_id(old_id, name, config.list_imported), make_output_id(new_id, new_name, config.list_imported)
                 if old_output and new_output and make_source_disk_path(old_output) in tree.map_origin:
                     tree.move(make_source_disk_path(old_output), make_source_disk_path(new_output))
+                    if new_name != name:
+                        add_rules(plan, [(old_output, new_output, False)])
     if is_folder and not resume:
         for old_golden, new_golden in list_golden_folder_moves(tree.list_under(f"{GOLDEN_ROOT}/{old_id}"), old_id, new_id):
             tree.move(old_golden, new_golden)
@@ -404,10 +413,12 @@ def apply_file_moves(root: Path, list_move: list[tuple[str, str]]) -> None:
             staged.replace(target)
     for old_path, new_path in list_move:
         if new_path.endswith(META_EXTENSION) and old_path.rsplit("/", 1)[-1] != new_path.rsplit("/", 1)[-1]:
-            # 곁 `.meta` 는 원본 이름을 적는다 — GUID · 내용 주소 · 임포트 예외 · 산출물 표는 그대로다(표의 이름은 원본 기준이다)
+            # 곁 `.meta` 는 원본 이름을 적는다 — GUID · 내용 주소 · 임포트 예외는 그대로고, 산출물 표는 원본 줄기를 딴 이름만 바뀐다
             meta = parse_meta((root / new_path).read_text(encoding="utf-8"))
             if meta is not None:
-                (root / new_path).write_bytes(make_meta_text(new_path[:-len(META_EXTENSION)], meta[0], meta[2], meta[1], meta[3], meta[4]).encode("utf-8"))
+                old_source, new_source = old_path[:-len(META_EXTENSION)], new_path[:-len(META_EXTENSION)]
+                outputs = tuple((follow_output_name(name, old_source, new_source), guid) for name, guid in meta[3])
+                (root / new_path).write_bytes(make_meta_text(new_source, meta[0], meta[2], meta[1], outputs, meta[4]).encode("utf-8"))
     for folder in sorted({Path(old_path).parent.as_posix() for old_path, _ in list_move}, key=len, reverse=True):
         current = root / folder
         while current.parent != root and current.is_dir() and not any(current.iterdir()):   # 비워진 옛 폴더를 남기지 않는다

@@ -5,7 +5,7 @@
              twoSidedLighting="true">
 	<_properties>
 		<item defaultValue="0" name="_occlusionStrength" />
-		<item assetPath="common/textures/quaternius/scifi/t_enemies_large_basecolor.dds" name="_albedoMap" />
+		<item assetPath="common/textures/quaternius/scifi/t_enemies_large_base_color.dds" name="_albedoMap" />
 		<item assetPath="common/textures/quaternius/scifi/t_enemies_large_normal.dds" name="_normalMap" />
 		<item assetPath="common/textures/quaternius/scifi/t_enemies_large_orm.dds" name="_ormMap" />
 	</_properties>

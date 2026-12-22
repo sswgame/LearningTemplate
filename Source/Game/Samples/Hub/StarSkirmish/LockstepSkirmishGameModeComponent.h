@@ -38,7 +38,7 @@ namespace sw
         /** @brief 2 인 대전이면 거절하고 알립니다 — 두 프로세스가 같은 걸음이어야 한다. */
         [[nodiscard]] bool submitTimeInput( GameSpeedCommand command ) override;
 
-        // 두 프로세스 시나리오(`netpair/lockstep_*`)가 판정하는 감시 값이다. 앞의 넷은 넷 대전이 아니면 값이 없다.
+        // 두 프로세스 시나리오(`net_pair/lockstep_*`)가 판정하는 감시 값이다. 앞의 넷은 넷 대전이 아니면 값이 없다.
         FUNCTION( Watch = "Skirmish.LockstepPlayer", Tooltip = "Player this process runs in the network match (0 host, 1 client; no value outside one)" )
         optional<int32> findLockstepPlayer() const;
         FUNCTION( Watch = "Skirmish.LockstepTick", Tooltip = "Lockstep tick the network match reached" )

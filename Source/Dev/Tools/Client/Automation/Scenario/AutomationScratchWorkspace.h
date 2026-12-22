@@ -47,7 +47,7 @@ namespace sw
         /**
          * @brief 끝난 시나리오의 사본 폴더를 지웁니다(체인의 다음 단계 앞 — `AutomationSessionSubsystem::startStage`).
          * @details 이 프로세스의 사본은 색인 · Quick Open 에 보인다. 남기면 뒤 단계가 원본과 같은 파일 이름의
-         *          사본을 집었다(editor.sequencerkeys 가 saveroundtripsequencer 의 사본을 열었다). 언리얼 자동화 테스트도 픽스처를 테스트 끝에 거둔다. 못 지우면 경고가 남고 false 다.
+         *          사본을 집었다(editor.sequencer_keys 가 save_round_trip_sequencer 의 사본을 열었다). 언리얼 자동화 테스트도 픽스처를 테스트 끝에 거둔다. 못 지우면 경고가 남고 false 다.
          */
         static bool discard( const AutomationScratchFolder& folder );
         /**

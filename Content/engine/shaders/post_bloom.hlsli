@@ -4,7 +4,7 @@
  * @details 효과를 패스가 아니라 함수로 두는 것이 합치기의 전제다. 전체화면 패스는 픽셀마다
  *          "읽고 · 계산하고 · 쓴다" 인데, 쓰고 다시 읽는 왕복이 계산보다 비싸다(720p 한 왕복이
  *          약 57 us). 함수로 두면 파이프라인 XML 이 퍼뮤테이션으로 켜고 끄면서도 왕복은 한 번이다.
- *          피라미드를 쓰는 파이프라인(forward · forwardmobile · deferred)은 BloomDownsample 패스가 첫 단계(computeBrightDownsampled)와 다운 단계(computePyramidDown)를,
+ *          피라미드를 쓰는 파이프라인(forward · forward_mobile · deferred)은 BloomDownsample 패스가 첫 단계(computeBrightDownsampled)와 다운 단계(computePyramidDown)를,
  *          BloomUpsample 패스가 업 단계(computePyramidUp)를, 합성(Bloom 패스 · Present 체인)이 Bloom::applyBright 를 쓴다(언리얼 블룸 셋업 → 다운 → 업 → 합성과 같은 순서).
  *          단계 수는 파이프라인 XML 의 패스 수다. 모바일은 1/4 부터 넷, 데스크톱은 1/2 부터 여섯이다.
  *          다운 · 업 단계는 Present 에 합치지 않는다. 이웃 해상도를 읽어야 해 한 패스가 될 수 없고, 단계 크기 합이 원본 픽셀의 약 1/3 이라

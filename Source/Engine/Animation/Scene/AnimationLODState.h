@@ -2,7 +2,7 @@
  * @file AnimationLODState.h
  * @brief 애니메이션 LOD — 뷰(카메라 절두체) 가시성 · 화면 크기별 갱신 주기(URO) · 본 LOD · 중요도 예산(언리얼 Animation Budget Allocator)의 데이터와 식입니다.
  * @details 판정은 `AnimationSubsystem::updateLOD` 가 게임 스레드에서 프레임마다 한 번 합니다. 뷰는 엔진 루프가 주 시점 + 추가 뷰(화면 사각형 · 렌더 텍스처)로
- *          넣습니다(`AnimationSubsystem::setLODViews`). 표(단계 · 예산)는 데이터(`engine/animation/animationlod.xml`)입니다.
+ *          넣습니다(`AnimationSubsystem::setLODViews`). 표(단계 · 예산)는 데이터(`engine/animation/animation_lod.xml`)입니다.
  *          등급(`AnimationLODState::_lodGrade`)은 한 축이다 — 주기 단계와 예산이 정하고, 그래프 레이어 · 블렌드 스페이스 · 리그 노드(IK · 룩앳 · 스프링 본)가
  *          데이터의 `max_lod` 로 그 등급에서 꺼진다(`AnimationLODFade` 로 잇는다).
  */
@@ -136,7 +136,7 @@ namespace sw
 {
     /**
      * @struct AnimationLODSettings
-     * @brief LOD 표(데이터)입니다(`engine/animation/animationlod.xml`). 단계는 `_minScreenSize` 가 줄어드는 순이고 마지막 단계는 0 이어야 합니다(`validate`).
+     * @brief LOD 표(데이터)입니다(`engine/animation/animation_lod.xml`). 단계는 `_minScreenSize` 가 줄어드는 순이고 마지막 단계는 0 이어야 합니다(`validate`).
      * @details 화면 밖 유닛은 시간 · 알림 · 루트 모션만 흐르고 포즈를 만들지 않는다. 화면 밖에서도 본을 갱신하는 유닛(`VisibilityBasedAnimationTickOption::AlwaysTickPoseAndRefreshBones`,
      *          판정 캐릭터)만 `_offscreenUpdateRateDivisor` 주기로 만들고 예산에 들지 않는다(판정이 예산에 밀리지 않게). `_budget` 가 0 이면 예산을 보지 않습니다.
      *          예산 배분의 입력은 결정적 비용 모형(유닛 수 × `_meshCostMicroseconds`)이다 — 벽시계 측정값으로 배분하면 같은 입력이 기계 · 부하마다 다른 갱신 주기
