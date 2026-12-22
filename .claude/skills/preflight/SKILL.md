@@ -1,6 +1,6 @@
 ---
 name: preflight
-description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows Release · ASan · 서버(Release) · shipping-check, 로그 오류 · 경고 분류, 검증한 커밋만 push, 진 것만 다시 돌리기. 묶음을 끝낼 때, 검증 · 푸시 · ctest 전에, 다른 에이전트에게 검증을 다시 돌리라고 시키기 전에, '다 됐다' 고 말하기 전에 쓴다. Linux 는 linux-verify."
+description: "이 저장소의 묶음 끝 전체 검증과 push 절차: Windows Release · 서버(Release) · shipping-check, 로그 오류 · 경고 분류, 검증한 커밋만 push, 진 것만 다시 돌리기. 묶음을 끝낼 때, 검증 · 푸시 · ctest 전에, 다른 에이전트에게 검증을 다시 돌리라고 시키기 전에, '다 됐다' 고 말하기 전에 쓴다. Linux 는 linux-verify."
 ---
 
 # preflight
