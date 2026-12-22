@@ -571,8 +571,9 @@ endfunction()
 
 # 3)과 4)의 몸통 — 리플렉션 단계가 전역 속성 PROPERTY 에 `<주인>|<타깃>|<목록 경로>` 로 적은 목록을 입력 파일 INPUT_LIST(`<주인>\t<목록 경로>` 줄)로 쓰고,
 # `py Scripts <COMMAND_NAME> --inputs … [EXTRA_ARG…] --stamp …` 를 도는 ALL 타깃 TARGET 을 세운다. 목록이 비었으면 아무것도 세우지 않는다.
+# BYPRODUCTS 는 그 명령이 스탬프 말고 쓰는 파일이다(지워지면 다시 돈다).
 function(sw_add_reflection_list_step_internal)
-	cmake_parse_arguments(ARG "" "PROPERTY;TARGET;INPUT_LIST;STAMP;COMMAND_NAME;SCRIPT;COMMENT" "EXTRA_ARG" ${ARGN})
+	cmake_parse_arguments(ARG "" "PROPERTY;TARGET;INPUT_LIST;STAMP;COMMAND_NAME;SCRIPT;COMMENT" "EXTRA_ARG;BYPRODUCTS" ${ARGN})
 	get_property(list_entry GLOBAL PROPERTY ${ARG_PROPERTY})
 	if(NOT list_entry)
 		return()
@@ -594,6 +595,7 @@ function(sw_add_reflection_list_step_internal)
 ")
 	add_custom_command(
 		OUTPUT "${ARG_STAMP}"
+		BYPRODUCTS ${ARG_BYPRODUCTS}
 		COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" ${ARG_COMMAND_NAME} --inputs "${ARG_INPUT_LIST}" ${ARG_EXTRA_ARG} --stamp "${ARG_STAMP}"
 		DEPENDS ${list_input_file} "${ARG_INPUT_LIST}" "${CMAKE_SOURCE_DIR}/Scripts/${ARG_SCRIPT}"
 		COMMENT "${ARG_COMMENT}"
@@ -605,16 +607,21 @@ function(sw_add_reflection_list_step_internal)
 endfunction()
 
 # ------------------------------------------------------------------------------
-# 4) sw_add_asset_reference_field_list — 파서가 쓴 경로 칸 목록을 커밋하는 표(`Config/Dev/AssetReferenceFields.generated.json`)로 모은다
-# 커밋 전 린트와 `move-asset` 은 빌드 없이 돌아 빌드 폴더를 읽을 수 없다. 그래서 표를 저장소에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다(게임은 구성마다 하나라 다른 게임의 줄은 그대로다).
+# 4) sw_add_asset_reference_field_list — 파서가 쓴 경로 칸 목록을 경로 칸 표(`SW_FILE_ASSET_REFERENCE_FIELD_TABLE`)로 모은다
+# 표는 생성물이라 커밋하지 않는다. 구성들이 함께 쓰는 build/DerivedData 에 두고 빌드가 주인(이 구성이 짓는 대상)의 줄만 갈아 끼운다. 커밋 전 린트와 `move-asset` 은 마지막 빌드의 표를 읽는다.
 # 낡음은 `App --check-asset-refs`(ToolCheckAssetRefs)가 리플렉션과 표를 대조해 잡는다.
 # ------------------------------------------------------------------------------
 function(sw_add_asset_reference_field_list)
 	# 배포 구성은 개발 전용 소스(`Test/` 뿌리 · `SW_DEV_ONLY_SOURCE_PATTERNS` 의 `Dev/`)를 짓지 않아 그 형식의 칸을 모른다 — 표를 다시 쓰면 그 칸이 빠져 구성마다 표가 갈린다.
-	# 표는 클라이언트 개발 구성(검사 `ToolCheckAssetRefs` 가 도는 곳)만 쓴다 — 서버 구성은 렌더 칸을 짓지 않아 그 줄을 지운다.
-	if(SW_SHIPPING_BUILD OR SW_TARGET_TYPE STREQUAL "Server")
+	if(SW_SHIPPING_BUILD)
 		return()
 	endif()
+	# 서버 구성은 렌더 칸을 짓지 않는다. 더하기만 해 클라이언트가 쓴 칸을 지우지 않는다.
+	set(merge_option "")
+	if(SW_TARGET_TYPE STREQUAL "Server")
+		set(merge_option --add-only)
+	endif()
+	set(table_file "${CMAKE_SOURCE_DIR}/${SW_FILE_ASSET_REFERENCE_FIELD_TABLE}")
 	sw_add_reflection_list_step_internal(
 		PROPERTY SW_ASSET_REFERENCE_FIELD_LISTS
 		TARGET AssetReferenceFieldList
@@ -623,6 +630,13 @@ function(sw_add_asset_reference_field_list)
 		COMMAND_NAME asset-reference-field-list
 		SCRIPT generators/asset_reference_field_list.py
 		COMMENT "[Reflection] Collecting asset reference fields"
-		EXTRA_ARG --output "${CMAKE_SOURCE_DIR}/Config/Dev/AssetReferenceFields.generated.json"
+		EXTRA_ARG --output "${table_file}" ${merge_option}
+		BYPRODUCTS "${table_file}"
 	)
+	# 표를 읽는 실행 파일(에디터 · 쿠킹)만 지어도 표가 있게 한다.
+	foreach(host IN ITEMS App Server)
+		if(TARGET ${host} AND TARGET AssetReferenceFieldList)
+			add_dependencies(${host} AssetReferenceFieldList)
+		endif()
+	endforeach()
 endfunction()

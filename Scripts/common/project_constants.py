@@ -100,6 +100,8 @@ FILE_REFLECT_BUILTINS = "Source/Core/ReflectionSchema/ReflectBuiltins.xxx"
 FILE_REFLECTED_TYPES_LIST = "ReflectedTypes.list"
 # 리플렉션 대상마다 파서가 쓰는 경로 칸 목록(`<이름>\t<대상>` 줄) — Scripts/generators/asset_reference_field_list.py 가 모은다
 FILE_ASSET_REFERENCE_FIELD_LIST = "AssetReferenceFields.list"
+# 그 목록을 주인별로 모은 경로 칸 표. 빌드가 만드는 생성물이라 커밋하지 않고, 구성들이 함께 쓰는 파생물 폴더에 둔다(워크트리는 메인 폴더 빌드의 것을 읽는다).
+FILE_ASSET_REFERENCE_FIELD_TABLE = DIR_DERIVED_DATA + "/AssetReferenceFields.generated.json"
 # 리플렉션 생성 계약: 파서(`sw::config`) · CMake(`SW_*`)가 이 표 하나를 쓴다(JSON `emit` · 파서 기본값 · CMake 글자에 나눠 두지 않는다).
 # 자리 표시자는 "스탬프 없음" 하나로 알아본다 — CMake 가 자리 표시자를 심을 때 스탬프(`<.gen.cpp><kExtReflectionManifest>`)를 지운다.
 EXT_REFLECTION_GEN_CPP = ".gen.cpp"

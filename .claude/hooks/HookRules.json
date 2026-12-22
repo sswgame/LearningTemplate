@@ -545,7 +545,7 @@
       "requiresAny": [
         "never"
       ],
-      "hint": "루트에 `_generated` 칸이 있는 JSON 은 생성물이다 — 그 칸의 생성기가 다시 쓴다. AssetReferenceFields.generated.json 은 빌드의 리플렉션 생성(Scripts/generators/asset_reference_field_list.py)이 쓰니 칸은 구조체의 AssetRef<T> · DataPath 형식으로 고친다."
+      "hint": "루트에 `_generated` 칸이 있는 JSON 은 생성물이다 — 그 칸의 생성기가 다시 쓴다. build/ 의 AssetReferenceFields.generated.json 은 빌드의 리플렉션 생성(Scripts/generators/asset_reference_field_list.py)이 쓰니 칸은 구조체의 AssetRef<T> · DataPath 형식으로 고친다."
     },
     {
       "name": "no-hand-edit-lint-baseline",

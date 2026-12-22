@@ -47,6 +47,15 @@ class AssetReferenceFieldListTest(unittest.TestCase):
             self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
             self.assertFalse(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
 
+    def test_first_write_and_add_only(self) -> None:
+        """빌드 폴더의 표는 첫 빌드에 없다. 서버 구성(add_only)은 클라이언트가 쓴 칸을 지우지 않는다."""
+        with tempfile.TemporaryDirectory() as folder:
+            table_path = Path(folder) / "build" / "table.json"
+            self.assertTrue(update_table(table_path, {"game:a": ({"A._x", "A._render"}, {"A._render"})}, {"a"}))
+            self.assertFalse(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}, add_only=True))
+            self.assertTrue(update_table(table_path, {"game:a": ({"A._x"}, set())}, {"a"}))
+            self.assertEqual(json.loads(table_path.read_text(encoding="utf-8"))["listOwner"], [{"owner": "game:a", "listField": ["A._x"]}])
+
     def test_table_carries_the_generated_marker(self) -> None:
         """표는 머리 칸 `_generated` 로 생성물임을 적는다 — 편집기 · 훅이 파일 이름 대신 이 칸을 본다."""
         with tempfile.TemporaryDirectory() as folder:
