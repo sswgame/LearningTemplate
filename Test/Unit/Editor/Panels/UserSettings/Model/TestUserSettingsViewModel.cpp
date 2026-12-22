@@ -93,7 +93,10 @@ SW_TEST_CASE( UserSettingsViewModelTest, RevertDropsPending )
     SW_REQUIRE_NOT_NULL( pRow );
     SW_EXPECT_TRUE( pRow->_value == "high" );
     SW_EXPECT_TRUE( pRow->_valueLabel == "high" );
-    SW_EXPECT_EQUAL( pRow->_listChoice.size(), size_t{ 2 } );
+    sw::vector<sw::editor::UserSettingsChoiceRow> listChoice;
+    viewModel.collectChoices( modeID, listChoice );
+    SW_REQUIRE_EQUAL( listChoice.size(), size_t{ 2 } );
+    SW_EXPECT_TRUE( listChoice[1]._value == "high" );
 
     viewModel.revertPending();
     SW_EXPECT_FALSE( manager.hasPendingChanges() );
