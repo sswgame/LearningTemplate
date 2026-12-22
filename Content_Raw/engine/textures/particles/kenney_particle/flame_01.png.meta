@@ -1,8 +1,0 @@
-<AssetMeta _guid="32c65e8fd7caa3828c77a6ddb7098038" _source="flame_01.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;Color&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="11bee77bd28fbc26144bbe085c94d539" />
-	</_listOutput>
-</AssetMeta>

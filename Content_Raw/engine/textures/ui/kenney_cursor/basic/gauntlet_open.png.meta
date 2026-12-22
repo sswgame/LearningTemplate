@@ -1,8 +1,0 @@
-<AssetMeta _guid="c9b90d940152a74797c06f0f1dc06606" _source="gauntlet_open.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="ab8d79d255ed79d16b9cb172dc85ec21" />
-	</_listOutput>
-</AssetMeta>

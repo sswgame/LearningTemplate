@@ -1,8 +1,0 @@
-<AssetMeta _guid="b130cc4743c78730954119fa2782e905" _source="drawing_brush_large.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="8f6d448b9a0fb80a045cc213e93dae4b" />
-	</_listOutput>
-</AssetMeta>

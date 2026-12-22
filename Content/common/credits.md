@@ -9,22 +9,17 @@
 | `raw/common/models/quaternius/characters/superhero_*_fullbody.gltf` · `*.bin` · `raw/common/textures/quaternius/characters/*.png` | Quaternius "Universal Base Characters" Standard(무료판, <https://quaternius.itch.io/universal-base-characters>) — `Base Characters/Godot - UE` 의 glTF 둘과 텍스처. 텍스처는 `raw/common/textures/` 로 옮겨 glTF 의 uri 를 고쳤고, 파일 이름은 소문자로 바꿨다(묶음 glTF 가 `*_normal_png.png` 로 가리키던 노멀 둘은 `*_normal.png` 로 — 노멀 텍스처 규칙이 이름 꼬리로 고른다). 쓰지 않는 사본(`*_BaseColor_png.png`)은 뺐다 | CC0 1.0 |
 | `raw/common/models/quaternius/outfits/*.gltf` · `*.bin` · `raw/common/models/quaternius/hair/*` | Quaternius "Modular Character Outfits - Fantasy" Standard(무료판, <https://quaternius.com>) — 마을 사람 옷(농부 · 레인저, 레인저 두건 포함)과 머리카락 · 눈썹 · 수염. 몸과 같은 UBC 리그다 | CC0 1.0 |
 | `raw/common/models/quaternius/animations/ual1_standard.glb` · `ual2_standard.glb` | Quaternius "Universal Animation Library" 1 · 2 Standard(무료판, <https://quaternius.itch.io/universal-animation-library>, <https://quaternius.itch.io/universal-animation-library-2>) — `Unreal-Godot/UAL*_Standard.glb`(위 기본 캐릭터와 같은 뼈대의 클립 묶음) | CC0 1.0 |
-| `raw/common/models/quaternius/nature/*.gltf` · `*.bin` · `raw/common/textures/quaternius/nature/*.png` | Quaternius "Stylized Nature MegaKit" Standard(무료판, <https://quaternius.itch.io/stylized-nature-megakit>) — `glTF/` 에서 나무 · 덤불 · 꽃 · 바위 22 개와 그 텍스처. 텍스처를 `raw/common/textures/` 로 옮겨 uri 를 고쳤고 파일 이름을 소문자로 바꿨다 | CC0 1.0 |
-| `raw/common/models/quaternius/village/*.gltf` · `*.bin` · `raw/common/textures/quaternius/village/*.png` | Quaternius "Medieval Village MegaKit" Standard(무료판, <https://quaternius.itch.io/medieval-village-megakit>) — `glTF/` 에서 나무 울타리 · 수레 · 상자 4 개와 그 텍스처(위와 같이 옮김) | CC0 1.0 |
-| `raw/common/models/quaternius/props/*.gltf` · `*.bin` · `raw/common/textures/quaternius/props/*.png` | Quaternius "Fantasy Props MegaKit" Standard(무료판, <https://quaternius.itch.io/fantasy-props-megakit>) — `Exports/glTF/` 에서 의자 · 상자 · 물약 · 동전 · 깃발 · 횃불 · 노점 등 15 개와 그 텍스처(위와 같이 옮김) | CC0 1.0 |
+| `raw/common/models/quaternius/nature/*.gltf` · `*.bin` · `raw/common/textures/quaternius/nature/*.png` | Quaternius "Stylized Nature MegaKit" Standard(무료판, <https://quaternius.itch.io/stylized-nature-megakit>) — `glTF/` 에서 나무 · 덤불 · 꽃 · 바위 17 개와 그 텍스처. 텍스처를 `raw/common/textures/` 로 옮겨 uri 를 고쳤고 파일 이름을 소문자로 바꿨다 | CC0 1.0 |
+| `raw/common/models/quaternius/village/*.gltf` · `*.bin` · `raw/common/textures/quaternius/village/*.png` | Quaternius "Medieval Village MegaKit" Standard(무료판, <https://quaternius.itch.io/medieval-village-megakit>) — `glTF/` 에서 나무 울타리 · 수레 3 개와 그 텍스처(위와 같이 옮김) | CC0 1.0 |
+| `raw/common/models/quaternius/props/*.gltf` · `*.bin` · `raw/common/textures/quaternius/props/*.png` | Quaternius "Fantasy Props MegaKit" Standard(무료판, <https://quaternius.itch.io/fantasy-props-megakit>) — `Exports/glTF/` 에서 벤치 · 통 · 상자 · 물약 · 동전 · 깃발 6 개와 그 텍스처(위와 같이 옮김) | CC0 1.0 |
 | `raw/common/models/quaternius/scifi/enemy_*.gltf` · `*.bin` · `*.clips.json` · `raw/common/textures/quaternius/scifi/t_enemies*.png` | Quaternius "Sci-Fi Essentials Kit" Standard — `glTF/` 의 Enemy_QuadShell · Enemy_Trilobite(스킨 · 클립 포함)와 그 텍스처. `*.clips.json`(공격 클립의 Impact 알림)은 이 저장소에서 더했다 | CC0 1.0 |
 | `raw/common/models/quaternius/scifi/gun_*.gltf` · `*.bin` · `raw/common/textures/quaternius/scifi/*.png` | Quaternius "Sci-Fi Essentials Kit" Standard(무료판, <https://quaternius.com>) — `glTF/` 의 Gun_Rifle · Gun_Pistol · Gun_Sniper 와 그 텍스처(이름은 소문자로, 그림 경로는 raw/common/textures 로, 메시 마디에 Y 90 도 회전을 넣어 총열을 엔진 규약 -Z 로 옮김) | CC0 1.0 |
-| `sounds/kenney_interface_sounds/*.ogg` | Kenney "Interface Sounds" 1.0 (<https://kenney.nl/assets/interface-sounds>) — `Audio/*.ogg` 100 개 | CC0 1.0 |
-| `sounds/kenney_ui_audio/*.ogg` | Kenney "UI Audio" (<https://kenney.nl/assets/ui-audio>) — `Audio/*.ogg` 51 개(`Preview.ogg` 는 뺐다) | CC0 1.0 |
-| `sounds/kenney_impact_sounds/*.ogg` | Kenney "Impact Sounds" (<https://kenney.nl/assets/impact-sounds>) — `Audio/*.ogg` 130 개 | CC0 1.0 |
-| `sounds/kenney_rpg_audio/*.ogg` | Kenney "RPG Audio" (<https://kenney.nl/assets/rpg-audio>) — `Audio/*.ogg` 51 개(`Preview.ogg` 는 뺐다) | CC0 1.0 |
-| `sounds/kenney_scifi_sounds/*.ogg` | Kenney "Sci-fi Sounds" (<https://kenney.nl/assets/sci-fi-sounds>) — `Audio/*.ogg` 73 개 | CC0 1.0 |
-| `music/subspaceaudio_chiptune_adventures/*.ogg` | OpenGameArt "4 Chiptunes (Adventure)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/4-chiptunes-adventure>) — OGG 묶음의 네 곡 | CC0 1.0 |
-| `music/yd_out_there/out_there.ogg` | OpenGameArt "Space Music: Out There" — 만든 이 yd (<https://opengameart.org/content/space-music-out-there>) — `OutThere_0.ogg` | CC0 1.0 |
-| `sounds/subspaceaudio_512_sfx/**/*.ogg` | OpenGameArt "512 Sound Effects (8-bit style)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/512-sound-effects-8-bit-style>) — wav 512 개 가운데 `General Sounds/Weird Sounds` 16 개를 뺀 496 개를 Ogg Vorbis 로 바꿈(원본 폴더 구조 유지) | CC0 1.0 |
-| `music/subspaceaudio_chiptunes_action/*.ogg` | OpenGameArt "5 Chiptunes (Action)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/5-chiptunes-action>) — wav 다섯 곡을 Ogg Vorbis 로 바꿈 | CC0 1.0 |
-| `music/cynicmusic_town_theme/town_theme.ogg` | OpenGameArt "Town Theme RPG" — 만든 이 cynicmusic (<https://opengameart.org/content/town-theme-rpg>) — `TownTheme.mp3` 를 Ogg Vorbis 로 바꿈 | CC0 1.0 |
-| `music/ville_nousiainen_fast_fight/fight.ogg` | OpenGameArt "Fast fight / battle music" — 만든 이 Ville Nousiainen (<https://opengameart.org/content/fast-fight-battle-music>) — `fight.ogg` | CC0 1.0 |
+| `sounds/kenney_interface_sounds/*.ogg` | Kenney "Interface Sounds" 1.0 (<https://kenney.nl/assets/interface-sounds>) — `Audio/*.ogg` 가운데 40 개 | CC0 1.0 |
+| `sounds/kenney_impact_sounds/*.ogg` | Kenney "Impact Sounds" (<https://kenney.nl/assets/impact-sounds>) — `Audio/*.ogg` 가운데 95 개 | CC0 1.0 |
+| `sounds/kenney_rpg_audio/*.ogg` | Kenney "RPG Audio" (<https://kenney.nl/assets/rpg-audio>) — `Audio/*.ogg` 가운데 40 개 | CC0 1.0 |
+| `sounds/kenney_scifi_sounds/*.ogg` | Kenney "Sci-fi Sounds" (<https://kenney.nl/assets/sci-fi-sounds>) — `Audio/*.ogg` 가운데 29 개 | CC0 1.0 |
+| `music/subspaceaudio_chiptune_adventures/*.ogg` | OpenGameArt "4 Chiptunes (Adventure)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/4-chiptunes-adventure>) — OGG 묶음의 첫 곡 | CC0 1.0 |
+| `sounds/subspaceaudio_512_sfx/**/*.ogg` | OpenGameArt "512 Sound Effects (8-bit style)" — 만든 이 Juhani Junkala(SubspaceAudio) (<https://opengameart.org/content/512-sound-effects-8-bit-style>) — wav 512 개 가운데 73 개를 Ogg Vorbis 로 바꿈(원본 폴더 구조 유지) | CC0 1.0 |
 | `raw/common/models/kenney_nature_kit/*.glb` | Kenney "Nature Kit" 2.1 (<https://kenney.nl/assets/nature-kit>) — 여러 게임이 쓰는 밭 흙 둘(`crops_dirt_row` · `crops_dirt_single`). 묶음 <https://kenney.nl/media/pages/assets/nature-kit/37ac38a37b-1677698939/kenney_nature-kit.zip> (SHA-256 `fa7974a0d342bfe63c38664ba9f8ec1a4aab8ea25f099bdc56870e33588c4d9d`) 의 `Models/GLTF format/<원본 이름>.glb`, `License.txt` 원문 "License: (Creative Commons Zero, CC0)" | CC0 1.0 |
 | `raw/common/textures/blaster_colormap.png` | Kenney "Blaster Kit" (<https://kenney.nl/assets/blaster-kit>) — 팔레트 텍스처(활 · 화살이 `blaster_palette` 머티리얼로 쓴다. 총 모델은 Sci-Fi Essentials 로 바꿨다) | CC0 1.0 |
 | `raw/common/models/kaykit/*.glb` · `raw/common/textures/kaykit_knight.png` · `raw/common/textures/kaykit_rogue.png` · `raw/common/textures/kaykit_skeleton.png` | KayKit "Character Pack: Adventurers 1.0" (<https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0>) — 캐릭터 `knight` · `rogue`(41 관절 리그 · 클립 76 — 무기 · 방패는 본에 붙은 `parts/*.mesh`), 그리고 "Character Pack: Skeletons 1.0" (<https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0>) — `skeleton_minion` · `skeleton_warrior` · `skeleton_rogue`(클립 95) · 무기 `skeleton_axe` · `skeleton_blade` · `skeleton_shield_small_a`. 만든 이 Kay Lousberg (www.kaylousberg.com) | CC0 1.0 |
@@ -41,16 +36,13 @@
 - 파일마다 받는 주소 · 압축 안 경로 · SHA-256 · 라이선스 원문 인용은 `audio.sources.json` 이 정본이다. 받고 대조하는 스크립트는 저장소에 없다(git 이력).
 - Kenney 묶음은 동봉 `License.txt` 원문으로 CC0 인지 확인했다("License: (Creative Commons Zero, CC0) http://creativecommons.org/publicdomain/zero/1.0/"). 페이지에도 "Creative Commons CC0" 가 있다.
 - "4 Chiptunes (Adventure)" 는 페이지의 License 칸(CC0)과 동봉 `INFO.txt` 원문("These music tracks have been released under CC0 creative commons license. You can do anything you want with these tunes.")으로 확인했다.
-- "Space Music: Out There" · "Fast fight / battle music" 은 페이지의 License 칸이 CC0 하나다. 뒤의 것은 "credit … (totally optional)" 라고 적혀 있어 표기 의무가 없다.
 - "512 Sound Effects (8-bit style)" 는 페이지의 License 칸(CC0)과 동봉 `INFO.txt` 원문("These sound effects have been released under CC0 creative commons license. You can do anything you want with these sounds."),
-  "5 Chiptunes (Action)" 은 License 칸(CC0)과 동봉 `INFO.txt` 원문("These music tracks have been released under CC0 creative commons license. You can do anything you want with these tunes."),
-  "Town Theme RPG" 는 License 칸(CC0)과 설명의 "Now CC0 Public Domain License!" 로 확인했다.
-- 이 셋은 wav · mp3 로만 배포되어 python-soundfile(libsndfile)로 Ogg Vorbis q4(`compression_level` 0.6, 스테레오 공칭 128 kbps)로 바꿨다.
+- "512 Sound Effects" 는 wav 로만 배포되어 python-soundfile(libsndfile)로 Ogg Vorbis q4(`compression_level` 0.6, 스테레오 공칭 128 kbps)로 바꿨다.
   원본 해시(`source_sha256`) · 변환 매개변수 · 도구 버전은 `audio.sources.json` 의 `convert` 에 있고, `fetch` 가 같은 버전에서 같은 바이트를 다시 만든다.
-- 저장소에는 Ogg Vorbis 만 둔다. 파일 이름은 원본의 camelCase · 공백 · 기호를 소문자 `_` 로 바꾼 것이다(곡은 앞의 "Juhani Junkala [Chiptune Adventures] " · "[Retro Game Music Pack] " 를 뗐다).
+- 저장소에는 Ogg Vorbis 만 둔다. 파일 이름은 원본의 camelCase · 공백 · 기호를 소문자 `_` 로 바꾼 것이다(곡은 앞의 "Juhani Junkala [Chiptune Adventures] " 를 뗐다).
   배포 원본이 ogg 인 팩은 바이트가 그대로다.
 - 오디오 이벤트(`AudioEventLibrary`)는 게임 팩마다 등록하고 클립은 이 폴더의 파일을 바로 가리킨다 — 같은 파일을 게임 팩에 복사하지 않는다.
-- CC0 는 표기 의무가 없지만 고마움을 적어 둡니다 — Kenney (www.kenney.nl), Juhani Junkala(SubspaceAudio), yd, Ville Nousiainen, cynicmusic.
+- CC0 는 표기 의무가 없지만 고마움을 적어 둡니다 — Kenney (www.kenney.nl), Juhani Junkala(SubspaceAudio).
 
 - Tony McMapface 는 README 의 License 절("dual licensed under EITHER OF … Apache License, Version 2.0 … MIT license … at your option")과 저장소의 `LICENSE-MIT`(SHA-256 `b00743beb398b2dac3fbc451e780b9f4cb0e9bdc04a27ff448e919b3bf1dc32a`) · `LICENSE-APACHE` 로 확인했고 MIT 를 고른다. MIT 는 저작권 표시와 허가 글을 사본에 함께 두라고 하므로 원문을 옮긴다.
 

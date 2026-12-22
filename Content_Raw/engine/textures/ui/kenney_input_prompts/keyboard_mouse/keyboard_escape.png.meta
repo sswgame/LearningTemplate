@@ -1,8 +1,0 @@
-<AssetMeta _guid="3bc69d76ccb12a081a45a4efd52103de" _source="keyboard_escape.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="48cb6133b7f25ea0a8c003f8aae34fbf" />
-	</_listOutput>
-</AssetMeta>

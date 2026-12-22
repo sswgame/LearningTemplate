@@ -1,8 +1,0 @@
-<AssetMeta _guid="8e5c5b5ae6bdfb712076e827ed6903fa" _source="busy_circle_fade.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="f2fe5847c4f4131c23d65e79ca3aeca8" />
-	</_listOutput>
-</AssetMeta>

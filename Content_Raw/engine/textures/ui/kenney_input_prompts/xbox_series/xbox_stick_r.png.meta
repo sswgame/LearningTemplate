@@ -1,8 +1,0 @@
-<AssetMeta _guid="46de7ffeec3ac7f0661c4b337e3c4af6" _source="xbox_stick_r.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="07dd5df3651d268056519a5ca1eda2dc" />
-	</_listOutput>
-</AssetMeta>

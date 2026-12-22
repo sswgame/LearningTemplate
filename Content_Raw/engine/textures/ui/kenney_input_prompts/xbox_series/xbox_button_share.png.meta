@@ -1,8 +1,0 @@
-<AssetMeta _guid="577386e1473f120c64ffdf01a7cb59bb" _source="xbox_button_share.png">
-	<_listImportOverride>
-		<AssetImportOverride _key="kind" _value="&quot;&quot;UI&quot;&quot;" />
-	</_listImportOverride>
-	<_listOutput>
-		<AssetImportOutput _name=".dds" _guid="b16215b31ad3d318b294e8a308370045" />
-	</_listOutput>
-</AssetMeta>
