@@ -42,14 +42,8 @@ namespace sw::editor
                     SW_LOG_ERROR_ID( "EditorThemeUtil.EditorAppearanceNamesTheme", "Editor/Appearance names a theme that cannot be applied - the current theme stays until it is fixed" );
             }
 
-            /**
-             * @brief 현재 적용된 테마를 반환합니다. 에디터 서브시스템 `EditorThemeSubsystem` 이 듭니다.
-             * @details 테마는 에디터 범위 안에서만 뜻이 있다. 범위 밖에서 색을 물으면 지어낸 빈 테마로 답하지 않고 `EditorThemeSubsystem::getActive` 가 멈춘다.
-             */
-            static const EditorThemeConfig& activeTheme() { return EditorThemeSubsystem::getActive().getConfig(); }
-
             /** @brief 테마를 교체합니다. */
-            static void setActiveTheme( const EditorThemeConfig& config ) { EditorThemeSubsystem::getActive().getConfig() = config; }
+            static void setActiveTheme( const EditorThemeConfig& config ) { getInEditorScope<EditorThemeSubsystem>().getConfig() = config; }
 
             /** @brief 폴더에 있는 토큰 벌을 모두 읽어 둡니다. 읽지 못한 벌은 이유와 함께 로그로 남기고 뺀다. */
             static void loadAvailableThemes( vector<EditorThemeConfig>& outListTheme )
@@ -82,7 +76,7 @@ namespace sw::editor
             /** @brief 읽어 둔 벌 목록입니다. 비었으면 지금 읽습니다. */
             static vector<EditorThemeConfig>& availableThemes()
             {
-                EditorThemeSubsystem& theme = EditorThemeSubsystem::getActive();
+                EditorThemeSubsystem& theme = getInEditorScope<EditorThemeSubsystem>();
                 if ( theme.getAvailable().empty() )
                     loadAvailableThemes( theme.getAvailable() );
                 return theme.getAvailable();
@@ -159,7 +153,7 @@ namespace sw::editor
                 // 떠 있는 창 제목줄의 접기 단추(▼)를 뺀다 — 접힌 창은 쓸 일이 없고 제목 앞 빈 단추로만 보였다.
                 style.WindowMenuButtonPosition = ImGuiDir_None;
                 // 위 크기는 96 DPI 기준이다. 모니터 배율을 곱한다(`setDPIScale`).
-                const float32 dpiScale = EditorThemeSubsystem::getActive().getDPIScale();
+                const float32 dpiScale = getInEditorScope<EditorThemeSubsystem>().getDPIScale();
                 if ( dpiScale != 1.0f )
                     style.ScaleAllSizes( dpiScale );
                 // 글자 크기도 토큰이다(em px). ImGui 1.92 동적 글꼴이라 다음 프레임부터 그 크기로 래스터한다(배율은 `FontScaleDpi` 가 따로 곱한다).
@@ -267,7 +261,8 @@ namespace sw::editor
 {
     const EditorThemeConfig& EditorThemeUtil::getActiveTheme()
     {
-        return EditorThemeInternal::activeTheme();
+        // 테마는 에디터 범위 안에서만 뜻이 있다. 범위 밖에서 색을 물으면 지어낸 빈 테마로 답하지 않고 멈춘다.
+        return getInEditorScope<EditorThemeSubsystem>().getConfig();
     }
 
     bool EditorThemeUtil::applyThemeByName( string_view name )
@@ -290,7 +285,7 @@ namespace sw::editor
 
     void EditorThemeUtil::reloadThemes()
     {
-        EditorThemeSubsystem& theme = EditorThemeSubsystem::getActive();
+        EditorThemeSubsystem& theme = getInEditorScope<EditorThemeSubsystem>();
         EditorThemeInternal::loadAvailableThemes( theme.getAvailable() );
         // 지금 벌을 새 값으로 다시 적용하고, 사용자가 덮어쓴 강조색 · 둥글기는 설정에서 다시 적용한다. 못 하면 오류를 남기고 지금 테마를 둔다.
         if ( loadFromConfig() )
@@ -311,7 +306,7 @@ namespace sw::editor
     void EditorThemeUtil::setDPIScale( float32 dpiScale )
     {
         const float32         scale = ( dpiScale > 0.0f ) ? dpiScale : 1.0f;
-        EditorThemeSubsystem& theme = EditorThemeSubsystem::getActive();
+        EditorThemeSubsystem& theme = getInEditorScope<EditorThemeSubsystem>();
         if ( theme.getDPIScale() == scale )
             return;
         // 테마는 96 DPI 기준 값을 보관하고 있으므로 새 배율로 다시 적용하면 된다.
@@ -322,7 +317,7 @@ namespace sw::editor
 
     float32 EditorThemeUtil::getDPIScale()
     {
-        return EditorThemeSubsystem::getActive().getDPIScale();
+        return getInEditorScope<EditorThemeSubsystem>().getDPIScale();
     }
 
     EditorThemeUtil::UIScaleChoice EditorThemeUtil::chooseUIScale( float32 switchScale, float32 preferenceScale, float32 monitorScale, bool bFollowingMonitor, float32 currentScale )
@@ -354,13 +349,13 @@ namespace sw::editor
 
     void EditorThemeUtil::saveToConfig()
     {
-        EditorThemeConfig::writeSaved( EditorThemeInternal::activeTheme(), EditorThemeInternal::editAppearance() );
+        EditorThemeConfig::writeSaved( getActiveTheme(), EditorThemeInternal::editAppearance() );
         EditorAppearanceConfig::saveToPreferences();
     }
 
     void EditorThemeUtil::setAccentColor( const Color& accentColor )
     {
-        EditorThemeConfig editorConfig = EditorThemeInternal::activeTheme();
+        EditorThemeConfig editorConfig = getActiveTheme();
         EditorThemeConfig::overrideAccent( accentColor, editorConfig );
         applyTheme( editorConfig );
     }
@@ -372,12 +367,12 @@ namespace sw::editor
 
     const Color& EditorThemeUtil::findColor( const hashed_string& key )
     {
-        return EditorThemeSubsystem::getActive().findColor( key );
+        return getInEditorScope<EditorThemeSubsystem>().findColor( key );
     }
 
     float32 EditorThemeUtil::findMetric( const hashed_string& key )
     {
-        return EditorThemeSubsystem::getActive().findMetric( key );
+        return getInEditorScope<EditorThemeSubsystem>().findMetric( key );
     }
 
     void EditorThemeUtil::textAccent( const utf8* pText )
@@ -444,7 +439,7 @@ namespace sw::editor
         EditorChrome::setNextWindowExtent( EditorTextExtent::ofText( 61.0f, 20.0f ), EditorSizeCond::FirstUse );
         if ( ImGui::Begin( makeIconLabel( SW_EDITOR_ICON( "Palette" ), SW_LOCKEY( "EdButton", "ThemeLookAndFeel" ), "Theme & Look and Feel" ), pOpen, ImGuiWindowFlags_NoCollapse ) )
         {
-            EditorThemeConfig editorConfig = EditorThemeInternal::activeTheme();
+            EditorThemeConfig editorConfig = getActiveTheme();
 
             // 1) 테마(토큰 벌) 선택. 목록은 `Content/editor/theme/*.tokens.json` 이다.
             if ( const EditorMenuScope combo = EditorWidgets::beginCombo( EditorThemeUtil::makeStableLabel( SW_LOCKEY( "EdWidget", "Theme" ), "Theme" ), editorConfig._displayName.c_str() ) )
@@ -456,7 +451,7 @@ namespace sw::editor
                     {
                         applyTheme( theme );
                         saveToConfig();
-                        editorConfig = EditorThemeInternal::activeTheme();
+                        editorConfig = getActiveTheme();
                     }
                     if ( bSelected )
                         ImGui::SetItemDefaultFocus();

@@ -39,11 +39,6 @@ namespace sw::editor
     {
         struct EditorViewportPreviewInternal
         {
-            static GameObject* getPrimaryObject()
-            {
-                return editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
-            }
-
             static bool matchesAnimationGraphPath( const SpriteAnimatorComponent* pAnimator, string_view graphPath )
             {
                 if ( pAnimator == nullptr )
@@ -100,7 +95,7 @@ namespace sw::editor
             return;
 
         const string nodeNameString{ nodeName };
-        GameObject*  pPrimary = EditorViewportPreviewInternal::getPrimaryObject();
+        GameObject*  pPrimary = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
         if ( pPrimary != nullptr )
         {
             SpriteAnimatorComponent* pPrimaryAnimator = pPrimary->getComponent<SpriteAnimatorComponent>();
@@ -225,7 +220,7 @@ namespace sw::editor
             }
         }
 
-        GameObject* pPrimary = EditorViewportPreviewInternal::getPrimaryObject();
+        GameObject* pPrimary = editor::getSubsystem<EditorWorkspaceSubsystem>().getSelectedObject();
 
         MeshComponent* pMesh = ( pPrimary != nullptr ) ? pPrimary->getComponent<MeshComponent>() : nullptr;
         if ( pMesh != nullptr && pMaterial != nullptr )

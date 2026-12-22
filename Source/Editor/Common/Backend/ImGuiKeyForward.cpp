@@ -85,24 +85,6 @@ namespace sw::editor
                 {   ImGuiKey_KeypadEnter,    Key::NumpadEnter},
             };
 
-            /** @brief 엔진 키에 짝인 ImGui 키입니다. 짝이 없으면 `ImGuiKey_None` 입니다. */
-            static ImGuiKey toImGuiKey( Key key )
-            {
-                const int32 keyIndex = static_cast<int32>( key );
-                for ( const ImGuiKeyRange& range : kArrRange )
-                {
-                    const int32 firstIndex = static_cast<int32>( range._firstKey );
-                    if ( firstIndex <= keyIndex && keyIndex < firstIndex + range._count )
-                        return static_cast<ImGuiKey>( range._firstImGuiKey + ( keyIndex - firstIndex ) );
-                }
-                for ( const ImGuiKeyPair& pair : kArrNamedKey )
-                {
-                    if ( pair._key == key )
-                        return pair._imguiKey;
-                }
-                return ImGuiKey_None;
-            }
-
             /** @brief 지금 눌려 있는 수정 키의 `ModifierKey` 마스크입니다. ImGui 의 `io.KeyCtrl` 은 입력 큐를 비운 뒤에야 갱신되어 한 프레임 늦으므로 좌우 키 상태를 직접 본다. */
             static uint8 makeModifierMask()
             {
@@ -122,7 +104,19 @@ namespace sw::editor
 
     ImGuiKey ImGuiKeyForward::toImGuiKey( Key key )
     {
-        return ImGuiKeyForwardInternal::toImGuiKey( key );
+        const int32 keyIndex = static_cast<int32>( key );
+        for ( const ImGuiKeyForwardInternal::ImGuiKeyRange& range : ImGuiKeyForwardInternal::kArrRange )
+        {
+            const int32 firstIndex = static_cast<int32>( range._firstKey );
+            if ( firstIndex <= keyIndex && keyIndex < firstIndex + range._count )
+                return static_cast<ImGuiKey>( range._firstImGuiKey + ( keyIndex - firstIndex ) );
+        }
+        for ( const ImGuiKeyForwardInternal::ImGuiKeyPair& pair : ImGuiKeyForwardInternal::kArrNamedKey )
+        {
+            if ( pair._key == key )
+                return pair._imguiKey;
+        }
+        return ImGuiKey_None;
     }
 
     ImGuiKey ImGuiKeyForward::toImGuiModifier( Key key )
@@ -148,7 +142,7 @@ namespace sw::editor
 
     bool ImGuiKeyForward::isKeyDown( Key key )
     {
-        const ImGuiKey imguiKey = ImGuiKeyForwardInternal::toImGuiKey( key );
+        const ImGuiKey imguiKey = toImGuiKey( key );
         return imguiKey != ImGuiKey_None && ImGui::IsKeyDown( imguiKey );
     }
 
@@ -159,7 +153,7 @@ namespace sw::editor
             const Key key = static_cast<Key>( keyIndex );
             if ( filter == KeyFilter::NonModifier && toImGuiModifier( key ) != ImGuiKey_None )
                 continue;
-            const ImGuiKey imguiKey = ImGuiKeyForwardInternal::toImGuiKey( key );
+            const ImGuiKey imguiKey = toImGuiKey( key );
             if ( imguiKey != ImGuiKey_None && ImGui::IsKeyPressed( imguiKey, false ) )
                 return key;
         }
@@ -181,7 +175,7 @@ namespace sw::editor
         for ( int32 keyIndex = static_cast<int32>( Key::Unknown ) + 1; keyIndex < static_cast<int32>( Key::Count ); ++keyIndex )
         {
             const Key      key      = static_cast<Key>( keyIndex );
-            const ImGuiKey imguiKey = ImGuiKeyForwardInternal::toImGuiKey( key );
+            const ImGuiKey imguiKey = toImGuiKey( key );
             if ( imguiKey == ImGuiKey_None )
                 continue;
             // 첫 누름과 ImGui 의 자동 반복을 같은 누름으로 넘긴다. 반복인지는 입력 관리자가 키 상태로 가른다(`InputSubsystem::beginFrame`).

@@ -126,11 +126,6 @@ namespace sw::editor
         outSaved._themeTabRounding    = EditorThemeConfigInternal::getSavedRadius( theme, EditorThemeConfigInternal::kRadiusTabKey.getInterned() );
     }
 
-    EditorThemeSubsystem& EditorThemeSubsystem::getActive()
-    {
-        return getSubsystem<EditorThemeSubsystem>();
-    }
-
     const Color& EditorThemeSubsystem::findColor( const hashed_string& key )
     {
         static constexpr Color kMissingColor{ 1.0f, 0.0f, 1.0f, 1.0f };
