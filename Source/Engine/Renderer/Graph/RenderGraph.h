@@ -250,7 +250,6 @@ namespace sw
     private:
         /// @brief 실행기의 개발 보기(`FrameRecorder::prepareVisualizedAttachment` — `gpu.show` 가 선언 밖 첨부를 읽는 유일한 길)만 전체 리스트에 닿는다. 패스 몸통은 닿지 않는다.
         friend class FrameRecorder;
-        friend struct RenderGraphPassContextInternal;           ///< 선언 검사를 거친 표 항목 찾기(SRV · UAV 번호가 함께 쓴다, RenderGraph.cpp)
         IRHICommandList*           _pCommandList{ nullptr };    ///< 이 패스의 리스트(전체) — 전이 · UAV 배리어가 쓴다. 밖에는 패스 기록 면으로만 내준다
         vector<RenderGraphAccess>* _pListExitAccess{ nullptr }; ///< 선언(`_pListAccess`)마다 이 패스가 남긴 끝 접근. 이 패스를 기록하는 스레드만 쓴다
     };

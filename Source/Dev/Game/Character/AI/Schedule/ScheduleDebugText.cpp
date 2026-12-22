@@ -1,7 +1,7 @@
 /**
  * @file ScheduleDebugText.cpp
  * @brief 일정 시스템의 디버그 설명 글(`describeNPC` · `describeTimeline`)입니다. 개발 전용 모듈(GameFrameworkDev)이라 배포에는 없다.
- * @details 언리얼 Gameplay Debugger 가 `WITH_GAMEPLAY_DEBUGGER` 로 빠지는 자리다. 일정 시스템의 공개 읽기와, 계획과 같은 확률 열쇠를 내는 헤더 안 도우미(`ScheduleSimulationInternal.h`)만 쓴다.
+ * @details 언리얼 Gameplay Debugger 가 `WITH_GAMEPLAY_DEBUGGER` 로 빠지는 자리다. 일정 시스템의 공개 읽기와, 계획과 같은 확률 열쇠를 내는 `ScheduleSimulation::computeNameKey` · `mixKey` 만 쓴다.
  */
 #include "pch.h"
 
@@ -10,8 +10,8 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/String/StringBuilder.h"
 
+#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleCatalog.h"
 #include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulation.h"
-#include "Game/Framework/Runtime/Character/AI/Schedule/ScheduleSimulationInternal.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
 
@@ -50,7 +50,6 @@ namespace sw
 
     void ScheduleDebugText::describeNPC( const ScheduleSimulation& simulation, int32 npcIndex, string& outText )
     {
-        using Internal = ScheduleSimulationInternal;
         outText.clear();
         if ( ScheduleDebugTextInternal::isValidNPC( simulation, npcIndex ) == false )
             return;
@@ -58,7 +57,7 @@ namespace sw
         const int32                               planDay = simulation.getPlanDay( npcIndex );
         const NPCScheduleView                     view    = simulation.getNPCView( npcIndex );
         const ScheduleConditionContext            context = simulation.makeContext( npcIndex, planDay, 0 );
-        const int32                               now     = Internal::toMinuteOfDay( simulation.getMinute() );
+        const int32                               now     = ScheduleSimulation::toMinuteOfDay( simulation.getMinute() );
         StringBuilder<constant::buffer::kMax4096> text;
         text.appendFormat( "npc '%#' day %# (%#, %#, day %# of season, weather '%#') ", def._id.c_str(), planDay, context._weekday.c_str(), context._season.c_str(),
                            context._dayOfSeason, simulation.getWeather().c_str() );
@@ -90,7 +89,7 @@ namespace sw
         text.append( "  candidates now:\n" );
         for ( const ScheduleRoutineDef& routine : def._listRoutine )
         {
-            const uint32 routineKey = ScheduleHash::mixKey( ScheduleHash::computeNameKey( def._id ), ScheduleHash::computeNameKey( routine._id ) );
+            const uint32 routineKey = ScheduleSimulation::mixKey( ScheduleSimulation::computeNameKey( def._id ), ScheduleSimulation::computeNameKey( routine._id ) );
             for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( routine._listBlock.size() ); ++blockIndex )
             {
                 const ScheduleBlockDef& block = routine._listBlock[static_cast<size_t>( blockIndex )];
@@ -107,7 +106,7 @@ namespace sw
         {
             if ( simulation.getCatalog()->isEventAttendee( def, event ) == false )
                 continue; // 참가자가 아닌 행사는 계획의 후보에도 없다
-            const uint32 eventKey = ScheduleHash::computeNameKey( event._id );
+            const uint32 eventKey = ScheduleSimulation::computeNameKey( event._id );
             for ( int32 blockIndex = 0; blockIndex < static_cast<int32>( event._listBlock.size() ); ++blockIndex )
             {
                 const ScheduleBlockDef& block = event._listBlock[static_cast<size_t>( blockIndex )];
@@ -123,13 +122,12 @@ namespace sw
 
     void ScheduleDebugText::describeTimeline( const ScheduleSimulation& simulation, int32 npcIndex, string& outText )
     {
-        using Internal = ScheduleSimulationInternal;
         outText.clear();
         if ( ScheduleDebugTextInternal::isValidNPC( simulation, npcIndex ) == false )
             return;
         StringBuilder<constant::buffer::kMax4096> text;
         text.appendFormat( "timeline '%#' day %# (planned at ", simulation.getNPCID( npcIndex ).c_str(), simulation.getPlanDay( npcIndex ) );
-        ScheduleDebugTextInternal::appendClock( text, Internal::toMinuteOfDay( simulation.getPlanOriginMinute( npcIndex ) ) );
+        ScheduleDebugTextInternal::appendClock( text, ScheduleSimulation::toMinuteOfDay( simulation.getPlanOriginMinute( npcIndex ) ) );
         text.append( ")\n" );
         for ( const ScheduleSegment& segment : simulation.getPlan( npcIndex ) )
         {

@@ -86,6 +86,9 @@ namespace sw::editor
         /** @brief 레이 원 하나를 이루는 선분 수입니다. */
         static constexpr uint32 kCircleSegment = 48;
 
+        /** @brief 붓질 상태와 감시 값 · 개발 명령 진입점입니다. 내용은 .cpp 에만 있다 — 파일 범위의 등록 줄이 진입점 이름을 적으므로 public 이다. */
+        struct State;
+
         /** @brief 지금 에디터 범위의 브러시 도구입니다. */
         static TerrainBrushViewModel& get();
         /** @brief 붓질 명령 순서를 정합니다 — 쓸 수 없으면 끝, 붓질 중이면 놓았을 때 끝 · 닿았으면 적용, 아니면 누름이 시작 + 적용이다(ImGui · 씬 없이 테스트한다). */
@@ -117,8 +120,6 @@ namespace sw::editor
         optional<int32> getLastActiveFrame() const;
 
     private:
-        friend struct TerrainBrushViewModelInternal;
-        struct State;
         unique_ptr<State> _pState;
     };
 } // namespace sw::editor
