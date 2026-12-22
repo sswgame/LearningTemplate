@@ -52,6 +52,8 @@ namespace sw
                 {
                     SW_LOG_WARNING_ID( "ControlSystem.PawnAutoPossessPrefab", "Pawn '%#' auto-possess prefab '%#' has no AI controller - the pawn stays unpossessed", pawn.getOwnerName().c_str(),
                                        prefabPath.c_str() );
+                    if ( pObject != nullptr )
+                        manager.destroyGameObject( pObject ); // 쥘 조종자가 없어 아무도 갖지 않는다
                 }
                 return pAI;
             }

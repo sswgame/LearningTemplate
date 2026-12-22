@@ -39,9 +39,15 @@ namespace sw
                     GameObject*     pSpawned = PrefabCache::spawnInScene( sceneManager, cueDef._prefab.view(), SpawnLifetime::Derived );
                     SceneComponent* pScene   = pSpawned != nullptr ? pSpawned->getPrimarySceneComponent() : nullptr;
                     if ( pScene != nullptr )
+                    {
                         pScene->setWorldPosition( position );
+                    }
                     else // 같은 큐가 맞을 때마다 나므로 한 번만 남긴다(데이터 결함이라 첫 줄로 충분하다)
-                        SW_LOG_WARNING_ONCE_ID( "AbilitySystemComponent.GameplayCuePrefabCould", "Gameplay cue '%#': prefab '%#' could not be spawned", cueDef._cueTag.getString(), cueDef._prefab.c_str() );
+                    {
+                        SW_LOG_WARNING_ONCE_ID( "AbilitySystemComponent.GameplayCuePrefabCould", "Gameplay cue '%#': prefab '%#' could not be spawned or has no scene component", cueDef._cueTag.getString(), cueDef._prefab.c_str() );
+                        if ( pSpawned != nullptr )
+                            sceneManager.destroyGameObject( pSpawned ); // 자리를 못 잡은 큐가 원점에 쌓이지 않게
+                    }
                 }
                 // 재생 id 는 쓰지 않는다(원샷). 빈 소리 칸과 오디오 서비스가 없는 구성(헤드리스)은 GameSound 가 거른다.
                 (void)GameSound::postEvent( cueDef._soundEvent, cueDef._bPositional == SW_TRUE ? optional<float3>{ position } : nullopt );
