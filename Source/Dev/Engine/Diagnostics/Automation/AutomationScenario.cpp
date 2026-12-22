@@ -330,12 +330,7 @@ namespace sw
     {
         for ( const AutomationAttribute& attribute : _listAttribute )
         {
-            bool bKnown = false;
-            for ( const string_view allowed : listAllowed )
-            {
-                bKnown = bKnown || string_view{ attribute._name } == allowed;
-            }
-            if ( bKnown == false )
+            if ( VectorUtil::contains( listAllowed, string_view{ attribute._name } ) == false )
                 return unexpected( Error{ ErrorKind::InvalidArgument, "unknown attribute", attribute._name } );
         }
         return {};
@@ -380,12 +375,8 @@ namespace sw
 
     uint32 AutomationScenario::findAdvanceSimulationFramesStartingAt( uint32 frameIndex ) const
     {
-        for ( const AdvanceSpan& span : _listAdvanceSpan )
-        {
-            if ( span._firstFrame == frameIndex )
-                return span._frameCount;
-        }
-        return 0;
+        const AdvanceSpan* pSpan = VectorUtil::findBy<&AdvanceSpan::_firstFrame>( _listAdvanceSpan, frameIndex );
+        return pSpan != nullptr ? pSpan->_frameCount : 0;
     }
 
     bool AutomationScenario::hasFrameStartJobAt( size_t firstStepIndex, uint32 frameIndex ) const
