@@ -30,11 +30,11 @@ namespace sw::editor
     struct UserSettingsRow
     {
         hashed_string   _id{};
-        string          _label{};          ///< 보일 이름(스키마 `text` 현지화, 없으면 id)
-        string          _descriptionKey{}; ///< 설명 현지화 키(없으면 빈 글)
-        string          _value{};          ///< 메뉴가 보일 값 글(보류 값이 있으면 그것)
-        string          _valueLabel{};     ///< 열거형: 지금 값의 선택지 이름(빈 값이면 `(default)`)
-        string          _glyph{};          ///< 키 바인딩: 키 표기
+        string          _label{};       ///< 보일 이름(스키마 `text` 현지화, 없으면 id)
+        string          _description{}; ///< 툴팁에 보일 설명(스키마 `description` 현지화, 없으면 빈 글)
+        string          _value{};       ///< 메뉴가 보일 값 글(보류 값이 있으면 그것)
+        string          _valueLabel{};  ///< 열거형: 지금 값의 선택지 이름(빈 값이면 `(default)`)
+        string          _glyph{};       ///< 키 바인딩: 키 표기
         float64         _minValue{ 0.0 };
         float64         _maxValue{ 0.0 };
         float32         _floatValue{ 0.0f };

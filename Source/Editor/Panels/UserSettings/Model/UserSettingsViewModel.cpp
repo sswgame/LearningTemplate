@@ -47,16 +47,16 @@ namespace sw::editor
             /** @brief 설정 @p def 의 한 줄을 @p outRow 에 채웁니다. 줄은 프레임마다 다시 쓰므로 종류에 없는 칸도 비운다. */
             static void fillRow( const UserSettingsSubsystem& userSettings, const UserSettingDef& def, vector<UserSettingOption>& listOption, UserSettingsRow& outRow )
             {
-                outRow._id             = def._id;
-                outRow._label          = resolveText( def._textKey, def._id );
-                outRow._descriptionKey = def._descriptionKey;
-                outRow._value          = userSettings.getValue( def._id );
-                outRow._kind           = def._type;
-                outRow._minValue       = def._minValue;
-                outRow._maxValue       = def._maxValue;
-                outRow._bPending       = userSettings.isPending( def._id );
-                outRow._bEnabled       = userSettings.isSettingEnabled( def._id );
-                outRow._bTypedValue    = false;
+                outRow._id          = def._id;
+                outRow._label       = resolveText( def._textKey, def._id );
+                outRow._description = def._descriptionKey.empty() ? "" : LocalizedText::find( def._descriptionKey, "" ); // 문구가 없으면 키 대신 id 툴팁
+                outRow._value       = userSettings.getValue( def._id );
+                outRow._kind        = def._type;
+                outRow._minValue    = def._minValue;
+                outRow._maxValue    = def._maxValue;
+                outRow._bPending    = userSettings.isPending( def._id );
+                outRow._bEnabled    = userSettings.isSettingEnabled( def._id );
+                outRow._bTypedValue = false;
                 outRow._valueLabel.clear();
                 outRow._glyph.clear();
                 // 아래 세 칸의 핸들은 스키마에서 꺼낸 정의로 풀어 언제나 풀린다. 못 풀면 `resolveKey` 가 오류를 남기고 View 는 칸을 그리지 않는다.
