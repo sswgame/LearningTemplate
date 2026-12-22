@@ -73,7 +73,7 @@ namespace sw
 
     /**
      * @struct RHIOwnerUtil
-     * @brief 핸들 하나를 든 소유자(`RHIGeometryBuffer` · `RHIPipelineState`)의 "앞 자원을 놓고 다시 만들기" 몸통입니다.
+     * @brief 핸들 하나를 든 소유자(`RHIGeometryBuffer` · `RHIPipelineState`)의 "놓기" 와 "앞 자원을 놓고 다시 만들기" 몸통입니다.
      * @details 놓기가 만들기보다 먼저여야(실패하면 빈 채로 둔다) 해서 만들기 호출은 람다로 받는다. 소유자는 `release( IRHIDevice* )` 와 `isValid()` 를 가져야 한다.
      */
     struct RHIOwnerUtil
@@ -85,6 +85,15 @@ namespace sw
             owner.release( &device );
             slot = make();
             return owner.isValid();
+        }
+
+        /** @brief @p slot 의 핸들을 @p pDevice 에 놓고 비웁니다. 장치가 없으면 비우기만 합니다. 장치 형식은 여기서 전방 선언뿐이라 템플릿으로 받는다. */
+        template <typename Device, typename Handle>
+        static void release( Device* pDevice, Handle& slot )
+        {
+            if ( pDevice != nullptr && slot != nullptr )
+                pDevice->releaseHandle( slot );
+            slot = nullptr;
         }
     };
 

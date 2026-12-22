@@ -3,6 +3,7 @@
  * @brief 텍스처 서술체와 업로드 서술체, 업로드 검사 · 깊이 되읽기 배치입니다.
  */
 #pragma once
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
 
@@ -77,12 +78,8 @@ namespace sw
          */
         [[nodiscard]] constexpr bool isShapeValid() const
         {
-            uint32 fullMipLevels = 0;
-            for ( uint32 extent = _width > _height ? _width : _height; extent != 0; extent >>= 1 )
-            {
-                ++fullMipLevels;
-            }
-            const bool bSized = _width != 0 && _height != 0 && _mipLevels != 0 && _mipLevels <= fullMipLevels;
+            const uint32 fullMipLevels = BitUtil::getBitWidth( _width > _height ? _width : _height );
+            const bool   bSized        = _width != 0 && _height != 0 && _mipLevels != 0 && _mipLevels <= fullMipLevels;
             if ( bSized == false )
                 return false;
             switch ( _dimension )

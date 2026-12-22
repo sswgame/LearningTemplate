@@ -219,7 +219,9 @@ namespace sw
         ScopedLock<mutex> lock{ _pState->_mutex };
         if ( _pState->_bFresh == SW_FALSE )
             return false;
-        outBytes         = _pState->_latest;
+        // 맞바꾼다 — 프레임마다 도는 소비자(HZB · 패스 가시성 · VFX)가 쥔 그릇이 `_latest` 가 되고, 복사 없이 그 그릇이 다음 읽기의 `_scratch` 로 돌아온다.
+        // 가져간 뒤 `_latest` 는 `_bFresh` 가 거짓이라 아무도 읽지 않는다(내용은 옛 값이어도 된다).
+        outBytes.swap( _pState->_latest );
         outTag           = _pState->_latestTag;
         _pState->_bFresh = SW_FALSE;
         return true;

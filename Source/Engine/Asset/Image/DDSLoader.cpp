@@ -6,6 +6,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
+#include "Core/Math/BitUtil.h"
 #include "Core/Math/MathUtil.h"
 #include "Core/Memory/Memory.h"
 #include "Core/Serialization/ByteOrderCodec.h"
@@ -101,20 +102,6 @@ namespace sw
                         return row._dxgiFormat;
                 }
                 return DDSFormat::kDXGIFormatUnknown;
-            }
-
-            /** @brief 너비 · 높이 · 깊이 중 가장 큰 변을 1 까지 반씩 줄인 밉 수(온전한 밉 사슬의 길이)입니다. */
-            static uint32 computeFullMipCount( uint32 width, uint32 height, uint32 depth )
-            {
-                uint32 extent   = width > height ? width : height;
-                extent          = extent > depth ? extent : depth;
-                uint32 mipCount = 1;
-                while ( extent > 1 )
-                {
-                    extent >>= 1;
-                    ++mipCount;
-                }
-                return mipCount;
             }
 
             /**
@@ -319,7 +306,8 @@ namespace sw
         image._bCompressed = pFormatRow->_blockWidth > 1 ? 1 : 0;
         image._formatRow   = *pFormatRow;
 
-        const uint32 fullMipCount = DDSLoaderInternal::computeFullMipCount( image._width, image._height, image._depth );
+        // 온전한 밉 사슬의 길이 = 가장 큰 변의 비트 수(변이 모두 0 이어도 밉 하나로 센다).
+        const uint32 fullMipCount = BitUtil::getBitWidth( MathUtil::max( MathUtil::max( image._width, image._height ), MathUtil::max( image._depth, 1u ) ) );
         if ( image._mipCount > fullMipCount )
         {
             SW_LOG_ERROR_ID( "DDS.CorruptHeader", "DDS header lists %# mips but a %# x %# x %# image has at most %#.", image._mipCount, image._width, image._height, image._depth,

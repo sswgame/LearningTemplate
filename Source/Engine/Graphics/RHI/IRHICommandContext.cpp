@@ -554,8 +554,11 @@ namespace sw
         {
             if ( binding._buffer == nullptr || binding._stride == 0 )
                 return true;
-            const uint64 endBytes    = binding._offset + ( firstElement + elementCount ) * binding._stride;
-            const uint64 bufferBytes = findBufferBytes( binding._buffer );
+            const uint64 endBytes = binding._offset + ( firstElement + elementCount ) * binding._stride;
+            // 가상 `findBufferBytes`(핸들 표 조회)는 걸 때마다 처음 한 번만 부른다 — 같은 버퍼를 건 채 그리는 뒤 드로우는 칸의 값을 쓴다.
+            if ( binding._bufferBytes == 0 )
+                binding._bufferBytes = findBufferBytes( binding._buffer );
+            const uint64 bufferBytes = binding._bufferBytes;
             // 0 은 부서진 핸들이다. 그 알림은 백엔드가 버퍼를 걸 때 낸다(`reportDestroyedIndexBuffer` · `reportDestroyedVertexBuffer`).
             if ( bufferBytes == 0 || endBytes <= bufferBytes )
                 return true;

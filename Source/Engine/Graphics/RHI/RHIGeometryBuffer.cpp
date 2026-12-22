@@ -40,8 +40,6 @@ namespace sw
 
     void RHIGeometryBuffer::release( IRHIDevice* pDevice )
     {
-        if ( pDevice != nullptr && _buffer != nullptr )
-            pDevice->releaseHandle( _buffer );
-        _buffer = nullptr;
+        RHIOwnerUtil::release( pDevice, _buffer );
     }
 } // namespace sw

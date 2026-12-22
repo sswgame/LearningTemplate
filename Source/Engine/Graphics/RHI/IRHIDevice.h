@@ -9,6 +9,7 @@
 #include "Core/Concurrency/ThreadRole.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Concurrency/mutex.h"
+#include "Core/Container/PagedArray.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
 #include "Core/Container/vector.h"
@@ -1667,8 +1668,7 @@ namespace sw
         unordered_set<RHITextureHandle>              _uniqueUploadedTexture;   ///< 받아들인 전송이 있는 산 텍스처(배포 구성에서도 다시 쓰기를 가린다)
         mutable shared_mutex                         _pipelineShaderInfoMutex; ///< 만드는 스레드(PSO 워커)와 기록 스레드들이 함께 본다(기록은 읽기만 한다)
         unordered_map<uint64, RHIPipelineShaderInfo> _mapPipelineShaderInfo;   ///< PSO 핸들(packed) → 셰이더 사실
-        mutable shared_mutex                         _bufferKindMutex;         ///< 만드는 스레드와 기록 워커(복사 · 간접 인자 입구)가 함께 본다
-        unordered_map<uint64, RHIBufferKind>         _mapBufferKind;           ///< 산 버퍼 핸들(packed) → 만든 입구의 종류
+        PagedArray<atomic<uint64>>                   _listBufferKind;          ///< 버퍼 핸들의 칸 번호 → (세대, 만든 입구의 종류). 만드는 스레드가 쓰고 기록 워커(복사 · 간접 인자 입구)가 잠금 없이 읽는다(`findBufferKind`)
         RHIBackend                                   _shaderTargetFormat{};    ///< 기동 때 묶은 셰이더 형식(`bindResourceFront`)
     };
 } // namespace sw

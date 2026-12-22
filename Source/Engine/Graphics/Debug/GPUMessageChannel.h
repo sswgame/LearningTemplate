@@ -172,6 +172,7 @@ namespace sw
         IRHIDevice*         _pDevice;
         RHIStructuredBuffer _buffer;
         AsyncBufferReadback _readback;
+        vector<uint8>       _listPollByte; ///< `poll` 이 되읽기와 맞바꾸는 그릇(프레임마다 다시 잡지 않게)
         uint64              _frameSerial;
         uint32              _processedCounter; ///< 지난번까지 읽은 누적 기록 수(셰이더 카운터와 같은 축, 32 비트로 돈다)
         uint64              _droppedCount;
