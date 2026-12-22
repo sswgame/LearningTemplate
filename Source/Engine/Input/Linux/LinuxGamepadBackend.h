@@ -21,7 +21,7 @@ namespace sw
      *       실제 하드웨어에서 확인한 뒤 필요하면 LinuxGamepadBackend.cpp 의 kAxisXxx 와 버튼 인덱스를 조정하십시오.
      * @note 커널 조이스틱 API 자체는 럼블(force feedback)을 지원하지 않습니다. setVibration() 은
      *       같은 물리 장치의 evdev(/dev/input/eventN) 노드를 sysfs 에서 찾아 EV_FF 로 시도하고,
-     *       찾지 못하거나 실패하면 조용히 false 를 반환합니다.
+     *       노드를 찾지 못하면 아무것도 하지 않고 true 를, 그 노드에 효과를 올리거나 재생하는 데 실패하면 false 를 반환합니다.
      */
     class SW_API LinuxGamepadBackend final : public IGamepadBackend
     {

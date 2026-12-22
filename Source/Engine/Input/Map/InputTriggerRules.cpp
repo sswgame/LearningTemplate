@@ -13,10 +13,9 @@ namespace sw
     {
         const int2& mousePosition = sample._mousePosition;
         // 바인딩마다 시간(`_triggerTime`)이 있으면 홀드 판정과 더블 판정 창도 그 시간을 쓴다. 다른 트리거는 맵 값 그대로다.
-        const bool    bHoldTrigger   = binding._trigger == ActionTrigger::HoldThreshold || binding._trigger == ActionTrigger::HoldAndRelease;
         const uint32  requiredTaps   = getRequiredTapCount( binding );
         const bool    bDoubleTrigger = requiredTaps > 0;
-        const float32 holdTime       = bHoldTrigger ? getEffectiveTriggerTime( binding ) : _settings._holdThreshold.toSecondsFloat32();
+        const float32 holdTime       = getHoldTime( binding );
         const float32 doubleWindow   = bDoubleTrigger ? getEffectiveTriggerTime( binding ) : _settings._doubleClick.toSecondsFloat32();
 
         state._bWasDown = state._bDown;
