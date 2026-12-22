@@ -217,12 +217,6 @@ namespace sw
         _mapFailedPathToEpoch = unordered_map<string, uint64>{};
         stats.recordClear();
     }
-
-    size_t PhysicsMeshShapeTableSubsystem::getCachedCount()
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _mapPathToData.size();
-    }
 } // namespace sw
 
 namespace sw

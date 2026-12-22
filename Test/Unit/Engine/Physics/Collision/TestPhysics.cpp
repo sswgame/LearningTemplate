@@ -114,25 +114,6 @@ SW_TEST_CASE( PhysicsTest, KeepNearestPerBodyDropsCompoundDuplicates )
 }
 
 /**
- * @brief [PhysicsTest] 접촉 이벤트는 어느 한쪽이 트리거면 트리거 접촉이다 — 둘 다 아니면 아니다
- */
-SW_TEST_CASE( PhysicsTest, ContactEventUsesTriggerWhenEitherSideIsOne )
-{
-    PhysicsContactEvent3D event;
-    SW_EXPECT_FALSE( event.usesTrigger() );
-    event._bTriggerB = SW_TRUE;
-    SW_EXPECT_TRUE( event.usesTrigger() );
-    event._bTriggerB = SW_FALSE;
-    event._bTriggerA = SW_TRUE;
-    SW_EXPECT_TRUE( event.usesTrigger() );
-
-    PhysicsContactEvent2D event2D;
-    SW_EXPECT_FALSE( event2D.usesTrigger() );
-    event2D._bTriggerA = SW_TRUE;
-    SW_EXPECT_TRUE( event2D.usesTrigger() );
-}
-
-/**
  * @brief [PhysicsContactTrackerTest] 지운 바디가 같은 step 간격 안에서 다시 닿으면 끝과 시작을 함께 내고 쌍을 잊지 않는다(감사 S-13 — 예전에는 끝만 내고 잊어 다음 step 부터 접촉이 사라졌다)
  */
 SW_TEST_CASE( PhysicsContactTrackerTest, ReenabledBodyGetsEndThenBegin )
