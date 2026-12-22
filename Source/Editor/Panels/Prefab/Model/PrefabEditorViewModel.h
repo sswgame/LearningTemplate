@@ -37,7 +37,7 @@ namespace sw::editor
     enum class PrefabFrameExit : uint8
     {
         Failed,       ///< 단계가 없거나 저장하지 못했다 — 나가지 않았다
-        DocumentStep, ///< 문서 단계다 — 스택은 그대로이고 패널이 창을 닫는다(문서 루트는 씬에 남는다)
+        DocumentStep, ///< 문서 단계다 — 스택은 그대로이고 패널이 창을 닫는다(미리보기 씬은 닫힐 때 놓인다)
         PoppedNested, ///< 중첩 단계를 하나 내려갔다
     };
 
