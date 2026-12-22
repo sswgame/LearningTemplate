@@ -9,7 +9,6 @@
 #include "Core/Time/MonotonicClock.h"
 
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
-#include "Dev/Tools/AssetReload/HotReloadKind.h"
 #include "Dev/Tools/AssetReload/HotReloadTrackerSubsystem.h"
 #include "Dev/Tools/Client/Shader/ShaderHotReloadSubsystem.h"
 
