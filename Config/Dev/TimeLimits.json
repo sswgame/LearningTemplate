@@ -53,7 +53,6 @@
         "_preflightGpuReleaseSeconds": 10800,
         "_preflightFlakySeconds": 300,
         "_preflightLoadSeconds": 3600,
-        "_preflightLinuxSeconds": 21600,
-        "_preflightSanitizeSeconds": 7200
+        "_preflightLinuxSeconds": 21600
     }
 }

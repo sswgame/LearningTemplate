@@ -141,9 +141,9 @@ class LinuxVerifyTest(unittest.TestCase):
         return output.getvalue().splitlines()
 
     def test_failures_go_to_the_summary_with_a_rerun_command(self) -> None:
-        from verify.preflight_stages import LinuxStage, SanitizeStage
+        from verify.preflight_stages import LinuxStage
         from verify.verify_record import read_failures
-        self.assertEqual(linux_verify.PREFLIGHT_STAGE_BY_ACTION, {"all": LinuxStage.name, "sanitize": SanitizeStage.name}, "묶음 검증 단계 이름과 같아야 단계 줄이 겹치지 않는다")
+        self.assertEqual(linux_verify.PREFLIGHT_STAGE_BY_ACTION, {"all": LinuxStage.name}, "묶음 검증 단계 이름과 같아야 단계 줄이 겹치지 않는다")
         with tempfile.TemporaryDirectory() as folder:
             root = Path(folder)
             (root / ".git").mkdir()

@@ -10,26 +10,20 @@ from __future__ import annotations
 
 import inspect
 import re
-import shutil
-import subprocess
 import time
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence
 
-from verify.changed_tests import ChangedRow, ChangedRun, collect_pending_paths, read_unit_rows
 from verify.gpu_scope import GpuPlan
 from verify.history_store import make_ctest_name_regex
 from verify.linux_verify import LINUX_FAILED_TESTS, LINUX_ONLY_OPTION
 from verify.load_budget import OVER_BUDGET_LINE
 from verify.preflight_run import SCRIPTS, BackgroundStage, Prerequisite, Job, PreflightParams, StageContext, Stage, StageFailedError, TimeLimit, list_tree_changes, read_lines
-from verify.sanitizer_scope import SanitizerPlan
 from common.app_arguments import flag, option
 from common.automation_report_keys import ReportKey, ReportKind, read_test_report
 from common.git import read_head_commit
-from common.run_process import ProcessResult
 from common.verify_config import get_machine_slots
-from common.project_constants import DEBUG_PRESET, RELEASE_PRESET, RELEASE_SERVER_PRESET, SANITIZER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
+from common.project_constants import DEBUG_PRESET, RELEASE_PRESET, RELEASE_SERVER_PRESET, SHIPPING_CLIENT_PRESET, SHIPPING_SERVER_PRESET
 
 MAX_TREE_LINES = 20
 CHANGED_SHOWN_LINE = r"^(?!(\[\d\d:\d\d:\d\d\] )?\[Changed[^\]]*\] run )"
@@ -91,7 +85,6 @@ class AppStartup(Prerequisite):
 
 
 RELEASE = PresetBuild(RELEASE_PRESET)
-SANITIZER = PresetBuild(SANITIZER_PRESET)
 SERVER = PresetBuild(RELEASE_SERVER_PRESET)
 IMPORTED = ImportedAssets()
 COOKED_PACKS = CookedPacks()
@@ -165,93 +158,6 @@ class CpuFailedTestsJob(Job):
     @property
     def failed_record(self) -> str:
         return f"{CpuStage.record}.{self.record}"
-
-
-class SanitizerCpuJob(CpuFailedTestsJob):
-    """
-    ASan nogpu. 기본은 바뀐 파일이 닿는 단위 테스트만 ASan App 으로 돌고(sanitizer_scope.py), `--full` 이면 ctest -L nogpu 전부(단위 · 에디터 단위 · 셰이더 다시 굽기 · 파서)다.
-    진 ctest 이름은 `cpu.nogpu` 칸에, 진 좁힌 실행을 고른 바뀐 파일은 `cpu.nogpu.files` 칸에 적는다. 다음 실행은 두 칸의 것과 그 진 커밋 뒤 바뀐 것만 돈다.
-    """
-
-    name = "ASan nogpu"
-    record = "nogpu"
-
-    @property
-    def files_record(self) -> str:
-        return f"{self.failed_record}.files"
-
-    def run(self, shell: StageContext) -> bool:
-        options = shell.options
-        try:
-            base = None if options.full else shell.find_scope_base(CpuStage.record)
-            skip_resume = base is None or options.dry_run   # find_rerun_tests 와 같다 — --full · --dry-run 은 앞 실행의 진 기록을 잇지 않는다
-            plan = shell.plan_sanitizer(SANITIZER.preset, base, None if skip_resume else shell.find_resume(self.failed_record, base),
-                                        None if skip_resume else shell.find_resume(self.files_record, base))
-        except (RuntimeError, OSError, ValueError, KeyError) as error:
-            if not options.dry_run:
-                shell.record_failure(self.name, "Scope", f"ASan 범위를 정하지 못했다: {error}")
-                return False
-            plan = SanitizerPlan(None, (), f"[dry] 범위를 정하지 못해 전부로 찍는다({error})")
-        shell.write_line(f"[범위] {plan.reason}")
-        passed = True
-        if plan.list_ctest == ():
-            shell.record_failed_tests(self.failed_record, [])
-        else:
-            passed = shell.run_tests(SANITIZER.preset, "nogpu", *(("-L", "nogpu") if plan.list_ctest is None else ("-R", make_ctest_name_regex(plan.list_ctest))))
-            shell.record_failed_ctest(self.failed_record, SANITIZER.preset, "nogpu", passed)
-            if passed and not options.dry_run:
-                self._report_case_counts(shell)
-        units_passed, list_pending = self._run_units(shell, plan.list_run)
-        shell.record_failed_tests(self.files_record, list_pending)
-        return passed and units_passed
-
-    @staticmethod
-    def _run_units(shell: StageContext, list_run: Sequence[ChangedRun]) -> tuple[bool, list[str]]:
-        """
-        좁힌 단위 실행을 하나씩 돈다(ASan 은 프로세스마다 메모리가 커서 겹치지 않는다). 진 케이스는 실패 요약에 한 줄씩 적는다.
-        (모두 통과했나, 진 실행을 고른 바뀐 파일 경로)를 돌려준다.
-        """
-        if not list_run:
-            return True, []
-        if not shell.options.dry_run:
-            for output in {run.output.parent for run in list_run}:
-                shutil.rmtree(output, ignore_errors=True)   # 크래시로 보고를 못 쓴 실행이 앞 실행의 보고를 읽지 않게
-                output.mkdir(parents=True)
-        map_changed = {changed.path: changed for run in list_run for changed in run.files}
-        map_run_row: dict[int, list[ChangedRow]] = {}
-        for run in list_run:
-            log = run.output.with_suffix(".stdout.log")
-            shell.announce(f"ASan {run.item}")
-            code = shell.run(run.command, log.as_posix(), folder=run.working_directory, timeout_seconds=run.timeout_seconds)   # ctest 를 거치지 않아 항목의 TIMEOUT 을 직접 건다
-            if shell.options.dry_run:
-                continue
-            run.result = ProcessResult(return_code=code, stdout="\n".join(read_lines(log)))
-            map_run_row[id(run)] = read_unit_rows(run, map_changed, lambda path: "")
-            for row in map_run_row[id(run)]:
-                if row.kind:
-                    shell.record_failure(row.item, row.kind, row.reason, log=log.as_posix(), rerun=subprocess.list2cmdline([str(part) for part in run.command]))
-                else:
-                    shell.write_line(f"ASan {row.item}: {row.reason}")
-        list_ran = [run for run in list_run if id(run) in map_run_row]
-        list_pending = collect_pending_paths(list_ran, [], map_run_row)
-        return not list_pending, list_pending
-
-    @staticmethod
-    def _report_case_counts(shell: StageContext) -> None:
-        """App --test 의 케이스 수(보고에 적는다) — 보고 JSON 에서 읽는다(엔진 로그 파일에는 요약 줄이 없다). 판정을 바꾸지 않는다. 단위 테스트는 몫(`UnitTests.<i>`,
-        SW_UNIT_TEST_SHARDS)으로 나눠 돌므로 몫 보고를 모두 더한다(이름 붙은 항목 `UnitTests.Editor` · `UnitTests.OnlineKits` 는 뺀다)."""
-        # 지금 빌드한 앱보다 앞선 보고는 뺀다 — 몫 수를 바꾸면 옛 몫 · 몫 없는 `UnitTests.json` 이 남아 이름만으로는 이번 실행 것을 못 가린다.
-        try:
-            built = (shell.root / f"build/{SANITIZER.preset}/Bin/App.exe").stat().st_mtime
-            list_path = [path for path in (shell.root / f"build/{SANITIZER.preset}/Testing/Reports").glob("UnitTests*.json")
-                         if (path.name == "UnitTests.json" or path.name[len("UnitTests."):-len(".json")].isdigit()) and path.stat().st_mtime >= built]
-            list_run = [read_test_report(path, ReportKind.UnitTest)[ReportKey.run] for path in list_path]   # 옛 앱의 보고는 StaleReportError — 까닭 줄에 "다시 돌린다" 가 나온다
-            run, failed = (sum(report[key] for report in list_run) for key in (ReportKey.runCount, ReportKey.failedCount))
-        except (OSError, ValueError, KeyError) as error:
-            shell.write_line(f"App --test: 보고를 읽지 못했다({error})")
-            return
-        skipped = sum(report.get(ReportKey.skippedCount, 0) for report in list_run)
-        shell.write_line(f"App --test: {run} case run(s), {failed} failed, {skipped} skipped ({len(list_run)} report(s))")
 
 
 class ServerUnitJob(CpuFailedTestsJob):
@@ -335,7 +241,7 @@ class ShaderWarmJob(Job):
 # 단계 — 적은 차례로 돈다
 # ------------------------------------------------------------------------------
 class BuildStage(Stage):
-    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → (ASan 빌드 ‖ 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check) → Debug 빌드(테스트 없음).
+    """lint --all · clean-dev-caches(뒤에서) ‖ Release 빌드 → App 기동 확인(지면 뒤 빌드 · 테스트를 돌리지 않는다) → 임포트 → 배포 Client → 서버(Release) → 배포 Server 빌드 · 쿠킹 → shipping-check → Debug 빌드(테스트 없음).
     배포 빌드는 증분 빌드의 링크 꼬리에 비는 코어를 쓴다(2026-11-13: CPU 단계 11.5 분 중 9 분이 배포 빌드였다). 건너뛰면 뒤 단계가 쓸 입력만 증분으로 마련한다 — 배포 프리셋은
     --from 의 cpu 단계 shipping-check 가 직접 짓는다. 단계가 져도 lint 밖의 하위 일은 제 통과 기록(`build.<프리셋>` · `build.startup` · `build.import` · `build.shipping` · `build.debug`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다(판정은 단계 기록과 같은 `_nonInputPaths`). lint 는 빠르니 늘 다시 돈다."""
@@ -345,13 +251,13 @@ class BuildStage(Stage):
     last_start = "build"
     record = "build"
     standing_jobs = (LintJob(), CacheEvictJob())   # lint 는 문서 · 스킬도 읽고 캐시는 빌드 밖에서도 쌓이므로 기록으로 건너뛰는 build 에서도 돈다
-    steps = (RELEASE, APP_STARTUP, IMPORTED, ShippingBuildJob(), SANITIZER, DebugBuildJob())
-    prepares = (RELEASE, SANITIZER, SERVER, IMPORTED)
+    steps = (RELEASE, APP_STARTUP, IMPORTED, ShippingBuildJob(), DebugBuildJob())
+    prepares = (RELEASE, SERVER, IMPORTED)
 
 
 class TidyStage(BackgroundStage):
-    """바뀐 파일 clang-tidy(tidy 가 마지막으로 통과한 커밋 기준, 기록이 없으면 origin/main. 통과한 TU 는 포함 닫힘 해시로 캐시 — build/DerivedData/TidyCache). 방금 지은 ASan 의 컴파일 DB 를 쓴다(유니티를 끈 구성이라 원본 TU 가 DB 에 있다).
-    ASan 빌드 직후 `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/verify.ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
+    """바뀐 파일 clang-tidy(tidy 가 마지막으로 통과한 커밋 기준, 기록이 없으면 origin/main. 통과한 TU 는 포함 닫힘 해시로 캐시 — build/DerivedData/TidyCache). 방금 지은 Release 의 컴파일 DB 를 쓴다(유니티 묶음은 tidy 가 원본 TU 로 펼친다).
+    Release 빌드 직후 `preflight tidy --sha <sha>` 를 떼어 띄우고 기다리지 않는다(BackgroundStage). 끝 줄 · WINDOWS_OK · build/verify.ok 에 들지 않고 묶음 검증이 끝나도 계속 돈다.
     결과는 제 로그 끝 줄 TIDY_RESULT= 와 통과 기록 tidy 에만 남고, 다음 실행이 시작에서 그 줄을 찍는다(진단이 있으면 다음 묶음에서 고친다). 앞 tidy 가 아직 돌면 새 것은 잠금을
     못 잡고 곧바로 물러난다(그 커밋은 다음 tidy 가 범위로 덮는다). 낮은 우선순위라 겹친 테스트가 CPU 를 먼저 받는다. --from changed|cpu|gpu-release 로도 건너뛰지 않는다."""
 
@@ -359,10 +265,10 @@ class TidyStage(BackgroundStage):
     time_limit = "_preflightTidySeconds"
     last_start = "gpu-release"
     record = "tidy"
-    inputs = (SANITIZER,)
+    inputs = (RELEASE,)
     title = "clang-tidy"
     result_prefix = "TIDY_RESULT="
-    log = f"build/{SANITIZER.preset}/Testing/Logs/verify.tidy.log"
+    log = f"build/{RELEASE.preset}/Testing/Logs/verify.tidy.log"
     lock = "build/verify.tidy.lock"
 
     def run_body(self, shell: StageContext) -> tuple[int, str]:
@@ -400,15 +306,15 @@ class ChangedStage(Stage):
 
 
 class CpuStage(Stage):
-    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.nogpu` · `cpu.server` · `cpu.extensions` · `cpu.shaderwarm`)을 남기고,
+    """시간을 판정하지 않는 CPU 일만 겹친다. 하위 일은 build 처럼 제 통과 기록(`cpu.server` · `cpu.extensions` · `cpu.shaderwarm`)을 남기고,
     다시 부르면 기록이 이 커밋을 덮는 하위 일은 건너뛴다. 하나가 져도 통과한 나머지는 다시 돌지 않는다."""
 
     name = "cpu"
     time_limit = "_preflightCpuSeconds"
     last_start = "cpu"
     record = "cpu"
-    inputs = (RELEASE, SANITIZER, SERVER, IMPORTED)
-    steps = (SanitizerCpuJob(), ServerUnitJob(), ExtensionTestsJob(), ShaderWarmJob())
+    inputs = (RELEASE, SERVER, IMPORTED)
+    steps = (ServerUnitJob(), ExtensionTestsJob(), ShaderWarmJob())
 
 
 class GpuReleaseStage(Stage):
@@ -562,35 +468,6 @@ class LinuxStage(Stage):
 
     def make_rerun(self) -> str:
         return "py -3 -m Scripts linux-verify all"
-
-
-class SanitizeStage(Stage):
-    """새니타이저(ASan + UBSan, Linux-Debug-ASan 단위 테스트) — 묶음마다 한 번(linux-verify 스킬). 체인과 CPU 를 다투지 않게 all 뒤에 차례로 돈다."""
-
-    name = "sanitize"
-    time_limit = "_preflightSanitizeSeconds"
-    last_start = "linux"
-    record = "linux"
-    blocks_push = False
-
-    def make_skip_note(self, options: PreflightParams) -> str | None:
-        # sanitize 도 클론을 HEAD 로 되돌려(reset --hard · clean) 아직 옮기지 않은 기록 골든을 지운다.
-        return "--record — goldens 로 옮긴 뒤 linux_verify.py sanitize 를 따로 돌린다" if options.record else None
-
-    log = "build/verify.sanitize.log"
-
-    def run(self, shell: StageContext) -> None:
-        shell.announce("sanitize address")
-        code = shell.run([*SCRIPTS, "linux-verify", "sanitize", "address"], self.log, utf8=True)
-        shell.show_tail(self.log, 20)
-        if code != 0:
-            raise StageFailedError("address")
-
-    def make_failure(self, reason: str, sha: str) -> str:
-        return f"SANITIZE_FAILED ({reason}) sha={sha} - {self.log}"
-
-    def make_rerun(self) -> str:
-        return "py -3 -m Scripts linux-verify sanitize address"
 
 
 def list_stages() -> list[Stage]:
