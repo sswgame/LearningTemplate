@@ -246,7 +246,7 @@ namespace sw::editor
         const string& getSelectedAction() const { return _selectedAction; }
         void          selectAction( string_view action ) { _selectedAction = action; }
         /** @brief 필터를 지난 액션을 모읍니다. 이름과 키 표기를 봅니다(@p outListVisibleAction 은 호출한 쪽이 재사용하는 버퍼). */
-        void collectVisibleActions( const EditorListFilter& filter, vector<hashed_string>& outListVisibleAction ) const;
+        void collectVisibleActions( const EditorListFilter& filter, vector<hashed_string>& outListVisibleAction );
         /** @brief 액션의 지금 상태 글입니다(triggered · down · ongoing · idle). */
         const utf8* describeActionState( const hashed_string& action ) const;
         /** @brief 바인딩의 표기입니다. 단축키 · 조합은 수식 키까지, 키 하나로 못 나타내는 종류는 종류 이름입니다. 바인딩이 없으면 빈 글입니다. */
