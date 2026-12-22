@@ -59,7 +59,7 @@ namespace sw
 
     UnixMilliseconds WallClock::nowUnixMilliseconds() noexcept
     {
-        const auto sinceEpoch = std::chrono::system_clock::now().time_since_epoch();
+        const std::chrono::system_clock::duration sinceEpoch = std::chrono::system_clock::now().time_since_epoch();
         return UnixMilliseconds{ static_cast<int64>( std::chrono::duration_cast<std::chrono::milliseconds>( sinceEpoch ).count() ) };
     }
 

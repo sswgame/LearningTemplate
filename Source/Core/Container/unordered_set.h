@@ -62,7 +62,7 @@ namespace sw
         unordered_set( std::initializer_list<value_type> init )
         {
             this->reserve( init.size() );
-            for ( const auto& value : init )
+            for ( const value_type& value : init )
             {
                 insert( value );
             }

@@ -238,7 +238,7 @@ namespace sw
                 vector<string> listResult;
                 if ( arr.is_array() == false )
                     return listResult;
-                for ( const auto& item : arr )
+                for ( const nlohmann::json& item : arr )
                 {
                     if ( item.is_string() )
                         listResult.push_back( item.get_ref<const std::string&>().c_str() );

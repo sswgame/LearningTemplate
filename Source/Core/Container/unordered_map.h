@@ -79,7 +79,7 @@ namespace sw
         unordered_map( std::initializer_list<value_type> init )
         {
             this->reserve( init.size() );
-            for ( const auto& keyValuePair : init )
+            for ( const value_type& keyValuePair : init )
             {
                 insert( keyValuePair );
             }
