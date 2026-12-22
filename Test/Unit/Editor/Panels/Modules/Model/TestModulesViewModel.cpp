@@ -94,14 +94,16 @@ SW_TEST_CASE_F( ModulesViewModelTest, FiltersMatchKindAndState )
     SW_EXPECT_TRUE( _model.isKindVisible( ModuleKind::Kit ) );
     SW_EXPECT_FALSE( _model.isKindVisible( ModuleKind::Game ) );
 
-    SW_EXPECT_TRUE( _model.isStateVisible( "Game_Base" ) );
-    SW_EXPECT_TRUE( _model.isStateVisible( "Game_Off" ) );
+    const bool bBaseActive = _model.getResolution().isActive( "Game_Base" );
+    const bool bOffActive  = _model.getResolution().isActive( "Game_Off" );
+    SW_EXPECT_TRUE( _model.matchesStateFilter( bBaseActive ) );
+    SW_EXPECT_TRUE( _model.matchesStateFilter( bOffActive ) );
     _model.setStateFilter( ModuleStateFilter::On );
-    SW_EXPECT_TRUE( _model.isStateVisible( "Game_Base" ) );
-    SW_EXPECT_FALSE( _model.isStateVisible( "Game_Off" ) );
+    SW_EXPECT_TRUE( _model.matchesStateFilter( bBaseActive ) );
+    SW_EXPECT_FALSE( _model.matchesStateFilter( bOffActive ) );
     _model.setStateFilter( ModuleStateFilter::Off );
-    SW_EXPECT_FALSE( _model.isStateVisible( "Game_Base" ) );
-    SW_EXPECT_TRUE( _model.isStateVisible( "Game_Off" ) );
+    SW_EXPECT_FALSE( _model.matchesStateFilter( bBaseActive ) );
+    SW_EXPECT_TRUE( _model.matchesStateFilter( bOffActive ) );
 }
 
 SW_TEST_CASE_F( ModulesViewModelTest, SelectedDetailListsDependentsAndDropsGoneModule )

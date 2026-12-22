@@ -41,6 +41,8 @@ namespace sw::editor
         void drawFilters();
         void drawDetail();
         void drawPreview();
+        /** @brief 의존 · 역의존 링크 목록 하나를 그립니다. 누른 모듈 이름은 @p outJumpTo 에 씁니다. */
+        void drawModuleLinks( const utf8* pTitle, const utf8* pTreeID, const vector<string>& listName, string& outJumpTo );
         void requestToggle( const string& moduleName, bool bEnabled );
 
     private:
