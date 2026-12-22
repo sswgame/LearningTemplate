@@ -18,6 +18,14 @@
 - codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
 - 보류(사용자 지시 2026-12-22): `REFLECT_CONTAINER` 삭제 여부.
 
+## 00a. 빌드 산출물 구조 정리(사용자 지시 2026-12-23)
+
+- 런타임 모듈 표 하나: 빌드(`resolve-modules`)가 한 번만 해석해 모듈마다 상대 경로 · 적재 순서 · 호스트 / 타깃 · 꺼진 이유를 담은 파일 하나를 쓴다. `Bin/Modules` 의 매니페스트 사본 · `ResolvedModules.txt` · `ActiveGame.txt` · C++ 해석(`ModuleCatalog`) · `BuildAndRuntimeAgree` 를 지운다. `SourceTree.txt` 의 소스 루트도 이 파일에 합친다. 모듈 창의 켜기 / 끄기 미리 보기가 C++ 해석에 기대는지 먼저 본다. 원본 `Source/**/*.module.json` 은 남긴다.
+- `Bin/Modules` · `Bin/Symbols` · `Lib` 를 같은 하위 폴더 규칙(Engine · RHI · Editor · Dev · Game 성격별)으로 나눈다. CMake 함수 하나가 정하고, DLL 검색 폴더(`WindowsHostBootstrap.cpp.in` · Linux RPATH) · 낡은 산출물 지우기 · 핫 리로드 · 쿠커 · 패키징 · 크래시 심볼을 함께 옮긴다.
+- `Bin/VulkanLayers` 를 `Bin/ThirdParty/VulkanLayers` 로 옮긴다(JSON 과 DLL 은 한 폴더).
+- `ImportLibraryStage/` 를 최상위에서 없애고 타깃별 중간 폴더에 둔다(재링크를 막는 기능은 남긴다).
+- `Bin/Packs` 를 하위 폴더(engine · common · game, 씬 청크)로 나눈다. 데스크톱 · Android(`assets/Packs`) · 웹의 팩 훑기 · 패키징 · 서명을 함께 옮긴다.
+
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
 - `615899a010` 기준(Release · D3D12, load 시나리오):
