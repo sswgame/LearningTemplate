@@ -121,5 +121,12 @@ namespace sw
             _bJoined         = _bJoined || bPeerInWorld;
             return bLeft;
         }
+
+        /** @brief 이번 상태를 `observe` 로 적고, 세션을 놓아야 하면(닫혔다 · 상대가 나갔다 · 세션 결함 @p bFault) true 를 돌려줍니다. */
+        [[nodiscard]] bool observeSessionLost( bool bActive, bool bPeerInWorld, bool bFault )
+        {
+            const bool bPeerLeft = observe( bActive && bPeerInWorld );
+            return bActive == false || bPeerLeft || bFault;
+        }
     };
 } // namespace sw

@@ -115,9 +115,9 @@ namespace sw::editor
     void MeshModifiersViewModel::exportWarp( const MeshModifierStack& shown ) const
     {
         // 내보낼 자리는 에셋 슬롯이 고른 에셋 id 다 - 쓸 자리로 푼다.
-        const auto             warpFile = editor::getSubsystem<AssetPaths>().toDiskPath( _warpExportPath );
-        AssetWriter            writer;
-        const AssetWriteResult written = warpFile.has_value() ? WorldWarpModifier::writeWarpFile( writer, shown, *warpFile ) : AssetWriteResult::Failed;
+        const optional<DiskPath> warpFile = editor::getSubsystem<AssetPaths>().toDiskPath( _warpExportPath );
+        AssetWriter              writer;
+        const AssetWriteResult   written = warpFile.has_value() ? WorldWarpModifier::writeWarpFile( writer, shown, *warpFile ) : AssetWriteResult::Failed;
         if ( written == AssetWriteResult::Written )
             SW_LOG_INFO_ID( "MeshModifiers.ExportedModifiersWorldWarp", "Exported %# modifiers as the world warp '%#'", shown.getModifierCount(), _warpExportPath.c_str() );
         else if ( written == AssetWriteResult::Failed ) // 거절은 문이 이미 알렸다

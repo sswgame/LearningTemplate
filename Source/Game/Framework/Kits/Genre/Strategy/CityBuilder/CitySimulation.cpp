@@ -683,14 +683,13 @@ namespace sw
                 continue;
             if ( VectorUtil::contains( storage._pDef->_listGood, goodID ) == false )
                 continue;
-            if ( computeStorageFree( storage ) < amount )
-                continue;
+            // 싼 판정부터 한다. `computeStorageFree` 는 수레 전체를 훑는다(오는 짐은 음수가 아니라 재고만으로 모자라면 끝이다).
             const int32 distance = GridTopology::getManhattanDistance( storage._accessTile, from );
-            if ( distance < bestDistance )
-            {
-                bestDistance = distance;
-                best         = buildingIndex;
-            }
+            const bool  bNoGain  = distance >= bestDistance || storage._pDef->_capacity - storage._stock.getTotalCount() < amount;
+            if ( bNoGain || computeStorageFree( storage ) < amount )
+                continue;
+            bestDistance = distance;
+            best         = buildingIndex;
         }
         return best;
     }

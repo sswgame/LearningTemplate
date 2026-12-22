@@ -80,11 +80,7 @@ namespace sw
 
     bool SkirmishLockstepSession::releaseLostSession()
     {
-        if ( _pNetSession == nullptr )
-            return false;
-        const bool bPeerLeft = _peerWatch.observe( isActive() && isPeerInWorld() );
-        const bool bNoFault  = bPeerLeft == false && _bReportedDesync == SW_FALSE;
-        if ( isActive() && bNoFault )
+        if ( _pNetSession == nullptr || _peerWatch.observeSessionLost( isActive(), isPeerInWorld(), _bReportedDesync != SW_FALSE ) == false )
             return false;
         const int32 localPlayer = _localPlayer;
         close();

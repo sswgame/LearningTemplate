@@ -84,11 +84,7 @@ namespace sw
 
     bool FightingRollbackSession::releaseLostSession()
     {
-        if ( _pNetSession == nullptr )
-            return false;
-        const bool bPeerLeft = _peerWatch.observe( isActive() && isPeerInWorld() );
-        const bool bNoFault  = bPeerLeft == false && _bFault == SW_FALSE;
-        if ( isActive() && bNoFault )
+        if ( _pNetSession == nullptr || _peerWatch.observeSessionLost( isActive(), isPeerInWorld(), _bFault != SW_FALSE ) == false )
             return false;
         const int32 localPlayer = _localPlayer;
         close();

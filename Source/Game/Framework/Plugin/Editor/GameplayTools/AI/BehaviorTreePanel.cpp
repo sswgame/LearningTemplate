@@ -142,7 +142,7 @@ namespace sw::editor
         const string& path = getLoadedAssetPath();
         if ( path.empty() )
             return false;
-        const auto diskPath = getDocumentDiskPath(); // 읽은 그 자리
+        const optional<DiskPath> diskPath = getDocumentDiskPath(); // 읽은 그 자리
         if ( diskPath.has_value() == false )
             return false; // 이유는 toDiskPath 가 남겼다
         _model.collectNodeIssues( _listIssue );

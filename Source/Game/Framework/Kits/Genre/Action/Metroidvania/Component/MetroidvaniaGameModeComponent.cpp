@@ -543,21 +543,9 @@ namespace sw
             return;
         // 방 · 지형 · 배치는 씬 데이터로 `startGame` 이 이미 세웠다. 규칙 상태는 같은 카탈로그로 새로 만들어 읽고 끝까지 맞을 때만 갈아 끼운다(그래프 · 지갑은 이 디렉터의 것을 빌린다).
         AreaGraphProgress progress = _graph.captureProgress(); // 읽을 때는 아래 줄이 덮는다
-        if ( io.isWriting() )
-        {
-            io.value( *_run );
-        }
-        else
-        {
-            // `StateIO::valueInitialized` 는 기본 생성을 요구해 못 쓴다 — 기본 생성자가 없는 묶음이라 만들기 도우미를 직접 쓴다.
-            optional<MetroidvaniaRun> made = MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() );
-            if ( io.check( made.has_value() ) == false )
-                return;
-            io.value( *made );
-            if ( io.isOk() == false )
-                return;
-            _run.emplace( std::move( *made ) );
-        }
+        if ( io.valueMade( _run, [this]()
+        { return MetroidvaniaRun::make( *_pCatalog, *_pItemCatalog, _graph, _wallet, _pLootCatalog.get() ); } ) == false )
+            return;
         if ( io.isReading() && io.check( populateEnemies( _listEnemy ) ) == false )
             return;
         io.value( _flags );

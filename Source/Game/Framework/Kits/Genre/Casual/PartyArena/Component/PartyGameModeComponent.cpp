@@ -264,25 +264,12 @@ namespace sw
         if ( io.validateFilled( _series ) == false )
             return;
         // 시리즈는 같은 카탈로그 · 같은 사람 수로, 무대는 읽은 시리즈의 라운드로 연 뒤에 읽는다(키트 계약).
-        // `StateIO::valueInitialized` 는 기본 생성을 요구해 시리즈에는 못 쓴다 — 기본 생성자가 없어 만들기를 직접 쓴다.
-        if ( io.isWriting() )
-        {
-            io.value( *_series );
-            io.value( _arena );
-        }
-        else
-        {
-            optional<PartySeriesProgress> made = makeSeries();
-            if ( io.check( made.has_value() ) == false )
-                return;
-            io.value( *made );
-            if ( io.isOk() == false )
-                return;
-            _series.emplace( std::move( *made ) );
-            if ( io.valueInitialized( _arena, [this]( TrampolineArena& arena )
-            { return startRound( *_series, arena ); } ) == false )
-                return;
-        }
+        if ( io.valueMade( _series, [this]()
+        { return makeSeries(); } ) == false )
+            return;
+        if ( io.valueInitialized( _arena, [this]( TrampolineArena& arena )
+        { return startRound( *_series, arena ); } ) == false )
+            return;
         io.end();
     }
 } // namespace sw
