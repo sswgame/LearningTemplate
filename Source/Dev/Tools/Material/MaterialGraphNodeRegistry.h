@@ -171,7 +171,7 @@ namespace sw
 
     /**
      * @brief 정점 단계에서 구해 픽셀로 넘기는 그래프 입력 하나(보간 칸)입니다. 생성 글이 `context._user.<_name>` 을 읽는 그래프만 그 칸을 연다.
-     * @details 언리얼 머티리얼 컴파일러가 쓰인 입력만 보간 칸에 싣는 것과 같다. 새 정점 단계 입력은 `MaterialGraphNodes.cpp` 의 표 한 줄과 그 칸을 읽는 노드 한 줄이고, 셰이더는 고치지 않는다.
+     * @details 언리얼 머티리얼 컴파일러가 쓰인 입력만 보간 칸에 싣는 것과 같다. 새 정점 단계 입력은 `MaterialGraphNodeRegistry.cpp` 의 표 한 줄과 그 칸을 읽는 노드 한 줄(`MaterialGraphNodes.cpp`)이고, 셰이더는 고치지 않는다.
      *          PassCB 값(`g_ViewPosition` · `g_SourceTexel`)은 모든 패스에 걸려 있어 여는 칸이 없고 노드 식이 바로 읽는다.
      */
     struct MaterialGraphVaryingInfo
@@ -190,7 +190,7 @@ namespace sw
         /** @brief 사용자 보간 칸 시맨틱 TEXCOORD8 ~ TEXCOORD14 의 수입니다(material_shader.hlsli). 정점 단계 입력 표가 이보다 길면 빌드가 멈춘다. */
         static constexpr uint32 kMaxVarying           = 7;
         static constexpr uint32 kFirstVaryingSemantic = 8;
-        /** @brief 정점 단계 입력 표입니다(`MaterialGraphNodes.cpp`). 생성물은 표 차례로 칸을 싣는다. */
+        /** @brief 정점 단계 입력 표입니다. 생성물은 표 차례로 칸을 싣는다. */
         [[nodiscard]] SW_DEV_TOOLS_API static span<const MaterialGraphVaryingInfo> getVaryingTable();
         /** @brief 등록 순서의 종류 목록을 @p outListKind 에 담습니다(편집기 메뉴). */
         SW_DEV_TOOLS_API static void collectKinds( vector<const MaterialGraphNodeKind*>& outListKind );

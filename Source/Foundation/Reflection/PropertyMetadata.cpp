@@ -7,7 +7,6 @@
 
 #include "Foundation/Reflection/PropertyEditorMetadata.h"
 #include "Foundation/Reflection/ReflectionValidation.h"
-#include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeRegistry.h"
 
 /**
@@ -49,41 +48,6 @@ namespace sw
     const PropertyEditorMetadata& PropertyMetadata::getEditor() const noexcept
     {
         return _pEditor != nullptr ? *_pEditor : PropertyEditorMetadata::getDefault();
-    }
-
-    void PropertyMetadataDesc::applyTo( PropertyMetadata& outMetadata ) const
-    {
-        outMetadata._flags          = _flags;
-        outMetadata._minRange       = _minRange;
-        outMetadata._maxRange       = _maxRange;
-        outMetadata._unit           = _unit;
-        outMetadata._maxCount       = _maxCount;
-        outMetadata._pApplyDefault  = _pApplyDefault;
-        outMetadata._pReadMinRange  = _pReadMinRange;
-        outMetadata._pReadMaxRange  = _pReadMaxRange;
-        outMetadata._pEditCondition = _pEditCondition;
-        for ( uint32 index = 0; index < _textCount; ++index )
-        {
-            const utf8* const pText = _pText[index]._pText;
-            switch ( _pText[index]._kind )
-            {
-                case PropertyMetadataTextKind::DefaultValue:
-                    outMetadata._defaultValue = pText;
-                    break;
-                case PropertyMetadataTextKind::AssetType:
-                    outMetadata._assetType = pText;
-                    break;
-                case PropertyMetadataTextKind::CatalogKeyTag:
-                    outMetadata._catalogKeyTag = pText;
-                    break;
-                case PropertyMetadataTextKind::RepNotify:
-                    outMetadata._repNotify = hashed_string{ pText };
-                    break;
-                case PropertyMetadataTextKind::NameSource:
-                    outMetadata._nameSource = hashed_string{ pText };
-                    break;
-            }
-        }
     }
 
     PropertyAllowedRange PropertyMetadata::computeAllowedRange( const void* pOwner ) const noexcept

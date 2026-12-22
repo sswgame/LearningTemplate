@@ -12,7 +12,7 @@
 #if defined( SW_DO_CHECKS )
 namespace sw::internal
 {
-    /** @brief `SpinLock` 이 주인으로 적는 이 스레드의 값입니다. 산 스레드마다 다르다(Engine 이미지의 `mutex.cpp` 하나에 있다 — 헤더 `thread_local` 은 DLL 마다 따로 생긴다). */
+    /** @brief `SpinLock` 이 주인으로 적는 이 스레드의 값입니다. 산 스레드마다 다르다(Engine 이미지의 `SpinLock.cpp` 하나에 있다 — 헤더 `thread_local` 은 DLL 마다 따로 생긴다). */
     SW_API const void* getSpinLockOwnerToken() noexcept;
     /** @brief 쥔 스레드가 `SpinLock` 을 다시 잠근 것을 이유와 함께 남기고 멈춥니다. */
     [[noreturn]] SW_API void reportSpinLockReentry( const void* pLock ) noexcept;

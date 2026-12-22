@@ -1,8 +1,7 @@
 /**
  * @file RLECompressionCodec.h
  * @brief Foundation 의 내장 코덱 둘(무압축 `NullCompressionCodec` · `RLECompressionCodec`)입니다.
- * @details 둘을 include 하는 곳(레지스트리 · 스트림 · 테스트)이 같아 형식 하나짜리 헤더로 나누지 않는다(CppStyle "리팩토링 · 성능 판단"). 짝 구현은 `NullCompressionCodec.cpp` · `RLECompressionCodec.cpp` 다.
- */
+ * @details 둘을 include 하는 곳(레지스트리 · 스트림 · 테스트)이 같아 형식 하나짜리 헤더로 나누지 않는다(CppStyle "리팩토링 · 성능 판단"). */
 #pragma once
 #include "Foundation/Compression/ICompressionCodec.h"
 

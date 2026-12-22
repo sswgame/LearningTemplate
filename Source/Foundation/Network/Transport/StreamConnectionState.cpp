@@ -1,14 +1,14 @@
 #include "pch.h"
 
-#include "Core/Math/MathUtil.h"
-
 #include "Foundation/Network/Transport/StreamConnectionState.h"
+
+#include "Core/Math/MathUtil.h"
 
 namespace sw
 {
     namespace
     {
-        struct StreamSendQueueInternal
+        struct StreamConnectionStateInternal
         {
             static constexpr size_t kMaxFreeBuffers = 4;
         };
@@ -101,7 +101,7 @@ namespace sw
             remaining -= take;
             if ( front._readOffset >= static_cast<int32>( front._bytes.size() ) )
             {
-                if ( _listFreeBuffer.size() < StreamSendQueueInternal::kMaxFreeBuffers )
+                if ( _listFreeBuffer.size() < StreamConnectionStateInternal::kMaxFreeBuffers )
                 {
                     front._bytes.secureZero(); // 쓴 바이트만 지우고 용량은 다음 덩이가 쓴다
                     _listFreeBuffer.push_back( std::move( front._bytes ) );

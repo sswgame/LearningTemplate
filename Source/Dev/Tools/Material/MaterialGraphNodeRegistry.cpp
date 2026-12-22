@@ -31,6 +31,14 @@ namespace sw
             /** @brief 표의 앞 넷(`float` ~ `float4`)만 HLSL 형이다. `any` · `string` 은 그래프 안의 형식이라 HLSL 철자가 없다. */
             static constexpr size_t kHLSLTypeRowCount = 4;
 
+            /** @brief 정점 단계 입력 표입니다. 노드 식이 `context._user.<칸>` 을 읽으면 컴파일러가 그 보간 칸과 정점 식을 생성물에 적는다. 표 차례가 시맨틱 차례다. */
+            static constexpr MaterialGraphVaryingInfo kArrVarying[] = {
+                {"_objectPosition", "nointerpolation float3", "context._instance._world[3].xyz"}, // 행 벡터 규약이라 넷째 행이 이동이다
+                { "_localPosition",                 "float3",          "context._localPosition"}, // 모프 · 스킨이 끝난 로컬 위치
+                {   "_localNormal",                 "float3",            "context._localNormal"},
+            };
+            static_assert( SW_COUNT_OF( kArrVarying ) <= MaterialGraphNodeRegistry::kMaxVarying, "material graph varyings exceed TEXCOORD8..TEXCOORD14" );
+
             /** @brief @p text 에서 다음 `|` 앞까지를 떼어 냅니다. 남은 글이 없으면 false 입니다. */
             static bool takeEntry( string_view& inoutText, string_view& outEntry )
             {
@@ -150,6 +158,11 @@ namespace sw
     {
         const span<const MaterialGraphSettingInfo> listSetting{ _arrSetting, _settingCount };
         return VectorUtil::findBy<&MaterialGraphSettingInfo::_name>( listSetting, name );
+    }
+
+    span<const MaterialGraphVaryingInfo> MaterialGraphNodeRegistry::getVaryingTable()
+    {
+        return MaterialGraphNodeRegistryInternal::kArrVarying;
     }
 
     void MaterialGraphNodeRegistry::collectKinds( vector<const MaterialGraphNodeKind*>& outListKind )

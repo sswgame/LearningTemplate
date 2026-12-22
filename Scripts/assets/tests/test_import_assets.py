@@ -18,7 +18,7 @@ from assets.import_assets import import_with_question, read_overwrite_targets  #
 
 LOG = """[2026-12-11 17:41:21.700] [Editor] [Error] - [id:AssetImportEntry.ImportProblem] raw/game/x/models/rock.glb: 제 산출물이 아닌 파일 1 개를 덮게 되어 임포트하지 않았습니다
 [2026-12-11 17:41:21.701] [Editor] [Warning] - [id:AssetImportEntry.OverwriteTarget] D:/p/Content/game/x/models/rock/hand.out
- -> D:/p/Source/Editor/Common/Asset/AssetImportEntry.cpp:120
+ -> D:/p/Source/Editor/Common/Asset/EditorHeadlessEntry.cpp:120
 [2026-12-11 17:41:21.702] [Editor] [Warning] - [id:AssetImportEntry.OverwriteTarget] D:/p/Content/game/x/models/rock/hand two.out
 [2026-12-11 17:41:21.703] [Editor] [Warning] - [id:AssetImportEntry.OverwriteTarget] D:/p/Content/game/x/models/rock/hand.out
 [2026-12-11 17:41:21.767] [Editor] [Info] - [id:AssetImportEntry.SourcesImportedProblems] Model import: 2 sources, 0 imported, 1 problems.

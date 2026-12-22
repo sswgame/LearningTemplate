@@ -1072,7 +1072,7 @@
 		</entry>
 		<entry key="EdCommon.NoneChoice" source="(none)">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNamePropertyDrawer.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.cpp</item>
 				<item>Source/Editor/Common/Widgets/PropertyGrid/SceneObjectReferencePropertyDrawer.cpp</item>
 			</origins>
@@ -7429,7 +7429,7 @@
 		<entry key="EditorInspector.NoDeclaredNames"
 		       source="Nothing is declared - add names to &lt;pack>/data/tags.xml or data/flags.xml">
 			<origins>
-				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNamePropertyDrawer.cpp</item>
+				<item>Source/Editor/Common/Widgets/PropertyGrid/DeclaredNameCombo.cpp</item>
 			</origins>
 		</entry>
 		<entry key="EditorInspector.NoFunctionMethods" source="No FUNCTION() methods.">
