@@ -711,7 +711,15 @@ namespace sw::test
             }
             start = newline;
         }
-        return _output.substr( start );
+        // 종료 코드가 없으면 `TEST_RESULT` 없이 끝난 자식(크래시 · 시한)을 가르지 못한다.
+        StringBuilder<constant::buffer::kMax128> head;
+        if ( _exitCode.has_value() )
+            head.appendFormat( "[child exit %#, timed out %#]\n", *_exitCode, _bTimedOut );
+        else
+            head.appendFormat( "[child exit unknown, launched %#, timed out %#]\n", _bLaunched, _bTimedOut );
+        string tail{ head.view() };
+        tail += _output.substr( start );
+        return tail;
     }
 
     ChildRunResult runChildRole( string_view roleName, string_view argument, Duration timeout )
