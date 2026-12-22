@@ -21,6 +21,7 @@ CMake 빌드 규칙 함수 검사 — 구성 없이 `cmake -P` 로 함수만 부
 from __future__ import annotations
 
 import json
+import os
 import sys
 import tempfile
 import unittest
@@ -334,6 +335,34 @@ class CMakeConstantsRoundTripTest(unittest.TestCase):
             self.assertEqual(values[name], getattr(project_constants, name), name)
         self.assertEqual(values["count"], "2")
         self.assertEqual(values["first"], tricky)
+
+
+class ReflectionScanCacheTest(unittest.TestCase):
+    """`sw_find_reflection_macro_cached`(cmake/Modules/Build/ReflectionMacroScan.cmake) — 시각 · 크기가 같으면 지난 판정, 바뀌었거나 패턴이 바뀌면 다시 읽는다."""
+
+    def scan(self, header: Path, cache: Path, pattern: str = "^REFLECT") -> str:
+        return run_cmake_script("\n".join([
+            "cmake_minimum_required(VERSION 3.24)",
+            f"set(SW_REFLECTION_MACRO_LINE_PATTERN [==[{pattern}]==])",
+            f'include("{(PROJECT_ROOT / "cmake/Modules/Build/ReflectionMacroScan.cmake").as_posix()}")',
+            f'sw_load_reflection_scan_cache("{cache.as_posix()}")',
+            f'sw_find_reflection_macro_cached(found "{header.as_posix()}")',
+            f'sw_save_reflection_scan_cache("{cache.as_posix()}")',
+            'message(NOTICE "found=[${found}]")',
+        ]) + "\n")["found"]
+
+    def test_cached_result_until_the_file_or_the_pattern_changes(self) -> None:
+        with tempfile.TemporaryDirectory() as folder:
+            header, cache = Path(folder) / "A.h", Path(folder) / "Scan.cmake"
+            header.write_text("REFLECT()\n", encoding="utf-8")
+            os.utime(header, ns=(1_000_000_000, 1_000_000_000))
+            self.assertEqual(self.scan(header, cache), "ON")
+            header.write_text("PLAIN  ()\n", encoding="utf-8")   # 크기가 같고 시각을 되돌리면 읽지 않는다
+            os.utime(header, ns=(1_000_000_000, 1_000_000_000))
+            self.assertEqual(self.scan(header, cache), "ON")
+            os.utime(header, ns=(2_000_000_000, 2_000_000_000))
+            self.assertEqual(self.scan(header, cache), "OFF")
+            self.assertEqual(self.scan(header, cache, "^PLAIN"), "ON")
 
 
 if __name__ == "__main__":
