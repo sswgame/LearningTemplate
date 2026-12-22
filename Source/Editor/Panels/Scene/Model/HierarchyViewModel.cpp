@@ -112,6 +112,11 @@ namespace sw::editor
                         outListType.push_back( pType );
                 }
             }
+
+            // 단축키는 대상이 없다 — 빈 대상은 주 선택을 옮긴다
+            static void runMoveUp( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Previous ); }
+            static void runMoveDown( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Next ); }
+            static void runCreateFolder( EditorTransaction& /*transaction*/ ) { HierarchyCommands::createFolder(); }
         };
     } // namespace
 
@@ -598,20 +603,9 @@ namespace sw::editor
             HierarchyViewModel::get().requestRename( objectID );
     }
 
-    namespace
-    {
-        struct HierarchyCommandsInternal
-        {
-            // 단축키는 대상이 없다 — 빈 대상은 주 선택을 옮긴다
-            static void runMoveUp( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Previous ); }
-            static void runMoveDown( EditorTransaction& /*transaction*/ ) { EditorSceneObjectCommands::moveTargetStep( EditorCommandTarget{}, StepDirection::Next ); }
-            static void runCreateFolder( EditorTransaction& /*transaction*/ ) { HierarchyCommands::createFolder(); }
-        };
-    } // namespace
-
-    SW_EDITOR_COMMAND( SceneMoveSiblingUp, "scene.moveSiblingUp", &HierarchyCommandsInternal::runMoveUp, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( SceneMoveSiblingDown, "scene.moveSiblingDown", &HierarchyCommandsInternal::runMoveDown, nullptr, Scene, nullptr );
-    SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", &HierarchyCommandsInternal::runCreateFolder, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( SceneMoveSiblingUp, "scene.moveSiblingUp", &HierarchyViewModelInternal::runMoveUp, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( SceneMoveSiblingDown, "scene.moveSiblingDown", &HierarchyViewModelInternal::runMoveDown, nullptr, Scene, nullptr );
+    SW_EDITOR_COMMAND( SceneCreateFolder, "scene.createFolder", &HierarchyViewModelInternal::runCreateFolder, nullptr, Scene, nullptr );
     // 계층 창의 오브젝트 메뉴 항목 — 같은 종류(GameObject)의 메뉴라 씬 뷰에서 열어도 나온다(R5). 이름 칸을 열고 확정할 때 기록한다.
     SW_EDITOR_COMMAND( ObjectRename, "scene.object.rename", &HierarchyCommands::requestRename, &HierarchyCommands::hasSingleTargetObject, SceneUnrecorded, nullptr );
 } // namespace sw::editor
