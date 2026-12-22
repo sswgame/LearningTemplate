@@ -464,8 +464,8 @@ namespace sw
         _bPasswordLogin = step.getParams<LoadBotModeParams>()._mode == LoadBotStep::kLoginModePassword ? SW_TRUE : SW_FALSE;
         if ( _bPasswordLogin == SW_TRUE )
         {
-            _pendingAccountOperation = AccountMethodName::Register;                              // 처음이면 가입 — 이름이 있으면 그대로 로그인
-            (void)_accountClient.registerAccount( makeLoginName(), LoadBotInternal::kPassword ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
+            _pendingAccountOperation = AccountMethodName::Register;                                   // 처음이면 가입 — 이름이 있으면 그대로 로그인
+            (void)_accountClient.registerAccount( makeBotName( "bot" ), LoadBotInternal::kPassword ); // 요청 id 는 쓰지 않는다 — 결과는 답(완료)으로 받는다
             return;
         }
         // 게스트 — 장치 비밀은 씨앗 · 봇 번호에서 정해진다(같은 시나리오를 다시 돌리면 같은 계정)
@@ -601,7 +601,7 @@ namespace sw
             case LoadBotAction::GuildCreate:
             {
                 SocialTextRequest request;
-                request._text = makeGuildName();
+                request._text = makeBotName( "lb" );
                 (void)_socialClient.call<SocialMethod::GuildCreate>( request, SW_DELEGATE_METHOD( OnlineReplyDelegate<SocialMethod::GuildCreate>, &LoadBot::onGuildCreated, this ) );
                 return true;
             }
@@ -790,17 +790,10 @@ namespace sw
         }
     }
 
-    string LoadBot::makeLoginName() const
+    string LoadBot::makeBotName( string_view prefix ) const
     {
         StringBuilder<constant::buffer::kMax64> name;
-        name.appendFormat( "bot%#_%#", _pRunner->getScenario()._seed, _botIndex );
-        return name.toString();
-    }
-
-    string LoadBot::makeGuildName() const
-    {
-        StringBuilder<constant::buffer::kMax64> name;
-        name.appendFormat( "lb%#_%#", _pRunner->getScenario()._seed, _botIndex );
+        name.appendFormat( "%#%#_%#", prefix, _pRunner->getScenario()._seed, _botIndex );
         return name.toString();
     }
 
@@ -889,7 +882,7 @@ namespace sw
             if ( reply._operation == AccountMethodName::Register )
             {
                 _pendingAccountOperation = AccountMethodName::Login; // 가입 결과(이미 있음 포함)와 상관없이 로그인
-                (void)_accountClient.login( makeLoginName(), LoadBotInternal::kPassword );
+                (void)_accountClient.login( makeBotName( "bot" ), LoadBotInternal::kPassword );
                 continue;
             }
             const bool bLoggedIn = reply._errorCode == 0 && reply._result == LoginResult::Ok &&

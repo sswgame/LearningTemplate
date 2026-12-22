@@ -3,6 +3,7 @@
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
 
 #include "Core/Algorithm/VectorUtil.h"
+#include "Core/Base/Constants.h"
 #include "Core/Container/EnumArray.h"
 #include "Core/File/FileUtil.h"
 #include "Core/File/PathText.h"
@@ -336,6 +337,55 @@ namespace sw
         if ( steps.has_value() == false )
             return unexpected( steps.error() );
         return scenario;
+    }
+} // namespace sw
+
+namespace sw
+{
+    LoadBotSchedule::LoadBotSchedule( LoadBotPacing pacing )
+        : _target{}
+        , _pacing{ pacing }
+        , _bWaited{ SW_FALSE }
+    {
+    }
+
+    void LoadBotSchedule::start( MonotonicNanoseconds now )
+    {
+        _target  = now;
+        _bWaited = SW_FALSE;
+    }
+
+    MonotonicNanoseconds LoadBotSchedule::addWait( Duration wait, MonotonicNanoseconds now )
+    {
+        if ( _pacing == LoadBotPacing::Closed )
+            return now + wait;
+        _target += wait;
+        _bWaited = SW_TRUE;
+        return _target;
+    }
+
+    MonotonicNanoseconds LoadBotSchedule::beginStep( MonotonicNanoseconds now )
+    {
+        if ( _pacing == LoadBotPacing::Closed )
+            return now;
+        const MonotonicNanoseconds anchor = _bWaited == SW_TRUE && _target < now ? _target : now;
+        _target                           = anchor;
+        _bWaited                          = SW_FALSE;
+        return anchor;
+    }
+
+    LoadBotArrivalSchedule::LoadBotArrivalSchedule( int32 ratePerSecond, Duration duration )
+        : _ratePerSecond{ ratePerSecond }
+        , _totalCount{ static_cast<int64>( ratePerSecond ) * duration.toMilliseconds() / constant::time::kMillisecondsPerSecond }
+    {
+    }
+
+    int64 LoadBotArrivalSchedule::computeDueCount( Duration elapsed ) const
+    {
+        if ( elapsed < Duration::zero() || _totalCount <= 0 )
+            return 0;
+        const int64 dueCount = elapsed.toMicroseconds() * _ratePerSecond / constant::time::kMicrosecondsPerSecond + 1; // 나노초로 곱하면 속도가 클 때 int64 를 일찍 넘는다
+        return dueCount < _totalCount ? dueCount : _totalCount;
     }
 } // namespace sw
 

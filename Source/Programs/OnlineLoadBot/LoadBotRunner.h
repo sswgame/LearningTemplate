@@ -1,13 +1,13 @@
 /**
  * @file LoadBotRunner.h
  * @brief 봇 실행기 — 전송 하나 · 엔드포인트 하나 · 요청 클라이언트 하나에 봇(연결) 여럿. 실행기(`LoadBotExecutor`)대로 봇을 띄우고, 틱마다 봇의 다음 단계를 낸다.
- * @details - 전송은 빌려 쓴다(테스트는 루프백 망의 전송, 실제는 `StreamTransportFactory::createPlatformTransport()` — Main 이 만든다). I/O 스레드 없이
- *            `tick` 이 `pollIO` 를 돈다 — 실행기 스레드 하나.
+ * @details - 전송은 빌려 쓴다(테스트는 루프백 망의 전송, 실제는 `StreamTransportFactory::createPlatformTransport()` — `LoadBotModuleEntry.cpp` 가 만든다). I/O 스레드 없이
+ *            `update` 가 `pollIO` 를 돈다 — 실행기 스레드 하나.
  *          - 시계: 설정의 `_pClock`(`getNow` 는 첫 틱부터의 나노초). 실행은 `SystemMonotonicClock`, 테스트는 `ManualClock` 을 밀어 결정적으로 돈다.
  *          - 받은 Message 프레임(알림)은 종류(첫 2 바이트)별로 센 뒤 그 봇에 넘긴다.
- *          - `per_vu_iterations`: 늘리는 시간 동안 봇 풀 전부를 고르게 띄운다. 시나리오를 다 돌았거나(모든 봇이 끝남) 늘린 뒤 `_duration` 이 지나면 `tick` 이 false 다.
+ *          - `per_vu_iterations`: 늘리는 시간 동안 봇 풀 전부를 고르게 띄운다. 시나리오를 다 돌았거나(모든 봇이 끝남) 늘린 뒤 `_duration` 이 지나면 `update` 가 false 다.
  *          - `constant_arrival_rate`: 길이 동안 초당 `_arrivalRatePerSecond` 개를 띄운다(`LoadBotArrivalSchedule`). 풀이 바닥나면 그 도착은 버린 수로 센다(k6 `dropped_iterations`).
- *            도착이 끝나고 띄운 봇이 다 끝났거나 길이 + `_gracefulStop` 이 지나면 `tick` 이 false 다.
+ *            도착이 끝나고 띄운 봇이 다 끝났거나 길이 + `_gracefulStop` 이 지나면 `update` 가 false 다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -18,7 +18,6 @@
 
 #include "Programs/OnlineLoadBot/LoadBotMetrics.h"
 #include "Programs/OnlineLoadBot/LoadBotScenario.h"
-#include "Programs/OnlineLoadBot/LoadBotSchedule.h"
 
 #include "Foundation/Network/Message/NetRequestClient.h"
 #include "Foundation/Network/Message/StreamMessageEndpoint.h"
@@ -60,7 +59,7 @@ namespace sw
         LoadBotRunner( const LoadBotRunner& )            = delete;
         LoadBotRunner& operator=( const LoadBotRunner& ) = delete;
 
-        /** @brief @p pTransport 를 빌려 엔드포인트 · 요청 클라이언트를 띄웁니다. 실패하면 false 와 @p outError. */
+        /** @brief @p pTransport 를 빌려 엔드포인트 · 요청 클라이언트를 띄웁니다. 실패하면 그 이유입니다. */
         [[nodiscard]] expected<void> initialize( IStreamTransport* pTransport, const LoadBotScenario& scenario, const LoadBotRunnerSettings& settings );
         void                         shutdown();
 
@@ -84,7 +83,7 @@ namespace sw
         StreamConnectionHandle connectBot( int32 botIndex );
         void                   closeBot( StreamConnectionHandle handle );
 
-        // IStreamEndpointListener — `tick` 안
+        // IStreamEndpointListener — `update` 안
         void onEndpointOpened( StreamConnectionHandle handle, const NetAddress& remote, StreamOpenOrigin origin ) override;
         void onEndpointFrame( StreamConnectionHandle handle, StreamFrameKind kind, const uint8* pBody, int32 bodySize ) override;
         void onEndpointClosed( StreamConnectionHandle handle, StreamCloseReason reason ) override;
