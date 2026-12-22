@@ -125,14 +125,10 @@ namespace sw
         /** @brief 마지막 이동 명령의 축입니다(걸음이 이 값으로 걷는다). 전투를 도는 쪽이 주목 입력(옆걸음 · 회피 방향)으로 읽는다. */
         const float2&   getCommandMove() const { return _commandMove; }
         FacingDirection getFacing() const { return _facing; }
-        FUNCTION( Watch = "Adventure.DishTier", Tooltip = "Tier (0 none, 1-3) of the cooked dish effect still working" )
-        int32 getDishTier() const { return _dishTier; }
         FUNCTION( Watch = "Adventure.MapAreas", Tooltip = "Rooms of the area graph shown on the map" )
         int32 getDiscoveredAreaCount() const;
         FUNCTION( Watch = "Adventure.Orbs", Tooltip = "Shrine orbs not yet exchanged for a heart container" )
         int32 getOrbCount() const { return _worldMap.has_value() ? _worldMap->getOrbCount() : 0; }
-        FUNCTION( Watch = "Adventure.Treasures", Tooltip = "Dungeon chests opened this game" )
-        int32 getOpenedTreasureCount() const { return _openedTreasureCount; }
         FUNCTION( Watch = "Adventure.BurningCells", Tooltip = "Cells of the grass patch that are burning" )
         int32 getBurningCount() const { return _elements.has_value() ? _elements->countBurning() : 0; }
         /** @brief 풀밭의 화학 격자입니다. 판을 열기 전에는 nullptr 입니다. 격자 (0, 0) 칸의 모서리는 `getGrassMin` 이고 칸 한 변은 `getElementCellSize` 입니다. */
@@ -293,11 +289,11 @@ namespace sw
         vector<HealthEvent> _listHealthEvent;
         PROPERTY( RuntimeState, Min = 0 )
         int32 _fallCount{ 0 };
-        PROPERTY( RuntimeState, Min = 0 )
+        PROPERTY( RuntimeState, Min = 0, Watch = "Adventure.Treasures", Tooltip = "Dungeon chests opened this game" )
         int32 _openedTreasureCount{ 0 };
         PROPERTY( RuntimeState )
         hashed_string _dishEffect{}; ///< 먹은 요리의 효과 id(요리 카탈로그 `<Effect>`)
-        PROPERTY( RuntimeState, Min = 0, Max = 3 )
+        PROPERTY( RuntimeState, Min = 0, Max = 3, Watch = "Adventure.DishTier", Tooltip = "Tier (0 none, 1-3) of the cooked dish effect still working" )
         int32 _dishTier{ 0 }; ///< 0 이면 효과가 없다
         PROPERTY( RuntimeState )
         Countdown _dishRemaining{}; ///< 효과가 남은 시간

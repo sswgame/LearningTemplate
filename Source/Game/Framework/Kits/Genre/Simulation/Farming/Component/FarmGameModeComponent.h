@@ -103,9 +103,6 @@ namespace sw
         float32 getPlayerX() const { return _playerPosition._x; }
         FUNCTION( Watch = "Farm.Raining", Tooltip = "1 while the shared session weather is rain (its wetness is half or more)" )
         bool isRaining() const { return _bRaining == SW_TRUE; }
-        /** @brief 지난 틱에 농부가 걸었으면(이동 의도가 있었으면) true 입니다. 농부는 물리 없이 위치를 옮겨 `Object.Speed` 로는 볼 수 없다. */
-        FUNCTION( Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
-        bool isFarmerWalking() const { return _bFarmerWalking == SW_TRUE; }
         FUNCTION( Watch = "Farm.TilledCount", Tooltip = "Tilled field tiles" )
         optional<int32> findTilledCount() const
         {
@@ -301,8 +298,8 @@ namespace sw
         uint32 _toolUseCount; ///< 뷰가 바뀜만 보는 신호(`FarmerComponent`)라 값에 뜻이 없다. 규칙은 읽지 않고, 실으면 되감을 때마다 뷰가 헛동작을 한다
         PROPERTY( Transient )
         uint8 _bRaining : 1; ///< 판 상태 날씨의 비를 디렉터가 틱마다 옮겨 적은 것(뷰가 읽는다 — 저장하지 않는다, 날씨는 판 상태가 싣는다)
-        PROPERTY( Transient )
-        uint8                  _bFarmerWalking : 1; ///< 지난 틱에 이동 의도가 있었다(`isFarmerWalking`). 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다
+        PROPERTY( Transient, ReadOnly, Watch = "Farm.FarmerWalking", Tooltip = "1 while the farmer walked last tick (0 once the move input ends)" )
+        uint8                  _bFarmerWalking : 1; ///< 지난 틱에 이동 의도가 있었다. 틱마다 의도를 읽기 전에 다시 쓰므로 싣지 않는다. 농부는 물리 없이 위치를 옮겨 `Object.Speed` 로는 볼 수 없다
         [[maybe_unused]] uint8 _reserved       : 6;
 
     private:
