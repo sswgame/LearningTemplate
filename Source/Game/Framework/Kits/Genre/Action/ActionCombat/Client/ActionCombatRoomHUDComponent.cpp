@@ -18,7 +18,7 @@
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
 #include "Game/Framework/Runtime/Base/Presentation/IHUDViewModelBinder.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
-#include "Game/Framework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
+#include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 
 namespace sw
 {

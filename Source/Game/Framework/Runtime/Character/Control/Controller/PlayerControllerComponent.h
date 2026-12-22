@@ -8,6 +8,7 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Subscription.h"
+#include "Core/Event/EventBase.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Engine/Curve/BlendCurve.h"
@@ -26,6 +27,19 @@ namespace sw
 
 namespace sw
 {
+    /**
+     * @brief 로컬 플레이어의 빙의가 바뀌었습니다(`PlayerControllerComponent`). 놓기만 했으면 `_pawn` 이 무효입니다.
+     * @details "game" 채널(`GameEventUtil::send`)에 냅니다. 미니맵(`MinimapComponent`)이 받아 조종하는 폰을 따라갑니다.
+     */
+    struct SW_GAME_API PossessionChangedEvent final : EventBase
+    {
+        GameObjectHandle _controller{};   ///< 플레이어 조종자의 오브젝트
+        GameObjectHandle _previousPawn{}; ///< 앞서 쥐었던 폰의 오브젝트(없으면 무효)
+        GameObjectHandle _pawn{};         ///< 지금 쥔 폰의 오브젝트(놓았으면 무효)
+        uint32           _playerIndex{ 0 };
+        SW_DECLARE_GAMEPLAY_EVENT( PossessionChangedEvent );
+    };
+
     /**
      * @class PlayerControllerComponent
      * @brief 로컬 플레이어 하나를 맡는 조종자입니다. 입력 맵의 액션을 폰의 스키마 이름대로 읽어 의도를 만듭니다.

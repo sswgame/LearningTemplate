@@ -9,7 +9,6 @@
 #include "Engine/Object/GameObject/GameObject.h"
 
 #include "Game/Framework/Runtime/Base/Event/GameEventUtil.h"
-#include "Game/Framework/Runtime/Character/Combat/Damage/DamageAppliedEvent.h"
 #include "Game/Framework/Runtime/Character/Combat/TargetFilter.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilityEventData.h"
 #include "Game/Framework/Runtime/Gameplay/Ability/AbilitySystemComponent.h"
