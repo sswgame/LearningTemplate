@@ -4,12 +4,8 @@
 
 ## 00. 진행 중인 물결
 
-- `Source` 전체를 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 최소화 · 단일화 / 공통화 기준으로 리팩토링한다. 새 헤더 · 파일 분리는 하지 않고, 안 읽은 파일 읽기로 갈음하지 않는다.
+- `Source` 전체를 성능(1 ms 넘는 비용, 측정 먼저) · 과설계 · 과분할 최소화 · 단일화 / 공통화 기준으로 리팩토링한다. 새 헤더 · 파일 분리는 하지 않고, 안 읽은 파일 읽기로 갈음하지 않는다. 동작 설명이 어긋난 주석은 그 파일을 고칠 때 함께 고친다.
 - 폴더별 `code-simplifier` 를 `Source` 전체에 다시 돌린다(폴더가 겹치지 않게, 하위 폴더 60 파일 안팎).
-- 컴포넌트 공통화 후보를 조사해 합친다(`*Component.h` 256 개).
-- Foundation 위 층의 열거형 `ENUM()` 규칙에서 빠진 Engine 열거 386 개를 처리한다(같은 이름 헤더가 리플렉션 입력으로 겹치는지 함께 본다).
-- 코드와 어긋난 주석을 고친다(전부 다시 쓰지 않는다). 먼저 주석이 백틱으로 가리키는 이름 · 경로 가운데 저장소에 없는 것을 스크립트로 세어 고치고, 그 검사를 린트에 올려 다시 어긋나면 지게 한다. 동작 설명이 어긋난 것은 `Source` 리팩토링에서 그 파일을 고칠 때 함께 본다.
-- `auto` 가 `CppStyle.md` 규칙을 벗어난 곳만 고친다(규칙대로 쓴 곳은 바꾸지 않는다).
 - clang-tidy 진단(`0ac0f77891` 의 preflight 비동기 tidy 에서 1234 건, `615899a010` 때 362 건)을 고치고, `py -3 -m Scripts tidy --out <파일>.json` 에서 곱셈 결과 넓히기 · 잘못 둔 넓히기 캐스트 · `clang-analyzer-core.*` 0 을 본다.
 - 감사 020-9 `AssetImportDigestUtil.cpp`: 전체 임포트 시간을 잰다.
 - codegraph 1.6.7(설치함)의 인덱스 반영 시간을 다시 잰다. MCP 서버를 다시 띄운 뒤 `%APPDATA%\npm\node_modules\@colbymchenry\.codegraph-*` 남은 폴더를 지운다.
@@ -22,9 +18,9 @@
 ## 0. 1 ms 측정(큰 것부터, 전후 값을 적는다)
 
 - `615899a010` 기준(Release · D3D12, load 시나리오):
-  - `GT.Editor.step.panels` 146 ms(8000 선택. 혼합 값 판정 · 하이어라키)
-  - `GT.GPUScene.build` 17.5 ms(인스턴스 20 만. `patchBatchMembership` 13.1 · `publishInstances` 4.3 을 바뀐 배치만)
-  - `GT.Animation.evaluate` 14.6 ms(외형 교체 50 명)
+  - `GT.Editor.step.panels` 146 ms(8000 선택. 혼합 값 판정 · 하이어라키. 안 바뀐 프레임을 건너뛰게 고쳤다. 다시 잰다)
+  - `GT.GPUScene.build` 17.5 ms(인스턴스 20 만. `patchBatchMembership` 13.1 · `publishInstances` 4.3. 바뀐 배치만 다루게 돼 있다. 다시 잰다)
+  - `GT.Animation.evaluate` 14.6 ms(외형 교체 50 명. 같은 메시 재바인딩을 없앴다. 다시 잰다)
   - `GT.Editor.commandEnabledState` 8.1 ms(캐시를 넣었다. 다시 잰다)
   - `CharacterAppearanceComponent` 틱 6.7 ms CPU 합(400 명, 리로드 폴링 제거)
   - `GT.Navigation.writeAgents` 3.0 ms · `GT.Physics.moveCharacters` 2.35 ms(개수 비례, 감시)
