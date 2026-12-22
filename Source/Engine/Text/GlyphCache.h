@@ -128,7 +128,6 @@ namespace sw
         unordered_map<uint64, CachedGlyph> _mapGlyph;                ///< 키 = makeKey
         SDFRasterParams                    _rasterParams;            ///< 래스터화 인자(모든 글리프 같은 크기)
         SDFGlyphBitmap                     _scratchBitmap;           ///< 래스터 결과를 받는 재사용 버퍼입니다.
-        vector<uint32>                     _listEvictablePage;       ///< 비울 페이지 후보를 받는 재사용 버퍼입니다.
         vector<uint8>                      _listCompactPage;         ///< 압축할 페이지 표시입니다(페이지 번호 → SW_TRUE). 재사용 버퍼입니다.
         vector<uint64>                     _listRetainKey;           ///< 옮겨 살릴 글리프 키를 받는 재사용 버퍼입니다.
         vector<uint8>                      _retainBytes;             ///< 옮겨 살릴 글리프 바이트를 이어 붙인 재사용 버퍼입니다(`_listRetainKey` 순서).

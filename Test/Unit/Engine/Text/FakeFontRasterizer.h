@@ -78,6 +78,9 @@ namespace sw::test
         void setKerning( uint32 leftCodepoint, uint32 rightCodepoint, float32 kerning ) { _mapKerning[makePairKey( leftCodepoint, rightCodepoint )] = kerning; }
         /** @brief SDF 비트맵 한 변을 바꿉니다(아틀라스를 빨리 채우는 테스트). */
         void setSDFSize( uint32 size ) { _sdfSize = size; }
+        /** @brief 셰이퍼가 모든 글리프에 줄 위치 조정(em, y 는 위가 +)을 바꿉니다. */
+        void setShapingOffset( const float2& offset ) { _shapingOffset = offset; }
+        const float2& getShapingOffset() const { return _shapingOffset; }
         /** @brief 지금까지 래스터화한 횟수입니다(SDF · MSDF 합). */
         uint32 getRasterizeCount() const { return _rasterizeCount; }
         /** @brief 지금까지 MSDF 로 래스터화한 횟수입니다. */
@@ -137,8 +140,8 @@ namespace sw::test
             return iter != _mapKerning.end() ? iter->second : 0.0f;
         }
 
-        /** @brief 가짜 면에는 폰트 바이트가 없어 HarfBuzz 가 셰이핑할 수 없다 — cmap 만 보는 단순 셰이퍼를 낸다(복합 문자 빌드에서도 같다). */
-        unique_ptr<ITextShaper> createShaper() const override { return ITextShaper::createSimple(); }
+        /** @brief 가짜 면에는 폰트 바이트가 없어 HarfBuzz 가 셰이핑할 수 없다 — cmap 만 보는 단순 셰이퍼에 `setShapingOffset` 을 얹어 낸다(복합 문자 빌드에서도 같다). */
+        unique_ptr<ITextShaper> createShaper() const override { return make_unique<OffsetShaper>(); }
 
         const FontFaceBytes* findFaceBytes( FontFaceID face ) const override
         {
@@ -183,6 +186,25 @@ namespace sw::test
         }
 
     private:
+        /** @brief 단순 셰이퍼 결과에 래스터라이저의 위치 조정을 얹습니다. */
+        class OffsetShaper final : public ITextShaper
+        {
+        public:
+            void shape( const IFontRasterizer& rasterizer, const ShapingRun& run, vector<ShapedGlyph>& inoutListGlyph ) const override
+            {
+                const size_t first = inoutListGlyph.size();
+                _simple->shape( rasterizer, run, inoutListGlyph );
+                const float2& offset = static_cast<const FakeFontRasterizer&>( rasterizer ).getShapingOffset();
+                for ( size_t index = first; index < inoutListGlyph.size(); ++index )
+                {
+                    inoutListGlyph[index]._offset = offset;
+                }
+            }
+
+        private:
+            unique_ptr<ITextShaper> _simple{ ITextShaper::createSimple() };
+        };
+
         static uint64 makePairKey( uint32 left, uint32 right ) { return ( static_cast<uint64>( left ) << 32 ) | right; }
 
         unordered_map<string, FakeFontFaceDesc>     _mapConfigByPath{};
@@ -193,6 +215,7 @@ namespace sw::test
         uint32                                      _msdfRasterizeCount{ 0 };
         uint32                                      _sdfSize{ kSDFSize };
         uint32                                      _loadCount{ 0 };
+        float2                                      _shapingOffset{};
     };
 } // namespace sw::test
 

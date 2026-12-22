@@ -255,4 +255,17 @@ SW_TEST_CASE( TextLayoutTest, GlyphOriginsFollowThePenAdvance )
     }
 }
 
+/** @brief [TextLayoutTest] 셰이퍼의 위치 조정은 y 위가 + 다 — 글자 원점은 기준선(8)에서 그만큼 올라간다(화면 y 는 아래가 +) */
+SW_TEST_CASE( TextLayoutTest, ShapedOffsetRaisesGlyphAboveBaseline )
+{
+    TextLayoutTestFixture fixture;
+    SW_REQUIRE_TRUE( fixture._bInitialized );
+    fixture._fonts._pRasterizer->setShapingOffset( sw::float2{ 0.1f, 0.2f } );
+    sw::TextLayoutResult result{};
+    fixture._layout.layout( "a", TextLayoutTestFixture::makeStyle(), 0.0f, result );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( result._listGlyph.size() ) );
+    SW_EXPECT_NEAR( 1.0f, result._listGlyph[0]._origin._x, 1e-4f );
+    SW_EXPECT_NEAR( 6.0f, result._listGlyph[0]._origin._y, 1e-4f );
+}
+
 SW_TEST_FILE_END()

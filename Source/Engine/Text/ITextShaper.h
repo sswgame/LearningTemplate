@@ -27,7 +27,7 @@ namespace sw
     /** @brief 셰이핑 결과 글리프 하나입니다(em 비율). */
     struct ShapedGlyph
     {
-        float2     _offset{};                   ///< 원점에서의 그리기 위치 조정입니다(결합 문자와 위치 테이블이며, 단순 셰이퍼는 0 입니다).
+        float2     _offset{};                   ///< 원점에서의 그리기 위치 조정(y 는 위가 +, 배치가 화면 좌표로 뺀다). 결합 문자 · 위치 테이블, 단순 셰이퍼는 0.
         float32    _advance{ 0.0f };            ///< 다음 글리프까지(커닝 포함)
         uint32     _glyphIndex{ 0 };            ///< 면 안의 글리프 번호(0 = 두부)
         uint32     _cluster{ 0 };               ///< 원문 바이트 위치

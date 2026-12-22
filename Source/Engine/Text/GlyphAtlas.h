@@ -9,6 +9,7 @@
 #pragma once
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
+#include "Core/Base/expected.h"
 #include "Core/Concurrency/atomic.h"
 #include "Core/Container/vector.h"
 
@@ -96,8 +97,8 @@ namespace sw
         void read( const GlyphAtlasRect& rect, uint8* pOutBytes ) const;
         /** @brief 그 페이지를 @p frameIndex 에 썼다고 적습니다(비우기 순서의 근거). 더 늦은 프레임이 이미 적혀 있으면 그대로 둡니다(옮겨 온 지난 글리프가 이번 프레임 사용 표시를 되돌리지 않게 — 이번 프레임 글리프를 지키는 근거). */
         void markPageUsed( uint32 page, uint64 frameIndex );
-        /** @brief 마지막 사용이 @p beforeFrame 보다 이른 페이지를 오래 안 쓴 순서로 @p outListPage 에 채웁니다(앞을 비웁니다). 없으면 빈다. */
-        void listEvictablePages( uint64 beforeFrame, vector<uint32>& outListPage ) const;
+        /** @brief 마지막 사용이 @p beforeFrame 보다 이른 페이지 중 가장 오래 안 쓴 것(같으면 앞 번호)을 줍니다. 비울 페이지입니다. */
+        optional<uint32> findOldestEvictablePage( uint64 beforeFrame ) const;
         /** @brief 페이지를 비웁니다 — 바이트 · 스카이라인 · 사용 프레임을 처음으로 되돌리고 세대(`getGeneration`)를 올리며 그 페이지 전체 업로드를 기록합니다. */
         void clearPage( uint32 page );
 
