@@ -14,19 +14,31 @@
 
 namespace sw
 {
-    void ShadowCaster2DComponent::computeWorldSegments( vector<float4>& outListSegment, vector<float2>& outListOutward ) const
+    void ShadowCaster2DComponent::appendGPUShadowSegments( vector<GPULight>& inoutListLight ) const
     {
-        outListSegment.clear();
-        outListOutward.clear();
         const GameObject* pOwner = getOwner();
         if ( pOwner == nullptr )
             return;
+        const auto appendRecord = [&inoutListLight]( const float4& segment, const float2& outward )
+        {
+            GPULight record{};
+            record._positionRadius = segment;
+            record._colorIntensity = float4{ outward._x, outward._y, 0.0f, 0.0f };
+            record._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypeShadow2D ) };
+            inoutListLight.push_back( record );
+        };
         if ( _bUseTileMap )
         {
             const TileMapComponent* pTiles = pOwner->getComponent<TileMapComponent>();
             if ( pTiles != nullptr )
             {
-                pTiles->computeWorldOutline( outListSegment, outListOutward );
+                vector<float4> listSegment;
+                vector<float2> listOutward;
+                pTiles->computeWorldOutline( listSegment, listOutward );
+                for ( size_t segmentIndex = 0; segmentIndex < listSegment.size(); ++segmentIndex )
+                {
+                    appendRecord( listSegment[segmentIndex], listOutward[segmentIndex] );
+                }
                 return;
             }
         }
@@ -47,23 +59,7 @@ namespace sw
                 normal = float2{ -normal._x, -normal._y };
             if ( normal.getLengthSquared() > MathUtil::kEpsilon )
                 normal = normal.normalize();
-            outListSegment.push_back( float4{ start._x, start._y, end._x, end._y } );
-            outListOutward.push_back( normal );
-        }
-    }
-
-    void ShadowCaster2DComponent::appendGPUShadowSegments( vector<GPULight>& inoutListLight ) const
-    {
-        vector<float4> listSegment;
-        vector<float2> listEdgeNormal;
-        computeWorldSegments( listSegment, listEdgeNormal );
-        for ( size_t segmentIndex = 0; segmentIndex < listSegment.size(); ++segmentIndex )
-        {
-            GPULight record{};
-            record._positionRadius = listSegment[segmentIndex];
-            record._colorIntensity = float4{ listEdgeNormal[segmentIndex]._x, listEdgeNormal[segmentIndex]._y, 0.0f, 0.0f };
-            record._directionType  = float4{ 0.0f, 0.0f, 0.0f, static_cast<float32>( shaderslot::kLightTypeShadow2D ) };
-            inoutListLight.push_back( record );
+            appendRecord( float4{ start._x, start._y, end._x, end._y }, normal );
         }
     }
 } // namespace sw

@@ -242,9 +242,16 @@ namespace sw
             if ( chunk.empty() )
                 return;
             if ( FileUtil::writeFile( _currentFile, chunk, FileWriteParams{ FileWritePlacement::Append } ).has_value() )
+            {
                 _currentFileBytes += chunk.size();
+            }
             else
+            {
                 SW_LOG_WARNING_ID( "Telemetry.TelemetrySpoolFileCannot", "Telemetry spool file '%#' cannot be written", _currentFile.c_str() );
+                // 첫 쓰기가 실패한 파일은 버린다 — 이어 쓰면 context 줄 없는 파일이 된다.
+                if ( _currentFileBytes == 0 )
+                    _currentFile = {};
+            }
             chunk.clear();
         };
         for ( const string& line : job._listLine )

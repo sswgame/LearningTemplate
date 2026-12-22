@@ -1,13 +1,12 @@
 /**
  * @file MemoryBudgetMonitor.cpp
- * @brief MemoryBudgetMonitor 구현입니다(예산 JSON · 프레임 검사 · 태그 표).
+ * @brief MemoryBudgetMonitor 구현입니다(예산 적용 · 프레임 검사 · 태그 표).
  */
 #include "pch.h"
 
 #include "Engine/Profiling/MemoryBudgetMonitor.h"
 
 #include "Core/Diagnostics/MemoryProfiler.h"
-#include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Memory/Memory.h"
 #include "Core/String/StringBuilder.h"
@@ -15,8 +14,6 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Config/EngineConfig.h"
 #include "Engine/Profiling/FrameProfilerSubsystem.h"
-
-#include "Foundation/Reflection/TypeInfo.h"
 
 namespace sw
 {

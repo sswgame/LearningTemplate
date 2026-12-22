@@ -628,7 +628,12 @@ namespace sw
         }
         for ( const UserSettingCategoryDef& category : overlay._listCategory )
         {
-            if ( findCategory( category._id ) != nullptr )
+            bool bDuplicate = findCategory( category._id ) != nullptr;
+            for ( const UserSettingCategoryDef& other : overlay._listCategory )
+            {
+                bDuplicate = bDuplicate || ( &other != &category && other._id == category._id );
+            }
+            if ( bDuplicate )
             {
                 context.addError( "UserSettingsSchema.CategoryDefinedTwice", "category '%#' is defined twice", category._id.c_str() );
                 bOk = false;
