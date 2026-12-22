@@ -44,11 +44,6 @@ namespace sw
                 {      "Volume",   MaterialPropertyKind::Texture3D},
             };
 
-            static bool equalsName( string_view value, const utf8* pExpected )
-            {
-                return StringUtil::equals( value, pExpected );
-            }
-
             /** @brief `_enumType` 이 가리키는 리플렉션 enum 입니다. 타입 이름은 찾기만 한다(에셋 글을 전역 이름 표에 넣지 않는다). */
             static const EnumInfo* findReflectedEnum( const MaterialProperty& prop )
             {
@@ -67,7 +62,7 @@ namespace sw
             {
                 for ( const MaterialEnumEntry& enumEntry : prop._listEnumEntry )
                 {
-                    if ( equalsName( token, enumEntry._name.c_str() ) )
+                    if ( StringUtil::equals( token, enumEntry._name.c_str() ) )
                     {
                         outValue = enumEntry._value;
                         return true;
@@ -509,12 +504,12 @@ namespace sw
         MaterialPropertyKind type = MaterialPropertyKind::Unknown;
         for ( const MaterialPropertyKind kind : EnumRange<MaterialPropertyKind>() )
         {
-            if ( kind != MaterialPropertyKind::Unknown && MaterialPackingInternal::equalsName( str, MaterialPackingInternal::kArrKindRow[kind]._pName ) )
+            if ( kind != MaterialPropertyKind::Unknown && StringUtil::equals( str, MaterialPackingInternal::kArrKindRow[kind]._pName ) )
                 type = kind;
         }
         for ( const MaterialPackingInternal::PropertyTypeAlias& alias : MaterialPackingInternal::kArrPropertyTypeAlias )
         {
-            if ( MaterialPackingInternal::equalsName( str, alias._pName ) )
+            if ( StringUtil::equals( str, alias._pName ) )
                 type = alias._type;
         }
         outSize = computePackedSizeOf( type );

@@ -30,20 +30,10 @@ namespace sw
         } );
     } // namespace
 
-    float32 GBufferLayout::encodeShadingModel( ShadingModelID id, uint32 lightingChannels )
-    {
-        return shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( id ), lightingChannels );
-    }
-
     ShadingModelID GBufferLayout::decodeShadingModel( float32 encoded )
     {
         const uint32 id = shadermath::ShadingMath::decodeShadingModel( encoded );
         return id < static_cast<uint32>( ShadingModelID::Count ) ? static_cast<ShadingModelID>( id ) : ShadingModelID::Count;
-    }
-
-    uint32 GBufferLayout::decodeLightingChannels( float32 encoded )
-    {
-        return shadermath::ShadingMath::decodeLightingChannels( encoded );
     }
 
     const utf8* GBufferLayout::getShadingModelName( ShadingModelID id )

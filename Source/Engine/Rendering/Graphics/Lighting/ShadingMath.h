@@ -21,11 +21,11 @@ namespace sw::shadermath
     }
     [[nodiscard]] inline float32 max( float32 a, float32 b )
     {
-        return a > b ? a : b;
+        return MathUtil::max( a, b );
     }
     [[nodiscard]] inline float32 min( float32 a, float32 b )
     {
-        return a < b ? a : b;
+        return MathUtil::min( a, b );
     }
     [[nodiscard]] inline float32 clamp( float32 value, float32 low, float32 high )
     {
@@ -38,11 +38,11 @@ namespace sw::shadermath
     // HLSL min · max 는 uint 도 받는다. float 판만 두면 uint 인자가 float 로 바뀌어 2^24 위에서 값이 틀어진다.
     [[nodiscard]] inline uint32 max( uint32 a, uint32 b )
     {
-        return a > b ? a : b;
+        return MathUtil::max( a, b );
     }
     [[nodiscard]] inline uint32 min( uint32 a, uint32 b )
     {
-        return a < b ? a : b;
+        return MathUtil::min( a, b );
     }
     // sin · cos · tan 은 MathUtil 의 결정적 판이다. 부력처럼 시뮬레이션이 부르는 공유 식(gerstner.hlsli)이 구성마다 같은 비트를 내야 한다(MathUtil.h 삼각함수 주석).
     [[nodiscard]] inline float32 sin( float32 radian )

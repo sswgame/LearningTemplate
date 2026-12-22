@@ -5240,7 +5240,7 @@
     "recordThreadGroupSize": "IRHIDevice::recordPipelineShaderInfo — PSO 셰이더 사실(그룹 크기 · 루트 상수 바이트)을 한 표에",
     "removeThreadGroupSize": "IRHIDevice::removePipelineShaderInfo — PSO 셰이더 사실(그룹 크기 · 루트 상수 바이트)을 한 표에",
     "SW_GBUFFER_RENDER_LAYER_COUNT": "SW_LIGHTING_CHANNEL_COUNT(shading_model_ids.hlsli) · GPULightExtension::kLightingChannelCount — 빛의 조명 채널 수와 G버퍼 비트가 한 상수다",
-    "decodeRenderLayerMask": "GBufferLayout::decodeLightingChannels · SurfaceOutput::decodeLightingChannels — G버퍼 칸에는 렌더 레이어가 아니라 받는 쪽 조명 채널이 실린다",
+    "decodeRenderLayerMask": "shadermath::ShadingMath::decodeLightingChannels · SurfaceOutput::decodeLightingChannels —G버퍼 칸에는 렌더 레이어가 아니라 받는 쪽 조명 채널이 실린다",
     "getRenderLayerMask": "InstanceData::getLightingChannels — 받는 쪽 조명 채널은 렌더 레이어와 다른 인스턴스 플래그 칸이다(PrimitiveRenderFlags::_lightingChannels)",
     "IRHIResourceFactory": "IRHIDevice — 자원 생성 · 전송 · bindless 는 장치의 멤버다(언리얼 FDynamicRHI · Godot RenderingDevice)",
     "getResourceFactory": "IRHIDevice 를 바로 부른다 — 팩토리 객체를 거치는 간접이 없다",

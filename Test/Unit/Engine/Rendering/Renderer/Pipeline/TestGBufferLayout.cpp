@@ -5,6 +5,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Data/Content/AssetIO.h"
+#include "Engine/Rendering/Graphics/Lighting/ShadingMath.h"
 #include "Engine/Rendering/Renderer/Pipeline/GBufferLayout.h"
 #include "Engine/Rendering/Renderer/Pipeline/RenderPassKindInfo.h"
 
@@ -67,7 +68,7 @@ SW_TEST_CASE( GBufferLayoutTest, DecodeFollowsTheShaderEncoding )
     SW_EXPECT_NEAR( 0.5f, listValue[2]._value._x, 1.0e-6f );
     SW_EXPECT_NEAR( 1.0f, listValue[3]._value._x, 1.0e-6f );
 
-    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[0], float4{ 0.5f, 0.5f, 0.5f, GBufferLayout::encodeShadingModel( ShadingModelID::Cloth, 0b101u ) }, listValue );
+    GBufferLayout::decodeTexel( GBufferLayout::kArrAttachment[0], float4{ 0.5f, 0.5f, 0.5f, shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( ShadingModelID::Cloth ), 0b101u ) }, listValue );
     SW_REQUIRE_EQUAL( 4u, static_cast<uint32>( listValue.size() ) );
     SW_EXPECT_NEAR( static_cast<float32>( ShadingModelID::Cloth ), listValue[3]._value._x, 1.0e-6f );
     SW_EXPECT_TRUE( string_view( listValue[3]._pName ) == "Shading model: Cloth" );
@@ -84,10 +85,10 @@ SW_TEST_CASE( GBufferLayoutTest, ShadingModelRoundTripsThroughUnorm8 )
     {
         for ( const uint32 channels : arrChannels )
         {
-            const float32 encoded   = GBufferLayout::encodeShadingModel( shadingModelID, channels );
+            const float32 encoded   = shadermath::ShadingMath::encodeShadingModel( static_cast<uint32>( shadingModelID ), channels );
             const float32 quantized = static_cast<float32>( MathUtil::roundToInt<uint32>( encoded * 255.0f ) ) / 255.0f; // RGBA8 에 적고 읽은 값
             SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( quantized ) == shadingModelID );
-            SW_EXPECT_EQUAL( channels & 0xFu, GBufferLayout::decodeLightingChannels( quantized ) );
+            SW_EXPECT_EQUAL( channels & 0xFu, shadermath::ShadingMath::decodeLightingChannels( quantized ) );
         }
     }
     SW_EXPECT_TRUE( GBufferLayout::decodeShadingModel( 0.0f ) == ShadingModelID::None );

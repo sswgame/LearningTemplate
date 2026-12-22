@@ -323,7 +323,7 @@ namespace sw
         job._startFirst = static_cast<uint32>( _listScratchSkinDeltaStart.size() );
         _listScratchSkinDeltaStart.resize( job._startFirst + mesh.getVertexCount() + 1u );
         // 원본 하나를 그릴 정점 구간으로 자른다. 거대 원본 하나가 한 프레임에 몰려도 워커가 나눠 채운다. 구간 크기는 원본 크기로만 정해 워커 수와 무관하다(결과 · 순서가 같다).
-        const uint32 chunkSize = MathUtil::max( kSkinFillChunkVertices, ( restCount + kSkinFillMaxChunks - 1u ) / kSkinFillMaxChunks );
+        const uint32 chunkSize = MathUtil::max( kSkinFillChunkVertices, MathUtil::divideAndRoundUp( restCount, kSkinFillMaxChunks ) );
         const uint32 jobIndex  = static_cast<uint32>( _listScratchSkinFillJob.size() );
         for ( uint32 begin = 0; begin < restCount; begin += chunkSize )
         {
