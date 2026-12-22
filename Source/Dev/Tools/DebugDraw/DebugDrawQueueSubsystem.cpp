@@ -440,7 +440,7 @@ namespace sw
     SW_ENGINE_SUBSYSTEM( DebugDrawQueueSubsystem, Shared, []( engine::EngineSubsystemFactoryScope& scope, engine::EngineSubsystemBuild& /*build*/ )
     {
         DebugDrawQueueSubsystem&    queue    = scope.emplaceSubsystem<DebugDrawQueueSubsystem>();
-        [[maybe_unused]] const bool bExposed = scope.exposeMember<IDebugDrawQueue>( queue, queue.getEngineView() );
+        [[maybe_unused]] const bool bExposed = scope.exposeMember<IDebugDrawQueue>( queue, queue.getEngineDebugDrawQueue() );
         SW_ASSERT( bExposed );
     } );
 } // namespace sw

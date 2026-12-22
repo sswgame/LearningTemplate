@@ -35,7 +35,7 @@ namespace sw
         const bool    bFirstUpdate = _lastAdjustTime == MonotonicNanoseconds::min();
         if ( bFirstUpdate )
             _windowStartTime = now;
-        if ( now - _windowStartTime >= kMinRttWindow )
+        if ( now - _windowStartTime >= kMinRttSpan )
         {
             _previousMinRtt  = _minRtt;
             _minRtt          = 0.0;

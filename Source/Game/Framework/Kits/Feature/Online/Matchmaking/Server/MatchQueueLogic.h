@@ -151,7 +151,7 @@ namespace sw
         /**
          * @brief 경기 중 빈 슬롯을 맡깁니다. 이 서버가 그 모드의 권한이면 매처에 바로 넣고, 아니면 버스로 권한 서버에 보냅니다.
          * @details 모르는 모드는 UnknownMode, 모드의 모양(`MatchMaker::isBackfillShapeValid`)에 맞지 않으면 kInvalidRequest 이다 — 버스로 보내기 전에 확인해 권한 서버에서 조용히 버려지지 않는다.
-         *          게임 서버는 `MatchBackfillSender`(서버 정보를 자기 설명에서 채운다)로 부르고, 버스로 온 요청과 테스트가 직접 부릅니다.
+         *          게임 서버는 `MatchBackfillSink`(서버 정보를 자기 설명에서 채운다)로 부르고, 버스로 온 요청과 테스트가 직접 부릅니다.
          */
         [[nodiscard]] MatchmakingServiceResult submitBackfill( const MatchBackfillRequest& request );
         void                                   takeCompletions( vector<MatchQueueCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }

@@ -35,15 +35,15 @@ namespace
  */
 SW_TEST_CASE( HierarchyViewModelTest, RenameEndsWhenItsRowIsFilteredOut, ._tags = "editorApp" )
 {
-    using Internal                       = HierarchyViewModelTestInternal;
+    using Internal                        = HierarchyViewModelTestInternal;
     sw::GameObjectManager* const pManager = sw::editor::getActiveObjectManager();
     SW_REQUIRE_NOT_NULL( pManager );
     sw::GameObject* const pObject = pManager->createGameObject( sw::hashed_string( "HierarchyRenameProbe" ) );
     SW_REQUIRE_NOT_NULL( pObject );
     const uint64 objectID = pObject->getObjectID();
 
-    sw::editor::HierarchyViewModel viewModel;
-    sw::editor::HierarchyRowWindow window{};
+    sw::editor::HierarchyViewModel       viewModel;
+    sw::editor::HierarchyRowVisibleRange window{};
     window._bSkipOffscreenRows = SW_FALSE;
     sw::editor::HierarchyViewState state;
     viewModel.requestRename( objectID );

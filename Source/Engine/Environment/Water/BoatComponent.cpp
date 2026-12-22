@@ -24,7 +24,7 @@ namespace sw
         , _state{}
         , _arrRollPeak{ 0.0f, 0.0f }
         , _arrPitchPeak{ 0.0f, 0.0f }
-        , _peakWindow{ kPeakWindowSeconds }
+        , _peakSpan{ kPeakWindowSeconds }
     {
     }
 
@@ -84,7 +84,7 @@ namespace sw
 
     void BoatComponent::recordTilt( float32 roll, float32 pitch, GameSeconds deltaTime )
     {
-        if ( _peakWindow.updateRepeat( deltaTime, kPeakWindowSeconds, true ) )
+        if ( _peakSpan.updateRepeat( deltaTime, kPeakWindowSeconds, true ) )
         {
             _arrRollPeak[0]  = _arrRollPeak[1];
             _arrPitchPeak[0] = _arrPitchPeak[1];

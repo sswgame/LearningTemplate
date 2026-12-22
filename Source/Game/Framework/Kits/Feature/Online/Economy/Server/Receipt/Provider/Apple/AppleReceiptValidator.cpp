@@ -98,7 +98,7 @@ namespace sw
 {
     AppleReceiptValidator::AppleReceiptValidator( AppleReceiptSettings settings, INetSecurityProvider* pSecurity, HTTPClient* pHTTPClient )
         : StoreReceiptValidator{
-              settings._buyerRule, ReceiptPollWindow{ settings._historyPollInterval, settings._historyLookback, settings.getHistoryMaxAge() },
+              settings._buyerRule, ReceiptPollSpan{ settings._historyPollInterval, settings._historyLookback, settings.getHistoryMaxAge() },
               pHTTPClient
     },
         _settings{ std::move( settings ) },
@@ -188,9 +188,9 @@ namespace sw
         JSONWriter writer{ body };
         writer.beginObject();
         writer.key( "startDate" );
-        writer.valueInt( getRefundWindow().getFrom().count() );
+        writer.valueInt( getRefundPollSpan().getFrom().count() );
         writer.key( "endDate" );
-        writer.valueInt( getRefundWindow().getTo().count() );
+        writer.valueInt( getRefundPollSpan().getTo().count() );
         writer.key( "notificationType" );
         writer.valueString( "REFUND" );
         writer.endObject();

@@ -25,7 +25,7 @@
 #include "Game/Framework/Runtime/Character/Combat/Weapon/Ballistics.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractionView.h"
-#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
 {
@@ -46,7 +46,7 @@ namespace sw
         const StatefulComponentRegistrar<TurretComponent> s_turretComponentStateRegistration{ "TurretComponent" };
     } // namespace
 
-    TurretShotWorld::TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IWorldQuery& blockers, uint64 ownerID )
+    TurretShotWorld::TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID )
         : _listTarget{ listTarget }
         , _blockers{ blockers }
         , _ownerID{ ownerID }
@@ -138,8 +138,8 @@ namespace sw
             if ( pScene != nullptr )
                 _listShotTarget.push_back( TurretShotTarget{ pScene->getWorldPosition(), pObject->getObjectID() } );
         }
-        const ScenePhysicsWorldQuery sceneQuery{ *pManager };
-        const TurretShotWorld        world{ _listShotTarget, _hitRadius, sceneQuery, owner.getObjectID() };
+        const ScenePhysicsRaycastQuery sceneQuery{ *pManager };
+        const TurretShotWorld          world{ _listShotTarget, _hitRadius, sceneQuery, owner.getObjectID() };
         for ( const ProjectileEvent& event : _projectiles.step( constant::time::kDefaultFixedStepSeconds, world ) )
         {
             if ( event._kind != ProjectileEvent::Kind::Hit || event._hit._kind != ProjectileHitKind::Target )

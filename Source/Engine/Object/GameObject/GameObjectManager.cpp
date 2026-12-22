@@ -30,7 +30,7 @@
 #include "Engine/Object/Component/ComponentStateCodec.h"
 #include "Engine/Object/Component/SceneMoveDispatch.h"
 #include "Engine/Object/Component/SceneTransformHierarchy.h"
-#include "Engine/Object/GameObject/DerivedSpawnLedger.h"
+#include "Engine/Object/GameObject/DerivedObjectRegistry.h"
 #include "Engine/Object/GameObject/GameObject.h"
 #include "Engine/Object/GameObject/GameObjectRegistry.h"
 #include "Engine/Object/GameObject/ObjectIDAllocatorSubsystem.h"
@@ -209,7 +209,7 @@ namespace sw
         /** @brief 씬 서브시스템을 범위의 초기화 순서로 든 목록입니다. 코어는 타입을 모르고 단계마다 `update` 만 부른다. */
         vector<SceneSubsystemEntry> _listSceneSubsystem;
         /** @brief 파생 장부(누가 · 어떤 열쇠로 세웠나)와 읽고 아직 입히지 않은 파생 몸 상태입니다. */
-        DerivedSpawnLedger _derivedSpawns;
+        DerivedObjectRegistry _derivedSpawns;
         /** @brief `FrameSystems` 단계가 붙인 순서대로 부르는 시스템입니다. 마지막 칸이라 오브젝트 저장소보다 먼저 내려간다(시스템이 컴포넌트를 가리킬 수 있다). */
         SceneFrameSystemList _frameSystems;
         /** @brief 지연 파괴가 놓은 오브젝트 id 입니다(`processDeferredDestruction` 이 알린 뒤 비운다 — 용량은 남겨 프레임마다 할당하지 않는다). */
@@ -562,9 +562,9 @@ namespace sw
         State& state = *_pState;
         // 주인이 다시 세운 파생 몸에 읽은 상태를 입힌다. 이 단계 앞의 일(틱 뒤 큐 · 상태 복원)이 몸을 세우고 꾸민 뒤라, 그 꾸미기가 입힌 칸을 덮지 못한다.
         // 언리얼 리플레이가 스폰한 액터에 스트림 상태를 `PostNetInit` 앞, 스폰 코드가 끝난 뒤에 넣는 자리다.
-        vector<DerivedSpawnLedger::MatchedState> listApply;
+        vector<DerivedObjectRegistry::MatchedState> listApply;
         state._derivedSpawns.takeMatchedStates( listApply );
-        for ( const DerivedSpawnLedger::MatchedState& restored : listApply )
+        for ( const DerivedObjectRegistry::MatchedState& restored : listApply )
         {
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject != nullptr && pObject->isPendingDestroy() == false )
@@ -574,7 +574,7 @@ namespace sw
         // 시작(onBeginPlay)의 스폰 초기화(시작 자리 · 시작 값 · 빙의)가 입힌 칸을 바꿨으면 그 칸만 다시 입힌다. 읽은 상태가 이긴다.
         // 언리얼 리플레이에서 스폰한 액터도 BeginPlay 뒤에 오는 스트림 값이 스폰 값을 덮는다. 컴포넌트마다 "되살린 것인가" 를 묻게 하지 않는다(28cd5c50e6 에서 지운 깃발).
         vector<uint8> bytesAfter;
-        for ( const DerivedSpawnLedger::MatchedState& restored : listApply )
+        for ( const DerivedObjectRegistry::MatchedState& restored : listApply )
         {
             GameObject* const pObject = state._registry.resolveGameObject( restored._object );
             if ( pObject == nullptr || pObject->isPendingDestroy() )

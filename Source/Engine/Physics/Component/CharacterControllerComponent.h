@@ -352,19 +352,19 @@ namespace sw
     };
 
     /**
-     * @class ICharacterStepObserver
+     * @class ICharacterStepListener
      * @brief 캐릭터 컨트롤러의 물리 스텝 하나가 끝날 때마다 받는 창구입니다. 이동 디버거의 스텝 기록(`movement.history`)이 건다.
      * @details 기록(캐릭터마다 고리 · 켜고 끄기)은 개발 도구 `Dev/Engine/Physics/CharacterStepHistorySubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어
      *          스텝마다 칸 읽기 하나로 끝난다(언리얼 CharacterMovement `p.VisualizeMovement` 자리). 물리 워커에서 캐릭터마다 동시에 불릴 수 있다.
      */
-    class SW_API ICharacterStepObserver
+    class SW_API ICharacterStepListener
     {
     public:
-        virtual ~ICharacterStepObserver() = default;
+        virtual ~ICharacterStepListener() = default;
 
         /** @brief @p character 의 스텝이 끝났습니다. @p stepVelocity 는 백엔드에 넘긴 속도(요청 + 루트 모션 + 면 + 공중 관성, 수직 포함), @p result 는 그 결과입니다. */
         virtual void onCharacterStep( const CharacterControllerComponent& character, const float3& stepVelocity, const PhysicsCharacterState3D& result ) = 0;
 
-        SW_SUBSYSTEM_SLOT( ICharacterStepObserver, Optional, HostOnly );
+        SW_SUBSYSTEM_SLOT( ICharacterStepListener, Optional, HostOnly );
     };
 } // namespace sw

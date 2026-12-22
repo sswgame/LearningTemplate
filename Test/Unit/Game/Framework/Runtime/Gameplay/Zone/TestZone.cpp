@@ -415,7 +415,7 @@ SW_TEST_CASE( ZoneTest, MissingValueUsesParamDefault )
     ZoneCompiledProfile compiled;
     ZoneProfile         field;
     field._listModule.push_back( ZoneFixture::makeModule( "water", "PhysicsField", {
-                                                                                      { "gravityScale", "zoneAttribute(Target, FireResist)" }
+                                                                                       { "gravityScale", "zoneAttribute(Target, FireResist)" }
     } ) );
     SW_REQUIRE_TRUE( compiled.compile( field, "test", &fixture._catalog ) );
     const ZoneCompiledParam* pGravity = compiled.getModules()[0].findParam( hashed_string( "gravityScale" ) );
@@ -425,8 +425,8 @@ SW_TEST_CASE( ZoneTest, MissingValueUsesParamDefault )
 
     ZoneProfile nav;
     nav._listModule.push_back( ZoneFixture::makeModule( "mud", "NavArea", {
-                                                                              { "area",                               "Mud"},
-                                                                              { "cost", "zoneAttribute(Target, FireResist)"}
+                                                                              {"area",                               "Mud"},
+                                                                              {"cost", "zoneAttribute(Target, FireResist)"}
     } ) );
     SW_EXPECT_LOG( "Zone.NavAreaReadsTarget" );
     SW_EXPECT_FALSE( compiled.compile( nav, "test", &fixture._catalog ) );
@@ -648,7 +648,7 @@ SW_TEST_CASE( ZoneTest, ZoneSystemRunsRegisteredZoneComponents )
     SW_REQUIRE_TRUE( pEscape != nullptr );
     SW_EXPECT_FALSE( pEscape->canEverTick() ); // 프레임 일은 시스템이 한다
     ZoneSystem* pSystem = ZoneSystem::find( manager );
-    SW_REQUIRE_TRUE( pSystem != nullptr );          // 첫 지역 컴포넌트가 등록될 때 붙는다
+    SW_REQUIRE_TRUE( pSystem != nullptr );                         // 첫 지역 컴포넌트가 등록될 때 붙는다
     pSystem->runFramePass( manager, GameSeconds{ 1.0f / 60.0f } ); // 컨트롤러 · 어빌리티가 없는 몸 — 할 일 없이 지난다
     SW_EXPECT_EQUAL( 0u, pEscape->getEscapeCount() );
 }
@@ -818,7 +818,7 @@ SW_TEST_CASE( ZoneTest, SurfaceStampChecksContextParamsWhenStamping )
 
 /**
  * @brief [ZoneTest] 나타남 Ignore: 볼륨이 설 때 이미 안에 있던 대상은 창이 지나도 안에 있는 동안 대상이 아니고(진입 · 할 일 없음), 나갔다 다시 들어오면 진입한다
- * @details 판정은 활성자 볼륨과 같은 `TriggerSpawnWindow` 다. 변이: `touch` 의 빠짐 검사를 지우면 첫 단언이 진다.
+ * @details 판정은 활성자 볼륨과 같은 `TriggerSpawnInterval` 다. 변이: `touch` 의 빠짐 검사를 지우면 첫 단언이 진다.
  */
 SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreWaitsForTheWalkIn )
 {
@@ -834,7 +834,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreWaitsForTheWalkIn )
     ZoneTracker tracker;
     tracker.setIgnoreSpawnInside( true );
     tracker.markAppeared( fixture._manager ); // 볼륨이 막 섰다(시작 · 셀 올라옴 · 다시 켜짐) — 대상은 이미 안이다
-    for ( uint32 frame = 0; frame < 2 * static_cast<uint32>( TriggerSpawnWindow::kFrames ); ++frame )
+    for ( uint32 frame = 0; frame < 2 * static_cast<uint32>( TriggerSpawnInterval::kFrames ); ++frame )
     {
         fixture.runInside( tracker, compiled, "volume:Arrival", 1.0f, 1.0f / 60.0f );
         fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
@@ -862,7 +862,7 @@ SW_TEST_CASE( ZoneTest, SpawnInsideIgnoreSkipsABodyBornInside )
     ignoreTracker.setIgnoreSpawnInside( true );
     ignoreTracker.markAppeared( fixture._manager );
     activateTracker.markAppeared( fixture._manager );
-    for ( uint32 frame = 0; frame <= static_cast<uint32>( TriggerSpawnWindow::kFrames ) + 1; ++frame )
+    for ( uint32 frame = 0; frame <= static_cast<uint32>( TriggerSpawnInterval::kFrames ) + 1; ++frame )
     {
         fixture._manager.update( GameSeconds{ 1.0f / 60.0f } );
         fixture.leave( ignoreTracker, compiled, "volume:Arrival" ); // 밖에 있는 동안 창이 지난다

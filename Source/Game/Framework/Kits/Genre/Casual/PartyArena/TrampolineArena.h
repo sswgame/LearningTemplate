@@ -7,7 +7,7 @@
  *          콤보가 하나 오르고, 튀는 높이는 `_baseBounceHeight + 콤보 x _comboHeightStep` 이다(콤보는 `_maxCombo` 에서 멈춘다).
  *          미리 누른 입력(닿기 전 창 안)도, 눌려 있는 동안의 입력(닿은 뒤 창 안)도 받는다. 창을 놓치면 콤보가 0 으로 돌아간다.
  *          공중 공격은 그 방향으로 짧게 돌진하고 닿은 상대를 밀어낸다. 내려찍기는 곧장 떨어져 닿는 위치 둘레를 밀어내고 콤보를 끊는다.
- *          트램펄린 밖에 떨어지면 탈락(링 아웃)이고, 최근 `_creditWindow` 안에 민 사람이 점수를 받는다(기반 `MatchState` 의 처치, 도움, 부활 대기를 쓴다).
+ *          트램펄린 밖에 떨어지면 탈락(링 아웃)이고, 최근 `_creditSpan` 안에 민 사람이 점수를 받는다(기반 `MatchState` 의 처치, 도움, 부활 대기를 쓴다).
  *          고정 걸음과 시드 난수(아이템)를 쓰므로 같은 입력이면 같은 판이 나온다(락스텝이며 입력은 `writeInput` 과 `readInput` 으로 주고받는다).
  */
 #pragma once
@@ -102,7 +102,7 @@ namespace sw
         PROPERTY( Min = 0.0 )
         float32 _poundHitHeight{ 1.0f }; ///< 이보다 낮은 상대만 내려찍기에 밀린다
         PROPERTY( Min = 0.0, Units = s )
-        Duration _creditWindow{ Duration::fromSeconds( 3 ) };
+        Duration _creditSpan{ Duration::fromSeconds( 3 ) };
         PROPERTY( Max = 0.0 )
         float32 _fallDepth{ -4.0f }; ///< 밖으로 떨어져 이 높이 아래가 되면 탈락한다
         PROPERTY( Min = 0.0, Units = s )

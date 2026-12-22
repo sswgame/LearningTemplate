@@ -18,7 +18,7 @@ namespace sw
     class HUDViewModelBinder final : public IHUDViewModelBinder
     {
     public:
-        static constexpr const utf8* kModulePartName = "HUDViewModelBinder";
+        static constexpr const utf8* kModuleProviderName = "HUDViewModelBinder";
 
         bool bindHUDViewModel( GameObject& owner, UIViewModel* pViewModel ) override
         {
@@ -28,5 +28,5 @@ namespace sw
     };
 
     // 게임 범위에 서고 `IHUDViewModelBinder` 로 찾힌다 — 전용 서버는 이 소스를 짓지 않아 창구가 없다.
-    SW_MODULE_PART( Engine, HUDViewModelBinder, IHUDViewModelBinder );
+    SW_MODULE_PROVIDER( Engine, HUDViewModelBinder, IHUDViewModelBinder );
 } // namespace sw

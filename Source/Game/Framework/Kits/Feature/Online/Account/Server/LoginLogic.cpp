@@ -43,9 +43,9 @@ namespace sw
             static constexpr utf8   kNonceKeyPrefix[]           = "login/nonce/";
             static constexpr utf8   kLimitSaltLabel[]           = "sw-login-limit-salt-v1";
 
-            static constexpr const utf8* kAfterDeleteReplayJobID          = "account.after_delete_replay";
-            static constexpr int32       kAfterDeleteReplayAccountsPerRun = 32;                                                              ///< 저장소 일 하나가 다시 부르는 계정 상한. 훅마다 계정의 표를 지우므로 작게 잡고, 남으면 다음 틱에 다시 맡겨 로그인 일이 사이에 낀다
-            static constexpr Duration    kAfterDeleteReplayInterval       = Duration::fromSeconds( 10 * constant::time::kSecondsPerMinute ); ///< 저장소 문제로 멈추면 다음 회차가 잇는다
+            static constexpr const utf8* kDeletionReplayJobID          = "account.after_delete_replay";
+            static constexpr int32       kDeletionReplayAccountsPerRun = 32;                                                              ///< 저장소 일 하나가 다시 부르는 계정 상한. 훅마다 계정의 표를 지우므로 작게 잡고, 남으면 다음 틱에 다시 맡겨 로그인 일이 사이에 낀다
+            static constexpr Duration    kDeletionReplayInterval       = Duration::fromSeconds( 10 * constant::time::kSecondsPerMinute ); ///< 저장소 문제로 멈추면 다음 회차가 잇는다
 
             /** @brief 돌아가며 다시 읽는 차례가 해시 맵의 순서에 기대지 않게(결정적이게) 계정 id 로 정렬합니다. */
             struct SessionRefLess
@@ -121,11 +121,11 @@ namespace sw
     /** @brief 끊김, 세션 다시 읽기, 탈퇴 정리의 입력입니다. 완료가 없고 부작용만 있습니다. */
     struct LoginMaintenanceInput
     {
-        vector<LoginSessionRef>         _listOnline{};
-        uint64                          _disconnectedSessionID{ 0 };
-        UnixMilliseconds                _now{ 0 };
-        int32                           _deleteCount{ 0 };
-        vector<AfterDeleteAccountEntry> _listAfterDeleteAccount{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
+        vector<LoginSessionRef>          _listOnline{};
+        uint64                           _disconnectedSessionID{ 0 };
+        UnixMilliseconds                 _now{ 0 };
+        int32                            _deleteCount{ 0 };
+        vector<AccountDeletionHookEntry> _listAccountDeletionHook{}; ///< 탈퇴 정리가 부를 키트 훅(정리 일에만 싣는다)
     };
 
     /**
@@ -286,7 +286,7 @@ namespace sw
                 if ( input._listOnline.empty() == false )
                     logic.refreshSessions( input._listOnline, input._now );
                 if ( input._deleteCount > 0 )
-                    (void)logic.deleteDueAccounts( input._now, input._deleteCount, input._listAfterDeleteAccount );
+                    (void)logic.deleteDueAccounts( input._now, input._deleteCount, input._listAccountDeletionHook );
                 return serviceResult;
             }
 
@@ -408,10 +408,10 @@ namespace sw
         , _refreshCursor{ 0 }
         , _revocationScanJob{}
         , _revocationScanCursor{}
-        , _afterDeleteReplay{}
+        , _deletionReplay{}
         , _store{}
         , _sharedWindow{}
-        , _listAfterDeleteAccount{}
+        , _listAccountDeletionHook{}
         , _hashQueue{}
         , _mapPasswordCall{}
         , _mapHashJobToCall{}
@@ -430,9 +430,9 @@ namespace sw
         if ( rangeError.empty() == false )
             return unexpected( Error{ ErrorKind::InvalidArgument, "the login service refused its operating values (account kit _login)", rangeError } );
         const bool bAttemptLimitsOk = SharedWindowLimit::fromBucket( settings._attemptBurst, settings._attemptRefill ).isValid() &&
-                                      SharedWindowLimit::fromWindow( settings._sharedAttemptLimit, settings._sharedAttemptWindow ).isValid();
+                                      SharedWindowLimit::fromWindow( settings._sharedAttemptLimit, settings._sharedAttemptSpan ).isValid();
         if ( bAttemptLimitsOk == false )
-            return unexpected( Error{ ErrorKind::InvalidArgument, "the login service needs _attemptBurst of at least 2 with a positive _attemptRefill, and a positive _sharedAttemptLimit and _sharedAttemptWindow (account kit)" } );
+            return unexpected( Error{ ErrorKind::InvalidArgument, "the login service needs _attemptBurst of at least 2 with a positive _attemptRefill, and a positive _sharedAttemptLimit and _sharedAttemptSpan (account kit)" } );
         PasswordHashQueueDesc hashSettings;
         hashSettings._maxConcurrentPasswordHashes = settings._maxConcurrentPasswordHashes;
         hashSettings._maxQueuedPasswordHashes     = settings._maxQueuedPasswordHashes;
@@ -482,7 +482,7 @@ namespace sw
         _pRemoteConfig = nullptr;
         _pSecretVault  = nullptr;
         _revocationScanJob.finish();
-        _afterDeleteReplay.shutdown();
+        _deletionReplay.shutdown();
     }
 
     bool LoginLogic::registerPlatformProvider( IPlatformLoginProvider* pProvider )
@@ -514,38 +514,38 @@ namespace sw
             continueAfterHash( completion );
         }
         updateRevocations( now );
-        if ( _afterDeleteReplay.tryStart( _store, now ) )
+        if ( _deletionReplay.tryStart( _store, now ) )
         {
-            _afterDeleteReplay.start( _store, [listEntry = _listAfterDeleteAccount, rollout = _afterDeleteReplayRollout, now]( IServiceStoreConnection& connection, bool& outbDone )
-            { return LoginStoreLogic::replayAfterDeleteAccount( connection, listEntry, LoginLogicInternal::kAfterDeleteReplayAccountsPerRun, rollout, now, outbDone ); } );
+            _deletionReplay.start( _store, [listEntry = _listAccountDeletionHook, rollout = _deletionReplayRollout, now]( IServiceStoreConnection& connection, bool& outbDone )
+            { return LoginStoreLogic::replayAccountDeletionHook( connection, listEntry, LoginLogicInternal::kDeletionReplayAccountsPerRun, rollout, now, outbDone ); } );
         }
     }
 
-    bool LoginLogic::setAfterDeleteAccount( vector<AfterDeleteAccountEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout )
+    bool LoginLogic::setAccountDeletionHook( vector<AccountDeletionHookEntry> listEntry, ServiceScheduler* pScheduler, Duration rollout )
     {
         bool bReplay = false;
-        for ( const AfterDeleteAccountEntry& entry : listEntry )
+        for ( const AccountDeletionHookEntry& entry : listEntry )
         {
             // 진행 레코드 키가 키트 이름이다. 받지 못할 이름은 판을 올린 뒤에야 다시 돌기가 멈춰 드러나므로 기동에서 막는다
             const uint32 version = entry._pHook->getVersion();
-            if ( version < IAfterDeleteAccount::kFirstVersion || ServiceTransaction::isValidKey( entry._kitName ) == false )
+            if ( version < IAccountDeletionHook::kFirstVersion || ServiceTransaction::isValidKey( entry._kitName ) == false )
             {
-                SW_LOG_ERROR_ID( "LoginLogic.AfterDeleteHookInvalid", "LoginLogic: the after-delete hook of kit '%#' needs a version of 1 or more and a kit name usable as a store key",
+                SW_LOG_ERROR_ID( "LoginLogic.AccountDeletionHookInvalid", "LoginLogic: the after-delete hook of kit '%#' needs a version of 1 or more and a kit name usable as a store key",
                                  entry._kitName.c_str() );
                 return false;
             }
-            bReplay = bReplay || version > IAfterDeleteAccount::kFirstVersion;
+            bReplay = bReplay || version > IAccountDeletionHook::kFirstVersion;
         }
-        _listAfterDeleteAccount   = std::move( listEntry );
-        _afterDeleteReplayRollout = rollout;
+        _listAccountDeletionHook = std::move( listEntry );
+        _deletionReplayRollout   = rollout;
         if ( bReplay == false )
             return true;
         if ( pScheduler == nullptr )
         {
-            SW_LOG_ERROR_ID( "LoginLogic.AfterDeleteReplayNeedsScheduler", "LoginLogic: an after-delete hook raised its version but there is no scheduler to run it again" );
+            SW_LOG_ERROR_ID( "LoginLogic.DeletionReplayNeedsScheduler", "LoginLogic: an after-delete hook raised its version but there is no scheduler to run it again" );
             return false;
         }
-        return _afterDeleteReplay.initialize( *pScheduler, LoginLogicInternal::kAfterDeleteReplayJobID, LoginLogicInternal::kAfterDeleteReplayInterval );
+        return _deletionReplay.initialize( *pScheduler, LoginLogicInternal::kDeletionReplayJobID, LoginLogicInternal::kDeletionReplayInterval );
     }
 
     void LoginLogic::updateRevocations( UnixMilliseconds now )
@@ -685,7 +685,7 @@ namespace sw
                 pushImmediate( operation, requestTag, LoginServiceResult::fail( OnlineError::kUnavailable ), rateGrant );
                 return;
             }
-            recordSharedAttempt( key, SharedWindowLimit::fromWindow( _settings._sharedAttemptLimit, _settings._sharedAttemptWindow ), operation, requestTag, std::move( rateGrant ),
+            recordSharedAttempt( key, SharedWindowLimit::fromWindow( _settings._sharedAttemptLimit, _settings._sharedAttemptSpan ), operation, requestTag, std::move( rateGrant ),
                                  std::move( onAllowed ) );
         } );
     }
@@ -996,9 +996,9 @@ namespace sw
         if ( maxCount <= 0 )
             return;
         LoginMaintenanceInput input;
-        input._now                    = now;
-        input._deleteCount            = maxCount;
-        input._listAfterDeleteAccount = _listAfterDeleteAccount;
+        input._now                     = now;
+        input._deleteCount             = maxCount;
+        input._listAccountDeletionHook = _listAccountDeletionHook;
         submitMaintenance( std::move( input ) );
     }
 

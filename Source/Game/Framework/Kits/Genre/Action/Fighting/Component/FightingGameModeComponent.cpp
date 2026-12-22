@@ -92,9 +92,9 @@ namespace sw
         _match.emplace( std::move( opened ) );
         _timer.reset();
         _random = DeterministicRandom32( _seed );
-        for ( FightingCPUHand& hand : _arrCPUHand )
+        for ( FightingAIState& hand : _arrAIState )
         {
-            hand = FightingCPUHand{};
+            hand = FightingAIState{};
         }
         _queuedButtons    = 0;
         _commandDirection = FightingGameModeComponentInternal::kNeutral;
@@ -161,7 +161,7 @@ namespace sw
     InputFrame FightingGameModeComponent::makeCPUInput( int32 player )
     {
         using Internal                 = FightingGameModeComponentInternal;
-        FightingCPUHand&       hand    = _arrCPUHand[player];
+        FightingAIState&       hand    = _arrAIState[player];
         const FighterInstance& fighter = requireMatch().getFighter( player );
         InputFrame             frame;
         frame._direction = hand._direction == 0 ? Internal::kNeutral : hand._direction;
@@ -257,7 +257,7 @@ namespace sw
         // 열린 판만 쓰고 읽는다. 열리지 않은 판은 카탈로그도 대전도 없어 어느 쪽이든 거절이다.
         if ( io.validateFilled( _match ) == false )
             return;
-        // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingCPUHand` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
+        // 대전은 같은 캐릭터로 연 뒤에 읽는다(키트 계약). 타이머 · 난수 · 컴퓨터의 손놀림은 상태 칸이다(범위는 `FightingAIState` 의 `PROPERTY( Min · Max )`). 입력 명령은 싣지 않는다.
         if ( io.valueMade( _match, [this]() -> optional<FightingMatch>
         {
             FightingMatch match;

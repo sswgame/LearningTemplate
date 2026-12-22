@@ -24,7 +24,7 @@
 
 #include "sw/config/ConfigConstants.h"
 
-// 개발 도구(DevTools.dll)에만 있다 — 배포는 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IHostDevLayer`)으로만 닿는다.
+// 개발 도구(DevTools.dll)에만 있다 — 배포는 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IDevToolsModule`)으로만 닿는다.
 namespace sw
 {
     namespace
@@ -212,7 +212,7 @@ namespace sw
 
     void ModuleHotReloadController::pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind )
     {
-        // 디버그 키는 개발 계층(`HostDevLayer::pollShellActions`)이 이번 프레임 것으로 갱신했다. 모듈을 다시 로드하는 장치는 호스트에 있다. 디버그 키 맵에는 "이 액션이 눌렸나"만 묻는다.
+        // 디버그 키는 개발 계층(`DevToolsModule::pollShellActions`)이 이번 프레임 것으로 갱신했다. 모듈을 다시 로드하는 장치는 호스트에 있다. 디버그 키 맵에는 "이 액션이 눌렸나"만 묻는다.
         if ( debugKeys.wasActionTriggered( DebugKeyAction::ReloadGame ) )
         {
             requestReload( config::kTargetGameModule );

@@ -13,10 +13,10 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/ILiveEventControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IServerDirectoryControl.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountNameIndex.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountSessionControl.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
@@ -125,7 +125,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 GM 등급과 그 계정이 낸 GM 명령의 멱등 기록을 지운다(`AdminStoreLogic::deleteAccount`). */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 GM 호출. */
             int32 getOpenJobCount() const override { return _service.getOpenJobCount(); }
@@ -138,10 +138,10 @@ namespace sw
             }
 
         private:
-            AdminService                                                                                    _service;
-            vector<AdminSeedEntry>                                                                          _listSeed;
-            AdminRoleLimit                                                                                  _roleLimit; ///< 키트 설정의 등급별 제재 최대 길이
-            AfterDeleteAccountFunction<&AdminStoreLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
+            AdminService                                                                                      _service;
+            vector<AdminSeedEntry>                                                                            _listSeed;
+            AdminRoleLimit                                                                                    _roleLimit; ///< 키트 설정의 등급별 제재 최대 길이
+            AccountDeletionHookFunction<&AdminStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
 } // namespace sw

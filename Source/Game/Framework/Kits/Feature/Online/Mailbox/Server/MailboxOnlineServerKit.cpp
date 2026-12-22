@@ -8,8 +8,8 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxStoreLogic.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IBalanceChangedListener.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/LedgerTypes.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
@@ -27,13 +27,13 @@ namespace sw
          * @brief 우편함 키트의 서버 조립입니다.
          */
         // 원장 정책은 필수다. 수령이 계정 상한과 이전 불가 자산을 가르는 기준이라 경제 키트 없이 서면 다른 계정이 맡긴 유료 재화도 받는다.
-        class MailboxOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>, OnlineKitOptional<AccountPresence, IBalanceChangedListener, IOfflinePushSender>>
+        class MailboxOnlineServerKit final : public OnlineServerKit<OnlineKitRequired<const ILedgerPolicy>, OnlineKitOptional<AccountPresence, IBalanceChangedListener, IOfflinePushSink>>
         {
         public:
             MailboxOnlineServerKit()
                 : _service{}
                 , _settings{}
-                , _afterDeleteAccount{}
+                , _accountDeletionHook{}
             {
             }
 
@@ -60,7 +60,7 @@ namespace sw
             {
                 _settings._pPresence            = interfaces.find<AccountPresence>();         // 계정 키트(다른 서버에 붙은 계정)
                 _settings._pBalanceNotification = interfaces.find<IBalanceChangedListener>(); // 경제 키트(수령 · 만료 반환의 잔액 변경 알림)
-                _settings._pOfflinePush         = interfaces.find<IOfflinePushSender>();      // 라이브 운영 키트(접속하지 않은 계정의 기기 푸시)
+                _settings._pOfflinePush         = interfaces.find<IOfflinePushSink>();        // 라이브 운영 키트(접속하지 않은 계정의 기기 푸시)
                 _settings._pScheduler           = context._pScheduler;                        // 만료 정리를 예약 작업(`mail.sweep`)으로 서버 하나만 돌린다
                 if ( _service.initialize( *context._pStore, interfaces.get<const ILedgerPolicy>(), _settings, context._metricRegistry ) == false )
                     return unexpected( Error{ ErrorKind::InvalidArgument, "the mailbox service needs a store, a sweep interval of at least a minute and a claimed-mail retention" } );
@@ -68,7 +68,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정의 받은 우편 · 보낸 기록 · 캠페인 수령을 지운다(`MailboxStoreLogic::deleteAccount`). */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 끝나지 않은 우편 호출. */
             int32 getOpenJobCount() const override { return _service.getOpenJobCount(); }
@@ -81,9 +81,9 @@ namespace sw
             }
 
         private:
-            MailboxService                                                                                    _service;
-            MailboxServiceDesc                                                                                _settings;
-            AfterDeleteAccountFunction<&MailboxStoreLogic::deleteAccount, IAfterDeleteAccount::kFirstVersion> _afterDeleteAccount;
+            MailboxService                                                                                      _service;
+            MailboxServiceDesc                                                                                  _settings;
+            AccountDeletionHookFunction<&MailboxStoreLogic::deleteAccount, IAccountDeletionHook::kFirstVersion> _accountDeletionHook;
         };
     } // namespace
 } // namespace sw

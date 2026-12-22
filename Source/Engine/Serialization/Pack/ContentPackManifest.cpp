@@ -23,7 +23,7 @@
 #include "Engine/Content/AssetTypeRegistrar.h"
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Content/IAssetKindSource.h"
-#include "Engine/Content/IContentFolderWatch.h"
+#include "Engine/Content/IDirectoryWatcher.h"
 #include "Engine/Content/Pack/PackManager.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 #include "Engine/Serialization/XML/XMLFields.h"
@@ -446,14 +446,14 @@ namespace sw
                 }
                 // 매니페스트를 고치면 다시 짓는다(개발 구성 — 감시 창구가 없으면 걸지 않는다). 팩 목록이 바뀌었을 수 있어 감시를 모두 다시 건다.
                 _listWatch.clear();
-                IContentFolderWatch* const pWatch = engine::findSubsystem<IContentFolderWatch>();
-                vector<string>             listContentPack;
+                IDirectoryWatcher* const pWatch = engine::findSubsystem<IDirectoryWatcher>();
+                vector<string>           listContentPack;
                 if ( pWatch == nullptr || ContentPackManifest::collectContentPackRoots( listContentPack ) == false )
                     return;
                 listPackRoot.insert( listPackRoot.end(), listContentPack.begin(), listContentPack.end() );
                 for ( const string& packRoot : listPackRoot )
                 {
-                    Subscription watch = pWatch->watchAssetFolder( packRoot, { string( ContentPackManifest::kFileSuffix ) }, SW_DELEGATE_METHOD( IContentFolderWatch::ChangedDelegate, &ContentPackKindSource::markDirty, this ) );
+                    Subscription watch = pWatch->watchAssetFolder( packRoot, { string( ContentPackManifest::kFileSuffix ) }, SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &ContentPackKindSource::markDirty, this ) );
                     if ( watch.isActive() )
                         _listWatch.push_back( std::move( watch ) );
                 }

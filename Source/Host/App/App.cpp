@@ -6,7 +6,7 @@
  *
  * @details App 이 직접 아는 것은 네 가지로 제한합니다. 부팅 순서, 창, 프레임 순서, 그리고 호스트 ↔ 모듈 콜백 연결입니다.
  *          시간 정책은 FrameClock, 장치 교체 · 다시 만들기와 모듈 수명은 게임 호스트 루프(`GameHostLoop` — 교체 요청은 개발 도구의 RHIBackendSwitchSubsystem)가 맡습니다.
- *          개발 전용 몫(에디터 호스트 모듈 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IHostDevLayer` — Server 와 같이 쓴다)이
+ *          개발 전용 몫(에디터 호스트 모듈 · 자동화 실행기 · 핫 리로드 · 개발 콘솔 · 셸 액션 · 에디터 모듈 헤드리스 작업 · 초상화 굽기 · 기동 측정)은 개발 계층(`IDevToolsModule` — Server 와 같이 쓴다)이
  *          DevTools 에 든다 — 배포 App 은 그 코드를 컴파일하지 않고, 개발 전용 인자를 받으면 오류로 멈춘다. 크래시 보고 프로세스는 배포도 쓰므로 이 TU 의 `App::runHeadlessCommandlets` 다.
  *          자동화가 찾아야 하는 호스트 객체(핫 리로드 컨트롤러)는 정적 포인터가 아니라 호스트 범위(`HostLaunch::getHostScope`)에 걸고 `engine::findSubsystem<T>()` 로 찾게 합니다.
  *          런타임 UI 에 끼우는 것(일시정지 메뉴의 "끝내기", 운영체제 클립보드, 스크린 리더)은 엔진의 `UIPlatformBinding` 이 맡습니다.
@@ -28,7 +28,7 @@
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Base/GameTimeScaleSubsystem.h"
-#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/QuitRequestSubsystem.h"
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Config/EngineConfig.h"
@@ -109,18 +109,18 @@ namespace sw
 
         /**
          * @brief 창과 RHI 없이 선 App 의 작업(헤드리스)을 실행합니다. 엔진의 `Headless` 단계가 하지 못하는 일만 둡니다.
-         * @details 크래시 보고(`-crash-reporter`)면 그것만 하고, 아니면 개발 계층 @p pDevLayer 의 에디터 모듈 작업 표(로컬라이제이션 · 임포트 · 참조 검사,
+         * @details 크래시 보고(`-crash-reporter`)면 그것만 하고, 아니면 개발 계층 @p pDevToolsModule 의 에디터 모듈 작업 표(로컬라이제이션 · 임포트 · 참조 검사,
          *          `Dev/Tools/Host/EditorModuleCommandlets`)를 돌립니다(배포는 nullptr). 실패한 작업이 하나라도 있으면 `App::initialize` 가 false 를 반환합니다.
          * @return 실패한 작업이 없으면 true 입니다(명령줄이 없으면 아무것도 실행하지 않고 true).
          */
-        [[nodiscard]] static bool runHeadlessCommandlets( const CommandLine* pCommandLine, IHostDevLayer* pDevLayer )
+        [[nodiscard]] static bool runHeadlessCommandlets( const CommandLine* pCommandLine, IDevToolsModule* pDevToolsModule )
         {
             if ( pCommandLine == nullptr )
                 return true;
             if ( runCrashReporter( *pCommandLine ) )
                 return true; // 이 작업만 하고 끝낸다
             // 에디터 모듈 작업은 개발 계층의 표가 든다 — 배포에는 개발 계층도 그 인자도 없다.
-            return pDevLayer == nullptr || pDevLayer->runEditorModuleCommandlets( *pCommandLine );
+            return pDevToolsModule == nullptr || pDevToolsModule->runEditorModuleCommandlets( *pCommandLine );
         }
 
         /** @brief 이 기계 · 빌드가 그 백엔드를 못 돌린다는(환경) 결과면 true 입니다. 결함일 수 있는 `Failed` 는 false 입니다. */
@@ -282,8 +282,8 @@ namespace sw
 
     void App::markStartupPhase( const utf8* pPhaseName ) const
     {
-        if ( IHostDevLayer* const pDevLayer = _launch.findDevLayer() )
-            pDevLayer->markStartupPhase( pPhaseName );
+        if ( IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule() )
+            pDevToolsModule->markStartupPhase( pPhaseName );
     }
 
     // 길이를 나누지 않는다: 호스트 범위 → 엔진 → 헤드리스 작업 → 자동화 → 설정 감시 순의 시동 열이라 순서가 곧 뜻이다.
@@ -296,10 +296,10 @@ namespace sw
         // 0. 호스트 범위를 먼저 세운다 — 엔진 범위의 부모다. 엔진의 `ModuleLoadStage` 기동 단계가 여기서 모듈 라이브러리 창구를 찾아 타입 공급자 모듈을 올리고
         //    (이 App 의 `loadModuleLibraries`), `ModuleUnloadStage` 종료 단계가 같은 창구로 모듈 DLL 을 내린다.
         //    개발 계층(핫 리로드 · 개발 도구)은 DevTools.dll 이 구현한다 — ModuleManager 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
-        unique_ptr<IHostDevLayer> pDevLayer;
+        unique_ptr<IDevToolsModule> pDevToolsModule;
         if constexpr ( build::kShipping == false )
-            pDevLayer = createHostDevLayer();
-        if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &App::loadModuleLibraries, this ), "App", std::move( pDevLayer ) ) == false )
+            pDevToolsModule = createDevToolsModule();
+        if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &App::loadModuleLibraries, this ), "App", std::move( pDevToolsModule ) ) == false )
             return false;
         markStartupPhase( "hostScope" );
 
@@ -311,7 +311,7 @@ namespace sw
         // 헤드리스 모드(예: --cook-shaders, --cook-scenes)면 스플래시와 창 UI 를 건너뛴다.
         // App 이 맡는 헤드리스 작업은 크래시 보고와, 개발 계층의 에디터 모듈 작업 표(로컬라이제이션 도구, 원본 임포트)를 부르는 일이다(`runHeadlessCommandlets`).
         if ( engineStart == HostEngineStart::Headless )
-            return runHeadlessCommandlets( _launch.getEngine().getCommandLine(), _launch.findDevLayer() );
+            return runHeadlessCommandlets( _launch.getEngine().getCommandLine(), _launch.findDevToolsModule() );
 
         // 무인 실행(-unattended)은 보는 사람이 없다 — 스플래시도 메인 창도 띄우지 않고 그리기 · 캡처만 한다(언리얼 -RenderOffScreen). 화면 표시를 보는 시나리오
         // (present="true")는 그 단계에서 자동화 세션이 메인 창을 띄운다(`AutomationSessionSubsystem::applyPresentPolicy`).
@@ -333,8 +333,8 @@ namespace sw
             return false;
 
         // 자동화 시나리오는 엔진 기동이 끝난 지금, 모듈을 올리기 전에 시작한다(첫 단계의 시작 조건이 모듈 · 씬이 설 때까지 기다린다). 배포는 실행기가 없다.
-        IHostDevLayer* const pRunningDevLayer = _launch.findDevLayer();
-        if ( pRunningDevLayer != nullptr && pRunningDevLayer->startAutomation( *pCommandLine ) == false )
+        IDevToolsModule* const pRunningDevToolsModule = _launch.findDevToolsModule();
+        if ( pRunningDevToolsModule != nullptr && pRunningDevToolsModule->startAutomation( *pCommandLine ) == false )
             return false;
 
         _frameClock.configure( makeFrameClockParams( *pEngineConfig ) );
@@ -374,7 +374,7 @@ namespace sw
         markStartupPhase( "modules" );
 
         // 모듈이 선 뒤 한 번 하고 끝나는 작업(초상화 굽기)은 개발 계층이 맡는다. 실행했으면 창을 띄우지 않고 끝낸다.
-        const HostTaskResult afterServices = pRunningDevLayer != nullptr ? pRunningDevLayer->runAfterHostSubsystems( *pCommandLine ) : HostTaskResult::NotRequested;
+        const HostTaskResult afterServices = pRunningDevToolsModule != nullptr ? pRunningDevToolsModule->runAfterHostSubsystems( *pCommandLine ) : HostTaskResult::NotRequested;
         if ( afterServices != HostTaskResult::NotRequested )
         {
             _bQuitAfterInitialize = SW_TRUE;
@@ -395,8 +395,8 @@ namespace sw
             dismissUnlessShown.release();
         }
 
-        if ( pRunningDevLayer != nullptr )
-            pRunningDevLayer->logStartupPhases();
+        if ( pRunningDevToolsModule != nullptr )
+            pRunningDevToolsModule->logStartupPhases();
 
         return true;
     }
@@ -500,9 +500,9 @@ namespace sw
 
     void App::onStartupFrameEnded()
     {
-        IHostDevLayer* const pDevLayer = _launch.findDevLayer();
-        if ( pDevLayer != nullptr )
-            pDevLayer->onFrameEnded();
+        IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
+        if ( pDevToolsModule != nullptr )
+            pDevToolsModule->onFrameEnded();
         if ( _bShowWindowPending == SW_FALSE )
             return;
         // 활성 씬이 선 프레임 다음 프레임이 끝나면 그 씬의 첫 그림이 나와 있다(렌더 스레드가 한 프레임 늦게 낸다). 그때 스플래시를 닫고 주 창을 띄운다.
@@ -513,21 +513,21 @@ namespace sw
             if ( SplashSubsystem* const pSplashHost = engine::findSubsystem<SplashSubsystem>() ) // 선택: 렌더러 없는 구성은 스플래시가 없다
                 pSplashHost->getSplash().dismiss();
             _pWindow->showWindow( true );
-            if ( pDevLayer != nullptr )
-                pDevLayer->onMainWindowShown();
+            if ( pDevToolsModule != nullptr )
+                pDevToolsModule->onMainWindowShown();
         }
         _bActiveSceneSeen = bSceneActive ? SW_TRUE : SW_FALSE;
     }
 
     FramePacingInputs App::makeFramePacingInputs() const
     {
-        FramePacingInputs          inputs;
-        const IHostDevLayer* const pDevLayer = _launch.findDevLayer();
-        inputs._bAutomationRun               = pDevLayer != nullptr && pDevLayer->isAutomationBusy();
-        inputs._bListenHost                  = NetSessionSubsystem::findListening() != nullptr;
-        inputs._bMinimized                   = _pWindow->isMinimized();
-        inputs._bFocused                     = _pWindow->hasFocus();
-        inputs._bEditorQuiet                 = getHostLoop()->getFrameState()._bEditorQuiet == SW_TRUE;
+        FramePacingInputs            inputs;
+        const IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule();
+        inputs._bAutomationRun                       = pDevToolsModule != nullptr && pDevToolsModule->isAutomationBusy();
+        inputs._bListenHost                          = NetSessionSubsystem::findListening() != nullptr;
+        inputs._bMinimized                           = _pWindow->isMinimized();
+        inputs._bFocused                             = _pWindow->hasFocus();
+        inputs._bEditorQuiet                         = getHostLoop()->getFrameState()._bEditorQuiet == SW_TRUE;
         return inputs;
     }
 
@@ -559,8 +559,8 @@ namespace sw
         getHostLoop()->beginFrame();
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
-        if ( IHostDevLayer* const pDevLayer = _launch.findDevLayer() )
-            pDevLayer->pollShellActions( frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
+        if ( IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule() )
+            pDevToolsModule->pollShellActions( frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
 
         getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 
@@ -604,8 +604,8 @@ namespace sw
         if ( _pWindow == nullptr || _bQuitAfterInitialize == SW_TRUE )
             return false;
 
-        if ( IHostDevLayer* const pDevLayer = _launch.findDevLayer() )
-            pDevLayer->onMainLoopEntered();
+        if ( IDevToolsModule* const pDevToolsModule = _launch.findDevToolsModule() )
+            pDevToolsModule->onMainLoopEntered();
         _frameClock.start();
 
         // 페이서는 주 창 서비스가 든다 — 창(`_pWindow`)을 그 서비스에서 받았으므로 여기서 없으면 결함이다.
@@ -654,8 +654,8 @@ namespace sw
         endMainLoop();
         const int32 exitCode = getExitCode();
         // 시나리오 실행이면 종료도 감시한다 — 감시는 이 함수 끝(엔진이 다 내려간 뒤)에 놓인다.
-        IHostDevLayer* const                       pDevLayer     = _launch.findDevLayer();
-        const unique_ptr<IAutomationShutdownWatch> shutdownWatch = pDevLayer != nullptr ? pDevLayer->watchAutomationShutdown() : nullptr;
+        IDevToolsModule* const                     pDevToolsModule = _launch.findDevToolsModule();
+        const unique_ptr<IAutomationShutdownWatch> shutdownWatch   = pDevToolsModule != nullptr ? pDevToolsModule->watchAutomationShutdown() : nullptr;
         shutdown();
         return exitCode;
     }

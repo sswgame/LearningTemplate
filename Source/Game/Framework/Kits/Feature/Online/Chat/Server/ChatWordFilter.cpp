@@ -290,12 +290,12 @@ namespace sw
 
     bool ChatSpamGuard::acceptRepeat( AccountID accountID, string_view text, UnixMilliseconds now )
     {
-        const uint64   hash         = _normalizer.computeTextHash( text );
-        History&       history      = _mapAccountToHistory[accountID];
-        const Duration repeatWindow = _settings._repeatWindow;
-        const int32    repeatCount  = ContainerUtil::countIf( history, [&]( const SentText& sent )
-            {
-            const bool bRecent = now - sent._time < repeatWindow;
+        const uint64   hash        = _normalizer.computeTextHash( text );
+        History&       history     = _mapAccountToHistory[accountID];
+        const Duration repeatSpan  = _settings._repeatSpan;
+        const int32    repeatCount = ContainerUtil::countIf( history, [&]( const SentText& sent )
+           {
+            const bool bRecent = now - sent._time < repeatSpan;
             return bRecent && sent._hash == hash;
         } );
         if ( repeatCount >= _settings._maxRepeatCount )

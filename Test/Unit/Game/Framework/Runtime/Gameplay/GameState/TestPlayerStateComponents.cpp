@@ -11,14 +11,14 @@
 #include "Engine/Scene/Scene.h"
 #include "Engine/Scene/SceneDocument.h"
 #include "Engine/Scene/SceneStreamingSubsystem.h"
-#include "Engine/Serialization/Serializer/StateIO.h"
 #include "Engine/Serialization/Serializer/Archive.h"
+#include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/GameStateComponent.h"
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/WalletComponent.h"
@@ -169,7 +169,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, NoBagMeansNoInventoryComponent )
     WalletComponent*  pWallet     = pController->addComponent<WalletComponent>();
     SW_REQUIRE_NOT_NULL( pWallet );
     SW_EXPECT_NULL( pWallet->findSiblingComponent<InventoryComponent>() );
-    SW_EXPECT_NULL( IItemReceiver::findForTarget( *pController ) );
+    SW_EXPECT_NULL( IItemCollector::findForTarget( *pController ) );
 
     InventoryComponent* pBag = pController->addComponent<InventoryComponent>();
     SW_REQUIRE_NOT_NULL( pBag );
@@ -177,7 +177,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, NoBagMeansNoInventoryComponent )
     InventoryDesc     settings;
     settings._slotCount = 1;
     SW_REQUIRE_TRUE( pBag->initialize( itemCatalog, settings ) == GameStateInitResult::Fresh );
-    IItemReceiver* const pReceiver = IItemReceiver::findForTarget( *pController );
+    IItemCollector* const pReceiver = IItemCollector::findForTarget( *pController );
     SW_REQUIRE_NOT_NULL( pReceiver );
     const hashed_string gem( "Gem" );
     SW_EXPECT_TRUE( pReceiver->receiveItem( gem, 1 ) == ItemGrantResult::Granted );
@@ -281,7 +281,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsWalletAcrossUnloadAnd
     SW_EXPECT_EQUAL( int64{ 70 }, findWallet()->getWallet().getBalance( Wallet::getDefaultCurrency() ) );
 
     findWallet()->getWallet().add( Wallet::getDefaultCurrency(), 5 );
-    vector<uint8> bytes;
+    vector<uint8>                      bytes;
     SceneStreamingSubsystem::SaveState written; // 올라 있는 셀을 지금 떠서 싣는다
     SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );
@@ -380,7 +380,7 @@ SW_TEST_CASE( PlayerStateComponentsTest, StreamingCellKeepsNestedPartsAndAttache
     expectCart( 70 );
 
     find( "Wheel" )->getComponent<WalletComponent>()->getWallet().add( Wallet::getDefaultCurrency(), 5 );
-    vector<uint8> bytes;
+    vector<uint8>                      bytes;
     SceneStreamingSubsystem::SaveState written;
     SW_REQUIRE_TRUE( streaming.captureSaveState( written ) );
     SW_REQUIRE_TRUE( StateIO::writeBytes( written, bytes ) );

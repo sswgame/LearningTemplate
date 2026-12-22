@@ -6,7 +6,7 @@
 #include "Core/String/StringUtil.h"
 #include "Core/Task/TaskSubsystem.h"
 
-#include "Engine/Content/IContentFolderWatch.h"
+#include "Engine/Content/IDirectoryWatcher.h"
 
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/AppearanceDatabase.h"
@@ -45,10 +45,10 @@ namespace sw
     bool AppearanceDataWatcher::initialize( string_view folder )
     {
         shutdown();
-        IContentFolderWatch* const pFolderWatch = game::findSubsystem<IContentFolderWatch>();
+        IDirectoryWatcher* const pFolderWatch = game::findSubsystem<IDirectoryWatcher>();
         if ( pFolderWatch == nullptr )
             return false; // 감시 창구가 없는 빌드(배포)다 — 데이터는 팩에 들어 있다
-        _watch = pFolderWatch->watchAssetFolder( folder, { ".xml" }, SW_DELEGATE_METHOD( IContentFolderWatch::ChangedDelegate, &AppearanceDataWatcher::onFolderChanged, this ) );
+        _watch = pFolderWatch->watchAssetFolder( folder, { ".xml" }, SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &AppearanceDataWatcher::onFolderChanged, this ) );
         if ( _watch.isActive() == false )
             return false; // 팩 데이터이거나 감시자가 이유를 남겼다
         _folder   = string( folder );

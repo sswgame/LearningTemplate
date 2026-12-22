@@ -152,7 +152,7 @@ namespace sw
         void takeCompletions( vector<LiveOpsCompletion>& outListCompletion ) { _completionBuffer.moveAllTo( outListCompletion ); }
 
         static string makeAccountPrefix( AccountID accountID );
-        /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAfterDeleteAccount`). 저장소 스레드에서 부릅니다. */
+        /** @brief 탈퇴한 계정의 기기 목록(`liveops_device`, 푸시 토큰)을 지웁니다(`IAccountDeletionHook`). 저장소 스레드에서 부릅니다. */
         [[nodiscard]] static ServiceStoreResult deleteAccount( IServiceStoreConnection& connection, AccountID accountID, UnixMilliseconds now );
         /**
          * @brief 라이브 운영 키트의 탈퇴 훅 몫입니다. 기기 목록을 지우고(`deleteAccount`) 그 계정에 걸린 배달을 다음 `update` 가 버리게 합니다. 저장소 스레드에서 부릅니다.

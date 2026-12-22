@@ -27,8 +27,8 @@ namespace sw
         if ( _bDiagnostics )
         {
             // 기준선(열린 창)이 없으면 닫지 않고 빈 보고서를 찍어 "창이 없다" 는 오류 줄을 남긴다(CRT 보고와 같다). 보고만 한다 — 종료 경로는 늘린 태그 수로 멈추지 않는다.
-            MemoryLeakWindow&      leakWindow = _memoryProfiler->getLeakWindow();
-            const LeakWindowReport leakReport = leakWindow.isOpen() ? leakWindow.close() : LeakWindowReport{};
+            MemoryLeakSpan&      leakSpan   = _memoryProfiler->getLeakSpan();
+            const LeakSpanReport leakReport = leakSpan.isOpen() ? leakSpan.close() : LeakSpanReport{};
             (void)leakReport.print( "shutdown" );
         }
         _memoryProfiler->shutdown();

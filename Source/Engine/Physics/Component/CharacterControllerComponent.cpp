@@ -430,9 +430,9 @@ namespace sw
     void CharacterControllerComponent::finishStep( float32 fixedDeltaTime )
     {
         _physicsStep.assumeHeld(); // `beginStep` 과 같다
-        ICharacterStepObserver* const pStepObserver = engine::findSubsystem<ICharacterStepObserver>();
-        if ( pStepObserver != nullptr )
-            pStepObserver->onCharacterStep( *this, _queuedStepVelocity, _state );
+        ICharacterStepListener* const pStepListener = engine::findSubsystem<ICharacterStepListener>();
+        if ( pStepListener != nullptr )
+            pStepListener->onCharacterStep( *this, _queuedStepVelocity, _state );
         _movementMode = _bStepClimb == SW_TRUE ? CharacterMovementMode::Climbing : _frameField.selectMovementMode( _state._bGrounded, kBodyDensity );
         // 결정: 바닥이 돌면 위치만이 아니라 방향(yaw)도 같이 돈다 — 이번 스텝에 바닥이 돈 각을 모아 두고 트랜스폼을 쓸 때 얹는다.
         _pendingGroundYaw += _state._groundYawRate * fixedDeltaTime;
@@ -677,5 +677,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_SLOT( ICharacterStepObserver );
+    SW_ENGINE_SUBSYSTEM_SLOT( ICharacterStepListener );
 } // namespace sw

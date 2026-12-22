@@ -48,7 +48,7 @@ namespace
         settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸(`_loginNonceLifetime`) — 0 이면 nonce 를 내지 못한다
         settings._attemptBurst                = 20;                                  // 주소마다 짧은 창은 10 번 · 20 초다. 시계를 밀지 않으니 테스트 하나의 예산이다
         settings._sharedAttemptLimit          = 1000;
-        settings._sharedAttemptWindow         = Duration::fromSeconds( 60 );
+        settings._sharedAttemptSpan           = Duration::fromSeconds( 60 );
         return settings;
     }
 
@@ -343,7 +343,7 @@ SW_TEST_CASE( LoginLogicTest, OneAddressCannotSweepNames )
     LoginLogicDesc        settings = makeLoginLogicSettings();
     settings._attemptBurst         = 100; // 짧은 시도 창은 걸리지 않고 주소 창이 막는 것을 본다
     settings._sharedAttemptLimit   = 3;
-    settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );
+    settings._sharedAttemptSpan    = Duration::fromMilliseconds( 60000 );
     LoginFixture     rig( database, settings );
     constexpr uint64 kAttackerKey = 9201;
     SW_REQUIRE_TRUE( rig.registerAccount( "alice" ) == LoginResult::Ok );
@@ -352,7 +352,7 @@ SW_TEST_CASE( LoginLogicTest, OneAddressCannotSweepNames )
     SW_EXPECT_TRUE( rig.login( "bob_3", AccountClientInfo{}, kAttackerKey, "wrong pass!" )._result == LoginResult::WrongCredentials );
     const LoginCompletion swept = rig.login( "bob_4", AccountClientInfo{}, kAttackerKey, "wrong pass!" );
     SW_EXPECT_TRUE( swept._result.hasError( OnlineError::kRateLimited ) );
-    SW_EXPECT_TRUE( swept._grant._retryAfter == settings._sharedAttemptWindow );
+    SW_EXPECT_TRUE( swept._grant._retryAfter == settings._sharedAttemptSpan );
     SW_EXPECT_TRUE( rig.login( "alice" )._result == LoginResult::Ok );
 }
 
@@ -947,7 +947,7 @@ SW_TEST_CASE( LoginLogicTest, SharedAttemptWindowSpansServers )
     LoginLogicDesc        settings = makeLoginLogicSettings();
     settings._attemptBurst         = 100; // 짧은 시도 창은 걸리지 않는다
     settings._sharedAttemptLimit   = 2;
-    settings._sharedAttemptWindow  = Duration::fromMilliseconds( 60000 );
+    settings._sharedAttemptSpan    = Duration::fromMilliseconds( 60000 );
     LoginFixture serverA( database, settings );
     LoginFixture serverB( database, settings, &serverA._ownCache._database );
 

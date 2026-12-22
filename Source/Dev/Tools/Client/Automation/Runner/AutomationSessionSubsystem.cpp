@@ -31,7 +31,7 @@
 
 #include "Engine/Base/DeterministicRunSubsystem.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/ModuleSubsystemRegistrar.h"
 #include "Engine/Config/GameSelection.h"
 #include "Engine/CoreSubsystems/EngineDevArguments.h"

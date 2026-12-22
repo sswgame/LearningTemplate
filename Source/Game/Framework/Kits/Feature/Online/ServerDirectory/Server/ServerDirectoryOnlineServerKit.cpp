@@ -79,7 +79,7 @@ namespace sw
             int32 getOpenJobCount() const override { return _service.getPendingCount(); }
 
             /** @brief 서버 목록 · 점검 공지 표에는 계정이 없다. */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
 
             void stop() override
             {

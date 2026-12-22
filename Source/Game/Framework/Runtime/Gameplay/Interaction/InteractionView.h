@@ -40,7 +40,7 @@ namespace sw
         static bool isInReach( const InteractionView& viewer, const InteractionCandidate& candidate, float32& outDistance );
         /**
          * @brief 닿고(`isInReach`) 보이는 후보 중 우선도가 가장 높고, 같으면 가장 가까운 것의 번호입니다. 보이는지는 @p pLineOfSightScene 이 있고 후보가 시야를 요구할 때만
-         *        그 씬의 물리(`ScenePhysicsWorldQuery::hasLineOfSight`)로 검사합니다.
+         *        그 씬의 물리(`ScenePhysicsRaycastQuery::hasLineOfSight`)로 검사합니다.
          * @details 시야 질의는 거리와 각을 통과한 후보에만 가까운 순으로 한다. 광선 검사가 비싸기 때문이다. 고를 후보가 없으면 비어 있다.
          */
         static optional<int32> selectBest( const InteractionView& viewer, const vector<InteractionCandidate>& listCandidate, const GameObjectManager* pLineOfSightScene );

@@ -260,12 +260,12 @@ namespace sw
     {
         // 긴 창이라 기본은 태그 합계다. 출처를 찾을 때만 개발 도구의 질의(`-gv_leakWindowFullStacks`)가 스택을 고른다 — 기준선을 여는 길(보통 기동 · 헤드리스 작업)이 모두 이 한 곳을 지난다.
         const LeakBaselineDetailQuery query  = MemoryProfilerInternal::s_leakBaselineDetailQuery.get();
-        const LeakWindowDetail        detail = query != nullptr ? query() : LeakWindowDetail::TagTotals;
+        const LeakSpanDetail          detail = query != nullptr ? query() : LeakSpanDetail::TagTotals;
         // 태그별 기준선은 플랫폼 검사와 따로 잡는다 — 기동 뒤부터 종료까지 하나의 누수 창을 열어 두고,
-        // 종료 끝에 어느 용도가 늘었는지(`MemoryLeakWindow::close` → `LeakWindowReport::print`) 본다.
+        // 종료 끝에 어느 용도가 늘었는지(`MemoryLeakSpan::close` → `LeakSpanReport::print`) 본다.
         MemoryProfiler* pActive = getActive();
         if ( pActive != nullptr )
-            pActive->_leakWindow.open( detail );
+            pActive->_leakSpan.open( detail );
         // 이 뒤로 레지스트리가 저장소를 키우면 기준선 때 블록을 보관했다가, 그 뒤 오른 항목이 다 빠지면 그리로 돌아간다 — 키운 블록이 창에 남지 않는다.
         (void)RegistrationListBase::setStorageKeptOnGrowth( true );
 #if defined( SW_HAS_CRT_LEAK_CHECK )
@@ -339,7 +339,7 @@ namespace sw
         , _bDetailedTrackingEnabled{ false }
         , _shard{}
         , _arrTagSummary{}
-        , _leakWindow{ _shard }
+        , _leakSpan{ _shard }
     {
     }
 
@@ -407,8 +407,8 @@ namespace sw
         counter._totalAllocationCount.fetch_add( 1, std::memory_order_relaxed );
 
         // 열린 창이면 이 블록에 회차 스탬프를 찍는다. 스탬프는 헤더에 남아 해제 때 돌아온다(`recordFree` 의 `born`).
-        const uint32 windowRound   = _leakWindow.getAllocationRound();
-        const bool   bWindowStacks = windowRound != 0 && _leakWindow.isRecordingStacks();
+        const uint32 windowRound   = _leakSpan.getAllocationRound();
+        const bool   bWindowStacks = windowRound != 0 && _leakSpan.isRecordingStacks();
         if ( windowRound != 0 && bWindowStacks == false )
         {
             counter._windowLiveBytes.fetch_add( static_cast<int64>( size ), std::memory_order_relaxed );
@@ -441,7 +441,7 @@ namespace sw
             }
 
             if ( bWindowStacks )
-                _leakWindow.addBlock( pPointer, size, tag, windowRound, stack );
+                _leakSpan.addBlock( pPointer, size, tag, windowRound, stack );
         }
 
         return AllocationRecord{ outHash, true, windowRound };
@@ -461,7 +461,7 @@ namespace sw
 
         // 창 안에서 태어난 블록이면 창의 값에서 뺀다. 창 밖에서 태어난 블록(스탬프 0)은 창의 값과 무관하다.
         if ( born._windowRound != 0 )
-            _leakWindow.releaseBlock( pPointer, size, counter, born._windowRound );
+            _leakSpan.releaseBlock( pPointer, size, counter, born._windowRound );
 
         // 프로파일러 안(해시 맵을 고치는 중)에서는 콜 스택 테이블을 건드리지 않는다 — 재귀로 같은 잠금을 다시 잡는다.
         if ( MemoryProfilerInternal::t_bIsInsideProfiler )
@@ -680,7 +680,7 @@ namespace sw
         return listResult;
     }
 
-    MemoryLeakWindow::MemoryLeakWindow( ShardArray<MemoryProfilerShard>& tagShard )
+    MemoryLeakSpan::MemoryLeakSpan( ShardArray<MemoryProfilerShard>& tagShard )
         : _tagShard{ tagShard }
         , _roundCounter{ 0 }
         , _firstRound{ 0 }
@@ -691,15 +691,15 @@ namespace sw
     {
     }
 
-    void MemoryLeakWindow::open( LeakWindowDetail detail )
+    void MemoryLeakSpan::open( LeakSpanDetail detail )
     {
         const bool bAlreadyOpen = isOpen();
-        SW_ASSERT( bAlreadyOpen == false && "MemoryLeakWindow::open called while the window is already open" );
+        SW_ASSERT( bAlreadyOpen == false && "MemoryLeakSpan::open called while the window is already open" );
         if ( bAlreadyOpen )
             return;
 
         clearData();
-        _bRecordStacks.store( detail == LeakWindowDetail::FullStacks, std::memory_order_relaxed );
+        _bRecordStacks.store( detail == LeakSpanDetail::FullStacks, std::memory_order_relaxed );
         _ownerThreadKey.store( MemoryProfilerInternal::getCurrentThreadKey(), std::memory_order_relaxed );
 
         // 스탬프 0 은 "창 밖" 이라 1 부터 나눈다. 첫 스탬프를 먼저 내보내고 지금 스탬프를 내보낸다(할당이 지금 스탬프를 보면 첫 스탬프도 보인다).
@@ -708,11 +708,11 @@ namespace sw
         _currentRound.store( firstRound, std::memory_order_release );
     }
 
-    void MemoryLeakWindow::beginRound()
+    void MemoryLeakSpan::beginRound()
     {
         const bool bOpen   = isOpen();
         const bool bStacks = _bRecordStacks.load( std::memory_order_relaxed );
-        SW_ASSERT( bOpen && "MemoryLeakWindow::beginRound called without an open window" );
+        SW_ASSERT( bOpen && "MemoryLeakSpan::beginRound called without an open window" );
         SW_ASSERT( ( bOpen == false || bStacks ) && "a TagTotals leak window has a single round (use FullStacks to split rounds)" );
         if ( bOpen == false || bStacks == false )
             return;
@@ -721,11 +721,11 @@ namespace sw
         _currentRound.store( allocationRound, std::memory_order_release );
     }
 
-    LeakWindowReport MemoryLeakWindow::close()
+    LeakSpanReport MemoryLeakSpan::close()
     {
-        LeakWindowReport report;
-        const uint32     firstRound = _firstRound.load( std::memory_order_acquire );
-        SW_ASSERT( firstRound != 0 && "MemoryLeakWindow::close called without an open window" );
+        LeakSpanReport report;
+        const uint32   firstRound = _firstRound.load( std::memory_order_acquire );
+        SW_ASSERT( firstRound != 0 && "MemoryLeakSpan::close called without an open window" );
         if ( firstRound == 0 )
             return report;
 
@@ -738,17 +738,17 @@ namespace sw
         report._roundCount = lastRound - firstRound + 1;
         if ( _bRecordStacks.load( std::memory_order_relaxed ) )
         {
-            report._detail = LeakWindowDetail::FullStacks;
+            report._detail = LeakSpanDetail::FullStacks;
             collectStacks( firstRound, report );
         }
         else
         {
-            report._detail = LeakWindowDetail::TagTotals;
+            report._detail = LeakSpanDetail::TagTotals;
             collectTagTotals( report );
         }
 
-        VectorUtil::sort( report._listEntry, Descending<&LeakWindowEntry::_bytes>{} );
-        for ( const LeakWindowEntry& entry : report._listEntry )
+        VectorUtil::sort( report._listEntry, Descending<&LeakSpanEntry::_bytes>{} );
+        for ( const LeakSpanEntry& entry : report._listEntry )
         {
             report._totalBytes += entry._bytes;
             report._totalBlockCount += entry._blockCount;
@@ -756,18 +756,18 @@ namespace sw
         return report;
     }
 
-    void MemoryLeakWindow::addBlock( void* pPointer, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack )
+    void MemoryLeakSpan::addBlock( void* pPointer, size_t size, MemoryTag tag, uint32 allocationRound, const CallStack& stack )
     {
-        LeakWindowShard& shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPointer ) );
+        LeakSpanShard& shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPointer ) );
 
         // 테이블이 할당할 때(노드 · 버킷)의 재귀를 막는다. 세지 않으므로 그 해제도 오지 않는다.
         const MemoryProfilerInternal::ScopedInsideProfiler insideProfiler;
         ScopedLock<mutex>                                  lock{ shard._mutex };
-        shard._mapBlock[pPointer] = LeakWindowBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
+        shard._mapBlock[pPointer] = LeakSpanBlock{ size, stack._hash, MemoryProfilerInternal::getCurrentThreadKey(), allocationRound, tag };
         (void)shard._mapStack.try_emplace( stack._hash, stack ); // 있으면 그대로(조회 한 번으로 끝난다)
     }
 
-    void MemoryLeakWindow::releaseBlock( void* pPointer, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound )
+    void MemoryLeakSpan::releaseBlock( void* pPointer, size_t size, MemoryTagShardCounter& counter, uint32 allocationRound )
     {
         // 열린 창 안에서 태어난 블록만 뺀다. 창 밖의 오래된 블록 · 이미 닫힌 창의 블록은 지금 창의 값과 무관하다.
         const uint32 firstRound        = _firstRound.load( std::memory_order_acquire );
@@ -784,7 +784,7 @@ namespace sw
         }
 
         // 이미 프로파일러 안일 수 있다(테이블을 고치는 중에 센 블록이 풀린다) — 범위가 바깥 표시를 되돌린다.
-        LeakWindowShard&                                   shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPointer ) );
+        LeakSpanShard&                                     shard = _blockShard.getShard( MemoryProfilerInternal::getPointerShardIndex( pPointer ) );
         const MemoryProfilerInternal::ScopedInsideProfiler insideProfiler;
         ScopedLock<mutex>                                  lock{ shard._mutex };
         auto                                               it = shard._mapBlock.find( pPointer );
@@ -793,11 +793,11 @@ namespace sw
             shard._mapBlock.erase( it );
     }
 
-    void MemoryLeakWindow::clearData()
+    void MemoryLeakSpan::clearData()
     {
         for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
         {
-            LeakWindowShard& shard = _blockShard.getShard( shardIndex );
+            LeakSpanShard& shard = _blockShard.getShard( shardIndex );
             {
                 ScopedLock<mutex> lock{ shard._mutex };
                 shard._mapBlock.clear();
@@ -811,7 +811,7 @@ namespace sw
         }
     }
 
-    void MemoryLeakWindow::collectTagTotals( LeakWindowReport& outReport )
+    void MemoryLeakSpan::collectTagTotals( LeakSpanReport& outReport )
     {
         for ( uint32 tagIndex = 0; tagIndex < kMemoryTagCount; ++tagIndex )
         {
@@ -829,7 +829,7 @@ namespace sw
             if ( bytes == 0 && count == 0 )
                 continue;
 
-            LeakWindowEntry entry;
+            LeakSpanEntry entry;
             entry._tag        = static_cast<MemoryTag>( tagIndex );
             entry._bornRound  = 1;
             entry._bytes      = bytes;
@@ -838,7 +838,7 @@ namespace sw
         }
     }
 
-    void MemoryLeakWindow::collectStacks( uint32 firstRound, LeakWindowReport& outReport )
+    void MemoryLeakSpan::collectStacks( uint32 firstRound, LeakSpanReport& outReport )
     {
         const uint32 lastRound = firstRound + outReport._roundCount - 1;
         const uint64 ownerKey  = _ownerThreadKey.load( std::memory_order_relaxed );
@@ -850,11 +850,11 @@ namespace sw
             const MemoryProfilerInternal::ScopedInsideProfiler insideProfiler;
             for ( uint32 shardIndex = 0; shardIndex < kThreadShardCount; ++shardIndex )
             {
-                LeakWindowShard&  shard = _blockShard.getShard( shardIndex );
+                LeakSpanShard&    shard = _blockShard.getShard( shardIndex );
                 ScopedLock<mutex> lock{ shard._mutex };
                 for ( const auto& blockPair : shard._mapBlock )
                 {
-                    const LeakWindowBlock& block = blockPair.second;
+                    const LeakSpanBlock& block = blockPair.second;
                     // 닫히기 전에 늦게 들어온 낡은 스탬프는 이 창의 블록이 아니다.
                     if ( block._allocationRound < firstRound || lastRound < block._allocationRound )
                         continue;
@@ -889,14 +889,14 @@ namespace sw
                     const auto itStack = mapStack.find( sample._stackHash );
                     mapFirstFrame.emplace( sample._stackHash, MemoryProfilerInternal::describeFirstCallerFrame( itStack != mapStack.end() ? itStack->second : CallStack{} ) );
                 }
-                LeakWindowEntry entry;
+                LeakSpanEntry entry;
                 entry._tag        = sample._tag;
                 entry._bornRound  = sample._round;
                 entry._stackHash  = sample._stackHash;
                 entry._firstFrame = mapFirstFrame.find( sample._stackHash )->second;
                 outReport._listEntry.push_back( std::move( entry ) );
             }
-            LeakWindowEntry& group = outReport._listEntry.back();
+            LeakSpanEntry& group = outReport._listEntry.back();
             group._bytes += sample._size;
             ++group._blockCount;
         }
@@ -939,7 +939,7 @@ namespace sw
         return result;
     }
 
-    uint32 LeakWindowReport::print( const utf8* pPhaseTag, uint32 maxPrintedEntry ) const
+    uint32 LeakSpanReport::print( const utf8* pPhaseTag, uint32 maxPrintedEntry ) const
     {
         const utf8* pPhase = StringUtil::isNullOrEmpty( pPhaseTag ) ? "shutdown" : pPhaseTag;
         if ( _bValid == false )
@@ -955,7 +955,7 @@ namespace sw
         }
 
         uint32 printedCount{ 0 };
-        for ( const LeakWindowEntry& entry : _listEntry )
+        for ( const LeakSpanEntry& entry : _listEntry )
         {
             if ( printedCount == maxPrintedEntry )
             {
@@ -964,7 +964,7 @@ namespace sw
                 break;
             }
             ++printedCount;
-            if ( _detail == LeakWindowDetail::FullStacks )
+            if ( _detail == LeakSpanDetail::FullStacks )
             {
                 MemoryProfilerInternal::printLeakMessage( "[MemoryLeak] %# - tag %# round %# kept %# bytes in %# blocks at %#", pPhase, getMemoryTagName( entry._tag ),
                                                           entry._bornRound, entry._bytes, entry._blockCount, entry._firstFrame.c_str() );

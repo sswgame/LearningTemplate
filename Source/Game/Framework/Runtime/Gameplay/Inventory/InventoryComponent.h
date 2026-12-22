@@ -14,7 +14,7 @@
 #include "Engine/Serialization/Serializer/StateIO.h"
 
 #include "Game/Framework/Runtime/Gameplay/GameState/PlayerComponentUtil.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -38,7 +38,7 @@ namespace sw
 
     /**
      * @class InventoryComponent
-     * @brief 플레이어 한 명의 가방입니다. 조종자 오브젝트에 다른 플레이어 상태 컴포넌트와 함께 둡니다. 아이템 받기 계약(`IItemReceiver`)을 포트로 내보냅니다.
+     * @brief 플레이어 한 명의 가방입니다. 조종자 오브젝트에 다른 플레이어 상태 컴포넌트와 함께 둡니다. 아이템 받기 계약(`IItemCollector`)을 포트로 내보냅니다.
      * @details - 가방 없음: 컴포넌트가 없는 것이다. 가방을 선택으로 빌리는 키트(`Inventory*`)에는 `Component::findSiblingComponent` 의 결과로 넘긴다.
      *          - 찾기 · 세이브: `PlayerComponentUtil` · `DeferredStateRestore`. 정의한 .cpp 가 `StatefulComponentRegistrar` 로 모든 게임의 스냅샷에 올린다.
      */
@@ -90,10 +90,10 @@ namespace sw
         /** @brief 가방에 든 아이템 @p itemID 의 수입니다(`Inventory::getItemCount`). 열리기 전이면 0 입니다. */
         FUNCTION( Watch = "Inventory.ItemCount", Tooltip = "Count of the item (key) in the bag of the InventoryComponent on target" )
         int32 countItem( const hashed_string& itemID ) const { return _inventory.has_value() ? _inventory->getItemCount( itemID ) : 0; }
-        /** @brief `IItemReceiver` 포트의 몸통입니다 — 아이템을 모두 넣거나 하나도 넣지 않습니다. 열리기 전 가방은 없어서 자리가 없습니다(`NoRoom`). */
-        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemReceiver::addItemToBag( _inventory.findValue(), item, count ); }
-        /** @brief `IItemReceiver` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
-        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemReceiver::addStackToBag( _inventory.findValue(), stack ); }
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 아이템을 모두 넣거나 하나도 넣지 않습니다. 열리기 전 가방은 없어서 자리가 없습니다(`NoRoom`). */
+        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( _inventory.findValue(), item, count ); }
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
+        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( _inventory.findValue(), stack ); }
 
     private:
         /** @brief 가방을 지금 판의 카탈로그에 다시 묶습니다. */
@@ -108,7 +108,7 @@ namespace sw
         PROPERTY( CustomState )
         DeferredStateRestore _restore;
 
-        PROPERTY( Interface = IItemReceiver )
+        PROPERTY( Interface = IItemCollector )
         ItemReceiverPort<InventoryComponent> _itemReceiverPort{ *this };
 
         PROPERTY( Min = 0, Tooltip = "Slots of the bag opened at begin play with the game's item catalog - only for scenes without a kit director; 0 = a director opens it" )

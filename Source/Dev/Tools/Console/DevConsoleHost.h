@@ -9,7 +9,7 @@
 #include "Core/Container/vector.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Console/StandardInputCommands.h"
 
 namespace sw

@@ -52,11 +52,11 @@ namespace sw
         OnlineServerRuntime _runtime;
     };
 
-    /** @class OnlineLocalServerFactory @brief 프로세스 안 서버를 만드는 모듈 창구입니다(`SW_MODULE_PART`). 이름 해시가 함수 서명 글이라 `sw` 에 둔다. */
+    /** @class OnlineLocalServerFactory @brief 프로세스 안 서버를 만드는 모듈 창구입니다(`SW_MODULE_PROVIDER`). 이름 해시가 함수 서명 글이라 `sw` 에 둔다. */
     class OnlineLocalServerFactory final : public IOnlineLocalServerFactory
     {
     public:
-        static constexpr const utf8* kModulePartName = "OnlineLocalServerFactory";
+        static constexpr const utf8* kModuleProviderName = "OnlineLocalServerFactory";
 
         expected<unique_ptr<IOnlineLocalServer>> createLocalServer( string_view serverConfigPath, const IClock& clock, UnixMilliseconds now ) override
         {
@@ -83,5 +83,5 @@ namespace sw
         }
     };
 
-    SW_MODULE_PART( Engine, OnlineLocalServerFactory, IOnlineLocalServerFactory );
+    SW_MODULE_PROVIDER( Engine, OnlineLocalServerFactory, IOnlineLocalServerFactory );
 } // namespace sw

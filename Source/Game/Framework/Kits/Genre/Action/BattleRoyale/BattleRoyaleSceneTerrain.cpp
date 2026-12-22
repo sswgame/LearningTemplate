@@ -9,7 +9,7 @@
 #include "Engine/Navigation/Scene/SceneNavigationSubsystem.h"
 #include "Engine/Object/GameObject/GameObjectManager.h"
 
-#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 #include "Game/Framework/Runtime/World/Query/WalkSweep.h"
 
 namespace sw
@@ -25,7 +25,7 @@ namespace sw
     } // namespace
 
     BattleRoyaleSceneTerrain::BattleRoyaleSceneTerrain()
-        : IBrZoneTerrain{}
+        : IBattleRoyaleZoneQuery{}
         , _pManager{ nullptr }
         , _settings{}
     {
@@ -60,7 +60,7 @@ namespace sw
 
     bool BattleRoyaleSceneTerrain::hasLineOfSight( const float2& from, const float2& to ) const
     {
-        return ScenePhysicsWorldQuery{ *_pManager }.hasLineOfSight( toLocal( from, _settings._eyeHeight ), toLocal( to, _settings._eyeHeight ), 0, 0 );
+        return ScenePhysicsRaycastQuery{ *_pManager }.hasLineOfSight( toLocal( from, _settings._eyeHeight ), toLocal( to, _settings._eyeHeight ), 0, 0 );
     }
 
     float2 BattleRoyaleSceneTerrain::findStandingSpot( const float2& position, float32 mapSize ) const

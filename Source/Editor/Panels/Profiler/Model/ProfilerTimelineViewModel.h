@@ -198,8 +198,8 @@ namespace sw::editor
          * @brief 끝난 마지막 프레임을 호출 트리에 더하고, 정렬 주기가 되었으면 순서를 다시 짓습니다. Freeze 면 프레임 수만 맞춥니다.
          * @param now 지금 시각. 정렬 주기를 잰다.
          */
-        void                          updateCallTree( const ProfilerTimeline& timeline, MonotonicNanoseconds now );
-        const ProfilerCallTreeWindow& getCallTree() const { return _callTree; }
+        void                                updateCallTree( const ProfilerTimeline& timeline, MonotonicNanoseconds now );
+        const ProfilerCallTreeVisibleRange& getCallTree() const { return _callTree; }
 
     private:
         /** @brief 에디터의 엔진 프레임 프로파일러입니다(필수 서비스 — 없으면 멈춘다). Model 안에서만 쓴다. */
@@ -222,7 +222,7 @@ namespace sw::editor
         uint64                         _viewBegin; ///< 보이는 범위(확대와 이동의 결과)
         uint64                         _viewEnd;
         uint32                         _frameCount;             ///< 최근 프레임 수(1 · 4 · 16)
-        ProfilerCallTreeWindow         _callTree;               ///< 최근 N 프레임의 호출 트리(새 프레임만 더하고 빠진 프레임은 뺀다, Freeze 면 그대로)
+        ProfilerCallTreeVisibleRange   _callTree;               ///< 최근 N 프레임의 호출 트리(새 프레임만 더하고 빠진 프레임은 뺀다, Freeze 면 그대로)
         vector<ProfilerTimelineThread> _listCallFrame;          ///< 호출 트리에 더할 한 프레임의 사건(다시 쓰는 버퍼)
         vector<uint64>                 _listCallFrameBegin;     ///< 호출 트리에 아직 더하지 않은 프레임 시작 시각(다시 쓰는 버퍼)
         uint64                         _callTreeFrameEnd;       ///< 호출 트리에 마지막으로 더한 프레임의 끝(같으면 새 프레임이 없다)

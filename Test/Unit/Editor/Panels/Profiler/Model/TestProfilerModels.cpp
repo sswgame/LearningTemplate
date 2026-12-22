@@ -44,7 +44,7 @@ namespace
         /** @brief 한 프레임(@p listThread)만 든 창의 노드입니다. */
         static vector<ProfilerCallNode> foldOneFrame( const vector<ProfilerTimelineThread>& listThread )
         {
-            ProfilerCallTreeWindow window;
+            ProfilerCallTreeVisibleRange window;
             window.reset( 1 );
             window.addFrame( listThread );
             return window.getNodes();
@@ -77,12 +77,12 @@ namespace
 SW_TEST_CASE( ProfilerCallTreeTest, FoldsCallsAndComputesSelfTime )
 {
     const vector<ProfilerCallNode> listNode = Util::foldOneFrame( { Util::makeThread( "Main", {
-                                                                                            Util::makeEvent( 0, 100, 1, 0 ),
-                                                                                            Util::makeEvent( 10, 30, 2, 1 ),
-                                                                                            Util::makeEvent( 40, 60, 2, 1 ),
-                                                                                            Util::makeEvent( 60, 80, 3, 1 ),
-                                                                                            Util::makeEvent( 100, 150, 1, 0 ),
-                                                                                        } ) } );
+                                                                                                  Util::makeEvent( 0, 100, 1, 0 ),
+                                                                                                  Util::makeEvent( 10, 30, 2, 1 ),
+                                                                                                  Util::makeEvent( 40, 60, 2, 1 ),
+                                                                                                  Util::makeEvent( 60, 80, 3, 1 ),
+                                                                                                  Util::makeEvent( 100, 150, 1, 0 ),
+                                                                                              } ) } );
     SW_REQUIRE_EQUAL( size_t{ 3 }, listNode.size() );
     SW_EXPECT_EQUAL( uint64{ 150 }, listNode[0]._totalNanos );
     SW_EXPECT_EQUAL( uint64{ 90 }, listNode[0]._selfNanos );
@@ -101,7 +101,7 @@ SW_TEST_CASE( ProfilerCallTreeTest, ThreadsAndParentsKeepNodesApart )
 {
     const vector<ProfilerCallNode> listNode =
         Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 10, 1, 0 ), Util::makeEvent( 1, 2, 5, 1 ), Util::makeEvent( 10, 20, 2, 0 ), Util::makeEvent( 11, 12, 5, 1 ) } ),
-                        Util::makeThread( "B", { Util::makeEvent( 0, 10, 1, 0 ) } ) } );
+                              Util::makeThread( "B", { Util::makeEvent( 0, 10, 1, 0 ) } ) } );
     SW_REQUIRE_EQUAL( size_t{ 5 }, listNode.size() );
     SW_EXPECT_EQUAL( 0u, listNode[1]._parent );
     SW_EXPECT_EQUAL( 2u, listNode[3]._parent );
@@ -124,7 +124,7 @@ SW_TEST_CASE( ProfilerCallTreeTest, SortingPutsTheBiggestFirst )
 {
     vector<ProfilerCallNode> listNode =
         Util::foldOneFrame( { Util::makeThread( "A", { Util::makeEvent( 0, 100, 1, 0 ), Util::makeEvent( 0, 10, 2, 1 ), Util::makeEvent( 10, 50, 3, 1 ), Util::makeEvent( 200, 500, 4, 0 ) } ),
-                        Util::makeThread( "B", { Util::makeEvent( 0, 900, 5, 0 ) } ) } );
+                              Util::makeThread( "B", { Util::makeEvent( 0, 900, 5, 0 ) } ) } );
     ProfilerCallNode::sortChildrenByTotal( listNode );
     SW_EXPECT_EQUAL( 3u, listNode[listNode[0]._firstChild]._slot );
     SW_EXPECT_EQUAL( 2u, listNode[listNode[listNode[0]._firstChild]._nextSibling]._slot );
@@ -137,9 +137,9 @@ SW_TEST_CASE( ProfilerCallTreeTest, SortingPutsTheBiggestFirst )
     SW_EXPECT_EQUAL( 5u, listNode[listRoot[2]]._slot );
 }
 
-SW_TEST_CASE( ProfilerCallTreeWindowTest, OldFramesLeaveTheTotals )
+SW_TEST_CASE( ProfilerCallTreeVisibleRangeTest, OldFramesLeaveTheTotals )
 {
-    ProfilerCallTreeWindow window;
+    ProfilerCallTreeVisibleRange window;
     window.reset( 2 );
     window.addFrame( { Util::makeThread( "Main", { Util::makeEvent( 0, 10, 1, 0 ) } ) } );
     window.addFrame( { Util::makeThread( "Main", { Util::makeEvent( 0, 20, 1, 0 ) } ) } );
@@ -158,9 +158,9 @@ SW_TEST_CASE( ProfilerCallTreeWindowTest, OldFramesLeaveTheTotals )
 }
 
 // 스레드 번호는 프레임마다 다를 수 있어도 이름이 같으면 같은 줄이다.
-SW_TEST_CASE( ProfilerCallTreeWindowTest, ThreadsMergeByNameNotIndex )
+SW_TEST_CASE( ProfilerCallTreeVisibleRangeTest, ThreadsMergeByNameNotIndex )
 {
-    ProfilerCallTreeWindow window;
+    ProfilerCallTreeVisibleRange window;
     window.reset( 8 );
     window.addFrame( { Util::makeThread( "Main", { Util::makeEvent( 0, 10, 1, 0 ) } ), Util::makeThread( "Render", { Util::makeEvent( 0, 5, 2, 0 ) } ) } );
     window.addFrame( { Util::makeThread( "Render", { Util::makeEvent( 0, 5, 2, 0 ) } ), Util::makeThread( "Main", { Util::makeEvent( 0, 10, 1, 0 ) } ) } );
@@ -170,9 +170,9 @@ SW_TEST_CASE( ProfilerCallTreeWindowTest, ThreadsMergeByNameNotIndex )
     SW_EXPECT_EQUAL( uint64{ 10 }, window.getNodes()[1]._totalNanos );
 }
 
-SW_TEST_CASE( ProfilerCallTreeWindowTest, ResetEmptiesAndCapacityIsAtLeastOne )
+SW_TEST_CASE( ProfilerCallTreeVisibleRangeTest, ResetEmptiesAndCapacityIsAtLeastOne )
 {
-    ProfilerCallTreeWindow window;
+    ProfilerCallTreeVisibleRange window;
     window.reset( 0 );
     SW_EXPECT_EQUAL( 1u, window.getFrameCapacity() );
     window.addFrame( { Util::makeThread( "Main", { Util::makeEvent( 0, 10, 1, 0 ) } ) } );
@@ -273,8 +273,8 @@ SW_TEST_CASE( ProfilerScopeHistoryTest, CapturesEachProfilerFrameOnce )
     unique_ptr<FrameProfilerSubsystem> pProfiler = make_unique<FrameProfilerSubsystem>();
     FrameProfilerEnableRequest         request;
     request.set( *pProfiler, true );
-    const uint32 slot = pProfiler->registerScope( "A" );
-    ProfilerScopeHistory               history( 4 );
+    const uint32         slot = pProfiler->registerScope( "A" );
+    ProfilerScopeHistory history( 4 );
     Util::addFrame( *pProfiler, history, slot, 5 );
     SW_EXPECT_FALSE( history.capture( *pProfiler ) ); // 새 프레임이 없다
     SW_EXPECT_EQUAL( uint64{ 1 }, history.getCapturedFrameCount() );

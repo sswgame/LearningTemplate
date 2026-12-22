@@ -62,12 +62,12 @@ namespace sw
      */
     struct CharacterAppearanceInFlightTable
     {
-        static constexpr const utf8* kModulePartName = "CharacterAppearanceInFlightTable";
+        static constexpr const utf8* kModuleProviderName = "CharacterAppearanceInFlightTable";
 
         unordered_map<uint64, weak_ptr<CharacterAppearanceMeshBuild>> _mapBuild;
     };
 
-    SW_MODULE_PART( Engine, CharacterAppearanceInFlightTable, CharacterAppearanceInFlightTable );
+    SW_MODULE_PROVIDER( Engine, CharacterAppearanceInFlightTable, CharacterAppearanceInFlightTable );
 
     namespace
     {

@@ -22,7 +22,7 @@
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/AIControllerComponent.h"
 #include "Game/Framework/Runtime/Character/Control/Controller/PlayerControllerComponent.h"
-#include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
+#include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntent.h"
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Character/Replay/ReplayRecorder.h"
@@ -409,9 +409,9 @@ namespace sw
                 SW_LOG_ERROR_ID( "ControlSystem.CommandBytesBroken", "Replay: the command bytes of tick %# are broken - the rest of that tick is skipped", find( manager ) != nullptr ? find( manager )->getTick() : 0 );
                 return;
             }
-            const hashed_string         name( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
-            GameObject* const           pObject   = manager.findGameObjectByName( name );
-            IGameCommandReceiver* const pReceiver = pObject != nullptr ? pObject->findInterface<IGameCommandReceiver>() : nullptr;
+            const hashed_string name( string_view( reinterpret_cast<const utf8*>( nameBytes.data() ), nameBytes.size() ) );
+            GameObject* const   pObject   = manager.findGameObjectByName( name );
+            ICommandable* const pReceiver = pObject != nullptr ? pObject->findInterface<ICommandable>() : nullptr;
             if ( pReceiver == nullptr )
             {
                 SW_LOG_WARNING_ID( "ControlSystem.CommandReceiverMissing", "Replay: no command receiver named '%#' - its recorded command is skipped", name.c_str() );

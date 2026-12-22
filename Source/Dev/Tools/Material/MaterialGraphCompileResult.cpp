@@ -15,6 +15,8 @@
 #include "Core/String/fixed_string.h"
 #include "Core/String/formatString.h"
 
+#include "Dev/Tools/Material/MaterialGraphDef.h"
+
 #include "Engine/Config/ConfigSubsystem.h"
 #include "Engine/Content/AssetIO.h"
 #include "Engine/Content/AssetIndex.h"

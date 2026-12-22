@@ -75,7 +75,7 @@ namespace sw::editor
         uint64                           _liveBytes{ 0 };
         uint8                            _bTracking{ SW_FALSE };
         uint8                            _bDetailedTracking{ SW_FALSE };
-        uint8                            _bLeakWindowOpen{ SW_FALSE };
+        uint8                            _bLeakSpanOpen{ SW_FALSE };
     };
 
     /**
@@ -96,7 +96,7 @@ namespace sw::editor
         /** @brief 호출 스택 세부 추적을 켜거나 끕니다. 프로파일러가 없으면 아무것도 하지 않는다. */
         static void setDetailedMemoryTracking( bool bEnabled );
         /** @brief 누수 창이 열려 있으면 닫아 보고서를 @p outReport 에 담고 `FullStacks` 로 다시 엽니다. 프로파일러가 없으면 아무것도 하지 않는다. */
-        static void restartLeakWindow( LeakWindowReport& outReport );
+        static void restartLeakSpan( LeakSpanReport& outReport );
         /** @brief 에디터가 그리는 RHI 장치의 메모리 추적 값을 @p outState 에 채웁니다(벡터는 재사용한다). 장치가 아직 없으면 false 입니다. */
         [[nodiscard]] static bool gatherGPUMemory( ProfilerGPUMemoryViewState& outState );
         /** @brief 작업 관리자의 작업 스레드 수입니다. */

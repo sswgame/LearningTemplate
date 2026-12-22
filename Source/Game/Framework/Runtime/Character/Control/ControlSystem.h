@@ -12,7 +12,7 @@
 #include "Engine/Object/Component/Component.h"
 #include "Engine/Object/GameObject/Tick/ISceneFrameSystem.h"
 
-#include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
+#include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Character/Control/Intent/ControlIntentHistory.h"
 
 #include "Foundation/Object/ComponentHandle.h"
@@ -208,7 +208,7 @@ namespace sw
         /**
          * @brief 화면 · 개발 명령이 게임 상태를 바꾸기 전에 지나는 입구입니다. 허락하면 @p apply 를 증표(`AcceptedGameCommand`)와 함께 부르고 true 입니다.
          * @details 리플레이를 트는 중이면 false 이고 @p apply 를 부르지 않는다(재생 중 UI 는 읽기 전용). 기록 중이면 @p target 의 이름과 명령 바이트 @p command 를 다음 틱의
-         *          명령 트랙(`ControlIntentTrackKind::Command`)에 쌓는다. 재생은 그 틱 앞에 @p target 이름의 오브젝트가 내보내는 `IGameCommandReceiver` 로 같은 바이트를 넘긴다(`replayCommands`).
+         *          명령 트랙(`ControlIntentTrackKind::Command`)에 쌓는다. 재생은 그 틱 앞에 @p target 이름의 오브젝트가 내보내는 `ICommandable` 로 같은 바이트를 넘긴다(`replayCommands`).
          *          가방의 쓰기 API 는 증표를 받으므로 새 화면이 이 입구를 빠뜨리면 컴파일되지 않는다. 한 틱의 명령이 `ControlIntent::kMaxCommandBytes` 를 넘으면 거절한다.
          */
         template <typename TApply>

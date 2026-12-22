@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Runtime/Base/GameData/BoundAssetRef.h"
 #include "Game/Framework/Runtime/Base/GameMode/GameModeComponent.h"
-#include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
+#include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/RecipeCatalog.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -28,7 +28,7 @@ namespace sw
      * @class CraftingDemoComponent
      * @brief 작업대 하나의 대기열을 프레임마다 흘립니다. 결과를 넣을 자리가 없으면 그 작업은 기다립니다.
      * @details 넣기 · 빼기는 가방을 바꾸므로 명령(`InventoryCommandKind::Craft` · `CancelCraft`)으로 명령 입구(`ControlSystem::acceptCommand`)를 거친다.
-     *          기록 중이면 리플레이에 실리고, 재생은 이 오브젝트의 `IGameCommandReceiver` 포트가 같은 명령을 다시 낸다. 끝난 결과는 캐릭터의 `IItemReceiver` 로 넣는다.
+     *          기록 중이면 리플레이에 실리고, 재생은 이 오브젝트의 `ICommandable` 포트가 같은 명령을 다시 낸다. 끝난 결과는 캐릭터의 `IItemCollector` 로 넣는다.
      */
     REFLECT( Category = "FeatureDemo", DisplayName = "Crafting Demo", Tooltip = "Crafting queue of one station over a character's bag" )
     class CraftingDemoComponent : public GameModeComponent
@@ -39,7 +39,7 @@ namespace sw
         CraftingDemoComponent();
         ~CraftingDemoComponent() override;
 
-        /** @brief `IGameCommandReceiver` 포트의 몸통입니다 — 재생이 기록된 대기열 명령을 다시 냅니다. 읽지 못하거나 적용이 지면 알리고 건너뛴다. */
+        /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 대기열 명령을 다시 냅니다. 읽지 못하거나 적용이 지면 알리고 건너뛴다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 레시피를 @p count 번 대기열에 넣습니다. 재료는 지금 가방에서 나갑니다. 캐릭터가 없거나 입구가 거절하면(재생 중) 비어 있습니다. */
         optional<CraftResult> enqueue( const hashed_string& recipeID, int32 count );
@@ -94,7 +94,7 @@ namespace sw
         BoundAssetRef<RecipeCatalog> _pRecipes; ///< 제작이 빌려 쓴다
         PROPERTY( CustomState )
         optional<Crafter> _crafter; ///< 비어 있으면 시작 전이다(레시피 카탈로그를 받아야 만들 수 있다)
-        PROPERTY( Interface = IGameCommandReceiver )
+        PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<CraftingDemoComponent> _commandReceiverPort{ *this };
     };
 } // namespace sw

@@ -1,6 +1,6 @@
 /**
  * @file ContentFolderWatcher.h
- * @brief 콘텐츠 폴더 감시 확장점(`IContentFolderWatch`)의 개발 도구 구현입니다 — 파일 감시 창구(`FileChangeWatcher`)에 폴더 구독을 건다.
+ * @brief 콘텐츠 폴더 감시 확장점(`IDirectoryWatcher`)의 개발 도구 구현입니다 — 파일 감시 창구(`FileChangeWatcher`)에 폴더 구독을 건다.
  */
 #pragma once
 #include "Core/Base/Macros.h"
@@ -9,7 +9,7 @@
 #include "Core/Delegate/SubscriptionList.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Content/IContentFolderWatch.h"
+#include "Engine/Content/IDirectoryWatcher.h"
 
 namespace sw
 {
@@ -18,9 +18,9 @@ namespace sw
 
     /**
      * @class ContentFolderWatcher
-     * @brief 개발 도구 진입점(`DevToolsHostSubsystem`)이 값으로 들고 호스트 범위에 `IContentFolderWatch` 로 건다. 프레임 끝에 `update` 가 쌓인 변경을 알린다.
+     * @brief 개발 도구 진입점(`DevToolsHostSubsystem`)이 값으로 들고 호스트 범위에 `IDirectoryWatcher` 로 건다. 프레임 끝에 `update` 가 쌓인 변경을 알린다.
      */
-    class SW_DEV_TOOLS_API ContentFolderWatcher final : public IContentFolderWatch
+    class SW_DEV_TOOLS_API ContentFolderWatcher final : public IDirectoryWatcher
     {
     public:
         /** @brief @p fileWatch 는 이것보다 오래 산다(호스트 개발 계층). */

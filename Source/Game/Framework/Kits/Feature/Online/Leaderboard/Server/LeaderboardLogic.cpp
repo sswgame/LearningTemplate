@@ -146,7 +146,7 @@ namespace sw
             static constexpr Duration    kDay                = Duration::fromDays( 1 );
             static constexpr Duration    kWeek               = 7 * kDay;
             static constexpr Duration    kRankRetentionGrace = kDay;                         ///< 기간이 끝난 뒤 캐시 순위를 남기는 시간(시계 차이와 경계 직후 읽기를 흡수한다)
-            static constexpr Duration    kSettlementWindow   = 7 * kDay;                     ///< 7일이다. 시즌이 끝난 뒤 이 안에 정산이 돈다
+            static constexpr Duration    kSettlementSpan     = 7 * kDay;                     ///< 7일이다. 시즌이 끝난 뒤 이 안에 정산이 돈다
             static constexpr Duration    kSettlementLease    = Duration::fromSeconds( 600 ); ///< 10분이다. 돌던 서버가 죽으면 다른 서버가 이어받는다
             static constexpr const utf8* kAchievementSender  = "system.achievement";
             static constexpr const utf8* kSeasonSender       = "system.season";
@@ -162,7 +162,7 @@ namespace sw
             static Duration getPeriodLength( LeaderboardReset reset ) { return reset == LeaderboardReset::Daily ? kDay : kWeek; }
 
             /** @brief 시즌 결과 · 시즌 점수가 더 쓰이지 않게 되는 시각(시즌 끝 + 정산 창)입니다. 정산이 점수를 모두 읽은 뒤에야 지운다. */
-            static UnixMilliseconds computeSettlementEnd( const LeaderboardSeason& season ) { return season._end + kSettlementWindow; }
+            static UnixMilliseconds computeSettlementEnd( const LeaderboardSeason& season ) { return season._end + kSettlementSpan; }
 
             /** @brief 기간 @p periodID 의 끝입니다. 일간 · 주간은 다음 초기화(기간 id 가 기간 시작 시각이다), 시즌은 시즌 끝이고, 초기화 없는 보드 · 모르는 시즌은 비어 있습니다. */
             static optional<UnixMilliseconds> findPeriodEnd( const LeaderboardDef& definition, uint64 periodID )

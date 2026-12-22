@@ -438,7 +438,7 @@ namespace sw
             case EconomyServiceInternal::kRedeemIndex:
             {
                 // 스토어 검증 HTTP 를 부르기 전에 센다. 한도를 넘은 거절은 감사 줄로 남긴다(세지 못한 거절은 캐시 장애라 남기지 않는다).
-                const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._receiptRedeemLimit, _settings._receiptRedeemWindow );
+                const SharedWindowLimit limit = SharedWindowLimit::fromWindow( _settings._receiptRedeemLimit, _settings._receiptRedeemSpan );
                 _uniqueSetWindowCall.insert( callID );
                 _receiptWindow.record( ReceiptRedeemWindowKey{ accountID }.view(), limit, [this, callID, accountID, now, redeem = call._redeem]( const SharedWindowReply& windowReply )
                 {
@@ -461,7 +461,7 @@ namespace sw
                 withdraw._transactionID = call._withdraw._transactionID;
                 withdraw._accountID     = accountID;
                 withdraw._now           = now;
-                withdraw._window        = _settings._withdrawalWindow;
+                withdraw._window        = _settings._withdrawalSpan;
                 submitStoreCall<EconomyWithdrawReply>( callID, [pCurrencies, withdraw]( IServiceStoreConnection& connection, EconomyWithdrawReply& outReply )
                 { return EconomyStoreLogic::withdrawPurchase( connection, *pCurrencies, withdraw, outReply ); } );
                 return;

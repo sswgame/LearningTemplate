@@ -26,7 +26,7 @@
 
 namespace sw
 {
-    class IWorldQuery;
+    class IRaycastQuery;
 
     /** @brief 포탑 탄이 맞힐 대상 하나입니다(이번 스텝의 자리와 오브젝트). */
     struct TurretShotTarget
@@ -38,13 +38,13 @@ namespace sw
     /**
      * @class TurretShotWorld
      * @brief 포탑 탄이 묻는 세계입니다. 대상은 구(`_other` 는 목록 번호)이고, 대상이 아닌 막는 바디(벽 · 문)는 표면입니다.
-     * @details 발사 순간의 시야만 보지 않는다 — 걸음마다 선분을 막는 질의(`IWorldQuery`)에 묻으므로 쏜 뒤 생긴 벽에 탄이 맞아 끝난다.
+     * @details 발사 순간의 시야만 보지 않는다 — 걸음마다 선분을 막는 질의(`IRaycastQuery`)에 묻으므로 쏜 뒤 생긴 벽에 탄이 맞아 끝난다.
      *          대상의 몸(물리 바디)은 막지 않는다. 쏜 포탑 자신은 건너뛴다. 언리얼 ProjectileMovement 가 매 이동을 스윕하는 것과 같은 자리다(기억에 의존한 비교).
      */
     class SW_GAME_API TurretShotWorld final : public IProjectileWorld
     {
     public:
-        TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IWorldQuery& blockers, uint64 ownerID );
+        TurretShotWorld( const vector<TurretShotTarget>& listTarget, float32 hitRadius, const IRaycastQuery& blockers, uint64 ownerID );
 
         bool findTargetPoint( const ProjectileState& projectile, float3& outPoint ) const override;
         bool sweep( const ProjectileState& projectile, const float3& from, const float3& to, ProjectileHit& outHit ) const override;
@@ -54,7 +54,7 @@ namespace sw
 
     private:
         const vector<TurretShotTarget>& _listTarget;
-        const IWorldQuery&              _blockers;
+        const IRaycastQuery&            _blockers;
         uint64                          _ownerID;
         float32                         _hitRadius;
     };

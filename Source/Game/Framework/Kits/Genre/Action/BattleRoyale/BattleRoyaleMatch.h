@@ -135,7 +135,7 @@ namespace sw
          * @details 전리품(@p pLootCatalog)은 보급 상자가 있는 판(`<SupplyDrop times>` 를 적은 카탈로그)의 것이다 — 시각을 적지 않은 판만 nullptr 을 줄 수 있다.
          *          시각을 적었는데 전리품 카탈로그나 그 표가 없거나 자기장이 맵 크기를 거절하면 오류를 남기고 없음이다.
          */
-        [[nodiscard]] static optional<BattleRoyaleMatch> make( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBrZoneTerrain& terrain );
+        [[nodiscard]] static optional<BattleRoyaleMatch> make( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBattleRoyaleZoneQuery& terrain );
         int32                                            addTeam( const hashed_string& name );
         /** @brief 사람을 추가하고 번호를 반환합니다(`start` 전에 호출합니다). 없는 팀이거나 카탈로그의 체력 설정이 범위 밖이면 이유를 돌려줍니다. */
         [[nodiscard]] expected<int32> addPlayer( int32 team );

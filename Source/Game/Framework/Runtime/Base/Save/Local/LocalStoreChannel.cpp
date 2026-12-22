@@ -22,12 +22,12 @@ namespace sw
      */
     struct LocalStoreChannelList
     {
-        static constexpr const utf8* kModulePartName = "LocalStoreChannelList";
+        static constexpr const utf8* kModuleProviderName = "LocalStoreChannelList";
 
         LocalStoreChannel* _pFirst{ nullptr };
     };
 
-    SW_MODULE_PART( Engine, LocalStoreChannelList, LocalStoreChannelList );
+    SW_MODULE_PROVIDER( Engine, LocalStoreChannelList, LocalStoreChannelList );
 
     LocalStoreChannel::LocalStoreChannel()
         : _keyProvider{}

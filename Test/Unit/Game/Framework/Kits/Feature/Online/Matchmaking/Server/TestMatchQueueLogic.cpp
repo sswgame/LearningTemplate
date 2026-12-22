@@ -5,7 +5,7 @@
 
 #include "Engine/Observability/MetricRegistry.h"
 
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSender.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchmakingKitConfig.h"
@@ -766,8 +766,8 @@ SW_TEST_CASE( MatchQueueLogicTest, BackfillSenderFillsServerFromDescriptor )
     descriptor._address   = "10.0.0.5";
     descriptor._port      = 7100;
     descriptor._portCount = 1;
-    MatchServerAgent    agent; // 이 테스트는 자리를 꺼내지 않는다(빈 슬롯을 직접 적는다)
-    MatchBackfillSender sender;
+    MatchServerAgent  agent; // 이 테스트는 자리를 꺼내지 않는다(빈 슬롯을 직접 적는다)
+    MatchBackfillSink sender;
     agent.initialize( kGameID, 100, test::MatchmakingTestPolicy::makeAgent() );
     sender.initialize( &world._serverB._queue, &agent, descriptor );
 
@@ -1283,7 +1283,7 @@ SW_TEST_CASE( MatchQueueLogicTest, SeatTakenFromTheBusStaysTakenAfterTheRecord )
     descriptor._address   = "10.0.0.9";
     descriptor._port      = 7000;
     descriptor._portCount = 1;
-    MatchBackfillSender sender;
+    MatchBackfillSink sender;
     sender.initialize( &world._serverA._queue, &agent, descriptor );
 
     SW_EXPECT_TRUE( world._serverA.join( kAlice )._result == MatchmakingResult::Ok );
@@ -1346,7 +1346,7 @@ SW_TEST_CASE( MatchQueueLogicTest, LeftPlayerSeatIsBackfilledOnce )
     descriptor._address   = "10.0.0.9";
     descriptor._port      = 7000;
     descriptor._portCount = 1;
-    MatchBackfillSender sender;
+    MatchBackfillSink sender;
     sender.initialize( &world._server._queue, &agent, descriptor );
 
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );
@@ -1430,7 +1430,7 @@ SW_TEST_CASE( MatchQueueLogicTest, AcceptedPlayersNeverExceedTheSeats )
     descriptor._address   = "10.0.0.9";
     descriptor._port      = 7000;
     descriptor._portCount = 1;
-    MatchBackfillSender sender;
+    MatchBackfillSink sender;
     sender.initialize( &world._server._queue, &agent, descriptor );
 
     SW_EXPECT_TRUE( world._server.join( kAlice )._result == MatchmakingResult::Ok );

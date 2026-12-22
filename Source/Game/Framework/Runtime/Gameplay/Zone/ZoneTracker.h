@@ -5,7 +5,7 @@
  *          대상마다 위치 값(`ZoneSample`)과 모듈마다의 기억(`ZoneModuleMemory` — 주기 · 조건 전환 · 지연)을 든다. 대상 역할(들어온 개체 · 탈것 · 탑승자 · 근처)을 풀어 처리기를 부르고,
  *          처리기가 부르는 동작은 출처(`volume:<이름>` · `surface:<종류>`)를 실어 Ability 디버거 · 동작 추적(`action.trace`)에 남는다. 진입 · 이탈 · 전환은 고정 용량 기록(`collectEventLog`)에도 든다.
  *          게임 스레드에서 틱 뒤에 부른다(물리 자리 읽기 · 동작이 오브젝트를 만들고 지운다).
- *          나타남(`setIgnoreSpawnInside`): 기본은 트리거 계약대로 안에서 생긴 대상도 진입이다. 켜면 활성자 볼륨과 같은 판정(`TriggerSpawnWindow`)으로 나타난 대상을
+ *          나타남(`setIgnoreSpawnInside`): 기본은 트리거 계약대로 안에서 생긴 대상도 진입이다. 켜면 활성자 볼륨과 같은 판정(`TriggerSpawnInterval`)으로 나타난 대상을
  *          나갈 때까지 대상으로 세지 않는다(진입 · 체류 없음) — 나갔다 다시 들어오면 진입이다.
  *          판정 자리: 대상 기록(진입 · 이탈 기록 포함)은 모든 넷 월드가 같이 하고, 처리기 사건은 모듈 종류의 판정 자리(`IZoneModuleProcessor::getAuthority`)가 이 월드를 고를 때만 낸다.
  */
@@ -128,7 +128,7 @@ namespace sw
         vector<OccupantRecord>   _listOccupancy;
         vector<GameObjectHandle> _listSpawnHeld;     ///< 나타남으로 안에 있어 대상이 아닌 오브젝트(지난 프레임)
         vector<GameObjectHandle> _listSpawnHeldNext; ///< 이번 프레임에 다시 빠진 오브젝트 — 알리지 않은(밖에 나간) 것은 빠짐이 풀린다
-        TriggerSpawnWindow       _spawnWindow;       ///< 나타남 판정(활성자 볼륨과 같은 판정)
+        TriggerSpawnInterval     _spawnInterval;     ///< 나타남 판정(활성자 볼륨과 같은 판정)
         // 대상 풀기의 작업 목록 — 대상마다 매 프레임 부르므로 용량을 남겨 두고 다시 쓴다. 처리기는 추적기를 모르므로 사건 안에서 다시 들어오지 않는다.
         vector<GameObject*>                    _listTargetScratch;
         vector<Component*>                     _listKeyScratch;

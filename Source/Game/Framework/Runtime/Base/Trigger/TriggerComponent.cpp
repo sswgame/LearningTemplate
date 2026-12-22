@@ -22,7 +22,7 @@
 
 namespace sw
 {
-    void TriggerSpawnWindow::markAppeared( const GameObjectManager& manager )
+    void TriggerSpawnInterval::markAppeared( const GameObjectManager& manager )
     {
         _appearedFrame     = manager.getRunningUpdateCount();
         _appearedStep      = manager.getSubsystem<ScenePhysicsSubsystem>().getStepCount();
@@ -31,7 +31,7 @@ namespace sw
         _watermarkCurrent  = _watermarkPrevious;
     }
 
-    void TriggerSpawnWindow::advance( const GameObjectManager& manager )
+    void TriggerSpawnInterval::advance( const GameObjectManager& manager )
     {
         // 창 하나 전에 적은 다음 id 보다 크거나 같은 오브젝트는 창 둘 안에 생겼다.
         if ( manager.getRunningUpdateCount() < _watermarkFrame + kFrames )
@@ -41,14 +41,14 @@ namespace sw
         _watermarkFrame    = manager.getRunningUpdateCount();
     }
 
-    bool TriggerSpawnWindow::isOverlapSpawnEntry( const GameObjectManager& manager, const OverlapInfo& overlap ) const
+    bool TriggerSpawnInterval::isOverlapSpawnEntry( const GameObjectManager& manager, const OverlapInfo& overlap ) const
     {
         // 볼륨 쪽: 나타난 뒤 첫 물리 스텝의 진입. 활성자 쪽: 물리가 상대 첫 바디의 첫 스텝 진입을 표시했다 — 둘 다 스텝으로 재고 프레임 수를 가정하지 않는다.
         const bool bVolumeAppeared = manager.getSubsystem<ScenePhysicsSubsystem>().getStepCount() <= _appearedStep + 1;
         return bVolumeAppeared || overlap._bOtherSpawnedInside == SW_TRUE;
     }
 
-    bool TriggerSpawnWindow::isSampledSpawnEntry( const GameObjectManager& manager, const GameObject& activator ) const
+    bool TriggerSpawnInterval::isSampledSpawnEntry( const GameObjectManager& manager, const GameObject& activator ) const
     {
         // 볼륨 쪽: 나타났을 때 이미 안에 있던 것만 — 첫 표본 프레임에서 온 진입이다.
         const bool bVolumeAppeared = manager.getRunningUpdateCount() <= _appearedFrame + 1;
@@ -63,7 +63,7 @@ namespace sw
 
     TriggerComponent::TriggerComponent( GameplayAuthority authority )
         : _listEnterCall{}
-        , _spawnWindow{}
+        , _spawnInterval{}
         , _authority{ authority }
         , _bActivatorInside{ SW_FALSE }
         , _bOnce{ SW_TRUE }
@@ -109,7 +109,7 @@ namespace sw
         }
         const GameObjectManager& manager = context.getManager();
         if ( _bIgnoreSpawnInside )
-            _spawnWindow.advance( manager );                                                         // 거리 판정의 나타남 창(`isSampledSpawnEntry`)
+            _spawnInterval.advance( manager );                                                       // 거리 판정의 나타남 창(`isSampledSpawnEntry`)
         const bool bSpentHere        = _bOnce && _progressFlag.isValid() == false && _fireCount > 0; // 플래그로 적는 볼륨은 활성자마다 다를 수 있어(플레이어별 기록) 계속 잰다
         const bool bNothingToMeasure = _radius <= 0.0f || bSpentHere;
         if ( bNothingToMeasure )
@@ -127,7 +127,7 @@ namespace sw
         const bool bEntered = bInside && _bActivatorInside == false;
         _bActivatorInside   = bInside;
         // 나타남의 진입을 받지 않는 볼륨은 안에 있는 것으로만 적는다 — 나갔다 다시 들어올 때 들어온 것이다.
-        const bool bSpawnIgnored = bEntered && _bIgnoreSpawnInside && _spawnWindow.isSampledSpawnEntry( manager, *pActivator );
+        const bool bSpawnIgnored = bEntered && _bIgnoreSpawnInside && _spawnInterval.isSampledSpawnEntry( manager, *pActivator );
         if ( bEntered == false || bSpawnIgnored )
             return;
         context.deferPostTickOnComponent( *this, []( TriggerComponent& volume, GameObjectManager& deferredManager )
@@ -211,7 +211,7 @@ namespace sw
         // 나타남의 진입을 받지 않는 볼륨 — 이 쌍의 다음 진입은 이탈 뒤에만 오므로(트리거 계약) 따로 기억할 것이 없다.
         const GameObjectManager* pManager     = findManager();
         const bool               bChecksSpawn = _bIgnoreSpawnInside && pManager != nullptr;
-        if ( bChecksSpawn && _spawnWindow.isOverlapSpawnEntry( *pManager, overlap ) )
+        if ( bChecksSpawn && _spawnInterval.isOverlapSpawnEntry( *pManager, overlap ) )
             return;
         (void)activate( overlap._pOther );
     }
@@ -313,6 +313,6 @@ namespace sw
     {
         const GameObjectManager* pManager = findManager();
         if ( pManager != nullptr )
-            _spawnWindow.markAppeared( *pManager );
+            _spawnInterval.markAppeared( *pManager );
     }
 } // namespace sw

@@ -37,12 +37,12 @@ namespace sw::editor
 namespace sw::editor
 {
     /**
-     * @class ProfilerCallTreeWindow
+     * @class ProfilerCallTreeVisibleRange
      * @brief 최근 N 프레임의 호출 트리를 슬라이딩 합으로 듭니다 — 새 프레임이 들어오면 그 프레임만 접어 더하고, 창을 벗어난 프레임은 기록해 둔 몫을 뺍니다.
      * @details 매 그리기마다 최근 N 프레임 전체를 다시 접고 정렬하던 것을 바꾼 것이다. 노드는 경로(스레드 이름 → 바깥 구간 → 안 구간)마다 하나이고 번호가
      *          바뀌지 않는다(호출이 0 이 된 노드도 남고, 루트 목록 · 그리기에서 빠진다). 형제 정렬과 루트 목록은 `refreshOrder` 를 부를 때만 다시 짓는다.
      */
-    class ProfilerCallTreeWindow
+    class ProfilerCallTreeVisibleRange
     {
     public:
         /** @brief 창 크기를 @p frameCapacity 프레임으로 정하고 모두 비웁니다(0 은 1 로 본다). */

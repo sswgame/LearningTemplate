@@ -49,7 +49,7 @@ namespace sw
             void                         update( UnixMilliseconds now ) override;
             int32                        getConnectionCount() const override { return _runtime.getConnectionCount(); }
             int32                        getOpenJobCount() const override { return _runtime.getOpenJobCount(); }
-            void                         beginShutdown( const ServerShutdownNotice& notification ) override { _runtime.beginShutdown( notification ); }
+            void                         beginShutdown( const ServerShutdownNotification& notification ) override { _runtime.beginShutdown( notification ); }
 
         private:
             /** @brief 든 문맥으로 런타임을 세웁니다. 지면 세운 것까지 내린다. */
@@ -86,7 +86,7 @@ namespace sw
             SubsystemHostMask getSubsystemHost() const override { return EngineSubsystemHost::kServer; }
 
             /** @brief 공개할 서비스입니다(`ModuleSubsystemRegistration::publishOne`). */
-            OnlineServerService& getPublishedPart() { return _service; }
+            OnlineServerService& getPublishedProvider() { return _service; }
 
         private:
             OnlineServerService _service;

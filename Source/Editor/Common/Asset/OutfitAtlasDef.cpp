@@ -259,8 +259,8 @@ namespace sw::editor
             [[nodiscard]] static bool mergeParts( const OutfitAtlasDef& def, const vector<shared_ptr<Mesh>>& listMesh, uint32 atlasSize, const vector<OutfitAtlasRect>& listRect,
                                                   MeshMergeResult& outMerged )
             {
-                const OutfitAtlasHooks hooks( def._group, atlasSize, listRect );
-                vector<MeshMergePart>  listMergePart;
+                const OutfitAtlasMergeHook hooks( def._group, atlasSize, listRect );
+                vector<MeshMergePart>      listMergePart;
                 for ( size_t partIndex = 0; partIndex < def._listPart.size(); ++partIndex )
                 {
                     listMergePart.push_back( MeshMergePart{ def._listPart[partIndex]._name, hashed_string{}, listMesh[partIndex].get() } );

@@ -1615,7 +1615,7 @@ namespace sw
             const optional<size_t> failedIndex = VectorUtil::findIndexBy<&ConsumedChallenge::_bOpenedSlot>( _listConsumedChallenge, false );
             VectorUtil::removeAt( _listConsumedChallenge, failedIndex.value_or( 0 ) );
         }
-        _listConsumedChallenge.push_back( ConsumedChallenge{ token, now + NetChallenge::kWindow * 2, NetDisconnectReason::None, false } );
+        _listConsumedChallenge.push_back( ConsumedChallenge{ token, now + NetChallenge::kTimeStep * 2, NetDisconnectReason::None, false } );
         return _listConsumedChallenge.back();
     }
 

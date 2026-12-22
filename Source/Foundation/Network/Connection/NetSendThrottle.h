@@ -4,7 +4,7 @@
  * @details 고정 토큰 버킷은 회선이 막혀도 상한 속도로 계속 보내 신뢰 채널의 재전송을 키운다(잃은 만큼 다시 보내고, 줄이 길어져 재전송 시한이 헛되이 지난다).
  *          조절 간격(`_adjustInterval`)마다 연결 통계를 보고, 막힘이면 속도에 `_decreaseFactor` 를 곱하고(곱셈 감소) 아니면 `_increaseBytesPerSecond` 를 더한다(덧셈 증가).
  *          속도는 `[_minBytesPerSecond, 상한]` 안이다 — 하한이 있어 손실이 계속돼도 신뢰 메시지는 하한 속도로 나아간다.
- *          막힘은 둘 중 하나다: 손실률(`NetConnectionStats::_packetLoss`)이 `_lossThreshold` 를 넘거나, 평활 RTT 가 최근 창(`kMinRttWindow`)에서 본 가장 작은 RTT 보다
+ *          막힘은 둘 중 하나다: 손실률(`NetConnectionStats::_packetLoss`)이 `_lossThreshold` 를 넘거나, 평활 RTT 가 최근 창(`kMinRttSpan`)에서 본 가장 작은 RTT 보다
  *          `_maxQueueDelay` 넘게 길다(회선 줄에 쌓인 지연 — LEDBAT 의 목표 지연과 같은 생각).
  *          가장 작은 RTT 를 연결 처음부터 들고 있으면 경로가 길어진 연결(이동망 전환 · 경유 변경)이 그 차이를 줄 지연으로 보고 끝까지 하한에 묶인다 — 창이 지난 값은 버린다
  *          (RFC 9002 5.2 는 새로 잡는 것을 허용하고, BBR 은 10 초 창이다). 우리가 쌓은 줄이면 하한으로 줄인 동안 빠지므로 창 안에 진짜 최솟값이 다시 보인다.
@@ -49,7 +49,7 @@ namespace sw
     {
     public:
         /** @brief 가장 작은 RTT 를 기억하는 창입니다. 칸 둘(지금 · 지난 창)이라 실제로는 한 창에서 두 창 사이를 기억한다. */
-        static constexpr Duration kMinRttWindow = Duration::fromSeconds( 10 );
+        static constexpr Duration kMinRttSpan = Duration::fromSeconds( 10 );
 
         /** @brief 계수가 쓸 수 있는 값이면 성공입니다. 틀린 칸은 오류의 세부(`Error::detail`)에 이름이 실립니다. */
         [[nodiscard]] static expected<void> validate( const NetSendThrottleDesc& config, int32 maxBytesPerSecond );

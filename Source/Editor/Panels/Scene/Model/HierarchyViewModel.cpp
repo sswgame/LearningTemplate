@@ -150,7 +150,7 @@ namespace sw::editor
         return pGameCamera != nullptr && pGameCamera->getOwner() == &root && root.hasChildren() == false && root.getComponents().size() == 1;
     }
 
-    void HierarchyViewModel::gather( string_view filterText, const HierarchyRowWindow& window, HierarchyViewState& outState )
+    void HierarchyViewModel::gather( string_view filterText, const HierarchyRowVisibleRange& window, HierarchyViewState& outState )
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.hierarchy.gather" );
         outState._renameStartText.clear();
@@ -235,7 +235,7 @@ namespace sw::editor
         _bClickedThisFrame = SW_FALSE;
     }
 
-    void HierarchyViewModel::collectDetailRows( const HierarchyRowWindow& window, vector<uint32>& outListRow ) const
+    void HierarchyViewModel::collectDetailRows( const HierarchyRowVisibleRange& window, vector<uint32>& outListRow ) const
     {
         outListRow.clear();
         const vector<HierarchyTreeRow>& listRow  = _rowModel.getRows();

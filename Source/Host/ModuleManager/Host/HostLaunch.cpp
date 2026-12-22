@@ -36,7 +36,7 @@ namespace sw
         : _host{}
         , _pModuleLoader{ nullptr }
         , _stateStore{}
-        , _pDevLayer{ nullptr }
+        , _pDevToolsModule{ nullptr }
         , _engine{}
         , _hostLoop{ nullptr }
         , _moduleCatalog{}
@@ -47,18 +47,18 @@ namespace sw
 
     HostLaunch::~HostLaunch() = default;
 
-    bool HostLaunch::initializeHostScope( ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName, unique_ptr<IHostDevLayer> pDevLayer )
+    bool HostLaunch::initializeHostScope( ModuleTypeLoaderDelegate moduleTypeLoader, const utf8* pHostName, unique_ptr<IDevToolsModule> pDevToolsModule )
     {
         // 개발 도구(엔진 기동 확장 · 콘텐츠 폴더 감시)와 모듈 라이브러리 창구 · 맡김 칸을 걸고 범위를 초기화한다.
         // 개발 계층은 개발 구성에만 있고 배포에는 없다 — 어긋나면 폴백 없이 멈춘다(개발 구성인데 핫 리로드 · 개발 도구 없이 서지 않는다).
-        if ( ( pDevLayer != nullptr ) == build::kShipping )
+        if ( ( pDevToolsModule != nullptr ) == build::kShipping )
         {
-            SW_LOW_LEVEL_ERROR( "[%s] the dev layer must be given in development builds and absent in shipping (given: %d)", pHostName, pDevLayer != nullptr ? 1 : 0 ); // 로거 앞이다
+            SW_LOW_LEVEL_ERROR( "[%s] the dev layer must be given in development builds and absent in shipping (given: %d)", pHostName, pDevToolsModule != nullptr ? 1 : 0 ); // 로거 앞이다
             return false;
         }
-        _pDevLayer = std::move( pDevLayer );
-        if ( _pDevLayer != nullptr )
-            _pDevLayer->addToHostScope( _host, _engine );
+        _pDevToolsModule = std::move( pDevToolsModule );
+        if ( _pDevToolsModule != nullptr )
+            _pDevToolsModule->addToHostScope( _host, _engine );
         {
             const ScopedMemoryTag memoryScope{ ModuleLoaderSubsystem::kSubsystemMemoryTag };
             _pModuleLoader = &_host.emplaceSubsystem<ModuleLoaderSubsystem>( std::move( moduleTypeLoader ) );
@@ -98,8 +98,8 @@ namespace sw
             return HostEngineStart::Failed;
         }
         // 엔진이 섰다 — 개발 도구의 프레임 훅을 붙인다(씬 틱 뒤 HUD · 콘솔, 프레임 끝에 셰이더 재컴파일 · 단축키 · 설정 리로드).
-        if ( _pDevLayer != nullptr )
-            _pDevLayer->attachFrameHooks( _engine );
+        if ( _pDevToolsModule != nullptr )
+            _pDevToolsModule->attachFrameHooks( _engine );
         // 작업이 실패했으면 기동 실패다. 그래야 종료 코드가 0 이 아니고, 이 프로세스를 실행하는 빌드(CookAssets 타깃) · `build_package.py` 가 "쿠킹하지 못했다" 는 사실을 알 수 있다.
         if ( _engine.isHeadless() )
             return _engine.hasCommandletFailed() ? HostEngineStart::Failed : HostEngineStart::Headless;
@@ -111,7 +111,7 @@ namespace sw
         // 모듈 호스트 · 감시자 · 매니페스트는 엔진 기반의 일이다. 모듈 본체의 로드는 루프의 적재기가 그 모듈 종류의 태그로 건다.
         const ScopedMemoryTag memoryScope{ kMemoryTag };
         // 모듈 매니페스트 · 핫 리로드 컨트롤러는 개발 계층의 일이다 — 배포는 계층이 없고, 정적 모듈 구성(웹 · Android 개발)의 계층은 리로드 없이 답한다.
-        if ( _pDevLayer != nullptr && _pDevLayer->initializeModuleReload( targetMask, hostKind, pProgram, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
+        if ( _pDevToolsModule != nullptr && _pDevToolsModule->initializeModuleReload( targetMask, hostKind, pProgram, _host, *_pModuleLoader, _moduleCatalog, _moduleResolution ) == false )
             return false;
         // 루프를 만들지 못하면(이유는 개발 계층이 남긴다) 폴백 없이 멈춘다.
         _hostLoop = makeHostLoop( hostKind );
@@ -123,15 +123,15 @@ namespace sw
     unique_ptr<GameHostLoop> HostLaunch::makeHostLoop( HostKind hostKind )
     {
         // 배포는 개발 계층이 없고 정적 적재기를 든 루프 하나다(에디터가 없어 @p hostKind 를 보지 않는다).
-        IHostDevLayer* const pDevLayer = findDevLayer();
-        if ( pDevLayer == nullptr )
+        IDevToolsModule* const pDevToolsModule = findDevToolsModule();
+        if ( pDevToolsModule == nullptr )
             return GameHostLoop::makeStatic();
         // 정적 모듈 구성(웹 · Android 개발)은 리로드 매니저가 없어 정적 적재기를 든다. 동적 구성의 적재기는 개발 계층이 만든다(DevTools 의 `DynamicGameModuleLoader`).
-        unique_ptr<GameHostLoop> loop = build::kStaticModules ? GameHostLoop::makeStatic() : make_unique<GameHostLoop>( *pDevLayer );
+        unique_ptr<GameHostLoop> loop = build::kStaticModules ? GameHostLoop::makeStatic() : make_unique<GameHostLoop>( *pDevToolsModule );
         if ( hostKind != HostKind::Editor )
             return loop;
         // 에디터를 켜 달라는 실행을 에디터 없이 조용히 시작하지 않는다. 아직 아무것도 올리지 않은 루프라 그대로 놓아도 된다.
-        unique_ptr<IHostModule> hostModule = pDevLayer->createEditorHostModule( *loop );
+        unique_ptr<IHostModule> hostModule = pDevToolsModule->createEditorHostModule( *loop );
         if ( hostModule == nullptr )
             return nullptr;
         loop->setHostModule( std::move( hostModule ) );
@@ -140,8 +140,8 @@ namespace sw
 
     void HostLaunch::addDevConsoleHostSubsystem()
     {
-        if ( IHostDevLayer* const pDevLayer = findDevLayer() )
-            pDevLayer->addConsoleHostService( _hostSubsystems, kGameHostSubsystemName );
+        if ( IDevToolsModule* const pDevToolsModule = findDevToolsModule() )
+            pDevToolsModule->addConsoleHostService( _hostSubsystems, kGameHostSubsystemName );
     }
 
     void HostLaunch::addGameHostSubsystem( GenericWindow* pWindow, span<const utf8* const> listDependency )
@@ -195,8 +195,8 @@ namespace sw
 
     void HostLaunch::updateModuleReload()
     {
-        if ( _pDevLayer != nullptr )
-            _pDevLayer->updateModuleReload();
+        if ( _pDevToolsModule != nullptr )
+            _pDevToolsModule->updateModuleReload();
     }
 
     void HostLaunch::stopHostSubsystems()
@@ -208,8 +208,8 @@ namespace sw
 
     void HostLaunch::shutdownEngine()
     {
-        if ( _pDevLayer != nullptr )
-            _pDevLayer->detach(); // 개발 도구는 엔진 서비스를 빌려 쓴다 — 엔진보다 먼저 뗀다
+        if ( _pDevToolsModule != nullptr )
+            _pDevToolsModule->detach(); // 개발 도구는 엔진 서비스를 빌려 쓴다 — 엔진보다 먼저 뗀다
         _engine.shutdown( _host );
         _pModuleLoader = nullptr;
     }

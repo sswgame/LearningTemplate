@@ -155,7 +155,7 @@ namespace sw
         }
         for ( const MatchDamageRecord& record : dead._listDamage )
         {
-            if ( killer == record._attacker || getElapsed() - record._time > _settings._assistWindow.toSecondsFloat32() )
+            if ( killer == record._attacker || getElapsed() - record._time > _settings._assistSpan.toSecondsFloat32() )
                 continue;
             MatchParticipant& helper = _listParticipant[static_cast<size_t>( record._attacker )];
             if ( isHostileTeam( helper._team, dead._team ) == false )

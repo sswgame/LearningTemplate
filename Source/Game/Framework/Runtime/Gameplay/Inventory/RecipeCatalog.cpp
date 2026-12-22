@@ -15,7 +15,7 @@
 #include "Engine/Serialization/XML/XMLReadUtil.h"
 
 #include "Game/Framework/Runtime/Base/GameData/XMLCatalogElement.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 
 #include <algorithm>
@@ -207,7 +207,7 @@ namespace sw
         return true;
     }
 
-    void Crafter::update( float32 deltaTime, const Inventory& bag, IItemReceiver& receiver, vector<hashed_string>& outListFinished )
+    void Crafter::update( float32 deltaTime, const Inventory& bag, IItemCollector& receiver, vector<hashed_string>& outListFinished )
     {
         float32 timeLeft = MathUtil::max( 0.0f, deltaTime );
         while ( _listJob.empty() == false )

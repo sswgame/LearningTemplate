@@ -33,7 +33,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, InvokeReachesTheRegisteredTrace )
 {
     ActionTraceSubsystem* const pTrace = engine::findSubsystem<ActionTraceSubsystem>();
     SW_REQUIRE_NOT_NULL( pTrace );
-    SW_REQUIRE_TRUE( engine::findSubsystem<IActionCallObserver>() == &pTrace->getEngineView() );
+    SW_REQUIRE_TRUE( engine::findSubsystem<IActionCallListener>() == &pTrace->getActionCallListener() );
     GlobalVariableInfo* pInfo = engine::getSubsystem<GlobalVariableManager>().findVariable( "gv_actionTrace" );
     SW_REQUIRE_NOT_NULL( pInfo );
     test::ScopedGlobalVariableValue traceValue{ *pInfo, "1" };
@@ -65,9 +65,9 @@ SW_TEST_CASE( ActionTraceSubsystemTest, RecordsCallsWhileEnabled )
     const ActionEntry    entry{ "test.count", nullptr, nullptr };
     ActionContext        context;
     ActionTraceSubsystem trace;
-    IActionCallObserver& observer = trace.getEngineView();
+    IActionCallListener& listener = trace.getActionCallListener();
 
-    observer.onActionCalled( entry, context, ActionResult::Succeeded );
+    listener.onActionCalled( entry, context, ActionResult::Succeeded );
     vector<ActionTraceEntry> listEntry;
     trace.collect( listEntry );
     SW_EXPECT_TRUE( listEntry.empty() );
@@ -76,7 +76,7 @@ SW_TEST_CASE( ActionTraceSubsystemTest, RecordsCallsWhileEnabled )
     context._bJustStarted = SW_TRUE;
     for ( uint32 index = 0; index < ActionTraceSubsystem::kCapacity + 3; ++index )
     {
-        observer.onActionCalled( entry, context, ActionResult::Succeeded );
+        listener.onActionCalled( entry, context, ActionResult::Succeeded );
     }
     trace.setEnabled( false );
     trace.collect( listEntry );

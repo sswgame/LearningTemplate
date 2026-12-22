@@ -28,7 +28,7 @@ namespace sw
      * @brief 저장 키트의 저장소 드라이버입니다 — 이 키트의 모듈 서브시스템(`SW_MODULE_SUBSYSTEM( Engine, … )`)이고 `IServiceStoreDriver` 로 공개된다.
      * @details "memory" 저장소의 데이터(같은 프로세스의 저장소끼리 나눠 쓴다)를 값으로 든다. 저장소는 이 데이터를
      *          주소로 들므로 키트가 내려가기(자식 범위가 걷히기) 전에 소멸해야 한다(서버 조립이 그렇게 한다 — 저장소 코드도 이 키트에 있다).
-     *          `IServiceStoreDriver` 는 상속하지 않는다 — 서브시스템이 가진 어댑터 멤버가 구현하고, 등록이 그 멤버를 공개한다(`getPublishedPart`).
+     *          `IServiceStoreDriver` 는 상속하지 않는다 — 서브시스템이 가진 어댑터 멤버가 구현하고, 등록이 그 멤버를 공개한다(`getPublishedProvider`).
      */
     class SQLStoreSubsystem final : public Subsystem
     {
@@ -44,7 +44,7 @@ namespace sw
         // Subsystem — 세울 것이 없다(드라이버 레지스트리는 드라이버 `.cpp` 의 등록 객체가 올린다).
 
         /** @brief 공개할 저장소 드라이버입니다(`ModuleSubsystemRegistration` 이 `IServiceStoreDriver` 로 공개한다). 이 서브시스템과 수명이 같습니다. */
-        IServiceStoreDriver& getPublishedPart() { return _driver; }
+        IServiceStoreDriver& getPublishedProvider() { return _driver; }
 
     private:
         /** @brief 저장소 드라이버 능력입니다. "memory" 저장소의 데이터를 참조로 듭니다(수명은 서브시스템과 같다). */

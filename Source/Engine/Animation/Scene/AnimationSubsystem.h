@@ -22,7 +22,7 @@
 #include "Engine/Animation/Scene/AnimationCrowd.h"
 #include "Engine/Animation/Scene/AnimationDebugState.h"
 #include "Engine/Animation/Scene/AnimationLODState.h"
-#include "Engine/Animation/Scene/IAnimationFrameObserver.h"
+#include "Engine/Animation/Scene/IAnimationFrameHook.h"
 #include "Engine/Animation/Skeletal/Pose.h"
 #include "Engine/Object/GameObject/Subsystem/ISceneSubsystem.h"
 
@@ -695,9 +695,9 @@ namespace sw
         uint32 takeUpdatePhase() { return _nextUpdatePhase++; }
         /** @brief 지난 프레임에 일한(쉬지 않은) 유닛 수를 반환합니다. */
         uint32 getActiveMeshCount() const { return _activeMeshCount; }
-        // --- 프레임 관찰자(AnimationFrameObserver.h — 개발 도구가 스스로 등록하고, 배포본에는 없다) ---
+        // --- 프레임 관찰자(AnimationFrameHook.h — 개발 도구가 스스로 등록하고, 배포본에는 없다) ---
         /** @brief 이름이 @p name 인 관찰자입니다. 없으면(배포본 · 등록 없음) nullptr 입니다. */
-        [[nodiscard]] IAnimationFrameObserver* findFrameObserver( string_view name ) const;
+        [[nodiscard]] IAnimationFrameHook* findFrameHook( string_view name ) const;
         /** @brief 관찰자가 평가를 대신하는 중이면 true 입니다(되감기 — 스스로 시간을 흘리는 컴포넌트가 멈춘다). */
         [[nodiscard]] bool isEvaluationReplaced() const;
         /** @brief 이 시스템이 붙은 매니저입니다. 관찰자(개발 도구)가 같은 씬의 컴포넌트(스프라이트 애니메이터)를 직접 돌 때 씁니다. */
@@ -794,8 +794,8 @@ namespace sw
         GroupSyncScratch                            _groupSyncScratch;           ///< `synchronizeGroups` 의 배열과 맵(재사용)
         AnimationLODSettings                        _lodSettings;
         AnimationCrowd                              _crowd;
-        vector<unique_ptr<IAnimationFrameObserver>> _listFrameObserver; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameObserverRegistry::createAll`, 이름 순)
-        GameObjectManager*                          _pManager;          ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
+        vector<unique_ptr<IAnimationFrameHook>>     _listFrameHook; ///< 등록된 프레임 관찰자마다 하나(만들 때 `AnimationFrameHookRegistry::createAll`, 이름 순)
+        GameObjectManager*                          _pManager;      ///< 의존 핸들을 해석할 매니저다(이 서비스를 소유한다)
         float3                                      _lodViewPosition;
         uint64                                      _frameIndex;
         uint64                                      _updateFrame;     ///< 시간이 흐른 프레임 수(`getUpdateFrame`)

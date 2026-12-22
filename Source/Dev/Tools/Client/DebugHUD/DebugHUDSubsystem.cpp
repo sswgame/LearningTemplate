@@ -217,7 +217,7 @@ namespace sw
             /**
              * @brief HUD 의 값 하나를 읽는 감시 값 본문입니다. HUD 가 없는 실행(UI 없음)이면 값이 없습니다.
              * @details 반사 감시 값(`FUNCTION( Watch )`)으로 옮기지 않는다: 그 길(`ReflectedDevEntrySubsystem`)은 게임 범위 · 호스트 창구의 서브시스템만 이름으로 찾고,
-             *          HUD 는 기동 단계 범위에 선다(`DevToolsClient`).
+             *          HUD 는 기동 단계 범위에 선다(`DevToolsClientSubsystem`).
              */
             template <float64 ( *TValue )( const DebugHUDSubsystem& )>
             [[nodiscard]] static bool readHUD( const GameObjectManager* /*pManager*/, float64& outValue )
@@ -939,14 +939,14 @@ namespace sw
         {
             const bool bDrawsNow = bShown || pSection->hasFlag( DebugHUDSectionFlag::kDrawsWhileHidden );
             if ( pSection->_pDrawFunc != nullptr && bDrawsNow )
-                pSection->_pDrawFunc( DebugHUDSectionDraw{ *pScene, pQueue->getEngineView(), bShown } );
+                pSection->_pDrawFunc( DebugHUDSectionDraw{ *pScene, pQueue->getEngineDebugDrawQueue(), bShown } );
             if ( bShown && visualLogger.isEnabled() )
                 (void)visualLogger.replayFrame( *pQueue, pScene->getObjectManager()->getWorldOrigin(), visualLogger.getFrame(), 0, hashed_string( pSection->_pName ) );
         }
         for ( const DebugHUDSectionRegistration* pSection : _listHiddenSection )
         {
             if ( pSection->_pDrawFunc != nullptr )
-                pSection->_pDrawFunc( DebugHUDSectionDraw{ *pScene, pQueue->getEngineView(), false } );
+                pSection->_pDrawFunc( DebugHUDSectionDraw{ *pScene, pQueue->getEngineDebugDrawQueue(), false } );
         }
     }
 

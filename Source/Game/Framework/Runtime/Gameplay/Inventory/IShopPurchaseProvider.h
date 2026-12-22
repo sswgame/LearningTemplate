@@ -138,7 +138,7 @@ namespace sw
      *        카탈로그 · 가게 · 지갑 · @p commandTarget 은 이 공급자를 가진 컴포넌트의 것이라 빌려 쓰고, 캐릭터는 따로 사라질 수 있어 약한 참조(`WeakRef`)로 쥡니다.
      * @details 사기는 `ShopManager::buy` 하나라 전부 되거나 아무것도 바뀌지 않는다. 목록은 가게 카탈로그의 진열 순서이고, 잠긴 항목은 빠진다. 보일 이름은 아이템 정의의 `_name` 이다.
      *          사기 전에 명령 입구(`ControlSystem::acceptCommand`)를 @p commandTarget 으로 거쳐(`InventoryCommandKind::Buy`) 받은 증표로 가방을 빌린다(`CharacterEquipmentComponent::getMutableBag`).
-     *          기록 중이면 구매가 명령 트랙에 실리고, 재생은 @p commandTarget 이 내보내는 `IGameCommandReceiver` 가 같은 명령을 다시 낸다. 캐릭터가 없거나 시작 전이면 `Rejected` 다.
+     *          기록 중이면 구매가 명령 트랙에 실리고, 재생은 @p commandTarget 이 내보내는 `ICommandable` 가 같은 명령을 다시 낸다. 캐릭터가 없거나 시작 전이면 `Rejected` 다.
      */
     class SW_GAME_API LocalShopPurchaseProvider final : public IShopPurchaseProvider
     {
@@ -155,7 +155,7 @@ namespace sw
         void startPurchase( const ShopOffer& offer, int32 count, const ShopPurchaseDelegate& onFinished ) override;
 
     private:
-        GameObject&                          _commandTarget; ///< 구매를 기록 · 재생할 오브젝트(재생 때 `IGameCommandReceiver` 를 내보낸다)
+        GameObject&                          _commandTarget; ///< 구매를 기록 · 재생할 오브젝트(재생 때 `ICommandable` 를 내보낸다)
         const ShopCatalog&                   _shops;
         const ItemCatalog&                   _items;
         ShopManager&                         _shop;

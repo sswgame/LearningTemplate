@@ -377,9 +377,9 @@ namespace sw
         }
         PresenceCount&             presence = _mapPresenceCount[connectionID];
         const MonotonicNanoseconds now      = _pClock();
-        if ( now - presence._windowStart >= kPresenceWindow )
+        if ( now - presence._windowStart >= kPresenceSpan )
             presence = PresenceCount{ now, 0 };
-        if ( ++presence._count > kMaxPresencePerWindow )
+        if ( ++presence._count > kMaxPresencePerSpan )
         {
             rejectMalformed( peers, connectionID, pData[0] );
             return;

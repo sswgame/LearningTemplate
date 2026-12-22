@@ -34,9 +34,9 @@ namespace sw
 {
     struct AbsolutePosition;
 
-    /** @brief 컴퓨터가 쥔 쪽의 손놀림입니다. 생각할 때 고른 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`FightingGameModeComponent::_arrCPUHand`) 원소로 실린다. */
+    /** @brief 컴퓨터가 쥔 쪽의 손놀림입니다. 생각할 때 고른 방향을 다음 생각까지 쥔다. 디렉터의 상태 칸(`FightingGameModeComponent::_arrAIState`) 원소로 실린다. */
     REFLECT()
-    struct FightingCPUHand
+    struct FightingAIState
     {
         REFLECT_BODY();
 
@@ -156,7 +156,7 @@ namespace sw
         PROPERTY( RuntimeState )
         DeterministicRandom32 _random{};
         PROPERTY( RuntimeState )
-        FightingCPUHand _arrCPUHand[FightingMatch::kPlayerCount]{};
+        FightingAIState _arrAIState[FightingMatch::kPlayerCount]{};
         PROPERTY( Transient )
         vector<FightingEvent> _listEvent;
         PROPERTY( Transient )

@@ -220,7 +220,7 @@ namespace sw::editor
             // gather 는 트리 영역을 연 뒤 한 번 — 이번 프레임에 적용된 스크롤(휠 · 스크롤 막대 · SetScrollY)로 세부를 채울 행을 고른다. 툴바 뒤라 같은 프레임에
             // 검색창에 친 글 · 만들기 단추가 바꾼 구조가 이 프레임 트리에 바로 닿는다. 툴바는 ViewModel 값을 읽지 않는다(명령과 편집 잠금만).
             // 행 높이: 오브젝트 행은 토글 단추가 있어 프레임 높이, 컴포넌트 행(트리 노드 · Selectable 만 있는 줄)은 글 높이다.
-            HierarchyRowWindow window{};
+            HierarchyRowVisibleRange window{};
             window._stride._object     = ImGui::GetFrameHeightWithSpacing();
             window._stride._component  = ImGui::GetTextLineHeightWithSpacing();
             window._scrollY            = ImGui::GetScrollY();

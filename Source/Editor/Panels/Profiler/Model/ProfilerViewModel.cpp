@@ -51,7 +51,7 @@ namespace sw::editor
         outState._liveBytes         = pProfiler->getLiveAllocatedBytes();
         outState._bTracking         = pProfiler->isTrackingEnabled() ? SW_TRUE : SW_FALSE;
         outState._bDetailedTracking = pProfiler->isDetailedTrackingEnabled() ? SW_TRUE : SW_FALSE;
-        outState._bLeakWindowOpen   = pProfiler->getLeakWindow().isOpen() ? SW_TRUE : SW_FALSE;
+        outState._bLeakSpanOpen     = pProfiler->getLeakSpan().isOpen() ? SW_TRUE : SW_FALSE;
         for ( const MemoryTag tag : pProfiler->makeTagOrderByLiveBytes() )
         {
             const MemoryProfileStats stats = pProfiler->getStats( tag );
@@ -88,15 +88,15 @@ namespace sw::editor
             pProfiler->setDetailedTrackingEnabled( bEnabled );
     }
 
-    void ProfilerViewModel::restartLeakWindow( LeakWindowReport& outReport )
+    void ProfilerViewModel::restartLeakSpan( LeakSpanReport& outReport )
     {
         MemoryProfiler* pProfiler = findMemoryProfiler();
         if ( pProfiler == nullptr )
             return;
-        MemoryLeakWindow& leakWindow = pProfiler->getLeakWindow();
-        if ( leakWindow.isOpen() )
-            outReport = leakWindow.close();
-        leakWindow.open( LeakWindowDetail::FullStacks );
+        MemoryLeakSpan& leakSpan = pProfiler->getLeakSpan();
+        if ( leakSpan.isOpen() )
+            outReport = leakSpan.close();
+        leakSpan.open( LeakSpanDetail::FullStacks );
     }
 
     IRHIDevice* ProfilerViewModel::findRHIDevice()

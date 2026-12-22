@@ -9,8 +9,8 @@
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/IGroupChannelMembership.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountBlockList.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Identity/Server/IAccountDirectory.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerConfig.h"
 #include "Game/Framework/Runtime/Online/Server/OnlineServerKit.h"
 #include "Game/Framework/Runtime/Online/Service/Server/OnlineServiceHost.h"
@@ -74,7 +74,7 @@ namespace sw
                 , _server{}
                 , _groupChannels{}
                 , _settings{}
-                , _afterDeleteAccount{ &_service }
+                , _accountDeletionHook{ &_service }
             {
             }
 
@@ -127,7 +127,7 @@ namespace sw
             }
 
             /** @brief 탈퇴한 계정이 보낸 기록과 그 계정이 참여자인 귓속말 채널(참여자 색인)을 지우고, 아직 쓰지 않은 그 계정의 기록을 대기열에서 뺀다(`ChatLogic::deleteAccountWithQueue`). */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return &_afterDeleteAccount; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return &_accountDeletionHook; }
 
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 저장소에 맡긴 채팅 기록 · 접속 상태 조회. */
             int32 getOpenJobCount() const override { return _service.getPendingCount(); }
@@ -142,11 +142,11 @@ namespace sw
             }
 
         private:
-            ChatLogic                                                                                                      _service;
-            ChatService                                                                                                    _server;
-            ChatGroupChannels                                                                                              _groupChannels;
-            ChatLogicDesc                                                                                                  _settings;
-            AfterDeleteAccountMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAfterDeleteAccountVersion> _afterDeleteAccount;
+            ChatLogic                                                                                                        _service;
+            ChatService                                                                                                      _server;
+            ChatGroupChannels                                                                                                _groupChannels;
+            ChatLogicDesc                                                                                                    _settings;
+            AccountDeletionHookMember<ChatLogic, &ChatLogic::deleteAccountWithQueue, ChatLogic::kAccountDeletionHookVersion> _accountDeletionHook;
         };
     } // namespace
 } // namespace sw

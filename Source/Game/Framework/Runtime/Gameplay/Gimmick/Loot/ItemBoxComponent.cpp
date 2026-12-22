@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 
 namespace sw
 {
@@ -43,7 +43,7 @@ namespace sw
     bool ItemBoxComponent::onVolumeActivated( const GameObject& activator )
     {
         // 받을 가방이 없는 몸(발판 · 통 · 탄)은 닿아도 줄 대상이 아니라 조용히 건너뛴다(언리얼 줍기 아이템이 폰만 받는 자리, docs/agents/Gameplay.md 지역 효과 예외).
-        if ( _openBy != ItemBoxOpenBy::Touch || IItemReceiver::findForTarget( activator ) == nullptr )
+        if ( _openBy != ItemBoxOpenBy::Touch || IItemCollector::findForTarget( activator ) == nullptr )
             return false;
         return open( activator ).empty() == false;
     }

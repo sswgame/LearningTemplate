@@ -149,12 +149,12 @@ SW_TEST_CASE( NetSessionTicketLinkTest, LostServerLeavesItsReason, ._timeout = D
     { return server.getConnectedCount() == 1 && client.getConnectedCount() == 1; } ) );
     SW_EXPECT_FALSE( client.getLostReason().has_value() );
 
-    GameShutdownNotice notification;
+    GameShutdownNotification notification;
     notification._reason = GameShutdownReason::Maintenance;
-    server.sendShutdownNotice( notification );
-    GameShutdownNotice received;
+    server.sendShutdownNotification( notification );
+    GameShutdownNotification received;
     SW_REQUIRE_TRUE( waitFor( [&client, &received]()
-    { return client.tryGetShutdownNotice( received ); } ) );
+    { return client.tryGetShutdownNotification( received ); } ) );
     SW_EXPECT_TRUE( received._reason == GameShutdownReason::Maintenance );
     server.disconnectPeers();
     SW_REQUIRE_TRUE( waitFor( [&client]()
@@ -265,7 +265,7 @@ SW_TEST_CASE( NetSessionTicketLinkTest, TicketPortListensOnlyAfterTheAuthenticat
     SW_REQUIRE_TRUE( session.getConnectSecurity().registerAuthenticator( &authenticator ) );
     SW_EXPECT_TRUE( session.startListening() );
     SW_EXPECT_FALSE( session.isListenPending() );
-    SW_EXPECT_FALSE( session.startListening() ); // 두 번 시작하지 않는다
+    SW_EXPECT_FALSE( session.startListening() );                                                                                                            // 두 번 시작하지 않는다
     SW_EXPECT_EQUAL( uint64{ 0 }, test::ReflectedFieldRead::readReference<atomic<uint64>>( session.getConnectSecurity(), "_refusedWhileUnbound" ).load() ); // `PROPERTY( Transient )` 개발 구성 칸
     session.shutdown();
     session.getConnectSecurity().unregisterAuthenticator( &authenticator );

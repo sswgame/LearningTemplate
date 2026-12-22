@@ -112,9 +112,9 @@ namespace sw
                 SW_PROFILE_SCOPE( "GT.Load.sync" );
                 const Stopwatch watch;
                 pOperation->runLoadIfUnclaimed();
-                IAssetLoadObserver* const pLoadObserver = engine::findSubsystem<IAssetLoadObserver>();
-                if ( pLoadObserver != nullptr && placement == ExecutionPlacement::CallingThread )
-                    pLoadObserver->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
+                IAssetLoadListener* const pLoadListener = engine::findSubsystem<IAssetLoadListener>();
+                if ( pLoadListener != nullptr && placement == ExecutionPlacement::CallingThread )
+                    pLoadListener->recordSyncLoad( pOperation->getKindName(), pOperation->getPath(), static_cast<uint64>( watch.getElapsed().toNanoseconds() ) );
                 return;
             }
             pOperation->runLoadIfUnclaimed();

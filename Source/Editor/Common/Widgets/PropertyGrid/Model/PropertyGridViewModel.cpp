@@ -576,12 +576,12 @@ namespace sw::editor
         outState._bHasRows = SW_TRUE;
 
         // 행 메뉴의 즐겨찾기 토글은 대상 자신(컴포넌트나 오브젝트)의 프로퍼티에만 둔다. 중첩 구조체의 필드는 키가 대상 타입이 아니다.
-        const bool                   bFavoriteTarget = hasFavorites() && isTargetInstance( _pInstance );
-        const uint64                 salt            = Hash::compute<HashAlgorithm::Local>( _targetSalt, bFavoritesOnly ? 1u : 0u ); // 즐겨찾기 구역은 본문과 펼침을 나누지 않는다(ImGui id 도 다르다)
-        const PropertyGridRowWindow& window          = params._window;
-        const float32                margin          = ( window._clipMaxY - window._clipMinY ) * PropertyGridViewModelInternal::kOffscreenMarginRatio;
-        float32                      rowY            = window._originY;
-        const auto                   isOnScreen      = [&window, margin]( float32 top, float32 height )
+        const bool                         bFavoriteTarget = hasFavorites() && isTargetInstance( _pInstance );
+        const uint64                       salt            = Hash::compute<HashAlgorithm::Local>( _targetSalt, bFavoritesOnly ? 1u : 0u ); // 즐겨찾기 구역은 본문과 펼침을 나누지 않는다(ImGui id 도 다르다)
+        const PropertyGridRowVisibleRange& window          = params._window;
+        const float32                      margin          = ( window._clipMaxY - window._clipMinY ) * PropertyGridViewModelInternal::kOffscreenMarginRatio;
+        float32                            rowY            = window._originY;
+        const auto                         isOnScreen      = [&window, margin]( float32 top, float32 height )
         { return window._bSkipOffscreen == SW_FALSE || ( top + height >= window._clipMinY - margin && top <= window._clipMaxY + margin ); };
 
         for ( const PropertyGridGroup& group : *pListGroup )

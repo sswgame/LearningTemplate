@@ -79,9 +79,9 @@ namespace sw
         return nullptr;
     }
 
-    LiveShaderBytecodeProvider::LiveShaderBytecodeProvider( bool bDebugCodegen, Duration sessionWindow )
+    LiveShaderBytecodeProvider::LiveShaderBytecodeProvider( bool bDebugCodegen, Duration sessionSpan )
         : _pClaims{ make_unique<ShaderCompileClaims>() }
-        , _sessionWindow{ sessionWindow }
+        , _sessionSpan{ sessionSpan }
         , _sessionMutex{}
         , _pSession{}
         , _sessionAge{}
@@ -96,7 +96,7 @@ namespace sw
 
     bool LiveShaderBytecodeProvider::isSessionUsable( uint64 writeSerial ) const
     {
-        return _pSession != nullptr && _sessionWriteSerial == writeSerial && _sessionAge.getElapsed() < _sessionWindow;
+        return _pSession != nullptr && _sessionWriteSerial == writeSerial && _sessionAge.getElapsed() < _sessionSpan;
     }
 
     shared_ptr<ShaderCompileSession> LiveShaderBytecodeProvider::acquireSession() const

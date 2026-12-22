@@ -1,6 +1,6 @@
 /**
  * @file DerivedKey.h
- * @brief 파생 오브젝트의 안정 열쇠(`DerivedKey`)와 장부 기록 · 몸 상태 형식입니다. 장부는 `DerivedSpawnLedger.h` 다(씬 헤더가 잠금 · 맵을 끌어오지 않게 나눴다).
+ * @brief 파생 오브젝트의 안정 열쇠(`DerivedKey`)와 장부 기록 · 몸 상태 형식입니다. 장부는 `DerivedObjectRegistry.h` 다(씬 헤더가 잠금 · 맵을 끌어오지 않게 나눴다).
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"

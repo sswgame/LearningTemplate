@@ -11,8 +11,10 @@
 #include "Engine/Network/NetSessionSubsystem.h"
 #include "Engine/Serialization/Compose/AssetComposition.h"
 
+#include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
 #include "Game/Framework/Runtime/Base/Flow/IGame.h"
 #include "Game/Framework/Runtime/Base/GameData/GameSettings.h"
+#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 #include "Game/Framework/Runtime/Base/Save/LocalStoreSubsystem.h"
 #include "Game/Framework/Runtime/Base/Save/SaveGameSubsystem.h"
 #include "Game/Framework/Runtime/Base/Subsystem/GameSubsystems.h"
@@ -20,8 +22,6 @@
 
 #include "Framework/TestCaseRegistration.h"
 #include "Unit/Game/Framework/Runtime/Base/Save/Local/ImmediateLocalStore.h"
-#include "Game/Framework/Runtime/Base/Flow/IContentConfiguration.h"
-#include "Game/Framework/Runtime/Base/Save/Local/MemoryLocalStoreBackend.h"
 
 SW_TEST_FILE_BEGIN( TestGameInstance )
 
@@ -131,10 +131,10 @@ namespace
     };
 
     /** @brief 개발 부분이 불린 차례를 적습니다. */
-    class RecordingDevPart final : public sw::IGameDevPart
+    class RecordingDevSubsystem final : public sw::IGameDevSubsystem
     {
     public:
-        explicit RecordingDevPart( sw::vector<sw::string>& order )
+        explicit RecordingDevSubsystem( sw::vector<sw::string>& order )
             : _order{ order }
         {
         }
@@ -144,14 +144,14 @@ namespace
         sw::vector<sw::string>& _order;
     };
 
-    class RecordingDevPartFactory final : public sw::IGameDevPartFactory
+    class RecordingDevSubsystemFactory final : public sw::IGameDevSubsystemFactory
     {
     public:
-        explicit RecordingDevPartFactory( sw::vector<sw::string>& order )
+        explicit RecordingDevSubsystemFactory( sw::vector<sw::string>& order )
             : _order{ order }
         {
         }
-        [[nodiscard]] sw::unique_ptr<sw::IGameDevPart> createDevPart() override { return sw::make_unique<RecordingDevPart>( _order ); }
+        [[nodiscard]] sw::unique_ptr<sw::IGameDevSubsystem> createDevSubsystem() override { return sw::make_unique<RecordingDevSubsystem>( _order ); }
 
     private:
         sw::vector<sw::string>& _order;
@@ -354,12 +354,12 @@ SW_TEST_CASE( GameInstanceTest, NetSessionRefusesLocalRestoreAndClientSaves )
 /** @brief [GameInstanceTest] 프레임 순서 계약 — 끝난 세이브 요청의 완료가 파생 프레임 훅보다 먼저, 개발 부분은 파생 훅 뒤다(`GameInstance::update`) */
 SW_TEST_CASE( GameInstanceTest, UpdateOrder )
 {
-    vector<string>          order;
-    RecordingDevPartFactory devFactory{ order };
-    GameTimeScaleSubsystem  timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
+    vector<string>               order;
+    RecordingDevSubsystemFactory devFactory{ order };
+    GameTimeScaleSubsystem       timeScale; // 프레임의 실제 경과는 엔진이 적는다 — 프레임 없이 부르는 테스트는 제 것을 적는다
     timeScale.setUnscaledDeltaTime( RealSeconds{ 1.0f / 60.0f } );
     SubsystemCollection testScope;
-    SW_REQUIRE_TRUE( testScope.registerBorrowed<IGameDevPartFactory>( &devFactory ) );
+    SW_REQUIRE_TRUE( testScope.registerBorrowed<IGameDevSubsystemFactory>( &devFactory ) );
     SW_REQUIRE_TRUE( testScope.registerBorrowed( &timeScale ) );
     const game::ScopedGameScope scoped{ testScope };
     MemoryLocalStoreBackend     database;

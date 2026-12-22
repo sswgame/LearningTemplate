@@ -72,9 +72,9 @@ namespace
         settings._maxConcurrentPasswordHashes = 2;
         settings._maxQueuedPasswordHashes     = 64;
         settings._loginNonceLifetime          = Duration::fromMilliseconds( 60000 ); // 키트 설정의 필수 칸 — 없으면 initialize 가 범위 오류로 거절한다
-        settings._attemptBurst                = 20; // 클라이언트가 모두 127.0.0.1 이라 한 주소 창을 나눈다. 창은 10 번 · 20 초다
+        settings._attemptBurst                = 20;                                  // 클라이언트가 모두 127.0.0.1 이라 한 주소 창을 나눈다. 창은 10 번 · 20 초다
         settings._sharedAttemptLimit          = 1000;
-        settings._sharedAttemptWindow         = Duration::fromSeconds( 60 );
+        settings._sharedAttemptSpan           = Duration::fromSeconds( 60 );
         return settings;
     }
 

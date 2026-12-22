@@ -4,7 +4,7 @@
  * @details - 프로토콜 표(`OnlineProtocolService`)로 선다. 요청이 들어오는 경로는 둘이다. 호스트(`handleCall`)는 호스트가 인증, 도배 제한, 스키마 해시 비교를 이미 마친 요청을 넘긴다. `submitCall` 은 같은 프로세스의 서버 코드와 테스트가 쓴다. 둘 다 같은 작업으로 이어진다.
  *          - 저장소 완료는 호스트(`OnlineServiceHost::update`)가 서비스 틱 전에 회수한다. 호스트 없이 쓰면 호출하는 쪽이 `ServiceStore::pollCompletions` 를 부른 뒤 `tick` 을 부른다.
  *          - 구매에는 멱등 키가 필수이다. 분개 키는 `acct.<계정>/<키>` 이다. 영수증은 레지스트리에 맡기고, `tick` 이 결과를 회수해 지급 작업을 맡긴다.
- *          - 영수증 지급 요청은 레지스트리에 맡기기 전에 계정마다 서버 전체 창(`econ/rcpt/<계정>`, `_receiptRedeemLimit` / `_receiptRedeemWindow`)으로 센다. 넘으면 `kRateLimited` 와 거절 감사 줄(`economy.redeem.denied`),
+ *          - 영수증 지급 요청은 레지스트리에 맡기기 전에 계정마다 서버 전체 창(`econ/rcpt/<계정>`, `_receiptRedeemLimit` / `_receiptRedeemSpan`)으로 센다. 넘으면 `kRateLimited` 와 거절 감사 줄(`economy.redeem.denied`),
  *            캐시가 세지 못하면 `kUnavailable` 이다. 요청마다 스토어 검증 HTTP 가 나가므로 한 계정의 연타가 스토어 쿼터를 비우지 못하게 한다.
  *          - 원격 설정 `feature.shop_enabled`(기본값은 켬)가 꺼지면 구매와 지급은 `kFeatureDisabled` 로 끝나고 조회는 된다. Shipping 빌드는 개발 전용 영수증 제공자를 거절한다.
  *          - 환불 알림은 `update` 가 레지스트리에서 거두어 회수 작업(`EconomyStoreLogic::revokeRefund`)을 맡긴다. 응답이 없고 결과는 지표 `economy_refund_total{result}` 이다.
@@ -12,7 +12,7 @@
  *          - 지급 뒤 스토어에 알려야 하는 영수증(구글의 구매 확인)은 지급 분개와 한 트랜잭션으로 `econ_delivery` 레코드를 쓰고, 커밋된 뒤에 제공자에 맡긴다. 끝나면 레코드를 지우고,
  *            닿지 못했거나 서버가 죽었으면 `_deliveryScanInterval` 마다(기동 직후 포함) 남은 레코드를 읽어 다시 보낸다. 기한이 `_deliveryAlarmMargin` 안으로 오면 오류 로그를 한 번 남긴다.
  *          - 영수증 구매자를 외부 로그인으로 묶는 제공자가 있는데 계정 연동 포트(`IAccountExternalLinks`)가 없으면 `initialize` 가 실패한다 — 묶지 않은 채로 뜨지 않는다.
- *          - 청약철회(`WithdrawPurchase`)는 설정의 기한(`_withdrawalWindow`, 기본 7일) 안에 쓰지 않은 만큼 회수한다.
+ *          - 청약철회(`WithdrawPurchase`)는 설정의 기한(`_withdrawalSpan`, 기본 7일) 안에 쓰지 않은 만큼 회수한다.
  *          - 원장 보존 검사(`LedgerAuditReport`)는 예약 작업 `ledger.audit`(매일 `_auditMinuteOfDay`)으로 서버 하나가 돌린다. 자산마다 발행, 소각, 보유 총량을
  *            지표 `economy_issued_total{asset}` · `economy_burned_total{asset}` · `economy_held_total{asset}` 로 내고, 맞지 않으면 오류 로그와 `economy_ledger_imbalance{asset}` 이다.
  *          - `shutdown` 은 영수증 레지스트리를 먼저 내려 날아가던 검증을 Retry 로 끝내고, 맡긴 작업이 모두 끝날 때까지 저장소를 회수한다(상한 5초). 저장소를 종료하기 전에 부른다.
@@ -196,7 +196,7 @@ namespace sw
         [[nodiscard]] bool initialize( ServiceStore& store, const EconomyServiceDesc& settings );
         void               shutdown();
         /**
-         * @brief 영수증 지급 요청 창(`_receiptRedeemLimit` / `_receiptRedeemWindow`)을 세는 캐시를 붙입니다. 호스트가 선 뒤(키트 `start`)에 부른다. @p router 는 빌려 쓴다.
+         * @brief 영수증 지급 요청 창(`_receiptRedeemLimit` / `_receiptRedeemSpan`)을 세는 캐시를 붙입니다. 호스트가 선 뒤(키트 `start`)에 부른다. @p router 는 빌려 쓴다.
          * @details 붙이지 않으면 창을 세지 못해 모든 지급 요청이 `kUnavailable` 이다(fail-closed).
          */
         void attachCache( CacheStoreRouter& router ) { _receiptWindow.initialize( router ); }

@@ -5,7 +5,7 @@
 #include "Core/Hash/Hash.h"
 
 #include "Game/Framework/Kits/Feature/Online/Account/Server/LoginStoreLogic.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IAfterDeleteAccount.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IAccountDeletionHook.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/ServiceKeyUtil.h"
@@ -24,14 +24,14 @@ namespace
     constexpr UnixMilliseconds kNow{ 1700000000000ll };
 
     /** @brief 탈퇴 뒤 키트 훅의 가짜입니다. 처음 @p _conflictCount 번은 Conflict(덜 지움)를 내고 그 뒤 Ok 이며, 받은 계정을 적습니다. 판은 @p _version 입니다. */
-    class FakeAfterDeleteAccount final : public IAfterDeleteAccount
+    class FakeAccountDeletionHook final : public IAccountDeletionHook
     {
     public:
         mutable vector<AccountID> _listAccountID{};
         mutable int32             _conflictCount{ 1 };
-        uint32                    _version{ IAfterDeleteAccount::kFirstVersion };
+        uint32                    _version{ IAccountDeletionHook::kFirstVersion };
 
-        ServiceStoreResult afterDeleteAccount( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
+        ServiceStoreResult accountDeletionHook( IServiceStoreConnection& /*connection*/, AccountID accountID, UnixMilliseconds /*now*/ ) const override
         {
             _listAccountID.push_back( accountID );
             if ( _conflictCount > 0 )
@@ -45,13 +45,13 @@ namespace
     };
 
     /** @brief 판이 오른 훅이 다 돌 때까지 다시 돌기를 거듭 부르고 부른 수를 돌려줍니다. 끝나지 않으면 @p maxCallCount 에서 멈춘다. */
-    int32 replayUntilDone( MemoryServiceDatabase& database, const vector<AfterDeleteAccountEntry>& listEntry, int32 maxCount, int32 maxCallCount )
+    int32 replayUntilDone( MemoryServiceDatabase& database, const vector<AccountDeletionHookEntry>& listEntry, int32 maxCount, int32 maxCallCount )
     {
         int32 callCount = 0;
         bool  bDone     = false;
         while ( bDone == false && callCount < maxCallCount )
         {
-            const ServiceStoreResult replayed = LoginStoreLogic::replayAfterDeleteAccount( database, listEntry, maxCount, Duration::zero(), kNow, bDone );
+            const ServiceStoreResult replayed = LoginStoreLogic::replayAccountDeletionHook( database, listEntry, maxCount, Duration::zero(), kNow, bDone );
             ++callCount;
             SW_EXPECT_TRUE( replayed == ServiceStoreResult::Ok );
             if ( replayed != ServiceStoreResult::Ok )
@@ -91,7 +91,7 @@ namespace
         /** @brief 해시 줄이 하는 일(새 솔트 · 설정 매개변수로 해시)을 흉내 냅니다. */
         PasswordHashRecord prepare( string_view password )
         {
-            PasswordHashRecord prepared;
+            PasswordHashRecord  prepared;
             PasswordHashParams& input = prepared._hashParams;
             input._params             = settings._passwordHashParams;
             SW_EXPECT_TRUE( crypto.fillRandom( input._arrSalt, LoginConstant::kSaltSize ) );
@@ -338,9 +338,9 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionWaitsForGraceAndCanBeCancelled )
         SW_EXPECT_TRUE( logic.validateSession( grant._token, kNow + Duration::fromMilliseconds( 1 ), identity ) != LoginResult::Ok ); // 예약이 세션을 끊었다
     }
 
-    FakeAfterDeleteAccount                hook;
-    const vector<AfterDeleteAccountEntry> listHook{
-        AfterDeleteAccountEntry{ &hook, "fake" }
+    FakeAccountDeletionHook                hook;
+    const vector<AccountDeletionHookEntry> listHook{
+        AccountDeletionHookEntry{ &hook, "fake" }
     };
     LoginGrant ivanGrant;
     SW_REQUIRE_TRUE( fixture.login( "Ivan_11", "correct horse", ivanGrant, kNow + Duration::fromMilliseconds( 1000 ) ) == LoginResult::Ok ); // 유예 안이면 들어온다
@@ -413,7 +413,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionAfterSaltChangeAsksForANewHash )
     const LoginServiceResult read = logic.readSessionChallenge( grant._token, kNow, challenge );
     SW_REQUIRE_TRUE( read == LoginResult::Ok );
     SW_REQUIRE_TRUE( challenge._bKnownAccount == SW_TRUE );
-    PasswordHashResult hashResult = fixture.hashChallenge( challenge, "correct horse" );
+    PasswordHashResult hashResult     = fixture.hashChallenge( challenge, "correct horse" );
     challenge._hashParams._arrSalt[0] = static_cast<uint8>( ~challenge._hashParams._arrSalt[0] ); // 읽은 뒤 계정의 솔트가 바뀐 셈이다
     UnixMilliseconds due{ 0 };
     bool             bHashStale = false;
@@ -497,7 +497,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionChallengeNeedsALiveSession )
 SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
 {
     SW_EXPECT_LOG( "LoginStoreLogic.AccountDeletionKeyMalformed" );
-    SW_EXPECT_LOG( "LoginStoreLogic.AfterDeleteKeyMalformed" );
+    SW_EXPECT_LOG( "LoginStoreLogic.AccountDeletionKeyMalformed" );
     Fixture fixture;
     SW_REQUIRE_TRUE( fixture.registerAccount( "Kim_13", "correct horse" ) == LoginResult::Ok );
     LoginGrant grant;
@@ -513,10 +513,10 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
     stuck.put( ServiceIndexTable{ "account_after_delete" }, "-malformed" );
     SW_REQUIRE_TRUE( fixture.database.commit( stuck ) == ServiceStoreResult::Ok );
 
-    FakeAfterDeleteAccount hook;
+    FakeAccountDeletionHook hook;
     hook._conflictCount = 0;
-    const vector<AfterDeleteAccountEntry> listHook{
-        AfterDeleteAccountEntry{ &hook, "fake" }
+    const vector<AccountDeletionHookEntry> listHook{
+        AccountDeletionHookEntry{ &hook, "fake" }
     };
     LoginStoreResult result;
     LoginStoreLogic  logic( fixture.database, fixture.crypto, fixture.settings, fixture.ticketAuthority, result );
@@ -531,7 +531,7 @@ SW_TEST_CASE( LoginStoreLogicTest, DeletionQueuesSkipStuckHeadEntries )
  * @details 상한 1 로 나눠도 끝까지 가고, 끝 표지 뒤 다시 돌려도 부르지 않는다. 훅이 Conflict 면 그 쪽 진행을 적지 않아 다음 호출이 같은 계정부터 다시 부른다.
  *          판을 또 올리면 처음부터 한 번 더 돈다. 변이: 진행에 커서를 적지 않으면 상한 1 에서 첫 계정만 거듭 불러 끝나지 않고, 판을 보지 않으면 판 1 훅도 불린다.
  */
-SW_TEST_CASE( LoginStoreLogicTest, RaisedAfterDeleteHookRunsAgainForDeletedAccounts )
+SW_TEST_CASE( LoginStoreLogicTest, RaisedDeletionHookRunsAgainForDeletedAccounts )
 {
     Fixture             fixture;
     constexpr AccountID kDeletedLow  = 0x11;
@@ -550,17 +550,17 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedAfterDeleteHookRunsAgainForDeletedAccou
         SW_REQUIRE_TRUE( fixture.requestDeletion( grant._token, "correct horse", due ) == LoginResult::Ok );
     }
 
-    FakeAfterDeleteAccount raised; // 처음 부른 계정에 Conflict 를 낸다
-    raised._version = IAfterDeleteAccount::kFirstVersion + 1;
-    FakeAfterDeleteAccount unchanged;
+    FakeAccountDeletionHook raised; // 처음 부른 계정에 Conflict 를 낸다
+    raised._version = IAccountDeletionHook::kFirstVersion + 1;
+    FakeAccountDeletionHook unchanged;
     unchanged._conflictCount = 0;
-    const vector<AfterDeleteAccountEntry> listEntry{
-        AfterDeleteAccountEntry{&unchanged, "unchanged"},
-        AfterDeleteAccountEntry{   &raised,    "raised"}
+    const vector<AccountDeletionHookEntry> listEntry{
+        AccountDeletionHookEntry{&unchanged, "unchanged"},
+        AccountDeletionHookEntry{   &raised,    "raised"}
     };
 
     bool bDone = true;
-    SW_EXPECT_TRUE( LoginStoreLogic::replayAfterDeleteAccount( fixture.database, listEntry, 1, Duration::zero(), kNow, bDone ) == ServiceStoreResult::Conflict );
+    SW_EXPECT_TRUE( LoginStoreLogic::replayAccountDeletionHook( fixture.database, listEntry, 1, Duration::zero(), kNow, bDone ) == ServiceStoreResult::Conflict );
     SW_EXPECT_FALSE( bDone );
     SW_EXPECT_EQUAL( 3, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 계정 둘과 끝 확인
     SW_REQUIRE_EQUAL( size_t{ 3 }, raised._listAccountID.size() );
@@ -572,7 +572,7 @@ SW_TEST_CASE( LoginStoreLogicTest, RaisedAfterDeleteHookRunsAgainForDeletedAccou
     SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, listEntry, 1, 8 ) ); // 끝 표지가 섰다 — 읽기만 한다
     SW_EXPECT_EQUAL( size_t{ 3 }, raised._listAccountID.size() );
 
-    raised._version = IAfterDeleteAccount::kFirstVersion + 2;
+    raised._version = IAccountDeletionHook::kFirstVersion + 2;
     SW_EXPECT_EQUAL( 1, replayUntilDone( fixture.database, listEntry, 8, 8 ) ); // 쪽 하나에 둘이 다 든다
     SW_EXPECT_EQUAL( size_t{ 5 }, raised._listAccountID.size() );
     SW_EXPECT_TRUE( unchanged._listAccountID.empty() );

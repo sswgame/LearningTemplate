@@ -140,14 +140,14 @@ namespace sw
             return ActionResult::Failed;
         }
         const ActionResult         result    = _pEntry->_function( context, _params.get() );
-        IActionCallObserver* const pObserver = engine::findSubsystem<IActionCallObserver>();
-        if ( pObserver != nullptr )
-            pObserver->onActionCalled( *_pEntry, context, result );
+        IActionCallListener* const pListener = engine::findSubsystem<IActionCallListener>();
+        if ( pListener != nullptr )
+            pListener->onActionCalled( *_pEntry, context, result );
         return result;
     }
 } // namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_SLOT( IActionCallObserver );
+    SW_ENGINE_SUBSYSTEM_SLOT( IActionCallListener );
 } // namespace sw

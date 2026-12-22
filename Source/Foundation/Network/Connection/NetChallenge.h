@@ -2,7 +2,7 @@
  * @file NetChallenge.h
  * @brief 연결 핸드셰이크의 상태 없는 챌린지 값과 솔트를 만듭니다.
  * @details 서버는 연결 요청에 슬롯을 잡지 않고 챌린지 값만 돌려준다. 값은 비밀 키, 주소, 클라이언트 솔트, 시간 윈도우를 섞어 만들고,
- *          그 값을 되돌려 주는 응답이 값을 만든 윈도우나 그다음 윈도우 안(`kWindow` 의 1~2배)에 와야 유효하다.
+ *          그 값을 되돌려 주는 응답이 값을 만든 윈도우나 그다음 윈도우 안(`kTimeStep` 의 1~2배)에 와야 유효하다.
  *          값은 128 비트 키의 SipHash-2-4(키 있는 PRF, `SecureUtil::sipHash24`)이고, 솔트도 다른 키의 SipHash 이고, 두 키 모두 운영체제 난수에서 뽑는다(솔트는 선에 실린다).
  *          위조한 주소로 슬롯을 채우는 공격을 막는다. 64 비트 값이라 긴 메시지 인증에는 쓰지 않는다.
  *
@@ -26,7 +26,7 @@ namespace sw
     class SW_API NetChallenge
     {
     public:
-        static constexpr Duration kWindow = Duration::fromSeconds( 5 ); ///< 챌린지 값의 시간 윈도우. 값을 만든 윈도우와 그다음 윈도우 동안 유효하다.
+        static constexpr Duration kTimeStep = Duration::fromSeconds( 5 ); ///< 챌린지 값의 시간 윈도우. 값을 만든 윈도우와 그다음 윈도우 동안 유효하다.
 
         NetChallenge();
 
@@ -43,11 +43,11 @@ namespace sw
         /** @brief @p token 이 이번 윈도우나 바로 앞 윈도우에서 만든 값인지 봅니다. */
         [[nodiscard]] bool isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, MonotonicNanoseconds now ) const;
 
-        /** @brief @p now 가 속한 윈도우 번호입니다(`kWindow` 로 내림 나눗셈). */
-        static int64 computeWindow( MonotonicNanoseconds now );
+        /** @brief @p now 가 속한 윈도우 번호입니다(`kTimeStep` 로 내림 나눗셈). */
+        static int64 computeTimeStep( MonotonicNanoseconds now );
 
     private:
-        uint64 makeTokenForWindow( const NetAddress& address, uint64 clientSalt, int64 window ) const;
+        uint64 makeTokenForTimeStep( const NetAddress& address, uint64 clientSalt, int64 window ) const;
 
     private:
         SipHashKey _saltKey;   ///< 솔트 PRF 의 비밀 키. 솔트는 (키, 순번) 의 SipHash 라 받은 솔트에서 다음 솔트를 맞힐 수 없다

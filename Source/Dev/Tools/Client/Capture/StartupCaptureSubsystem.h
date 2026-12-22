@@ -2,7 +2,7 @@
  * @file StartupCaptureSubsystem.h
  * @brief 시작 인자 사진(`-gv_screenshot` 과 그 짝들)을 찍고, `-gv_screenshotQuit` 이면 요청한 사진(게임 뷰 · 에디터 UI)을 모두 찍은 뒤 앱을 끝내는 개발 서브시스템입니다.
  * @details 예전에는 렌더 스레드 · 엔진 루프 · 렌더 패킷이 이 개발 기능의 칸(대기 프레임 수 · 자리 잡음 판정 · 종료 장부)을 들고 있었다 — 배포본에도 실렸다.
- *          지금은 개발 도구 클라이언트(`DevToolsClient`)가 기동 확장으로 세우고 프레임 끝 훅에서 돌린다. 사진은 런타임의 실행 중 요청 창구(`ScreenshotRequestQueueSubsystem::requestScreenshot`,
+ *          지금은 개발 도구 클라이언트(`DevToolsClientSubsystem`)가 기동 확장으로 세우고 프레임 끝 훅에서 돌린다. 사진은 런타임의 실행 중 요청 창구(`ScreenshotRequestQueueSubsystem::requestScreenshot`,
  *          개발 명령 screenshot · 에디터 버튼과 같은 길)로 한 장씩 맡긴다. 언리얼 자동화 스크린샷(`-AutomationScreenshot`)이 개발 모듈에 있는 것과 같은 자리다.
  */
 #pragma once

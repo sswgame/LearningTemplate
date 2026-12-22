@@ -101,7 +101,7 @@ namespace sw
         , _pAppearanceWatcher{}
         , _pAutosave{}
         , _pGameFeatureScope{}
-        , _pDevPart{}
+        , _pDevSubsystem{}
         , _loadedAudioEvents{}
         , _listBoundCatalog{}
         , _listFollowedService{}
@@ -306,8 +306,8 @@ namespace sw
             return false;
         startFirstScene();
         // 개발 전용 부분은 게임이 다 선 뒤에 붙는다(게임 `Dev/` 의 공장 — 배포 구성에는 없다).
-        if ( IGameDevPartFactory* const pDevFactory = game::findSubsystem<IGameDevPartFactory>() )
-            _pDevPart = pDevFactory->createDevPart();
+        if ( IGameDevSubsystemFactory* const pDevFactory = game::findSubsystem<IGameDevSubsystemFactory>() )
+            _pDevSubsystem = pDevFactory->createDevSubsystem();
         return true;
     }
 
@@ -328,7 +328,7 @@ namespace sw
         _clientSessionOpening.reset();
         _preSessionSave.clear();
         getSubsystem<GameSceneSubsystem>().unregisterSessionCommands(); // 걸지 않았으면(창이 없는 호스트 · 타이틀 씬 없음 · 되감기) 빈 구독이다
-        _pDevPart.reset();                                              // 게임이 세운 것을 보던 부분이라 파생보다 먼저 진다(남길 기록은 소멸자가 쓴다)
+        _pDevSubsystem.reset();                                         // 게임이 세운 것을 보던 부분이라 파생보다 먼저 진다(남길 기록은 소멸자가 쓴다)
         if ( _bDerivedEntered == SW_TRUE )
             onShutdown();
         _bDerivedEntered = SW_FALSE;
@@ -500,7 +500,7 @@ namespace sw
                 SW_LOG_ERROR_ID( "GameInstance.AppearanceDataReport", "Appearance data has %# issues (logged above)", static_cast<uint64>( issues.getIssues().size() ) );
                 return false;
             }
-            // 고친 외형 파일을 실행 중에 다시 읽는다. 감시 창구(`IContentFolderWatch`)는 개발 도구가 건다 — 배포 · 팩 데이터(디스크 폴더 없음)는 감시자를 들지 않는다(까닭은 감시자가 알린다).
+            // 고친 외형 파일을 실행 중에 다시 읽는다. 감시 창구(`IDirectoryWatcher`)는 개발 도구가 건다 — 배포 · 팩 데이터(디스크 폴더 없음)는 감시자를 들지 않는다(까닭은 감시자가 알린다).
             unique_ptr<AppearanceDataWatcher> pWatcher = make_unique<AppearanceDataWatcher>();
             if ( pWatcher->initialize( folder ) )
                 _pAppearanceWatcher = std::move( pWatcher );
@@ -564,10 +564,10 @@ namespace sw
             SW_PROFILE_SCOPE( "GT.Game.update.game" );
             onUpdate( deltaTime );
         }
-        if ( _pDevPart != nullptr )
+        if ( _pDevSubsystem != nullptr )
         {
             SW_PROFILE_SCOPE( "GT.Game.update.dev" );
-            _pDevPart->update( deltaTime );
+            _pDevSubsystem->update( deltaTime );
         }
         if ( _pAutosave != nullptr )
         {

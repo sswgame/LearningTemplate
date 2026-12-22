@@ -6,7 +6,7 @@
 #include "Engine/Asset/Cache/SharedAssetRef.h"
 #include "Engine/Server/IServerService.h"
 
-#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSender.h"
+#include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchBackfillSink.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchModeCatalog.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchQueueLogic.h"
 #include "Game/Framework/Kits/Feature/Online/Matchmaking/Server/MatchServerAgent.h"
@@ -73,7 +73,7 @@ namespace sw
                 _agent.initialize( context._serverDescriptor._serverID, context._serverDescriptor._capacity, kitConfig._agent );
                 _backfill.initialize( &_queue, &_agent, context._serverDescriptor ); // 채운 사람이 접속할 곳은 디렉터리에 올린 이 서버의 설명이다
                 return exposeInterface<IConnectAdmission>( context, entry, _agent ).and_then( [&]
-                { return exposeInterface<IMatchBackfillSender>( context, entry, _backfill ); } );
+                { return exposeInterface<IMatchBackfillSink>( context, entry, _backfill ); } );
             }
 
             expected<void> start( OnlineServerKitContext& context, const Dependencies& interfaces, const UnorderedDependencies& ) override
@@ -108,14 +108,14 @@ namespace sw
             /** @brief 종료 드레인이 기다릴 진행 중인 일 — 큐에 선 이 서버의 티켓과 파티 · 로비 갱신. */
             int32 getOpenJobCount() const override { return _queue.getLocalTicketCount() + _partyLobby.getPendingCount(); }
 
-            void beginShutdown( const ServerShutdownNotice& notification ) override
+            void beginShutdown( const ServerShutdownNotification& notification ) override
             {
-                // 새 일을 막는 길은 없고(클라이언트는 `kShutdownNotice` 로 먼저 사유를 받는다) 드레인이 끝나기를 기다리는 일의 수만 남긴다 — 운영자가 왜 오래 걸리는지 로그로 본다.
+                // 새 일을 막는 길은 없고(클라이언트는 `kShutdownNotification` 로 먼저 사유를 받는다) 드레인이 끝나기를 기다리는 일의 수만 남긴다 — 운영자가 왜 오래 걸리는지 로그로 본다.
                 SW_LOG_INFO_ID( "MatchmakingOnlineServerKit.MatchmakingKitShutdownDrain", "Matchmaking kit: shutdown drain starts with %# open job(s), grace %# s", getOpenJobCount(), notification._graceSeconds );
             }
 
             /** @brief 매칭 대기열은 캐시 층에만 있고 영속 표가 없다 — 지운 계정은 세션이 끊겨 대기열에서 빠진다. */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override { return nullptr; }
+            const IAccountDeletionHook* getAccountDeletionHook() const override { return nullptr; }
 
             void stop() override
             {
@@ -134,7 +134,7 @@ namespace sw
             MatchQueueLogic                  _queue;
             MatchmakingService               _server;
             MatchServerAgent                 _agent;    ///< `gameServer` 일 때만 쓴다 — 배정받은 계정 목록(접속 인증기가 네트워크 스레드에서 묻는다)
-            MatchBackfillSender              _backfill; ///< `gameServer` 일 때만 건다 — 경기 중 빈 슬롯을 맡기는 입구
+            MatchBackfillSink                _backfill; ///< `gameServer` 일 때만 건다 — 경기 중 빈 슬롯을 맡기는 입구
             MatchmakingKitConfig             _settings; ///< `initialize` 가 읽어 `start` 가 서비스에 넘긴다
         };
     } // namespace

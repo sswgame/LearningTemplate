@@ -86,7 +86,7 @@ namespace sw
         void applyViewModelToScreen();
 
         /** @struct ViewModelWatch @brief 걸린 뷰모델이 먼저 지워지는지 봅니다(컴포넌트는 리플렉션 클래스라 기반을 더하지 않고 멤버로 둔다). */
-        struct ViewModelWatch final : public IUIViewModelObserver
+        struct ViewModelWatch final : public IUIViewModelListener
         {
             HUDControllerComponent* _pOwner{ nullptr };
             void                    onViewModelDestroyed( UIViewModel& viewModel ) override;

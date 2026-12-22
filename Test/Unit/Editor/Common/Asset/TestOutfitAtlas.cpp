@@ -107,7 +107,7 @@ SW_TEST_CASE( OutfitAtlasTest, HooksGroupPartsAndRemapUV )
     torso._width  = 128;
     torso._height = 64;
     listRect.push_back( torso );
-    const OutfitAtlasHooks hooks( hashed_string( "Outfit" ), 256, listRect );
+    const OutfitAtlasMergeHook hooks( hashed_string( "Outfit" ), 256, listRect );
 
     MeshMergeSource inAtlas;
     inAtlas._name = hashed_string( "Torso" );

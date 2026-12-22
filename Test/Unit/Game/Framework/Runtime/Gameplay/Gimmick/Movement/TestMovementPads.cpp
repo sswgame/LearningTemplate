@@ -1,4 +1,4 @@
-// MovementPadTest: 발사 동작 볼륨(`movement.launch`)이 겹친 동적 강체를 쏘는지(실제 2D 물리, Box2D), 부스트 동작 볼륨(`movement.boost`)이 부스트 계약(IBoostReceiver: 탈것 · 테스트 받는 쪽)에 부스트를 거는지 본다(nogpu).
+// MovementPadTest: 발사 동작 볼륨(`movement.launch`)이 겹친 동적 강체를 쏘는지(실제 2D 물리, Box2D), 부스트 동작 볼륨(`movement.boost`)이 부스트 계약(IBoostable: 탈것 · 테스트 받는 쪽)에 부스트를 거는지 본다(nogpu).
 #include "pch.h"
 
 #include "Core/Base/Macros.h"
@@ -11,7 +11,7 @@
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 
 #include "Game/Framework/Runtime/Base/Trigger/TriggerComponent.h"
-#include "Game/Framework/Runtime/Character/Movement/IBoostReceiver.h"
+#include "Game/Framework/Runtime/Character/Movement/IBoostable.h"
 #include "Game/Framework/Runtime/Gameplay/Vehicle/KinematicVehicleComponent.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
@@ -22,14 +22,14 @@ namespace sw
 {
     /** @brief 받은 부스트 시간을 남기고, `_bAccept` 가 꺼져 있으면 거절합니다. */
     REFLECT( HideInMenu )
-    struct BoostReceiverTestComponent : public Component
+    struct BoostableTestComponent : public Component
     {
         REFLECT_BODY();
 
-        Duration                                      _lastDuration{};
-        uint8                                         _bAccept{ SW_TRUE };
-        PROPERTY( Interface = IBoostReceiver )
-        BoostReceiverPort<BoostReceiverTestComponent> _boostReceiverPort{ *this };
+        Duration _lastDuration{};
+        uint8    _bAccept{ SW_TRUE };
+        PROPERTY( Interface = IBoostable )
+        BoostReceiverPort<BoostableTestComponent> _boostReceiverPort{ *this };
 
         /** @brief 시간을 남기고 `_bAccept` 로 받을지 정합니다(포트가 넘긴다). */
         [[nodiscard]] bool receiveBoost( Duration duration )
@@ -119,15 +119,15 @@ SW_TEST_CASE( MovementPadTest, BoostPadStartsVehicleBoost )
 }
 
 /**
- * @brief [MovementPadTest] 부스트 패드는 계약(`IBoostReceiver`)만 본다 — 테스트 받는 쪽도 패드 시간을 받고, 거절하면 세지 않고 경고를 남긴다
+ * @brief [MovementPadTest] 부스트 패드는 계약(`IBoostable`)만 본다 — 테스트 받는 쪽도 패드 시간을 받고, 거절하면 세지 않고 경고를 남긴다
  */
 SW_TEST_CASE( MovementPadTest, BoostPadUsesTheBoostContract )
 {
     SW_EXPECT_LOG( "MovementActions.BoostRefused" );
-    GameObjectManager           manager;
-    TriggerComponent*           pPad      = TestMovementPadsInternal::addPad( *manager.createGameObject( hashed_string( "Pad" ) ), "movement.boost" );
-    GameObject*                 pSled     = manager.createGameObject( hashed_string( "Sled" ) );
-    BoostReceiverTestComponent* pReceiver = pSled->addComponent<BoostReceiverTestComponent>();
+    GameObjectManager       manager;
+    TriggerComponent*       pPad      = TestMovementPadsInternal::addPad( *manager.createGameObject( hashed_string( "Pad" ) ), "movement.boost" );
+    GameObject*             pSled     = manager.createGameObject( hashed_string( "Sled" ) );
+    BoostableTestComponent* pReceiver = pSled->addComponent<BoostableTestComponent>();
     SW_REQUIRE_NOT_NULL( pPad );
     SW_REQUIRE_NOT_NULL( pReceiver );
 

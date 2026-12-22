@@ -137,6 +137,6 @@ namespace sw
         PROPERTY( Transient )
         float32 _arrPitchPeak[2]; ///< [지난 창, 지금 창] 앞뒤 기울기 크기 최댓값
         PROPERTY( Transient )
-        Countdown _peakWindow; ///< 지금 창이 끝날 때까지 남은 시간
+        Countdown _peakSpan; ///< 지금 창이 끝날 때까지 남은 시간
     };
 } // namespace sw

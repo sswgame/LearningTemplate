@@ -4,11 +4,11 @@
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# ModuleManager — 게임 호스트 루프(GameHostLoop) · 정적 적재기 · HostLaunch. 아래 층이 보는 창구(`IGameModuleLoader` · `IHostDevLayer` · `IHostModule` 등)는 Engine
+# ModuleManager — 게임 호스트 루프(GameHostLoop) · 정적 적재기 · HostLaunch. 아래 층이 보는 창구(`IGameModuleLoader` · `IDevToolsModule` · `IHostModule` 등)는 Engine
 # (`Engine/Base/Module` · `Engine/Module`)에 있다. 플레이어 실행 파일(App)과 전용 서버(Server)가 같이 링크한다. include 경로는 `Host/ModuleManager/...` 다.
 #
 # 개발 구성은 공유 라이브러리다. 핫 리로드 · 호스트 개발 계층(DevTools.dll 의 `Dev/Tools/ModuleReload` · `Dev/Tools/Host`)은 Engine 의 창구를 구현할 뿐 이 라이브러리를
-# 링크하지 않는다(`DynamicGameModuleLoader` · `EditorHostModule`). 부팅 열이 `IHostDevLayer` 로 받아 루프에 끼운다(언리얼 Core 의 ModuleManager 와 Developer 모듈 HotReload 자리).
+# 링크하지 않는다(`DynamicGameModuleLoader` · `EditorHostModule`). 부팅 열이 `IDevToolsModule` 로 받아 루프에 끼운다(언리얼 Core 의 ModuleManager 와 Developer 모듈 HotReload 자리).
 # 배포는 정적이다 — 모듈이 정적 링크라 갈아 끼울 것이 없고 DevTools 도 짓지 않는다. 개발 전용 폴더(`Dev/`)는 없다(테스트는 `Test/Unit/Host/ModuleManager` 라 배포가 훑지 않는다).
 # ------------------------------------------------------------------------------
 sw_glob_source_tree(MODULE_HOST_SOURCES RECURSE "*.cpp" "*.c" "*.h" "*.hpp")

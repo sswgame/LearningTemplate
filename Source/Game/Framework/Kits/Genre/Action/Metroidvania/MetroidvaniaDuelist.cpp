@@ -54,7 +54,7 @@ namespace sw
             if ( *_sinceParryPress > _pCatalog->getRules()._parryJudge.getEarliestWidth() )
                 _sinceParryPress.reset(); // 이보다 늦게 닿는 공격은 이 누름으로 받아낼 수 없다
         }
-        _riposteWindow.update( frameTime );
+        _riposteSpan.update( frameTime );
         _healthMachine.update( frameTime );
         _stamina.update( frameTime );
     }
@@ -99,7 +99,7 @@ namespace sw
         if ( parry.isHit() )
         {
             _sinceParryPress.reset();
-            _riposteWindow.start( rules._riposteTime );
+            _riposteSpan.start( rules._riposteTime );
             result._result     = MetroidvaniaDefenseKind::Parried;
             result._parryGrade = parry._pWindow->_grade;
             return result;
@@ -132,9 +132,9 @@ namespace sw
     float32 MetroidvaniaDuelist::applyRiposteMultiplier( float32 baseDamage, const MetroidvaniaDuelist& target )
     {
         const float32 multiplier = _pCatalog->getRules()._riposteMultiplier;
-        if ( _riposteWindow.isActive() )
+        if ( _riposteSpan.isActive() )
         {
-            _riposteWindow.clear();
+            _riposteSpan.clear();
             return baseDamage * multiplier;
         }
         if ( target.getHealthMachine().isPoiseBroken() )

@@ -21,13 +21,13 @@ namespace sw
     }
 
     AssetLoadScope::AssetLoadScope( const utf8* pKind, string_view path )
-        : _pObserver{ engine::findSubsystem<IAssetLoadObserver>() }
+        : _pListener{ engine::findSubsystem<IAssetLoadListener>() }
         , _record{}
         , _phaseStart{}
         , _phase{ AssetLoadPhase::IO }
         , _bActive{ SW_FALSE }
     {
-        if ( _pObserver == nullptr || _pObserver->isRecording() == false )
+        if ( _pListener == nullptr || _pListener->isRecording() == false )
             return;
         _record._kind       = hashed_string( pKind );
         _record._path       = string( path );
@@ -43,7 +43,7 @@ namespace sw
         if ( _bActive == SW_FALSE )
             return;
         beginPhase( AssetLoadPhase::Count );
-        _pObserver->submit( _record ); // 받는 쪽이 있고 켜져 있을 때만 `_bActive` 가 선다
+        _pListener->submit( _record ); // 받는 쪽이 있고 켜져 있을 때만 `_bActive` 가 선다
     }
 
     void AssetLoadScope::beginPhase( AssetLoadPhase phase )
@@ -60,5 +60,5 @@ namespace sw
 
 namespace sw
 {
-    SW_ENGINE_SUBSYSTEM_SLOT( IAssetLoadObserver );
+    SW_ENGINE_SUBSYSTEM_SLOT( IAssetLoadListener );
 } // namespace sw

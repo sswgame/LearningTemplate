@@ -15,7 +15,7 @@
 
 #include "Game/Framework/Runtime/Character/AI/AIStimulusSourceComponent.h"
 #include "Game/Framework/Runtime/Character/Navigation/NavGrid.h"
-#include "Game/Framework/Runtime/World/Query/ScenePhysicsWorldQuery.h"
+#include "Game/Framework/Runtime/World/Query/ScenePhysicsRaycastQuery.h"
 
 namespace sw
 {
@@ -165,7 +165,7 @@ namespace sw
             if ( pSun->isPendingDestroy() || pSun->isActiveInHierarchy() == false )
                 continue;
             const float3 toward = position - pSun->getLightDirection().normalize() * kSunDistance;
-            if ( bOcclusion == false || ScenePhysicsWorldQuery{ manager }.hasLineOfSight( position, toward, ignoreObjectID, pSun->getOwner()->getObjectID() ) )
+            if ( bOcclusion == false || ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, toward, ignoreObjectID, pSun->getOwner()->getObjectID() ) )
                 exposure += pSun->getIntensity();
         }
         for ( const LightComponent* pLight : registry.getAll<LightComponent>( LightComponent::getRegistryIndex( LightKind::Point ) ) )
@@ -176,7 +176,7 @@ namespace sw
                 continue;
             const float32 distance = float3::getDistance( position, pPoint->getLightPosition() );
             const float32 falloff  = MathUtil::max( 0.0f, 1.0f - distance / pPoint->getRadius() );
-            const bool    bBlocked = bOcclusion && falloff > 0.0f && ScenePhysicsWorldQuery{ manager }.hasLineOfSight( position, pPoint->getLightPosition(), ignoreObjectID, pPoint->getOwner()->getObjectID() ) == false;
+            const bool    bBlocked = bOcclusion && falloff > 0.0f && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, pPoint->getLightPosition(), ignoreObjectID, pPoint->getOwner()->getObjectID() ) == false;
             if ( bBlocked == false )
                 exposure += pPoint->getIntensity() * falloff * falloff;
         }
@@ -190,7 +190,7 @@ namespace sw
             const float32 distance = offset.getLength();
             const float32 falloff  = MathUtil::max( 0.0f, 1.0f - distance / pSpot->getRadius() );
             const bool    bInCone  = distance <= MathUtil::kLooseEpsilon || pSpot->getLightDirection().normalize().dot( offset / distance ) >= MathUtil::cos( pSpot->getOuterConeAngle() );
-            const bool    bBlocked = bOcclusion && falloff > 0.0f && ScenePhysicsWorldQuery{ manager }.hasLineOfSight( position, pSpot->getLightPosition(), ignoreObjectID, pSpot->getOwner()->getObjectID() ) == false;
+            const bool    bBlocked = bOcclusion && falloff > 0.0f && ScenePhysicsRaycastQuery{ manager }.hasLineOfSight( position, pSpot->getLightPosition(), ignoreObjectID, pSpot->getOwner()->getObjectID() ) == false;
             if ( bInCone && bBlocked == false )
                 exposure += pSpot->getIntensity() * falloff * falloff;
         }

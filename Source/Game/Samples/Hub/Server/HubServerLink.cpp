@@ -406,11 +406,11 @@ namespace sw
     /** @brief 허브 서버가 받는 서버 키트 인터페이스 형식 목록입니다. 진행 저장소는 필수다(조립이 섰는데 없으면 서버를 세우지 않는다). */
     using HubServerKits = ServerKitDependencies<ServerKitRequired<ServiceStore>, ServerKitOptional<>>;
 
-    /** @class HubServerFactory @brief 서버 링크를 만드는 모듈 창구입니다(`SW_MODULE_PART`). 이름 해시가 함수 서명 글이라 `sw` 에 둔다. */
+    /** @class HubServerFactory @brief 서버 링크를 만드는 모듈 창구입니다(`SW_MODULE_PROVIDER`). 이름 해시가 함수 서명 글이라 `sw` 에 둔다. */
     class HubServerFactory final : public IHubServerFactory
     {
     public:
-        static constexpr const utf8* kModulePartName = "HubServerFactory";
+        static constexpr const utf8* kModuleProviderName = "HubServerFactory";
 
         unique_ptr<IHubServer> createServer( INetPeers& peers, NetMessageRouter& router, const HubRules& rules, const StreamingCellGridDef& gridDef ) override
         {
@@ -434,5 +434,5 @@ namespace sw
         }
     };
 
-    SW_MODULE_PART( Engine, HubServerFactory, IHubServerFactory );
+    SW_MODULE_PROVIDER( Engine, HubServerFactory, IHubServerFactory );
 } // namespace sw

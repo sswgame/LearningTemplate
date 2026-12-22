@@ -20,7 +20,7 @@
 
 #include "Game/Framework/Runtime/Base/Condition/GameConditions.h"
 #include "Game/Framework/Runtime/Base/Presentation/GameSound.h"
-#include "Game/Framework/Runtime/Character/Movement/IBoostReceiver.h"
+#include "Game/Framework/Runtime/Character/Movement/IBoostable.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/GimmickUtil.h"
 
@@ -125,9 +125,9 @@ namespace sw
 
             static ActionResult runBoost( ActionContext& context, const MovementBoostParams& params )
             {
-                // 받는 쪽은 밟은 몸의 이동 컴포넌트 하나라 이벤트 없이 계약(`IBoostReceiver`)으로 직접 부른다. 세기는 받는 쪽 튜닝이 정한다(마리오 카트 대시 판).
-                GameObject* const     pTarget   = context._world.find<ActionTargetSlot>();
-                IBoostReceiver* const pReceiver = pTarget != nullptr ? pTarget->findInterface<IBoostReceiver>() : nullptr;
+                // 받는 쪽은 밟은 몸의 이동 컴포넌트 하나라 이벤트 없이 계약(`IBoostable`)으로 직접 부른다. 세기는 받는 쪽 튜닝이 정한다(마리오 카트 대시 판).
+                GameObject* const pTarget   = context._world.find<ActionTargetSlot>();
+                IBoostable* const pReceiver = pTarget != nullptr ? pTarget->findInterface<IBoostable>() : nullptr;
                 if ( pReceiver == nullptr )
                     return ActionResult::Failed; // 부스트를 받지 않는 몸(걷는 캐릭터 · 상자)은 지나간다. 태그로 거르지 않은 패드에서는 흔한 일이라 경고하지 않는다
                 if ( pReceiver->receiveBoost( params._duration ) )

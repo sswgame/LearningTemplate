@@ -25,7 +25,7 @@ namespace sw
     class AbilityCueSink final : public IAbilityCueSink
     {
     public:
-        static constexpr const utf8* kModulePartName = "AbilityCueSink";
+        static constexpr const utf8* kModuleProviderName = "AbilityCueSink";
 
         void presentCue( const GameObjectManager& manager, const AbilityPresentationDef& presentation, const float3& position ) override
         {
@@ -64,5 +64,5 @@ namespace sw
         }
     };
 
-    SW_MODULE_PART( Engine, AbilityCueSink, IAbilityCueSink );
+    SW_MODULE_PROVIDER( Engine, AbilityCueSink, IAbilityCueSink );
 } // namespace sw

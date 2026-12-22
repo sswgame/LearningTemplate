@@ -12,11 +12,11 @@
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Runtime/MailboxProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Mailbox/Server/MailboxService.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/AccountPresence.h"
-#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSender.h"
+#include "Game/Framework/Runtime/Online/Identity/Server/IOfflinePushSink.h"
 #include "Game/Framework/Runtime/Online/Ledger/Server/Ledger.h"
-#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMail.h"
 #include "Game/Framework/Runtime/Online/Mail/Server/ServiceMailCampaign.h"
+#include "Game/Framework/Runtime/Online/Scheduler/Server/ServiceScheduler.h"
 #include "Game/Framework/Runtime/Online/Store/Server/MemoryServiceStore.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceRecordCodec.h"
 #include "Game/Framework/Runtime/Online/Store/Server/ServiceTTLRule.h"
@@ -159,7 +159,7 @@ namespace
     };
 
     /** @brief 오프라인 푸시 호출을 셉니다. */
-    class FakeOfflinePush final : public IOfflinePushSender
+    class FakeOfflinePush final : public IOfflinePushSink
     {
     public:
         vector<AccountID> _listAccount{};
@@ -524,7 +524,7 @@ SW_TEST_CASE( MailboxServiceTest, ServerAssembledFromConfigServesTheClient )
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.currencies.xml" ), R"(<CurrencyCatalog><Currency id="cur.gold"/><Currency id="cur.gem"/></CurrencyCatalog>)" ).has_value() );
     SW_REQUIRE_TRUE( FileUtil::writeFile( domain.makeDiskPath( "mail.offers.xml" ), R"(<OfferCatalog><Offer id="pack"><Price asset="cur.gold" amount="1"/><Grant asset="cur.gem" amount="1"/></Offer></OfferCatalog>)" ).has_value() );
     StringBuilder<constant::buffer::kMax2048> kitJSON;
-    kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_policy": { "_withdrawalWindow": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemWindow": 60000 } },
+    kitJSON.appendFormat( R"("economy": { "_currencyCatalog": "%#/mail.currencies.xml", "_offerCatalog": "%#/mail.offers.xml", "_refundRecovery": "Debt", "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000 } },
 "mailbox": { "_sweepInterval": 60000, "_claimedRetentionDays": 30, "_delivery": { "_campaignRefresh": 60000, "_notificationInterval": 1000, "_sweepBatchCount": 256, "_notificationBatchCount": 32 }, "_maxClaimAllCount": 16, "_maxClaimAllScanCount": 500, "_endedCampaignTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 100, "_maxDeletePerSweep": 100 } })",
                           test::ScopedScratchDomain::kDomain, test::ScopedScratchDomain::kDomain );
     constexpr const utf8*                     kServerJSON = R"({ "_mapStore": { "local": { "_driver": "memory" } }, "_mapCache": { "local": { "_driver": "memory" } } })";

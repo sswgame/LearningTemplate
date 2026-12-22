@@ -27,7 +27,7 @@ namespace sw
      * @class PickupComponent
      * @brief 아이템 조각 하나를 월드에 둡니다(언리얼 Lyra 의 `ALyraWorldCollectable` · 유니티 픽업 프리팹 자리).
      * @details 씬 데이터는 `_itemID` · `_count` 를 적고, 버리기(`InventoryCommandKind::Drop`)로 생긴 것은 `spawn` 이 꺼낸 조각(내구도 · 꾸미기째)을 그대로 든다.
-     *          주인은 같은 오브젝트의 상호작용(`InteractableComponent`)을 끝낸 쪽, `_bPickUpOnTouch` 면 닿은 쪽이다 — 그 가방(`IItemReceiver`)에 조각째 넣는다(`giveTo`).
+     *          주인은 같은 오브젝트의 상호작용(`InteractableComponent`)을 끝낸 쪽, `_bPickUpOnTouch` 면 닿은 쪽이다 — 그 가방(`IItemCollector`)에 조각째 넣는다(`giveTo`).
      *          닿은 쪽은 활성자 볼륨(`TriggerComponent`)의 진입 거름을 지난 것이다(`ItemBoxComponent` 와 같은 판정 자리 Local — 서버로는 가방 복제를 본 뒤 둘을 함께 옮긴다).
      *          줍기(`giveTo` · `pickUp`)는 전부 들어갈 때만 한다(겹치는 것은 칸 · 무게, 개체는 빈 칸) — 반만 주워 바닥에 남은 수가 갈라지지 않는다.
      */
@@ -59,7 +59,7 @@ namespace sw
         /** @brief 가방 @p bag(캐릭터의 것 — `InventoryCommandKind::PickUp` 명령이 입구를 지난 뒤 장비 컴포넌트가 넘긴다)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 다 들어가지 않으면 아무것도 바꾸지 않고 false 입니다. */
         [[nodiscard]] bool pickUp( Inventory& bag );
         /**
-         * @brief @p target 이 받을 가방(`IItemReceiver::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
+         * @brief @p target 이 받을 가방(`IItemCollector::findForTarget`)에 이 조각을 모두 넣고 오브젝트를 없앱니다. 받을 가방이 없거나 차면 경고를 남기고 그대로 둡니다(false).
          * @details 게임 스레드(틱 밖)에서 부른다 — 가방은 다른 오브젝트의 상태다.
          */
         [[nodiscard]] bool giveTo( const GameObject& target );

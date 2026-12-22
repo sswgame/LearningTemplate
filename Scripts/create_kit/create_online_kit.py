@@ -299,7 +299,7 @@ namespace sw
             }}
 
             /** @brief 계정 id 를 두는 표가 없으면 nullptr 다. 표가 생기면 탈퇴 정리를 정한다. */
-            const IAfterDeleteAccount* getAfterDeleteAccount() const override {{ return nullptr; }}
+            const IAccountDeletionHook* getAccountDeletionHook() const override {{ return nullptr; }}
 
             int32 getOpenJobCount() const override {{ return _service.getOpenJobCount(); }}
 

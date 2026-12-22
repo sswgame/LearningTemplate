@@ -114,16 +114,16 @@ namespace sw::editor
             }
 
             /**
-             * @brief 누수 측정 창(`MemoryLeakWindow`)을 열고 닫아 `FullStacks` 보고서를 보입니다.
+             * @brief 누수 측정 창(`MemoryLeakSpan`)을 열고 닫아 `FullStacks` 보고서를 보입니다.
              * @details 기동 뒤 기준선 창은 보통 열려 있어(`TagTotals`) 두 번째 창을 열 수 없다. 그래서 단추 하나가 "열려 있으면 닫아 보고서를 받고, 곧바로 `FullStacks` 로 다시 연다"를
              *          한다 — 종료 보고(`DiagnosticsSubsystem`)가 늘 열린 창을 닫으므로 창이 없는 채로 남지 않는다. `FullStacks` 는 할당마다 스택을 잡아 느려진다(켠 뒤부터 새로 태어난 블록만 잰다).
              */
-            static void drawLeakWindow( bool bOpen, LeakWindowReport& inoutReport )
+            static void drawLeakSpan( bool bOpen, LeakSpanReport& inoutReport )
             {
                 ImGui::TextUnformatted( bOpen ? "Leak window: open" : "Leak window: closed" );
                 ImGui::SameLine();
                 if ( EditorWidgets::drawButton( { EditorButtonShape::Text, bOpen ? "Report And Restart As FullStacks" : "Open FullStacks Window" } ) )
-                    ProfilerViewModel::restartLeakWindow( inoutReport );
+                    ProfilerViewModel::restartLeakSpan( inoutReport );
                 EditorWidgets::drawTooltip( SW_LOCKEY( "EdTip", "FullStacksRecordsTheCallStackOfEvery" ) );
                 if ( inoutReport._bValid == false )
                 {
@@ -140,9 +140,9 @@ namespace sw::editor
                 if ( table.isOpen() == false )
                     return;
                 uint32 displayCount = 0;
-                for ( const LeakWindowEntry& entry : inoutReport._listEntry )
+                for ( const LeakSpanEntry& entry : inoutReport._listEntry )
                 {
-                    if ( displayCount++ >= LeakWindowReport::kDefaultMaxPrintedEntry )
+                    if ( displayCount++ >= LeakSpanReport::kDefaultMaxPrintedEntry )
                         break;
                     ImGui::TableNextRow();
                     ImGui::TableNextColumn();
@@ -886,7 +886,7 @@ namespace sw::editor
         ImGui::Separator();
 
         if ( const EditorTreeNodeScope section = EditorWidgets::drawTreeNode( { EditorTreeNodeShape::Header, SW_LOCKEY( "EdSection", "LeakWindowBlocksBornInTheWindow" ) } ) )
-            ProfilerPanelInternal::drawLeakWindow( _memoryState._bLeakWindowOpen != SW_FALSE, _leakReport );
+            ProfilerPanelInternal::drawLeakSpan( _memoryState._bLeakSpanOpen != SW_FALSE, _leakReport );
     }
     void ProfilerPanel::drawCallTreeTab()
     {
@@ -894,7 +894,7 @@ namespace sw::editor
         drawRecordingControls( ProfilerRecordingView::CallTree );
 
         _timeline.updateCallTree();
-        const ProfilerCallTreeWindow& callTree = _timeline.getCallTree();
+        const ProfilerCallTreeVisibleRange& callTree = _timeline.getCallTree();
         if ( callTree.getRoots().empty() )
         {
             ImGui::TextDisabled( "%s", bRecording ? "Waiting for frames..." : "Press Record to fold the last frames into a call tree." );
@@ -930,9 +930,9 @@ namespace sw::editor
 
     void ProfilerPanel::drawCallTreeNode( uint32 nodeIndex )
     {
-        const ProfilerCallTreeWindow&   callTree = _timeline.getCallTree();
-        const vector<ProfilerCallNode>& listNode = callTree.getNodes();
-        const ProfilerCallNode&         node     = listNode[nodeIndex];
+        const ProfilerCallTreeVisibleRange& callTree = _timeline.getCallTree();
+        const vector<ProfilerCallNode>&     listNode = callTree.getNodes();
+        const ProfilerCallNode&             node     = listNode[nodeIndex];
         if ( node._callCount == 0 ) // 창을 벗어난 프레임에서만 불린 경로 — 노드는 남지만 보이지 않는다
             return;
         const utf8* pName = _timeline.findSlotName( node._slot ); // 호출 트리는 살아 있는 녹화의 슬롯만 든다

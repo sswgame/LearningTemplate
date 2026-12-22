@@ -24,17 +24,17 @@ namespace sw
     class ValidationContext;
 
     /**
-     * @class IBrZoneTerrain
+     * @class IBattleRoyaleZoneQuery
      * @brief 다음 원 중심이나 보급 상자 위치로 쓸 수 있는 땅인지 게임이 답합니다(물과 산꼭대기는 금지). 맵 경계는 자기장이 따로 확인합니다.
      */
-    class IBrZoneTerrain
+    class IBattleRoyaleZoneQuery
     {
     public:
-        IBrZoneTerrain()          = default;
-        virtual ~IBrZoneTerrain() = default;
+        IBattleRoyaleZoneQuery()          = default;
+        virtual ~IBattleRoyaleZoneQuery() = default;
 
-        IBrZoneTerrain( const IBrZoneTerrain& )            = default;
-        IBrZoneTerrain& operator=( const IBrZoneTerrain& ) = default;
+        IBattleRoyaleZoneQuery( const IBattleRoyaleZoneQuery& )            = default;
+        IBattleRoyaleZoneQuery& operator=( const IBattleRoyaleZoneQuery& ) = default;
 
         virtual bool isZoneCenterAllowed( const float2& position ) const = 0;
     };
@@ -94,7 +94,7 @@ namespace sw
          * @brief 설정, 맵 크기, 시드, 지형(빌려 옴 — 자기장보다 오래 산다)을 설정하고, 첫 원을 맵 중심에 놓은 뒤 첫 단계의 다음 원을 고릅니다.
          * @details @p mapSize 가 1 미만이면 오류를 남기고 false 입니다(맞추지 않습니다).
          */
-        [[nodiscard]] bool initialize( const BattleRoyaleZoneDef& settings, float32 mapSize, uint32 seed, const IBrZoneTerrain& terrain );
+        [[nodiscard]] bool initialize( const BattleRoyaleZoneDef& settings, float32 mapSize, uint32 seed, const IBattleRoyaleZoneQuery& terrain );
         void               update( float32 deltaTime );
 
         bool isInside( const float2& position ) const;
@@ -139,7 +139,7 @@ namespace sw
         BattleRoyaleZoneDef _settings;
         PROPERTY( Transient )
         NotificationBuffer<BattleRoyaleZoneEvent> _eventBuffer;
-        const IBrZoneTerrain*                     _pTerrain;
+        const IBattleRoyaleZoneQuery*             _pTerrain;
         PROPERTY( Transient )
         float32 _mapSize;
         PROPERTY( RuntimeState )

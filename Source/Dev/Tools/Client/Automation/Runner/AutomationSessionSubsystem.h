@@ -57,7 +57,7 @@ namespace sw
         /** @brief 지금 단계의 실행기와 체인을 비웁니다(엔진 서비스를 빌려 쓰는 것이 엔진보다 먼저 사라지게). 시작하지 않았으면 아무것도 하지 않습니다. */
         void shutdownSubsystem() override;
         /** @brief 모듈 서브시스템 등록이 `IAutomationRuntime` 으로 공개하는 부분입니다. */
-        IAutomationRuntime& getPublishedPart() { return _runtime; }
+        IAutomationRuntime& getPublishedProvider() { return _runtime; }
 
         /**
          * @brief 시나리오 목록(`a,b,c` 또는 하나)으로 시작하고 첫 단계를 엽니다.
@@ -105,7 +105,7 @@ namespace sw
     private:
         /**
          * @class Runtime
-         * @brief 바깥 창구(`IAutomationRuntime`)입니다. 세션이 그 인터페이스를 상속하지 않고 이 멤버를 공개한다(`getPublishedPart`). 구현은 `AutomationSessionSubsystem.cpp`.
+         * @brief 바깥 창구(`IAutomationRuntime`)입니다. 세션이 그 인터페이스를 상속하지 않고 이 멤버를 공개한다(`getPublishedProvider`). 구현은 `AutomationSessionSubsystem.cpp`.
          */
         class Runtime final : public IAutomationRuntime
         {
@@ -182,7 +182,7 @@ namespace sw
         uint32                              _screenshotBaseline;         ///< 단계가 시작할 때 렌더 스레드가 이미 쓴 스크린샷 수
         uint8                               _bUnattended : 1;            ///< `-unattended` — 보는 사람이 없다. 시나리오가 `present="true"` 가 아니면 내보내지 않는다(`applyPresentPolicy`)
         IEngineRenderer*                    _pEngineRenderer{ nullptr }; ///< 사진을 실은 패킷을 단계 앞에서 비운다(`onFrameEnd`). `Runtime::start` 가 건다, 없으면(헤드리스) 비울 것이 없다
-        Runtime                             _runtime;                    ///< 바깥 창구(`getPublishedPart`)
+        Runtime                             _runtime;                    ///< 바깥 창구(`getPublishedProvider`)
         AutomationRunTitleTracker           _runTitle;                   ///< 창 제목의 실행 정보(시나리오 · 백엔드 · 단계 · 프레임)
         AutomationRunStatus                 _runStatus;                  ///< 지금 단계의 진행 · 판정 상태(`updateRunStatus`, 바깥 창구 `findRunStatus`)
         EngineFrameExit                     _heldExit;                   ///< 끝 결과를 남기는 동안 쥔 종료 코드(`holdFinalExit`, 없으면 빈 값)

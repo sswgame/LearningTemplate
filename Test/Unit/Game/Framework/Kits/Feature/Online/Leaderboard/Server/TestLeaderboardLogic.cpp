@@ -9,7 +9,7 @@
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Runtime/LeaderboardProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardKitConfig.h"
 #include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardLogic.h"
-#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSender.h"
+#include "Game/Framework/Kits/Feature/Online/Leaderboard/Server/LeaderboardScoreSink.h"
 #include "Game/Framework/Kits/Feature/Online/OnlineCore/Server/Store/ServiceIdempotency.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/CacheStoreRouter.h"
 #include "Game/Framework/Runtime/Online/Cache/Server/ICacheStore.h"
@@ -248,7 +248,7 @@ namespace
 /** @brief [LeaderboardLogicTest] TTL 규칙: 지난 기간 점수는 기간 끝(시즌은 정산 창 끝) 뒤에 지우고, 초기화 없는 보드의 점수는 남긴다(감사 O-9) */
 SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWindow )
 {
-    constexpr Duration  kSettlementWindow = 7 * kDay;
+    constexpr Duration  kSettlementSpan = 7 * kDay;
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
     rig.addBoard( "daily", LeaderboardOrder::Descending, LeaderboardUpdate::Best, LeaderboardReset::Daily );
@@ -276,16 +276,16 @@ SW_TEST_CASE( LeaderboardLogicTest, PastScoresExpireAfterPeriodAndSettlementWind
     const hashed_string& resultTable = LeaderboardLogic::getSeasonResultTable().getName();
     ServiceTTLRule       resultRule  = LeaderboardLogic::makeSeasonResultTTLRule( sw::Duration::fromSeconds( 1 ) );
     SW_REQUIRE_EQUAL( 2, world._database.countRecords( resultTable ) );
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEnd + kSettlementWindow + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEnd + kSettlementSpan + Duration::fromMilliseconds( 500 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 2, world._database.countRecords( resultTable ) ); // 창이 닫힌 뒤부터 잰다
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEnd + kSettlementWindow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEnd + kSettlementSpan + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 0, world._database.countRecords( resultTable ) );
 }
 
 /** @brief [LeaderboardLogicTest] 색인보다 먼저 쓴 점수 · 시즌 결과도 백필이 보드 정의의 사본으로 줄을 채워 지운다(감사 O-9). 초기화 없는 보드의 점수는 남는다 */
 SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog )
 {
-    constexpr Duration  kSettlementWindow = 7 * kDay; // 서비스의 정산 창과 같다(LeaderboardLogic.cpp)
+    constexpr Duration  kSettlementSpan = 7 * kDay; // 서비스의 정산 창과 같다(LeaderboardLogic.cpp)
     LeaderboardWorld    world;
     LeaderboardFixture& rig = world._rig;
     rig.addBoard( "daily", LeaderboardOrder::Descending, LeaderboardUpdate::Best, LeaderboardReset::Daily );
@@ -298,7 +298,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     for ( const hashed_string* pTable : { &LeaderboardLogic::getScoreExpiryTable().getName(), &LeaderboardLogic::getSeasonResultExpiryTable().getName() } ) // 색인보다 먼저 쓴 레코드로 만든다
     {
         vector<ServiceRecord> listIndex;
-        SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, *pTable,{ "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
+        SW_REQUIRE_TRUE( ServiceStoreTestAccess::listRecords( world._database, *pTable, { "", "", 100 }, listIndex ) == ServiceStoreResult::Ok );
         ServiceTransaction dropIndex;
         for ( const ServiceRecord& entry : listIndex )
         {
@@ -326,7 +326,7 @@ SW_TEST_CASE( LeaderboardLogicTest, LegacyScoresAreBackfilledFromTheBoardCatalog
     ServiceTTLRule resultRule   = LeaderboardLogic::makeSeasonResultTTLRule( sw::Duration::fromSeconds( 1 ) );
     resultRule._pBackfillSource = LeaderboardLogic::makeSeasonResultBackfillSource( listBoard );
     resultRule._backfillVersion = 0;
-    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEnd + kSettlementWindow + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
+    SW_REQUIRE_TRUE( ServiceTTLRule::sweep( world._database, resultRule, kSeasonEnd + kSettlementSpan + Duration::fromMilliseconds( 2000 ), 100, 100, report ) == ServiceStoreResult::Ok );
     SW_EXPECT_EQUAL( 1, report._backfilledCount );
     SW_EXPECT_EQUAL( 0, world._database.countRecords( LeaderboardLogic::getSeasonResultTable() ) );
 }
@@ -404,7 +404,7 @@ SW_TEST_CASE( LeaderboardLogicTest, GameServerScoresCarryTheAccountName )
     LeaderboardTestNames  names;
     LeaderboardFixture    rig{ clock, database, &names };
     rig.addBoard( "sum", LeaderboardOrder::Descending, LeaderboardUpdate::Sum );
-    LeaderboardScoreSender  sender{ rig._service };
+    LeaderboardScoreSink    sender{ rig._service };
     const NetIdempotencyKey key = NetIdempotencyKey::create();
 
     SW_EXPECT_TRUE( sender.submitScore( "nope", 7, 3, key, kNow ) == LeaderboardResult::UnknownBoard );
@@ -412,9 +412,9 @@ SW_TEST_CASE( LeaderboardLogicTest, GameServerScoresCarryTheAccountName )
     SW_EXPECT_TRUE( sender.submitScore( "sum", 7, 3, NetIdempotencyKey{}, kNow ) == LeaderboardResult::NotAllowed );
 
     SW_REQUIRE_TRUE( sender.submitScore( "sum", 7, 3, key, kNow ) == LeaderboardResult::Ok );
-    SW_EXPECT_TRUE( rig.take( LeaderboardScoreSender::kRequestTag )._result == LeaderboardResult::Ok );
+    SW_EXPECT_TRUE( rig.take( LeaderboardScoreSink::kRequestTag )._result == LeaderboardResult::Ok );
     SW_REQUIRE_TRUE( sender.submitScore( "sum", 7, 3, key, kNow ) == LeaderboardResult::Ok );
-    SW_EXPECT_EQUAL( int64( 3 ), rig.take( LeaderboardScoreSender::kRequestTag )._score );
+    SW_EXPECT_EQUAL( int64( 3 ), rig.take( LeaderboardScoreSink::kRequestTag )._score );
 
     const LeaderboardCompletion top = rig.top( "sum" );
     SW_REQUIRE_TRUE( top._listEntry.size() == 1 );
@@ -955,7 +955,7 @@ SW_TEST_CASE( LeaderboardLogicTest, SchedulerSettlesEndedSeasonOnce )
     SW_EXPECT_EQUAL( string( "lb.settle.season.00000001" ), LeaderboardLogic::makeSettlementJobID( *boardKey, 1 ) );
 
     LeaderboardWorld    world;
-    LeaderboardFixture& rig = world._rig;
+    LeaderboardFixture& rig       = world._rig;
     ServiceScheduler&   scheduler = rig._scheduler;
     rig.addSeasonBoard( "season", 1 );
     rig.addSeasonBoard( "season", 1 ); // 다시 등록해도 작업은 하나다

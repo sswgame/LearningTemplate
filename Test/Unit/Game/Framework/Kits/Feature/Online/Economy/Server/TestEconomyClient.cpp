@@ -1,9 +1,9 @@
-// EconomyClientTest · EconomyMirrorTest · StorePurchaseFlowTest · EconomyProtocolTest — 경제 클라이언트(잔액 캐시 · 멱등 키 · 알림), 원장 → 지갑 · 인벤토리 거울, 스토어 결제 흐름(토큰 싣기 · 지급 뒤 마치기 · 재시도), 분개 범위.
+// EconomyClientTest · EconomyClientStateTest · StorePurchaseFlowTest · EconomyProtocolTest — 경제 클라이언트(잔액 캐시 · 멱등 키 · 알림), 원장 → 지갑 · 인벤토리 거울, 스토어 결제 흐름(토큰 싣기 · 지급 뒤 마치기 · 재시도), 분개 범위.
 // 서버 쪽은 같은 프로토콜 항목의 가짜(`OnlineHostTestUtil` 루프백), 스토어 쪽은 가짜 다리다. 온라인 키트라 `UnitTests.OnlineKits` 가 돌린다(nogpu).
 #include "pch.h"
 
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClient.h"
-#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyMirror.h"
+#include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyClientState.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/EconomyProtocol.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/ReceiptBuyerToken.h"
 #include "Game/Framework/Kits/Feature/Online/Economy/Runtime/StorePurchaseFlow.h"
@@ -336,70 +336,70 @@ SW_TEST_CASE( EconomyClientTest, BalancePushOverwritesTheCache )
     SW_EXPECT_EQUAL( int64( -5 ), wallet.getBalance( hashed_string{ "gold" } ) );
 }
 
-/** @brief [EconomyMirrorTest] 지갑: `cur.` 자산만 차이만큼 맞추고(빚 포함) 다른 접두어는 건너뛴다. 스냅샷이 아니면 목록에 없는 통화를 건드리지 않는다 */
-SW_TEST_CASE( EconomyMirrorTest, WalletFollowsTheLedger )
+/** @brief [EconomyClientStateTest] 지갑: `cur.` 자산만 차이만큼 맞추고(빚 포함) 다른 접두어는 건너뛴다. 스냅샷이 아니면 목록에 없는 통화를 건드리지 않는다 */
+SW_TEST_CASE( EconomyClientStateTest, WalletFollowsTheLedger )
 {
     Wallet wallet;
     wallet.add( hashed_string{ "gold" }, 50 );
     wallet.add( hashed_string{ "gem" }, 7 );
-    EconomyMirror::applyToWallet( {
-                                      LedgerBalance{    LedgerAssetID::parseOrEmpty( "cur.gold" ), 80},
-                                      LedgerBalance{  LedgerAssetID::parseOrEmpty( "item.stone" ),  3},
-                                      LedgerBalance{LedgerAssetID::parseOrEmpty( "custom.thing" ),  9},
-                                      LedgerBalance{        LedgerAssetID::parseOrEmpty( "cur." ),  1}
+    EconomyClientState::applyToWallet( {
+                                           LedgerBalance{    LedgerAssetID::parseOrEmpty( "cur.gold" ), 80},
+                                           LedgerBalance{  LedgerAssetID::parseOrEmpty( "item.stone" ),  3},
+                                           LedgerBalance{LedgerAssetID::parseOrEmpty( "custom.thing" ),  9},
+                                           LedgerBalance{        LedgerAssetID::parseOrEmpty( "cur." ),  1}
     },
-                                  false, wallet );
+                                       false, wallet );
     SW_EXPECT_EQUAL( int64( 80 ), wallet.getBalance( hashed_string{ "gold" } ) );
     SW_EXPECT_EQUAL( int64( 7 ), wallet.getBalance( hashed_string{ "gem" } ) );
     SW_EXPECT_EQUAL( size_t( 2 ), wallet.getBalances().size() );
 
-    EconomyMirror::applyToWallet( {
-                                      LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), -20 }
+    EconomyClientState::applyToWallet( {
+                                           LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), -20 }
     },
-                                  false, wallet );
+                                       false, wallet );
     SW_EXPECT_EQUAL( int64( -20 ), wallet.getBalance( hashed_string{ "gold" } ) );
 
-    EconomyMirror::applyToWallet( {
-                                      LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
+    EconomyClientState::applyToWallet( {
+                                           LedgerBalance{ LedgerAssetID::parseOrEmpty( "cur.gold" ), 1 }
     },
-                                  true, wallet );
+                                       true, wallet );
     SW_EXPECT_EQUAL( int64( 1 ), wallet.getBalance( hashed_string{ "gold" } ) );
     SW_EXPECT_EQUAL( int64( 0 ), wallet.getBalance( hashed_string{ "gem" } ) ); // 스냅샷에 없으면 0 이다
 }
 
-/** @brief [EconomyMirrorTest] 인벤토리: `item.` 자산을 맞추고 빚은 0 으로 비친다. 넣지 못한 개수를 돌려주고, 스냅샷은 없는 아이템을 먼저 빼 슬롯을 비운다 */
-SW_TEST_CASE( EconomyMirrorTest, InventoryFollowsTheLedger )
+/** @brief [EconomyClientStateTest] 인벤토리: `item.` 자산을 맞추고 빚은 0 으로 비친다. 넣지 못한 개수를 돌려주고, 스냅샷은 없는 아이템을 먼저 빼 슬롯을 비운다 */
+SW_TEST_CASE( EconomyClientStateTest, InventoryFollowsTheLedger )
 {
     ItemCatalog catalog;
-    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( MirrorTestUtil::kCatalogXML, "EconomyMirrorTest" ) );
-    Inventory inventory{ catalog, 1 };
+    SW_REQUIRE_TRUE( catalog.loadFromDetachedText( MirrorTestUtil::kCatalogXML, "EconomyClientStateTest" ) );
+    Inventory           inventory{ catalog, 1 };
     const hashed_string stone{ "stone" };
     const hashed_string arrow{ "arrow" };
 
-    SW_EXPECT_EQUAL( 5, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 15 }
+    SW_EXPECT_EQUAL( 5, EconomyClientState::applyToInventory( {
+                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 15 }
     },
-                                                         false, inventory ) ); // 한 슬롯에 열 개까지다
+                                                              false, inventory ) ); // 한 슬롯에 열 개까지다
     SW_EXPECT_EQUAL( 10, inventory.getItemCount( stone ) );
-    SW_EXPECT_EQUAL( 0, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 4 }
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 4 }
     },
-                                                         false, inventory ) );
+                                                              false, inventory ) );
     SW_EXPECT_EQUAL( 4, inventory.getItemCount( stone ) );
-    SW_EXPECT_EQUAL( 0, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), -3 }
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), -3 }
     },
-                                                         false, inventory ) );
+                                                              false, inventory ) );
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
 
-    SW_EXPECT_EQUAL( 0, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 2 }
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.stone" ), 2 }
     },
-                                                         false, inventory ) );
-    SW_EXPECT_EQUAL( 0, EconomyMirror::applyToInventory( {
-                                                             LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.arrow" ), 3 }
+                                                              false, inventory ) );
+    SW_EXPECT_EQUAL( 0, EconomyClientState::applyToInventory( {
+                                                                  LedgerBalance{ LedgerAssetID::parseOrEmpty( "item.arrow" ), 3 }
     },
-                                                         true, inventory ) ); // 돌을 먼저 빼야 슬롯이 빈다
+                                                              true, inventory ) ); // 돌을 먼저 빼야 슬롯이 빈다
     SW_EXPECT_EQUAL( 0, inventory.getItemCount( stone ) );
     SW_EXPECT_EQUAL( 3, inventory.getItemCount( arrow ) );
 }

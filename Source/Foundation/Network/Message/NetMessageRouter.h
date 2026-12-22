@@ -70,9 +70,9 @@ namespace sw
         /** @brief 연결 하나가 보류 줄에 둘 수 있는 메시지 수 · 바이트입니다. 넘는 것은 전하지 못한 것이다(상대가 줄을 끝없이 늘리지 못한다). */
         static constexpr int32 kMaxHeldMessages = 64;
         static constexpr int32 kMaxHeldBytes    = 128 * 1024;
-        /** @brief 연결 하나가 `kPresenceWindow` 안에 알릴 수 있는 월드 들고 남의 수입니다. 넘으면 끊는다 — 들어올 때마다 서버가 월드 상태를 처음부터 보낸다. */
-        static constexpr int32    kMaxPresencePerWindow = 16;
-        static constexpr Duration kPresenceWindow       = Duration::fromSeconds( 10 );
+        /** @brief 연결 하나가 `kPresenceSpan` 안에 알릴 수 있는 월드 들고 남의 수입니다. 넘으면 끊는다 — 들어올 때마다 서버가 월드 상태를 처음부터 보낸다. */
+        static constexpr int32    kMaxPresencePerSpan = 16;
+        static constexpr Duration kPresenceSpan       = Duration::fromSeconds( 10 );
         /** @brief 처리기가 아직 없는 신뢰 메시지를 기다리는 시간입니다 — 씬을 읽고 처리기를 다는 동안이다. */
         static constexpr Duration kMissingHandlerHold = Duration::fromSeconds( 10 );
         /**

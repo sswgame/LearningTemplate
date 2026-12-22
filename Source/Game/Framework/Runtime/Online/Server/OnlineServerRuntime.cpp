@@ -136,9 +136,9 @@ namespace sw
                 const expected<void> result = _kit->initializeKit( _context, _entry );
                 if ( result.has_value() )
                 {
-                    const IAfterDeleteAccount* pHook = _kit->getAfterDeleteAccount();
+                    const IAccountDeletionHook* pHook = _kit->getAccountDeletionHook();
                     if ( pHook != nullptr )
-                        _context._listAfterDeleteAccount.push_back( AfterDeleteAccountEntry{ pHook, _entry._name } );
+                        _context._listAccountDeletionHook.push_back( AccountDeletionHookEntry{ pHook, _entry._name } );
                     return SubsystemInitResult::Succeeded;
                 }
                 _startupError = OnlineServerRuntimeInternal::makeKitError( result.error(), _entry._name, "initialize" );
@@ -159,7 +159,7 @@ namespace sw
             }
             void          update( UnixMilliseconds now ) { _kit->update( now ); }
             int32         getOpenJobCount() const { return _kit->getOpenJobCount(); }
-            void          beginShutdown( const ServerShutdownNotice& notification ) { _kit->beginShutdown( notification ); }
+            void          beginShutdown( const ServerShutdownNotification& notification ) { _kit->beginShutdown( notification ); }
             const string& getKitName() const { return _entry._name; }
 
             /**
@@ -758,7 +758,7 @@ namespace sw
         return count;
     }
 
-    void OnlineServerRuntime::beginShutdown( const ServerShutdownNotice& notification )
+    void OnlineServerRuntime::beginShutdown( const ServerShutdownNotification& notification )
     {
         if ( _bInitialized == SW_FALSE )
             return;

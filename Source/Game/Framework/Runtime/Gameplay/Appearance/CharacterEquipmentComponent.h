@@ -16,10 +16,10 @@
 #include "Engine/Object/Component/DeferredStateRestore.h"
 #include "Engine/Serialization/Serializer/StateIO.h"
 
-#include "Game/Framework/Runtime/Character/Control/IGameCommandReceiver.h"
+#include "Game/Framework/Runtime/Character/Control/ICommandable.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Equipment.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/EquipmentCondition.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
@@ -37,7 +37,7 @@ namespace sw
      * @details 아이템 인스턴스의 꾸미기 값(`InventorySlot::_customization` — 염색 색 · 머티리얼 변형)은 인스턴스를 따라다닌다: 벗어 가방에 넣고 다시 껴도,
      *          같은 아이템 정의의 다른 인스턴스(염색한 것 · 기본색)와 바꿔 껴도 그 인스턴스의 값이 외형 해석을 지나 그 부품의 머티리얼 값이 된다(구운 메시 캐시 키에는 들지 않는다).
      *          언리얼 Lyra 의 장비 관리자(인벤토리 항목 인스턴스 → 장비 인스턴스 → 외형) · 유니티 게임들의 아이템 인스턴스 데이터와 같은 자리다.
-     *          가방은 아이템 받기 계약(`IItemReceiver`)을 포트로 내보낸다 — 상자 · 채집 · 줍기가 이 캐릭터에게 바로 준다(조종자의 `InventoryComponent` 보다 먼저 찾힌다).
+     *          가방은 아이템 받기 계약(`IItemCollector`)을 포트로 내보낸다 — 상자 · 채집 · 줍기가 이 캐릭터에게 바로 준다(조종자의 `InventoryComponent` 보다 먼저 찾힌다).
      *          상태(장비 칸 · 가방)는 게임 세이브에 실린다(`serializeState` — 아이템 칸은 `Inventory::serializeSlot` 하나로 쓴다). 시작 전에 받은 상태는 시작 때 건다.
      *          장비 칸 표는 외형 데이터의 칸 표다(`SlotCatalog::makeEquipmentLayout` — 게임플레이 칸과 외형 칸이 한 표에서 나온다).
      */
@@ -76,7 +76,7 @@ namespace sw
          * @details 먼저 `ControlSystem::acceptCommand` 를 거친다. 리플레이를 트는 중이면 아무것도 바꾸지 않고 비어 있다(재생 중 화면은 읽기 전용).
          *          기록 중이면 명령이 리플레이에 실려 재생이 같은 틱에 같은 명령을 낸다. 버리기가 꺼낸 조각은 캐릭터 앞에 줍는 아이템(`PickupComponent::spawn`)으로 놓고,
          *          세우지 못한 조각은 가방에 돌려준다. 시작 전이면 `InvalidSlot` 입니다.
-         *          가방 · 장비를 바꾸는 공개 길은 이것과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 시뮬레이션 안의 주기(`IItemReceiver` — 상자 · 채집 · 제작 결과)만 포트로 따로 간다.
+         *          가방 · 장비를 바꾸는 공개 길은 이것과 증표를 받는 `getMutableBag` 뿐이다(언리얼 GAS 가 상태 변경을 서버 RPC 하나로 모으는 자리). 시뮬레이션 안의 주기(`IItemCollector` — 상자 · 채집 · 제작 결과)만 포트로 따로 간다.
          *          `SetCustomization` 는 칸에 낀 인스턴스의 값을 스키마로 올린 뒤 넣고(`CustomizationSchemaDef::applyValue`), 스키마가 없거나 모르는 값이면 `Refused` 다.
          *          `PickUp` 은 이 캐릭터의 오브젝트 관리자에서 `_pickupName` 의 `PickupComponent` 를 찾아 통째로 줍는다. 없으면 `InvalidSlot`, 다 들어가지 않으면 `NoRoom` 이다.
          */
@@ -119,11 +119,11 @@ namespace sw
         /** @brief 버린 조각을 세울 프리팹입니다(`PickupComponent::spawn`). 비면 버린 조각을 세우지 못한다 — 버리기 화면이 가방에 돌려준다. */
         const string& getPickupPrefab() const { return _pickupPrefab.path(); }
         bool          isStarted() const { return _bStarted == SW_TRUE; }
-        /** @brief `IItemReceiver` 포트의 몸통입니다 — 아이템을 모두 넣거나 하나도 넣지 않습니다. 가방이 열리기 전이면 자리가 없습니다(`NoRoom`). */
-        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemReceiver::addItemToBag( findStartedBag(), item, count ); }
-        /** @brief `IItemReceiver` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
-        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemReceiver::addStackToBag( findStartedBag(), stack ); }
-        /** @brief `IGameCommandReceiver` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. 읽지 못하면 알리고 건너뛴다. */
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 아이템을 모두 넣거나 하나도 넣지 않습니다. 가방이 열리기 전이면 자리가 없습니다(`NoRoom`). */
+        [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count ) { return IItemCollector::addItemToBag( findStartedBag(), item, count ); }
+        /** @brief `IItemCollector` 포트의 몸통입니다 — 조각을 개체 상태째 모두 넣거나 하나도 넣지 않습니다. */
+        [[nodiscard]] ItemGrantResult receiveStack( const InventorySlot& stack ) { return IItemCollector::addStackToBag( findStartedBag(), stack ); }
+        /** @brief `ICommandable` 포트의 몸통입니다 — 재생이 기록된 가방 명령을 다시 냅니다. 입구 검사(`acceptCommand`)를 거치지 않고 `runCommand` 로 간다. 읽지 못하면 알리고 건너뛴다. */
         void receiveCommand( BitReader& reader, const AcceptedGameCommand& accepted );
         /** @brief 화면(엔진 UI 소유 — 컴포넌트보다 오래 살 수 있다)이 이 컴포넌트를 약하게 빌리는 출처입니다(`WeakRef`). */
         WeakRefSource& getWeakRefSource() { return _weakRefSource; }
@@ -176,9 +176,9 @@ namespace sw
         AssetRef<PrefabAsset> _pickupPrefab;
         PROPERTY( Transient )
         uint8 _bStarted;
-        PROPERTY( Interface = IItemReceiver )
+        PROPERTY( Interface = IItemCollector )
         ItemReceiverPort<CharacterEquipmentComponent> _itemReceiverPort{ *this };
-        PROPERTY( Interface = IGameCommandReceiver )
+        PROPERTY( Interface = ICommandable )
         GameCommandReceiverPort<CharacterEquipmentComponent> _commandReceiverPort{ *this };
         // 컴포넌트 핸들(`TComponentHandle`)은 오브젝트 관리자마다의 id 공간이라 관리자가 새로 서면 같은 id 가 다른 컴포넌트를 가리킬 수 있다 — 관리자보다 오래 사는 빌림은 약한 참조다.
         PROPERTY( Transient )

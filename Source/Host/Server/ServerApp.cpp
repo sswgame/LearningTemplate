@@ -2,7 +2,7 @@
  * @file ServerApp.cpp
  * @brief 전용 서버 실행 파일의 본체와 그 진입(`ServerEntry::run`)입니다. 루프 클래스는 이 TU 안에만 있다 — 밖에 보이는 것은 `ServerEntry` 하나다. 창과 GPU 없이 엔진을 서버 역할로 시작하고, 게임 모듈을 고정 틱으로 돌리고, 종료 요청이 오면 정상 종료합니다.
  * @details App(플레이어 실행 파일)과 따로 둡니다(언리얼의 `<Game>Server` 와 유니티 Dedicated Server 빌드와 같은 구조입니다). 같이 쓰는 것은 `Source/Host/ModuleManager` 의 것 —
- *          모듈 호스트와 매니페스트 해석, 부팅 열(`HostLaunch`: 호스트 범위 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 순서), 개발 계층(`IHostDevLayer`: 핫 리로드 · 개발 명령 `module.reload` 와
+ *          모듈 호스트와 매니페스트 해석, 부팅 열(`HostLaunch`: 호스트 범위 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 순서), 개발 계층(`IDevToolsModule`: 핫 리로드 · 개발 명령 `module.reload` 와
  *          감시 값 `Module.*` 도 따라온다), 표준 입력 명령 채널(`StandardInputCommands` — 종료 낱말 `quit` · `stop`)입니다.
  *
  *          기동 순서는 다음과 같다. 호스트 범위(모듈 라이브러리 창구 · 종료 신호 처리기), 엔진(`EngineSubsystemHost::kServer`, 기동 테이블의 Client 단계를 건너뛴다), 서버 설정,
@@ -42,7 +42,7 @@
 
 #include "Engine/Base/EngineSubsystemHost.h"
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IDevToolsModule.h"
 #include "Engine/Base/Module/IServerDebugControl.h"
 #include "Engine/Base/Module/IServerKitLocator.h"
 #include "Engine/Config/ConfigSubsystem.h"
@@ -359,14 +359,14 @@ namespace sw
             { ShutdownSignal::uninstall(); } ) ) );
         }
         // 개발 계층(핫 리로드 · 개발 도구 · 개발 조종)은 DevTools.dll 이 구현한다 — ModuleManager 는 DevTools 를 보지 않아 호스트가 만들어 넘긴다. 배포는 짓지 않는다.
-        unique_ptr<IHostDevLayer> pDevLayer;
+        unique_ptr<IDevToolsModule> pDevToolsModule;
         if constexpr ( build::kShipping == false )
         {
-            pDevLayer      = createHostDevLayer();
-            _pDebugControl = pDevLayer->createServerDebugControl( SW_DELEGATE_LAMBDA( ServerTickCountDelegate, [this]()
-            { return _tickCount; } ) );
+            pDevToolsModule = createDevToolsModule();
+            _pDebugControl  = pDevToolsModule->createServerDebugControl( SW_DELEGATE_LAMBDA( ServerTickCountDelegate, [this]()
+             { return _tickCount; } ) );
         }
-        if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ServerApp::loadModuleLibraries, this ), "ServerApp", std::move( pDevLayer ) ) == false )
+        if ( _launch.initializeHostScope( SW_DELEGATE_METHOD( ModuleTypeLoaderDelegate, &ServerApp::loadModuleLibraries, this ), "ServerApp", std::move( pDevToolsModule ) ) == false )
             return false;
         // 헤드리스 작업(서버 팩의 씬 쿠킹)은 엔진 기동 안에서 끝났다. 실패는 종료 코드로 알린다. 빌드(CookAssets 타깃) · `build_package.py` 가 이 코드를 본다.
         const HostEngineStart engineStart = _launch.initializeEngine( argc, pArgv, EngineSubsystemHost::kServer );
@@ -534,13 +534,13 @@ namespace sw
         const Duration wait  = bWait ? _pServerConfig->_drainWait : Duration::zero();
         _drainDeadline       = now + wait;
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
-        ServerShutdownNotice notification;
+        ServerShutdownNotification notification;
         notification._cause        = cause;
         notification._graceSeconds = static_cast<uint32>( wait.toSeconds() ); // 와이어 칸은 정수 초
         if ( _pServerService != nullptr )
             _pServerService->beginShutdown( notification );
         if ( NetSessionSubsystem* const pNetSession = NetSessionSubsystem::findListening() )
-            pNetSession->sendShutdownNotice( GameShutdownNotice{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
+            pNetSession->sendShutdownNotification( GameShutdownNotification{ bWait ? GameShutdownReason::ServerRestart : GameShutdownReason::ServerStopped, notification._graceSeconds } );
         if ( wait > Duration::zero() )
         {
             SW_LOG_INFO_ID( "Server.DrainingWaitingUpConnections", "Draining: waiting up to %# s for %# connections / open jobs to finish (%#)", notification._graceSeconds, countDrainBlockers(),

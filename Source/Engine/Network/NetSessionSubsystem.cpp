@@ -856,21 +856,21 @@ namespace sw
             (void)_tickWriter.send( _peers, NetSendTarget::all() ); // 잃어도 다음 틱이 더 새 번호를 싣는다
     }
 
-    void NetSessionSubsystem::sendShutdownNotice( const GameShutdownNotice& notification )
+    void NetSessionSubsystem::sendShutdownNotification( const GameShutdownNotification& notification )
     {
         if ( _state._role != NetSessionRole::Server )
             return;
-        if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::ShutdownNotice>( notification ) == false )
+        if ( _tickWriter.writeMessage<NetSessionMessage::Table, NetSessionMessage::ShutdownNotification>( notification ) == false )
             return;                                                               // 등록 열거자 밖 사유다 — 오류 로그가 남았다
         const int32 sentCount = _tickWriter.send( _peers, NetSendTarget::all() ); // 끊기 전에 사유가 닿아야 한다
         SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionNotifiedClients", "Net session told %# clients the server is shutting down (reason %#, grace %# s)", sentCount, static_cast<uint32>( notification._reason ), notification._graceSeconds );
     }
 
-    bool NetSessionSubsystem::tryGetShutdownNotice( GameShutdownNotice& outNotification ) const
+    bool NetSessionSubsystem::tryGetShutdownNotification( GameShutdownNotification& outNotification ) const
     {
-        if ( _state._role != NetSessionRole::Client || _state._bShutdownNoticeKnown == SW_FALSE )
+        if ( _state._role != NetSessionRole::Client || _state._bShutdownNotificationKnown == SW_FALSE )
             return false;
-        outNotification = _state._shutdownNotice;
+        outNotification = _state._shutdownNotification;
         return true;
     }
 
@@ -923,7 +923,7 @@ namespace sw
         using Table = NetSessionMessage::Table;
         if ( _role == NetSessionRole::Server )
             return Table::makeMask<NetSessionMessage::AssetDigest>();
-        return Table::makeMask<NetSessionMessage::ServerTick, NetSessionMessage::ShutdownNotice>();
+        return Table::makeMask<NetSessionMessage::ServerTick, NetSessionMessage::ShutdownNotification>();
     }
 
     NetMessageDirectionMask NetSessionSubsystem::EngineMessageHandler::getMessageDirectionMask() const
@@ -931,7 +931,7 @@ namespace sw
         using Table = NetSessionMessage::Table;
         if ( _role == NetSessionRole::Server )
             return Table::makeDirectionMask<NetSessionMessage::AssetDigest>();
-        return Table::makeDirectionMask<NetSessionMessage::ServerTick, NetSessionMessage::ShutdownNotice>();
+        return Table::makeDirectionMask<NetSessionMessage::ServerTick, NetSessionMessage::ShutdownNotification>();
     }
 
     NetHandleResult NetSessionSubsystem::EngineMessageHandler::handleNetMessage( const NetMessageContext& context, BitReader& body )
@@ -1034,10 +1034,10 @@ namespace sw
         return NetHandleResult::Handled;
     }
 
-    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ShutdownNotice, const NetMessageContext& /*context*/, const GameShutdownNotice& body )
+    NetHandleResult NetSessionSubsystem::receive( NetSessionMessage::ShutdownNotification, const NetMessageContext& /*context*/, const GameShutdownNotification& body )
     {
-        _state._shutdownNotice       = body; // 등록 열거자 밖 사유는 본문 읽기가 거절했다
-        _state._bShutdownNoticeKnown = SW_TRUE;
+        _state._shutdownNotification       = body; // 등록 열거자 밖 사유는 본문 읽기가 거절했다
+        _state._bShutdownNotificationKnown = SW_TRUE;
         SW_LOG_INFO_ID( "NetSessionSubsystem.NetSessionClientNotified", "Net session client was told the server is shutting down (reason %#, grace %# s)", static_cast<uint32>( body._reason ), body._graceSeconds );
         return NetHandleResult::Handled;
     }

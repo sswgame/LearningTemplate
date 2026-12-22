@@ -8,7 +8,7 @@
 namespace sw
 {
     /** @brief 어느 자리든 원 중심으로 허락합니다. */
-    class AllowAllTerrain final : public IBrZoneTerrain
+    class AllowAllTerrain final : public IBattleRoyaleZoneQuery
     {
     public:
         bool isZoneCenterAllowed( const float2& ) const override { return true; }

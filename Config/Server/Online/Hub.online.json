@@ -33,7 +33,7 @@
     "_publicAddress": "127.0.0.1",
     "_mapKit": {
         "account": {
-            "_login": { "_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 60, "_sharedAttemptWindow": 60, "_loginNonceLifetime": 300 },
+            "_login": { "_sessionLifetime": 43200000, "_reconnectGrace": 120000, "_tombstoneLifetime": 600000, "_ticketLifetime": 60000, "_lockout": 300000, "_attemptRefill": 2000, "_deletionGrace": 2592000000, "_revocationScan": 60000, "_revocationBatchSize": 16, "_maxFailedCount": 5, "_accountLockout": 900000, "_maxAccountFailedCount": 20, "_familiarLocationLifetime": 2592000000, "_addressLockout": 3600000, "_maxAddressAttemptCount": 300, "_attemptBurst": 10, "_maxConcurrentPasswordHashes": 2, "_maxQueuedPasswordHashes": 64, "_sharedAttemptLimit": 60, "_sharedAttemptSpan": 60, "_loginNonceLifetime": 300 },
             "_server": { "_deleteInterval": 60000, "_refreshInterval": 10000, "_refreshCount": 64, "_deleteCount": 32, "_presence": { "_ttl": 60000, "_refreshInterval": 30000 } },
             "_expiredSessionTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 20000, "_maxDeletePerSweep": 5000 },
             "_bLightPasswordHash": true,
@@ -60,14 +60,14 @@
             "_historyTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 5000, "_maxDeletePerSweep": 20000 },
             "_bannedWordsFile": "Config/Server/ChatBannedWords.txt",
             "_ignoredCharactersFile": "Config/Server/ChatIgnoredCharacters.txt",
-            "_spam": { "_refillInterval": 1000, "_repeatWindow": 10000, "_burstCount": 5, "_maxRepeatCount": 2 }
+            "_spam": { "_refillInterval": 1000, "_repeatSpan": 10000, "_burstCount": 5, "_maxRepeatCount": 2 }
         },
         "directory": {
             "_refresh": { "_reloadPeriod": 30000, "_registryRefreshPeriod": 2000, "_stale": 15000 },
             "_endedAnnouncementTTL": { "_expireAfterDays": 30, "_maxScanPerSweep": 1000, "_maxDeletePerSweep": 500 }
         },
         "economy": {
-            "_policy": { "_withdrawalWindow": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemWindow": 60000 },
+            "_policy": { "_withdrawalSpan": 604800000, "_refundCursorRetry": 30000, "_deliveryScanInterval": 300000, "_deliveryAlarmMargin": 86400000, "_deliveryScanMaxCount": 200, "_auditMinuteOfDay": 270, "_receiptRedeemLimit": 10, "_receiptRedeemSpan": 60000 },
             "_currencyCatalog": "guid:1b7458f641a694023d9c6418cd8e1977",
             "_offerCatalog": "guid:759168d3d4fb5cdd2b8b822bf095eaf9",
             "_refundRecovery": "Debt"

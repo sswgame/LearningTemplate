@@ -3,7 +3,7 @@
  * @brief 에디터 인스턴스 없이 에디터 모듈만 올려 부르는 헤드리스 작업(임포트 · 로컬라이제이션 · 에셋 참조 검사)과 그 작업 표입니다.
  * @details 작업 하나는 표의 한 줄이다(`EditorModuleCommandlet` — 청하는 인자 · 도는 호스트 · 실행). 엔진의 `Headless` 단계에 올리는 줄(창 · RHI 없이 세우기 · 서버 거절)도
  *          같은 표에서 나온다. 인자 목록을 두 벌 두면 새 작업마다 두 곳을 고치고, 에디터 모듈의 인자가 배포 엔진의 공개 헤더에 드러난다.
- *          개발 계층(`IHostDevLayer::runEditorModuleCommandlets`)으로 호스트가 부른다 — 배포에는 이 폴더도 그 인자(`DevToolsArgumentList.xxx`)도 없다.
+ *          개발 계층(`IDevToolsModule::runEditorModuleCommandlets`)으로 호스트가 부른다 — 배포에는 이 폴더도 그 인자(`DevToolsArgumentList.xxx`)도 없다.
  *          모듈을 올리는 길의 정의는 동적 모듈 구성에만 있다(`EditorModuleHeadlessSession.cpp`). 부르는 자리가 `build::kStaticModules` 로 갈라 정적 구성(웹 · Android 개발)에서는 버려지는 갈래다.
  */
 #pragma once

@@ -1,4 +1,4 @@
-// LootGrantTest: 아이템 상자가 받을 가방(IItemReceiver: 폰을 쥔 조종자 쪽 · 테스트 받는 쪽)에 아이템을 넣는지, 받는 쪽이 없거나 거절하면 열리지 않는지 본다(nogpu, 헤드리스).
+// LootGrantTest: 아이템 상자가 받을 가방(IItemCollector: 폰을 쥔 조종자 쪽 · 테스트 받는 쪽)에 아이템을 넣는지, 받는 쪽이 없거나 거절하면 열리지 않는지 본다(nogpu, 헤드리스).
 #include "pch.h"
 
 #include "Core/Base/TypeAliases.h"
@@ -13,7 +13,7 @@
 #include "Game/Framework/Runtime/Character/Control/Pawn/PawnComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Gimmick/Loot/ItemBoxComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Interaction/InteractableComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryComponent.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/ItemCatalog.h"
@@ -28,15 +28,15 @@ namespace sw
 {
     /** @brief `_room` 개까지 받아 세고, 넘치면 `NoRoom` 으로 거절합니다. */
     REFLECT( HideInMenu )
-    struct ItemReceiverTestComponent : public Component
+    struct ItemCollectorTestComponent : public Component
     {
         REFLECT_BODY();
 
-        int32                                       _room{ 0 };
-        int32                                       _received{ 0 };
-        hashed_string                               _lastItem{};
-        PROPERTY( Interface = IItemReceiver )
-        ItemReceiverPort<ItemReceiverTestComponent> _itemReceiverPort{ *this };
+        int32         _room{ 0 };
+        int32         _received{ 0 };
+        hashed_string _lastItem{};
+        PROPERTY( Interface = IItemCollector )
+        ItemReceiverPort<ItemCollectorTestComponent> _itemReceiverPort{ *this };
 
         /** @brief 자리가 남으면 받습니다(포트가 넘긴다). */
         [[nodiscard]] ItemGrantResult receiveItem( const hashed_string& item, int32 count )
@@ -62,7 +62,7 @@ struct TestLootGrantsInternal
     template <typename T>
     static void setBoxField( ItemBoxComponent& box, const char* name, const T& value )
     {
-        const PropertyInfo& property                                      = ItemBoxComponent::StaticType()->requireCodeProperty( hashed_string( name ) );
+        const PropertyInfo& property                               = ItemBoxComponent::StaticType()->requireCodeProperty( hashed_string( name ) );
         *property.getValuePointer<T>( static_cast<void*>( &box ) ) = value;
     }
 
@@ -114,16 +114,16 @@ SW_TEST_CASE( LootGrantTest, ItemBoxFillsThePlayerBag )
 }
 
 /**
- * @brief [LootGrantTest] 상자는 계약(`IItemReceiver`)만 본다 — 대상 자신이 내보내는 테스트 받는 쪽이 받고, 자리가 없다고 거절하면 열리지 않는다(경고)
+ * @brief [LootGrantTest] 상자는 계약(`IItemCollector`)만 본다 — 대상 자신이 내보내는 테스트 받는 쪽이 받고, 자리가 없다고 거절하면 열리지 않는다(경고)
  */
 SW_TEST_CASE( LootGrantTest, ItemBoxUsesTheItemContract )
 {
     SW_EXPECT_LOG( "GimmickUtil.ItemNotGranted" );
-    GameObjectManager          manager;
-    GameObject*                pCart     = manager.createGameObject( hashed_string( "Cart" ) );
-    ItemReceiverTestComponent* pReceiver = pCart->addComponent<ItemReceiverTestComponent>();
-    ItemBoxComponent*          pBoxA     = manager.createGameObject( hashed_string( "BoxA" ) )->addComponent<ItemBoxComponent>();
-    ItemBoxComponent*          pBoxB     = manager.createGameObject( hashed_string( "BoxB" ) )->addComponent<ItemBoxComponent>();
+    GameObjectManager           manager;
+    GameObject*                 pCart     = manager.createGameObject( hashed_string( "Cart" ) );
+    ItemCollectorTestComponent* pReceiver = pCart->addComponent<ItemCollectorTestComponent>();
+    ItemBoxComponent*           pBoxA     = manager.createGameObject( hashed_string( "BoxA" ) )->addComponent<ItemBoxComponent>();
+    ItemBoxComponent*           pBoxB     = manager.createGameObject( hashed_string( "BoxB" ) )->addComponent<ItemBoxComponent>();
     SW_REQUIRE_NOT_NULL( pReceiver );
     SW_REQUIRE_NOT_NULL( pBoxA );
     SW_REQUIRE_NOT_NULL( pBoxB );
@@ -143,13 +143,13 @@ SW_TEST_CASE( LootGrantTest, ItemBoxUsesTheItemContract )
 /** @brief [LootGrantTest] 써서 여는 상자(보물 상자)는 상호작용을 끝낸 쪽에 한 번만 열리고 상호작용이 꺼진다 — 끝낸 쪽도 남는다(`getLastInteractor`) */
 SW_TEST_CASE( LootGrantTest, ChestOpensOnceForWhoUsesIt )
 {
-    GameObjectManager          manager;
-    GameObject*                pWho      = manager.createGameObject( hashed_string( "Who" ) );
-    ItemReceiverTestComponent* pReceiver = pWho->addComponent<ItemReceiverTestComponent>();
-    pReceiver->_room                     = 9;
-    GameObject*            pChest        = manager.createGameObject( hashed_string( "Chest" ) );
-    InteractableComponent* pInteractable = pChest->addComponent<InteractableComponent>();
-    ItemBoxComponent*      pBox          = pChest->addComponent<ItemBoxComponent>();
+    GameObjectManager           manager;
+    GameObject*                 pWho      = manager.createGameObject( hashed_string( "Who" ) );
+    ItemCollectorTestComponent* pReceiver = pWho->addComponent<ItemCollectorTestComponent>();
+    pReceiver->_room                      = 9;
+    GameObject*            pChest         = manager.createGameObject( hashed_string( "Chest" ) );
+    InteractableComponent* pInteractable  = pChest->addComponent<InteractableComponent>();
+    ItemBoxComponent*      pBox           = pChest->addComponent<ItemBoxComponent>();
     InteractionDef         def;
     def._id = hashed_string( "open" );
     pInteractable->setDefinition( def );
@@ -171,10 +171,10 @@ SW_TEST_CASE( LootGrantTest, ChestOpensOnceForWhoUsesIt )
 SW_TEST_CASE( LootGrantTest, WorldItemIsPickedUpByUse )
 {
     SW_EXPECT_LOG( "Pickup.NotGranted" );
-    GameObjectManager          manager;
-    GameObject*                pWho      = manager.createGameObject( hashed_string( "Who" ) );
-    ItemReceiverTestComponent* pReceiver = pWho->addComponent<ItemReceiverTestComponent>();
-    InventorySlot              stack;
+    GameObjectManager           manager;
+    GameObject*                 pWho      = manager.createGameObject( hashed_string( "Who" ) );
+    ItemCollectorTestComponent* pReceiver = pWho->addComponent<ItemCollectorTestComponent>();
+    InventorySlot               stack;
     stack._itemID     = hashed_string( "Ore" );
     stack._count      = 3;
     GameObject* pItem = manager.createGameObject( hashed_string( "Dropped" ) );
@@ -205,10 +205,10 @@ SW_TEST_CASE( LootGrantTest, DepletedTreeFallsAwayFromWhoFelledIt )
     GameObjectManager manager;
     GameObject*       pWho = manager.createGameObject( hashed_string( "Who" ) );
     pWho->addComponent<SceneComponent>()->setLocalPosition( float3{ -2.0f, 0.0f, 0.0f } );
-    pWho->addComponent<ItemReceiverTestComponent>()->_room = 9;
-    GameObject*       pTree                                = manager.createGameObject( hashed_string( "Tree" ) );
-    SceneComponent*   pRoot                                = pTree->addComponent<SceneComponent>();
-    ItemBoxComponent* pBox                                 = pTree->addComponent<ItemBoxComponent>();
+    pWho->addComponent<ItemCollectorTestComponent>()->_room = 9;
+    GameObject*       pTree                                 = manager.createGameObject( hashed_string( "Tree" ) );
+    SceneComponent*   pRoot                                 = pTree->addComponent<SceneComponent>();
+    ItemBoxComponent* pBox                                  = pTree->addComponent<ItemBoxComponent>();
     TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Log" ), 2 );
     TestLootGrantsInternal::setBoxField( *pBox, "_fallDuration", Duration::fromMilliseconds( 500 ) );
     TestLootGrantsInternal::setBoxField( *pBox, "_respawnDelay", Duration::fromSeconds( 60 ) ); // 아래 스텝 동안 다시 서지 않는다
@@ -228,13 +228,13 @@ SW_TEST_CASE( LootGrantTest, DepletedTreeFallsAwayFromWhoFelledIt )
 /** @brief [LootGrantTest] 채집 지점은 다시 나타날 때까지 `_openCountPerRespawn` 번 열리고, 다 쓰면 상호작용이 꺼진다 — 끝낸 쪽이 받는다 */
 SW_TEST_CASE( LootGrantTest, GatheringRunsOnTheCompletedInteraction )
 {
-    GameObjectManager          manager;
-    GameObject*                pWho      = manager.createGameObject( hashed_string( "Who" ) );
-    ItemReceiverTestComponent* pReceiver = pWho->addComponent<ItemReceiverTestComponent>();
-    pReceiver->_room                     = 9;
-    GameObject*            pHerb         = manager.createGameObject( hashed_string( "Herb" ) );
-    InteractableComponent* pInteractable = pHerb->addComponent<InteractableComponent>();
-    ItemBoxComponent*      pBox          = pHerb->addComponent<ItemBoxComponent>();
+    GameObjectManager           manager;
+    GameObject*                 pWho      = manager.createGameObject( hashed_string( "Who" ) );
+    ItemCollectorTestComponent* pReceiver = pWho->addComponent<ItemCollectorTestComponent>();
+    pReceiver->_room                      = 9;
+    GameObject*            pHerb          = manager.createGameObject( hashed_string( "Herb" ) );
+    InteractableComponent* pInteractable  = pHerb->addComponent<InteractableComponent>();
+    ItemBoxComponent*      pBox           = pHerb->addComponent<ItemBoxComponent>();
     TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Leaf" ), 2 );
     TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenBy::Use );
     TestLootGrantsInternal::setBoxField( *pBox, "_openCountPerRespawn", int32{ 2 } );
@@ -256,16 +256,16 @@ SW_TEST_CASE( LootGrantTest, GatheringRunsOnTheCompletedInteraction )
 /** @brief [LootGrantTest] 결함: 쿨다운 0 인 채집 지점을 둘이 같은 프레임에 끝내면 둘 다 받았다 — 같은 프레임의 두 번째 완료는 거절한다 */
 SW_TEST_CASE( LootGrantTest, SameFrameDoubleCompletionGrantsOnce )
 {
-    GameObjectManager          manager;
-    GameObject*                pFirst         = manager.createGameObject( hashed_string( "First" ) );
-    ItemReceiverTestComponent* pFirstReceiver = pFirst->addComponent<ItemReceiverTestComponent>();
-    pFirstReceiver->_room                     = 9;
-    GameObject*                pSecond         = manager.createGameObject( hashed_string( "Second" ) );
-    ItemReceiverTestComponent* pSecondReceiver = pSecond->addComponent<ItemReceiverTestComponent>();
-    pSecondReceiver->_room                     = 9;
-    GameObject*            pHerb               = manager.createGameObject( hashed_string( "Herb" ) );
-    InteractableComponent* pInteractable       = pHerb->addComponent<InteractableComponent>();
-    ItemBoxComponent*      pBox                = pHerb->addComponent<ItemBoxComponent>();
+    GameObjectManager           manager;
+    GameObject*                 pFirst          = manager.createGameObject( hashed_string( "First" ) );
+    ItemCollectorTestComponent* pFirstReceiver  = pFirst->addComponent<ItemCollectorTestComponent>();
+    pFirstReceiver->_room                       = 9;
+    GameObject*                 pSecond         = manager.createGameObject( hashed_string( "Second" ) );
+    ItemCollectorTestComponent* pSecondReceiver = pSecond->addComponent<ItemCollectorTestComponent>();
+    pSecondReceiver->_room                      = 9;
+    GameObject*            pHerb                = manager.createGameObject( hashed_string( "Herb" ) );
+    InteractableComponent* pInteractable        = pHerb->addComponent<InteractableComponent>();
+    ItemBoxComponent*      pBox                 = pHerb->addComponent<ItemBoxComponent>();
     TestLootGrantsInternal::setSingleChoice( *pBox, hashed_string( "Leaf" ), 2 );
     TestLootGrantsInternal::setBoxField( *pBox, "_openBy", ItemBoxOpenBy::Use );
     TestLootGrantsInternal::setBoxField( *pBox, "_openCountPerRespawn", int32{ 3 } );

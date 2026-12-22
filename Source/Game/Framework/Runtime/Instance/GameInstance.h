@@ -35,7 +35,7 @@ namespace sw
     class AutosaveController;
     class GameFeatureScope;
     class LocalStoreSubsystem;
-    class IGameDevPart;
+    class IGameDevSubsystem;
     class IGameStateHost;
     class GameObjectManager;
     class ItemCatalog;
@@ -367,7 +367,7 @@ namespace sw
         unique_ptr<AppearanceDataWatcher> _pAppearanceWatcher;   ///< 외형 데이터 핫 리로드(`update` 가 돌린다). 감시 창구가 없으면 비었다
         unique_ptr<AutosaveController>    _pAutosave;            ///< `<autosaveSettings>` 를 적은 게임의 자동 저장(게임 범위 서비스)
         unique_ptr<GameFeatureScope>      _pGameFeatureScope;    ///< gamesettings `gameFeatures` 의 게임 범위 기능(`activateGameFeatures` 가 켜고 서브시스템 종료 뒤에 끈다)
-        unique_ptr<IGameDevPart>          _pDevPart;             ///< 게임 `Dev/` 의 개발 전용 부분(`IGameDevPartFactory` — 배포 구성에는 공장이 없어 비었다). `onInitialize` 뒤에 서고 `onShutdown` 앞에 진다
+        unique_ptr<IGameDevSubsystem>     _pDevSubsystem;        ///< 게임 `Dev/` 의 개발 전용 부분(`IGameDevSubsystemFactory` — 배포 구성에는 공장이 없어 비었다). `onInitialize` 뒤에 서고 `onShutdown` 앞에 진다
         string                            _loadedAudioEvents;    ///< `loadAudioEvents` 가 올린 사운드 이벤트 파일 — `shutdown` 이 내린다(비면 올린 것 없음)
         vector<shared_ptr<const void>>    _listBoundCatalog;     ///< 범위의 칸에 건 카탈로그의 판들(`followScopedSubsystem` — 인스턴스와 함께 놓는다. 다시 읽기는 개발 구성에만 있다)
         vector<Delegate<void()>>          _listFollowedService;  ///< 다시 읽힌 카탈로그를 범위의 칸에 다시 거는 일(`followScopedSubsystem`)

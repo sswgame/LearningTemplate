@@ -1,6 +1,6 @@
 /**
  * @file AssetLoadScope.h
- * @brief 에셋 로드 한 번의 측정(`AssetLoadScope`)과 그 기록을 받는 창구(`IAssetLoadObserver`)입니다. 로더가 IO · 해석 · GPU 올리기 시간, 바이트, 동기 · 비동기를 잰다.
+ * @brief 에셋 로드 한 번의 측정(`AssetLoadScope`)과 그 기록을 받는 창구(`IAssetLoadListener`)입니다. 로더가 IO · 해석 · GPU 올리기 시간, 바이트, 동기 · 비동기를 잰다.
  * @details 표 · 가장 느린 로드 · 보고는 개발 도구 `Dev/Tools/Profiling/AssetLoadProfilerSubsystem` 이 들고 이 칸에 건다. 배포 구성은 칸이 비어 범위가 시계를 읽지 않는다.
  *          언리얼 Insights 의 LoadTimeProfiler(패키지마다 IO · 직렬화 시간) · 유니티 프로파일러의 Loading 마커와 같은 자리입니다.
  */
@@ -44,13 +44,13 @@ namespace sw
 namespace sw
 {
     /**
-     * @class IAssetLoadObserver
+     * @class IAssetLoadListener
      * @brief 에셋 로드 기록을 받는 창구입니다. 로드 워커 · 렌더 스레드 · 게임 스레드 어디서든 불린다.
      */
-    class SW_API IAssetLoadObserver
+    class SW_API IAssetLoadListener
     {
     public:
-        virtual ~IAssetLoadObserver() = default;
+        virtual ~IAssetLoadListener() = default;
 
         /** @brief 기록을 받는지입니다(어느 스레드에서든 부른다). 아니면 `AssetLoadScope` 가 시계를 읽지 않는다. */
         [[nodiscard]] virtual bool isRecording() const = 0;
@@ -61,7 +61,7 @@ namespace sw
         /** @brief 씬 갱신(컴포넌트 틱 · 프레임 시스템)이 도는 동안인지를 받습니다(게임 스레드 — `Engine::updateScenes`). */
         virtual void setSceneUpdateActive( bool bActive ) = 0;
 
-        SW_SUBSYSTEM_SLOT( IAssetLoadObserver, Optional, HostOnly );
+        SW_SUBSYSTEM_SLOT( IAssetLoadListener, Optional, HostOnly );
     };
 } // namespace sw
 
@@ -95,7 +95,7 @@ namespace sw
         void setSucceeded() { _record._bSucceeded = SW_TRUE; }
 
     private:
-        IAssetLoadObserver*  _pObserver; ///< 받는 쪽이 없으면(배포 구성 · 엔진 범위를 세우지 않는 호스트) nullptr — 이 범위는 아무것도 재지 않는다
+        IAssetLoadListener*  _pListener; ///< 받는 쪽이 없으면(배포 구성 · 엔진 범위를 세우지 않는 호스트) nullptr — 이 범위는 아무것도 재지 않는다
         AssetLoadRecord      _record;
         MonotonicNanoseconds _phaseStart;
         AssetLoadPhase       _phase;

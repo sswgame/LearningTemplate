@@ -53,7 +53,7 @@ namespace sw
     {
     }
 
-    optional<BattleRoyaleMatch> BattleRoyaleMatch::make( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBrZoneTerrain& terrain )
+    optional<BattleRoyaleMatch> BattleRoyaleMatch::make( const BattleRoyaleCatalog& catalog, const ItemCatalog& itemCatalog, const LootCatalog* pLootCatalog, uint32 seed, const IBattleRoyaleZoneQuery& terrain )
     {
         const BattleRoyaleSupplyDropDef& supplyDrop = catalog.getSupplyDropSettings();
         const bool                       bNoTable   = pLootCatalog == nullptr || pLootCatalog->find( supplyDrop._tableID.key() ) == nullptr;

@@ -39,7 +39,7 @@ namespace sw
 
 namespace sw
 {
-    ReceiptPollWindow::ReceiptPollWindow( Duration interval, Duration lookback, Duration maxAge )
+    ReceiptPollSpan::ReceiptPollSpan( Duration interval, Duration lookback, Duration maxAge )
         : _interval{ interval }
         , _lookback{ lookback }
         , _maxAge{ maxAge }
@@ -52,7 +52,7 @@ namespace sw
     {
     }
 
-    bool ReceiptPollWindow::tryBegin( UnixMilliseconds now )
+    bool ReceiptPollSpan::tryBegin( UnixMilliseconds now )
     {
         if ( _bInFlight == SW_TRUE || ServicePeriodicJob::isPeriodDue( now, _next, _interval ) == false )
             return false;
@@ -67,7 +67,7 @@ namespace sw
         return true;
     }
 
-    UnixMilliseconds ReceiptPollWindow::getFrom() const
+    UnixMilliseconds ReceiptPollSpan::getFrom() const
     {
         if ( _cursor != UnixMilliseconds{} )
             return _cursor;
@@ -78,7 +78,7 @@ namespace sw
         return from < oldest ? oldest : from; // 스토어가 받지 않는 시작점은 그 조회를 영원히 400 으로 만든다
     }
 
-    Duration ReceiptPollWindow::getLost() const
+    Duration ReceiptPollSpan::getLost() const
     {
         if ( _cursor != UnixMilliseconds{} || _maxAge <= Duration::zero() )
             return Duration::zero();
@@ -86,26 +86,26 @@ namespace sw
         return lost > Duration::zero() ? lost : Duration::zero();
     }
 
-    void ReceiptPollWindow::finishRead()
+    void ReceiptPollSpan::finishRead()
     {
         _last      = _start;
         _cursor    = UnixMilliseconds{};
         _bInFlight = SW_FALSE;
     }
 
-    void ReceiptPollWindow::finishFailed()
+    void ReceiptPollSpan::finishFailed()
     {
         _bInFlight = SW_FALSE;
     }
 
-    void ReceiptPollWindow::finishIncomplete()
+    void ReceiptPollSpan::finishIncomplete()
     {
         _cursor      = UnixMilliseconds{};
         _bInFlight   = SW_FALSE;
         _bIncomplete = SW_FALSE;
     }
 
-    void ReceiptPollWindow::continueFrom( UnixMilliseconds cursor )
+    void ReceiptPollSpan::continueFrom( UnixMilliseconds cursor )
     {
         _cursor    = cursor;
         _next      = UnixMilliseconds{};
@@ -115,9 +115,9 @@ namespace sw
 
 namespace sw
 {
-    StoreReceiptValidator::StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollWindow refundWindow, HTTPClient* pHTTPClient )
+    StoreReceiptValidator::StoreReceiptValidator( ReceiptBuyerRule buyerRule, ReceiptPollSpan refundPollSpan, HTTPClient* pHTTPClient )
         : _buyerRule{ std::move( buyerRule ) }
-        , _refundWindow{ refundWindow }
+        , _refundPollSpan{ refundPollSpan }
         , _mapRequestToCall{}
         , _listWaiting{}
         , _completionBuffer{}
@@ -135,7 +135,7 @@ namespace sw
 
     void StoreReceiptValidator::restoreRefundCursor( UnixMilliseconds lastRead )
     {
-        _refundWindow.restore( lastRead );
+        _refundPollSpan.restore( lastRead );
         _bCursorRestored = SW_TRUE;
     }
 
@@ -144,7 +144,7 @@ namespace sw
         if ( _bCursorMoved == SW_FALSE )
             return false;
         _bCursorMoved = SW_FALSE;
-        outLastRead   = _refundWindow.getLastRead();
+        outLastRead   = _refundPollSpan.getLastRead();
         return true;
     }
 
@@ -339,7 +339,7 @@ namespace sw
             }
             case ReceiptCall::Kind::RefundPage:
             {
-                _refundWindow.finishFailed();
+                _refundPollSpan.finishFailed();
                 break;
             }
         }
@@ -492,20 +492,20 @@ namespace sw
         if ( response.isSuccess() == false || document.tryParse( response.getBodyText() ) == false )
         {
             SW_LOG_WARNING_ID( "StoreReceiptValidator.RefundQueryFailed", "The %# refund query failed (status %#) - the next poll reads from the last successful one", getStoreName(), response.getStatusCode() );
-            _refundWindow.finishFailed(); // 시작점을 그대로 둔다 — 다음 조회가 이번 구간까지 다시 읽는다
+            _refundPollSpan.finishFailed(); // 시작점을 그대로 둔다 — 다음 조회가 이번 구간까지 다시 읽는다
             return;
         }
         ReceiptRefundPage page;
         parseRefundPage( document.getRoot(), now, page );
         if ( page._bIncomplete == SW_TRUE )
-            _refundWindow.markIncomplete();
+            _refundPollSpan.markIncomplete();
         if ( page._nextPageToken.empty() == false )
         {
             const bool bLooping = page._nextPageToken == call._pageToken || call._page + 1 >= kMaxRefundPages;
             if ( bLooping )
             {
                 SW_LOG_WARNING_ID( "StoreReceiptValidator.RefundQueryTooManyPages", "The %# refund query did not end after %# pages - the next poll reads the same range again", getStoreName(), call._page + 1 );
-                _refundWindow.finishFailed();
+                _refundPollSpan.finishFailed();
                 return;
             }
             ReceiptCall next = call;
@@ -516,22 +516,22 @@ namespace sw
         }
         if ( page._bTruncated == SW_TRUE )
         {
-            if ( page._cursor > _refundWindow.getFrom() )
+            if ( page._cursor > _refundPollSpan.getFrom() )
             {
-                _refundWindow.continueFrom( page._cursor ); // 다음 틱에 이어 읽는다. 읽지 못한 것이 있었으면 끝난 뒤에 구간을 묶는다
+                _refundPollSpan.continueFrom( page._cursor ); // 다음 틱에 이어 읽는다. 읽지 못한 것이 있었으면 끝난 뒤에 구간을 묶는다
                 return;
             }
             // 이을 시각이 없다 — 구간을 옮기면 잘린 뒤쪽의 환불을 영영 놓친다. 앞쪽은 이미 알렸다.
             SW_LOG_WARNING_ID( "StoreReceiptValidator.RefundQueryTruncated", "The %# refund query hit its limit without a way to continue - the next poll reads the same range again", getStoreName() );
-            _refundWindow.finishFailed();
+            _refundPollSpan.finishFailed();
             return;
         }
-        if ( _refundWindow.isIncomplete() )
+        if ( _refundPollSpan.isIncomplete() )
         {
-            _refundWindow.finishIncomplete(); // 끝까지 갔지만 읽지 못한 항목이 있다 — 그 항목을 지나치지 않게 처음부터 다시 읽는다
+            _refundPollSpan.finishIncomplete(); // 끝까지 갔지만 읽지 못한 항목이 있다 — 그 항목을 지나치지 않게 처음부터 다시 읽는다
             return;
         }
-        _refundWindow.finishRead();
+        _refundPollSpan.finishRead();
         _bCursorMoved = SW_TRUE;
     }
 
@@ -540,9 +540,9 @@ namespace sw
         // 서버 루프의 시각(유닉스 밀리초) 하나로 HTTP 시한 · 자격 · 조회 주기 · 조회 구간을 모두 잰다.
         _pHTTPClient->update();
         const bool bPolling = _bStopped == SW_FALSE && _bCursorRestored == SW_TRUE;
-        if ( bPolling && _refundWindow.tryBegin( now ) )
+        if ( bPolling && _refundPollSpan.tryBegin( now ) )
         {
-            const Duration lost = _refundWindow.getLost();
+            const Duration lost = _refundPollSpan.getLost();
             if ( lost > Duration::zero() )
                 SW_LOG_WARNING_ID( "StoreReceiptValidator.RefundGapBeyondStoreLimit", "The %# refund query cannot reach far enough back: %# minutes older than the store keeps were never read (polling stopped or failed for too long) - refunds in that span are missed, check them by hand", getStoreName(), lost.toMilliseconds() / ( constant::time::kSecondsPerMinute * constant::time::kMillisecondsPerSecond ) );
             ReceiptCall call;

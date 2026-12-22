@@ -14,7 +14,7 @@
 
 #include "Game/Framework/Runtime/Character/Control/ControlSystem.h"
 #include "Game/Framework/Runtime/Gameplay/Appearance/CharacterEquipmentComponent.h"
-#include "Game/Framework/Runtime/Gameplay/Inventory/IItemReceiver.h"
+#include "Game/Framework/Runtime/Gameplay/Inventory/IItemCollector.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/Inventory.h"
 #include "Game/Framework/Runtime/Gameplay/Inventory/InventoryCommand.h"
 
@@ -116,7 +116,7 @@ namespace sw
     {
         const float32                deltaTime  = frameTime.count();
         CharacterEquipmentComponent* pCharacter = findCharacter();
-        IItemReceiver*               pReceiver  = pCharacter != nullptr ? pCharacter->getOwner()->findInterface<IItemReceiver>() : nullptr;
+        IItemCollector*              pReceiver  = pCharacter != nullptr ? pCharacter->getOwner()->findInterface<IItemCollector>() : nullptr;
         if ( pReceiver == nullptr )
             return;
         vector<hashed_string> listFinished;

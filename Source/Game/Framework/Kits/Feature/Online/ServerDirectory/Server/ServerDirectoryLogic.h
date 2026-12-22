@@ -60,7 +60,7 @@ namespace sw
     /**
      * @class MaintenanceConnectAdmission
      * @brief 게임 포트의 점검 받아들이기 정책입니다. 이 서버 종류에 걸린 점검 창이 기간 안이면 그 창의 허용 계정만 받습니다.
-     * @details - 로직이 점검 표를 다시 읽을 때마다 창을 넘기고(`replaceWindows`) 틱마다 시각을 넣는다. 접속 인증기는 네트워크 스레드에서 물으므로 창은 잠금 하나로 지킨다.
+     * @details - 로직이 점검 표를 다시 읽을 때마다 창을 넘기고(`replaceSpans`) 틱마다 시각을 넣는다. 접속 인증기는 네트워크 스레드에서 물으므로 창은 잠금 하나로 지킨다.
      *          - 점검 표를 한 번도 읽지 못했으면 모두 거절한다. 키트는 `start` 에서 표를 읽어야 서므로(`ServerDirectoryLogic::loadNow`) 운영에서 이 상태로 묻는 일은 없다.
      */
     class SW_KIT_SERVER_API MaintenanceConnectAdmission final : public IConnectAdmission
@@ -73,8 +73,8 @@ namespace sw
 
         /** @brief 이 서버의 종류를 받습니다. 창을 넘기기 전에 서비스 스레드에서 부릅니다. */
         void setServerKind( string_view kind ) { _kind = string( kind ); }
-        /** @brief 다시 읽은 점검 창 전체 @p listWindow 에서 이 서버 종류에 걸리는 것만 남깁니다. 서비스 스레드에서 부릅니다. */
-        void replaceWindows( const vector<MaintenanceWindow>& listWindow );
+        /** @brief 다시 읽은 점검 창 전체 @p listSpan 에서 이 서버 종류에 걸리는 것만 남깁니다. 서비스 스레드에서 부릅니다. */
+        void replaceSpans( const vector<MaintenanceSpan>& listSpan );
         void setNow( UnixMilliseconds now ) { _now.store( now, std::memory_order_relaxed ); }
 
         bool isAccepted( AccountID accountID ) const override;
@@ -82,11 +82,11 @@ namespace sw
         bool isLoaded() const;
 
     private:
-        mutable mutex                         _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
-        vector<MaintenanceWindow> _listWindow SW_GUARDED_BY( _mutex ); ///< 이 서버 종류에 걸리는 점검 창이다(기간은 물을 때 본다)
-        string                                _kind;                   ///< 서비스 스레드만 쓴다
-        atomic<UnixMilliseconds>              _now;
-        uint8 _bLoaded                        SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
+        mutable mutex                       _mutex;                  ///< 창 목록을 지킨다(인증기는 네트워크 스레드)
+        vector<MaintenanceSpan> _listWindow SW_GUARDED_BY( _mutex ); ///< 이 서버 종류에 걸리는 점검 창이다(기간은 물을 때 본다)
+        string                              _kind;                   ///< 서비스 스레드만 쓴다
+        atomic<UnixMilliseconds>            _now;
+        uint8 _bLoaded                      SW_GUARDED_BY( _mutex ); ///< 점검 표를 한 번이라도 읽었다
     };
 } // namespace sw
 
@@ -133,7 +133,7 @@ namespace sw
     public:
         REFLECT_BODY( DevOnly );
 
-        static const ServiceRecordTable<MaintenanceWindow>&   getMaintenanceTable();  ///< "sd_maintenance" 이다
+        static const ServiceRecordTable<MaintenanceSpan>&     getMaintenanceTable();  ///< "sd_maintenance" 이다
         static const ServiceRecordTable<ServiceAnnouncement>& getAnnouncementTable(); ///< "sd_notice" 이다
 
         ServerDirectoryLogic();
@@ -167,13 +167,13 @@ namespace sw
         /** @brief 서버를 고릅니다. 모르는 종류 · 틀린 지역 이름은 키트 오류 `kUnknownKind`, 아니면 업무 결과(`Ok` · `NoServer` · `Maintenance`)이고 @p outAssignment 를 채웁니다. */
         [[nodiscard]] ServerDirectoryServiceResult assignServer( AccountID accountID, const ServerAssignmentRequest& request, UnixMilliseconds now, ServerAssignment& outAssignment );
         [[nodiscard]] ServerDirectoryServiceResult listServers( string_view kind, UnixMilliseconds now, vector<ServerListEntry>& outListEntry ) const;
-        /** @brief 지금 @p kind 에 걸린 점검이 @p accountID 를 막으면 true 입니다. 배정이 부르고, 막으면 그 점검 창을 @p pOutWindow 에 채웁니다. 게임 포트는 `getConnectAdmission` 으로 같은 규칙을 봅니다. */
-        bool isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds now, MaintenanceWindow* pOutWindow = nullptr ) const;
+        /** @brief 지금 @p kind 에 걸린 점검이 @p accountID 를 막으면 true 입니다. 배정이 부르고, 막으면 그 점검 창을 @p pOutSpan 에 채웁니다. 게임 포트는 `getConnectAdmission` 으로 같은 규칙을 봅니다. */
+        bool isBlockedByMaintenance( string_view kind, AccountID accountID, UnixMilliseconds now, MaintenanceSpan* pOutSpan = nullptr ) const;
         /** @brief 게임 포트의 점검 받아들이기 정책입니다. 키트가 `initialize` 에서 문맥에 내놓습니다(로직과 수명이 같다). */
         IConnectAdmission& getConnectAdmission() { return _connectAdmission; }
 
         // 변경 함수들이며 비동기이다. 완료는 takeCompletions 로 받는다. @p instigator 는 감사 기록의 GM 계정과 허락 가드이다 — 가드가 거절하면 kForbidden 과 거절 감사 줄이다.
-        void setMaintenance( const MaintenanceWindow& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
+        void setMaintenance( const MaintenanceSpan& window, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag );
         void clearMaintenance( string_view scope, const ServiceOperator& instigator, string_view memo, UnixMilliseconds now, uint64 requestTag ) override;
         void postAnnouncement( const ServiceAnnouncement& announcement, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag );
         void removeAnnouncement( uint64 announcementID, const ServiceOperator& instigator, UnixMilliseconds now, uint64 requestTag ) override;
@@ -198,7 +198,7 @@ namespace sw
 
     private:
         vector<unique_ptr<ServerDirectoryReader>>       _listReader;
-        vector<MaintenanceWindow>                       _listMaintenance;
+        vector<MaintenanceSpan>                         _listMaintenance;
         vector<ServiceAnnouncement>                     _listAnnouncement; ///< 우선순위 내림차순이다
         ServiceAuditedWriteQueue<ServerDirectoryResult> _writeQueue;
         ServerDirectoryLogicDesc                        _settings;

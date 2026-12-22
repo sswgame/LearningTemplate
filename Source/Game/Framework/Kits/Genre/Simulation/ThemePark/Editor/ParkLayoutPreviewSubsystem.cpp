@@ -10,7 +10,7 @@
 
 #include "Engine/Config/GameConfig.h"
 #include "Engine/Content/AssetIO.h"
-#include "Engine/Content/IContentFolderWatch.h"
+#include "Engine/Content/IDirectoryWatcher.h"
 #include "Engine/Scene/Scene.h"
 
 #include "Game/Framework/Kits/Genre/Simulation/ThemePark/CoasterTrack.h"
@@ -47,12 +47,12 @@ namespace sw::editor
         _watchedCoasterPath = coasterPath;
         _layoutWatch.reset();
         _coasterWatch.reset();
-        IContentFolderWatch* pFolderWatch = findSubsystem<IContentFolderWatch>(); // 개발 도구가 건다 — 없으면 refresh 가 내용을 비교한다
+        IDirectoryWatcher* pFolderWatch = findSubsystem<IDirectoryWatcher>(); // 개발 도구가 건다 — 없으면 refresh 가 내용을 비교한다
         if ( pFolderWatch == nullptr )
             return;
-        const IContentFolderWatch::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IContentFolderWatch::ChangedDelegate, &ParkLayoutPreviewSubsystem::onDataFolderChanged, this );
-        const string                               layoutDir{ PathText::getFolderPart( _layoutPath ) };
-        const string                               coasterDir{ PathText::getFolderPart( coasterPath ) };
+        const IDirectoryWatcher::ChangedDelegate onChanged = SW_DELEGATE_METHOD( IDirectoryWatcher::ChangedDelegate, &ParkLayoutPreviewSubsystem::onDataFolderChanged, this );
+        const string                             layoutDir{ PathText::getFolderPart( _layoutPath ) };
+        const string                             coasterDir{ PathText::getFolderPart( coasterPath ) };
         _layoutWatch = pFolderWatch->watchAssetFolder( layoutDir, { ".xml" }, onChanged );
         if ( coasterDir != layoutDir )
             _coasterWatch = pFolderWatch->watchAssetFolder( coasterDir, { ".xml" }, onChanged );
@@ -61,7 +61,7 @@ namespace sw::editor
     const string& ParkLayoutPreviewSubsystem::refreshOwnerOfActiveScene( const string& packRoot, string_view sceneID, bool bForce )
     {
         // 감시 창구가 없는 플랫폼은 변경을 알 수 없어 늘 다시 읽는다(`refresh` 의 내용 비교와 같다). 배치 파일이 없는 팩은 감시를 걸지 않으므로 창구로 본다.
-        const bool bSame = bForce == false && _bFolderChanged == false && findSubsystem<IContentFolderWatch>() != nullptr && _ownerCache._bValid != 0 && _ownerCache._packRoot == packRoot && _ownerCache._sceneID == sceneID;
+        const bool bSame = bForce == false && _bFolderChanged == false && findSubsystem<IDirectoryWatcher>() != nullptr && _ownerCache._bValid != 0 && _ownerCache._packRoot == packRoot && _ownerCache._sceneID == sceneID;
         if ( bSame )
             return _ownerCache._owner;
         _bPathsFresh          = SW_FALSE; // 소유자가 달라질 수 있어 경로를 다시 만든다

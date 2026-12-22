@@ -2,7 +2,7 @@
  * @file ModuleHotReloadController.h
  * @brief 호스트(App · Server)가 소유하는 모듈 핫 리로드입니다 — `ModuleHotReloadManager` 의 수명, 리로드 요청, 프레임마다의 교체, 그리고 자동화 창구(`module.reload` · 감시 값 `Module.*`)입니다.
  * @details App 과 Server 가 같은 모양으로 씁니다. 리로드를 거는 입력(단축키)은 그 입력을 아는 호스트가 정하고 여기에는 `requestReload` 로 넘깁니다.
- *          개발 도구(DevTools.dll)에만 있다 — 배포는 모듈이 정적 링크라 리로드할 것이 없고 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IHostDevLayer`)으로 닿는다.
+ *          개발 도구(DevTools.dll)에만 있다 — 배포는 모듈이 정적 링크라 리로드할 것이 없고 DevTools 를 짓지 않는다. 호스트는 개발 계층(`IDevToolsModule`)으로 닿는다.
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
@@ -11,7 +11,7 @@
 #include "Core/Delegate/Delegate.h"
 #include "Core/Memory/Memory.h"
 
-#include "Engine/Base/Module/IHostDevLayer.h"
+#include "Engine/Base/Module/IDevToolsModule.h"
 
 namespace sw
 {
@@ -64,7 +64,7 @@ namespace sw
         void requestReload( const utf8* pModuleName );
         /**
          * @brief 리로드 단축키가 이번 프레임에 눌렸으면 리로드를 요청합니다(Ctrl+F7 게임, 에디터 모드의 Ctrl+F6 에디터).
-         * @details 디버그 키 갱신은 개발 계층(`HostDevLayer::pollShellActions`)이 한다 — 정적 모듈 구성에도 콘솔 키가 살아야 해서 이 컨트롤러 밖으로 뺐다.
+         * @details 디버그 키 갱신은 개발 계층(`DevToolsModule::pollShellActions`)이 한다 — 정적 모듈 구성에도 콘솔 키가 살아야 해서 이 컨트롤러 밖으로 뺐다.
          */
         void pollReloadActions( const DebugKeyActionsSubsystem& debugKeys, HostKind hostKind );
         /** @brief 요청된 모듈 교체를 실행합니다. 틱 직전(게임 업데이트 뒤, 씬 틱 앞)에 부릅니다. 여기서 DLL 이 바뀌고 인스턴스가 새로 만들어집니다. */

@@ -198,7 +198,7 @@ SW_TEST_CASE( NetSendThrottleTest, LongerPathStopsCountingAsCongestionAfterTheWi
         throttle.update( time, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.25f, 0.0f ) );
     }
     SW_EXPECT_NEAR( 20000.0, throttle.getBytesPerSecond( Internal::kMaxBytesPerSecond ), 1.0e-6 ); // 창 안에서는 줄 지연과 구별하지 못해 줄인다
-    for ( ; time < changeTime + NetSendThrottle::kMinRttWindow * 2 + Duration::fromSeconds( 5 ); time += Duration::fromMilliseconds( 250 ) )
+    for ( ; time < changeTime + NetSendThrottle::kMinRttSpan * 2 + Duration::fromSeconds( 5 ); time += Duration::fromMilliseconds( 250 ) )
     {
         throttle.update( time, config, Internal::kMaxBytesPerSecond, Internal::makeStats( 0.25f, 0.0f ) );
     }
