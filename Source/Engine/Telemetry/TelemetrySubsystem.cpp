@@ -367,7 +367,6 @@ namespace sw
         const TelemetryEventDef* pDef = _schema.findEvent( event.getID() );
         if ( pDef == nullptr )
         {
-            ++_stats._rejected;
             SW_LOG_WARNING_ID( "Telemetry.EventNotInSchema", "Telemetry event '%#' is not in the schema - dropped", event.getID().c_str() );
             return TelemetryRecordResult::UnknownEvent;
         }
@@ -379,7 +378,6 @@ namespace sw
             const bool               bMatches = pField != nullptr && ( pField->_type == value._type || bIntOk );
             if ( bMatches )
                 continue;
-            ++_stats._rejected;
             SW_LOG_WARNING_ID( "Telemetry.TelemetryEventFieldUnknown", "Telemetry event '%#' field '%#' is unknown or not a %# - dropped", event.getID().c_str(), value._name.c_str(),
                                pField != nullptr ? getEnumName( pField->_type ) : "declared field" );
             return TelemetryRecordResult::InvalidField;
@@ -388,24 +386,17 @@ namespace sw
         {
             if ( field._bRequired == SW_FALSE || event.findValue( field._name ) != nullptr )
                 continue;
-            ++_stats._rejected;
             SW_LOG_WARNING_ID( "Telemetry.RequiredFieldMissing", "Telemetry event '%#' misses required field '%#' - dropped", event.getID().c_str(), field._name.c_str() );
             return TelemetryRecordResult::InvalidField;
         }
 
         pushBreadcrumbLocked( event );
         if ( _bConsent == SW_FALSE )
-        {
-            ++_stats._blockedByConsent;
             return TelemetryRecordResult::NoConsent;
-        }
         const size_t defIndex   = static_cast<size_t>( pDef - _schema.getEvents().data() );
         const uint32 occurrence = _listEventOccurrence[defIndex]++;
         if ( _bSessionSampled == SW_FALSE || isEventSampledLocked( *pDef, occurrence ) == false )
-        {
-            ++_stats._sampledOut;
             return TelemetryRecordResult::SampledOut;
-        }
         _listPendingLine.push_back( makeEventLineLocked( event, *pDef ) );
         ++_stats._recorded;
         if ( _listPendingLine.size() >= _schema.getSettings()._batchEvents )

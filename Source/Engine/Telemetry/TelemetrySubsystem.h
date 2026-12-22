@@ -200,7 +200,7 @@ namespace sw
         mutable mutex                                         _mutex; ///< 게임 쪽 — 메모리 상태만 지킨다(쥔 채 I/O 를 하지 않는다)
         TelemetrySchema                                       _schema;
         OnceInit<TelemetryContext>                            _context;                ///< initialize 가 한 번 정한다(shutdown 이 비운다). 스풀은 `begin` 이 받은 사본을 쓴다
-        TelemetryStats _stats                                 SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded · blockedByConsent · sampledOut · rejected)
+        TelemetryStats _stats                                 SW_GUARDED_BY( _mutex ); ///< 기록 쪽 계수(recorded)
         TelemetryFrameHistogram _frames                       SW_GUARDED_BY( _mutex );
         ConsentLink<bool>                                     _consentLink;              ///< 동의 설정 `kConsentSettingID` → `setConsent`(`linkConsentSetting` ~ `shutdown`)
         Subscription                                          _moduleImagesSubscription; ///< 모듈 이미지 변경 구독(`ModulePhase::ImagesChanged` → `onModuleBuildChanged`)
