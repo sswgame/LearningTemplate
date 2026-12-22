@@ -12,25 +12,15 @@
 - 라이브러리 래퍼 · 플랫폼별 구현 · 템플릿이 아닌데 구현이 헤더에 몰렸거나 cpp 만 따로 나뉜 곳을 `Source` 전체에서 고친다. 없는 cpp 를 억지로 만들지 않는다. 미독 파일은 폴더 갈래(60 파일 안팎)로 계속 읽는다(사용자 지시 2026-12-22).
 - 헤더 · cpp 정리에서 파일을 나누지 않고 새 헤더를 만들지 않는다. 작은 파일을 합치는 것만 한다(사용자 지시 2026-12-22).
 - 보류(사용자 지시 2026-12-22): 헤더에 몰린 구현 330 파일 · 723 함수와 따로 나뉜 cpp 59 개 고침(새 파일이 있어야 하는 헤더 163 · cpp 46 포함), `REFLECT_CONTAINER` 삭제 여부(제품 사용 0 곳). 다시 분류할 때는 `.h` · `.cpp` 를 같은 폴더 줄기로 짝짓고 템플릿 · 플랫폼 · 래퍼 · 순수 인터페이스를 뺀다.
-- 과분할 후보를 모두 고친다(사용자 결정 2026-12-18): 남은 것은 c20(Vulkan · DX12 의 bindless 표와 잠금)과 c21(Jolt · Box2D 의 `drawBodyDebug` · `getBodyType` · `getCharacterState`)이다.
+- 과분할 후보를 모두 고친다(사용자 결정 2026-12-18): 남은 것은 c20(Vulkan · DX12 의 bindless 표와 잠금)이다.
 - 갈래 `w-r2`(`b12c0defc7`, 리뷰 승인)를 main 에 합친다. 헤더 함수 17 개를 기존 cpp 로 옮긴 커밋이 들어 있어, 위 보류 범위인지 사용자 답을 받은 뒤 합친다.
-- `Source/Engine` 에서 아무도 안 읽은 623 / 2140 파일(Serialization · Object · Physics · Navigation · Visual · Input 등)을 읽고 고친다.
-- `Source/Game/Framework/Runtime` 에서 아무도 안 읽은 271 / 775 파일(Gameplay 155 · Character 105 · Online 9 · Instance 2)을 읽고 고친다.
-- `Source/Game/Framework` 의 Kits 151 · Plugin/Editor 9 · Client 2 파일(아무도 안 읽음)을 읽고 고친다.
-- `Source/Game/Samples` 에서 아무도 안 읽은 110 / 114 파일을 읽고 고친다.
+- `Source/Engine` 에서 아무도 안 읽은 나머지 341 / 2140 파일(Input · Visual · Text · Window · Presentation · Network · Localization 등)을 읽고 고친다.
+- `Source/Game/Framework/Kits/Genre` 에서 아무도 안 읽은 102 / 442 파일을 읽고 고친다.
 - `Source/Core` 20 · `Source/Foundation` 8 · `Source/Editor` 3 파일(아무도 안 읽음)을 읽고 고친다.
 - 12-15~16 감사에서만 읽은 1089 파일(Engine 353 · Editor 283 · Core 276 · Foundation 139 외 38)을 ③ 갈래에서 다시 읽는다.
 - 폴더별 `code-simplifier` 를 `Source` 전체에 다시 돌린다(폴더가 겹치지 않게, 하위 폴더 60 파일 안팎).
 - 감사 결과(`%TEMP%/claude/s/586098115247/scratchpad/audit/findings_*.md` 39 개, 지적 약 438 건)가 반영됐는지 코드와 대조하고 남은 것을 고친다.
-- 테스트만 부르던 Core 함수 남긴 곳(`BVHTree3D::getTreeHeight` · `SpatialHashGrid2D::getActiveBucketCount` · `suspend*` 관찰자 함수 · `beginAssertCapture` 계열 · `MemoryBackend::getUsableSize` · `DisplayEncoding` PQ · 원색 변환 · `PackUtil` / half / RGB10A2 · `ReflectUnit::parseValueInUnit` · 수학 함수 · deque / span 의 std 짝)의 까닭을 코드 줄로 다시 판정한다.
-- `ResolvedAppearance.cpp:656` 의 `std::any_of` 를 Core 정본 찾기 함수로 바꾼다.
-- `TestConcurrencyPrimitives.cpp:233` 의 SpinLock 테스트 50 ms 대기를 없앤다(잠든 대기자를 사건으로 기다릴 창구가 필요하다).
-- 무인 실행의 사용자 설정 폴더(`UserSettingsSubsystem.cpp:1185`, `Saved/Automation/UserSettings/<pid>`)를 실행 뿌리(`_run`) 아래로 옮긴다.
-- 덮어쓰기 층 뿌리 `_listAssetLayer` 는 참조 칸이 아니라 린트가 옛 위치를 못 잡는 틈을 막는다.
 - 참조 없는 에셋 약 2600 개 중 이름 · 폴더로 읽는 것을 가르고 나머지를 지운다.
-- `PrimitiveMeshBuilder.cpp:587` 도형 표와 `MeshAssetFormat::kArrBuiltinName` 의 이름 두 벌(`static_assert` 로 맞춤)을 한 곳으로 모은다.
-- `Engine::_quitOutsideSubsystem` 과 `QuitRequestSubsystem` 의 종료 요청 칸 둘을 하나로 줄인다.
-- `HeaderIncludeLimitsBaseline.json:34` `_reason` 의 `IPropertyObserver` 언급이 생성기 규칙으로 빠지게 한다.
 - Content 배치 ④: 옮긴 원본 149 개의 산출물을 원본 장부와 대조하고 빠진 것을 다시 임포트한다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
