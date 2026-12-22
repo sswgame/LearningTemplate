@@ -51,7 +51,8 @@ function(sw_glob_editor_layer LAYER OUT)
 	endif()
 	sw_glob_source_tree(layer_source ${glob_mode} "${layer_prefix}*.cpp" "${layer_prefix}*.c" "${layer_prefix}*.h" "${layer_prefix}*.hpp")
 	# 짝 `Test/Unit/` 는 RECURSE 만 따라 모은다. 바로 아래 파일만 갖는 `Common` 은 짝 폴더도 바로 아래만 더한다.
-	if(LAYER STREQUAL "Common")
+	# 배포 구성은 `Test/` 뿌리가 없다(SourceTree.cmake).
+	if(LAYER STREQUAL "Common" AND NOT SW_SHIPPING_BUILD)
 		sw_glob_source_tree(layer_test_source "${SW_UNIT_TEST_ROOT}/Editor/Common/*.cpp")
 		list(APPEND layer_source ${layer_test_source})
 	endif()
