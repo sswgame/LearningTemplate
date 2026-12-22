@@ -93,18 +93,11 @@ namespace sw
                 if ( pType != nullptr )
                     return pType;
 
-                const utf8* pRawName = typeName.c_str();
-                if ( pRawName == nullptr )
+                const string_view rawName   = typeName.view();
+                const size_t      hashIndex = rawName.rfind( '#' );
+                if ( hashIndex == string_view::npos || hashIndex == 0 )
                     return nullptr;
-                const utf8* pHash = nullptr;
-                for ( const utf8* pCursor = pRawName; *pCursor != '\0'; ++pCursor )
-                {
-                    if ( *pCursor == '#' )
-                        pHash = pCursor;
-                }
-                if ( pHash == nullptr || pHash == pRawName )
-                    return nullptr;
-                return registry.findType( hashed_string( pRawName, static_cast<uint32>( pHash - pRawName ) ) );
+                return registry.findType( hashed_string( rawName.data(), static_cast<uint32>( hashIndex ) ) );
             }
 
             /**
@@ -496,12 +489,7 @@ namespace sw
 
     Component* GameObjectManager::resolveComponent( ComponentHandle handle )
     {
-        Component* pComponent = _pState->_registry.resolveComponent( handle );
-#if defined( SW_DO_CHECKS )
-        if ( pComponent != nullptr && pComponent->getOwner() != nullptr )
-            pComponent->getOwner()->assertParallelTickRead(); // 병렬 틱의 남 찾기는 멈춘다 — 남 읽기는 `TickContext::readOther`
-#endif
-        return pComponent;
+        return const_cast<Component*>( static_cast<const GameObjectManager*>( this )->resolveComponent( handle ) );
     }
 
     const Component* GameObjectManager::resolveComponent( ComponentHandle handle ) const
@@ -509,7 +497,7 @@ namespace sw
         const Component* pComponent = _pState->_registry.resolveComponent( handle );
 #if defined( SW_DO_CHECKS )
         if ( pComponent != nullptr && pComponent->getOwner() != nullptr )
-            pComponent->getOwner()->assertParallelTickRead();
+            pComponent->getOwner()->assertParallelTickRead(); // 병렬 틱의 남 찾기는 멈춘다 — 남 읽기는 `TickContext::readOther`
 #endif
         return pComponent;
     }
