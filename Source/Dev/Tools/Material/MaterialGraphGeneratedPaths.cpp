@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/Material/MaterialGraphGeneratedPaths.h"
 
+#include "Core/Base/CharUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/CommandLine/CommandLine.h"
 #include "Core/Container/vector.h"
@@ -74,8 +75,7 @@ namespace sw
                     return false;
                 for ( const utf8 c : fileName.substr( stem.size() + 1, kHashDigitCount ) )
                 {
-                    const bool bHexDigit = ( '0' <= c && c <= '9' ) || ( 'a' <= c && c <= 'f' );
-                    if ( bHexDigit == false )
+                    if ( CharUtil::isLowerHexDigit( c ) == false )
                         return false;
                 }
                 return true;

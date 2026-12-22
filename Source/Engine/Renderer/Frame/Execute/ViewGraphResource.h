@@ -53,15 +53,10 @@ namespace sw
         static const RenderGraphBufferUAV& occludedOrders() { return handles()._occludedOrders; }
 
         /**
-         * @brief 종류 표가 고른 엔진 자원 @p resource 의 그래프 접근입니다(`RenderGraphPassDesc::usesEngineResource`). 표는 열거 차례다.
+         * @brief 종류 표가 고른 엔진 자원 @p resource 의 그래프 접근입니다(`RenderGraphPassDesc::usesEngineResource`).
          * @details 장면 깊이 첨부(`SceneDepthAttachment`)는 첨부라 여기 없다 — 부르는 쪽이 첨부 접근으로 더한다.
          */
-        static RenderGraphResourceAccess getEngineResource( RenderPassEngineResource resource )
-        {
-            const uint32 index = static_cast<uint32>( resource );
-            SW_ASSERT( index < kEngineResourceCount );
-            return getEngineResourceTable()[index]._access;
-        }
+        static RenderGraphResourceAccess getEngineResource( RenderPassEngineResource resource ) { return getEngineResourceRow( resource )._access; }
 
         /**
          * @brief 그래프보다 오래 사는 엔진 자원(뷰가 가진 텍스처 · 프레임 그래프 버퍼의 이 뷰 칸)을 @p graph 에 Persistent 로 선언합니다 — 수명이 그래프 전체이고 "쓰지 않고 읽는다" 경고가 없다.
@@ -71,8 +66,9 @@ namespace sw
         {
             graph.declareResource( autoExposureHistory()._name, RenderGraphResourceKind::Persistent );
             graph.declareResource( autoExposureTarget()._name, RenderGraphResourceKind::Persistent );
-            for ( const EngineResourceRow& row : getEngineResourceTable() )
+            for ( uint32 index = 0; index < kEngineResourceCount; ++index )
             {
+                const EngineResourceRow row = getEngineResourceRow( static_cast<RenderPassEngineResource>( index ) );
                 if ( row._kind == RenderGraphResourceKind::Persistent )
                     graph.declareResource( row._access._resource, RenderGraphResourceKind::Persistent );
             }
@@ -113,28 +109,73 @@ namespace sw
         };
         static constexpr uint32 kEngineResourceCount = static_cast<uint32>( RenderPassEngineResource::SceneDepthAttachment ); ///< 첨부인 SceneDepthAttachment 는 맨 끝이라 표 밖이다
 
-        /** @brief 엔진 자원 열거 차례의 표입니다. 디퍼드 타일 둘은 그래프가 만드는 임시 버퍼(`RenderGraph::createBuffer`)라 Transient 다. */
-        static const EngineResourceRow ( &getEngineResourceTable() )[kEngineResourceCount]
+        /** @brief 엔진 자원의 접근과 수명입니다. 디퍼드 타일 둘은 그래프가 만드는 임시 버퍼(`RenderGraph::createBuffer`)라 Transient 다. `default` 가 없어 새 열거자는 컴파일 오류다. */
+        static EngineResourceRow getEngineResourceRow( RenderPassEngineResource resource )
         {
             constexpr RenderGraphResourceKind kPersistent = RenderGraphResourceKind::Persistent;
             constexpr RenderGraphResourceKind kTransient  = RenderGraphResourceKind::Transient;
-            static const EngineResourceRow    kArrRow[]   = {
-                {          upscaleIntermediate(), kPersistent},
-                {             deferredTileArgs(),  kTransient},
-                {             deferredTileList(),  kTransient},
-                {             shadowCacheLayer(), kPersistent},
-                {postProcessChainBeforeTonemap(), kPersistent},
-                { postProcessChainAfterTonemap(), kPersistent},
-                {                 depthHistory(), kPersistent},
-                {                          hzb(), kPersistent},
-                {               occlusionTiles(), kPersistent},
-                {                     cullArgs(), kPersistent},
-                {         cullVisibleInstances(), kPersistent},
-                {                 cullLODState(), kPersistent},
-                {               occludedOrders(), kPersistent}
-            };
-            static_assert( sizeof( kArrRow ) / sizeof( kArrRow[0] ) == kEngineResourceCount, "엔진 자원 열거와 접근 표의 차례 · 수가 같아야 한다(첨부인 SceneDepthAttachment 는 맨 끝)" );
-            return kArrRow;
+            switch ( resource )
+            {
+                case RenderPassEngineResource::UpscaleIntermediate:
+                {
+                    return { upscaleIntermediate(), kPersistent };
+                }
+                case RenderPassEngineResource::DeferredTileArgs:
+                {
+                    return { deferredTileArgs(), kTransient };
+                }
+                case RenderPassEngineResource::DeferredTileList:
+                {
+                    return { deferredTileList(), kTransient };
+                }
+                case RenderPassEngineResource::ShadowCacheLayer:
+                {
+                    return { shadowCacheLayer(), kPersistent };
+                }
+                case RenderPassEngineResource::PostProcessChainBeforeTonemap:
+                {
+                    return { postProcessChainBeforeTonemap(), kPersistent };
+                }
+                case RenderPassEngineResource::PostProcessChainAfterTonemap:
+                {
+                    return { postProcessChainAfterTonemap(), kPersistent };
+                }
+                case RenderPassEngineResource::DepthHistory:
+                {
+                    return { depthHistory(), kPersistent };
+                }
+                case RenderPassEngineResource::HZB:
+                {
+                    return { hzb(), kPersistent };
+                }
+                case RenderPassEngineResource::HZBTiles:
+                {
+                    return { occlusionTiles(), kPersistent };
+                }
+                case RenderPassEngineResource::CullArgs:
+                {
+                    return { cullArgs(), kPersistent };
+                }
+                case RenderPassEngineResource::CullVisibleInstances:
+                {
+                    return { cullVisibleInstances(), kPersistent };
+                }
+                case RenderPassEngineResource::CullLODState:
+                {
+                    return { cullLODState(), kPersistent };
+                }
+                case RenderPassEngineResource::OccludedOrders:
+                {
+                    return { occludedOrders(), kPersistent };
+                }
+                case RenderPassEngineResource::SceneDepthAttachment:
+                case RenderPassEngineResource::Count:
+                {
+                    break;
+                }
+            }
+            SW_ASSERT( false );
+            return { upscaleIntermediate(), kPersistent };
         }
     };
 } // namespace sw

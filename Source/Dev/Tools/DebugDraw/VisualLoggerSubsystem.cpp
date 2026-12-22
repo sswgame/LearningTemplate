@@ -2,6 +2,7 @@
 
 #include "Dev/Tools/DebugDraw/VisualLoggerSubsystem.h"
 
+#include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/Constants.h"
 #include "Core/GlobalVariable/GlobalVariableManager.h"
 #include "Core/Math/MathUtil.h"
@@ -192,8 +193,7 @@ namespace sw
         outListEntry.clear();
         ScopedLock<mutex> lock{ _mutex };
         // 기록은 프레임 순으로 쌓인다 — HUD 범주가 프레임마다 이번 프레임만 묻는다.
-        const auto first = std::lower_bound( _listEntry.begin(), _listEntry.end(), firstFrame, []( const VisualLogEntry& entry, uint64 frame )
-        { return entry._frame < frame; } );
+        const auto first = VectorUtil::lowerBoundBy<&VisualLogEntry::_frame>( _listEntry, firstFrame );
         for ( auto iterator = first; iterator != _listEntry.end() && iterator->_frame <= lastFrame; ++iterator )
         {
             if ( matchesFilter( *iterator, objectID, category ) )
