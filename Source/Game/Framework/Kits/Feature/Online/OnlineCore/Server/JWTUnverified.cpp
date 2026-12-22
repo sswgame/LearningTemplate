@@ -290,7 +290,7 @@ namespace sw
             writer.valueString( _extraValue );
         }
         writer.endObject();
-        const auto payload = writer.finish();
+        const optional<JSONText> payload = writer.finish();
         return payload.has_value() && JWTUtil::makeSigned( provider, algorithm, keyID, *payload, privateKeyPem, outCompact );
     }
 

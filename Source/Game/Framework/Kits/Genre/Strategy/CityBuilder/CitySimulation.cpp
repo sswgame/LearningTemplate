@@ -629,8 +629,8 @@ namespace sw
 
     void CitySimulation::spawnCart( int32 buildingIndex )
     {
-        CityBuilding& building = _listBuilding[static_cast<size_t>( buildingIndex )];
-        const auto&   items    = building._stock.getItems();
+        CityBuilding&            building = _listBuilding[static_cast<size_t>( buildingIndex )];
+        const vector<ItemStack>& items    = building._stock.getItems();
         if ( items.empty() )
             return;
         const hashed_string   goodID       = items.front()._itemID;
