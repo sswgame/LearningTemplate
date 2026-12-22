@@ -85,7 +85,7 @@
         "Source/Editor/Common/Asset/AssetWriter.cpp|path": "옮기거나 지우려고 고른 폴더 하나의 모든 파일이다 — 그 폴더를 통째로 다루니 남의 사본까지 읽기 전용을 본다",
         "Source/Editor/Common/Commands/Asset/EditorDataTableCommands.cpp|dataFolder": "데이터 표 폴더 하나(재귀 아님)다 — scratch 를 지나지 않는다",
         "Source/Editor/Panels/ContentBrowser/Model/ContentBrowserFileActions.cpp|sourceAbs": "사람이 옮기려고 고른 폴더 하나에 남은 파일이다 — 그 폴더를 통째로 다룬다",
-        "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsEntry.cpp|configFolder": "프로젝트 설정 창이 표 페이지로 여는 `Config/` 다 — 콘텐츠 트리(Content) 밖이라 다른 프로세스의 시나리오 사본이 없다"
+        "Source/Editor/Panels/ProjectSettings/Model/ProjectSettingsPage.cpp|configFolder": "프로젝트 설정 창이 표 페이지로 여는 `Config/` 다 — 콘텐츠 트리(Content) 밖이라 다른 프로세스의 시나리오 사본이 없다"
     },
     "_nameHashKey": {
         "Source/Foundation/Reflection/EnumInfo.cpp": "바이너리의 열거자 이름 해시로 여는 표다 — 다른 값의 해시 충돌은 등록 때 TypeRegistry 의 tryFindNameHashClash 가 알린다(Reflection.EnumeratorHashClash)",

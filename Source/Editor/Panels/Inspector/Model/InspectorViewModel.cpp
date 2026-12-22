@@ -125,6 +125,18 @@ namespace sw::editor
                 return objectID != 0 ? PropertyGridViewModel::findSceneObject( EditorPropertyGridScope::MainScene, objectID ) : nullptr;
             }
 
+            /** @brief 본 씬의 오브젝트 @p objectID 를 게임 단계에서 다시 찾아 @p edit 를 부릅니다. 그 사이 사라졌으면 아무것도 하지 않습니다. */
+            template <typename TEdit>
+            static void requestObjectEdit( uint64 objectID, const TEdit& edit )
+            {
+                getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, edit]( EditorTransaction& transaction )
+                {
+                    GameObject* pObject = findMainObject( objectID );
+                    if ( pObject != nullptr )
+                        edit( transaction, *pObject );
+                } );
+            }
+
             /** @brief 컴포넌트 @p component 의 카드입니다. 단일 · 미리보기 · 다중 선택(주 선택의 것)이 같은 카드를 쓴다. */
             static InspectorComponentCard makeComponentCard( const Component& component, uint64 scrollToComponentID )
             {
@@ -426,36 +438,29 @@ namespace sw::editor
         if ( name.empty() )
             return;
         const hashed_string newName{ name };
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, newName]( EditorTransaction& transaction )
+        InspectorViewModelInternal::requestObjectEdit( objectID, [newName]( EditorTransaction& transaction, GameObject& object )
         {
-            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-            if ( pObject == nullptr || pObject->getName().isEqual( newName, TextCase::Exact ) )
+            if ( object.getName().isEqual( newName, TextCase::Exact ) )
                 return;
-            PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, "Rename GameObject", [pObject, newName]()
-            { pObject->setName( newName ); } );
+            PropertyGridObjectEdit::applyObjectEdit( transaction, &object, "Rename GameObject", [&object, newName]()
+            { object.setName( newName ); } );
         } );
     }
 
     void InspectorViewModel::setObjectActive( uint64 objectID, bool bActive )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID, bActive]( EditorTransaction& transaction )
+        InspectorViewModelInternal::requestObjectEdit( objectID, [bActive]( EditorTransaction& transaction, GameObject& object )
         {
-            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-            if ( pObject != nullptr )
-                EditorSceneCommands::setActive( transaction, pObject, bActive );
+            EditorSceneCommands::setActive( transaction, &object, bActive );
         } );
     }
 
     void InspectorViewModel::detachObjectFromParent( uint64 objectID )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& transaction )
+        InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& transaction, GameObject& object )
         {
-            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-            if ( pObject != nullptr )
-            {
-                PropertyGridObjectEdit::applyObjectEdit( transaction, pObject, "Unparent GameObject", [pObject]()
-                { pObject->detachFromParent(); } );
-            }
+            PropertyGridObjectEdit::applyObjectEdit( transaction, &object, "Unparent GameObject", [&object]()
+            { object.detachFromParent(); } );
         } );
     }
 
@@ -510,44 +515,35 @@ namespace sw::editor
 
     void InspectorViewModel::applyToPrefab( uint64 objectID )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& /*transaction*/ )
+        InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-            if ( pObject != nullptr )
-                (void)EditorInspectorCommands::applyToPrefab( pObject, AssetID{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject ) } ); // 실패는 프리팹 저장이 알린다
+            (void)EditorInspectorCommands::applyToPrefab( &object, AssetID{ editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &object ) } ); // 실패는 프리팹 저장이 알린다
         } );
     }
 
     void InspectorViewModel::revertToPrefab( uint64 objectID )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& /*transaction*/ )
+        InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-            if ( pObject == nullptr )
-                return;
-            const string_view prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( pObject );
-            if ( EditorInspectorCommands::revertToPrefab( pObject, prefabPath ) == false )
-                SW_LOG_WARNING_ID( "InspectorPanel.RevertPrefabFailed", "Revert to Prefab failed for '%#' (%#)", pObject->getName().c_str(), prefabPath );
+            const string_view prefabPath = editor::getSubsystem<EditorWorkspaceSubsystem>().findPrefabPath( &object );
+            if ( EditorInspectorCommands::revertToPrefab( &object, prefabPath ) == false )
+                SW_LOG_WARNING_ID( "InspectorPanel.RevertPrefabFailed", "Revert to Prefab failed for '%#' (%#)", object.getName().c_str(), prefabPath );
         } );
     }
 
     void InspectorViewModel::unlinkPrefab( uint64 objectID )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& /*transaction*/ )
+        InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-            if ( pObject != nullptr )
-                (void)EditorInspectorCommands::unlinkPrefab( pObject ); // 거절 이유는 명령이 경고 로그로 남긴다. 부품이면 맨 바깥 인스턴스를 한 겹 푼다
+            (void)EditorInspectorCommands::unlinkPrefab( &object ); // 거절 이유는 명령이 경고 로그로 남긴다. 부품이면 맨 바깥 인스턴스를 한 겹 푼다
         } );
     }
 
     void InspectorViewModel::applyToOuterPrefab( uint64 objectID )
     {
-        getInEditorScope<EditorCommandSubsystem>().requestSceneEdit( [objectID]( EditorTransaction& /*transaction*/ )
+        InspectorViewModelInternal::requestObjectEdit( objectID, []( EditorTransaction& /*transaction*/, GameObject& object )
         {
-            GameObject* pObject = InspectorViewModelInternal::findMainObject( objectID );
-            if ( pObject != nullptr )
-                (void)EditorInspectorCommands::applyToOuterPrefab( pObject ); // 실패는 프리팹 저장이 알린다
+            (void)EditorInspectorCommands::applyToOuterPrefab( &object ); // 실패는 프리팹 저장이 알린다
         } );
     }
 
