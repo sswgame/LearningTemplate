@@ -218,12 +218,12 @@ namespace sw
 
     const BattleRoyalePlayer* BattleRoyaleMatch::findPlayer( int32 player ) const
     {
-        return VectorUtil::isValidIndex( _listPlayer, player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::findAt( _listPlayer, player );
     }
 
     BattleRoyalePlayer* BattleRoyaleMatch::findPlayerMutable( int32 player )
     {
-        return VectorUtil::isValidIndex( _listPlayer, player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::findAt( _listPlayer, player );
     }
 
     int32 BattleRoyaleMatch::countRemainingPlayers() const

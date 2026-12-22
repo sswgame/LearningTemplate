@@ -314,7 +314,7 @@ namespace sw
 
     const TrampolinePlayer* TrampolineArena::findPlayer( int32 player ) const
     {
-        return VectorUtil::isValidIndex( _listPlayer, player ) ? &_listPlayer[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::findAt( _listPlayer, player );
     }
 
     void TrampolineArena::pollEvents( vector<TrampolineEvent>& outListEvent )

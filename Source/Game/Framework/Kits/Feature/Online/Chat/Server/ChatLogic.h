@@ -227,7 +227,6 @@ namespace sw
         void applyHistoryWrite( bool bCommitted, int32 messageCount, int32 rejectedCount, const vector<string>& listIndexKey, ServiceStoreCompletion completion );
         /** @brief 신고 창을 지난 신고를 저장소에 맡깁니다. */
         void submitReport( AccountID accountID, const ChatReportRequest& request, UnixMilliseconds now, uint64 requestTag );
-        void applyReport( uint64 requestTag, ChatServiceResult result );
 
         struct PendingSend
         {

@@ -343,7 +343,7 @@ namespace sw
 
     const ScavengerCrewMember* ScavengerExpedition::findCrewMember( int32 player ) const
     {
-        return VectorUtil::isValidIndex( _listCrew, player ) ? &_listCrew[static_cast<size_t>( player )] : nullptr;
+        return VectorUtil::findAt( _listCrew, player );
     }
 
     int32 ScavengerExpedition::countAlive() const

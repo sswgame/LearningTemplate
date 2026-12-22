@@ -751,7 +751,7 @@ namespace sw
         if ( connection.canConnect() == false )
             return false;
         const optional<RESPCommand> authCommand = makeAuthCommand();
-        return connection.beginConnect( *_transport.get(), _settings->_endpoint._address, _tlsContext.get().get(), authCommand.has_value() ? &*authCommand : nullptr, _settings->_maxBackoff );
+        return connection.beginConnect( *_transport.get(), _settings->_endpoint._address, _tlsContext.get().get(), authCommand.findValue(), _settings->_maxBackoff );
     }
 
     optional<RESPCommand> RESPCacheStore::makeAuthCommand() const

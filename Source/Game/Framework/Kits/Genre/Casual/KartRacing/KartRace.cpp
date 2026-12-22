@@ -915,7 +915,7 @@ namespace sw
 
     const KartRacer* KartRace::findRacer( int32 racer ) const
     {
-        return VectorUtil::isValidIndex( _listRacer, racer ) ? &_listRacer[static_cast<size_t>( racer )] : nullptr;
+        return VectorUtil::findAt( _listRacer, racer );
     }
 
     optional<int32> KartRace::findRacerAtPlace( int32 place ) const

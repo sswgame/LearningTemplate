@@ -132,7 +132,7 @@ namespace sw
         FUNCTION( Watch = "Adventure.BurningCells", Tooltip = "Cells of the grass patch that are burning" )
         int32 getBurningCount() const { return _elements.has_value() ? _elements->countBurning() : 0; }
         /** @brief 풀밭의 화학 격자입니다. 판을 열기 전에는 nullptr 입니다. 격자 (0, 0) 칸의 모서리는 `getGrassMin` 이고 칸 한 변은 `getElementCellSize` 입니다. */
-        const AdventureElementGrid* findElements() const { return _elements.has_value() ? &*_elements : nullptr; }
+        const AdventureElementGrid* findElements() const { return _elements.findValue(); }
         const float2&               getGrassMin() const { return _grassMin; }
         const float2&               getGrassMax() const { return _grassMax; }
         float32                     getElementCellSize() const { return _elementCellSize; }
