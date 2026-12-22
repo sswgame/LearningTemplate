@@ -1129,11 +1129,11 @@ SW_TEST_CASE( FileTest, LinuxTrashUsesVolumeTrashAcrossFileSystems )
 
     const uint64                                    uid = static_cast<uint64>( ::getuid() );
     sw::fixed_string<sw::constant::buffer::kMax256> trashedFile;
-    formatstring( trashedFile, "/dev/shm/.Trash-%#/files/%#", uid, name.c_str() );
+    formatTruncated( trashedFile, "/dev/shm/.Trash-%#/files/%#", uid, name.c_str() );
     sw::fixed_string<sw::constant::buffer::kMax256> trashInfo;
-    formatstring( trashInfo, "/dev/shm/.Trash-%#/info/%#.trashinfo", uid, name.c_str() );
+    formatTruncated( trashInfo, "/dev/shm/.Trash-%#/info/%#.trashinfo", uid, name.c_str() );
     sw::fixed_string<sw::constant::buffer::kMax1024> homeTrashedFile;
-    formatstring( homeTrashedFile, "%#/data/Trash/files/%#", root.str(), name.c_str() );
+    formatTruncated( homeTrashedFile, "%#/data/Trash/files/%#", root.str(), name.c_str() );
     sw::string text;
     SW_REQUIRE_TRUE( sw::FileUtil::readTextFile( sw::FileUtil::toDiskPath( trashedFile.view() ), text ).has_value() );
     SW_EXPECT_EQUAL( sw::string( "volume" ), text );
