@@ -28,8 +28,8 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `readMovementConstraint` 로 이동 제약 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IMovementConstraintSource )` 와
-     *        `MovementConstraintPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     * @brief 주인 @p TOwner 의 공개 `readMovementConstraint` 로 이동 제약 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IMovementConstraintSource )` 를 붙인
+     *        `MovementConstraintPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct MovementConstraintPort final : IMovementConstraintSource

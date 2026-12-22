@@ -44,8 +44,8 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `collectBehaviorTreeRunners` 로 실행기 목록 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IBehaviorTreeDebugSource )` 와
-     *        `BehaviorTreeDebugSourcePort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     * @brief 주인 @p TOwner 의 공개 `collectBehaviorTreeRunners` 로 실행기 목록 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IBehaviorTreeDebugSource )` 를 붙인
+     *        `BehaviorTreeDebugSourcePort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct BehaviorTreeDebugSourcePort final : IBehaviorTreeDebugSource

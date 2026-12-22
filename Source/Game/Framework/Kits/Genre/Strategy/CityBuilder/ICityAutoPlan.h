@@ -26,8 +26,8 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `submitAutoPlanToggle` 로 자동 계획 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = ICityAutoPlan )` 와
-     *        `CityAutoPlanPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     * @brief 주인 @p TOwner 의 공개 `submitAutoPlanToggle` 로 자동 계획 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = ICityAutoPlan )` 를 붙인
+     *        `CityAutoPlanPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct CityAutoPlanPort final : ICityAutoPlan

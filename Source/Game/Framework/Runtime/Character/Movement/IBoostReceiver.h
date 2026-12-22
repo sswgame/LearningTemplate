@@ -30,8 +30,8 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `receiveBoost` 로 부스트 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IBoostReceiver )` 와
-     *        `BoostReceiverPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
+     * @brief 주인 @p TOwner 의 공개 `receiveBoost` 로 부스트 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IBoostReceiver )` 를 붙인
+     *        `BoostReceiverPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다).
      */
     template <typename TOwner>
     struct BoostReceiverPort final : IBoostReceiver

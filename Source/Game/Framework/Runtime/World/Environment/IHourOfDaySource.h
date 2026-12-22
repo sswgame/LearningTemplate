@@ -30,7 +30,7 @@ namespace sw
         [[nodiscard]] virtual bool readHourOfDay( float32& outHourOfDay ) const = 0;
     };
 
-    /** @brief 주인 @p TOwner 의 공개 `readHourOfDay` 로 시각 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IHourOfDaySource )` 와 `HourOfDayPort<TOwner> _port;` 를 둔다. */
+    /** @brief 주인 @p TOwner 의 공개 `readHourOfDay` 로 시각 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IHourOfDaySource )` 를 붙인 `HourOfDayPort<TOwner> _port{ *this };` 를 둔다. */
     template <typename TOwner>
     struct HourOfDayPort final : IHourOfDaySource
     {

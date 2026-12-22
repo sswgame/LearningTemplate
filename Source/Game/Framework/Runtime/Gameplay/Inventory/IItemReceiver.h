@@ -54,8 +54,8 @@ namespace sw
     };
 
     /**
-     * @brief 주인 @p TOwner 의 공개 `receiveItem` · `receiveStack` 으로 아이템 받기 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IItemReceiver )` 와
-     *        `ItemReceiverPort<TOwner> _port;` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다). 주인의 두 함수는 `addItemToBag` · `addStackToBag` 로 가방에 넣는다.
+     * @brief 주인 @p TOwner 의 공개 `receiveItem` · `receiveStack` 으로 아이템 받기 계약을 넘기는 포트입니다. 주인은 `PROPERTY( Interface = IItemReceiver )` 를 붙인
+     *        `ItemReceiverPort<TOwner> _port{ *this };` 멤버 하나로 계약을 내보낸다(포트 몸통을 클래스마다 다시 쓰지 않는다). 주인의 두 함수는 `addItemToBag` · `addStackToBag` 로 가방에 넣는다.
      */
     template <typename TOwner>
     struct ItemReceiverPort final : IItemReceiver
