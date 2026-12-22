@@ -34,7 +34,7 @@
 | 연관 컨테이너 | `map` | `_mapIDToName` |
 | 고정 배열 | `arr` | `_arrBuffer` |
 | 가변 배열 · 목록 | `list`(`List` 꼬리 금지) | `_listItem` |
-| 집합 | `unique` | `_uniqueIds` |
+| 집합 | `unique` | `_uniqueOutputID` |
 | `byte` / `bytes` 라는 바이트 벡터 | 접두어 없음 | `_bytes`, `outBytes` |
 
 컨테이너 · 매개변수 이름은 모두 **단수**다(`_listActors` 금지). 복수는 `unique` 접두어와 바이트 버퍼뿐이다.
@@ -50,6 +50,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | 동사 | 뜻 |
 | --- | --- |
 | `initRHI( pDevice )` | GPU 자원을 만든다(멱등) |
+| `prepareRHI()` | 장치 없이 할 수 있는 준비(파일 읽기 · 해석)를 `initRHI` 앞에 워커에서 한다(기본은 빈 함수) |
 | `updateRHI( pDevice )` | 바뀐 CPU 데이터를 기존 자원에 올린다 |
 | `releaseRHI( pDevice )` | 장치가 **살아 있다**: 자원을 돌려주고 핸들을 비운다 |
 | `clearRHI( pDevice )` | 장치가 **이미 없다**: 핸들만 비운다 |
@@ -67,7 +68,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 | `…Subsystem` | `SubsystemCollection` 이 수명을 소유하는 단위(`initializeSubsystem` · `shutdownSubsystem`). 엔진 · 호스트 · 씬 · 에디터 · 게임 인스턴스 범위에서 형식으로 찾는다(언리얼 `USubsystem`) |
 | `…Service` | 온라인 · 서버 네트워크 서비스만(요청 끝점이나 그 클라이언트: `IOnlineServerService`, `OnlineClientService`). 엔진이 소유하는 단위는 `…Subsystem`, 프로세스 안 일(파일 감시 · 쿡)은 `…Watcher` · `…Cooker` 다. `Server` 는 프로세스 전체를 가리킨다(`OnlineServerRuntime` · `ServerRecord`) |
 | `…Logic` | 전송을 모르는 온라인 키트 업무 규칙. 키트의 `…Service` 가 부른다(`ChatLogic`) |
-| `…Controller` | 흐름 · 상태 기계 하나(`ScreenTransitionSubsystem`). `…Manager` 가 아니다 |
+| `…Controller` | 흐름 · 상태 기계 하나(`ModuleHotReloadController`). `…Manager` 가 아니다 |
 | `…Registration` | 등록 목록에 이어 붙는 정적 레코드(이름 · 순서 · 생성 함수) |
 | `…Registrar` | 등록을 더하고(모듈 이미지 안이면 모듈 등록이 붙일 때, 밖이면 만들 때) 떼거나 파괴될 때 지우는 정적 객체(`StaticRegistrar` · `ModuleObjectRegistrar`) |
 | `Subscription` | 파괴가 바인딩을 되돌리는 이동 전용 핸들(`DelegateSlot::bind` · `ObserverSlot::bind` · 이벤트 구독) |
@@ -166,7 +167,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 ### 용어 — 같은 단어 한 뜻
 
-새 이름이 같은 낱말을 다른 뜻으로 쓰면 이름을 바꾼다. 새 낱말은 `Config/Rules/Lint/NamingWords.json` `_words`(문맥마다 갈리면 `_scopedWords`)에 먼저 올리고, 옛 이름은 `_bannedNames` 에 둔다(린트 `naming-words`).
+새 이름이 같은 낱말을 다른 뜻으로 쓰면 이름을 바꾼다. 새 낱말은 `Config/Rules/Lint/NamingWords.json` `_words`(문맥마다 갈리면 `_scopedWords`)에 먼저 올리고, 옛 이름은 `NamingWordsBannedNames.json` 의 `_bannedNames` 에 둔다(린트 `naming-words`).
 
 한 개념에는 낱말 하나다. 개념표 `_concepts`(개념 → 고른 낱말 · 동의어)의 동의어마다 막는 줄이 있어야 한다: 낱말 하나는 `_bannedTerms`, 이어 나오는 것은 `_bannedPhrases`, 문맥마다 갈리는 것은 `_scopedWords`(문맥별 뜻은 그 표가 정본). `py -3 -m Scripts naming-census` 의 `concepts.tsv` 가 동의어 수를 내고, 판정을 넓힐 때 남은 이름은 기준선에 두어 새 이름만 멈춘다(`--ratchet` · `--accept`).
 
@@ -224,7 +225,7 @@ RHI 자원을 소유하는 클래스는 `RHIRenderResource` 를 잇고 아래 �
 
 - 함수의 동사는 본문이 한 약속을 지킨다: `sw_require_*` 는 `FATAL_ERROR` 로 멈추고, `sw_check_*` 는 결과를 `PARENT_SCOPE` 로 돌려주며 멈추지 않는다(`_cmakeVerbs`).
 - **`macro()` 금지** — 지역이 모두 호출자로 샌다. `function()` + `set(<name> … PARENT_SCOPE)` 를 쓴다(3.24 를 요구하므로 `return(PROPAGATE)` 는 없다). 호출자 범위에서 돌아야 하는 본문만 이유 한 줄과 함께 macro.
-- 개명은 저장소 밖(스크래치패드나 임시 파일)의 쌍 표로 한다: `py -3 -m Scripts rename-symbol --pairs <스크래치패드>/<표>.json`(지역은 `"scope": "cmake"`, `_bannedNames` 에 올리지 않으려면 `"ban": false`). 표 경로가 저장소 안이면 도구가 멈춘다. 개명이 저장소에 남기는 것은 `_bannedNames` 줄(옛 → 새 안내)뿐이다. 옛 바닥에서 갈라진 갈래를 합친 뒤에는 `rename-symbol --reapply`(표 없음)가 그 줄을 보고 남은 옛 이름을 바꾼다.
+- 개명은 저장소 밖(스크래치패드나 임시 파일)의 쌍 표로 한다: `py -3 -m Scripts rename-symbol --pairs <스크래치패드>/<표>.json`(지역은 `"scope": "cmake"`, `_bannedNames` 에 올리지 않으려면 `"ban": false`). 표 경로가 저장소 안이면 도구가 멈춘다. 개명이 저장소에 남기는 것은 `NamingWordsBannedNames.json` 의 `_bannedNames` 줄(옛 → 새 안내)뿐이다. 옛 바닥에서 갈라진 갈래를 합친 뒤에는 `rename-symbol --reapply`(표 없음)가 그 줄을 보고 남은 옛 이름을 바꾼다.
 
 ### Python
 
@@ -291,5 +292,5 @@ PEP 8 을 따른다. Python 이름은 C++ 이름을 따라가지 않는다. 데�
 #### String-bound names
 
 - 전역 · cbuffer 멤버와 이름 · 시맨틱 · 외부 정의(`DX11` · `SW_PASS_*` · `MATERIAL_*`) · `binding_slots.hlsli` 매크로 · 셰이더 파일 이름 · 머티리얼 필드는 C++ 에서 **이름으로** 묶인다. 서식 때문에 바꾸지 않고, 컨테이너 · 복수 · 약어 규칙도 적용되지 않는다.
-- **하나를 개명하면 같은 커밋에서 C++ 도 바꾼다.** `ShaderBindingValidator::validate` 가 모르는 반사 이름을 건너뛰어 놓침이 조용하다.
+- **하나를 개명하면 같은 커밋에서 C++ 도 바꾼다.** `ShaderBindingValidatorIssue::validate` 가 모르는 반사 이름을 건너뛰어 놓침이 조용하다.
 - **엔진 텍스처 인덱스는 한 표에서 나온다**: `g_<Name>Index` 는 `EngineTextureRole`(`ShaderBindingSlots.h`, 이름은 열거자 이름)에만 더한다. PassCB 인덱스 필드를 손으로 쓰지 않는다 — 둘째 목록은 어긋나 에뮬레이션 백엔드가 마젠타로 그린다.
