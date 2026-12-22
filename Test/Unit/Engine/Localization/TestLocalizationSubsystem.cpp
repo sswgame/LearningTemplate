@@ -595,6 +595,7 @@ SW_TEST_CASE( LocalizedMessageTest, NestingIsBounded )
         return message;
     };
     SW_EXPECT_EQUAL( string( "(((leaf)))" ), LocalizedText::resolve( nullptr, wrap( 3 ) ) );
+    SW_EXPECT_LOG( "LocalizedText.MessageTooDeep" );
     SW_EXPECT_EQUAL( string( "(((((((((((((((((" ")))))))))))))))))" ), LocalizedText::resolve( nullptr, wrap( 40 ) ) );
 }
 
