@@ -221,6 +221,7 @@ namespace sw
      *          알리지 않고, 범위 밖 값을 "JSON 이 아니다" 로 알린다(C-60). 부르는 쪽의 한 모양: `NotParsed` 만 바로 돌아간다(모은 것이 없다).
      *          `Rejected` 는 orphan 을 모두 알린 뒤 실패로 돌려준다.
      */
+    ENUM()
     enum class [[nodiscard]] SerializeReadResult : uint8
     {
         Read,            ///< 읽었습니다. 소프트 읽기의 orphan 이 있으면 그 판단은 부르는 쪽이 합니다
