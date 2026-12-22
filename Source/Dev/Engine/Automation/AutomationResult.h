@@ -72,20 +72,14 @@ namespace sw
     class AutomationRunResult
     {
     public:
-        [[nodiscard]] static AutomationRunResult passed() { return AutomationRunResult{ AutomationResult::Passed, AutomationFailureKind::Assertion, {}, {}, false }; }
+        [[nodiscard]] SW_DEV_ENGINE_API static AutomationRunResult passed();
         /** @param bByBuild 시나리오가 선언한 빌드 구성(없는 모듈 · 빠진 개발 명령)으로 건너뛰었다 — 환경 탓의 건너뜀과 달리 경고가 아니다 */
-        [[nodiscard]] static AutomationRunResult skipped( string_view reason, bool bByBuild )
-        {
-            return AutomationRunResult{ AutomationResult::Skipped, AutomationFailureKind::Assertion, reason, {}, bByBuild };
-        }
+        [[nodiscard]] SW_DEV_ENGINE_API static AutomationRunResult skipped( string_view reason, bool bByBuild );
         /**
          * @brief 진 판정입니다. 결과는 종류가 정한다 — 읽기 오류는 `LoadError`, 처리하지 않은 로그는 `UnhandledLog`, 시한 · 정지 · 행은 `TimedOut`, 나머지는 `Failed`.
          * @param stepLocation 진 단계의 자리(`AutomationStep::describe`). 단계와 무관하면 빈 글
          */
-        [[nodiscard]] static AutomationRunResult failed( AutomationFailureKind kind, string_view reason, string_view stepLocation )
-        {
-            return AutomationRunResult{ getResultOf( kind ), kind, reason, stepLocation, false };
-        }
+        [[nodiscard]] SW_DEV_ENGINE_API static AutomationRunResult failed( AutomationFailureKind kind, string_view reason, string_view stepLocation );
 
         /** @brief `failed` 의 서식판입니다(`%#`, 단계 자리 없음). 까닭 글을 짓는 StringBuilder 를 부르는 곳마다 적지 않는다(256 바이트, 넘치면 늘어 잘리지 않는다). */
         template <typename... Args>
@@ -100,39 +94,20 @@ namespace sw
          * @brief 통과로 끝맺은 판정에 실패 줄이 있으면 첫 실패 줄(@p firstFailure, 종류 @p firstKind)을 까닭으로 한 실패로 바꿉니다. 실패 줄이 없거나 통과가 아니면 그대로입니다.
          * @details 끝 단계 이름(`<Pass/>`)이 실패의 까닭이 되는 길을 여기서 막는다.
          */
-        [[nodiscard]] AutomationRunResult concludeWithFailures( string_view firstFailure, AutomationFailureKind firstKind ) const
-        {
-            if ( _result != AutomationResult::Passed || firstFailure.empty() )
-                return *this;
-            return failed( firstKind, firstFailure, {} );
-        }
+        [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult concludeWithFailures( string_view firstFailure, AutomationFailureKind firstKind ) const;
 
         /**
          * @brief 통과한 판정에 처리하지 않은 로그 줄(@p listUnhandled)이 남았으면 `UnhandledLog` 로 바꿉니다 — 까닭은 첫 줄과 남은 수(`… (+2)`)입니다. 줄이 없거나 통과가 아니면 그대로입니다.
          * @details 이미 진 판정은 바꾸지 않는다 — 원인은 단언 · 시한이고, 남은 줄은 보고의 `unhandledLogs` 에 있다.
          */
-        [[nodiscard]] AutomationRunResult concludeWithUnhandledLogs( const vector<string>& listUnhandled ) const
-        {
-            if ( _result != AutomationResult::Passed || listUnhandled.empty() )
-                return *this;
-            StringBuilder<constant::buffer::kMax256> reason;
-            reason.append( listUnhandled.front() );
-            if ( listUnhandled.size() > 1 )
-                reason.appendFormat( " (+%#)", listUnhandled.size() - 1 );
-            return failed( AutomationFailureKind::UnhandledLog, reason.view(), {} );
-        }
+        [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult concludeWithUnhandledLogs( const vector<string>& listUnhandled ) const;
 
         /**
          * @brief 반복 실패 차단(`AutomationScenarioChain` — `Config/Dev/DevConfig.json:_scenarioRun` 의 `_repeatedFailureLimit`)의 열쇠 @p key 를 붙인 사본입니다.
          * @details 대기의 포기(시한 · 정지)만 붙인다 — `<단계 종류> <감시 값 · 조건 이름>`(`WaitUntil Scene.Transitioning`, `Screenshot RenderTemporalAccumulation`). 종류는 열쇠에 따로 든다.
          *          같은 대기가 단계마다 시한까지 기다리며 지는 체인(실패 1 — 사진마다 수천 프레임)을 몇 번 만에 멈추게 한다.
          */
-        [[nodiscard]] AutomationRunResult withRepeatKey( string_view key ) const
-        {
-            AutomationRunResult copy = *this;
-            copy._repeatKey          = string( key );
-            return copy;
-        }
+        [[nodiscard]] SW_DEV_ENGINE_API AutomationRunResult withRepeatKey( string_view key ) const;
 
         AutomationResult getResult() const { return _result; }
         /** @brief 진 판정이면 true 입니다(통과 · 건너뜀이 아니다). 종류(`getFailureKind`)는 이때만 뜻이 있다. */
@@ -146,62 +121,13 @@ namespace sw
         const string& getRepeatKey() const { return _repeatKey; }
         bool          isSkippedByBuild() const { return _bSkippedByBuild == 1; }
         /** @brief 끝 줄에 붙이는 한 줄입니다 — 진 판정은 `<종류> - <까닭>`, 건너뜀은 까닭, 통과는 빈 글. 줄바꿈은 공백으로 바꾼다(끝 줄이 한 줄이게). */
-        string describe() const
-        {
-            string text;
-            if ( isFailure() )
-            {
-                StringBuilder<constant::buffer::kMax256> failureText;
-                failureText.appendFormat( "%# - %#", getEnumName( _kind ), _reason );
-                text = failureText.toString();
-            }
-            else
-            {
-                text = _reason;
-            }
-            for ( utf8& character : text )
-            {
-                if ( character == '\n' || character == '\r' )
-                    character = ' ';
-            }
-            return text;
-        }
+        SW_DEV_ENGINE_API string describe() const;
 
     private:
-        AutomationRunResult( AutomationResult result, AutomationFailureKind kind, string_view reason, string_view stepLocation, bool bSkippedByBuild )
-            : _result{ result }
-            , _kind{ kind }
-            , _bSkippedByBuild{ static_cast<uint8>( bSkippedByBuild ? 1 : 0 ) }
-            , _reserved{ 0 }
-            , _reason{ reason }
-            , _stepLocation{ stepLocation }
-            , _repeatKey{}
-        {
-        }
+        AutomationRunResult( AutomationResult result, AutomationFailureKind kind, string_view reason, string_view stepLocation, bool bSkippedByBuild );
 
         /** @brief 종류 @p kind 가 정하는 결과입니다(`failed`). */
-        static constexpr AutomationResult getResultOf( AutomationFailureKind kind )
-        {
-            switch ( kind )
-            {
-                case AutomationFailureKind::LoadError:
-                    return AutomationResult::LoadError;
-                case AutomationFailureKind::UnhandledLog:
-                    return AutomationResult::UnhandledLog;
-                case AutomationFailureKind::WaitTimeout:
-                case AutomationFailureKind::WaitStalled:
-                case AutomationFailureKind::Hang:
-                    return AutomationResult::TimedOut;
-                case AutomationFailureKind::Assertion:
-                case AutomationFailureKind::GoldenMismatch:
-                case AutomationFailureKind::MissingBaseline:
-                case AutomationFailureKind::RepeatedFailure:
-                case AutomationFailureKind::StageStateLeak:
-                case AutomationFailureKind::WatchSourceMismatch:
-                    return AutomationResult::Failed;
-            }
-            return AutomationResult::Failed;
-        }
+        static AutomationResult getResultOf( AutomationFailureKind kind );
 
     private:
         AutomationResult       _result;

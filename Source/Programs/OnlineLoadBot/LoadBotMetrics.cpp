@@ -17,8 +17,6 @@
 
 #include "Foundation/Reflection/ReflectionMacros.h"
 
-#include <algorithm>
-
 namespace sw
 {
     namespace
@@ -327,8 +325,8 @@ namespace sw
     int64 LoadBotMetrics::getDistinctMatchCount() const
     {
         vector<uint64> listMatchID = _listMatchID;
-        VectorUtil::sort( listMatchID );
-        return static_cast<int64>( std::unique( listMatchID.begin(), listMatchID.end() ) - listMatchID.begin() );
+        VectorUtil::sortUnique( listMatchID );
+        return static_cast<int64>( listMatchID.size() );
     }
 } // namespace sw
 

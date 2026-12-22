@@ -6,7 +6,6 @@
 
 #include "Editor/Common/GUI/EditorChrome.h"
 #include "Editor/Common/Input/EditorAutomationInput.h"
-#include "Editor/Common/Input/EditorInputGUI.h"
 #include "Editor/Common/Widgets/EditorWidgets.h"
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/Undo/EditorDocument.h"
@@ -14,8 +13,6 @@
 #include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 
 #include "Engine/Localization/LocalizedText.h"
-
-#include <imgui.h>
 
 namespace sw::editor
 {
@@ -155,10 +152,7 @@ namespace sw::editor
 
     void EditorDocumentPanelBase::drawCloseConfirm()
     {
-        constexpr const utf8* kPopupID = "##UnsavedPanelClose";
-        const EditorIDScope   idScope( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
-        if ( ImGui::IsPopupOpen( kPopupID ) == false )
-            EditorInputGUI::openPopup( kPopupID );
-        applyCloseChoice( EditorWidgets::drawUnsavedChangesModal( kPopupID, SW_LOCKEY( "EdText", "DocumentHasUnsavedChangesCloseAnyway" ) ) );
+        const EditorIDScope idScope( this ); // 확인이 여러 패널에 동시에 걸릴 수 있다(최대화 · 레이아웃 불러오기)
+        applyCloseChoice( EditorWidgets::drawUnsavedChangesModal( "##UnsavedPanelClose", SW_LOCKEY( "EdText", "DocumentHasUnsavedChangesCloseAnyway" ) ) );
     }
 } // namespace sw::editor

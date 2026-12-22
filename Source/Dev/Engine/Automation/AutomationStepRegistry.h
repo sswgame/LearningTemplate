@@ -12,7 +12,7 @@
 #include "Core/Container/string.h"
 #include "Core/Registry/NamedEntryRegistry.h"
 
-#include "Dev/Engine/Automation/AutomationReadSource.h"
+#include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 
 #include "Engine/Automation/Scenario/AutomationReadiness.h"
 
@@ -20,6 +20,7 @@ namespace sw
 {
     struct AutomationStep;
 
+    class GameObjectManager;
     class IAutomationStepContext;
     class InputSubsystem;
 
@@ -157,6 +158,8 @@ namespace sw
          *          그리고 같은 프레임의 단계 순서 검사(`validateStepPhaseOrder`)에서 빠진다. 이름이 아니라 등록 모양으로 가린다 — 기다리는 단계를 더해도 규칙이 따라온다.
          */
         [[nodiscard]] bool isWaitOnly() const { return _pRun == nullptr && _pHold != nullptr; }
+        /** @brief 그 프레임의 처음(입력 재생 · 게임 틱 전)에 도는 단계(입력 · `_bBeforeInput`)면 true 입니다. 기다리기만 하는 단계는 아니다. */
+        [[nodiscard]] bool isFrameStartStep() const { return isWaitOnly() == false && ( _pRun == nullptr || _bBeforeInput ); }
 
         static constexpr const utf8* kEntryKind = "Automation step";
 
@@ -203,7 +206,7 @@ namespace sw
      * @details 조건은 세 값(`AutomationReadiness`)을 낸다 — 해당 없음은 막지 않고, 진행 중은 진척 수와 무엇을 기다리는지를 낸다(`bool` 조건은 등록할 수 없다).
      *          `Clock` 은 결과를 로그로 늦게 내는 백그라운드 작업(저장 검증)이 쓴다. 시계가 그 작업보다 앞서 가면 뒤 단계(임시 폴더 지우기)가 작업이 읽을 파일을 바꾸고,
      *          결과 줄이 다음 시나리오 창에 떨어진다. 언리얼 자동화가 셰이더 · 에셋 컴파일을 기다린 뒤 다음 명령을 도는 것과 같다.
-     *          `Capture` 는 그림을 덮는 것(페이드)이다 — 캡처가 자리 잡은 화면을 찍게 한다(`AutomationCaptureUtil::isReadyForCapture`).
+     *          `Capture` 는 그림을 덮는 것(페이드)이다 — 캡처가 자리 잡은 화면을 찍게 한다(`isReadyForCapture`).
      *          `RenderStable` 은 그 상태를 만든 기능이 제 폴더에서 등록한다(TAA 기록은 `Renderer/Frame/View/RenderConvergence.cpp`) — 실행기는 조건 이름만 안다.
      */
     struct AutomationBlocker
@@ -233,7 +236,55 @@ namespace sw
          * @details 시나리오를 시작할 때마다 부른다(`AutomationRunPolicy::load`). 뒤에 올라온 모듈의 조건도 문턱을 받는다.
          */
         [[nodiscard]] SW_DEV_ENGINE_API static expected<void> configureConditions( const map<string, float64>& mapThreshold );
+        /**
+         * @brief 지금 찍으면 자리 잡은 주 화면 그림인지입니다 — 캡처를 미루는 조건(`AutomationBlockScope`: 로딩 화면 · 화면 페이드 · 시계 잡기)이 없고 남은 일(`countPendingCaptureJobs`)이 0 입니다. 게임 스레드에서만 씁니다.
+         * @details 시나리오 `<Screenshot>` 의 기다림과 시작 인자 캡처(`-gv_screenshotStableFrames`, 골든 이미지)가 같은 판정을 씁니다(언리얼 자동화 스크린샷이 레벨 로드 · 스트리밍 · 셰이더 컴파일을 기다린 뒤 찍는 자리).
+         *          씬이 플레이를 시작했는지는 보지 않는다(편집 모드 시나리오도 찍는다). 첫 씬을 기다려야 하는 시작 인자 캡처는 그것을 따로 본다.
+         */
+        [[nodiscard]] SW_DEV_ENGINE_API static bool isReadyForCapture( const GameObjectManager* pManager );
+        /** @brief 씬 @p pManager 의 주 화면 캡처까지 남은 일 수입니다(`IEngineRenderer::countPendingCaptureJobs`). 렌더러가 없으면(전용 서버) 찍을 그림도 없어 0 입니다. */
+        [[nodiscard]] SW_DEV_ENGINE_API static uint32 countPendingCaptureJobs( const GameObjectManager* pManager );
     };
+} // namespace sw
+
+namespace sw
+{
+    /** @brief 단계 되돌리기 함수입니다. 게임 스레드에서 다음 단계의 실행기를 세우기 전에 부릅니다. */
+    using AutomationStageResetFunction = void ( * )();
+
+    /**
+     * @struct AutomationStageResetRegistration
+     * @brief 체인의 다음 단계 앞에서 에디터가 자기 세션을 새 프로세스처럼 되돌리는 등록 항목입니다(`SW_AUTOMATION_STAGE_RESET`). 문자열과 함수는 등록한 이미지의 정적 저장소에 있습니다.
+     * @details 세션은 단계마다 전역 변수 · 사용자 설정을 되돌리고 게임을 다시 시작한다(`AutomationSessionSubsystem::startStage`) — 게임과 함께 사라질 엔진 · 모듈 상태는 등록 줄의 수명
+     *          (`SubsystemLifetime::GameInstance`)이 비우므로 여기에 등록하지 않는다. 여기는 게임 인스턴스와 무관한 에디터 세션(패널 · 팝업 · 배치)만이다 — 되돌리지 않으면 앞 단계가 연 팝업 · 닫은 패널이 다음 단계의 클릭을 막았다
+     *          (혼자 돌면 통과하는 시나리오가 체인에서 졌다). 언리얼 PIE 가 플레이마다 새 GameInstance 를 만드는 것과 같은 자리를 모듈 상태까지 넓힌다.
+     */
+    struct AutomationStageResetRegistration
+    {
+        static constexpr const utf8* kEntryKind = "Automation stage reset";
+
+        const utf8*                  _pName;     ///< 무엇을 되돌리는지(로그 · 중복 검사)
+        AutomationStageResetFunction _pFunction; ///< 되돌리는 함수
+
+        const utf8* getEntryName() const { return _pName; }
+        bool        isEntryValid() const { return _pFunction != nullptr; }
+        /** @brief 등록 목록입니다(등록 순서, EngineDev 이미지의 함수 정적이라 모듈이 바뀌어도 남는다). 게임 스레드와 정적 초기화에서만 만진다. */
+        SW_DEV_ENGINE_API static RegistrationList<const AutomationStageResetRegistration>& getEntries();
+    };
+
+    /**
+     * @class AutomationStageResetRegistry
+     * @brief 단계 되돌리기 레지스트리입니다. 모듈을 내리면 그 모듈의 항목도 빠집니다. 게임 스레드와 정적 초기화에서만 씁니다.
+     */
+    class AutomationStageResetRegistry : public NamedEntryRegistry<AutomationStageResetRegistration>
+    {
+    public:
+        /** @brief 등록된 되돌리기를 등록 순서로 모두 부르고 부른 수를 돌려줍니다. */
+        SW_DEV_ENGINE_API static uint32 resetAll();
+    };
+
+    /** @brief `SW_AUTOMATION_STAGE_RESET` 이 두는 정적 등록자입니다(거절된 등록은 내리지 않는다). */
+    SW_DEFINE_NAMED_ENTRY_REGISTRAR( AutomationStageResetRegistrar, AutomationStageResetRegistration );
 } // namespace sw
 
 namespace sw
@@ -281,3 +332,9 @@ namespace sw
 #define SW_AUTOMATION_STABILITY_CONDITION( id, pName, pReadiness, pConfigure ) \
     SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STABILITY_CONDITION" );     \
     SW_STATIC_REGISTRATION( automationStabilityCondition, ::sw::AutomationBlocker, ::sw::AutomationBlockerRegistrar, id, pName, pReadiness, ::sw::AutomationBlockScope::RenderStable, pConfigure )
+
+// 배포 분기는 두지 않는다. EngineDev 를 링크하지 않는 타깃(배포 · 키트 · 게임)은 `SW_DEV_ENGINE_API` 가 없어 컴파일에서 멈춘다(키트는 TargetLayers 가드가 `Dev/` include 부터 막는다).
+/** @brief 단계 되돌리기를 등록합니다(.cpp 의 파일 범위, `namespace sw` 안). @p id 는 정적 이름을 만드는 식별자입니다. */
+#define SW_AUTOMATION_STAGE_RESET( id, pName, pFunction )          \
+    SW_DEV_REGISTRATION_PATH_CHECK( "SW_AUTOMATION_STAGE_RESET" ); \
+    SW_STATIC_REGISTRATION( automationStageReset, ::sw::AutomationStageResetRegistration, ::sw::AutomationStageResetRegistrar, id, pName, pFunction )

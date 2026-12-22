@@ -391,7 +391,7 @@ namespace sw::test
     };
 
     /**
-     * @brief 키트 응답의 TTL 규칙(`OnlineServiceHost::respondReply` 가 `TReply::isRetryable` 로 정한다)을 재는 하니스입니다.
+     * @brief 키트 응답의 TTL 규칙(`OnlineServiceHost::respondReply` 가 `isOnlineReplyRetryable` 로 정한다)을 재는 하니스입니다.
      * @details 같은 멱등 키로 보낸 요청이 서비스에 닿았는지를 `send` 가 돌려준다 — 다시 시도할 결과 뒤면 닿고(1), 끝난 결과 뒤면 서버가 기억한 답을 준다(0).
      *          선언 순서가 수명이다(가짜 서비스가 망보다 오래 산다).
      */
@@ -425,20 +425,6 @@ namespace sw::test
             (void)_rig._clients.getClient( _clientIndex ).sendRequest( method, BitWriter{}, params, OnlineResponseDelegate{} );
             updateAll( { &_rig._server }, _rig._clients, OnlineTestClock{ kNow } );
             return _service._callCount - callsBefore;
-        }
-
-        /**
-         * @brief @p retryable(다시 시도할 결과) 뒤의 같은 키 재시도는 서비스에 다시 닿고, @p finished(끝난 결과) 뒤의 재시도는 닿지 않는지 봅니다.
-         * @details 결과가 둘 다 같은 키 하나로 이어진다 — 결제 · 수령의 재시도가 지나는 실제 순서이다.
-         */
-        void expectRetryReachesService( uint16 method, const TReply& retryable, const TReply& finished )
-        {
-            SW_EXPECT_TRUE( retryable.isRetryable() );
-            SW_EXPECT_FALSE( finished.isRetryable() );
-            const NetIdempotencyKey key = NetIdempotencyKey::create();
-            SW_EXPECT_EQUAL( 1, send( method, key, retryable ) );
-            SW_EXPECT_EQUAL( 1, send( method, key, finished ) ); // 기억하지 않았으니 서비스가 다시 처리한다
-            SW_EXPECT_EQUAL( 0, send( method, key, finished ) ); // 끝난 결과는 기억한 답이다
         }
 
         /**

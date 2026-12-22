@@ -160,6 +160,9 @@ namespace sw
             static constexpr Transition make( const Use& before, const Use& after ) { return Transition{ before._stages, after._stages, before._access & kWriteAccess, after._access }; }
         };
 
+        /// @brief RW 자원의 상태가 그대로인 쓰기 → 읽기 · 쓰기 가시성 전이입니다(UAV 장벽 — 버퍼 · 텍스처가 함께 쓴다). `make` 와 같은 값을 집합 초기화로 적는다(클래스 안에서는 `make` 몸을 아직 부를 수 없다).
+        static constexpr Transition kUnorderedAccessBarrier{ kUnorderedAccess._stages, kUnorderedAccess._stages, kUnorderedAccess._access& kWriteAccess, kUnorderedAccess._access };
+
         /** @brief 묶음의 서브리소스 자리에 오면 자원 전체다(추적 상태의 같은 값 — 버퍼는 늘 이것이다). */
         static constexpr uint32 kWholeResource = RHITrackedSubresourceState<uint32>::kWholeResource;
 

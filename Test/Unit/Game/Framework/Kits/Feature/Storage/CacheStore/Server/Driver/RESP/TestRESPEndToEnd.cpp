@@ -30,7 +30,7 @@ namespace
     constexpr const utf8*      kSecretEnv = "SW_TEST_RESP_END_TO_END_SECRET";
     constexpr const utf8*      kSecret    = "cache:se:cret"; // `:` 가 든 비밀번호도 통째로 AUTH 에 간다(사용자 이름으로 갈리지 않는다)
 
-    /** @brief 값을 기억하는 작은 RESP 서버입니다. 전용 I/O 스레드에서 답합니다 - 저장소가 구독 확인을 막고 기다린다. 테스트 스레드는 잠금을 지나 값을 봅니다. */
+    /** @brief 값을 기억하는 작은 RESP 서버입니다. 전용 I/O 스레드에서 답합니다. 테스트 스레드는 잠금을 지나 값을 봅니다. */
     class RESPEndpointServer final : public IStreamHandler
     {
     public:
@@ -61,6 +61,22 @@ namespace
             ScopedLock<mutex> lock{ _mutex };
             const auto        valueIt = _mapValue.find( key );
             return valueIt != _mapValue.end() ? valueIt->second : string{};
+        }
+
+        /** @brief @p channel 을 구독한 것으로 서버가 받아 적은 수입니다. */
+        int32 findSubscriberCount( const string& channel ) const
+        {
+            ScopedLock<mutex> lock{ _mutex };
+            int32             count = 0;
+            for ( const auto& [packed, pPeer] : _mapPeer )
+            {
+                for ( const string& subscribed : pPeer->_listChannel )
+                {
+                    if ( subscribed == channel )
+                        ++count;
+                }
+            }
+            return count;
         }
 
         vector<string> takeUnknownCommands() const
@@ -247,6 +263,9 @@ SW_TEST_CASE( RESPEndToEndTest, ConfigSelectsRESPAndReachesTheEndpoint )
     { return repliedCount == 2; } ) );
     SW_EXPECT_EQUAL( string( "value" ), readBack );
     SW_EXPECT_EQUAL( string( "value" ), server.findValue( "g:e2e:key" ) );
+    // `subscribe` 는 확인을 기다리지 않고 구독 연결은 명령 연결과 따로라, 서버가 SUBSCRIBE 를 받은 것을 본 뒤에 AUTH 수를 재고 발행한다
+    SW_REQUIRE_TRUE( test::pollUntil( poll, [&server]()
+    { return server.findSubscriberCount( "g:e2e.topic" ) == 1; } ) );
     SW_EXPECT_TRUE( server.getAuthCount() >= 2 ); // 명령 연결과 구독 연결이 각각 AUTH 한다
 
     router.submit( sw::CacheStoreTestAccess::makePublish( "e2e.topic", StringUtil::toBytes( "hello" ) ) );

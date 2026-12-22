@@ -301,8 +301,8 @@ namespace sw::editor
             }
         }
         EditorAutomationMarks::record( "animationGraph.mask.remove" );
-        if ( pUser != nullptr )
-            EditorWidgets::drawTooltip( SW_LOCKEYFORMAT( "EdFormat", "UsedByLayer", TextArgumentList().addText( "layer", pUser->_name.c_str() ) ).c_str() );
+        if ( pUser != nullptr && EditorWidgets::isTooltipHovered() )
+            EditorWidgets::showTooltip( SW_LOCKEYFORMAT( "EdFormat", "UsedByLayer", TextArgumentList().addText( "layer", pUser->_name.c_str() ) ).c_str() );
         return pEdit;
     }
 

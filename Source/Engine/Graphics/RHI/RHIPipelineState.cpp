@@ -30,8 +30,6 @@ namespace sw
 
     void RHIPipelineState::release( IRHIDevice* pDevice )
     {
-        if ( pDevice != nullptr && _handle != nullptr )
-            pDevice->releaseHandle( _handle );
-        _handle = nullptr;
+        RHIOwnerUtil::release( pDevice, _handle );
     }
 } // namespace sw

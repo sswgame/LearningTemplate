@@ -145,7 +145,6 @@ namespace sw
         , _bindless{}
         , _pipelineStates{ _frameFenceRing }
         , _arrStaticSampler{}
-        , _pHWnd{ nullptr }
         , _transferQueue{ _transferSerials }
         , _listFreeTransferQuery{}
         , _readbackTable{}
@@ -209,7 +208,6 @@ namespace sw
                 SW_LOG_ERROR_ID( "RHI.ValidationMessage", "[%#] %#", pStage, pMessage->pDescription );
         }
         queue->ClearStoredMessages();
-    #else
     #endif
     }
 
@@ -467,7 +465,7 @@ namespace sw
             SW_LOG_ERROR_ID( "D3D11.D3D11SwapChainNeeds", "The D3D11 swap chain needs a Win32 surface" );
             return false;
         }
-        _pHWnd            = static_cast<HWND>( pWindowHandle );
+        const HWND hWnd   = static_cast<HWND>( pWindowHandle );
         _backBufferFormat = desc._sdrFormat;
         // D3D11 에는 자원의 할당 크기를 물을 API 가 없다. 추적기는 서술로 계산한 논리 크기다.
         getMemoryTracker().setSizeBasis( RHIMemorySizeBasis::Logical );
@@ -492,7 +490,7 @@ namespace sw
         swapChainDesc.BufferDesc.RefreshRate.Numerator   = kDefaultNumerator;
         swapChainDesc.BufferDesc.RefreshRate.Denominator = kDefaultDenominator;
         swapChainDesc.BufferUsage                        = DXGI_USAGE_RENDER_TARGET_OUTPUT;
-        swapChainDesc.OutputWindow                       = _pHWnd;
+        swapChainDesc.OutputWindow                       = hWnd;
         swapChainDesc.SampleDesc.Count                   = 1;
         swapChainDesc.SampleDesc.Quality                 = 0;
         swapChainDesc.Windowed                           = TRUE;
@@ -602,7 +600,7 @@ namespace sw
         }
 
         // D3D11 은 디바이스와 스왑체인이 한 호출에서 함께 나온다. 만들어진 것을 넘겨 소유시킨다.
-        if ( _swapChain.attach( createdSwapChain.Get(), _pHWnd, desc._extent, swapChainDesc.Flags, desc._sdrFormat ) == false )
+        if ( _swapChain.attach( createdSwapChain.Get(), hWnd, desc._extent, swapChainDesc.Flags, desc._sdrFormat ) == false )
             return false;
 
         // Deferred Context 기반 병렬 기록이 실익이 있는지는 드라이버가 커맨드 리스트를 네이티브로

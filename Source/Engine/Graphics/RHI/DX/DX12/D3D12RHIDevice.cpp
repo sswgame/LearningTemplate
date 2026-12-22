@@ -10,6 +10,7 @@
 #include "Core/Hash/Hash.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Log/ScopedDeferredLog.h"
+#include "Core/Math/MathUtil.h"
 #include "Core/Time/MonotonicClock.h"
 
 #include "Engine/Graphics/Debug/GPUBreadcrumbs.h"
@@ -197,12 +198,12 @@ namespace sw
         outView._format                      = record._format;
         outView._bHasRTV                     = record._bHasRTV;
         outView._bHasDSV                     = record._bHasDSV;
-        outView._extent                      = RHIPhysicalExtent{ MathUtil::max( record._width >> mip, 1u ), MathUtil::max( record._height >> mip, 1u ) };
-        if ( slice >= record._arraySize || mip >= record._mipLevels )
+        outView._extent                      = RHIPhysicalExtent{ MathUtil::getMipExtent( record._info._width, mip ), MathUtil::getMipExtent( record._info._height, mip ) };
+        if ( slice >= record._info._arraySize || mip >= record._info._mipLevels )
             return true;
 
         // (밉 0, 면 0) 은 레코드의 첫 뷰, 나머지는 추가 칸 `mip * 면 수 + slice - 1` 이다.
-        const uint32 viewIndex  = RHISubresourceRange::getViewIndex( mip, slice, record._arraySize );
+        const uint32 viewIndex  = RHISubresourceRange::getViewIndex( mip, slice, record._info._arraySize );
         const size_t extraIndex = static_cast<size_t>( viewIndex ) - 1u;
         if ( record._bHasRTV != SW_FALSE )
         {
@@ -1303,10 +1304,7 @@ namespace sw
             _bindlessRingMirror.clear();
         }
         _bindlessIndexAllocator.reset( kNullTextureBindlessIndex + 1 );
-        for ( uint32 index = 0; index < kBindlessDescriptorCapacity; ++index )
-        {
-            retireBindlessReadSlot( RHIDescriptorIndex{ index } );
-        }
+        _arrBindlessReadSlot = makeFixedCountArray<RHIBindlessReadSlot, kBindlessDescriptorCapacity>(); // 읽는 쪽은 앞 단계(`detachCommandRecordingInternal`)에서 떼었다
         _gpuBuffers.clear();
         _gpuTextures.clear();
         _frameStreamState = D3D12RecordingState{};
@@ -2147,7 +2145,7 @@ namespace sw
             }
         }
         // 그래서 writtenMask 가 곧 준비 비트다. 이 슬롯은 방금 펜스를 통과했다.
-        RHITimestampFrame::resolve( arrTick, writtenMask, _timestampRing.getComputeQueueMask( _frameFenceRing.getRecordingSlot() ), constant::time::kNanosecondsPerSecond / static_cast<float64>( _timestampFrequency ),
+        RHITimestampFrame::resolve( arrTick, writtenMask, computeQueueMask, constant::time::kNanosecondsPerSecond / static_cast<float64>( _timestampFrequency ),
                                     _timestampFrame );
 
         const D3D12_RANGE emptyRange{ 0, 0 };
@@ -2349,21 +2347,17 @@ namespace sw
     {
         if ( pList == nullptr || _cbvHeap == nullptr )
             return;
-        ID3D12DescriptorHeap* heaps[] = { _cbvHeap.Get() };
-        pList->SetDescriptorHeaps( 1, heaps );
+        // 같은 루트 시그니처를 그래픽스/컴퓨트 두 바인드 포인트에 건다(루트 인자는 바인드 포인트별로 따로 산다). 컴퓨트 쪽은 `bindBindlessComputeRootState` 와 같다.
+        bindBindlessComputeRootState( pList );
         if ( _rootSignature == nullptr )
             return;
         // 유일한 테이블(텍스처 배열)이 이번 링 슬롯의 bindless 사본을 가리킨다(R-6 — 산 번호 다시 쓰기는 슬롯의 차례에만 그 사본에 쓴다). 리스트가 사는 동안 바뀌지 않는다.
-        // 같은 루트 시그니처를 그래픽스/컴퓨트 두 바인드 포인트에 건다(루트 인자는 바인드 포인트별로 따로 산다). 상수버퍼는 이후 루트 CBV 로, t/u 는 슬롯 테이블로 건다.
-        const D3D12_GPU_DESCRIPTOR_HANDLE heapStart = shaderVisibleGPUAt( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) );
+        // 상수버퍼는 이후 루트 CBV 로, t/u 는 슬롯 테이블로 건다.
         pList->SetGraphicsRootSignature( _rootSignature.Get() );
-        pList->SetGraphicsRootDescriptorTable( kBindlessTextureTableParam, heapStart );
-        pList->SetComputeRootSignature( _rootSignature.Get() );
-        pList->SetComputeRootDescriptorTable( kBindlessTextureTableParam, heapStart );
+        pList->SetGraphicsRootDescriptorTable( kBindlessTextureTableParam, shaderVisibleGPUAt( getBindlessRingBase( _frameFenceRing.getRecordingSlot() ) ) );
         for ( uint32 slot = 0; slot < shaderslot::kConstantBufferSlotCount; ++slot )
         {
             pList->SetGraphicsRootConstantBufferView( kCBVRootParam0 + slot, getNullConstantBufferAddress() ); // 걸지 않은 b 슬롯은 0 을 읽는다
-            pList->SetComputeRootConstantBufferView( kCBVRootParam0 + slot, getNullConstantBufferAddress() );
         }
     }
 

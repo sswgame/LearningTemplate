@@ -5,6 +5,7 @@
  *          그리는 쪽은 `PropertyDrawerSubsystem.cpp` 의 `ComponentHandleProperty` 이다.
  */
 #pragma once
+#include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
@@ -38,7 +39,7 @@ namespace sw::editor
         /** @brief 컴포넌트 하나의 라벨("오브젝트 이름 / 이름#n")입니다. */
         static string makeLabel( const Component& component );
         /** @brief @p handle 의 상태입니다. */
-        static PropertyGridHandleState computeHandleState( const GameObjectManager& manager, const TypeInfo& targetType, ComponentHandle handle );
+        SW_EDITOR_API static PropertyGridHandleState computeHandleState( const GameObjectManager& manager, const TypeInfo& targetType, ComponentHandle handle );
         /** @brief 선택기 콤보의 미리보기 글입니다: `(none)` · `(missing) object … / component …` · `[(wrong type) ]오브젝트 이름 / 이름#n`. */
         static string makePreview( const GameObjectManager& manager, ComponentHandle value, PropertyGridHandleState state );
     };

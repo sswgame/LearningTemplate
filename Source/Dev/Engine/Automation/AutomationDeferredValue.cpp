@@ -21,4 +21,12 @@ namespace sw
         _slot.getValueToFill() = value;
         _slot.publish( AsyncLoadState::Ready );
     }
+
+    AsyncLoadState AutomationDeferredValue::findValue( float64& outValue ) const
+    {
+        const AsyncLoadState state = _slot.getState();
+        if ( state == AsyncLoadState::Ready )
+            outValue = _slot.getValue();
+        return state;
+    }
 } // namespace sw

@@ -67,8 +67,7 @@ namespace sw
         , _soloMaxBytes{ 0 }
         , _soloSizeBytes{ 0 }
         , _soloSerial{ 0 }
-        , _soloReservation{}
-        , _soloReservedUntil{}
+        , _reservation{}
         , _liveCount{ 0 }
         , _generation{ 1 }
     {
@@ -77,19 +76,17 @@ namespace sw
     void RHIStagingAllocator::initialize( uint64 capacityBytes, uint64 alignmentBytes, uint64 soloMaxBytes, Duration soloReservation )
     {
         SW_ASSERT( MathUtil::isPowerOfTwo( alignmentBytes ) );
-        SW_ASSERT( soloReservation >= Duration::zero() );
         const uint64 slotCount = capacityBytes / alignmentBytes;
         SW_ASSERT( slotCount < SpanAllocator::kInvalidOffset );
         ScopedLock<mutex> lock{ _mutex };
         _slots.reset( static_cast<uint32>( slotCount ) );
-        _capacityBytes     = slotCount * alignmentBytes;
-        _alignmentBytes    = alignmentBytes;
-        _soloMaxBytes      = soloMaxBytes;
-        _soloSizeBytes     = 0;
-        _soloSerial        = 0;
-        _soloReservation   = soloReservation;
-        _soloReservedUntil = MonotonicNanoseconds{};
-        _liveCount         = 0;
+        _capacityBytes  = slotCount * alignmentBytes;
+        _alignmentBytes = alignmentBytes;
+        _soloMaxBytes   = soloMaxBytes;
+        _soloSizeBytes  = 0;
+        _soloSerial     = 0;
+        _reservation.initialize( soloReservation );
+        _liveCount = 0;
         ++_generation;
     }
 
@@ -97,12 +94,12 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         _slots.reset( 0 );
-        _capacityBytes     = 0;
-        _soloMaxBytes      = 0;
-        _soloSizeBytes     = 0;
-        _soloSerial        = 0;
-        _soloReservedUntil = MonotonicNanoseconds{};
-        _liveCount         = 0;
+        _capacityBytes = 0;
+        _soloMaxBytes  = 0;
+        _soloSizeBytes = 0;
+        _soloSerial    = 0;
+        _reservation.clear();
+        _liveCount = 0;
         ++_generation;
     }
 
@@ -124,23 +121,22 @@ namespace sw
             if ( _liveCount != 0 )
             {
                 // 링이 비기를 기다린다. 예약이 링 요청을 막아 링이 비게 하고, 다시 올 때마다 연장된다.
-                if ( _soloReservation > Duration::zero() )
-                    _soloReservedUntil = MonotonicClock::now() + _soloReservation;
+                _reservation.arm( MonotonicClock::now() );
                 return RHIStagingAllocateResult::Full;
             }
-            _soloSizeBytes     = sizeBytes;
-            _soloSerial        = 0;
-            _soloReservedUntil = MonotonicNanoseconds{};
+            _soloSizeBytes = sizeBytes;
+            _soloSerial    = 0;
+            _reservation.clear();
             ++_liveCount;
             outSpan = RHIStagingSpan{ *this, _generation, 0, sizeBytes, true };
             return RHIStagingAllocateResult::Allocated;
         }
 
-        if ( _soloReservedUntil != MonotonicNanoseconds{} )
+        if ( _reservation.isArmed() ) // 예약이 없으면 시계를 읽지 않는다(업로드마다 지나는 길이다)
         {
-            if ( MonotonicClock::now() < _soloReservedUntil )
+            if ( _reservation.isBlocking( MonotonicClock::now() ) )
                 return RHIStagingAllocateResult::Full;
-            _soloReservedUntil = MonotonicNanoseconds{}; // 단독 요청이 다시 오지 않았다(포기) — 링 요청을 다시 받는다
+            _reservation.clear(); // 단독 요청이 다시 오지 않았다(포기) — 링 요청을 다시 받는다
         }
         const uint32 slot = _slots.allocate( toSlotCount( sizeBytes ) );
         if ( slot == SpanAllocator::kInvalidOffset )
@@ -214,12 +210,6 @@ namespace sw
     {
         ScopedLock<mutex> lock{ _mutex };
         return _soloMaxBytes;
-    }
-
-    uint32 RHIStagingAllocator::getLiveCount() const
-    {
-        ScopedLock<mutex> lock{ _mutex };
-        return _liveCount;
     }
 
     bool RHIStagingAllocator::hasLiveSolo() const

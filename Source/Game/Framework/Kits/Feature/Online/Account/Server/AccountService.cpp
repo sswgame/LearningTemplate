@@ -323,8 +323,8 @@ namespace sw
             }
         }
         const bool bOk = completion._result == LoginResult::Ok;
-        // 응답 형식 셋의 보존 판정은 결과 하나가 정한다(`AccountProtocol::isRetryable`) — 다시 시도할 결과를 기억하면 같은 키의 재시도가 같은 답만 받는다.
-        const NetResponseRetention retention = AccountProtocol::isRetryable( completion._result._result ) ? NetResponseRetention::Discard : NetResponseRetention::Keep;
+        // 응답 형식 셋의 보존 판정은 결과 하나가 정한다(`OnlineResultRetry<LoginResult>`) — 다시 시도할 결과를 기억하면 같은 키의 재시도가 같은 답만 받는다.
+        const NetResponseRetention retention = OnlineResultRetry<LoginResult>::isRetryable( completion._result._result ) ? NetResponseRetention::Discard : NetResponseRetention::Keep;
         if ( bWritten == false )
         {
             // 응답은 계정을 연결에 묶은 뒤에 보내야 하므로 먼저 써 둔다. 쓰지 못하면 같은 약속(kInternal)으로 응답한다.

@@ -36,6 +36,7 @@ namespace sw::editor
         : EditorPanel( EditorPanelOpenState::Closed, UserSettingsPanelInternal::kInitialSize ) // 필요할 때 여는 도구라 닫힌 채 시작한다
         , _viewModel{}
         , _viewState{}
+        , _listChoice{}
         , _selectedCategory{}
     {
         _selectedCategory.select( 0 ); // 탭을 그리기 전에도 첫 범주다
@@ -176,7 +177,9 @@ namespace sw::editor
                 {
                     if ( const EditorMenuScope combo = EditorWidgets::beginCombo( "##value", row._valueLabel.c_str() ) )
                     {
-                        for ( const UserSettingsChoiceRow& choice : row._listChoice )
+                        if ( ImGui::IsWindowAppearing() )
+                            _viewModel.collectChoices( row._id, _listChoice );
+                        for ( const UserSettingsChoiceRow& choice : _listChoice )
                         {
                             const EditorIDScope choiceScope( choice._value.c_str() );
                             if ( EditorWidgets::drawSelectable( { choice._label.c_str(), choice._value == row._value } ) )

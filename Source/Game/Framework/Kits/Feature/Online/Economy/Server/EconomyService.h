@@ -238,7 +238,7 @@ namespace sw
                 local._reply.assign( reply );
                 (void)_localCalls.finish( callID, local );
             }
-            else if ( finishCall( callID, serviceResult, reply ) == false ) // 스토어 대기는 `EconomyRedeemReply::isRetryable` 이 정한다
+            else if ( finishCall( callID, serviceResult, reply ) == false ) // 스토어 대기는 `OnlineResultRetry<EconomyResult>` 가 정한다
             {
                 _calls.warnUnknownCall( callID );
             }

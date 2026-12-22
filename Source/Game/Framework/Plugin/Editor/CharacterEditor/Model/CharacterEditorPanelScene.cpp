@@ -155,35 +155,40 @@ namespace sw::editor
             }
 
             /**
-             * @brief 오브젝트의 메시 @p pMesh 를 지금 포즈로 월드에 옮겨 `inoutListSurface[inoutUsedCount]` 에 짓습니다(`BodySurfacePick`). 스켈레탈 유닛이면 그 스킨 팔레트로 스키닝한다.
-             * @details 앞 프레임의 표면 칸을 다시 쓴다(정점 목록 저장 공간을 비우지 않는다). @p listVertexMask 가 비지 않았으면 0 이 아닌 정점만 옮긴다.
-             * @return CPU 정점을 못 얻었거나 씬 컴포넌트가 없으면 nullptr 입니다.
+             * @brief 오브젝트의 메시 @p pMesh 를 지금 포즈로 월드에 옮긴 표면을 `inoutListSurface[inoutUsedCount]` 에 둡니다(`BodySurfacePick::refresh`). 스켈레탈 유닛이면 그 스킨 팔레트로 스키닝한다.
+             * @details 앞 프레임의 표면 칸을 다시 쓴다(입력이 같으면 다시 스키닝하지 않는다). @p listVertexMask 가 비지 않았으면 0 이 아닌 정점만 옮긴다.
+             * @return CPU 정점을 못 얻었거나 씬 컴포넌트가 없으면 nullptr 이고 그 칸은 쓰지 않은 채로 둔다.
              */
-            static BodySurfacePick* appendPickSurface( const GameObject& object, const Mesh* pMesh, vector_reference<const uint8> listVertexMask, vector<BodySurfacePick>& inoutListSurface,
+            static BodySurfacePick* appendPickSurface( const GameObject& object, const Mesh* pMesh, const vector<uint8>& listVertexMask, vector<BodySurfacePick>& inoutListSurface,
                                                        size_t& inoutUsedCount )
             {
-                // 스킨 없는 부품(그리기용으로 읽은 파일)은 CPU 정점을 놓는다 — 집으려면 쥐도록 요청한다(놓았으면 파일을 다시 읽는다, 그 뒤로는 쥔다).
-                shared_ptr<Mesh> pKeptMesh{};
-                if ( pMesh != nullptr && pMesh->getCPUAccess() != MeshCPUAccess::Keep )
+                const SceneComponent* pScene = object.getPrimarySceneComponent();
+                if ( pMesh == nullptr || pScene == nullptr )
+                    return nullptr;
+                if ( inoutUsedCount == inoutListSurface.size() )
+                    inoutListSurface.emplace_back();
+                BodySurfacePick& surface = inoutListSurface[inoutUsedCount];
+                // 스킨 없는 부품(그리기용으로 읽은 파일)은 CPU 정점을 놓는다 — 집으려면 쥐도록 요청한다(놓았으면 파일을 다시 읽는다).
+                // 메시 캐시는 약한 참조라 읽은 메시는 표면이 쥔다(`_pKeptMesh`): 보는 칸이 표면보다 먼저 사라지지 않고, 윤곽을 켠 동안 프레임마다 다시 읽지 않는다.
+                if ( pMesh->getCPUAccess() == MeshCPUAccess::Keep )
                 {
-                    pKeptMesh = MeshCache::acquire( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
-                    pMesh     = pKeptMesh.get();
+                    surface._pKeptMesh.reset();
                 }
-                const SceneComponent* pScene           = object.getPrimarySceneComponent();
-                const bool            bHasMeshAndScene = pMesh != nullptr && pScene != nullptr;
-                if ( bHasMeshAndScene == false || pMesh->getVertexCount() == 0 )
+                else
+                {
+                    const bool bHeld = surface._pKeptMesh != nullptr && surface._pKeptMesh->getSourceAsset().str() == pMesh->getSourceAsset().str();
+                    if ( bHeld == false )
+                        surface._pKeptMesh = MeshCache::acquire( pMesh->getSourceAsset().str(), MeshCPUAccess::Keep );
+                    pMesh = surface._pKeptMesh.get();
+                }
+                if ( pMesh == nullptr || pMesh->getVertexCount() == 0 )
                     return nullptr;
                 const vector<float4x4>       listNoPalette{}; // 단단한 부품 — 스키닝하지 않는다
                 const vector<float32>        listNoWeight{};  // 유닛이 없으면 모프 가중치가 없다
                 const SkeletalMeshComponent* pUnit = object.getComponent<SkeletalMeshComponent>();
-                if ( inoutUsedCount == inoutListSurface.size() )
-                    inoutListSurface.emplace_back();
-                BodySurfacePick& surface = inoutListSurface[inoutUsedCount++];
-                BodySurfacePick::build( pMesh->getCPUView().getVertices(), pMesh->getMorphTargets(), pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pMesh->getSkinVertices(),
-                                        pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix(), surface, listVertexMask );
-                surface._listIndex   = pMesh->getIndices();
-                surface._listSection = pMesh->getSections();
-                surface._pKeptMesh   = std::move( pKeptMesh ); // 위 목록이 메시를 보므로 표면이 사는 동안 쥔다
+                surface.refresh( *pMesh, pUnit != nullptr ? pUnit->getMorphWeights() : listNoWeight, pUnit != nullptr ? pUnit->getSkinPalette() : listNoPalette, pScene->getWorldMatrix(),
+                                 listVertexMask );
+                ++inoutUsedCount;
                 return &surface;
             }
 
@@ -313,6 +318,7 @@ namespace sw::editor
         , _pickObjectScratch{}
         , _pickPartScratch{}
         , _pickSurfaceScratch{}
+        , _outlineSurfaceScratch{}
         , _socketFrame{ make_unique<SocketPreviewFrame>() }
         , _thumbnailCapturePreset{}
         , _thumbnailCaptureTicket{ 0 }
@@ -634,6 +640,14 @@ namespace sw::editor
         BodyCustomizationViewModel::applyPreview( resolvePreviewBody(), command );
     }
 
+    void CharacterEditorPanel::onPanelClosed()
+    {
+        // 닫힌 창은 모으기가 돌지 않는다 — 표면이 쥔 `Keep` 메시를 여기서 놓는다
+        _pickSurfaceScratch.clear();
+        _outlineSurfaceScratch.clear();
+        EditorPreviewPanel::onPanelClosed();
+    }
+
     void CharacterEditorPanel::gatherPreview()
     {
         PreviewViewState& state = _previewState;
@@ -653,7 +667,12 @@ namespace sw::editor
         _published._previewAssembleCount                = state._assembleCount;
         _published._clipPlaying                         = state._bClipPlaying ? 1u : 0u;
         if ( pBody == nullptr )
+        {
+            // 몸이 없으면 표면이 쥔 `Keep` 메시를 놓는다
+            _pickSurfaceScratch.clear();
+            _outlineSurfaceScratch.clear();
             return;
+        }
         if ( _document.getPaths()._rigPath.empty() == false )
             syncRigPreview( *pBody );
         // 소켓 축과 기즈모 자리(`syncPreviewGizmo`)가 이 프레임의 같은 포즈를 쓴다.
@@ -819,7 +838,7 @@ namespace sw::editor
                 if ( vertex < listVertexMask.size() )
                     listVertexMask[vertex] = 1;
             }
-            const BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, pMesh, listVertexMask, _pickSurfaceScratch, usedCount );
+            const BodySurfacePick* pSurface = Internal::appendPickSurface( *pObject, pMesh, listVertexMask, _outlineSurfaceScratch, usedCount );
             if ( pSurface == nullptr )
                 continue;
             for ( size_t first = 0; first + 2u < listCorner.size(); first += 3u )
@@ -837,7 +856,7 @@ namespace sw::editor
                 }
             }
         }
-        _pickSurfaceScratch.resize( usedCount );
+        _outlineSurfaceScratch.resize( usedCount );
         if ( _bBodyPickShown == SW_TRUE )
             Internal::addCross( _previewState._listPickLine, _bodyPickMarker, Internal::kPickMarkLength, highlight );
     }

@@ -26,16 +26,6 @@ namespace sw
     {
         struct RendererWatchesInternal
         {
-            /** @brief 원자 누계(`DevCounter`)면 그 값, 수면 그대로 float64 로 옮깁니다. */
-            template <typename TValue>
-            [[nodiscard]] static float64 toWatchNumber( const TValue& value )
-            {
-                if constexpr ( std::is_arithmetic_v<TValue> )
-                    return static_cast<float64>( value );
-                else
-                    return static_cast<float64>( value.get() );
-            }
-
             /** @brief 주 렌더러가 올린 값 하나(`FrameRenderer` 의 getter @p kGetter)를 읽습니다. */
             template <auto kGetter>
             [[nodiscard]] static bool tryGetPublished( const GameObjectManager* /*pManager*/, float64& outValue )

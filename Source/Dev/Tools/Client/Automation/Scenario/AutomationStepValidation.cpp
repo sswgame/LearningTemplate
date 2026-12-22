@@ -230,8 +230,7 @@ namespace sw
             // 모르는 단계 · 실행 없이 기다리기만 하는 단계(`WaitUntil` · `EditorWaitStable` — 제 프레임을 혼자 갖는다)는 건너뛴다.
             if ( pRegistration == nullptr || pRegistration->isWaitOnly() )
                 continue;
-            const bool bRunsAtFrameStart = pRegistration->_pRun == nullptr || pRegistration->_bBeforeInput;
-            if ( bRunsAtFrameStart == false )
+            if ( pRegistration->isFrameStartStep() == false )
             {
                 if ( pFrameEndStep == nullptr )
                     pFrameEndStep = &step;

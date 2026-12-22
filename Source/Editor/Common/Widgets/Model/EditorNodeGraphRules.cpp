@@ -156,16 +156,22 @@ namespace sw::editor
         vector<uint32> listOldID   = std::move( _listID );
         _listName.assign( listName.begin(), listName.end() );
         _listID.assign( listName.size(), 0 );
+        // 이름 → 옛 id 더미. 옛 순서 역순으로 쌓아 `pop_back` 이 같은 이름의 가장 앞 id 를 주고, 받은 id 는 빠져 같은 이름이 둘이어도 한 번만 준다.
+        // 노드 수 × 옛 노드 수 문자열 비교를 노드 수에 비례하는 조회로 바꾼다.
+        unordered_map<string_view, vector<uint32>> mapOldID;
+        mapOldID.reserve( listOldName.size() );
+        for ( size_t oldIndex = listOldName.size(); oldIndex > 0; --oldIndex )
+        {
+            if ( listOldID[oldIndex - 1] != 0 )
+                mapOldID[string_view{ listOldName[oldIndex - 1] }].push_back( listOldID[oldIndex - 1] );
+        }
         for ( size_t nodeIndex = 0; nodeIndex < listName.size(); ++nodeIndex )
         {
-            // 받은 옛 id 는 0 으로 비워 같은 이름이 둘이어도 한 번만 준다.
-            for ( size_t oldIndex = 0; oldIndex < listOldName.size(); ++oldIndex )
+            const auto itOld = mapOldID.find( listName[nodeIndex] );
+            if ( itOld != mapOldID.end() && itOld->second.empty() == false )
             {
-                if ( listOldID[oldIndex] == 0 || listOldName[oldIndex] != listName[nodeIndex] )
-                    continue;
-                _listID[nodeIndex]  = listOldID[oldIndex];
-                listOldID[oldIndex] = 0;
-                break;
+                _listID[nodeIndex] = itOld->second.back();
+                itOld->second.pop_back();
             }
             if ( _listID[nodeIndex] == 0 )
                 _listID[nodeIndex] = _nextID++;

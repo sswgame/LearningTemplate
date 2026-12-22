@@ -15,7 +15,6 @@
 #include "Core/String/StringUtil.h"
 
 #include "Dev/Engine/Automation/AutomationScenario.h"
-#include "Dev/Engine/Automation/AutomationScratch.h"
 #include "Dev/Engine/Automation/AutomationWatchRegistration.h"
 #include "Dev/Engine/Console/DevCommandRegistrySubsystem.h"
 #include "Dev/Tools/DebugDraw/DebugDrawQueueSubsystem.h"

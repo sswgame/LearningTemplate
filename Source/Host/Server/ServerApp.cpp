@@ -140,6 +140,31 @@ namespace sw
         void logStatus() const;
 
     private:
+        /** @brief 밀림 경고를 몇 번에 한 번만 남길지 정합니다. 과부하 서버가 로그 때문에 더 느려지지 않게 하기 위해서입니다. */
+        static constexpr uint32 kDroppedTickWarningInterval = 100;
+        /** @brief 호스트 서비스 이름입니다. 다른 서비스의 의존 선언이 이 글로 찾는다. */
+        static constexpr const utf8* kObservability  = "Observability";
+        static constexpr const utf8* kCrashReports   = "CrashReports";
+        static constexpr const utf8* kServiceContext = "ServiceContext";
+        static constexpr const utf8* kStandardInput  = "StandardInput";
+        static constexpr const utf8* kDevConsole     = "DevConsole";
+        static constexpr const utf8* kDebugChannel   = "DebugChannel";
+        static constexpr const utf8* kShutdownSignal = "ShutdownSignal";
+
+        /** @brief 이 종료 까닭은 접속이 비기를 기다린다. 오케스트레이터의 종료 신호만 — 사람이 내린 것(콘솔 · Ctrl+C) · 테스트 틱 상한 · OS 가 시한을 주는 창 닫기 · 시스템 종료는 바로 내린다. */
+        static bool shouldDrainFor( ShutdownCause cause ) { return cause == ShutdownCause::Terminate || cause == ShutdownCause::ServiceStop; }
+        /**
+         * @brief 서버 설정의 크래시 보내기 동의(`_crashReportConsent`)를 읽습니다. 설정 검사와 크래시 묶기가 이 판정 하나를 씁니다.
+         * @details 서버에는 "보낼까요?" 를 물을 사람이 없어 `ask` 는 받지 않는다. 모르는 값은 오류를 남기고 false 다(보내지 않는 쪽으로 조용히 바꾸지 않는다).
+         */
+        [[nodiscard]] static bool readCrashReportConsent( const ServerConfig& config, CrashReportConsent& outConsent )
+        {
+            if ( parseCrashReportConsent( config._crashReportConsent, outConsent ) && outConsent != CrashReportConsent::Ask )
+                return true;
+            SW_LOG_ERROR_ID( "Server.CheckCrashReportConsent", "Server config _crashReportConsent '%#' must be 'local' or 'send'", config._crashReportConsent.c_str() );
+            return false;
+        }
+
         /**
          * @brief 부팅 열입니다 — 호스트 범위 · 개발 계층 · 엔진 · 게임 호스트 루프 · 호스트 서비스의 수명과 순서를 듭니다(App 과 같은 것, `HostLaunch`).
          * @details `shutdown` 에서 호스트 서비스를 먼저 내립니다. `_launch` 는 첫 멤버라 암묵적 파괴에서도 마지막에 정리됩니다.
@@ -179,42 +204,15 @@ namespace sw
 {
     namespace
     {
-        struct ServerAppInternal
-        {
-            /** @brief 밀림 경고를 몇 번에 한 번만 남길지 정합니다. 과부하 서버가 로그 때문에 더 느려지지 않게 하기 위해서입니다. */
-            static constexpr uint32 kDroppedTickWarningInterval = 100;
-            /** @brief 호스트 서비스 이름입니다. 다른 서비스의 의존 선언이 이 글로 찾는다. */
-            static constexpr const utf8* kObservability  = "Observability";
-            static constexpr const utf8* kCrashReports   = "CrashReports";
-            static constexpr const utf8* kServiceContext = "ServiceContext";
-            static constexpr const utf8* kStandardInput  = "StandardInput";
-            static constexpr const utf8* kDevConsole     = "DevConsole";
-            static constexpr const utf8* kDebugChannel   = "DebugChannel";
-            static constexpr const utf8* kShutdownSignal = "ShutdownSignal";
-            /** @brief 클라이언트 산출물에 없어야 할 표식(`BuildTargetImageTest`)입니다. 서버 실행 파일 자신도 서버 전용입니다. */
-            static constexpr utf8 kArrServerImageMarker[] = "sw-server-only-module:Server";
-            /** @brief 이 종료 까닭은 접속이 비기를 기다린다. 오케스트레이터의 종료 신호만 — 사람이 내린 것(콘솔 · Ctrl+C) · 테스트 틱 상한 · OS 가 시한을 주는 창 닫기 · 시스템 종료는 바로 내린다. */
-            static bool shouldDrainFor( ShutdownCause cause ) { return cause == ShutdownCause::Terminate || cause == ShutdownCause::ServiceStop; }
-
-            /**
-             * @brief 서버 설정의 크래시 보내기 동의(`_crashReportConsent`)를 읽습니다. 설정 검사와 크래시 묶기가 이 판정 하나를 씁니다.
-             * @details 서버에는 "보낼까요?" 를 물을 사람이 없어 `ask` 는 받지 않는다. 모르는 값은 오류를 남기고 false 다(보내지 않는 쪽으로 조용히 바꾸지 않는다).
-             */
-            [[nodiscard]] static bool readCrashReportConsent( const ServerConfig& config, CrashReportConsent& outConsent )
-            {
-                if ( parseCrashReportConsent( config._crashReportConsent, outConsent ) && outConsent != CrashReportConsent::Ask )
-                    return true;
-                SW_LOG_ERROR_ID( "Server.CheckCrashReportConsent", "Server config _crashReportConsent '%#' must be 'local' or 'send'", config._crashReportConsent.c_str() );
-                return false;
-            }
-        };
+        /** @brief 클라이언트 산출물에 없어야 할 표식(`BuildTargetImageTest`)입니다. 서버 실행 파일 자신도 서버 전용입니다. */
+        constexpr utf8 kArrServerImageMarker[] = "sw-server-only-module:Server";
 
         /** @brief 링커가 표식 문자열을 버리지 못하게 정적 초기화에서 한 번 읽습니다(서버 전용 모듈의 생성 표식과 같은 방식입니다). */
         struct ServerImageMarker
         {
             ServerImageMarker()
             {
-                const volatile utf8* pMarker = ServerAppInternal::kArrServerImageMarker;
+                const volatile utf8* pMarker = kArrServerImageMarker;
                 (void)pMarker[0];
             }
         };
@@ -236,28 +234,27 @@ namespace sw
      */
     void ServerApp::addHostServices()
     {
-        using Name                                             = ServerAppInternal;
-        static constexpr const utf8* kArrAfterObservability[]  = { Name::kObservability };
-        static constexpr const utf8* kArrAfterServiceContext[] = { Name::kServiceContext };
+        static constexpr const utf8* kArrAfterObservability[]  = { kObservability };
+        static constexpr const utf8* kArrAfterServiceContext[] = { kServiceContext };
         static constexpr const utf8* kArrAfterGame[]           = { HostLaunch::kGameHostSubsystemName };
-        static constexpr const utf8* kArrAfterDevConsole[]     = { Name::kDevConsole };
+        static constexpr const utf8* kArrAfterDevConsole[]     = { kDevConsole };
 
         // 지표 · 상태 레지스트리 · 운영 HTTP · 프로세스 지표.
         _launch.addDelegateHostSubsystem(
-            Name::kObservability, {}, [this]()
+            kObservability, {}, [this]()
         { return _observability.initialize( *_pServerConfig, _startTime ); },
             // 운영 엔드포인트는 게임을 내리는 동안에도 비우는 중(/readyz 503)을 알리다가 마지막에 닫는다. 로그를 남기므로 엔진(로거)보다 먼저 닫는다.
             [this]()
         { _observability.shutdown(); } );
         // 지난 실행의 크래시를 묶어 지표로 낸다(남은 묶음 수를 지표로 내므로 관측 뒤).
         _launch.addDelegateHostSubsystem(
-            Name::kCrashReports, kArrAfterObservability, [this]()
+            kCrashReports, kArrAfterObservability, [this]()
         { return collectPreviousCrashes(); },
             []()
         { engine::getSubsystem<CrashReportSubsystem>().shutdown(); } ); // 묶을 폴더가 없어 초기화하지 않았어도 된다
         // 서버 문맥을 호스트 범위에 빌려 건다. 문맥이 지표 · 상태 레지스트리를 빌려주므로 관측 뒤, 게임 · 키트가 기동하며 찾으므로 게임 앞.
         _launch.addDelegateHostSubsystem(
-            Name::kServiceContext, kArrAfterObservability, [this]()
+            kServiceContext, kArrAfterObservability, [this]()
         {
             MetricRegistry&       metricRegistry = *_observability.getMetricRegistry(); // 관측 뒤에 선다(의존 선언)
             ServerServiceContext& context        = _serverServiceContext.emplace( metricRegistry );
@@ -280,7 +277,7 @@ namespace sw
         _launch.addGameHostSubsystem( nullptr, kArrAfterServiceContext );
         // 표준 입력 명령 채널.
         _launch.addDelegateHostSubsystem(
-            Name::kStandardInput, {}, [this]()
+            kStandardInput, {}, [this]()
         {
             if ( _pServerConfig->_bConsoleInput )
                 _console.start();
@@ -289,7 +286,7 @@ namespace sw
         { _console.stop(); } ); // 읽기 스레드를 멈추고, 줄 버퍼도 엔진 종료의 누수 보고 전에 해제한다
         // 개발 콘솔(명령 처리기). 명령이 게임이 올린 개발 명령 · 변수를 부르므로 게임 뒤에 서고 게임보다 먼저 내려간다.
         _launch.addDelegateHostSubsystem(
-            Name::kDevConsole, kArrAfterGame, [this]()
+            kDevConsole, kArrAfterGame, [this]()
         {
             if ( _pDebugControl != nullptr )
                 _pDebugControl->startConsole();
@@ -301,7 +298,7 @@ namespace sw
         } );
         // 원격 개발 명령 채널(개발 구성)과 관리 채널. 원격 줄을 개발 콘솔로 돌리므로 콘솔 뒤.
         _launch.addDelegateHostSubsystem(
-            Name::kDebugChannel, kArrAfterDevConsole, [this]()
+            kDebugChannel, kArrAfterDevConsole, [this]()
         {
             if ( _pDebugControl != nullptr && _pDebugControl->startChannel() == false )
                 return false;
@@ -352,7 +349,7 @@ namespace sw
         {
             const ScopedMemoryTag memoryScope{ DelegateSubsystem::kSubsystemMemoryTag };
             (void)_launch.getHostScope().add( make_unique<DelegateSubsystem>(
-                ServerAppInternal::kShutdownSignal, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
+                kShutdownSignal, span<const utf8* const>{}, SW_DELEGATE_LAMBDA( DelegateSubsystem::StartDelegate, []()
             {
                 if ( ShutdownSignal::install() == false )
                     SW_LOW_LEVEL_WARNING( "Shutdown signal handlers are not installed - stop the server with the 'quit' console command" );
@@ -461,7 +458,7 @@ namespace sw
         if ( ServerAdminChannel::readToken( config, adminToken ) == false )
             bValid = false;
         CrashReportConsent consent = CrashReportConsent::Local;
-        if ( ServerAppInternal::readCrashReportConsent( config, consent ) == false )
+        if ( readCrashReportConsent( config, consent ) == false )
             bValid = false;
         SW_LOG_INFO_ID( "Server.CheckConfigResult", "Server config check: %#", bValid ? "ok" : "invalid" );
         return bValid;
@@ -498,7 +495,7 @@ namespace sw
         crashReports.initialize( crashFolder, reportsFolder, Process::getSessionID() );
         // 서버의 보내기 동의는 플레이어 설정이 아니라 운영 설정(`ServerConfig::_crashReportConsent`)의 몫이다 — 기본은 기계 안에만(`local`).
         CrashReportConsent consent{ CrashReportConsent::Local };
-        if ( ServerAppInternal::readCrashReportConsent( *_pServerConfig, consent ) == false )
+        if ( readCrashReportConsent( *_pServerConfig, consent ) == false )
             return false;
         crashReports.setConsent( consent );
         const uint32               newCount = crashReports.collectNewCrashes();
@@ -533,7 +530,7 @@ namespace sw
     {
         _bDraining = SW_TRUE;
         _observability.getHealthRegistry()->setDraining( true ); // /readyz 는 503 을 반환한다. 부하 분산기가 새 접속을 끊는다(종료하는 동안에도 /healthz 는 살아 있다).
-        const bool     bWait = ServerAppInternal::shouldDrainFor( cause );
+        const bool     bWait = shouldDrainFor( cause );
         const Duration wait  = bWait ? _pServerConfig->_drainWait : Duration::zero();
         _drainDeadline       = now + wait;
         // 키트에 종료를 알리고(진행 중인 일 마무리) 게임 접속자에게 끊김 사유를 보낸다. 기다리지 않는 종료(콘솔 · Ctrl+C)는 사유 패킷이 나가기 전에 내려갈 수 있어 최선만 다한다.
@@ -632,7 +629,7 @@ namespace sw
                 // 따라잡을 수 없을 만큼 밀렸다. 밀린 시간을 버리고 지금부터 다시 센다(몰아서 돌다가 다음 틱을 또 밀지 않게 한다).
                 const uint32 dropped = static_cast<uint32>( ( now - deadline ).toNanoseconds() / _tickInterval.toNanoseconds() );
                 if ( _droppedTickCount == 0 ||
-                     _droppedTickCount / ServerAppInternal::kDroppedTickWarningInterval != ( _droppedTickCount + dropped ) / ServerAppInternal::kDroppedTickWarningInterval )
+                     _droppedTickCount / kDroppedTickWarningInterval != ( _droppedTickCount + dropped ) / kDroppedTickWarningInterval )
                     SW_LOG_WARNING_ID( "Server.ServerBehindDroppedTicks", "Server is behind: dropped %# ticks (total %#), last tick %# us", dropped, _droppedTickCount + dropped, tickTime.toMicroseconds() );
                 _droppedTickCount += dropped;
                 _observability.addDroppedTicks( dropped );
@@ -733,6 +730,6 @@ namespace sw
         server.shutdown();
         if ( bCheckOnly ) // 설정 검사만: 잘못된 설정은 로드 오류 코드(종료 코드 표 `LoadError`) — 스크립트가 크래시 · 기동 실패와 가른다
             return static_cast<int32>( bStarted ? ProcessExitCode::Passed : ProcessExitCode::LoadError );
-        return bStarted ? 0 : 1;
+        return static_cast<int32>( bStarted ? ProcessExitCode::Passed : ProcessExitCode::InitializationFailed );
     }
 } // namespace sw

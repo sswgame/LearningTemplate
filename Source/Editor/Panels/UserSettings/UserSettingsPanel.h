@@ -35,8 +35,9 @@ namespace sw::editor
         void drawUserSettingsRow( const UserSettingsRow& row );
 
     private:
-        UserSettingsViewModel _viewModel;
-        UserSettingsViewState _viewState;        ///< 프레임마다 `gather` 가 채운다
-        ListSelection         _selectedCategory; ///< 열린 탭(범주 순번). "기본값" 단추가 이 범주를 되돌린다
+        UserSettingsViewModel         _viewModel;
+        UserSettingsViewState         _viewState;        ///< 프레임마다 `gather` 가 채운다
+        vector<UserSettingsChoiceRow> _listChoice;       ///< 열거형 콤보의 선택지 — 콤보가 열리는 프레임에만 채운다
+        ListSelection                 _selectedCategory; ///< 열린 탭(범주 순번). "기본값" 단추가 이 범주를 되돌린다
     };
 } // namespace sw::editor

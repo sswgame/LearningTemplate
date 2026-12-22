@@ -23,17 +23,6 @@ namespace sw
         }
     }
 
-    uint32 RHIConstantBufferMirror::getPendingBufferCount() const
-    {
-        uint32 count{ 0 };
-        for ( const Shard& shard : _arrShard )
-        {
-            ScopedLock<mutex> lock{ shard._mutex };
-            count += static_cast<uint32>( shard._mapPendingWrite.size() );
-        }
-        return count;
-    }
-
     void RHIConstantBufferMirror::removeKeys( Shard& shard, RHIBufferHandle buffer )
     {
         // 페이지는 구간마다 열쇠가 있다 — 그 버퍼의 열쇠를 모아 지운다(대기 목록은 최근에 바뀐 자리뿐이라 짧다).

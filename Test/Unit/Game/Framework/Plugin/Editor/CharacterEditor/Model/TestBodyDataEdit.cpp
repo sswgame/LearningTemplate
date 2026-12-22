@@ -366,6 +366,44 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickAppliesMorphWeights )
 }
 
 /**
+ * @brief [BodyDataEditTest] 집기 표면은 입력이 같으면 다시 짓지 않고, 월드 · 팔레트 · 메시 내용이 바뀌면 다시 짓는다
+ */
+SW_TEST_CASE( BodyDataEditTest, PickSurfaceRebuildsOnlyWhenItsInputChanges )
+{
+    const shared_ptr<Mesh> mesh = Mesh::create( MeshCPUAccess::Keep );
+    SW_REQUIRE_TRUE( mesh->setGeometry( vector<MeshVertex>( 3 ), vector<uint32>{ 0, 1, 2 } ) );
+    const vector<float32> listNoWeight{};
+    vector<float4x4>      listPalette{};
+    float4x4              world = float4x4::Identity;
+    vector<uint8>         listVertexMask{};
+    BodySurfacePick       surface{};
+    // 다시 지었는지는 자리에 적어 둔 표식 값이 지워졌는지로 본다.
+    constexpr float32 kMark     = 100.0f;
+    const auto        isRebuilt = [&]()
+    {
+        surface.refresh( *mesh, listNoWeight, listPalette, world, listVertexMask );
+        const bool bRebuilt          = surface._listPosition[0]._y != kMark;
+        surface._listPosition[0]._y = kMark;
+        return bRebuilt;
+    };
+    SW_EXPECT_TRUE( isRebuilt() );
+    SW_EXPECT_FALSE( isRebuilt() );
+    world = float4x4::makeTranslation( 1.0f, 0.0f, 0.0f );
+    SW_EXPECT_TRUE( isRebuilt() );
+    SW_EXPECT_NEAR( 1.0f, surface._listPosition[0]._x, 1e-6f );
+    listPalette.push_back( float4x4::Identity );
+    SW_EXPECT_TRUE( isRebuilt() );
+    SW_REQUIRE_TRUE( mesh->setGeometry( vector<MeshVertex>( 3 ), vector<uint32>{ 0, 1, 2 } ) ); // 새 내용 토큰
+    SW_EXPECT_TRUE( isRebuilt() );
+    SW_EXPECT_FALSE( isRebuilt() );
+    listVertexMask = { 1, 0, 0 }; // 마스크만 바뀌어도 다시 짓는다 — 부분 표면을 전체 표면으로 쓰지 않는다
+    SW_EXPECT_TRUE( isRebuilt() );
+    SW_EXPECT_FALSE( isRebuilt() );
+    listVertexMask.clear();
+    SW_EXPECT_TRUE( isRebuilt() );
+}
+
+/**
  * @brief [BodyDataEditTest] 배치 층은 집은 UV 로 옮겨지고(범위 밖은 끝에서 자른다) 끄는 동안 한 되돌리기 단계다
  */
 SW_TEST_CASE( BodyDataEditTest, PlaceSkinLayerFromPickedUV )

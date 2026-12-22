@@ -37,4 +37,46 @@ SW_TEST_CASE( GimmickGraphEditModelTest, CircuitIssueLandsOnItsNode )
     SW_EXPECT_EQUAL( *moverID, listIssue[0]._nodeID );
 }
 
+/** @brief [GimmickGraphEditModelTest] 앞 노드를 지운 뒤에도 번호로 찾고, 복제는 배선과 반전을 새 노드 사이로 옮긴다 */
+SW_TEST_CASE( GimmickGraphEditModelTest, DuplicateRemapsWiresAfterARemoval )
+{
+    GimmickNodeRegistry registry;
+    GimmickNodeRegistry::registerBuiltinKinds( registry );
+    GimmickGraphEditModel  model( registry );
+    const expected<uint32> removedID = model.addNode( hashed_string( "Mover" ) );
+    const expected<uint32> plateID   = model.addNode( hashed_string( "Signal" ) );
+    const expected<uint32> doorID    = model.addNode( hashed_string( "Door" ) );
+    SW_REQUIRE_TRUE( removedID.has_value() && plateID.has_value() && doorID.has_value() );
+    const expected<uint32> wireID = model.addWire( *plateID, "Active", *doorID, "Open" );
+    SW_REQUIRE_TRUE( wireID.has_value() );
+    SW_REQUIRE_TRUE( model.setWireInvert( *wireID, true ) );
+    SW_REQUIRE_TRUE( model.removeNode( *removedID ) );
+    SW_EXPECT_FALSE( model.findNodeIndex( *removedID ).has_value() );
+    SW_EXPECT_EQUAL( 1u, model.findNodeIndex( *doorID ).value() );
+
+    const vector<uint32> listCopy = model.duplicateNodes( vector<uint32>{ *plateID, *doorID }, float2{ 40.0f, 40.0f } );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, listCopy.size() );
+    SW_REQUIRE_EQUAL( size_t{ 2 }, model.getWires().size() );
+    SW_EXPECT_EQUAL( listCopy[0], model.getWires()[1]._fromNode );
+    SW_EXPECT_EQUAL( listCopy[1], model.getWires()[1]._toNode );
+    SW_EXPECT_TRUE( model.getWires()[1]._bInvert );
+}
+
+/** @brief [GimmickGraphEditModelTest] 겹친 노드 id 를 읽으면 배선은 첫 노드에 붙는다 */
+SW_TEST_CASE( GimmickGraphEditModelTest, WireBindsToTheFirstOfDuplicateIDs )
+{
+    const GimmickNodeRegistry registry;
+    GimmickGraphEditModel     model( registry );
+    vector<GimmickNodeDesc>   listNode( 2 );
+    listNode[0]._id = hashed_string( "a" );
+    listNode[1]._id = hashed_string( "a" );
+    vector<GimmickWireDesc> listWire( 1 );
+    listWire[0]._from = "a.Out";
+    listWire[0]._to   = "a.In";
+    model.populate( listNode, {}, listWire, {} );
+    SW_REQUIRE_EQUAL( size_t{ 1 }, model.getWires().size() );
+    SW_EXPECT_EQUAL( model.getNodes()[0]._graphID, model.getWires()[0]._fromNode );
+    SW_EXPECT_EQUAL( model.getNodes()[0]._graphID, model.getWires()[0]._toNode );
+}
+
 SW_TEST_FILE_END()

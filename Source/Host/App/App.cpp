@@ -559,8 +559,8 @@ namespace sw
         getHostLoop()->beginFrame();
 
         // 셸 액션(리로드 단축키 · 개발 콘솔 키)을 이번 프레임 것으로 갱신한 뒤 읽는다(콘솔은 씬 틱 뒤 개발 도구 관찰자). Shipping 에는 둘 다 없어 셸 InputMap 도 로드하지 않는다.
-        if ( _launch.findDevLayer() != nullptr )
-            _launch.findDevLayer()->pollShellActions( frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
+        if ( IHostDevLayer* const pDevLayer = _launch.findDevLayer() )
+            pDevLayer->pollShellActions( frameTime._unscaledDeltaTime ); // 셸 단축키도 게임 입력 맵처럼 실제 시간으로 돈다
 
         getHostLoop()->updateGameFrame( frameTime._fixedDeltaTime, frameTime._fixedStepCount, frameTime._deltaTime );
 

@@ -368,7 +368,7 @@ SW_TEST_CASE( LiveOpsLogicTest, DeviceReplyKeepsTheEventCache )
     SW_EXPECT_TRUE( client.hasEventKind( "double_xp" ) );
     const uint64 revision = getRevision( client );
 
-    client.onCallSucceeded( LiveOpsMethod::RegisterDevice{}, PushDeviceRegistration{}, LiveOpsDeviceReply{} );
+    client.onCallSucceeded( LiveOpsMethod::RegisterDevice{}, PushDeviceRegistration{}, OnlineNoBody{} );
     SW_EXPECT_TRUE( client.hasEventKind( "double_xp" ) );
     SW_EXPECT_EQUAL( revision, getRevision( client ) );
 }

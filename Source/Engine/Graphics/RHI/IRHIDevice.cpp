@@ -294,12 +294,9 @@ namespace sw
 
     IRHIDevice::BufferUploadRoute IRHIDevice::routeBufferUpload( RHIBufferHandle buffer, const utf8* pWhat )
     {
-        const std::thread::id self = std::this_thread::get_id();
-        // 렌더 스레드가 떠 있을 때만 "밖" 이 있다. 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다(`releaseHandle` 과 같은 판정).
-        const bool bRenderThreadUp = _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr;
-        if ( bRenderThreadUp && self != _renderThreadID.load( std::memory_order_relaxed ) )
+        if ( isOffRenderThread() )
             return BufferUploadRoute::Queue;
-        if ( self == _passRecordingThreadID.load( std::memory_order_relaxed ) )
+        if ( std::this_thread::get_id() == _passRecordingThreadID.load( std::memory_order_relaxed ) )
         {
             SW_LOG_ERROR_ID( "RHI.UploadDuringPassRecording", "%# of buffer %# on the thread that records the render graph - the copy would run before the pass lists already recorded, "
                                                               "against the states they transitioned. Nothing was written. Upload before the graph (a prepare step)",
@@ -308,7 +305,7 @@ namespace sw
         }
         _pContractValidator->recordBufferUpload( buffer, pWhat );
         // 프레임 스트림은 렌더 스레드의 것이다. 렌더 스레드가 없는 실행에서는 부른 스레드가 스트림을 기록하는 스레드인지 모르므로 만지지 않는다(백엔드가 닫는다).
-        IRHICommandContext* const pFrameStream = bRenderThreadUp ? getFrameStreamContext() : nullptr;
+        IRHICommandContext* const pFrameStream = isRenderThreadUp() ? getFrameStreamContext() : nullptr;
         if ( pFrameStream != nullptr && pFrameStream->isRenderPassOpen() )
         {
             _drawDiagnostics.reportBufferUpdateInsideRenderPass( pWhat );
@@ -322,17 +319,14 @@ namespace sw
     {
         if ( bRewrite )
         {
-            const std::thread::id self = std::this_thread::get_id();
-            // 렌더 스레드가 없는 실행은 부른 스레드가 그 역할이다(`routeBufferUpload` 와 같은 판정).
-            const bool bRenderThreadUp = _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr;
-            if ( bRenderThreadUp && self != _renderThreadID.load( std::memory_order_relaxed ) )
+            if ( isOffRenderThread() )
             {
                 SW_LOG_ERROR_ID( "RHI.TextureRewriteOffRenderThread", "%# of texture %# from a thread other than the render thread - the texture already has content a frame can read, and the transfer has no order "
                                                                       "against that frame. Nothing was written. Queue the update for the render thread (TextureCache::requestRegionUpdate)",
                                  pWhat, texture.getPacked() );
                 return false;
             }
-            if ( self == _passRecordingThreadID.load( std::memory_order_relaxed ) )
+            if ( std::this_thread::get_id() == _passRecordingThreadID.load( std::memory_order_relaxed ) )
             {
                 SW_LOG_ERROR_ID( "RHI.UploadDuringPassRecording", "%# of texture %# on the thread that records the render graph - the transfer would run before the pass lists already recorded. "
                                                                   "Nothing was written. Upload before the graph (a prepare step)",
@@ -420,8 +414,11 @@ namespace sw
 
     void IRHIDevice::flushRenderThread()
     {
+        if ( isOffRenderThread() == false )
+            return;
+        // 판정 뒤에 풀렸을 수 있다(풀 때는 함수를 먼저 지운다) — 함수를 다시 읽어 비었으면 비울 것이 없다.
         const RenderThreadFlushFunction pfnFlush = _pfnRenderThreadFlush.load( std::memory_order_acquire );
-        if ( pfnFlush != nullptr && std::this_thread::get_id() != _renderThreadID.load( std::memory_order_relaxed ) )
+        if ( pfnFlush != nullptr )
             pfnFlush( _pRenderThreadFlushContext.load( std::memory_order_relaxed ) );
     }
 
@@ -635,8 +632,7 @@ namespace sw
         // (GPUScene 배치의 머티리얼 텍스처 SRV). 그래서 다음에 넘길 프레임(넘긴 수 + 1)이 끝난 뒤에 내린다 — 렌더 스레드가 쉬고 있어도 그렇다.
         const uint64 queuedFrameCount = _pDeferredHandleQueue->_queuedFrameCount.load( std::memory_order_acquire );
         const bool   bFrameInFlight   = queuedFrameCount != _pDeferredHandleQueue->_retiredFrameCount.load( std::memory_order_acquire );
-        const bool   bRenderThreadUp  = _pfnRenderThreadFlush.load( std::memory_order_acquire ) != nullptr;
-        const bool   bFrameMayRead    = bRenderThreadUp || bFrameInFlight;
+        const bool   bFrameMayRead    = isRenderThreadUp() || bFrameInFlight;
         if ( bFrameMayRead && std::this_thread::get_id() != _renderThreadID.load( std::memory_order_relaxed ) )
         {
             ScopedLock<mutex> lock{ _pDeferredHandleQueue->_mutex };

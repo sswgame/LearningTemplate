@@ -729,18 +729,9 @@ namespace sw::editor
             static bool drawPicker( const utf8* pLabel, const string& preview, PropertyGridHandleState state, ComponentHandle current, const PropertyGridViewModel& model,
                                     const hashed_string& targetTypeName, vector<PropertyGridComponentChoice>& inoutListChoice, ComponentHandle& outPicked )
             {
-                const bool bColored = state == PropertyGridHandleState::Missing || state == PropertyGridHandleState::WrongType;
-                // 경고 색은 콤보 칸에만 입힌다 — 펼친 목록이 닫히기 전에 색을 빼야 해서 범위가 엇갈린다(떼어 낸 넣기 · 빼기).
-                EditorStyleScope::Pushed textColor{};
-                if ( bColored )
-                {
-                    textColor = EditorStyleScope::pushDetached(
-                        {
-                            EditorStyleColor{ ImGuiCol_Text, state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" ) }
-                    } );
-                }
-                const EditorMenuScope combo = EditorWidgets::beginCombo( pLabel, preview.c_str() );
-                EditorStyleScope::popDetached( textColor );
+                const bool            bColored  = state == PropertyGridHandleState::Missing || state == PropertyGridHandleState::WrongType;
+                const Color&          warnColor = state == PropertyGridHandleState::Missing ? SW_THEME_COLOR( "Signal", "Warning" ) : SW_THEME_COLOR( "Signal", "Error" );
+                const EditorMenuScope combo     = EditorWidgets::beginCombo( pLabel, preview.c_str(), 0, bColored ? &warnColor : nullptr );
                 if ( combo.isOpen() == false )
                     return false;
                 // 콤보가 열리는 프레임에만 모은다(씬의 컴포넌트를 모두 훑는다). 열린 동안 프레임마다 다시 모으지 않는다.
@@ -777,12 +768,15 @@ namespace sw::editor
         protected:
             void drawTyped( const PropertyValueRow& row, PropertyGridViewModel& model, const string& value ) override
             {
-                string     edited   = value;
-                const bool bChanged = row._bMultiline != SW_FALSE ? EditorWidgets::drawTextFieldMultiline( _pLabel, edited ) : EditorWidgets::drawTextField( _pLabel, edited );
+                _edited             = value; // 보이는 행마다 프레임마다 오므로 저장 공간을 다시 쓴다(고쳤을 때만 아래서 넘긴다)
+                const bool bChanged = row._bMultiline != SW_FALSE ? EditorWidgets::drawTextFieldMultiline( _pLabel, _edited ) : EditorWidgets::drawTextField( _pLabel, _edited );
                 showTooltipIfHovered( row );
                 if ( bChanged )
-                    model.setRowValue( row._rowID, TaskValue{ std::move( edited ) } );
+                    model.setRowValue( row._rowID, TaskValue{ std::move( _edited ) } );
             }
+
+        private:
+            string _edited{}; ///< 글 칸이 고치는 사본(행 사이에 저장 공간을 이어 쓴다)
         };
 
         class HashedStringProperty : public TypedProperty<hashed_string>
@@ -811,28 +805,35 @@ namespace sw::editor
              */
             bool drawNameChoice( EditorWidgetID id, const hashed_string& source, hashed_string& value, bool& outbUnknownSource )
             {
-                vector<hashed_string>& listName = _listName; // 이 칸이 보일 때만 모은다(프로필 · 채널은 수십 개 이하). 그리기는 한 줄씩이라 저장 공간을 이어 쓴다
-                listName.clear();
-                outbUnknownSource = PropertyNameSource::collectNames( source, listName ) == false;
+                outbUnknownSource = NamedEntryRegistry<PropertyNameSource>::find( source.view() ) == nullptr;
                 if ( outbUnknownSource )
+                {
+                    // 모르는 출처 오류를 남긴다(로그 한 번). 위젯 하나가 모든 행을 그리므로 `_listName`(다른 행의 열린 콤보 목록)은 넘기지 않는다
+                    vector<hashed_string> listUnused;
+                    (void)PropertyGridViewModel::collectNameChoices( source, value, listUnused );
                     return false;
-                const auto found = std::find( listName.begin(), listName.end(), value );
-                if ( found == listName.end() && value.empty() == false )
-                    listName.push_back( value );
-                const bool  bListed = value.empty() == false;
-                const int32 current = bListed ? static_cast<int32>( std::find( listName.begin(), listName.end(), value ) - listName.begin() ) : static_cast<int32>( listName.size() );
-                const auto  getItem = []( void* pUserData, int32 index ) -> const utf8*
-                { return ( *static_cast<const vector<hashed_string>*>( pUserData ) )[static_cast<size_t>( index )].c_str(); };
-                int32      chosen  = current;
-                const bool bPicked = EditorWidgets::combo( id, &chosen, getItem, &listName, static_cast<int32>( listName.size() ) ) && chosen != current && static_cast<size_t>( chosen ) < listName.size();
-                if ( bPicked == false )
+                }
+                // 닫힌 칸은 지금 값만 그린다. 이름 목록은 콤보가 열리는 프레임에만 모은다(`drawPicker` 와 같다).
+                const EditorMenuScope combo = EditorWidgets::beginCombo( id.c_str(), value.c_str() );
+                if ( combo.isOpen() == false )
                     return false;
-                value = listName[static_cast<size_t>( chosen )];
-                return true;
+                if ( ImGui::IsWindowAppearing() )
+                    (void)PropertyGridViewModel::collectNameChoices( source, value, _listName );
+                bool bPicked = false;
+                for ( size_t index = 0; index < _listName.size(); ++index )
+                {
+                    const EditorIDScope idScope( static_cast<int32>( index ) ); // 이름이 겹쳐도 항목마다 id 가 갈린다
+                    if ( EditorWidgets::drawSelectable( { _listName[index].c_str(), _listName[index] == value } ) && _listName[index] != value )
+                    {
+                        value   = _listName[index];
+                        bPicked = true;
+                    }
+                }
+                return bPicked;
             }
 
         private:
-            vector<hashed_string> _listName{};    ///< `drawNameChoice` 가 프레임마다 채우는 이름 목록
+            vector<hashed_string> _listName{};    ///< `drawNameChoice` 가 콤보를 여는 프레임에 채우는 이름 목록
             string                _textScratch{}; ///< `drawNameInput` 의 글 칸
         };
 

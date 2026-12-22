@@ -85,10 +85,11 @@ namespace sw
                 vector<string> listText;
                 bool           bRead = readStringList( source, listNode, listText, context );
                 outList.clear();
+                const hashed_string pathTypeName{ DataPath::kTypeName }; // 항목마다 intern 표를 찾지 않는다
                 for ( const string& text : listText )
                 {
                     DataPath path;
-                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, hashed_string( DataPath::kTypeName ), text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
+                    if ( ValueSerializer::parseTextValue( MutableValueAddress{ &path }, pathTypeName, text, SerializeContext::getDefault( SerializePurpose::Authoring ) ) )
                         outList.push_back( std::move( path ) );
                     else
                         bRead = source.addErrorFormat( context, kLogID, listNode, "<%#> item '%#' is not a data path", listNode.getName(), text );

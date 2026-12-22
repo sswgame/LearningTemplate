@@ -7,7 +7,7 @@
 #pragma once
 #include "Core/CoreMinimal.h"
 
-#include "Programs/ReflectionParser/Emit/CodeEmit.h"
+#include "Programs/ReflectionParser/Emit/GeneratedFileUtil.h"
 
 namespace sw
 {

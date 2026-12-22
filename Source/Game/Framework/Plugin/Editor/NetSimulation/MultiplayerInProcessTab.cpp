@@ -102,8 +102,8 @@ namespace sw::editor
         void drawWorlds()
         {
             const ImVec2 available = ImGui::GetContentRegionAvail();
-            const float2 viewSize  = NetSimWorldLayout::computeViewSize( float2{ available.x, available.y }, static_cast<int32>( _viewState._listWorldIndex.size() ), ImGui::GetStyle().ItemSpacing.x,
-                                                                         ImGui::GetTextLineHeightWithSpacing(), kMinViewHeight );
+            const float2 viewSize  = MultiplayerInProcessViewModel::computeWorldViewSize( float2{ available.x, available.y }, static_cast<int32>( _viewState._listWorldIndex.size() ), ImGui::GetStyle().ItemSpacing.x,
+                                                                                          ImGui::GetTextLineHeightWithSpacing(), kMinViewHeight );
             for ( size_t index = 0; index < _viewState._listWorldIndex.size(); ++index )
             {
                 const int32 worldIndex = _viewState._listWorldIndex[index];

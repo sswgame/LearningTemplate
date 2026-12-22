@@ -132,4 +132,20 @@ SW_TEST_CASE( AbilityCatalogEditModelTest, UsedEntriesStayAndNewEntriesAreUnique
     SW_EXPECT_EQUAL( 3u, static_cast<uint32>( listFrom.size() ) );
 }
 
+// 같은 종류의 id 가 둘이면 찾기는 처음 것이고 둘째만 문제다.
+SW_TEST_CASE( AbilityCatalogEditModelTest, DuplicateIDResolvesToTheFirstEntry )
+{
+    CommandStack            modelStack{ kTestLimit };
+    AbilityCatalogEditModel model{ modelStack };
+    SW_REQUIRE_TRUE( model.load( "<AbilityCatalog>\n"
+                                 "  <AbilityEffect id=\"GE_Twice\"/>\n"
+                                 "  <AbilityEffect id=\"GE_Twice\"/>\n"
+                                 "</AbilityCatalog>\n",
+                                 nullptr ) );
+    SW_EXPECT_EQUAL( 0, model.findEntry( AbilityEntryKind::Effect, "GE_Twice" ).value() );
+    SW_EXPECT_FALSE( model.findEntry( AbilityEntryKind::Ability, "GE_Twice" ).has_value() );
+    SW_REQUIRE_EQUAL( 1u, static_cast<uint32>( model.getIssues().size() ) );
+    SW_EXPECT_EQUAL( 1, model.getIssues()[0]._entry );
+}
+
 SW_TEST_FILE_END()

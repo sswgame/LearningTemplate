@@ -190,7 +190,7 @@ namespace sw
                     if ( view == nullptr )
                         return RHIRenderPassBeginResult::Failed;
                     if ( attachment == 0 )
-                        outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pTexture->_desc._width >> mip, 1u ), MathUtil::max( pTexture->_desc._height >> mip, 1u ) };
+                        outTargetExtent = RHIPhysicalExtent{ MathUtil::getMipExtent( pTexture->_desc._width, mip ), MathUtil::getMipExtent( pTexture->_desc._height, mip ) };
                 }
                 WGPURenderPassColorAttachment& color = arrColor[colorCount++];
                 const float4&                  clear = beginInfo._arrClearColor[attachment];
@@ -219,14 +219,14 @@ namespace sw
             depth.stencilLoadOp     = depth.depthLoadOp; // 스텐실이 있는 형식은 두 칸을 다 적어야 한다(없는 형식에 적으면 검증 오류라 아래에서 지운다)
             depth.stencilStoreOp    = depth.depthStoreOp;
             depth.stencilClearValue = beginInfo._clearStencil;
-            const bool bHasStencil  = pDepth->_wgpuFormat == WGPUTextureFormat_Depth24PlusStencil8 || pDepth->_wgpuFormat == WGPUTextureFormat_Depth32FloatStencil8;
+            const bool bHasStencil  = WebGPURHIUtil::hasStencilAspect( pDepth->_wgpuFormat );
             if ( bHasStencil == false )
             {
                 depth.stencilLoadOp  = WGPULoadOp_Undefined;
                 depth.stencilStoreOp = WGPUStoreOp_Undefined;
             }
             if ( colorCount == 0 )
-                outTargetExtent = RHIPhysicalExtent{ MathUtil::max( pDepth->_desc._width >> beginInfo._depthTargetMip, 1u ), MathUtil::max( pDepth->_desc._height >> beginInfo._depthTargetMip, 1u ) };
+                outTargetExtent = RHIPhysicalExtent{ MathUtil::getMipExtent( pDepth->_desc._width, beginInfo._depthTargetMip ), MathUtil::getMipExtent( pDepth->_desc._height, beginInfo._depthTargetMip ) };
         }
 
         WGPURenderPassDescriptor passDesc{};

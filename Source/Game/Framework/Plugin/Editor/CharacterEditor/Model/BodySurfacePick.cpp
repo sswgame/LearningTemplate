@@ -51,6 +51,23 @@ namespace sw::editor
         }
     }
 
+    void BodySurfacePick::refresh( const Mesh& mesh, const vector<float32>& listMorphWeight, const vector<float4x4>& listPalette, const float4x4& world,
+                                   const vector<uint8>& listVertexMask )
+    {
+        const bool bSameInput = _builtContentID.isValid() && _builtContentID == mesh.getContentID() && _builtWorld == world && _listBuiltPalette == listPalette && _listBuiltMorphWeight == listMorphWeight &&
+                                _listBuiltVertexMask == listVertexMask;
+        if ( bSameInput )
+            return;
+        build( mesh.getCPUView().getVertices(), mesh.getMorphTargets(), listMorphWeight, mesh.getSkinVertices(), listPalette, world, *this, listVertexMask );
+        _listIndex            = mesh.getIndices();
+        _listSection          = mesh.getSections();
+        _builtContentID       = mesh.getContentID();
+        _builtWorld           = world;
+        _listBuiltPalette     = listPalette;
+        _listBuiltMorphWeight = listMorphWeight;
+        _listBuiltVertexMask  = listVertexMask;
+    }
+
     optional<uint32> BodySurfaceHit::findSection( vector_reference<const MeshSection> listSection, uint32 triangle )
     {
         const uint32 firstIndex = triangle * 3u;

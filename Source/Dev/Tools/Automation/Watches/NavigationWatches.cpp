@@ -48,12 +48,9 @@ namespace sw
              */
             static bool findQueryPath( const AutomationWatchQuery& query, AutomationWatchValue& outValue, NavPath& outPath )
             {
-                const GameObject* pStart = query.findTargetObject();
+                const GameObject* pStart = query.findTargetObject( outValue );
                 if ( pStart == nullptr )
-                {
-                    outValue.setText( query.getTargetProblem() );
                     return false;
-                }
                 const expected<const GameObject*> end = AutomationTarget::find( query._pManager, query._key );
                 if ( end.has_value() == false )
                 {

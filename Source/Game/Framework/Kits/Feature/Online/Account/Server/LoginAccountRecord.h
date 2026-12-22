@@ -57,13 +57,14 @@ namespace sw
             Memory::copy( input._arrSalt, _arrSalt, LoginConstant::kSaltSize );
             return input;
         }
-        /** @brief 새로 계산한 해시의 입력(매개변수와 솔트)을 적습니다. 해시 값(`_passwordHash`)은 부르는 쪽이 함께 바꾼다. */
-        void setHashInput( const PasswordHashParams& input )
+        /** @brief 새로 계산한 해시의 입력(매개변수와 솔트)과 해시 값을 함께 적습니다(둘이 어긋난 레코드를 만들지 못하게 한 함수로 묶는다). */
+        void setPasswordHash( const PasswordHashParams& input, const uint8 ( &arrHash )[LoginConstant::kPasswordHashSize] )
         {
             _hashMemoryKiB      = input._params._memoryKiB;
             _hashIterationCount = input._params._iterationCount;
             _hashParallelism    = input._params._parallelism;
             Memory::copy( _arrSalt, input._arrSalt, LoginConstant::kSaltSize );
+            Memory::copy( _passwordHash.reveal(), arrHash, LoginConstant::kPasswordHashSize );
         }
     };
 

@@ -460,6 +460,22 @@ SW_TEST_CASE( RHIRecordingBindingsTest, DrawRangePastTheBufferIsDropped )
     SW_EXPECT_EQUAL( 3u, context._drawNativeCount );
 }
 
+/** @brief [RHIRecordingBindingsTest] 버퍼 크기는 걸 때마다 첫 드로우만 묻고, 다시 걸면 다시 묻는다. 변이: 칸에 적지 않으면 둘째 드로우도 물어 진다. */
+SW_TEST_CASE( RHIRecordingBindingsTest, BufferSizeIsAskedOncePerBinding )
+{
+    test::FakeRHIDevice         device;
+    test::FakeRHICommandContext context{ device };
+    context.beginRenderPass( makeBackBufferPass() );
+    context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 0 );
+    context.drawIndexedInstanced( 3, 1, 0, 0, 0 );
+    context.drawIndexedInstanced( 3, 1, 3, 0, 0 );
+    SW_EXPECT_EQUAL( 1u, context._findBufferBytesCount );
+
+    context.setIndexBuffer( RHIBufferHandle{ 3 }, 4, 0 );
+    context.drawIndexedInstanced( 3, 1, 0, 0, 0 );
+    SW_EXPECT_EQUAL( 2u, context._findBufferBytesCount );
+}
+
 /**
  * @brief [RHIRecordingBindingsTest] 네이티브 스트림이 없는 문맥(빌리지 못한 리스트 · 떼어 낸 문맥)의 기록은 공용 입구가 한 번 알리고 버린다. 백엔드에는 닿지 않는다
  * @details 변이: 입구 하나라도 `isRecordable` 을 빼면 그 일의 네이티브 수가 올라 진다. 패스를 열린 것으로 남기면 isRenderPassOpen 에서 진다.

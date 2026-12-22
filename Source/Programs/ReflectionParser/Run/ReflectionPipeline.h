@@ -1,7 +1,7 @@
 /**
  * @file ReflectionPipeline.h
  * @brief 입력 헤더 목록 → 산출물까지, 파서 실행 한 번의 흐름입니다.
- * @details 증분 판정 → 키워드 거르기 → 파싱 · 수집 → 코드젠 · 쓰기 → FlagOps 우산. CLI(`ParserParams`) · 증분 판정(`GeneratedFiles`)은
+ * @details 증분 판정 → 키워드 거르기 → 파싱 · 수집 → 코드젠 · 쓰기 → FlagOps 우산. CLI(`ParserParams`) · 증분 판정(`IncrementalCheck`)은
  *          따로 있어 어느 하나만 다시 쓸 수 있습니다.
  */
 #pragma once

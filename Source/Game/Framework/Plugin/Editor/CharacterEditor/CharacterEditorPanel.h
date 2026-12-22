@@ -110,6 +110,9 @@ namespace sw::editor
         void               drawDocumentContent() override;
         [[nodiscard]] bool saveDocument( AssetWriter& writer ) override;
 
+        /** @brief 집기 표면(과 그 표면이 쥔 `Keep` 메시)을 놓고 기반이 미리보기를 놓습니다. */
+        void onPanelClosed() override;
+
         /** @brief 소켓 표를 고쳤으면 경로 칸의 자리에 쓴다 — 칸이 연 문서가 아니면 다른 이름 저장이고 기반이 열린 경로를 옮긴다. 고치지 않았으면 소켓 파일을 쓰지 않아 연 문서 그대로다. */
         string getSaveAssetPath() const override;
 
@@ -281,7 +284,7 @@ namespace sw::editor
         uint8                          _bRigPreview;              ///< 제약 리그를 미리보기 몸에 켠다(`syncRigPreview`)
         Published                      _published;                ///< 감시 값이 읽는 게시 값
         PreviewViewState               _previewState;             ///< 미리보기 탭의 이번 프레임 값(`gatherPreview` — 벡터 저장소를 다시 쓴다)
-        BodyCustomizationViewState     _bodyState;                ///< 몸 탭의 상태(그리기마다 `gather` 가 새로 채운다)
+        BodyCustomizationViewState     _bodyState;                ///< 몸 탭의 상태(그리기마다 `gather` — 벡터 저장소를 다시 쓴다)
         uint32                         _bodyHighlightDrive;       ///< 강조할 드라이브의 `_listDrive` 번호(무효면 강조 없음)
         optional<uint32>               _bodySelectedSection;      ///< 고른 구간 줄(뷰포트에서 집었거나 표에서 눌렀다). 고르지 않았으면 비어 있다.
         uint32                         _bodyPickLayer;            ///< 배치 집기 중인 층 번호(무효면 구간 고르기)
@@ -290,7 +293,8 @@ namespace sw::editor
         float32                        _bodyStepTimer;            ///< 동작 태그 시험의 다음 걸음까지 남은 시간(초)
         vector<const GameObject*>      _pickObjectScratch;        ///< 집기 오브젝트 목록(`collectPickObjects`) — 프레임마다 저장 공간을 다시 쓴다
         vector<GameObjectHandle>       _pickPartScratch;          ///< 외형 조립이 스폰한 부품 핸들(`collectPickObjects`)
-        vector<BodySurfacePick>        _pickSurfaceScratch;       ///< 집기 표면(정점 목록이 표면마다 크다) — 윤곽을 긋는 프레임마다 저장 공간을 다시 쓴다
+        vector<BodySurfacePick>        _pickSurfaceScratch;       ///< 광선 집기 표면(정점 목록이 표면마다 크다) — 저장 공간과 스키닝 결과를 다시 쓴다
+        vector<BodySurfacePick>        _outlineSurfaceScratch;    ///< 구간 윤곽 표면. 칸 순서 · 정점 마스크가 집기와 달라 나눠 둔다(같이 쓰면 서로의 칸을 덮어 다시 스키닝한다)
         string                         _socketResolveError;       ///< 미리보기가 지난 프레임에 상태 줄에 올린 소켓 풀기 오류(풀리면 지운다)
         unique_ptr<SocketPreviewFrame> _socketFrame;              ///< 미리보기 몸의 포즈 뼈 배열과 푼 소켓 표(`gatherPreview` 가 포즈를 옮기고 `gatherSocketAxes` · `findSocketGizmoFrame` 이 쓴다)
         string                         _thumbnailCapturePreset;   ///< 그 캡처를 붙일 프리셋 이름

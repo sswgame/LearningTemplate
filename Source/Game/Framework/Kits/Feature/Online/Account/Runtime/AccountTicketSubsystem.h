@@ -34,7 +34,7 @@ namespace sw
         string     _serverID{};                             ///< 티켓을 받을 게임 서버 이름(서버 조립 `gameConnect` 의 `serverName` 과 같아야 한다)
         string     _gameBuild{};                            ///< Hello 와 로그인에 싣는 게임 빌드 글
         string     _platform{};                             ///< 로그인에 싣는 플랫폼 글(`[a-z0-9_]`)
-        string     _tlsTrustFile{};                         ///< 로그인 서버의 TLS 인증서를 믿을 CA 번들 PEM(프로젝트 루트 기준). 비면 Dev 만 `DerivedData/Certificates/` 의 개발용 인증서를 못 박아 믿는다(서버 서비스 스트림은 늘 TLS 이다)
+        string     _tlsTrustFile{};                         ///< 로그인 서버의 TLS 인증서를 믿을 CA 번들 PEM(프로젝트 루트 기준). 비면 Dev 만 `build/DerivedData/Certificates/` 의 개발용 인증서를 못 박아 믿는다(서버 서비스 스트림은 늘 TLS 이다)
         Duration   _timeout{ Duration::fromSeconds( 10 ) }; ///< 연결부터 티켓까지 통틀어 기다리는 시한
     };
 

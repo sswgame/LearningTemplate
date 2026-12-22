@@ -62,13 +62,8 @@ namespace sw
 
         const GameObject* findTargetObject() const { return _pTargetObject; }
         /** @brief 대상 오브젝트입니다. 없으면 @p outValue 에 까닭(`getTargetProblem`)을 적고 nullptr 입니다 — 대상에서 컴포넌트가 아닌 것을 읽는 감시 값이 씁니다. */
-        [[nodiscard]] const GameObject* findTargetObject( AutomationWatchValue& outValue ) const
-        {
-            if ( _pTargetObject == nullptr )
-                outValue.setText( _targetProblem );
-            return _pTargetObject;
-        }
-        AutomationTargetLookup getTargetLookup() const { return _targetLookup; }
+        [[nodiscard]] const GameObject* findTargetObject( AutomationWatchValue& outValue ) const;
+        AutomationTargetLookup          getTargetLookup() const { return _targetLookup; }
         /** @brief 대상 오브젝트가 없을 때 그 까닭입니다(`no object named 'X'`, 여럿이라 고를 수 없음 등). 찾았으면 비어 있습니다. */
         const string& getTargetProblem() const { return _targetProblem; }
         /** @brief 대상에서 @p pWhat(예: `transform`)을 못 찾았을 때 실패 줄에 실을 까닭입니다 — 대상 오브젝트가 없으면 `getTargetProblem`, 있으면 `'X' has no transform` 입니다. */

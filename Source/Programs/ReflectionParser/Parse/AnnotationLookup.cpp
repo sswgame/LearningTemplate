@@ -12,7 +12,7 @@
 
 #include "Programs/ReflectionParser/Parse/ParsedHeader.h"
 #include "Programs/ReflectionParser/Parse/ReflectAnnotationDesc.h"
-#include "Programs/ReflectionParser/TypeMap/TypeSpelling.h"
+#include "Programs/ReflectionParser/TypeMap/TypeNameMap.h"
 
 namespace sw
 {

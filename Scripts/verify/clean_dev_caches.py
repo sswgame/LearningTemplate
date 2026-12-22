@@ -3,14 +3,14 @@
 """
 Scripts/verify/clean_dev_caches.py
 
-개발 캐시를 정리한다. 대상은 DDC 쓰기 가능 층의 버킷(`DerivedData/DDC/<버킷>`)과 결과 캐시(`DerivedData/TidyCache` · `DerivedData/ShaderSyntaxCache` · `DerivedData/IncludeIndexCache`)다.
+개발 캐시를 정리한다. 대상은 DDC 쓰기 가능 층의 버킷(`build/DerivedData/DDC/<버킷>`)과 결과 캐시(`build/DerivedData/TidyCache` · `build/DerivedData/ShaderSyntaxCache` · `build/DerivedData/IncludeIndexCache`)다.
 정책(폴더마다 정리 나이 · 크기 상한)은 `Config/Dev/DevConfig.json:_cacheEviction` 이고, DDC 층 자리는 엔진이 읽는 `_derivedData._listLayer` 를 같이 읽는다. 칸이 없거나 틀리면 멈춘다.
 
 폴더마다 파일을 쓰기 시각이 오래된 것부터 지운다. 나이를 넘었거나 합계가 상한을 넘는 동안 지우고, 둘 다 아니면 멈춘다. 찾기 히트가 쓰기 시각을 올리므로
 (엔진 `DerivedDataCache` 의 touch, `ResultCache` 의 적중) 시각 순이 곧 LRU 이고, 지문이 바뀐 옛 항목이 먼저 지워진다. 다른 프로세스가 연 파일은 지우기가 져서
 건너뛴다(다음 정리가 지운다). `DerivedData` 아래 DDC 층 루트에서 버킷이 없던 때의 항목 폴더(키 앞 두 글자, 소문자 16진)는 통째로 지운다. 그 밖의 모르는 폴더와
 환경 변수 층(사람이 고른 폴더)의 버킷 밖은 남기고 알리기만 한다. 지워서 빈 폴더도 지운다.
-언리얼 Zen 캐시처럼 정리는 엔진 밖 프로세스가 맡는다. 엔진은 쿠킹 시작에서만 정리해서 셰이더 · 임포트만 쓰는 날에는 아무도 지우지 않았다(2026-12-05 `DerivedData/DDC` 36.9 GB).
+언리얼 Zen 캐시처럼 정리는 엔진 밖 프로세스가 맡는다. 엔진은 쿠킹 시작에서만 정리해서 셰이더 · 임포트만 쓰는 날에는 아무도 지우지 않았다(2026-12-05 DDC 36.9 GB).
 preflight 의 build 단계 시작과 사람이 부른 `setup` 이 부른다.
 
   py -3 -m Scripts clean-dev-caches             # 정리한다
@@ -33,7 +33,7 @@ from common.exit_code import ExitCode
 from common.project_constants import DEV_CONFIG_FILE, DIR_DERIVED_DATA
 
 DEV_CONFIG_PATH = Path(DEV_CONFIG_FILE)
-DERIVED_DATA_FOLDER = DIR_DERIVED_DATA   # 엔진 `ProcessRoots::_derivedData`(<본 트리>/DerivedData)
+DERIVED_DATA_FOLDER = DIR_DERIVED_DATA   # 엔진 `ProcessRoots::_derivedData`(<본 트리>/build/DerivedData)
 SECONDS_PER_DAY = 86400
 BYTES_PER_GIGABYTE = 1 << 30
 REMOVE_ALL = None   # 버킷이 아닌 폴더 — 나이 · 상한 없이 모두 지운다

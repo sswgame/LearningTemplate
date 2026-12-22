@@ -37,7 +37,7 @@ namespace sw
         bool             _bModuleLocal{ false }; ///< `--module-local`: 대상의 타입이 모듈 경계를 넘지 않아 버스 본문 타입의 내보내기 검사를 하지 않는다(`DeclarationValidator`)
 
         /**
-         * @brief 파서에 컴파일된 내장 표(`Core/ReflectionSchema/ReflectBuiltins.xxx`)로 이름 · 컨테이너 표를 새로 짓습니다(정의는 `TypeMap/ParserSessionBuiltins.cpp`).
+         * @brief 파서에 컴파일된 내장 표(`Core/ReflectionSchema/ReflectBuiltins.xxx`)로 이름 · 컨테이너 표를 새로 짓습니다(정의는 `ParserSession.cpp`).
          * @details 이름 표의 떼어 낼 수식어는 읽어 둔 `_config` 에서 받는다. 표의 칸 규칙은 파서 빌드가 `static_assert` 로 봐 실행 중에는 실패하지 않는다.
          */
         void loadReflectBuiltins();

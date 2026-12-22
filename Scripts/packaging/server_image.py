@@ -17,7 +17,7 @@
 언리얼 전용 서버 패키징(BuildCookRun -server) 뒤 운영이 따로 쓰는 유닛 · 이미지를, 같은 설정 검사를 지난 한 벌로 만든다.
 
 사용법:
-    py -3 -m Scripts server-image --package DerivedData/Packages/Hub-Server --config Config/Server/Hub.json
+    py -3 -m Scripts server-image --package build/DerivedData/Packages/Hub-Server --config Config/Server/Hub.json
     py -3 -m Scripts server-image ... --image registry.example.com/hub-server:1.0.0
 
 게임 이름(설치 폴더 · 유닛 이름)은 `project_constants.GAME_NAME` 이다.

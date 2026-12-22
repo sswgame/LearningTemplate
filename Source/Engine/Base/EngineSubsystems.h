@@ -77,7 +77,6 @@ namespace sw
 #if defined( SW_DO_CHECKS )
             if ( slot._pOwner != nullptr )
                 SubsystemCollection::recordInitializeLookup( *slot._pOwner );
-#else
 #endif
         }
 

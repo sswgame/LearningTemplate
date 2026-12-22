@@ -329,11 +329,7 @@ namespace sw::editor
             }
         }
 
-        constexpr const utf8* kPopupID = "##UnsavedSceneAction";
-        if ( ImGui::IsPopupOpen( kPopupID ) == false )
-            EditorInputGUI::openPopup( kPopupID );
-
-        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( kPopupID, pMessage );
+        const EditorUnsavedChoice choice = EditorWidgets::drawUnsavedChangesModal( "##UnsavedSceneAction", pMessage );
         if ( choice != EditorUnsavedChoice::None )
             EditorMenuBarViewModel::requestUnsavedSceneChoice( choice );
     }

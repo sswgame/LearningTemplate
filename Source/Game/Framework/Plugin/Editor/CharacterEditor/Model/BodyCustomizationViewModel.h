@@ -128,6 +128,35 @@ namespace sw::editor
         float32               _smearDilution{ 0.0f };
         uint8                 _bHasDynamics{ SW_FALSE }; ///< 미리보기 몸에 몸 동작 컴포넌트가 있다
         uint8                 _bHasBody{ SW_FALSE };     ///< 미리보기 몸이 조립됐다
+
+        /**
+         * @brief 모든 칸을 처음 값(기본 멤버 초기화)으로 비웁니다. 벡터는 저장 공간을 옮겨 담아 프레임마다 다시 할당하지 않습니다.
+         * @details 새 벡터를 아래에서 빠뜨려도 값은 처음 값이고 할당이 한 번 늘 뿐이다.
+         */
+        void reset()
+        {
+            BodyCustomizationViewState cleared{};
+            keepStorage( _listSlot, cleared._listSlot );
+            keepStorage( _listChannel, cleared._listChannel );
+            keepStorage( _listSection, cleared._listSection );
+            keepStorage( _listLayer, cleared._listLayer );
+            keepStorage( _listAvailableLayer, cleared._listAvailableLayer );
+            keepStorage( _listFluidTrigger, cleared._listFluidTrigger );
+            keepStorage( _listDrive, cleared._listDrive );
+            keepStorage( _listJiggle, cleared._listJiggle );
+            keepStorage( _listWrinkle, cleared._listWrinkle );
+            keepStorage( _listFluid, cleared._listFluid );
+            keepStorage( _listAction, cleared._listAction );
+            *this = std::move( cleared );
+        }
+
+    private:
+        template <typename T>
+        static void keepStorage( vector<T>& from, vector<T>& to )
+        {
+            from.clear();
+            to = std::move( from );
+        }
     };
 
     /** @class BodyCustomizationViewModel @brief 파일 머리말 참고. */

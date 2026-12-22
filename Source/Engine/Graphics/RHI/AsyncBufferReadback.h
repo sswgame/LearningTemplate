@@ -61,6 +61,7 @@ namespace sw
 
         /**
          * @brief 마지막으로 가져간 뒤 새로 도착한 가장 최근 내용을 @p outBytes 에 줍니다. 새 것이 없으면 false 입니다. 어느 스레드에서 불러도 됩니다.
+         * @details 복사 없이 @p outBytes 와 맞바꾼다(성공하면 @p outBytes 의 옛 내용은 고리가 가져가고, false 면 그대로). 프레임마다 부르는 쪽은 같은 그릇을 계속 넘긴다.
          * @param outTag 그 내용을 요청한 `request` 의 tag 입니다.
          */
         [[nodiscard]] bool takeLatest( vector<uint8>& outBytes, uint64& outTag );

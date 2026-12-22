@@ -14,8 +14,7 @@ namespace sw
     {
         // 모든 DX11 스왑체인이 여기를 지나므로 창 연결 끄기도 여기 하나다(DXGITearing.h — Alt+Enter 배타 전체 화면 R-1).
         if ( disableDXGIWindowChanges( pSwapChain, hWnd ) == false )
-            return false; // 이유는 안에서 남겼다
-        _pHWnd = hWnd;
+            return false;                                            // 이유는 안에서 남겼다
         describe( extent, sdrFormat, RHIColorSpace::SRGBNonLinear ); // 넘겨받는 스왑체인은 늘 SDR 로 만든다(주 창 · 다른 창). HDR 은 `setColorSpace` 가 켠다
         attachNative( pSwapChain, swapChainFlags );
         return true;
@@ -50,7 +49,6 @@ namespace sw
     {
         releaseBackBufferRTV();
         releaseNative();
-        _pHWnd = nullptr;
     }
 
     void D3D11RHISwapChain::ensureBackBufferRTV( ID3D11Device* pDevice )

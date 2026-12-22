@@ -250,7 +250,7 @@ if(TARGET ReflectionParser)
 				-P "${CMAKE_CURRENT_SOURCE_DIR}/ReflectionParser/RunParserFixture.cmake")
 	endforeach()
 	# 도구 입력 — 같은 입력 두 번이면 같은 바이트 · 시각 그대로, 명령줄만 바꾸면 다시 파싱, 설정이 깨지면 0 이 아닌 종료(`ReflectionParser/RunParserToolInputs.cmake`).
-	# 내장 표(`ReflectBuiltins.xxx`)는 파서에 컴파일되어 칸 규칙을 파서 빌드의 static_assert 가 본다(`ParserSessionBuiltins.cpp`).
+	# 내장 표(`ReflectBuiltins.xxx`)는 파서에 컴파일되어 칸 규칙을 파서 빌드의 static_assert 가 본다(`ParserSession.cpp`).
 	foreach(parser_tool_mode IN ITEMS determinism args-changed broken-config)
 		sw_add_test(ReflectionParser.ToolInputs.${parser_tool_mode} LABEL nogpu TIMEOUT 120 WORKING_DIRECTORY "${CMAKE_CURRENT_BINARY_DIR}"
 			COMMAND ${CMAKE_COMMAND}
