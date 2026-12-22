@@ -51,7 +51,8 @@ namespace sw
         const float3                  currentPosition = pController != nullptr ? pController->getWorldPosition() : ( pScene != nullptr ? pScene->getWorldPosition() : agent._agentPosition );
         INavCrowd&                    crowd           = *runtime._pCrowd;
         const WorldOrigin&            origin          = agent.getWorldOrigin(); // 에이전트는 로컬, 군중은 절대 자리다
-        if ( agent._crowdAgentID == NavCrowdAgentID{} )
+        const bool                    bJoining        = agent._crowdAgentID == NavCrowdAgentID{};
+        if ( bJoining )
         {
             if ( agent._driveMode == NavAgentDriveMode::CharacterController && pController == nullptr )
                 SW_LOG_WARNING_ID( "SceneNavigationSubsystem.NavMeshAgentDrivesCharacter", "NavMesh agent '%#' drives a character controller but the object has none - it does not move", pOwner->getName().c_str() );
@@ -107,7 +108,8 @@ namespace sw
                 }
             }
         }
-        else if ( agent._bWarpPending == SW_TRUE )
+        // 군중에 들기 전에 건 순간이동(풀에서 꺼낸 직후)도 여기서 한다.
+        if ( agent._bWarpPending == SW_TRUE )
         {
             crowd.teleportAgent( agent._crowdAgentID, origin.toAbsolute( agent._pendingWarp ) );
             if ( pController == nullptr && pScene != nullptr )
@@ -119,6 +121,10 @@ namespace sw
             agent._writtenPosition   = agent._pendingWarp;
             agent._bDestinationDirty = agent._bHasDestination;
             NavStreamRoute::clearAgentRoute( agent ); // 새 자리에서 다시 계획한다(가상 이동도 끝난다)
+        }
+        else if ( bJoining )
+        {
+            // 방금 넣은 자리 그대로다
         }
         else if ( agent._driveMode != NavAgentDriveMode::Transform )
         {

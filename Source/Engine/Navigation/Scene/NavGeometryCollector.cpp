@@ -118,22 +118,21 @@ namespace sw
             static bool hasContribution( const GameObject& object )
             {
                 bool bFound = false;
-                for ( const NavGeometryContribution* pContribution : NavGeometryContributorRegistry::getAll() )
-                {
-                    const TypeInfo* pKindType = pContribution->_pGetType();
-                    if ( pKindType == nullptr )
-                        continue;
-                    object.forEachComponent( [&]( Component* pComponent )
-                    {
-                        const TypeInfo* pComponentType = pComponent->getTypeInfo();
-                        bFound                         = bFound || ( pComponent->isActiveInHierarchy() && pComponentType != nullptr && pComponentType->isDerivedFrom( pKindType ) );
-                    } );
-                }
+                forEachContributor( object, [&bFound]( const NavGeometryContribution&, const Component& )
+                { bFound = true; } );
                 return bFound;
             }
 
             /** @brief 등록 종류의 켜진 컴포넌트마다 기하를 더합니다. */
             static void collectContributions( const GameObject& object, uint8 area, NavMeshGeometry& outGeometry )
+            {
+                forEachContributor( object, [area, &outGeometry]( const NavGeometryContribution& contribution, const Component& component )
+                { contribution._pContribute( component, area, outGeometry ); } );
+            }
+
+            /** @brief 등록 종류(또는 파생)의 켜진 컴포넌트마다 @p visitor 를 부릅니다. */
+            template <typename TVisitor>
+            static void forEachContributor( const GameObject& object, TVisitor&& visitor )
             {
                 for ( const NavGeometryContribution* pContribution : NavGeometryContributorRegistry::getAll() )
                 {
@@ -146,7 +145,7 @@ namespace sw
                         const TypeInfo* pComponentType       = pComponent->getTypeInfo();
                         const bool      bMatchingContributor = pComponent->isActiveInHierarchy() && pComponentType != nullptr && pComponentType->isDerivedFrom( pKindType );
                         if ( bMatchingContributor )
-                            pContribution->_pContribute( *pComponent, area, outGeometry );
+                            visitor( *pContribution, *pComponent );
                     } );
                 }
             }

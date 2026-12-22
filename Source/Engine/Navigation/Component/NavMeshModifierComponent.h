@@ -39,9 +39,13 @@ namespace sw
         void onPropertyChanged( hashed_string propertyName ) override;
 
         bool                 isIgnoredFromBuild() const { return _bIgnoreFromBuild; }
-        void                 setIgnoreFromBuild( bool bIgnore ) { _bIgnoreFromBuild = bIgnore; }
+        void                 setIgnoreFromBuild( bool bIgnore );
         const hashed_string& getAreaName() const { return _areaName; }
-        void                 setAreaName( const hashed_string& areaName ) { _areaName = areaName; }
+        void                 setAreaName( const hashed_string& areaName );
+
+    private:
+        /** @brief 이 오브젝트와 자손 자리의 타일을 다시 베이크하게 합니다(수정자는 자식 계층까지 바꾼다). */
+        void invalidateHierarchyArea();
 
     private:
         PROPERTY( Category = "Modifier", DisplayName = "Area", Tooltip = "Navigation area of this object's geometry (empty = keep)", NameSource = NavArea )

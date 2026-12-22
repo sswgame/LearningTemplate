@@ -10,6 +10,7 @@
 #include "Engine/Base/EngineSubsystems.h"
 #include "Engine/Content/ContentSource.h"
 #include "Engine/Content/Pack/PackManager.h"
+#include "Engine/Navigation/Component/NavMeshLinkComponent.h"
 #include "Engine/Navigation/Component/NavMeshModifierComponent.h"
 #include "Engine/Navigation/Component/NavMeshSurfaceComponent.h"
 #include "Engine/Navigation/INavMesh.h"
@@ -269,6 +270,38 @@ SW_TEST_CASE( SceneNavigationBakeTest, ModifierWithUnknownAreaIsLeftOut )
     }
     SW_EXPECT_TRUE( arrPolygonCount[0] > 0u );
     SW_EXPECT_EQUAL( arrPolygonCount[0], arrPolygonCount[1] );
+}
+
+/**
+ * @brief [SceneNavigationBakeTest] 결함: 막은 링크의 끝을 옮기면 링크 번호가 바뀌는데 막힘을 다시 적지 않아 새 번호가 열렸다
+ */
+SW_TEST_CASE( SceneNavigationBakeTest, MovedLinkStaysDisabled )
+{
+    const NavMeshSettings settings  = test::NavTestSettings::makeSingleAgent();
+    const hashed_string   agentName = settings._listAgentType[0]._name;
+
+    Scene scene{ "NavBake" };
+    SW_REQUIRE_TRUE( scene.instantiate( Util::makeDocument() ) );
+    GameObjectManager&        objects    = *scene.getObjectManager();
+    SceneNavigationSubsystem& navigation = objects.getSubsystem<SceneNavigationSubsystem>();
+    FloorGeometrySource       floor{ objects.findGameObjectByName( hashed_string{ "Ground" } ) };
+    const Subscription        floorSubscription = navigation.registerGeometrySource( &floor );
+    navigation.setSettings( settings );
+
+    GameObject* pDoor = objects.createGameObject( hashed_string{ "Door" } );
+    SW_REQUIRE_NOT_NULL( pDoor );
+    (void)pDoor->addComponent<SceneComponent>();
+    NavMeshLinkComponent* pLink = pDoor->addComponent<NavMeshLinkComponent>();
+    SW_REQUIRE_NOT_NULL( pLink );
+    pLink->setLinkEnabled( false );
+    const INavMesh* pNavMesh = navigation.ensureNavMesh( agentName );
+    SW_REQUIRE_NOT_NULL( pNavMesh );
+    navigation.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_FALSE( pNavMesh->isOffMeshLinkEnabled( pLink->computeCurrentLinkID() ) );
+
+    pLink->setStartOffset( float3{ 1.0f, 0.0f, 0.0f } );
+    navigation.update( GameSeconds{ 0.0f } );
+    SW_EXPECT_FALSE( pNavMesh->isOffMeshLinkEnabled( pLink->computeCurrentLinkID() ) );
 }
 
 SW_TEST_FILE_END()

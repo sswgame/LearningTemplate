@@ -172,8 +172,7 @@ namespace sw
         _destination       = destination;
         _bHasDestination   = SW_TRUE;
         _bDestinationDirty = SW_TRUE;
-        if ( _moveStatus != NavMoveStatus::Moving )
-            _moveStatus = NavMoveStatus::Moving;
+        _moveStatus        = NavMoveStatus::Moving;
     }
 
     SpawnStateReset NavMeshAgentComponent::resetToSpawnState()
@@ -183,6 +182,8 @@ namespace sw
         _velocity        = float3{ 0.0f, 0.0f, 0.0f };
         _desiredVelocity = float3{ 0.0f, 0.0f, 0.0f };
         _pendingCrowdState.clear();
+        _pendingCrowdSlot = NavCrowdAgentID{};
+        _bWarpPending     = SW_FALSE; // 앞 생의 순간이동 — 꺼낸 쪽이 다시 건다
         return SpawnStateReset::Reset;
     }
 

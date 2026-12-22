@@ -329,6 +329,7 @@ namespace sw
         pAgent->_bOnNavMesh     = SW_FALSE;
         pAgent->_bOnOffMeshLink = SW_FALSE;
         pAgent->_velocity       = float3{};
+        NavStreamRoute::clearAgentRoute( *pAgent ); // 가상 이동 · 중간 목표가 남으면 다시 든 에이전트가 옛 대략 점을 따라 걷는다
     }
 
     Subscription SceneNavigationSubsystem::registerSurface( NavMeshSurfaceComponent* pSurface )
@@ -389,8 +390,6 @@ namespace sw
     {
         if ( addIndexed( _listLink, pLink ) == false )
             return {};
-        // 막힌 채 들어온 링크(씬 데이터)는 다음 갱신에 막는다.
-        pLink->_bEnabledDirty = pLink->_bLinkEnabled ? SW_FALSE : SW_TRUE;
         return _linkSubscriptions.issue( pLink );
     }
 
@@ -1254,6 +1253,12 @@ namespace sw
                 continue;
             }
             NavMeshState* pRuntime = agent._crowdIndex < _listRuntime.size() ? _listRuntime[agent._crowdIndex].get() : nullptr;
+            // 에이전트 종류를 바꿨다(코드 · 인스펙터) — 옛 군중에서 빼고 새 종류의 군중에 넣는다.
+            if ( pRuntime != nullptr && findRuntime( agent._agentType ) != pRuntime )
+            {
+                releaseAgent( &agent );
+                pRuntime = nullptr;
+            }
             if ( pRuntime == nullptr )
                 pRuntime = getOrCreateRuntime( agent._agentType, NavMeshArrival::Defer );
             // 기하의 메시를 아직 읽는 중이라 마련을 미뤘다 — 실패로 두지 않고 다음 갱신에 다시 마련한다(목적지는 그대로 기다린다).

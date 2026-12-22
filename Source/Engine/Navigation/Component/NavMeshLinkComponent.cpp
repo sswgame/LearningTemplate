@@ -63,12 +63,14 @@ namespace sw
     void NavMeshLinkComponent::onPropertyChanged( hashed_string propertyName )
     {
         Component::onPropertyChanged( propertyName );
-        _bEnabledDirty = SW_TRUE;
         invalidateLinkArea();
     }
 
     void NavMeshLinkComponent::invalidateLinkArea()
     {
+        // 두 끝 · 종류가 바뀌면 링크 번호가 바뀌고, 내비메시는 막힌 번호를 기억한다 — 다음 갱신이 지금 번호에 지금 상태를 다시 적는다.
+        _bEnabledDirty = SW_TRUE;
+
         GameObjectManager* pManager = findMutableManager();
         if ( pManager == nullptr )
             return;
@@ -133,7 +135,7 @@ namespace sw
         if ( computeWorldEndpoints( outLink._start, outLink._end ) == false )
             return false;
         outLink._radius         = _width;
-        outLink._userID         = computeLinkID( toAbsolute( outLink._start ), toAbsolute( outLink._end ), _linkType );
+        outLink._userID         = computeCurrentLinkID();
         outLink._bBidirectional = _bBidirectional ? SW_TRUE : SW_FALSE;
         if ( _areaName.empty() )
         {
@@ -184,9 +186,8 @@ namespace sw
 
     void NavMeshLinkComponent::setLinkType( const hashed_string& linkType )
     {
-        // 종류 이름은 번호에 포함된다 — 다시 베이크해야 새 번호로 알린다. 막힌 상태도 새 번호로 다시 적용한다.
-        _linkType      = linkType;
-        _bEnabledDirty = SW_TRUE;
+        // 종류 이름은 번호에 포함된다 — 다시 베이크해야 새 번호로 알린다.
+        _linkType = linkType;
         invalidateLinkArea();
     }
 
