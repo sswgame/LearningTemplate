@@ -2,6 +2,7 @@
 // 몸 표면 집기가 지금 포즈 · 부품 표면까지 보고 맞은 구간 · UV 를 고른다, 배치 층이 집은 UV 로 옮겨진다(nogpu).
 #include "pch.h"
 
+#include "Core/Math/MathUtil.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 #include "Core/Time/MonotonicClock.h"
@@ -92,9 +93,24 @@ SW_TEST_CASE( BodyDataEditTest, JiggleOverrideCoalescesAndUndoes )
     SW_EXPECT_NEAR( 0.6f, readNumber( profiles.readAttribute( arrHero, "stiffness" ) ), 1e-5f );
 }
 
+/** @brief [BodyDataEditTest] "Don't Save" 는 몸 데이터의 편집을 버리고 연 글로 돌아간다(미저장이 남지 않는다) */
+SW_TEST_CASE( BodyDataEditTest, RevertToSavedDiscardsEdits )
+{
+    CommandStack      profilesStack{ kTestLimit };
+    BodyDataEditModel profiles{ profilesStack };
+    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
+    const string opened = profiles.syncText();
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Hero" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
+    SW_REQUIRE_TRUE( profiles.isUnsaved() );
+
+    SW_REQUIRE_TRUE( profiles.revertToSaved() );
+    SW_EXPECT_FALSE( profiles.isUnsaved() );
+    SW_EXPECT_EQUAL( opened, profiles.syncText() );
+}
+
 /**
  * @brief [BodyDataEditTest] 끄는 동안 글을 읽지 않아도(글을 굳히지 않은 편집) 놓은 뒤 되돌리기 · 다시 하기가 편집 전 · 후 글을 돌려준다
- * @details 글은 단계를 올리거나 읽을 때 굳힌다(`BodyDataEditModel::syncText`). 위 케이스는 끄는 중에 `syncText` 를 불러 굳힌 길만 본다.
+ * @details 글은 단계를 올리거나 읽을 때 굳힌다(`BodyDataEditModel::syncText`). 첫 케이스는 끄는 중에 `syncText` 를 불러 굳힌 길만 본다.
  */
 SW_TEST_CASE( BodyDataEditTest, HeldEditsWithoutTextReadUndoAndRedo )
 {
@@ -292,6 +308,14 @@ SW_TEST_CASE( BodyDataEditTest, SurfacePickFollowsPoseAndParts )
     SW_EXPECT_NEAR( 2.25f, hit._position._x, 1e-4f );
     SW_EXPECT_NEAR( 0.25f, hit._uv._x, 1e-4f );
 
+    // 정점 마스크 — 윤곽선은 긋는 정점만 옮긴다. 마스크 0 인 정점 자리는 쓰지 않는다.
+    const vector<uint8> listVertexMask{ 0, 1, 0, 0 };
+    BodySurfacePick     masked{};
+    BodySurfacePick::build( listVertex, {}, {}, listSkin, listPalette, float4x4::Identity, masked, listVertexMask );
+    SW_REQUIRE_TRUE( masked._listPosition.size() == 4u );
+    SW_EXPECT_NEAR( 3.0f, masked._listPosition[1]._x, 1e-4f );
+    SW_EXPECT_TRUE( MathUtil::abs( masked._listPosition[0]._x - 2.0f ) > 1e-4f ); // 마스크 0 인 정점은 스키닝한 자리(x 2)로 옮기지 않는다
+
     // 부품 표면 — 같은 사각형을 몸 앞(z = 1)에 단단하게 둔다.
     listSurface.emplace_back();
     BodySurfacePick::build( listVertex, {}, {}, {}, {}, float4x4::makeTranslation( 2.0f, 0.0f, 1.0f ), listSurface[1] );
@@ -351,12 +375,13 @@ SW_TEST_CASE( BodyDataEditTest, PickSurfaceRebuildsOnlyWhenItsInputChanges )
     const vector<float32> listNoWeight{};
     vector<float4x4>      listPalette{};
     float4x4              world = float4x4::Identity;
+    vector<uint8>         listVertexMask{};
     BodySurfacePick       surface{};
     // 다시 지었는지는 자리에 적어 둔 표식 값이 지워졌는지로 본다.
     constexpr float32 kMark     = 100.0f;
     const auto        isRebuilt = [&]()
     {
-        surface.refresh( *mesh, listNoWeight, listPalette, world );
+        surface.refresh( *mesh, listNoWeight, listPalette, world, listVertexMask );
         const bool bRebuilt          = surface._listPosition[0]._y != kMark;
         surface._listPosition[0]._y = kMark;
         return bRebuilt;
@@ -371,6 +396,11 @@ SW_TEST_CASE( BodyDataEditTest, PickSurfaceRebuildsOnlyWhenItsInputChanges )
     SW_REQUIRE_TRUE( mesh->setGeometry( vector<MeshVertex>( 3 ), vector<uint32>{ 0, 1, 2 } ) ); // 새 내용 토큰
     SW_EXPECT_TRUE( isRebuilt() );
     SW_EXPECT_FALSE( isRebuilt() );
+    listVertexMask = { 1, 0, 0 }; // 마스크만 바뀌어도 다시 짓는다 — 부분 표면을 전체 표면으로 쓰지 않는다
+    SW_EXPECT_TRUE( isRebuilt() );
+    SW_EXPECT_FALSE( isRebuilt() );
+    listVertexMask.clear();
+    SW_EXPECT_TRUE( isRebuilt() );
 }
 
 /**
@@ -411,6 +441,38 @@ SW_TEST_CASE( CharacterEditorViewModelTest, BodyDataEditsMakeTheDocumentDirty )
     SW_EXPECT_TRUE( model.isUnsaved() );
     SW_REQUIRE_TRUE( stack.undo() );
     SW_EXPECT_FALSE( model.isUnsaved() );
+}
+
+/** @brief [CharacterEditorViewModelTest] 창의 "Don't Save"(`revert`)는 몸 데이터 셋의 편집을 모두 버린다 */
+SW_TEST_CASE( CharacterEditorViewModelTest, RevertDiscardsBodyDataEdits )
+{
+    AssetWriter              writer;
+    CommandStack             stack{ kTestLimit };
+    CharacterEditorViewModel model{ writer, stack, CharacterEditorViewModel::InteractionDelegate{} };
+    BodyDataEditModel&       shapes   = model.getBodyShapesModel();
+    BodyDataEditModel&       profiles = model.getBodyProfilesModel();
+    BodyDataEditModel&       visuals  = model.getVisualsModel();
+    SW_REQUIRE_TRUE( shapes.openText( R"(<BodyShapeSet><Axis name="Waist.Width" min="-1" max="1" default="0"/></BodyShapeSet>)", {} ) );
+    SW_REQUIRE_TRUE( profiles.openText( kProfilesText, {} ) );
+    SW_REQUIRE_TRUE( visuals.openText( R"(<ItemVisualCatalog><ItemVisual id="suit"><Part name="Body"><Section name="mi_cloth"/></Part></ItemVisual></ItemVisualCatalog>)", {} ) );
+    const string openedShapes   = shapes.syncText();
+    const string openedProfiles = profiles.syncText();
+    const string openedVisuals  = visuals.syncText();
+
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::addAxis( shapes, hashed_string( "Bust.Lift" ) ) );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setJiggleValue( profiles, hashed_string( "Base" ), hashed_string( "Torso" ), "stiffness", 0.5f ) );
+    BodyCustomizationViewState::SectionRow row;
+    row._visual  = hashed_string( "suit" );
+    row._part    = hashed_string( "Body" );
+    row._section = hashed_string( "mi_cloth" );
+    SW_REQUIRE_TRUE( BodyCustomizationViewModel::setSectionAlias( visuals, row, "cloth_main" ) );
+    SW_REQUIRE_TRUE( shapes.isUnsaved() && profiles.isUnsaved() && visuals.isUnsaved() );
+
+    model.revert();
+    SW_EXPECT_FALSE( model.isUnsaved() );
+    SW_EXPECT_EQUAL( openedShapes, shapes.syncText() );
+    SW_EXPECT_EQUAL( openedProfiles, profiles.syncText() );
+    SW_EXPECT_EQUAL( openedVisuals, visuals.syncText() );
 }
 
 SW_TEST_FILE_END()

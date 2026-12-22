@@ -63,7 +63,7 @@ namespace sw::editor
         void clearCache();
 
     private:
-        /** @brief 캐시와 그 잠금입니다(정의는 .cpp). 표본은 캐시를 채우지만 표본기의 겉 상태는 바꾸지 않으므로 `trySample` 은 const 입니다. */
+        /** @brief 캐시와 그 잠금입니다(정의는 .cpp). `acquire` 는 캐시를 채우지만 표본기의 겉 상태는 바꾸지 않으므로 const 입니다. */
         struct State;
         unique_ptr<State> _pState;
     };

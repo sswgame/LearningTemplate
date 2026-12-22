@@ -32,7 +32,6 @@
 #include "Engine/Serialization/Reference/AssetRefBase.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetPreviewViewModel.h"
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEdit.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileInspection.h"
 
@@ -356,8 +355,8 @@ namespace sw::editor
         {
             const RetargetChain& chain         = _model.getProfile().getChains()[chainIndex];
             _listChainText[chainIndex]._name   = chain._name.c_str();
-            _listChainText[chainIndex]._source = RetargetProfileEdit::joinNames( chain._listSourceBone );
-            _listChainText[chainIndex]._target = RetargetProfileEdit::joinNames( chain._listTargetBone );
+            _listChainText[chainIndex]._source = RetargetProfileEditModel::joinNames( chain._listSourceBone );
+            _listChainText[chainIndex]._target = RetargetProfileEditModel::joinNames( chain._listTargetBone );
         }
         if ( _preview.isStale( _model.getProfile() ) )
             _preview.reloadSkeletons( _model.getProfile() );
@@ -510,12 +509,12 @@ namespace sw::editor
         EditorWidgets::drawTooltip( kBoneListHint );
         if ( bCommitted == false )
             return false;
-        vector<hashed_string> listBone = RetargetProfileEdit::parseNames( inoutText );
+        vector<hashed_string> listBone = RetargetProfileEditModel::parseNames( inoutText );
         if ( listBone.empty() )
         {
             // 본 목록이 빈 사슬은 다시 읽을 때 오류다 — 되돌리기가 그 글로 돌아오면 프로필이 비어 버린다. 사슬을 지우는 길은 Remove 다.
             _status   = SW_LOCKEY( "EdPlugin", "RetargetChainNeedsBones" );
-            inoutText = RetargetProfileEdit::joinNames( listCurrentBone );
+            inoutText = RetargetProfileEditModel::joinNames( listCurrentBone );
             return false;
         }
         outListBone = std::move( listBone );
@@ -540,7 +539,7 @@ namespace sw::editor
             {
                 // 빈 이름 · 겹친 이름은 다시 읽을 때 오류다 — 받지 않고 칸을 되돌린다.
                 const hashed_string newChainName( string_view( text._name ) );
-                if ( RetargetProfileEdit::renameChain( list.edit(), chainIndex, newChainName ) )
+                if ( RetargetProfileEditModel::renameChain( list.edit(), chainIndex, newChainName ) )
                 {
                     bChanged = true;
                 }
@@ -589,14 +588,13 @@ namespace sw::editor
         EditorWidgets::drawPropertyRowLabel( SW_LOCKEY( "EdPluginField", "TargetBones" ) );
         (void)EditorWidgets::drawTextField( "##NewChainTarget", _newChainTarget, EditorWidth::fill() );
         EditorWidgets::drawTooltip( kBoneListHint );
-        RetargetChain newChain{};
         // 빈 본 목록 · 겹친 이름은 다시 읽을 때 오류다 — 다 채워야 더한다.
-        const bool bNewChainValid = RetargetProfileEdit::makeChain( list.view(), _newChainName.c_str(), _newChainSource, _newChainTarget, newChain );
+        optional<RetargetChain> newChain = RetargetProfileEditModel::makeChain( list.view(), _newChainName.c_str(), _newChainSource, _newChainTarget );
         {
-            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bNewChainValid == false );
+            const EditorChromeScope disabledScope = EditorChrome::beginDisabled( newChain.has_value() == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddChain" ) } ) )
             {
-                list.edit().push_back( std::move( newChain ) );
+                list.edit().push_back( std::move( *newChain ) );
                 _newChainSource.clear();
                 _newChainTarget.clear();
                 bChanged = true;
@@ -650,7 +648,7 @@ namespace sw::editor
         EditorAutomationMarks::record( "retarget.targetPose.newBone" );
         ImGui::SameLine();
         const hashed_string newBone( _newPoseBone.c_str() );
-        const bool          bBoneUsable = _preview.hasTargetBone( newBone ) && RetargetProfileEdit::canAddPoseBone( list.view(), newBone ); // 대상 스켈레톤에 있는 본만 받는다
+        const bool          bBoneUsable = _preview.hasTargetBone( newBone ) && RetargetProfileEditModel::canAddPoseBone( list.view(), newBone ); // 대상 스켈레톤에 있는 본만 받는다
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bBoneUsable == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddBoneTurn" ) } ) )
@@ -703,7 +701,7 @@ namespace sw::editor
         const hashed_string newSource( _newPairSource.c_str() );
         const hashed_string newTarget( _newPairTarget.c_str() );
         // 두 스켈레톤에 있는 본만 받는다. 없는 이름을 적어 두면 프로필이 묶이지 않아 저장되지 않는다.
-        const bool bPairUsable = _preview.hasSourceBone( newSource ) && _preview.hasTargetBone( newTarget ) && RetargetProfileEdit::canAddBonePair( list.view(), newSource, newTarget );
+        const bool bPairUsable = _preview.hasSourceBone( newSource ) && _preview.hasTargetBone( newTarget ) && RetargetProfileEditModel::canAddBonePair( list.view(), newSource, newTarget );
         {
             const EditorChromeScope disabledScope = EditorChrome::beginDisabled( bPairUsable == false );
             if ( EditorWidgets::drawButton( { EditorButtonShape::Text, SW_LOCKEY( "EdPlugin", "AddPair" ) } ) )

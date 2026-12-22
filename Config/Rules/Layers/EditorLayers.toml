@@ -189,7 +189,7 @@ Common = "경로 · 내보내기 매크로 · 서브시스템 기반 같은 토�
 "Editor/Common/Widgets/PropertyGrid/PropertyDrawerSubsystem.h" = "프로퍼티 그리기 등록 표(언리얼 FPropertyEditorModule 의 사용자 지정 등록), ImGui 헤더 없음. 그리드 ViewModel 이 getPropertyDrawerSubsystem 로 등록 표를 찾는다"
 "Editor/Common/Input/EditorInputActionSubsystem.h" = "입력 액션 · 단축키 표의 소유자(언리얼 FInputBindingManager). 단축키 설정 ViewModel 이 묶음을 읽고 고친다"
 "Editor/Viewport/ViewportInputOverlay.h" ="나눈 클래스 ViewportInputOverlay — 상태가 Viewport/Model/ViewportInputOverlayState.cpp 이고 게임 뷰 · 입력 맵 ViewModel 이 값을 든다"
-"Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h" = "나눈 클래스 CharacterEditorPanel — 미리보기 · 씬 반쪽이 Model/CharacterEditorPanelPreview.cpp · CharacterEditorPanelScene.cpp 다"
+"Game/Framework/Plugin/Editor/CharacterEditor/CharacterEditorPanel.h" = "나눈 클래스 CharacterEditorPanel — 미리보기 · 씬 반쪽이 Model/CharacterEditorPanelScene.cpp 다"
 
 # 금지 폴더 안에 있지만 값 · 창구라 View 가 써도 되는 헤더 → 까닭. 가드를 놓지 않는다(그 헤더가 include 하는 금지 헤더는 가드가 멈춘다).
 [panelViewAllowed]

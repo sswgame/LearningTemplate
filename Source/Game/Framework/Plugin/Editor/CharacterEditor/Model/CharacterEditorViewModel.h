@@ -91,7 +91,6 @@ namespace sw::editor
 
 namespace sw
 {
-    struct FitResult;
     struct LocalStoreCompletion;
 
     class SocketSet;
@@ -204,7 +203,7 @@ namespace sw::editor
         [[nodiscard]] bool saveFiles( AssetWriter& writer );
         /** @brief `saveFiles` 가 쓸 파일입니다(소켓은 에셋 id, 몸 데이터는 디스크 경로). */
         void collectFilesToSave( vector<string>& outListAssetID ) const;
-        /** @brief 소켓 모델을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라 건드리지 않습니다. */
+        /** @brief 소켓과 몸 데이터 셋을 마지막으로 읽거나 저장한 상태로 돌립니다. 외형 선택은 파일 문서가 아니라 건드리지 않습니다. */
         void revert();
         /** @brief 소켓 표와 경로 칸을 비웁니다("New"). 새 문서라 저장할 자리를 칸에 새로 적어야 하고, 연 문서가 아닌 자리면 없는 자리에만 만든다. */
         void clearSockets();
@@ -312,7 +311,7 @@ namespace sw::editor
         void openBodyData( const hashed_string& bodyShapesAsset );
         /** @brief 고친 몸 데이터 파일을 쓰고 외형 데이터를 다시 읽습니다(미리보기 몸이 새 값으로 다시 입는다). 하나라도 못 쓰면 false 이고 상태 줄에 까닭이 있다. */
         [[nodiscard]] bool saveBodyData( AssetWriter& writer );
-        bool               isBodyDataUnsaved() const { return _bodyShapes.isUnsaved() || _bodyProfiles.isUnsaved() || _visuals.isUnsaved(); }
+        bool               isBodyDataUnsaved() const;
         /** @brief 세 몸 데이터 파일 가운데 마지막으로 글을 다시 쓰는 데 가장 오래 걸린 시간(마이크로초)입니다(`BodyDataEditModel::getLastSerializeMicros`). */
         uint32 getBodyDataSerializeMicros() const;
 
@@ -345,6 +344,7 @@ namespace sw::editor
         BodyDataEditModel                       _bodyShapes;              ///< 몸 부품의 채널 매핑(`*.bodyshape.xml`)
         BodyDataEditModel                       _bodyProfiles;            ///< 외형 폴더의 `bodyprofiles.xml`(지글 · 주름 · 체액)
         BodyDataEditModel                       _visuals;                 ///< 외형 폴더의 `itemvisuals.xml`(구간 별칭 · 묶음 · 염색 여부)
+        BodyDataEditModel*                      _arrBodyDataModel[3];     ///< 위 셋. 셋 모두에 하는 일(미저장 판정 · 저장 · 버리기)은 이 목록을 돈다
         string                                  _bodyShapesOpenedAsset;   ///< `_bodyShapes` 를 연 에셋 id — 같은 id 로 다시 불리면 디스크 경로를 풀지 않는다(`openBodyData` 가 그리기마다 불린다)
         string                                  _bodyProfilesOpenedAsset; ///< `_bodyProfiles` 의 것
         string                                  _visualsOpenedAsset;      ///< `_visuals` 의 것

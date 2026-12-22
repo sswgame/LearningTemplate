@@ -3,7 +3,7 @@
 #include "Engine/Animation/Skeletal/Skeleton.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetPreviewViewModel.h"
-#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEdit.h"
+#include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileEditModel.h"
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/RetargetProfileInspection.h"
 
 #include "Framework/TestCaseRegistration.h"
@@ -59,10 +59,10 @@ namespace
 
 SW_TEST_CASE( RetargetProfileEditTest, NamesRoundTripThroughText )
 {
-    const vector<hashed_string> listName = RetargetProfileEdit::parseNames( "spine, chest,neck" );
+    const vector<hashed_string> listName = RetargetProfileEditModel::parseNames( "spine, chest,neck" );
     SW_REQUIRE_EQUAL( 3u, static_cast<uint32>( listName.size() ) );
     SW_EXPECT_TRUE( listName[1] == hashed_string( "chest" ) );
-    const vector<hashed_string> listAgain = RetargetProfileEdit::parseNames( RetargetProfileEdit::joinNames( listName ) );
+    const vector<hashed_string> listAgain = RetargetProfileEditModel::parseNames( RetargetProfileEditModel::joinNames( listName ) );
     SW_EXPECT_TRUE( listAgain == listName );
 }
 
@@ -70,33 +70,33 @@ SW_TEST_CASE( RetargetProfileEditTest, NamesRoundTripThroughText )
 SW_TEST_CASE( RetargetProfileEditTest, ChainNamesMustBeNewAndNotEmpty )
 {
     vector<RetargetChain> listChain;
-    SW_EXPECT_FALSE( RetargetProfileEdit::canAddChain( listChain, hashed_string{} ) );
-    SW_EXPECT_TRUE( RetargetProfileEdit::canAddChain( listChain, hashed_string( "Arm" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddChain( listChain, hashed_string{} ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddChain( listChain, hashed_string( "Arm" ) ) );
     RetargetChain chain{};
     chain._name = hashed_string( "Arm" );
     listChain.push_back( chain );
-    SW_EXPECT_FALSE( RetargetProfileEdit::canAddChain( listChain, hashed_string( "Arm" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddChain( listChain, hashed_string( "Arm" ) ) );
 }
 
 SW_TEST_CASE( RetargetProfileEditTest, APoseBoneIsListedOnce )
 {
     vector<RetargetPoseBone> listPose;
-    SW_EXPECT_FALSE( RetargetProfileEdit::canAddPoseBone( listPose, hashed_string{} ) );
-    SW_EXPECT_TRUE( RetargetProfileEdit::canAddPoseBone( listPose, hashed_string( "hip" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddPoseBone( listPose, hashed_string{} ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddPoseBone( listPose, hashed_string( "hip" ) ) );
     listPose.push_back( RetargetPoseBone{ hashed_string( "hip" ), EulerAngles{} } );
-    SW_EXPECT_FALSE( RetargetProfileEdit::canAddPoseBone( listPose, hashed_string( "hip" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddPoseBone( listPose, hashed_string( "hip" ) ) );
 }
 
 // 본 목록이 빈 사슬은 `loadFromDetachedText` 이 거절한다 — 만들 수 있으면 되돌리기가 그 글로 돌아올 때 프로필이 통째로 비었다.
 SW_TEST_CASE( RetargetProfileEditTest, AChainIsMadeOnlyWithBonesOnBothSides )
 {
     vector<RetargetChain> listChain;
-    RetargetChain         chain{};
-    SW_EXPECT_FALSE( RetargetProfileEdit::makeChain( listChain, "Leg", "", "thigh", chain ) );
-    SW_EXPECT_FALSE( RetargetProfileEdit::makeChain( listChain, "Leg", "thigh", " , ", chain ) );
-    SW_EXPECT_FALSE( RetargetProfileEdit::makeChain( listChain, "", "thigh", "thigh", chain ) );
-    SW_REQUIRE_TRUE( RetargetProfileEdit::makeChain( listChain, "Leg", "thigh, shin", "thigh", chain ) );
-    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( chain._listSourceBone.size() ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "Leg", "", "thigh" ).has_value() );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "Leg", "thigh", " , " ).has_value() );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::makeChain( listChain, "", "thigh", "thigh" ).has_value() );
+    const optional<RetargetChain> chain = RetargetProfileEditModel::makeChain( listChain, "Leg", "thigh, shin", "thigh" );
+    SW_REQUIRE_TRUE( chain.has_value() );
+    SW_EXPECT_EQUAL( 2u, static_cast<uint32>( chain->_listSourceBone.size() ) );
 
     RetargetProfile profile = Util::makeProfile();
     profile.setSkeletonPaths( "a.skeleton.xml", "b.skeleton.xml" );
@@ -128,11 +128,11 @@ SW_TEST_CASE( RetargetProfileEditTest, RenamingAChainRefusesATakenName )
     vector<RetargetChain> listChain;
     listChain.push_back( RetargetChain{ hashed_string( "Arm" ), {}, {}, false } );
     listChain.push_back( RetargetChain{ hashed_string( "Leg" ), {}, {}, false } );
-    SW_EXPECT_FALSE( RetargetProfileEdit::renameChain( listChain, 0, hashed_string( "Leg" ) ) );
-    SW_EXPECT_FALSE( RetargetProfileEdit::renameChain( listChain, 0, hashed_string{} ) );
-    SW_EXPECT_FALSE( RetargetProfileEdit::renameChain( listChain, 9, hashed_string( "Tail" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( listChain, 0, hashed_string( "Leg" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( listChain, 0, hashed_string{} ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::renameChain( listChain, 9, hashed_string( "Tail" ) ) );
     SW_EXPECT_TRUE( listChain[0]._name == hashed_string( "Arm" ) );
-    SW_EXPECT_TRUE( RetargetProfileEdit::renameChain( listChain, 0, hashed_string( "Tail" ) ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::renameChain( listChain, 0, hashed_string( "Tail" ) ) );
     SW_EXPECT_TRUE( listChain[0]._name == hashed_string( "Tail" ) );
 }
 
@@ -140,12 +140,12 @@ SW_TEST_CASE( RetargetProfileEditTest, RenamingAChainRefusesATakenName )
 SW_TEST_CASE( RetargetProfileEditTest, ABonePairClaimsItsTargetOnce )
 {
     vector<RetargetBonePair> listPair;
-    SW_EXPECT_FALSE( RetargetProfileEdit::canAddBonePair( listPair, hashed_string{}, hashed_string( "Head" ) ) );
-    SW_EXPECT_FALSE( RetargetProfileEdit::canAddBonePair( listPair, hashed_string( "head" ), hashed_string{} ) );
-    SW_EXPECT_TRUE( RetargetProfileEdit::canAddBonePair( listPair, hashed_string( "head" ), hashed_string( "Head" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string{}, hashed_string( "Head" ) ) );
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string( "head" ), hashed_string{} ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string( "head" ), hashed_string( "Head" ) ) );
     listPair.push_back( RetargetBonePair{ hashed_string( "head" ), hashed_string( "Head" ) } );
-    SW_EXPECT_FALSE( RetargetProfileEdit::canAddBonePair( listPair, hashed_string( "neck" ), hashed_string( "Head" ) ) );
-    SW_EXPECT_TRUE( RetargetProfileEdit::canAddBonePair( listPair, hashed_string( "head" ), hashed_string( "Neck" ) ) ); // 한 원본을 여러 대상에 옮기는 것은 된다
+    SW_EXPECT_FALSE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string( "neck" ), hashed_string( "Head" ) ) );
+    SW_EXPECT_TRUE( RetargetProfileEditModel::canAddBonePair( listPair, hashed_string( "head" ), hashed_string( "Neck" ) ) ); // 한 원본을 여러 대상에 옮기는 것은 된다
 }
 
 // ---------------------------------------------------------------------- 점검

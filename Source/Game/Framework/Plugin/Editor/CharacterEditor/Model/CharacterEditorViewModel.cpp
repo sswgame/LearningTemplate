@@ -42,6 +42,11 @@ namespace sw::editor
         {
             static constexpr const utf8* kDefaultPresetName = "MyLook";
             static constexpr const utf8* kDefaultExportID   = "MyCharacter";
+
+            static hashed_string findPartName( const FitResult& result, uint32 partIndex )
+            {
+                return partIndex < result._listPart.size() ? result._listPart[partIndex]._name : hashed_string{};
+            }
         };
     } // namespace
 } // namespace sw::editor
@@ -55,6 +60,7 @@ namespace sw::editor
         , _bodyShapes{ stack, readInteraction }
         , _bodyProfiles{ stack, readInteraction }
         , _visuals{ stack, readInteraction }
+        , _arrBodyDataModel{ &_bodyShapes, &_bodyProfiles, &_visuals }
         , _bodyShapesOpenedAsset{}
         , _bodyProfilesOpenedAsset{}
         , _visualsOpenedAsset{}
@@ -102,16 +108,32 @@ namespace sw::editor
 
     uint32 CharacterEditorViewModel::getBodyDataSerializeMicros() const
     {
-        return MathUtil::max( _bodyShapes.getLastSerializeMicros(), MathUtil::max( _bodyProfiles.getLastSerializeMicros(), _visuals.getLastSerializeMicros() ) );
+        uint32 micros = 0;
+        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
+        {
+            micros = MathUtil::max( micros, pModel->getLastSerializeMicros() );
+        }
+        return micros;
+    }
+
+    bool CharacterEditorViewModel::isBodyDataUnsaved() const
+    {
+        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
+        {
+            if ( pModel->isUnsaved() )
+                return true;
+        }
+        return false;
     }
 
     void CharacterEditorViewModel::flushEdits()
     {
         _sockets.flushEdit();
         _appearance.flushEdit();
-        _bodyShapes.flushEdit();
-        _bodyProfiles.flushEdit();
-        _visuals.flushEdit();
+        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
+        {
+            pModel->flushEdit();
+        }
     }
 
     void CharacterEditorViewModel::ensurePackData()
@@ -284,7 +306,7 @@ namespace sw::editor
     {
         bool       bSaved          = true;
         const bool bProfileChanged = _bodyProfiles.isUnsaved() || _visuals.isUnsaved();
-        for ( BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
+        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
         {
             if ( pModel->isUnsaved() == false )
                 continue;
@@ -331,7 +353,7 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() )
             outListAssetID.push_back( string( _paths._socketPath.c_str() ) );
-        for ( const BodyDataEditModel* pModel : { &_bodyShapes, &_bodyProfiles, &_visuals } )
+        for ( const BodyDataEditModel* pModel : _arrBodyDataModel )
         {
             if ( pModel->isUnsaved() && pModel->getDiskPath().empty() == false )
                 outListAssetID.push_back( pModel->getDiskPath().str() );
@@ -342,6 +364,11 @@ namespace sw::editor
     {
         if ( _sockets.isUnsaved() && _sockets.revertToSaved() == false )
             SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorSocketEdits", "Character Editor: the socket edits could not be discarded - the saved state did not read back" );
+        for ( BodyDataEditModel* pModel : _arrBodyDataModel )
+        {
+            if ( pModel->revertToSaved() == false )
+                SW_LOG_ERROR_ID( "CharacterEditorViewModel.CharacterEditorBodyDataEdits", "Character Editor: the body data edits could not be discarded - %#", pModel->getError().c_str() );
+        }
         _selectedSocket = hashed_string{};
         _status.clear();
     }
@@ -733,20 +760,8 @@ namespace sw::editor
 
 namespace sw::editor
 {
-    namespace
-    {
-        hashed_string findPartName( const FitResult& result, uint32 partIndex )
-        {
-            return partIndex < result._listPart.size() ? result._listPart[partIndex]._name : hashed_string{};
-        }
-    } // namespace
-} // namespace sw::editor
-
-namespace sw::editor
-{
     FitCheckSummary FitCheckSummary::fromResult( const FitResult& result )
     {
-
         FitCheckSummary summary;
         for ( const FitPartResult& part : result._listPart )
         {
@@ -769,8 +784,8 @@ namespace sw::editor
         for ( const FitPenetration& penetration : result._report._listPenetration )
         {
             FitPenetrationSummary row;
-            row._partA       = findPartName( result, penetration._partA );
-            row._partB       = findPartName( result, penetration._partB );
+            row._partA       = CharacterEditorViewModelInternal::findPartName( result, penetration._partA );
+            row._partB       = CharacterEditorViewModelInternal::findPartName( result, penetration._partB );
             row._vertexCount = penetration._vertexCount;
             row._maxDepth    = penetration._maxDepth;
             row._listPoint   = penetration._listPoint;

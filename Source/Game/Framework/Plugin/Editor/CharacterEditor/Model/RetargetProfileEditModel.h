@@ -1,8 +1,10 @@
 /**
  * @file RetargetProfileEditModel.h
- * @brief 리타깃 프로파일 창의 문서 Model 입니다 — 편집 중인 프로필 한 벌과 그 편집 연산. 연산이 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). ImGui 를 모릅니다.
+ * @brief 리타깃 프로파일 창의 문서 Model 입니다 — 편집 중인 프로필 한 벌과 그 편집 연산, 본 이름 글 · 새 항목 규칙. 연산이 성공하면 모델이 정한 되돌리기 이름으로 알린다(감사 E-16). ImGui 를 모릅니다.
  * @details 예전에는 창(View)이 프로필을 직접 고치고 이름을 붙여 알렸다. 이제 창은 읽기만 하고(`getProfile`), 고치는 길은 아래 연산뿐이다 — 언리얼 IK Retargeter 에디터가
  *          컨트롤러를 거쳐 에셋을 고치고 트랜잭션을 여는 자리와 같다. 문서를 통째로 바꾸는 읽기 · 되돌리기(`replace`)는 편집이 아니라 알리지 않는다.
+ *          창이 만드는 모든 중간 상태는 `RetargetProfile::toXML` 이 쓴 글을 `loadFromDetachedText` 이 다시 읽을 수 있어야 한다(되돌리기가 그 글로 돌아온다).
+ *          본 목록이 빈 사슬과 겹친 사슬 이름은 다시 읽을 때 오류이므로 이름 규칙이 애초에 만들지 못하게 한다.
  */
 #pragma once
 #include "Core/Container/string.h"
@@ -45,6 +47,21 @@ namespace sw::editor
         void setTargetPose( vector<RetargetPoseBone>&& listPose );
         /** @brief 본 짝 표를 바꾸고 "Retarget bone map" 으로 알립니다. */
         void setBonePairs( vector<RetargetBonePair>&& listPair );
+
+        /** @brief "a, b" 를 이름 목록으로 읽습니다. */
+        static vector<hashed_string> parseNames( string_view text );
+        /** @brief 이름 목록을 "a, b" 로 잇습니다. */
+        static string joinNames( const vector<hashed_string>& listName );
+        /** @brief 새 사슬 이름으로 쓸 수 있으면 true 입니다. 비었거나 겹친 이름은 다시 읽을 때 오류입니다. */
+        static bool canAddChain( const vector<RetargetChain>& listChain, const hashed_string& name );
+        /** @brief 이름과 두 본 목록 글로 새 사슬을 만듭니다. 이름을 쓸 수 없거나 한쪽 본 목록이 비면 비어 있습니다(빈 본 목록은 다시 읽을 때 오류입니다). */
+        static optional<RetargetChain> makeChain( const vector<RetargetChain>& listChain, string_view name, string_view sourceText, string_view targetText );
+        /** @brief 사슬 이름을 바꿉니다. 범위 밖이거나 쓸 수 없는 이름이면 false 이고 그대로입니다. */
+        [[nodiscard]] static bool renameChain( vector<RetargetChain>& inoutListChain, size_t chainIndex, const hashed_string& name );
+        /** @brief 목표 자세에 더할 수 있는 본이면 true 입니다. 이름이 비었거나 같은 본을 두 번 적으면 다시 읽을 때 오류입니다. */
+        static bool canAddPoseBone( const vector<RetargetPoseBone>& listPose, const hashed_string& bone );
+        /** @brief 본 이름 테이블에 더할 수 있는 짝이면 true 입니다. 이미 짝이 있는 대상 본을 또 적으면 앞 짝이 이기고 새 줄은 말없이 버려지므로 받지 않습니다. */
+        static bool canAddBonePair( const vector<RetargetBonePair>& listPair, const hashed_string& source, const hashed_string& target );
 
     private:
         /**

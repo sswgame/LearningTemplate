@@ -11,7 +11,8 @@
 namespace sw::editor
 {
     void BodySurfacePick::build( vector_reference<const MeshVertex> listVertex, vector_reference<const MeshMorphTarget> listMorphTarget, vector_reference<const float32> listMorphWeight,
-                                 vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface )
+                                 vector_reference<const MeshSkinVertex> listSkin, const vector<float4x4>& listPalette, const float4x4& world, BodySurfacePick& outSurface,
+                                 vector_reference<const uint8> listVertexMask )
     {
         const bool bSkinned    = listSkin.size() == listVertex.size() && listPalette.empty() == false;
         outSurface._listVertex = listVertex;
@@ -35,8 +36,12 @@ namespace sw::editor
                 }
             }
         }
+        // 길이가 다른 마스크(다시 읽은 메시의 정점 수가 달라졌다)는 쓰지 않는다.
+        const bool bMasked = listVertexMask.size() == listVertex.size();
         for ( size_t index = 0; index < listVertex.size(); ++index )
         {
+            if ( bMasked && listVertexMask[index] == 0 )
+                continue;
             MeshVertex   vertex = listVertex[index];
             const float3 rest   = outSurface._listPosition[index];
             vertex.setPosition( rest );
@@ -46,18 +51,21 @@ namespace sw::editor
         }
     }
 
-    void BodySurfacePick::refresh( const Mesh& mesh, const vector<float32>& listMorphWeight, const vector<float4x4>& listPalette, const float4x4& world )
+    void BodySurfacePick::refresh( const Mesh& mesh, const vector<float32>& listMorphWeight, const vector<float4x4>& listPalette, const float4x4& world,
+                                   const vector<uint8>& listVertexMask )
     {
-        const bool bSameInput = _builtContentID.isValid() && _builtContentID == mesh.getContentID() && _builtWorld == world && _listBuiltPalette == listPalette && _listBuiltMorphWeight == listMorphWeight;
+        const bool bSameInput = _builtContentID.isValid() && _builtContentID == mesh.getContentID() && _builtWorld == world && _listBuiltPalette == listPalette && _listBuiltMorphWeight == listMorphWeight &&
+                                _listBuiltVertexMask == listVertexMask;
         if ( bSameInput )
             return;
-        build( mesh.getCPUView().getVertices(), mesh.getMorphTargets(), listMorphWeight, mesh.getSkinVertices(), listPalette, world, *this );
+        build( mesh.getCPUView().getVertices(), mesh.getMorphTargets(), listMorphWeight, mesh.getSkinVertices(), listPalette, world, *this, listVertexMask );
         _listIndex            = mesh.getIndices();
         _listSection          = mesh.getSections();
         _builtContentID       = mesh.getContentID();
         _builtWorld           = world;
         _listBuiltPalette     = listPalette;
         _listBuiltMorphWeight = listMorphWeight;
+        _listBuiltVertexMask  = listVertexMask;
     }
 
     optional<uint32> BodySurfaceHit::findSection( vector_reference<const MeshSection> listSection, uint32 triangle )

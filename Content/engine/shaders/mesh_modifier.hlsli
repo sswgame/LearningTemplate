@@ -807,7 +807,7 @@ static float3 MeshDeform::curveSculptLayered( float3 location, float3 surfaceNor
 }
 
 /**
- * 경로 표(`PathModifierUtil::packGPUPathTable`: float4(얻음, 길이) 뒤에 표본마다 위치 · 접선 · 단면 축 V 셋)에서 호 길이 distance 자리에 단면 좌표 (u, v) 를 놓는다 — `tryPlaceOnPath`.
+ * 경로 표(`PathFollowModifier::packGPUInputs`: float4(얻음, 길이) 뒤에 표본마다 위치 · 접선 · 단면 축 V 셋)에서 호 길이 distance 자리에 단면 좌표 (u, v) 를 놓는다 — `PathFollowModifier::placeOnPath`.
  * 이웃 표본을 선형 보간하고 접선에 V 를 다시 직교화한다. 경로 밖은 끝 접선을 따라 곧게 잇는다.
  */
 static float3 MeshDeform::placeOnPath( inout ModifierContext context, uint pathBase, float distance, bool bLoop, float coordU, float coordV )
@@ -1068,7 +1068,7 @@ static float3 MeshDeform::pointCache( float3 location, inout ModifierContext con
     return context.raw( 3u ).x > 0.5f ? context.raw( 4u + context._vertexIndex ).xyz : location;
 }
 
-/** 점에서 삼각형 위 가장 가까운 점 — `PathModifierUtil::findClosestOnTriangle`(Ericson 5.1.5)와 같은 영역 순서(a · b · ab · c · ac · bc · 안)다 */
+/** 점에서 삼각형 위 가장 가까운 점 — `SurfaceBVH` 최근접점(Ericson 5.1.5)와 같은 영역 순서(a · b · ab · c · ac · bc · 안)다 */
 static float3 MeshDeform::closestOnTriangle( float3 pos, float3 a, float3 b, float3 c )
 {
     const float3 ab          = b - a;

@@ -53,6 +53,8 @@ namespace sw::editor
         [[nodiscard]] bool openFile( const DiskPath& diskPath );
         /** @brief 지금 글을 연 파일에 씁니다. 성공하면 "저장된 상태" 로 맞춥니다. */
         [[nodiscard]] bool save( AssetWriter& writer );
+        /** @brief 편집을 버리고 마지막으로 읽거나 저장한 글로 돌아갑니다(창의 "Don't Save"). 고친 것이 없으면 그대로입니다. 그 글을 다시 읽지 못하면 false 입니다. */
+        [[nodiscard]] bool revertToSaved();
         void               close();
 
         bool isOpen() const { return _doc.getRoot().isValid(); }

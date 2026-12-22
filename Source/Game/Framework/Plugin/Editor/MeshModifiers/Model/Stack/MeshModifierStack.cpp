@@ -6,19 +6,66 @@
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
 
+#include "Core/Base/Macros.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Math/VectorMath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Serialization/JSON/JSONDocument.h"
 #include "Engine/Serialization/JSON/JSONFields.h"
 
-#include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierEntryParams.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierParamEdit.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierRegistry.h"
+
+#include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw::editor
+{
+    /**
+     * @brief 스택 문서(`modifiers.json`)의 모디파이어 한 칸에서 공통 키(이름 · 켬 · 기준 공간 · 기즈모)를 읽는 리플렉션 구조체입니다(`JSONFields`).
+     * @details 적지 않은 칸은 만든 모디파이어의 지금 값을 둔다(`JSONFields::overlayProperties`).
+     */
+    REFLECT()
+    struct MeshModifierEntryParams
+    {
+        REFLECT_BODY();
+
+        // 모디파이어 종류와 종류마다 다른 매개변수 · 덧붙임 객체는 스택이 종류를 고른 뒤 손으로 읽는다.
+        PROPERTY( HandRead )
+        string _type{};
+        PROPERTY( HandRead )
+        string _params{};
+        PROPERTY( HandRead )
+        string _extra{};
+
+        PROPERTY()
+        string _name{};
+        PROPERTY()
+        string _spaceReference{};
+        PROPERTY()
+        float3 _center{ 0.0f, 0.0f, 0.0f };
+        PROPERTY()
+        float3 _rotation{ 0.0f, 0.0f, 0.0f }; ///< X → Y → Z 순서의 오일러 각(도)
+        PROPERTY( Max = 2 )
+        uint32 _axis{ 1 }; ///< 주축 성분 번호(0 = X, 1 = Y, 2 = Z)
+        PROPERTY()
+        uint8 _bEnabled : 1;
+        PROPERTY()
+        uint8                  _bWorldSpace : 1;
+        [[maybe_unused]] uint8 _reserved    : 6;
+
+        MeshModifierEntryParams()
+            : _bEnabled{ SW_TRUE }
+            , _bWorldSpace{ SW_FALSE }
+            , _reserved{ 0 }
+        {
+        }
+    };
+} // namespace sw::editor
 
 namespace sw::editor
 {
@@ -278,6 +325,18 @@ namespace sw::editor
                 return modifier.writeExtraJSON( extra );
             }
 
+            /** @brief 앞의 @p count 개를 배열 @p array 뒤에 씁니다. */
+            [[nodiscard]] static expected<void> writeModifiers( const vector<unique_ptr<MeshModifier>>& listModifier, int32 count, const JSONValue& array )
+            {
+                for ( int32 index = 0; index < count; ++index )
+                {
+                    const expected<void> written = writeModifier( *listModifier[static_cast<size_t>( index )], array.pushBack() );
+                    if ( written.has_value() == false )
+                        return unexpected( written.error() );
+                }
+                return {};
+            }
+
             /**
              * @brief 모디파이어 하나를 읽습니다. 모르는 종류는 경고하고 @p outModifier 가 비고 true 입니다(그 모듈이 빠진 실행).
              * @return 값의 모양이 틀리면(켬 · 끔 · 벡터 · 축 · 매개변수 · 추가 상태) 오류를 남기고 false 입니다. 그 값을 기본값으로 두지 않는다.
@@ -437,26 +496,19 @@ namespace sw::editor
         root.set( "recomputeNormals" ).setBool( _bRecomputeNormals );
         const JSONValue modifiers = root.set( "modifiers" );
         modifiers.setArray();
-        for ( const unique_ptr<MeshModifier>& modifier : _listModifier )
-        {
-            const expected<void> written = MeshModifierStackInternal::writeModifier( *modifier, modifiers.pushBack() );
-            if ( written.has_value() == false )
-                return unexpected( written.error() );
-        }
+        const expected<void> written = MeshModifierStackInternal::writeModifiers( _listModifier, getModifierCount(), modifiers );
+        if ( written.has_value() == false )
+            return unexpected( written.error() );
         return document.dump( indent );
     }
 
     expected<string> MeshModifierStack::makePrefixJSONText( int32 endIndex ) const
     {
-        JSONDocument    document;
-        const JSONValue modifiers = document.makeArray();
-        const int32     end       = MathUtil::min( endIndex, getModifierCount() );
-        for ( int32 index = 0; index < end; ++index )
-        {
-            const expected<void> written = MeshModifierStackInternal::writeModifier( *_listModifier[static_cast<size_t>( index )], modifiers.pushBack() );
-            if ( written.has_value() == false )
-                return unexpected( written.error() );
-        }
+        JSONDocument         document;
+        const JSONValue      modifiers = document.makeArray();
+        const expected<void> written   = MeshModifierStackInternal::writeModifiers( _listModifier, MathUtil::min( endIndex, getModifierCount() ), modifiers );
+        if ( written.has_value() == false )
+            return unexpected( written.error() );
         return document.dump( -1 );
     }
 
@@ -540,3 +592,5 @@ namespace sw::editor
         return _listModifier[static_cast<size_t>( index )].get();
     }
 } // namespace sw::editor
+
+#include "MeshModifierStack.cpp.gen.inl"
