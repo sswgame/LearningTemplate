@@ -193,8 +193,9 @@ SW_TEST_CASE( AnimationClipBytesTest, UnsortedCurveKeyTimesAreRefused )
     SW_REQUIRE_TRUE( accepted.readFromBytes( bytes.data(), bytes.size(), "sorted" ) ); // 대조: 오름차순은 받는다
     curve._listKey = { AnimationClipCurveKey{ 1.0f, 0.0f }, AnimationClipCurveKey{ 0.5f, 1.0f } };
     source.addCurve( curve );
-    source.makeBytes( bytes );
-    XTestUtil::expectClipRefused( bytes );
+    vector<uint8> unsortedBytes;
+    source.makeBytes( unsortedBytes );
+    XTestUtil::expectClipRefused( unsortedBytes );
 }
 
 /** @brief [AnimationClipBytesTest] 블롭의 트랙 수가 트랙 이름 수와 다르면 거절한다 — 본 LOD 마스크는 이름 수 길이라 코덱이 그 밖을 읽는다 */

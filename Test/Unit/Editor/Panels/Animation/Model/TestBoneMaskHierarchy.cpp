@@ -4,6 +4,7 @@
 
 #include "Engine/Animation/Graph/AnimationBoneMaskDef.h"
 #include "Engine/Animation/Skeletal/Skeleton.h"
+#include "Engine/Content/AssetID.h"
 #include "Engine/Serialization/XML/XMLDocument.h"
 
 #include "Foundation/Reflection/ReflectionValidation.h"

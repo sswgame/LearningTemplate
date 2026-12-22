@@ -26,7 +26,9 @@ namespace
     {
         static constexpr float32 kDeltaSeconds = 0.05f;
         // 칸 이름은 여기 한 곳에만 적는다. 이름이 바뀌면 `requireProperty` 가 치명 오류로 멈춘다(컴파일 오류가 아니다).
-        static constexpr const utf8* kSessionIDField = "_sessionID";
+        static constexpr const utf8* kSessionIDField  = "_sessionID";
+        static constexpr const utf8* kStartRetryField = "_startRetryFrames";
+        static constexpr const utf8* kTrackMapField   = "_mapTrackToBone";
 
         /** @brief 두 참가자의 세션 클립 시각입니다(한 틱의 기록). */
         struct Frame
@@ -108,10 +110,10 @@ SW_TEST_CASE( PairedAnimationSessionTest, BeginPlayClearsStartRetryCount )
     GameObjectManager         manager;
     PairedAnimationComponent* pPaired = manager.createGameObject( hashed_string( "Attacker" ) )->addComponent<PairedAnimationComponent>();
     SW_REQUIRE_NOT_NULL( pPaired );
-    test::ReflectedFieldRead::write( *pPaired, "_startRetryFrames", uint16{ 5 } );
+    test::ReflectedFieldRead::write( *pPaired, PairedAnimationStateTestUtil::kStartRetryField, uint16{ 5 } );
     manager.mergePendingAdds();
     manager.beginPlay();
-    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( test::ReflectedFieldRead::read<uint16>( *pPaired, "_startRetryFrames" ) ) );
+    SW_EXPECT_EQUAL( 0u, static_cast<uint32>( test::ReflectedFieldRead::read<uint16>( *pPaired, PairedAnimationStateTestUtil::kStartRetryField ) ) );
     manager.endPlay();
 }
 
@@ -249,6 +251,22 @@ SW_TEST_CASE( PairedAnimationSessionTest, AnimatorClipNamesAreSetNamesOnly )
     SW_EXPECT_TRUE( pAnimator->findClip( hashed_string( "preview" ) ) != nullptr );
     test::PairedAnimationTestRig::useAnimationSet( *pAnimator );
     SW_EXPECT_TRUE( pAnimator->preloadClip( hashed_string( "victim" ) ) );
+}
+
+/** @brief [PairedAnimationSessionTest] 같은 이름에 클립 파일을 다시 걸면 클립 주소를 키로 하는 트랙 → 본 표를 버린다 */
+SW_TEST_CASE( PairedAnimationSessionTest, ReplacingAClipFileDropsTheTrackMaps )
+{
+    using TrackMap = unordered_map<const AnimationClip*, vector<optional<uint32>>>;
+    test::ScopedScratchDomain domain;
+    (void)test::PairedAnimationTestRig::writeAssets( domain );
+    GameObjectManager          manager;
+    SkeletalAnimatorComponent* pAnimator = manager.createGameObject( hashed_string( "Body" ) )->addComponent<SkeletalAnimatorComponent>();
+    SW_REQUIRE_NOT_NULL( pAnimator );
+    SW_REQUIRE_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/attacker.animclip" ) ) );
+    TrackMap& mapTrackToBone = test::ReflectedFieldRead::edit<TrackMap>( *pAnimator, PairedAnimationStateTestUtil::kTrackMapField );
+    mapTrackToBone[pAnimator->findClip( hashed_string( "preview" ) )] = {};
+    SW_REQUIRE_TRUE( pAnimator->preloadClipFile( hashed_string( "preview" ), test::ScopedScratchDomain::makeID( "paired/victim.animclip" ) ) );
+    SW_EXPECT_TRUE( mapTrackToBone.empty() );
 }
 
 SW_TEST_FILE_END()

@@ -450,7 +450,7 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
     AppearanceGeometry scattered;
     for ( uint32 index = 0; index < 12u; ++index )
     {
-        addPoint( scattered, -0.008f + 0.0014f * static_cast<float32>( index ), 0.003f * static_cast<float32>( index % 3u ) - 0.0028f, 0.013f + 0.002f * static_cast<float32>( index % 5u ) );
+        addPoint( scattered, -0.008f + 0.0014f * static_cast<float32>( index ), 0.003f * static_cast<float32>( index % 3u ) - 0.0025f, 0.013f + 0.002f * static_cast<float32>( index % 5u ) );
     }
     for ( uint32 index = 0; index < 8u; ++index )
     {
@@ -463,8 +463,8 @@ SW_TEST_CASE( FitOperatorTest, ShrinkSurfaceSpreadMatchesExhaustiveNearest )
 
     // 동률: 셋째 정점은 두 제약 정점에서 정확히 같은 거리다(좌표가 2 의 거듭제곱 합이라 오차가 없다)
     AppearanceGeometry tie;
+    addPoint( tie, 0.0078125f, 0.001953125f, 0.015625f ); // 정렬 훑기는 z 가 큰 정점 1 을 먼저 본다
     addPoint( tie, 0.0078125f, 0.001953125f, 0.03125f );
-    addPoint( tie, 0.0078125f, 0.001953125f, 0.015625f );
     addPoint( tie, 0.015625f, 0.001953125f, 0.0234375f );
     expectSpread( tie, 2u );
 }
