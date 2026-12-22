@@ -150,4 +150,55 @@ SW_TEST_CASE( EditorGizmoDragTrackerTest, GroupDragIsOneUndoStep )
     SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
 }
 
+/**
+ * @brief [EditorGizmoDragTrackerTest] 선택 · 구조 · 트랜스폼이 그대로인 프레임은 대상을 다시 모으지 않고, 하나라도 바뀌면 다시 모은다
+ * @details 지난 상태에 심은 표시 값이 남아 있으면 다시 모으지 않은 것이다.
+ */
+SW_TEST_CASE( EditorGizmoDragTrackerTest, GatherRebuildsTargetsOnlyAfterAChange )
+{
+    SW_REQUIRE_NOT_NULL( sw::editor::findEditorScope() );
+    sw::SceneSubsystem* pSceneManager = sw::editor::findSubsystem<sw::SceneSubsystem>();
+    SW_REQUIRE_NOT_NULL( pSceneManager );
+    sw::Scene* pScene = pSceneManager->createPreviewScene( "GizmoGatherPreview" );
+    SW_REQUIRE_NOT_NULL( pScene );
+    sw::GameObjectManager& manager = *pScene->getObjectManager();
+
+    sw::GameObject* pFirst  = manager.createGameObject( sw::hashed_string( "GizmoGatherFirst" ) );
+    sw::GameObject* pSecond = manager.createGameObject( sw::hashed_string( "GizmoGatherSecond" ) );
+    SW_REQUIRE_NOT_NULL( pFirst );
+    SW_REQUIRE_NOT_NULL( pSecond );
+    sw::SceneComponent* pFirstScene = pFirst->addComponent<sw::SceneComponent>();
+    SW_REQUIRE_NOT_NULL( pFirstScene );
+    (void)pSecond->addComponent<sw::SceneComponent>();
+
+    sw::CommandStack stack{
+        sw::UndoBufferLimit{ 128u, 1ull << 20 }
+    };
+    {
+        sw::editor::EditorSelectionSubsystem selection;
+        selection.linkPreviewScope( *pScene, stack );
+        selection.selectObjects( { pFirst, pSecond } );
+        manager.flushSceneTransforms();
+
+        sw::editor::EditorGizmoViewState state;
+        sw::editor::EditorGizmoViewModel::gather( selection, state );
+        SW_REQUIRE_EQUAL( size_t{ 2 }, state._listTarget.size() );
+
+        const sw::float3 kSentinel{ 100.0f, 0.0f, 0.0f };
+        state._center = kSentinel;
+        sw::editor::EditorGizmoViewModel::gather( selection, state );
+        SW_EXPECT_EQUAL( 100.0f, state._center._x );
+
+        pFirstScene->setLocalPosition( sw::float3{ 4.0f, 0.0f, 0.0f } );
+        manager.flushSceneTransforms();
+        sw::editor::EditorGizmoViewModel::gather( selection, state );
+        SW_EXPECT_EQUAL( 2.0f, state._center._x );
+
+        selection.selectObject( pSecond );
+        sw::editor::EditorGizmoViewModel::gather( selection, state );
+        SW_EXPECT_EQUAL( size_t{ 1 }, state._listTarget.size() );
+    }
+    SW_EXPECT_TRUE( pSceneManager->destroyPreviewScene( pScene ) );
+}
+
 SW_TEST_FILE_END()

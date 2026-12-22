@@ -5,7 +5,9 @@
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
+#include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
+#include "Core/Math/MathUtil.h"
 
 namespace sw
 {
@@ -29,8 +31,6 @@ namespace sw::editor
             bool _bMixed{ false };
         };
 
-        /** @brief 활성 칸의 값을 읽습니다. 자기 비트(`GameObject::isActiveSelf`)를 봅니다 — 꺼진 부모 아래의 자식은 켜져 있습니다(단일 선택의 칸과 같다). */
-        static ActiveState computeActiveState( const vector<GameObject*>& listObject );
         /** @brief 모든 오브젝트의 활성 비트를 @p bActive 로 바꿉니다. 바뀐 오브젝트들을 되돌리기 한 번으로 묶고, 이미 그 값인 오브젝트는 기록하지 않습니다. */
         static void applyActive( const vector<GameObject*>& listObject, bool bActive );
         /**
@@ -38,7 +38,59 @@ namespace sw::editor
          * @details 공통 타입의 두 번째 컴포넌트는 세지 않는다 — "모든 오브젝트에 있지 않은 컴포넌트" 를 보이는 수라서, 같은 타입이 둘이어도 그 타입은 모두에게 있다.
          */
         static size_t countUnsharedComponents( const GameObject& primary, const vector<EditorMultiEditGroup>& listCommon );
-        /** @brief 프로퍼티 @p prop 의 값이 @p listComponent 사이에서 다르면 true 입니다. */
-        static bool hasMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent );
+    };
+
+    /**
+     * @brief 값 N 개가 첫 값(0 번)과 모두 같은지를 여러 gather 에 나눠 알아냅니다. 처음 한 번은 전부 견주고, 그 뒤 `step` 하나의 비용은 N 과 무관합니다.
+     * @details 값 변경을 알리는 통로가 하나가 아니라(콘솔 · 플레이 · 직접 쓰기) 무효화만으로는 못 지킨다. 그래서 혼합이면 달랐던 값 하나만 다시 보고
+     *          (같아졌으면 전부 다시), 모두 같았으면 `kValuesPerStep` 개씩 돌며 본다. 상용 엔진(언리얼 디테일 · 유니티 인스펙터)은 매번 전부 견준다.
+     *          shortcut: 알림 없이 바뀐 값의 혼합 표시는 N / kValuesPerStep gather 까지 늦다. 값 변경 세대가 생기면 그것으로 `reset` 한다.
+     */
+    struct InspectorMixedScan
+    {
+        static constexpr uint32 kValuesPerStep = 64;
+
+        uint32 _cursor{ 1 };
+        uint32 _differIndex{ 0 }; ///< 0 번과 달랐던 값의 번호. 0 이면 혼합이 아니다
+        bool   _bScannedAll{ false };
+
+        /** @brief 다음 `step` 이 전부 다시 견줍니다(대상이 바뀌었을 때). */
+        void reset() { *this = InspectorMixedScan{}; }
+
+        /**
+         * @brief 활성 칸의 값을 읽습니다. 자기 비트(`GameObject::isActiveSelf`)를 봅니다 — 꺼진 부모 아래의 자식은 켜져 있습니다(단일 선택의 칸과 같다).
+         *        이 객체는 같은 목록에 다시 씁니다.
+         */
+        InspectorMultiSelection::ActiveState updateActiveState( const vector<GameObject*>& listObject );
+        /** @brief 프로퍼티 @p prop 의 값이 @p listComponent 사이에서 다르면 true 입니다. 이 객체는 같은 목록 · 프로퍼티에 다시 씁니다. */
+        bool updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent );
+
+        /** @brief @p isDifferent( index ) 는 index 번 값이 0 번과 다르면 true 입니다. 값 @p count 개 가운데 다른 것이 있다고 알고 있으면 true 입니다. */
+        template <typename Predicate>
+        bool step( uint32 count, Predicate&& isDifferent )
+        {
+            if ( _differIndex != 0 )
+            {
+                if ( _differIndex < count && isDifferent( _differIndex ) )
+                    return true;
+                reset(); // 달랐던 값이 같아졌다 — 다른 값이 더 있는지 지금 전부 본다
+            }
+            if ( count < 2 )
+                return false;
+            const uint32 budget = _bScannedAll ? MathUtil::min( kValuesPerStep, count - 1 ) : count - 1;
+            for ( uint32 compared = 0; compared < budget; ++compared )
+            {
+                if ( _cursor >= count )
+                    _cursor = 1;
+                if ( isDifferent( _cursor ) )
+                {
+                    _differIndex = _cursor;
+                    return true;
+                }
+                ++_cursor;
+            }
+            _bScannedAll = true;
+            return false;
+        }
     };
 } // namespace sw::editor

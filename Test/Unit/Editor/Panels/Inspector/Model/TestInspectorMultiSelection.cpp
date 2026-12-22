@@ -32,6 +32,13 @@ namespace
                 pObject->setActive( bActive );
             return pObject;
         }
+
+        /** @brief 처음 본 목록의 활성 칸입니다. */
+        static sw::editor::InspectorMultiSelection::ActiveState readFreshActiveState( const sw::vector<sw::GameObject*>& listObject )
+        {
+            sw::editor::InspectorMixedScan scan;
+            return scan.updateActiveState( listObject );
+        }
     };
 } // namespace
 
@@ -51,19 +58,19 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ActiveStateFollowsPrimaryAndMarksMixe
     SW_REQUIRE_NOT_NULL( pOnOther );
     SW_REQUIRE_NOT_NULL( pOff );
 
-    const Multi::ActiveState same = Multi::computeActiveState( { pOn, pOnOther } );
+    const Multi::ActiveState same = Internal::readFreshActiveState( { pOn, pOnOther } );
     SW_EXPECT_TRUE( same._bActive );
     SW_EXPECT_FALSE( same._bMixed );
 
-    const Multi::ActiveState mixedOn = Multi::computeActiveState( { pOn, pOnOther, pOff } );
+    const Multi::ActiveState mixedOn = Internal::readFreshActiveState( { pOn, pOnOther, pOff } );
     SW_EXPECT_TRUE( mixedOn._bActive );
     SW_EXPECT_TRUE( mixedOn._bMixed );
 
-    const Multi::ActiveState mixedOff = Multi::computeActiveState( { pOff, pOn } );
+    const Multi::ActiveState mixedOff = Internal::readFreshActiveState( { pOff, pOn } );
     SW_EXPECT_FALSE( mixedOff._bActive );
     SW_EXPECT_TRUE( mixedOff._bMixed );
 
-    const Multi::ActiveState empty = Multi::computeActiveState( {} );
+    const Multi::ActiveState empty = Internal::readFreshActiveState( {} );
     SW_EXPECT_FALSE( empty._bActive );
     SW_EXPECT_FALSE( empty._bMixed );
 }
@@ -88,7 +95,7 @@ SW_TEST_CASE( InspectorMultiSelectionTest, ActiveStateReadsTheSelfBitNotTheHiera
     SW_REQUIRE_TRUE( pChild->attachToParent( pParent ) );
     SW_REQUIRE_FALSE( pChild->isActiveInHierarchy() );
 
-    const Multi::ActiveState state = Multi::computeActiveState( { pChild, pOther } );
+    const Multi::ActiveState state = Internal::readFreshActiveState( { pChild, pOther } );
     SW_EXPECT_TRUE( state._bActive );
     SW_EXPECT_FALSE( state._bMixed );
 }
@@ -190,7 +197,6 @@ SW_TEST_CASE( InspectorMultiSelectionTest, UnsharedCountIgnoresSecondComponentOf
 SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProperty )
 {
     using Internal = InspectorMultiSelectionTestInternal;
-    using Multi    = sw::editor::InspectorMultiSelection;
 
     const sw::TypeInfo* pType = sw::CameraComponent::StaticType();
     SW_REQUIRE_NOT_NULL( pType );
@@ -208,10 +214,43 @@ SW_TEST_CASE( InspectorMultiSelectionTest, MixedValuesCompareTheComponentsProper
     SW_REQUIRE_NOT_NULL( pSecondCamera );
 
     const sw::vector<sw::Component*> listComponent{ pFirstCamera, pSecondCamera };
-    SW_EXPECT_FALSE( Multi::hasMixedValues( *pPriority, listComponent ) );
+    sw::editor::InspectorMixedScan scan;
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent ) );
     pSecondCamera->setPriority( pFirstCamera->getPriority() + 1 );
-    SW_EXPECT_TRUE( Multi::hasMixedValues( *pPriority, listComponent ) );
-    SW_EXPECT_FALSE( Multi::hasMixedValues( *pPriority, { pFirstCamera } ) );
+    SW_EXPECT_TRUE( scan.updateMixedValues( *pPriority, listComponent ) );
+    pSecondCamera->setPriority( pFirstCamera->getPriority() );
+    SW_EXPECT_FALSE( scan.updateMixedValues( *pPriority, listComponent ) );
+    sw::editor::InspectorMixedScan single;
+    SW_EXPECT_FALSE( single.updateMixedValues( *pPriority, { pFirstCamera } ) );
+}
+
+/**
+ * @brief [InspectorMultiSelectionTest] 판정을 이어 가는 혼합 값 — 알림 없이 바뀐 값은 돌아가며 보는 한 바퀴 안에 드러나고, 되돌리면 곧바로 풀린다
+ */
+SW_TEST_CASE( InspectorMultiSelectionTest, MixedScanFindsALaterChangeWithinOneRound )
+{
+    constexpr uint32  kCount = sw::editor::InspectorMixedScan::kValuesPerStep * 4;
+    sw::vector<int32> listValue( kCount, 0 );
+    const auto        isDifferent = [&listValue]( uint32 index )
+    { return listValue[index] != listValue[0]; };
+
+    sw::editor::InspectorMixedScan scan;
+    SW_EXPECT_FALSE( scan.step( kCount, isDifferent ) );
+
+    listValue[kCount - 1] = 1;
+    bool bMixed{ false };
+    for ( uint32 stepIndex = 0; stepIndex < 4 && bMixed == false; ++stepIndex )
+    {
+        bMixed = scan.step( kCount, isDifferent );
+    }
+    SW_EXPECT_TRUE( bMixed );
+
+    // 달랐던 값이 같아져도 다른 값이 남아 있으면 혼합이다
+    listValue[1]          = 1;
+    listValue[kCount - 1] = 0;
+    SW_EXPECT_TRUE( scan.step( kCount, isDifferent ) );
+    listValue[1] = 0;
+    SW_EXPECT_FALSE( scan.step( kCount, isDifferent ) );
 }
 
 SW_TEST_FILE_END()

@@ -68,6 +68,11 @@ namespace sw::editor
         void selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode = SelectionMode::Replace );
         /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(계층 · 프리팹 행 그리기). */
         bool hasObject( const GameObject* pObject ) const;
+        /**
+         * @brief 선택 차례 · 씬 구조 세대 · 트랜스폼 세대를 접은 값입니다. 같으면 선택한 대상과 그 월드 행렬이 그대로입니다. 씬이 없으면 0 이고 견주지 않습니다.
+         * @details 선택 전체의 월드 행렬 · 상자를 모으는 뷰포트(기즈모 · 선택 상자)가 안 바뀐 프레임을 건너뛰는 열쇠다. 숨김 · 메시 도착은 담지 않는다.
+         */
+        uint64 makeSceneDigest() const;
         /** @brief 처음 선택한 오브젝트입니다. 선택이 없거나 사라졌으면 nullptr 입니다. */
         GameObject* getPrimaryObject() const;
         uint64      getPrimaryObjectID() const;
@@ -100,6 +105,30 @@ namespace sw::editor
                     return pObject;
             }
             return nullptr;
+        }
+        /** @brief 붙은 컴포넌트만 보고 답하는 거르기입니다. 함수 포인터라 잡는 값이 없고, 답이 오브젝트 구조로만 바뀌어야 한다. */
+        using StructureFilter = bool ( * )( const GameObject& );
+        /**
+         * @brief @p hasParts 를 지나는 선택 가운데 선택한 순서로 처음 @p isMatch 가 true 인 오브젝트입니다. 없으면 nullptr 입니다.
+         * @details 컴포넌트로 대상을 찾는 창이 프레임마다 부른다. 지나는 핸들(하나도 없다는 답 포함)은 선택 차례와 구조 세대가 같으면 지난 것이라
+         *          선택 전체를 다시 훑지 않는다. 실행 중 바뀌는 값은 @p isMatch 에서 본다. @p isMatch 는 이 함수를 다시 부르지 않는다.
+         */
+        template <typename Predicate>
+        GameObject* findSelectedCandidate( StructureFilter hasParts, Predicate&& isMatch ) const
+        {
+            for ( const GameObjectHandle handle : updateCandidates( hasParts ) )
+            {
+                GameObject* pObject = findObject( handle );
+                if ( pObject != nullptr && isMatch( *pObject ) )
+                    return pObject;
+            }
+            return nullptr;
+        }
+        /** @brief @p hasParts 를 지나는 선택 가운데 선택한 순서로 처음 것입니다. 없으면 nullptr 입니다. */
+        GameObject* findSelectedCandidate( StructureFilter hasParts ) const
+        {
+            // 돌려주기 직전에 한 번 더 거른다. 틱 중에 뗀 컴포넌트는 해체될 때까지 구조 세대가 오르지 않는다.
+            return findSelectedCandidate( hasParts, hasParts );
         }
         /**
          * @brief @p listObject 에서 조상이 함께 든 오브젝트와 nullptr 를 뺀 목록을 원래 순서로 반환합니다. `getTopLevelObjects` 와 같은 거르기이며,
@@ -151,7 +180,18 @@ namespace sw::editor
         GameObject* findObject( GameObjectHandle handle ) const;
 
     private:
+        /** @brief 거르기 하나의 지난 답입니다. */
+        struct Candidates
+        {
+            StructureFilter          _hasParts{ nullptr };
+            uint64                   _revision{ 0 };
+            uint64                   _structureGeneration{ 0 }; ///< 0 이면 답이 없다
+            vector<GameObjectHandle> _listHandle{};
+        };
+
         void notifyChanged();
+        /** @brief @p hasParts 를 지나는 선택 핸들입니다. 선택 차례나 구조 세대가 바뀌었으면 다시 거릅니다. */
+        const vector<GameObjectHandle>& updateCandidates( StructureFilter hasParts ) const;
 
     private:
         UniqueList<GameObjectHandle>     _selectedObject; ///< 선택한 순서(주 선택은 맨 앞). 포함 확인은 상수 시간이다(언리얼은 오브젝트 선택 플래그)
@@ -167,5 +207,6 @@ namespace sw::editor
         mutable uint64                   _topLevelRevision{ 0 };            ///< `_listTopLevel` 을 거른 선택 차례
         mutable uint64                   _topLevelStructureGeneration{ 0 }; ///< 그때의 오브젝트 구조 세대. 0 이면 거른 것이 없다
         mutable vector<GameObjectHandle> _listTopLevel;                     ///< `getTopLevelObjects` 의 지난 답
+        mutable vector<Candidates>       _listCandidates;                   ///< `findSelectedCandidate` 의 거르기마다 지난 답
     };
 } // namespace sw::editor

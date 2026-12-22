@@ -33,6 +33,8 @@ namespace sw::editor
     struct EditorGizmoViewState
     {
         vector<EditorGizmoTarget> _listTarget;                             ///< 선택의 최상위 집합 가운데 씬 컴포넌트가 있는 것(자식은 부모를 따라 움직인다 — 유니티 `SelectionMode.TopLevel`)
+        float3                    _center{};                               ///< 대상 위치의 무게중심(그룹 기즈모 자리)
+        uint64                    _sceneDigest{ 0 };                       ///< `_listTarget` 을 모은 때의 `EditorSelectionSubsystem::makeSceneDigest`
         GizmoOperation            _operation{ GizmoOperation::Translate }; ///< 워크스페이스 조작
         bool                      _bLocalSpace{ false };
         bool                      _bEditsAllowed{ false };
@@ -94,7 +96,7 @@ namespace sw::editor
         EditorGizmoViewModel( const EditorGizmoViewModel& )            = delete;
         EditorGizmoViewModel& operator=( const EditorGizmoViewModel& ) = delete;
 
-        /** @brief @p selection 의 기즈모 대상 · 조작 설정 · 편집 허용을 @p outState 에 모읍니다. 부르는 쪽이 먼저 씬 변환을 이번 프레임 값으로 맞춘다(`flushSceneTransforms`). */
+        /** @brief @p selection 의 기즈모 대상 · 조작 설정 · 편집 허용을 @p outState 에 모읍니다. 선택 · 구조 · 트랜스폼이 그대로면 지난 대상을 둡니다. 부르는 쪽이 먼저 씬 변환을 이번 프레임 값으로 맞춘다(`flushSceneTransforms`). */
         static void gather( const EditorSelectionSubsystem& selection, EditorGizmoViewState& outState );
         /**
          * @brief 기즈모가 보낸 명령들을 차례로 적용합니다. 지난 명령의 선택과 다른 @p selection 이면 앞 드래그를 그 선택의 범위에 먼저 정리한다.

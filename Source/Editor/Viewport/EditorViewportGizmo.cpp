@@ -57,18 +57,6 @@ namespace sw::editor
                 return setup;
             }
 
-            /** @brief 대상들의 무게중심입니다. */
-            static float3 computeCentroid( const vector<EditorGizmoTarget>& listTarget )
-            {
-                float3 center{};
-                for ( const EditorGizmoTarget& target : listTarget )
-                {
-                    center = center + target._world.getTranslation();
-                }
-                const float32 invCount = 1.0f / static_cast<float32>( listTarget.size() );
-                return float3{ center._x * invCount, center._y * invCount, center._z * invCount };
-            }
-
             static bool wasGizmoPressed() { return ImGuizmo::IsOver() && EditorInputGUI::getPointerState().wasPressed( EditorMouseButton::Left ); }
         };
     } // namespace
@@ -105,7 +93,7 @@ namespace sw::editor
         _lastDrawFrame   = ImGui::GetFrameCount();
         _lastObjectCount = static_cast<uint32>( state._listTarget.size() );
         if ( pCenterMark != nullptr && EditorAutomationMarks::isEnabled() )
-            recordCenterMark( pCenterMark, state._listTarget, pView, pProj, canvasPosition, canvasSize );
+            recordCenterMark( pCenterMark, state._center, pView, pProj, canvasPosition, canvasSize );
         ImGuizmo::SetDrawlist();
         ImGuizmo::SetRect( canvasPosition._x, canvasPosition._y, canvasSize._x, canvasSize._y );
         // beginFrame 이 프레임마다 끈다. 캔버스가 이번 프레임에 그려졌고 편집이 허용될 때(위에서 걸렀다)만 켠다. 꺼 둔 상태이면 그리기만 하고 조작을 받지 않는다.
@@ -146,7 +134,7 @@ namespace sw::editor
         if ( _tracker.isTracking() == false )
         {
             float4x4 groupWorld{};
-            groupWorld.setTranslation( EditorViewportGizmoInternal::computeCentroid( state._listTarget ) );
+            groupWorld.setTranslation( state._center );
             EditorViewportProjection::storeGizmoMatrix( _arrGroupMatrix, groupWorld );
             if ( EditorViewportGizmoInternal::wasGizmoPressed() )
             {
@@ -182,11 +170,10 @@ namespace sw::editor
         _listDragTarget.clear();
     }
 
-    void EditorViewportGizmo::recordCenterMark( const utf8* pMark, const vector<EditorGizmoTarget>& listTarget, const float32* pView, const float32* pProj, const float2& canvasPosition,
+    void EditorViewportGizmo::recordCenterMark( const utf8* pMark, const float3& center, const float32* pView, const float32* pProj, const float2& canvasPosition,
                                                 const float2& canvasSize )
     {
-        const float3 center = EditorViewportGizmoInternal::computeCentroid( listTarget );
-        float4x4     viewProjection{};
+        float4x4 viewProjection{};
         EditorViewportProjection::loadViewProjection( pView, pProj, viewProjection );
         ImVec2 screen{};
         if ( EditorViewportProjectionUtil::projectPoint( viewProjection, center, canvasPosition, canvasSize, screen ) == false )
