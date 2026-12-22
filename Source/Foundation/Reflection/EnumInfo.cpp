@@ -22,6 +22,7 @@ namespace sw
         : _mapNameToValue{}
         , _mapValueToName{}
         , _mapRedirectNameToValue{}
+        , _mapNameHashToValue{}
         , _pEditor{ nullptr }
         , _name{}
         , _fullyQualifiedName{}
@@ -54,16 +55,20 @@ namespace sw
         listName.reserve( desc._listEntry.size() );
         info._mapNameToValue.reserve( desc._listEntry.size() );
         info._mapValueToName.reserve( desc._listEntry.size() );
+        info._mapNameHashToValue.reserve( desc._listEntry.size() + desc._listRedirect.size() );
         for ( const NamedValue<int64>& entry : desc._listEntry )
         {
             const hashed_string name{ entry._pName };
             listName.push_back( name );
             info._mapNameToValue.try_emplace( name, entry._value );
             info._mapValueToName.try_emplace( entry._value, name );
+            info._mapNameHashToValue.try_emplace( name.getHash(), entry._value );
         }
         for ( const NamedValue<int64>& redirect : desc._listRedirect )
         {
-            info._mapRedirectNameToValue.try_emplace( hashed_string( redirect._pName ), redirect._value );
+            const hashed_string name{ redirect._pName };
+            info._mapRedirectNameToValue.try_emplace( name, redirect._value );
+            info._mapNameHashToValue.try_emplace( name.getHash(), redirect._value );
         }
 
         // 표식은 이름으로 받는다. 인덱스 목록에서 빼는 것도 그 열거자 하나다(같은 값의 다른 이름은 빼지 않는다).

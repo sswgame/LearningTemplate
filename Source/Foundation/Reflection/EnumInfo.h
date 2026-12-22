@@ -29,10 +29,12 @@ namespace sw
         /**
          * @brief 옛 열거자 이름에서 지금 값으로 가는 리다이렉트 표입니다. 이름 변경(`ENUM( ValueAlias = "Old:New" )`)과 지운 열거자의 대체
          *        (`ENUM( Removed = "Old:Replacement" )`)를 생성기가 채웁니다.
-         * @details 읽기(바이너리 이름 해시, 텍스트 이름)는 지금 이름에서 찾지 못했을 때만 이 표를 봅니다. 쓰기는 이 이름을 쓰지 않습니다.
+         * @details 텍스트 이름 읽기는 지금 이름에서 찾지 못했을 때만 이 표를 봅니다(바이너리 이름 해시는 `_mapNameHashToValue`). 쓰기는 이 이름을 쓰지 않습니다.
          *          선언이 없는 옛 이름은 여기 없으므로 읽기가 실패합니다(조용히 기본값으로 읽지 않습니다).
          */
         unordered_map<hashed_string, int64> _mapRedirectNameToValue;
+        /** @brief 위 두 이름 표를 이름 해시로 여는 표입니다(바이너리 읽기). `createFromDesc` 가 지금 이름을 먼저 넣어 같은 해시의 옛 이름을 이깁니다. */
+        unordered_map<uint32, int64> _mapNameHashToValue;
         /** @brief 에디터 메타데이터(`PropertyEditorMetadata.h` — 커스텀 메타)입니다. 열거형을 등록할 때 `TypeRegistry` 가 붙이고, 없으면(배포 · 적은 것 없음) nullptr 입니다. */
         const EnumEditorMetadata* _pEditor;
         hashed_string             _name;
@@ -237,7 +239,7 @@ namespace sw
         }
 
         /**
-         * @brief 이름 해시로 열거자 값을 찾습니다. 지금 이름에 없으면 리다이렉트 표(`_mapRedirectNameToValue`)를 한 번 봅니다.
+         * @brief 이름 해시로 열거자 값을 찾습니다. 지금 이름의 해시가 옛 이름(리다이렉트)의 해시보다 먼저입니다.
          * @details 바이너리는 열거자를 이 해시로 저장한다. 값이 아니라 이름이 열거자의 정체성이기 때문이다.
          *          표식 값(`Invalid`, `Count`)도 받으며, 이 규칙은 `tryParseText` 와 같다. 필드에 들어 있는 값을 적힌 그대로 읽는다.
          *          이름 해시는 대소문자를 구분하지 않는다(`hashed_string` 이 그렇다). 바이너리는 엔진이 쓴 해시라 철자가 갈릴 일이 없고, 텍스트 읽기는 철자 그대로 견준다.
@@ -245,9 +247,11 @@ namespace sw
          */
         [[nodiscard]] bool findValueByNameHash( uint32 nameHash, int64& outValue ) const
         {
-            if ( findInMapByNameHash( _mapNameToValue, nameHash, outValue ) )
-                return true;
-            return findInMapByNameHash( _mapRedirectNameToValue, nameHash, outValue );
+            const auto foundIt = _mapNameHashToValue.find( nameHash );
+            if ( foundIt == _mapNameHashToValue.end() )
+                return false;
+            outValue = foundIt->second;
+            return true;
         }
 
         /** @brief 값에 해당하는 열거자 이름 글입니다(열거자 `None` 은 "None"). Invalid 나 Count 센티널이거나 이름이 없으면 nullptr 입니다. */
@@ -362,20 +366,6 @@ namespace sw
         {
             const uint64 bits = static_cast<uint64>( value );
             return bits != 0 && ( bits & ( bits - 1 ) ) == 0;
-        }
-
-        /** @brief 이름 → 값 표 하나에서 이름 해시로 찾습니다. */
-        [[nodiscard]] static bool findInMapByNameHash( const unordered_map<hashed_string, int64>& mapNameToValue, uint32 nameHash, int64& outValue )
-        {
-            for ( const auto& [nameKey, enumValue] : mapNameToValue )
-            {
-                if ( nameKey.getHash() == nameHash )
-                {
-                    outValue = enumValue;
-                    return true;
-                }
-            }
-            return false;
         }
 
         /**

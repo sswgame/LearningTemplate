@@ -297,7 +297,7 @@
     "Source/Foundation/Network/Security/NetPacketSealer.h": {"try-out": 3},
     "Source/Foundation/Network/Transport/LinuxKernel/EpollStreamTransport.cpp": {"try-out": 1},
     "Source/Foundation/Network/Transport/PlatformSocketUtil.h": {"try-out": 1},
-    "Source/Foundation/Reflection/EnumInfo.h": {"try-out": 4},
+    "Source/Foundation/Reflection/EnumInfo.h": {"try-out": 3},
     "Source/Foundation/Reflection/ReflectPropertyVisitor.h": {"mutable-query": 1},
     "Source/Game/Framework/Client/View/GameModeViewComponent.h": {"try-out": 1},
     "Source/Game/Framework/Kits/Feature/Content/ModSupport/ModResolver.h": {"try-out": 1},
