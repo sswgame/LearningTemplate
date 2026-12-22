@@ -129,6 +129,9 @@ namespace sw
         /** @brief 엔트리를 락 없이 O(1) 로 찾습니다. 없는 인덱스면 nullptr 입니다. */
         const Entry* findEntry( uint32 entryIndex ) const noexcept;
 
+        /** @brief 이름 해시 @p hash 가 드는 샤드입니다. 넣는 쪽과 찾는 쪽이 같은 규칙으로 고른다. */
+        Shard& getShard( uint32 hash ) noexcept { return _arrShard[( hash ^ ( hash >> 16 ) ) % hashed_string::kNumShards]; }
+
     private:
         /** @brief PredefinedNameType.xxx 의 이름들을 intern 합니다. */
         void createPredefinedNameTypes();

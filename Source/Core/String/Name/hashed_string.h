@@ -269,6 +269,9 @@ namespace sw
          */
         static InternedIndex internInStorage( HashedStringPoolStorage& storage, const value_type* pStr, size_type length, hash_type hash ) noexcept;
 
+        /** @brief 이미 든 철자 엔트리 @p displayIndex 의 두 인덱스입니다. */
+        static InternedIndex makeFoundIndex( const HashedStringPoolStorage& storage, uint32 displayIndex ) noexcept;
+
     private:
         uint32 _comparisonIndex; ///< 대소문자를 무시한 이름의 엔트리(같음 비교, 해시, 미리 정의된 이름에 쓴다).
         uint32 _displayIndex;    ///< 적은 철자의 엔트리(`c_str()` 과 `size()` 에 쓴다).

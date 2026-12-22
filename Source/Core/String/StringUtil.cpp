@@ -71,6 +71,20 @@ namespace sw
                 }
             }
 
+            /** @brief @p position 부터 8 바이트가 모두 ASCII 인 덩어리를 건너뛴 위치입니다(64 비트 SWAR, 한 번에 8 글자). */
+            static size_t skipASCIIBlocks( const uint8* pData, size_t position, const size_t length ) noexcept
+            {
+                while ( position + 8 <= length )
+                {
+                    uint64 chunk{ 0 };
+                    Memory::copy( &chunk, pData + position, 8 );
+                    if ( ( chunk & 0x8080808080808080ULL ) != 0 )
+                        break;
+                    position += 8;
+                }
+                return position;
+            }
+
             /**
              * @brief 바이트 배열이 UTF-8 인코딩 규칙을 지키는지 검증합니다.
              * @details
@@ -83,40 +97,13 @@ namespace sw
              */
             static bool isValidUTF8( const uint8* pData, const size_t length ) noexcept
             {
-                size_t position{ 0 };
-
-                // 8바이트 단위 SWAR 로 ASCII 인지 빠르게 검사한다(한 번에 8글자)
-                while ( position + 8 <= length )
-                {
-                    uint64 chunk{ 0 };
-                    Memory::copy( &chunk, pData + position, 8 );
-                    if ( ( chunk & 0x8080808080808080ULL ) == 0 )
-                    {
-                        position += 8;
-                        continue;
-                    }
-                    break;
-                }
-
+                size_t position = skipASCIIBlocks( pData, 0, length );
                 while ( position < length )
                 {
-                    const uint8 byte0 = pData[position];
-                    // 1바이트 ASCII 문자(0x00 ~ 0x7F)
-                    if ( ( byte0 & 0x80 ) == 0 )
+                    // 1바이트 ASCII 문자(0x00 ~ 0x7F) 뒤에는 다시 8바이트 빠른 검사를 시도한다
+                    if ( ( pData[position] & 0x80 ) == 0 )
                     {
-                        ++position;
-                        // 다시 8바이트 SWAR 빠른 검사를 시도한다
-                        while ( position + 8 <= length )
-                        {
-                            uint64 chunk{ 0 };
-                            Memory::copy( &chunk, pData + position, 8 );
-                            if ( ( chunk & 0x8080808080808080ULL ) == 0 )
-                            {
-                                position += 8;
-                                continue;
-                            }
-                            break;
-                        }
+                        position = skipASCIIBlocks( pData, position + 1, length );
                         continue;
                     }
 
@@ -745,30 +732,12 @@ namespace sw
 
     bool StringUtil::startsWith( string_view str, string_view prefix, TextCase textCase ) noexcept
     {
-        if ( prefix.empty() )
-            return true;
-        if ( str.size() < prefix.size() )
-            return false;
-        if ( textCase == TextCase::IgnoreCase )
-        {
-            const string_view head = str.substr( 0, prefix.size() );
-            return equals( head, prefix, TextCase::IgnoreCase );
-        }
-        return str.compare( 0, prefix.size(), prefix ) == 0;
+        return str.size() >= prefix.size() && equals( str.substr( 0, prefix.size() ), prefix, textCase );
     }
 
     bool StringUtil::endsWith( string_view str, string_view suffix, TextCase textCase ) noexcept
     {
-        if ( suffix.empty() )
-            return true;
-        if ( str.size() < suffix.size() )
-            return false;
-        if ( textCase == TextCase::IgnoreCase )
-        {
-            const string_view tail = str.substr( str.size() - suffix.size() );
-            return equals( tail, suffix, TextCase::IgnoreCase );
-        }
-        return str.compare( str.size() - suffix.size(), suffix.size(), suffix ) == 0;
+        return str.size() >= suffix.size() && equals( str.substr( str.size() - suffix.size() ), suffix, textCase );
     }
 
     bool StringUtil::contains( string_view str, string_view sub, TextCase textCase ) noexcept
@@ -1243,9 +1212,8 @@ namespace sw
                 return false;
             value = value * 16 + digit;
         }
-        constexpr uint32 kMaxCodepoint = 0x10FFFFu;
-        const bool       bSurrogate    = 0xD800u <= value && value <= 0xDFFFu;
-        if ( value > kMaxCodepoint || bSurrogate )
+        const bool bSurrogate = StringUtilInternal::kSurrogateBegin <= value && value <= StringUtilInternal::kSurrogateEnd;
+        if ( value > StringUtilInternal::kMaxUnicodeCodepoint || bSurrogate )
             return false;
         outCodepoint = value;
         return true;

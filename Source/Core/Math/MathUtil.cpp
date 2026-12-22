@@ -67,10 +67,10 @@ namespace sw
             static constexpr uint32 kFloatMantissaMask = ( 1u << kFloatMantissaBits ) - 1u;
             static constexpr uint32 kFloatHiddenBit    = 1u << kFloatMantissaBits;
             static constexpr int32  kFloatIntegerBias  = 127 + kFloatMantissaBits;
-            /** @brief 축약 결과(아래 96 비트)에서 사분면 2 비트를 뺀 맨 윗 단어의 소수 부분입니다. */
             /** @brief 64 비트 정수 소수를 [0, 1) 로 바꾸는 배율(2^-64)입니다. */
-            static constexpr float64 kFractionScale   = 0x1p-64;
-            static constexpr uint32  kTopFractionMask = ( 1u << ( kWordBits - 2 ) ) - 1u;
+            static constexpr float64 kFractionScale = 0x1p-64;
+            /** @brief 축약 결과(아래 96 비트)에서 사분면 2 비트를 뺀 맨 윗 단어의 소수 부분입니다. */
+            static constexpr uint32 kTopFractionMask = ( 1u << ( kWordBits - 2 ) ) - 1u;
 
             /** @brief 2/π 의 소수 비트 @p start 번째(1 부터, 2^-start 자리)부터 32 비트입니다. 0 이하 자리는 0 이다(2/π < 1). */
             static uint32 readTwoOverPiWord( int32 start )
