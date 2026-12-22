@@ -47,14 +47,14 @@ namespace sw
         template <typename TSpawn>
         TRemote& acquire( uint32 netObjectID, TSpawn&& spawn )
         {
-            TRemote* pRemote = VectorUtil::findBy<&TRemote::_netObjectID>( _listRemote, netObjectID );
-            if ( pRemote == nullptr )
+            auto found = VectorUtil::lowerBoundBy<&TRemote::_netObjectID>( _listRemote, netObjectID );
+            if ( found == _listRemote.end() || found->_netObjectID != netObjectID )
             {
-                pRemote               = &_listRemote.emplace_back();
-                pRemote->_netObjectID = netObjectID;
-                spawn( *pRemote );
+                found               = _listRemote.insert( found, TRemote{} );
+                found->_netObjectID = netObjectID;
+                spawn( *found );
             }
-            return *pRemote;
+            return *found;
         }
 
         /** @brief 모든 항목을 @p destroy 로 거두고 비웁니다(역할을 놓을 때). */
@@ -68,6 +68,7 @@ namespace sw
             _listRemote.clear();
         }
 
+        /** @brief 항목은 복제 객체 id 오름차순입니다. */
         const vector<TRemote>& getEntries() const { return _listRemote; }
         size_t                 getCount() const { return _listRemote.size(); }
 
