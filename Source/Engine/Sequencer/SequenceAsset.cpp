@@ -7,6 +7,7 @@
 #include "Core/Container/unordered_set.h"
 #include "Core/Log/Logger.h"
 #include "Core/Math/MathUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Subsystem/SubsystemCollection.h"
 
 #include "Engine/Animation/AnimationClip.h"

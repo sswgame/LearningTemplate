@@ -4,10 +4,14 @@
  */
 #pragma once
 #include "Core/Base/TypeAliases.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifierStack.h"
+
+namespace sw
+{
+    class DiskPath;
+} // namespace sw
 
 namespace sw::editor
 {

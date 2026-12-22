@@ -296,6 +296,29 @@
     </Expand>
   </Type>
 
+  <!-- 스마트 포인터(Core/Memory/Memory.h). std 구성에서는 표준 natvis 가 보인다 -->
+  <Type Name="sw::unique_ptr&lt;*,*&gt;">
+    <SmartPointer Usage="Minimal">_pPointer</SmartPointer>
+    <DisplayString Condition="_pPointer == 0">empty</DisplayString>
+    <DisplayString>{*_pPointer}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="_pPointer != 0">_pPointer</ExpandedItem>
+    </Expand>
+  </Type>
+  <Type Name="sw::shared_ptr&lt;*&gt;">
+    <SmartPointer Usage="Minimal">_pPointer</SmartPointer>
+    <DisplayString Condition="_pPointer == 0">empty</DisplayString>
+    <DisplayString Condition="_pCount == 0">{_pPointer} (소유 없음)</DisplayString>
+    <DisplayString>{_pPointer} strong={_pCount->_strongCount} weak={_pCount->_weakCount}</DisplayString>
+    <Expand>
+      <ExpandedItem Condition="_pPointer != 0">_pPointer</ExpandedItem>
+    </Expand>
+  </Type>
+  <Type Name="sw::weak_ptr&lt;*&gt;">
+    <DisplayString Condition="_pCount == 0">empty</DisplayString>
+    <DisplayString>{_pPointer} strong={_pCount->_strongCount}</DisplayString>
+  </Type>
+
   <!-- sw::EnumArray<E, T> — 열거자 이름을 칸 이름으로 보인다 -->
   <Type Name="sw::EnumArray&lt;*,*&gt;">
     <DisplayString>{{ size={sizeof(_arrValue) / sizeof(_arrValue[0])} }}</DisplayString>

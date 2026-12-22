@@ -15,7 +15,6 @@
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
@@ -23,6 +22,11 @@
 
 #include "Engine/Character/PairedAnimation/PairedAnimationDef.h"
 #include "Engine/Character/PairedAnimation/PairedAnimationSessionSnapshot.h"
+
+namespace sw
+{
+    class DiskPath;
+} // namespace sw
 
 namespace sw::editor
 {

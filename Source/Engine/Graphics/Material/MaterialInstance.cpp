@@ -83,7 +83,6 @@ namespace sw
 {
     shared_ptr<MaterialInstance> MaterialInstance::create( Material* pParentMaterial )
     {
-        // 인자가 Material* 이라 ADL 이 std::make_shared 를 끌어온다. 한정해야 sw 것이 잡힌다.
         return sw::make_shared<MaterialInstance>( CreateKey{}, pParentMaterial );
     }
 

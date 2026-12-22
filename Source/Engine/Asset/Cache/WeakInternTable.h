@@ -59,7 +59,7 @@ namespace sw
 
     /**
      * @struct WeakInternFollower
-     * @brief 따라가는 참조(`SharedAssetRef`) 하나의 마디입니다. 표의 따라가기 목록에 올라 있는 동안 `_pHeld` 는 원자 함수(`std::atomic_load` · `std::atomic_exchange`)로만 다룬다.
+     * @brief 따라가는 참조(`SharedAssetRef`) 하나의 마디입니다. 표의 따라가기 목록에 올라 있는 동안 `_pHeld` 는 목록의 잠금 안에서만 다룬다(잠금 밖의 읽기는 `_pVersion` 만 본다).
      */
     template <typename ValueType>
     struct WeakInternFollower
@@ -111,7 +111,7 @@ namespace sw
                 if ( pLatest == pHead )
                     continue;
                 // 최신 판은 앞 판의 `_pNextValue` 가 살려 두므로 잠글 수 있다.
-                shared_ptr<ValueType> pOld = std::atomic_exchange( &follower._pHeld, pLatest->_pSelf.lock() );
+                shared_ptr<ValueType> pOld = std::exchange( follower._pHeld, pLatest->_pSelf.lock() );
                 follower._pVersion.store( pLatest, std::memory_order_release );
                 _listRetired.push_back( std::move( pOld ) );
                 ++movedCount;
@@ -162,7 +162,7 @@ namespace sw
     class WeakInternTable
     {
         // shared_from_this 는 값을 지은 쪽의 제어 블록을 돌려줘 칸 주인을 살려 두지 않는다 — 칸이 일찍 지워져 같은 키가 두 벌 지어진다.
-        static_assert( std::is_base_of_v<std::enable_shared_from_this<ValueType>, ValueType> == false,
+        static_assert( std::is_base_of_v<enable_shared_from_this<ValueType>, ValueType> == false,
                        "WeakInternTable values must not derive from enable_shared_from_this: the shared pointer it hands out is owned through a slot owner" );
 
     public:

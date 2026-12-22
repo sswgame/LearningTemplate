@@ -6,6 +6,7 @@
 #include "Core/Base/Constants.h"
 #include "Core/Base/ReadResult.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/Spatial/GridTopology.h"
 #include "Core/String/StringUtil.h"
 

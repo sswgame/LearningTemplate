@@ -11,9 +11,14 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/Memory.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Game/Framework/Plugin/Editor/MeshModifiers/Model/Stack/MeshModifier.h"
+
+namespace sw
+{
+    class AbsolutePath;
+    class DiskPath;
+} // namespace sw
 
 namespace sw::editor
 {

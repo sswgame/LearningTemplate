@@ -9,13 +9,17 @@
 #include "Core/Base/TypeAliases.h"
 #include "Core/Base/expected.h"
 #include "Core/Container/string.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Asset/EditorDocumentModel.h"
 
 #include "Engine/Physics/Collision/CollisionLayers.h"
 #include "Engine/Physics/PhysicsSettings.h"
+
+namespace sw
+{
+    class DiskPath;
+} // namespace sw
 
 namespace sw::editor
 {

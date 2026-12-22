@@ -10,7 +10,6 @@
 #include "Core/Base/Macros.h"
 #include "Core/Concurrency/atomic.h"
 
-#include <memory>
 #include <type_traits>
 #include <utility>
 
@@ -18,18 +17,14 @@ namespace sw
 {
     namespace internal
     {
-        template <class T>
+        /** @brief 스마트 포인터는 `element_type` 과 `get()` 으로 알아본다 — 자체 · std 둘 다이고, 이 층은 `Core/Memory` 를 보지 않는다. */
+        template <class T, class = void>
         struct PointerTraits
         {
             static constexpr bool kIsPointerLike = std::is_pointer_v<T>;
         };
-        template <class T, class D>
-        struct PointerTraits<std::unique_ptr<T, D>>
-        {
-            static constexpr bool kIsPointerLike = true;
-        };
         template <class T>
-        struct PointerTraits<std::shared_ptr<T>>
+        struct PointerTraits<T, std::void_t<typename T::element_type, decltype( std::declval<const T&>().get() )>>
         {
             static constexpr bool kIsPointerLike = true;
         };

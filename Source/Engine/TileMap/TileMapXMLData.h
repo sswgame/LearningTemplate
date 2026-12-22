@@ -9,7 +9,6 @@
 #include "Core/Container/EnumArray.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/AssetRef.h"
 #include "Engine/Base/EngineFwd.h"
@@ -20,6 +19,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class DiskPath;
     struct GridTopology;
     struct SceneDocument;
     class TileSetAsset;

@@ -6,6 +6,7 @@
 #include "Core/Container/DependencyGraph.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Memory/Memory.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"

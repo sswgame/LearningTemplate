@@ -16,11 +16,15 @@
 #include "Core/Container/string.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Base/EngineFwd.h"
 
 #include "Foundation/Reflection/ReflectionMacros.h"
+
+namespace sw
+{
+    class DiskPath;
+} // namespace sw
 
 namespace sw::editor
 {

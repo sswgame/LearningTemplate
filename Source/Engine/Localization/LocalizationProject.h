@@ -12,7 +12,6 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 #include "Engine/Serialization/Reference/DataPath.h"
@@ -21,6 +20,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class DiskPath;
     /** @brief 원문 표의 한 줄입니다. */
     struct SW_API SourceTextEntry
     {

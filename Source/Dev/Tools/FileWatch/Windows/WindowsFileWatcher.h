@@ -9,12 +9,12 @@
 #include "Core/Concurrency/mutex.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Dev/Tools/FileWatch/FileWatcher.h"
 
 namespace sw
 {
+    class DiskPath;
     enum class MemoryTag : uint8;
 
     // ------------------------------------------------------------------------------

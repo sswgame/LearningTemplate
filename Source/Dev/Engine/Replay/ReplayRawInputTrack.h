@@ -7,13 +7,14 @@
 #include "Core/Base/Macros.h"
 #include "Core/Base/TypeAliases.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/Time/TimeSeconds.h"
 
 #include "Engine/Input/RawInputEvent.h"
 
 namespace sw
 {
+    class AbsolutePath;
+    class DiskPath;
     class InputSubsystem;
     class ReplayFile;
 

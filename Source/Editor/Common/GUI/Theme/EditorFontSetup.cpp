@@ -2,6 +2,8 @@
 
 #include "Editor/Common/GUI/Theme/EditorFontSetup.h"
 
+#include "Core/Path/AbsolutePath.h"
+
 #include "Editor/Common/Config/EditorAppearanceConfig.h"
 #include "Editor/Common/Config/EditorIconGlyphTable.h"
 #include "Editor/Common/Config/EditorPaths.h"

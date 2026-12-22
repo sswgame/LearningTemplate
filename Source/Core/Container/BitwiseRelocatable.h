@@ -8,6 +8,7 @@
  */
 #pragma once
 #include "Core/Base/StdHeaders.h"
+#include "Core/Memory/Memory.h"
 
 #include <memory>
 #include <type_traits>
@@ -37,6 +38,24 @@ namespace sw
     struct is_bitwise_relocatable<std::weak_ptr<T>> : std::true_type
     {
     };
+
+#if !defined( SW_ENABLE_STL_CONTAINER )
+    // 자체 스마트 포인터(Core/Memory/Memory.h)도 배치가 같다. 자체 `unique_ptr` 의 포인터는 늘 맨 포인터다.
+    template <typename T, typename Deleter>
+    struct is_bitwise_relocatable<unique_ptr<T, Deleter>> : std::bool_constant<std::is_empty_v<Deleter>>
+    {
+    };
+
+    template <typename T>
+    struct is_bitwise_relocatable<shared_ptr<T>> : std::true_type
+    {
+    };
+
+    template <typename T>
+    struct is_bitwise_relocatable<weak_ptr<T>> : std::true_type
+    {
+    };
+#endif
 
     template <typename T>
     inline constexpr bool is_bitwise_relocatable_v = is_bitwise_relocatable<T>::value;

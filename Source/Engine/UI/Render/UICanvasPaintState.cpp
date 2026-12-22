@@ -34,7 +34,7 @@ namespace sw
         // 그 전 목록을 아무도 쥐지 않았으면(use_count 1 — 새 참조는 여기서만 생긴다) 그것을 맞바꿔 저장소를 다시 쓴다.
         shared_ptr<CanvasDrawList> pNext = ( _pCanvasSpare != nullptr && _pCanvasSpare.use_count() == 1 ) ? std::move( _pCanvasSpare ) : make_shared<CanvasDrawList>();
         std::swap( *pNext, _scratch );
-        _pCanvasSpare = std::const_pointer_cast<CanvasDrawList>( _pCanvas );
+        _pCanvasSpare = const_pointer_cast<CanvasDrawList>( _pCanvas );
         _pCanvas      = std::move( pNext );
         ++_revision;
     }

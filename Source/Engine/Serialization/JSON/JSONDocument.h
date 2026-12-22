@@ -11,7 +11,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/CoreFwd.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
 
@@ -19,6 +18,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class DiskPath;
     class AssetReadOrigin;
     class SecretText;
     struct float3;

@@ -13,7 +13,6 @@
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
 #include "Core/Delegate/Delegate.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetID.h"
 #include "Engine/Content/ContentSource.h"
@@ -23,6 +22,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class DiskPath;
     struct ByteRange;
 
     enum class Priority : uint8;

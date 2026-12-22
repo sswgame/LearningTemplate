@@ -3,6 +3,7 @@
 #include "Editor/Panels/Physics/Model/CollisionResponseEditModel.h"
 
 #include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringUtil.h"
 
 #include "Editor/Common/Asset/AssetWriter.h"

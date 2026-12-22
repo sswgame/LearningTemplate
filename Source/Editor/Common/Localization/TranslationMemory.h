@@ -13,7 +13,6 @@
 #include "Core/Container/map.h"
 #include "Core/Container/string.h"
 #include "Core/Container/vector.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Content/AssetTypeRegistry.h"
 
@@ -21,6 +20,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class DiskPath;
     /** @brief 번역 메모리 파일의 `<entry source text>` 한 줄입니다. */
     REFLECT()
     struct TranslationMemoryEntryShape

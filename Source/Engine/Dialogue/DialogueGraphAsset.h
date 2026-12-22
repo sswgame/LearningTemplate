@@ -11,7 +11,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/VectorMath.h"
 #include "Core/Memory/MemoryTag.h"
-#include "Core/Path/AbsolutePath.h"
 
 #include "Engine/Asset/GraphCommentBox.h"
 #include "Engine/Base/EngineFwd.h"
@@ -21,6 +20,8 @@
 
 namespace sw
 {
+    class AbsolutePath;
+    class DiskPath;
     class ValidationContext;
 
     /**

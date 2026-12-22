@@ -13,7 +13,6 @@
 #include "Core/Container/vector.h"
 #include "Core/Math/MatrixMath.h"
 #include "Core/Math/VectorMath.h"
-#include "Core/Path/AbsolutePath.h"
 #include "Core/String/Name/hashed_string.h"
 
 #include "Editor/Common/Workspace/Undo/EditorDocumentState.h"
@@ -21,6 +20,11 @@
 #include "Engine/Character/Socket/SocketSet.h"
 
 #include "Game/Framework/Plugin/Editor/CharacterEditor/Model/MirrorNameRules.h"
+
+namespace sw
+{
+    class DiskPath;
+} // namespace sw
 
 namespace sw::editor
 {

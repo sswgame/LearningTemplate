@@ -4,6 +4,7 @@
 
 #include "Core/Container/vector.h"
 #include "Core/File/FileUtil.h"
+#include "Core/Path/AbsolutePath.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 

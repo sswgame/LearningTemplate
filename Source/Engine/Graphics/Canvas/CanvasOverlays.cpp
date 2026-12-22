@@ -27,7 +27,7 @@ namespace sw
     CanvasDrawList& CanvasOverlayTarget::acquire()
     {
         if ( _layer == CanvasOverlayLayer::DevOverlay && _bHostRenderTarget == SW_TRUE )
-            return *std::const_pointer_cast<CanvasDrawList>( acquireDevOverlayTarget()._pList ); // 이 경로의 목록은 아래에서 만든 것뿐이라 다른 쪽이 쥐지 않는다
+            return *const_pointer_cast<CanvasDrawList>( acquireDevOverlayTarget()._pList ); // 이 경로의 목록은 아래에서 만든 것뿐이라 다른 쪽이 쥐지 않는다
         const bool                  bDev     = _layer == CanvasOverlayLayer::DevOverlay;
         shared_ptr<CanvasDrawList>& pOverlay = bDev ? _pDevOverlay : _pMainOverlay;
         if ( pOverlay == nullptr )

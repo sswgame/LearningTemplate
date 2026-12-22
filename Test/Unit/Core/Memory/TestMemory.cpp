@@ -710,4 +710,153 @@ SW_TEST_CASE( MemoryTest, AllocationMeterCountsRetainedBytesOfItsTag )
     SW_EXPECT_EQUAL( uint64{ 100 }, outerBytes );
 }
 
+namespace
+{
+    /** @brief 놓인 횟수를 셉니다. */
+    struct SmartProbeInternal
+    {
+        sw::atomic<uint32>* _pDestroyCount;
+        explicit SmartProbeInternal( sw::atomic<uint32>* pDestroyCount )
+            : _pDestroyCount{ pDestroyCount }
+        {
+        }
+        ~SmartProbeInternal() { _pDestroyCount->fetch_add( 1 ); }
+    };
+
+    struct SmartSelfInternal : public sw::enable_shared_from_this<SmartSelfInternal>
+    {
+        int32 _value{ 5 };
+    };
+
+    struct alignas( 64 ) SmartThrowingInternal
+    {
+        SmartThrowingInternal() { throw std::bad_alloc(); }
+    };
+
+    static_assert( sizeof( sw::unique_ptr<int32> ) == sizeof( void* ) );
+    static_assert( std::is_nothrow_move_constructible_v<sw::unique_ptr<int32>> && std::is_nothrow_move_constructible_v<sw::shared_ptr<int32>> );
+    static_assert( std::is_copy_constructible_v<sw::unique_ptr<int32>> == false );
+    static_assert( sw::is_bitwise_relocatable_v<sw::unique_ptr<int32>> && sw::is_bitwise_relocatable_v<sw::shared_ptr<int32>> && sw::is_bitwise_relocatable_v<sw::weak_ptr<int32>> );
+    static_assert( std::is_convertible_v<sw::unique_ptr<OverAlignedDerivedInternal>, sw::unique_ptr<DefaultAlignedBaseInternal>> );
+    static_assert( std::is_convertible_v<sw::unique_ptr<DefaultAlignedBaseInternal>, sw::unique_ptr<OverAlignedDerivedInternal>> == false );
+    static_assert( std::is_convertible_v<sw::shared_ptr<DefaultAlignedBaseInternal>, sw::shared_ptr<OverAlignedDerivedInternal>> == false );
+} // namespace
+
+/**
+ * @brief [MemoryTest] shared_ptr · weak_ptr 의 참조 수, 만료, 자기 대입, 별칭
+ */
+SW_TEST_CASE( MemoryTest, SharedAndWeakCountsExpireAndSurviveSelfAssignment )
+{
+    sw::atomic<uint32>               destroyCount{ 0 };
+    sw::weak_ptr<SmartProbeInternal> weak;
+    {
+        sw::shared_ptr<SmartProbeInternal> first  = sw::make_shared<SmartProbeInternal>( &destroyCount );
+        sw::shared_ptr<SmartProbeInternal> second = first;
+        weak                                      = first;
+        SW_EXPECT_EQUAL( 2, static_cast<int32>( first.use_count() ) ); // 약한 참조는 세지 않는다
+
+        sw::shared_ptr<SmartProbeInternal>& self = first;
+        first                                    = self;
+        first                                    = std::move( self );
+        SW_REQUIRE_TRUE( first != nullptr );
+        SW_EXPECT_EQUAL( 2, static_cast<int32>( first.use_count() ) );
+
+        second.reset();
+        SW_EXPECT_TRUE( weak.lock() == first );
+        SW_EXPECT_EQUAL( 0u, destroyCount.load() );
+    }
+    SW_EXPECT_EQUAL( 1u, destroyCount.load() );
+    SW_EXPECT_TRUE( weak.expired() );
+    SW_EXPECT_TRUE( weak.lock() == nullptr );
+
+    int32                       borrowed = 3;
+    const sw::shared_ptr<int32> alias( sw::shared_ptr<int32>{}, &borrowed );
+    SW_EXPECT_TRUE( alias.get() == &borrowed );
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( alias.use_count() ) );
+}
+
+/**
+ * @brief [MemoryTest] unique_ptr 의 자기 이동 · shared_ptr 로 넘기기, 해제자, shared_from_this, make_shared 가 던질 때
+ */
+SW_TEST_CASE( MemoryTest, UniqueOwnershipDeletersAndSharedFromThis )
+{
+    sw::atomic<uint32> destroyCount{ 0 };
+    {
+        sw::unique_ptr<SmartProbeInternal>  owner = sw::make_unique<SmartProbeInternal>( &destroyCount );
+        sw::unique_ptr<SmartProbeInternal>& self  = owner;
+        owner                                     = std::move( self );
+        SW_REQUIRE_TRUE( owner != nullptr );
+
+        const sw::shared_ptr<SmartProbeInternal> shared = std::move( owner );
+        SW_EXPECT_TRUE( owner == nullptr );
+        SW_EXPECT_EQUAL( 1, static_cast<int32>( shared.use_count() ) );
+        SW_EXPECT_EQUAL( 0u, destroyCount.load() );
+    }
+    SW_EXPECT_EQUAL( 1u, destroyCount.load() );
+
+    const sw::shared_ptr<int32> empty = sw::unique_ptr<int32>{};
+    SW_EXPECT_EQUAL( 0, static_cast<int32>( empty.use_count() ) );
+
+    int32  value        = 0;
+    int32* pDeletedWith = nullptr;
+    {
+        const sw::shared_ptr<const void> custom( &value, [&pDeletedWith]( int32* pValue )
+        { pDeletedWith = pValue; } );
+    }
+    SW_EXPECT_TRUE( pDeletedWith == &value ); // 해제자는 받은 형식 그대로의 포인터를 받는다
+
+    sw::weak_ptr<SmartSelfInternal> weakSelf;
+    {
+        const sw::shared_ptr<SmartSelfInternal> object = sw::make_shared<SmartSelfInternal>();
+        const sw::shared_ptr<SmartSelfInternal> again  = object->shared_from_this();
+        SW_EXPECT_TRUE( again == object );
+        SW_EXPECT_EQUAL( 2, static_cast<int32>( object.use_count() ) );
+        weakSelf = again;
+    }
+    SW_EXPECT_TRUE( weakSelf.expired() ); // 객체 안의 약한 참조는 객체를 살리지 않는다
+
+    bool bThrew = false;
+    try
+    {
+        (void)sw::make_shared<SmartThrowingInternal>();
+    }
+    catch ( const std::bad_alloc& )
+    {
+        bThrew = true;
+    }
+    SW_EXPECT_TRUE( bThrew );
+}
+
+/**
+ * @brief [MemoryTest] 여러 스레드가 놓고 `lock` 해도 값은 한 번만 지워진다
+ */
+SW_TEST_CASE( MemoryTest, SharedPointerReleasesOnceAcrossThreads )
+{
+    constexpr uint32 kThreadCount = 4;
+    constexpr uint32 kRoundCount  = 200;
+
+    sw::atomic<uint32> destroyCount{ 0 };
+    for ( uint32 round = 0; round < kRoundCount; ++round )
+    {
+        sw::shared_ptr<SmartProbeInternal>     object = sw::make_shared<SmartProbeInternal>( &destroyCount );
+        const sw::weak_ptr<SmartProbeInternal> weak   = object;
+        sw::vector<std::thread>                listWorker;
+        for ( uint32 threadIndex = 0; threadIndex < kThreadCount; ++threadIndex )
+        {
+            listWorker.emplace_back( [pHeld = object, weak]() mutable
+            {
+                pHeld.reset();
+                const sw::shared_ptr<SmartProbeInternal> pLocked = weak.lock(); // 마지막 해제와 겹친다
+            } );
+        }
+        object.reset();
+        for ( std::thread& worker : listWorker )
+        {
+            worker.join();
+        }
+        SW_REQUIRE_TRUE( weak.expired() );
+    }
+    SW_EXPECT_EQUAL( kRoundCount, destroyCount.load() );
+}
+
 SW_TEST_FILE_END()
