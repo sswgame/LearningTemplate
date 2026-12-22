@@ -193,7 +193,9 @@ namespace sw::internal
             _size -= count;
         }
 
-        void resize( size_t count )
+        /** @brief 크기를 @p count 로 맞춥니다. 늘어난 칸은 @p args(없거나 값 하나)로 생성합니다. */
+        template <class... TArgs>
+        void resize( size_t count, const TArgs&... args )
         {
             reserve( count );
             while ( _size > count )
@@ -202,20 +204,7 @@ namespace sw::internal
             }
             for ( ; _size < count; ++_size )
             {
-                AllocTraits::construct( _allocator, slotAt( _size ) );
-            }
-        }
-
-        void resize( size_t count, const T& value )
-        {
-            reserve( count );
-            while ( _size > count )
-            {
-                AllocTraits::destroy( _allocator, slotAt( --_size ) );
-            }
-            for ( ; _size < count; ++_size )
-            {
-                AllocTraits::construct( _allocator, slotAt( _size ), value );
+                AllocTraits::construct( _allocator, slotAt( _size ), args... );
             }
         }
 

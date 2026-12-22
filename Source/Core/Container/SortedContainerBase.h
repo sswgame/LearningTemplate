@@ -63,7 +63,7 @@ namespace sw::internal
 
         SortedStorage( const Compare& comp, const Allocator& alloc )
             : _data( alloc )
-            , _less( makeLess( comp ) )
+            , _less{ comp }
         {
         }
 
@@ -176,8 +176,6 @@ namespace sw::internal
             }
         };
         using ValueLess = std::conditional_t<kIsSet, SetLess, PairKeyLess<value_type, Compare>>;
-
-        static ValueLess makeLess( const Compare& comp ) { return ValueLess{ comp }; }
 
         /**
          * @brief data[oldSize, end) 에 붙인 원소를 [0, oldSize) 의 정렬 순서에 합칩니다. 같은 키는 먼저 온 것(있던 원소, 그다음 붙인 순서)만 남습니다.

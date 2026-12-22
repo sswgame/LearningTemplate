@@ -51,12 +51,9 @@ namespace sw
     }
 
     DynamicBitset::DynamicBitset( const uint32 size, const uint64 value )
-        : _listBlock{}
-        , _bitCount{ size }
+        : DynamicBitset( size )
     {
-        const uint32 blockCount = computeBlockCount( size );
-        _listBlock.resize( blockCount, 0 );
-        if ( blockCount > 0 )
+        if ( _listBlock.empty() == false )
             _listBlock[0] = value;
         sanitize();
     }
