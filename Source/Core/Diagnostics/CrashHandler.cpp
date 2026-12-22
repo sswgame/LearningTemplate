@@ -2,7 +2,6 @@
 
 #include "Core/Diagnostics/CrashHandler.h"
 
-#include "Core/Base/PlatformOSHeaders.h"
 #include "Core/Concurrency/ScopedLock.h"
 #include "Core/Concurrency/mutex.h"
 #include "Core/Concurrency/thread.h"
@@ -17,7 +16,6 @@
 #include "Core/String/formatString.h"
 
 #include <cstdio>
-#include <thread>
 
 namespace sw
 {
@@ -187,14 +185,7 @@ namespace sw
     {
         // 예외도 폴트 스레드도 없다 — 덤프(있으면)는 모든 스레드를 담고, 디버거가 멈춘 스레드를 연다.
         CrashHandlerProcessHook::writeHangDump( *this );
-#if defined( SW_PLATFORM_WINDOWS )
-        const uint64 processID = static_cast<uint64>( GetCurrentProcessId() );
-#elif defined( SW_PLATFORM_POSIX )
-        const uint64 processID = static_cast<uint64>( ::getpid() );
-#else
-    #error "Unsupported platform"
-#endif
-        writeContextFile( pReason, nullptr, processID, 0 );
+        writeContextFile( pReason, nullptr, static_cast<uint64>( Process::getCurrentProcessID() ), 0 );
     }
 
     void CrashHandler::setReportFolder( string_view folderPath )

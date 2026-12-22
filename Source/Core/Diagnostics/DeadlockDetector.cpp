@@ -90,10 +90,10 @@ namespace sw
         state._waitingCallStack = currentStack;
 
         // 순환 대기가 생겼는지 바로 검사한다
-        if ( hasCycle( tid, pLock, access ) )
-        {
-            // hasCycle 안에서 dumpDeadlock() 을 부르고 멈춘다.
-        }
+        vector<std::thread::id> listPath;
+        listPath.push_back( tid );
+        if ( findCycle( tid, pLock, access, listPath ) )
+            dumpDeadlock( listPath );
     }
 
     void DeadlockDetector::recordLockAcquired( void* pLock, LockAccess access )
@@ -164,16 +164,6 @@ namespace sw
     /**
      * @brief 대기 그래프(wait-for graph)에서 시작 스레드부터 막는 주인들을 따라가며 순환이 있는지 판정합니다.
      */
-    bool DeadlockDetector::hasCycle( std::thread::id startThreadID, void* pLockRequested, LockAccess access )
-    {
-        vector<std::thread::id> listPath;
-        listPath.push_back( startThreadID );
-        if ( findCycle( startThreadID, pLockRequested, access, listPath ) == false )
-            return false;
-        dumpDeadlock( listPath );
-        return true;
-    }
-
     bool DeadlockDetector::findCycle( std::thread::id startThreadID, void* pLock, LockAccess access, vector<std::thread::id>& inoutPath ) const
     {
         const auto ownersIt = _mapLockOwner.find( pLock );

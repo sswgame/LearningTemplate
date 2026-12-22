@@ -1,6 +1,6 @@
 /**
  * @file CrashHandlerProcessHook.h
- * @brief 크래시 처리기의 OS 훅(예외 필터 · 시그널 처리기)입니다 — 플랫폼 파일(`Windows/WindowsCrashHandler.cpp` · `Posix/PosixCrashHandler.cpp`)이 구현합니다.
+ * @brief 크래시 처리기의 OS 훅(예외 필터 · 시그널 처리기)입니다 — 플랫폼 파일(`Windows` · `Posix` · `Web` 의 `*CrashHandlerProcessHook.cpp`)이 구현합니다.
  * @details 크래시 모듈 안쪽 전용입니다. OS 는 훅을 프로세스에 하나만 두므로 이 상태(이전 필터 · 보고 스레드)만 프로세스 전역이고, 보고할 처리기는
  *          `CrashHandler::_s_pInstalled` 로 찾는다.
  */

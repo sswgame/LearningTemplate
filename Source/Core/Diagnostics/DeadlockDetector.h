@@ -77,8 +77,6 @@ namespace sw
             LockAccess              _access{ LockAccess::Exclusive };
         };
 
-        /** @brief startThreadID 가 pLockRequested 를 @p access 로 기다릴 때 대기 사이클이 생기는지 확인합니다. */
-        bool hasCycle( std::thread::id startThreadID, void* pLockRequested, LockAccess access );
         /** @brief @p pLock 을 @p access 로 기다리는 쪽을 막는 주인들을 따라가 @p startThreadID 로 돌아오면 true 입니다. 지나온 스레드는 @p inoutPath 에 쌓인다. */
         bool findCycle( std::thread::id startThreadID, void* pLock, LockAccess access, vector<std::thread::id>& inoutPath ) const;
         /** @brief 사이클에 걸린 스레드들의 대기 · 보유 락을 로그로 남깁니다. */
