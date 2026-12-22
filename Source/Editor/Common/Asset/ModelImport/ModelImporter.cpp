@@ -1309,7 +1309,6 @@ namespace sw::editor
         // 손으로 쓴 셋의 `<clip … retarget="…"/>` 줄이 대상이다. 임포트 산출물 셋도 훑지만 리타깃 줄이 없어 건너뛴다(폴더 이름으로 거르지 않는다).
         // 굽기는 클립 몇 개라 가볍다 — 가져올 때마다 다시 구워 원본 · 프로필이 바뀐 것을 놓치지 않는다.
         vector<AbsolutePath> listSetFile;
-        // 옛 작업 도메인 자리(`Content/scratch/`)의 찌꺼기는 굽지 않는다(EditorContentScan 이 뺀다)
         if ( EditorContentScan::collectFiles( contentRoot, AnimationSet::kExtension, listSetFile, ScanDepth::Recursive ) == false )
         {
             inoutSummary._listProblem.push_back( "retarget bake: the animation sets under the content root could not be listed" );

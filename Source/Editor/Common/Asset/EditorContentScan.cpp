@@ -6,7 +6,6 @@
 #include "Core/Concurrency/StopToken.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/File/FileUtil.h"
-#include "Core/File/ProcessRoots.h"
 #include "Core/Log/Logger.h"
 #include "Core/String/StringUtil.h"
 
@@ -19,14 +18,6 @@ namespace sw::editor
     {
         struct EditorContentScanInternal
         {
-            /**
-             * @brief @p path 가 콘텐츠 루트 안의 작업 도메인 옛 자리(`Content/scratch/`)면 true 입니다 — 지금의 작업 도메인은 실행 뿌리 아래다.
-             * @details 훑는 뿌리가 콘텐츠 루트가 아닐 때(실행 뿌리를 뿌리로 쓰는 작업 도메인 임포트)도 같은 자리를 뺀다 — 그래서 훑는 뿌리가 아니라 프로세스의 콘텐츠 루트로 견준다.
-             */
-            static bool isLeftoverScratch( string_view path, const AbsolutePath& leftoverFolder ) { return PathText::isPathUnderRoot( leftoverFolder.str(), path, RootInclusion::IncludeRoot ); }
-
-            static AbsolutePath makeLeftoverScratchFolder() { return ProcessRoots::get()._content.join( AssetPaths::getDomainName( AssetDomainRole::Scratch ) ); }
-
             /** @brief 폴더 하나를 @p depth 만큼 훑어 목록의 파일을 @p outListFile 에 더합니다. 폴더가 없으면 false 입니다. */
             [[nodiscard]] static bool collectFolderFiles( const AbsolutePath& folder, const ScanDepth depth, vector<EditorContentFile>& outListFile, const StopToken& stopToken )
             {
@@ -34,12 +25,11 @@ namespace sw::editor
                     return false;
                 const size_t                    firstFile = outListFile.size();
                 unordered_map<string, FileStat> mapSidecarStat; // 키: 원본의 디스크 경로
-                const AbsolutePath              leftoverFolder = makeLeftoverScratchFolder();
-                auto                            collectEntry   = [&outListFile, &mapSidecarStat, &stopToken, &leftoverFolder]( const FolderEntry& entry )
+                auto                            collectEntry = [&outListFile, &mapSidecarStat, &stopToken]( const FolderEntry& entry )
                 {
                     if ( stopToken.isStopRequested() )
                         return false;
-                    if ( entry._bFolder || isLeftoverScratch( entry._path, leftoverFolder ) )
+                    if ( entry._bFolder )
                         return true;
                     if ( EditorContentScan::isListedFile( entry._path ) )
                         outListFile.push_back( EditorContentFile{ string( entry._path ), entry._fileStat, {}, entry._bReadOnly } );
@@ -59,13 +49,12 @@ namespace sw::editor
                 return bListed;
             }
 
-            /** @brief 훑은 목록에서 옛 작업 도메인 자리와 곁 서술을 뺍니다(`collectFiles` 네 판의 공통 몸통). @p bListed 를 그대로 돌려줍니다. */
+            /** @brief 훑은 목록에서 곁 서술을 뺍니다(`collectFiles` 네 판의 공통 몸통). @p bListed 를 그대로 돌려줍니다. */
             template <typename PathType>
             [[nodiscard]] static bool keepListed( const bool bListed, vector<PathType>& inoutListFilePath )
             {
-                const AbsolutePath leftoverFolder = makeLeftoverScratchFolder();
-                (void)VectorUtil::removeIf( inoutListFilePath, [&leftoverFolder]( const PathType& path )
-                { return isLeftoverScratch( path.str(), leftoverFolder ) || EditorContentScan::isListedFile( path.str() ) == false; } );
+                (void)VectorUtil::removeIf( inoutListFilePath, []( const PathType& path )
+                { return EditorContentScan::isListedFile( path.str() ) == false; } );
                 return bListed;
             }
         };
@@ -111,20 +100,12 @@ namespace sw::editor
 
     bool EditorContentScan::collectSidecarFiles( const AbsolutePath& folder, vector<AbsolutePath>& outListFilePath )
     {
-        const bool         bListed        = FileUtil::collectFiles( folder, AssetMeta::kExtension, outListFilePath, ScanDepth::Recursive );
-        const AbsolutePath leftoverFolder = EditorContentScanInternal::makeLeftoverScratchFolder();
-        (void)VectorUtil::removeIf( outListFilePath, [&leftoverFolder]( const AbsolutePath& path )
-        { return EditorContentScanInternal::isLeftoverScratch( path.str(), leftoverFolder ); } );
-        return bListed;
+        return FileUtil::collectFiles( folder, AssetMeta::kExtension, outListFilePath, ScanDepth::Recursive );
     }
 
     bool EditorContentScan::collectFolders( const AbsolutePath& folder, vector<AbsolutePath>& outListFolder, const ScanDepth depth )
     {
-        const bool         bListed        = FileUtil::collectFolders( folder, outListFolder, depth );
-        const AbsolutePath leftoverFolder = EditorContentScanInternal::makeLeftoverScratchFolder();
-        (void)VectorUtil::removeIf( outListFolder, [&leftoverFolder]( const AbsolutePath& path )
-        { return EditorContentScanInternal::isLeftoverScratch( path.str(), leftoverFolder ); } );
-        return bListed;
+        return FileUtil::collectFolders( folder, outListFolder, depth );
     }
 
     bool EditorContentScan::collectTreeFiles( const AbsolutePath& contentRoot, const AbsolutePath& scratchFolder, vector<EditorContentFile>& outListFile, const StopToken& stopToken )

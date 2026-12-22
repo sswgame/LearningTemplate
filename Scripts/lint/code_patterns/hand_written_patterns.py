@@ -24,7 +24,7 @@ Scripts/lint/code_patterns/hand_written_patterns.py
    빠지면 넷 플레이 클라이언트가 사람의 실행으로 떠 사양으로 품질을 골라 서버와 합성이 갈렸다. 엔진이 아닌 도구(Tracy · tint · 편집기)는 예외 표에 까닭과 함께.
    형식으로 못 막는 까닭: 띄우는 실행 파일이 엔진인지는 실행 때의 값이고, 정당한 사용처(Core 테스트 실행기 · 엔진 · 에디터 도구)가 층에 걸쳐 Core 가 friend 로 알 수 없다.
 7. 에디터의 콘텐츠 트리 손 훑기: 에디터 코드(`/Editor/` 아래)의 `FileUtil::collectFiles(` · `collectFolders(` 는 `EditorContentScan` 이 맡는다 —
-   다른 프로세스의 시나리오 사본을 뺀다. 빠지면 Quick Open 이 남의 사본을 집고 임포터가 남의 사본에 임포트했다. 콘텐츠 트리 밖(Saved · Config · 소스) 폴더는
+   원본 곁 서술(`.meta`)을 뺀다. 빠지면 서술 파일이 에셋 목록에 섞인다. 콘텐츠 트리 밖(Saved · Config · 소스) 폴더는
    예외 표에 `경로|첫 인자` 와 까닭으로 둔다. 쿠커 · 팩(`AssetPaths::collectContentFiles`)은 에디터 밖이라 보지 않는다(scratch 전체를 뺀다).
    형식으로 못 막는 까닭: 걸리는 것은 훑는 폴더(첫 인자)가 콘텐츠 트리인지이고, 같은 함수로 트리 밖 폴더를 훑는 정당한 자리가 많다.
 8. 이름 해시를 손으로 키로 쓰는 표: `hashed_string::getHash()`(32 비트) 결과를 맵 첨자 · `emplace` · `insert…` · `find` · `count` · `contains` · `tryClaim` 의

@@ -1236,7 +1236,7 @@
     "kFenceFileStem": "kFenceFileName — 울타리 표지 이름은 하나다(작업 도메인 폴더가 프로세스마다 따로라 pid 꼬리가 없다)",
     "makeInstanceID": "없음 — 작업 도메인(scratch)을 실행 뿌리 아래로 붙여 사본 id 를 시나리오가 적은 그대로 쓴다(AssetPaths::getScratchFolderPath). pid 꼬리로 프로세스를 가르던 이름",
     "isOtherProcessInstance": "없음 — 남의 실행 사본은 이 프로세스의 리소스 트리 밖이라 거를 것이 없다(AssetPaths::getScratchFolderPath)",
-    "removeOtherProcessInstances": "없음 — isOtherProcessInstance 와 같다. 리소스 트리 훑기는 EditorContentScan 이 옛 자리(Content/scratch)만 뺀다",
+    "removeOtherProcessInstances": "없음 — isOtherProcessInstance 와 같다. 작업 도메인은 실행 뿌리 아래라 트리 훑기가 거를 것이 없다",
     "findInstanceProcessID": "없음 — pid 꼬리 풀기. 실행 뿌리(ProcessRoots::_run)가 실행마다 새 폴더다",
     "bindScratchInstances": "없음 — 사본 id 를 바꾸지 않는다(시나리오가 적은 그대로)",
     "SavedRetentionSubsystem": "SavedCleanupSubsystem — 지우는 주체의 이름(언리얼 `FMaintenance::DeleteOldLogs` 자리). Retention 은 보존 정책 값(`RetentionRule` · `RetentionSettings`)에만 쓴다 — Saved + Retention 합성어는 업계 이름이 아니다",
