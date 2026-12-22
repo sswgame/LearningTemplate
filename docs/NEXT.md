@@ -37,17 +37,6 @@
 
 - 감사 104-11 `ReflectionMacroScan.cmake`: cmake/Modules/Build/ReflectionMacroScan.cmake:16-24, ReflectionCodeGen.cmake:24-71 — configure 마다 리플렉션 입력 파일 전부를 읽는다(mtime 캐시 없음). "측정 후" 항목인데 cmake 실행 금지라 측정하지 못해 고치지 않았다.
 - 감사 020-9 `AssetImportDigestUtil.cpp`: -gv_profileFrames 대신 전체 임포트 시간을 재고 묶음 트랜잭션 검토.
-- 감사 027-16 `AnimationGraphPanel.cpp`: 위젯이 고친 때만 복사.
-- 감사 029-15 `InspectorViewModel.cpp`: `requestSceneEdit` 한 길.
-- 감사 032-13 `UIPreviewPanel.cpp`: 감시가 켜졌을 때만 부른다.
-- 감사 033-3 `FacialAnimationComponent.cpp`: 디코드 결과(진폭 포락선) 캐시 또는 비동기 디코드.
-- 감사 036-3 `AudioClipData.cpp:237-241`: 재시도 간격 또는 세대.
-- 감사 038-2 `RagdollComponent.cpp:212-220`: 강화 검사.
-- 감사 038-9 `CharacterSurfaceState.cpp:75-80,130-142,260-284`: 지연 할당 · 더티 영역.
-- 감사 038-10 `IFitOperator.cpp:48-90`: 공간 해시.
-- 감사 038-12 `PoseModifierComponent.cpp:703`: 캐시.
-- 감사 039-8 `CompressionCodecInfo.cpp`: 스레드별 재사용.
-- 감사 073-6 `EnumInfo.h`: `EnumInfo` 를 지을 때 이름 해시 → 값 `unordered_map<uint32, int64>`(지금 이름 먼저, 리다이렉트 다음)를 만든다.
 
 ## 0.5 지시 대조에서 빠졌던 것(2026-12-22)
 
@@ -58,15 +47,11 @@
 - `subtick` 활용처를 넓히고 `TickRegistry` 의 구조체 9 개를 정리한다.
 - 컴포넌트 공통화 후보를 조사해 합친다(`*Component.h` 256 개).
 - 캐시 · 메모리 레이아웃 최적화를 1 ms 표와 함께 잰다.
-- Content 의 빈 폴더 `common/models/_retargeted` · `_shared` · `_skeletons` 와 `scratch` 특례(`EditorContentScan.cpp:23`, `ModelImporter.cpp:1312`)를 지운다.
 - 개발 구성 `Bin/Modules` 로 복사하는 `*.module.json` 을 없앤다(`ModuleManifest.cmake:35`).
-- 헤더에 남은 `…Internal` 5 곳을 cpp 안으로 넣거나 없앤다.
-- `__FILE__` · `__LINE__` 를 `SourceLocation` 으로 바꾸고, `.xxx` 11 개를 리플렉션으로 바꿀 수 있는지 확인해 바꾼다.
 
 - 네트워크: 시한 있는 참가자 공용 배리어, 보내는 쪽 신뢰 전송 시한, 채널 간 순서의 일반 장치를 만든다(지시 2026-11-24).
 - `auto x = <식>` 가운데 형식이 안 보이는 약 277 곳을 규칙(`CppStyle.md` 의 auto)에 맞춘다.
 - codegraph 를 1.6.7 로 올리고 인덱스 반영 시간을 다시 잰다(지금 1.6.4).
-- `TickStageGraph.cpp` 의 `KeyHash` 를 `computeHash` 로 옮긴다.
 - `cmake --build --preset Ninja-Debug -- -k 0` 으로 Debug 경고 0 을 확인한다.
 
 ## 1. 통합 빌드에서 할 일(메인 폴더)
