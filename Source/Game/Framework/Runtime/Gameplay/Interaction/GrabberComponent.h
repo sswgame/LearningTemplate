@@ -66,6 +66,9 @@ namespace sw
      *          입력: 같은 오브젝트가 폰이면 의도 버튼 `_grabButton` 이 발동할 때 집기 · 놓기를 번갈아 한다(`MountInteractionComponent` 와 같은 길 — 입력 맵은 읽지 않고
      *          폰의 의도만, 일은 틱 뒤). 집을 것은 태그 `_grabbableTags` 를 가진 것 중 `_reach` 안의 가장 가까운 것이고, 놓을 때는 앞(+Z)으로 `_throwSpeed` 만큼 던진다(0 이면 내려놓기).
      *          하프라이프 2 · 유니티 Starter Assets 의 "한 키로 들고 다시 눌러 놓기" 와 같다. 버튼이 비면 입력을 듣지 않는다(코드 · 개발 명령만).
+     *          넷: 버튼의 집기 · 놓기(`toggleGrab`)는 서버(또는 혼자 하는) 월드만 정한다. 쥔 상태 `_held` 는 그 월드에만 있는 Local 이다 — 핸들은 만든 매니저 안에서만 뜻이 있고
+     *          (`GameObjectHandle`), 복제는 게임이 상태 구조체로 등록한 것만 간다(`GameInstance::onRegisterReplicatedTypes`).
+     *          shortcut: 접속한 클라이언트에는 잡기가 보이지 않는다, 게임이 쥔 관계를 넷 오브젝트 번호로 싣게 되면 올린다.
      */
     REFLECT( Category = "Interaction", DisplayName = "Grabber", Tooltip = "Grab, carry, throw or attach one object through the grab physics interface" )
     class SW_GAME_API GrabberComponent : public Component
@@ -92,7 +95,7 @@ namespace sw
         bool throwHeld( const float3& velocity );
         /** @brief 든 것을 내려놓습니다. */
         bool dropHeld() { return throwHeld( float3{} ); }
-        /** @brief 입력 한 번입니다. 들고 있으면 앞으로 `_throwSpeed` 로 놓고, 아니면 `_reach` 안의 가장 가까운 `_grabbableTags` 대상을 집습니다. 무엇을 했으면 true 입니다. 게임 스레드, 틱 밖. */
+        /** @brief 입력 한 번입니다. 들고 있으면 앞으로 `_throwSpeed` 로 놓고, 아니면 `_reach` 안의 가장 가까운 `_grabbableTags` 대상을 집습니다. 무엇을 했으면 true 입니다. 접속한 클라이언트 월드에서는 아무것도 하지 않고 false 입니다. 게임 스레드, 틱 밖. */
         bool toggleGrab();
         /** @brief `_reach` 안에서 `_grabbableTags` 를 가진 가장 가까운 오브젝트입니다(자기 자신 제외). 없으면 nullptr 입니다. */
         GameObject* findNearestGrabbable();

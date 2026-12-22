@@ -12,6 +12,7 @@
 #include "Engine/Object/GameObject/GameObjectManagerResolve.inl"
 #include "Engine/Object/GameObject/Registry/ComponentRegistry.h"
 #include "Engine/Object/GameObject/Registry/TagIndex.h"
+#include "Engine/Object/GameObject/Subsystem/SceneNetLinkSubsystem.h"
 #include "Engine/Physics/Component/RigidBody2DComponent.h"
 #include "Engine/Physics/Component/RigidBodyComponent.h"
 #include "Engine/Scene/SceneSubsystem.h"
@@ -151,6 +152,9 @@ namespace sw
 
     bool GrabberComponent::toggleGrab()
     {
+        const GameObjectManager* pManager = findManager();
+        if ( pManager == nullptr || pManager->getSubsystem<SceneNetLinkSubsystem>().hasAuthority() == false )
+            return false; // 접속한 클라이언트의 버튼은 의도로 서버의 폰에 닿는다 — 집고 놓는 것은 서버가 정한다
         if ( isHolding() )
         {
             const SceneComponent* pSelf   = findOwnerScene();
