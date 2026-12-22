@@ -22,10 +22,6 @@
 
 namespace sw::editor
 {
-} // namespace sw::editor
-
-namespace sw::editor
-{
     /**
      * @class MultiplayerSessionTab
      * @brief Session 탭 — 사용자 프리셋, 구성(Net Mode · 트레이스 · 클라이언트 인자 · 창 배치), Play · Stop, 서버 일시정지 · 한 틱 진행, 프로세스 목록,
