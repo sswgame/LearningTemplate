@@ -127,8 +127,8 @@ namespace sw::editor
         /** @brief @p hasParts 를 지나는 선택 가운데 선택한 순서로 처음 것입니다. 없으면 nullptr 입니다. */
         GameObject* findSelectedCandidate( StructureFilter hasParts ) const
         {
-            return findSelectedCandidate( hasParts, []( const GameObject& )
-            { return true; } );
+            // 돌려주기 직전에 한 번 더 거른다. 틱 중에 뗀 컴포넌트는 해체될 때까지 구조 세대가 오르지 않는다.
+            return findSelectedCandidate( hasParts, hasParts );
         }
         /**
          * @brief @p listObject 에서 조상이 함께 든 오브젝트와 nullptr 를 뺀 목록을 원래 순서로 반환합니다. `getTopLevelObjects` 와 같은 거르기이며,

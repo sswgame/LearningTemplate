@@ -212,11 +212,11 @@ SW_TEST_CASE( EditorSelectionSubsystemTest, CandidateAnswerIsReusedUntilStructur
 
     SW_REQUIRE_NOT_NULL( listObject[2]->addComponent<sw::SceneComponent>() );
     SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == listObject[2] );
-    SW_EXPECT_EQUAL( Internal::s_filterCount, 8u );
+    SW_EXPECT_EQUAL( Internal::s_filterCount, 9u ); // 다시 거른 4 번 + 돌려주기 전 확인 1 번
 
     selection.selectObject( listObject[0], sw::SelectionMode::Replace );
     SW_EXPECT_TRUE( selection.findSelectedCandidate( &Internal::hasSceneComponent ) == nullptr );
-    SW_EXPECT_EQUAL( Internal::s_filterCount, 9u );
+    SW_EXPECT_EQUAL( Internal::s_filterCount, 10u );
 }
 
 /**
