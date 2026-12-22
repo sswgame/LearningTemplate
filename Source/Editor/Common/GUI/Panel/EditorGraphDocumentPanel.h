@@ -84,18 +84,11 @@ namespace sw::editor
         void placeNodeOnNextDraw( uint32 nodeID, const float2& canvasPosition );
 
     protected:
-        /** @brief 다음 그리기에서 위치를 정할 노드 하나입니다. */
-        struct PendingPlacement
-        {
-            uint32 _nodeID{ 0 };
-            float2 _position{};
-        };
-
-        EditorNodeGraph          _nodeGraph;             /**< 캔버스 컨텍스트. 패널마다 하나씩 소유한다. */
-        const utf8*              _pNodeMoveEditLabel;    /**< 노드 이동 Undo 이름. */
-        vector<PendingPlacement> _listPendingPlacement;  /**< 다음 그리기에서 위치를 정할 새 노드들(검색으로 넣은 노드 · 붙여 넣은 노드). */
-        uint8                    _bGraphLayoutReady : 1; /**< 캔버스가 위치를 한 번 정한 뒤에 켠다. */
-        [[maybe_unused]] uint8   _reservedGraph     : 7;
+        EditorNodeGraph               _nodeGraph;             /**< 캔버스 컨텍스트. 패널마다 하나씩 소유한다. */
+        const utf8*                   _pNodeMoveEditLabel;    /**< 노드 이동 Undo 이름. */
+        unordered_map<uint32, float2> _mapPendingPlacement;   /**< 다음 그리기에서 위치를 정할 새 노드 id → 캔버스 자리(검색으로 넣은 노드 · 붙여 넣은 노드). */
+        uint8                         _bGraphLayoutReady : 1; /**< 캔버스가 위치를 한 번 정한 뒤에 켠다. */
+        [[maybe_unused]] uint8        _reservedGraph     : 7;
 
     private:
         template <typename>

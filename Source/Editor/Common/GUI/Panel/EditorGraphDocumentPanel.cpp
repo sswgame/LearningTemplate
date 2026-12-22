@@ -2,8 +2,6 @@
 
 #include "Editor/Common/GUI/Panel/EditorGraphDocumentPanel.h"
 
-#include "Core/Algorithm/VectorUtil.h"
-
 #include "Editor/Common/Widgets/EditorNodeGraphID.h"
 #include "Editor/Common/Workspace/Undo/DocumentEditRecorder.h"
 
@@ -19,7 +17,7 @@ namespace sw::editor
         : EditorDocumentPanel{ kind, loadPolicy, initialSize }
         , _nodeGraph{ bindModuleCopy }
         , _pNodeMoveEditLabel{ pNodeMoveEditLabel }
-        , _listPendingPlacement{}
+        , _mapPendingPlacement{}
         , _bGraphLayoutReady{ SW_FALSE }
         , _reservedGraph{ 0 }
     {
@@ -33,29 +31,17 @@ namespace sw::editor
 
     void EditorGraphDocumentPanelBase::placeNodeOnNextDraw( uint32 nodeID, const float2& canvasPosition )
     {
-        // 같은 노드를 다시 예약하면 자리만 바꾼다 — 예약이 둘이면 두 프레임에 걸쳐 두 번 옮겨진다.
-        for ( PendingPlacement& placement : _listPendingPlacement )
-        {
-            if ( placement._nodeID != nodeID )
-                continue;
-            placement._position = canvasPosition;
-            return;
-        }
-        _listPendingPlacement.push_back( PendingPlacement{ nodeID, canvasPosition } );
+        _mapPendingPlacement[nodeID] = canvasPosition; // 같은 노드를 다시 예약하면 자리만 바꾼다
     }
 
     void EditorGraphDocumentPanelBase::applyNodePlacement( uint32 nodeID )
     {
-        for ( size_t index = 0; index < _listPendingPlacement.size(); ++index )
-        {
-            const PendingPlacement placement = _listPendingPlacement[index];
-            if ( placement._nodeID != nodeID )
-                continue;
-            ed::SetNodePosition( EditorNodeGraphID::toNodeID( nodeID ), ImVec2( placement._position._x, placement._position._y ) );
-            ed::SelectNode( EditorNodeGraphID::toNodeID( nodeID ), true ); // 새로 넣거나 붙인 노드를 고른다(언리얼 붙여 넣기 · 유니티 복제처럼 바로 옮길 수 있게)
-            VectorUtil::removeAt( _listPendingPlacement, index );
+        const auto iter = _mapPendingPlacement.find( nodeID );
+        if ( iter == _mapPendingPlacement.end() )
             return;
-        }
+        ed::SetNodePosition( EditorNodeGraphID::toNodeID( nodeID ), ImVec2( iter->second._x, iter->second._y ) );
+        ed::SelectNode( EditorNodeGraphID::toNodeID( nodeID ), true ); // 새로 넣거나 붙인 노드를 고른다(언리얼 붙여 넣기 · 유니티 복제처럼 바로 옮길 수 있게)
+        _mapPendingPlacement.erase( iter );
     }
 
     void EditorGraphDocumentPanelBase::recordGraphEdit( string_view label ) const
