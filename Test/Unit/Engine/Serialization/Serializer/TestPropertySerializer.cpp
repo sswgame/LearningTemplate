@@ -1,5 +1,6 @@
 #include "pch.h"
 
+#include "Core/Math/Radians.h"
 #include "Core/Serialization/ByteOrderCodec.h"
 #include "Core/String/Name/hashed_string.h"
 #include "Core/String/StringBuilder.h"
@@ -296,6 +297,20 @@ SW_TEST_CASE( ValueSerializerTest, BinaryFloatRefusesNonFinite )
     size_t  offset      = 0;
     SW_EXPECT_FALSE( ( *pReadDouble )( &doubleValue, nanDouble.data(), nanDouble.size(), offset ) );
     SW_EXPECT_EQUAL( 1.0, doubleValue );
+
+    // `Radians` 는 실수형이 아니라 Layout `angle` 갈래로 거른다
+    const SerializeContext::BinaryReadFn* pReadAngle = getContext().findBinaryReader( hashed_string( "Radians" ) );
+    SW_REQUIRE_NOT_NULL( pReadAngle );
+    for ( const uint32 bits : arrFloatBits )
+    {
+        vector<uint8> bytes;
+        ByteOrderCodec::appendUint32( bytes, bits );
+        Radians angle       = Radians::fromRadians( 1.0f );
+        size_t  angleOffset = 0;
+        SW_EXPECT_FALSE( ( *pReadAngle )( &angle, bytes.data(), bytes.size(), angleOffset ) );
+        SW_EXPECT_TRUE( angle == Radians::fromRadians( 1.0f ) );
+        SW_EXPECT_EQUAL( size_t{ 0 }, angleOffset );
+    }
 
     vector<uint8> finite;
     ByteOrderCodec::appendFloat32( finite, 2.5f );
@@ -864,6 +879,7 @@ SW_TEST_CASE( XMLSerializerPropertyTest, RepeatedAndMisplacedPropertiesAreReport
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_count>5</_count></SerializerSampleGroup>)" ) );                // 속성이어야 할 값
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup _listText="a" />)" ) );                                          // 원소여야 할 값
     SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_part><_count>5</_count></_part></SerializerSampleGroup>)" ) ); // 안쪽 원소도 같다
+    SW_EXPECT_EQUAL( size_t{ 1 }, readOrphanCount( R"(<SerializerSampleGroup><_unknown _name="_count" /></SerializerSampleGroup>)" ) );         // 아는 칸 이름을 `_name` 속성에 적어도 모르는 자식이다
 
     SW_EXPECT_LOG( "Serialization.OrphanValue" );
     SerializerSampleGroup group;
