@@ -95,7 +95,7 @@ namespace sw
         void setSucceeded() { _record._bSucceeded = SW_TRUE; }
 
     private:
-        IAssetLoadListener*  _pObserver; ///< 받는 쪽이 없으면(배포 구성 · 엔진 범위를 세우지 않는 호스트) nullptr — 이 범위는 아무것도 재지 않는다
+        IAssetLoadListener*  _pListener; ///< 받는 쪽이 없으면(배포 구성 · 엔진 범위를 세우지 않는 호스트) nullptr — 이 범위는 아무것도 재지 않는다
         AssetLoadRecord      _record;
         MonotonicNanoseconds _phaseStart;
         AssetLoadPhase       _phase;

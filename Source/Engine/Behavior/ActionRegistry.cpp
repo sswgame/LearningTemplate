@@ -140,9 +140,9 @@ namespace sw
             return ActionResult::Failed;
         }
         const ActionResult         result    = _pEntry->_function( context, _params.get() );
-        IActionCallListener* const pObserver = engine::findSubsystem<IActionCallListener>();
-        if ( pObserver != nullptr )
-            pObserver->onActionCalled( *_pEntry, context, result );
+        IActionCallListener* const pListener = engine::findSubsystem<IActionCallListener>();
+        if ( pListener != nullptr )
+            pListener->onActionCalled( *_pEntry, context, result );
         return result;
     }
 } // namespace sw

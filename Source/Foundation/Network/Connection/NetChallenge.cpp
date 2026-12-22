@@ -43,12 +43,12 @@ namespace sw
 
     int64 NetChallenge::computeTimeStep( MonotonicNanoseconds now )
     {
-        constexpr int64 kWindowNanoseconds = kTimeStep.toNanoseconds();
-        const int64     window             = now.count() / kWindowNanoseconds;
-        return now.count() % kWindowNanoseconds < 0 ? window - 1 : window; // 내림 나눗셈(음수 시각도 윈도우 경계가 같다)
+        constexpr int64 kTimeStepNanoseconds = kTimeStep.toNanoseconds();
+        const int64     timeStep             = now.count() / kTimeStepNanoseconds;
+        return now.count() % kTimeStepNanoseconds < 0 ? timeStep - 1 : timeStep; // 내림 나눗셈(음수 시각도 윈도우 경계가 같다)
     }
 
-    uint64 NetChallenge::makeTokenForTimeStep( const NetAddress& address, uint64 clientSalt, int64 window ) const
+    uint64 NetChallenge::makeTokenForTimeStep( const NetAddress& address, uint64 clientSalt, int64 timeStep ) const
     {
         // 키 있는 PRF(SipHash-2-4) 로 (주소, 클라이언트 솔트, 윈도우) 를 묶는다. 키를 모르면 다른 주소의 값을 만들 수 없다.
         // 주소는 주소군 · 16 바이트 · 포트 전체를 넣는다 — 줄인 키는 IPv6 상대끼리 같은 값을 내 남의 주소로 챌린지를 통과시킨다.
@@ -58,7 +58,7 @@ namespace sw
         arrInput[NetAddress::kByteCount + 1] = 0;
         ByteOrderCodec::writeUint16( arrInput + NetAddress::kByteCount + 2, address._port ); // 리틀 엔디언 — 손 바이트(낮은 바이트 먼저)와 같아 토큰 값이 그대로다
         ByteOrderCodec::writeUint64( arrInput + NetAddress::kByteCount + 4, clientSalt );
-        ByteOrderCodec::writeUint64( arrInput + NetAddress::kByteCount + 12, static_cast<uint64>( window ) );
+        ByteOrderCodec::writeUint64( arrInput + NetAddress::kByteCount + 12, static_cast<uint64>( timeStep ) );
         return SecureUtil::sipHash24( _key, arrInput, sizeof( arrInput ) ) | 1u; // 0은 "아직 챌린지를 받지 못했다"는 뜻이라 쓰지 않는다.
     }
 
@@ -70,9 +70,9 @@ namespace sw
     bool NetChallenge::isTokenValid( const NetAddress& address, uint64 clientSalt, uint64 token, MonotonicNanoseconds now ) const
     {
         // 두 윈도우 값을 다 만든 뒤 상수 시간으로 견준다. 어느 바이트 · 어느 윈도우에서 갈렸는지가 응답 시간으로 드러나지 않게 한다.
-        const int64  window    = computeTimeStep( now );
-        const uint64 current   = makeTokenForTimeStep( address, clientSalt, window );
-        const uint64 previous  = makeTokenForTimeStep( address, clientSalt, window - 1 );
+        const int64  timeStep  = computeTimeStep( now );
+        const uint64 current   = makeTokenForTimeStep( address, clientSalt, timeStep );
+        const uint64 previous  = makeTokenForTimeStep( address, clientSalt, timeStep - 1 );
         const uint8* pToken    = reinterpret_cast<const uint8*>( &token );
         const bool   bCurrent  = SecureUtil::equalsConstantTime( pToken, reinterpret_cast<const uint8*>( &current ), sizeof( uint64 ) );
         const bool   bPrevious = SecureUtil::equalsConstantTime( pToken, reinterpret_cast<const uint8*>( &previous ), sizeof( uint64 ) );
