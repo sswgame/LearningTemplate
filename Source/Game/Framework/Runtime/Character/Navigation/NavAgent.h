@@ -110,6 +110,7 @@ namespace sw
         bool                    isMoving() const { return _state == NavAgentState::FollowingPath || _state == NavAgentState::FollowingFlow; }
         const float3&           getTarget() const { return _target; }
         const vector<float3>&   getPath() const { return _listPathPoint; }
+        size_t                  getWaypointIndex() const { return _waypointIndex; }
         const NavAgentSettings& getSettings() const { return _settings; }
 
     private:

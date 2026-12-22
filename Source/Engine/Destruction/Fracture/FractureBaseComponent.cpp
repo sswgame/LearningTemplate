@@ -473,6 +473,25 @@ namespace sw
         queuePending( std::move( pending ) );
     }
 
+    bool FractureBaseComponent::applyRaycastDamage( GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 strain,
+                                                    float32 impulse, float3* pOutPoint )
+    {
+        IPhysicsScene3D* pScene = manager.getSubsystem<sw::ScenePhysicsSubsystem>().findScene3D();
+        if ( pScene == nullptr )
+            return false;
+        PhysicsCastHit3D hit;
+        if ( pScene->raycast( origin, direction.normalize(), maxDistance, PhysicsQueryFilter{}, hit ) == false )
+            return false;
+        GameObject*            pObject   = manager.findGameObjectByID( hit._userData );
+        FractureBaseComponent* pFracture = pObject != nullptr ? pObject->getComponent<FractureBaseComponent>() : nullptr;
+        if ( pFracture == nullptr )
+            return false;
+        if ( pOutPoint != nullptr )
+            *pOutPoint = hit._point;
+        pFracture->applyPointDamageAtWorld( hit._point, direction.normalize(), strain, impulse, hit._body );
+        return true;
+    }
+
     void FractureBaseComponent::handleCollisionBegin( const CollisionInfo& collision )
     {
         const bool bIgnoreCollision = _bAuthority == false || _bStateReady == SW_FALSE || collision._impulse <= getProfile()._impact._minImpulse;
@@ -1358,6 +1377,16 @@ namespace sw
         for ( const PhysicsBodyHandle& body : _listLeafStaticBody )
         {
             count += body.isValid() ? 1u : 0u;
+        }
+        return count;
+    }
+
+    uint32 FractureBaseComponent::getDebrisGroupCount() const
+    {
+        uint32 count = 0;
+        for ( const FractureGroupState& runtime : _listRuntime )
+        {
+            count += ( runtime._bAnchored == SW_FALSE && runtime._bGone == SW_FALSE ) ? 1u : 0u;
         }
         return count;
     }

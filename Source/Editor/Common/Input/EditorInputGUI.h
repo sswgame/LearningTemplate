@@ -199,6 +199,8 @@ namespace sw::editor
          *          대상이 id 로 풀리는 메뉴(오브젝트 · 컴포넌트 · 에셋 · 뷰포트)는 명령 등록부를 쓰는 `drawContextMenu` 다.
          */
         [[nodiscard]] static EditorPopupScope beginItemContextMenu( const utf8* pPopupID );
+        /** @brief 창의 빈 곳(어느 항목 밖) 우클릭에 @p pPopupID 팝업을 엽니다. 나머지는 `beginItemContextMenu` 와 같습니다. */
+        [[nodiscard]] static EditorPopupScope beginWindowContextMenu( const utf8* pPopupID );
 
         // ------------------------------------------------------------------------------
         // 2) 끌어 놓기 — {종류, id} 한 형식. 이름(에셋 경로 · 위젯 타입)은 id 표로 바꾼다

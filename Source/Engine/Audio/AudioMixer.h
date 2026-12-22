@@ -99,6 +99,8 @@ namespace sw
         float32 computeBusGain( uint32 busIndex ) const;
         /** @brief 마지막 블록의 버스 출력 피크(절댓값 최대)입니다. */
         float32 getBusPeak( uint32 busIndex ) const { return _listBusState[busIndex]._peak; }
+        /** @brief 사이드체인 덕이 지금 이 버스에 거는 눌림(dB, 0 이하)입니다. */
+        float32 getBusDuckDb( uint32 busIndex ) const { return _listBusState[busIndex]._duckDb; }
 
     private:
         /** @brief 덕 소스 버스의 지난 블록 피크로 눌림 양을 한 블록만큼 옮깁니다. */

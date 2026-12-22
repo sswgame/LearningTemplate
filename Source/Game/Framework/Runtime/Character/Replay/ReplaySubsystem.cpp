@@ -570,6 +570,11 @@ namespace sw
         }
     }
 
+    uint32 ReplaySubsystem::getRecordingStartTick() const
+    {
+        return _pRecording != nullptr ? _pRecording->_pRecorder->getStartTick() : 0;
+    }
+
     uint32 ReplaySubsystem::getRecordedTickCount() const
     {
         if ( _pRecording == nullptr )

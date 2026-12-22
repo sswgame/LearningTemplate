@@ -47,6 +47,19 @@ namespace sw
         _sailEfficiency = efficiency;
     }
 
+    void BoatComponent::setRudder( float32 maxAngle, float32 force, const float3& localPosition )
+    {
+        _maxRudderAngle = Radians::fromRadians( maxAngle );
+        _rudderForce    = force;
+        _rudderPosition = localPosition;
+    }
+
+    void BoatComponent::setWaterDrag( const float3& drag, float32 yawDrag )
+    {
+        _waterDrag = drag;
+        _yawDrag   = yawDrag;
+    }
+
     float32 BoatComponent::computeRudderForce( float32 forceRate, float32 forwardWaterSpeed, float32 rudderAngle )
     {
         return forceRate * forwardWaterSpeed * MathUtil::sin( rudderAngle );

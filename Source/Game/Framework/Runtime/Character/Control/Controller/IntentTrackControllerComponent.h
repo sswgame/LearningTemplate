@@ -55,7 +55,11 @@ namespace sw
         /** @brief @p history 에서 폰 이름 @p pawnName 의 트랙을 싣습니다(처음부터). 없거나 빈 틱이 있으면 false 이고 목록은 빕니다. */
         [[nodiscard]] bool loadTrack( const ControlIntentHistory& history, const hashed_string& pawnName );
         /** @brief 아직 낼 의도가 남았는가입니다. */
-        bool isPlaying() const { return _cursor < _listIntent.size(); }
+        bool   isPlaying() const { return _cursor < _listIntent.size(); }
+        uint32 getPlayedCount() const { return static_cast<uint32>( _cursor ); }
+        uint32 getTrackLength() const { return static_cast<uint32>( _listIntent.size() ); }
+        bool   isReleaseWhenDone() const { return _bReleaseWhenDone; }
+        void   setReleaseWhenDone( bool bReleaseWhenDone ) { _bReleaseWhenDone = bReleaseWhenDone; }
 
     private:
         PROPERTY( Category = "Track", DisplayName = "Track File", Tooltip = "Intent recording (.swreplay) to play when play starts; empty: a script or scenario fills the track" )

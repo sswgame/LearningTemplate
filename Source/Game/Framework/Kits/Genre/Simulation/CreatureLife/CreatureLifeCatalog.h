@@ -235,6 +235,8 @@ namespace sw
 
         CreatureLifeCatalog();
 
+        [[nodiscard]] expected<int32> addHabitat( const HabitatDef& habitat );
+
         const HabitatDef*                 findHabitat( const hashed_string& id ) const { return _habitatCatalog.find( id ); }
         const CreatureSpeciesDef*         findSpecies( const hashed_string& id ) const { return _speciesCatalog.find( id ); }
         const CreatureAbilityDef*         findAbility( const hashed_string& id ) const { return _abilityCatalog.find( id ); }

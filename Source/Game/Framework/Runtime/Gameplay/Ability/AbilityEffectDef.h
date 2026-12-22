@@ -292,6 +292,10 @@ namespace sw
         /** @brief 공식의 매개변수를 정합니다. 카탈로그 XML 의 `<Execution class="Damage" setByCaller="Damage" attackPowerCoefficient="1" base="0"/>` 가 이 값을 채웁니다. */
         void setParameters( const hashed_string& damageName, float32 attackPowerCoefficient, float32 baseDamage );
 
+        const hashed_string& getDamageName() const { return _damageName; }
+        float32              getAttackPowerCoefficient() const { return _attackPowerCoefficient; }
+        float32              getBaseDamage() const { return _baseDamage; }
+
     private:
         hashed_string _damageName;
         float32       _attackPowerCoefficient;

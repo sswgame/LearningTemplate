@@ -450,6 +450,20 @@ namespace sw
         return WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, time < 0.0f ? _waveTime : time, PhysicsSubsystem::getConfiguredGravityMagnitude(), arrWave );
     }
 
+    optional<float3> WaterBodyComponent::computeSurfaceNormal( float32 worldX, float32 worldZ, float32 time ) const
+    {
+        float32 baseHeight{ 0.0f };
+        if ( findBaseHeight( worldX, worldZ, baseHeight ) == false )
+            return nullopt;
+        float4 arrWave[WaterWaveMath::kMaxWaveCount];
+        getWaveVectors( arrWave );
+        const float32 waveTime = time < 0.0f ? _waveTime : time;
+        float2        origin{};
+        const float32 gravity = PhysicsSubsystem::getConfiguredGravityMagnitude();
+        (void)WaterWaveMath::computeSurfaceHeight( float2{ worldX, worldZ }, waveTime, gravity, arrWave, 4u, &origin );
+        return WaterWaveMath::computeNormal( origin, waveTime, gravity, arrWave );
+    }
+
     bool WaterBodyComponent::computeFlowVelocity( float32 worldX, float32 worldZ, float3& outVelocity ) const
     {
         float32 baseHeight{ 0.0f };

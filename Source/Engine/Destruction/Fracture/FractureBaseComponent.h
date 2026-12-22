@@ -15,7 +15,7 @@
  *          움직이는 바디도 없고 사라지는 중인 조각도 없으면, 현재 자세를 정적 메시 둘에 베이크하고 스킨드 메시를 숨긴다(프레임 비용 0).
  *          다시 피해를 받으면 스킨드 메시로 돌아간다.
  *
- *          피해. `applyDamage`(메시 공간), `applyPointDamageAtWorld`, `applyRadialDamageAtWorld` 는 어느 틱에서든 불러도 된다.
+ *          피해. `applyDamage`(메시 공간), `applyPointDamageAtWorld`, `applyRadialDamageAtWorld`, `applyRaycastDamage` 는 어느 틱에서든 불러도 된다.
  *          요청은 잠금 아래 쌓이고 다음 물리 프레임에 게임 스레드에서 적용된다.
  *          충돌(막는 접촉 시작 사건 `GameObjectEvents::_collisionBegin` 의 충격량)은 권한이 있을 때(`_bAuthority`)만 사건이 된다.
  *          권한 쪽이 적용한 사건은 `getEventLog()` 에 쌓인다(`FractureNetworkSync::kMaxLoggedEvents` 개까지). 다른 기계가 이 사건을 같은 순서로 `applyDamage` 에 넘기면 같은 상태가 된다.
@@ -175,6 +175,13 @@ namespace sw
         /** @brief 월드의 폭발 피해를 줍니다. 붙은 구조와 반경 안의 떨어진 덩어리마다 사건을 하나씩 만듭니다. */
         void applyRadialDamageAtWorld( const float3& worldCenter, float32 radius, float32 strain, float32 impulse );
         /**
+         * @brief 광선이 처음 닿은 파괴 오브젝트의 맞은 지점에 피해를 줍니다(3D). 닿은 것이 파괴 오브젝트가 아니면 false 를 반환합니다.
+         * @param pOutPoint 닿은 지점(월드)을 받습니다(선택).
+         */
+        [[nodiscard]] static bool applyRaycastDamage( GameObjectManager& manager, const float3& origin, const float3& direction, float32 maxDistance, float32 strain, float32 impulse,
+                                                      float3* pOutPoint = nullptr );
+
+        /**
          * @brief 월드 구(@p worldCenter, @p radius)가 이 오브젝트의 조각 경계 구에 닿는지 반환합니다. 폭발이 벽 같은 큰 오브젝트의 가장자리만 스쳐도 맞게 하려는 것입니다.
          *        파쇄 데이터를 아직 읽지 않았으면 오브젝트 원점까지의 거리로 판정합니다.
          */
@@ -203,13 +210,19 @@ namespace sw
         /** @brief 지금 있는 정적 조각 바디 수(붙은 조각)입니다. */
         FUNCTION( Watch = "Fracture.StaticBodies", Tooltip = "Static bodies of the pieces still anchored on the fracture component on target" )
         uint32 getStaticBodyCount() const;
+        /** @brief 아직 그려지는 떨어진 그룹 수입니다. */
+        uint32 getDebrisGroupCount() const;
         /** @brief 바디가 속한 그룹 번호입니다. 무효 바디이거나 이 컴포넌트의 바디가 아니면 비어 있습니다(그룹 번호 0 으로 대신하지 않는다). */
         [[nodiscard]] optional<uint32> findGroupOfBody( PhysicsBodyHandle body ) const;
+        /** @brief 잎마다 지금 본 로컬 변환(오브젝트 메시 공간)입니다. */
+        const vector<BoneTransform>& getPiecePoses() const { return _listPiecePose; }
 
         /** @brief 충돌이 사건을 만들지 정하는 권한입니다. 받는 쪽(클라이언트)은 끄고 받은 사건만 적용합니다. */
         void setAuthority( bool bAuthority ) { _bAuthority = bAuthority; }
         bool hasAuthority() const { return _bAuthority; }
+        void setAnchorMode( FractureAnchorMode mode ) { _anchorMode = mode; }
         void setProfilePath( string_view path ) { _profilePath = path; }
+        void setInteriorMaterialPath( string_view path ) { _interiorMaterialPath = path; }
 
         // --- 네트워크(Game_NetClientServer 의 DestructionReplication 이 쓴다) ----------------------------------------------------------
 

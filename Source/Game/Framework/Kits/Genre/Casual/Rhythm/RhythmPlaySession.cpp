@@ -308,6 +308,17 @@ namespace sw
         return _pChart->computeNoteY( noteBeat, now - _settings._globalOffset.toSecondsFloat32(), hiSpeed, _settings._scrollMode );
     }
 
+    int32 RhythmPlaySession::findGradeCount( const hashed_string& grade ) const
+    {
+        const vector<TimingWindow>& listWindow = _judge.getWindows();
+        for ( size_t windowIndex = 0; windowIndex < listWindow.size() && windowIndex < _listGradeCount.size(); ++windowIndex )
+        {
+            if ( listWindow[windowIndex]._grade == grade )
+                return _listGradeCount[windowIndex];
+        }
+        return 0;
+    }
+
     bool RhythmPlaySession::isHolding( int32 lane ) const
     {
         return VectorUtil::isValidIndex( _listLane, lane ) && _listLane[static_cast<size_t>( lane )]._holdingNote >= 0;

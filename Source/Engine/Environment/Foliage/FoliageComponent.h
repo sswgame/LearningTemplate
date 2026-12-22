@@ -219,6 +219,7 @@ namespace sw
         /** @brief 레이어 @p layerIndex 입니다(`getLayerCount` 보다 작아야 한다). */
         const FoliageLayer& getLayer( uint32 layerIndex ) const { return _listLayer[layerIndex]; }
         void                setRegionSize( const float2& size ) { _regionSize = size; }
+        void                setCellSize( float32 cellSize ) { _cellSize = cellSize; }
 
         /** @brief 벤 자리 하나입니다. 상태 칸(`_listCutArea`)의 원소라 리플렉션 생성 코드가 보도록 공개한다. */
         REFLECT()

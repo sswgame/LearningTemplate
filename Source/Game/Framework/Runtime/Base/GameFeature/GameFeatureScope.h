@@ -72,6 +72,8 @@ namespace sw
 
         /** @brief 범위 이름입니다(로그용). */
         const hashed_string& getName() const { return _name; }
+        /** @brief 입력 레이어를 거는 입력 맵입니다(없으면 nullptr). */
+        InputMap* findInputMap() const { return _pInputMap; }
 
         /**
          * @brief 등록된 기능(`GameFeatureSubsystem`)을 @p listFeature 의 순서로 켭니다.

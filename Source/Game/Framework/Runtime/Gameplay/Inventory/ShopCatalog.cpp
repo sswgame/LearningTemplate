@@ -75,6 +75,14 @@ namespace sw
 
 namespace sw
 {
+    // ------------------------------------------------------------------------------
+    // ShopDef / ShopCatalog
+    // ------------------------------------------------------------------------------
+    const ShopStockDef* ShopDef::findStock( const hashed_string& itemID ) const
+    {
+        return VectorUtil::findBy<&ShopStockDef::_itemID>( _listStock, CatalogKey<ItemDef>{ itemID } );
+    }
+
     bool ShopDef::isRefusedCategory( const hashed_string& category ) const
     {
         return category.empty() == false && VectorUtil::contains( _listRefusedCategory, category );

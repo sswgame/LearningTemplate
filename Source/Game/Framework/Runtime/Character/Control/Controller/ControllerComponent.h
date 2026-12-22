@@ -60,7 +60,7 @@ namespace sw
      * @class ControllerComponent
      * @brief 폰 하나를 쥐고 틱마다 그 폰의 의도를 냅니다.
      * @details 조종자는 언리얼의 `AController` 처럼 폰과 따로 자기 오브젝트에 산다. 그래서 폰을 바꿔 타도 조종자 상태(조종 회전, 플레이어 번호)는 남는다.
-     *          `possess` 와 `unpossess` 는 게임 스레드의 틱 밖에서 불러야 한다. 틱 안이면 `GameObjectManager::executeOrDeferPostTick` 으로 미룬다.
+     *          `possess` 와 `unpossess` 는 게임 스레드의 틱 밖에서 불러야 한다. 틱 안이면 `requestPossess` 로 틱 뒤로 미룬다.
      *          남이 쥔 폰을 쥐면 그 조종자는 놓는다. 폰 하나에 조종자 하나이다.
      */
     REFLECT( Abstract, Category = "Control", DisplayName = "Controller", Tooltip = "Possesses a pawn and produces its control intent each tick" )
@@ -78,6 +78,8 @@ namespace sw
 
         /** @brief @p pawn 을 쥡니다. 이미 쥔 폰은 놓습니다. 빙의하는 순간 시점이 튀지 않도록 조종 회전은 폰의 지금 의도 값에서 이어 갑니다. */
         void possess( PawnComponent& pawn );
+        /** @brief 틱 안에서도 부를 수 있는 `possess` 입니다. @p pawnObject 의 폰을 틱 뒤에 쥡니다. */
+        void requestPossess( const GameObjectHandle& pawnObject );
         /** @brief 쥔 폰을 놓습니다. 놓인 폰의 의도는 0 이 됩니다. */
         void unpossess();
         /** @brief 쥔 폰을 반환합니다. 없거나 지워졌으면 nullptr 입니다. */
@@ -125,7 +127,7 @@ namespace sw
     private:
         /** @brief 입력 피어를 바꾸고 쥔 폰에도 옮깁니다. `setInputConnection` 만 부른다 — 바깥은 `RemoteControllerComponent::spawnForConnection` · `transferToConnection` 으로만 연결을 정한다(연결 id + 1 해석이 한 곳). */
         void setInputPeer( uint32 inputPeer );
-        /** @brief 오브젝트 @p pawnObject 의 폰을 쥡니다. 오브젝트나 폰이 없으면 아무것도 하지 않습니다(`onBeginPlay`). */
+        /** @brief 오브젝트 @p pawnObject 의 폰을 쥡니다. 오브젝트나 폰이 없으면 아무것도 하지 않습니다(`onBeginPlay` · `requestPossess`). */
         void possessObject( GameObjectManager& manager, const GameObjectHandle& pawnObject );
 
     private:

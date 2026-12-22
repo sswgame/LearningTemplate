@@ -72,6 +72,8 @@ namespace sw
         uint32 getRowCount() const { return _rowCount; }
         /** @brief 바람 항력 계수입니다. 0 이면 바람을 받지 않습니다(다음 고정 스텝부터). */
         void setWindDrag( float32 windDrag ) { _windDrag = windDrag; }
+        /** @brief 고정 방식을 바꿉니다. 다음 물리 프레임에 천을 다시 만듭니다. */
+        void setPinMode( ClothPinMode pinMode );
         /** @brief 충돌 프로필 이름(물리 설정 표의 이름)을 바꿉니다. 다음 물리 프레임에 천을 다시 만듭니다. */
         void setLayer( const hashed_string& layer );
         /**
@@ -117,6 +119,8 @@ namespace sw
         void releasePhysics( ScenePhysicsSubsystem& physics ) override;
 
     public:
+        /** @brief 고정 정점이 따를 본들을 정합니다(`_listPinBone`). 다음 물리 프레임에 천을 다시 만듭니다. */
+        void setPinBones( const vector<hashed_string>& listBoneName );
         /**
          * @brief 천 몸이 서는 월드 자세입니다. 본이 하나면 그 본(고정 정점이 본을 단단히 따른다), 없거나 둘 이상이면 오브젝트 자세입니다.
          * @return 정한 본 가운데 스켈레탈 메시나 본이 없는 것이 있으면 false 입니다(천을 만들지 않는다 — 오브젝트 자세로 대신하지 않는다).

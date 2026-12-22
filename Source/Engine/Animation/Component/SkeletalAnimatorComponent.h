@@ -122,6 +122,7 @@ namespace sw
         const hashed_string& getStateName() const { return _stateName; }
         uint32               getSampleCount() const { return static_cast<uint32>( _listClip.size() ); }
         const AnimationClip& getSampleClip( uint32 sampleIndex ) const { return *_listClip[sampleIndex]; }
+        float32              getSampleWeight( uint32 sampleIndex ) const { return _listWeight[sampleIndex]; }
         /** @brief 가중치가 0 보다 커서 샘플하는 표본 수입니다(삼각분할 2D 는 많아야 셋). */
         uint32 countActiveSamples() const;
         /** @brief 상태 시각 @p time(한 바퀴 위의 초)을 표본 클립의 시각으로 옮깁니다(같은 위상). */
@@ -315,6 +316,8 @@ namespace sw
          * @return 그 이름의 레이어가 없거나, 가중치를 파라미터("weight_param")가 정하는 레이어면 오류를 남기고 false 입니다(값의 출처는 하나다).
          */
         bool setGraphLayerWeight( const hashed_string& layerName, float32 weight );
+        /** @brief 그래프 레이어 수입니다(읽은 그래프의 "layers"). 클립을 못 찾은 레이어가 있으면 그래프를 쓰지 않으므로 0 입니다. */
+        uint32 getGraphLayerCount() const { return static_cast<uint32>( _listGraphLayer.size() ); }
 
         /**
          * @brief 시퀀서 덮어쓰기 자리를 하나 엽니다. 돌려준 구독을 쥔 동안 산다 — 놓으면 그 자리만 사라지고 다른 시퀀스 · 겹친 구간의 자리는 그대로다.

@@ -84,6 +84,20 @@ namespace sw
         onPossessed( pawn );
     }
 
+    void ControllerComponent::requestPossess( const GameObjectHandle& pawnObject )
+    {
+        GameObjectManager* pManager = findMutableManager();
+        if ( pManager == nullptr )
+            return;
+        const TComponentHandle<ControllerComponent> self{ this };
+        pManager->executeOrDeferPostTick( [pManager, self, pawnObject]()
+        {
+            ControllerComponent* pController = pManager->resolveComponent( self );
+            if ( pController != nullptr )
+                pController->possessObject( *pManager, pawnObject );
+        } );
+    }
+
     void ControllerComponent::unpossess()
     {
         PawnComponent* pPawn = findPawn();

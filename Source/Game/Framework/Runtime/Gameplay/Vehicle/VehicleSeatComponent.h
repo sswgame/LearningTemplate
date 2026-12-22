@@ -145,10 +145,13 @@ namespace sw
         void                    setExitOffset( const float3& offset ) { _exitOffset = offset; }
         const hashed_string&    getRiderPoseParameter() const { return _riderPoseParameter; }
         float32                 getEnterDistance() const { return _enterDistance; }
+        void                    setEnterDistance( float32 distance ) { _enterDistance = distance; }
         /** @brief 매끄럽게 한 좌석 가속도입니다(탈것 기준 — x 오른쪽, y 위, z 앞, m/s²). 비었거나 아직 두 걸음을 재지 않았으면 0 입니다. */
         const float3& getRideAcceleration() const { return _rideAcceleration; }
         /** @brief 지금 탑승자 기울임입니다(x 앞으로 숙임, y 왼쪽 기울임, rad). */
-        const float2& getRiderLean() const { return _riderLean; }
+        const float2&           getRiderLean() const { return _riderLean; }
+        const RideFeelSettings& getRideFeel() const { return _rideFeel; }
+        void                    setRideFeel( const RideFeelSettings& rideFeel ) { _rideFeel = rideFeel; }
 
     protected:
         void onRegister( GameObjectManager& manager ) override;

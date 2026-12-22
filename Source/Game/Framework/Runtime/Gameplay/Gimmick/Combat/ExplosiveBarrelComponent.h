@@ -35,9 +35,10 @@ namespace sw
         ExplosiveBarrelComponent();
         ~ExplosiveBarrelComponent() override = default;
 
-        void onTick( TickContext& context ) override;
-        void stepOnce();
-        bool hasExploded() const { return _bExploded; }
+        void    onTick( TickContext& context ) override;
+        void    stepOnce();
+        bool    hasExploded() const { return _bExploded; }
+        float32 getDamageTaken() const { return _damageTaken; }
 
     private:
         void explode( GameObject& owner );

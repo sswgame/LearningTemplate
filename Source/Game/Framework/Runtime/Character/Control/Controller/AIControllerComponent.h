@@ -99,6 +99,8 @@ namespace sw
         const float3& getDestination() const { return _destination; }
         float32       getTurnRate() const { return _turnRate; }
         void          setTurnRate( float32 turnRate ) { _turnRate = turnRate; }
+        float32       getArriveDistance() const { return _arriveDistance; }
+        void          setArriveDistance( float32 distance ) { _arriveDistance = distance; }
 
         /** @brief 이 조종자의 디버그 범주 이름입니다 — HUD 섹션 `npc` 와 비주얼 로거의 판단 기록이 같은 이름을 쓴다. */
         static constexpr const utf8* kDebugCategoryName = "npc";
@@ -111,6 +113,9 @@ namespace sw
         /** @brief 판단 상태 이름의 글입니다(없으면 `none`). */
         FUNCTION( Watch = "AI.State", Tooltip = "State name the AI controller on target reports (setStateName), none when unset" )
         string describeStateName() const { return _stateName.empty() ? string( "none" ) : string( _stateName.c_str() ); }
+        /** @brief 판단(감각 + 트리)을 도는 조종 프레임 간격입니다. 1 이면 매 프레임, N 이면 N 프레임에 한 번 그 사이 시간을 모아 돕니다. */
+        uint32 getThinkInterval() const { return _thinkInterval; }
+        void   setThinkInterval( uint32 interval ) { _thinkInterval = interval; }
         /** @brief 이 조종자의 블랙보드입니다(언리얼 `AAIController` 의 Blackboard 컴포넌트). 행동 트리 · 판단이 쓰고 감시 값 `AI.Blackboard` 가 읽습니다. */
         Blackboard&       getBlackboard() { return _blackboard; }
         const Blackboard& getBlackboard() const { return _blackboard; }

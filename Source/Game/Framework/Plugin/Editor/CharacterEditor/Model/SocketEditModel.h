@@ -57,6 +57,7 @@ namespace sw::editor
         void setMirrorAxis( CoordinateAxis axis ) { _mirrorAxis = axis; }
 
         const SocketKindTable& getKindTable() const { return _kinds; }
+        const MirrorNameRules& getMirrorRules() const { return _mirrorRules; }
         CoordinateAxis         getMirrorAxis() const { return _mirrorAxis; }
 
         // --- 읽기 · 쓰기 ---------------------------------------------------------------------------------------------

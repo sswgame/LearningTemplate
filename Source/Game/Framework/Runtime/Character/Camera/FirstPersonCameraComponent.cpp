@@ -28,6 +28,15 @@ namespace sw
         const StatefulComponentRegistrar<FirstPersonCameraComponent> s_firstPersonCameraComponentStateRegistration{ "FirstPersonCameraComponent" };
     } // namespace
 
+    float3 FirstPersonLook::computeViewModelPosition( const float3& eyePosition, const float3& offset ) const
+    {
+        // 롤이 없으니 시점의 오른쪽은 수평이고, 위는 앞 × 오른쪽이다 — 카메라 로컬 축과 같다.
+        const float3 forward = getForward();
+        const float3 right   = getFlatRight();
+        const float3 up      = forward.cross( right );
+        return eyePosition + right * offset._x + up * offset._y + forward * offset._z;
+    }
+
     FirstPersonCameraComponent::FirstPersonCameraComponent()
         : _look{}
         , _restore{}

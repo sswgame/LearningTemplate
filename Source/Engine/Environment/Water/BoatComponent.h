@@ -68,8 +68,9 @@ namespace sw
         void onBeginPlay() override;
 
         /** @brief 이번 PrePhysics 틱의 조타 입력을 넣습니다. 각 값은 -1..1 로 자릅니다. */
-        void             setHelmInput( const BoatHelmInput& input );
-        const BoatState& getState() const { return _state; }
+        void                 setHelmInput( const BoatHelmInput& input );
+        const BoatHelmInput& getHelmInput() const { return _input; }
+        const BoatState&     getState() const { return _state; }
         FUNCTION( Watch = "Boat.ForwardSpeed", Tooltip = "Forward speed (m/s, over ground) of the boat on target" )
         float32 getForwardSpeed() const { return _state._forwardSpeed; }
         FUNCTION( Watch = "Boat.SailForce", Tooltip = "Forward force (N) the sail of the boat on target gave in the last physics step" )
@@ -83,6 +84,8 @@ namespace sw
 
         void setEngineThrust( float32 thrust ) { _engineThrust = thrust; }
         void setSail( float32 area, const FloatCurve& efficiency );
+        void setRudder( float32 maxAngle, float32 force, const float3& localPosition );
+        void setWaterDrag( const float3& drag, float32 yawDrag );
 
         /**
          * @brief 키가 선미에 주는 옆 힘(N)입니다. 물에 대한 앞 속도 @p forwardWaterSpeed 와 조타 각 @p rudderAngle 의 사인에 비례합니다.

@@ -70,6 +70,7 @@ namespace sw
 
         /** @brief 오브젝트의 월드 자리를 가운데로 하고 그 요를 따른 상자입니다. */
         ShooterArenaBox computeBox() const;
+        void            setHalfSize( const float3& halfSize ) { _halfSize = halfSize; }
 
     private:
         PROPERTY( Category = "Blocker", DisplayName = "Half Size", Tooltip = "Half extents of the box around the object position", Units = m )

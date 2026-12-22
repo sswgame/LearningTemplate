@@ -60,6 +60,9 @@ namespace sw
 
         const vector<BuoyancyPontoon>& getPontoons() const { return _listPontoon; }
         void                           setPontoons( const vector<BuoyancyPontoon>& listPontoon ) { _listPontoon = listPontoon; }
+        float32                        getWaterDensity() const { return _waterDensity; }
+        void                           setWaterDensity( float32 density ) { _waterDensity = density; }
+        float32                        getLinearDrag() const { return _linearDrag; }
         void                           setLinearDrag( float32 drag ) { _linearDrag = drag; }
         /** @brief 마지막 스텝에서 물에 조금이라도 잠긴 폰툰 수입니다. */
         FUNCTION( Watch = "Buoyancy.SubmergedPontoons", Tooltip = "Pontoons of the first buoyancy component that touched water in the last step" )

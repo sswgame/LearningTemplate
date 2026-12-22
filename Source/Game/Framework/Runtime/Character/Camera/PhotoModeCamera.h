@@ -103,6 +103,7 @@ namespace sw
         const quaternion& getRotation() const { return _rotation; }
         float32           getFieldOfViewY() const { return _fieldOfViewY; }
         float32           getOrthoHeight() const { return _orthoHeight; }
+        float32           getExposureOffset() const { return _exposureOffset; }
 
     private:
         PhotoModeSettings _settings;

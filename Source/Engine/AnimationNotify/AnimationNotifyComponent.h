@@ -109,6 +109,8 @@ namespace sw
         bool processExternalNotify( const AnimationFiredNotify& fired );
         /** @brief 열린 구간을 모두 닫습니다(끝 처리기를 부릅니다). */
         void closeAllStates();
+        /** @brief 열린 구간 수입니다. */
+        uint32 getActiveStateCount() const { return static_cast<uint32>( _listActiveState.size() ); }
         /** @brief 마지막 처리에서 처리기가 한 일을 반환합니다(진단과 테스트용). */
         const vector<AnimationNotifyAction>& getActions() const { return _listAction; }
 
