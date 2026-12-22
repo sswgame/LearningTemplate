@@ -9,7 +9,6 @@
 #include "Core/Container/pair.h"
 #include "Core/Container/span.h"
 #include "Core/Container/unordered_set.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
 #include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/Registry/RegistrationList.h"
 #include "Core/String/Name/hashed_string.h"

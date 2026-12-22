@@ -9,8 +9,7 @@
 #include "Engine/Serialization/Serializer/XMLSerializer.h"
 
 #include "Foundation/Reflection/EnumNameCache.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
-#include "Core/ReflectionSchema/FunctionNetRole.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Foundation/Reflection/TypeDesc.h"
 #include "Foundation/Reflection/TypeInfo.h"
 #include "Foundation/Reflection/TypeRegistry.h"

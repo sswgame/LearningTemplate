@@ -4,8 +4,7 @@
 
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Base/TypeAliases.h"
-#include "Core/ReflectionSchema/ContainerKind.h"
-#include "Core/ReflectionSchema/FunctionNetRole.h"
+#include "Core/ReflectionSchema/ReflectionConstants.h"
 #include "Core/String/StringBuilder.h"
 #include "Core/String/StringUtil.h"
 
