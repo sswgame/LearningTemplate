@@ -632,6 +632,19 @@ namespace sw
 
         struct VulkanRHIDeviceInternal
         {
+            static constexpr VkDeviceSize kDummyBufferSize = 256;
+
+            /** @brief 안 건 슬롯이 가리키는 더미 버퍼(b# · u#)의 생성 정보입니다. 둘은 용도와 메모리 종류만 다르다. */
+            static VkBufferCreateInfo makeDummyBufferInfo( VkBufferUsageFlags usage )
+            {
+                VkBufferCreateInfo bufferInfo{};
+                bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
+                bufferInfo.size        = kDummyBufferSize;
+                bufferInfo.usage       = usage;
+                bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+                return bufferInfo;
+            }
+
             /**
              * @brief 장치 고르기 · 능력 깃발이 읽는 값을 @p device 에서 묻습니다. 1.1 · 1.2 속성 구조체를 쓰므로 요구 판(1.2) 이상인 장치만 부른다.
              * @details 서브그룹 · 드라이버 ID 는 VkPhysicalDeviceVulkan11Properties · VkPhysicalDeviceVulkan12Properties 의 멤버다
@@ -828,8 +841,6 @@ namespace sw
                 }
             }
         };
-
-        constexpr VkDeviceSize kDummyUboSize = 256;
 
         // 상수 배열이라 정적 초기화에서 할당하지 않는다(vector 였을 때 bugprone-throwing-static-initialization 이 걸렸다).
         // VkInstanceCreateInfo::ppEnabledLayerNames 는 const char* const* 라 배열이 그대로 맞는다(Vulkan 명세 VkInstanceCreateInfo).
@@ -3906,26 +3917,18 @@ namespace sw
 
         // 6) 셰이더가 정적으로 참조하지만 엔진이 안 건 b# 슬롯(픽스처의 MaterialCB 등)이 가리킬 0 채운 더미 UBO.
         {
-            VkBufferCreateInfo bufferInfo{};
-            bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-            bufferInfo.size        = kDummyUboSize;
-            bufferInfo.usage       = VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
-            bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+            const VkBufferCreateInfo bufferInfo = VulkanRHIDeviceInternal::makeDummyBufferInfo( VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT );
             // 빈 슬롯이 읽는 값이다 — 0 으로 채우지 못하면 쓰레기를 읽으므로 초기화를 실패시킨다.
             if ( _memoryAllocator.createBuffer( bufferInfo, VulkanBufferMemory::HostWrite, "DummyConstantBuffer", _dummyUBO, _dummyUBOMemory ) == false )
                 return false;
-            Memory::set( _dummyUBOMemory._pMapped, 0, static_cast<size_t>( kDummyUboSize ) );
-            _memoryAllocator.flush( _dummyUBOMemory, 0, kDummyUboSize );
+            Memory::set( _dummyUBOMemory._pMapped, 0, static_cast<size_t>( VulkanRHIDeviceInternal::kDummyBufferSize ) );
+            _memoryAllocator.flush( _dummyUBOMemory, 0, VulkanRHIDeviceInternal::kDummyBufferSize );
         }
 
         // 7) 걸지 않은 컴퓨트 쓰기 슬롯이 가리킬 버퍼. 풀을 비우고 다시 받은 세트에는 앞 프레임의 디스크립터가 남아 있다 — 걸지 않은 채 쓰면 놓은 버퍼의 메모리(다시 쓰인 다른 버퍼)를 덮는다.
         //    DX12 는 같은 자리에 널 UAV 를 채운다. 내용은 아무도 읽지 않는다.
         {
-            VkBufferCreateInfo bufferInfo{};
-            bufferInfo.sType       = VK_STRUCTURE_TYPE_BUFFER_CREATE_INFO;
-            bufferInfo.size        = kDummyUboSize;
-            bufferInfo.usage       = VK_BUFFER_USAGE_STORAGE_BUFFER_BIT;
-            bufferInfo.sharingMode = VK_SHARING_MODE_EXCLUSIVE;
+            const VkBufferCreateInfo bufferInfo = VulkanRHIDeviceInternal::makeDummyBufferInfo( VK_BUFFER_USAGE_STORAGE_BUFFER_BIT );
             if ( _memoryAllocator.createBuffer( bufferInfo, VulkanBufferMemory::DeviceLocal, "DummyStorageBuffer", _dummyStorage, _dummyStorageMemory ) == false )
                 return false;
         }

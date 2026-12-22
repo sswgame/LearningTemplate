@@ -24,6 +24,7 @@
 #include "Engine/Graphics/RHI/Diagnostics/RHITimestampFrame.h"
 #include "Engine/Graphics/RHI/IRHIDevice.h"
 #include "Engine/Graphics/RHI/RHIBackendInfo.h"
+#include "Engine/Graphics/RHI/RHIConstants.h"
 #include "Engine/Graphics/RHI/RHIRecordingBindings.h"
 #include "Engine/Graphics/RHI/RHISwapChainDesc.h"
 #include "Engine/Graphics/RHI/Transfer/RHIStagingRing.h"
@@ -335,9 +336,9 @@ namespace sw
         /**
          * @brief SRV/CB · UAV 버퍼 번호 공간 하나의 크기입니다(기록 경로의 고정 읽기 표 `_arrBufferReadSlot` · `_arrUAVBufferReadSlot`).
          * @details 버퍼는 그리는 순간 슬롯 세트에 쓰므로 디스크립터 배열 크기 상한이 없지만, 표가 늘면 락 없는 읽기가 매달린다. DX12 의 bindless 힙 용량
-         *          (`D3D12RHIDevice::kBindlessDescriptorCapacity`)과 같은 값이라 DX12 에서 들어가는 콘텐츠는 여기서도 들어간다. 차면 등록이 실패하고 오류를 남긴다.
+         *          (`D3D12RHIDevice::kBindlessDescriptorCapacity`)과 같은 값이어야 해 `constant::render` 에서 읽는다. 차면 등록이 실패하고 오류를 남긴다.
          */
-        static constexpr uint32 kBindlessBufferCapacity = 32768;
+        static constexpr uint32 kBindlessBufferCapacity = constant::render::kBindlessIndexCapacity;
         /** @brief 슬롯 세트(set 0) 풀 하나의 세트 수입니다. 바인딩 상태가 바뀔 때마다 하나씩 쓰며(배치, 패스 단위), 차면 풀을 하나 더 만듭니다. */
         static constexpr uint32 kSlotSetsPerPool = 4096;
 
@@ -408,23 +409,34 @@ namespace sw
             uint8                     _bDepthStencil : 1;
             [[maybe_unused]] uint8    _reserved      : 6;
 
+            /** @brief (밉 `mip`, 면 `slice`) 의 뷰 · 프레임버퍼 칸입니다. 면 · 밉이 하나뿐이면 (0, 0) 만 칸 0 이고, 없는 서브리소스는 비어 있습니다. */
+            optional<size_t> findViewSlot( uint32 slice, uint32 mip ) const
+            {
+                if ( _views._listSliceView.empty() )
+                {
+                    if ( slice == 0 && mip == 0 )
+                        return size_t{ 0 };
+                    return nullopt;
+                }
+                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
+                if ( slice < _arrayLayers && viewIndex < _views._listSliceView.size() )
+                    return viewIndex;
+                return nullopt;
+            }
             /** @brief (밉 `mip`, 면 `slice`) 를 렌더 패스 첨부로 쓸 뷰입니다. 없으면 nullptr 입니다. */
             VkImageView findAttachmentView( uint32 slice, uint32 mip ) const
             {
-                if ( _views._listSliceView.empty() )
-                    return ( slice == 0 && mip == 0 ) ? _views._imageView.get() : nullptr;
-                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
-                return ( slice < _arrayLayers && viewIndex < _views._listSliceView.size() ) ? _views._listSliceView[viewIndex].get() : nullptr;
+                const optional<size_t> viewSlot = findViewSlot( slice, mip );
+                if ( viewSlot.has_value() == false )
+                    return nullptr;
+                return _views._listSliceView.empty() ? _views._imageView.get() : _views._listSliceView[*viewSlot].get();
             }
             /** @brief (밉 `mip`, 면 `slice`) 하나를 타깃으로 하는 오프스크린 프레임버퍼입니다. 없으면 nullptr 입니다. */
             VkFramebuffer findSliceFramebuffer( uint32 slice, uint32 mip ) const
             {
-                if ( _views._listFramebuffer.empty() )
-                    return nullptr;
-                if ( _views._listSliceView.empty() )
-                    return ( slice == 0 && mip == 0 ) ? _views._listFramebuffer.front().get() : nullptr;
-                const size_t viewIndex = RHISubresourceRange::getViewIndex( mip, slice, _arrayLayers );
-                return ( slice < _arrayLayers && viewIndex < _views._listFramebuffer.size() ) ? _views._listFramebuffer[viewIndex].get() : nullptr;
+                // 렌더 타깃이 아닌 텍스처는 뷰가 있어도 프레임버퍼 목록이 비어 있다.
+                const optional<size_t> viewSlot = findViewSlot( slice, mip );
+                return ( viewSlot.has_value() && *viewSlot < _views._listFramebuffer.size() ) ? _views._listFramebuffer[*viewSlot].get() : nullptr;
             }
         };
 
@@ -433,6 +445,9 @@ namespace sw
         {
             VulkanOwned<VkPipeline> _pipeline;
             RHIVertexLayout         _vertexLayout; ///< 셰이더가 읽는 정점 버퍼 슬롯과 입력을 지은 메시 정점 형식(드로우가 `RHIGeometryBindings::bindVertexBuffersForDraw` 에 넘긴다)
+
+            /** @brief 드로우 · 디스패치의 `requirePipeline` 이 함께 쓰는 판정입니다(그래픽스 · 컴퓨트가 같은 칸에 파이프라인을 든다). */
+            static bool hasPipeline( const VulkanPipelineStateRecord& record ) { return record._pipeline.isValid(); }
         };
         /// @brief 텍스처 하나를 옮길 레이아웃 요청입니다(`transitionTextureLayouts` 의 한 원소).
         struct VulkanLayoutRequest

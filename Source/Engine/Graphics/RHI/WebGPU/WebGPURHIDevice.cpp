@@ -46,20 +46,19 @@ namespace sw
 }
 )";
 
-            /** @brief 어댑터 요청 결과를 받습니다(WaitAnyOnly — `waitForFuture` 가 기다린다). */
-            static void onAdapter( WGPURequestAdapterStatus status, WGPUAdapter adapter, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
+            /**
+             * @brief 어댑터 · 장치 요청 결과를 받습니다(WaitAnyOnly — `waitForFuture` 가 기다린다). 결과 핸들은 @p pUserdata1 이 가리키는 칸에 쓰고, 실패면 nullptr 입니다.
+             * @details 콜백 서명은 https://webgpu-native.github.io/webgpu-headers/ 의 `WGPURequestAdapterCallback` · `WGPURequestDeviceCallback` 이다.
+             */
+            template <auto kSuccess, typename THandle>
+            static void onRequestEnded( decltype( kSuccess ) status, THandle handle, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
             {
-                if ( status != WGPURequestAdapterStatus_Success )
-                    SW_LOG_ERROR_ID( "WebGPU.NoAdapter", "WebGPU: requestAdapter failed: %#", WebGPURHIUtil::fromStringView( message ) );
-                *static_cast<WGPUAdapter*>( pUserdata1 ) = status == WGPURequestAdapterStatus_Success ? adapter : nullptr;
-            }
-
-            /** @brief 장치 요청 결과를 받습니다. */
-            static void onDevice( WGPURequestDeviceStatus status, WGPUDevice device, WGPUStringView message, void* pUserdata1, void* /*pUserdata2*/ )
-            {
-                if ( status != WGPURequestDeviceStatus_Success )
-                    SW_LOG_ERROR_ID( "WebGPU.NoDevice", "WebGPU: requestDevice failed: %#", WebGPURHIUtil::fromStringView( message ) );
-                *static_cast<WGPUDevice*>( pUserdata1 ) = status == WGPURequestDeviceStatus_Success ? device : nullptr;
+                if ( status != kSuccess )
+                {
+                    const utf8* pRequest = std::is_same_v<THandle, WGPUAdapter> ? "requestAdapter" : "requestDevice";
+                    SW_LOG_ERROR_ID( "WebGPU.RequestFailed", "WebGPU: %# failed: %#", pRequest, WebGPURHIUtil::fromStringView( message ) );
+                }
+                *static_cast<THandle*>( pUserdata1 ) = status == kSuccess ? handle : nullptr;
             }
 
             /** @brief 바인드 그룹 키가 되는 칸의 나열입니다. 해시와 비교가 이 한 곳을 쓴다(칸을 더하면 둘이 함께 바뀐다). 구조체의 패딩 바이트는 키에 들지 않는다. */
@@ -497,7 +496,7 @@ namespace sw
         adapterParams.compatibleSurface    = nullptr; // 표면은 장치 뒤에 구성한다 — 브라우저 캔버스는 어느 어댑터든 받는다
         WGPURequestAdapterCallbackInfo adapterCallback{};
         adapterCallback.mode      = WGPUCallbackMode_WaitAnyOnly;
-        adapterCallback.callback  = &WebGPURHIDeviceInternal::onAdapter;
+        adapterCallback.callback  = &WebGPURHIDeviceInternal::onRequestEnded<WGPURequestAdapterStatus_Success, WGPUAdapter>;
         WGPUAdapter adapter       = nullptr; // 콜백이 쓰는 칸은 날 핸들이다(소유자 안쪽 포인터를 직접 쓰지 않는다)
         adapterCallback.userdata1 = static_cast<void*>( &adapter );
         const bool bAdapterReady  = waitForFuture( wgpuInstanceRequestAdapter( _instance.get(), &adapterParams, adapterCallback ), "requestAdapter" );
@@ -653,7 +652,7 @@ namespace sw
         deviceDesc.deviceLostCallbackInfo.userdata1      = this;
         WGPURequestDeviceCallbackInfo deviceCallback{};
         deviceCallback.mode      = WGPUCallbackMode_WaitAnyOnly;
-        deviceCallback.callback  = &WebGPURHIDeviceInternal::onDevice;
+        deviceCallback.callback  = &WebGPURHIDeviceInternal::onRequestEnded<WGPURequestDeviceStatus_Success, WGPUDevice>;
         WGPUDevice device        = nullptr;
         deviceCallback.userdata1 = static_cast<void*>( &device );
         const bool bDeviceReady  = waitForFuture( wgpuAdapterRequestDevice( _adapter.get(), &deviceDesc, deviceCallback ), "requestDevice" );

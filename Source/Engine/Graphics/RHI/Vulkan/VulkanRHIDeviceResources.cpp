@@ -67,6 +67,24 @@ namespace sw
             return true;
         }
 
+        /**
+         * @brief 스텐실 한 면의 상태입니다. 마스크 · 참조 값은 두 면이 같습니다.
+         * @details 멤버 순서가 fail · pass · depthFail 이라 위치 초기화를 하지 않고 이름으로 적는다.
+         *          https://docs.vulkan.org/refpages/latest/refpages/source/VkStencilOpState.html
+         */
+        VkStencilOpState makeStencilFace( StencilOp fail, StencilOp depthFail, StencilOp pass, CompareOp compare, const RenderState& renderState )
+        {
+            VkStencilOpState face{};
+            face.failOp      = VulkanRHIUtil::toVulkanStencilOp( fail );
+            face.depthFailOp = VulkanRHIUtil::toVulkanStencilOp( depthFail );
+            face.passOp      = VulkanRHIUtil::toVulkanStencilOp( pass );
+            face.compareOp   = VulkanRHIUtil::toVulkanCompareOp( compare );
+            face.compareMask = renderState._stencilReadMask;
+            face.writeMask   = renderState._stencilWriteMask;
+            face.reference   = renderState._stencilRef;
+            return face;
+        }
+
         /** @brief 큐 패밀리 소유권 이전 한쪽(`VulkanRHIBarrier::makeImageRelease` · `makeImageAcquire`)을 @p cmd 에 기록합니다. 1.2 의 레거시 배리어다. */
         void recordQueueTransferBarrier( VkCommandBuffer cmd, const VulkanRHIBarrier::QueueTransferBarrier& queueTransfer )
         {
@@ -1278,20 +1296,10 @@ namespace sw
         depthStencil.depthCompareOp        = VulkanRHIUtil::toVulkanCompareOp( renderState._depthCompare );
         depthStencil.depthBoundsTestEnable = VK_FALSE;
         depthStencil.stencilTestEnable     = renderState._bEnableStencil != SW_FALSE ? VK_TRUE : VK_FALSE;
-        depthStencil.front.failOp          = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilFrontFail );
-        depthStencil.front.depthFailOp     = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilFrontDepthFail );
-        depthStencil.front.passOp          = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilFrontPass );
-        depthStencil.front.compareOp       = VulkanRHIUtil::toVulkanCompareOp( renderState._stencilFrontCompare );
-        depthStencil.front.compareMask     = renderState._stencilReadMask;
-        depthStencil.front.writeMask       = renderState._stencilWriteMask;
-        depthStencil.front.reference       = renderState._stencilRef;
-        depthStencil.back.failOp           = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilBackFail );
-        depthStencil.back.depthFailOp      = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilBackDepthFail );
-        depthStencil.back.passOp           = VulkanRHIUtil::toVulkanStencilOp( renderState._stencilBackPass );
-        depthStencil.back.compareOp        = VulkanRHIUtil::toVulkanCompareOp( renderState._stencilBackCompare );
-        depthStencil.back.compareMask      = renderState._stencilReadMask;
-        depthStencil.back.writeMask        = renderState._stencilWriteMask;
-        depthStencil.back.reference        = renderState._stencilRef;
+        depthStencil.front                 = makeStencilFace( renderState._stencilFrontFail, renderState._stencilFrontDepthFail, renderState._stencilFrontPass,
+                                                              renderState._stencilFrontCompare, renderState );
+        depthStencil.back                  = makeStencilFace( renderState._stencilBackFail, renderState._stencilBackDepthFail, renderState._stencilBackPass,
+                                                              renderState._stencilBackCompare, renderState );
 
         constexpr VkDynamicState         kArrDynamicState[] = { VK_DYNAMIC_STATE_VIEWPORT, VK_DYNAMIC_STATE_SCISSOR };
         VkPipelineDynamicStateCreateInfo dynamicState{};
