@@ -58,12 +58,6 @@ namespace sw
         Count
     };
 
-    /** @brief 하우징 선 형식의 상한입니다. 본문 형식(`PROPERTY( MaxCount )`)과 메시지 표가 함께 쓴다. */
-    struct HousingNetLimit
-    {
-        static constexpr int32 kSnapshotChunkBytes = 16 * 1024; ///< `NetHousingMessage::kSnapshotChunkBytes`
-    };
-
     /** @brief 편집 판정(서버 → 요청한 클라이언트) 본문입니다. 필드 순서가 와이어 형식이다. */
     REFLECT()
     struct HousingReplyBody
@@ -94,7 +88,7 @@ namespace sw
         int32 _totalSize{ 1 }; ///< 부지 상태 전체 바이트(상한 `NetHousingMessage::kMaxSnapshotBytes` 는 받는 쪽이 본다)
         PROPERTY( Min = 0 )
         int32 _offset{ 0 };
-        PROPERTY( MaxCount = HousingNetLimit::kSnapshotChunkBytes, Min = 0, Max = 255 )
+        PROPERTY( MaxCount = NetHousingMessage::kSnapshotChunkBytes, Min = 0, Max = 255 )
         vector<uint8> _chunk{};
     };
 
@@ -148,7 +142,7 @@ namespace sw
         static constexpr uint8 kPlotDelta       = Table::getKindOf<PlotDelta>();
         static constexpr uint8 kSnapshotRequest = Table::getKindOf<SnapshotRequest>();
 
-        static constexpr int32 kSnapshotChunkBytes = HousingNetLimit::kSnapshotChunkBytes;                          ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
+        static constexpr int32 kSnapshotChunkBytes = 16 * 1024;                                                     ///< 상태 조각 하나의 바이트(신뢰 메시지 64 KB 안 — 창을 조금씩 채운다)
         static constexpr int32 kMaxDeltaBytes      = 16 * 1024;                                                     ///< 델타 메시지가 이보다 크면 조각 전송으로 보낸다
         static constexpr int32 kMaxSnapshotBytes   = static_cast<int32>( 4 * constant::memory::kBytesPerMegabyte ); ///< 부지 상태 하나의 상한(64 x 64 칸 · 8 층을 꽉 채워도 들어간다). 넘는 전체 크기는 깨진 메시지다
     };

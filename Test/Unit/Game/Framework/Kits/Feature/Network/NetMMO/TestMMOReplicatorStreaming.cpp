@@ -479,7 +479,7 @@ namespace
             MMOReplicatorDesc mmoSettings;
             mmoSettings._enterRadius = 15.0f;
             mmoSettings._leaveRadius = 20.0f;
-            if ( _server.initializeWithStreaming( &_cluster.getServer(), mmoSettings, getStreaming( _serverScene ) ) == false )
+            if ( _server.initialize( &_cluster.getServer(), mmoSettings, getStreaming( _serverScene ).getGrid() ) == false )
                 return false;
             _server.setObserver( 0, kAvatarA );
             _server.setObserver( 1, kAvatarB );
@@ -536,7 +536,8 @@ namespace
                     _server.setNetObject( avatar );
                 }
                 syncStaticNetObjects();
-                _server.updateAndFeedStreaming( NetMMOStreamingTestInternal::kTickStep, getStreaming( _serverScene ) );
+                _server.update( NetMMOStreamingTestInternal::kTickStep );
+                _server.feedStreamingSources( getStreaming( _serverScene ) );
                 getStreaming( _serverScene ).update( GameSeconds{ 0.0f } );
                 _cluster.step( NetMMOStreamingTestInternal::kTickStep );
                 for ( int32 index = 0; index < kClientCount; ++index )

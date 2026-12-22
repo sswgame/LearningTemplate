@@ -313,17 +313,6 @@ namespace sw
         }
     }
 
-    bool MMOReplicator::initializeWithStreaming( INetPeers* pHost, const MMOReplicatorDesc& settings, const SceneStreamingSubsystem& streaming, const IInterestPolicy* pPolicy )
-    {
-        return initialize( pHost, settings, streaming.getGrid(), pPolicy );
-    }
-
-    void MMOReplicator::updateAndFeedStreaming( float32 deltaTime, SceneStreamingSubsystem& streaming )
-    {
-        update( deltaTime );
-        feedStreamingSources( streaming );
-    }
-
     void MMOReplicator::feedStreamingSources( SceneStreamingSubsystem& streaming )
     {
         collectStreamingSources( _listScratchSource );
