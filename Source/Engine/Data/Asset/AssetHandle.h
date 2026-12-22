@@ -55,7 +55,7 @@ namespace sw
     public:
         /**
          * @brief @p pKindName 은 로그에 쓰는 종류 이름(정적 문자열), @p path 는 요청 경로, @p memoryTag 는 이 종류의 할당 태그입니다.
-         * @details 태그는 단계를 실행하는 곳(`executeLoad` · `executeCompletion` · `executeUploadPoll`) 한 곳이 건다 — 종류마다 단계 본문 머리에 `SW_MEMORY_SCOPE` 를
+         * @details 태그는 단계를 실행하는 곳(`executeLoad` · `executeCompletion` · `executeUploadPoll`) 한 곳이 건다 — 종류마다 단계 본문 머리에 메모리 태그를
          *          손으로 적지 않는다(언리얼 LLM 이 비동기 로드에 에셋 클래스의 태그를 거는 것과 같다).
          */
         AssetLoadOperation( const utf8* pKindName, string_view path, MemoryTag memoryTag );
@@ -95,7 +95,7 @@ namespace sw
          *        `CallingThread` 는 늘 이 자리에서 실행합니다. 쿠킹 중에도 `Worker` 를 이 자리에서 실행합니다(`canLoadOnWorker`). 결정적 실행도 그렇다(`AssetManager::launchLoadJob`).
          * @details 태스크는 이 로드 작업을 `shared_ptr` 로 쥐므로 핸들이 먼저 사라져도 해제된 로드 작업에 쓰지 않습니다.
          *          동기 API(`acquire` · `loadPrefab`)는 `CallingThread` 로 로드 작업을 만들어 그 자리에서 읽는다. 워커에 맡겼다가 곧바로 기다리면 태스크가 하나
-         *          헛돌고, 읽기의 로그(오류)가 호출한 스레드가 아닌 워커에서 나와 테스트의 방어 범위(`SW_TEST_DEFENSIVE_SCOPE`) 밖으로 샌다.
+         *          헛돌고, 읽기의 로그(오류)가 호출한 스레드가 아닌 워커에서 나온다.
          *          로드 작업과 진행 중 표는 같으므로 그 사이 같은 경로를 비동기로 요청한 쪽은 같은 로드를 받는다.
          */
         static void startLoad( const shared_ptr<AssetLoadOperation>& pOperation, ExecutionPlacement placement );

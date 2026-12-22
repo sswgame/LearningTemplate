@@ -38,7 +38,7 @@ def find_thread_lines(file: SourceFile) -> list[int]:
 
 
 def to_owner_key(relative: str) -> str:
-    """`Source/A/B.cpp` → `Source/A/B` — 목록은 헤더와 본문을 한 주인으로 본다."""
+    """`Source/<폴더>/<이름>.cpp` → `Source/<폴더>/<이름>` — 목록은 헤더와 본문을 한 주인으로 본다."""
     return relative.rsplit(".", 1)[0]
 
 

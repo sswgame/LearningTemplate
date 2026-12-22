@@ -38,7 +38,7 @@ namespace sw
         /** @brief 비밀이 빠진 접속 문자열(`host=127.0.0.1 port=5432 dbname=game user=game` · SQLite 파일 경로)입니다. */
         PROPERTY()
         string _connection{};
-        /** @brief 비밀번호를 담은 환경 변수 이름(`SW_DB_ACCOUNTS_PASSWORD`)입니다. 비면 비밀 없음. */
+        /** @brief 비밀번호를 담은 환경 변수 이름(`SW_DB_<이름>_PASSWORD`)입니다. 비면 비밀 없음. */
         PROPERTY()
         string _secretEnvironment{};
     };

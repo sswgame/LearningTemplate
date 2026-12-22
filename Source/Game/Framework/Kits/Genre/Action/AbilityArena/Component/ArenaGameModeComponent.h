@@ -313,7 +313,7 @@ namespace sw
         PROPERTY( Transient )
         vector<RestoredUnit> _listRestoredUnit; ///< 읽은 유닛 — 다음 플러시가 다시 세운다(`_bStateRestored`)
         PROPERTY( Transient )
-        GameObjectHandle _playerObject; ///< 이번 프레임 스냅샷의 플레이어(`getPlayerObject`). 복원하면 다시 세운 플레이어 몸이다
+        GameObjectHandle _playerObject; ///< 이번 프레임 스냅샷의 플레이어. 복원하면 다시 세운 플레이어 몸이다
         PROPERTY( Transient )
         AutoPlayPossession _autoPlay; ///< 자동 전투 AI 조종자(켜 있는 동안 산다)와 플레이어 폰의 빙의
         PROPERTY( RuntimeState )

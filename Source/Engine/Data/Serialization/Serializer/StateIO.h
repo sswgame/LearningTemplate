@@ -807,7 +807,7 @@ namespace sw
         io.reflected( *this );          \
     }
 
-/** @brief 비트필드 깃발 하나입니다(`uint8 _bX : 1` 은 참조로 받을 수 없다). 0 · 1 밖을 거절합니다. */
+/** @brief 비트필드 깃발 하나입니다(`uint8 _b<이름> : 1` 은 참조로 받을 수 없다). 0 · 1 밖을 거절합니다. */
 #define SW_STATE_BITFLAG( io, field )                      \
     do                                                     \
     {                                                      \

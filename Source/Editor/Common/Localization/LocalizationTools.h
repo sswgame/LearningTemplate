@@ -98,7 +98,7 @@ namespace sw
         /**
          * @brief `--gather-text`(Apply) 와 `--check-text`(CheckOnly) 의 본문입니다. @p projectArgument 가 비어 있으면 기본 대상을 모두 처리합니다.
          * @return 오류가 없고 모든 프로젝트를 읽었으면 true 입니다. 프로세스 종료 코드가 됩니다.
-         * @details 확인 모드(`--check-text`, CI 에서는 nogpu 의 `LocalizationGatherTest.RepositoryProjectsAreUpToDate`)는 더 엄격하다. 원문 테이블 · 번역 테이블 · 번역 메모리가 수집 결과와 같아야 하고,
+         * @details 확인 모드(`--check-text`, CI 에서는 `nogpu` 의 `ToolCheckText` 가 돌린다)는 더 엄격하다. 원문 테이블 · 번역 테이블 · 번역 메모리가 수집 결과와 같아야 하고,
          *          경고 수준 문제(자리 표시자 · 태그 · 길이)도 없어야 하며, 출시 문화권(`stagedCultures`)은 빠지거나 낡은 번역이 없어야 한다.
          *          새 키를 번역 없이 넣거나 수집을 다시 돌리지 않은 변경은 여기서 걸린다. 목록 밖 문화권(번역가에게 PO 만 낸 것)은 개수만 보고한다.
          */

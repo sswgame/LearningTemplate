@@ -4,7 +4,7 @@
  * @details 정체성은 무작위 GUID(`AssetGUID`)다 — 경로 id 는 옮기면 바뀌어 리다이렉트 표가 영구히 자란다. 모든 파일이
  *          곁의 `<파일>.meta` 에 든다(유니티 `.meta`, Godot 4.4 의 `.uid` 곁 파일과 같은 자리). 도구가 만들고 짝을 지킨다 — 사람은 서술을 만지지 않는다
  *          (`py -3 -m Scripts asset-ids --fix` · 에디터 옮기기 · 복제 · 가져오기 · 내용 바꾸기).
- *          임포트 산출물(원본과 같은 상대 경로의 `Content/common/models/x.mesh`, 커밋한다)은 자기 곁 `.meta` 가 없고, 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다.
+ *          임포트 산출물(원본과 같은 상대 경로의 `Content/common/models/<이름>.mesh`, 커밋한다)은 자기 곁 `.meta` 가 없고, 정체성은 원본 `.meta` 의 산출물 표(`AssetMeta::_listOutput` — 이름 → GUID)에 있다.
  *          유니티 `.meta` 의 하위 에셋 표(`internalIDToNameTable`) 자리다. 임포터가 표를 결과에 맞추고(새 이름은 `AssetGUID::fromName( 원본, 이름 )`, 있던 이름은 그 GUID 그대로), 색인은 표의 줄을 산출물마다 적어
  *          참조가 산출물도 GUID 하나로 가리킨다(원본을 옮겨도 · 다시 임포트해도 그대로다). 자기 정체성(곁 `.meta`)이 있는 파일은 산출물 자리에 있어도 사람이 적는 에셋이다.
  *          색인을 짓다 만난 결함(겹친 GUID · 짝 없는 `.meta` · `.meta` 없는 파일)은 모두 문제 목록으로 낸다 — 고르거나 새 GUID 로 메우지 않는다(폴백 없음).

@@ -68,7 +68,7 @@ namespace sw
                 return true;
             }
 
-            /** @brief @p text 가 @p access 를 읽는지 봅니다. 뒤 글자가 이름 글자면(`_localNormalX`) 다른 칸이라 넘긴다. */
+            /** @brief @p text 가 @p access 를 읽는지 봅니다. 뒤 글자가 이름 글자면(`_localNormal<글자>`) 다른 칸이라 넘긴다. */
             [[nodiscard]] static bool hasAccess( string_view text, string_view access )
             {
                 for ( size_t at = text.find( access ); at != string_view::npos; at = text.find( access, at + 1 ) )

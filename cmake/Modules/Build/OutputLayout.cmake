@@ -210,7 +210,7 @@ endif()
 # ------------------------------------------------------------------------------
 # 런타임 파일 복사 큐 — POST_BUILD는 sw_apply_runtime_copies 가 한 번에 붙인다
 # ------------------------------------------------------------------------------
-# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어 `ThirdParty/VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
+# 실행 파일 폴더 아래 SUBDIR 하위 폴더에 놓는다(검증 레이어의 `VulkanLayers/` — 로더가 매니페스트를 폴더째 찾는다. 최상위면 ""). 항목은 `<하위 폴더>|<원본>` 글로 쌓는다.
 function(sw_queue_runtime_copy TARGET_NAME SRC_FILE SUBDIR)
 	if(NOT TARGET ${TARGET_NAME})
 		message(FATAL_ERROR "sw_queue_runtime_copy: target '${TARGET_NAME}' does not exist")

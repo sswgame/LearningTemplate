@@ -7,13 +7,13 @@
 
 move-source: 경로는 `Source/` 기준(폴더면 안의 파일 전부, 하위 폴더 포함). `--base .` 이면 저장소 루트 기준(`cmake/` · `Config/` 처럼 Source 밖 파일). 하는 일:
   1. `git mv`
-  2. 추적 중인 텍스트 파일(Source · Tools · cmake · Scripts · docs · 스킬 · 최상위 CMake)에서 옮긴 파일의 전체 경로(`Engine/X/Y.h`)와
-     폴더 접두어(`Engine/X/` — CMake 정규식 · 주석)를 새 경로로. `--base .` 에서 `Source/` 아래 폴더를 옮기면 `Source/` 를 뗀 글도 바꾼다
+  2. 추적 중인 텍스트 파일(Source · Tools · cmake · Scripts · docs · 스킬 · 최상위 CMake)에서 옮긴 파일의 전체 경로(`Engine/<폴더>/<파일>`)와
+     폴더 접두어(`Engine/<폴더>/` — CMake 정규식 · 주석)를 새 경로로. `--base .` 에서 `Source/` 아래 폴더를 옮기면 `Source/` 를 뗀 글도 바꾼다
      (`GameFramework/Kits` → `Game/Framework/Kits`, 두 마디 이상만). 도구 자신과 그 테스트(`SKIP_REWRITE`)는 예시 경로라 건드리지 않는다
   3. 같은 폴더 짧은 include(`#include "Y.h"`)가 옮긴 뒤 다른 폴더를 가리키게 되면 전체 경로로
   4. 폴더 없이 적은 옛 파일 이름(설명 글의 `X.h` — 옮긴 뒤 같은 이름 파일이 없을 때만)과 CMake 파일이 제 폴더 기준으로 적은 상대 경로(`${CMAKE_CURRENT_SOURCE_DIR}/Resources/App.rc` · `Resources/App.rc`)를 새 자리로(`rewrite_cmake_relative`)
   5. 고친 C++ 파일을 clang-format 으로(include 순서 · 묶음 · 정렬 칸)
-  6. `--base .` 에서 include 뿌리(`Source/` · `Test/`)를 건너는 헤더는 include 글도 바꾼다(`Core/TestFramework/X.h` → `Framework/X.h`, `map_include_paths`)
+  6. `--base .` 에서 include 뿌리(`Source/` · `Test/`)를 건너는 헤더는 include 글도 바꾼다(`Core/<옛 폴더>/<파일>` → `<새 폴더>/<파일>`, `map_include_paths`)
   7. 층 표(`Config/Rules/Layers/*.toml`)의 모듈 폴더 기준 키(EngineLayers 의 `Reflection/X.h`)와 한 마디 폴더 이름(TargetLayers · LayerGrid 의 `App`)을
      새 자리로(`rewrite_layer_tables`). 새 자리가 표의 기준 폴더 밖이면 경고한다. 파이썬 표의 한 마디 폴더 이름(`MODULE_ROOT_FOLDER` 값 · `NAME_GUARDS` 키)도 같이 바꾼다
   `--dry-run` 은 옮기지 않고 위 고치기를 메모리에서 돌려, 고칠 글 파일 수와 고친 뒤에도 옛 폴더 이름이 남는 줄(손으로 볼 곳)을 찍는다
@@ -70,8 +70,8 @@ HEADER_SUFFIX = (".h", ".hpp", ".inl", ".xxx")   # `.xxx` 는 X 매크로 표 �
 
 
 def map_include_paths(map_file: dict[str, str]) -> dict[str, str]:
-    """저장소 기준 이동(`--base .`)에서 include 뿌리를 건너는 헤더의 include 글 사상 — `Source/Core/TestFramework/X.h` → `Test/Framework/X.h` 면
-    (`Core/TestFramework/X.h`, `Framework/X.h`). 뿌리가 같으면 뿌리 뒤 경로가 그대로 바뀐 것이라 같은 식으로 받는다."""
+    """저장소 기준 이동(`--base .`)에서 include 뿌리를 건너는 헤더의 include 글 사상 — `Source/Core/<옛 폴더>/<파일>` → `Test/<새 폴더>/<파일>` 이면
+    (`Core/<옛 폴더>/<파일>`, `<새 폴더>/<파일>`). 뿌리가 같으면 뿌리 뒤 경로가 그대로 바뀐 것이라 같은 식으로 받는다."""
     map_include: dict[str, str] = {}
     for old, new in map_file.items():
         if not old.endswith(HEADER_SUFFIX):
@@ -115,8 +115,8 @@ def rewrite_bare_includes(text: str, old_folder: str, new_folder: str, source: P
 
 
 def list_renamed_file_stem(source: Path, map_file: dict[str, str]) -> list[tuple[str, str]]:
-    """이름을 바꾼 설정 · 데이터 파일(C 계열 · 파이썬 밖)의 줄기 쌍 — `Config/Server/Old.json` → `Config/Server/New.json` 이면 (`Config/Server/Old`, `Config/Server/New`).
-    곁 이름(`Old.online.json` — `OnlineServerConfig::makeConfigPath`)과 확장자 없는 이름(`"Config/Server/Old"`)이 같은 줄기로 적힌다.
+    """이름을 바꾼 설정 · 데이터 파일(C 계열 · 파이썬 밖)의 줄기 쌍 — `Config/Server/<옛>.json` → `Config/Server/<새>.json` 이면 (`Config/Server/<옛>`, `Config/Server/<새>`).
+    곁 이름(`<옛>.online.json` — `OnlineServerConfig::makeConfigPath`)과 확장자 없는 이름(`"Config/Server/<옛>"`)이 같은 줄기로 적힌다.
     옛 폴더에 같은 줄기로 시작하는 옮기지 않는 파일이 있으면 그 파일을 가리키는 글이라 두지 않는다. 옮기기 전에 잰다."""
     list_stem = []
     moved_set = set(map_file)
@@ -139,7 +139,7 @@ def make_path_rule(map_file: dict[str, str], list_folder_prefix: list[tuple[str,
     """파일 경로 · 폴더 접두어를 한 번 훑기 규칙 하나로 묶는다(긴 것 먼저).
     차례로 적용하면 앞 규칙이 바꾼 글을 뒤 규칙이 다시 바꿨다 — 폴더를 자기 아래로 옮기면(`A=A/Server`) 파일 규칙이 만든 `A/Server/X.h` 를
     폴더 규칙 `A/` 가 다시 `A/Server/Server/X.h` 로 바꿨다. 정규식 하나의 sub 는 바꾼 자리를 다시 보지 않는다.
-    전체 경로는 낱말 경계로 — `Engine/A/B.h` 가 `MyEngine/A/B.h` 안에서 바뀌지 않게(`Source/Engine/A/B.h` 처럼 앞에 `/` 가 오는 것은 바꾼다)."""
+    전체 경로는 낱말 경계로 — `Engine/<경로>` 가 `MyEngine/<경로>` 안에서 바뀌지 않게(`Source/Engine/<경로>` 처럼 앞에 `/` 가 오는 것은 바꾼다)."""
     map_new: dict[str, str] = {}
     list_alternative: list[tuple[int, str]] = []
     for old, new in map_file.items():
@@ -378,7 +378,7 @@ def find_split_view_folders(root: Path, list_file_move: list[tuple[str, str | No
     return [f"새 폴더 {folder} 가 허용 목록(EditorLayers.toml [panelViewAllowedFolders])에 없다. 값 헤더 폴더면 줄을 더한다" for folder in sorted(set_new_folder)]
 
 
-#: 글 고치기에서 빼는 파일. 이 도구와 그 테스트는 예시 경로(`Engine/A/B.h` · `Games/Old/G.cpp`)를 적고, 고치면 예시와 픽스처가 깨진다.
+#: 글 고치기에서 빼는 파일. 이 도구와 그 테스트는 예시 경로(`Engine/<경로>` · `Games/<옛 폴더>/<파일>`)를 적고, 고치면 예시와 픽스처가 깨진다.
 SKIP_REWRITE = frozenset({"Scripts/refactor/move_source.py", "Scripts/refactor/tests/test_move_source.py"})
 
 
@@ -389,7 +389,7 @@ def list_rewrite_targets(root: Path, list_extra: list[Path] = ()) -> list[Path]:
 def make_text_rules(map_file: dict[str, str], map_include: dict[str, str], list_folder_prefix: list[tuple[str, str]], list_stem: list[tuple[str, str]],
                     root_base: bool, set_name_after: set[str]) -> list[tuple[re.Pattern[str], object]]:
     """저장소 글에 거는 규칙 묶음. include 글(뿌리 뒤 경로)은 저장소 기준 경로보다 짧아 같은 규칙 안에서 긴 것 먼저로 겨룬다.
-    `Source/Core/X.h` 안의 `Core/X.h` 는 앞의 긴 경로가 먼저 받는다."""
+    `Source/Core/<파일>` 안의 `Core/<파일>` 은 앞의 긴 경로가 먼저 받는다."""
     list_rule = [make_path_rule({**map_include, **map_file}, list_folder_prefix, root_base=root_base, list_stem=list_stem), *make_file_tag_rules(map_file)]
     bare_rule = make_bare_name_rule(map_file, set_name_after)
     return list_rule + ([bare_rule] if bare_rule is not None else [])
@@ -457,7 +457,7 @@ class MoveSourceCommand(Command):
             print("[move-source] old=new 쌍이 없다(명령줄 또는 --pairs-file)")
             return ExitCode.USAGE_ERROR
         map_file = expand_moves(source, list_pair)
-        # 폴더 접두어는 옮기기 전에 잰다 — 옮긴 뒤에는 옛 폴더가 없어 규칙이 비고, 폴더 이동의 설정 · 문서 경로(`Source/X/Old/`)가 그대로 남았다.
+        # 폴더 접두어는 옮기기 전에 잰다 — 옮긴 뒤에는 옛 폴더가 없어 규칙이 비고, 폴더 이동의 설정 · 문서 경로(`Source/<폴더>/<옛 폴더>/`)가 그대로 남았다.
         list_folder_prefix = folder_prefixes(list_pair, source)
         list_stem = list_renamed_file_stem(source, map_file)
         map_include = map_include_paths(map_file) if base_prefix == "" else {}

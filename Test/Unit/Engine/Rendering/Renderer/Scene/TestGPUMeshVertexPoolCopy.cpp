@@ -1,7 +1,7 @@
 /**
  * @file TestGPUMeshVertexPoolCopy.cpp
  * @brief 정점 풀이 CPU 정점 대신 렌더 프록시 정점 버퍼에서 GPU 복사로 채우는가(감사 R-15 후속 1)입니다 — 복사는 쌓였다가 프레임 업로드 단계가 기록한다.
- * @details 디바이스 · 리스트는 가짜(`RHIFakeDevice.h`)이고 팩토리는 버퍼 핸들만 내는 `test::FakeRHIDevice` 다. 복사 내용이 아니라 원본 · 도착 · 오프셋 · 크기를 본다.
+ * @details 디바이스 · 리스트는 가짜(`FakeRHIDevice.h`)이고 팩토리는 버퍼 핸들만 내는 `test::FakeRHIDevice` 다. 복사 내용이 아니라 원본 · 도착 · 오프셋 · 크기를 본다.
  */
 #include "pch.h"
 
@@ -80,7 +80,7 @@ SW_TEST_CASE( GPUMeshVertexPoolCopyTest, ProxyMeshFillsByGPUCopy )
 
 /**
  * @brief [GPUMeshVertexPoolCopyTest] 복사를 기록하기 전에 나간 메시의 복사는 버린다 — 그 구간을 받은 다른 메시의 내용을 뒤늦게 덮지 않는다
- * @details 그리지 않는 프레임(`FrameRenderer::executePacketWithoutDrawing`)은 풀을 고치기만 하고 복사를 기록하지 않는다. 변이: `retireEntry` 가 쌓인 복사를 남기면 A 의 복사 둘이 남아 진다.
+ * @details 그리지 않는 프레임(`FrameRenderer::executePacketWithoutDrawing`)은 풀을 고치기만 하고 복사를 기록하지 않는다. 변이: 항목을 내릴 때 쌓인 복사를 남기면 A 의 복사 둘이 남아 진다.
  */
 SW_TEST_CASE( GPUMeshVertexPoolCopyTest, CopiesOfARemovedMeshAreDropped )
 {

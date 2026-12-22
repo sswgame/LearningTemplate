@@ -56,7 +56,7 @@
 namespace sw
 {
     /**
-     * @brief 스트리밍이 위쪽 밉을 업로드하며 바꿔 끼운 옛 GPU 자원의 목록입니다(`Texture2D::upgradeResidency`). 디바이스 수명 통보를 받아 종료 때 남은 것을 해제합니다.
+     * @brief 스트리밍이 위쪽 밉을 업로드하며 바꿔 끼운 옛 GPU 자원의 목록입니다(`Texture2D::finishUpgradeResidency`). 디바이스 수명 통보를 받아 종료 때 남은 것을 해제합니다.
      * @details 렌더 스레드가 넣고 게임 스레드가 해제한다(`TextureCache::releaseRetiredTextures`) — 게임 스레드의 `releaseHandle` 은 이미 만든 패킷이 끝날 때까지 미루지만
      *          렌더 스레드 자신의 해제는 곧바로라, 옛 SRV 번호를 값으로 가진 패킷이 끝나기 전에 그 번호가 다른 텍스처에 다시 쓰일 수 있다.
      */

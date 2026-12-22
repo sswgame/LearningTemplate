@@ -70,7 +70,7 @@ namespace sw
 {
     /**
      * @brief 런타임 프로퍼티 메타데이터의 플래그 비트입니다(`PropertyMetadata::_flags` · `PropertyMetadataDesc::_flags`).
-     * @details 이름은 생성기 표(`PredefinedAnnotationField.xxx`)의 멤버 `_bX` 의 X 다 — 생성기가 그 이름으로 `PropertyMetadataFlag::kX` 를 낸다.
+     * @details 이름은 생성기 표(`PredefinedAnnotationField.xxx`)의 멤버 `_b<X>` 의 X 다 — 생성기가 그 이름으로 `PropertyMetadataFlag::k<X>` 를 낸다.
      */
     struct PropertyMetadataFlag
     {

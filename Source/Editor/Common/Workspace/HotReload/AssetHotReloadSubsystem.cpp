@@ -423,7 +423,7 @@ namespace sw::editor
         {
             const string treePath = AssetHotReloadSubsystemInternal::makeEventPath( changeEvent );
             if ( treePath.empty() )
-                continue; // 트리 밖 — 콘텐츠 루트 안의 옛 작업 도메인 자리(`Content/scratch/`)에 남은 찌꺼기다
+                continue; // 트리 밖 — 콘텐츠 루트 안의 옛 작업 도메인 자리(`scratch/` 폴더)에 남은 찌꺼기다
             ++_contentChangeSerial;
             if ( AssetHotReloadSubsystemInternal::isFenceMarkerEvent( changeEvent ) )
             {

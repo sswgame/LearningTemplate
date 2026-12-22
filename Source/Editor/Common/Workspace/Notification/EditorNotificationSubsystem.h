@@ -40,7 +40,7 @@ namespace sw::editor
          *          `kMaxNotificationCount` 를 넘으면 열쇠 없는 가장 오래된 알림을 버린다.
          *          목록에는 락이 없습니다. `update` 와 그리기가 프레임마다 같은 벡터를 순회하고 지우므로, 다른 스레드에서 push
          *          하면 순회 중 재할당으로 죽습니다. 백그라운드에서 알리고 싶으면 결과를 큐에 담아 메인 스레드에서 꺼내 push
-         *          하십시오(`EditorBackgroundJob` 의 publish 방식. 파일 대화 상자는 `FileUtil::pollFileDialogResults` 가 그렇게
+         *          하십시오(`EditorBackgroundJob` 의 publish 방식. 파일 대화 상자 결과 폴링이 그렇게
          *          넘겨줍니다).
          */
         void push( const EditorNotificationDesc& desc );

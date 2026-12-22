@@ -554,7 +554,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 스칼라 · 비트플래그 · 시퀀스 · 맵을 고루 가진 직렬화 샘플입니다(`ReflectionSerializationTest`). */
+    /** @brief 스칼라 · 비트플래그 · 시퀀스 · 맵을 고루 가진 직렬화 샘플입니다. */
     REFLECT()
     struct ComplexData
     {
@@ -1014,7 +1014,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 직렬화가 덜 다루던 컨테이너 모양 — set · 정수 · 열거형 키 맵 · 맵 안의 set · 시퀀스 안의 맵 · 세 겹(`ReflectionSerializationTest`). */
+    /** @brief 직렬화가 덜 다루던 컨테이너 모양 — set · 정수 · 열거형 키 맵 · 맵 안의 set · 시퀀스 안의 맵 · 세 겹. */
     REFLECT()
     struct ContainerShapeSubject
     {
@@ -1121,7 +1121,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 고정 배열 프로퍼티 샘플입니다(`ReflectionSerializationTest.FixedArrayPropertyRoundTripsInEveryFormat`). */
+    /** @brief 고정 배열 프로퍼티 샘플입니다. */
     REFLECT()
     struct FixedArraySubject
     {

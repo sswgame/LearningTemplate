@@ -1,6 +1,6 @@
 /**
  * @file PhysicsSubsystem.h
- * @brief 물리 엔진 서비스입니다. 설정 테이블을 읽고, 백엔드(3D 는 Jolt, 2D 는 Box2D)를 초기화하고, 씬을 만들어 줍니다(`engine::getPhysicsSystem`).
+ * @brief 물리 엔진 서비스입니다. 설정 테이블을 읽고, 백엔드(3D 는 Jolt, 2D 는 Box2D)를 초기화하고, 씬을 만들어 줍니다.
  * @details 백엔드를 고르는 곳은 여기 하나다(`createScene3D`, `createScene2D`). 다른 엔진 코드는 `IPhysicsScene3D` 와 `IPhysicsScene2D` 만 본다.
  *          엔진에서는 서브시스템 `Physics` 이고(설정 표는 리소스, Jolt 잡은 태스크라 Resource · Task 뒤에 선다), 씬(`GameObjectManager` 의
  *          `ScenePhysicsSubsystem`)은 그보다 먼저 사라진다(Scene 단계가 Physics 에 의존한다).

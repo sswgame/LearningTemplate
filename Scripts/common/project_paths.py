@@ -59,7 +59,7 @@ def normalize_path(path_string: PathLike) -> str:
     return Path(path_string).as_posix()
 
 
-UNIT_TEST_ROOT = "Test/Unit/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Test/Unit/Engine/Audio/X.cpp` 는 `Source/Engine/Audio/` 의 테스트)
+UNIT_TEST_ROOT = "Test/Unit/"   # 단위 테스트 뿌리. 아래는 `Source/` 와 같은 모듈 경로다(`Test/Unit/Engine/Audio/<파일>.cpp` 는 `Source/Engine/Audio/` 의 테스트)
 SOURCE_ROOT = "Source/"   # 제품 C++ 뿌리(저장소 기준 접두)
 CODE_ROOTS = (SOURCE_ROOT, UNIT_TEST_ROOT, "Test/Framework/")   # 코드 규칙을 지키는 C++ 뿌리(제품 · 단위 테스트 · 테스트 틀). `Test/Integration/` 은 띄워 보는 드라이버 · 파서 픽스처(일부러 규칙을 어긴다)라 뺀다
 THIRD_PARTY_FOLDER = "ThirdParty"   # 남의 코드 폴더 이름 — 경로 마디가 이것이면 우리 규칙을 보지 않는다

@@ -2,7 +2,7 @@
  * @file LogOnce.h
  * @brief "같은 일은 한 번만 알린다" 경고의 상태입니다. 상태는 범위(scope)에 속하고, 범위를 새로 열면 지금까지 알린 키를 잊습니다.
  * @details 함수 안 정적 집합으로 "한 번만"을 지키면 그 상태가 프로세스 끝까지 남습니다. 그러면 같은 테스트가 혼자 돌 때는 경고를 내고 다른 테스트
- *          뒤에 돌 때는 내지 않아, 로그를 세는 판정(`CaseLogJudge`)의 결과가 테스트 순서에 따라 바뀝니다. 상태를 여기 한 곳에 두고 테스트 하니스가
+ *          뒤에 돌 때는 내지 않아, 로그를 세는 판정의 결과가 테스트 순서에 따라 바뀝니다. 상태를 여기 한 곳에 두고 테스트 하니스가
  *          케이스마다 `clearClaims` 를 불러 범위를 케이스로 맞춥니다. 게임 · 에디터 · 서버는 범위를 열지 않으므로 프로세스가 하나의 범위입니다.
  */
 #pragma once
@@ -28,7 +28,7 @@ namespace sw
         BusMessageRejected, ///< 서버 버스가 받은 메시지를 읽지 못해 버림(타입 × 결과 × 받은 버전)
         PushRelayRejected,  ///< 릴레이한 푸시를 이 빌드가 변환하지 못해 버림(열거형 × 열거자 × 이유)
         NameCaseMismatch,   ///< 데이터의 이름이 코드의 철자와 대소문자만 다름(적힌 철자 × 정본 철자, `hashed_string::matchesWrittenName`)
-        CallSite,           ///< `SW_LOG_ERROR_ONCE` · `SW_LOG_WARNING_ONCE` — 호출 지점(파일 × 줄)마다 한 번
+        CallSite,           ///< `SW_LOG_ERROR_ONCE_ID` · `SW_LOG_WARNING_ONCE_ID` — 호출 지점(파일 × 줄)마다 한 번
         Count
     };
 

@@ -51,7 +51,7 @@ namespace sw
 
     /**
      * @brief 날아가는 탄 하나입니다. 운동 값까지 들고 있어 정의를 다시 찾지 않고 상태만으로 다시 돕니다(세이브 · 롤백 · 리플레이).
-     * @details `_owner` · `_team` · `_target` · `_payload` · `_arrHitTarget` 은 쓰는 쪽의 번호다(조종사 · 차 · 편 · 슬롯). 시뮬레이션은 `_target` 을 유도 대상으로 넘기고 나머지는 사건에 실어 돌려준다.
+     * @details `_owner` · `_team` · `_target` · `_payload` 와 맞힌 대상 목록은 쓰는 쪽의 번호다(조종사 · 차 · 편 · 슬롯). 시뮬레이션은 `_target` 을 유도 대상으로 넘기고 나머지는 사건에 실어 돌려준다.
      */
     struct SW_GAME_API ProjectileState
     {

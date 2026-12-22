@@ -105,7 +105,7 @@ namespace sw::editor
 {
     /**
      * @brief 지금 에디터 범위의 타입 @p TState 상태입니다. 에디터 범위가 없거나 거기에 저장소가 없으면 부른 쪽의 잘못이라 멈춥니다.
-     * @details 에디터 범위는 저장소를 맨 먼저 만든다. 컨텍스트 없이 도는 테스트는 `ScopedEditorStateService`(EditorTestServices.h)로 건다.
+     * @details 에디터 범위는 저장소를 맨 먼저 만든다.
      */
     template <typename TState>
     TState& getEditorState()

@@ -1,7 +1,7 @@
 /**
  * @file PathKey.h
  * @brief 비교용으로 접은 경로 글의 형식 `FoldedPath<TFold>` 와 그 별칭 둘입니다. 에셋 id · 맵 키(`PathKey`, 늘 소문자)와 디스크 경로(`ComparableDiskPath`, 이 OS 의 대소문자 규칙)이고 `PathText` 만 만듭니다.
- * @details 접은 글로 디스크 경로의 포함 · 같음을 보면 리눅스에서 대소문자만 다른 바깥 폴더가 안으로 보인다(자동화 쓰기 문이 `Content/SCRATCH` 를
+ * @details 접은 글로 디스크 경로의 포함 · 같음을 보면 리눅스에서 대소문자만 다른 바깥 폴더가 안으로 보인다(자동화 쓰기 문이 대소문자만 다른 `SCRATCH` 폴더를
  *          사본으로 보고 열어 줬다). 그래서 이 형식은 어떤 글로도 암시적으로 바뀌지 않는다. 디스크 판정(`PathText::isPathUnderRoot` 등, `string_view` 를 받는다)에도,
  *          `string x = normalizePath( … )` 같은 지역 변수에도 그대로 들어가지 않는다. 키 · id 로 꺼낼 때는 `str()` · `view()` 를 눈에 보이게 적는다
  *          (rvalue 의 `str()` 은 옮기므로 복사가 늘지 않는다). 디스크 경로끼리는 `PathText::makeComparableDiskPath`(OS 규칙)를 쓴다.

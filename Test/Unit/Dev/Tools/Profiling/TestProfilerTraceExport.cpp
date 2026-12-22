@@ -109,7 +109,7 @@ SW_TEST_CASE( ProfilerTraceExportTest, EmitsCompleteEventsMetaAndFrameMarks )
 
 /**
  * @brief [ProfilerTraceExportTest] `JSONWriter` 로 옮긴 뒤에도 출력 바이트가 손으로 이어 붙이던 때와 같다(이스케이프 · 마이크로초 세 자리 · 잘림 · 표식 · 흐름)
- * @details 기대 글은 옮기기 전 코드(`appendQuoted` + `JSONDocument::escapeString`, `appendMicroseconds`)가 내던 바이트다. 뷰어 · 합치기 · 외부 도구가 이 모양을 읽는다.
+ * @details 기대 글은 옮기기 전 코드(`appendQuoted` + JSON 이스케이프, `appendMicroseconds`)가 내던 바이트다. 뷰어 · 합치기 · 외부 도구가 이 모양을 읽는다.
  */
 SW_TEST_CASE( ProfilerTraceExportTest, OutputBytesMatchTheConcatenatedFormat )
 {

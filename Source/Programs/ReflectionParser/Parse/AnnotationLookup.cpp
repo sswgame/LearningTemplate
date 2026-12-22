@@ -119,7 +119,7 @@ namespace sw
                 appendNameList( target._listAlias, value );
             }
 
-            /** @brief 지운 필드 이름입니다. `RemovedField = "_oldA, _oldB"`. */
+            /** @brief 지운 필드 이름입니다. `RemovedField = "_<옛 이름>, _<옛 이름>"`. */
             static void appendRemovedField( ParsedTypeInfo& target, const string_view value )
             {
                 appendNameList( target._listRemovedField, value );
@@ -190,7 +190,7 @@ namespace sw
             /**
              * @brief 범위 경계 하나를 적습니다. 허용 범위(`Min` · `Max`)와 슬라이더 범위(`UIMin` · `UIMax`)가 이 함수 하나를 쓰고, 한쪽만 적은 범위는 그쪽만 막습니다.
              * @details 꼴이 틀리면 `apply` 가 이미 거절했습니다. 허용 범위는 글을 늘 남깁니다(레이아웃 스키마가 읽습니다). 같은 타입의 필드
-             *          하나면 생성기가 그 필드를 읽는 함수를 냅니다(`CodeGenerator` 의 `emitRangeReader`). 슬라이더 범위는 숫자만 받습니다.
+             *          하나면 생성기가 그 필드를 읽는 함수를 냅니다(`CodeGenerator` 의 범위 읽기 함수). 슬라이더 범위는 숫자만 받습니다.
              *          표의 Fn 칸에는 인자를 적을 수 없어 줄마다 아래 한 줄짜리 함수가 이것을 부른다(플래그가 비트필드라 멤버 포인터도 못 쓴다).
              */
             static void applyRange( ParsedPropertyInfo& target, const string_view value, const bool bUI, const bool bMax )

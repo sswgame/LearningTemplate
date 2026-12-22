@@ -272,7 +272,7 @@ namespace sw
     /**
      * @enum RenderPassBlend
      * @brief 패스 종류의 PSO 기본 블렌드입니다 — 끔 · 곧은 알파 · 미리 곱한 알파 중 하나다. 파이프라인 패스는 XML 의 `_blendPreset` 이 우선한다.
-     * @details 예전에는 깃발 둘(`kBlend` · `kPremultipliedAlpha`)이라 "미리 곱한 알파인데 블렌드 꺼짐" 을 적을 수 있었고, 그렇게 적은 HDR UI 합성이 장면을 덮어썼다.
+     * @details 예전에는 블렌드 깃발과 미리 곱한 알파 깃발 둘이라 "미리 곱한 알파인데 블렌드 꺼짐" 을 적을 수 있었고, 그렇게 적은 HDR UI 합성이 장면을 덮어썼다.
      */
     ENUM()
     enum class RenderPassBlend : uint8

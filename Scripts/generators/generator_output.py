@@ -79,7 +79,7 @@ def make_generated_cmake_banner(generator: str, ssot: str) -> str:
 
 
 def to_constant_name(name: str) -> str:
-    """camelCase 이름을 C++ 상수 이름 `kCamelCase` 로 바꾼다."""
+    """camelCase 이름을 C++ 상수 이름 `k<PascalCase>` 로 바꾼다."""
     return "k" + name[0].upper() + name[1:]
 
 

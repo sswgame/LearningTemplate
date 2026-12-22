@@ -19,7 +19,7 @@ using namespace sw;
 
 /**
  * @brief [AsyncBufferReadbackTest] `Abandoned` 통지는 읽지 않고 칸을 쓰지 않게 두며, 뒤 요청의 `Completed` 가 그 칸을 다시 푼다
- * @details 변이: 통지 결과를 보지 않고 읽거나(옛 한 채널 해제 콜백) 칸을 먼저 비우면(`_arrBusy` 조기 해제) 읽기 수 · 요청 실패 단언이 진다.
+ * @details 변이: 통지 결과를 보지 않고 읽거나(옛 한 채널 해제 콜백) 칸을 먼저 비우면(칸 조기 해제) 읽기 수 · 요청 실패 단언이 진다.
  */
 SW_TEST_CASE( AsyncBufferReadbackTest, AbandonedSlotIsNotReadAndStaysBlockedUntilALaterCompletion )
 {
@@ -111,7 +111,7 @@ SW_TEST_CASE( AsyncBufferReadbackTest, AllSlotsBlockedRecoverThroughProbeComplet
 
 /**
  * @brief [AsyncBufferReadbackTest] `Completed` 인데 읽지 못하면 칸을 비우지 않는다 — 매핑이 걸린 버퍼를 다음 복사의 목적지로 내주지 않는다
- * @details 변이: 읽기 전에 칸을 비우면(옛 `_arrBusy` 조기 해제) 셋째 요청이 성공해 진다.
+ * @details 변이: 읽기 전에 칸을 비우면(옛 칸 조기 해제) 셋째 요청이 성공해 진다.
  */
 SW_TEST_CASE( AsyncBufferReadbackTest, FailedReadKeepsTheSlotOutOfUse )
 {

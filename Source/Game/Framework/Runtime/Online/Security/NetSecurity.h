@@ -7,7 +7,7 @@
  *          `_tlsPrivateKeyFile` 이 경로를 준다). 상대 경로는 프로젝트 루트 기준이다. 경로를 비우면 개발 인증서(DerivedData 의 `Certificates/devserver.pem` — 인증서와 키를
  *          한 PEM 에, 없으면 만든다)를 쓴다. 개발 인증서는 DevOnline 단위(`NetSecurity.cpp`)가 확장점 `NetSecurityDevExtension` 에 올리고, 그 단위가 없는
  *          구성(배포)은 오류다. 게임 클라이언트가 믿을 인증서는 배포본에 함께 실리는 데이터라 팩 안의 에셋으로 읽는다(`createClientTLSContextFromAsset`,
- *          언리얼이 CA 번들 `Content/Certificates/ThirdParty/cacert.pem` 을 팩에 싣는 자리). 디스크 경로 입구는 서버 · 운영 설정 · 개발 도구가 쓴다.
+ *          언리얼이 CA 번들 `cacert.pem` 을 팩에 싣는 자리). 디스크 경로 입구는 서버 · 운영 설정 · 개발 도구가 쓴다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

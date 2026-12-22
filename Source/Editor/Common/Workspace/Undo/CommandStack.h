@@ -295,7 +295,7 @@ namespace sw
         uint64                           _nextVersion; ///< 다음에 매길 판 번호(1 부터 늘기만 한다)
         /** @brief 중첩 트랜잭션 깊이입니다. 가장 바깥(0 으로 돌아올 때)에서만 하나의 복합 커맨드로 커밋합니다. */
         uint32 _transactionDepth;
-        uint32 _interactionDepth; ///< 열린 상호작용 수(`beginInteraction`)
+        uint32 _interactionDepth; ///< 열린 상호작용 수(`openInteraction`)
         uint8  _bIsExecuting         : 1;
         uint8  _bHistorySuspended    : 1; ///< 보관한 내역이 있다
         uint8  _bPendingDocumentEdit : 1; ///< 열린 트랜잭션에 문서 편집(`push`)이 들었다 — 묶음이 새 판 번호를 받는다

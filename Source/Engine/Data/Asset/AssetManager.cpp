@@ -542,7 +542,7 @@ namespace sw
         }
         else
         {
-            // 기동 때 한 번 훑는다 — 에디터가 만들고 옮기고 임포트한 에셋은 그 자리에서 줄을 고친다(`AssetIndex::record` · `move`, 파일 감시 `AssetHotReloadSubsystem::recordIdentity`).
+            // 기동 때 한 번 훑는다 — 에디터가 만들고 옮기고 임포트한 에셋은 그 자리에서 줄을 고친다(`AssetIndex::record` · `move`, 에디터의 파일 감시).
             const ProcessRoots& roots = ProcessRoots::get();
             AssetIdentityRules  rules;
             if ( rules.load( roots._project ) == false )

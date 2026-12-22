@@ -572,7 +572,7 @@ namespace sw
 
             /**
              * @brief Number 갈래 값 하나에 float64 를 씁니다. 정수는 가장 가까운 정수로 반올림하고, 그 타입이 담지 못하는 값은 쓰지 않고 거절합니다.
-             * @details 조용히 깎거나(정수 · unorm) 무한대로 보내지(half) 않는다 — `convertSource` 와 같은 규칙이다. float64 → float32 의 범위 밖 변환은 정의되지 않으므로 먼저 거른다.
+             * @details 조용히 깎거나(정수 · unorm) 무한대로 보내지(half) 않는다. float64 → float32 의 범위 밖 변환은 정의되지 않으므로 먼저 거른다.
              */
             template <typename T>
             [[nodiscard]] static bool writeNumberAs( [[maybe_unused]] void* pValue, [[maybe_unused]] const float64 value )

@@ -135,7 +135,7 @@ namespace sw
 
 namespace sw
 {
-    /** @brief 알림 하나입니다. 알림(`kPushNotification`)의 본문입니다. 받는 사람(`_recipientID`)은 `PROPERTY` 가 아니어서 와이어에 싣지 않으며, 서버가 고른 연결로 전달됩니다. */
+    /** @brief 알림 하나입니다. 알림(`SocialMethod::Notification`)의 본문입니다. 받는 사람(`_recipientID`)은 `PROPERTY` 가 아니어서 와이어에 싣지 않으며, 서버가 고른 연결로 전달됩니다. */
     REFLECT()
     struct SW_KIT_API SocialNotification
     {

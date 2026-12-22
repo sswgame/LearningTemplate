@@ -2,7 +2,7 @@
  * @file ScheduleDebugViewModel.h
  * @brief NPC 일정 디버그 창의 모델 — 살아 있는 일정 시스템 고르기, 고른 NPC, 미리 볼 시각(시계 따라가기), 오늘 타임라인 행 · 설명 글, 감시 값 게시. ImGui 를 모릅니다.
  * @details 패널(`ScheduleDebugPanel`)은 목록 · 슬라이더 · 표 · 접는 머리를 그리기만 한다 — 에디터 `Panels/<패널>/Model` 과 같은 선이다(언리얼 StateTree 디버거의 추적 상태와
- *          Slate 뷰가 나뉜 것과 같다). 일정 시스템은 바꾸지 않고 읽기 질의만 쓴다. 시스템은 그리기마다 `refreshSystems` 가 다시 찾는다(포인터는 그 프레임 안에서만 쓴다).
+ *          Slate 뷰가 나뉜 것과 같다). 일정 시스템은 바꾸지 않고 읽기 질의만 쓴다. 시스템은 그리기마다 다시 찾는다(포인터는 그 프레임 안에서만 쓴다).
  */
 #pragma once
 #include "Core/Base/Constants.h"

@@ -20,7 +20,7 @@ foreach(manifest IN LISTS load_bot_manifest_list)
 	string(REGEX REPLACE "\\.module\\.json$" "" kit "${manifest_name}")
 	list(APPEND load_bot_kit "${kit}")
 endforeach()
-# 목록 순서는 뜻이 없다 — 올리는 순서는 모듈 카탈로그가 매니페스트 의존으로 위상 정렬한다(`ModuleCatalog::addProgramModule` · `sortLoadOrder`).
+# 목록 순서는 뜻이 없다 — 올리는 순서는 모듈 카탈로그가 매니페스트 의존으로 위상 정렬한다(`ModuleCatalog::addProgramModule`).
 foreach(kit IN LISTS load_bot_kit)
 	if(NOT TARGET ${kit})
 		message(STATUS "[OnlineLoadBot] ${kit} is not built in this configuration - skipping the load bot.")

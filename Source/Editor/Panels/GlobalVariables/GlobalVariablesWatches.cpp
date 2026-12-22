@@ -1,7 +1,7 @@
 /**
  * @file GlobalVariablesWatches.cpp
  * @brief 전역 변수 창의 자동화 감시 값입니다 — `Editor.GlobalVariablesRebuildCount`.
- * @details 감시 값 레지스트리(`Engine/Diagnostics/Automation/Watch`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다.
+ * @details 감시 값 레지스트리(`Dev/Engine/Diagnostics/Automation/AutomationWatchRegistry`)가 기능 층보다 아래라 기능이 자기 감시 값을 등록합니다.
  */
 #include "pch.h"
 

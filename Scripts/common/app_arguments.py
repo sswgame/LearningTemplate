@@ -113,7 +113,7 @@ def option(name: str, value: object, dash: str = '-') -> str:
 
 
 def variable(name: str, value: object) -> str:
-    """전역 변수 `-gv_name=value`."""
+    """전역 변수 `-gv_<이름>=<값>`."""
     if name not in read_global_variable_names():
         raise AppArgumentError(f'-{name}: Source/ 에 등록된 전역 변수가 아니다(SW_*GLOBAL_VARIABLE)')
     return f'-{name}={value}'

@@ -3,7 +3,7 @@
  * @brief 시간대(IANA 이름)를 UTC 오프셋으로 바꾸고 UTC 유닉스 시각을 그 시간대의 날짜 · 시각으로 바꿉니다.
  * @details tz 데이터베이스를 들이지 않는다. 지원하는 시간대는 시간대 표(`TimeZoneTable`, 기본은 `EngineDefaultAssets::_timeZoneTable`)에 있는 이름뿐이고,
  *          표준 오프셋과 일광 절약 규칙 두 가지(미국 · 유럽 연합)로 계산한다. 과거 규칙 변경(2007 년 이전 미국 등)은 반영하지 않는다.
- *          표는 데이터다 — 언리얼도 ICU 시간대 데이터를 코드가 아니라 `Engine/Data/Content/Internationalization` 에 둔다.
+ *          표는 데이터다 — 언리얼도 ICU 시간대 데이터를 코드가 아니라 콘텐츠(`Internationalization`)에 둔다.
  */
 #pragma once
 #include "Core/Base/Macros.h"

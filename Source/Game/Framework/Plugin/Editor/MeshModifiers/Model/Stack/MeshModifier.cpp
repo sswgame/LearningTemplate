@@ -51,7 +51,7 @@ namespace sw::editor
             /**
              * @brief 정점마다 `deformPoint` 를 걸고 가중치로 섞고 법선을 야코비안으로 옮기는 병렬 일입니다. 정점끼리 서로 읽지 않으므로 제자리에서 쓴다.
              * @details 구간마다 다른 워커가 돈다 — 쓰는 위치 · 법선은 `parallelFor` 가 건넨 제 구간 조각으로만, 읽기 전용 채널은 일을 만들 때 받은 const 포인터로만
-             *          만진다. `vector` 의 비const 인덱싱은 Debug 레이스 검출기가 쓰기로 세어 두 워커가 같은 배열을 동시에 만지는 순간 멈춘다(`MeshModifierParallelTest`).
+             *          만진다. `vector` 의 비const 인덱싱은 Debug 레이스 검출기가 쓰기로 세어 두 워커가 같은 배열을 동시에 만지는 순간 멈춘다.
              */
             struct DeformJob
             {

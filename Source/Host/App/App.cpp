@@ -110,7 +110,7 @@ namespace sw
         /**
          * @brief 창과 RHI 없이 선 App 의 작업(헤드리스)을 실행합니다. 엔진의 `Headless` 단계가 하지 못하는 일만 둡니다.
          * @details 크래시 보고(`-crash-reporter`)면 그것만 하고, 아니면 개발 계층 @p pDevToolsModule 의 에디터 모듈 작업 표(로컬라이제이션 · 임포트 · 참조 검사,
-         *          `Dev/Tools/Host/EditorModuleCommandlets`)를 돌립니다(배포는 nullptr). 실패한 작업이 하나라도 있으면 `App::initialize` 가 false 를 반환합니다.
+         *          `Dev/Tools/Host/EditorModuleHeadlessSession`)를 돌립니다(배포는 nullptr). 실패한 작업이 하나라도 있으면 `App::initialize` 가 false 를 반환합니다.
          * @return 실패한 작업이 없으면 true 입니다(명령줄이 없으면 아무것도 실행하지 않고 true).
          */
         [[nodiscard]] static bool runHeadlessCommandlets( const CommandLine* pCommandLine, IDevToolsModule* pDevToolsModule )

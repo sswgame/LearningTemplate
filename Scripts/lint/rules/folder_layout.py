@@ -3,7 +3,7 @@ Scripts/lint/rules/folder_layout.py
 
 파일 자리 규칙(`docs/agents/FolderLayout.md` 4 절)을 경로로 막는다 — 표는 `Config/Rules/Lint/FolderLayout.json`.
   1. 잡동사니 폴더 이름(`Util` · `Utility` · `Helpers` · `Misc` …) 금지 — 하는 일(Encoding · Algorithm · Hash …)로 묶는다.
-     최상위 층 이름(`_layerOnlyFolderNames` — Foundation)도 층 안 폴더 이름으로 쓰지 않는다(`Game/Framework/Runtime/Foundation` 이 층 `Foundation` 과 겹쳤다).
+     최상위 층 이름(`_layerOnlyFolderNames` — Foundation)도 층 안 폴더 이름으로 쓰지 않는다(`Runtime` 안의 `Foundation` 폴더가 층 `Foundation` 과 겹쳤다).
   2. 기능 폴더의 `Component/` 에는 컴포넌트(`*Component` · 허용 끝말)만 — 씬 서비스 · 질의 · 검사는 `<기능>/Scene/`.
   3. 잡동사니 파일 줄기(`_bannedFileStems` — 끝 낱말이 `Types` · `Support` · `Defines` · `Helpers` · `Misc`) 금지 — 파일 이름은 내용으로. 온라인 키트의 `<Kit>Types.h` 와 그 테스트 `Test<Kit>Types.cpp` 만 뼈대가 짓는 자리다.
   4. 파일 이름 = 주 형식: `X.h` 는 형식 · 이름공간 · 별칭 `X` 를 선언하고(인터페이스는 `IX.h`), 짝 헤더 없는 `X.cpp` 는 `X`(또는 `X` 의 앞머리 형식)의 멤버를 정의하거나
@@ -170,7 +170,7 @@ def find_category_problems(list_path: Sequence[str], table: Mapping[str, Any], f
 
 
 def find_named_folder(path: str, name: str) -> str | None:
-    """@p path 의 첫 `<name>/` 폴더까지(`Source/A/Dev/B/x.h` → `Source/A/Dev/`). 더 깊은 같은 이름 폴더는 바깥 폴더를 따른다. 없으면 None."""
+    """@p path 의 첫 `<name>/` 폴더까지(`Source/<폴더>/Dev/<하위>/<파일>` → `Source/<폴더>/Dev/`). 더 깊은 같은 이름 폴더는 바깥 폴더를 따른다. 없으면 None."""
     index = f"/{path}".find(f"/{name}/")
     return None if index == -1 else path[:index + len(name) + 1]
 

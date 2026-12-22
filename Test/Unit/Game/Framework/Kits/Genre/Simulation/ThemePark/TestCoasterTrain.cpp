@@ -18,7 +18,7 @@ namespace
 {
     struct CoasterTrainTestUtil
     {
-        /** @brief `coasters.xml` 의 `<Rating>` 과 같은 평가 계수입니다(규칙 자산에는 C++ 기본값이 없다). */
+        /** @brief `theme_park.coasters.xml` 의 `<Rating>` 과 같은 평가 계수입니다(규칙 자산에는 C++ 기본값이 없다). */
         static CoasterRatingWeights makeDefaultWeights()
         {
             CoasterRatingWeights weights;
@@ -41,7 +41,7 @@ namespace
             return weights;
         }
 
-        /** @brief `coasters.xml` 의 `<Physics>` 와 같은 열차 물리 상수입니다(규칙 자산에는 C++ 기본값이 없다). */
+        /** @brief `theme_park.coasters.xml` 의 `<Physics>` 와 같은 열차 물리 상수입니다(규칙 자산에는 C++ 기본값이 없다). */
         static CoasterPhysicsParams makeDefaultParams()
         {
             CoasterPhysicsParams params;

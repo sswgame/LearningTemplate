@@ -138,7 +138,7 @@ namespace sw
         Enumerator,
     };
 
-    /** @brief 에디터 메타데이터 줄의 칸입니다. 이름은 멤버 `_x` · `_bX` 의 X 다 — 생성기가 표(`PredefinedAnnotationField.xxx`)의 멤버 이름으로 짓는다. */
+    /** @brief 에디터 메타데이터 줄의 칸입니다. 이름은 멤버 `_<x>` · `_b<X>` 의 X 다 — 생성기가 표(`PredefinedAnnotationField.xxx`)의 멤버 이름으로 짓는다. */
     enum class EditorMetadataField : uint8
     {
         Category,

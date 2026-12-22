@@ -178,7 +178,7 @@ namespace sw
         struct PrefabThreadChain
         {
             /** @brief 이 스레드가 스폰 중인 프리팹 경로입니다. 스폰 · 중첩 스폰 · 펼치기가 같이 씁니다.
-             *         컴포넌트가 로드 뒤 같은 프리팹을 스폰하는 순환(`PrefabTest.CircularReferenceSpawnProtection`)과, 로드한 뒤 원본을 고쳐 생긴 중첩 순환을 막는다. */
+             *         컴포넌트가 로드 뒤 같은 프리팹을 스폰하는 순환과, 로드한 뒤 원본을 고쳐 생긴 중첩 순환을 막는다. */
             PrefabPathStack::List _spawnStack;
             /** @brief 이 스레드가 중첩 인스턴스를 검증하며 로드 중인 프리팹 경로입니다(`PrefabCache::validateNestedInstances`). 스폰 스택과 따로 둔다 — 런타임 스폰이 로드를 실패시키지 않게. */
             PrefabPathStack::List _loadStack;

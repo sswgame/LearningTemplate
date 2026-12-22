@@ -332,7 +332,7 @@ namespace sw
             }
             /**
              * @brief 상수 버퍼 @p sizeBytes 를 256 B 로 올려 프레임 칸 수만큼 잇댄 링이 32 비트에 담기면 true 입니다.
-             * @details 백엔드는 이 링 하나를 만들고 칸 오프셋을 32 비트로 센다. 장치 한도(`_maxUniformBufferRange`)가 4 GB 인 장치(AMD)와 한도를 보지 않는 페이지는
+             * @details 백엔드는 이 링 하나를 만들고 칸 오프셋을 32 비트로 센다. 장치 한도(`maxUniformBufferRange`)가 4 GB 인 장치(AMD)와 한도를 보지 않는 페이지는
              *          32 비트 곱이 감겨 작은 버퍼가 성공으로 만들어지고 칸 쓰기가 범위 밖으로 나간다.
              */
             static bool isValidConstantRing( uint32 sizeBytes, const utf8* pCaller )

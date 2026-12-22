@@ -205,7 +205,7 @@ namespace sw
         constexpr Duration kCostProbe = Duration::fromNanoseconds( 3000 );
         /**
          * @brief 남은 일의 예상 직렬 시간이 이보다 짧으면 나누지 않는다. 디스패치 최소 비용(잠든 풀 ~34 us, 깨어 있으면 ~7 us)을 넘는 일만 병렬이 이긴다.
-         *        무버 틱(항목당 ~25 ns)에서 직렬이 병렬보다 빠른 구간은 약 1000 개까지였다(`GameObjectBenchTest.SmallGroupTickKnee`).
+         *        무버 틱(항목당 ~25 ns)에서 직렬이 병렬보다 빠른 구간은 약 1000 개까지였다.
          */
         constexpr Duration kSerialBudget = Duration::fromNanoseconds( 16000 );
         /**

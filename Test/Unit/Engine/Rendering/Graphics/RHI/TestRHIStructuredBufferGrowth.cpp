@@ -1,7 +1,7 @@
 /**
  * @file TestRHIStructuredBufferGrowth.cpp
  * @brief 구조 버퍼가 개수가 늘 때 늘림 정책(1.5 배)으로 다시 만들어 프레임마다 다시 만들지 않는가, 만들 때 내용을 한 번만 올리는가입니다.
- * @details 디바이스 · 팩토리는 가짜(`RHIFakeDevice.h`)다. 만든 수 · 원소 수 · 구조 버퍼 갱신 수만 본다.
+ * @details 디바이스 · 팩토리는 가짜(`FakeRHIDevice.h`)다. 만든 수 · 원소 수 · 구조 버퍼 갱신 수만 본다.
  */
 #include "pch.h"
 

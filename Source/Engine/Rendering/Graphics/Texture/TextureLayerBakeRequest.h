@@ -62,7 +62,7 @@ namespace sw
     };
 
     /**
-     * @brief 층 하나의 루트 상수 묶음입니다(`layer_bake.hlsl` 의 `SW_ROOT_CONSTANTS` 와 같은 배치 — 테스트가 맞춘다).
+     * @brief 층 하나의 루트 상수 묶음입니다(`layer_bake.hlsl` 의 `SW_ROOT_CONSTANTS_BEGIN` 과 같은 배치 — 테스트가 맞춘다).
      * @details 이동은 [0,1], 크기는 [kMinScale, kMaxScale], 회전은 [−180, 180] 을 16 비트 격자로, 색 · 표면 값은 8 비트로 담는다 — 외형의 전송 정밀도(`SkinLayerValue::quantize`)와 같아
      *          보낸 쪽 · 받은 쪽 굽기가 같다. 텍스처 칸(0..3)은 그리는 쪽이 채운다(백엔드마다 전역 번호 또는 서수).
      */

@@ -136,7 +136,7 @@ set(list_editor_source ${list_editor_root_source})
 
 # ------------------------------------------------------------------------------
 # 2) 층마다 부분(`EditorLayer<N>Model` · `EditorLayer<N>View`): 오브젝트는 EditorModule DLL 안에 그대로 들어간다(`sw_add_module_part`).
-#    a) 위 층 헤더 가드: 부분 N 은 층이 N 보다 큰 층의 헤더마다 같은 경로의 `#error` 파일을 자기 include 자리 맨 앞에 둔다. `Editor/Panels/X.h` 를
+#    a) 위 층 헤더 가드: 부분 N 은 층이 N 보다 큰 층의 헤더마다 같은 경로의 `#error` 파일을 자기 include 자리 맨 앞에 둔다. `Editor/Panels/<이름>.h` 를
 #       include 하면 진짜 헤더 대신 가드를 찾아 멈춘다(헤더를 거쳐 닿는 전이 include 도 같다). 가드 폴더는 층마다 `<빌드>/generated/sw/EditorLayerGuards/layer<M>`(층 M 의 헤더)이고 부분 N 은 M > N 인 폴더를 모두 받는다.
 #       표의 `[prelude]` 헤더(위 층을 include 하지 않는 잎)는 어느 층에서나 쓰므로 가드를 놓지 않는다.
 #    b) ImGui 를 모르는 `*Model`: vcpkg 는 모든 패키지 헤더를 한 include 자리에 두므로(DirectXTex · meshoptimizer 를 링크하면 imgui.h 도 보인다)

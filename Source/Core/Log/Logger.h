@@ -6,7 +6,7 @@
  * 않으므로 모듈을 로드한 뒤에도 출처가 유지됩니다. 에디터 표시 등은 registerLogWrittenListener 로 구독합니다.
  *
  * 줄의 종류 id. 테스트가 로그 문장을 부분 문자열로 맞추면 문구를 고칠 때마다 지므로(그래서 `countContaining` 을 없앴다), 테스트가 찾을 줄에는 `SW_LOG_ERROR_ID` · `SW_LOG_WARNING_ID` 로
- * 글자 상수 id 를 붙인다(`LogEntry::_pID`, 테스트는 `ScopedLogCollector::countWithID`). 감싸는 백엔드(`ILogBackend::writeEvent`)는 사건을 그대로 넘겨야 한다.
+ * 글자 상수 id 를 붙인다(`LogEntry::_pID`, 테스트는 `SW_EXPECT_LOG`). 감싸는 백엔드(`ILogBackend::writeEvent`)는 사건을 그대로 넘겨야 한다.
  */
 #pragma once
 #include "Core/Base/BuildConfig.h"
@@ -294,7 +294,7 @@ namespace sw::internal
 
 #if SW_LOG_LEVEL_COMPILED( SW_LOG_VERBOSITY_ERROR )
     /**
-     * @brief Error 수준으로 포맷해 남깁니다. 모든 빌드에 남습니다. 테스트는 줄의 문장이 아니라 id 로 찾는다(`test::ScopedLogCollector::countWithID`) — 문구를 고쳐도 테스트가 지지 않는다.
+     * @brief Error 수준으로 포맷해 남깁니다. 모든 빌드에 남습니다. 테스트는 줄의 문장이 아니라 id 로 찾는다(`SW_EXPECT_LOG`) — 문구를 고쳐도 테스트가 지지 않는다.
      * @param id `"영역.사건"` 꼴의 글자 상수(예: `"Cook.RemovedOutput"`)입니다. 변수는 받지 않습니다(`"" id` 로 글자 상수를 강제한다). 같은 사건은 같은 id 를 씁니다.
      */
     #define SW_LOG_ERROR_ID( id, ... ) SW_LOG_WRITE( sw::LogLevel::Error, "" id, __VA_ARGS__ )
