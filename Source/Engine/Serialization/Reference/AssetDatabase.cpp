@@ -1023,7 +1023,7 @@ namespace sw
             return AssetDatabase{};
         }
         // 원본 뿌리가 없는 체크아웃(원본을 빼고 받음 · 테스트 뿌리)은 그 정체성이 없을 뿐이다. 있는데 읽지 못하면 결함이다.
-        const AbsolutePath sourceRoot = AssetPaths::joinContentPath( root, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) );
+        const AbsolutePath sourceRoot = AssetIdentityRules::makeImportSourceRoot( root );
         if ( FileUtil::isFolder( sourceRoot ) && collectUnder( sourceRoot, AssetPaths::getDomainName( AssetDomainRole::ImportSource ) ) == false )
         {
             outListIssue.push_back( AssetIdentityIssue{ AssetIdentityIssueKind::Unreadable, sourceRoot.str(), {} } );
