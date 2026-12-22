@@ -17,7 +17,6 @@
 #include "Engine/Base/Module/GameAPI.h"
 #include "Engine/Base/Module/IGameModuleLoader.h"
 #include "Engine/Graphics/View/FrameViewports.h"
-#include "Engine/Module/IGameRestarter.h"
 #include "Engine/Module/IHostModule.h"
 
 namespace sw
@@ -89,13 +88,11 @@ namespace sw
         void shutdown();
 
         /**
-         * @brief 게임 인스턴스를 상태 복원 없이 내리고 활성 씬을 닫은 뒤 새로 만듭니다(`IGameRestarter` — 시나리오 체인의 단계 사이).
+         * @brief 게임 인스턴스를 상태 복원 없이 내리고 활성 씬을 닫은 뒤 새로 만듭니다(`IHostLoop::restartGame` — 시나리오 체인의 단계 사이).
          * @details 활성 씬이 남아 있으면 새 인스턴스가 다시 선 인스턴스로 여겨 첫 씬을 요청하지 않는다(`GameSceneSubsystem::requestFirstScene`) — 그래서 씬을 닫는다.
          *          에디터 인스턴스는 건드리지 않는다.
          */
-        [[nodiscard]] bool restartGame( const IGameRestarter::GameInstanceEndedDelegate& onInstanceEnded );
-        /** @brief 호스트 범위에 걸 게임 재시작 창구입니다(`HostLaunch::addGameHostSubsystem`). 기반은 `IHostLoop` 하나라 멤버로 들어 건다. */
-        IGameRestarter& getGameRestarter() { return _gameRestarter; }
+        [[nodiscard]] bool restartGame( const GameInstanceEndedDelegate& onInstanceEnded ) override;
 
         // 2) 프레임 단위 처리
         /**
@@ -237,18 +234,5 @@ namespace sw
         unique_ptr<IGameModuleLoader> _moduleLoader;
         /** @brief 호스트 모듈(에디터)입니다. 없으면 기본 답을 쓴다(게임이 늘 돌고 월드는 루프가 켠다). */
         unique_ptr<IHostModule> _hostModule;
-
-        /** @brief `restartGame` 을 `IGameRestarter` 로 내는 칸입니다. */
-        class GameRestarter final : public IGameRestarter
-        {
-        public:
-            explicit GameRestarter( GameHostLoop& loop )
-                : _loop( loop ) {}
-            [[nodiscard]] bool restartGame( const GameInstanceEndedDelegate& onInstanceEnded ) override { return _loop.restartGame( onInstanceEnded ); }
-
-        private:
-            GameHostLoop& _loop;
-        };
-        GameRestarter _gameRestarter{ *this };
     };
 } // namespace sw

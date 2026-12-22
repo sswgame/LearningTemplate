@@ -109,7 +109,7 @@ namespace sw
         void addDevConsoleHostSubsystem();
         /**
          * @brief 게임(과 에디터) 인스턴스를 세우는 호스트 서브시스템 `Game` 을 더합니다 — App · Server 공통입니다.
-         * @details 서면 게임 호스트 루프의 `initialize`(엔진의 RHI · 렌더러와 @p pWindow — 전용 서버는 모두 nullptr)를 부르고 게임 재시작 창구(`IGameRestarter`)를 호스트 범위에 건다.
+         * @details 서면 게임 호스트 루프의 `initialize`(엔진의 RHI · 렌더러와 @p pWindow — 전용 서버는 모두 nullptr)를 부르고 게임 호스트 루프(`IHostLoop`)를 호스트 범위에 건다.
          *          내릴 때 루프를 `shutdown` 하고 놓는다. 라이브러리는 `loadModuleLibraries` 가 이미 올렸다.
          * @param pWindow 플랫폼 창(없으면 nullptr — 호스트가 이것보다 오래 쥔다)
          * @param listDependency 먼저 서야 하는 호스트 서비스 이름(프로그램 내내 사는 표 — 서버의 서비스 문맥)

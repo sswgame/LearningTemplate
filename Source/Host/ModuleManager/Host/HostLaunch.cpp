@@ -9,7 +9,7 @@
 #include "Core/String/StringUtil.h"
 
 #include "Engine/Base/EngineSubsystems.h"
-#include "Engine/Module/IGameRestarter.h"
+#include "Engine/Module/IHostModule.h"
 
 #include "Host/ModuleManager/GameHostLoop.h"
 
@@ -156,11 +156,11 @@ namespace sw
                 SW_LOG_ERROR_ID( "HostLaunch.GameModuleCouldNotStart", "The game module could not be started" );
                 return false;
             }
-            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IGameRestarter>()` 로 찾는다).
-            return getHostScope().registerBorrowed<IGameRestarter>( &_hostLoop->getGameRestarter() );
+            // 시나리오 체인이 단계마다 게임을 처음부터 다시 세운다(`AutomationSessionSubsystem::startStage` 가 `engine::findSubsystem<IHostLoop>()` 로 찾는다).
+            return getHostScope().registerBorrowed<IHostLoop>( _hostLoop.get() );
         }, [this]()
         {
-            getHostScope().unregisterBorrowed<IGameRestarter>();
+            getHostScope().unregisterBorrowed<IHostLoop>();
             // 에디터 shutdown 이 씬 뷰 · 게임 뷰 RT 를 놓을 때 렌더 스레드와 RHI 디바이스를 쓴다. 호스트 서비스는 엔진 종료 앞에서 내려간다.
             // 에디터 렌더 훅은 에디터 호스트 모듈이 스스로 뗀다(소멸자 — 렌더 스레드가 사라진 객체를 부르지 않는다).
             if ( _hostLoop != nullptr )

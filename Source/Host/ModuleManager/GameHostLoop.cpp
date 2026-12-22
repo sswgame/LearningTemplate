@@ -355,7 +355,7 @@ namespace sw
         return true;
     }
 
-    bool GameHostLoop::restartGame( const IGameRestarter::GameInstanceEndedDelegate& onInstanceEnded )
+    bool GameHostLoop::restartGame( const GameInstanceEndedDelegate& onInstanceEnded )
     {
         if ( _game == nullptr )
         {

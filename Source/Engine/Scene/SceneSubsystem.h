@@ -147,7 +147,7 @@ namespace sw
         Scene* createScene( string_view name );
         /** @brief 빈 씬을 만들어 활성으로 바꾸고 이전 활성 씬을 언로드합니다. */
         Scene* createEmptyActiveScene( string_view name );
-        /** @brief 도는 로드 · 미리 읽기를 거두고 연 씬(덧붙인 것까지, 미리보기 씬은 뺀다)을 모두 내려 활성 씬이 없는 상태(프로세스 기동과 같은 자리)로 둡니다. 게임 재시작(`IGameRestarter`)이 부릅니다. */
+        /** @brief 도는 로드 · 미리 읽기를 거두고 연 씬(덧붙인 것까지, 미리보기 씬은 뺀다)을 모두 내려 활성 씬이 없는 상태(프로세스 기동과 같은 자리)로 둡니다. 게임 재시작(`IHostLoop::restartGame`)이 부릅니다. */
         void closeLoadedScenes();
         /**
          * @brief 씬 파일의 비동기 로드를 요청하고, 끝나면 활성이 된 씬의 핸들을 주는 TaskFuture 를 반환합니다(`resolveScene` 으로 푼다).
