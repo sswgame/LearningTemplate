@@ -256,7 +256,7 @@ namespace sw::editor
                     EditorInputGUI::openPopup( "CurveMenu" );
                 }
                 if ( bHovered && pointer._wheel != 0.0f )
-                    view.zoomAt( mouse, std::pow( kWheelZoomPerStep, pointer._wheel ) );
+                    view.zoomAt( mouse, MathUtil::pow( kWheelZoomPerStep, pointer._wheel ) );
                 // F(모두 보기)는 에디터 입력 맵의 액션이다 — 캔버스 위에 있을 때만 읽는다.
                 if ( bHovered && EditorInputGUI::wasActionTriggered( EditorInputAction::ViewFrameHovered ) )
                     state._bFitPending = true;
