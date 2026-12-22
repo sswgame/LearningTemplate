@@ -49,7 +49,7 @@ namespace sw
         using Internal                                = NavAgentCrowdSyncInternal;
         GameObject*                   pOwner          = agent.getOwner();
         CharacterControllerComponent* pController     = Internal::findDrivenController( agent );
-        SceneComponent*               pScene          = pOwner->getPrimarySceneComponent();
+        SceneComponent*               pScene          = agent.findOwnerScene();
         const float3                  currentPosition = pController != nullptr ? pController->getWorldPosition() : ( pScene != nullptr ? pScene->getWorldPosition() : agent._agentPosition );
         INavCrowd&                    crowd           = *runtime._pCrowd;
         const WorldOrigin&            origin          = agent.getWorldOrigin(); // 에이전트는 로컬, 군중은 절대 자리다
@@ -172,7 +172,7 @@ namespace sw
 
     NavOutsideMove NavAgentCrowdSync::classifyOutsideMove( const NavMeshAgentComponent& agent, SceneTeleportCursor& inoutCursor )
     {
-        const SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+        const SceneComponent* pScene = agent.findOwnerScene();
         if ( pScene == nullptr )
             return NavOutsideMove::None;
         // 마지막 쓰기 뒤 월드 변경 번호가 그대로면 바깥이 옮기지 않았다 — 거리를 재지 않는다. 순간이동이거나 통로로 이어 갈 수 없게 멀리 옮겼으면 `Teleport` 다.
@@ -255,7 +255,7 @@ namespace sw
         }
 
         CharacterControllerComponent* pController = Internal::findDrivenController( agent );
-        SceneComponent*               pScene      = agent.getOwner()->getPrimarySceneComponent();
+        SceneComponent*               pScene      = agent.findOwnerScene();
         // 부모 없는 트랜스폼은 월드가 곧 로컬이다 — 자리 · 회전을 한 건으로 모아 부른 쪽이 한 번에 적용한다(에이전트마다 세터 · 월드 합성을 부르지 않는다).
         const bool          bBatched = pScene != nullptr && pScene->getParent() == nullptr;
         SceneTransformWrite write{};
@@ -295,7 +295,7 @@ namespace sw
             pController->setWorldPosition( position );
             return;
         }
-        SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+        SceneComponent* pScene = agent.findOwnerScene();
         if ( agent._driveMode != NavAgentDriveMode::Transform || pScene == nullptr )
             return;
         agent._writtenPosition = position;
@@ -419,7 +419,7 @@ namespace sw
     void NavAgentCrowdSync::recordWrittenTransform( NavMeshAgentComponent& agent )
     {
         // 자기 쓰기(자리 · 회전) 뒤의 번호를 적어 다음 갱신이 그것을 바깥 이동으로 보지 않게 한다.
-        SceneComponent* pScene = agent.getOwner()->getPrimarySceneComponent();
+        SceneComponent* pScene = agent.findOwnerScene();
         if ( agent._driveMode == NavAgentDriveMode::Transform && pScene != nullptr )
             agent._writtenTransformVersion = pScene->getWorldTransformVersion();
     }
