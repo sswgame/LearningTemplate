@@ -14,19 +14,6 @@
 
 namespace sw::editor
 {
-    InspectorMultiSelection::ActiveState InspectorMultiSelection::computeActiveState( const vector<GameObject*>& listObject )
-    {
-        ActiveState state{};
-        if ( listObject.empty() )
-            return state;
-        state._bActive = listObject[0]->isActiveSelf();
-        for ( const GameObject* pObject : listObject )
-        {
-            state._bMixed = state._bMixed || pObject->isActiveSelf() != state._bActive;
-        }
-        return state;
-    }
-
     void InspectorMultiSelection::applyActive( const vector<GameObject*>& listObject, bool bActive )
     {
         EditorTransaction transaction{ "Set Active (multiple)" }; // 씬을 바꾸는 기록은 거래 구간 안에서만 한다(`EditorTransaction` 의 기록 함수는 인스턴스 멤버다)
@@ -53,16 +40,23 @@ namespace sw::editor
         return unsharedCount;
     }
 
-    bool InspectorMultiSelection::hasMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent )
+    InspectorMultiSelection::ActiveState InspectorMixedScan::updateActiveState( const vector<GameObject*>& listObject )
+    {
+        InspectorMultiSelection::ActiveState state{};
+        if ( listObject.empty() )
+            return state;
+        state._bActive = listObject[0]->isActiveSelf();
+        state._bMixed  = step( static_cast<uint32>( listObject.size() ), [&]( uint32 index )
+         { return listObject[index]->isActiveSelf() != state._bActive; } );
+        return state;
+    }
+
+    bool InspectorMixedScan::updateMixedValues( const PropertyInfo& prop, const vector<Component*>& listComponent )
     {
         const SerializeContext& context = SerializeContext::getDefault( SerializePurpose::Authoring );
         if ( listComponent.size() < 2 || PropertySerializer::canCarryProperty( prop, context ) == false )
             return false;
-        for ( size_t index = 1; index < listComponent.size(); ++index )
-        {
-            if ( PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ listComponent[0] }, ObjectAddress{ listComponent[index] }, context ) == false )
-                return true;
-        }
-        return false;
+        return step( static_cast<uint32>( listComponent.size() ), [&]( uint32 index )
+        { return PropertySerializer::isPropertyValueEqual( prop, ObjectAddress{ listComponent[0] }, ObjectAddress{ listComponent[index] }, context ) == false; } );
     }
 } // namespace sw::editor

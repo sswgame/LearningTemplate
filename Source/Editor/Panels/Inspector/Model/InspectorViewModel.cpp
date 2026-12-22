@@ -25,6 +25,7 @@
 #include "Editor/Common/Workspace/Play/EditorPlaySessionSubsystem.h"
 #include "Editor/Common/Workspace/Selection/EditorSelectionSubsystem.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
+#include "Editor/Common/Workspace/Undo/EditorUndoHistorySubsystem.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentEdit.h"
 #include "Editor/Panels/Inspector/Model/InspectorComponentSubsystem.h"
 #include "Editor/Panels/Inspector/Model/InspectorMultiSelection.h"
@@ -46,35 +47,25 @@ namespace sw::editor
     /** @brief 다중 선택의 공통 컴포넌트입니다. 명령 헤더의 형식이라 ViewModel 헤더에 두지 않는다. */
     struct InspectorViewModel::MultiEdit
     {
-        // shortcut: 되돌리기 · 콘솔 · 플레이처럼 인스펙터 밖에서 바뀐 값의 혼합 표시와 활성 칸은 이 gather 수만큼 늦다. 값 변경 세대가 생기면 그것으로 버린다.
-        static constexpr uint32 kMixedRefreshInterval = 30;
-
-        /** @brief 프로퍼티 하나의 혼합 값 판정입니다. */
-        struct MixedValue
-        {
-            uint32 _computedSerial; ///< 비교한 gather 차례(`_gatherSerial`)
-            uint8  _bMixed;
-        };
-
-        vector<unordered_map<const PropertyInfo*, MixedValue>> _listMixedCache; ///< 공통 컴포넌트마다(`_listCommon` 과 같은 차례). 비교는 선택 수에 비례해 매 프레임 하지 않는다
+        vector<unordered_map<const PropertyInfo*, InspectorMixedScan>> _listMixedScan; ///< 공통 컴포넌트마다(`_listCommon` 과 같은 차례) 프로퍼티의 혼합 판정
 
         vector<GameObject*>                  _listObject;          ///< 살아 있는 선택(주 선택이 앞)
         vector<EditorMultiEditGroup>         _listCommon;          ///< 공통 컴포넌트
         optional<uint64>                     _selectionRevision;   ///< 마지막으로 모은 선택의 차례(`EditorSelectionSubsystem::getRevision`). 없으면 아직 모으지 않았다
         uint64                               _structureGeneration; ///< 마지막으로 모은 오브젝트 구조 세대(`GameObjectManager::getStructureGeneration`)
-        uint32                               _gatherSerial;        ///< `refresh` 마다 오른다(혼합 값 캐시의 나이)
-        uint32                               _activeSerial;        ///< `_activeState` 를 읽은 gather 차례
-        InspectorMultiSelection::ActiveState _activeState;         ///< 활성 칸. 선택 수에 비례해 매 프레임 읽지 않는다
+        uint64                               _historyGeneration;   ///< 마지막으로 본 되돌리기 내역 세대 — 되돌리기 · 다시 하기가 바꾼 값을 바로 다시 견준다
+        InspectorMixedScan                   _activeScan;          ///< 활성 칸의 혼합 판정
+        InspectorMultiSelection::ActiveState _activeState;         ///< 활성 칸
         uint8                                _bShown : 1;          ///< 이번 gather 가 여럿을 보인다 — 아니면 명령은 하나의 대상에 간다
 
         MultiEdit()
-            : _listMixedCache{}
+            : _listMixedScan{}
             , _listObject{}
             , _listCommon{}
             , _selectionRevision{}
             , _structureGeneration{ 0 }
-            , _gatherSerial{ 0 }
-            , _activeSerial{ 0 }
+            , _historyGeneration{ 0 }
+            , _activeScan{}
             , _activeState{}
             , _bShown{ SW_FALSE }
         {
@@ -83,13 +74,15 @@ namespace sw::editor
         /**
          * @brief 선택 · 씬 구조가 바뀌었을 때만 다시 모읍니다 — 선택 수 × 컴포넌트 수라 매 프레임 모으면 큰 선택(Ctrl+A)에서 프레임마다 든다
          *        (언리얼 디테일 패널은 `SetObjects` 때, 유니티 인스펙터는 선택이 바뀔 때 한 번 모은다). 컴포넌트 붙이기 · 떼기 · 파괴는 구조 세대가 올린다.
+         *        값의 혼합 판정은 프레임당 비용이 선택 수와 무관하다(`InspectorMixedScan`).
          */
         void refresh( const EditorSelectionSubsystem& selection )
         {
-            ++_gatherSerial;
-            const GameObjectManager* pManager            = Scene::findObjectManager( selection.getScene() );
-            const uint64             structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
-            const bool               bChanged            = _selectionRevision != selection.getRevision() || _structureGeneration != structureGeneration;
+            const GameObjectManager*                pManager            = Scene::findObjectManager( selection.getScene() );
+            const uint64                            structureGeneration = pManager != nullptr ? pManager->getStructureGeneration() : 0;
+            const EditorUndoHistorySubsystem* const pHistory            = editor::findSubsystem<EditorUndoHistorySubsystem>();
+            const uint64                            historyGeneration   = pHistory != nullptr ? pHistory->getSnapshot()._generation : 0;
+            const bool                              bChanged            = _selectionRevision != selection.getRevision() || _structureGeneration != structureGeneration;
             if ( bChanged )
             {
                 _selectionRevision   = selection.getRevision();
@@ -98,29 +91,22 @@ namespace sw::editor
                 _listCommon.clear();
                 if ( _listObject.size() > 1 )
                     EditorMultiEditGroup::collectCommonComponents( _listObject, _listCommon );
-                _listMixedCache.clear();
-                _listMixedCache.resize( _listCommon.size() );
             }
-            if ( bChanged || _gatherSerial - _activeSerial >= kMixedRefreshInterval )
+            if ( bChanged || _historyGeneration != historyGeneration )
             {
-                _activeState  = InspectorMultiSelection::computeActiveState( _listObject );
-                _activeSerial = _gatherSerial;
+                _historyGeneration = historyGeneration;
+                _listMixedScan.clear();
+                _listMixedScan.resize( _listCommon.size() );
+                _activeScan.reset();
             }
+            _activeState = _activeScan.updateActiveState( _listObject );
         }
 
-        /** @brief 공통 컴포넌트 @p index 의 @p prop 이 혼합이면 true 입니다. 지난 판정이 `kMixedRefreshInterval` gather 안이면 그 값입니다. */
+        /** @brief 공통 컴포넌트 @p index 의 @p prop 이 혼합이면 true 입니다. */
         bool updateMixed( size_t index, const PropertyInfo& prop )
         {
-            unordered_map<const PropertyInfo*, MixedValue>& cache = _listMixedCache[index];
-            const auto                                      found = cache.find( &prop );
-            if ( found != cache.end() && _gatherSerial - found->second._computedSerial < kMixedRefreshInterval )
-                return found->second._bMixed == SW_TRUE;
             SW_EDITOR_PROFILE_SCOPE( "GT.Editor.inspector.mixed" );
-            const bool bMixed = InspectorMultiSelection::hasMixedValues( prop, _listCommon[index]._listComponent );
-            // 처음 판정한 행은 나이를 흩어 둔다 — 같은 프레임에 다 같이 다시 비교하지 않게.
-            const uint32 age = found == cache.end() ? static_cast<uint32>( cache.size() % kMixedRefreshInterval ) : 0u;
-            cache[&prop]     = MixedValue{ _gatherSerial - age, static_cast<uint8>( bMixed ? SW_TRUE : SW_FALSE ) };
-            return bMixed;
+            return _listMixedScan[index][&prop].updateMixedValues( prop, _listCommon[index]._listComponent );
         }
     };
 
@@ -504,9 +490,6 @@ namespace sw::editor
     {
         if ( _pMultiEdit->_bShown == SW_FALSE )
             return;
-        // 명령은 뒤에 돌아 지금 다시 읽으면 옛 값이다. 체크박스는 요청한 값을 바로 보이고, 거절됐으면 다음 주기에 되돌아온다.
-        _pMultiEdit->_activeState  = InspectorMultiSelection::ActiveState{ bActive, false };
-        _pMultiEdit->_activeSerial = _pMultiEdit->_gatherSerial;
         vector<uint64> listObjectID;
         for ( const GameObject* pObject : _pMultiEdit->_listObject )
         {
@@ -623,7 +606,7 @@ namespace sw::editor
         {
             const vector<Component*>& listComponent = _pMultiEdit->_listCommon[_currentMultiComponent]._listComponent;
             outListComponent.insert( outListComponent.end(), listComponent.begin(), listComponent.end() );
-            _pMultiEdit->_listMixedCache[_currentMultiComponent].clear(); // 편집이 닿는 때만 불린다 — 다음 판정은 새 값을 비교한다
+            _pMultiEdit->_listMixedScan[_currentMultiComponent].clear(); // 편집이 닿는 때만 불린다 — 다음 판정은 전부 다시 견준다
         }
     }
 

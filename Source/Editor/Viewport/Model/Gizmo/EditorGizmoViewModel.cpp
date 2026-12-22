@@ -36,20 +36,30 @@ namespace sw::editor
     void EditorGizmoViewModel::gather( const EditorSelectionSubsystem& selection, EditorGizmoViewState& outState )
     {
         SW_EDITOR_PROFILE_SCOPE( "GT.Editor.sceneView.gizmoGather" );
-        outState._listTarget.clear();
         const EditorWorkspaceSubsystem& workspace = editor::getSubsystem<EditorWorkspaceSubsystem>();
         outState._operation                       = workspace.getGizmoOperation();
         outState._bLocalSpace                     = workspace.isGizmoLocalSpace();
         outState._bEditsAllowed                   = EditorPlaySessionSubsystem::allowsSceneEdits();
         outState._bPreviewScope                   = selection.isPreviewScope();
+        // 대상의 월드 행렬 모으기는 선택 수에 비례한다 — 선택 · 구조 · 트랜스폼이 그대로면 지난 것이다
+        const uint64 sceneDigest = selection.makeSceneDigest();
+        if ( sceneDigest != 0 && sceneDigest == outState._sceneDigest )
+            return;
+        outState._sceneDigest = sceneDigest;
+        outState._listTarget.clear();
+        float3              positionSum{};
         vector<GameObject*> listSelected;
         selection.getTopLevelObjects( listSelected );
         for ( GameObject* pObject : listSelected )
         {
             SceneComponent* pScene = pObject->getPrimarySceneComponent();
-            if ( pScene != nullptr )
-                outState._listTarget.push_back( EditorGizmoTarget{ pObject->getHandle(), pScene->getWorldMatrix() } );
+            if ( pScene == nullptr )
+                continue;
+            outState._listTarget.push_back( EditorGizmoTarget{ pObject->getHandle(), pScene->getWorldMatrix() } );
+            positionSum = positionSum + outState._listTarget.back()._world.getTranslation();
         }
+        const float32 invCount = outState._listTarget.empty() ? 0.0f : 1.0f / static_cast<float32>( outState._listTarget.size() );
+        outState._center       = float3{ positionSum._x * invCount, positionSum._y * invCount, positionSum._z * invCount };
     }
 
     void EditorGizmoViewModel::apply( EditorSelectionSubsystem& selection, const vector<EditorGizmoCommand>& listCommand )

@@ -68,6 +68,11 @@ namespace sw::editor
         void selectObjects( const vector<GameObject*>& listSelectedObject, SelectionMode mode = SelectionMode::Replace );
         /** @brief 선택 여부입니다. 해시 집합 조회라 행마다 불러도 된다(계층 · 프리팹 행 그리기). */
         bool hasObject( const GameObject* pObject ) const;
+        /**
+         * @brief 선택 차례 · 씬 구조 세대 · 트랜스폼 세대를 접은 값입니다. 같으면 선택한 대상과 그 월드 행렬이 그대로입니다. 씬이 없으면 0 이고 견주지 않습니다.
+         * @details 선택 전체의 월드 행렬 · 상자를 모으는 뷰포트(기즈모 · 선택 상자)가 안 바뀐 프레임을 건너뛰는 열쇠다. 숨김 · 메시 도착은 담지 않는다.
+         */
+        uint64 makeSceneDigest() const;
         /** @brief 처음 선택한 오브젝트입니다. 선택이 없거나 사라졌으면 nullptr 입니다. */
         GameObject* getPrimaryObject() const;
         uint64      getPrimaryObjectID() const;

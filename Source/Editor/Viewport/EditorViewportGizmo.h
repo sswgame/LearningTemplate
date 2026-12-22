@@ -58,7 +58,7 @@ namespace sw::editor
         /** @brief 진행 중인 드래그를 끝내는 명령을 내고 중간 값을 비웁니다. */
         void endDrag();
         /** @brief 기즈모 가운데(대상 하나면 그 위치, 여럿이면 무게중심 — `manipulateGroup` 과 같은 점)의 화면 자리를 마크 @p pMark 로 적습니다. 카메라 뒤면 적지 않는다. */
-        static void recordCenterMark( const utf8* pMark, const vector<EditorGizmoTarget>& listTarget, const float32* pView, const float32* pProj, const float2& canvasPosition,
+        static void recordCenterMark( const utf8* pMark, const float3& center, const float32* pView, const float32* pProj, const float2& canvasPosition,
                                       const float2& canvasSize );
 
     private:

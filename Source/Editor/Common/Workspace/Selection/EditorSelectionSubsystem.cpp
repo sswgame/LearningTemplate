@@ -7,6 +7,7 @@
 #include "Core/Base/StdHeaders.h"
 #include "Core/Container/unordered_map.h"
 #include "Core/Container/unordered_set.h"
+#include "Core/Hash/Hash.h"
 
 #include "Editor/Common/Workspace/EditorSubsystems.h"
 #include "Editor/Common/Workspace/EditorWorkspaceSubsystem.h"
@@ -14,6 +15,7 @@
 #include "Editor/Common/Workspace/Undo/CommandStack.h"
 #include "Editor/Common/Workspace/Undo/EditorTransaction.h"
 
+#include "Engine/World/Object/Component/SceneTransformHierarchy.h"
 #include "Engine/World/Object/GameObject/GameObject.h"
 #include "Engine/World/Object/GameObject/GameObjectManager.h"
 #include "Engine/World/Scene/Scene.h"
@@ -330,6 +332,14 @@ namespace sw::editor
             return editor::findGameObject( handle );
         GameObjectManager* pManager = _pPreviewScene->getObjectManager();
         return ( pManager != nullptr && handle.isValid() ) ? pManager->resolveGameObject( handle ) : nullptr;
+    }
+
+    uint64 EditorSelectionSubsystem::makeSceneDigest() const
+    {
+        const GameObjectManager* pManager = Scene::findObjectManager( getScene() );
+        if ( pManager == nullptr )
+            return 0;
+        return Hasher{}.add( _revision ).add( pManager->getStructureGeneration() ).add( pManager->getTransformHierarchy().getGeneration() ).finish();
     }
 
     void EditorSelectionSubsystem::notifyChanged()
