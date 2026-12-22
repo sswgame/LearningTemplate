@@ -376,4 +376,4 @@ class EditorLayerGuardsGenerator(CodeGenerator):
         generate_editor_layer_guards(table_dir / "EditorLayers.cmake")
         # 가드 파일은 CMake 대신 여기서 쓴다(층 가드 · 타깃 가드와 같은 함수).
         root = get_project_root()
-        write_guard_set(header_dir.parent, collect_editor_guards(root, read_editor_layer_rules(root)))
+        write_guard_set(header_dir.parent, collect_editor_guards(root, read_editor_layer_rules(root)), stamp_dir=table_dir / "guardstamps")

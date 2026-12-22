@@ -289,4 +289,4 @@ class ModuleLayerGuardsGenerator(CodeGenerator):
             generate_module_layer_guards(table._module, table_dir / f"{table._module}Layers.cmake")
         generate_core_layer_guards(table_dir / "CoreLayers.cmake")
         # 가드 파일은 CMake 대신 여기서 쓴다(타깃 가드와 같은 함수).
-        write_guard_set(header_dir.parent, collect_all_module_layer_guards())
+        write_guard_set(header_dir.parent, collect_all_module_layer_guards(), stamp_dir=table_dir / "guardstamps")

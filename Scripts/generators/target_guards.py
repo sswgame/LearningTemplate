@@ -106,7 +106,7 @@ def find_owner(header: str, list_folder: list[str]) -> str | None:
     return None
 
 
-def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], content: str) -> None:
+def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], content: str, stamp_dir: Path | None = None) -> None:
     """가드 하나의 파일을 맞춘다. 파일 내용은 @p content 이고, 안의 `HEADER_TOKEN` 은 그 헤더 경로가 된다. 폴더에 있는 파일과 대조해 바뀐 파일만 더하고 지운다.
 
     헤더 하나가 늘거나 옮겨질 때마다 그 폴더를 막는 가드 전부를 폴더째 지우고 다시 쓰면(가드 101 개 · 파일 5 만여 개) 재구성 46 초 중 31 초가
@@ -118,7 +118,7 @@ def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], 
     쓰지 않는다). 그래서 폴더를 고치기 전에 스탬프부터 지운다. 쓰다 멈춘 폴더는 스탬프가 없어 다음 실행이 폴더째 다시 쓴다.
     """
     guard_root = guard_dir / guard_name
-    stamp_path = guard_dir / f"{guard_name}.stamp"
+    stamp_path = (guard_dir if stamp_dir is None else stamp_dir) / f"{guard_name}.stamp"
     content_digest = hashlib.sha256(content.encode("utf-8")).hexdigest()
     set_current = set(list_header)
     set_previous: set[str] | None = None
@@ -157,14 +157,16 @@ def write_guard_files(guard_dir: Path, guard_name: str, list_header: list[str], 
     stamp_path.write_text("\n".join([content_digest, str(len(list_sorted)), *list_sorted]) + "\n", encoding="utf-8")
 
 
-def write_guard_set(guard_dir: Path, map_guard: dict[str, tuple[list[str], str]], prune_root: bool = False) -> None:
+def write_guard_set(guard_dir: Path, map_guard: dict[str, tuple[list[str], str]], prune_root: bool = False, stamp_dir: Path | None = None) -> None:
     """가드 묶음(가드 이름 → (막는 헤더, 파일 내용))을 쓰고, 규칙에서 빠진 가드 폴더 · 스탬프를 지운다.
 
     지우는 자리는 이름에 `/` 가 있는 가드의 부모 폴더(`EditorLayerGuards` · `module` 류)다. @p guard_dir 바로 밑은 @p prune_root 일 때만 본다.
     `generated/sw` 처럼 다른 생성물과 함께 쓰는 폴더가 있어서다.
+    스탬프는 @p stamp_dir 에 둔다(없으면 가드 옆). `generated/` 아래 가드는 컴파일되는 파일만 두려고 `intermediate/` 를 준다.
     """
+    stamp_dir = guard_dir if stamp_dir is None else stamp_dir
     for guard_name, (list_header, content) in map_guard.items():
-        write_guard_files(guard_dir, guard_name, list_header, content)
+        write_guard_files(guard_dir, guard_name, list_header, content, stamp_dir)
     map_keep: dict[str, set[str]] = {"": set()} if prune_root else {}
     for guard_name in map_guard:
         parent, _, child = guard_name.rpartition("/")
@@ -174,16 +176,17 @@ def write_guard_set(guard_dir: Path, map_guard: dict[str, tuple[list[str], str]]
         if prune_root and parent:
             map_keep[""].add(guard_name.split("/", 1)[0])
     for parent, set_keep in map_keep.items():
-        if not (guard_dir / parent).is_dir():
-            continue
-        for path in (guard_dir / parent).iterdir():
-            name = path.name.removesuffix(".stamp") if path.is_file() and path.suffix == ".stamp" else path.name
-            if name in set_keep or not (path.is_dir() or path.suffix == ".stamp"):
+        for folder in {guard_dir / parent, stamp_dir / parent}:
+            if not folder.is_dir():
                 continue
-            if path.is_dir():
-                shutil.rmtree(path)
-            else:
-                path.unlink()
+            for path in folder.iterdir():
+                name = path.name.removesuffix(".stamp") if path.is_file() and path.suffix == ".stamp" else path.name
+                if name in set_keep or not (path.is_dir() or path.suffix == ".stamp"):
+                    continue
+                if path.is_dir():
+                    shutil.rmtree(path)
+                else:
+                    path.unlink()
 
 
 def require_allow_closure(source_dir: Path, guard_name: str, list_allowed: list[str], set_denied: set[str]) -> None:
