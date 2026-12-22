@@ -305,26 +305,6 @@ namespace sw
                 buffer.appendFormat( "// No reflected types found in %#\n", sourceFilePath );
                 return buffer.toString();
             }
-
-            /**
-             * @brief 열거형 하나를 불투명(opaque) 선언으로 앞세웁니다.
-             * @details `namespace sw::editor { enum class EditorPanelFlags : unsigned char; }` 형태입니다.
-             *          네임스페이스가 없으면(전역 열거형) 선언만 씁니다. 기반 타입은 원본 철자를 쓰므로
-             *          원본이 `uint8` 이어도 `unsigned char` 로 나오고, 같은 타입이라 재선언이 어긋나지
-             *          않습니다.
-             */
-            static void emitEnumForwardDeclaration( CodeEmit& emit, const ParsedEnumInfo& enumInfo )
-            {
-                string_view       namespacePath;
-                const string_view enumName = TypeSpelling::splitLastScope( enumInfo._fullyQualifiedName, namespacePath );
-
-                if ( namespacePath.empty() )
-                {
-                    emit.linef( "enum class %# : %#;", enumName, enumInfo._underlyingType );
-                    return;
-                }
-                emit.linef( "namespace %# { enum class %# : %#; }", namespacePath, enumName, enumInfo._underlyingType );
-            }
         };
     } // namespace
 } // namespace sw
@@ -916,19 +896,10 @@ namespace sw
         outBuffer.appendFormat( "\t\t\treturn kEnum;\n\t\t}\n\t};\n\tstatic ::sw::EnumRegistrar s_%#_registrar{ &Registrar<%#>::getDesc };\n\n", registrarName, registrarKey );
     }
 
-    bool CodeGenerator::makeHeaderText( string& outText ) const
+    bool CodeGenerator::collectFlagEnums( vector<string>& outListFlagEnum ) const
     {
-        CodeEmitBuffer buffer;
-        CodeEmit       emit( buffer );
-        emit.line( sw::config::kTextReflectionBanner );
-        emit.line( emitdirective::kPragmaOnce );
-        emit.blank();
-
-        bool bNeedFlags = false;
         for ( const ParsedEnumInfo& enumInfo : _header._listEnum )
         {
-            if ( enumInfo._bIsBitFlag == SW_TRUE )
-                bNeedFlags = true;
             // 없는 센티널은 생성 오류다 — 경고로 두면 Invalid · Count 가 없는 열거형으로 조용히 등록된다(W-R3 d).
             if ( enumInfo._invalidEnumerator.empty() == false && CodeGeneratorInternal::findEnumerator( enumInfo, enumInfo._invalidEnumerator ) == nullptr )
             {
@@ -942,51 +913,47 @@ namespace sw
             }
         }
 
-        if ( bNeedFlags )
+        // 비트 연산자는 enum 마다 만들지 않고 `Core/Base/EnumUtil.h` 의 `sw::IsBitFlagEnum<E>` 특수화 한 줄로 켠다(우산 `FlagOps.gen.h` 가 낸다).
+        for ( const ParsedEnumInfo& enumInfo : _header._listEnum )
         {
-            // 비트 연산자(|, &, ^, ~, |=, &=, ^=)와 hasFlag/hasAnyFlag/setFlag/clearFlag 는 enum 마다
-            // 코드젠하지 않고, Core/Base/EnumUtil.h 의 제네릭 sw::IsBitFlagEnum<E> 트레이트와 전역
-            // 스코프 SFINAE 연산자로 통일한다. 로직이 모든 enum 에서 같아 타입별 코드젠이 필요
-            // 없다. 여기서는 그 트레이트를 켜는(opt-in) 한 줄짜리 명시적 특수화만 생성한다.
-            //
-            // 열거형을 전방 선언한 뒤 특수화한다. 원본 헤더를 include 하지 않는다. 이 파일을
-            // 모으는 우산(`FlagOps.gen.h`)이 타깃 전 TU 에 `/FI` 로 들어가므로, 여기서 원본 헤더를
-            // 들이면 그 헤더가 끌어오는 것 전부가 모든 TU 에 이미 있는 이름이 되어 다른 헤더들의
-            // include 누락을 통째로 가린다. 불투명 열거형 선언은 완전한 타입이라 특수화에 이것으로 충분하다.
-            // 같은 이유로 `EnumUtil.h` 는 `<type_traits>` 밖을 include 하지 않는다.
-            emit.line( "#include \"Core/Base/EnumUtil.h\"" );
-            emit.blank();
-            for ( const ParsedEnumInfo& enumInfo : _header._listEnum )
+            if ( enumInfo._bIsBitFlag == SW_FALSE )
+                continue;
+
+            if ( enumInfo._bNestedInType != SW_FALSE )
             {
-                if ( enumInfo._bIsBitFlag == SW_FALSE )
-                    continue;
-
-                if ( enumInfo._bNestedInType != SW_FALSE )
-                {
-                    // 클래스 안의 열거형은 밖에서 전방 선언할 수 없어 비트 연산자 트레이트만
-                    // 코드젠하지 못한다. 레지스트리의 비트플래그 표시(`EnumInfo::_bIsBitFlag`)는 그와
-                    // 무관하게 유효하다. 인스펙터와 문자열 변환은 연산자를 쓰지 않는다. 그래서
-                    // 여기서 멈추지 않고 연산자만 건너뛴다.
-                    //
-                    // 여기서 코드젠을 실패시키면 중첩 열거형이 `ENUM( Flags )` 를 쓸 수 없다. `|` · `&` 를 쓰면 그 자리에서
-                    // 컴파일이 막히므로 조용히 잘못될 여지는 없다 — 조치할 것이 없으니 Warning 이 아니라 Info 다.
-                    SW_PARSER_LOG_INFO_AT( "CodeGenerator.ENUMFlagsInsideClass", enumInfo._site, "ENUM(Flags) is inside a class, so bit operators are not generated (the bit-flag marking in the registry is kept): %#", enumInfo._fullyQualifiedName );
-                    continue;
-                }
-                if ( enumInfo._underlyingType.empty() )
-                {
-                    SW_PARSER_LOG_ERROR_AT( "CodeGenerator.CouldNotDetermineUnderlying", enumInfo._site, "Could not determine the underlying integer type of ENUM(Flags): %#", enumInfo._fullyQualifiedName );
-                    return false;
-                }
-
-                CodeGeneratorInternal::emitEnumForwardDeclaration( emit, enumInfo );
-                emit.linef( "template <> struct sw::IsBitFlagEnum<%#> : std::true_type {};", enumInfo._fullyQualifiedName );
-                emit.blank();
+                // 클래스 안의 열거형은 밖에서 전방 선언할 수 없어 비트 연산자 트레이트만 만들지 못한다. 레지스트리의 비트플래그 표시
+                // (`EnumInfo::_bIsBitFlag`)는 그와 무관하게 유효하고, `|` · `&` 를 쓰면 그 자리에서 컴파일이 막힌다 — 조치할 것이 없으니 Info 다.
+                SW_PARSER_LOG_INFO_AT( "CodeGenerator.ENUMFlagsInsideClass", enumInfo._site, "ENUM(Flags) is inside a class, so bit operators are not generated (the bit-flag marking in the registry is kept): %#", enumInfo._fullyQualifiedName );
+                continue;
             }
-        }
+            if ( enumInfo._underlyingType.empty() )
+            {
+                SW_PARSER_LOG_ERROR_AT( "CodeGenerator.CouldNotDetermineUnderlying", enumInfo._site, "Could not determine the underlying integer type of ENUM(Flags): %#", enumInfo._fullyQualifiedName );
+                return false;
+            }
 
-        outText = buffer.toString();
+            StringBuilder<constant::buffer::kMax512> line;
+            line.appendFormat( "%#\t%#", enumInfo._underlyingType, enumInfo._fullyQualifiedName );
+            outListFlagEnum.push_back( line.toString() );
+        }
         return true;
+    }
+
+    void CodeGenerator::emitFlagTrait( CodeEmit& emit, const string_view flagEnum )
+    {
+        const size_t      tab            = flagEnum.find( '\t' );
+        const string_view underlyingType = flagEnum.substr( 0, tab );
+        const string_view fqn            = flagEnum.substr( tab + 1 );
+        string_view       namespacePath;
+        const string_view enumName = TypeSpelling::splitLastScope( fqn, namespacePath );
+
+        // 원본 헤더를 include 하지 않고 전방 선언한다(불투명 열거형 선언은 완전한 타입이라 특수화에 충분하다). 우산은 타깃의 모든 TU 에 `/FI` 로 들어가므로
+        // 원본을 들이면 그 헤더가 끌어오는 것이 다른 헤더들의 include 누락을 통째로 가린다.
+        if ( namespacePath.empty() )
+            emit.linef( "enum class %# : %#;", enumName, underlyingType );
+        else
+            emit.linef( "namespace %# { enum class %# : %#; }", namespacePath, enumName, underlyingType );
+        emit.linef( "template <> struct sw::IsBitFlagEnum<%#> : std::true_type {};", fqn );
     }
 
     string CodeGenerator::makeCtorLookupName( const ParsedFunctionInfo& method, const ParserSession& session )

@@ -58,7 +58,7 @@ namespace sw
 
         constexpr OptionRow kArrOptionRow[] = {
             {          cli::kInput,       &ParserParams::_listInputFile,          "<header.h>",                                                                      "header or .cpp to parse (repeatable)"},
-            {         cli::kOutput,           &ParserParams::_outputDir,               "<dir>",                                                                  "directory for .gen.cpp / .gen.h / stamps"},
+            {         cli::kOutput,           &ParserParams::_outputDir,               "<dir>",                                         "directory for .gen.cpp / .gen.meta.cpp / .gen.inl / FlagOps.gen.h"},
             {        cli::kInclude,     &ParserParams::_listIncludePath,               "<dir>",                                                                           "clang include path (repeatable)"},
             {         cli::kConfig,          &ParserParams::_configPath, "<abs defaults.json>",                       "committed parser_config.defaults.json (local and toolchain settings sit next to it)"},
             {         cli::kModule,          &ParserParams::_moduleName,              "<name>",                                       "runtime module the types register under (the CMake target's module)"},

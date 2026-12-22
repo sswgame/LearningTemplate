@@ -18,8 +18,8 @@ if(NOT exit_code EQUAL 0)
 endif()
 
 set(out_dir "${build_dir}/generated/fixture_module")
-# 자리 표시자 — 헤더 입력은 셋 · 묶음 TU, .cpp 입력은 inl 하나, 대상의 FlagOps 우산
-foreach(placeholder Fixture.gen.cpp Fixture.gen.h Fixture.gen.meta.cpp Source.cpp.gen.inl FlagOps.gen.h ReflectionBundle.0.cpp ReflectionMetaBundle.0.cpp)
+# 자리 표시자 — 헤더 입력은 둘 · 묶음 TU, .cpp 입력은 inl 하나, 대상의 FlagOps 우산
+foreach(placeholder Fixture.gen.cpp Fixture.gen.meta.cpp Source.cpp.gen.inl FlagOps.gen.h ReflectionBundle.0.cpp ReflectionMetaBundle.0.cpp)
 	if(NOT EXISTS "${out_dir}/${placeholder}")
 		message(FATAL_ERROR "sw_add_reflection_step did not plant ${placeholder} in ${out_dir}")
 	endif()

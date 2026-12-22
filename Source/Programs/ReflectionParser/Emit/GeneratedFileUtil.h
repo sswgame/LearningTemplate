@@ -1,7 +1,7 @@
 /**
  * @file GeneratedFileUtil.h
- * @brief 입력 하나가 만드는 산출물(.gen.cpp · .gen.h · .gen.meta.cpp 또는 .cpp.gen.inl · 스탬프)의 경로 · 쓰기 · 증분 판정, 그리고 생성 글을 내는 `CodeEmit` 입니다.
- * @details "내용이 같으면 쓰지 않기"(.gen.cpp · .gen.h · FlagOps 우산)와 스탬프 읽기 · 쓰기(증분 판정 · 이름 충돌 검사 · 대상 목록)가
+ * @brief 입력 하나가 만드는 산출물(.gen.cpp · .gen.meta.cpp 또는 .cpp.gen.inl · 스탬프)의 경로 · 쓰기 · 증분 판정, 그리고 생성 글을 내는 `CodeEmit` 입니다.
+ * @details "내용이 같으면 쓰지 않기"(.gen.cpp · FlagOps 우산)와 스탬프 읽기 · 쓰기(증분 판정 · 이름 충돌 검사 · 대상 목록)가
  *          여기 한 벌입니다. 입력 하나에 대해 알아야 할 사실(원본 경로 · 타입 · Flags 여부)은 스탬프에 적고, 생성 글을 다시 읽어 추측하지 않습니다.
  */
 #pragma once
@@ -121,13 +121,12 @@ namespace sw
 
     /**
      * @brief 입력 하나의 산출물 경로입니다.
-     * @details 헤더 입력은 `.gen.cpp` · `.gen.h` · `.gen.meta.cpp` 셋을 낸다. .cpp 입력은 그 .cpp 끝에서 include 하는 `<이름>.cpp.gen.inl` 하나다.
+     * @details 헤더 입력은 `.gen.cpp` · `.gen.meta.cpp` 둘을 낸다(ENUM(Flags) 트레이트는 우산 `FlagOps.gen.h` 가 모아 든다). .cpp 입력은 그 .cpp 끝에서 include 하는 `<이름>.cpp.gen.inl` 하나다.
      *          다른 TU 는 .cpp 안의 형식을 못 보므로 등록 코드와 에디터 메타데이터를 따로 짓는 단위로 낼 수 없다(`isInline`).
      */
     struct GeneratedPaths
     {
         AbsolutePath _cppPath;            ///< 헤더 입력은 `<이름>.gen.cpp`, .cpp 입력은 `<이름>.cpp.gen.inl`
-        AbsolutePath _headerPath;         ///< 헤더 입력만 있다(ENUM(Flags) 트레이트)
         AbsolutePath _editorMetadataPath; ///< 헤더 입력만 있다. 개발 전용 단위(`<이름>.gen.meta.cpp` — 에디터 메타데이터)라 배포 구성은 짓지 않는다
         /**
          * @brief 마지막으로 성공한 생성의 시각을 담는 빈 파일(`<.gen.cpp>.stamp`)입니다.
@@ -142,7 +141,7 @@ namespace sw
         static GeneratedPaths make( const AbsolutePath& outputDir, const AbsolutePath& inputFile );
 
         /** @brief .cpp 입력이면 true 입니다. 산출물은 `_cppPath`(그 .cpp 가 include 하는 inl) 하나뿐이다. */
-        bool isInline() const { return _headerPath.empty(); }
+        bool isInline() const { return _editorMetadataPath.empty(); }
     };
 } // namespace sw
 
@@ -162,7 +161,7 @@ namespace sw
 
     /**
      * @brief 입력 하나의 스탬프(`<.gen.cpp>.stamp`) 한 장 - 마지막으로 성공한 생성이 그 입력에 대해 안 사실입니다.
-     * @details 줄 꼴: 첫 줄 원본 경로, `input <시각>`, `args <해시>`(산출물을 정하는 명령줄 — 필수, `IncrementalCheck::makeArgsHash`), `flags`(ENUM(Flags) 가 있으면), `type <FQN>`(타입 · 열거형마다), `schema <FQN> | <정규 문자열 또는 이유>`(타입마다), `pathfield <이름>\t<대상>`(경로 칸마다), `dep <시각> <경로>`.
+     * @details 줄 꼴: 첫 줄 원본 경로, `input <시각>`, `args <해시>`(산출물을 정하는 명령줄 — 필수, `IncrementalCheck::makeArgsHash`), `flagenum <기반 타입>\t<FQN>`(비트 연산자를 켜는 ENUM(Flags) 마다), `type <FQN>`(타입 · 열거형마다), `schema <FQN> | <정규 문자열 또는 이유>`(타입마다), `pathfield <이름>\t<대상>`(경로 칸마다), `dep <시각> <경로>`.
      *          FlagOps 우산 · `ReflectedTypes.list` · `LayoutSchemas.gen.txt` 는 이 사실만 읽는다 - 생성 글에서 표식 글자를 찾지 않는다.
      *          스탬프가 없으면 산출물은 자리 표시자다(CMake 가 자리 표시자를 심을 때 스탬프를 지운다).
      */
@@ -171,11 +170,11 @@ namespace sw
         AbsolutePath               _sourcePath;
         vector<string>             _listTypeFqn;
         vector<string>             _listLayoutSchema; ///< 레이아웃 스키마 판정 줄(`LayoutSchemaGenerator::makeSchemaLine`)
+        vector<string>             _listFlagEnum;     ///< 트레이트를 켤 ENUM(Flags) 줄(`CodeGenerator::collectFlagEnums`)
         vector<string>             _listAssetField;   ///< 경로 칸 줄 `<이름>\t<대상>\t<쓰임>`(`AssetReferenceFields.list`). 대상을 모르면 `-`, 쓰임은 `read` · `write` 다
         vector<ManifestDependency> _listDependency;
         uint64                     _inputWriteTime{ 0 };
         uint64                     _argsHash{ 0 }; ///< 산출물을 정한 명령줄의 해시. 다르면 최신이 아니다(UBT 가 UHT 매니페스트 변경으로 무효화하는 자리)
-        bool                       _bHasBitFlagEnum{ false };
 
         /**
          * @brief 스탬프를 씁니다(위 줄 꼴).

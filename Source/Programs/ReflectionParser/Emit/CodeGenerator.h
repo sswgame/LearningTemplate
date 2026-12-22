@@ -1,6 +1,6 @@
 /**
  * @file CodeGenerator.h
- * @brief 입력 하나에서 모은 타입 · 열거형으로 산출물(.gen.cpp · .gen.h · .gen.meta.cpp · .cpp.gen.inl)의 내용을 만듭니다(글은 모두 C++ 의 CodeEmit · 서식 글로 낸다 — 언리얼 UHT 와 같은 자리).
+ * @brief 입력 하나에서 모은 타입 · 열거형으로 산출물(.gen.cpp · .gen.meta.cpp · .cpp.gen.inl)의 내용을 만듭니다(글은 모두 C++ 의 CodeEmit · 서식 글로 낸다 — 언리얼 UHT 와 같은 자리).
  * @details 파일에 쓰는 일(내용이 같으면 건너뛰기 · 이름 충돌 검사 · 스탬프)은 `ReflectionPipeline` 이 합니다. 여기는 DTO 를
  *          텍스트로 바꾸기만 하므로 파일 없이 불러 볼 수 있습니다. 등록 코드 · 프로퍼티 서술자 표 · 에디터 메타데이터를 모두 CodeGenerator.cpp 가 만든다.
  */
@@ -20,7 +20,7 @@ namespace sw
     struct ParsedTypeInfo;
 
     // ------------------------------------------------------------------------------
-    // 1) generate — 파싱 메타 → .gen.cpp / .gen.h 텍스트
+    // 1) generate — 파싱 메타 → .gen.cpp 텍스트
     // ------------------------------------------------------------------------------
     class CodeGenerator
     {
@@ -44,8 +44,14 @@ namespace sw
         /** @brief .gen.cpp 의 내용을 만듭니다. 리플렉트된 것이 없으면 한 줄짜리 빈 산출물입니다. */
         string makeSourceText() const;
 
-        /** @brief .gen.h 의 내용(ENUM(Flags) 트레이트)을 만듭니다. 기반 정수 타입을 모르는 ENUM(Flags) 가 있으면 false 입니다. */
-        bool makeHeaderText( string& outText ) const;
+        /**
+         * @brief 열거형의 센티널(`Invalid` · `Count`)을 검사하고, 비트 연산자 트레이트를 켤 `ENUM(Flags)` 를 `<기반 타입>\t<FQN>` 줄로 더합니다(클래스 안 열거형은 뺀다).
+         * @return 없는 센티널이나 기반 정수 타입을 모르는 ENUM(Flags) 가 있으면 false 입니다.
+         */
+        [[nodiscard]] bool collectFlagEnums( vector<string>& outListFlagEnum ) const;
+
+        /** @brief `collectFlagEnums` 의 줄 하나를 전방 선언과 `sw::IsBitFlagEnum` 특수화로 냅니다(`FlagOps.gen.h` 우산). */
+        static void emitFlagTrait( CodeEmit& emit, string_view flagEnum );
 
         /**
          * @brief 개발 전용 단위(`<이름>.gen.meta.cpp`)의 내용 — 에디터 메타데이터(표시 · 편집 필드, 슬라이더 범위)의 줄 표와 정적 등록입니다.

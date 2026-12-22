@@ -103,7 +103,7 @@ namespace sw
          *          옛 의존으로 판단한다 — 그래서 모두 최신인 실행도 스탬프에서 모아 쓴다.
          */
         [[nodiscard]] bool writeDepfile( const vector<InputRecord>& listInput ) const;
-        /** @brief ENUM(Flags) 트레이트를 담은 .gen.h 들을 모으는 우산(FlagOps.gen.h)을 씁니다. */
+        /** @brief 입력들의 ENUM(Flags) 트레이트를 담은 우산(FlagOps.gen.h)을 씁니다. */
         [[nodiscard]] bool writeFlagOpsUmbrella( const vector<InputRecord>& listInput ) const;
         /**
          * @brief 대상의 타입 · 열거형을 `<FQN>\t<모듈>` 줄로 `ReflectedTypes.list` 에 씁니다(정렬, 내용이 같으면 쓰지 않음).
