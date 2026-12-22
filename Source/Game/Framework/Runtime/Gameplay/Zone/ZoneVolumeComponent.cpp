@@ -257,21 +257,19 @@ namespace sw
     float3 ZoneVolumeComponent::computeFlowDirection( const float4x4& world, const float3& position ) const
     {
         float3  best{};
-        float32 bestDistance = 0.0f;
+        float32 bestDistanceSquared = 0.0f;
         for ( size_t index = 1; index < _listFlowPoint.size(); ++index )
         {
-            const float3  from    = float3::transform( _listFlowPoint[index - 1], world );
-            const float3  segment = float3::transform( _listFlowPoint[index], world ) - from;
-            const float32 length  = segment.getLength();
+            const float3  from   = float3::transform( _listFlowPoint[index - 1], world );
+            const float3  to     = float3::transform( _listFlowPoint[index], world );
+            const float32 length = ( to - from ).getLength();
             if ( length <= 0.0f )
                 continue;
-            const float3  along    = segment * ( 1.0f / length );
-            const float32 t        = MathUtil::clamp( ( position - from ).dot( along ), 0.0f, length );
-            const float32 distance = ( from + along * t - position ).getLength();
-            if ( best.getLengthSquared() == 0.0f || distance < bestDistance )
+            const float32 distanceSquared = float3::getDistanceSquaredToSegment( position, from, to );
+            if ( best.getLengthSquared() == 0.0f || distanceSquared < bestDistanceSquared )
             {
-                best         = along;
-                bestDistance = distance;
+                best                = ( to - from ) * ( 1.0f / length );
+                bestDistanceSquared = distanceSquared;
             }
         }
         return best;

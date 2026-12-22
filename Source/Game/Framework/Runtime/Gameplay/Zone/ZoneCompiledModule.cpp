@@ -2,6 +2,7 @@
 
 #include "Game/Framework/Runtime/Gameplay/Zone/ZoneCompiledModule.h"
 
+#include "Core/Algorithm/ContainerUtil.h"
 #include "Core/Algorithm/VectorUtil.h"
 #include "Core/Log/LogOnce.h"
 #include "Core/Math/MathUtil.h"
@@ -222,7 +223,7 @@ namespace sw
                 // 표 밖의 이름 — 할 일 모듈이면 동작이 읽는 값(식), 아니면 오타다.
                 for ( const ZoneParamDef& paramDef : def._listParam )
                 {
-                    const bool bDeclared = std::any_of( listInfo.begin(), listInfo.end(), [&paramDef]( const ZoneParamInfo& info )
+                    const bool bDeclared = ContainerUtil::containsIf( listInfo, [&paramDef]( const ZoneParamInfo& info )
                     { return paramDef._name == hashed_string( info._pName ); } );
                     if ( bDeclared )
                         continue;

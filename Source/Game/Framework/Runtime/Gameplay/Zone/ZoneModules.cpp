@@ -449,9 +449,9 @@ namespace sw
                 if ( memory.updatePeriod( deltaTime, [&module, &context]()
                 { return module.evaluateNumber( Interval, context._world ); } ) == false )
                     return;
-                const SurfaceStampDef stamp = makeStamp( module, context._world );
                 if ( memory._bRejected == SW_TRUE )
                     return; // 이번 체류에 이미 틀린 도장이었다 — 오류를 프레임마다 되풀이하지 않는다(나갔다 들어오면 다시 본다)
+                const SurfaceStampDef stamp = makeStamp( module, context._world );
                 if ( needsStampTimeCheck( module ) && stamp.validate( "zone stamp", module._name.c_str() ) == false )
                 {
                     memory._bRejected = SW_TRUE;
