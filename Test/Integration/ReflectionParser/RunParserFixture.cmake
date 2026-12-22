@@ -20,7 +20,8 @@ sw_require_script_args(SCRIPT RunParserFixture DEFINED TARGET_ARGS PARSER FIXTUR
 
 set(module "ParserFixture")
 file(REMOVE_RECURSE "${WORK_DIR}")
-file(MAKE_DIRECTORY "${WORK_DIR}")
+set(intermediate_dir "${WORK_DIR}/intermediate")
+file(MAKE_DIRECTORY "${WORK_DIR}" "${intermediate_dir}")
 
 set(list_expect_error "")
 set(list_expect_gen "")
@@ -96,6 +97,7 @@ execute_process(
 		--input "${FIXTURE}"
 		--input "${batch_header}"
 		--output "${WORK_DIR}"
+		--intermediate "${intermediate_dir}"
 		--module "${module}"
 		--module-local
 		--config "${CONFIG}"
@@ -147,10 +149,10 @@ sw_expect_fixture_text("${gen_text}" PRESENT "the generated code" "" "" ${list_e
 sw_expect_fixture_text("${gen_text}" ABSENT "the generated code" "" "" ${list_expect_not_gen})
 file(READ "${meta_file}" meta_text)
 sw_expect_fixture_text("${meta_text}" PRESENT "the editor metadata unit" "" "" ${list_expect_meta})
-file(READ "${WORK_DIR}/${TYPES_LIST_NAME}" types_text)
+file(READ "${intermediate_dir}/${TYPES_LIST_NAME}" types_text)
 sw_expect_fixture_text("${types_text}" PRESENT "${TYPES_LIST_NAME}" "" "\t${module}\n" ${list_expect_type})
 sw_expect_fixture_text("${types_text}" ABSENT "${TYPES_LIST_NAME}" "" "\t${module}\n" ${list_expect_not_type})
-file(READ "${WORK_DIR}/${ASSET_FIELDS_LIST_NAME}" asset_fields_text)
+file(READ "${intermediate_dir}/${ASSET_FIELDS_LIST_NAME}" asset_fields_text)
 # 앞에 줄바꿈을 붙여 줄 머리부터 견준다(`_path` 가 `_dataPath` 줄의 끝에 걸리지 않게).
 set(asset_fields_text "\n${asset_fields_text}")
 string(REPLACE " " "\t" list_expect_asset_field "${list_expect_asset_field}")

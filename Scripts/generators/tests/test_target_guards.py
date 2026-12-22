@@ -42,7 +42,7 @@ class GeneratorOutputDirTest(unittest.TestCase):
         guard_dir = root / GUARD_FOLDER_NAME
         existed = guard_dir.exists()
         with self.assertRaises(GeneratorError):
-            generate_target_guards(root / "generated" / "sw" / "config" / "TargetLayers.cmake")
+            generate_target_guards(root / "intermediate" / "config" / "TargetLayers.cmake")
         self.assertEqual(existed, guard_dir.exists())
         with self.assertRaises(GeneratorError):
             require_build_output_dir(root / "Source" / "generated")

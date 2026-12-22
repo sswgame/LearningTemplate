@@ -131,5 +131,5 @@ def generate_cook_contract(header_path: Path, cmake_path: Path) -> None:
 
 
 class CookContractGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
-        generate_cook_contract(output_dir / "CookContract.gen.h", output_dir / "CookContract.cmake")
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        generate_cook_contract(header_dir / "CookContract.gen.h", table_dir / "CookContract.cmake")

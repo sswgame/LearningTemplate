@@ -77,7 +77,7 @@ endif()
 # 1-1) 층 — 파일마다 층(Config/Rules/Layers/EngineLayers.toml → configure 가 EngineLayers.cmake 로)을 정하고, 층의 .cpp 는 아래 11) 의
 #      층 부분(`EngineLayer<N>`)이 짓는다. Engine 타깃 자신은 헤더 · 리플렉션 산출물 · Core/Jolt 오브젝트만 든다.
 # ------------------------------------------------------------------------------
-include("${CMAKE_BINARY_DIR}/generated/sw/config/EngineLayers.cmake")
+include("${CMAKE_BINARY_DIR}/intermediate/config/EngineLayers.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/EngineLayers.toml")
 set(list_engine_layer_source "")
 foreach(layer IN LISTS SW_ENGINE_LAYER_LIST)
@@ -146,7 +146,7 @@ add_custom_command(
 	COMMAND "${Python3_EXECUTABLE}" -X utf8 "${CMAKE_SOURCE_DIR}/Scripts" cook-code-digest
 		--root "${CMAKE_SOURCE_DIR}" --inputs "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json"
 		--vcpkg-status "${cook_vcpkg_status}" --vcpkg-triplet "${cook_vcpkg_triplet}" --out "${cook_code_header}"
-		--cache "${CMAKE_BINARY_DIR}/generated/engineabi/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
+		--cache "${CMAKE_BINARY_DIR}/intermediate/engineabi/CookCodeDigest.cache.json" # 파일 지문 캐시 — 바뀐 소스만 다시 읽는다
 	DEPENDS ${cook_code_inputs} "${CMAKE_SOURCE_DIR}/Config/Dev/CookCodeInputs.json" "${cook_vcpkg_status}"
 		"${CMAKE_SOURCE_DIR}/Scripts/generators/cook_code_digest.py" "${CMAKE_SOURCE_DIR}/Scripts/generators/vcpkg_status.py"
 	COMMENT "Hashing cooker code"
@@ -185,7 +185,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Client")
 		endif()
 	endforeach()
 endif()
-set(client_only_header_list "${CMAKE_BINARY_DIR}/generated/ClientOnlyTypeHeaders.list")
+set(client_only_header_list "${CMAKE_BINARY_DIR}/intermediate/ClientOnlyTypeHeaders.list")
 string(REPLACE ";" "\n" client_only_header_text "${list_client_only_header}")
 sw_write_file_if_changed("${client_only_header_list}" "${client_only_header_text}
 ")
@@ -367,6 +367,7 @@ sw_set_unity_build(Engine)
 # Foundation 의 반사 헤더(ENUM)도 여기서 생성하고 Engine 이 컴파일한다. 생성 코드의 공통 머리(`Engine/Object/HasSerializeState.h`)가
 # Component · GameObject 를 보기 때문에 Foundation 가드 안에서는 컴파일되지 않는다. 언리얼 CoreUObject 처럼 Foundation 이 자기 단계를 가지려면 그 머리를 먼저 Foundation 으로 내려야 한다.
 sw_add_reflection_step(Engine
+	GROUP Engine
 	MODULE Engine
 	SCAN_DIRS "${CMAKE_SOURCE_DIR}/Source/Foundation"
 )

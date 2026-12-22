@@ -130,7 +130,7 @@ namespace sw::shipping_host
 
 
 class ShippingHostDefaultsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
         game_preset = f"{DIR_RUNTIME_GAME_PRESET}/{GAME_NAME}.json"
         if (get_project_root() / game_preset).is_file():   # 없으면 CMake 가 그 자리에서 멈춘다
-            generate_shipping_host_defaults(output_dir / "ShippingHostDefaults.h", output_dir / "ShippingGameDefaults.h", game_preset)
+            generate_shipping_host_defaults(header_dir / "ShippingHostDefaults.h", header_dir / "ShippingGameDefaults.h", game_preset)

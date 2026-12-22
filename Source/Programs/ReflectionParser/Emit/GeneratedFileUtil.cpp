@@ -140,7 +140,7 @@ namespace sw
 
 namespace sw
 {
-    GeneratedPaths GeneratedPaths::make( const AbsolutePath& outputDir, const AbsolutePath& inputFile )
+    GeneratedPaths GeneratedPaths::make( const AbsolutePath& outputDir, const AbsolutePath& intermediateDir, const AbsolutePath& inputFile )
     {
         GeneratedPaths paths;
         if ( PathText::hasExtension( inputFile.str(), "cpp" ) )
@@ -149,12 +149,12 @@ namespace sw
             StringBuilder<constant::buffer::kMax256> fileName;
             fileName.appendFormat( "%#%#", PathText::getFileNamePart( inputFile.str() ), sw::config::kExtReflectionGenInline );
             paths._cppPath      = outputDir.join( fileName.view() );
-            paths._manifestPath = paths._cppPath.appendSuffix( sw::config::kExtReflectionManifest );
+            paths._manifestPath = intermediateDir.join( fileName.view() ).appendSuffix( sw::config::kExtReflectionManifest );
             return paths;
         }
         paths._cppPath            = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenCpp );
         paths._editorMetadataPath = GeneratedFileUtilInternal::makeGeneratedPath( outputDir, inputFile, sw::config::kExtReflectionGenMetaCpp );
-        paths._manifestPath       = paths._cppPath.appendSuffix( sw::config::kExtReflectionManifest );
+        paths._manifestPath       = intermediateDir.join( PathText::getFileNamePart( paths._cppPath.str() ) ).appendSuffix( sw::config::kExtReflectionManifest );
         return paths;
     }
 
@@ -237,9 +237,9 @@ namespace sw
         return GeneratedFileUtilInternal::parseManifest( manifestText, outManifest );
     }
 
-    uint64 GeneratedFileUtil::markRunStart( const AbsolutePath& outputDir )
+    uint64 GeneratedFileUtil::markRunStart( const AbsolutePath& intermediateDir )
     {
-        const AbsolutePath markerPath = outputDir.join( GeneratedFileUtilInternal::kRunMarkerName );
+        const AbsolutePath markerPath = intermediateDir.join( GeneratedFileUtilInternal::kRunMarkerName );
         if ( FileUtil::writeFile( markerPath, "ReflectionParser run marker - its write time is the start of the last run\n" ).has_value() == false )
             return 0;
         return GeneratedFileUtil::getWriteTime( markerPath );

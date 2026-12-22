@@ -16,7 +16,7 @@ set(list_editor_all_source ${list_editor_source})
 # configure 가 `EditorLayers.cmake` 로 옮긴다(`Scripts/generators/editor_layer_guards.py` — 표와 폴더가 어긋나면 거기서 멈춘다).
 # 2) 가 층마다 부분(OBJECT 라이브러리)을 짓고, 부분마다 자기 층보다 위 층의 모든 헤더 자리에 `#error` 가드를 먼저 놓는다.
 # EditorModule 자신은 `Source/Editor` 바로 아래 파일(셸 · 모든 매니저를 만드는 조립 파일)만 가진다.
-include("${CMAKE_BINARY_DIR}/generated/sw/config/EditorLayers.cmake")
+include("${CMAKE_BINARY_DIR}/intermediate/config/EditorLayers.cmake")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${CMAKE_SOURCE_DIR}/Config/Rules/Layers/EditorLayers.toml")
 
 # ImGui 를 모르는 층(`EditorLayers.toml [modelLayer]` → SW_EDITOR_MODEL_LAYERS)과, 뷰 층(Panels · Viewport)의 `Model` 폴더(`Panels/<패널>/Model` · `Viewport/Model`)는
@@ -254,6 +254,7 @@ if(NOT SW_TARGET_TYPE STREQUAL "Server" AND NOT SW_STATIC_MODULES)
 	sw_configure_editor_core_target(EditorCoreReflect)
 	# 코어 오브젝트는 EditorModule 안에 들어간다(`sw_link_editor_core`) — 타입도 그 모듈로 오르고 내린다.
 	sw_add_reflection_step(EditorCoreReflect
+		GROUP Engine
 		MODULE ${SW_TARGET_EDITOR_MODULE}
 		CONTENT_OWNER ${SW_TARGET_EDITOR_MODULE}
 		HEADERS ${list_editor_reflect_core}

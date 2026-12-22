@@ -130,7 +130,7 @@ namespace sw
         const ParserParams*  _pParams;
         const ParserSession* _pSession;
         IncrementalCheck     _incrementalCheck;
-        uint64               _runStartTime;    ///< 이번 실행의 시작(출력 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다
+        uint64               _runStartTime;    ///< 이번 실행의 시작(중간 폴더 표식 파일의 시각) — 그 뒤에 바뀐 의존은 0 으로 적는다
         vector<string>       _listIncludePath; ///< 출력 디렉터리가 맨 앞이다(생성 헤더를 include 하는 원본이 있다)
         mutable mutex        _phaseMutex;      ///< 워커가 함께 더하는 `_phaseTimings` 를 지킨다
         mutable PhaseTimings _phaseTimings;    ///< 단계마다 걸린 시간의 합입니다

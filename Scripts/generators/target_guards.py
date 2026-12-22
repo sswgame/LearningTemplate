@@ -393,7 +393,7 @@ def make_dev_allow_files(source_dir: Path, map_dev_header: dict[str, list[str]])
 
 
 def generate_target_guards(output_path: Path) -> None:
-    guard_dir = output_path.parents[3] / GUARD_FOLDER_NAME   # <빌드>/generated/sw/config/TargetLayers.cmake → <빌드>/guards
+    guard_dir = output_path.parents[2] / GUARD_FOLDER_NAME   # <빌드>/intermediate/config/TargetLayers.cmake → <빌드>/guards
     require_build_output_dir(guard_dir)   # 가드 파일 수천 장을 저장소 추적 경로에 쓰지 않는다 — 읽기 전에 거절한다
     map_guard_unit, map_dev_allow, map_allow, file_count = write_target_guard_folders(guard_dir)
     list_line = [
@@ -410,5 +410,5 @@ def generate_target_guards(output_path: Path) -> None:
 
 
 class TargetGuardsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
-        generate_target_guards(output_dir / "TargetLayers.cmake")
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        generate_target_guards(table_dir / "TargetLayers.cmake")

@@ -65,5 +65,5 @@ def generate_time_limits(header_path: Path) -> None:
 
 
 class TimeLimitsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
-        generate_time_limits(output_dir / "TimeLimits.gen.h")
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        generate_time_limits(header_dir / "TimeLimits.gen.h")

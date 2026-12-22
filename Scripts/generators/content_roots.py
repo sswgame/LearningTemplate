@@ -40,5 +40,5 @@ def generate_content_roots(header_path: Path) -> None:
 
 
 class ContentRootsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
-        generate_content_roots(output_dir / "ContentRoots.gen.h")
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        generate_content_roots(header_dir / "ContentRoots.gen.h")

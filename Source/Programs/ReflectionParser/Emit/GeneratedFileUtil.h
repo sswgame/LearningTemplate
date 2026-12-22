@@ -137,8 +137,8 @@ namespace sw
          */
         AbsolutePath _manifestPath;
 
-        /** @brief 출력 디렉터리 + 입력의 파일 이름으로 산출물 경로를 만듭니다. `.cpp` 입력은 inl 하나(`isInline`)입니다. */
-        static GeneratedPaths make( const AbsolutePath& outputDir, const AbsolutePath& inputFile );
+        /** @brief 입력의 파일 이름으로 산출물(@p outputDir)과 스탬프(@p intermediateDir) 경로를 만듭니다. `.cpp` 입력은 inl 하나(`isInline`)입니다. */
+        static GeneratedPaths make( const AbsolutePath& outputDir, const AbsolutePath& intermediateDir, const AbsolutePath& inputFile );
 
         /** @brief .cpp 입력이면 true 입니다. 산출물은 `_cppPath`(그 .cpp 가 include 하는 inl) 하나뿐이다. */
         bool isInline() const { return _editorMetadataPath.empty(); }
@@ -202,11 +202,11 @@ namespace sw
         [[nodiscard]] static bool writeIfChanged( const AbsolutePath& path, const vector<string>& listLine );
 
         /**
-         * @brief 이번 실행의 시작을 출력 폴더의 표식 파일(`ReflectionParser.run`)에 적고 그 쓰기 시각을 돌려줍니다.
+         * @brief 이번 실행의 시작을 중간 폴더의 표식 파일(`ReflectionParser.run`)에 적고 그 쓰기 시각을 돌려줍니다.
          * @details 의존의 시각은 파싱한 뒤에야 측정할 수 있다(무엇을 include 했는지 그때 안다). 그 사이에 저장한 편집을 놓치지 않으려고, 이 시각
          *          이후에 바뀐 의존은 0 으로 적는다 — 다음 실행이 다시 파싱한다. 파일 시각과 같은 시계 · 단위라 비교가 맞다.
          */
-        static uint64 markRunStart( const AbsolutePath& outputDir );
+        static uint64 markRunStart( const AbsolutePath& intermediateDir );
 
         /** @brief 파일의 마지막 쓰기 시각(플랫폼 단위 그대로)입니다. 없으면 0 입니다. 스탬프에 적는 값과 같은 단위입니다. */
         static uint64 getWriteTime( const AbsolutePath& path );

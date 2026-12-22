@@ -537,7 +537,7 @@ namespace sw
         uint32 noReflect  = 0;
 
         // 이번 실행의 시작을 먼저 적는다 — 이 뒤에 바뀐 의존은 0 으로 적혀 다음 실행이 다시 본다(`GeneratedFileUtil::markRunStart`).
-        _runStartTime = GeneratedFileUtil::markRunStart( _pParams->_outputDir );
+        _runStartTime = GeneratedFileUtil::markRunStart( _pParams->_intermediateDir );
 
         // 기록은 입력 수만큼 먼저 잡는다. 파싱 대기 입력이 기록을 가리키므로 자라며 옮겨지면 안 된다.
         vector<InputRecord> listInput;
@@ -551,7 +551,7 @@ namespace sw
             if ( uniqueVisitedInput.insert( inputFile.str() ).second == false )
                 continue;
 
-            const GeneratedPaths newPaths = GeneratedPaths::make( _pParams->_outputDir, inputFile );
+            const GeneratedPaths newPaths = GeneratedPaths::make( _pParams->_outputDir, _pParams->_intermediateDir, inputFile );
             listInput.push_back( InputRecord{ &inputFile, newPaths, ReflectionPipelineInternal::readManifest( newPaths._manifestPath ) } );
             InputRecord&          record = listInput.back();
             const GeneratedPaths& paths  = record._paths;
@@ -960,8 +960,8 @@ namespace sw
             }
         }
         listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectionFlagOps ).str() );
-        listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileReflectedTypesList ).str() );
-        listTarget.push_back( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
+        listTarget.push_back( _pParams->_intermediateDir.join( sw::config::kFileReflectedTypesList ).str() );
+        listTarget.push_back( _pParams->_intermediateDir.join( sw::config::kFileAssetReferenceFieldList ).str() );
         VectorUtil::sortUnique( listDependency );
 
         // 목표는 이 단계의 모든 산출물(CMake 의 OUTPUT 과 같은 목록), 의존은 스탬프들의 합. 경로는 절대 · 슬래시.
@@ -993,7 +993,7 @@ namespace sw
         vector<string> listLine;
         if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listLayoutSchema, layoutschema::kSchemaListFile, listLine ) == false )
             return false;
-        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( layoutschema::kSchemaListFile ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( layoutschema::kSchemaListFile ), listLine );
     }
 
     bool ReflectionPipeline::writeReflectedTypesList( const vector<InputRecord>& listInput ) const
@@ -1010,7 +1010,7 @@ namespace sw
         VectorUtil::sortUnique( listLine );
         if ( ReflectionPipelineInternal::validateLeafNameCollision( listLine, _pParams->_moduleName ) == false )
             return false;
-        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileReflectedTypesList ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( sw::config::kFileReflectedTypesList ), listLine );
     }
 
     bool ReflectionPipeline::writeAssetFieldList( const vector<InputRecord>& listInput ) const
@@ -1019,7 +1019,7 @@ namespace sw
         if ( ReflectionPipelineInternal::collectManifestLines( listInput, &GeneratedManifest::_listAssetField, sw::config::kFileAssetReferenceFieldList, listLine ) == false )
             return false;
         VectorUtil::sortUnique( listLine );
-        return GeneratedFileUtil::writeIfChanged( _pParams->_outputDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
+        return GeneratedFileUtil::writeIfChanged( _pParams->_intermediateDir.join( sw::config::kFileAssetReferenceFieldList ), listLine );
     }
 
     void ReflectionPipeline::addPhaseTime( const utf8* pPhaseName, const Duration elapsed ) const

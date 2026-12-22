@@ -26,6 +26,7 @@ add_library(fixture_module STATIC "${CMAKE_CURRENT_SOURCE_DIR}/Plain.cpp" "${CMA
 target_link_libraries(fixture_module PRIVATE fixture_dependency)
 target_compile_definitions(fixture_module PRIVATE SW_FIXTURE_MODULE_DEFINE=1 "$<$<COMPILE_LANGUAGE:CXX>:SW_FIXTURE_CXX_ONLY=1>" "$<$<COMPILE_LANGUAGE:C>:SW_FIXTURE_C_ONLY=1>")
 sw_add_reflection_step(fixture_module
+	GROUP Engine
 	MODULE FixtureModule
 	HEADERS "${CMAKE_CURRENT_SOURCE_DIR}/Fixture.h" "${CMAKE_CURRENT_SOURCE_DIR}/Source.cpp" "${CMAKE_CURRENT_SOURCE_DIR}/Plain.cpp"
 )

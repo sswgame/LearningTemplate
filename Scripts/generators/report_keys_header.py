@@ -31,5 +31,5 @@ def generate_automation_report_keys(header_path: Path) -> None:
 
 
 class AutomationReportKeysGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
-        generate_automation_report_keys(output_dir / "AutomationReportKeys.gen.h")
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        generate_automation_report_keys(header_dir / "AutomationReportKeys.gen.h")

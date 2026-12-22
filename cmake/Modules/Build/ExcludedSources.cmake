@@ -1,22 +1,17 @@
 # ==============================================================================
 # @file cmake/Modules/Build/ExcludedSources.cmake
-# @brief 이 구성이 일부러 짓지 않는 소스 — 구성의 표(SW_EXCLUDED_SOURCE_PATTERNS)와 빼는 자리(sw_declare* · sw_remove_excluded_sources)가 적고 구성 끝에 파일로 쓴다
+# @brief 이 구성이 일부러 짓지 않는 소스 — 구성의 표(SW_EXCLUDED_SOURCE_PATTERNS)와 빼는 자리(sw_declare* · sw_remove_excluded_sources)가 전역 속성에 적는다
 # ==============================================================================
 
 # ------------------------------------------------------------------------------
-# 이 구성이 일부러 짓지 않는 소스 — 빌드 트리에 쓰는 목록
+# 이 구성이 일부러 짓지 않는 소스 — 빼는 자리가 적는 목록(`SW_EXCLUDED_SOURCES`)
 #
-# 그 게이트는 디스크의 소스와 compile_commands.json 을 맞춘다. 배포 구성은 에디터 · 핫 리로드 · 고르지 않은 RHI 백엔드를 **일부러**
-# 짓지 않는데, 게이트는 그것을 CMake 와 따로 몰라 Shipping 트리에서 늘 졌다("compile_commands 에 없음" 95 개 — 그래서 Shipping 은
-# `-L hostgpu` 만 돌려 왔다). 빼는 규칙은 여기 CMake 에 있으므로 빼는 자리가 직접 적고(`sw_declare_excluded_sources` ·
-# `sw_remove_excluded_sources`), 구성 끝에 `sw_write_excluded_source_list` 가 빌드 트리에 목록을 쓴다 — 게이트는 그 목록만 읽는다.
+# 배포 구성은 에디터 · 핫 리로드 · 고르지 않은 RHI 백엔드를 **일부러** 짓지 않는다. 빼는 자리가 직접 적고(`sw_declare_excluded_sources` ·
+# `sw_remove_excluded_sources`), 리플렉션 훑기와 `sw_require_built_sources` 가 이 목록을 읽는다.
 # **다른 타겟으로 옮겨 짓는 것(키트 폴더 · RHI 모듈)은 적지 않는다** — 지어지지 않으면 게이트가 잡아야 한다.
 # ------------------------------------------------------------------------------
 include("${CMAKE_CURRENT_LIST_DIR}/PlatformFolders.cmake")
 include("${CMAKE_CURRENT_LIST_DIR}/SourceFolderTable.cmake")
-
-# 게이트는 빌드 트리 기준 같은 상대 경로(`generated/sw/config/ExcludedSources.txt`)를 읽는다.
-set(SW_EXCLUDED_SOURCE_LIST "${CMAKE_BINARY_DIR}/generated/sw/config/ExcludedSources.txt")
 
 set(SW_DEV_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/DevFolders.json")
 set(SW_TARGET_FOLDER_TABLE "${CMAKE_SOURCE_DIR}/Config/Rules/Build/TargetFolders.json")
@@ -192,24 +187,4 @@ function(sw_require_built_sources)
 		message(FATAL_ERROR "A target builds sources this configuration does not build "
 			"(${SW_TARGET_TYPE}, shipping=${SW_SHIPPING_BUILD}, ${CMAKE_SYSTEM_NAME}) — filter them with sw_filter_configuration_sources · sw_remove_excluded_sources:\n  ${violation_text}")
 	endif()
-endfunction()
-
-# 구성 끝(모든 소스 타겟을 만든 뒤)에 한 번 — 적어 둔 것을 빌드 트리에 쓴다. 내용이 같으면 파일을 다시 쓰지 않는다.
-function(sw_write_excluded_source_list)
-	get_property(list_source GLOBAL PROPERTY SW_EXCLUDED_SOURCES)
-	list(FILTER list_source INCLUDE REGEX "\\.(c|cpp)$")
-	set(list_relative "")
-	foreach(source IN LISTS list_source)
-		file(RELATIVE_PATH relative_path "${CMAKE_SOURCE_DIR}" "${source}")
-		list(APPEND list_relative "${relative_path}")
-	endforeach()
-	if(list_relative)
-		list(REMOVE_DUPLICATES list_relative)
-		list(SORT list_relative)
-	endif()
-
-	string(JOIN "\n" content ${list_relative})
-	file(CONFIGURE OUTPUT "${SW_EXCLUDED_SOURCE_LIST}" CONTENT "${content}\n" @ONLY)
-	list(LENGTH list_relative excluded_count)
-	message(STATUS "[Build] Sources this configuration does not build: ${excluded_count} (${SW_EXCLUDED_SOURCE_LIST})")
 endfunction()

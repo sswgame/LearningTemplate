@@ -10,7 +10,7 @@ include 해 전역 속성을 얻을 뿐 규칙을 다시 들지 않는다. 언�
 
 configure 의 구성 값은 project() 뒤에 정해지므로 run-generators(project() 앞)와 따로 `sw_resolve_module_manifests` 가 부른다.
 
-  python -m Scripts resolve-modules --output <빌드>/generated/sw/config/ModuleResolution.cmake --platform Windows --configuration Dev --target-type Game --game-name Hub
+  python -m Scripts resolve-modules --output <빌드>/intermediate/config/ModuleResolution.cmake --platform Windows --configuration Dev --target-type Game --game-name Hub
 """
 
 from __future__ import annotations
@@ -217,7 +217,7 @@ class ResolveModulesCommand(Command):
     help = "모듈 매니페스트를 이 구성으로 해석해 ModuleResolution.cmake 를 쓴다(sw_resolve_module_manifests 가 부른다)"
 
     def add_arguments(self, parser: argparse.ArgumentParser) -> None:
-        parser.add_argument("--output", type=Path, required=True, help="쓸 파일(<빌드>/generated/sw/config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")
+        parser.add_argument("--output", type=Path, required=True, help="쓸 파일(<빌드>/intermediate/config/ModuleResolution.cmake). 옆에 읽은 입력 목록 .deps 를 쓴다")
         parser.add_argument("--platform", required=True, help="SW_PLATFORM_NAME")
         parser.add_argument("--configuration", required=True, help="SW_CONFIGURATION_NAME")
         parser.add_argument("--target-type", required=True, choices=("Game", "Client", "Server"), help="SW_TARGET_TYPE")

@@ -372,8 +372,8 @@ def generate_editor_layer_guards(output_path: Path) -> None:
 
 
 class EditorLayerGuardsGenerator(CodeGenerator):
-    def generate(self, output_dir: Path) -> None:
-        generate_editor_layer_guards(output_dir / "EditorLayers.cmake")
+    def generate(self, header_dir: Path, table_dir: Path) -> None:
+        generate_editor_layer_guards(table_dir / "EditorLayers.cmake")
         # 가드 파일은 CMake 대신 여기서 쓴다(층 가드 · 타깃 가드와 같은 함수).
         root = get_project_root()
-        write_guard_set(output_dir.parent, collect_editor_guards(root, read_editor_layer_rules(root)))
+        write_guard_set(header_dir.parent, collect_editor_guards(root, read_editor_layer_rules(root)))
