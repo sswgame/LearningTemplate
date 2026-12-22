@@ -94,10 +94,10 @@ namespace sw
                 }
 
                 // 쓰는 뿌리 셋(`Saved` · `DerivedData` · `LocalState`)을 소스 트리든 배포본이든 같은 규칙으로 정한다. 배포본은 설치 폴더(Program Files · /opt)가 읽기 전용일 수 있어
-                // 셋 모두 그 게임의 사용자 데이터 폴더 아래다. 소스 트리는 실행 산출물(`Saved`)만 빌드 폴더(`Bin`) 아래이고, 빌드 구성이 함께 쓰는 둘은 프로젝트 루트 아래다.
+                // 셋 모두 그 게임의 사용자 데이터 폴더 아래다. 소스 트리는 실행 산출물(`Saved`)만 구성의 `Bin` 아래이고, 빌드 구성이 함께 쓰는 둘은 빌드 폴더(`<프로젝트>/build`) 아래다.
                 const AbsolutePath installedData  = bSourceTree ? AbsolutePath{} : ProcessRoots::findInstalledDataFolder( binary, requireInstalledGameName( binary ) );
                 const AbsolutePath runBase        = bSourceTree ? binary : installedData;
-                const AbsolutePath sharedBase     = bSourceTree ? project : installedData;
+                const AbsolutePath sharedBase     = bSourceTree ? project.join( config::kDirBuild ) : installedData;
                 const AbsolutePath saved          = runBase.join( constant::path::kSavedFolder );
                 bool               bRunFromParent = false;
                 const AbsolutePath run            = findRunRoot( saved, bRunFromParent );
@@ -107,8 +107,8 @@ namespace sw
                     project.join( constant::path::kContentFolder ),
                     binary.join( constant::path::kPacksFolder ),
                     saved,
-                    sharedBase.join( config::kDirDerivedData ),
-                    sharedBase.join( config::kDirLocalState ),
+                    sharedBase.join( config::kDirDerivedDataName ),
+                    sharedBase.join( config::kDirLocalStateName ),
                     run,
                     static_cast<uint8>( bRunFromParent ? 1 : 0 ),
                     static_cast<uint8>( bSourceTree ? 1 : 0 ),

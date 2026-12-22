@@ -224,7 +224,7 @@ def validate_skipped(tag: str, list_wanted: list[str], list_skipped: list[str], 
 INCLUDE_CACHE_RACY_NS = 2_000_000_000
 #: 역 포함 표 캐시 항목 꼴의 판. 항목 칸 · include 글 다루기를 바꾸면 올린다.
 INCLUDE_CACHE_FORMAT = "1"
-#: 도구 캐시 폴더(`DerivedData/<도구>Cache`) 아래 역 포함 표 캐시 폴더 이름.
+#: 도구 캐시 폴더(`build/DerivedData/<도구>Cache`) 아래 역 포함 표 캐시 폴더 이름.
 INCLUDE_INDEX_FOLDER_NAME = "include-index"
 #: 결과 캐시가 없는 도구(`merge-branch`)의 역 포함 표 캐시(본 트리 기준, `clean-dev-caches` 가 `DevConfig._cacheEviction` 으로 정리한다).
 INCLUDE_INDEX_CACHE_DIR = Path(DIR_DERIVED_DATA) / "IncludeIndexCache"

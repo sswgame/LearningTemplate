@@ -22,6 +22,7 @@ from common.tool_download import ensure_cached_download, extract_archive_safe, r
 from common.clang_format import ensure_clang_format
 from common.toolchain_config import auto_bootstrap_enabled, load_search_paths, record_engine_path
 from common.project_constants import (
+    DIR_BUILD,
     ENV_SW_LLVM_AUTO_BOOTSTRAP,
     KEY_LIBCLANG_DLL_PATH,
     KEY_LLDB_ARCHIVE_SHA256,
@@ -278,18 +279,21 @@ def _invalidate_precompiled_headers(project_root: Path) -> int:
     `.pch` 만 지우면 안 된다 — ninja 는 짝이 되는 `cmake_pch.cxx.obj` 가 최신이면 PCH 를 다시
     만들지 않고, 그것을 필요로 하는 TU 만 컴파일하다 "PCH file not found" 로 진다. 둘 다 지운다.
     """
-    build_root = project_root / "build"
+    build_root = project_root / DIR_BUILD
     if build_root.is_dir() is False:
         return 0
 
     removed = 0
-    for pattern in ("cmake_pch*.pch", "cmake_pch*.obj", "cmake_pch*.gch"):
-        for stale in build_root.rglob(pattern):
-            try:
-                stale.unlink()
-                removed += 1
-            except OSError:
-                pass
+    # 지우는 것은 구성한 빌드 폴더 안뿐이다. `build/` 의 나머지(수십 GB 의 DDC, 지우면 잃는 LocalState)는 훑지 않는다.
+    list_folder = [child for child in build_root.iterdir() if (child / "CMakeCache.txt").is_file()]
+    for folder in list_folder:
+        for pattern in ("cmake_pch*.pch", "cmake_pch*.obj", "cmake_pch*.gch"):
+            for stale in folder.rglob(pattern):
+                try:
+                    stale.unlink()
+                    removed += 1
+                except OSError:
+                    pass
     return removed
 
 

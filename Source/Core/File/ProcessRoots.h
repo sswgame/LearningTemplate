@@ -35,8 +35,8 @@ namespace sw
         AbsolutePath _content;     ///< 콘텐츠 도메인 루트(`<프로젝트>/Content`) - 패키지에는 없는 폴더다(읽는 쪽이 있는지 본다). 원본 뿌리는 엔진의 뿌리 표(`ContentRootKind`)가 `_project` 아래로 정한다
         AbsolutePath _packs;       ///< 구운 팩 폴더(`<바이너리>/Packs`)
         AbsolutePath _saved;       ///< 실행 산출물(`<바이너리>/Saved` - 로그 · 스크린샷 · 크래시 보고 · 자동화 · 테스트). 배포본은 `<findInstalledDataFolder>/Saved`
-        AbsolutePath _derivedData; ///< 파생물 — 지워도 다시 만들어진다(`<프로젝트>/DerivedData` - DDC · 쿠킹 기록 · 스캔 캐시 · 파이프라인 캐시 · 개발 인증서). 빌드 구성이 함께 쓴다. 배포본은 `<findInstalledDataFolder>/DerivedData`
-        AbsolutePath _localState;  ///< 프로젝트 상태 — 지우면 잃는다(`<프로젝트>/LocalState` - 에디터 상태 · 파일 세션 복구 기록 · 받은 원본 저장소). 빌드 구성이 함께 쓴다. 배포본은 `<findInstalledDataFolder>/LocalState`
+        AbsolutePath _derivedData; ///< 파생물 — 지워도 다시 만들어진다(`<프로젝트>/build/DerivedData` - DDC · 쿠킹 기록 · 스캔 캐시 · 파이프라인 캐시 · 개발 인증서). 빌드 구성이 함께 쓴다. 배포본은 `<findInstalledDataFolder>/DerivedData`
+        AbsolutePath _localState;  ///< 프로젝트 상태 — 지우면 잃는다(`<프로젝트>/build/LocalState` - 에디터 상태 · 파일 세션 복구 기록 · 받은 원본 저장소). 빌드 구성이 함께 쓴다. `build/` 를 통째로 지우면 잃는다. 배포본은 `<findInstalledDataFolder>/LocalState`
         /**
          * @brief 실행 뿌리 — 이 프로세스가 쓰고 버리는 상태(사용자 데이터 · 에디터 상태 · 시나리오 사본 `scratch` 도메인 · 죽이기 전 덤프)가 모두 이 아래다.
          * @details 부모가 `kRunRootVariable` 로 주면 그 폴더(`Saved/Automation/Runs/<실행 id>/<백엔드>`), 혼자 뜬 실행은 `<_saved>/Automation/Runs/<pid>-<시작 ns>` 를 스스로 정한다.

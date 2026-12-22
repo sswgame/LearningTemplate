@@ -82,6 +82,25 @@ SW_TEST_CASE( ProcessRootsTest, WriteRootsAreSeparate )
 }
 
 /**
+ * @brief [ProcessRootsTest] 소스 트리의 `DerivedData` · `LocalState` 는 빌드 폴더(`<프로젝트>/build`) 아래이고 구성의 `Bin` 밖이며(구성이 함께 쓴다) 서로를 품지 않는다
+ * @details 변이: 최상위에 두면 첫 단언, 구성별 `Bin` 아래에 두면 둘째, `LocalState` 를 `DerivedData` 아래에 두면(파생물 정리가 상태를 지운다) 셋째가 진다.
+ */
+SW_TEST_CASE( ProcessRootsTest, SourceTreeSharedRootsAreUnderTheBuildFolder )
+{
+    const ProcessRoots& roots = ProcessRoots::get();
+    if ( roots._bSourceTree == SW_FALSE )
+        return;
+    const AbsolutePath build = roots._project.join( "build" );
+    for ( const AbsolutePath* pRoot : { &roots._derivedData, &roots._localState } )
+    {
+        SW_EXPECT_TRUE( PathText::isPathUnderRoot( build.str(), pRoot->str(), RootInclusion::ExcludeRoot ) );
+        SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._binary.str(), pRoot->str(), RootInclusion::IncludeRoot ) );
+    }
+    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._derivedData.str(), roots._localState.str(), RootInclusion::IncludeRoot ) );
+    SW_EXPECT_FALSE( PathText::isPathUnderRoot( roots._localState.str(), roots._derivedData.str(), RootInclusion::IncludeRoot ) );
+}
+
+/**
  * @brief [ProcessRootsTest] 빌드의 게임 이름은 모듈 곁 활성 게임 파일의 공백을 뗀 글이고(동적 구성), 없으면 빈 글이다. 이름 꼴은 영문 · 숫자 · `_` · `-` 만이다
  * @details 배포본 `Saved` 자리와 기동의 게임 고르기(`GameSelection`)가 이 둘을 함께 쓴다. 변이: 경로 글자(`/` · `.`)를 받으면 이름 꼴 단언이 진다.
  */

@@ -275,7 +275,7 @@ namespace sw
         ServerAdminPolicy _admin{};
         /**
          * @brief 서비스 TLS 1.3 인증서(PEM, 체인 포함) 경로입니다 — 네트워크 보안 제공자의 서버 TLS 문맥에 그대로 넘깁니다.
-         * @details 둘 다 비면 Dev 에서만 `DerivedData/Certificates/` 의 개발용 자체 서명 인증서, Shipping 은 서비스 포트를 열 때 오류입니다.
+         * @details 둘 다 비면 Dev 에서만 `build/DerivedData/Certificates/` 의 개발용 자체 서명 인증서, Shipping 은 서비스 포트를 열 때 오류입니다.
          *          상대 경로는 이 설정 파일이 아니라 프로젝트 루트 기준(ConfigSubsystem 와 같다)입니다.
          */
         PROPERTY()
