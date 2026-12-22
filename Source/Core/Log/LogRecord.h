@@ -265,6 +265,5 @@ namespace sw
         LogLevel    _level = LogLevel::Info;
     };
 
-    SW_DECLARE_MULTI_CAST_DELEGATE( void, LogWrittenMulticast, const LogEntry& );
     using LogWrittenDelegate = Delegate<void( const LogEntry& )>;
 } // namespace sw
